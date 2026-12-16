@@ -1,0 +1,127 @@
+name: Сборка Windows
+
+# После каждого слияния в main и по ручному запуску: экспорт Kvartal01.exe, zip как артефакт
+# и как pre-release «main-latest» (одна ссылка, всегда на свежую сборку main).
+# Сборка любой ветки, в том числе старой, где этого workflow нет: запускать workflow из main
+# и указать ветку в поле branch (`gh workflow run build.yml --ref main -f branch=sound/car-gpt -f release=true`).
+# Результат: артефакт, а с release=true ещё и pre-release `dev-<ветка>` (из Releases скачивать проще).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Какую ветку собрать (пусто — ветку запуска)"
+        type: string
+        default: ""
+      release:
+        description: "Выложить ещё и pre-release dev-<ветка> (иначе только артефакт)"
+        type: boolean
+        default: false
+  # Правка самой сборки проверяется на PR (только артефакт, релиз не трогаем)
+  pull_request:
+    paths:
+      - ".github/workflows/build.yml"
+      - ".github/actions/**"
+      - "export_presets.cfg"
+
+concurrency:
+  group: build-windows-${{ inputs.branch || github.head_ref || github.ref_name }}   # разные ветки собираются независимо
+  cancel-in-progress: false   # не обрываем публикацию релиза на середине; лишние запуски в очереди схлопываются
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Экспорт Windows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      # Собираемая ветка (для push и PR — она же)
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.sha }}
+
+      # Действие берём из версии workflow, а не из собираемой ветки: в старых ветках его нет
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - uses: ./.ci/.github/actions/setup-godot
+        with:
+          templates: "true"
+
+      - name: Экспорт
+        run: |
+          mkdir -p builds/windows
+          godot --headless --path . --export-release "Windows" builds/windows/Kvartal01.exe 2>&1 | tee export.log
+          ! grep -E 'SCRIPT ERROR|Parse Error' export.log
+          test -s builds/windows/Kvartal01.exe
+          ls -la builds/windows
+
+      - name: Zip
+        id: pkg
+        env:
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          SHORT="$(git rev-parse --short=7 HEAD)"
+          BRANCH="${INPUT_BRANCH:-${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}}"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          SLUG="$(echo "$BRANCH" | tr -c 'A-Za-z0-9._\n-' '-' | sed 's/-*$//')"
+          ZIP="Kvartal01-${SLUG}-${SHORT}-win.zip"
+          (cd builds/windows && zip -q -1 "../../${ZIP}" Kvartal01.exe)
+          echo "zip=${ZIP}" >> "$GITHUB_OUTPUT"
+          echo "short=${SHORT}" >> "$GITHUB_OUTPUT"
+          echo "slug=${SLUG}" >> "$GITHUB_OUTPUT"
+          ls -la "${ZIP}"
+
+      - name: Артефакт
+        id: art
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kvartal01-${{ steps.pkg.outputs.slug }}-${{ steps.pkg.outputs.short }}-win
+          path: ${{ steps.pkg.outputs.zip }}
+          compression-level: 0   # exe уже сжат внутри pck
+          retention-days: 14
+
+      - name: Pre-release (main-latest или dev-<ветка>)
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZIP: ${{ steps.pkg.outputs.zip }}
+          SHORT: ${{ steps.pkg.outputs.short }}
+          SLUG: ${{ steps.pkg.outputs.slug }}
+          BRANCH: ${{ steps.pkg.outputs.branch }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          SHA="$(git rev-parse HEAD)"
+          if [ "$BRANCH" = "main" ]; then TAG=main-latest; else TAG="dev-${SLUG}"; fi
+          echo "tag=${TAG}" > release.env
+          {
+            echo "Сборка ветки ${BRANCH}, коммит ${SHORT}. Перезаписывается следующим запуском для этой ветки."
+            echo
+            echo "Последние изменения:"
+            git log -n 8 --pretty='- %s' HEAD
+            echo
+            echo "Не проверено: Windows, реальная видеокарта, FPS и звук в наушниках (сборка идёт в Linux-контейнере)."
+            echo
+            echo "[Запуск сборки](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+          } > notes.md
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" "$ZIP" --prerelease --latest=false \
+            --target "$SHA" --title "${TAG} (${SHORT})" --notes-file notes.md
+
+      - name: Ссылки
+        run: |
+          {
+            echo "### Сборка Windows ${{ steps.pkg.outputs.short }}"
+            echo "- Артефакт: ${{ steps.art.outputs.artifact-url }}"
+            if [ -f release.env ]; then
+              . ./release.env
+              echo "- Pre-release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

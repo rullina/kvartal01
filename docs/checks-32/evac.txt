@@ -1,0 +1,36 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[sfx] загружено звуков: 42, шин: 18
+[school] стен 35, ячеек 12579, окон 119, предметов 288, помещений 23
+[arrival] occupied { "203": 27, "201": 18, "202": 29 }
+[evac] OK 74 adults in three rooms
+[evac] OK 203 seating API
+[evac] OK visual extras only
+[evac] OK first-row woman raises hand
+[evac] OK lowers hand while breathing
+[evac] OK reset during question
+[evac] sec=0 seated/room=74 hall=0 downstairs=0
+[evac] sec=1 seated/room=74 hall=0 downstairs=0
+[evac] sec=2 seated/room=67 hall=7 downstairs=0
+[evac] sec=3 seated/room=55 hall=19 downstairs=0
+[evac] sec=4 seated/room=43 hall=30 downstairs=0
+[evac] OK moving subset for foley
+[evac] sec=5 seated/room=31 hall=38 downstairs=0
+[evac] sec=6 seated/room=19 hall=46 downstairs=3
+[evac] sec=7 seated/room=11 hall=50 downstairs=7
+[evac] sec=8 seated/room=3 hall=53 downstairs=11
+[evac] sec=9 seated/room=0 hall=48 downstairs=15
+[evac] sec=10 seated/room=0 hall=40 downstairs=22
+[evac] sec=11 seated/room=0 hall=34 downstairs=30
+[evac] sec=12 seated/room=0 hall=28 downstairs=38
+[evac] sec=13 seated/room=0 hall=20 downstairs=43
+[evac] sec=14 seated/room=0 hall=12 downstairs=50
+[evac] sec=15 seated/room=0 hall=4 downstairs=58
+[evac] sec=16 seated/room=0 hall=0 downstairs=66
+[evac] sec=17 seated/room=0 hall=0 downstairs=72
+[evac] sec=18 seated/room=0 hall=0 downstairs=74
+[evac] OK all crossings inside doorframes
+[evac] OK all finished by 18 s, last 17.37
+[evac] OK reset poses and visibility
+[evac] OK mid-scene reset
+[evac] failures=0

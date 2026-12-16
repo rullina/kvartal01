@@ -1,0 +1,36 @@
+name: Задача
+description: Новая фича или доработка в игре
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: stream
+    attributes:
+      label: Направление
+      options: [people, anim, bodies, vehicles, school, light, map, yarik, story, sound, weapons, core]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Что должно получиться в игре
+      description: Опиши так, как увидит игрок. Без кода.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Как понять, что готово
+      description: Тест, скриншот, видео, FPS.
+  - type: dropdown
+    id: chatgpt_model
+    attributes:
+      label: Рекомендуемая модель ChatGPT
+      options: [sol, Astra 6.3]
+    validations:
+      required: false
+  - type: input
+    id: reasoning_effort
+    attributes:
+      label: Рекомендуемый уровень усилий
+    validations:
+      required: false

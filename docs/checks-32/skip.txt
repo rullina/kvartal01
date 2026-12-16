@@ -1,0 +1,48 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[sfx] загружено звуков: 42, шин: 18
+[sky] HDRI: средняя яркость 1.260
+[beams] конусов 19, окон с лучами 0
+[district] построен за 525 мс
+[school] стен 35, ячеек 12579, окон 119, предметов 288, помещений 23
+[breaker] предметов 11, заборов 32
+[story] intro
+[arrival] occupied { "203": 27, "201": 18, "202": 29 }
+[arrival] DRIVE
+[check] OK arrival ready
+[check] OK intro camera, HUD off
+[check] OK roof input and voice deferred
+[check] OK car and static props
+[check] OK three rooms occupied
+[check] OK all 27 chairs
+[pose] feet 0.10311079025269..0.11826181411743 wrists 0.79300689697266..0.8618631362915
+[check] OK pelvis, legs, arms and unique chairs
+[check] OK clothing and face textures
+[arrival] PARK
+[check] OK natural stop
+[arrival] BOOT
+[check] OK tailgate opened
+[arrival] LIFT
+[check] OK wing lifts case
+[arrival-test] grab offset (0.027405, -0.010033, -0.017839)
+[check] OK glove holds handle
+[arrival] ROOM
+[check] OK room cut
+[check] OK inside existing room
+[arrival] REPLY
+[check] OK hand raised, original voice deferred
+[arrival] EVAC
+[check] OK crowd sound and blackout
+[arrival] DRIVE
+[check] OK restart fully resets crowd
+[arrival] PARK
+[check] OK skip drive
+[arrival] LATER
+[arrival] roof restored
+[check] OK roof camera
+[check] OK both characters on roof
+[check] OK evacuated courtyard
+[check] OK roof controls and introduction
+[check] OK weather and update loop
+[check] OK broadcast branch
+[arrival-test] failures=0

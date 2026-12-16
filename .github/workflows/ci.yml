@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 3 * * *"   # ночной полный прогон
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "Полная регрессия (долго)"
+        type: boolean
+        default: true
+
+env:
+  GODOT_VERSION: "4.6.2"
+
+jobs:
+  smoke:
+    name: Импорт и быстрые тесты
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo install -m755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+          rm godot.zip
+
+      # Кэш импорта: полный импорт ассетов занимает 7+ минут, с кэшем — секунды
+      - name: Кэш .godot
+        uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'project.godot') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+
+      - name: Импорт
+        run: godot --headless --path . --import 2>&1 | tee import.log; ! grep -E 'SCRIPT ERROR|Parse Error' import.log
+
+      - name: Быстрые тесты
+        run: sh tools/ci-smoke.sh
+
+  regression:
+    name: Полная регрессия
+    # Только ночью, вручную или после слияния в main — на PR не гоняем, чтобы не ждать час
+    if: github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full)
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot ${{ env.GODOT_VERSION }}
+        run: |
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          sudo install -m755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
+      - uses: actions/cache@v4
+        with:
+          path: .godot
+          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'project.godot') }}
+          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
+      - run: godot --headless --path . --import
+      - run: sh tools/regression.sh
