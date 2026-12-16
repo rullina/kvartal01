@@ -1,0 +1,19 @@
+# Кэш импорта Godot (создаётся заново командой godot --headless --import)
+.godot/
+# Сборки: exe и zip в Git не кладём, они уходят в GitHub Releases
+builds/
+*.exe
+*.pck
+*.zip
+*.tpz
+# Мусор редакторов и систем
+.DS_Store
+Thumbs.db
+*.tmp
+*.bak
+.vscode/
+.idea/
+# Локальные настройки и секреты
+.env
+*.local
+override.cfg

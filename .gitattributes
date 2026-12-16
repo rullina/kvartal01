@@ -1,0 +1,33 @@
+# Текст — всегда LF (Windows-клиенты не должны ломать диффы)
+* text=auto eol=lf
+
+# Текстовые форматы Godot и исходники
+*.gd text eol=lf
+*.gdshader text eol=lf
+*.gdshaderinc text eol=lf
+*.tscn text eol=lf
+*.tres text eol=lf
+*.godot text eol=lf
+*.import text eol=lf
+*.uid text eol=lf
+*.cfg text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.cjs text eol=lf
+
+# Бинарные ассеты — не трогать и не показывать в диффах
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.hdr binary
+*.glb binary
+*.gltf text
+*.fbx binary
+*.bin binary
+*.res binary
+*.wav binary
+*.mp3 binary
+*.ogg binary
+*.exe binary
+*.pck binary
