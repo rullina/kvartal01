@@ -1,0 +1,12 @@
+Unity/Library/
+Unity/Temp/
+Unity/Logs/
+Unity/UserSettings/
+Unity/Assets/StreamingAssets/
+Unity/Assets/StreamingAssets.meta
+Unity/Assets/Generated*
+Unity/obj/
+Unity/*.csproj
+Unity/*.sln
+Run*/
+__pycache__/

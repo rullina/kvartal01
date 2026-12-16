@@ -1,0 +1,20 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[sfx] загружено звуков: 77, шин: 27
+Reconstructed boxes 356, straight=true
+Godot 4.6.2-stable (official) / Jolt Physics
+PASS drop 60 ticks feet=(-5.28, 4.350875, 9.04) vy=0.0000
+PASS TS-03 eye=5.94087
+PASS drop 60 ticks feet=(1.5, 4.350517, 5.0) vy=0.0000
+PASS TS-04 open ghost 105
+PASS TS-04 (1.5, 4.350883, 6.519999) 203 Патриотическое воспитание max|dx|=0.0000
+PASS TS-04 (1.5, 4.350883, 5.0) Коридор 2 этажа max|dx|=0.0000
+DIAGNOSTIC frozen chairs: (1.5, 4.346468, 6.639999)
+Contact: Chair
+PASS drop 60 ticks feet=(1.5, 4.350517, 5.0) vy=0.0000
+FAIL TS-04 (1.529828, 4.350527, 6.871351) 203 Патриотическое воспитание max|dx|=0.0298
+PASS TS-04 (1.529828, 4.350527, 4.995335) Коридор 2 этажа max|dx|=0.0298
+Chairs moved: 1
+Failures: 1
+
+Godot straight failed

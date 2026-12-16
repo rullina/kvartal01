@@ -2,6 +2,8 @@
 
 **Статус:** в работе
 
+- [Перенос 203](../../tools/unity203/README.md) из rullina/kvartal01 на 9ecc86c. Формат 1 и проход с коррекцией курса проверены в Godot. Прямой путь к Z=7,2 перекрывает стул. Съёмка Godot остановлена при передаче работы. Дальше нужны кадры и запуск Unity на ПК.
+
 - Сборка и тесты: `tools/regression.sh` (полная регрессия), `tools/ci-smoke.sh` (быстрая), `tools/build.sh` (экспорт Windows).
 - CI: `.github/workflows/ci.yml` (импорт и тесты), `build.yml` (exe после слияния в main и pre-release `main-latest`), `shots.yml` (снимки до/после в PR, точки в `tests/shots/`, см. AGENTS.md).
 - Движок: Godot 4.6.2 (Windows-экспорт). Главная сцена `scenes/loading.tscn`.
