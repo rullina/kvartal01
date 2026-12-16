@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 PIN = "9ecc86c7140791e254ae2bcfbd655150d6579f03"
 parser = argparse.ArgumentParser()
 parser.add_argument("source", type=Path)
-parser.add_argument("actions", nargs="+", choices=["review", "shot", "export", "test", "source", "straight", "source-straight"])
+parser.add_argument("actions", nargs="+", choices=["doors", "layout", "review", "shot", "export", "test", "source", "straight", "source-straight"])
 parser.add_argument("--godot", default="godot")
 parser.add_argument("--out", type=Path, default=HERE/"Unity/Assets/StreamingAssets/203")
 args = parser.parse_args()
@@ -25,7 +25,7 @@ def read(name):
 
 def script(action):
     if action != "shot":
-        return read(("test" if action in ("source","straight","source-straight") else action)+".gd.inc")+read("helpers.gd.inc")
+        return read(("test" if action in ("layout","source","straight","source-straight") else action)+".gd.inc")+read("helpers.gd.inc")
     original = (src/"tests/shots.gd").read_text(encoding="utf-8")
     hook = '\timg.save_png("%s/%s.png" % [out, p.id])'
     assert original.count(hook) == 1
@@ -49,6 +49,8 @@ for action in args.actions:
         opts = ["--resolution","1024x576","--fixed-fps","60"] if action in ("shot","review") else ["--headless","--fixed-fps","60"]
         cmd = [args.godot,"--path",str(src),*opts,"--audio-driver","Dummy",scene.name,
                "--","--shots="+out.as_posix(),"--only=room_203","--quality=3","--nomouse","--mode="+action]
+        if action=="layout":
+            cmd.append(str(HERE/"Unity/Assets/Layout203.json"))
         proc = subprocess.run(cmd,cwd=src,timeout=1800 if action in ("shot","review") else 180,
                               capture_output=True,text=True,encoding="utf-8",errors="replace")
         log = proc.stdout+proc.stderr

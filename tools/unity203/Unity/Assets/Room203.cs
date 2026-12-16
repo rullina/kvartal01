@@ -109,16 +109,15 @@ public class Room203 : MonoBehaviour {
     IEnumerator Traverse(float end,string room,bool moving) {
         float sign=Mathf.Sign(end-Feet.z);
         bool grounded=true;
-        float drift=0;
+        float drift=0, startX=Feet.x;
         horizontal=Vector3.zero;
-        for(int i=0;i<180 && (end-Feet.z)*sign>(moving?.029f:.015f);i++) {
+        for(int i=0;i<240 && (end-Feet.z)*sign>(moving?.029f:.015f);i++) {
             yield return Tick;
-            float steer=moving?Mathf.Clamp((Feet.z>6.1f?1.66f:1.5f)-Feet.x,-.75f,.75f):0;
-            Move(new Vector3(steer,0,-sign).normalized*(moving?3.48f:2.4f),moving);
-            drift=Mathf.Max(drift,Mathf.Abs(Feet.x-1.5f));
+            Move(new Vector3(0,0,-sign)*(moving?3.48f:2.4f),moving);
+            drift=Mathf.Max(drift,Mathf.Abs(Feet.x-startX));
             grounded &= cc.isGrounded && Mathf.Abs(Feet.y-4.35f)<.02f;
         }
-        Check(grounded && Mathf.Abs(Feet.z-end)<.031f && drift<=.35f && RoomAt().StartsWith(room),
+        Check(grounded && Mathf.Abs(Feet.z-end)<.031f && drift<.001f && RoomAt().StartsWith(room),
               "TS-04 goal="+end+" feet="+Feet.ToString("F4")+" max|dx|="+drift+" "+RoomAt());
     }
     IEnumerator Stop(string tag,float x,float z,Vector3 godotDirection,float plane) {
@@ -142,6 +141,10 @@ public class Room203 : MonoBehaviour {
         GeometryChecks();
         Capture("room_203");
         Capture("room_203_overview");
+        // Separate close inspection of the wall. Keep both reference cameras intact.
+        eye.transform.position=new Vector3(-5.28f,5.94f,-9.80f);
+        eye.transform.LookAt(new Vector3(-7.535f,5.90f,-9.80f));
+        Capture("room_203_board",false);
         push.push=false;
         yield return Drop(-5.28f,9.04f);
         yield return Drop(1.5f,5);
@@ -150,12 +153,16 @@ public class Room203 : MonoBehaviour {
               "TS-04 open 105 ghost");
         yield return Traverse(6.52f,"203",false);
         yield return Traverse(5,"Коридор 2 этажа",false);
-        for(int i=0;i<65;i++) { yield return Tick; Move(Vector3.back*2.4f); }
-        Log("Frozen diagnostic feet="+Feet.ToString("F4")+" contact="+push.lastHit);
+        foreach(float x in new[]{1.22f,1.5f,1.78f}) {
+            yield return Drop(x,5);
+            yield return Traverse(12.8f,"203",false);
+            yield return Traverse(5,"Коридор 2 этажа",false);
+        }
         yield return Drop(1.5f,5);
         push.push=true;
         yield return Traverse(7.2f,"203",true);
         yield return Traverse(5,"Коридор 2 этажа",true);
+        Check(GetComponentsInChildren<Rigidbody>().All(c=>c.isKinematic),"TS-04 no chair displaced");
         push.push=false;
         DoorState(false);
         yield return Stop("Door",1.5f,6.52f,Vector3.back,-6.025f);
@@ -198,6 +205,30 @@ public class Room203 : MonoBehaviour {
             }
             Check(ok,"TS-01 "+tag+" center="+c.ToString("F3")+" size="+s.ToString("F3"));
         }
+        foreach(var tag in new[]{"North","South","East","West","Floor"}) {
+            var finish=meshes.First(m=>m.name==tag).GetComponent<Renderer>().sharedMaterial;
+            string expected=tag=="Floor"?"linoleum_brown":"white_stucco";
+            Check(finish.IsKeywordEnabled("FINISH_203") && finish.shader.isSupported &&
+                finish.mainTexture && finish.mainTexture.name==expected+"_diff_1k" &&
+                finish.GetTexture("_FinishNormal") && finish.GetTexture("_FinishNormal").name==expected+"_nor_gl_1k" &&
+                finish.GetTexture("_FinishRough") && finish.GetTexture("_FinishRough").name==expected+"_rough_1k",
+                "TS-01 finish "+tag+" "+expected);
+        }
+        var chairs=boxes.Where(b=>b.name=="Chair").ToArray();
+        float aisle=boxes.Where(b=>b.name=="Cabinet").Min(b=>b.bounds.min.x)-chairs.Max(b=>b.bounds.max.x);
+        Check(aisle>=1.2f && chairs.Max(b=>b.bounds.max.x)<=.90f,"TS-01 entry aisle="+aisle);
+        var rows=meshes.Where(m=>m.name=="Desk").Select(m=>m.GetComponent<Renderer>().bounds)
+            .OrderByDescending(b=>b.center.z).ToArray();
+        float previous=-6.08f;
+        for(int i=0;i<rows.Length;i+=5) {
+            float gap=previous-rows[i].max.z;
+            Check(gap>=.90f,"TS-01 row aisle="+gap);
+            previous=rows[i].min.z;
+        }
+        Check(previous+13.62f>=.90f,"TS-01 window aisle="+(previous+13.62f));
+        var board=transform.Find("Visual/BlackboardText").GetComponent<MeshRenderer>().bounds;
+        Check(board.min.z>=-11.26f && board.max.z<=-8.34f && board.min.y>=5.30f && board.max.y<=6.50f,
+              "TS-01 text inside board "+board);
         Check(data.holes.Length==5 && data.holes.Count(h=>h.tag=="South")==4,"TS-01 openings count");
         foreach(var h in data.holes) {
             bool door=h.tag=="North";
@@ -233,9 +264,9 @@ public class Room203 : MonoBehaviour {
         Check(posters.SequenceEqual(new[]{"banner.png","banner.png","map.png","portrait.png","portrait.png"}) &&
               meshes.Count(m=>m.name=="Desk")==15 && meshes.Count(m=>m.name=="Chair")==28,"TS-01 posters, desks, chairs");
     }
-    void Capture(string id) {
-        Shot s=Read<Shot>(id);
-        View(s);
+    void Capture(string id,bool reference=true) {
+        Shot s=reference?Read<Shot>(id):null;
+        if(reference) View(s);
         var rt=RenderTexture.GetTemporary(1024,576,24,RenderTextureFormat.ARGB32);
         var previous=RenderTexture.active;
         var tex=new Texture2D(1024,576,TextureFormat.RGB24,false);
@@ -248,6 +279,7 @@ public class Room203 : MonoBehaviour {
             var pixels=tex.GetPixels32();
             Check(pixels.Max(p=>(int)p.r)-pixels.Min(p=>(int)p.r)>40 && pixels.Count(p=>p.r!=p.g)>5000,
                 "TS-02 "+id+" nonblank");
+            if(!reference) return;
             var panels=GetComponentsInChildren<MeshFilter>().Where(m=>m.name=="Poster" && m.sharedMesh.vertexCount==4);
             foreach(var target in s.targets) {
                 var point=P(target.point);

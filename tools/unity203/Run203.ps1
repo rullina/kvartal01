@@ -48,7 +48,19 @@ foreach ($id in $cameras) {
         throw "Unexpected camera data: $id"
     }
 }
-Write-Host "Input OK: $($manifest.meshes.Count) meshes, $($manifest.boxes.Count) boxes, $($cameras.Count) cameras"
+$layout = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $project 'Assets\Layout203.json') | ConvertFrom-Json
+if ($layout.columnStep -le 0 -or $layout.rowShiftZ.Count -ne 3 -or $layout.boardTrim -le 0) {
+    throw 'Unexpected layout data'
+}
+foreach ($surface in 'white_stucco','linoleum_brown') {
+    foreach ($channel in 'diff','nor_gl','rough') {
+        $map = Join-Path $project "Assets\Finishes\${surface}_${channel}_1k.jpg"
+        if ((Get-Item -LiteralPath $map).Length -eq 0 -or !(Test-Path -LiteralPath "$map.meta")) {
+            throw "Missing finish: $map"
+        }
+    }
+}
+Write-Host "Input OK: $($manifest.meshes.Count) meshes, $($manifest.boxes.Count) boxes, $($cameras.Count) cameras, layout, 6 finish maps"
 if ($CheckOnly) { return }
 if (!(Test-Path -LiteralPath $Editor -PathType Leaf)) {
     throw "Editor not found. Install Unity 6000.3.30f1 or specify -Editor 'path\to\Unity.exe'."
@@ -80,7 +92,7 @@ try {
     foreach ($id in 'TS-01','TS-02','TS-03','TS-04','TS-05') {
         if (!($lines -match "^PASS $id ")) { throw "Missing $id" }
     }
-    foreach ($id in $cameras) {
+    foreach ($id in ($cameras + 'room_203_board')) {
         if ((Get-Item "$run\$id.png").Length -le 0) { throw "Missing $id.png" }
     }
     Write-Host "Automated checks OK. Compare the two frames with Godot. Free walk: $exe"

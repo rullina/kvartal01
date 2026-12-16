@@ -15,6 +15,9 @@ public static class SliceImport {
         var data=Read<SliceData>("slice");
         if(data.version!=1 || data.source!="9ecc86c7140791e254ae2bcfbd655150d6579f03")
             throw new InvalidDataException("Unknown slice");
+        var layout=JsonUtility.FromJson<Layout203>(File.ReadAllText(Path.Combine(Application.dataPath,"Layout203.json")));
+        layout.Arrange(data);
+        int details=Array.Find(data.draws,d=>d.tag=="Details").mesh;
         var root=new GameObject("Room203").AddComponent<Room203>();
         var visuals=Child("Visual",root.transform).transform;
         var physics=Child("World",root.transform).transform;
@@ -26,6 +29,7 @@ public static class SliceImport {
             foreach(var g in data.meshes) {
                 Mesh mesh=MakeMesh(reader,g);
                 mesh.name="Mesh"+meshes.Count;
+                if(meshes.Count==details) layout.FitBoard(mesh);
                 persist(mesh);
                 meshes.Add(mesh);
             }
@@ -63,6 +67,7 @@ public static class SliceImport {
                     mat.SetVector("_Pleat",new Vector4(s.pleats,s.depth,s.sheer,0));
                 }
             }
+            Finishes203.Apply(mat,s);
             persist(mat);
             surfaces.Add(mat);
         }
@@ -125,6 +130,7 @@ public static class SliceImport {
             text.GetComponent<MeshRenderer>().sharedMaterial=font.material;
             text.text=t.text; text.anchor=TextAnchor.MiddleCenter; text.alignment=TextAlignment.Center;
             text.fontSize=t.font; text.characterSize=10*t.pixel; text.color=C(t.color);
+            layout.FitLabel(text);
         }
         root.eye=Child("Camera",root.transform).AddComponent<Camera>();
         root.eye.tag="MainCamera";

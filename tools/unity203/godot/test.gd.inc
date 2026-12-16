@@ -2,6 +2,7 @@ extends Node3D
 # Test the source School and, separately, a fresh world built exclusively from transferred boxes.
 var source
 var straight := false
+var arranged := false
 var data: Dictionary
 var actor := CharacterBody3D.new()
 var leaf: StaticBody3D
@@ -48,15 +49,16 @@ func spawn(x: float, z: float):
 func traverse(dir: Vector3, end: float, title: String):
 	var ok := true
 	var drift := 0.0
-	for i in 180:
+	var start_x := actor.position.x if arranged else 1.5
+	for i in (240 if arranged else 180):
 		if (end-actor.position.z)*dir.z<=(0.029 if push else 0.015): break
 		await get_tree().physics_frame
 		var target_x := 1.66 if actor.position.z>6.1 else 1.5
 		var steer := clampf((target_x-actor.position.x),-0.75,0.75) if push and not straight else 0.0
 		step((dir+Vector3.RIGHT*steer).normalized())
-		drift=maxf(drift,absf(actor.position.x-1.5))
-		ok = ok and actor.is_on_floor() and absf(actor.position.x-1.5)<=0.35
-	verify(ok and absf(actor.position.z-end)<0.031 and room().begins_with(title),"TS-04 %s %s max|dx|=%.4f" % [actor.position,room(),drift])
+		drift=maxf(drift,absf(actor.position.x-start_x))
+		ok = ok and actor.is_on_floor() and absf(actor.position.x-start_x)<=0.35
+	verify(ok and (not arranged or drift<0.001) and absf(actor.position.z-end)<0.031 and room().begins_with(title),"TS-04 %s %s max|dx|=%.4f" % [actor.position,room(),drift])
 
 func stop(tag: String,x: float,z: float,dir: Vector3,plane: float):
 	await spawn(x,z)
@@ -106,12 +108,26 @@ func rebuild(chairs: Dictionary):
 			leaf = body
 			leaf.transform=cs.transform
 			cs.transform=Transform3D.IDENTITY
+
+# Test the proposed Unity placement independently, keeping the reference unchanged.
+func arrange(layout: Dictionary):
+	for b in data.boxes:
+		if not b.tag in ["Chair","Desk"] or b.bodyPose[0]<-5: continue
+		var desk_x: float=b.bodyPose[0]-(0.48 if b.tag=="Chair" else 0.0)
+		var column := roundi((desk_x+4.5)/1.35)
+		var row := 0 if b.bodyPose[2]<8.5 else (1 if b.bodyPose[2]<11 else 2)
+		for t in [b.bodyPose,b.pose]:
+			t[0]+=column*(layout.columnStep-1.35)
+			t[2]+=layout.rowShiftZ[row]
+
 func _ready():
 	var args := OS.get_cmdline_user_args()
 	var path := args[0].trim_prefix("--shots=")
 	data = JSON.parse_string(FileAccess.get_file_as_string(path+"/slice.json"))
 	var chairs := {}
-	straight = args.has("--mode=straight") or args.has("--mode=source-straight")
+	arranged = args.has("--mode=layout")
+	if arranged: arrange(JSON.parse_string(FileAccess.get_file_as_string(args[-1])))
+	straight = arranged or args.has("--mode=straight") or args.has("--mode=source-straight")
 	if args.has("--mode=source") or args.has("--mode=source-straight"):
 		source = preload("res://scenes/school/school_interior.tscn").instantiate()
 		add_child(source)
@@ -142,12 +158,18 @@ func _ready():
 	verify(leaf.collision_layer==512 and absf(rad_to_deg(data.door.angle)-105)<0.01,"TS-04 open ghost 105")
 	await traverse(Vector3.BACK,6.52,"203")
 	await traverse(Vector3.FORWARD,5.0,"Коридор 2 этажа")
-	for i in 65:
-		await get_tree().physics_frame
-		step(Vector3.BACK)
-	print("DIAGNOSTIC frozen chairs: ",actor.position)
-	for i in actor.get_slide_collision_count():
-		print("Contact: ",actor.get_slide_collision(i).get_collider().get_meta("tag"))
+	if arranged:
+		for x in [1.22,1.5,1.78]:
+			await spawn(x,5)
+			await traverse(Vector3.BACK,12.8,"203")
+			await traverse(Vector3.FORWARD,5,"Коридор 2 этажа")
+	else:
+		for i in 65:
+			await get_tree().physics_frame
+			step(Vector3.BACK)
+		print("DIAGNOSTIC frozen chairs: ",actor.position)
+		for i in actor.get_slide_collision_count():
+			print("Contact: ",actor.get_slide_collision(i).get_collider().get_meta("tag"))
 	await spawn(1.5,5)
 	push=true
 	await traverse(Vector3.BACK,7.2,"203")
@@ -155,7 +177,8 @@ func _ready():
 	await traverse(Vector3.FORWARD,5.0,"Коридор 2 этажа")
 	push=false
 	print("Chairs moved: ",chairs.values().filter(func(c): return not c.freeze).size())
-	if source or straight:
+	if arranged: verify(chairs.values().all(func(c): return c.freeze),"TS-04 no chair displaced")
+	if source or (straight and not arranged):
 		print("Failures: ",failures)
 		get_tree().quit(failures)
 		return
