@@ -1,0 +1,40 @@
+name: Баг
+description: Что-то сломано или выглядит неправильно
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: stream
+    attributes:
+      label: Направление
+      options: [people, anim, bodies, vehicles, school, light, map, yarik, story, sound, weapons, core]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Как воспроизвести
+      description: Сборка, режим запуска (флаги `--arrival`, `--episode` и т.п.), что нажимать.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Что ожидалось и что получилось
+  - type: input
+    id: platform
+    attributes:
+      label: Где видно
+      placeholder: Windows + видеокарта / Linux headless / редактор
+  - type: dropdown
+    id: chatgpt_model
+    attributes:
+      label: Рекомендуемая модель ChatGPT
+      options: [sol, Astra 6.3]
+    validations:
+      required: false
+  - type: input
+    id: reasoning_effort
+    attributes:
+      label: Рекомендуемый уровень усилий
+    validations:
+      required: false

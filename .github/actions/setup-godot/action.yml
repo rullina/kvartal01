@@ -1,0 +1,62 @@
+name: Godot и импорт проекта
+description: Ставит Godot, поднимает кэш импорта (и, по желанию, шаблоны экспорта Windows) и импортирует проект.
+
+inputs:
+  version:
+    description: Версия Godot
+    default: "4.6.2"
+  templates:
+    description: Нужны ли шаблоны экспорта Windows ("true" или "false")
+    default: "false"
+  import:
+    description: Запускать ли импорт ("false" — только поставить Godot)
+    default: "true"
+
+runs:
+  using: composite
+  steps:
+    - name: Godot ${{ inputs.version }}
+      shell: bash
+      run: |
+        V="${{ inputs.version }}"
+        curl -fsSL -o "$RUNNER_TEMP/godot.zip" "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_linux.x86_64.zip"
+        unzip -q -o "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+        sudo install -m755 "$RUNNER_TEMP/godot/Godot_v${V}-stable_linux.x86_64" /usr/local/bin/godot
+        rm -rf "$RUNNER_TEMP/godot" "$RUNNER_TEMP/godot.zip"
+
+    # Шаблоны экспорта весят 1,2 ГБ в архиве, а нужны три файла (~200 МБ): кэшируем только их
+    - name: Кэш шаблонов экспорта
+      if: inputs.templates == 'true'
+      id: tpl
+      uses: actions/cache@v4
+      with:
+        path: ~/.local/share/godot/export_templates/${{ inputs.version }}.stable
+        key: godot-templates-windows-${{ inputs.version }}
+
+    - name: Шаблоны экспорта Windows
+      if: inputs.templates == 'true' && steps.tpl.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        V="${{ inputs.version }}"
+        D="$HOME/.local/share/godot/export_templates/${V}.stable"
+        mkdir -p "$D"
+        curl -fsSL -o "$RUNNER_TEMP/tpl.tpz" "https://github.com/godotengine/godot/releases/download/${V}-stable/Godot_v${V}-stable_export_templates.tpz"
+        unzip -q -o -j "$RUNNER_TEMP/tpl.tpz" templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/version.txt -d "$D"
+        rm -f "$RUNNER_TEMP/tpl.tpz"
+        ls -la "$D"
+
+    # Тот же ключ, что в ci.yml: кэш общий. Полный импорт 7+ минут, с кэшем — секунды
+    - name: Кэш .godot
+      if: inputs.import == 'true'
+      uses: actions/cache@v4
+      with:
+        path: .godot
+        key: godot-import-${{ inputs.version }}-${{ hashFiles('assets/**', 'project.godot') }}
+        restore-keys: godot-import-${{ inputs.version }}-
+
+    - name: Импорт
+      if: inputs.import == 'true'
+      shell: bash
+      run: |
+        godot --headless --path . --import 2>&1 | tee import.log
+        ! grep -E 'SCRIPT ERROR|Parse Error' import.log
