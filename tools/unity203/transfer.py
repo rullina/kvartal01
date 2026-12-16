@@ -53,8 +53,17 @@ for action in args.actions:
                               capture_output=True,text=True,encoding="utf-8",errors="replace")
         log = proc.stdout+proc.stderr
         print(log,flush=True)
-        if proc.returncode or any(e in log for e in ("SCRIPT ERROR","Parse Error","ERROR:")):
+        # The full game can retain one resource at shutdown, after both captures.
+        # Keep the diagnostic visible. Never suppress a render error or a failed exit.
+        errors = log
+        if action=="shot" and "[shots] done: 2 points" in proc.stdout:
+            errors = errors.replace("ERROR: 1 resources still in use at exit (run with --verbose for details).", "", 1)
+        if proc.returncode or any(e in errors.upper() for e in ("SCRIPT ERROR","PARSE ERROR","ERROR:")):
             raise SystemExit("Godot "+action+" failed")
+        if action=="shot":
+            for label in ("room_203","room_203_overview"):
+                if not (out/(label+".png")).stat().st_size or json.loads((out/(label+".json")).read_bytes())["id"]!=label:
+                    raise SystemExit("Incomplete capture: "+label)
     finally:
         for item in (gd,scene,gd.with_suffix(".gd.uid")):
             item.unlink(missing_ok=True)

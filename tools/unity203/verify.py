@@ -2,7 +2,8 @@
 import collections, json, math, struct, sys, zlib
 from pathlib import Path
 
-root=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parent/'Unity/Assets/StreamingAssets/203'
+here=Path(__file__).resolve().parent
+root=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else here/'Unity/Assets/StreamingAssets/203'
 doc=json.loads((root/'slice.json').read_bytes())
 def check(ok, msg):
     if not ok: raise ValueError(msg)
@@ -16,7 +17,9 @@ def world(t,v):
 def bounds(points): return [(min(x),max(x)) for x in zip(*points)]
 def extent(b): return [a for pair in b for a in pair]
 def png(name):
-    raw=(root/name).read_bytes()
+    # The committed reference reuses the three images from the same checkout.
+    base=here.parents[1] if root==here/'reference' and name.startswith('assets/satire/') else root
+    raw=(base/name).read_bytes()
     check(raw[:8]==b'\x89PNG\r\n\x1a\n','PNG header')
     data=b''
     i=8
@@ -93,18 +96,42 @@ check(math.dist(light['pos'],(-2.4,7.8,9.81))<.001 and near(light['radius'],9.95
       near(light['energy'],1.2) and not light['shadows'],'light')
 print('PASS openings 1.20 x 2.30 and 4 x 1.62 x 1.94, light energy 1.2 range 9.95 shadows off')
 if '--geometry' not in sys.argv:
-    for name in ['room_203','room_203_overview']:
+    cameras={'room_203':(.65,.055),'room_203_overview':(-.63,-.08)}
+    metrics=json.loads((root/'metrics.json').read_bytes())
+    check(metrics['godot'].startswith('4.6.2') and metrics['size']==[1024,576] and
+          [p['id'] for p in metrics['points']]==list(cameras),'shot metrics')
+    landmarks=[]
+    for asset in ['map.png','portrait.png']:
+        panel=min((d for d in doc['draws'] if doc['materials'][d['mat']]['asset'].endswith('/'+asset)),
+                  key=lambda d:d['pose'][2])
+        landmarks.append(panel['pose'][:3])
+    landmarks.insert(1,doc['door']['closed'][:3])
+    for name,(yaw,pitch) in cameras.items():
         shot=json.loads((root/(name+'.json')).read_bytes())
         t=shot['pose']
-        check(png(name+'.png')==[1024,576] and near(shot['fov'],math.degrees(2*math.atan(math.tan(math.radians(47))*9/16))) and shot['lights']==1,name)
+        check(shot['id']==name and shot['size']==metrics['size'] and shot['keepAspect']==1 and
+              near(shot['yaw'],yaw) and near(shot['pitch'],pitch) and 0<shot['nearClip']<shot['farClip'],name)
+        check(len(t)==len(shot['global'])==12 and len(shot['targets'])==3,'camera data')
+        # Canvas Items + Expand rounds the logical width at 800 units high.
+        w,h=shot['viewport']
+        check([w,h]==[round(800*1024/576),800] and png(name+'.png')==shot['size'] and shot['lights']==1,name)
+        vertical=math.degrees(2*math.atan(math.tan(math.radians(47))*h/w))
+        check(near(shot['fov'],vertical),'vertical FOV')
         check(math.dist(shot['inputFeet'],[-5.28,4.43,9.04])<.001 and near(t[1]-shot['feet'][1],1.59,.01),'feet')
         pixels=[]
-        for target in shot['targets']:
+        error=0
+        for target,point in zip(shot['targets'],landmarks):
+            check(math.dist(target['point'],point)<.001,'landmark position')
             q=sub(flip(target['point']),flip(t))
             z=-dot(q,flip(t[9:12]))
             scale=288/math.tan(math.radians(shot['fov']/2))/z
             xy=[512+dot(q,flip(t[3:6]))*scale,288-dot(q,flip(t[6:9]))*scale]
-            check(target['behind']==(z<0) and (z<0 or math.dist(xy,target['pixel'])<1),(xy,target))
+            check(target['behind']==(z<0),(xy,target))
+            if z>0: error=max(error,math.dist(xy,target['pixel']))
             pixels.append([round(x,2) for x in xy])
-        if name.endswith('overview'): check(0<pixels[0][0]<pixels[1][0]<1024,'mirrored')
-        print('PASS TS-02 projection',name,'map, door, portrait',pixels,'behind',[a['behind'] for a in shot['targets']])
+        if name.endswith('overview'):
+            check(0<pixels[0][0]<pixels[1][0]<1024 and all(0<xy[1]<576 for xy in pixels[:2])
+                  and all(not a['behind'] for a in shot['targets'][:2]),'map and door in overview')
+        check(error<1,('projection error',name,error))
+        print('PASS TS-02',name,'FOV',round(shot['fov'],6),'max pixel error',round(error,4),
+              'map, door, portrait',pixels,'behind',[a['behind'] for a in shot['targets']])

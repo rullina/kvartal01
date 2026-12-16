@@ -3,6 +3,7 @@
 	var t203 := cam203.get_camera_transform()
 	var record := {
 		"id":p.id, "size":[SIZE.x,SIZE.y], "inputFeet":vec203(p.pos),
+		"viewport":[get_viewport().get_visible_rect().size.x,get_viewport().get_visible_rect().size.y],
 		"yaw":p.yaw, "pitch":p.pitch, "feet":vec203(player.global_position),
 		"pose":pose203(t203), "global":pose203(cam203.global_transform),
 		"fov":cam203.fov, "nearClip":cam203.near, "farClip":cam203.far,

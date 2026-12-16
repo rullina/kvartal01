@@ -7,10 +7,16 @@ $project = Join-Path $PSScriptRoot 'Unity'
 $data = Join-Path $project 'Assets\StreamingAssets\203'
 # From a checkout, stage the checked fixture and existing artwork.
 $reference = Join-Path $PSScriptRoot 'reference'
-if (!(Test-Path "$data\slice.json") -and (Test-Path "$reference\slice.json")) {
-    New-Item -ItemType Directory -Force -Path $data | Out-Null
-    foreach ($name in 'mesh.bin','slice.json','room_203.json','room_203_overview.json') {
-        Copy-Item -LiteralPath (Join-Path $reference $name) -Destination $data
+$cameras = 'room_203','room_203_overview'
+New-Item -ItemType Directory -Force -Path $data | Out-Null
+foreach ($name in 'mesh.bin','slice.json','room_203.json','room_203_overview.json') {
+    $source = Join-Path $reference $name
+    $target = Join-Path $data $name
+    if (!(Test-Path -LiteralPath $target -PathType Leaf)) {
+        Copy-Item -LiteralPath $source -Destination $target
+    } elseif ((Test-Path -LiteralPath $source) -and
+              (Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $target).Hash) {
+        throw "File differs from reference. Move it aside and retry: $target"
     }
 }
 $hashes = @{
@@ -32,8 +38,17 @@ foreach ($item in @('slice.json','mesh.bin','room_203.json','room_203_overview.j
     if ($file.Length -eq 0) { throw "Empty input: $file" }
 }
 $manifest = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $data 'slice.json') | ConvertFrom-Json
-if ($manifest.version -ne 1 -or $manifest.boxes.Count -ne 356) { throw 'Unexpected slice data' }
-Write-Host "Input OK: $($manifest.meshes.Count) meshes, $($manifest.boxes.Count) boxes"
+if ($manifest.version -ne 1 -or $manifest.source -ne '9ecc86c7140791e254ae2bcfbd655150d6579f03' -or
+    $manifest.meshes.Count -ne 37 -or $manifest.boxes.Count -ne 356) { throw 'Unexpected slice data' }
+foreach ($id in $cameras) {
+    $shot = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $data "$id.json") | ConvertFrom-Json
+    if ($shot.id -cne $id -or $shot.pose.Count -ne 12 -or $shot.feet.Count -ne 3 -or
+        $shot.targets.Count -ne 3 -or ($shot.size -join 'x') -ne '1024x576' -or
+        $shot.fov -le 0 -or $shot.fov -ge 180 -or $shot.nearClip -le 0 -or $shot.farClip -le $shot.nearClip) {
+        throw "Unexpected camera data: $id"
+    }
+}
+Write-Host "Input OK: $($manifest.meshes.Count) meshes, $($manifest.boxes.Count) boxes, $($cameras.Count) cameras"
 if ($CheckOnly) { return }
 if (!(Test-Path -LiteralPath $Editor -PathType Leaf)) {
     throw "Editor not found. Install Unity 6000.3.30f1 or specify -Editor 'path\to\Unity.exe'."
@@ -43,6 +58,8 @@ New-Item -ItemType Directory -Path $run | Out-Null
 Write-Host "Logs: $run"
 function Invoke-Room203Process([string]$File, [string]$Options, [int]$Seconds) {
     $proc = Start-Process -FilePath $File -ArgumentList $Options -PassThru -WorkingDirectory $run
+    # Keep the process handle open for ExitCode on Windows PowerShell 5.1.
+    $null = $proc.Handle
     if (!$proc.WaitForExit(1000 * $Seconds)) {
         throw "Timeout. Check logs in $run and the running process $($proc.Id)."
     }
@@ -63,7 +80,7 @@ try {
     foreach ($id in 'TS-01','TS-02','TS-03','TS-04','TS-05') {
         if (!($lines -match "^PASS $id ")) { throw "Missing $id" }
     }
-    foreach ($id in 'room_203','room_203_overview') {
+    foreach ($id in $cameras) {
         if ((Get-Item "$run\$id.png").Length -le 0) { throw "Missing $id.png" }
     }
     Write-Host "Automated checks OK. Compare the two frames with Godot. Free walk: $exe"
