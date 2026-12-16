@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Квартал 01 · Доска переноса на Unity</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --paper: #f5f4ef;
+    --ink: #142e2b;
+    --muted: #4d625f;
+    --surface: #fffefa;
+    --board: #eaece4;
+    --line: #c9d1c7;
+    --dot: #637b7140;
+    --gemini: #7544a1;
+    --codex: #246352;
+    --pc: #9b4d21;
+    --shadow: #112a2512;
+    font-family: system-ui, sans-serif;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #131d1b;
+      --ink: #eff5e9;
+      --muted: #b1c4bb;
+      --surface: #202f2a;
+      --board: #182621;
+      --line: #42564a;
+      --dot: #b9cfbd3b;
+      --gemini: #d5a9fd;
+      --codex: #98dfc4;
+      --pc: #ffc095;
+      --shadow: #0004;
+    }
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  button { font: inherit; color: inherit; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--codex); outline-offset: 3px; }
+  a { color: var(--codex); }
+  .page { max-width: 1440px; margin-inline: auto; padding: clamp(14px, 3.2vw, 42px); }
+  .masthead { display: flex; gap: 16px; align-items: start; }
+  .project { font-size: .77rem; color: var(--muted); font-weight: 750; letter-spacing: .07em; text-transform: uppercase; margin: 0 0 5px; }
+  h1 { margin: 0; font-size: clamp(1.76rem, 4.1vw, 3rem); letter-spacing: -.05em; line-height: 1.03; }
+  .lede { margin: 8px 0 0; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+  .map { margin-block-start: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); }
+  .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 14px; padding: 9px 12px; align-items: center; }
+  .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .control { min-block-size: 36px; border: 1px solid transparent; padding: 5px 10px; border-radius: 8px; background: none; font-size: .84rem; font-weight: 670; cursor: pointer; }
+  .control:hover, .control[aria-pressed="true"] { background: var(--board); border-color: var(--line); }
+  .zoom-key { font-size: 1.2rem; line-height: 1; min-inline-size: 36px; }
+  .zoom-value { min-inline-size: 50px; text-align: center; color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+  .viewport {
+    position: relative; overflow: hidden; height: clamp(350px, 47vw, 650px);
+    background: radial-gradient(var(--dot) .95px, transparent 1.2px) 0 0 / 17px 17px, var(--board);
+    border-block: 1px solid var(--line); touch-action: none; cursor: grab;
+  }
+  .viewport.is-dragging { cursor: grabbing; user-select: none; }
+  .world { position: absolute; inset: 0 auto auto 0; width: 1410px; height: 775px; transform-origin: 0 0; }
+  .links { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+  .links path { fill: none; stroke: currentColor; stroke-width: 1.8; }
+  .links .neutral { color: var(--muted); }
+  .links .gemini { color: var(--gemini); }
+  .links .codex { color: var(--codex); }
+  .links .pc { color: var(--pc); }
+  .links .dashed { stroke-dasharray: 5 6; }
+  .links marker path { stroke-linecap: round; stroke-linejoin: round; stroke: context-stroke; }
+  .stage-label {
+    position: absolute; left: var(--x); top: var(--y); margin: 0;
+    font: 700 15px/1.25 system-ui, sans-serif; color: var(--muted);
+  }
+  .node {
+    position: absolute; left: var(--x); top: var(--y); width: var(--w);
+    text-align: start; color: var(--ink); border: 1px solid var(--line); border-inline-start: 4px solid var(--group);
+    border-radius: 13px; background: var(--surface); box-shadow: 0 4px 10px var(--shadow);
+    padding: 14px 15px; cursor: pointer;
+  }
+  .node:hover, .node[aria-pressed="true"] { border-color: var(--group); background: color-mix(in srgb, var(--group) 8%, var(--surface)); }
+  .node[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--group); }
+  .node-top { display: flex; align-items: center; gap: 8px; margin-block-end: 7px; color: var(--group); }
+  .node-icon { width: 25px; height: 25px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+  .node-meta { font-size: 13px; font-weight: 740; }
+  .node-title { display: block; font-size: 21px; line-height: 1.13; font-weight: 760; letter-spacing: -.035em; }
+  .node-body { display: block; margin-block-start: 7px; font-size: 15px; line-height: 1.32; }
+  .file-rows { display: grid; gap: 5px; margin-block-start: 10px; }
+  .file { display: flex; gap: 7px; align-items: baseline; font-size: 14px; line-height: 1.3; }
+  code { font-size: .9em; color: var(--group, var(--codex)); }
+  .node-status { display: block; margin-top: 8px; font-size: 13px; line-height: 1.3; color: var(--muted); }
+  .hint { padding: 8px 12px; margin: 0; font-size: .76rem; color: var(--muted); }
+  .detail { display: grid; grid-template-columns: minmax(150px, .85fr) 2fr; column-gap: 20px; row-gap: 6px; padding: 14px 12px 16px; border-top: 1px solid var(--line); }
+  .detail h2 { margin: 0; font-size: 1rem; line-height: 1.35; }
+  .detail p { margin: 0; line-height: 1.5; font-size: .87rem; }
+  .detail .detail-status { color: var(--muted); font-size: .77rem; margin-top: 4px; }
+  .detail-copy { display: grid; gap: 4px; }
+  [hidden] { display: none !important; }
+  @media (max-width: 625px) {
+    .detail { grid-template-columns: 1fr; }
+    .viewport { height: 410px; }
+    .map { margin-block-start: 15px; }
+  }
+  @media (pointer: coarse) {
+    .control { min-block-size: 44px; min-inline-size: 44px; }
+  }
+  @media print {
+    .page { padding: 0; }
+    .viewport { height: 470px; }
+    .toolbar, .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="page" id="kvartal-unity-board">
+  <header class="masthead">
+    <div>
+      <p class="project">Квартал 01 · Доска состояния</p>
+      <h1>Как игра переезжает в Unity</h1>
+      <p class="lede">Gemini разобрал игру. Следующий шаг — кабинет 203 в Unity.</p>
+    </div>
+  </header>
+  <section class="map" aria-label="Интерактивная схема переноса">
+    <div class="toolbar" aria-label="Управление схемой">
+      <div class="toolbar-group">
+        <button type="button" class="control" data-focus="gemini" aria-pressed="false">Gemini</button>
+        <button type="button" class="control" data-focus="packet" aria-pressed="false">Как понять, что готово</button>
+        <button type="button" class="control" data-focus="codex" aria-pressed="false">Что дальше</button>
+        <button type="button" class="control" data-focus="check" aria-pressed="false">Где соберём</button>
+      </div>
+      <div class="toolbar-group">
+        <button type="button" class="control zoom-key" data-action="out" aria-label="Уменьшить масштаб">−</button>
+        <output class="zoom-value" aria-label="Масштаб"></output>
+        <button type="button" class="control zoom-key" data-action="in" aria-label="Увеличить масштаб">+</button>
+        <button type="button" class="control" data-action="fit">Вся схема</button>
+      </div>
+    </div>
+    <div class="viewport" aria-label="Блок-схема">
+      <div class="world">
+        <svg class="links" width="1410" height="775" viewBox="0 0 1410 775" aria-hidden="true">
+          <defs>
+            <marker id="kvartal-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse" markerUnits="userSpaceOnUse">
+              <path d="M2 1.5 8 5 2 8.5"/>
+            </marker>
+          </defs>
+          <path class="neutral" d="M278 155H321" marker-end="url(#kvartal-arrow)"/>
+          <path class="gemini" d="M605 155H642" marker-end="url(#kvartal-arrow)"/>
+          <path class="codex" d="M993 155H1036" marker-end="url(#kvartal-arrow)"/>
+          <path class="gemini" d="M510 268V344" marker-end="url(#kvartal-arrow)"/>
+          <path class="gemini dashed" d="M400 345V268" marker-end="url(#kvartal-arrow)"/>
+          <path class="codex" d="M1098 270V310Q1098 320 1088 320H850Q840 320 840 330V344" marker-end="url(#kvartal-arrow)"/>
+          <path class="neutral dashed" d="M1310 346V274" marker-end="url(#kvartal-arrow)"/>
+          <path class="codex" d="M1110 540V545Q1110 556 1099 556H994Q983 556 983 567V578" marker-end="url(#kvartal-arrow)"/>
+          <path class="pc" d="M1260 540V545Q1260 556 1271 556H1278Q1289 556 1289 567V578" marker-end="url(#kvartal-arrow)"/>
+        </svg>
+        <p class="stage-label" style="--x:48px;--y:51px">Исходники</p>
+        <p class="stage-label" style="--x:330px;--y:51px">Задание Gemini</p>
+        <p class="stage-label" style="--x:650px;--y:51px">Передача результата</p>
+        <p class="stage-label" style="--x:1045px;--y:51px">Работа Codex</p>
+        <p class="stage-label" style="--x:1050px;--y:323px">Параллельная проверка</p>
+      </div>
+    </div>
+    <p class="hint">Тяни фон, чтобы перемещаться. Выбирай блоки для подробностей. Для масштаба используй + и −.</p>
+    <section class="detail" aria-label="Выбранный этап" aria-live="polite">
+      <div>
+        <h2 class="detail-title"></h2>
+        <p class="detail-status" hidden></p>
+        <p class="detail-updated detail-status" hidden></p>
+      </div>
+      <div class="detail-copy">
+        <p class="detail-text"></p>
+        <p class="detail-done" hidden></p>
+        <p class="detail-verified" hidden></p>
+        <p class="detail-next" hidden></p>
+        <p class="detail-result" hidden><a>Результат этапа</a></p>
+      </div>
+    </section>
+  </section>
+</main>
+
+<!-- Поля обновления этапа: status, done, verified, next, updated (дата ГГГГ-ММ-ДД), result (ссылка при наличии). -->
+<script type="application/json" id="kvartal-board-state">
+[
+  {"id":"source","x":48,"y":94,"width":222,"group":"neutral","icon":"source","label":"Godot","title":"Исходная игра","body":"Код, карта, сцены и тесты.","detail":"По исходникам Godot сверяют, как игра ведёт себя сейчас. Это эталон для Unity.","result":"https://github.com/rullina/kvartal01/tree/9ecc86c7140791e254ae2bcfbd655150d6579f03"},
+  {"id":"gemini","x":330,"y":84,"width":266,"group":"gemini","icon":"gemini","label":"Gemini Pro","title":"Разбирает игру","body":"Читает исходники и объясняет, как игра собрана и как её проверять.","status":"Разбор получен","detail":"По заданию Gemini выясняет, как игрок доходит до 203, из чего состоит комната и как проверить перенос.","next":"Передать пакет в чат GPT-6.3 Astra, High.","done":"Получены маршрут, карта систем и критерии приёмки.","verified":"Сверены комплект файлов и эталонный SHA.","updated":"2026-12-16"},
+  {"id":"packet","x":650,"y":76,"width":334,"group":"gemini","icon":"packet","label":"Условие готовности","title":"Три проверенных файла","files":[["GAMEPLAY.md","Как идёт игра"],["SYSTEMS.csv","Из чего она собрана"],["ACCEPTANCE.md","Как проверить перенос"]],"status":"Пакет получен","detail":"Gemini заканчивает этот этап, когда выдаёт все три файла после самопроверки. Точное время зависит от его сеанса.","next":"Прикрепить пакет в чат облачного Codex.","done":"Получены три итоговых файла и четыре черновика заданий.","updated":"2026-12-16"},
+  {"id":"codex","x":1045,"y":81,"width":294,"group":"codex","icon":"room","label":"Облачный Codex","title":"Переносит кабинет 203","body":"Первая проба: комната видна, в ней можно ходить и проходить через дверь.","status":"Следующий этап","detail":"Codex пишет экспорт для Godot и импорт для Unity. Сначала проверяет одну комнату, затем фиксирует формат переноса для остальных частей игры.","next":"Проверить комнату, пол, стены и дверной проём."},
+  {"id":"review","x":340,"y":353,"width":256,"group":"gemini","icon":"review","label":"На каждом этапе","title":"Сам себя проверяет","body":"Черновик → проверка по коду → исправления.","detail":"Gemini ищет пропущенные связи и сомнительные выводы. Возвращается к исходникам, исправляет найденное и сверяет три итоговых файла между собой."},
+  {"id":"route","x":695,"y":353,"width":290,"group":"codex","icon":"route","label":"Первый игровой рубеж","title":"Из меню до 203","body":"Меню → «Нива» → двор → кабинет 203.","status":"После проверки комнаты","detail":"Первый играбельный маршрут проверяют целиком. Игрок может пропустить поездку, получить управление и дойти до кабинета."},
+  {"id":"check","x":1050,"y":353,"width":268,"group":"neutral","icon":"check","label":"Шаг 0 · до одного часа","title":"Unity запустится в облаке?","body":"Codex проверяет редактор, импорт и возможность сборки.","status":"Результат проверки ожидается","detail":"Пробу запускают параллельно с разбором Gemini. Час отведён на проверку Unity, а не на работу Gemini."},
+  {"id":"cloud","x":862,"y":587,"width":241,"group":"codex","icon":"cloud","label":"Если получилось","title":"Сборка в облаке","body":"Codex импортирует, проверяет и собирает игру.","detail":"На твоём ПК понадобится разве что проверить готовый файл игры и то, как он работает на твоём железе."},
+  {"id":"pc","x":1150,"y":587,"width":244,"group":"pc","icon":"pc","label":"Если нужен твой ПК","title":"Один сеанс на ПК","body":"Агент запускает готовый импорт и сборку.","detail":"Облако готовит код, данные и команду. Codex на компьютере запускает редактор, собирает и проверяет .exe."}
+]
+</script>
+<script>
+(() => {
+  const root = document.getElementById("kvartal-unity-board");
+  const viewport = root.querySelector(".viewport");
+  const world = root.querySelector(".world");
+  const zoom = root.querySelector(".zoom-value");
+  const nodes = JSON.parse(document.getElementById("kvartal-board-state").textContent);
+  const state = { x: 0, y: 0, scale: 1, active: "gemini" };
+  const colors = { neutral: "--muted", gemini: "--gemini", codex: "--codex", pc: "--pc" };
+  const icons = {
+    source: '<path d="M4 7h7l2 2h7v10H4zM4 7V5h7l2 2h7v2"/>',
+    gemini: '<path d="m12 2 2.8 7.2L22 12l-7.2 2.8L12 22l-2.8-7.2L2 12l7.2-2.8z"/>',
+    packet: '<path d="M5 4h9l4 4v12H5zM14 4v5h4M8 12h7m-7 4h7"/>',
+    room: '<path d="m3 8 9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5m-9 5v9m3-7 3-1.6v4.6"/>',
+    review: '<path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6m-5 2 2 2 4-4"/>',
+    route: '<path d="M6 7h11a3 3 0 1 1 0 6H8a3 3 0 0 0 0 6h9"/><circle cx="4" cy="7" r="2"/><circle cx="19" cy="19" r="2"/>',
+    check: '<path d="m12 2 10 10-10 10L2 12zM10 9a2 2 0 1 1 3 1.7c-.9.5-1 1.2-1 2.3m0 3h.01"/>',
+    cloud: '<path d="M6 18a4 4 0 0 1-.4-8 6.5 6.5 0 0 1 12.5 1.2A3.5 3.5 0 0 1 18 18z"/>',
+    pc: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/>'
+  };
+  const cardButtons = new Map();
+  const stageButtons = root.querySelectorAll("[data-focus]");
+  const find = id => nodes.find(node => node.id === id);
+  const append = (parent, name, className, value) => {
+    const element = document.createElement(name);
+    element.className = className;
+    element.textContent = value ?? "";
+    parent.append(element);
+    return element;
+  };
+  for (const node of nodes) {
+    const card = append(world, "button", "node");
+    card.type = "button";
+    card.dataset.node = node.id;
+    card.setAttribute("aria-pressed", "false");
+    card.setAttribute("aria-label", node.title);
+    card.style.setProperty("--x", node.x + "px");
+    card.style.setProperty("--y", node.y + "px");
+    card.style.setProperty("--w", node.width + "px");
+    card.style.setProperty("--group", "var(" + colors[node.group] + ")");
+    const top = append(card, "span", "node-top");
+    top.insertAdjacentHTML("beforeend", '<svg class="node-icon" viewBox="0 0 24 24" aria-hidden="true">' + icons[node.icon] + "</svg>");
+    append(top, "span", "node-meta", node.label);
+    append(card, "span", "node-title", node.title);
+    if (node.body) append(card, "span", "node-body", node.body);
+    if (node.files) {
+      const rows = append(card, "span", "file-rows");
+      for (const [name, description] of node.files) {
+        const row = append(rows, "span", "file");
+        append(row, "code", "", name);
+        append(row, "span", "", description);
+      }
+    }
+    if (node.status) append(card, "span", "node-status", node.status);
+    cardButtons.set(node.id, card);
+  }
+  function select(id) {
+    const node = find(id);
+    if (!node) return;
+    state.active = id;
+    for (const [key, card] of cardButtons) card.setAttribute("aria-pressed", String(key === id));
+    for (const button of stageButtons) button.setAttribute("aria-pressed", String(button.dataset.focus === id));
+    const update = (name, value, prefix = "") => {
+      const field = root.querySelector(".detail-" + name);
+      field.textContent = value ? prefix + value : "";
+      field.hidden = !value;
+    };
+    update("title", node.title);
+    update("status", node.status);
+    update("updated", node.updated, "Обновлено — ");
+    update("text", node.detail);
+    update("done", node.done, "Сделано — ");
+    update("verified", node.verified, "Проверено — ");
+    update("next", node.next, "Дальше — ");
+    const result = root.querySelector(".detail-result");
+    result.hidden = !node.result;
+    if (node.result) result.querySelector("a").href = node.result;
+  }
+  function redraw() {
+    world.style.transform = "translate(" + state.x + "px," + state.y + "px) scale(" + state.scale + ")";
+    zoom.value = Math.round(state.scale * 100) + "%";
+  }
+  function fit() {
+    const width = viewport.clientWidth;
+    const height = viewport.clientHeight;
+    const mapWidth = Math.max(world.offsetWidth, ...nodes.map(node => node.x + node.width + 16));
+    const mapHeight = Math.max(world.offsetHeight, ...nodes.map(node => node.y + cardButtons.get(node.id).offsetHeight + 16));
+    state.scale = Math.min((width - 26) / mapWidth, (height - 24) / mapHeight, 1);
+    state.x = (width - mapWidth * state.scale) / 2;
+    state.y = (height - mapHeight * state.scale) / 2;
+    redraw();
+  }
+  function focus(id) {
+    const node = find(id);
+    const card = cardButtons.get(id);
+    if (!node || !card) return;
+    select(id);
+    state.scale = Math.min(1, (viewport.clientWidth - 45) / node.width);
+    state.x = viewport.clientWidth / 2 - (node.x + node.width / 2) * state.scale;
+    state.y = viewport.clientHeight / 2 - (node.y + card.offsetHeight / 2) * state.scale;
+    redraw();
+  }
+  function changeScale(factor, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
+    const old = state.scale;
+    state.scale = Math.max(.18, Math.min(1.65, old * factor));
+    state.x = x - (x - state.x) * state.scale / old;
+    state.y = y - (y - state.y) * state.scale / old;
+    redraw();
+  }
+  let gesture;
+  let lastDrag = -Infinity;
+  viewport.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0) return;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: state.x, startY: state.y, moved: false };
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (!gesture || gesture.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.moved && Math.hypot(dx, dy) < 5) return;
+    if (!gesture.moved) {
+      gesture.moved = true;
+      viewport.setPointerCapture(event.pointerId);
+      viewport.classList.add("is-dragging");
+    }
+    state.x = gesture.startX + dx;
+    state.y = gesture.startY + dy;
+    redraw();
+  });
+  function endGesture(event) {
+    if (gesture?.id !== event.pointerId) return;
+    if (gesture.moved) lastDrag = performance.now();
+    gesture = undefined;
+    viewport.classList.remove("is-dragging");
+  }
+  window.addEventListener("pointerup", endGesture);
+  window.addEventListener("pointercancel", endGesture);
+  viewport.addEventListener("wheel", event => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const box = viewport.getBoundingClientRect();
+    changeScale(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX - box.left, event.clientY - box.top);
+  }, { passive: false });
+  root.addEventListener("click", event => {
+    const control = event.target.closest("button");
+    if (!control) return;
+    if (control.dataset.focus) focus(control.dataset.focus);
+    if (control.dataset.node && performance.now() - lastDrag > 200) select(control.dataset.node);
+    if (control.dataset.action === "in") changeScale(1.22);
+    if (control.dataset.action === "out") changeScale(1 / 1.22);
+    if (control.dataset.action === "fit") fit();
+  });
+  root.addEventListener("keydown", event => {
+    if (!event.target.closest(".toolbar, .viewport")) return;
+    const offsets = { ArrowLeft: [48, 0], ArrowRight: [-48, 0], ArrowUp: [0, 48], ArrowDown: [0, -48] };
+    const offset = offsets[event.key];
+    if (!offset) return;
+    event.preventDefault();
+    state.x += offset[0];
+    state.y += offset[1];
+    redraw();
+  });
+  select("gemini");
+  if (viewport.clientWidth < 650) focus("gemini");
+  else fit();
+  let lastWidth = viewport.clientWidth;
+  new ResizeObserver(() => {
+    if (lastWidth === viewport.clientWidth) return;
+    lastWidth = viewport.clientWidth;
+    if (lastWidth < 650) focus(state.active);
+    else fit();
+  }).observe(viewport);
+})();
+</script>
+</body>
+</html>
