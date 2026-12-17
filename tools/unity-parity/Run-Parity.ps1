@@ -40,11 +40,11 @@ if ($GodotShots) {
 # 2. Unity: сборка и запуск (нужна видеокарта: без -nographics)
 $project = Join-Path $root 'unity\Kvartal01'
 if (-not (Test-Path (Join-Path $project 'ProjectSettings'))) { throw "Нет Unity-проекта $project (задача U-00 не слита)" }
-$args = @('-batchmode', '-quit', '-projectPath', $project, '-buildTarget', 'Win64',
+$unityArgs = @('-batchmode', '-quit', '-projectPath', $project, '-buildTarget', 'Win64',
           '-executeMethod', 'Kvartal.Parity.Editor.ParityBatch.Build', '-parity-build', $build,
           '-logFile', (Join-Path $Out 'unity-build.log'))
-if ($Scene) { $args += @('-parity-scene', $Scene) }
-& $Unity @args
+if ($Scene) { $unityArgs += @('-parity-scene', $Scene) }
+& $Unity @unityArgs
 if ($LASTEXITCODE -ne 0) { throw "Сборка Unity завершилась с кодом $LASTEXITCODE, см. unity-build.log" }
 & (Join-Path $build 'KvartalParity.exe') -screen-width 1024 -screen-height 576 -screen-fullscreen 0 `
     -parity-out $unityOut -parity-points $Points -parity-only $only -logFile (Join-Path $Out 'unity-player.log')
