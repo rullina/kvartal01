@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Core.State
 {
@@ -33,6 +34,7 @@ namespace Kvartal.Core.State
         {
             if (a == null || b == null) return a == null && b == null;
             if (a is Vec3 va && b is Vec3 vb) return va == vb;
+            if (a is PositionSourceTarget pa && b is PositionSourceTarget pb) return ReferenceEquals(pa.Source, pb.Source);
             return ReferenceEquals(a, b);
         }
 
@@ -43,7 +45,7 @@ namespace Kvartal.Core.State
     /// Порт scripts/core/objectives.gd (без рисования): текущая цель, подпись «ЦЕЛЬ», видимость и отступ плашки.
     /// Автозагрузка Objectives в Godot. Пустая цель снимает плашку.
     /// </summary>
-    public sealed class Objectives
+    public sealed class Objectives : IObjectivesService
     {
         Goal _goal = Goal.None;
         bool _hiddenByMenu;
@@ -70,11 +72,59 @@ namespace Kvartal.Core.State
 
         public void Clear() => Set(Goal.None);
 
+        // ---------- IObjectivesService (Kvartal.Contracts): цель общего вида ----------
+
+        ObjectiveGoal IObjectivesService.Current => ToContract(_goal);
+
+        void IObjectivesService.Set(ObjectiveGoal goal) => Set(FromContract(goal));
+
+        /// <summary>Цель ядра → общий контракт (точка и подвижная цель переводятся).</summary>
+        public static ObjectiveGoal ToContract(Goal goal)
+        {
+            if (goal == null) return ObjectiveGoal.None;
+            switch (goal.Target)
+            {
+                case Vec3 v: return new ObjectiveGoal(goal.Text, new Kvartal.Contracts.Vec3(v.X, v.Y, v.Z), goal.Cinematic);
+                case PositionSourceTarget p: return new ObjectiveGoal(goal.Text, p.Source, goal.Cinematic);
+                case IGoalTarget t: return new ObjectiveGoal(goal.Text, new GoalTargetSource(t), goal.Cinematic);
+                default: return new ObjectiveGoal(goal.Text, (IPositionSource)null, goal.Cinematic);
+            }
+        }
+
+        /// <summary>Общий контракт → цель ядра.</summary>
+        public static Goal FromContract(ObjectiveGoal goal)
+        {
+            if (goal == null) return Goal.None;
+            object target = null;
+            if (goal.Point.HasValue) { var p = goal.Point.Value; target = new Vec3(p.X, p.Y, p.Z); }
+            else if (goal.Target is GoalTargetSource g) target = g.Inner;
+            else if (goal.Target != null) target = new PositionSourceTarget(goal.Target);
+            return new Goal(goal.Text, target, goal.Cinematic);
+        }
+
         /// <summary>Меню паузы прячет цель и маркер.</summary>
         public void Hide() => _hiddenByMenu = true;
 
         /// <summary>После паузы видимость возвращается по наличию цели.</summary>
         public void Show() => _hiddenByMenu = false;
+    }
+
+    /// <summary>IPositionSource как IGoalTarget.</summary>
+    internal sealed class PositionSourceTarget : IGoalTarget
+    {
+        public readonly IPositionSource Source;
+        public PositionSourceTarget(IPositionSource source) { Source = source; }
+        public bool IsValid => Source.IsValid;
+        public Vec3 Position { get { var p = Source.Position; return new Vec3(p.X, p.Y, p.Z); } }
+    }
+
+    /// <summary>IGoalTarget как IPositionSource.</summary>
+    internal sealed class GoalTargetSource : IPositionSource
+    {
+        public readonly IGoalTarget Inner;
+        public GoalTargetSource(IGoalTarget inner) { Inner = inner; }
+        public bool IsValid => Inner.IsValid;
+        public Kvartal.Contracts.Vec3 Position { get { var p = Inner.Position; return new Kvartal.Contracts.Vec3(p.X, p.Y, p.Z); } }
     }
 
     /// <summary>Что нужно знать о камере для маркера (в Unity: Camera.WorldToScreenPoint и др.).</summary>

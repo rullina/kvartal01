@@ -80,7 +80,7 @@ namespace Kvartal.Contracts
         bool Marker { get; }
         int Quality { get; }
         int AutoLevel { get; }
-        /// <summary>Громкость канала (0..1, линейная); неизвестный канал даёт 1.</summary>
+        /// <summary>Громкость канала в процентах 0..100, как в settings.cfg; неизвестный канал даёт 100.</summary>
         double Volume(string channel);
         /// <summary>Нажата ли клавиша действия (физическая, не зависит от раскладки).</summary>
         bool Held(int action);
@@ -194,7 +194,7 @@ namespace Kvartal.Contracts
         public bool Marker => true;
         public int Quality => -1;
         public int AutoLevel => 3;
-        public double Volume(string channel) => 1.0;
+        public double Volume(string channel) => 100.0;
         public bool Held(int action) => false;
         public string KeyName(int action) => "";
         public event Action Changed { add { } remove { } }
