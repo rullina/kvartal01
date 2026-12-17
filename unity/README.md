@@ -194,3 +194,11 @@ godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn      # св�
 
 Каталог `unity/Kvartal01/Assets/Kvartal/Core/Controls/`: физические клавиши Input System → коды `K` (русская раскладка), удержание действий по привязкам `Settings`, пауза через `Time.timeScale`, `IMenuHost` для Unity. Тесты `unity/Kvartal01/Tests~/CoreInput` (`dotnet test`, Unity-часть против заглушек). Описание и что не проверено: [docs/unity/controls-adapter.md](../docs/unity/controls-adapter.md).
 
+## Kvartal.Vehicles.Police (задача U-53)
+
+Логика полицейских машин и вертолётов: `scripts/vehicles/{vehicle,heli,heli_hitbox}.gd` без моделей, света, звука и частиц. Код в `unity/Kvartal01/Assets/Kvartal/Vehicles/Police/`, тесты в `unity/tests/Kvartal.Police.Tests`, векторы Godot в `tests/vectors/police.json`. Описание: [docs/unity/police-port.md](../docs/unity/police-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Police.Tests
+godot --headless --fixed-fps 60 --path . tests/police_vectors.tscn      # сверка векторов в игре
+```

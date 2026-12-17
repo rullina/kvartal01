@@ -35,6 +35,8 @@ jobs:
         run: dotnet test unity/tests/Kvartal.Core.Tests
       - name: Логика оружия (U-40), сверка с Godot
         run: dotnet test unity/tests/Kvartal.Weapons.Tests
+      - name: Логика полиции и вертолётов (U-53), сверка с Godot
+        run: dotnet test unity/tests/Kvartal.Police.Tests
       - name: Пожар и дым (U-24), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
       - name: ИИ полиции и толпы (U-32), сверка с Godot
