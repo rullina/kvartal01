@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -89,3 +89,5 @@ jobs:
         run: |
           sudo apt-get install -y glslang-tools
           python3 tools/unity-shaders/check_hlsl.py
+      - name: Карта проекта (docs/map), данные и актуальность HTML
+        run: python3 docs/map/build.py --check || echo "::warning::карта docs/map устарела или данные неверны, см. docs/map/UPDATE.md"
