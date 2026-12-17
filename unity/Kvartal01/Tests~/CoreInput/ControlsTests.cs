@@ -106,9 +106,10 @@ namespace Kvartal.Core.Controls.Tests
             Assert.False(a.IsDown(K.W));
             Assert.True(_s.BindKey(K.W, K.X));
             Assert.True(a.IsDown(K.W));        // X теперь «Вперёд»
-            a.OnKey(K.W, true);
-            Assert.False(a.IsDown(K.W) && false);
-            Assert.True(a.IsDown(K.W));
+            a.OnKey(K.W, true);          // физическая W больше не «Вперёд»
+            Assert.True(a.IsDown(K.W));  // X всё ещё зажата
+            a.OnKey(K.X, false);
+            Assert.False(a.IsDown(K.W));
         }
 
         [Fact]
