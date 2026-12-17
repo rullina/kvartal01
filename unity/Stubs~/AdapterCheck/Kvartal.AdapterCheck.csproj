@@ -26,6 +26,7 @@
     <Compile Include="../../Kvartal01/Assets/Kvartal/Contracts/**/*.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Ballistics/**/*.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Parity/**/*.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Player/**/*.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>
   <ItemGroup>

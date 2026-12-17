@@ -107,6 +107,18 @@ dotnet test unity/Kvartal.Doors.Tests
 sh tools/unity-doors/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
 ```
 
+## Kvartal.Crowd (задачи U-33 и U-30)
+
+Жесты и массовка вступления (`arrival/gestures.gd`, `audience.gd`), выбор клипов Rocketbox актёром, телом игрока и толпой. Описание, таблица клипов и список непроверенного: [docs/unity/crowd-port.md](../docs/unity/crowd-port.md), [clip-table.md](../docs/unity/clip-table.md). Векторы из Godot: `tests/vectors/crowd.json`, `tests/vectors/clips.json`.
+
+```
+dotnet test unity/Kvartal.Crowd.Tests
+python3 tools/unity-clips/clip_table.py check     # таблица клипов и потерянные ссылки
+python3 tools/unity-clips/gen_cs.py --check       # Generated/*.g.cs совпадают с выгрузкой
+sh tools/unity-clips/export_crowd.sh              # перевыгрузить крайние данные из Godot 4.6.2
+sh tools/unity-clips/export_clips.sh
+```
+
 ## Kvartal.School.Destruction (U-23, логика разрушения)
 
 Каталог `unity/Kvartal01/Assets/Kvartal/School/Destruction/` (`asmdef` без движка), тесты `unity/Kvartal01/Tests~/Destruction/`. Порт **текущего** поведения Godot (не v2 из `docs/destruction-spec.md`):
@@ -150,6 +162,16 @@ godot --headless --path . -s tools/unity-export/district/export_district.gd -- -
 ```
 cd unity/Kvartal01/Tests~/District && dotnet test
 ```
+### Геометрия района (U-20, продолжение)
+
+Порт участков `district.gd` в `DistrictBuilder*.cs`: `GroundAndRoads` (земля 2400×2400, 9 дорог и тропинок, разметка перехода), `Stadium` (поле, разметка, ворота с сеткой, флажки, турники), `Yard` (скамейки, клумбы, 2900 попыток газона), `Trees` (деревья, кусты, 395 попыток по району), `CoverProps` (скамейки запасных, две трибуны, табло, контейнеры), `Lamps` (уличные, настенные, прожекторы). Всё идёт в `IDistrictSink` (экземпляр меша, плоскость земли, `Solid`, `Cover`, модель, надпись, фонарь); `RecordingSink` запоминает всё для тестов и для адаптера. Математика Godot без движка: `Math3.cs` (базис Euler YXZ, дуга Quaternion для цилиндров, `looking_at`).
+
+Эталон: `Data/district_geometry.json`, пишет `tools/unity-export/district/export_geometry.gd` с трассировкой настоящего `district.gd` (`trace_on`: `Batcher.add`, `solid`, `cover_body`, метки этапов). Сверка (`Tests~/District/GeometryTests.cs`): число экземпляров, хэш последовательности «меш|материал|тень», суммы 20 чисел, выборка экземпляров целиком, плоскости земли, коллизии, укрытия, фонари со всеми детьми, вершины листовой карты, состояние `rnd()` после каждого этапа. Допуск float32: `1e-4 + 1e-5·|v|`.
+
+Обновить эталон после правки района: `godot --headless --path . -s tools/unity-export/district/export_geometry.gd -- --write` (и `export_district.gd -- --write`). Проверка в Godot идёт в `ci-smoke.sh` (`--check`).
+
+Не портировано (остаётся в U-20 и других): школа, блок Б, заборы, геометрия домов, столбы и провода, машины, пожарная лестница, крыши. Адаптеру Unity: меши Godot (`BoxMesh`, цилиндр на 8 граней, сферы 7×4 и 12×7), материалы-шейдеры, модели скамейки и контейнера, `Label3D`, тело земли 850×0,5×850, `StandSteps`. Не проверено: Unity, Windows, режим без ассетов (`assets_ok = false`: боксы вместо моделей и шаров вместо листовых карт портированы, но эталона для него нет).
+
 Не сделано: геометрия домов и района в Unity, адаптер, замеры. Состояние `rnd()` после этапов `poles`…`roof_props` зависит от того, загрузились ли модели машин (`assets_ok`): эталон снят на импортированном проекте.
 
 ## Yarik (U-82)
@@ -166,4 +188,17 @@ cd unity/Kvartal01/Tests~/District && dotnet test
 ```
 dotnet test unity/tests/Kvartal.Weapons.Tests
 godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn      # сверка векторов в игре
+```
+
+## Kvartal.Core.Controls (U-10, адаптер к Input System)
+
+Каталог `unity/Kvartal01/Assets/Kvartal/Core/Controls/`: физические клавиши Input System → коды `K` (русская раскладка), удержание действий по привязкам `Settings`, пауза через `Time.timeScale`, `IMenuHost` для Unity. Тесты `unity/Kvartal01/Tests~/CoreInput` (`dotnet test`, Unity-часть против заглушек). Описание и что не проверено: [docs/unity/controls-adapter.md](../docs/unity/controls-adapter.md).
+
+## Kvartal.Vehicles.Police (задача U-53)
+
+Логика полицейских машин и вертолётов: `scripts/vehicles/{vehicle,heli,heli_hitbox}.gd` без моделей, света, звука и частиц. Код в `unity/Kvartal01/Assets/Kvartal/Vehicles/Police/`, тесты в `unity/tests/Kvartal.Police.Tests`, векторы Godot в `tests/vectors/police.json`. Описание: [docs/unity/police-port.md](../docs/unity/police-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Police.Tests
+godot --headless --fixed-fps 60 --path . tests/police_vectors.tscn      # сверка векторов в игре
 ```

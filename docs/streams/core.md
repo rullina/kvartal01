@@ -23,7 +23,8 @@
 
 - Перенесены движение, стойки, прыжок, капсула и высота глаз с покачиванием в `Kvartal.Core.Player`. `dotnet.yml` проверяет C# на трассе из настоящего `scripts/player.gd`. [Задача #47](https://github.com/rullina/kvartal01/issues/47) · [Команды, эталон и допуски](../unity/player-locomotion.md).
 - Сверка на Godot 4.6.2 headless и .NET 8 под Linux покрыла 697 тактов в четырёх сценариях. Прошли все 10 тестов C#. Unity и Windows не запускались.
-- Следом Unity-адаптер, коллизии, автоподъём, лестница, привязка ввода, FOV и проверка проходов кабинета 203.
+- Подэтап 2 ([PR #71](https://github.com/rullina/kvartal01/pull/71)): автоподъём, лестница, обзор, зум, FOV, тряска и адаптер Unity (`Core/Player/Adapter`). Сверка с настоящим `player.gd` на 1933 кадрах (13 сценариев), адаптер собран на заглушках. Не проверено: Unity Editor, PhysX, Windows.
+- Следом проверка в Unity и проходы кабинета 203 (тесты `step_up`, `prone`, `bounds`, `reach` в общей сцене).
 
 ## Диагностика Godot в CI
 

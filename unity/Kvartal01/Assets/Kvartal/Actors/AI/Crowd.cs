@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.AI
 {
@@ -13,7 +14,7 @@ namespace Kvartal.Actors.AI
     public sealed class Crowd
     {
         public readonly List<ICrowdActor> People = new List<ICrowdActor>();
-        public V3 Center, Breach, BackDoor;
+        public Vec3 Center, Breach, BackDoor;
         public bool HasBreach, HasDoor, Panicking, BreachOpen;
         public int RunnersLeft;
         public double NextRunner;
@@ -30,7 +31,7 @@ namespace Kvartal.Actors.AI
         public event Action PanicStarted;
         public event Action<ICrowdActor> Escaped;
 
-        V3 shooter = V3.Zero;
+        Vec3 shooter = Vec3.Zero;
         readonly HashSet<ICrowdActor> passed = new HashSet<ICrowdActor>();
         readonly Dictionary<ICrowdActor, float> lanes = new Dictionary<ICrowdActor, float>();
         IPanicBed bed;
@@ -48,13 +49,13 @@ namespace Kvartal.Actors.AI
         public void Panic()
         {
             var pl = FindPlayer();
-            StartPanic(pl != null ? pl.Position : Center + new V3(0f, 0f, 30f));
+            StartPanic(pl != null ? pl.Position : Center + new Vec3(0f, 0f, 30f));
         }
 
         public void Setup(IMapMarkers map, int count = 24, int runners = 12)
         {
-            V3 m;
-            Center = map != null && map.TryFind("CrowdCenter", out m) ? m : V3.Zero;
+            Vec3 m;
+            Center = map != null && map.TryFind("CrowdCenter", out m) ? m : Vec3.Zero;
             if (map != null && map.TryFind("Breach", out m)) { Breach = m; HasBreach = true; }
             if (map != null && map.TryFind("BackDoor", out m)) { BackDoor = m; HasDoor = true; }
             RunnersLeft = runners;
@@ -63,8 +64,8 @@ namespace Kvartal.Actors.AI
                 var a = Spawner.CreateCivilian();
                 double ang = Random.Randf() * (Math.PI * 2.0);
                 double r = Random.Range(1.5, 8.0);
-                var pos = Center + new V3((float)(Math.Cos(ang) * r), 0.05f, (float)(Math.Sin(ang) * r * 0.7));
-                V3 toC = Center - pos;
+                var pos = Center + new Vec3((float)(Math.Cos(ang) * r), 0.05f, (float)(Math.Sin(ang) * r * 0.7));
+                Vec3 toC = Center - pos;
                 float yaw = (float)(Math.Atan2(-toC.X, -toC.Z) + Random.Range(-0.9, 0.9));
                 a.Place(pos, yaw);
                 Track(a);
@@ -82,7 +83,7 @@ namespace Kvartal.Actors.AI
         }
 
         /// <summary>Попадание пули (Ballistics.hit_landed): выстрел винтовки или пулемёта рядом с площадкой пугает толпу.</summary>
-        public void OnShot(string source, V3 position, V3 velocity)
+        public void OnShot(string source, Vec3 position, Vec3 velocity)
         {
             if (source != "rifle" && source != "mg") return;
             if (position.DistanceTo(Center) < 55f)
@@ -92,7 +93,7 @@ namespace Kvartal.Actors.AI
             }
         }
 
-        public void StartPanic(V3 from)
+        public void StartPanic(Vec3 from)
         {
             shooter = from;
             if (Panicking) return;
@@ -120,16 +121,16 @@ namespace Kvartal.Actors.AI
         void Scatter(ICrowdActor a, double delay = 0.0)
         {
             // Куда бежать: подальше от стрелка, но в пределах площадки (как pickScatter в kvartal-12)
-            V3 best = Center;
+            Vec3 best = Center;
             double score = -1e9;
             var ap = a.Position;
             for (int k = 0; k < 6; k++)
             {
                 double ang = Random.Randf() * (Math.PI * 2.0);
                 double r = Math.Sqrt(Random.Randf()) * ScatterRadius;
-                var p = Center + new V3((float)(Math.Cos(ang) * r), 0f, (float)(Math.Sin(ang) * r));
-                float away = V3.Flat(p.X - shooter.X, p.Z - shooter.Z) - V3.Flat(ap.X - shooter.X, ap.Z - shooter.Z);
-                float travel = V3.Flat(p.X - ap.X, p.Z - ap.Z);
+                var p = Center + new Vec3((float)(Math.Cos(ang) * r), 0f, (float)(Math.Sin(ang) * r));
+                float away = Vec3.Flat(p.X - shooter.X, p.Z - shooter.Z) - Vec3.Flat(ap.X - shooter.X, ap.Z - shooter.Z);
+                float travel = Vec3.Flat(p.X - ap.X, p.Z - ap.Z);
                 double sc = away * 0.3 - Math.Abs(travel - 18.0) * 0.3 + Random.Randf() * 12.0;
                 if (sc > score) { score = sc; best = p; }
             }
@@ -152,10 +153,10 @@ namespace Kvartal.Actors.AI
             }
         }
 
-        V3 OutDir()
+        Vec3 OutDir()
         {
             var d = (Breach - Center).WithY(0f);
-            return d.Length > 0.1f ? d.Normalized() : V3.Forward;
+            return d.Length > 0.1f ? d.Normalized() : Vec3.Forward;
         }
 
         void ToBreach(ICrowdActor a)
@@ -177,7 +178,7 @@ namespace Kvartal.Actors.AI
             if (scripted) RunnersLeft -= 1;
             var a = Spawner.CreateCivilian();
             float dx = (float)Random.Range(-0.3, 0.3);
-            a.Place(BackDoor + new V3(dx, 0.05f, 0f), 0f);
+            a.Place(BackDoor + new Vec3(dx, 0.05f, 0f), 0f);
             a.Fleeing = true;
             Track(a);
             if (BreachOpen) ToBreach(a);
@@ -216,7 +217,7 @@ namespace Kvartal.Actors.AI
                 if (BreachOpen && HasBreach)
                 {
                     var p = a.Position;
-                    float flat = V3.Flat(p.X - Breach.X, p.Z - Breach.Z);
+                    float flat = Vec3.Flat(p.X - Breach.X, p.Z - Breach.Z);
                     bool did = passed.Contains(a);
                     if (!did && flat < 2.2f)
                     {

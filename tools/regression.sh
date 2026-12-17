@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 . tools/ci-common.sh
 print_case_summary() {
-    grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|ballistics_vectors|weapons_vectors|gaps|step_up|footsteps|district_data)\]' "$log" || true
+    grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|ballistics_vectors|weapons_vectors|police_vectors|gaps|step_up|footsteps|district_data|district_geometry)\]' "$log" || true
     grep -E 'WARNING:|ERROR:' "$log" || true
 }
 init_cases yes "$@"
@@ -28,6 +28,7 @@ run_case '[pause] failures=0' tests/pause.tscn -- --nomouse
 run_case '[quality] failures=0' tests/quality.tscn -- --nomouse
 run_case '[bounds] failures=0' tests/bounds.tscn -- --nomouse
 run_case '[district_data] failures=0' --script tools/unity-export/district/export_district.gd -- --check
+run_case '[district_geometry] failures=0' --script tools/unity-export/district/export_geometry.gd -- --check
 run_case '[reload] failures=0' tests/reload.tscn -- --nomouse
 run_case '[breach] failures=0' tests/breach_walk.tscn -- --nomouse
 run_case '[reach] failures=0' tests/reach.tscn -- --nomouse
@@ -51,6 +52,7 @@ run_case '[ads_sens] failures=0' --script tests/ads_sens.gd
 run_case '[hit_feedback] failures=0' tests/hit_feedback.tscn -- --nomouse
 run_case '[ballistics_vectors] failures=0' --fixed-fps 60 tests/ballistics_vectors.tscn
 run_case '[weapons_vectors] failures=0' --fixed-fps 60 tests/weapons_vectors.tscn
+run_case '[police_vectors] failures=0' --fixed-fps 60 tests/police_vectors.tscn
 run_case '[ammo] failures=0' tests/ammo.tscn -- --nomouse
 run_case '[body] failures=0' tests/body.tscn -- --nomouse
 run_case '[check] OK cut timer cancelled' tests/integration.tscn -- --cut --nomouse

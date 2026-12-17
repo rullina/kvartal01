@@ -83,3 +83,7 @@ godot --headless --fixed-fps 60 --path . res://tests/niva_visual.tscn -- --niva-
 ```
 
 На стенде 1–6 переключают ракурсы, L меняет время суток, B открывает багажник, H переключает фары. F1–F4 имитируют удары, F5 сбрасывает повреждения. Запуск `--niva-fallback` предназначен для чистой копии без GLB. Forward+ на Windows, ночная читаемость панели и звук в наушниках ожидают ручной проверки.
+
+## U-53 · Машины полиции и вертолёты
+
+[PR №42](https://github.com/rullina/kvartal01/pull/42) переносит логику на C#. Векторы из Godot проверяет `tests/police_vectors.tscn`, сопоставление с C# — `dotnet test unity/tests/Kvartal.Police.Tests`. [Подробности и задачи для адаптера Unity](../unity/police-port.md).

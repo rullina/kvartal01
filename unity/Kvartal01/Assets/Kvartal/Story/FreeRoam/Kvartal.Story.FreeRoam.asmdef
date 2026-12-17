@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.Story.FreeRoam",
+    "rootNamespace": "Kvartal.Story.FreeRoam",
+    "references": ["Kvartal.Contracts", "Kvartal.Core.State"],
+    "noEngineReferences": true
+}

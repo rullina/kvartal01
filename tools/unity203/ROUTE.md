@@ -1,6 +1,6 @@
 # Из меню в кабинет 203
 
-[rullina/kvartal01](https://github.com/rullina/kvartal01) · [задача №7](https://github.com/rullina/kvartal01/issues/7) · [черновик №9](https://github.com/rullina/kvartal01/pull/9) · ветка `unity/first-route`
+[rullina/kvartal01](https://github.com/rullina/kvartal01) · [задача №7](https://github.com/rullina/kvartal01/issues/7) · [PR №9](https://github.com/rullina/kvartal01/pull/9) · ветка `unity/first-route`
 
 Владелец принял кабинет 203 и коридор на Win64. [PR №6](https://github.com/rullina/kvartal01/pull/6) слит в `main` коммитом [`05f2f8a`](https://github.com/rullina/kvartal01/commit/05f2f8a9ff18ba42bdc2fac5c7ef134b60234c4f). Маршрут использует те же [данные кабинета](reference/slice.json) и [расстановку мебели](Unity/Assets/Layout203.json). Приёмка маршрута на Windows остаётся открытой. Проект находится в `tools/unity203/Unity`. [Отдельный запуск кабинета](README.md) сохранён. Логика в `unity/` на основной ветке развивается отдельно.
 
