@@ -10,7 +10,8 @@ import shlex
 import time
 
 NAMES = {
-    "download": "Загрузка Godot", "unpack": "Распаковка", "install": "Установка",
+    "download": "Загрузка Godot", "checksum": "SHA-256 архива",
+    "unpack": "Распаковка", "install": "Установка",
     "import": "Импорт", "smoke": "Быстрые тесты", "regression": "Полная регрессия",
 }
 STATUS = {
@@ -19,12 +20,13 @@ STATUS = {
 }
 REASONS = {
     "exit": "ненулевой код процесса", "marker": "найден признак ошибки",
+    "http": "загрузка не завершилась ответом HTTP 200",
     "missing": "нет ожидаемой строки", "tee": "сбой записи лога", "timeout": "исчерпан лимит",
 }
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 FAILURE = re.compile(r"SCRIPT ERROR|Parse Error|Failed to load script|\[check\] FAIL|"
                      r"\b(?:failures|errors)=[1-9]\d*|Segmentation fault|FATAL", re.I)
-ERROR = re.compile(r"ERROR:|\bFAIL(?:ED)?\b|^(?:curl|unzip|install|timeout):|"
+ERROR = re.compile(r"ERROR:|\bFAIL(?:ED)?\b|^(?:curl|unzip|install|timeout):|^HTTP (?!200$)\d{3}$|"
                    r"timed? ?out|killed|terminated|aborted|not found|no such file", re.I)
 SENSITIVE = re.compile(r"""(?:(?<!unexpected )token|authorization|password|secret(?:_key)?|api[_-]?key)['"]?\s*[:=]|"""
                        r"bearer |gh[pousr]_|github_pat_|https?://[^/\s]*@|[?&]\w+=|::add-mask::", re.I)
@@ -139,11 +141,14 @@ def record(folder, name, now):
         item["errors"] = errors
         if note and note != item["reason"]:
             item["reason"] = ", ".join(filter(None, (item["reason"], note)))
+    elif name == "download":
+        # При успешном повторе curl сохраняет ошибки предыдущих попыток в stderr.
+        item["retry_errors"] = [s for s in errors if re.match(r"curl: \(\d+\)", s)]
     return item
 
 
 def collect(folder, job, now):
-    stages = [record(folder, name, now) for name in ("download", "unpack", "install", "import", job)]
+    stages = [record(folder, name, now) for name in ("download", "checksum", "unpack", "install", "import", job)]
     tests = {p.stem for p in folder.glob("case-*.*") if re.fullmatch(r"case-\d+", p.stem)}
     cases = [record(folder, name, now) for name in sorted(tests)]
     for stage, key in [(stages[-2], "IMPORT_OUTCOME"), (stages[-1], "TESTS_OUTCOME")]:
@@ -172,6 +177,9 @@ def markdown(report):
     job = report["job"]
     version = report["godot"] or f'{report["requested"]} (задано, версия не подтверждена)'
     lines = [f"## Godot · {NAMES[job]}", f'Godot `{version}` · SHA `{report["sha"]}`', ""]
+    recovered = report["stages"][0].get("retry_errors")
+    if recovered:
+        lines += ["Загрузка Godot удалась после повтора.", "<pre>" + html.escape("\n".join(recovered)) + "</pre>", ""]
     for key, label in (("setup", "Подготовка Godot"), ("cache", "Кэш импорта")):
         if report[key] in ("failure", "cancelled"):
             outcome = "сбой" if report[key] == "failure" else "отмена"
