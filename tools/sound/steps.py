@@ -1,6 +1,6 @@
-"""Синтез шагов по покрытиям для игрока (свод 9.4): трава, металл, вода.
+"""Синтез шагов по покрытиям для игрока (свод 9.4): трава, металл, вода, паркет/дерево, битое стекло, гравий/земля.
 python3 tools/sound/steps.py audio/sfx   (нужен только numpy)
-Результат step_grass0..3, step_metal0..3, step_water0..2: моно 44,1 кГц, фиксированные seed, повтор даёт те же файлы.
+Результат step_grass0..3, step_metal0..3, step_water0..2, step_wood0..3, step_glass0..3, step_gravel0..3: моно 44,1 кГц, фиксированные seed.
 Плитка и асфальт остаются на записях boot0/1. Слух не проверен: тембры подобраны по спектру, послушать в наушниках."""
 import sys, wave, numpy as np
 SR = 44100; TAU = 2 * np.pi
@@ -57,6 +57,36 @@ def water(seed):
         d += np.where(m, np.sin(TAU * (f0 * tt + 2600 * tt * tt)) * np.exp(-tt / 0.03), 0) * 0.35
     return d
 
+def wood(seed):
+    r = np.random.default_rng(400 + seed); n = int(SR * 0.30)
+    t = np.arange(n) / SR; pitch = 1.0 + 0.05 * (seed - 1.5)
+    knock = np.sin(TAU * 155 * pitch * t) * env(n, 0.001, 0.032) + 0.45 * np.sin(TAU * 310 * pitch * t + 0.6) * env(n, 0.001, 0.022)
+    heel = band(r.uniform(-1, 1, n), 450, 1500) * env(n, 0.0015, 0.018)
+    creak = band(r.uniform(-1, 1, n), 1600, 3200) * env(n, 0.012, 0.045) * 0.22
+    return knock * 1.0 + heel * 0.85 + creak
+
+def glass(seed):
+    r = np.random.default_rng(500 + seed); n = int(SR * 0.34)
+    t = np.arange(n) / SR
+    thud = lp(r.uniform(-1, 1, n), 320) * env(n, 0.002, 0.028) * 0.55
+    crisp = band(r.uniform(-1, 1, n), 3200, 9500) * env(n, 0.003, 0.055) * 0.75
+    d = thud + crisp
+    for k in range(5 + seed):
+        t0 = 0.006 + 0.028 * k + 0.015 * r.random(); f0 = 3600 + 4200 * r.random()
+        m = t > t0; tt = np.where(m, t - t0, 0)
+        d += np.where(m, np.sin(TAU * f0 * tt) * np.exp(-tt / 0.012), 0) * 0.42
+    return d
+
+def gravel(seed):
+    r = np.random.default_rng(600 + seed); n = int(SR * 0.32)
+    crunch = band(r.uniform(-1, 1, n), 850 + 80 * seed, 4400) * env(n, 0.008, 0.085)
+    grit = hp(r.uniform(-1, 1, n), 3600) * env(n, 0.004, 0.055) * (r.uniform(0, 1, n) > 0.93)
+    heel = lp(r.uniform(-1, 1, n), 280) * env(n, 0.003, 0.045)
+    return np.tanh((crunch * 1.35 + grit * 0.95 + heel * 1.1) * 1.8)
+
 for i in range(4): save(f"step_grass{i}", grass(i), 0.55)
 for i in range(4): save(f"step_metal{i}", metal(i), 0.7)
 for i in range(3): save(f"step_water{i}", water(i), 0.7)
+for i in range(4): save(f"step_wood{i}", wood(i), 0.65)
+for i in range(4): save(f"step_glass{i}", glass(i), 0.65)
+for i in range(4): save(f"step_gravel{i}", gravel(i), 0.6)

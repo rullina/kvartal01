@@ -7,8 +7,8 @@ extends Node
 ## иначе угадывается по имени узла (roof/крыш → metal, tree/дерев → leaves, ...), по умолчанию asphalt.
 
 const OFFSETS := [Vector3(3.5, 0, 0), Vector3(-3.5, 0, 0.6), Vector3(0.4, 0, 3.8), Vector3(-0.6, 0, -3.5)]
-const SURF_DB := {"asphalt": -22.0, "metal": -15.0, "leaves": -19.0, "grass": -24.0, "water": -20.0, "roof": -20.0}
-const SURF_PITCH := {"asphalt": 1.0, "metal": 1.18, "leaves": 0.92, "grass": 0.9, "water": 0.82, "roof": 0.8}
+const SURF_DB := {"asphalt": -22.0, "metal": -15.0, "leaves": -19.0, "grass": -24.0, "water": -20.0, "roof": -20.0, "wood": -21.0, "glass": -18.0, "gravel": -23.0}
+const SURF_PITCH := {"asphalt": 1.0, "metal": 1.18, "leaves": 0.92, "grass": 0.9, "water": 0.82, "roof": 0.8, "wood": 0.95, "glass": 1.15, "gravel": 0.96}
 
 var rain := 0.0
 var wind := 0.0
@@ -114,13 +114,20 @@ static func surface_of(o: Object) -> String:
 	for k in 3:
 		if n == null: break
 		if n.has_meta("surface"): return String(n.get_meta("surface"))
-		for s in ["metal", "asphalt", "leaves", "grass", "water", "roof", "concrete"]:
-			if n.is_in_group("surface_" + s): return "asphalt" if s == "concrete" else s
+		for s in ["metal", "asphalt", "leaves", "grass", "water", "roof", "concrete", "wood", "parquet", "glass", "gravel", "dirt"]:
+			if n.is_in_group("surface_" + s):
+				if s == "concrete": return "asphalt"
+				if s == "parquet": return "wood"
+				if s == "dirt": return "gravel"
+				return s
 		var nm := String(n.name).to_lower()
 		if nm.contains("roof") or nm.contains("крыш") or nm.contains("garage") or nm.contains("car") or nm.contains("uaz") or nm.contains("metal"):
 			return "metal"
 		if nm.contains("tree") or nm.contains("дерев") or nm.contains("bush") or nm.contains("leaf"): return "leaves"
 		if nm.contains("grass") or nm.contains("field") or nm.contains("газон") or nm.contains("поле"): return "grass"
 		if nm.contains("puddle") or nm.contains("water") or nm.contains("луж"): return "water"
+		if nm.contains("parquet") or nm.contains("паркет") or nm.contains("wood") or nm.contains("plank") or nm.contains("доск"): return "wood"
+		if nm.contains("glass") or nm.contains("стекл") or nm.contains("оскол"): return "glass"
+		if nm.contains("gravel") or nm.contains("грави") or nm.contains("dirt") or nm.contains("земл"): return "gravel"
 		n = n.get_parent()
 	return "asphalt"

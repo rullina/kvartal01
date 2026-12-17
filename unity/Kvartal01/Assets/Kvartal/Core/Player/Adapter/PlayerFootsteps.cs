@@ -62,7 +62,7 @@ namespace Kvartal.Core.Player.Adapter
 
         private void OnRung() => Services.Sfx.Play("rung" + (random.Randi() % 2), RungVolumeDb);
 
-        /// <summary>Покрытие под ногами: grass, metal, water или tile (всё, что озвучено записями boot).</summary>
+        /// <summary>Покрытие под ногами: grass, metal, water, wood, glass, gravel или tile (всё, что озвучено записями boot).</summary>
         public string GroundKind()
         {
             Vector3 from = player.transform.position + Vector3.up * RayStart;
