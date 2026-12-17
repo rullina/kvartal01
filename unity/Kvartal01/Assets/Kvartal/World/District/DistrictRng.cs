@@ -61,7 +61,7 @@ namespace Kvartal.World.District
         public static readonly string[] Order =
         {
             "start", "ground", "school", "block_b", "fences", "stadium", "yard", "houses",
-            "poles", "cars", "trees", "fire_escape", "cover_props", "roof_props",
+            "poles", "cars", "trees", "fire_escape", "cover_props", "roof_props", "lamps",
         };
 
         /// <summary>Этап, после которого начинаются дома: состояние на его метке — вход для <see cref="HousePlanner"/>.</summary>

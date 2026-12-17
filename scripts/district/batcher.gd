@@ -7,11 +7,15 @@ const FAR_RANGE := 420.0
 
 var root: Node3D
 var groups := {}
+## Для сверки с портом на C# (U-20): каждый вызов add() по порядку. Выключено по умолчанию.
+var trace_on := false
+var trace: Array = []
 
 func _init(r: Node3D) -> void:
 	root = r
 
 func add(mesh: Mesh, mat: Material, xf: Transform3D, col: Color, shadow := true, custom := Color(0, 0, 0, 0)) -> void:
+	if trace_on: trace.append([mesh, mat, xf, col, shadow, custom])
 	var s := xf.basis.get_scale()
 	var small := maxf(s.x, maxf(s.y, s.z)) < 0.6
 	var tile := 24.0 if small else 64.0
