@@ -10,7 +10,8 @@
 |---|---|
 | `Unity/CoreStateAxes.cs` | Перевод координат Godot (`−Z`) ↔ Unity (`+Z`) |
 | `Unity/UnitySettingsAdapter.cs` | `UnityAudioMixerAdapter` (`IAudioMixer` поверх `AudioMixer.SetFloat` с mute = `−80 дБ`), `UnityCorePaths` (`Application.persistentDataPath` для `settings.cfg`, миграции `quality.cfg` и `checkpoint.save`), `UnityCameraFovSync` (`Settings.VerticalFov` → `Camera.fieldOfView`) |
-| `Unity/UnityObjectivesAdapter.cs` | `UnityGoalTarget` (`IGoalTarget`), `UnityMarkerCamera` (`IMarkerCamera` с переворотом `Z` и переводом экранного `Y` снизу вверх → сверху вниз), `ObjectivesOverlayBehaviour` (uGUI плашка цели и маркер расстояния) |
+| `UnityObjectivesAdapter.cs` | `UnityGoalTarget` (`IGoalTarget`) и `UnityMarkerCamera` (`IMarkerCamera` с переворотом `Z` и переводом экранного `Y`) |
+| `ObjectivesOverlayBehaviour.cs` | Компонент uGUI для плашки цели и маркера расстояния |
 | `Unity/UnityChapterWorld.cs` | `UnityChapterWorld` (`IChapterWorld` с очередью отложенных действий `Defer`/`FlushDeferred`, уведомлениями контрольной точки и вызовом `MenuFlow.ShowResult`) и контракт снимка мира `IWorldSnapshotBridge` |
 | `Unity/UnityMenuUiBehaviour.cs` | Реализация `IMenuUi` (из `Core/Controls/Logic/PauseHost.cs`) на uGUI: экраны `Title`/`Confirm`/`Pause`/`Death`/`End`, панель настроек, сводка `Chapter.Summary()` и строка статуса `MenuFlow.Status` |
 | `Unity/CoreStateBehaviour.cs` | Тонкий `MonoBehaviour`: исполняет `FlushDeferred`, тикает `Chapter.Tick` по реальному времени при замедлении Q и останавливает при паузе (`Time.timeScale == 0`), тикает `Route`, связывает `Route.Reached` → `Chapter.Checkpoint` и `Settings.Changed` → FOV камеры, сохраняет слот при выходе (`OnApplicationQuit`) |
@@ -45,4 +46,5 @@ coreStateBehaviour.Bind(settings, objectives, route, chapter, chWorld, menu,
 ## Не сделано / не проверено
 
 - Сцена `Game.unity`, экран загрузки (`loading.gd`), динамическое качество (`quality.gd`) и префаб панели настроек uGUI остаются за интеграцией в редакторе Unity.
+- Параметры `fps_floor`, `colorblind` и `crosshair` из #95 ещё нужно перенести в C#-модель `Settings`.
 - Реальный редактор Unity 6 (URP), `AudioMixer` (exposed-параметры), Windows, видеокарта, FPS и звук в наушниках не проверялись.
