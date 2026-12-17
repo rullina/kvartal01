@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 . tools/ci-common.sh
 print_case_summary() {
-    grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|ballistics_vectors|gaps|step_up|footsteps)\]' "$log" || true
+    grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|ballistics_vectors|gaps|step_up|footsteps|district_data)\]' "$log" || true
     grep -E 'WARNING:|ERROR:' "$log" || true
 }
 init_cases yes
@@ -27,6 +27,7 @@ run_case '[episode] failures=0' tests/episode.tscn -- --nomouse
 run_case '[pause] failures=0' tests/pause.tscn -- --nomouse
 run_case '[quality] failures=0' tests/quality.tscn -- --nomouse
 run_case '[bounds] failures=0' tests/bounds.tscn -- --nomouse
+run_case '[district_data] failures=0' --script tools/unity-export/district/export_district.gd -- --check
 run_case '[reload] failures=0' tests/reload.tscn -- --nomouse
 run_case '[breach] failures=0' tests/breach_walk.tscn -- --nomouse
 run_case '[reach] failures=0' tests/reach.tscn -- --nomouse

@@ -37,3 +37,5 @@ jobs:
         run: dotnet test unity/Kvartal.SoundDsp.Tests
       - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
+      - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
+        run: dotnet test unity/Kvartal01/Tests~/District
