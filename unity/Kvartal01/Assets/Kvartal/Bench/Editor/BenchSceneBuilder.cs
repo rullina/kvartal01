@@ -30,10 +30,9 @@ namespace Kvartal.BenchTools
             pipeline = kind;
             mats.Clear();
             Directory.CreateDirectory(Dir);
-            var list = new List<EditorBuildSettingsScene>();
-            string boot = "Assets/Kvartal/Scenes/Boot.unity";
+            var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
             string[] paths = { Build(SceneNames[0], RoomA), Build(SceneNames[1], NightB), Build(SceneNames[2], LoadC) };
-            list.Add(new EditorBuildSettingsScene(boot, true));
+            list.RemoveAll(scene => Array.IndexOf(paths, scene.path) >= 0);
             foreach (string p in paths) list.Add(new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
