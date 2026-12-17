@@ -93,13 +93,16 @@ public static class SliceImport {
             }
             if(d.tag=="Door") go.transform.SetParent(root.leaf,true);
             go.AddComponent<MeshFilter>().sharedMesh=meshes[d.mesh];
+            var renderer=go.AddComponent<MeshRenderer>();
             var mat=surfaces[d.mat];
             if(data.materials[d.mat].type=="curtain") {
                 mat=new Material(mat);
                 mat.SetFloat("_Phase",d.custom[0]*Mathf.PI*2);
                 persist(mat);
+                // Win64 Forward A/B traced the jagged cloth silhouettes to received shadows.
+                renderer.receiveShadows=false;
             }
-            go.AddComponent<MeshRenderer>().sharedMaterial=mat;
+            renderer.sharedMaterial=mat;
         }
         foreach(var b in data.boxes) {
             var go=Child(b.tag,physics);
