@@ -18,7 +18,7 @@
 ## Как проверить
 
 - Godot: `godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn` (сверка с файлом; `-- --write` пересняет векторы после намеренной правки `ballistics.gd`, `actor.gd`, `player.gd`, `damage.gd`).
-- C#: `dotnet test unity/tests/Kvartal.Core.Tests` (нужен .NET 8; CI `core-dotnet.yml`).
+- C#: `dotnet test unity/tests/Kvartal.Core.Tests` (нужен .NET 8; CI `.github/workflows/dotnet.yml`).
 
 ## Допуск (по просьбе в таблице U-12)
 

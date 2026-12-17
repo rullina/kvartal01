@@ -1,0 +1,43 @@
+# unity/: чистая C#-логика переноса (без движка)
+
+Код здесь не зависит от `UnityEngine` и проверяется командой `dotnet test` без запуска Unity. Папка скрыта от Godot (`.gdignore`).
+Не путать с `tools/unity203/`: там проект Unity для комнаты 203 (Codex).
+
+## Kvartal.Story (задачи U-80 и логика субтитров из U-13)
+
+Порт `scripts/story/cutscenes/{timeline,overlay,skip_hold}.gd` и `Yarik.say` из `scripts/story/yarik.gd`. Целевая сборка `netstandard2.1`, C# 9 (подходит Unity 6).
+
+| C# | Godot | Что |
+|---|---|---|
+| `Timeline` | `timeline.gd` | Общие часы `Tick(dt)` (в Unity из `FixedUpdate`), `At/During/Shot/Line/Sound/Play/AdvanceTo/Skip/Cancel/Prompt`, порядок событий, последняя выборка отрезка, пропуск без отложенных событий |
+| `SkipHold` | `skip_hold.gd` | Удержание пробела 0,85 с пропускает, короткое нажатие даёт `Tapped`, автоповтор и нажатие до показа не считаются |
+| `StoryOverlay` | `overlay.gd` (состояние) | Субтитр с таймером, цель, подсказка |
+| `OverlayLayout` | `overlay.gd._draw` (раскладка) | Масштаб интерфейса, чёрные полосы, плашки субтитра, подсказки и цели |
+| `SpeechService` | `Yarik.say/stop_speech` | Запись голоса, если она есть, и субтитр всегда; без записи `1 + 0,06 с` на символ |
+
+**Правила владельца.** Голос Ярика записывает владелец, синтетику не подставляем: `IVoiceOutput.Play` возвращает `null`, если записи нет, и остаются только субтитры. Реплики приходят строками из `lines.gd`/`story.gd` без изменения текста.
+
+### Что должен сделать Unity-адаптер (не сделано)
+
+- `ITimelineHost`: `Begin()` (запереть игрока, спрятать HUD, камера сцены текущая, вернуть снимок), `End(snapshot)` (вернуть всё как было), `SetCamera(eye, focus, fov)` с `look_at`. Аналог кода `play()`/`_finish()` из `timeline.gd`.
+- `ISfx`, `IVoiceOutput`: звук и записи голоса `audio/voice/yarik_*`.
+- Ввод: пробел → `HandleKey(StoryKey.Space, …)`, E → `StoryKey.Interact`, потеря фокуса → `FocusLost()`.
+- Рисование: uGUI/TMP по `StoryOverlay` и `OverlayLayout` (размер текста мерит TMP).
+- Не портировано: сами постановки (`story.gd`, `lines.gd`), `yarik_actions` и маршрут `core/route.gd`: это U-81, U-82.
+
+### Проверка
+
+```
+cd unity && dotnet test Kvartal.Story.Tests
+```
+
+Тесты: порт сценария `tests/timeline.gd` и отдельные проверки порядка событий, крайних случаев длительности, пропуска/отмены, субтитров без записи голоса, раскладки. В Unity и на Windows не запускалось.
+
+## Kvartal.Core/Ballistics (задача U-12)
+
+Порт `scripts/ballistics.gd`, `core/damage.gd` и приёма урона из `actor.gd`/`player.gd`. Код в `unity/Kvartal01/Assets/Kvartal/Core/Ballistics/`, тесты в `unity/tests/Kvartal.Core.Tests`, векторы из Godot в `tests/vectors/ballistics.json`. Описание, допуски и список недоделанного: [docs/unity/ballistics-port.md](../docs/unity/ballistics-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Core.Tests
+godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn   # сверка векторов в игре
+```

@@ -1,0 +1,29 @@
+name: dotnet (unity/)
+
+on:
+  pull_request:
+    paths: ["unity/**", "tests/vectors/**", ".github/workflows/dotnet.yml"]
+  push:
+    branches: [main]
+    paths: ["unity/**", "tests/vectors/**", ".github/workflows/dotnet.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Тесты чистой C#-логики
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - run: dotnet test unity/Kvartal.Story.Tests
+      - name: Баллистика и урон (U-12), сверка с Godot
+        run: dotnet test unity/tests/Kvartal.Core.Tests
+      - name: Пожар и дым (U-24), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
