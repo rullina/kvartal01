@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Kvartal/Core/State/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Contracts/**/*.cs" />
     <Compile Include="../../Assets/Kvartal/Core/Controls/**/*.cs" />
     <Compile Include="Stubs/*.cs" />
     <Compile Include="*.cs" />
