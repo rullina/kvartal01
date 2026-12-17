@@ -95,12 +95,12 @@ def main():
     if len(set(got)) != len(got):
         errors.append("повторяются id точек в points.json")
     for p in pts:
-        has_pos = p.get("pos") is not None or (p.get("resolve") or {}).get("pos")
+        has_pos = bool(p.get("pos")) or (p.get("resolve") or {}).get("pos")
         if not has_pos:
             errors.append("точка %s без позиции" % p["id"])
         if p.get("mode") not in ("player", "free"):
             errors.append("точка %s: mode должен быть player или free" % p["id"])
-        if p.get("mode") == "free" and p.get("look_at") is None:
+        if p.get("mode") == "free" and not p.get("look_at"):
             errors.append("точка %s: mode=free требует look_at" % p["id"])
 
     if errors:

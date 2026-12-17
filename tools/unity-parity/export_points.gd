@@ -12,7 +12,7 @@ var with_prep := false
 func _vec(v) -> Variant:
 	if v is Vector3:
 		return [snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)]
-	return v
+	return []   # без null: Unity JsonUtility его плохо читает
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
@@ -36,7 +36,7 @@ func _ready() -> void:
 			"yaw": snappedf(float(p.get("yaw", 0.0)), 0.0001),
 			"pitch": snappedf(float(p.get("pitch", 0.0)), 0.0001),
 			"look_at": _vec(p.get("look_at", null)),
-			"fov": float(p.get("fov", 70.0)) if free else null,
+			"fov": float(p.get("fov", 70.0)) if free else 0.0,
 			"settle": int(p.get("settle", SETTLE)),
 			"has_prep": prep.is_valid(),
 			"prep_resolved": with_prep and prep.is_valid(),

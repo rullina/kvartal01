@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "static-from-source",
- "note": "Составлено вручную по tests/shots/*.gd. Для точной выгрузки (в том числе resolve) запустить tools/unity-parity/export_points.sh: результат points.exported.json перекрывает этот файл.",
+ "note": "Составлено вручную по tests/shots/*.gd. Для точной выгрузки (в том числе resolve) запустить tools/unity-parity/export_points.sh: результат points.exported.json перекрывает этот файл. Без null: Unity JsonUtility плохо читает null, пустые значения — [] , 0.0 и {}.",
  "godot_ref": "main bbea9fd",
  "size": [
   1024,
@@ -35,11 +35,10 @@
    ],
    "yaw": 3.141592653589793,
    "pitch": 0.0,
-   "look_at": null,
-   "fov": null,
+   "look_at": [],
+   "fov": 0.0,
    "settle": 40,
-   "prep": null,
-   "resolve": null,
+   "prep": {},
    "order": 0
   },
   {
@@ -55,11 +54,10 @@
    ],
    "yaw": 3.141592653589793,
    "pitch": 0.0,
-   "look_at": null,
-   "fov": null,
+   "look_at": [],
+   "fov": 0.0,
    "settle": 40,
-   "prep": null,
-   "resolve": null,
+   "prep": {},
    "order": 1
   },
   {
@@ -68,13 +66,13 @@
    "title": "Крыша, ночь",
    "k": 0.0,
    "mode": "player",
-   "pos": null,
+   "pos": [],
    "yaw": 0.0,
    "pitch": -0.05,
-   "look_at": null,
-   "fov": null,
+   "look_at": [],
+   "fov": 0.0,
    "settle": 40,
-   "prep": null,
+   "prep": {},
    "resolve": {
     "pos": "marker RoofSpawn + (0, 0.05, 0)",
     "yaw": "atan2(-f.x, -f.z), f = -RoofSpawn.global_basis.z"
@@ -101,8 +99,7 @@
    ],
    "fov": 70.0,
    "settle": 40,
-   "prep": null,
-   "resolve": null,
+   "prep": {},
    "order": 3
   },
   {
@@ -125,8 +122,7 @@
    ],
    "fov": 70.0,
    "settle": 40,
-   "prep": null,
-   "resolve": null,
+   "prep": {},
    "order": 4
   },
   {
@@ -149,8 +145,7 @@
    ],
    "fov": 70.0,
    "settle": 40,
-   "prep": null,
-   "resolve": null,
+   "prep": {},
    "order": 5
   },
   {
@@ -166,11 +161,10 @@
    ],
    "yaw": -1.5707963267948966,
    "pitch": 0.0,
-   "look_at": null,
-   "fov": null,
+   "look_at": [],
+   "fov": 0.0,
    "settle": 40,
-   "prep": null,
-   "resolve": null,
+   "prep": {},
    "order": 6
   },
   {
@@ -186,11 +180,10 @@
    ],
    "yaw": -1.5707963267948966,
    "pitch": 0.0,
-   "look_at": null,
-   "fov": null,
+   "look_at": [],
+   "fov": 0.0,
    "settle": 40,
-   "prep": null,
-   "resolve": null,
+   "prep": {},
    "order": 7
   },
   {
@@ -206,14 +199,13 @@
    ],
    "yaw": 0.65,
    "pitch": 0.055,
-   "look_at": null,
-   "fov": null,
+   "look_at": [],
+   "fov": 0.0,
    "settle": 40,
    "prep": {
     "id": "school_lights_on",
     "note": "school.set_lights(1.0): свет в школе включён"
    },
-   "resolve": null,
    "order": 8
   },
   {
@@ -240,7 +232,6 @@
     "id": "school_lights_on",
     "note": "school.set_lights(1.0)"
    },
-   "resolve": null,
    "order": 9
   },
   {
@@ -267,7 +258,6 @@
     "id": "entrance_leaves_open",
     "note": "school.set_lights(1.0); обе створки у (15, 1.95, 13.9) открыты мгновенно (open_now от точки (15, 1, 18))"
    },
-   "resolve": null,
    "order": 10
   },
   {
@@ -294,7 +284,6 @@
     "id": "police_heli_hover",
     "note": "вертолёт полиции в (-5, 12, 14), неуязвим, без стрельбы, скорость 0, висит на месте"
    },
-   "resolve": null,
    "order": 11
   },
   {
@@ -323,7 +312,6 @@
     "start_fire": true,
     "note": "огонь в 203: 40 шагов симуляции по 0,2 с; поджог у центра комнаты (пол+0,6 м), радиус 0,6"
    },
-   "resolve": null,
    "order": 12
   },
   {
@@ -352,7 +340,6 @@
     "start_fire": false,
     "note": "огонь в 203: 60 шагов симуляции по 0,2 с"
    },
-   "resolve": null,
    "order": 13
   },
   {
@@ -381,7 +368,6 @@
     "start_fire": false,
     "note": "огонь в 203: 5 шагов симуляции по 0,2 с"
    },
-   "resolve": null,
    "order": 14
   },
   {
@@ -410,7 +396,6 @@
     "start_fire": false,
     "note": "огонь в 203: 40 шагов симуляции по 0,2 с; первое окно 203 разбито"
    },
-   "resolve": null,
    "order": 15
   },
   {
