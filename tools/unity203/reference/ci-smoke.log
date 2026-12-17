@@ -1,0 +1,13 @@
+>>> tests/preferences.tscn
+>>> tests/feedback.tscn -- --nomouse
+>>> tests/layout.tscn -- --nomouse
+>>> --script tests/fire_sim.gd
+>>> tests/school_fire.tscn
+>>> tests/fire_verify.tscn
+>>> tests/joints.tscn
+>>> tests/furniture.tscn
+>>> tests/school_nav.tscn
+>>> tests/furniture_gaps.tscn
+>>> tests/destruction.tscn
+>>> tests/bounds.tscn -- --nomouse
+OK
