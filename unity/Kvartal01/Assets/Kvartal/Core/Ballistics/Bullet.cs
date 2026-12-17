@@ -1,3 +1,5 @@
+using Kvartal.Contracts;
+
 namespace Kvartal.Core.Ballistics
 {
     /// <summary>Летящая пуля (class Bullet в ballistics.gd). Числа настроек double, как float в GDScript.</summary>

@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text.Json;
 using Kvartal.Core.Ballistics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Core.Tests
 {

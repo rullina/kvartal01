@@ -29,3 +29,10 @@
 - [ru_RU-dmitri-medium](https://huggingface.co/rhasspy/piper-voices/blob/main/ru/ru_RU/dmitri/medium/MODEL_CARD) — move, side, smoke, hold, wound, down, window.
 
 Синтез использован только для рации противника. Реплики Ярика ждут записи владельца.
+
+## Кабинет 203 в Unity
+
+- [White Stucco](https://polyhaven.com/a/white_stucco) — Amal Kumar, Poly Haven, [CC0](https://polyhaven.com/license). Светлая штукатурка с мелким зерном сохраняет двухцветную окраску стен. Сравнивали с White Plaster 02, Grey Plaster 03, Painted Plaster Wall и Plastered Wall 05.
+- [Linoleum Brown](https://polyhaven.com/a/linoleum_brown) — Rob Tuytel, Poly Haven, [CC0](https://polyhaven.com/license). Тёплый пол кабинета с неброским рисунком. У Old Linoleum Flooring 01 и Terrazzo Tiles узор заметно контрастнее.
+
+В `tools/unity203/Unity/Assets/Finishes` лежат исходные карты цвета, нормалей OpenGL и шероховатости 1024×1024. Повтор обеих поверхностей занимает 2×2 м.
