@@ -1,0 +1,27 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[sfx] загружено звуков: 77, шин: 27
+[door_open] OK закрытая дверь перекрывает проём
+[door_open] OK сначала закрыта
+[door_open] OK дверь открылась и остановилась
+[door_open] OK угол открытия около 105°, а не 1.83
+[door_open] OK луч проходит через открытый проём
+[door_open] OK распахнутая створка не твёрдая (ИИ не застревает)
+[door_open] OK луч «F» находит распахнутую створку
+[door_open] OK створка ушла от открывшего (z=-0.46)
+[door_open] OK дверь не закрывается на игроке
+[door_open] OK дверь закрылась, когда проём свободен
+[door_open] OK проём снова перекрыт, створка твёрдая
+[door_open] OK с другой стороны дверь ушла в +Z (z=0.46)
+[door_open] OK разгон: первый шаг 0.0002 меньше шага в разгоне 0.0425
+[door_open] OK закрылась обратно
+[door_open] OK идущий открыл закрытую дверь (z=1.14)
+[door_open] OK открыл заранее, не дойдя до створки
+[door_open] OK створка ушла от идущего
+[door_open] OK стоящий у двери её не открывает
+[door_open] OK выбитая дверь помечена
+[door_open] failures=0
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2641)
+ERROR: 7 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:810)

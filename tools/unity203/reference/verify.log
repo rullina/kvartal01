@@ -1,0 +1,13 @@
+PASS format 1: 37 meshes, 4612 unique triangles, Unity winding OK
+PASS TS-01: 15 desks, 28 chairs, 4 glass panes, 12 curtains, 5 valid PNG references, UV, no SchoolShell
+PASS TS-01 North AABB [-7.7, 2.9, 4.35, 8.2, 5.92, 6.08]
+PASS TS-01 South AABB [-7.7, 2.9, 4.35, 8.2, 13.62, 14]
+PASS TS-01 West AABB [-7.78, -7.62, 4.35, 8.2, 6, 13.62]
+PASS TS-01 East AABB [2.82, 2.98, 4.35, 8.2, 6, 13.62]
+PASS TS-01 Slab AABB [-7.7, 2.9, 4.05, 4.35, 3, 13.62]
+PASS TS-01 Ceiling AABB [-7.7, 2.9, 8.2, 8.45, 3, 13.62]
+PASS TS-01 Floor AABB [-7.7, 2.9, 4.354, 4.354, 6, 13.62]
+PASS TS-01 Hall AABB [-7.7, 2.9, 4.354, 4.354, 3, 6]
+PASS openings 1.20 x 2.30 and 4 x 1.62 x 1.94, light energy 1.2 range 9.95 shadows off
+PASS TS-02 room_203 FOV 62.205299 max pixel error 0.106 map, door, portrait [[1189.54, 238.21], [-1514.63, 190.8], [334.56, 269.07]] behind [False, True, False]
+PASS TS-02 room_203_overview FOV 62.205299 max pixel error 0.0426 map, door, portrait [[352.28, 202.88], [784.26, 282.34], [7024.99, 832.12]] behind [False, False, True]

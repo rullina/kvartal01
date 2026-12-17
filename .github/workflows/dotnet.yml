@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -25,6 +25,8 @@ jobs:
       - run: dotnet test unity/Kvartal.Story.Tests
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
+      - name: Движение, стойки и камера игрока (U-11), сверка с Godot
+        run: dotnet test "unity/Kvartal01/Tests~/Player"
       - name: Баллистика и урон (U-12), сверка с Godot
         run: dotnet test unity/tests/Kvartal.Core.Tests
       - name: Логика оружия (U-40), сверка с Godot
@@ -37,6 +39,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
       - name: Тела, пул и кровь (U-31), правила tests/bodies
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
+      - name: Эффекты взрывов, горелки, обломков и тряски (U-60), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fx"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
       - name: Двери, люк и взаимодействие (U-25), сверка с Godot
@@ -45,8 +49,19 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
       - name: Шины и правила звука (U-70), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sound"
+      - name: Таблица статуса переноса (U-90), тесты скрипта
+        run: python3 tools/unity-status/test_status.py
+      - name: Таблица статуса переноса (U-90), свежесть и сводка
+        run: |
+          python3 tools/unity-status/build_status.py --out "$RUNNER_TEMP/status.md"
+          cat "$RUNNER_TEMP/status.md" >> "$GITHUB_STEP_SUMMARY"
+          python3 tools/unity-status/build_status.py --check || echo "::warning::docs/unity/status.md устарел, пересоберите: python3 tools/unity-status/build_status.py"
       - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
+      - name: Повреждения Нивы (U-52), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Niva"
+      - name: Импортёр мира (U-01b), разбор выгрузки v2 на образце из настоящей выгрузки
+        run: dotnet test unity/Kvartal01/Tests~/World
       - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
         run: dotnet test unity/Kvartal01/Tests~/District
       - name: Управление: клавиши и пауза (адаптер ядра к Input System, U-10)

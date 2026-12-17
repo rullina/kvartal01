@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.Core.Player",
+    "rootNamespace": "Kvartal.Core.Player",
+    "references": [],
+    "noEngineReferences": true
+}
