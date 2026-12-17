@@ -6,7 +6,7 @@
 
 **Для команды:** [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) (правила для ИИ) · [направления](docs/streams/README.md) · [подключение аккаунта](docs/team/SETUP.md)
 
-**Перенос на Unity:** [доска состояния и интерактивная схема](docs/unity-board.md).
+**Перенос на Unity:** [доска состояния и интерактивная схема](docs/unity-board.md). [Карта проекта](docs/map/kvartal01-map.html) (обновление: [docs/map/UPDATE.md](docs/map/UPDATE.md)).
 
 ## Быстрый старт
 
