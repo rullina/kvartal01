@@ -23,3 +23,4 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: dotnet test unity/Kvartal.Story.Tests
+      - run: dotnet test unity/Kvartal.SoundDsp.Tests
