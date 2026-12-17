@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Core.Ballistics
 {
@@ -103,12 +104,7 @@ namespace Kvartal.Core.Ballistics
         /// <summary>Поверхность для звука: метаданные surface, иначе металл у техники, иначе камень.</summary>
         public static string SurfaceOf(IBulletCollider c)
         {
-            if (c != null)
-            {
-                if (c.SurfaceMeta != null) return c.SurfaceMeta;
-                if (c.IsVehicle) return "metal";
-            }
-            return "stone";
+            return SurfaceKinds.ForImpact(c);
         }
     }
 }

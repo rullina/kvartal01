@@ -4,6 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using Kvartal.Core.Ballistics;
 using Xunit;
+using Kvartal.Contracts;
 
 namespace Kvartal.Core.Tests
 {
