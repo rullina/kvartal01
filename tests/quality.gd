@@ -23,6 +23,9 @@ func _ready():
 	check(quality.auto and quality.level == 3, "F11: low -> auto")
 	# авто-понижение не должно срабатывать без окна
 	check(not quality._enabled_auto, "auto disabled headless")
+	Settings.fps_floor = 55
+	quality.apply_preferences()
+	check(is_equal_approx(quality.fps_floor, 55.0), "fps_floor sync from Settings")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Settings.config_path))
 	print("[quality] failures=", failures)
 	get_tree().quit(failures)

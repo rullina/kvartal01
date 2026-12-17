@@ -104,7 +104,7 @@ namespace Kvartal.World
             }),
             new ShaderInfo("res://scripts/core/damage.gdshader", "Kvartal/Core/DamageOverlay", new[]
             {
-                F("hit"), F("critical"), F("pulse")
+                F("hit"), F("critical"), F("pulse"), V("tint_dark"), V("tint_bright")
             })
         };
 

@@ -12,6 +12,7 @@ var critical := 0.0
 var pulse := 0.0
 var _beat_time := 0.0
 var _shader := ShaderMaterial.new()
+var _palette: Dictionary = {}
 static var _beat: AudioStreamWAV
 
 func _ready() -> void:
@@ -30,6 +31,15 @@ func _ready() -> void:
 	add_child(heartbeat)
 	player.damaged.connect(_hit)
 	player.downed.connect(reset)
+	_palette = Settings.feedback_palette()
+	Settings.changed.connect(_sync_palette)
+
+func _get_palette() -> Dictionary:
+	if _palette.is_empty(): _palette = Settings.feedback_palette()
+	return _palette
+
+func _sync_palette() -> void:
+	_palette = Settings.feedback_palette()
 
 func reset() -> void:
 	impacts.clear()
@@ -64,9 +74,12 @@ func _process(dt: float) -> void:
 		_stop_beat()
 	edge.visible = hit > 0.0 or critical > 0.0
 	if edge.visible:
+		var pal := _get_palette()
 		_shader.set_shader_parameter("hit", hit)
 		_shader.set_shader_parameter("critical", critical)
 		_shader.set_shader_parameter("pulse", pulse)
+		_shader.set_shader_parameter("tint_dark", pal.damage_dark)
+		_shader.set_shader_parameter("tint_bright", pal.damage_bright)
 	for i in range(impacts.size() - 1, -1, -1):
 		impacts[i].time -= dt
 		if impacts[i].time <= 0.0: impacts.remove_at(i)
@@ -94,8 +107,9 @@ func _draw_arrows() -> void:
 		var k: float = 0.76 + 0.35 * impact.strength
 		var fade := smoothstep(0, 0.48, impact.time)
 		var chevron := PackedVector2Array([tip - dir * 25 * k + side * 47 * k, tip, tip - dir * 25 * k - side * 47 * k])
-		arrows.draw_polyline(chevron, Color(0.14, 0.02, 0.03, fade * 0.86), 14 * k, true)
-		arrows.draw_polyline(chevron, Color(1.0, 0.16, 0.1, fade), 9 * k, true)
+		var dmg_col: Color = _get_palette().damage; dmg_col.a = fade
+		arrows.draw_polyline(chevron, Color(0.08, 0.04, 0.04, fade * 0.88), 14 * k, true)
+		arrows.draw_polyline(chevron, dmg_col, 9 * k, true)
 		arrows.draw_circle(tip - dir * 20 * k, 4 * k, Color(1.0, 0.91, 0.8, fade), true, -1.0, true)
 
 ## Два коротких удара с падением частоты. Пауза останавливает и звук, и ритм.

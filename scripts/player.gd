@@ -164,9 +164,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			KEY_R:
 				if current and current.has_method("reload"): current.reload()
 			KEY_Q:
-				slow = not slow
-				Engine.time_scale = 0.25 if slow else 1.0
-				Sfx.play("slow", -4.0)
+				if OS.is_debug_build():
+					slow = not slow
+					Engine.time_scale = 0.25 if slow else 1.0
+					Sfx.play("slow", -4.0)
 
 func toggle_prone() -> void:
 	if climbing or in_hatch or not controls_enabled: return
