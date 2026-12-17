@@ -1,0 +1,294 @@
+using System;
+using System.Collections.Generic;
+using Kvartal.Core.State;
+using Xunit;
+
+namespace Kvartal.Core.State.Tests
+{
+    sealed class FakeTarget : IGoalTarget
+    {
+        public bool IsValid { get; set; } = true;
+        public Vec3 Position { get; set; }
+    }
+
+    sealed class FakeCamera : IMarkerCamera
+    {
+        public Vec3 Position { get; set; }
+        public bool Behind;
+        public Vec2 Screen;
+        public Vec3 Local;
+        public bool IsBehind(Vec3 world) => Behind;
+        public Vec2 Unproject(Vec3 world) => Screen;
+        public Vec3 ToLocal(Vec3 world) => Local;
+    }
+
+    public class ObjectivesTests
+    {
+        [Fact]
+        public void Set_updates_caption_visibility_and_fires_once_for_equal_goal()
+        {
+            var o = new Objectives();
+            var texts = new List<string>();
+            o.Changed += texts.Add;
+            Assert.False(o.Visible);
+            o.Set(new Goal("Найдите вход", Route.Stairs));
+            o.Set(new Goal("Найдите вход", Route.Stairs));           // та же цель: события нет
+            Assert.Equal(new[] { "Найдите вход" }, texts);
+            Assert.True(o.Visible); Assert.Equal("Найдите вход", o.Caption); Assert.Equal(30, o.PanelTop);
+            o.Set(new Goal("Кадр", null, true));
+            Assert.Equal(78, o.PanelTop);
+            o.Clear();
+            Assert.False(o.Visible);
+            o.Clear();                                                // пустая цель повторно: ничего
+            Assert.Equal(3, texts.Count);
+        }
+
+        [Fact]
+        public void Menu_hides_goal_and_resume_restores_it_only_if_goal_exists()
+        {
+            var o = new Objectives();
+            o.Set(new Goal("Цель"));
+            o.Hide();
+            Assert.False(o.Visible);                                  // «пауза прячет маркер»
+            o.Show();
+            Assert.True(o.Visible);                                   // «цель после паузы»
+            o.Clear(); o.Hide(); o.Show();
+            Assert.False(o.Visible);
+        }
+
+        [Fact]
+        public void Moving_target_goals_compare_by_reference()
+        {
+            var o = new Objectives();
+            int n = 0; o.Changed += _ => n++;
+            var a = new FakeTarget(); var b = new FakeTarget();
+            o.Set(new Goal("Взять", a)); o.Set(new Goal("Взять", a)); o.Set(new Goal("Взять", b));
+            Assert.Equal(2, n);
+        }
+
+        static readonly Vec2 Area = new Vec2(1600, 900);
+
+        [Fact]
+        public void Marker_diamond_when_target_is_inside_safe_area()
+        {
+            var cam = new FakeCamera { Position = Vec3.Zero, Screen = new Vec2(800, 400) };
+            var goal = new Goal("x", new Vec3(0, 0, 10));
+            var m = ObjectiveMarker.Compute(goal, cam, Area, true);
+            Assert.False(m.OnEdge);
+            Assert.Equal(new Vec2(800, 400), m.Point);
+            Assert.Equal(5, m.Outline.Length);
+            Assert.Equal(new Vec2(800, 388), m.Outline[0]);          // вершина ромба: вверх на 12
+            Assert.Equal("10 м", m.Label);
+        }
+
+        [Fact]
+        public void Marker_arrow_on_edge_when_target_is_off_screen()
+        {
+            var cam = new FakeCamera { Position = Vec3.Zero, Screen = new Vec2(5000, 450) };
+            var m = ObjectiveMarker.Compute(new Goal("x", new Vec3(100, 0, 0)), cam, Area, true);
+            Assert.True(m.OnEdge);
+            Assert.Equal(1f, m.Direction.X, 3);
+            Assert.Equal(1600 - 62f, m.Point.X, 2);                   // правый край безопасной области
+            Assert.Equal(Area.Y * 0.5f - 15f, m.Point.Y, 2);          // центр безопасной по высоте: (116 + 900-146)/2 ... (116+ (900-262)/2) = 435
+        }
+
+        [Fact]
+        public void Marker_behind_uses_camera_local_side_and_clamped_tilt()
+        {
+            var cam = new FakeCamera { Position = Vec3.Zero, Behind = true, Local = new Vec3(-3f, 40f, 5f) };
+            var m = ObjectiveMarker.Compute(new Goal("x", new Vec3(0, 0, -10)), cam, Area, true);
+            Assert.True(m.OnEdge);
+            Assert.True(m.Direction.X < 0);                           // цель слева-сзади
+            Assert.True(m.Direction.Y < 0);                           // вверх на экране (y вверх в камере -> минус по экрану)
+            Assert.Equal(1f, m.Direction.Length, 3);
+        }
+
+        [Fact]
+        public void Marker_off_when_disabled_close_invalid_or_no_target()
+        {
+            var cam = new FakeCamera { Position = Vec3.Zero, Screen = new Vec2(800, 400) };
+            Assert.Null(ObjectiveMarker.Compute(new Goal("x", new Vec3(0, 0, 10)), cam, Area, false));
+            Assert.Null(ObjectiveMarker.Compute(new Goal("x", new Vec3(0, 0, 0.3f)), cam, Area, true));
+            Assert.Null(ObjectiveMarker.Compute(new Goal("x"), cam, Area, true));
+            Assert.Null(ObjectiveMarker.Compute(new Goal("x", new FakeTarget { IsValid = false }), cam, Area, true));
+            Assert.Null(ObjectiveMarker.Compute(new Goal("x", new Vec3(float.NaN, 0, 0)), cam, Area, true));
+            var moving = new FakeTarget { Position = new Vec3(0, 0, 7) };
+            Assert.Equal("7 м", ObjectiveMarker.Compute(new Goal("x", moving), cam, Area, true).Label);
+        }
+    }
+
+    public class RouteTests
+    {
+        readonly Objectives _goals = new Objectives();
+        readonly Route _route;
+        readonly List<string> _reached = new List<string>();
+        bool _restoring;
+
+        public RouteTests()
+        {
+            _route = new Route(_goals);
+            _route.Restoring = () => _restoring;
+            _route.Reached += (id, wave) => _reached.Add(id + ":" + wave);
+        }
+
+        static RouteInput Free(Vec3 p, string room = "", bool onFloor = true) => new RouteInput
+        {
+            Mode = RouteMode.FreeRoam, Walking = true, PlayerPos = p, Room = room, OnFloor = onFloor,
+        };
+
+        [Fact]
+        public void Free_route_walks_from_car_to_203_and_saves_stairs_once()
+        {
+            _route.Tick(new RouteInput { Mode = RouteMode.FreeRoam, Walking = false });
+            Assert.Equal("Доберитесь до блока А", _goals.Caption);
+            Assert.Null(_goals.Current.Target);
+            _route.Tick(Free(new Vec3(14, 1, 12)));
+            Assert.Equal(Route.Entrance, _goals.Current.Target);
+            _route.Tick(Free(new Vec3(14, 1, 12), room: ""));
+            Assert.Equal("Войдите в блок А", _goals.Caption);
+
+            _route.Tick(Free(new Vec3(1.5f, 0.9f, 5.6f), "103 кабинет"));       // как step_to в chapter_flow
+            Assert.True(_route.Passed103);
+            Assert.Equal(Route.Stairs, _goals.Current.Target);
+            Assert.Empty(_reached);
+
+            _route.Tick(Free(new Vec3(10.05f, 0.9f, 5.7f), "лестница"));
+            _route.Tick(Free(new Vec3(10.05f, 0.9f, 5.7f), "лестница"));
+            Assert.Equal(new[] { "stairs:0" }, _reached);                        // точка один раз
+
+            _route.Tick(Free(new Vec3(9, 1.5f, 11), "лестница"));
+            Assert.Equal("Поднимитесь на площадку", _goals.Caption);
+            _route.Tick(Free(new Vec3(9, 3.0f, 11), "холл"));
+            Assert.Equal("Поднимитесь на второй этаж", _goals.Caption);
+            _route.Tick(Free(new Vec3(8, 5.6f, 6), "коридор"));
+            Assert.Equal("Войдите в кабинет 203", _goals.Caption);
+            _route.Tick(Free(new Vec3(1.5f, 5.6f, 6.5f), "203 кабинет"));
+            Assert.Contains("Перекличку", _goals.Caption);
+            Assert.True(Route.CanStartRollcall(Free(new Vec3(1.5f, 5.6f, 6.5f), "203 кабинет")));
+        }
+
+        [Fact]
+        public void Rollcall_not_available_when_driving_downed_in_hatch_or_wrong_room()
+        {
+            var s = Free(Vec3.Zero, "203 кабинет");
+            Assert.True(Route.CanStartRollcall(s));
+            s.Driving = true; Assert.False(Route.CanStartRollcall(s)); s.Driving = false;
+            s.Downed = true; Assert.False(Route.CanStartRollcall(s)); s.Downed = false;
+            s.InHatch = true; Assert.False(Route.CanStartRollcall(s)); s.InHatch = false;
+            s.ControlsEnabled = false; Assert.False(Route.CanStartRollcall(s)); s.ControlsEnabled = true;
+            s.Changing = true; Assert.False(Route.CanStartRollcall(s)); s.Changing = false;
+            s.Room = "103"; Assert.False(Route.CanStartRollcall(s));
+            s.Mode = RouteMode.Scenario; s.Room = "203"; Assert.False(Route.CanStartRollcall(s));
+        }
+
+        [Fact]
+        public void Not_on_floor_or_in_hatch_does_not_trigger_stairs_point()
+        {
+            _route.Passed103 = true;
+            _route.Tick(Free(new Vec3(10, 1.9f, 6), "лестница", onFloor: false));
+            var inHatch = Free(new Vec3(10, 1.9f, 6), "лестница"); inHatch.InHatch = true;
+            _route.Tick(inHatch);
+            Assert.Empty(_reached);
+        }
+
+        [Fact]
+        public void Paused_loading_or_changing_freezes_goals()
+        {
+            var s = Free(new Vec3(14, 1, 12)); s.Paused = true;
+            _route.Tick(s);
+            Assert.False(_goals.Visible);
+            s.Paused = false; s.Loading = true; _route.Tick(s); Assert.False(_goals.Visible);
+            s.Loading = false; s.Changing = true; _route.Tick(s); Assert.False(_goals.Visible);
+        }
+
+        [Fact]
+        public void Prologue_goals_follow_beats_and_are_cinematic()
+        {
+            _route.Tick(new RouteInput { Mode = RouteMode.Prologue, PrologueRunning = true, BeatState = 3 });
+            Assert.Equal("Отнесите кофры в кабинет 203", _goals.Caption);
+            Assert.Equal(78, _goals.PanelTop);
+            Assert.Equal(12, Route.Beats.Length);
+            _route.Tick(new RouteInput { Mode = RouteMode.Prologue, PrologueRunning = false, BeatState = 4 });
+            Assert.Equal("Отнесите кофры в кабинет 203", _goals.Caption);   // не бежит: цель не меняется
+        }
+
+        [Fact]
+        public void Story_phases_choose_goals()
+        {
+            var rifle = new object();
+            var s = new RouteInput { StoryPhase = "intro", RifleItem = rifle };
+            _route.Tick(s);
+            Assert.Equal("Подойдите к Ярику за винтовкой", _goals.Caption);
+            Assert.Same(rifle, _goals.Current.Target);
+            foreach (var (phase, text) in new[] {
+                ("choice", "Примите вызов со стадиона"), ("play", "Дождитесь ответа стадиона"),
+                ("wave1", "Удержите крышу   ·   1 / 2"), ("wave2", "Удержите крышу   ·   2 / 2"),
+                ("gap", "Доберитесь до люка"), ("heli2", "Спуститесь через люк") })
+            {
+                s.StoryPhase = phase; _route.Tick(s);
+                Assert.Equal(text, _goals.Caption);
+            }
+            s.StoryPhase = "heli1";
+            s.CrateState = "none"; _route.Tick(s); Assert.Equal("Дождитесь Ярика на крыше", _goals.Caption);
+            var crate = new object(); var heli = new object(); s.Crate = crate; s.Heli1 = heli;
+            s.CrateState = "landed"; _route.Tick(s); Assert.Equal("Заберите снаряжение Ярика", _goals.Caption);
+            s.CrateState = "taken"; _route.Tick(s); Assert.Equal("Остановите вертолёт", _goals.Caption);
+            s.StoryPhase = "school"; _route.Tick(s);
+            Assert.False(_goals.Visible);                                    // у школьной фазы цель снимается
+        }
+
+        [Fact]
+        public void School_stage_goals_and_defense_wave_counter()
+        {
+            var s = new RouteInput { Stage = "descent" };
+            _route.Tick(s); Assert.Equal("Следуйте за Яриком вниз", _goals.Caption);
+            s.Stage = "run"; s.PlayerPos = new Vec3(-10, 5.6f, 1.0f); _route.Tick(s);
+            Assert.Equal("Выйдите из библиотеки в коридор", _goals.Caption);
+            s.PlayerPos = new Vec3(-5, 5.6f, 3f); _route.Tick(s);
+            Assert.Equal("Доберитесь до лестницы по коридору", _goals.Caption);
+            s.Stage = "defense"; s.HasDefense = false; _route.Tick(s);
+            Assert.Equal("Зайдите в кабинет 203", _goals.Caption);
+            s.HasDefense = true; s.DefenseWave = 2; _route.Tick(s);
+            Assert.Equal("Удержите кабинет 203   ·   2 / 3", _goals.Caption);
+            s.Stage = "other"; _route.Tick(s);
+            Assert.False(_goals.Visible);
+        }
+
+        [Fact]
+        public void Reached_events_follow_phases_stages_and_waves_unless_restoring()
+        {
+            _route.OnFoot(); _route.RoofReady();
+            _route.OnPhase("wave1"); _route.OnPhase("heli1"); _route.OnPhase("heli2"); _route.OnPhase("intro");
+            Assert.True(_route.OnStage("run")); Assert.False(_route.OnStage("corridor"));
+            _route.ConfirmRun("run"); _route.ConfirmRun("none");
+            _route.OnWave(2);
+            Assert.Equal(new[] { "yard:0", "roof:0", "call:0", "heli:0", "hatch:0", "run:0", "defense:2" }, _reached);
+
+            _reached.Clear(); _restoring = true;
+            _route.OnPhase("wave1"); _route.OnWave(1);
+            Assert.False(_route.OnStage("run"));
+            Assert.Empty(_reached);
+        }
+
+        [Fact]
+        public void Restore_walk_marks_passed_103_for_stairs_point_only()
+        {
+            Assert.True(_route.RestoreWalk("stairs")); Assert.True(_route.Passed103);
+            Assert.False(_route.RestoreWalk("yard")); Assert.False(_route.Passed103);
+            _route.RestoreWalk("stairs");
+            _route.Tick(Free(new Vec3(10, 1.9f, 6.5f), "лестница"));
+            Assert.Empty(_reached);                                          // лестница уже была: повторно не пишется
+        }
+
+        [Fact]
+        public void Same_text_and_target_do_not_reset_goal_and_dispose_clears_it()
+        {
+            int n = 0; _goals.Changed += _ => n++;
+            var s = Free(new Vec3(14, 1, 12));
+            _route.Tick(s); _route.Tick(s); _route.Tick(s);
+            Assert.Equal(1, n);
+            _route.Dispose();
+            Assert.False(_goals.Visible);
+        }
+    }
+}

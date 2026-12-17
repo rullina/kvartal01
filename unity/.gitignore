@@ -1,0 +1,6 @@
+bin/
+obj/
+*.user
+TestResults/
+Kvartal01/Assets/Generated/
+Kvartal01/Assets/Generated.meta

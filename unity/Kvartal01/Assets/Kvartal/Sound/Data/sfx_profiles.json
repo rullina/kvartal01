@@ -1,0 +1,362 @@
+{
+  "constants": {
+    "MAX_SCREAMS": 4,
+    "MAX_VOICES": 56,
+    "RING_SECONDS": 2.5,
+    "SPEED_OF_SOUND": 343.0,
+    "WORLD_MASK": 1
+  },
+  "default": {
+    "bus": "World",
+    "filter": -24.0,
+    "limit": 8,
+    "max": 300.0,
+    "name": "default",
+    "pv": 0.04,
+    "tail": false,
+    "unit": 8.0
+  },
+  "loops": [
+    "rain",
+    "wind",
+    "water",
+    "siren",
+    "car",
+    "van",
+    "panic",
+    "rotor_police",
+    "rotor_gunship",
+    "turbine_police",
+    "turbine_gunship",
+    "minigun",
+    "tinnitus"
+  ],
+  "profiles": [
+    {
+      "bus": "Guns",
+      "filter": -18.0,
+      "limit": 12,
+      "max": 1400.0,
+      "name": "report",
+      "pv": 0.04,
+      "tail": true,
+      "unit": 34.0
+    },
+    {
+      "bus": "FarShots",
+      "filter": -12.0,
+      "limit": 6,
+      "max": 1600.0,
+      "name": "far",
+      "pv": 0.06,
+      "tail": false,
+      "unit": 60.0
+    },
+    {
+      "bus": "Booms",
+      "filter": -14.0,
+      "limit": 4,
+      "max": 2000.0,
+      "name": "boom",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 70.0
+    },
+    {
+      "bus": "Booms",
+      "filter": 0.0,
+      "limit": 4,
+      "max": 2000.0,
+      "name": "sub_boom",
+      "pv": 0.03,
+      "tail": false,
+      "unit": 90.0
+    },
+    {
+      "bus": "World",
+      "filter": -20.0,
+      "limit": 6,
+      "max": 900.0,
+      "name": "siren",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 26.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 8,
+      "max": 300.0,
+      "name": "car",
+      "pv": 0.03,
+      "tail": false,
+      "unit": 9.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 8,
+      "max": 350.0,
+      "name": "van",
+      "pv": 0.03,
+      "tail": false,
+      "unit": 11.0
+    },
+    {
+      "bus": "World",
+      "filter": -20.0,
+      "limit": 4,
+      "max": 300.0,
+      "name": "brakes",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 14.0
+    },
+    {
+      "bus": "World",
+      "filter": -26.0,
+      "limit": 6,
+      "max": 220.0,
+      "name": "glass",
+      "pv": 0.08,
+      "tail": false,
+      "unit": 9.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 6,
+      "max": 200.0,
+      "name": "metal",
+      "pv": 0.1,
+      "tail": false,
+      "unit": 8.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 4,
+      "max": 200.0,
+      "name": "fence",
+      "pv": 0.06,
+      "tail": false,
+      "unit": 9.0
+    },
+    {
+      "bus": "World",
+      "filter": -28.0,
+      "limit": 6,
+      "max": 120.0,
+      "name": "stone",
+      "pv": 0.12,
+      "tail": false,
+      "unit": 4.0
+    },
+    {
+      "bus": "World",
+      "filter": -26.0,
+      "limit": 8,
+      "max": 150.0,
+      "name": "hit",
+      "pv": 0.08,
+      "tail": false,
+      "unit": 5.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 3,
+      "max": 120.0,
+      "name": "water",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 6.0
+    },
+    {
+      "bus": "World",
+      "filter": -22.0,
+      "limit": 2,
+      "max": 500.0,
+      "name": "panic",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 22.0
+    },
+    {
+      "bus": "World",
+      "filter": -22.0,
+      "limit": 4,
+      "max": 400.0,
+      "name": "scream",
+      "pv": 0.07,
+      "tail": false,
+      "unit": 10.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 2,
+      "max": 80.0,
+      "name": "wings",
+      "pv": 0.08,
+      "tail": false,
+      "unit": 4.0
+    },
+    {
+      "bus": "World",
+      "filter": -26.0,
+      "limit": 6,
+      "max": 90.0,
+      "name": "door",
+      "pv": 0.06,
+      "tail": false,
+      "unit": 4.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 6,
+      "max": 60.0,
+      "name": "boot",
+      "pv": 0.06,
+      "tail": false,
+      "unit": 3.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 6,
+      "max": 60.0,
+      "name": "step",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 3.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 6,
+      "max": 60.0,
+      "name": "rung",
+      "pv": 0.06,
+      "tail": false,
+      "unit": 3.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 4,
+      "max": 80.0,
+      "name": "land",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 4.0
+    },
+    {
+      "bus": "Guns",
+      "filter": 0.0,
+      "limit": 3,
+      "max": 8.0,
+      "name": "whizz",
+      "pv": 0.12,
+      "tail": false,
+      "unit": 2.5
+    },
+    {
+      "bus": "Guns",
+      "filter": -16.0,
+      "limit": 4,
+      "max": 65.0,
+      "name": "ricochet",
+      "pv": 0.16,
+      "tail": false,
+      "unit": 8.0
+    },
+    {
+      "bus": "Guns",
+      "filter": 0.0,
+      "limit": 4,
+      "max": 40.0,
+      "name": "crack",
+      "pv": 0.1,
+      "tail": false,
+      "unit": 3.0
+    },
+    {
+      "bus": "Heli",
+      "filter": -16.0,
+      "limit": 4,
+      "max": 1600.0,
+      "name": "rotor",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 48.0
+    },
+    {
+      "bus": "Heli",
+      "filter": -36.0,
+      "limit": 4,
+      "max": 600.0,
+      "name": "turbine",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 14.0
+    },
+    {
+      "bus": "Guns",
+      "filter": -16.0,
+      "limit": 2,
+      "max": 1400.0,
+      "name": "minigun",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 40.0
+    },
+    {
+      "bus": "Ambience",
+      "filter": -12.0,
+      "limit": 12,
+      "max": 40.0,
+      "name": "rain",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 4.0
+    }
+  ],
+  "shot_kinds": [
+    {
+      "db": 0.0,
+      "name": "rifle",
+      "pitch": 1.0,
+      "tail_db": 0.0
+    },
+    {
+      "db": -5.0,
+      "name": "mg",
+      "pitch": 1.42,
+      "tail_db": -4.0
+    },
+    {
+      "db": -3.0,
+      "name": "police",
+      "pitch": 1.18,
+      "tail_db": -3.0
+    },
+    {
+      "db": -2.0,
+      "name": "swat",
+      "pitch": 1.1,
+      "tail_db": -2.0
+    },
+    {
+      "db": -6.0,
+      "name": "pistol",
+      "pitch": 1.35,
+      "tail_db": -6.0
+    }
+  ],
+  "ui_sounds": [
+    "pickup",
+    "slow"
+  ]
+}

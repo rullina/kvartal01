@@ -40,6 +40,10 @@ const LADDER_TOP := 8.5
 var B: Batcher
 var B_shell: Batcher
 var rng_seed := 5245
+## Состояние rnd() после этапов построения и по каждому дому: сверка порядка случайных чисел
+## с портом на C# (задача U-20, tools/unity-export/district/). Только запись, на игру не влияет.
+var rng_marks := {}
+var house_log: Array = []
 var box_mesh := BoxMesh.new()
 var cyl_mesh := CylinderMesh.new()
 var orb_mesh := SphereMesh.new()
@@ -73,6 +77,9 @@ var gable_roof_mesh: ArrayMesh
 var gable_wall_mesh: ArrayMesh
 
 # ---------------------------------------------------------------- утилиты
+
+func _mark(stage: String) -> void:
+	rng_marks[stage] = rng_seed
 
 func rnd() -> float:
 	rng_seed = (rng_seed * 1664525 + 1013904223) & 0xffffffff
@@ -159,19 +166,33 @@ func _ready() -> void:
 	B_shell = Batcher.new(shell)
 	if with_sky:
 		sky = SkyCycleScript.new(); sky.name = "SkyCycle"; sky.district = self; add_child(sky)
+	_mark("start")
 	_ground_and_roads()
+	_mark("ground")
 	_school()
+	_mark("school")
 	_block_b()
+	_mark("block_b")
 	_fences()
+	_mark("fences")
 	_stadium()
+	_mark("stadium")
 	_yard()
+	_mark("yard")
 	if build_far: _houses()
+	_mark("houses")
 	_poles()
+	_mark("poles")
 	_cars()
+	_mark("cars")
 	_trees()
+	_mark("trees")
 	_fire_escape()
+	_mark("fire_escape")
 	_cover_props()
+	_mark("cover_props")
 	_roof_props()
+	_mark("roof_props")
 	B.flush("City")
 	B_shell.flush("Shell")
 	body("school_shell").add_to_group("school_shell")
@@ -704,6 +725,7 @@ func house(x: float, z: float, w: float, d: float, a: float, f: int, paint: Arra
 		if not panel and paint[1] != "":
 			top = C(paint[1])
 	var seed := rnd() * 100.0
+	house_log.append([col.to_html(false), top.to_html(false), seed, rng_seed])
 	var bxf := func(u: float, y: float, t: float) -> Vector3: return Vector3(x + u * Cc - t * S, y, z + t * Cc + u * S)
 	solid(x, z, w, d, a, h, "building")
 	plans.append([x, z, w, d, a])

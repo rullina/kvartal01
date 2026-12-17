@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Parity.Editor",
+    "rootNamespace": "Kvartal.Parity.Editor",
+    "references": ["Kvartal.Parity"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
