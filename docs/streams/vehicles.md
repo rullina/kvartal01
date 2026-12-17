@@ -87,3 +87,5 @@ godot --headless --fixed-fps 60 --path . res://tests/niva_visual.tscn -- --niva-
 ## U-53 · Машины полиции и вертолёты
 
 [PR №42](https://github.com/rullina/kvartal01/pull/42) переносит логику на C#. Векторы из Godot проверяет `tests/police_vectors.tscn`, сопоставление с C# — `dotnet test unity/tests/Kvartal.Police.Tests`. [Подробности и задачи для адаптера Unity](../unity/police-port.md).
+
+Шаг 7 Gemini-Чата 1 добавляет компоненты Unity для машин и вертолётов и привязки к эффектам сцены. Под Linux на .NET 8 прошли 8 тестов адаптера с заглушками UnityEngine и 25 тестов исходной логики. В Unity на ПК остаётся собрать префабы и проверить коллайдеры, эффекты, звук и FPS. [Документация адаптера](../unity/police-adapter.md) · [Коммит пакета](https://github.com/rullina/kvartal01/commit/69187d1113f8c807770bec0e6bf4b7632b160cb4).
