@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T18:46Z",
+ "fetched": "2026-12-17T18:50Z",
  "prs": [
   {
    "number": 1,
@@ -499,34 +499,34 @@
   },
   {
    "number": 84,
-   "title": "unity: адаптер массовки и Animator (U-33b), WIP",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "title": "unity: логика массовки в Assets, SeatPose, GuestRunner, CrowdSim (U-33b, часть 1)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/crowd-adapter"
   },
   {
    "number": 85,
-   "title": "unity: синхронизировать доску со status.md (слитые PR)",
+   "title": "unity: единый вход docs/HANDOFF.md и синхронизация доски",
    "state": "open",
-   "draft": true,
+   "draft": false,
    "merged": false,
    "head": "claude/project-thread-btqdr9"
   },
   {
    "number": 86,
    "title": "map: карта проекта «Путь в Unity» и инструкция обновления",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "claude/project-thread-s0qqol"
   },
   {
    "number": 87,
    "title": "unity: U-11 звук шагов игрока (PlayerFootsteps)",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/player-footsteps"
   }
  ]

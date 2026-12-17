@@ -5,7 +5,7 @@
 ## С чего начать
 
 1. Прочитай [AGENTS.md](../AGENTS.md) и этот файл, затем [docs/ROADMAP.md](ROADMAP.md).
-2. Актуальная таблица «задача → Godot → Unity → проверено / не проверено»: [docs/unity/status.md](unity/status.md). Её собирает скрипт `python3 tools/unity-status/build_status.py` (`--refresh-prs` обновляет снимок PR). Интерактивные доска и карта: [docs/unity-board.md](unity-board.md), интерактивная карта проекта (PR [#86](https://github.com/rullina/kvartal01/pull/86), `docs/map/`, когда будет слит).
+2. Актуальная таблица «задача → Godot → Unity → проверено / не проверено»: [docs/unity/status.md](unity/status.md). Её собирает скрипт `python3 tools/unity-status/build_status.py` (`--refresh-prs` обновляет снимок PR). Интерактивные доска и карта: [docs/unity-board.md](unity-board.md), [docs/map/UPDATE.md](map/UPDATE.md).
 3. Список задач и границы файлов: [docs/unity/parity-table.md](unity/parity-table.md) (раздел 7).
 4. Открытые задачи для передачи: issue [#14](https://github.com/rullina/kvartal01/issues/14) (журнал), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59), [#79](https://github.com/rullina/kvartal01/issues/79) (потоки Gemini).
 5. Перед стартом оставь комментарий в нужном issue, возьми свежий `main`, ветка `unity/<тема>`, один PR на задачу. После работы обнови свою запись в `docs/unity-board.html` и пересобери `status.md`.

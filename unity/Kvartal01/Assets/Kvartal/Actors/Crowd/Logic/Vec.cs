@@ -11,6 +11,12 @@ namespace Kvartal.Crowd
         public V3(double x, double y, double z) { X = (float)x; Y = (float)y; Z = (float)z; }
         public static readonly V3 Zero = new V3(0f, 0f, 0f);
         public float LengthSquared() { return X * X + Y * Y + Z * Z; }
+        public float Length() { return MathF.Sqrt(LengthSquared()); }
+        public float Dot(V3 b) { return X * b.X + Y * b.Y + Z * b.Z; }
+        public V3 Cross(V3 b) { return new V3(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X); }
+        public static V3 operator +(V3 a, V3 b) { return new V3(a.X + b.X, a.Y + b.Y, a.Z + b.Z); }
+        public static V3 operator -(V3 a, V3 b) { return new V3(a.X - b.X, a.Y - b.Y, a.Z - b.Z); }
+        public static V3 operator *(V3 a, float k) { return new V3(a.X * k, a.Y * k, a.Z * k); }
 
         public V3 Normalized()
         {
@@ -61,6 +67,31 @@ namespace Kvartal.Crowd
             float sin = MathF.Sin(a * 0.5f), cos = MathF.Cos(a * 0.5f);
             float s = sin / d;
             return new Quat(axis.X * s, axis.Y * s, axis.Z * s, cos);
+        }
+
+        public static readonly Quat Identity = new Quat(0f, 0f, 0f, 1f);
+
+        /// <summary>Обратный поворот единичного кватерниона.</summary>
+        public Quat Inverse() { return new Quat(-X, -Y, -Z, W); }
+
+        /// <summary>Поворот вектора: q * v (как Basis * Vector3 в Godot).</summary>
+        public V3 Rotate(V3 v)
+        {
+            var qv = new V3(X, Y, Z);
+            V3 t = qv.Cross(v) * 2f;
+            return v + t * W + qv.Cross(t);
+        }
+
+        /// <summary>Кратчайший поворот от направления a к направлению b (оба единичные): Quaternion(v0, v1) в Godot.</summary>
+        public static Quat FromTo(V3 a, V3 b)
+        {
+            V3 c = a.Cross(b);
+            float d = a.Dot(b);
+            if (d < -1f + 1e-5f)
+                return new Quat(0f, 1f, 0f, 0f);
+            float s = MathF.Sqrt((1f + d) * 2f);
+            float rs = 1f / s;
+            return new Quat(c.X * rs, c.Y * rs, c.Z * rs, s * 0.5f);
         }
 
         public static Quat operator *(Quat a, Quat b)

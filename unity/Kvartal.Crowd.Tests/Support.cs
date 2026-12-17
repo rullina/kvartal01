@@ -51,6 +51,17 @@ namespace Kvartal.Crowd.Tests
             Near(expected[3].GetDouble(), actual.W, what + ".w", tol);
         }
 
+        /// <summary>Кватернионы q и −q задают один поворот.</summary>
+        public static void NearQSign(JsonElement expected, Quat actual, string what, double tol)
+        {
+            double dot = expected[0].GetDouble() * actual.X + expected[1].GetDouble() * actual.Y + expected[2].GetDouble() * actual.Z + expected[3].GetDouble() * actual.W;
+            double sign = dot < 0 ? -1.0 : 1.0;
+            Near(expected[0].GetDouble(), sign * actual.X, what + ".x", tol);
+            Near(expected[1].GetDouble(), sign * actual.Y, what + ".y", tol);
+            Near(expected[2].GetDouble(), sign * actual.Z, what + ".z", tol);
+            Near(expected[3].GetDouble(), sign * actual.W, what + ".w", tol);
+        }
+
         public static RectXZ Rect(JsonElement room)
         {
             return new RectXZ((float)room.GetProperty("x").GetDouble(), (float)room.GetProperty("z").GetDouble(),

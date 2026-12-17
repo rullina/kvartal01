@@ -38,7 +38,7 @@
 
 ## Как подключить в Unity
 
-1. Подключить `unity/Kvartal.Crowd/*.cs` исходниками (asmdef без движка) или DLL.
+1. Логика уже лежит в Unity-проекте: `unity/Kvartal01/Assets/Kvartal/Actors/Crowd/Logic/` (asmdef `Kvartal.Crowd` без движка). `unity/Kvartal.Crowd` (dotnet) компилирует те же файлы.
 2. Адаптер массовки: по данным `crowd.json` (стулья, маршруты, график) расставить префабы Humanoid, каждый кадр звать `HeadPose.Compute` и ставить кватернионы на кости головы и спины; `WaveScheduler.HearShot/Step` вызывать из события выстрела и `FixedUpdate`.
 3. Animator Controller: имена состояний = `ClipTable.All[i].UnityName`; выбор клипа через `ClipSelector.Choose`, `BodyPick`, `PickDeath`.
 4. Клипы выгружает U-02 (`tools/unity-assets/godot/export_clips.gd`), имена там совпадают с этой таблицей по `<библиотека>_<имя>`.
@@ -49,3 +49,26 @@
 - Сборка путей и график выхода из `Curve3D` (длина пути берётся данными), `room_at`, физика стульев.
 - Кровь, конечности и разрыв (`splatter.gd`, `limb.gd`), падения и споткнувшиеся (`guest.gd`), голос и звук тревоги.
 - Windows и реальная видеокарта.
+
+## Адаптер массовки (U-33b): что сделано, что дальше
+
+PR [#84](https://github.com/rullina/kvartal01/pull/84), заявка и записки в [issue #14](https://github.com/rullina/kvartal01/issues/14). Лицевые клипы не делаются: решение за владельцем.
+
+**Сделано (чистая логика, `Logic/`, тесты `dotnet test unity/Kvartal.Crowd.Tests`, 22 теста):**
+- `SeatPose`: поза посадки (ноги, руки), порт блока посадки из `audience.gd::_fill`. Сверена с Godot по 14 людям × 12 костей (`seat_prologue`, `seat_free`, `rests` в `crowd.json`). Поза даётся без качания спины и головы: `build()` кончается `animate(0.0)`, поэтому выгрузка возвращает исходные повороты спины и головы. В Unity спина и голова ставятся поверх этой позы каждый кадр (`HeadPose`), руки как дети спины качаются вместе с ней, как в Godot.
+- `GuestRunner`: сидит → задержка тревоги → встаёт 0,43 с → бежит по маршруту (шаги 1 и 2 медленнее) → приседает на конце; крик беглеца по таймеру. Числа перенесены из `guest.gd`/`actor.gd`, по эталону Godot НЕ сверены (там `CharacterBody3D`), покрыты только своими тестами.
+- `CrowdPlan` + `CrowdSim`: план 172 гостей из мест (`SeatSpot`: номер, комната, стул, поворот стула), волна тревоги (`WaveScheduler`), `HearShot`, `HearImpact`, события `RoomAlerted`, `Stood`, `Screamed`. Внешний мир один: `ICrowdWorld.RoomAt(point)` (в Unity — запрос к зданию школы).
+
+**Дальше (по порядку), всё это ещё не сделано:**
+1. Данные мест. Выгрузить из `crowd.json` минимальный `crowd_seats.json` (комнаты: x, z, w, d, y0; места свободной игры: n, комната, стул, поворот стула) скриптом `tools/unity-clips/gen_seats.py` с `--check` в CI. Формат под `JsonUtility`: массивы объектов с плоскими полями. Остальное (модель, рост, маршрут) считает `CrowdPlan`; тест `PlanMatchesGodotPeople` уже сверяет это с Godot.
+2. Адаптер `Kvartal.Crowd.Unity` (asmdef ссылается на `Kvartal.Crowd` и `Kvartal.Contracts`), папка `Actors/Crowd/Adapter/`:
+   - `CrowdDirector : MonoBehaviour`: строит гостей из префабов по `GuestPlan.Variant`, масштаб = `Stature`, подписки через `GameEvents.Subscribe<ShotFired>` (`HearShot`, оси через `UnityAxes.ToCore`) и `HitLanded` (`HearImpact`), `FixedUpdate` зовёт `CrowdSim.Step`; `Update` ставит позу головы и спины через `HeadPose.Compute`.
+   - `CrowdGuestView`: ставит таз на стул (`AudienceData.SeatHeight`, `SeatOffsetX`), поворот `ModelYaw`, позу `SeatPose` на кости Humanoid (`GetBoneTransform`, имена костей и Humanoid-карта в `tools/unity-assets/rocketbox.py::build_map`, суставы Rocketbox: `Actors/Bodies/rocketbox-joint-map.json`). Оси Godot → Unity: `UnityAxes`, кватернионы зеркалятся по Z.
+   - Гость реализует `IActor` (Kind `civilian`), `ScreamAt` через `Services.Sfx`. Столкновения, падения, споткнувшиеся и смерть делает слой тел `Actors/Bodies`, не этот адаптер.
+   - `ActorClipDriver`: `Animator.CrossFadeInFixedTime(UnityName, blend)`, `animator.speed = ClipChoice.Rate`, выбор клипа `ClipSelector.Choose`.
+   - Редактор: `ClipControllerBuilder` создаёт AnimatorController с состоянием на каждый `ClipTable.All[i].UnityName` (переходов не нужно, переключает драйвер).
+3. Заглушки Unity под адаптер (`unity/Stubs~/UnityEngine`): `Animator` (`CrossFadeInFixedTime`, `speed`, `GetBoneTransform`), `HumanBodyBones`, `Transform.localRotation`; только то, что есть в Unity 6 с той же сигнатурой. Папки адаптера добавить в `Compile Include` у `unity/Stubs~/AdapterCheck/Kvartal.AdapterCheck.csproj`, тесты NUnit с подставным `ICrowdWorld`.
+4. Режим «Нива» (прологовые гости, `prologue.people`: `rise`, `leave`, `to_door` в `crowd.json`), `AudienceData.Schedule` уже сверен; адаптер не начат.
+5. Проверка на ПК владельца: Humanoid-ретаргет, поза посадки на настоящем скелете, 172 актёра (FPS).
+
+Пересчёт эталона: `sh tools/unity-clips/export_crowd.sh` (Godot 4.6.2, импорт проекта ~25 минут на 4 ядрах, запуск под `timeout`); после этого `dotnet test unity/Kvartal.Crowd.Tests`, `python3 tools/unity-clips/gen_cs.py --check`, `python3 tools/unity-parity/check_parity.py`.
