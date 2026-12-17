@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T20:53Z",
+ "fetched": "2026-12-17T21:07Z",
  "prs": [
   {
    "number": 1,
@@ -656,6 +656,22 @@
    "draft": false,
    "merged": true,
    "head": "unity/u20-district-adapter"
+  },
+  {
+   "number": 107,
+   "title": "unity: синхронизировать доску по семи адаптерам Gemini",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/gemini-adapters-acceptance-board"
+  },
+  {
+   "number": 108,
+   "title": "unity: принять миграцию на Kvartal.Contracts (U-00a, шаг 23)",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "unity/u00a-contracts-step23"
   }
  ]
 }
