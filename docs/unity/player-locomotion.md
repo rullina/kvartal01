@@ -41,6 +41,7 @@ dotnet test 'unity/Kvartal01/Tests~/Player'
 - **Лестница.** `LadderClimb.Tick`: старт по W при взгляде на лестницу (`dot > 0,3`), 2,3 м/с, прилипание к оси, выход на крышу за 0,55 с с дугой 0,35 м, события перекладин (`RungDue`). Подключается через `PlayerLocomotion.Ladders` (`ILadderEnvironment`). Лёжа на лестнице не ложимся, в люке (`InHatch`) движение отключено.
 - **Обзор.** `PlayerView`: мышь (`0,00212 · чувствительность · view_scale`), стрелки 1,54 и 1,25 рад/с, зум 6,6 и 10 в секунду, пределы тангажа −1,46…1,43, FOV (`VerticalFov`), тряска от урона и взрыва, `LookAt`. Угол оружия задаёт `WeaponViewAngle(zoom)`. Здоровье остаётся в `Kvartal.Core.Ballistics.PlayerHealth`: адаптер вызывает `View.Hurt` по событию урона.
 - **События для звука.** `FootstepDue` (бег 1,8 м, шаг 1,42 м, лёжа длиннее), `LandedHard` (падение быстрее 3 м/с), `RungDue`.
+- **Звук шагов** (`Adapter/PlayerFootsteps`): события ядра → `Services.Sfx.Play`: шаг по покрытию (луч вниз от 0,3 м над ногами на 1,2 м, метка `BulletSurface` у коллайдера или родителя, иначе имя объекта; клип и громкость из `FootstepsMix`), `land` −4 дБ, `rung0/1` −6 дБ. Проверено на заглушках, слух не проверялся.
 - **Адаптер Unity** (`Core/Player/Adapter`): `PlayerAdapter` (`FixedUpdate`: ввод и ядро, `Update`: мышь и камера), `UnityPlayerWorld` (`CharacterController`, `Physics.CapsuleCast`, прижим к полу 0,3 м, уклон до 50°, перевод Z), `PlayerLadder` (зона и точки), `IPlayerInputSource` и `LegacyPlayerInput` (старый Input Manager, оси мыши с чувствительностью 1). Замедление времени ставить через `PlayerAdapter.SetTimeScale`. Слой столкновений — `LayerMasks.PlayerMove` из Contracts.
 
 ### Воспроизведение сверки подэтапа 2
@@ -60,5 +61,5 @@ dotnet test unity/Stubs~/AdapterCheck                       # адаптер н�
 - Unity Editor и Windows не запускались; адаптер собран и проверен только на заглушках (`unity/Stubs~`).
 - Физика: ответы `CapsuleCast` и `CharacterController` в PhysX отличаются от Jolt (нормали на рёбрах, дистанции, безопасный отступ). Автоподъём, прижим к полу и ощущение движения надо проверить в кабинете 203. Тесты `step_up`, `prone`, `bounds`, `reach` пока существуют только в Godot.
 - Мышь: в headless Godot она не захватывается, эталона нет, формулу проверяет юнит-тест.
-- Не перенесены: звук шагов и посадки (события есть, клипы выбирает звуковая подсистема), толкание мебели (`furniture_physics.push`), `Engine.time_scale` в адаптере через `SetTimeScale`, Input System вместо старого Input Manager.
+- Не перенесены: толкание мебели (`furniture_physics.push`), `Engine.time_scale` в адаптере через `SetTimeScale`, Input System вместо старого Input Manager.
 
