@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "units": "kg, m, s; hp в долях 0..1",
+  "materials": [
+    {
+      "id": "brick_exterior", "name": "Наружная кирпичная стена", "kind": "wall", "fracture": "cells",
+      "density": 1600, "max_hp": 1.0, "bullet_scale": 1.0, "fire_scale": 0.23,
+      "min_piece_mass": 2.0, "min_chunk_mass": 5.0, "cell_size": 0.5,
+      "impact_surface": "stone", "break_sound": "",
+      "friction": 0.5, "bounce": 0.0, "linear_damp": 0.0, "angular_damp": 0.0,
+      "stage_set": "wall_cells", "damage_table": "bullet_wall",
+      "physx": { "static_friction": 0.5, "dynamic_friction": 0.5, "bounciness": 0.0, "friction_combine": "Average", "bounce_combine": "Average" },
+      "source": "godot:scripts/school/dwall.gd (BULLET, hp, scorch), scripts/school/school.gd (spawn_debris, spawn_chunk)",
+      "proposed": "stage_set, friction, bounce, physx"
+    },
+    {
+      "id": "partition", "name": "Перегородка", "kind": "wall", "fracture": "cells",
+      "density": 1600, "max_hp": 1.0, "bullet_scale": 2.0, "fire_scale": 1.12,
+      "min_piece_mass": 2.0, "min_chunk_mass": 5.0, "cell_size": 0.5,
+      "impact_surface": "stone", "break_sound": "",
+      "friction": 0.5, "bounce": 0.0, "linear_damp": 0.0, "angular_damp": 0.0,
+      "stage_set": "wall_cells", "damage_table": "bullet_wall",
+      "physx": { "static_friction": 0.5, "dynamic_friction": 0.5, "bounciness": 0.0, "friction_combine": "Average", "bounce_combine": "Average" },
+      "source": "godot:scripts/school/dwall.gd (BULLET ×2 для не наружной, scorch ×1,12)",
+      "proposed": "stage_set, friction, bounce, physx"
+    },
+    {
+      "id": "concrete_slab", "name": "Плита перекрытия", "kind": "slab", "fracture": "cells",
+      "density": 1600, "max_hp": 1.0, "bullet_scale": 0.5, "fire_scale": 0.23,
+      "min_piece_mass": 5.0, "min_chunk_mass": 5.0, "cell_size": 0.5,
+      "impact_surface": "stone", "break_sound": "",
+      "friction": 0.5, "bounce": 0.0, "linear_damp": 0.0, "angular_damp": 0.0,
+      "stage_set": "wall_cells", "damage_table": "bullet_wall",
+      "physx": { "static_friction": 0.5, "dynamic_friction": 0.5, "bounciness": 0.0, "friction_combine": "Average", "bounce_combine": "Average" },
+      "source": "docs/destruction-spec.md этап 3 (перекрытие реагирует на взрыв); сейчас плита ломается только огнём (fire_floor)",
+      "proposed": "всё, кроме density (плотность обломков 1600 как у стен)"
+    },
+    {
+      "id": "glass_window", "name": "Оконное стекло", "kind": "glass", "fracture": "particles",
+      "density": 2500, "max_hp": 1.0, "bullet_scale": 1.0, "fire_scale": 0.0,
+      "min_piece_mass": 0.0, "min_chunk_mass": 0.0, "cell_size": 0.0,
+      "impact_surface": "glass", "break_sound": "glass",
+      "friction": 0.5, "bounce": 0.0, "linear_damp": 0.0, "angular_damp": 0.0,
+      "stage_set": "glass_parity", "damage_table": "bullet_glass_parity",
+      "physx": { "static_friction": 0.5, "dynamic_friction": 0.5, "bounciness": 0.0, "friction_combine": "Average", "bounce_combine": "Average" },
+      "source": "godot:scripts/school/glass.gd (одно попадание разбивает, звук glass −4 дБ)",
+      "proposed": "density (обычное стекло 2500 кг/м³), stage_set glass_staged, friction, bounce, physx"
+    },
+    {
+      "id": "wood_furniture", "name": "Школьная мебель (дерево и сталь)", "kind": "furniture", "fracture": "parts",
+      "density": 0, "max_hp": 330.0, "bullet_scale": 1.0, "fire_scale": 0.0,
+      "min_piece_mass": 1.5, "min_chunk_mass": 0.0, "cell_size": 0.0,
+      "impact_surface": "wood", "break_sound": "stone",
+      "friction": 0.52, "bounce": 0.0, "linear_damp": 0.3, "angular_damp": 1.25,
+      "stage_set": "barricade_desk", "damage_table": "bullet_furniture",
+      "physx": { "static_friction": 0.52, "dynamic_friction": 0.52, "bounciness": 0.0, "friction_combine": "Average", "bounce_combine": "Average" },
+      "source": "godot:scripts/school/furniture_physics.gd (friction 0,52, демпфирование), scripts/school/barricade_desk.gd (330 hp, звук stone −2 дБ)",
+      "proposed": "bounce, physx (одно трение Godot копируется в статическое и динамическое), density (масса задана предметами, не плотностью)"
+    },
+    {
+      "id": "wood_board", "name": "Доска обломка мебели", "kind": "debris", "fracture": "none",
+      "density": 0, "max_hp": 1.0, "bullet_scale": 1.0, "fire_scale": 0.0,
+      "min_piece_mass": 1.5, "min_chunk_mass": 0.0, "cell_size": 0.0,
+      "impact_surface": "wood", "break_sound": "",
+      "friction": 0.5, "bounce": 0.0, "linear_damp": 0.0, "angular_damp": 0.0,
+      "stage_set": "", "damage_table": "",
+      "physx": { "static_friction": 0.5, "dynamic_friction": 0.5, "bounciness": 0.0, "friction_combine": "Average", "bounce_combine": "Average" },
+      "source": "godot:scripts/school/barricade_desk.gd (_break: 6 досок по 1,5 кг, 0,08×0,04×0,38 м, 20 с)",
+      "proposed": "friction, bounce, physx"
+    }
+  ],
+  "stage_sets": [
+    {
+      "id": "wall_cells", "name": "Ячейка стены: целая, трещины, скол, выбита",
+      "stages": [
+        { "id": "intact", "enter_hp": 1.0, "visual": "intact", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "proposed: docs/destruction-spec.md этап 1" },
+        { "id": "cracked", "enter_hp": 0.66, "visual": "cracks", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "proposed: docs/destruction-spec.md этап 1" },
+        { "id": "chipped", "enter_hp": 0.33, "visual": "chip_exposed", "collision": "full", "sound": "", "sound_db": 0.0,
+          "effects": [ { "name": "plaster_dust", "amount": 6, "lifetime": 0.9, "size_a": 0.1, "size_b": 0.0, "vel_min": 0.3, "vel_max": 1.2, "spread": 60.0, "alpha": 0.4, "note": "proposed" } ],
+          "source": "proposed: docs/destruction-spec.md этап 1" },
+        { "id": "gone", "enter_hp": 0.0, "visual": "none", "collision": "none", "sound": "", "sound_db": 0.0,
+          "effects": [ { "name": "wall_debris", "amount": 1, "lifetime": 9.0, "size_a": 0.45, "size_b": 0.85, "vel_min": 0.4, "vel_max": 1.0, "spread": 0.0, "alpha": 1.0, "note": "godot: spawn_debris, размер ячейки ×0,45..0,85, замерзают через 9 с" } ],
+          "source": "godot:scripts/school/dwall.gd bullet() и scorch()" }
+      ]
+    }
+  ],
+  "damage_tables": [
+    {
+      "id": "bullet_wall", "default_damage": 0.08,
+      "entries": [
+        { "source": "gunship", "damage": 0.34 }, { "source": "mg", "damage": 0.2 }, { "source": "heli", "damage": 0.16 },
+        { "source": "rifle", "damage": 0.12 }, { "source": "police", "damage": 0.04 }
+      ],
+      "source": "godot:scripts/school/dwall.gd BULLET, перегородка ×2 (bullet_scale материала)"
+    }
+  ]
+}
