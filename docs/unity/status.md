@@ -8,7 +8,7 @@
 
 ## Сводка
 
-Задач в `parity-table.md`: 35. слит в main: 25; PR открыт: 6; не начато: 4.
+Задач в `parity-table.md`: 35. слит в main: 25; PR открыт: 6; не начато: 3; на доске, PR нет: 1.
 
 Есть задачи, где в «проверено» упомянут Unity; проверьте их строки.
 
@@ -37,7 +37,7 @@
 |---|---|---|---|---|---|---|---|
 | **U-20** Район: статика, земля, дома, дорога, стадион, фонари | `scripts/district/*`<br>`assets/env/*.gdshader`<br>`district_nav*.tres` | `unity/Kvartal01/Assets/Kvartal/World/District` (в main) | слит в main<br>доска: Данные готовы, геометрии района нет | [#38](https://github.com/rullina/kvartal01/pull/38) слит | Godot 4.6.2 headless: --check без ошибок, лишний rnd() в _poles() ловится; dotnet test: 20 из 20 (Linux). Состояние rnd() после машин зависит от загрузки моделей (импортированный проект). | Не проверено: Unity, Windows, геометрия района. | Unity-адаптер: дома из DistrictBlocksData и HousePlanner; остальная геометрия района (U-20), деревья и фонари читают те же метки rnd(). |
 | **U-21** Небо, свет, цикл суток, лучи | `scripts/district/sky_cycle.gd`<br>`scripts/light/*`<br>`assets/env/sky.gdshader`<br>`beam.gdshader` | `unity/Kvartal01/Assets/Kvartal/World/Light/` (в main)<br>`docs/unity/sky-cycle-port.md` (в main) | слит в main<br>доска: Слито в main (#30) | [#30](https://github.com/rullina/kvartal01/pull/30) слит | dotnet run: сверка с Godot без расхождений (допуск 2e-5), правка таблицы сверку роняет. | Не проверено: Unity, рендер неба, тонемаппинг, Windows, видеокарта, FPS. | Адаптер: Volume, свет и материал неба; лучи и снимки k=0, 0,11, 0,68, 1 после выбора URP. |
-| **U-22** Школа: статичный интерьер и мебель | `scripts/school/school.gd`<br>`furnish.gd`<br>`mesh_kit.gd`<br>`furniture_physics.gd` | нет | не начато | нет | — | — | — |
+| **U-22** Школа: статичный интерьер и мебель | `scripts/school/school.gd`<br>`furnish.gd`<br>`mesh_kit.gd`<br>`furniture_physics.gd` | `unity/Kvartal01/Assets/Kvartal/Shaders/Env/` (в main)<br>`docs/unity/env-shaders.md` (в main) | на доске, PR нет<br>доска: HLSL готов, Unity не запускалось, PR #68 | нет | dotnet-тесты, glslang по всем проходам, компиляция C# против API Unity 2021.3. | Не проверено: Unity и URP, Forward+, совпадение с картинкой Godot, нагрузка, Windows, видеокарта, FPS. | U-00: проект и URP, прогон импорта, сравнение кадров U-03; проход DepthNormals для SSAO. |
 | **U-23** Школа: разрушаемые стены, стекло, обломки | `scripts/school/dwall.gd`<br>`cell.gd`<br>`world_breaker.gd`<br>`glass.gd`<br>и ещё 5 | `unity/Kvartal01/Assets/Kvartal/School/Destruction` (в main)<br>`unity/Kvartal01/Assets/Kvartal/School/Fracture/` (в main) | слит в main<br>доска: Логика готова, Unity-части нет; Данные и логика готовы, PR на проверке | [#28](https://github.com/rullina/kvartal01/pull/28) слит | dotnet test: 38 из 38 (Linux). dotnet run Tests~/Fracture: 541 проверка, 0 ошибок. Числа сверены регулярками со скриптами Godot (BULLET, масса 1600, парта 14 кг, баррикада 330 hp и 6 досок, частицы стекла, коллайдеры мебели, массы предметов мира). | Не проверено: Unity, Windows, физика тел, частицы, время кадра на 260 телах, точные значения случайных чисел Godot. Unity, PhysX, Windows не проверены; значения proposed придуманы, решение за владельцем. | Unity-адаптер: SchoolWall → MultiMesh и BoxCollider, обломки на Rigidbody, замер кадра; затем U-22 и U-24 (общий контракт ячейки). Слить PR. Затем адаптер PhysX: читает JSON и подставляет свой IFract… |
 | **U-24** Пожар и дым | `scripts/school/fire/*`<br>`flame.gdshader`<br>`tests/fire_sim.gd` | `unity/Kvartal01/Assets/Kvartal/School/Fire/` (в main) | слит в main<br>доска: Слито в main (#20) | [#20](https://github.com/rullina/kvartal01/pull/20) слит | dotnet run: failures=0. 225 шагов (45 с) после взрыва в 203 в двух сценариях совпали с Godot: число горящих, потолочных и тёплых ячеек и порядок загорания точно, дым до 1e-8. | Unity, Windows, FPS, эффекты не проверены. | Обёртка MonoBehaviour: ячейки из сцены школы, лучи видимости, эффекты, снимки fire_203_*. Зависит от U-22, U-23, U-60. |
 | **U-25** Двери, люк, взаимодействие | `school/door_leaf.gd`<br>`door_use.gd`<br>`hatch.gd`<br>`hatch_scene.gd` | `unity/Kvartal.Doors` (в main) | слит в main<br>доска: Черновик PR | [#31](https://github.com/rullina/kvartal01/pull/31) слит | dotnet test: 16 тестов проходят, выгрузка векторов из Godot 4.6.2 повторяема. | В Unity (коллайдеры, слои, меши), на Windows не проверялось; очередь LidBurst сверена по правилам, не по векторам. | Адаптер Unity (IDoorHost, коллайдеры, слои, частицы) и PlayMode-тест door_open; таймлайн hatch_scene. |
@@ -110,7 +110,7 @@
 
 ## Не начато (нет ни записи на доске, ни PR)
 
-U-22 Школа: статичный интерьер и мебель, U-41 Тело игрока, U-50 Визуал техники, U-83 Школьный эпизод и бой
+U-41 Тело игрока, U-50 Визуал техники, U-83 Школьный эпизод и бой
 
 ## Что может проверить только владелец
 
