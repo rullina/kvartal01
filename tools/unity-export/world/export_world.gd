@@ -35,6 +35,8 @@ var effects: Array = []     # то, что Unity строит сам: туман
 var environments: Array = []
 var labels: Array = []
 var unsupported := {}
+var gradients: Array = []
+var gradient_defs: Array = []
 var embedded := {}        # встроенные текстуры: tex/…png
 var assets := {}          # путь res:// → {size, sha256} или встроенный
 var mat_ids := {}         # JSON-ключ материала → id
@@ -293,20 +295,20 @@ func _faces_mesh(faces: PackedVector3Array) -> int:
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = faces
-	return _write_mesh([arrays], PackedStringArray(["trimesh"]), AABB())
+	return _write_mesh([arrays], [-1], AABB())
 
 func _mesh_id(mesh: Mesh) -> int:
 	var arrs: Array = []
 	for i in mesh.get_surface_count():
 		arrs.append(mesh.surface_get_arrays(i))
 	if arrs.is_empty(): return -1
-	var smats := PackedStringArray()
+	var smats: Array = []
 	for i in mesh.get_surface_count():
-		smats.append(str(_material_id(mesh.surface_get_material(i))))
+		smats.append(_material_id(mesh.surface_get_material(i)))
 	return _write_mesh(arrs, smats, mesh.get_aabb())
 
 ## Пишет все поверхности меша в текущую часть. Одинаковое содержимое — один id (по sha256).
-func _write_mesh(arrs: Array, smats: PackedStringArray, aabb: AABB) -> int:
+func _write_mesh(arrs: Array, smats: Array, aabb: AABB) -> int:
 	var blobs: Array = []
 	var ctx := HashingContext.new()
 	ctx.start(HashingContext.HASH_SHA256)
@@ -351,7 +353,7 @@ func _write_mesh(arrs: Array, smats: PackedStringArray, aabb: AABB) -> int:
 		cur_mesh.append_array(blobs[i][0])
 		cur_mesh.append_array(blobs[i][1])
 	var id := meshes.size()
-	meshes.append({"id": id, "part": parts_mesh.size(), "surfaces": surfaces, "mats": Array(smats),
+	meshes.append({"id": id, "part": parts_mesh.size(), "surfaces": surfaces, "mats": smats,
 		"aabb": [aabb.position.x, aabb.position.y, aabb.position.z, aabb.size.x, aabb.size.y, aabb.size.z]})
 	mesh_ids[key] = id
 	return id
@@ -461,6 +463,18 @@ func _tex(t: Texture2D) -> String:
 
 ## Текстура без файла (встроена в glb или создана кодом): пишем PNG в tex/ под именем sha256 пикселей.
 func _embed_tex(t: Texture2D, src: String) -> String:
+	if t is GradientTexture2D:
+		var g: Gradient = t.gradient
+		var d := {"width": t.width, "height": t.height, "fill": int(t.fill), "repeat": int(t.repeat),
+			"from": [t.fill_from.x, t.fill_from.y], "to": [t.fill_to.x, t.fill_to.y],
+			"offsets": Array(g.offsets), "colors": [], "interpolation": int(g.interpolation_mode)}
+		for c in g.colors: d.colors.append(_col(c))
+		var gk := JSON.stringify(d, "", true, true)
+		var gid := gradients.find(gk)
+		if gid < 0:
+			gradients.append(gk); gid = gradients.size() - 1
+			gradient_defs.append(d)
+		return "gradient:%d" % gid
 	var img := t.get_image()
 	if img == null or img.is_empty():
 		var uk := "texture:не прочитана:" + t.get_class()
@@ -529,7 +543,7 @@ func _write_index(sky_k: float) -> void:
 		"vertexStride": VERTEX_STRIDE, "instFloats": INST_FLOATS,
 		"partsMesh": parts_mesh, "partsInst": parts_inst, "materials": materials, "meshes": meshes,
 		"nodes": nodes, "bodies": bodies, "lights": lights, "markers": markers, "labels": labels,
-		"assets": asset_list, "embedded": embedded, "effects": effects, "environments": environments,
+		"assets": asset_list, "embedded": embedded, "gradients": gradient_defs, "effects": effects, "environments": environments,
 		"unsupported": unsupported}
 	var f := FileAccess.open(out_dir.path_join("world.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(doc, "", true, true))
