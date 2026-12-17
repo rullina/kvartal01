@@ -56,9 +56,12 @@ func _run() -> void:
 func _r(v: float) -> float:
 	return snappedf(v, 1e-6)
 
-func _xf(t: Transform3D) -> Array:
+func _xf(t: Transform3D, basis_step := 1e-6) -> Array:
 	var b := t.basis
-	return [_r(b.x.x), _r(b.x.y), _r(b.x.z), _r(b.y.x), _r(b.y.y), _r(b.y.z), _r(b.z.x), _r(b.z.y), _r(b.z.z),
+	return [
+		snappedf(b.x.x, basis_step), snappedf(b.x.y, basis_step), snappedf(b.x.z, basis_step),
+		snappedf(b.y.x, basis_step), snappedf(b.y.y, basis_step), snappedf(b.y.z, basis_step),
+		snappedf(b.z.x, basis_step), snappedf(b.z.y, basis_step), snappedf(b.z.z, basis_step),
 		_r(t.origin.x), _r(t.origin.y), _r(t.origin.z)]
 
 func _col(c: Color) -> Array:
@@ -165,7 +168,10 @@ func _dump_node(n: Node, energy := -1.0) -> Dictionary:
 	var o := {"type": n.get_class()}
 	# Безымянные дети получают в Godot имя «@Класс@номер» (номер зависит от запуска): не пишем.
 	if not str(n.name).begins_with("@"): o["name"] = str(n.name)
-	if n is Node3D: o["xf"] = _xf(n.transform)
+	if n is Node3D:
+		# У Flood0 после look_at соседние float32 попадают по разные стороны границы 1e-6.
+		# Округляем только базис прожекторов, до перевода в JSON и без двойного округления.
+		o["xf"] = _xf(n.transform, 1e-5 if n is SpotLight3D else 1e-6)
 	if n is SpotLight3D:
 		o.merge({"energy": _r(energy), "range": _r(n.spot_range), "angle": _r(n.spot_angle), "atten": _r(n.spot_attenuation),
 			"color": _col(n.light_color), "fog": _r(n.light_volumetric_fog_energy), "shadow": n.shadow_enabled})
