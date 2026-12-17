@@ -1,0 +1,309 @@
+{
+ "fetched": "2026-12-17T08:52Z",
+ "prs": [
+  {
+   "number": 1,
+   "title": "core: добавить полученные файлы проекта",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/import-project-files"
+  },
+  {
+   "number": 2,
+   "title": "core: докачать недостающие ассеты из архива проекта",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "claude/youthful-shannon-nlwchq"
+  },
+  {
+   "number": 3,
+   "title": "core: правила упоминания репозиториев",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/repository-references"
+  },
+  {
+   "number": 4,
+   "title": "core: описание игры и правила работы агентов",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/documentation-rules"
+  },
+  {
+   "number": 5,
+   "title": "core: интерактивная доска переноса на Unity",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/unity-status-board"
+  },
+  {
+   "number": 6,
+   "title": "unity: кабинет 203 — камеры Godot, свободный проход и отделка",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/room203"
+  },
+  {
+   "number": 9,
+   "title": "unity: первый игровой маршрут от меню до кабинета 203",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/first-route"
+  },
+  {
+   "number": 10,
+   "title": "core: показывать причину сбоя и команду повтора в CI Godot",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/godot-ci-diagnostics"
+  },
+  {
+   "number": 11,
+   "title": "core: дорожная карта переноса на Unity, физики и ткани",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "claude/project-thread-btqdr9"
+  },
+  {
+   "number": 13,
+   "title": "core: исследования URP/HDRP, физики и ткани, инвентаризация переноса",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "claude/project-thread-btqdr9"
+  },
+  {
+   "number": 15,
+   "title": "unity: выгрузка мира v2 из Godot (U-01)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "claude/project-thread-y0alt5"
+  },
+  {
+   "number": 16,
+   "title": "unity: паритетный стенд U-03 (точки снимков, таблица тестов)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/parity-stand"
+  },
+  {
+   "number": 17,
+   "title": "core: повторять загрузку Godot при временных ошибках CI и проверять архив",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/godot-ci-download"
+  },
+  {
+   "number": 18,
+   "title": "unity: конвейер конвертации ассетов (U-02)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/asset-pipeline"
+  },
+  {
+   "number": 19,
+   "title": "unity: порт таймлайна катсцен и субтитров на C# (U-80, U-13)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/cutscenes"
+  },
+  {
+   "number": 20,
+   "title": "unity: U-24 пожар и дым — порт чистой симуляции в C#",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/fire-sim"
+  },
+  {
+   "number": 21,
+   "title": "core: U-12 порт баллистики и урона в C# (Kvartal.Core/Ballistics)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/ballistics-port"
+  },
+  {
+   "number": 22,
+   "title": "unity: порт ядра (настройки, слот, цели, маршрут, глава, меню) на C# (U-10, логика)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/core-logic"
+  },
+  {
+   "number": 23,
+   "title": "unity: звук машин, вертолёта, погоды и шагов на C# (U-71, U-72)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/sound-dsp"
+  },
+  {
+   "number": 24,
+   "title": "unity: U-51 шасси машины — численная модель на C#",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/chassis-model"
+  },
+  {
+   "number": 25,
+   "title": "unity: действия и ведущий Ярика на C# (U-82)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "claude/project-thread-y0alt5"
+  },
+  {
+   "number": 26,
+   "title": "unity: ИИ полиции и толпы на C# (U-32)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/ai-logic"
+  },
+  {
+   "number": 27,
+   "title": "unity: U-81 вступление «Нива» — последовательность тактов и реплик на C#",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/prologue-flow"
+  },
+  {
+   "number": 28,
+   "title": "unity: порт разрушения школы на C# (U-23, логика)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/destruction-logic"
+  },
+  {
+   "number": 29,
+   "title": "unity: тела, пул и правила крови на C# (U-31)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/bodies-rules"
+  },
+  {
+   "number": 30,
+   "title": "unity: математика неба и цикла суток на C# (U-21)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/sky-cycle"
+  },
+  {
+   "number": 31,
+   "title": "unity: двери, люк и взаимодействие на C# со сверкой по Godot (U-25)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/doors"
+  },
+  {
+   "number": 32,
+   "title": "weapons: U-40 порт логики оружия в C# (Kvartal.Weapons)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "weapons/logic-port"
+  },
+  {
+   "number": 34,
+   "title": "core: повторять импорт или один тест с проверками CI из отчёта Godot",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/godot-ci-replay"
+  },
+  {
+   "number": 35,
+   "title": "unity: Unity-CI, импорт, EditMode-тесты, сборка Win64 (U-91)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/ci"
+  },
+  {
+   "number": 36,
+   "title": "weapons: U-40 логика оружия на C# (Kvartal.Weapons) и тесты по векторам Godot",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "weapons/logic-csharp"
+  },
+  {
+   "number": 37,
+   "title": "unity: Kvartal.Contracts, общие контракты и карта слоёв (U-00a)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "claude/project-thread-b0e9oo"
+  },
+  {
+   "number": 38,
+   "title": "unity: данные района и порядок случайных чисел (U-20, данные)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/district-data"
+  },
+  {
+   "number": 39,
+   "title": "unity: импортёр мира (U-01b)",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "unity/world-importer"
+  },
+  {
+   "number": 40,
+   "title": "unity: шины звука Godot как данные, контракт Sfx и микс на C# (U-70)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/audio-architecture"
+  },
+  {
+   "number": 41,
+   "title": "unity: данные массовки, жесты и таблица клипов Rocketbox (U-33, U-30)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/crowd-clips"
+  },
+  {
+   "number": 42,
+   "title": "vehicles: U-53 логика полицейских машин и вертолётов на C# (в работе)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "vehicles/police-heli-logic"
+  },
+  {
+   "number": 43,
+   "title": "unity: эффекты взрывов, горелки, обломков и тряски на C# (U-60)",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "unity/fx-logic"
+  }
+ ]
+}
