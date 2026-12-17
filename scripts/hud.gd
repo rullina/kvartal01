@@ -17,6 +17,8 @@ var captions: Label
 var caption_time := 0.0
 var checkpoint: Label
 var _notice_time := 0.0
+var _downed_default := ""
+var _palette: Dictionary = {}
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -40,7 +42,10 @@ func _ready() -> void:
 	hp_label = _label(18, Color(1, 1, 1, 0.9))
 	downed_label = _label(30, Color(1, 0.85, 0.8)); downed_label.visible = false
 	downed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	downed_label.text = "ВАС ПОДСТРЕЛИЛИ\nB — начать заново"
+	_downed_default = _default_downed_text()
+	downed_label.text = _downed_default
+	_palette = Settings.feedback_palette()
+	Settings.changed.connect(_sync_settings)
 	if player:
 		feedback = preload("res://scripts/core/damage.gd").new()
 		feedback.player = player
@@ -48,6 +53,23 @@ func _ready() -> void:
 		move_child(feedback, 0)
 		player.damaged.connect(func(amount): hurt = minf(1.0, hurt + 0.25 + amount / 48.0))
 		player.downed.connect(func(): downed_label.visible = true; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE)
+
+func _default_downed_text() -> String:
+	return "ВАС ПОДСТРЕЛИЛИ\n%s — начать заново" % Settings.key_name(KEY_B)
+
+func _get_palette() -> Dictionary:
+	if _palette.is_empty(): _palette = Settings.feedback_palette()
+	return _palette
+
+func _sync_settings() -> void:
+	_palette = Settings.feedback_palette()
+	_sync_downed_text()
+
+func _sync_downed_text() -> void:
+	var next := _default_downed_text()
+	if downed_label.text == _downed_default:
+		downed_label.text = next
+	_downed_default = next
 
 func _label(size: int, c: Color) -> Label:
 	var l := Label.new(); l.add_theme_font_size_override("font_size", size)
@@ -115,7 +137,8 @@ func _process(dt: float) -> void:
 	if player:
 		var hpv := roundi(player.hp)
 		hp_label.text = "♥ %d" % hpv
-		hp_label.add_theme_color_override("font_color", Color(1, 0.3, 0.25) if hpv <= 25 else (Color(1, 0.75, 0.3) if hpv <= 50 else Color(1, 1, 1, 0.9)))
+		var hp_pal := _get_palette()
+		hp_label.add_theme_color_override("font_color", hp_pal.hp_low if hpv <= 25 else (hp_pal.hp_mid if hpv <= 50 else Color(1, 1, 1, 0.9)))
 		hp_label.position = Vector2(16, vs.y - 96)
 	downed_label.position = Vector2(vs.x / 2 - downed_label.size.x / 2, vs.y * 0.4)
 	if player and player.weapons.size() > 0 and not player.inspecting:
@@ -137,7 +160,7 @@ func _draw() -> void:
 	var w = player.current
 	if w.scoped():
 		_draw_scope(vs, c)
-	else:
+	elif Settings.crosshair == 0:
 		var gap: float = 15.0 + 8.0 * w.kick - player.zoom * 4.0
 		if w.id == "mg": gap += w.spread * 400.0
 		var col := Color(1, 1, 1, 0.85)
@@ -145,13 +168,17 @@ func _draw() -> void:
 			draw_line(c + d * gap * 0.5, c + d * (gap * 0.5 + 9.0), Color(0, 0, 0, 0.5), 3.5)
 			draw_line(c + d * gap * 0.5, c + d * (gap * 0.5 + 9.0), col, 1.6)
 		draw_circle(c, 1.4, col)
+	elif Settings.crosshair == 1:
+		draw_circle(c, 2.8, Color(0, 0, 0, 0.55))
+		draw_circle(c, 1.6, Color(1, 1, 1, 0.9))
+	var pal := _get_palette()
 	if marker > 0.0:
 		var a := minf(marker, 1.0)
-		var mc := Color(1, 0.3, 0.25, a)
+		var mc: Color = pal.hit; mc.a = a
 		var diag := [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]
 		if marker_kind == "kill":
 			# убийство: крупный белый крест с тёмной обводкой и жирной линией
-			mc = Color(1, 1, 1, a)
+			mc = pal.kill; mc.a = a
 			for d in diag:
 				draw_line(c + d * 8.0, c + d * 21.0, Color(0, 0, 0, a * 0.6), 5.4)
 				draw_line(c + d * 8.0, c + d * 21.0, mc, 3.2)
@@ -160,7 +187,7 @@ func _draw() -> void:
 				draw_line(c + d * 7.0, c + d * 15.0, mc, 2.2)
 			if marker_kind == "head":
 				# голова: к диагоналям добавлены короткие осевые чёрточки (форма звезды)
-				mc = Color(1, 0.85, 0.3, a)
+				mc = pal.head; mc.a = a
 				for d in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
 					draw_line(c + d * 9.0, c + d * 17.0, mc, 2.2)
 	if w.has_method("ammo_text"):
@@ -169,13 +196,13 @@ func _draw() -> void:
 		var low: bool = w.ammo_low()
 		draw_rect(Rect2(ax, Vector2(210, 30)), Color(0.04, 0.11, 0.17, 0.72))
 		draw_string(font, ax + Vector2(10, 21), w.ammo_name(), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.8))
-		draw_string(font, ax + Vector2(60, 22), w.ammo_text(), HORIZONTAL_ALIGNMENT_RIGHT, 140, 18, Color(1, 0.35, 0.3) if low else Color(1, 1, 1, 0.95))
+		draw_string(font, ax + Vector2(60, 22), w.ammo_text(), HORIZONTAL_ALIGNMENT_RIGHT, 140, 18, pal.ammo_low if low else Color(1, 1, 1, 0.95))
 	if w.id == "mg":
 		var bx := Vector2(vs.x - 236, vs.y - 54)
 		draw_rect(Rect2(bx, Vector2(210, 30)), Color(0.04, 0.11, 0.17, 0.72))
 		draw_string(get_theme_default_font(), bx + Vector2(10, 21), "СТВОЛ", HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.8))
 		var hot: bool = w.overheat > 0.0
-		var fill := Color(1, 0.26, 0.26) if hot or w.heat > 0.8 else Color(1, 0.7, 0.3).lerp(Color(1, 0.35, 0.2), w.heat)
+		var fill: Color = pal.heat_hot if hot or w.heat > 0.8 else (pal.heat_cool as Color).lerp(pal.heat_hot, w.heat)
 		if hot and int(Time.get_ticks_msec() / 125) % 2 == 0: fill.a = 0.45
 		draw_rect(Rect2(bx + Vector2(70, 10), Vector2(128, 10)), Color(1, 1, 1, 0.15))
 		draw_rect(Rect2(bx + Vector2(70, 10), Vector2(128 * w.heat, 10)), fill)
@@ -217,4 +244,4 @@ func _draw_scope(vs: Vector2, c: Vector2) -> void:
 		var y := c.y + r * 0.04 * i
 		var hw := r * (0.03 if i % 2 == 0 else 0.018)
 		draw_line(Vector2(c.x - hw, y), Vector2(c.x + hw, y), lc, 1.5)
-	draw_circle(c, 1.6, Color(0.9, 0.15, 0.1))
+	draw_circle(c, 1.6, _get_palette().scope_dot)

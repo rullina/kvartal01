@@ -205,6 +205,8 @@
 | `hit` | float | 0.0 |  | `_hit` |
 | `critical` | float | 0.0 |  | `_critical` |
 | `pulse` | float | 0.0 |  | `_pulse` |
+| `tint_dark` | vec3 | vec3(0.37, 0.018, 0.024) |  | `_tint_dark` |
+| `tint_bright` | vec3 | vec3(0.84, 0.063, 0.053) |  | `_tint_bright` |
 
 ## Подключение в импортёре
 
