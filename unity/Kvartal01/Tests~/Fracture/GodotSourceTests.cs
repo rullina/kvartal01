@@ -81,7 +81,7 @@ namespace Kvartal.School.Fracture.Tests
             var specs = Regex.Matches(gd, "\\[(\\d+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+), ([0-9.]+)\\],");
             t.Check(specs.Count == 2, "glass.gd: two particle specs");
             string[] names = { "glass_shards_large", "glass_shards_small" };
-            foreach (var setId in new[] { "glass_parity", "glass_staged" })
+            foreach (var setId in new[] { "glass_parity" })
             {
                 var last = c.StageSet(setId).stages[c.StageSet(setId).stages.Length - 1];
                 t.Check(last.id == "shattered" && last.sound == "glass", setId + ": last stage is shattered with the glass sound");

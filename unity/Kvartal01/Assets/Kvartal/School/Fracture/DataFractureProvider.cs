@@ -5,8 +5,9 @@ namespace Kvartal.School.Fracture
 {
     /// <summary>
     /// Базовый поставщик на данных: hp → стадия по набору материала, урон по таблицам, куски (ячейки стены,
-    /// доски баррикады). Повторяет правила Godot: пуля по таблице × bullet_scale, огонь × fire_scale,
-    /// взрыв выбивает всё в радиусе. profile "staged" включает предложенные стадии стекла и градуированный взрыв.
+    /// доски баррикады). Правила Godot: пуля по таблице × bullet_scale, огонь × fire_scale.
+    /// Профиль "parity": взрыв выбивает всё в радиусе, как в Godot. Профиль "staged" (по умолчанию, принят Boo):
+    /// ячейки стены у края радиуса только повреждаются, у центра выбиваются; стекло и в нём ломается с одного выстрела.
     /// </summary>
     public sealed class DataFractureProvider : IFractureProvider
     {
@@ -16,7 +17,7 @@ namespace Kvartal.School.Fracture
         private readonly FractureCatalog _c;
         private readonly string _profile;
 
-        public DataFractureProvider(FractureCatalog catalog, string profile = ParityProfile)
+        public DataFractureProvider(FractureCatalog catalog, string profile = StagedProfile)
         {
             _c = catalog; _profile = profile;
         }
@@ -26,16 +27,12 @@ namespace Kvartal.School.Fracture
 
         private StageSetDef Stages(MaterialDef m, FurnitureDef item)
         {
-            string id = item != null ? item.stage_set : m.stage_set;
-            if (_profile == StagedProfile && m.id == "glass_window") id = "glass_staged";
-            return _c.StageSet(id);
+            return _c.StageSet(item != null ? item.stage_set : m.stage_set);
         }
 
         private DamageTableDef Table(MaterialDef m)
         {
-            string id = m.damage_table;
-            if (_profile == StagedProfile && m.id == "glass_window") id = "bullet_glass_staged";
-            return _c.Table(id);
+            return _c.Table(m.damage_table);
         }
 
         public FractureResult Apply(FractureRequest r)
@@ -65,9 +62,11 @@ namespace Kvartal.School.Fracture
                 case FractureCause.Blast:
                     if (r.Distance <= r.Radius)
                     {
-                        dmg = _profile == StagedProfile && m.id == "glass_window" ? 1.0
-                            : (_profile == StagedProfile ? Math.Min(1.0, 1.2 * (1.0 - r.Distance / Math.Max(r.Radius, 1e-6))) : 1.0);
-                        if (_profile == StagedProfile && dmg <= 0) dmg = 0.05;
+                        // стекло разбивается взрывом целиком (решение Boo: ломается сразу)
+                        dmg = _profile == StagedProfile && m.kind != "glass"
+                            ? Math.Min(1.0, 1.2 * (1.0 - r.Distance / Math.Max(r.Radius, 1e-6)))
+                            : 1.0;
+                        if (dmg <= 0) dmg = 0.05;
                     }
                     break;
                 case FractureCause.Impact:
