@@ -43,7 +43,11 @@ jobs:
         run: dotnet test unity/Kvartal.Doors.Tests
       - name: Небо и цикл суток (U-21), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
+      - name: Шины и правила звука (U-70), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sound"
       - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
       - name: Импортёр мира (U-01b), разбор выгрузки v2 на образце из настоящей выгрузки
         run: dotnet test unity/Kvartal01/Tests~/World
+      - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
+        run: dotnet test unity/Kvartal01/Tests~/District

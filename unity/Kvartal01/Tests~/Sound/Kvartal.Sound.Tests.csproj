@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Тесты аудио-архитектуры (шины, маршрутизация, микс) на dotnet без Unity. Запуск: dotnet run -c Release в этой папке. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Unity 6 компилирует C# 9: не даём использовать более новое. -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Kvartal.Sound.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Sound/**/*.cs" />
+    <Compile Include="*.cs" />
+    <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" LinkBase="golden" />
+    <None Include="../../Assets/Kvartal/Sound/Data/*.json" CopyToOutputDirectory="PreserveNewest" LinkBase="data" />
+  </ItemGroup>
+</Project>
