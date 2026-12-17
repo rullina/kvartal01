@@ -11,6 +11,14 @@
 cd unity/Kvartal01/Tests~/Contracts && dotnet test
 ```
 
+## Stubs~ (U-00b, заглушки UnityEngine)
+
+`unity/Stubs~/UnityEngine` (минимальные `UnityEngine`/`UnityEditor`) и `unity/Stubs~/AdapterCheck` (адаптеры собираются и проверяются без Unity). Что умеют и не умеют: [unity/Stubs~/README.md](Stubs~/README.md).
+
+```
+cd unity/Stubs~/AdapterCheck && dotnet test
+```
+
 ## Kvartal.Story (задачи U-80 и логика субтитров из U-13)
 
 Порт `scripts/story/cutscenes/{timeline,overlay,skip_hold}.gd` и `Yarik.say` из `scripts/story/yarik.gd`. Целевая сборка `netstandard2.1`, C# 9 (подходит Unity 6).

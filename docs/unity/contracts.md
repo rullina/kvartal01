@@ -26,3 +26,7 @@
 |---|---|
 | `Core/Ballistics` | переключён: `Vec3`, `IBulletTarget`, `IBulletCollider`, `BulletHitInfo`, `RayHit` из Contracts; `BallisticsService` реализует `IBallisticsService` и публикует `ShotFired`, `HitLanded` |
 | `Core/State`, `Actors/AI`, `Kvartal.Story`, `Kvartal.SoundDsp`, `School/*`, `Vehicles/Drive`, `Parity` | свои `Vec3`/`V3`/`Vec` и интерфейсы, переключение отдельными PR (`Settings`/`Objectives` → `ISettingsService`/`IObjectivesService`, `ICoverPoint` → `ICover`, `ISfx` Story → `ISfxService`) |
+
+## Сборка Unity-кода в CI (U-00b)
+
+Файлы с `UnityEngine` (`UnityAxes`, `UnityBulletWorld`, `Parity/*`) собираются в `dotnet` против заглушек из `unity/Stubs~/` (см. [README](../../unity/Stubs~/README.md)), тесты `unity/Stubs~/AdapterCheck`. Это проверка сборки и логики на подставных данных, не замена Unity.
