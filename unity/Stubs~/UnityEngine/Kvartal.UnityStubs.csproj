@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Заглушки UnityEngine и UnityEditor (U-00b): только то, что используют адаптеры репозитория.
+    Нужны, чтобы Unity-код (#if UNITY_5_3_OR_NEWER, MonoBehaviour, Physics...) собирался и проверялся в CI
+    без редактора Unity. Это НЕ Unity: физики, графики и звука нет. Математика (Vector3, Quaternion, Mathf)
+    повторяет формулы Unity, потому что от неё зависят проверки. См. unity/Stubs~/README.md.
+    Папка с тильдой: Unity её не импортирует.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Unity 6 компилирует C# 9: не даём использовать более новое. -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>Kvartal.UnityStubs</AssemblyName>
+    <RootNamespace>UnityEngine</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

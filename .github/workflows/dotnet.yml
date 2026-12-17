@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      - name: Общие контракты (U-00a)
+        run: dotnet test unity/Kvartal01/Tests~/Contracts
+      - name: Сборка Unity-адаптеров против заглушек UnityEngine (U-00b)
+        run: dotnet test unity/Stubs~/AdapterCheck
       - run: dotnet test unity/Kvartal.Story.Tests
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
@@ -43,6 +47,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
       - name: Эффекты взрывов, горелки, обломков и тряски (U-60), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fx"
+      - name: Данные разрушаемости и IFractureProvider (подготовка PhysX), сверка с GDScript
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fracture"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
       - name: Двери, люк и взаимодействие (U-25), сверка с Godot
@@ -60,6 +66,8 @@ jobs:
           python3 tools/unity-status/build_status.py --check || echo "::warning::docs/unity/status.md устарел, пересоберите: python3 tools/unity-status/build_status.py"
       - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
+      - name: Повреждения Нивы (U-52), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Niva"
       - name: Импортёр мира (U-01b), разбор выгрузки v2 на образце из настоящей выгрузки
         run: dotnet test unity/Kvartal01/Tests~/World
       - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
