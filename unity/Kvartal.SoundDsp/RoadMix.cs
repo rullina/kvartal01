@@ -43,7 +43,7 @@ namespace Kvartal.SoundDsp
             }
             for (int i = 0; i < 4; i++)
                 if (weights[i] > 0.001)
-                    Lateral[i] = (float)GdMath.Lerp(Lateral[i], offsets[i] / weights[i], 1.0 - Math.Exp(-dt * 12.0));
+                    Lateral[i] = (float)GdMath.Lerp(Lateral[i], (double)offsets[i] / weights[i], 1.0 - Math.Exp(-dt * 12.0));
             Mix(o, dt, speed, weights);
         }
 

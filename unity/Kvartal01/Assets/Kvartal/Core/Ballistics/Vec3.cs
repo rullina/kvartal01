@@ -1,0 +1,62 @@
+using System;
+
+namespace Kvartal.Core.Ballistics
+{
+    /// <summary>
+    /// Вектор из трёх float, как Vector3 в Godot (float32). Нужен, чтобы расчёты баллистики и урона
+    /// не зависели от UnityEngine и проверялись обычным dotnet. В Unity-адаптере переводится в UnityEngine.Vector3.
+    /// </summary>
+    public readonly struct Vec3 : IEquatable<Vec3>
+    {
+        public readonly float X, Y, Z;
+
+        public Vec3(float x, float y, float z) { X = x; Y = y; Z = z; }
+
+        public static readonly Vec3 Zero = new Vec3(0f, 0f, 0f);
+        public static readonly Vec3 Up = new Vec3(0f, 1f, 0f);
+        public static readonly Vec3 Right = new Vec3(1f, 0f, 0f);
+        public static readonly Vec3 Forward = new Vec3(0f, 0f, -1f); // в Godot вперёд -Z; перевод осей делает адаптер
+        public static readonly Vec3 PositiveInfinity = new Vec3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
+
+        public static Vec3 operator +(Vec3 a, Vec3 b) => new Vec3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+        public static Vec3 operator -(Vec3 a, Vec3 b) => new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+        public static Vec3 operator -(Vec3 a) => new Vec3(-a.X, -a.Y, -a.Z);
+        public static Vec3 operator *(Vec3 a, float k) => new Vec3(a.X * k, a.Y * k, a.Z * k);
+        public static Vec3 operator *(float k, Vec3 a) => a * k;
+
+        public float Dot(Vec3 o) => X * o.X + Y * o.Y + Z * o.Z;
+
+        public Vec3 Cross(Vec3 o) => new Vec3(Y * o.Z - Z * o.Y, Z * o.X - X * o.Z, X * o.Y - Y * o.X);
+
+        public float LengthSquared => X * X + Y * Y + Z * Z;
+
+        public float Length => (float)Math.Sqrt(LengthSquared);
+
+        public float DistanceTo(Vec3 o) => (o - this).Length;
+
+        /// <summary>Как normalized() в Godot: нулевой вектор остаётся нулевым.</summary>
+        public Vec3 Normalized()
+        {
+            float l2 = LengthSquared;
+            if (l2 == 0f) return Zero;
+            float l = (float)Math.Sqrt(l2);
+            return new Vec3(X / l, Y / l, Z / l);
+        }
+
+        public bool IsFinite => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z);
+
+        /// <summary>Поворот вокруг оси Y на angle радиан (как rotated(Vector3.UP, angle) в Godot).</summary>
+        public Vec3 RotatedAroundY(double angle)
+        {
+            float s = (float)Math.Sin(angle), c = (float)Math.Cos(angle);
+            return new Vec3(c * X + s * Z, Y, -s * X + c * Z);
+        }
+
+        public Vec3 WithY(float y) => new Vec3(X, y, Z);
+
+        public bool Equals(Vec3 o) => X == o.X && Y == o.Y && Z == o.Z;
+        public override bool Equals(object obj) => obj is Vec3 v && Equals(v);
+        public override int GetHashCode() => HashCode.Combine(X, Y, Z);
+        public override string ToString() => $"({X}, {Y}, {Z})";
+    }
+}

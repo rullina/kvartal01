@@ -1,6 +1,6 @@
-extends SceneTree
+extends Node
 ## Эталонные векторы звука для C#-порта (задачи U-71, U-72): прогон настоящих скриптов Godot с записью вызовов.
-##   sh tools/unity-sound/export_vectors.sh [выходной.json]
+##   sh tools/unity-sound/export_vectors.sh [выходной.json]   (сцена нужна, чтобы автозагрузки вроде Sfx были известны скриптам)
 ## Числа пишутся с полной точностью; C#-тесты (unity/Kvartal.SoundDsp.Tests) повторяют входы и сверяют выходы.
 
 const Rec := preload("res://tools/unity-sound/rec_audio.gd")
@@ -37,7 +37,7 @@ class FakeSfx extends Node:
 
 func _v(v: Vector3) -> Array: return [v.x, v.y, v.z]
 
-func _initialize() -> void:
+func _ready() -> void:
 	var out_path := "res://tools/unity-sound/vectors.json"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dest="): out_path = a.substr(7)
@@ -51,12 +51,12 @@ func _initialize() -> void:
 	var f := FileAccess.open(out_path, FileAccess.WRITE)
 	if f == null:
 		printerr("[sound_vectors] не открыть ", out_path)
-		quit(1)
+		get_tree().quit(1)
 		return
 	f.store_string(JSON.stringify(doc, "", true, true))
 	f.close()
 	print("[sound_vectors] OK → ", out_path)
-	quit()
+	get_tree().quit()
 
 func _rec(kind: String) -> Node:
 	var r = Rec.new()
@@ -215,7 +215,7 @@ func _drive() -> Array:
 		r.drive(car, inside, 1.0 / 60.0)
 		steps.append({"dt": 1.0 / 60.0, "inside": inside, "gear": car.gear, "rpm": car.rpm, "gas": car.gas, "shift": car.shift,
 			"hand": car.hand, "brake": car.brake, "speed": car.linear_velocity.slide(car.global_basis.y).length(),
-			"wheels": car.wheels.map(func(w): return [w.touching, w.surface, w.load_n, w.slip_angle, w.slip, w.slip_ratio, w.hub.x, w.travel]),
+			"wheels": car.wheels.map(func(w): return [w.touching, w.surface, w.load_n, w.slip_angle, w.slip, w.slip_ratio, w.hub.x, w.hub.y, w.hub.z, w.travel]),
 			"mass": car.mass, "cabin": r._cabin, "calls": r.take()})
 	return steps
 

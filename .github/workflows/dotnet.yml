@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -23,4 +23,9 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: dotnet test unity/Kvartal.Story.Tests
-      - run: dotnet test unity/Kvartal.SoundDsp.Tests
+      - name: Баллистика и урон (U-12), сверка с Godot
+        run: dotnet test unity/tests/Kvartal.Core.Tests
+      - name: Пожар и дым (U-24), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
+      - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
+        run: dotnet test unity/Kvartal.SoundDsp.Tests
