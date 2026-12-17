@@ -43,6 +43,9 @@ func _ready() -> void:
 	check(Footsteps.kind_of("grass") == "grass" and Footsteps.kind_of("leaves") == "grass", "трава и листва")
 	check(Footsteps.kind_of("metal") == "metal" and Footsteps.kind_of("roof") == "metal", "металл и крыша")
 	check(Footsteps.kind_of("water") == "water", "вода")
+	check(Footsteps.kind_of("wood") == "wood" and Footsteps.kind_of("parquet") == "wood", "дерево и паркет")
+	check(Footsteps.kind_of("glass") == "glass" and Footsteps.kind_of("shards") == "glass", "стекло и осколки")
+	check(Footsteps.kind_of("gravel") == "gravel" and Footsteps.kind_of("dirt") == "gravel", "гравий и земля")
 	check(Footsteps.kind_of("asphalt") == "tile" and Footsteps.kind_of("") == "tile", "асфальт на записях boot")
 	# два одинаковых подряд не выдаём
 	var same := 0; var prev := ""
@@ -58,7 +61,7 @@ func _ready() -> void:
 	check(Footsteps.volume_db(false, 1, 0) < Footsteps.volume_db(false, 0, 0), "присед тише")
 	check(Footsteps.volume_db(false, 0, 1) < Footsteps.volume_db(false, 1, 0), "лёжа тише приседа")
 	# покрытие под ногами и реальные шаги
-	for case in [["metal", "meta", "metal"], ["grass", "group", "grass"], ["water", "meta", "water"], ["asphalt", "meta", "tile"]]:
+	for case in [["metal", "meta", "metal"], ["grass", "group", "grass"], ["water", "meta", "water"], ["wood", "meta", "wood"], ["glass", "group", "glass"], ["gravel", "meta", "gravel"], ["asphalt", "meta", "tile"]]:
 		var plate := _plate(case[0], case[1])
 		await wait_frames(6)
 		player.reset_to(Transform3D(Basis.IDENTITY, BASE + Vector3(0, 0.02, 0)), 0.0, 0.0)

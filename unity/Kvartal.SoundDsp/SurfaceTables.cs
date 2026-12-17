@@ -26,7 +26,7 @@ namespace Kvartal.SoundDsp
             { "asphalt", 1.0 }, { "metal", 1.18 }, { "leaves", 0.92 }, { "grass", 0.9 }, { "water", 0.82 }, { "roof", 0.8 },
         };
 
-        static readonly string[] GroupNames = { "metal", "asphalt", "leaves", "grass", "water", "roof", "concrete" };
+        static readonly string[] GroupNames = { "metal", "asphalt", "leaves", "grass", "water", "roof", "concrete", "wood", "parquet", "glass", "gravel", "dirt" };
 
         /// <summary>Weather.surface_of: метка, группа surface_*, имя узла (до трёх уровней вверх), иначе асфальт.</summary>
         public static string SurfaceOf(ISurfaceNode node)
@@ -40,7 +40,12 @@ namespace Kvartal.SoundDsp
                     return n.SurfaceMeta;
                 foreach (string s in GroupNames)
                     if (n.IsInGroup("surface_" + s))
-                        return s == "concrete" ? "asphalt" : s;
+                    {
+                        if (s == "concrete") return "asphalt";
+                        if (s == "parquet") return "wood";
+                        if (s == "dirt") return "gravel";
+                        return s;
+                    }
                 string nm = (n.Name ?? "").ToLowerInvariant();
                 if (nm.Contains("roof") || nm.Contains("крыш") || nm.Contains("garage") || nm.Contains("car") || nm.Contains("uaz") || nm.Contains("metal"))
                     return "metal";
@@ -50,6 +55,12 @@ namespace Kvartal.SoundDsp
                     return "grass";
                 if (nm.Contains("puddle") || nm.Contains("water") || nm.Contains("луж"))
                     return "water";
+                if (nm.Contains("parquet") || nm.Contains("паркет") || nm.Contains("wood") || nm.Contains("plank") || nm.Contains("доск"))
+                    return "wood";
+                if (nm.Contains("glass") || nm.Contains("стекл") || nm.Contains("оскол"))
+                    return "glass";
+                if (nm.Contains("gravel") || nm.Contains("грави") || nm.Contains("dirt") || nm.Contains("земл"))
+                    return "gravel";
                 n = n.Parent;
             }
             return "asphalt";
