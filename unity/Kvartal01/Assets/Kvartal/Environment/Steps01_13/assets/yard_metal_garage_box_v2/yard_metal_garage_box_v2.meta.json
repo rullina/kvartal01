@@ -1,0 +1,72 @@
+{
+  "asset_id": "yard_metal_garage_box_v2",
+  "fix_for_step": 12,
+  "note": "Fix Step 12 Critique #3: side upper ventilation louvers + rear roof rain gutter",
+  "qa_geometry": {
+    "name": "yard_metal_garage_box_v2",
+    "vertices": 1398,
+    "triangles": 466,
+    "uvs": 1398,
+    "normals": 466,
+    "materials": [
+      "corrugated_zinc",
+      "garage_blue_weathered",
+      "hazard_black",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "sidewalk_concrete",
+      "sign_garage_num",
+      "steel_hatch_dark",
+      "steel_utility_door"
+    ],
+    "bbox_min": [
+      -1.65,
+      0.0,
+      -2.605
+    ],
+    "bbox_max": [
+      1.65,
+      2.538,
+      2.6
+    ],
+    "dimensions_m": [
+      3.3,
+      2.538,
+      5.205
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 12 Critique #3: side upper ventilation louvers + rear roof rain gutter"
+  },
+  "zone": "yard_entries",
+  "role": "yard_high_cover_garage",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "width_m": 3.28,
+    "height_m": 2.54,
+    "depth_m": 5.2,
+    "bulletproof_high_cover": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "body_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "garage_solid_box",
+      "center": [
+        0.0,
+        1.28,
+        -0.04
+      ],
+      "size": [
+        3.16,
+        2.44,
+        4.92
+      ]
+    }
+  ]
+}

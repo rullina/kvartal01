@@ -1,0 +1,108 @@
+{
+  "asset_id": "corridor2f_fire_cabinet_bench_v2",
+  "fix_for_step": 3,
+  "note": "Fix Step 3 Critique #3: extinguisher floor stand, wall clamp, and PK sign with UV",
+  "qa_geometry": {
+    "name": "corridor2f_fire_cabinet_bench_v2",
+    "vertices": 2298,
+    "triangles": 766,
+    "uvs": 2298,
+    "normals": 766,
+    "materials": [
+      "brass_hardware",
+      "cable_black_rubber",
+      "fire_red_enamel",
+      "glass_window_pane",
+      "hose_canvas_white",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "rubber_black",
+      "sign_pk_red",
+      "wood_birch_worn"
+    ],
+    "bbox_min": [
+      -1.05,
+      0.0,
+      0.0
+    ],
+    "bbox_max": [
+      1.1,
+      1.8,
+      0.4325
+    ],
+    "dimensions_m": [
+      2.15,
+      1.8,
+      0.4325
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 3 Critique #3: extinguisher floor stand, wall clamp, and PK sign with UV"
+  },
+  "zone": "corridor_2f",
+  "role": "corridor_props_and_destructible_bench",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "depth_from_wall_m": 0.44,
+    "remaining_corridor_width_m": 3.56,
+    "target_corridor_min_m": 3.5
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/furniture.json",
+    "bench_prop_id": "bench",
+    "bench_mass_kg": 30.0,
+    "breakable_submeshes": [
+      {
+        "group": "shpk_breakable_glass",
+        "material": "glass_window",
+        "max_hp": 15.0,
+        "break_sound": "glass"
+      }
+    ]
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "fire_cabinet_shpk",
+      "center": [
+        -0.78,
+        1.475,
+        0.12
+      ],
+      "size": [
+        0.54,
+        0.65,
+        0.24
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "fire_extinguisher",
+      "center": [
+        -0.78,
+        0.26,
+        0.18
+      ],
+      "size": [
+        0.2,
+        0.52,
+        0.2
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "corridor_bench",
+      "center": [
+        0.35,
+        0.23,
+        0.25
+      ],
+      "size": [
+        1.5,
+        0.46,
+        0.42
+      ]
+    }
+  ]
+}

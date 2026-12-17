@@ -1,0 +1,105 @@
+{
+  "asset_id": "yard_tactical_cover_containers_blocks_v2",
+  "fix_for_step": 5,
+  "note": "Fix Step 5 Critique #1: timber dunnage spacers under upper FBS + dumpster stiffening ribs",
+  "qa_geometry": {
+    "name": "yard_tactical_cover_containers_blocks_v2",
+    "vertices": 2292,
+    "triangles": 764,
+    "uvs": 2292,
+    "normals": 764,
+    "materials": [
+      "concrete_fbs_block",
+      "concrete_stair_grey",
+      "dumpster_green_rust",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "rubber_black",
+      "sodium_lamp_amber",
+      "wood_plank_rough"
+    ],
+    "bbox_min": [
+      -1.51,
+      0.0,
+      -1.08
+    ],
+    "bbox_max": [
+      1.3236,
+      4.48,
+      0.5689
+    ],
+    "dimensions_m": [
+      2.8336,
+      4.48,
+      1.6489
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 5 Critique #1: timber dunnage spacers under upper FBS + dumpster stiffening ribs"
+  },
+  "zone": "yard_entries",
+  "role": "yard_cover_and_lighting_cluster",
+  "district_ref": "u20-district-data (CoverProps, Lamps)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "dumpster_cover_height_m": 1.14,
+    "fbs_stack_cover_height_m": 1.16,
+    "target_low_cover_m": [
+      1.0,
+      1.15
+    ],
+    "streetlamp_luminaire_height_m": 4.35
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/furniture.json",
+    "fbs_prop_id": "blocks",
+    "fbs_mass_kg_each": 600.0,
+    "fbs_split_pieces": 4,
+    "dumpster_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "dumpster_075",
+      "center": [
+        -0.85,
+        0.58,
+        0.0
+      ],
+      "size": [
+        1.22,
+        1.16,
+        0.88
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "fbs_blocks_stack",
+      "center": [
+        0.68,
+        0.58,
+        0.19
+      ],
+      "size": [
+        1.26,
+        1.16,
+        0.52
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "streetlamp_pole",
+      "center": [
+        -0.1,
+        2.2,
+        -0.95
+      ],
+      "size": [
+        0.26,
+        4.4,
+        0.26
+      ]
+    }
+  ]
+}

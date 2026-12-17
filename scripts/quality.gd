@@ -2,14 +2,14 @@ extends Node
 ## Качество графики: Максимум (как раньше) → Высокое → Среднее → Низкое, F11 переключает по кругу
 ## (Авто → Максимум → Высокое → Среднее → Низкое). Авто стартует с Максимума и снижает уровень,
 ## если средний FPS за 4 с ниже порога. Повышать само не будет. Выбор хранится в user://settings.cfg.
-## Ключи после --: --quality=0..3 (фиксировать уровень), --noauto (без авто-понижения).
+## Ключи после --: --quality=0..3 (фиксировать уровень), --fps-floor=30..60 (порог авто-понижения), --noauto.
 ## Основные затраты: SSR и SSAO, 4 каскада теней на весь район, объёмный туман, дождь на 9000 частиц,
 ## разрешение. LOD моделей — Viewport.mesh_lod_threshold (LOD у импортированных GLB уже сгенерированы).
 
 signal level_changed(level: int)
 
 const NAMES := ["Низкое", "Среднее", "Высокое", "Максимум"]
-const FPS_FLOOR := 38.0
+const FPS_FLOOR := 50.0
 const WINDOW := 4.0
 const WARMUP := 8.0
 const COOLDOWN := 6.0
@@ -31,6 +31,7 @@ const SETTINGS := [
 var game: Node
 var level := 3
 var auto := true
+var fps_floor := FPS_FLOOR
 var hud_message := true
 var _t := 0.0
 var _acc := 0.0
@@ -43,12 +44,15 @@ func setup(parent: Node) -> void:
 	var args := OS.get_cmdline_user_args()
 	auto = Settings.quality == -1
 	level = Settings.auto_level if auto else Settings.quality
+	fps_floor = clampf(float(Settings.fps_floor), 30.0, 60.0)
 	if auto and get_tree().get_meta("free_arrival",false):
 		level = mini(level, 2)
 	for a in args:
 		if a.begins_with("--quality="):
 			level = clampi(int(a.substr(10)), 0, 3)
 			auto = false
+		elif a.begins_with("--fps-floor="):
+			fps_floor = clampf(float(a.substr(12)), 30.0, 60.0)
 	_enabled_auto = DisplayServer.get_name() != "headless" and not args.has("--noauto")
 	for a in args:
 		if a.begins_with("--shot"): _enabled_auto = false
@@ -61,6 +65,7 @@ func _save() -> void:
 
 func apply_preferences() -> void:
 	auto = Settings.quality == -1
+	fps_floor = clampf(float(Settings.fps_floor), 30.0, 60.0)
 	apply(Settings.auto_level if auto else Settings.quality)
 	_acc = 0.0
 	_frames = 0
@@ -130,7 +135,7 @@ func _process(dt: float) -> void:
 	if _acc >= WINDOW:
 		var fps := _frames / _acc
 		_acc = 0.0; _frames = 0
-		if fps < FPS_FLOOR and level > 0 and Engine.time_scale >= 0.99:
+		if fps < fps_floor and level > 0 and Engine.time_scale >= 0.99:
 			apply(level - 1)
 			_cool = COOLDOWN
 			_save()

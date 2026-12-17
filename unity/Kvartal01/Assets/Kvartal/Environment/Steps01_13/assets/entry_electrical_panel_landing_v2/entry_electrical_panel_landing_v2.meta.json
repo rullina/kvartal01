@@ -1,0 +1,88 @@
+{
+  "asset_id": "entry_electrical_panel_landing_v2",
+  "fix_for_step": 12,
+  "note": "Fix Step 12 Critique #1: electrical panel barrel hinges, padlock eyes + concrete floor plinth",
+  "qa_geometry": {
+    "name": "entry_electrical_panel_landing_v2",
+    "vertices": 1374,
+    "triangles": 458,
+    "uvs": 1374,
+    "normals": 458,
+    "materials": [
+      "concrete_panel_weathered",
+      "concrete_stair_grey",
+      "glass_window_pane",
+      "hazard_black",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "paint_white_worn",
+      "panel_seam_grey",
+      "rack_paint_teal",
+      "sign_panel_220v",
+      "steel_cabinet_panel",
+      "window_dark_night"
+    ],
+    "bbox_min": [
+      -1.4,
+      0.0,
+      -0.28
+    ],
+    "bbox_max": [
+      1.4,
+      2.84,
+      0.72
+    ],
+    "dimensions_m": [
+      2.8,
+      2.84,
+      1.0
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 12 Critique #1: electrical panel barrel hinges, padlock eyes + concrete floor plinth"
+  },
+  "zone": "yard_entries",
+  "role": "stairwell_landing_electrical_module",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "wall_width_m": 2.8,
+    "wall_height_m": 2.84,
+    "panel_center_y_m": 1.48
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "cabinet_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "landing_wall",
+      "center": [
+        0.0,
+        1.42,
+        -0.14
+      ],
+      "size": [
+        2.8,
+        2.84,
+        0.28
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "elec_cabinet",
+      "center": [
+        -0.55,
+        1.48,
+        0.09
+      ],
+      "size": [
+        0.98,
+        1.24,
+        0.18
+      ]
+    }
+  ]
+}

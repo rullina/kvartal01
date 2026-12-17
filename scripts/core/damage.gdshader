@@ -4,6 +4,8 @@ uniform sampler2D view : hint_screen_texture, repeat_disable, filter_nearest;
 uniform float hit;
 uniform float critical;
 uniform float pulse;
+uniform vec3 tint_dark = vec3(0.37, 0.018, 0.024);
+uniform vec3 tint_bright = vec3(0.84, 0.063, 0.053);
 
 void fragment() {
 	vec3 scene = textureLod(view, SCREEN_UV, 0.0).rgb;
@@ -14,7 +16,7 @@ void fragment() {
 	float edge = smoothstep(0.66, 1.0, border);
 	float corner = smoothstep(0.86, 1.4, length(q));
 	float strength = hit * 0.74 + critical * (0.28 + 0.24 * pulse);
-	vec3 red = mix(vec3(0.37, 0.018, 0.024), vec3(0.84, 0.063, 0.053), hit);
+	vec3 red = mix(tint_dark, tint_bright, hit);
 	float alpha = clamp(strength * (edge + corner * 0.55), 0.0, 0.85);
 	COLOR = vec4(mix(scene, red, alpha), 1.0);
 }

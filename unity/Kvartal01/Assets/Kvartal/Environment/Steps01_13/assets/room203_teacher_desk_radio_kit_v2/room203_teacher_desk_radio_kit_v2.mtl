@@ -1,0 +1,127 @@
+# Kvartal 01 Unity 6 URP Material Library: room203_teacher_desk_radio_kit_v2
+
+newmtl cable_black_rubber
+Ka 0.0200 0.0200 0.0200
+Kd 0.0800 0.0800 0.0900
+Ks 0.1400 0.1400 0.1500
+Ns 18.0
+d 1.00
+illum 2
+# URP_Smoothness 0.24
+# URP_Metallic 0.00
+# ImpactSurface rubber
+
+newmtl case_black_abs
+Ka 0.0200 0.0200 0.0300
+Kd 0.1100 0.1200 0.1300
+Ks 0.2600 0.2700 0.2800
+Ns 42.0
+d 1.00
+illum 2
+map_Kd ../../textures/mixer_panel_albedo.png
+# URP_Smoothness 0.44
+# URP_Metallic 0.15
+# ImpactSurface metal
+
+newmtl led_red_onair
+Ka 0.7500 0.0800 0.0600
+Kd 0.9200 0.1200 0.1000
+Ks 0.4000 0.2000 0.2000
+Ns 64.0
+d 1.00
+illum 2
+# URP_Smoothness 0.70
+# URP_Metallic 0.00
+# ImpactSurface glass
+
+newmtl metal_aluminum_frame
+Ka 0.1200 0.1200 0.1300
+Kd 0.5800 0.6000 0.6200
+Ks 0.7000 0.7200 0.7400
+Ns 110.0
+d 1.00
+illum 2
+# URP_Smoothness 0.74
+# URP_Metallic 0.90
+# ImpactSurface metal
+
+newmtl metal_enamel_grey
+Ka 0.0600 0.0600 0.0700
+Kd 0.2400 0.2600 0.2700
+Ks 0.4200 0.4400 0.4600
+Ns 64.0
+d 1.00
+illum 2
+# URP_Smoothness 0.55
+# URP_Metallic 0.72
+# ImpactSurface metal
+
+map_Kd ../../textures/metal_enamel_grey_albedo.png
+# URP_RoughnessMap ../../textures/metal_enamel_grey_roughness.png
+newmtl metal_enamel_olive
+Ka 0.0500 0.0600 0.0500
+Kd 0.2200 0.2700 0.2100
+Ks 0.3500 0.3700 0.3400
+Ns 48.0
+d 1.00
+illum 2
+# URP_Smoothness 0.46
+# URP_Metallic 0.65
+# ImpactSurface metal
+
+newmtl metal_steel_raw
+Ka 0.1000 0.1000 0.1100
+Kd 0.4800 0.5000 0.5200
+Ks 0.6500 0.6700 0.7000
+Ns 96.0
+d 1.00
+illum 2
+# URP_Smoothness 0.68
+# URP_Metallic 0.88
+# ImpactSurface metal
+
+newmtl rubber_black
+Ka 0.0200 0.0200 0.0200
+Kd 0.0900 0.0900 0.1000
+Ks 0.0800 0.0800 0.0800
+Ns 10.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface rubber
+
+newmtl wood_birch_worn
+Ka 0.1200 0.0900 0.0600
+Kd 0.5800 0.4500 0.3000
+Ks 0.1800 0.1600 0.1400
+Ns 28.0
+d 1.00
+illum 2
+# URP_Smoothness 0.32
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+map_Kd ../../textures/wood_birch_worn_albedo.png
+# URP_RoughnessMap ../../textures/wood_birch_worn_roughness.png
+newmtl wood_oak_desk
+Ka 0.0900 0.0600 0.0400
+Kd 0.4400 0.3100 0.1900
+Ks 0.1800 0.1600 0.1300
+Ns 30.0
+d 1.00
+illum 2
+# URP_Smoothness 0.34
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl wood_plywood_chair
+Ka 0.1000 0.0700 0.0500
+Kd 0.5200 0.3800 0.2400
+Ks 0.1500 0.1300 0.1100
+Ns 24.0
+d 1.00
+illum 2
+# URP_Smoothness 0.28
+# URP_Metallic 0.00
+# ImpactSurface wood

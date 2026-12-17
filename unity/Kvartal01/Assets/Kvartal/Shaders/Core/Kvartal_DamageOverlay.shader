@@ -8,6 +8,8 @@ Shader "Kvartal/Core/DamageOverlay"
         _hit ("hit", Float) = 0
         _critical ("critical", Float) = 0
         _pulse ("pulse", Float) = 0
+        _tint_dark ("tint_dark", Vector) = (0.37, 0.018, 0.024, 0)
+        _tint_bright ("tint_bright", Vector) = (0.84, 0.063, 0.053, 0)
     }
     SubShader
     {
@@ -29,6 +31,7 @@ Shader "Kvartal/Core/DamageOverlay"
 
             CBUFFER_START(UnityPerMaterial)
                 float _hit, _critical, _pulse;
+                float4 _tint_dark, _tint_bright;
             CBUFFER_END
 
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
@@ -53,9 +56,9 @@ Shader "Kvartal/Core/DamageOverlay"
                 float edge = k_smooth(0.66, 1.0, border);
                 float corner = k_smooth(0.86, 1.4, length(q));
                 float strength = _hit * 0.74 + _critical * (0.28 + 0.24 * _pulse);
-                float3 red = lerp(float3(0.37, 0.018, 0.024), float3(0.84, 0.063, 0.053), _hit);
+                float3 tint = lerp(_tint_dark.rgb, _tint_bright.rgb, _hit);
                 float alpha = clamp(strength * (edge + corner * 0.55), 0.0, 0.85);
-                return half4(lerp(scene, red, alpha), 1.0);
+                return half4(lerp(scene, tint, alpha), 1.0);
             }
             ENDHLSL
         }

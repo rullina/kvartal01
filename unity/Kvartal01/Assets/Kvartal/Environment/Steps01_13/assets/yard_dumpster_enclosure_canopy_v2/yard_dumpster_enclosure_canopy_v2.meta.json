@@ -1,0 +1,113 @@
+{
+  "asset_id": "yard_dumpster_enclosure_canopy_v2",
+  "fix_for_step": 11,
+  "note": "Fix Step 11 Critique #2: front canopy header beam + side diagonal corner braces",
+  "qa_geometry": {
+    "name": "yard_dumpster_enclosure_canopy_v2",
+    "vertices": 2370,
+    "triangles": 790,
+    "uvs": 2370,
+    "normals": 790,
+    "materials": [
+      "corrugated_zinc",
+      "dumpster_green",
+      "hazard_black",
+      "metal_steel_raw",
+      "scoreboard_frame_dark",
+      "sidewalk_concrete",
+      "sign_dumpster_notice",
+      "steel_hatch_dark"
+    ],
+    "bbox_min": [
+      -2.13,
+      0.0,
+      -1.238
+    ],
+    "bbox_max": [
+      2.13,
+      2.78,
+      1.285
+    ],
+    "dimensions_m": [
+      4.26,
+      2.78,
+      2.523
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 11 Critique #2: front canopy header beam + side diagonal corner braces"
+  },
+  "zone": "yard_entries",
+  "role": "courtyard_waste_bay_cover",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "bay_width_m": 4.26,
+    "roof_clearance_m": 2.38,
+    "dumpster_cover_height_m": 1.26
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "wall_material": "metal_hollow_thin",
+    "dumpster_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "dumpster_pad",
+      "center": [
+        0.0,
+        0.06,
+        0.0
+      ],
+      "size": [
+        4.2,
+        0.12,
+        2.36
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "enclosure_back",
+      "center": [
+        0.0,
+        1.08,
+        -1.06
+      ],
+      "size": [
+        3.96,
+        1.72,
+        0.08
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "dumpster_left",
+      "center": [
+        -0.92,
+        0.72,
+        0.0
+      ],
+      "size": [
+        1.2,
+        1.12,
+        0.92
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "dumpster_right",
+      "center": [
+        0.92,
+        0.72,
+        0.0
+      ],
+      "size": [
+        1.2,
+        1.12,
+        0.92
+      ]
+    }
+  ]
+}

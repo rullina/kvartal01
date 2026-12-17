@@ -58,6 +58,17 @@ func _ready() -> void:
 	for i in 8:
 		OS.delay_msec(12)
 		await get_tree().process_frame
+	Settings.reset_keys()
+	Settings.bind_key(KEY_B, KEY_N)
+	Settings.changed.emit()
+	check(hud.downed_label.text.contains(Settings.key_name(KEY_B)), "downed_label синхронизирован с клавишей B")
+	Settings.reset_keys()
+	Settings.colorblind = true
+	Settings.changed.emit()
+	check(hud._get_palette().hit.is_equal_approx(Color(0.0, 0.72, 1.0)), "hud кэширует палитру дальтонизма")
+	check(fx._get_palette().damage.is_equal_approx(Color(1.0, 0.62, 0.0)), "damage кэширует палитру дальтонизма")
+	Settings.colorblind = false
+	Settings.changed.emit()
 	if failures == 0: print("[check] OK feedback")
 	print("[feedback] failures=", failures)
 	get_tree().quit(failures)

@@ -1,0 +1,119 @@
+{
+  "asset_id": "room203_teacher_desk_radio_kit_v2",
+  "fix_for_step": 2,
+  "note": "Fix Step 2 Critique #3: curved XLR mic cable, lamp power cord & mixer faceplate texture",
+  "qa_geometry": {
+    "name": "room203_teacher_desk_radio_kit_v2",
+    "vertices": 4032,
+    "triangles": 1344,
+    "uvs": 4032,
+    "normals": 1344,
+    "materials": [
+      "cable_black_rubber",
+      "case_black_abs",
+      "led_red_onair",
+      "metal_aluminum_frame",
+      "metal_enamel_grey",
+      "metal_enamel_olive",
+      "metal_steel_raw",
+      "rubber_black",
+      "wood_birch_worn",
+      "wood_oak_desk",
+      "wood_plywood_chair"
+    ],
+    "bbox_min": [
+      -0.3623,
+      -0.0,
+      -1.2662
+    ],
+    "bbox_max": [
+      0.8829,
+      1.3015,
+      0.65
+    ],
+    "dimensions_m": [
+      1.2451,
+      1.3015,
+      1.9162
+    ],
+    "ground_y_min": -0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 2 Critique #3: curved XLR mic cable, lamp power cord & mixer faceplate texture"
+  },
+  "zone": "room_203",
+  "role": "story_focal_prop_radio_broadcast",
+  "scenario_ref": "SCENARIO.md (два кофра выездной редакции, микрофон «Раз, два…»)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "desk_height_m": 0.761,
+    "aisle_clearance_recommended_m": 0.9
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/furniture.json",
+    "desk_material": "wood_furniture",
+    "radio_cases_material": "metal_case",
+    "desk_mass_kg": 38.0,
+    "radio_case_small_mass_kg": 7.5,
+    "radio_case_large_mass_kg": 14.0,
+    "stage_set": "furniture_unbreakable"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "teacher_desk_main",
+      "center": [
+        0.0,
+        0.38,
+        0.0
+      ],
+      "size": [
+        0.7,
+        0.76,
+        1.3
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "radio_case_large",
+      "center": [
+        -0.08,
+        0.19,
+        -0.94
+      ],
+      "size": [
+        0.46,
+        0.38,
+        0.58
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "radio_case_small",
+      "center": [
+        -0.06,
+        0.85,
+        -0.22
+      ],
+      "size": [
+        0.34,
+        0.18,
+        0.44
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "teacher_chair",
+      "center": [
+        0.64,
+        0.415,
+        -0.16
+      ],
+      "size": [
+        0.42,
+        0.83,
+        0.42
+      ]
+    }
+  ]
+}

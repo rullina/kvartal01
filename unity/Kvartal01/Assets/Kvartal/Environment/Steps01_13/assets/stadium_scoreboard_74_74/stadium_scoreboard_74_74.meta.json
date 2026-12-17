@@ -1,0 +1,99 @@
+{
+  "asset_id": "stadium_scoreboard_74_74",
+  "zone": "stadium",
+  "role": "story_finale_scoreboard_landmark",
+  "scenario_ref": "SCENARIO.md (На табло вместо счёта горит «74 / 74»)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "screen_height_range_m": [
+      2.75,
+      4.55
+    ],
+    "screen_size_m": [
+      3.74,
+      1.8
+    ],
+    "readable_distance_m": 60.0
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "frame_material": "metal_heavy_bulletproof",
+    "display_emission_material": "scoreboard_led_74"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "footing_L",
+      "center": [
+        -1.65,
+        0.25,
+        0.0
+      ],
+      "size": [
+        0.64,
+        0.5,
+        0.64
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "footing_R",
+      "center": [
+        1.65,
+        0.25,
+        0.0
+      ],
+      "size": [
+        0.64,
+        0.5,
+        0.64
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "scoreboard_body",
+      "center": [
+        0.0,
+        3.65,
+        0.06
+      ],
+      "size": [
+        3.92,
+        1.94,
+        0.36
+      ]
+    }
+  ],
+  "qa_geometry": {
+    "name": "stadium_scoreboard_74_74",
+    "vertices": 762,
+    "triangles": 254,
+    "uvs": 762,
+    "normals": 254,
+    "materials": [
+      "concrete_fbs_block",
+      "metal_enamel_grey",
+      "scoreboard_frame_dark",
+      "scoreboard_led_74",
+      "steel_cabinet_panel"
+    ],
+    "bbox_min": [
+      -1.97,
+      0.0,
+      -0.32
+    ],
+    "bbox_max": [
+      1.97,
+      4.63,
+      0.32
+    ],
+    "dimensions_m": [
+      3.94,
+      4.63,
+      0.64
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0
+  }
+}

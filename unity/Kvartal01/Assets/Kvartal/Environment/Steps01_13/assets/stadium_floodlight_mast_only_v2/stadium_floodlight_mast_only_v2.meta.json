@@ -1,0 +1,81 @@
+{
+  "asset_id": "stadium_floodlight_mast_only_v2",
+  "fix_for_step": 6,
+  "note": "Fix Step 6 Critique #1: standalone floodlight mast prefab",
+  "qa_geometry": {
+    "name": "stadium_floodlight_mast_only_v2",
+    "vertices": 480,
+    "triangles": 160,
+    "uvs": 480,
+    "normals": 160,
+    "materials": [
+      "concrete_fbs_block",
+      "floodlight_lens_cool",
+      "metal_enamel_grey",
+      "scoreboard_frame_dark"
+    ],
+    "bbox_min": [
+      -0.86,
+      0.0,
+      -0.34
+    ],
+    "bbox_max": [
+      0.86,
+      5.3344,
+      0.34
+    ],
+    "dimensions_m": [
+      1.72,
+      5.3344,
+      0.68
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 6 Critique #1: standalone floodlight mast prefab"
+  },
+  "zone": "stadium",
+  "role": "story_finale_podium_and_floodlight",
+  "scenario_ref": "SCENARIO.md («Раз, два…» — Весь стадион отвечает «ТРИ!»; красная лампочка)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "platform_height_m": 0.24,
+    "passable_step_limit_m": 0.3,
+    "floodlight_rig_height_m": 5.25
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "podium_material": "wood_furniture",
+    "mast_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "mast_foot",
+      "center": [
+        0,
+        0.26,
+        0
+      ],
+      "size": [
+        0.68,
+        0.52,
+        0.68
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "mast_shaft",
+      "center": [
+        0,
+        2.885,
+        0
+      ],
+      "size": [
+        0.181,
+        4.73,
+        0.19
+      ]
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+{
+  "asset_id": "district_heating_pipes_supports",
+  "zone": "district_residential",
+  "role": "overhead_heating_pipeline_landmark",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "under_clearance_m": 2.37,
+    "span_between_columns_m": 3.22,
+    "passable_underneath": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "support_material": "concrete_slab",
+    "pipe_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "support_left",
+      "center": [
+        -1.75,
+        1.28,
+        0.0
+      ],
+      "size": [
+        0.56,
+        2.56,
+        0.72
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "support_right",
+      "center": [
+        1.75,
+        1.28,
+        0.0
+      ],
+      "size": [
+        0.56,
+        2.56,
+        0.72
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "pipes_overhead",
+      "center": [
+        0.0,
+        2.78,
+        0.0
+      ],
+      "size": [
+        4.6,
+        0.42,
+        1.0
+      ]
+    }
+  ],
+  "qa_geometry": {
+    "name": "district_heating_pipes_supports",
+    "vertices": 2040,
+    "triangles": 680,
+    "uvs": 2040,
+    "normals": 680,
+    "materials": [
+      "curb_concrete_worn",
+      "pipe_insulation_zinc",
+      "po2_concrete_slab",
+      "steel_hatch_dark",
+      "valve_red_weathered"
+    ],
+    "bbox_min": [
+      -2.3,
+      0.0,
+      -0.59
+    ],
+    "bbox_max": [
+      2.3,
+      3.2,
+      0.59
+    ],
+    "dimensions_m": [
+      4.6,
+      3.2,
+      1.18
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0
+  }
+}

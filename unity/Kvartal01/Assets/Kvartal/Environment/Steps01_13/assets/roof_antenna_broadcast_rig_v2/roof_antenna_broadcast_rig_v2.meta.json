@@ -1,0 +1,101 @@
+{
+  "asset_id": "roof_antenna_broadcast_rig_v2",
+  "fix_for_step": 7,
+  "note": "Fix Step 7 Critique #3: eye-bolts and tension turnbuckles on antenna guy wires",
+  "qa_geometry": {
+    "name": "roof_antenna_broadcast_rig_v2",
+    "vertices": 1764,
+    "triangles": 588,
+    "uvs": 1764,
+    "normals": 588,
+    "materials": [
+      "beacon_red_aviation",
+      "cable_black_rubber",
+      "case_black_abs",
+      "concrete_fbs_block",
+      "concrete_stair_grey",
+      "galvanized_duct_zinc",
+      "led_red_onair",
+      "metal_aluminum_frame",
+      "metal_steel_raw",
+      "steel_hatch_dark"
+    ],
+    "bbox_min": [
+      -1.1359,
+      0.0,
+      -1.29
+    ],
+    "bbox_max": [
+      1.1359,
+      4.62,
+      0.7929
+    ],
+    "dimensions_m": [
+      2.2719,
+      4.62,
+      2.0829
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 7 Critique #3: eye-bolts and tension turnbuckles on antenna guy wires"
+  },
+  "zone": "school_roof",
+  "role": "story_roof_broadcast_antenna",
+  "scenario_ref": "SCENARIO.md (Крыша — прямой эфир «Раз, два…» — «Три»)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "mast_height_m": 4.62,
+    "guy_anchor_radius_m": 1.15,
+    "visible_roof_landmark": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "mast_material": "metal_heavy_bulletproof",
+    "beacon_emission": true
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "antenna_base",
+      "center": [
+        0.0,
+        0.15,
+        0.0
+      ],
+      "size": [
+        0.86,
+        0.3,
+        0.86
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "antenna_mast",
+      "center": [
+        0.0,
+        2.3,
+        0.0
+      ],
+      "size": [
+        0.16,
+        4.6,
+        0.16
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "radio_case",
+      "center": [
+        0.48,
+        0.14,
+        0.56
+      ],
+      "size": [
+        0.46,
+        0.28,
+        0.4
+      ]
+    }
+  ]
+}

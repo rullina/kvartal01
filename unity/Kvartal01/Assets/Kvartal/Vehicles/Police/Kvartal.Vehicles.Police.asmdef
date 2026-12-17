@@ -1,0 +1,16 @@
+{
+    "name": "Kvartal.Vehicles.Police",
+    "rootNamespace": "Kvartal.Vehicles.Police",
+    "references": [
+        "Kvartal.Contracts"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

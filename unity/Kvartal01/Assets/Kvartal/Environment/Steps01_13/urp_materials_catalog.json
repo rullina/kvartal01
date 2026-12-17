@@ -1,0 +1,2845 @@
+{
+  "schema_version": "1.0.0",
+  "project": "Kvartal 01 (Unity 6 URP)",
+  "generated_date": "2026-12-17",
+  "steps_covered": "kvartal01_step01..kvartal01_step13",
+  "complexes_covered": 39,
+  "canonical_asset_folders": 41,
+  "summary": {
+    "total_unique_materials": 107,
+    "opaque_materials": 106,
+    "transparent_materials": 1,
+    "emissive_materials": 9,
+    "textured_materials_default": 24,
+    "textured_materials_with_overrides": 25,
+    "roughness_mapped_materials": 3
+  },
+  "materials": {
+    "asphalt_dark": {
+      "material_name": "asphalt_dark",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.17,
+        0.18,
+        0.19
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.14,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_road_sign_parking_barrier_v2"
+      ]
+    },
+    "asphalt_wet_dark": {
+      "material_name": "asphalt_wet_dark",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.18,
+        0.19,
+        0.2
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.62,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_sidewalk_curb_road_lamp_v2"
+      ]
+    },
+    "beacon_red_aviation": {
+      "material_name": "beacon_red_aviation",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.95,
+        0.14,
+        0.1
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.8,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        1.0,
+        0.12,
+        0.08
+      ],
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "roof_antenna_broadcast_rig_v2"
+      ]
+    },
+    "book_cover_blue": {
+      "material_name": "book_cover_blue",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.16,
+        0.26,
+        0.42
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_bookcase_cabinet_wall_v2"
+      ]
+    },
+    "book_cover_grey": {
+      "material_name": "book_cover_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.36,
+        0.36,
+        0.34
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_bookcase_cabinet_wall_v2"
+      ]
+    },
+    "book_cover_olive": {
+      "material_name": "book_cover_olive",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.24,
+        0.3,
+        0.2
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_bookcase_cabinet_wall_v2"
+      ]
+    },
+    "book_cover_red": {
+      "material_name": "book_cover_red",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.48,
+        0.16,
+        0.14
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_bookcase_cabinet_wall_v2"
+      ]
+    },
+    "brass_hardware": {
+      "material_name": "brass_hardware",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.72,
+        0.58,
+        0.26
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.76,
+      "metallic": 0.88,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "corridor2f_door_block_203",
+        "corridor2f_door_leaf_pivot0_v2",
+        "corridor2f_fire_cabinet_bench_v2"
+      ]
+    },
+    "brick_parapet_weathered": {
+      "material_name": "brick_parapet_weathered",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.48,
+        0.28,
+        0.22
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.14,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "brick_parapet_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 4,
+      "used_in_canonical_assets": [
+        "district_transformer_substation_tp_v2",
+        "facade_fire_escape_ladder_school_v2",
+        "roof_vent_shaft_parapet_v2",
+        "yard_school_fence_gate_section_v2"
+      ]
+    },
+    "bus_shelter_blue": {
+      "material_name": "bus_shelter_blue",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.18,
+        0.34,
+        0.46
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.6,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "district_bus_stop_shelter_night_v2",
+        "district_panel_facade_balcony_bay_v2",
+        "district_telecom_cabinet_payphone_v2"
+      ]
+    },
+    "cable_black_rubber": {
+      "material_name": "cable_black_rubber",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.08,
+        0.08,
+        0.09
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.24,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "rubber",
+      "used_in_canonical_assets_count": 5,
+      "used_in_canonical_assets": [
+        "corridor2f_fire_cabinet_bench_v2",
+        "roof_antenna_broadcast_rig_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "stadium_podium_only_v2",
+        "yard_sidewalk_curb_road_lamp_v2"
+      ]
+    },
+    "cable_ramp_yellow": {
+      "material_name": "cable_ramp_yellow",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.82,
+        0.68,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.28,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "rubber",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_podium_only_v2"
+      ]
+    },
+    "case_black_abs": {
+      "material_name": "case_black_abs",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.11,
+        0.12,
+        0.13
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.44,
+      "metallic": 0.15,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "roof_antenna_broadcast_rig_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "stadium_podium_only_v2"
+      ],
+      "per_asset_map_kd_overrides": {
+        "room203_teacher_desk_radio_kit_v2": "mixer_panel_albedo.png"
+      }
+    },
+    "cast_iron_radiator": {
+      "material_name": "cast_iron_radiator",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.64,
+        0.63,
+        0.59
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.55,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_window_tulle_bay_v2"
+      ]
+    },
+    "chalk_white": {
+      "material_name": "chalk_white",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.86,
+        0.86,
+        0.83
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.08,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled",
+        "room203_chalkboard_wall_unit_v2"
+      ]
+    },
+    "concrete_dark_tread": {
+      "material_name": "concrete_dark_tread",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.38,
+        0.39,
+        0.39
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.28,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "stadium_bleacher_section_74_v2",
+        "stairwell_flight_landing_185_v2",
+        "yard_school_main_entrance_porch_v2"
+      ]
+    },
+    "concrete_fbs_block": {
+      "material_name": "concrete_fbs_block",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.54,
+        0.54,
+        0.52
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.14,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 7,
+      "used_in_canonical_assets": [
+        "district_transformer_substation_tp_v2",
+        "roof_antenna_broadcast_rig_v2",
+        "roof_destructible_supply_cluster_v2",
+        "stadium_floodlight_mast_only_v2",
+        "stadium_scoreboard_74_74",
+        "yard_school_fence_gate_section_v2",
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "concrete_panel_weathered": {
+      "material_name": "concrete_panel_weathered",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.48,
+        0.49,
+        0.47
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.15,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 5,
+      "used_in_canonical_assets": [
+        "district_panel_facade_balcony_bay_v2",
+        "entry_electrical_panel_landing_v2",
+        "yard_entrance_mailboxes_intercom_v2",
+        "yard_panel_building_entry_canopy_v2",
+        "yard_school_main_entrance_porch_v2"
+      ]
+    },
+    "concrete_stair_grey": {
+      "material_name": "concrete_stair_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.5,
+        0.51,
+        0.5
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 15,
+      "used_in_canonical_assets": [
+        "district_panel_facade_balcony_bay_v2",
+        "district_po2_concrete_fence_bay",
+        "district_transformer_substation_tp_v2",
+        "entry_electrical_panel_landing_v2",
+        "facade_fire_escape_ladder_school_v2",
+        "roof_antenna_broadcast_rig_v2",
+        "roof_vent_shaft_parapet_v2",
+        "stadium_bleacher_section_74_v2",
+        "stairwell_flight_landing_185_v2",
+        "stairwell_roof_hatch_assembly_v2",
+        "yard_bench_concrete_planter_v2",
+        "yard_panel_building_entry_canopy_v2",
+        "yard_school_fence_gate_section_v2",
+        "yard_school_main_entrance_porch_v2",
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "corrugated_zinc": {
+      "material_name": "corrugated_zinc",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.46,
+        0.49,
+        0.52
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.52,
+      "metallic": 0.72,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "yard_dumpster_enclosure_canopy_v2",
+        "yard_metal_garage_box_v2"
+      ]
+    },
+    "crate_pine_raw": {
+      "material_name": "crate_pine_raw",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.58,
+        0.44,
+        0.27
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "roof_destructible_supply_cluster_v2"
+      ]
+    },
+    "curb_concrete_worn": {
+      "material_name": "curb_concrete_worn",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.52,
+        0.52,
+        0.5
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.16,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 7,
+      "used_in_canonical_assets": [
+        "district_heating_pipes_supports",
+        "district_panel_facade_balcony_bay_v2",
+        "district_po2_concrete_fence_bay",
+        "district_road_sign_parking_barrier_v2",
+        "yard_bench_concrete_planter_v2",
+        "yard_carpet_beater_drying_rack_v2",
+        "yard_sidewalk_curb_road_lamp_v2"
+      ]
+    },
+    "door_frame_grey": {
+      "material_name": "door_frame_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.45,
+        0.47,
+        0.46
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.3,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "corridor2f_door_block_203"
+      ]
+    },
+    "door_paint_cream": {
+      "material_name": "door_paint_cream",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.72,
+        0.7,
+        0.63
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.36,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "corridor2f_door_block_203",
+        "corridor2f_door_leaf_pivot0_v2"
+      ]
+    },
+    "duct_tape_grey": {
+      "material_name": "duct_tape_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.38,
+        0.39,
+        0.4
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.4,
+      "metallic": 0.15,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "cloth",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_barricade_desk_cluster_v2"
+      ]
+    },
+    "dumpster_green": {
+      "material_name": "dumpster_green",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.18,
+        0.28,
+        0.2
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.38,
+      "metallic": 0.55,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_dumpster_enclosure_canopy_v2"
+      ]
+    },
+    "dumpster_green_rust": {
+      "material_name": "dumpster_green_rust",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.19,
+        0.3,
+        0.22
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.4,
+      "metallic": 0.62,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "fence_steel_black": {
+      "material_name": "fence_steel_black",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.14,
+        0.16,
+        0.17
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.78,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_school_fence_gate_section_v2"
+      ]
+    },
+    "fire_escape_rusty": {
+      "material_name": "fire_escape_rusty",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.3,
+        0.24,
+        0.21
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.34,
+      "metallic": 0.65,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "facade_fire_escape_ladder_school_v2"
+      ]
+    },
+    "fire_red_enamel": {
+      "material_name": "fire_red_enamel",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.68,
+        0.11,
+        0.1
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.58,
+      "metallic": 0.65,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "corridor2f_fire_cabinet_bench_v2",
+        "stairwell_utility_door_panel_v2"
+      ]
+    },
+    "floodlight_lens_cool": {
+      "material_name": "floodlight_lens_cool",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.92,
+        0.96,
+        1.0
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.88,
+      "metallic": 0.05,
+      "emission_enabled": true,
+      "emission_color": [
+        0.88,
+        0.94,
+        1.0
+      ],
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_floodlight_mast_only_v2"
+      ]
+    },
+    "floor_terrazzo_grey": {
+      "material_name": "floor_terrazzo_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.36,
+        0.37,
+        0.38
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.45,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled",
+        "stairwell_flight_landing_185_v2"
+      ]
+    },
+    "galvanized_duct_zinc": {
+      "material_name": "galvanized_duct_zinc",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.56,
+        0.59,
+        0.6
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.66,
+      "metallic": 0.88,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "roof_antenna_broadcast_rig_v2",
+        "roof_vent_shaft_parapet_v2"
+      ]
+    },
+    "galvanized_steel_gutter": {
+      "material_name": "galvanized_steel_gutter",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.6,
+        0.62,
+        0.63
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.64,
+      "metallic": 0.86,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "district_transformer_substation_tp_v2",
+        "roof_vent_shaft_parapet_v2",
+        "yard_school_main_entrance_porch_v2"
+      ]
+    },
+    "garage_blue_weathered": {
+      "material_name": "garage_blue_weathered",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.24,
+        0.3,
+        0.36
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.4,
+      "metallic": 0.62,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_metal_garage_box_v2"
+      ]
+    },
+    "glass_window_pane": {
+      "material_name": "glass_window_pane",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Transparent",
+      "blend_mode": "Alpha",
+      "base_color_kd": [
+        0.46,
+        0.56,
+        0.62
+      ],
+      "alpha": 0.28,
+      "transparent": true,
+      "smoothness": 0.92,
+      "metallic": 0.05,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 8,
+      "used_in_canonical_assets": [
+        "corridor2f_fire_cabinet_bench_v2",
+        "corridor2f_wall_bay_panelled",
+        "district_bus_stop_shelter_night_v2",
+        "district_press_kiosk_night_v2",
+        "entry_electrical_panel_landing_v2",
+        "room203_bookcase_cabinet_wall_v2",
+        "room203_window_tulle_bay_v2",
+        "yard_school_main_entrance_porch_v2"
+      ]
+    },
+    "goal_net_cord": {
+      "material_name": "goal_net_cord",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.72,
+        0.72,
+        0.68
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.12,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "cloth",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_football_goal_net"
+      ]
+    },
+    "goal_post_white": {
+      "material_name": "goal_post_white",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.84,
+        0.84,
+        0.82
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.35,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_football_goal_net"
+      ]
+    },
+    "hazard_black": {
+      "material_name": "hazard_black",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.1,
+        0.11,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.32,
+      "metallic": 0.15,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 7,
+      "used_in_canonical_assets": [
+        "district_road_sign_parking_barrier_v2",
+        "district_telecom_cabinet_payphone_v2",
+        "entry_electrical_panel_landing_v2",
+        "yard_bench_concrete_planter_v2",
+        "yard_dumpster_enclosure_canopy_v2",
+        "yard_entrance_mailboxes_intercom_v2",
+        "yard_metal_garage_box_v2"
+      ]
+    },
+    "hazard_yellow": {
+      "material_name": "hazard_yellow",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.86,
+        0.68,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.42,
+      "metallic": 0.15,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_road_sign_parking_barrier_v2"
+      ]
+    },
+    "hose_canvas_white": {
+      "material_name": "hose_canvas_white",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.78,
+        0.76,
+        0.7
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.12,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "cloth",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "corridor2f_fire_cabinet_bench_v2"
+      ]
+    },
+    "kiosk_steel_burgundy": {
+      "material_name": "kiosk_steel_burgundy",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.34,
+        0.14,
+        0.15
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.44,
+      "metallic": 0.55,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_press_kiosk_night_v2"
+      ]
+    },
+    "lamp_cage_warm": {
+      "material_name": "lamp_cage_warm",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.95,
+        0.86,
+        0.58
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.72,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        1.0,
+        0.88,
+        0.55
+      ],
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stairwell_roof_hatch_assembly_v2"
+      ]
+    },
+    "lamp_diffuser_warm": {
+      "material_name": "lamp_diffuser_warm",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.82,
+        0.8,
+        0.72
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.6,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled",
+        "room203_chalkboard_wall_unit_v2"
+      ]
+    },
+    "led_red_onair": {
+      "material_name": "led_red_onair",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.92,
+        0.12,
+        0.1
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.7,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 4,
+      "used_in_canonical_assets": [
+        "roof_antenna_broadcast_rig_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "stadium_podium_only_v2",
+        "yard_panel_building_entry_canopy_v2"
+      ]
+    },
+    "mailbox_blue_grey": {
+      "material_name": "mailbox_blue_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.28,
+        0.36,
+        0.44
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.46,
+      "metallic": 0.58,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_entrance_mailboxes_intercom_v2"
+      ]
+    },
+    "metal_aluminum_frame": {
+      "material_name": "metal_aluminum_frame",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.58,
+        0.6,
+        0.62
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.74,
+      "metallic": 0.9,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 11,
+      "used_in_canonical_assets": [
+        "corridor2f_door_block_203",
+        "corridor2f_door_leaf_pivot0_v2",
+        "roof_antenna_broadcast_rig_v2",
+        "room203_bookcase_cabinet_wall_v2",
+        "room203_chalkboard_wall_unit_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "room203_window_tulle_bay_v2",
+        "stairwell_roof_hatch_assembly_v2",
+        "stairwell_utility_door_panel_v2",
+        "yard_panel_building_entry_canopy_v2",
+        "yard_school_main_entrance_porch_v2"
+      ]
+    },
+    "metal_enamel_grey": {
+      "material_name": "metal_enamel_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.24,
+        0.26,
+        0.27
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.55,
+      "metallic": 0.72,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "metal_enamel_grey_albedo.png",
+      "roughness_map_basename": "metal_enamel_grey_roughness.png",
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 28,
+      "used_in_canonical_assets": [
+        "corridor2f_door_block_203",
+        "corridor2f_fire_cabinet_bench_v2",
+        "corridor2f_wall_bay_panelled",
+        "district_bus_stop_shelter_night_v2",
+        "district_panel_facade_balcony_bay_v2",
+        "district_road_sign_parking_barrier_v2",
+        "district_telecom_cabinet_payphone_v2",
+        "district_transformer_substation_tp_v2",
+        "entry_electrical_panel_landing_v2",
+        "roof_vent_shaft_parapet_v2",
+        "room203_barricade_desk_cluster_v2",
+        "room203_chalkboard_wall_unit_v2",
+        "room203_school_desk_chair_set_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "room203_window_tulle_bay_v2",
+        "stadium_bleacher_section_74_v2",
+        "stadium_floodlight_mast_only_v2",
+        "stadium_podium_only_v2",
+        "stadium_scoreboard_74_74",
+        "stairwell_flight_landing_185_v2",
+        "stairwell_roof_hatch_assembly_v2",
+        "stairwell_utility_door_panel_v2",
+        "yard_entrance_mailboxes_intercom_v2",
+        "yard_metal_garage_box_v2",
+        "yard_panel_building_entry_canopy_v2",
+        "yard_school_main_entrance_porch_v2",
+        "yard_sidewalk_curb_road_lamp_v2",
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "metal_enamel_olive": {
+      "material_name": "metal_enamel_olive",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.22,
+        0.27,
+        0.21
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.46,
+      "metallic": 0.65,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 5,
+      "used_in_canonical_assets": [
+        "district_bus_stop_shelter_night_v2",
+        "district_telecom_cabinet_payphone_v2",
+        "room203_barricade_desk_cluster_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "yard_panel_building_entry_canopy_v2"
+      ]
+    },
+    "metal_steel_raw": {
+      "material_name": "metal_steel_raw",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.48,
+        0.5,
+        0.52
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.68,
+      "metallic": 0.88,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 26,
+      "used_in_canonical_assets": [
+        "corridor2f_door_block_203",
+        "corridor2f_door_leaf_pivot0_v2",
+        "corridor2f_fire_cabinet_bench_v2",
+        "corridor2f_wall_bay_panelled",
+        "district_press_kiosk_night_v2",
+        "district_road_sign_parking_barrier_v2",
+        "district_telecom_cabinet_payphone_v2",
+        "district_transformer_substation_tp_v2",
+        "entry_electrical_panel_landing_v2",
+        "facade_fire_escape_ladder_school_v2",
+        "roof_antenna_broadcast_rig_v2",
+        "room203_barricade_desk_cluster_v2",
+        "room203_chalkboard_wall_unit_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "room203_window_tulle_bay_v2",
+        "stadium_podium_only_v2",
+        "stairwell_roof_hatch_assembly_v2",
+        "stairwell_utility_door_panel_v2",
+        "yard_carpet_beater_drying_rack_v2",
+        "yard_dumpster_enclosure_canopy_v2",
+        "yard_entrance_mailboxes_intercom_v2",
+        "yard_metal_garage_box_v2",
+        "yard_panel_building_entry_canopy_v2",
+        "yard_school_fence_gate_section_v2",
+        "yard_sidewalk_curb_road_lamp_v2",
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "notice_board_yard": {
+      "material_name": "notice_board_yard",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.58,
+        0.56,
+        0.5
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "yard_notice_board_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_panel_building_entry_canopy_v2"
+      ]
+    },
+    "paint_white_worn": {
+      "material_name": "paint_white_worn",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.76,
+        0.75,
+        0.71
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.32,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 6,
+      "used_in_canonical_assets": [
+        "district_bus_stop_shelter_night_v2",
+        "district_panel_facade_balcony_bay_v2",
+        "district_transformer_substation_tp_v2",
+        "entry_electrical_panel_landing_v2",
+        "room203_window_tulle_bay_v2",
+        "yard_sidewalk_curb_road_lamp_v2"
+      ]
+    },
+    "panel_seam_grey": {
+      "material_name": "panel_seam_grey",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.28,
+        0.29,
+        0.28
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.12,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "district_panel_facade_balcony_bay_v2",
+        "entry_electrical_panel_landing_v2",
+        "yard_entrance_mailboxes_intercom_v2"
+      ]
+    },
+    "pipe_insulation_zinc": {
+      "material_name": "pipe_insulation_zinc",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.58,
+        0.6,
+        0.62
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.62,
+      "metallic": 0.8,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_heating_pipes_supports"
+      ]
+    },
+    "plaque_blue_sign": {
+      "material_name": "plaque_blue_sign",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.12,
+        0.25,
+        0.46
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.58,
+      "metallic": 0.1,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "plaque_203_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "corridor2f_door_block_203"
+      ]
+    },
+    "plaster_debris": {
+      "material_name": "plaster_debris",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.5,
+        0.48,
+        0.44
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.12,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_barricade_desk_cluster_v2"
+      ]
+    },
+    "plaster_wall_sill": {
+      "material_name": "plaster_wall_sill",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.68,
+        0.67,
+        0.63
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.14,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_window_tulle_bay_v2"
+      ]
+    },
+    "plastic_conduit": {
+      "material_name": "plastic_conduit",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.7,
+        0.69,
+        0.66
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.34,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled",
+        "room203_chalkboard_wall_unit_v2"
+      ]
+    },
+    "po2_concrete_slab": {
+      "material_name": "po2_concrete_slab",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.44,
+        0.44,
+        0.42
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.16,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "district_heating_pipes_supports",
+        "district_po2_concrete_fence_bay"
+      ]
+    },
+    "po2_diamond_facet": {
+      "material_name": "po2_diamond_facet",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.5,
+        0.5,
+        0.48
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_po2_concrete_fence_bay"
+      ]
+    },
+    "podium_carpet_red": {
+      "material_name": "podium_carpet_red",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.44,
+        0.12,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.12,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "cloth",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_podium_only_v2"
+      ]
+    },
+    "rack_paint_teal": {
+      "material_name": "rack_paint_teal",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.18,
+        0.38,
+        0.36
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.44,
+      "metallic": 0.56,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "entry_electrical_panel_landing_v2",
+        "yard_carpet_beater_drying_rack_v2"
+      ]
+    },
+    "roof_tar_felt_black": {
+      "material_name": "roof_tar_felt_black",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.14,
+        0.14,
+        0.15
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.24,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "roof_destructible_supply_cluster_v2",
+        "roof_vent_shaft_parapet_v2"
+      ]
+    },
+    "rubber_black": {
+      "material_name": "rubber_black",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.09,
+        0.09,
+        0.1
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.18,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "rubber",
+      "used_in_canonical_assets_count": 8,
+      "used_in_canonical_assets": [
+        "corridor2f_fire_cabinet_bench_v2",
+        "room203_barricade_desk_cluster_v2",
+        "room203_chalkboard_wall_unit_v2",
+        "room203_school_desk_chair_set_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "stairwell_utility_door_panel_v2",
+        "yard_panel_building_entry_canopy_v2",
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "scoreboard_frame_dark": {
+      "material_name": "scoreboard_frame_dark",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.12,
+        0.13,
+        0.15
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.46,
+      "metallic": 0.72,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 8,
+      "used_in_canonical_assets": [
+        "district_bus_stop_shelter_night_v2",
+        "district_press_kiosk_night_v2",
+        "district_telecom_cabinet_payphone_v2",
+        "stadium_bleacher_section_74_v2",
+        "stadium_floodlight_mast_only_v2",
+        "stadium_scoreboard_74_74",
+        "yard_dumpster_enclosure_canopy_v2",
+        "yard_entrance_mailboxes_intercom_v2"
+      ]
+    },
+    "scoreboard_led_74": {
+      "material_name": "scoreboard_led_74",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.95,
+        0.32,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.68,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        1.0,
+        0.28,
+        0.1
+      ],
+      "map_kd_basename": "scoreboard_74_74_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_scoreboard_74_74"
+      ]
+    },
+    "shutter_galvanized": {
+      "material_name": "shutter_galvanized",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.5,
+        0.52,
+        0.54
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.58,
+      "metallic": 0.78,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "district_press_kiosk_night_v2",
+        "district_road_sign_parking_barrier_v2"
+      ]
+    },
+    "sidewalk_concrete": {
+      "material_name": "sidewalk_concrete",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.44,
+        0.45,
+        0.44
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.22,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 9,
+      "used_in_canonical_assets": [
+        "district_bus_stop_shelter_night_v2",
+        "district_press_kiosk_night_v2",
+        "district_telecom_cabinet_payphone_v2",
+        "district_transformer_substation_tp_v2",
+        "facade_fire_escape_ladder_school_v2",
+        "yard_bench_concrete_planter_v2",
+        "yard_dumpster_enclosure_canopy_v2",
+        "yard_metal_garage_box_v2",
+        "yard_sidewalk_curb_road_lamp_v2"
+      ]
+    },
+    "sign_bus_stop": {
+      "material_name": "sign_bus_stop",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.92,
+        0.86,
+        0.62
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.54,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        0.8,
+        0.72,
+        0.48
+      ],
+      "map_kd_basename": "bus_stop_sign_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_bus_stop_shelter_night_v2"
+      ]
+    },
+    "sign_danger_6kv": {
+      "material_name": "sign_danger_6kv",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.88,
+        0.72,
+        0.14
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.4,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "danger_6kv_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "district_telecom_cabinet_payphone_v2",
+        "district_transformer_substation_tp_v2"
+      ]
+    },
+    "sign_dumpster_notice": {
+      "material_name": "sign_dumpster_notice",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.9,
+        0.84,
+        0.66
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.35,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "dumpster_notice_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_dumpster_enclosure_canopy_v2"
+      ]
+    },
+    "sign_exit_green": {
+      "material_name": "sign_exit_green",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.12,
+        0.62,
+        0.28
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.55,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        0.15,
+        0.85,
+        0.35
+      ],
+      "map_kd_basename": "exit_sign_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stairwell_utility_door_panel_v2"
+      ]
+    },
+    "sign_garage_num": {
+      "material_name": "sign_garage_num",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.86,
+        0.86,
+        0.82
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.32,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "garage_number_47_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_metal_garage_box_v2"
+      ]
+    },
+    "sign_intercom": {
+      "material_name": "sign_intercom",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.2,
+        0.36,
+        0.54
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.46,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "entrance_intercom_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_entrance_mailboxes_intercom_v2"
+      ]
+    },
+    "sign_panel_220v": {
+      "material_name": "sign_panel_220v",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.9,
+        0.78,
+        0.2
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.4,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "electric_panel_220v_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "entry_electrical_panel_landing_v2"
+      ]
+    },
+    "sign_payphone": {
+      "material_name": "sign_payphone",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.22,
+        0.46,
+        0.72
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "payphone_sign_v2_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_telecom_cabinet_payphone_v2"
+      ]
+    },
+    "sign_ped_crossing": {
+      "material_name": "sign_ped_crossing",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.14,
+        0.38,
+        0.76
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.58,
+      "metallic": 0.1,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "road_sign_ped_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_road_sign_parking_barrier_v2"
+      ]
+    },
+    "sign_pk_red": {
+      "material_name": "sign_pk_red",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.76,
+        0.14,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.1,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "pk_sign_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "corridor2f_fire_cabinet_bench_v2"
+      ]
+    },
+    "sign_podezd_num": {
+      "material_name": "sign_podezd_num",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.14,
+        0.28,
+        0.5
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.56,
+      "metallic": 0.12,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "podezd_sign_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_panel_building_entry_canopy_v2"
+      ]
+    },
+    "sign_press_kiosk": {
+      "material_name": "sign_press_kiosk",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.94,
+        0.9,
+        0.78
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.5,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        0.8,
+        0.72,
+        0.48
+      ],
+      "map_kd_basename": "press_kiosk_sign_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_press_kiosk_night_v2"
+      ]
+    },
+    "sign_roof_blue": {
+      "material_name": "sign_roof_blue",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.14,
+        0.3,
+        0.54
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.5,
+      "metallic": 0.1,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "roof_exit_sign_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stairwell_roof_hatch_assembly_v2"
+      ]
+    },
+    "sign_school_entrance": {
+      "material_name": "sign_school_entrance",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.14,
+        0.28,
+        0.5
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.56,
+      "metallic": 0.12,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "school_entrance_sign_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_school_main_entrance_porch_v2"
+      ]
+    },
+    "sign_shrn_legend": {
+      "material_name": "sign_shrn_legend",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.84,
+        0.84,
+        0.8
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.16,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "shrn_legend_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stairwell_utility_door_panel_v2"
+      ]
+    },
+    "sign_warn_yellow": {
+      "material_name": "sign_warn_yellow",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.85,
+        0.72,
+        0.14
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.4,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "warn_380v_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stairwell_utility_door_panel_v2"
+      ]
+    },
+    "slate_chalkboard_green": {
+      "material_name": "slate_chalkboard_green",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.11,
+        0.22,
+        0.16
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.26,
+      "metallic": 0.05,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "slate_chalkboard_albedo.png",
+      "roughness_map_basename": "slate_chalkboard_roughness.png",
+      "impact_surface": "slate",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_chalkboard_wall_unit_v2"
+      ]
+    },
+    "sodium_lamp_amber": {
+      "material_name": "sodium_lamp_amber",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.98,
+        0.74,
+        0.34
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.78,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        1.0,
+        0.72,
+        0.3
+      ],
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 5,
+      "used_in_canonical_assets": [
+        "yard_entrance_mailboxes_intercom_v2",
+        "yard_panel_building_entry_canopy_v2",
+        "yard_school_main_entrance_porch_v2",
+        "yard_sidewalk_curb_road_lamp_v2",
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "soil_dark_earth": {
+      "material_name": "soil_dark_earth",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.16,
+        0.12,
+        0.09
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.08,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_bench_concrete_planter_v2"
+      ]
+    },
+    "sponge_yellow_dirty": {
+      "material_name": "sponge_yellow_dirty",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.64,
+        0.54,
+        0.22
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.1,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "cloth",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "room203_chalkboard_wall_unit_v2"
+      ]
+    },
+    "stadium_seat_blue": {
+      "material_name": "stadium_seat_blue",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.16,
+        0.34,
+        0.58
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.52,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "plastic",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_bleacher_section_74_v2"
+      ]
+    },
+    "stadium_seat_red": {
+      "material_name": "stadium_seat_red",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.58,
+        0.18,
+        0.16
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "plastic",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "stadium_bleacher_section_74_v2"
+      ]
+    },
+    "steel_cabinet_panel": {
+      "material_name": "steel_cabinet_panel",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.54,
+        0.55,
+        0.54
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.5,
+      "metallic": 0.65,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 6,
+      "used_in_canonical_assets": [
+        "district_telecom_cabinet_payphone_v2",
+        "entry_electrical_panel_landing_v2",
+        "stadium_scoreboard_74_74",
+        "stairwell_utility_door_panel_v2",
+        "yard_entrance_mailboxes_intercom_v2",
+        "yard_sidewalk_curb_road_lamp_v2"
+      ]
+    },
+    "steel_entry_door_brown": {
+      "material_name": "steel_entry_door_brown",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.24,
+        0.17,
+        0.14
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.45,
+      "metallic": 0.68,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "yard_panel_building_entry_canopy_v2",
+        "yard_school_main_entrance_porch_v2"
+      ]
+    },
+    "steel_hatch_dark": {
+      "material_name": "steel_hatch_dark",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.2,
+        0.22,
+        0.24
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.52,
+      "metallic": 0.78,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 11,
+      "used_in_canonical_assets": [
+        "district_heating_pipes_supports",
+        "district_press_kiosk_night_v2",
+        "district_telecom_cabinet_payphone_v2",
+        "facade_fire_escape_ladder_school_v2",
+        "roof_antenna_broadcast_rig_v2",
+        "stairwell_roof_hatch_assembly_v2",
+        "yard_carpet_beater_drying_rack_v2",
+        "yard_dumpster_enclosure_canopy_v2",
+        "yard_entrance_mailboxes_intercom_v2",
+        "yard_metal_garage_box_v2",
+        "yard_school_fence_gate_section_v2"
+      ]
+    },
+    "steel_utility_door": {
+      "material_name": "steel_utility_door",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.32,
+        0.35,
+        0.36
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.48,
+      "metallic": 0.7,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "district_transformer_substation_tp_v2",
+        "stairwell_utility_door_panel_v2",
+        "yard_metal_garage_box_v2"
+      ]
+    },
+    "storm_drain_iron": {
+      "material_name": "storm_drain_iron",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.18,
+        0.18,
+        0.19
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.52,
+      "metallic": 0.85,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_sidewalk_curb_road_lamp_v2"
+      ]
+    },
+    "twig_bark_dark": {
+      "material_name": "twig_bark_dark",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.22,
+        0.16,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.14,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "yard_bench_concrete_planter_v2"
+      ]
+    },
+    "valve_red_weathered": {
+      "material_name": "valve_red_weathered",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.56,
+        0.16,
+        0.14
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.44,
+      "metallic": 0.5,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "metal",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "district_heating_pipes_supports"
+      ]
+    },
+    "wall_dado_green": {
+      "material_name": "wall_dado_green",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.26,
+        0.36,
+        0.31
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.42,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "wall_dado_green_albedo.png",
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled"
+      ]
+    },
+    "wall_plaster_upper": {
+      "material_name": "wall_plaster_upper",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.7,
+        0.69,
+        0.65
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.14,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "stone",
+      "used_in_canonical_assets_count": 1,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled"
+      ]
+    },
+    "window_dark_night": {
+      "material_name": "window_dark_night",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.14,
+        0.18,
+        0.22
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.9,
+      "metallic": 0.05,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "district_panel_facade_balcony_bay_v2",
+        "entry_electrical_panel_landing_v2"
+      ]
+    },
+    "window_lit_warm": {
+      "material_name": "window_lit_warm",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.94,
+        0.8,
+        0.52
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.82,
+      "metallic": 0.0,
+      "emission_enabled": true,
+      "emission_color": [
+        0.96,
+        0.74,
+        0.36
+      ],
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "glass",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "district_panel_facade_balcony_bay_v2",
+        "district_press_kiosk_night_v2"
+      ]
+    },
+    "wood_birch_worn": {
+      "material_name": "wood_birch_worn",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.58,
+        0.45,
+        0.3
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.32,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": "wood_birch_worn_albedo.png",
+      "roughness_map_basename": "wood_birch_worn_roughness.png",
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 10,
+      "used_in_canonical_assets": [
+        "corridor2f_fire_cabinet_bench_v2",
+        "corridor2f_wall_bay_panelled",
+        "district_bus_stop_shelter_night_v2",
+        "district_press_kiosk_night_v2",
+        "room203_barricade_desk_cluster_v2",
+        "room203_bookcase_cabinet_wall_v2",
+        "room203_school_desk_chair_set_v2",
+        "room203_teacher_desk_radio_kit_v2",
+        "yard_bench_concrete_planter_v2",
+        "yard_panel_building_entry_canopy_v2"
+      ]
+    },
+    "wood_bookcase_walnut": {
+      "material_name": "wood_bookcase_walnut",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.34,
+        0.22,
+        0.14
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.38,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled",
+        "room203_bookcase_cabinet_wall_v2",
+        "stadium_podium_only_v2"
+      ]
+    },
+    "wood_oak_desk": {
+      "material_name": "wood_oak_desk",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.44,
+        0.31,
+        0.19
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.34,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 2,
+      "used_in_canonical_assets": [
+        "room203_teacher_desk_radio_kit_v2",
+        "stadium_podium_only_v2"
+      ]
+    },
+    "wood_plank_rough": {
+      "material_name": "wood_plank_rough",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.42,
+        0.31,
+        0.2
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.16,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "roof_destructible_supply_cluster_v2",
+        "room203_barricade_desk_cluster_v2",
+        "yard_tactical_cover_containers_blocks_v2"
+      ]
+    },
+    "wood_plywood_chair": {
+      "material_name": "wood_plywood_chair",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.52,
+        0.38,
+        0.24
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.28,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 3,
+      "used_in_canonical_assets": [
+        "room203_barricade_desk_cluster_v2",
+        "room203_school_desk_chair_set_v2",
+        "room203_teacher_desk_radio_kit_v2"
+      ]
+    },
+    "wood_trim_dark": {
+      "material_name": "wood_trim_dark",
+      "shader": "Universal Render Pipeline/Lit",
+      "surface_type": "Opaque",
+      "blend_mode": null,
+      "base_color_kd": [
+        0.25,
+        0.18,
+        0.12
+      ],
+      "alpha": 1.0,
+      "transparent": false,
+      "smoothness": 0.25,
+      "metallic": 0.0,
+      "emission_enabled": false,
+      "emission_color": null,
+      "map_kd_basename": null,
+      "roughness_map_basename": null,
+      "impact_surface": "wood",
+      "used_in_canonical_assets_count": 9,
+      "used_in_canonical_assets": [
+        "corridor2f_wall_bay_panelled",
+        "roof_destructible_supply_cluster_v2",
+        "room203_barricade_desk_cluster_v2",
+        "room203_bookcase_cabinet_wall_v2",
+        "room203_chalkboard_wall_unit_v2",
+        "room203_school_desk_chair_set_v2",
+        "stadium_podium_only_v2",
+        "stairwell_flight_landing_185_v2",
+        "yard_panel_building_entry_canopy_v2"
+      ]
+    }
+  }
+}

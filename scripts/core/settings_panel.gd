@@ -67,11 +67,21 @@ func _show_page(index: int) -> void:
 			_toggle("Встряска камеры", "shake")
 			_toggle("Субтитры", "subtitles")
 			_toggle("Метка цели в мире", "marker")
+			_toggle("Палитра для дальтоников", "colorblind")
+			var crow := _row("Прицел")
+			var cpicker := UI.button(crow, "", _change_crosshair)
+			cpicker.name = "Crosshair"
+			cpicker.custom_minimum_size.x = 295
+			_crosshair_label(cpicker)
 			var row := _row("Качество графики")
 			var picker := UI.button(row, "", _change_quality)
 			picker.name = "Quality"
 			picker.custom_minimum_size.x = 295
 			_quality_label(picker)
+			_slider("Порог авто-качества", 30, 60, 5, Settings.fps_floor, " FPS",
+				func(v):
+					Settings.fps_floor = roundi(v)
+					if is_instance_valid(quality): quality.apply_preferences())
 		1:
 			for bus in Settings.CHANNELS:
 				_slider(Settings.CHANNELS[bus], 0, 100, 1, Settings.volumes[bus], "%",
@@ -79,6 +89,7 @@ func _show_page(index: int) -> void:
 		2:
 			UI.label(rows, "ЛКМ   Огонь       ПКМ   Прицел       Esc   Пауза", 18, UI.MUTED)
 			for action in Settings.ACTIONS:
+				if action == KEY_Q and not OS.is_debug_build(): continue
 				var row := _row(Settings.ACTIONS[action])
 				var b := UI.button(row, Settings.key_name(action), _bind.bind(action))
 				b.custom_minimum_size.x = 295
@@ -129,6 +140,14 @@ func _change_quality() -> void:
 	if Settings.quality == -1: Settings.auto_level = 3
 	if is_instance_valid(quality): quality.apply_preferences()
 	_quality_label(rows.find_child("Quality", true, false))
+
+func _change_crosshair() -> void:
+	Settings.crosshair = (Settings.crosshair + 1) % Settings.CROSSHAIR_NAMES.size()
+	_crosshair_label(rows.find_child("Crosshair", true, false))
+	Settings.changed.emit()
+
+func _crosshair_label(b: Button) -> void:
+	b.text = Settings.CROSSHAIR_NAMES[clampi(Settings.crosshair, 0, Settings.CROSSHAIR_NAMES.size() - 1)]
 
 func _quality_label(b: Button) -> void:
 	b.text = "Авто" if Settings.quality == -1 else preload("res://scripts/quality.gd").NAMES[Settings.quality]

@@ -4,11 +4,11 @@ extends RefCounted
 ## трава и листва, металл (крыша, кузов) и вода получают свои синтезированные шаги (tools/sound/steps.py).
 
 const Weather := preload("res://scripts/sound/weather.gd")
-const VARIANTS := {"grass": 4, "metal": 4, "water": 3}
+const VARIANTS := {"grass": 4, "metal": 4, "water": 3, "wood": 4, "glass": 4, "gravel": 4}
 const FALLBACK := "boot"
 static var _last := {}
 
-## Покрытие под ногами: "tile" (всё, что озвучено записями boot), "grass", "metal" или "water".
+## Покрытие под ногами: "tile" (записи boot), "grass", "metal", "water", "wood", "glass" или "gravel".
 static func ground(player: CharacterBody3D) -> String:
 	var from := player.global_position + Vector3.UP * 0.3
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 1.2, 1, [player.get_rid()])
@@ -22,6 +22,9 @@ static func kind_of(surface: String) -> String:
 		"grass", "leaves": return "grass"
 		"metal", "roof": return "metal"
 		"water": return "water"
+		"wood", "parquet": return "wood"
+		"glass", "shards": return "glass"
+		"gravel", "dirt", "soil": return "gravel"
 	return "tile"
 
 ## Имя звука шага для покрытия; два одинаковых подряд не выдаём.
