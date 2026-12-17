@@ -1,0 +1,7 @@
+{
+  "name": "com.kvartal.doors",
+  "version": "0.1.0",
+  "displayName": "Kvartal Doors",
+  "description": "Двери и люк как автоматы (U-25). Локальный пакет репозитория rullina/kvartal01: исходники общие с dotnet-тестами (Kvartal.Doors.Tests).",
+  "unity": "6000.3"
+}

@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Core.Ballistics",
+    "rootNamespace": "Kvartal.Core.Ballistics",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

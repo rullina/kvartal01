@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    Артефакты dotnet (obj, bin) складываем в скрытую папку unity/.dotnet-obj, а не рядом с исходниками.
+    Причина: Kvartal.Story, Kvartal.Doors и Kvartal.SoundDsp подключены к Unity-проекту как локальные пакеты,
+    а Unity компилирует любые .cs в папке пакета, включая obj/*.AssemblyInfo.cs, и получает ошибки сборки.
+    Папки с точкой в начале Unity пропускает.
+  -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory).dotnet-obj/$(MSBuildProjectName)/obj/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(MSBuildThisFileDirectory).dotnet-obj/$(MSBuildProjectName)/bin/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);.dotnet-obj/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
