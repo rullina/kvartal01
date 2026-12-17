@@ -1,0 +1,17 @@
+{
+    "name": "Kvartal.Vehicles.Police.Unity",
+    "rootNamespace": "Kvartal.Vehicles.Police.UnityAdapters",
+    "references": [
+        "Kvartal.Vehicles.Police",
+        "Kvartal.Contracts"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
