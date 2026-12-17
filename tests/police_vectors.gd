@@ -75,7 +75,7 @@ func _car_drive(id: String, kind: String, points: Array, cruise := -1.0, extra :
 		if after > extra: break
 		limit -= 1
 	var res := {"id": id, "kind": kind, "points": points.map(func(p): return _v(p)), "cruise": cruise, "path_len": _r(c.path_len),
-		"cruise_after": c.cruise, "samples": samples, "fields": CAR_FIELDS, "rows": rows, "ticks": _tick, "stride": STRIDE, "arrived_tick": arrived[0]}
+		"cruise_after": c.cruise, "wheel_r": _r(c.parts.wheel_r), "door_open": _r(c.parts.door_open), "samples": samples, "fields": CAR_FIELDS, "rows": rows, "ticks": _tick, "stride": STRIDE, "arrived_tick": arrived[0]}
 	c.queue_free()
 	return res
 
@@ -204,7 +204,7 @@ func _heli_fly() -> Dictionary:
 	h.hover_at(Vector3(10, 18, -30))
 	phases.append(_heli_phase(h, "hover", 500, {"pos": [10, 18, -30]}))
 	h.queue_free()
-	return {"id": "police_flight", "fields": HELI_FIELDS, "phases": phases}
+	return {"id": "police_flight", "rotor_r": _r(h.parts.rotor_r), "fields": HELI_FIELDS, "phases": phases}
 
 func _heli_gunship_fly() -> Dictionary:
 	var h := _heli("gunship", Vector3(60, 30, 80))
@@ -236,7 +236,7 @@ func _heli_hits(id: String, kind: String, plan: Array, crash_ticks := 0) -> Dict
 		steps.append({"source": p[0], "zone": p[1], "returns": ret, "is_target": info.get("is_target", false), "health": _r(h.health),
 			"stage": h.stage, "alive": h.alive, "mode": h.mode, "damaged": counts.damaged, "destroyed": counts.destroyed,
 			"armor_msg_t": _r(h.armor_msg_t), "sim_time": _r(h.sim_time)})
-	var res := {"id": id, "kind": kind, "max_health": _r(h.max_health), "invulnerable": h.invulnerable, "reset_noise": true, "steps": steps}
+	var res := {"id": id, "kind": kind, "rotor_r": _r(h.parts.rotor_r), "max_health": _r(h.max_health), "invulnerable": h.invulnerable, "reset_noise": true, "steps": steps}
 	if crash_ticks > 0:
 		var rows := []
 		var modes := []

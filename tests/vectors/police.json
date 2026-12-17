@@ -29,6 +29,8 @@
 			"cruise": -1.0,
 			"path_len": 86.337273,
 			"cruise_after": 13.0,
+			"wheel_r": 0.435,
+			"door_open": 1.05,
 			"samples": [
 				[
 					0.0,
@@ -1729,6 +1731,8 @@
 			"cruise": 8.0,
 			"path_len": 17.0,
 			"cruise_after": 8.0,
+			"wheel_r": 0.5,
+			"door_open": 1.7,
 			"samples": [
 				[
 					0.0,
@@ -2618,6 +2622,8 @@
 			"cruise": 10.0,
 			"path_len": 128.496704,
 			"cruise_after": 10.0,
+			"wheel_r": 0.435,
+			"door_open": 1.05,
 			"samples": [
 				[
 					0.0,
@@ -5572,6 +5578,7 @@
 	"heli": [
 		{
 			"id": "police_flight",
+			"rotor_r": 5.35,
 			"fields": [
 				"x",
 				"y",
@@ -19711,7 +19718,7 @@
 							"tracer": false
 						}
 					],
-					"rnd_gun_cool": 0.905207
+					"rnd_gun_cool": 1.44816
 				},
 				{
 					"name": "hover",
@@ -29094,6 +29101,7 @@
 		{
 			"id": "police_rifle_crash",
 			"kind": "police",
+			"rotor_r": 5.35,
 			"max_health": 10.0,
 			"invulnerable": false,
 			"reset_noise": true,
@@ -30774,6 +30782,7 @@
 		{
 			"id": "police_mg",
 			"kind": "police",
+			"rotor_r": 5.35,
 			"max_health": 10.0,
 			"invulnerable": false,
 			"reset_noise": true,
@@ -30839,6 +30848,7 @@
 		{
 			"id": "gunship_armor",
 			"kind": "gunship",
+			"rotor_r": 8.6,
 			"max_health": -1.0,
 			"invulnerable": true,
 			"reset_noise": true,
