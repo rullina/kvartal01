@@ -19,11 +19,13 @@ namespace Kvartal.SoundDsp
         public static readonly IReadOnlyDictionary<string, double> SurfDb = new Dictionary<string, double>
         {
             { "asphalt", -22.0 }, { "metal", -15.0 }, { "leaves", -19.0 }, { "grass", -24.0 }, { "water", -20.0 }, { "roof", -20.0 },
+            { "wood", -21.0 }, { "glass", -18.0 }, { "gravel", -23.0 },
         };
 
         public static readonly IReadOnlyDictionary<string, double> SurfPitch = new Dictionary<string, double>
         {
             { "asphalt", 1.0 }, { "metal", 1.18 }, { "leaves", 0.92 }, { "grass", 0.9 }, { "water", 0.82 }, { "roof", 0.8 },
+            { "wood", 0.95 }, { "glass", 1.15 }, { "gravel", 0.96 },
         };
 
         static readonly string[] GroupNames = { "metal", "asphalt", "leaves", "grass", "water", "roof", "concrete", "wood", "parquet", "glass", "gravel", "dirt" };

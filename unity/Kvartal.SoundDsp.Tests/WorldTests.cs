@@ -129,6 +129,21 @@ namespace Kvartal.SoundDsp.Tests
             }
         }
 
+        [Theory]
+        [InlineData("wood", -21f, 0.95f)]
+        [InlineData("glass", -18f, 1.15f)]
+        [InlineData("gravel", -23f, 0.96f)]
+        public void WeatherMatchesGodotOnExtendedSurfaces(string surface, float expectedDb, float expectedPitch)
+        {
+            var mix = new WeatherMix();
+            mix.SetRain(1.0);
+            mix.SpotSurface[0] = surface;
+            mix.Process(0.25, 2f, false, new GodotRandom(1724UL));
+
+            Assert.Equal(expectedDb, mix.SpotDb[0]);
+            Assert.Equal(expectedPitch, mix.SpotPitch[0]);
+        }
+
         [Fact]
         public void FootstepsMatchGodot()
         {
