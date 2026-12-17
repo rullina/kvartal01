@@ -82,6 +82,15 @@ dotnet test unity/Kvartal.SoundDsp.Tests
 sh tools/unity-sound/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
 ```
 
+## Kvartal.Doors (задача U-25)
+
+Порт `door_leaf.gd`, `door_use.gd`, люка и щита крышки как конечных автоматов. Описание и список непроверенного: [docs/unity/doors-port.md](../docs/unity/doors-port.md). Векторы из Godot: `tests/vectors/doors.json`.
+
+```
+dotnet test unity/Kvartal.Doors.Tests
+sh tools/unity-doors/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
+```
+
 ## Kvartal.School.Destruction (U-23, логика разрушения)
 
 Каталог `unity/Kvartal01/Assets/Kvartal/School/Destruction/` (`asmdef` без движка), тесты `unity/Kvartal01/Tests~/Destruction/`. Порт **текущего** поведения Godot (не v2 из `docs/destruction-spec.md`):
