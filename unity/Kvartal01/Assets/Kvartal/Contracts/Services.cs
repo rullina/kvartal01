@@ -5,15 +5,24 @@ namespace Kvartal.Contracts
     // Автозагрузки Godot (Sfx, Ballistics, Settings, Objectives из project.godot) вызывались откуда угодно по имени.
     // В C# их место занимают контракты ниже; реализацию ставит Bootstrap (U-10), тесты ставят подделки.
 
-    /// <summary>Звук, которым можно управлять после запуска.</summary>
+    /// <summary>Звук, которым можно управлять после запуска (AudioStreamPlayer в Godot).</summary>
     public interface ISoundHandle
     {
+        bool IsPlaying { get; }
+        float VolumeDb { get; set; }
         void Stop();
     }
 
-    /// <summary>Фасад звука. Godot: scripts/sound/sound.gd (автозагрузка Sfx). Имена клипов и шины как в Godot.</summary>
+    /// <summary>
+    /// Фасад звука. Godot: scripts/sound/sound.gd (автозагрузка Sfx). Имена клипов и шины как в Godot.
+    /// Список реальных вызовов игры лежит в Sound/Data/sfx_usage.json (U-70); модуль Kvartal.Sound
+    /// переключится на этот интерфейс отдельным PR (сейчас у него свой ISfx с теми же вызовами).
+    /// </summary>
     public interface ISfxService
     {
+        bool HasClip(string clip);
+        /// <summary>Сколько голосов Ярика играет сейчас (Sfx.voice_count).</summary>
+        int VoiceCount { get; }
         /// <summary>Sfx.play(name, db, loop). null — клипа нет.</summary>
         ISoundHandle Play(string clip, float volumeDb = 0f, bool loop = false);
         /// <summary>Sfx.play_at.</summary>
@@ -32,9 +41,15 @@ namespace Kvartal.Contracts
         void Concussion(float strength);
         void Impact(Vec3 position, string surface = SurfaceKinds.Stone, float volumeDb = 0f);
         void Whiz(Vec3 position);
+        /// <summary>Эхо от стен (Sfx._echo_tail): его зовёт вертолёт для очереди пулемёта.</summary>
+        void EchoTail(Vec3 source, float volumeDb, float pitch, string tailName = "far");
         ISoundHandle ScreamAt(Vec3 position, float volumeDb = 0f);
         void CrowdPanic(Vec3 center, float radius = 12f, float seconds = 20f);
 
+        /// <summary>Звук машины на кузове (Sfx.vehicle); возвращает управляющий объект адаптера или null.</summary>
+        object Vehicle(IPositionSource body, string kind = "car");
+        /// <summary>Звук вертолёта (Sfx.heli).</summary>
+        object Heli(IPositionSource body, string kind = "police");
         void SetRain(float k);
         void SetWind(float k);
         /// <summary>Сброс звуков сцены при смене главы (Sfx.reset_scene).</summary>
@@ -134,6 +149,11 @@ namespace Kvartal.Contracts
     public sealed class NullSfx : ISfxService
     {
         public static readonly NullSfx Instance = new NullSfx();
+        public bool HasClip(string clip) => false;
+        public int VoiceCount => 0;
+        public void EchoTail(Vec3 source, float volumeDb, float pitch, string tailName = "far") { }
+        public object Vehicle(IPositionSource body, string kind = "car") => null;
+        public object Heli(IPositionSource body, string kind = "police") => null;
         public ISoundHandle Play(string clip, float volumeDb = 0f, bool loop = false) => null;
         public ISoundHandle PlayAt(string clip, Vec3 position, float volumeDb = 0f) => null;
         public ISoundHandle PlayUi(string clip, float volumeDb = 0f) => null;
