@@ -48,6 +48,7 @@ class Diagnostics(unittest.TestCase):
         data = self.report()
         self.assertEqual(data["godot"], "4.6.2.stable.official.71f334935")
         self.assertEqual(data["sha"], "a" * 40)
+        self.assertIs(data["full"], False)
         self.assertEqual(len(data["cases"]), len(expected))
         for row in data["stages"][-2:] + data["cases"]:
             self.assertEqual((row["status"], row["code"], row["result"]), ("passed", 0, 0))
@@ -69,6 +70,22 @@ class Diagnostics(unittest.TestCase):
         row = self.report()["stages"][-2]
         self.assertEqual((row["status"], row["code"], row["result"]), ("failed", 17, 17))
         self.assertIn("лог пуст", row["reason"])
+
+    def test_resource_noise_does_not_hide_parse_errors(self):
+        log = "".join(f"ERROR: Failed loading resource {n}\n" for n in range(10))
+        log += "SCRIPT ERROR: Parse Error: Unexpected token: Identifier\n    at: reload (res://a.gd:7)\n"
+        self.assertEqual(self.stage("import", log), 1)
+        errors = self.report()["stages"][-2]["errors"]
+        self.assertIn("Unexpected token: Identifier", errors[0])
+        self.assertIn("res://a.gd:7", errors[1])
+        self.assertLessEqual(len(errors), 8)
+
+    def test_wrong_count_shows_actual_result(self):
+        path = self.folder / "case-001.log"
+        path.write_text("[joints] models=20 errors=0\nWARNING: resources left\n")
+        errors, note, _ = ci_report.scan_log(path, "[joints] models=21 errors=0")
+        self.assertEqual(errors, ["[joints] models=20 errors=0"])
+        self.assertIn("нет ожидаемой строки", note)
 
     def test_failed_checks_and_real_command(self):
         output = "[check] FAIL one\n[check] FAIL two\n[check] FAIL one\n[preferences] failures=2\n"

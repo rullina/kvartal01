@@ -22,10 +22,11 @@ REASONS = {
     "missing": "нет ожидаемой строки", "tee": "сбой записи лога", "timeout": "исчерпан лимит",
 }
 ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
-ERROR = re.compile(r"SCRIPT ERROR|Parse Error|Failed to load script|\[check\] FAIL|"
-                   r"\b(?:failures|errors)=[1-9]\d*|\bFAIL(?:ED)?\b|\bcurl:|"
-                   r"Segmentation fault|FATAL|timed? ?out|killed|terminated|aborted", re.I)
-SENSITIVE = re.compile(r"""(?:token|authorization|password|secret|api[_-]?key)['"]?\s*[:=]|"""
+FAILURE = re.compile(r"SCRIPT ERROR|Parse Error|Failed to load script|\[check\] FAIL|"
+                     r"\b(?:failures|errors)=[1-9]\d*|Segmentation fault|FATAL", re.I)
+ERROR = re.compile(r"ERROR:|\bFAIL(?:ED)?\b|^(?:curl|unzip|install|timeout):|"
+                   r"timed? ?out|killed|terminated|aborted|not found|no such file", re.I)
+SENSITIVE = re.compile(r"""(?:(?<!unexpected )token|authorization|password|secret(?:_key)?|api[_-]?key)['"]?\s*[:=]|"""
                        r"bearer |gh[pousr]_|github_pat_|https?://[^/\s]*@|[?&]\w+=|::add-mask::", re.I)
 
 
@@ -39,7 +40,8 @@ def clean(text):
 def scan_log(path, expected):
     # Ошибки разбора часто идут после сотен некритичных ERROR при импорте.
     primary, other = [], []
-    last = version = ""
+    last = version = observed = ""
+    tag = re.match(r"\[[\w-]+\]|\w+=", expected)
     found = location = False
     try:
         stream = path.open(encoding="utf-8", errors="replace")
@@ -56,10 +58,12 @@ def scan_log(path, expected):
                 if match:
                     version = match[1]
             found |= expected in text
-            important = ERROR.search(text)
+            if tag and tag[0] in text:
+                observed = clean(text)[:240]
+            important = FAILURE.search(text)
             if important or (location and text.startswith("at:")):
                 target = primary
-            elif "ERROR:" in text.upper() or text.startswith(("unzip:", "install:", "timeout:")):
+            elif ERROR.search(text):
                 target = other
             else:
                 location = False
@@ -76,6 +80,8 @@ def scan_log(path, expected):
         note = "нет финального OK"
     elif not found:
         note = REASONS["missing"]
+        if observed and observed not in primary and observed not in other:
+            primary.append(observed)
     elif not line.endswith("\n"):
         note = "последняя строка оборвана"
     return (primary + other)[:8], note, version
@@ -147,10 +153,11 @@ def collect(folder, job, now):
     if cases and stages[-1]["status"] in ("timeout", "interrupted"):
         if cases[-1]["status"] == "interrupted" and cases[-1]["code"] is None:
             cases[-1]["status"] = stages[-1]["status"]
+    full = {"true": True, "false": False}.get(os.getenv("FULL"))
     return dict(job=job, sha=os.getenv("GITHUB_SHA", "неизвестен"),
                 godot=stages[-2].get("version"), requested=os.getenv("GODOT_VERSION", "неизвестна"),
                 setup=os.getenv("SETUP_OUTCOME"), cache=os.getenv("CACHE_OUTCOME"),
-                full=os.getenv("FULL"), stages=stages, cases=cases)
+                full=full, stages=stages, cases=cases)
 
 
 def title(row):
@@ -200,12 +207,12 @@ def markdown(report):
         lines.append("")
         if group == "cases":
             lines += ["</details>", ""]
-    if job == "smoke":
-        if report["full"] == "false":
+    if job == "smoke" and report["full"] is not None:
+        if not report["full"]:
             lines.append("Полная регрессия не запускалась по условиям workflow.")
-        elif report["full"] == "true" and report["stages"][-1]["result"] != 0:
+        elif report["stages"][-1]["result"] != 0:
             lines.append("Полная регрессия не запускалась из-за сбоя предыдущего задания.")
-        elif report["full"] == "true":
+        else:
             lines.append("Полная регрессия — отдельное задание.")
     return "\n".join(lines) + "\n"
 
