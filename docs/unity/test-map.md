@@ -13,7 +13,7 @@
 - Зависит от: `Kvartal.Parity` (раннер) и общих контрактов из U-00. Устройства ввода и звук в тестах не нужны; всё, что требует слуха, остаётся ручным (раздел «Что нельзя поймать числами»).
 - Smoke — строки, которые Godot-CI гоняет на каждом PR (`tools/ci-smoke.sh`); их Unity-эквиваленты входят в smoke-job U-91.
 
-## Основной набор (`tools/regression.sh`, 45 строк)
+## Основной набор (`tools/regression.sh`, 46 строк)
 
 | № | Smoke | Ожидаемая строка в логе | Аргументы Godot | Unity-тест | Задача | Вид | Что проверяет / перенос | Статус |
 |---|---|---|---|---|---|---|---|---|
@@ -62,6 +62,7 @@
 | R43 |  | `phase=wave2` | `-- --give --police --wave2 --stat --quit=1200` | `Kvartal.Story.Tests.Wave2PhaseTests` | U-83 | PlayMode | `--give --police --wave2`: фаза wave2 за 1200 кадров | не написано |
 | R44 |  | `[story] wave1` | `-- --give --police --stat --quit=600` | `Kvartal.Story.Tests.Wave1PhaseTests` | U-83 | PlayMode | `--give --police`: фаза wave1 за 600 кадров | не написано |
 | R45 |  | `[story] heli2` | `-- --finale --crash --stat --quit=2650` | `Kvartal.Story.Tests.Heli2PhaseTests` | U-83 | PlayMode | `--finale --crash`: фаза heli2 за 2650 кадров | не написано |
+| R46 |  | `[ballistics_vectors] failures=0` | `--fixed-fps 60 tests/ballistics_vectors.tscn` | `Kvartal.Core.Tests.BallisticsVectorsTests` | U-12 | Numbers | сверка тест-векторов баллистики и урона с Godot (`tests/vectors/ballistics.json`); номер R46 присвоен по порядку добавления, в `regression.sh` строка стоит выше. Тесты на dotnet уже есть: `unity/tests/Kvartal.Core.Tests` | частично: C#-порт со сверкой слит, Unity-тест не написан |
 
 ## Только в быстром наборе (`tools/ci-smoke.sh`, нет в `regression.sh`)
 
@@ -73,7 +74,7 @@
 | S02 | да | `[school_fire] failures=0` | `tests/school_fire.tscn` | `Kvartal.Fire.Tests.SchoolFireTests` | U-24 | PlayMode | пожар в школе: перенос огня, повреждения, дым | не написано |
 | S03 | да | `[verify] failures=0` | `tests/fire_verify.tscn` | `Kvartal.Fire.Tests.FireVerifyTests` | U-24 | PlayMode | повторный запуск, окна с двух сторон, защищённые путь и лестницы | не написано |
 
-Итого: 45 строк основного набора, из них 9 входят в smoke, плюс 3 строки только smoke = **12 строк smoke**, **48 строк всего**.
+Итого: 46 строк основного набора, из них 9 входят в smoke, плюс 3 строки только smoke = **12 строк smoke**, **49 строк всего**.
 
 ## Что нельзя поймать числами (остаётся ручной проверкой владельца)
 
