@@ -51,3 +51,12 @@ cd unity && dotnet test Kvartal.Story.Tests
 ```
 cd unity/Kvartal01/Tests~/CoreState && dotnet test
 ```
+
+## Kvartal.Core/Ballistics (задача U-12)
+
+Порт `scripts/ballistics.gd`, `core/damage.gd` и приёма урона из `actor.gd`/`player.gd`. Код в `unity/Kvartal01/Assets/Kvartal/Core/Ballistics/`, тесты в `unity/tests/Kvartal.Core.Tests`, векторы из Godot в `tests/vectors/ballistics.json`. Описание, допуски и список недоделанного: [docs/unity/ballistics-port.md](../docs/unity/ballistics-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Core.Tests
+godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn   # сверка векторов в игре
+```
