@@ -115,3 +115,12 @@ cd unity/Kvartal01/Tests~/Destruction && dotnet test
 ## Yarik (U-82)
 
 Порт `yarik_actions.gd`, `yarik_leader.gd`, `yarik_lid.gd` в `Kvartal.Story/Yarik/`: корутины, действия, ведущий по маршруту, щит люка. Описание, интерфейсы для адаптера и что не портировано: [`docs/unity/yarik-port.md`](../docs/unity/yarik-port.md). Сверка с Godot по золотой трассе `tests/golden/yarik_golden.json`; пересоздать: `godot --headless --fixed-fps 60 --path . res://tests/yarik_trace.tscn -- --out=tests/golden`. Unity не запускалось.
+
+## Kvartal.Weapons (задача U-40)
+
+Логика оружия игрока: `scripts/weapons/{weapon,ammo,ak,pm,mg,rifle,rpg}.gd` без моделей, рук, частиц и звука. Код в `unity/Kvartal01/Assets/Kvartal/Weapons/`, тесты в `unity/tests/Kvartal.Weapons.Tests`, векторы Godot в `tests/vectors/weapons.json`. Описание: [docs/unity/weapons-port.md](../docs/unity/weapons-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Weapons.Tests
+godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn      # сверка векторов в игре
+```
