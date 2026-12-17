@@ -102,3 +102,7 @@ sh tools/unity-sound/export_vectors.sh   # перевыгрузить векто
 ```
 cd unity/Kvartal01/Tests~/Destruction && dotnet test
 ```
+
+## Yarik (U-82)
+
+Порт `yarik_actions.gd`, `yarik_leader.gd`, `yarik_lid.gd` в `Kvartal.Story/Yarik/`: корутины, действия, ведущий по маршруту, щит люка. Описание, интерфейсы для адаптера и что не портировано: [`docs/unity/yarik-port.md`](../docs/unity/yarik-port.md). Сверка с Godot по золотой трассе `tests/golden/yarik_golden.json`; пересоздать: `godot --headless --fixed-fps 60 --path . res://tests/yarik_trace.tscn -- --out=tests/golden`. Unity не запускалось.
