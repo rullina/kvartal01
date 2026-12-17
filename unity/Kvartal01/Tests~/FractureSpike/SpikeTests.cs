@@ -134,7 +134,8 @@ namespace Kvartal.School.Fracture.Spike.Tests
         }
     }
 
-    /// <summary>Проверки «без пакета проект собирается»: код RayFire только за define и отдельной сборкой, пакета в Git нет.</summary>
+    /// <summary>Проверки «без пакета проект собирается»: код RayFire только за define и отдельной сборкой, пакета в Git нет.
+    /// Смотрят только исходники проекта (Assets/Kvartal и пакеты unity/Kvartal.*): копия пробы, Library, Build и Reports на ПК владельца в проверку не входят.</summary>
     public class WithoutPackageTests
     {
         static string RepoRoot()
@@ -144,14 +145,19 @@ namespace Kvartal.School.Fracture.Spike.Tests
             throw new DirectoryNotFoundException("корень репозитория не найден");
         }
 
+        static readonly string[] SkipDirs = { "Library", "Temp", "Build", "Builds", "Reports", "Logs", "bin", "obj", ".dotnet-obj", "Kvartal01.RayFireSpike", "RayFire" };
+
         static IEnumerable<string> Files(string pattern)
         {
-            string root = RepoRoot();
-            foreach (string f in Directory.EnumerateFiles(Path.Combine(root, "unity"), pattern, SearchOption.AllDirectories))
+            string unity = Path.Combine(RepoRoot(), "unity");
+            var stack = new Stack<string>();
+            stack.Push(unity);
+            while (stack.Count > 0)
             {
-                string rel = f.Substring(root.Length + 1).Replace('\\', '/');
-                if (rel.Contains("/bin/") || rel.Contains("/obj/") || rel.Contains("/.dotnet-obj/") || rel.Contains("/Library/")) continue;
-                yield return f;
+                string dir = stack.Pop();
+                foreach (string f in Directory.EnumerateFiles(dir, pattern)) yield return f;
+                foreach (string sub in Directory.EnumerateDirectories(dir))
+                    if (Array.IndexOf(SkipDirs, Path.GetFileName(sub)) < 0) stack.Push(sub);
             }
         }
 
@@ -187,14 +193,17 @@ namespace Kvartal.School.Fracture.Spike.Tests
         }
 
         [Fact]
-        public void The_define_is_not_set_in_project_settings_and_no_package_is_in_git()
+        public void Gitignore_keeps_the_paid_package_and_the_spike_copy_out_of_git()
         {
             string root = RepoRoot();
+            string rootIgnore = File.ReadAllText(Path.Combine(root, ".gitignore"));
+            string unityIgnore = File.ReadAllText(Path.Combine(root, "unity", ".gitignore"));
+            Assert.Contains("*.unitypackage", rootIgnore);
+            Assert.Contains("*.unitypackage", unityIgnore);
+            Assert.Contains("Kvartal01.RayFireSpike/", unityIgnore);
+            Assert.Contains("Kvartal01/Assets/RayFire/", unityIgnore);
             string ps = Path.Combine(root, "unity", "Kvartal01", "ProjectSettings", "ProjectSettings.asset");
             if (File.Exists(ps)) Assert.DoesNotContain("KVARTAL_RAYFIRE", File.ReadAllText(ps));
-            Assert.False(Directory.Exists(Path.Combine(root, "unity", "Kvartal01", "Assets", "RayFire")), "папка пакета RayFire не должна лежать в репозитории");
-            foreach (string f in Directory.EnumerateFiles(root, "*.unitypackage", SearchOption.AllDirectories))
-                Assert.Fail("в дереве репозитория лежит пакет: " + f);
         }
     }
 }
