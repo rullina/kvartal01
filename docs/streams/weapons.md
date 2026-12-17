@@ -16,3 +16,7 @@
 - Тесты: ads_sens, body, weapon_fx, reload, prone, bounds, `tests/viewmodel.tscn` (руки грузятся, выстрел запускает анимацию).
 
 **Следующий шаг:** уточняет владелец направления.
+
+### Unity: FPS-песочница
+- `unity/sandbox-shooting`: ПМ, ЛКМ/R, прицел, патроны, видимый отклик инертной мишени; штатный IBulletTarget. Инструкция и критерии: [sandbox-shooting.md](../unity/sandbox-shooting.md).
+- Два теста цепочки на заглушках добавлены в AdapterCheck, запуск в CI; Unity/PhysX и Windows не проверены.
