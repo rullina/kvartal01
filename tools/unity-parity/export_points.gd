@@ -4,7 +4,9 @@ extends "res://tests/shots.gd"
 ## Без ключа берёт позы так, как их возвращает points() до prep (быстро, для большинства точек достаточно).
 ## С --with-prep по очереди запускает prep каждой точки, как это делает tests/shots.gd, и читает позы после:
 ## так резолвятся значения, которые prep дописывает сам (например, look_at у fire_203_collapse).
-## Файл содержит только числа. Подготовку сцены (свет, двери, огонь, вертолёт) руками повторяют в Unity по полю "prep".
+## Описание подготовки сцены берётся из points.json, чтобы Unity получила тот же prep.id и prep.note.
+
+const POINTS_MANIFEST := "res://tools/unity-parity/points.json"
 
 var dest := "res://tools/unity-parity/points.exported.json"
 var with_prep := false
@@ -18,14 +20,25 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dest="): dest = a.substr(7)
 		elif a == "--with-prep": with_prep = true
+	var manifest = JSON.parse_string(FileAccess.get_file_as_string(POINTS_MANIFEST))
+	if not manifest is Dictionary or not manifest.get("points") is Array:
+		printerr("[export_points] не прочитать массив points в ", POINTS_MANIFEST)
+		get_tree().quit(1)
+		return
+	var prep_by_id := {}
+	for point: Dictionary in manifest.points:
+		prep_by_id[point.id] = point.get("prep", {})
+
 	await _start_world()
+	var sky = district.get("sky")
+	if with_prep and sky: sky.freeze = true
 	var list: Array = []
 	var order := 0
 	for p: Dictionary in _collect():
 		var prep: Callable = p.get("prep", Callable())
 		if with_prep and prep.is_valid():
-			var sky = district.get("sky")
 			if sky: sky.set_time(float(p.get("k", 0.0)))
+			player.global_position = Vector3(0, 50, 0)   # как перед prep в tests/shots.gd
 			await prep.call(self)   # p может измениться: prep дописывает look_at
 		var free: bool = p.has("look_at")
 		list.append({
@@ -39,16 +52,19 @@ func _ready() -> void:
 			"fov": float(p.get("fov", 70.0)) if free else 0.0,
 			"settle": int(p.get("settle", SETTLE)),
 			"has_prep": prep.is_valid(),
+			"prep": prep_by_id.get(p.id, {}) if prep.is_valid() else {},
 			"prep_resolved": with_prep and prep.is_valid(),
 		})
+		# У обрушения замыкание prep держит ссылку на саму точку.
+		p.erase("prep")
 		order += 1
 	var eye = player.get("EYE")   # константа Player; get() не падает, если её вдруг переименуют
-	var cam = player.get("cam")
 	var info := {
 		"schema": 1, "source": "godot-export", "with_prep": with_prep,
-		"godot": Engine.get_version_info().string, "size": [SIZE.x, SIZE.y],
+		"godot_version": Engine.get_version_info().string, "size": [SIZE.x, SIZE.y],
 		"eye_height": float(eye) if eye != null else 1.59,
-		"player_fov_v": float(cam.fov) if cam != null else 62.2053, "free_fov_default": 70.0,
+		# Снимки используют незумированную камеру игрока и формат SIZE, у headless своё окно.
+		"player_fov_v": Settings.vertical_fov(Vector2(SIZE).aspect()), "free_fov_default": 70.0,
 		"points": list,
 	}
 	var f := FileAccess.open(dest, FileAccess.WRITE)
