@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T15:40Z",
+ "fetched": "2026-12-17T18:46Z",
  "prs": [
   {
    "number": 1,
@@ -364,9 +364,9 @@
   {
    "number": 52,
    "title": "unity: проект Unity для запуска на ПК и замер URP/HDRP (U-00c)",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "claude/project-thread-4s2bnr"
   },
   {
@@ -448,6 +448,86 @@
    "draft": false,
    "merged": true,
    "head": "unity/rocketbox-joint-map"
+  },
+  {
+   "number": 77,
+   "title": "unity: выгрузить навигацию района и школы и подключить ИИ к NavMeshAgent",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/navmesh-ai"
+  },
+  {
+   "number": 78,
+   "title": "unity: стабилизировать округление поворотов прожекторов в эталоне района",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/flood-basis"
+  },
+  {
+   "number": 80,
+   "title": "unity: отметить на доске пять потоков Gemini",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/gemini-streams"
+  },
+  {
+   "number": 81,
+   "title": "unity: исправить выгрузку точек съёмки U-03",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/parity-point-export"
+  },
+  {
+   "number": 82,
+   "title": "unity: исправить создание сцены меню маршрута",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/route-menu-scene"
+  },
+  {
+   "number": 83,
+   "title": "unity: отключить приём теней у штор 203",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/curtain-receive-shadows"
+  },
+  {
+   "number": 84,
+   "title": "unity: адаптер массовки и Animator (U-33b), WIP",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/crowd-adapter"
+  },
+  {
+   "number": 85,
+   "title": "unity: синхронизировать доску со status.md (слитые PR)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "claude/project-thread-btqdr9"
+  },
+  {
+   "number": 86,
+   "title": "map: карта проекта «Путь в Unity» и инструкция обновления",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "claude/project-thread-s0qqol"
+  },
+  {
+   "number": 87,
+   "title": "unity: U-11 звук шагов игрока (PlayerFootsteps)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/player-footsteps"
   }
  ]
 }
