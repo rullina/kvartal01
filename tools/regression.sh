@@ -2,21 +2,12 @@
 # Из корня исходников, после импорта. Аудио и окно для этих тестов не нужны.
 set -eu
 cd "$(dirname "$0")/.."
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
-run_case() {
-    expected="$1"
-    shift
-    echo ">>> $*"
-    if ! godot --headless --fixed-fps 60 --quit-after 4600 "$@" >"$log" 2>&1 ||
-        grep -Eq 'SCRIPT ERROR|\[check\] FAIL|Failed to load script|Parse Error' "$log" ||
-        ! grep -Fq "$expected" "$log"; then
-        cat "$log"
-        exit 1
-    fi
+. tools/ci-common.sh
+print_case_summary() {
     grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|gaps|step_up|footsteps)\]' "$log" || true
     grep -E 'WARNING:|ERROR:' "$log" || true
 }
+init_cases yes
 run_case '[preferences] failures=0' tests/preferences.tscn
 run_case '[feedback] failures=0' tests/feedback.tscn -- --nomouse
 run_case '[layout] failures=0' tests/layout.tscn -- --nomouse
