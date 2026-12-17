@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.AI.Tests
 {
@@ -10,7 +11,7 @@ namespace Kvartal.Actors.AI.Tests
         {
             spawner = new FakePoliceSpawner(rng);
             los = new FakeLos();
-            player = new FakeTarget { Pos = V3.Zero };
+            player = new FakeTarget { Pos = Vec3.Zero };
             var p = player;
             return new PoliceAI(rng, los, spawner, map) { FindPlayer = () => p };
         }
@@ -32,8 +33,8 @@ namespace Kvartal.Actors.AI.Tests
             // Постоянное 0,5: randf_range(-1.5, 1.5) = 0, значит x = x маркера, z = e.z + (i - cnt/2) * 1,1
             var rng = new ConstRandom(0.5);
             var map = new FakeMap();
-            map.Markers["PoliceEntry"] = new V3(40, 0, -30);
-            map.Markers["PoliceStop1"] = new V3(1, 0, 2);
+            map.Markers["PoliceEntry"] = new Vec3(40, 0, -30);
+            map.Markers["PoliceStop1"] = new Vec3(1, 0, 2);
             var ai = Make(rng, out var spawner, out _, out _, map);
             WaveSpawnedCount = 0;
             ai.WaveSpawned += (n, list) => WaveSpawnedCount = list.Count;
@@ -63,12 +64,12 @@ namespace Kvartal.Actors.AI.Tests
         {
             var rng = new ConstRandom(0.0); // без добавки случайности: выбор по расстоянию
             var ai = Make(rng, out var spawner, out _, out var player);
-            player.Pos = new V3(0, 0, 0);
+            player.Pos = new Vec3(0, 0, 0);
             var near = new FakeCover(10, 0, 0);
             var far = new FakeCover(30, 0, 0);
             ai.Setup(new[] { far, near });
-            var a1 = new FakePolice(rng, "police") { Position = new V3(11, 0, 0) };
-            var a2 = new FakePolice(rng, "police") { Position = new V3(11, 0, 1) };
+            var a1 = new FakePolice(rng, "police") { Position = new Vec3(11, 0, 0) };
+            var a2 = new FakePolice(rng, "police") { Position = new Vec3(11, 0, 1) };
             var u1 = ai.Add(a1);
             var u2 = ai.Add(a2);
             t.Check(u1.Cover == near, "первый берёт ближайшее укрытие");
@@ -84,10 +85,10 @@ namespace Kvartal.Actors.AI.Tests
             // Постоянное 0,5: сидение за укрытием после бега 0,8 с (0,4..1,2), ППС потом 1,85 с (1,45..2,25), SWAT 1,12 с.
             var rng = new ConstRandom(0.5);
             var ai = Make(rng, out var spawner, out var los, out var player);
-            player.Pos = new V3(0, 0, 0);
+            player.Pos = new Vec3(0, 0, 0);
             ai.Setup(new[] { new FakeCover(5, 0, 0), new FakeCover(-5, 0, 0) });
-            var cop = new FakePolice(rng, "police") { Position = new V3(5, 0, 8) };
-            var swat = new FakePolice(rng, "swat") { Position = new V3(-5, 0, 8) };
+            var cop = new FakePolice(rng, "police") { Position = new Vec3(5, 0, 8) };
+            var swat = new FakePolice(rng, "swat") { Position = new Vec3(-5, 0, 8) };
             var uc = ai.Add(cop);
             var us = ai.Add(swat);
             for (int i = 0; i < 600; i++) { ai.Step(Dt); cop.Step(Dt); swat.Step(Dt); if (uc.State == PoliceAI.UnitState.Cover) break; }
@@ -126,7 +127,7 @@ namespace Kvartal.Actors.AI.Tests
             var c1 = new FakeCover(5, 0, 0);
             var c2 = new FakeCover(-12, 0, 0);
             ai.Setup(new[] { c1, c2 });
-            var a = new FakePolice(rng, "police") { Position = new V3(4, 0, 4) };
+            var a = new FakePolice(rng, "police") { Position = new Vec3(4, 0, 4) };
             var u = ai.Add(a);
             t.Check(u.Cover == c1, "занял ближайшее укрытие");
             c1.Valid = false; // WorldBreaker убрал укрытие из группы
@@ -136,7 +137,7 @@ namespace Kvartal.Actors.AI.Tests
             a.IsAlive = false;
             ai.Step(Dt);
             t.Check(ai.Units.Count == 0, "убитый больше не в списке");
-            var b = new FakePolice(rng, "police") { Position = new V3(-10, 0, 0) };
+            var b = new FakePolice(rng, "police") { Position = new Vec3(-10, 0, 0) };
             var ub = ai.Add(b);
             t.Check(ub.Cover == c2, "освободившееся укрытие снова доступно");
         }
@@ -146,7 +147,7 @@ namespace Kvartal.Actors.AI.Tests
             var rng = new ConstRandom(0.5);
             var ai = Make(rng, out _, out _, out var player);
             ai.Setup(new[] { new FakeCover(5, 0, 0) });
-            var a = new FakePolice(rng, "swat") { Position = new V3(5, 0, 6) };
+            var a = new FakePolice(rng, "swat") { Position = new Vec3(5, 0, 6) };
             var u = ai.Add(a);
             for (int i = 0; i < 300; i++) { ai.Step(Dt); a.Step(Dt); if (u.State == PoliceAI.UnitState.Cover) break; }
             a.State = "down";
@@ -163,7 +164,7 @@ namespace Kvartal.Actors.AI.Tests
             t.Check(a.Shots == shots + 3, "и сразу стреляет очередью (SWAT)");
             t.Near(u.T, 1.25, 1e-9, "время выглядывания SWAT 1,25 с");
             // погибший не реагирует на подъём
-            var b = new FakePolice(rng, "police") { Position = new V3(5, 0, 6) };
+            var b = new FakePolice(rng, "police") { Position = new Vec3(5, 0, 6) };
             var ub = ai.Add(b);
             b.IsAlive = false;
             var stateBefore = ub.State;
@@ -176,8 +177,8 @@ namespace Kvartal.Actors.AI.Tests
             var rng = new ConstRandom(0.0);
             var ai = Make(rng, out _, out _, out _);
             ai.Setup(new[] { new FakeCover(50, 0, 0) });
-            var a = new FakePolice(rng, "police") { Position = new V3(0, 0, 0) };
-            var u = ai.Add(a, new V3(0, 0, 0), 20.0);
+            var a = new FakePolice(rng, "police") { Position = new Vec3(0, 0, 0) };
+            var u = ai.Add(a, new Vec3(0, 0, 0), 20.0);
             t.Check(u.Cover == null, "укрытие дальше предела не рассматривается");
             t.Near(a.LastCoverPoint.X, 0.0, 1e-6, "без укрытия бежит к исходной точке");
             t.Check(u.Reloc == 1e9, "с пределом перебежки отключены");
