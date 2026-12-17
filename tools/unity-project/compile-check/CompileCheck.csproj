@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Проверка, что Unity-код компилируется, без Unity: настоящее API UnityEngine 2021.3 из NuGet (UnityEngine.Modules)
+    плюс заглушки UnityEditor только для того, что используют наши Editor-скрипты (EditorStubs.cs).
+    Заглушки отражают наши предположения, а не настоящий UnityEditor: проверяются имена, типы, локальные переменные.
+    Ожидаемо 4 ошибки про FrameTiming.cpuMainThreadFrameTime и cpuRenderThreadFrameTime: поля есть в Unity 6, в 2021.3 нет.
+    Запуск: dotnet build tools/unity-project/compile-check/CompileCheck.csproj
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Bench/Runtime/*.cs" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Bench/Editor/*.cs" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Bootstrap/*.cs" />
+    <Compile Include="EditorStubs.cs" />
+  </ItemGroup>
+</Project>
