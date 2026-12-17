@@ -50,6 +50,46 @@ func _sample(track: Array, t: float) -> Array:
 
 func _q(q: Quaternion) -> Array: return [q.x, q.y, q.z, q.w]
 
+const SEAT_BONES := ["Pelvis", "L Thigh", "L Calf", "L Foot", "L UpperArm", "L Forearm", "L Hand", "L Finger2",
+	"R Thigh", "R Calf", "R Foot", "R UpperArm", "R Forearm", "R Hand", "R Finger2"]
+
+## Поза покоя костей посадки модели: родитель, начало и поворот в пространстве скелета.
+func _rest(sk: Skeleton3D) -> Dictionary:
+	var out := {}
+	for b in SEAT_BONES:
+		var i := sk.find_bone("Bip01 " + b)
+		var g := sk.get_bone_global_rest(i)
+		var par := sk.get_bone_parent(i)
+		out[b] = {"parent": sk.get_bone_name(par).trim_prefix("Bip01 ") if par >= 0 else "", "origin": _v(g.origin), "rot": _q(g.basis.get_rotation_quaternion())}
+	return out
+
+## Поза посадки после build(): глобальные повороты костей в пространстве скелета и преобразование скелета в мир.
+func _seat_pose(seat: Dictionary, i: int, id: String) -> Dictionary:
+	var sk: Skeleton3D = seat.sk
+	var rot := {}
+	# build() кончается animate(0.0): спина и голова уже качнулись. Поза посадки считается без качания: возвращаем исходные повороты.
+	var spine_now := sk.get_bone_pose_rotation(seat.spine)
+	var head_now := sk.get_bone_pose_rotation(seat.head)
+	sk.set_bone_pose_rotation(seat.spine, seat.chest)
+	sk.set_bone_pose_rotation(seat.head, seat.base)
+	for b in SEAT_BONES:
+		var j := sk.find_bone("Bip01 " + b)
+		rot[b] = _q(sk.get_bone_global_pose(j).basis.get_rotation_quaternion())
+	sk.set_bone_pose_rotation(seat.spine, spine_now)
+	sk.set_bone_pose_rotation(seat.head, head_now)
+	var xf := sk.global_transform
+	return {"n": i, "model": id, "stature": seat.stature, "number": seat.number, "chair": _v(seat.chair.global_position), "lean": seat.lean,
+		"sk_origin": _v(xf.origin), "sk_x": _v(xf.basis.x), "sk_y": _v(xf.basis.y), "sk_z": _v(xf.basis.z), "rot": rot}
+
+func _seat_poses(a: Node, idxs: Array, rests: Dictionary) -> Array:
+	var res := []
+	for i in idxs:
+		var seat: Dictionary = a._all[i]
+		var id := String(seat.node.scene_file_path).get_file().get_basename()
+		if not rests.has(id): rests[id] = _rest(seat.sk)
+		res.append(_seat_pose(seat, i, id))
+	return res
+
 ## Поза головы и спины сидящего: входы формулы и результат настоящего animate().
 func _heads(a: Node, idxs: Array, plan: Array, free: bool) -> Array:
 	var res := []
@@ -123,6 +163,8 @@ func _ready() -> void:
 	for i in a1._all.size(): people.append(_person(i, a1._all[i], false))
 	doc["prologue"] = {"counts": a1.room_counts(), "total": a1.total_count(), "seats203": a1.seats.size(), "people": people}
 	var plan1 := [{"dt": 0.5}, {"dt": 1.2}, {"dt": 2.3}, {"dt": 0.25, "cue": true}, {"dt": 0.3}, {"dt": 0.6}, {"dt": 1.4}]
+	var rests := {}
+	doc["seat_prologue"] = _seat_poses(a1, [0, 2, 3, 10, 40, 73], rests)
 	doc["heads_prologue"] = _heads(a1, [0, 2, 10, 40, 73], plan1, false)
 	a1.free()
 	var a2 := await _build(school, true)
@@ -130,6 +172,8 @@ func _ready() -> void:
 	for i in a2._all.size(): people.append(_person(i, a2._all[i], true))
 	doc["free"] = {"counts": a2.room_counts(), "total": a2.total_count(), "people": people}
 	var plan2 := [{"dt": 0.7}, {"dt": 0.4, "visit": Vector3(-3.0, 4.35, 9.5)}, {"dt": 0.2}, {"dt": 0.5}, {"dt": 1.0}, {"dt": 0.3, "visit": Vector3(-25.0, 0.6, 9.0)}, {"dt": 0.9}]
+	doc["seat_free"] = _seat_poses(a2, [0, 1, 5, 20, 30, 100, 150, 171], rests)
+	doc["rests"] = rests
 	doc["heads_free"] = _heads(a2, [1, 5, 20, 30], plan2, true)
 	a2.free()
 	var waves := []

@@ -6,6 +6,11 @@
     <RootNamespace>Kvartal.Crowd</RootNamespace>
     <AssemblyName>Kvartal.Crowd</AssemblyName>
     <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Исходники лежат в Assets (их видит Unity через Kvartal.Crowd.asmdef), здесь они только собираются и проверяются dotnet test -->
+    <Compile Include="../Kvartal01/Assets/Kvartal/Actors/Crowd/Logic/**/*.cs" />
+  </ItemGroup>
 </Project>
