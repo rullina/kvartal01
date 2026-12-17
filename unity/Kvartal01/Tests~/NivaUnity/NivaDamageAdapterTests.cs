@@ -226,6 +226,24 @@ namespace Kvartal.Vehicles.Niva.Tests
         }
 
         [Fact]
+        public void Rebind_clears_old_debris_and_restores_the_previous_vehicle()
+        {
+            var (host, _, _, bumper, _, _, _, _) = CreateFixture();
+            GameObject debris = null;
+            host.OnDebrisSpawned += (_, go) => debris = go;
+            host.ApplyImpactUnity(new Vector3(0f, 0.45f, 1.85f), new Vector3(0f, 0f, -1f), impulse: 16000.0);
+            Assert.NotNull(debris);
+            Assert.False(bumper.Visible);
+
+            host.Bind(new NivaRig());
+
+            Assert.True(debris.IsDestroyed);
+            Assert.True(bumper.Visible);
+            Assert.Equal(0, host.ActiveDebrisCount);
+            Assert.Equal(1, host.FreedDebrisTotal);
+        }
+
+        [Fact]
         public void AutoBind_hinge_rattle_open_tailgate_and_debris_hook_work()
         {
             var shellGo = new GameObject("Shell");

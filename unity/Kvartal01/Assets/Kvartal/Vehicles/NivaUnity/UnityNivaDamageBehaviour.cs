@@ -49,6 +49,8 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
         public void Bind(NivaRig rig, MountSet mounts = null, INivaEffectsSink effectsSink = null)
         {
             if (rig == null) throw new ArgumentNullException(nameof(rig));
+            ResetAll();
+            ClearDebris();
             _rig = rig;
             Mounts = mounts ?? new MountSet();
             EffectsSink = effectsSink;
@@ -100,6 +102,8 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
             StepPhysics(Time.fixedDeltaTime, speed);
         }
 
+        void OnDestroy() => ClearDebris();
+
         public object SpawnDebris(string part, Xf world, NumVec3 normal, double severity, double mass)
         {
             var go = new GameObject("NivaDebris_" + (part ?? "part"));
@@ -137,12 +141,17 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
 
         public void FreeDebris(object handle)
         {
-            if (handle is GameObject go)
-            {
-                _activeDebris.Remove(go);
+            if (!(handle is GameObject go) || !_activeDebris.Remove(go)) return;
+            Destroy(go);
+            FreedDebrisTotal++;
+        }
+
+        void ClearDebris()
+        {
+            foreach (GameObject go in _activeDebris)
                 Destroy(go);
-                FreedDebrisTotal++;
-            }
+            FreedDebrisTotal += _activeDebris.Count;
+            _activeDebris.Clear();
         }
 
         public void SpawnGlassShards(NumVec3 world)

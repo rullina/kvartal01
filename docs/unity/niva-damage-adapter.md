@@ -12,10 +12,13 @@
 - **`UnityNivaParts.cs`**:
   - `UnityNivaPart` (`INivaPart`), `UnityNivaPanelPart` (единая реализация `IPanelPart`, `IMovablePart`, `IHingePart` — один и тот же объект кладётся в `Panels` и `Movables` для бамперов, как требует `docs/unity/niva-damage-port.md`), `UnityNivaGlassPart` (`IGlassPart` с переключением `Original` / `Cracked` / `Laminated`), `UnityNivaMountPart` (`IMountPart` для фар/фонарей/номеров);
   - `UnityNivaRigHelper.BuildPanelSetup`: читает `Mesh.vertices` и `Mesh.colors32` (заполняя белым, если цветов нет), строит `PanelSurface` и регистрирует `Mesh` для обратной заливки в `IPanelPart.Upload` (`SetVertices`, `SetColors`, `RecalculateNormals`, `RecalculateBounds`).
+  - `UnityNivaRigHelper.AutoBindFromMap` связывает детали по именам в `NivaRig`. Передайте через `surfaceProvider` читаемые экземпляры мешей для деформируемых панелей.
 - **`UnityNivaDamageBehaviour.cs`** — `MonoBehaviour`, реализующий `INivaHost` и `ISparkSink`:
   - связывает `NivaDamage`, `NivaEffects`, `MountSet` и `INivaEffectsSink`;
   - принимает удары в координатах Unity (`ApplyImpactUnity`), пробой подвески (`OnBottomedUnity`), физический шаг (`StepPhysics` / `FixedUpdate`), сброс (`ResetAll`);
-  - спавнит и освобождает физические обломки (`Rigidbody` + `BoxCollider` на слое `Kvartal.Debris`, лимит 8 шт., TTL 6 с).
+  - создаёт и освобождает физические обломки (`Rigidbody` + `BoxCollider` на слое `Kvartal.Debris`, лимит 8 шт., TTL 6 с). Подпишитесь на `OnDebrisSpawned`, чтобы добавить к обломку модель и перенести номер. Повторный `Bind` сбрасывает состояние прежней машины, уничтожение компонента освобождает оставшиеся обломки.
+
+В префабе свяжите события контактов шасси с `ApplyImpactUnity`, подключите `INivaEffectsSink` и проверьте размеры коллайдеров оторванных деталей в разных ориентациях. Размер `BoxCollider` берётся из габаритов `Renderer.bounds`, заданных в мировых осях.
 
 ## Ограничения проверки
 
