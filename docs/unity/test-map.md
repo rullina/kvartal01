@@ -13,7 +13,7 @@
 - Зависит от: `Kvartal.Parity` (раннер) и общих контрактов из U-00. Устройства ввода и звук в тестах не нужны; всё, что требует слуха, остаётся ручным (раздел «Что нельзя поймать числами»).
 - Smoke — строки, которые Godot-CI гоняет на каждом PR (`tools/ci-smoke.sh`); их Unity-эквиваленты входят в smoke-job U-91.
 
-## Основной набор (`tools/regression.sh`, 45 строк)
+## Основной набор (`tools/regression.sh`, 46 строк)
 
 | № | Smoke | Ожидаемая строка в логе | Аргументы Godot | Unity-тест | Задача | Вид | Что проверяет / перенос | Статус |
 |---|---|---|---|---|---|---|---|---|
@@ -50,11 +50,11 @@
 | R31 |  | `[handover] failures=0` | `tests/handover.tscn -- --nomouse` | `Kvartal.Yarik.Tests.HandoverTests` | U-82 | PlayMode | передача винтовки Яриком на крыше | не написано |
 | R32 |  | `[prone] failures=0` | `tests/prone.tscn -- --nomouse` | `Kvartal.Core.Tests.ProneTests` | U-11 | PlayMode | лёжа: низкая капсула, глаза у земли, медленный ход; под низким потолком не встать | не написано |
 | R33 |  | `[step_up] failures=0` | `tests/step_up.tscn -- --nomouse` | `Kvartal.Core.Tests.StepUpTests` | U-11 | PlayMode | автоподъём до 0,3 м, выше не проходит | не написано |
-| R34 |  | `[footsteps] failures=0` | `tests/footsteps.tscn -- --nomouse` | `Kvartal.Sound.Tests.FootstepsTests` | U-72 | PlayMode | покрытия: трава/металл/вода звучат иначе, школа/асфальт на boot0/1 (слух не проверяется) | не написано |
+| R34 |  | `[footsteps] failures=0` | `tests/footsteps.tscn -- --nomouse` | `Kvartal.Sound.Tests.FootstepsTests` | U-72 | PlayMode | покрытия: трава/металл/вода звучат иначе, школа/асфальт на boot0/1 (слух не проверяется). Логика выбора записи уже портирована и сверена с Godot: `Kvartal.SoundDsp.Tests.WorldTests.FootstepsMatchGodot` (U-72) | не написано |
 | R35 |  | `[integration] failures=0` | `tests/integration.tscn -- --nomouse` | `Kvartal.Story.Tests.IntegrationTests` | U-83 | PlayMode | сквозная проверка: подбор винтовки, F9, песочница, оружие | не написано |
 | R36 |  | `[weapon_fx] failures=0` | `tests/weapon_fx.tscn -- --nomouse` | `Kvartal.Weapons.Tests.WeaponFxTests` | U-40 | PlayMode | гильзы, дым, затвор, отдача камеры у винтовки, пулемёта, РПГ | не написано |
 | R37 |  | `[ads_sens] failures=0` | `--script tests/ads_sens.gd` | `Kvartal.Core.Tests.AdsSensTests` | U-40 | EditMode | множитель чувствительности = tan(FOV/2) / tan(31°), числа те же | не написано |
-| R38 |  | `[hit_feedback] failures=0` | `tests/hit_feedback.tscn -- --nomouse` | `Kvartal.Core.Tests.HitFeedbackTests` | U-12 | PlayMode | зоны попадание/голова/убийство, звуки не пустые и без клиппинга | не написано |
+| R38 |  | `[hit_feedback] failures=0` | `tests/hit_feedback.tscn -- --nomouse` | `Kvartal.Core.Tests.HitFeedbackTests` | U-12 | PlayMode | зоны попадание/голова/убийство, звуки не пустые и без клиппинга. Синтез сигналов сверен с Godot: `Kvartal.SoundDsp.Tests.WorldTests.HitCuesMatchGodot` (U-71) | не написано |
 | R39 |  | `[ammo] failures=0` | `tests/ammo.tscn -- --nomouse` | `Kvartal.Weapons.Tests.AmmoTests` | U-40 | PlayMode | магазин, запас, R, автоперезарядка, щелчок, отмена при смене оружия | не написано |
 | R40 |  | `[body] failures=0` | `tests/body.tscn -- --nomouse` | `Kvartal.Weapons.Tests.PlayerBodyTests` | U-41 | PlayMode | тело игрока: анимации, присед, лёжа, скрытие в люке | не написано |
 | R41 |  | `[check] OK cut timer cancelled` | `tests/integration.tscn -- --cut --nomouse` | `Kvartal.Story.Tests.CutTimerCancelTests` | U-83 | PlayMode | `--cut`: F9 прерывает выбор, таймер катсцены отменён | не написано |
@@ -62,6 +62,7 @@
 | R43 |  | `phase=wave2` | `-- --give --police --wave2 --stat --quit=1200` | `Kvartal.Story.Tests.Wave2PhaseTests` | U-83 | PlayMode | `--give --police --wave2`: фаза wave2 за 1200 кадров | не написано |
 | R44 |  | `[story] wave1` | `-- --give --police --stat --quit=600` | `Kvartal.Story.Tests.Wave1PhaseTests` | U-83 | PlayMode | `--give --police`: фаза wave1 за 600 кадров | не написано |
 | R45 |  | `[story] heli2` | `-- --finale --crash --stat --quit=2650` | `Kvartal.Story.Tests.Heli2PhaseTests` | U-83 | PlayMode | `--finale --crash`: фаза heli2 за 2650 кадров | не написано |
+| R46 |  | `[ballistics_vectors] failures=0` | `--fixed-fps 60 tests/ballistics_vectors.tscn` | `Kvartal.Core.Tests.BallisticsVectorsTests` | U-12 | Numbers | сверка тест-векторов баллистики и урона с Godot (`tests/vectors/ballistics.json`); номер R46 присвоен по порядку добавления, в `regression.sh` строка стоит выше. Тесты на dotnet уже есть: `unity/tests/Kvartal.Core.Tests` | частично: C#-порт со сверкой слит, Unity-тест не написан |
 
 ## Только в быстром наборе (`tools/ci-smoke.sh`, нет в `regression.sh`)
 
@@ -73,7 +74,7 @@
 | S02 | да | `[school_fire] failures=0` | `tests/school_fire.tscn` | `Kvartal.Fire.Tests.SchoolFireTests` | U-24 | PlayMode | пожар в школе: перенос огня, повреждения, дым | не написано |
 | S03 | да | `[verify] failures=0` | `tests/fire_verify.tscn` | `Kvartal.Fire.Tests.FireVerifyTests` | U-24 | PlayMode | повторный запуск, окна с двух сторон, защищённые путь и лестницы | не написано |
 
-Итого: 45 строк основного набора, из них 9 входят в smoke, плюс 3 строки только smoke = **12 строк smoke**, **48 строк всего**.
+Итого: 46 строк основного набора, из них 9 входят в smoke, плюс 3 строки только smoke = **12 строк smoke**, **49 строк всего**.
 
 ## Что нельзя поймать числами (остаётся ручной проверкой владельца)
 

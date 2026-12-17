@@ -52,6 +52,18 @@ cd unity && dotnet test Kvartal.Story.Tests
 cd unity/Kvartal01/Tests~/CoreState && dotnet test
 ```
 
+### Kvartal.Story/Arrival (задача U-81)
+
+Порт последовательности вступления «Нива» из `scripts/arrival/{prologue,lines,cases}.gd` без узлов: `unity/Kvartal.Story/Arrival/`. Описание и что остаётся адаптеру: [docs/unity/prologue-port.md](../docs/unity/prologue-port.md).
+
+| C# | Godot | Что |
+|---|---|---|
+| `PrologueFlow` | `prologue.gd` | такты DRIVE → PARK → BOOT → LIFT → ROOM → REPLY → EVAC → HATCH → CLIMB → RADIO → LIVE → LATER, ручные и по часам переходы, R и F2, окна реплик, субтитры, тексты подсказок, события звука и сцены |
+| `ArrivalLines`, `Cue` | `lines.gd` | 21 реплика без изменений текста и подачи |
+| `CaseLift` | `cases.gd.lift` | фазы подъёма кофров и звуки `fence`, `land`, `metal` |
+
+Проверка: `cd unity && dotnet test Kvartal.Story.Tests` (`PrologueFlowTests`). Реплики и времена переходов сверяются со снимком Godot `tests/golden/prologue_lines.json` (его снимает `tests/prologue_dump.gd`).
+
 ## Kvartal.Core/Ballistics (задача U-12)
 
 Порт `scripts/ballistics.gd`, `core/damage.gd` и приёма урона из `actor.gd`/`player.gd`. Код в `unity/Kvartal01/Assets/Kvartal/Core/Ballistics/`, тесты в `unity/tests/Kvartal.Core.Tests`, векторы из Godot в `tests/vectors/ballistics.json`. Описание, допуски и список недоделанного: [docs/unity/ballistics-port.md](../docs/unity/ballistics-port.md).
@@ -59,4 +71,13 @@ cd unity/Kvartal01/Tests~/CoreState && dotnet test
 ```
 dotnet test unity/tests/Kvartal.Core.Tests
 godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn   # сверка векторов в игре
+```
+
+## Kvartal.SoundDsp (задачи U-71 и U-72)
+
+Порт логики звука машин, вертолёта, погоды, шагов и сигналов попадания (`scripts/sound/**`) и генератора случайных чисел Godot. Описание и список непортированного: [docs/unity/sound-port.md](../docs/unity/sound-port.md). Векторы из Godot: `tests/vectors/sound.json`.
+
+```
+dotnet test unity/Kvartal.SoundDsp.Tests
+sh tools/unity-sound/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
 ```
