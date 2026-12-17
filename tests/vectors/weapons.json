@@ -930,6 +930,40 @@
 	],
 	"runs": [
 		{
+			"id": "ak_burst",
+			"weapon": "ak",
+			"setup": {
+
+			},
+			"plan": [
+				[
+					90,
+					true
+				],
+				[
+					60,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"reload": true
+					}
+				],
+				[
+					200,
+					false
+				],
+				[
+					20,
+					true
+				],
+				[
+					5,
+					false
+				]
+			],
 			"fields": [
 				"cooldown",
 				"spread",
@@ -5093,11 +5127,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.003826,
+					"rnd_deviation": 0.00461,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004517,
-					"rnd_yaw_delta": 0.001332,
-					"rnd_roll_kick": 0.000944
+					"rnd_pitch_delta": 0.002947,
+					"rnd_yaw_delta": 0.000581,
+					"rnd_roll_kick": 0.000668
 				},
 				{
 					"tick": 7,
@@ -5112,11 +5146,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.006221,
+					"rnd_deviation": 0.006014,
 					"from_player": true,
-					"rnd_pitch_delta": 0.002953,
-					"rnd_yaw_delta": 0.000945,
-					"rnd_roll_kick": -0.000421
+					"rnd_pitch_delta": 0.003257,
+					"rnd_yaw_delta": 0.001062,
+					"rnd_roll_kick": 0.001255
 				},
 				{
 					"tick": 14,
@@ -5131,11 +5165,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.008215,
+					"rnd_deviation": 0.008498,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004735,
-					"rnd_yaw_delta": 0.001301,
-					"rnd_roll_kick": -0.001137
+					"rnd_pitch_delta": 0.004151,
+					"rnd_yaw_delta": -0.001275,
+					"rnd_roll_kick": -0.000624
 				},
 				{
 					"tick": 21,
@@ -5150,11 +5184,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": true,
-					"rnd_deviation": 0.003352,
+					"rnd_deviation": 0.009404,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00442,
-					"rnd_yaw_delta": -0.0001,
-					"rnd_roll_kick": 0.00052
+					"rnd_pitch_delta": 0.005132,
+					"rnd_yaw_delta": 0.000581,
+					"rnd_roll_kick": 0.000876
 				},
 				{
 					"tick": 28,
@@ -5169,11 +5203,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.003209,
+					"rnd_deviation": 0.014356,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004195,
-					"rnd_yaw_delta": 0.001056,
-					"rnd_roll_kick": 0.001731
+					"rnd_pitch_delta": 0.003025,
+					"rnd_yaw_delta": -0.000067,
+					"rnd_roll_kick": 0.001962
 				},
 				{
 					"tick": 35,
@@ -5188,11 +5222,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.012408,
+					"rnd_deviation": 0.00949,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003532,
-					"rnd_yaw_delta": -0.000568,
-					"rnd_roll_kick": -0.000543
+					"rnd_pitch_delta": 0.003231,
+					"rnd_yaw_delta": -0.000325,
+					"rnd_roll_kick": -0.000865
 				},
 				{
 					"tick": 42,
@@ -5207,11 +5241,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.014413,
+					"rnd_deviation": 0.009002,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004377,
-					"rnd_yaw_delta": 0.000256,
-					"rnd_roll_kick": -0.001679
+					"rnd_pitch_delta": 0.005173,
+					"rnd_yaw_delta": -0.000225,
+					"rnd_roll_kick": 0.001324
 				},
 				{
 					"tick": 49,
@@ -5226,11 +5260,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": true,
-					"rnd_deviation": 0.008884,
+					"rnd_deviation": 0.015294,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005358,
-					"rnd_yaw_delta": -0.001177,
-					"rnd_roll_kick": -0.002435
+					"rnd_pitch_delta": 0.003651,
+					"rnd_yaw_delta": 0.000734,
+					"rnd_roll_kick": 0.002414
 				},
 				{
 					"tick": 56,
@@ -5245,11 +5279,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.01642,
+					"rnd_deviation": 0.01895,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003524,
-					"rnd_yaw_delta": -0.000693,
-					"rnd_roll_kick": -0.00205
+					"rnd_pitch_delta": 0.003362,
+					"rnd_yaw_delta": 0.00011,
+					"rnd_roll_kick": -0.000497
 				},
 				{
 					"tick": 63,
@@ -5264,11 +5298,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.002783,
+					"rnd_deviation": 0.015102,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003705,
-					"rnd_yaw_delta": 0.000502,
-					"rnd_roll_kick": 0.000507
+					"rnd_pitch_delta": 0.00525,
+					"rnd_yaw_delta": 0.001201,
+					"rnd_roll_kick": 0.001696
 				},
 				{
 					"tick": 70,
@@ -5283,11 +5317,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.020621,
+					"rnd_deviation": 0.027077,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004853,
-					"rnd_yaw_delta": 0.000361,
-					"rnd_roll_kick": 0.002239
+					"rnd_pitch_delta": 0.004535,
+					"rnd_yaw_delta": 0.001297,
+					"rnd_roll_kick": -0.000728
 				},
 				{
 					"tick": 77,
@@ -5302,11 +5336,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": true,
-					"rnd_deviation": 0.014382,
+					"rnd_deviation": 0.02952,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005162,
-					"rnd_yaw_delta": 0.000455,
-					"rnd_roll_kick": 0.002673
+					"rnd_pitch_delta": 0.004539,
+					"rnd_yaw_delta": 0.001231,
+					"rnd_roll_kick": 0.001496
 				},
 				{
 					"tick": 84,
@@ -5321,11 +5355,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.03228,
+					"rnd_deviation": 0.009686,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00368,
-					"rnd_yaw_delta": -0.000375,
-					"rnd_roll_kick": -0.000816
+					"rnd_pitch_delta": 0.003815,
+					"rnd_yaw_delta": -0.0007,
+					"rnd_roll_kick": -0.001603
 				},
 				{
 					"tick": 351,
@@ -5340,11 +5374,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.004995,
+					"rnd_deviation": 0.004386,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003575,
-					"rnd_yaw_delta": 0.000041,
-					"rnd_roll_kick": 0.001099
+					"rnd_pitch_delta": 0.003156,
+					"rnd_yaw_delta": 0.000902,
+					"rnd_roll_kick": 0.000971
 				},
 				{
 					"tick": 358,
@@ -5359,11 +5393,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.006059,
+					"rnd_deviation": 0.007808,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003884,
-					"rnd_yaw_delta": -0.000361,
-					"rnd_roll_kick": 0.001609
+					"rnd_pitch_delta": 0.003424,
+					"rnd_yaw_delta": -0.001369,
+					"rnd_roll_kick": -0.000403
 				},
 				{
 					"tick": 365,
@@ -5378,17 +5412,32 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": true,
-					"rnd_deviation": 0.005825,
+					"rnd_deviation": 0.009081,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003696,
-					"rnd_yaw_delta": -0.001073,
-					"rnd_roll_kick": -0.000806
+					"rnd_pitch_delta": 0.003836,
+					"rnd_yaw_delta": -0.000552,
+					"rnd_roll_kick": 0.000897
 				}
 			],
-			"id": "ak_burst",
 			"ammo_length": 2.436467
 		},
 		{
+			"id": "ak_crouch_zoom",
+			"weapon": "ak",
+			"setup": {
+				"crouch": 1.0,
+				"zoom": 1.0
+			},
+			"plan": [
+				[
+					40,
+					true
+				],
+				[
+					30,
+					false
+				]
+			],
 			"fields": [
 				"cooldown",
 				"spread",
@@ -6186,11 +6235,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.001115,
+					"rnd_deviation": 0.001656,
 					"from_player": true,
-					"rnd_pitch_delta": 0.002825,
-					"rnd_yaw_delta": -0.000552,
-					"rnd_roll_kick": 0.001064
+					"rnd_pitch_delta": 0.002157,
+					"rnd_yaw_delta": -0.00078,
+					"rnd_roll_kick": -0.00082
 				},
 				{
 					"tick": 7,
@@ -6205,11 +6254,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.00283,
+					"rnd_deviation": 0.002194,
 					"from_player": true,
-					"rnd_pitch_delta": 0.002594,
-					"rnd_yaw_delta": 0.001346,
-					"rnd_roll_kick": -0.000663
+					"rnd_pitch_delta": 0.002733,
+					"rnd_yaw_delta": -0.000151,
+					"rnd_roll_kick": 0.000803
 				},
 				{
 					"tick": 14,
@@ -6224,11 +6273,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.000609,
+					"rnd_deviation": 0.003027,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00208,
-					"rnd_yaw_delta": 0.001265,
-					"rnd_roll_kick": -0.001152
+					"rnd_pitch_delta": 0.002673,
+					"rnd_yaw_delta": -0.000018,
+					"rnd_roll_kick": 0.001249
 				},
 				{
 					"tick": 21,
@@ -6243,11 +6292,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": true,
-					"rnd_deviation": 0.00256,
+					"rnd_deviation": 0.002478,
 					"from_player": true,
-					"rnd_pitch_delta": 0.002667,
-					"rnd_yaw_delta": -0.001064,
-					"rnd_roll_kick": -0.001294
+					"rnd_pitch_delta": 0.003163,
+					"rnd_yaw_delta": -0.000128,
+					"rnd_roll_kick": 0.001498
 				},
 				{
 					"tick": 28,
@@ -6262,11 +6311,11 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.001068,
+					"rnd_deviation": 0.005011,
 					"from_player": true,
-					"rnd_pitch_delta": 0.002841,
-					"rnd_yaw_delta": 0.000212,
-					"rnd_roll_kick": -0.0016
+					"rnd_pitch_delta": 0.003217,
+					"rnd_yaw_delta": 0.000573,
+					"rnd_roll_kick": -0.000726
 				},
 				{
 					"tick": 35,
@@ -6281,18 +6330,35 @@
 					"damage": 45.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.001896,
+					"rnd_deviation": 0.004666,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003085,
-					"rnd_yaw_delta": 0.00129,
-					"rnd_roll_kick": -0.002083
+					"rnd_pitch_delta": 0.003318,
+					"rnd_yaw_delta": -0.000044,
+					"rnd_roll_kick": -0.001562
 				}
 			],
-			"id": "ak_crouch_zoom",
-			"crouch": 1.0,
-			"zoom": 1.0
+			"ammo_length": 0.0
 		},
 		{
+			"id": "ak_auto_reload",
+			"weapon": "ak",
+			"setup": {
+				"mag": 0,
+				"reserve": 20
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					300,
+					false
+				]
+			],
 			"fields": [
 				"cooldown",
 				"spread",
@@ -9618,10 +9684,50 @@
 				]
 			],
 			"shots": [],
-			"id": "ak_auto_reload",
 			"ammo_length": 3.218467
 		},
 		{
+			"id": "ak_dry",
+			"weapon": "ak",
+			"setup": {
+				"mag": 0,
+				"reserve": 0
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					10,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					40,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"reload": true
+					}
+				],
+				[
+					5,
+					false
+				]
+			],
 			"fields": [
 				"cooldown",
 				"spread",
@@ -10274,9 +10380,55 @@
 				]
 			],
 			"shots": [],
-			"id": "ak_dry"
+			"ammo_length": 0.0
 		},
 		{
+			"id": "ak_holster",
+			"weapon": "ak",
+			"setup": {
+				"mag": 10,
+				"reserve": 50
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"reload": true
+					}
+				],
+				[
+					10,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"holster": true
+					}
+				],
+				[
+					2,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"draw_t": 0.0,
+						"mag": 5,
+						"trigger": true
+					}
+				],
+				[
+					40,
+					false,
+					{
+
+					}
+				]
+			],
 			"fields": [
 				"cooldown",
 				"spread",
@@ -10409,150 +10561,1039 @@
 					0.183333,
 					0,
 					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					10,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					10,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					10,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.043333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.086667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.13
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.173333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.216667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.26
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.303333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.346667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.39
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.433333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.476667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.52
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.563333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.606667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.65
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.693333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.736667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.78
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.823333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.866667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.91
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.953333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					0.996667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					5,
+					50,
+					-1.0,
+					0,
+					1.0
 				]
 			],
 			"shots": [],
-			"after_holster": [
-				10,
-				50,
-				-1.0
-			],
-			"draw_probe": {
-				"fields": [
-					"draw_t",
-					"ammo:t"
-				],
-				"rows": [
-					[
-						0.043333,
-						-1.0
-					],
-					[
-						0.086667,
-						-1.0
-					],
-					[
-						0.13,
-						-1.0
-					],
-					[
-						0.173333,
-						-1.0
-					],
-					[
-						0.216667,
-						-1.0
-					],
-					[
-						0.26,
-						-1.0
-					],
-					[
-						0.303333,
-						-1.0
-					],
-					[
-						0.346667,
-						-1.0
-					],
-					[
-						0.39,
-						-1.0
-					],
-					[
-						0.433333,
-						-1.0
-					],
-					[
-						0.476667,
-						-1.0
-					],
-					[
-						0.52,
-						-1.0
-					],
-					[
-						0.563333,
-						-1.0
-					],
-					[
-						0.606667,
-						-1.0
-					],
-					[
-						0.65,
-						-1.0
-					],
-					[
-						0.693333,
-						-1.0
-					],
-					[
-						0.736667,
-						-1.0
-					],
-					[
-						0.78,
-						-1.0
-					],
-					[
-						0.823333,
-						-1.0
-					],
-					[
-						0.866667,
-						-1.0
-					],
-					[
-						0.91,
-						-1.0
-					],
-					[
-						0.953333,
-						-1.0
-					],
-					[
-						0.996667,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					],
-					[
-						1.0,
-						-1.0
-					]
-				],
-				"shots": []
-			},
-			"id": "ak_holster"
+			"ammo_length": 2.436467
 		},
 		{
+			"id": "ak_draw",
+			"weapon": "ak",
+			"setup": {
+				"draw_t": 0.0
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					30,
+					true
+				]
+			],
+			"fields": [
+				"cooldown",
+				"spread",
+				"kick",
+				"view_pitch_kick",
+				"ammo:mag",
+				"ammo:reserve",
+				"ammo:t",
+				"shots",
+				"draw_t"
+			],
+			"rows": [
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.043333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.086667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.13
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.173333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.216667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.26
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.303333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.346667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.39
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.433333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.476667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.52
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.563333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.606667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.65
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.693333
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.736667
+				],
+				[
+					0.0,
+					0.0,
+					0.0,
+					0.0,
+					30,
+					240,
+					-1.0,
+					0,
+					0.78
+				],
+				[
+					0.083333,
+					0.0022,
+					0.316756,
+					0.000846,
+					29,
+					240,
+					-1.0,
+					1,
+					0.823333
+				],
+				[
+					0.066667,
+					0.0022,
+					0.250836,
+					0.000717,
+					29,
+					240,
+					-1.0,
+					1,
+					0.866667
+				],
+				[
+					0.05,
+					0.0022,
+					0.198634,
+					0.000607,
+					29,
+					240,
+					-1.0,
+					1,
+					0.91
+				],
+				[
+					0.033333,
+					0.0022,
+					0.157296,
+					0.000513,
+					29,
+					240,
+					-1.0,
+					1,
+					0.953333
+				],
+				[
+					0.016667,
+					0.0022,
+					0.124561,
+					0.000435,
+					29,
+					240,
+					-1.0,
+					1,
+					0.996667
+				],
+				[
+					0.0,
+					0.0022,
+					0.098639,
+					0.000368,
+					29,
+					240,
+					-1.0,
+					1,
+					1.0
+				],
+				[
+					0.0,
+					0.0022,
+					0.078111,
+					0.000311,
+					29,
+					240,
+					-1.0,
+					1,
+					1.0
+				],
+				[
+					0.083333,
+					0.0044,
+					0.378611,
+					0.00111,
+					28,
+					240,
+					-1.0,
+					2,
+					1.0
+				],
+				[
+					0.066667,
+					0.0044,
+					0.299818,
+					0.00094,
+					28,
+					240,
+					-1.0,
+					2,
+					1.0
+				],
+				[
+					0.05,
+					0.0044,
+					0.237423,
+					0.000795,
+					28,
+					240,
+					-1.0,
+					2,
+					1.0
+				],
+				[
+					0.033333,
+					0.0044,
+					0.188013,
+					0.000673,
+					28,
+					240,
+					-1.0,
+					2,
+					1.0
+				],
+				[
+					0.016667,
+					0.0044,
+					0.148885,
+					0.00057,
+					28,
+					240,
+					-1.0,
+					2,
+					1.0
+				],
+				[
+					0.0,
+					0.0044,
+					0.117901,
+					0.000482,
+					28,
+					240,
+					-1.0,
+					2,
+					1.0
+				]
+			],
+			"shots": [
+				{
+					"tick": 18,
+					"origin": [
+						0.0,
+						1.54,
+						0.0
+					],
+					"speed": 240.0,
+					"gravity": 9.8,
+					"drag": 0.1,
+					"damage": 45.0,
+					"source": "rifle",
+					"tracer": false,
+					"rnd_deviation": 0.004402,
+					"from_player": true,
+					"rnd_pitch_delta": 0.004077,
+					"rnd_yaw_delta": -0.001053,
+					"rnd_roll_kick": 0.000785
+				},
+				{
+					"tick": 25,
+					"origin": [
+						0.0,
+						1.54,
+						0.0
+					],
+					"speed": 240.0,
+					"gravity": 9.8,
+					"drag": 0.1,
+					"damage": 45.0,
+					"source": "rifle",
+					"tracer": false,
+					"rnd_deviation": 0.003294,
+					"from_player": true,
+					"rnd_pitch_delta": 0.003055,
+					"rnd_yaw_delta": -0.000985,
+					"rnd_roll_kick": -0.000776
+				}
+			],
+			"ammo_length": 0.0
+		},
+		{
+			"id": "pm_taps",
+			"weapon": "pm",
+			"setup": {
+
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					4,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"reload": true
+					}
+				],
+				[
+					200,
+					false
+				]
+			],
 			"fields": [
 				"delay",
 				"kick",
@@ -12837,11 +13878,11 @@
 					"damage": 30.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.003543,
+					"rnd_deviation": 0.005692,
 					"from_player": true,
 					"rnd_pitch_delta": 0.006,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.003672
+					"rnd_roll_kick": -0.006608
 				},
 				{
 					"tick": 15,
@@ -12856,11 +13897,11 @@
 					"damage": 30.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.002569,
+					"rnd_deviation": 0.007853,
 					"from_player": true,
 					"rnd_pitch_delta": 0.006,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.005807
+					"rnd_roll_kick": 0.004734
 				},
 				{
 					"tick": 30,
@@ -12875,11 +13916,11 @@
 					"damage": 30.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.004223,
+					"rnd_deviation": 0.007525,
 					"from_player": true,
 					"rnd_pitch_delta": 0.006,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.00554
+					"rnd_roll_kick": 0.00604
 				},
 				{
 					"tick": 45,
@@ -12894,17 +13935,47 @@
 					"damage": 30.0,
 					"source": "rifle",
 					"tracer": false,
-					"rnd_deviation": 0.0073,
+					"rnd_deviation": 0.003951,
 					"from_player": true,
 					"rnd_pitch_delta": 0.006,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.005332
+					"rnd_roll_kick": 0.005339
 				}
 			],
-			"id": "pm_taps",
 			"ammo_length": 1.211333
 		},
 		{
+			"id": "pm_dry",
+			"weapon": "pm",
+			"setup": {
+				"zoom": 1.0,
+				"mag": 0,
+				"reserve": 0
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					30,
+					false
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					3,
+					false
+				]
+			],
 			"fields": [
 				"delay",
 				"kick",
@@ -13232,10 +14303,28 @@
 				]
 			],
 			"shots": [],
-			"id": "pm_dry",
-			"zoom": 1.0
+			"ammo_length": 0.0
 		},
 		{
+			"id": "pm_auto_reload",
+			"weapon": "pm",
+			"setup": {
+				"mag": 0,
+				"reserve": 10
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					200,
+					false
+				]
+			],
 			"fields": [
 				"delay",
 				"kick",
@@ -15057,10 +16146,28 @@
 				]
 			],
 			"shots": [],
-			"id": "pm_auto_reload",
 			"ammo_length": 1.518
 		},
 		{
+			"id": "mg_overheat",
+			"weapon": "mg",
+			"setup": {
+
+			},
+			"plan": [
+				[
+					360,
+					true
+				],
+				[
+					30,
+					false
+				],
+				[
+					400,
+					false
+				]
+			],
 			"fields": [
 				"cooldown",
 				"spread",
@@ -22987,11 +24094,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.001748,
+					"rnd_deviation": 0.003983,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005171,
-					"rnd_yaw_delta": -0.00003,
-					"rnd_roll_kick": -0.001178
+					"rnd_pitch_delta": 0.00476,
+					"rnd_yaw_delta": 0.000305,
+					"rnd_roll_kick": -0.001066
 				},
 				{
 					"tick": 5,
@@ -23006,11 +24113,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.003984,
+					"rnd_deviation": 0.004479,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005536,
-					"rnd_yaw_delta": -0.001491,
-					"rnd_roll_kick": 0.000788
+					"rnd_pitch_delta": 0.006703,
+					"rnd_yaw_delta": -0.000425,
+					"rnd_roll_kick": 0.000418
 				},
 				{
 					"tick": 10,
@@ -23025,11 +24132,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.001733,
+					"rnd_deviation": 0.005902,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006063,
-					"rnd_yaw_delta": 0.000321,
-					"rnd_roll_kick": -0.00119
+					"rnd_pitch_delta": 0.004742,
+					"rnd_yaw_delta": -0.000102,
+					"rnd_roll_kick": -0.000932
 				},
 				{
 					"tick": 15,
@@ -23044,11 +24151,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.005726,
+					"rnd_deviation": 0.002692,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004624,
-					"rnd_yaw_delta": -0.000972,
-					"rnd_roll_kick": 0.000576
+					"rnd_pitch_delta": 0.005964,
+					"rnd_yaw_delta": -0.000291,
+					"rnd_roll_kick": -0.002046
 				},
 				{
 					"tick": 20,
@@ -23063,11 +24170,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.008959,
+					"rnd_deviation": 0.007396,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005045,
-					"rnd_yaw_delta": 0.0009,
-					"rnd_roll_kick": -0.001254
+					"rnd_pitch_delta": 0.005231,
+					"rnd_yaw_delta": -0.000053,
+					"rnd_roll_kick": -0.000024
 				},
 				{
 					"tick": 25,
@@ -23082,11 +24189,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.011716,
+					"rnd_deviation": 0.004878,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005657,
-					"rnd_yaw_delta": 0.000117,
-					"rnd_roll_kick": -0.002166
+					"rnd_pitch_delta": 0.004085,
+					"rnd_yaw_delta": 0.000635,
+					"rnd_roll_kick": 0.001799
 				},
 				{
 					"tick": 29,
@@ -23101,11 +24208,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.006382,
+					"rnd_deviation": 0.012321,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004059,
-					"rnd_yaw_delta": -0.00113,
-					"rnd_roll_kick": 0.000392
+					"rnd_pitch_delta": 0.00375,
+					"rnd_yaw_delta": -0.001231,
+					"rnd_roll_kick": -0.000949
 				},
 				{
 					"tick": 34,
@@ -23120,11 +24227,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.013551,
+					"rnd_deviation": 0.013925,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005337,
-					"rnd_yaw_delta": -0.001317,
-					"rnd_roll_kick": -0.001175
+					"rnd_pitch_delta": 0.00647,
+					"rnd_yaw_delta": -0.000212,
+					"rnd_roll_kick": 0.000865
 				},
 				{
 					"tick": 39,
@@ -23139,11 +24246,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.007731,
+					"rnd_deviation": 0.007326,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005571,
-					"rnd_yaw_delta": -0.001025,
-					"rnd_roll_kick": -0.002397
+					"rnd_pitch_delta": 0.004773,
+					"rnd_yaw_delta": 0.000721,
+					"rnd_roll_kick": -0.001584
 				},
 				{
 					"tick": 44,
@@ -23158,11 +24265,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.015541,
+					"rnd_deviation": 0.012251,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005493,
-					"rnd_yaw_delta": 0.000347,
-					"rnd_roll_kick": 0.000757
+					"rnd_pitch_delta": 0.005201,
+					"rnd_yaw_delta": 0.001667,
+					"rnd_roll_kick": 0.000474
 				},
 				{
 					"tick": 49,
@@ -23177,11 +24284,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.01911,
+					"rnd_deviation": 0.017467,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003762,
-					"rnd_yaw_delta": -0.001342,
-					"rnd_roll_kick": -0.001451
+					"rnd_pitch_delta": 0.006356,
+					"rnd_yaw_delta": 0.000105,
+					"rnd_roll_kick": 0.002223
 				},
 				{
 					"tick": 53,
@@ -23196,11 +24303,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.013386,
+					"rnd_deviation": 0.009238,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004943,
-					"rnd_yaw_delta": 0.001201,
-					"rnd_roll_kick": 0.001206
+					"rnd_pitch_delta": 0.005136,
+					"rnd_yaw_delta": -0.000697,
+					"rnd_roll_kick": 0.00351
 				},
 				{
 					"tick": 58,
@@ -23215,11 +24322,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.021593,
+					"rnd_deviation": 0.020116,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005824,
-					"rnd_yaw_delta": -0.001541,
-					"rnd_roll_kick": 0.002174
+					"rnd_pitch_delta": 0.006342,
+					"rnd_yaw_delta": -0.001497,
+					"rnd_roll_kick": 0.0031
 				},
 				{
 					"tick": 63,
@@ -23234,11 +24341,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.013442,
+					"rnd_deviation": 0.021302,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004519,
-					"rnd_yaw_delta": 0.000764,
-					"rnd_roll_kick": -0.000802
+					"rnd_pitch_delta": 0.005634,
+					"rnd_yaw_delta": 0.00074,
+					"rnd_roll_kick": 0.003976
 				},
 				{
 					"tick": 68,
@@ -23253,11 +24360,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.022005,
+					"rnd_deviation": 0.021416,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004643,
-					"rnd_yaw_delta": 0.000905,
-					"rnd_roll_kick": 0.002311
+					"rnd_pitch_delta": 0.004731,
+					"rnd_yaw_delta": -0.000468,
+					"rnd_roll_kick": 0.004403
 				},
 				{
 					"tick": 73,
@@ -23272,11 +24379,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.017366,
+					"rnd_deviation": 0.022468,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003733,
-					"rnd_yaw_delta": -0.000818,
-					"rnd_roll_kick": -0.0006
+					"rnd_pitch_delta": 0.006481,
+					"rnd_yaw_delta": 0.000676,
+					"rnd_roll_kick": 0.00068
 				},
 				{
 					"tick": 77,
@@ -23291,11 +24398,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.021288,
+					"rnd_deviation": 0.018723,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004168,
-					"rnd_yaw_delta": -0.000694,
-					"rnd_roll_kick": 0.002215
+					"rnd_pitch_delta": 0.005588,
+					"rnd_yaw_delta": -0.000983,
+					"rnd_roll_kick": 0.001871
 				},
 				{
 					"tick": 82,
@@ -23310,11 +24417,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.008936,
+					"rnd_deviation": 0.005387,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00524,
-					"rnd_yaw_delta": 0.000551,
-					"rnd_roll_kick": 0.003354
+					"rnd_pitch_delta": 0.004721,
+					"rnd_yaw_delta": -0.0006,
+					"rnd_roll_kick": 0.003527
 				},
 				{
 					"tick": 87,
@@ -23329,11 +24436,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.02403,
+					"rnd_deviation": 0.026205,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004498,
-					"rnd_yaw_delta": 0.000793,
-					"rnd_roll_kick": 0.003425
+					"rnd_pitch_delta": 0.004045,
+					"rnd_yaw_delta": -0.000053,
+					"rnd_roll_kick": 0.000114
 				},
 				{
 					"tick": 92,
@@ -23348,11 +24455,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.009885,
+					"rnd_deviation": 0.028124,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00457,
-					"rnd_yaw_delta": -0.000274,
-					"rnd_roll_kick": 0.004301
+					"rnd_pitch_delta": 0.006366,
+					"rnd_yaw_delta": -0.001719,
+					"rnd_roll_kick": -0.001915
 				},
 				{
 					"tick": 97,
@@ -23367,11 +24474,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.019508,
+					"rnd_deviation": 0.01556,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006588,
-					"rnd_yaw_delta": 0.00145,
-					"rnd_roll_kick": 0.000225
+					"rnd_pitch_delta": 0.006439,
+					"rnd_yaw_delta": 0.000732,
+					"rnd_roll_kick": 0.001746
 				},
 				{
 					"tick": 101,
@@ -23386,11 +24493,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.025543,
+					"rnd_deviation": 0.008032,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006722,
-					"rnd_yaw_delta": -0.001625,
-					"rnd_roll_kick": -0.00269
+					"rnd_pitch_delta": 0.006281,
+					"rnd_yaw_delta": 0.001625,
+					"rnd_roll_kick": -0.001368
 				},
 				{
 					"tick": 106,
@@ -23405,11 +24512,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.009808,
+					"rnd_deviation": 0.004758,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005851,
-					"rnd_yaw_delta": 0.000446,
-					"rnd_roll_kick": -0.003656
+					"rnd_pitch_delta": 0.006371,
+					"rnd_yaw_delta": 0.000925,
+					"rnd_roll_kick": -0.002157
 				},
 				{
 					"tick": 111,
@@ -23424,11 +24531,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.028555,
+					"rnd_deviation": 0.013705,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003826,
-					"rnd_yaw_delta": 0.00108,
-					"rnd_roll_kick": -0.003317
+					"rnd_pitch_delta": 0.004318,
+					"rnd_yaw_delta": -0.000365,
+					"rnd_roll_kick": 0.000468
 				},
 				{
 					"tick": 116,
@@ -23443,11 +24550,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.008953,
+					"rnd_deviation": 0.02192,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004238,
-					"rnd_yaw_delta": 0.001664,
-					"rnd_roll_kick": -0.003645
+					"rnd_pitch_delta": 0.005161,
+					"rnd_yaw_delta": 0.001598,
+					"rnd_roll_kick": -0.001501
 				},
 				{
 					"tick": 121,
@@ -23462,11 +24569,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.019464,
+					"rnd_deviation": 0.024819,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004404,
-					"rnd_yaw_delta": 0.000189,
-					"rnd_roll_kick": -0.004236
+					"rnd_pitch_delta": 0.003868,
+					"rnd_yaw_delta": 0.001137,
+					"rnd_roll_kick": 0.000816
 				},
 				{
 					"tick": 125,
@@ -23481,11 +24588,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.022348,
+					"rnd_deviation": 0.020954,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005702,
-					"rnd_yaw_delta": -0.00158,
-					"rnd_roll_kick": -0.000708
+					"rnd_pitch_delta": 0.004742,
+					"rnd_yaw_delta": 0.001664,
+					"rnd_roll_kick": 0.003172
 				},
 				{
 					"tick": 130,
@@ -23500,11 +24607,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.021886,
+					"rnd_deviation": 0.021139,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005271,
-					"rnd_yaw_delta": 0.000823,
-					"rnd_roll_kick": 0.002591
+					"rnd_pitch_delta": 0.006413,
+					"rnd_yaw_delta": 0.001695,
+					"rnd_roll_kick": -0.001051
 				},
 				{
 					"tick": 135,
@@ -23519,11 +24626,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.01548,
+					"rnd_deviation": 0.029965,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004916,
-					"rnd_yaw_delta": -0.000262,
-					"rnd_roll_kick": -0.001669
+					"rnd_pitch_delta": 0.003747,
+					"rnd_yaw_delta": 0.000793,
+					"rnd_roll_kick": -0.002438
 				},
 				{
 					"tick": 140,
@@ -23538,11 +24645,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.022831,
+					"rnd_deviation": 0.012246,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005952,
-					"rnd_yaw_delta": -0.001441,
-					"rnd_roll_kick": 0.000789
+					"rnd_pitch_delta": 0.006509,
+					"rnd_yaw_delta": -0.001095,
+					"rnd_roll_kick": 0.000963
 				},
 				{
 					"tick": 145,
@@ -23557,11 +24664,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.025656,
+					"rnd_deviation": 0.029243,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005268,
-					"rnd_yaw_delta": 0.000756,
-					"rnd_roll_kick": 0.001898
+					"rnd_pitch_delta": 0.004238,
+					"rnd_yaw_delta": -0.001192,
+					"rnd_roll_kick": -0.001984
 				},
 				{
 					"tick": 149,
@@ -23576,11 +24683,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.006598,
+					"rnd_deviation": 0.018285,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00591,
-					"rnd_yaw_delta": 0.001686,
-					"rnd_roll_kick": 0.002647
+					"rnd_pitch_delta": 0.005978,
+					"rnd_yaw_delta": -0.00127,
+					"rnd_roll_kick": -0.003216
 				},
 				{
 					"tick": 154,
@@ -23595,11 +24702,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.022858,
+					"rnd_deviation": 0.030109,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006598,
-					"rnd_yaw_delta": -0.000298,
-					"rnd_roll_kick": 0.003938
+					"rnd_pitch_delta": 0.006253,
+					"rnd_yaw_delta": 0.000696,
+					"rnd_roll_kick": -0.003521
 				},
 				{
 					"tick": 159,
@@ -23614,11 +24721,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.016667,
+					"rnd_deviation": 0.02862,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004433,
-					"rnd_yaw_delta": 0.00095,
-					"rnd_roll_kick": -0.000431
+					"rnd_pitch_delta": 0.005728,
+					"rnd_yaw_delta": -0.001792,
+					"rnd_roll_kick": 0.000542
 				},
 				{
 					"tick": 164,
@@ -23633,11 +24740,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.020396,
+					"rnd_deviation": 0.020394,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004702,
-					"rnd_yaw_delta": 0.00064,
-					"rnd_roll_kick": 0.002048
+					"rnd_pitch_delta": 0.004149,
+					"rnd_yaw_delta": 0.000277,
+					"rnd_roll_kick": -0.001617
 				},
 				{
 					"tick": 169,
@@ -23652,11 +24759,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.024805,
+					"rnd_deviation": 0.007152,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004197,
-					"rnd_yaw_delta": 0.000056,
-					"rnd_roll_kick": 0.003652
+					"rnd_pitch_delta": 0.003768,
+					"rnd_yaw_delta": -0.00101,
+					"rnd_roll_kick": -0.002695
 				},
 				{
 					"tick": 173,
@@ -23671,11 +24778,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.029662,
+					"rnd_deviation": 0.019523,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004772,
-					"rnd_yaw_delta": 0.001118,
-					"rnd_roll_kick": 0.000143
+					"rnd_pitch_delta": 0.00643,
+					"rnd_yaw_delta": 0.00094,
+					"rnd_roll_kick": -0.004228
 				},
 				{
 					"tick": 178,
@@ -23690,11 +24797,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.003274,
+					"rnd_deviation": 0.029979,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004756,
-					"rnd_yaw_delta": 0.001487,
-					"rnd_roll_kick": 0.001637
+					"rnd_pitch_delta": 0.006752,
+					"rnd_yaw_delta": 0.000195,
+					"rnd_roll_kick": 0.000278
 				},
 				{
 					"tick": 183,
@@ -23709,11 +24816,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.02966,
+					"rnd_deviation": 0.027954,
 					"from_player": true,
-					"rnd_pitch_delta": 0.0055,
-					"rnd_yaw_delta": -0.00097,
-					"rnd_roll_kick": -0.00213
+					"rnd_pitch_delta": 0.004543,
+					"rnd_yaw_delta": 0.000782,
+					"rnd_roll_kick": 0.002271
 				},
 				{
 					"tick": 188,
@@ -23728,11 +24835,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.023335,
+					"rnd_deviation": 0.018314,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005507,
-					"rnd_yaw_delta": -0.000237,
-					"rnd_roll_kick": 0.001402
+					"rnd_pitch_delta": 0.004044,
+					"rnd_yaw_delta": 0.001634,
+					"rnd_roll_kick": -0.001182
 				},
 				{
 					"tick": 193,
@@ -23747,11 +24854,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.031807,
+					"rnd_deviation": 0.016863,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006215,
-					"rnd_yaw_delta": 0.00103,
-					"rnd_roll_kick": 0.002251
+					"rnd_pitch_delta": 0.004612,
+					"rnd_yaw_delta": 0.001332,
+					"rnd_roll_kick": 0.002197
 				},
 				{
 					"tick": 197,
@@ -23766,11 +24873,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.023746,
+					"rnd_deviation": 0.013284,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004279,
-					"rnd_yaw_delta": -0.001614,
-					"rnd_roll_kick": 0.003711
+					"rnd_pitch_delta": 0.004427,
+					"rnd_yaw_delta": 0.001613,
+					"rnd_roll_kick": -0.001096
 				},
 				{
 					"tick": 202,
@@ -23785,11 +24892,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.02231,
+					"rnd_deviation": 0.02558,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005086,
-					"rnd_yaw_delta": 0.000694,
-					"rnd_roll_kick": 0.003489
+					"rnd_pitch_delta": 0.006591,
+					"rnd_yaw_delta": -0.000066,
+					"rnd_roll_kick": 0.001492
 				},
 				{
 					"tick": 207,
@@ -23804,11 +24911,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.021084,
+					"rnd_deviation": 0.014207,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003877,
-					"rnd_yaw_delta": 0.001588,
-					"rnd_roll_kick": 0.003844
+					"rnd_pitch_delta": 0.004737,
+					"rnd_yaw_delta": -0.001435,
+					"rnd_roll_kick": -0.00213
 				},
 				{
 					"tick": 212,
@@ -23823,11 +24930,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.021381,
+					"rnd_deviation": 0.011604,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005028,
-					"rnd_yaw_delta": -0.001788,
-					"rnd_roll_kick": 0.004183
+					"rnd_pitch_delta": 0.003989,
+					"rnd_yaw_delta": -0.001536,
+					"rnd_roll_kick": -0.00249
 				},
 				{
 					"tick": 217,
@@ -23842,11 +24949,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.014622,
+					"rnd_deviation": 0.013488,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003739,
-					"rnd_yaw_delta": 0.001132,
-					"rnd_roll_kick": 0.003904
+					"rnd_pitch_delta": 0.00475,
+					"rnd_yaw_delta": 0.000795,
+					"rnd_roll_kick": -0.002888
 				},
 				{
 					"tick": 221,
@@ -23861,11 +24968,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.027027,
+					"rnd_deviation": 0.026638,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004122,
-					"rnd_yaw_delta": 0.001532,
-					"rnd_roll_kick": -0.000068
+					"rnd_pitch_delta": 0.003903,
+					"rnd_yaw_delta": -0.001031,
+					"rnd_roll_kick": 0.000913
 				},
 				{
 					"tick": 226,
@@ -23880,11 +24987,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.018575,
+					"rnd_deviation": 0.022712,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006507,
-					"rnd_yaw_delta": 0.001229,
-					"rnd_roll_kick": 0.001893
+					"rnd_pitch_delta": 0.005549,
+					"rnd_yaw_delta": -0.000867,
+					"rnd_roll_kick": -0.001934
 				},
 				{
 					"tick": 231,
@@ -23899,11 +25006,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.027533,
+					"rnd_deviation": 0.016643,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005898,
-					"rnd_yaw_delta": 0.000554,
-					"rnd_roll_kick": -0.001865
+					"rnd_pitch_delta": 0.004862,
+					"rnd_yaw_delta": -0.001735,
+					"rnd_roll_kick": 0.000737
 				},
 				{
 					"tick": 236,
@@ -23918,11 +25025,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.007748,
+					"rnd_deviation": 0.026669,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005819,
-					"rnd_yaw_delta": 0.000331,
-					"rnd_roll_kick": 0.001586
+					"rnd_pitch_delta": 0.006188,
+					"rnd_yaw_delta": 0.000263,
+					"rnd_roll_kick": 0.002501
 				},
 				{
 					"tick": 241,
@@ -23937,11 +25044,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.02396,
+					"rnd_deviation": 0.020195,
 					"from_player": true,
-					"rnd_pitch_delta": 0.0065,
-					"rnd_yaw_delta": 0.001323,
-					"rnd_roll_kick": -0.001911
+					"rnd_pitch_delta": 0.004602,
+					"rnd_yaw_delta": -0.001345,
+					"rnd_roll_kick": 0.003579
 				},
 				{
 					"tick": 245,
@@ -23956,16 +25063,30 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.029212,
+					"rnd_deviation": 0.027033,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006583,
-					"rnd_yaw_delta": 0.00136,
-					"rnd_roll_kick": -0.003504
+					"rnd_pitch_delta": 0.005488,
+					"rnd_yaw_delta": 0.001653,
+					"rnd_roll_kick": 0.004196
 				}
-			],
-			"id": "mg_overheat"
+			]
 		},
 		{
+			"id": "mg_short",
+			"weapon": "mg",
+			"setup": {
+				"zoom": 1.0
+			},
+			"plan": [
+				[
+					60,
+					true
+				],
+				[
+					300,
+					false
+				]
+			],
 			"fields": [
 				"cooldown",
 				"spread",
@@ -27592,11 +28713,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.000452,
+					"rnd_deviation": 0.002146,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003887,
-					"rnd_yaw_delta": 0.000853,
-					"rnd_roll_kick": 0.001298
+					"rnd_pitch_delta": 0.004262,
+					"rnd_yaw_delta": -0.001731,
+					"rnd_roll_kick": 0.001331
 				},
 				{
 					"tick": 5,
@@ -27611,11 +28732,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.002348,
+					"rnd_deviation": 0.001709,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006305,
-					"rnd_yaw_delta": -0.001698,
-					"rnd_roll_kick": -0.000606
+					"rnd_pitch_delta": 0.004092,
+					"rnd_yaw_delta": 0.001541,
+					"rnd_roll_kick": -0.000695
 				},
 				{
 					"tick": 10,
@@ -27630,11 +28751,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.00264,
+					"rnd_deviation": 0.002005,
 					"from_player": true,
-					"rnd_pitch_delta": 0.003991,
-					"rnd_yaw_delta": 0.000564,
-					"rnd_roll_kick": 0.000736
+					"rnd_pitch_delta": 0.005253,
+					"rnd_yaw_delta": 0.001782,
+					"rnd_roll_kick": 0.001185
 				},
 				{
 					"tick": 15,
@@ -27649,11 +28770,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.001297,
+					"rnd_deviation": 0.003799,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00397,
-					"rnd_yaw_delta": 0.001509,
-					"rnd_roll_kick": 0.002029
+					"rnd_pitch_delta": 0.005147,
+					"rnd_yaw_delta": -0.00084,
+					"rnd_roll_kick": 0.002157
 				},
 				{
 					"tick": 20,
@@ -27668,11 +28789,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.003037,
+					"rnd_deviation": 0.005352,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006698,
-					"rnd_yaw_delta": 0.001143,
-					"rnd_roll_kick": -0.000795
+					"rnd_pitch_delta": 0.005164,
+					"rnd_yaw_delta": -0.001488,
+					"rnd_roll_kick": 0.002622
 				},
 				{
 					"tick": 25,
@@ -27687,11 +28808,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.00656,
+					"rnd_deviation": 0.004288,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006679,
-					"rnd_yaw_delta": -0.00024,
-					"rnd_roll_kick": 0.001247
+					"rnd_pitch_delta": 0.00527,
+					"rnd_yaw_delta": 0.001478,
+					"rnd_roll_kick": -0.000347
 				},
 				{
 					"tick": 29,
@@ -27706,11 +28827,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.001926,
+					"rnd_deviation": 0.003999,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006121,
-					"rnd_yaw_delta": -0.000405,
-					"rnd_roll_kick": -0.000807
+					"rnd_pitch_delta": 0.004274,
+					"rnd_yaw_delta": 0.00091,
+					"rnd_roll_kick": -0.001469
 				},
 				{
 					"tick": 34,
@@ -27725,11 +28846,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.00144,
+					"rnd_deviation": 0.000869,
 					"from_player": true,
-					"rnd_pitch_delta": 0.00507,
-					"rnd_yaw_delta": 0.000397,
-					"rnd_roll_kick": 0.001404
+					"rnd_pitch_delta": 0.004166,
+					"rnd_yaw_delta": 0.000626,
+					"rnd_roll_kick": -0.002502
 				},
 				{
 					"tick": 39,
@@ -27744,11 +28865,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.008566,
+					"rnd_deviation": 0.002468,
 					"from_player": true,
-					"rnd_pitch_delta": 0.006123,
-					"rnd_yaw_delta": 0.001058,
-					"rnd_roll_kick": -0.001344
+					"rnd_pitch_delta": 0.004881,
+					"rnd_yaw_delta": 0.000863,
+					"rnd_roll_kick": -0.002686
 				},
 				{
 					"tick": 44,
@@ -27763,11 +28884,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.009121,
+					"rnd_deviation": 0.008083,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004922,
-					"rnd_yaw_delta": -0.001754,
-					"rnd_roll_kick": 0.00162
+					"rnd_pitch_delta": 0.003928,
+					"rnd_yaw_delta": -0.000979,
+					"rnd_roll_kick": -0.000081
 				},
 				{
 					"tick": 49,
@@ -27782,11 +28903,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.006415,
+					"rnd_deviation": 0.009834,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004322,
-					"rnd_yaw_delta": 0.001075,
-					"rnd_roll_kick": -0.000569
+					"rnd_pitch_delta": 0.006338,
+					"rnd_yaw_delta": 0.001133,
+					"rnd_roll_kick": 0.002256
 				},
 				{
 					"tick": 53,
@@ -27801,11 +28922,11 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": true,
-					"rnd_deviation": 0.010432,
+					"rnd_deviation": 0.010946,
 					"from_player": true,
-					"rnd_pitch_delta": 0.004606,
-					"rnd_yaw_delta": 0.000776,
-					"rnd_roll_kick": 0.001722
+					"rnd_pitch_delta": 0.003694,
+					"rnd_yaw_delta": 0.000277,
+					"rnd_roll_kick": 0.002617
 				},
 				{
 					"tick": 58,
@@ -27820,17 +28941,306 @@
 					"damage": 34.0,
 					"source": "mg",
 					"tracer": false,
-					"rnd_deviation": 0.005755,
+					"rnd_deviation": 0.006129,
 					"from_player": true,
-					"rnd_pitch_delta": 0.005124,
-					"rnd_yaw_delta": -0.00085,
-					"rnd_roll_kick": 0.002545
+					"rnd_pitch_delta": 0.005911,
+					"rnd_yaw_delta": -0.001138,
+					"rnd_roll_kick": -0.000566
 				}
-			],
-			"id": "mg_short",
-			"zoom": 1.0
+			]
 		},
 		{
+			"id": "rifle_taps",
+			"weapon": "rifle",
+			"setup": {
+
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					20,
+					false
+				]
+			],
 			"fields": [
 				"delay",
 				"kick",
@@ -28217,7 +29627,7 @@
 					"from_player": true,
 					"rnd_pitch_delta": 0.012,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.009033
+					"rnd_roll_kick": -0.008726
 				},
 				{
 					"tick": 14,
@@ -28236,7 +29646,7 @@
 					"from_player": true,
 					"rnd_pitch_delta": 0.012,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.009986
+					"rnd_roll_kick": 0.005816
 				},
 				{
 					"tick": 28,
@@ -28255,12 +29665,30 @@
 					"from_player": true,
 					"rnd_pitch_delta": 0.012,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.011119
+					"rnd_roll_kick": 0.007962
 				}
-			],
-			"id": "rifle_taps"
+			]
 		},
 		{
+			"id": "rifle_crouch",
+			"weapon": "rifle",
+			"setup": {
+				"crouch": 1.0,
+				"zoom": 1.0
+			},
+			"plan": [
+				[
+					1,
+					false,
+					{
+						"trigger": true
+					}
+				],
+				[
+					30,
+					false
+				]
+			],
 			"fields": [
 				"delay",
 				"kick",
@@ -28473,217 +29901,9 @@
 					"from_player": true,
 					"rnd_pitch_delta": 0.012,
 					"rnd_yaw_delta": 0.0,
-					"rnd_roll_kick": 0.006161
+					"rnd_roll_kick": -0.010301
 				}
-			],
-			"id": "rifle_crouch",
-			"crouch": 1.0,
-			"zoom": 1.0
-		},
-		{
-			"fields": [
-				"draw_t",
-				"cooldown",
-				"ammo:mag"
-			],
-			"rows": [
-				[
-					0.043333,
-					0.0,
-					30
-				],
-				[
-					0.086667,
-					0.0,
-					30
-				],
-				[
-					0.13,
-					0.0,
-					30
-				],
-				[
-					0.173333,
-					0.0,
-					30
-				],
-				[
-					0.216667,
-					0.0,
-					30
-				],
-				[
-					0.26,
-					0.0,
-					30
-				],
-				[
-					0.303333,
-					0.0,
-					30
-				],
-				[
-					0.346667,
-					0.0,
-					30
-				],
-				[
-					0.39,
-					0.0,
-					30
-				],
-				[
-					0.433333,
-					0.0,
-					30
-				],
-				[
-					0.476667,
-					0.0,
-					30
-				],
-				[
-					0.52,
-					0.0,
-					30
-				],
-				[
-					0.563333,
-					0.0,
-					30
-				],
-				[
-					0.606667,
-					0.0,
-					30
-				],
-				[
-					0.65,
-					0.0,
-					30
-				],
-				[
-					0.693333,
-					0.0,
-					30
-				],
-				[
-					0.736667,
-					0.0,
-					30
-				],
-				[
-					0.78,
-					0.0,
-					30
-				],
-				[
-					0.823333,
-					0.083333,
-					29
-				],
-				[
-					0.866667,
-					0.066667,
-					29
-				],
-				[
-					0.91,
-					0.05,
-					29
-				],
-				[
-					0.953333,
-					0.033333,
-					29
-				],
-				[
-					0.996667,
-					0.016667,
-					29
-				],
-				[
-					1.0,
-					0.0,
-					29
-				],
-				[
-					1.0,
-					0.0,
-					29
-				],
-				[
-					1.0,
-					0.083333,
-					28
-				],
-				[
-					1.0,
-					0.066667,
-					28
-				],
-				[
-					1.0,
-					0.05,
-					28
-				],
-				[
-					1.0,
-					0.033333,
-					28
-				],
-				[
-					1.0,
-					0.016667,
-					28
-				],
-				[
-					1.0,
-					0.0,
-					28
-				]
-			],
-			"shots": [
-				{
-					"tick": 18,
-					"origin": [
-						0.0,
-						1.54,
-						0.0
-					],
-					"speed": 240.0,
-					"gravity": 9.8,
-					"drag": 0.1,
-					"damage": 45.0,
-					"source": "rifle",
-					"tracer": false,
-					"rnd_deviation": 0.003998,
-					"from_player": true,
-					"rnd_pitch_delta": 0.005186,
-					"rnd_yaw_delta": 0.001231,
-					"rnd_roll_kick": -0.000662
-				},
-				{
-					"tick": 25,
-					"origin": [
-						0.0,
-						1.54,
-						0.0
-					],
-					"speed": 240.0,
-					"gravity": 9.8,
-					"drag": 0.1,
-					"damage": 45.0,
-					"source": "rifle",
-					"tracer": false,
-					"rnd_deviation": 0.007662,
-					"from_player": true,
-					"rnd_pitch_delta": 0.003969,
-					"rnd_yaw_delta": 0.000789,
-					"rnd_roll_kick": 0.001058
-				}
-			],
-			"id": "ak_draw"
+			]
 		}
 	],
 	"rpg": {

@@ -70,23 +70,23 @@ func _state(w: Node, fields: Array) -> Array:
 			_: row.append(v)
 	return row
 
-## Прогон: plan — список [такты, held, действия]. Возвращает {fields, rows, shots}.
-func _run(w: Node, fields: Array, plan: Array) -> Dictionary:
+## Прогон: plan — список [такты, held, действия]. Действия первого такта шага: trigger, reload, holster,
+## draw_t, mag, reserve (прямые правки состояния, как в тестах игры). setup: crouch, zoom, draw_t, mag, reserve.
+## Возвращает {id, weapon, setup, plan, fields, rows, shots}: C# повторяет plan по тем же правилам.
+func _run(id: String, weapon: String, w: Node, fields: Array, plan: Array, setup := {}) -> Dictionary:
+	_apply(w, setup)
 	shot_log = []
 	_tick = 0
 	var rows: Array = []
-	var pitch0: float = player.pitch
-	var yaw0: float = player.yaw
-	var prev_pitch := pitch0
-	var prev_yaw := yaw0
+	var prev_pitch: float = player.pitch
+	var prev_yaw: float = player.yaw
 	var shot_start := 0
 	for step in plan:
 		for i in int(step[0]):
-			var actions: Dictionary = step[2] if step.size() > 2 else {}
-			if i > 0: actions = {}
+			var actions: Dictionary = step[2] if (step.size() > 2 and i == 0) else {}
+			_apply(w, actions)
 			_tick_once(w, step[1], actions)
 			rows.append(_state(w, fields))
-			# отдача ствола: дельты pitch/yaw на этом такте (случайные: пишем как границы по выстрелам)
 			var dp: float = player.pitch - prev_pitch
 			var dy: float = player.yaw - prev_yaw
 			prev_pitch = player.pitch; prev_yaw = player.yaw
@@ -95,7 +95,18 @@ func _run(w: Node, fields: Array, plan: Array) -> Dictionary:
 				shot_log[shot_start]["rnd_yaw_delta"] = _r(dy)
 				shot_log[shot_start]["rnd_roll_kick"] = _r(w.view_roll_kick)
 				shot_start += 1
-	return {"fields": fields, "rows": rows, "shots": shot_log.duplicate(true)}
+	var res := {"id": id, "weapon": weapon, "setup": setup, "plan": plan, "fields": fields, "rows": rows,
+		"shots": shot_log.duplicate(true)}
+	if "ammo" in w: res["ammo_length"] = _r(w.ammo.length)
+	return res
+
+func _apply(w: Node, a: Dictionary) -> void:
+	if a.has("crouch"): player.crouch = a.crouch
+	if a.has("zoom"): player.zoom = a.zoom
+	if a.has("draw_t"): w.draw_t = a.draw_t
+	if a.has("mag"): w.ammo.mag = a.mag
+	if a.has("reserve"): w.ammo.reserve = a.reserve
+	if a.get("holster", false): w.on_holster()
 
 func _ready() -> void:
 	var write := "--write" in OS.get_cmdline_user_args()
@@ -121,81 +132,53 @@ func _ready() -> void:
 	out["lens_zoom"] = lens
 
 	var runs: Array = []
-	# --- АК: очередь 1.5 с, отпускание 1 с, перезарядка, ещё очередь ---
-	var ak := _make("ak")
 	var ak_fields := ["cooldown", "spread", "kick", "view_pitch_kick", "ammo:mag", "ammo:reserve", "ammo:t", "shots", "draw_t"]
-	var r := _run(ak, ak_fields, [[90, true], [60, false], [1, false, {"reload": true}], [200, false], [20, true], [5, false]])
-	r["id"] = "ak_burst"; r["ammo_length"] = _r(ak.ammo.length); runs.append(r)
-	# АК: присед и зум режут разброс
-	ak = _make("ak", 1.0, 1.0)
-	r = _run(ak, ak_fields, [[40, true], [30, false]])
-	r["id"] = "ak_crouch_zoom"; r["crouch"] = 1.0; r["zoom"] = 1.0; runs.append(r)
-	# АК: пустой магазин сам перезаряжается, запас 20
-	ak = _make("ak")
-	ak.ammo.mag = 0; ak.ammo.reserve = 20
-	r = _run(ak, ak_fields, [[1, false, {"trigger": true}], [300, false]])
-	r["id"] = "ak_auto_reload"; r["ammo_length"] = _r(ak.ammo.length); runs.append(r)
-	# АК: без патронов — щелчок и кулдаун 0.4, R ничего не делает, одиночные нажатия
-	ak = _make("ak")
-	ak.ammo.mag = 0; ak.ammo.reserve = 0
-	r = _run(ak, ak_fields, [[1, false, {"trigger": true}], [10, false, {}], [1, false, {"trigger": true}], [40, false], [1, false, {"reload": true}], [5, false]])
-	r["id"] = "ak_dry"; runs.append(r)
-	# АК: сменить оружие во время перезарядки отменяет её (on_holster), draw_t растёт после on_draw
-	ak = _make("ak")
-	ak.ammo.mag = 10; ak.ammo.reserve = 50
-	r = _run(ak, ak_fields, [[1, false, {"reload": true}], [10, false]])
-	ak.on_holster()
-	r["after_holster"] = _state(ak, ["ammo:mag", "ammo:reserve", "ammo:t"])
-	ak.draw_t = 0.0
-	ak.ammo.mag = 5
-	var ak_draw := _run(ak, ["draw_t", "ammo:t"], [[1, false, {"trigger": true}], [30, false, {}]])
-	r["draw_probe"] = ak_draw
-	r["id"] = "ak_holster"; runs.append(r)
-
-	# --- ПМ: нажатия через каждые 5 тактов (0.083 с < задержки 0.17), перезарядка ---
-	var pm := _make("pm")
 	var pm_fields := ["delay", "kick", "view_pitch_kick", "ammo:mag", "ammo:reserve", "ammo:t", "draw_t"]
-	var plan: Array = []
-	for i in 10: plan.append([1, false, {"trigger": true}]); plan.append([4, false])
-	plan.append_array([[1, false, {"reload": true}], [200, false]])
-	r = _run(pm, pm_fields, plan)
-	r["id"] = "pm_taps"; r["ammo_length"] = _r(pm.ammo.length); runs.append(r)
-	pm = _make("pm", 0.0, 1.0)
-	pm.ammo.mag = 0; pm.ammo.reserve = 0
-	r = _run(pm, pm_fields, [[1, false, {"trigger": true}], [30, false], [1, false, {"trigger": true}], [3, false]])
-	r["id"] = "pm_dry"; r["zoom"] = 1.0; runs.append(r)
-	pm = _make("pm")
-	pm.ammo.mag = 0; pm.ammo.reserve = 10
-	r = _run(pm, pm_fields, [[1, false, {"trigger": true}], [200, false]])
-	r["id"] = "pm_auto_reload"; r["ammo_length"] = _r(pm.ammo.length); runs.append(r)
-
-	# --- ПКМ: очередь до перегрева (52 выстрела), блокировка 2.2 с, остывание ---
-	var mg := _make("mg")
 	var mg_fields := ["cooldown", "spread", "heat", "overheat", "since_shot", "kick", "view_pitch_kick", "shots"]
-	r = _run(mg, mg_fields, [[360, true], [30, false], [400, false]])
-	r["id"] = "mg_overheat"; runs.append(r)
-	# ПКМ: короткая очередь и остывание без перегрева
-	mg = _make("mg", 0.0, 1.0)
-	r = _run(mg, mg_fields, [[60, true], [300, false]])
-	r["id"] = "mg_short"; r["zoom"] = 1.0; runs.append(r)
-
-	# --- Винтовка: нажатие каждый такт, пауза 0.225 с ---
-	var rifle := _make("rifle")
 	var rifle_fields := ["delay", "kick", "view_pitch_kick", "draw_t"]
+	# АК: очередь 1.5 с, отпускание 1 с, перезарядка, ещё очередь
+	var w := _make("ak")
+	runs.append(_run("ak_burst", "ak", w, ak_fields, [[90, true], [60, false], [1, false, {"reload": true}], [200, false], [20, true], [5, false]]))
+	# АК: присед и зум режут разброс
+	w = _make("ak", 1.0, 1.0)
+	runs.append(_run("ak_crouch_zoom", "ak", w, ak_fields, [[40, true], [30, false]], {"crouch": 1.0, "zoom": 1.0}))
+	# АК: пустой магазин сам перезаряжается, запас 20
+	w = _make("ak")
+	runs.append(_run("ak_auto_reload", "ak", w, ak_fields, [[1, false, {"trigger": true}], [300, false]], {"mag": 0, "reserve": 20}))
+	# АК: без патронов — щелчок и кулдаун 0.4, R ничего не делает
+	w = _make("ak")
+	runs.append(_run("ak_dry", "ak", w, ak_fields, [[1, false, {"trigger": true}], [10, false], [1, false, {"trigger": true}], [40, false], [1, false, {"reload": true}], [5, false]], {"mag": 0, "reserve": 0}))
+	# АК: смена оружия во время перезарядки отменяет её; после доставания draw_t растёт заново
+	w = _make("ak")
+	runs.append(_run("ak_holster", "ak", w, ak_fields, [[1, false, {"reload": true}], [10, false], [1, false, {"holster": true}], [2, false],
+		[1, false, {"draw_t": 0.0, "mag": 5, "trigger": true}], [40, false, {}]], {"mag": 10, "reserve": 50}))
+	# АК: оружие ещё не достали
+	w = _make("ak")
+	runs.append(_run("ak_draw", "ak", w, ak_fields, [[1, false, {"trigger": true}], [30, true]], {"draw_t": 0.0}))
+	# ПМ: нажатия каждые 5 тактов (0.083 с < задержки 0.17), перезарядка
+	w = _make("pm")
+	var plan: Array = []
+	for i in 10:
+		plan.append([1, false, {"trigger": true}]); plan.append([4, false])
+	plan.append_array([[1, false, {"reload": true}], [200, false]])
+	runs.append(_run("pm_taps", "pm", w, pm_fields, plan))
+	w = _make("pm", 0.0, 1.0)
+	runs.append(_run("pm_dry", "pm", w, pm_fields, [[1, false, {"trigger": true}], [30, false], [1, false, {"trigger": true}], [3, false]], {"zoom": 1.0, "mag": 0, "reserve": 0}))
+	w = _make("pm")
+	runs.append(_run("pm_auto_reload", "pm", w, pm_fields, [[1, false, {"trigger": true}], [200, false]], {"mag": 0, "reserve": 10}))
+	# ПКМ: очередь до перегрева (52 выстрела), блокировка 2.2 с, остывание
+	w = _make("mg")
+	runs.append(_run("mg_overheat", "mg", w, mg_fields, [[360, true], [30, false], [400, false]]))
+	w = _make("mg", 0.0, 1.0)
+	runs.append(_run("mg_short", "mg", w, mg_fields, [[60, true], [300, false]], {"zoom": 1.0}))
+	# Винтовка: нажатие каждый такт, пауза 0.225 с
+	w = _make("rifle")
 	plan = []
 	for i in 40: plan.append([1, false, {"trigger": true}])
 	plan.append([20, false])
-	r = _run(rifle, rifle_fields, plan)
-	r["id"] = "rifle_taps"; runs.append(r)
-	rifle = _make("rifle", 1.0, 1.0)
-	r = _run(rifle, rifle_fields, [[1, false, {"trigger": true}], [30, false]])
-	r["id"] = "rifle_crouch"; r["crouch"] = 1.0; r["zoom"] = 1.0; runs.append(r)
-
-	# --- Оружие ещё не достали: draw_t < порога, выстрела нет ---
-	var ak2 := _make("ak")
-	ak2.draw_t = 0.0
-	r = _run(ak2, ["draw_t", "cooldown", "ammo:mag"], [[1, false, {"trigger": true}], [30, true]])
-	r["id"] = "ak_draw"; runs.append(r)
+	runs.append(_run("rifle_taps", "rifle", w, rifle_fields, plan))
+	w = _make("rifle", 1.0, 1.0)
+	runs.append(_run("rifle_crouch", "rifle", w, rifle_fields, [[1, false, {"trigger": true}], [30, false]], {"crouch": 1.0, "zoom": 1.0}))
 	out["runs"] = runs
 
 	# --- РПГ: кулдаун и траектория ракеты ---
