@@ -38,8 +38,8 @@ namespace Kvartal.Core.Tests
         public void Player_bullets_blasts_and_downing_match_godot()
         {
             JsonElement p = Vectors.Root.GetProperty("player");
-            Assert.Equal(Vectors.D(p.GetProperty("max_hp")), PlayerHealth.MaxHp);
-            Assert.Equal(Vectors.D(p.GetProperty("crouch_drop")), PlayerHealth.CrouchDrop);
+            Assert.Equal(PlayerHealth.MaxHp, Vectors.D(p.GetProperty("max_hp")));
+            Assert.Equal(PlayerHealth.CrouchDrop, Vectors.D(p.GetProperty("crouch_drop")));
 
             var player = new PlayerHealth { Shake = true, Position = new Vec3(0, 0, -300) };
             int downed = 0, damaged = 0;

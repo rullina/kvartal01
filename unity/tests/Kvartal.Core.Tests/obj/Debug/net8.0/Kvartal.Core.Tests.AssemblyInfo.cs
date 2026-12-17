@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Kvartal.Core.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+bbea9fd6e836ce94692a59db4a47e74da8dfd9d9")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+893cc2459b20abe2c5406412ecbdbc49e9fb5656")]
 [assembly: System.Reflection.AssemblyProductAttribute("Kvartal.Core.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Kvartal.Core.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

@@ -24,20 +24,20 @@ namespace Kvartal.Core.Tests
             double yaw = 0;
             var script = new System.Collections.Generic.Dictionary<int, Action>
             {
-                [2] = () => player.Damage(10, new Vec3(0, 0, -4) + player.Position),
-                [6] = () => player.Damage(12, new Vec3(4, 0, 0) + player.Position),
-                [8] = () => player.Damage(14, new Vec3(0.05f, 0, -4) + player.Position),
+                [2] = () => player.Damage(10, new Vec3(0, 0, -4)),
+                [6] = () => player.Damage(12, new Vec3(4, 0, 0)),
+                [8] = () => player.Damage(14, new Vec3(0.05f, 0, -4)),
                 [10] = () => yaw = Math.PI / 2,
-                [12] = () => player.Damage(5, new Vec3(0, 0, 4) + player.Position),
-                [14] = () => player.Damage(4, new Vec3(-3, 0, 3) + player.Position),
-                [16] = () => player.Damage(4, new Vec3(-3, 0, -3) + player.Position),
+                [12] = () => player.Damage(5, new Vec3(0, 0, 4)),
+                [14] = () => player.Damage(4, new Vec3(-3, 0, 3)),
+                [16] = () => player.Damage(4, new Vec3(-3, 0, -3)),
                 [18] = () => player.Damage(4, Vec3.PositiveInfinity),
                 [20] = () => player.Hp = 25,
                 [60] = () => player.Hp = 5,
                 [120] = () => player.Hp = 80,
                 [200] = () => { player.Hp = 0; /* is_downed в Godot выставляется отдельно */ downed = true; },
             };
-            int beats = 0, beatsExpected = 0;
+            int beats = 0;
             overlay.Heartbeat += _ => beats++;
 
             foreach (JsonElement f in o.GetProperty("frames").EnumerateArray())

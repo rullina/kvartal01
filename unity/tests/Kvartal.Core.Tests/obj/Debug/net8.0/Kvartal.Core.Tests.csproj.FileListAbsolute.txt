@@ -91,3 +91,9 @@
 /home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/obj/Debug/net8.0/Kvartal.Core.Tests.dll
 /home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/obj/Debug/net8.0/refint/Kvartal.Core.Tests.dll
 /home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/obj/Debug/net8.0/Kvartal.Core.Tests.pdb
+/home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/bin/Debug/net8.0/Kvartal.Core.Tests.deps.json
+/home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/bin/Debug/net8.0/Kvartal.Core.Tests.runtimeconfig.json
+/home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/bin/Debug/net8.0/Kvartal.Core.Tests.dll
+/home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/bin/Debug/net8.0/Kvartal.Core.Tests.pdb
+/home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/obj/Debug/net8.0/Kvartal.Core.Tests.genruntimeconfig.cache
+/home/claude/kvartal01/unity/tests/Kvartal.Core.Tests/obj/Debug/net8.0/ref/Kvartal.Core.Tests.dll
