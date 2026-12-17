@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Core/State/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Story/FreeRoam/*.cs" />
+    <None Update="drive.json;skip.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
