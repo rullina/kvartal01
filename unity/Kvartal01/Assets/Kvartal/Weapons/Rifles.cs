@@ -1,5 +1,6 @@
 using System;
 using Kvartal.Core.Ballistics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Weapons
 {

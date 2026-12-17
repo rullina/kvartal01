@@ -1,0 +1,78 @@
+using System;
+using System.Numerics;
+
+namespace Kvartal.Fx
+{
+    /// <summary>
+    /// Обломок (<c>scripts/fx/debris.gd</c>): физические параметры тела и ход жизни. Масса по объёму,
+    /// коробка не тоньше 6 см, слой 5 сталкивается с миром и машинами, горит burn секунд, через life
+    /// сжимается за 1,5 с и удаляется.
+    /// </summary>
+    public static class DebrisModel
+    {
+        public const double Bounce = 0.25, Friction = 0.8;
+        public const double ShrinkTime = 1.5, MinScale = 0.01;
+        public const double FireFreeDelay = 3.0;      // после гашения огонь живёт ещё 3 с (шлейф)
+        public const int CollisionLayer = FxLib.LayerDebris;
+        public const int CollisionMask = FxLib.LayerWorld | FxLib.LayerVehicle;
+
+        public static double Mass(Vector3 size)
+        {
+            double m = (double)size.X * size.Y * size.Z * 300.0;
+            return m < 2.0 ? 2.0 : (m > 60.0 ? 60.0 : m);
+        }
+
+        public static Vector3 ShapeSize(Vector3 size)
+        {
+            return new Vector3(Math.Max(size.X, 0.06f), Math.Max(size.Y, 0.06f), Math.Max(size.Z, 0.06f));
+        }
+
+        /// <summary>Огонь на горящем обломке: 14 частиц, жизнь 0,45 с, квад 0,6.</summary>
+        public static EmitterSpec FireEmitter()
+        {
+            return new EmitterSpec
+            {
+                Amount = 14, Lifetime = 0.45, Rand = 0.0, QuadSize = 0.6, Spread = 20, VelMin = 0.6, VelMax = 1.6,
+                Gravity = new Vector3(0, 2.5f, 0), ScaleCurve = new FxCurve((0.0, 0.5), (0.3, 1.0), (1.0, 0.2)),
+                Mat = FxMat.Fire,
+                Ramp = ColorRamp.Of((0f, new Rgba(1, 0.85f, 0.5f, 0.9f)), (0.4f, new Rgba(1, 0.45f, 0.12f, 0.7f)), (1f, new Rgba(0.6f, 0.15f, 0.05f, 0f))),
+            };
+        }
+    }
+
+    /// <summary>Состояние обломка во времени (<c>VehDebris._physics_process</c>).</summary>
+    public sealed class DebrisState
+    {
+        public readonly double Life, Burn;
+        public double T;
+        public double Scale = 1.0;
+        public bool HasFire, FireEmitting, Freed;
+        /// <summary>Момент (по T), когда погасший огонь удаляется; -1, пока не назначен.</summary>
+        public double FireFreeAt = -1.0;
+
+        public DebrisState(double life, double burn)
+        {
+            Life = life; Burn = burn;
+            HasFire = burn > 0.0;
+            FireEmitting = HasFire;
+        }
+
+        public void Step(double dt)
+        {
+            T += dt;
+            if (HasFire && T > Burn)
+            {
+                FireEmitting = false;
+                HasFire = false;
+                FireFreeAt = T + DebrisModel.FireFreeDelay;
+            }
+            if (T > Life)
+            {
+                double k = 1.0 - (T - Life) / DebrisModel.ShrinkTime;
+                k = k < 0.0 ? 0.0 : (k > 1.0 ? 1.0 : k);
+                Scale = Math.Max(k, DebrisModel.MinScale);
+                if (k <= 0.0) Freed = true;
+            }
+        }
+    }
+}

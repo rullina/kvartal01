@@ -1,0 +1,34 @@
+{
+	"adapter": "llvmpipe (LLVM 19.1.7, 256 bits)",
+	"godot": "4.6.2-stable (official)",
+	"points": [
+		{
+			"draws": 1747,
+			"id": "room_203",
+			"mem_mb": 311.0,
+			"ms": 982.0,
+			"nodes": 7374,
+			"objects": 1936,
+			"prims": 2128322,
+			"src": "school",
+			"title": "Кабинет 203",
+			"vram_mb": 449.7
+		},
+		{
+			"draws": 1253,
+			"id": "room_203_overview",
+			"mem_mb": 311.7,
+			"ms": 997.6,
+			"nodes": 7374,
+			"objects": 1284,
+			"prims": 1994162,
+			"src": "school",
+			"title": "Кабинет 203",
+			"vram_mb": 449.7
+		}
+	],
+	"size": [
+		1024,
+		576
+	]
+}
