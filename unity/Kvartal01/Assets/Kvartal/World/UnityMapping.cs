@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.World
 {
-    public enum MatKind { Lit, Unlit, Placeholder }
+    public enum MatKind { Lit, Unlit, Placeholder, Custom }
     public enum SurfaceMode { Opaque, AlphaBlend, AlphaClip }
 
     public sealed class MaterialPlan
@@ -21,6 +21,9 @@ namespace Kvartal.World
         public float TilingX, TilingY, OffsetX, OffsetY;
         public string AlbedoTex, NormalTex, EmissionTex;   // как в выгрузке: res://…, embedded:…, gradient:N, пусто
         public List<string> Notes = new List<string>();     // что не перенесено
+        public string UnityShader;                          // Custom: имя шейдера URP (GodotShaders), параметры в ShaderParams
+        public List<ShaderParamPlan> ShaderParams = new List<ShaderParamPlan>();
+        public int RenderPriority;
     }
 
     public static class MaterialMapper
@@ -36,7 +39,9 @@ namespace Kvartal.World
                 if (m.Type == "shader")
                 {
                     p.Name = "mat_" + m.Id + "_shader_" + ShaderName(m.Shader);
-                    p.Notes.Add("шейдер Godot " + m.Shader + " ждёт Shader Graph (U-20…U-22), параметров " + m.Params.Count);
+                    var info = GodotShaders.Find(m.Shader);
+                    if (info != null) { PlanShader(m, info, p); return p; }
+                    p.Notes.Add("для шейдера Godot " + m.Shader + " нет перенесённого шейдера Unity, параметров " + m.Params.Count);
                 }
                 else p.Notes.Add("неизвестный материал " + m.Type);
                 return p;
@@ -61,6 +66,58 @@ namespace Kvartal.World
             if (!string.IsNullOrEmpty(m.RoughTex)) p.Notes.Add("текстура шероховатости " + m.RoughTex + ": каналы пакует U-02 (channels.py), здесь только скаляр");
             if (!string.IsNullOrEmpty(m.MetalTex)) p.Notes.Add("текстура металличности " + m.MetalTex + ": каналы пакует U-02");
             return p;
+        }
+
+        /// <summary>Материал-шейдер Godot → шейдер URP из GodotShaders: свойство "_имя" на каждый заданный uniform.</summary>
+        static void PlanShader(MaterialRec m, ShaderInfo info, MaterialPlan p)
+        {
+            p.Kind = MatKind.Custom;
+            p.UnityShader = info.UnityShader;
+            p.RenderPriority = m.RenderPriority;
+            p.BaseColor = new float[] { 1, 1, 1, 1 };
+            var names = new List<string>(m.Params.Keys);
+            names.Sort(StringComparer.Ordinal);
+            foreach (string name in names)
+            {
+                var sp = info.Find(name);
+                if (sp == null) { p.Notes.Add("параметр " + name + " не найден в шейдере " + info.UnityShader); continue; }
+                var plan = new ShaderParamPlan { Property = sp.Property, Kind = sp.Kind };
+                object v = m.Params[name];
+                if (sp.Kind == ParamKind.Texture || sp.Kind == ParamKind.NormalTexture)
+                {
+                    var d = J.Obj(v);
+                    plan.Texture = J.Str(d, "tex");
+                    if (string.IsNullOrEmpty(plan.Texture)) { p.Notes.Add("параметр " + name + ": нет текстуры"); continue; }
+                }
+                else if (sp.Kind == ParamKind.Float)
+                {
+                    if (v is bool) plan.Float = (bool)v ? 1f : 0f;
+                    else if (v is double) plan.Float = (float)(double)v;
+                    else { p.Notes.Add("параметр " + name + ": ожидалось число"); continue; }
+                }
+                else
+                {
+                    var a = J.Doubles(v);
+                    if (a.Length < 2) { p.Notes.Add("параметр " + name + ": ожидался вектор"); continue; }
+                    plan.Vector = new float[4];
+                    for (int i = 0; i < 4; i++) plan.Vector[i] = i < a.Length ? (float)a[i] : (sp.Kind == ParamKind.Color && i == 3 ? 1f : 0f);
+                }
+                p.ShaderParams.Add(plan);
+            }
+        }
+
+        /// <summary>Свойства-значения на узел (instance uniform Godot, WorldTag.instanceParam*): имя Unity и значение.</summary>
+        public static ShaderParamPlan PlanInstanceParam(ShaderInfo info, string name, object value)
+        {
+            var sp = info == null ? null : info.Find(name);
+            var plan = new ShaderParamPlan { Property = "_" + name, Kind = sp != null ? sp.Kind : ParamKind.Float };
+            if (value is double) { plan.Kind = ParamKind.Float; plan.Float = (float)(double)value; return plan; }
+            var a = J.Doubles(value);
+            if (a.Length == 0) return null;
+            if (plan.Kind == ParamKind.Float) plan.Kind = ParamKind.Vector;
+            plan.Vector = new float[4];
+            for (int i = 0; i < 4; i++) plan.Vector[i] = i < a.Length ? (float)a[i] : 0f;
+            return plan;
         }
 
         static string ShaderName(string path)

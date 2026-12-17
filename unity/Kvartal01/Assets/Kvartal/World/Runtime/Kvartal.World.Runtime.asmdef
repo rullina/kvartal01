@@ -1,7 +1,7 @@
 {
     "name": "Kvartal.World.Runtime",
     "rootNamespace": "Kvartal.World.Runtime",
-    "references": [],
+    "references": ["Kvartal.World"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

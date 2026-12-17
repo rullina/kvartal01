@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Core.State
 {
@@ -13,7 +14,7 @@ namespace Kvartal.Core.State
     /// Порт scripts/core/settings.gd (чистая логика): настройки вида, громкости, привязка физических клавиш
     /// (работают и в русской раскладке), чтение и запись settings.cfg. Автозагрузка Settings в Godot.
     /// </summary>
-    public sealed class Settings
+    public sealed class Settings : ISettingsService
     {
         public const string DefaultFile = "settings.cfg";
 
@@ -44,15 +45,15 @@ namespace Kvartal.Core.State
         static KeyValuePair<int, string> P(int k, string name) => new KeyValuePair<int, string>(k, name);
 
         public string ConfigPath = DefaultFile;
-        public int Fov = 94;
-        public double Sensitivity = 1.0;
-        public bool InvertY;
-        public bool Subtitles = true;       // субтитры включены по умолчанию (правило владельца)
-        public bool Bob = true;
-        public bool Shake = true;
-        public bool Marker = true;
-        public int Quality = -1;
-        public int AutoLevel = 3;
+        public int Fov { get; set; } = 94;
+        public double Sensitivity { get; set; } = 1.0;
+        public bool InvertY { get; set; }
+        public bool Subtitles { get; set; } = true;       // субтитры включены по умолчанию (правило владельца)
+        public bool Bob { get; set; } = true;
+        public bool Shake { get; set; } = true;
+        public bool Marker { get; set; } = true;
+        public int Quality { get; set; } = -1;
+        public int AutoLevel { get; set; } = 3;
         public readonly Dictionary<string, double> Volumes = new Dictionary<string, double>();
         public readonly Dictionary<int, int> Keys = new Dictionary<int, int>();   // действие → физическая клавиша
 
@@ -61,6 +62,15 @@ namespace Kvartal.Core.State
         readonly Func<int, bool> _hasName;
 
         public event Action Changed;
+
+        /// <summary>Нажата ли физическая клавиша (в Unity: Input System). Пока не задана, Held всегда false.</summary>
+        public Func<int, bool> IsKeyDown;
+
+        /// <summary>ISettingsService: громкость канала в процентах, неизвестный канал 100.</summary>
+        public double Volume(string channel) => Volumes.TryGetValue(channel, out double v) ? v : 100.0;
+
+        /// <summary>ISettingsService: клавиша действия нажата (settings.gd: held).</summary>
+        public bool Held(int action) => IsKeyDown != null && IsKeyDown(Keys.TryGetValue(action, out int k) ? k : action);
 
         /// <param name="hasName">Есть ли у клавиши имя (в Godot: OS.get_keycode_string). По умолчанию таблица K.Name.</param>
         public Settings(IAudioMixer mixer = null, Func<int, bool> hasName = null)

@@ -27,6 +27,11 @@ namespace Kvartal.World.District.Tests
         public const string BlocksGd = "scripts/district/blocks_data.gd";
         public const string ColorsGd = "scripts/district/house_colors.gd";
 
+        public const string GeometryJson = "unity/Kvartal01/Assets/Kvartal/World/District/Data/district_geometry.json";
+        static JsonDocument geo;
+        /// <summary>Эталон геометрии (tools/unity-export/district/export_geometry.gd).</summary>
+        public static JsonElement Geometry => (geo ??= JsonDocument.Parse(Read(GeometryJson))).RootElement;
+
         static JsonDocument doc;
         /// <summary>Выгрузка из Godot (tools/unity-export/district/export_district.gd).</summary>
         public static JsonElement Golden => (doc ??= JsonDocument.Parse(Read(DataJson))).RootElement;
