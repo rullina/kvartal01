@@ -37,6 +37,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
       - name: Тела, пул и кровь (U-31), правила tests/bodies
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
+      - name: Эффекты взрывов, горелки, обломков и тряски (U-60), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fx"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
       - name: Двери, люк и взаимодействие (U-25), сверка с Godot
