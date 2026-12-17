@@ -126,6 +126,8 @@ namespace UnityEngine
 
         public Vector3 position { get; set; }
         public Quaternion rotation { get; set; } = Quaternion.identity;
+        public Vector3 localPosition { get; set; }
+        public Quaternion localRotation { get; set; } = Quaternion.identity;
         public Vector3 localScale { get; set; } = Vector3.one;
 
         public Transform parent
@@ -158,6 +160,10 @@ namespace UnityEngine
     public class Collider : Component
     {
         public bool isTrigger { get; set; }
+        public bool enabled { get; set; } = true;
+        /// <summary>Тест задаёт границы через BoundsOverride; для CharacterController границы считаются по капсуле.</summary>
+        public virtual Bounds bounds => BoundsOverride;
+        public Bounds BoundsOverride;
     }
 
     public class BoxCollider : Collider
@@ -183,6 +189,7 @@ namespace UnityEngine
         public float farClipPlane { get; set; } = 1000f;
         public float depth { get; set; }
         public float fieldOfView { get; set; } = 60f;
+        public float aspect { get; set; } = 16f / 9f;
 
         public static Camera[] allCameras => cameras.Where(c => !c.destroyed && c.enabled).ToArray();
         public static Camera main => cameras.FirstOrDefault(c => !c.destroyed && c.enabled && c.tag == "MainCamera");

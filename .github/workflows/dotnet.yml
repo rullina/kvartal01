@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read

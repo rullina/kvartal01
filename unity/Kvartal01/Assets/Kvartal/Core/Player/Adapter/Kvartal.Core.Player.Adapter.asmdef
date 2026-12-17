@@ -1,0 +1,17 @@
+{
+    "name": "Kvartal.Core.Player.Adapter",
+    "rootNamespace": "Kvartal.Core.Player.Adapter",
+    "references": [
+        "Kvartal.Core.Player",
+        "Kvartal.Contracts"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
