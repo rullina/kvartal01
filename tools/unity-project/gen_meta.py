@@ -11,6 +11,7 @@ Unity подбирает сам (png, glb, wav и т. д.): их Unity созд�
 Запуск из корня репозитория:
     python3 tools/unity-project/gen_meta.py          # создать недостающие
     python3 tools/unity-project/gen_meta.py --check  # только проверить, код 1 если чего-то не хватает
+    python3 tools/unity-project/gen_meta.py --prune  # заодно удалить .meta, у которых нет файла
 """
 import hashlib
 import os
@@ -37,6 +38,9 @@ ASMREF = HEAD + "AssemblyDefinitionReferenceImporter:\n  externalObjects: {{}}\n
 TEXT = HEAD + "TextScriptImporter:\n  externalObjects: {{}}\n" + TAIL
 DEFAULT = HEAD + "DefaultImporter:\n  externalObjects: {{}}\n" + TAIL
 NATIVE = HEAD + "NativeFormatImporter:\n  externalObjects: {{}}\n  mainObjectFileID: {main}\n" + TAIL
+SHADER = (HEAD + "ShaderImporter:\n  externalObjects: {{}}\n  defaultTextures: []\n  nonModifiableTextures: []\n"
+          "  preprocessorOverride: 0\n" + TAIL)
+SHADER_INC = HEAD + "ShaderIncludeImporter:\n  externalObjects: {{}}\n" + TAIL
 PKG = HEAD + "PackageManifestImporter:\n  externalObjects: {{}}\n" + TAIL
 
 BY_EXT = {
@@ -45,6 +49,7 @@ BY_EXT = {
     ".asmref": ASMREF,
     ".json": TEXT, ".txt": TEXT, ".md": TEXT, ".xml": TEXT, ".csv": TEXT, ".yaml": TEXT, ".yml": TEXT,
     ".csproj": DEFAULT, ".props": DEFAULT,
+    ".shader": SHADER, ".hlsl": SHADER_INC, ".cginc": SHADER_INC, ".compute": DEFAULT,
 }
 SCENE = HEAD + "DefaultImporter:\n  externalObjects: {{}}\n" + TAIL
 
@@ -83,7 +88,8 @@ def walk(root_abs, root_rel):
 
 def main(argv):
     check = "--check" in argv
-    made, missing = [], []
+    prune = "--prune" in argv
+    made, missing, orphans = [], [], []
     for root in ROOTS:
         if not os.path.isdir(root):
             continue
@@ -99,10 +105,23 @@ def main(argv):
                 with open(meta, "w", encoding="utf-8", newline="\n") as fh:
                     fh.write(text)
                 made.append(rel)
+    if prune or check:
+        for root in ROOTS:
+            for dirpath, dirnames, filenames in os.walk(root):
+                dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.startswith(".") and not d.endswith("~")]
+                for name in filenames + list(dirnames):
+                    if name.endswith(".meta") and not os.path.exists(os.path.join(dirpath, name[:-5])):
+                        orphans.append(os.path.join(dirpath, name))
+    if prune and not check:
+        for o in orphans:
+            os.remove(o)
+        print("удалено .meta без файла:", len(orphans))
     if check:
+        for o in orphans:
+            print("лишний .meta:", o)
         for m in missing:
             print("нет .meta:", m)
-        return 1 if missing else 0
+        return 1 if (missing or orphans) else 0
     print("создано .meta:", len(made))
     return 0
 

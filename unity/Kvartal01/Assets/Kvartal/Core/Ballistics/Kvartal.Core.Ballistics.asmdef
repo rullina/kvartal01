@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Core.Ballistics",
     "rootNamespace": "Kvartal.Core.Ballistics",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

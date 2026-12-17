@@ -1,7 +1,10 @@
 {
     "name": "Kvartal.Weapons",
     "rootNamespace": "Kvartal.Weapons",
-    "references": ["Kvartal.Core.Ballistics"],
+    "references": [
+        "Kvartal.Core.Ballistics",
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
