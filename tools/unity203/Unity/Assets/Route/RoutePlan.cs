@@ -25,6 +25,7 @@ namespace Kvartal.Route
     {
         public const float First = .6f, Mid = 2.475f, Second = 4.35f;
         public const float Start = 6, End = 10.5f, UpX = 10.05f, ReturnX = 8.35f;
+        public const float DriveLeft = 12.35f, DriveRight = 17.65f;
         public const float Left = -7.7f, Right = 21.62f;
         public readonly List<Block> Solids = new List<Block>();
         // Same parked chassis as scripts/vehicles/drive/chassis.gd and niva.tres.
@@ -60,7 +61,7 @@ namespace Kvartal.Route
         {
             // Free arrival has an open 2.10 m entrance and a ramp over the porch.
             Box("Yard", "grass", -32, 36, -.35f, 0, 14, 53);
-            Box("Drive", "paving", 13.05f, 16.95f, 0, .038f, 14, 38.05f);
+            Box("Drive", "paving", DriveLeft, DriveRight, 0, .038f, 14, 38.05f);
             Box("Road", "asphalt", -32, 36, 0, .028f, 38.05f, 53);
             foreach (float x in new[] {11.5f, 18.5f})
                 Box("Planter", "concrete", x-.675f, x+.675f, 0, .32f, 19.1f, 24.9f);

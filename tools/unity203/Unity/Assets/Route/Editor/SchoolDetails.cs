@@ -25,6 +25,13 @@ namespace Kvartal.Route
                 switch (b.Finish)
                 {
                     case null: break;
+                    case "tile":
+                        // Only the wearing surface is tiled. The lower face of a
+                        // floor slab is the ceiling of the room underneath it.
+                        const float layer = .014f;
+                        Part("tile",c.X,c.Y+(s.Y-layer)/2,c.Z,s.X,layer,s.Z);
+                        Part("white",c.X,c.Y-layer/2,c.Z,s.X,s.Y-layer,s.Z);
+                        break;
                     case "guard":
                     case "fence":
                     case "handrail": Rail(b); break;
@@ -149,6 +156,12 @@ namespace Kvartal.Route
             Part("chalk",-7.45f,2.15f,9.3f,.035f,1.28f,3.7f);
             Part("wood",-7.38f,1.47f,9.3f,.19f,.04f,3.78f);
             for (int i=0;i<8;i++) Part("trim",2.22f,1.57f,8+i*.61f,.03f,1.94f,.03f);
+            foreach (float x in new[]{-5.3f,-2.4f,.50f})
+                foreach (float z in new[]{7.25f,10.2f,12.5f})
+                {
+                    Part("iron",x,4.01f,z,1.1f,.075f,.28f);
+                    Part("light",x,3.951f,z,1.04f,.045f,.24f);
+                }
             // Panelling and hooks along the cloakroom.
             for (int i=0; i<13; i++)
             {
@@ -185,6 +198,19 @@ namespace Kvartal.Route
 
         void Entrance()
         {
+            // The exterior face of #6 has the interior paint. Continue the
+            // render between its four existing windows without covering glass.
+            const float edge = 14.012f;
+            Part("facade",-2.4f,4.75f,edge,10.6f,.80f,.02f);
+            Part("facade",-2.4f,7.645f,edge,10.6f,1.11f,.02f);
+            float left = RoutePlan.Left;
+            foreach (float x in new[]{-6.17f,-3.53f,-.89f,1.75f})
+            {
+                Part("facade",(left+x-.81f)/2,6.12f,edge,x-.81f-left,1.94f,.02f);
+                Part("stone",x,5.15f,14.04f,1.74f,.065f,.32f);
+                left=x+.81f;
+            }
+            Part("facade",(left+2.9f)/2,6.12f,edge,2.9f-left,1.94f,.02f);
             foreach(float x in new[]{-7.69f,2.87f,21.6f})
             {
                 Part("white",x,4.28f,14.066f,.42f,7.95f,.14f);
@@ -219,7 +245,7 @@ namespace Kvartal.Route
             foreach (float x in new[] {3.15f,4.85f}) Part("iron",x,.24f,19,.085f,.48f,.5f);
             for(int j=0; j<3; j++) Part("wood",4,.62f+j*.16f,18.77f,2.34f,.134f,.082f);
             for(int i=0; i<9; i++) Part("paper",-6+3*i,.035f,42.15f,1.66f,.008f,.12f);
-            foreach(float x in new[]{13.10f,16.9f}) Part("concrete",x,.045f,26,.17f,.09f,24);
+            foreach(float x in new[]{RoutePlan.DriveLeft,RoutePlan.DriveRight}) Part("concrete",x,.045f,26,.17f,.09f,24);
             foreach (var tree in plan.Solids)
             {
                 if (tree.Name != "Tree") continue;

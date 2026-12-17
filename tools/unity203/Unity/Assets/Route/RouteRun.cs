@@ -41,6 +41,7 @@ namespace Kvartal.Route
         public float Pitch { get; private set; }
         public Feet At => body.Position;
         public int Placements { get; private set; }
+        public int CheckpointTick { get; private set; }
         public int Saves { get; private set; }
         public int Steps { get; private set; }
         public float DriveTime => Stage == Phase.Driving ? (float)Ticks / DriveTicks : 1;
@@ -112,6 +113,7 @@ namespace Kvartal.Route
         {
             Checkpoint = point;
             Stored = point.Write(file);
+            CheckpointTick = Ticks;
             Saves++;
         }
 
@@ -127,7 +129,7 @@ namespace Kvartal.Route
             vx = vy = vz = 0;
             Stage = Phase.Walking;
             Paused = false;
-            Ticks = 0;
+            CheckpointTick = Ticks = 0;
         }
 
         public void Retry()

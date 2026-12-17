@@ -140,12 +140,43 @@ static class Program
         Check(run.At.DistanceXZ(point.At.X,point.At.Z)<.01f, "Velocity survived retry");
     }
 
+    static void CheckGeometry()
+    {
+        var plan = new RoutePlan();
+        var pieces = new SchoolDetails(plan).Pieces;
+        Check(pieces.All(p => p.Finish!=null && p.Size.X>0 && p.Size.Y>0 && p.Size.Z>0 &&
+            float.IsFinite(p.Centre.X+p.Centre.Y+p.Centre.Z+p.Pitch)), "Bad school geometry");
+        Check(pieces.Count(p=>p.Finish=="nosing")==24,"Missing treads");
+        foreach (var slab in plan.Solids.Where(b=>b.Finish=="tile"))
+        {
+            float y = slab.Centre.Y+slab.Size.Y/2;
+            Check(pieces.Any(p=>p.Finish=="tile" && p.Size.Y<.02f &&
+                p.Centre.X==slab.Centre.X && p.Centre.Z==slab.Centre.Z &&
+                Math.Abs(p.Centre.Y+p.Size.Y/2-y)<.0001f), "Floor finish displaced: "+slab.Name);
+        }
+        Console.WriteLine($"PASS school: {plan.Solids.Count} boxes, {pieces.Count} details, 24 treads");
+    }
+
+    static void SinglePress(string file, PhysXBody body)
+    {
+        var run = new RouteRun(file);
+        run.Begin(false);
+        run.Loaded(body);
+        run.Skip();
+        Tick(run,98,1);
+        Check(run.Stage==Phase.Parked && !run.Controlling && run.Placements==0, "One press bypassed reveal");
+        Tick(run,1,1);
+        Check(run.Controlling && run.Placements==1 && run.Steps==0,"One press lost automatic handover");
+        Console.WriteLine("PASS one skip, automatic handover after 99 parked ticks");
+    }
+
     static void Main()
     {
         var directory = Directory.CreateTempSubdirectory("kv-route-");
         try
         {
             NivaCheck.Run();
+            CheckGeometry();
             using var body = new PhysXBody();
             foreach (bool skip in new[] { false, true })
             foreach (bool via in new[] { false, true })
@@ -160,6 +191,7 @@ static class Program
                 var cold = Continue(file, body, stairs);
                 Walk(body, cold, via, true, true);
             }
+            SinglePress(Path.Combine(directory.FullName,"one"),body);
             string save = Path.Combine(directory.FullName, "yard");
             var yard = Travel(save, body, true);
             Retry(yard, body);

@@ -23,6 +23,15 @@ static class NivaCheck
             foreach (var p in data.meshes[n.mesh].primitives)
             {
                 var xyz = car.Floats(p.attributes.POSITION, 3);
+                if (n.name.StartsWith("Wheel",StringComparison.Ordinal))
+                {
+                    for (int v=0; v<xyz.Length; v+=3)
+                    {
+                        float x = RouteRun.Park.X+n.translation[0]+xyz[v];
+                        if (x<=RoutePlan.DriveLeft+.085f || x>=RoutePlan.DriveRight-.085f)
+                            throw new InvalidDataException(n.name+" crosses the kerb");
+                    }
+                }
                 var normals = car.Floats(p.attributes.NORMAL, 3);
                 var uv = car.Floats(p.attributes.TEXCOORD_0, 2);
                 var ix = car.Triangles(p);

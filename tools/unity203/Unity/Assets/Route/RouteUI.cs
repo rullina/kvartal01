@@ -6,14 +6,14 @@ namespace Kvartal.Route
 {
     // Same actions for mouse, keyboard and the in-player test.
     internal enum Choice { New, Continue, Resume, Retry, Options, Title, Quit, Confirm, Cancel,
-        Fov, Look, Invert, Volume, Back }
+        Fov, Look, Invert, Volume, Marker, Back }
 
     internal sealed class RouteUI
     {
         static readonly Choice[] Title = {Choice.New,Choice.Continue,Choice.Options,Choice.Quit};
         static readonly Choice[] Pause = {Choice.Resume,Choice.Options,Choice.Retry,Choice.Title,Choice.Quit};
         static readonly Choice[] Confirm = {Choice.Confirm,Choice.Cancel};
-        static readonly Choice[] Options = {Choice.Fov,Choice.Look,Choice.Invert,Choice.Volume,Choice.Back};
+        static readonly Choice[] Options = {Choice.Fov,Choice.Look,Choice.Invert,Choice.Volume,Choice.Marker,Choice.Back};
         const string Pref = "Route01.";
         readonly RouteGame game;
         readonly Texture2D shade;
@@ -22,7 +22,7 @@ namespace Kvartal.Route
         Choice[] rows;
         int current;
         int held = -1;
-        bool hasFile;
+        bool hasFile, marker;
         public float Fov { get; private set; }
         public float Sensitivity { get; private set; }
         public bool Invert { get; private set; }
@@ -41,6 +41,7 @@ namespace Kvartal.Route
             // Horizontal 94° -> ~62° vertical at 16:9.
             Fov = Mathf.Clamp(PlayerPrefs.GetFloat(Pref+"Fov",94),70,110);
             Sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(Pref+"Look",2),.2f,6);
+            marker = PlayerPrefs.GetInt(Pref+"Marker",1)!=0;
             Invert = PlayerPrefs.GetInt(Pref+"Invert",0)!=0;
             AudioListener.volume = Mathf.Clamp01(PlayerPrefs.GetFloat(Pref+"Volume",.8f));
             shade = new Texture2D(256,1,TextureFormat.RGBA32,false) { wrapMode = TextureWrapMode.Clamp };
@@ -89,12 +90,14 @@ namespace Kvartal.Route
                 case Choice.Cancel: Reset(); break;
                 case Choice.Continue: game.Begin(true); break;
                 case Choice.Options: Show(Options,0); break;
+                case Choice.Marker: marker = !marker; break;
                 case Choice.Invert: Invert = !Invert; break;
                 case Choice.Back:
                     if (!game.Verifying)
                     {
                         PlayerPrefs.SetFloat(Pref+"Fov",Fov);
                         PlayerPrefs.SetFloat(Pref+"Look",Sensitivity);
+                        PlayerPrefs.SetInt(Pref+"Marker",marker ? 1 : 0);
                         PlayerPrefs.SetInt(Pref+"Invert",Invert ? 1 : 0);
                         PlayerPrefs.SetFloat(Pref+"Volume",AudioListener.volume);
                         PlayerPrefs.Save();
@@ -126,7 +129,7 @@ namespace Kvartal.Route
             int change = Input.GetKeyDown(KeyCode.LeftArrow) ? -1 : Input.GetKeyDown(KeyCode.RightArrow) ? 1 : 0;
             if (rows==Options && change!=0)
             {
-                if (Selected==Choice.Invert) Select(Choice.Invert);
+                if (Selected==Choice.Invert || Selected==Choice.Marker) Select(Selected);
                 else Adjust(Selected,Fraction(Selected)+change/(Selected==Choice.Fov ? 40f : 20f));
             }
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space) ||
@@ -160,6 +163,7 @@ namespace Kvartal.Route
             Choice.Cancel => "Отмена", Choice.Back => "Назад",
             Choice.Fov => $"Поле зрения   {Fov:0}°",
             Choice.Look => $"Мышь   {Sensitivity:0.0}",
+            Choice.Marker => "Указатель цели       "+(marker?"Да":"Нет"),
             Choice.Invert => "Инверсия по Y       "+(Invert?"Да":"Нет"),
             Choice.Volume => $"Громкость   {AudioListener.volume*100:0}%",
             _ => ""
@@ -230,7 +234,7 @@ namespace Kvartal.Route
                 Text(x-2,y+32,580,78,heading,56,Paper,true);
                 if (rows==Confirm) Text(x,y+115,650,34,"Новая игра заменит текущее сохранение.",22,Paper);
             }
-            y += 175;
+            y += rows==Options ? 135 : 175;
             for (int i=0; i<rows.Length; i++,y+=63)
             {
                 var item = rows[i];
@@ -290,6 +294,54 @@ namespace Kvartal.Route
             Text((width-length)/2,height-83,length,43,message,19,Paper,true,TextAnchor.MiddleCenter);
         }
 
+        // Keep the marker in the safe area, including when the player faces away.
+        void Marker(Vector3 target)
+        {
+            var eye = game.World.eye;
+            var local = eye.transform.InverseTransformPoint(target);
+            float distance = local.magnitude;
+            if (distance<.65f) return;
+            Vector3 projected = eye.WorldToScreenPoint(target)/scale;
+            var centre = new Vector2(width*.5f,height*.5f);
+            var point = new Vector2(projected.x,height-projected.y);
+            var delta = point-centre;
+            if (local.z<=0) delta = new Vector2(local.x<0 ? -width : width,-local.y/distance*height*.5f);
+            float edge = Mathf.Max(Mathf.Abs(delta.x)/(centre.x-58),Mathf.Abs(delta.y)/(centre.y-129));
+            if (edge>1) point = centre+delta/edge;
+            var matrix = GUI.matrix;
+            float rotation = edge>1 ? Mathf.Atan2(delta.y,delta.x)*Mathf.Rad2Deg : 0;
+            GUIUtility.RotateAroundPivot(45+rotation,point*scale);
+            void Stroke(float size,Color color)
+            {
+                Fill(point.x+9-size*.5f,point.y-9-size*.5f,size,18+size,color);
+                Fill(point.x-9-size*.5f,point.y-9-size*.5f,18+size,size,color);
+                if (edge>1) return;
+                Fill(point.x-9-size*.5f,point.y-9-size*.5f,size,18+size,color);
+                Fill(point.x-9-size*.5f,point.y+9-size*.5f,18+size,size,color);
+            }
+            Stroke(6,Ink);
+            Stroke(3,Accent);
+            GUI.matrix = matrix;
+            Fill(point.x-30,point.y+19,60,24,PanelDark);
+            Text(point.x-30,point.y+19,60,24,$"{Mathf.Max(1,Mathf.RoundToInt(distance))} м",16,Paper,true,TextAnchor.MiddleCenter);
+        }
+
+        // Guide to the next turn, without moving or steering the capsule.
+        static Vector3 Waypoint(Feet p)
+        {
+            if (p.Z>13.62f) return new Vector3(15,1.9f,-13.5f);
+            if (p.Y>=4.15f)
+                return p.X>2.65f ? new Vector3(1.5f,5.6f,-4.32f) : new Vector3(1.5f,5.6f,-6.3f);
+            if (p.Y>=2.3f)
+                return p.X>9.05f ? new Vector3(8.35f,3.8f,-11.4f) : new Vector3(8.35f,5.55f,-5.55f);
+            if (p.Y>.95f || (p.X>9.4f && p.X<10.74f && p.Z>5.5f))
+                return new Vector3(10.05f,3.7f,-11.25f);
+            if (p.Z>4.65f && p.X<2.82f) return new Vector3(1.5f,1.9f,-3.65f);
+            if (p.Z>4.65f && p.X>11) return new Vector3(15,1.9f,-3.65f);
+            if (Mathf.Abs(p.X-10.05f)>.65f) return new Vector3(10.05f,1.85f,-3.65f);
+            return new Vector3(10.05f,1.85f,-6.5f);
+        }
+
         void Hud()
         {
             var run = game.Run;
@@ -301,7 +353,8 @@ namespace Kvartal.Route
             }
             if (!run.Controlling) return;
             var p = run.At;
-            string goal = run.Reached203 ? "Вы в кабинете 203" :
+            if (marker && !run.Reached203 && game.Focus==null) Marker(Waypoint(p));
+            string goal = run.Reached203 ? "Кабинет 203 найден" :
                 p.Z>13.62f ? "Войдите в блок А" :
                 p.Y>=4.15f ? "Войдите в кабинет 203" :
                 p.Y>=2.3f ? "Поднимитесь на второй этаж" :
@@ -314,6 +367,11 @@ namespace Kvartal.Route
             if (game.Focus!=null) Hint(game.Focus.Direction==0 ? "E     Открыть дверь" : "E     Закрыть дверь",254);
             else if (run.Ticks<270) Hint("WASD    идти      Shift    бежать      Esc    пауза",508);
             Fill(width*.5f-2,height*.5f-2,4,4,Paper);
+            if (run.Stored && run.Ticks-run.CheckpointTick<192)
+            {
+                Fill(width-438,29,408,42,PanelDark);
+                Text(width-432,29,386,42,"Контрольная точка   /   "+run.Checkpoint.Name,17,Accent,true,TextAnchor.MiddleRight);
+            }
             if (!run.Stored)
                 Text(31,106,630,32,"Ошибка записи. Точка доступна до выхода в меню.",18,Accent,true);
         }

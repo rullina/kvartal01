@@ -114,7 +114,7 @@ namespace Kvartal.Route
             bool sprint = push.wish.sqrMagnitude>16;
             if (stride < (sprint ? 1.65f : 1.45f)) return;
             stride = 0;
-            if (Position.Z > 17.4f && (Position.X < 13.05f || Position.X > 16.95f))
+            if (Position.Z > 17.4f && Position.Z < 38.05f && (Position.X < RoutePlan.DriveLeft || Position.X > RoutePlan.DriveRight))
                 footsteps.PlayOneShot(boots[2+foot%3],.48f);
             else footsteps.PlayOneShot(boots[foot%2],sprint?.54f:.38f);
             foot++;
