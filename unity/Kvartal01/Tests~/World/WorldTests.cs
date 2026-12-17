@@ -457,7 +457,7 @@ namespace Kvartal.World.Tests
         static ParamKind KindOf(string type, string hints)
         {
             if (type == "sampler2D") return hints.Contains("hint_normal") ? ParamKind.NormalTexture : ParamKind.Texture;
-            if (type == "float") return ParamKind.Float;
+            if (type == "float" || type == "int") return ParamKind.Float;
             return hints.Contains("source_color") ? ParamKind.Color : ParamKind.Vector;
         }
 
@@ -472,12 +472,19 @@ namespace Kvartal.World.Tests
                 var un = Uniforms(root, file, new HashSet<string>());
                 foreach (var kv in un)
                 {
-                    if (kv.Value[1].Contains("hint_depth_texture")) continue;      // глубина экрана: встроена в URP
+                    if (kv.Value[1].Contains("hint_depth_texture") || kv.Value[1].Contains("hint_screen_texture")) continue;      // глубина экрана: встроена в URP
                     var p = info.Find(kv.Key);
                     Assert.True(p != null, info.GodotPath + ": uniform " + kv.Key + " не внесён в таблицу");
                     Assert.True(KindOf(kv.Value[0], kv.Value[1]) == p.Kind || (p.Kind == ParamKind.Vector && kv.Value[1].Contains("source_color") && kv.Value[2] == "instance"),
                         info.GodotPath + ": тип uniform " + kv.Key);
                     Assert.Equal(kv.Value[2] == "instance", p.Instance);
+                    if (p.HasRange)
+                    {
+                        var rm = System.Text.RegularExpressions.Regex.Match(kv.Value[1], @"hint_range\(\s*([-0-9.]+)\s*,\s*([-0-9.]+)");
+                        Assert.True(rm.Success, info.GodotPath + ": в таблице задан диапазон, но нет hint_range для " + kv.Key);
+                        Assert.Equal(float.Parse(rm.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), p.Min, 4);
+                        Assert.Equal(float.Parse(rm.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture), p.Max, 4);
+                    }
                 }
                 foreach (var p in info.Params) Assert.True(un.ContainsKey(p.Name), info.GodotPath + ": в таблице лишний " + p.Name);
             }
@@ -492,11 +499,36 @@ namespace Kvartal.World.Tests
         }
 
         [Fact]
+        public void EveryGodotSchoolShaderIsInTheTable()
+        {
+            string root = RepoRoot();
+            string dir = Path.Combine(root, "scripts", "school");
+            foreach (string f in Directory.GetFiles(dir, "*.gdshader", SearchOption.AllDirectories))
+            {
+                string rel = f.Substring(root.Length + 1).Replace('\\', '/');
+                Assert.NotNull(GodotShaders.Find("res://" + rel));
+            }
+        }
+
+        [Fact]
+        public void EveryGodotCoreShaderIsInTheTable()
+        {
+            string root = RepoRoot();
+            string dir = Path.Combine(root, "scripts", "core");
+            foreach (string f in Directory.GetFiles(dir, "*.gdshader", SearchOption.AllDirectories))
+            {
+                string rel = f.Substring(root.Length + 1).Replace('\\', '/');
+                Assert.NotNull(GodotShaders.Find("res://" + rel));
+            }
+        }
+
+        [Fact]
         public void UnityShadersDeclareEveryProperty()
         {
-            string dir = Path.Combine(RepoRoot(), "unity", "Kvartal01", "Assets", "Kvartal", "Shaders", "Env");
+            string dir = Path.Combine(RepoRoot(), "unity", "Kvartal01", "Assets", "Kvartal", "Shaders");
             var byName = new Dictionary<string, string>();
-            foreach (string f in Directory.GetFiles(dir, "*.shader"))
+            var fullByName = new Dictionary<string, string>();
+            foreach (string f in Directory.GetFiles(dir, "*.shader", SearchOption.AllDirectories))
             {
                 string t = File.ReadAllText(f);
                 var m = System.Text.RegularExpressions.Regex.Match(t, "^Shader\\s+\"([^\"]+)\"", System.Text.RegularExpressions.RegexOptions.Multiline);
@@ -504,6 +536,7 @@ namespace Kvartal.World.Tests
                 int a = t.IndexOf("Properties", StringComparison.Ordinal);
                 int b = t.IndexOf("SubShader", StringComparison.Ordinal);
                 byName[m.Groups[1].Value] = a >= 0 ? t.Substring(a, b - a) : "";
+                fullByName[m.Groups[1].Value] = t;
             }
             foreach (var info in GodotShaders.All)
             {
@@ -511,6 +544,11 @@ namespace Kvartal.World.Tests
                 foreach (var p in info.Params)
                     Assert.True(System.Text.RegularExpressions.Regex.IsMatch(byName[info.UnityShader], "^\\s*(\\[[^\\]]*\\]\\s*)*" + p.Property + "\\s*\\(", System.Text.RegularExpressions.RegexOptions.Multiline),
                         info.UnityShader + ": нет свойства " + p.Property);
+                if (fullByName[info.UnityShader].Contains("KvartalEnvLitPasses.hlsl"))
+                {
+                    Assert.True(fullByName[info.UnityShader].Contains("\"DepthNormals\""), info.UnityShader + ": нет прохода DepthNormals");
+                    Assert.True(fullByName[info.UnityShader].Contains("_SCREEN_SPACE_OCCLUSION"), info.UnityShader + ": нет _SCREEN_SPACE_OCCLUSION");
+                }
             }
         }
 
@@ -541,6 +579,31 @@ namespace Kvartal.World.Tests
             Assert.Equal("_tint", t.Property); Assert.Equal(ParamKind.Vector, t.Kind); Assert.Equal(0.3f, t.Vector[2], 5);
             var k = MaterialMapper.PlanInstanceParam(info, "kind", MiniJson.Parse("3"));
             Assert.Equal(ParamKind.Float, k.Kind); Assert.Equal(3f, k.Float);
+        }
+
+        [Fact]
+        public void SchoolPropsAndFloorParamsMapCorrectly()
+        {
+            var propsInfo = GodotShaders.Find("res://scripts/school/props.gdshader");
+            Assert.NotNull(propsInfo);
+            var ch = MaterialMapper.PlanInstanceParam(propsInfo, "charring", MiniJson.Parse("0.65"));
+            Assert.NotNull(ch);
+            Assert.Equal("_charring", ch.Property);
+            Assert.Equal(ParamKind.Float, ch.Kind);
+            Assert.Equal(0.65f, ch.Float, 5);
+
+            var floorMat = new MaterialRec { Id = 10, Type = "shader", Shader = "res://scripts/school/floor.gdshader" };
+            floorMat.Params["kind"] = 2.0;
+            floorMat.Params["center"] = MiniJson.Parse("[1.5,-2.25]");
+            floorMat.Params["c1"] = MiniJson.Parse("[0.5,0.4,0.3,1]");
+            var plan = MaterialMapper.Plan(floorMat);
+            Assert.Equal(MatKind.Custom, plan.Kind);
+            Assert.Equal("Kvartal/School/Floor", plan.UnityShader);
+            Assert.Empty(plan.Notes);
+            Assert.Equal(3, plan.ShaderParams.Count);
+            Assert.Contains(plan.ShaderParams, x => x.Property == "_kind" && x.Kind == ParamKind.Float && x.Float == 2f);
+            Assert.Contains(plan.ShaderParams, x => x.Property == "_center" && x.Kind == ParamKind.Vector && x.Vector[0] == 1.5f && x.Vector[1] == -2.25f);
+            Assert.Contains(plan.ShaderParams, x => x.Property == "_c1" && x.Kind == ParamKind.Color && x.Vector[0] == 0.5f && x.Vector[3] == 1f);
         }
     }
 }

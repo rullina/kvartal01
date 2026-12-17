@@ -40,6 +40,7 @@ Shader "Kvartal/Env/CityRoof"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             // Имя ключевого слова Forward+ меняется между версиями URP (_FORWARD_PLUS, в новых _CLUSTER_LIGHT_LOOP): держим оба.
             #pragma multi_compile _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
@@ -75,6 +76,21 @@ Shader "Kvartal/Env/CityRoof"
             #pragma target 4.5
             #pragma vertex KDepthVert
             #pragma fragment KDepthFrag
+            #pragma multi_compile_instancing
+            #include "KvartalEnvLitPasses.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex KDepthNormalsVert
+            #pragma fragment KDepthNormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile_instancing
             #include "KvartalEnvLitPasses.hlsl"
             ENDHLSL

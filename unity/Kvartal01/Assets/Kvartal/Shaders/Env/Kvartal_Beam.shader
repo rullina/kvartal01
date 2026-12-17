@@ -1,7 +1,7 @@
 // «Запечённый» луч света, перенос assets/env/beam.gdshader (U-22a): статичная сетка (конус или призма) с аддитивным
 // мягким свечением. UV.y сетки = путь от источника (0) до конца луча (1); в Unity V перевёрнут импортёром, поэтому vt = 1 - uv.y.
 // Нужна текстура глубины: в URP-ассете включить «Depth Texture» (иначе луч не стыкуется с геометрией).
-// Туман не применяется (fog_disabled в Godot). НЕ ПРОВЕРЕНО в Unity.
+// Туман не применяется (fog_disabled в Godot); DepthNormals не нужен (аддитивная прозрачная сетка, ZWrite Off). НЕ ПРОВЕРЕНО в Unity.
 Shader "Kvartal/Env/Beam"
 {
     Properties
@@ -60,9 +60,10 @@ Shader "Kvartal/Env/Beam"
 
             half4 frag(Varyings IN) : SV_Target
             {
+                UNITY_SETUP_INSTANCE_ID(IN);
                 float3 viewDir = normalize(_WorldSpaceCameraPos - IN.positionWS);
                 float f = abs(dot(normalize(IN.normalWS), viewDir));
-                float edge = k_smooth(0.0, max(_edge_fade, 0.001), f) * pow(f, _edge_pow);
+                float edge = k_smooth(0.0, max(_edge_fade, 0.001), f) * pow(max(f, 0.0), _edge_pow);
                 float vt = IN.vt;
                 float along = k_smooth(0.0, max(_fade_in, 0.001), vt) * pow(max(1.0 - vt, 0.0), _len_pow);
                 float2 suv = GetNormalizedScreenSpaceUV(IN.positionCS);
