@@ -125,6 +125,12 @@ namespace Kvartal.Story.Yarik
             return from + Math.Sign(to - from) * delta;
         }
 
+        public static double MoveToward(double from, double to, double delta)
+        {
+            if (Math.Abs(to - from) <= delta) return to;
+            return from + Math.Sign(to - from) * delta;
+        }
+
         public static float Clamp(float v, float lo, float hi) => v < lo ? lo : (v > hi ? hi : v);
 
         /// <summary>atan2(x, z): угол поворота «лицом» в плоскости XZ, как в Godot-коде Ярика.</summary>

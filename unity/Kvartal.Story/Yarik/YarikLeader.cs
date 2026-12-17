@@ -11,14 +11,14 @@ namespace Kvartal.Story.Yarik
     /// <summary>Остановка у окна: s — длина маршрута до окна, остальное считается при начале остановки.</summary>
     public sealed class WindowStop
     {
-        public float S;
+        public double S;
         public Vec3 Pos, Out;
         public float SizeX, SizeY;
         public IGlass Glass;
         public bool Used;
         public Vec3 FloorPt, SillPt, From;
         public WindowPhase Phase;
-        public float T;
+        public double T;
     }
 
     /// <summary>
@@ -51,24 +51,25 @@ namespace Kvartal.Story.Yarik
         readonly IRandom _rng;
 
         public List<Vec3> Path = new List<Vec3>();
-        public List<float> Cum = new List<float>();
-        public float S;
-        public float PlayerS;
+        public List<double> Cum = new List<double>();
+        // Скаляры в double, как float в GDScript: на порогах результат совпадает с Godot по шагам
+        public double S;
+        public double PlayerS;
         public LeaderState State = LeaderState.Idle;
         public float RunSpeed = Speed;
         public float WindowChance = 0.55f;
         public float WindowTimeMin = 2.4f, WindowTimeMax = 4.5f;
         public bool CallsEnabled = true;
         public List<WindowStop> Stops = new List<WindowStop>();
-        public float Lateral;
-        public float CurrentSpeed;
+        public double Lateral;
+        public double CurrentSpeed;
 
-        float _waitT;
-        float _callT = 3.0f;
-        float _windowLeft;
+        double _waitT;
+        double _callT = 3.0;
+        double _windowLeft;
         int _curStop = -1;
-        float _duckT;
-        float _blockedT;
+        double _duckT;
+        double _blockedT;
         int _lastWp;
 
         /// <summary>gun и threats можно не передавать: тогда у окон не останавливается (как без yarik.gun).</summary>
@@ -87,38 +88,38 @@ namespace Kvartal.Story.Yarik
         {
             Path = route.ToList();
             Cum.Clear();
-            float acc = 0f;
-            Cum.Add(0f);
+            double acc = 0.0;
+            Cum.Add(0.0);
             for (int i = 1; i < Path.Count; i++)
             {
                 acc += Path[i].DistanceTo(Path[i - 1]);
                 Cum.Add(acc);
             }
-            S = 0f; PlayerS = 0f;
+            S = 0.0; PlayerS = 0.0;
             Stops.Clear();
         }
 
-        public float Length => Cum.Count > 0 ? Cum[Cum.Count - 1] : 0f;
+        public double Length => Cum.Count > 0 ? Cum[Cum.Count - 1] : 0.0;
 
         /// <summary>Точка маршрута на длине d.</summary>
-        public Vec3 Sample(float d)
+        public Vec3 Sample(double d)
         {
-            d = YMath.Clamp(d, 0f, Length);
+            d = Math.Min(Math.Max(d, 0.0), Length);
             for (int i = 1; i < Path.Count; i++)
             {
                 if (d <= Cum[i])
                 {
-                    float seg = Cum[i] - Cum[i - 1];
-                    return Vec3.Lerp(Path[i - 1], Path[i], seg < 0.0001f ? 0f : (d - Cum[i - 1]) / seg);
+                    double seg = Cum[i] - Cum[i - 1];
+                    return Vec3.Lerp(Path[i - 1], Path[i], seg < 0.0001 ? 0f : (float)((d - Cum[i - 1]) / seg));
                 }
             }
             return Path[Path.Count - 1];
         }
 
-        public Vec3 Tangent(float d)
+        public Vec3 Tangent(double d)
         {
-            Vec3 a = Sample(Math.Max(d - 0.3f, 0f));
-            Vec3 b = Sample(Math.Min(d + 0.3f, Length));
+            Vec3 a = Sample(Math.Max(d - 0.3, 0.0));
+            Vec3 b = Sample(Math.Min(d + 0.3, Length));
             Vec3 t = (b - a).WithY(0f);
             return t.Length() > 0.001f ? t.Normalized() : Vec3.Forward;
         }
@@ -155,20 +156,20 @@ namespace Kvartal.Story.Yarik
             {
                 float floorY = w.FloorY ?? (w.Pos.Y - 1.8f);
                 if (Math.Abs(floorY - Path[0].Y) > 0.6f) continue;
-                float best = 1e9f, bestS = 0f;
-                float d = 0f;
+                float best = 1e9f; double bestS = 0.0;
+                double d = 0.0;
                 while (d <= Length)
                 {
                     Vec3 q = Sample(d);
                     float dd = Hypot(q.X - w.Pos.X, q.Z - w.Pos.Z);
                     if (dd < best) { best = dd; bestS = d; }
-                    d += 0.5f;
+                    d += 0.5;
                 }
                 if (best <= maxDist)
                     found.Add(new WindowStop { S = bestS, Pos = w.Pos, Out = w.Out, SizeX = w.SizeX, SizeY = w.SizeY, Glass = w.Glass });
             }
             found = found.OrderBy(f => f.S).ToList();
-            float last = -999f;
+            double last = -999.0;
             foreach (var f in found)
             {
                 if (f.S - last >= WindowMinGap && f.S > 4.0f)
@@ -198,25 +199,25 @@ namespace Kvartal.Story.Yarik
         }
 
         /// <summary>Пригнуться и замедлиться (вертолёт прошёл над головой, взрыв).</summary>
-        public void Duck(float sec = 1.2f) { _duckT = Math.Max(_duckT, sec); }
+        public void Duck(float sec = 1.2f) { _duckT = Math.Max(_duckT, (double)sec); }
 
-        void SetSpeed(float v)
+        void SetSpeed(double v)
         {
             CurrentSpeed = v;
-            _yarik.ExtSpeed = v;
+            _yarik.ExtSpeed = (float)v;
         }
 
         // ---------------------------------------------------------------- цикл
 
         /// <summary>Один физический шаг (_physics_process).</summary>
-        public void Tick(float dt)
+        public void Tick(double dt)
         {
             if (State == LeaderState.Idle || State == LeaderState.Done || Path.Count < 2) return;
             UpdatePlayerS();
-            float lead = S - PlayerS;
-            _duckT = Math.Max(0f, _duckT - dt);
+            double lead = S - PlayerS;
+            _duckT = Math.Max(0.0, _duckT - dt);
             if (State != LeaderState.Window)
-                _yarik.Crouch = YMath.MoveToward(_yarik.Crouch, _duckT > 0f ? 0.55f : 0f, dt * 5.0f);
+                _yarik.Crouch = (float)YMath.MoveToward((double)_yarik.Crouch, _duckT > 0.0 ? 0.55 : 0.0, dt * 5.0);
             switch (State)
             {
                 case LeaderState.Run: Run(dt, lead); break;
@@ -225,14 +226,14 @@ namespace Kvartal.Story.Yarik
             }
         }
 
-        void Run(float dt, float lead)
+        void Run(double dt, double lead)
         {
             if (_curStop < 0)
             {
                 for (int i = 0; i < Stops.Count; i++)
                 {
                     var st = Stops[i];
-                    if (!st.Used && S >= st.S - 0.4f)
+                    if (!st.Used && S >= st.S - 0.4)
                     {
                         st.Used = true;
                         // порядок как в Godot: сначала бросок кубика, потом проверка цели
@@ -246,36 +247,36 @@ namespace Kvartal.Story.Yarik
             }
             if (lead > LeadMax)
             {
-                State = LeaderState.Wait; _waitT = 0f; _callT = 0.6f;
+                State = LeaderState.Wait; _waitT = 0.0; _callT = 0.6;
                 WaitingForPlayer?.Invoke();
                 return;
             }
-            float want = RunSpeed * (_duckT <= 0f ? 1.0f : 0.65f);
-            if (lead < LeadMin) want = Math.Max(want, SpeedFast);
-            CurrentSpeed = YMath.MoveToward(CurrentSpeed, want, dt * 14.0f);
-            _yarik.ExtSpeed = CurrentSpeed;
+            double want = RunSpeed * (_duckT <= 0.0 ? 1.0 : 0.65);
+            if (lead < LeadMin) want = Math.Max(want, (double)SpeedFast);
+            CurrentSpeed = YMath.MoveToward(CurrentSpeed, want, dt * 14.0);
+            _yarik.ExtSpeed = (float)CurrentSpeed;
             Advance(CurrentSpeed * dt, dt);
-            if (S >= Length - 0.05f)
+            if (S >= Length - 0.05)
             {
                 State = LeaderState.Done; SetSpeed(0f);
                 Finished?.Invoke();
             }
         }
 
-        void DoWait(float dt, float lead)
+        void DoWait(double dt, double lead)
         {
-            CurrentSpeed = YMath.MoveToward(CurrentSpeed, 0f, dt * 18.0f);
-            _yarik.ExtSpeed = CurrentSpeed;
+            CurrentSpeed = YMath.MoveToward(CurrentSpeed, 0.0, dt * 18.0);
+            _yarik.ExtSpeed = (float)CurrentSpeed;
             Vec3 d = _player.Position - _yarik.Position;
             _yarik.TargetYaw = YMath.YawTo(d.X, d.Z);
             _waitT += dt;
             _callT -= dt;
             if (_callT <= 0f)
             {
-                _callT = 3.2f;
+                _callT = 3.2;
                 Call();
             }
-            if (lead < LeadResume || _waitT > 25.0f) State = LeaderState.Run;
+            if (lead < LeadResume || _waitT > 25.0) State = LeaderState.Run;
         }
 
         void Call()
@@ -284,36 +285,36 @@ namespace Kvartal.Story.Yarik
             _yarik.Say("", Calls[_rng.NextInt(Calls.Length)], 1.4f);
         }
 
-        void Advance(float ds, float dt)
+        void Advance(double ds, double dt)
         {
             Vec3 ahead = Tangent(S);
             Vec3 from = Sample(S);
             // препятствие впереди: пробуем обойти боком, иначе ждём
             Vec3 side = ahead.Cross(Vec3.Up).Normalized();
-            float best = Lateral;
-            float[] cands = { Lateral, Lateral + 0.7f, Lateral - 0.7f, 0.0f };
+            double best = Lateral;
+            double[] cands = { Lateral, Lateral + 0.7, Lateral - 0.7, 0.0 };
             bool ok = false;
-            foreach (float c in cands)
+            foreach (double c in cands)
             {
-                if (Math.Abs(c) > 1.1f) continue;
-                if (!Blocked(from + side * c, ahead)) { best = c; ok = true; break; }
+                if (Math.Abs(c) > 1.1) continue;
+                if (!Blocked(from + side * (float)c, ahead)) { best = c; ok = true; break; }
             }
             if (ok)
             {
-                Lateral = YMath.MoveToward(Lateral, best, 3.0f * dt);
-                _blockedT = 0f;
+                Lateral = YMath.MoveToward(Lateral, best, 3.0 * dt);
+                _blockedT = 0.0;
                 S += ds;
             }
             else
             {
                 _blockedT += dt;
-                if (_blockedT > 1.5f)
+                if (_blockedT > 1.5)
                 {
-                    S += 1.2f;   // застрял: перепрыгиваем препятствие по маршруту
-                    _blockedT = 0f;
+                    S += 1.2;   // застрял: перепрыгиваем препятствие по маршруту
+                    _blockedT = 0.0;
                 }
             }
-            Vec3 p = Sample(S) + side * Lateral;
+            Vec3 p = Sample(S) + side * (float)Lateral;
             p = p.WithY(Ground(p));
             Vec3 prev = _yarik.Position;
             _yarik.Position = p;
@@ -340,18 +341,18 @@ namespace Kvartal.Story.Yarik
         {
             // ближайшая проекция игрока на маршрут, только вперёд от прежней (с запасом назад)
             Vec3 pp = _player.Position;
-            float best = 1e9f, bestS = PlayerS;
-            float lo = Math.Max(PlayerS - 6.0f, 0f);
-            float hi = Math.Min(PlayerS + 14.0f, Length);
-            float d = lo;
+            float best = 1e9f; double bestS = PlayerS;
+            double lo = Math.Max(PlayerS - 6.0, 0.0);
+            double hi = Math.Min(PlayerS + 14.0, Length);
+            double d = lo;
             while (d <= hi)
             {
                 Vec3 q = Sample(d);
                 float dd = Hypot(q.X - pp.X, q.Z - pp.Z);
                 if (dd < best) { best = dd; bestS = d; }
-                d += 0.4f;
+                d += 0.4;
             }
-            PlayerS = Math.Max(PlayerS - 0.5f, bestS);
+            PlayerS = Math.Max(PlayerS - 0.5, bestS);
             if (best > 12.0f) PlayerS = bestS;   // игрок ушёл далеко от маршрута
         }
 
@@ -371,7 +372,7 @@ namespace Kvartal.Story.Yarik
             return false;
         }
 
-        float RandRange(float a, float b) => a + (b - a) * _rng.NextFloat();
+        double RandRange(float a, float b) => a + (b - a) * (double)_rng.NextFloat();
 
         void BeginWindow(int i)
         {
@@ -390,7 +391,7 @@ namespace Kvartal.Story.Yarik
             Vec3 sill = st.Pos - outv * 0.12f + along * (0.4f * -side);
             sill = sill.WithY(st.Pos.Y - st.SizeY * 0.5f + 0.05f);
             st.FloorPt = floorPt; st.SillPt = sill;
-            st.Phase = WindowPhase.Approach; st.T = 0f;
+            st.Phase = WindowPhase.Approach; st.T = 0.0;
             StoppedAtWindow?.Invoke(st);
             _gun.SetTargetGroups("swat", "police", "heli");
             _gun.NeedsLos = false;
@@ -399,11 +400,11 @@ namespace Kvartal.Story.Yarik
             _yarik.YawLock = true;
         }
 
-        void DoWindow(float dt)
+        void DoWindow(double dt)
         {
             var st = Stops[_curStop];
-            CurrentSpeed = YMath.MoveToward(CurrentSpeed, 0f, dt * 20.0f);
-            _yarik.ExtSpeed = CurrentSpeed;
+            CurrentSpeed = YMath.MoveToward(CurrentSpeed, 0.0, dt * 20.0);
+            _yarik.ExtSpeed = (float)CurrentSpeed;
             switch (st.Phase)
             {
                 case WindowPhase.Approach:
@@ -411,13 +412,13 @@ namespace Kvartal.Story.Yarik
                     Vec3 to = (st.FloorPt - _yarik.Position).WithY(0f);
                     if (to.Length() > 0.06f)
                     {
-                        _yarik.Position = _yarik.Position + to.Normalized() * Math.Min(to.Length(), 5.0f * dt);
+                        _yarik.Position = _yarik.Position + to.Normalized() * (float)Math.Min(to.Length(), 5.0 * dt);
                         _yarik.ExtSpeed = 4.0f;
                         _yarik.TargetYaw = YMath.YawTo(to.X, to.Z);
                     }
                     else
                     {
-                        st.Phase = WindowPhase.HopUp; st.T = 0f; st.From = _yarik.Position;
+                        st.Phase = WindowPhase.HopUp; st.T = 0.0; st.From = _yarik.Position;
                         _yarik.TargetYaw = YMath.YawTo(st.Out.X, st.Out.Z);   // лицом наружу
                     }
                     break;
@@ -425,12 +426,12 @@ namespace Kvartal.Story.Yarik
                 case WindowPhase.HopUp:
                 {
                     st.T += dt;
-                    float k = YMath.Clamp(st.T / 0.38f, 0f, 1f);
-                    Vec3 p = Vec3.Lerp(st.From, st.SillPt, k);
-                    p = p.WithY(p.Y + (float)Math.Sin(k * Math.PI) * 0.35f);
+                    double k = Math.Min(Math.Max(st.T / 0.38, 0.0), 1.0);
+                    Vec3 p = Vec3.Lerp(st.From, st.SillPt, (float)k);
+                    p = p.WithY(p.Y + (float)(Math.Sin(k * Math.PI) * 0.35));
                     _yarik.Position = p;
                     _yarik.Flying = false;
-                    if (k >= 1.0f)
+                    if (k >= 1.0)
                     {
                         st.Phase = WindowPhase.Fire;
                         var glass = st.Glass;
@@ -441,11 +442,11 @@ namespace Kvartal.Story.Yarik
                 case WindowPhase.Fire:
                 {
                     _windowLeft -= dt;
-                    if (!_gun.HasTarget && _windowLeft > 0.8f) _windowLeft -= dt;
-                    _yarik.Crouch = YMath.MoveToward(_yarik.Crouch, 0f, dt * 6.0f);
-                    if (_windowLeft <= 0f)
+                    if (!_gun.HasTarget && _windowLeft > 0.8) _windowLeft -= dt;
+                    _yarik.Crouch = (float)YMath.MoveToward((double)_yarik.Crouch, 0.0, dt * 6.0);
+                    if (_windowLeft <= 0.0)
                     {
-                        st.Phase = WindowPhase.HopDown; st.T = 0f; st.From = _yarik.Position;
+                        st.Phase = WindowPhase.HopDown; st.T = 0.0; st.From = _yarik.Position;
                         _gun.Lower();
                     }
                     break;
@@ -453,11 +454,11 @@ namespace Kvartal.Story.Yarik
                 case WindowPhase.HopDown:
                 {
                     st.T += dt;
-                    float k = YMath.Clamp(st.T / 0.32f, 0f, 1f);
-                    Vec3 p = Vec3.Lerp(st.From, st.FloorPt, k);
-                    p = p.WithY(p.Y + (float)Math.Sin(k * Math.PI) * 0.25f);
+                    double k = Math.Min(Math.Max(st.T / 0.32, 0.0), 1.0);
+                    Vec3 p = Vec3.Lerp(st.From, st.FloorPt, (float)k);
+                    p = p.WithY(p.Y + (float)(Math.Sin(k * Math.PI) * 0.25));
                     _yarik.Position = p;
-                    if (k >= 1.0f)
+                    if (k >= 1.0)
                     {
                         _gun.SetTargetGroups("swat", "police");
                         _gun.NeedsLos = true;
