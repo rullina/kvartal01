@@ -61,7 +61,7 @@ namespace Kvartal.Core.Player
             Zoom += ((wantAim ? 1.0 : 0.0) - Zoom) * (1.0 - Math.Exp(-realDelta * rate));
         }
 
-        /// <summary>Урон: kick камеры (только при включённой тряске).</summary>
+        /// <summary>Урон: kick камеры (здоровье и приём урона — Kvartal.Core.Ballistics.PlayerHealth, U-12) (только при включённой тряске).</summary>
         public void Hurt(double amount, bool shake)
         {
             if (!shake)
@@ -117,74 +117,5 @@ namespace Kvartal.Core.Player
 
         private static double Deg2Rad(double d) => d * Math.PI / 180.0;
         private static double Rad2Deg(double r) => r * 180.0 / Math.PI;
-    }
-
-    /// <summary>Здоровье игрока (scripts/player.gd::damage, apply_blast, bullet_hit).</summary>
-    public sealed class PlayerHealth
-    {
-        public const double MaxHp = 100.0;
-
-        public double Hp { get; private set; } = MaxHp;
-        public bool IsDowned { get; private set; }
-        public bool Invulnerable { get; set; }
-        public Vector3 HitDirection { get; private set; }
-
-        /// <summary>Возвращает фактически снятый урон (0 — игнорирован).</summary>
-        public double Damage(double amount, Vector3? origin, Vector3 position, PlayerView view, bool shake, out bool becameDowned)
-        {
-            becameDowned = false;
-            if (Invulnerable || IsDowned || amount <= 0.0)
-                return 0;
-            amount = Math.Min(Hp, amount);
-            Hp -= amount;
-            HitDirection = Vector3.Zero;
-            if (origin.HasValue && IsFinite(origin.Value))
-            {
-                Vector3 d = origin.Value - position;
-                if (d.LengthSquared() > 0)
-                    HitDirection = Vector3.Normalize(d);
-            }
-            view?.Hurt(amount, shake);
-            if (Hp <= 0.0)
-            {
-                IsDowned = true;
-                becameDowned = true;
-            }
-            return amount;
-        }
-
-        /// <summary>Ударная волна: 35·power·(1−d/r), r = 9,5·max(power, 0,1), от точки на метр выше ног.</summary>
-        public double Blast(Vector3 position, Vector3 blastPoint, double power, PlayerView view, bool shake, out bool becameDowned)
-        {
-            double r = 9.5 * Math.Max(power, 0.1);
-            double d = Vector3.Distance(position + new Vector3(0, 1.0f, 0), blastPoint);
-            double dealt = 0;
-            becameDowned = false;
-            if (d < r)
-                dealt = Damage(Math.Round(35.0 * power * (1.0 - d / r), MidpointRounding.AwayFromZero), blastPoint, position, view, shake, out becameDowned);
-            view?.BlastShake(d, r, shake);
-            return dealt;
-        }
-
-        /// <summary>
-        /// Исход пули (bullet_hit). Источники rifle/mg/yarik игрока не ранят; в присяде и лёжа пули выше головы пролетают мимо
-        /// (в обоих случаях Godot возвращает true — пуля обработана). Hit — нужно вызвать Damage(damage, position − velocity).
-        /// </summary>
-        public static BulletOutcome ClassifyBullet(string source, double bulletY, double feetY, double crouch, double prone)
-        {
-            if (source == "rifle" || source == "mg" || source == "yarik")
-                return BulletOutcome.Ignored;
-            double headY = feetY + 1.75 - 0.58 * crouch - (1.75 - 0.5) * prone;
-            return bulletY > headY ? BulletOutcome.Missed : BulletOutcome.Hit;
-        }
-
-        private static bool IsFinite(Vector3 v) => float.IsFinite(v.X) && float.IsFinite(v.Y) && float.IsFinite(v.Z);
-    }
-
-    public enum BulletOutcome
-    {
-        Ignored,
-        Missed,
-        Hit
     }
 }

@@ -114,7 +114,8 @@ namespace Kvartal.Core.Player.Tests
         {
             var frames = Read<ViewFrame[]>("view");
             var view = new PlayerView { Yaw = 0.3, Pitch = 0.1 };
-            var health = new PlayerHealth();
+            double hp = 100;
+            bool downed = false;
             bool? weapon = null;
             double max = 0;
             foreach (var (f, i) in frames.Select((f, i) => (f, i)))
@@ -129,14 +130,27 @@ namespace Kvartal.Core.Player.Tests
                 Vector2 kick = f.Ctx.Weapon ? new Vector2(0.01f, -0.02f) : Vector2.Zero;
                 Vector3 rot = view.CameraRotation(Dt, true, kick);
                 var pos = V(f.Ctx.Pos);
+                void Damage(double amount)
+                {
+                    if (downed || amount <= 0.0)
+                        return;
+                    amount = Math.Min(hp, amount);
+                    hp -= amount;
+                    view.Hurt(amount, true);
+                    if (hp <= 0.0)
+                        downed = true;
+                }
                 if (f.Ctx.Damage > 0)
                 {
-                    health.Damage(f.Ctx.Damage, new Vector3(3, 1, 2), pos, view, true, out _);
+                    Damage(f.Ctx.Damage);
                     rot = view.CameraRotation(0, true, kick);
                 }
                 if (f.Ctx.Blast)
                 {
-                    health.Blast(pos, new Vector3(2, 1, 0), 1.0, view, true, out _);
+                    double r = 9.5, d = Vector3.Distance(pos + new Vector3(0, 1f, 0), new Vector3(2, 1, 0));
+                    if (d < r)
+                        Damage(Math.Round(35.0 * (1.0 - d / r), MidpointRounding.AwayFromZero));
+                    view.BlastShake(d, r, true);
                     rot = view.CameraRotation(0, true, kick);
                 }
                 Near("yaw", f.Yaw, view.Yaw);
@@ -147,8 +161,8 @@ namespace Kvartal.Core.Player.Tests
                 Near("cam.z", f.CamRot[2], rot.Z);
                 Near("fov", f.Fov, view.VerticalFov(f.SettingsFov, f.Aspect), 2e-4);
                 Near("hurtKick", f.HurtKick, view.HurtKick);
-                Near("hp", f.Hp, health.Hp);
-                Assert.Equal(f.Downed, health.IsDowned);
+                Near("hp", f.Hp, hp);
+                Assert.Equal(f.Downed, downed);
 
                 void Near(string field, double expected, double actual, double tol = Tolerance)
                 {

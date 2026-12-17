@@ -129,23 +129,18 @@ namespace Kvartal.Core.Player.Tests
         }
 
         [Fact]
-        public void HealthRulesMatchPlayerGd()
+        public void HurtKickRulesMatchPlayerGd()
         {
             var view = new PlayerView();
-            var hp = new PlayerHealth();
-            Assert.Equal(0, hp.Damage(0, null, Vector3.Zero, view, true, out _));
-            Assert.Equal(30, hp.Damage(30, new Vector3(1, 0, 0), Vector3.Zero, view, true, out bool down));
-            Assert.False(down);
-            Assert.Equal(new Vector3(1, 0, 0), hp.HitDirection);
-            Assert.Equal(70, hp.Hp);
+            view.Hurt(30, false);
+            Assert.Equal(0, view.HurtKick);
+            view.Hurt(30, true);
             Assert.Equal(0.009 + 30 * 0.0009, view.HurtKick, 9);
-            Assert.Equal(70, hp.Damage(500, null, Vector3.Zero, view, false, out down));
-            Assert.True(down);
-            Assert.True(hp.IsDowned);
-            Assert.Equal(0, hp.Damage(5, null, Vector3.Zero, view, true, out _));
-            Assert.Equal(BulletOutcome.Ignored, PlayerHealth.ClassifyBullet("rifle", 0, 0, 0, 0));
-            Assert.Equal(BulletOutcome.Missed, PlayerHealth.ClassifyBullet("police", 1.7, 0, 0.5, 0));
-            Assert.Equal(BulletOutcome.Hit, PlayerHealth.ClassifyBullet("police", 1.0, 0, 0.5, 0));
+            for (int i = 0; i < 5; i++)
+                view.Hurt(500, true);
+            Assert.Equal(0.048, view.HurtKick, 6);
+            view.CameraRotation(10.0, false, Vector2.Zero);
+            Assert.Equal(0, view.HurtKick);
         }
 
         [Fact]
