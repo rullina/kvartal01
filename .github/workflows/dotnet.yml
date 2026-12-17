@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      - name: Общие контракты (U-00a)
+        run: dotnet test unity/Kvartal01/Tests~/Contracts
+      - name: Сборка Unity-адаптеров против заглушек UnityEngine (U-00b)
+        run: dotnet test unity/Stubs~/AdapterCheck
       - run: dotnet test unity/Kvartal.Story.Tests
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
@@ -41,10 +45,19 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
       - name: Эффекты взрывов, горелки, обломков и тряски (U-60), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fx"
+      - name: Данные разрушаемости и IFractureProvider (подготовка PhysX), сверка с GDScript
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fracture"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
       - name: Двери, люк и взаимодействие (U-25), сверка с Godot
         run: dotnet test unity/Kvartal.Doors.Tests
+      - name: Массовка, жесты и выбор клипов (U-33, U-30), сверка с Godot
+        run: dotnet test unity/Kvartal.Crowd.Tests
+      - name: Таблица клипов Rocketbox и потерянные ссылки (U-30)
+        run: |
+          python3 tools/unity-clips/test_clip_table.py
+          python3 tools/unity-clips/clip_table.py check
+          python3 tools/unity-clips/gen_cs.py --check
       - name: Небо и цикл суток (U-21), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
       - name: Шины и правила звука (U-70), сверка с Godot
@@ -64,3 +77,7 @@ jobs:
         run: dotnet test unity/Kvartal01/Tests~/World
       - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
         run: dotnet test unity/Kvartal01/Tests~/District
+      - name: Шейдеры квартала (U-22a), HLSL компилируется glslang с заглушкой URP
+        run: |
+          sudo apt-get install -y glslang-tools
+          python3 tools/unity-shaders/check_hlsl.py

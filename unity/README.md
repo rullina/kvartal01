@@ -3,6 +3,22 @@
 Код здесь не зависит от `UnityEngine` и проверяется командой `dotnet test` без запуска Unity. Папка скрыта от Godot (`.gdignore`).
 Не путать с `tools/unity203/`: там проект Unity для комнаты 203 (Codex).
 
+## Kvartal.Contracts (U-00a, общие контракты)
+
+`unity/Kvartal01/Assets/Kvartal/Contracts/`: `Vec3`, интерфейсы попаданий и урона, шина `GameEvents`, фасады `Services.Sfx/Ballistics/Settings/Objectives`, карта слоёв Godot→Unity. Описание: [docs/unity/contracts.md](../docs/unity/contracts.md), слои: [docs/unity/layers.md](../docs/unity/layers.md).
+
+```
+cd unity/Kvartal01/Tests~/Contracts && dotnet test
+```
+
+## Stubs~ (U-00b, заглушки UnityEngine)
+
+`unity/Stubs~/UnityEngine` (минимальные `UnityEngine`/`UnityEditor`) и `unity/Stubs~/AdapterCheck` (адаптеры собираются и проверяются без Unity). Что умеют и не умеют: [unity/Stubs~/README.md](Stubs~/README.md).
+
+```
+cd unity/Stubs~/AdapterCheck && dotnet test
+```
+
 ## Kvartal.Story (задачи U-80 и логика субтитров из U-13)
 
 Порт `scripts/story/cutscenes/{timeline,overlay,skip_hold}.gd` и `Yarik.say` из `scripts/story/yarik.gd`. Целевая сборка `netstandard2.1`, C# 9 (подходит Unity 6).
@@ -89,6 +105,18 @@ sh tools/unity-sound/export_vectors.sh   # перевыгрузить векто
 ```
 dotnet test unity/Kvartal.Doors.Tests
 sh tools/unity-doors/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
+```
+
+## Kvartal.Crowd (задачи U-33 и U-30)
+
+Жесты и массовка вступления (`arrival/gestures.gd`, `audience.gd`), выбор клипов Rocketbox актёром, телом игрока и толпой. Описание, таблица клипов и список непроверенного: [docs/unity/crowd-port.md](../docs/unity/crowd-port.md), [clip-table.md](../docs/unity/clip-table.md). Векторы из Godot: `tests/vectors/crowd.json`, `tests/vectors/clips.json`.
+
+```
+dotnet test unity/Kvartal.Crowd.Tests
+python3 tools/unity-clips/clip_table.py check     # таблица клипов и потерянные ссылки
+python3 tools/unity-clips/gen_cs.py --check       # Generated/*.g.cs совпадают с выгрузкой
+sh tools/unity-clips/export_crowd.sh              # перевыгрузить крайние данные из Godot 4.6.2
+sh tools/unity-clips/export_clips.sh
 ```
 
 ## Kvartal.School.Destruction (U-23, логика разрушения)

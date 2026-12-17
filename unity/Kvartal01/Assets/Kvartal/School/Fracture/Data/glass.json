@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "default_width": 1.5,
+  "default_height": 1.8,
+  "particle_cleanup_s": 3.0,
+  "floor_shards": { "count": 34, "radius_min": 0.03, "radius_max": 0.12, "depth_pow": 1.6, "depth_scale": 1.9, "depth_min": 0.15, "lift": 0.012, "source": "godot:scripts/school/glass.gd _floor_shards" },
+  "stage_sets": [
+    {
+      "id": "glass_parity", "name": "Стекло как в Godot: целое или разбито",
+      "stages": [
+        { "id": "intact", "enter_hp": 1.0, "visual": "intact", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "godot:scripts/school/glass.gd" },
+        { "id": "shattered", "enter_hp": 0.0, "visual": "none", "collision": "none", "sound": "glass", "sound_db": -4.0,
+          "effects": [
+            { "name": "glass_shards_large", "amount": 130, "lifetime": 2.4, "size_a": 0.075, "size_b": 0.05, "vel_min": 0.6, "vel_max": 7.0, "spread": 40.0, "alpha": 0.4, "note": "godot: крупные пластины веером внутрь" },
+            { "name": "glass_shards_small", "amount": 90, "lifetime": 1.8, "size_a": 0.035, "size_b": 0.025, "vel_min": 0.8, "vel_max": 9.0, "spread": 55.0, "alpha": 0.8, "note": "godot: мелкие осколки" },
+            { "name": "glass_dust", "amount": 18, "lifetime": 2.2, "size_a": 0.9, "size_b": 0.9, "vel_min": 0.3, "vel_max": 1.6, "spread": 60.0, "alpha": 0.3, "note": "godot: облачко пыли в проёме" },
+            { "name": "glass_floor_shards", "amount": 34, "lifetime": 0.0, "size_a": 0.03, "size_b": 0.12, "vel_min": 0.0, "vel_max": 0.0, "spread": 0.0, "alpha": 0.55, "note": "godot: треугольники на полу под окном, один меш" }
+          ],
+          "source": "godot:scripts/school/glass.gd _particles, _floor_shards" }
+      ]
+    },
+    {
+      "id": "glass_staged", "name": "Стекло по стадиям (предложено)",
+      "stages": [
+        { "id": "intact", "enter_hp": 1.0, "visual": "intact", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "proposed" },
+        { "id": "cracked", "enter_hp": 0.66, "visual": "crack_web", "collision": "full", "sound": "glass_crack", "sound_db": -8.0,
+          "effects": [ { "name": "glass_chips", "amount": 6, "lifetime": 1.2, "size_a": 0.03, "size_b": 0.02, "vel_min": 0.2, "vel_max": 1.0, "spread": 50.0, "alpha": 0.8, "note": "proposed" } ],
+          "source": "proposed: sound glass_crack пока без записи, направление sound" },
+        { "id": "spidered", "enter_hp": 0.33, "visual": "crack_heavy", "collision": "full", "sound": "glass_crack", "sound_db": -4.0,
+          "effects": [ { "name": "glass_chips", "amount": 14, "lifetime": 1.4, "size_a": 0.035, "size_b": 0.025, "vel_min": 0.3, "vel_max": 1.5, "spread": 55.0, "alpha": 0.8, "note": "proposed" } ],
+          "source": "proposed" },
+        { "id": "shattered", "enter_hp": 0.0, "visual": "none", "collision": "none", "sound": "glass", "sound_db": -4.0,
+          "effects": [
+            { "name": "glass_shards_large", "amount": 130, "lifetime": 2.4, "size_a": 0.075, "size_b": 0.05, "vel_min": 0.6, "vel_max": 7.0, "spread": 40.0, "alpha": 0.4, "note": "как в Godot" },
+            { "name": "glass_shards_small", "amount": 90, "lifetime": 1.8, "size_a": 0.035, "size_b": 0.025, "vel_min": 0.8, "vel_max": 9.0, "spread": 55.0, "alpha": 0.8, "note": "как в Godot" },
+            { "name": "glass_dust", "amount": 18, "lifetime": 2.2, "size_a": 0.9, "size_b": 0.9, "vel_min": 0.3, "vel_max": 1.6, "spread": 60.0, "alpha": 0.3, "note": "как в Godot" },
+            { "name": "glass_floor_shards", "amount": 34, "lifetime": 0.0, "size_a": 0.03, "size_b": 0.12, "vel_min": 0.0, "vel_max": 0.0, "spread": 0.0, "alpha": 0.55, "note": "как в Godot" }
+          ],
+          "source": "godot:scripts/school/glass.gd" }
+      ]
+    }
+  ],
+  "damage_tables": [
+    { "id": "bullet_glass_parity", "default_damage": 1.0, "entries": [], "source": "godot:scripts/school/glass.gd bullet_hit: любое попадание разбивает" },
+    {
+      "id": "bullet_glass_staged", "default_damage": 0.34,
+      "entries": [
+        { "source": "gunship", "damage": 1.0 }, { "source": "mg", "damage": 0.5 }, { "source": "heli", "damage": 0.5 },
+        { "source": "rifle", "damage": 0.34 }, { "source": "police", "damage": 0.2 }
+      ],
+      "source": "proposed: три винтовочных попадания разбивают, пулемёт и вертолёт два"
+    }
+  ]
+}

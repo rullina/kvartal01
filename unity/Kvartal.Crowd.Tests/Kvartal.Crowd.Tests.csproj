@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kvartal.Crowd\Kvartal.Crowd.csproj" />
+    <!-- Генератор случайных чисел Godot (PCG32) из Kvartal.SoundDsp: для сверки выбора клипа смерти и реакции -->
+    <ProjectReference Include="..\Kvartal.SoundDsp\Kvartal.SoundDsp.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Эталон из Godot: tools/unity-clips/export_crowd.sh и export_clips.sh -->
+    <None Include="..\..\tests\vectors\crowd.json" Link="crowd.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\tests\vectors\clips.json" Link="clips.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

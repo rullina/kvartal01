@@ -8,7 +8,8 @@ namespace Kvartal.World.Runtime
     /// Замена MultiMeshInstance3D Godot: один меш, много матриц, отрисовка Graphics.RenderMeshInstanced.
     /// Матрицы локальны к объекту (как в выгрузке). Экземпляры с нулевым масштабом (выбитые ячейки стен школы)
     /// не рисуются, но остаются в массиве, чтобы индекс j*nu+i не сдвигался (нужно порту разрушения U-23).
-    /// Цвет и custom экземпляра лежат в массивах: URP Lit их не читает, они ждут Shader Graph (U-20…U-22).
+    /// Цвет и custom экземпляра лежат в массивах и уходят в шейдеры квартала (Assets/Kvartal/Shaders/Env) как
+    /// свойства _InstColor и _InstCustom пачками по 1023 экземпляра; стандартные материалы URP Lit их не читают.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class InstancedMeshGroup : MonoBehaviour
@@ -22,6 +23,9 @@ namespace Kvartal.World.Runtime
 
         const int BatchLimit = 1023;
         Matrix4x4[] world;          // видимые экземпляры в мировых координатах
+        Vector4[] worldColors, worldCustom;   // то же для цвета и custom (по видимым)
+        Vector4[] chunkColors = new Vector4[BatchLimit], chunkCustom = new Vector4[BatchLimit];
+        MaterialPropertyBlock block;
         int worldCount;
         Bounds worldBounds;
         Matrix4x4 lastLocalToWorld;
@@ -32,6 +36,12 @@ namespace Kvartal.World.Runtime
         {
             lastLocalToWorld = transform.localToWorldMatrix;
             if (world == null || world.Length != matrices.Length) world = new Matrix4x4[matrices.Length];
+            bool hasColors = colors.Length == matrices.Length, hasCustom = custom.Length == matrices.Length;
+            worldColors = hasColors ? new Vector4[matrices.Length] : null;
+            worldCustom = hasCustom ? new Vector4[matrices.Length] : null;
+            block = new MaterialPropertyBlock();
+            var tag = GetComponent<WorldTag>();
+            if (tag != null) InstanceUniforms.Fill(block, tag);
             worldCount = 0;
             bool first = true;
             Vector3 ext = mesh != null ? mesh.bounds.extents : Vector3.zero;
@@ -40,6 +50,8 @@ namespace Kvartal.World.Runtime
             {
                 if (IsZeroScale(matrices[i])) continue;
                 Matrix4x4 m = lastLocalToWorld * matrices[i];
+                if (hasColors) worldColors[worldCount] = colors[i];
+                if (hasCustom) worldCustom[worldCount] = custom[i];
                 world[worldCount++] = m;
                 Vector3 c = m.MultiplyPoint3x4(mesh != null ? mesh.bounds.center : Vector3.zero);
                 var b = new Bounds(c, Vector3.one * (2f * r * MaxScale(m)));
@@ -70,10 +82,17 @@ namespace Kvartal.World.Runtime
                     shadowCastingMode = shadows,
                     receiveShadows = true,
                     worldBounds = worldBounds,
-                    layer = gameObject.layer
+                    layer = gameObject.layer,
+                    matProps = block
                 };
                 for (int start = 0; start < worldCount; start += BatchLimit)
-                    Graphics.RenderMeshInstanced(rp, mesh, s, world, Mathf.Min(BatchLimit, worldCount - start), start);
+                {
+                    int n = Mathf.Min(BatchLimit, worldCount - start);
+                    // Массивы свойств индексируются с нуля в каждой пачке: копируем кусок. Без цвета остаются значения шейдера.
+                    if (worldColors != null) { System.Array.Copy(worldColors, start, chunkColors, 0, n); block.SetVectorArray("_InstColor", chunkColors); }
+                    if (worldCustom != null) { System.Array.Copy(worldCustom, start, chunkCustom, 0, n); block.SetVectorArray("_InstCustom", chunkCustom); }
+                    Graphics.RenderMeshInstanced(rp, mesh, s, world, n, start);
+                }
             }
         }
     }
