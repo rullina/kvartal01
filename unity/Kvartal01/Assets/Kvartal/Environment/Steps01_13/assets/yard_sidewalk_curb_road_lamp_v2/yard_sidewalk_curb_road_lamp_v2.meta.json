@@ -1,0 +1,112 @@
+{
+  "asset_id": "yard_sidewalk_curb_road_lamp_v2",
+  "fix_for_step": 8,
+  "note": "Fix Step 8 Critique #3: pole junction box + wire_snap_left/right endpoints",
+  "qa_geometry": {
+    "name": "yard_sidewalk_curb_road_lamp_v2",
+    "vertices": 1488,
+    "triangles": 496,
+    "uvs": 1488,
+    "normals": 496,
+    "materials": [
+      "asphalt_wet_dark",
+      "cable_black_rubber",
+      "curb_concrete_worn",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "paint_white_worn",
+      "sidewalk_concrete",
+      "sodium_lamp_amber",
+      "steel_cabinet_panel",
+      "storm_drain_iron"
+    ],
+    "bbox_min": [
+      -2.0,
+      0.0,
+      -1.1
+    ],
+    "bbox_max": [
+      2.0,
+      5.15,
+      1.55
+    ],
+    "dimensions_m": [
+      4.0,
+      5.15,
+      2.65
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 8 Critique #3: pole junction box + wire_snap_left/right endpoints"
+  },
+  "wire_snap_left": [
+    -1.95,
+    4.72,
+    -0.42
+  ],
+  "wire_snap_right": [
+    0.95,
+    5.05,
+    -0.42
+  ],
+  "zone": "yard_facade",
+  "role": "modular_road_curb_and_utility_pole",
+  "district_ref": "u20-district-data (столбы, дороги)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "module_length_m": 4.0,
+    "curb_height_m": 0.16,
+    "auto_step_limit_m": 0.3,
+    "pole_height_m": 5.15
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "pole_material": "concrete_slab",
+    "lamp_emission": true
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "road_asphalt",
+      "center": [
+        0.0,
+        0.02,
+        0.85
+      ],
+      "size": [
+        4.0,
+        0.04,
+        1.4
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "sidewalk_slab",
+      "center": [
+        0.0,
+        0.08,
+        -0.55
+      ],
+      "size": [
+        4.0,
+        0.16,
+        1.1
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "utility_pole",
+      "center": [
+        0.95,
+        2.65,
+        -0.42
+      ],
+      "size": [
+        0.26,
+        5.0,
+        0.26
+      ]
+    }
+  ]
+}

@@ -1,0 +1,100 @@
+{
+  "asset_id": "stairwell_utility_door_panel_v2",
+  "fix_for_step": 4,
+  "note": "Fix Step 4 Critique #1: ЩРН door opened 110 deg exposing red breaker + interior legend decal",
+  "qa_geometry": {
+    "name": "stairwell_utility_door_panel_v2",
+    "vertices": 1488,
+    "triangles": 484,
+    "uvs": 1488,
+    "normals": 496,
+    "materials": [
+      "fire_red_enamel",
+      "metal_aluminum_frame",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "rubber_black",
+      "sign_exit_green",
+      "sign_shrn_legend",
+      "sign_warn_yellow",
+      "steel_cabinet_panel",
+      "steel_utility_door"
+    ],
+    "bbox_min": [
+      -0.915,
+      0.0,
+      -0.11
+    ],
+    "bbox_max": [
+      0.82,
+      2.55,
+      0.6153
+    ],
+    "dimensions_m": [
+      1.735,
+      2.55,
+      0.7253
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 4 Critique #1: ЩРН door opened 110 deg exposing red breaker + interior legend decal"
+  },
+  "zone": "stairwell_roof",
+  "role": "utility_door_and_power_cutoff_panel",
+  "scenario_ref": "SCENARIO.md (Свет — щелчок, темнота)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "utility_door_opening_m": [
+      0.95,
+      2.15
+    ],
+    "target_utility_door_m": [
+      0.9,
+      1.0
+    ],
+    "exit_sign_height_m": 2.38
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "door_material": "metal_frame",
+    "breaker_interactive_trigger": {
+      "center": [
+        0.58,
+        1.35,
+        0.16
+      ],
+      "radius_m": 0.45
+    }
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "utility_door_block",
+      "center": [
+        -0.38,
+        1.1,
+        0.0
+      ],
+      "size": [
+        1.07,
+        2.2,
+        0.22
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "electrical_panel_shrn",
+      "center": [
+        0.58,
+        1.57,
+        0.1
+      ],
+      "size": [
+        0.48,
+        0.64,
+        0.2
+      ]
+    }
+  ]
+}

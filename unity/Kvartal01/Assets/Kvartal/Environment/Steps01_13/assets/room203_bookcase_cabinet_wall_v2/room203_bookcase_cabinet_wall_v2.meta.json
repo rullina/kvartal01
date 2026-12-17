@@ -1,0 +1,119 @@
+{
+  "asset_id": "room203_bookcase_cabinet_wall_v2",
+  "fix_for_step": 2,
+  "note": "Fix Step 2 Critique #1: URP Transparent glass surface metadata (Alpha 0.28)",
+  "qa_geometry": {
+    "name": "room203_bookcase_cabinet_wall_v2",
+    "vertices": 3492,
+    "triangles": 1164,
+    "uvs": 3492,
+    "normals": 1164,
+    "materials": [
+      "book_cover_blue",
+      "book_cover_grey",
+      "book_cover_olive",
+      "book_cover_red",
+      "glass_window_pane",
+      "metal_aluminum_frame",
+      "wood_birch_worn",
+      "wood_bookcase_walnut",
+      "wood_trim_dark"
+    ],
+    "bbox_min": [
+      -0.6,
+      0.0,
+      -0.21
+    ],
+    "bbox_max": [
+      0.6,
+      1.85,
+      0.3317
+    ],
+    "dimensions_m": [
+      1.2,
+      1.85,
+      0.5417
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 2 Critique #1: URP Transparent glass surface metadata (Alpha 0.28)"
+  },
+  "zone": "room_203",
+  "role": "high_cover_furniture_breakable_glass",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "cover_height_m": 1.85,
+    "target_high_cover_range_m": [
+      1.8,
+      1.85
+    ],
+    "width_m": 1.2,
+    "depth_m": 0.42
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "carcass_material": "wood_furniture",
+    "carcass_mass_kg": 68.0,
+    "breakable_submeshes": [
+      {
+        "group": "glass_door_L_breakable_glass",
+        "material": "glass_window",
+        "max_hp": 20.0,
+        "break_sound": "glass"
+      },
+      {
+        "group": "glass_door_R_breakable_glass",
+        "material": "glass_window",
+        "max_hp": 20.0,
+        "break_sound": "glass"
+      }
+    ]
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "bookcase_carcass",
+      "center": [
+        0.0,
+        0.925,
+        0.0
+      ],
+      "size": [
+        1.2,
+        1.85,
+        0.42
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "glass_pane_L",
+      "center": [
+        -0.29,
+        1.3,
+        0.24
+      ],
+      "size": [
+        0.56,
+        1.04,
+        0.06
+      ],
+      "destructible": true
+    },
+    {
+      "type": "BoxCollider",
+      "name": "glass_pane_R",
+      "center": [
+        0.29,
+        1.3,
+        0.21
+      ],
+      "size": [
+        0.56,
+        1.04,
+        0.03
+      ],
+      "destructible": true
+    }
+  ]
+}

@@ -36,3 +36,7 @@
 - [Linoleum Brown](https://polyhaven.com/a/linoleum_brown) — Rob Tuytel, Poly Haven, [CC0](https://polyhaven.com/license). Тёплый пол кабинета с неброским рисунком. У Old Linoleum Flooring 01 и Terrazzo Tiles узор заметно контрастнее.
 
 В `tools/unity203/Unity/Assets/Finishes` лежат исходные карты цвета, нормалей OpenGL и шероховатости 1024×1024. Повтор обеих поверхностей занимает 2×2 м.
+
+## Окружение Unity, шаги 1–13
+
+Процедурные OBJ, MTL и PNG для rullina/kvartal01 (интерьеры, коридор, лестницы, крыша и школьный двор), автор пакета — Gemini, доработка при приёмке — ChatGPT. Собственные материалы проекта. [Каталог и превью](../docs/unity/environment-assets-catalog.md).

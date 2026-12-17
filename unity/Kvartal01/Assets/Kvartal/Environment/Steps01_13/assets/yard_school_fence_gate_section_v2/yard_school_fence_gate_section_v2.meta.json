@@ -1,0 +1,97 @@
+{
+  "asset_id": "yard_school_fence_gate_section_v2",
+  "fix_for_step": 8,
+  "note": "Fix Step 8 Critique #1: outer barrel hinges on piers + gate center astragal strip",
+  "qa_geometry": {
+    "name": "yard_school_fence_gate_section_v2",
+    "vertices": 2352,
+    "triangles": 784,
+    "uvs": 2352,
+    "normals": 784,
+    "materials": [
+      "brick_parapet_weathered",
+      "concrete_fbs_block",
+      "concrete_stair_grey",
+      "fence_steel_black",
+      "metal_steel_raw",
+      "steel_hatch_dark"
+    ],
+    "bbox_min": [
+      -2.99,
+      0.0,
+      -0.6655
+    ],
+    "bbox_max": [
+      2.79,
+      2.06,
+      0.24
+    ],
+    "dimensions_m": [
+      5.78,
+      2.06,
+      0.9055
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 8 Critique #1: outer barrel hinges on piers + gate center astragal strip"
+  },
+  "zone": "yard_facade",
+  "role": "school_perimeter_fence_and_gate",
+  "district_ref": "u20-district-data (fences)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "fence_height_m": 2.06,
+    "gate_clear_width_m": 3.22,
+    "adult_vehicle_passable": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "pier_material": "brick_exterior",
+    "gate_material": "metal_frame"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "fence_section_L",
+      "center": [
+        -1.9,
+        1.03,
+        0.0
+      ],
+      "size": [
+        2.08,
+        2.06,
+        0.46
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "pier_R",
+      "center": [
+        2.55,
+        1.03,
+        0.0
+      ],
+      "size": [
+        0.46,
+        2.06,
+        0.46
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "gate_leaf_L",
+      "center": [
+        -0.06,
+        0.98,
+        0.0
+      ],
+      "size": [
+        1.58,
+        1.54,
+        0.08
+      ]
+    }
+  ]
+}

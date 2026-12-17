@@ -1,0 +1,124 @@
+{
+  "asset_id": "stairwell_flight_landing_185_v2",
+  "fix_for_step": 4,
+  "note": "Fix Step 4 Critique #3: added reinforced concrete cross-beam under landing junction",
+  "qa_geometry": {
+    "name": "stairwell_flight_landing_185_v2",
+    "vertices": 2412,
+    "triangles": 804,
+    "uvs": 2412,
+    "normals": 804,
+    "materials": [
+      "concrete_dark_tread",
+      "concrete_stair_grey",
+      "floor_terrazzo_grey",
+      "metal_enamel_grey",
+      "wood_trim_dark"
+    ],
+    "bbox_min": [
+      -0.925,
+      0.0,
+      0.0
+    ],
+    "bbox_max": [
+      0.925,
+      2.5347,
+      4.45
+    ],
+    "dimensions_m": [
+      1.85,
+      2.5347,
+      4.45
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 4 Critique #3: added reinforced concrete cross-beam under landing junction"
+  },
+  "zone": "stairwell_roof",
+  "role": "modular_concrete_stair_flight",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "stair_width_m": 1.85,
+    "target_width_range_m": [
+      1.5,
+      1.85
+    ],
+    "riser_m": 0.16,
+    "tread_m": 0.32,
+    "steps_count": 10,
+    "total_rise_m": 1.6,
+    "slope_deg": 26.57,
+    "smooth_ramp_collider": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "structural_material": "concrete_slab",
+    "railing_material": "metal_frame",
+    "structural_node_type": "stair_flight"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "smooth_stair_ramp",
+      "center": [
+        0.0,
+        0.8,
+        1.6
+      ],
+      "size": [
+        1.85,
+        0.24,
+        3.578
+      ],
+      "rotation_euler": [
+        -26.57,
+        0.0,
+        0.0
+      ],
+      "note": "Гладкий наклонный коллайдер без пилы (docs/fps-rules.md 5.4)"
+    },
+    {
+      "type": "BoxCollider",
+      "name": "upper_landing",
+      "center": [
+        0.0,
+        1.49,
+        3.825
+      ],
+      "size": [
+        1.85,
+        0.22,
+        1.25
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "railing_L",
+      "center": [
+        -0.865,
+        1.35,
+        2.2
+      ],
+      "size": [
+        0.06,
+        0.95,
+        4.4
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "railing_R",
+      "center": [
+        0.865,
+        1.35,
+        2.2
+      ],
+      "size": [
+        0.06,
+        0.95,
+        4.4
+      ]
+    }
+  ]
+}

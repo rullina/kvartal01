@@ -1,0 +1,146 @@
+{
+  "asset_id": "room203_chalkboard_wall_unit_v2",
+  "fix_for_step": 1,
+  "note": "Fix Step 1 Critique #2: removed floating baseboard, added LPO cable conduit + PBR maps",
+  "qa_geometry": {
+    "name": "room203_chalkboard_wall_unit_v2",
+    "vertices": 2724,
+    "triangles": 896,
+    "uvs": 2724,
+    "normals": 908,
+    "materials": [
+      "chalk_white",
+      "lamp_diffuser_warm",
+      "metal_aluminum_frame",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "plastic_conduit",
+      "rubber_black",
+      "slate_chalkboard_green",
+      "sponge_yellow_dirty",
+      "wood_trim_dark"
+    ],
+    "bbox_min": [
+      -1.58,
+      0.0,
+      0.0
+    ],
+    "bbox_max": [
+      1.595,
+      2.5475,
+      0.4266
+    ],
+    "dimensions_m": [
+      3.175,
+      2.5475,
+      0.4266
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 1 Critique #2: removed floating baseboard, added LPO cable conduit + PBR maps"
+  },
+  "zone": "room_203",
+  "role": "classroom_front_wall_focal_prop",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "board_bottom_m": 0.95,
+    "board_center_m": 1.51,
+    "player_eye_height_m": 1.59,
+    "lamp_clearance_m": 2.27,
+    "protrusion_depth_m": 0.43
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "primary_material": "wood_furniture",
+    "secondary_materials": [
+      "metal_frame",
+      "glass_lamp"
+    ],
+    "lamp_destructible_proposed": {
+      "max_hp": 15.0,
+      "on_break_sound": "glass",
+      "disables_point_light": true
+    },
+    "cloth_anchor_rail": {
+      "height_m": 2.52,
+      "span_x_m": [
+        -1.35,
+        1.35
+      ],
+      "note": "Совместимо с cloth203 (крепление баннера/занавеса или наглядных плакатов)"
+    }
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "board_center",
+      "center": [
+        0.0,
+        1.51,
+        0.04
+      ],
+      "size": [
+        1.62,
+        1.12,
+        0.05
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "board_right_wing",
+      "center": [
+        1.205,
+        1.51,
+        0.04
+      ],
+      "size": [
+        0.78,
+        1.12,
+        0.05
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "board_left_wing_ajar",
+      "center": [
+        -1.19,
+        1.51,
+        0.14
+      ],
+      "size": [
+        0.78,
+        1.12,
+        0.22
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "chalk_tray",
+      "center": [
+        0.0,
+        0.95,
+        0.09
+      ],
+      "size": [
+        1.6,
+        0.06,
+        0.11
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "lamp_hood",
+      "center": [
+        0.0,
+        2.31,
+        0.35
+      ],
+      "size": [
+        1.38,
+        0.11,
+        0.16
+      ]
+    }
+  ]
+}

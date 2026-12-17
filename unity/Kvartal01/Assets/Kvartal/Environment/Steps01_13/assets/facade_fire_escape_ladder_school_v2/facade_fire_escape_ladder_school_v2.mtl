@@ -1,0 +1,68 @@
+# Kvartal 01 Unity 6 URP Material Library: facade_fire_escape_ladder_school_v2
+
+newmtl brick_parapet_weathered
+Ka 0.1000 0.0600 0.0500
+Kd 0.4800 0.2800 0.2200
+Ks 0.0800 0.0800 0.0800
+Ns 10.0
+d 1.00
+illum 2
+map_Kd ../../textures/brick_parapet_albedo.png
+# URP_Smoothness 0.14
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl concrete_stair_grey
+Ka 0.1100 0.1100 0.1100
+Kd 0.5000 0.5100 0.5000
+Ks 0.1200 0.1200 0.1200
+Ns 14.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl fire_escape_rusty
+Ka 0.0600 0.0500 0.0400
+Kd 0.3000 0.2400 0.2100
+Ks 0.3200 0.2800 0.2500
+Ns 36.0
+d 1.00
+illum 2
+# URP_Smoothness 0.34
+# URP_Metallic 0.65
+# ImpactSurface metal
+
+newmtl metal_steel_raw
+Ka 0.1000 0.1000 0.1100
+Kd 0.4800 0.5000 0.5200
+Ks 0.6500 0.6700 0.7000
+Ns 96.0
+d 1.00
+illum 2
+# URP_Smoothness 0.68
+# URP_Metallic 0.88
+# ImpactSurface metal
+
+newmtl sidewalk_concrete
+Ka 0.0900 0.1000 0.0900
+Kd 0.4400 0.4500 0.4400
+Ks 0.1500 0.1500 0.1500
+Ns 16.0
+d 1.00
+illum 2
+# URP_Smoothness 0.22
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl steel_hatch_dark
+Ka 0.0500 0.0500 0.0600
+Kd 0.2000 0.2200 0.2400
+Ks 0.4800 0.5000 0.5200
+Ns 64.0
+d 1.00
+illum 2
+# URP_Smoothness 0.52
+# URP_Metallic 0.78
+# ImpactSurface metal

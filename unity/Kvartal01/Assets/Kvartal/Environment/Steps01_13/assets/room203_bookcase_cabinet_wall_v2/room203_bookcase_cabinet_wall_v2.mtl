@@ -1,0 +1,105 @@
+# Kvartal 01 Unity 6 URP Material Library: room203_bookcase_cabinet_wall_v2
+
+newmtl book_cover_blue
+Ka 0.0300 0.0500 0.0800
+Kd 0.1600 0.2600 0.4200
+Ks 0.0800 0.0800 0.0800
+Ns 10.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl book_cover_grey
+Ka 0.0700 0.0700 0.0700
+Kd 0.3600 0.3600 0.3400
+Ks 0.0800 0.0800 0.0800
+Ns 10.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl book_cover_olive
+Ka 0.0500 0.0600 0.0400
+Kd 0.2400 0.3000 0.2000
+Ks 0.0800 0.0800 0.0800
+Ns 10.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl book_cover_red
+Ka 0.0900 0.0300 0.0300
+Kd 0.4800 0.1600 0.1400
+Ks 0.0800 0.0800 0.0800
+Ns 10.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl glass_window_pane
+Ka 0.1200 0.1600 0.1800
+Kd 0.4600 0.5600 0.6200
+Ks 0.8500 0.9000 0.9400
+Ns 120.0
+d 0.28
+illum 2
+# URP_SurfaceType Transparent
+# URP_BlendMode Alpha
+# URP_Alpha 0.28
+# URP_Smoothness 0.92
+# URP_Metallic 0.05
+# ImpactSurface glass
+
+newmtl metal_aluminum_frame
+Ka 0.1200 0.1200 0.1300
+Kd 0.5800 0.6000 0.6200
+Ks 0.7000 0.7200 0.7400
+Ns 110.0
+d 1.00
+illum 2
+# URP_Smoothness 0.74
+# URP_Metallic 0.90
+# ImpactSurface metal
+
+newmtl wood_birch_worn
+Ka 0.1200 0.0900 0.0600
+Kd 0.5800 0.4500 0.3000
+Ks 0.1800 0.1600 0.1400
+Ns 28.0
+d 1.00
+illum 2
+# URP_Smoothness 0.32
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+map_Kd ../../textures/wood_birch_worn_albedo.png
+# URP_RoughnessMap ../../textures/wood_birch_worn_roughness.png
+newmtl wood_bookcase_walnut
+Ka 0.0700 0.0500 0.0300
+Kd 0.3400 0.2200 0.1400
+Ks 0.2000 0.1800 0.1500
+Ns 36.0
+d 1.00
+illum 2
+# URP_Smoothness 0.38
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl wood_trim_dark
+Ka 0.0500 0.0400 0.0300
+Kd 0.2500 0.1800 0.1200
+Ks 0.1200 0.1000 0.0900
+Ns 20.0
+d 1.00
+illum 2
+# URP_Smoothness 0.25
+# URP_Metallic 0.00
+# ImpactSurface wood

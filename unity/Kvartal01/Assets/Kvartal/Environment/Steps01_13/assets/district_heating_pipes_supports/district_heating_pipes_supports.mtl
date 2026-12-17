@@ -1,0 +1,56 @@
+# Kvartal 01 Unity 6 URP Material Library: district_heating_pipes_supports
+
+newmtl curb_concrete_worn
+Ka 0.1100 0.1100 0.1000
+Kd 0.5200 0.5200 0.5000
+Ks 0.1200 0.1200 0.1200
+Ns 12.0
+d 1.00
+illum 2
+# URP_Smoothness 0.16
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl pipe_insulation_zinc
+Ka 0.1100 0.1100 0.1200
+Kd 0.5800 0.6000 0.6200
+Ks 0.5600 0.5800 0.6000
+Ns 64.0
+d 1.00
+illum 2
+# URP_Smoothness 0.62
+# URP_Metallic 0.80
+# ImpactSurface metal
+
+newmtl po2_concrete_slab
+Ka 0.0900 0.0900 0.0800
+Kd 0.4400 0.4400 0.4200
+Ks 0.1000 0.1000 0.1000
+Ns 12.0
+d 1.00
+illum 2
+# URP_Smoothness 0.16
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl steel_hatch_dark
+Ka 0.0500 0.0500 0.0600
+Kd 0.2000 0.2200 0.2400
+Ks 0.4800 0.5000 0.5200
+Ns 64.0
+d 1.00
+illum 2
+# URP_Smoothness 0.52
+# URP_Metallic 0.78
+# ImpactSurface metal
+
+newmtl valve_red_weathered
+Ka 0.1000 0.0300 0.0300
+Kd 0.5600 0.1600 0.1400
+Ks 0.3400 0.3000 0.2800
+Ns 42.0
+d 1.00
+illum 2
+# URP_Smoothness 0.44
+# URP_Metallic 0.50
+# ImpactSurface metal

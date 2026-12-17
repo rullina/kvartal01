@@ -1,0 +1,93 @@
+{
+  "asset_id": "corridor2f_wall_bay_panelled",
+  "zone": "corridor_2f",
+  "role": "modular_corridor_wall_4m",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "bay_length_m": 4.0,
+    "ceiling_height_m": 3.6,
+    "corridor_target_width_m": 4.0,
+    "protrusion_max_m": 0.05
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "wall_material": "brick_interior",
+    "breakable_submeshes": [
+      {
+        "group": "notice_board_glass",
+        "material": "glass_window",
+        "max_hp": 15.0,
+        "break_sound": "glass"
+      }
+    ]
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "corridor_wall_solid",
+      "center": [
+        0.0,
+        1.8,
+        -0.08
+      ],
+      "size": [
+        4.0,
+        3.6,
+        0.16
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "notice_board",
+      "center": [
+        0.55,
+        1.72,
+        0.025
+      ],
+      "size": [
+        1.16,
+        0.82,
+        0.05
+      ]
+    }
+  ],
+  "qa_geometry": {
+    "name": "corridor2f_wall_bay_panelled",
+    "vertices": 1080,
+    "triangles": 360,
+    "uvs": 1080,
+    "normals": 360,
+    "materials": [
+      "chalk_white",
+      "floor_terrazzo_grey",
+      "glass_window_pane",
+      "lamp_diffuser_warm",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "plastic_conduit",
+      "wall_dado_green",
+      "wall_plaster_upper",
+      "wood_birch_worn",
+      "wood_bookcase_walnut",
+      "wood_trim_dark"
+    ],
+    "bbox_min": [
+      -2.0,
+      0.0,
+      -0.16
+    ],
+    "bbox_max": [
+      2.0,
+      3.6,
+      1.1
+    ],
+    "dimensions_m": [
+      4.0,
+      3.6,
+      1.26
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0
+  }
+}

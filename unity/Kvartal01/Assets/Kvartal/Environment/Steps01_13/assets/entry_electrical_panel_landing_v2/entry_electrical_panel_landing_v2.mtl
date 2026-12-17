@@ -1,0 +1,139 @@
+# Kvartal 01 Unity 6 URP Material Library: entry_electrical_panel_landing_v2
+
+newmtl concrete_panel_weathered
+Ka 0.1000 0.1000 0.1000
+Kd 0.4800 0.4900 0.4700
+Ks 0.1000 0.1000 0.1000
+Ns 12.0
+d 1.00
+illum 2
+# URP_Smoothness 0.15
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl concrete_stair_grey
+Ka 0.1100 0.1100 0.1100
+Kd 0.5000 0.5100 0.5000
+Ks 0.1200 0.1200 0.1200
+Ns 14.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl glass_window_pane
+Ka 0.1200 0.1600 0.1800
+Kd 0.4600 0.5600 0.6200
+Ks 0.8500 0.9000 0.9400
+Ns 120.0
+d 0.28
+illum 2
+# URP_Smoothness 0.92
+# URP_Metallic 0.05
+# ImpactSurface glass
+
+# URP_SurfaceType Transparent
+# URP_BlendMode Alpha
+# URP_Alpha 0.28
+newmtl hazard_black
+Ka 0.0200 0.0200 0.0200
+Kd 0.1000 0.1100 0.1200
+Ks 0.2200 0.2200 0.2400
+Ns 28.0
+d 1.00
+illum 2
+# URP_Smoothness 0.32
+# URP_Metallic 0.15
+# ImpactSurface metal
+
+newmtl metal_enamel_grey
+Ka 0.0600 0.0600 0.0700
+Kd 0.2400 0.2600 0.2700
+Ks 0.4200 0.4400 0.4600
+Ns 64.0
+d 1.00
+illum 2
+# URP_Smoothness 0.55
+# URP_Metallic 0.72
+# ImpactSurface metal
+
+map_Kd ../../textures/metal_enamel_grey_albedo.png
+# URP_RoughnessMap ../../textures/metal_enamel_grey_roughness.png
+newmtl metal_steel_raw
+Ka 0.1000 0.1000 0.1100
+Kd 0.4800 0.5000 0.5200
+Ks 0.6500 0.6700 0.7000
+Ns 96.0
+d 1.00
+illum 2
+# URP_Smoothness 0.68
+# URP_Metallic 0.88
+# ImpactSurface metal
+
+newmtl paint_white_worn
+Ka 0.1600 0.1600 0.1500
+Kd 0.7600 0.7500 0.7100
+Ks 0.2200 0.2200 0.2000
+Ns 28.0
+d 1.00
+illum 2
+# URP_Smoothness 0.32
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl panel_seam_grey
+Ka 0.0600 0.0600 0.0600
+Kd 0.2800 0.2900 0.2800
+Ks 0.0800 0.0800 0.0800
+Ns 10.0
+d 1.00
+illum 2
+# URP_Smoothness 0.12
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl rack_paint_teal
+Ka 0.0400 0.0800 0.0800
+Kd 0.1800 0.3800 0.3600
+Ks 0.3200 0.3600 0.3600
+Ns 42.0
+d 1.00
+illum 2
+# URP_Smoothness 0.44
+# URP_Metallic 0.56
+# ImpactSurface metal
+
+newmtl sign_panel_220v
+Ka 0.2000 0.1800 0.0400
+Kd 0.9000 0.7800 0.2000
+Ks 0.2600 0.2400 0.1800
+Ns 32.0
+d 1.00
+illum 2
+map_Kd ../../textures/electric_panel_220v_albedo.png
+# URP_Smoothness 0.40
+# URP_Metallic 0.00
+# ImpactSurface metal
+
+newmtl steel_cabinet_panel
+Ka 0.1200 0.1200 0.1200
+Kd 0.5400 0.5500 0.5400
+Ks 0.4400 0.4500 0.4500
+Ns 58.0
+d 1.00
+illum 2
+# URP_Smoothness 0.50
+# URP_Metallic 0.65
+# ImpactSurface metal
+
+newmtl window_dark_night
+Ka 0.0300 0.0400 0.0500
+Kd 0.1400 0.1800 0.2200
+Ks 0.8000 0.8500 0.9000
+Ns 110.0
+d 1.00
+illum 2
+# URP_Smoothness 0.90
+# URP_Metallic 0.05
+# ImpactSurface glass

@@ -1,0 +1,122 @@
+{
+  "asset_id": "corridor2f_door_block_203",
+  "zone": "corridor_2f",
+  "role": "combat_story_door_block",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "clear_opening_width_m": 1.24,
+    "clear_opening_height_m": 2.34,
+    "target_min_opening_m": [
+      1.2,
+      2.3
+    ],
+    "threshold_height_m": 0.014,
+    "auto_step_limit_m": 0.3,
+    "plaque_height_m": 2.55
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/furniture.json",
+    "knockout_prop_id": "door_leaf",
+    "leaf_mass_kg": 14.0,
+    "hinge_pivot_local": [
+      -0.615,
+      0.0,
+      0.095
+    ],
+    "ghost_layer_when_open": true,
+    "note": "Совместимо с door_leaf.gd knock_out и слоем-призраком для открытой створки"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "jamb_L",
+      "center": [
+        -0.65,
+        1.19,
+        0.0
+      ],
+      "size": [
+        0.06,
+        2.38,
+        0.26
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "jamb_R",
+      "center": [
+        0.65,
+        1.19,
+        0.0
+      ],
+      "size": [
+        0.06,
+        2.38,
+        0.26
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "header",
+      "center": [
+        0.0,
+        2.37,
+        0.0
+      ],
+      "size": [
+        1.36,
+        0.06,
+        0.26
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "door_leaf_dynamic",
+      "center": [
+        0.0,
+        1.18,
+        0.22
+      ],
+      "size": [
+        1.22,
+        2.31,
+        0.05
+      ],
+      "dynamic_knockout": true
+    }
+  ],
+  "qa_geometry": {
+    "name": "corridor2f_door_block_203",
+    "vertices": 1680,
+    "triangles": 560,
+    "uvs": 1680,
+    "normals": 560,
+    "materials": [
+      "brass_hardware",
+      "door_frame_grey",
+      "door_paint_cream",
+      "metal_aluminum_frame",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "plaque_blue_sign"
+    ],
+    "bbox_min": [
+      -0.7425,
+      0.0,
+      -0.146
+    ],
+    "bbox_max": [
+      0.7425,
+      2.64,
+      0.4139
+    ],
+    "dimensions_m": [
+      1.485,
+      2.64,
+      0.5599
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0
+  }
+}

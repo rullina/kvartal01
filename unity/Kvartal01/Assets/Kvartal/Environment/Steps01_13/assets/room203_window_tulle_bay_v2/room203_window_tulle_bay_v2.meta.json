@@ -1,0 +1,125 @@
+{
+  "asset_id": "room203_window_tulle_bay_v2",
+  "fix_for_step": 2,
+  "note": "Fix Step 2 Critiques #1 & #2: URP Transparent glass + radiator wall brackets & spandrel ref",
+  "qa_geometry": {
+    "name": "room203_window_tulle_bay_v2",
+    "vertices": 3288,
+    "triangles": 1096,
+    "uvs": 3288,
+    "normals": 1096,
+    "materials": [
+      "cast_iron_radiator",
+      "glass_window_pane",
+      "metal_aluminum_frame",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "paint_white_worn",
+      "plaster_wall_sill"
+    ],
+    "bbox_min": [
+      -0.96,
+      0.0,
+      -0.36
+    ],
+    "bbox_max": [
+      0.96,
+      2.964,
+      0.14
+    ],
+    "dimensions_m": [
+      1.92,
+      2.964,
+      0.5
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 2 Critiques #1 & #2: URP Transparent glass + radiator wall brackets & spandrel ref"
+  },
+  "zone": "room_203",
+  "role": "combat_window_and_cloth203_anchor",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "window_opening_m": [
+      1.62,
+      1.94
+    ],
+    "sill_height_m": 0.9,
+    "target_sill_range_m": [
+      0.9,
+      1.0
+    ]
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "breakable_glass_groups": [
+      "glass_pane_lower_L",
+      "glass_pane_lower_R",
+      "glass_pane_upper_L",
+      "glass_pane_fortocka"
+    ],
+    "glass_max_hp_each": 18.0,
+    "radiator_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "windowsill",
+      "center": [
+        0.0,
+        0.875,
+        -0.14
+      ],
+      "size": [
+        1.76,
+        0.05,
+        0.44
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "radiator_ms140",
+      "center": [
+        0.0,
+        0.43,
+        0.075
+      ],
+      "size": [
+        0.92,
+        0.58,
+        0.15
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "glass_lower_L",
+      "center": [
+        -0.39,
+        1.6,
+        -0.22
+      ],
+      "size": [
+        0.72,
+        1.29,
+        0.02
+      ],
+      "destructible": true
+    },
+    {
+      "type": "BoxCollider",
+      "name": "glass_lower_R",
+      "center": [
+        0.39,
+        1.6,
+        -0.22
+      ],
+      "size": [
+        0.72,
+        1.29,
+        0.02
+      ],
+      "destructible": true
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "asset_id": "stadium_podium_only_v2",
+  "fix_for_step": 6,
+  "note": "Fix Step 6 Critiques #1 & #3: standalone podium prefab + mic cable to cable ramp",
+  "qa_geometry": {
+    "name": "stadium_podium_only_v2",
+    "vertices": 984,
+    "triangles": 328,
+    "uvs": 984,
+    "normals": 328,
+    "materials": [
+      "cable_black_rubber",
+      "cable_ramp_yellow",
+      "case_black_abs",
+      "led_red_onair",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "podium_carpet_red",
+      "wood_bookcase_walnut",
+      "wood_oak_desk",
+      "wood_trim_dark"
+    ],
+    "bbox_min": [
+      -1.44,
+      0.0,
+      -0.8
+    ],
+    "bbox_max": [
+      1.1,
+      1.601,
+      0.8
+    ],
+    "dimensions_m": [
+      2.54,
+      1.601,
+      1.6
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 6 Critiques #1 & #3: standalone podium prefab + mic cable to cable ramp"
+  },
+  "zone": "stadium",
+  "role": "story_finale_podium_and_floodlight",
+  "scenario_ref": "SCENARIO.md («Раз, два…» — Весь стадион отвечает «ТРИ!»; красная лампочка)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "platform_height_m": 0.24,
+    "passable_step_limit_m": 0.3,
+    "floodlight_rig_height_m": 5.25
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "podium_material": "wood_furniture",
+    "mast_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "podium_platform",
+      "center": [
+        0,
+        0.12,
+        0
+      ],
+      "size": [
+        2.2,
+        0.24,
+        1.6
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "lectern_body",
+      "center": [
+        0,
+        0.78,
+        0.3
+      ],
+      "size": [
+        0.58,
+        1.06,
+        0.42
+      ]
+    }
+  ]
+}

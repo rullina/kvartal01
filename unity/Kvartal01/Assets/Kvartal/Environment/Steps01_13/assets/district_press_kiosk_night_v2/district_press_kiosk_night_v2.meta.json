@@ -1,0 +1,79 @@
+{
+  "asset_id": "district_press_kiosk_night_v2",
+  "fix_for_step": 10,
+  "note": "Fix Step 10 Critique #2: side steel service door with handle/hinges + interior shelves",
+  "qa_geometry": {
+    "name": "district_press_kiosk_night_v2",
+    "vertices": 1014,
+    "triangles": 338,
+    "uvs": 1014,
+    "normals": 338,
+    "materials": [
+      "glass_window_pane",
+      "kiosk_steel_burgundy",
+      "metal_steel_raw",
+      "scoreboard_frame_dark",
+      "shutter_galvanized",
+      "sidewalk_concrete",
+      "sign_press_kiosk",
+      "steel_hatch_dark",
+      "window_lit_warm",
+      "wood_birch_worn"
+    ],
+    "bbox_min": [
+      -1.41,
+      0.0,
+      -0.99
+    ],
+    "bbox_max": [
+      1.41,
+      3.02,
+      1.2812
+    ],
+    "dimensions_m": [
+      2.82,
+      3.02,
+      2.2712
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 10 Critique #2: side steel service door with handle/hinges + interior shelves"
+  },
+  "zone": "district_residential",
+  "role": "night_kiosk_landmark_cover",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "width_m": 2.82,
+    "height_m": 3.02,
+    "depth_m": 2.24,
+    "high_standing_cover": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "breakable_submeshes": [
+      {
+        "group": "kiosk_front_glass",
+        "material": "glass_window",
+        "max_hp": 18.0
+      }
+    ]
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "kiosk_solid_body",
+      "center": [
+        0.0,
+        1.32,
+        -0.04
+      ],
+      "size": [
+        2.52,
+        2.5,
+        1.72
+      ]
+    }
+  ]
+}

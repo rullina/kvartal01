@@ -1,0 +1,109 @@
+# Kvartal 01 Unity 6 URP Material Library: district_bus_stop_shelter_night_v2
+
+newmtl bus_shelter_blue
+Ka 0.0400 0.0800 0.1000
+Kd 0.1800 0.3400 0.4600
+Ks 0.3600 0.4000 0.4400
+Ns 48.0
+d 1.00
+illum 2
+# URP_Smoothness 0.48
+# URP_Metallic 0.60
+# ImpactSurface metal
+
+newmtl glass_window_pane
+Ka 0.1200 0.1600 0.1800
+Kd 0.4600 0.5600 0.6200
+Ks 0.8500 0.9000 0.9400
+Ns 120.0
+d 0.28
+illum 2
+# URP_SurfaceType Transparent
+# URP_BlendMode Alpha
+# URP_Alpha 0.28
+# URP_Smoothness 0.92
+# URP_Metallic 0.05
+# ImpactSurface glass
+
+newmtl metal_enamel_grey
+Ka 0.0600 0.0600 0.0700
+Kd 0.2400 0.2600 0.2700
+Ks 0.4200 0.4400 0.4600
+Ns 64.0
+d 1.00
+illum 2
+# URP_Smoothness 0.55
+# URP_Metallic 0.72
+# ImpactSurface metal
+
+map_Kd ../../textures/metal_enamel_grey_albedo.png
+# URP_RoughnessMap ../../textures/metal_enamel_grey_roughness.png
+newmtl metal_enamel_olive
+Ka 0.0500 0.0600 0.0500
+Kd 0.2200 0.2700 0.2100
+Ks 0.3500 0.3700 0.3400
+Ns 48.0
+d 1.00
+illum 2
+# URP_Smoothness 0.46
+# URP_Metallic 0.65
+# ImpactSurface metal
+
+newmtl paint_white_worn
+Ka 0.1600 0.1600 0.1500
+Kd 0.7600 0.7500 0.7100
+Ks 0.2200 0.2200 0.2000
+Ns 28.0
+d 1.00
+illum 2
+# URP_Smoothness 0.32
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl scoreboard_frame_dark
+Ka 0.0300 0.0300 0.0400
+Kd 0.1200 0.1300 0.1500
+Ks 0.3000 0.3200 0.3500
+Ns 44.0
+d 1.00
+illum 2
+# URP_Smoothness 0.46
+# URP_Metallic 0.72
+# ImpactSurface metal
+
+newmtl sidewalk_concrete
+Ka 0.0900 0.1000 0.0900
+Kd 0.4400 0.4500 0.4400
+Ks 0.1500 0.1500 0.1500
+Ns 16.0
+d 1.00
+illum 2
+# URP_Smoothness 0.22
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl sign_bus_stop
+Ka 0.6200 0.5800 0.4000
+Kd 0.9200 0.8600 0.6200
+Ks 0.3000 0.3000 0.2500
+Ns 42.0
+d 1.00
+illum 2
+map_Kd ../../textures/bus_stop_sign_albedo.png
+# URP_EmissionColor 0.80 0.72 0.48
+# URP_Smoothness 0.54
+# URP_Metallic 0.00
+# ImpactSurface glass
+
+newmtl wood_birch_worn
+Ka 0.1200 0.0900 0.0600
+Kd 0.5800 0.4500 0.3000
+Ks 0.1800 0.1600 0.1400
+Ns 28.0
+d 1.00
+illum 2
+# URP_Smoothness 0.32
+# URP_Metallic 0.00
+# ImpactSurface wood
+map_Kd ../../textures/wood_birch_worn_albedo.png
+# URP_RoughnessMap ../../textures/wood_birch_worn_roughness.png

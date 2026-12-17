@@ -1,0 +1,56 @@
+# Kvartal 01 Unity 6 URP Material Library: roof_destructible_supply_cluster_v2
+
+newmtl concrete_fbs_block
+Ka 0.1200 0.1200 0.1100
+Kd 0.5400 0.5400 0.5200
+Ks 0.1000 0.1000 0.1000
+Ns 10.0
+d 1.00
+illum 2
+# URP_Smoothness 0.14
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl crate_pine_raw
+Ka 0.1200 0.0900 0.0600
+Kd 0.5800 0.4400 0.2700
+Ks 0.1000 0.0900 0.0800
+Ns 14.0
+d 1.00
+illum 2
+# URP_Smoothness 0.18
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl roof_tar_felt_black
+Ka 0.0300 0.0300 0.0300
+Kd 0.1400 0.1400 0.1500
+Ks 0.2000 0.2000 0.2200
+Ns 22.0
+d 1.00
+illum 2
+# URP_Smoothness 0.24
+# URP_Metallic 0.00
+# ImpactSurface stone
+
+newmtl wood_plank_rough
+Ka 0.0800 0.0600 0.0400
+Kd 0.4200 0.3100 0.2000
+Ks 0.0800 0.0700 0.0600
+Ns 12.0
+d 1.00
+illum 2
+# URP_Smoothness 0.16
+# URP_Metallic 0.00
+# ImpactSurface wood
+
+newmtl wood_trim_dark
+Ka 0.0500 0.0400 0.0300
+Kd 0.2500 0.1800 0.1200
+Ks 0.1200 0.1000 0.0900
+Ns 20.0
+d 1.00
+illum 2
+# URP_Smoothness 0.25
+# URP_Metallic 0.00
+# ImpactSurface wood

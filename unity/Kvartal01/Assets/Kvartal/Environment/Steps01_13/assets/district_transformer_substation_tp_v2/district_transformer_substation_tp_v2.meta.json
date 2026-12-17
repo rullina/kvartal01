@@ -1,0 +1,74 @@
+{
+  "asset_id": "district_transformer_substation_tp_v2",
+  "fix_for_step": 9,
+  "note": "Fix Step 9 Critique #3: 4-side galvanized roof flashing + concrete apron + rear vent louvers",
+  "qa_geometry": {
+    "name": "district_transformer_substation_tp_v2",
+    "vertices": 1866,
+    "triangles": 622,
+    "uvs": 1866,
+    "normals": 622,
+    "materials": [
+      "brick_parapet_weathered",
+      "concrete_fbs_block",
+      "concrete_stair_grey",
+      "galvanized_steel_gutter",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "paint_white_worn",
+      "sidewalk_concrete",
+      "sign_danger_6kv",
+      "steel_utility_door"
+    ],
+    "bbox_min": [
+      -2.01,
+      0.0,
+      -1.71
+    ],
+    "bbox_max": [
+      2.01,
+      3.6,
+      1.71
+    ],
+    "dimensions_m": [
+      4.02,
+      3.6,
+      3.42
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 9 Critique #3: 4-side galvanized roof flashing + concrete apron + rear vent louvers"
+  },
+  "zone": "district_residential",
+  "role": "yard_high_cover_substation",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "width_m": 3.56,
+    "height_m": 3.06,
+    "depth_m": 2.96,
+    "bulletproof_high_cover": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "body_material": "brick_exterior",
+    "door_material": "metal_heavy_bulletproof"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "tp_building_solid",
+      "center": [
+        0.0,
+        1.54,
+        0.0
+      ],
+      "size": [
+        3.4,
+        3.08,
+        2.8
+      ]
+    }
+  ]
+}

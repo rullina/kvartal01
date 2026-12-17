@@ -1,0 +1,139 @@
+{
+  "asset_id": "room203_barricade_desk_cluster_v2",
+  "fix_for_step": 1,
+  "note": "Fix Step 1 Critique #1: chair clearance >= 8cm, upper steel frame, beveled planks",
+  "qa_geometry": {
+    "name": "room203_barricade_desk_cluster_v2",
+    "vertices": 3180,
+    "triangles": 1060,
+    "uvs": 3180,
+    "normals": 1060,
+    "materials": [
+      "duct_tape_grey",
+      "metal_enamel_grey",
+      "metal_enamel_olive",
+      "metal_steel_raw",
+      "plaster_debris",
+      "rubber_black",
+      "wood_birch_worn",
+      "wood_plank_rough",
+      "wood_plywood_chair",
+      "wood_trim_dark"
+    ],
+    "bbox_min": [
+      -0.5115,
+      0.0,
+      -0.7113
+    ],
+    "bbox_max": [
+      0.9916,
+      1.1068,
+      1.0352
+    ],
+    "dimensions_m": [
+      1.5031,
+      1.1068,
+      1.7465
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 1 Critique #1: chair clearance >= 8cm, upper steel frame, beveled planks"
+  },
+  "zone": "room_203",
+  "role": "tactical_low_cover_barricade",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "cover_height_m": 1.1,
+    "target_low_cover_range_m": [
+      1.0,
+      1.15
+    ],
+    "cover_radius_m": 0.65,
+    "base_debris_max_height_m": 0.09,
+    "passable_debris_limit_m": 0.3
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/furniture.json",
+    "item_id": "barricade_desk",
+    "material": "wood_furniture",
+    "stage_set": "barricade_desk",
+    "mass_kg": 16.0,
+    "max_hp": 330.0,
+    "stages": [
+      {
+        "id": "intact",
+        "enter_hp": 1.0,
+        "collision": "full"
+      },
+      {
+        "id": "splintered",
+        "enter_hp": 0.5,
+        "collision": "full",
+        "note": "proposed intermediate stage"
+      },
+      {
+        "id": "broken",
+        "enter_hp": 0.0,
+        "collision": "none",
+        "breakup_pieces": 6
+      }
+    ],
+    "breakup": {
+      "pieces": 6,
+      "piece_size": [
+        0.08,
+        0.04,
+        0.38
+      ],
+      "piece_mass": 1.5,
+      "piece_lifetime": 20.0,
+      "hit_splinters": 8,
+      "break_splinters": 40
+    }
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "barricade_shield_lower",
+      "center": [
+        -0.25,
+        0.28,
+        0.0
+      ],
+      "size": [
+        0.16,
+        0.56,
+        1.44
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "barricade_shield_upper",
+      "center": [
+        -0.18,
+        0.82,
+        0.0
+      ],
+      "size": [
+        0.22,
+        0.56,
+        1.36
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "barricade_rear_core",
+      "center": [
+        0.22,
+        0.36,
+        0.0
+      ],
+      "size": [
+        0.58,
+        0.72,
+        1.24
+      ]
+    }
+  ]
+}
