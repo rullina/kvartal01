@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -25,6 +25,8 @@ jobs:
       - run: dotnet test unity/Kvartal.Story.Tests
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
+      - name: Движение, стойки и камера игрока (U-11), сверка с Godot
+        run: dotnet test "unity/Kvartal01/Tests~/Player"
       - name: Баллистика и урон (U-12), сверка с Godot
         run: dotnet test unity/tests/Kvartal.Core.Tests
       - name: Логика оружия (U-40), сверка с Godot
