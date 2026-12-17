@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.School.Destruction",
+    "rootNamespace": "Kvartal.School.Destruction",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
