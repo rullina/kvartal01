@@ -189,3 +189,8 @@ cd unity/Kvartal01/Tests~/District && dotnet test
 dotnet test unity/tests/Kvartal.Weapons.Tests
 godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn      # сверка векторов в игре
 ```
+
+## Kvartal.Core.Controls (U-10, адаптер к Input System)
+
+Каталог `unity/Kvartal01/Assets/Kvartal/Core/Controls/`: физические клавиши Input System → коды `K` (русская раскладка), удержание действий по привязкам `Settings`, пауза через `Time.timeScale`, `IMenuHost` для Unity. Тесты `unity/Kvartal01/Tests~/CoreInput` (`dotnet test`, Unity-часть против заглушек). Описание и что не проверено: [docs/unity/controls-adapter.md](../docs/unity/controls-adapter.md).
+

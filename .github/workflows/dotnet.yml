@@ -77,6 +77,8 @@ jobs:
         run: dotnet test unity/Kvartal01/Tests~/World
       - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
         run: dotnet test unity/Kvartal01/Tests~/District
+      - name: "Управление: клавиши и пауза (адаптер ядра к Input System, U-10)"
+        run: dotnet test "unity/Kvartal01/Tests~/CoreInput"
       - name: Шейдеры квартала (U-22a), HLSL компилируется glslang с заглушкой URP
         run: |
           sudo apt-get install -y glslang-tools
