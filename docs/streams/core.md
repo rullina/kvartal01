@@ -2,6 +2,8 @@
 
 **Статус:** в работе
 
+- [Перенос 203](../../tools/unity203/RESULTS.md) из rullina/kvartal01 на 9ecc86c. Unity 6000.3.30f1 импортировала сцену и собрала Win64 Mono. TS-01…05 прошли в PhysX на Windows с RTX 3060. Исправлены сохранение имён текстур и просвечивание надписей. Открыта ручная приёмка плеера.
+
 - Сборка и тесты: `tools/regression.sh` (полная регрессия), `tools/ci-smoke.sh` (быстрая), `tools/build.sh` (экспорт Windows).
 - CI: `.github/workflows/ci.yml` (импорт и тесты), `build.yml` (exe после слияния в main и pre-release `main-latest`), `shots.yml` (снимки до/после в PR, точки в `tests/shots/`, см. AGENTS.md).
 - Движок: Godot 4.6.2 (Windows-экспорт). Главная сцена `scenes/loading.tscn`.
