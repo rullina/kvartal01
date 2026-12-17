@@ -24,7 +24,7 @@
 #define FRONT_FACE_SEMANTIC SV_IsFrontFace
 #define IS_FRONT_VFACE(f, a, b) ((f) ? (a) : (b))
 
-cbuffer Globals { float4 _Time; float3 _WorldSpaceCameraPos; float4 _ZBufferParams; float3 _LightDirection; float3 _LightPosition; float4x4 gObjToWorld; float4x4 gWorldToObj; }
+cbuffer Globals { float4 _Time; float3 _WorldSpaceCameraPos; float4 _ZBufferParams; float3 _LightDirection; float3 _LightPosition; float4x4 gObjToWorld; float4x4 gWorldToObj; float4x4 UNITY_MATRIX_I_V; }
 struct VertexPositionInputs { float3 positionWS; float4 positionCS; };
 VertexPositionInputs GetVertexPositionInputs(float3 p) { VertexPositionInputs v; v.positionWS = mul(gObjToWorld, float4(p, 1)).xyz; v.positionCS = float4(v.positionWS, 1); return v; }
 float4x4 GetObjectToWorldMatrix() { return gObjToWorld; }
@@ -40,12 +40,16 @@ float ComputeFogFactor(float z) { return z; }
 float3 MixFog(float3 c, float f) { return c; }
 float LinearEyeDepth(float d, float4 zbp) { return d; }
 float SampleSceneDepth(float2 uv) { return uv.x; }
+float3 SampleSceneColor(float2 uv) { return float3(uv, 0); }
 float2 GetNormalizedScreenSpaceUV(float4 p) { return p.xy; }
 float3 GetWorldSpaceNormalizeViewDir(float3 p) { return normalize(_WorldSpaceCameraPos - p); }
 float4 TransformWorldToShadowCoord(float3 p) { return float4(p, 1); }
 float3 SampleSH(float3 n) { return n; }
 float3 SRGBToLinear(float3 c) { return c; }
 float3 UnpackNormal(float4 p) { return normalize(p.xyz * 2 - 1); }
+float3 NormalizeNormalPerPixel(float3 n) { return normalize(n); }
+float2 PackNormalOctRectEncode(float3 n) { return n.xy; }
+float3 PackFloat2To888(float2 f) { return float3(f, 0); }
 struct InputData { float3 positionWS; float3 normalWS; float3 viewDirectionWS; float4 shadowCoord; float fogCoord; float3 vertexLighting; float3 bakedGI; float2 normalizedScreenSpaceUV; float4 shadowMask; };
 struct SurfaceData { float3 albedo; float3 specular; float metallic; float smoothness; float occlusion; float3 emission; float alpha; float3 normalTS; };
 float4 UniversalFragmentPBR(InputData i, SurfaceData s) { return float4(s.albedo + s.specular * i.normalWS + s.emission, s.alpha); }
