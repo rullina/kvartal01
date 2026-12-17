@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Тесты логики оружия без Unity: dotnet test unity/tests/Kvartal.Weapons.Tests -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Vec3 и симулятор пуль берутся из Kvartal.Core/Ballistics (U-12) -->
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Ballistics/**/*.cs" Link="Core/Ballistics/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Weapons/**/*.cs" Link="Weapons/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Векторы снимает tests/weapons_vectors.gd из настоящей игры на Godot -->
+    <None Include="../../../tests/vectors/weapons.json" Link="vectors/weapons.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+</Project>
