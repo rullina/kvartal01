@@ -38,6 +38,7 @@ param(
     [string[]]$BenchApis = @('d3d12'),   # d3d12, d3d11
     [switch]$Publish,                # закоммитить отчёт и изменения проекта в новую ветку и отправить в GitHub
     [string]$RayFire = '',           # проба RayFire 2 (U-23c): путь к .unitypackage, к папке с ним или 'auto' (кэш Asset Store и Загрузки). Пакет в Git не попадает
+    [ValidateRange(1, [int]::MaxValue)]
     [int]$SpikeRuns = 3,             # сколько раз повторить прогон пробы
     [int]$SpikeFrames = 300          # кадров окна замера на сценарий
 )
@@ -60,6 +61,30 @@ function Add-Step([string]$name, [string]$status, [string]$detail = '') {
     $c = 'Gray'
     if ($status -eq 'OK') { $c = 'Green' } elseif ($status -eq 'FAIL') { $c = 'Red' } elseif ($status -eq 'WARN') { $c = 'Yellow' }
     Say ("[{0}] {1}  {2}" -f $status, $name, $detail) $c
+}
+
+function Publish-RunReport([string]$Branch, [string[]]$Paths) {
+    & git -C $RepoRoot checkout -b $Branch
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' "Не удалось создать ветку $Branch. Отчёт сохранён локально."
+        return
+    }
+    & git -C $RepoRoot add -- @Paths
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' 'git add завершился ошибкой. Отчёт сохранён локально.'
+        return
+    }
+    & git -C $RepoRoot commit --only -m "unity: отчёт первого запуска на ПК ($Stamp)" -- @Paths
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' 'git commit завершился ошибкой. Отчёт сохранён локально.'
+        return
+    }
+    & git -C $RepoRoot push -u origin $Branch
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' "Не удалось отправить ветку $Branch. Коммит сохранён локально."
+        return
+    }
+    Add-Step 'Публикация' 'OK' "Ветка отправлена: $Branch"
 }
 
 function Invoke-Proc([string]$File, [string]$Arguments, [string]$StdOut, [string]$StdErr, [int]$TimeoutMin, [string]$WorkDir = '') {
@@ -476,11 +501,11 @@ if ($RayFire) {
                 Say 'Проба RayFire: импорт проекта и пакета, первый раз 10-40 минут.' 'Yellow'
                 $li = Join-Path $spikeOut 'unity-import-package.log'
                 $ci = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -importPackage "' + $pkg + '"') $li 120
-                if (Test-Path -LiteralPath (Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef')) {
+                if ($ci -eq 0 -and (Test-Path -LiteralPath (Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'))) {
                     Set-Content -LiteralPath $marker -Value $pkgId -Encoding ASCII
                     Add-Step 'Проба RayFire: импорт пакета' 'OK' 'Assets\RayFire появился в копии'
                 } else {
-                    Add-Step 'Проба RayFire: импорт пакета' 'FAIL' ("код $ci, папки Assets\RayFire нет; " + ((Get-UnityProblems $li 3) -join ' | '))
+                    Add-Step 'Проба RayFire: импорт пакета' 'FAIL' ("код Unity $ci, импорт не подтверждён. " + ((Get-UnityProblems $li 3) -join ' | '))
                     $spikeOk = $false
                 }
             }
@@ -529,9 +554,13 @@ if ($RayFire) {
                       ' -logFile "' + (Join-Path $spikeOut ('player-r' + $i + '.log')) + '"'
                 Say ("  прогон пробы $i из $SpikeRuns") 'Gray'
                 $cr = Invoke-Proc (Join-Path $spikePlayer 'spike.exe') $pa '' '' 15
-                if ($cr -eq 0 -and (Test-Path -LiteralPath (Join-Path $spikeOut ('r' + $i + '__done.txt')))) { $nRuns++ } else { Say ("  прогон $i завершился с кодом $cr") 'Yellow' }
+                $done = Join-Path $spikeOut ('r' + $i + '__done.txt')
+                if ($cr -eq 0 -and (Test-Path -LiteralPath $done) -and (Get-Content -Raw -Encoding UTF8 -LiteralPath $done).Trim() -eq 'ошибок: 0') {
+                    $nRuns++
+                } else { Say ("  не все сценарии прогона $i выполнены, код плеера $cr") 'Yellow' }
             }
-            if ($nRuns -gt 0) { Add-Step 'Проба RayFire: прогоны' 'OK' ("завершено $nRuns из $SpikeRuns") } else { Add-Step 'Проба RayFire: прогоны' 'FAIL' 'ни один прогон не завершился, см. player-r1.log'; $spikeOk = $false }
+            if ($nRuns -eq $SpikeRuns) { Add-Step 'Проба RayFire: прогоны' 'OK' ("все сценарии выполнены в $nRuns прогонах") }
+            else { Add-Step 'Проба RayFire: прогоны' 'FAIL' ("без ошибок $nRuns из $SpikeRuns. Подробности в RAYFIRE.md и rayfire/player-r*.log") }
         }
         $rayfireMd = New-RayFireTable $spikeOut
         Set-Content -LiteralPath (Join-Path $Out 'RAYFIRE.md') -Value $rayfireMd -Encoding UTF8
@@ -611,10 +640,11 @@ try {
 # ---------------------------------------------------------------- 9. публикация
 if ($Publish) {
     if (-not $git) {
-        Say 'Публикация невозможна: git не найден.' 'Red'
+        Add-Step 'Публикация' 'FAIL' 'git не найден. Отчёт сохранён локально.'
     } else {
         $branch = 'unity/first-run-' + $Stamp
-        $dest = Join-Path $RepoRoot ('docs\unity\reports\first-run-' + $Stamp)
+        $reportPath = 'docs/unity/reports/first-run-' + $Stamp
+        $dest = Join-Path $RepoRoot $reportPath
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -LiteralPath (Join-Path $Out 'REPORT.md') -Destination $dest
         if (Test-Path -LiteralPath (Join-Path $Out 'BENCH.md')) { Copy-Item -LiteralPath (Join-Path $Out 'BENCH.md') -Destination $dest }
@@ -624,21 +654,22 @@ if ($Publish) {
             New-Item -ItemType Directory -Force -Path $rfDest | Out-Null
             foreach ($f in (Get-ChildItem -Path (Join-Path $Out 'rayfire') -Include '*.json', '*.csv' -Recurse -ErrorAction SilentlyContinue)) { Copy-Item -LiteralPath $f.FullName -Destination $rfDest }
         }
+        if ($RayFire) {
+            foreach ($lg in (Get-ChildItem -LiteralPath $spikeOut -Filter 'unity-*.log')) {
+                Get-UnityProblems $lg.FullName 200 | Set-Content -LiteralPath (Join-Path $dest ('rayfire-' + $lg.BaseName + '.problems.txt')) -Encoding UTF8
+            }
+        }
         foreach ($f in (Get-ChildItem -Path $Out -Recurse -Filter '*__Bench_*.json' -ErrorAction SilentlyContinue)) { Copy-Item -LiteralPath $f.FullName -Destination $dest }
         # урезанные логи: только строки с проблемами
         foreach ($lg in (Get-ChildItem -Path $Out -Filter 'unity-*.log')) {
             Get-UnityProblems $lg.FullName 200 | Set-Content -LiteralPath (Join-Path $dest ($lg.BaseName + '.problems.txt')) -Encoding UTF8
         }
-        # Платный пакет в Git не кладём: если папка RayFire оказалась в основном проекте, публикация останавливается.
-        if (Test-Path -LiteralPath (Join-Path $Project 'Assets\RayFire')) {
-            Say 'Публикация остановлена: в основном проекте есть Assets\RayFire (платный пакет не должен попасть в Git). Удалите папку и повторите.' 'Red'
-            return
+        # Из пробы публикуем только отчёт, даже если RayFire уже импортирован в основной проект.
+        $publishPaths = @($reportPath)
+        if (-not $RayFire -and -not (Test-Path -LiteralPath (Join-Path $Project 'Assets\RayFire'))) {
+            $publishPaths += @('unity/Kvartal01/Assets', 'unity/Kvartal01/ProjectSettings', 'unity/Kvartal01/Packages', 'unity/Kvartal.Story', 'unity/Kvartal.Doors', 'unity/Kvartal.SoundDsp')
         }
-        & git -C $RepoRoot checkout -b $branch 2>&1 | Out-Null
-        & git -C $RepoRoot add -- 'docs/unity/reports' 'unity/Kvartal01/Assets' 'unity/Kvartal01/ProjectSettings' 'unity/Kvartal01/Packages' 'unity/Kvartal.Story' 'unity/Kvartal.Doors' 'unity/Kvartal.SoundDsp' 2>&1 | Out-Null
-        & git -C $RepoRoot commit -m "unity: отчёт первого запуска на ПК и файлы, созданные Unity ($Stamp)" 2>&1 | Out-Null
-        & git -C $RepoRoot push -u origin $branch 2>&1 | ForEach-Object { Say $_ 'Gray' }
-        Say ("Ветка отправлена: $branch. Откройте PR: https://github.com/rullina/kvartal01/pull/new/$branch") 'Cyan'
+        Publish-RunReport $branch $publishPaths
     }
 }
 

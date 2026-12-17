@@ -2,12 +2,14 @@
 
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Задача [#109](https://github.com/rullina/kvartal01/issues/109), PR [#111](https://github.com/rullina/kvartal01/pull/111). Это замер S1 из [physics-cloth.md](physics-cloth.md): наша нарезка против RayFire 2 v2.13 (Asset Store id 342492). Решение, брать ли RayFire, остаётся за владельцем после прогона.
 
-**Статус: код и запуск готовы, настоящего прогона в Unity ещё не было.**
+**Статус: стенд готов. Результаты прогона в Unity на ПК пока не подтверждены.**
 
 ## Как запустить на ПК
 
 ```
-git pull
+git fetch origin
+git switch unity/rayfire-spike
+git pull --ff-only
 FirstRun-Unity.cmd -RayFire "D:\путь\RayFire 2 v2.13 (14 Sep 2026).unitypackage" -SkipUnityTests -SkipBuild -Publish
 ```
 
@@ -21,7 +23,9 @@ FirstRun-Unity.cmd -RayFire "D:\путь\RayFire 2 v2.13 (14 Sep 2026).unitypack
 4. `FractureSpikeSetup.PrepareData` кладёт `materials.json`, `glass.json`, `furniture.json` в `StreamingAssets/FractureData` копии, затем `ProjectBootstrap.Run` (URP, сцена Boot в сборке).
 5. Собирает Development Build `spike.exe` (так виден счётчик `Physics.Simulate`).
 6. Запускает его `-SpikeRuns` раз: `-kvFractureSpike -kvSpikeProviders own,rayfire`. На каждую пару поставщик × сценарий пишет JSON и CSV кадров.
-7. Собирает таблицу `RAYFIRE.md` (строка медианного по p95 прогона) и вставляет её в `REPORT.md`. С `-Publish` результаты уходят в ветку `unity/first-run-*`. Если `Assets\RayFire` оказалась в основном проекте, публикация останавливается.
+7. Собирает таблицу `RAYFIRE.md` (строка медианного по p95 прогона) и вставляет её в `REPORT.md`. Прогон засчитывается, если все его сценарии завершились без ошибок. С `-Publish` скрипт отправляет отчёт, JSON, CSV и выдержки из логов Unity в ветку `unity/first-run-*`.
+
+Локальные отчёты лежат в `unity\Kvartal01\Reports\first-run-<время>`. Если публикация завершилась ошибкой, в консоли будет указано, на каком шаге произошёл сбой. Отчёт и архив доступны в том же каталоге.
 
 Основной проект и Git пакет не видят. Файл `.unitypackage` не коммитится (правило AGENTS.md про платные паки), в `.gitignore` добавлены `*.unitypackage`, `Assets/RayFire`, копия проекта.
 
