@@ -1,0 +1,109 @@
+{
+  "asset_id": "district_bus_stop_shelter_night_v2",
+  "fix_for_step": 9,
+  "note": "Fix Step 9 Critique #2: back-glass timetable frame + trash bin anchor post & bracket",
+  "qa_geometry": {
+    "name": "district_bus_stop_shelter_night_v2",
+    "vertices": 1326,
+    "triangles": 442,
+    "uvs": 1326,
+    "normals": 442,
+    "materials": [
+      "bus_shelter_blue",
+      "glass_window_pane",
+      "metal_enamel_grey",
+      "metal_enamel_olive",
+      "paint_white_worn",
+      "scoreboard_frame_dark",
+      "sidewalk_concrete",
+      "sign_bus_stop",
+      "wood_birch_worn"
+    ],
+    "bbox_min": [
+      -2.1,
+      0.0,
+      -1.0012
+    ],
+    "bbox_max": [
+      2.44,
+      2.98,
+      0.985
+    ],
+    "dimensions_m": [
+      4.54,
+      2.98,
+      1.9862
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 9 Critique #2: back-glass timetable frame + trash bin anchor post & bracket"
+  },
+  "zone": "district_residential",
+  "role": "night_bus_stop_landmark",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "pad_height_m": 0.16,
+    "roof_clearance_m": 2.52
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "breakable_submeshes": [
+      {
+        "group": "shelter_back_glass_L",
+        "material": "glass_window",
+        "max_hp": 18.0
+      },
+      {
+        "group": "shelter_back_glass_R",
+        "material": "glass_window",
+        "max_hp": 18.0
+      }
+    ]
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "shelter_pad",
+      "center": [
+        0.0,
+        0.08,
+        0.0
+      ],
+      "size": [
+        4.2,
+        0.16,
+        1.9
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "shelter_back_wall",
+      "center": [
+        0.0,
+        1.38,
+        -0.78
+      ],
+      "size": [
+        3.8,
+        2.44,
+        0.1
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "shelter_bench",
+      "center": [
+        0.0,
+        0.36,
+        -0.38
+      ],
+      "size": [
+        2.2,
+        0.42,
+        0.38
+      ]
+    }
+  ]
+}

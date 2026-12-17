@@ -1,0 +1,86 @@
+{
+  "asset_id": "district_panel_facade_balcony_bay_v2",
+  "fix_for_step": 9,
+  "note": "Fix Step 9 Critique #1: balcony door + AC steel L-brackets & pipe trunking",
+  "qa_geometry": {
+    "name": "district_panel_facade_balcony_bay_v2",
+    "vertices": 1632,
+    "triangles": 544,
+    "uvs": 1632,
+    "normals": 544,
+    "materials": [
+      "bus_shelter_blue",
+      "concrete_panel_weathered",
+      "concrete_stair_grey",
+      "curb_concrete_worn",
+      "metal_enamel_grey",
+      "paint_white_worn",
+      "panel_seam_grey",
+      "window_dark_night",
+      "window_lit_warm"
+    ],
+    "bbox_min": [
+      -2.1,
+      0.0,
+      -0.36
+    ],
+    "bbox_max": [
+      2.1,
+      5.6,
+      0.96
+    ],
+    "dimensions_m": [
+      4.2,
+      5.6,
+      1.32
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 9 Critique #1: balcony door + AC steel L-brackets & pipe trunking"
+  },
+  "zone": "district_residential",
+  "role": "modular_5storey_panel_facade",
+  "district_ref": "u20-district-data (дома)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "bay_width_m": 4.2,
+    "bay_height_m": 5.6,
+    "floor_to_floor_m": 2.8
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "wall_material": "concrete_slab",
+    "window_emission": true
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "panel_wall_solid",
+      "center": [
+        0.0,
+        2.8,
+        -0.18
+      ],
+      "size": [
+        4.2,
+        5.6,
+        0.36
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "balcony_slab",
+      "center": [
+        1.05,
+        2.92,
+        0.48
+      ],
+      "size": [
+        2.06,
+        0.14,
+        0.96
+      ]
+    }
+  ]
+}

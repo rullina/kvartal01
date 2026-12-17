@@ -1,0 +1,94 @@
+{
+  "asset_id": "yard_carpet_beater_drying_rack_v2",
+  "fix_for_step": 12,
+  "note": "Fix Step 12 Critique #2: steel footing flanges + crossbar end caps",
+  "qa_geometry": {
+    "name": "yard_carpet_beater_drying_rack_v2",
+    "vertices": 2448,
+    "triangles": 816,
+    "uvs": 2448,
+    "normals": 816,
+    "materials": [
+      "curb_concrete_worn",
+      "metal_steel_raw",
+      "rack_paint_teal",
+      "steel_hatch_dark"
+    ],
+    "bbox_min": [
+      -1.4641,
+      0.0,
+      -0.6
+    ],
+    "bbox_max": [
+      1.4641,
+      2.214,
+      0.6
+    ],
+    "dimensions_m": [
+      2.9283,
+      2.214,
+      1.2
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 12 Critique #2: steel footing flanges + crossbar end caps"
+  },
+  "zone": "yard_entries",
+  "role": "courtyard_landmark_prop",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "width_m": 2.94,
+    "height_m": 2.21,
+    "passable_underneath": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "frame_material": "metal_hollow_thin"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "rack_left_post",
+      "center": [
+        -1.35,
+        1.09,
+        0.0
+      ],
+      "size": [
+        0.22,
+        2.18,
+        0.96
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "rack_right_post",
+      "center": [
+        1.35,
+        1.09,
+        0.0
+      ],
+      "size": [
+        0.22,
+        2.18,
+        0.96
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "rack_top_crossbar",
+      "center": [
+        0.0,
+        2.18,
+        0.0
+      ],
+      "size": [
+        2.76,
+        0.12,
+        0.28
+      ]
+    }
+  ]
+}

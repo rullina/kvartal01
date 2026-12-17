@@ -1,0 +1,83 @@
+{
+  "asset_id": "district_road_sign_parking_barrier_v2",
+  "fix_for_step": 10,
+  "note": "Fix Step 10 Critique #3: rear steel mounting clamps and horizontal brace bars",
+  "qa_geometry": {
+    "name": "district_road_sign_parking_barrier_v2",
+    "vertices": 1794,
+    "triangles": 598,
+    "uvs": 1794,
+    "normals": 598,
+    "materials": [
+      "asphalt_dark",
+      "curb_concrete_worn",
+      "hazard_black",
+      "hazard_yellow",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "shutter_galvanized",
+      "sign_ped_crossing"
+    ],
+    "bbox_min": [
+      -1.7,
+      0.0,
+      -0.46
+    ],
+    "bbox_max": [
+      1.7,
+      2.8,
+      0.74
+    ],
+    "dimensions_m": [
+      3.4,
+      2.8,
+      1.2
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 10 Critique #3: rear steel mounting clamps and horizontal brace bars"
+  },
+  "zone": "district_residential",
+  "role": "street_signage_and_parking_barrier",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "barrier_height_m": 0.96,
+    "sign_bottom_clearance_m": 2.16
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "post_material": "metal_hollow_thin"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "barrier_rail_collider",
+      "center": [
+        -0.33,
+        0.57,
+        -0.34
+      ],
+      "size": [
+        1.94,
+        0.78,
+        0.08
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "sign_post_collider",
+      "center": [
+        1.05,
+        1.46,
+        -0.34
+      ],
+      "size": [
+        0.1,
+        2.56,
+        0.1
+      ]
+    }
+  ]
+}

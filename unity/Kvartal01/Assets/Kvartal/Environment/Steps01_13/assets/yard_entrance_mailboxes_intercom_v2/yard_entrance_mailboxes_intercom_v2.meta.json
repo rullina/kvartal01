@@ -1,0 +1,87 @@
+{
+  "asset_id": "yard_entrance_mailboxes_intercom_v2",
+  "fix_for_step": 11,
+  "note": "Fix Step 11 Critique #1: offset intercom conduit with wall clips + extended lamp lens",
+  "qa_geometry": {
+    "name": "yard_entrance_mailboxes_intercom_v2",
+    "vertices": 1566,
+    "triangles": 522,
+    "uvs": 1566,
+    "normals": 522,
+    "materials": [
+      "concrete_panel_weathered",
+      "hazard_black",
+      "mailbox_blue_grey",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "panel_seam_grey",
+      "scoreboard_frame_dark",
+      "sign_intercom",
+      "sodium_lamp_amber",
+      "steel_cabinet_panel",
+      "steel_hatch_dark"
+    ],
+    "bbox_min": [
+      -1.3,
+      0.0,
+      -0.28
+    ],
+    "bbox_max": [
+      1.3,
+      2.7,
+      0.202
+    ],
+    "dimensions_m": [
+      2.6,
+      2.7,
+      0.482
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 11 Critique #1: offset intercom conduit with wall clips + extended lamp lens"
+  },
+  "zone": "yard_entries",
+  "role": "entrance_vestibule_detail_module",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "wall_width_m": 2.6,
+    "wall_height_m": 2.7,
+    "intercom_height_m": 1.38
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "cabinet_material": "metal_hollow_thin"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "vestibule_wall",
+      "center": [
+        0.0,
+        1.35,
+        -0.14
+      ],
+      "size": [
+        2.6,
+        2.7,
+        0.28
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "mailbox_bank",
+      "center": [
+        -0.33,
+        1.34,
+        0.09
+      ],
+      "size": [
+        1.16,
+        0.96,
+        0.18
+      ]
+    }
+  ]
+}

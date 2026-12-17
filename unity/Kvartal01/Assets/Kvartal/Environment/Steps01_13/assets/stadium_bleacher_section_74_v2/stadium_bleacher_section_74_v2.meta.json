@@ -1,0 +1,113 @@
+{
+  "asset_id": "stadium_bleacher_section_74_v2",
+  "fix_for_step": 6,
+  "note": "Fix Step 6 Critique #2: rear concrete structural buttresses & expansion joint",
+  "qa_geometry": {
+    "name": "stadium_bleacher_section_74_v2",
+    "vertices": 7080,
+    "triangles": 2360,
+    "uvs": 7080,
+    "normals": 2360,
+    "materials": [
+      "concrete_dark_tread",
+      "concrete_stair_grey",
+      "metal_enamel_grey",
+      "scoreboard_frame_dark",
+      "stadium_seat_blue",
+      "stadium_seat_red"
+    ],
+    "bbox_min": [
+      -2.1,
+      0.0,
+      -1.84
+    ],
+    "bbox_max": [
+      2.1,
+      2.622,
+      1.64
+    ],
+    "dimensions_m": [
+      4.2,
+      2.622,
+      3.48
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 6 Critique #2: rear concrete structural buttresses & expansion joint"
+  },
+  "zone": "stadium",
+  "role": "modular_stadium_bleacher_24_seats",
+  "scenario_ref": "SCENARIO.md (Люди с первых парт сидят на трибуне в том же порядке)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "section_width_m": 4.2,
+    "aisle_width_m": 0.9,
+    "tier_rise_m": 0.42,
+    "seats_per_section": 24,
+    "sections_for_74_adults": 3
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "concrete_material": "concrete_slab",
+    "seat_material": "plastic_destructible"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "bleacher_tier_1",
+      "center": [
+        0.0,
+        0.21,
+        1.23
+      ],
+      "size": [
+        4.2,
+        0.42,
+        0.82
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "bleacher_tier_2",
+      "center": [
+        0.0,
+        0.42,
+        0.41
+      ],
+      "size": [
+        4.2,
+        0.84,
+        0.82
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "bleacher_tier_3",
+      "center": [
+        0.0,
+        0.63,
+        -0.41
+      ],
+      "size": [
+        4.2,
+        1.26,
+        0.82
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "bleacher_tier_4",
+      "center": [
+        0.0,
+        0.84,
+        -1.23
+      ],
+      "size": [
+        4.2,
+        1.68,
+        0.82
+      ]
+    }
+  ]
+}

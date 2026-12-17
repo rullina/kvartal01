@@ -1,0 +1,80 @@
+{
+  "asset_id": "corridor2f_door_leaf_pivot0_v2",
+  "fix_for_step": 3,
+  "note": "Fix Step 3 Critique #2: standalone door_leaf at 0 deg with HingeJoint pivot at (0,0,0)",
+  "qa_geometry": {
+    "name": "corridor2f_door_leaf_pivot0_v2",
+    "vertices": 636,
+    "triangles": 212,
+    "uvs": 636,
+    "normals": 212,
+    "materials": [
+      "brass_hardware",
+      "door_paint_cream",
+      "metal_aluminum_frame",
+      "metal_steel_raw"
+    ],
+    "bbox_min": [
+      0.005,
+      0.023,
+      -0.088
+    ],
+    "bbox_max": [
+      1.225,
+      2.333,
+      0.088
+    ],
+    "dimensions_m": [
+      1.22,
+      2.31,
+      0.176
+    ],
+    "ground_y_min": 0.023,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 3 Critique #2: standalone door_leaf at 0 deg with HingeJoint pivot at (0,0,0)"
+  },
+  "zone": "corridor_2f",
+  "role": "combat_story_door_block",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "clear_opening_width_m": 1.24,
+    "clear_opening_height_m": 2.34,
+    "target_min_opening_m": [
+      1.2,
+      2.3
+    ],
+    "threshold_height_m": 0.014,
+    "auto_step_limit_m": 0.3,
+    "plaque_height_m": 2.55
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/furniture.json",
+    "knockout_prop_id": "door_leaf",
+    "leaf_mass_kg": 14.0,
+    "hinge_pivot_local": [
+      -0.615,
+      0.0,
+      0.095
+    ],
+    "ghost_layer_when_open": true,
+    "note": "Совместимо с door_leaf.gd knock_out и слоем-призраком для открытой створки"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "door_leaf_dynamic",
+      "center": [
+        0.615,
+        1.178,
+        0
+      ],
+      "size": [
+        1.22,
+        2.31,
+        0.055
+      ],
+      "dynamic_knockout": true
+    }
+  ]
+}

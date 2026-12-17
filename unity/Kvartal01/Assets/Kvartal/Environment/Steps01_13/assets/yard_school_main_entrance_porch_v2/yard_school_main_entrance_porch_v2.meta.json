@@ -1,0 +1,120 @@
+{
+  "asset_id": "yard_school_main_entrance_porch_v2",
+  "fix_for_step": 5,
+  "note": "Fix Step 5 Critique #3: galvanized canopy drip flashing + rain downspout pipe",
+  "qa_geometry": {
+    "name": "yard_school_main_entrance_porch_v2",
+    "vertices": 2562,
+    "triangles": 854,
+    "uvs": 2562,
+    "normals": 854,
+    "materials": [
+      "concrete_dark_tread",
+      "concrete_panel_weathered",
+      "concrete_stair_grey",
+      "galvanized_steel_gutter",
+      "glass_window_pane",
+      "metal_aluminum_frame",
+      "metal_enamel_grey",
+      "sign_school_entrance",
+      "sodium_lamp_amber",
+      "steel_entry_door_brown"
+    ],
+    "bbox_min": [
+      -1.971,
+      0.0,
+      -0.2
+    ],
+    "bbox_max": [
+      1.971,
+      3.6,
+      2.42
+    ],
+    "dimensions_m": [
+      3.942,
+      3.6,
+      2.62
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 5 Critique #3: galvanized canopy drip flashing + rain downspout pipe"
+  },
+  "zone": "yard_entries",
+  "role": "school_main_entrance_porch",
+  "scenario_ref": "SCENARIO.md (Двор. Дождь. Корпус «Квартала 01» — сборный пункт для взрослых)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "main_entrance_clear_width_m": 2.2,
+    "main_entrance_clear_height_m": 2.36,
+    "target_main_entrance_min_m": 2.1,
+    "porch_steps_riser_tread_m": [
+      0.16,
+      0.34
+    ]
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "breakable_submeshes": [
+      {
+        "group": "leaf_L_glass",
+        "material": "glass_window",
+        "max_hp": 22.0
+      },
+      {
+        "group": "leaf_R_glass",
+        "material": "glass_window",
+        "max_hp": 22.0
+      }
+    ]
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "porch_platform",
+      "center": [
+        0.0,
+        0.24,
+        0.7
+      ],
+      "size": [
+        3.8,
+        0.48,
+        1.4
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "porch_steps_ramp",
+      "center": [
+        0.0,
+        0.24,
+        1.91
+      ],
+      "size": [
+        3.8,
+        0.16,
+        1.12
+      ],
+      "rotation_euler": [
+        25.2,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "canopy_roof",
+      "center": [
+        0.0,
+        3.22,
+        0.78
+      ],
+      "size": [
+        3.9,
+        0.18,
+        1.6
+      ]
+    }
+  ]
+}

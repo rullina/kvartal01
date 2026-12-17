@@ -1,0 +1,83 @@
+{
+  "asset_id": "yard_bench_concrete_planter_v2",
+  "fix_for_step": 11,
+  "note": "Fix Step 11 Critique #3: dry multi-branch twigs & gravel replacing cylinder shrubs",
+  "qa_geometry": {
+    "name": "yard_bench_concrete_planter_v2",
+    "vertices": 1596,
+    "triangles": 532,
+    "uvs": 1596,
+    "normals": 532,
+    "materials": [
+      "concrete_stair_grey",
+      "curb_concrete_worn",
+      "hazard_black",
+      "sidewalk_concrete",
+      "soil_dark_earth",
+      "twig_bark_dark",
+      "wood_birch_worn"
+    ],
+    "bbox_min": [
+      -1.7,
+      0.0,
+      -0.66
+    ],
+    "bbox_max": [
+      1.7,
+      1.0235,
+      0.66
+    ],
+    "dimensions_m": [
+      3.4,
+      1.0235,
+      1.32
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 11 Critique #3: dry multi-branch twigs & gravel replacing cylinder shrubs"
+  },
+  "zone": "yard_entries",
+  "role": "courtyard_seating_and_low_cover",
+  "district_ref": "u20-district-data",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "bench_seat_height_m": 0.48,
+    "planter_height_m": 0.66
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "bench_material": "wood_furniture",
+    "planter_material": "concrete_slab"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "bench_collider",
+      "center": [
+        -0.52,
+        0.48,
+        -0.02
+      ],
+      "size": [
+        1.88,
+        0.84,
+        0.52
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "planter_collider",
+      "center": [
+        1.06,
+        0.36,
+        0.0
+      ],
+      "size": [
+        0.94,
+        0.62,
+        0.94
+      ]
+    }
+  ]
+}

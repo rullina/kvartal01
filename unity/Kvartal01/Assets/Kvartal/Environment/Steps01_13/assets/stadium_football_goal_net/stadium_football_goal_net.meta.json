@@ -1,0 +1,89 @@
+{
+  "asset_id": "stadium_football_goal_net",
+  "zone": "stadium",
+  "role": "stadium_field_goal_landmark",
+  "scenario_ref": "SCENARIO.md (стадион)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "goal_width_m": 3.0,
+    "goal_height_m": 2.0,
+    "goal_depth_m": 1.05
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "frame_material": "metal_hollow_thin"
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "goal_left_post",
+      "center": [
+        -1.5,
+        1.0,
+        0.0
+      ],
+      "size": [
+        0.1,
+        2.0,
+        0.1
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "goal_right_post",
+      "center": [
+        1.5,
+        1.0,
+        0.0
+      ],
+      "size": [
+        0.1,
+        2.0,
+        0.1
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "goal_crossbar",
+      "center": [
+        0.0,
+        2.0,
+        0.0
+      ],
+      "size": [
+        3.08,
+        0.1,
+        0.1
+      ]
+    }
+  ],
+  "qa_geometry": {
+    "name": "stadium_football_goal_net",
+    "vertices": 2808,
+    "triangles": 936,
+    "uvs": 2808,
+    "normals": 936,
+    "materials": [
+      "goal_net_cord",
+      "goal_post_white"
+    ],
+    "bbox_min": [
+      -1.54,
+      0.0,
+      -1.078
+    ],
+    "bbox_max": [
+      1.54,
+      2.0399,
+      0.042
+    ],
+    "dimensions_m": [
+      3.08,
+      2.0399,
+      1.12
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0
+  }
+}

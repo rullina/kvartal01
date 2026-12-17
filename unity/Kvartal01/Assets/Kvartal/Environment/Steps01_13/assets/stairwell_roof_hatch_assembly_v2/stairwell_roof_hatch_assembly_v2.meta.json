@@ -1,0 +1,122 @@
+{
+  "asset_id": "stairwell_roof_hatch_assembly_v2",
+  "fix_for_step": 4,
+  "note": "Fix Step 4 Critique #2: added U-shaped steel rooftop exit grab-rails atop hatch curb",
+  "qa_geometry": {
+    "name": "stairwell_roof_hatch_assembly_v2",
+    "vertices": 3162,
+    "triangles": 1054,
+    "uvs": 3162,
+    "normals": 1054,
+    "materials": [
+      "concrete_stair_grey",
+      "lamp_cage_warm",
+      "metal_aluminum_frame",
+      "metal_enamel_grey",
+      "metal_steel_raw",
+      "sign_roof_blue",
+      "steel_hatch_dark"
+    ],
+    "bbox_min": [
+      -1.16,
+      0.0,
+      -0.2
+    ],
+    "bbox_max": [
+      1.16,
+      4.1768,
+      1.22
+    ],
+    "dimensions_m": [
+      2.32,
+      4.1768,
+      1.42
+    ],
+    "ground_y_min": 0.0,
+    "has_nan_or_inf": false,
+    "degenerate_triangles": 0,
+    "fix_note": "Fix Step 4 Critique #2: added U-shaped steel rooftop exit grab-rails atop hatch curb"
+  },
+  "zone": "stairwell_roof",
+  "role": "story_roof_access_ladder_hatch",
+  "scenario_ref": "SCENARIO.md (Крыша — люк, прямой эфир «Раз, два…»)",
+  "unity_units": "meters_y_up_floor_pivot",
+  "fps_metrics_check": {
+    "hatch_clear_opening_m": [
+      0.96,
+      0.96
+    ],
+    "ladder_width_m": 0.46,
+    "rung_spacing_m": 0.28,
+    "upward_landmark_lit_and_signed": true
+  },
+  "fracture_integration": {
+    "schema_ref": "unity/Kvartal01/Assets/Kvartal/School/Fracture/Data/materials.json",
+    "slab_material": "concrete_slab",
+    "hatch_material": "metal_heavy_bulletproof",
+    "hatch_hinge_pivot": [
+      0.0,
+      3.19,
+      0.04
+    ]
+  },
+  "colliders": [
+    {
+      "type": "BoxCollider",
+      "name": "back_wall",
+      "center": [
+        0.0,
+        1.45,
+        -0.1
+      ],
+      "size": [
+        2.3,
+        2.9,
+        0.2
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "ladder_climb_trigger",
+      "center": [
+        0.0,
+        1.5,
+        0.2
+      ],
+      "size": [
+        0.56,
+        3.0,
+        0.28
+      ],
+      "is_trigger": true
+    },
+    {
+      "type": "BoxCollider",
+      "name": "roof_slab_L",
+      "center": [
+        -0.82,
+        2.9,
+        0.56
+      ],
+      "size": [
+        0.68,
+        0.22,
+        1.32
+      ]
+    },
+    {
+      "type": "BoxCollider",
+      "name": "roof_slab_R",
+      "center": [
+        0.82,
+        2.9,
+        0.56
+      ],
+      "size": [
+        0.68,
+        0.22,
+        1.32
+      ]
+    }
+  ]
+}
