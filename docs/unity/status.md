@@ -2,15 +2,15 @@
 
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). **Файл собран скриптом, руками не править:** `python3 tools/unity-status/build_status.py`.
 
-Источники: запись каждой задачи на доске [`docs/unity-board.html`](../unity-board.html) (блок `kvartal-board-state`), список задач и их вход из [`parity-table.md`](parity-table.md) (раздел 7), снимок PR `tools/unity-status/prs.json` (на 2026-12-17T08:52Z; обновляется `--refresh-prs`), наличие путей `unity/…` в дереве репозитория. Последнее обновление записей на доске: 2026-12-17.
+Источники: запись каждой задачи на доске [`docs/unity-board.html`](../unity-board.html) (блок `kvartal-board-state`), список задач и их вход из [`parity-table.md`](parity-table.md) (раздел 7), снимок PR `tools/unity-status/prs.json` (на 2026-12-17T08:54Z; обновляется `--refresh-prs`), наличие путей `unity/…` в дереве репозитория. Последнее обновление записей на доске: 2026-12-17.
 
 **Как читать.** «Проверено» и «не проверено» берутся из поля `verified` записи на доске: предложения со словами «не проверено / не запускался» идут во второй столбец, остальные в первый. Записал это исполнитель задачи, скрипт ничего не проверяет сам. Windows, видеокарта, FPS и звук в наушниках по умолчанию не проверены нигде, пока владелец не скажет иное. Состояние «слит в main» берётся из снимка PR, он может отстать.
 
 ## Сводка
 
-Задач в `parity-table.md`: 34. слит в main: 21; не начато: 7; PR открыт: 5; на доске, PR нет: 1.
+Задач в `parity-table.md`: 34. слит в main: 22; не начато: 6; PR открыт: 5; на доске, PR нет: 1.
 
-В Unity не запускалась ни одна задача: в облаке Unity нет, все проверки идут на dotnet 8 и Godot 4.6.2 headless.
+Есть задачи, где в «проверено» упомянут Unity; проверьте их строки.
 
 ## Волна 0. Фундамент (блокирует остальных)
 
@@ -58,7 +58,7 @@
 |---|---|---|---|---|---|---|---|
 | **U-50** Визуал техники | `vehicles/niva/niva_visual.gd`<br>`vehicle_models.gd`<br>`heli_models.gd`<br>`model_swap.gd`<br>и ещё 2 | нет | не начато | нет | — | — | — |
 | **U-51** Физика вождения | `vehicles/drive/*`<br>`docs/streams/vehicles.md`<br>`tests/drive_physics.gd`<br>`drive_map.gd`<br>и ещё 2 | `unity/Kvartal01/Assets/Kvartal/Vehicles/Drive/` (в main) | слит в main<br>доска: Слито в main (#24) | [#24](https://github.com/rullina/kvartal01/pull/24) слит | dotnet run: failures=0. 0–50 км/ч 5,03 с (цель 5,03), торможение 11,35 м (11,36), радиус 4,51 м (4,51), крен 4,21° (4,20), клевок 2,81° (2,85) при 60 Гц; 30 и 120 Гц в допуске. | Стенд не Jolt/PhysX: точные удары, бордюры, фонари не проверены. Unity, Windows не запускались. | Обёртка: Rigidbody Unity/PhysX, лучи Physics.Raycast, покрытие района, замер на реальной физике. |
-| **U-52** Повреждения Нивы | `vehicles/niva/damage.gd`<br>`effects.gd` | нет | не начато | нет | — | — | — |
+| **U-52** Повреждения Нивы | `vehicles/niva/damage.gd`<br>`effects.gd` | нет | PR открыт | [#44](https://github.com/rullina/kvartal01/pull/44) открыт | — | — | — |
 | **U-53** Полиция и вертолёты | `vehicles/vehicle.gd`<br>`heli.gd`<br>`heli_hitbox.gd`<br>`rotor_audio.gd` | нет | PR открыт | [#42](https://github.com/rullina/kvartal01/pull/42) черновик | — | — | — |
 | **U-60** Эффекты: взрывы, обломки, дым | `scripts/fx/*` | нет | PR открыт | [#43](https://github.com/rullina/kvartal01/pull/43) открыт | — | — | — |
 | **U-70** Аудио-архитектура | `scripts/sound/sound.gd`<br>`buses.gd`<br>`emitter.gd`<br>`credits/sound.md`<br>и ещё 1 | `unity/Kvartal01/Assets/Kvartal/Sound/` (в main)<br>`docs/unity/audio-architecture.md` (в main) | слит в main<br>доска: Слито в main (#40) | [#40](https://github.com/rullina/kvartal01/pull/40) слит | dotnet run: сверка с Godot без расхождений, порча таблицы и констант тесты роняет. | Не проверено: Unity, сборка AudioMixer, JsonUtility, звук на слух, Windows, видеокарта, FPS. | Адаптер: редакторный скрипт групп по audio_buses.json, exposed-параметры Mix, окклюзия; перенос контракта в Kvartal.Contracts, когда сборка появится. |
@@ -79,7 +79,7 @@
 | Задача | Godot (вход) | Unity | Состояние | PR | Проверено | Не проверено | Дальше |
 |---|---|---|---|---|---|---|---|
 | **U-90** Сводная таблица паритета и профиль | — | `docs/unity/status.md` (в main) | на доске, PR нет<br>доска: Скрипт готов, PR | нет | python3 tools/unity-status/test_status.py: failures=0 (разбор, деление, сборка на искусственных и настоящих данных); правка разбора тесты роняет. | Не проверено: актуальность снимка PR после даты в prs.json, Unity, Windows. | Обновлять снимок (--refresh-prs) и status.md при обходах; исполнителям синхронизировать статусы доски с PR; добавить в таблицу результаты U-03 (снимки) и профиль RTX 3060, когда появятся. |
-| **U-91** Unity-CI и сборка Windows | `.github/workflows/*`<br>`tools/build.sh` | нет | PR открыт | [#35](https://github.com/rullina/kvartal01/pull/35) черновик | — | — | — |
+| **U-91** Unity-CI и сборка Windows | `.github/workflows/*`<br>`tools/build.sh` | `docs/unity/ci.md` (в main) | слит в main<br>доска: Черновик PR #35 | [#35](https://github.com/rullina/kvartal01/pull/35) слит | 12 тестов check_repo.py, actionlint без замечаний, container.sh на заглушке Unity (нет лицензии, ошибка компиляции, нет XML тестов, нет exe). | Unity, образ Docker, активация лицензии, настоящая сборка, Windows, видеокарта, FPS и звук не проверены. | Владелец добавляет секреты UNITY_LICENSE (или UNITY_SERIAL+UNITY_EMAIL+UNITY_PASSWORD); после появления проекта U-00 разобрать первый настоящий прогон, затем снимки паритета и PlayMode. |
 
 ## Записи на доске без номера задачи
 
@@ -99,10 +99,11 @@
 - U-71: на доске «Черновик PR», а PR #23 слит. Нужно обновить запись.
 - U-72: на доске «Черновик PR», а PR #23 слит. Нужно обновить запись.
 - U-81: на доске «Логика готова, PR на проверке», а PR #27 слит. Нужно обновить запись.
+- U-91: на доске «Черновик PR #35», а PR #35 слит. Нужно обновить запись.
 
 ## Не начато (нет ни записи на доске, ни PR)
 
-U-00 Решения и каркас Unity-проекта, U-11 Игрок и камера, U-22 Школа: статичный интерьер и мебель, U-41 Тело игрока, U-50 Визуал техники, U-52 Повреждения Нивы, U-83 Школьный эпизод и бой
+U-00 Решения и каркас Unity-проекта, U-11 Игрок и камера, U-22 Школа: статичный интерьер и мебель, U-41 Тело игрока, U-50 Визуал техники, U-83 Школьный эпизод и бой
 
 ## Что может проверить только владелец
 

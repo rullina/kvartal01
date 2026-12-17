@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T08:52Z",
+ "fetched": "2026-12-17T08:54Z",
  "prs": [
   {
    "number": 1,
@@ -236,9 +236,9 @@
   {
    "number": 35,
    "title": "unity: Unity-CI, импорт, EditMode-тесты, сборка Win64 (U-91)",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/ci"
   },
   {
@@ -251,7 +251,7 @@
   },
   {
    "number": 37,
-   "title": "unity: Kvartal.Contracts, общие контракты и карта слоёв (U-00a)",
+   "title": "unity: Kvartal.Contracts и заглушки UnityEngine для CI (U-00a, U-00b)",
    "state": "open",
    "draft": true,
    "merged": false,
@@ -304,6 +304,14 @@
    "draft": false,
    "merged": false,
    "head": "unity/fx-logic"
+  },
+  {
+   "number": 44,
+   "title": "unity: повреждения Нивы на C# (U-52)",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "claude/project-thread-y0alt5"
   }
  ]
 }
