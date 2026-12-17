@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Story.Cutscenes.Unity",
+    "rootNamespace": "Kvartal.Story.Cutscenes.UnityAdapters",
+    "references": ["Kvartal.Story", "Kvartal.Story.Cutscenes", "Unity.InputSystem", "UnityEngine.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
