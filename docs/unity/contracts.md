@@ -24,8 +24,10 @@
 
 | Модуль | Статус |
 |---|---|
-| `Core/Ballistics` | переключён: `Vec3`, `IBulletTarget`, `IBulletCollider`, `BulletHitInfo`, `RayHit` из Contracts; `BallisticsService` реализует `IBallisticsService` и публикует `ShotFired`, `HitLanded` |
-| `Core/State`, `Actors/AI`, `Kvartal.Story`, `Kvartal.SoundDsp`, `School/*`, `Vehicles/Drive`, `Parity` | свои `Vec3`/`V3`/`Vec` и интерфейсы, переключение отдельными PR (`Settings`/`Objectives` → `ISettingsService`/`IObjectivesService`, `ICoverPoint` → `ICover`, `ISfx` Story → `ISfxService`) |
+| `Core/Ballistics`, `Weapons` | переключены: `Vec3`, `IBulletTarget`, `IBulletCollider`, `BulletHitInfo`, `RayHit` из Contracts; `BallisticsService` реализует `IBallisticsService` и публикует `ShotFired`, `HitLanded` |
+| `Core/State` | `Settings` реализует `ISettingsService` (поля стали свойствами, `Held` через `IsKeyDown`), `Objectives` реализует `IObjectivesService` (явно, цель переводится `ToContract`/`FromContract`). Свой `Vec3` ядра пока остаётся, перевод на границе |
+| `Actors/AI` | свой `V3` убран, везде `Vec3` из Contracts; `ICoverPoint` заменён на `ICover` |
+| `Kvartal.Sound`, `Kvartal.Story`, `Kvartal.SoundDsp`, `School/*`, `Vehicles/Drive`, `Parity`, `Doors`, `Fx`, `World` | свои `Vec3`/`V3` и интерфейсы. Звук: `Sound.ISfx`/`ISoundHandle` и `Story.ISfx` заменить на `ISfxService`/`Contracts.ISoundHandle`; остальное по необходимости, отдельными PR |
 
 ## Сборка Unity-кода в CI (U-00b)
 
