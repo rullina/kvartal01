@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Данные и правила массовки, жестов и выбора клипов без UnityEngine: подключается в Unity как исходники или DLL (netstandard2.1, C# 9). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Kvartal.Crowd</RootNamespace>
+    <AssemblyName>Kvartal.Crowd</AssemblyName>
+    <Nullable>disable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

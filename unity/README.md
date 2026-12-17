@@ -107,6 +107,18 @@ dotnet test unity/Kvartal.Doors.Tests
 sh tools/unity-doors/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
 ```
 
+## Kvartal.Crowd (задачи U-33 и U-30)
+
+Жесты и массовка вступления (`arrival/gestures.gd`, `audience.gd`), выбор клипов Rocketbox актёром, телом игрока и толпой. Описание, таблица клипов и список непроверенного: [docs/unity/crowd-port.md](../docs/unity/crowd-port.md), [clip-table.md](../docs/unity/clip-table.md). Векторы из Godot: `tests/vectors/crowd.json`, `tests/vectors/clips.json`.
+
+```
+dotnet test unity/Kvartal.Crowd.Tests
+python3 tools/unity-clips/clip_table.py check     # таблица клипов и потерянные ссылки
+python3 tools/unity-clips/gen_cs.py --check       # Generated/*.g.cs совпадают с выгрузкой
+sh tools/unity-clips/export_crowd.sh              # перевыгрузить крайние данные из Godot 4.6.2
+sh tools/unity-clips/export_clips.sh
+```
+
 ## Kvartal.School.Destruction (U-23, логика разрушения)
 
 Каталог `unity/Kvartal01/Assets/Kvartal/School/Destruction/` (`asmdef` без движка), тесты `unity/Kvartal01/Tests~/Destruction/`. Порт **текущего** поведения Godot (не v2 из `docs/destruction-spec.md`):
