@@ -23,6 +23,8 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: dotnet test unity/Kvartal.Story.Tests
+      - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
+        run: dotnet test unity/Kvartal01/Tests~/CoreState
       - name: Баллистика и урон (U-12), сверка с Godot
         run: dotnet test unity/tests/Kvartal.Core.Tests
       - name: Пожар и дым (U-24), сверка с Godot
