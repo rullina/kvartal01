@@ -35,3 +35,5 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
+      - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
+        run: dotnet test unity/Kvartal01/Tests~/Destruction

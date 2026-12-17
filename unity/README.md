@@ -81,3 +81,24 @@ godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn   # св�
 dotnet test unity/Kvartal.SoundDsp.Tests
 sh tools/unity-sound/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
 ```
+
+## Kvartal.School.Destruction (U-23, логика разрушения)
+
+Каталог `unity/Kvartal01/Assets/Kvartal/School/Destruction/` (`asmdef` без движка), тесты `unity/Kvartal01/Tests~/Destruction/`. Порт **текущего** поведения Godot (не v2 из `docs/destruction-spec.md`):
+
+| C# | Godot | Что |
+|---|---|---|
+| `SchoolWall` | `dwall.gd` | Сетка ячеек ~0,5 м по линиям проёмов, `Blast`, `Bullet` (доли прочности по источникам), `Scorch`/`DropScorched` (огонь), `SupportsPoint`, опора по низу/верху/торцам, куски до 24 ячеек и 5×5, склейка коллизии в прямоугольники, `CustomData` для шейдера |
+| `DebrisFactory`, `DebrisBudget`, `ChunkSpec` | `School.spawn_debris/spawn_chunk/_track` | Параметры обломков и кусков (масса, скорость, толчок), лимит 260 тел, заморозка медленных через 9 с |
+| `GlassPane` | `glass.gd` | Стекло бьётся один раз, направление осколков, описание частиц и осколков на полу |
+| `BarricadeDesk` | `barricade_desk.gd` | 330 прочности, щепки, 6 досок при поломке, выход из группы «cover» |
+| `BlastField` | `School.blast/apply_blast` | Какие стены, окна и предметы затронуты, импульсы мебели |
+| `WorldBreaker` | `world_breaker.gd` | Лавки, ящики, блоки, заборы: прочность, радиус взрыва, проломы забора |
+
+`cell.gd` в Godot — не ячейка стены, а камера и макет пролома стены автомобилем (сцена); здесь не портирован. `IRandom` заменяет `randf()`: числа Godot не воспроизводятся, сверка по границам и по детерминированным частям (опора, острова, склейка).
+
+Не сделано (нужен Unity): рендер ячеек (MultiMesh, шейдер), боксы и тела, частицы, звук, замер кадра на 260 телах, этапы 2–4 из `destruction-spec.md`.
+
+```
+cd unity/Kvartal01/Tests~/Destruction && dotnet test
+```
