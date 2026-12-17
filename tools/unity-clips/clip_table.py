@@ -308,7 +308,8 @@ def main(argv):
     if mode not in ("build", "check"):
         print(__doc__)
         return 2
-    vec = json.load(open(VECTORS, encoding="utf-8"))
+    with open(VECTORS, encoding="utf-8") as f:
+        vec = json.load(f)
     rows, problems = build(vec)
     text_csv, text_md = to_csv(rows), to_md(rows, vec)
     if mode == "build":
@@ -322,7 +323,10 @@ def main(argv):
         print("clip_table: записано %d строк в docs/unity/clip-table.csv и .md" % len(rows))
         return 0
     for path, text in ((CSV_OUT, text_csv), (MD_OUT, text_md)):
-        old = open(path, encoding="utf-8").read() if os.path.exists(path) else None
+        old = None
+        if os.path.exists(path):
+            with open(path, encoding="utf-8") as f:
+                old = f.read()
         if old != text:
             problems.append("%s устарел: запустите python3 tools/unity-clips/clip_table.py build" % os.path.relpath(path, ROOT))
     if problems:

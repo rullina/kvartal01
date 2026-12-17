@@ -113,7 +113,7 @@ namespace Kvartal.Crowd.Tests
                 V.Near(p.GetProperty("lean").GetDouble(), AudienceData.Lean(n), "наклон " + n, 1e-12);
                 var chair = V.Vec(p.GetProperty("chair"));
                 RectXZ rect = V.Rect(V.Crowd.GetProperty("rooms").GetProperty(room));
-                V.Near(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
+                V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
                 counts[room] = counts.GetValueOrDefault(room) + 1;
                 if (!byRoom.ContainsKey(room)) byRoom[room] = new List<System.Text.Json.JsonElement>();
                 byRoom[room].Add(p);
@@ -160,7 +160,7 @@ namespace Kvartal.Crowd.Tests
                 var chair = V.Vec(p.GetProperty("chair"));
                 RectXZ rect = V.Rect(rooms.GetProperty(room));
                 // у свободной игры модель сидит в Guest, поворот считается так же
-                V.Near(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
+                V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
                 V3[] escape = AudienceData.Escape(room, rect, chair, n);
                 var want = p.GetProperty("escape");
                 Assert.Equal(want.GetArrayLength(), escape.Length);

@@ -65,10 +65,10 @@ namespace Kvartal.Crowd
 
         public static Quat operator *(Quat a, Quat b)
         {
-            float xx = b.W * a.X + b.X * a.W + b.Y * a.Z - b.Z * a.Y;
-            float yy = b.W * a.Y + b.Y * a.W + b.Z * a.X - b.X * a.Z;
-            float zz = b.W * a.Z + b.Z * a.W + b.X * a.Y - b.Y * a.X;
-            float ww = b.W * a.W - b.X * a.X - b.Y * a.Y - b.Z * a.Z;
+            float xx = a.W * b.X + a.X * b.W + a.Y * b.Z - a.Z * b.Y;
+            float yy = a.W * b.Y + a.Y * b.W + a.Z * b.X - a.X * b.Z;
+            float zz = a.W * b.Z + a.Z * b.W + a.X * b.Y - a.Y * b.X;
+            float ww = a.W * b.W - a.X * b.X - a.Y * b.Y - a.Z * b.Z;
             return new Quat(xx, yy, zz, ww);
         }
     }

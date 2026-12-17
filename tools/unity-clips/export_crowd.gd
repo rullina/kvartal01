@@ -21,7 +21,7 @@ func _person(i: int, p: Dictionary, short: bool) -> Dictionary:
 	var model: Node3D = p.node
 	var chair: RigidBody3D = p.chair
 	var d := {"n": i, "room": p.number, "female": String(p.prefix).begins_with("crowd/f_"), "stature": p.stature,
-		"model": model.name, "chair": _v(chair.global_position), "chair_yaw": chair.rotation.y,
+		"model": String(model.scene_file_path).get_file().get_basename(), "chair": _v(chair.global_position), "chair_yaw": chair.rotation.y,
 		"model_pos": _v(model.position), "model_yaw": model.rotation.y, "model_scale": _v(model.scale),
 		"track": Motions.TRACKS.find(p.track), "lean": p.lean, "delay": p.delay, "phase": p.phase}
 	if short:

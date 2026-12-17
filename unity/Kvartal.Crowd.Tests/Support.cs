@@ -22,6 +22,13 @@ namespace Kvartal.Crowd.Tests
             Assert.True(Math.Abs(expected - actual) <= tol, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
         }
 
+        /// <summary>Углы равны с точностью до 2π (Godot нормализует rotation.y в (−π, π]).</summary>
+        public static void NearAngle(double expected, double actual, string what, double tol)
+        {
+            double d = Math.IEEERemainder(expected - actual, 2 * Math.PI);
+            Assert.True(Math.Abs(d) <= tol, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
+        }
+
         public static V3 Vec(JsonElement e) { return new V3((float)e[0].GetDouble(), (float)e[1].GetDouble(), (float)e[2].GetDouble()); }
 
         public static Quat Q(JsonElement e)
