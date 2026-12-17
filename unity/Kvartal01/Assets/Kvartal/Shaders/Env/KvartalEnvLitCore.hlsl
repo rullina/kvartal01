@@ -1,6 +1,6 @@
 // Ядро освещаемых шейдеров квартала на URP (U-22a): структуры, данные экземпляра, выход поверхности.
 // Подключается внутри HLSLINCLUDE шейдера ПЕРЕД его свойствами и функцией KSurface; проходы (вершина, фрагмент,
-// тень, глубина) лежат в KvartalEnvLitPasses.hlsl и подключаются в каждом Pass.
+// тень, глубина, DepthNormals) лежат в KvartalEnvLitPasses.hlsl и подключаются в каждом Pass.
 // НЕ ПРОВЕРЕНО в Unity: в облаке редактора нет (см. docs/unity/env-shaders.md).
 #ifndef KVARTAL_ENV_LIT_CORE_INCLUDED
 #define KVARTAL_ENV_LIT_CORE_INCLUDED
@@ -33,12 +33,12 @@ struct Varyings
     float4 positionCS : SV_POSITION;
     float3 positionWS : TEXCOORD0;
     float3 normalWS : TEXCOORD1;
-    float2 uv : TEXCOORD2;        // UV Unity (V уже перевёрнут импортёром); Godot-UV = (u, 1 - v)
-    float4 color : TEXCOORD3;     // COLOR Godot: цвет вершины * цвет экземпляра
-    float4 custom : TEXCOORD4;    // INSTANCE_CUSTOM
-    float3 lp : TEXCOORD5;        // VERTEX * масштаб модели, в локальных осях Godot (z зеркален)
-    float3 ln : TEXCOORD6;        // локальная нормаль в осях Godot
-    float3 sc : TEXCOORD7;        // масштаб модели по столбцам
+    float2 uv : TEXCOORD2;                      // UV Unity (V уже перевёрнут импортёром); Godot-UV = (u, 1 - v)
+    float4 color : TEXCOORD3;                   // COLOR Godot: цвет вершины * цвет экземпляра
+    nointerpolation float4 custom : TEXCOORD4;  // INSTANCE_CUSTOM (без интерполяции, аналог flat в Godot)
+    float3 lp : TEXCOORD5;                      // VERTEX * масштаб модели, в локальных осях Godot (z зеркален)
+    float3 ln : TEXCOORD6;                      // локальная нормаль в осях Godot
+    float3 sc : TEXCOORD7;                      // масштаб модели по столбцам
     half fog : TEXCOORD8;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };

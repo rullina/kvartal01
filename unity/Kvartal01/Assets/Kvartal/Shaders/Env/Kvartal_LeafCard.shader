@@ -1,6 +1,6 @@
 // Кроны из листовых карт (MultiMesh), перенос assets/env/leafcard.gdshader (U-22a): атлас «ветка с листьями»,
-// цвет экземпляра слегка подкрашивает, ветер, мокрый блеск, альфа-отсечение (в тени и глубине тоже).
-// Нормали «сферические» в Godot не меняются самим шейдером: берётся нормаль меша.
+// цвет экземпляра слегка подкрашивает, ветер, мокрый блеск, альфа-отсечение (в тени, глубине и DepthNormals).
+// Нормали «сферические» в Godot не меняются самим шейдером: берётся нормаль меша (K_DEPTHNORMALS_GEO).
 Shader "Kvartal/Env/LeafCard"
 {
     Properties
@@ -19,6 +19,7 @@ Shader "Kvartal/Env/LeafCard"
         #define K_VERTEX_MOD
         #define K_ALPHACLIP
         #define K_BACKLIGHT
+        #define K_DEPTHNORMALS_GEO
         #include "KvartalEnvLitCore.hlsl"
         TEXTURE2D(_leaf_tex); SAMPLER(sampler_leaf_tex);
         CBUFFER_START(UnityPerMaterial)
@@ -66,6 +67,7 @@ Shader "Kvartal/Env/LeafCard"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
+            #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
             // Имя ключевого слова Forward+ меняется между версиями URP (_FORWARD_PLUS, в новых _CLUSTER_LIGHT_LOOP): держим оба.
             #pragma multi_compile _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
@@ -101,6 +103,21 @@ Shader "Kvartal/Env/LeafCard"
             #pragma target 4.5
             #pragma vertex KDepthVert
             #pragma fragment KDepthFrag
+            #pragma multi_compile_instancing
+            #include "KvartalEnvLitPasses.hlsl"
+            ENDHLSL
+        }
+        Pass
+        {
+            Name "DepthNormals"
+            Tags { "LightMode" = "DepthNormals" }
+            ZWrite On
+            Cull Off
+            HLSLPROGRAM
+            #pragma target 4.5
+            #pragma vertex KDepthNormalsVert
+            #pragma fragment KDepthNormalsFrag
+            #pragma multi_compile_fragment _ _GBUFFER_NORMALS_OCT
             #pragma multi_compile_instancing
             #include "KvartalEnvLitPasses.hlsl"
             ENDHLSL
