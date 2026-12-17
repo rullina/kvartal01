@@ -1,0 +1,30 @@
+name: Ядро C# (dotnet)
+
+# Тесты чистой логики Kvartal.Core без Unity: баллистика, урон, оверлей урона.
+# Векторы лежат в tests/vectors/ и сняты из Godot (tests/ballistics_vectors.tscn).
+on:
+  pull_request:
+    paths:
+      - "unity/**/*.cs"
+      - "unity/tests/**"
+      - "tests/vectors/**"
+      - ".github/workflows/core-dotnet.yml"
+  push:
+    branches: [main]
+    paths:
+      - "unity/**/*.cs"
+      - "unity/tests/**"
+      - "tests/vectors/**"
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: dotnet test
+        run: dotnet test unity/tests/Kvartal.Core.Tests --nologo
