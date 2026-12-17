@@ -16,6 +16,16 @@ FirstRun-Unity.cmd -CheckOnly       (только проверить окруж�
 
 То же без cmd: `powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 [ключи]`. Другие ключи: `-Editor "путь\Unity.exe"`, `-SkipDotnet`, `-SkipUnityTests`, `-SkipBuild`, `-BenchSeconds 60`, `-BenchRes 1920x1080,2560x1440`, `-BenchApis d3d12,d3d11`.
 
+### RayFire 2
+
+Закрой редактор, если `unity/Kvartal01` в нём открыт. Чтобы установить пакет владельца и проверить импорт проекта без сборки, запусти из корня репозитория:
+
+```bat
+FirstRun-Unity.cmd -RayFirePackage "C:\путь\RayFire.2.v2.13.14.Sep.2026.unitypackage" -SkipDotnet -SkipBuild
+```
+
+Команда импортирует пакет в `Assets/RayFire`, затем запускает обычную проверку компиляции и EditMode-тесты. Лог импорта пакета — `unity-rayfire.log` в каталоге отчёта. `Assets/RayFire/` и `Assets/RayFire.meta` исключены из Git.
+
 ## Что делает
 
 | Шаг | Что | Где результат |

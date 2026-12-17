@@ -127,3 +127,5 @@ godot --headless --fixed-fps 60 tests/fire_stage1_probe.tscn -- --fire-demo
 ## U-23 · Разрушение в Unity
 
 Адаптер шага 4 подключает стены, окна, баррикады, обломки и `IFractureProvider`. Стекло разбивается одним попаданием по решению #91. На ПК предстоит проверить сцены, коллайдеры, эффекты и бюджет обломков. [Документация адаптера](../unity/school-destruction-adapter.md).
+
+RayFire 2.13 добавлен в облачную рабочую копию Unity-проекта. [Импорт и проверка на ПК](../unity/first-run.md#rayfire-2).
