@@ -44,6 +44,11 @@ var rng_seed := 5245
 ## с портом на C# (задача U-20, tools/unity-export/district/). Только запись, на игру не влияет.
 var rng_marks := {}
 var house_log: Array = []
+## Трассировка геометрии для сверки с портом на C# (U-20, tools/unity-export/district/). Включает выгрузчик до add_child.
+var trace_on := false
+var trace_marks := {}   # этап → [экземпляры в B, плоскости земли, solid, cover_body]
+var solid_log: Array = []
+var cover_log: Array = []
 var box_mesh := BoxMesh.new()
 var cyl_mesh := CylinderMesh.new()
 var orb_mesh := SphereMesh.new()
@@ -80,6 +85,8 @@ var gable_wall_mesh: ArrayMesh
 
 func _mark(stage: String) -> void:
 	rng_marks[stage] = rng_seed
+	if trace_on:
+		trace_marks[stage] = [B.trace.size(), get_node("Ground").get_child_count(), solid_log.size(), cover_log.size()]
 
 func rnd() -> float:
 	rng_seed = (rng_seed * 1664525 + 1013904223) & 0xffffffff
@@ -120,9 +127,11 @@ func solid(x: float, z: float, w: float, d: float, a := 0.0, h := 2.0, kind := "
 	var cs := CollisionShape3D.new(); var sh := BoxShape3D.new(); sh.size = Vector3(w, h, d)
 	cs.shape = sh; cs.transform = Transform3D(Basis(Vector3.UP, -a), Vector3(x, y0 + h / 2.0, z))
 	body(kind).add_child(cs)
+	if trace_on: solid_log.append([kind, x, z, w, d, a, h, y0])
 	return cs
 
 func cover_body(x: float, z: float, w: float, h: float, d: float, a := 0.0, nm := "Cover") -> StaticBody3D:
+	if trace_on: cover_log.append([nm, x, z, w, h, d, a])
 	var b := StaticBody3D.new(); b.name = nm
 	b.collision_layer = 1; b.collision_mask = 0
 	b.add_to_group("cover")
@@ -162,6 +171,7 @@ func _ready() -> void:
 			var nn := Node3D.new(); nn.name = n; add_child(nn)
 	_materials()
 	B = Batcher.new(self)
+	B.trace_on = trace_on
 	var shell := Node3D.new(); shell.name = "SchoolShell"; shell.add_to_group("school_shell"); add_child(shell)
 	B_shell = Batcher.new(shell)
 	if with_sky:
@@ -197,6 +207,7 @@ func _ready() -> void:
 	B_shell.flush("Shell")
 	body("school_shell").add_to_group("school_shell")
 	_lamps()
+	_mark("lamps")
 	_triggers()
 	if sky: sky.register_lamps(lamps)
 	if sky: install_beams()
