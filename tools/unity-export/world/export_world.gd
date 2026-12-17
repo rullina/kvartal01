@@ -6,7 +6,7 @@ extends SceneTree
 ## Аргументы после `--`:
 ##   --out=ПАПКА        обязательно, куда писать (создаётся)
 ##   --scope=world      world (район + школа, как в игре), district или school
-##   --k=0.0            время суток для света района (0 ночь … 1 утро), по умолчанию как в игре
+##   --k=0.0            время суток для света района (0 ночь … 1 утро); время заморожено, чтобы выгрузка не зависела от кадров
 ##   --part-mib=32      предел размера одной части .bin, МиБ (должно быть < 50)
 ##
 ## Скрипт ничего не пересчитывает сам: строит район и школу теми же сценами, что игра, ждёт два
@@ -31,8 +31,11 @@ var nodes: Array = []
 var bodies: Array = []
 var lights: Array = []
 var markers: Array = []
+var effects: Array = []     # то, что Unity строит сам: туман-объёмы, частицы
+var environments: Array = []
 var labels: Array = []
 var unsupported := {}
+var embedded := {}        # встроенные текстуры: tex/…png
 var assets := {}          # путь res:// → {size, sha256} или встроенный
 var mat_ids := {}         # JSON-ключ материала → id
 var mesh_ids := {}        # sha256 содержимого → id
@@ -65,10 +68,12 @@ func _run() -> void:
 	if scope != "district":
 		school = (load(SCHOOL_SCENE) as PackedScene).instantiate()
 		root.add_child(school)
+	await process_frame   # _ready у сцен выполняется после входа в дерево
 	if scope == "world" and district.has_method("hide_school_shell"):
 		district.hide_school_shell()
-	if district and k_override >= 0.0 and district.get("sky"):
-		district.sky.set_time(k_override)
+	if district and district.get("sky"):
+		district.sky.freeze = true   # иначе k зависит от времени кадров и выгрузки расходятся
+		district.sky.set_time(maxf(k_override, 0.0))
 	await physics_frame
 	await physics_frame
 	var sky_k := -1.0
@@ -91,10 +96,13 @@ func _walk(n: Node) -> void:
 	elif n is Light3D: _light(n)
 	elif n is Marker3D: _marker(n)
 	elif n is Label3D: _label(n)
+	elif n is FogVolume: _fog_volume(n)
+	elif n is GPUParticles3D or n is CPUParticles3D: _particles(n)
+	elif n is WorldEnvironment: _environment(n)
 	elif n is CollisionShape3D or n is Node3D and n.get_class() == "Node3D": pass
 	elif n is Node3D:
 		var cn := n.get_class()
-		if not cn in ["Node3D", "NavigationRegion3D", "WorldEnvironment"]:
+		if not cn in ["Node3D", "NavigationRegion3D"]:
 			unsupported[cn] = int(unsupported.get(cn, 0)) + 1
 	for c in n.get_children():
 		_walk(c)
@@ -141,7 +149,7 @@ func _multimesh(m: MultiMeshInstance3D) -> void:
 	if mid < 0: return
 	var mats: Array = []
 	for i in mm.mesh.get_surface_count():
-		mats.append(_material_id(m.get_active_material(i)))
+		mats.append(_material_id(m.material_override if m.material_override else mm.mesh.surface_get_material(i)))
 	var n := mm.instance_count
 	var use_color := mm.use_colors
 	var use_custom := mm.use_custom_data
@@ -242,6 +250,42 @@ func _label(l: Label3D) -> void:
 	labels.append({"scope": root_tag, "path": _rel(l), "text": l.text, "pose": _pose(l.global_transform),
 		"font": l.font_size, "pixel": l.pixel_size, "color": _col(l.modulate), "outline": l.outline_size,
 		"shaded": l.shaded, "visible": _vis(l)})
+
+func _fog_volume(f: FogVolume) -> void:
+	var d := {"kind": "fog_volume", "scope": root_tag, "path": _rel(f), "pose": _pose(f.global_transform),
+		"size": _v3(f.size), "shape": int(f.shape), "visible": _vis(f)}
+	if f.material is FogMaterial:
+		d.density = f.material.density; d.albedo = _col(f.material.albedo); d.emission = _col(f.material.emission)
+		d.heightFalloff = f.material.height_falloff; d.edgeFade = f.material.edge_fade
+	effects.append(d)
+
+func _particles(p: GeometryInstance3D) -> void:
+	var d := {"kind": p.get_class(), "scope": root_tag, "path": _rel(p), "pose": _pose(p.global_transform),
+		"visible": _vis(p), "groups": _groups(p), "amount": p.get("amount"), "lifetime": p.get("lifetime"),
+		"emitting": p.get("emitting")}
+	if p is GPUParticles3D:
+		d.visibilityAabb = [p.visibility_aabb.position.x, p.visibility_aabb.position.y, p.visibility_aabb.position.z,
+			p.visibility_aabb.size.x, p.visibility_aabb.size.y, p.visibility_aabb.size.z]
+		if p.draw_pass_1: d.mesh = _mesh_id(p.draw_pass_1)
+	effects.append(d)
+
+func _environment(we: WorldEnvironment) -> void:
+	var e := we.environment
+	if e == null: return
+	var d := {"scope": root_tag, "path": _rel(we), "background": int(e.background_mode),
+		"ambientSource": int(e.ambient_light_source), "ambientColor": _col(e.ambient_light_color),
+		"ambientEnergy": e.ambient_light_energy, "tonemapper": int(e.tonemap_mode), "exposure": e.tonemap_exposure,
+		"white": e.tonemap_white, "ssao": e.ssao_enabled, "ssaoRadius": e.ssao_radius, "ssaoIntensity": e.ssao_intensity,
+		"ssr": e.ssr_enabled, "glow": e.glow_enabled, "glowIntensity": e.glow_intensity, "glowBloom": e.glow_bloom,
+		"glowHdrThreshold": e.glow_hdr_threshold, "fog": e.fog_enabled, "fogMode": int(e.fog_mode),
+		"fogDensity": e.fog_density, "fogLightColor": _col(e.fog_light_color), "fogSkyAffect": e.fog_sky_affect,
+		"volFog": e.volumetric_fog_enabled, "volFogDensity": e.volumetric_fog_density,
+		"volFogAlbedo": _col(e.volumetric_fog_albedo), "volFogLength": e.volumetric_fog_length,
+		"adjust": e.adjustment_enabled, "saturation": e.adjustment_saturation, "contrast": e.adjustment_contrast,
+		"brightness": e.adjustment_brightness}
+	if e.sky and e.sky.sky_material is ShaderMaterial:
+		d.skyMaterial = _material_id(e.sky.sky_material)
+	environments.append(d)
 
 # ---------------------------------------------------------------- меши
 
@@ -406,16 +450,31 @@ func _instance_params(gi: GeometryInstance3D, mat_ids_list: Array) -> Dictionary
 func _tex(t: Texture2D) -> String:
 	if t == null: return ""
 	var p := t.resource_path
-	if p == "":
-		unsupported["texture:без пути"] = int(unsupported.get("texture:без пути", 0)) + 1
-		return ""
-	var file := p.get_slice("::", 0)
-	if not assets.has(file):
-		if FileAccess.file_exists(file):
-			assets[file] = {"bytes": FileAccess.get_file_as_bytes(file).size(), "sha256": FileAccess.get_sha256(file)}
+	if p == "" or p.contains("::"):
+		return _embed_tex(t, p)
+	if not assets.has(p):
+		if FileAccess.file_exists(p):
+			assets[p] = {"bytes": FileAccess.get_file_as_bytes(p).size(), "sha256": FileAccess.get_sha256(p)}
 		else:
-			assets[file] = {"bytes": 0, "sha256": ""}
+			assets[p] = {"bytes": 0, "sha256": ""}
 	return p
+
+## Текстура без файла (встроена в glb или создана кодом): пишем PNG в tex/ под именем sha256 пикселей.
+func _embed_tex(t: Texture2D, src: String) -> String:
+	var img := t.get_image()
+	if img == null or img.is_empty():
+		var uk := "texture:не прочитана:" + t.get_class()
+		unsupported[uk] = int(unsupported.get(uk, 0)) + 1
+		return ""
+	if img.is_compressed(): img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var key := _sha(img.get_data()) + "_%dx%d" % [img.get_width(), img.get_height()]
+	var rel := "tex/%s.png" % key
+	if not embedded.has(rel):
+		DirAccess.make_dir_recursive_absolute(out_dir.path_join("tex"))
+		img.save_png(out_dir.path_join(rel))
+		embedded[rel] = {"bytes": FileAccess.get_file_as_bytes(out_dir.path_join(rel)).size(), "sha256": FileAccess.get_sha256(out_dir.path_join(rel)), "from": src}
+	return "embedded:" + rel
 
 # ---------------------------------------------------------------- значения
 
@@ -470,7 +529,8 @@ func _write_index(sky_k: float) -> void:
 		"vertexStride": VERTEX_STRIDE, "instFloats": INST_FLOATS,
 		"partsMesh": parts_mesh, "partsInst": parts_inst, "materials": materials, "meshes": meshes,
 		"nodes": nodes, "bodies": bodies, "lights": lights, "markers": markers, "labels": labels,
-		"assets": asset_list, "unsupported": unsupported}
+		"assets": asset_list, "embedded": embedded, "effects": effects, "environments": environments,
+		"unsupported": unsupported}
 	var f := FileAccess.open(out_dir.path_join("world.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify(doc, "", true, true))
 	f.close()
