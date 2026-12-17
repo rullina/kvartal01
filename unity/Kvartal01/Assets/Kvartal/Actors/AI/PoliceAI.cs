@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.AI
 {
@@ -17,7 +18,7 @@ namespace Kvartal.Actors.AI
         {
             public IPoliceActor Actor;
             public UnitState State = UnitState.Moving;
-            public ICoverPoint Cover;
+            public ICover Cover;
             public bool LostCover;
             public double T;
             public double Reloc;
@@ -44,7 +45,7 @@ namespace Kvartal.Actors.AI
         };
 
         public readonly List<Unit> Units = new List<Unit>();
-        public readonly List<ICoverPoint> Covers = new List<ICoverPoint>();
+        public readonly List<ICover> Covers = new List<ICover>();
 
         /// <summary>Цель ИИ (игрок). Если null или недействительна, берётся из FindPlayer.</summary>
         public IAimTarget Target;
@@ -57,7 +58,7 @@ namespace Kvartal.Actors.AI
         public ILineOfSight Los;
         public IPoliceSpawner Spawner;
 
-        readonly Dictionary<ICoverPoint, Unit> taken = new Dictionary<ICoverPoint, Unit>();
+        readonly Dictionary<ICover, Unit> taken = new Dictionary<ICover, Unit>();
 
         public event Action<int, List<IPoliceActor>> WaveSpawned;
 
@@ -70,7 +71,7 @@ namespace Kvartal.Actors.AI
         }
 
         /// <summary>Собрать список укрытий (аналог setup: группа "cover").</summary>
-        public void Setup(IEnumerable<ICoverPoint> covers)
+        public void Setup(IEnumerable<ICover> covers)
         {
             Covers.Clear();
             Covers.AddRange(covers);
@@ -87,14 +88,14 @@ namespace Kvartal.Actors.AI
                 int cnt = kind == "police" ? cfg.Police : cfg.Swat;
                 if (cnt == 0) continue;
                 string pre = kind == "police" ? "Police" : "Swat";
-                V3 e;
-                if (!Find(pre + "Entry", out e)) e = new V3(40f, 0f, -30f);
-                var pts = new List<V3>();
-                var stops = new List<V3>();
+                Vec3 e;
+                if (!Find(pre + "Entry", out e)) e = new Vec3(40f, 0f, -30f);
+                var pts = new List<Vec3>();
+                var stops = new List<Vec3>();
                 for (int i = 0; i < cnt; i++)
                 {
-                    pts.Add(e + new V3((float)Random.Range(-1.5, 1.5), 0.05f, (float)((i - cnt * 0.5) * 1.1)));
-                    V3 st;
+                    pts.Add(e + new Vec3((float)Random.Range(-1.5, 1.5), 0.05f, (float)((i - cnt * 0.5) * 1.1)));
+                    Vec3 st;
                     if (Find(string.Format("{0}Stop{1}", pre, i % 4 + 1), out st)) stops.Add(st);
                 }
                 output.AddRange(Deploy(kind, pts, stops));
@@ -103,21 +104,21 @@ namespace Kvartal.Actors.AI
             return output;
         }
 
-        bool Find(string name, out V3 pos)
+        bool Find(string name, out Vec3 pos)
         {
-            pos = V3.Zero;
+            pos = Vec3.Zero;
             return Map != null && Map.TryFind(name, out pos);
         }
 
         /// <summary>Высадить отряд: points — где появляются, stops — к каким точкам тянуться при выборе укрытий (можно пусто).</summary>
-        public List<IPoliceActor> Deploy(string kind, IList<V3> points, IList<V3> stops = null)
+        public List<IPoliceActor> Deploy(string kind, IList<Vec3> points, IList<Vec3> stops = null)
         {
             var output = new List<IPoliceActor>();
             for (int i = 0; i < points.Count; i++)
             {
                 var a = Spawner.Take(kind);
                 a.Position = points[i];
-                V3 hint = stops != null && stops.Count > 0 ? stops[i % stops.Count] : points[i];
+                Vec3 hint = stops != null && stops.Count > 0 ? stops[i % stops.Count] : points[i];
                 Add(a, hint);
                 output.Add(a);
             }
@@ -125,7 +126,7 @@ namespace Kvartal.Actors.AI
         }
 
         /// <summary>Взять бойца под управление. hint — точка, около которой искать укрытие; maxCover — предел расстояния до укрытия.</summary>
-        public Unit Add(IPoliceActor a, V3? hint = null, double maxCover = double.PositiveInfinity)
+        public Unit Add(IPoliceActor a, Vec3? hint = null, double maxCover = double.PositiveInfinity)
         {
             var u = new Unit { Actor = a, MaxCover = maxCover };
             u.Reloc = double.IsPositiveInfinity(maxCover) ? Random.Range(RelocateMin, RelocateMax) : 1e9;
@@ -141,9 +142,9 @@ namespace Kvartal.Actors.AI
             return Target;
         }
 
-        void SendToCover(Unit u, V3 near, ICoverPoint exclude)
+        void SendToCover(Unit u, Vec3 near, ICover exclude)
         {
-            ICoverPoint best = null;
+            ICover best = null;
             double bd = 1e9;
             foreach (var c in Covers)
             {
@@ -168,10 +169,10 @@ namespace Kvartal.Actors.AI
         }
 
         /// <summary>Точка за укрытием: с противоположной от игрока стороны.</summary>
-        V3 Spot(ICoverPoint c)
+        Vec3 Spot(ICover c)
         {
             var t = GetTarget();
-            V3 away = V3.Back;
+            Vec3 away = Vec3.Back;
             if (t != null)
             {
                 away = (c.Position - t.Position).WithY(0f).Normalized();
@@ -237,16 +238,16 @@ namespace Kvartal.Actors.AI
                         {
                             u.Reloc = Random.Range(RelocateMin, RelocateMax);
                             // перебежка: к соседнему укрытию, чаще — ближе к игроку
-                            V3 toward = a.Position;
+                            Vec3 toward = a.Position;
                             if (tgt != null && Random.Randf() < 0.6)
                             {
                                 var p = a.Position;
                                 var q = tgt.Position;
-                                toward = new V3(p.X + (q.X - p.X) * 0.25f, p.Y + (q.Y - p.Y) * 0.25f, p.Z + (q.Z - p.Z) * 0.25f);
+                                toward = new Vec3(p.X + (q.X - p.X) * 0.25f, p.Y + (q.Y - p.Y) * 0.25f, p.Z + (q.Z - p.Z) * 0.25f);
                             }
                             float rx = (float)Random.Range(-10.0, 10.0);
                             float rz = (float)Random.Range(-10.0, 10.0);
-                            toward = toward + new V3(rx, 0f, rz);
+                            toward = toward + new Vec3(rx, 0f, rz);
                             SendToCover(u, toward, u.Cover);
                         }
                         else if (u.T <= 0.0 && tgt != null)

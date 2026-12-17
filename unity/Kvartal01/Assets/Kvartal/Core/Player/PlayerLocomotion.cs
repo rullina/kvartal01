@@ -21,11 +21,30 @@ namespace Kvartal.Core.Player
         private bool waitForJumpRelease;
         private double bob;
         private double steps;
+        private double walkAcc;
+        private readonly LadderClimb ladderClimb = new LadderClimb();
 
         public double Crouch { get; private set; }
         public double Prone { get; private set; }
         public bool ProneWanted { get; set; }
         public Vector3 Velocity { get; private set; }
+
+        /// <summary>Пробные ходы для автоподъёма; null — автоподъём выключен (тесты без геометрии).</summary>
+        public IStepProbe StepProbe { get; set; }
+        /// <summary>Положение игрока и зоны лестниц; null — лестниц нет.</summary>
+        public ILadderEnvironment Ladders { get; set; }
+        /// <summary>Игрок в люке: движение полностью отдано сценарию люка.</summary>
+        public bool InHatch { get; set; }
+        public bool Climbing => ladderClimb.Climbing;
+        /// <summary>Просадка камеры после автоподъёма (метры, ≤ 0), камера догоняет её со скоростью 2,6 м/с.</summary>
+        public double StepEase { get; private set; }
+
+        /// <summary>События последнего такта для звука (адаптер сам выбирает клип).</summary>
+        public bool FootstepDue { get; private set; }
+        public bool FootstepRunning { get; private set; }
+        public bool LandedHard { get; private set; }
+        public bool RungDue { get; private set; }
+        public double LastStepRise { get; private set; }
 
         public PlayerCapsule Capsule => new PlayerCapsule(
             (float)Lerp(StandingHeight - CrouchDrop * Crouch, ProneHeight, Prone));
@@ -33,17 +52,57 @@ namespace Kvartal.Core.Player
         /// <summary>Вызывается при возврате управления с текущим состоянием кнопки прыжка.</summary>
         public void BlockHeldJump(bool jumpHeld) => waitForJumpRelease = jumpHeld;
 
+        /// <summary>reset_to: сбрасывает скорость, лестницу и просадку камеры; yaw/pitch держит PlayerView.</summary>
+        public void ResetMotion()
+        {
+            Velocity = Vector3.Zero;
+            ladderClimb.Reset();
+        }
+
+        /// <summary>Кадр отрисовки (_process): камера догоняет просадку после автоподъёма. processDelta — шаг с учётом time_scale.</summary>
+        public void Process(double processDelta)
+        {
+            double step = StepUp.EaseSpeed * processDelta;
+            StepEase = Math.Abs(StepEase) <= step ? 0.0 : StepEase - Math.Sign(StepEase) * step;
+        }
+
         /// <summary>Реальный шаг используется для стоек, игровой шаг — для скорости и покачивания.</summary>
         public void Tick(PlayerInput input, double gameDelta, double realDelta, IPlayerEnvironment environment)
         {
+            FootstepDue = false;
+            FootstepRunning = false;
+            LandedHard = false;
+            RungDue = false;
+            LastStepRise = 0;
+            if (InHatch)
+                return;
+
             bool grounded = environment.IsGrounded;
             if (!input.JumpHeld)
                 waitForJumpRelease = false;
-            if (input.ToggleProne && input.ControlsEnabled && (grounded || ProneWanted))
+            if (input.ToggleProne && input.ControlsEnabled && !Climbing && (grounded || ProneWanted))
                 ProneWanted = !ProneWanted;
 
             UpdateCrouch(input.ControlsEnabled && grounded && input.Crouch && !ProneWanted, realDelta, environment);
             UpdateProne(realDelta, environment);
+
+            if (Ladders != null)
+            {
+                ladderClimb.Steps = steps;
+                ladderClimb.WalkAcc = walkAcc;
+                LadderStepResult ladder = ladderClimb.Tick(gameDelta, Ladders.Position, input.Yaw, input.ControlsEnabled,
+                    input.ForwardHeld, input.BackHeld, Ladders.OverlappingLadder());
+                steps = ladderClimb.Steps;
+                walkAcc = ladderClimb.WalkAcc;
+                if (ladder.Handled)
+                {
+                    Ladders.Position = ladder.Position;
+                    RungDue = ladder.RungSound;
+                    if (ladderClimb.ZeroVelocity)
+                        Velocity = Vector3.Zero;
+                    return;
+                }
+            }
 
             bool run = input.Run && Prone < 0.2;
             double speed = input.Aim ? AimSpeed : (run ? Lerp(WalkSpeed, RunSpeed, input.RunCap) : WalkSpeed);
@@ -66,17 +125,41 @@ namespace Kvartal.Core.Player
             var velocity = new Vector3((float)Lerp(Velocity.X, wish.X, weight), vertical,
                 (float)Lerp(Velocity.Z, wish.Z, weight));
 
+            if (StepProbe != null)
+            {
+                float rise = StepUp.TryStep(grounded, velocity.Y, Prone, wish, StepProbe);
+                if (rise > 0)
+                {
+                    LastStepRise = rise;
+                    StepEase -= rise;
+                }
+            }
+
+            float fallSpeed = velocity.Y;
             PlayerMotion motion = environment.Move(velocity, Capsule, gameDelta);
             Velocity = motion.Velocity;
+            LandedHard = !grounded && motion.IsGrounded && fallSpeed < -3.0f;
             float horizontalSpeed = new Vector2(Velocity.X, Velocity.Z).Length();
             bob = Lerp(bob, motion.IsGrounded ? horizontalSpeed / 4.0 : 0.0, 1.0 - Math.Pow(0.91, gameDelta * 60.0));
-            steps += (gameDelta * horizontalSpeed) * 2.48;
+            double stride = gameDelta * horizontalSpeed;
+            steps += stride * 2.48;
+            if (motion.IsGrounded)
+            {
+                walkAcc += stride;
+                bool running = run && !input.Aim;
+                if (walkAcc >= (running ? 1.8 : 1.42) * (1.0 + Prone * 1.2))
+                {
+                    walkAcc = 0.0;
+                    FootstepDue = true;
+                    FootstepRunning = running;
+                }
+            }
         }
 
         public double EyeHeight(bool bobEnabled)
         {
             double offset = bobEnabled ? Math.Sin(steps * 2.0) * bob * 0.026 : 0.0;
-            return StandingEyeHeight - CrouchDrop * Crouch - ProneDrop * Prone + offset;
+            return StandingEyeHeight - CrouchDrop * Crouch - ProneDrop * Prone + offset + StepEase;
         }
 
         private void UpdateCrouch(bool wanted, double realDelta, IPlayerEnvironment environment)

@@ -1,7 +1,7 @@
 {
     "name": "Kvartal.Actors.AI",
     "rootNamespace": "Kvartal.Actors.AI",
-    "references": [],
+    "references": ["Kvartal.Contracts"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

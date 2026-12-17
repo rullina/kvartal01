@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Kvartal.Core.Ballistics;
 using Kvartal.Weapons;
+using Kvartal.Contracts;
 
 namespace Kvartal.Weapons.Tests
 {

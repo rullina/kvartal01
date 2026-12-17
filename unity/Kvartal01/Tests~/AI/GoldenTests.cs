@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.AI.Tests
 {
@@ -91,7 +92,7 @@ namespace Kvartal.Actors.AI.Tests
         static void PoliceCover(TestContext t, JsonElement scenario)
         {
             var rng = new XorShiftRandom(20260101u);
-            var player = new FakeTarget { Pos = V3.Zero };
+            var player = new FakeTarget { Pos = Vec3.Zero };
             var spawner = new FakePoliceSpawner(rng);
             var los = new FakeLos();
             var ai = new PoliceAI(rng, los, spawner) { FindPlayer = () => player };
@@ -102,8 +103,8 @@ namespace Kvartal.Actors.AI.Tests
             covers[1].R = 1.2f;
             ai.Setup(covers);
             var actors = new List<FakePolice>();
-            foreach (var a in ai.Deploy("police", new[] { new V3(-30, 0, -20), new V3(-28, 0, -18) }, new[] { new V3(10, 0, 10) })) actors.Add((FakePolice)a);
-            foreach (var a in ai.Deploy("swat", new[] { new V3(30, 0, 25) })) actors.Add((FakePolice)a);
+            foreach (var a in ai.Deploy("police", new[] { new Vec3(-30, 0, -20), new Vec3(-28, 0, -18) }, new[] { new Vec3(10, 0, 10) })) actors.Add((FakePolice)a);
+            foreach (var a in ai.Deploy("swat", new[] { new Vec3(30, 0, 25) })) actors.Add((FakePolice)a);
             var cmp = new Cmp(t, "police_cover");
             int idx = 0;
             var frames = scenario.GetProperty("frames");
@@ -133,16 +134,16 @@ namespace Kvartal.Actors.AI.Tests
         static void PoliceWave(TestContext t, JsonElement scenario)
         {
             var rng = new XorShiftRandom(777u);
-            var player = new FakeTarget { Pos = V3.Zero };
+            var player = new FakeTarget { Pos = Vec3.Zero };
             var map = new FakeMap();
-            map.Markers["PoliceEntry"] = new V3(40, 0, -30);
-            map.Markers["SwatEntry"] = new V3(-40, 0, 30);
+            map.Markers["PoliceEntry"] = new Vec3(40, 0, -30);
+            map.Markers["SwatEntry"] = new Vec3(-40, 0, 30);
             for (int i = 0; i < 4; i++)
             {
-                map.Markers["PoliceStop" + (i + 1)] = new V3(12 + i * 3, 0, -8 + i * 4);
-                map.Markers["SwatStop" + (i + 1)] = new V3(-12 - i * 3, 0, 8 - i * 4);
+                map.Markers["PoliceStop" + (i + 1)] = new Vec3(12 + i * 3, 0, -8 + i * 4);
+                map.Markers["SwatStop" + (i + 1)] = new Vec3(-12 - i * 3, 0, 8 - i * 4);
             }
-            var covers = new List<ICoverPoint>();
+            var covers = new List<ICover>();
             for (int i = 0; i < 6; i++) covers.Add(new FakeCover(-15 + i * 6, 0, -10 + (i % 3) * 8));
             var spawner = new FakePoliceSpawner(rng);
             var ai = new PoliceAI(rng, new FakeLos(), spawner, map) { FindPlayer = () => player };
@@ -173,9 +174,9 @@ namespace Kvartal.Actors.AI.Tests
         {
             var rng = new XorShiftRandom(4242u);
             var map = new FakeMap();
-            map.Markers["CrowdCenter"] = new V3(100, 0, 100);
-            map.Markers["Breach"] = new V3(100, 0, 130);
-            map.Markers["BackDoor"] = new V3(80, 0, 95);
+            map.Markers["CrowdCenter"] = new Vec3(100, 0, 100);
+            map.Markers["Breach"] = new Vec3(100, 0, 130);
+            map.Markers["BackDoor"] = new Vec3(80, 0, 95);
             var spawner = new FakeCivilianSpawner(rng);
             var crowd = new Crowd(rng, spawner) { CreateBed = () => new FakeBed() };
             int escaped = 0, panics = 0;
@@ -188,7 +189,7 @@ namespace Kvartal.Actors.AI.Tests
             var frames = scenario.GetProperty("frames");
             for (int f = 1; f <= 3000; f++)
             {
-                if (f == 30) crowd.StartPanic(new V3(95, 0, 70));
+                if (f == 30) crowd.StartPanic(new Vec3(95, 0, 70));
                 if (f == 400) crowd.OpenBreach();
                 if (f == 250) ((FakeCivilian)first[3]).IsAlive = false;
                 if (f == 200) ((FakeCivilian)first[5]).State = "down";

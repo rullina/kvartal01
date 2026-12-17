@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.School.Fracture",
+    "rootNamespace": "Kvartal.School.Fracture",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

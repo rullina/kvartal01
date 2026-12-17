@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Сборка Unity-адаптеров против заглушек UnityEngine (U-00b) и тесты поверх них.
+    Проверяет: адаптеры компилируются (#if UNITY_5_3_OR_NEWER включён), перевод осей и слоёв верный,
+    раннер паритета и UnityBulletWorld ведут себя как задумано на подставных лучах.
+    Это не Unity: не проверяет реальную физику, видеокарту, сцены и редактор.
+    Запуск: dotnet test в этой папке. Новый адаптер: добавить его папку в Compile ниже.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <DefineConstants>$(DefineConstants);UNITY_5_3_OR_NEWER;UNITY_INCLUDE_TESTS</DefineConstants>
+    <!-- В Unity методы жизненного цикла вызываются движком, поэтому «неиспользуемые» закрытые методы не предупреждения. -->
+    <NoWarn>$(NoWarn);CS0169;CS0649</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../UnityEngine/Kvartal.UnityStubs.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Адаптеры и чистые модули, которым нужен UnityEngine. Папки целиком, чтобы новые файлы подхватывались. -->
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Contracts/**/*.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Ballistics/**/*.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Parity/**/*.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Player/**/*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+</Project>
