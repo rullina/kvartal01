@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Actors.Bodies",
+    "rootNamespace": "Kvartal.Actors.Bodies",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
