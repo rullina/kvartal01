@@ -1,6 +1,6 @@
 using System;
 using System.Linq;
-using Kvartal.Core.Ballistics;
+using Kvartal.Contracts;
 using Xunit;
 
 namespace Kvartal.Vehicles.Police.Tests

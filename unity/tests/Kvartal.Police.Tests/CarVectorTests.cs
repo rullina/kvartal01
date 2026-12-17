@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
-using Kvartal.Core.Ballistics;
+using Kvartal.Contracts;
 using Xunit;
 
 namespace Kvartal.Vehicles.Police.Tests

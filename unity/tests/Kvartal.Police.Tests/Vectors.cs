@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Kvartal.Core.Ballistics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Police.Tests
 {

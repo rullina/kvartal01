@@ -1,5 +1,5 @@
 using System.Collections.Generic;
-using Kvartal.Core.Ballistics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Police.Tests
 {

@@ -11,7 +11,7 @@
 | `scripts/vehicles/heli_hitbox.gd` | зона приходит в `BulletHitInfo.Zone`, дальше `PoliceHeli.OnBullet` |
 | `VehFx.ground_y`, группа `player`, `Ballistics.fire`, дуло и наводка пушки | `IHeliEnvironment`, `ICarEnvironment` (`Contracts.cs`) |
 
-Ядро в осях Godot (вперёд −Z). Z меняется на границе Unity (`UnityAxes` из U-12). Курс вертолёта `Yaw` в системе three.js, поворот узла: `(−Tilt, Yaw + π, −Bank)` (свойство `Rotation`).
+Ядро в осях Godot (вперёд −Z). Z меняется на границе Unity (`UnityAxes` из Kvartal.Contracts). Курс вертолёта `Yaw` в системе three.js, поворот узла: `(−Tilt, Yaw + π, −Bank)` (свойство `Rotation`).
 
 ## Как пользоваться
 
