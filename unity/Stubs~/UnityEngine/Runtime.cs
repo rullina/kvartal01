@@ -10,6 +10,8 @@ namespace UnityEngine
     {
         public static float fixedDeltaTime { get; set; } = 0.02f;
         public static float deltaTime { get; set; } = 0.016f;
+        public static float unscaledDeltaTime { get; set; } = 0.016f;
+        public static float timeScale { get; set; } = 1f;
         public static int captureFramerate { get; set; }
     }
 
