@@ -2,7 +2,9 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 namespace Kvartal.Route
@@ -13,7 +15,7 @@ namespace Kvartal.Route
     {
         readonly RouteGame game;
         readonly string directory, report;
-        readonly bool cold;
+        readonly bool cold, probeCurtains;
         readonly WaitForFixedUpdate tick = new WaitForFixedUpdate();
         RouteRun Run => game.Run;
         RouteScene World => game.World;
@@ -23,7 +25,9 @@ namespace Kvartal.Route
         {
             this.game = game;
             this.directory = directory;
-            cold = Array.IndexOf(Environment.GetCommandLineArgs(),"--resume-route")>=0;
+            var args = Environment.GetCommandLineArgs();
+            cold = Array.IndexOf(args,"--resume-route")>=0;
+            probeCurtains = Array.IndexOf(args,"--probe-curtains")>=0;
             report = Path.Combine(directory, cold ? "cold.txt" : "route.txt");
         }
 
@@ -86,6 +90,47 @@ namespace Kvartal.Route
                 Log($"FRAME {name} {w}x{h} range={min}-{max}");
             }
             finally { UnityEngine.Object.Destroy(image); }
+        }
+
+        IEnumerable<object> CurtainProbe()
+        {
+            var visual = World.transform.Find("Visual");
+            var details = visual.Find("Details").GetComponent<MeshRenderer>();
+            var curtains = visual.Cast<Transform>().Where(child=>child.name=="tulle" || child.name=="drape")
+                .Select(child=>child.GetComponent<MeshRenderer>()).ToArray();
+            Require(curtains.Length==12 && curtains.All(r=>r && r.sharedMaterial.shader.name=="Kvartal/Room" &&
+                r.sharedMaterial.GetTag("RenderType",false)=="Opaque"),"Expected 12 opaque 203 curtains");
+            Require(details && details.enabled && details.shadowCastingMode==ShadowCastingMode.On,
+                "Expected visible 203 Details with standard shadow casting");
+            Log($"CURTAINS camera={World.eye.transform.position:F3} rotation={World.eye.transform.rotation:F5} " +
+                $"path={World.eye.actualRenderingPath} cloth={curtains.Length} " +
+                $"shadowCasterPass={curtains[0].sharedMaterial.FindPass("ShadowCaster")}");
+
+            var casts = curtains.Select(r=>r.shadowCastingMode).ToArray();
+            var receives = curtains.Select(r=>r.receiveShadows).ToArray();
+            try
+            {
+                // Hide the imported window details in the colour pass only.
+                details.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                foreach (var t in Frame("inside203_details_hidden")) yield return t;
+                details.shadowCastingMode = ShadowCastingMode.On;
+
+                foreach (var r in curtains) r.receiveShadows = false;
+                foreach (var t in Frame("inside203_curtains_no_receive")) yield return t;
+                for (int i=0; i<curtains.Length; i++) curtains[i].receiveShadows = receives[i];
+
+                foreach (var r in curtains) r.shadowCastingMode = ShadowCastingMode.Off;
+                foreach (var t in Frame("inside203_curtains_no_cast")) yield return t;
+            }
+            finally
+            {
+                details.shadowCastingMode = ShadowCastingMode.On;
+                for (int i=0; i<curtains.Length; i++)
+                {
+                    curtains[i].shadowCastingMode = casts[i];
+                    curtains[i].receiveShadows = receives[i];
+                }
+            }
         }
 
         IEnumerable<object> WaitForScene(Phase expected)
@@ -289,6 +334,8 @@ namespace Kvartal.Route
                 if (capture && (target.Name=="entrance" || target.Name=="flight1" || target.Name=="landing" ||
                     target.Name=="outside203" || target.Name=="inside203"))
                     foreach (var t in Frame(target.Name)) yield return t;
+                if (probeCurtains && capture && target.Name=="inside203")
+                    foreach (var t in CurtainProbe()) yield return t;
             }
             Require(Run.Visited103==via && World.Restores==restores && World.Moves-steps==Run.Steps &&
                 driver.Travel>(tail?17:via?55:38),"Non-continuous walk or wrong branch");

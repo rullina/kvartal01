@@ -1,6 +1,7 @@
 param(
     [string]$Editor = "$env:ProgramFiles\Unity\Hub\Editor\6000.3.30f1\Editor\Unity.exe",
-    [switch]$CheckOnly
+    [switch]$CheckOnly,
+    [switch]$CurtainProbe
 )
 $ErrorActionPreference = 'Stop'
 $project = Join-Path $PSScriptRoot 'Unity'
@@ -62,6 +63,7 @@ try {
         throw 'Missing build or wrong Unity version'
     }
     $play = '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 --verify-route -logFile "{0}\player.log"' -f $run
+    if ($CurtainProbe) { $play += ' --probe-curtains' }
     Invoke-RouteProcess $exe $play 900
     $resume = '-screen-fullscreen 0 -screen-width 1280 -screen-height 720 --verify-route --resume-route -logFile "{0}\cold.log"' -f $run
     Invoke-RouteProcess $exe $resume 300
