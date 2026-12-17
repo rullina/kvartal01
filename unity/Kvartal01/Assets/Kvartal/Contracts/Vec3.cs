@@ -1,10 +1,11 @@
 using System;
 
-namespace Kvartal.Core.Ballistics
+namespace Kvartal.Contracts
 {
     /// <summary>
-    /// Вектор из трёх float, как Vector3 в Godot (float32). Нужен, чтобы расчёты баллистики и урона
-    /// не зависели от UnityEngine и проверялись обычным dotnet. В Unity-адаптере переводится в UnityEngine.Vector3.
+    /// Общий вектор из трёх float, как Vector3 в Godot (float32), в осях Godot (правая система, вперёд −Z).
+    /// Нужен, чтобы логика портов не зависела от UnityEngine и проверялась обычным dotnet.
+    /// В Unity-адаптере переводится в UnityEngine.Vector3 сменой знака Z (см. UnityAxes в Kvartal.Contracts).
     /// </summary>
     public readonly struct Vec3 : IEquatable<Vec3>
     {
@@ -13,6 +14,7 @@ namespace Kvartal.Core.Ballistics
         public Vec3(float x, float y, float z) { X = x; Y = y; Z = z; }
 
         public static readonly Vec3 Zero = new Vec3(0f, 0f, 0f);
+        public static readonly Vec3 One = new Vec3(1f, 1f, 1f);
         public static readonly Vec3 Up = new Vec3(0f, 1f, 0f);
         public static readonly Vec3 Right = new Vec3(1f, 0f, 0f);
         public static readonly Vec3 Forward = new Vec3(0f, 0f, -1f); // в Godot вперёд -Z; перевод осей делает адаптер
@@ -23,6 +25,9 @@ namespace Kvartal.Core.Ballistics
         public static Vec3 operator -(Vec3 a) => new Vec3(-a.X, -a.Y, -a.Z);
         public static Vec3 operator *(Vec3 a, float k) => new Vec3(a.X * k, a.Y * k, a.Z * k);
         public static Vec3 operator *(float k, Vec3 a) => a * k;
+        public static Vec3 operator /(Vec3 a, float k) => new Vec3(a.X / k, a.Y / k, a.Z / k);
+        public static bool operator ==(Vec3 a, Vec3 b) => a.Equals(b);
+        public static bool operator !=(Vec3 a, Vec3 b) => !a.Equals(b);
 
         public float Dot(Vec3 o) => X * o.X + Y * o.Y + Z * o.Z;
 
