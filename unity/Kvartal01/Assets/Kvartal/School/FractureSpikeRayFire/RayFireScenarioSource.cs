@@ -1,7 +1,6 @@
 // Сценарии пробы на RayFire 2 (U-23c): те же стена, окно, взрыв и выстрелы, что у «own» (School/FractureSpike).
 // Объект целиком режется RayFire во время игры (Mesh, Demolition Runtime, Voronoi по числу кусков из SpikeGeometry).
 using System;
-using System.Collections.Generic;
 using Kvartal.School.Fracture.Spike;
 using RayFire;
 using UnityEngine;
@@ -36,7 +35,9 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         sealed class Scenario : ISpikeScenario
         {
             readonly Kind kind;
-            RayfireRigid rigid;
+            RFDemolitionEvent demolitionEvent;
+            RayfireRigid[] fragments = Array.Empty<RayfireRigid>();
+            Mesh readableMesh;
             Transform root;
             int shotsFired;
 
@@ -59,8 +60,14 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                 cube.transform.localScale = window
                     ? new Vector3(SpikeGeometry.WindowWidth, SpikeGeometry.WindowHeight, SpikeGeometry.WindowThickness)
                     : new Vector3(SpikeGeometry.WallLength, SpikeGeometry.WallHeight, SpikeGeometry.WallThickness);
+                var filter = cube.GetComponent<MeshFilter>();
+                if (filter.sharedMesh == null || !filter.sharedMesh.isReadable)
+                {
+                    readableMesh = CreateReadableCube();
+                    filter.sharedMesh = readableMesh;
+                }
 
-                rigid = cube.AddComponent<RayfireRigid>();
+                var rigid = cube.AddComponent<RayfireRigid>();
                 rigid.init = RayfireRigid.InitType.ByMethod;
                 rigid.simTp = SimType.Inactive;                  // стоит на месте, пока не разрушат или не активируют
                 rigid.objTp = ObjectType.Mesh;
@@ -77,6 +84,44 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                 rigid.fading.ltm = window ? 8f : 10f;
                 rigid.fading.lvr = 2f;
                 rigid.Initialize();
+                if (!rigid.initialized || rigid.dmlTp != DemolitionType.Runtime)
+                    throw new InvalidOperationException("RayFire не включил разрушение для " + cube.name);
+                demolitionEvent = rigid.demolitionEvent;
+                demolitionEvent.LocalEvent += CaptureFragments;
+            }
+
+            static Mesh CreateReadableCube()
+            {
+                var normals = new[] { Vector3.right, Vector3.left, Vector3.up, Vector3.down, Vector3.forward, Vector3.back };
+                var vertices = new Vector3[24];
+                var uv = new Vector2[vertices.Length];
+                var indices = new int[36];
+                for (int face = 0; face < normals.Length; face++)
+                {
+                    Vector3 normal = normals[face];
+                    Vector3 axis = Mathf.Abs(normal.y) > 0.5f ? Vector3.forward : Vector3.up;
+                    Vector3 side = Vector3.Cross(axis, normal) * 0.5f;
+                    Vector3 height = Vector3.Cross(normal, side);
+                    Vector3 center = normal * 0.5f;
+                    int v = face * 4;
+                    vertices[v] = center - side - height;
+                    vertices[v + 1] = center + side - height;
+                    vertices[v + 2] = center + side + height;
+                    vertices[v + 3] = center - side + height;
+                    uv[v] = Vector2.zero;
+                    uv[v + 1] = Vector2.right;
+                    uv[v + 2] = Vector2.one;
+                    uv[v + 3] = Vector2.up;
+                    int t = face * 6;
+                    indices[t] = indices[t + 3] = v;
+                    indices[t + 1] = v + 1;
+                    indices[t + 2] = indices[t + 4] = v + 2;
+                    indices[t + 5] = v + 3;
+                }
+                var mesh = new Mesh { name = "RayFire spike cube", vertices = vertices, uv = uv, triangles = indices };
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                return mesh;
             }
 
             public bool Step(int frame)
@@ -131,18 +176,37 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                 UnityEngine.Object.Destroy(go);
             }
 
-            // RayFire хранит куски в rigid.fragments; пока демолиция стоит в очереди менеджера, их ноль
+            // RayFire вызывает событие до удаления исходного объекта.
+            void CaptureFragments(RayfireRigid source)
+            {
+                fragments = source.fragments?.ToArray() ?? Array.Empty<RayfireRigid>();
+            }
+
             public int CountBodies()
             {
-                if (rigid == null || rigid.fragments == null) return 0;
                 int n = 0;
-                for (int i = 0; i < rigid.fragments.Count; i++)
-                    if (rigid.fragments[i] != null && rigid.fragments[i].physics != null && rigid.fragments[i].physics.rb != null && !rigid.fragments[i].physics.rb.isKinematic) n++;
+                foreach (RayfireRigid fragment in fragments)
+                {
+                    if (fragment == null || !fragment.gameObject.activeInHierarchy) continue;
+                    Rigidbody body = fragment.physics?.rb;
+                    if (body != null && !body.isKinematic) n++;
+                }
                 return n;
             }
 
-            public int CountFragments() { return rigid == null || rigid.fragments == null ? 0 : rigid.fragments.Count; }
-            public void Cleanup() { }
+            public int CountFragments()
+            {
+                int count = 0;
+                foreach (RayfireRigid fragment in fragments)
+                    if (fragment != null && fragment.gameObject.activeInHierarchy) count++;
+                return count;
+            }
+
+            public void Cleanup()
+            {
+                if (demolitionEvent != null) demolitionEvent.LocalEvent -= CaptureFragments;
+                if (readableMesh != null) UnityEngine.Object.Destroy(readableMesh);
+            }
         }
     }
 }

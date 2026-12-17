@@ -52,6 +52,13 @@ namespace Kvartal.School.Fracture.Spike
         public int bodiesBefore, bodiesPeak, bodiesAfter;
         public int fragmentsAfter;          // число кусков, которые сообщил поставщик
         public double settleSeconds;        // через сколько секунд после триггера число тел перестало расти (по замеру кадров)
+
+        internal void Complete(string stepError, bool producedFragments)
+        {
+            note = stepError != null ? "ошибка в кадре сценария: " + stepError
+                : producedFragments ? "" : "сценарий не создал осколков за окно замера";
+            ok = note.Length == 0;
+        }
     }
 
     /// <summary>Один сценарий (стена+взрыв, стена+выстрелы, окно+выстрел) одного поставщика.</summary>

@@ -572,7 +572,10 @@ if ($RayFire) {
             $lbp = Join-Path $spikeOut 'unity-build.log'
             $cbp = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut "' + $spikePlayer + '" -kvName spike -kvDev') $lbp 90
             $spikeExe = Join-Path $spikePlayer 'spike.exe'
-            if ($cbp -eq 0 -and (Test-Path -LiteralPath $spikeExe)) { Add-Step 'Проба RayFire: сборка плеера' 'OK' $spikeExe }
+            if ($cbp -eq 0 -and (Test-Path -LiteralPath $spikeExe)) {
+                Set-Content -LiteralPath (Join-Path $spikePlayer 'rayfire-watch-ready.txt') -Value 'kvSpikeWatch' -Encoding ASCII
+                Add-Step 'Проба RayFire: сборка плеера' 'OK' $spikeExe
+            }
             else {
                 $errs = @(Get-UnityProblems $lbp 12 | Where-Object { $_ -match 'error CS\d+' })
                 Add-Step 'Проба RayFire: сборка плеера' 'FAIL' ("код $cbp, ошибок компиляции: " + $errs.Count + '; ' + (($errs | Select-Object -First 3) -join ' | '))

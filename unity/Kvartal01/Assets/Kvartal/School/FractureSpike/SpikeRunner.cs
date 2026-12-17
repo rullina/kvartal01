@@ -71,11 +71,17 @@ namespace Kvartal.School.Fracture.Spike
     public sealed class SpikeRunner : MonoBehaviour
     {
         public const string Flag = "-kvFractureSpike";
+        const string WatchFlag = "-kvSpikeWatch";
+        // RayFire 2.13: 0,2 с до разрушения после инициализации и до 0,05 с сдвига birthTime.
+        const float WarmupSeconds = 0.25f;
 
         string outDir = ".", runId = "r1", dataDir;
         string[] providers = { "own", "rayfire" };
         string[] scenarios = SpikeScenarios.All;
         int frames = 300, warmup = 60;
+        bool watch;
+        string watchTitle = "", watchStatus = "";
+        GUIStyle watchLabel;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
@@ -93,6 +99,7 @@ namespace Kvartal.School.Fracture.Spike
 
         void Configure(string[] args)
         {
+            watch = Array.IndexOf(args, WatchFlag) >= 0;
             outDir = Arg(args, "-kvSpikeOut") ?? outDir;
             runId = Arg(args, "-kvSpikeRun") ?? runId;
             dataDir = Arg(args, "-kvSpikeData") ?? Path.Combine(Application.streamingAssetsPath, "FractureData");
@@ -103,6 +110,17 @@ namespace Kvartal.School.Fracture.Spike
             int n;
             if (int.TryParse(Arg(args, "-kvSpikeFrames"), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n > 0) frames = n;
             if (int.TryParse(Arg(args, "-kvSpikeWarmup"), NumberStyles.Integer, CultureInfo.InvariantCulture, out n) && n >= 0) warmup = n;
+            if (watch) warmup = 90;
+        }
+
+        void OnGUI()
+        {
+            if (!watch) return;
+            if (watchLabel == null) watchLabel = new GUIStyle(GUI.skin.label) { fontSize = 20, wordWrap = true };
+            GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(520, Screen.width - 32), 108), GUI.skin.box);
+            GUILayout.Label(watchTitle, watchLabel);
+            GUILayout.Label(watchStatus, watchLabel);
+            GUILayout.EndArea();
         }
 
         static string Arg(string[] args, string key)
@@ -113,9 +131,10 @@ namespace Kvartal.School.Fracture.Spike
 
         IEnumerator RunAll()
         {
-            Directory.CreateDirectory(outDir);
+            if (!watch) Directory.CreateDirectory(outDir);
             QualitySettings.vSyncCount = 0;
-            Application.targetFrameRate = 1000;
+            Application.targetFrameRate = watch ? 60 : 1000;
+            ClearScene();
             int failed = 0;
             foreach (string providerId in providers)
             {
@@ -126,7 +145,7 @@ namespace Kvartal.School.Fracture.Spike
                     if (result == null || !result.ok) failed++;
                 }
             }
-            File.WriteAllText(Path.Combine(outDir, runId + "__done.txt"), "ошибок: " + failed + "\n");
+            if (!watch) File.WriteAllText(Path.Combine(outDir, runId + "__done.txt"), "ошибок: " + failed + "\n");
             Debug.Log("KVARTAL-SPIKE: готово, не выполнено сценариев: " + failed);
             Application.Quit(0);   // «не выполнено» (например, нет пакета) не ошибка запуска: итог смотрит First-Run.ps1 по JSON
         }
@@ -134,11 +153,23 @@ namespace Kvartal.School.Fracture.Spike
         IEnumerator RunScenario(string providerId, string scenarioId, Action<SpikeResult> done)
         {
             var result = new SpikeResult { provider = providerId, scenario = scenarioId, run = runId };
+            if (watch)
+            {
+                watchTitle = scenarioId switch
+                {
+                    SpikeScenarios.WallBlast => "Стена · импульс",
+                    SpikeScenarios.WallShots => "Стена · серия попаданий",
+                    SpikeScenarios.WindowShot => "Окно · попадание",
+                    _ => scenarioId
+                };
+                watchStatus = "Подготовка сцены";
+            }
             ISpikeScenarioSource source = SpikeRegistry.Find(providerId);
             if (source == null)
             {
                 result.note = "поставщик не зарегистрирован (пакет RayFire не подключён или сборка без KVARTAL_RAYFIRE)";
                 Save(result, null);
+                if (watch) { watchStatus = result.note; yield return new WaitForSecondsRealtime(3f); }
                 done(result);
                 yield break;
             }
@@ -160,16 +191,20 @@ namespace Kvartal.School.Fracture.Spike
             {
                 result.note = "сборка сцены: " + buildError;
                 Save(result, null);
+                if (watch) { watchStatus = result.note; yield return new WaitForSecondsRealtime(3f); }
                 yield return Teardown(sc);
                 done(result);
                 yield break;
             }
 
-            for (int i = 0; i < warmup; i++) yield return null;
+            float warmupUntil = Time.time + WarmupSeconds;
+            for (int i = 0; i < warmup || Time.time < warmupUntil; i++) yield return null;
             GC.Collect();
             yield return null;
 
             result.bodiesBefore = sc.CountBodies();
+            int fragmentsBefore = sc.CountFragments();
+            bool producedFragments = false;
             var frameMs = new List<double>(frames);
             var physicsMs = new List<double>(frames);
             var gcBytes = new List<double>(frames);
@@ -179,6 +214,7 @@ namespace Kvartal.School.Fracture.Spike
             var sw = new Stopwatch();
             string stepError = null;
             double trigger = 0;
+            int visibleFragments = -1;
             for (int f = 0; f < frames; f++)
             {
                 yield return null;
@@ -192,6 +228,16 @@ namespace Kvartal.School.Fracture.Spike
                 sw.Stop();
                 if (acted) trigger += sw.Elapsed.TotalMilliseconds;
                 bodies.Add(sc.CountBodies());
+                if (watch || !producedFragments)
+                {
+                    int fragments = sc.CountFragments();
+                    producedFragments |= fragments > fragmentsBefore;
+                    if (watch && visibleFragments != fragments)
+                    {
+                        visibleFragments = fragments;
+                        watchStatus = "Осколки: " + fragments;
+                    }
+                }
                 if (stepError != null) break;
             }
             physics.Dispose();
@@ -201,9 +247,9 @@ namespace Kvartal.School.Fracture.Spike
             SpikeStats.Fill(result, frameMs, physicsMs, gcBytes, bodies, avgDt);
             result.triggerMs = trigger;
             result.fragmentsAfter = sc.CountFragments();
-            result.ok = stepError == null;
-            result.note = stepError != null ? "ошибка в кадре сценария: " + stepError : "";
+            result.Complete(stepError, producedFragments);
             Save(result, frameMs);
+            if (watch && !result.ok) { watchStatus = result.note; yield return new WaitForSecondsRealtime(3f); }
             Debug.Log("KVARTAL-SPIKE: " + providerId + " / " + scenarioId + " p95 " + result.frameP95Ms.ToString("0.00", CultureInfo.InvariantCulture) + " мс, тел " + result.bodiesPeak);
             yield return Teardown(sc);
             done(result);
@@ -212,15 +258,24 @@ namespace Kvartal.School.Fracture.Spike
         IEnumerator Teardown(ISpikeScenario sc)
         {
             try { sc.Cleanup(); } catch (Exception e) { Debug.LogException(e); }
-            // всё, что создали сцена, поставщик и обломки, лежит в корнях активной сцены; сам раннер в DontDestroyOnLoad
-            GameObject[] roots = SceneManager.GetActiveScene().GetRootGameObjects();
-            for (int i = 0; i < roots.Length; i++) Destroy(roots[i]);
+            ClearScene();
             for (int i = 0; i < 3; i++) yield return null;
             GC.Collect();
         }
 
+        static void ClearScene()
+        {
+            // Раннер живёт в DontDestroyOnLoad, а камера, свет и стенд — в активной сцене.
+            foreach (GameObject root in SceneManager.GetActiveScene().GetRootGameObjects())
+            {
+                root.SetActive(false);
+                Destroy(root);
+            }
+        }
+
         void Save(SpikeResult r, List<double> frameMs)
         {
+            if (watch) return;
             string stem = Path.Combine(outDir, runId + "__" + r.provider + "__" + r.scenario);
             File.WriteAllText(stem + ".json", JsonUtility.ToJson(r, true), new UTF8Encoding(false));
             if (frameMs != null)

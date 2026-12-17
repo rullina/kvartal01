@@ -53,6 +53,18 @@ namespace Kvartal.School.Fracture.Spike.Tests
             Assert.Equal("нет данных", SpikeStats.VerdictS1(r));
         }
 
+        [Theory]
+        [InlineData(null, true, true, "")]
+        [InlineData(null, false, false, "сценарий не создал осколков за окно замера")]
+        [InlineData("fixture error", true, false, "ошибка в кадре сценария: fixture error")]
+        public void Completion_requires_fragments_and_no_error(string stepError, bool fragments, bool success, string note)
+        {
+            var result = new SpikeResult();
+            result.Complete(stepError, fragments);
+            Assert.Equal(success, result.ok);
+            Assert.Equal(note, result.note);
+        }
+
         [Fact]
         public void SpikeResult_roundtrips_as_json_with_public_fields()
         {
