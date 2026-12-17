@@ -6,7 +6,7 @@ Shader "Kvartal/Env/Ground"
 {
     Properties
     {
-        _tint ("tint (instance)", Color) = (0.5, 0.5, 0.5, 1)
+        _tint ("tint (instance, сырой Vector)", Vector) = (0.5, 0.5, 0.5, 1)
         _kind ("kind (instance)", Float) = 1
         _wet ("wet", Range(0, 1)) = 1
         _rain ("rain", Range(0, 1)) = 1
@@ -58,7 +58,9 @@ Shader "Kvartal/Env/Ground"
             float2 p = wp.xz;
             float2 dPx = ddx(p), dPy = ddy(p);
             int k = (int)(UNITY_ACCESS_INSTANCED_PROP(KGround, _kind) + 0.5);
-            float3 tcol = k_srgb(UNITY_ACCESS_INSTANCED_PROP(KGround, _tint).rgb);
+            // instance uniform tint (source_color): Godot линеаризует его при передаче, затем шейдер ещё раз применяет k_srgb.
+            // Импортёр отдаёт tint как Vector (сырые значения), поэтому линеаризация здесь.
+            float3 tcol = k_srgb(SRGBToLinear(UNITY_ACCESS_INSTANCED_PROP(KGround, _tint).rgb));
             float n = k_fbm(p * 0.33);
             float macro = k_fbm(p * 0.045 + 7.0);
             float3 base = tcol;

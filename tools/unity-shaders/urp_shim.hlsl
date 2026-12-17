@@ -44,6 +44,7 @@ float2 GetNormalizedScreenSpaceUV(float4 p) { return p.xy; }
 float3 GetWorldSpaceNormalizeViewDir(float3 p) { return normalize(_WorldSpaceCameraPos - p); }
 float4 TransformWorldToShadowCoord(float3 p) { return float4(p, 1); }
 float3 SampleSH(float3 n) { return n; }
+float3 SRGBToLinear(float3 c) { return c; }
 float3 UnpackNormal(float4 p) { return normalize(p.xyz * 2 - 1); }
 struct InputData { float3 positionWS; float3 normalWS; float3 viewDirectionWS; float4 shadowCoord; float fogCoord; float3 vertexLighting; float3 bakedGI; float2 normalizedScreenSpaceUV; float4 shadowMask; };
 struct SurfaceData { float3 albedo; float3 specular; float metallic; float smoothness; float occlusion; float3 emission; float alpha; float3 normalTS; };
