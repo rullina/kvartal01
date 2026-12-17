@@ -98,6 +98,15 @@ dotnet test unity/Kvartal.SoundDsp.Tests
 sh tools/unity-sound/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
 ```
 
+## Kvartal.Doors (задача U-25)
+
+Порт `door_leaf.gd`, `door_use.gd`, люка и щита крышки как конечных автоматов. Описание и список непроверенного: [docs/unity/doors-port.md](../docs/unity/doors-port.md). Векторы из Godot: `tests/vectors/doors.json`.
+
+```
+dotnet test unity/Kvartal.Doors.Tests
+sh tools/unity-doors/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
+```
+
 ## Kvartal.School.Destruction (U-23, логика разрушения)
 
 Каталог `unity/Kvartal01/Assets/Kvartal/School/Destruction/` (`asmdef` без движка), тесты `unity/Kvartal01/Tests~/Destruction/`. Порт **текущего** поведения Godot (не v2 из `docs/destruction-spec.md`):
@@ -117,4 +126,17 @@ sh tools/unity-sound/export_vectors.sh   # перевыгрузить векто
 
 ```
 cd unity/Kvartal01/Tests~/Destruction && dotnet test
+```
+
+## Yarik (U-82)
+
+Порт `yarik_actions.gd`, `yarik_leader.gd`, `yarik_lid.gd` в `Kvartal.Story/Yarik/`: корутины, действия, ведущий по маршруту, щит люка. Описание, интерфейсы для адаптера и что не портировано: [`docs/unity/yarik-port.md`](../docs/unity/yarik-port.md). Сверка с Godot по золотой трассе `tests/golden/yarik_golden.json`; пересоздать: `godot --headless --fixed-fps 60 --path . res://tests/yarik_trace.tscn -- --out=tests/golden`. Unity не запускалось.
+
+## Kvartal.Weapons (задача U-40)
+
+Логика оружия игрока: `scripts/weapons/{weapon,ammo,ak,pm,mg,rifle,rpg}.gd` без моделей, рук, частиц и звука. Код в `unity/Kvartal01/Assets/Kvartal/Weapons/`, тесты в `unity/tests/Kvartal.Weapons.Tests`, векторы Godot в `tests/vectors/weapons.json`. Описание: [docs/unity/weapons-port.md](../docs/unity/weapons-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Weapons.Tests
+godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn      # сверка векторов в игре
 ```

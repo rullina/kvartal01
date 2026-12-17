@@ -28,7 +28,7 @@
 | R09 | да | `[furniture] failures=0` | `tests/furniture.tscn` | `Kvartal.School.Tests.FurnitureTests` | U-22 | PlayMode | мебель: составные коллайдеры, покой, замораживание | не написано |
 | R10 | да | `[school_nav] failures=0` | `tests/school_nav.tscn` | `Kvartal.School.Tests.SchoolNavTests` | U-22 | PlayMode | NavMesh школы (клетка 0,1 м): связность этажей и маршрутов обороны | не написано |
 | R11 | да | `[gaps] failures=0` | `tests/furniture_gaps.tscn` | `Kvartal.School.Tests.FurnitureGapsTests` | U-22 | PlayMode | проходы капсулой радиуса 0,29 по сетке 0,1 м; те же пороги доли свободного пола | не написано |
-| R12 |  | `[door_open] failures=0` | `tests/door_open.tscn` | `Kvartal.School.Tests.DoorOpenTests` | U-25 | PlayMode | двери на петлях 0,8 с / 0,65 с, не закрываются на игроке в проёме | не написано |
+| R12 |  | `[door_open] failures=0` | `tests/door_open.tscn` | `Kvartal.Doors.Tests.DoorLeafTests` (логика, xunit); PlayMode в Unity ещё нет | U-25 | EditMode (xunit) + PlayMode | двери на петлях 0,8 с / 0,65 с, не закрываются на игроке в проёме | логика сверена с Godot по `tests/vectors/doors.json`, PlayMode не написан |
 | R13 | да | `[destruction] failures=0` | `tests/destruction.tscn` | `Kvartal.School.Tests.DestructionTests` | U-23 | PlayMode | стены/стекло: blast и bullet, обрушение несущих ячеек | не написано |
 | R14 |  | `[classrooms] failures=0` | `tests/classrooms.tscn -- --nomouse` | `Kvartal.School.Tests.ClassroomsTests` | U-22 | PlayMode | кабинеты: список, размеры, мебель, `room_at(pos)` | не написано |
 | R15 |  | `[check] OK stand clear` | `tests/routes.tscn -- --nomouse` | `Kvartal.School.Tests.RoutesTests` | U-22 | PlayMode | маршруты по лестницам и коридорам, «stand clear» | не написано |
