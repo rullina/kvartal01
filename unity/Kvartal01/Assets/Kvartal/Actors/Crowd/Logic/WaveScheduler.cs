@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
@@ -34,6 +35,9 @@ namespace Kvartal.Crowd
                     return true;
             return false;
         }
+
+        /// <summary>Перегрузка для контракта Kvartal.Contracts.ShotFired (точка выстрела Vec3).</summary>
+        public List<string> HearShot(Vec3 origin, string roomName, double elapsed) { return HearShot(origin.X, origin.Y, origin.Z, roomName, elapsed); }
 
         /// <summary>Выстрел услышан в точке (x, y, z) в комнате с названием roomName (room_at). Возвращает комнаты, поднятые прямо сейчас.</summary>
         public List<string> HearShot(float x, float y, float z, string roomName, double elapsed)

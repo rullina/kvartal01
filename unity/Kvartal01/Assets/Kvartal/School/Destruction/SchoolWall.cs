@@ -1,16 +1,9 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.School.Destruction
 {
-    /// <summary>Источник попадания пули (словарь info из GDScript).</summary>
-    public struct BulletInfo
-    {
-        public Vec3 Position;
-        public string Source;
-        public Vec3 Velocity;
-    }
-
     /// <summary>Прямоугольник склеенной коллизии в индексах ячеек: колонки [I0, I1), ряды [J0, J1).</summary>
     public readonly struct CollisionRect
     {
@@ -23,7 +16,7 @@ namespace Kvartal.School.Destruction
     /// blast() выбивает ячейки в радиусе, оставшиеся без опоры куски падают целиком. Без рендера и физики:
     /// видимость и коллизию строит Unity-адаптер по Alive и CollisionRects.
     /// </summary>
-    public sealed class SchoolWall
+    public sealed class SchoolWall : ISurface, IBulletTarget
     {
         public const float Cell = 0.5f;
         public const int ChunkCells = 24;
@@ -41,6 +34,9 @@ namespace Kvartal.School.Destruction
         public float Length = 1f, Y0, Y1 = 3f, Thick = 0.2f;
         public Vec3 Outward;
         public bool Exterior;
+
+        public string SurfaceMeta => Exterior ? SurfaceKinds.Brick : SurfaceKinds.Wall;
+        public bool IsVehicle => false;
         public readonly List<Rect> Holes = new List<Rect>();
 
         public float[] Us, Vs;
@@ -278,7 +274,15 @@ namespace Kvartal.School.Destruction
         // ---------- пули и огонь ----------
 
         /// <summary>Попадание пули: ячейка под точкой теряет прочность, разрушенная вылетает обломком.</summary>
-        public void Bullet(BulletInfo info)
+        public bool BulletHit(BulletHitInfo info)
+        {
+            if (info == null) return false;
+            Bullet(info);
+            return false;
+        }
+
+        /// <summary>Попадание пули (Kvartal.Contracts.BulletHitInfo): ячейка под точкой теряет прочность, разрушенная вылетает обломком.</summary>
+        public void Bullet(BulletHitInfo info)
         {
             Vec3 l = ToLocal(info.Position);
             int i = Mathf.BSearch(Us, l.X) - 1, j = Mathf.BSearch(Vs, l.Y) - 1;

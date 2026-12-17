@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
@@ -7,7 +8,7 @@ namespace Kvartal.Crowd
     {
         public double[][] Track;
         public double Lean, Delay, Phase;
-        public V3 Up, Right, Axis;
+        public Vec3 Up, Right, Axis;
         public Quat Base, Chest;
     }
 
@@ -17,7 +18,7 @@ namespace Kvartal.Crowd
         /// <param name="cue">момент реакции (react), отрицательный — реакции не было</param>
         /// <param name="observed">гость в комнате, где сейчас посетитель (только свободная игра)</param>
         /// <param name="visitorLocal">позиция посетителя в системе скелета гостя (sk.to_local)</param>
-        public static void Compute(SeatedGuest g, double elapsed, double cue, bool observed, double enteredAt, V3 visitorLocal,
+        public static void Compute(SeatedGuest g, double elapsed, double cue, bool observed, double enteredAt, Vec3 visitorLocal,
             out Quat head, out Quat spine)
         {
             double t = elapsed + g.Phase;

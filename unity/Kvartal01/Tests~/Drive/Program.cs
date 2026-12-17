@@ -9,6 +9,7 @@ namespace Kvartal.Vehicles.Drive.Tests
         {
             var t = new TestContext();
             DriveTests.Run(t);
+            ContractTests.Run(t);
             Console.WriteLine("[drive_cs] failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }

@@ -9,6 +9,7 @@ namespace Kvartal.Fx.Tests
             var t = new TestContext();
             UnitTests.Run(t);
             GoldenTests.Run(t, args);
+            ContractTests.Run(t);
             Console.WriteLine("[fx_cs] checks=" + t.Checks + " failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }

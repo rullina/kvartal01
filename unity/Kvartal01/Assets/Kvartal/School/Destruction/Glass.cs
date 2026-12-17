@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.School.Destruction
@@ -28,12 +29,14 @@ namespace Kvartal.School.Destruction
     /// Порт scripts/school/glass.gd: стекло окна бьётся от пули или взрыва, один раз.
     /// Вся «мелкая» работа (частицы, осколки на полу) описана данными для Unity-адаптера.
     /// </summary>
-    public sealed class GlassPane
+    public sealed class GlassPane : ISurface, IBulletTarget
     {
         /// <summary>Частицы удаляются через 3 с после разбития.</summary>
         public const float ParticleCleanup = 3.0f;
 
         public bool Broken { get; private set; }
+        public string SurfaceMeta => SurfaceKinds.Glass;
+        public bool IsVehicle => false;
         public Vec2 Size = new Vec2(1.5f, 1.8f);
         /// <summary>Внутрь здания (ставит School); нулевой — не задан.</summary>
         public Vec3 Inward = Vec3.Zero;
@@ -50,6 +53,12 @@ namespace Kvartal.School.Destruction
         };
 
         /// <summary>Пуля бьёт стекло: true (попадание обработано), разлёт по скорости пули.</summary>
+        public bool BulletHit(BulletHitInfo info)
+        {
+            if (info == null) return false;
+            return BulletHit(info.Velocity, out _);
+        }
+
         public bool BulletHit(Vec3 velocity, out GlassShatter result)
         {
             result = Shatter(velocity);

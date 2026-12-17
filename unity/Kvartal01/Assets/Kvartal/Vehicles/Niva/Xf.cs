@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Niva
 {
@@ -48,6 +49,10 @@ namespace Kvartal.Vehicles.Niva
 
         /// <summary>roundi: от нуля при половинке.</summary>
         public static int RoundI(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
+
+        /// <summary>Мост на границе модуля: System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3.</summary>
+        public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+        public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
     }
 
     /// <summary>Basis из Godot: хранит строки, умножение и обращение как в движке.</summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.School.Fire
 {
@@ -49,6 +50,14 @@ namespace Kvartal.School.Fire
 
         public static double PlayerDamage(double strength) => PlayerDps * CheckSeconds * strength;
         public static double ActorDamage(double strength) => ActorDps * CheckSeconds * strength;
+
+        /// <summary>Урон огнём по игроку в формате Kvartal.Contracts.DamageInfo.</summary>
+        public static DamageInfo PlayerDamageInfo(double strength, Vec3? origin = null) =>
+            new DamageInfo(PlayerDamage(strength), DamageKind.Fire, origin, "fire");
+
+        /// <summary>Применить урон огнём к цели Kvartal.Contracts.IFlammable.</summary>
+        public static bool ApplyActorFire(IFlammable target, double strength) =>
+            target != null && target.ApplyFire(ActorDamage(strength));
 
         /// <summary>Погибший от огня актёр становится горящим телом (не более 12).</summary>
         public FireCell AddBody(TActor actor, Vector3 p, string room)

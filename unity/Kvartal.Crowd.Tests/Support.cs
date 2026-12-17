@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Kvartal.Contracts;
 using Xunit;
 
 namespace Kvartal.Crowd.Tests
@@ -29,14 +30,14 @@ namespace Kvartal.Crowd.Tests
             Assert.True(Math.Abs(d) <= tol, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
         }
 
-        public static V3 Vec(JsonElement e) { return new V3((float)e[0].GetDouble(), (float)e[1].GetDouble(), (float)e[2].GetDouble()); }
+        public static Vec3 Vec(JsonElement e) { return new Vec3((float)e[0].GetDouble(), (float)e[1].GetDouble(), (float)e[2].GetDouble()); }
 
         public static Quat Q(JsonElement e)
         {
             return new Quat((float)e[0].GetDouble(), (float)e[1].GetDouble(), (float)e[2].GetDouble(), (float)e[3].GetDouble());
         }
 
-        public static void NearVec(JsonElement expected, V3 actual, string what, double tol)
+        public static void NearVec(JsonElement expected, Vec3 actual, string what, double tol)
         {
             Near(expected[0].GetDouble(), actual.X, what + ".x", tol);
             Near(expected[1].GetDouble(), actual.Y, what + ".y", tol);

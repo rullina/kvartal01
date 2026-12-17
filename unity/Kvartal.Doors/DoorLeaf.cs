@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Doors
 {
@@ -15,13 +16,16 @@ namespace Kvartal.Doors
     /// Створка поворачивается на петлях (разгон и торможение, smootherstep), откидывается от открывшего; закрывающаяся
     /// створка стоит, пока игрок в полосе двери; распахнутая — «призрак» (слой GhostLayer). Меши, коллайдеры и частицы — на хосте.
     /// </summary>
-    public sealed class DoorLeaf
+    public sealed class DoorLeaf : ISurface
     {
         public static readonly double OpenAngle = 105.0 * Math.PI / 180.0;
         public const double SwingTimeOpen = 0.8;     // с на полный поворот на 105°
         public const double SwingTimeClose = 0.65;
-        public const int SolidLayer = 1;
-        public const int GhostLayer = 1 << 9;        // слой распахнутой створки: ничего не толкает, но луч F её находит
+        public const int SolidLayer = 1 << (CollisionLayers.World - 1);
+        public const int GhostLayer = 1 << (CollisionLayers.DoorGhost - 1);        // слой распахнутой створки: ничего не толкает, но луч F её находит
+
+        public string SurfaceMeta => SurfaceKinds.Wood;
+        public bool IsVehicle => false;
 
         public double Hp = 160.0;
         public bool Knocked;
@@ -178,6 +182,17 @@ namespace Kvartal.Doors
         static double Lerp(double a, double b, double t) { return a + (b - a) * t; }
 
         /// <summary>Попадание пули: урон по умолчанию 30; при hp ≤ 0 дверь выбивается по направлению пули. false: дырку рисует Ballistics.</summary>
+        /// <summary>Попадание пули по общему контракту <see cref="BulletHitInfo"/> (Kvartal.Contracts).</summary>
+        public bool BulletHit(BulletHitInfo info, IDoorHost host, IRandom random, out KnockResult knock)
+        {
+            if (info == null)
+            {
+                knock = default(KnockResult);
+                return false;
+            }
+            return BulletHit(info.Damage, info.Position, info.Velocity, host, random, out knock);
+        }
+
         public bool BulletHit(double damage, Vec3 position, Vec3 velocity, IDoorHost host, IRandom random, out KnockResult knock)
         {
             knock = default(KnockResult);
@@ -196,7 +211,7 @@ namespace Kvartal.Doors
             if (Knocked)
                 return default(KnockResult);
             Knocked = true;
-            if (dir.Length() < 0.1f)
+            if (dir.Length < 0.1f)
                 dir = -BasisW.Z * 1.0f;
             var r = new KnockResult();
             Vec3 flat = new Vec3(dir.X, 0f, dir.Z).Normalized();

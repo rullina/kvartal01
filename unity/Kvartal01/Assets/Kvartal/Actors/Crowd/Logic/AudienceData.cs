@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
@@ -125,9 +126,9 @@ namespace Kvartal.Crowd
         }
 
         /// <summary>Маршрут гостя до лестницы в свободной игре (_escape): путь от стула через проход, дверь, коридор.</summary>
-        public static V3[] Escape(string code, RectXZ rect, V3 p, int index)
+        public static Vec3[] Escape(string code, RectXZ rect, Vec3 p, int index)
         {
-            var path = new List<V3>();
+            var path = new List<Vec3>();
             double door = DoorX(code);
             double z = rect.Z;
             double y = p.Y;
@@ -136,22 +137,22 @@ namespace Kvartal.Crowd
                 double aisle = z + 2.12;
                 if (p.Z > rect.CenterZ)
                 {
-                    path.Add(new V3(p.X, y, rect.EndZ - 2.74));
+                    path.Add(GdMath.Vec(p.X, y, rect.EndZ - 2.74));
                     double around = p.X < 13.1 ? 11.91 : Math.Max(14.55, p.X);
-                    path.Add(new V3(around, y, rect.EndZ - 2.74));
-                    path.Add(new V3(around, y, aisle + 0.38));
+                    path.Add(GdMath.Vec(around, y, rect.EndZ - 2.74));
+                    path.Add(GdMath.Vec(around, y, aisle + 0.38));
                 }
                 else
                 {
-                    path.Add(new V3(p.X, y, aisle));
+                    path.Add(GdMath.Vec(p.X, y, aisle));
                 }
-                path.Add(new V3(door, y, aisle));
+                path.Add(GdMath.Vec(door, y, aisle));
             }
             else if (code == "Учительская")
             {
                 double x = rect.CenterX + GdMath.Signf((double)p.X - (double)rect.CenterX) * 1.01;
-                path.Add(new V3(x, y, p.Z));
-                path.Add(new V3(x, y, z + 0.59));
+                path.Add(GdMath.Vec(x, y, p.Z));
+                path.Add(GdMath.Vec(x, y, z + 0.59));
             }
             else
             {
@@ -164,16 +165,16 @@ namespace Kvartal.Crowd
                 if (p.Z > rect.EndZ - 1.7)
                     aisle = rect.EndZ - 0.57;
                 double rear = rect.EndX - 0.97;
-                path.Add(new V3(p.X + 0.05, y, aisle));
-                path.Add(new V3(rear, y, aisle));
-                path.Add(new V3(rear, y, z + 0.54));
+                path.Add(GdMath.Vec(p.X + 0.05, y, aisle));
+                path.Add(GdMath.Vec(rear, y, aisle));
+                path.Add(GdMath.Vec(rear, y, z + 0.54));
             }
-            path.Add(new V3(door, y, z + 0.37));
-            path.Add(new V3(door, y, z - 0.65));
+            path.Add(GdMath.Vec(door, y, z + 0.37));
+            path.Add(GdMath.Vec(door, y, z - 0.65));
             double lane = z - 1.18 - 0.38 * (index % 4);
-            path.Add(new V3(door, y, lane));
+            path.Add(GdMath.Vec(door, y, lane));
             double end = code.StartsWith("1", StringComparison.Ordinal) ? 8.8 : (door < -5.0 ? -23.0 : 18.2);
-            path.Add(new V3(end + 0.39 * (index % 7), y, lane));
+            path.Add(GdMath.Vec(end + 0.39 * (index % 7), y, lane));
             return path.ToArray();
         }
 

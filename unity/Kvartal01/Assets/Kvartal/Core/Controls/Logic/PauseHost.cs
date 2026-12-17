@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using Kvartal.Core.State;
 
 namespace Kvartal.Core.Controls
@@ -44,6 +45,13 @@ namespace Kvartal.Core.Controls
         public bool Loading => _ui.Loading;
         public bool DemoPanelOpen => _ui.DemoPanelOpen;
         public bool CanRetry => _ui.CanRetry;
+
+        /// <summary>Нужно ли показывать панель цели после снятия паузы (menu.gd: Objectives.visible = not Objectives.goal.is_empty()).</summary>
+        public static bool ShouldShowObjectives(IObjectivesService objectives)
+            => objectives != null && objectives.Current != null && !objectives.Current.IsEmpty;
+
+        /// <summary>То же через установленный <see cref="Services.Objectives"/>.</summary>
+        public static bool ShouldShowObjectives() => ShouldShowObjectives(Services.Objectives);
 
         public void FreezeWorld()
         {
