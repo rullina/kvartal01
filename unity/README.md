@@ -109,7 +109,7 @@ sh tools/unity-doors/export_vectors.sh   # перевыгрузить векто
 
 ## Kvartal.Crowd (задачи U-33 и U-30)
 
-Жесты и массовка вступления (`arrival/gestures.gd`, `audience.gd`), выбор клипов Rocketbox актёром, телом игрока и толпой. Описание, таблица клипов и список непроверенного: [docs/unity/crowd-port.md](../docs/unity/crowd-port.md), [clip-table.md](../docs/unity/clip-table.md). Векторы из Godot: `tests/vectors/crowd.json`, `tests/vectors/clips.json`.
+Жесты и массовка вступления (`arrival/gestures.gd`, `audience.gd`), поза посадки, бег гостей и тревога по комнатам, выбор клипов Rocketbox актёром, телом игрока и толпой. Логика лежит в `Assets/Kvartal/Actors/Crowd/Logic`, адаптер Unity ещё не сделан (см. handoff в docs). Описание, таблица клипов и список непроверенного: [docs/unity/crowd-port.md](../docs/unity/crowd-port.md), [clip-table.md](../docs/unity/clip-table.md). Векторы из Godot: `tests/vectors/crowd.json`, `tests/vectors/clips.json`.
 
 ```
 dotnet test unity/Kvartal.Crowd.Tests
