@@ -106,3 +106,7 @@ cd unity/Kvartal01/Tests~/Destruction && dotnet test
 ## Yarik (U-82)
 
 Порт `yarik_actions.gd`, `yarik_leader.gd`, `yarik_lid.gd` в `Kvartal.Story/Yarik/`: корутины, действия, ведущий по маршруту, щит люка. Описание, интерфейсы для адаптера и что не портировано: [`docs/unity/yarik-port.md`](../docs/unity/yarik-port.md). Сверка с Godot по золотой трассе `tests/golden/yarik_golden.json`; пересоздать: `godot --headless --fixed-fps 60 --path . res://tests/yarik_trace.tscn -- --out=tests/golden`. Unity не запускалось.
+
+## Повреждения Нивы (U-52)
+
+Порт `damage.gd`, `effects.gd` и креплений фар и номеров в `Kvartal01/Assets/Kvartal/Vehicles/Niva/`. Описание, интерфейсы для адаптера и что не сделано: [`docs/unity/niva-damage-port.md`](../docs/unity/niva-damage-port.md). Проверка: `cd unity/Kvartal01/Tests~/Niva && dotnet run -c Release`. Эталон: `godot --headless --fixed-fps 60 --path . res://tests/niva_damage_trace.tscn -- --out=unity/Kvartal01/Tests~/Niva/golden`. Unity не запускалось.

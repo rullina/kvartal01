@@ -39,3 +39,5 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
       - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
+      - name: Повреждения Нивы (U-52), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Niva"
