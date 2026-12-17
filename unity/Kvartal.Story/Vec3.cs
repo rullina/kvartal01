@@ -15,6 +15,26 @@ namespace Kvartal.Story
             new Vec3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t);
 
         public static Vec3 operator +(Vec3 a, Vec3 b) => new Vec3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
+        public static Vec3 operator -(Vec3 a, Vec3 b) => new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
+        public static Vec3 operator -(Vec3 a) => new Vec3(-a.X, -a.Y, -a.Z);
+        public static Vec3 operator *(Vec3 a, float k) => new Vec3(a.X * k, a.Y * k, a.Z * k);
+        public static Vec3 operator *(float k, Vec3 a) => new Vec3(a.X * k, a.Y * k, a.Z * k);
+
+        public static readonly Vec3 Up = new Vec3(0, 1, 0);
+        public static readonly Vec3 Forward = new Vec3(0, 0, -1);   // как Vector3.FORWARD в Godot
+
+        public float Length() => (float)Math.Sqrt(X * X + Y * Y + Z * Z);
+        public float Dot(Vec3 o) => X * o.X + Y * o.Y + Z * o.Z;
+        public Vec3 Cross(Vec3 o) => new Vec3(Y * o.Z - Z * o.Y, Z * o.X - X * o.Z, X * o.Y - Y * o.X);
+        public float DistanceTo(Vec3 o) => (this - o).Length();
+        public Vec3 WithY(float y) => new Vec3(X, y, Z);
+
+        /// <summary>Как normalized() в Godot: нулевой вектор остаётся нулевым.</summary>
+        public Vec3 Normalized()
+        {
+            float l = Length();
+            return l > 0f ? new Vec3(X / l, Y / l, Z / l) : Zero;
+        }
 
         public bool Equals(Vec3 o) => X == o.X && Y == o.Y && Z == o.Z;
         public override bool Equals(object obj) => obj is Vec3 v && Equals(v);
