@@ -30,6 +30,10 @@ run_stage() {
     elif (( codes[1] != 0 )); then
         result=${codes[1]}
         reason="tee"
+    elif [[ $name == download ]] && ! grep -Fxq 'HTTP 200' "$prefix.log"; then
+        # curl 8.14.1 может вернуть 0, если Retry-After превышает --retry-max-time.
+        result=22
+        reason=http
     elif [[ $name == import && $GITHUB_JOB == smoke ]] && grep -Eiq 'SCRIPT ERROR|Parse Error' "$prefix.log"; then
         result=1
         reason=marker
@@ -48,10 +52,15 @@ deadline=$(cat "$GODOT_CI_DIR/deadline")
 case "$1" in
     setup)
         file="Godot_v${GODOT_VERSION}-stable_linux.x86_64"
-        run_stage download curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/$file.zip"
+        # curl повторяет временные ошибки (в том числе HTTP 504), но не 403/404.
+        run_stage download curl -fL --no-progress-meter --proto-redir '=https' \
+            --connect-timeout 15 --max-time 180 --retry 2 --retry-max-time 120 \
+            --retry-connrefused --remove-on-error --write-out 'HTTP %{response_code}\n' -o godot.zip \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/$file.zip"
+        trap 'rm -f godot.zip' EXIT
+        run_stage checksum sha256sum --strict --check tools/godot-linux.sha256
         run_stage unpack unzip -q godot.zip
         run_stage install sudo install -m755 "$file" /usr/local/bin/godot
-        rm godot.zip
         ;;
     import) run_stage import godot --headless --path . --import ;;
     smoke) run_stage smoke sh tools/ci-smoke.sh ;;
