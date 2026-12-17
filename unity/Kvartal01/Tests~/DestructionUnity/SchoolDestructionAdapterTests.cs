@@ -7,7 +7,6 @@ using Kvartal.School.Destruction.UnityAdapters;
 using Kvartal.School.Fracture;
 using UnityEngine;
 using Xunit;
-using ContractsVec3 = Kvartal.Contracts.Vec3;
 
 namespace Kvartal.School.Destruction.Tests
 {
@@ -76,8 +75,8 @@ namespace Kvartal.School.Destruction.Tests
             Vec3 targetCell = wall.CellWorld(1, 1);
             var hit = new BulletHitInfo
             {
-                Position = new ContractsVec3(targetCell.X, targetCell.Y, targetCell.Z),
-                Velocity = new ContractsVec3(0, 0, -500),
+                Position = new Vec3(targetCell.X, targetCell.Y, targetCell.Z),
+                Velocity = new Vec3(0, 0, -500),
                 Source = "gunship",
             };
 
@@ -122,8 +121,8 @@ namespace Kvartal.School.Destruction.Tests
 
             var hit = new BulletHitInfo
             {
-                Position = new ContractsVec3(4, 2, -3),
-                Velocity = new ContractsVec3(0, 0, -400),
+                Position = new Vec3(4, 2, -3),
+                Velocity = new Vec3(0, 0, -400),
                 Damage = 0.25,
                 Source = "rifle",
             };
@@ -155,8 +154,8 @@ namespace Kvartal.School.Destruction.Tests
 
             var rifleHit = new BulletHitInfo
             {
-                Position = new ContractsVec3(1, 2, 0),
-                Velocity = new ContractsVec3(0, 0, -400),
+                Position = new Vec3(1, 2, 0),
+                Velocity = new Vec3(0, 0, -400),
                 Damage = 0.25,
                 Source = "rifle",
             };
@@ -177,7 +176,7 @@ namespace Kvartal.School.Destruction.Tests
             glass.Bind(new GlassPane(), effects: fx);
             var stages = new List<string>();
             glass.StageChanged += stages.Add;
-            var hit = new BulletHitInfo { Velocity = new ContractsVec3(0, 0, -400), Damage = 0.25 };
+            var hit = new BulletHitInfo { Velocity = new Vec3(0, 0, -400), Damage = 0.25 };
 
             Assert.True(glass.BulletHit(hit));
             Assert.True(glass.BulletHit(hit));
@@ -216,8 +215,8 @@ namespace Kvartal.School.Destruction.Tests
 
             var hit = new BulletHitInfo
             {
-                Position = new ContractsVec3(2f, 0.7f, -5f),
-                Velocity = new ContractsVec3(0, 0, -300),
+                Position = new Vec3(2f, 0.7f, -5f),
+                Velocity = new Vec3(0, 0, -300),
                 Damage = 30.0,
                 Source = "rifle",
             };

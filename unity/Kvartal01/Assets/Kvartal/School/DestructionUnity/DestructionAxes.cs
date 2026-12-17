@@ -1,7 +1,6 @@
 using System;
 using Kvartal.Contracts;
 using UnityEngine;
-using ContractsVec3 = Kvartal.Contracts.Vec3;
 using NumVec3 = System.Numerics.Vector3;
 
 namespace Kvartal.School.Destruction.UnityAdapters
@@ -28,7 +27,6 @@ namespace Kvartal.School.Destruction.UnityAdapters
 
         public static Vector3 ToUnity(NumVec3 g) => new Vector3(g.X, g.Y, -g.Z);
         public static NumVec3 ToNum(Vec3 g) => new NumVec3(g.X, g.Y, g.Z);
-        public static Vec3 FromContracts(ContractsVec3 c) => new Vec3((float)c.X, (float)c.Y, (float)c.Z);
 
         /// <summary>Размеры (ширина/высота/толщина) всегда положительные и без смены знака Z.</summary>
         public static Vector3 SizeToUnity(Vec3 size) => new Vector3(Math.Abs(size.X), Math.Abs(size.Y), Math.Abs(size.Z));
