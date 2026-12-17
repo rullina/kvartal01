@@ -14,6 +14,8 @@ namespace UnityEditor {
     public static void SetUseDefaultGraphicsAPIs(BuildTarget t, bool b) {}
     public static void SetGraphicsAPIs(BuildTarget t, GraphicsDeviceType[] a) {}
     public static void SetScriptingBackend(UnityEditor.Build.NamedBuildTarget t, ScriptingImplementation s) {}
+    public static string GetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget t) => "";
+    public static void SetScriptingDefineSymbols(UnityEditor.Build.NamedBuildTarget t, string s) {}
   }
   public enum ScriptingImplementation { Mono2x }
   public static class EditorApplication { public static void Exit(int c) {} }

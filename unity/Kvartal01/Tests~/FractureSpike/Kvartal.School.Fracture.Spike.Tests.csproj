@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Проба разрушения (U-23c): статистика кадров, наша нарезка как база сравнения (на заглушках UnityEngine из Tests~/DestructionUnity/Stubs)
+       и проверка, что без пакета RayFire проект собирается (asmdef, define, ни одного файла пакета в Git). Запуск: dotnet test.
+       Код пробы на RayFire здесь НЕ компилируется (нужен пакет): его проверяет tools/unity-project/rayfire-compile-check.sh. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Contracts/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/School/Destruction/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/School/Fracture/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/School/DestructionUnity/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/School/FractureSpike/SpikeModel.cs" />
+    <Compile Include="../../Assets/Kvartal/School/FractureSpike/SpikeStats.cs" />
+    <Compile Include="../../Assets/Kvartal/School/FractureSpike/OwnCutScenario.cs" />
+    <Compile Include="../DestructionUnity/Stubs/UnityStubs.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+</Project>

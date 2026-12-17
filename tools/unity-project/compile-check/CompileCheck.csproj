@@ -17,6 +17,7 @@
     <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Bench/Runtime/*.cs" />
     <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Bench/Editor/*.cs" />
     <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Bootstrap/*.cs" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/School/FractureSpikeEditor/*.cs" />
     <Compile Include="EditorStubs.cs" />
   </ItemGroup>
 </Project>
