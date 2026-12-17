@@ -1,8 +1,7 @@
-namespace Kvartal.Core.Ballistics
+namespace Kvartal.Contracts
 {
-    // Интерфейсы этого файла описывают то, что в Godot делалось утиной типизацией
-    // (has_method("bullet_hit"), has_meta("surface"), группа "vehicle", группа "player").
-    // Когда U-00 заведёт Kvartal.Contracts, IBulletTarget, IBulletCollider и BulletHitInfo переедут туда.
+    // Контракты, которые в Godot были утиной типизацией: has_method("bullet_hit"), has_meta("surface"),
+    // группы "vehicle" и "player".
 
     /// <summary>Цель, которой пуля сообщает о попадании (bullet_hit(info) -> bool).</summary>
     public interface IBulletTarget
@@ -12,16 +11,10 @@ namespace Kvartal.Core.Ballistics
     }
 
     /// <summary>Что пуля знает о том, во что попала.</summary>
-    public interface IBulletCollider
+    public interface IBulletCollider : ISurface
     {
         /// <summary>Цель с обработчиком попадания или null (у стены его нет).</summary>
         IBulletTarget Target { get; }
-
-        /// <summary>Метаданные "surface" (wood, metal, glass...) или null.</summary>
-        string SurfaceMeta { get; }
-
-        /// <summary>Сам коллайдер или его родитель входит в группу vehicle: звук металла.</summary>
-        bool IsVehicle { get; }
     }
 
     /// <summary>
@@ -54,19 +47,5 @@ namespace Kvartal.Core.Ballistics
         {
             Position = position; Normal = normal; Collider = collider; ShapeIndex = shapeIndex;
         }
-    }
-
-    /// <summary>Физика мира для пули: луч и положение игрока.</summary>
-    public interface IBulletWorld
-    {
-        /// <summary>
-        /// Первый коллайдер на отрезке from→to. Участвуют все слои, кроме капсул движения (слой 21 в Godot),
-        /// триггеры тоже (в Godot collide_with_areas). При excludePlayer тело игрока в расчёт не берётся
-        /// (свои пули его не задевают). Старт внутри коллайдера попадания не даёт.
-        /// </summary>
-        bool Raycast(Vec3 from, Vec3 to, bool excludePlayer, out RayHit hit);
-
-        /// <summary>Положение ног игрока; false, если игрока в мире нет.</summary>
-        bool TryGetPlayerPosition(out Vec3 position);
     }
 }

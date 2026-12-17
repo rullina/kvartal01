@@ -3,6 +3,14 @@
 Код здесь не зависит от `UnityEngine` и проверяется командой `dotnet test` без запуска Unity. Папка скрыта от Godot (`.gdignore`).
 Не путать с `tools/unity203/`: там проект Unity для комнаты 203 (Codex).
 
+## Kvartal.Contracts (U-00a, общие контракты)
+
+`unity/Kvartal01/Assets/Kvartal/Contracts/`: `Vec3`, интерфейсы попаданий и урона, шина `GameEvents`, фасады `Services.Sfx/Ballistics/Settings/Objectives`, карта слоёв Godot→Unity. Описание: [docs/unity/contracts.md](../docs/unity/contracts.md), слои: [docs/unity/layers.md](../docs/unity/layers.md).
+
+```
+cd unity/Kvartal01/Tests~/Contracts && dotnet test
+```
+
 ## Kvartal.Story (задачи U-80 и логика субтитров из U-13)
 
 Порт `scripts/story/cutscenes/{timeline,overlay,skip_hold}.gd` и `Yarik.say` из `scripts/story/yarik.gd`. Целевая сборка `netstandard2.1`, C# 9 (подходит Unity 6).
