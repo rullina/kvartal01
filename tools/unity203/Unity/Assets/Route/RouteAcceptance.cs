@@ -239,6 +239,8 @@ namespace Kvartal.Route
                         if (!cold) foreach (var t in Frame("inside103")) yield return t;
                         break;
                     case "stairs":
+                        Require(Run.Checkpoint.Id==(via ? PointId.Stairs : PointId.Yard),"Checkpoint timing");
+                        break;
                     case "flight1":
                         Require(Run.Visited103==via && Run.Stored && Run.Checkpoint.Id==PointId.Stairs,
                             "No stairs checkpoint or forced detour");

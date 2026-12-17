@@ -26,7 +26,7 @@ namespace Kvartal.Route
         readonly string file;
         IRouteBody body;
         float vx, vy, vz;
-        bool continuing;
+        bool continuing, passed103;
 
         public Phase Stage { get; private set; }
         public bool Paused { get; private set; }
@@ -120,6 +120,7 @@ namespace Kvartal.Route
             body.Restore(Checkpoint);
             Placements++;
             Visited103 = Checkpoint.Visited103;
+            passed103 = Visited103 || Checkpoint.Id==PointId.Stairs;
             Reached203 = false;
             Yaw = Checkpoint.Yaw;
             Pitch = Checkpoint.Pitch;
@@ -134,13 +135,19 @@ namespace Kvartal.Route
             if (CanRetry) Restore();
         }
 
-        // The trigger spans the foot of the stairs, including the lateral approach
-        // through the vestibule arch. A visit to 103 is *not* a prerequisite.
-        public static bool OnFirstFlight(Feet p)
+        static bool Near(Feet feet, float x, float y, float z, float radius)
         {
-            if (!(p.X >= 9.40f && p.X <= 10.74f && p.Z >= 5.32f && p.Z <= 10.6f)) return false;
+            float dx = feet.X-x, dy = feet.Y-y, dz = feet.Z-z;
+            return dx*dx+dy*dy+dz*dz < radius*radius;
+        }
+
+        // The checkpoint must be on the approach or on the walkable ramp,
+        // never in the space below it. Keep the save inside the usable width.
+        public static bool AtStairs(Feet p)
+        {
+            if (!(p.X >= 9.40f && p.X <= 10.74f && p.Z >= 4.35f && p.Z <= 10.6f)) return false;
             float floor = .6f + Math.Max(0, Math.Min(4.5f, p.Z - 6)) * 1.875f / 4.5f;
-            return Math.Abs(p.Y - floor) < .10f;
+            return Math.Abs(p.Y - floor) < .10f && (p.Z >= 5 || Near(p,10,1.85f,6.5f,2.4f));
         }
 
         public void Tick(float right, float forward, bool sprint = false)
@@ -166,7 +173,11 @@ namespace Kvartal.Route
             if (!body.Grounded) return;
             if (p.X > -7.62f && p.X < 2.82f && p.Z > 5.09f && p.Z < 13.62f && Math.Abs(p.Y - .6f) < .10f)
                 Visited103 = true;
-            if (Checkpoint.Id == PointId.Yard && OnFirstFlight(p))
+            // scripts/core/route.gd::_free_route: via 103 this fires on the
+            // approach, directly it fires above 1.3 m on the first flight.
+            // Being near the room should never count as having entered it.
+            passed103 |= Visited103 || Near(p,1.5f,1.9f,5.1f,2.6f) || p.Y>1.3f;
+            if (Checkpoint.Id == PointId.Yard && passed103 && AtStairs(p))
                 Save(new RouteSave(PointId.Stairs, p, Yaw, Pitch, Visited103, body.Door103, body.Door203));
             if (p.X > -7.62f && p.X < 2.82f && p.Z > 6.09f && p.Z < 13.62f && Math.Abs(p.Y - 4.35f) < .10f)
                 Reached203 = true;

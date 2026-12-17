@@ -87,9 +87,20 @@ static class Program
             foreach (float w in driver.Approach(target)) run.Tick(0,w);
             Check(body.Grounded, "Airborne at "+target.Name);
             if (target.Name == "inside103") Check(run.Visited103, "Did not enter 103");
-            if (target.Name == "stairs" || target.Name == "flight1")
+            if (target.Name == "stairs")
+                Check(run.Checkpoint.Id == (via ? PointId.Stairs : PointId.Yard), "Checkpoint timing at foot");
+            if (target.Name == "flight1")
+            {
                 Check(run.Checkpoint.Id == PointId.Stairs && run.Stored && run.Visited103 == via,
                     "Stairs unavailable on this path");
+                var saved = run.Checkpoint.At;
+                // Measured in Godot at 60 Hz with reference.sh. Half a step of
+                // drift between controllers is normal on the inclined plane.
+                var reference = via ? new Feet(10.070f,.601f,4.494f) : new Feet(10.050f,1.314f,7.664f);
+                Check(saved.DistanceXZ(reference.X,reference.Z)<.09f && Math.Abs(saved.Y-reference.Y)<.05f,
+                    "Drift from reference stairs checkpoint: "+saved);
+                Console.WriteLine($"PASS stairs via103={via} actual={saved} reference={reference}");
+            }
             if (target.Name == "landing") Freeze(run);
             if (target.Name == "outside203") Check(!run.Reached203, "203 registered in corridor");
             if (target.Name == "inside203") Check(run.Reached203, "No arrival at 203");

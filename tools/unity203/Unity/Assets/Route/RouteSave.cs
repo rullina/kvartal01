@@ -46,7 +46,7 @@ namespace Kvartal.Route
                 Math.Abs(Door103) <= 1 && Math.Abs(Door203) <= 1)) return false;
             if (Id == PointId.Yard)
                 return !Visited103 && At.DistanceXZ(15, 20.55f) < .02f && Math.Abs(At.Y - .169f) < .02f;
-            return Id == PointId.Stairs && RouteRun.OnFirstFlight(At);
+            return Id == PointId.Stairs && RouteRun.AtStairs(At);
         }
 
         static byte[] Hash(byte[] bytes)
