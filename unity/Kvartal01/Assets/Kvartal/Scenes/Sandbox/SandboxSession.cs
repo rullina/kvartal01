@@ -1,9 +1,7 @@
 using Kvartal.Core.Player.Adapter;
+using Kvartal.SandboxPhysics;
+using Kvartal.Weapons.Sandbox;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 namespace Kvartal.Sandbox
 {
@@ -12,75 +10,105 @@ namespace Kvartal.Sandbox
     {
         [SerializeField] PlayerAdapter player;
         [SerializeField] UnityEngine.InputSystem.InputActionAsset actions;
+        [SerializeField] Transform courtyard;
+        [SerializeField] SandboxInertTarget target;
 
-        bool paused;
-        bool restarting;
-        float previousStep;
-#if ENABLE_INPUT_SYSTEM
+        SandboxShooting pistol;
         SandboxInput input;
-#endif
+        Vector3 spawn;
+        bool paused;
+        bool checking;
+        float previousStep;
+        float hintUntil;
 
         void Awake()
         {
             previousStep = Time.fixedDeltaTime;
             PlayerAdapter.SetTimeScale(1f);
-#if ENABLE_INPUT_SYSTEM
-            input = new SandboxInput(actions.FindActionMap("Player", true));
+            spawn = player.transform.position;
+            input = new SandboxInput(actions);
             player.InputSource = input;
-#endif
+            pistol = player.cam.GetComponentInChildren<SandboxShooting>();
             SetPaused(false);
+            hintUntil = Time.time + 8;
+        }
+
+        void Start()
+        {
+            checking = !Application.isEditor &&
+                System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kvSandboxCheck") >= 0;
+            if (checking)
+                StartCoroutine(SandboxCheck.Run(this, player, input, pistol, target,
+                    courtyard.GetComponentInChildren<SandboxWindow>()));
         }
 
         void Update()
         {
-#if ENABLE_INPUT_SYSTEM
-            bool restart = input.Checkpoint.WasPressedThisFrame();
-            bool pause = input.Pause.WasPressedThisFrame();
-#else
-            bool restart = Input.GetKeyDown(KeyCode.B);
-            bool pause = Input.GetKeyDown(KeyCode.Escape);
-#endif
-            if (restarting) return;
-            if (restart || player.transform.position.y < -3f)
-            {
-                restarting = true;
-                SceneManager.LoadScene(gameObject.scene.buildIndex);
-            }
-            else if (pause) SetPaused(!paused);
+            if (checking) return;
+            if (input.Restart || player.transform.position.y < -3f)
+                Restart();
+            else if (input.Pause)
+                SetPaused(!paused);
+            else if (!paused)
+                input.Sample();
         }
 
-        void SetPaused(bool value)
+        void FixedUpdate() => input.Tick(player.World.IsGrounded);
+
+        internal void Restart()
         {
+            SetPaused(false);
+            player.Locomotion.ProneWanted = false;
+            player.ResetTo(spawn, 0, 0);
+            SandboxPhysicsReset.ResetUnder(courtyard);
+            target.ResetHits();
+            // The prefab clears flying bullets and unbinds recoil on disable.
+            // Re-enabling creates a fresh magazine and exactly one simulator.
+            pistol.enabled = false;
+            pistol.enabled = true;
+        }
+
+        void OnControllerColliderHit(ControllerColliderHit hit)
+        {
+            var body = hit.rigidbody;
+            if (!body || body.isKinematic || hit.normal.y > 0.5f ||
+                !body.TryGetComponent<SandboxPhysicsProp>(out _)) return;
+            Vector3 direction = Vector3.ProjectOnPlane(hit.moveDirection, Vector3.up);
+            body.AddForceAtPosition(direction * 35f, hit.point, ForceMode.Force);
+        }
+
+        internal void SetPaused(bool value)
+        {
+            input.Clear();
             paused = value;
             player.controlsEnabled = !value;
             Time.timeScale = value ? 0f : 1f;
             Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = value;
+            pistol.showHud = !value;
         }
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused) SetPaused(true);
+            if (!focused && !checking && input != null) SetPaused(true);
         }
 
         void OnGUI()
         {
+            const string movement = "WASD — движение    Shift — бег    Пробел — прыжок";
+            const string shooting = "ЛКМ — выстрел    R — перезарядка    B — сброс";
+            float width = Mathf.Min(420, Screen.width - 24);
+            float x = (Screen.width - width) / 2f;
             if (paused)
-            {
-                GUI.Box(new Rect((Screen.width - 320) / 2f, (Screen.height - 68) / 2f, 320, 68),
-                    "Пауза\nEsc — продолжить     B — начать заново");
-                return;
-            }
-
-            GUI.Box(new Rect(12, Screen.height - 42, 470, 30),
-                "WASD — движение    Shift — бег    Пробел — прыжок    Esc / B");
+                GUI.Box(new Rect(x, (Screen.height - 110) / 2f, width, 110),
+                    "Пауза\n\n" + movement + "\n" + shooting + "\n\nEsc — продолжить");
+            else if (Time.time < hintUntil)
+                GUI.Box(new Rect(x, 54, width, 60), movement + "\n" + shooting + "\nEsc — пауза");
         }
 
         void OnDestroy()
         {
-#if ENABLE_INPUT_SYSTEM
             input?.Disable();
-#endif
             Time.timeScale = 1f;
             Time.fixedDeltaTime = previousStep;
             Cursor.lockState = CursorLockMode.None;

@@ -1,21 +1,38 @@
-#if ENABLE_INPUT_SYSTEM
 using Kvartal.Core.Player.Adapter;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+#endif
 
 namespace Kvartal.Sandbox
 {
-    // Адаптер опрашивает движение в FixedUpdate, а обзор в Update.
+    // Read devices in Update, then deliver a stable snapshot to PlayerAdapter.FixedUpdate.
     sealed class SandboxInput : IPlayerInputSource
     {
-        readonly InputActionMap map;
-        readonly InputAction move, look, sprint, jump, crouch, crouchAlt, prone, aim;
-        public InputAction Checkpoint { get; }
-        public InputAction Pause { get; }
+        SandboxButtons buttons;
+        bool jumpHeld;
+        Vector2 movement, delta;
+        public bool Forward => movement.y > 0;
+        public bool Back => movement.y < 0;
+        public bool Left => movement.x < 0;
+        public bool Right => movement.x > 0;
+        public bool Run { get; private set; }
+        public bool Jump { get; private set; }
+        public bool Crouch { get; private set; }
+        public bool ToggleProneDown { get; private set; }
+        public bool Aim { get; private set; }
+        public bool LookLeft { get; private set; }
+        public bool LookRight { get; private set; }
+        public bool LookUp { get; private set; }
+        public bool LookDown { get; private set; }
 
-        public SandboxInput(InputActionMap map)
+#if ENABLE_INPUT_SYSTEM
+        readonly InputActionMap map;
+        readonly InputAction move, look, sprint, jump, crouch, crouchAlt, prone, aim, checkpoint, pause;
+
+        public SandboxInput(InputActionAsset actions)
         {
-            this.map = map;
+            map = actions.FindActionMap("Player", true);
             move = map["Move"];
             look = map["Look"];
             sprint = map["Sprint"];
@@ -24,33 +41,76 @@ namespace Kvartal.Sandbox
             crouchAlt = map["CrouchAlt"];
             prone = map["Prone"];
             aim = map["Aim"];
-            Checkpoint = map["Checkpoint"];
-            Pause = map["Pause"];
+            checkpoint = map["Checkpoint"];
+            pause = map["Pause"];
             map.Enable();
         }
 
-        public bool Forward => move.ReadValue<Vector2>().y > 0;
-        public bool Back => move.ReadValue<Vector2>().y < 0;
-        public bool Left => move.ReadValue<Vector2>().x < 0;
-        public bool Right => move.ReadValue<Vector2>().x > 0;
-        public bool Run => sprint.IsPressed();
-        public bool Jump => jump.IsPressed();
-        public bool Crouch => crouch.IsPressed() || crouchAlt.IsPressed();
-        public bool ToggleProneDown => prone.WasPressedThisFrame();
-        public bool Aim => aim.IsPressed();
-        public bool LookLeft => Keyboard.current?.leftArrowKey.isPressed == true;
-        public bool LookRight => Keyboard.current?.rightArrowKey.isPressed == true;
-        public bool LookUp => Keyboard.current?.upArrowKey.isPressed == true;
-        public bool LookDown => Keyboard.current?.downArrowKey.isPressed == true;
+        public bool Restart => checkpoint.WasPressedThisFrame();
+        public bool Pause => pause.WasPressedThisFrame();
+        public void Disable() => map.Disable();
 
-        public void MouseDelta(out float x, out float y)
+        public void Sample()
         {
-            Vector2 delta = look.ReadValue<Vector2>();
-            x = delta.x;
-            y = -delta.y;
+            movement = move.ReadValue<Vector2>();
+            delta = look.ReadValue<Vector2>();
+            delta.y = -delta.y;
+            Run = sprint.IsPressed();
+            jumpHeld = jump.IsPressed();
+            buttons.Sample(jump.WasPressedThisFrame(), prone.WasPressedThisFrame());
+            Crouch = crouch.IsPressed() || crouchAlt.IsPressed();
+            Aim = aim.IsPressed();
+            var keys = Keyboard.current;
+            LookLeft = keys?.leftArrowKey.isPressed == true;
+            LookRight = keys?.rightArrowKey.isPressed == true;
+            LookUp = keys?.upArrowKey.isPressed == true;
+            LookDown = keys?.downArrowKey.isPressed == true;
+        }
+#else
+        readonly LegacyPlayerInput keys = new LegacyPlayerInput();
+        public SandboxInput(UnityEngine.InputSystem.InputActionAsset actions) { }
+        public bool Restart => Input.GetKeyDown(KeyCode.B);
+        public bool Pause => Input.GetKeyDown(KeyCode.Escape);
+        public void Disable() { }
+
+        public void Sample()
+        {
+            movement = new Vector2((keys.Right ? 1 : 0) - (keys.Left ? 1 : 0),
+                                   (keys.Forward ? 1 : 0) - (keys.Back ? 1 : 0));
+            keys.MouseDelta(out delta.x, out delta.y);
+            Run = keys.Run;
+            jumpHeld = keys.Jump;
+            buttons.Sample(Input.GetKeyDown(KeyCode.Space), keys.ToggleProneDown);
+            Crouch = keys.Crouch;
+            Aim = keys.Aim;
+            LookLeft = keys.LookLeft;
+            LookRight = keys.LookRight;
+            LookUp = keys.LookUp;
+            LookDown = keys.LookDown;
+        }
+#endif
+        public void Tick(bool grounded)
+        {
+            buttons.Tick(grounded, out bool buffered, out bool proneDown);
+            Jump = jumpHeld || buffered;
+            ToggleProneDown = proneDown;
         }
 
-        public void Disable() => map.Disable();
+        internal void WalkForCheck(bool sprintAndJump)
+        {
+            movement = Vector2.up;
+            Run = sprintAndJump;
+            buttons.Sample(sprintAndJump, false);
+        }
+
+        public void Clear()
+        {
+            buttons = default;
+            movement = delta = Vector2.zero;
+            Run = jumpHeld = Jump = ToggleProneDown = Aim = Crouch = false;
+            LookLeft = LookRight = LookUp = LookDown = false;
+        }
+
+        public void MouseDelta(out float x, out float y) { x = delta.x; y = delta.y; }
     }
 }
-#endif

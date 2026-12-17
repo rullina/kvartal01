@@ -11,7 +11,14 @@ namespace Kvartal.Weapons.Sandbox
         public int Hits { get; private set; }
         public BulletHitInfo LastHit { get; private set; }
 
-        readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        MaterialPropertyBlock block;
+
+        public void ResetHits()
+        {
+            Hits = 0;
+            LastHit = null;
+            if (panel != null) panel.SetPropertyBlock(null);
+        }
 
         public bool BulletHit(BulletHitInfo info)
         {
@@ -19,6 +26,7 @@ namespace Kvartal.Weapons.Sandbox
             Hits++;
             if (panel != null)
             {
+                block ??= new MaterialPropertyBlock();
                 panel.GetPropertyBlock(block);
                 Color color = Hits % 2 == 1 ? new Color(1f, 0.65f, 0.03f) : new Color(0.1f, 0.85f, 0.45f);
                 block.SetColor("_BaseColor", color);

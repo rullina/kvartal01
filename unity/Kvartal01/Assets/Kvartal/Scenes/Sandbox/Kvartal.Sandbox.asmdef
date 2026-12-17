@@ -9,6 +9,8 @@
         "Kvartal.School.Destruction",
         "Kvartal.School.Destruction.Unity",
         "Kvartal.School.Fracture",
+        "Kvartal.SandboxPhysics",
+        "Kvartal.Weapons.Sandbox",
         "Kvartal.Weapons",
         "Unity.InputSystem"
     ]
