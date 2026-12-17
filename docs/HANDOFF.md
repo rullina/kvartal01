@@ -38,7 +38,7 @@ Unity в облаке не запускается (лицензии нет). П�
 
 - Issue [#66](https://github.com/rullina/kvartal01/issues/66): решения и подтверждения.
 - Запуск `FirstRun-Unity.cmd` (и `-Bench`) на ПК, по желанию `-Publish`: отчёт ляжет в ветку `unity/first-run-<время>`.
-- Секреты Unity-CI в Settings → Secrets and variables → Actions: `UNITY_LICENSE` или `UNITY_SERIAL`, `UNITY_EMAIL`, `UNITY_PASSWORD` ([ci.md](unity/ci.md)). Без них Unity-job пропускается, остальное работает.
+- Секрет лицензии Unity для CI (`UNITY_LICENSE`) владелец уже добавил, повторно просить не нужно. CI его видит, но Personal `.ulf` с Windows на Linux-раннере отвергается (`No valid Unity Editor license found`); исправление образа в ветке `unity/ci-gameci-4`, возможно понадобится другая активация ([ci.md](unity/ci.md)).
 - Решения: подтвердить или отменить URP, покупать ли Obi, Magica, RayFire (около 332 долларов по оценке, [physics-cloth.md](unity/physics-cloth.md)), записать голос Ярика.
 - Слух, FPS, ощущение управления, внешний вид: проверяет только владелец ([test-map.md](unity/test-map.md)).
 
