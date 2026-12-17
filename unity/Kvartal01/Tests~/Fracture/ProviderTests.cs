@@ -38,7 +38,7 @@ namespace Kvartal.School.Fracture.Tests
 
         private static void Walls(TestContext t, FractureCatalog c)
         {
-            var p = new DataFractureProvider(c);
+            var p = new DataFractureProvider(c, DataFractureProvider.ParityProfile);
             t.Check(p.Supports("partition") && !p.Supports("unobtainium"), "provider: supports known materials");
             // как в Godot: hp 1, урон винтовки 0,12, наружная ×1, перегородка ×2
             t.Check(Shots(p, Hit("brick_exterior", "rifle", 1.0)) == 9, "wall: exterior takes 9 rifle hits");
@@ -88,7 +88,8 @@ namespace Kvartal.School.Fracture.Tests
             blast.Distance = 5.0;
             t.Check(!p.Apply(blast).Destroyed && p.Apply(blast).Hp == 1.0, "blast: cell outside the radius is untouched");
             // предложенный профиль: градуированный взрыв
-            var staged = new DataFractureProvider(c, DataFractureProvider.StagedProfile);
+            var staged = new DataFractureProvider(c);
+            t.Check(staged.Id == "data:staged", "provider: staged is the default profile");
             blast.Distance = 3.6;
             var sr = staged.Apply(blast);
             t.Check(!sr.Destroyed && sr.Hp > 0.0 && sr.Hp < 1.0, "staged blast: edge of the radius only damages (hp " + sr.Hp.ToString("0.00") + ")");
@@ -98,31 +99,27 @@ namespace Kvartal.School.Fracture.Tests
 
         private static void Glass(TestContext t, FractureCatalog c)
         {
-            var parity = new DataFractureProvider(c);
-            var r = parity.Apply(Hit("glass_window", "police", 1.0));
-            t.Check(r.Destroyed && r.StageId == "shattered" && !r.Collision, "glass parity: any bullet shatters");
-            var snd = r.Events.FirstOrDefault(e => e.Kind == "sound");
-            t.Check(snd != null && snd.Name == "glass" && snd.Db == -4.0, "glass parity: sound glass at -4 dB");
-            t.Check(r.Events.Count(e => e.Kind == "effect") == 4, "glass parity: four effects (two shard sets, dust, floor shards)");
-            t.Check(r.Events.Where(e => e.Kind == "effect").Sum(e => e.Amount) == 130 + 90 + 18 + 34, "glass parity: effect amounts 130 + 90 + 18 + 34");
-            t.Check(r.Pieces.Count == 0, "glass: shards are particles, not bodies");
-            t.Check(!parity.Apply(Hit("glass_window", "rifle", 0.0)).Handled, "glass: broken pane ignores hits");
-
-            var staged = new DataFractureProvider(c, DataFractureProvider.StagedProfile);
-            var h1 = staged.Apply(Hit("glass_window", "rifle", 1.0));
-            t.Check(h1.StageId == "cracked" && h1.StageChanged && !h1.Destroyed && h1.Collision, "glass staged: first rifle hit cracks");
-            t.Check(h1.Events.Any(e => e.Name == "glass_crack") && h1.Events.Any(e => e.Name == "glass_chips"), "glass staged: crack sound and chips");
-            var h2 = staged.Apply(Hit("glass_window", "rifle", h1.Hp));
-            t.Check(h2.StageId == "spidered" && !h2.Destroyed, "glass staged: second hit spiders");
-            var h3 = staged.Apply(Hit("glass_window", "rifle", h2.Hp));
-            t.Check(h3.StageId == "shattered" && h3.Destroyed, "glass staged: third hit shatters");
-            t.Check(h3.Events.Any(e => e.Name == "glass" && e.Db == -4.0), "glass staged: shatter sound is the original");
-            var gun = staged.Apply(Hit("glass_window", "gunship", 1.0));
-            t.Check(gun.Destroyed, "glass staged: gunship shatters at once");
-            // скачок через несколько стадий: звуки по порядку
-            var big = staged.Apply(new FractureRequest { MaterialId = "glass_window", Cause = FractureCause.Blast, Distance = 0, Radius = 5, Hp = 1.0 });
-            var sounds = big.Events.Where(e => e.Kind == "sound").Select(e => e.Name).ToArray();
-            t.Check(big.Destroyed && string.Join(",", sounds) == "glass_crack,glass_crack,glass", "glass staged: jump to shattered plays every stage sound in order (" + string.Join(",", sounds) + ")");
+            // решение Boo 2026-12-17: стекло ломается с одного выстрела в любом профиле
+            foreach (var profile in new[] { DataFractureProvider.ParityProfile, DataFractureProvider.StagedProfile })
+            {
+                var prov = new DataFractureProvider(c, profile);
+                foreach (var src in new[] { "police", "rifle", "mg", "heli", "gunship", "unknown" })
+                {
+                    var r = prov.Apply(Hit("glass_window", src, 1.0));
+                    t.Check(r.Destroyed && r.StageId == "shattered" && !r.Collision, "glass " + profile + ": " + src + " shatters in one shot");
+                }
+                var one = prov.Apply(Hit("glass_window", "police", 1.0));
+                var snd = one.Events.FirstOrDefault(e => e.Kind == "sound");
+                t.Check(snd != null && snd.Name == "glass" && snd.Db == -4.0, "glass " + profile + ": sound glass at -4 dB");
+                t.Check(one.Events.Count(e => e.Kind == "effect") == 4, "glass " + profile + ": four effects (two shard sets, dust, floor shards)");
+                t.Check(one.Events.Where(e => e.Kind == "effect").Sum(e => e.Amount) == 130 + 90 + 18 + 34, "glass " + profile + ": effect amounts 130 + 90 + 18 + 34");
+                t.Check(one.Pieces.Count == 0, "glass " + profile + ": shards are particles, not bodies");
+                t.Check(!prov.Apply(Hit("glass_window", "rifle", 0.0)).Handled, "glass " + profile + ": broken pane ignores hits");
+                var blast = prov.Apply(new FractureRequest { MaterialId = "glass_window", Cause = FractureCause.Blast, Distance = 4.5, Radius = 5, Hp = 1.0 });
+                t.Check(blast.Destroyed, "glass " + profile + ": a blast anywhere in the radius shatters it");
+            }
+            t.Check(c.StageSet("glass_staged") == null && c.Table("bullet_glass_staged") == null, "glass: the staged proposal is removed");
+            t.Check(c.StageSet("glass_parity").stages.Length == 2, "glass: two stages, intact and shattered");
         }
 
         private static void Barricade(TestContext t, FractureCatalog c)
@@ -169,16 +166,17 @@ namespace Kvartal.School.Fracture.Tests
 
         private static void Misc(TestContext t, FractureCatalog c)
         {
-            var p = new DataFractureProvider(c);
+            var p = new DataFractureProvider(c, DataFractureProvider.ParityProfile);
             bool threw = false;
             try { p.Apply(new FractureRequest { MaterialId = "nope" }); } catch (ArgumentException) { threw = true; }
             t.Check(threw, "provider: unknown material throws");
-            t.Check(p.Id == "data:parity" && new DataFractureProvider(c, "staged").Id == "data:staged", "provider: ids");
+            t.Check(p.Id == "data:parity" && new DataFractureProvider(c).Id == "data:staged", "provider: ids");
             IFractureProvider asInterface = p;
             t.Check(asInterface.Supports("concrete_slab"), "interface: slab supported");
             // плита: реагирует на взрыв
-            var slab = p.Apply(new FractureRequest { MaterialId = "concrete_slab", Cause = FractureCause.Blast, Distance = 1, Radius = 3, Power = 4, Hp = 1.0, Size = new Vector3(0.5f, 0.5f, 0.3f), Seed = 1 });
-            t.Check(slab.Destroyed && slab.Pieces.Count == 1 && slab.Pieces[0].Mass >= 5.0 - 1e-9 || slab.Pieces[0].Mass >= 2.0, "slab: removed by a blast with a heavy piece");
+            var slab = p.Apply(new FractureRequest { MaterialId = "concrete_slab", Cause = FractureCause.Blast, Distance = 0.5, Radius = 3, Power = 4, Hp = 1.0, Size = new Vector3(0.5f, 0.5f, 0.3f), Seed = 1 });
+            t.Check(slab.Destroyed && slab.Pieces.Count == 1, "slab: removed by a blast");
+            t.Check(slab.Pieces.Count == 1 && slab.Pieces[0].Mass >= 5.0 - 1e-9, "slab: debris at least 5 kg (slab minimum)");
             // масса кусков не может быть отрицательной или NaN ни в одном профиле
             foreach (var profile in new[] { "parity", "staged" })
             {
