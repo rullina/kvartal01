@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Core.State.Unity",
+    "rootNamespace": "Kvartal.Core.State.UnityAdapters",
+    "references": ["Kvartal.Contracts", "Kvartal.Core.State", "Kvartal.Core.Controls", "UnityEngine.UI"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
