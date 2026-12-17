@@ -2,7 +2,7 @@
 
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Workflow: [`.github/workflows/unity.yml`](../../.github/workflows/unity.yml), скрипты: [`tools/unity-ci/`](../../tools/unity-ci/). Godot-CI (`ci.yml`, `build.yml`, `shots.yml`) и `dotnet.yml` не тронуты: Godot-путь остаётся, пока владелец не решит иначе.
 
-**Честно о статусе.** Unity в облаке не запускался (лицензии нет). Проверено: `actionlint` по workflow (0 замечаний), 12 тестов `check_repo.py`, `container.sh` на заглушке Unity (нет лицензии → код 3 и «пропуск», ошибка компиляции, тесты без XML, сборка без exe, чистка вставленного скрипта). **Не проверено:** тег образа Docker, активация лицензии Unity 6.3, настоящий импорт, EditMode-тесты, сборка Win64 в контейнере, запуск exe на Windows, видеокарта, FPS, звук.
+В [прогоне на GitHub Actions](https://github.com/rullina/kvartal01/actions/runs/50158074827) оба задания загрузили образ GameCI 4.0.0 и запустили Unity 6000.3.30f1. Редактор отклонил переданный с Windows файл Personal `.ulf` (`No valid Unity Editor license found`) и завершился до импорта. Проверка файлов и 12 тестов `check_repo.py` прошли. Импорт, EditMode и сборка Win64 в контейнере остаются открытыми.
 
 ## Что делает workflow
 
@@ -17,11 +17,11 @@
 
 Один раз добавить секреты в Settings → Secrets and variables → Actions (я их не создаю и не вижу):
 
-- Вариант A (личная лицензия): `UNITY_LICENSE` — текст файла `.ulf` (ручная активация через `.alf` по инструкции game-ci).
+- Вариант A (файловая активация): `UNITY_LICENSE` — содержимое `.ulf`, действительного для редактора на раннере. Unity 6.3 отклонила проверенный Windows Personal `.ulf`. Для локального запуска с Personal используется Unity Hub ([методы активации Unity 6.3](https://docs.unity3d.com/6000.3/Documentation/Manual/ManualActivationGuide.html)).
 - Вариант B (серийный ключ, Pro/Plus): `UNITY_SERIAL`, `UNITY_EMAIL`, `UNITY_PASSWORD`.
 - Необязательно, переменная `UNITY_DOCKER_IMAGE`: образ целиком, если тег по умолчанию не найдётся.
 
-Какой вариант примет Unity 6.3 для личной лицензии, я не проверял (правила лицензирования в Unity 6 менялись). Windows-сборка занимает вторую «посадку» лицензии, при параллельных запусках активация может падать.
+Для проверки на Windows с уже активированной через Hub лицензией используется [`FirstRun-Unity.cmd`](first-run.md). Настройка облачной активации Personal требует отдельной проверки.
 
 ## Как работает
 
