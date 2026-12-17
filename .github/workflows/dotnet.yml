@@ -27,6 +27,8 @@ jobs:
       - name: Сборка Unity-адаптеров против заглушек UnityEngine (U-00b)
         run: dotnet test unity/Stubs~/AdapterCheck
       - run: dotnet test unity/Kvartal.Story.Tests
+      - name: Свободный въезд и высадка (U-81), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/FreeRoam"
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
       - name: Движение, стойки и камера игрока (U-11), сверка с Godot
