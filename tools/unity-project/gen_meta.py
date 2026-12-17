@@ -27,7 +27,7 @@ ROOTS = [
 PACKAGE_ROOTS = {"unity/Kvartal.Story", "unity/Kvartal.Doors", "unity/Kvartal.SoundDsp"}
 SKIP_DIRS = {"bin", "obj", "TestResults", ".dotnet-obj"}
 
-TAIL = "  userData: \n  assetBundleName: \n  assetBundleVariant: \n"
+TAIL = "  userData:\n  assetBundleName:\n  assetBundleVariant:\n"
 HEAD = "fileFormatVersion: 2\nguid: {guid}\n"
 
 FOLDER = HEAD + "folderAsset: yes\nDefaultImporter:\n  externalObjects: {{}}\n" + TAIL
@@ -43,7 +43,23 @@ SHADER = (HEAD + "ShaderImporter:\n  externalObjects: {{}}\n  defaultTextures: [
 SHADER_INC = HEAD + "ShaderIncludeImporter:\n  externalObjects: {{}}\n" + TAIL
 PKG = HEAD + "PackageManifestImporter:\n  externalObjects: {{}}\n" + TAIL
 
+# InputActionImporter.cs.meta из com.unity.inputsystem 1.14.2
+INPUT_ACTIONS = HEAD + """ScriptedImporter:
+  internalIDToNameTable: []
+  externalObjects: {{}}
+  serializedVersion: 2
+  userData:
+  assetBundleName:
+  assetBundleVariant:
+  script: {{fileID: 11500000, guid: 8404be70184654265930450def6a9037, type: 3}}
+  generateWrapperCode: 0
+  wrapperCodePath:
+  wrapperClassName:
+  wrapperCodeNamespace:
+"""
+
 BY_EXT = {
+    ".inputactions": INPUT_ACTIONS,
     ".cs": MONO,
     ".asmdef": ASMDEF,
     ".asmref": ASMREF,

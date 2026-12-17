@@ -74,7 +74,7 @@ namespace Kvartal.BenchTools
         static void SetPipeline(string assetType, string rendererType, string name)
         {
             Type asset = Type.GetType(assetType);
-            if (asset == null) { Debug.LogError("KVARTAL-BOOT: пакет конвейера не подключён (нет типа " + assetType + ")"); return; }
+            if (asset == null) throw new InvalidOperationException("KVARTAL-BOOT: пакет конвейера не подключён (нет типа " + assetType + ")");
             Directory.CreateDirectory(RenderingDir);
             string assetPath = RenderingDir + "/" + name + ".asset";
             var existing = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(assetPath);
@@ -84,7 +84,7 @@ namespace Kvartal.BenchTools
                 if (rendererType != null)
                 {
                     Type rt = Type.GetType(rendererType);
-                    if (rt == null) { Debug.LogError("KVARTAL-BOOT: нет типа " + rendererType); return; }
+                    if (rt == null) throw new InvalidOperationException("KVARTAL-BOOT: нет типа " + rendererType);
                     ScriptableObject renderer = ScriptableObject.CreateInstance(rt);
                     TrySetEnum(renderer, "renderingMode", "ForwardPlus");
                     AssetDatabase.CreateAsset(renderer, RenderingDir + "/" + name + "_Renderer.asset");
@@ -96,7 +96,7 @@ namespace Kvartal.BenchTools
                 {
                     rp = ScriptableObject.CreateInstance(asset) as RenderPipelineAsset;
                 }
-                if (rp == null) { Debug.LogError("KVARTAL-BOOT: не удалось создать " + assetType); return; }
+                if (rp == null) throw new InvalidOperationException("KVARTAL-BOOT: не удалось создать " + assetType);
                 AssetDatabase.CreateAsset(rp, assetPath);
             }
             GraphicsSettings.defaultRenderPipeline = rp;

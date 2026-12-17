@@ -186,8 +186,6 @@ namespace Kvartal.BenchTools
         }
 
         // ---------- «человек»: капсульный меш со скиннингом по одной кости ----------
-        static Mesh capsuleCopy;
-
         static void Person(Transform root, Vector3 at, Material m, int index)
         {
             var go = new GameObject("Person" + index);

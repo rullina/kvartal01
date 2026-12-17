@@ -234,9 +234,9 @@ if ($SkipUnityTests) {
         try {
             [xml]$doc = Get-Content -Raw -LiteralPath $xml -Encoding UTF8
             $run = $doc.'test-run'
-            $testSummary = "всего $($run.total), прошло $($run.passed), упало $($run.failed), пропущено $($run.skipped)"
+            $testSummary = "код Unity $code, всего $($run.total), прошло $($run.passed), упало $($run.failed), пропущено $($run.skipped)"
             $fails = @($doc.SelectNodes('//test-case[@result="Failed"]') | ForEach-Object { $_.fullname })
-            if ([int]$run.failed -eq 0 -and [int]$run.total -gt 0) { Add-Step 'EditMode-тесты Unity' 'OK' $testSummary }
+            if ($code -eq 0 -and [int]$run.failed -eq 0 -and [int]$run.passed -gt 0) { Add-Step 'EditMode-тесты Unity' 'OK' $testSummary }
             else { Add-Step 'EditMode-тесты Unity' 'FAIL' ($testSummary + '; ' + (($fails | Select-Object -First 10) -join '; ')) }
         } catch { Add-Step 'EditMode-тесты Unity' 'FAIL' ('не разобрать XML: ' + $_.Exception.Message) }
     } else {
@@ -447,3 +447,4 @@ Say '== Итог ==' 'Cyan'
 foreach ($s in $script:Steps) { Say ("[{0}] {1}" -f $s.Status, $s.Step) }
 Say ("Отчёт: " + (Join-Path $Out 'REPORT.md')) 'Cyan'
 if (-not $Publish) { Say 'Чтобы отправить отчёт и файлы Unity в GitHub, запустите ещё раз с ключом -Publish (импорт пройдёт быстро).' 'Gray' }
+if ($script:Steps.Status -contains 'FAIL') { exit 1 }

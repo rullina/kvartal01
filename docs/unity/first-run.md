@@ -1,6 +1,6 @@
 # Первый запуск Unity-проекта на ПК (U-00c)
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Проект: `unity/Kvartal01` (Unity 6000.3.30f1, URP 17.3). **Статус: написано в облаке, Unity там не запускался.** Что именно проверено и что нет, см. внизу.
+Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Проект: `unity/Kvartal01` (Unity 6000.3.30f1, URP 17.3). В Win64 собирается стартовая сцена Boot. Для игрового маршрута до кабинета 203 есть [отдельный проект и команда проверки](../../tools/unity203/ROUTE.md).
 
 ## Одна команда
 
@@ -24,28 +24,30 @@ FirstRun-Unity.cmd -CheckOnly       (только проверить окруж�
 | 2 | драйвер слияния Git `UnityYAMLMerge` (для `.unity`, `.prefab`, `.asset`, см. `.gitattributes`) | `git config` |
 | 3 | `dotnet test` / `dotnet run` по всем проектам в `unity/` | `dotnet-*.log` |
 | 4 | batchmode: разрешение пакетов, компиляция, `ProjectBootstrap.Run` (URP-ассет в `Assets/Kvartal/Rendering`, Linear, D3D12→D3D11, Mono, замер кадра) | `unity-import.log` |
-| 5 | EditMode-тесты (`Kvartal.Parity.Tests`, `Kvartal.Bootstrap.Tests`) | `editmode-results.xml` |
+| 5 | EditMode-тесты (`Kvartal.Parity.Tests`, `Kvartal.Bootstrap.Tests`, `Kvartal.Story.FreeRoam.Tests`) | `editmode-results.xml` |
 | 6 | сборка `unity\Kvartal01\Build\Win64\Kvartal01.exe` (сцена Boot, пока пустая) | `unity-build.log` |
 | 7 | (`-Bench`) копия проекта на вариант, сцены замера, плеер, прогон, `BENCH.md` | `bench\` |
 | 8 | `REPORT.md` и zip в `unity\Kvartal01\Reports\first-run-<время>\` | Reports/ (в Git не идёт) |
 | 9 | (`-Publish`) ветка `unity/first-run-<время>` с отчётом в `docs/unity/reports/` и файлами `.meta`, `packages-lock.json`, ассетами URP | GitHub |
 
-Сбой одного шага не останавливает остальные, кроме зависимых: без успешного импорта тесты и сборка пропускаются. Если импорт упал из-за ошибок компиляции, `REPORT.md` содержит строки `error CS…`. Их достаточно показать Claude: код Unity в облаке не компилировался.
+Сбой одного шага не останавливает остальные, кроме зависимых: без успешного импорта тесты и сборка пропускаются. Если импорт упал из-за ошибок компиляции, `REPORT.md` содержит строки `error CS…`. Если хотя бы один шаг получил `FAIL`, скрипт завершится с кодом 1 после записи отчёта. Для успеха EditMode редактор должен вернуть код 0 и XML хотя бы с одним прошедшим тестом и без упавших тестов.
 
 ## Что в проекте и зачем
 
 - `Packages/manifest.json`: URP 17.3.0, Input System 1.14.2, Test Framework 1.6.0, uGUI 2.0.0, модули физики, ткани, частиц, `screencapture`. `Kvartal.Story`, `Kvartal.Doors`, `Kvartal.SoundDsp` подключены **локальными пакетами** (`file:../../…`): их исходники общие с dotnet-тестами, в каждой папке лежат `package.json` и `.asmdef`. Версию пакетов 6.7 LTS не подтверждали, поэтому вариант 6.7 в замере отложен.
 - `unity/Directory.Build.props`: dotnet складывает `obj` и `bin` в `unity/.dotnet-obj` (Unity пропускает папки с точкой). Без этого `obj/*.AssemblyInfo.cs` внутри локального пакета ломает компиляцию Unity.
 - `ProjectSettings/`: версия, `TagManager.asset` (слои `Kvartal.*` по `docs/unity/layers.md`: слой Unity = слой Godot + 7), список сцен. Остальные файлы Unity создаёт сам при первом открытии.
-- Физика: матрица столкновений слоёв применяется кодом `Kvartal.Bootstrap.PhysicsSetup` при старте (не зависит от сохранённого `DynamicsManager.asset`). Когда `Kvartal.Contracts` (#37) будет в `main`, пары берутся оттуда.
-- asmdef: `Kvartal.Core.Ballistics` (с движком: в папке `UnityBulletWorld.cs`) и `Kvartal.Weapons` добавлены; у остальных модулей были. Перекрёстные ссылки по `using Kvartal.*` проверены скриптом: недостающих нет.
-- `.meta`: `python3 tools/unity-project/gen_meta.py` создаёт недостающие `.meta` с постоянным GUID (md5 пути). Запускать после добавления новых файлов (или оставить Unity: он создаст свои).
+- Физика: матрица столкновений слоёв применяется кодом `Kvartal.Bootstrap.PhysicsSetup` при старте (не зависит от сохранённого `DynamicsManager.asset`). Список пар пока продублирован в `PhysicsSetup` и `Kvartal.Contracts.LayerMatrix`.
+- asmdef: `Kvartal.Core.Ballistics` (с движком: в папке `UnityBulletWorld.cs`) и `Kvartal.Weapons` добавлены; `Kvartal.Contracts` разрешает ссылки на UnityEngine для преобразования `Vector3` в `UnityAxes.cs`. В тестах чистой логики этот файл исключён условием компиляции.
+- `.meta`: `python3 tools/unity-project/gen_meta.py` создаёт недостающие `.meta` с постоянным GUID (md5 пути). Запускать после добавления новых файлов. Генератор сохраняет существующие GUID. Для `.inputactions` он указывает импортёр Input System 1.14.2.
 - `Assets/Kvartal/Input/Kvartal.inputactions`: действия по **физическим** клавишам (`<Keyboard>/w`), работают в русской раскладке. Перепривязка из меню (Settings.Keys) через `ApplyBindingOverride` пока не сделана.
 - Правило `.gitignore`: `Library`, `Temp`, `Reports`, `Build`, `*.csproj` в корне проекта и т. д. не коммитятся. `packages-lock.json` коммитить нужно (первый запуск его создаст).
 
 ## Что проверено, что нет
 
-Проверено в облаке: C#-код каркаса и замера (`Bench/Runtime`, `Bench/Editor`, `Bootstrap`) компилируется против настоящего API UnityEngine 2021.3 из NuGet и заглушек UnityEditor (`tools/unity-project/compile-check`, `dotnet build`); единственные ошибки — 4 обращения к `FrameTiming.cpuMainThreadFrameTime/cpuRenderThreadFrameTime`, которых нет в 2021.3, но есть в Unity 6 (сверено с документацией 6000.3). Заглушки UnityEditor отражают наши предположения, а не настоящий редактор. Все `.json`, `.asmdef`, `.inputactions` разбираются; `dotnet test unity/Kvartal.Doors.Tests` проходит после переноса `obj`; `gen_meta.py --check` чист; поток `First-Run.ps1` прогнан под PowerShell 7 на Linux с подставным «редактором» (шаги, разбор логов и XML, отчёт). **Не проверено:** компиляция C# настоящим Unity 6 (имена и сигнатуры `UnityEditor`, тесты каркаса `Kvartal.Bootstrap.Tests`), разбор вручную написанных `TagManager.asset`, `EditorBuildSettings.asset`, `Boot.unity`, разрешение пакетов, локальные пакеты `file:`, создание URP-ассета через рефлексию, Windows PowerShell 5.1, сборка Win64, любые цифры производительности.
+В Linux код проекта скомпилирован Roslyn с управляемыми библиотеками Unity 6000.3.30f1, Input System 1.14.2 и NUnit из com.unity.ext.nunit 2.0.5. Проверены ссылки asmdef, манифесты, YAML сцены Boot и настроек, уникальность GUID и полнота `.meta`. PowerShell 7 с имитацией редактора различил успешный прогон, ошибку импорта, ненулевой код Unity и полностью пропущенные тесты. Старый вспомогательный `compile-check` с API 2021.3 не знает полей FrameTiming из Unity 6.
+
+Импорт в самом Unity, разрешение пакетов, назначение URP, выполнение EditMode, Windows PowerShell 5.1, сборка и запуск Win64, замеры URP/HDRP и звук пока не проверены.
 
 ## Если что-то упало
 

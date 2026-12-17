@@ -2,7 +2,11 @@
 
 **Статус:** в работе
 
-- [Перенос 203](../../tools/unity203/RESULTS.md) из rullina/kvartal01 на 9ecc86c. Unity 6000.3.30f1 импортировала сцену и собрала Win64 Mono. TS-01…05 прошли в PhysX на Windows с RTX 3060. Исправлены сохранение имён текстур и просвечивание надписей. Открыта ручная приёмка плеера.
+- [Общий проект rullina/kvartal01 №52](https://github.com/rullina/kvartal01/pull/52) собирает стартовую сцену Boot. [Первый запуск](../unity/first-run.md) включает проверки .NET, импорт Unity, EditMode и Win64. Приёмка на Windows открыта. Маршрут до 203 остаётся отдельным проектом.
+
+- [Из меню до 203](../../tools/unity203/ROUTE.md) · [rullina/kvartal01 №9](https://github.com/rullina/kvartal01/pull/9) на основе принятого [кабинета 203](https://github.com/rullina/kvartal01/pull/6). В Godot и отдельно с капсулой PhysX 5 пройдены полная поездка и двухшаговый пропуск, напрямую и с заходом в 103. Проверены пауза, повтор и продолжение. Открыты сборка и проверка маршрута на Windows через `tools/unity203/RunRoute.ps1`.
+
+- [Перенос 203](../../tools/unity203/RESULTS.md) из rullina/kvartal01 на 9ecc86c. Unity 6000.3.30f1 импортировала сцену и собрала Win64 Mono. TS-01…05 прошли в PhysX на Windows с RTX 3060. Исправлены сохранение имён текстур и просвечивание надписей. Владелец подтвердил ручную приёмку кабинета и коридора на Win64. Для маршрута №9 нужна отдельная проверка.
 
 - Сборка и тесты: `tools/regression.sh` (полная регрессия), `tools/ci-smoke.sh` (быстрая), `tools/build.sh` (экспорт Windows).
 - CI: `.github/workflows/ci.yml` (импорт и тесты), `build.yml` (exe после слияния в main и pre-release `main-latest`), `shots.yml` (снимки до/после в PR, точки в `tests/shots/`, см. AGENTS.md).
@@ -21,7 +25,8 @@
 
 - Перенесены движение, стойки, прыжок, капсула и высота глаз с покачиванием в `Kvartal.Core.Player`. `dotnet.yml` проверяет C# на трассе из настоящего `scripts/player.gd`. [Задача #47](https://github.com/rullina/kvartal01/issues/47) · [Команды, эталон и допуски](../unity/player-locomotion.md).
 - Сверка на Godot 4.6.2 headless и .NET 8 под Linux покрыла 697 тактов в четырёх сценариях. Прошли все 10 тестов C#. Unity и Windows не запускались.
-- Следом Unity-адаптер, коллизии, автоподъём, лестница, привязка ввода, FOV и проверка проходов кабинета 203.
+- Подэтап 2 ([PR #71](https://github.com/rullina/kvartal01/pull/71)): автоподъём, лестница, обзор, зум, FOV, тряска и адаптер Unity (`Core/Player/Adapter`). Сверка с настоящим `player.gd` на 1933 кадрах (13 сценариев), адаптер собран на заглушках. Не проверено: Unity Editor, PhysX, Windows.
+- Следом проверка в Unity и проходы кабинета 203 (тесты `step_up`, `prone`, `bounds`, `reach` в общей сцене).
 
 ## Диагностика Godot в CI
 

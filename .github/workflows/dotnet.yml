@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -27,6 +27,8 @@ jobs:
       - name: Сборка Unity-адаптеров против заглушек UnityEngine (U-00b)
         run: dotnet test unity/Stubs~/AdapterCheck
       - run: dotnet test unity/Kvartal.Story.Tests
+      - name: Свободный въезд и высадка (U-81), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/FreeRoam"
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
       - name: Движение, стойки и камера игрока (U-11), сверка с Godot
@@ -35,6 +37,8 @@ jobs:
         run: dotnet test unity/tests/Kvartal.Core.Tests
       - name: Логика оружия (U-40), сверка с Godot
         run: dotnet test unity/tests/Kvartal.Weapons.Tests
+      - name: Логика полиции и вертолётов (U-53), сверка с Godot
+        run: dotnet test unity/tests/Kvartal.Police.Tests
       - name: Пожар и дым (U-24), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
       - name: ИИ полиции и толпы (U-32), сверка с Godot
@@ -47,6 +51,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fx"
       - name: Данные разрушаемости и IFractureProvider (подготовка PhysX), сверка с GDScript
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fracture"
+      - name: Данные шторы 203 и контракт IClothProvider
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Cloth"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
       - name: Двери, люк и взаимодействие (U-25), сверка с Godot
@@ -77,6 +83,8 @@ jobs:
         run: dotnet test unity/Kvartal01/Tests~/World
       - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
         run: dotnet test unity/Kvartal01/Tests~/District
+      - name: "Управление: клавиши и пауза (адаптер ядра к Input System, U-10)"
+        run: dotnet test "unity/Kvartal01/Tests~/CoreInput"
       - name: Шейдеры квартала (U-22a), HLSL компилируется glslang с заглушкой URP
         run: |
           sudo apt-get install -y glslang-tools
