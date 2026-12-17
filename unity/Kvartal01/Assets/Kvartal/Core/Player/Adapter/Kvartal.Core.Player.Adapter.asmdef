@@ -3,7 +3,9 @@
     "rootNamespace": "Kvartal.Core.Player.Adapter",
     "references": [
         "Kvartal.Core.Player",
-        "Kvartal.Contracts"
+        "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.SoundDsp"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
