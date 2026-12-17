@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T08:54Z",
+ "fetched": "2026-12-17T13:32Z",
  "prs": [
   {
    "number": 1,
@@ -268,9 +268,9 @@
   {
    "number": 39,
    "title": "unity: импортёр мира (U-01b)",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "unity/world-importer"
   },
   {
@@ -300,9 +300,9 @@
   {
    "number": 43,
    "title": "unity: эффекты взрывов, горелки, обломков и тряски на C# (U-60)",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "unity/fx-logic"
   },
   {
@@ -312,6 +312,38 @@
    "draft": false,
    "merged": false,
    "head": "claude/project-thread-y0alt5"
+  },
+  {
+   "number": 45,
+   "title": "unity: таблица статуса переноса «задача → Godot → Unity → проверено» (U-90)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/status-table"
+  },
+  {
+   "number": 46,
+   "title": "unity: .uid-файлы скриптов выгрузки",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/uid-files"
+  },
+  {
+   "number": 48,
+   "title": "unity: U-11 — движение, стойки и высота камеры игрока",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "unity/player-locomotion"
+  },
+  {
+   "number": 49,
+   "title": "unity: учитывать подэтапы в таблице статусов U-90",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/status-subtasks"
   }
  ]
 }
