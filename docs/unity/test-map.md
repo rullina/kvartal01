@@ -13,7 +13,7 @@
 - Зависит от: `Kvartal.Parity` (раннер) и общих контрактов из U-00. Устройства ввода и звук в тестах не нужны; всё, что требует слуха, остаётся ручным (раздел «Что нельзя поймать числами»).
 - Smoke — строки, которые Godot-CI гоняет на каждом PR (`tools/ci-smoke.sh`); их Unity-эквиваленты входят в smoke-job U-91.
 
-## Основной набор (`tools/regression.sh`, 46 строк)
+## Основной набор (`tools/regression.sh`, 51 строка)
 
 | № | Smoke | Ожидаемая строка в логе | Аргументы Godot | Unity-тест | Задача | Вид | Что проверяет / перенос | Статус |
 |---|---|---|---|---|---|---|---|---|
@@ -65,6 +65,9 @@
 | R46 |  | `[ballistics_vectors] failures=0` | `--fixed-fps 60 tests/ballistics_vectors.tscn` | `Kvartal.Core.Tests.BallisticsVectorsTests` | U-12 | Numbers | сверка тест-векторов баллистики и урона с Godot (`tests/vectors/ballistics.json`); номер R46 присвоен по порядку добавления, в `regression.sh` строка стоит выше. Тесты на dotnet уже есть: `unity/tests/Kvartal.Core.Tests` | частично: C#-порт со сверкой слит, Unity-тест не написан |
 | R47 |  | `[weapons_vectors] failures=0` | `--fixed-fps 60 tests/weapons_vectors.tscn` | `Kvartal.Weapons.Tests.RunVectorTests` | U-40 | Numbers | сверка тест-векторов оружия с Godot (`tests/vectors/weapons.json`); строка добавлена потоком U-33, чтобы `check_parity.py` проходил | частично: C#-порт со сверкой слит, Unity-тест не написан |
 | R48 | да | `[district_data] failures=0` | `--script tools/unity-export/district/export_district.gd -- --check` | `Kvartal.World.District` (тесты в `unity/Kvartal01/Tests~/`) | U-20 | Numbers | выгрузка данных района из Godot совпадает с закоммиченной (`--check`); строка добавлена потоком U-33, чтобы `check_parity.py` проходил | частично: выгрузка и C#-данные слиты, Unity-тест не написан |
+| R49 | да | `[district_geometry] failures=0` | `--script tools/unity-export/district/export_geometry.gd -- --check` | `GeometryTests` | U-20 | Numbers | сверка геометрии района | dotnet |
+| R50 |  | `[police_vectors] failures=0` | `--fixed-fps 60 tests/police_vectors.tscn` | `CarVectorTests`, `HeliVectorTests` | U-53 | Numbers | векторы машин и вертолётов | dotnet |
+| R51 | да | `[navigation] failures=0` | `--script tools/unity-export/navigation/export_navigation.gd -- --check` | `NavigationSnapshotTests`, `NavigationTests` | U-32 | Numbers | байты трёх сеток, связность школы, команды ИИ | dotnet и заглушки, NavMesh в Unity не проверен |
 
 ## Только в быстром наборе (`tools/ci-smoke.sh`, нет в `regression.sh`)
 
@@ -76,7 +79,7 @@
 | S02 | да | `[school_fire] failures=0` | `tests/school_fire.tscn` | `Kvartal.Fire.Tests.SchoolFireTests` | U-24 | PlayMode | пожар в школе: перенос огня, повреждения, дым | не написано |
 | S03 | да | `[verify] failures=0` | `tests/fire_verify.tscn` | `Kvartal.Fire.Tests.FireVerifyTests` | U-24 | PlayMode | повторный запуск, окна с двух сторон, защищённые путь и лестницы | не написано |
 
-Итого: 46 строк основного набора, из них 9 входят в smoke, плюс 3 строки только smoke = **12 строк smoke**, **49 строк всего**.
+В основном наборе 51 проверка. В smoke входят 12 из них и 3 отдельные проверки пожара. Всего **15 проверок smoke** и **54 разные проверки**.
 
 ## Что нельзя поймать числами (остаётся ручной проверкой владельца)
 
