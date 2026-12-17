@@ -1,0 +1,402 @@
+{
+  "mix": [
+    {
+      "cutoff_hz": 20000.0,
+      "duck": 0.0,
+      "lowpass_enabled": false,
+      "muffle": 0.0,
+      "volume_db": 0.0
+    },
+    {
+      "cutoff_hz": 20000.0,
+      "duck": 0.0,
+      "lowpass_enabled": false,
+      "muffle": 0.005,
+      "volume_db": -0.06
+    },
+    {
+      "cutoff_hz": 20000.0,
+      "duck": 0.0,
+      "lowpass_enabled": false,
+      "muffle": 0.01,
+      "volume_db": -0.12
+    },
+    {
+      "cutoff_hz": 19157.609375,
+      "duck": 0.0,
+      "lowpass_enabled": true,
+      "muffle": 0.011,
+      "volume_db": -0.132
+    },
+    {
+      "cutoff_hz": 9146.100586,
+      "duck": 0.0,
+      "lowpass_enabled": true,
+      "muffle": 0.2,
+      "volume_db": -2.4
+    },
+    {
+      "cutoff_hz": 2828.427246,
+      "duck": 0.0,
+      "lowpass_enabled": true,
+      "muffle": 0.5,
+      "volume_db": -6.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.0,
+      "lowpass_enabled": true,
+      "muffle": 1.0,
+      "volume_db": -12.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.25,
+      "lowpass_enabled": false,
+      "muffle": 0.0,
+      "volume_db": -4.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.25,
+      "lowpass_enabled": false,
+      "muffle": 0.005,
+      "volume_db": -4.06
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.25,
+      "lowpass_enabled": false,
+      "muffle": 0.01,
+      "volume_db": -4.12
+    },
+    {
+      "cutoff_hz": 19157.609375,
+      "duck": 0.25,
+      "lowpass_enabled": true,
+      "muffle": 0.011,
+      "volume_db": -4.132
+    },
+    {
+      "cutoff_hz": 9146.100586,
+      "duck": 0.25,
+      "lowpass_enabled": true,
+      "muffle": 0.2,
+      "volume_db": -6.4
+    },
+    {
+      "cutoff_hz": 2828.427246,
+      "duck": 0.25,
+      "lowpass_enabled": true,
+      "muffle": 0.5,
+      "volume_db": -10.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.25,
+      "lowpass_enabled": true,
+      "muffle": 1.0,
+      "volume_db": -16.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.5,
+      "lowpass_enabled": false,
+      "muffle": 0.0,
+      "volume_db": -8.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.5,
+      "lowpass_enabled": false,
+      "muffle": 0.005,
+      "volume_db": -8.06
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.5,
+      "lowpass_enabled": false,
+      "muffle": 0.01,
+      "volume_db": -8.12
+    },
+    {
+      "cutoff_hz": 19157.609375,
+      "duck": 0.5,
+      "lowpass_enabled": true,
+      "muffle": 0.011,
+      "volume_db": -8.132
+    },
+    {
+      "cutoff_hz": 9146.100586,
+      "duck": 0.5,
+      "lowpass_enabled": true,
+      "muffle": 0.2,
+      "volume_db": -10.4
+    },
+    {
+      "cutoff_hz": 2828.427246,
+      "duck": 0.5,
+      "lowpass_enabled": true,
+      "muffle": 0.5,
+      "volume_db": -14.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 0.5,
+      "lowpass_enabled": true,
+      "muffle": 1.0,
+      "volume_db": -20.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 1.0,
+      "lowpass_enabled": false,
+      "muffle": 0.0,
+      "volume_db": -16.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 1.0,
+      "lowpass_enabled": false,
+      "muffle": 0.005,
+      "volume_db": -16.059999
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 1.0,
+      "lowpass_enabled": false,
+      "muffle": 0.01,
+      "volume_db": -16.120001
+    },
+    {
+      "cutoff_hz": 19157.609375,
+      "duck": 1.0,
+      "lowpass_enabled": true,
+      "muffle": 0.011,
+      "volume_db": -16.132
+    },
+    {
+      "cutoff_hz": 9146.100586,
+      "duck": 1.0,
+      "lowpass_enabled": true,
+      "muffle": 0.2,
+      "volume_db": -18.4
+    },
+    {
+      "cutoff_hz": 2828.427246,
+      "duck": 1.0,
+      "lowpass_enabled": true,
+      "muffle": 0.5,
+      "volume_db": -22.0
+    },
+    {
+      "cutoff_hz": 400.0,
+      "duck": 1.0,
+      "lowpass_enabled": true,
+      "muffle": 1.0,
+      "volume_db": -28.0
+    }
+  ],
+  "profile": [
+    {
+      "bus": "Guns",
+      "filter": -18.0,
+      "limit": 12,
+      "max": 1400.0,
+      "name": "report",
+      "pv": 0.04,
+      "tail": true,
+      "unit": 34.0
+    },
+    {
+      "bus": "Guns",
+      "filter": -18.0,
+      "limit": 12,
+      "max": 1400.0,
+      "name": "report2",
+      "pv": 0.04,
+      "tail": true,
+      "unit": 34.0
+    },
+    {
+      "bus": "Guns",
+      "filter": -18.0,
+      "limit": 12,
+      "max": 1400.0,
+      "name": "report_far",
+      "pv": 0.04,
+      "tail": true,
+      "unit": 34.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 6,
+      "max": 60.0,
+      "name": "step",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 3.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 6,
+      "max": 60.0,
+      "name": "step_3",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 3.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 8,
+      "max": 300.0,
+      "name": "car",
+      "pv": 0.03,
+      "tail": false,
+      "unit": 9.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 8,
+      "max": 300.0,
+      "name": "car_idle",
+      "pv": 0.03,
+      "tail": false,
+      "unit": 9.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 6,
+      "max": 200.0,
+      "name": "metal7",
+      "pv": 0.1,
+      "tail": false,
+      "unit": 8.0
+    },
+    {
+      "bus": "Heli",
+      "filter": -16.0,
+      "limit": 4,
+      "max": 1600.0,
+      "name": "rotor_police",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 48.0
+    },
+    {
+      "bus": "Heli",
+      "filter": -36.0,
+      "limit": 4,
+      "max": 600.0,
+      "name": "turbine_gunship",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 14.0
+    },
+    {
+      "bus": "Ambience",
+      "filter": -12.0,
+      "limit": 12,
+      "max": 40.0,
+      "name": "rain",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 4.0
+    },
+    {
+      "bus": "Ambience",
+      "filter": -12.0,
+      "limit": 12,
+      "max": 40.0,
+      "name": "rain_loop",
+      "pv": 0.0,
+      "tail": false,
+      "unit": 4.0
+    },
+    {
+      "bus": "World",
+      "filter": -22.0,
+      "limit": 4,
+      "max": 400.0,
+      "name": "scream3",
+      "pv": 0.07,
+      "tail": false,
+      "unit": 10.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 8,
+      "max": 300.0,
+      "name": "unknown",
+      "pv": 0.04,
+      "tail": false,
+      "unit": 8.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 8,
+      "max": 300.0,
+      "name": "x_report",
+      "pv": 0.04,
+      "tail": false,
+      "unit": 8.0
+    },
+    {
+      "bus": "World",
+      "filter": -24.0,
+      "limit": 8,
+      "max": 300.0,
+      "name": "",
+      "pv": 0.04,
+      "tail": false,
+      "unit": 8.0
+    },
+    {
+      "bus": "World",
+      "filter": -26.0,
+      "limit": 8,
+      "max": 150.0,
+      "name": "hit_head",
+      "pv": 0.08,
+      "tail": false,
+      "unit": 5.0
+    },
+    {
+      "bus": "Guns",
+      "filter": -16.0,
+      "limit": 4,
+      "max": 65.0,
+      "name": "ricochet_wall",
+      "pv": 0.16,
+      "tail": false,
+      "unit": 8.0
+    },
+    {
+      "bus": "Guns",
+      "filter": 0.0,
+      "limit": 3,
+      "max": 8.0,
+      "name": "whizz2",
+      "pv": 0.12,
+      "tail": false,
+      "unit": 2.5
+    },
+    {
+      "bus": "Booms",
+      "filter": -14.0,
+      "limit": 4,
+      "max": 2000.0,
+      "name": "boom_big",
+      "pv": 0.05,
+      "tail": false,
+      "unit": 70.0
+    }
+  ]
+}

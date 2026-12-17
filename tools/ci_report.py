@@ -158,6 +158,13 @@ def collect(folder, job, now):
     if cases and stages[-1]["status"] in ("timeout", "interrupted"):
         if cases[-1]["status"] == "interrupted" and cases[-1]["code"] is None:
             cases[-1]["status"] = stages[-1]["status"]
+    # Команда повтора зависит только от задания и номера в наборе на том же SHA.
+    if stages[-2]["status"] != "not_run":
+        stages[-2]["replay"] = f"bash tools/ci-replay.sh {job} import"
+    for case in cases:
+        number = int(case["name"].split("-")[1])
+        if number > 0:
+            case["replay"] = f"bash tools/ci-replay.sh {job} {number}"
     full = {"true": True, "false": False}.get(os.getenv("FULL"))
     return dict(job=job, sha=os.getenv("GITHUB_SHA", "неизвестен"),
                 godot=stages[-2].get("version"), requested=os.getenv("GODOT_VERSION", "неизвестна"),
@@ -191,9 +198,11 @@ def markdown(report):
         if row["name"] == job and failed_cases:
             continue
         lines += [f'### {title(row)} · {STATUS[row["status"]]}', row["reason"], ""]
-        if row["command"]:
-            repeat = "Повтор после импорта" if row["expected"] else "Повтор из корня проекта"
-            lines += [repeat, f'<pre>{html.escape(row["command"])}</pre>']
+        if row.get("replay"):
+            lines += ["Повтор с проверкой CI из корня проекта на указанном SHA",
+                      f'<pre>{html.escape(row["replay"])}</pre>']
+        elif row["command"]:
+            lines += ["Повтор из корня проекта", f'<pre>{html.escape(row["command"])}</pre>']
         if row["expected"]:
             lines += [f'Ожидалось <code>{html.escape(row["expected"])}</code>']
         if row["errors"]:
@@ -211,6 +220,8 @@ def markdown(report):
             values = [str(row[k]) if row[k] is not None else "—" for k in ("seconds", "code", "result")]
             command = html.escape(row["command"]).replace("|", "&#124;")
             cell = f"<code>{command}</code>" if command else "—"
+            if row.get("replay"):
+                cell += f'<br>Повтор с проверкой CI — <code>{html.escape(row["replay"])}</code>'
             lines.append(f'| {title(row)} | {STATUS[row["status"]]} | {" | ".join(values)} | {cell} |')
         lines.append("")
         if group == "cases":
