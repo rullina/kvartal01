@@ -130,13 +130,20 @@ func _dump(d: Node) -> Dictionary:
 		prev = m
 	# Модели внутри cover_body (скамейки, контейнеры): их ставит адаптер Unity.
 	var cover_nodes: Array = []
+	var bodies: Array = []
 	for cb in d.get_node("Cover").get_children():
-		if cb is StaticBody3D and cb.name in ["Bench", "Container"]:
+		if cb is StaticBody3D and cb.is_in_group("cover"):   # без «StandSteps»: у него нет группы
+			bodies.append(cb)
+	# Порядок детей узла «Cover» совпадает с порядком вызовов cover_body (только тела группы cover): имя берём из журнала.
+	if bodies.size() == d.cover_log.size():
+		for i in bodies.size():
+			var cb: StaticBody3D = bodies[i]
 			var kids: Array = []
 			for k in cb.get_children():
 				if k is Node3D and not (k is CollisionShape3D):
 					kids.append({"pos": _v3(k.position), "yaw": _r(k.rotation.y), "type": k.get_class()})
-			cover_nodes.append({"name": cb.name, "xf": _xf(cb.transform), "children": kids})
+			if kids.size():
+				cover_nodes.append({"name": d.cover_log[i][0], "xf": _xf(cb.transform), "children": kids})
 	var signs: Array = []
 	for lb in d.get_node("Signs").get_children():
 		if lb is Label3D:
