@@ -111,7 +111,7 @@ func _init() -> void:
 			# meta "speed" — скорость шага м/с, записана bake_anims.gd (0, если не задана)
 			clips.append({"name": str(name), "length": _r(an.length), "loop_mode": an.loop_mode,
 				"speed": _r(float(an.get_meta("speed", 0.0))), "tracks": tracks})
-		var lib_name := lp.get_file().get_basename()
+		var lib_name: String = lp.get_file().get_basename()
 		if not _write(out.path_join("clips_%s.json" % lib_name), {"library": lib_name, "source": lp, "clips": clips}):
 			failed = true
 		print("%s: клипов %d" % [lib_name, clips.size()])
