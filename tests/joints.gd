@@ -1,5 +1,6 @@
 extends Node3D
 const Actor := preload("res://scripts/actors/actor.gd")
+const RocketboxJointMap := preload("res://tests/rocketbox_joint_map.gd")
 var maxima := {}
 var samples := {}
 var actors := []
@@ -7,6 +8,7 @@ var errors := 0
 
 func _ready():
 	seed(728)
+	var joint_map := RocketboxJointMap.new(Actor.RAG)
 	var floor_body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -23,7 +25,10 @@ func _ready():
 			add_child(a)
 			actors.append(a)
 			if a.hitboxes.size()!=14: errors+=1
+			joint_map.check_model(variant, a.skel, a.hitboxes)
 			a.skel.skeleton_updated.connect(_record.bind(a))
+	print("[rocketbox_joint_map] models=", actors.size(), " failures=", joint_map.failures)
+	errors += joint_map.failures
 	for i in 25: await get_tree().physics_frame
 	for a in actors:
 		var h = a.hitboxes[2]

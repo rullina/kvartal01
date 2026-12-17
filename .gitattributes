@@ -31,3 +31,17 @@
 *.ogg binary
 *.exe binary
 *.pck binary
+
+# Unity (unity/Kvartal01): текстовые YAML-ассеты сливает UnityYAMLMerge (First-Run.ps1 настраивает драйвер)
+*.unity merge=unityyamlmerge eol=lf
+*.prefab merge=unityyamlmerge eol=lf
+*.asset merge=unityyamlmerge eol=lf
+*.mat merge=unityyamlmerge eol=lf
+*.anim merge=unityyamlmerge eol=lf
+*.controller merge=unityyamlmerge eol=lf
+*.meta text eol=lf
+*.asmdef text eol=lf
+*.inputactions text eol=lf
+*.shader text eol=lf
+*.ps1 text eol=lf
+*.cmd text eol=crlf

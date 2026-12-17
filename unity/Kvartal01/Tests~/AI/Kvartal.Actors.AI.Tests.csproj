@@ -13,6 +13,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Kvartal/Actors/AI/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Contracts/**/*.cs" />
     <Compile Include="*.cs" />
     <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" LinkBase="golden" />
   </ItemGroup>
