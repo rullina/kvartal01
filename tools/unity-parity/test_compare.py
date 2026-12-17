@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Проверка compare.py на синтетических кадрах: python3 tools/unity-parity/test_compare.py
+Нужен ImageMagick. Игры не запускает."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def png(path, color, spot=None):
+    cmd = ["convert", "-size", "1024x576", "xc:%s" % color]
+    if spot:
+        cmd += ["-fill", spot, "-draw", "rectangle 0,0 511,575"]
+    subprocess.run(cmd + [path], check=True)
+
+
+class CompareTest(unittest.TestCase):
+    def run_compare(self, g_color, u_color, u_spot=None, missing=False):
+        tmp = tempfile.mkdtemp()
+        gd, ud, out = (os.path.join(tmp, n) for n in ("g", "u", "out"))
+        os.makedirs(gd)
+        os.makedirs(ud)
+        png(os.path.join(gd, "room_203.png"), g_color)
+        if not missing:
+            png(os.path.join(ud, "room_203.png"), u_color, u_spot)
+        with open(os.path.join(gd, "metrics.json"), "w") as f:
+            json.dump({"godot": "4.6.2", "points": [{"id": "room_203", "ms": 10.0, "draws": 100, "prims": 5000}]}, f)
+        with open(os.path.join(ud, "metrics.json"), "w") as f:
+            json.dump({"unity": "6000.3.30f1", "points": [{"id": "room_203", "ms": 12.0, "draws": 120, "prims": 4000}]}, f)
+        r = subprocess.run([sys.executable, "-I", os.path.join(HERE, "compare.py"), "--godot", gd, "--unity", ud,
+                            "--out", out], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with open(os.path.join(out, "report.json")) as f:
+            rep = json.load(f)
+        with open(os.path.join(out, "comment.md"), encoding="utf-8") as f:
+            md = f.read()
+        return rep[0], md, out
+
+    def test_identical(self):
+        item, md, out = self.run_compare("gray50", "gray50")
+        self.assertEqual(item["diff_pct"], 0.0)
+        self.assertEqual(item["status"], "в пороге")
+        self.assertTrue(os.path.isfile(os.path.join(out, "room_203_pair.jpg")))
+        self.assertIn("<!-- kvartal-parity -->", md)
+        self.assertIn("draws 100 → 120 (+20%)", md)
+
+    def test_half_changed_and_dark(self):
+        item, _, _ = self.run_compare("gray50", "gray50", "black")
+        self.assertAlmostEqual(item["diff_pct"], 50.0, delta=1.0)
+        self.assertEqual(item["status"], "расходится")
+
+    def test_missing_unity(self):
+        item, md, _ = self.run_compare("gray50", "gray50", missing=True)
+        self.assertIn("нет Unity-кадра", item["status"])
+        self.assertIn("нет пары", md)
+
+
+if __name__ == "__main__":
+    unittest.main()
