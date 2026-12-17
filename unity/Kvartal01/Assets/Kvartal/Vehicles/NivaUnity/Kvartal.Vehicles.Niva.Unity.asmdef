@@ -1,0 +1,17 @@
+{
+    "name": "Kvartal.Vehicles.Niva.Unity",
+    "rootNamespace": "Kvartal.Vehicles.Niva.UnityAdapters",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.Vehicles.Niva"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
