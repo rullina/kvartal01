@@ -61,7 +61,7 @@ Shader "Kvartal/Env/Sky"
                 f = f * f * (3.0 - 2.0 * f);
                 return lerp(lerp(h1(i), h1(i + float2(1, 0)), f.x), lerp(h1(i + float2(0, 1)), h1(i + 1.0), f.x), f.y);
             }
-            float3 lin(float3 c) { return pow(c, float3(2.2, 2.2, 2.2)); }
+            float3 lin(float3 c) { return pow(max(c, 0.0), float3(2.2, 2.2, 2.2)); }
 
             half4 frag(Varyings IN) : SV_Target
             {

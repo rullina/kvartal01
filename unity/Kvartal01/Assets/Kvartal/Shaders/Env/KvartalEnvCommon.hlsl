@@ -37,7 +37,7 @@ float k_fbm(float2 p)
     return a;
 }
 
-float3 k_srgb(float3 c) { return pow(c, float3(2.2, 2.2, 2.2)); }
+float3 k_srgb(float3 c) { return pow(max(c, 0.0), float3(2.2, 2.2, 2.2)); }
 
 // Круги от капель на луже: наклон нормали (xy).
 float2 k_ripples(float2 p, float t)
