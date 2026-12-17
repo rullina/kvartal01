@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.AI.Tests
 {
@@ -18,9 +19,9 @@ namespace Kvartal.Actors.AI.Tests
         static FakeMap Map()
         {
             var m = new FakeMap();
-            m.Markers["CrowdCenter"] = new V3(100, 0, 100);
-            m.Markers["Breach"] = new V3(100, 0, 130);
-            m.Markers["BackDoor"] = new V3(80, 0, 95);
+            m.Markers["CrowdCenter"] = new Vec3(100, 0, 100);
+            m.Markers["Breach"] = new Vec3(100, 0, 130);
+            m.Markers["BackDoor"] = new Vec3(80, 0, 95);
             return m;
         }
 
@@ -60,7 +61,7 @@ namespace Kvartal.Actors.AI.Tests
             // без маркеров центр в нуле, пролома и двери нет
             var c2 = Make(new XorShiftRandom(5), out _);
             c2.Setup(null, 3, 1);
-            t.Check(!c2.HasBreach && !c2.HasDoor && c2.Center.Equals(V3.Zero), "без маркеров: центр (0,0,0), ни пролома, ни двери");
+            t.Check(!c2.HasBreach && !c2.HasDoor && c2.Center.Equals(Vec3.Zero), "без маркеров: центр (0,0,0), ни пролома, ни двери");
         }
 
         static void PanicAndRunners(TestContext t)
@@ -72,8 +73,8 @@ namespace Kvartal.Actors.AI.Tests
             c.PanicStarted += () => panics++;
             c.Step(Dt);
             t.Check(!c.Panicking && sp.Made.Count == 10, "до паники ничего не происходит");
-            c.StartPanic(new V3(95, 0, 70));
-            c.StartPanic(new V3(0, 0, 0)); // повторная паника ничего не перезапускает
+            c.StartPanic(new Vec3(95, 0, 70));
+            c.StartPanic(new Vec3(0, 0, 0)); // повторная паника ничего не перезапускает
             t.Check(panics == 1 && c.Panicking, "паника начинается один раз");
             foreach (var a in sp.Made) t.Check(a.Flee, "все побежали");
             t.Check(c.NextRunner == 0.8, "первый беглец через 0,8 с");
@@ -113,8 +114,8 @@ namespace Kvartal.Actors.AI.Tests
             var c = Make(rng, out var sp, new FakeBed());
             c.Setup(Map(), 4, 0);
             var a = sp.Made[0];
-            a.Place(new V3(100, 0, 125), 0f); // у самого пролома, снаружи пролома дальше по оси
-            c.StartPanic(new V3(95, 0, 70));
+            a.Place(new Vec3(100, 0, 125), 0f); // у самого пролома, снаружи пролома дальше по оси
+            c.StartPanic(new Vec3(95, 0, 70));
             for (int i = 0; i < 80; i++) c.Step(Dt);
             c.OpenBreach();
             t.Check(c.BreachOpen, "пролом открыт");
@@ -122,13 +123,13 @@ namespace Kvartal.Actors.AI.Tests
             t.Near(a.GoalPos.Z, 129.0, 1e-3, "до прохода цель — на метр перед проломом");
             t.Check(Math.Abs(a.GoalPos.X - 100f) <= 0.81f, "полоса не шире ±0,8 м");
             // прошёл: ближе 2,2 м к пролому -> цель за забором на 30 м
-            a.Place(new V3(100, 0, 129), 0f);
+            a.Place(new Vec3(100, 0, 129), 0f);
             c.Step(Dt);
             t.Near(a.GoalPos.Z, 160.0, 1e-3, "прошёл пролом: цель на 30 м дальше");
             // дальше 24 м: считается убежавшим, удаляется
             int escaped = 0;
             c.Escaped += x => escaped++;
-            a.Place(new V3(100, 0, 160), 0f);
+            a.Place(new Vec3(100, 0, 160), 0f);
             c.Step(Dt);
             t.Check(escaped == 1 && a.Freed && !c.People.Contains(a), "убежал за 24 м: событие, удалён, из списка убран");
             // упавшие и мёртвые не двигаются
@@ -144,19 +145,19 @@ namespace Kvartal.Actors.AI.Tests
             var rng = new XorShiftRandom(3);
             var c = Make(rng, out var sp, new FakeBed());
             c.Setup(Map(), 3, 0);
-            c.OnShot("pistol", new V3(100, 0, 100), new V3(0, 0, -1));
+            c.OnShot("pistol", new Vec3(100, 0, 100), new Vec3(0, 0, -1));
             t.Check(!c.Panicking, "пистолет не пугает");
-            c.OnShot("rifle", new V3(300, 0, 100), new V3(0, 0, -1));
+            c.OnShot("rifle", new Vec3(300, 0, 100), new Vec3(0, 0, -1));
             t.Check(!c.Panicking, "выстрел дальше 55 м не пугает");
-            c.OnShot("mg", new V3(100, 0, 150), new V3(0, 0, -1));
+            c.OnShot("mg", new Vec3(100, 0, 150), new Vec3(0, 0, -1));
             t.Check(c.Panicking, "пулемёт ближе 55 м пугает");
             // разбег от стрелка: без игрока точка = позиция - нормаль скорости * 40
             var c2 = Make(new XorShiftRandom(3), out var sp2, new FakeBed());
             c2.Setup(Map(), 3, 0);
-            c2.OnShot("rifle", new V3(100, 0, 150), new V3(0, 0, -2));
+            c2.OnShot("rifle", new Vec3(100, 0, 150), new Vec3(0, 0, -2));
             // шумит только факт паники и подсчёт; стрелок = (100, 0, 150) - (0,0,-1)*40 = (100, 0, 190)
             t.Check(c2.Panicking, "винтовка пугает");
-            var pl = new FakeTarget { Pos = new V3(1, 0, 2) };
+            var pl = new FakeTarget { Pos = new Vec3(1, 0, 2) };
             var c3 = Make(new XorShiftRandom(3), out _, new FakeBed());
             c3.FindPlayer = () => pl;
             c3.Setup(Map(), 3, 0);
@@ -170,7 +171,7 @@ namespace Kvartal.Actors.AI.Tests
             var rng = new XorShiftRandom(8);
             var c = Make(rng, out var sp, bed);
             c.Setup(Map(), 12, 0);
-            c.StartPanic(new V3(95, 0, 70));
+            c.StartPanic(new Vec3(95, 0, 70));
             c.Step(Dt);
             // 12 бегущих: цель lerp(-22, -6, min(1, 12/10)) = -6; уходит от -60 со скоростью 20 дБ/с
             t.Near(c.BedDb, -60.0 + 20.0 * Dt, 1e-6, "гул нарастает на 20 дБ в секунду");
@@ -189,7 +190,7 @@ namespace Kvartal.Actors.AI.Tests
             var c = Make(rng, out var sp, new FakeBed());
             c.Setup(Map(), 1, 0);
             var a = sp.Made[0];
-            c.StartPanic(new V3(95, 0, 70));
+            c.StartPanic(new Vec3(95, 0, 70));
             for (int i = 0; i < 90; i++) c.Step(Dt);
             c.OpenBreach();
             int d0 = rng.Draws;

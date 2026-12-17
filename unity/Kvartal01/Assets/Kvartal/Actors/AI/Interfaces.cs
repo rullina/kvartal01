@@ -1,11 +1,12 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.AI
 {
     /// <summary>Цель, по которой целится ИИ (игрок). В Godot это Node3D из группы "player".</summary>
     public interface IAimTarget
     {
-        V3 Position { get; }
+        Vec3 Position { get; }
     }
 
     /// <summary>Что ИИ полиции требует от бойца. Godot: scripts/actors/actor.gd.</summary>
@@ -22,24 +23,14 @@ namespace Kvartal.Actors.AI
         bool HasGoal { get; }
         /// <summary>"police" или "swat".</summary>
         string Kind { get; }
-        V3 Position { get; set; }
+        Vec3 Position { get; set; }
         bool CrouchWanted { get; set; }
         void AimAt(IAimTarget target, bool hold);
         void ShootAt(IAimTarget target);
         /// <summary>Бежать в точку и присесть по прибытии (actor.take_cover).</summary>
-        void TakeCover(V3 position);
+        void TakeCover(Vec3 position);
         /// <summary>Боец поднялся после падения (сигнал got_up). Адаптер вызывает NotifyGotUp у ИИ.</summary>
         event Action GotUp;
-    }
-
-    /// <summary>Укрытие: узел группы "cover". Godot: Node3D с метой cover_radius.</summary>
-    public interface ICoverPoint
-    {
-        V3 Position { get; }
-        /// <summary>get_meta("cover_radius", 0.9).</summary>
-        float Radius { get; }
-        /// <summary>Узел жив, не помечен на удаление и всё ещё в группе "cover" (WorldBreaker убирает объект из группы сразу).</summary>
-        bool IsValid { get; }
     }
 
     /// <summary>Прямая видимость для очереди: луч от груди бойца до точки прицеливания по слою мира.</summary>
@@ -52,7 +43,7 @@ namespace Kvartal.Actors.AI
     /// <summary>Маркеры карты по имени (find_child), например PoliceEntry, SwatStop1, CrowdCenter.</summary>
     public interface IMapMarkers
     {
-        bool TryFind(string name, out V3 position);
+        bool TryFind(string name, out Vec3 position);
     }
 
     /// <summary>Выдаёт бойца нужного вида (в Godot ActorPool.take).</summary>
@@ -70,12 +61,12 @@ namespace Kvartal.Actors.AI
         bool HasGoal { get; }
         /// <summary>state == "idle".</summary>
         bool IsIdle { get; }
-        V3 Position { get; }
+        Vec3 Position { get; }
         bool Fleeing { get; set; }
         /// <summary>Поставить на землю и повернуть (global_position, yaw, rotation.y).</summary>
-        void Place(V3 position, float yaw);
-        void Panic(V3 from);
-        void RunTo(V3 position);
+        void Place(Vec3 position, float yaw);
+        void Panic(Vec3 from);
+        void RunTo(Vec3 position);
         /// <summary>queue_free(): убрать из мира.</summary>
         void Free();
     }
