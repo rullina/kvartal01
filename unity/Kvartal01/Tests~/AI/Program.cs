@@ -10,7 +10,7 @@ namespace Kvartal.Actors.AI.Tests
             PoliceTests.Run(t);
             CrowdTests.Run(t);
             GoldenTests.Run(t, args);
-            Console.WriteLine("[ai_cs] failures=" + t.Failures);
+            Console.WriteLine("[ai_cs] checks=" + t.Checks + " failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }
     }
@@ -18,9 +18,11 @@ namespace Kvartal.Actors.AI.Tests
     public sealed class TestContext
     {
         public int Failures;
+        public int Checks;
 
         public void Check(bool ok, string label)
         {
+            Checks++;
             if (ok) return;
             Failures++;
             Console.Error.WriteLine("[check] FAIL " + label);
