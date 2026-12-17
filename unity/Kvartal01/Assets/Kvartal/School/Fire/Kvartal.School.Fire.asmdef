@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.School.Fire",
+    "rootNamespace": "Kvartal.School.Fire",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
