@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "source": "scripts/actors/actor.gd",
+  "bones": [
+    {"bone": "Bip01 Pelvis", "connectedBone": "", "endBone": "", "massKg": 11.0, "profile": "none"},
+    {"bone": "Bip01 Spine", "connectedBone": "Bip01 Pelvis", "endBone": "Bip01 Spine2", "massKg": 10.0, "profile": "spine"},
+    {"bone": "Bip01 Spine2", "connectedBone": "Bip01 Spine", "endBone": "Bip01 Neck", "massKg": 13.0, "profile": "spine"},
+    {"bone": "Bip01 Head", "connectedBone": "Bip01 Spine2", "endBone": "", "massKg": 5.0, "profile": "neck"},
+    {"bone": "Bip01 L UpperArm", "connectedBone": "Bip01 Spine2", "endBone": "Bip01 L Forearm", "massKg": 2.5, "profile": "shoulder"},
+    {"bone": "Bip01 R UpperArm", "connectedBone": "Bip01 Spine2", "endBone": "Bip01 R Forearm", "massKg": 2.5, "profile": "shoulder"},
+    {"bone": "Bip01 L Forearm", "connectedBone": "Bip01 L UpperArm", "endBone": "Bip01 L Hand", "massKg": 1.6, "profile": "elbow"},
+    {"bone": "Bip01 R Forearm", "connectedBone": "Bip01 R UpperArm", "endBone": "Bip01 R Hand", "massKg": 1.6, "profile": "elbow"},
+    {"bone": "Bip01 L Thigh", "connectedBone": "Bip01 Spine", "endBone": "Bip01 L Calf", "massKg": 8.0, "profile": "hip"},
+    {"bone": "Bip01 R Thigh", "connectedBone": "Bip01 Spine", "endBone": "Bip01 R Calf", "massKg": 8.0, "profile": "hip"},
+    {"bone": "Bip01 L Calf", "connectedBone": "Bip01 L Thigh", "endBone": "Bip01 L Foot", "massKg": 4.0, "profile": "knee"},
+    {"bone": "Bip01 R Calf", "connectedBone": "Bip01 R Thigh", "endBone": "Bip01 R Foot", "massKg": 4.0, "profile": "knee"},
+    {"bone": "Bip01 L Foot", "connectedBone": "Bip01 L Calf", "endBone": "Bip01 L Toe0", "massKg": 1.0, "profile": "ankle"},
+    {"bone": "Bip01 R Foot", "connectedBone": "Bip01 R Calf", "endBone": "Bip01 R Toe0", "massKg": 1.0, "profile": "ankle"}
+  ],
+  "profiles": [
+    {"name": "none", "godotType": "none"},
+    {"name": "spine", "godotType": "cone", "godotPrimaryAxis": "X", "godotSecondaryAxis": "Y", "angularXMotion": "Limited", "angularYMotion": "Limited", "angularZMotion": "Limited", "lowAngularXLimitDeg": -15.0, "highAngularXLimitDeg": 15.0, "angularYLimitDeg": 22.0, "angularZLimitDeg": 22.0},
+    {"name": "neck", "godotType": "cone", "godotPrimaryAxis": "X", "godotSecondaryAxis": "Y", "angularXMotion": "Limited", "angularYMotion": "Limited", "angularZMotion": "Limited", "lowAngularXLimitDeg": -35.0, "highAngularXLimitDeg": 35.0, "angularYLimitDeg": 40.0, "angularZLimitDeg": 40.0},
+    {"name": "shoulder", "godotType": "cone", "godotPrimaryAxis": "X", "godotSecondaryAxis": "Y", "angularXMotion": "Limited", "angularYMotion": "Limited", "angularZMotion": "Limited", "lowAngularXLimitDeg": -50.0, "highAngularXLimitDeg": 50.0, "angularYLimitDeg": 80.0, "angularZLimitDeg": 80.0},
+    {"name": "elbow", "godotType": "hinge", "godotPrimaryAxis": "Z", "godotSecondaryAxis": "X", "angularXMotion": "Limited", "angularYMotion": "Locked", "angularZMotion": "Locked", "lowAngularXLimitDeg": -2.0, "highAngularXLimitDeg": 140.0, "angularYLimitDeg": 0.0, "angularZLimitDeg": 0.0},
+    {"name": "hip", "godotType": "cone", "godotPrimaryAxis": "X", "godotSecondaryAxis": "Y", "angularXMotion": "Limited", "angularYMotion": "Limited", "angularZMotion": "Limited", "lowAngularXLimitDeg": -25.0, "highAngularXLimitDeg": 25.0, "angularYLimitDeg": 65.0, "angularZLimitDeg": 65.0},
+    {"name": "knee", "godotType": "hinge", "godotPrimaryAxis": "Z", "godotSecondaryAxis": "X", "angularXMotion": "Limited", "angularYMotion": "Locked", "angularZMotion": "Locked", "lowAngularXLimitDeg": -135.0, "highAngularXLimitDeg": 2.0, "angularYLimitDeg": 0.0, "angularZLimitDeg": 0.0},
+    {"name": "ankle", "godotType": "cone", "godotPrimaryAxis": "X", "godotSecondaryAxis": "Y", "angularXMotion": "Limited", "angularYMotion": "Limited", "angularZMotion": "Limited", "lowAngularXLimitDeg": -10.0, "highAngularXLimitDeg": 10.0, "angularYLimitDeg": 25.0, "angularZLimitDeg": 25.0}
+  ]
+}
