@@ -3,6 +3,22 @@
 Код здесь не зависит от `UnityEngine` и проверяется командой `dotnet test` без запуска Unity. Папка скрыта от Godot (`.gdignore`).
 Не путать с `tools/unity203/`: там проект Unity для комнаты 203 (Codex).
 
+## Kvartal.Contracts (U-00a, общие контракты)
+
+`unity/Kvartal01/Assets/Kvartal/Contracts/`: `Vec3`, интерфейсы попаданий и урона, шина `GameEvents`, фасады `Services.Sfx/Ballistics/Settings/Objectives`, карта слоёв Godot→Unity. Описание: [docs/unity/contracts.md](../docs/unity/contracts.md), слои: [docs/unity/layers.md](../docs/unity/layers.md).
+
+```
+cd unity/Kvartal01/Tests~/Contracts && dotnet test
+```
+
+## Stubs~ (U-00b, заглушки UnityEngine)
+
+`unity/Stubs~/UnityEngine` (минимальные `UnityEngine`/`UnityEditor`) и `unity/Stubs~/AdapterCheck` (адаптеры собираются и проверяются без Unity). Что умеют и не умеют: [unity/Stubs~/README.md](Stubs~/README.md).
+
+```
+cd unity/Stubs~/AdapterCheck && dotnet test
+```
+
 ## Kvartal.Story (задачи U-80 и логика субтитров из U-13)
 
 Порт `scripts/story/cutscenes/{timeline,overlay,skip_hold}.gd` и `Yarik.say` из `scripts/story/yarik.gd`. Целевая сборка `netstandard2.1`, C# 9 (подходит Unity 6).
@@ -112,6 +128,42 @@ sh tools/unity-doors/export_vectors.sh   # перевыгрузить векто
 cd unity/Kvartal01/Tests~/Destruction && dotnet test
 ```
 
+## Kvartal.World.District (U-20, данные района и случайные числа)
+
+Каталог `unity/Kvartal01/Assets/Kvartal/World/District/` (`asmdef` без движка), тесты `unity/Kvartal01/Tests~/District/`. Это **данные** района из `scripts/district/{blocks_data,house_colors}.gd` и выбор цветов домов; геометрия района (земля, дорога, стадион, фонари, деревья) остаётся в U-20 дальше.
+
+| Файл | Что |
+|---|---|
+| `DistrictBlocksData.cs` | 132 дома в порядке `BLOCKS` с цветами стены и крыши. **Создаётся Godot-скриптом**, руками не править |
+| `Data/district_data.json` | Та же таблица, ряд `rnd()` района (сид 5245) и эталон от настоящего `district.gd`: состояние генератора после каждого этапа построения и выбор цветов каждого дома |
+| `DistrictRng` | `rnd()`/`range_f`/`pick` района: линейный конгруэнтный генератор `s = (s·1664525 + 1013904223) & 0xffffffff`. Не генератор Godot, поэтому воспроизводится точно |
+| `HousePlanner` | Порт выбора цветов `house()`/`_houses()` с точным расходом чисел (3 на обычный дом; панельный: 4 и по одному на перила каждого балкона) |
+| `DistrictStages` | Порядок этапов `_ready()` района, от него зависят все цвета |
+
+**Порядок и числа не должны меняться.** `district.gd` пишет `rng_marks` (состояние после каждого этапа) и `house_log` (по дому). Если кто-то вставит или уберёт вызов `rnd()` или поменяет порядок `BLOCKS`/этапов, Godot-проверка и тесты C# падают.
+
+Обновить файлы после правки данных или района (нужны Godot 4.6.2 и импортированный проект):
+```
+godot --headless --path . -s tools/unity-export/district/export_district.gd -- --write
+```
+Проверка в Godot (CI, `tools/ci-smoke.sh`): `... -- --check` (`--data-only` без построения района). Проверка C#:
+```
+cd unity/Kvartal01/Tests~/District && dotnet test
+```
+Не сделано: геометрия домов и района в Unity, адаптер, замеры. Состояние `rnd()` после этапов `poles`…`roof_props` зависит от того, загрузились ли модели машин (`assets_ok`): эталон снят на импортированном проекте.
+
 ## Yarik (U-82)
 
 Порт `yarik_actions.gd`, `yarik_leader.gd`, `yarik_lid.gd` в `Kvartal.Story/Yarik/`: корутины, действия, ведущий по маршруту, щит люка. Описание, интерфейсы для адаптера и что не портировано: [`docs/unity/yarik-port.md`](../docs/unity/yarik-port.md). Сверка с Godot по золотой трассе `tests/golden/yarik_golden.json`; пересоздать: `godot --headless --fixed-fps 60 --path . res://tests/yarik_trace.tscn -- --out=tests/golden`. Unity не запускалось.
+
+## Повреждения Нивы (U-52)
+
+Порт `damage.gd`, `effects.gd` и креплений фар и номеров в `Kvartal01/Assets/Kvartal/Vehicles/Niva/`. Описание, интерфейсы для адаптера и что не сделано: [`docs/unity/niva-damage-port.md`](../docs/unity/niva-damage-port.md). Проверка: `cd unity/Kvartal01/Tests~/Niva && dotnet run -c Release`. Эталон: `godot --headless --fixed-fps 60 --path . res://tests/niva_damage_trace.tscn -- --out=unity/Kvartal01/Tests~/Niva/golden`. Unity не запускалось.
+## Kvartal.Weapons (задача U-40)
+
+Логика оружия игрока: `scripts/weapons/{weapon,ammo,ak,pm,mg,rifle,rpg}.gd` без моделей, рук, частиц и звука. Код в `unity/Kvartal01/Assets/Kvartal/Weapons/`, тесты в `unity/tests/Kvartal.Weapons.Tests`, векторы Godot в `tests/vectors/weapons.json`. Описание: [docs/unity/weapons-port.md](../docs/unity/weapons-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Weapons.Tests
+godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn      # сверка векторов в игре
+```

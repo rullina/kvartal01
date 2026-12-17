@@ -1,0 +1,122 @@
+{
+ "files": 45,
+ "methods": [
+  {
+   "calls": 1,
+   "files": 1,
+   "name": "_echo_tail"
+  },
+  {
+   "calls": 4,
+   "files": 2,
+   "name": "attach"
+  },
+  {
+   "calls": 2,
+   "files": 1,
+   "name": "child_entered_tree"
+  },
+  {
+   "calls": 4,
+   "files": 3,
+   "name": "concussion"
+  },
+  {
+   "calls": 2,
+   "files": 1,
+   "name": "crowd_panic"
+  },
+  {
+   "calls": 4,
+   "files": 2,
+   "name": "explosion"
+  },
+  {
+   "calls": 8,
+   "files": 7,
+   "name": "get_stream"
+  },
+  {
+   "calls": 2,
+   "files": 2,
+   "name": "heli"
+  },
+  {
+   "calls": 1,
+   "files": 1,
+   "name": "hit_confirm"
+  },
+  {
+   "calls": 1,
+   "files": 1,
+   "name": "hurt"
+  },
+  {
+   "calls": 3,
+   "files": 2,
+   "name": "impact"
+  },
+  {
+   "calls": 30,
+   "files": 13,
+   "name": "play"
+  },
+  {
+   "calls": 42,
+   "files": 21,
+   "name": "play_at"
+  },
+  {
+   "calls": 3,
+   "files": 3,
+   "name": "reset_scene"
+  },
+  {
+   "calls": 1,
+   "files": 1,
+   "name": "scream_at"
+  },
+  {
+   "calls": 9,
+   "files": 4,
+   "name": "set_rain"
+  },
+  {
+   "calls": 7,
+   "files": 3,
+   "name": "set_wind"
+  },
+  {
+   "calls": 14,
+   "files": 7,
+   "name": "shot"
+  },
+  {
+   "calls": 5,
+   "files": 1,
+   "name": "streams"
+  },
+  {
+   "calls": 1,
+   "files": 1,
+   "name": "vehicle"
+  },
+  {
+   "calls": 1,
+   "files": 1,
+   "name": "voice"
+  },
+  {
+   "calls": 1,
+   "files": 1,
+   "name": "voice_count"
+  },
+  {
+   "calls": 3,
+   "files": 2,
+   "name": "whiz"
+  }
+ ],
+ "note": "Обращения Sfx.* в scripts/ и tests/ (без комментариев). Создано tools/unity-sound/sfx_usage.py.",
+ "total_calls": 149
+}

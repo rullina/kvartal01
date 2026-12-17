@@ -1,0 +1,42 @@
+Godot Engine v4.6.2.stable.official.71f334935 - https://godotengine.org
+
+[sfx] загружено звуков: 77, шин: 27
+Reconstructed boxes 356, straight=true
+Godot 4.6.2-stable (official) / Jolt Physics
+PASS drop 60 ticks feet=(-5.28, 4.350875, 9.04) vy=0.0000
+PASS TS-03 eye=5.94087
+PASS drop 60 ticks feet=(1.5, 4.350517, 5.0) vy=0.0000
+PASS TS-04 open ghost 105
+PASS TS-04 (1.5, 4.350883, 6.519999) 203 Патриотическое воспитание max|dx|=0.0000
+PASS TS-04 (1.5, 4.350883, 5.0) Коридор 2 этажа max|dx|=0.0000
+PASS drop 60 ticks feet=(1.22, 4.350517, 5.0) vy=0.0000
+PASS TS-04 (1.22, 4.350883, 12.80009) 203 Патриотическое воспитание max|dx|=0.0000
+PASS TS-04 (1.22, 4.350883, 5.000002) Коридор 2 этажа max|dx|=0.0000
+PASS drop 60 ticks feet=(1.5, 4.350517, 5.0) vy=0.0000
+PASS TS-04 (1.5, 4.350883, 12.8001) 203 Патриотическое воспитание max|dx|=0.0000
+PASS TS-04 (1.5, 4.350883, 5.000002) Коридор 2 этажа max|dx|=0.0000
+PASS drop 60 ticks feet=(1.78, 4.350517, 5.0) vy=0.0000
+PASS TS-04 (1.78, 4.350883, 12.80009) 203 Патриотическое воспитание max|dx|=0.0000
+PASS TS-04 (1.78, 4.350883, 5.00001) Коридор 2 этажа max|dx|=0.0000
+PASS drop 60 ticks feet=(1.5, 4.350517, 5.0) vy=0.0000
+PASS TS-04 (1.5, 4.350517, 7.223591) 203 Патриотическое воспитание max|dx|=0.0000
+PASS TS-04 (1.5, 4.350517, 5.0) Коридор 2 этажа max|dx|=0.0000
+Chairs moved: 0
+PASS TS-04 no chair displaced
+PASS drop 60 ticks feet=(1.5, 4.350517, 6.52) vy=0.0000
+PASS TS-05 Door hit=Door gap=0.2950 feet=(1.5, 4.349314, 6.32)
+PASS drop 60 ticks feet=(-2.0, 4.350517, 6.49) vy=0.0000
+PASS TS-05 North hit=North gap=0.2944 feet=(-2.0, 4.346466, 6.374434)
+PASS drop 60 ticks feet=(-6.8, 4.350517, 9.0) vy=0.0000
+PASS TS-05 West hit=West gap=0.2940 feet=(-7.326042, 4.347464, 9.0)
+PASS drop 60 ticks feet=(1.9, 4.350517, 12.85) vy=0.0000
+PASS TS-05 East hit=East gap=0.2937 feet=(2.52627, 4.348041, 12.85)
+PASS drop 60 ticks feet=(-5.5, 4.350517, 12.8) vy=0.0000
+PASS TS-05 South hit=South gap=0.2939 feet=(-5.5, 4.347464, 13.32605)
+PASS drop 60 ticks feet=(-5.45, 4.350517, 7.45) vy=0.0000
+PASS TS-05 Desk hit=Desk gap=0.2944 feet=(-5.054434, 4.348924, 7.45)
+PASS drop 60 ticks feet=(1.8, 4.350517, 8.52) vy=0.0000
+PASS TS-05 Cabinet hit=Cabinet gap=0.2935 feet=(2.03147, 4.349776, 8.52)
+Failures: 0
+WARNING: Jolt Physics job system exceeded the maximum number of jobs. This should not happen. Please report this. Waiting for jobs to become available...
+     at: CreateJob (modules/jolt_physics/spaces/jolt_job_system.cpp:125)
