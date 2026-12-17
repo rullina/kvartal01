@@ -14,21 +14,43 @@ ci_finish() {
 }
 
 init_cases() {
-    verbose=${1:-no}
+    verbose=$1
+    shift
     case_no=0
+    only_case=
+    matched=no
+    if [ "$#" -gt 0 ]; then
+        if [ "$#" -ne 2 ] || [ "$1" != --case ] || [ -z "$2" ]; then
+            echo "Использование: sh $0 [--case НОМЕР]" >&2
+            exit 2
+        fi
+        only_case=$2
+    fi
     if [ -z "${GODOT_CI_DIR:-}" ]; then
         log=$(mktemp)
         trap 'rm -f "$log"' EXIT
     fi
 }
 
+finish_cases() {
+    if [ -n "$only_case" ] && [ "$matched" = no ]; then
+        echo "Нет такого теста. Допустимые номера от 1 до $case_no." >&2
+        exit 2
+    fi
+    echo 'OK'
+}
+
 run_case() {
+    case_no=$((case_no + 1))
+    if [ -n "$only_case" ] && [ "$only_case" != "$case_no" ]; then
+        return 0
+    fi
+    matched=yes
     expected=$1
     shift
     echo ">>> $*"
     set -- godot --headless --fixed-fps 60 --quit-after 4600 "$@"
     if [ -n "${GODOT_CI_DIR:-}" ]; then
-        case_no=$((case_no + 1))
         prefix=$(printf '%s/case-%03d' "$GODOT_CI_DIR" "$case_no")
         log=$prefix.log
         ci_start "$prefix" "$expected" "$@"
@@ -50,6 +72,9 @@ run_case() {
     fi
     if [ -n "${GODOT_CI_DIR:-}" ]; then
         ci_finish "$prefix" "$code" "$result" "$reason"
+    fi
+    if [ -n "$only_case" ]; then
+        echo "Тест $case_no: код Godot $code, проверка $result, ожидалось $expected" >&2
     fi
     if [ "$result" -ne 0 ]; then
         cat "$log"

@@ -27,14 +27,20 @@ jobs:
         run: dotnet test unity/Kvartal01/Tests~/CoreState
       - name: Баллистика и урон (U-12), сверка с Godot
         run: dotnet test unity/tests/Kvartal.Core.Tests
+      - name: Логика оружия (U-40), сверка с Godot
+        run: dotnet test unity/tests/Kvartal.Weapons.Tests
       - name: Пожар и дым (U-24), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
       - name: ИИ полиции и толпы (U-32), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/AI"
       - name: Шасси машины (U-51), цели drive_physics
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
+      - name: Тела, пул и кровь (U-31), правила tests/bodies
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
+      - name: Двери, люк и взаимодействие (U-25), сверка с Godot
+        run: dotnet test unity/Kvartal.Doors.Tests
       - name: Небо и цикл суток (U-21), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
       - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
