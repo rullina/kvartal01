@@ -19,4 +19,5 @@ run_case '[destruction] failures=0' tests/destruction.tscn
 run_case '[bounds] failures=0' tests/bounds.tscn -- --nomouse
 run_case '[district_data] failures=0' --script tools/unity-export/district/export_district.gd -- --check
 run_case '[district_geometry] failures=0' --script tools/unity-export/district/export_geometry.gd -- --check
+run_case '[navigation] failures=0' --script tools/unity-export/navigation/export_navigation.gd -- --check
 finish_cases

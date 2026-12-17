@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.Actors.Navigation",
+    "rootNamespace": "Kvartal.Actors.Navigation",
+    "references": ["Kvartal.Contracts", "Kvartal.Actors.AI"],
+    "noEngineReferences": false
+}

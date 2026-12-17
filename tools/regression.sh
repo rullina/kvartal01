@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/.."
 . tools/ci-common.sh
 print_case_summary() {
-    grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|ballistics_vectors|weapons_vectors|police_vectors|gaps|step_up|footsteps|district_data|district_geometry)\]' "$log" || true
+    grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|ballistics_vectors|weapons_vectors|police_vectors|gaps|step_up|footsteps|district_data|district_geometry|navigation)\]' "$log" || true
     grep -E 'WARNING:|ERROR:' "$log" || true
 }
 init_cases yes "$@"
@@ -61,4 +61,5 @@ run_case 'phase=wave2' -- --give --police --wave2 --stat --quit=1200
 run_case '[story] wave1' -- --give --police --stat --quit=600
 # сборка 20: катсцены нет, после --police сразу идёт wave1, затем wave2 по команде
 run_case '[story] heli2' -- --finale --crash --stat --quit=2650
+run_case '[navigation] failures=0' --script tools/unity-export/navigation/export_navigation.gd -- --check
 finish_cases
