@@ -22,10 +22,10 @@ namespace Kvartal.Story.Yarik.UnityAdapters
 
         public Transform LookTarget { get; set; }
 
-        public UnityYarikBody(Transform root, SpeechService speech = null, IYarikAnimatorSink animatorSink = null)
+        public UnityYarikBody(Transform root, SpeechService speech, IYarikAnimatorSink animatorSink = null)
         {
             _root = root ?? throw new ArgumentNullException(nameof(root));
-            _speech = speech;
+            _speech = speech ?? throw new ArgumentNullException(nameof(speech));
             _animatorSink = animatorSink;
         }
 
@@ -45,12 +45,14 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         public Vec3 PoseR { get; set; }
         public float PoseRK { get; set; }
 
-        public float Talking => _speech != null ? _speech.Talking : 0f;
+        public float Talking => _speech.Talking;
 
         public void Say(string voiceName, string subtitle, float seconds)
         {
-            _speech?.Say(voiceName, subtitle, seconds);
+            _speech.Say(voiceName, subtitle, seconds);
         }
+
+        internal void TickSpeech(float deltaTime) => _speech.Tick(deltaTime);
 
         public void ClearLookTarget()
         {

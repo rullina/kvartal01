@@ -120,6 +120,28 @@ namespace Kvartal.Story.Yarik.Tests
         }
 
         [Fact]
+        public void Director_counts_down_speech_once_per_visual_frame_without_audio()
+        {
+            var speech = new SpeechService(null);
+            string subtitle = "";
+            speech.Spoken += (_, text, _) => subtitle = text;
+            var body = new UnityYarikBody(new Transform(), speech);
+            var director = new YarikDirectorBehaviour();
+            director.Bind(body, null);
+
+            body.Say("hand_over", "Держи!", 1f);
+
+            director.StepFixed(0.25f);
+            director.StepVisual(0f);
+            Assert.Equal(1f, body.Talking);
+            director.StepVisual(0.25f);
+            Assert.Equal(0.75f, body.Talking);
+            director.StepVisual(1f);
+            Assert.Equal(0f, body.Talking);
+            Assert.Equal("Держи!", subtitle);
+        }
+
+        [Fact]
         public void Director_runs_HandOver_attaches_prop_and_grants_item()
         {
             Physics.RaycastHandler = (origin, _, _, _) => (true, new RaycastHit { point = new Vector3(origin.x, 0f, origin.z) });
@@ -242,7 +264,7 @@ namespace Kvartal.Story.Yarik.Tests
             Physics.RaycastHandler = (origin, _, _, _) => (true, new RaycastHit { point = new Vector3(origin.x, 0f, origin.z) });
             var yarikTf = new Transform { position = new Vector3(0f, 0f, 0f) };
             var playerTf = new Transform { position = new Vector3(0f, 0f, 1f) };
-            var body = new UnityYarikBody(yarikTf);
+            var body = new UnityYarikBody(yarikTf, new SpeechService(null));
             var player = new UnityPlayerRef(playerTf);
             var world = new UnityYarikWorld();
             var threats = new UnityThreatRegistry();

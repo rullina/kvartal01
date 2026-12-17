@@ -36,6 +36,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
 
         public void StepVisual(float deltaTime)
         {
+            _body?.TickSpeech(deltaTime);
             _body?.ApplyYawRotation(deltaTime, turnSpeedDegPerSec);
         }
 
