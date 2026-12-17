@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      - name: Общие контракты (U-00a)
+        run: dotnet test unity/Kvartal01/Tests~/Contracts
+      - name: Сборка Unity-адаптеров против заглушек UnityEngine (U-00b)
+        run: dotnet test unity/Stubs~/AdapterCheck
       - run: dotnet test unity/Kvartal.Story.Tests
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
