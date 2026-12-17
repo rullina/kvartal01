@@ -28,7 +28,7 @@ OUT = ROOT / "docs" / "unity" / "status.md"
 REPO = "rullina/kvartal01"
 REPO_URL = "https://github.com/" + REPO
 
-TASK_RE = re.compile(r"U-\d{2}[a-z]?")
+TASK_RE = re.compile(r"(?<![a-z0-9])U-\d{2}[a-z]?(?![a-z0-9])", re.I | re.ASCII)
 STALE_STATUS_RE = re.compile(r"[Чч]ерновик|на проверке|PR открыт|, PR$|PR\s*$")
 NOT_CHECKED_RE = re.compile(r"[Нн]е\s+(?:проверен\w*|проверял\w*|запускал\w*|запуска\w*|сверял\w*)")
 UNITY_PATH_RE = re.compile(r"(?<!docs/)unity/Kvartal[A-Za-z0-9_.~/\-]*")
@@ -68,14 +68,26 @@ def parse_tasks(md):
     return tasks
 
 
+def task_numbers(text):
+    return list(dict.fromkeys("U-" + match[2:].lower() for match in TASK_RE.findall(text)))
+
+
 def entry_tasks(entry):
-    """Номера задач записи: из подписи (label) и id, например «U-71, U-72»."""
-    found = TASK_RE.findall(entry.get("label", "") + " " + entry["id"].upper())
-    out = []
-    for t in found:
-        if t not in out:
-            out.append(t)
-    return out
+    """Номера из подписи и id карточки (u01b-importer или u-01b-importer)."""
+    card_id = re.sub(r"^u(?=\d{2})", "U-", entry["id"], flags=re.I)
+    return task_numbers(entry.get("label", "") + " " + card_id)
+
+
+def table_tasks(numbers, tasks):
+    """Подэтап с собственной строкой использует её. Остальные относятся к известному родителю."""
+    resolved = []
+    for number in numbers:
+        parent = number[:-1]
+        if number not in tasks and number[-1].isalpha() and parent in tasks:
+            number = parent
+        if number not in resolved:
+            resolved.append(number)
+    return resolved
 
 
 def split_verified(text):
@@ -168,7 +180,7 @@ def collect(board, tasks, prs, repo_root=ROOT):
             if "verified" in e or "done" in e:
                 orphans.append(e)
             continue
-        for t in ids:
+        for t in table_tasks(ids, tasks):
             if t in by_task:
                 by_task[t].append(e)
             else:
@@ -176,7 +188,7 @@ def collect(board, tasks, prs, repo_root=ROOT):
     pr_by_num = {p["number"]: p for p in prs["prs"]}
     pr_by_task = {t: [] for t in tasks}
     for p in prs["prs"]:
-        for t in TASK_RE.findall(p["title"]):
+        for t in table_tasks(task_numbers(p["title"]), tasks):
             if t in pr_by_task and p["number"] not in [x["number"] for x in pr_by_task[t]]:
                 pr_by_task[t].append(p)
     rows = []
