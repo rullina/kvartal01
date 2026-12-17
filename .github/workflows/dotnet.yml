@@ -23,7 +23,13 @@ jobs:
         with:
           dotnet-version: "8.0.x"
       - run: dotnet test unity/Kvartal.Story.Tests
+      - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
+        run: dotnet test unity/Kvartal01/Tests~/CoreState
       - name: Баллистика и урон (U-12), сверка с Godot
         run: dotnet test unity/tests/Kvartal.Core.Tests
       - name: Пожар и дым (U-24), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
+      - name: Шасси машины (U-51), цели drive_physics
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
+      - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
+        run: dotnet test unity/Kvartal.SoundDsp.Tests
