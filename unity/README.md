@@ -148,3 +148,13 @@ cd unity/Kvartal01/Tests~/District && dotnet test
 dotnet test unity/tests/Kvartal.Weapons.Tests
 godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn      # сверка векторов в игре
 ```
+
+## Kvartal.Vehicles.Police (задача U-53)
+
+Логика полицейских машин и вертолётов: `scripts/vehicles/{vehicle,heli,heli_hitbox}.gd` без моделей, света, звука и частиц. Код в `unity/Kvartal01/Assets/Kvartal/Vehicles/Police/`, тесты в `unity/tests/Kvartal.Police.Tests`, векторы Godot в `tests/vectors/police.json`. Описание: [docs/unity/police-port.md](../docs/unity/police-port.md).
+
+```
+dotnet test unity/tests/Kvartal.Police.Tests
+godot --headless --fixed-fps 60 --path . tests/police_vectors.tscn      # сверка векторов в игре
+```
+
