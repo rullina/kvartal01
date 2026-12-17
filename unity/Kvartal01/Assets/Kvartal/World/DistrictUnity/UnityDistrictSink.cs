@@ -24,7 +24,7 @@ namespace Kvartal.World.District.UnityAdapters
         public override string ToString() => Mesh + "/" + Mat + (Shadow ? "/shadow" : "/noshadow");
     }
 
-    /// <summary>Чанк экземпляров не более 1023 штук для одного вызова Graphics.RenderMeshInstanced.</summary>
+    /// <summary>Чанк экземпляров для обычного вызова Graphics.RenderMeshInstanced.</summary>
     public sealed class DistrictDrawChunk
     {
         public readonly Matrix4x4[] Matrices;
@@ -43,7 +43,8 @@ namespace Kvartal.World.District.UnityAdapters
     /// <summary>Пакет экземпляров одного меша/материала для передачи в RenderMeshInstanced / MaterialPropertyBlock.</summary>
     public sealed class DistrictInstanceBatch
     {
-        public const int MaxInstancesPerDrawCall = 1023;
+        // При неравномерном масштабе в Unity 6 нужен worldToObject для каждого экземпляра.
+        public const int MaxInstancesPerDrawCall = 511;
 
         public readonly DistrictBatchKey Key;
         public readonly List<Matrix4x4> Matrices = new List<Matrix4x4>();
@@ -64,7 +65,7 @@ namespace Kvartal.World.District.UnityAdapters
             CustomData.Add(DistrictAxes.ToVector4(custom));
         }
 
-        /// <summary>Нарезает пакет на чанки по лимиту Unity (≤ 1023 экземпляра на draw call).</summary>
+        /// <summary>Разбивает пакет на группы до 511 экземпляров для одного вызова отрисовки.</summary>
         public List<DistrictDrawChunk> BuildDrawChunks()
         {
             var chunks = new List<DistrictDrawChunk>();
@@ -126,7 +127,7 @@ namespace Kvartal.World.District.UnityAdapters
 
     /// <summary>
     /// Реализация <see cref="IDistrictSink"/> для Unity 6 (URP):
-    /// группирует экземпляры в <see cref="DistrictInstanceBatch"/> (с нарезкой по 1023), создаёт плоскости земли,
+    /// группирует экземпляры в <see cref="DistrictInstanceBatch"/> (с нарезкой по 511), создаёт плоскости земли,
     /// статические коллайдеры <c>Solid</c>, укрытия <c>Cover</c> с применением <c>CoverMovedZ</c>,
     /// фонари (<see cref="Light"/> Spot/Point + лампочки + коллизия) и узлы для <c>CoverModel</c>/<c>Sign</c>.
     /// </summary>

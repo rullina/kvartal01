@@ -10,11 +10,13 @@
 
 - **`DistrictAxes.cs`** — перевод координат Godot (`-Z`) ↔ Unity (`+Z`), разложение `Xf` в TRS (`Vector3`, `Quaternion`, `Vector3`) и `Matrix4x4`, преобразование углов `YawRadToUnity`, цветов `Rgba` → `Color` и слоя `Kvartal.World` (8).
 - **`UnityDistrictSink.cs`** — реализация `IDistrictSink`:
-  - пакетная группировка экземпляров по `(MeshKind, MatKind, shadow)` в `DistrictInstanceBatch` (матрицы, цвета и `customData` для инстансинга в URP);
+  - пакетная группировка экземпляров по `(MeshKind, MatKind, shadow)` в `DistrictInstanceBatch`. Матрицы, цвета и `customData` разделены на группы до 511 экземпляров для обычного вызова `Graphics.RenderMeshInstanced` с неравномерным масштабом;
   - создание плоскостей земли `GroundPlanes` (с хуком `OnGroundPlaneCreated` для шейдера земли);
   - создание статических коллайдеров `Solid` (центр `y0 + h/2`, поворот `-a`) и укрытий `Cover` с применением `CoverMovedZ` (с учётом смены знака Z);
   - размещение запросов `CoverModel` (скамейка, контейнер), надписей `Signs` и фонарей `Lamps` (`Light` Spot/Point, лампочки `Bulb_*`, коллайдеры опор).
 - **`UnityDistrictBuilderBehaviour.cs`** — `MonoBehaviour` запуска 6 портированных этапов (`ground`, `stadium`, `yard`, `trees`, `cover_props`, `lamps`) по меткам RNG из `district_data.json` и доступа к `DistrictBlocksData.All`.
+
+При подключении к сцене нужно передать метки RNG и планы в `BuildAll`, вызвать отрисовку пакетов и настроить визуалы земли, лампочек, укрытий и надписей.
 
 ## Ограничения проверки
 

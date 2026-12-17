@@ -173,7 +173,7 @@ namespace Kvartal.World.District.Tests
         }
 
         [Fact]
-        public void InstanceBatch_splits_into_1023_chunks_and_sink_spawns_default_model_and_sign_nodes()
+        public void InstanceBatch_splits_into_511_chunks_and_sink_spawns_default_model_and_sign_nodes()
         {
             var sink = new UnityDistrictSink();
             var xf = new Xf(Basis3.Identity, new V3(0, 0, 0));
@@ -182,10 +182,9 @@ namespace Kvartal.World.District.Tests
 
             var batch = sink.Batches[new DistrictBatchKey(MeshKind.Box, MatKind.City, true)];
             var chunks = batch.BuildDrawChunks();
-            Assert.Equal(3, chunks.Count);
-            Assert.Equal(1023, chunks[0].Count);
-            Assert.Equal(1023, chunks[1].Count);
-            Assert.Equal(454, chunks[2].Count);
+            Assert.Equal(5, chunks.Count);
+            Assert.All(chunks.Take(4), chunk => Assert.Equal(511, chunk.Count));
+            Assert.Equal(456, chunks[4].Count);
 
             sink.Cover("Bench_2", 5.0, -3.0, 2.0, 1.0, 0.5, Math.PI * 0.5);
             sink.CoverModel("Bench_2", ModelKind.Container, new V3(0.0, 0.0, -0.5), 0.0);
