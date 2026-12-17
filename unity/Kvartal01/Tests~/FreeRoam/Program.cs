@@ -29,6 +29,14 @@ static class Program
         a.SeatRequested += () => order += "S";
         a.Begin(ArrivalStart.DriveNiva);
         Check(order == "PWS", "--drive-niva");
+        var settings = new Settings();
+        var remap = new FreeRoamArrival(new Route(new Objectives()), new RouteInput());
+        remap.Begin();
+        Check(settings.BindKey(K.Space, K.W), "remap skip");
+        Check(!remap.Key(settings.Code(K.Space), true, false), "old key");
+        Check(remap.Key(settings.Code(K.W), true, false), "new key");
+        remap.Tick(1.65);
+        Check(remap.Phase == ArrivalPhase.Walking && !remap.CanBegin, "automatic after first skip");
         var large = new FreeRoamArrival(new Route(new Objectives()), new RouteInput());
         large.Begin();
         large.Tick(6.925);
@@ -197,8 +205,12 @@ static class Program
         Check(CheckpointStore.Decode(w.Slot).Position == ArrivalFrame.Feet, "capture after spawn");
         int poses = w.Poses;
         var yard = new World(CheckpointStore.Decode(w.Slot));
+        Check(!yard.Arrival.CanBegin, "restore blocks new game");
         yard.Chapter.ContinueGame();
         Check(!yard.Arrival.Entered && yard.Writes == 0 && yard.Poses == 0, "cold yard");
+        s.Room = null;
+        a.Tick(0.01);
+        Check(!a.Entered, "empty sensor");
         s.Room = "вестибюль";
         s.Paused = true;
         a.Tick(10);

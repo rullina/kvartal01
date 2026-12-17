@@ -18,6 +18,7 @@ namespace Kvartal.Story.FreeRoam
         public ArrivalFrame Frame { get; private set; }
         public double Elapsed { get; private set; }
         public bool Entered { get; private set; }
+        public bool CanBegin => Phase == ArrivalPhase.Ready && !route.Restoring();
         public bool ShowHint => Phase == ArrivalPhase.Driving;
         bool Blocked => world.Paused || world.Loading || world.Changing || route.Restoring();
 
@@ -32,7 +33,7 @@ namespace Kvartal.Story.FreeRoam
 
         public void Begin(ArrivalStart start = ArrivalStart.Drive)
         {
-            if (Phase != ArrivalPhase.Ready || route.Restoring())
+            if (!CanBegin)
                 throw new InvalidOperationException("Use Restore for an existing checkpoint.");
             world.Mode = RouteMode.FreeRoam;
             world.Walking = world.Driving = world.ControlsEnabled = false;
@@ -100,6 +101,7 @@ namespace Kvartal.Story.FreeRoam
                     else if (age > 0) Present(ArrivalFrame.Reveal(age));
                 }
             }
+            world.Room ??= ""; // U-10 CanStartRollcall expects a room string.
             route.Tick(world);
         }
 

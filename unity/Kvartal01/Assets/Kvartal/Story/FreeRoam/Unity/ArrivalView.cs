@@ -49,6 +49,7 @@ namespace Kvartal.Story.FreeRoam
 
         public void Begin(ArrivalStart mode = ArrivalStart.Drive)
         {
+            if (Flow == null || !Flow.CanBegin) throw new InvalidOperationException("Bind a new session before Begin.");
             motor = mode == ArrivalStart.Drive;
             host.BeginDrive(motor);
             shot.nearClipPlane = 0.035f;

@@ -5,7 +5,7 @@ managed=${1:?Pass Editor/Data/Managed}
 assets="$(cd "$(dirname "$0")/../../Assets/Kvartal" && pwd)"
 sdk=$(dotnet --list-sdks | sed -nE 's#^(8\.[0-9.]+) \[(.*)\]$#\2/\1#p' | tail -1)
 out=$(mktemp -d)
-trap 'rm -f "$out"/{State,Arrival,View}.dll; rmdir "$out"' EXIT
+trap 'rm -f "$out"/{State,Arrival,View,Tests}.dll; rmdir "$out"' EXIT
 compiler=(dotnet "$sdk/Roslyn/bincore/csc.dll" -nologo -noconfig -nostdlib -target:library -langversion:9 -warnaserror)
 for f in "$sdk"/../../packs/NETStandard.Library.Ref/2.1.0/ref/netstandard2.1/*.dll; do compiler+=("-r:$f"); done
 src="$assets/Story/FreeRoam"
@@ -15,3 +15,8 @@ compiler+=("-r:$out/State.dll")
 while IFS= read -r -d '' f; do compiler+=("-r:$f"); done < <(find "$managed" -name 'UnityEngine.*Module.dll' -print0)
 "${compiler[@]}" -r:"$out/Arrival.dll" -out:"$out/View.dll" "$src"/Unity/*.cs
 echo "PASS State + Arrival + Unity view (Roslyn C# 9, .NET Standard 2.1)"
+if [[ -n ${2:-} ]]; then
+    while IFS= read -r -d '' f; do compiler+=("-r:$f"); done < <(find "$managed" -name 'UnityEditor.*Module.dll' -print0)
+    "${compiler[@]}" -r:"$out/Arrival.dll" -r:"$out/View.dll" -r:"$2" -out:"$out/Tests.dll" "$src"/Unity/Tests/*.cs
+    echo "PASS EditMode test compilation (no execution)"
+fi
