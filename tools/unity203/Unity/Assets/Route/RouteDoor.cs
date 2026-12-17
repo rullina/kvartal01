@@ -25,8 +25,10 @@ namespace Kvartal.Route
 
         public bool CanUse(Vector3 player)
         {
-            return !Moving && Mathf.Abs(player.z - hinge.z) > .36f &&
-                (Direction == 0 || !panel.bounds.ExpandXZ(.29f).Contains(player + Vector3.up));
+            if (Moving) return false;
+            if (Direction==0) return Mathf.Abs(player.z-hinge.z)>.1f;
+            return Mathf.Abs(player.z-hinge.z)>.36f &&
+                !panel.bounds.ExpandXZ(RouteRun.Radius).Contains(player+Vector3.up);
         }
 
         public void Toggle(Vector3 player)
@@ -50,7 +52,8 @@ namespace Kvartal.Route
             var q = Quaternion.Euler(0,-next,0);
             var local = Quaternion.Inverse(q) * (player+Vector3.up-hinge);
             var nearest = new Vector3(Mathf.Clamp(local.x,0,1.16f), Mathf.Clamp(local.y,-1.135f,1.135f),0);
-            if ((local-nearest).sqrMagnitude < .32f*.32f)
+            if ((local-nearest).sqrMagnitude < .32f*.32f &&
+                (Direction==0 || (player.z-hinge.z)*Direction>0))
             {
                 if (Direction == 0)
                 {

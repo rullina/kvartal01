@@ -3,6 +3,7 @@
 set -eu
 cd "$(dirname "$0")"
 test "$(uname -sm)" = "Linux x86_64" || { echo "Use RunRoute.ps1 on Windows" >&2; exit 1; }
+(cd ../../.. && sha256sum --quiet -c tools/unity203/route-check/inputs.sha256)
 mkdir -p .native
 native=.native/libmagicphysx.so
 # NuGet 1.0.0 contains the managed binding only. Pin the matching upstream binary.
