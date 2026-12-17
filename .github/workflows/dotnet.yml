@@ -25,3 +25,5 @@ jobs:
       - run: dotnet test unity/Kvartal.Story.Tests
       - name: Пожар и дым (U-24), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
+      - name: Шасси машины (U-51), цели drive_physics
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
