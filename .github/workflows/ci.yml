@@ -16,53 +16,88 @@ on:
 env:
   GODOT_VERSION: "4.6.2"
 
+permissions:
+  contents: read
+
 jobs:
   smoke:
     name: Импорт и быстрые тесты
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - &checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Godot ${{ env.GODOT_VERSION }}
-        run: |
-          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          sudo install -m755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-          rm godot.zip
+      - &setup
+        name: Godot ${{ env.GODOT_VERSION }}
+        id: setup
+        run: bash tools/ci-stage.sh setup
 
-      # Кэш импорта: полный импорт ассетов занимает 7+ минут, с кэшем — секунды
-      - name: Кэш .godot
+      # Кэш импорта общий с build.yml и shots.yml
+      - &cache
+        name: Кэш .godot
+        id: cache
         uses: actions/cache@v4
         with:
           path: .godot
           key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'project.godot') }}
           restore-keys: godot-import-${{ env.GODOT_VERSION }}-
 
-      - name: Импорт
-        run: godot --headless --path . --import 2>&1 | tee import.log; ! grep -E 'SCRIPT ERROR|Parse Error' import.log
+      - &import
+        name: Импорт
+        id: import
+        run: bash tools/ci-stage.sh import
 
       - name: Быстрые тесты
-        run: sh tools/ci-smoke.sh
+        id: tests
+        run: bash tools/ci-stage.sh smoke
+
+      - &summary
+        name: Диагностика Godot
+        if: always()
+        continue-on-error: true
+        env:
+          SETUP_OUTCOME: ${{ steps.setup.outcome }}
+          CACHE_OUTCOME: ${{ steps.cache.outcome }}
+          IMPORT_OUTCOME: ${{ steps.import.outcome }}
+          TESTS_OUTCOME: ${{ steps.tests.outcome }}
+          FULL: &full ${{ github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full) }}
+        run: |
+          dir="$RUNNER_TEMP/godot-ci"
+          mkdir -p "$dir"
+          if ! python3 tools/ci_report.py "$GITHUB_JOB" "$dir"; then
+            echo "Godot $GODOT_VERSION · $GITHUB_SHA · $GITHUB_JOB — нет отчёта, проверьте checkout и лог задания. Импорт — $IMPORT_OUTCOME, тесты — $TESTS_OUTCOME." > "$dir/report.md"
+          fi
+          cat "$dir/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - &artifact
+        name: Сохранить отчёт
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-ci-${{ github.job }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/godot-ci/report.md
+            ${{ runner.temp }}/godot-ci/report.json
+          retention-days: 7
 
   regression:
     name: Полная регрессия
-    # Только ночью, вручную или после слияния в main — на PR не гоняем, чтобы не ждать час
-    if: github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.full)
+    # Только ночью, вручную с full или после слияния в main.
+    if: *full
     needs: smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 240
     steps:
-      - uses: actions/checkout@v4
-      - name: Godot ${{ env.GODOT_VERSION }}
-        run: |
-          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
-          unzip -q godot.zip
-          sudo install -m755 "Godot_v${GODOT_VERSION}-stable_linux.x86_64" /usr/local/bin/godot
-      - uses: actions/cache@v4
-        with:
-          path: .godot
-          key: godot-import-${{ env.GODOT_VERSION }}-${{ hashFiles('assets/**', 'project.godot') }}
-          restore-keys: godot-import-${{ env.GODOT_VERSION }}-
-      - run: godot --headless --path . --import
-      - run: sh tools/regression.sh
+      - *checkout
+      - *setup
+      - *cache
+      - *import
+      - name: Полная регрессия
+        id: tests
+        run: bash tools/ci-stage.sh regression
+      - *summary
+      - *artifact

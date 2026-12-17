@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Тесты чистой логики Kvartal.Core без Unity: dotnet test unity/tests/Kvartal.Core.Tests -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Исходники лежат в проекте Unity, тут только подключаются; Unity эту папку не видит (вне Assets) -->
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Ballistics/**/*.cs" Link="Core/Ballistics/%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Векторы снимает tests/ballistics_vectors.gd из настоящей игры на Godot -->
+    <None Include="../../../tests/vectors/ballistics.json" Link="vectors/ballistics.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+</Project>

@@ -3,19 +3,8 @@
 # Полный набор — tools/regression.sh (ночью и после слияния в main).
 set -eu
 cd "$(dirname "$0")/.."
-log=$(mktemp)
-trap 'rm -f "$log"' EXIT
-run_case() {
-    expected="$1"
-    shift
-    echo ">>> $*"
-    if ! godot --headless --fixed-fps 60 --quit-after 4600 "$@" >"$log" 2>&1 ||
-        grep -Eq 'SCRIPT ERROR|\[check\] FAIL|Failed to load script|Parse Error' "$log" ||
-        ! grep -Fq "$expected" "$log"; then
-        cat "$log"
-        exit 1
-    fi
-}
+. tools/ci-common.sh
+init_cases no "$@"
 run_case '[preferences] failures=0' tests/preferences.tscn
 run_case '[feedback] failures=0' tests/feedback.tscn -- --nomouse
 run_case '[layout] failures=0' tests/layout.tscn -- --nomouse
@@ -28,4 +17,5 @@ run_case '[school_nav] failures=0' tests/school_nav.tscn
 run_case '[gaps] failures=0' tests/furniture_gaps.tscn
 run_case '[destruction] failures=0' tests/destruction.tscn
 run_case '[bounds] failures=0' tests/bounds.tscn -- --nomouse
-echo 'OK'
+run_case '[district_data] failures=0' --script tools/unity-export/district/export_district.gd -- --check
+finish_cases

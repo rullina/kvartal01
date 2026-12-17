@@ -1,0 +1,433 @@
+{
+ "schema": 1,
+ "source": "static-from-source",
+ "note": "Составлено вручную по tests/shots/*.gd. Для точной выгрузки (в том числе resolve) запустить tools/unity-parity/export_points.sh: результат points.exported.json перекрывает этот файл. Без null: Unity JsonUtility плохо читает null, пустые значения — [] , 0.0 и {}.",
+ "godot_ref": "main bbea9fd",
+ "size": [
+  1024,
+  576
+ ],
+ "godot": {
+  "eye_height": 1.59,
+  "player_fov_v": 62.205299,
+  "free_fov_default": 70.0,
+  "near": 0.05,
+  "far": 1500,
+  "k": "время суток: sky.set_time(k) в sky_cycle.gd, небо заморожено на время снимка"
+ },
+ "unity": {
+  "axis": "S = diag(1, 1, -1): позиции (x, y, -z)",
+  "player_rotation": "Quaternion.Euler(-pitch°, -yaw°, 0) (формат 1 из tools/unity203/FORMAT.md)",
+  "free_rotation": "Quaternion.LookRotation(S·(look_at − pos))",
+  "player_eye": "pos — ноги; камера на pos + (0, 1.59, 0)"
+ },
+ "points": [
+  {
+   "id": "beams_night",
+   "src": "light",
+   "title": "Окна класса, ночь",
+   "k": 0.0,
+   "mode": "player",
+   "pos": [
+    -12.0,
+    4.3999999999999995,
+    8.0
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.0,
+   "look_at": [],
+   "fov": 0.0,
+   "settle": 40,
+   "prep": {},
+   "order": 0
+  },
+  {
+   "id": "beams_morning",
+   "src": "light",
+   "title": "Окна класса, утро",
+   "k": 0.85,
+   "mode": "player",
+   "pos": [
+    -12.0,
+    4.3999999999999995,
+    8.0
+   ],
+   "yaw": 3.141592653589793,
+   "pitch": 0.0,
+   "look_at": [],
+   "fov": 0.0,
+   "settle": 40,
+   "prep": {},
+   "order": 1
+  },
+  {
+   "id": "roof_night",
+   "src": "map",
+   "title": "Крыша, ночь",
+   "k": 0.0,
+   "mode": "player",
+   "pos": [],
+   "yaw": 0.0,
+   "pitch": -0.05,
+   "look_at": [],
+   "fov": 0.0,
+   "settle": 40,
+   "prep": {},
+   "resolve": {
+    "pos": "marker RoofSpawn + (0, 0.05, 0)",
+    "yaw": "atan2(-f.x, -f.z), f = -RoofSpawn.global_basis.z"
+   },
+   "order": 2
+  },
+  {
+   "id": "stadium_night",
+   "src": "map",
+   "title": "Стадион, ночь",
+   "k": 0.0,
+   "mode": "free",
+   "pos": [
+    -2,
+    7.5,
+    -8
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -30,
+    0,
+    -36
+   ],
+   "fov": 70.0,
+   "settle": 40,
+   "prep": {},
+   "order": 3
+  },
+  {
+   "id": "stadium_top_morning",
+   "src": "map",
+   "title": "Стадион сверху, утро",
+   "k": 1.0,
+   "mode": "free",
+   "pos": [
+    -33,
+    45,
+    2
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -33,
+    0,
+    -33
+   ],
+   "fov": 70.0,
+   "settle": 40,
+   "prep": {},
+   "order": 4
+  },
+  {
+   "id": "yard_morning",
+   "src": "map",
+   "title": "Двор, утро",
+   "k": 1.0,
+   "mode": "free",
+   "pos": [
+    30,
+    3.2,
+    31
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -5,
+    4,
+    14
+   ],
+   "fov": 70.0,
+   "settle": 40,
+   "prep": {},
+   "order": 5
+  },
+  {
+   "id": "corridor_night",
+   "src": "school",
+   "title": "Коридор 2 этажа, ночь",
+   "k": 0.0,
+   "mode": "player",
+   "pos": [
+    -20.0,
+    4.3999999999999995,
+    4.0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.0,
+   "look_at": [],
+   "fov": 0.0,
+   "settle": 40,
+   "prep": {},
+   "order": 6
+  },
+  {
+   "id": "corridor_morning",
+   "src": "school",
+   "title": "Коридор 2 этажа, утро",
+   "k": 1.0,
+   "mode": "player",
+   "pos": [
+    -20.0,
+    4.3999999999999995,
+    4.0
+   ],
+   "yaw": -1.5707963267948966,
+   "pitch": 0.0,
+   "look_at": [],
+   "fov": 0.0,
+   "settle": 40,
+   "prep": {},
+   "order": 7
+  },
+  {
+   "id": "room_203",
+   "src": "school",
+   "title": "Кабинет 203",
+   "k": 0.0,
+   "mode": "player",
+   "pos": [
+    -5.28,
+    4.43,
+    9.04
+   ],
+   "yaw": 0.65,
+   "pitch": 0.055,
+   "look_at": [],
+   "fov": 0.0,
+   "settle": 40,
+   "prep": {
+    "id": "school_lights_on",
+    "note": "school.set_lights(1.0): свет в школе включён"
+   },
+   "order": 8
+  },
+  {
+   "id": "entrance_closed",
+   "src": "school",
+   "title": "Главный вход, двери закрыты",
+   "k": 1.0,
+   "mode": "free",
+   "pos": [
+    15.0,
+    1.7,
+    18.0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    15.0,
+    1.4,
+    13.9
+   ],
+   "fov": 60.0,
+   "settle": 40,
+   "prep": {
+    "id": "school_lights_on",
+    "note": "school.set_lights(1.0)"
+   },
+   "order": 9
+  },
+  {
+   "id": "entrance_open",
+   "src": "school",
+   "title": "Главный вход, двери открыты",
+   "k": 1.0,
+   "mode": "free",
+   "pos": [
+    15.0,
+    1.7,
+    18.0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    15.0,
+    1.4,
+    13.9
+   ],
+   "fov": 60.0,
+   "settle": 40,
+   "prep": {
+    "id": "entrance_leaves_open",
+    "note": "school.set_lights(1.0); обе створки у (15, 1.95, 13.9) открыты мгновенно (open_now от точки (15, 1, 18))"
+   },
+   "order": 10
+  },
+  {
+   "id": "yard_heli",
+   "src": "vehicles",
+   "title": "Двор с вертолётом, ночь",
+   "k": 0.0,
+   "mode": "free",
+   "pos": [
+    30,
+    3.2,
+    31
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -5,
+    9,
+    14
+   ],
+   "fov": 70.0,
+   "settle": 60,
+   "prep": {
+    "id": "police_heli_hover",
+    "note": "вертолёт полиции в (-5, 12, 14), неуязвим, без стрельбы, скорость 0, висит на месте"
+   },
+   "order": 11
+  },
+  {
+   "id": "fire_203_floor",
+   "src": "zz_school_fire",
+   "title": "Пожар 203, 8 с: пол и мебель",
+   "k": 0.0,
+   "mode": "free",
+   "pos": [
+    -6.9,
+    6.0,
+    7.2
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -2.4,
+    5.0,
+    9.8
+   ],
+   "fov": 75.0,
+   "settle": 40,
+   "prep": {
+    "id": "fire_burn",
+    "steps": 40,
+    "start_fire": true,
+    "note": "огонь в 203: 40 шагов симуляции по 0,2 с; поджог у центра комнаты (пол+0,6 м), радиус 0,6"
+   },
+   "order": 12
+  },
+  {
+   "id": "fire_203_ceiling",
+   "src": "zz_school_fire",
+   "title": "Пожар 203, 20 с: потолок",
+   "k": 0.0,
+   "mode": "free",
+   "pos": [
+    -6.9,
+    5.7,
+    7.2
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -2.4,
+    7.3,
+    9.8
+   ],
+   "fov": 75.0,
+   "settle": 40,
+   "prep": {
+    "id": "fire_burn",
+    "steps": 60,
+    "start_fire": false,
+    "note": "огонь в 203: 60 шагов симуляции по 0,2 с"
+   },
+   "order": 13
+  },
+  {
+   "id": "fire_203_door",
+   "src": "zz_school_fire",
+   "title": "Пожар 203 из коридора",
+   "k": 0.0,
+   "mode": "free",
+   "pos": [
+    2.2,
+    5.9,
+    3.0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    0.2,
+    5.6,
+    9.8
+   ],
+   "fov": 75.0,
+   "settle": 40,
+   "prep": {
+    "id": "fire_burn",
+    "steps": 5,
+    "start_fire": false,
+    "note": "огонь в 203: 5 шагов симуляции по 0,2 с"
+   },
+   "order": 14
+  },
+  {
+   "id": "fire_window_out",
+   "src": "zz_school_fire",
+   "title": "Пожар 203, язык из окна снаружи, вечер",
+   "k": 0.0,
+   "mode": "free",
+   "pos": [
+    -5.0,
+    3.0,
+    25.0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -5.5,
+    6.4,
+    13.8
+   ],
+   "fov": 65.0,
+   "settle": 40,
+   "prep": {
+    "id": "fire_burn",
+    "steps": 40,
+    "start_fire": false,
+    "note": "огонь в 203: 40 шагов симуляции по 0,2 с; первое окно 203 разбито"
+   },
+   "order": 15
+  },
+  {
+   "id": "fire_203_collapse",
+   "src": "zz_school_fire",
+   "title": "Пожар 203, 45 с: провал пола",
+   "k": 0.0,
+   "mode": "free",
+   "pos": [
+    -6.9,
+    6.0,
+    7.2
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "look_at": [
+    -2.4,
+    4.4,
+    9.8
+   ],
+   "fov": 75.0,
+   "settle": 40,
+   "prep": {
+    "id": "fire_burn",
+    "steps": 80,
+    "start_fire": false,
+    "note": "огонь в 203: 80 шагов симуляции по 0,2 с"
+   },
+   "resolve": {
+    "look_at": "(центр отверстия room_holes[203*].x, 4.4, центр отверстия .y); значение выше — заглушка до прогона prep"
+   },
+   "order": 16
+  }
+ ]
+}

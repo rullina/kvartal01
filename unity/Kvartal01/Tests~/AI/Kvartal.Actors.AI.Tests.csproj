@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Тесты логики ИИ полиции и толпы на dotnet без Unity. Запуск: dotnet run -c Release в этой папке. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <!-- Unity 6 компилирует C# 9: не даём использовать более новое. -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Kvartal.Actors.AI.Tests</RootNamespace>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Actors/AI/**/*.cs" />
+    <Compile Include="*.cs" />
+    <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" LinkBase="golden" />
+  </ItemGroup>
+</Project>

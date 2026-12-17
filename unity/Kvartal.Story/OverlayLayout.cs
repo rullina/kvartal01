@@ -1,0 +1,54 @@
+using System;
+
+namespace Kvartal.Story
+{
+    public readonly struct Rect
+    {
+        public readonly float X, Y, W, H;
+        public Rect(float x, float y, float w, float h) { X = x; Y = y; W = w; H = h; }
+        public override string ToString() => "[" + X + "," + Y + " " + W + "x" + H + "]";
+    }
+
+    /// <summary>
+    /// Раскладка из overlay.gd._draw: масштаб интерфейса, чёрные полосы, плашка субтитра и подсказки.
+    /// Размеры текста (ширину и высоту) передаёт Unity-сторона из TMP: шрифт движка здесь не известен.
+    /// </summary>
+    public static class OverlayLayout
+    {
+        /// <summary>Масштаб интерфейса 0,72..3 от размера окна (база 1280x900).</summary>
+        public static float Unit(float width, float height) =>
+            Math.Max(0.72f, Math.Min(3f, Math.Min(height / 900f, width / 1280f)));
+
+        public static int SmallFont(float unit) => Mathx.RoundI(unit * 19f);
+        public static int NormalFont(float unit) => Mathx.RoundI(26f * unit);
+
+        /// <summary>Максимальная ширина строки субтитра.</summary>
+        public static float SubtitleWrapWidth(float width, float unit) => Math.Min(width * 0.86f, unit * 1030f);
+
+        /// <summary>Высота чёрной полосы в постановочных кадрах (сверху и снизу).</summary>
+        public static float LetterboxHeight(float height) => height * 0.043f;
+
+        /// <summary>Плашка субтитра. textWidth/textHeight: размер перенесённого текста, speakerWidth: ширина имени.</summary>
+        public static Rect SubtitleBox(float width, float height, float unit, float textWidth, float textHeight,
+            float speakerWidth, bool skipVisible)
+        {
+            float h = textHeight + 48f * unit;
+            float margin = Math.Max(68f * unit, skipVisible ? 0f : 66f);
+            float y = height - h - margin;
+            float w = Math.Max(textWidth, speakerWidth) + 50f * unit;
+            return new Rect((width - w) * 0.5f, y, w, h);
+        }
+
+        /// <summary>Плашка подсказки (например, «E — открыть») по центру на 65 % высоты.</summary>
+        public static Rect PromptBox(float width, float height, float unit, float textWidth, float textHeight)
+        {
+            float w = textWidth + 28f * unit;
+            float h = textHeight + 10f * unit;
+            return new Rect(width * 0.5f - w * 0.5f, height * 0.65f - 7f * unit - h * 0.5f, w, h);
+        }
+
+        /// <summary>Плашка «ЦЕЛЬ / ...» слева сверху.</summary>
+        public static Rect ObjectiveBox(float unit, float blockWidth, float blockHeight) =>
+            new Rect(16f, Math.Max(60f, 58f * unit), blockWidth + 24f * unit, blockHeight + 12f * unit);
+    }
+}

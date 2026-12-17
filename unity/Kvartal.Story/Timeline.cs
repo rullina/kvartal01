@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+
+namespace Kvartal.Story
+{
+    /// <summary>
+    /// Порт story/cutscenes/timeline.gd. Один режиссёр на мир: разовые события (At) и непрерывные движения
+    /// (During) идут по общим часам Tick(dt) (в Unity вызывать из FixedUpdate: аналог _physics_process).
+    /// Пропуск выполняет только выход из сцены, без отложенных событий.
+    /// </summary>
+    public sealed class Timeline
+    {
+        sealed class Cue { public float Time; public Action Action; }
+        sealed class Track { public float Start, End; public Action<float> Callback; }
+
+        readonly ITimelineHost _host;
+        readonly ISfx _sfx;
+        readonly SpeechService _speech;
+        readonly List<Cue> _cues = new List<Cue>();
+        readonly List<Track> _tracks = new List<Track>();
+        readonly List<ISoundHandle> _sounds = new List<ISoundHandle>();
+
+        Action _exit;
+        Action _abort;
+        Action _interact;
+        object _before;
+
+        public readonly StoryOverlay Overlay = new StoryOverlay();
+
+        public bool Active { get; private set; }
+        public string SceneId { get; private set; } = "";
+        public float Elapsed { get; private set; }
+        public float Duration { get; private set; }
+
+        /// <summary>id сцены и признак «пропущена».</summary>
+        public event Action<string, bool> Finished;
+
+        public Timeline(ITimelineHost host, ISfx sfx, SpeechService speech)
+        {
+            _host = host ?? throw new ArgumentNullException(nameof(host));
+            _sfx = sfx;
+            _speech = speech ?? throw new ArgumentNullException(nameof(speech));
+            _speech.Spoken += Overlay.Subtitle;
+            Overlay.Skip.Skipped += Skip;
+            Overlay.Skip.Tapped += Use;
+        }
+
+        // ---------- авторские вызовы (до Play) ----------
+
+        /// <summary>При одинаковом времени события идут в авторском порядке.</summary>
+        public void At(float time, Action action)
+        {
+            int index = _cues.Count;
+            while (index > 0 && _cues[index - 1].Time > time) index--;
+            _cues.Insert(index, new Cue { Time = time, Action = action });
+        }
+
+        /// <summary>Аргумент callback: доля движения 0..1. Последнее положение выставляется,
+        /// даже когда за один тик пересечён конец короткого отрезка.</summary>
+        public void During(float start, float end, Action<float> callback)
+        {
+            if (!(end > start)) throw new ArgumentException("end must be greater than start");
+            _tracks.Add(new Track { Start = start, End = end, Callback = callback });
+        }
+
+        public void Shot(float start, float end, Vec3 eye, Vec3 to, Vec3 focus, Vec3 target, float fov)
+        {
+            During(start, end, t =>
+            {
+                float u = Mathx.Smoothstep01(t);
+                Frame(Vec3.Lerp(eye, to, u), Vec3.Lerp(focus, target, u), fov);
+            });
+        }
+
+        public void Frame(Vec3 eye, Vec3 focus, float fov) => _host.SetCamera(eye, focus, fov);
+
+        public void Line(float time, string voice, string text, float seconds) =>
+            At(time, () => _speech.Say(voice, text, seconds));
+
+        public void Sound(float time, string key, float db, Vec3? pos = null) =>
+            At(time, () =>
+            {
+                ISoundHandle source = _sfx?.Play(key, db, pos);
+                if (source != null) _sounds.Add(source);
+            });
+
+        // ---------- запуск ----------
+
+        public void Play(string id, float seconds, Action onEnd, Action onCancel = null)
+        {
+            if (Active) throw new InvalidOperationException("Сцена уже идёт: " + SceneId);
+            if (!(seconds > 0f)) throw new ArgumentOutOfRangeException(nameof(seconds));
+            Active = true;
+            SceneId = id;
+            Duration = seconds;
+            Elapsed = 0f;
+            _exit = onEnd;
+            _abort = onCancel;
+            _before = _host.Begin();
+            Overlay.ClearSubtitle();
+            Overlay.Skip.Show();
+            Sample();
+        }
+
+        /// <summary>Часы сцены. dt — шаг физики; timeScale — масштаб времени игры (для удержания пропуска).</summary>
+        public void Tick(float dt, float timeScale = 1f)
+        {
+            if (!Active) return;
+            Overlay.Skip.Tick(dt, timeScale);
+            if (!Active) return; // пропуск мог завершить сцену
+            Overlay.Tick(dt);
+            Elapsed = Math.Min(Elapsed + dt, Duration);
+            Sample();
+            if (Active && Elapsed >= Duration) Finish(false, false);
+        }
+
+        void Sample()
+        {
+            while (_cues.Count > 0 && _cues[0].Time <= Elapsed)
+            {
+                Action action = _cues[0].Action;
+                _cues.RemoveAt(0);
+                action?.Invoke();
+                if (!Active) return;
+            }
+            foreach (Track track in _tracks.ToArray())
+            {
+                if (!Active) return;
+                if (Elapsed < track.Start) continue;
+                float u = Mathx.InverseLerp(track.Start, track.End, Elapsed);
+                track.Callback(Math.Min(u, 1f));
+            }
+            _tracks.RemoveAll(t => !(Elapsed < t.End));
+        }
+
+        /// <summary>Укоротить ожидание действия, оставив постановку после него (например, прыжок).
+        /// События до time отбрасываются.</summary>
+        public void AdvanceTo(float time)
+        {
+            if (!Active || time <= Elapsed) return;
+            while (_cues.Count > 0 && _cues[0].Time < time) _cues.RemoveAt(0);
+            Elapsed = Math.Min(time, Duration);
+            Sample();
+        }
+
+        // ---------- ввод ----------
+
+        public void Prompt(string text = "", Action callback = null)
+        {
+            Overlay.Prompt = text ?? "";
+            _interact = callback;
+        }
+
+        void Use()
+        {
+            if (Active) _interact?.Invoke();
+        }
+
+        /// <summary>Клавиша. true — событие поглощено. Пробел идёт в удержание пропуска, E в подсказку сцены.</summary>
+        public bool HandleKey(StoryKey key, bool pressed, bool echo)
+        {
+            if (!Active) return false;
+            switch (key)
+            {
+                case StoryKey.Space:
+                    return Overlay.Skip.HandleSpace(pressed, echo);
+                case StoryKey.Interact:
+                    if (pressed && !echo) Use();
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        public void FocusLost() => Overlay.Skip.FocusLost();
+
+        public void Skip()
+        {
+            if (Active) Finish(true, false);
+        }
+
+        public void Cancel()
+        {
+            if (Active) Finish(false, true);
+            Overlay.Objective = "";
+            Overlay.ClearSubtitle();
+        }
+
+        void Finish(bool skipped, bool cancelled)
+        {
+            string id = SceneId;
+            Action onEnd = cancelled ? _abort : _exit;
+            Active = false;
+            _exit = null;
+            _abort = null;
+            _cues.Clear();
+            _tracks.Clear();
+            Prompt();
+            Overlay.Skip.Hide();
+            Overlay.ClearSubtitle();
+            if (skipped || cancelled)
+            {
+                foreach (ISoundHandle source in _sounds) source.Stop();
+            }
+            _sounds.Clear();
+            _speech.Stop();
+            _host.End(_before);
+            _before = null;
+            onEnd?.Invoke();
+            if (!cancelled) Finished?.Invoke(id, skipped);
+        }
+    }
+}
