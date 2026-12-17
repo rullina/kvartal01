@@ -54,7 +54,7 @@ sealed unsafe class PhysXBody : IRouteBody, IDisposable
         material = sdk->CreateMaterialMut(.5f, .5f, 0);
         var plan = new RoutePlan();
         foreach (var b in plan.Solids) Add(b);
-        Add(RoutePlan.Car);
+        foreach (var b in RoutePlan.Car()) Add(b);
         LoadRoom();
         controllers = phys_PxCreateControllerManager(scene, false);
         var capsule = PxCapsuleControllerDesc_new_alloc();

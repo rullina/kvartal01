@@ -7,6 +7,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Unity/Assets/Route/RouteRun.cs" />
+    <Compile Include="../Unity/Assets/Route/Editor/NivaSource.cs" />
+    <Compile Include="../Unity/Assets/Route/Editor/SchoolDetails.cs" />
     <Compile Include="../Unity/Assets/Route/RoutePlan.cs" />
     <Compile Include="../Unity/Assets/Route/RouteWalk.cs" />
     <Compile Include="../Unity/Assets/Route/RouteSave.cs" />

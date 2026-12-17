@@ -27,7 +27,12 @@ namespace Kvartal.Route
         public const float Start = 6, End = 10.5f, UpX = 10.05f, ReturnX = 8.35f;
         public const float Left = -7.7f, Right = 21.62f;
         public readonly List<Block> Solids = new List<Block>();
-        public static Block Car => new Block("Niva", null, 13.5f, .84f, 20.85f, 1.74f, 1.6f, 3.78f);
+        // Same parked chassis as scripts/vehicles/drive/chassis.gd and niva.tres.
+        public static IEnumerable<Block> Car()
+        {
+            yield return new Block("Chassis", null, 13.5f, .669f, 20.85f, 1.68f, .66f, 3.74f);
+            yield return new Block("Cabin", null, 13.5f, 1.344f, 21.224f, 1.68f*.91f, .69f, 3.74f*.66f);
+        }
 
         void Box(string name, string finish, float x1, float x2, float y1, float y2, float z1, float z2)
         {
@@ -59,7 +64,15 @@ namespace Kvartal.Route
             Box("Road", "asphalt", -32, 36, 0, .028f, 38.05f, 53);
             foreach (float x in new[] {11.5f, 18.5f})
                 Box("Planter", "concrete", x-.675f, x+.675f, 0, .32f, 19.1f, 24.9f);
-            Box("Bench", "wood", 2.83f, 5.17f, .05f, .50f, 18.76f, 19.24f);
+            Box("Bench", "wood", 2.83f, 5.17f, .425f, .50f, 18.76f, 19.24f);
+            var trees = new Random(327);
+            for (int i=0; i<28; i++)
+            {
+                float x = i<12 ? -10+i*1.72f : i<18 ? 23+i%4*3 : -5+i%10*3.25f;
+                float z = i<18 ? 24+12*(float)trees.NextDouble() : 47+5*(float)trees.NextDouble();
+                float h = 4.1f+3.05f*(float)trees.NextDouble();
+                Box("Tree","bark",x-.12f,x+.12f,0,h,z-.12f,z+.12f);
+            }
             Slope("Porch", "concrete", 15, 2, 15.325f, 18.375f, .64f, -.04f, .12f, .06f);
             Box("PorchTop", "concrete", 14, 16, .5f, .64f, 13.94f, 15.36f);
             for (int i = 0; i < 4; i++)
@@ -70,9 +83,9 @@ namespace Kvartal.Route
             }
             Box("Threshold", "stone", 13.95f, 16.05f, .5f, First, 13.62f, 14);
             // The route slice ends at the garden fence, not at an invisible reset trigger.
-            Box("Fence", "fence", -8, -7.91f, 0, 1.8f, 14, 32);
-            Box("Fence", "fence", 21.85f, 21.94f, 0, 1.8f, 14, 32);
-            Box("Fence", "fence", -8, 21.94f, 0, 1.8f, 32, 32.10f);
+            Box("Fence", "fence", -8, -7.91f, 0, 1.8f, 14, 46);
+            Box("Fence", "fence", 21.85f, 21.94f, 0, 1.8f, 14, 46);
+            Box("Fence", "fence", -8, 21.94f, 0, 1.8f, 46, 46.10f);
         }
 
         void School()
@@ -112,6 +125,8 @@ namespace Kvartal.Route
             Box("Sill", "facade", Left, 2.9f, 4.05f, Second, 13.62f, 14);
             Box("Sill", "facade", Left, 2.9f, 8.2f, 8.45f, 13.62f, 14);
 
+            Box("Cupboard103", "wood", 2.235f, 2.765f, First, First+1.94f, 7.875f, 12.625f);
+            Box("Lockers", null, 20.98f, 21.58f, First, First+1.98f, 2.765f, 12.235f);
             for (int i=0; i<5; i++)
                 for (int j=0; j<3; j++)
                 {
@@ -142,6 +157,9 @@ namespace Kvartal.Route
             Slope("Flight1", null, UpX, 1.5f, Start, End, First, Mid, .12f, .07f);
             Slope("Flight2", null, ReturnX, 1.5f, End, Start, Mid, Second, .12f, .07f);
             Box("Landing", "tile", 7.6f, 10.8f, Mid-.20f, Mid, 10.5f, 12.6f);
+            Box("LandingGuard", "guard", 7.6f, 10.8f, Mid, Mid+1, 12.55f, 12.60f);
+            foreach (float x in new[] {7.6f,10.8f})
+                Box("LandingGuard", "guard", x-.025f, x+.025f, Mid, Mid+1, 10.5f, 12.55f);
             foreach (float x in new[] {9.3f, 10.8f})
                 Slope("Handrail", "handrail", x, .05f, Start, End, First+.49f, Mid+.49f, .84f, 0);
             Slope("Handrail", "handrail", 9.1f, .05f, End, Start, Mid+.49f, Second+.49f, .84f, 0);

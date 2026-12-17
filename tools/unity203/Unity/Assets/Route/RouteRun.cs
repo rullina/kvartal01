@@ -154,7 +154,7 @@ namespace Kvartal.Route
             float speed = (sprint ? 6 : Speed) / Math.Max(1, norm);
             double a = Yaw * Math.PI / 180;
             float sin = (float)Math.Sin(a), cos = (float)Math.Cos(a);
-            float gain = norm > 0 ? .24f : .38f;
+            const float gain = .15f; // Player._physics_process at 60 Hz
             vx += ((right * cos + forward * sin) * speed - vx) * gain;
             vz += ((right * sin - forward * cos) * speed - vz) * gain;
             // Keep contact on the descending ramps. The capsule, including its

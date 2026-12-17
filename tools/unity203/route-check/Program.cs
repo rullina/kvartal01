@@ -134,6 +134,7 @@ static class Program
         var directory = Directory.CreateTempSubdirectory("kv-route-");
         try
         {
+            NivaCheck.Run();
             using var body = new PhysXBody();
             foreach (bool skip in new[] { false, true })
             foreach (bool via in new[] { false, true })

@@ -74,7 +74,7 @@ namespace Kvartal.Route
             for (int i = 0; i < 520; i++)
             {
                 Feet old = run.At;
-                if (old.DistanceXZ(dest.X, dest.Z) <= .12f) braking = true;
+                if (old.DistanceXZ(dest.X, dest.Z) <= .345f) braking = true;
                 float desired = (float)(Math.Atan2(dest.X-old.X, old.Z-dest.Z) * 180/Math.PI);
                 float turn = (desired - run.Yaw + 900) % 360 - 180;
                 if (!braking) run.Look(Math.Max(-6, Math.Min(6, turn)), -run.Pitch);
@@ -89,7 +89,7 @@ namespace Kvartal.Route
                 if (run.Placements != placements || run.Steps != tick+1 || !run.Controlling ||
                     !(step <= RouteRun.Speed * RouteRun.Dt + .006f && rise <= .21f))
                     throw new InvalidOperationException($"Discontinuity {target.Name} {old} -> {p}");
-                if (braking && ++settled >= 18)
+                if (braking && ++settled >= 32)
                 {
                     if (p.DistanceXZ(dest.X, dest.Z) < .14f && Math.Abs(p.Y-dest.Y) < .09f)
                     {
