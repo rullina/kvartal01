@@ -42,10 +42,13 @@ func _ready() -> void:
 			"prep_resolved": with_prep and prep.is_valid(),
 		})
 		order += 1
+	var eye = player.get("EYE")   # константа Player; get() не падает, если её вдруг переименуют
+	var cam = player.get("cam")
 	var info := {
 		"schema": 1, "source": "godot-export", "with_prep": with_prep,
 		"godot": Engine.get_version_info().string, "size": [SIZE.x, SIZE.y],
-		"eye_height": player.EYE, "player_fov_v": player.cam.fov, "free_fov_default": 70.0,
+		"eye_height": float(eye) if eye != null else 1.59,
+		"player_fov_v": float(cam.fov) if cam != null else 62.2053, "free_fov_default": 70.0,
 		"points": list,
 	}
 	var f := FileAccess.open(dest, FileAccess.WRITE)
