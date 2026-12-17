@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Bench.Editor",
+    "rootNamespace": "Kvartal.BenchTools",
+    "references": ["Kvartal.Bench", "Kvartal.Bootstrap"],
+    "includePlatforms": ["Editor"],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
