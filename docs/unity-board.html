@@ -286,6 +286,25 @@
     if (node.status) append(card, "span", "node-status", node.status);
     cardButtons.set(node.id, card);
   }
+  // У блоков со стрелками фиксированные места. У задач из разных веток
+  // координаты могут совпасть, поэтому размещаем их по фактической высоте.
+  const diagram = new Set(["source", "gemini", "packet", "codex", "mentor", "review", "route", "check", "cloud", "pc"]);
+  const tasks = nodes.filter(node => !diagram.has(node.id));
+  const gap = 20;
+  const stride = Math.max(...tasks.map(node => node.width), 0) + gap;
+  const diagramBottom = Math.max(world.offsetHeight, ...nodes.filter(node => diagram.has(node.id))
+    .map(node => node.y + cardButtons.get(node.id).offsetHeight));
+  const columns = Array.from({ length: 8 }, (_, i) => {
+    const x = 48 + i * stride;
+    return { x, y: x < world.offsetWidth + gap ? diagramBottom + gap : 51 };
+  });
+  for (const node of tasks) {
+    const column = columns.reduce((a, b) => a.y <= b.y ? a : b);
+    const card = cardButtons.get(node.id);
+    card.style.setProperty("--x", column.x + "px");
+    card.style.setProperty("--y", column.y + "px");
+    column.y += card.offsetHeight + gap;
+  }
   function select(id) {
     const node = find(id);
     if (!node) return;
@@ -315,8 +334,9 @@
   function fit() {
     const width = viewport.clientWidth;
     const height = viewport.clientHeight;
-    const mapWidth = Math.max(world.offsetWidth, ...nodes.map(node => node.x + node.width + 16));
-    const mapHeight = Math.max(world.offsetHeight, ...nodes.map(node => node.y + cardButtons.get(node.id).offsetHeight + 16));
+    const cards = [...cardButtons.values()];
+    const mapWidth = Math.max(world.offsetWidth, ...cards.map(card => card.offsetLeft + card.offsetWidth + 16));
+    const mapHeight = Math.max(world.offsetHeight, ...cards.map(card => card.offsetTop + card.offsetHeight + 16));
     state.scale = Math.min((width - 26) / mapWidth, (height - 24) / mapHeight, 1);
     state.x = (width - mapWidth * state.scale) / 2;
     state.y = (height - mapHeight * state.scale) / 2;
@@ -328,8 +348,8 @@
     if (!node || !card) return;
     select(id);
     state.scale = Math.min(1, (viewport.clientWidth - 45) / node.width);
-    state.x = viewport.clientWidth / 2 - (node.x + node.width / 2) * state.scale;
-    state.y = viewport.clientHeight / 2 - (node.y + card.offsetHeight / 2) * state.scale;
+    state.x = viewport.clientWidth / 2 - (card.offsetLeft + card.offsetWidth / 2) * state.scale;
+    state.y = viewport.clientHeight / 2 - (card.offsetTop + card.offsetHeight / 2) * state.scale;
     redraw();
   }
   function changeScale(factor, x = viewport.clientWidth / 2, y = viewport.clientHeight / 2) {
