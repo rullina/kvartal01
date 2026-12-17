@@ -1,0 +1,7 @@
+{
+  "name": "com.kvartal.sounddsp",
+  "version": "0.1.0",
+  "displayName": "Kvartal Sound DSP",
+  "description": "Логика звука машин, вертолёта, погоды, шагов (U-71, U-72). Локальный пакет репозитория rullina/kvartal01: исходники общие с dotnet-тестами (Kvartal.SoundDsp.Tests).",
+  "unity": "6000.3"
+}

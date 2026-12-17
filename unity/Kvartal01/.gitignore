@@ -1,0 +1,36 @@
+# Unity: создаётся самим редактором, в Git не нужно
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/Reports/
+/BenchOut/
+# файлы IDE, которые Unity пересоздаёт (в корне проекта; Tests~/*.csproj нужны, их не трогаем)
+/*.csproj
+/*.sln
+/*.slnx
+/*.suo
+/*.user
+/*.userprefs
+/*.pidb
+/*.booproj
+/.vs/
+/.vscode/
+/.idea/
+/.utmp/
+# сборки и крэш-дампы
+*.apk
+*.aab
+*.unitypackage
+*.app
+crashlytics-build.properties
+/Assets/AssetStoreTools*
+sysinfo.txt
+# Packages/packages-lock.json нужен: фиксирует версии. Его коммитит первый запуск на ПК.
+/Assets/Kvartal/Bench/Generated/
+/Assets/Kvartal/Bench/Generated.meta

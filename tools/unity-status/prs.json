@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T13:52Z",
+ "fetched": "2026-12-17T15:40Z",
  "prs": [
   {
    "number": 1,
@@ -52,9 +52,9 @@
   {
    "number": 9,
    "title": "unity: первый игровой маршрут от меню до кабинета 203",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/first-route"
   },
   {
@@ -292,9 +292,9 @@
   {
    "number": 42,
    "title": "vehicles: U-53 логика полиции и вертолётов (C# + векторы Godot)",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "vehicles/police-heli-logic"
   },
   {
@@ -348,9 +348,9 @@
   {
    "number": 50,
    "title": "unity: свободный въезд на «Ниве» и передача управления в общем проекте (U-81)",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/free-roam-arrival"
   },
   {
@@ -372,9 +372,9 @@
   {
    "number": 67,
    "title": "unity: адаптер ядра к Input System, клавиши и пауза (U-10)",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/core-controls"
   },
   {
@@ -396,18 +396,58 @@
   {
    "number": 70,
    "title": "unity: геометрия района на C# со сверкой по Godot (U-20)",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "unity/district-geometry"
   },
   {
    "number": 71,
    "title": "unity: U-11 подэтап 2 — автоподъём, лестница, обзор, адаптер игрока",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/player-locomotion-2"
+  },
+  {
+   "number": 72,
+   "title": "unity: .uid скриптов трасс (fx, weapons, yarik)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/uid-files-2"
+  },
+  {
+   "number": 73,
+   "title": "unity: отметить слитые задачи на доске",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/sync-merged-checklist"
+  },
+  {
+   "number": 74,
+   "title": "unity: подключить контракты к тестам CoreInput",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/coreinput-contracts-ci"
+  },
+  {
+   "number": 75,
+   "title": "unity: каркас пилота ткани в кабинете 203",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/cloth-pilot"
+  },
+  {
+   "number": 76,
+   "title": "unity: таблица суставов Rocketbox и сверка с Godot",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/rocketbox-joint-map"
   }
  ]
 }
