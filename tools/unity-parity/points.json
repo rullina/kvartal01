@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "static-from-source",
- "note": "Составлено вручную по tests/shots/*.gd. Для точной выгрузки (в том числе resolve) запустить tools/unity-parity/export_points.sh: результат points.exported.json перекрывает этот файл. Без null: Unity JsonUtility плохо читает null, пустые значения — [] , 0.0 и {}.",
+ "note": "Составлено вручную по tests/shots/*.gd. Для точной выгрузки (в том числе resolve) запустите tools/unity-parity/export_points.sh. Run-Parity.ps1 предпочитает совместимый points.exported.json при отсутствии -Points. Для пустых значений используйте [], 0.0 и {}.",
  "godot_ref": "main bbea9fd",
  "size": [
   1024,
