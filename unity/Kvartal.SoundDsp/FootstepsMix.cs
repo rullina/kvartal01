@@ -6,12 +6,15 @@ namespace Kvartal.SoundDsp
     /// <summary>scripts/sound/footsteps.gd: тип шага по покрытию, имя записи без повторов подряд, громкость.</summary>
     public sealed class FootstepsMix
     {
-        static readonly Dictionary<string, int> Variants = new Dictionary<string, int> { { "grass", 4 }, { "metal", 4 }, { "water", 3 } };
+        static readonly Dictionary<string, int> Variants = new Dictionary<string, int>
+        {
+            { "grass", 4 }, { "metal", 4 }, { "water", 3 }, { "wood", 4 }, { "glass", 4 }, { "gravel", 4 }
+        };
         const string Fallback = "boot";
 
         readonly Dictionary<string, int> _last = new Dictionary<string, int>();
 
-        /// <summary>Соответствие покрытия погоды звуку шага: grass, metal, water или tile.</summary>
+        /// <summary>Соответствие покрытия погоды звуку шага: grass, metal, water, wood, glass, gravel или tile.</summary>
         public static string KindOf(string surface)
         {
             switch (surface)
@@ -21,6 +24,13 @@ namespace Kvartal.SoundDsp
                 case "metal":
                 case "roof": return "metal";
                 case "water": return "water";
+                case "wood":
+                case "parquet": return "wood";
+                case "glass":
+                case "shards": return "glass";
+                case "gravel":
+                case "dirt":
+                case "soil": return "gravel";
             }
             return "tile";
         }

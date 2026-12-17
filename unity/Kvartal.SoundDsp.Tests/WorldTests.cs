@@ -129,6 +129,21 @@ namespace Kvartal.SoundDsp.Tests
             }
         }
 
+        [Theory]
+        [InlineData("wood", -21f, 0.95f)]
+        [InlineData("glass", -18f, 1.15f)]
+        [InlineData("gravel", -23f, 0.96f)]
+        public void WeatherMatchesGodotOnExtendedSurfaces(string surface, float expectedDb, float expectedPitch)
+        {
+            var mix = new WeatherMix();
+            mix.SetRain(1.0);
+            mix.SpotSurface[0] = surface;
+            mix.Process(0.25, 2f, false, new GodotRandom(1724UL));
+
+            Assert.Equal(expectedDb, mix.SpotDb[0]);
+            Assert.Equal(expectedPitch, mix.SpotPitch[0]);
+        }
+
         [Fact]
         public void FootstepsMatchGodot()
         {
@@ -142,6 +157,52 @@ namespace Kvartal.SoundDsp.Tests
             int n = 0;
             foreach (JsonElement c in f.GetProperty("clips").EnumerateArray())
                 Assert.True(c[1].GetString() == steps.Clip(c[0].GetString(), rng), "клип шага #" + n++);
+        }
+
+        [Fact]
+        public void ExtendedSurfacesAndFootstepsMatchGodot()
+        {
+            Assert.Equal("wood", SurfaceTables.SurfaceOf(new Node { Name = "ParquetFloor" }));
+            Assert.Equal("wood", SurfaceTables.SurfaceOf(new Node { Name = "доски_коридора" }));
+            Assert.Equal("glass", SurfaceTables.SurfaceOf(new Node { Name = "broken_glass" }));
+            Assert.Equal("glass", SurfaceTables.SurfaceOf(new Node { Name = "осколки_окна" }));
+            Assert.Equal("gravel", SurfaceTables.SurfaceOf(new Node { Name = "gravel_path" }));
+            Assert.Equal("gravel", SurfaceTables.SurfaceOf(new Node { Name = "земля_двора" }));
+
+            var g = new Node { Name = "floor" };
+            g.Groups.Add("surface_parquet");
+            Assert.Equal("wood", SurfaceTables.SurfaceOf(g));
+            g.Groups.Clear();
+            g.Groups.Add("surface_dirt");
+            Assert.Equal("gravel", SurfaceTables.SurfaceOf(g));
+            g.Groups.Clear();
+            g.Groups.Add("surface_glass");
+            Assert.Equal("glass", SurfaceTables.SurfaceOf(g));
+
+            Assert.Equal("wood", FootstepsMix.KindOf("wood"));
+            Assert.Equal("wood", FootstepsMix.KindOf("parquet"));
+            Assert.Equal("glass", FootstepsMix.KindOf("glass"));
+            Assert.Equal("glass", FootstepsMix.KindOf("shards"));
+            Assert.Equal("gravel", FootstepsMix.KindOf("gravel"));
+            Assert.Equal("gravel", FootstepsMix.KindOf("dirt"));
+            Assert.Equal("gravel", FootstepsMix.KindOf("soil"));
+
+            var steps = new FootstepsMix();
+            var rng = new GodotRandom(42UL);
+            foreach (string kind in new[] { "wood", "glass", "gravel" })
+            {
+                string prev = null;
+                var seen = new HashSet<string>();
+                for (int i = 0; i < 12; i++)
+                {
+                    string clip = steps.Clip(kind, rng);
+                    Assert.StartsWith("step_" + kind, clip);
+                    Assert.NotEqual(prev, clip);
+                    prev = clip;
+                    seen.Add(clip);
+                }
+                Assert.True(seen.Count >= 3, kind + ": должно чередоваться несколько вариантов");
+            }
         }
 
         [Fact]

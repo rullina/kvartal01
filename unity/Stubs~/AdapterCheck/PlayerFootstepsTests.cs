@@ -99,6 +99,29 @@ namespace Kvartal.AdapterCheck
             Assert.AreEqual("water", steps.GroundKind(), "метка берётся у родителя");
             Floor("x", surface: "leaves");
             Assert.AreEqual("grass", steps.GroundKind(), "листва озвучена как трава");
+            Floor("floor", surface: "parquet");
+            Assert.AreEqual("wood", steps.GroundKind(), "паркет озвучен как дерево");
+            Floor("broken_glass");
+            Assert.AreEqual("glass", steps.GroundKind(), "по имени: стекло — glass");
+            Floor("floor", surface: "dirt", parentName: "yard");
+            Assert.AreEqual("gravel", steps.GroundKind(), "земля у родителя — гравий");
+        }
+
+        [Test]
+        public void ExtendedSurfaceStepsPlayNewClips()
+        {
+            var onFootstep = typeof(PlayerFootsteps).GetMethod("OnFootstep", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            foreach (var pair in new[] { ("wood_floor", "wood", "step_wood"), ("shards_area", "shards", "step_glass"), ("gravel_road", "gravel", "step_gravel") })
+            {
+                sfx.Played.Clear();
+                Floor(pair.Item1, surface: pair.Item2);
+                onFootstep.Invoke(steps, new object[] { false });
+                onFootstep.Invoke(steps, new object[] { false });
+                Assert.AreEqual(2, sfx.Played.Count);
+                StringAssert.StartsWith(pair.Item3, sfx.Played[0].clip);
+                StringAssert.StartsWith(pair.Item3, sfx.Played[1].clip);
+                Assert.AreNotEqual(sfx.Played[0].clip, sfx.Played[1].clip, pair.Item2 + ": два одинаковых подряд не выдаём");
+            }
         }
 
         [Test]
