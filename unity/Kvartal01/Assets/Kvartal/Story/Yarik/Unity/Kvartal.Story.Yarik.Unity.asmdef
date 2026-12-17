@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Story.Yarik.Unity",
+    "rootNamespace": "Kvartal.Story.Yarik.UnityAdapters",
+    "references": ["Kvartal.Story", "Kvartal.Contracts"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
