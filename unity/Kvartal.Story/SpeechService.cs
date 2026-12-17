@@ -24,6 +24,12 @@ namespace Kvartal.Story
 
         public SpeechService(IVoiceOutput voice) { _voice = voice; }
 
+        /// <summary>Обновляет оставшееся время реплики, не прерывая запись или субтитры.</summary>
+        public void Tick(float deltaTime)
+        {
+            if (deltaTime > 0f) Talking = Math.Max(0f, Talking - deltaTime);
+        }
+
         public void Stop()
         {
             Talking = 0f;

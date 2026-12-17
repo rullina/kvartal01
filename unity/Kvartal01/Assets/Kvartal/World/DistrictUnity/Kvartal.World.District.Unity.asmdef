@@ -1,0 +1,17 @@
+{
+    "name": "Kvartal.World.District.Unity",
+    "rootNamespace": "Kvartal.World.District.UnityAdapters",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.World.District"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
