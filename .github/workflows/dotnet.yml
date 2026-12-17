@@ -37,5 +37,7 @@ jobs:
         run: dotnet test unity/Kvartal.SoundDsp.Tests
       - name: Небо и цикл суток (U-21), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
+      - name: Шины и правила звука (U-70), сверка с Godot
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sound"
       - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
