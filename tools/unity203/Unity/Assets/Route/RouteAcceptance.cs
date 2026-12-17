@@ -188,31 +188,62 @@ namespace Kvartal.Route
                 "Handover or yard slot");
             Log(skip ? "PASS RT-04 skip parked, blocked ticks 0/53, accepted 54" :
                 "PASS RT-03 full 384+99 ticks");
-            Require(Mathf.Abs(World.eye.transform.position.y-Run.At.Y-RouteRun.Eye)<.001f &&
-                World.car.lid.localRotation.eulerAngles.x>95 && !World.car.motor.isPlaying,"Eye, engine, lid");
+            CheckHandoverPresentation();
             Log("PASS RT-05 handover "+Run.At);
             if (capture) foreach (var t in Frame("yard")) yield return t;
         }
 
-        void FacePanel(RouteDoor door)
+        void CheckHandoverPresentation()
+        {
+            const float eyeTolerance = .001f, lidTolerance = .25f;
+            float eyeY = World.eye.transform.position.y, feetY = Run.At.Y;
+            float eyeHeight = eyeY-feetY;
+            bool eyeOk = Mathf.Abs(eyeHeight-RouteRun.Eye)<eyeTolerance;
+            Log(FormattableString.Invariant(
+                $"RT-05 eye ok={eyeOk} eyeY={eyeY:F6} feetY={feetY:F6} height={eyeHeight:F6} expected={RouteRun.Eye:F6} tolerance={eyeTolerance:F6}"));
+
+            // Euler decompositions can fold X past 90 degrees into Y and Z.
+            const float openDegrees = 1.755f*Mathf.Rad2Deg;
+            var rotation = World.car.lid.localRotation;
+            var expected = Quaternion.AngleAxis(openDegrees,Vector3.right);
+            float error = Quaternion.Angle(rotation,expected);
+            bool lidOk = error<lidTolerance;
+            Log(FormattableString.Invariant(
+                $"RT-05 lid ok={lidOk} localRotation={rotation:F5} euler={rotation.eulerAngles:F3} expectedX={openDegrees:F3} errorDeg={error:F3} toleranceDeg={lidTolerance:F3}"));
+
+            bool motorPlaying = World.car.motor.isPlaying;
+            Log($"RT-05 engine ok={!motorPlaying} isPlaying={motorPlaying} expected=False");
+            Require(eyeOk && lidOk && !motorPlaying,"RT-05 handover presentation");
+        }
+
+        string DoorState(RouteDoor door) => FormattableString.Invariant(
+            $"feetUnity={World.capsule.transform.position:F3} hinge={door.hinge:F3} panel={door.panel.bounds.center:F3} direction={door.Direction} moving={door.Moving} layer={door.panel.gameObject.layer}");
+
+        void FacePanel(RouteDoor door,string name,string action)
         {
             var v = (door.panel.bounds.center-World.eye.transform.position).normalized;
             var direction = Quaternion.LookRotation(v).eulerAngles;
             Run.Look(Mathf.DeltaAngle(Run.Yaw,direction.y),Mathf.DeltaAngle(Run.Pitch,direction.x));
             World.Present(Run,Menu.Fov,1);
-            Require(World.TargetDoor()==door,"Door not in reach");
+            var target = World.TargetDoor();
+            Require(target==door,FormattableString.Invariant(
+                $"Door {name} {action} target={target?.leaf.name ?? "none"} look={World.eye.transform.forward:F3} {DoorState(door)}"));
             game.UseDoor();
-            Require(door.Moving,"Door did not start");
+            Require(door.Moving,$"Door {name} {action} did not start {DoorState(door)}");
         }
 
         IEnumerable<object> Door(RouteDoor door,string name)
         {
-            FacePanel(door);
+            FacePanel(door,name,"close");
             for (int n=0; n<45; n++) { yield return tick; game.Step(0,0); }
-            Require(!door.Moving && door.Direction==0 && door.panel.gameObject.layer==0,"Door not closed");
-            FacePanel(door);
+            string closed = $"Door {name} after close {DoorState(door)}";
+            Log(closed);
+            Require(!door.Moving && door.Direction==0 && door.panel.gameObject.layer==0,closed);
+            FacePanel(door,name,"open");
             for (int n=0; n<55; n++) { yield return tick; game.Step(0,0); }
-            Require(!door.Moving && door.Direction!=0 && door.panel.gameObject.layer==9,"Door not open");
+            string opened = $"Door {name} after open {DoorState(door)}";
+            Log(opened);
+            Require(!door.Moving && door.Direction!=0 && door.panel.gameObject.layer==9,opened);
             Log("PASS RT-10 close/open "+name);
         }
 

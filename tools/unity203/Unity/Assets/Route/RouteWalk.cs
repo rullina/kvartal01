@@ -25,7 +25,8 @@ namespace Kvartal.Route
                 yield return new Target("lobby", 15, .6f, 3.65f);
                 if (via103)
                 {
-                    yield return new Target("outside103", 1.5f, .6f, 3.65f);
+                    // Leave room for the open leaf to swing shut before entering 103.
+                    yield return new Target("outside103", 1.5f, .6f, 3.35f);
                     yield return new Target("inside103", 1.5f, .6f, 6.24f);
                     yield return new Target("back103", 1.5f, .6f, 3.65f);
                 }
