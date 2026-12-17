@@ -14,7 +14,7 @@
 
 Эталон — `dddb3f90195744da48c6f63495b0625ea96a5901` из `main` в `rullina/kvartal01`, Linux x86_64, Godot `4.6.2.stable.official.71f334935`, Jolt, 60 Гц. SHA-256 `scripts/player.gd` равен `9e4f0d8e4662111cbcc2914daa5b120b07ebf1e666be3239a47a67efb5211d97`. [Коммит эталона](https://github.com/rullina/kvartal01/commit/dddb3f90195744da48c6f63495b0625ea96a5901).
 
-Из корня ветки с этим PR, с Godot 4.6.2 и .NET SDK 8 в `PATH`:
+Команды выполняются из корня ветки с этим PR, с Godot 4.6.2 и .NET SDK 8 в `PATH`.
 
 ```sh
 git diff --exit-code dddb3f90195744da48c6f63495b0625ea96a5901 -- project.godot scripts/ assets/ audio/
