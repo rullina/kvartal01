@@ -38,7 +38,7 @@ class FakeSfx extends Node:
 func _v(v: Vector3) -> Array: return [v.x, v.y, v.z]
 
 func _ready() -> void:
-	var out_path := "res://tools/unity-sound/vectors.json"
+	var out_path := "res://tests/vectors/sound.json"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--dest="): out_path = a.substr(7)
 	var doc := {

@@ -4,7 +4,7 @@
 # Нужны godot 4.6.2 в PATH и импортированный проект (звуки читаются как ресурсы).
 set -eu
 cd "$(dirname "$0")/../.."
-out="${1:-unity/Kvartal.SoundDsp.Tests/vectors.json}"
+out="${1:-tests/vectors/sound.json}"
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 status=0

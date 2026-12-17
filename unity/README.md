@@ -41,3 +41,12 @@ cd unity && dotnet test Kvartal.Story.Tests
 dotnet test unity/tests/Kvartal.Core.Tests
 godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn   # сверка векторов в игре
 ```
+
+## Kvartal.SoundDsp (задачи U-71 и U-72)
+
+Порт логики звука машин, вертолёта, погоды, шагов и сигналов попадания (`scripts/sound/**`) и генератора случайных чисел Godot. Описание и список непортированного: [docs/unity/sound-port.md](../docs/unity/sound-port.md). Векторы из Godot: `tests/vectors/sound.json`.
+
+```
+dotnet test unity/Kvartal.SoundDsp.Tests
+sh tools/unity-sound/export_vectors.sh   # перевыгрузить векторы из Godot 4.6.2
+```

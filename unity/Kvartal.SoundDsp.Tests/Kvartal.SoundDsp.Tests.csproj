@@ -14,7 +14,7 @@
     <ProjectReference Include="..\Kvartal.SoundDsp\Kvartal.SoundDsp.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Эталонные векторы из Godot: tools/unity-sound/export_vectors.sh -->
-    <None Include="vectors.json" CopyToOutputDirectory="PreserveNewest" Condition="Exists('vectors.json')" />
+    <!-- Эталонные векторы из Godot: tools/unity-sound/export_vectors.sh, результат tests/vectors/sound.json -->
+    <None Include="..\..\tests\vectors\sound.json" Link="vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
