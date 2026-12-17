@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UseSharedCompilation>false</UseSharedCompilation>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Unity/Assets/Route/RouteRun.cs" />
+    <Compile Include="../Unity/Assets/Route/RoutePlan.cs" />
+    <Compile Include="../Unity/Assets/Route/RouteWalk.cs" />
+    <Compile Include="../Unity/Assets/Route/RouteSave.cs" />
+    <PackageReference Include="MagicPhysX" Version="1.0.0" />
+    <None Include=".native/libmagicphysx.so" TargetPath="runtimes/linux-x64/native/libmagicphysx.so" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
