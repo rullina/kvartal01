@@ -3,3 +3,5 @@ obj/
 *.user
 TestResults/
 .dotnet-obj/
+Kvartal01/Assets/Generated/
+Kvartal01/Assets/Generated.meta
