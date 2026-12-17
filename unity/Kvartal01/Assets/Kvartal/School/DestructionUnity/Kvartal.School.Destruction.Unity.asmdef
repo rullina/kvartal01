@@ -1,0 +1,18 @@
+{
+    "name": "Kvartal.School.Destruction.Unity",
+    "rootNamespace": "Kvartal.School.Destruction.UnityAdapters",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.School.Destruction",
+        "Kvartal.School.Fracture"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

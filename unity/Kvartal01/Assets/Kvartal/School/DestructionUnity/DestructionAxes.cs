@@ -1,0 +1,54 @@
+using System;
+using Kvartal.Contracts;
+using UnityEngine;
+using ContractsVec3 = Kvartal.Contracts.Vec3;
+using NumVec3 = System.Numerics.Vector3;
+
+namespace Kvartal.School.Destruction.UnityAdapters
+{
+    /// <summary>
+    /// Перевод координат и слоёв между чистой логикой U-23 (правосторонняя система Godot, вперёд −Z),
+    /// слоем данных <see cref="Kvartal.School.Fracture"/> (<see cref="NumVec3"/>) и Unity (левосторонняя, вперёд +Z).
+    /// </summary>
+    public static class DestructionAxes
+    {
+        public const float Rad2Deg = 57.2957795f;
+
+        public const string ExteriorWallMaterialId = "brick_exterior";
+        public const string PartitionWallMaterialId = "partition";
+        public const string GlassWindowMaterialId = "glass_window";
+        public const string FurnitureMaterialId = "wood_furniture";
+        public const string BarricadeItemId = "barricade_desk";
+
+        public static int WorldLayer => CollisionLayers.ToUnityLayer(CollisionLayers.World);
+        public static int DebrisLayer => CollisionLayers.ToUnityLayer(CollisionLayers.Debris);
+
+        public static Vector3 ToUnity(Vec3 g) => new Vector3(g.X, g.Y, -g.Z);
+        public static Vec3 ToGodot(Vector3 u) => new Vec3(u.x, u.y, -u.z);
+
+        public static Vector3 ToUnity(NumVec3 g) => new Vector3(g.X, g.Y, -g.Z);
+        public static NumVec3 ToNum(Vec3 g) => new NumVec3(g.X, g.Y, g.Z);
+        public static Vec3 FromContracts(ContractsVec3 c) => new Vec3((float)c.X, (float)c.Y, (float)c.Z);
+
+        /// <summary>Размеры (ширина/высота/толщина) всегда положительные и без смены знака Z.</summary>
+        public static Vector3 SizeToUnity(Vec3 size) => new Vector3(Math.Abs(size.X), Math.Abs(size.Y), Math.Abs(size.Z));
+        public static Vector3 SizeToUnity(NumVec3 size) => new Vector3(Math.Abs(size.X), Math.Abs(size.Y), Math.Abs(size.Z));
+
+        /// <summary>Угловая скорость / углы Эйлера (рад) из Godot в градусы Unity (инверсия X и Y при смене знака Z).</summary>
+        public static Quaternion EulerRadToUnity(Vec3 eulerRad) =>
+            Quaternion.Euler(-eulerRad.X * Rad2Deg, -eulerRad.Y * Rad2Deg, eulerRad.Z * Rad2Deg);
+
+        public static Vector3 AngularVelToUnity(Vec3 w) => new Vector3(-w.X, -w.Y, w.Z);
+        public static Vector3 AngularVelToUnity(NumVec3 w) => new Vector3(-w.X, -w.Y, w.Z);
+
+        /// <summary>Ориентация стены/куска по базису Godot (X вдоль стены, Y вверх, Z нормаль).</summary>
+        public static Quaternion BasisToUnity(Basis3 basis)
+        {
+            Vector3 forward = ToUnity(basis.Z);
+            Vector3 up = ToUnity(basis.Y);
+            if (forward.sqrMagnitude < 1e-6f) forward = Vector3.forward;
+            if (up.sqrMagnitude < 1e-6f) up = Vector3.up;
+            return Quaternion.LookRotation(forward.normalized, up.normalized);
+        }
+    }
+}
