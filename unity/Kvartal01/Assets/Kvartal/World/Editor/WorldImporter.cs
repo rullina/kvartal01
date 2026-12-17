@@ -74,6 +74,7 @@ namespace Kvartal.World.Editor
             var ctx = new Ctx { O = o, Pkg = pkg, Doc = pkg.Doc, R = report };
             EnsureFolder(o.outDir);
             foreach (string sub in new[] { "Meshes", "Materials", "Textures", "Collision" }) EnsureFolder(o.outDir + "/" + sub);
+            PlanMaterials(ctx);
             try
             {
                 AssetDatabase.StartAssetEditing();
@@ -100,7 +101,7 @@ namespace Kvartal.World.Editor
         {
             public WorldImportOptions O; public WorldPackage Pkg; public WorldDoc Doc; public WorldImportReport R;
             public Dictionary<string, string> TexPaths = new Dictionary<string, string>();     // ссылка из выгрузки → путь ассета
-            public HashSet<string> NormalTex = new HashSet<string>(), LinearTex = new HashSet<string>();
+            public HashSet<string> NormalTex = new HashSet<string>(), AlphaTransp = new HashSet<string>();
             public Dictionary<string, Texture2D> Tex = new Dictionary<string, Texture2D>();
             public MaterialPlan[] Plans;
             public Material[] Mats;
@@ -112,8 +113,17 @@ namespace Kvartal.World.Editor
 
         static void ImportTextures(Ctx c)
         {
-            foreach (var m in c.Doc.Materials)
+            for (int i = 0; i < c.Doc.Materials.Length; i++)
             {
+                var m = c.Doc.Materials[i];
+                var plan = c.Plans[i];
+                if (plan.Kind == MatKind.Custom)
+                {
+                    // Текстуры шейдеров квартала несут данные в альфе (шероховатость): прозрачность из альфы не делаем.
+                    foreach (var sp in plan.ShaderParams)
+                        if (sp.Kind == ParamKind.Texture || sp.Kind == ParamKind.NormalTexture) Want(c, sp.Texture, sp.Kind == ParamKind.NormalTexture, false);
+                    continue;
+                }
                 if (m.Type != "standard") continue;
                 Want(c, m.AlbedoTex, false, m.Transparency != 0); Want(c, m.NormalTex, true, false);
                 Want(c, m.EmissionTex, false, false);
@@ -142,6 +152,7 @@ namespace Kvartal.World.Editor
             if (string.IsNullOrEmpty(tex)) return;
             if (!c.TexPaths.ContainsKey(tex)) c.TexPaths[tex] = TexAssetPath(c, tex);
             if (normal) c.NormalTex.Add(tex);
+            if (alpha) c.AlphaTransp.Add(tex);
         }
 
         static string TexAssetPath(Ctx c, string tex)
@@ -181,7 +192,10 @@ namespace Kvartal.World.Editor
                 imp.textureType = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
                 imp.sRGBTexture = !normal;
                 imp.mipmapEnabled = true;
-                imp.alphaIsTransparency = !normal;
+                imp.alphaIsTransparency = c.AlphaTransp.Contains(kv.Key);
+                imp.wrapMode = TextureWrapMode.Repeat;
+                imp.filterMode = FilterMode.Trilinear;
+                imp.anisoLevel = 8;
                 imp.SaveAndReimport();
                 c.Tex[kv.Key] = AssetDatabase.LoadAssetAtPath<Texture2D>(kv.Value);
                 c.R.Textures++;
@@ -190,18 +204,33 @@ namespace Kvartal.World.Editor
 
         // ---------------------------------------------------------------- материалы
 
+        static void PlanMaterials(Ctx c)
+        {
+            c.Plans = new MaterialPlan[c.Doc.Materials.Length];
+            for (int i = 0; i < c.Plans.Length; i++) c.Plans[i] = MaterialMapper.Plan(c.Doc.Materials[i]);
+        }
+
         static void BuildMaterials(Ctx c)
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit"), unlit = Shader.Find("Universal Render Pipeline/Unlit");
             if (lit == null) { lit = Shader.Find("Standard"); c.R.Notes.Add("URP/Lit не найден (URP не подключён?), взят Standard"); }
             if (unlit == null) unlit = Shader.Find("Unlit/Texture");
-            c.Plans = new MaterialPlan[c.Doc.Materials.Length];
             c.Mats = new Material[c.Doc.Materials.Length];
             for (int i = 0; i < c.Mats.Length; i++)
             {
-                var p = MaterialMapper.Plan(c.Doc.Materials[i]);
-                c.Plans[i] = p;
-                var m = new Material(p.Kind == MatKind.Unlit ? unlit : lit) { name = p.Name, enableInstancing = true };
+                var p = c.Plans[i];
+                Shader custom = p.Kind == MatKind.Custom ? Shader.Find(p.UnityShader) : null;
+                if (p.Kind == MatKind.Custom && custom == null) c.R.Notes.Add("материал " + p.Name + ": шейдер " + p.UnityShader + " не найден (Assets/Kvartal/Shaders/Env), заглушка");
+                var m = new Material(custom != null ? custom : p.Kind == MatKind.Unlit ? unlit : lit) { name = p.Name, enableInstancing = true };
+                if (custom != null)
+                {
+                    ApplyShaderParams(c, m, p);
+                    foreach (string n in p.Notes) c.R.Notes.Add("материал " + p.Name + ": " + n);
+                    AssetDatabase.CreateAsset(m, c.O.outDir + "/Materials/" + SafeName(p.Name) + ".mat");
+                    c.Mats[i] = m;
+                    c.R.Materials++;
+                    continue;
+                }
                 var col = new Color(p.BaseColor[0], p.BaseColor[1], p.BaseColor[2], p.BaseColor[3]);
                 SetColorIf(m, "_BaseColor", col); SetColorIf(m, "_Color", col);
                 SetFloatIf(m, "_Smoothness", p.Smoothness); SetFloatIf(m, "_Glossiness", p.Smoothness);
@@ -245,6 +274,27 @@ namespace Kvartal.World.Editor
             c.Fallback = new Material(lit) { name = "mat_fallback" };
             SetColorIf(c.Fallback, "_BaseColor", new Color(0.8f, 0.8f, 0.8f, 1));
             AssetDatabase.CreateAsset(c.Fallback, c.O.outDir + "/Materials/mat_fallback.mat");
+        }
+
+        static void ApplyShaderParams(Ctx c, Material m, MaterialPlan p)
+        {
+            foreach (var sp in p.ShaderParams)
+            {
+                if (!m.HasProperty(sp.Property)) { c.R.Notes.Add("материал " + p.Name + ": у шейдера нет свойства " + sp.Property); continue; }
+                switch (sp.Kind)
+                {
+                    case ParamKind.Float: m.SetFloat(sp.Property, sp.Float); break;
+                    // Color: Material.SetColor переводит значения в линейное пространство, как source_color в Godot.
+                    case ParamKind.Color: m.SetColor(sp.Property, new Color(sp.Vector[0], sp.Vector[1], sp.Vector[2], sp.Vector[3])); break;
+                    case ParamKind.Vector: m.SetVector(sp.Property, new Vector4(sp.Vector[0], sp.Vector[1], sp.Vector[2], sp.Vector[3])); break;
+                    default:
+                        Texture2D t;
+                        if (c.Tex.TryGetValue(sp.Texture, out t)) m.SetTexture(sp.Property, t);
+                        else c.R.Notes.Add("материал " + p.Name + ": текстура " + sp.Texture + " не загружена");
+                        break;
+                }
+            }
+            if (p.RenderPriority != 0) m.renderQueue = m.renderQueue + p.RenderPriority;
         }
 
         static void SetColorIf(Material m, string prop, Color v) { if (m.HasProperty(prop)) m.SetColor(prop, v); }
@@ -348,6 +398,7 @@ namespace Kvartal.World.Editor
                 }
                 else
                 {
+                    if (n.InstParams.Count > 0) go.AddComponent<InstanceUniformApplier>();
                     go.AddComponent<MeshFilter>().sharedMesh = c.Meshes[n.Mesh];
                     var r = go.AddComponent<MeshRenderer>();
                     r.sharedMaterials = mats;
