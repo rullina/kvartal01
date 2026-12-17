@@ -11,7 +11,7 @@ namespace Kvartal.Core.Tests
         public static readonly JsonElement Root = Load();
 
         /// <summary>Допуск по координатам, м. Godot считает Jolt-лучи и float32, мы повторяем порядок операций.</summary>
-        public const double Pos = 5e-4;
+        public const double Pos = 2e-5;
         public const double Tight = 1e-4;
 
         static JsonElement Load()
