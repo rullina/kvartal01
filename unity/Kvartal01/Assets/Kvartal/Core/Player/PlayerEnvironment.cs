@@ -15,10 +15,18 @@ namespace Kvartal.Core.Player
         public float RunCap { get; }
         public bool JumpHeld { get; }
         public bool ToggleProne { get; }
+        private readonly bool? forwardHeld;
+        private readonly bool? backHeld;
+        /// <summary>W для лестницы (клавиша, а не ось Move: W и S вместе дают Move.Y = 0).</summary>
+        public bool ForwardHeld => forwardHeld ?? Move.Y < 0;
+        public bool BackHeld => backHeld ?? Move.Y > 0;
 
         public PlayerInput(Vector2 move, double yaw = 0, bool controlsEnabled = true, bool crouch = false,
-            bool run = false, bool aim = false, float runCap = 1, bool jumpHeld = false, bool toggleProne = false)
+            bool run = false, bool aim = false, float runCap = 1, bool jumpHeld = false, bool toggleProne = false,
+            bool? forwardHeld = null, bool? backHeld = null)
         {
+            this.forwardHeld = forwardHeld;
+            this.backHeld = backHeld;
             Move = move;
             Yaw = yaw;
             ControlsEnabled = controlsEnabled;
@@ -50,6 +58,13 @@ namespace Kvartal.Core.Player
             Velocity = velocity;
             IsGrounded = isGrounded;
         }
+    }
+
+    /// <summary>Положение игрока и поиск зоны лестницы (группа "ladder", overlaps_body).</summary>
+    public interface ILadderEnvironment
+    {
+        Vector3 Position { get; set; }
+        LadderZone? OverlappingLadder();
     }
 
     public interface IPlayerEnvironment
