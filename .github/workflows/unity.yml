@@ -1,0 +1,244 @@
+---
+name: Unity
+
+# U-91. Три части:
+#  1. «Проверка файлов» идёт всегда и без Unity: файлы больше 50 МБ, запрещённое в Git (exe, pck, zip, .godot/, builds/,
+#     Library/ и obj/ в unity/), .meta у Unity-проектов (предупреждение).
+#  2. «Unity: <проект>» идёт на каждый Unity-проект в репозитории (каталог с ProjectSettings/ProjectVersion.txt):
+#     batchmode-импорт, EditMode-тесты и (на main и по ручному запуску) сборка Win64. Без секрета лицензии шаги
+#     пропускаются, job остаётся зелёным, причина пишется в сводку запуска. Пока Unity-проекта нет (U-00), job не создаётся.
+#  3. Сборка Win64 на main: артефакт и pre-release unity-main-latest (по образцу main-latest у Godot).
+# Лицензия (секреты репозитория, оформляет владелец): UNITY_LICENSE (текст .ulf) либо UNITY_SERIAL + UNITY_EMAIL + UNITY_PASSWORD.
+# Образ Docker: переменная репозитория UNITY_DOCKER_IMAGE, иначе unityci/editor:ubuntu-<версия из проекта>-windows-mono-3.
+# Ручной запуск любой ветки: gh workflow run unity.yml --ref main -f branch=<ветка> -f release=true
+# Подробности и что не проверено: docs/unity/ci.md.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Какую ветку собрать (пусто — ветку запуска)"
+        type: string
+        default: ""
+      build:
+        description: "Собирать Win64 (иначе только импорт и тесты)"
+        type: boolean
+        default: true
+      release:
+        description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: unity-${{ inputs.branch || github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: write        # pre-release
+  pull-requests: read    # список файлов PR
+
+env:
+  CI_DIR: .ci/tools/unity-ci   # скрипты берём из версии workflow, а не из собираемой ветки: в старых ветках их нет
+
+jobs:
+  plan:
+    name: Проверка файлов
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci
+          sparse-checkout: tools/unity-ci
+          persist-credentials: false
+      - name: Тесты самих проверок
+        run: python3 "$CI_DIR/test_check_repo.py"
+      - name: Файлы больше 50 МБ, запрещённое в Git, .meta
+        run: python3 "$CI_DIR/check_repo.py" guard
+      - name: Изменённые файлы PR
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > changed.txt
+          wc -l changed.txt
+      - name: План (какие Unity-проекты есть)
+        id: plan
+        run: |
+          ARGS=""
+          [ -f changed.txt ] && ARGS="--changed-file changed.txt"
+          python3 "$CI_DIR/check_repo.py" plan $ARGS --github-output "$GITHUB_OUTPUT"
+      - name: Сводка
+        run: |
+          {
+            echo "### План Unity-CI"
+            echo "- Unity-проектов в запуске: ${{ steps.plan.outputs.count }} (найдено: ${{ steps.plan.outputs.found }})"
+            if [ "${{ steps.plan.outputs.count }}" = 0 ]; then
+              echo "- Unity-шаги не нужны: проекта ещё нет (U-00) или PR их не касается."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  unity:
+    name: Unity ${{ matrix.path }}
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      UNITY_DOCKER_IMAGE: ${{ vars.UNITY_DOCKER_IMAGE }}
+      KV_CI_DIR: .ci/tools/unity-ci
+      PROJECT: ${{ matrix.path }}
+    steps:
+      # Лицензия есть? Секреты недоступны PR из форков, поэтому отсутствие — не ошибка
+      - name: Лицензия Unity
+        id: lic
+        run: |
+          if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_SERIAL" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; }; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Unity-шаги пропущены: нет секрета лицензии (UNITY_LICENSE или UNITY_SERIAL+UNITY_EMAIL+UNITY_PASSWORD). Проверки файлов прошли в job «Проверка файлов»."
+            {
+              echo "### Unity ${PROJECT}: пропущено"
+              echo "Нет секрета лицензии. Импорт, тесты и сборка Win64 не запускались. Оформление: docs/unity/ci.md."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.lic.outputs.run == 'true'
+        with:
+          ref: ${{ inputs.branch || github.sha }}
+          lfs: true
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        if: steps.lic.outputs.run == 'true'
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci
+          sparse-checkout: tools/unity-ci
+          persist-credentials: false
+
+      - name: Освободить место на диске (образ Unity большой)
+        if: steps.lic.outputs.run == 'true'
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h / | tail -n 1
+
+      - name: Кэш Library
+        if: steps.lic.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ${{ matrix.path }}/Library
+          key: unity-lib-${{ matrix.path }}-${{ matrix.version }}-${{ hashFiles(format('{0}/Packages/manifest.json', matrix.path), format('{0}/ProjectSettings/ProjectVersion.txt', matrix.path)) }}
+          restore-keys: unity-lib-${{ matrix.path }}-${{ matrix.version }}-
+
+      - name: Образ Unity
+        if: steps.lic.outputs.run == 'true'
+        run: |
+          IMG="${UNITY_DOCKER_IMAGE:-unityci/editor:ubuntu-${{ matrix.version }}-windows-mono-3}"
+          echo "Образ: $IMG"
+          docker pull "$IMG"
+
+      - name: Импорт (batchmode)
+        if: steps.lic.outputs.run == 'true'
+        run: sh "$KV_CI_DIR/run.sh" import "$PROJECT" "unity-out/${{ matrix.slug }}"
+
+      - name: EditMode-тесты
+        if: steps.lic.outputs.run == 'true' && matrix.tests
+        run: sh "$KV_CI_DIR/run.sh" test "$PROJECT" "unity-out/${{ matrix.slug }}"
+
+      - name: Тестов в проекте нет
+        if: steps.lic.outputs.run == 'true' && !matrix.tests
+        run: echo "::notice::В ${PROJECT} нет asmdef с UnityEngine.TestRunner, EditMode-тесты пропущены."
+
+      # Сборка Win64 только на main и по ручному запуску, и только если в Build Settings есть сцены
+      - name: Сборка Win64
+        id: build
+        if: >-
+          steps.lic.outputs.run == 'true' && matrix.build &&
+          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build))
+        run: sh "$KV_CI_DIR/run.sh" build "$PROJECT" "unity-out/${{ matrix.slug }}"
+
+      - name: Результаты (логи, XML тестов)
+        if: always() && steps.lic.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-logs-${{ matrix.slug }}
+          path: |
+            unity-out/${{ matrix.slug }}/*.log
+            unity-out/${{ matrix.slug }}/*.xml
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Zip
+        id: pkg
+        if: steps.build.outcome == 'success'
+        env:
+          INPUT_BRANCH: ${{ inputs.branch }}
+        run: |
+          SHORT="$(git rev-parse --short=7 HEAD)"
+          BRANCH="${INPUT_BRANCH:-${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}}"
+          SLUG="$(echo "$BRANCH" | tr -c 'A-Za-z0-9._\n-' '-' | sed 's/-*$//')"
+          ZIP="Kvartal01-unity-${SLUG}-${SHORT}-win.zip"
+          (cd "unity-out/${{ matrix.slug }}/win64" && zip -q -r -1 "${GITHUB_WORKSPACE}/${ZIP}" .)
+          { echo "zip=${ZIP}"; echo "short=${SHORT}"; echo "slug=${SLUG}"; echo "branch=${BRANCH}"; } >> "$GITHUB_OUTPUT"
+          ls -la "${ZIP}"
+
+      - name: Артефакт
+        id: art
+        if: steps.pkg.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kvartal01-unity-${{ steps.pkg.outputs.slug }}-${{ steps.pkg.outputs.short }}-win
+          path: ${{ steps.pkg.outputs.zip }}
+          compression-level: 0
+          retention-days: 14
+
+      - name: Pre-release (unity-main-latest или unity-dev-<ветка>)
+        if: steps.pkg.outcome == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ZIP: ${{ steps.pkg.outputs.zip }}
+          SHORT: ${{ steps.pkg.outputs.short }}
+          SLUG: ${{ steps.pkg.outputs.slug }}
+          BRANCH: ${{ steps.pkg.outputs.branch }}
+          TAG_PREFIX: ${{ matrix.tag_prefix }}
+        run: |
+          SHA="$(git rev-parse HEAD)"
+          if [ "$BRANCH" = "main" ]; then TAG="${TAG_PREFIX}-main-latest"; else TAG="${TAG_PREFIX}-dev-${SLUG}"; fi
+          {
+            echo "Unity-сборка Win64, проект ${PROJECT}, ветка ${BRANCH}, коммит ${SHORT}. Перезаписывается следующим запуском."
+            echo
+            echo "Последние изменения:"
+            git log -n 8 --pretty='- %s' HEAD
+            echo
+            echo "Не проверено: запуск на Windows, реальная видеокарта, FPS и звук в наушниках (сборка идёт в Linux-контейнере)."
+            echo
+            echo "[Запуск сборки](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
+          } > notes.md
+          gh release delete "$TAG" --cleanup-tag --yes || true
+          gh release create "$TAG" "$ZIP" --prerelease --latest=false \
+            --target "$SHA" --title "${TAG} (${SHORT})" --notes-file notes.md
+          {
+            echo "### Unity-сборка Win64 ${SHORT}"
+            echo "- Артефакт: ${{ steps.art.outputs.artifact-url }}"
+            echo "- Pre-release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+          } >> "$GITHUB_STEP_SUMMARY"
