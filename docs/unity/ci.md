@@ -25,7 +25,7 @@
 
 ## Как работает
 
-- Образ по умолчанию `unityci/editor:ubuntu-<версия из ProjectVersion.txt>-windows-mono-3` ([game-ci](https://github.com/game-ci/docker)): один образ для импорта, тестов и Win64 (Mono; IL2CPP на Linux под Windows не соберётся).
+- Образ по умолчанию `unityci/editor:ubuntu-<версия из ProjectVersion.txt>-windows-mono-4.0.0` ([game-ci](https://github.com/game-ci/docker)): один образ для импорта, тестов и Win64 (Mono; IL2CPP на Linux под Windows не соберётся).
 - Скрипты берутся из версии workflow (`.ci/tools/unity-ci`), а не из собираемой ветки, как в `build.yml`.
 - Для сборки `container.sh` на время копирует `tools/unity-ci/Editor/KvartalCiBuild.cs` в `<проект>/Assets/Editor` (метод `Kvartal.Ci.CiBuild.BuildWin64`, сцены из Build Settings) и убирает его после. В проект ничего не коммитится.
 - Ошибки компиляции и лицензии ловятся по логу (`error CS…`, `No valid Unity Editor license…`), потому что код возврата Unity в batchmode ненадёжен.

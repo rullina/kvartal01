@@ -9,7 +9,7 @@ name: Unity
 #     пропускаются, job остаётся зелёным, причина пишется в сводку запуска. Пока Unity-проекта нет (U-00), job не создаётся.
 #  3. Сборка Win64 на main: артефакт и pre-release unity-main-latest (по образцу main-latest у Godot).
 # Лицензия (секреты репозитория, оформляет владелец): UNITY_LICENSE (текст .ulf) либо UNITY_SERIAL + UNITY_EMAIL + UNITY_PASSWORD.
-# Образ Docker: переменная репозитория UNITY_DOCKER_IMAGE, иначе unityci/editor:ubuntu-<версия из проекта>-windows-mono-3.
+# Образ Docker: переменная репозитория UNITY_DOCKER_IMAGE, иначе unityci/editor:ubuntu-<версия из проекта>-windows-mono-4.0.0.
 # Ручной запуск любой ветки: gh workflow run unity.yml --ref main -f branch=<ветка> -f release=true
 # Подробности и что не проверено: docs/unity/ci.md.
 on:
@@ -152,7 +152,7 @@ jobs:
       - name: Образ Unity
         if: steps.lic.outputs.run == 'true'
         run: |
-          IMG="${UNITY_DOCKER_IMAGE:-unityci/editor:ubuntu-${{ matrix.version }}-windows-mono-3}"
+          IMG="${UNITY_DOCKER_IMAGE:-unityci/editor:ubuntu-${{ matrix.version }}-windows-mono-4.0.0}"
           echo "Образ: $IMG"
           docker pull "$IMG"
 
