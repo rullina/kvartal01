@@ -21,20 +21,40 @@ namespace Kvartal.Route
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             var level = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
             var assets = new RouteAssets();
-            var scene = MakeWorld(assets);
+            MakeWorld(assets);
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(level,Play)) throw new IOException(Play);
-            var title = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Additive);
-            if (!SceneManager.SetActiveScene(title)) throw new InvalidOperationException("Menu scene");
-            MakeTitle(scene);
-            if (!EditorSceneManager.SaveScene(title,Menu)) throw new IOException(Menu);
-            EditorSceneManager.CloseScene(level,true);
+            CreateMenu();
             EditorBuildSettings.scenes = new[]
             {
                 new EditorBuildSettingsScene(Menu,true),new EditorBuildSettingsScene(Play,true)
             };
             AssetDatabase.SaveAssets();
             Debug.Log("Imported first route: "+Menu+" and "+Play);
+        }
+
+        static void CreateMenu()
+        {
+            // Start with the menu active for object creation and RenderSettings.
+            // Reopen the saved level to use its geometry while the menu is built.
+            var title = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
+            var level = EditorSceneManager.OpenScene(Play,OpenSceneMode.Additive);
+            if (!title.isLoaded ||
+                (SceneManager.GetActiveScene()!=title && !SceneManager.SetActiveScene(title)))
+                throw new InvalidOperationException("Menu scene is not active");
+            MakeTitle(RequireRoot<RouteScene>(level,Play));
+            RequireRoot<RouteGame>(title,Menu);
+            RequireRoot<RouteScene>(level,Play);
+            if (!EditorSceneManager.CloseScene(level,true)) throw new IOException("Cannot close "+Play);
+            if (!EditorSceneManager.SaveScene(title,Menu)) throw new IOException(Menu);
+        }
+
+        static T RequireRoot<T>(Scene scene, string path) where T : Component
+        {
+            var roots = scene.GetRootGameObjects();
+            if (roots.Length!=1 || !roots[0].TryGetComponent<T>(out var component))
+                throw new InvalidDataException(path+" must have one root with "+typeof(T).Name);
+            return component;
         }
 
         static RouteDoor Door(Transform leaf, float y, float z, RouteAssets assets)
@@ -51,7 +71,7 @@ namespace Kvartal.Route
             return door;
         }
 
-        static RouteScene MakeWorld(RouteAssets assets)
+        static void MakeWorld(RouteAssets assets)
         {
             // Use the actual import, layout, finishes, pushable chairs, labels
             // and camera of #6. Its standalone player resets below y=3, so it
@@ -88,7 +108,6 @@ namespace Kvartal.Route
             scene.car = NivaImport.Build(root,assets);
             SchoolImport.Build(scene,assets);
             SchoolImport.Lighting(root,assets);
-            return scene;
         }
 
         static void MakeTitle(RouteScene scene)
