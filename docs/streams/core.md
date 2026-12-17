@@ -2,7 +2,9 @@
 
 **Статус:** в работе
 
-- [Перенос 203](../../tools/unity203/RESULTS.md) из rullina/kvartal01 на 9ecc86c. Unity 6000.3.30f1 импортировала сцену и собрала Win64 Mono. TS-01…05 прошли в PhysX на Windows с RTX 3060. Исправлены сохранение имён текстур и просвечивание надписей. Открыта ручная приёмка плеера.
+- [Из меню до 203](../../tools/unity203/ROUTE.md) · [rullina/kvartal01 №9](https://github.com/rullina/kvartal01/pull/9) на основе принятого [кабинета 203](https://github.com/rullina/kvartal01/pull/6). В Godot и отдельно с капсулой PhysX 5 пройдены полная поездка и двухшаговый пропуск, напрямую и с заходом в 103. Проверены пауза, повтор и продолжение. Открыты сборка и проверка маршрута на Windows через `tools/unity203/RunRoute.ps1`.
+
+- [Перенос 203](../../tools/unity203/RESULTS.md) из rullina/kvartal01 на 9ecc86c. Unity 6000.3.30f1 импортировала сцену и собрала Win64 Mono. TS-01…05 прошли в PhysX на Windows с RTX 3060. Исправлены сохранение имён текстур и просвечивание надписей. Владелец подтвердил ручную приёмку кабинета и коридора на Win64. Для маршрута №9 нужна отдельная проверка.
 
 - Сборка и тесты: `tools/regression.sh` (полная регрессия), `tools/ci-smoke.sh` (быстрая), `tools/build.sh` (экспорт Windows).
 - CI: `.github/workflows/ci.yml` (импорт и тесты), `build.yml` (exe после слияния в main и pre-release `main-latest`), `shots.yml` (снимки до/после в PR, точки в `tests/shots/`, см. AGENTS.md).
