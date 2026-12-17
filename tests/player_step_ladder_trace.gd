@@ -124,7 +124,7 @@ func _ready() -> void:
 		return
 	var doc := {"engine": Engine.get_version_info().string, "playerSha256": FileAccess.get_sha256("res://scripts/player.gd"),
 		"cases": out_cases}
-	file.store_string(JSON.stringify(doc, "\t", true))
+	file.store_string(JSON.stringify(doc, "", true))
 	file.close()
 	var n := 0
 	for k in out_cases: n += out_cases[k].size()
@@ -322,19 +322,3 @@ func _view_cases() -> void:
 	await _view_phase(out, [], 20, {"damage": 90.0})  # добивает
 	await _view_phase(out, [], 10, {"damage": 5.0})   # уже повержен
 	out_cases["view"] = out
-	# мышь: прямой вызов обработчика
-	var mouse: Array = []
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	player.controls_enabled = true
-	player.is_downed = false
-	player.yaw = 0.0
-	player.pitch = 0.0
-	player.zoom = 0.0
-	for rel in [Vector2(30, 12), Vector2(-100, -400), Vector2(10, 900)]:
-		var ev := InputEventMouseMotion.new()
-		ev.relative = rel
-		ev.screen_relative = rel
-		player._unhandled_input(ev)
-		mouse.append({"rel": [rel.x, rel.y], "yaw": _r(player.yaw), "pitch": _r(player.pitch), "sens": Settings.sensitivity,
-			"captured": Input.mouse_mode == Input.MOUSE_MODE_CAPTURED})
-	out_cases["mouse"] = mouse

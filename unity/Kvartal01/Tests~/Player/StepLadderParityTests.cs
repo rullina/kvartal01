@@ -180,17 +180,25 @@ namespace Kvartal.Core.Player.Tests
         }
 
         [Fact]
-        public void MouseLookMatchesGodot()
+        public void MouseLookFollowsPlayerGdFormula()
         {
-            var steps = Read<MouseStep[]>("mouse");
-            var view = new PlayerView { WeaponViewAngle = z => 62.0 + (20.0 - 62.0) * z };
-            foreach (var (m, i) in steps.Select((m, i) => (m, i)))
-            {
-                Assert.True(m.Captured, "в headless мышь не захватилась, сверка невозможна");
-                view.MouseLook(new Vector2(m.Rel[0], m.Rel[1]), new Vector2((float)m.Sens, (float)m.Sens));
-                Assert.True(Math.Abs(view.Yaw - m.Yaw) <= Tolerance, $"mouse [{i}] yaw Godot={m.Yaw:R}, C#={view.Yaw:R}");
-                Assert.True(Math.Abs(view.Pitch - m.Pitch) <= Tolerance, $"mouse [{i}] pitch Godot={m.Pitch:R}, C#={view.Pitch:R}");
-            }
+            // В headless-Godot мышь не захватывается, эталонной трассы нет: проверка по формуле из player.gd,
+            // yaw -= x·sens·0,00212·view_scale, pitch = clamp(pitch − y·sens·0,00212·view_scale, −1,46, 1,43).
+            var view = new PlayerView();
+            view.MouseLook(new Vector2(30, 12), new Vector2(1, 1));
+            Assert.Equal(-30 * 0.00212, view.Yaw, 12);
+            Assert.Equal(-12 * 0.00212, view.Pitch, 12);
+            view.MouseLook(new Vector2(0, -900), new Vector2(1, 1));
+            Assert.Equal(1.43, view.Pitch, 12);
+            view.MouseLook(new Vector2(0, 2000), new Vector2(1, 1));
+            Assert.Equal(-1.46, view.Pitch, 12);
+            view.MouseLook(new Vector2(0, 100), new Vector2(1, -1));       // invert_y
+            Assert.True(view.Pitch > -1.46);
+            // зум уменьшает чувствительность на view_scale = tan(угол/2)/tan(31°)
+            var zoomed = new PlayerView { WeaponViewAngle = _ => 31.0 };
+            zoomed.MouseLook(new Vector2(100, 0), new Vector2(1, 1));
+            double scale = Math.Tan(15.5 * Math.PI / 180) / Math.Tan(31 * Math.PI / 180);
+            Assert.Equal(-100 * 0.00212 * scale, zoomed.Yaw, 12);
         }
 
         // ---- чтение трассы ------------------------------------------------------------------------------------
@@ -244,6 +252,5 @@ namespace Kvartal.Core.Player.Tests
         public sealed record Ctx(string[] Keys, bool Aim, double Scale, bool Weapon, bool Controls, double Damage, bool Blast, float[] Pos);
         public sealed record ViewFrame(Ctx Ctx, double Yaw, double Pitch, double Zoom, double ViewScale, double[] CamRot, double Fov, double Aspect,
             double SettingsFov, double HurtKick, double Hp, bool Downed);
-        public sealed record MouseStep(float[] Rel, double Yaw, double Pitch, double Sens, bool Captured);
     }
 }
