@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T13:24Z",
+ "fetched": "2026-12-17T13:32Z",
  "prs": [
   {
    "number": 1,
@@ -340,9 +340,9 @@
   {
    "number": 49,
    "title": "unity: учитывать подэтапы в таблице статусов U-90",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "unity/status-subtasks"
   }
  ]

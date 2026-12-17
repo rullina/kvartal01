@@ -81,6 +81,23 @@ check("Записи на доске без номера задачи" in text an
 check("U-20 Район" in text.split("## Не начато")[1], "U-20 в «не начато»")
 check(b.render(board, tasks, prs, Path(".")) == b.render(board, tasks, prs, Path(".")), "детерминированность")
 
+# Одна карточка или PR могут одновременно называть родителя и несколько его подэтапов.
+stages = {"U-01": {}, "U-01c": {}}
+importer = {"id": "u01b-importer", "label": "U-01 и U-01b", "status": "импортёр"}
+explicit = {"id": "u-01c", "label": "U-01c", "status": "своя строка"}
+unlisted = {"id": "u99b", "label": "U-99b"}
+stage_prs = {"prs": [
+    {"number": 7, "title": "U-01a, U-01b и U-01", "state": "open", "merged": False},
+    {"number": 8, "title": "U-01c", "state": "open", "merged": False},
+]}
+rows, _, unknown = b.collect([importer, explicit, unlisted], stages, stage_prs)
+check(b.entry_tasks({"id": "u01b-importer"}) == ["U-01b"], "номер подэтапа только в id")
+check(rows[0]["status"] == ["импортёр"] and [p["number"] for p in rows[0]["prs"]] == [7],
+      "карточка и PR попадают в строку родителя по одному разу")
+check(rows[1]["status"] == ["своя строка"] and [p["number"] for p in rows[1]["prs"]] == [8],
+      "явная строка подэтапа имеет приоритет")
+check(unknown == [("U-99b", unlisted)], "неизвестное семейство видно в диагностике")
+
 # --- настоящие файлы репозитория
 real = b.build()
 tasks_real = b.parse_tasks(b.PARITY.read_text(encoding="utf-8"))
@@ -89,9 +106,9 @@ check(all(t in real for t in tasks_real), "в таблице есть все з�
 check(real == b.build(), "сборка на настоящих данных детерминирована")
 board_real = b.parse_board(b.BOARD.read_text(encoding="utf-8"))
 check(len({e["id"] for e in board_real}) == len(board_real), "id записей доски уникальны")
-for e in board_real:
-    for t in b.entry_tasks(e):
-        check(t in tasks_real, f"запись доски {e['id']}: задачи {t} нет в parity-table.md")
+_, _, unknown = b.collect(board_real, tasks_real, b.load_prs())
+for t, e in unknown:
+    check(False, f"запись доски {e['id']}: задачи {t} нет в parity-table.md")
 
 print(f"[unity_status] failures={fails}")
 sys.exit(1 if fails else 0)
