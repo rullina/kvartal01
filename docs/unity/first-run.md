@@ -1,6 +1,6 @@
 # Первый запуск Unity-проекта на ПК (U-00c)
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Проект: `unity/Kvartal01` (Unity 6000.3.30f1, URP 17.3). В Win64 собирается стартовая сцена Boot. Для игрового маршрута до кабинета 203 есть [отдельный проект и команда проверки](../../tools/unity203/ROUTE.md).
+Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Проект: `unity/Kvartal01` (Unity 6000.3.30f1, URP 17.3). В этой ветке первой в Win64 загружается сцена PlayableSandbox. Для игрового маршрута до кабинета 203 есть [отдельный проект и команда проверки](../../tools/unity203/ROUTE.md).
 
 ## Одна команда
 
@@ -25,7 +25,7 @@ FirstRun-Unity.cmd -CheckOnly       (только проверить окруж�
 | 3 | `dotnet test` / `dotnet run` по всем проектам в `unity/` | `dotnet-*.log` |
 | 4 | batchmode: разрешение пакетов, компиляция, `ProjectBootstrap.Run` (URP-ассет в `Assets/Kvartal/Rendering`, Linear, D3D12→D3D11, Mono, замер кадра) | `unity-import.log` |
 | 5 | EditMode-тесты (`Kvartal.Parity.Tests`, `Kvartal.Bootstrap.Tests`, `Kvartal.Story.FreeRoam.Tests`) | `editmode-results.xml` |
-| 6 | сборка `unity\Kvartal01\Build\Win64\Kvartal01.exe` (сцена Boot, пока пустая) | `unity-build.log` |
+| 6 | сборка `unity\Kvartal01\Build\Win64\Kvartal01.exe` (двор PlayableSandbox) | `unity-build.log` |
 | 7 | (`-Bench`) копия проекта на вариант, сцены замера, плеер, прогон, `BENCH.md` | `bench\` |
 | 8 | `REPORT.md` и zip в `unity\Kvartal01\Reports\first-run-<время>\` | Reports/ (в Git не идёт) |
 | 9 | (`-Publish`) ветка `unity/first-run-<время>` с отчётом в `docs/unity/reports/` и файлами `.meta`, `packages-lock.json`, ассетами URP | GitHub |

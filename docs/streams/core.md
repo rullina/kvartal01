@@ -85,3 +85,5 @@ bash tools/ci-replay.sh regression 29
 ## U-10 · Состояние, цели и меню Unity
 
 Адаптер шага 3 связывает настройки, главы, слоты, цели и меню uGUI с C#-ядром и паузой из #67. Следующий этап на ПК включает подключение Bootstrap и проверку сохранений, FOV, AudioMixer и меню. [Документация](../unity/core-state-adapter.md).
+
+В [PR #113](https://github.com/rullina/kvartal01/pull/113) существующий PlayerAdapter подключён к игровой сцене PlayableSandbox. Состояние интеграции и проверки см. в [передаче сцены](../unity/playable-sandbox-handoff.md).
