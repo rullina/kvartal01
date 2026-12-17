@@ -32,3 +32,22 @@ cd unity && dotnet test Kvartal.Story.Tests
 ```
 
 Тесты: порт сценария `tests/timeline.gd` и отдельные проверки порядка событий, крайних случаев длительности, пропуска/отмены, субтитров без записи голоса, раскладки. В Unity и на Windows не запускалось.
+
+## Kvartal.Core.State (U-10, логика ядра)
+
+Каталог `unity/Kvartal01/Assets/Kvartal/Core/State/` (`asmdef` без ссылок на движок), тесты `unity/Kvartal01/Tests~/CoreState/`. Порт `scripts/core/*` (кроме `damage.gd`, это U-12):
+
+| C# | Godot | Что |
+|---|---|---|
+| `Settings`, `ConfigFile`, `K` | `settings.gd` | Настройки обзора и громкости, физические клавиши (работают в русской раскладке), обмен занятых клавиш, `settings.cfg` в формате ConfigFile Godot, коды клавиш как в Godot |
+| `CheckpointData`, `CheckpointStore` | `snapshot.gd` (данные), `checkpoint_store.gd` | Слот главы, полная проверка полей, SHA-256 перед данными, запись через временный файл с обратной проверкой. **Формат байтов свой**: слоты Godot не читаются |
+| `Objectives`, `ObjectiveMarker` | `objectives.gd` | Цель с подписью, видимость при паузе, отступ плашки, геометрия маркера (ромб или стрелка на краю) |
+| `Route` | `route.gd` | Цели по месту игрока, сюжету и эпизоду школы, события «точка достигнута» |
+| `Chapter` | `chapter.gd` | Статистика (время по реальным часам, путь, урон, смерти), контрольные точки, повтор и продолжение, итог |
+| `MenuFlow` | `menu.gd`, захват клавиши из `settings_panel.gd` | Автомат экранов, Esc, B, пауза замораживает мир, привязка клавиш |
+
+Не сделано (нужен Unity): Bootstrap и `Game.unity`, меню и панель настроек в uGUI, экран загрузки, `quality.gd` и `warmup.gd`, снимок мира (`Snapshot.capture/restore` работает с узлами: адаптер реализует `IChapterWorld`), ввод с клавиатуры, звуковые шины (`IAudioMixer`). Значения кодов клавиш `K` набраны по документации Godot 4 и в самом Godot не сверялись.
+
+```
+cd unity/Kvartal01/Tests~/CoreState && dotnet test
+```
