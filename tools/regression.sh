@@ -7,7 +7,7 @@ print_case_summary() {
     grep -E '^\[(preferences|feedback|layout|checkpoint|chapter|arrival-test|free-roam|pause|check|school_nav|falltest|joints|furniture|door_open|destruction|classrooms|story|integration|episode|quality|bounds|reload|breach|reach|outdoor|bodies|bodies_school|defense|events|handover|bounce|ads_sens|hit_feedback|ballistics_vectors|gaps|step_up|footsteps|district_data)\]' "$log" || true
     grep -E 'WARNING:|ERROR:' "$log" || true
 }
-init_cases yes
+init_cases yes "$@"
 run_case '[preferences] failures=0' tests/preferences.tscn
 run_case '[feedback] failures=0' tests/feedback.tscn -- --nomouse
 run_case '[layout] failures=0' tests/layout.tscn -- --nomouse
@@ -58,4 +58,4 @@ run_case 'phase=wave2' -- --give --police --wave2 --stat --quit=1200
 run_case '[story] wave1' -- --give --police --stat --quit=600
 # сборка 20: катсцены нет, после --police сразу идёт wave1, затем wave2 по команде
 run_case '[story] heli2' -- --finale --crash --stat --quit=2650
-echo 'OK'
+finish_cases

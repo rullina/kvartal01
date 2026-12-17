@@ -37,6 +37,7 @@ run_stage() {
     elif [[ $name == import && $GITHUB_JOB == smoke ]] && grep -Eiq 'SCRIPT ERROR|Parse Error' "$prefix.log"; then
         result=1
         reason=marker
+        echo "Импорт: код Godot 0, проверка 1 (SCRIPT ERROR или Parse Error)" >&2
     fi
     ci_finish "$prefix" "$raw" "$result" "$reason"
     return "$result"
@@ -63,7 +64,7 @@ case "$1" in
         run_stage install sudo install -m755 "$file" /usr/local/bin/godot
         ;;
     import) run_stage import godot --headless --path . --import ;;
-    smoke) run_stage smoke sh tools/ci-smoke.sh ;;
-    regression) run_stage regression sh tools/regression.sh ;;
+    smoke) run_stage smoke sh tools/ci-smoke.sh "${@:2}" ;;
+    regression) run_stage regression sh tools/regression.sh "${@:2}" ;;
     *) echo "Ожидается setup, import, smoke или regression" >&2; exit 2 ;;
 esac
