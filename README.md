@@ -23,6 +23,7 @@ sh tools/regression.sh               # полная регрессия
 
 - [START-HERE.md](START-HERE.md) — сообщение новой нейросети.
 - [HANDOFF.md](HANDOFF.md) — устройство проекта и ближайшие задачи.
+- [docs/HANDOFF.md](docs/HANDOFF.md) — вход для любой модели: перенос на Unity, состояние по направлениям, что ждёт владельца.
 - [docs/fps-rules.md](docs/fps-rules.md) — свод правил шутера от первого лица и метрики; [docs/fps-audit.md](docs/fps-audit.md) — что в игре нарушено.
 - [SCENARIO.md](SCENARIO.md) — сюжет и предложенный финал.
 - [Yarik-32.md](Yarik-32.md) — реплики к записи, длительности и подача.
