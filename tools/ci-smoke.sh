@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 . tools/ci-common.sh
-init_cases
+init_cases no "$@"
 run_case '[preferences] failures=0' tests/preferences.tscn
 run_case '[feedback] failures=0' tests/feedback.tscn -- --nomouse
 run_case '[layout] failures=0' tests/layout.tscn -- --nomouse
@@ -17,4 +17,4 @@ run_case '[school_nav] failures=0' tests/school_nav.tscn
 run_case '[gaps] failures=0' tests/furniture_gaps.tscn
 run_case '[destruction] failures=0' tests/destruction.tscn
 run_case '[bounds] failures=0' tests/bounds.tscn -- --nomouse
-echo 'OK'
+finish_cases

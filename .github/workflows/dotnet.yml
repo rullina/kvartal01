@@ -33,8 +33,12 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/AI"
       - name: Шасси машины (U-51), цели drive_physics
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
+      - name: Тела, пул и кровь (U-31), правила tests/bodies
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
         run: dotnet test unity/Kvartal.SoundDsp.Tests
+      - name: Двери, люк и взаимодействие (U-25), сверка с Godot
+        run: dotnet test unity/Kvartal.Doors.Tests
       - name: Небо и цикл суток (U-21), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
       - name: Шины и правила звука (U-70), сверка с Godot
