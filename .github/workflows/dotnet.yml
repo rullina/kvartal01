@@ -29,3 +29,5 @@ jobs:
         run: dotnet test unity/tests/Kvartal.Core.Tests
       - name: Пожар и дым (U-24), сверка с Godot
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
+      - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
+        run: dotnet test unity/Kvartal.SoundDsp.Tests
