@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Core.Controls",
+    "rootNamespace": "Kvartal.Core.Controls",
+    "references": ["Kvartal.Core.State"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

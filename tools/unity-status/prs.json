@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T13:32Z",
+ "fetched": "2026-12-17T13:52Z",
  "prs": [
   {
    "number": 1,
@@ -44,9 +44,9 @@
   {
    "number": 6,
    "title": "unity: кабинет 203 — камеры Godot, свободный проход и отделка",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/room203"
   },
   {
@@ -252,9 +252,9 @@
   {
    "number": 37,
    "title": "unity: Kvartal.Contracts и заглушки UnityEngine для CI (U-00a, U-00b)",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "claude/project-thread-b0e9oo"
   },
   {
@@ -284,16 +284,16 @@
   {
    "number": 41,
    "title": "unity: данные массовки, жесты и таблица клипов Rocketbox (U-33, U-30)",
-   "state": "open",
-   "draft": true,
-   "merged": false,
+   "state": "closed",
+   "draft": false,
+   "merged": true,
    "head": "unity/crowd-clips"
   },
   {
    "number": 42,
-   "title": "vehicles: U-53 логика полицейских машин и вертолётов на C# (в работе)",
+   "title": "vehicles: U-53 логика полиции и вертолётов (C# + векторы Godot)",
    "state": "open",
-   "draft": true,
+   "draft": false,
    "merged": false,
    "head": "vehicles/police-heli-logic"
   },
@@ -308,9 +308,9 @@
   {
    "number": 44,
    "title": "unity: повреждения Нивы на C# (U-52)",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "claude/project-thread-y0alt5"
   },
   {
@@ -332,9 +332,9 @@
   {
    "number": 48,
    "title": "unity: U-11 — движение, стойки и высота камеры игрока",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "unity/player-locomotion"
   },
   {
@@ -344,6 +344,70 @@
    "draft": false,
    "merged": true,
    "head": "unity/status-subtasks"
+  },
+  {
+   "number": 50,
+   "title": "unity: свободный въезд на «Ниве» и передача управления в общем проекте (U-81)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/free-roam-arrival"
+  },
+  {
+   "number": 51,
+   "title": "unity: данные разрушаемости и IFractureProvider (подготовка PhysX)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/fracture-data"
+  },
+  {
+   "number": 52,
+   "title": "unity: проект Unity для запуска на ПК и замер URP/HDRP (U-00c)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "claude/project-thread-4s2bnr"
+  },
+  {
+   "number": 67,
+   "title": "unity: адаптер ядра к Input System, клавиши и пауза (U-10)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/core-controls"
+  },
+  {
+   "number": 68,
+   "title": "unity: шейдеры квартала на URP (U-22a)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/env-shaders"
+  },
+  {
+   "number": 69,
+   "title": "unity: Core/State и ИИ на контракты (U-00)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "claude/project-thread-b0e9oo"
+  },
+  {
+   "number": 70,
+   "title": "unity: геометрия района на C# со сверкой по Godot (U-20)",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "unity/district-geometry"
+  },
+  {
+   "number": 71,
+   "title": "unity: U-11 подэтап 2 — автоподъём, лестница, обзор, адаптер игрока",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/player-locomotion-2"
   }
  ]
 }

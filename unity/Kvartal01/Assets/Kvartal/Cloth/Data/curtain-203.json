@@ -1,0 +1,21 @@
+{
+    "version": 1,
+    "id": "room203-south-west-tulle",
+    "windowCenterGodotMeters": [-6.17, 6.12, 13.81],
+    "windowWidthMeters": 1.62,
+    "windowHeightMeters": 1.94,
+    "panelCenterGodotMeters": [-6.17, 6.195, 13.45],
+    "widthMeters": 2.12,
+    "heightMeters": 2.29,
+    "verticesAcross": 26,
+    "verticesDown": 12,
+    "pinTopEdge": true,
+    "doubleSided": true,
+    "castShadows": false,
+    "tintRgb": [0.93, 0.92, 0.86],
+    "pleatFrequencyRadians": 60.0,
+    "pleatDepthMeters": 0.015,
+    "sheerness": 0.6,
+    "phase01": 0.15919235,
+    "windStrength": 0.7
+}
