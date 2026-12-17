@@ -1,0 +1,14 @@
+{
+    "name": "Kvartal.Actors.AI",
+    "rootNamespace": "Kvartal.Actors.AI",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}
