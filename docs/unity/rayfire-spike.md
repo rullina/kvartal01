@@ -2,7 +2,7 @@
 
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Задача [#109](https://github.com/rullina/kvartal01/issues/109), PR [#111](https://github.com/rullina/kvartal01/pull/111). Это замер S1 из [physics-cloth.md](physics-cloth.md): наша нарезка против RayFire 2 v2.13 (Asset Store id 342492). Решение, брать ли RayFire, остаётся за владельцем после прогона.
 
-**Статус: стенд готов. Результаты прогона в Unity на ПК пока не подтверждены.**
+**Статус: основной проект открылся на ПК в Unity 6000.3.30f1. Проба остановилась на компиляции материалов RayFire 2.13. Исправление готово к повторному прогону.**
 
 ## Как запустить на ПК
 
@@ -19,7 +19,7 @@ FirstRun-Unity.cmd -RayFire "D:\путь\RayFire 2 v2.13 (14 Sep 2026).unitypack
 
 1. Копирует `unity/Kvartal01` в `unity/Kvartal01.RayFireSpike` (рядом, чтобы работали пакеты `file:../../Kvartal.*`). Каталог в `.gitignore`.
 2. Импортирует `.unitypackage` через `-importPackage` только в копию. Повторно не импортирует тот же файл (метка `rayfire-imported.txt`).
-3. `FractureSpikeSetup.EnableRayFire` ставит символ `KVARTAL_RAYFIRE` для Standalone, только если пакет на месте. Без символа сборка `Kvartal.School.Fracture.SpikeRayFire` не компилируется.
+3. В Unity 6 скрипт обновляет типы `PhysicMaterial` и `PhysicMaterialCombine` в локальной копии пакета, включая ранее импортированную. Импорт и включение символа запускаются с `-accept-apiupdate`. `FractureSpikeSetup.EnableRayFire` ставит `KVARTAL_RAYFIRE` для Standalone, если пакет на месте.
 4. `FractureSpikeSetup.PrepareData` кладёт `materials.json`, `glass.json`, `furniture.json` в `StreamingAssets/FractureData` копии, затем `ProjectBootstrap.Run` (URP, сцена Boot в сборке).
 5. Собирает Development Build `spike.exe` (так виден счётчик `Physics.Simulate`).
 6. Запускает его `-SpikeRuns` раз: `-kvFractureSpike -kvSpikeProviders own,rayfire`. На каждую пару поставщик × сценарий пишет JSON и CSV кадров.
@@ -62,8 +62,8 @@ FirstRun-Unity.cmd -RayFire "D:\путь\RayFire 2 v2.13 (14 Sep 2026).unitypack
 
 ## Что не проверено
 
-- Unity, Windows, RTX 3060, PowerShell 5.1: ничего из этого не запускалось.
-- Совместимость RayFire 2.13 (собран на Unity 2022.3, в README заявлено «2022, 2023, 6») с 6000.3.30f1: в Unity 6 `PhysicMaterial` и `Rigidbody.velocity` устарели, возможны предупреждения API Updater. Ошибки сборки покажет `REPORT.md` (строки `error CS`).
+- В отчёте с ПК на коммите `ed239d4` все 26 наборов .NET-тестов прошли, основной Unity-проект скомпилировался. Копия с RayFire 2.13 остановилась на `CS0619` в `RFMaterial.cs` и `RFPhysic.cs`, до сборки плеера.
+- Повторный импорт с исправлением, сборка пробы и замеры на RTX 3060 требуют прогона в Unity 6000.3.30f1. Замену типов проверили на исходниках из пакета 2.13, а запуск с уже импортированным пакетом — на PowerShell 7 с подставным редактором. PowerShell 5.1 с исправлением пока не проверялся.
 - Читаемость мешей-примитивов в плеере для RayFire (если нет, сценарии вернут «сборка сцены: …» в JSON).
 - Подобранные мной числа: радиус взрыва 2,5 м, сила бомбы ×3, урон бомбы 1000, 40 осколков окна, время жизни кусков 8–10 с. С Godot не сверялись.
 - Проверено в облаке: 12 dotnet-тестов (статистика, наша нарезка на заглушках, «без пакета всё собирается»), код RayFire-сборки компилируется против UnityEngine 2021.3 и исходников RayFire (`sh tools/unity-project/rayfire-compile-check/run.sh <пакет>`), поток `First-Run.ps1 -RayFire` на PowerShell 7 с подставным редактором.

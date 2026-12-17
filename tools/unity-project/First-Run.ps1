@@ -162,6 +162,32 @@ function Find-RayFirePackage([string]$Hint) {
     return ($found | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
 }
 
+# В RayFire 2.13 старые типы материалов остались в двух файлах, даже при поддержке Unity 6.
+function Update-RayFireMaterialTypes([string]$SpikeProject) {
+    $scripts = Join-Path $SpikeProject 'Assets/RayFire/Scripts/Classes'
+    $encoding = [System.Text.UTF8Encoding]::new($false, $true)
+    $changed = 0
+    foreach ($relativePath in @('Man/RFMaterial.cs', 'Rigid/RFPhysic.cs')) {
+        $path = Join-Path $scripts $relativePath
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+        $source = $encoding.GetString([System.IO.File]::ReadAllBytes($path))
+        # Сохраняем имя метода RFMaterialPresets.PhysicMaterial и его вызовы.
+        $updated = $source -creplace '\bPhysicMaterial(?=\s+[A-Za-z_])', 'PhysicsMaterial'
+        $updated = $updated -creplace '\bnew PhysicMaterial\b', 'new PhysicsMaterial'
+        $updated = $updated -creplace '\bPhysicMaterialCombine\b', 'PhysicsMaterialCombine'
+        if ($source -ceq $updated) { continue }
+        $temp = "$path.kvartal.tmp"
+        try {
+            [System.IO.File]::WriteAllBytes($temp, $encoding.GetBytes($updated))
+            [System.IO.File]::Replace($temp, $path, [NullString]::Value)
+        } finally {
+            if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -ErrorAction SilentlyContinue }
+        }
+        $changed++
+    }
+    return $changed
+}
+
 # Копия каталога без служебных папок. robocopy в Windows, иначе обычное копирование (для проверки скрипта в Linux).
 function Copy-Tree([string]$From, [string]$To, [string[]]$ExcludeDirs = @()) {
     New-Item -ItemType Directory -Force -Path $To | Out-Null
@@ -489,6 +515,7 @@ if ($RayFire) {
         if ($c1 -and $c2) { Add-Step 'Проба RayFire: копия проекта' 'OK' $spikeProj } else { Add-Step 'Проба RayFire: копия проекта' 'FAIL' 'не скопировались Assets или ProjectSettings' }
 
         $spikeOk = $c1 -and $c2
+        $apiUpdate = if ($version -match '^6000\.') { ' -accept-apiupdate' } else { '' }
         # 2. импорт пакета (один раз на версию файла), символ KVARTAL_RAYFIRE, данные разрушения, настройка проекта
         $marker = Join-Path $spikeProj 'rayfire-imported.txt'
         $pkgItem = Get-Item -LiteralPath $pkg
@@ -500,7 +527,7 @@ if ($RayFire) {
             } else {
                 Say 'Проба RayFire: импорт проекта и пакета, первый раз 10-40 минут.' 'Yellow'
                 $li = Join-Path $spikeOut 'unity-import-package.log'
-                $ci = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -importPackage "' + $pkg + '"') $li 120
+                $ci = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -importPackage "' + $pkg + '"') $li 120
                 if ($ci -eq 0 -and (Test-Path -LiteralPath (Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'))) {
                     Set-Content -LiteralPath $marker -Value $pkgId -Encoding ASCII
                     Add-Step 'Проба RayFire: импорт пакета' 'OK' 'Assets\RayFire появился в копии'
@@ -510,9 +537,18 @@ if ($RayFire) {
                 }
             }
         }
+        if ($spikeOk -and $apiUpdate) {
+            try {
+                $updatedFiles = Update-RayFireMaterialTypes $spikeProj
+                if ($updatedFiles -gt 0) { Add-Step 'Проба RayFire: материалы Unity 6' 'OK' "обновлено файлов: $updatedFiles" }
+            } catch {
+                Add-Step 'Проба RayFire: материалы Unity 6' 'FAIL' $_.Exception.Message
+                $spikeOk = $false
+            }
+        }
         if ($spikeOk) {
             $le = Join-Path $spikeOut 'unity-enable.log'
-            $ce = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.EnableRayFire') $le 60
+            $ce = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.EnableRayFire') $le 60
             if ($ce -eq 0) { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'OK' 'поставлен в копии' }
             else { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'FAIL' ("код $ce; " + ((Get-UnityProblems $le 3) -join ' | ')); $spikeOk = $false }
         }
