@@ -231,9 +231,9 @@ namespace Kvartal.School.Destruction.UnityAdapters
         {
             if (_bodies.TryGetValue(id, out Rigidbody rb) && rb != null)
             {
-                rb.isKinematic = true;
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
+                rb.isKinematic = true;
                 FrozenCount++;
             }
         }

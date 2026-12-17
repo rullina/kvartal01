@@ -124,6 +124,7 @@ namespace Kvartal.School.Destruction.Tests
             {
                 Position = new ContractsVec3(4, 2, -3),
                 Velocity = new ContractsVec3(0, 0, -400),
+                Damage = 0.25,
                 Source = "rifle",
             };
             Assert.True(glass.BulletHit(hit));
@@ -132,7 +133,7 @@ namespace Kvartal.School.Destruction.Tests
             Assert.False(glass.paneCollider.enabled);
             Assert.Single(fx.GlassShatters);
             Assert.Equal(34 * 3, fx.GlassShatters[0].FloorTris.Length);
-            Assert.Contains(fx.Sounds, s => s.Name == "glass");
+            Assert.Equal("glass", Assert.Single(fx.Sounds).Name);
         }
 
         [Fact]
@@ -156,6 +157,7 @@ namespace Kvartal.School.Destruction.Tests
             {
                 Position = new ContractsVec3(1, 2, 0),
                 Velocity = new ContractsVec3(0, 0, -400),
+                Damage = 0.25,
                 Source = "rifle",
             };
 
@@ -163,8 +165,30 @@ namespace Kvartal.School.Destruction.Tests
             glass.BulletHit(rifleHit);
             Assert.True(glass.Broken);
             Assert.False(glass.paneVisual.activeSelf);
-            Assert.NotEmpty(stages);
+            Assert.Equal("shattered", Assert.Single(stages));
             Assert.Single(fx.GlassShatters);
+        }
+
+        [Fact]
+        public void GlassPaneBehaviour_without_provider_updates_shatter_state_and_plays_sound_once()
+        {
+            var fx = new RecordingEffects();
+            var glass = new UnityGlassPaneBehaviour { paneCollider = new BoxCollider() };
+            glass.Bind(new GlassPane(), effects: fx);
+            var stages = new List<string>();
+            glass.StageChanged += stages.Add;
+            var hit = new BulletHitInfo { Velocity = new ContractsVec3(0, 0, -400), Damage = 0.25 };
+
+            Assert.True(glass.BulletHit(hit));
+            Assert.True(glass.BulletHit(hit));
+
+            Assert.True(glass.Broken);
+            Assert.Equal(0.0, glass.Hp);
+            Assert.Equal("shattered", glass.CurrentStageId);
+            Assert.Equal("shattered", Assert.Single(stages));
+            Assert.False(glass.paneCollider.enabled);
+            Assert.Single(fx.GlassShatters);
+            Assert.Equal("glass", Assert.Single(fx.Sounds).Name);
         }
 
         [Fact]

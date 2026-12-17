@@ -8,8 +8,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
     /// <summary>
     /// Unity-адаптер оконного стекла <see cref="GlassPane"/> (U-23):
     /// реализует <see cref="IBulletTarget"/> и стыкуется с <see cref="IFractureProvider"/> (материал <c>glass_window</c>).
-    /// В профиле <c>parity</c> (или без провайдера) бьётся с одного попадания; в профиле <c>staged</c>
-    /// проходит через промежуточные стадии трещин до окончательного разрушения.
+    /// Разбивает стекло при первом попадании и запрашивает у провайдера эффекты разрушения.
     /// </summary>
     public sealed class UnityGlassPaneBehaviour : MonoBehaviour, IBulletTarget, ISurface
     {
@@ -34,7 +33,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             FractureProvider = fractureProvider;
             Effects = effects;
             Hp = Pane.Broken ? 0.0 : 1.0;
-            CurrentStageId = Pane.Broken ? "broken" : "intact";
+            CurrentStageId = Pane.Broken ? "shattered" : "intact";
 
             gameObject.layer = DestructionAxes.WorldLayer;
             transform.position = DestructionAxes.ToUnity(Pane.Position);
@@ -48,9 +47,9 @@ namespace Kvartal.School.Destruction.UnityAdapters
             if (Pane == null || info == null) return false;
             if (Pane.Broken) return true;
 
-            Vec3 pos = DestructionAxes.FromContracts(info.Position);
             Vec3 vel = DestructionAxes.FromContracts(info.Velocity);
 
+            FractureResult fracture = null;
             if (FractureProvider != null && FractureProvider.Supports(DestructionAxes.GlassWindowMaterialId))
             {
                 var req = new FractureRequest
@@ -59,27 +58,21 @@ namespace Kvartal.School.Destruction.UnityAdapters
                     Cause = FractureCause.Bullet,
                     Hp = Hp,
                     Source = info.Source ?? "",
-                    Damage = info.Damage > 0.0 ? info.Damage : double.NaN,
                     Position = DestructionAxes.ToNum(Pane.Position),
                     Size = new System.Numerics.Vector3(Pane.Size.X, Pane.Size.Y, 0.02f),
-                    HitPoint = DestructionAxes.ToNum(pos),
+                    HitPoint = DestructionAxes.ToNum(DestructionAxes.FromContracts(info.Position)),
                     Direction = DestructionAxes.ToNum(vel.Normalized()),
                     Seed = 4099,
                 };
-                FractureResult fres = FractureProvider.Apply(req);
-                Hp = fres.Hp;
-                if (fres.StageChanged && !string.IsNullOrEmpty(fres.StageId))
-                {
-                    CurrentStageId = fres.StageId;
-                    StageChanged?.Invoke(CurrentStageId);
-                }
-                DispatchEvents(fres);
-                if (!fres.Destroyed) return true;
+                fracture = FractureProvider.Apply(req);
             }
 
             if (Pane.BulletHit(vel, out GlassShatter shatter))
             {
-                EmitShatter(shatter, playFallbackSound: FractureProvider == null);
+                bool providerShattered = fracture != null && fracture.Destroyed;
+                bool playFallbackSound = !providerShattered || !fracture.Events.Exists(ev => ev.Kind == "sound");
+                ApplyShatter(shatter, playFallbackSound);
+                if (providerShattered) DispatchEvents(fracture);
             }
             return true;
         }
@@ -87,24 +80,21 @@ namespace Kvartal.School.Destruction.UnityAdapters
         public GlassShatter Shatter(Vec3 godotPush)
         {
             if (Pane == null || Pane.Broken) return null;
-            Hp = 0.0;
-            CurrentStageId = "broken";
             GlassShatter shatter = Pane.Shatter(godotPush);
-            EmitShatter(shatter, playFallbackSound: true);
+            ApplyShatter(shatter, playFallbackSound: true);
             return shatter;
         }
 
         /// <summary>Вызывается координатором <see cref="UnitySchoolDestructionCoordinator"/> после пакетного <see cref="BlastField"/>.</summary>
         internal void ApplyExternalShatter(GlassShatter shatter)
+            => ApplyShatter(shatter, playFallbackSound: true);
+
+        void ApplyShatter(GlassShatter shatter, bool playFallbackSound)
         {
             Hp = 0.0;
-            CurrentStageId = "broken";
-            EmitShatter(shatter, playFallbackSound: true);
-        }
-
-        void EmitShatter(GlassShatter shatter, bool playFallbackSound)
-        {
+            CurrentStageId = "shattered";
             ApplyBrokenVisualState(true);
+            StageChanged?.Invoke(CurrentStageId);
             if (shatter == null || Effects == null) return;
 
             Vector3 at = DestructionAxes.ToUnity(Pane.Position);
