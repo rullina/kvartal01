@@ -16,7 +16,8 @@ public static class Build203 {
         int i=0;
         var room=SliceImport.Create(obj=>{
             string ext=obj is Material?".mat":".asset";
-            AssetDatabase.CreateAsset(obj,folder+"/Data"+(i++)+ext);
+            string name = obj is Texture2D ? obj.name : "Data"+(i++);
+            AssetDatabase.CreateAsset(obj,folder+"/"+name+ext);
         });
         RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;
         RenderSettings.ambientLight=new Color(.43f,.45f,.49f);

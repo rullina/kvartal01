@@ -9,6 +9,8 @@ public class Room203 : MonoBehaviour {
     public Camera eye;
     public Transform leaf;
     public CharacterController cc;
+    public Font labelFont;
+    public Material labelMaterial;
     SliceData data;
     ChairPush push;
     float vy, yaw, pitch;
@@ -29,12 +31,23 @@ public class Room203 : MonoBehaviour {
         foreach(var col in leaf.GetComponentsInChildren<BoxCollider>()) col.gameObject.layer=opened?9:0;
         Physics.SyncTransforms();
     }
+    void SyncLabelAtlas(Font font) {
+        if (font && font == labelFont && labelMaterial) labelMaterial.mainTexture = font.material.mainTexture;
+    }
+
+    void OnDestroy() {
+        Font.textureRebuilt -= SyncLabelAtlas;
+    }
+
     void Awake() {
+        Font.textureRebuilt += SyncLabelAtlas;
+        SyncLabelAtlas(labelFont);
         Time.fixedDeltaTime=1f/60;
         Physics.IgnoreLayerCollision(8,9,true);
         Physics.IgnoreLayerCollision(8,10,true);
         output=Environment.GetEnvironmentVariable("KV203_RUN");
         testing=Environment.GetCommandLineArgs().Contains("--verify203");
+        if (testing) Application.runInBackground = true;
         data=Read<SliceData>("slice");
         push=cc.GetComponent<ChairPush>();
         DoorState(true);
@@ -170,6 +183,8 @@ public class Room203 : MonoBehaviour {
         yield return Stop("West",-6.8f,9,Vector3.left,7.62f);
         yield return Stop("East",1.9f,12.85f,Vector3.right,2.82f);
         yield return Stop("South",-5.5f,12.8f,Vector3.forward,13.62f);
+        eye.transform.rotation = Quaternion.LookRotation(new Vector3(-1f, -.28f, -.40f));
+        Capture("room_203_curtain",false);
         yield return Stop("Desk",-5.45f,7.45f,Vector3.right,-4.76f);
         yield return Stop("Cabinet",1.8f,8.52f,Vector3.right,2.325f);
         Log("Failures: "+failures);
@@ -260,9 +275,11 @@ public class Room203 : MonoBehaviour {
         }
         Check(panels.Length==5,"TS-01 poster panels");
         var posters=meshes.Where(m=>m.name=="Poster").Select(m=>m.GetComponent<Renderer>().sharedMaterial.mainTexture)
-            .Where(t=>t && t.width>4 && t.height>4).Select(t=>t.name).OrderBy(n=>n).ToArray();
+            .Where(t=>t && t.width>4 && t.height>4).Select(t=>t.name).OrderBy(n=>n,StringComparer.Ordinal).ToArray();
         Check(posters.SequenceEqual(new[]{"banner.png","banner.png","map.png","portrait.png","portrait.png"}) &&
-              meshes.Count(m=>m.name=="Desk")==15 && meshes.Count(m=>m.name=="Chair")==28,"TS-01 posters, desks, chairs");
+              meshes.Count(m=>m.name=="Desk")==15 && meshes.Count(m=>m.name=="Chair")==28,
+              "TS-01 posters="+string.Join(",",posters)+" desks="+meshes.Count(m=>m.name=="Desk")+
+              " chairs="+meshes.Count(m=>m.name=="Chair"));
     }
     void Capture(string id,bool reference=true) {
         Shot s=reference?Read<Shot>(id):null;

@@ -2,7 +2,7 @@
 
 **Статус:** в работе
 
-- [Перенос 203](../../tools/unity203/RESULTS.md) из rullina/kvartal01 на 9ecc86c. Сняты обе камеры, проверены 18 проёмов школы. В проекте Unity проход у шкафов расширен с 0,72 до 1,44 м, подключены материалы стен и пола. Новая расстановка прошла прямой TS-04 в Jolt. Следующий шаг — Run203.cmd на ПК, проверка PhysX, кадров и Win64.
+- [Перенос 203](../../tools/unity203/RESULTS.md) из rullina/kvartal01 на 9ecc86c. Unity 6000.3.30f1 импортировала сцену и собрала Win64 Mono. TS-01…05 прошли в PhysX на Windows с RTX 3060. Исправлены сохранение имён текстур и просвечивание надписей. Открыта ручная приёмка плеера.
 
 - Сборка и тесты: `tools/regression.sh` (полная регрессия), `tools/ci-smoke.sh` (быстрая), `tools/build.sh` (экспорт Windows).
 - CI: `.github/workflows/ci.yml` (импорт и тесты), `build.yml` (exe после слияния в main и pre-release `main-latest`), `shots.yml` (снимки до/после в PR, точки в `tests/shots/`, см. AGENTS.md).

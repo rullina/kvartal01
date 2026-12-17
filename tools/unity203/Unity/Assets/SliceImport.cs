@@ -122,16 +122,21 @@ public static class SliceImport {
             light.renderMode=LightRenderMode.ForcePixel;
         }
         foreach(var t in chairs.Values) t.GetComponent<Rigidbody>().centerOfMass=new Vector3(.03f,.35f,0);
-        var font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        root.labelFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        var labelShader = Shader.Find("Kvartal/WorldLabel");
+        if (!labelShader || !labelShader.isSupported) throw new InvalidDataException("World label shader");
+        root.labelMaterial = new Material(labelShader) { name = "WorldLabel" };
+        persist(root.labelMaterial);
         foreach(var t in data.labels) {
             var text=Child("Label",visuals).AddComponent<TextMesh>();
             Pose(text.transform,t.pose);
-            text.font=font;
-            text.GetComponent<MeshRenderer>().sharedMaterial=font.material;
+            text.font=root.labelFont;
+            text.GetComponent<MeshRenderer>().sharedMaterial=root.labelMaterial;
             text.text=t.text; text.anchor=TextAnchor.MiddleCenter; text.alignment=TextAlignment.Center;
             text.fontSize=t.font; text.characterSize=10*t.pixel; text.color=C(t.color);
             layout.FitLabel(text);
         }
+        root.labelMaterial.mainTexture = root.labelFont.material.mainTexture;
         root.eye=Child("Camera",root.transform).AddComponent<Camera>();
         root.eye.tag="MainCamera";
         root.eye.clearFlags=CameraClearFlags.SolidColor;

@@ -92,7 +92,7 @@ try {
     foreach ($id in 'TS-01','TS-02','TS-03','TS-04','TS-05') {
         if (!($lines -match "^PASS $id ")) { throw "Missing $id" }
     }
-    foreach ($id in ($cameras + 'room_203_board')) {
+    foreach ($id in ($cameras + 'room_203_board' + 'room_203_curtain')) {
         if ((Get-Item "$run\$id.png").Length -le 0) { throw "Missing $id.png" }
     }
     Write-Host "Automated checks OK. Compare the two frames with Godot. Free walk: $exe"
