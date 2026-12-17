@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using System;
 using Kvartal.Core.Ballistics;
 using Xunit;
