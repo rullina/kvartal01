@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T18:50Z",
+ "fetched": "2026-12-17T20:53Z",
  "prs": [
   {
    "number": 1,
@@ -508,9 +508,9 @@
   {
    "number": 85,
    "title": "unity: единый вход docs/HANDOFF.md и синхронизация доски",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "claude/project-thread-btqdr9"
   },
   {
@@ -528,6 +528,134 @@
    "draft": false,
    "merged": true,
    "head": "unity/player-footsteps"
+  },
+  {
+   "number": 91,
+   "title": "unity: решения Boo по разрушению: стекло с одного выстрела, стадии стены приняты",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/fracture-owner-decisions"
+  },
+  {
+   "number": 92,
+   "title": "unity: принять финальный пакет URP-шейдеров и DepthNormals (U-22a)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/urp-shaders-final"
+  },
+  {
+   "number": 93,
+   "title": "vehicles: принять Unity-адаптер U-53",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u53-police-adapter"
+  },
+  {
+   "number": 94,
+   "title": "Школа · уточнить размеры по аудиту FPS (шаг 9)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "school/fps-audit-step9"
+  },
+  {
+   "number": 95,
+   "title": "Ядро · настройки и HUD из аудита FPS (шаг 9)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/fps-audit-settings"
+  },
+  {
+   "number": 96,
+   "title": "Звук · шаги по дереву, стеклу и гравию (аудит FPS)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "sound/fps-audit-step9-footsteps"
+  },
+  {
+   "number": 97,
+   "title": "unity: принять мастер-пакет окружения за шаги 1–13",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/environment-assets-steps01-13"
+  },
+  {
+   "number": 98,
+   "title": "core: принять сводный аудит FPS и проверки шага 9",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/fps-audit-checks"
+  },
+  {
+   "number": 99,
+   "title": "unity: синхронизировать приёмку пакетов Gemini на доске",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/gemini-acceptance-board"
+  },
+  {
+   "number": 100,
+   "title": "map: обновлена карта на 17 декабря 2026",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/update-2026-12-17"
+  },
+  {
+   "number": 101,
+   "title": "vehicles: принять Unity-адаптер повреждений Нивы U-52",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u52-niva-adapter"
+  },
+  {
+   "number": 102,
+   "title": "core: принять Unity-адаптер состояния U-10",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u10-core-state-adapter"
+  },
+  {
+   "number": 103,
+   "title": "story: принять Unity-адаптер катсцен и субтитров U-80/U-13",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u80-u13-story-cutscenes-adapter"
+  },
+  {
+   "number": 104,
+   "title": "yarik: принять Unity-адаптер действий и ведущего U-82",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u82-yarik-adapter"
+  },
+  {
+   "number": 105,
+   "title": "school: принять Unity-адаптер разрушения U-23",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u23-school-destruction-adapter"
+  },
+  {
+   "number": 106,
+   "title": "map: принять Unity-адаптер геометрии района U-20",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u20-district-adapter"
   }
  ]
 }
