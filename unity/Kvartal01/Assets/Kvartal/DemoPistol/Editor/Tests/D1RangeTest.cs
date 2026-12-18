@@ -2,6 +2,8 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Kvartal.Contracts;
+using Kvartal.Core.Ballistics;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -145,6 +147,50 @@ namespace Kvartal.DemoPistol.Editor.Tests
                 if (!SceneManager.GetSceneAt(i).isDirty) continue;
                 if (Application.isBatchMode) Assert.Fail("Batch must start with clean scenes; refusing a false-green skip.");
                 Assert.Ignore("Save open scenes before exercising D1 Play Mode.");
+            }
+        }
+
+        [Test]
+        public void GameplayKeepsOneSimulatorAndTheOriginalColliderAcrossReset()
+        {
+            var previous = SceneManager.GetActiveScene();
+            var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                Assert.IsTrue(SceneManager.SetActiveScene(scratch));
+                var player = new GameObject("D1 test observer").transform;
+                player.position = new Vector3(-110, 50, 40);
+                var camera = player.gameObject.AddComponent<Camera>();
+                var box = new GameObject("D1 test obstacle").AddComponent<BoxCollider>();
+                box.transform.position = player.position + 2 * Vector3.forward;
+                Physics.SyncTransforms();
+                IBulletCollider Query(IBulletWorld world)
+                {
+                    Assert.IsTrue(world.Raycast(UnityAxes.ToCore(player.position),
+                        UnityAxes.ToCore(player.position + 3 * Vector3.forward), true, out var hit));
+                    return hit.Collider;
+                }
+                var range = new GameObject("D1 isolated").AddComponent<D1Session>();
+                var game = new GameObject("D1 gameplay").AddComponent<D1Session>();
+                var health = new PlayerHealth();
+                range.Bind(camera, player, 1);
+                Assert.IsNull(Query(range).Target);
+                Assert.IsNotInstanceOf<UnityBulletCollider>(Query(range));
+                Assert.Throws<System.ArgumentNullException>(() => game.BindGameplay(camera, player, 1, null));
+                var simulation = game.BindGameplay(camera, player, 1, health);
+                Assert.AreSame(box, ((UnityBulletCollider)Query(game)).Collider);
+                simulation.Fire(Vec3.Zero, new Vec3(0, 0, 1), 0, 0, 12, "police");
+                Assert.AreEqual(1, game.ActiveBullets);
+                game.ResetSession();
+                Assert.Zero(simulation.Shots.Count);
+                Assert.AreSame(simulation, game.BindGameplay(camera, player, 1, health));
+                Assert.Throws<System.InvalidOperationException>(() => game.Bind(camera, player, 1));
+                Assert.Throws<System.InvalidOperationException>(() => range.BindGameplay(camera, player, 1, health));
+            }
+            finally
+            {
+                SceneManager.SetActiveScene(previous);
+                EditorSceneManager.CloseScene(scratch, true);
             }
         }
 

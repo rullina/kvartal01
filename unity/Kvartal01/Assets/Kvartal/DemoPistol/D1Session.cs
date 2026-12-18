@@ -24,6 +24,7 @@ namespace Kvartal.DemoPistol
         readonly UnityBulletWorld world = new UnityBulletWorld();
         readonly Collider[] overlaps = new Collider[16];
         D1Loop loop;
+        PlayerHealth playerHealth;
         Camera view;
         D1View art;
         D1Impact surfaceEffects;
@@ -41,9 +42,26 @@ namespace Kvartal.DemoPistol
             fixtureKeyboard = keyboard;
         }
 
-        public void Bind(Camera camera, Transform playerRoot, LayerMask mask)
+        // Standalone range. Never dispatch to arbitrary components in the loaded scenes.
+        public void Bind(Camera camera, Transform playerRoot, LayerMask mask) =>
+            BindCore(camera, playerRoot, mask, null);
+
+        // Give the encounter this simulator and the same health as the player's receiver.
+        // It listens to Discharged directly. A BallisticsService bridge would notify it twice.
+        public BulletSimulator BindGameplay(Camera camera, Transform playerRoot, LayerMask mask, PlayerHealth health)
+        {
+            if (health == null) throw new ArgumentNullException(nameof(health));
+            BindCore(camera, playerRoot, mask, health);
+            return loop.Simulation;
+        }
+
+        void BindCore(Camera camera, Transform playerRoot, LayerMask mask, PlayerHealth health)
         {
             if (camera == null || playerRoot == null) throw new ArgumentNullException("Bind requires a camera and the observer collision root");
+            // Keep in-flight bullets and existing listeners bound to their original world.
+            if (loop != null && playerHealth != health)
+                throw new InvalidOperationException("Choose range or gameplay and one PlayerHealth for the session lifetime.");
+            playerHealth = health;
             if (camera != view) { RestoreView(); view = camera; baseFov = view.fieldOfView; }
             world.playerRoot = playerRoot; world.mask = mask;
             if (loop == null)
@@ -61,7 +79,7 @@ namespace Kvartal.DemoPistol
 
         internal void QueueFixtureVisualToken()
         {
-            if (fixtureMouse == null || !fixtureMouse.added || loop == null || !loop.Enabled)
+            if (playerHealth != null || fixtureMouse == null || !fixtureMouse.added || loop == null || !loop.Enabled)
                 throw new InvalidOperationException("A visual token requires the active D1 acceptance fixture.");
             loop.QueueFixtureVisualToken();
         }
@@ -96,6 +114,7 @@ namespace Kvartal.DemoPistol
         {
             if (!isActiveAndEnabled || loop == null || view == null || lastTick == Time.frameCount) return;
             lastTick = Time.frameCount;
+            if (playerHealth?.IsDowned == true) canUseWeapon = false;
             var m = fixtureMouse ?? Mouse.current;
             var key = (fixtureKeyboard ?? Keyboard.current)?.rKey;
             bool left = m != null && m.leftButton.isPressed;
@@ -165,11 +184,21 @@ namespace Kvartal.DemoPistol
             RestoreView();
         }
 
+        void OnDestroy()
+        {
+            if (loop == null) return;
+            loop.Simulation.HitLanded -= OnHit;
+            loop.Simulation.SurfaceImpact -= surfaceEffects.Show;
+            loop.Simulation.Clear();
+        }
+
         bool IBulletWorld.TryGetPlayerPosition(out Vec3 position) => world.TryGetPlayerPosition(out position);
         bool IBulletWorld.Raycast(Vec3 from, Vec3 to, bool excludePlayer, out RayHit hit)
         {
             bool landed = world.Raycast(from, to, excludePlayer, out hit);
-            if (landed && hit.Collider is UnityBulletCollider collider)
+            // Gameplay preserves UnityBulletCollider (including the actual child hitbox).
+            // BulletSimulator.Impact alone dispatches BulletHit before raising HitLanded.
+            if (playerHealth == null && landed && hit.Collider is UnityBulletCollider collider)
                 hit = new RayHit(hit.Position, hit.Normal, new RangeCollider(collider), hit.ShapeIndex);
             SegmentCount++;
             if (DiagnosticTrace)
