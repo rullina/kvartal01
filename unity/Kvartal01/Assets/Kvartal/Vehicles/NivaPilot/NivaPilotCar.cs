@@ -33,6 +33,8 @@ namespace Kvartal.Vehicles.Pilot
         public int Gear => chassis.Gear;
         public int Contacts => chassis.Contacts;
         public Vector3 DriverDoor => transform.TransformPoint(new Vector3(-.95f, .85f, .05f));
+        internal Vector3 TachometerPosition => tachometer.Position;
+        internal Vector3 SpeedometerPosition => speedometer.Position;
 
         public void SetModel(Transform importedModel) => model = importedModel;
 
@@ -106,6 +108,8 @@ namespace Kvartal.Vehicles.Pilot
             readonly Transform part;
             readonly Vector3 axis;
             readonly Quaternion rest;
+
+            public Vector3 Position => part.position;
 
             public Pivot(Transform part, Transform car, Vector3 carAxis)
             {

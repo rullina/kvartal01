@@ -188,41 +188,46 @@ namespace Kvartal.Vehicles.Pilot.Editor
             foreach (string detail in new[] { "WheelFL", "WheelRL", "WheelFR", "WheelRR", "SteeringWheel" })
                 if (Array.Find(nodes, node => node.name == detail) == null) throw new BuildFailedException($"niva_v2.glb: нет {detail}.");
 
-            Shader dialShader = Shader.Find("Universal Render Pipeline/Unlit");
-            if (dialShader == null) throw new BuildFailedException("Приборы: недоступен URP Unlit.");
+            Shader dialShader = AssetDatabase.LoadAssetAtPath<Shader>(PilotPath + "/NivaInstruments.shader");
+            if (dialShader == null) throw new BuildFailedException("Недоступен шейдер приборов Нивы.");
+            Material pointer = MaterialAsset("Стрелка", dialShader, new Color(1f, .25f, .10f));
             Vector3 normal = imported.parent.TransformDirection(new Vector3(0f, .342f, -.94f).normalized);
-            AddDial("DialRpm", "GaugeNeedle1", nodes, dialShader, normal);
-            AddDial("DialSpeed", "GaugeNeedle2", nodes, dialShader, normal);
+            AddDial("DialRpm", "GaugeNeedle1", nodes, pointer, normal);
+            AddDial("DialSpeed", "GaugeNeedle2", nodes, pointer, normal);
         }
 
-        static void AddDial(string name, string pivotName, Transform[] nodes, Shader shader, Vector3 faceNormal)
+        static void AddDial(string name, string pivotName, Transform[] nodes, Material pointer, Vector3 faceNormal)
         {
             Transform pivot = Array.Find(nodes, node => node.name == pivotName);
             Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PilotPath}/Textures/{name}.png");
             if (pivot == null || texture == null) throw new BuildFailedException($"Не собран прибор {name}.");
 
-            Material plate = MaterialAsset(name, shader, Color.white);
+            Material plate = MaterialAsset(name, pointer.shader, Color.white);
             plate.SetTexture("_BaseMap", texture);
-            plate.SetFloat("_AlphaClip", 1f);
-            plate.SetFloat("_Cutoff", .5f);
-            plate.EnableKeyword("_ALPHATEST_ON");
-            plate.renderQueue = (int)RenderQueue.AlphaTest;
             EditorUtility.SetDirty(plate);
 
-            var dial = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            dial.name = name;
-            dial.transform.SetParent(pivot.parent, false);
             // Перед исходной осью есть ещё слой штатной панели (~2,3 мм).
             // Шкала и стрелка должны лежать перед ним в порядке от панели к глазам.
             Vector3 center = pivot.position;
+            Quaternion rotation = Quaternion.LookRotation(-faceNormal, Vector3.up);
             pivot.position = center + faceNormal * .008f;
-            dial.transform.SetPositionAndRotation(center + faceNormal * .0055f,
-                Quaternion.LookRotation(-faceNormal, Vector3.up));
-            dial.transform.localScale = new Vector3(.074f, .074f, 1f);
-            var renderer = dial.GetComponent<Renderer>();
-            renderer.sharedMaterial = plate;
+            InstrumentQuad(name, pivot.parent, plate, center + faceNormal * .0055f, rotation, new Vector2(.074f, .074f));
+            // В исходной альфа-текстуре только круг у оси. Продлеваем его указателем.
+            Vector3 needleCenter = pivot.position + rotation * Vector3.up * .014f;
+            InstrumentQuad(name + " · стрелка", pivot, pointer, needleCenter, rotation, new Vector2(.0026f, .029f));
+        }
+
+        static void InstrumentQuad(string name, Transform parent, Material material, Vector3 center, Quaternion rotation, Vector2 size)
+        {
+            var item = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            item.name = name;
+            item.transform.SetParent(parent, false);
+            item.transform.SetPositionAndRotation(center, rotation);
+            item.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var renderer = item.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
-            UnityEngine.Object.DestroyImmediate(dial.GetComponent<Collider>());
+            UnityEngine.Object.DestroyImmediate(item.GetComponent<Collider>());
         }
 
         static void BuildCourse(Transform root)

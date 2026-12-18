@@ -130,13 +130,36 @@ namespace Kvartal.Vehicles.Pilot
                 }
                 File.WriteAllBytes(Path.Combine(report, name), frame.EncodeToPNG());
                 Debug.Log($"KV-NIVA FRAME {name} {frame.width}x{frame.height} color_buckets={colors.Count} magenta={pink}/{sampled}");
-                return Check(frame.width >= 640 && frame.height >= 360 && colors.Count >= 30 && pink < sampled * .01f,
-                    $"nonblank frame without widespread missing shaders {name}");
+                if (!Check(frame.width >= 640 && frame.height >= 360 && colors.Count >= 30 && pink < sampled * .01f,
+                        $"nonblank frame without widespread missing shaders {name}")) return false;
+                if (!pilot.CabinView) return true;
+                int rpmTicks = CountDialPixels(pixels, frame.width, frame.height, pilot.Car.TachometerPosition);
+                int speedTicks = CountDialPixels(pixels, frame.width, frame.height, pilot.Car.SpeedometerPosition);
+                return Check(rpmTicks >= 8 && speedTicks >= 8, $"visible scale markings tachometer={rpmTicks} speedometer={speedTicks}");
             }
             finally
             {
                 Destroy(frame);
             }
+        }
+
+        int CountDialPixels(Color32[] pixels, int width, int height, Vector3 worldPosition)
+        {
+            Vector3 center = pilot.View.WorldToViewportPoint(worldPosition);
+            Vector3 edge = pilot.View.WorldToViewportPoint(worldPosition + .033f * pilot.Car.transform.right);
+            int cx = Mathf.RoundToInt(center.x * width);
+            int cy = Mathf.RoundToInt(center.y * height);
+            int radius = Mathf.CeilToInt(Mathf.Abs(edge.x - center.x) * width);
+            int bright = 0;
+            for (int y = Mathf.Max(cy - radius, 0); y <= Mathf.Min(cy + radius, height - 1); y++)
+            for (int x = Mathf.Max(cx - radius, 0); x <= Mathf.Min(cx + radius, width - 1); x++)
+            {
+                if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > radius * radius) continue;
+                Color32 color = pixels[y * width + x];
+                // На обеих шкалах метки светло-жёлтые. Нейтральные блики и красный указатель сюда не входят.
+                if (color.r >= 146 && color.g >= 153 && color.r > color.b + 14) bright++;
+            }
+            return bright;
         }
     }
 }
