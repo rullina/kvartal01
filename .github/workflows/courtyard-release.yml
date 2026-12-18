@@ -63,6 +63,9 @@ jobs:
           test -s UnityPlayer.dll
           test -s Courtyard_Data/globalgamemanagers
           test -s Courtyard_Data/Managed/Kvartal.VisualDemo.dll
+          staging="$(mktemp -d "$RUNNER_TEMP/courtyard-package.XXXXXXXX")"
+          cp -R --no-preserve=mode,ownership "$PWD/." "$staging/"
+          cd "$staging"
           cp "$project/COURTYARD-CREDITS.md" "$project/COURTYARD-SOURCE.txt" .
           zip -qr "$RUNNER_TEMP/Kvartal01-Courtyard-Win64.zip" . \
             -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*'
