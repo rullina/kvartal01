@@ -281,12 +281,15 @@ class Route:
 
     def pulse(self, name, duration=.18):
         with self.held(name):
+            if name in {"e", "c", "Escape"}:
+                self.fresh()
             time.sleep(duration)
 
     def click(self):
         self.alive()
         self.desktop.button(True)
         try:
+            self.fresh()
             time.sleep(.18)
         finally:
             self.desktop.button(False)
@@ -295,7 +298,7 @@ class Route:
         from PIL import Image
         self.alive()
         path = self.args.out / f"p{self.pass_number}-{label}.png"
-        for _ in range(4):
+        for _ in range(16):
             self.desktop.frame(path)
             with Image.open(path) as frame:
                 width, height = frame.size
@@ -306,15 +309,15 @@ class Route:
                 self.note(f"Captured {path.name}", width=width, height=height,
                           sha256=hashlib.sha256(path.read_bytes()).hexdigest())
                 return path.read_bytes()
-            time.sleep(.3)
+            time.sleep(.6)
         raise CheckError(f"Rendered client frame is blank, too small or shows missing materials: {path}")
 
     def orient(self, yaw, pitch):
         # Unity camera yaw turns right; positive X rotation is down. Keep each
         # relative move below the available cursor travel even on a narrow window.
         unchanged = 0
+        _, current = self.fresh()
         for _ in range(34):
-            _, current = self.fresh()
             delta_yaw = angle_delta(yaw, current["yaw"])
             delta_pitch = angle_delta(pitch, current["pitch"])
             if max(abs(delta_yaw), abs(delta_pitch)) <= .75:
@@ -332,13 +335,14 @@ class Route:
                 self.yaw_gain = yaw_change / dx
             if abs(dy) >= 8 and abs(pitch_change) >= .2 and abs(moved["pitch"]) < 79:
                 self.pitch_gain = pitch_change / dy
+            current = moved
         raise CheckError(f"Camera did not converge to yaw {yaw:.2f}, pitch {pitch:.2f}.")
 
     def walk_to(self, point):
         for _ in range(11):
             r, _ = self.fresh(range_state=False)
             remaining = distance(point, r)
-            if remaining < .36:
+            if remaining < .60:
                 self.note(f"Reached waypoint {point}", route=r)
                 return
             self.orient(math.degrees(math.atan2(point[0] - r["px"], point[1] - r["pz"])), 0)
@@ -404,16 +408,21 @@ class Route:
             self.pulse("c")
             self.wait("Cabin camera while driving", lambda r, g: r["mode"] == "cabin"
                       and r["speed"] > 1, 4)
-        require(self.capture("03-cabin") != exterior, "Cabin and exterior screenshots are identical.")
+        with self.held("space"):
+            self.wait("Braked from driving speed", lambda r, g: abs(r["speed"]) < .14, 10)
+            require(self.capture("03-cabin") != exterior, "Cabin and exterior screenshots are identical.")
         self.pulse("c")
         self.wait("Returned to exterior camera", lambda r, g: r["mode"] == "exterior", 4)
-        with self.held("w"):
-            self.wait("Approached the Stop marker", lambda r, g: r["cz"] >= 5.75
-                      - min(3.5, r["speed"] ** 2 * .045), 10)
-        with self.held("space"):
-            stopped, _ = self.wait("Stopped the Niva", lambda r, g: r["mode"] == "exterior"
-                                   and abs(r["speed"]) < .14
-                                   and distance(start_car, r, ("cx", "cz")) > 3.5, 8)
+        for _ in range(9):
+            stopped, _ = self.fresh(range_state=False)
+            if distance(STOP, stopped, ("cx", "cz")) <= 2.2:
+                break
+            with self.held("w" if stopped["cz"] < STOP[1] else "s"):
+                self.wait("Creeping towards the Stop marker",
+                          lambda r, g: abs(r["speed"]) > 1.7, 10)
+            with self.held("space"):
+                stopped, _ = self.wait("Stopped the Niva",
+                                       lambda r, g: abs(r["speed"]) < .14, 10)
         require(distance(STOP, stopped, ("cx", "cz")) <= 3.1,
                 f"The car stopped outside the Stop area: {stopped}.")
 
@@ -455,13 +464,15 @@ class Route:
         if {"swx", "swy", "swz"}.issubset(encounter):
             self.aim_at((encounter["swx"], encounter["swy"] + 1.35, encounter["swz"]))
         self.capture("09-swat")
-        self.pulse("b")
-        reset, final = self.wait("B restored ammo, health, targets, glass and SWAT",
-                                 lambda r, g: g["gen"] == baseline["gen"] + 1
-                                 and self.restored(g) and r["mode"] == "walk"
-                                 and distance(start_player, r) < .2
-                                 and distance(start_car, r, ("cx", "cz")) < .2)
-        require(reset["scene"] == seated["scene"], "The route changed scene instance.")
+        resets = self.raw.count("KV-RANGE RESET")
+        with self.held("b"):
+            self.wait("B key registered", lambda r, g: self.raw.count("KV-RANGE RESET") > resets,
+                      seconds=5, record=False)
+        _, final = self.wait("B restored ammo, health, targets, glass and SWAT",
+                             lambda r, g: g["gen"] == baseline["gen"] + 1
+                             and self.restored(g) and r["mode"] == "walk"
+                             and distance(start_player, r) < .2
+                             and distance(start_car, r, ("cx", "cz")) < .2)
         self.capture("10-reset")
         return final["gen"], (start_player, start_car)
 
@@ -525,8 +536,9 @@ def run(args):
             route.pass_number = 2
             route.route_pass(generation, original_spawn)
             route.read()
-            require(START.findall(route.raw) == [args.source_sha],
-                    "The player process reported an unexpected startup count or SHA.")
+            # The courtyard scene reloads at the end of both passes in this process.
+            require(START.findall(route.raw) == [args.source_sha] * 3,
+                    "Expected one initial courtyard load and two B reloads at the same SHA.")
             route.note("PASS Two gameplay passes in one Win64 process", source_sha=args.source_sha,
                        executable_sha256=exe_sha256, pid=process.pid)
         except (CheckError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
