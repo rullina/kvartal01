@@ -66,6 +66,34 @@ function Wait-ForPlayerWindow([Diagnostics.Process]$Game) {
     throw 'The Unity player did not get an active desktop window.'
 }
 
+# A foreground desktop is required for screen capture. Losing it is not proof of a player crash.
+function Test-LaunchWindowAccess([Diagnostics.Process]$Game, [IntPtr]$Window) {
+    return ($Window -ne [IntPtr]::Zero -and $Game.MainWindowHandle -eq $Window -and
+        [SandboxDesktop]::GetForegroundWindow() -eq $Window)
+}
+
+function Assert-LaunchWindow([Diagnostics.Process]$Game, [IntPtr]$Window) {
+    $Game.Refresh()
+    if ($Game.HasExited) { throw "Unity player PID $($Game.Id) exited early with code $($Game.ExitCode)." }
+    if (!(Test-LaunchWindowAccess -Game $Game -Window $Window)) {
+        # It may have exited between refreshing the process and checking the foreground window.
+        $Game.Refresh()
+        if ($Game.HasExited) { throw "Unity player PID $($Game.Id) exited early with code $($Game.ExitCode)." }
+        throw "Cannot verify launch: PID $($Game.Id) no longer owns the active desktop window."
+    }
+}
+
+function Wait-LaunchStability([Diagnostics.Process]$Game, [IntPtr]$Window,
+    [ValidateRange(1, 60000)][int]$Milliseconds = 8000) {
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        Assert-LaunchWindow -Game $Game -Window $Window
+        $remaining = $Milliseconds - $timer.ElapsedMilliseconds
+        if ($remaining -gt 0) { Start-Sleep -Milliseconds ([int][Math]::Min([long]250, $remaining)) }
+    } while ($timer.ElapsedMilliseconds -lt $Milliseconds)
+    Assert-LaunchWindow -Game $Game -Window $Window
+}
+
 function Close-Player([Diagnostics.Process]$Game) {
     if (!$Game.HasExited) {
         [void]$Game.CloseMainWindow()
@@ -84,7 +112,8 @@ function Test-FrameContent([Drawing.Bitmap]$Bitmap) {
     return $colors.Count -ge 5
 }
 
-function Save-Frame([string]$Name, [switch]$WaitForContent) {
+function Save-Frame([string]$Name, [switch]$WaitForContent, [Diagnostics.Process]$LaunchProcess) {
+    if ($LaunchProcess) { Assert-LaunchWindow -Game $LaunchProcess -Window $window }
     $rect = [SandboxDesktop+Rect]::new()
     $origin = [SandboxDesktop+Point]::new()
     if ([SandboxDesktop]::GetForegroundWindow() -ne $window -or
@@ -98,7 +127,17 @@ function Save-Frame([string]$Name, [switch]$WaitForContent) {
     try {
         $deadline = (Get-Date).AddSeconds(25)
         do {
+            if ($LaunchProcess) {
+                Assert-LaunchWindow -Game $LaunchProcess -Window $window
+                $origin = [SandboxDesktop+Point]::new()
+                if (![SandboxDesktop]::GetClientRect($window, [ref]$rect) -or
+                    ![SandboxDesktop]::ClientToScreen($window, [ref]$origin) -or
+                    $rect.Right -ne $size.Width -or $rect.Bottom -ne $size.Height) {
+                    throw 'Cannot verify launch: player capture bounds changed.'
+                }
+            }
             $graphics.CopyFromScreen($origin.X, $origin.Y, 0, 0, $size)
+            if ($LaunchProcess) { Assert-LaunchWindow -Game $LaunchProcess -Window $window }
             $ready = !$WaitForContent -or (Test-FrameContent $bitmap)
             if (!$ready) { Start-Sleep -Milliseconds 500 }
         } until ($ready -or (Get-Date) -ge $deadline)
@@ -117,15 +156,30 @@ if ($LaunchOnly) {
     $started = Get-Date
     Write-Trace 'Kvartal01.exe (no arguments)'
     $game = Start-Process -FilePath $Player -WorkingDirectory $workingDir -PassThru
+    $launchFailure = $null
     try {
+        $null = $game.Handle # Retain the original process handle for its exit code.
         $window = Wait-ForPlayerWindow $game
-        Write-Trace "Player window $($game.MainWindowTitle)"
-        Save-Frame '00-default-launch' -WaitForContent
+        Write-Trace "Player PID $($game.Id), window $($game.MainWindowTitle)"
+        Save-Frame '00-default-launch' -WaitForContent -LaunchProcess $game
+        Wait-LaunchStability -Game $game -Window $window -Milliseconds 8000
+        Save-Frame '00-default-launch-stable' -WaitForContent -LaunchProcess $game
+        Assert-LaunchWindow -Game $game -Window $window
+        Write-Trace 'Default launch stayed active for at least 8 seconds after the first rendered frame.'
+    } catch {
+        $launchFailure = $_
+        Write-Trace "Default launch failed: $($_.Exception.Message)"
+        throw
     } finally {
-        Close-Player $game
-        if ((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).LastWriteTime -ge $started) {
-            Copy-Item -LiteralPath $log -Destination (Join-Path $Out 'default-player.log')
-            Get-Content -LiteralPath $log | Write-Host
+        try {
+            Close-Player $game
+            if ((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).LastWriteTime -ge $started) {
+                Copy-Item -LiteralPath $log -Destination (Join-Path $Out 'default-player.log')
+                Get-Content -LiteralPath $log | Write-Host
+            }
+        } catch {
+            if (!$launchFailure) { throw }
+            Write-Warning "Cleanup after launch failure: $($_.Exception.Message)"
         }
     }
     return
