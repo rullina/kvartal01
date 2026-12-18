@@ -18,7 +18,12 @@ namespace Kvartal.DemoAudio
             var local = UnityEditor.AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(LocalEditorPath);
             if (local) return local;
 #endif
-            return Resources.Load<DemoAudioProfile>(PreviewResourceKey);
+            var preview = Resources.Load<DemoAudioProfile>(PreviewResourceKey);
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+            return WinPlayerAudio05E.Select(preview);
+#else
+            return preview;
+#endif
         }
 
         [Header("Mixer returns (empty: Unity default output)")]
