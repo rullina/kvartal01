@@ -219,10 +219,10 @@ jobs:
           test -s MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll
           grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
 
-      # Actions упаковывает каталог в один ZIP. В корне скачанного архива лежит EXE.
+      # Личная сборка: на публичном репозитории проверяем файлы, но не выгружаем плеер.
       - name: Сохранить Win64
         id: player
-        if: steps.prepare.outputs.build == 'true'
+        if: github.event.repository.private == true && steps.prepare.outputs.build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.plan.outputs.artifact }}${{ matrix.path != 'unity/Kvartal01' && format('-{0}', matrix.slug) || '' }}
@@ -241,7 +241,7 @@ jobs:
   release:
     name: Pre-release Win64
     needs: [plan, unity]
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release)
+    if: github.event.repository.private == true && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
     runs-on: ubuntu-24.04
     permissions:
       actions: read
