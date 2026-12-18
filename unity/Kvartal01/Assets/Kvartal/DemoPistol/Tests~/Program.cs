@@ -5,10 +5,13 @@ using Kvartal.DemoPistol;
 using Kvartal.Weapons;
 var loop = new D1Loop(new User(), new SystemRandomSource(1));
 var world = new World();
-int sounds = 0, contacts = 0, reloads = 0;
+int sounds = 0, contacts = 0, reloads = 0, zeroContacts = 0;
 loop.Shot += k => { if (k == "pistol") sounds++; };
 loop.Reload += () => reloads++;
-loop.Simulation.HitLanded += h => { if (h.Source == "rifle" && h.Damage == 0) contacts++; };
+loop.Simulation.HitLanded += h => {
+    if (h.Source == "rifle" && h.Damage == D1Loop.TargetDamage) contacts++;
+    if (h.Source == "rifle" && h.Damage == 0) zeroContacts++;
+};
 void Is(bool b, string s) { if (!b) throw new Exception(s); Console.WriteLine("PASS " + s); }
 void Frame(bool use=true, bool fire=false, bool re=false, bool clear=true, bool aim=false) =>
     loop.Frame(use,fire,aim,re,fire,re,clear,0.2);
@@ -22,6 +25,11 @@ Frame(fire:true); Physics(3);
 Is(loop.Shots == 1 && contacts == 0 && world.Segments == 3 && sounds == 1,"three segments and no contact before barrier");
 Physics();
 Is(contacts == 1 && loop.Simulation.Shots.Count == 0 && world.Target.Hits == 1 && world.Observer.Hits == 0,"one simulated target contact, observer excluded");
+Is(world.Target.TotalDamage == 25, "positive game points delivered once through BulletHitInfo");
+loop.QueueFixtureVisualToken();
+Physics();
+Is(world.Target.Hits == 2 && zeroContacts == 1 && contacts == 1 && world.Target.TotalDamage == 25 &&
+    loop.Shots == 1 && loop.Weapon.Ammo.Mag == 7, "zero contact stays visual, without game points or ammunition changes");
 var miss = new World { Block = false };
 Frame(fire:true);
 for (int i=0;i<241;i++) loop.Step(1.0/60,miss);
@@ -85,12 +93,14 @@ sealed class World : IBulletWorld
 sealed class Counter : IBulletCollider, IBulletTarget
 {
     public int Hits { get; private set; }
+    public double TotalDamage { get; private set; }
     public IBulletTarget Target => this;
     public string SurfaceMeta => SurfaceKinds.Concrete;
     public bool IsVehicle => false;
     public bool BulletHit(BulletHitInfo info)
     {
         Hits++;
+        TotalDamage += info.Damage;
         return true;
     }
 }

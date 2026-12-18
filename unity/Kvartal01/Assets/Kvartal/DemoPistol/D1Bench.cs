@@ -171,7 +171,7 @@ namespace Kvartal.DemoPistol
 
         void Check(string label, bool pass)
         {
-            string snapshot = $"mag={session.Magazine} reserve={session.Reserve} shots={session.Shots} target={target.Hits} events={session.HitLandedCount} inFlight={session.ActiveBullets}";
+            string snapshot = $"mag={session.Magazine} reserve={session.Reserve} shots={session.Shots} target={target.Hits} hp={target.Health} events={session.HitLandedCount} inFlight={session.ActiveBullets}";
             if (!pass)
             {
                 AcceptanceResult = -1;
@@ -259,7 +259,7 @@ namespace Kvartal.DemoPistol
             MouseState();
             KeyboardState();
             yield return new WaitForSeconds(0.65f);
-            Check("initial", session.Magazine == 8 && session.Reserve == 40);
+            Check("initial", session.Magazine == 8 && session.Reserve == 40 && D1Target.MaxHealth == 100 && target.Health == D1Target.MaxHealth);
             Check("view art renders", HasViewArt());
             Capture("01-hands");
             float normalFov = rangeCamera.fieldOfView;
@@ -281,7 +281,7 @@ namespace Kvartal.DemoPistol
             miss = true;
             yield return null;
             yield return Tap();
-            Check("miss", target.Hits == 0 && session.Shots == 1 && session.Magazine == 7);
+            Check("miss", target.Hits == 0 && target.Health == D1Target.MaxHealth && session.Shots == 1 && session.Magazine == 7);
             Check("camera kick survives next frame", receivedKickFrame >= 0 && visibleKickFrame > receivedKickFrame);
             cameraKick = false;
             kick = Vector2.zero;
@@ -289,12 +289,31 @@ namespace Kvartal.DemoPistol
             miss = false;
             yield return null;
             int segmentsBefore = session.SegmentCount;
+            int contactsBeforeHit = session.HitLandedCount;
             if (captureEvidence || Application.isBatchMode) StartCoroutine(CaptureSequence("shot"));
             yield return Tap();
-            Check("one hit via collider through excluded observer collider", target.Hits == 1 && session.HitLandedCount >= 1 && session.Magazine == 6);
+            int hpAfterHit = D1Target.MaxHealth - D1Loop.TargetDamage;
+            Check("one hit via collider through excluded observer collider", target.Hits == 1 &&
+                  session.HitLandedCount == contactsBeforeHit + 1 && session.Magazine == 6 && hpAfterHit == 75 && target.Health == hpAfterHit);
             Check("shot crossed multiple physics segments", session.SegmentCount - segmentsBefore > 1);
             Debug.Log("KV-D1 CONTACT PASS: miss=0; target=1; segmented; own collider excluded");
             Capture("03-hit");
+
+            for (int step = 0; step < 3; step++) yield return new WaitForFixedUpdate();
+            Check("health stable after hit", target.Health == hpAfterHit && target.Hits == 1 &&
+                  session.HitLandedCount == contactsBeforeHit + 1);
+
+            int visualMag = session.Magazine, visualReserve = session.Reserve, visualShots = session.Shots;
+            int visualHits = target.Hits, visualContacts = session.HitLandedCount;
+            session.QueueFixtureVisualToken();
+            float visualLimit = Time.realtimeSinceStartup + 2f;
+            while (target.Hits == visualHits && Time.realtimeSinceStartup < visualLimit) yield return null;
+            for (int step = 0; step < 3; step++) yield return new WaitForFixedUpdate();
+            Check("visual contact leaves health unchanged", target.Hits == visualHits + 1 && target.Health == hpAfterHit &&
+                  session.HitLandedCount == visualContacts + 1 && session.Magazine == visualMag &&
+                  session.Reserve == visualReserve && session.Shots == visualShots);
+            Debug.Log($"KV-D1 HEALTH PASS initial={D1Target.MaxHealth} afterHit={hpAfterHit} afterVisual={target.Health}");
+            int targetHitsAfterVisual = target.Hits;
 
             var audioProbe = GetComponent<D1BenchAudio>();
             int received = audioProbe.Impacts;
@@ -302,7 +321,7 @@ namespace Kvartal.DemoPistol
             blocker.SetActive(true);
             yield return new WaitForFixedUpdate();
             yield return Tap();
-            Check("nearest obstruction", target.Hits == 1 && session.Shots == 3 && session.Magazine == 5 && session.HitLandedCount == priorContacts + 1);
+            Check("nearest obstruction", target.Hits == targetHitsAfterVisual && target.Health == hpAfterHit && session.Shots == 3 && session.Magazine == 5 && session.HitLandedCount == priorContacts + 1);
             if (ReferenceEquals(Kvartal.Contracts.Services.Sfx, audioProbe))
                 Check("one wood sound", audioProbe.Impacts == received + 1 && audioProbe.LastSurface == "wood");
             blocker.SetActive(false);
@@ -311,7 +330,7 @@ namespace Kvartal.DemoPistol
             closeWall.SetActive(true);
             yield return new WaitForFixedUpdate();
             yield return Tap();
-            Check("close wall", target.Hits == 1 && session.HitLandedCount == priorContacts + 1);
+            Check("close wall", target.Hits == targetHitsAfterVisual && target.Health == hpAfterHit && session.HitLandedCount == priorContacts + 1);
             closeWall.SetActive(false);
 
             canUse = false;
@@ -330,7 +349,7 @@ namespace Kvartal.DemoPistol
             miss = true;
             yield return null;
             for (int i = 0; i < before; ++i) yield return Tap();
-            Check("empty", session.Magazine == 0 && target.Hits == 1);
+            Check("empty", session.Magazine == 0 && target.Hits == targetHitsAfterVisual && target.Health == hpAfterHit);
             int shots = session.Shots;
             yield return Tap();
             Check("empty does not fire", session.Magazine == 0 && session.Shots == shots);
@@ -354,7 +373,7 @@ namespace Kvartal.DemoPistol
             MouseState();
             Check("active projectile before reset", !resetAfterShot && flightBeforeReset > 0);
             Check("full reset", session.Magazine == 8 && session.Reserve == 40 && session.Shots == 0 &&
-                  session.ActiveBullets == 0 && target.Hits == 0);
+                  session.ActiveBullets == 0 && target.Hits == 0 && target.Health == D1Target.MaxHealth);
             if (ReferenceEquals(Kvartal.Contracts.Services.Sfx, audioProbe))
                 Check("one cue per discharge/reload", audioProbe.Shots == shots + 1 && audioProbe.Reloads == 1);
             // The camera owner runs before the adapter. A transition may already set a

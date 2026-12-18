@@ -8,6 +8,7 @@ namespace Kvartal.DemoPistol
     // One session per observer. This layer has no scene, model, input-device or sound dependencies.
     public sealed class D1Loop : IBulletSink
     {
+        public const int TargetDamage = 25; // arbitrary HP for the inert range plate
         public readonly BulletSimulator Simulation = new BulletSimulator();
         public PmWeapon Weapon { get; private set; }
         public bool Enabled { get; private set; }
@@ -66,12 +67,14 @@ namespace Kvartal.DemoPistol
             Simulation.Step(dt, world);
         }
 
-        // Game tokens only: discard the model's weapon-specific values. The slower,
-        // zero-damage range token makes several fixed steps visible in the diagnostic trace.
+        // D1 uses an abstract graphical token and game balance points, not weapon parameters.
         void IBulletSink.Fire(Vec3 origin, Vec3 velocity, double gravity, double drag, double damage,
-                              string source, bool tracer)
-        {
-            Simulation.Fire(user.CamPosition, velocity.Normalized() * 32f, 1.4, 0.1, 0.0, source);
-        }
+                              string source, bool tracer) =>
+            LaunchToken(velocity, TargetDamage, source);
+
+        internal void QueueFixtureVisualToken() => LaunchToken(user.CamForward, 0, "rifle");
+
+        void LaunchToken(Vec3 direction, int hitPoints, string source) =>
+            Simulation.Fire(user.CamPosition, direction.Normalized() * 32f, 1.4, 0.1, hitPoints, source);
     }
 }

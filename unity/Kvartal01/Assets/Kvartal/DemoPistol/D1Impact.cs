@@ -23,7 +23,7 @@ namespace Kvartal.DemoPistol
             var material = GetMaterial(style);
             if (material == null) return;
 
-            var host = (info.Collider as UnityBulletCollider)?.Collider;
+            var host = ((info.Collider as D1Session.RangeCollider)?.Contact ?? info.Collider as UnityBulletCollider)?.Collider;
             var mark = new GameObject("D1 impact mark");
             mark.transform.SetPositionAndRotation(position + normal * 0.008f, Quaternion.LookRotation(normal));
             mark.transform.SetParent(host != null ? host.transform : transform, true);

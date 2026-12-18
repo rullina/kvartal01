@@ -59,6 +59,24 @@ namespace Kvartal.DemoPistol
             art.Bind(camera);
         }
 
+        internal void QueueFixtureVisualToken()
+        {
+            if (fixtureMouse == null || !fixtureMouse.added || loop == null || !loop.Enabled)
+                throw new InvalidOperationException("A visual token requires the active D1 acceptance fixture.");
+            loop.QueueFixtureVisualToken();
+        }
+
+        // Reuse the shared world query/metadata. Only the neutral D1 plate receives
+        // an IBulletTarget callback; other collided objects get surface effects.
+        internal sealed class RangeCollider : IBulletCollider
+        {
+            public UnityBulletCollider Contact { get; }
+            public RangeCollider(UnityBulletCollider contact) { Contact = contact; }
+            public IBulletTarget Target => Contact.Collider.GetComponentInParent<D1Target>();
+            public string SurfaceMeta => Contact.SurfaceMeta;
+            public bool IsVehicle => Contact.IsVehicle;
+        }
+
         void OnShot(string kind)
         {
             art.Flash();
@@ -151,6 +169,8 @@ namespace Kvartal.DemoPistol
         bool IBulletWorld.Raycast(Vec3 from, Vec3 to, bool excludePlayer, out RayHit hit)
         {
             bool landed = world.Raycast(from, to, excludePlayer, out hit);
+            if (landed && hit.Collider is UnityBulletCollider collider)
+                hit = new RayHit(hit.Position, hit.Normal, new RangeCollider(collider), hit.ShapeIndex);
             SegmentCount++;
             if (DiagnosticTrace)
                 Debug.Log($"KV-D1 segment={SegmentCount} from={from} to={(landed ? hit.Position : to)} hit={landed}");
