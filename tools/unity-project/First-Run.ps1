@@ -28,6 +28,7 @@ param(
     [switch]$SkipDotnet,
     [switch]$SkipUnityTests,
     [switch]$SkipBuild,
+    [switch]$SandboxCheck,           # два прохода в только что собранном плеере
     [switch]$Bench,                  # замер URP против HDRP
     [int]$BenchSeconds = 60,         # длительность замера на сцену
     [string[]]$BenchRes = @('1920x1080', '2560x1440'),
@@ -55,9 +56,9 @@ function Add-Step([string]$name, [string]$status, [string]$detail = '') {
     Say ("[{0}] {1}  {2}" -f $status, $name, $detail) $c
 }
 
-function Invoke-Proc([string]$File, [string]$Arguments, [string]$StdOut, [string]$StdErr, [int]$TimeoutMin, [string]$WorkDir = '') {
+function Invoke-Proc([string]$File, [string]$Arguments, [string]$StdOut, [string]$StdErr, [int]$TimeoutMin, [string]$WorkDir = '', [switch]$Visible) {
     $params = @{ FilePath = $File; ArgumentList = $Arguments; PassThru = $true }
-    if ($IsWindows -ne $false) { $params['WindowStyle'] = 'Hidden' }   # в Windows PowerShell 5.1 переменной $IsWindows нет, это тоже «Windows»
+    if (-not $Visible -and $IsWindows -ne $false) { $params['WindowStyle'] = 'Hidden' }   # в Windows PowerShell 5.1 переменной $IsWindows нет, это тоже «Windows»
     if ($StdOut) { $params['RedirectStandardOutput'] = $StdOut }
     if ($StdErr) { $params['RedirectStandardError'] = $StdErr }
     if ($WorkDir) { $params['WorkingDirectory'] = $WorkDir }
@@ -148,6 +149,7 @@ if ($CheckOnly) {
     Say ''
     Say 'Режим -CheckOnly: план шагов' 'Cyan'
     Say '  1) dotnet-тесты  2) импорт + настройка  3) EditMode-тесты  4) сборка Win64  5) (-Bench) замер URP/HDRP  6) отчёт'
+    if ($SandboxCheck) { Say '  После сборки Win64 запустить проверку PlayableSandbox (два прохода).' }
     Say ("Проект:  " + $Project)
     Say ("Редактор: " + $(if ($Editor) { $Editor } else { 'НЕ НАЙДЕН' }))
     return
@@ -245,6 +247,7 @@ if ($SkipUnityTests) {
 }
 
 # ---------------------------------------------------------------- 6. сборка Win64
+$builtPlayer = $null
 $buildDir = Join-Path $Project 'Build\Win64'
 if ($SkipBuild) {
     Add-Step 'Сборка Windows 64' 'SKIP' 'ключ -SkipBuild'
@@ -259,9 +262,27 @@ if ($SkipBuild) {
         $txt = ''
         $bt = Join-Path $buildDir 'build.txt'
         if (Test-Path -LiteralPath $bt) { $txt = (Get-Content -LiteralPath $bt -Encoding UTF8 | Select-Object -First 1) }
+        $builtPlayer = $exe
         Add-Step 'Сборка Windows 64' 'OK' ($exe + '  ' + $txt)
     } else {
         Add-Step 'Сборка Windows 64' 'FAIL' ("код $code; см. unity-build.log")
+    }
+}
+
+if ($SandboxCheck) {
+    if (-not $builtPlayer) {
+        Add-Step 'PlayableSandbox' 'FAIL' 'Для проверки нужна успешная сборка в этом запуске. Проверьте импорт и ключ -SkipBuild.'
+    } else {
+        $playLog = Join-Path $Out 'sandbox-player.log'
+        $playArgs = '-kvSandboxCheck -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile "' + $playLog + '"'
+        $playCode = Invoke-Proc $builtPlayer $playArgs '' '' 3 -Visible
+        $passed = Select-String -LiteralPath $playLog -Pattern '^KV-SANDBOX PASS 2/2$' -Quiet -ErrorAction SilentlyContinue
+        $failed = Select-String -LiteralPath $playLog -Pattern 'KV-SANDBOX FAIL|Exception:|referenced script .* is missing' -Quiet -ErrorAction SilentlyContinue
+        if ($playCode -eq 0 -and $passed -and -not $failed) {
+            Add-Step 'PlayableSandbox' 'OK' 'Два прохода в EXE со сценарным вводом. См. sandbox-player.log.'
+        } else {
+            Add-Step 'PlayableSandbox' 'FAIL' ("Код выхода $playCode. См. sandbox-player.log.")
+        }
     }
 }
 

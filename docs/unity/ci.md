@@ -11,7 +11,7 @@
 | **Проверка файлов** | каждый PR, push в `main`, ручной запуск | тесты скриптов; `check_repo.py guard`: файл больше 50 МБ (ошибка, больше 25 МБ — предупреждение), `exe/pck/tpz/zip`, `.godot/`, `builds/`, `Library/ Temp/ obj/ bin/` и т. п. внутри `unity/` и Unity-проектов, `.csproj/.sln` Unity-проектов (ошибки); у Unity-проектов `.meta` для каждого файла `Assets/` и нет `.meta` без ассета (пока предупреждения, `--strict-meta` делает их ошибками); `plan`: какие Unity-проекты есть |
 | **Unity `<проект>`** | на каждый найденный проект (каталог с `ProjectSettings/ProjectVersion.txt`); на PR только если тронуты `unity/`, `tools/unity*`, сам workflow | лицензия есть? иначе всё пропущено, job зелёный, причина в сводке; батч-импорт; EditMode-тесты (если в проекте есть asmdef с `UnityEngine.TestRunner`); на `main` и по ручному запуску сборка Win64 (если в Build Settings есть сцены); логи и XML как артефакт; zip, артефакт и pre-release |
 
-В rullina/kvartal01 два проекта Unity 6000.3.30f1. Для [общего проекта](first-run.md) `unity/Kvartal01` в Build Settings включена сцена Boot, есть EditMode-тесты. В [пилоте](../../tools/unity203/ROUTE.md) `tools/unity203/Unity` сцены формирует `RunRoute.ps1`, который запускает также проверки плеера. В плане CI у пилота только импорт при наличии лицензии.
+В rullina/kvartal01 два проекта Unity 6000.3.30f1. Для [общего проекта](first-run.md) `unity/Kvartal01` в Build Settings включена сцена PlayableSandbox, есть EditMode-тесты. В [пилоте](../../tools/unity203/ROUTE.md) `tools/unity203/Unity` сцены формирует `RunRoute.ps1`, который запускает также проверки плеера. В плане CI у пилота только импорт при наличии лицензии.
 
 ## Что должен сделать владелец
 
