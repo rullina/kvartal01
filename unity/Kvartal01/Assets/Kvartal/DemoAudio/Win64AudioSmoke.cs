@@ -39,7 +39,9 @@ namespace Kvartal.DemoAudio
                 {
                     stage = "attributes." + depth++;
                     const FileAttributes flags = FileAttributes.Directory | FileAttributes.ReparsePoint;
-                    if ((dir.Attributes & flags) != FileAttributes.Directory) return stage;
+                    var attributes = dir.Attributes;
+                    if ((attributes & flags) != FileAttributes.Directory)
+                        return stage + (dir.Parent == null ? ".root." : ".child.") + (int)attributes;
                 }
                 return "accepted";
             }

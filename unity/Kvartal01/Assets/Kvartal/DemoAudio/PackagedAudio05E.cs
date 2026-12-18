@@ -102,11 +102,30 @@ namespace Kvartal.DemoAudio
             type == DriveType.Fixed || type == DriveType.Removable ||
             type == DriveType.CDRom || type == DriveType.Ram;
 
+        // A Wine drive mapping can itself be a reparse point. This exception never
+        // applies to a path component below the volume root, or to a native Windows junction.
+        internal static bool AllowedDirectory(FileAttributes attributes, bool volumeRoot, bool wine)
+        {
+            if ((attributes & FileAttributes.Directory) == 0) return false;
+            return (attributes & FileAttributes.ReparsePoint) == 0 || (volumeRoot && wine);
+        }
+
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
         // Mono's DriveInfo constructor enumerates volumes and reads their formats.
         // Only the type of this drive is needed, even on hosts with restricted volume access.
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
         static extern DriveType GetDriveTypeW(string root);
+
+        [DllImport("ntdll.dll", EntryPoint = "wine_get_version", CallingConvention = CallingConvention.Cdecl,
+            ExactSpelling = true)]
+        static extern IntPtr WineVersion();
+
+        static bool IsWine()
+        {
+            try { return WineVersion() != IntPtr.Zero; }
+            catch (EntryPointNotFoundException) { return false; }
+            catch (DllNotFoundException) { return false; }
+        }
 
         internal static string LocalFolder(string packageName, out string failure)
         {
@@ -133,7 +152,8 @@ namespace Kvartal.DemoAudio
                 string full = Path.GetFullPath(Path.Combine(parent.Replace('/', '\\'), child));
                 if (!IsLocalPath(full)) return null;
                 failure = "folder.drive";
-                var drive = GetDriveTypeW(full.Substring(0, 3));
+                string root = full.Substring(0, 3);
+                var drive = GetDriveTypeW(root);
                 if (!IsLocalDrive(drive))
                 {
                     failure += "." + drive;
@@ -143,10 +163,13 @@ namespace Kvartal.DemoAudio
                 for (var dir = new DirectoryInfo(full); dir != null; dir = dir.Parent)
                 {
                     failure = "folder.attributes." + depth++;
-                    const FileAttributes flags = FileAttributes.Directory | FileAttributes.ReparsePoint;
-                    if ((File.GetAttributes(dir.FullName) & flags) != FileAttributes.Directory)
+                    var attributes = File.GetAttributes(dir.FullName);
+                    bool volumeRoot = dir.Parent == null &&
+                        string.Equals(dir.FullName, root, StringComparison.OrdinalIgnoreCase);
+                    bool wineMapping = volumeRoot && (attributes & FileAttributes.ReparsePoint) != 0 && IsWine();
+                    if (!AllowedDirectory(attributes, volumeRoot, wineMapping))
                     {
-                        failure += ".unsafe";
+                        failure += (volumeRoot ? ".root." : ".child.") + (int)attributes;
                         return null;
                     }
                 }

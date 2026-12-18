@@ -38,6 +38,21 @@ namespace Kvartal.DemoAudio.Tests
                 Assert.IsTrue(PackagedAudio05E.IsLocalDrive(type));
         }
 
+        [Test]
+        public void OnlyWineDriveMountMayBeALink()
+        {
+            const FileAttributes dir = FileAttributes.Directory;
+            const FileAttributes link = FileAttributes.ReparsePoint;
+            foreach (bool root in new[] { false, true })
+            foreach (bool wine in new[] { false, true })
+            {
+                Assert.IsTrue(PackagedAudio05E.AllowedDirectory(dir | FileAttributes.ReadOnly, root, wine));
+                Assert.IsFalse(PackagedAudio05E.AllowedDirectory(link, root, wine));
+                Assert.IsFalse(PackagedAudio05E.AllowedDirectory(FileAttributes.Normal, root, wine));
+                Assert.AreEqual(root && wine, PackagedAudio05E.AllowedDirectory(dir | link, root, wine));
+            }
+        }
+
         [TestCase(null)]
         [TestCase("pads.wav")]
         public void PlayerClipCreationOnCopyOfOriginals(string omitted)
