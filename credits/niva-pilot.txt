@@ -1,0 +1,10 @@
+Lada Niva (3D model) — Greg McKechnie (@mckechniegreg6)
+Source: https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Adapted for the Kvartal 01 Niva Pilot. The project version is rescaled
+and reoriented, with wheel alignment, pivot and mesh adjustments,
+separated glazing and lights, and a beige body recolor. The Unity pilot
+imports the adapted model via glTFast and adjusts the cabin lighting,
+glass transparency and instrument dials.
