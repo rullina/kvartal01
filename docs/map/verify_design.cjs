@@ -38,6 +38,12 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  await page.locator("#export").click();let t=await page.locator("#export-text").inputValue();
  for(const x of ["I-13","L-04","Тестовая хотелка","Сначала проверить процедурную физику","P0","Пересмотреть"])assert(t.includes(x),x+" missing");
  assert(!t.includes("I-01 —"),"unchanged idea exported");
+ const [download]=await Promise.all([page.waitForEvent("download"),page.locator("#download").click()]);
+ assert.equal(download.suggestedFilename(),"kvartal01-zamysel-review.txt");
+ const downloaded=fs.readFileSync(await download.path(),"utf8");assert.equal(downloaded,t);
+ await page.locator("#copy").click();await page.waitForFunction(()=>/Скопировано|Текст выделен/.test(document.querySelector("#toast").textContent));
+ assert(/Скопировано|Текст выделен/.test(await page.locator("#toast").textContent()),"copy/fallback");
+
  await page.locator('[data-close="export-dialog"]').click();await page.reload();await page.locator("#tab-wishes").click();assert.equal(await page.locator(".card").count(),10);
  await page.locator("#tab-ideas").click();assert.equal(await page.locator('.card[data-id="I-13"] [data-pick="keep"]').getAttribute("aria-pressed"),"true");
  const mobile=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});mobile.on("pageerror",e=>errors.push(String(e)));
