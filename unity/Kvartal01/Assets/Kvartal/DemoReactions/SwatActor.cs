@@ -34,6 +34,7 @@ namespace Kvartal.DemoReactions
         public SwatRig Rig { get; private set; }
         public SwatBody Body { get; private set; }
         public bool Alert => tactics.Alert;
+        public bool AlertOnSight { get; set; } = true;
         public bool Peeking => tactics.Peeking;
         public bool GoingToCover => tactics.HasGoal;
         public float Crouch { get; private set; }
@@ -221,7 +222,7 @@ namespace Kvartal.DemoReactions
             bool inView = available && IsAlive && !Body.Down && !Body.Rising && ray.sqrMagnitude <= sight * sight
                 && Vector3.Angle(transform.forward, ray) <= halfAngle;
             bool visible = inView && Clear(eye, target);
-            if (visible) Notice(target);
+            if (visible && (AlertOnSight || Alert)) Notice(target);
             tactics.Position = Position;
             // PoliceAI schedules a burst while still crouched. Only track a seen position.
             // A scheduled burst must pass the real eye and muzzle checks once upright.

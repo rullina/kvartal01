@@ -61,6 +61,7 @@ namespace Kvartal.DemoRange
             FixedUpdate();
             var simulation = session.BindGameplay(view, feet, D2Encounter.BulletMask, health);
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
+            encounter.Officer.AlertOnSight = false;
 
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
             pilot.Exited += encounter.AfterExit;
