@@ -664,6 +664,14 @@
    "draft": true,
    "merged": false,
    "head": "unity/niva-cameras"
+  },
+  {
+   "number": 135,
+   "title": "unity: открыть полигон Нивы из игрового двора",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/niva-player-scene"
   }
  ]
 }

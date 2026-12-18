@@ -88,6 +88,8 @@ godot --headless --fixed-fps 60 --path . res://tests/niva_visual.tscn -- --niva-
 
 В [PR #127](https://github.com/rullina/kvartal01/pull/127) собрана отдельная сцена для I-03 и I-06 из [задачи #123](https://github.com/rullina/kvartal01/issues/123). Исходный GLB подключён через glTFast, шасси U-51 работает на Rigidbody/PhysX. Из кабины видны приборы и дорога, снаружи — кузов и движение подвески. Место посадки находится у водительской двери. При высадке проверяются скорость и свободное место. [Сборка, управление и повторение](../unity/niva-pilot.md)
 
+В общем `Kvartal01.exe` клавиша F9 загружает отдельный полигон из двора и возвращает во двор с начальной позиции. На Win64 проверены переходы, автозаезд 25,54 м, обе камеры, остановка, высадка и повторная посадка. Двор прошёл `KV-SANDBOX PASS 2/2`. [PR #135](https://github.com/rullina/kvartal01/pull/135) · [Проверка Win64 и список для интегратора](../unity/niva-pilot.md#полигон-в-общем-win64-плеере)
+
 ## U-53 · Машины полиции и вертолёты
 
 [PR №42](https://github.com/rullina/kvartal01/pull/42) переносит логику на C#. Векторы из Godot проверяет `tests/police_vectors.tscn`, сопоставление с C# — `dotnet test unity/tests/Kvartal.Police.Tests`. [Подробности и задачи для адаптера Unity](../unity/police-port.md).
