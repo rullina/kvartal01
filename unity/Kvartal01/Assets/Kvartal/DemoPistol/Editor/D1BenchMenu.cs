@@ -38,7 +38,7 @@ namespace Kvartal.DemoPistol.Editor
                 else Debug.LogWarning("D1: close the old generated NeutralRange scene and reopen it from this menu to upgrade.");
                 return;
             }
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() || !EnsureNamedHostScenes()) return;
             Create(ScenePath, false, false);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         }
@@ -52,7 +52,7 @@ namespace Kvartal.DemoPistol.Editor
 
         static void BeginAcceptance()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            if (EditorApplication.isPlayingOrWillChangePlaymode || !EnsureNamedHostScenes()) return;
             PrepareAcceptanceScene();
             SessionState.SetString(Started, DateTime.UtcNow.Ticks.ToString());
             SessionState.SetBool(Flag, true);
@@ -67,6 +67,7 @@ namespace Kvartal.DemoPistol.Editor
 
         public static void PrepareArt()
         {
+            if (!EnsureNamedHostScenes()) return;
             using var scratch = new ScratchScene();
             using (new PipelineScope(EnsurePipeline())) Kvartal.DemoPistol.D1ModelSetup.Prepare();
         }
@@ -77,6 +78,7 @@ namespace Kvartal.DemoPistol.Editor
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Exit Play Mode before building D1.");
+            if (!EnsureNamedHostScenes()) return;
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
             if (!AssetDatabase.IsValidFolder(BuildSceneFolder)) AssetDatabase.CreateFolder(Folder, "Standalone");
             Create(BuildScenePath, false, false);
@@ -127,6 +129,7 @@ namespace Kvartal.DemoPistol.Editor
         {
             if (SessionState.GetBool(HasStartLease, false))
                 throw new InvalidOperationException("D1 acceptance already holds the start-scene setting.");
+            if (!EnsureNamedHostScenes()) throw new OperationCanceledException("D1 acceptance cancelled before saving Untitled.");
             Create(AcceptancePath, true, true);
             var acceptance = AssetDatabase.LoadAssetAtPath<SceneAsset>(AcceptancePath);
             if (acceptance == null) throw new InvalidOperationException("D1 acceptance scene is missing.");
@@ -236,6 +239,26 @@ namespace Kvartal.DemoPistol.Editor
             {
                 if (selected != null && QualitySettings.renderPipeline == selected) QualitySettings.renderPipeline = old;
             }
+        }
+
+        // Unity rejects NewScene(Additive) while the initial Untitled scene has no path.
+        // Match normal editor UX; a batch test may seed a clean untitled host locally.
+        public static bool EnsureNamedHostScenes()
+        {
+            if (!Application.isBatchMode)
+                return EditorSceneManager.EnsureUntitledSceneHasBeenSaved("Save the Untitled scene before generating the D1 range.");
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                var open = SceneManager.GetSceneAt(i);
+                if (!open.isLoaded || !string.IsNullOrEmpty(open.path)) continue;
+                if (open.isDirty)
+                    throw new InvalidOperationException("D1 batch will not replace a dirty Untitled scene.");
+                if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+                string path = Folder + "/BatchHost-" + Guid.NewGuid().ToString("N") + ".unity";
+                if (!EditorSceneManager.SaveScene(open, path))
+                    throw new InvalidOperationException("Could not save the clean D1 batch host scene.");
+            }
+            return true;
         }
 
         sealed class ScratchScene : IDisposable

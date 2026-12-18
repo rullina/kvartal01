@@ -19,6 +19,18 @@ namespace Kvartal.DemoPistol.Editor.Tests
         const string TestOverride = "Assets/Kvartal/DemoPistol/Generated/PreviousOverrideTest.unity";
         const string OldResourcesPrefab = "Assets/Kvartal/DemoPistol/LocalArt/Resources/D1ViewArt.prefab";
 
+        const string DirtyAdditive = "Assets/Kvartal/DemoPistol/Generated/DirtyTest.unity";
+
+        [SetUp]
+        public void SetUp()
+        {
+            if (Application.isBatchMode) Assert.IsTrue(D1BenchMenu.EnsureNamedHostScenes());
+            else
+                for (int i = 0; i < SceneManager.sceneCount; i++)
+                    if (SceneManager.GetSceneAt(i).isLoaded && string.IsNullOrEmpty(SceneManager.GetSceneAt(i).path))
+                        Assert.Ignore("Save the untitled scene before running D1 tests interactively.");
+        }
+
         [TearDown]
         public void TearDown()
         {
@@ -62,9 +74,11 @@ namespace Kvartal.DemoPistol.Editor.Tests
         {
             var prior = CreatePreviousOverride();
             Scene active = SceneManager.GetActiveScene();
+            Assert.IsFalse(File.Exists(DirtyAdditive), "Temporary test scene already exists.");
             Scene dirty = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             try
             {
+                Assert.IsTrue(EditorSceneManager.SaveScene(dirty, DirtyAdditive));
                 SceneManager.SetActiveScene(dirty);
                 var sentinel = new GameObject("D1 test: unsaved sentinel");
                 if (active.IsValid() && active.isLoaded) SceneManager.SetActiveScene(active);
@@ -89,6 +103,7 @@ namespace Kvartal.DemoPistol.Editor.Tests
             finally
             {
                 if (dirty.IsValid() && dirty.isLoaded) EditorSceneManager.CloseScene(dirty, true);
+                AssetDatabase.DeleteAsset(DirtyAdditive);
                 if (active.IsValid() && active.isLoaded) SceneManager.SetActiveScene(active);
             }
         }
