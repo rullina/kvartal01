@@ -12,6 +12,7 @@ namespace Kvartal.Vehicles.Pilot
         const float StandingEye = 1.62f;
         const float DoorReach = 2.1f;
         const float ExitSpeed = .15f;
+        const float ExitFloorClearance = .035f;
         const float ViewFov = 62f; // При 16:9 это 94° по горизонтали.
         const float CabinPitch = 12f;
         static readonly Vector3 DriverEye = new Vector3(-.411f, 1.215f, -.065f);
@@ -22,7 +23,8 @@ namespace Kvartal.Vehicles.Pilot
         [SerializeField] CharacterController walker;
         [SerializeField] Camera view;
 
-        readonly Collider[] occupied = new Collider[1];
+        readonly Collider[] occupied = new Collider[16];
+        readonly RaycastHit[] exitHits = new RaycastHit[16];
         PhysicsScene physicsScene;
         float yaw, pitch, fallSpeed, noteUntil;
         string note;
@@ -134,13 +136,39 @@ namespace Kvartal.Vehicles.Pilot
             if (!physicsScene.Raycast(probe, Vector3.down, out RaycastHit floor, 2.5f,
                     NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore) || floor.normal.y < .7f) return false;
 
-            feet = floor.point + Vector3.up * .035f;
+            Vector3 door = car.transform.TransformPoint(new Vector3(.95f * side, 0f, 0f));
+            // Луч видит и верх препятствия. Нельзя сразу высадить игрока выше доступного шага.
+            if (floor.point.y - door.y > walker.stepOffset + ExitFloorClearance) return false;
+
+            feet = floor.point + Vector3.up * ExitFloorClearance;
             float radius = walker.radius;
             Vector3 bottom = feet + Vector3.up * radius;
             Vector3 top = feet + Vector3.up * (walker.height - radius);
-            return physicsScene.OverlapCapsule(bottom, top, radius, occupied, ExitMask,
-                QueryTriggerInteraction.Ignore) == 0;
+            if (physicsScene.OverlapCapsule(bottom, top, radius, occupied, ExitMask,
+                    QueryTriggerInteraction.Ignore) != 0) return false;
+
+            // Капсула идёт от двери по высоте найденного пола. Капсула может перекрывать собственный кузов у двери.
+            Vector3 travel = Vector3.ProjectOnPlane(feet - door, Vector3.up);
+            Vector3 startBottom = bottom - travel;
+            Vector3 startTop = top - travel;
+            int count = physicsScene.OverlapCapsule(startBottom, startTop, radius, occupied, ExitMask,
+                QueryTriggerInteraction.Ignore);
+            // При заполнении буфера за видимыми контактами могут быть другие препятствия.
+            if (count == occupied.Length) return false;
+            for (int i = 0; i < count; i++)
+                if (!IsOwnCar(occupied[i])) return false;
+
+            float distance = travel.magnitude;
+            if (distance <= .001f) return true;
+            count = physicsScene.CapsuleCast(startBottom, startTop, radius, travel / distance, exitHits, distance,
+                ExitMask, QueryTriggerInteraction.Ignore);
+            if (count == exitHits.Length) return false;
+            for (int i = 0; i < count; i++)
+                if (!IsOwnCar(exitHits[i].collider)) return false;
+            return true;
         }
+
+        bool IsOwnCar(Collider obstacle) => obstacle != null && obstacle.transform.IsChildOf(car.transform);
 
         void LateUpdate()
         {

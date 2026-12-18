@@ -2,13 +2,21 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Kvartal.Contracts;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Kvartal.Vehicles.Pilot
 {
     [RequireComponent(typeof(NivaPilot))]
     public sealed class NivaPilotSmoke : MonoBehaviour
     {
+        // Metres in the standalone course's car frame.
+        const float DoorX = .95f;
+        const float LandingX = 1.48f;
+        const float ShoulderX = (DoorX + LandingX) / 2f;
+        const float ShoulderZ = .285f;
+
         NivaPilot pilot;
         string report;
         string revision;
@@ -82,20 +90,84 @@ namespace Kvartal.Vehicles.Pilot
                     "brake to a stop and return to exterior")) yield break;
 
             Vector3 stopped = pilot.Car.transform.position;
-            Input(Vector2.zero, enterOrExit: true);
-            yield return new WaitForSeconds(.8f);
-            if (!Check(!pilot.Seated && pilot.Walking && Vector3.Distance(stopped, pilot.Car.transform.position) < .12f,
-                    "exit on foot and vehicle remains parked")) yield break;
+            // Only in -nivaCheck: the driver-side wall catches the capsule's shoulder in transit;
+            // the passenger-side wall overlaps the door capsule. Neither occupies the landing point.
+            BoxCollider driverWall = ExitWall("QA: driver-side sweep", -ShoulderX, ShoulderZ, .075f);
+            BoxCollider passengerWall = ExitWall("QA: passenger-side start", 1.10f, 0f, 1.2f);
+            try
+            {
+                Physics.SyncTransforms();
+                if (!Check(!CapsuleColumnTouches(driverWall, -DoorX) &&
+                        CapsuleColumnTouches(driverWall, -ShoulderX) &&
+                        !CapsuleColumnTouches(driverWall, -LandingX),
+                        "driver fixture intersects the swept shoulder only; start and landing clear")) yield break;
+                if (!Check(CapsuleColumnTouches(passengerWall, DoorX) &&
+                        !CapsuleColumnTouches(passengerWall, LandingX),
+                        "passenger fixture blocks the start only; landing clear")) yield break;
 
-            Input(Vector2.zero, enterOrExit: true);
-            yield return null;
-            yield return null;
-            if (!Check(pilot.Seated && !pilot.Walking && !pilot.CabinView, "can re-enter the parked vehicle")) yield break;
+                Input(Vector2.zero, brake: true, enterOrExit: true);
+                yield return new WaitForSeconds(.2f);
+                if (!Check(pilot.Seated && !pilot.Walking, "both doors blocked: remain seated")) yield break;
+
+                driverWall.enabled = passengerWall.enabled = false;
+                Physics.SyncTransforms();
+                Input(Vector2.zero, enterOrExit: true);
+                yield return new WaitForSeconds(.8f);
+                if (!Check(!pilot.Seated && pilot.Walking && ExitSide() < -1f &&
+                        Vector3.Distance(stopped, pilot.Car.transform.position) < .12f,
+                        "exit on foot and vehicle remains parked (clear driver side)")) yield break;
+
+                Input(Vector2.zero, enterOrExit: true);
+                yield return null;
+                yield return null;
+                if (!Check(pilot.Seated && !pilot.Walking && !pilot.CabinView,
+                        "can re-enter the parked vehicle")) yield break;
+
+                PlaceExitWall(driverWall.transform, -ShoulderX, ShoulderZ);
+                driverWall.enabled = true;
+                Physics.SyncTransforms();
+                Input(Vector2.zero, enterOrExit: true);
+                yield return new WaitForSeconds(.2f);
+                if (!Check(!pilot.Seated && pilot.Walking && ExitSide() > 1f,
+                        "driver-side sweep blocked: exit on the clear passenger side")) yield break;
+            }
+            finally
+            {
+                Destroy(driverWall.gameObject);
+                Destroy(passengerWall.gameObject);
+            }
 
             float displacement = Vector3.Distance(start, stopped);
             Debug.Log(FormattableString.Invariant($"KV-NIVA PASS sha={revision} travel_m={displacement:F2} pre_brake_mps={speed:F2} heading_deg={turn:F1}"));
             Application.Quit(0);
         }
+
+        BoxCollider ExitWall(string name, float x, float z, float depth)
+        {
+            var wall = new GameObject(name) { layer = CollisionLayers.ToUnityLayer(CollisionLayers.World) };
+            if (wall.scene != gameObject.scene) SceneManager.MoveGameObjectToScene(wall, gameObject.scene);
+            PlaceExitWall(wall.transform, x, z);
+            var collider = wall.AddComponent<BoxCollider>();
+            collider.size = new Vector3(.04f, 1.5f, depth);
+            return collider;
+        }
+
+        void PlaceExitWall(Transform wall, float x, float z)
+        {
+            Transform car = pilot.Car.transform;
+            wall.SetPositionAndRotation(car.TransformPoint(new Vector3(x, .9f, z)),
+                Quaternion.Euler(0f, car.eulerAngles.y, 0f));
+        }
+
+        bool CapsuleColumnTouches(BoxCollider wall, float lateral)
+        {
+            // The course's controller has radius .30 m and a vertical shaft at this height.
+            Vector3 point = pilot.Car.transform.TransformPoint(new Vector3(lateral, 0f, 0f));
+            point.y = wall.bounds.center.y;
+            return (wall.ClosestPoint(point) - point).sqrMagnitude < .30f * .30f;
+        }
+
+        float ExitSide() => pilot.Car.transform.InverseTransformPoint(pilot.View.transform.position).x;
 
         void Input(Vector2 move, bool brake = false, bool enterOrExit = false, bool switchView = false) =>
             pilot.CheckInput = new NivaPilot.PilotInput(move, Vector2.zero, brake, enterOrExit, switchView);
