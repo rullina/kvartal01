@@ -2,6 +2,8 @@
 
 **Статус:** в работе
 
+- Первая общая Unity-сборка rullina/kvartal01 из `d9f52f9` открывает `PlayableSandbox` при запуске EXE без аргументов. На Windows Server 2022 с программным D3D11 прошли движение, прыжок, пауза, разбитие окна и сброс по B. `KV-SANDBOX PASS 2/2`. [PR #132](https://github.com/rullina/kvartal01/pull/132) · [ZIP Win64](https://github.com/rullina/kvartal01/actions/runs/50288881353/artifacts/17222682512) · [кадры и журналы](https://github.com/rullina/kvartal01/actions/runs/50290697745/artifacts/17222329218).
+
 - [Общий проект rullina/kvartal01 №52](https://github.com/rullina/kvartal01/pull/52) собирает стартовую сцену Boot. [Первый запуск](../unity/first-run.md) включает проверки .NET, импорт Unity, EditMode и Win64. Приёмка на Windows открыта. Маршрут до 203 остаётся отдельным проектом.
 
 - [Из меню до 203](../../tools/unity203/ROUTE.md) · [rullina/kvartal01 №9](https://github.com/rullina/kvartal01/pull/9) на основе принятого [кабинета 203](https://github.com/rullina/kvartal01/pull/6). В Godot и отдельно с капсулой PhysX 5 пройдены полная поездка и двухшаговый пропуск, напрямую и с заходом в 103. Проверены пауза, повтор и продолжение. Открыты сборка и проверка маршрута на Windows через `tools/unity203/RunRoute.ps1`.
