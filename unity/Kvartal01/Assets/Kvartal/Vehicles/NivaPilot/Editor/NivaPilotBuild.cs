@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.RegularExpressions;
 using Kvartal.BenchTools;
 using Kvartal.Contracts;
 using UnityEditor;
@@ -54,8 +55,9 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
         static void Build(BuildTarget target, string output, bool courtyard = false)
         {
+            string revision = courtyard ? ReadSourceRevision() : "local";
             ProjectBootstrap.Apply("urp", false);
-            CreateScene(SourceGlbPath(), courtyard);
+            CreateScene(SourceGlbPath(), courtyard, revision);
             string scene = courtyard ? CourtyardPath : ScenePath;
             var options = new BuildPlayerOptions
             {
@@ -73,7 +75,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             if (courtyard)
             {
                 File.Copy(RepositoryFile("credits/visual-demo.md"), Path.Combine(directory, "courtyard-credits.md"), true);
-                File.WriteAllText(Path.Combine(directory, "build.txt"), $"Win64 Succeeded — {scene}\n");
+                File.WriteAllText(Path.Combine(directory, "build.txt"), $"Win64 Succeeded — {scene} sha={revision}\n");
             }
             Debug.Log($"KV-NIVA BUILD PASS {target} {result.totalSize} bytes: {output}");
         }
@@ -83,7 +85,17 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
         static string SourceGlbPath() => RepositoryFile("assets/vehicles/niva/niva_v2.glb");
 
-        static void CreateScene(string source, bool courtyard = false)
+        static string ReadSourceRevision()
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-kvRouteSource");
+            if (index < 0) return "local";
+            if (index + 1 >= args.Length || !Regex.IsMatch(args[index + 1], @"\A[0-9a-f]{40}\z"))
+                throw new BuildFailedException("-kvRouteSource ожидает полный SHA из git rev-parse HEAD.");
+            return args[index + 1];
+        }
+
+        static void CreateScene(string source, bool courtyard = false, string revision = "local")
         {
             if (!File.Exists(source)) throw new FileNotFoundException("Нужен GLB из корня rullina/kvartal01.", source);
             Directory.CreateDirectory(DirectoryPath);
@@ -139,7 +151,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
             var session = new GameObject("Заезд Нивы");
             var pilot = session.AddComponent<NivaPilot>();
-            pilot.Configure(car, walker, view, courtyard);
+            pilot.Configure(car, walker, view, courtyard, revision);
             session.AddComponent<NivaPilotSmoke>();
             string path = courtyard ? CourtyardPath : ScenePath;
             if (!EditorSceneManager.SaveScene(scene, path)) throw new BuildFailedException($"Не записалась {path}.");

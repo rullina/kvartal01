@@ -180,6 +180,9 @@ jobs:
               if [ -f "$route" ] && grep -q 'public static void BuildCourtyardWin64' "$route"; then
                 echo 'method=Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64' >> "$GITHUB_OUTPUT"
                 echo 'route=true' >> "$GITHUB_OUTPUT"
+                if grep -q -- '-kvRouteSource' "$route"; then
+                  echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
+                fi
               else
                 editor="$PROJECT/Assets/Kvartal/Bench/Editor"
                 test -f "$editor/Kvartal.Bench.Editor.asmdef"
@@ -212,6 +215,7 @@ jobs:
           targetPlatform: StandaloneWindows64
           customImage: ${{ env.IMAGE }}
           buildMethod: ${{ steps.prepare.outputs.method }}
+          customParameters: ${{ steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}', needs.plan.outputs.sha) || '' }}
           buildName: Kvartal01
           allowDirtyBuild: true
           versioning: None
@@ -220,6 +224,8 @@ jobs:
         if: steps.prepare.outputs.build == 'true'
         env:
           ROUTE: ${{ steps.prepare.outputs.route }}
+          ROUTE_SMOKE: ${{ steps.prepare.outputs.route_smoke }}
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
         run: |
           cd "$PROJECT/Build/Win64"
           test -s Kvartal01.exe
@@ -230,11 +236,41 @@ jobs:
             test -s niva-pilot.txt
             test -s courtyard-credits.md
             grep -q 'CourtyardNiva.unity' build.txt
+            if [ "$ROUTE_SMOKE" = true ]; then grep -Fq "sha=$SOURCE_SHA" build.txt; fi
           else
             test -s Kvartal01_Data/Managed/Assembly-CSharp.dll || test -s Kvartal01_Data/Managed/Kvartal.Bootstrap.dll
           fi
           test -s MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll
           grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Пройти маршрут Win64 в Wine на раннере
+        if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
+        timeout-minutes: 10
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+          WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
+          report="$RUNNER_TEMP/kvartal-route"
+          mkdir -p "$report"
+          win_report="Z:${report//\//\\}"
+          cd "$PROJECT/Build/Win64"
+          result=0
+          timeout 240s xvfb-run -a -s '-screen 0 1280x800x24' \
+            wine ./Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 1024 -screen-height 720 \
+            -logFile "$win_report\\player.log" -nivaCheck "$win_report" -nivaRevision "$SOURCE_SHA" || result=$?
+          if [ -f "$report/player.log" ]; then
+            grep '^KV-' "$report/player.log" || true
+          fi
+          if [ "$result" -ne 0 ]; then
+            if [ -f "$report/player.log" ]; then tail -n 60 "$report/player.log" >&2; fi
+            exit "$result"
+          fi
+          grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
 
       # Личная сборка: на публичном репозитории проверяем файлы, но не выгружаем плеер.
       - name: Сохранить Win64

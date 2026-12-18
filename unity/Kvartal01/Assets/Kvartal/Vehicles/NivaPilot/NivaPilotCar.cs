@@ -32,9 +32,10 @@ namespace Kvartal.Vehicles.Pilot
         public float Speed => body.linearVelocity.magnitude;
         public int Gear => chassis.Gear;
         public int Contacts => chassis.Contacts;
-        public Vector3 DriverDoor => transform.TransformPoint(new Vector3(-.95f, .85f, .05f));
+        public Vector3 DriverDoor => DoorPosition(-1f);
         internal Vector3 TachometerPosition => tachometer.Position;
         internal Vector3 SpeedometerPosition => speedometer.Position;
+        internal Vector3 DoorPosition(float side) => transform.TransformPoint(new Vector3(.95f * side, .85f, .05f));
 
         public void SetModel(Transform importedModel) => model = importedModel;
 

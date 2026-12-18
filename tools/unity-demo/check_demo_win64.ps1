@@ -8,6 +8,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 if ($env:OS -ne 'Windows_NT') { throw 'Requires a Windows interactive desktop.' }
+$SourceSha = $SourceSha.ToLowerInvariant()
 $Player = (Resolve-Path -LiteralPath $Player).Path
 if ((Split-Path -Leaf $Player) -ine 'Kvartal01.exe') { throw 'Expected Kvartal01.exe.' }
 if (Get-Process -Name Kvartal01 -ErrorAction SilentlyContinue) {
@@ -86,6 +87,7 @@ function Read-PlayerLog {
 
 $number = '-?\d+(?:\.\d+)?(?:[Ee][+-]?\d+)?'
 $pattern = "(?m)^KV-ROUTE STATE scene=(?<scene>-?\d+) mode=(?<mode>walk|exterior|cabin) near=(?<near>[01]) px=(?<px>$number) py=(?<py>$number) pz=(?<pz>$number) cx=(?<cx>$number) cy=(?<cy>$number) cz=(?<cz>$number) speed=(?<speed>$number)[ \t]*\r?$"
+$startPattern = '(?m)^KV-PLAYABLE START mode=normal scene=CourtyardNiva(?: sha=(?<sha>[0-9a-f]{40}|local))?[ \t]*\r?$'
 $culture = [Globalization.CultureInfo]::InvariantCulture
 
 function Convert-State([Text.RegularExpressions.Match]$Match, [int]$Count) {
@@ -106,7 +108,11 @@ function Wait-State([string]$Label, [scriptblock]$Predicate, [int]$After = 0, [i
     do {
         Assert-Foreground
         $contents = Read-PlayerLog
-        if ($contents -match '(?m)^KV-PLAYABLE START mode=normal scene=CourtyardNiva[ \t]*\r?$') {
+        $startup = [regex]::Match($contents, $startPattern)
+        if ($startup.Success) {
+            $actualSha = $startup.Groups['sha'].Value
+            if (!$actualSha) { throw 'Player did not report a build SHA.' }
+            if ($actualSha -cne $SourceSha) { throw "Player source SHA is '$actualSha', expected '$SourceSha'." }
             $rows = [regex]::Matches($contents, $pattern)
             if ($rows.Count -gt $After) {
                 $state = Convert-State $rows[$rows.Count - 1] $rows.Count
@@ -201,12 +207,22 @@ try {
     } $far.Count 10
     Pulse-Key 0x45
     $seated = Wait-State 'entered exterior camera' { param($s) $s.Mode -eq 'exterior' } $near.Count
-    Save-Frame '02-exterior'
-    $moving = Hold-Until 0x57 'drove away from parked position' {
-        param($s) $s.Mode -eq 'exterior' -and $s.speed -gt 2 -and (Distance $seated.cx $seated.cz $s.cx $s.cz) -ge 4
-    } $seated.Count 12
-    Pulse-Key 0x43
-    $cabin = Wait-State 'switched to cabin camera' { param($s) $s.Mode -eq 'cabin' } $moving.Count
+    Assert-Foreground
+    [KvartalRouteDesktop]::Key(0x57, $true)
+    try {
+        $moving = Wait-State 'drove away with exterior camera' {
+            param($s) $s.Mode -eq 'exterior' -and $s.speed -gt 2 -and (Distance $seated.cx $seated.cz $s.cx $s.cz) -ge 2
+        } $seated.Count 12
+        Pulse-Key 0x45
+        $blocked = Wait-State 'E at speed was rejected' {
+            param($s) $s.Mode -eq 'exterior' -and (Read-PlayerLog) -match '(?m)^KV-ROUTE EXIT_BLOCKED speed\r?$'
+        } $moving.Count 3
+        Save-Frame '02-exterior'
+        Pulse-Key 0x43
+        $cabin = Wait-State 'switched to cabin camera while driving' {
+            param($s) $s.Mode -eq 'cabin' -and $s.speed -gt 1
+        } $blocked.Count 4
+    } finally { [KvartalRouteDesktop]::Key(0x57, $false) }
     $cabinStable = Wait-State 'cabin rendered after transition' { param($s) $s.Mode -eq 'cabin' } ($cabin.Count + 1)
     Save-Frame '03-cabin'
     $outsideFrame = Get-FileHash -LiteralPath (Join-Path $Out '02-exterior.png') -Algorithm SHA256
@@ -242,7 +258,7 @@ try {
         throw 'The player did not report exactly one route startup.'
     }
     $travel = Distance $seated.cx $seated.cz $stopped.cx $stopped.cz
-    Note ([string]::Format($culture, 'PASS Windows keyboard route: scene={0} travel_m={1:F2}. The supplied SHA must be tied to this player by the build job.', [object[]]@($spawn.Scene, $travel)))
+    Note ([string]::Format($culture, 'PASS Windows keyboard route: scene={0} travel_m={1:F2} verified_sha={2}.', [object[]]@($spawn.Scene, $travel, $SourceSha)))
     $finished = $true
 } finally {
     [Environment]::SetEnvironmentVariable('KVARTAL_ROUTE_TRACE', $oldTrace, 'Process')
@@ -252,11 +268,11 @@ try {
             if (!$game.WaitForExit(4000)) { $game.Kill(); [void]$game.WaitForExit(3000) }
         }
         $contents = Read-PlayerLog
-        if ($contents -match '(?m)^KV-PLAYABLE START mode=normal scene=CourtyardNiva[ \t]*\r?$') {
+        if ($contents -match '(?m)^KV-PLAYABLE START mode=normal scene=CourtyardNiva(?: sha=\S+)?[ \t]*\r?$') {
             [IO.File]::WriteAllText((Join-Path $Out 'player.log'), $contents)
         }
     }
     if (!$finished) { Note 'FAIL Windows keyboard route.' }
 }
 
-Write-Host ([string]::Format($culture, 'PASS Win64 route expected_sha={0} travel_m={1:F2} state=walking-after-exit', [object[]]@($SourceSha, $travel)))
+Write-Host ([string]::Format($culture, 'PASS Win64 route verified_sha={0} travel_m={1:F2} state=walking-after-exit', [object[]]@($SourceSha, $travel)))

@@ -23,6 +23,7 @@ namespace Kvartal.Vehicles.Pilot
         [SerializeField] CharacterController walker;
         [SerializeField] Camera view;
         [SerializeField] bool courtyard;
+        [SerializeField] string sourceRevision = "local";
 
         readonly Collider[] occupied = new Collider[1];
         PhysicsScene physicsScene;
@@ -36,18 +37,21 @@ namespace Kvartal.Vehicles.Pilot
         internal bool CabinView { get; private set; }
         internal bool Walking => walker.enabled;
         internal bool Courtyard => courtyard;
+        internal string SourceRevision => sourceRevision;
         internal Vector3 WalkerFeet => walker.transform.position;
         internal Camera View => view;
         internal NivaPilotCar Car => car;
         internal bool DrivingCheck { get; set; }
         internal PilotInput CheckInput { get; set; }
 
-        public void Configure(NivaPilotCar vehicle, CharacterController player, Camera camera, bool sharedCourtyard = false)
+        public void Configure(NivaPilotCar vehicle, CharacterController player, Camera camera,
+            bool sharedCourtyard = false, string revision = "local")
         {
             car = vehicle;
             walker = player;
             view = camera;
             courtyard = sharedCourtyard;
+            sourceRevision = revision;
         }
 
         void Start()
@@ -61,7 +65,7 @@ namespace Kvartal.Vehicles.Pilot
             if (courtyard)
             {
                 routeTrace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
-                Debug.Log($"KV-PLAYABLE START mode={(DrivingCheck ? "smoke" : "normal")} scene={gameObject.scene.name}");
+                Debug.Log($"KV-PLAYABLE START mode={(DrivingCheck ? "smoke" : "normal")} scene={gameObject.scene.name} sha={sourceRevision}");
             }
         }
 
@@ -96,11 +100,24 @@ namespace Kvartal.Vehicles.Pilot
             walker.Move((walk + Vector3.up * fallSpeed) * Time.deltaTime);
         }
 
-        internal bool AtDriverDoor()
+        internal bool AtDriverDoor() => AtDriverDoor(WalkerFeet);
+
+        internal bool AtDriverDoor(Vector3 feet)
         {
-            Vector3 offset = walker.transform.position - car.DriverDoor;
+            Vector3 door = car.DriverDoor;
+            Vector3 offset = feet - door;
             return Mathf.Abs(offset.y) < walker.height &&
-                Vector3.ProjectOnPlane(offset, Vector3.up).sqrMagnitude <= DoorReach * DoorReach;
+                Vector3.Dot(offset, car.transform.right) <= .15f &&
+                Vector3.ProjectOnPlane(offset, Vector3.up).sqrMagnitude <= DoorReach * DoorReach &&
+                HasDoorAccess(feet, door);
+        }
+
+        bool HasDoorAccess(Vector3 feet, Vector3 door)
+        {
+            Vector3 origin = feet + Vector3.up * (walker.height * .5f);
+            Vector3 path = door - origin;
+            return !physicsScene.Raycast(origin, path.normalized, path.magnitude, NivaPilotCar.RoadMask,
+                QueryTriggerInteraction.Ignore);
         }
 
         void Interact()
@@ -121,6 +138,7 @@ namespace Kvartal.Vehicles.Pilot
             if (car.Speed > ExitSpeed)
             {
                 ShowNote("Остановите машину, чтобы выйти");
+                if (routeTrace) Debug.Log("KV-ROUTE EXIT_BLOCKED speed");
                 return;
             }
 
@@ -153,7 +171,8 @@ namespace Kvartal.Vehicles.Pilot
             float radius = walker.radius;
             Vector3 bottom = feet + Vector3.up * radius;
             Vector3 top = feet + Vector3.up * (walker.height - radius);
-            return physicsScene.OverlapCapsule(bottom, top, radius, occupied, ExitMask,
+            return HasDoorAccess(feet, car.DoorPosition(side)) &&
+                physicsScene.OverlapCapsule(bottom, top, radius, occupied, ExitMask,
                 QueryTriggerInteraction.Ignore) == 0;
         }
 

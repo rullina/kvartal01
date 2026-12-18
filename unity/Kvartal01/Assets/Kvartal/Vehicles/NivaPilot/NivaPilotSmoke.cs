@@ -31,9 +31,17 @@ namespace Kvartal.Vehicles.Pilot
             }
 
             report = args[index + 1];
-            int rev = Array.IndexOf(args, "-nivaRevision");
-            revision = rev >= 0 && rev + 1 < args.Length ? args[rev + 1] : "local";
             pilot = GetComponent<NivaPilot>();
+            int rev = Array.IndexOf(args, "-nivaRevision");
+            string expected = rev >= 0 && rev + 1 < args.Length ? args[rev + 1] : null;
+            revision = pilot.Courtyard ? pilot.SourceRevision : expected ?? "local";
+            if (pilot.Courtyard && rev >= 0 && expected != revision)
+            {
+                Debug.LogError($"KV-NIVA FAIL: source SHA mismatch, expected={expected}, player={revision}");
+                Application.Quit(2);
+                enabled = false;
+                return;
+            }
             pilot.DrivingCheck = true;
             Application.runInBackground = true;
             Time.captureFramerate = 30;
@@ -53,6 +61,9 @@ namespace Kvartal.Vehicles.Pilot
             {
                 if (!Check(pilot.gameObject.scene.name == "CourtyardNiva" && !pilot.AtDriverDoor(),
                         "courtyard default scene, outside door reach")) yield break;
+                Vector3 passengerSide = pilot.Car.DriverDoor + pilot.Car.transform.right * 2.05f;
+                passengerSide.y = routeStart.y;
+                if (!Check(!pilot.AtDriverDoor(passengerSide), "passenger side is outside driver access")) yield break;
                 yield return new WaitForEndOfFrame();
                 if (!Capture("courtyard.png")) yield break;
                 Input(Vector2.zero, enterOrExit: true);
