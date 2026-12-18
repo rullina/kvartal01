@@ -78,7 +78,7 @@ namespace Kvartal.CharacterReactionDemo
             if (queued != 0)
             {
                 int side = hits++ % 2 == 0 ? 1 : -1;
-                Vector3 contact = marks.Stamp(side);
+                Vector3 contact = marks.Stamp(hits % 3 == 0 ? 0 : side);
                 rig.Impact(queued == 2, side, contact);
                 if (hits == 3) playing = false;
                 queued = 0;
@@ -89,12 +89,14 @@ namespace Kvartal.CharacterReactionDemo
 
         void LateUpdate() => stage.Aim(view, rig.Body[0].transform.position);
 
+        static readonly string[] Keys = { "1 – 3", "Пробел", "F", "R", "Enter" };
+        static readonly string[] Commands = { "Ракурс", "Толчок", "Падение", "Сброс", "Повтор" };
         GUIStyle heading, legend;
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint) return;
             heading ??= new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 21 };
-            legend ??= new GUIStyle(GUI.skin.label) { fontSize = 15 };
+            legend ??= new GUIStyle(GUI.skin.label) { fontSize = 15, wordWrap = false };
             float scale = Mathf.Min(Screen.width / 1100f, Screen.height / 620f);
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
@@ -106,14 +108,20 @@ namespace Kvartal.CharacterReactionDemo
             };
             GUI.color = new Color(.04f, .09f, .14f, .87f);
             GUI.DrawTexture(new Rect(24, 23, 254, 79), Texture2D.whiteTexture);
-            GUI.DrawTexture(new Rect(24, Screen.height / scale - 64, 680, 42), Texture2D.whiteTexture);
+            float right = Screen.width / scale - 202;
+            GUI.DrawTexture(new Rect(right, 23, 178, 146), Texture2D.whiteTexture);
             GUI.color = new Color(1, .72f, .30f);
             GUI.DrawTexture(new Rect(24, 23, 4, 79), Texture2D.whiteTexture);
-            GUI.Label(new Rect(44, 33, 217, 24), $"КВАРТАЛ    /    01     •     КАМЕРА  {view + 1}", legend);
+            GUI.Label(new Rect(44, 33, 228, 24), $"КВАРТАЛ  01    /    КАМЕРА  {view + 1}", legend);
             GUI.color = Color.white;
             GUI.Label(new Rect(42, 56, 230, 34), phase, heading);
-            GUI.Label(new Rect(39, Screen.height / scale - 55, 660, 28),
-                "1–3   Ракурс       Пробел   Толчок       F   Падение       R   Сброс       Enter   Повтор", legend);
+            for (int i = 0; i < Keys.Length; ++i)
+            {
+                GUI.color = new Color(.56f, .86f, .91f);
+                GUI.Label(new Rect(right + 16, 33 + 25 * i, 70, 24), Keys[i], legend);
+                GUI.color = Color.white;
+                GUI.Label(new Rect(right + 86, 33 + 25 * i, 90, 24), Commands[i], legend);
+            }
             GUI.matrix = old;
         }
 

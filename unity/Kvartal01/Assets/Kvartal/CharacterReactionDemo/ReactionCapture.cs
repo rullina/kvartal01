@@ -66,12 +66,17 @@ namespace Kvartal.CharacterReactionDemo
             var previous = marks.Count > 0 ? marks.First : null;
             Replay(false);
             Check(previous == null || !previous.gameObject.activeSelf, "remove old mark immediately");
+            yield return end;
+            Time.timeScale = 0;
+            Check(Vector3.Distance(rig.Body[ReactionRig.Pelvis].position, ReactionRig.Rest[ReactionRig.Pelvis]) < .02f,
+                "return to origin");
             for (view = 0; view < 3; view++)
             {
                 yield return end;
                 Read(screen);
                 Sample(screen, Names.Length - 1);
             }
+            Time.timeScale = 1;
             Destroy(screen);
             File.WriteAllText(Path.Combine(folder, "samples.csv"), samples.ToString());
             string result = FormattableString.Invariant(
@@ -93,11 +98,14 @@ namespace Kvartal.CharacterReactionDemo
             File.WriteAllBytes(Path.Combine(folder, name + ".png"), image.EncodeToPNG());
             bool marked = index > 0 && index < Names.Length - 1;
             Check(marks.Painted(1) == marked && marks.Painted(-1) == (marked && index >= 3), name + " UV");
+            Check(marks.Painted(0) == (marked && index >= 4), name + " third contact");
             Check(marks.Count == hits && (hits > 0) == marked, name + " surface count");
             float head = rig.Body[ReactionRig.Head].position.y;
             lowestHead = Mathf.Min(lowestHead, head);
             float error = 0, drift = 0;
             bool skin = false, floor = false;
+            if (!marked)
+                Check(!HasPigment(image, marks.SkinPoint(1)) && !HasPigment(image, marks.SkinPoint(-1)), name + " clean skin");
             if (marked && marks.Count > 0)
             {
                 var point = marks.SkinPoint(1);
@@ -116,6 +124,16 @@ namespace Kvartal.CharacterReactionDemo
                 maxDrift = Mathf.Max(maxDrift, drift);
                 travel = Mathf.Max(travel, Vector3.Distance(firstPoint, point));
                 Check(receiver.parent == stage.Floor.transform && receiver.gameObject.activeInHierarchy, name + " receiver");
+                foreach (var stain in marks.Stains)
+                {
+                    foreach (var vertex in stain.GetComponent<MeshFilter>().sharedMesh.vertices)
+                    {
+                        var vtx = stage.Camera.WorldToViewportPoint(stain.TransformPoint(vertex));
+                        if (vtx.z > 0 && vtx.x > .01f && vtx.x < .99f && vtx.y > .01f && vtx.y < .99f) continue;
+                        Check(false, name + " clipped floor mark");
+                        break;
+                    }
+                }
                 skin = HasPigment(image, point);
                 floor = HasPigment(image, receiver.position);
                 if (skin) visibleSkin |= 1 << view;

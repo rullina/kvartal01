@@ -11,7 +11,7 @@ namespace Kvartal.CharacterReactionDemo
         public const int Slices = 48;
         const int Rows = 16;
         // The middle ring has equal weights from the two spine segments.
-        public static int ContactVertex(int side) => Rows / 2 * (Slices + 1) + Slices / 2 + side * 2;
+        public static int ContactVertex(int side) => (Rows / 2 + (side == 0 ? 2 : 0)) * (Slices + 1) + Slices / 2 + side * 3;
 
         public Mannequin(TestStage stage, ReactionRig rig)
         {

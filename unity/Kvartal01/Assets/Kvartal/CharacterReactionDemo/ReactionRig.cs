@@ -34,7 +34,7 @@ namespace Kvartal.CharacterReactionDemo
         readonly Quaternion[] local = new Quaternion[14], world = new Quaternion[14], saved = new Quaternion[14];
         readonly Vector3[] point = new Vector3[14], savedOffset = new Vector3[14];
         readonly Vector3[] velocity = new Vector3[14], spin = new Vector3[14];
-        Vector3 origin, start;
+        Vector3 origin, start, feetAtRest;
         float clock;
         bool gettingUp;
 
@@ -200,7 +200,13 @@ namespace Kvartal.CharacterReactionDemo
         {
             gettingUp = State == Phase.Fall;
             start = Body[Pelvis].position;
-            if (gettingUp) origin = new Vector3(start.x, 0, start.z);
+            if (gettingUp)
+            {
+                feetAtRest = (Body[Foot].position + Body[Foot + 1].position) * .5f;
+                // Draw the feet towards the hips and roll the torso over them before straightening.
+                origin = Vector3.Lerp(start, feetAtRest, .55f);
+                origin.y = 0;
+            }
             for (int i = 0; i < Body.Length; ++i)
             {
                 var b = Body[i];
@@ -213,21 +219,29 @@ namespace Kvartal.CharacterReactionDemo
             State = Phase.Rise;
         }
 
+        static Quaternion Crouch(int i)
+        {
+            // World rotations of thigh, shin and sole at the support pose: 65, -32 and 0 degrees.
+            float pitch = i switch {
+                Pelvis => -5, Spine => -13, Chest => -14, Head => 21,
+                < Elbow => 58, < Hip => 32, < Knee => 83, < Foot => -97, _ => 32
+            };
+            float spread = i == Arm ? -16 : i == Arm + 1 ? 16 : 0;
+            return Quaternion.Euler(pitch, 0, spread);
+        }
+
         void Pose(float blend, bool snap)
         {
             bool rising = State == Phase.Rise;
             float tuck = rising && gettingUp ? Mathf.Sin(blend * Mathf.PI) : 0;
-            float lift = 0;
+            float lift = float.NegativeInfinity;
             for (int i = 0; i < Body.Length; ++i)
             {
                 var b = Body[i];
                 if (!b.isKinematic) { point[i] = b.position; world[i] = b.rotation; continue; }
                 int p = parent[i];
                 var q = rising ? Quaternion.Slerp(saved[i], local[i], blend) : local[i];
-                // Fold knees under the hips while the torso comes up.
-                float bend = i == Spine || i == Chest ? -16 : i == Hip || i == Hip + 1 ? 60 :
-                    i == Knee || i == Knee + 1 ? -98 : i >= Foot ? 38 : 0;
-                q *= Quaternion.AngleAxis(bend * tuck, Vector3.right);
+                if (tuck > 0) q = Quaternion.Slerp(q, Crouch(i), tuck);
                 world[i] = i == Pelvis ? q : world[p] * q;
                 Vector3 offset = Rest[i] - Rest[p];
                 if (rising) offset = Vector3.Lerp(savedOffset[i], offset, blend);
@@ -243,11 +257,20 @@ namespace Kvartal.CharacterReactionDemo
                     lift = Mathf.Max(lift, -floor);
                 }
             }
+            Vector3 correction = Vector3.up * Mathf.Max(0, lift);
+            if (gettingUp && rising)
+            {
+                // Reach the new foothold halfway through the rise, then extend over the planted feet.
+                Vector3 anchor = Vector3.Lerp(feetAtRest, origin, Mathf.SmoothStep(0, 1, blend * 2));
+                Vector3 feet = (point[Foot] + point[Foot + 1]) * .5f;
+                correction = (anchor - feet) * Mathf.SmoothStep(0, 1, blend * 4);
+                correction.y = Mathf.Max(.10f - point[Pelvis].y, lift);
+            }
             for (int i = 0; i < Body.Length; ++i)
             {
                 var b = Body[i];
                 if (!b.isKinematic) continue;
-                Vector3 next = point[i] + Vector3.up * lift;
+                Vector3 next = point[i] + correction;
                 if (snap)
                 {
                     b.position = next;

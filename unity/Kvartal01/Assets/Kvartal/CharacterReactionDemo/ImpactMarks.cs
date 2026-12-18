@@ -17,6 +17,7 @@ namespace Kvartal.CharacterReactionDemo
         readonly List<Vector3> vertices = new List<Vector3>();
         readonly Queue<Transform> stains = new Queue<Transform>();
         public int Count => stains.Count;
+        public IEnumerable<Transform> Stains => stains;
         public Transform First => stains.Peek();
 
         public ImpactMarks(TestStage stage, Mannequin mannequin)
@@ -37,7 +38,7 @@ namespace Kvartal.CharacterReactionDemo
                 bool collar = y > 235 || y < 15;
                 bool stripe = Mathf.Abs(y - 201 - Mathf.Min(dx / 3, 21)) < 5;
                 bool tab = y >= 177 && y <= 190 && dx < 12;
-                clean[y * Width + x] = TestStage.Rgb(collar ? 0x273949 : stripe ? 0x167F94 : tab ? 0xFFB343 : 0xDBE4E5);
+                clean[y * Width + x] = TestStage.Rgb(collar ? 0x273949 : stripe ? 0x167F94 : tab ? 0xFFB343 : 0xD4DEDE);
             }
         }
 
@@ -88,7 +89,7 @@ namespace Kvartal.CharacterReactionDemo
             texture.Apply();
 
             // The drop travels away from the feet, then stays in receiver space for the whole run.
-            var ray = new Ray(hit, new Vector3(.38f * side, -1, -.36f));
+            var ray = new Ray(hit, new Vector3(.36f * side, -1, side == 0 ? -.32f : -.16f));
             if (stage.Floor.Raycast(ray, out var surface, 6))
             {
                 Transform mark;

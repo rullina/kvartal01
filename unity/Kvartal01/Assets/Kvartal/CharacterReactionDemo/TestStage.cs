@@ -17,7 +17,7 @@ namespace Kvartal.CharacterReactionDemo
         {
             Root = root;
             shader = GraphicsSettings.currentRenderPipeline ? lit : Shader.Find("Standard");
-            Shell = Paint("Porcelain", 0xE2E6DE);
+            Shell = Paint("Porcelain", 0xD6DED9);
             Joint = Paint("Flex", 0x293443);
             Stripe = Paint("Ceramic blue", 0x197D91);
             Visor = Paint("Visor", 0x142331, .72f);
@@ -34,8 +34,8 @@ namespace Kvartal.CharacterReactionDemo
             RenderSettings.ambientSkyColor = Rgb(0xBDCEE1);
             RenderSettings.ambientEquatorColor = Rgb(0x8293AA);
             RenderSettings.ambientGroundColor = Rgb(0x57616C);
-            Sun("Softbox", new Vector3(48, 32, 0), 0xFFF2DF, 1.65f, true);
-            Sun("Edge", new Vector3(22, -146, 0), 0x9CCFFF, 1.05f, false);
+            Sun("Softbox", new Vector3(48, 32, 0), 0xFFF2DF, 1.22f, true);
+            Sun("Edge", new Vector3(22, -146, 0), 0x9CCFFF, .82f, false);
 
             var mat = Paint("Metre grid", 0xFFFFFF, .15f);
             var grid = Own(new Texture2D(256, 256, TextureFormat.RGBA32, true));
@@ -67,7 +67,7 @@ namespace Kvartal.CharacterReactionDemo
                 var r = Quaternion.Euler(0, i * 15, 0);
                 var center = r * Vector3.forward * 6;
                 Shape(PrimitiveType.Cube, root, "Baffle", center + Vector3.up * 2.5f,
-                    new Vector3(1.59f, 5, .15f), i % 2 == 0 ? Joint : Visor, r);
+                    new Vector3(1.59f, 5, .15f), i % 2 == 0 ? Joint : Visor, r).GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
                 Shape(PrimitiveType.Cube, root, "Guide", center * .985f + Vector3.up * .39f,
                     new Vector3(1.54f, .034f, .02f), Stripe, r);
             }
@@ -91,11 +91,11 @@ namespace Kvartal.CharacterReactionDemo
 
         public void Aim(int angle, Vector3 hips)
         {
-            // Fixed stations keep the ground reference still. Widen slightly for a displaced landing.
-            Vector3 target = new Vector3(hips.x * .58f, .89f, hips.z * .58f);
-            Vector3 offset = angle == 0 ? new Vector3(0, .54f, -3.2f)
-                : angle == 1 ? new Vector3(2.6f, .68f, -2.04f) : new Vector3(-2.28f, 1.65f, -1.88f);
-            Camera.transform.position = target + offset * (1 + .26f * new Vector2(hips.x, hips.z).magnitude);
+            // Leave space for the entire near-side splatter, even on a narrow Windows desktop.
+            Vector3 target = new Vector3(hips.x * .40f, .70f, hips.z * .40f);
+            Vector3 offset = angle == 0 ? new Vector3(0, .72f, -3.55f)
+                : angle == 1 ? new Vector3(2.93f, .90f, -2.42f) : new Vector3(-2.75f, 2.10f, -2.57f);
+            Camera.transform.position = target + offset * (1 + .21f * new Vector2(hips.x, hips.z).magnitude);
             Camera.transform.LookAt(target);
         }
 
