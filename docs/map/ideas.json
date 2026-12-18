@@ -1,7 +1,7 @@
 {
   "base": "306f8876292e67c30eadc08cc65a255c08264e1c",
   "asof": "2026-12-18",
-  "note": "Первичный аудит идей и ограничений. Источники отмечены; приоритеты предложены, решения владельца не установлены автоматически.",
+  "note": "Первичный аудит идей и ограничений дополнен решениями владельца из экспорта «Мои решения».",
   "ideas": [
     {
       "id": "I-01",
@@ -14,12 +14,14 @@
       "sources": [
         "scripts/district/blocks_data.gd",
         "scripts/district/district.gd",
-        "tools/unity-export/district/export_geometry.gd"
+        "tools/unity-export/district/export_geometry.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Взять координаты, готовые меши и экспорт, собрать сцены/префабы Unity.",
       "acceptance": "В браузере кадров виден узнаваемый квартал; игровые проходы доступны.",
-      "decision": "pending",
-      "origin": "evidence"
+      "decision": "later",
+      "origin": "evidence",
+      "owner_note": "Я позже загружу карту. Над ней работает гемини"
     },
     {
       "id": "I-02",
@@ -32,11 +34,12 @@
       "sources": [
         "assets/env/props",
         "assets/env/tex",
-        "docs/streams/map.md"
+        "docs/streams/map.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Переиспользовать FBX/OBJ/GLB и PBR-карты; материалы настроить под URP. Сравнить с лучшими доступными пакетами.",
       "acceptance": "Крупные и средние планы без розовых материалов, неверного масштаба и растянутых текстур.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -49,11 +52,12 @@
       "intent": "Узнаваемая машина с салоном, окнами и читаемыми приборами.",
       "sources": [
         "assets/vehicles/niva/niva_v2.glb",
-        "scripts/vehicles/drive/cabin.gd"
+        "scripts/vehicles/drive/cabin.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Оценить имеющийся GLB и альтернативы; импортировать раздельные части и материалы, при необходимости заменить с согласованием.",
       "acceptance": "Машина видна снаружи и из салона; приборы и окна читаются.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -66,11 +70,12 @@
       "intent": "Свет, материалы, небо и тени дают хорошую картинку без переноса чужих шейдеров.",
       "sources": [
         "scripts/district/sky_cycle.gd",
-        "scripts/light/beams.gd"
+        "scripts/light/beams.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Unity URP / Volume / освещение / туман; повторно использовать HDRI и карты, если подходят.",
       "acceptance": "В реальном Win64 цветной контрастный кадр без чёрного/розового экрана, видно сцену и объекты.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -83,11 +88,12 @@
       "intent": "Управление ощущается отзывчиво; игрок проходит двери и лестницы без застреваний.",
       "sources": [
         "scripts/player.gd",
-        "docs/fps-rules.md"
+        "docs/fps-rules.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Unity CharacterController или проверенный FPS-контроллер, не копировать значения автоматически.",
       "acceptance": "Ходьба, поворот, бег, присед, проход по тестовой комнате; отзывчивый ввод.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -100,11 +106,12 @@
       "intent": "Не просто модель: игрок садится в машину, едет, останавливается и выходит.",
       "sources": [
         "scripts/vehicles/drive/chassis.gd",
-        "scripts/vehicles/drive/seat.gd"
+        "scripts/vehicles/drive/seat.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Нативная физика автомобиля, Rigidbody/подходящий контроллер; повторно использовать пригодную логику только после проверки.",
       "acceptance": "На полигоне проходит заезд, остановка, смена вида и безопасная высадка.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -117,11 +124,12 @@
       "intent": "От удара стена меняется, крупные обломки движутся и оседают.",
       "sources": [
         "scripts/school/dwall.gd",
-        "scripts/school/world_breaker.gd"
+        "scripts/school/world_breaker.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Использовать разрешённый RayFire или штатную реализацию; не переводить Godot-сетку ячеек автоматически.",
       "acceptance": "На видимой тестовой площадке лёгкий контакт не ломает стену; сильный — даёт физические обломки; сброс восстанавливает.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -133,16 +141,17 @@
       "approach": "native",
       "intent": "Стекло разбивается на видимые осколки, а не просто исчезает.",
       "sources": [
-        "scripts/school/glass.gd"
+        "scripts/school/glass.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Prefab с целой и разбитой версией, визуальные частицы и ограниченные физические осколки.",
       "acceptance": "В нейтральной тестовой сцене окно разбивается, осколки падают, сброс восстанавливает.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
       "id": "I-09",
-      "priority": "P0",
+      "priority": "P1",
       "icon": "🛠️",
       "title": "Столкновения с предметами",
       "group": "Физика окружения",
@@ -150,16 +159,17 @@
       "intent": "Мебель и лёгкие предметы имеют вес, их можно толкнуть и уронить.",
       "sources": [
         "scripts/school/furniture_physics.gd",
-        "scripts/school/world_breaker.gd"
+        "scripts/school/world_breaker.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Повторно использовать модели; Rigidbody, коллайдеры, сон тел и сброс Unity.",
       "acceptance": "Несколько предметов физически реагируют, оседают и возвращаются при сбросе.",
-      "decision": "pending",
+      "decision": "later",
       "origin": "evidence"
     },
     {
       "id": "I-10",
-      "priority": "P0",
+      "priority": "P1",
       "icon": "✅",
       "title": "Самостоятельный запуск и видимая проверка",
       "group": "Качество и производство",
@@ -168,16 +178,17 @@
       "sources": [
         "docs/unity/status.md",
         "https://github.com/rullina/kvartal01/pull/116",
-        "https://github.com/rullina/kvartal01/pull/117"
+        "https://github.com/rullina/kvartal01/pull/117",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "unity": "CI и выделенный совместимый Windows-раннер с активацией; локальный EXE, отчёт, кадры и автозапуск.",
+      "unity": "Совместимый Windows-раннер, сборка Win64, автозапуск, отчёт и кадры.",
       "acceptance": "Сборка нужного SHA, не пропущенная Unity, старт Windows Player, кадр и взаимодействие подтверждены; не выдавать зелёный .NET за Unity.",
-      "decision": "pending",
+      "decision": "later",
       "origin": "owner+evidence"
     },
     {
       "id": "I-11",
-      "priority": "P1",
+      "priority": "P2",
       "icon": "🎯",
       "title": "Отклик попаданий по материалам",
       "group": "Взаимодействие",
@@ -185,16 +196,17 @@
       "intent": "Видно, что объект получил попадание: отметка, звук и эффект поверхности различимы.",
       "sources": [
         "scripts/ballistics.gd",
-        "docs/fps-rules.md"
+        "docs/fps-rules.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Согласовать общий интерфейс реакции; Unity Decal Projector/частицы/пул; проверить на инертных мишенях.",
       "acceptance": "Отметки и отклик различимы на нескольких материалах без провала FPS.",
-      "decision": "pending",
+      "decision": "later",
       "origin": "evidence"
     },
     {
       "id": "I-12",
-      "priority": "P1",
+      "priority": "P0",
       "icon": "🩹",
       "title": "Декали на персонажах",
       "group": "Персонажи и физика",
@@ -202,16 +214,17 @@
       "intent": "След попадания остаётся привязан к движущейся модели, а не зависает в воздухе.",
       "sources": [
         "scripts/actors/gore.gd:71–83",
-        "scripts/actors/hitbox.gd"
+        "scripts/actors/hitbox.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Разобраться с декалями на skinned mesh и костными привязками; выбрать совместимый готовый пакет или нативный подход.",
       "acceptance": "На нейтральном взрослом тестовом персонаже отметка остаётся при анимации и падении.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "owner+evidence"
     },
     {
       "id": "I-13",
-      "priority": "P1",
+      "priority": "P0",
       "icon": "🦴",
       "title": "Процедурная физическая реакция (Euphoria как ориентир)",
       "group": "Персонажи и физика",
@@ -220,16 +233,17 @@
       "sources": [
         "scripts/actors/pose_fx.gd",
         "scripts/actors/actor.gd",
-        "docs/streams/people.md"
+        "docs/streams/people.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Animator, физические суставы, подходящий ассет active ragdoll или собственная реализация; сравнить решения на манекенах.",
       "acceptance": "Повторные толчки дают читаемые разнообразные реакции; падение и восстановление плавные.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "owner+evidence"
     },
     {
       "id": "I-14",
-      "priority": "P1",
+      "priority": "P0",
       "icon": "🩸",
       "title": "Кровь и устойчивые следы",
       "group": "Персонажи и физика",
@@ -237,29 +251,31 @@
       "intent": "Визуальные следы завершённого действия остаются на поверхности и персонаже (ориентир владельца; только вымышленные взрослые).",
       "sources": [
         "scripts/actors/gore.gd",
-        "scripts/arrival/splatter.gd"
+        "scripts/arrival/splatter.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "unity": "Выбрать качественный VFX/декали с пулом и бюджетом, без копирования конкретных эффектов из игр.",
-      "acceptance": "В изолированном тесте следы стабильно привязаны к поверхности; сброс и предел количества работают.",
-      "decision": "pending",
+      "unity": "Выбрать подходящие VFX и декали по виду и поведению в движении.",
+      "acceptance": "В изолированном тесте следы стабильно привязаны к поверхности и сбрасываются между прогонами.",
+      "decision": "keep",
       "origin": "owner+evidence"
     },
     {
       "id": "I-15",
       "priority": "P1",
       "icon": "🧍",
-      "title": "Физическое оседание тел и лимиты",
+      "title": "Физическое оседание тел",
       "group": "Персонажи и физика",
       "approach": "native",
       "intent": "Тела взаимодействуют с окружением, прекращают дрожать и не тормозят сцену.",
       "sources": [
         "scripts/actors/body_manager.gd",
         "scripts/actors/ragdoll_freezer.gd",
-        "scripts/actors/actor_pool.gd"
+        "scripts/actors/actor_pool.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "unity": "На Unity использовать сон тел, пул объектов, сохранение позы и ограничение активной физики.",
-      "acceptance": "На нейтральных манекенах позы сохраняются, повторное воздействие реагирует, нагрузка ограничена.",
-      "decision": "pending",
+      "unity": "В Unity использовать сон тел, пул объектов и сохранение позы.",
+      "acceptance": "На нейтральных манекенах сохраняются позы, повторное воздействие снова приводит тела в движение.",
+      "decision": "later",
       "origin": "evidence"
     },
     {
@@ -271,11 +287,12 @@
       "approach": "review",
       "intent": "Отделяемые части вымышленного персонажа как отдельная визуальная механика; владелец назвал направление, объём и необходимость ещё согласовать.",
       "sources": [
-        "scripts/arrival/limb.gd"
+        "scripts/arrival/limb.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Сначала отдельно утвердить художественные границы, собрать только изолированный тест на модульном манекене после согласования.",
       "acceptance": "Части корректно восстанавливаются при сбросе, другие экземпляры модели не меняются.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "owner+evidence"
     },
     {
@@ -288,11 +305,12 @@
       "intent": "Машина постепенно получает видимые повреждения, а салон и управление остаются читаемыми.",
       "sources": [
         "scripts/vehicles/niva/damage.gd",
-        "scripts/vehicles/niva/effects.gd"
+        "scripts/vehicles/niva/effects.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Проверить готовые автомобильные damage-пакеты и простые состояния материалов/деталей; не копировать весь деформатор.",
       "acceptance": "После столкновений повреждения накапливаются, в тесте машина продолжает управляться; сброс чистый.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -307,16 +325,17 @@
         "scripts/school/fire/fire_grid.gd",
         "scripts/school/fire/fire_windows.gd",
         "scripts/school/fire/fire_floor.gd",
-        "scripts/school/fire/smoke_flow.gd"
+        "scripts/school/fire/smoke_flow.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Подобрать VFX и нативное управление распространением; сделать отдельную сцену, не переносить сетку без причины.",
-      "acceptance": "Видно развитие огня и дым; сохранена проходимость, частичное разрушение и лимиты проверены.",
-      "decision": "pending",
+      "acceptance": "Видно развитие огня, дым и частичное разрушение; сохранена проходимость.",
+      "decision": "keep",
       "origin": "owner+evidence"
     },
     {
       "id": "I-19",
-      "priority": "P1",
+      "priority": "P2",
       "icon": "🚪",
       "title": "Двери и проходимые проёмы",
       "group": "Физика окружения",
@@ -324,11 +343,12 @@
       "intent": "Физически понятные двери: открываются, реагируют на воздействие, не блокируют игрока ошибочно.",
       "sources": [
         "scripts/school/door_leaf.gd",
-        "scripts/school/door_use.gd"
+        "scripts/school/door_use.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Переиспользовать модели; префаб петли/состояния/коллайдеры, интеграция со сценой.",
       "acceptance": "Можно открыть и пройти, разрушенная дверь не оставляет невидимый блокер, сброс работает.",
-      "decision": "pending",
+      "decision": "later",
       "origin": "evidence"
     },
     {
@@ -342,11 +362,12 @@
       "sources": [
         "scripts/sound/car/audio.gd",
         "scripts/sound/footsteps.gd",
-        "scripts/sound/buses.gd"
+        "scripts/sound/buses.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Сравнить имеющиеся записи и альтернативы; AudioMixer, 3D AudioSource, звук по событиям и поверхностям.",
       "acceptance": "В наушниках различимы мотор/тормоза/контакты и шаги; нет резких пиков; голос отдельно регулируется.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -360,11 +381,12 @@
       "sources": [
         "assets/characters",
         "docs/streams/anim.md",
-        "docs/streams/people.md"
+        "docs/streams/people.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Сравнить текущие модели и Humanoid-совместимые альтернативы; переносить подходящие исходные модели/клипы, не .res.",
       "acceptance": "Модели без сломанных материалов, ригов и деформаций; переходы анимаций корректны.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -378,11 +400,12 @@
       "sources": [
         "scripts/arrival/free_roam.gd",
         "scripts/story/cutscenes/timeline.gd",
-        "HANDOFF.md"
+        "HANDOFF.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Переиспользовать план и игровые места; Unity Timeline/Cinemachine, только согласованные сцены.",
       "acceptance": "Можно пропустить постановку и вернуться к управлению без потерянных объектов и ввода.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -396,11 +419,12 @@
       "sources": [
         "scripts/yarik/yarik_leader.gd",
         "docs/streams/story.md",
-        "AGENTS.md"
+        "AGENTS.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Согласовать сцену и реплики, сохранить оригинальные записи; нативные анимации и навигация.",
       "acceptance": "Спутник следует согласованному маршруту и не мешает управлению; голос/субтитры воспроизводятся.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
@@ -414,16 +438,17 @@
       "sources": [
         "scripts/core/checkpoint_store.gd",
         "scripts/core/settings.gd",
-        "scripts/core/menu.gd"
+        "scripts/core/menu.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Unity UI и сохранения значений; не переносить Godot UI-дерево.",
       "acceptance": "Пауза/продолжение, чувствительность, громкость и восстановление тестовой точки работают.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     },
     {
       "id": "I-25",
-      "priority": "P0",
+      "priority": "P1",
       "icon": "🔎",
       "title": "Профессиональный отбор ассетов",
       "group": "Качество и производство",
@@ -431,12 +456,14 @@
       "intent": "Не тратить время на посредственные пакеты: выбрать лучшие под стиль и бюджет, платность не фильтр.",
       "sources": [
         "AGENTS.md",
-        "решение владельца 18.12.2026"
+        "решение владельца 18.12.2026",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Отдельная задача на каждый набор: сравнить несколько вариантов, превью/качество/совместимость/право использования, протестировать один локально.",
       "acceptance": "Есть короткий сравнительный отчёт, рекомендация и подтверждение владельца до дорогой интеграции.",
-      "decision": "pending",
-      "origin": "owner"
+      "decision": "later",
+      "origin": "owner",
+      "owner_note": "Авторское право тоже. И даже наличие в интернете каких то ассетов. Мы можем найти что угодно, потому что проект не публичный и никуда не выкладывается. Свобода творчества и креативность.. Если надо выйду на улицу и запишу лол в своей студии так как я обладаю неограниченным бюджетом и актерами."
     },
     {
       "id": "I-26",
@@ -448,11 +475,12 @@
       "intent": "Персонажи ориентируются в пространстве и изменяют поведение при событиях, не блокируют игрока.",
       "sources": [
         "scripts/actors/police_ai.gd",
-        "scripts/actors/crowd.gd"
+        "scripts/actors/crowd.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "unity": "Сначала согласовать игровые роли и сценарий; нативная навигация/анимации и безопасные нейтральные тесты.",
       "acceptance": "В отдельной тестовой сцене персонажи обходят препятствия и не застревают.",
-      "decision": "pending",
+      "decision": "keep",
       "origin": "evidence"
     }
   ],
@@ -466,10 +494,11 @@
       "proposal": "Защищает замысел владельца; сохранить правило.",
       "sources": [
         "AGENTS.md",
-        "HANDOFF.md"
+        "HANDOFF.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Сюжет и постановка",
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "L-02",
@@ -480,10 +509,11 @@
       "sources": [
         "AGENTS.md",
         "docs/fps-rules.md:157",
-        "docs/streams/school.md:12"
+        "docs/streams/school.md:12",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Персонажи",
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "L-03",
@@ -492,10 +522,12 @@
       "intent": "Карта одна, старая. Не менять её на новую без решения владельца.",
       "proposal": "Узнаваемые места сохраняются; улучшать графику и удобство проходов.",
       "sources": [
-        "docs/streams/map.md:3–7"
+        "docs/streams/map.md:3–7",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Мир",
-      "decision": "pending"
+      "decision": "later",
+      "owner_note": "С картой пока ничего не делаем я потом скину"
     },
     {
       "id": "L-04",
@@ -506,10 +538,11 @@
       "sources": [
         "docs/fps-audit.md:33",
         "docs/fps-audit.md:77–79",
-        "docs/fps-rules.md:167"
+        "docs/fps-rules.md:167",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Геймплей",
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "L-05",
@@ -518,10 +551,11 @@
       "intent": "Решение владельца от 15 декабря: начало днём, затем время переходит к вечеру.",
       "proposal": "Сохранять направление света и времени, пока владелец не меняет его.",
       "sources": [
-        "docs/streams/story.md:11"
+        "docs/streams/story.md:11",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Мир",
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "L-06",
@@ -531,97 +565,11 @@
       "proposal": "Оставить текстовую заглушку, пока нет записей. Сохранять характер речи.",
       "sources": [
         "AGENTS.md",
-        "HANDOFF.md"
+        "HANDOFF.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Звук и постановка",
-      "decision": "pending"
-    },
-    {
-      "id": "L-07",
-      "title": "Активные физические тела: 12 / 140",
-      "kind": "technical",
-      "intent": "В Godot max_active=12 активных мёртвых ragdoll и max_corpses=140 всего. Старшие могут замораживаться и удаляться за камерой.",
-      "proposal": "Это старый бюджет производительности, не обязательная художественная граница Unity. Замерить и предложить новые лимиты.",
-      "sources": [
-        "scripts/actors/body_manager.gd:12–27"
-      ],
-      "group": "Физика",
-      "decision": "pending"
-    },
-    {
-      "id": "L-08",
-      "title": "Лимиты следов на персонажах и поверхностях",
-      "kind": "technical",
-      "intent": "Godot ограничивает раны-декали WOUND_MAX=160 и лужи POOL_MAX=40.",
-      "proposal": "Это защита производительности старого рендера. Подобрать размер пула по реальной Unity, не переносить числа вслепую.",
-      "sources": [
-        "scripts/actors/gore.gd:5–13"
-      ],
-      "group": "Физика и эффекты",
-      "decision": "pending"
-    },
-    {
-      "id": "L-09",
-      "title": "Лимиты пожара: поверхности, источники света и эффекты",
-      "kind": "technical",
-      "intent": "Godot использует MAX_BURNING=40, отдельный MAX_CEILING=14, MAX_PLUMES=12 и MAX_LIGHTS=4.",
-      "proposal": "Не путать ограничения графики с запретом на более яркий/масштабный визуал. Замерить новый эффект.",
-      "sources": [
-        "scripts/school/fire/fire_grid.gd:4–10",
-        "scripts/school/fire/fire_fx.gd:7–10"
-      ],
-      "group": "Физика и эффекты",
-      "decision": "pending"
-    },
-    {
-      "id": "L-10",
-      "title": "Ограничение локальных провалов пола",
-      "kind": "technical",
-      "intent": "В старой реализации максимум 16 провалов в здании и один на помещение; лестницы и фундамент не режутся.",
-      "proposal": "Сохранить идею проходимости и управляемой нагрузки; абсолютные числа не обязаны перейти в Unity.",
-      "sources": [
-        "scripts/school/fire/fire_floor.gd:1–15",
-        "docs/streams/school.md:32–35"
-      ],
-      "group": "Физика и эффекты",
-      "decision": "pending"
-    },
-    {
-      "id": "L-11",
-      "title": "Бюджет 60 FPS, минимум 45 — проектная цель",
-      "kind": "proposal",
-      "intent": "Правила FPS задают 60 FPS на среднем уровне и минимум 45. Это цель, не доказанный результат Unity.",
-      "proposal": "Попросить реальный замер на ПК и договориться о допустимом компромиссе графики.",
-      "sources": [
-        "docs/fps-rules.md:140–147"
-      ],
-      "group": "Качество",
-      "decision": "pending"
-    },
-    {
-      "id": "L-12",
-      "title": "Камера: комфорт важнее жёстких эффектов",
-      "kind": "proposal",
-      "intent": "Рекомендации свода: мягкое отключаемое покачивание, избегать сильного motion blur и дисторсии; замедление Q — отладка.",
-      "proposal": "Это рекомендации по UX, не запрет зрелищности. По необходимости настройка интенсивности.",
-      "sources": [
-        "docs/fps-rules.md:72–87",
-        "docs/fps-audit.md:50"
-      ],
-      "group": "Геймплей",
-      "decision": "pending"
-    },
-    {
-      "id": "L-13",
-      "title": "Физика ткани: самописный решатель отложен",
-      "kind": "agent",
-      "intent": "Документ предлагает готовые решения и не брать собственную PBD/XPBD, пока пакеты не упрутся в потолок. Для NPC предложен бюджет ближних N, старт 8–12.",
-      "proposal": "Не окончательное решение владельца. Сравнить готовые ассеты и измерить визуал/нагрузку.",
-      "sources": [
-        "docs/unity/physics-cloth.md:13–26"
-      ],
-      "group": "Физика",
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "L-14",
@@ -630,75 +578,24 @@
       "intent": "Документ рендер-пайплайна прямо называет выбор URP рекомендацией и оставляет решение владельцу после эксперимента.",
       "proposal": "Не запрещать альтернативу по старой рекомендации; выбрать увидев качество и FPS.",
       "sources": [
-        "docs/unity/render-pipeline.md:3–9"
+        "docs/unity/render-pipeline.md:3–9",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Качество",
-      "decision": "pending"
-    },
-    {
-      "id": "L-15",
-      "title": "Штатная машина Godot не выбрана",
-      "kind": "agent",
-      "intent": "Для старой Нивы выбрали RigidBody3D и собственные силы вместо VehicleBody3D. Сравнение по API; отдельного численного прогона штатной модели не было.",
-      "proposal": "Это решение об устройстве Godot, не требование к Unity. Проверить готовые автомобильные контроллеры.",
-      "sources": [
-        "docs/streams/vehicles.md:15–17"
-      ],
-      "group": "Физика",
-      "decision": "pending"
-    },
-    {
-      "id": "L-16",
-      "title": "Разрушение: staged по умолчанию, parity альтернативный",
-      "kind": "agent",
-      "intent": "Документ данных разрушения описывает staged как принятый Boo профиль, parity — вариант соответствия Godot; реальный PhysX в документе не проверен.",
-      "proposal": "Не ограничивать RayFire старым профилем. Сравнить поведение на реальной демке и отдельно зафиксировать выбор.",
-      "sources": [
-        "docs/unity/fracture-data.md:15",
-        "docs/unity/fracture-data.md:37–41"
-      ],
-      "group": "Физика",
-      "decision": "pending"
-    },
-    {
-      "id": "L-17",
-      "title": "Лицензия Unity в CI и доступ к RayFire",
-      "kind": "blocker",
-      "intent": "В документе CI записан исторический отказ .ulf с другого компьютера. В предыдущем хендоффе штатный токен задания не видел релиз RayFire второго репозитория.",
-      "proposal": "Локальная лицензия и сборка не равны облачной активации. Уточнить текущие логи, использовать разрешённый доступ и доверенный раннер.",
-      "sources": [
-        "docs/unity/ci.md:34–36",
-        "https://github.com/rullina/kvartal01/actions/runs/50195685437",
-        "https://github.com/rullina/kvartal01/pull/116"
-      ],
-      "group": "Производство",
-      "decision": "pending"
-    },
-    {
-      "id": "L-18",
-      "title": "Не публиковать платные пакеты, ключи и Unity EXE",
-      "kind": "owner",
-      "intent": "Правило владельца: игра только для личного использования, ассеты с разрешением; чувствительные материалы и Unity-сборки остаются локально.",
-      "proposal": "Это производственная граница; не ограничивает качество выбранных легитимных материалов.",
-      "sources": [
-        "AGENTS.md",
-        "docs/unity/MASTER-PROMPT.md"
-      ],
-      "group": "Производство",
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "L-19",
       "title": "Старый CI допускает публикацию сборок Unity",
-      "kind": "conflict",
-      "intent": "В docs/unity/ci.md описаны автоматический предварительный релиз и артефакты Unity. Новый мастер-промпт требует локальный EXE.",
-      "proposal": "Документальное противоречие. До реального запуска проверки необходимо сверить workflow и отключить нежелательную публикацию. Этот PR CI игры не меняет.",
+      "kind": "proposal",
+      "intent": "В docs/unity/ci.md описаны предварительные релизы и артефакты Unity.",
+      "proposal": "Сверить текущий workflow и согласовать порядок публикации сборок.",
       "sources": [
         "docs/unity/ci.md:17–18",
-        "docs/unity/MASTER-PROMPT.md"
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Производство",
-      "decision": "pending"
+      "decision": "later"
     },
     {
       "id": "L-20",
@@ -711,7 +608,7 @@
         "docs/unity/MASTER-PROMPT.md"
       ],
       "group": "Производство",
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "L-21",
@@ -722,10 +619,11 @@
       "sources": [
         "AGENTS.md",
         "docs/unity/ci.md:35–36",
-        "docs/unity/niva-damage-adapter.md:23–26"
+        "docs/unity/niva-damage-adapter.md:23–26",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Производство",
-      "decision": "pending"
+      "decision": "later"
     },
     {
       "id": "L-22",
@@ -735,10 +633,11 @@
       "proposal": "Сравнить альтернативы и проверить в движке; не принимать решение по цене или первой рекламной картинке.",
       "sources": [
         "AGENTS.md",
-        "docs/unity/MASTER-PROMPT.md"
+        "docs/unity/MASTER-PROMPT.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
       "group": "Производство",
-      "decision": "pending"
+      "decision": "keep"
     }
   ],
   "wishes": [
@@ -757,15 +656,16 @@
         "I-10"
       ],
       "sources": [
-        "Разговор 18.12.2026"
+        "Разговор 18.12.2026",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "W-02",
       "title": "Нива: внешность, салон и приборы",
       "group": "Взаимодействие",
-      "priority": "P0",
+      "priority": "P1",
       "intent": "Качественная узнаваемая модель, видимые окна и приборная панель.",
       "related": [
         "I-03",
@@ -774,9 +674,10 @@
       ],
       "sources": [
         "Предыдущие пожелания владельца",
-        "docs/streams/vehicles.md"
+        "docs/streams/vehicles.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "W-03",
@@ -789,9 +690,10 @@
       ],
       "sources": [
         "Предыдущие пожелания владельца",
-        "scripts/vehicles/niva/damage.gd"
+        "scripts/vehicles/niva/damage.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "W-04",
@@ -809,9 +711,10 @@
       "sources": [
         "Разговор 18.12.2026",
         "scripts/actors/gore.gd",
-        "scripts/actors/pose_fx.gd"
+        "scripts/actors/pose_fx.gd",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "W-05",
@@ -824,9 +727,10 @@
       ],
       "sources": [
         "Пожелание владельца 15.12.2026",
-        "docs/streams/school.md"
+        "docs/streams/school.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "W-06",
@@ -839,9 +743,10 @@
       ],
       "sources": [
         "Предыдущий отзыв владельца о звуках",
-        "docs/streams/sound.md"
+        "docs/streams/sound.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "later"
     },
     {
       "id": "W-07",
@@ -854,23 +759,25 @@
       ],
       "sources": [
         "Разговор 18.12.2026",
-        "AGENTS.md"
+        "AGENTS.md",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "W-08",
       "title": "Агент проверяет сам",
       "group": "Качество и производство",
-      "priority": "P0",
+      "priority": "P1",
       "intent": "Самостоятельно собирать, запускать и проверять демку через GitHub Actions/доступный Windows-раннер, чтобы владелец не исправлял каждую сборку вручную.",
       "related": [
         "I-10"
       ],
       "sources": [
-        "Хендофф RayFire и разговор 18.12.2026"
+        "Хендофф RayFire и разговор 18.12.2026",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     },
     {
       "id": "W-09",
@@ -880,9 +787,10 @@
       "intent": "Атлас показывает прогресс, Замысел хранит идеи, пожелания, ограничения и референсы. Владелец добавляет, проверяет и меняет своё решение.",
       "related": [],
       "sources": [
-        "Разговор 18.12.2026"
+        "Разговор 18.12.2026",
+        "https://github.com/rullina/kvartal01/issues/118"
       ],
-      "decision": "pending"
+      "decision": "keep"
     }
   ],
   "references": [

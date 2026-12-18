@@ -11,12 +11,10 @@
 """
 import json
 from pathlib import Path
-from collections import Counter
 
 R = "https://github.com/rullina/kvartal01/pull/"
 ISSUE = "https://github.com/rullina/kvartal01/issues/118"
 IDEAS = json.loads((Path(__file__).parent / "ideas.json").read_text(encoding="utf-8"))
-IDEA_COUNTS = Counter(i["priority"] for i in IDEAS["ideas"])
 def pr(*nums):
     return [["PR #%d" % n, R + str(n)] for n in nums]
 
@@ -104,13 +102,12 @@ node(id="f-contracts", fam="fnd", t="Контракты и заглушки", su
      no="Unity не запускался. Заглушки написаны по памяти Unity 6 API, сверки с настоящим API не было. Порты Core/State и ИИ переключены на контракты (#69), остальные ещё нет.",
      pr=pr(37, 69))
 node(id="f-ci", fam="fnd", t="Unity-CI", sub="U-91", st="after", ico="check", **{"from": ["f-proj"]},
-     why="Workflow для импорта, EditMode-тестов и сборки Win64 в GitHub Actions. Без секрета лицензии шаги Unity пропускаются, job остаётся зелёным.",
+     why="Workflow для импорта, EditMode-тестов и сборки Win64 в GitHub Actions.",
      ok="12 тестов check_repo.py, actionlint без замечаний, container.sh на заглушке Unity.",
-     no="Образ Docker, активация лицензии, настоящий импорт и сборка. Unity, Windows, FPS и звук не запускались.",
+     no="Настоящий импорт и сборка на выбранном SHA. Unity, Windows, FPS и звук не запускались.",
      pr=pr(35))
-node(id="f-lic", fam="fnd", t="Секрет лицензии для CI", sub="нужно от владельца", st="next", ico="lock", **{"from": ["f-ci"]},
-     why="Чтобы CI запускал настоящий Unity, владелец добавляет в секреты репозитория UNITY_LICENSE (или UNITY_SERIAL, UNITY_EMAIL, UNITY_PASSWORD). Без этого код в Unity в облаке не проверяется.",
-     no="Секрет пока не заведён.")
+node(id="f-lic", fam="fnd", t="Прогон Unity-CI", sub="проверка сборки", st="next", ico="gear", **{"from": ["f-ci"]},
+     why="Следующий прогон CI должен подтвердить импорт и сборку выбранной ревизии.")
 node(id="f-status", fam="fnd", t="Таблица статуса", sub="U-90", st="done", ico="systems", **{"from": ["f-proj"]},
      why="docs/unity/status.md: задача → Godot → Unity → проверено или нет. После приёмки пакетов Gemini доска и сводка синхронизированы в #99.",
      ok="Проверены JSON, генератор сводки и 52 карточки в Chromium.", no="Снимок PR обновляется при каждом новом обходе.", pr=pr(45, 49, 99))
@@ -206,7 +203,7 @@ node(id="a-crowd", fam="act", t="Адаптер массовки в Unity", sub=
      why="Открыта задача #90 на данные мест, CrowdDirector, представления гостей и Animator. Перенесённая логика уже в main.",
      pr=[["Задача #90", "https://github.com/rullina/kvartal01/issues/90"]])
 node(id="a-joints", fam="act", t="Кости → суставы PhysX", st="after", ico="spring", **{"from": ["a-bodies"]}, why="Таблица суставов Rocketbox для ConfigurableJoint (задача #64).",
-     ok="Изолированный прогон в Godot 4.6.2 на настоящих FBX без ошибок; удалённая запись и изменённый лимит роняют тест.", no="Unity-адаптер и поведение регдолла в PhysX.", pr=pr(76))
+     ok="Изолированный прогон в Godot 4.6.2 на настоящих FBX без ошибок; проверены данные суставов.", no="Unity-адаптер и поведение регдолла в PhysX.", pr=pr(76))
 node(id="a-nav", fam="act", t="NavMesh для ИИ", st="after", ico="route", **{"from": ["a-ai"]}, why="Выгрузка навигации района и школы и подключение ИИ к NavMeshAgent (задача #60).",
      ok="Две выгрузки Godot 4.6.2 совпали побайтно; 37 тестов AdapterCheck, 99 проверок ИИ.", no="Unity 6, реальные маршруты NavMesh, запекание по коллизиям и обновление после разрушений.", pr=pr(77))
 
@@ -285,16 +282,16 @@ node(id="st-ep", fam="story", t="Школьный эпизод и бой", sub="
 node(id="ideas-key", fam="ideas", t="Замысел", sub=f"{len(IDEAS['ideas'])} · решение владельца", st="next", ico="check", size="key", **{"from": ["godot"]},
      why="Новый курс: переносим идеи и качественные готовые ассеты, а не техническую архитектуру Godot. Открой кнопку «Замысел» сверху: идеи, хотелки, ограничения, референсы и экспорт решений.",
      steps=["P0 — видимая игра", "P1 — лицо игры", "P2 — расширение", "P3 — резерв"],
-     ok="Начальный аудит исходников и документации. Список не исчерпывающий.", no="Индивидуальные решения владельца и окончательный порядок.",
+     ok="Начальный аудит исходников и документации. Полученные решения владельца записаны в Замысле.",
      pr=[["Объявление #118", ISSUE]])
 for priority, title, icon, angle in [
     ("P0", "Сначала · демка", "eye", -135), ("P1", "Лицо игры", "spring", -45),
     ("P2", "Расширение", "layers", 45), ("P3", "Резерв", "folder", 135),
 ]:
     items = [i for i in IDEAS["ideas"] if i["priority"] == priority]
-    node(id="idea-"+priority.lower(), fam="ideas", t=priority+" · "+title, sub=f"{IDEA_COUNTS[priority]} идей · предложено", st="future",
-         ico=icon, **{"from": ["godot"]}, a=angle, r=196, why="Предложенный приоритет, не статус реализации. Подробности и решение владельца — в Замысле.",
-         steps=[i["id"]+" · "+i["title"] for i in items], no="Приоритеты ждут владельца.", pr=[["Объявление #118", ISSUE]])
+    node(id="idea-"+priority.lower(), fam="ideas", t=priority+" · "+title, sub=f"{len(items)} · в Замысле", st="future",
+         ico=icon, **{"from": ["godot"]}, a=angle, r=196, why="Список по приоритету. Решение владельца по каждой идее указано в Замысле.",
+         steps=[i["id"]+" · "+i["title"] for i in items], pr=[["Объявление #118", ISSUE]])
 
 DATA = {
  "title": "Квартал 01 · Атлас",

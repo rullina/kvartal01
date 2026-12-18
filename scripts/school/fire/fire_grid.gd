@@ -5,7 +5,6 @@ const STEP := 0.2
 const AMBIENT := 20.0
 const REACH := 1.8
 const MAX_BURNING := 40
-## Потолочная отделка горит сверху и не вытесняет пол и мебель из общего лимита.
 const MAX_CEILING := 14
 const MAX_WARM := 448
 
