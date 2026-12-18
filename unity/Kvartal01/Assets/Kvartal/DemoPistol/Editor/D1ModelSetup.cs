@@ -45,14 +45,26 @@ namespace Kvartal.DemoPistol
                 if (origin == null || grip == null)
                     throw new InvalidOperationException("D1: не найдены художественные привязки rif_0/Rif_059 в модели рук.");
                 handsHolder.localPosition -= stage.transform.InverseTransformPoint(origin.position);
-                int hidden = 0;
+                // glTFast names the skinned GameObjects Object_9/91/93/95, whereas
+                // the source mesh names distinguish the arms from the three XD meshes.
+                int hidden = 0, retained = 0;
                 foreach (var renderer in view.hands.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (!PathTo(renderer.transform, handsHolder).Contains("xd_frame")) continue;
-                    renderer.enabled = false;
-                    hidden++;
+                    var mesh = renderer is SkinnedMeshRenderer skinned ? skinned.sharedMesh
+                        : renderer.GetComponent<MeshFilter>()?.sharedMesh;
+                    string meshName = mesh != null ? mesh.name.ToLowerInvariant() : "";
+                    var materials = renderer.sharedMaterials;
+                    bool arms = meshName.Contains("arms_arms") ||
+                        materials.Any(m => m != null && string.Equals(m.name, "arms", StringComparison.OrdinalIgnoreCase));
+                    bool xd = meshName.Contains("xd_frame") || PathTo(renderer.transform, handsHolder).Contains("xd_frame") ||
+                        renderer.name == "Object_91" || renderer.name == "Object_93" || renderer.name == "Object_95";
+                    if (arms == xd)
+                        throw new InvalidOperationException($"D1: неизвестный рендерер пакета рук: {renderer.name}, mesh={meshName}");
+                    renderer.enabled = arms;
+                    if (xd) hidden++; else retained++;
                 }
-                if (hidden == 0) throw new InvalidOperationException("D1: исходный XD не найден для скрытия.");
+                if (hidden != 3 || retained != 1)
+                    throw new InvalidOperationException($"D1: ожидаются три скрытые сетки XD и одни руки, получено {hidden}/{retained}.");
 
                 var mount = Child(grip, "D1ArtMount");
                 mount.localRotation = Quaternion.Euler(0, 180, 0);
