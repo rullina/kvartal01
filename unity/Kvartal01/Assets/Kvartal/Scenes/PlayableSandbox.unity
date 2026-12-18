@@ -20,23 +20,23 @@ RenderSettings:
   m_FogDensity: 0.01
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.57, g: 0.62, b: 0.67, a: 1}
-  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
-  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientSkyColor: {r: 0.64, g: 0.73, b: 0.83, a: 1}
+  m_AmbientEquatorColor: {r: 0.48, g: 0.53, b: 0.58, a: 1}
+  m_AmbientGroundColor: {r: 0.39, g: 0.34, b: 0.29, a: 1}
   m_AmbientIntensity: 1
-  m_AmbientMode: 3
+  m_AmbientMode: 1
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 82d083b56c5e5f35bff098f4a152ae00, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
   m_HaloTexture: {fileID: 0}
   m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
-  m_DefaultReflectionMode: 0
+  m_DefaultReflectionMode: 1
+  m_CustomReflection: {fileID: 8900000, guid: 07e987262857b83736eb2839e98cff36, type: 3}
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
-  m_ReflectionIntensity: 1
-  m_CustomReflection: {fileID: 0}
+  m_ReflectionIntensity: 0.46
   m_Sun: {fileID: 22}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
@@ -124,7 +124,7 @@ Camera:
   m_GameObject: {fileID: 10}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 2
+  m_ClearFlags: 1
   m_BackGroundColor: {r: 0.56, g: 0.68, b: 0.76, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -180,13 +180,13 @@ Transform:
   m_ObjectHideFlags: 0
   m_GameObject: {fileID: 20}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.40821794, y: -0.23456968, z: 0.10938166, w: 0.8754261}
+  m_LocalRotation: {x: 0.27680115, y: 0.3726469, z: -0.11749512, w: 0.87790108}
   m_LocalPosition: {x: 0, y: 3, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+  m_LocalEulerAnglesHint: {x: 35, y: 46, z: 0}
 --- !u!108 &22
 Light:
   m_ObjectHideFlags: 0
@@ -194,8 +194,8 @@ Light:
   m_Enabled: 1
   serializedVersion: 10
   m_Type: 1
-  m_Color: {r: 1, g: 0.95, b: 0.84, a: 1}
-  m_Intensity: 1
+  m_Color: {r: 1, g: 0.957, b: 0.894, a: 1}
+  m_Intensity: 1.75
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -206,7 +206,7 @@ Light:
     m_CustomResolution: -1
     m_Strength: 1
     m_Bias: 0.05
-    m_NormalBias: 0.4
+    m_NormalBias: 0.16
     m_NearPlane: 0.2
   m_Cookie: {fileID: 0}
   m_DrawHalo: 0
@@ -366,6 +366,7 @@ GameObject:
   - component: {fileID: 102}
   - component: {fileID: 103}
   - component: {fileID: 104}
+  - component: {fileID: 105}
   m_Layer: 8
   m_Name: Lawn
   m_TagString: Untagged
@@ -405,6 +406,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &105
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.6
+  benchAtlas: 0
 --- !u!1 &110
 GameObject:
   m_ObjectHideFlags: 0
@@ -414,6 +426,7 @@ GameObject:
   - component: {fileID: 112}
   - component: {fileID: 113}
   - component: {fileID: 114}
+  - component: {fileID: 115}
   m_Layer: 8
   m_Name: Drive
   m_TagString: Untagged
@@ -442,7 +455,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: b253c6af8166d0c5d4c82850f585a353, type: 2}
+  - {fileID: 2100000, guid: 9fc98eb8e4a7d8784ad0c8ab5ca0fc60, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &114
 BoxCollider:
@@ -453,6 +466,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &115
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 110}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.2
+  benchAtlas: 0
 --- !u!1 &120
 GameObject:
   m_ObjectHideFlags: 0
@@ -462,6 +486,7 @@ GameObject:
   - component: {fileID: 122}
   - component: {fileID: 123}
   - component: {fileID: 124}
+  - component: {fileID: 125}
   m_Layer: 8
   m_Name: West planter
   m_TagString: Untagged
@@ -490,7 +515,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: fb1338fa925f62eb8416707b2840700d, type: 2}
+  - {fileID: 2100000, guid: 8d10abcc8245eea5bf34663bbddcebf3, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &124
 BoxCollider:
@@ -501,6 +526,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 120}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.5
+  benchAtlas: 0
 --- !u!1 &130
 GameObject:
   m_ObjectHideFlags: 0
@@ -510,6 +546,7 @@ GameObject:
   - component: {fileID: 132}
   - component: {fileID: 133}
   - component: {fileID: 134}
+  - component: {fileID: 135}
   m_Layer: 8
   m_Name: East planter
   m_TagString: Untagged
@@ -538,7 +575,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: fb1338fa925f62eb8416707b2840700d, type: 2}
+  - {fileID: 2100000, guid: 8d10abcc8245eea5bf34663bbddcebf3, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &134
 BoxCollider:
@@ -549,6 +586,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &135
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 130}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.5
+  benchAtlas: 0
 --- !u!1 &140
 GameObject:
   m_ObjectHideFlags: 0
@@ -558,6 +606,7 @@ GameObject:
   - component: {fileID: 142}
   - component: {fileID: 143}
   - component: {fileID: 144}
+  - component: {fileID: 145}
   m_Layer: 8
   m_Name: West fence
   m_TagString: Untagged
@@ -586,7 +635,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: 17255787dc8fd899daae0b5ed23ff883, type: 2}
+  - {fileID: 2100000, guid: e0f6b51f30af23228cbb99350b293c7f, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &144
 BoxCollider:
@@ -597,6 +646,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 140}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 1.6
+  benchAtlas: 0
 --- !u!1 &150
 GameObject:
   m_ObjectHideFlags: 0
@@ -606,6 +666,7 @@ GameObject:
   - component: {fileID: 152}
   - component: {fileID: 153}
   - component: {fileID: 154}
+  - component: {fileID: 155}
   m_Layer: 8
   m_Name: East fence
   m_TagString: Untagged
@@ -634,7 +695,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: 17255787dc8fd899daae0b5ed23ff883, type: 2}
+  - {fileID: 2100000, guid: e0f6b51f30af23228cbb99350b293c7f, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &154
 BoxCollider:
@@ -645,6 +706,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 1.6
+  benchAtlas: 0
 --- !u!1 &160
 GameObject:
   m_ObjectHideFlags: 0
@@ -654,6 +726,7 @@ GameObject:
   - component: {fileID: 162}
   - component: {fileID: 163}
   - component: {fileID: 164}
+  - component: {fileID: 165}
   m_Layer: 8
   m_Name: North fence
   m_TagString: Untagged
@@ -682,7 +755,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: 17255787dc8fd899daae0b5ed23ff883, type: 2}
+  - {fileID: 2100000, guid: 8e22aacb2098eb6d93086a03e2579077, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &164
 BoxCollider:
@@ -693,6 +766,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &165
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.5
+  benchAtlas: 0
 --- !u!1 &170
 GameObject:
   m_ObjectHideFlags: 0
@@ -702,6 +786,7 @@ GameObject:
   - component: {fileID: 172}
   - component: {fileID: 173}
   - component: {fileID: 174}
+  - component: {fileID: 175}
   m_Layer: 8
   m_Name: South fence
   m_TagString: Untagged
@@ -730,7 +815,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: 17255787dc8fd899daae0b5ed23ff883, type: 2}
+  - {fileID: 2100000, guid: 8e22aacb2098eb6d93086a03e2579077, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &174
 BoxCollider:
@@ -741,6 +826,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &175
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 170}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.5
+  benchAtlas: 0
 --- !u!1 &180
 GameObject:
   m_ObjectHideFlags: 0
@@ -750,6 +846,7 @@ GameObject:
   - component: {fileID: 182}
   - component: {fileID: 183}
   - component: {fileID: 184}
+  - component: {fileID: 185}
   m_Layer: 8
   m_Name: Bench seat
   m_TagString: Untagged
@@ -778,7 +875,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: ab936bfe5b59b2ced9ed4b3f8a00b387, type: 2}
+  - {fileID: 2100000, guid: 7a44f5321367481df6e5bef7f39f15b9, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &184
 BoxCollider:
@@ -789,6 +886,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 1
+  benchAtlas: 1
 --- !u!1 &190
 GameObject:
   m_ObjectHideFlags: 0
@@ -798,6 +906,7 @@ GameObject:
   - component: {fileID: 192}
   - component: {fileID: 193}
   - component: {fileID: 194}
+  - component: {fileID: 195}
   m_Layer: 8
   m_Name: Bench leg L
   m_TagString: Untagged
@@ -826,7 +935,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: fb1338fa925f62eb8416707b2840700d, type: 2}
+  - {fileID: 2100000, guid: 8d10abcc8245eea5bf34663bbddcebf3, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &194
 BoxCollider:
@@ -837,6 +946,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &195
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 190}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.5
+  benchAtlas: 0
 --- !u!1 &200
 GameObject:
   m_ObjectHideFlags: 0
@@ -846,6 +966,7 @@ GameObject:
   - component: {fileID: 202}
   - component: {fileID: 203}
   - component: {fileID: 204}
+  - component: {fileID: 205}
   m_Layer: 8
   m_Name: Bench leg R
   m_TagString: Untagged
@@ -874,7 +995,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: fb1338fa925f62eb8416707b2840700d, type: 2}
+  - {fileID: 2100000, guid: 8d10abcc8245eea5bf34663bbddcebf3, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &204
 BoxCollider:
@@ -885,6 +1006,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 2.5
+  benchAtlas: 0
 --- !u!1 &210
 GameObject:
   m_ObjectHideFlags: 0
@@ -1076,6 +1208,7 @@ GameObject:
   - component: {fileID: 252}
   - component: {fileID: 253}
   - component: {fileID: 254}
+  - component: {fileID: 255}
   m_Layer: 8
   m_Name: Window plinth
   m_TagString: Untagged
@@ -1104,7 +1237,7 @@ MeshRenderer:
   m_ReceiveShadows: 1
   m_RenderingLayerMask: 1
   m_Materials:
-  - {fileID: 2100000, guid: ab936bfe5b59b2ced9ed4b3f8a00b387, type: 2}
+  - {fileID: 2100000, guid: e0f6b51f30af23228cbb99350b293c7f, type: 2}
   m_ScaleInLightmap: 1
 --- !u!65 &254
 BoxCollider:
@@ -1115,6 +1248,17 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &255
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 250}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27fd36c8858b59debf8ca7fe6a9c172f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  tileMetres: 1.6
+  benchAtlas: 0
 --- !u!1001 &500
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1239,6 +1383,310 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 1001, guid: da326cade99755d68415d0e0eed168b8, type: 3}
   m_PrefabInstance: {fileID: 620}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &700
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 701}
+  - component: {fileID: 702}
+  - component: {fileID: 703}
+  m_Layer: 0
+  m_Name: West Bark
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &701
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 700}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.70710678, z: 0, w: 0.70710678}
+  m_LocalPosition: {x: -11.4, y: -0.54, z: -2.05}
+  m_LocalScale: {x: 1.89, y: 1.89, z: 1.89}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &702
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 700}
+  m_Mesh: {fileID: -2432090755550338912, guid: a84c8f6261bf9c13b5c4ed6e1b457490, type: 3}
+--- !u!23 &703
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 700}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: 66eab96e0d854874ffa46e4bc76cf62e, type: 2}
+  m_ScaleInLightmap: 1
+--- !u!1 &710
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 711}
+  - component: {fileID: 712}
+  - component: {fileID: 713}
+  m_Layer: 0
+  m_Name: West Foliage
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &711
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 710}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.70710678, z: 0, w: 0.70710678}
+  m_LocalPosition: {x: -11.4, y: -0.54, z: -2.05}
+  m_LocalScale: {x: 1.89, y: 1.89, z: 1.89}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &712
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 710}
+  m_Mesh: {fileID: -2432090755550338912, guid: 062379c9d2093231cf2aa19a9327221e, type: 3}
+--- !u!23 &713
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 710}
+  m_Enabled: 1
+  m_CastShadows: 2
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: cce7d158212e23d703bd28d08ccd5f42, type: 2}
+  m_ScaleInLightmap: 1
+--- !u!1 &720
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 721}
+  - component: {fileID: 722}
+  - component: {fileID: 723}
+  m_Layer: 0
+  m_Name: North Bark
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &721
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 720}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.6, y: -0.38, z: 15.4}
+  m_LocalScale: {x: 1.45, y: 1.45, z: 1.45}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &722
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 720}
+  m_Mesh: {fileID: -2432090755550338912, guid: a84c8f6261bf9c13b5c4ed6e1b457490, type: 3}
+--- !u!23 &723
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 720}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: 66eab96e0d854874ffa46e4bc76cf62e, type: 2}
+  m_ScaleInLightmap: 1
+--- !u!1 &730
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 731}
+  - component: {fileID: 732}
+  - component: {fileID: 733}
+  m_Layer: 0
+  m_Name: North Foliage
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &731
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 730}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.6, y: -0.38, z: 15.4}
+  m_LocalScale: {x: 1.45, y: 1.45, z: 1.45}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &732
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 730}
+  m_Mesh: {fileID: -2432090755550338912, guid: 062379c9d2093231cf2aa19a9327221e, type: 3}
+--- !u!23 &733
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 730}
+  m_Enabled: 1
+  m_CastShadows: 2
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: cce7d158212e23d703bd28d08ccd5f42, type: 2}
+  m_ScaleInLightmap: 1
+--- !u!1 &740
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 741}
+  - component: {fileID: 742}
+  - component: {fileID: 743}
+  m_Layer: 0
+  m_Name: East Bark
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &741
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 740}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.70710678, z: 0, w: 0.70710678}
+  m_LocalPosition: {x: 11.1, y: -0.42, z: 1.4}
+  m_LocalScale: {x: 1.52, y: 1.52, z: 1.52}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &742
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 740}
+  m_Mesh: {fileID: -2432090755550338912, guid: a84c8f6261bf9c13b5c4ed6e1b457490, type: 3}
+--- !u!23 &743
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 740}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: 66eab96e0d854874ffa46e4bc76cf62e, type: 2}
+  m_ScaleInLightmap: 1
+--- !u!1 &750
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 751}
+  - component: {fileID: 752}
+  - component: {fileID: 753}
+  m_Layer: 0
+  m_Name: East Foliage
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &751
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 750}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0.70710678, z: 0, w: 0.70710678}
+  m_LocalPosition: {x: 11.1, y: -0.42, z: 1.4}
+  m_LocalScale: {x: 1.52, y: 1.52, z: 1.52}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &752
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 750}
+  m_Mesh: {fileID: -2432090755550338912, guid: 062379c9d2093231cf2aa19a9327221e, type: 3}
+--- !u!23 &753
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 750}
+  m_Enabled: 1
+  m_CastShadows: 2
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: cce7d158212e23d703bd28d08ccd5f42, type: 2}
+  m_ScaleInLightmap: 1
+--- !u!1 &760
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 761}
+  - component: {fileID: 762}
+  - component: {fileID: 763}
+  m_Layer: 0
+  m_Name: South Bark
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &761
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 760}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.0, y: -0.52, z: -15.65}
+  m_LocalScale: {x: 1.8, y: 1.8, z: 1.8}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &762
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 760}
+  m_Mesh: {fileID: -2432090755550338912, guid: a84c8f6261bf9c13b5c4ed6e1b457490, type: 3}
+--- !u!23 &763
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 760}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: 66eab96e0d854874ffa46e4bc76cf62e, type: 2}
+  m_ScaleInLightmap: 1
+--- !u!1 &770
+GameObject:
+  m_ObjectHideFlags: 0
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 771}
+  - component: {fileID: 772}
+  - component: {fileID: 773}
+  m_Layer: 0
+  m_Name: South Foliage
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!4 &771
+Transform:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 770}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 2.0, y: -0.52, z: -15.65}
+  m_LocalScale: {x: 1.8, y: 1.8, z: 1.8}
+  m_Children: []
+  m_Father: {fileID: 0}
+--- !u!33 &772
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 770}
+  m_Mesh: {fileID: -2432090755550338912, guid: 062379c9d2093231cf2aa19a9327221e, type: 3}
+--- !u!23 &773
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 770}
+  m_Enabled: 1
+  m_CastShadows: 2
+  m_ReceiveShadows: 1
+  m_RenderingLayerMask: 1
+  m_Materials:
+  - {fileID: 2100000, guid: cce7d158212e23d703bd28d08ccd5f42, type: 2}
+  m_ScaleInLightmap: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -1246,3 +1694,11 @@ SceneRoots:
   - {fileID: 21}
   - {fileID: 31}
   - {fileID: 51}
+  - {fileID: 701}
+  - {fileID: 711}
+  - {fileID: 721}
+  - {fileID: 731}
+  - {fileID: 741}
+  - {fileID: 751}
+  - {fileID: 761}
+  - {fileID: 771}
