@@ -1,0 +1,132 @@
+name: Unity Courtyard · Win64 release
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/courtyard-release.yml'
+      - 'tools/courtyard-release/**'
+      - 'unity/Kvartal01/Assets/Kvartal/VisualDemo/**'
+      - 'unity/Kvartal01/Assets/Kvartal/Bench/Editor/ProjectBootstrap.cs'
+      - 'unity/Kvartal01/ProjectSettings/ProjectVersion.txt'
+      - 'credits/visual-demo.md'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/courtyard-release.yml'
+      - 'tools/courtyard-release/**'
+      - 'unity/Kvartal01/Assets/Kvartal/VisualDemo/**'
+      - 'unity/Kvartal01/Assets/Kvartal/Bench/Editor/ProjectBootstrap.cs'
+      - 'unity/Kvartal01/ProjectSettings/ProjectVersion.txt'
+      - 'credits/visual-demo.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: courtyard-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Подготовить изолированный проект демки
+        run: python3 tools/courtyard-release/stage.py --commit "$GITHUB_SHA" --out courtyard-project
+      - name: Собрать отдельную демку для Win64
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: courtyard-project
+          targetPlatform: StandaloneWindows64
+          customImage: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+          buildMethod: Kvartal.VisualDemo.Editor.DemoBuild.Win64
+          versioning: None
+          allowDirtyBuild: true
+      - name: Проверить и упаковать плеер
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        shell: bash
+        run: |
+          project="$PWD/courtyard-project"
+          cd "$project/Build/VisualDemo"
+          test -s Courtyard.exe
+          test -s UnityPlayer.dll
+          test -s Courtyard_Data/globalgamemanagers
+          test -s Courtyard_Data/Managed/Kvartal.VisualDemo.dll
+          cp "$project/COURTYARD-CREDITS.md" "$project/COURTYARD-SOURCE.txt" .
+          zip -qr "$RUNNER_TEMP/Kvartal01-Courtyard-Win64.zip" . \
+            -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*'
+          unzip -tq "$RUNNER_TEMP/Kvartal01-Courtyard-Win64.zip"
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: courtyard-release-candidate
+          path: ${{ runner.temp }}/Kvartal01-Courtyard-Win64.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  verify:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: courtyard-release-candidate
+      - name: Прогнать демку на Windows
+        shell: pwsh
+        run: |
+          Expand-Archive Kvartal01-Courtyard-Win64.zip -DestinationPath Player
+          if ((Get-Content Player/COURTYARD-SOURCE.txt -Raw).Trim() -ne $env:GITHUB_SHA) {
+            throw 'Archive commit does not match the workflow'
+          }
+          Push-Location Player
+          try {
+            $p = Start-Process .\Courtyard.exe -ArgumentList '-force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -kvVisualCapture -logFile player.log' -PassThru
+            if (!$p.WaitForExit(240000)) { $p.Kill(); throw 'Courtyard timeout' }
+            if ($p.ExitCode -ne 0 -or !(Select-String -Path player.log -SimpleMatch 'KV-VISUAL PASS 4/4' -Quiet)) {
+              Get-Content player.log -ErrorAction SilentlyContinue
+              throw "Courtyard verification failed ($($p.ExitCode))"
+            }
+          } finally { Pop-Location }
+
+  release:
+    needs: verify
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: courtyard-release-candidate
+      - name: Опубликовать отдельный предварительный релиз
+        shell: bash
+        run: |
+          zip=Kvartal01-Courtyard-Win64.zip
+          unzip -tq "$zip"
+          test "$(unzip -p "$zip" COURTYARD-SOURCE.txt)" = "$GITHUB_SHA"
+          tag="unity-courtyard-$GITHUB_SHA"
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fxq "$zip"; then
+            echo "Release already exists: $tag"
+            exit 0
+          fi
+          sha256sum "$zip" > "$zip.sha256"
+          gh release create "$tag" "$zip" "$zip.sha256" --prerelease --latest=false --target "$GITHUB_SHA" \
+            --title "Unity Courtyard Win64 ($GITHUB_SHA)" \
+            --notes "Отдельная демка двора, не полная игра. Win64 запущен с программным D3D11. [Запуск CI]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"
