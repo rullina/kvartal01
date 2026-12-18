@@ -28,3 +28,27 @@ pwsh -File tools/visual-demo/verify-courtyard-walk.ps1 -Player unity/Kvartal01/B
 Для визуальной проверки используйте [пары A/B](visual-demo.md) и повторите съёмку
 из той же свежей сборки. Проход через обычный ввод и качество рендера на реальном Win64
 требуют отдельной ручной проверки.
+
+
+### Приёмка прогулки и A/B на одной сборке
+
+На Windows соберите отдельный **Courtyard Win64 Mono** в Unity 6000.3.30f1 через
+**Kvartal → Visual Demo → Собрать отдельный Win64**. В PowerShell 7 с доступным Python 3
+запустите из корня репозитория:
+
+```powershell
+pwsh -File tools/visual-demo/verify-courtyard-acceptance.ps1 -Player unity/Kvartal01/Build/VisualDemo/Courtyard.exe
+```
+
+Runner копирует полный локальный плеер в свежий временный каталог, не копирует старые
+`Captures` и запускает тот же EXE отдельно для `KV-COURTYARD-WALK PASS 6/6` и
+`KV-VISUAL PASS 4/4`. Он сравнивает SHA-256 EXE, `_Data` и остальных файлов плеера
+до и между прогонами и после них. Исходная сборка и её снимки не перезаписываются.
+Отчёт с двумя журналами, четырьмя новыми PNG и тремя манифестами сохраняется
+в отдельной подпапке `unity/Kvartal01/Reports/CourtyardAcceptance` (`-Out` меняет место).
+
+A/B проверяет исходный `check_capture.py` из [65a5dfe](https://github.com/rullina/kvartal01/commit/65a5dfe546019498610d84ef0281a69b4b425449).
+По умолчанию он лежит рядом с runner; можно передать путь через `-CaptureChecker`.
+Флаг `-Python` указывает другой интерпретатор, `-Warp` включает программный D3D11.
+Проверка локальная: она не загружает архивы, не запускает CI и не меняет релизы.
+Она не заменяет визуальное сравнение на реальном GPU, замер FPS и тест физического ввода.
