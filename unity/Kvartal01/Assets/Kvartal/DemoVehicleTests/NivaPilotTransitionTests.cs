@@ -4,8 +4,6 @@ using Kvartal.Contracts;
 using Kvartal.Vehicles.Pilot;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
-using UnityEditor.SceneManagement;
 
 namespace Kvartal.DemoVehicle.Tests
 {
@@ -18,15 +16,13 @@ namespace Kvartal.DemoVehicle.Tests
         CharacterController walker;
         Camera view;
         CursorLockMode cursor;
-        Scene originalScene, fixtureScene;
 
         [SetUp]
         public void SetUp()
         {
             cursor = Cursor.lockState;
-            originalScene = SceneManager.GetActiveScene();
-            fixtureScene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            SceneManager.SetActiveScene(fixtureScene);
+            // The test runner can have an untitled, unsaved scene. Keep a temporary
+            // fixture outside the playable area rather than replacing or saving it.
             Block("Ground", new Vector3(0f, -.5f, 0f), new Vector3(24f, 1f, 24f));
             var vehicle = Create("Car", Vector3.zero);
             var body = vehicle.AddComponent<Rigidbody>();
@@ -64,8 +60,6 @@ namespace Kvartal.DemoVehicle.Tests
             for (int i = objects.Count - 1; i >= 0; --i)
                 if (objects[i] != null) Object.DestroyImmediate(objects[i]);
             objects.Clear();
-            SceneManager.SetActiveScene(originalScene);
-            EditorSceneManager.CloseScene(fixtureScene, true);
             Cursor.lockState = cursor;
         }
 
@@ -206,7 +200,7 @@ namespace Kvartal.DemoVehicle.Tests
 
         GameObject Create(string name, Vector3 relative)
         {
-            var obj = new GameObject(name);
+            var obj = new GameObject(name) { hideFlags = HideFlags.DontSaveInEditor };
             objects.Add(obj);
             obj.transform.position = Origin + relative;
             return obj;
