@@ -83,16 +83,17 @@ jobs:
           $report = (New-Item -ItemType Directory -Path niva-report).FullName
           $player = (Resolve-Path niva-player/NivaPilot.exe).Path
           $log = Join-Path $report player.log
-          $args = @('-nivaCheck', "`"$report`"", '-nivaRevision', $env:NIVAPILOT_SHA,
+          $playerArgs = @('-nivaCheck', "`"$report`"", '-nivaRevision', $env:NIVAPILOT_SHA,
             '-force-d3d11', '-force-driver-type-warp', '-screen-fullscreen', '0',
             '-screen-width', '1280', '-screen-height', '720', '-logFile', "`"$log`"")
-          $run = Start-Process -FilePath $player -ArgumentList $args -PassThru
+          $run = Start-Process -FilePath $player -ArgumentList $playerArgs -PassThru
           if (!$run.WaitForExit(180000)) {
             $run.Kill($true)
             throw 'Unity player timed out.'
           }
-          $lines = if (Test-Path $log) { Get-Content $log | Select-String 'KV-NIVA' }
-          $lines | Write-Output
+          if (Test-Path $log) {
+            Select-String -LiteralPath $log -SimpleMatch 'KV-NIVA ' | ForEach-Object { Write-Host $_.Line }
+          }
           $pass = "KV-NIVA PASS sha=$env:NIVAPILOT_SHA "
           if ($run.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -SimpleMatch $pass -Quiet)) {
             throw "Unity player failed with exit code $($run.ExitCode)."

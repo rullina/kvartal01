@@ -2,7 +2,7 @@ Shader "Kvartal/Niva Instruments"
 {
     Properties
     {
-        _BaseMap ("Dial artwork", 2D) = "white" {}
+        _BaseMap ("Dial mask", 2D) = "white" {}
         _BaseColor ("Tint", Color) = (1, 1, 1, 1)
     }
 
@@ -49,9 +49,11 @@ Shader "Kvartal/Niva Instruments"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv) * _BaseColor;
-                clip(color.a - .5h);
-                return half4(color.rgb, 1);
+                // Alpha 0 is outside the dial, .25 is its face, 1 forms the marks.
+                half mask = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv).a;
+                clip(mask - .125h);
+                half ink = saturate((mask - .25h) / .75h);
+                return half4(lerp(half3(.008h, .014h, .012h), _BaseColor.rgb, ink), 1);
             }
             ENDHLSL
         }

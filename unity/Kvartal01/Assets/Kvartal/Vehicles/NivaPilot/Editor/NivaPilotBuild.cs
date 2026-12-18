@@ -199,11 +199,10 @@ namespace Kvartal.Vehicles.Pilot.Editor
         static void AddDial(string name, string pivotName, Transform[] nodes, Material pointer, Vector3 faceNormal)
         {
             Transform pivot = Array.Find(nodes, node => node.name == pivotName);
-            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PilotPath}/Textures/{name}.png");
-            if (pivot == null || texture == null) throw new BuildFailedException($"Не собран прибор {name}.");
+            if (pivot == null) throw new BuildFailedException($"Не найдена ось прибора {name}.");
 
-            Material plate = MaterialAsset(name, pointer.shader, Color.white);
-            plate.SetTexture("_BaseMap", texture);
+            Material plate = MaterialAsset(name, pointer.shader, new Color(.94f, .98f, .68f));
+            plate.SetTexture("_BaseMap", DialMask(name));
             EditorUtility.SetDirty(plate);
 
             // Перед исходной осью есть ещё слой штатной панели (~2,3 мм).
@@ -215,6 +214,37 @@ namespace Kvartal.Vehicles.Pilot.Editor
             // В исходной альфа-текстуре только круг у оси. Продлеваем его указателем.
             Vector3 needleCenter = pivot.position + rotation * Vector3.up * .014f;
             InstrumentQuad(name + " · стрелка", pivot, pointer, needleCenter, rotation, new Vector2(.0026f, .029f));
+        }
+
+        static Texture2D DialMask(string name)
+        {
+            string path = $"{DirectoryPath}/{name}.asset";
+            Texture2D mask = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            bool create = mask == null;
+            if (create) mask = new Texture2D(2, 2, TextureFormat.RGBA32, true, true) { name = name };
+            if (!ImageConversion.LoadImage(mask, File.ReadAllBytes($"{PilotPath}/Textures/{name}.png")))
+                throw new BuildFailedException($"Не загружен рисунок прибора {name}.");
+
+            Color32[] pixels = mask.GetPixels32();
+            int marks = 0;
+            for (int index = 0; index < pixels.Length; index++)
+            {
+                Color32 pixel = pixels[index];
+                float ink = Mathf.InverseLerp(55f, 210f, Mathf.Min(pixel.r, pixel.g));
+                if (pixel.a >= 128 && ink > .9f) marks++;
+                byte alpha = pixel.a < 128 ? (byte)0 : (byte)Mathf.RoundToInt(Mathf.Lerp(64f, 255f, ink));
+                pixels[index] = new Color32(255, 255, 255, alpha);
+            }
+            if (marks < 100) throw new BuildFailedException($"Маска прибора {name} лишилась делений.");
+
+            mask.SetPixels32(pixels);
+            mask.wrapMode = TextureWrapMode.Clamp;
+            mask.filterMode = FilterMode.Trilinear;
+            mask.Apply();
+            if (create) AssetDatabase.CreateAsset(mask, path);
+            else EditorUtility.SetDirty(mask);
+            Debug.Log($"KV-NIVA DIAL {name} marks={marks}");
+            return mask;
         }
 
         static void InstrumentQuad(string name, Transform parent, Material material, Vector3 center, Quaternion rotation, Vector2 size)
