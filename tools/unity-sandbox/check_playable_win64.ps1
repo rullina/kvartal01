@@ -6,6 +6,10 @@ param(
 $ErrorActionPreference = 'Stop'
 $Player = (Resolve-Path -LiteralPath $Player).Path
 $Out = (New-Item -ItemType Directory -Force -Path $Out).FullName
+# Never read success markers from a previous player when the requested build fails to start.
+foreach ($name in 'sandbox-player.log', 'playable-player.log') {
+    if (Test-Path -LiteralPath (Join-Path $Out $name)) { throw "Choose a fresh -Out directory: $name already exists." }
+}
 $trace = Join-Path $Out 'input.log'
 $playerArgs = '-force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio'
 
@@ -94,6 +98,32 @@ function Press-Key([byte]$Key, [int]$Milliseconds) {
     finally { [SandboxDesktop]::Key($Key, $false) }
 }
 
+# Wait for the measured camera AND controller, not an arbitrary sleep or a changed pixel.
+function Wait-Stance([string]$Marker) {
+    $pattern = '(?m)^KV-STANCE ' + [regex]::Escape($Marker) + ' feet=[^\r\n]+'
+    $deadline = (Get-Date).AddSeconds(12)
+    do {
+        if ($game.HasExited) { throw "Player exited waiting for stance: $Marker" }
+        if ([SandboxDesktop]::GetForegroundWindow() -ne $window) { throw 'Player lost keyboard focus.' }
+        $live = Get-Content -LiteralPath $liveLog -Raw -ErrorAction SilentlyContinue
+        if ($live -and $live -match $pattern) { Write-Trace $Matches[0]; return }
+        Start-Sleep -Milliseconds 100
+    } while ((Get-Date) -lt $deadline)
+    throw "Missing observed pose: $Marker. Check $liveLog and the build SHA."
+}
+
+function Check-StanceKey([byte]$Key, [int]$Cycle, [string]$Name) {
+    if ([SandboxDesktop]::GetForegroundWindow() -ne $window) { throw 'Player is not the active window.' }
+    Write-Trace "Hold $Name, then release it to stand"
+    [SandboxDesktop]::Key($Key, $true)
+    try {
+        Wait-Stance "$Cycle down"
+        Save-Frame "09-$Name-down"
+    } finally { [SandboxDesktop]::Key($Key, $false) }
+    Wait-Stance "$Cycle up"
+    Save-Frame "09-$Name-up"
+}
+
 function Look-AtWindow {
     # Unity's raw mouse look did not receive synthetic relative motion on this runner.
     Press-Key 0x27 270
@@ -118,7 +148,7 @@ function Get-PaneTint([string]$Frame) {
 }
 
 $liveLog = Join-Path $Out 'playable-player.log'
-$argsForPlay = "$playerArgs -logFile `"$liveLog`""
+$argsForPlay = "$playerArgs -kvStanceTrace -logFile `"$liveLog`""
 Write-Trace "Kvartal01.exe $argsForPlay"
 $game = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $argsForPlay -PassThru
 try {
@@ -188,6 +218,12 @@ try {
     if ($minIntactTint -lt 28 -or $minIntactTint - $brokenTint -lt 18) {
         throw 'Desktop frames do not show the intact pane, break and restoration in order.'
     }
+
+    Write-Trace 'B: restore a stationary baseline for the two crouch bindings'
+    Press-Key 0x42 150
+    Wait-Stance 'ready'
+    Check-StanceKey 0xA2 1 'LeftCtrl'
+    Check-StanceKey 0x43 2 'C'
 } finally {
     if (!$game.HasExited) {
         [void]$game.CloseMainWindow()
