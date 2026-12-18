@@ -11,6 +11,8 @@ namespace Kvartal.Vehicles.Pilot
     {
         const float StandingEye = 1.62f;
         const float DoorReach = 2.1f;
+        const float DoorApproachOutset = .20f;
+        const float EntryGroundClearance = .01f;
         const float ExitSpeed = .15f;
         const float ExitFloorClearance = .035f;
         const float ViewFov = 62f; // При 16:9 это 94° по горизонтали.
@@ -27,6 +29,7 @@ namespace Kvartal.Vehicles.Pilot
         readonly RaycastHit[] exitHits = new RaycastHit[16];
         PhysicsScene physicsScene;
         float yaw, pitch, fallSpeed, noteUntil;
+        bool canEnter;
         string note;
         GUIStyle label;
 
@@ -62,6 +65,7 @@ namespace Kvartal.Vehicles.Pilot
             PilotInput input = DrivingCheck ? CheckInput : ReadControls();
             // Импульсные команды поглощаются в Update, удерживаемые живут до следующего ввода.
             if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false);
+            canEnter = !Seated && (CanApproachDoor(-1f) || CanApproachDoor(1f));
             if (input.Interact) Interact();
 
             if (Seated)
@@ -85,18 +89,55 @@ namespace Kvartal.Vehicles.Pilot
             walker.Move((walk + Vector3.up * fallSpeed) * Time.deltaTime);
         }
 
-        bool AtDriverDoor()
+        bool CanApproachDoor(float side)
         {
-            Vector3 offset = walker.transform.position - car.DriverDoor;
-            return Mathf.Abs(offset.y) < walker.height &&
-                Vector3.ProjectOnPlane(offset, Vector3.up).sqrMagnitude <= DoorReach * DoorReach;
+            Transform vehicle = car.transform;
+            Vector3 localDoor = vehicle.InverseTransformPoint(car.DriverDoor);
+            Vector3 door = vehicle.TransformPoint(new Vector3(-side * localDoor.x, localDoor.y, localDoor.z));
+            Vector3 offset = walker.transform.position - door;
+            Vector3 planarOffset = Vector3.ProjectOnPlane(offset, Vector3.up);
+            if (Mathf.Abs(offset.y) >= walker.height || planarOffset.sqrMagnitude > DoorReach * DoorReach)
+                return false;
+
+            Vector3 outward = Vector3.ProjectOnPlane(vehicle.right * side, Vector3.up).normalized;
+            // С той стороны, где находится дверь, и без прохода через собственный кузов.
+            float skin = Mathf.Min(walker.skinWidth, walker.radius * .5f);
+            if (outward.sqrMagnitude < .01f || Vector3.Dot(planarOffset, outward) < -skin) return false;
+            Vector3 travel = outward * DoorApproachOutset - planarOffset;
+            float radius = walker.radius - skin;
+            Vector3 bottom = walker.transform.position + Vector3.up * (walker.radius + EntryGroundClearance);
+            Vector3 top = walker.transform.position + Vector3.up * (walker.height - walker.radius + EntryGroundClearance);
+            Vector3 approachBottom = bottom + travel;
+            Vector3 approachTop = top + travel;
+            if (physicsScene.OverlapCapsule(bottom, top, radius, occupied, ExitMask, QueryTriggerInteraction.Ignore) != 0 ||
+                physicsScene.OverlapCapsule(approachBottom, approachTop, radius, occupied, ExitMask,
+                    QueryTriggerInteraction.Ignore) != 0) return false;
+
+            float distance = travel.magnitude;
+            if (distance > .001f && physicsScene.CapsuleCast(bottom, top, radius, travel / distance,
+                    out _, distance, ExitMask, QueryTriggerInteraction.Ignore)) return false;
+
+            // Только в створе двери свой кузов ожидаемо пересекает капсулу.
+            int count = physicsScene.CapsuleCast(approachBottom, approachTop, radius, -outward, exitHits,
+                DoorApproachOutset, ExitMask, QueryTriggerInteraction.Ignore);
+            if (count == exitHits.Length) return false;
+            for (int i = 0; i < count; i++)
+                if (!IsOwnCar(exitHits[i].collider)) return false;
+
+            Vector3 inset = outward * DoorApproachOutset;
+            count = physicsScene.OverlapCapsule(approachBottom - inset, approachTop - inset, radius, occupied,
+                ExitMask, QueryTriggerInteraction.Ignore);
+            if (count == occupied.Length) return false;
+            for (int i = 0; i < count; i++)
+                if (!IsOwnCar(occupied[i])) return false;
+            return true;
         }
 
         void Interact()
         {
             if (!Seated)
             {
-                if (!AtDriverDoor()) return;
+                if (!canEnter) return;
                 car.SetDriver(true);
                 walker.enabled = false;
                 Seated = true;
@@ -254,7 +295,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 help = "WASD · идти    Мышь · смотреть";
                 if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    E · выйти";
-                else if (AtDriverDoor()) help = "E · сесть за руль";
+                else if (canEnter) help = "E · сесть за руль";
             }
             if (note != null && Time.unscaledTime < noteUntil) DrawLabel(Screen.height / scale - 80f, note);
             DrawLabel(Screen.height / scale - 48f, help);

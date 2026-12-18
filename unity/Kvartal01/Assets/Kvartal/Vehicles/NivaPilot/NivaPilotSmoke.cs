@@ -14,6 +14,8 @@ namespace Kvartal.Vehicles.Pilot
         // Metres in the standalone course's car frame.
         const float DoorX = .95f;
         const float LandingX = 1.48f;
+        const float FrontDoorZ = .05f;
+        const float EntryApproachX = 1.15f;
         const float ShoulderX = (DoorX + LandingX) / 2f;
         const float ShoulderZ = .285f;
 
@@ -137,6 +139,54 @@ namespace Kvartal.Vehicles.Pilot
                 Destroy(passengerWall.gameObject);
             }
 
+            // Move a short step away from the passenger door. The wall can now sit between,
+            // rather than overlap, the two controller capsules while E is still within reach.
+            Input(Vector2.down);
+            float walkDeadline = Time.time + .8f;
+            while (ExitSide() < 1.96f && Time.time < walkDeadline) yield return null;
+            Input(Vector2.zero);
+            yield return null;
+            yield return null;
+
+            Transform vehicle = pilot.Car.transform;
+            Vector3 passengerDoor = vehicle.TransformPoint(new Vector3(DoorX, 0f, FrontDoorZ));
+            Vector3 doorApproach = vehicle.TransformPoint(new Vector3(EntryApproachX, 0f, FrontDoorZ));
+            Vector3 approach = pilot.View.transform.position;
+            Vector3 doorReach = Vector3.ProjectOnPlane(approach - passengerDoor, Vector3.up);
+            Vector3 horizontalPath = Vector3.ProjectOnPlane(approach - doorApproach, Vector3.up);
+            if (!Check(pilot.Walking && !pilot.Seated && ExitSide() >= 1.9f &&
+                    horizontalPath.magnitude >= .75f && doorReach.magnitude < 1.5f,
+                    "on foot beside the passenger door and in reach")) yield break;
+
+            Vector3 wallMiddle = doorApproach + .5f * horizontalPath;
+            Vector3 localWall = vehicle.InverseTransformPoint(wallMiddle);
+            BoxCollider entryWall = ExitWall("QA: passenger-side entry obstruction", localWall.x, localWall.z, 1.2f);
+            try
+            {
+                Physics.SyncTransforms();
+                if (!Check(!CapsuleColumnTouches(entryWall, approach) &&
+                        CapsuleColumnTouches(entryWall, wallMiddle) &&
+                        !CapsuleColumnTouches(entryWall, doorApproach),
+                        "passenger entry wall blocks the approach, not either endpoint")) yield break;
+
+                Input(Vector2.zero, enterOrExit: true);
+                yield return new WaitForSeconds(.2f);
+                Vector3 walkingDelta = Vector3.ProjectOnPlane(pilot.View.transform.position - approach, Vector3.up);
+                if (!Check(!pilot.Seated && pilot.Walking && walkingDelta.magnitude < .05f,
+                        "wall blocks passenger entry without moving the player")) yield break;
+
+                entryWall.enabled = false;
+                Physics.SyncTransforms();
+                Input(Vector2.zero, enterOrExit: true);
+                yield return new WaitForSeconds(.2f);
+                if (!Check(pilot.Seated && !pilot.Walking && !pilot.CabinView,
+                        "clear passenger door allows entry from the same position")) yield break;
+            }
+            finally
+            {
+                Destroy(entryWall.gameObject);
+            }
+
             float displacement = Vector3.Distance(start, stopped);
             Debug.Log(FormattableString.Invariant($"KV-NIVA PASS sha={revision} travel_m={displacement:F2} pre_brake_mps={speed:F2} heading_deg={turn:F1}"));
             Application.Quit(0);
@@ -159,10 +209,12 @@ namespace Kvartal.Vehicles.Pilot
                 Quaternion.Euler(0f, car.eulerAngles.y, 0f));
         }
 
-        bool CapsuleColumnTouches(BoxCollider wall, float lateral)
+        bool CapsuleColumnTouches(BoxCollider wall, float lateral) =>
+            CapsuleColumnTouches(wall, pilot.Car.transform.TransformPoint(new Vector3(lateral, 0f, 0f)));
+
+        static bool CapsuleColumnTouches(BoxCollider wall, Vector3 point)
         {
             // The course's controller has radius .30 m and a vertical shaft at this height.
-            Vector3 point = pilot.Car.transform.TransformPoint(new Vector3(lateral, 0f, 0f));
             point.y = wall.bounds.center.y;
             return (wall.ClosestPoint(point) - point).sqrMagnitude < .30f * .30f;
         }
