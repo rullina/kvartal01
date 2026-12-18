@@ -32,6 +32,14 @@ namespace Kvartal.DemoPistol
         double pitch, yaw;
         float zoom;
         bool ownsFov;
+        Mouse fixtureMouse;
+        Keyboard fixtureKeyboard;
+        // Only the acceptance fixture selects specific virtual devices. The game reads the active physical devices.
+        internal void SelectFixtureDevices(Mouse mouse, Keyboard keyboard)
+        {
+            fixtureMouse = mouse;
+            fixtureKeyboard = keyboard;
+        }
 
         public void Bind(Camera camera, Transform playerRoot, LayerMask mask)
         {
@@ -70,8 +78,8 @@ namespace Kvartal.DemoPistol
         {
             if (!isActiveAndEnabled || loop == null || view == null || lastTick == Time.frameCount) return;
             lastTick = Time.frameCount;
-            var m = Mouse.current;
-            var key = Keyboard.current?.rKey;
+            var m = fixtureMouse ?? Mouse.current;
+            var key = (fixtureKeyboard ?? Keyboard.current)?.rKey;
             bool left = m != null && m.leftButton.isPressed;
             bool right = m != null && m.rightButton.isPressed;
             bool fire = m != null && m.leftButton.wasPressedThisFrame;

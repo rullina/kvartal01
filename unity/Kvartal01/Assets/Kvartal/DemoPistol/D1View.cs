@@ -20,6 +20,8 @@ namespace Kvartal.DemoPistol
         bool warned;
 
         public bool HasArt => art != null;
+        internal GameObject HandsArt => art != null ? art.hands : null;
+        internal GameObject PistolArt => art != null ? art.pistol : null;
         // A wiring check, not a substitute for reviewing rendered frames.
         public bool HasVisibleArt => HasArt && art.gameObject.activeInHierarchy
             && VisibleRenderer(art.hands) && VisibleRenderer(art.pistol);

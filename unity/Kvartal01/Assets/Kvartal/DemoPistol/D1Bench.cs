@@ -20,6 +20,11 @@ namespace Kvartal.DemoPistol
         public bool cameraKick = true;
         public bool captureEvidence;
 
+        InputSettings previousSettings, probeSettings;
+        bool wasRunningInBackground;
+        bool framesPassed = true;
+        int capturedFrames;
+        string evidenceDirectory;
         Mouse probeMouse;
         Keyboard probeKeyboard;
         Vector2 kick;
@@ -47,8 +52,25 @@ namespace Kvartal.DemoPistol
             session.CameraKick += OnKick;
             if (runAcceptance)
             {
+                // Batch EditMode has no focused Game View. Use temporary settings and
+                // exactly one input update in the acceptance fixture, never in the game.
+                previousSettings = InputSystem.settings;
+                probeSettings = Instantiate(previousSettings);
+                probeSettings.hideFlags = HideFlags.HideAndDontSave;
+                probeSettings.updateMode = InputSettings.UpdateMode.ProcessEventsManually;
+                probeSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+#if UNITY_EDITOR
+                probeSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+#endif
+                InputSystem.settings = probeSettings;
+                wasRunningInBackground = Application.runInBackground;
+                Application.runInBackground = true;
                 probeMouse = InputSystem.AddDevice<Mouse>();
                 probeKeyboard = InputSystem.AddDevice<Keyboard>();
+                session.SelectFixtureDevices(probeMouse, probeKeyboard);
+                evidenceDirectory = Application.isBatchMode
+                    ? Path.Combine(Application.temporaryCachePath, "D1Evidence-" + Guid.NewGuid().ToString("N"))
+                    : Path.GetFullPath(Path.Combine(Application.dataPath, Application.isEditor ? "../BenchOut/D1Evidence" : "../D1Evidence"));
                 StartCoroutine(Run());
             }
         }
@@ -58,6 +80,11 @@ namespace Kvartal.DemoPistol
             if (!cameraKick) return;
             kick += value;
             receivedKickFrame = Time.frameCount;
+        }
+
+        void Update()
+        {
+            if (runAcceptance && probeSettings != null) InputSystem.Update();
         }
 
         void LateUpdate()
@@ -95,6 +122,12 @@ namespace Kvartal.DemoPistol
             if (session != null) session.CameraKick -= OnKick;
             if (probeMouse != null && probeMouse.added) InputSystem.RemoveDevice(probeMouse);
             if (probeKeyboard != null && probeKeyboard.added) InputSystem.RemoveDevice(probeKeyboard);
+            if (probeSettings != null)
+            {
+                if (InputSystem.settings == probeSettings) InputSystem.settings = previousSettings;
+                Application.runInBackground = wasRunningInBackground;
+                Destroy(probeSettings);
+            }
         }
 
         void ResetRange()
@@ -143,20 +176,46 @@ namespace Kvartal.DemoPistol
             return view != null && view.HasVisibleArt;
         }
 
-        void Capture(string name)
+        void Capture(string name, bool measureParts = true)
         {
-            if (!captureEvidence || Application.isBatchMode) return;
-            string directory = Path.GetFullPath(Path.Combine(Application.dataPath, Application.isEditor ? "../BenchOut/D1Evidence" : "../D1Evidence"));
-            Directory.CreateDirectory(directory);
-            ScreenCapture.CaptureScreenshot(Path.Combine(directory, name + ".png"));
+            if (!captureEvidence && !Application.isBatchMode) return;
+            try
+            {
+                Directory.CreateDirectory(evidenceDirectory);
+                var result = D1FrameProbe.Capture(rangeCamera, session.GetComponent<D1View>(), Path.Combine(evidenceDirectory, name), measureParts);
+                if (name == "01-hands" || name == "02-aim")
+                    framesPassed &= result.HandsPixels > 0 && result.PistolPixels > 0;
+                capturedFrames++;
+                // Log only scalar evidence; the actual PNG stays on this computer.
+                Debug.Log($"KV-D1 FRAME {name} {result.Width}x{result.Height} hands={result.HandsPixels} pistol={result.PistolPixels} control={result.ControlPixels} sha256={result.Sha256}");
+            }
+            catch (Exception ex)
+            {
+                framesPassed = false;
+                Debug.LogWarning("KV-D1 frame unavailable " + name + ": " + ex.Message);
+            }
         }
 
-        IEnumerator CaptureReloadSequence()
+        IEnumerator CaptureSequence(string prefix)
         {
-            for (int i = 0; i < 50; i++)
+            float start = Time.realtimeSinceStartup;
+            var manifest = new System.Text.StringBuilder("file,time_seconds\n");
+            var concat = new System.Text.StringBuilder("ffconcat version 1.0\n");
+            float last = start;
+            for (int i = 0; i < 16; i++)
             {
-                Capture($"sequence-{i:000}");
-                yield return new WaitForSecondsRealtime(0.04f);
+                string name = $"{prefix}-{i:000}";
+                if (i > 0) concat.Append("duration " + (Time.realtimeSinceStartup - last).ToString("F4", System.Globalization.CultureInfo.InvariantCulture) + "\n");
+                last = Time.realtimeSinceStartup;
+                concat.Append("file " + name + ".png\n");
+                manifest.Append(name + ".png," + (Time.realtimeSinceStartup - start).ToString("F4", System.Globalization.CultureInfo.InvariantCulture) + "\n");
+                Capture(name, false);
+                yield return new WaitForSecondsRealtime(.08f);
+            }
+            concat.Append("duration 0.0800\nfile " + prefix + "-015.png\n");
+            if (Directory.Exists(evidenceDirectory)) {
+                File.WriteAllText(Path.Combine(evidenceDirectory, prefix + ".csv"), manifest.ToString());
+                File.WriteAllText(Path.Combine(evidenceDirectory, prefix + ".ffconcat"), concat.ToString());
             }
         }
 
@@ -172,6 +231,7 @@ namespace Kvartal.DemoPistol
             float normalFov = rangeCamera.fieldOfView;
             MouseState(MouseButton.Right);
             yield return new WaitForSeconds(0.65f);
+            Debug.Log($"KV-D1 ADS inputRight={probeMouse.rightButton.isPressed} gameAim={session.IsAiming} fov={rangeCamera.fieldOfView} baseline={normalFov}");
             Check("aim reduces FOV", session.IsAiming && rangeCamera.fieldOfView < normalFov - 0.1f);
             Capture("02-aim");
             canUse = false;
@@ -195,9 +255,11 @@ namespace Kvartal.DemoPistol
             miss = false;
             yield return null;
             int segmentsBefore = session.SegmentCount;
+            if (captureEvidence || Application.isBatchMode) StartCoroutine(CaptureSequence("shot"));
             yield return Tap();
             Check("one hit via collider through excluded observer collider", target.Hits == 1 && session.HitLandedCount >= 1 && session.Magazine == 6);
             Check("shot crossed multiple physics segments", session.SegmentCount - segmentsBefore > 1);
+            Debug.Log("KV-D1 CONTACT PASS: miss=0; target=1; segmented; own collider excluded");
             Capture("03-hit");
 
             var audioProbe = GetComponent<D1BenchAudio>();
@@ -239,7 +301,7 @@ namespace Kvartal.DemoPistol
             yield return Tap();
             Check("empty does not fire", session.Magazine == 0 && session.Shots == shots);
 
-            if (captureEvidence && !Application.isBatchMode) StartCoroutine(CaptureReloadSequence());
+            if (captureEvidence || Application.isBatchMode) StartCoroutine(CaptureSequence("reload"));
             KeyboardState(Key.R);
             yield return null;
             yield return null;
@@ -261,6 +323,7 @@ namespace Kvartal.DemoPistol
                   session.ActiveBullets == 0 && target.Hits == 0);
             if (ReferenceEquals(Kvartal.Contracts.Services.Sfx, audioProbe))
                 Check("one cue per discharge/reload", audioProbe.Shots == shots + 1 && audioProbe.Reloads == 1);
+            if (captureEvidence || Application.isBatchMode) Check("frame evidence", framesPassed && capturedFrames >= 5);
             AcceptanceResult = 1;
             Debug.Log("KV-D1 PASS");
         }
