@@ -2,6 +2,24 @@
 
 [PR #113 в rullina/kvartal01](https://github.com/rullina/kvartal01/pull/113) · `unity/playable-sandbox` · база `main@60bafb9`. Сцена и Build Settings находятся в основном проекте `unity/Kvartal01`. 18 декабря 2026 года Win64 собран локально на Windows из `068730b`.
 
+## Приёмка движения и окна · I-05, I-08
+
+[Задача #120](https://github.com/rullina/kvartal01/issues/120) · [PR #130 к ветке #113](https://github.com/rullina/kvartal01/pull/130). Проверенная ревизия двора — `4c8493bbcee99d8b78b43fc39400228726957dc0`. Unity 6000.3.30f1, URP, Win64 Mono, Windows Server 2022, PhysX 4.1.2, программный D3D11 WARP. [Сборка Win64](https://github.com/rullina/kvartal01/actions/runs/50218547486) · [Windows-прогон](https://github.com/rullina/kvartal01/actions/runs/50219253408) · [архив кадров и журналов](https://github.com/rullina/kvartal01/actions/runs/50219253408/artifacts/17193081294).
+
+На исходном `5ea7a79` проверка паузы иногда падала после `WaitForFixedUpdate`. Сценарий вызывал `SetPaused` внутри пакета физических тактов. В `4c8493b` вызов перенесён на следующий кадр, в фазу обработки обычного ввода. В обоих проходах смещение на паузе составило 0 м. [Исходный сбой](https://github.com/rullina/kvartal01/actions/runs/50218027263) · [успешный повтор исходной сборки](https://github.com/rullina/kvartal01/actions/runs/50218397630).
+
+`KV-SANDBOX PASS 2/2` на `4c8493b`. В каждом проходе за секунду ходьбы пройдено 3,15 м, за секунду бега — 5,76 м, подъём в прыжке — 0,93 м. Стекло разбилось с 24 осколками. Перед вторым проходом журнал зафиксировал целое стекло, 0 осколков, 0 попаданий и 8 / 40 патронов. Повторный запуск дал те же результаты. [Журнал автопроверки](evidence/i05-i08-4c8493b/sandbox-player.log) · [SHA и источник сборки](evidence/i05-i08-4c8493b/revision.txt) · [повтор на Windows](https://github.com/rullina/kvartal01/actions/runs/50219321804).
+
+В отдельном оконном запуске сценарий подал обычные события Windows. W приблизил мишень и окно, пробел поднял камеру, Esc показал меню паузы, стрелка вправо перевела взгляд на окно. ЛКМ разбила стекло, на раннем кадре видны летящие осколки. B вернула стартовую позицию, магазин 8 / 40 и голубое стекло. [Старт](evidence/i05-i08-4c8493b/01-start.png) · [ходьба](evidence/i05-i08-4c8493b/02-walk.png) · [прыжок](evidence/i05-i08-4c8493b/03-jump.png) · [пауза](evidence/i05-i08-4c8493b/03b-paused.png) · [сброс к старту](evidence/i05-i08-4c8493b/07-reset.png) · [команды и журнал ввода](evidence/i05-i08-4c8493b/input.log).
+
+| Целое стекло | Осколки | Пустая рама | Стекло после B |
+|---|---|---|---|
+| ![Целое стекло](evidence/i05-i08-4c8493b/04-intact.png) | ![Осколки в воздухе](evidence/i05-i08-4c8493b/05-shards.png) | ![Пустая рама](evidence/i05-i08-4c8493b/06-broken.png) | ![Стекло после сброса](evidence/i05-i08-4c8493b/08-restored.png) |
+
+Команды запуска плеера сохранены в `input.log`. Первый запуск использовал `-kvSandboxCheck`, второй — обычный вход в сцену. Оба запущены с `-force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio`. В проверке `FirstRun-Unity.cmd -SandboxCheck -CheckOnly` раннер сообщил об отсутствии Unity Editor. Сборка выполнена в GameCI, затем на Windows выполнен этап плеера из FirstRun. Полный FirstRun, физическая мышь, звук и FPS на видеокарте владельца остались без проверки. [Диагностика FirstRun](evidence/i05-i08-4c8493b/first-run-check.txt) · [журнал обычного запуска](evidence/i05-i08-4c8493b/playable-player.log).
+
+Для повторения запустите `Unity` из `main`, передав полный SHA в `branch` и `gameci=true`, затем `PlayableSandbox · Win64` из ветки приёмки, передав ID сборки в `build_run` и тот же SHA в `source_sha`. В интерактивной сессии Windows можно распаковать Win64 и из корня репозитория вызвать `tools/unity-sandbox/check_playable_win64.ps1 -Player <путь-к-Kvartal01.exe> -Out Evidence`.
+
 ## Как проверить на Windows
 
 Нужны активированный Unity 6000.3.30f1 с Windows Build Support (Mono) и закрытый в редакторе проект. В корне ветки выполните
@@ -32,7 +50,7 @@ start /wait "" "unity\Kvartal01\Build\Win64\Kvartal01.exe" -kvSandboxCheck -logF
 - [#115](https://github.com/rullina/kvartal01/pull/115), `c6fdf44` — [окно, ящик и рулон](sandbox-physics-props.md). В #113 исправлена неоднозначность Mathf в SandboxWindow. Окно создаёт один UnityGlassPaneBehaviour и до 24 осколков. При контакте CharacterController толкает предметы.
 - B возвращает игрока через ResetTo, вызывает SandboxPhysicsReset.ResetUnder для двора, сбрасывает мишень и переинициализирует оружие. Ввод для движения читается в Update. Короткое нажатие прыжка сохраняется до контакта с полом в пределах пяти физических тактов. Пауза очищает буфер.
 
-## Реально выполнено
+## Предыдущие результаты
 
 - На Windows с действующей Unity Personal команда `-CheckOnly` нашла редактор 6000.3.30f1. `-SandboxCheck` прошёл проверки 33 проектов .NET, импортировал проект, назначил URP и собрал Win64 с 0 ошибок и 0 предупреждений. Плеер завершился с кодом 0 и итогом `KV-SANDBOX PASS 2/2`. В обоих проходах ходьба 3,15 м, бег 5,76 м, прыжок 0,93 м, одно попадание, 24 осколка и 6 / 40 патронов.
 - В первом запуске прошли 13 из 14 EditMode-тестов. Исправлено сравнение вращения крышки багажника: одинаковый поворот Unity может представить разными углами Эйлера. Повтор EditMode прошёл 14/14. EXE запущен без ключей, ручной сценарий с клавиатурой и мышью ещё предстоит завершить.

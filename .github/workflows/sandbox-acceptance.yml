@@ -1,11 +1,6 @@
 name: PlayableSandbox · Win64
 
 on:
-  push:
-    branches: ['unity/playable-sandbox-acceptance-120']
-    paths:
-      - '.github/workflows/sandbox-acceptance.yml'
-      - 'tools/unity-sandbox/check_playable_win64.ps1'
   workflow_dispatch:
     inputs:
       build_run:
@@ -24,8 +19,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     env:
-      BUILD_RUN: ${{ inputs.build_run || '50218547486' }}
-      SOURCE_SHA: ${{ inputs.source_sha || '4c8493bbcee99d8b78b43fc39400228726957dc0' }}
+      BUILD_RUN: ${{ inputs.build_run }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
     steps:
       - uses: actions/checkout@v4
         with:

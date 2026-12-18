@@ -16,6 +16,8 @@ function Write-Trace([string]$Message) {
 Write-Trace (Get-CimInstance Win32_OperatingSystem | ForEach-Object { "$($_.Caption) $($_.Version)" })
 Write-Trace "Player executable SHA256 $((Get-FileHash -LiteralPath $Player).Hash)"
 $workingDir = Split-Path -Parent $Player
+$sandboxAssembly = Join-Path $workingDir 'Kvartal01_Data/Managed/Kvartal.Sandbox.dll'
+Write-Trace "Sandbox assembly SHA256 $((Get-FileHash -LiteralPath $sandboxAssembly).Hash)"
 $checkLog = Join-Path $Out 'sandbox-player.log'
 $argsForCheck = "$playerArgs -kvSandboxCheck -logFile `"$checkLog`""
 Write-Trace "Kvartal01.exe $argsForCheck"
