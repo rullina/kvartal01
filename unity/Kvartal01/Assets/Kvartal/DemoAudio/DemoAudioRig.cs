@@ -11,7 +11,8 @@ namespace Kvartal.DemoAudio
         readonly AudioClip[] generated = new AudioClip[8];
         AudioSource bed, feet, motor, tyres, pads;
         GameObject emitters;
-        bool cabin;
+        bool cabin, brakeHeld;
+        const float BrakeAttackSeconds = .045f, BrakeReleaseSeconds = .09f;
 
         // Install on one stable scene-owned object. Never registers a process-global service.
         public static DemoAudioRig Install(GameObject owner, DemoAudioProfile settings)
@@ -143,17 +144,51 @@ namespace Kvartal.DemoAudio
             cabin = driver && listenerInCabin;
             PlayLoop(bed, Clip(Voice.Ambience), BedGain(), 1f);
             var m = Mix.Vehicle(driver, metresPerSecond, gear, brake01, wheelContact, cabin);
-            if (validAxle) motor.transform.position = tyres.transform.position = pads.transform.position = axle;
-            motor.spatialBlend = tyres.spatialBlend = pads.spatialBlend = m.Blend;
+            if (validAxle) motor.transform.position = tyres.transform.position = axle;
+            motor.spatialBlend = tyres.spatialBlend = m.Blend;
+            // A release tail stays at the last car position when the driver leaves.
+            if (driver)
+            {
+                pads.transform.position = axle;
+                pads.spatialBlend = m.Blend;
+            }
             float trim = Gain(profile.vehicleTrim);
             PlayLoop(motor, m.Motor > 0 ? Clip(Voice.Engine) : null, m.Motor * trim, m.MotorPitch);
             PlayLoop(tyres, m.Road > 0 ? Clip(road == RoadBed.Loose ? Voice.Loose : Voice.Paved) : null, m.Road * trim, m.RoadPitch);
-            PlayLoop(pads, m.Brake > 0 ? Clip(Voice.Brake) : null, m.Brake * trim, 1f);
+            SampleBrake(m.Brake * trim);
+        }
+
+        void SampleBrake(float target)
+        {
+            if (AudioListener.pause) return;
+            bool requested = target > 0f;
+            bool rising = requested && !brakeHeld;
+            brakeHeld = requested;
+            if (rising && !pads.isPlaying)
+            {
+                StopVoice(pads);
+                var clip = Clip(Voice.Brake);
+                if (!clip) return;
+                // One event per braking interval: never wrap a recorded squeal.
+                pads.clip = clip; pads.loop = false; pads.pitch = 1f;
+                pads.Play(); // Starts at zero gain; attack begins on the next sample frame.
+                return;
+            }
+            if (!pads.clip) return;
+            if (!pads.isPlaying) { StopVoice(pads); return; }
+
+            float ramp = target > pads.volume ? BrakeAttackSeconds : BrakeReleaseSeconds;
+            float delta = Mathf.Min(.025f, Time.unscaledDeltaTime);
+            float volume = Mathf.MoveTowards(pads.volume, target, Mix.BrakeMax * delta / ramp);
+            var activeClip = pads.clip;
+            float remaining = (float)(activeClip.samples - pads.timeSamples) / activeClip.frequency;
+            pads.volume = Mathf.Min(volume, Mix.BrakeMax * Mathf.Clamp01(remaining / BrakeReleaseSeconds));
+            if (!requested && pads.volume <= 0f) StopVoice(pads);
         }
 
         void Quiet()
         {
-            gait.Reset(); cabin = false;
+            gait.Reset(); cabin = brakeHeld = false;
             StopVoice(bed); StopVoice(feet); StopVoice(motor); StopVoice(tyres); StopVoice(pads);
         }
 

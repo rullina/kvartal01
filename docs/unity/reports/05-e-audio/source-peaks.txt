@@ -1,0 +1,47 @@
+Исходные клипы на 610c445122d4c872122ee41a1b73efd75d447bba.
+FFmpeg volumedetect: уровни исходного файла, не Unity и не выход микшера.
+
+audio/cars/idle.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=1.936531
+mean_volume: -16.0 dB
+max_volume: -2.1 dB
+
+audio/cars/low.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=1.513265
+mean_volume: -16.0 dB
+max_volume: -4.0 dB
+
+audio/cars/pull.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=1.402902
+mean_volume: -16.0 dB
+max_volume: -3.7 dB
+
+audio/cars/asphalt.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=2.410680
+mean_volume: -16.0 dB
+max_volume: -4.3 dB
+
+audio/cars/gravel.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=2.885556
+mean_volume: -18.1 dB
+max_volume: -1.4 dB
+
+audio/cars/pads.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=1.116689
+mean_volume: -16.0 dB
+max_volume: -3.0 dB
+
+audio/sfx/step_grass0.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=0.280000
+mean_volume: -20.1 dB
+max_volume: -5.2 dB
+
+audio/sfx/step_gravel0.wav
+codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=0.320000
+mean_volume: -17.9 dB
+max_volume: -4.4 dB
+
+audio/sfx/wind.mp3
+codec_name=mp3|sample_rate=44100|channels=2|duration=10.031020
+mean_volume: -28.3 dB
+max_volume: -11.6 dB

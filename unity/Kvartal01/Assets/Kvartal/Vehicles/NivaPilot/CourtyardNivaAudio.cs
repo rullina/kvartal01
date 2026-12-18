@@ -10,7 +10,6 @@ namespace Kvartal.Vehicles.Pilot
     public sealed class CourtyardNivaAudio : MonoBehaviour
     {
         internal const string SceneName = "CourtyardNiva";
-        internal const string ProfileKey = "Kvartal/DemoAudio/CourtyardPreview";
         NivaPilot pilot;
         DemoAudioRig rig;
         PhysicsScene physics;
@@ -43,7 +42,7 @@ namespace Kvartal.Vehicles.Pilot
                     !p.View.TryGetComponent<AudioListener>(out var ear)) continue;
                 if (p.TryGetComponent<CourtyardNivaAudio>(out var old)) return old;
 
-                var profile = Resources.Load<DemoAudioProfile>(ProfileKey);
+                var profile = DemoAudioProfile.LoadCourtyard();
                 if (!profile)
                 {
                     Debug.LogWarning("05-E: профиль CourtyardPreview не найден; звук двора не подключён.", p);

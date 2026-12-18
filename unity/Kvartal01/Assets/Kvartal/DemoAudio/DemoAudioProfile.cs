@@ -6,6 +6,21 @@ namespace Kvartal.DemoAudio
     [CreateAssetMenu(menuName = "Kvartal/Demo Audio/Profile")]
     public sealed class DemoAudioProfile : ScriptableObject
     {
+        public const string PreviewResourceKey = "Kvartal/DemoAudio/CourtyardPreview";
+#if UNITY_EDITOR
+        public const string LocalEditorPath = "Assets/Kvartal05ELocal/CourtyardLocal.asset";
+#endif
+
+        public static DemoAudioProfile LoadCourtyard()
+        {
+#if UNITY_EDITOR
+            // The private audition profile and its dependencies are not part of the Player.
+            var local = UnityEditor.AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(LocalEditorPath);
+            if (local) return local;
+#endif
+            return Resources.Load<DemoAudioProfile>(PreviewResourceKey);
+        }
+
         [Header("Mixer returns (empty: Unity default output)")]
         public AudioMixerGroup ambienceGroup, footstepsGroup, vehicleGroup;
         [Header("Assign your imported clips; empty slots use the optional original preview tones")]

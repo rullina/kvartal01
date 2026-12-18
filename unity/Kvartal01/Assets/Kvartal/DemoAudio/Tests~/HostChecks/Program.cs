@@ -1,4 +1,6 @@
 using System;
+using System.IO;
+using Kvartal.DemoAudio.Editor;
 using Kvartal.DemoAudio;
 
 class Program
@@ -7,8 +9,23 @@ class Program
     static void Check(bool ok, string label)
     { if (!ok) throw new Exception(label); ++count; Console.WriteLine("PASS " + label); }
 
-    static void Main()
+    static void Main(string[] wavs)
     {
+        var wav = FixtureWave();
+        Check(ValidWave(wav), "minimal mono PCM16 wave accepted");
+        Check(!ValidWave(new byte[44]) && !ValidWave(wav[..^1]), "non-WAV and truncated WAV rejected");
+        byte[] changed = (byte[])wav.Clone();
+        changed[22] = 2; // stereo without updating the other fields
+        Check(!ValidWave(changed), "mismatched channel count rejected");
+        changed = (byte[])wav.Clone();
+        changed[40] = 255; // data chunk extends past RIFF
+        Check(!ValidWave(changed), "out-of-bounds data chunk rejected");
+        foreach (string path in wavs)
+        {
+            using var file = File.OpenRead(path);
+            LocalWave.RequireMonoPcm16(file);
+            Check(true, "repository clip format " + Path.GetFileName(path));
+        }
         var gait = new StepClock();
         bool Step(float x, float z = 0, bool grounded = true, bool seated = false) =>
             gait.Advance(x, z, grounded, seated, .75f, 3f);
@@ -55,5 +72,23 @@ class Program
                   $"original {v}: RMS={rms:F3}, peak={peak:F3}, boundary delta={seam:F3}");
         }
         Console.WriteLine($"{count} host checks passed (pure production C#, not Unity).");
+    }
+
+    static bool ValidWave(byte[] data)
+    {
+        using var s = new MemoryStream(data);
+        try { LocalWave.RequireMonoPcm16(s); return true; }
+        catch (InvalidDataException) { return false; }
+    }
+
+    static byte[] FixtureWave()
+    {
+        using var s = new MemoryStream();
+        using var w = new BinaryWriter(s);
+        w.Write(0x46464952u); w.Write(38u); w.Write(0x45564157u); // RIFF / WAVE
+        w.Write(0x20746D66u); w.Write(16u); w.Write((ushort)1); w.Write((ushort)1);
+        w.Write(44100u); w.Write(88200u); w.Write((ushort)2); w.Write((ushort)16);
+        w.Write(0x61746164u); w.Write(2u); w.Write((short)128);
+        return s.ToArray();
     }
 }

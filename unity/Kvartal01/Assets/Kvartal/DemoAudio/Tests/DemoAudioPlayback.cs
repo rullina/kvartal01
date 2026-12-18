@@ -58,7 +58,8 @@ namespace Kvartal.DemoAudio.Tests
             rig.SampleVehicle(x, true, 9, 2, 1, true, false, RoadBed.Loose);
             foreach (var a in new[] { motor, road, brake })
             {
-                Assert.IsTrue(a.loop && a.isPlaying); Assert.AreEqual(x, a.transform.position);
+                Assert.IsTrue(a.isPlaying); Assert.AreEqual(a != brake, a.loop);
+                Assert.AreEqual(x, a.transform.position);
                 Assert.AreEqual(1f, a.spatialBlend);
             }
             float outside = road.volume;
@@ -70,15 +71,78 @@ namespace Kvartal.DemoAudio.Tests
             Assert.AreEqual(5, Count);
             Assert.GreaterOrEqual(bed.timeSamples, cursor, "Idempotent install must not rewind the ambience.");
             rig.SampleVehicle(x, true, 9, 2, 0, true, true, RoadBed.Paved);
-            Assert.IsFalse(brake.isPlaying); Assert.Less(road.volume, outside);
+            Assert.Less(road.volume, outside);
             Assert.Less(motor.spatialBlend, 1f); Assert.Less(bed.volume, Mix.BedMax);
             Assert.AreEqual("05E Preview Paved", road.clip.name);
             rig.SampleVehicle(x, false, 4, 1, 1, true, false, RoadBed.Paved);
-            Assert.IsFalse(motor.isPlaying || road.isPlaying || brake.isPlaying);
+            Assert.IsFalse(motor.isPlaying || road.isPlaying);
             rig.ResetPlayback(); rig.ResetPlayback();
+            Assert.IsFalse(brake.isPlaying); Assert.IsNull(brake.clip);
             Assert.AreEqual(5, Count); Assert.IsTrue(bed.isPlaying); Assert.IsFalse(feet.isPlaying || motor.isPlaying);
             owner.SetActive(false); Assert.IsFalse(bed.isPlaying);
             owner.SetActive(true); Assert.AreEqual(5, Count); Assert.IsTrue(bed.isPlaying);
+        }
+
+        [UnityTest]
+        public IEnumerator BrakeOneShotReleasesAndDoesNotReplayWhileHeld()
+        {
+            var clip = AudioClip.Create("05E brake fixture", 16000, 1, 16000, false);
+            settings.brake = clip;
+            var rig = DemoAudioRig.Install(owner, settings);
+            var brake = Lane("Brake");
+            void Sample(float command) =>
+                rig.SampleVehicle(Vector3.zero, true, 9f, 1, command, true, false, RoadBed.Paved);
+
+            try
+            {
+                Sample(1f);
+                Assert.AreSame(clip, brake.clip);
+                Assert.IsFalse(brake.loop);
+                Assert.AreEqual(0f, brake.volume);
+                double deadline = Time.realtimeSinceStartupAsDouble + .6;
+                while (brake.volume < .8f * Mix.BrakeMax && Time.realtimeSinceStartupAsDouble < deadline)
+                {
+                    yield return null;
+                    Sample(1f);
+                }
+                Assert.GreaterOrEqual(brake.volume, .8f * Mix.BrakeMax, "Requires an enabled Unity audio output.");
+                Assert.LessOrEqual(brake.volume, Mix.BrakeMax);
+
+                float before = brake.volume;
+                Sample(0f);
+                Assert.AreSame(clip, brake.clip, "The release must not immediately discard a playing clip.");
+                Assert.That(brake.volume, Is.GreaterThan(0f).And.LessThan(before));
+                deadline = Time.realtimeSinceStartupAsDouble + 2;
+                while (brake.clip && Time.realtimeSinceStartupAsDouble < deadline)
+                {
+                    yield return null;
+                    Sample(0f);
+                }
+                Assert.IsNull(brake.clip, "The released one-shot must stop and clear its source.");
+
+                Sample(1f);
+                Assert.AreSame(clip, brake.clip, "A new braking interval must start a fresh one-shot.");
+                deadline = Time.realtimeSinceStartupAsDouble + 3;
+                while (brake.clip && Time.realtimeSinceStartupAsDouble < deadline)
+                {
+                    yield return null;
+                    Sample(1f);
+                }
+                Assert.IsNull(brake.clip, "A held brake must allow the original clip to end.");
+                for (int i = 0; i < 4; i++)
+                {
+                    yield return null;
+                    Sample(1f);
+                    Assert.IsNull(brake.clip, "Holding the brake after clip end must not retrigger it.");
+                }
+
+                Sample(0f); Sample(1f);
+                Assert.AreSame(clip, brake.clip);
+                rig.ResetPlayback();
+                Assert.IsNull(brake.clip, "An explicit reset still stops immediately.");
+                Assert.AreEqual(5, Count);
+            }
+            finally { Object.Destroy(clip); }
         }
 
 #if UNITY_EDITOR

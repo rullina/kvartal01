@@ -1,0 +1,15 @@
+PASS original assigned audio/cars/idle.wav
+PASS original assigned audio/cars/asphalt.wav
+PASS original assigned audio/cars/gravel.wav
+PASS original assigned audio/cars/pads.wav
+PASS original assigned audio/sfx/step_grass0.wav
+PASS original assigned audio/sfx/step_gravel0.wav
+PASS untouched stock fields preserved
+PASS healthy repeat is a true no-op
+PASS declining repair preserves empty slot and reports it
+PASS accepted repair restores one clip, not settings or custom refs
+PASS reports changed/missing originals of usable derived clips, without overwriting
+PASS repair refuses a modified local copy and preserves the edit
+PASS missing repository original reported before recovery writes
+PASS invalid source aborts initial import before writes
+14 importer host checks with Unity façades; not native Unity.

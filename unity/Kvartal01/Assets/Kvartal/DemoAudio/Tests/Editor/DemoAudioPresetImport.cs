@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
 using UnityEngine.Audio;
 
 namespace Kvartal.DemoAudio.Tests
@@ -21,6 +22,15 @@ namespace Kvartal.DemoAudio.Tests
             Assert.AreEqual("Footsteps", p.footstepsGroup.name);
             Assert.AreEqual("Vehicle", p.vehicleGroup.name);
             Assert.IsTrue(p.previewWhenMissing);
+        }
+        [Test]
+        public void CourtyardSelectsTheLocalEditorProfileOnlyWhenPresent()
+        {
+            var local = AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(DemoAudioProfile.LocalEditorPath);
+            var preview = Resources.Load<DemoAudioProfile>(DemoAudioProfile.PreviewResourceKey);
+            Assert.IsNotNull(preview);
+            Assert.AreSame(local ? local : preview, DemoAudioProfile.LoadCourtyard());
+            Assert.IsFalse(DemoAudioProfile.LocalEditorPath.Contains("/Resources/"));
         }
     }
 }
