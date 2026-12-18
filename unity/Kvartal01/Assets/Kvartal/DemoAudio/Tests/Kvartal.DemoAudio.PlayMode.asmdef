@@ -1,6 +1,6 @@
 {
     "name": "Kvartal.DemoAudio.PlayMode",
-    "references": ["Kvartal.DemoAudio"],
+    "references": ["Kvartal.Contracts", "Kvartal.DemoAudio"],
     "optionalUnityReferences": ["TestAssemblies"],
     "defineConstraints": ["UNITY_INCLUDE_TESTS"],
     "autoReferenced": false

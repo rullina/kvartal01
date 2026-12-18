@@ -18,6 +18,8 @@ namespace Kvartal.DemoAudio.Editor
         const string PackageFolder = "Kvartal05E";
         const string Tag = "05E_WIN64";
         const string Notice = "credits/demo-audio-05-win64-NOTICE.txt";
+        // SHA-256 of the reviewed credits file at ce2e06b7 after replacing CRLF with LF.
+        const string ApprovedNoticeSha = "cd069882f656bb4ad04c137444413efad6bc3523909ad4535327fa47e16e3476";
 
         // Exact Git originals from docs/unity/reports/05-e-audio/local-wav-sources.tsv.
         // Never use edited Editor-profile copies or follow a local manifest.
@@ -114,11 +116,9 @@ namespace Kvartal.DemoAudio.Editor
             }
         }
 
-        internal static void CheckApprovedNotice(string path)
+        internal static void CheckApprovedNotice(string path, string approvedSha256 = ApprovedNoticeSha)
         {
-            // SHA-256 of the reviewed credits file at ce2e06b7 after replacing CRLF with LF.
             // Do not trim, accept a different encoding, or normalize any other text differences.
-            const string approvedSha256 = "cd069882f656bb4ad04c137444413efad6bc3523909ad4535327fa47e16e3476";
             var attributes = File.GetAttributes(path);
             if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
                 throw new InvalidDataException("атрибуция должна быть обычным текстовым файлом.");
@@ -164,7 +164,7 @@ namespace Kvartal.DemoAudio.Editor
             return false;
         }
 
-        internal static void RequireFreePackagePath(string streamingAssets)
+        internal static void RequireFreePackagePath(string streamingAssets, string packageFolder = PackageFolder)
         {
             try
             {
@@ -180,9 +180,9 @@ namespace Kvartal.DemoAudio.Editor
                 foreach (var path in Directory.EnumerateFileSystemEntries(streamingAssets))
                 {
                     string name = Path.GetFileName(path);
-                    if (!string.Equals(name, PackageFolder, StringComparison.OrdinalIgnoreCase)) continue;
+                    if (!string.Equals(name, packageFolder, StringComparison.OrdinalIgnoreCase)) continue;
                     throw new BuildFailedException(Tag + ": Assets/StreamingAssets/" + name +
-                        " конфликтует с зарезервированным путём " + PackageFolder +
+                        " конфликтует с зарезервированным путём " + packageFolder +
                         ". Переместите этот файл или папку и повторите сборку.");
                 }
             }
@@ -194,7 +194,7 @@ namespace Kvartal.DemoAudio.Editor
             }
         }
 
-        static void CheckOriginal(string source, string expected)
+        internal static void CheckOriginal(string source, string expected)
         {
             var attributes = File.GetAttributes(source);
             if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
