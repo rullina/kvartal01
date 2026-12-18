@@ -14,6 +14,7 @@ namespace Kvartal.CharacterReactionDemo
         TestStage stage;
         ReactionRig rig;
         Mannequin mannequin;
+        ImpactMarks marks;
         int view, hits, queued;
         float time;
         bool playing;
@@ -31,6 +32,7 @@ namespace Kvartal.CharacterReactionDemo
             stage = new TestStage(transform, lit);
             rig = new ReactionRig(transform, jointMap);
             mannequin = new Mannequin(stage, rig);
+            marks = new ImpactMarks(stage, mannequin);
             Replay(true);
         }
 
@@ -39,6 +41,7 @@ namespace Kvartal.CharacterReactionDemo
             time = hits = queued = 0;
             playing = auto;
             rig.Reset();
+            marks.Clear();
         }
 
         void Update()
@@ -72,7 +75,7 @@ namespace Kvartal.CharacterReactionDemo
             if (queued != 0)
             {
                 int side = hits++ % 2 == 0 ? 1 : -1;
-                Vector3 contact = mannequin.Skin.bones[2].TransformPoint(side * .044f, 0, -.11f);
+                Vector3 contact = marks.Stamp(side);
                 rig.Impact(queued == 2, side, contact);
                 if (hits == 3) playing = false;
                 queued = 0;
