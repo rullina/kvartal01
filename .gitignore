@@ -17,3 +17,5 @@ Thumbs.db
 .env
 *.local
 override.cfg
+# Платные пакеты Unity не коммитим
+*.unitypackage

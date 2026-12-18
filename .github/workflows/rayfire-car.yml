@@ -1,0 +1,90 @@
+name: RayFire Car
+on:
+  push:
+    branches: [unity/rayfire-car-demo]
+  workflow_dispatch:
+    inputs:
+      build_local:
+        description: 'Собрать EXE и выполнить автозаезд на выделенном Windows-раннере с локальным RayFire'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  launcher:
+    name: Windows · проверка и упаковка запуска
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            unity
+            tools/unity-project
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Проверить доступ к релизу RayFire без скачивания пакета
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $url = 'https://api.github.com/repos/rullina/assets/releases/tags/asset'
+          $response = Invoke-WebRequest -Uri $url -Headers @{ Authorization = "Bearer $env:GH_TOKEN" } -SkipHttpErrorCheck
+          if ($response.StatusCode -ne 200) {
+            Write-Host "::notice::rullina/assets release metadata unavailable (HTTP $($response.StatusCode)). Use the owner's local import."
+          } else {
+            $release = $response.Content | ConvertFrom-Json
+            $pkg = $release.assets | Where-Object name -eq 'RayFire.2.v2.13.14.Sep.2026.unitypackage'
+            if ($pkg.digest -eq 'sha256:7538304538ec39b221cc2d3f6a157ab8ed23f2896aa9c69429541ae21b7c3b3a') {
+              Write-Host 'RayFire 2.13 release metadata and SHA-256 matched. No package downloaded.'
+            } else {
+              Write-Host '::warning::RayFire 2.13 release metadata changed. Verify the local package.'
+            }
+          }
+      - name: Правила заезда и стенда
+        run: dotnet test "unity/Kvartal01/Tests~/FractureSpike"
+      - name: Проверить скрипты в Windows PowerShell и закрепить SHA
+        shell: powershell
+        run: ./tools/unity-project/Pack-CarLauncher.ps1 -Destination "$env:RUNNER_TEMP/car"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RayFireCar-Start
+          path: |
+            ${{ runner.temp }}/car/Check-RayFireCar.cmd
+            ${{ runner.temp }}/car/Start-RayFireCar.cmd
+            ${{ runner.temp }}/car/Start-RayFireCar.ps1
+          if-no-files-found: error
+          retention-days: 7
+
+  win64:
+    name: RayFireCar.exe · только на выделенном ПК
+    needs: launcher
+    if: >-
+      github.event_name == 'workflow_dispatch' && inputs.build_local &&
+      github.actor == github.repository_owner && github.ref == 'refs/heads/unity/rayfire-car-demo' &&
+      vars.KVARTAL_RAYFIRE_RUNNER == 'enabled'
+    runs-on: [self-hosted, Windows, X64, kvartal-rayfire]
+    timeout-minutes: 120
+    concurrency: rayfire-car-win64
+    steps:
+      # Установленная отдельно копия, без очистки её кэша, смены ветки или загрузки пакета.
+      - name: Проверить локальный SHA и собрать Win64
+        shell: powershell
+        run: |
+          if (-not $env:KVARTAL_ROOT) { throw 'Set KVARTAL_ROOT on the dedicated runner.' }
+          Set-Location -LiteralPath $env:KVARTAL_ROOT
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Local checkout must match the selected SHA.' }
+          git diff --quiet HEAD -- unity tools/unity-project
+          if ($LASTEXITCODE -ne 0) { throw 'Local tracked build inputs differ from the selected SHA.' }
+          & ./tools/unity-project/First-Run.ps1 -CarDemo
+          exit $LASTEXITCODE
+      - name: Лёгкий контакт, четыре удара и три сброса
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          Set-Location -LiteralPath $env:KVARTAL_ROOT
+          & ./tools/unity-project/Test-CarPlayer.ps1

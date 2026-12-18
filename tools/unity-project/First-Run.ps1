@@ -11,6 +11,8 @@
     5. EditMode-тесты Unity;
     6. сборка Windows 64 (Build\Win64\Kvartal01.exe);
     7. по ключу -Bench: замер URP против HDRP (сборка плеера на каждый вариант, прогон сцен, таблица BENCH.md);
+    7б. по ключу -RayFire <пакет>: проба RayFire 2 на стене и окне школы (U-23c, docs/unity/rayfire-spike.md): копия проекта
+        рядом (unity\Kvartal01.RayFireSpike), пакет импортируется только в копию, сборка плеера, три прогона своей нарезки и RayFire, таблица RAYFIRE.md;
     8. отчёт REPORT.md и архив для передачи; по ключу -Publish: ветка с отчётом и изменениями проекта в GitHub.
 
   Не проверялось: ни одна строка этого скрипта на настоящем Windows с Unity не запускалась (писался в облаке без Windows и Unity).
@@ -20,10 +22,14 @@
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -Bench -Publish
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -CheckOnly
+  powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -RayFire "D:\Downloads\RayFire 2 v2.13.unitypackage" -SkipUnityTests -SkipBuild
+  FirstRun-Unity.cmd -CarDemo   # отдельный Win64-заезд, повторное использование импорта #111
+  powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -RayFire auto -SkipUnityTests -SkipBuild   # поиск в кэше Asset Store и в Загрузках
 #>
 param(
     [string]$Editor = '',            # путь к Unity.exe; по умолчанию ищется версия из ProjectVersion.txt
     [string]$Editor67 = '',          # путь к Unity.exe версии 6.7 LTS для варианта urp67 (по желанию, только с -Bench)
+    [switch]$CarDemo,                # только заезд на копии #111, без прогона стенда и публикации
     [switch]$CheckOnly,              # только проверить окружение и показать план
     [switch]$SkipDotnet,
     [switch]$SkipUnityTests,
@@ -32,18 +38,29 @@ param(
     [int]$BenchSeconds = 60,         # длительность замера на сцену
     [string[]]$BenchRes = @('1920x1080', '2560x1440'),
     [string[]]$BenchApis = @('d3d12'),   # d3d12, d3d11
-    [switch]$Publish                 # закоммитить отчёт и изменения проекта в новую ветку и отправить в GitHub
+    [switch]$Publish,                # закоммитить отчёт и изменения проекта в новую ветку и отправить в GitHub
+    [string]$RayFire = '',           # проба RayFire 2 (U-23c): путь к .unitypackage, к папке с ним или 'auto' (кэш Asset Store и Загрузки). Пакет в Git не попадает
+    [ValidateRange(1, [int]::MaxValue)]
+    [int]$SpikeRuns = 3,             # сколько раз повторить прогон пробы
+    [int]$SpikeFrames = 300          # кадров окна замера на сценарий
 )
 
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
+if ($CarDemo) {
+    if ($Publish -or $Bench) { throw 'Для -CarDemo не используйте -Publish и -Bench.' }
+    if (-not $RayFire) { $RayFire = 'auto' }
+    $ErrorActionPreference = 'Stop'
+}
 $script:Steps = New-Object System.Collections.ArrayList
 $started = Get-Date
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Project = Join-Path $RepoRoot 'unity\Kvartal01'
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$spikeProj = Join-Path $RepoRoot 'unity\Kvartal01.RayFireSpike'
 $Out = Join-Path $Project ("Reports\first-run-" + $Stamp)
+if ($CarDemo) { $Out = Join-Path $spikeProj ("Logs\car-" + $Stamp) }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
 function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color }
@@ -53,6 +70,30 @@ function Add-Step([string]$name, [string]$status, [string]$detail = '') {
     $c = 'Gray'
     if ($status -eq 'OK') { $c = 'Green' } elseif ($status -eq 'FAIL') { $c = 'Red' } elseif ($status -eq 'WARN') { $c = 'Yellow' }
     Say ("[{0}] {1}  {2}" -f $status, $name, $detail) $c
+}
+
+function Publish-RunReport([string]$Branch, [string[]]$Paths) {
+    & git -C $RepoRoot checkout -b $Branch
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' "Не удалось создать ветку $Branch. Отчёт сохранён локально."
+        return
+    }
+    & git -C $RepoRoot add -- @Paths
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' 'git add завершился ошибкой. Отчёт сохранён локально.'
+        return
+    }
+    & git -C $RepoRoot commit --only -m "unity: отчёт первого запуска на ПК ($Stamp)" -- @Paths
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' 'git commit завершился ошибкой. Отчёт сохранён локально.'
+        return
+    }
+    & git -C $RepoRoot push -u origin $Branch
+    if ($LASTEXITCODE -ne 0) {
+        Add-Step 'Публикация' 'FAIL' "Не удалось отправить ветку $Branch. Коммит сохранён локально."
+        return
+    }
+    Add-Step 'Публикация' 'OK' "Ветка отправлена: $Branch"
 }
 
 function Invoke-Proc([string]$File, [string]$Arguments, [string]$StdOut, [string]$StdErr, [int]$TimeoutMin, [string]$WorkDir = '') {
@@ -109,6 +150,105 @@ function Find-Editor([string]$Version) {
     return ''
 }
 
+# ---------------------------------------------------------------- вспомогательное для пробы RayFire (U-23c)
+# Пакет ищется по пути, в папке или (для 'auto') в кэше Asset Store и в Загрузках. Берётся самый новый файл с RayFire в имени.
+function Find-RayFirePackage([string]$Hint) {
+    $roots = New-Object System.Collections.ArrayList
+    if ($Hint -and $Hint -ne 'auto') {
+        if (Test-Path -LiteralPath $Hint -PathType Leaf) { return (Resolve-Path -LiteralPath $Hint).Path }
+        if (Test-Path -LiteralPath $Hint -PathType Container) { [void]$roots.Add($Hint) } else { return '' }
+    } else {
+        if ($env:APPDATA) { [void]$roots.Add((Join-Path $env:APPDATA 'Unity\Asset Store-5.x')) }
+        if ($env:HOME) { [void]$roots.Add((Join-Path $env:HOME 'Library/Unity/Asset Store-5.x')); [void]$roots.Add((Join-Path $env:HOME '.local/share/unity3d/Asset Store-5.x')) }
+        if ($env:USERPROFILE) { [void]$roots.Add((Join-Path $env:USERPROFILE 'Downloads')) }
+    }
+    $found = @()
+    foreach ($r in $roots) {
+        if (-not (Test-Path -LiteralPath $r)) { continue }
+        $found += @(Get-ChildItem -LiteralPath $r -Recurse -Filter '*.unitypackage' -ErrorAction SilentlyContinue | Where-Object { $_.Name -match 'RayFire' })
+    }
+    if ($found.Count -eq 0) { return '' }
+    return ($found | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+}
+
+# В RayFire 2.13 старые типы материалов остались в двух файлах, даже при поддержке Unity 6.
+function Update-RayFireMaterialTypes([string]$SpikeProject) {
+    $scripts = Join-Path $SpikeProject 'Assets/RayFire/Scripts/Classes'
+    $encoding = [System.Text.UTF8Encoding]::new($false, $true)
+    $changed = 0
+    foreach ($relativePath in @('Man/RFMaterial.cs', 'Rigid/RFPhysic.cs')) {
+        $path = Join-Path $scripts $relativePath
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+        $source = $encoding.GetString([System.IO.File]::ReadAllBytes($path))
+        # Сохраняем имя метода RFMaterialPresets.PhysicMaterial и его вызовы.
+        $updated = $source -creplace '\bPhysicMaterial(?=\s+[A-Za-z_])', 'PhysicsMaterial'
+        $updated = $updated -creplace '\bnew PhysicMaterial\b', 'new PhysicsMaterial'
+        $updated = $updated -creplace '\bPhysicMaterialCombine\b', 'PhysicsMaterialCombine'
+        if ($source -ceq $updated) { continue }
+        $temp = "$path.kvartal.tmp"
+        try {
+            [System.IO.File]::WriteAllBytes($temp, $encoding.GetBytes($updated))
+            [System.IO.File]::Replace($temp, $path, [NullString]::Value)
+        } finally {
+            if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -ErrorAction SilentlyContinue }
+        }
+        $changed++
+    }
+    return $changed
+}
+
+# Копия каталога без служебных папок. robocopy в Windows, иначе обычное копирование (для проверки скрипта в Linux).
+function Copy-Tree([string]$From, [string]$To, [string[]]$ExcludeDirs = @()) {
+    New-Item -ItemType Directory -Force -Path $To | Out-Null
+    if (Get-Command robocopy -ErrorAction SilentlyContinue) {
+        $a = @($From, $To, '/MIR', '/NFL', '/NDL', '/NJH', '/NJS', '/NP')
+        if ($ExcludeDirs.Count -gt 0) { $a += '/XD'; $a += $ExcludeDirs }
+        & robocopy @a | Out-Null
+        return ($LASTEXITCODE -lt 8)
+    }
+    Get-ChildItem -LiteralPath $From -Force | Where-Object { $ExcludeDirs -notcontains $_.Name } | Copy-Item -Destination $To -Recurse -Force
+    return $true
+}
+
+# Медианный по p95 кадра прогон из нескольких повторов одной пары «поставщик, сценарий».
+function Select-MedianRun($Runs) {
+    $sorted = @($Runs | Sort-Object { [double]$_.frameP95Ms })
+    return $sorted[[int][math]::Floor(($sorted.Count - 1) / 2)]
+}
+
+function Format-Num($v, [string]$fmt = '0.00') {
+    if ($null -eq $v -or [double]$v -lt 0) { return 'н/д' }
+    return ([double]$v).ToString($fmt, [System.Globalization.CultureInfo]::InvariantCulture)
+}
+
+# Таблица RAYFIRE.md из JSON прогонов: по строке на пару «поставщик, сценарий» (медианный по p95 из повторов).
+function New-RayFireTable([string]$ResultsDir) {
+    $all = @()
+    foreach ($f in (Get-ChildItem -LiteralPath $ResultsDir -Filter '*__*__*.json' -ErrorAction SilentlyContinue)) {
+        try { $all += (Get-Content -Raw -Encoding UTF8 -LiteralPath $f.FullName | ConvertFrom-Json) } catch { }
+    }
+    $sb = New-Object System.Text.StringBuilder
+    if ($all.Count -eq 0) { return '(результатов нет: плеер не записал ни одного JSON)' }
+    [void]$sb.AppendLine('| Поставщик | Сценарий | Прогонов | Кадр, мс: медиана / p95 / p99 / макс | Стоимость выстрела или взрыва, мс | Physics.Simulate, мс: медиана / p95 | GC, байт/кадр | Тела: до / пик / после | Куски |')
+    [void]$sb.AppendLine('|---|---|---|---|---|---|---|---|---|')
+    foreach ($g in ($all | Group-Object provider, scenario | Sort-Object Name)) {
+        $runs = @($g.Group)
+        $okRuns = @($runs | Where-Object { $_.ok -eq $true })
+        $first = $runs[0]
+        if ($okRuns.Count -eq 0) {
+            [void]$sb.AppendLine(('| {0} | {1} | 0 из {2} | не выполнено: {3} | | | | | |' -f $first.provider, $first.scenario, $runs.Count, ([string]$first.note -replace '\|', '/')))
+            continue
+        }
+        $m = Select-MedianRun $okRuns
+        [void]$sb.AppendLine(('| {0} | {1} | {2} из {3} | {4} / {5} / {6} / {7} | {8} | {9} / {10} | {11} | {12} / {13} / {14} | {15} |' -f `
+            $m.provider, $m.scenario, $okRuns.Count, $runs.Count,
+            (Format-Num $m.frameMedianMs), (Format-Num $m.frameP95Ms), (Format-Num $m.frameP99Ms), (Format-Num $m.frameMaxMs),
+            (Format-Num $m.triggerMs), (Format-Num $m.physicsMedianMs), (Format-Num $m.physicsP95Ms), (Format-Num $m.gcBytesPerFrame '0'),
+            $m.bodiesBefore, $m.bodiesPeak, $m.bodiesAfter, $m.fragmentsAfter))
+    }
+    return $sb.ToString()
+}
+
 # ---------------------------------------------------------------- 1. сведения
 Say "== Квартал 01: первый запуск Unity-проекта ==" 'Cyan'
 Say ("Репозиторий: " + $RepoRoot)
@@ -127,7 +267,7 @@ try {
 
 $git = Get-Command git -ErrorAction SilentlyContinue
 $gitInfo = 'git не найден'
-if ($git) {
+if ($git -and (Test-Path -LiteralPath (Join-Path $RepoRoot '.git'))) {
     $sha = (& git -C $RepoRoot rev-parse --short HEAD 2>$null)
     $br = (& git -C $RepoRoot rev-parse --abbrev-ref HEAD 2>$null)
     $gitInfo = "$br @ $sha"
@@ -144,13 +284,171 @@ if (-not $Editor -or -not (Test-Path -LiteralPath $Editor -PathType Leaf)) {
     Add-Step 'Редактор Unity' 'OK' $Editor
 }
 
+$assembly = Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'
+$marker = Join-Path $spikeProj 'rayfire-imported.txt'
+$reuse = $CarDemo -and $RayFire -eq 'auto' -and (Test-Path -LiteralPath $assembly) -and (Test-Path -LiteralPath $marker)
+if ($CheckOnly -and $CarDemo) {
+    Say "Win64 RayFireCar: $spikeProj"
+    if ($reuse) { Say 'RayFire: ранее импортирован в копию' }
+    elseif (Find-RayFirePackage $RayFire) { Say 'RayFire: найден локальный пакет' }
+    else { throw 'Не найден RayFire. Укажите -RayFire с путём к пакету.' }
+    if (-not $Editor) { exit 1 }
+    return
+}
 if ($CheckOnly) {
     Say ''
     Say 'Режим -CheckOnly: план шагов' 'Cyan'
-    Say '  1) dotnet-тесты  2) импорт + настройка  3) EditMode-тесты  4) сборка Win64  5) (-Bench) замер URP/HDRP  6) отчёт'
+    Say '  1) dotnet-тесты  2) импорт + настройка  3) EditMode-тесты  4) сборка Win64  5) (-Bench) замер URP/HDRP  6) (-RayFire) проба RayFire  7) отчёт'
+    if ($RayFire) {
+        $pk = Find-RayFirePackage $RayFire
+        Say ("RayFire:  " + $(if ($pk) { $pk } else { 'ПАКЕТ НЕ НАЙДЕН (укажите путь к .unitypackage: -RayFire "путь")' }))
+    }
     Say ("Проект:  " + $Project)
     Say ("Редактор: " + $(if ($Editor) { $Editor } else { 'НЕ НАЙДЕН' }))
     return
+}
+
+function Build-RayFirePlayer {
+    $spikeOk = $false
+    New-Item -ItemType Directory -Force -Path $spikeOut | Out-Null
+    $pkg = if ($reuse) { $assembly } else { Find-RayFirePackage $RayFire }
+    if (-not $Editor) {
+        Add-Step 'Проба RayFire' 'SKIP' 'нет редактора Unity'
+    } elseif (-not $pkg) {
+        Add-Step 'Проба RayFire' 'FAIL' ("пакет не найден по '" + $RayFire + "'. Дайте путь к .unitypackage: -RayFire ""D:\папка\RayFire 2 v2.13.unitypackage""")
+    } else {
+        Add-Step 'Проба RayFire: пакет' 'OK' $pkg
+        # 1. копия проекта (пакеты Kvartal.* подключены относительными путями, поэтому копия лежит рядом с исходным проектом)
+        $c1 = Copy-Tree (Join-Path $Project 'Assets') (Join-Path $spikeProj 'Assets') @('RayFire', 'Library', 'Temp')
+        $c2 = Copy-Tree (Join-Path $Project 'ProjectSettings') (Join-Path $spikeProj 'ProjectSettings')
+        New-Item -ItemType Directory -Force -Path (Join-Path $spikeProj 'Packages') | Out-Null
+        Copy-Item -LiteralPath (Join-Path $Project 'Packages\manifest.json') -Destination (Join-Path $spikeProj 'Packages\manifest.json') -Force
+        $lock = Join-Path $Project 'Packages\packages-lock.json'
+        if (Test-Path -LiteralPath $lock) { Copy-Item -LiteralPath $lock -Destination (Join-Path $spikeProj 'Packages\packages-lock.json') -Force }
+        if ($c1 -and $c2) { Add-Step 'Проба RayFire: копия проекта' 'OK' $spikeProj } else { Add-Step 'Проба RayFire: копия проекта' 'FAIL' 'не скопировались Assets или ProjectSettings' }
+
+        $spikeOk = $c1 -and $c2
+        $apiUpdate = if ($version -match '^6000\.') { ' -accept-apiupdate' } else { '' }
+        # 2. импорт пакета (один раз на версию файла), символ KVARTAL_RAYFIRE, данные разрушения, настройка проекта
+        $already = $reuse
+        if (-not $already) {
+            $pkgItem = Get-Item -LiteralPath $pkg
+            $pkgId = $pkgItem.Length.ToString() + '|' + $pkgItem.LastWriteTimeUtc.Ticks.ToString()
+            $already = (Test-Path -LiteralPath $marker) -and ((Get-Content -Raw -LiteralPath $marker).Trim() -eq $pkgId) -and (Test-Path -LiteralPath $assembly)
+        }
+        if ($spikeOk) {
+            if ($already) {
+                Add-Step 'Проба RayFire: импорт пакета' 'SKIP' 'этот файл уже импортирован в копию'
+            } else {
+                Say 'Проба RayFire: импорт проекта и пакета, первый раз 10-40 минут.' 'Yellow'
+                $li = Join-Path $spikeOut 'unity-import-package.log'
+                $ci = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -importPackage "' + $pkg + '"') $li 120
+                if ($ci -eq 0 -and (Test-Path -LiteralPath (Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'))) {
+                    Set-Content -LiteralPath $marker -Value $pkgId -Encoding ASCII
+                    Add-Step 'Проба RayFire: импорт пакета' 'OK' 'Assets\RayFire появился в копии'
+                } else {
+                    Add-Step 'Проба RayFire: импорт пакета' 'FAIL' ("код Unity $ci, импорт не подтверждён. " + ((Get-UnityProblems $li 3) -join ' | '))
+                    $spikeOk = $false
+                }
+            }
+        }
+        if ($spikeOk -and $apiUpdate) {
+            try {
+                $updatedFiles = Update-RayFireMaterialTypes $spikeProj
+                if ($updatedFiles -gt 0) { Add-Step 'Проба RayFire: материалы Unity 6' 'OK' "обновлено файлов: $updatedFiles" }
+            } catch {
+                Add-Step 'Проба RayFire: материалы Unity 6' 'FAIL' $_.Exception.Message
+                $spikeOk = $false
+            }
+        }
+        if ($spikeOk) {
+            $le = Join-Path $spikeOut 'unity-enable.log'
+            $ce = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.EnableRayFire') $le 60
+            if ($ce -eq 0) { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'OK' 'поставлен в копии' }
+            else { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'FAIL' ("код $ce; " + ((Get-UnityProblems $le 3) -join ' | ')); $spikeOk = $false }
+        }
+        if ($spikeOk) {
+            $ld = Join-Path $spikeOut 'unity-data.log'
+            $cd = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.PrepareData') $ld 60
+            $lb0 = Join-Path $spikeOut 'unity-bootstrap.log'
+            $cb0 = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run -kvPipeline urp') $lb0 120
+            $bootOk = [bool](Select-String -LiteralPath $lb0 -Pattern 'KVARTAL-BOOT: OK' -Encoding UTF8 -ErrorAction SilentlyContinue)
+            if ($cd -eq 0 -and $cb0 -eq 0 -and $bootOk) { Add-Step 'Проба RayFire: данные и настройка проекта' 'OK' 'JSON разрушения в StreamingAssets, URP назначен' }
+            else {
+                $pp = (Get-UnityProblems $lb0 3) -join ' | '
+                $rfErr = @(Get-UnityProblems $lb0 40 | Where-Object { $_ -match 'error CS\d+' })
+                Add-Step 'Проба RayFire: данные и настройка проекта' 'FAIL' ("данные $cd, настройка $cb0; ошибок компиляции: " + $rfErr.Count + "; $pp")
+                $spikeOk = $false
+            }
+        }
+        # 3. сборка плеера пробы (Development Build: тогда доступен счётчик Physics.Simulate)
+        $name = if ($CarDemo) { 'RayFireCar' } else { 'spike' }
+        $spikePlayer = Join-Path $spikeProj 'Build\Spike'
+        if ($CarDemo) { $spikePlayer = Join-Path $spikeProj 'Build\RayFireCar' }
+        $spikeExe = Join-Path $spikePlayer ($name + '.exe')
+        if ($spikeOk) {
+            if ($CarDemo) {
+                $ready = Join-Path $spikePlayer 'rayfire-car.txt'
+                if (Test-Path -LiteralPath $ready) { Remove-Item -LiteralPath $ready }
+            }
+            $lbp = Join-Path $spikeOut 'unity-build.log'
+            $cbp = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut "' + $spikePlayer + '" -kvName ' + $name + ' -kvDev') $lbp 90
+            if ($cbp -eq 0 -and (Test-Path -LiteralPath $spikeExe) -and
+                (-not $CarDemo -or (
+                    (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-BUILD: Succeeded' -Quiet) -and
+                    (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-CAR: scene=Assets/Kvartal/Scenes/RayFireCar.unity' -Quiet) -and
+                    (Test-Path -LiteralPath (Join-Path $spikePlayer 'UnityPlayer.dll') -PathType Leaf) -and
+                    (Test-Path -LiteralPath (Join-Path $spikePlayer 'RayFireCar_Data/Managed/Kvartal.School.Fracture.SpikeRayFire.dll') -PathType Leaf)))) {
+                if ($CarDemo) {
+                    $revision = if ($sha) { & git -C $RepoRoot rev-parse HEAD } else { 'unknown' }
+                    Set-Content -LiteralPath (Join-Path $spikePlayer 'rayfire-car.txt') -Value $revision -Encoding ASCII
+                } else {
+                    Set-Content -LiteralPath (Join-Path $spikePlayer 'rayfire-watch-ready.txt') -Value 'kvSpikeWatch' -Encoding ASCII
+                }
+                Add-Step 'Проба RayFire: сборка плеера' 'OK' $spikeExe
+            }
+            else {
+                if ($CarDemo) { Say "Проверьте сцену RayFireCar, DLL и журнал $lbp" 'Red' }
+                $errs = @(Get-UnityProblems $lbp 12 | Where-Object { $_ -match 'error CS\d+' })
+                Add-Step 'Проба RayFire: сборка плеера' 'FAIL' ("код $cbp, ошибок компиляции: " + $errs.Count + '; ' + (($errs | Select-Object -First 3) -join ' | '))
+                $spikeOk = $false
+            }
+        }
+    }
+    if ($spikeOk) { return $spikeExe }
+}
+
+$spikeOut = Join-Path $Out 'rayfire'
+# Успех старого плеера с нулём кусков не подтверждает рабочий SHA.
+function Show-RayFireBaseline {
+    $base = '295959cbc0cd0d38efb63c9961e5598ff2eb11a0'
+    $reports = Join-Path $Project 'Reports'
+    $runs = Get-ChildItem -LiteralPath $reports -Directory -Filter 'first-run-*' -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending
+    foreach ($run in $runs) {
+        $report = Join-Path $run.FullName 'REPORT.md'
+        if (-not (Test-Path -LiteralPath $report)) { continue }
+        $line = Select-String -LiteralPath $report -Encoding UTF8 -Pattern '^- Git: .* @ ([a-f0-9]{7,40})$' | Select-Object -First 1
+        if (-not $line) { continue }
+        foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $run.FullName 'rayfire') -Filter '*__rayfire__wall_*.json' -ErrorAction SilentlyContinue)) {
+            try { $row = Get-Content -Raw -LiteralPath $file.FullName -Encoding UTF8 | ConvertFrom-Json } catch { continue }
+            if ($row.ok -ne $true -or ($row.fragmentsAfter -le 0 -and $row.bodiesPeak -le 0)) { continue }
+            $id = $line.Matches[0].Groups[1].Value
+            $match = if ($base.StartsWith($id)) { 'совпадает с #111' } else { 'отличается от базы 295959c' }
+            return "RayFire: $($run.Name), $($row.providerVersion), SHA $id ($match)"
+        }
+    }
+    return 'RayFire: в локальных отчётах нет SHA прогона стены с осколками. База #111 — 295959c.'
+}
+
+if ($CarDemo) {
+    $baseline = Show-RayFireBaseline
+    Say $baseline
+    Set-Content -LiteralPath (Join-Path $Out 'baseline.txt') -Value $baseline -Encoding UTF8
+    $exe = Build-RayFirePlayer
+    if (-not $exe) { exit 1 }
+    Say "Запуск: $exe" 'Green'
+    exit 0
 }
 
 # ---------------------------------------------------------------- 2. UnityYAMLMerge
@@ -356,6 +654,33 @@ if ($Bench) {
     }
 }
 
+# ---------------------------------------------------------------- 7б. проба RayFire (U-23c)
+$rayfireMd = ''
+if ($RayFire) {
+    $spikeExe = Build-RayFirePlayer
+    if ($spikeExe) {
+        # 4. прогоны: own и rayfire, N повторов
+        $wh = $BenchRes[0].Split('x')
+        $api = $BenchApis[0]
+        $nRuns = 0
+        for ($i = 1; $i -le $SpikeRuns; $i++) {
+            $pa = '-screen-width ' + $wh[0] + ' -screen-height ' + $wh[1] + ' -screen-fullscreen 0 -force-' + $api +
+                  ' -kvFractureSpike -kvSpikeOut "' + $spikeOut + '" -kvSpikeRun r' + $i + ' -kvSpikeProviders own,rayfire -kvSpikeFrames ' + $SpikeFrames +
+                  ' -logFile "' + (Join-Path $spikeOut ('player-r' + $i + '.log')) + '"'
+            Say ("  прогон пробы $i из $SpikeRuns") 'Gray'
+            $cr = Invoke-Proc $spikeExe $pa '' '' 15
+            $done = Join-Path $spikeOut ('r' + $i + '__done.txt')
+            if ($cr -eq 0 -and (Test-Path -LiteralPath $done) -and (Get-Content -Raw -Encoding UTF8 -LiteralPath $done).Trim() -eq 'ошибок: 0') {
+                $nRuns++
+            } else { Say ("  не все сценарии прогона $i выполнены, код плеера $cr") 'Yellow' }
+        }
+        if ($nRuns -eq $SpikeRuns) { Add-Step 'Проба RayFire: прогоны' 'OK' ("все сценарии выполнены в $nRuns прогонах") }
+        else { Add-Step 'Проба RayFire: прогоны' 'FAIL' ("без ошибок $nRuns из $SpikeRuns. Подробности в RAYFIRE.md и rayfire/player-r*.log") }
+        $rayfireMd = New-RayFireTable $spikeOut
+        Set-Content -LiteralPath (Join-Path $Out 'RAYFIRE.md') -Value $rayfireMd -Encoding UTF8
+    }
+}
+
 # ---------------------------------------------------------------- 8. отчёт
 $gitStatus = ''
 if ($git) { $gitStatus = (& git -C $RepoRoot status --short -- unity 2>$null | Select-Object -First 60) -join "`n" }
@@ -400,6 +725,13 @@ if ($benchMd) {
     [void]$rep.AppendLine('')
     [void]$rep.AppendLine($benchMd)
 }
+if ($rayfireMd) {
+    [void]$rep.AppendLine('## Проба RayFire 2 (U-23c)')
+    [void]$rep.AppendLine('')
+    [void]$rep.AppendLine('Своя нарезка (own) против RayFire на одной стене 5x3x0,4 м (60 кусков) и одном окне 1,62x1,94 м. Development Build, Windows, прогонов: ' + $SpikeRuns + ', кадров: ' + $SpikeFrames + '. В строке медианный по p95 кадра прогон. Подробности и оговорки: docs/unity/rayfire-spike.md.')
+    [void]$rep.AppendLine('')
+    [void]$rep.AppendLine($rayfireMd)
+}
 [void]$rep.AppendLine('## Изменения в unity/ после запуска (git status)')
 [void]$rep.AppendLine('')
 [void]$rep.AppendLine('Unity создаёт и нормализует файлы (.meta, packages-lock.json, ассеты URP в Assets/Kvartal/Rendering, ProjectSettings). Их стоит закоммитить: ключ -Publish сделает это в отдельную ветку.')
@@ -422,23 +754,36 @@ try {
 # ---------------------------------------------------------------- 9. публикация
 if ($Publish) {
     if (-not $git) {
-        Say 'Публикация невозможна: git не найден.' 'Red'
+        Add-Step 'Публикация' 'FAIL' 'git не найден. Отчёт сохранён локально.'
     } else {
         $branch = 'unity/first-run-' + $Stamp
-        $dest = Join-Path $RepoRoot ('docs\unity\reports\first-run-' + $Stamp)
+        $reportPath = 'docs/unity/reports/first-run-' + $Stamp
+        $dest = Join-Path $RepoRoot $reportPath
         New-Item -ItemType Directory -Force -Path $dest | Out-Null
         Copy-Item -LiteralPath (Join-Path $Out 'REPORT.md') -Destination $dest
         if (Test-Path -LiteralPath (Join-Path $Out 'BENCH.md')) { Copy-Item -LiteralPath (Join-Path $Out 'BENCH.md') -Destination $dest }
+        if (Test-Path -LiteralPath (Join-Path $Out 'RAYFIRE.md')) {
+            Copy-Item -LiteralPath (Join-Path $Out 'RAYFIRE.md') -Destination $dest
+            $rfDest = Join-Path $dest 'rayfire'
+            New-Item -ItemType Directory -Force -Path $rfDest | Out-Null
+            foreach ($f in (Get-ChildItem -Path (Join-Path $Out 'rayfire') -Include '*.json', '*.csv' -Recurse -ErrorAction SilentlyContinue)) { Copy-Item -LiteralPath $f.FullName -Destination $rfDest }
+        }
+        if ($RayFire) {
+            foreach ($lg in (Get-ChildItem -LiteralPath $spikeOut -Filter 'unity-*.log')) {
+                Get-UnityProblems $lg.FullName 200 | Set-Content -LiteralPath (Join-Path $dest ('rayfire-' + $lg.BaseName + '.problems.txt')) -Encoding UTF8
+            }
+        }
         foreach ($f in (Get-ChildItem -Path $Out -Recurse -Filter '*__Bench_*.json' -ErrorAction SilentlyContinue)) { Copy-Item -LiteralPath $f.FullName -Destination $dest }
         # урезанные логи: только строки с проблемами
         foreach ($lg in (Get-ChildItem -Path $Out -Filter 'unity-*.log')) {
             Get-UnityProblems $lg.FullName 200 | Set-Content -LiteralPath (Join-Path $dest ($lg.BaseName + '.problems.txt')) -Encoding UTF8
         }
-        & git -C $RepoRoot checkout -b $branch 2>&1 | Out-Null
-        & git -C $RepoRoot add -- 'docs/unity/reports' 'unity/Kvartal01/Assets' 'unity/Kvartal01/ProjectSettings' 'unity/Kvartal01/Packages' 'unity/Kvartal.Story' 'unity/Kvartal.Doors' 'unity/Kvartal.SoundDsp' 2>&1 | Out-Null
-        & git -C $RepoRoot commit -m "unity: отчёт первого запуска на ПК и файлы, созданные Unity ($Stamp)" 2>&1 | Out-Null
-        & git -C $RepoRoot push -u origin $branch 2>&1 | ForEach-Object { Say $_ 'Gray' }
-        Say ("Ветка отправлена: $branch. Откройте PR: https://github.com/rullina/kvartal01/pull/new/$branch") 'Cyan'
+        # Из пробы публикуем только отчёт, даже если RayFire уже импортирован в основной проект.
+        $publishPaths = @($reportPath)
+        if (-not $RayFire -and -not (Test-Path -LiteralPath (Join-Path $Project 'Assets\RayFire'))) {
+            $publishPaths += @('unity/Kvartal01/Assets', 'unity/Kvartal01/ProjectSettings', 'unity/Kvartal01/Packages', 'unity/Kvartal.Story', 'unity/Kvartal.Doors', 'unity/Kvartal.SoundDsp')
+        }
+        Publish-RunReport $branch $publishPaths
     }
 }
 

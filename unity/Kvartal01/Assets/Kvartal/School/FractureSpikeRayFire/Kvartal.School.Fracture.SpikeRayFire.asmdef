@@ -1,0 +1,24 @@
+{
+    "name": "Kvartal.School.Fracture.SpikeRayFire",
+    "rootNamespace": "Kvartal.School.Fracture.SpikeRayFire",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.School.Destruction",
+        "Kvartal.School.Destruction.Unity",
+        "Kvartal.School.Fracture",
+        "Kvartal.School.Fracture.Spike",
+        "Unity.InputSystem",
+        "RayFireAssembly"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "KVARTAL_RAYFIRE"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
