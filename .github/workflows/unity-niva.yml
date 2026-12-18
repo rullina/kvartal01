@@ -5,6 +5,7 @@ on:
     paths:
       - '.github/workflows/unity-niva.yml'
       - 'assets/vehicles/niva/niva_v2.glb'
+      - 'credits/niva-pilot.txt'
       - 'unity/Kvartal01/Assets/Kvartal/Vehicles/Drive/**'
       - 'unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/**'
       - 'unity/Kvartal01/Assets/Kvartal/Vehicles/NivaUnity/**'
@@ -52,6 +53,7 @@ jobs:
         working-directory: unity/Kvartal01/Build/NivaPilot/Win64
         run: |
           test -s NivaPilot.exe
+          test -s niva-pilot.txt
           test -s UnityPlayer.dll
           test -s NivaPilot_Data/globalgamemanagers
           test -s NivaPilot_Data/Managed/Kvartal.Vehicles.NivaPilot.dll

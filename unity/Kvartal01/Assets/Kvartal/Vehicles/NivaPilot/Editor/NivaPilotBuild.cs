@@ -9,6 +9,7 @@ using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace Kvartal.Vehicles.Pilot.Editor
@@ -24,15 +25,30 @@ namespace Kvartal.Vehicles.Pilot.Editor
         [MenuItem("Kvartal/Нива/Открыть полигон")]
         public static void Open()
         {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+            {
+                EditorUtility.DisplayDialog("Полигону Нивы нужен URP",
+                    "Выберите уровень качества с URP или отдельно выполните " +
+                    "Kvartal → Подготовить проект (URP, настройки игрока), затем снова откройте полигон.", "OK");
+                return;
+            }
+            string source = SourceGlbPath();
+            if (!File.Exists(source))
+            {
+                EditorUtility.DisplayDialog("Не найден GLB Нивы",
+                    "Откройте Unity-проект из полного клона rullina/kvartal01 с файлом assets/vehicles/niva/niva_v2.glb.", "OK");
+                return;
+            }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            CreateScene();
+            CreateScene(source);
         }
 
         public static void BuildWin64() => Build(BuildTarget.StandaloneWindows64, "Build/NivaPilot/Win64/NivaPilot.exe");
 
         static void Build(BuildTarget target, string output)
         {
-            CreateScene();
+            ProjectBootstrap.Apply("urp", false);
+            CreateScene(SourceGlbPath());
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { ScenePath },
@@ -40,17 +56,22 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 target = target,
                 options = BuildOptions.StrictMode
             };
-            Directory.CreateDirectory(Path.GetDirectoryName(output));
+            string directory = Path.GetDirectoryName(output);
+            Directory.CreateDirectory(directory);
             var result = BuildPipeline.BuildPlayer(options).summary;
             if (result.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"KV-NIVA BUILD {result.result}, errors={result.totalErrors}");
+            File.Copy(RepositoryFile("credits/niva-pilot.txt"), Path.Combine(directory, "niva-pilot.txt"), true);
             Debug.Log($"KV-NIVA BUILD PASS {target} {result.totalSize} bytes: {output}");
         }
 
-        static void CreateScene()
+        static string RepositoryFile(string relativePath) =>
+            Path.GetFullPath(Path.Combine(Application.dataPath, "../../..", relativePath));
+
+        static string SourceGlbPath() => RepositoryFile("assets/vehicles/niva/niva_v2.glb");
+
+        static void CreateScene(string source)
         {
-            ProjectBootstrap.Apply("urp", false);
-            string source = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../assets/vehicles/niva/niva_v2.glb"));
             if (!File.Exists(source)) throw new FileNotFoundException("Нужен GLB из корня rullina/kvartal01.", source);
             Directory.CreateDirectory(DirectoryPath);
             File.Copy(source, GlbPath, true);

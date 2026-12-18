@@ -2,5 +2,11 @@
     "name": "Kvartal.Vehicles.NivaPilot.Editor",
     "rootNamespace": "Kvartal.Vehicles.Pilot.Editor",
     "includePlatforms": ["Editor"],
-    "references": ["Kvartal.Bench.Editor", "Kvartal.Contracts", "Kvartal.Vehicles.NivaPilot"]
+    "references": [
+        "Kvartal.Bench.Editor",
+        "Kvartal.Contracts",
+        "Kvartal.Vehicles.NivaPilot",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ]
 }
