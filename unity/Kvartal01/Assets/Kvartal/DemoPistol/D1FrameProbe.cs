@@ -76,24 +76,31 @@ namespace Kvartal.DemoPistol
                 }
                 buffer = new Texture2D(width, height, TextureFormat.RGBA32, false);
                 Render(submit, target, buffer);
-                var png = buffer.EncodeToPNG();
-                var handsPixels = -1;
-                var pistolPixels = -1;
-                var controlPixels = -1;
+                byte[] png;
+                int handsPixels = -1, pistolPixels = -1, controlPixels = -1;
                 if (measureParts)
                 {
-                    var full = buffer.GetPixels32();
-                    // Model trees are nested: exclude the PM subtree when hiding the hand meshes.
+                    // On the first real render URP can establish its camera history and
+                    // shader state. Do not compare the cold image to hidden meshes or
+                    // encode it as the reference. Require an unchanged repeat instead.
+                    Color32[] reference = buffer.GetPixels32(), control = null;
+                    for (int attempt = 0; attempt < 6; attempt++)
+                    {
+                        Render(submit, target, buffer);
+                        control = buffer.GetPixels32();
+                        controlPixels = Difference(reference, control, null);
+                        if (controlPixels == 0) break;
+                        if (attempt < 5) reference = control;
+                    }
+                    png = buffer.EncodeToPNG(); // last FULL render, never an isolation buffer
                     var hands = view.HandsArt;
                     var pistol = view.PistolArt;
-                    Render(submit, target, buffer);
-                    var control = buffer.GetPixels32();
                     var noHands = Without(hands, pistol, submit, target, buffer);
                     var noPistol = Without(pistol, null, submit, target, buffer);
-                    handsPixels = Difference(full, noHands, control);
-                    pistolPixels = Difference(full, noPistol, control);
-                    controlPixels = Difference(full, control, null);
+                    handsPixels = Difference(control, noHands, reference);
+                    pistolPixels = Difference(control, noPistol, reference);
                 }
+                else png = buffer.EncodeToPNG();
                 Directory.CreateDirectory(Path.GetDirectoryName(output));
                 File.WriteAllBytes(output, png);
                 using (var sha = SHA256.Create())

@@ -23,7 +23,7 @@ namespace Kvartal.DemoPistol
         InputSettings previousSettings, probeSettings;
         bool wasRunningInBackground;
         bool framesPassed = true;
-        int capturedFrames;
+        int capturedFrames, sequencesInProgress;
         string evidenceDirectory;
         Mouse probeMouse;
         Keyboard probeKeyboard;
@@ -108,7 +108,9 @@ namespace Kvartal.DemoPistol
                 Vector2.SqrMagnitude(kick) > 0.00001f)
                 visibleKickFrame = Time.frameCount;
             kick = Vector2.Lerp(kick, Vector2.zero, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            int priorShots = session.Shots;
             session.TickAfterView(canUse);
+            if (runAcceptance && priorShots == 1 && session.Shots == 2) Capture("02b-discharge");
             if (resetAfterShot && session.Shots == resetThreshold)
             {
                 resetAfterShot = false;
@@ -182,12 +184,15 @@ namespace Kvartal.DemoPistol
             try
             {
                 Directory.CreateDirectory(evidenceDirectory);
-                var result = D1FrameProbe.Capture(rangeCamera, session.GetComponent<D1View>(), Path.Combine(evidenceDirectory, name), measureParts);
-                if (name == "01-hands" || name == "02-aim")
-                    framesPassed &= result.HandsPixels > 0 && result.PistolPixels > 0;
+                var view = session.GetComponent<D1View>();
+                var result = D1FrameProbe.Capture(rangeCamera, view, Path.Combine(evidenceDirectory, name), measureParts);
+                if (measureParts)
+                    framesPassed &= result.ControlPixels == 0 && result.HandsPixels > 0 && result.PistolPixels > 0;
+                if (name == "02b-discharge") framesPassed &= view.FlashVisible && view.FleckVisible && view.SlideTravel > 0f;
+                if (name == "04-reload") framesPassed &= view.MagazineTravel > 0f;
                 capturedFrames++;
                 // Log only scalar evidence; the actual PNG stays on this computer.
-                Debug.Log($"KV-D1 FRAME {name} {result.Width}x{result.Height} hands={result.HandsPixels} pistol={result.PistolPixels} control={result.ControlPixels} pipeline={result.Pipeline} via={result.RequestType} sha256={result.Sha256}");
+                Debug.Log($"KV-D1 FRAME {name} {result.Width}x{result.Height} hands={result.HandsPixels} pistol={result.PistolPixels} control={result.ControlPixels} pipeline={result.Pipeline} via={result.RequestType} shot={session.Shots} flash={view.FlashVisible} fleck={view.FleckVisible} slide={view.SlideTravel:F5} magazine={view.MagazineTravel:F5} sha256={result.Sha256}");
             }
             catch (Exception ex)
             {
@@ -198,6 +203,7 @@ namespace Kvartal.DemoPistol
 
         IEnumerator CaptureSequence(string prefix)
         {
+            sequencesInProgress++;
             float start = Time.realtimeSinceStartup;
             var manifest = new System.Text.StringBuilder("file,time_seconds\n");
             var concat = new System.Text.StringBuilder("ffconcat version 1.0\n");
@@ -217,6 +223,7 @@ namespace Kvartal.DemoPistol
                 File.WriteAllText(Path.Combine(evidenceDirectory, prefix + ".csv"), manifest.ToString());
                 File.WriteAllText(Path.Combine(evidenceDirectory, prefix + ".ffconcat"), concat.ToString());
             }
+            sequencesInProgress--;
         }
 
         IEnumerator Run()
@@ -323,7 +330,12 @@ namespace Kvartal.DemoPistol
                   session.ActiveBullets == 0 && target.Hits == 0);
             if (ReferenceEquals(Kvartal.Contracts.Services.Sfx, audioProbe))
                 Check("one cue per discharge/reload", audioProbe.Shots == shots + 1 && audioProbe.Reloads == 1);
-            if (captureEvidence || Application.isBatchMode) Check("frame evidence", framesPassed && capturedFrames >= 5);
+            if (captureEvidence || Application.isBatchMode)
+            {
+                float evidenceLimit = Time.realtimeSinceStartup + 15f;
+                while (sequencesInProgress > 0 && Time.realtimeSinceStartup < evidenceLimit) yield return null;
+                Check("frame evidence", framesPassed && capturedFrames >= 37 && sequencesInProgress == 0);
+            }
             AcceptanceResult = 1;
             Debug.Log("KV-D1 PASS");
         }

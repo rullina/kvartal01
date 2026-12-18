@@ -22,6 +22,10 @@ namespace Kvartal.DemoPistol
         public bool HasArt => art != null;
         internal GameObject HandsArt => art != null ? art.hands : null;
         internal GameObject PistolArt => art != null ? art.pistol : null;
+        internal bool FlashVisible => art != null && art.flash != null && art.flash.gameObject.activeInHierarchy;
+        internal bool FleckVisible => art != null && art.fleck != null && art.fleck.gameObject.activeInHierarchy;
+        internal float SlideTravel => art != null && art.slide != null ? Vector3.Distance(art.slide.localPosition, slideRest) : 0f;
+        internal float MagazineTravel => art != null && art.magazine != null ? Vector3.Distance(art.magazine.localPosition, magazineRest) : 0f;
         // A wiring check, not a substitute for reviewing rendered frames.
         public bool HasVisibleArt => HasArt && art.gameObject.activeInHierarchy
             && VisibleRenderer(art.hands) && VisibleRenderer(art.pistol);
