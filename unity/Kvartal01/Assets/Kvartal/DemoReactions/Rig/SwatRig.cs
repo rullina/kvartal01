@@ -167,6 +167,9 @@ namespace Kvartal.DemoReactions
             var direction = transform.rotation * Quaternion.Euler(down, -7f * (1 - aim) + swivel * 5, 0);
             var anchor = Vector3.Lerp(Profile.lowReady, Profile.shouldered, aim);
             var mount = chest.position + transform.rotation * anchor;
+            // Move the whole weapon inwards when the support hand would leave the fore-end.
+            // This happens at full stride and at the end of an upward aim.
+            mount = left.WithinReach(mount, direction);
             right.Solve(mount, direction, transform.right * .55f - transform.up);
             left.Solve(Rifle.position, Rifle.rotation, -transform.right * .55f - transform.up);
         }
@@ -194,6 +197,14 @@ namespace Kvartal.DemoReactions
                 hand = rig.Bone(key + "Hand");
                 this.wrist = wrist;
                 this.orientation = orientation;
+            }
+
+            public Vector3 WithinReach(Vector3 mount, Quaternion rotation)
+            {
+                Vector3 offset = mount + rotation * wrist - upper.position;
+                float reach = Vector3.Distance(upper.position, forearm.position)
+                    + Vector3.Distance(forearm.position, hand.position) - .002f;
+                return mount + (Vector3.ClampMagnitude(offset, reach) - offset);
             }
 
             public void Solve(Vector3 mount, Quaternion rotation, Vector3 pole)

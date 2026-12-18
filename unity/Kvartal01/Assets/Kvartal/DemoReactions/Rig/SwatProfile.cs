@@ -12,6 +12,8 @@ namespace Kvartal.DemoReactions
         public Quaternion[] bindRotations;
         public Mesh body, rifle;
         public Material[] uniform, weapon;
+        // One entry per body submesh, in mesh order. "none" excludes a surface.
+        public string[] impactSurfaces;
         public AnimationClip idle, walk, run, crouch, aim;
         public float walkStride, runStride;
 

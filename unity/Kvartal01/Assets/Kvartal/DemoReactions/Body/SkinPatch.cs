@@ -28,21 +28,12 @@ namespace Kvartal.DemoReactions
                 Bind = mesh.bindposes;
                 Bones = skin.bones;
                 World = new List<Vector3>(Rest.Length);
-                var materials = skin.sharedMaterials;
                 Faces = new int[mesh.subMeshCount][];
-                Surfaces = new string[Faces.Length];
+                if (surfaces == null || surfaces.Length != Faces.Length)
+                    throw new System.ArgumentException("D2 needs one impact surface per submesh", nameof(surfaces));
+                Surfaces = surfaces;
                 for (int i = 0; i < Faces.Length; ++i)
-                {
                     Faces[i] = mesh.GetTriangles(i);
-                    if (surfaces != null && i < surfaces.Length && !string.IsNullOrEmpty(surfaces[i]))
-                    {
-                        Surfaces[i] = surfaces[i];
-                        continue;
-                    }
-                    string name = i < materials.Length && materials[i] ? materials[i].name.ToLowerInvariant() : "";
-                    Surfaces[i] = name.Contains("helmet") || name.Contains("equipment") || name.Contains("pistol")
-                        ? "gear" : name.Contains("head") ? "skin" : name.Contains("body") ? "fabric" : "none";
-                }
             }
 
             public void Search(Mesh temp, Vector3 hit, Vector3 direction, ref Contact result)

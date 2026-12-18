@@ -10,7 +10,7 @@ namespace Kvartal.DemoReactions.Editor
 {
     // A deterministic snapshot from Source~/extract.gd. Paths here are for authoring only.
     // Unity serializes the meshes, material maps and clips into the imported profile.
-    [ScriptedImporter(1, "d2swat")]
+    [ScriptedImporter(2, "d2swat")]
     public sealed class SwatImporter : ScriptedImporter
     {
         const string Lit = "Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader";
@@ -45,6 +45,14 @@ namespace Kvartal.DemoReactions.Editor
             }
             for (int i = 0; i < count; i++) bind[i] = bind[i].inverse;
             p.body = Geometry(r, ctx, shader, bind, out p.uniform);
+            p.impactSurfaces = Array.ConvertAll(p.uniform, material => material.name switch
+            {
+                "m158_body" => "fabric",
+                "m158_head" => "skin",
+                "m158_equipment" or "m158_helmet" or "m158_pistol" => "gear",
+                "m158_opacity" => "none",
+                _ => throw new InvalidDataException("Unmapped D2 material " + material.name)
+            });
             p.rifle = Geometry(r, ctx, shader, null, out p.weapon);
             ReadMotions(r, ctx, p, paths);
             if (r.BaseStream.Position != r.BaseStream.Length)
