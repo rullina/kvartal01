@@ -1,0 +1,23 @@
+2026-12-18T12:15:55.3733332+00:00 Microsoft Windows Server 2022 Datacenter 10.0.20348
+2026-12-18T12:15:55.3993575+00:00 Player executable SHA256 281A43F39D6083EAA0F2C2CB496EE53B62B62123DD20C1F52D7A4591CF615AE1
+2026-12-18T12:15:55.4037051+00:00 Sandbox assembly SHA256 AA9231BEB499335A85F30318E17A69C552A7D5A7E14ED9AB893D55EADE412988
+2026-12-18T12:15:55.4055490+00:00 Kvartal01.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -kvSandboxCheck -logFile "D:\a\kvartal01\kvartal01\Evidence\sandbox-player.log"
+2026-12-18T12:16:25.8969999+00:00 Kvartal01.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -logFile "D:\a\kvartal01\kvartal01\Evidence\playable-player.log"
+2026-12-18T12:16:29.4598267+00:00 B: return to spawn before taking the reference frame
+2026-12-18T12:16:31.0215846+00:00 Frame 01-start.png (960x540)
+2026-12-18T12:16:31.0755616+00:00 W: walk forward
+2026-12-18T12:16:34.8463118+00:00 Frame 02-walk.png (960x540)
+2026-12-18T12:16:34.8486610+00:00 Space: jump from a standstill
+2026-12-18T12:16:35.5992399+00:00 Frame 03-jump.png (960x540)
+2026-12-18T12:16:36.6726787+00:00 Esc: pause; hold W while paused, then resume
+2026-12-18T12:16:37.5166620+00:00 Frame 03b-paused.png (960x540)
+2026-12-18T12:16:38.1775146+00:00 Right Arrow: turn towards the intact pane
+2026-12-18T12:16:39.0924669+00:00 Frame 04-intact.png (960x540)
+2026-12-18T12:16:39.2098906+00:00 Left click: break the pane and capture the airborne shards
+2026-12-18T12:16:39.8494267+00:00 Frame 05-shards.png (960x540)
+2026-12-18T12:16:43.9533342+00:00 Frame 06-broken.png (960x540)
+2026-12-18T12:16:43.9617584+00:00 B: restore the spawn, magazine and window
+2026-12-18T12:16:45.0211601+00:00 Frame 07-reset.png (960x540)
+2026-12-18T12:16:45.0231814+00:00 W and Right Arrow: approach the restored pane for a close view
+2026-12-18T12:16:49.3028890+00:00 Frame 08-restored.png (960x540)
+2026-12-18T12:16:50.2157941+00:00 Pane tint (B minus R): intact=61.6 broken=18.8 restored=61.6
