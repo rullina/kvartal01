@@ -656,6 +656,14 @@
    "draft": false,
    "merged": true,
    "head": "unity/u20-district-adapter"
+  },
+  {
+   "number": 127,
+   "title": "unity: Нива, короткий заезд и две камеры",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/niva-cameras"
   }
  ]
 }

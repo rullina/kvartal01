@@ -1,0 +1,377 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Kvartal.BenchTools;
+using Kvartal.Contracts;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+
+namespace Kvartal.Vehicles.Pilot.Editor
+{
+    public static class NivaPilotBuild
+    {
+        const string PilotPath = "Assets/Kvartal/Vehicles/NivaPilot";
+        const string DirectoryPath = PilotPath + "/Generated";
+        const string GlbPath = DirectoryPath + "/niva_v2.glb";
+        const string ScenePath = DirectoryPath + "/NivaPilot.unity";
+        static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
+
+        [MenuItem("Kvartal/Нива/Открыть полигон")]
+        public static void Open()
+        {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+            {
+                EditorUtility.DisplayDialog("Полигону Нивы нужен URP",
+                    "Выберите уровень качества с URP или отдельно выполните " +
+                    "Kvartal → Подготовить проект (URP, настройки игрока), затем снова откройте полигон.", "OK");
+                return;
+            }
+            string source = SourceGlbPath();
+            if (!File.Exists(source))
+            {
+                EditorUtility.DisplayDialog("Не найден GLB Нивы",
+                    "Откройте Unity-проект из полного клона rullina/kvartal01 с файлом assets/vehicles/niva/niva_v2.glb.", "OK");
+                return;
+            }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            CreateScene(source);
+        }
+
+        public static void BuildWin64() => Build(BuildTarget.StandaloneWindows64, "Build/NivaPilot/Win64/NivaPilot.exe");
+
+        static void Build(BuildTarget target, string output)
+        {
+            ProjectBootstrap.Apply("urp", false);
+            CreateScene(SourceGlbPath());
+            var options = new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = output,
+                target = target,
+                options = BuildOptions.StrictMode
+            };
+            string directory = Path.GetDirectoryName(output);
+            Directory.CreateDirectory(directory);
+            var result = BuildPipeline.BuildPlayer(options).summary;
+            if (result.result != BuildResult.Succeeded)
+                throw new BuildFailedException($"KV-NIVA BUILD {result.result}, errors={result.totalErrors}");
+            File.Copy(RepositoryFile("credits/niva-pilot.txt"), Path.Combine(directory, "niva-pilot.txt"), true);
+            Debug.Log($"KV-NIVA BUILD PASS {target} {result.totalSize} bytes: {output}");
+        }
+
+        static string RepositoryFile(string relativePath) =>
+            Path.GetFullPath(Path.Combine(Application.dataPath, "../../..", relativePath));
+
+        static string SourceGlbPath() => RepositoryFile("assets/vehicles/niva/niva_v2.glb");
+
+        static void CreateScene(string source)
+        {
+            if (!File.Exists(source)) throw new FileNotFoundException("Нужен GLB из корня rullina/kvartal01.", source);
+            Directory.CreateDirectory(DirectoryPath);
+            File.Copy(source, GlbPath, true);
+            AssetDatabase.ImportAsset(GlbPath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
+            AssetDatabase.Refresh();
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(GlbPath);
+            if (model == null) throw new BuildFailedException("niva_v2.glb: glTFast не создал модель.");
+
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var course = new GameObject("Полигон");
+            BuildCourse(course.transform);
+            LightCourse(course.transform);
+
+            var carObject = new GameObject("Нива");
+            carObject.transform.position = new Vector3(0f, .01f, -12f);
+            carObject.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Vehicle);
+            var body = carObject.AddComponent<Rigidbody>();
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            var collider = carObject.AddComponent<BoxCollider>();
+            collider.center = new Vector3(0f, .86f, 0f);
+            collider.size = new Vector3(1.58f, 1.18f, 3.53f);
+            var car = carObject.AddComponent<NivaPilotCar>();
+
+            var imported = (GameObject)PrefabUtility.InstantiatePrefab(model, carObject.transform);
+            // glTFast отражает X. Поворот на 180° даёт в кузове исходный X и перед по +Z.
+            imported.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            car.SetModel(imported.transform);
+            SetVehicleMaterials(imported.transform);
+            PrepareCabin(imported.transform);
+            AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .38f,
+                new Vector3(-.32f, 1.22f, -.17f), Vector3.zero).range = .95f;
+
+            var player = new GameObject("Игрок");
+            player.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Player);
+            player.transform.SetPositionAndRotation(new Vector3(-2.12f, .035f, -10.88f), Quaternion.Euler(0f, 111f, 0f));
+            var walker = player.AddComponent<CharacterController>();
+            walker.radius = .3f;
+            walker.height = 1.8f;
+            walker.center = new Vector3(0f, .9f, 0f);
+            walker.stepOffset = .3f;
+            walker.minMoveDistance = 0f;
+
+            var camera = new GameObject("Камера игрока");
+            camera.tag = "MainCamera";
+            var view = camera.AddComponent<Camera>();
+            view.farClipPlane = 180f;
+            camera.AddComponent<AudioListener>();
+
+            var session = new GameObject("Заезд Нивы");
+            var pilot = session.AddComponent<NivaPilot>();
+            pilot.Configure(car, walker, view);
+            session.AddComponent<NivaPilotSmoke>();
+            if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new BuildFailedException($"Не записалась {ScenePath}.");
+            AssetDatabase.SaveAssets();
+            Debug.Log($"KV-NIVA SCENE {ScenePath}");
+        }
+
+        static void SetVehicleMaterials(Transform imported)
+        {
+            const string shaderPath = "Packages/com.unity.cloud.gltfast/Runtime/Shader/glTF-pbrMetallicRoughness.shadergraph";
+            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
+            if (shader == null) throw new BuildFailedException("niva_v2.glb: недоступен glTFast PBR Shader Graph.");
+
+            var remapped = new Dictionary<Material, Material>();
+            Renderer[] renderers = imported.GetComponentsInChildren<Renderer>(true);
+            bool hasGlass = false;
+            foreach (Renderer renderer in renderers)
+            {
+                Material[] materials = renderer.sharedMaterials;
+                for (int index = 0; index < materials.Length; index++)
+                {
+                    Material source = materials[index];
+                    if (source == null || !source.HasProperty("baseColorTexture") || source.GetTexture("baseColorTexture") == null)
+                        throw new BuildFailedException($"niva_v2.glb: не импортирована текстура {renderer.name}.");
+                    if (!remapped.TryGetValue(source, out Material material))
+                    {
+                        material = MakeVehicleMaterial(source, shader);
+                        remapped.Add(source, material);
+                        hasGlass |= source.name == "niva_glass";
+                    }
+                    materials[index] = material;
+                }
+                renderer.sharedMaterials = materials;
+            }
+            if (!hasGlass) throw new BuildFailedException("niva_v2.glb: не импортировано стекло.");
+            Debug.Log($"KV-NIVA MODEL renderers={renderers.Length} materials={remapped.Count} shader={shader.name}");
+        }
+
+        static Material MakeVehicleMaterial(Material source, Shader shader)
+        {
+            // Импортёр может выбрать Built-in в пакетном редакторе. У обоих шейдеров glTFast
+            // общие свойства PBR. Копируем текстуры и факторы и явно задаём состояния URP.
+            const string baseColor = "baseColorFactor";
+            Material material = MaterialAsset(source.name, shader, Color.white);
+            material.CopyMatchingPropertiesFromMaterial(source);
+            bool glass = source.name == "niva_glass";
+            bool masked = source.name == "niva_needle";
+            material.SetFloat("_Cull", (float)CullMode.Off);
+            material.SetFloat("_AlphaClip", masked ? 1f : 0f);
+            material.SetFloat("alphaCutoff", masked ? .5f : 0f);
+            material.SetFloat("_Surface", glass ? 1f : 0f);
+            material.SetFloat("_SrcBlend", (float)(glass ? BlendMode.SrcAlpha : BlendMode.One));
+            material.SetFloat("_DstBlend", (float)(glass ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
+            material.SetFloat("_AlphaDstBlend", (float)(glass ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
+            material.SetFloat("_ZWrite", glass ? 0f : 1f);
+            material.SetOverrideTag("RenderType", glass ? "Transparent" : masked ? "TransparentCutout" : "Opaque");
+            SetKeyword(material, "_ALPHATEST_ON", masked);
+            SetKeyword(material, "_SURFACE_TYPE_TRANSPARENT", glass);
+            SetKeyword(material, "_OCCLUSION", source.GetTexture("occlusionTexture") != null);
+            SetKeyword(material, "_EMISSIVE", masked);
+            material.SetShaderPassEnabled("DepthOnly", !glass);
+            material.SetShaderPassEnabled("ShadowCaster", !glass);
+            material.renderQueue = (int)(glass ? RenderQueue.Transparent : masked ? RenderQueue.AlphaTest : RenderQueue.Geometry);
+            if (glass)
+            {
+                Color tint = source.GetColor(baseColor);
+                tint.a *= .54f;
+                material.SetColor(baseColor, tint);
+            }
+            if (masked) material.SetColor("emissiveFactor", new Color(.78f, .11f, .025f));
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static void SetKeyword(Material material, string keyword, bool enabled)
+        {
+            if (enabled) material.EnableKeyword(keyword);
+            else material.DisableKeyword(keyword);
+        }
+
+        static void PrepareCabin(Transform imported)
+        {
+            Transform[] nodes = imported.GetComponentsInChildren<Transform>(true);
+            foreach (string detail in new[] { "WheelFL", "WheelRL", "WheelFR", "WheelRR", "SteeringWheel" })
+                if (Array.Find(nodes, node => node.name == detail) == null) throw new BuildFailedException($"niva_v2.glb: нет {detail}.");
+
+            Shader dialShader = AssetDatabase.LoadAssetAtPath<Shader>(PilotPath + "/NivaInstruments.shader");
+            if (dialShader == null) throw new BuildFailedException("Недоступен шейдер приборов Нивы.");
+            Material pointer = MaterialAsset("Стрелка", dialShader, new Color(1f, .25f, .10f));
+            Vector3 normal = imported.parent.TransformDirection(new Vector3(0f, .342f, -.94f).normalized);
+            AddDial("DialRpm", "GaugeNeedle1", nodes, pointer, normal);
+            AddDial("DialSpeed", "GaugeNeedle2", nodes, pointer, normal);
+        }
+
+        static void AddDial(string name, string pivotName, Transform[] nodes, Material pointer, Vector3 faceNormal)
+        {
+            Transform pivot = Array.Find(nodes, node => node.name == pivotName);
+            if (pivot == null) throw new BuildFailedException($"Не найдена ось прибора {name}.");
+
+            Material plate = MaterialAsset(name, pointer.shader, new Color(.94f, .98f, .68f));
+            plate.SetTexture("_BaseMap", DialMask(name));
+            EditorUtility.SetDirty(plate);
+
+            // Перед исходной осью есть ещё слой штатной панели (~2,3 мм).
+            // Шкала и стрелка должны лежать перед ним в порядке от панели к глазам.
+            Vector3 center = pivot.position;
+            Quaternion rotation = Quaternion.LookRotation(-faceNormal, Vector3.up);
+            pivot.position = center + faceNormal * .008f;
+            InstrumentQuad(name, pivot.parent, plate, center + faceNormal * .0055f, rotation, new Vector2(.074f, .074f));
+            // В исходной альфа-текстуре только круг у оси. Продлеваем его указателем.
+            Vector3 needleCenter = pivot.position + rotation * Vector3.up * .014f;
+            InstrumentQuad(name + " · стрелка", pivot, pointer, needleCenter, rotation, new Vector2(.0026f, .029f));
+        }
+
+        static Texture2D DialMask(string name)
+        {
+            string path = $"{DirectoryPath}/{name}.asset";
+            Texture2D mask = AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            bool create = mask == null;
+            if (create) mask = new Texture2D(2, 2, TextureFormat.RGBA32, true, true) { name = name };
+            if (!ImageConversion.LoadImage(mask, File.ReadAllBytes($"{PilotPath}/Textures/{name}.png")))
+                throw new BuildFailedException($"Не загружен рисунок прибора {name}.");
+
+            Color32[] pixels = mask.GetPixels32();
+            int marks = 0;
+            for (int index = 0; index < pixels.Length; index++)
+            {
+                Color32 pixel = pixels[index];
+                float ink = Mathf.InverseLerp(55f, 210f, Mathf.Min(pixel.r, pixel.g));
+                if (pixel.a >= 128 && ink > .9f) marks++;
+                byte alpha = pixel.a < 128 ? (byte)0 : (byte)Mathf.RoundToInt(Mathf.Lerp(64f, 255f, ink));
+                pixels[index] = new Color32(255, 255, 255, alpha);
+            }
+            if (marks < 100) throw new BuildFailedException($"Маска прибора {name} лишилась делений.");
+
+            mask.SetPixels32(pixels);
+            mask.wrapMode = TextureWrapMode.Clamp;
+            mask.filterMode = FilterMode.Trilinear;
+            mask.Apply();
+            if (create) AssetDatabase.CreateAsset(mask, path);
+            else EditorUtility.SetDirty(mask);
+            Debug.Log($"KV-NIVA DIAL {name} marks={marks}");
+            return mask;
+        }
+
+        static void InstrumentQuad(string name, Transform parent, Material material, Vector3 center, Quaternion rotation, Vector2 size)
+        {
+            var item = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            item.name = name;
+            item.transform.SetParent(parent, false);
+            item.transform.SetPositionAndRotation(center, rotation);
+            item.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var renderer = item.GetComponent<Renderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            UnityEngine.Object.DestroyImmediate(item.GetComponent<Collider>());
+        }
+
+        static void BuildCourse(Transform root)
+        {
+            Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+            if (lit == null) throw new BuildFailedException("Полигон: недоступен URP Lit.");
+            Material asphalt = MaterialAsset("Асфальт", lit, new Color(.23f, .24f, .25f));
+            Material grass = MaterialAsset("Трава", lit, new Color(.34f, .43f, .29f));
+            Material markings = MaterialAsset("Разметка", lit, new Color(.89f, .87f, .73f));
+            Material curb = MaterialAsset("Бетон", lit, new Color(.52f, .51f, .47f));
+            Material cones = MaterialAsset("Оранжевый", lit, new Color(.94f, .39f, .14f));
+
+            Box("Газон", root, grass, new Vector3(0f, -.33f, 15f), new Vector3(148f, .5f, 180f), true);
+            Box("Асфальт", root, asphalt, new Vector3(0f, -.1f, 15f), new Vector3(22f, .2f, 68f), true);
+            Box("Левый бордюр", root, curb, new Vector3(-10.95f, .06f, 15f), new Vector3(.28f, .12f, 68f), true);
+            Box("Правый бордюр", root, curb, new Vector3(10.95f, .06f, 15f), new Vector3(.28f, .12f, 68f), true);
+            for (int i = 0; i < 10; i++)
+            {
+                float z = -13f + i * 6f;
+                Box("Пунктир", root, markings, new Vector3(2.1f, .009f, z), new Vector3(.13f, .012f, 2.9f), false);
+                Box("Ориентир слева", root, cones, new Vector3(-4.25f, .23f, z + 2.5f), new Vector3(.23f, .46f, .23f), false);
+            }
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Box("Край полосы", root, markings, new Vector3(side * 9.4f, .009f, 15f), new Vector3(.12f, .012f, 64f), false);
+                Box("Парковочное место", root, markings, new Vector3(side * 1.34f, .009f, -12f), new Vector3(.08f, .012f, 4.55f), false);
+            }
+            for (int i = 0; i < 6; i++)
+            {
+                float z = -10f + i * 11f;
+                Box("Стойка ограждения", root, curb, new Vector3(11.7f, .48f, z), new Vector3(.16f, .96f, .16f), true);
+            }
+            Box("Ограждение", root, curb, new Vector3(11.7f, .66f, 17.5f), new Vector3(.12f, .18f, 55f), true);
+        }
+
+        static void LightCourse(Transform root)
+        {
+            Shader skyShader = Shader.Find("Skybox/Procedural");
+            if (skyShader == null) throw new BuildFailedException("Полигон: недоступен Skybox/Procedural.");
+            Material sky = MaterialAsset("Небо", skyShader, Color.white);
+            sky.SetColor("_SkyTint", new Color(.53f, .66f, .78f));
+            sky.SetColor("_GroundColor", new Color(.49f, .51f, .43f));
+            EditorUtility.SetDirty(sky);
+            RenderSettings.skybox = sky;
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(.73f, .78f, .85f);
+            RenderSettings.ambientEquatorColor = new Color(.47f, .53f, .60f);
+            RenderSettings.ambientGroundColor = new Color(.35f, .37f, .32f);
+
+            Light sun = AddLight("Солнце", root, LightType.Directional, new Color(1f, .92f, .80f), 1.35f,
+                Vector3.zero, new Vector3(46f, -43f, 0f));
+            sun.shadows = LightShadows.Soft;
+            RenderSettings.sun = sun;
+        }
+
+        static Material MaterialAsset(string name, Shader shader, Color color)
+        {
+            string path = $"{DirectoryPath}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(shader) { name = name };
+                AssetDatabase.CreateAsset(material, path);
+            }
+            material.shader = shader;
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .18f);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static void Box(string name, Transform root, Material material, Vector3 position, Vector3 size, bool solid)
+        {
+            GameObject item = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            item.name = name;
+            item.layer = WorldLayer;
+            item.transform.SetParent(root, false);
+            item.transform.localPosition = position;
+            item.transform.localScale = size;
+            item.GetComponent<Renderer>().sharedMaterial = material;
+            if (!solid) UnityEngine.Object.DestroyImmediate(item.GetComponent<Collider>());
+        }
+
+        static Light AddLight(string name, Transform root, LightType type, Color color, float intensity, Vector3 position, Vector3 euler)
+        {
+            var light = new GameObject(name).AddComponent<Light>();
+            light.transform.SetParent(root, false);
+            light.transform.localPosition = position;
+            light.transform.localEulerAngles = euler;
+            light.type = type;
+            light.color = color;
+            light.intensity = intensity;
+            return light;
+        }
+    }
+}

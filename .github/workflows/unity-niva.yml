@@ -1,0 +1,112 @@
+name: Unity · Нива
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/unity-niva.yml'
+      - 'assets/vehicles/niva/niva_v2.glb'
+      - 'credits/niva-pilot.txt'
+      - 'unity/Kvartal01/Assets/Kvartal/Vehicles/Drive/**'
+      - 'unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/**'
+      - 'unity/Kvartal01/Assets/Kvartal/Vehicles/NivaUnity/**'
+      - 'unity/Kvartal01/Packages/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-niva-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Сборка полигона Win64
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      sha: ${{ steps.source.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        id: source
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+          lfs: true
+      - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+          buildMethod: Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildWin64
+          buildName: NivaPilot
+          allowDirtyBuild: true
+          versioning: None
+      - name: Проверить файлы полигона
+        working-directory: unity/Kvartal01/Build/NivaPilot/Win64
+        run: |
+          test -s NivaPilot.exe
+          test -s niva-pilot.txt
+          test -s UnityPlayer.dll
+          test -s NivaPilot_Data/globalgamemanagers
+          test -s NivaPilot_Data/Managed/Kvartal.Vehicles.NivaPilot.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: niva-win64-${{ steps.source.outputs.commit }}
+          path: |
+            unity/Kvartal01/Build/NivaPilot/Win64/
+            !unity/Kvartal01/Build/NivaPilot/Win64/*_BurstDebugInformation_DoNotShip*/
+            !unity/Kvartal01/Build/NivaPilot/Win64/*_BackUpThisFolder_ButDontShipItWithYourGame*/
+          if-no-files-found: error
+          retention-days: 14
+
+  drive:
+    name: Заезд и кадры на Windows
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: niva-win64-${{ needs.build.outputs.sha }}
+          path: niva-player
+      - name: Запустить заезд
+        shell: pwsh
+        env:
+          NIVAPILOT_SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          $report = (New-Item -ItemType Directory -Path niva-report).FullName
+          $player = (Resolve-Path niva-player/NivaPilot.exe).Path
+          $log = Join-Path $report player.log
+          $playerArgs = @('-nivaCheck', "`"$report`"", '-nivaRevision', $env:NIVAPILOT_SHA,
+            '-force-d3d11', '-force-driver-type-warp', '-screen-fullscreen', '0',
+            '-screen-width', '1280', '-screen-height', '720', '-logFile', "`"$log`"")
+          $run = Start-Process -FilePath $player -ArgumentList $playerArgs -PassThru
+          if (!$run.WaitForExit(180000)) {
+            $run.Kill($true)
+            throw 'Unity player timed out.'
+          }
+          if (Test-Path $log) {
+            Select-String -LiteralPath $log -SimpleMatch 'KV-NIVA ' | ForEach-Object { Write-Host $_.Line }
+          }
+          $pass = "KV-NIVA PASS sha=$env:NIVAPILOT_SHA "
+          if ($run.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -SimpleMatch $pass -Quiet)) {
+            throw "Unity player failed with exit code $($run.ExitCode)."
+          }
+          foreach ($frame in 'exterior.png', 'cabin.png') {
+            if (!(Test-Path -LiteralPath (Join-Path $report $frame))) { throw "Missing frame $frame" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: niva-frames-${{ needs.build.outputs.sha }}
+          path: niva-report/
+          if-no-files-found: warn
+          retention-days: 14

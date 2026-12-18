@@ -23,3 +23,5 @@
 | Мотор, колёса, удары и механика | [Записи, авторы и лицензии](sound.md#машины) | Фрагменты полевых записей в `audio/cars/`. Выбор по телеметрии и импульсам контакта. |
 
 При отборе по карточкам проверены [Niva 1600, marcteuber](https://sketchfab.com/3d-models/lada-niva-1600-2121-f6f344ba44464afcaecd6e73ac59f50b) (CC BY, более ранняя версия), [2121 tuning, Uragan27](https://sketchfab.com/3d-models/lada-niva-2121-tuning-75389b8a92be4c26a8f5ddd466180c98) (CC BY, тюнинг), [скан bendich](https://sketchfab.com/3d-models/niva-vaz-2121-4ac105ff8b0d46db81297fbf31bc2fab) (CC BY-NC-SA, не подтверждено разделение деталей) и варианты [гоночных петель](https://opengameart.org/content/racing-car-engine-sound-loops) и [запуска мотора](https://opengameart.org/content/car-engine-start-up-02) (CC0). Их содержимое не импортировалось.
+
+Для [пилота Unity I-03/I-06](../docs/unity/niva-pilot.md) конверсия glTFast выполняется в редакторе из того же GLB. Настроены прозрачность стекла и свет в салоне. Шкалы тахометра и спидометра для этого пилота нарисованы для `rullina/kvartal01`.
