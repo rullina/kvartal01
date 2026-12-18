@@ -22,6 +22,8 @@ namespace Kvartal.Core.Player.Adapter
         public const float RungVolumeDb = -6f;
 
         public PlayerAdapter player;
+        // Optional scene-local footstep output; the normal game keeps the existing Sfx service.
+        public Action<string, float> LocalFootstepOutput { get; set; }
         private readonly FootstepsMix mix = new FootstepsMix();
         private GodotRandom random = new GodotRandom((ulong)Environment.TickCount);
         private int worldMask;
@@ -55,7 +57,8 @@ namespace Kvartal.Core.Player.Adapter
         {
             string clip = mix.Clip(GroundKind(), random);
             float db = (float)FootstepsMix.VolumeDb(running, player.Locomotion.Crouch, player.Locomotion.Prone);
-            Services.Sfx.Play(clip, db);
+            if (LocalFootstepOutput != null) LocalFootstepOutput(clip, db);
+            else Services.Sfx.Play(clip, db);
         }
 
         private void OnLanded() => Services.Sfx.Play("land", LandVolumeDb);
