@@ -1,0 +1,149 @@
+using System;
+using Kvartal.Contracts;
+using Kvartal.Core.Ballistics;
+using Kvartal.Weapons;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Kvartal.DemoPistol
+{
+    [DisallowMultipleComponent]
+    public sealed class D1Session : MonoBehaviour, IWeaponUser, IBulletWorld
+    {
+        public bool DiagnosticTrace;
+        public event Action<Vector2> CameraKick; // additive local Euler X,Y degrees; retained by the camera owner
+        public event Action<BulletHitInfo> HitLanded;
+        public int SegmentCount { get; private set; }
+        public int HitLandedCount { get; private set; }
+        public int Magazine => loop?.Weapon.Ammo.Mag ?? 0;
+        public int Reserve => loop?.Weapon.Ammo.Reserve ?? 0;
+        public int ActiveBullets => loop?.Simulation.Shots.Count ?? 0;
+        public int Shots => loop?.Shots ?? 0;
+        public bool IsReloading => loop != null && loop.Weapon.Ammo.Reloading;
+        public bool IsAiming => loop != null && loop.Aiming;
+        readonly UnityBulletWorld world = new UnityBulletWorld();
+        readonly Collider[] overlaps = new Collider[16];
+        D1Loop loop;
+        Camera view;
+        D1View art;
+        D1Impact surfaceEffects;
+        float baseFov;
+        int lastTick = -1;
+        double pitch, yaw;
+        float zoom;
+        bool ownsFov;
+
+        public void Bind(Camera camera, Transform playerRoot, LayerMask mask)
+        {
+            if (camera == null || playerRoot == null) throw new ArgumentNullException("Bind requires a camera and the observer collision root");
+            if (camera != view) { RestoreView(); view = camera; baseFov = view.fieldOfView; }
+            world.playerRoot = playerRoot; world.mask = mask;
+            if (loop == null)
+            {
+                art = GetComponent<D1View>() ?? gameObject.AddComponent<D1View>();
+                surfaceEffects = GetComponent<D1Impact>() ?? gameObject.AddComponent<D1Impact>();
+                loop = new D1Loop(this, new SystemRandomSource());
+                loop.Shot += OnShot;
+                loop.Reload += () => Services.Sfx.Play("metal", -18f);
+                loop.Simulation.SurfaceImpact += surfaceEffects.Show;
+                loop.Simulation.HitLanded += OnHit;
+            }
+            art.Bind(camera);
+        }
+
+        void OnShot(string kind)
+        {
+            art.Flash();
+            Services.Sfx.Shot(UnityAxes.ToCore(view.transform.position), kind);
+            CameraKick?.Invoke(new Vector2(-(float)pitch * Mathf.Rad2Deg, -(float)yaw * Mathf.Rad2Deg));
+            pitch = yaw = 0;
+        }
+
+        void OnHit(BulletHitInfo info)
+        {
+            HitLandedCount++;
+            HitLanded?.Invoke(info); // diagnostics/listeners only: no marker drawn in normal play
+        }
+
+        // Call once, from the end of the camera owner's frame after it installs the view.
+        public void TickAfterView(bool canUseWeapon)
+        {
+            if (!isActiveAndEnabled || loop == null || view == null || lastTick == Time.frameCount) return;
+            lastTick = Time.frameCount;
+            var m = Mouse.current;
+            var key = Keyboard.current?.rKey;
+            bool left = m != null && m.leftButton.isPressed;
+            bool right = m != null && m.rightButton.isPressed;
+            bool fire = m != null && m.leftButton.wasPressedThisFrame;
+            bool reload = key != null && key.wasPressedThisFrame;
+            if (canUseWeapon && !loop.Enabled) baseFov = view.fieldOfView;
+            loop.Frame(canUseWeapon, left, right, key != null && key.isPressed, fire, reload,
+                       !canUseWeapon || !fire || OriginClear(), Time.deltaTime);
+            if (!canUseWeapon) { RestoreView(); return; }
+            zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, Time.deltaTime * 7f);
+            float reload01 = IsReloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1f;
+            view.fieldOfView = Mathf.Max(1f, baseFov - 10f * zoom);
+            ownsFov = true;
+            art.Present(true, IsAiming, reload01, Time.deltaTime);
+        }
+
+        bool OriginClear()
+        {
+            // Rays cannot see a collider they start inside. Veto only an overlapping origin;
+            // subsequent travel and the nearest contact belong exclusively to the fixed step.
+            int n = Physics.OverlapSphereNonAlloc(view.transform.position, .015f, overlaps,
+                                                   world.mask, QueryTriggerInteraction.Collide);
+            if (n == overlaps.Length) return false;
+            for (int i = 0; i < n; i++)
+                if (!overlaps[i].transform.IsChildOf(world.playerRoot)) return false;
+            return true;
+        }
+
+        void FixedUpdate()
+        {
+            if (loop != null) loop.Step(Time.fixedDeltaTime, this);
+        }
+
+        public void ResetSession()
+        {
+            RestoreView();
+            loop?.Reset();
+            pitch = yaw = 0;
+            SegmentCount = HitLandedCount = 0;
+            surfaceEffects?.ClearMarks();
+        }
+
+        void RestoreView()
+        {
+            if (view != null && ownsFov) view.fieldOfView = baseFov;
+            ownsFov = false;
+            zoom = 0;
+            if (art != null) art.Present(false, false, -1, 0);
+        }
+
+        void OnDisable()
+        {
+            loop?.Frame(false, false, false, false, false, false, true, 0);
+            RestoreView();
+        }
+
+        bool IBulletWorld.TryGetPlayerPosition(out Vec3 position) => world.TryGetPlayerPosition(out position);
+        bool IBulletWorld.Raycast(Vec3 from, Vec3 to, bool excludePlayer, out RayHit hit)
+        {
+            bool landed = world.Raycast(from, to, excludePlayer, out hit);
+            SegmentCount++;
+            if (DiagnosticTrace)
+                Debug.Log($"KV-D1 segment={SegmentCount} from={from} to={(landed ? hit.Position : to)} hit={landed}");
+            return landed;
+        }
+        double IWeaponUser.Crouch => 0;
+        double IWeaponUser.Zoom => zoom;
+        bool IWeaponUser.Held => false;
+        double IWeaponUser.Pitch { get => pitch; set => pitch = value; }
+        double IWeaponUser.Yaw { get => yaw; set => yaw = value; }
+        Vec3 IWeaponUser.CamPosition => UnityAxes.ToCore(view.transform.position);
+        Vec3 IWeaponUser.CamForward => UnityAxes.ToCore(view.transform.forward);
+        Vec3 IWeaponUser.CamRight => UnityAxes.ToCore(view.transform.right);
+        Vec3 IWeaponUser.CamUp => UnityAxes.ToCore(view.transform.up);
+    }
+}
