@@ -230,20 +230,13 @@ if (!$checkPassed) { throw "SandboxCheck failed with exit code $($check.ExitCode
 
 # Capture the interactive flag on its own, using the same player and desktop helpers.
 $demoLog = Join-Path $Out 'reaction-demo.log'
-$demoArgs = "$playerArgs -kvReactionDemo -logFile `"$demoLog`""
-Write-Trace "Kvartal01.exe $demoArgs"
-$demo = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $demoArgs -PassThru
+$unityLog = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'AppData/LocalLow/Kvartal/Kvartal01/Player.log'
+$started = Get-Date
+Write-Trace 'Kvartal01.exe -kvReactionDemo'
+$demo = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList '-kvReactionDemo' -PassThru
 try {
-    $deadline = (Get-Date).AddSeconds(35)
-    do {
-        Start-Sleep -Milliseconds 250
-        $demo.Refresh()
-        if ($demo.HasExited) { throw "Reaction demo exited with code $($demo.ExitCode)." }
-        $window = $demo.MainWindowHandle
-    } until ($window -ne [IntPtr]::Zero -or (Get-Date) -gt $deadline)
-    if ($window -eq [IntPtr]::Zero) { throw 'Reaction demo window did not appear.' }
-    [void][SandboxDesktop]::SetForegroundWindow($window)
-    Start-Sleep -Seconds 7
+    $window = Wait-ForPlayerWindow $demo
+    Start-Sleep -Seconds 4
     Save-Frame 'reaction-demo-front'
     Press-Key 0x32 180
     Start-Sleep -Milliseconds 600
@@ -252,9 +245,9 @@ try {
     Start-Sleep -Milliseconds 600
     Save-Frame 'reaction-demo-reset'
 } finally {
-    if (!$demo.HasExited) {
-        [void]$demo.CloseMainWindow()
-        if (!$demo.WaitForExit(3000)) { $demo.Kill() }
+    Close-Player $demo
+    if ((Test-Path -LiteralPath $unityLog) -and (Get-Item -LiteralPath $unityLog).LastWriteTime -ge $started) {
+        Copy-Item -LiteralPath $unityLog -Destination $demoLog
     }
 }
 if ((Get-Content -LiteralPath $demoLog -Raw) -match 'Exception:|couldn.t be loaded|referenced script .* is missing') {
