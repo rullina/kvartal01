@@ -188,10 +188,11 @@ namespace Kvartal.DemoAudio.Tests
                 }
                 void WaitForReply()
                 {
+                    audio.ResetScene();
                     for (int i = 0; i < 600 && actor.Replies == 0; ++i)
                     {
-                        audio.ResetScene();
                         TickActor();
+                        if (actor.Replies == 0 && pool.Any(source => source.clip)) audio.ResetScene();
                     }
                     Assert.AreEqual(1, actor.Replies);
                     Assert.AreEqual(lastReplyFrame, Time.frameCount);
@@ -210,7 +211,7 @@ namespace Kvartal.DemoAudio.Tests
                     for (int i = 0; i < 400; ++i)
                     {
                         cues.Clear();
-                        audio.ResetScene();
+                        if (pool.Any(source => source.clip)) audio.ResetScene();
                         TickActor();
                         foreach (var e in cues.Where(c => c.Cue == SwatCue.Step || c.Cue == SwatCue.SprintStep))
                         {
@@ -237,6 +238,10 @@ namespace Kvartal.DemoAudio.Tests
                     Reset();
                 }
 
+                // Let the native mixer drain the gait commands before sampling the combined output.
+                listener.transform.position = eye.position;
+                double settleUntil = Time.realtimeSinceStartupAsDouble + .25;
+                while (Time.realtimeSinceStartupAsDouble < settleUntil) yield return null;
                 encounter.AfterExit();
                 Fire(pane.Center, true); // Hold this real PM token in flight while the officer reaches cover.
                 Assert.AreEqual(1, loop.Simulation.Shots.Count(b => b.Source == "rifle"));
@@ -258,8 +263,18 @@ namespace Kvartal.DemoAudio.Tests
                 Assert.AreEqual(lastReplyFrame, lastBreakFrame);
                 Assert.AreEqual(1, breaks);
                 Assert.AreEqual(.52f, Assigned().Sum(s => s.volume), .0001f);
-                Debug.Log($"KV-04-05 OVERLAP frame={Time.frameCount} pm=3 metal=1 reply=1 glass=1 gain={Assigned().Sum(s => s.volume):F5}");
-                var sampler = SampleOutput(.36f, "overlap", (left, right) =>
+                float inputCeiling = Assigned().Sum(source =>
+                {
+                    var clip = source.clip;
+                    Assert.AreEqual(1, clip.channels, clip.name);
+                    var pcm = new float[clip.samples];
+                    Assert.IsTrue(clip.GetData(pcm, 0), clip.name);
+                    return source.volume * pcm.Max(sample => Mathf.Abs(sample));
+                });
+                Assert.LessOrEqual(inputCeiling, .52001f);
+                Debug.Log($"KV-04-05 OVERLAP frame={Time.frameCount} pm=3 metal=1 reply=1 glass=1 " +
+                    $"gain={Assigned().Sum(s => s.volume):F5} inputPeakBound={inputCeiling:F6}");
+                var sampler = SampleOutput(.65f, "overlap", (left, right) =>
                     Assert.Less(Mathf.Max(left, right), 1f, "Digital peak at the Listener"));
                 while (sampler.MoveNext()) yield return sampler.Current;
 
