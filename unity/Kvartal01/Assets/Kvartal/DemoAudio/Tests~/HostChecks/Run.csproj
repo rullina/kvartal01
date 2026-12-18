@@ -8,6 +8,7 @@
   <ItemGroup>
     <Compile Include="../../DemoMix.cs" />
     <Compile Include="../../PreviewSignal.cs" />
+    <Compile Include="../../Editor/LocalWave.cs" />
     <Compile Include="Program.cs" />
   </ItemGroup>
 </Project>

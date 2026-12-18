@@ -10,7 +10,8 @@ metas = [p for p in paths if p.suffix == ".meta"] + [r.with_suffix(".meta")]
 def guid(path): return re.search(r"^guid: ([\da-f]{32})$", path.read_text(), re.M)[1]
 guids = [guid(p) for p in metas]
 assert len(guids) == len(set(guids)), "duplicate GUID"
-for p in r.rglob("*.asmdef"):
+assemblies = list(r.rglob("*.asmdef"))
+for p in assemblies:
     assert json.loads(p.read_text())["name"]
 presets = r / "Presets"
 mixer_path = presets / "DemoAudio.mixer"
@@ -31,4 +32,4 @@ for field, name in (("ambienceGroup","Ambience"), ("footstepsGroup","Footsteps")
     assert "m_EffectName: Attenuation" in objects[effect]
 assert "previewWhenMissing: 1" in p
 assert (r / "../../../../../credits/sound.md").resolve().name == "sound.md"
-print(f"PASS structure: {len(guids)} unique asset/folder GUIDs; 3 asmdefs; profile and mixer GUID/fileIDs resolve; 3 routed buses + Master. Native import not run.")
+print(f"PASS structure: {len(guids)} unique asset/folder GUIDs; {len(assemblies)} asmdefs; profile and mixer GUID/fileIDs resolve; 3 routed buses + Master. Native import not run.")
