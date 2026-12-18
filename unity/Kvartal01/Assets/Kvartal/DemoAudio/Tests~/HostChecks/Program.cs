@@ -71,6 +71,7 @@ class Program
             Check(rms > .015 && peak <= 1 && (oneshot || seam < .20),
                   $"original {v}: RMS={rms:F3}, peak={peak:F3}, boundary delta={seam:F3}");
         }
+        CombatChecks.Run(Check);
         Console.WriteLine($"{count} host checks passed (pure production C#, not Unity).");
     }
 

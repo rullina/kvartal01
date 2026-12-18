@@ -110,15 +110,27 @@ namespace Kvartal.DemoAudio
 
         internal static string LocalFolder(string packageName, out string failure)
         {
+            if (string.IsNullOrEmpty(packageName))
+            {
+                failure = "folder.name";
+                return null;
+            }
+            try { return CheckedFolder(Application.streamingAssetsPath, packageName, out failure); }
+            catch (Exception e) when (ExternalFailure(e))
+            {
+                failure = "folder.streamingAssets." + e.GetType().Name;
+                return null;
+            }
+        }
+
+        internal static string CheckedFolder(string parent, string child, out string failure)
+        {
             failure = "folder.path";
             try
             {
-                string streaming = Application.streamingAssetsPath;
-                if (!IsLocalPath(streaming) || string.IsNullOrEmpty(packageName) ||
-                    packageName == "." || packageName == ".." ||
-                    packageName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
-
-                string full = Path.GetFullPath(Path.Combine(streaming.Replace('/', '\\'), packageName));
+                if (!IsLocalPath(parent) || child == null || child == "." || child == ".." ||
+                    child.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
+                string full = Path.GetFullPath(Path.Combine(parent.Replace('/', '\\'), child));
                 if (!IsLocalPath(full)) return null;
                 failure = "folder.drive";
                 var drive = GetDriveTypeW(full.Substring(0, 3));
@@ -200,14 +212,14 @@ namespace Kvartal.DemoAudio
             return null;
         }
 
-        static bool ExternalFailure(Exception e) =>
+        internal static bool ExternalFailure(Exception e) =>
             e is IOException || e is UnauthorizedAccessException || e is SecurityException ||
             e is ArgumentException || e is NotSupportedException || e is UnityException;
 #endif
     }
 
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-    internal static class WinPlayerAudio05E
+    internal static partial class WinPlayerAudio05E
     {
         const string SummaryMarker = "KV-AUDIO 05E_WIN64_PLAYER";
 
@@ -230,58 +242,71 @@ namespace Kvartal.DemoAudio
 
             string folder = PackagedAudio05E.LocalFolder("Kvartal05E", out string reason);
             if (folder == null) Debug.LogWarning("KV-AUDIO 05E_LOAD stage=" + reason);
+            cached = LoadProfile(folder, preview, OwnedClips, out string summary);
+            Debug.Log(SummaryMarker + summary);
+            if (cached) Application.quitting += Cleanup;
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-nivaCheck") >= 0)
+            {
+                RunSmokeChecks(folder, preview);
+            }
+            return cached ? cached : preview;
+        }
+
+        static DemoAudioProfile LoadProfile(string folder, DemoAudioProfile preview, AudioClip[] clips,
+                                            out string summary, bool probe = false)
+        {
             var loaded = new List<string>();
             var fallback = new List<string>();
             for (int i = 0; i < Files.Length; i++)
             {
                 if (folder != null)
                 {
-                    OwnedClips[i] = PackagedAudio05E.TryCreate(folder, Files[i], out reason);
-                    if (!OwnedClips[i])
+                    clips[i] = PackagedAudio05E.TryCreate(folder, Files[i], out string reason);
+                    if (!clips[i] && !(probe && Files[i] == "pads.wav"))
                         Debug.LogWarning("KV-AUDIO 05E_LOAD stage=" + reason + " file=" + Files[i]);
                 }
-                (OwnedClips[i] ? loaded : fallback).Add(Files[i]);
+                (clips[i] ? loaded : fallback).Add(Files[i]);
             }
 
-            if (loaded.Count == 0)
-            {
-                Debug.Log(SummaryMarker + " loaded=[] fallback=[" + string.Join(",", fallback) + "]");
-                return preview;
-            }
+            summary = " loaded=[" + string.Join(",", loaded) + "] fallback=[" + string.Join(",", fallback) + "]";
+            if (loaded.Count == 0) return null;
+            DemoAudioProfile profile = null;
             try
             {
-                cached = Object.Instantiate(preview);
-                cached.name = "05E Win64 packaged profile";
-                cached.hideFlags = HideFlags.DontSave;
-                if (OwnedClips[0]) cached.engine = OwnedClips[0];
-                if (OwnedClips[1]) cached.pavedRoad = OwnedClips[1];
-                if (OwnedClips[2]) cached.looseRoad = OwnedClips[2];
-                if (OwnedClips[3]) cached.brake = OwnedClips[3];
-                if (OwnedClips[4]) cached.grassStep = OwnedClips[4];
-                if (OwnedClips[5]) cached.gravelStep = OwnedClips[5];
-                Application.quitting += Cleanup;
-                Debug.Log(SummaryMarker + " loaded=[" + string.Join(",", loaded) + "] fallback=[" +
-                    string.Join(",", fallback) + "]");
-                return cached;
+                profile = Object.Instantiate(preview);
+                profile.name = "05E Win64 packaged profile";
+                profile.hideFlags = HideFlags.DontSave;
+                if (clips[0]) profile.engine = clips[0];
+                if (clips[1]) profile.pavedRoad = clips[1];
+                if (clips[2]) profile.looseRoad = clips[2];
+                if (clips[3]) profile.brake = clips[3];
+                if (clips[4]) profile.grassStep = clips[4];
+                if (clips[5]) profile.gravelStep = clips[5];
+                return profile;
             }
             catch (UnityException e)
             {
                 Debug.LogWarning("KV-AUDIO 05E_LOAD stage=profile." + e.GetType().Name);
-                Cleanup();
-                Debug.LogWarning(SummaryMarker + " loaded=[] fallback=[" + string.Join(",", Files) + "]");
-                return preview;
+                Release(profile, clips);
+                summary = " loaded=[] fallback=[" + string.Join(",", Files) + "]";
+                return null;
             }
         }
 
         static void Cleanup()
         {
             Application.quitting -= Cleanup;
-            if (cached) Object.Destroy(cached);
+            Release(cached, OwnedClips);
             cached = null;
-            for (int i = 0; i < OwnedClips.Length; i++)
+        }
+
+        static void Release(DemoAudioProfile profile, AudioClip[] clips)
+        {
+            if (profile) Object.Destroy(profile);
+            for (int i = 0; i < clips.Length; i++)
             {
-                if (OwnedClips[i]) Object.Destroy(OwnedClips[i]);
-                OwnedClips[i] = null;
+                if (clips[i]) Object.Destroy(clips[i]);
+                clips[i] = null;
             }
         }
     }

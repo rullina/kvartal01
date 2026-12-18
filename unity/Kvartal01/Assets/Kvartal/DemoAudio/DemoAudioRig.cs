@@ -12,6 +12,8 @@ namespace Kvartal.DemoAudio
         AudioSource bed, feet, motor, tyres, pads;
         GameObject emitters;
         bool cabin, brakeHeld;
+        float sceneTrim = 1f;
+        internal event System.Action PlaybackReset;
         const float BrakeAttackSeconds = .045f, BrakeReleaseSeconds = .09f;
 
         // Install on one stable scene-owned object. Never registers a process-global service.
@@ -102,7 +104,21 @@ namespace Kvartal.DemoAudio
             return generated[i];
         }
 
-        float Gain(float trim) => Mix.Unit(trim) * Mix.Unit(profile.master);
+        // Change headroom without restarting a loop, replaying a step or editing a shared asset.
+        internal void SetCombatHeadroom(bool reserved)
+        {
+            float trim = reserved ? CombatMix.CourtyardTrim : 1f;
+            if (sceneTrim == trim) return;
+            float ratio = trim / sceneTrim;
+            sceneTrim = trim;
+            if (bed) bed.volume *= ratio;
+            if (feet) feet.volume *= ratio;
+            if (motor) motor.volume *= ratio;
+            if (tyres) tyres.volume *= ratio;
+            if (pads) pads.volume *= ratio;
+        }
+
+        float Gain(float trim) => Mix.Unit(trim) * Mix.Unit(profile.master) * sceneTrim;
         float BedGain() => Mix.BedMax * Gain(profile.ambienceTrim) * (cabin ? .55f : 1f);
 
         static void StopVoice(AudioSource a)
@@ -188,6 +204,7 @@ namespace Kvartal.DemoAudio
 
         void Quiet()
         {
+            PlaybackReset?.Invoke();
             gait.Reset(); cabin = brakeHeld = false;
             StopVoice(bed); StopVoice(feet); StopVoice(motor); StopVoice(tyres); StopVoice(pads);
         }

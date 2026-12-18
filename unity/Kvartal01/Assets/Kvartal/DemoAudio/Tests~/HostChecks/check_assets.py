@@ -18,13 +18,20 @@ mixer_path = presets / "DemoAudio.mixer"
 mixer = mixer_path.read_text()
 p = (r / "Resources/Kvartal/DemoAudio/CourtyardPreview.asset").read_text()
 objects = {i:body for i, body in re.findall(r"--- !u!\d+ &(\d+)\n(.*?)(?=--- !u!|\Z)", mixer, re.S)}
-assert len(objects) == 10 # controller, root + 3 children, 4 attenuation nodes, snapshot
+assert len(objects) == 18 # controller, root + 7 children, 8 attenuation nodes, snapshot
 assert set(re.findall(r"\{fileID: (\d+)\}", mixer)) - {"0"} <= set(objects)
 assert guid(r / "DemoAudioProfile.cs.meta") in p
 mixer_guid = guid(presets / "DemoAudio.mixer.meta")
 master = objects["24300002"]
-for field, name in (("ambienceGroup","Ambience"), ("footstepsGroup","Footsteps"), ("vehicleGroup","Vehicle")):
-    lookup = re.search(rf"{field}: \{{fileID: (\d+), guid: {mixer_guid}, type: 2\}}", p)
+combat = (r / "Resources/Kvartal/DemoAudio/Combat.asset").read_text()
+assert guid(r / "CombatAudioProfile.cs.meta") in combat
+assert len(set(re.findall(r"m_GroupID: (\w+)", mixer))) == 8
+for volume in re.findall(r"m_Volume: (\w+)", mixer):
+    assert f"    {volume}: 0\n" in mixer, "default snapshot must remain unity gain"
+for field, name in (("ambienceGroup","Ambience"), ("footstepsGroup","Footsteps"), ("vehicleGroup","Vehicle"),
+                    ("gunsGroup","Guns"), ("yardGroup","YardShots"),
+                    ("impactsGroup","Impacts"), ("foleyGroup","Foley")):
+    lookup = re.search(rf"{field}: \{{fileID: (\d+), guid: {mixer_guid}, type: 2\}}", p if name in ("Ambience","Footsteps","Vehicle") else combat)
     target = lookup[1]
     assert f"m_Name: {name}\n" in objects[target]
     assert f"- {{fileID: {target}}}" in master
@@ -32,4 +39,4 @@ for field, name in (("ambienceGroup","Ambience"), ("footstepsGroup","Footsteps")
     assert "m_EffectName: Attenuation" in objects[effect]
 assert "previewWhenMissing: 1" in p
 assert (r / "../../../../../credits/sound.md").resolve().name == "sound.md"
-print(f"PASS structure: {len(guids)} unique asset/folder GUIDs; {len(assemblies)} asmdefs; profile and mixer GUID/fileIDs resolve; 3 routed buses + Master. Native import not run.")
+print(f"PASS structure: {len(guids)} unique asset/folder GUIDs; {len(assemblies)} asmdefs; profile and mixer GUID/fileIDs resolve; 7 routed buses + Master. Native import not run.")
