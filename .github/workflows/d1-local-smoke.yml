@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 90
     env:
       PROJECT: unity/Kvartal01
-      SOURCE_SHA: b33ffc06ce926800b733b1d04bc365471c3e46cc
+      SOURCE_SHA: ad810025b1d52d27e66d80f941d072fb584a40f3
       IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
     steps:
       - name: Require existing Unity licensing
@@ -129,6 +129,7 @@ jobs:
           fi
           tr -d '\r' < "$log" | grep -Fx 'KV-D1 HEALTH PASS initial=100 afterHit=75 afterVisual=75'
           tr -d '\r' < "$log" | grep -Ex 'KV-D1 OK full reset mag=8 reserve=40 shots=0 target=0 hp=100 events=0 inFlight=0'
+          tr -d '\r' < "$log" | grep -Ex 'KV-D1 OK unrelated target callback is suppressed (mag|reserve|shots|target|hp|events|inFlight)=[0-9]+( (mag|reserve|shots|target|hp|events|inFlight)=[0-9]+)*'
           tr -d '\r' < "$log" | grep -Ex 'KV-D1 OK transition preserves owner FOV (mag|reserve|shots|target|hp|events|inFlight)=[0-9]+( (mag|reserve|shots|target|hp|events|inFlight)=[0-9]+)*'
           echo "KV-D1 PASS sha=$SOURCE_SHA"
           python3 - "$build/D1Evidence" <<'PY'
