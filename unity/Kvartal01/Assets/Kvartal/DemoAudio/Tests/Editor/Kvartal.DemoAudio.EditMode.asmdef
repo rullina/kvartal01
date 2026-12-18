@@ -1,0 +1,8 @@
+{
+    "name": "Kvartal.DemoAudio.EditMode",
+    "includePlatforms": ["Editor"],
+    "references": ["Kvartal.DemoAudio"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}
