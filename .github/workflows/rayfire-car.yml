@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       build_local:
-        description: 'Собрать EXE на выделенном Windows-раннере с локальным RayFire'
+        description: 'Собрать EXE и выполнить автозаезд на выделенном Windows-раннере с локальным RayFire'
         type: boolean
         default: false
 
@@ -36,6 +36,7 @@ jobs:
         with:
           name: RayFireCar-Start
           path: |
+            ${{ runner.temp }}/car/Check-RayFireCar.cmd
             ${{ runner.temp }}/car/Start-RayFireCar.cmd
             ${{ runner.temp }}/car/Start-RayFireCar.ps1
           if-no-files-found: error
@@ -63,3 +64,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Local tracked build inputs differ from the selected SHA.' }
           & ./tools/unity-project/First-Run.ps1 -CarDemo
           exit $LASTEXITCODE
+      - name: Лёгкий контакт, четыре удара и три сброса
+        shell: powershell
+        timeout-minutes: 5
+        run: |
+          Set-Location -LiteralPath $env:KVARTAL_ROOT
+          & ./tools/unity-project/Test-CarPlayer.ps1

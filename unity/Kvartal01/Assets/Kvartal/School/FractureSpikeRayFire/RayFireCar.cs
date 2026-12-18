@@ -23,6 +23,9 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         Camera cam;
         CarCourse course;
         int pedal, steering;
+        bool checking, touched;
+        string checkFolder;
+        float checkStart;
         bool braking, crawl, restarting, reported;
         float readyAt, impactAt;
         Vector3 contact, direction;
@@ -37,6 +40,17 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             {
                 string folder = Path.GetDirectoryName(Application.dataPath);
                 log = Path.Combine(folder, "runs.log");
+                var args = Environment.GetCommandLineArgs();
+                int key = Array.IndexOf(args, "-kvCarCheck");
+                checking = key >= 0;
+                if (checking)
+                {
+                    Application.runInBackground = true;
+                    string id = Guid.ParseExact(args[key + 1], "N").ToString("N");
+                    checkFolder = Directory.CreateDirectory(Path.Combine(folder, "check-" + id)).FullName;
+                    log = Path.Combine(checkFolder, "runs.log");
+                    checkStart = Time.realtimeSinceStartup;
+                }
                 Record($"scene={gameObject.scene.name} unity={Application.unityVersion} api={SystemInfo.graphicsDeviceType}");
                 string revision = "unknown";
                 try
@@ -50,12 +64,14 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                 ready = true;
                 Record($"start sha={revision} unity={Application.unityVersion} package={version}");
                 StartCoroutine(FirstFrame());
+                if (checking) StartCoroutine(CheckDrive());
             }
             catch (Exception e)
             {
                 failure = $"Ошибка запуска ({stage})\n{e.GetType().Name}: {e.Message}";
                 Record($"startup_failed stage={stage} {e}");
                 Debug.LogException(e);
+                if (checking) Application.Quit(2);
             }
         }
 
@@ -105,6 +121,12 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         void Update()
         {
             if (restarting) return;
+            if (checking)
+            {
+                if (ready) Observe();
+                if (Time.realtimeSinceStartup - checkStart > 45) FailCheck("timeout");
+                return;
+            }
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current;
             bool reset = k != null && k.rKey.wasPressedThisFrame;
@@ -123,11 +145,109 @@ namespace Kvartal.School.Fracture.SpikeRayFire
 #endif
             if (ready) Observe();
             if (quit) Application.Quit();
-            if (!reset) return;
+            if (reset) ResetDrive();
+        }
+
+        void ResetDrive()
+        {
             restarting = true;
             Record("reset");
             // Полная перезагрузка сцены заезда убирает также объекты из очереди менеджера и старую камеру.
             SceneManager.LoadScene(0, LoadSceneMode.Single);
+        }
+
+        // Автопроверка подаёт те же команды, что клавиши. Удар остаётся физическим контактом.
+        IEnumerator CheckDrive()
+        {
+            while (Time.time < readyAt) yield return null;
+            yield return new WaitForEndOfFrame();
+            if (!cam.isActiveAndEnabled || cam.transform.position.z >= car.position.z ||
+                Mathf.Abs(car.position.z + 22f) > .05f || Velocity.sqrMagnitude > .01f ||
+                !Intact() || !SaveFrame("start"))
+            {
+                FailCheck("start");
+                yield break;
+            }
+            if (attempt == 1)
+            {
+                pedal = 1;
+                crawl = true;
+                while (!touched && run.ImpactFrame < 0) yield return null;
+                pedal = 0;
+                braking = true;
+                yield return new WaitForSeconds(.5f);
+                if (!touched || !Intact() || run.ImpactFrame >= 0)
+                {
+                    FailCheck("light contact");
+                    yield break;
+                }
+                Record("check=light_ok");
+                crawl = braking = false;
+                pedal = -1;
+                while (car.position.z > -14f) yield return null;
+                pedal = 0;
+                braking = true;
+                while (Velocity.sqrMagnitude > .01f) yield return null;
+                braking = false;
+            }
+
+            pedal = 1;
+            while (run.ImpactFrame < 0) yield return null;
+            pedal = 0;
+            while (run.BreakFrame < 0 && !reported) yield return null;
+            // Не читаем пиксели в замеряемых кадрах контакта и разрушения.
+            yield return new WaitForSeconds(.3f);
+            yield return new WaitForEndOfFrame();
+            if (run.BreakFrame < 0 || barrier.enabled || !SaveFrame("impact"))
+            {
+                FailCheck("fragments");
+                yield break;
+            }
+            while (!reported) yield return null;
+            if (run.PeakBodies <= 0 || run.ContactMs <= 0 || run.BreakMs <= 0)
+            {
+                FailCheck("metrics");
+                yield break;
+            }
+            if (attempt < 4) ResetDrive();
+            else
+            {
+                Record("check=passed");
+                Application.Quit(0);
+            }
+        }
+
+        bool Intact() => barrier.enabled && wall.Target != null &&
+            wall.Target.gameObject.activeInHierarchy && wall.CountFragments() == 0;
+
+        bool SaveFrame(string phase)
+        {
+            var image = ScreenCapture.CaptureScreenshotAsTexture();
+            if (image == null) return false;
+            try
+            {
+                File.WriteAllBytes(Path.Combine(checkFolder, $"{attempt}-{phase}.png"), image.EncodeToPNG());
+                // Центральное поле без HUD. Сплошная заливка и чёрное окно не проходят.
+                int low = 765, high = 0;
+                var pixels = image.GetPixels32();
+                for (int y = image.height / 4; y < 3 * image.height / 4; y += 8)
+                    for (int x = image.width / 4; x < 3 * image.width / 4; x += 8)
+                    {
+                        var pixel = pixels[y * image.width + x];
+                        int value = pixel.r + pixel.g + pixel.b;
+                        low = Math.Min(low, value);
+                        high = Math.Max(high, value);
+                    }
+                Record($"capture={phase} range={high - low}");
+                return high - low >= 40;
+            }
+            finally { Destroy(image); }
+        }
+
+        static void FailCheck(string reason)
+        {
+            Record("check=failed reason=" + reason);
+            Application.Quit(2);
         }
 
         static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
@@ -165,6 +285,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             float speed = Mathf.Abs(Vector3.Dot(hit.relativeVelocity, point.normal));
             if (!run.Hit(Time.frameCount, speed))
             {
+                touched = true;
                 status = $"Касание {speed:F1} м/с  ·  стена цела";
                 Record($"touch normal_mps={speed:F2}");
                 return;

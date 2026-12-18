@@ -1,4 +1,4 @@
-﻿param([string]$RayFire = 'auto', [string]$Editor = '')
+﻿param([string]$RayFire = 'auto', [string]$Editor = '', [switch]$Check)
 $ErrorActionPreference = 'Stop'
 $branch = 'unity/rayfire-car-demo'
 $target = '@REVISION@'
@@ -7,7 +7,7 @@ $root = $PSScriptRoot
 if (-not (Test-Path -LiteralPath (Join-Path $root '.git'))) { $root = Split-Path -Parent $root }
 if (-not (Test-Path -LiteralPath (Join-Path $root '.git')) -or
     -not (Test-Path -LiteralPath (Join-Path $root 'unity/Kvartal01/ProjectSettings/ProjectVersion.txt'))) {
-    throw 'Распакуйте оба файла рядом с FirstRun-Unity.cmd в рабочей папке rullina/kvartal01.'
+    throw 'Распакуйте файлы рядом с FirstRun-Unity.cmd в рабочей папке rullina/kvartal01.'
 }
 Set-Location -LiteralPath $root
 function Invoke-CheckedGit {
@@ -30,7 +30,7 @@ if ($LASTEXITCODE -ne 0) {
     Invoke-CheckedGit merge --ff-only $target
 }
 if ((Invoke-CheckedGit rev-parse HEAD) -ne $target) { throw 'Не удалось проверить SHA проекта.' }
-& git diff --quiet HEAD -- tools/unity-project/First-Run.ps1 unity/Kvartal01/Assets/Kvartal/Bench/Editor/KvartalBuild.cs unity/Kvartal01/Assets/Kvartal/School/FractureSpikeRayFire
+& git diff --quiet HEAD -- tools/unity-project/First-Run.ps1 tools/unity-project/Test-CarPlayer.ps1 unity/Kvartal01/Assets/Kvartal/Bench/Editor/KvartalBuild.cs unity/Kvartal01/Assets/Kvartal/School/FractureSpikeRayFire
 if ($LASTEXITCODE -ne 0) { throw 'В скрипте сборки или коде демки есть локальные изменения. Сборка остановлена.' }
 $dest = Join-Path $root 'unity/Kvartal01.RayFireSpike/Build/RayFireCar'
 $exe = Join-Path $dest 'RayFireCar.exe'
@@ -42,6 +42,10 @@ if ($Editor) { $opts += @('-Editor',$Editor) }
 if ($LASTEXITCODE -ne 0) { throw 'Сборка остановлена. Подробности выше. Старый EXE не запускается.' }
 if (-not (Test-Path -LiteralPath $exe) -or -not (Test-Path -LiteralPath $marker) -or
     (Get-Content -Raw -LiteralPath $marker).Trim() -ne $target) { throw 'Не удалось подтвердить EXE и SHA сборки.' }
+if ($Check) {
+    & (Join-Path $root 'tools/unity-project/Test-CarPlayer.ps1')
+    exit 0
+}
 $playerLog = Join-Path $dest 'RayFireCar-player.log'
 $session = Join-Path $dest 'runs.log'
 $from = if (Test-Path -LiteralPath $session) { (Get-Item -LiteralPath $session).Length } else { 0 }
