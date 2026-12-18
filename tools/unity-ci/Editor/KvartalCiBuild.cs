@@ -11,6 +11,13 @@ namespace Kvartal.Ci
 {
     public static class CiBuild
     {
+        // For projects without tests or build scenes, reaching this method proves import and compilation.
+        public static void Import()
+        {
+            Debug.Log("KVARTAL-CI: import OK");
+            EditorApplication.Exit(0);
+        }
+
         public static void BuildWin64()
         {
             try

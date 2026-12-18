@@ -146,7 +146,7 @@ def guard(root, strict_meta=False):
     return 1 if errors else 0
 
 
-def plan(root, changed_file=None, github_output=None):
+def plan(root, changed_file=None, github_output=None, main_only=False):
     files = tracked_files(root)
     infos = [project_info(root, files, pr) for pr in find_projects(files)]
     relevant = True
@@ -155,6 +155,13 @@ def plan(root, changed_file=None, github_output=None):
             changed = [ln.strip() for ln in f if ln.strip()]
         relevant = any(RELEVANT.match(c) for c in changed)
     include = infos if relevant else []
+    if main_only:
+        include = [p for p in include if p["path"] == "unity/Kvartal01"]
+        if not include or not include[0]["build"]:
+            print("::error::Нет основного проекта или включённых сцен для сборки Win64")
+            return 1
+    # Основной проект получает лицензию первым.
+    include = sorted(include, key=lambda p: p["path"] != "unity/Kvartal01")
     data = {"include": include}
     print(json.dumps({"relevant": relevant, "projects": infos}, ensure_ascii=False, indent=2))
     if github_output:
@@ -179,7 +186,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.cmd == "guard":
         return guard(a.root, a.strict_meta)
-    return plan(a.root, a.changed_file, a.github_output)
+    return plan(a.root, a.changed_file, a.github_output, a.main_only)
 
 
 if __name__ == "__main__":
