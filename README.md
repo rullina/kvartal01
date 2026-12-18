@@ -6,9 +6,9 @@
 
 **Для команды:** [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) (правила для ИИ) · [направления](docs/streams/README.md) · [подключение аккаунта](docs/team/SETUP.md)
 
-**Новый курс Unity (18.12.2026):** [мастер-промпт](docs/unity/MASTER-PROMPT.md) · [каталог идей и приоритетов](docs/map/ideas.md) · [интерактивный каталог](docs/map/ideas.html) · [объявление #118](https://github.com/rullina/kvartal01/issues/118). Переносим замысел и готовые ассеты, механику строим нативно.
+**Новый курс Unity (18.12.2026):** [мастер-промпт](docs/unity/MASTER-PROMPT.md) · [Замысел: идеи и решения](docs/map/ideas.md) · [Замысел (HTML)](docs/map/ideas.html) · [объявление #118](https://github.com/rullina/kvartal01/issues/118). Переносим замысел и готовые ассеты, механику строим нативно.
 
-**Историческая доска переноса на Unity:** [доска состояния и интерактивная схема](docs/unity-board.md). [Карта проекта](docs/map/kvartal01-map.html) (обновление: [docs/map/UPDATE.md](docs/map/UPDATE.md)).
+**Историческая доска переноса на Unity:** [доска состояния и интерактивная схема](docs/unity-board.md). [Атлас проекта](docs/map/kvartal01-map.html) (обновление: [docs/map/UPDATE.md](docs/map/UPDATE.md)).
 
 ## Быстрый старт
 
