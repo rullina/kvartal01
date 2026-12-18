@@ -155,7 +155,6 @@ jobs:
           projectPath: ${{ matrix.path }}
           customImage: ${{ env.IMAGE }}
           testMode: EditMode
-          coverageEnabled: false
           githubToken: ''
           artifactsPath: test-results
 
