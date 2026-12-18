@@ -1,0 +1,17 @@
+Engine audio for the Kvartal 01 Niva (provisional reference recordings,
+not an authentic VAZ-21214 recording).
+
+idle.wav, low.wav, pull.wav:
+YleArkisto — Lada 1500 Combi, 1981, engine revs (recorded in 1983).
+Source: https://freesound.org/people/YleArkisto/sounds/254221/
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+
+power.wav, redline.wav, coast.wav, overrun.wav:
+lovretta — Renault 19 C2J engine, acceleration and coasting.
+Source: https://freesound.org/people/lovretta/sounds/141240/
+License: Creative Commons CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The project versions are edited mono loops, cut, filtered, level-adjusted,
+pitch/time-adjusted and crossfaded from the above sources.

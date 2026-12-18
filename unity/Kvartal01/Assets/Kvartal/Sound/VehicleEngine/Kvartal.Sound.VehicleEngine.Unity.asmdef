@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.Sound.VehicleEngine.Unity",
+    "rootNamespace": "Kvartal.Sound.VehicleEngine",
+    "references": ["Kvartal.SoundDsp"],
+    "autoReferenced": false
+}
