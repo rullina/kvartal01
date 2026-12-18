@@ -59,10 +59,11 @@ function Wait-ForPlayerWindow([Diagnostics.Process]$Game) {
         $Game.Refresh()
         if ($Game.HasExited) { throw "Unity player exited with code $($Game.ExitCode)." }
         $handle = $Game.MainWindowHandle
-    } until ($handle -ne [IntPtr]::Zero -or (Get-Date) -gt $deadline)
-    if ($handle -eq [IntPtr]::Zero) { throw 'Unity player window did not appear.' }
-    [void][SandboxDesktop]::SetForegroundWindow($handle)
-    return $handle
+        if ($handle -eq [IntPtr]::Zero) { continue }
+        if ([SandboxDesktop]::GetForegroundWindow() -eq $handle) { return $handle }
+        [void][SandboxDesktop]::SetForegroundWindow($handle)
+    } until ((Get-Date) -ge $deadline)
+    throw 'The Unity player did not get an active desktop window.'
 }
 
 function Close-Player([Diagnostics.Process]$Game) {
