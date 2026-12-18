@@ -57,7 +57,6 @@ namespace Kvartal.DemoAudio.Tests
             try
             {
                 foreach (var other in otherListeners) other.enabled = false;
-                var listener = owner.AddComponent<AudioListener>();
                 Time.timeScale = 0;
                 AudioListener.pause = false;
                 AudioListener.volume = 1;
@@ -71,6 +70,7 @@ namespace Kvartal.DemoAudio.Tests
                     return t;
                 }
 
+                var listener = Place("Audio listener", Vector3.zero).gameObject.AddComponent<AudioListener>();
                 var origin = new Vector3(110, 30, 110);
                 Place("SwatStart", origin);
                 Place("Cover", origin + Vector3.forward * 5);
@@ -242,7 +242,9 @@ namespace Kvartal.DemoAudio.Tests
                 Assert.AreEqual(1, loop.Simulation.Shots.Count(b => b.Source == "rifle"));
                 WaitForReply();
                 Assert.AreEqual(1, loop.Simulation.Shots.Count(b => b.Source == "rifle"));
+                var centerAtFire = pane.Center;
                 listener.transform.position = eye.position;
+                Assert.AreEqual(centerAtFire, pane.Center, "Moving the listener must leave the window in the projectile path.");
                 Fire(steel.position);
                 FlushBullets();
                 Debug.Log("KV-04-05 CONTACTS " + string.Join(", ", hits.Select(h =>
