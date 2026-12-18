@@ -1,0 +1,109 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Kvartal.DemoYard.Editor
+{
+    // Merge static sections by material within each building, retaining per-building culling.
+    // The imported source meshes and their colliders are never modified or instantiated.
+    sealed class YardMesh
+    {
+        readonly YardArt art;
+        readonly List<Vector3> points = new(), normals = new();
+        readonly List<Vector2> uv = new();
+        readonly Dictionary<Material, List<int>> slots = new();
+        readonly Dictionary<string, Bounds> ranges = new();
+        public YardMesh(YardArt art) => this.art = art;
+
+        public static Vector2 Project(Vector3 p, Vector3 n)
+        {
+            if (Mathf.Abs(n.y) > .5f) return new Vector2(p.x, p.z);
+            return Mathf.Abs(n.x) > .5f ? new Vector2(p.z * n.x, p.y) : new Vector2(-p.x * n.z, p.y);
+        }
+
+        public Bounds BoundsFor(string slot) => ranges.TryGetValue(slot, out var b) ? b :
+            throw new InvalidOperationException($"DemoYard: no imported geometry for {slot}. Check the OBJ slots.");
+
+        public void Box(Material mat, Vector3 center, Vector3 size, float metres = 2.5f)
+        {
+            Add(art.Cube, 0, Matrix4x4.TRS(center, Quaternion.identity, size), mat, metres);
+        }
+
+        public void Model(string id, Vector3 position, int variant = 0)
+        {
+            var source = YardArt.Load<GameObject>($"{YardArt.Pack}assets/{id}/{id}.obj");
+            foreach (var filter in source.GetComponentsInChildren<MeshFilter>())
+            {
+                var mesh = filter.sharedMesh;
+                var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
+                var matrix = Matrix4x4.Translate(position) * filter.transform.localToWorldMatrix;
+                for (int i = 0; i < mesh.subMeshCount; ++i)
+                {
+                    string slot = materials[i].name;
+                    var finish = art.Finish(slot, variant);
+                    float tile = finish == art.Brick ? 1.6f : finish == art.Cement || finish == art.Plinth ? 2.5f : 0;
+                    Add(mesh, i, matrix, finish, tile, slot);
+                }
+            }
+        }
+
+        public void Add(Mesh source, int index, Matrix4x4 local, Material material,
+            float metres = 0, string slot = null, Func<Vector3, bool> include = null)
+        {
+            Vector3[] v = source.vertices, n = source.normals;
+            Vector2[] tex = source.uv;
+            int[] triangles = source.GetTriangles(index);
+            var transformNormals = local.inverse.transpose;
+            if (!slots.TryGetValue(material, out var dst)) slots[material] = dst = new List<int>();
+            // Use an index remap per submesh. A vertex may belong to distinct UV projections.
+            var remap = new int[v.Length];
+            for (int t = 0; t < triangles.Length; t += 3)
+            {
+                if (include != null && !include((v[triangles[t]] + v[triangles[t+1]] + v[triangles[t+2]]) / 3f)) continue;
+                for (int j = t; j < t + 3; ++j)
+                {
+                    int k = triangles[j];
+                    if (remap[k] == 0)
+                    {
+                        Vector3 p = local.MultiplyPoint3x4(v[k]);
+                        Vector3 normal = transformNormals.MultiplyVector(n[k]).normalized;
+                        points.Add(p);
+                        normals.Add(normal);
+                        uv.Add(metres > 0 ? Project(p, normal) / metres : tex[k]);
+                        remap[k] = points.Count;
+                        if (slot != null)
+                        {
+                            if (!ranges.TryGetValue(slot, out var b)) b = new Bounds(p, Vector3.zero);
+                            b.Encapsulate(p);
+                            ranges[slot] = b;
+                        }
+                    }
+                    dst.Add(remap[k] - 1);
+                }
+            }
+        }
+
+        public void Finish(Transform parent, string name)
+        {
+            var mesh = new Mesh { subMeshCount = slots.Count };
+            if (points.Count > 65535) { mesh.indexFormat = IndexFormat.UInt32; mesh.subMeshCount = slots.Count; }
+            mesh.SetVertices(points);
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, uv);
+            var materials = new Material[slots.Count];
+            int index = 0;
+            foreach (var pair in slots)
+            {
+                if (pair.Value.Count == 0) throw new InvalidOperationException("DemoYard: empty mesh " + name);
+                mesh.SetTriangles(pair.Value, index, false);
+                materials[index++] = pair.Key;
+            }
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            var node = DemoYardBuilder.Node(parent, name, Vector3.zero).gameObject;
+            node.AddComponent<MeshFilter>().sharedMesh = art.SaveBatch(mesh);
+            node.AddComponent<MeshRenderer>().sharedMaterials = materials;
+        }
+    }
+}
