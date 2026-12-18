@@ -1,9 +1,6 @@
 name: Unity · Нива
 
 on:
-  push:
-    branches:
-      - unity/niva-standalone-review-fixes
   pull_request:
     paths:
       - '.github/workflows/unity-niva.yml'
