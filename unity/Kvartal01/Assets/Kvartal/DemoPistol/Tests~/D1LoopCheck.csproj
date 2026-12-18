@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><LangVersion>9</LangVersion></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Contracts/**/*.cs"/>
+    <Compile Include="../../Core/Ballistics/**/*.cs"/>
+    <Compile Include="../../Weapons/**/*.cs"/>
+    <Compile Include="../D1Loop.cs"/>
+  </ItemGroup>
+</Project>

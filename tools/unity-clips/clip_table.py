@@ -34,6 +34,7 @@ CONSUMERS = {
     "scripts/actors/actor.gd": ("rb", "cb"),
     "scripts/weapons/body.gd": ("cb",),
     "scripts/arrival/audience.gd": ("rb",),   # внутри толпы библиотека rb называется "crowd"
+    "unity/Kvartal01/Assets/Kvartal/DemoReactions/Rig/Source~/extract.gd": ("rb", "cb"),
 }
 # Не потребители, а источники/чужие анимации: объяснение, почему они не в таблице.
 NOT_CONSUMERS = {

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1001}
+  - component: {fileID: 1002}
+  m_Layer: 8
+  m_Name: D2Window
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1001
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 952ac3f1c6bba2ea6f02c873f7ae1801, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  materials: {fileID: 4900000, guid: 90609514b7677f6d40c3dfd60f546318, type: 3}
+  glass: {fileID: 4900000, guid: a4813f863bc84c8f593c3bcc987ef6ef, type: 3}
+  furniture: {fileID: 4900000, guid: cc520174443ed81bbe78f43c23df4066, type: 3}
+  frameMaterial: {fileID: 2100000, guid: 6028164569b4fef161ce1524bb1ced10, type: 2}
+  glassMaterial: {fileID: 2100000, guid: 97938197a1cd1e2163965d9fcb3306c4, type: 2}
+  shardMaterial: {fileID: 2100000, guid: 99a7c86e46d0f3413be0aa071d76574c, type: 2}
+  debrisLimit: 24
