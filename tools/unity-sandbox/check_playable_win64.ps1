@@ -62,7 +62,6 @@ function Wait-ForPlayerWindow([Diagnostics.Process]$Game) {
     } until ($handle -ne [IntPtr]::Zero -or (Get-Date) -gt $deadline)
     if ($handle -eq [IntPtr]::Zero) { throw 'Unity player window did not appear.' }
     [void][SandboxDesktop]::SetForegroundWindow($handle)
-    Start-Sleep -Seconds 3
     return $handle
 }
 
@@ -73,7 +72,18 @@ function Close-Player([Diagnostics.Process]$Game) {
     }
 }
 
-function Save-Frame([string]$Name) {
+function Test-FrameContent([Drawing.Bitmap]$Bitmap) {
+    $colors = [Collections.Generic.HashSet[int]]::new()
+    foreach ($column in 1..5) {
+        foreach ($row in 1..5) {
+            $pixel = $Bitmap.GetPixel([int]($Bitmap.Width * $column / 6), [int]($Bitmap.Height * $row / 6))
+            [void]$colors.Add($pixel.ToArgb())
+        }
+    }
+    return $colors.Count -ge 5
+}
+
+function Save-Frame([string]$Name, [switch]$WaitForContent) {
     $rect = [SandboxDesktop+Rect]::new()
     $origin = [SandboxDesktop+Point]::new()
     if ([SandboxDesktop]::GetForegroundWindow() -ne $window -or
@@ -85,9 +95,15 @@ function Save-Frame([string]$Name) {
     $bitmap = [Drawing.Bitmap]::new($size.Width, $size.Height)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
     try {
-        $graphics.CopyFromScreen($origin.X, $origin.Y, 0, 0, $size)
+        $deadline = (Get-Date).AddSeconds(25)
+        do {
+            $graphics.CopyFromScreen($origin.X, $origin.Y, 0, 0, $size)
+            $ready = !$WaitForContent -or (Test-FrameContent $bitmap)
+            if (!$ready) { Start-Sleep -Milliseconds 500 }
+        } until ($ready -or (Get-Date) -ge $deadline)
         $bitmap.Save((Join-Path $Out "$Name.png"), [Drawing.Imaging.ImageFormat]::Png)
         Write-Trace "Frame $Name.png ($($size.Width)x$($size.Height))"
+        if (!$ready) { throw 'The player window stayed blank for 25 seconds.' }
     } finally {
         $graphics.Dispose()
         $bitmap.Dispose()
@@ -103,7 +119,7 @@ if ($LaunchOnly) {
     try {
         $window = Wait-ForPlayerWindow $game
         Write-Trace "Player window $($game.MainWindowTitle)"
-        Save-Frame '00-default-launch'
+        Save-Frame '00-default-launch' -WaitForContent
     } finally {
         Close-Player $game
         if ((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).LastWriteTime -ge $started) {
@@ -166,6 +182,7 @@ Write-Trace "Kvartal01.exe $argsForPlay"
 $game = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $argsForPlay -PassThru
 try {
     $window = Wait-ForPlayerWindow $game
+    Start-Sleep -Seconds 3
 
     Write-Trace 'B: return to spawn before taking the reference frame'
     Press-Key 0x42 150
