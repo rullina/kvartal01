@@ -8,6 +8,25 @@
 
 Последний подтверждённый чёрный экран возникал при запуске Win64 на `b604866`. Журнал фиксирует Unity 6000.3.30f1, инициализацию D3D11 и PhysX и штатное завершение. Строк запуска сцены RayFireCar в нём нет. После исправления материалов URP владелец сообщил о рабочем окне на обновлённой сборке. SHA этого локального EXE, версия RayFire и результаты контактов по журналу ещё не подтверждены. [История запусков в PR #116](https://github.com/rullina/kvartal01/pull/116)
 
+### Повтор готового эталона
+
+Владелец подтвердил, что в готовой сборке стена разрушалась. Исходная контрольная точка сохранена на `b456f2dd31692b2a695a1b7cb01d1aae9fa448de`. Для повтора без выделенного Windows-раннера нужна копия готовой папки `Build/RayFireCar` с `RayFireCar.exe`, `RayFireCar_Data`, библиотеками и `rayfire-car.txt`. На GitHub опубликованы исходники и скрипты запуска. [Контрольная ветка](https://github.com/rullina/kvartal01/tree/unity/rayfire-car-working-20261218) · [Подтверждение рабочего заезда](https://github.com/rullina/kvartal01/pull/116#issuecomment-7827356978)
+
+Сверить SHA по `rayfire-car.txt`. Команда для облачного окружения Debian с Wine 10.0 и Xvfb запускается из копии папки сборки.
+
+```sh
+check_id=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
+mkdir "check-$check_id"
+LIBGL_ALWAYS_SOFTWARE=1 timeout 210s xvfb-run -a -s '-screen 0 1280x720x24' \
+  /usr/lib/wine/wine64 ./RayFireCar.exe -kvCarCheck "$check_id" -force-d3d11 \
+  -screen-fullscreen 0 -screen-width 1280 -screen-height 720 \
+  -logFile "check-$check_id/player.log"
+```
+
+Для приёмки сверить в `check-*/runs.log` SHA и версию RayFire, `run=1 check=light_ok`, четыре строки удара с ненулевым числом тел, три сброса и `run=4 check=passed`. По кадрам начала и удара проверить, что стена видна до касания, а обломки видны после сильного удара. Повтор через Wine ожидает готовую сборку.
+
+### Запуск из исходников на ПК
+
 Для прогона на Windows распаковать три скрипта рядом с `FirstRun-Unity.cmd` в чистой рабочей копии. Архив прошёл проверку CRC и SHA-256. [Архив запуска на проверяемом SHA](https://github.com/rullina/kvartal01/actions/runs/50212514460/artifacts/17188074707)
 
 ```bat
