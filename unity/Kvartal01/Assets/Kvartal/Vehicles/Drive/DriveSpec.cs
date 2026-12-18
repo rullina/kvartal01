@@ -5,7 +5,7 @@ namespace Kvartal.Vehicles.Drive
 {
     /// <summary>
     /// Паспорт машины (порт spec.gd). СИ. Оси от проекции середины базы на дорогу, нос -Z.
-    /// Значения по умолчанию — Нива (niva.tres); <see cref="Uaz"/> — тестовая тяжёлая машина (uaz.tres).
+    /// <see cref="Niva"/> — игровая Нива (niva.tres); <see cref="Uaz"/> — тестовая тяжёлая машина (uaz.tres).
     /// </summary>
     public sealed class DriveSpec
     {
@@ -59,7 +59,7 @@ namespace Kvartal.Vehicles.Drive
         public double ToeSevere = 8.0;
         public double ToeLimitDeg = 8.0;
 
-        public static DriveSpec Niva() => new DriveSpec();
+        public static DriveSpec Niva() => new DriveSpec { ToeLimitDeg = 0.0 };
 
         public static DriveSpec Uaz() => new DriveSpec
         {

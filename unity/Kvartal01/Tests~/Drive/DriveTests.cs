@@ -73,7 +73,15 @@ namespace Kvartal.Vehicles.Drive.Tests
 
         private static void Toe(TestContext t)
         {
-            var a = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero);
+            var niva = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero);
+            foreach (int index in new[] { 0, 2 })
+            {
+                var hub = niva.Car.Wheels[index].Hub;
+                niva.Car.OnBodyContacts(new[] { Contact(hub, Vector3.UnitZ, 18000, niva) });
+                t.Check(niva.Car.Wheels[index].Toe == 0, "toe: Niva alignment unchanged after corner hit");
+            }
+
+            var a = new Rig(DriveSpec.Uaz(), new PlaneGround(), Vector3.Zero);
             var front = a.Car.Wheels[0].Hub; // левое переднее колесо
             // Центральный удар в бампер не гнёт тягу.
             a.Car.OnBodyContacts(new[] { Contact(new Vector3(0, 0.5f, -1.87f), Vector3.UnitZ, 9000, a) });
@@ -84,7 +92,7 @@ namespace Kvartal.Vehicles.Drive.Tests
             t.Check(a.Car.Wheels[0].Toe != 0 && Math.Abs(a.Car.Wheels[0].Toe) <= limit + 1e-12, "toe: corner hit bends left tie rod within limit");
             t.Check(a.Car.Wheels[2].Toe == 0 && a.Car.Wheels[1].Toe == 0 && a.Car.Wheels[3].Toe == 0, "toe: other wheels intact");
             // Слабый удар порога не достигает.
-            var weak = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero);
+            var weak = new Rig(DriveSpec.Uaz(), new PlaneGround(), Vector3.Zero);
             weak.Car.OnBodyContacts(new[] { Contact(new Vector3(front.X, front.Y + 0.1f, front.Z - 0.1f), new Vector3(0.7f, 0, 0.7f), 900, weak) });
             t.Check(weak.Car.Wheels[0].Toe == 0, "toe: light hit below threshold");
             // Звук удара: пауза 0,16 с между событиями.
