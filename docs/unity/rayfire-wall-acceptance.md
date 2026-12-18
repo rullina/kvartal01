@@ -1,6 +1,6 @@
 # Приёмка разрушаемой стены · I-07 / #109
 
-Пробный кузов использует сцену и импорт RayFire из стенда S1. SHA предыдущей проверки — `19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1`. После контрольного `b456f2d` поменялись только доска и сводка. [Стенд #111](https://github.com/rullina/kvartal01/pull/111) · [Заезд #116](https://github.com/rullina/kvartal01/pull/116) · [Сравнение коммитов](https://github.com/rullina/kvartal01/compare/b456f2dd31692b2a695a1b7cb01d1aae9fa448de...19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1)
+Приёмка стены RayFire в rullina/kvartal01 пройдена на свежей Win64-сборке `b456f2dd31692b2a695a1b7cb01d1aae9fa448de`. Пробный кузов использует сцену и импорт RayFire из стенда S1. Проверка штатной нарезки `own` проведена отдельно на `19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1`. Между этими SHA менялись только доска и сводка. [Запись приёмки в #109](https://github.com/rullina/kvartal01/issues/109#issuecomment-7839241515) · [Стенд #111](https://github.com/rullina/kvartal01/pull/111) · [Заезд #116](https://github.com/rullina/kvartal01/pull/116) · [Сравнение коммитов](https://github.com/rullina/kvartal01/compare/b456f2dd31692b2a695a1b7cb01d1aae9fa448de...19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1)
 
 ## Заезд RayFire
 
@@ -14,15 +14,15 @@
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-CarPlayer.ps1
 ```
 
-Скрипт завершился с кодом 0. Лёгкое касание при 2,00 м/с сохранило стену (`run=1 check=light_ok`). Четыре сильных удара при 14,30 / 16,80 / 16,80 / 16,80 м/с дали по 60 динамических обломков. В журнале три сброса и `run=4 check=passed`. На четырёх стартовых кадрах видна целая стена, а на четырёх кадрах после удара видны обломки. Начальные кадры заездов 2–4 подтвердили восстановление стены после сбросов.
+Скрипт завершился с кодом 0. Лёгкое касание при 2,00 м/с сохранило стену (`run=1 check=light_ok`). Четыре сильных удара при 14,30 / 16,80 / 16,80 / 16,80 м/с дали по 60 динамических обломков. Журнал содержит четыре пары кадров и три сброса. Итог — `run=4 check=passed`. По записи приёмки стартовые кадры заездов 2–4 подтвердили восстановление стены. Ниже сохранены три кадра первого удара и первого сброса.
 
 [Журнал заезда](evidence/i07-rayfire-win64-b456f2d/runs.log) · [До удара](evidence/i07-rayfire-win64-b456f2d/1-start.png) · [После удара](evidence/i07-rayfire-win64-b456f2d/1-impact.png) · [После первого сброса](evidence/i07-rayfire-win64-b456f2d/2-start.png)
 
 ### Предыдущие проверки
 
-Ручной запуск с `build_local=true` прошёл 26 тестов и проверил упаковку в Windows PowerShell. Задание `RayFireCar.exe` пропущено. В логе `LOCAL_MODE` пустой, поэтому условие для выделенного Windows-раннера не выполнено. Свежих кадров и `runs.log` заезда пока нет. [Запуск Actions](https://github.com/rullina/kvartal01/actions/runs/50212514460)
+Ручной запуск с `build_local=true` прошёл 26 тестов и проверил упаковку в Windows PowerShell. Задание `RayFireCar.exe` в том запуске пропущено при пустом `LOCAL_MODE`. Свежая Win64-приёмка прошла позднее на ПК. [Запуск Actions](https://github.com/rullina/kvartal01/actions/runs/50212514460)
 
-Последний подтверждённый чёрный экран возникал при запуске Win64 на `b604866`. Журнал фиксирует Unity 6000.3.30f1, инициализацию D3D11 и PhysX и штатное завершение. Строк запуска сцены RayFireCar в нём нет. После исправления материалов URP владелец сообщил о рабочем окне на обновлённой сборке. SHA этого локального EXE, версия RayFire и результаты контактов по журналу ещё не подтверждены. [История запусков в PR #116](https://github.com/rullina/kvartal01/pull/116)
+Чёрный экран возникал при запуске Win64 на `b604866`. Журнал того запуска фиксирует Unity 6000.3.30f1, инициализацию D3D11 и PhysX и штатное завершение до строки запуска сцены RayFireCar. Свежая сборка `b456f2d` с материалами URP и RayFire 2.13 подтвердила загрузку сцены, контакты и сбросы. [История запусков в PR #116](https://github.com/rullina/kvartal01/pull/116)
 
 ### Повтор готового эталона
 
@@ -43,10 +43,10 @@ LIBGL_ALWAYS_SOFTWARE=1 timeout 210s xvfb-run -a -s '-screen 0 1280x720x24' \
 
 ### Запуск из исходников на ПК
 
-Для прогона на Windows распаковать три скрипта рядом с `FirstRun-Unity.cmd` в чистой рабочей копии. Архив прошёл проверку CRC и SHA-256. [Архив запуска на проверяемом SHA](https://github.com/rullina/kvartal01/actions/runs/50212514460/artifacts/17188074707)
+Переключитесь на ветку `unity/rayfire-car-repro` и выполните команду из корня. Она создаёт свежую рабочую копию на `b456f2d`, вызывает штатный импорт и сборку `-CarDemo`, затем запускает автозаезд. Нужны Windows x64 с активной графической сессией, Git, Windows PowerShell, активированная Unity 6000.3.30f1 с Windows Build Support (Mono) и локальный `.unitypackage` RayFire 2 v2.13. В текущем Linux-окружении пакета и Unity Editor нет. Реальный повтор здесь ожидает это окружение на ПК. [Инструкция ветки](https://github.com/rullina/kvartal01/blob/unity/rayfire-car-repro/docs/unity/rayfire-reference-run.md)
 
-```bat
-Check-RayFireCar.cmd
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-RayFireReference.ps1 -RayFire "D:\Packages\RayFire.2.v2.13.14.Sep.2026.unitypackage"
 ```
 
 Для EXE, уже собранного из этого SHA, из корня рабочей копии можно запустить только проверку. Она сверит `rayfire-car.txt` с `HEAD`.
@@ -55,7 +55,7 @@ Check-RayFireCar.cmd
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-CarPlayer.ps1
 ```
 
-Отчёт будет в `unity\Kvartal01.RayFireSpike\Build\RayFireCar\check-*`. В `runs.log` ожидаются лёгкий контакт с целой стеной, четыре сильных удара с ненулевым числом физических тел и три сброса. Для визуальной приёмки нужны `1-start.png` и `1-impact.png` с различимыми стеной и обломками. При сбое сохранить `runs.log` и `player.log` из той же папки.
+Журнал импорта и сборки находится в `unity/Kvartal01.RayFireSpike/Logs/car-*/rayfire/` внутри рабочей копии. Результат повторного заезда сохраняется в `unity/Kvartal01.RayFireSpike/Build/RayFireCar/check-*` вместе с `player.log` и кадрами. Для визуальной сверки используйте стартовые кадры 2–4 и кадры удара 1–4.
 
 ## Штатная нарезка в Unity
 
@@ -92,4 +92,4 @@ dotnet test 'unity/Kvartal01/Tests~/DestructionUnity'
 dotnet run --project 'unity/Kvartal01/Tests~/Fracture'
 ```
 
-Прошли 26, 38 и 9 тестов соответственно. Дополнительно прошли 525 проверок `Fracture`. Приёмка контактов, визуальных обломков и сброса в RayFire остаётся открытой. [Задача #109](https://github.com/rullina/kvartal01/issues/109)
+Прошли 26, 38 и 9 тестов соответственно. Дополнительно прошли 525 проверок `Fracture`. [Задача #109](https://github.com/rullina/kvartal01/issues/109)
