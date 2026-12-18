@@ -25,12 +25,12 @@ namespace Kvartal.DemoYard.Review
             Transform car = GameObject.Find("Нива").transform;
             bool approach = false, outside = false, cabin = false, left = false;
             int walkFrames = 0;
-            var end = new WaitForEndOfFrame();
-            yield return end;
+            var frameEnd = new WaitForEndOfFrame();
+            yield return frameEnd;
             Capture("start", cam);
             while (true)
             {
-                yield return end;
+                yield return frameEnd;
                 if (!approach && walker.enabled && walker.transform.position.x > -3.4f)
                 {
                     approach = true;

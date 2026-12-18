@@ -26,7 +26,7 @@ namespace Kvartal.DemoYard.Editor
 
             var art = new YardArt(road.GetComponent<MeshFilter>().sharedMesh);
             Transform yard = Node(courtyard, "DemoYard", Vector3.zero);
-            Node(yard, "Stop", new Vector3(.90f, 0, 6.35f), 10);
+            Node(yard, "Stop", new Vector3(1.394f, 0, 6.358f), 8.93f);
             Node(yard, "FiringLine", new Vector3(-1.9f, 0, 9.1f), 93);
             Node(yard, "Target", new Vector3(2.1f, 0, 11.19f), -117.6f);
             Node(yard, "SwatStart", new Vector3(6.9f, 0, 10.15f), -97);

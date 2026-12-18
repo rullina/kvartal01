@@ -86,7 +86,7 @@ namespace Kvartal.DemoYard.Tests
                 Assert.NotNull(mat.GetTexture(slot), slot);
         }
 
-        [TestCase("Stop", 2.30f, 2.1f, 4.40f, 10)]
+        [TestCase("Stop", 2.30f, 2.1f, 4.40f, 8.93f)]
         [TestCase("FiringLine", 1.2f, 2.1f, 1.2f, 93)]
         [TestCase("Target", 1.8f, 2.55f, .34f, -117.6f)]
         [TestCase("SwatStart", 1.2f, 2.1f, 1.2f, -97)]
