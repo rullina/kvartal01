@@ -9,7 +9,7 @@ if [ -z "${UNITY_DOCKER_IMAGE:-}" ]; then
     ver=$(sed -n 's/^m_EditorVersion: *//p' "$root/$project/ProjectSettings/ProjectVersion.txt" | head -n 1)
     [ -n "$ver" ] || { echo "Нет версии Unity в $project/ProjectSettings/ProjectVersion.txt"; exit 2; }
     # Формат тега у game-ci: ubuntu-<версия>-<компонент>-<версия образа>; windows-mono умеет и импорт, и тесты, и Win64
-    UNITY_DOCKER_IMAGE="unityci/editor:ubuntu-$ver-windows-mono-3"
+    UNITY_DOCKER_IMAGE="unityci/editor:ubuntu-$ver-windows-mono-4.0.0"
 fi
 echo "Образ: $UNITY_DOCKER_IMAGE"
 mkdir -p "$root/$out"
