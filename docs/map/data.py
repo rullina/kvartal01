@@ -9,7 +9,14 @@
   after  — слито в main, проверка в Unity впереди
   future — не начато
 """
+import json
+from pathlib import Path
+from collections import Counter
+
 R = "https://github.com/rullina/kvartal01/pull/"
+ISSUE = "https://github.com/rullina/kvartal01/issues/118"
+IDEAS = json.loads((Path(__file__).parent / "ideas.json").read_text(encoding="utf-8"))
+IDEA_COUNTS = Counter(i["priority"] for i in IDEAS["ideas"])
 def pr(*nums):
     return [["PR #%d" % n, R + str(n)] for n in nums]
 
@@ -39,6 +46,7 @@ families = [
  {"id": "phys", "name": "PhysX и ткань", "tint": "#6a80b0", "rail": False},
  {"id": "tech", "name": "Техника", "tint": "#5f8fa8"},
  {"id": "story","name": "Сюжет и Ярик", "tint": "#8a7fc0"},
+ {"id": "ideas","name": "Новый курс · идеи", "tint": "#f2bc78", "rail": False},
 ]
 
 N = []
@@ -50,7 +58,7 @@ node(id="godot", fam="src", t="Игра в Godot", sub="исходный про�
      why="Рабочая версия «Квартала 01» на Godot 4.6 (Forward+, физика Jolt), сборка 32 (тег build-32). Остаётся эталоном: Unity сверяют с ней.",
      steps=["12 направлений: люди, анимации, тела, техника, школа, свет, карта, Ярик, сюжет, звук, оружие, ядро", "Windows-сборки собирает CI"])
 node(id="gemini", fam="gem", t="Разбор Gemini", sub="получены три документа", st="done", ico="folder", size="key", **{"from": ["godot"]},
-     why="Gemini разобрал исходную игру и выдал три документа. На них опирается весь перенос.")
+     why="Gemini разобрал исходную игру и выдал три документа. Это исторический справочник; новый курс — перенос замысла и готовых ассетов, не обязательный паритет.")
 node(id="doc-route", fam="gem", t="Маршрут игры", st="done", ico="route", **{"from": ["gemini"]}, a=-150, r=165, why="Как игрок проходит игру, сцена за сценой.")
 node(id="doc-sys", fam="gem", t="Карта систем", st="done", ico="systems", **{"from": ["gemini"]}, a=-108, r=165, why="Из каких систем состоит игра и как они связаны.")
 node(id="doc-check", fam="gem", t="Чек-лист переноса", st="done", ico="check", **{"from": ["gemini"]}, a=-66, r=165, why="Что переносить в Unity и в каком порядке.")
@@ -273,11 +281,26 @@ node(id="st-yar", fam="story", t="Ярик: действия", sub="U-82", st="a
 node(id="st-ep", fam="story", t="Школьный эпизод и бой", sub="U-83", st="future", ico="school", **{"from": ["st-key"]},
      why="Не начато. Сюжетные решения принимает владелец, а реплики и сцены из SCENARIO.md — черновики до утверждения.")
 
+# ---------- Новый курс: список идей владельцу ----------
+node(id="ideas-key", fam="ideas", t="Каталог идей", sub=f"{len(IDEAS['ideas'])} · решение владельца", st="next", ico="check", size="key", **{"from": ["godot"]},
+     why="Новый курс: переносим идеи и качественные готовые ассеты, а не техническую архитектуру Godot. Открой кнопку «Идеи» сверху: там карточки, фильтры, приоритеты, источники и экспорт твоих решений.",
+     steps=["P0 — видимая игра", "P1 — лицо игры", "P2 — расширение", "P3 — резерв"],
+     ok="Начальный аудит исходников и документации. Список не исчерпывающий.", no="Индивидуальные решения владельца и окончательный порядок.",
+     pr=[["Объявление #118", ISSUE]])
+for priority, title, icon, angle in [
+    ("P0", "Сначала · демка", "eye", -135), ("P1", "Лицо игры", "spring", -45),
+    ("P2", "Расширение", "layers", 45), ("P3", "Резерв", "folder", 135),
+]:
+    items = [i for i in IDEAS["ideas"] if i["priority"] == priority]
+    node(id="idea-"+priority.lower(), fam="ideas", t=priority+" · "+title, sub=f"{IDEA_COUNTS[priority]} идей · предложено", st="future",
+         ico=icon, **{"from": ["godot"]}, a=angle, r=196, why="Предложенный приоритет, не статус реализации. Подробности и решение владельца — в каталоге.",
+         steps=[i["id"]+" · "+i["title"] for i in items], no="Приоритеты ждут владельца.", pr=[["Объявление #118", ISSUE]])
+
 DATA = {
  "title": "Квартал 01 · Путь в Unity",
  "subtitle": "Сюжетный шутер от первого лица с разрушаемым окружением",
  "statuses": statuses, "families": families, "nodes": N,
  "kicker": "Дневник разработки · декабрь 2026",
- "asof": "Состояние на 17 декабря 2026 · main b38ad24",
- "footer": "Godot 4 → Unity",
+ "asof": "18 декабря 2026 · новый курс / исторические статусы сохранены",
+ "footer": "Godot: идеи и контент → Unity: нативная игра",
 }

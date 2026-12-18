@@ -2,11 +2,17 @@
 
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Состояние на 17 декабря 2026. Здесь только состояние и порядок работы, подробности по ссылкам. Правила проекта: [AGENTS.md](../AGENTS.md). Устройство Godot-игры (эталон, сборка 32): [HANDOFF.md](../HANDOFF.md).
 
+## ВНИМАНИЕ: новый курс, 18 декабря 2026
+
+[Объявление #118](https://github.com/rullina/kvartal01/issues/118) · [Мастер-промпт](unity/MASTER-PROMPT.md) · [Каталог идей](map/ideas.md) · [Каталог для просмотра в браузере](map/ideas.html).
+
+Godot — эталон игровых идей и источник готового контента, а не обязательная архитектура. Переиспользуем модели, район, текстуры, звуки, данные и пригодные результаты Unity; сложные механики строим нативно. Приоритет — красивый работающий фрагмент, реально запущенный в Win64. Старые задачи и PR сохраняются как история и кандидаты на повторное использование; паритет не является новой целью. Приоритеты и индивидуальные идеи ждут проверки владельца. Поиск ассетов — самостоятельный этап с тщательным сравнением, платность не ограничивает выбор.
+
 ## С чего начать
 
-1. Прочитай [AGENTS.md](../AGENTS.md) и этот файл, затем [docs/ROADMAP.md](ROADMAP.md).
+1. Прочитай [мастер-промпт](unity/MASTER-PROMPT.md), [AGENTS.md](../AGENTS.md) и этот файл, затем [docs/ROADMAP.md](ROADMAP.md).
 2. Актуальная таблица «задача → Godot → Unity → проверено / не проверено»: [docs/unity/status.md](unity/status.md). Её собирает скрипт `python3 tools/unity-status/build_status.py` (`--refresh-prs` обновляет снимок PR). Интерактивные доска и карта: [docs/unity-board.md](unity-board.md), [docs/map/UPDATE.md](map/UPDATE.md).
-3. Список задач и границы файлов: [docs/unity/parity-table.md](unity/parity-table.md) (раздел 7).
+3. Исторический список задач и границы файлов (справочник, не обязательный перенос): [docs/unity/parity-table.md](unity/parity-table.md) (раздел 7).
 4. Открытые задачи для передачи: issue [#14](https://github.com/rullina/kvartal01/issues/14) (журнал), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59), [#79](https://github.com/rullina/kvartal01/issues/79) (потоки Gemini).
 5. Перед стартом оставь комментарий в нужном issue, возьми свежий `main`, ветка `unity/<тема>`, один PR на задачу. После работы обнови свою запись в `docs/unity-board.html` и пересобери `status.md`.
 
