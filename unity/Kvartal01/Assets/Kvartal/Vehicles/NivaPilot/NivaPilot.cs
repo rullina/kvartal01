@@ -367,16 +367,18 @@ namespace Kvartal.Vehicles.Pilot
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             if (keys?.escapeKey.wasPressedThisFrame == true) Cursor.lockState = CursorLockMode.None;
-            else if (mouse?.leftButton.wasPressedThisFrame == true && Application.isFocused) Cursor.lockState = CursorLockMode.Locked;
-            accepted = Application.isFocused && Cursor.lockState == CursorLockMode.Locked && keys != null;
+            else if (mouse?.leftButton.wasPressedThisFrame == true && ControlContext().Focused) Cursor.lockState = CursorLockMode.Locked;
+            var (_, focused, locked) = ControlContext();
+            accepted = focused && locked && keys != null;
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(keys.dKey.isPressed, keys.aKey.isPressed), Axis(keys.wKey.isPressed, keys.sKey.isPressed));
             return new PilotInput(direction, (mouse?.delta.ReadValue() ?? Vector2.zero) * .12f, keys.spaceKey.isPressed,
                 keys.eKey.wasPressedThisFrame, keys.cKey.wasPressedThisFrame);
 #else
             if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
-            else if (Input.GetMouseButtonDown(0) && Application.isFocused) Cursor.lockState = CursorLockMode.Locked;
-            accepted = Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
+            else if (Input.GetMouseButtonDown(0) && ControlContext().Focused) Cursor.lockState = CursorLockMode.Locked;
+            var (_, focused, locked) = ControlContext();
+            accepted = focused && locked;
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)), Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S)));
             Vector2 look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2.2f;

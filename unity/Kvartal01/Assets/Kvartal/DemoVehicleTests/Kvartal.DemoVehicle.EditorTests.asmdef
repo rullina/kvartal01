@@ -3,6 +3,7 @@
     "references": [
         "Kvartal.Vehicles.NivaPilot",
         "Kvartal.Contracts",
+        "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
