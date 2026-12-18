@@ -7,12 +7,14 @@ using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Kvartal.DemoAudio.EditMode")]
+
 namespace Kvartal.DemoAudio.Editor
 {
     /// <summary>Adds only the verified 05-E recordings to a Windows CourtyardNiva build.</summary>
     public sealed class CourtyardWin64Wavs : BuildPlayerProcessor
     {
-        const string Courtyard = "CourtyardNiva";
+        const string CourtyardScenePath = "Assets/Kvartal/Vehicles/NivaPilot/Generated/CourtyardNiva.unity";
         const string PackageFolder = "Kvartal05E";
         const string Tag = "05E_WIN64";
         const string Notice = "credits/demo-audio-05-win64-NOTICE.txt";
@@ -34,14 +36,11 @@ namespace Kvartal.DemoAudio.Editor
         public override void PrepareForBuild(BuildPlayerContext context)
         {
             var options = context.BuildPlayerOptions;
-            if (options.target != BuildTarget.StandaloneWindows64 || !IncludesCourtyard(options.scenes)) return;
+            if (options.target != BuildTarget.StandaloneWindows64 ||
+                !IncludesCourtyard(options.scenes, SceneManager.GetActiveScene().path)) return;
 
-            // Unity also copies project StreamingAssets itself. A reserved path there cannot be
-            // silently skipped: user files could enter the build or collide later in Unity's copy.
-            string reserved = Path.Combine(Application.dataPath, "StreamingAssets", PackageFolder);
-            if (Directory.Exists(reserved) || File.Exists(reserved))
-                throw new BuildFailedException(Tag + ": Assets/StreamingAssets/Kvartal05E зарезервирован. " +
-                    "Переместите находящиеся там файлы за пределы StreamingAssets и повторите сборку.");
+            // Match Windows case rules even when the build host uses a case-sensitive filesystem.
+            RequireFreePackagePath(Path.Combine(Application.dataPath, "StreamingAssets"));
 
             string repository = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", ".."));
             var approved = new List<(string Source, string Name)>(Verified.Length);
@@ -95,10 +94,7 @@ namespace Kvartal.DemoAudio.Editor
         {
             try
             {
-                var file = new FileInfo(path);
-                if (!file.Exists || file.Length == 0 || file.Length > 16 * 1024 ||
-                    (file.Attributes & FileAttributes.ReparsePoint) != 0)
-                    throw new InvalidDataException();
+                CheckApprovedNotice(path);
                 context.AddAdditionalPathToStreamingAssets(path, PackageFolder + "/NOTICE.txt");
             }
             catch (ArgumentException)
@@ -106,21 +102,96 @@ namespace Kvartal.DemoAudio.Editor
                 throw new BuildFailedException(Tag + ": конфликт назначения StreamingAssets/" +
                     PackageFolder + "/NOTICE.txt.");
             }
-            catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException)
+            catch (InvalidDataException e)
+            {
+                throw new BuildFailedException(Tag + ": " + e.Message + " Восстановите " + Notice +
+                    " из репозитория. Записи без атрибуции не добавлены.");
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 throw new BuildFailedException(Tag + ": отсутствует или недоступна атрибуция " + Notice +
                     ". Записи без атрибуции не добавлены.");
             }
         }
 
-        static bool IncludesCourtyard(string[] scenes)
+        internal static void CheckApprovedNotice(string path)
         {
-            // Per 6000.3 BuildPlayerOptions.scenes, an empty list uses the open scene.
+            // SHA-256 of the reviewed credits file at ce2e06b7 after replacing CRLF with LF.
+            // Do not trim, accept a different encoding, or normalize any other text differences.
+            const string approvedSha256 = "cd069882f656bb4ad04c137444413efad6bc3523909ad4535327fa47e16e3476";
+            var attributes = File.GetAttributes(path);
+            if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
+                throw new InvalidDataException("атрибуция должна быть обычным текстовым файлом.");
+
+            byte[] bytes;
+            using (var stream = File.OpenRead(path))
+            {
+                long size = stream.Length;
+                if (size <= 0 || size > 16 * 1024)
+                    throw new InvalidDataException("неверный размер файла атрибуции.");
+                bytes = new byte[(int)size];
+                int offset = 0;
+                while (offset < bytes.Length)
+                {
+                    int count = stream.Read(bytes, offset, bytes.Length - offset);
+                    if (count == 0) throw new InvalidDataException("файл атрибуции изменился во время чтения.");
+                    offset += count;
+                }
+                if (stream.ReadByte() != -1) throw new InvalidDataException("файл атрибуции изменился во время чтения.");
+            }
+
+            var utf8 = new System.Text.UTF8Encoding(false, true);
+            string normalized;
+            try { normalized = utf8.GetString(bytes).Replace("\r\n", "\n"); }
+            catch (System.Text.DecoderFallbackException e)
+            {
+                throw new InvalidDataException("атрибуция должна быть в UTF-8.", e);
+            }
+            using (var sha = SHA256.Create())
+            {
+                string actual = BitConverter.ToString(sha.ComputeHash(utf8.GetBytes(normalized))).Replace("-", "");
+                if (!string.Equals(actual, approvedSha256, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidDataException("текст атрибуции отличается от утверждённого (SHA-256).");
+            }
+        }
+
+        internal static bool IncludesCourtyard(string[] scenes, string activeScenePath)
+        {
             if (scenes == null || scenes.Length == 0)
-                return SceneManager.GetActiveScene().name == Courtyard;
+                return string.Equals(activeScenePath, CourtyardScenePath, StringComparison.Ordinal);
             foreach (var path in scenes)
-                if (Path.GetFileNameWithoutExtension(path) == Courtyard) return true;
+                if (string.Equals(path, CourtyardScenePath, StringComparison.Ordinal)) return true;
             return false;
+        }
+
+        internal static void RequireFreePackagePath(string streamingAssets)
+        {
+            try
+            {
+                FileAttributes parent;
+                try { parent = File.GetAttributes(streamingAssets); }
+                catch (FileNotFoundException) { return; }
+                catch (DirectoryNotFoundException) { return; }
+
+                if ((parent & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
+                    throw new BuildFailedException(Tag +
+                        ": Assets/StreamingAssets должен быть обычной папкой для проверки пути упаковки.");
+
+                foreach (var path in Directory.EnumerateFileSystemEntries(streamingAssets))
+                {
+                    string name = Path.GetFileName(path);
+                    if (!string.Equals(name, PackageFolder, StringComparison.OrdinalIgnoreCase)) continue;
+                    throw new BuildFailedException(Tag + ": Assets/StreamingAssets/" + name +
+                        " конфликтует с зарезервированным путём " + PackageFolder +
+                        ". Переместите этот файл или папку и повторите сборку.");
+                }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||
+                                      e is System.Security.SecurityException)
+            {
+                throw new BuildFailedException(Tag +
+                    ": не удалось проверить Assets/StreamingAssets (" + e.GetType().Name + ").");
+            }
         }
 
         static void CheckOriginal(string source, string expected)
