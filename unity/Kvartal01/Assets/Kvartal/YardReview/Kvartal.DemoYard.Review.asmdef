@@ -1,0 +1,4 @@
+{
+    "name": "Kvartal.DemoYard.Review",
+    "references": ["Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "Kvartal.Core.Ballistics", "Kvartal.Vehicles.NivaPilot", "Kvartal.Contracts"]
+}

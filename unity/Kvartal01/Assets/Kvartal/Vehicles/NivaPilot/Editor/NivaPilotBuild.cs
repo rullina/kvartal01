@@ -153,6 +153,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var pilot = session.AddComponent<NivaPilot>();
             pilot.Configure(car, walker, view, courtyard, revision);
             session.AddComponent<NivaPilotSmoke>();
+            if (courtyard) Kvartal.DemoYard.Editor.DemoYardBuilder.Install(course.transform, carObject.transform);
             string path = courtyard ? CourtyardPath : ScenePath;
             if (!EditorSceneManager.SaveScene(scene, path)) throw new BuildFailedException($"Не записалась {path}.");
             AssetDatabase.SaveAssets();
