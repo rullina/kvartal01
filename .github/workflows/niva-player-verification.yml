@@ -51,7 +51,11 @@ jobs:
           versioning: None
       - name: Проверить файлы и записать исходные SHA
         run: |
-          cd "$PLAYER_DIR"
+          stage="$RUNNER_TEMP/kvartal-niva-player"
+          mkdir -p "$stage"
+          cp -R "$PLAYER_DIR/." "$stage/"
+          cd "$stage"
+          test -s Kvartal01.exe
           test -s UnityPlayer.dll
           test -s Kvartal01_Data/Managed/Kvartal.Sandbox.dll
           test -s Kvartal01_Data/Managed/Kvartal.Vehicles.NivaPilot.dll
@@ -62,9 +66,9 @@ jobs:
         with:
           name: Kvartal01-niva-win64-${{ env.NIVA_SHA }}
           path: |
-            ${{ env.PLAYER_DIR }}/
-            !${{ env.PLAYER_DIR }}/*_BurstDebugInformation_DoNotShip*/
-            !${{ env.PLAYER_DIR }}/*_BackUpThisFolder_ButDontShipItWithYourGame*/
+            ${{ runner.temp }}/kvartal-niva-player/
+            !${{ runner.temp }}/kvartal-niva-player/*_BurstDebugInformation_DoNotShip*/
+            !${{ runner.temp }}/kvartal-niva-player/*_BackUpThisFolder_ButDontShipItWithYourGame*/
           if-no-files-found: error
           retention-days: 14
 
