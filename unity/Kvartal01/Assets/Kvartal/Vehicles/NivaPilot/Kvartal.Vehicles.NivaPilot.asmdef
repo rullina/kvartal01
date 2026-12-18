@@ -1,0 +1,10 @@
+{
+    "name": "Kvartal.Vehicles.NivaPilot",
+    "rootNamespace": "Kvartal.Vehicles.Pilot",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.Vehicles.Drive",
+        "Kvartal.Vehicles.Niva.Unity",
+        "Unity.InputSystem"
+    ]
+}

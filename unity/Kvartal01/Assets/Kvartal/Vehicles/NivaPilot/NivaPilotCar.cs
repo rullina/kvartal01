@@ -1,0 +1,203 @@
+using System;
+using Kvartal.Contracts;
+using Kvartal.Vehicles.Drive;
+using Kvartal.Vehicles.Niva.UnityAdapters;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Mathf = UnityEngine.Mathf;
+using NumQuaternion = System.Numerics.Quaternion;
+using NumVector = System.Numerics.Vector3;
+
+namespace Kvartal.Vehicles.Pilot
+{
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class NivaPilotCar : MonoBehaviour
+    {
+        public static readonly int RoadMask = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
+
+        // Порядок ступиц тот же, что в Chassis: ЛП, ЛЗ, ПП, ПЗ.
+        static readonly string[] WheelNames = { "WheelFL", "WheelRL", "WheelFR", "WheelRR" };
+
+        [SerializeField] Transform model;
+
+        readonly Transform[] wheels = new Transform[4];
+        readonly Vector3[] hubs = new Vector3[4];
+        readonly Quaternion[] wheelRest = new Quaternion[4];
+        Chassis chassis;
+        Rigidbody body;
+        Pivot steering, tachometer, speedometer;
+        Vector2 pedals;
+        bool brake;
+
+        public float Speed => body.linearVelocity.magnitude;
+        public int Gear => chassis.Gear;
+        public int Contacts => chassis.Contacts;
+        public Vector3 DriverDoor => transform.TransformPoint(new Vector3(-.95f, .85f, .05f));
+
+        public void SetModel(Transform importedModel) => model = importedModel;
+
+        void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            var spec = DriveSpec.Niva();
+            body.mass = (float)spec.Kg;
+            body.centerOfMass = NivaAxes.ToUnity(spec.Com);
+            chassis = new Chassis(spec, new PhysXBody(body), new RoadProbe(gameObject.scene.GetPhysicsScene()));
+
+            var nodes = model.GetComponentsInChildren<Transform>(true);
+            Transform Part(string name) => Array.Find(nodes, node => node.name == name)
+                ?? throw new InvalidOperationException($"Niva GLB: отсутствует узел {name}.");
+
+            for (int index = 0; index < wheels.Length; index++)
+            {
+                Transform wheel = Part(WheelNames[index]);
+                wheel.SetParent(transform, true);
+                wheels[index] = wheel;
+                hubs[index] = wheel.localPosition;
+                wheelRest[index] = wheel.localRotation;
+            }
+
+            // Оси ротации из cabin.gd преобразованы как псевдовекторы при отражении Z.
+            steering = new Pivot(Part("SteeringWheel"), transform, new Vector3(0f, -.573f, .819f));
+            tachometer = new Pivot(Part("GaugeNeedle1"), transform, new Vector3(0f, -.342f, .940f));
+            speedometer = new Pivot(Part("GaugeNeedle2"), transform, new Vector3(0f, -.342f, .940f));
+        }
+
+        public void SetDriver(bool seated)
+        {
+            SetControls(Vector2.zero, false);
+            chassis.ChangeMode(seated ? DriveMode.Driver : DriveMode.Park);
+        }
+
+        public void SetControls(Vector2 movement, bool handbrake)
+        {
+            pedals = movement;
+            brake = handbrake;
+        }
+
+        void FixedUpdate()
+        {
+            Vector2 input = brake ? new Vector2(pedals.x, 0f) : pedals;
+            chassis.Command(Mathf.Max(input.y, 0f), Mathf.Max(-input.y, 0f), input.x, brake);
+            chassis.Step(Time.fixedDeltaTime);
+        }
+
+        void LateUpdate()
+        {
+            for (int index = 0; index < wheels.Length; index++)
+            {
+                Wheel state = chassis.Wheels[index];
+                Transform wheel = wheels[index];
+                wheel.localPosition = hubs[index] + Vector3.up * (float)state.Travel;
+                Quaternion turn = Quaternion.AngleAxis(-(float)state.Angle * Mathf.Rad2Deg, Vector3.up);
+                Quaternion roll = Quaternion.AngleAxis(-(float)state.Spin * Mathf.Rad2Deg, Vector3.right);
+                wheel.localRotation = turn * roll * wheelRest[index];
+            }
+
+            steering.Turn((float)chassis.Steer * 9.2f);
+            tachometer.Turn(GaugeAngle((float)chassis.Rpm / 6000f));
+            speedometer.Turn(GaugeAngle(Speed * 3.6f / 180f));
+        }
+
+        static float GaugeAngle(float ratio) => Mathf.Lerp(2.18f, -2.18f, Mathf.Clamp01(ratio));
+
+        readonly struct Pivot
+        {
+            readonly Transform part;
+            readonly Vector3 axis;
+            readonly Quaternion rest;
+
+            public Pivot(Transform part, Transform car, Vector3 carAxis)
+            {
+                this.part = part;
+                axis = part.InverseTransformDirection(car.TransformDirection(carAxis)).normalized;
+                rest = part.localRotation;
+            }
+
+            public void Turn(float radians) => part.localRotation = rest * Quaternion.AngleAxis(radians * Mathf.Rad2Deg, axis);
+        }
+
+        sealed class PhysXBody : IChassisBody
+        {
+            readonly Rigidbody body;
+
+            public PhysXBody(Rigidbody body) => this.body = body;
+
+            public double Mass => body.mass;
+            public NumVector Position => NivaAxes.ToGodot(body.position);
+            public NumQuaternion Rotation
+            {
+                get
+                {
+                    Quaternion q = body.rotation;
+                    return new NumQuaternion(-q.x, -q.y, q.z, q.w);
+                }
+            }
+
+            public NumVector LinearVelocity
+            {
+                get => NivaAxes.ToGodot(body.linearVelocity);
+                set => body.linearVelocity = NivaAxes.ToUnity(value);
+            }
+
+            public NumVector AngularVelocity
+            {
+                get => new NumVector(-body.angularVelocity.x, -body.angularVelocity.y, body.angularVelocity.z);
+                set => body.angularVelocity = new Vector3(-value.X, -value.Y, value.Z);
+            }
+
+            public bool Sleeping
+            {
+                get => body.IsSleeping();
+                set
+                {
+                    if (value) body.Sleep();
+                    else body.WakeUp();
+                }
+            }
+
+            public bool Frozen
+            {
+                get => body.isKinematic;
+                set
+                {
+                    if (value == body.isKinematic) return;
+                    if (value)
+                    {
+                        body.linearVelocity = Vector3.zero;
+                        body.angularVelocity = Vector3.zero;
+                    }
+                    body.isKinematic = value;
+                }
+            }
+
+            public void ApplyForce(NumVector force, NumVector offset) =>
+                body.AddForceAtPosition(NivaAxes.ToUnity(force), body.position + NivaAxes.ToUnity(offset));
+
+            public void ApplyCentralForce(NumVector force) => body.AddForce(NivaAxes.ToUnity(force));
+        }
+
+        sealed class RoadProbe : IGroundProbe
+        {
+            readonly PhysicsScene scene;
+
+            public RoadProbe(PhysicsScene scene) => this.scene = scene;
+
+            public bool Raycast(NumVector from, NumVector to, out Drive.RayHit hit)
+            {
+                Vector3 start = NivaAxes.ToUnity(from);
+                Vector3 segment = NivaAxes.ToUnity(to) - start;
+                if (scene.Raycast(start, segment.normalized, out RaycastHit result, segment.magnitude,
+                    RoadMask, QueryTriggerInteraction.Ignore))
+                {
+                    hit = new Drive.RayHit { Position = NivaAxes.ToGodot(result.point), Normal = NivaAxes.ToGodot(result.normal) };
+                    return true;
+                }
+                hit = default;
+                return false;
+            }
+
+            public int Surface(NumVector point) => 0; // Сухой полигон.
+        }
+    }
+}
