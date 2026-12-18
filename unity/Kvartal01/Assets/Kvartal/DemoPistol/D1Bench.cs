@@ -35,6 +35,7 @@ namespace Kvartal.DemoPistol
         bool resetAfterShot;
         int resetThreshold;
         int flightBeforeReset = -1;
+        public static string LastEvidenceDirectory { get; private set; }
         public static int AcceptanceResult { get; private set; }
 
         float deadline;
@@ -43,6 +44,7 @@ namespace Kvartal.DemoPistol
         void Start()
         {
             AcceptanceResult = 0;
+            LastEvidenceDirectory = null;
             standaloneCheck = !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-d1Check") >= 0;
             runAcceptance |= standaloneCheck;
             captureEvidence |= standaloneCheck && Array.IndexOf(Environment.GetCommandLineArgs(), "-d1Capture") >= 0;
@@ -71,6 +73,9 @@ namespace Kvartal.DemoPistol
                 evidenceDirectory = Application.isBatchMode
                     ? Path.Combine(Application.temporaryCachePath, "D1Evidence-" + Guid.NewGuid().ToString("N"))
                     : Path.GetFullPath(Path.Combine(Application.dataPath, Application.isEditor ? "../BenchOut/D1Evidence" : "../D1Evidence"));
+                if (!Application.isBatchMode) evidenceDirectory = Path.Combine(evidenceDirectory, Guid.NewGuid().ToString("N"));
+                LastEvidenceDirectory = evidenceDirectory;
+                Debug.Log("KV-D1 LOCAL EVIDENCE " + evidenceDirectory);
                 StartCoroutine(Run());
             }
         }

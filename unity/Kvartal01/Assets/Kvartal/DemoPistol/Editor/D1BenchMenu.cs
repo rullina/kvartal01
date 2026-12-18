@@ -59,6 +59,7 @@ namespace Kvartal.DemoPistol.Editor
             });
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 throw new InvalidOperationException("D1 range build failed: " + report.summary.result);
+            System.IO.File.Copy("Assets/Kvartal/DemoPistol/CREDITS.txt", "Build/D1Range/D1-CREDITS.txt", true);
         }
 
         public static void PrepareAcceptanceScene() => Create(true);
@@ -73,7 +74,16 @@ namespace Kvartal.DemoPistol.Editor
             if (code == 0) return;
             SessionState.SetBool(Flag, false);
             if (code == 2) Debug.LogError("KV-D1 acceptance failed or timed out.");
-            if (Application.isBatchMode) EditorApplication.Exit(code - 1);
+            if (Application.isBatchMode)
+            {
+                if (code == 1) try
+                {
+                    D1LocalVideo.Encode(D1Bench.LastEvidenceDirectory, "shot");
+                    D1LocalVideo.Encode(D1Bench.LastEvidenceDirectory, "reload");
+                }
+                catch (Exception ex) { Debug.LogError("KV-D1 video verification failed: " + ex.Message); code = 2; }
+                EditorApplication.Exit(code - 1);
+            }
             else EditorApplication.isPlaying = false;
         }
 

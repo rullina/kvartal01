@@ -22,8 +22,15 @@ namespace Kvartal.DemoPistol.Editor.Tests
             while (D1Bench.AcceptanceResult == 0 && Time.realtimeSinceStartup < limit) yield return null;
             // ExitPlayMode reloads the domain: don't rely on locals crossing it.
             SessionState.SetInt("Kvartal.D1.Tests.Result", D1Bench.AcceptanceResult);
+            SessionState.SetString("Kvartal.D1.Tests.Folder", D1Bench.LastEvidenceDirectory ?? "");
             yield return new ExitPlayMode();
             Assert.AreEqual(1, SessionState.GetInt("Kvartal.D1.Tests.Result", -1), "Inspect KV-D1 log for the first failed condition.");
+            if (Application.isBatchMode)
+            {
+                string folder = SessionState.GetString("Kvartal.D1.Tests.Folder", "");
+                D1LocalVideo.Encode(folder, "shot");
+                D1LocalVideo.Encode(folder, "reload");
+            }
         }
     }
 }
