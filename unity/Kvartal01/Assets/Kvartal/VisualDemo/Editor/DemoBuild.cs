@@ -25,40 +25,12 @@ namespace Kvartal.VisualDemo.Editor
         public static void Win64()
         {
             ProjectBootstrap.Apply("urp", false);
-            // Диагностика импорта OBJ в чистой рабочей копии раннера.
-            if (Application.isBatchMode)
-            {
-                var source = File.ReadAllText(ScenePath);
-                foreach (var model in Directory.GetFiles("Assets/Kvartal/VisualDemo/Models", "*.obj"))
-                {
-                    Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(model);
-                    if (mesh == null) throw new InvalidDataException(model);
-                    AssetDatabase.TryGetGUIDAndLocalFileIdentifier(mesh, out string guid, out long id);
-                    Debug.Log($"KV-OBJ {Path.GetFileName(model)} {guid} {id} {mesh.name} {mesh.bounds} tangent={mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent)}");
-                    source = source.Replace($"fileID: 4300000, guid: {guid}", $"fileID: {id}, guid: {guid}");
-                }
-                if (source != File.ReadAllText(ScenePath))
-                {
-                    string path = "Assets/Kvartal/VisualDemo/ImportProbe.unity";
-                    File.WriteAllText(path, source);
-                    AssetDatabase.ImportAsset(path);
-                    BuildScene(path);
-                    return;
-                }
-            }
-            BuildScene(ScenePath);
-        }
-
-        static void BuildScene(string scenePath)
-        {
-            var scene = EditorSceneManager.OpenPreviewScene(scenePath);
-            try { CheckImport(scene); }
-            finally { EditorSceneManager.ClosePreviewScene(scene); }
+            CheckImport();
 
             Directory.CreateDirectory("Build/VisualDemo");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { scenePath },
+                scenes = new[] { ScenePath },
                 locationPathName = "Build/VisualDemo/Courtyard.exe",
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None
@@ -68,29 +40,52 @@ namespace Kvartal.VisualDemo.Editor
             Debug.Log($"KV-VISUAL Win64 OK, {report.summary.totalWarnings} warnings");
         }
 
-        static void CheckImport(Scene scene)
+        public static void CheckImport()
         {
-            int count = 0;
+            var scene = EditorSceneManager.OpenPreviewScene(ScenePath);
+            try { Validate(scene); }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        static void Validate(Scene scene)
+        {
+            int count = 0, benches = 0;
+            bool camera = false, sun = false;
             foreach (var root in scene.GetRootGameObjects())
-            foreach (var renderer in root.GetComponentsInChildren<MeshRenderer>())
             {
+                if (root.TryGetComponent<CourtyardView>(out var view) && view.GetComponent<Camera>())
+                    camera = true;
+                if (root.TryGetComponent<Light>(out var light) && light.type == LightType.Directional)
+                    sun = true;
+                if (!root.TryGetComponent<MeshRenderer>(out var renderer)) continue;
                 var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
                 var mat = renderer.sharedMaterial;
                 if (!mesh || !mat || mat.shader.name != "Universal Render Pipeline/Lit")
                     throw new InvalidDataException($"KV-VISUAL {renderer.name}: mesh={mesh}, material={mat}");
-                if (mat.IsKeywordEnabled("_NORMALMAP"))
+                if (mat.name == "Bench")
+                {
+                    benches++;
+                    if (Mathf.Abs(mesh.bounds.size.x - 1.165f) > .005f || !mat.GetTexture("_OcclusionMap"))
+                        throw new InvalidDataException("KV-VISUAL: bench scale or AO");
+                }
+                if (mat.name == "Bench" || mat.name == "Brick" || mat.name == "Paving" ||
+                    mat.name == "Base" || mat.name == "Cement" || mat.name == "Pipe" || mat.name == "Bark")
                 {
                     var normal = mat.GetTexture("_BumpMap");
-                    var importer = AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(normal)) as TextureImporter;
-                    if (!mat.GetTexture("_BaseMap") || !normal || !importer ||
+                    var importer = normal ? AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(normal)) as TextureImporter : null;
+                    if (!mat.GetTexture("_BaseMap") || !importer ||
                         importer.textureType != TextureImporterType.NormalMap ||
+                        !mat.IsKeywordEnabled("_NORMALMAP") ||
+                        !mat.IsKeywordEnabled("_SMOOTHNESS_TEXTURE_ALBEDO_CHANNEL_A") ||
+                        !mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord0) ||
                         !mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent))
-                        throw new InvalidDataException("KV-VISUAL: UV/normal import failed on " + renderer.name);
+                        throw new InvalidDataException("KV-VISUAL: UV/normal/smoothness import failed on " + renderer.name);
                 }
                 Debug.Log($"KV-VISUAL {renderer.name} {mesh.vertexCount} vertices, {mesh.bounds.size} m, {mat.name}");
                 count++;
             }
-            if (count == 0) throw new InvalidDataException("KV-VISUAL: empty scene");
+            if (!camera || !sun || count != 13 || benches != 2)
+                throw new InvalidDataException($"KV-VISUAL: camera={camera}, sun={sun}, renderers={count}, benches={benches}");
         }
     }
 }

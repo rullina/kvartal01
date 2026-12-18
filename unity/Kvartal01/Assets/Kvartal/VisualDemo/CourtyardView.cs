@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -28,14 +29,35 @@ namespace Kvartal.VisualDemo
         Pose medium;
         Quaternion rotation;
         Color sunlight, sky, horizon, ground;
-        float intensity;
+        float intensity, reflection;
         bool before, capturing;
+        RenderPipelineAsset previousPipeline;
+        UniversalRenderPipelineAsset localPipeline;
+
+        void OnEnable()
+        {
+            // Сглаживаем тонкие решётки только здесь, не меняя ассет URP остальных сцен.
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
+            previousPipeline = QualitySettings.renderPipeline;
+            localPipeline = Instantiate(urp);
+            localPipeline.msaaSampleCount = 4;
+            QualitySettings.renderPipeline = localPipeline;
+        }
+
+        void OnDisable()
+        {
+            if (!localPipeline) return;
+            if (QualitySettings.renderPipeline == localPipeline)
+                QualitySettings.renderPipeline = previousPipeline;
+            Destroy(localPipeline);
+        }
 
         void Start()
         {
             medium = new Pose(transform.position, transform.rotation);
             rotation = sun.transform.rotation;
             intensity = sun.intensity;
+            reflection = RenderSettings.reflectionIntensity;
             sunlight = sun.color;
             sky = RenderSettings.ambientSkyColor;
             horizon = RenderSettings.ambientEquatorColor;
@@ -84,6 +106,7 @@ namespace Kvartal.VisualDemo
             sun.transform.rotation = before ? Quaternion.Euler(50, -30, 0) : rotation;
             sun.intensity = before ? 1f : intensity;
             sun.color = before ? new Color(1f, .95f, .84f) : sunlight;
+            RenderSettings.reflectionIntensity = before ? 0 : reflection;
             RenderSettings.ambientMode = before ? AmbientMode.Flat : AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = before ? new Color(.57f, .62f, .67f) : sky;
             RenderSettings.ambientEquatorColor = horizon;
@@ -100,6 +123,9 @@ namespace Kvartal.VisualDemo
             Directory.CreateDirectory(directory);
             // Размер снимка не зависит от рабочего стола раннера.
             var target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
+            target.antiAliasing = 4;
+            var resolved = new RenderTexture(target.width, target.height, 0, target.format);
+            Debug.Log($"KV-VISUAL reflection={RenderSettings.customReflectionTexture}, MSAA request={target.antiAliasing}");
             var frame = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             camera.targetTexture = target;
             foreach (bool close in new[] { false, true })
@@ -113,7 +139,8 @@ namespace Kvartal.VisualDemo
                     yield return new WaitForEndOfFrame();
 
                     var previous = RenderTexture.active;
-                    RenderTexture.active = target;
+                    Graphics.Blit(target, resolved);
+                    RenderTexture.active = resolved;
                     frame.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
                     RenderTexture.active = previous;
                     string name = (close ? "close" : "medium") + (baseline ? "-before" : "-after");
@@ -128,6 +155,8 @@ namespace Kvartal.VisualDemo
                 }
             }
             camera.targetTexture = null;
+            resolved.Release();
+            Destroy(resolved);
             target.Release();
             Destroy(target);
             Destroy(frame);
