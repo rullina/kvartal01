@@ -50,15 +50,45 @@ namespace Kvartal.DemoPistol.Editor
             Create(false);
             if (PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone) != ScriptingImplementation.Mono2x)
                 throw new InvalidOperationException("Set up the requested Win64 Mono toolchain; D1 does not change player settings.");
-            using var renderScope = new PipelineScope(EnsurePipeline());
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                scenes = new[] { ScenePath },
-                locationPathName = "Build/D1Range/D1Range.exe",
-                target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.None
-            });
+            // The build enumerates ALL target quality levels, not just the Editor's current one.
+            // Null quality overrides inherit GraphicsSettings.defaultRenderPipeline. A current-level
+            // override alone mixes Built-in and URP in a clean checkout and fails before a player exists.
+            var pipeline = EnsurePipeline();
+            var initialDefault = GraphicsSettings.defaultRenderPipeline;
+            var initialLevel = QualitySettings.GetQualityLevel();
+            var overrides = new RenderPipelineAsset[QualitySettings.names.Length];
+            if (initialDefault != null && !(initialDefault is UniversalRenderPipelineAsset))
+                throw new InvalidOperationException("D1 does not replace a configured non-URP default.");
+            for (int i = 0; i < overrides.Length; ++i)
+            {
+                overrides[i] = QualitySettings.GetRenderPipelineAssetAt(i);
+                if (overrides[i] != null && !(overrides[i] is UniversalRenderPipelineAsset))
+                    throw new InvalidOperationException("D1 does not replace a non-URP quality override.");
+            }
+            UnityEditor.Build.Reporting.BuildReport report;
+            try
+            {
+                if (initialDefault == null) GraphicsSettings.defaultRenderPipeline = pipeline;
+                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
+                    scenes = new[] { ScenePath },
+                    locationPathName = "Build/D1Range/D1Range.exe",
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.None
+                });
+            }
+            finally
+            {
+                if (initialDefault == null) GraphicsSettings.defaultRenderPipeline = initialDefault;
+                AssetDatabase.SaveAssets();
+            }
+            if (GraphicsSettings.defaultRenderPipeline != initialDefault || QualitySettings.GetQualityLevel() != initialLevel)
+                throw new InvalidOperationException("D1 build did not restore the original graphics default/quality level.");
+            for (int i = 0; i < overrides.Length; ++i)
+                if (QualitySettings.GetRenderPipelineAssetAt(i) != overrides[i])
+                    throw new InvalidOperationException("D1 build changed a quality override.");
             if (report.summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                 throw new InvalidOperationException("D1 range build failed: " + report.summary.result);
+            Debug.Log("KV-D1 BUILD player=Win64 scene=NeutralRange graphicsDefault=restored qualityOverrides=unchanged");
             System.IO.File.Copy("Assets/Kvartal/DemoPistol/CREDITS.txt", "Build/D1Range/D1-CREDITS.txt", true);
         }
 
