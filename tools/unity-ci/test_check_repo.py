@@ -165,6 +165,27 @@ class PlanTests(unittest.TestCase):
         self.assertFalse(other["tests"])
         self.assertEqual(other["tag_prefix"], "unity-tools-unity203-unity")
 
+    def test_fast_build_only_selects_main_project(self):
+        r = Repo()
+        unity_project(r, base="tools/unity203/Unity")
+        unity_project(r, tests=True)
+        r.add()
+        out = os.path.join(r.root, "plan.txt")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = check_repo.main(["plan", "--main-only", "--root", r.root, "--github-output", out])
+        self.assertEqual(rc, 0)
+        with open(out, encoding="utf-8") as f:
+            outputs = dict(line.rstrip().split("=", 1) for line in f)
+        self.assertEqual((outputs["found"], outputs["count"]), ("2", "1"))
+        self.assertEqual(json.loads(outputs["matrix"])["include"][0]["path"], "unity/Kvartal01")
+
+    def test_fast_build_requires_enabled_scene(self):
+        r = Repo()
+        unity_project(r)
+        r.put("unity/Kvartal01/ProjectSettings/EditorBuildSettings.asset", "m_Scenes: []")
+        rc, _ = r.run(check_repo.plan, main_only=True)
+        self.assertEqual(rc, 1)
+
     def test_changed_files_filter(self):
         r = Repo()
         unity_project(r)
