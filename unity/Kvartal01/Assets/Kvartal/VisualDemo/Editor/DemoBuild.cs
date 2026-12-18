@@ -5,6 +5,8 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace Kvartal.VisualDemo.Editor
@@ -16,8 +18,16 @@ namespace Kvartal.VisualDemo.Editor
         [MenuItem("Kvartal/Visual Demo/Открыть двор (URP)")]
         public static void Open()
         {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+            {
+                EditorUtility.DisplayDialog(
+                    "Двор требует URP",
+                    "Для текущего уровня качества не активен URP. Выберите уровень с URP или выполните " +
+                    "Kvartal → Подготовить проект (URP, настройки игрока), затем снова откройте двор.",
+                    "OK");
+                return;
+            }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            ProjectBootstrap.Apply("urp", false);
             EditorSceneManager.OpenScene(ScenePath);
         }
 
