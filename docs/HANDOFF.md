@@ -10,6 +10,10 @@
 4. Открытые задачи для передачи: issue [#14](https://github.com/rullina/kvartal01/issues/14) (журнал), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59), [#79](https://github.com/rullina/kvartal01/issues/79) (потоки Gemini).
 5. Перед стартом оставь комментарий в нужном issue, возьми свежий `main`, ветка `unity/<тема>`, один PR на задачу. После работы обнови свою запись в `docs/unity-board.html` и пересобери `status.md`.
 
+## Ассеты, тестовые стенды и сборки
+
+В `rullina/assets` владелец хранит и испытывает ассеты, готовит экспериментальные сцены, тесты и сборки с ассетами. При подборе материалов или подготовке похожего стенда проверь, можно ли взять готовое для «Квартала 01». Опубликованные сборки ищи в Releases и артефактах Actions. Уже есть описание физического полигона с результатами проверок. [Assets](https://github.com/rullina/assets) · [Releases](https://github.com/rullina/assets/releases) · [Физический полигон](https://github.com/rullina/assets/blob/main/docs/physics-lab.md)
+
 ## Как проверять без Unity
 
 Unity в облаке не запускается (лицензии нет). Проверка идёт на dotnet 8 (`unity/…/Tests~`, шаги в `.github/workflows/dotnet.yml`), Godot 4.6.2 headless (`tests/*_vectors.gd`, `tests/vectors/`) и Python. Всё, что требует Unity, Windows, RTX 3060, FPS или слуха, по умолчанию **не проверено**: так и писать.
