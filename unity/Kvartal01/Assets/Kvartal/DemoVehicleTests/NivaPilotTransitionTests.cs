@@ -138,6 +138,102 @@ namespace Kvartal.DemoVehicle.Tests
             Assert.That(Vector3.Distance(positions[4], pilot.PlayerPosition + Vector3.up * 1.62f), Is.LessThan(.001f));
         }
 
+        [TestCase(0f)]      // Overlap at the start; a cast alone misses it.
+        [TestCase(.25f)]    // Both sampled poses are clear; only the sweep hits.
+        [TestCase(.5f)]     // The interpolated eye itself would enter the obstacle.
+        public void ExitViewCutsToClearFootEyeWhenWorldBlocksPath(float obstacleAt)
+        {
+            Enter();
+            Call(pilot, "LateUpdate");
+            Vector3 from = view.transform.position;
+            int frame = Time.frameCount;
+            Call(pilot, "Interact");
+            Assert.That(pilot.IsDriving, Is.False);
+            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.62f;
+            Vector3 obstacle = Vector3.Lerp(from, foot, obstacleAt);
+            Block("Eye path obstacle", obstacle - Origin, Vector3.one * .25f);
+            Physics.SyncTransforms();
+
+            Call(pilot, "UpdateViewPose", 0f, frame);
+            Vector3 first = obstacleAt == 0f ? foot : from;
+            Assert.That(Vector3.Distance(view.transform.position, first), Is.LessThan(.001f));
+            Assert.That(Allows(true, true, 1f, frame), Is.False, "exit frame is blocked even when a cut is needed");
+            Call(pilot, "UpdateViewPose", .11f, frame + 1);
+            Assert.That(Vector3.Distance(view.transform.position, foot), Is.LessThan(.001f), "use the clear endpoint, not the obstructed interpolation");
+            Assert.That(Allows(true, true, 1f, frame + 1), Is.True, "the cut settles the view without getting stuck");
+        }
+
+        [Test]
+        public void ExitViewWaitsForClearFootEyeAndFollowsTheMovingWalker()
+        {
+            Enter();
+            Call(pilot, "LateUpdate");
+            Vector3 from = view.transform.position;
+            int frame = Time.frameCount;
+            Call(pilot, "Interact");
+            Assert.That(pilot.IsDriving, Is.False);
+            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.62f;
+            Block("Moved into the destination", foot - Origin, Vector3.one * .25f);
+            Physics.SyncTransforms();
+
+            Call(pilot, "UpdateViewPose", .3f, frame + 1);
+            Assert.That(Vector3.Distance(view.transform.position, from), Is.LessThan(.001f));
+            Assert.That(Allows(true, true, 1f, frame + 1), Is.False, "elapsed time does not validate an occupied foot eye");
+
+            walker.transform.position += Vector3.forward * 1.25f;
+            Physics.SyncTransforms();
+            Vector3 newFoot = pilot.PlayerPosition + Vector3.up * 1.62f;
+            Call(pilot, "UpdateViewPose", .11f, frame + 2);
+            Assert.That(Vector3.Distance(view.transform.position, Vector3.Lerp(from, newFoot, .5f)), Is.LessThan(.002f));
+            Assert.That(Allows(true, true, 1f, frame + 2), Is.False);
+            Call(pilot, "UpdateViewPose", .12f, frame + 3);
+            Assert.That(Vector3.Distance(view.transform.position, newFoot), Is.LessThan(.001f));
+            Assert.That(Allows(true, true, 1f, frame + 3), Is.True);
+        }
+
+        [Test]
+        public void PublicViewGateRequiresAnUpdateThatAcceptedInputAfterPause()
+        {
+            int frame = Time.frameCount + 1;
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(NivaPilot).GetProperty("DrivingCheck", flags).SetValue(pilot, true);
+            typeof(NivaPilot).GetProperty("CheckControlContext", flags).SetValue(pilot,
+                new System.Func<(int, bool, bool)>(() => (frame, true, true)));
+            Call(pilot, "ObserveControlState", true, true);
+            var events = new List<bool>();
+            pilot.ViewReady += events.Add;
+
+            float previousScale = Time.timeScale;
+            try
+            {
+                ++frame;
+                Time.timeScale = 0f;
+                Call(pilot, "Update");
+                Assert.That(pilot.CanUseWeapon, Is.False);
+                Time.timeScale = 1f; // Resume after the only Update for this frame.
+                Call(pilot, "LateUpdate");
+                Assert.That(pilot.CanUseWeapon, Is.False);
+                Assert.That(events, Is.EqualTo(new[] { false }));
+
+                ++frame;
+                Call(pilot, "Update"); // Resumed before Update: do not skip a valid frame.
+                Call(pilot, "LateUpdate");
+                Assert.That(pilot.CanUseWeapon, Is.True);
+                Assert.That(events, Is.EqualTo(new[] { false, true }));
+
+                ++frame;
+                Call(pilot, "Update");
+                Time.timeScale = 0f; // Pause after accepting input: the live gate closes too.
+                Call(pilot, "LateUpdate");
+                Assert.That(pilot.CanUseWeapon, Is.False);
+                Assert.That(events, Is.EqualTo(new[] { false, true, false }));
+            }
+            finally
+            {
+                Time.timeScale = previousScale;
+            }
+        }
+
         [TestCase(-1f)]
         [TestCase(1f)]
         public void DrivingUpdateForwardsBothSteeringDirectionsAndReportsSpeed(float steer)
