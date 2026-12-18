@@ -103,9 +103,18 @@ namespace Kvartal.Vehicles.Pilot
         }
 
         // Audiovisual telemetry after the physics step; never reads controls a second time.
-        internal bool AudioDriveReady => chassis != null;
-        internal float AudioBrake => chassis.Mode == DriveMode.Driver
-            ? (chassis.Hand ? 1f : (float)chassis.Brake) : 0f;
+        internal bool AudioDriveReady => isActiveAndEnabled && chassis != null;
+        internal float AudioBrake
+        {
+            get
+            {
+                if (!AudioDriveReady || chassis.Mode != DriveMode.Driver) return 0f;
+                if (chassis.Hand)
+                    foreach (Wheel wheel in chassis.Wheels)
+                        if (wheel.Touching && wheel.Hub.Z >= 0f) return 1f;
+                return (float)chassis.Brake;
+            }
+        }
 
         static float GaugeAngle(float ratio) => Mathf.Lerp(2.18f, -2.18f, Mathf.Clamp01(ratio));
 

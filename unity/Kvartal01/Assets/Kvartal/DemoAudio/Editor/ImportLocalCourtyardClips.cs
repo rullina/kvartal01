@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -12,11 +13,30 @@ namespace Kvartal.DemoAudio.Editor
         const string ClipsDir = Local + "/Clips";
         const string ProfilePath = DemoAudioProfile.LocalEditorPath;
 
-        // Paths are deliberately literal: no browsing, download, LFS fetch or broad project scan.
-        static readonly string[] Sources =
+        readonly struct Slot
         {
-            "audio/cars/idle.wav", "audio/cars/asphalt.wav", "audio/cars/gravel.wav",
-            "audio/cars/pads.wav", "audio/sfx/step_grass0.wav", "audio/sfx/step_gravel0.wav"
+            internal readonly string Source, Target;
+            internal readonly Func<DemoAudioProfile, AudioClip> Read;
+            internal readonly Action<DemoAudioProfile, AudioClip> Set;
+
+            internal Slot(string source, Func<DemoAudioProfile, AudioClip> read, Action<DemoAudioProfile, AudioClip> set)
+            {
+                Source = source;
+                Target = ClipsDir + "/" + Path.GetFileName(source);
+                Read = read;
+                Set = set;
+            }
+        }
+
+        // Path + profile field live together: no browsing, download, LFS fetch or broad file scan.
+        static readonly Slot[] Slots =
+        {
+            new Slot("audio/cars/idle.wav", p => p.engine, (p, c) => p.engine = c),
+            new Slot("audio/cars/asphalt.wav", p => p.pavedRoad, (p, c) => p.pavedRoad = c),
+            new Slot("audio/cars/gravel.wav", p => p.looseRoad, (p, c) => p.looseRoad = c),
+            new Slot("audio/cars/pads.wav", p => p.brake, (p, c) => p.brake = c),
+            new Slot("audio/sfx/step_grass0.wav", p => p.grassStep, (p, c) => p.grassStep = c),
+            new Slot("audio/sfx/step_gravel0.wav", p => p.gravelStep, (p, c) => p.gravelStep = c)
         };
 
         [MenuItem(Menu, true)]
@@ -27,11 +47,12 @@ namespace Kvartal.DemoAudio.Editor
         {
             try
             {
-                var profile = Install();
+                var profile = Install(out var summary, out var notices);
                 Selection.activeObject = profile;
                 EditorGUIUtility.PingObject(profile);
-                Debug.Log("05-E: локальный профиль готов для следующего Play в Unity Editor. "
-                    + "Незаполненные фон и шаг по асфальту остаются процедурными. Обычная сборка использует штатный профиль.", profile);
+                string message = "05-E: " + summary + " Обычная сборка использует штатный профиль.";
+                if (notices.Count == 0) Debug.Log(message, profile);
+                else Debug.LogWarning(message + "\n" + string.Join("\n", notices), profile);
             }
             catch (Exception e)
             {
@@ -40,70 +61,143 @@ namespace Kvartal.DemoAudio.Editor
             }
         }
 
-        static DemoAudioProfile Install()
+        static DemoAudioProfile Install(out string summary, out List<string> notices)
         {
+            notices = new List<string>();
             string project = Path.GetDirectoryName(Application.dataPath);
             string repo = Path.GetFullPath(Path.Combine(project, "..", ".."));
             string Absolute(string assetPath) => Path.Combine(project, assetPath);
             string fullProfile = Absolute(ProfilePath);
 
-            // Refuse redirected destinations, including pre-existing folder/asset symbolic links.
             string[] ownedDirs = { Local, ClipsDir };
             foreach (string path in ownedDirs) RequireNotLink(Absolute(path));
             RequireNotLink(fullProfile); RequireNotLink(fullProfile + ".meta");
-            if (File.Exists(fullProfile) || File.Exists(fullProfile + ".meta"))
+            var existing = AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(ProfilePath);
+            bool repair = existing;
+            if (!repair && (File.Exists(fullProfile) || File.Exists(fullProfile + ".meta")))
+                throw new IOException("Не удаётся загрузить локальный профиль. Переместите " + ProfilePath +
+                    " и его .meta за пределы Assets, затем повторите импорт.");
+
+            var required = new List<Slot>();
+            foreach (Slot slot in Slots)
             {
-                var existing = AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(ProfilePath);
-                if (existing) return existing; // Safe no-op: never overwrite an edited local profile.
-                throw new IOException("Локальный профиль существует, но не импортируется. Проверьте " + ProfilePath);
+                var clip = existing ? slot.Read(existing) : null;
+                if (!clip)
+                {
+                    required.Add(slot);
+                    continue;
+                }
+                if (clip.samples <= 0)
+                {
+                    notices.Add("Пустой аудиоклип " + AssetDatabase.GetAssetPath(clip) +
+                        ". Замените его вручную или очистите этот слот перед восстановлением " + slot.Source + ".");
+                    continue;
+                }
+                if (AssetDatabase.GetAssetPath(clip) != slot.Target) continue; // User-assigned clip stays untouched.
+                string source = Path.Combine(repo, slot.Source);
+                string target = Absolute(slot.Target);
+                RequireNotLink(source); RequireNotLink(target);
+                if (!File.Exists(target))
+                {
+                    required.Add(slot);
+                    continue;
+                }
+                if (!File.Exists(source))
+                    notices.Add("Оригинал отсутствует: " + slot.Source + ". Существующая локальная копия сохранена.");
+                else if (!SameBytes(source, target))
+                    notices.Add("Оригинал и локальная копия различаются: " + slot.Source + ". " + Recovery(slot));
             }
 
-            if (!Resources.Load<DemoAudioProfile>(DemoAudioProfile.PreviewResourceKey))
+            if (repair && required.Count == 0)
+            {
+                summary = "Локальный профиль не изменён.";
+                return existing;
+            }
+            if (repair)
+            {
+                var names = new List<string>();
+                foreach (var slot in required) names.Add(slot.Source);
+                if (!EditorUtility.DisplayDialog("Звук 05-E: неполный локальный профиль",
+                        "Не подключены:\n" + string.Join("\n", names) +
+                        "\n\nЗаполнить только эти слоты? Настроенные слоты и существующие файлы не перезаписываются.",
+                        "Восстановить", "Оставить как есть"))
+                {
+                    summary = "Локальный профиль не изменён.";
+                    foreach (string name in names) notices.Add("Не подключён: " + name + ".");
+                    return existing;
+                }
+            }
+            else if (!Resources.Load<DemoAudioProfile>(DemoAudioProfile.PreviewResourceKey))
                 throw new InvalidOperationException("Не найден штатный CourtyardPreview.");
 
-            var inputs = new string[Sources.Length];
-            var targets = new string[Sources.Length];
-            for (int i = 0; i < Sources.Length; ++i)
+            // Preflight all requested inputs before copying any of them.
+            foreach (Slot slot in required)
             {
-                string src = inputs[i] = Path.Combine(repo, Sources[i]);
-                string dst = targets[i] = ClipsDir + "/" + Path.GetFileName(src);
-                if (!File.Exists(src)) throw new FileNotFoundException("Нет локального файла: " + Sources[i]);
-                RequireNotLink(src);
-                try { using (var wav = File.OpenRead(src)) LocalWave.RequireMonoPcm16(wav); }
-                catch (InvalidDataException ex) { throw new InvalidDataException(Sources[i] + ": " + ex.Message, ex); }
-                RequireNotLink(Absolute(dst)); RequireNotLink(Absolute(dst) + ".meta");
-                if (File.Exists(Absolute(dst)) && !SameBytes(src, Absolute(dst)))
-                    throw new IOException("Копия изменена; не перезаписываю " + dst);
+                string source = Path.Combine(repo, slot.Source);
+                string target = Absolute(slot.Target);
+                if (!File.Exists(source)) throw new FileNotFoundException("Нет локального файла: " + slot.Source);
+                RequireNotLink(source);
+                try { using (var wav = File.OpenRead(source)) LocalWave.RequireMonoPcm16(wav); }
+                catch (InvalidDataException ex) { throw new InvalidDataException(slot.Source + ": " + ex.Message, ex); }
+                RequireNotLink(target); RequireNotLink(target + ".meta");
+                if (File.Exists(target) && !SameBytes(source, target))
+                    throw new IOException("Копия изменена; не перезаписываю " + slot.Target + ". " + Recovery(slot));
             }
 
-            // All sources have passed preflight. Partial validated copies can be reused on retry.
             foreach (string dir in ownedDirs) Directory.CreateDirectory(Absolute(dir));
-            for (int i = 0; i < Sources.Length; ++i)
-                if (!File.Exists(Absolute(targets[i]))) File.Copy(inputs[i], Absolute(targets[i]), false);
+            foreach (Slot slot in required)
+            {
+                string target = Absolute(slot.Target);
+                if (!File.Exists(target)) File.Copy(Path.Combine(repo, slot.Source), target, false);
+            }
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
 
-            var clips = new AudioClip[Sources.Length];
-            for (int i = 0; i < Sources.Length; ++i)
+            var clips = new AudioClip[required.Count];
+            for (int i = 0; i < required.Count; ++i)
             {
-                string dst = targets[i];
-                clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(dst);
+                string target = required[i].Target;
+                clips[i] = AssetDatabase.LoadAssetAtPath<AudioClip>(target);
                 if (!clips[i] || clips[i].samples <= 0 || clips[i].channels != 1)
-                    throw new InvalidDataException("Unity не импортировал моно клип: " + dst);
+                    throw new InvalidDataException("Unity не импортировал моно клип: " + target);
             }
 
-            // Publish the local profile only after every clip is available, preserving mixer refs and defaults.
+            if (repair)
+            {
+                // Refresh may reload assets. Re-resolve the profile and preserve any assigned clips.
+                var current = AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(ProfilePath);
+                if (!current) throw new IOException("Локальный профиль стал недоступен при восстановлении: " + ProfilePath);
+                int assigned = 0;
+                for (int i = 0; i < required.Count; ++i)
+                {
+                    if (required[i].Read(current)) continue;
+                    required[i].Set(current, clips[i]);
+                    assigned++;
+                }
+                if (assigned > 0)
+                {
+                    EditorUtility.SetDirty(current);
+                    AssetDatabase.SaveAssetIfDirty(current);
+                }
+                summary = $"Проверено записей при восстановлении: {required.Count}, заполнено пустых слотов: {assigned}.";
+                return current;
+            }
+
             var preview = Resources.Load<DemoAudioProfile>(DemoAudioProfile.PreviewResourceKey);
             if (!preview) throw new InvalidOperationException("Штатный CourtyardPreview стал недоступен при импорте.");
-            var profile = UnityEngine.Object.Instantiate(preview);
-            profile.name = "CourtyardLocal";
-            profile.engine = clips[0]; profile.pavedRoad = clips[1]; profile.looseRoad = clips[2];
-            profile.brake = clips[3]; profile.grassStep = clips[4]; profile.gravelStep = clips[5];
             if (File.Exists(fullProfile) || File.Exists(fullProfile + ".meta"))
                 throw new IOException("Локальный профиль появился во время импорта. Не перезаписываю " + ProfilePath);
+            var profile = UnityEngine.Object.Instantiate(preview);
+            profile.name = "CourtyardLocal";
+            for (int i = 0; i < required.Count; ++i) required[i].Set(profile, clips[i]);
             AssetDatabase.CreateAsset(profile, ProfilePath);
             AssetDatabase.SaveAssetIfDirty(profile);
+            summary = $"Создан локальный профиль для Play в Unity Editor; подключено записей: {clips.Length}. " +
+                "Фон и шаг по асфальту оставлены как в штатном профиле.";
             return profile;
         }
+
+        static string Recovery(Slot slot) => "Чтобы взять текущий оригинал, сохраните копию " + slot.Target +
+            " и её .meta вне Assets, уберите их из Unity, очистите ссылку на этот клип в локальном профиле и повторите импорт.";
 
         static void RequireNotLink(string path)
         {
