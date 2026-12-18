@@ -66,7 +66,8 @@ namespace Kvartal.Story.FreeRoam.Tests
             view.Flow.Tick(0.9);
             Assert.IsTrue(view.Flow.Key(K.Enter, true, false));
             Assert.AreEqual("startparkfootyard", order);
-            Assert.AreEqual(1.755f * Mathf.Rad2Deg, boot.localEulerAngles.x, 0.001f);
+            var openBoot = Quaternion.AngleAxis(1.755f * Mathf.Rad2Deg, Vector3.right);
+            Assert.That(Quaternion.Angle(openBoot, boot.localRotation), Is.LessThan(0.001f));
             input.Room = "вестибюль";
             view.Flow.Tick(1);
             view.Flow.Tick(1);

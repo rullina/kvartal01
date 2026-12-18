@@ -1,6 +1,6 @@
 # Игровой двор PlayableSandbox
 
-[PR #113 в rullina/kvartal01](https://github.com/rullina/kvartal01/pull/113) · `unity/playable-sandbox` · база `main@60bafb9`. Сцена и Build Settings находятся в основном проекте `unity/Kvartal01`. На 18 декабря 2026 года Win64 ещё не собран.
+[PR #113 в rullina/kvartal01](https://github.com/rullina/kvartal01/pull/113) · `unity/playable-sandbox` · база `main@60bafb9`. Сцена и Build Settings находятся в основном проекте `unity/Kvartal01`. 18 декабря 2026 года Win64 собран локально на Windows из `068730b`.
 
 ## Как проверить на Windows
 
@@ -34,8 +34,11 @@ start /wait "" "unity\Kvartal01\Build\Win64\Kvartal01.exe" -kvSandboxCheck -logF
 
 ## Реально выполнено
 
+- На Windows с действующей Unity Personal команда `-CheckOnly` нашла редактор 6000.3.30f1. `-SandboxCheck` прошёл проверки 33 проектов .NET, импортировал проект, назначил URP и собрал Win64 с 0 ошибок и 0 предупреждений. Плеер завершился с кодом 0 и итогом `KV-SANDBOX PASS 2/2`. В обоих проходах ходьба 3,15 м, бег 5,76 м, прыжок 0,93 м, одно попадание, 24 осколка и 6 / 40 патронов.
+- В первом запуске прошли 13 из 14 EditMode-тестов. Исправлено сравнение вращения крышки багажника: одинаковый поворот Unity может представить разными углами Эйлера. Повтор EditMode прошёл 14/14. EXE запущен без ключей, ручной сценарий с клавиатурой и мышью ещё предстоит завершить.
+
 - На Linux прошли 192 теста .NET 8 по шести наборам. Player — 33, AdapterCheck — 46, Weapons — 24, CoreInput — 42, Destruction — 38, DestructionUnity — 9. Адаптеры тестировались с заглушками Unity. Ещё 525 проверок Fracture прошли без ошибок.
 - Roslyn с API UnityEngine 6000.3.30, .NET Standard 2.1 и Input System 1.14.2 скомпилировал зависимости сцены и сами сборки для нового и старого ввода. Проверены сериализованные ссылки, привязки префабов и действий, Build Settings, геометрия предметов и данные Fracture. Глобальная проверка .meta показывает те же пропуски Crowd и PlayerFootsteps, что и main.
 - На `595b826` отдельный временный стенд Linux с нативным контроллером PhysX 5 и лучами PxGeometryQuery использовал 21 бокс по данным сцены и префабов. В двух новых мирах шаг за секунду составил 3,151 м, бег за следующую секунду 5,762 м, подъём от короткого нажатия 0,925 м. Пули штатной сессии ПМ попали в мишень и разбили GlassPane, остаток 6 / 40 в обоих проходах. Предметы задавались неподвижными, обработчики попаданий стендовые. Этот тест не исполняет MonoBehaviour, сброс B или графику.
 - PowerShell 7 с имитацией редактора и плеера прошёл семь проверок First Run, включая пропущенную сборку, отсутствие маркера, исключение и ошибочный код выхода. Локальный `-CheckOnly` подтвердил отсутствие редактора.
-- На `595b826` прошли [Godot CI](https://github.com/rullina/kvartal01/actions/runs/50187753352) и [.NET CI](https://github.com/rullina/kvartal01/actions/runs/50187753167). [Обычный Unity CI](https://github.com/rullina/kvartal01/actions/runs/50187753181) не нашёл образ windows-mono-3. [Сборка Win64 через unity/ci-gameci-4](https://github.com/rullina/kvartal01/actions/runs/50187775946/job/154777041908) загрузила образ 4.0.0, но при импорте сообщила `No valid Unity Editor license found`. EditMode и сборка пропущены. EXE, реальные устройства ввода, отрисовка URP, FPS и звук остаются непроверенными.
+- На `595b826` прошли [Godot CI](https://github.com/rullina/kvartal01/actions/runs/50187753352) и [.NET CI](https://github.com/rullina/kvartal01/actions/runs/50187753167). [Обычный Unity CI](https://github.com/rullina/kvartal01/actions/runs/50187753181) не нашёл образ windows-mono-3. [Сборка Win64 через unity/ci-gameci-4](https://github.com/rullina/kvartal01/actions/runs/50187775946/job/154777041908) загрузила образ 4.0.0, но при импорте сообщила `No valid Unity Editor license found`. EditMode и сборка пропущены. Этот облачный запуск не дошёл до импорта и сборки.
