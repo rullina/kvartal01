@@ -21,7 +21,7 @@
 
 ## Ручная сборка
 
-В Actions → Unity → Run workflow выберите ветку с нужной версией workflow. В поле `branch` укажите ветку игры.
+Для старой игровой ветки запускайте актуальный workflow из `main` и указывайте нужную ветку в поле `branch`. Для общей демки в PR #144 используйте её workflow.
 
 ```sh
 gh workflow run unity.yml --ref unity/first-playable-courtyard-niva -f build=true

@@ -24,6 +24,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -TypeDefinition @'
 using System;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 public static class KvartalRouteDesktop
@@ -32,22 +33,66 @@ public static class KvartalRouteDesktop
     public struct Rect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)]
     public struct Point { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)]
+    struct KeyboardInput
+    {
+        public ushort VirtualKey, Scan;
+        public uint Flags, Time;
+        public UIntPtr ExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct MouseInput
+    {
+        public int X, Y;
+        public uint Data, Flags, Time;
+        public UIntPtr ExtraInfo;
+    }
+
+    [StructLayout(LayoutKind.Explicit)]
+    struct InputData
+    {
+        [FieldOffset(0)] public KeyboardInput Keyboard;
+        // MOUSEINPUT задаёт размер объединения Win32 даже при отправке клавиш.
+        [FieldOffset(0)] MouseInput mouse;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Input
+    {
+        public uint Type;
+        public InputData Data;
+    }
 
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr window, out Rect rect);
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr window, ref Point point);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);
-    [DllImport("user32.dll")] static extern uint MapVirtualKey(uint key, uint mode);
-    [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+    [DllImport("user32.dll", SetLastError = true)]
+    static extern uint SendInput(uint count, ref Input input, int size);
 
-    public static void Key(byte key, bool down)
+    public static void Key(ushort scan, bool down)
     {
-        keybd_event(key, (byte)MapVirtualKey(key, 0), down ? 0u : 2u, UIntPtr.Zero);
+        const uint Keyboard = 1;
+        const uint ScanCode = 0x0008;
+        const uint KeyUp = 0x0002;
+        var input = new Input
+        {
+            Type = Keyboard,
+            Data = new InputData
+            {
+                Keyboard = new KeyboardInput { Scan = scan, Flags = down ? ScanCode : ScanCode | KeyUp }
+            }
+        };
+        if (SendInput(1, ref input, Marshal.SizeOf(typeof(Input))) != 1)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to send a physical key to the player.");
     }
 }
 '@
 [void][KvartalRouteDesktop]::SetProcessDPIAware()
+# Физические позиции клавиш одинаковы при смене раскладки.
+$scan = @{ Forward = 0x11; Backward = 0x1F; Interact = 0x12; Camera = 0x2E; Brake = 0x39 }
 
 function Note([string]$Message) { Add-Content -LiteralPath $report -Value $Message }
 
@@ -131,14 +176,14 @@ function Distance([double]$X0, [double]$Z0, [double]$X1, [double]$Z1) {
     return [Math]::Sqrt([Math]::Pow($X1 - $X0, 2) + [Math]::Pow($Z1 - $Z0, 2))
 }
 
-function Pulse-Key([byte]$Key) {
+function Pulse-Key([ushort]$Key) {
     Assert-Foreground
     [KvartalRouteDesktop]::Key($Key, $true)
     try { Start-Sleep -Milliseconds 190 }
     finally { [KvartalRouteDesktop]::Key($Key, $false) }
 }
 
-function Hold-Until([byte]$Key, [string]$Label, [scriptblock]$Predicate, [int]$After, [int]$Seconds) {
+function Hold-Until([ushort]$Key, [string]$Label, [scriptblock]$Predicate, [int]$After, [int]$Seconds) {
     Assert-Foreground
     [KvartalRouteDesktop]::Key($Key, $true)
     try { return (Wait-State $Label $Predicate $After $Seconds) }
@@ -200,46 +245,46 @@ try {
     $spawn = Wait-State 'default spawn on foot, away from car' { param($s) $s.Mode -eq 'walk' -and -not $s.Near } 0 25
     Save-Frame '01-courtyard'
     $beforeFar = Wait-State 'still on foot before the out-of-range E check' { param($s) $s.Mode -eq 'walk' -and -not $s.Near } $spawn.Count 3
-    Pulse-Key 0x45
+    Pulse-Key $scan.Interact
     $far = Wait-State 'E outside reach stays on foot' { param($s) $s.Mode -eq 'walk' -and -not $s.Near } ($beforeFar.Count + 3) 3
-    $near = Hold-Until 0x57 'walked to driver door' {
+    $near = Hold-Until $scan.Forward 'walked to driver door' {
         param($s) $s.Mode -eq 'walk' -and $s.Near -and (Distance $spawn.px $spawn.pz $s.px $s.pz) -gt 1.5
     } $far.Count 10
-    Pulse-Key 0x45
+    Pulse-Key $scan.Interact
     $seated = Wait-State 'entered exterior camera' { param($s) $s.Mode -eq 'exterior' } $near.Count
+    Save-Frame '02-exterior'
     Assert-Foreground
-    [KvartalRouteDesktop]::Key(0x57, $true)
+    [KvartalRouteDesktop]::Key($scan.Forward, $true)
     try {
         $moving = Wait-State 'drove away with exterior camera' {
-            param($s) $s.Mode -eq 'exterior' -and $s.speed -gt 2 -and (Distance $seated.cx $seated.cz $s.cx $s.cz) -ge 2
+            param($s) $s.Mode -eq 'exterior' -and $s.speed -gt 2 -and (Distance $seated.cx $seated.cz $s.cx $s.cz) -ge 4
         } $seated.Count 12
-        Pulse-Key 0x45
+        Pulse-Key $scan.Interact
         $blocked = Wait-State 'E at speed was rejected' {
             param($s) $s.Mode -eq 'exterior' -and (Read-PlayerLog) -match '(?m)^KV-ROUTE EXIT_BLOCKED speed\r?$'
         } $moving.Count 3
-        Save-Frame '02-exterior'
-        Pulse-Key 0x43
+        Pulse-Key $scan.Camera
         $cabin = Wait-State 'switched to cabin camera while driving' {
             param($s) $s.Mode -eq 'cabin' -and $s.speed -gt 1
         } $blocked.Count 4
-    } finally { [KvartalRouteDesktop]::Key(0x57, $false) }
+    } finally { [KvartalRouteDesktop]::Key($scan.Forward, $false) }
     $cabinStable = Wait-State 'cabin rendered after transition' { param($s) $s.Mode -eq 'cabin' } ($cabin.Count + 1)
     Save-Frame '03-cabin'
     $outsideFrame = Get-FileHash -LiteralPath (Join-Path $Out '02-exterior.png') -Algorithm SHA256
     $cabinFrame = Get-FileHash -LiteralPath (Join-Path $Out '03-cabin.png') -Algorithm SHA256
     if ($outsideFrame.Hash -eq $cabinFrame.Hash) { throw 'Exterior and cabin frames are identical.' }
-    Pulse-Key 0x43
+    Pulse-Key $scan.Camera
     $outer = Wait-State 'returned to exterior camera' { param($s) $s.Mode -eq 'exterior' } $cabinStable.Count
-    $stopped = Hold-Until 0x20 'stopped outside initial parking position' {
+    $stopped = Hold-Until $scan.Brake 'stopped outside initial parking position' {
         param($s) $s.Mode -eq 'exterior' -and [Math]::Abs($s.speed) -lt .14 -and
             (Distance $seated.cx $seated.cz $s.cx $s.cz) -ge 3.5
     } $outer.Count 10
-    Pulse-Key 0x45
+    Pulse-Key $scan.Interact
     $exit = Wait-State 'exited beside stopped car rather than resetting' {
         param($s) $s.Mode -eq 'walk' -and (Distance $stopped.cx $stopped.cz $s.px $s.pz) -le 4 -and
             (Distance $spawn.px $spawn.pz $s.px $s.pz) -gt 2
     } $stopped.Count
-    $walk = Hold-Until 0x53 'continued walking while car stayed at exit position' {
+    $walk = Hold-Until $scan.Backward 'continued walking while car stayed at exit position' {
         param($s) $s.Mode -eq 'walk' -and (Distance $exit.px $exit.pz $s.px $s.pz) -ge .7 -and
             (Distance $stopped.cx $stopped.cz $s.cx $s.cz) -le .45
     } $exit.Count 8
