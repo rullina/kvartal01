@@ -86,7 +86,8 @@ namespace Kvartal.Vehicles.Pilot
         bool AtDriverDoor()
         {
             Vector3 offset = walker.transform.position - car.DriverDoor;
-            return Mathf.Abs(offset.y) < walker.height &&
+            return car.transform.InverseTransformPoint(walker.transform.position).x < 0f &&
+                Mathf.Abs(offset.y) < walker.height &&
                 Vector3.ProjectOnPlane(offset, Vector3.up).sqrMagnitude <= DoorReach * DoorReach;
         }
 

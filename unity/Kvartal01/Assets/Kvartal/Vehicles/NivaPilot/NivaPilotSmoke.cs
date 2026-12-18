@@ -47,6 +47,19 @@ namespace Kvartal.Vehicles.Pilot
             yield return null;
             if (!Check(pilot.Walking && !pilot.Seated && pilot.View.isActiveAndEnabled, "start beside driver door")) yield break;
 
+            var walker = FindFirstObjectByType<CharacterController>();
+            if (!Check(walker != null && walker.gameObject.scene == gameObject.scene,
+                    "standalone pilot walker found")) yield break;
+            Vector3 driverStart = walker.transform.position;
+            Vector3 passengerStart = pilot.Car.DriverDoor + pilot.Car.transform.right * 2.07f;
+            passengerStart.y = driverStart.y;
+            PlaceWalker(walker, passengerStart);
+            Input(Vector2.zero, enterOrExit: true);
+            yield return null;
+            yield return null;
+            if (!Check(pilot.Walking && !pilot.Seated && !pilot.CheckInput.Interact, "cannot enter through passenger side")) yield break;
+
+            PlaceWalker(walker, driverStart);
             Input(Vector2.zero, enterOrExit: true);
             yield return new WaitForSeconds(.32f);
             if (!Check(pilot.Seated && !pilot.Walking && !pilot.CabinView && pilot.Car.Contacts == 4,
@@ -69,10 +82,11 @@ namespace Kvartal.Vehicles.Pilot
             yield return new WaitForEndOfFrame();
             if (!Capture("cabin.png")) yield break;
 
+            Vector3 beforeRight = pilot.Car.transform.forward;
             Input(new Vector2(.75f, 1f));
             yield return new WaitForSeconds(.65f);
-            float turn = Vector3.Angle(heading, pilot.Car.transform.forward);
-            if (!Check(turn > 8f, "steering changes chassis heading")) yield break;
+            float turn = SignedYaw(beforeRight, pilot.Car.transform.forward);
+            if (!Check(turn > 8f, "right input turns chassis right")) yield break;
 
             float speed = pilot.Car.Speed;
             Input(Vector2.zero, brake: true, switchView: true);
@@ -92,9 +106,38 @@ namespace Kvartal.Vehicles.Pilot
             yield return null;
             if (!Check(pilot.Seated && !pilot.Walking && !pilot.CabinView, "can re-enter the parked vehicle")) yield break;
 
+            // Start the opposite turn from rest, not during the first turn's yaw transient.
+            Input(Vector2.up);
+            deadline = Time.time + 2f;
+            while (pilot.Car.Speed < 3.5f && Time.time < deadline) yield return null;
+            if (!Check(pilot.Car.Speed >= 3.5f, "forward speed for left-turn test")) yield break;
+            Vector3 beforeLeft = pilot.Car.transform.forward;
+            Input(new Vector2(-.75f, 1f));
+            deadline = Time.time + 1.2f;
+            float left;
+            do
+            {
+                yield return null;
+                left = SignedYaw(beforeLeft, pilot.Car.transform.forward);
+            } while (Mathf.Abs(left) < 6f && Time.time < deadline);
+            if (!Check(left <= -6f, "left input turns chassis left")) yield break;
+            Input(Vector2.zero, brake: true);
+
             float displacement = Vector3.Distance(start, stopped);
             Debug.Log(FormattableString.Invariant($"KV-NIVA PASS sha={revision} travel_m={displacement:F2} pre_brake_mps={speed:F2} heading_deg={turn:F1}"));
             Application.Quit(0);
+        }
+
+        static float SignedYaw(Vector3 from, Vector3 to) =>
+            Vector3.SignedAngle(Vector3.ProjectOnPlane(from, Vector3.up),
+                Vector3.ProjectOnPlane(to, Vector3.up), Vector3.up);
+
+        static void PlaceWalker(CharacterController walker, Vector3 position)
+        {
+            walker.enabled = false;
+            walker.transform.position = position;
+            walker.enabled = true;
+            Physics.SyncTransforms();
         }
 
         void Input(Vector2 move, bool brake = false, bool enterOrExit = false, bool switchView = false) =>
