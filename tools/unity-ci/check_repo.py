@@ -2,7 +2,7 @@
 """Проверки репозитория и план Unity-CI (задача U-91). Нужен только Python 3 и git.
 
   check_repo.py guard [--root .] [--strict-meta]   файлы больше 50 МБ, запрещённое в Git, .meta у Unity-проектов
-  check_repo.py plan  [--root .] [--changed-file F] [--github-output F]
+  check_repo.py plan  [--root .] [--changed-file F] [--github-output F] [--main-only]
                                                    какие Unity-проекты есть и что с ними делать в CI
 
 Unity-проект — любой каталог, где в Git лежит ProjectSettings/ProjectVersion.txt (папки с `~` и скрытые не считаются).
@@ -183,6 +183,7 @@ def main(argv=None):
     p.add_argument("--root", default=".")
     p.add_argument("--changed-file", help="файл со списком изменённых путей PR (по строке); без него проверять всё")
     p.add_argument("--github-output")
+    p.add_argument("--main-only", action="store_true", help="собрать только основной проект Win64")
     a = ap.parse_args(argv)
     if a.cmd == "guard":
         return guard(a.root, a.strict_meta)

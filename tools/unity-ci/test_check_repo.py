@@ -169,7 +169,13 @@ class PlanTests(unittest.TestCase):
         r = Repo()
         unity_project(r, base="tools/unity203/Unity")
         unity_project(r, tests=True)
-        _, outputs = self.plan(r, main_only=True)
+        r.add()
+        out = os.path.join(r.root, "plan.txt")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = check_repo.main(["plan", "--main-only", "--root", r.root, "--github-output", out])
+        self.assertEqual(rc, 0)
+        with open(out, encoding="utf-8") as f:
+            outputs = dict(line.rstrip().split("=", 1) for line in f)
         self.assertEqual((outputs["found"], outputs["count"]), ("2", "1"))
         self.assertEqual(json.loads(outputs["matrix"])["include"][0]["path"], "unity/Kvartal01")
 
