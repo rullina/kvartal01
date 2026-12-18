@@ -64,7 +64,11 @@ namespace Kvartal.Vehicles.Pilot
         {
             if (checking || destination == null || Event.current.type != EventType.Repaint) return;
             string hint = destination == PilotScenePath ? "F9 · полигон Нивы" : "F9 · во двор";
-            GUI.Box(new Rect(Screen.width - 156f, 16f, 140f, 24f), hint);
+            float scale = Mathf.Clamp(Screen.height / 720f, .7f, 3f);
+            Matrix4x4 previous = GUI.matrix;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            GUI.Box(new Rect(Screen.width / scale - 156f, 16f, 140f, 24f), hint);
+            GUI.matrix = previous;
         }
     }
 }
