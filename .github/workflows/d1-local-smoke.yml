@@ -1,0 +1,192 @@
+name: D1 Win64 local smoke (one-off, no uploads)
+on:
+  push:
+    branches: [ci/d1-local-smoke-d60e5f3]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-unity/demo-03-pm
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    if: github.repository == 'rullina/kvartal01' && github.ref == 'refs/heads/ci/d1-local-smoke-d60e5f3' && github.run_attempt == '1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PROJECT: unity/Kvartal01
+      SOURCE_SHA: d60e5f3919ed865e3a801f09f0c7582e3c8d4e74
+      IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+    steps:
+      - name: Require existing Unity licensing
+        id: lic
+        env: &unity-credentials
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        run: |
+          if ! { [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; } && [ -z "$UNITY_LICENSE" ]; then
+            echo '::error::Unity license credentials missing; no build attempted'
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          lfs: true
+          persist-credentials: false
+      - name: Verify source and build entry
+        run: |
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(sed -n 's/^m_EditorVersion: //p' "$PROJECT/ProjectSettings/ProjectVersion.txt")" = 6000.3.30f1
+          grep -q 'public static void BuildLocalWindows()' "$PROJECT/Assets/Kvartal/DemoPistol/Editor/D1BenchMenu.cs"
+      - name: Build only the local D1 range through GameCI
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54
+        env: *unity-credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: ${{ env.PROJECT }}
+          targetPlatform: StandaloneWindows64
+          customImage: ${{ env.IMAGE }}
+          buildMethod: Kvartal.DemoPistol.Editor.D1BenchMenu.BuildLocalWindows
+          buildName: D1Range
+          allowDirtyBuild: true
+          versioning: None
+      - name: Run isolated Win64 smoke and verify local media
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri ffmpeg
+          source="$(realpath "$PROJECT/Build/D1Range")"
+          work="$(mktemp -d "$RUNNER_TEMP/kv-d1-smoke.XXXXXXXX")"
+          trap 'rm -rf -- "$work"' EXIT
+          mkdir -p "$work/player" "$work/home"
+          cp -a --no-preserve=mode,ownership -- "$source/." "$work/player/"
+          chmod -R u+rwX "$work/player"
+          build="$work/player"
+          test -s "$build/D1Range.exe"
+          test -s "$build/UnityPlayer.dll"
+          test -s "$build/D1Range_Data/globalgamemanagers"
+          test -s "$build/D1Range_Data/Managed/Kvartal.DemoPistol.dll"
+          test -s "$build/MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll"
+          test -s "$build/D1-CREDITS.txt"
+          cmp -- "$PROJECT/Assets/Kvartal/DemoPistol/CREDITS.txt" "$build/D1-CREDITS.txt"
+          python3 - "$build" <<'PY'
+          import pathlib, struct, sys
+          path = pathlib.Path(sys.argv[1])
+          for name in ('D1Range.exe', 'UnityPlayer.dll'):
+              with (path / name).open('rb') as exe:
+                  assert exe.read(2) == b'MZ', name
+                  exe.seek(0x3c)
+                  pe, = struct.unpack('<I', exe.read(4))
+                  exe.seek(pe)
+                  assert exe.read(4) == b'PE\x00\x00', name
+                  assert struct.unpack('<H', exe.read(2))[0] == 0x8664, name
+                  exe.seek(pe + 24)
+                  assert struct.unpack('<H', exe.read(2))[0] == 0x20b, name
+          print('KV-D1 PE64 exe=ok unity=ok credits=exact')
+          PY
+          test ! -e "$build/D1Evidence"
+          log="$work/player.log"
+          win_log="Z:${log//\//\\}"
+          cd "$build"
+          # Download/install preparation is complete. Player only sees an isolated network namespace;
+          # it keeps the runner UID, no credentials, and no ambient privilege.
+          result=0
+          sudo /usr/bin/unshare --net --setgid "$(id -g)" --setuid "$(id -u)" -- \
+            /usr/bin/env -i HOME="$work/home" USER="$USER" PATH=/usr/bin:/bin \
+            WINEPREFIX="$work/wine" WINEDLLOVERRIDES='mscoree,mshtml=' WINEDEBUG=-all \
+            LIBGL_ALWAYS_SOFTWARE=1 \
+            /usr/bin/timeout --kill-after=15s 240s /usr/bin/xvfb-run -a -s '-screen 0 1280x800x24' \
+            /usr/bin/wine ./D1Range.exe -d1Check -d1Capture -force-d3d11 -screen-fullscreen 0 \
+            -screen-width 960 -screen-height 720 -logFile "$win_log" \
+            >"$work/player-console.log" 2>&1 || result=$?
+          if [ "$result" -ne 0 ] || [ ! -s "$log" ] || ! tr -d '\r' < "$log" | grep -Fx 'KV-D1 PASS' > /dev/null; then
+            python3 - "$log" "$result" <<'PY'
+          import pathlib, re, sys
+          log, status = pathlib.Path(sys.argv[1]), int(sys.argv[2])
+          text = log.read_text(encoding='utf-8', errors='replace') if log.is_file() else ''
+          labels = (
+              'initial', 'view art renders', 'aim reduces FOV', 'blocked mode restores FOV and hides model',
+              'held aim across mode switch', 'miss', 'camera kick survives next frame',
+              'one hit via collider through excluded observer collider', 'shot crossed multiple physics segments',
+              'nearest obstruction', 'one wood sound', 'close wall', 'held inputs across mode switch', 'empty',
+              'empty does not fire', 'starts reload via R', 'reload completes', 'active projectile before reset',
+              'full reset', 'one cue per discharge/reload', 'frame evidence',
+          )
+          match = re.search(r'KV-D1 FAIL (' + '|'.join(map(re.escape, labels)) + r')(?= mag=|[\r\n]|$)', text)
+          stage = match.group(1) if match else ('timeout' if status == 124 else 'missing-pass')
+          fields = []
+          if match and text[match.end():].splitlines():
+              for key, value in re.findall(r'\b(mag|reserve|shots|target|events|inFlight|segments)=([0-9]{1,6})\b',
+                                           text[match.end():].splitlines()[0]):
+                  fields.append(f'{key}={value}')
+          print(f"::error::KV-D1 stage={stage} exit={status} " + ' '.join(fields[:8]))
+          PY
+            exit 1
+          fi
+          echo "KV-D1 PASS sha=$SOURCE_SHA"
+          python3 - "$build/D1Evidence" <<'PY'
+          from decimal import Decimal
+          import hashlib, json, pathlib, re, subprocess, sys
+          root = pathlib.Path(sys.argv[1])
+          evidence, = [p for p in root.iterdir() if p.is_dir() and re.fullmatch('[a-f0-9]{32}', p.name)]
+          assert evidence.parent.resolve() == root.resolve() and not evidence.is_symlink()
+          ffmpeg, ffprobe = '/usr/bin/ffmpeg', '/usr/bin/ffprobe'
+          only_file = ['-v', 'error', '-protocol_whitelist', 'file']
+          names = ['01-hands', '02-aim', '02b-discharge', '03-hit', '04-reload']
+          def call(*args, **kwargs):
+              return subprocess.run(args, cwd=evidence, timeout=60, check=True, **kwargs)
+          def verify_png(name):
+              path = evidence / name
+              assert not path.is_symlink() and path.is_file()
+              with path.open('rb') as f:
+                  assert f.read(8) == b'\x89PNG\r\n\x1a\n'
+              call(ffmpeg, *only_file, '-xerror', '-i', name, '-map', '0:v:0', '-f', 'null', '-',
+                   stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+              return hashlib.sha256(path.read_bytes()).hexdigest()
+          for name in names:
+              print(f'KV-D1 STILL {name} sha256={verify_png(name + ".png")}')
+          for prefix in ('shot','reload'):
+              manifest = evidence / f'{prefix}.ffconcat'
+              assert not manifest.is_symlink() and manifest.is_file()
+              rows = manifest.read_text(encoding='utf-8-sig').splitlines()
+              assert len(rows)==34 and rows[0]=='ffconcat version 1.0' and rows[33]==f'file {prefix}-015.png'
+              durations = []
+              for i in range(16):
+                  name=f'{prefix}-{i:03}.png'
+                  assert rows[1+2*i] == f'file {name}'
+                  assert re.fullmatch(r'duration [0-9]+\.[0-9]{4}', rows[2+2*i])
+                  duration = Decimal(rows[2+2*i].split()[1])
+                  assert Decimal('.001') <= duration <= Decimal('10')
+                  durations.append(duration)
+                  verify_png(name)
+              out=f'{prefix}.mp4'
+              # The 17th concat line is an end sentinel that holds the final real frame.
+              # Limit encoded frames to sixteen captured samples.
+              call(ffmpeg, *only_file, '-nostdin', '-n', '-xerror', '-f', 'concat', '-safe', '1',
+                   '-i', manifest.name, '-an', '-fps_mode', 'vfr', '-frames:v', '16', '-c:v', 'libx264',
+                   '-bf', '0', '-threads', '1', '-vf', 'pad=ceil(iw/2)*2:ceil(ih/2)*2', '-pix_fmt', 'yuv420p', out, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+              meta = json.loads(call(ffprobe, *only_file, '-count_frames', '-show_entries',
+                     'stream=codec_name,width,height,nb_read_frames:format=duration:frame=pts_time', '-show_frames', '-of', 'json', out,
+                     stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout)
+              stream, = meta['streams']
+              duration = Decimal(meta['format']['duration'])
+              # Default PNG concat time base is 1/25; the 80 ms final hold may be
+              # shortened to a nominal 40 ms frame by the sixteen-sample output.
+              assert stream['codec_name']=='h264' and int(stream['nb_read_frames']) == 16
+              assert abs(duration-sum(durations)) <= Decimal('.12')
+              clock = Decimal(0)
+              assert len(meta['frames']) == 16
+              for frame, interval in zip(meta['frames'], durations):
+                  assert abs(Decimal(frame['pts_time']) - clock) <= Decimal('.021')
+                  clock += interval
+              call(ffmpeg, *only_file, '-xerror', '-i', out, '-map', '0:v:0', '-fps_mode',
+                   'passthrough', '-f', 'null', '-', stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+              sha = hashlib.sha256((evidence/out).read_bytes()).hexdigest()
+              width, height = int(stream['width']), int(stream['height'])
+              assert 16 <= width <= 4096 and 16 <= height <= 4096 and width % 2 == height % 2 == 0
+              print(f"KV-D1 VIDEO {prefix} frames=16 duration={duration}s size={width}x{height} sha256={sha}")
+          PY
