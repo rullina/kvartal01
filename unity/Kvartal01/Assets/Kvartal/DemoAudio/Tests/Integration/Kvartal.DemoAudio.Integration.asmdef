@@ -1,0 +1,12 @@
+{
+    "name": "Kvartal.DemoAudio.Integration",
+    "includePlatforms": ["Editor"],
+    "references": [
+        "Kvartal.Contracts", "Kvartal.Core.Ballistics", "Kvartal.DemoAudio",
+        "Kvartal.DemoPistol", "Kvartal.DemoReactions", "Kvartal.Weapons",
+        "Kvartal.School.Destruction.Unity"
+    ],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}
