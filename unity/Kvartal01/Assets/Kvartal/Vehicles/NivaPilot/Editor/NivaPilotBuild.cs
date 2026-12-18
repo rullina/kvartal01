@@ -81,7 +81,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             car.SetModel(imported.transform);
             SetVehicleMaterials(imported.transform);
             PrepareCabin(imported.transform);
-            AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .85f,
+            AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .38f,
                 new Vector3(-.32f, 1.22f, -.17f), Vector3.zero).range = .95f;
 
             var player = new GameObject("Игрок");
@@ -161,6 +161,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             SetKeyword(material, "_ALPHATEST_ON", masked);
             SetKeyword(material, "_SURFACE_TYPE_TRANSPARENT", glass);
             SetKeyword(material, "_OCCLUSION", source.GetTexture("occlusionTexture") != null);
+            SetKeyword(material, "_EMISSIVE", masked);
             material.SetShaderPassEnabled("DepthOnly", !glass);
             material.SetShaderPassEnabled("ShadowCaster", !glass);
             material.renderQueue = (int)(glass ? RenderQueue.Transparent : masked ? RenderQueue.AlphaTest : RenderQueue.Geometry);
@@ -170,6 +171,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 tint.a *= .54f;
                 material.SetColor(baseColor, tint);
             }
+            if (masked) material.SetColor("emissiveFactor", new Color(.78f, .11f, .025f));
             EditorUtility.SetDirty(material);
             return material;
         }
@@ -188,11 +190,12 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
             Shader dialShader = Shader.Find("Universal Render Pipeline/Unlit");
             if (dialShader == null) throw new BuildFailedException("Приборы: недоступен URP Unlit.");
-            AddDial("DialRpm", "GaugeNeedle1", nodes, dialShader);
-            AddDial("DialSpeed", "GaugeNeedle2", nodes, dialShader);
+            Vector3 normal = imported.parent.TransformDirection(new Vector3(0f, .342f, -.94f).normalized);
+            AddDial("DialRpm", "GaugeNeedle1", nodes, dialShader, normal);
+            AddDial("DialSpeed", "GaugeNeedle2", nodes, dialShader, normal);
         }
 
-        static void AddDial(string name, string pivotName, Transform[] nodes, Shader shader)
+        static void AddDial(string name, string pivotName, Transform[] nodes, Shader shader, Vector3 faceNormal)
         {
             Transform pivot = Array.Find(nodes, node => node.name == pivotName);
             Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>($"{PilotPath}/Textures/{name}.png");
@@ -209,8 +212,11 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var dial = GameObject.CreatePrimitive(PrimitiveType.Quad);
             dial.name = name;
             dial.transform.SetParent(pivot.parent, false);
-            var faceNormal = new Vector3(0f, .342f, -.94f);
-            dial.transform.SetPositionAndRotation(pivot.position - faceNormal * .0045f,
+            // Перед исходной осью есть ещё слой штатной панели (~2,3 мм).
+            // Шкала и стрелка должны лежать перед ним в порядке от панели к глазам.
+            Vector3 center = pivot.position;
+            pivot.position = center + faceNormal * .008f;
+            dial.transform.SetPositionAndRotation(center + faceNormal * .0055f,
                 Quaternion.LookRotation(-faceNormal, Vector3.up));
             dial.transform.localScale = new Vector3(.074f, .074f, 1f);
             var renderer = dial.GetComponent<Renderer>();
