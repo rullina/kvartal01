@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  NIVA_SHA: 9bff06f3ab2a64d073f42131db9f463ff1a02fed
+  NIVA_SHA: 6150c819a19b8187b88d9a793b96d7443770c60e
   YARD_SHA: d9f52f9b31faec57686c4106a662d3ea4e059a78
   PLAYER_DIR: unity/Kvartal01/Build/NivaPilot/CombinedWin64
 
