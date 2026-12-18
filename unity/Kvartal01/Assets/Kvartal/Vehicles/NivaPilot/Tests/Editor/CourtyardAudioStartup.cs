@@ -17,9 +17,6 @@ namespace Kvartal.Vehicles.Pilot.Tests
         [UnityTest]
         public IEnumerator StandardPlayInstallsTheScopedPreset()
         {
-            if (Object.FindAnyObjectByType<AudioListener>())
-                Assert.Ignore("For this startup check, close open scenes with their own listeners.");
-
             // Minimal saved fixture for real scene startup; no dependency on the generated scene or imported car art.
             var previous = SceneManager.GetActiveScene();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
@@ -38,7 +35,9 @@ namespace Kvartal.Vehicles.Pilot.Tests
             car.SetModel(model);
             var feet = new GameObject("fixture walker").AddComponent<CharacterController>();
             var camera = new GameObject("fixture camera").AddComponent<Camera>();
-            camera.gameObject.AddComponent<AudioListener>();
+            camera.enabled = false;
+            // Verify assembly and routing, not audibility. Other loaded scenes keep their listeners.
+            camera.gameObject.AddComponent<AudioListener>().enabled = false;
             var p = new GameObject(SessionName).AddComponent<NivaPilot>();
             p.Configure(car, feet, camera, true, "audio-test");
             Assert.IsTrue(EditorSceneManager.SaveScene(scene, folder + "/CourtyardNiva.unity"));
@@ -49,7 +48,11 @@ namespace Kvartal.Vehicles.Pilot.Tests
             yield return new EnterPlayMode(reload);
             var saved = SceneManager.GetSceneByPath(SessionState.GetString(FolderKey, "") + "/CourtyardNiva.unity");
             Assert.IsTrue(saved.IsValid() && saved.isLoaded);
-            GameObject session = System.Array.Find(saved.GetRootGameObjects(), o => o.name == SessionName);
+            var roots = saved.GetRootGameObjects();
+            int listeners = 0;
+            foreach (var root in roots) listeners += root.GetComponentsInChildren<AudioListener>(true).Length;
+            Assert.AreEqual(1, listeners, "Binding must reuse the fixture listener.");
+            GameObject session = System.Array.Find(roots, o => o.name == SessionName);
             Assert.IsNotNull(session);
             Assert.IsNotNull(session.GetComponent<CourtyardNivaAudio>());
             Assert.AreEqual(1, session.GetComponents<DemoAudioRig>().Length);

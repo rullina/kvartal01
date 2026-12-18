@@ -1,0 +1,7 @@
+rullina/kvartal01 #151 | PR head 539f97dd1a4a076ff39d6a96970e8a002d96928e
+Unity CI run 50362831813; Unity job 155369302629; artifact 17256676155; editmode-results.xml
+EditMode: total=19, passed=18, failed=0, skipped=1
+Passed Kvartal.DemoAudio.Tests.DemoAudioPresetImport.DefaultProfileLoadsAndUsesThreeDistinctMixerReturns
+Skipped Kvartal.Vehicles.Pilot.Tests.CourtyardAudioStartup.StandardPlayInstallsTheScopedPreset
+  For this startup check, close open scenes with their own listeners.
+The skipped startup check is not playback evidence. PR #152 removes that unrelated-scene skip. Await the rerun before marking it verified.

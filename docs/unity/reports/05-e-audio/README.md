@@ -19,7 +19,7 @@
 - Linux x86_64, .NET SDK 8.0.408: 24/24 для [модуля](host-checks-module.txt) и [подключения](host-checks-scene.txt). В том числе 27 200 вариантов состояния машины и восемь оригинальных процедурных сигналов.
 - [Проверка структуры Git и Unity](repository-checks.txt): ноль ошибок; предупреждения вне diff 05-E.
 - [Unity CI #149](https://github.com/rullina/kvartal01/actions/runs/50358507834): 18/18 EditMode, включая загрузку профиля и три шины; сборка Win64 и автоматический маршрут прошли в Wine. PlayMode только компилировался, доступного устройства вывода звука в Wine не было.
-- [Unity CI #151](https://github.com/rullina/kvartal01/actions/runs/50362831813): проверяется запуск `CourtyardAudioStartup.StandardPlayInstallsTheScopedPreset`. До подтверждения результата этого теста автопривязка не считается проверенной в Unity.
+- [Unity CI #151](https://github.com/rullina/kvartal01/actions/runs/50362831813): по EditMode XML (артефакт 17256676155) 18 пройдено, 0 ошибок, 1 пропущен. `CourtyardAudioStartup.StandardPlayInstallsTheScopedPreset` пропущен, потому что в открытой сцене уже был AudioListener. Автопривязка этим прогоном не подтверждена. В [#152](https://github.com/rullina/kvartal01/pull/152) тест проверяет собственную сцену; нужен явный Passed для этой проверки.
 - [Пики исходников](source-peaks.txt) измерены FFmpeg на зафиксированной базе. [Уровни офлайн-микса](offline-preview-levels.txt) относятся к отдельному прослушиванию, не к мастер-выходу Unity.
 
 ## Локальные записи
