@@ -7,7 +7,7 @@ using UnityEngine.InputSystem;
 
 namespace Kvartal.CharacterReactionDemo
 {
-    public sealed class ReactionDemo : MonoBehaviour
+    public sealed partial class ReactionDemo : MonoBehaviour
     {
         [SerializeField] TextAsset jointMap;
         [SerializeField] Shader lit;
@@ -22,13 +22,15 @@ namespace Kvartal.CharacterReactionDemo
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Launch()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-kvReactionDemo") >= 0
+            var args = Environment.GetCommandLineArgs();
+            if ((Array.IndexOf(args, "-kvReactionDemo") >= 0 || Array.IndexOf(args, "-kvReactionCheck") >= 0)
                 && SceneManager.GetActiveScene().name != "CharacterReactionDemo")
                 SceneManager.LoadScene("CharacterReactionDemo");
         }
 
         void Awake()
         {
+            checking = Array.IndexOf(Environment.GetCommandLineArgs(), "-kvReactionCheck") >= 0;
             stage = new TestStage(transform, lit);
             rig = new ReactionRig(transform, jointMap);
             mannequin = new Mannequin(stage, rig);
@@ -46,6 +48,7 @@ namespace Kvartal.CharacterReactionDemo
 
         void Update()
         {
+            if (checking) return;
 #if ENABLE_INPUT_SYSTEM
             var k = Keyboard.current;
             if (k == null) return;
