@@ -1,12 +1,14 @@
 param(
     [Parameter(Mandatory)][string]$Player,
-    [Parameter(Mandatory)][string]$Out
+    [Parameter(Mandatory)][string]$Out,
+    [switch]$LaunchOnly
 )
 
 $ErrorActionPreference = 'Stop'
 $Player = (Resolve-Path -LiteralPath $Player).Path
 $Out = (New-Item -ItemType Directory -Force -Path $Out).FullName
-$trace = Join-Path $Out 'input.log'
+$traceName = if ($LaunchOnly) { 'default-launch.log' } else { 'input.log' }
+$trace = Join-Path $Out $traceName
 $playerArgs = '-force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio'
 
 function Write-Trace([string]$Message) {
@@ -18,24 +20,7 @@ Write-Trace "Player executable SHA256 $((Get-FileHash -LiteralPath $Player).Hash
 $workingDir = Split-Path -Parent $Player
 $sandboxAssembly = Join-Path $workingDir 'Kvartal01_Data/Managed/Kvartal.Sandbox.dll'
 Write-Trace "Sandbox assembly SHA256 $((Get-FileHash -LiteralPath $sandboxAssembly).Hash)"
-$checkLog = Join-Path $Out 'sandbox-player.log'
-$argsForCheck = "$playerArgs -kvSandboxCheck -logFile `"$checkLog`""
-Write-Trace "Kvartal01.exe $argsForCheck"
-$check = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $argsForCheck -PassThru
-$null = $check.Handle
-if (!$check.WaitForExit(180000)) {
-    $check.Kill()
-    throw 'SandboxCheck timed out.'
-}
-$result = Get-Content -Raw -LiteralPath $checkLog
-Write-Host $result
-$checkPassed = $check.ExitCode -eq 0 -and $result -match '(?m)^KV-SANDBOX PASS 2/2\r?$' -and
-    $result -notmatch 'KV-SANDBOX FAIL|Exception:|referenced script .* is missing'
-if (!$checkPassed) {
-    Write-Warning "SandboxCheck exited $($check.ExitCode); collecting the separate desktop input run."
-}
 
-# The second run drives the ordinary player window through Windows input.
 Add-Type -AssemblyName System.Drawing
 Add-Type -TypeDefinition @'
 using System;
@@ -67,7 +52,39 @@ public static class SandboxDesktop
 '@
 [void][SandboxDesktop]::SetProcessDPIAware()
 
-function Save-Frame([string]$Name) {
+function Wait-ForPlayerWindow([Diagnostics.Process]$Game) {
+    $deadline = (Get-Date).AddSeconds(35)
+    do {
+        Start-Sleep -Milliseconds 250
+        $Game.Refresh()
+        if ($Game.HasExited) { throw "Unity player exited with code $($Game.ExitCode)." }
+        $handle = $Game.MainWindowHandle
+        if ($handle -eq [IntPtr]::Zero) { continue }
+        if ([SandboxDesktop]::GetForegroundWindow() -eq $handle) { return $handle }
+        [void][SandboxDesktop]::SetForegroundWindow($handle)
+    } until ((Get-Date) -ge $deadline)
+    throw 'The Unity player did not get an active desktop window.'
+}
+
+function Close-Player([Diagnostics.Process]$Game) {
+    if (!$Game.HasExited) {
+        [void]$Game.CloseMainWindow()
+        if (!$Game.WaitForExit(3000)) { $Game.Kill() }
+    }
+}
+
+function Test-FrameContent([Drawing.Bitmap]$Bitmap) {
+    $colors = [Collections.Generic.HashSet[int]]::new()
+    foreach ($column in 1..5) {
+        foreach ($row in 1..5) {
+            $pixel = $Bitmap.GetPixel([int]($Bitmap.Width * $column / 6), [int]($Bitmap.Height * $row / 6))
+            [void]$colors.Add($pixel.ToArgb())
+        }
+    }
+    return $colors.Count -ge 5
+}
+
+function Save-Frame([string]$Name, [switch]$WaitForContent) {
     $rect = [SandboxDesktop+Rect]::new()
     $origin = [SandboxDesktop+Point]::new()
     if ([SandboxDesktop]::GetForegroundWindow() -ne $window -or
@@ -79,13 +96,56 @@ function Save-Frame([string]$Name) {
     $bitmap = [Drawing.Bitmap]::new($size.Width, $size.Height)
     $graphics = [Drawing.Graphics]::FromImage($bitmap)
     try {
-        $graphics.CopyFromScreen($origin.X, $origin.Y, 0, 0, $size)
+        $deadline = (Get-Date).AddSeconds(25)
+        do {
+            $graphics.CopyFromScreen($origin.X, $origin.Y, 0, 0, $size)
+            $ready = !$WaitForContent -or (Test-FrameContent $bitmap)
+            if (!$ready) { Start-Sleep -Milliseconds 500 }
+        } until ($ready -or (Get-Date) -ge $deadline)
         $bitmap.Save((Join-Path $Out "$Name.png"), [Drawing.Imaging.ImageFormat]::Png)
         Write-Trace "Frame $Name.png ($($size.Width)x$($size.Height))"
+        if (!$ready) { throw 'The player window stayed blank for 25 seconds.' }
     } finally {
         $graphics.Dispose()
         $bitmap.Dispose()
     }
+}
+
+if ($LaunchOnly) {
+    $userProfileDir = [Environment]::GetFolderPath('UserProfile')
+    $log = Join-Path $userProfileDir 'AppData/LocalLow/Kvartal/Kvartal01/Player.log'
+    $started = Get-Date
+    Write-Trace 'Kvartal01.exe (no arguments)'
+    $game = Start-Process -FilePath $Player -WorkingDirectory $workingDir -PassThru
+    try {
+        $window = Wait-ForPlayerWindow $game
+        Write-Trace "Player window $($game.MainWindowTitle)"
+        Save-Frame '00-default-launch' -WaitForContent
+    } finally {
+        Close-Player $game
+        if ((Test-Path -LiteralPath $log) -and (Get-Item -LiteralPath $log).LastWriteTime -ge $started) {
+            Copy-Item -LiteralPath $log -Destination (Join-Path $Out 'default-player.log')
+            Get-Content -LiteralPath $log | Write-Host
+        }
+    }
+    return
+}
+
+$checkLog = Join-Path $Out 'sandbox-player.log'
+$argsForCheck = "$playerArgs -kvSandboxCheck -logFile `"$checkLog`""
+Write-Trace "Kvartal01.exe $argsForCheck"
+$check = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $argsForCheck -PassThru
+$null = $check.Handle
+if (!$check.WaitForExit(180000)) {
+    $check.Kill()
+    throw 'SandboxCheck timed out.'
+}
+$result = Get-Content -Raw -LiteralPath $checkLog
+Write-Host $result
+$checkPassed = $check.ExitCode -eq 0 -and $result -match '(?m)^KV-SANDBOX PASS 2/2\r?$' -and
+    $result -notmatch 'KV-SANDBOX FAIL|Exception:|referenced script .* is missing'
+if (!$checkPassed) {
+    Write-Warning "SandboxCheck exited $($check.ExitCode); collecting the separate desktop input run."
 }
 
 function Press-Key([byte]$Key, [int]$Milliseconds) {
@@ -122,15 +182,7 @@ $argsForPlay = "$playerArgs -logFile `"$liveLog`""
 Write-Trace "Kvartal01.exe $argsForPlay"
 $game = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $argsForPlay -PassThru
 try {
-    $deadline = (Get-Date).AddSeconds(35)
-    do {
-        Start-Sleep -Milliseconds 250
-        $game.Refresh()
-        if ($game.HasExited) { throw "Unity player exited with code $($game.ExitCode)." }
-        $window = $game.MainWindowHandle
-    } until ($window -ne [IntPtr]::Zero -or (Get-Date) -gt $deadline)
-    if ($window -eq [IntPtr]::Zero) { throw 'Unity player window did not appear.' }
-    [void][SandboxDesktop]::SetForegroundWindow($window)
+    $window = Wait-ForPlayerWindow $game
     Start-Sleep -Seconds 3
 
     Write-Trace 'B: return to spawn before taking the reference frame'
@@ -189,10 +241,7 @@ try {
         throw 'Desktop frames do not show the intact pane, break and restoration in order.'
     }
 } finally {
-    if (!$game.HasExited) {
-        [void]$game.CloseMainWindow()
-        if (!$game.WaitForExit(3000)) { $game.Kill() }
-    }
+    Close-Player $game
     if (Test-Path -LiteralPath $liveLog) { Get-Content -LiteralPath $liveLog | Write-Host }
 }
 if (!$checkPassed) { throw "SandboxCheck failed with exit code $($check.ExitCode)." }
