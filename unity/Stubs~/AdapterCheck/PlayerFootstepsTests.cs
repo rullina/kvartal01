@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Kvartal.AdapterCheck
 {
-    /// <summary>Шаги игрока: события ядра → Services.Sfx.Play. Слуха и настоящих клипов здесь нет.</summary>
+    /// <summary>Шаги игрока: события ядра → локальный выход или Services.Sfx.Play. Слуха и настоящих клипов здесь нет.</summary>
     public class PlayerFootstepsTests
     {
         sealed class RecordingSfx : ISfxService
@@ -141,6 +141,35 @@ namespace Kvartal.AdapterCheck
             Floor("pavement");
             onFootstep.Invoke(steps, new object[] { false });
             StringAssert.StartsWith("boot", sfx.Played[2].clip);
+        }
+
+        [Test]
+        public void LocalOutputReceivesPreviewSurfacesWithoutAlsoPlayingGlobalSfx()
+        {
+            var local = new List<(string clip, float db)>();
+            steps.LocalFootstepOutput = (clip, db) => local.Add((clip, db));
+            var surfaces = new[] { "grass", "metal", "gravel" };
+            foreach (string surface in surfaces)
+            {
+                Floor(surface); // Имена объектов совпадают с дорожкой полигона.
+                StubScene.Invoke(steps, "OnFootstep", false);
+            }
+
+            Assert.AreEqual(surfaces.Length, local.Count);
+            for (int i = 0; i < surfaces.Length; i++)
+            {
+                StringAssert.IsMatch("^step_" + surfaces[i] + "[0-3]$", local[i].clip);
+                Assert.AreEqual(-10f, local[i].db, 1e-4);
+            }
+            Assert.IsEmpty(sfx.Played);
+
+            steps.LocalFootstepOutput = null;
+            Floor("metal");
+            StubScene.Invoke(steps, "OnFootstep", false);
+            Assert.AreEqual(surfaces.Length, local.Count);
+            Assert.AreEqual(1, sfx.Played.Count);
+            StringAssert.IsMatch("^step_metal[0-3]$", sfx.Played[0].clip);
+            Assert.AreEqual(-10f, sfx.Played[0].db, 1e-4);
         }
 
         [Test]

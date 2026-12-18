@@ -1,0 +1,7 @@
+{
+    "name": "Kvartal.VisualDemo.Editor",
+    "rootNamespace": "Kvartal.VisualDemo.Editor",
+    "references": ["Kvartal.Bench.Editor", "Kvartal.VisualDemo"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
