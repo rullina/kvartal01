@@ -1,0 +1,13 @@
+PASS decoder accepts exact vetted idle.wav
+PASS decoder accepts exact vetted asphalt.wav
+PASS decoder accepts exact vetted gravel.wav
+PASS decoder accepts exact vetted pads.wav
+PASS decoder accepts exact vetted step_grass0.wav
+PASS decoder accepts exact vetted step_gravel0.wav
+PASS signed conversion and sample order
+PASS reject truncated RIFF
+PASS reject unsupported stereo
+PASS reject chunk length outside file
+PASS reject oversize before reading
+PASS decode seekable bounded slice
+12 host checks; Windows-only C# compiled against Unity API façades, not a player.
