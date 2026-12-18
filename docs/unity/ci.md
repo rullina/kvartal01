@@ -2,7 +2,7 @@
 
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Workflow: [`.github/workflows/unity.yml`](../../.github/workflows/unity.yml), скрипты: [`tools/unity-ci/`](../../tools/unity-ci/). Godot-CI (`ci.yml`, `build.yml`, `shots.yml`) и `dotnet.yml` не тронуты: Godot-путь остаётся, пока владелец не решит иначе.
 
-В [прогоне GitHub Actions](https://github.com/rullina/kvartal01/actions/runs/50187775946/job/154777041908) тег `windows-mono-4.0.0` уже был заменён на `windows-mono-4.0.0`. Новый образ загрузился и запустил Unity 6000.3.30f1, но редактор завершился до импорта с `No valid Unity Editor license found`. Сборка Win64 в контейнере пока не подтверждена.
+В [прогоне GitHub Actions](https://github.com/rullina/kvartal01/actions/runs/50187775946/job/154777041908) тег `windows-mono-4.0.0` уже был заменён на `windows-mono-4.0.0`. Новый образ загрузился и запустил Unity 6000.3.30f1, но Licensing Client не нашёл подходящих прав (код 404, отсутствовал токен доступа), и редактор завершился до импорта с `No valid Unity Editor license found`. Сборка Win64 в контейнере пока не подтверждена.
 
 ## Что делает workflow
 
