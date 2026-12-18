@@ -55,8 +55,8 @@ public sealed class YardAudio
 | Металл, автомобиль | `Impact(p, "metal")` / `"car"` | Metal, dent и ricochet_metal | Impacts | 0,14 | 03, D1Impact.Show |
 | Камень, бетон, кирпич, стена, асфальт | `Impact(p, "stone")` / `"concrete"` / `"brick"` / `"wall"` / `"asphalt"` | Stone, синтез удара и осыпи | Impacts | 0,14 | 03, D1Impact.Show |
 | Стекло | `PlayAt("glass_break", p, db)` | Glass, glass.wav с осыпью в том же клипе | Impacts | 0,26 × уровень db, при −4 dB ≈ 0,164 | 04, DemoPane при разрушении, p в центре окна |
-| Шаг или бег SWAT | `PlayAt("swat_step", p)` / `PlayAt("swat_sprint", p)` | Step и через 36 мс Gear, синтез | Foley × 2 | 0,10 + 0,028 / 0,13 + 0,036 | 04, SwatSound.Step / SprintStep после пройденной дистанции |
-| Ответ SWAT | `Shot(p, "swat")` | Reply, отдельный синтез с отражениями от 68 мс | Guns | 0,20 | 04, SwatSound.Reply после принятого выстрела, p на дульном срезе |
+| Шаг или бег SWAT | `PlayAt("swat_step", p)` / `PlayAt("swat_sprint", p)` | Step и через 36 мс Gear, синтез | Foley × 2 | 0,10 + 0,028 / 0,13 + 0,036 | 04, SwatCue.Step / SprintStep после пройденной дистанции |
+| Ответ SWAT | `Shot(p, "swat")` | Reply, отдельный синтез с отражениями от 68 мс | Guns | 0,20 | 04, SwatCue.Reply после принятого выстрела, p на дульном срезе |
 
 **Для 03.** При переходе на отдельные фазы замените общий `Play("metal", -18f)` тремя метками по факту движения. Первая нужна при выходе магазина, вторая при вводе нового, третья только при реальном ходе затвора. Текущий единый клип длится 1,28 с, щелчок фиксации приходится примерно на 1,16 с. Если перезарядка прервана, сохранённый `ISoundHandle` можно остановить методом `Stop()`. На первом фактическом касании гильзы с землёй вызовите `Services.Sfx.PlayAt("casing", UnityAxes.ToCore(contact.point))`, где `contact` имеет тип `UnityEngine.ContactPoint`. Последующие отскоки уже в клипе. Не нужен таймер при выстреле.
 

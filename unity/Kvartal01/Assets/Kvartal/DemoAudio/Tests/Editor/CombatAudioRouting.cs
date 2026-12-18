@@ -106,7 +106,19 @@ namespace Kvartal.DemoAudio.Tests
         public IEnumerator InstalledServiceRoutesEventsAndCanBeRemovedWithoutOwningTheScene()
         {
             yield return EnterGame();
+            // EnterPlayMode reloads the domain. Construct the iterator with captured locals
+            // afterwards so its compiler-generated closure survives until teardown.
+            var checks = CheckInstalledService();
+            try
+            {
+                while (checks.MoveNext()) yield return checks.Current;
+            }
+            finally { (checks as System.IDisposable)?.Dispose(); }
+            yield return new ExitPlayMode();
+        }
 
+        static IEnumerator CheckInstalledService()
+        {
             var previous = Services.Sfx;
             var ballistics = Services.Ballistics;
             var other = new OtherModule();
@@ -222,7 +234,6 @@ namespace Kvartal.DemoAudio.Tests
                 Object.Destroy(p);
                 foreach (var clip in clips) Object.Destroy(clip);
             }
-            yield return new ExitPlayMode();
         }
 
         [UnityTearDown]
