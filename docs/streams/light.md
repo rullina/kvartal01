@@ -20,3 +20,4 @@
 
 - Материалы двора, дневное небо и геометрия деревьев перенесены в игровую сцену из `ce756f1` в rullina/kvartal01. [Исходная ветка](https://github.com/rullina/kvartal01/commit/ce756f1af385bab8b4df14ac540785d523c734f0)
 - Win64 на Windows Server 2022 прошёл проверку движения, паузы, стекла и сброса. Кадры подтверждают целое окно, разбитие и восстановление. [Прогон Windows](https://github.com/rullina/kvartal01/actions/runs/50293197517)
+- На интеграционной ревизии `dd2ecd2` тот же сценарий прошёл прямой запуск, два игровых прохода и разбитие с восстановлением окна через ввод Windows. Проверка корректирует наведение по видимому стеклу. [ZIP Win64](https://github.com/rullina/kvartal01/actions/runs/50293620594/artifacts/17223574976) · [Журналы и кадры](https://github.com/rullina/kvartal01/actions/runs/50295202357/artifacts/17226512670) · [PR #136](https://github.com/rullina/kvartal01/pull/136)
