@@ -12,7 +12,7 @@ $text = $text.Replace('@REVISION@', $sha)
 [System.IO.File]::WriteAllText($ps, ($text -replace '\r?\n', "`r`n"), [System.Text.UTF8Encoding]::new($true))
 Copy-Item -LiteralPath (Join-Path $src 'Start-RayFireCar.cmd') -Destination $cmd -Force
 Copy-Item -LiteralPath (Join-Path $src 'Check-RayFireCar.cmd') -Destination $Destination -Force
-foreach ($script in @($ps,(Join-Path $PSScriptRoot 'Test-CarPlayer.ps1'),(Join-Path $PSScriptRoot 'First-Run.ps1'))) {
+foreach ($script in @($ps,(Join-Path $PSScriptRoot 'Test-CarPlayer.ps1'),(Join-Path $PSScriptRoot 'First-Run.ps1'),(Join-Path $PSScriptRoot 'Get-RayFirePackage.ps1'),(Join-Path $PSScriptRoot 'Invoke-CarRunner.ps1'))) {
     $errors = $null
     [void][System.Management.Automation.Language.Parser]::ParseFile($script, [ref]$null, [ref]$errors)
     if ($errors.Count) { throw ($errors -join "`n") }

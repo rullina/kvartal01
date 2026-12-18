@@ -4,6 +4,7 @@ using System.Collections;
 using Kvartal.School.Fracture.Spike;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -59,6 +60,8 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                     if (File.Exists(marker)) revision = File.ReadAllText(marker).Trim();
                 }
                 catch (Exception e) { Debug.LogWarning(e.Message); }
+                Record($"render pipeline={GraphicsSettings.currentRenderPipeline?.GetType().Name ?? "BuiltIn"} " +
+                       $"device={SystemInfo.graphicsDeviceType}");
                 stage = "камера и машина";
                 BuildCourse(ref stage);
                 ready = true;
@@ -79,6 +82,23 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         {
             yield return new WaitForEndOfFrame();
             Record($"frame_end={Time.frameCount} size={Screen.width}x{Screen.height} camera={cam.isActiveAndEnabled}");
+            // Normal launch: keep a local screenshot, not only an active-camera flag.
+            // Do not sample twice in automated runs (CheckDrive samples after warmup).
+            if (!checking)
+            {
+                yield return new WaitForSecondsRealtime(.35f);
+                yield return new WaitForEndOfFrame();
+                try
+                {
+                    bool visible = SaveFrame("startup", Path.GetDirectoryName(log));
+                    Record("startup_frame=" + (visible ? "visible" : "dark_or_flat"));
+                }
+                catch (Exception e)
+                {
+                    Record("startup_frame=capture_failed");
+                    Debug.LogWarning(e);
+                }
+            }
         }
 
         void BuildCourse(ref string stage)
@@ -220,26 +240,29 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         bool Intact() => barrier.enabled && wall.Target != null &&
             wall.Target.gameObject.activeInHierarchy && wall.CountFragments() == 0;
 
-        bool SaveFrame(string phase)
+        bool SaveFrame(string phase, string folder = null)
         {
             var image = ScreenCapture.CaptureScreenshotAsTexture();
             if (image == null) return false;
             try
             {
-                File.WriteAllBytes(Path.Combine(checkFolder, $"{attempt}-{phase}.png"), image.EncodeToPNG());
+                File.WriteAllBytes(Path.Combine(folder ?? checkFolder, $"{attempt}-{phase}.png"), image.EncodeToPNG());
                 // Центральное поле без HUD. Сплошная заливка и чёрное окно не проходят.
-                int low = 765, high = 0;
+                int low = 765, high = 0, bright = 0, sampled = 0;
                 var pixels = image.GetPixels32();
                 for (int y = image.height / 4; y < 3 * image.height / 4; y += 8)
                     for (int x = image.width / 4; x < 3 * image.width / 4; x += 8)
                     {
                         var pixel = pixels[y * image.width + x];
                         int value = pixel.r + pixel.g + pixel.b;
+                        sampled++;
+                        if (value >= 60) bright++;
                         low = Math.Min(low, value);
                         high = Math.Max(high, value);
                     }
-                Record($"capture={phase} range={high - low}");
-                return high - low >= 40;
+                int brightPercent = sampled == 0 ? 0 : 100 * bright / sampled;
+                Record($"capture={phase} range={high - low} bright_pct={brightPercent}");
+                return high - low >= 40 && brightPercent >= 5;
             }
             finally { Destroy(image); }
         }

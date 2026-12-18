@@ -1,4 +1,5 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param([ValidatePattern('^[0-9a-f]{32}$')][string]$CheckId = ([guid]::NewGuid().ToString('N')))
+$ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $dest = Join-Path $root 'unity/Kvartal01.RayFireSpike/Build/RayFireCar'
 $exe = Join-Path $dest 'RayFireCar.exe'
@@ -7,12 +8,14 @@ if ($LASTEXITCODE -ne 0 -or $sha -notmatch '^[0-9a-f]{40}$' -or
     (Get-Content -Raw -LiteralPath (Join-Path $dest 'rayfire-car.txt')).Trim() -ne $sha) {
     throw 'SHA сборки не совпадает с рабочей копией.'
 }
-$id = [guid]::NewGuid().ToString('N')
+$id = $CheckId
 $report = Join-Path $dest "check-$id"
+if (Test-Path -LiteralPath $report) { throw 'Check report already exists.' }
 $null = New-Item -ItemType Directory -Path $report
 Write-Host "Проверка RayFireCar. Кадры и журналы: $report"
 $options = "-kvCarCheck $id -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -logFile check-$id/player.log"
 $player = Start-Process -FilePath $exe -WorkingDirectory $dest -ArgumentList $options -PassThru
+$null = $player.Handle
 if (-not $player.WaitForExit(210000)) {
     $player.Kill()
     throw 'Превышено время автозаезда. См. player.log и runs.log.'

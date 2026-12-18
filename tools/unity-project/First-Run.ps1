@@ -29,6 +29,7 @@
 param(
     [string]$Editor = '',            # путь к Unity.exe; по умолчанию ищется версия из ProjectVersion.txt
     [string]$Editor67 = '',          # путь к Unity.exe версии 6.7 LTS для варианта urp67 (по желанию, только с -Bench)
+    [switch]$RayFireFromRelease,     # только локальный ПК: скачать закреплённый пакет, если импорта/файла ещё нет
     [switch]$CarDemo,                # только заезд на копии #111, без прогона стенда и публикации
     [switch]$CheckOnly,              # только проверить окружение и показать план
     [switch]$SkipDotnet,
@@ -45,6 +46,7 @@ param(
     [int]$SpikeFrames = 300          # кадров окна замера на сценарий
 )
 
+if ($RayFireFromRelease -and (-not $CarDemo -or $env:GITHUB_ACTIONS -eq 'true')) { throw '-RayFireFromRelease is for local -CarDemo only.' }
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 if ($CarDemo) {
@@ -158,6 +160,7 @@ function Find-RayFirePackage([string]$Hint) {
         if (Test-Path -LiteralPath $Hint -PathType Leaf) { return (Resolve-Path -LiteralPath $Hint).Path }
         if (Test-Path -LiteralPath $Hint -PathType Container) { [void]$roots.Add($Hint) } else { return '' }
     } else {
+        if ($CarDemo) { [void]$roots.Add((Join-Path $spikeProj 'LocalPackages')) }
         if ($env:APPDATA) { [void]$roots.Add((Join-Path $env:APPDATA 'Unity\Asset Store-5.x')) }
         if ($env:HOME) { [void]$roots.Add((Join-Path $env:HOME 'Library/Unity/Asset Store-5.x')); [void]$roots.Add((Join-Path $env:HOME '.local/share/unity3d/Asset Store-5.x')) }
         if ($env:USERPROFILE) { [void]$roots.Add((Join-Path $env:USERPROFILE 'Downloads')) }
@@ -312,6 +315,9 @@ function Build-RayFirePlayer {
     $spikeOk = $false
     New-Item -ItemType Directory -Force -Path $spikeOut | Out-Null
     $pkg = if ($reuse) { $assembly } else { Find-RayFirePackage $RayFire }
+    if ($Editor -and -not $pkg -and $RayFireFromRelease -and $RayFire -eq 'auto') {
+        $pkg = & (Join-Path $PSScriptRoot 'Get-RayFirePackage.ps1') -Destination (Join-Path $spikeProj 'LocalPackages')
+    }
     if (-not $Editor) {
         Add-Step 'Проба RayFire' 'SKIP' 'нет редактора Unity'
     } elseif (-not $pkg) {

@@ -8,6 +8,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Kvartal.BenchTools
 {
@@ -50,6 +51,13 @@ namespace Kvartal.BenchTools
 
         static bool Build(string outDir, string name, bool development)
         {
+            // The direct EXE must use the same graphics API as the CMD and auto-check.
+            // Only the isolated RayFire copy is affected; the normal game stays unchanged.
+            if (name == "RayFireCar")
+            {
+                PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
+                PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11 });
+            }
             string[] scenes = name == "RayFireCar"
                 ? new[] { CarScene() }
                 : EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();

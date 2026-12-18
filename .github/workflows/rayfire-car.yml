@@ -45,6 +45,27 @@ jobs:
               Write-Host '::warning::RayFire 2.13 release metadata changed. Verify the local package.'
             }
           }
+      - name: Статус настоящей сборки
+        shell: pwsh
+        env:
+          LOCAL_MODE: ${{ vars.KVARTAL_RAYFIRE_RUNNER }}
+        run: |
+          if ($env:LOCAL_MODE -eq 'automatic') {
+            'Win64: автоматический запуск разрешён, результат см. в отдельном задании win64.' >> $env:GITHUB_STEP_SUMMARY
+          } else {
+            'Win64: автоматический запуск не включён. Зелёное задание launcher НЕ означает сборку Unity или запуск игры.' >> $env:GITHUB_STEP_SUMMARY
+          }
+      - name: Guard локального пакета и выделенного раннера
+        shell: powershell
+        run: |
+          $blocked = $false
+          try { & ./tools/unity-project/Get-RayFirePackage.ps1 -Destination "$env:RUNNER_TEMP/forbidden-rayfire" }
+          catch { if ($_.Exception.Message -like 'RayFire download is local-only*') { $blocked = $true } }
+          if (-not $blocked -or (Test-Path "$env:RUNNER_TEMP/forbidden-rayfire")) { throw 'Paid package download guard failed.' }
+          $blocked = $false
+          try { & ./tools/unity-project/Invoke-CarRunner.ps1 }
+          catch { if ($_.Exception.Message -like 'Only the dedicated self-hosted Windows*') { $blocked = $true } }
+          if (-not $blocked) { throw 'Dedicated runner guard failed.' }
       - name: Правила заезда и стенда
         run: dotnet test "unity/Kvartal01/Tests~/FractureSpike"
       - name: Проверить скрипты в Windows PowerShell и закрепить SHA
@@ -64,27 +85,41 @@ jobs:
     name: RayFireCar.exe · только на выделенном ПК
     needs: launcher
     if: >-
-      github.event_name == 'workflow_dispatch' && inputs.build_local &&
       github.actor == github.repository_owner && github.ref == 'refs/heads/unity/rayfire-car-demo' &&
-      vars.KVARTAL_RAYFIRE_RUNNER == 'enabled'
+      ((github.event_name == 'push' && vars.KVARTAL_RAYFIRE_RUNNER == 'automatic') ||
+       (github.event_name == 'workflow_dispatch' && inputs.build_local &&
+        (vars.KVARTAL_RAYFIRE_RUNNER == 'enabled' || vars.KVARTAL_RAYFIRE_RUNNER == 'automatic')))
     runs-on: [self-hosted, Windows, X64, kvartal-rayfire]
     timeout-minutes: 120
     concurrency: rayfire-car-win64
     steps:
-      # Установленная отдельно копия, без очистки её кэша, смены ветки или загрузки пакета.
-      - name: Проверить локальный SHA и собрать Win64
+      # Dedicated isolated runner, not the owner's daily-use Windows account/PC.
+      # Never checkout fork PR code; no upload, no vendor/Unity credentials passed.
+      - name: Обновить отдельную локальную копию до SHA запуска
         shell: powershell
         run: |
           if (-not $env:KVARTAL_ROOT) { throw 'Set KVARTAL_ROOT on the dedicated runner.' }
+          if ((Get-Process -Id $PID).SessionId -eq 0 -or -not [Environment]::UserInteractive) {
+            throw 'Start the dedicated runner in an interactive Windows desktop, not as a service.'
+          }
           Set-Location -LiteralPath $env:KVARTAL_ROOT
-          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Local checkout must match the selected SHA.' }
-          git diff --quiet HEAD -- unity tools/unity-project
-          if ($LASTEXITCODE -ne 0) { throw 'Local tracked build inputs differ from the selected SHA.' }
-          & ./tools/unity-project/First-Run.ps1 -CarDemo
-          exit $LASTEXITCODE
-      - name: Лёгкий контакт, четыре удара и три сброса
+          function GitChecked {
+            & git @args
+            if ($LASTEXITCODE -ne 0) { throw 'Git failed; the dedicated checkout was not force-reset.' }
+          }
+          $origin = GitChecked remote get-url origin
+          if ($origin -notmatch '^(https://github\.com/|git@github\.com:)rullina/kvartal01(\.git)?$') {
+            throw 'KVARTAL_ROOT must point to a dedicated rullina/kvartal01 clone.'
+          }
+          if (GitChecked status --porcelain --untracked-files=normal) {
+            throw 'Dedicated checkout is not clean. Local changes were preserved.'
+          }
+          GitChecked fetch --no-tags origin refs/heads/unity/rayfire-car-demo
+          GitChecked merge-base --is-ancestor $env:GITHUB_SHA FETCH_HEAD
+          GitChecked checkout --detach $env:GITHUB_SHA
+          if ((GitChecked rev-parse HEAD) -ne $env:GITHUB_SHA) { throw 'Unexpected checkout SHA.' }
+      - name: Собрать Win64 и проверить заезд
         shell: powershell
-        timeout-minutes: 5
         run: |
           Set-Location -LiteralPath $env:KVARTAL_ROOT
-          & ./tools/unity-project/Test-CarPlayer.ps1
+          & ./tools/unity-project/Invoke-CarRunner.ps1

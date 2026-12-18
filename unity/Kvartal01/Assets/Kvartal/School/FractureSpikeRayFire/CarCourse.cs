@@ -19,6 +19,8 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             var ground = world.Find("SpikeGround");
             surface = GraphicsSettings.currentRenderPipeline?.defaultMaterial;
             if (!surface) surface = ground.GetComponent<Renderer>().sharedMaterial;
+            if (!surface || !surface.shader || !surface.shader.isSupported)
+                throw new InvalidOperationException("No supported default material for the car scene render pipeline.");
             Material road = Paint(0x414B54), stripe = Paint(0xF2EAD3), amber = Paint(0xFFA122);
             Material blue = Paint(0x187A9D), glass = Paint(0x152F43), rubber = Paint(0x15191D);
             Material steel = Paint(0xA8B5B9), tail = Paint(0xED3925);
