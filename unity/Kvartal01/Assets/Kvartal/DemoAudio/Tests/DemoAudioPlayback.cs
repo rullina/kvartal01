@@ -86,7 +86,7 @@ namespace Kvartal.DemoAudio.Tests
         public IEnumerator AuthoredPresetRoutesAllFiveVoicesToItsOwnMixer()
         {
             var p = UnityEditor.AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(
-                "Assets/Kvartal/DemoAudio/Presets/CourtyardPreview.asset");
+                "Assets/Kvartal/DemoAudio/Resources/Kvartal/DemoAudio/CourtyardPreview.asset");
             Assert.IsNotNull(p);
             DemoAudioRig.Install(owner, p);
             Assert.IsNotNull(p.ambienceGroup);

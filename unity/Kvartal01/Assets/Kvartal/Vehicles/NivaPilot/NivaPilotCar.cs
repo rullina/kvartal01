@@ -102,6 +102,11 @@ namespace Kvartal.Vehicles.Pilot
             speedometer.Turn(GaugeAngle(Speed * 3.6f / 180f));
         }
 
+        // Audiovisual telemetry after the physics step; never reads controls a second time.
+        internal bool AudioDriveReady => chassis != null;
+        internal float AudioBrake => chassis.Mode == DriveMode.Driver
+            ? (chassis.Hand ? 1f : (float)chassis.Brake) : 0f;
+
         static float GaugeAngle(float ratio) => Mathf.Lerp(2.18f, -2.18f, Mathf.Clamp01(ratio));
 
         readonly struct Pivot

@@ -112,6 +112,8 @@ namespace Kvartal.Vehicles.Pilot
                 HasDoorAccess(feet, door);
         }
 
+        internal CharacterController AudioWalker => walker;
+
         bool HasDoorAccess(Vector3 feet, Vector3 door)
         {
             Vector3 origin = feet + Vector3.up * (walker.height * .5f);

@@ -15,7 +15,7 @@ for p in r.rglob("*.asmdef"):
 presets = r / "Presets"
 mixer_path = presets / "DemoAudio.mixer"
 mixer = mixer_path.read_text()
-p = (presets / "CourtyardPreview.asset").read_text()
+p = (r / "Resources/Kvartal/DemoAudio/CourtyardPreview.asset").read_text()
 objects = {i:body for i, body in re.findall(r"--- !u!\d+ &(\d+)\n(.*?)(?=--- !u!|\Z)", mixer, re.S)}
 assert len(objects) == 10 # controller, root + 3 children, 4 attenuation nodes, snapshot
 assert set(re.findall(r"\{fileID: (\d+)\}", mixer)) - {"0"} <= set(objects)
