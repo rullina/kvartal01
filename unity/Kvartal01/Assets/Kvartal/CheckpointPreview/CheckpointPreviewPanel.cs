@@ -1,7 +1,10 @@
 #if UNITY_5_3_OR_NEWER
+using System.Runtime.CompilerServices;
 using Kvartal.Core.State;
 using Kvartal.Core.State.UnityAdapters;
 using UnityEngine;
+
+[assembly: InternalsVisibleTo("Kvartal.CheckpointPreview.Tests")]
 
 namespace Kvartal.CheckpointPreview
 {
@@ -27,23 +30,25 @@ namespace Kvartal.CheckpointPreview
                 -Mathf.DeltaAngle(0f, angles.x) * Mathf.Deg2Rad);
         }
 
-        void Save()
+        internal StoreResult Save(string root)
         {
-            var result = CheckpointPreviewSlot.Save(Application.persistentDataPath, CurrentView());
+            var result = CheckpointPreviewSlot.Save(root, CurrentView());
             feedback = result == StoreResult.Ok
                 ? "Пробная точка записана: положение и направление взгляда."
                 : "Пробная точка не сохранена: " + result;
+            return result;
         }
 
-        void Restore()
+        internal PreviewReadResult Restore(string root)
         {
-            var result = CheckpointPreviewSlot.Read(Application.persistentDataPath, out var view);
+            var result = CheckpointPreviewSlot.Read(root, out var view);
             if (result == PreviewReadResult.Ok)
                 MoveTo(view, "Пробная точка восстановлена из файла.");
             else if (result == PreviewReadResult.Missing)
                 feedback = "Пробной точки ещё нет. Положение камеры не изменилось.";
             else
                 feedback = "Пробная точка повреждена или недоступна. Камера не перемещена.";
+            return result;
         }
 
         void OnGUI()
@@ -57,8 +62,8 @@ namespace Kvartal.CheckpointPreview
             if (GUILayout.Button("Станция Б")) MoveTo(CheckpointPreviewSlot.Second, "Станция Б");
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Сохранить")) Save();
-            if (GUILayout.Button("Восстановить")) Restore();
+            if (GUILayout.Button("Сохранить")) Save(Application.persistentDataPath);
+            if (GUILayout.Button("Восстановить")) Restore(Application.persistentDataPath);
             GUILayout.EndHorizontal();
             GUILayout.Label(feedback);
             var e = transform.eulerAngles;

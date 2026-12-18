@@ -1,0 +1,83 @@
+using System;
+using System.IO;
+using Kvartal.Core.State;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace Kvartal.CheckpointPreview.Tests
+{
+    public sealed class CheckpointPreviewPanelTests
+    {
+        [Test]
+        public void RestoreMovesFreshCameraOnlyForAValidPreviewSlot()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "kvartal-i24-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(root);
+            var scene = default(Scene);
+            try
+            {
+                scene = EditorSceneManager.NewPreviewScene();
+                var expectedPosition = new Vector3(6f, 1.6f, 3f);
+                var expectedRotation = Quaternion.Euler(10f, 90f, 0f);
+                var source = CreatePanel(scene);
+                source.transform.SetPositionAndRotation(expectedPosition, expectedRotation);
+                Assert.That(source.Save(root), Is.EqualTo(StoreResult.Ok));
+                Assert.That(CheckpointPreviewSlot.Read(root, out var saved), Is.EqualTo(PreviewReadResult.Ok));
+                Assert.That(saved.Position.X, Is.EqualTo(6).Within(.001));
+                Assert.That(saved.Position.Y, Is.EqualTo(1.6).Within(.001));
+                Assert.That(saved.Position.Z, Is.EqualTo(-3).Within(.001));
+                Assert.That(saved.Yaw, Is.EqualTo(-Math.PI / 2).Within(.001));
+                Assert.That(saved.Pitch, Is.EqualTo(-Math.PI / 18).Within(.001));
+                UnityEngine.Object.DestroyImmediate(source.gameObject);
+
+                var restored = CreatePanel(scene);
+                var initialPosition = restored.transform.position;
+                var initialRotation = restored.transform.rotation;
+                var missingRoot = Path.Combine(root, "missing");
+                Assert.That(restored.Restore(missingRoot), Is.EqualTo(PreviewReadResult.Missing));
+                Assert.That(Directory.Exists(missingRoot), Is.False);
+                AssertPose(restored, initialPosition, initialRotation);
+
+                Assert.That(restored.Restore(root), Is.EqualTo(PreviewReadResult.Ok));
+                AssertPose(restored, expectedPosition, expectedRotation);
+
+                restored.transform.SetPositionAndRotation(initialPosition, initialRotation);
+                File.WriteAllBytes(CheckpointPreviewSlot.PathUnder(root), new byte[] { 1, 2, 3 });
+                Assert.That(restored.Restore(root), Is.EqualTo(PreviewReadResult.Unreadable));
+                AssertPose(restored, initialPosition, initialRotation);
+                Assert.That(File.Exists(Path.Combine(root, CheckpointStore.DefaultFile)), Is.False);
+            }
+            finally
+            {
+                if (scene.IsValid())
+                    EditorSceneManager.ClosePreviewScene(scene);
+                Directory.Delete(root, true);
+            }
+        }
+
+        static CheckpointPreviewPanel CreatePanel(Scene scene)
+        {
+            var camera = EditorUtility.CreateGameObjectWithHideFlags("I-24 test camera",
+                HideFlags.HideAndDontSave, typeof(Camera), typeof(CheckpointPreviewPanel));
+            try
+            {
+                SceneManager.MoveGameObjectToScene(camera, scene);
+                return camera.GetComponent<CheckpointPreviewPanel>();
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(camera);
+                throw;
+            }
+        }
+
+        static void AssertPose(CheckpointPreviewPanel panel, Vector3 position, Quaternion rotation)
+        {
+            Assert.That(Vector3.Distance(panel.transform.position, position), Is.LessThan(.001f));
+            Assert.That(Quaternion.Angle(panel.transform.rotation, rotation), Is.LessThan(.1f));
+        }
+    }
+}
