@@ -10,7 +10,7 @@ namespace Kvartal.DemoAudio.Tests
         [Test]
         public void DefaultProfileLoadsAndUsesThreeDistinctMixerReturns()
         {
-            var p = AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(Folder + "CourtyardPreview.asset");
+            var p = AssetDatabase.LoadAssetAtPath<DemoAudioProfile>("Assets/Kvartal/DemoAudio/Resources/Kvartal/DemoAudio/CourtyardPreview.asset");
             var m = AssetDatabase.LoadAssetAtPath<AudioMixer>(Folder + "DemoAudio.mixer");
             Assert.IsNotNull(p); Assert.IsNotNull(m);
             foreach (var group in new[] {p.ambienceGroup, p.footstepsGroup, p.vehicleGroup})
