@@ -196,3 +196,54 @@ try {
     if (Test-Path -LiteralPath $liveLog) { Get-Content -LiteralPath $liveLog | Write-Host }
 }
 if (!$checkPassed) { throw "SandboxCheck failed with exit code $($check.ExitCode)." }
+
+# Capture the interactive flag on its own, using the same player and desktop helpers.
+$demoLog = Join-Path $Out 'reaction-demo.log'
+$demoArgs = "$playerArgs -kvReactionDemo -logFile `"$demoLog`""
+Write-Trace "Kvartal01.exe $demoArgs"
+$demo = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $demoArgs -PassThru
+try {
+    $deadline = (Get-Date).AddSeconds(35)
+    do {
+        Start-Sleep -Milliseconds 250
+        $demo.Refresh()
+        if ($demo.HasExited) { throw "Reaction demo exited with code $($demo.ExitCode)." }
+        $window = $demo.MainWindowHandle
+    } until ($window -ne [IntPtr]::Zero -or (Get-Date) -gt $deadline)
+    if ($window -eq [IntPtr]::Zero) { throw 'Reaction demo window did not appear.' }
+    [void][SandboxDesktop]::SetForegroundWindow($window)
+    Start-Sleep -Seconds 7
+    Save-Frame 'reaction-demo-front'
+    Press-Key 0x32 180
+    Start-Sleep -Milliseconds 600
+    Save-Frame 'reaction-demo-side'
+    Press-Key 0x52 180
+    Start-Sleep -Milliseconds 600
+    Save-Frame 'reaction-demo-reset'
+} finally {
+    if (!$demo.HasExited) {
+        [void]$demo.CloseMainWindow()
+        if (!$demo.WaitForExit(3000)) { $demo.Kill() }
+    }
+}
+if ((Get-Content -LiteralPath $demoLog -Raw) -match 'Exception:|couldn.t be loaded|referenced script .* is missing') {
+    throw 'Interactive reaction demo logged a scene or script error.'
+}
+
+# Run the original rendered check from #126 on the binary used for both interactive runs.
+$capture = (New-Item -ItemType Directory -Path (Join-Path $Out 'reaction')).FullName
+$captureLog = Join-Path $capture 'Player.log'
+$captureArgs = "-force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -kvReactionCheck -kvReactionOut `"$capture`" -logFile `"$captureLog`""
+Write-Trace "Kvartal01.exe $captureArgs"
+$probe = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentList $captureArgs -PassThru
+$null = $probe.Handle
+if (!$probe.WaitForExit(360000)) {
+    $probe.Kill()
+    throw 'Reaction check timed out.'
+}
+$summary = Get-Content -LiteralPath (Join-Path $capture 'result.txt') -Raw
+Write-Trace $summary
+if ($probe.ExitCode -ne 0 -or $summary -notmatch '\bfailures=0\s*$' -or
+    @(Get-ChildItem -LiteralPath $capture -Filter '*.png').Count -ne 27) {
+    throw "Reaction check failed (exit $($probe.ExitCode))."
+}
