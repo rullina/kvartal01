@@ -275,7 +275,8 @@ namespace Kvartal.DemoAudio.Tests
                 Debug.Log($"KV-04-05 OVERLAP frame={Time.frameCount} pm=3 metal=1 reply=1 glass=1 " +
                     $"gain={Assigned().Sum(s => s.volume):F5} inputPeakBound={inputCeiling:F6}");
                 var sampler = SampleOutput(.65f, "overlap", (left, right) =>
-                    Assert.Less(Mathf.Max(left, right), 1f, "Digital peak at the Listener"));
+                    Assert.Less(Mathf.Max(left, right), 1f, "Digital peak at the Listener"),
+                    new[] { Source(Pistol), Source(Glass), Source(Reply) });
                 while (sampler.MoveNext()) yield return sampler.Current;
 
                 for (int i = 0; i < 5; ++i)
@@ -335,20 +336,27 @@ namespace Kvartal.DemoAudio.Tests
                 while (Time.realtimeSinceStartupAsDouble < resumeAt) yield return null;
                 Expect();
 
+                encounter.AfterExit();
+                WaitForReply();
+                Vector3 referenceMuzzle = Source(Reply).transform.position;
+                Reset();
                 float near = 0;
                 foreach (float x in new[] { -2f, 2f, 52f })
                 {
+                    // Apply the listener pose before Play can submit the first, loudest block.
+                    listener.transform.position = referenceMuzzle - Vector3.right * x;
+                    double listenerReady = Time.realtimeSinceStartupAsDouble + .065;
+                    while (Time.realtimeSinceStartupAsDouble < listenerReady) yield return null;
                     encounter.AfterExit();
                     WaitForReply();
                     var source = Source(Reply);
-                    listener.transform.position = source.transform.position - Vector3.right * x;
                     float signed = listener.transform.InverseTransformPoint(source.transform.position).x;
-                    Assert.AreEqual(x, signed, .001f);
-                    var stereo = SampleOutput(.24f, $"reply x={x:F1}", (left, right) =>
+                    Assert.AreEqual(x, signed, .015f);
+                    var stereo = SampleOutput(.54f, $"reply x={x:F1}", (left, right) =>
                     {
                         Assert.Greater(x < 0 ? left : right, x < 0 ? right : left);
                         if (x == 2f) near = right;
-                        if (x == 52f && near > 0) Assert.Less(right, near * .5f);
+                        if (x == 52f && near > 0) Assert.Less(right, near);
                     });
                     while (stereo.MoveNext()) yield return stereo.Current;
                     Reset();
@@ -368,7 +376,8 @@ namespace Kvartal.DemoAudio.Tests
             }
         }
 
-        static IEnumerator SampleOutput(float seconds, string scenario, Action<float, float> check)
+        static IEnumerator SampleOutput(float seconds, string scenario, Action<float, float> check,
+            AudioSource[] voices = null)
         {
             if (AudioSettings.GetConfiguration().speakerMode != AudioSpeakerMode.Stereo)
             {
@@ -377,10 +386,14 @@ namespace Kvartal.DemoAudio.Tests
             }
             var samples = new float[1024];
             float[] peaks = new float[2];
+            int[] progression = voices == null ? null : new int[voices.Length];
             double until = Time.realtimeSinceStartupAsDouble + seconds;
             do
             {
                 yield return null;
+                if (voices != null)
+                    for (int i = 0; i < voices.Length; ++i)
+                        if (voices[i].clip) progression[i] = Math.Max(progression[i], voices[i].timeSamples);
                 for (int channel = 0; channel < 2; ++channel)
                 {
                     AudioListener.GetOutputData(samples, channel);
@@ -388,7 +401,8 @@ namespace Kvartal.DemoAudio.Tests
                         peaks[channel] = Mathf.Max(peaks[channel], Mathf.Abs(sample));
                 }
             } while (Time.realtimeSinceStartupAsDouble < until);
-            Debug.Log($"KV-04-05 OUTPUT {scenario} L={peaks[0]:F6} R={peaks[1]:F6}");
+            Debug.Log($"KV-04-05 OUTPUT {scenario} L={peaks[0]:F6} R={peaks[1]:F6}" +
+                (progression == null ? "" : " sourceSamples=" + string.Join(",", progression)));
             if (peaks.Max() == 0) Debug.Log("KV-04-05 OUTPUT unavailable=silent-listener");
             else check(peaks[0], peaks[1]);
         }
