@@ -84,6 +84,10 @@ godot --headless --fixed-fps 60 --path . res://tests/niva_visual.tscn -- --niva-
 
 На стенде 1–6 переключают ракурсы, L меняет время суток, B открывает багажник, H переключает фары. F1–F4 имитируют удары, F5 сбрасывает повреждения. Запуск `--niva-fallback` предназначен для чистой копии без GLB. Forward+ на Windows, ночная читаемость панели и звук в наушниках ожидают ручной проверки.
 
+## U-50, U-51 · Полигон Нивы в Unity
+
+В [PR #127](https://github.com/rullina/kvartal01/pull/127) собрана отдельная сцена для I-03 и I-06 из [задачи #123](https://github.com/rullina/kvartal01/issues/123). Исходный GLB подключён через glTFast, шасси U-51 работает на Rigidbody/PhysX. Из кабины видны приборы и дорога, снаружи — кузов и движение подвески. Место посадки находится у водительской двери. При высадке проверяются скорость и свободное место. [Сборка, управление и повторение](../unity/niva-pilot.md)
+
 ## U-53 · Машины полиции и вертолёты
 
 [PR №42](https://github.com/rullina/kvartal01/pull/42) переносит логику на C#. Векторы из Godot проверяет `tests/police_vectors.tscn`, сопоставление с C# — `dotnet test unity/tests/Kvartal.Police.Tests`. [Подробности и задачи для адаптера Unity](../unity/police-port.md).

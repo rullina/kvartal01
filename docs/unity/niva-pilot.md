@@ -18,32 +18,53 @@
 
 ## Запуск
 
-В Unity 6000.3.30f1 откройте `unity/Kvartal01`, выберите **Kvartal → Нива → Открыть полигон** и нажмите Play. Команда копирует исходный GLB во временную папку `Assets/Kvartal/Vehicles/NivaPilot/Generated/`, импортирует URP-материалы через glTFast и сохраняет там `NivaPilot.unity`. В игре используется разметка тестового полигона. Поблизости есть ориентиры для оценки скорости и обзора через стекло.
+Распакуйте архив Win64 целиком. Из каталога с `NivaPilot.exe` запустите `.\NivaPilot.exe` в PowerShell или откройте EXE в Проводнике.
+
+В Unity 6000.3.30f1 откройте `unity/Kvartal01`, выберите **Kvartal → Нива → Открыть полигон** и нажмите Play. Команда копирует исходный GLB во временную папку `Assets/Kvartal/Vehicles/NivaPilot/Generated/`, импортирует URP-материалы через glTFast и сохраняет там `NivaPilot.unity`. Разметка и стойки помогают оценить скорость и видимость через ветровое стекло.
 
 1. Подойдите к водительской двери и нажмите **E**.
 2. **W/S** — разгон и торможение с переходом на задний ход или снова вперёд, **A/D** — руль, **Пробел** — стояночный тормоз. На ходу **E** выводит просьбу остановиться.
 3. **C** переключает наружную камеру и салон. Мышь поворачивает взгляд. Шкалы тахометра и спидометра связаны с U-51.
 4. Остановитесь, нажмите **E** и отойдите пешком с **WASD**. Для высадки нужна свободная площадка рядом с машиной. **Esc** освобождает курсор, щелчок возвращает управление.
 
-На Windows с активированным редактором и Windows Build Support (Mono) из корня репозитория выполните в PowerShell:
+Для самостоятельной сборки нужны активированная Unity на Windows и Windows Build Support (Mono). Запустите команды в PowerShell из корня репозитория.
 
 ```powershell
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.30f1\Editor\Unity.exe'
-& $unity -batchmode -quit -nographics -buildTarget Win64 `
-  -projectPath (Resolve-Path unity/Kvartal01).Path `
-  -executeMethod Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildWin64 -logFile '-'
+$project = (Resolve-Path unity/Kvartal01).Path
+$editorArgs = @('-batchmode', '-quit', '-nographics', '-buildTarget', 'Win64',
+  '-projectPath', "`"$project`"", '-executeMethod',
+  'Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildWin64', '-logFile', 'NivaPilot-build.log')
+$build = Start-Process -FilePath $unity -ArgumentList $editorArgs -Wait -PassThru
+if ($build.ExitCode -ne 0) { throw 'Проверьте NivaPilot-build.log.' }
 & .\unity\Kvartal01\Build\NivaPilot\Win64\NivaPilot.exe
 ```
 
-Для повторения автоматического заезда запустите тот же плеер с графикой. Он проверит посадку, четыре контакта колёс, разгон, поворот, обе камеры, блокировку высадки в движении, остановку, высадку и повторную посадку. В каталоге отчёта будут два PNG и `player.log` со строкой `KV-NIVA PASS` при успешном завершении.
+Для повторения автоматического заезда запустите тот же плеер с графикой. Он проверит посадку, четыре контакта колёс, разгон, поворот, обе камеры, видимость делений обоих приборов, блокировку высадки в движении, остановку, высадку и повторную посадку. В каталоге отчёта будут два PNG и `player.log` со строкой `KV-NIVA PASS` при успешном завершении.
 
 ```powershell
 $report = (New-Item -ItemType Directory -Force unity/Kvartal01/Reports/niva-pilot).FullName
 & .\unity\Kvartal01\Build\NivaPilot\Win64\NivaPilot.exe `
   -nivaCheck $report -nivaRevision (git rev-parse HEAD) `
-  -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile (Join-Path $report 'player.log')
+  -force-d3d11 -force-driver-type-warp -screen-width 1280 -screen-height 720 `
+  -screen-fullscreen 0 -logFile (Join-Path $report 'player.log')
 ```
 
 ## Исходный вид и изменения в пилоте
 
-Исходник открыт в Blender 4.3.2 (Cycles, CPU). Снаружи читаются решётка, шины и фактура кузова. Водитель видит руль, панель и фактуру загрязнения стекла. У штатной фактуры шкал низкий контраст. В Unity добавлены отдельные циферблаты, подсветка панели и более прозрачный материал с исходной текстурой. Движение колёс соответствует относительному ходу подвески, углу поворота и вращению шины U-51. Источник GLB в Git побайтно совпадает с базой.
+Исходник открыт в Blender 4.3.2 (Cycles, CPU). Снаружи читаются решётка, шины и фактура кузова. Водитель видит руль, панель и фактуру загрязнения стекла. У штатной фактуры шкал низкий контраст. В Unity добавлены отдельные циферблаты и указатели на исходных осях, подсветка панели и более прозрачный материал с исходной текстурой. Движение колёс соответствует относительному ходу подвески, углу поворота и вращению шины U-51. Источник GLB в Git побайтно совпадает с базой.
+
+## Приёмка Win64 · 18 декабря 2026
+
+Проверен коммит `e7b0e63ef89cebd7b9a9d6be91a2153ebf559404` в Unity 6000.3.30f1 (Mono, URP). Плеер запущен на GitHub-hosted Windows Server 2022 с программным Direct3D 11 WARP (Microsoft Basic Render Driver). Заезд идёт на площадке из примитивов с исходной моделью машины. [Запуск GitHub Actions](https://github.com/rullina/kvartal01/actions/runs/50218447505)
+
+Проверены посадка, четыре контакта колёс, разгон, поворот, смена камеры, отказ высадки на ходу, остановка, выход и повторная посадка. До торможения машина набрала 9,15 м/с (32,9 км/ч), за весь заезд прошла 25,54 м. Поворот составил 17,8°. В кадре из салона видны деления обоих приборов, указатели и полоса через лобовое стекло. [Скачать Win64](https://github.com/rullina/kvartal01/actions/runs/50218447505/artifacts/17192702348)
+
+```text
+KV-NIVA OK visible scale markings tachometer=161 speedometer=239
+KV-NIVA PASS sha=e7b0e63ef89cebd7b9a9d6be91a2153ebf559404 travel_m=25.54 pre_brake_mps=9.15 heading_deg=17.8
+```
+
+Оба PNG сняты плеером в движении при 1024×720. [Наружная камера](niva-pilot/exterior.png) · [Салон](niva-pilot/cabin.png) · [Оба кадра и полный журнал плеера](https://github.com/rullina/kvartal01/actions/runs/50218447505/artifacts/17192816373)
+
+Дополнительно на Linux прошли 51 сценарий `sh tools/regression.sh` и 48 проверок исходной Нивы в `res://tests/niva_visual.tscn` (Godot 4.6.2). Для C# прошли стенд Drive, 19 439 проверок Niva и 7 тестов NivaUnity с заглушками UnityEngine. Код пилота скомпилирован также против Unity API в обоих режимах ввода. Аппаратный FPS и ощущение управления относятся к ручной приёмке.
