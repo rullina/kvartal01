@@ -1,8 +1,24 @@
 # Приёмка разрушаемой стены · I-07 / #109
 
-Пробный кузов использует сцену и импорт RayFire из стенда S1. SHA проверки — `19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1`. После контрольного `b456f2d` поменялись только доска и сводка. [Стенд #111](https://github.com/rullina/kvartal01/pull/111) · [Заезд #116](https://github.com/rullina/kvartal01/pull/116) · [Сравнение коммитов](https://github.com/rullina/kvartal01/compare/b456f2dd31692b2a695a1b7cb01d1aae9fa448de...19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1)
+Пробный кузов использует сцену и импорт RayFire из стенда S1. SHA предыдущей проверки — `19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1`. После контрольного `b456f2d` поменялись только доска и сводка. [Стенд #111](https://github.com/rullina/kvartal01/pull/111) · [Заезд #116](https://github.com/rullina/kvartal01/pull/116) · [Сравнение коммитов](https://github.com/rullina/kvartal01/compare/b456f2dd31692b2a695a1b7cb01d1aae9fa448de...19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1)
 
 ## Заезд RayFire
+
+### Приёмка свежей сборки на Windows
+
+18 декабря 2026, Windows 11, RTX 3060, Direct3D 11, PhysX 4.1.2. В отдельной рабочей копии на `b456f2dd31692b2a695a1b7cb01d1aae9fa448de` выполнена свежая сборка `FirstRun-Unity.cmd -CarDemo -Editor "<Unity 6000.3.30f1\Editor\Unity.exe>" -RayFire "<локальный пакет RayFire 2.13.unitypackage>"`. Журнал сборки подтвердил сцену `RayFireCar.unity`, материалы URP и `KVARTAL-BUILD: Succeeded`. SHA из `rayfire-car.txt` совпал с HEAD.
+
+Автозаезд запущен из той же рабочей копии.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-CarPlayer.ps1
+```
+
+Скрипт завершился с кодом 0. Лёгкое касание при 2,00 м/с сохранило стену (`run=1 check=light_ok`). Четыре сильных удара при 14,30 / 16,80 / 16,80 / 16,80 м/с дали по 60 динамических обломков. В журнале три сброса и `run=4 check=passed`. На четырёх стартовых кадрах видна целая стена, а на четырёх кадрах после удара видны обломки. Начальные кадры заездов 2–4 подтвердили восстановление стены после сбросов.
+
+[Журнал заезда](evidence/i07-rayfire-win64-b456f2d/runs.log) · [До удара](evidence/i07-rayfire-win64-b456f2d/1-start.png) · [После удара](evidence/i07-rayfire-win64-b456f2d/1-impact.png) · [После первого сброса](evidence/i07-rayfire-win64-b456f2d/2-start.png)
+
+### Предыдущие проверки
 
 Ручной запуск с `build_local=true` прошёл 26 тестов и проверил упаковку в Windows PowerShell. Задание `RayFireCar.exe` пропущено. В логе `LOCAL_MODE` пустой, поэтому условие для выделенного Windows-раннера не выполнено. Свежих кадров и `runs.log` заезда пока нет. [Запуск Actions](https://github.com/rullina/kvartal01/actions/runs/50212514460)
 
