@@ -264,24 +264,49 @@ namespace Kvartal.DemoPistol.Editor
         sealed class ScratchScene : IDisposable
         {
             readonly Scene oldActive;
-            public Scene Scene { get; }
+            readonly string stagingPath;
+            Scene scratch;
+            public Scene Scene => scratch;
 
             public ScratchScene()
             {
                 oldActive = SceneManager.GetActiveScene();
-                Scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-                if (!SceneManager.SetActiveScene(Scene))
+                scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                try
                 {
-                    EditorSceneManager.CloseScene(Scene, true);
-                    throw new InvalidOperationException("Could not activate temporary D1 generation scene.");
+                    if (EnsureActive()) return;
+
+                    // Batch EditMode may refuse to activate a freshly created untitled
+                    // additive scene. Save and reopen only this empty local scratch scene.
+                    if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+                    stagingPath = Folder + "/Scratch-" + Guid.NewGuid().ToString("N") + ".unity";
+                    if (!EditorSceneManager.SaveScene(scratch, stagingPath))
+                        throw new InvalidOperationException("Could not save an empty D1 scratch scene.");
+                    EditorSceneManager.CloseScene(scratch, true);
+                    scratch = EditorSceneManager.OpenScene(stagingPath, OpenSceneMode.Additive);
+                    if (!EnsureActive())
+                        throw new InvalidOperationException($"Could not activate temporary D1 generation scene (valid={scratch.IsValid()}, loaded={scratch.isLoaded}).");
                 }
+                catch
+                {
+                    Dispose();
+                    throw;
+                }
+            }
+
+            bool EnsureActive()
+            {
+                if (SceneManager.GetActiveScene() != scratch) SceneManager.SetActiveScene(scratch);
+                return SceneManager.GetActiveScene() == scratch;
             }
 
             public void Dispose()
             {
-                if (oldActive.IsValid() && oldActive.isLoaded) SceneManager.SetActiveScene(oldActive);
-                if (!EditorSceneManager.CloseScene(Scene, true))
+                if (oldActive.IsValid() && oldActive.isLoaded && SceneManager.GetActiveScene() != oldActive)
+                    SceneManager.SetActiveScene(oldActive);
+                if (scratch.IsValid() && scratch.isLoaded && !EditorSceneManager.CloseScene(scratch, true))
                     throw new InvalidOperationException("Could not close temporary D1 generation scene.");
+                if (!string.IsNullOrEmpty(stagingPath)) AssetDatabase.DeleteAsset(stagingPath);
             }
         }
 
