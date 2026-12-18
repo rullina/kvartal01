@@ -10,8 +10,23 @@ using UnityEngine.SceneManagement;
 namespace Kvartal.DemoYard.Review
 {
     // Only for the paired -nivaCheck runs. Never starts in normal play.
+    [DefaultExecutionOrder(1000)]
     public sealed class YardPictures : MonoBehaviour
     {
+        CharacterController walker;
+        NivaPilotCar vehicle;
+        int ticks, contacts = 4;
+
+        // Seating happens in Update. Read the chassis only after NivaPilotCar.FixedUpdate.
+        void FixedUpdate()
+        {
+            if (!vehicle || walker.enabled) return;
+            ticks++;
+            contacts = Mathf.Min(contacts, vehicle.Contacts);
+            if (ticks == 1 || vehicle.Contacts != 4)
+                Debug.Log($"KV-YARD tick={ticks} contacts={vehicle.Contacts} speed={vehicle.Speed:F3}");
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Begin()
         {
@@ -23,11 +38,13 @@ namespace Kvartal.DemoYard.Review
         IEnumerator Start()
         {
             var cam = GetComponent<Camera>();
-            var walker = GameObject.Find("Игрок").GetComponent<CharacterController>();
+            walker = GameObject.Find("Игрок").GetComponent<CharacterController>();
             Transform car = GameObject.Find("Нива").transform;
-            var vehicle = car.GetComponent<NivaPilotCar>();
+            vehicle = car.GetComponent<NivaPilotCar>();
+            var wheels = new[] { car.Find("WheelFL"), car.Find("WheelFR"), car.Find("WheelRL"), car.Find("WheelRR") };
+            var road = GameObject.Find("Дневной двор/Двор").GetComponent<Collider>();
             var body = car.GetComponent<BoxCollider>();
-            int samples = 0, contacts = 4, overlaps = 0;
+            int samples = 0, unsupported = 0, overlaps = 0;
             bool approach = false, outside = false, cabin = false, left = false;
             int walkFrames = 0;
             var frameEnd = new WaitForEndOfFrame();
@@ -39,7 +56,12 @@ namespace Kvartal.DemoYard.Review
                 if (!walker.enabled)
                 {
                     samples++;
-                    contacts = Mathf.Min(contacts, vehicle.Contacts);
+                    if (samples == 1)
+                        Debug.Log($"KV-YARD boarding ticks={ticks} contacts={vehicle.Contacts} speed={vehicle.Speed:F3}");
+                    foreach (var wheel in wheels)
+                        if (!Physics.Raycast(wheel.position, Vector3.down, out var hit, .55f,
+                                NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore) || hit.collider != road)
+                            unsupported++;
                     if (Physics.CheckBox(car.TransformPoint(body.center), body.size * .5f, car.rotation,
                         NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore)) overlaps++;
                 }
@@ -80,8 +102,8 @@ namespace Kvartal.DemoYard.Review
                     Vector3 open = root.Find("Pane").position + Vector3.up * .9f;
                     View("window", cam, new Vector3(4.35f,1.62f,5.12f), open);
                     View("encounter", cam, eye, end);
-                    Debug.Log($"KV-YARD driveSamples={samples} minWheelContacts={contacts} bodyOverlaps={overlaps}");
-                    CheckRoute(root, walker.transform.position, car, samples > 0 && contacts == 4 && overlaps == 0);
+                    Debug.Log($"KV-YARD driveSamples={samples} minWheelContacts={contacts} bodyOverlaps={overlaps} fixedTicks={ticks} wheelRays={samples*4} unsupported={unsupported}");
+                    CheckRoute(root, walker.transform.position, car, samples > 0 && ticks > 0 && contacts == 4 && overlaps == 0 && unsupported == 0);
                     ScaleFigures(root);
                     View("scale", cam, eye, end);
                     yield break;
