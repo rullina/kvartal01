@@ -85,6 +85,12 @@ namespace Kvartal.Vehicles.Pilot
         internal PilotInput CheckInput { get; set; }
         // Подмена только внешнего состояния окна и номера кадра для EditMode.
         internal Func<(int Frame, bool Focused, bool Locked)> CheckControlContext { get; set; }
+#if !ENABLE_INPUT_SYSTEM
+        // Подмена только сырых осей мыши: старый Input Manager не принимает виртуальные устройства.
+        internal Func<string, float> CheckLegacyMouseAxis { get; set; }
+
+        float ReadLegacyMouseAxis(string name) => CheckLegacyMouseAxis?.Invoke(name) ?? Input.GetAxisRaw(name);
+#endif
 
         (int Frame, bool Focused, bool Locked) ControlContext() => CheckControlContext?.Invoke() ??
             (Time.frameCount, Application.isFocused, Cursor.lockState == CursorLockMode.Locked);
@@ -381,7 +387,7 @@ namespace Kvartal.Vehicles.Pilot
             accepted = focused && locked;
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)), Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S)));
-            Vector2 look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2.2f;
+            Vector2 look = new Vector2(ReadLegacyMouseAxis("Mouse X"), ReadLegacyMouseAxis("Mouse Y")) * 2.2f;
             return new PilotInput(direction, look, Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.E), Input.GetKeyDown(KeyCode.C));
 #endif
         }
