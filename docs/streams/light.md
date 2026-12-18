@@ -15,3 +15,8 @@
 - Пакет Gemini 2 за шаги 1–6 включает 15 шейдеров для окружения, школы и экранного эффекта, таблицу материалов и проход DepthNormals для SSAO. [Коммит пакета](https://github.com/rullina/kvartal01/commit/036558a08a717276f896150780476f2dee912f85) · [Таблица параметров](../unity/env-shaders.md).
 - Linux: glslang с заглушкой URP — 107 стадий, сверка Godot ↔ URP — 15 из 15, .NET 8 — 49 тестов World в обычном прогоне и 40 AdapterCheck. На свежей выгрузке сопоставлены 30 из 30 шейдерных материалов. FullExportTests ждёт 168 мешей при фактических 169 и падает так же на main.
 - Следующий шаг на ПК — импорт полной выгрузки в Unity 6 URP, проверка Forward+, SSAO, Opaque Texture, визуального паритета и FPS.
+
+## Дневной свет в PlayableSandbox (I-02, I-04)
+
+- Материалы двора, дневное небо и геометрия деревьев перенесены в игровую сцену из `ce756f1` в rullina/kvartal01. [Исходная ветка](https://github.com/rullina/kvartal01/commit/ce756f1af385bab8b4df14ac540785d523c734f0)
+- Win64 на Windows Server 2022 прошёл проверку движения, паузы, стекла и сброса. Кадры подтверждают целое окно, разбитие и восстановление. [Прогон Windows](https://github.com/rullina/kvartal01/actions/runs/50293197517)
