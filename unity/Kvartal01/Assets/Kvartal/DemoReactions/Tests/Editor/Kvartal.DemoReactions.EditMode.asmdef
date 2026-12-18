@@ -1,0 +1,11 @@
+{
+  "name": "Kvartal.DemoReactions.EditMode",
+  "includePlatforms": ["Editor"],
+  "references": [
+    "Kvartal.DemoReactions", "Kvartal.DemoPistol", "Kvartal.DemoPistol.Editor",
+    "Kvartal.Contracts", "Kvartal.Actors.AI", "Kvartal.Core.Ballistics", "Kvartal.Weapons",
+    "Kvartal.School.Destruction.Unity", "Kvartal.School.Destruction", "Kvartal.School.Fracture",
+    "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"
+  ],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
