@@ -17,3 +17,7 @@ Thumbs.db
 .env
 *.local
 override.cfg
+
+# 05-E: derived private Unity audition clips and profile (never publish these copies).
+/unity/Kvartal01/Assets/Kvartal05ELocal/
+/unity/Kvartal01/Assets/Kvartal05ELocal.meta

@@ -1,0 +1,21 @@
+base dcea78f7c23b6d6810468b856177e8fc9b949691; commit 2272948d710836b423b2f95fc4bcc2d93ad8acd9
+Unity 6000.3 PrepareForBuild: https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/build/buildplayerprocessor/prepareforbuild
+Unity 6000.3 AddAdditionalPathToStreamingAssets: https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/build/buildplayercontext/addadditionalpathtostreamingassets
+PASS all six constant hashes match the checked-in lock file and actual originals
+PASS absent attribution stops before registering any audio
+PASS Win64 packs exactly six original flat WAV paths and attribution
+PASS build points only to repo originals, not private profile/recordings
+PASS attribution registered before any WAV
+PASS native-compatible success log
+PASS no staging inside Assets
+PASS other Win64 scene and non-Win64 receive no entries
+PASS empty scene list supports open CourtyardNiva
+PASS one valid-but-modified, one absent, one malformed: include other three
+PASS per-file fallback diag, no source path leak
+PASS duplicate context destination rejected
+PASS no valid WAV needs no notice, all voices fall back
+PASS project StreamingAssets collision blocked without deleting user files
+13 build-pack host checks with Unity façades; not a native Windows build.
+PASS patch applies to exact base; only two text files, no binary audio.
+Notice path/setup tested with a stand-in pending separately tracked credit text.
+Not run: Unity license/import, real Win64 build/cache behavior, actual Player load or listening.

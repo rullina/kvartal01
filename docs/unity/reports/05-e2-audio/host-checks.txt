@@ -1,0 +1,170 @@
+rullina/kvartal01, code 9a26bba91f9535dc65defcd1ae785ed501f252d5
+Linux x64, .NET SDK 8.0.428
+
+DemoAudio/Tests~/HostChecks (six original WAV inputs)
+PASS minimal mono PCM16 wave accepted
+PASS non-WAV and truncated WAV rejected
+PASS mismatched channel count rejected
+PASS out-of-bounds data chunk rejected
+PASS repository clip format idle.wav
+PASS repository clip format asphalt.wav
+PASS repository clip format gravel.wav
+PASS repository clip format pads.wav
+PASS repository clip format step_grass0.wav
+PASS repository clip format step_gravel0.wav
+PASS grounded horizontal distance, no idle timer
+PASS lateral displacement also counts
+PASS flight breaks continuity; landing does not stamp
+PASS passenger never walks; dismount re-primes
+PASS teleport cut clears carried distance
+PASS non-finite settings fall back
+PASS bad position does not poison the next frame
+PASS no driver, no loops
+PASS idle motor, stationary tyres and brake silent
+PASS gear and moving brake affect mix
+PASS cabin quieter and less spatial than exterior
+PASS airborne wheels do not scrape or brake
+PASS reversing rolls
+PASS speed alone never implies braking
+PASS invalid speed fails silent
+PASS five-voice linear source-gain ceiling 0.830 over 27200 cases
+PASS original Ambience: RMS=0.212, peak=0.588, boundary delta=0.001
+PASS original HardStep: RMS=0.089, peak=0.628, boundary delta=0.000
+PASS original GrassStep: RMS=0.093, peak=0.659, boundary delta=0.000
+PASS original GravelStep: RMS=0.103, peak=0.697, boundary delta=0.000
+PASS original Engine: RMS=0.289, peak=0.575, boundary delta=0.019
+PASS original Paved: RMS=0.299, peak=0.732, boundary delta=0.009
+PASS original Loose: RMS=0.299, peak=0.746, boundary delta=0.014
+PASS original Brake: RMS=0.286, peak=0.628, boundary delta=0.099
+PASS fallback Pistol duration=155 ms RMS=0.1521
+PASS stock Pistol from synthesis
+PASS fallback Mechanism duration=106 ms RMS=0.1745
+PASS stock Mechanism from verified WAV
+PASS fallback Reflection duration=410 ms RMS=0.1267
+PASS stock Reflection from synthesis
+PASS fallback Reload duration=1280 ms RMS=0.0731
+PASS stock Reload from verified WAV
+PASS fallback MagOut duration=272 ms RMS=0.0995
+PASS stock MagOut from verified WAV
+PASS fallback MagIn duration=330 ms RMS=0.1101
+PASS stock MagIn from verified WAV
+PASS fallback Slide duration=235 ms RMS=0.1505
+PASS stock Slide from verified WAV
+PASS fallback Casing duration=485 ms RMS=0.1145
+PASS stock Casing from synthesis
+PASS fallback Wood duration=208 ms RMS=0.1624
+PASS stock Wood from synthesis
+PASS fallback Metal duration=370 ms RMS=0.1519
+PASS stock Metal from verified WAV
+PASS fallback Stone duration=240 ms RMS=0.1200
+PASS stock Stone from synthesis
+PASS fallback Glass duration=920 ms RMS=0.1618
+PASS stock Glass from verified WAV
+PASS fallback Step duration=276 ms RMS=0.2053
+PASS stock Step from synthesis
+PASS fallback Gear duration=260 ms RMS=0.1216
+PASS stock Gear from synthesis
+PASS fallback Reply duration=478 ms RMS=0.1006
+PASS stock Reply from synthesis
+PASS reload and metal impact do not share a route
+PASS only the pane can trigger a break
+PASS surface aliases and delegation
+PASS ordered mechanical, reflected and gear layers
+PASS dB conversion and safe ceiling
+PASS source gain upper bound for five courtyard and twelve event voices: 0.9765
+PASS offline mono PCM peaks, one PM=0.27000, 12+5 coincident onsets=0.27570 (no Unity output)
+71 host checks passed (pure production C#, not Unity).
+
+Additional local checks
+PASS structure: 38 unique asset/folder GUIDs; 4 asmdefs; profile and mixer GUID/fileIDs resolve; 7 routed buses + Master. Native import not run.
+PASS 20 log checker fixtures (synthetic log text, no Player run).
+[sound_cs] checks=380 failures=0
+Passed!  - Failed:     0, Passed:    25, Skipped:     0, Total:    25, Duration: 36 ms - Kvartal.Contracts.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    25, Skipped:     0, Total:    25, Duration: 231 ms - Kvartal.SoundDsp.Tests.dll (net8.0)
+Passed!  - Failed:     0, Passed:    41, Skipped:     0, Total:    41, Duration: 225 ms - Kvartal.AdapterCheck.dll (net8.0)
+
+Supplementary temporary harness (not native Unity). Real D1Loop from #150 ad810025,
+SwatSound type from #157 9fa4ebc6, README binding, synthetic world, UnityEngine doubles.
+Two passes. Event injection for SWAT and glass, no live D2 actor or pane.
+PASS one SWAT bridge, initial silence
+PASS no sound on held/obstructed trigger
+PASS D1Loop one accepted shot, three PM layers
+PASS one surface event from D1Loop, HitLanded adds no audio
+PASS D1Loop.Reload routes one reload
+PASS Alert via #157 payload
+PASS Step via #157 payload
+PASS SprintStep via #157 payload
+PASS Reply via #157 payload
+PASS pane call and GlassShattered notification play once
+PASS restore previous service and unsubscribe
+PASS one SWAT bridge, initial silence
+PASS no sound on held/obstructed trigger
+PASS D1Loop one accepted shot, three PM layers
+PASS one surface event from D1Loop, HitLanded adds no audio
+PASS D1Loop.Reload routes one reload
+PASS Alert via #157 payload
+PASS Step via #157 payload
+PASS SprintStep via #157 payload
+PASS Reply via #157 payload
+PASS pane call and GlassShattered notification play once
+PASS restore previous service and unsubscribe
+
+Windows compile symbols with mock UnityEngine on Linux. Includes intentional failures.
+PASS Windows local path
+PASS Windows local path
+PASS Windows local path
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS unsafe path rejected
+PASS drive type Unknown
+PASS drive type NoRootDirectory
+PASS drive type Removable
+PASS drive type Fixed
+PASS drive type Network
+PASS drive type CDRom
+PASS drive type Ram
+PASS LoadProfile assignments 6/6
+PASS LoadProfile actual marker lists 6/6
+PASS Release clips and detached profile
+PASS PCM and mock AudioClip idle.wav
+PASS PCM and mock AudioClip asphalt.wav
+PASS PCM and mock AudioClip gravel.wav
+PASS PCM and mock AudioClip pads.wav
+PASS PCM and mock AudioClip step_grass0.wav
+PASS PCM and mock AudioClip step_gravel0.wav
+PASS LoadProfile assignments 5/6
+PASS LoadProfile actual marker lists 5/6
+PASS Release clips and detached profile
+PASS PCM and mock AudioClip idle.wav
+PASS PCM and mock AudioClip asphalt.wav
+PASS PCM and mock AudioClip gravel.wav
+PASS only missing file gets fallback pads.wav
+PASS PCM and mock AudioClip step_grass0.wav
+PASS PCM and mock AudioClip step_gravel0.wav
+PASS label rejected
+PASS label rejected
+PASS label rejected
+PASS label rejected
+PASS label rejected
+PASS directory rejected
+PASS symlink rejected
+PASS malformed rejected
+PASS failure clip.create
+PASS failure clip.create.UnityException
+PASS failure clip.setData
+PASS failure clip.setData.UnityException
+PASS both failed SetData clips destroyed
+KV-AUDIO 05E_LOAD stage=folder.path
+KV-AUDIO 05E_WIN64_PLAYER loaded=[] fallback=[idle.wav,asphalt.wav,gravel.wav,pads.wav,step_grass0.wav,step_gravel0.wav]
+PASS folder reject, unchanged profile, no duplicate marker
+55 checks passed (host .NET 8, UNITY_STANDALONE_WIN with test doubles)

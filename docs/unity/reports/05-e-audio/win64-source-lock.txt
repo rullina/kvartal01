@@ -1,0 +1,9 @@
+05-E Win64 | pinned originals | samples and source peaks, not a Unity output measurement
+PASS audio/cars/asphalt.wav sha256=6776d9492ca6ac630159728fcf295fb3944802459041796eea5888855b8700bf mono PCM16 44100Hz, 106311 frames, peak -4.28 dBFS
+PASS audio/cars/gravel.wav sha256=7d4c275b32cfcc0a93bb45c62cbcac97153ac789d7ca95a9d98f4588c8f4d36a mono PCM16 44100Hz, 127253 frames, peak -1.40 dBFS
+PASS audio/cars/idle.wav sha256=ed2f945bbe2dba48fa494d38e0a912bfa7a099022e5b21d1fd1e63dd909a92cc mono PCM16 44100Hz, 85401 frames, peak -2.09 dBFS
+PASS audio/cars/pads.wav sha256=3c319e8055e5b5e703e03eac01337558d6ae91444cc3badc7329bc47766208a9 mono PCM16 44100Hz, 49246 frames, peak -3.04 dBFS
+PASS audio/sfx/step_grass0.wav sha256=e73c6aab02c5233e356d5c58a2a5562a84e6adcc7e0cfb151319ae412b0c3eeb mono PCM16 44100Hz, 12348 frames, peak -5.19 dBFS
+PASS audio/sfx/step_gravel0.wav sha256=36fb86dc8443750d16ccff669e7497848735b67570619d9cec7bdd84003e960e mono PCM16 44100Hz, 14112 frames, peak -4.44 dBFS
+Conservative original-sample sum with six vetted clips and unit peaks for procedural bed/hard step: 0.7266 FS (-2.77 dBFS).
+No DSP, interpolation, processing, external mixing, or Windows audio output measured. Nominal worst case with any clip at unit peak: 0.83 FS.
