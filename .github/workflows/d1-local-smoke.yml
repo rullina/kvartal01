@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 90
     env:
       PROJECT: unity/Kvartal01
-      SOURCE_SHA: d60e5f3919ed865e3a801f09f0c7582e3c8d4e74
+      SOURCE_SHA: f4e06ca9708e1a15686b3f55d1e4da68070bd1fb
       IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
     steps:
       - name: Require existing Unity licensing
