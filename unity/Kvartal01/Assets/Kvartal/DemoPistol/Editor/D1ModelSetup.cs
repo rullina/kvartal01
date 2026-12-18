@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace Kvartal.DemoPistol
@@ -20,7 +21,7 @@ namespace Kvartal.DemoPistol
         }
 
         // Must run in the temporary generation scene, never the active user scene.
-        internal static GameObject Prepare()
+        internal static GameObject Prepare(Scene scene)
         {
             var project = Directory.GetParent(Application.dataPath).FullName;
             var repo = Path.GetFullPath(Path.Combine(project, "..", ".."));
@@ -38,7 +39,7 @@ namespace Kvartal.DemoPistol
             }
             var handsAsset = Import(source, "fp_pistol.glb");
             var pistolAsset = Import(source, "pm.glb");
-            var stage = new GameObject("D1ViewArt");
+            var stage = Editor.D1BenchMenu.NewOwnedObject(scene, HideFlags.None, "D1ViewArt");
             try
             {
                 var view = stage.AddComponent<D1View>();
@@ -156,15 +157,17 @@ namespace Kvartal.DemoPistol
 
         static Transform Child(Transform parent, string name)
         {
-            var t = new GameObject(name).transform;
+            var t = Editor.D1BenchMenu.NewOwnedObject(parent.gameObject.scene, HideFlags.None, name).transform;
             t.SetParent(parent, false);
             return t;
         }
 
         static Transform Effect(Transform parent, string name, PrimitiveType shape, Vector3 pos, Vector3 size, Color color)
         {
-            var node = GameObject.CreatePrimitive(shape);
-            node.name = name;
+            var node = Editor.D1BenchMenu.NewOwnedObject(parent.gameObject.scene, HideFlags.None, name,
+                typeof(MeshFilter), typeof(MeshRenderer));
+            node.GetComponent<MeshFilter>().sharedMesh =
+                Resources.GetBuiltinResource<Mesh>(shape == PrimitiveType.Sphere ? "New-Sphere.fbx" : "Cube.fbx");
             node.transform.SetParent(parent, false);
             node.transform.localPosition = pos;
             node.transform.localScale = size;

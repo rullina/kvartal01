@@ -79,9 +79,7 @@ namespace Kvartal.DemoPistol.Editor.Tests
             try
             {
                 Assert.IsTrue(EditorSceneManager.SaveScene(dirty, DirtyAdditive));
-                SceneManager.SetActiveScene(dirty);
-                var sentinel = new GameObject("D1 test: unsaved sentinel");
-                if (active.IsValid() && active.isLoaded) SceneManager.SetActiveScene(active);
+                var sentinel = ObjectFactory.CreateGameObject(dirty, HideFlags.None, "D1 test: unsaved sentinel");
                 EditorSceneManager.MarkSceneDirty(dirty);
                 Assert.IsTrue(dirty.isDirty);
                 string[] before = OpenSceneSetup();

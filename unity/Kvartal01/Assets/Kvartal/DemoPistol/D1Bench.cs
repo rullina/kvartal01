@@ -318,10 +318,12 @@ namespace Kvartal.DemoPistol
             var audioProbe = GetComponent<D1BenchAudio>();
             int received = audioProbe.Impacts;
             int priorContacts = session.HitLandedCount;
+            var otherHandler = blocker.AddComponent<D1OtherTargetProbe>();
             blocker.SetActive(true);
             yield return new WaitForFixedUpdate();
             yield return Tap();
             Check("nearest obstruction", target.Hits == targetHitsAfterVisual && target.Health == hpAfterHit && session.Shots == 3 && session.Magazine == 5 && session.HitLandedCount == priorContacts + 1);
+            Check("unrelated target callback is suppressed", otherHandler.Calls == 0);
             if (ReferenceEquals(Kvartal.Contracts.Services.Sfx, audioProbe))
                 Check("one wood sound", audioProbe.Impacts == received + 1 && audioProbe.LastSurface == "wood");
             blocker.SetActive(false);

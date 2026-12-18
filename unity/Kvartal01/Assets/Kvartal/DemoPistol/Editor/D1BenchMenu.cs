@@ -69,7 +69,7 @@ namespace Kvartal.DemoPistol.Editor
         {
             if (!EnsureNamedHostScenes()) return;
             using var scratch = new ScratchScene();
-            using (new PipelineScope(EnsurePipeline())) Kvartal.DemoPistol.D1ModelSetup.Prepare();
+            using (new PipelineScope(EnsurePipeline())) Kvartal.DemoPistol.D1ModelSetup.Prepare(scratch.Scene);
         }
 
         // A separate local player; the common scene list, player configuration and project files are untouched.
@@ -182,10 +182,21 @@ namespace Kvartal.DemoPistol.Editor
             else EditorApplication.isPlaying = false;
         }
 
-        static GameObject Box(string name, Vector3 position, Vector3 scale, Color color, string surface)
+        internal static GameObject NewOwnedObject(Scene scene, HideFlags flags, string name, params Type[] components)
         {
-            var obj = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            obj.name = name;
+            var obj = ObjectFactory.CreateGameObject(scene, flags, name, components);
+            // ObjectFactory can honour an editor default parent. Ensure the generated
+            // object is a root in the explicit scratch scene before adding any references.
+            if (obj.transform.parent != null) obj.transform.SetParent(null, false);
+            if (obj.scene != scene) SceneManager.MoveGameObjectToScene(obj, scene);
+            return obj;
+        }
+
+        static GameObject Box(Scene scene, string name, Vector3 position, Vector3 scale, Color color, string surface)
+        {
+            var obj = NewOwnedObject(scene, HideFlags.None, name,
+                typeof(MeshFilter), typeof(MeshRenderer), typeof(BoxCollider));
+            obj.GetComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
             obj.transform.SetPositionAndRotation(position, Quaternion.identity);
             obj.transform.localScale = scale;
             var tag = obj.AddComponent<D1Surface>();
@@ -264,49 +275,22 @@ namespace Kvartal.DemoPistol.Editor
         sealed class ScratchScene : IDisposable
         {
             readonly Scene oldActive;
-            readonly string stagingPath;
-            Scene scratch;
-            public Scene Scene => scratch;
+            public Scene Scene { get; }
 
             public ScratchScene()
             {
                 oldActive = SceneManager.GetActiveScene();
-                scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-                try
-                {
-                    if (EnsureActive()) return;
-
-                    // Batch EditMode may refuse to activate a freshly created untitled
-                    // additive scene. Save and reopen only this empty local scratch scene.
-                    if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
-                    stagingPath = Folder + "/Scratch-" + Guid.NewGuid().ToString("N") + ".unity";
-                    if (!EditorSceneManager.SaveScene(scratch, stagingPath))
-                        throw new InvalidOperationException("Could not save an empty D1 scratch scene.");
-                    EditorSceneManager.CloseScene(scratch, true);
-                    scratch = EditorSceneManager.OpenScene(stagingPath, OpenSceneMode.Additive);
-                    if (!EnsureActive())
-                        throw new InvalidOperationException($"Could not activate temporary D1 generation scene (valid={scratch.IsValid()}, loaded={scratch.isLoaded}).");
-                }
-                catch
-                {
-                    Dispose();
-                    throw;
-                }
-            }
-
-            bool EnsureActive()
-            {
-                if (SceneManager.GetActiveScene() != scratch) SceneManager.SetActiveScene(scratch);
-                return SceneManager.GetActiveScene() == scratch;
+                Scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                if (!Scene.IsValid() || !Scene.isLoaded)
+                    throw new InvalidOperationException("D1 temporary generation scene was not loaded.");
             }
 
             public void Dispose()
             {
+                if (!EditorSceneManager.CloseScene(Scene, true))
+                    throw new InvalidOperationException("Could not close temporary D1 generation scene.");
                 if (oldActive.IsValid() && oldActive.isLoaded && SceneManager.GetActiveScene() != oldActive)
                     SceneManager.SetActiveScene(oldActive);
-                if (scratch.IsValid() && scratch.isLoaded && !EditorSceneManager.CloseScene(scratch, true))
-                    throw new InvalidOperationException("Could not close temporary D1 generation scene.");
-                if (!string.IsNullOrEmpty(stagingPath)) AssetDatabase.DeleteAsset(stagingPath);
             }
         }
 
@@ -327,36 +311,36 @@ namespace Kvartal.DemoPistol.Editor
             var pipeline = EnsurePipeline();
             GameObject art;
             // Bind the imported materials to URP even on a clean batch checkout.
-            using (new PipelineScope(pipeline)) art = Kvartal.DemoPistol.D1ModelSetup.Prepare();
-            var sun = new GameObject("Range lighting").AddComponent<Light>();
+            using (new PipelineScope(pipeline)) art = Kvartal.DemoPistol.D1ModelSetup.Prepare(scene);
+            var sun = NewOwnedObject(scene, HideFlags.None, "Range lighting", typeof(Light)).GetComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.6f;
             sun.transform.rotation = Quaternion.Euler(38f, -23f, 0f);
-            Box("Floor", new Vector3(0f, -0.5f, 10f), new Vector3(24f, 1f, 28f), new Color(.3f,.33f,.34f), "stone");
-            Box("Backstop", new Vector3(0f, 2f, 20f), new Vector3(22f, 4f, 0.4f), new Color(.4f,.42f,.45f), "stone");
-            Box("Wood sample", new Vector3(-3f, 1.4f, 10f), new Vector3(1f, 2f, .22f), new Color(.55f,.34f,.17f), "wood");
-            Box("Metal sample", new Vector3(3f, 1.4f, 10f), new Vector3(1f, 2f, .22f), new Color(.25f,.37f,.54f), "metal");
-            var plate = Box("Practice plate", new Vector3(0f, 1.25f, 10f), new Vector3(1.7f, 2.4f, 0.2f), new Color(.93f,.64f,.19f), "metal");
+            Box(scene, "Floor", new Vector3(0f, -0.5f, 10f), new Vector3(24f, 1f, 28f), new Color(.3f,.33f,.34f), "stone");
+            Box(scene, "Backstop", new Vector3(0f, 2f, 20f), new Vector3(22f, 4f, 0.4f), new Color(.4f,.42f,.45f), "stone");
+            Box(scene, "Wood sample", new Vector3(-3f, 1.4f, 10f), new Vector3(1f, 2f, .22f), new Color(.55f,.34f,.17f), "wood");
+            Box(scene, "Metal sample", new Vector3(3f, 1.4f, 10f), new Vector3(1f, 2f, .22f), new Color(.25f,.37f,.54f), "metal");
+            var plate = Box(scene, "Practice plate", new Vector3(0f, 1.25f, 10f), new Vector3(1.7f, 2.4f, 0.2f), new Color(.93f,.64f,.19f), "metal");
             plate.AddComponent<D1Target>();
             var prefab = PrefabUtility.SaveAsPrefabAsset(plate, Folder + "/PracticePlate.prefab");
             UnityEngine.Object.DestroyImmediate(plate);
             var target = ((GameObject)PrefabUtility.InstantiatePrefab(prefab, scene)).GetComponent<D1Target>();
-            var blocker = Box("Near obstruction", new Vector3(0f, 1.5f, 3f), new Vector3(2f, 2f, .2f), new Color(.55f,.34f,.17f), "wood");
+            var blocker = Box(scene, "Near obstruction", new Vector3(0f, 1.5f, 3f), new Vector3(2f, 2f, .2f), new Color(.55f,.34f,.17f), "wood");
             blocker.SetActive(false);
-            var close = Box("Close obstruction", new Vector3(0f, 1.5f, .16f), new Vector3(3f, 3f, .05f), new Color(.42f,.44f,.47f), "stone");
+            var close = Box(scene, "Close obstruction", new Vector3(0f, 1.5f, .16f), new Vector3(3f, 3f, .05f), new Color(.42f,.44f,.47f), "stone");
             close.SetActive(false);
-            var observer = new GameObject("Range observer").transform;
+            var observer = NewOwnedObject(scene, HideFlags.None, "Range observer").transform;
             observer.position = new Vector3(0f, 1.5f, 0f);
-            var own = new GameObject("Excluded observer collider");
+            var own = NewOwnedObject(scene, HideFlags.None, "Excluded observer collider");
             own.transform.SetParent(observer, false);
             own.transform.localPosition = new Vector3(0f, 0f, .09f);
             own.AddComponent<BoxCollider>().size = new Vector3(.10f, .10f, .018f);
-            var cam = new GameObject("Range camera").AddComponent<Camera>();
+            var cam = NewOwnedObject(scene, HideFlags.None, "Range camera", typeof(Camera)).GetComponent<Camera>();
             cam.tag = "MainCamera";
             cam.transform.SetParent(observer, false);
             cam.nearClipPlane = .025f;
             cam.gameObject.AddComponent<AudioListener>();
-            var root = new GameObject("D1 range driver");
+            var root = NewOwnedObject(scene, HideFlags.None, "D1 range driver");
             root.AddComponent<D1RangePipeline>().fallback = pipeline;
             root.AddComponent<D1BenchAudio>();
             var bench = root.AddComponent<D1Bench>();
