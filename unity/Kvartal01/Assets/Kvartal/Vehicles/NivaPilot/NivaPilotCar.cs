@@ -29,8 +29,8 @@ namespace Kvartal.Vehicles.Pilot
         Vector2 pedals;
         bool brake;
 
-        public float Speed => body.linearVelocity.magnitude;
-        public int Gear => chassis.Gear;
+        public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
+        public int Gear => chassis?.Gear ?? 0;
         public int Contacts => chassis.Contacts;
         public Vector3 DriverDoor => DoorPosition(-1f);
         internal Vector3 TachometerPosition => tachometer.Position;
@@ -100,6 +100,20 @@ namespace Kvartal.Vehicles.Pilot
             steering.Turn((float)chassis.Steer * 9.2f);
             tachometer.Turn(GaugeAngle((float)chassis.Rpm / 6000f));
             speedometer.Turn(GaugeAngle(Speed * 3.6f / 180f));
+        }
+
+        // Audiovisual telemetry after the physics step; never reads controls a second time.
+        internal bool AudioDriveReady => isActiveAndEnabled && chassis != null;
+        internal float AudioBrake
+        {
+            get
+            {
+                if (!AudioDriveReady || chassis.Mode != DriveMode.Driver) return 0f;
+                if (chassis.Hand)
+                    foreach (Wheel wheel in chassis.Wheels)
+                        if (wheel.Touching && wheel.Hub.Z >= 0f) return 1f;
+                return (float)chassis.Brake;
+            }
         }
 
         static float GaugeAngle(float ratio) => Mathf.Lerp(2.18f, -2.18f, Mathf.Clamp01(ratio));

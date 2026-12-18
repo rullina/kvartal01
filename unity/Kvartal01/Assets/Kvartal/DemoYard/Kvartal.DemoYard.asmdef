@@ -1,0 +1,4 @@
+{
+    "name": "Kvartal.DemoYard",
+    "references": ["Kvartal.Core.Ballistics", "Kvartal.Contracts"]
+}

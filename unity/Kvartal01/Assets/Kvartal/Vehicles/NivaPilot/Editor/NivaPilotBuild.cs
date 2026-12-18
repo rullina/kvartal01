@@ -4,6 +4,8 @@ using System.IO;
 using System.Text.RegularExpressions;
 using Kvartal.BenchTools;
 using Kvartal.Contracts;
+using Kvartal.DemoRange.Editor;
+using Kvartal.DemoYard.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -57,6 +59,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         {
             string revision = courtyard ? ReadSourceRevision() : "local";
             ProjectBootstrap.Apply("urp", false);
+            if (courtyard) PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 });
             CreateScene(SourceGlbPath(), courtyard, revision);
             string scene = courtyard ? CourtyardPath : ScenePath;
             var options = new BuildPlayerOptions
@@ -75,6 +78,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             if (courtyard)
             {
                 File.Copy(RepositoryFile("credits/visual-demo.md"), Path.Combine(directory, "courtyard-credits.md"), true);
+                DemoRangeBuilder.CopyNotices(directory);
                 File.WriteAllText(Path.Combine(directory, "build.txt"), $"Win64 Succeeded — {scene} sha={revision}\n");
             }
             Debug.Log($"KV-NIVA BUILD PASS {target} {result.totalSize} bytes: {output}");
@@ -153,6 +157,11 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var pilot = session.AddComponent<NivaPilot>();
             pilot.Configure(car, walker, view, courtyard, revision);
             session.AddComponent<NivaPilotSmoke>();
+            if (courtyard)
+            {
+                Transform yard = DemoYardBuilder.Install(course.transform, carObject.transform);
+                DemoRangeBuilder.Install(yard, pilot, walker, view, DirectoryPath);
+            }
             string path = courtyard ? CourtyardPath : ScenePath;
             if (!EditorSceneManager.SaveScene(scene, path)) throw new BuildFailedException($"Не записалась {path}.");
             AssetDatabase.SaveAssets();

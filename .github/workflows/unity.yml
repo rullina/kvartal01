@@ -24,6 +24,10 @@ on:
         description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
         type: boolean
         default: false
+      f1_zip:
+        description: "Приложить ZIP F1 к ручному прогону 06"
+        type: boolean
+        default: false
 
 concurrency:
   group: unity-${{ inputs.branch || github.head_ref || github.ref_name }}
@@ -290,6 +294,39 @@ jobs:
         if: steps.player.outcome == 'success'
         run: |
           echo "[Скачать ZIP Win64](${{ steps.player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Упаковать ZIP F1
+        id: f1_package
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'unity/demo-06-build' && github.actor == github.repository_owner && inputs.gameci && inputs.f1_zip && !inputs.release && steps.prepare.outputs.route_smoke == 'true'
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          archive="$RUNNER_TEMP/Kvartal01-F1-${SOURCE_SHA:0:7}-Win64.zip"
+          cd "$PROJECT/Build/Win64"
+          test -s demo-pistol-credits.txt
+          test -s demo-reactions.md
+          test -s demo-yard.md
+          test -s Kvartal01_Data/StreamingAssets/Kvartal05E/NOTICE.txt
+          test -s Kvartal01_Data/StreamingAssets/Kvartal05E2/NOTICE.txt
+          zip -1 -q -r "$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*'
+          unzip -tq "$archive"
+          sha256sum "$archive" >> "$GITHUB_STEP_SUMMARY"
+          echo "path=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Сохранить ZIP F1
+        id: f1_player
+        if: steps.f1_package.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.f1_package.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Ссылка на ZIP F1
+        if: steps.f1_player.outcome == 'success'
+        run: |
+          echo "[Скачать ZIP F1](${{ steps.f1_player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
 
   release:
     name: Pre-release Win64
