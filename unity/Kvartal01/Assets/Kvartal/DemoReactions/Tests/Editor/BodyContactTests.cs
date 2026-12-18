@@ -56,12 +56,12 @@ namespace Kvartal.DemoReactions.Tests
                 Assert.AreEqual(14, obj.GetComponentsInChildren<SwatSegment>().Length);
                 Assert.AreEqual(13, obj.GetComponentsInChildren<ConfigurableJoint>().Length);
                 Rest();
-                Contact(-.081f, 1.29f, 1, "torso", "fabric");
-                Contact(.076f, 1.29f, 1, "torso", "fabric");
+                Contact(-.081f, 1.29f, 1, "torso", "gear");
+                Contact(.076f, 1.29f, 1, "torso", "gear");
                 // Expire the burst without entering a fall, then mark the space in between.
                 body.Tick(2.1f);
                 Rest();
-                Contact(.012f, 1.29f, 1, "torso", "fabric");
+                Contact(.012f, 1.29f, 1, "torso", "gear");
                 Assert.AreEqual(3, body.HitCount);
                 Assert.AreEqual(3, body.MarkCount);
                 Assert.AreEqual(3, body.GroundCount);
@@ -99,7 +99,11 @@ namespace Kvartal.DemoReactions.Tests
                 }
                 actor.ResetActor();
                 Assert.AreEqual(0, body.MarkCount + body.GroundCount + body.DynamicCount);
-                Debug.Log($"KV-D2 SKIN PASS torso=3 gear=1 skin=1 maxProjection={projection*1000:F3}mm " +
+                Rest();
+                Contact(.007f, 1.29f, -1, "torso", "gear");
+                Contact(.10f, .70f, -1, "leg", "fabric");
+                actor.ResetActor();
+                Debug.Log($"KV-D2 SKIN PASS back=3 front=1 helmet=1 skin=1 fabric=1 maxProjection={projection*1000:F3}mm " +
                     $"maxDrift={drift*1000:F4}mm movement={shift:F3}m reactivated=1 reset=0");
             }
             finally

@@ -14,6 +14,14 @@ namespace Kvartal.DemoReactions
         public Material[] uniform, weapon;
         // One entry per body submesh, in mesh order. "none" excludes a surface.
         public string[] impactSurfaces;
+        [System.Serializable]
+        public struct SurfaceRegion
+        {
+            public int submesh;
+            public Rect uv;
+            public string surface;
+        }
+        public SurfaceRegion[] regions;
         public AnimationClip idle, walk, run, crouch, aim;
         public float walkStride, runStride;
 

@@ -24,10 +24,10 @@ namespace Kvartal.DemoReactions
         public float Error { get; private set; }
         public string Surface { get; private set; } = "none";
 
-        public SkinContacts(SkinnedMeshRenderer[] skins, string[] surfaces, int worldMask)
+        public SkinContacts(SkinnedMeshRenderer[] skins, SwatProfile profile, int worldMask)
         {
             world = worldMask;
-            sources = System.Array.ConvertAll(skins, s => new SkinPatch.Source(s, surfaces));
+            sources = System.Array.ConvertAll(skins, s => new SkinPatch.Source(s, profile));
             var shader = Resources.Load<Shader>("D2Impact");
             Material Paint(Color color, float mode)
             {
@@ -50,7 +50,7 @@ namespace Kvartal.DemoReactions
         {
             var hit = new SkinPatch.Contact { Score = float.MaxValue };
             foreach (var src in sources) src.Search(temp, at, dir, ref hit);
-            Surface = hit.Source == null ? "none" : hit.Source.Surfaces[hit.Part];
+            Surface = hit.Source == null ? "none" : hit.Source.SurfaceAt(hit);
             Error = hit.Source == null ? float.PositiveInfinity : Vector3.Distance(at, hit.Point);
             if (hit.Source == null) return;
             bool plate = Surface == "gear";

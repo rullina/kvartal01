@@ -111,7 +111,7 @@ namespace Kvartal.DemoReactions
             }
             limbs = bones[Pelvis].GetComponentsInChildren<Transform>(true);
             saved = new Pose[limbs.Length];
-            marks = new SkinContacts(rig.Skins, rig.Profile.impactSurfaces, worldMask & ~(1 << root.gameObject.layer));
+            marks = new SkinContacts(rig.Skins, rig.Profile, worldMask & ~(1 << root.gameObject.layer));
             rig.ResetPose();
             Reset();
         }

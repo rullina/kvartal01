@@ -10,7 +10,7 @@ namespace Kvartal.DemoReactions.Editor
 {
     // A deterministic snapshot from Source~/extract.gd. Paths here are for authoring only.
     // Unity serializes the meshes, material maps and clips into the imported profile.
-    [ScriptedImporter(2, "d2swat")]
+    [ScriptedImporter(3, "d2swat")]
     public sealed class SwatImporter : ScriptedImporter
     {
         const string Lit = "Packages/com.unity.render-pipelines.universal/Shaders/Lit.shader";
@@ -53,6 +53,13 @@ namespace Kvartal.DemoReactions.Editor
                 "m158_opacity" => "none",
                 _ => throw new InvalidDataException("Unmapped D2 material " + material.name)
             });
+            // On m158_body the central panels of the vest share a texture with the sleeves
+            // and trousers. Only tag these panels, not every point on a torso collider.
+            int cloth = Array.IndexOf(p.impactSurfaces, "fabric");
+            p.regions = new[] {
+                new SwatProfile.SurfaceRegion { submesh = cloth, surface = "gear",
+                    uv = Rect.MinMaxRect(.39f, .37f, .61f, .94f) }
+            };
             p.rifle = Geometry(r, ctx, shader, null, out p.weapon);
             ReadMotions(r, ctx, p, paths);
             if (r.BaseStream.Position != r.BaseStream.Length)

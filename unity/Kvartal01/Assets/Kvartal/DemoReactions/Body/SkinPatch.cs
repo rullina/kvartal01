@@ -17,9 +17,11 @@ namespace Kvartal.DemoReactions
             public readonly Transform[] Bones;
             public readonly List<Vector3> World;
             public readonly int[][] Faces;
-            public readonly string[] Surfaces;
+            readonly string[] surfaces;
+            readonly Vector2[] uv;
+            readonly SwatProfile.SurfaceRegion[] regions;
 
-            public Source(SkinnedMeshRenderer skin, string[] surfaces)
+            public Source(SkinnedMeshRenderer skin, SwatProfile profile)
             {
                 Skin = skin;
                 var mesh = skin.sharedMesh;
@@ -29,11 +31,27 @@ namespace Kvartal.DemoReactions
                 Bones = skin.bones;
                 World = new List<Vector3>(Rest.Length);
                 Faces = new int[mesh.subMeshCount][];
+                surfaces = profile.impactSurfaces;
                 if (surfaces == null || surfaces.Length != Faces.Length)
                     throw new System.ArgumentException("D2 needs one impact surface per submesh", nameof(surfaces));
-                Surfaces = surfaces;
+                regions = profile.regions;
+                uv = mesh.uv;
                 for (int i = 0; i < Faces.Length; ++i)
                     Faces[i] = mesh.GetTriangles(i);
+            }
+
+            public string SurfaceAt(Contact contact)
+            {
+                if (regions != null && uv.Length == Rest.Length)
+                {
+                    var face = Faces[contact.Part];
+                    int i = contact.Face;
+                    var b = contact.Bary;
+                    Vector2 point = uv[face[i]] * b.x + uv[face[i+1]] * b.y + uv[face[i+2]] * b.z;
+                    foreach (var region in regions)
+                        if (region.submesh == contact.Part && region.uv.Contains(point)) return region.surface;
+                }
+                return surfaces[contact.Part];
             }
 
             public void Search(Mesh temp, Vector3 hit, Vector3 direction, ref Contact result)
@@ -45,7 +63,7 @@ namespace Kvartal.DemoReactions
                 for (int v = 0; v < World.Count; ++v) World[v] = matrix.MultiplyPoint3x4(World[v]);
                 for (int i = 0; i < Faces.Length; ++i)
                 {
-                    if (Surfaces[i] == "none") continue;
+                    if (surfaces[i] == "none") continue;
                     var tri = Faces[i];
                     for (int j = 0; j < tri.Length; j += 3)
                     {
