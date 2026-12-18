@@ -204,6 +204,11 @@ node(id="a-crowd", fam="act", t="Адаптер массовки в Unity", sub=
      pr=[["Задача #90", "https://github.com/rullina/kvartal01/issues/90"]])
 node(id="a-joints", fam="act", t="Кости → суставы PhysX", st="after", ico="spring", **{"from": ["a-bodies"]}, why="Таблица суставов Rocketbox для ConfigurableJoint (задача #64).",
      ok="Изолированный прогон в Godot 4.6.2 на настоящих FBX без ошибок; проверены данные суставов.", no="Unity-адаптер и поведение регдолла в PhysX.", pr=pr(76))
+node(id="a-reaction", fam="act", t="Реакция и следы", sub="I-12 · I-13 · I-14", st="wip", ico="person", **{"from": ["a-joints"]},
+     why="Один манекен, два толчка, падение и подъём. Метки остаются на сгибе торса и на полу до сброса.",
+     ok="Win64, 0581e7d, D3D11 WARP. 27 PNG с трёх сторон. Следы на торсе и полу видны в 21 пробе из 21. Сброс убирает оба следа.",
+     no="Приёмка владельцем, FPS на видеокарте, перенос на одетых актёров.",
+     pr=pr(126)+[["Кадры и замеры", "https://github.com/rullina/kvartal01/blob/c71099b798033ab7e339e7c91ba4c38367cf5894/docs/unity/character-reaction.md"]])
 node(id="a-nav", fam="act", t="NavMesh для ИИ", st="after", ico="route", **{"from": ["a-ai"]}, why="Выгрузка навигации района и школы и подключение ИИ к NavMeshAgent (задача #60).",
      ok="Две выгрузки Godot 4.6.2 совпали побайтно; 37 тестов AdapterCheck, 99 проверок ИИ.", no="Unity 6, реальные маршруты NavMesh, запекание по коллизиям и обновление после разрушений.", pr=pr(77))
 
@@ -298,6 +303,6 @@ DATA = {
  "subtitle": "Путь в Unity · ход разработки и проверенные результаты",
  "statuses": statuses, "families": families, "nodes": N,
  "kicker": "Дневник разработки · декабрь 2026",
- "asof": "18 декабря 2026 · новый курс / исторические статусы сохранены",
- "footer": "Godot: идеи и контент → Unity: нативная игра",
+ "asof": "18 декабря 2026 · новый курс",
+ "footer": "Godot → Unity",
 }

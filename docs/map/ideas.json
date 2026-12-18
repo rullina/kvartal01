@@ -215,9 +215,10 @@
       "sources": [
         "scripts/actors/gore.gd:71–83",
         "scripts/actors/hitbox.gd",
-        "https://github.com/rullina/kvartal01/issues/118"
+        "https://github.com/rullina/kvartal01/issues/118",
+        "https://github.com/rullina/kvartal01/pull/126"
       ],
-      "unity": "Разобраться с декалями на skinned mesh и костными привязками; выбрать совместимый готовый пакет или нативный подход.",
+      "unity": "На стенде #122 пигмент записывается в UV торса. На сгибе сравниваем вершину BakeMesh с положением, рассчитанным по двум костям.",
       "acceptance": "На нейтральном взрослом тестовом персонаже отметка остаётся при анимации и падении.",
       "decision": "keep",
       "origin": "owner+evidence"
@@ -234,9 +235,10 @@
         "scripts/actors/pose_fx.gd",
         "scripts/actors/actor.gd",
         "docs/streams/people.md",
-        "https://github.com/rullina/kvartal01/issues/118"
+        "https://github.com/rullina/kvartal01/issues/118",
+        "https://github.com/rullina/kvartal01/pull/126"
       ],
-      "unity": "Animator, физические суставы, подходящий ассет active ragdoll или собственная реализация; сравнить решения на манекенах.",
+      "unity": "На стенде #122 анимация и PhysX используют один риг из 14 тел. После двух толчков манекен падает и встаёт из фактической позы.",
       "acceptance": "Повторные толчки дают читаемые разнообразные реакции; падение и восстановление плавные.",
       "decision": "keep",
       "origin": "owner+evidence"
@@ -252,9 +254,10 @@
       "sources": [
         "scripts/actors/gore.gd",
         "scripts/arrival/splatter.gd",
-        "https://github.com/rullina/kvartal01/issues/118"
+        "https://github.com/rullina/kvartal01/issues/118",
+        "https://github.com/rullina/kvartal01/pull/126"
       ],
-      "unity": "Выбрать подходящие VFX и декали по виду и поведению в движении.",
+      "unity": "На стенде #122 луч находит пол, и метка закрепляется на поверхности. R убирает следы и с пола, и с торса.",
       "acceptance": "В изолированном тесте следы стабильно привязаны к поверхности и сбрасываются между прогонами.",
       "decision": "keep",
       "origin": "owner+evidence"
@@ -638,6 +641,20 @@
       ],
       "group": "Производство",
       "decision": "keep"
+    },
+    {
+      "id": "L-122",
+      "title": "Три точки контакта на манекене",
+      "kind": "agent",
+      "intent": "Для проверки привязки следов в #122 Codex выбрал один риг с приводами PhysX, три заданные точки на торсе и контрастный пигмент. Так можно измерить сдвиг при одинаковых ударах. Произвольное попадание в одежду, поведение жидкости и баланс на неровной опоре этот опыт не проверяет.",
+      "proposal": "При подключении одетых актёров проверить определение UV в месте контакта, перенос анимации и удержание равновесия. Выбор привода и меток можно пересмотреть после сравнения на персонаже.",
+      "sources": [
+        "https://github.com/rullina/kvartal01/issues/122",
+        "https://github.com/rullina/kvartal01/pull/126",
+        "https://github.com/rullina/kvartal01/blob/c71099b798033ab7e339e7c91ba4c38367cf5894/docs/unity/character-reaction.md"
+      ],
+      "group": "Персонажи и физика",
+      "decision": "pending"
     }
   ],
   "wishes": [

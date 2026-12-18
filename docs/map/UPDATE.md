@@ -27,7 +27,7 @@
 5. Обнови дату в `asof` («Состояние на … 2026») в конце `data.py`.
 6. Сними картинки (нужен node и playwright, в облачной среде они есть: `export NODE_PATH=$(npm root -g)`):
    ```sh
-   node docs/map/frame.js docs/map/kvartal01-map.png -170 -80 0.7
+   node docs/map/frame.js docs/map/kvartal01-map.png 92 -293 0.69
    node docs/map/frame.js docs/map/kvartal01-map-all.png -190 -150 0.31
    ```
    Посмотри оба PNG. Если подпись узла «Следующий шаг» пропала или налезла на соседа, подвинь узлы (`a`, `r`) или семейство (`x`, `y`) и пересними.

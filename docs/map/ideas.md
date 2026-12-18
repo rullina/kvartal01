@@ -88,27 +88,27 @@
 
 - Смысл: След попадания остаётся привязан к движущейся модели, а не зависает в воздухе.
 - Подход: Реализовать нативно · Ориентир владельца + исходники
-- Unity: Разобраться с декалями на skinned mesh и костными привязками; выбрать совместимый готовый пакет или нативный подход.
+- Unity: На стенде #122 пигмент записывается в UV торса. На сгибе сравниваем вершину BakeMesh с положением, рассчитанным по двум костям.
 - Приёмка: На нейтральном взрослом тестовом персонаже отметка остаётся при анимации и падении.
-- Источники: [scripts/actors/gore.gd:71–83](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/gore.gd#L71-L83), [scripts/actors/hitbox.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/hitbox.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
+- Источники: [scripts/actors/gore.gd:71–83](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/gore.gd#L71-L83), [scripts/actors/hitbox.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/hitbox.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118), [https://github.com/rullina/kvartal01/pull/126](https://github.com/rullina/kvartal01/pull/126)
 
 ### I-13 · Процедурная физическая реакция (Euphoria как ориентир)
 **Персонажи и физика · P0 · Оставить**
 
 - Смысл: Живые реакции на физическое воздействие, мягкий переход между анимацией и ragdoll; ориентир владельца, не клон технологии.
 - Подход: Реализовать нативно · Ориентир владельца + исходники
-- Unity: Animator, физические суставы, подходящий ассет active ragdoll или собственная реализация; сравнить решения на манекенах.
+- Unity: На стенде #122 анимация и PhysX используют один риг из 14 тел. После двух толчков манекен падает и встаёт из фактической позы.
 - Приёмка: Повторные толчки дают читаемые разнообразные реакции; падение и восстановление плавные.
-- Источники: [scripts/actors/pose_fx.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/pose_fx.gd), [scripts/actors/actor.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/actor.gd), [docs/streams/people.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/docs/streams/people.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
+- Источники: [scripts/actors/pose_fx.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/pose_fx.gd), [scripts/actors/actor.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/actor.gd), [docs/streams/people.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/docs/streams/people.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118), [https://github.com/rullina/kvartal01/pull/126](https://github.com/rullina/kvartal01/pull/126)
 
 ### I-14 · Кровь и устойчивые следы
 **Персонажи и физика · P0 · Оставить**
 
 - Смысл: Визуальные следы завершённого действия остаются на поверхности и персонаже (ориентир владельца; только вымышленные взрослые).
 - Подход: Реализовать нативно · Ориентир владельца + исходники
-- Unity: Выбрать подходящие VFX и декали по виду и поведению в движении.
+- Unity: На стенде #122 луч находит пол, и метка закрепляется на поверхности. R убирает следы и с пола, и с торса.
 - Приёмка: В изолированном тесте следы стабильно привязаны к поверхности и сбрасываются между прогонами.
-- Источники: [scripts/actors/gore.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/gore.gd), [scripts/arrival/splatter.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/arrival/splatter.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
+- Источники: [scripts/actors/gore.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/gore.gd), [scripts/arrival/splatter.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/arrival/splatter.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118), [https://github.com/rullina/kvartal01/pull/126](https://github.com/rullina/kvartal01/pull/126)
 
 ### I-09 · Столкновения с предметами
 **Физика окружения · P1 · Отложить/пересмотреть**
@@ -311,7 +311,7 @@
 - Связанные идеи: I-10
 - Источники: Хендофф RayFire и разговор 18.12.2026, [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-## Ограничения (11)
+## Ограничения (12)
 
 ### L-01 · Владелец решает сюжет
 **Сюжет и постановка · Правило владельца · Оставить**
@@ -355,6 +355,13 @@
 - Смысл: Озвучка от владельца, без синтетической замены; субтитры должны оставаться.
 - Предложение: Оставить текстовую заглушку, пока нет записей. Сохранять характер речи.
 - Источники: [AGENTS.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/AGENTS.md), [HANDOFF.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/HANDOFF.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
+
+### L-122 · Три точки контакта на манекене
+**Персонажи и физика · Решение / совет разработчика · Решение не принято**
+
+- Смысл: Для проверки привязки следов в #122 Codex выбрал один риг с приводами PhysX, три заданные точки на торсе и контрастный пигмент. Так можно измерить сдвиг при одинаковых ударах. Произвольное попадание в одежду, поведение жидкости и баланс на неровной опоре этот опыт не проверяет.
+- Предложение: При подключении одетых актёров проверить определение UV в месте контакта, перенос анимации и удержание равновесия. Выбор привода и меток можно пересмотреть после сравнения на персонаже.
+- Источники: [https://github.com/rullina/kvartal01/issues/122](https://github.com/rullina/kvartal01/issues/122), [https://github.com/rullina/kvartal01/pull/126](https://github.com/rullina/kvartal01/pull/126), [https://github.com/rullina/kvartal01/blob/c71099b798033ab7e339e7c91ba4c38367cf5894/docs/unity/character-reaction.md](https://github.com/rullina/kvartal01/blob/c71099b798033ab7e339e7c91ba4c38367cf5894/docs/unity/character-reaction.md)
 
 ### L-14 · URP/HDRP: выбор не высечен в камне
 **Качество · Решение / совет разработчика · Оставить**
