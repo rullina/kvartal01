@@ -44,7 +44,7 @@ public static class SandboxDesktop
 
     public static void Key(byte key, bool pressed)
     {
-        uint extended = key == 0x27 ? 1u : 0u;
+        uint extended = (key == 0x25 || key == 0x27) ? 1u : 0u;
         keybd_event(key, (byte)MapVirtualKey(key, 0), extended | (pressed ? 0u : 2u), UIntPtr.Zero);
     }
     public static void Click(bool pressed) => mouse_event(pressed ? 2u : 4u, 0, 0, 0, UIntPtr.Zero);
@@ -154,10 +154,14 @@ function Press-Key([byte]$Key, [int]$Milliseconds) {
     finally { [SandboxDesktop]::Key($Key, $false) }
 }
 
-function Look-AtWindow {
-    # Unity's raw mouse look did not receive synthetic relative motion on this runner.
-    Press-Key 0x27 270
-    Start-Sleep -Milliseconds 300
+function Get-ColumnTint([Drawing.Bitmap]$Bitmap, [int]$X) {
+    $y = [int]($Bitmap.Height / 2)
+    $sum = 0
+    foreach ($dy in 15..28) {
+        $pixel = $Bitmap.GetPixel($X, $y + $dy)
+        $sum += [int]$pixel.B - [int]$pixel.R
+    }
+    return $sum / 14
 }
 
 function Get-PaneTint([string]$Frame) {
@@ -165,16 +169,58 @@ function Get-PaneTint([string]$Frame) {
     try {
         # Sample just below the reticle, inside the projected pane and clear of HUD.
         $x = $bitmap.Width / 2
-        $y = $bitmap.Height / 2
         $sum = 0
         foreach ($dx in -10..10) {
-            foreach ($dy in 15..28) {
-                $pixel = $bitmap.GetPixel($x + $dx, $y + $dy)
-                $sum += [int]$pixel.B - [int]$pixel.R
+            $sum += Get-ColumnTint $bitmap ($x + $dx)
+        }
+        return [Math]::Round($sum / 21, 1)
+    } finally { $bitmap.Dispose() }
+}
+
+function Get-PaneOffset([string]$Frame) {
+    $bitmap = [Drawing.Bitmap]::new((Join-Path $Out "$Frame.png"))
+    try {
+        $center = $bitmap.Width / 2
+        $radius = [int]($bitmap.Width * 0.30)
+        $start = -1
+        $bestWidth = 0
+        $bestCenter = 0
+        for ($x = $center - $radius; $x -le $center + $radius; $x += 4) {
+            # The intact pane is the wide blue strip just below the reticle.
+            if ((Get-ColumnTint $bitmap $x) -lt 35) {
+                $start = -1
+                continue
+            }
+            if ($start -lt 0) { $start = $x }
+            $width = $x - $start + 4
+            if ($width -gt $bestWidth) {
+                $bestWidth = $width
+                $bestCenter = ($start + $x) / 2
             }
         }
-        return [Math]::Round($sum / (21 * 14), 1)
+        if ($bestWidth -lt 24) { throw "No intact pane was visible in $Frame.png." }
+        return ($bestCenter - $center) / $center
     } finally { $bitmap.Dispose() }
+}
+
+function Look-AtWindow([string]$Frame) {
+    # Use the real arrow-key input, then correct the aim from the rendered frame.
+    Press-Key 0x27 270
+    Start-Sleep -Milliseconds 350
+    foreach ($attempt in 1..6) {
+        Save-Frame $Frame
+        $offset = Get-PaneOffset $Frame
+        if ([Math]::Abs($offset) -le 0.045 -and (Get-PaneTint $Frame) -ge 28) { return }
+        if ($attempt -eq 6) { break }
+        # Match the sandbox camera's 94-degree horizontal FOV and arrow yaw rate.
+        $yaw = [Math]::Atan([Math]::Abs($offset) * [Math]::Tan(47 * [Math]::PI / 180))
+        $duration = [int][Math]::Max(40.0, [Math]::Min(225.0, 1000 * $yaw / 1.54))
+        $key = if ($offset -lt 0) { 0x25 } else { 0x27 }
+        Write-Trace "Center the pane for $Frame (offset $([Math]::Round($offset, 3)), ${duration}ms)"
+        Press-Key $key $duration
+        Start-Sleep -Milliseconds 350
+    }
+    throw "The reticle did not reach the center of the intact pane in $Frame.png."
 }
 
 $liveLog = Join-Path $Out 'playable-player.log'
@@ -209,8 +255,7 @@ try {
     Start-Sleep -Milliseconds 300
 
     Write-Trace 'Right Arrow: turn towards the intact pane'
-    Look-AtWindow
-    Save-Frame '04-intact'
+    Look-AtWindow '04-intact'
 
     Write-Trace 'Left click: break the pane and capture the airborne shards'
     [SandboxDesktop]::Click($true)
@@ -229,8 +274,7 @@ try {
     Write-Trace 'W and Right Arrow: approach the restored pane for a close view'
     Press-Key 0x57 2850
     Start-Sleep -Milliseconds 350
-    Look-AtWindow
-    Save-Frame '08-restored'
+    Look-AtWindow '08-restored'
 
     $intactTint = Get-PaneTint '04-intact'
     $brokenTint = Get-PaneTint '06-broken'
