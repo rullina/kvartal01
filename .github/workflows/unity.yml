@@ -43,6 +43,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       sha: ${{ steps.source.outputs.commit }}
+      reaction: ${{ steps.changed.outputs.reaction }}
       artifact: ${{ steps.package.outputs.name }}
       slug: ${{ steps.package.outputs.slug }}
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -64,12 +65,16 @@ jobs:
       - name: Файлы больше 50 МБ, запрещённое в Git, .meta
         run: python3 "$CI_DIR/check_repo.py" guard
       - name: Изменённые файлы PR
+        id: changed
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > changed.txt
           wc -l changed.txt
+          if grep -q '^unity/Kvartal01/Assets/Kvartal/CharacterReactionDemo/' changed.txt; then
+            echo "reaction=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: План Unity
         id: plan
         env:
@@ -237,6 +242,47 @@ jobs:
         if: steps.player.outcome == 'success'
         run: |
           echo "[Скачать ZIP Win64](${{ steps.player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+
+  reaction:
+    name: Манекен · Win64 и три ракурса
+    needs: [plan, unity]
+    if: needs.plan.outputs.reaction == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2022
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.plan.outputs.artifact }}
+          path: player
+      - name: Запустить Unity Player с D3D11 WARP
+        shell: pwsh
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          New-Item -ItemType Directory -Path capture | Out-Null
+          Set-Content capture/source.txt $env:SOURCE_SHA
+          $outDir = (Resolve-Path capture).Path
+          $argsList = @('-force-d3d11', '-force-driver-type-warp', '-screen-fullscreen', '0',
+            '-screen-width', '1280', '-screen-height', '720', '-kvReactionCheck',
+            '-kvReactionOut', $outDir, '-logFile', (Join-Path $outDir 'Player.log'))
+          $player = Start-Process -FilePath .\player\Kvartal01.exe -ArgumentList $argsList -PassThru -WorkingDirectory $PWD
+          if (!$player.WaitForExit(360000)) {
+            $player.Kill()
+            throw 'Timeout waiting for reaction check'
+          }
+          Get-Content capture/Player.log -Tail 50
+          Get-Content capture/result.txt
+          if ($player.ExitCode -ne 0 -or (Get-ChildItem capture/*.png).Count -ne 27) {
+            throw "Reaction check failed ($($player.ExitCode))"
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reaction-${{ needs.plan.outputs.sha }}
+          path: capture/
+          if-no-files-found: error
+          retention-days: 14
 
   release:
     name: Pre-release Win64
