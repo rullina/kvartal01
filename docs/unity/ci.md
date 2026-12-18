@@ -1,39 +1,39 @@
-# Unity-CI и сборка Windows (задача U-91)
+# Unity CI и сборка Windows
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Workflow: [`.github/workflows/unity.yml`](../../.github/workflows/unity.yml), скрипты: [`tools/unity-ci/`](../../tools/unity-ci/). Godot-CI (`ci.yml`, `build.yml`, `shots.yml`) и `dotnet.yml` не тронуты: Godot-путь остаётся, пока владелец не решит иначе.
+В [rullina/kvartal01](https://github.com/rullina/kvartal01) сборкой управляет [Unity](../../.github/workflows/unity.yml). [Список запусков в GitHub Actions](https://github.com/rullina/kvartal01/actions/workflows/unity.yml).
 
-**Честно о статусе.** Unity в облаке не запускался (лицензии нет). Проверено: `actionlint` по workflow (0 замечаний), 12 тестов `check_repo.py`, `container.sh` на заглушке Unity (нет лицензии → код 3 и «пропуск», ошибка компиляции, тесты без XML, сборка без exe, чистка вставленного скрипта). **Не проверено:** тег образа Docker, активация лицензии Unity 6.3, настоящий импорт, EditMode-тесты, сборка Win64 в контейнере, запуск exe на Windows, видеокарта, FPS, звук.
+## Скачать игру
 
-## Что делает workflow
+1. Откройте успешный запуск Unity для нужной ветки и проверьте SHA исходников в сводке. При ручном запуске ветка workflow и ветка игры могут отличаться.
+2. Нажмите «Скачать ZIP Win64» в сводке либо выберите артефакт `Kvartal01-unity-<ветка>-<SHA>-win` в разделе Artifacts. Для скачивания войдите в GitHub. Срок хранения — 14 дней.
+3. Распакуйте весь ZIP в одну папку и откройте `Kvartal01.exe`. Рядом должны остаться `UnityPlayer.dll`, `Kvartal01_Data` и `MonoBleedingEdge`. В `build.txt` записан результат сборки.
 
-| Job | Когда | Что |
-|---|---|---|
-| **Проверка файлов** | каждый PR, push в `main`, ручной запуск | тесты скриптов; `check_repo.py guard`: файл больше 50 МБ (ошибка, больше 25 МБ — предупреждение), `exe/pck/tpz/zip`, `.godot/`, `builds/`, `Library/ Temp/ obj/ bin/` и т. п. внутри `unity/` и Unity-проектов, `.csproj/.sln` Unity-проектов (ошибки); у Unity-проектов `.meta` для каждого файла `Assets/` и нет `.meta` без ассета (пока предупреждения, `--strict-meta` делает их ошибками); `plan`: какие Unity-проекты есть |
-| **Unity `<проект>`** | на каждый найденный проект (каталог с `ProjectSettings/ProjectVersion.txt`); на PR только если тронуты `unity/`, `tools/unity*`, сам workflow | лицензия есть? иначе всё пропущено, job зелёный, причина в сводке; батч-импорт; EditMode-тесты (если в проекте есть asmdef с `UnityEngine.TestRunner`); на `main` и по ручному запуску сборка Win64 (если в Build Settings есть сцены); логи и XML как артефакт; zip, артефакт и pre-release |
+Игра запускается с первой включённой сцены Build Settings выбранной ветки. Для двора нужна ветка `unity/playable-sandbox`. В ней поддерживается `Kvartal01.exe -kvSandboxCheck`. Проверка в EXE выполняется на Windows отдельно от CI.
 
-В rullina/kvartal01 два проекта Unity 6000.3.30f1. Для [общего проекта](first-run.md) `unity/Kvartal01` в Build Settings включена сцена Boot, есть EditMode-тесты. В [пилоте](../../tools/unity203/ROUTE.md) `tools/unity203/Unity` сцены формирует `RunRoute.ps1`, который запускает также проверки плеера. В плане CI у пилота только импорт при наличии лицензии.
+## Когда запускается
 
-## Что должен сделать владелец
+- Проверки файлов идут для каждого PR, push в main и ручного запуска. Скрипты из [tools/unity-ci](../../tools/unity-ci/) проверяют размер файлов, запрещённые каталоги и метафайлы.
+- Для PR из этого репозитория с изменениями в `unity/`, `tools/unity*` или самом workflow, а также для push в main автоматически запускается GameCI. На основном проекте выполняются EditMode и сборка Win64 Mono с URP. XML тестов хранится 7 дней. Для пилота `tools/unity203/Unity` без сцен в Build Settings проверяется импорт. Проекты проходят последовательно.
+- Workflow фиксирует SHA на шаге планирования и берёт скрипты CI из версии workflow. Перед загрузкой архива проверяются EXE, библиотеки, данные и успешный результат Unity. GitHub упаковывает каталог один раз. Вспомогательные отладочные каталоги Unity исключены.
+- При push в main для основного проекта обновляется предварительный релиз `unity-main-latest`. В PR опубликован только артефакт Actions. Для ручного запуска предварительный релиз выключен по умолчанию. С ключом `release=true` используется тег `unity-dev-<ветка>` или `unity-main-latest` для main.
 
-Один раз добавить секреты в Settings → Secrets and variables → Actions (я их не создаю и не вижу):
+## Ручная сборка
 
-- Вариант A (личная лицензия): `UNITY_LICENSE` — текст файла `.ulf` (ручная активация через `.alf` по инструкции game-ci).
-- Вариант B (серийный ключ, Pro/Plus): `UNITY_SERIAL`, `UNITY_EMAIL`, `UNITY_PASSWORD`.
-- Необязательно, переменная `UNITY_DOCKER_IMAGE`: образ целиком, если тег по умолчанию не найдётся.
+В Actions → Unity → Run workflow выберите ветку с нужной версией workflow. В поле `branch` укажите ветку игры. До слияния #117 используйте `--ref unity/ci-activation-docs`, после слияния — `--ref main`.
 
-Какой вариант примет Unity 6.3 для личной лицензии, я не проверял (правила лицензирования в Unity 6 менялись). Windows-сборка занимает вторую «посадку» лицензии, при параллельных запусках активация может падать.
+```sh
+gh workflow run unity.yml --ref unity/ci-activation-docs -f branch=unity/playable-sandbox -f gameci=true -f build=true -f release=false
+```
 
-## Как работает
+Ключ `gameci=true` оставлен для быстрого запуска только основного проекта без тестов. Без него запускается полный набор. Для проверки без сборки используйте `build=false` при выключенном быстром режиме. Сборка для своего ПК описана в [first-run.md](first-run.md).
 
-- Образ по умолчанию `unityci/editor:ubuntu-<версия из ProjectVersion.txt>-windows-mono-3` ([game-ci](https://github.com/game-ci/docker)): один образ для импорта, тестов и Win64 (Mono; IL2CPP на Linux под Windows не соберётся).
-- Скрипты берутся из версии workflow (`.ci/tools/unity-ci`), а не из собираемой ветки, как в `build.yml`.
-- Для сборки `container.sh` на время копирует `tools/unity-ci/Editor/KvartalCiBuild.cs` в `<проект>/Assets/Editor` (метод `Kvartal.Ci.CiBuild.BuildWin64`, сцены из Build Settings) и убирает его после. В проект ничего не коммитится.
-- Ошибки компиляции и лицензии ловятся по логу (`error CS…`, `No valid Unity Editor license…`), потому что код возврата Unity в batchmode ненадёжен.
-- Pre-release: `unity-main-latest` (основной проект `unity/Kvartal01`), для других проектов `unity-<имя>-main-latest`; ручная ветка: `unity-dev-<ветка>` (`-f release=true`). Теги отличаются от Godot `main-latest` и `dev-…`.
-- Локально: `UNITY_LICENSE="$(cat Unity_lic.ulf)" sh tools/unity-ci/run.sh import unity/Kvartal01` (режимы `import`, `test`, `build`; из корня репозитория, нужен docker).
+## Лицензия
 
-## Не сделано (следующие шаги)
+Два запуска [первый](https://github.com/rullina/kvartal01/actions/runs/50192838848) и [повторный](https://github.com/rullina/kvartal01/actions/runs/50193673888) собрали Win64 на `f41bfe8` и вернули лицензию Unity Personal. Тот же способ активации используется в автоматических заданиях GameCI.
 
-- Снимки паритета (U-03) в Unity-CI: нужны мир U-01 и GPU/программный рендер Unity; `tools/unity-parity/Run-Parity.ps1` запускается на Windows.
-- PlayMode-тесты и smoke-набор Unity по `docs/unity/test-map.md` (появятся с проектом U-00).
-- Сборка IL2CPP и Windows-раннер CI, подпись, установщик.
+- Для Unity Personal нужны секреты GitHub Actions `UNITY_EMAIL` и `UNITY_PASSWORD` для Unity ID с действующей лицензией. Если заданы оба, старый `UNITY_LICENSE` исключается. Для подходящей платной лицензии дополнительно поддерживается `UNITY_SERIAL`.
+- Без пары секретов GameCI может использовать `UNITY_LICENSE`. Файл .ulf с другого компьютера на GitHub-hosted runner [отклонён из-за привязки к машине](https://github.com/rullina/kvartal01/actions/runs/50191442855/job/154789678925). Не добавляйте учётные данные или файлы лицензии в репозиторий.
+- PR из форков проходят только проверку файлов Unity. Когда данных активации нет, PR получает сообщение о пропуске, а запуск на main или вручную завершается ошибкой. Запускайте сборки с секретами только для доверенного кода.
+- Закреплены Unity Builder 6.0.1, Test Runner 4.4.1 и GameCI CLI v0.1.83. По умолчанию используется `unityci/editor:ubuntu-<версия>-windows-mono-4.0.0`. Переменная `UNITY_DOCKER_IMAGE` переопределяет образ. [Активация GameCI](https://game.ci/docs/github/activation/) · [Unity Personal](https://docs.unity.com/en-us/hub/manage-license).
+
+Для локальной диагностики Docker с подходящим .ulf или серийной активацией остаётся `sh tools/unity-ci/run.sh import unity/Kvartal01`. Проверки PlayMode, графики, звука, FPS и подпись EXE в workflow не входят.
