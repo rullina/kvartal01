@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Проверка кода пробы RayFire (School/FractureSpikeRayFire) без Unity: настоящее API UnityEngine 2021.3 из NuGet плюс исходники RayFire,
+    которые run.sh достаёт из .unitypackage во ВРЕМЕННУЮ папку вне репозитория. Пакет в Git не попадает.
+    Ожидаемо 2 ошибки внутри самого RayFire (RFEngine.cs, RayfireCombine.cs: API 2022+); ошибок в файлах Kvartal быть не должно.
+    Запуск: sh tools/unity-project/rayfire-compile-check/run.sh "путь/к/RayFire 2 v2.13.unitypackage"
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CS0618;CS0649;CS0169;CS0414;CS0108;CS0114</NoWarn>
+    <RayFireSrc Condition="'$(RayFireSrc)' == ''">/nonexistent</RayFireSrc>
+    <KvRoot>$(MSBuildThisFileDirectory)../../../unity/Kvartal01/Assets/Kvartal</KvRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <Reference Include="RFUtilsNet"><HintPath>$(RayFireSrc)/RFUtilsNet.dll</HintPath></Reference>
+    <Compile Include="$(RayFireSrc)/rf/*.cs" />
+    <Compile Include="$(KvRoot)/Contracts/**/*.cs" />
+    <Compile Include="$(KvRoot)/School/Destruction/**/*.cs" />
+    <Compile Include="$(KvRoot)/School/Fracture/**/*.cs" />
+    <Compile Include="$(KvRoot)/School/FractureSpike/Spike*.cs" />
+    <Compile Include="$(KvRoot)/School/FractureSpikeRayFire/*.cs" />
+    <Compile Include="Shim.cs" />
+  </ItemGroup>
+</Project>

@@ -51,6 +51,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fx"
       - name: Данные разрушаемости и IFractureProvider (подготовка PhysX), сверка с GDScript
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fracture"
+      - name: Проба разрушения (U-23c), статистика, наша нарезка, проект собирается без RayFire
+        run: dotnet test unity/Kvartal01/Tests~/FractureSpike
       - name: Данные шторы 203 и контракт IClothProvider
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Cloth"
       - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
