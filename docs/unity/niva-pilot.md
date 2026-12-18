@@ -16,7 +16,25 @@
 
 В [PR #116](https://github.com/rullina/kvartal01/pull/116) полезны короткий повторяемый сценарий, наружный ракурс, раздельные кадры и журнал приёмки. Его временный кузов движется с заблокированными высотой и вращениями корпуса. Для пилота используем `Vehicles/Drive/Chassis.cs` и `DriveSpec.Niva()` через `Rigidbody` и лучи PhysX. `Vehicles/Niva/` и `Vehicles/NivaUnity/` содержат механику повреждений и привязку её деталей. Заезд I-03/I-06 проверяется на отдельной площадке, визуальную привязку кузова выполняем по тем же именам деталей.
 
-## Запуск
+## Полигон в общем Win64-плеере
+
+Запустите `Kvartal01.exe`. Начальная сцена — игровой двор. **F9** открывает полигон, повторное **F9** загружает двор с начальной позиции. Для прямого запуска полигона в PowerShell используйте `.\Kvartal01.exe -nivaPilot`. Во время заезда действуют те же клавиши, что в пилоте ниже.
+
+### Передача интегратору
+
+1. Подключить двор из [#113](https://github.com/rullina/kvartal01/pull/113) с проверенной версией из [#130](https://github.com/rullina/kvartal01/pull/130) и пилот из [#127](https://github.com/rullina/kvartal01/pull/127). В `unity/Kvartal01/Packages/manifest.json` сохранить `com.unity.cloud.gltfast` версии `6.16.0` из #127. Если используете `Packages/packages-lock.json` из ветки двора, обновить его после подключения glTFast.
+2. Для общего Win64 после штатной настройки URP вызвать `Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.PrepareScene()`. Команда импортирует GLB из корня репозитория и создаёт сцену, материалы и их `.meta` в `Assets/Kvartal/Vehicles/NivaPilot/Generated/`. Сборка с чистого checkout должна выполнять этот шаг до выбора сцен. В CI и First Run вызов разместить на уровне подготовки сборки, где доступны `Kvartal.Bench.Editor` и `Kvartal.Vehicles.NivaPilot.Editor`. Последняя сборка уже зависит от первой.
+3. В списке `unity/Kvartal01/ProjectSettings/EditorBuildSettings.asset` или в `BuildPlayerOptions.scenes` общего `Kvartal01.exe` поставить включённую `Assets/Kvartal/Scenes/PlayableSandbox.unity` первой, затем добавить включённую `Assets/Kvartal/Vehicles/NivaPilot/Generated/NivaPilot.unity`. При записи `EditorBuildSettings.scenes` брать GUID через `AssetDatabase.AssetPathToGUID` после генерации. Для `BuildPlayerOptions.scenes` достаточно путей. Сборка использует текущие Win64, Mono и URP.
+
+На дереве с обеими сценами объединённую сборку можно повторить теми же аргументами редактора, что ниже, с `-executeMethod Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildWithSandboxWin64`. Этот метод отдаёт `Build/NivaPilot/CombinedWin64/Kvartal01.exe` со списком из двух сцен. Проверка плеера в Windows запускается из корня репозитория.
+
+```powershell
+pwsh -File tools/unity-niva/check_combined_win64.ps1 `
+  -Player unity/Kvartal01/Build/NivaPilot/CombinedWin64/Kvartal01.exe `
+  -Out unity/Kvartal01/Reports/niva-combined -Revision (git rev-parse HEAD)
+```
+
+## Запуск отдельного пилота
 
 Распакуйте архив Win64 целиком. Из каталога с `NivaPilot.exe` запустите `.\NivaPilot.exe` в PowerShell или откройте EXE в Проводнике.
 

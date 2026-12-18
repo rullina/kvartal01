@@ -18,38 +18,49 @@ namespace Kvartal.Vehicles.Pilot.Editor
         const string PilotPath = "Assets/Kvartal/Vehicles/NivaPilot";
         const string DirectoryPath = PilotPath + "/Generated";
         const string GlbPath = DirectoryPath + "/niva_v2.glb";
-        const string ScenePath = DirectoryPath + "/NivaPilot.unity";
+        const string ScenePath = NivaPilotSceneSwitch.PilotScenePath;
         static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
 
         [MenuItem("Kvartal/Нива/Открыть полигон")]
         public static void Open()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            CreateScene();
+            ProjectBootstrap.Apply("urp", false);
+            PrepareScene();
         }
 
-        public static void BuildWin64() => Build(BuildTarget.StandaloneWindows64, "Build/NivaPilot/Win64/NivaPilot.exe");
+        public static void BuildWin64() => Build(new[] { ScenePath }, "Build/NivaPilot/Win64/NivaPilot.exe");
 
-        static void Build(BuildTarget target, string output)
+        public static void BuildWithSandboxWin64()
         {
-            CreateScene();
+            string sandbox = NivaPilotSceneSwitch.SandboxScenePath;
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(sandbox) == null)
+                throw new BuildFailedException($"Для совмещённой сборки нужна сцена {sandbox}.");
+
+            Build(new[] { sandbox, ScenePath }, "Build/NivaPilot/CombinedWin64/Kvartal01.exe");
+        }
+
+        static void Build(string[] scenes, string output)
+        {
+            ProjectBootstrap.Apply("urp", false);
+            PrepareScene();
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = scenes,
                 locationPathName = output,
-                target = target,
+                target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.StrictMode
             };
             Directory.CreateDirectory(Path.GetDirectoryName(output));
             var result = BuildPipeline.BuildPlayer(options).summary;
             if (result.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"KV-NIVA BUILD {result.result}, errors={result.totalErrors}");
-            Debug.Log($"KV-NIVA BUILD PASS {target} {result.totalSize} bytes: {output}");
+            Debug.Log($"KV-NIVA BUILD PASS {options.target} {result.totalSize} bytes: {output}; scenes={string.Join(",", scenes)}");
         }
 
-        static void CreateScene()
+        // Вызывать после штатной настройки URP и до формирования списка сцен сборки.
+        public static void PrepareScene()
         {
-            ProjectBootstrap.Apply("urp", false);
             string source = Path.GetFullPath(Path.Combine(Application.dataPath, "../../../assets/vehicles/niva/niva_v2.glb"));
             if (!File.Exists(source)) throw new FileNotFoundException("Нужен GLB из корня rullina/kvartal01.", source);
             Directory.CreateDirectory(DirectoryPath);
