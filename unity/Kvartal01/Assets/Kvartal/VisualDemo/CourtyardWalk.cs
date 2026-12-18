@@ -13,11 +13,17 @@ namespace Kvartal.VisualDemo
         readonly Transform view;
         readonly GameObject root;
         readonly CharacterController player;
+        readonly CourtyardFootsteps footsteps;
         float yaw, pitch, fallSpeed;
 
         internal Vector3 Feet => player.transform.position;
+        internal bool Grounded => player.isGrounded;
+        internal bool FootstepsReady => footsteps?.Ready ?? false;
+        internal bool FootstepsPlaying => footsteps?.Playing ?? false;
+        internal int FootstepCount => footsteps?.Count ?? 0;
+        internal string FootstepClip => footsteps?.LastClip;
 
-        internal CourtyardWalk(Transform view, Scene scene)
+        internal CourtyardWalk(Transform view, Scene scene, bool playFootsteps = true)
         {
             this.view = view;
             root = new GameObject("Courtyard Walk");
@@ -31,6 +37,7 @@ namespace Kvartal.VisualDemo
             player.stepOffset = .27f;
             player.skinWidth = .035f;
             player.minMoveDistance = 0f;
+            if (playFootsteps) footsteps = new CourtyardFootsteps(body);
 
             // Paving: ±14 м по X, −7..1 по Z, верх пола Y=0.
             Box("Paving floor", new Vector3(0f, -.10f, -3f), new Vector3(28f, .20f, 8f));
@@ -68,10 +75,12 @@ namespace Kvartal.VisualDemo
             root.SetActive(true);
             Reset();
             Physics.SyncTransforms();
+            footsteps?.Begin();
         }
 
         internal void End()
         {
+            footsteps?.End();
             if (root) root.SetActive(false);
         }
 
@@ -84,6 +93,7 @@ namespace Kvartal.VisualDemo
 
         internal void Reset()
         {
+            footsteps?.Reset();
             player.enabled = false;
             player.transform.position = Spawn;
             player.enabled = true;
@@ -99,8 +109,12 @@ namespace Kvartal.VisualDemo
             dt = Mathf.Clamp(dt, 0f, .05f);
             Vector2 step = Vector2.ClampMagnitude(move, 1f);
             Vector3 direction = Quaternion.Euler(0f, yaw, 0f) * new Vector3(step.x, 0f, step.y);
-            fallSpeed = player.isGrounded ? -2f : Mathf.Max(fallSpeed + Physics.gravity.y * dt, -20f);
+            bool wasGrounded = player.isGrounded;
+            Vector3 start = Feet;
+            fallSpeed = wasGrounded ? -2f : Mathf.Max(fallSpeed + Physics.gravity.y * dt, -20f);
             player.Move((direction * WalkSpeed + Vector3.up * fallSpeed) * dt);
+            if (footsteps != null)
+                footsteps.Advance(Feet - start, wasGrounded && player.isGrounded, move.sqrMagnitude > 0f);
             UpdateView();
         }
 

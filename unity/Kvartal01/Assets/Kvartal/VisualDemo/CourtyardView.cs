@@ -30,7 +30,7 @@ namespace Kvartal.VisualDemo
         Quaternion rotation;
         Color sunlight, sky, horizon, ground;
         float intensity, reflection;
-        bool before, capturing, walkWasBefore;
+        bool before, capturing, walkWasBefore, footstepsSmoke;
         CourtyardWalk walk;
         Pose walkReturn;
         CursorLockMode walkReturnCursor;
@@ -38,6 +38,11 @@ namespace Kvartal.VisualDemo
         internal bool WalkSmoke { get; set; }
         internal bool Walking { get; private set; }
         internal Vector3 WalkFeet => Walking ? walk.Feet : default;
+        internal bool WalkGrounded => Walking && walk.Grounded;
+        internal bool WalkFootstepsReady => walk?.FootstepsReady ?? false;
+        internal bool WalkFootstepsPlaying => walk?.FootstepsPlaying ?? false;
+        internal int WalkFootstepCount => walk?.FootstepCount ?? 0;
+        internal string WalkFootstepClip => walk?.FootstepClip;
         RenderPipelineAsset previousPipeline;
         UniversalRenderPipelineAsset localPipeline;
 
@@ -85,11 +90,12 @@ namespace Kvartal.VisualDemo
 
             string[] args = Environment.GetCommandLineArgs();
             capturing = Array.IndexOf(args, "-kvVisualCapture") >= 0;
+            footstepsSmoke = Array.IndexOf(args, "-kvCourtyardFootstepSmoke") >= 0;
             if (capturing) StartCoroutine(Capture());
-            else if (Array.IndexOf(args, "-kvCourtyardSmoke") >= 0)
+            else if (footstepsSmoke || Array.IndexOf(args, "-kvCourtyardSmoke") >= 0)
             {
                 WalkSmoke = true;
-                StartCoroutine(CourtyardWalkSmoke.Run(this));
+                StartCoroutine(CourtyardWalkSmoke.Run(this, footstepsSmoke));
             }
             else if (Array.IndexOf(args, "-visualDemoWalk") >= 0) SetWalking(true);
         }
@@ -142,7 +148,7 @@ namespace Kvartal.VisualDemo
             {
                 if (click) Cursor.lockState = CursorLockMode.Locked;
             }
-            else if (reset) walk.Reset();
+            else if (reset) ResetWalk();
             else StepWalk(move, look, Time.deltaTime);
             return true;
         }
@@ -172,7 +178,7 @@ namespace Kvartal.VisualDemo
                 if (before) SetBefore(false);
                 if (walk == null)
                 {
-                    walk = new CourtyardWalk(transform, gameObject.scene);
+                    walk = new CourtyardWalk(transform, gameObject.scene, !WalkSmoke || footstepsSmoke);
                     foreach (var surface in surfaces)
                     {
                         var renderer = surface.renderer;
@@ -198,6 +204,11 @@ namespace Kvartal.VisualDemo
             foreach (var surface in surfaces)
                 if (!surface.renderer) return false;
             return true;
+        }
+
+        internal void ResetWalk()
+        {
+            if (Walking) walk.Reset();
         }
 
         internal void StepWalk(Vector2 move, Vector2 look, float dt)

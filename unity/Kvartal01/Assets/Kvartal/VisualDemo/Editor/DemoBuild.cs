@@ -31,6 +31,38 @@ namespace Kvartal.VisualDemo.Editor
             EditorSceneManager.OpenScene(ScenePath);
         }
 
+        const string FootstepAssets = "Assets/Kvartal/VisualDemo/Generated/Resources/CourtyardFootsteps";
+
+        [MenuItem("Kvartal/Visual Demo/Подготовить шаги (CC0)")]
+        public static void PrepareWalkFootsteps()
+        {
+            string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string repository = Path.GetFullPath(Path.Combine(project, "../.."));
+            string[] names = { "step_gravel0.wav", "step_gravel1.wav", "step_gravel2.wav", "step_gravel3.wav" };
+            foreach (var name in names)
+            {
+                string source = Path.Combine(repository, "audio", "sfx", name);
+                if (!File.Exists(source))
+                    throw new FileNotFoundException("KV-COURTYARD-AUDIO: восстановите CC0 WAV из полного клона.", source);
+            }
+
+            string destination = Path.Combine(project, FootstepAssets);
+            Directory.CreateDirectory(destination);
+            foreach (var name in names)
+                File.Copy(Path.Combine(repository, "audio", "sfx", name), Path.Combine(destination, name), true);
+            AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            foreach (var name in names)
+                if (!AssetDatabase.LoadAssetAtPath<AudioClip>(FootstepAssets + "/" + name))
+                    throw new InvalidDataException("KV-COURTYARD-AUDIO: Unity не импортировала " + name);
+        }
+
+        [MenuItem("Kvartal/Visual Demo/Собрать Win64 со звуком шагов")]
+        public static void Win64WithFootsteps()
+        {
+            PrepareWalkFootsteps();
+            Win64();
+        }
+
         [MenuItem("Kvartal/Visual Demo/Собрать отдельный Win64")]
         public static void Win64()
         {

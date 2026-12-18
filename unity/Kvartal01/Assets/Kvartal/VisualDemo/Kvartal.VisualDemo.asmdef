@@ -1,6 +1,6 @@
 {
     "name": "Kvartal.VisualDemo",
     "rootNamespace": "Kvartal.VisualDemo",
-    "references": ["Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+    "references": ["Kvartal.SoundDsp", "Unity.InputSystem", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
     "autoReferenced": false
 }

@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory, ParameterSetName = 'Run')][string]$Player,
     [Parameter(ParameterSetName = 'Run')][string]$Out = 'CourtyardWalkReports',
     [Parameter(ParameterSetName = 'Run')][switch]$Warp,
-    [Parameter(Mandatory, ParameterSetName = 'Log')][string]$VerifyLog
+    [Parameter(Mandatory, ParameterSetName = 'Log')][string]$VerifyLog,
+    [switch]$Footsteps
 )
 $ErrorActionPreference = 'Stop'
 
@@ -31,8 +32,21 @@ function Assert-WalkLog([string]$Path) {
     $lines
 }
 
+function Assert-FootstepLog([string]$Path) {
+    $prefix = 'KV-COURTYARD-FOOTSTEPS '
+    $lines = @(Get-Content -LiteralPath $Path | ForEach-Object { $_.Trim() } |
+        Where-Object { $_.StartsWith($prefix, [StringComparison]::Ordinal) })
+    $expected = @('OK bank-and-idle', 'OK look-only-silent', 'OK grounded-walk-variants',
+        'OK settled-wall-silent', 'OK rest-reset-exit', 'PASS 5/5') | ForEach-Object { $prefix + $_ }
+    if (($lines -join [char]10) -cne ($expected -join [char]10)) {
+        throw 'Expected all five courtyard footstep checks, followed by KV-COURTYARD-FOOTSTEPS PASS 5/5.'
+    }
+    $lines
+}
+
 if ($PSCmdlet.ParameterSetName -eq 'Log') {
     Assert-WalkLog $VerifyLog
+    if ($Footsteps) { Assert-FootstepLog $VerifyLog }
     return
 }
 if (!$IsWindows) { throw 'Run the player on Windows, or use -VerifyLog to validate a saved walk log.' }
@@ -59,7 +73,8 @@ Set-Content -LiteralPath (Join-Path $report 'player.sha256') -Value $manifest
 $start = [Diagnostics.ProcessStartInfo]::new($executable.FullName)
 $start.UseShellExecute = $false
 $start.WorkingDirectory = $executable.DirectoryName
-foreach ($arg in @('-kvCourtyardSmoke', '-screen-fullscreen', '0', '-logFile', $log)) {
+$mode = if ($Footsteps) { '-kvCourtyardFootstepSmoke' } else { '-kvCourtyardSmoke' }
+foreach ($arg in @($mode, '-screen-fullscreen', '0', '-logFile', $log)) {
     $start.ArgumentList.Add($arg)
 }
 if ($Warp) {
@@ -76,6 +91,7 @@ try {
     }
     if ($process.ExitCode -ne 0) { throw "Courtyard exit code $($process.ExitCode); see $log" }
     Assert-WalkLog $log
+    if ($Footsteps) { Assert-FootstepLog $log }
     Write-Host "Courtyard walk report: $report"
 } finally {
     $process.Dispose()
