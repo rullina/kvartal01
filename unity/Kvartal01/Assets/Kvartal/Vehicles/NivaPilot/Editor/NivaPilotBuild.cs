@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Kvartal.BenchTools;
 using Kvartal.Contracts;
 using UnityEditor;
@@ -59,13 +59,6 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(GlbPath);
             if (model == null) throw new BuildFailedException("niva_v2.glb: glTFast не создал модель.");
 
-            Renderer[] renderers = model.GetComponentsInChildren<Renderer>(true);
-            Material[] materials = renderers.SelectMany(renderer => renderer.sharedMaterials).Distinct().ToArray();
-            if (materials.Length == 0 || materials.Any(m => m == null || m.GetTag("RenderPipeline", false) != "UniversalPipeline"))
-                throw new BuildFailedException("niva_v2.glb: материалы должны быть импортированы для URP.");
-            if (!materials.Any(m => m.name == "niva_glass" && m.renderQueue >= (int)RenderQueue.Transparent))
-                throw new BuildFailedException("niva_v2.glb: утрачен прозрачный материал стёкол.");
-
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var course = new GameObject("Полигон");
             BuildCourse(course.transform);
@@ -86,6 +79,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             // glTFast отражает X. Поворот на 180° даёт в кузове исходный X и перед по +Z.
             imported.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             car.SetModel(imported.transform);
+            SetVehicleMaterials(imported.transform);
             PrepareCabin(imported.transform);
             AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .85f,
                 new Vector3(-.32f, 1.22f, -.17f), Vector3.zero).range = .95f;
@@ -112,34 +106,82 @@ namespace Kvartal.Vehicles.Pilot.Editor
             session.AddComponent<NivaPilotSmoke>();
             if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new BuildFailedException($"Не записалась {ScenePath}.");
             AssetDatabase.SaveAssets();
-            Debug.Log($"KV-NIVA SCENE {ScenePath} renderers={renderers.Length} materials={materials.Length}");
+            Debug.Log($"KV-NIVA SCENE {ScenePath}");
+        }
+
+        static void SetVehicleMaterials(Transform imported)
+        {
+            const string shaderPath = "Packages/com.unity.cloud.gltfast/Runtime/Shader/glTF-pbrMetallicRoughness.shadergraph";
+            Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
+            if (shader == null) throw new BuildFailedException("niva_v2.glb: недоступен glTFast PBR Shader Graph.");
+
+            var remapped = new Dictionary<Material, Material>();
+            Renderer[] renderers = imported.GetComponentsInChildren<Renderer>(true);
+            bool hasGlass = false;
+            foreach (Renderer renderer in renderers)
+            {
+                Material[] materials = renderer.sharedMaterials;
+                for (int index = 0; index < materials.Length; index++)
+                {
+                    Material source = materials[index];
+                    if (source == null || !source.HasProperty("baseColorTexture") || source.GetTexture("baseColorTexture") == null)
+                        throw new BuildFailedException($"niva_v2.glb: не импортирована текстура {renderer.name}.");
+                    if (!remapped.TryGetValue(source, out Material material))
+                    {
+                        material = MakeVehicleMaterial(source, shader);
+                        remapped.Add(source, material);
+                        hasGlass |= source.name == "niva_glass";
+                    }
+                    materials[index] = material;
+                }
+                renderer.sharedMaterials = materials;
+            }
+            if (!hasGlass) throw new BuildFailedException("niva_v2.glb: не импортировано стекло.");
+            Debug.Log($"KV-NIVA MODEL renderers={renderers.Length} materials={remapped.Count} shader={shader.name}");
+        }
+
+        static Material MakeVehicleMaterial(Material source, Shader shader)
+        {
+            // Импортёр может выбрать Built-in в пакетном редакторе. У обоих шейдеров glTFast
+            // общие свойства PBR. Копируем текстуры и факторы и явно задаём состояния URP.
+            const string baseColor = "baseColorFactor";
+            Material material = MaterialAsset(source.name, shader, Color.white);
+            material.CopyMatchingPropertiesFromMaterial(source);
+            bool glass = source.name == "niva_glass";
+            bool masked = source.name == "niva_needle";
+            material.SetFloat("_Cull", (float)CullMode.Off);
+            material.SetFloat("_AlphaClip", masked ? 1f : 0f);
+            material.SetFloat("alphaCutoff", masked ? .5f : 0f);
+            material.SetFloat("_Surface", glass ? 1f : 0f);
+            material.SetFloat("_SrcBlend", (float)(glass ? BlendMode.SrcAlpha : BlendMode.One));
+            material.SetFloat("_DstBlend", (float)(glass ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
+            material.SetFloat("_AlphaDstBlend", (float)(glass ? BlendMode.OneMinusSrcAlpha : BlendMode.Zero));
+            material.SetFloat("_ZWrite", glass ? 0f : 1f);
+            material.SetOverrideTag("RenderType", glass ? "Transparent" : masked ? "TransparentCutout" : "Opaque");
+            SetKeyword(material, "_ALPHATEST_ON", masked);
+            SetKeyword(material, "_SURFACE_TYPE_TRANSPARENT", glass);
+            SetKeyword(material, "_OCCLUSION", source.GetTexture("occlusionTexture") != null);
+            material.SetShaderPassEnabled("DepthOnly", !glass);
+            material.SetShaderPassEnabled("ShadowCaster", !glass);
+            material.renderQueue = (int)(glass ? RenderQueue.Transparent : masked ? RenderQueue.AlphaTest : RenderQueue.Geometry);
+            if (glass)
+            {
+                Color tint = source.GetColor(baseColor);
+                tint.a *= .54f;
+                material.SetColor(baseColor, tint);
+            }
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static void SetKeyword(Material material, string keyword, bool enabled)
+        {
+            if (enabled) material.EnableKeyword(keyword);
+            else material.DisableKeyword(keyword);
         }
 
         static void PrepareCabin(Transform imported)
         {
-            const string glassColor = "baseColorFactor";
-            Material clearGlass = null;
-            foreach (Renderer renderer in imported.GetComponentsInChildren<Renderer>(true))
-            {
-                Material[] slots = renderer.sharedMaterials;
-                for (int index = 0; index < slots.Length; index++)
-                {
-                    Material source = slots[index];
-                    if (source.name != "niva_glass") continue;
-                    if (clearGlass == null)
-                    {
-                        clearGlass = MaterialAsset("Стекло Нивы", source.shader, Color.white);
-                        clearGlass.CopyPropertiesFromMaterial(source);
-                        Color tint = source.GetColor(glassColor);
-                        tint.a *= .54f;
-                        clearGlass.SetColor(glassColor, tint);
-                        EditorUtility.SetDirty(clearGlass);
-                    }
-                    slots[index] = clearGlass;
-                }
-                renderer.sharedMaterials = slots;
-            }
-
             Transform[] nodes = imported.GetComponentsInChildren<Transform>(true);
             foreach (string detail in new[] { "WheelFL", "WheelRL", "WheelFR", "WheelRR", "SteeringWheel" })
                 if (Array.Find(nodes, node => node.name == detail) == null) throw new BuildFailedException($"niva_v2.glb: нет {detail}.");
@@ -239,6 +281,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 material = new Material(shader) { name = name };
                 AssetDatabase.CreateAsset(material, path);
             }
+            material.shader = shader;
             if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", .18f);
             EditorUtility.SetDirty(material);
