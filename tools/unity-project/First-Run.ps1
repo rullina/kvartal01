@@ -23,11 +23,13 @@
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -Bench -Publish
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -CheckOnly
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -RayFire "D:\Downloads\RayFire 2 v2.13.unitypackage" -SkipUnityTests -SkipBuild
+  FirstRun-Unity.cmd -CarDemo   # отдельный Win64-заезд, повторное использование импорта #111
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -RayFire auto -SkipUnityTests -SkipBuild   # поиск в кэше Asset Store и в Загрузках
 #>
 param(
     [string]$Editor = '',            # путь к Unity.exe; по умолчанию ищется версия из ProjectVersion.txt
     [string]$Editor67 = '',          # путь к Unity.exe версии 6.7 LTS для варианта urp67 (по желанию, только с -Bench)
+    [switch]$CarDemo,                # только заезд на копии #111, без прогона стенда и публикации
     [switch]$CheckOnly,              # только проверить окружение и показать план
     [switch]$SkipDotnet,
     [switch]$SkipUnityTests,
@@ -45,13 +47,20 @@ param(
 
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
+if ($CarDemo) {
+    if ($Publish -or $Bench) { throw 'Для -CarDemo не используйте -Publish и -Bench.' }
+    if (-not $RayFire) { $RayFire = 'auto' }
+    $ErrorActionPreference = 'Stop'
+}
 $script:Steps = New-Object System.Collections.ArrayList
 $started = Get-Date
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Project = Join-Path $RepoRoot 'unity\Kvartal01'
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
+$spikeProj = Join-Path $RepoRoot 'unity\Kvartal01.RayFireSpike'
 $Out = Join-Path $Project ("Reports\first-run-" + $Stamp)
+if ($CarDemo) { $Out = Join-Path $spikeProj ("Logs\car-" + $Stamp) }
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
 function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color }
@@ -258,7 +267,7 @@ try {
 
 $git = Get-Command git -ErrorAction SilentlyContinue
 $gitInfo = 'git не найден'
-if ($git) {
+if ($git -and (Test-Path -LiteralPath (Join-Path $RepoRoot '.git'))) {
     $sha = (& git -C $RepoRoot rev-parse --short HEAD 2>$null)
     $br = (& git -C $RepoRoot rev-parse --abbrev-ref HEAD 2>$null)
     $gitInfo = "$br @ $sha"
@@ -275,6 +284,17 @@ if (-not $Editor -or -not (Test-Path -LiteralPath $Editor -PathType Leaf)) {
     Add-Step 'Редактор Unity' 'OK' $Editor
 }
 
+$assembly = Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'
+$marker = Join-Path $spikeProj 'rayfire-imported.txt'
+$reuse = $CarDemo -and $RayFire -eq 'auto' -and (Test-Path -LiteralPath $assembly) -and (Test-Path -LiteralPath $marker)
+if ($CheckOnly -and $CarDemo) {
+    Say "Win64 RayFireCar: $spikeProj"
+    if ($reuse) { Say 'RayFire: ранее импортирован в копию' }
+    elseif (Find-RayFirePackage $RayFire) { Say 'RayFire: найден локальный пакет' }
+    else { throw 'Не найден RayFire. Укажите -RayFire с путём к пакету.' }
+    if (-not $Editor) { exit 1 }
+    return
+}
 if ($CheckOnly) {
     Say ''
     Say 'Режим -CheckOnly: план шагов' 'Cyan'
@@ -286,6 +306,144 @@ if ($CheckOnly) {
     Say ("Проект:  " + $Project)
     Say ("Редактор: " + $(if ($Editor) { $Editor } else { 'НЕ НАЙДЕН' }))
     return
+}
+
+function Build-RayFirePlayer {
+    $spikeOk = $false
+    New-Item -ItemType Directory -Force -Path $spikeOut | Out-Null
+    $pkg = if ($reuse) { $assembly } else { Find-RayFirePackage $RayFire }
+    if (-not $Editor) {
+        Add-Step 'Проба RayFire' 'SKIP' 'нет редактора Unity'
+    } elseif (-not $pkg) {
+        Add-Step 'Проба RayFire' 'FAIL' ("пакет не найден по '" + $RayFire + "'. Дайте путь к .unitypackage: -RayFire ""D:\папка\RayFire 2 v2.13.unitypackage""")
+    } else {
+        Add-Step 'Проба RayFire: пакет' 'OK' $pkg
+        # 1. копия проекта (пакеты Kvartal.* подключены относительными путями, поэтому копия лежит рядом с исходным проектом)
+        $c1 = Copy-Tree (Join-Path $Project 'Assets') (Join-Path $spikeProj 'Assets') @('RayFire', 'Library', 'Temp')
+        $c2 = Copy-Tree (Join-Path $Project 'ProjectSettings') (Join-Path $spikeProj 'ProjectSettings')
+        New-Item -ItemType Directory -Force -Path (Join-Path $spikeProj 'Packages') | Out-Null
+        Copy-Item -LiteralPath (Join-Path $Project 'Packages\manifest.json') -Destination (Join-Path $spikeProj 'Packages\manifest.json') -Force
+        $lock = Join-Path $Project 'Packages\packages-lock.json'
+        if (Test-Path -LiteralPath $lock) { Copy-Item -LiteralPath $lock -Destination (Join-Path $spikeProj 'Packages\packages-lock.json') -Force }
+        if ($c1 -and $c2) { Add-Step 'Проба RayFire: копия проекта' 'OK' $spikeProj } else { Add-Step 'Проба RayFire: копия проекта' 'FAIL' 'не скопировались Assets или ProjectSettings' }
+
+        $spikeOk = $c1 -and $c2
+        $apiUpdate = if ($version -match '^6000\.') { ' -accept-apiupdate' } else { '' }
+        # 2. импорт пакета (один раз на версию файла), символ KVARTAL_RAYFIRE, данные разрушения, настройка проекта
+        $already = $reuse
+        if (-not $already) {
+            $pkgItem = Get-Item -LiteralPath $pkg
+            $pkgId = $pkgItem.Length.ToString() + '|' + $pkgItem.LastWriteTimeUtc.Ticks.ToString()
+            $already = (Test-Path -LiteralPath $marker) -and ((Get-Content -Raw -LiteralPath $marker).Trim() -eq $pkgId) -and (Test-Path -LiteralPath $assembly)
+        }
+        if ($spikeOk) {
+            if ($already) {
+                Add-Step 'Проба RayFire: импорт пакета' 'SKIP' 'этот файл уже импортирован в копию'
+            } else {
+                Say 'Проба RayFire: импорт проекта и пакета, первый раз 10-40 минут.' 'Yellow'
+                $li = Join-Path $spikeOut 'unity-import-package.log'
+                $ci = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -importPackage "' + $pkg + '"') $li 120
+                if ($ci -eq 0 -and (Test-Path -LiteralPath (Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'))) {
+                    Set-Content -LiteralPath $marker -Value $pkgId -Encoding ASCII
+                    Add-Step 'Проба RayFire: импорт пакета' 'OK' 'Assets\RayFire появился в копии'
+                } else {
+                    Add-Step 'Проба RayFire: импорт пакета' 'FAIL' ("код Unity $ci, импорт не подтверждён. " + ((Get-UnityProblems $li 3) -join ' | '))
+                    $spikeOk = $false
+                }
+            }
+        }
+        if ($spikeOk -and $apiUpdate) {
+            try {
+                $updatedFiles = Update-RayFireMaterialTypes $spikeProj
+                if ($updatedFiles -gt 0) { Add-Step 'Проба RayFire: материалы Unity 6' 'OK' "обновлено файлов: $updatedFiles" }
+            } catch {
+                Add-Step 'Проба RayFire: материалы Unity 6' 'FAIL' $_.Exception.Message
+                $spikeOk = $false
+            }
+        }
+        if ($spikeOk) {
+            $le = Join-Path $spikeOut 'unity-enable.log'
+            $ce = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.EnableRayFire') $le 60
+            if ($ce -eq 0) { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'OK' 'поставлен в копии' }
+            else { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'FAIL' ("код $ce; " + ((Get-UnityProblems $le 3) -join ' | ')); $spikeOk = $false }
+        }
+        if ($spikeOk) {
+            $ld = Join-Path $spikeOut 'unity-data.log'
+            $cd = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.PrepareData') $ld 60
+            $lb0 = Join-Path $spikeOut 'unity-bootstrap.log'
+            $cb0 = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run -kvPipeline urp') $lb0 120
+            $bootOk = [bool](Select-String -LiteralPath $lb0 -Pattern 'KVARTAL-BOOT: OK' -Encoding UTF8 -ErrorAction SilentlyContinue)
+            if ($cd -eq 0 -and $cb0 -eq 0 -and $bootOk) { Add-Step 'Проба RayFire: данные и настройка проекта' 'OK' 'JSON разрушения в StreamingAssets, URP назначен' }
+            else {
+                $pp = (Get-UnityProblems $lb0 3) -join ' | '
+                $rfErr = @(Get-UnityProblems $lb0 40 | Where-Object { $_ -match 'error CS\d+' })
+                Add-Step 'Проба RayFire: данные и настройка проекта' 'FAIL' ("данные $cd, настройка $cb0; ошибок компиляции: " + $rfErr.Count + "; $pp")
+                $spikeOk = $false
+            }
+        }
+        # 3. сборка плеера пробы (Development Build: тогда доступен счётчик Physics.Simulate)
+        $name = if ($CarDemo) { 'RayFireCar' } else { 'spike' }
+        $spikePlayer = Join-Path $spikeProj 'Build\Spike'
+        if ($CarDemo) { $spikePlayer = Join-Path $spikeProj 'Build\RayFireCar' }
+        $spikeExe = Join-Path $spikePlayer ($name + '.exe')
+        if ($spikeOk) {
+            if ($CarDemo) {
+                $ready = Join-Path $spikePlayer 'rayfire-car.txt'
+                if (Test-Path -LiteralPath $ready) { Remove-Item -LiteralPath $ready }
+            }
+            $lbp = Join-Path $spikeOut 'unity-build.log'
+            $cbp = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut "' + $spikePlayer + '" -kvName ' + $name + ' -kvDev') $lbp 90
+            if ($cbp -eq 0 -and (Test-Path -LiteralPath $spikeExe) -and
+                (-not $CarDemo -or (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-BUILD: Succeeded' -Quiet))) {
+                if ($CarDemo) {
+                    $revision = if ($sha) { & git -C $RepoRoot rev-parse HEAD } else { 'unknown' }
+                    Set-Content -LiteralPath (Join-Path $spikePlayer 'rayfire-car.txt') -Value $revision -Encoding ASCII
+                } else {
+                    Set-Content -LiteralPath (Join-Path $spikePlayer 'rayfire-watch-ready.txt') -Value 'kvSpikeWatch' -Encoding ASCII
+                }
+                Add-Step 'Проба RayFire: сборка плеера' 'OK' $spikeExe
+            }
+            else {
+                $errs = @(Get-UnityProblems $lbp 12 | Where-Object { $_ -match 'error CS\d+' })
+                Add-Step 'Проба RayFire: сборка плеера' 'FAIL' ("код $cbp, ошибок компиляции: " + $errs.Count + '; ' + (($errs | Select-Object -First 3) -join ' | '))
+                $spikeOk = $false
+            }
+        }
+    }
+    if ($spikeOk) { return $spikeExe }
+}
+
+$spikeOut = Join-Path $Out 'rayfire'
+# Успех старого плеера с нулём кусков не подтверждает рабочий SHA.
+function Show-RayFireBaseline {
+    $base = '295959cbc0cd0d38efb63c9961e5598ff2eb11a0'
+    $reports = Join-Path $Project 'Reports'
+    $runs = Get-ChildItem -LiteralPath $reports -Directory -Filter 'first-run-*' -ErrorAction SilentlyContinue |
+        Sort-Object Name -Descending
+    foreach ($run in $runs) {
+        $report = Join-Path $run.FullName 'REPORT.md'
+        if (-not (Test-Path -LiteralPath $report)) { continue }
+        $line = Select-String -LiteralPath $report -Encoding UTF8 -Pattern '^- Git: .* @ ([a-f0-9]{7,40})$' | Select-Object -First 1
+        if (-not $line) { continue }
+        foreach ($file in (Get-ChildItem -LiteralPath (Join-Path $run.FullName 'rayfire') -Filter '*__rayfire__wall_*.json' -ErrorAction SilentlyContinue)) {
+            try { $row = Get-Content -Raw -LiteralPath $file.FullName -Encoding UTF8 | ConvertFrom-Json } catch { continue }
+            if ($row.ok -ne $true -or ($row.fragmentsAfter -le 0 -and $row.bodiesPeak -le 0)) { continue }
+            $id = $line.Matches[0].Groups[1].Value
+            $match = if ($base.StartsWith($id)) { 'совпадает с #111' } else { 'отличается от базы 295959c' }
+            return "RayFire: $($run.Name), $($row.providerVersion), SHA $id ($match)"
+        }
+    }
+    return 'RayFire: в локальных отчётах нет SHA прогона стены с осколками. База #111 — 295959c.'
+}
+
+if ($CarDemo) {
+    $baseline = Show-RayFireBaseline
+    Say $baseline
+    Set-Content -LiteralPath (Join-Path $Out 'baseline.txt') -Value $baseline -Encoding UTF8
+    $exe = Build-RayFirePlayer
+    if (-not $exe) { exit 1 }
+    Say "Запуск: $exe" 'Green'
+    exit 0
 }
 
 # ---------------------------------------------------------------- 2. UnityYAMLMerge
@@ -492,115 +650,27 @@ if ($Bench) {
 }
 
 # ---------------------------------------------------------------- 7б. проба RayFire (U-23c)
-# Пакет RayFire платный: он импортируется ТОЛЬКО в копию проекта unity\Kvartal01.RayFireSpike (в .gitignore), основной проект не меняется.
 $rayfireMd = ''
-$spikeOut = Join-Path $Out 'rayfire'
 if ($RayFire) {
-    New-Item -ItemType Directory -Force -Path $spikeOut | Out-Null
-    $pkg = Find-RayFirePackage $RayFire
-    if (-not $Editor) {
-        Add-Step 'Проба RayFire' 'SKIP' 'нет редактора Unity'
-    } elseif (-not $pkg) {
-        Add-Step 'Проба RayFire' 'FAIL' ("пакет не найден по '" + $RayFire + "'. Дайте путь к .unitypackage: -RayFire ""D:\папка\RayFire 2 v2.13.unitypackage""")
-    } else {
-        Add-Step 'Проба RayFire: пакет' 'OK' $pkg
-        $spikeProj = Join-Path $RepoRoot 'unity\Kvartal01.RayFireSpike'
-        # 1. копия проекта (пакеты Kvartal.* подключены относительными путями, поэтому копия лежит рядом с исходным проектом)
-        $c1 = Copy-Tree (Join-Path $Project 'Assets') (Join-Path $spikeProj 'Assets') @('RayFire', 'Library', 'Temp')
-        $c2 = Copy-Tree (Join-Path $Project 'ProjectSettings') (Join-Path $spikeProj 'ProjectSettings')
-        New-Item -ItemType Directory -Force -Path (Join-Path $spikeProj 'Packages') | Out-Null
-        Copy-Item -LiteralPath (Join-Path $Project 'Packages\manifest.json') -Destination (Join-Path $spikeProj 'Packages\manifest.json') -Force
-        $lock = Join-Path $Project 'Packages\packages-lock.json'
-        if (Test-Path -LiteralPath $lock) { Copy-Item -LiteralPath $lock -Destination (Join-Path $spikeProj 'Packages\packages-lock.json') -Force }
-        if ($c1 -and $c2) { Add-Step 'Проба RayFire: копия проекта' 'OK' $spikeProj } else { Add-Step 'Проба RayFire: копия проекта' 'FAIL' 'не скопировались Assets или ProjectSettings' }
-
-        $spikeOk = $c1 -and $c2
-        $apiUpdate = if ($version -match '^6000\.') { ' -accept-apiupdate' } else { '' }
-        # 2. импорт пакета (один раз на версию файла), символ KVARTAL_RAYFIRE, данные разрушения, настройка проекта
-        $marker = Join-Path $spikeProj 'rayfire-imported.txt'
-        $pkgItem = Get-Item -LiteralPath $pkg
-        $pkgId = $pkgItem.Length.ToString() + '|' + $pkgItem.LastWriteTimeUtc.Ticks.ToString()
-        $already = (Test-Path -LiteralPath $marker) -and ((Get-Content -Raw -LiteralPath $marker).Trim() -eq $pkgId) -and (Test-Path -LiteralPath (Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'))
-        if ($spikeOk) {
-            if ($already) {
-                Add-Step 'Проба RayFire: импорт пакета' 'SKIP' 'этот файл уже импортирован в копию'
-            } else {
-                Say 'Проба RayFire: импорт проекта и пакета, первый раз 10-40 минут.' 'Yellow'
-                $li = Join-Path $spikeOut 'unity-import-package.log'
-                $ci = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -importPackage "' + $pkg + '"') $li 120
-                if ($ci -eq 0 -and (Test-Path -LiteralPath (Join-Path $spikeProj 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'))) {
-                    Set-Content -LiteralPath $marker -Value $pkgId -Encoding ASCII
-                    Add-Step 'Проба RayFire: импорт пакета' 'OK' 'Assets\RayFire появился в копии'
-                } else {
-                    Add-Step 'Проба RayFire: импорт пакета' 'FAIL' ("код Unity $ci, импорт не подтверждён. " + ((Get-UnityProblems $li 3) -join ' | '))
-                    $spikeOk = $false
-                }
-            }
-        }
-        if ($spikeOk -and $apiUpdate) {
-            try {
-                $updatedFiles = Update-RayFireMaterialTypes $spikeProj
-                if ($updatedFiles -gt 0) { Add-Step 'Проба RayFire: материалы Unity 6' 'OK' "обновлено файлов: $updatedFiles" }
-            } catch {
-                Add-Step 'Проба RayFire: материалы Unity 6' 'FAIL' $_.Exception.Message
-                $spikeOk = $false
-            }
-        }
-        if ($spikeOk) {
-            $le = Join-Path $spikeOut 'unity-enable.log'
-            $ce = Invoke-Unity $Editor ('-batchmode -nographics -quit' + $apiUpdate + ' -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.EnableRayFire') $le 60
-            if ($ce -eq 0) { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'OK' 'поставлен в копии' }
-            else { Add-Step 'Проба RayFire: символ KVARTAL_RAYFIRE' 'FAIL' ("код $ce; " + ((Get-UnityProblems $le 3) -join ' | ')); $spikeOk = $false }
-        }
-        if ($spikeOk) {
-            $ld = Join-Path $spikeOut 'unity-data.log'
-            $cd = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -executeMethod Kvartal.School.Fracture.SpikeEditor.FractureSpikeSetup.PrepareData') $ld 60
-            $lb0 = Join-Path $spikeOut 'unity-bootstrap.log'
-            $cb0 = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run -kvPipeline urp') $lb0 120
-            $bootOk = [bool](Select-String -LiteralPath $lb0 -Pattern 'KVARTAL-BOOT: OK' -Encoding UTF8 -ErrorAction SilentlyContinue)
-            if ($cd -eq 0 -and $cb0 -eq 0 -and $bootOk) { Add-Step 'Проба RayFire: данные и настройка проекта' 'OK' 'JSON разрушения в StreamingAssets, URP назначен' }
-            else {
-                $pp = (Get-UnityProblems $lb0 3) -join ' | '
-                $rfErr = @(Get-UnityProblems $lb0 40 | Where-Object { $_ -match 'error CS\d+' })
-                Add-Step 'Проба RayFire: данные и настройка проекта' 'FAIL' ("данные $cd, настройка $cb0; ошибок компиляции: " + $rfErr.Count + "; $pp")
-                $spikeOk = $false
-            }
-        }
-        # 3. сборка плеера пробы (Development Build: тогда доступен счётчик Physics.Simulate)
-        $spikePlayer = Join-Path $spikeProj 'Build\Spike'
-        if ($spikeOk) {
-            $lbp = Join-Path $spikeOut 'unity-build.log'
-            $cbp = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut "' + $spikePlayer + '" -kvName spike -kvDev') $lbp 90
-            $spikeExe = Join-Path $spikePlayer 'spike.exe'
-            if ($cbp -eq 0 -and (Test-Path -LiteralPath $spikeExe)) {
-                Set-Content -LiteralPath (Join-Path $spikePlayer 'rayfire-watch-ready.txt') -Value 'kvSpikeWatch' -Encoding ASCII
-                Add-Step 'Проба RayFire: сборка плеера' 'OK' $spikeExe
-            }
-            else {
-                $errs = @(Get-UnityProblems $lbp 12 | Where-Object { $_ -match 'error CS\d+' })
-                Add-Step 'Проба RayFire: сборка плеера' 'FAIL' ("код $cbp, ошибок компиляции: " + $errs.Count + '; ' + (($errs | Select-Object -First 3) -join ' | '))
-                $spikeOk = $false
-            }
-        }
+    $spikeExe = Build-RayFirePlayer
+    if ($spikeExe) {
         # 4. прогоны: own и rayfire, N повторов
-        if ($spikeOk) {
-            $wh = $BenchRes[0].Split('x')
-            $api = $BenchApis[0]
-            $nRuns = 0
-            for ($i = 1; $i -le $SpikeRuns; $i++) {
-                $pa = '-screen-width ' + $wh[0] + ' -screen-height ' + $wh[1] + ' -screen-fullscreen 0 -force-' + $api +
-                      ' -kvFractureSpike -kvSpikeOut "' + $spikeOut + '" -kvSpikeRun r' + $i + ' -kvSpikeProviders own,rayfire -kvSpikeFrames ' + $SpikeFrames +
-                      ' -logFile "' + (Join-Path $spikeOut ('player-r' + $i + '.log')) + '"'
-                Say ("  прогон пробы $i из $SpikeRuns") 'Gray'
-                $cr = Invoke-Proc (Join-Path $spikePlayer 'spike.exe') $pa '' '' 15
-                $done = Join-Path $spikeOut ('r' + $i + '__done.txt')
-                if ($cr -eq 0 -and (Test-Path -LiteralPath $done) -and (Get-Content -Raw -Encoding UTF8 -LiteralPath $done).Trim() -eq 'ошибок: 0') {
-                    $nRuns++
-                } else { Say ("  не все сценарии прогона $i выполнены, код плеера $cr") 'Yellow' }
-            }
-            if ($nRuns -eq $SpikeRuns) { Add-Step 'Проба RayFire: прогоны' 'OK' ("все сценарии выполнены в $nRuns прогонах") }
-            else { Add-Step 'Проба RayFire: прогоны' 'FAIL' ("без ошибок $nRuns из $SpikeRuns. Подробности в RAYFIRE.md и rayfire/player-r*.log") }
+        $wh = $BenchRes[0].Split('x')
+        $api = $BenchApis[0]
+        $nRuns = 0
+        for ($i = 1; $i -le $SpikeRuns; $i++) {
+            $pa = '-screen-width ' + $wh[0] + ' -screen-height ' + $wh[1] + ' -screen-fullscreen 0 -force-' + $api +
+                  ' -kvFractureSpike -kvSpikeOut "' + $spikeOut + '" -kvSpikeRun r' + $i + ' -kvSpikeProviders own,rayfire -kvSpikeFrames ' + $SpikeFrames +
+                  ' -logFile "' + (Join-Path $spikeOut ('player-r' + $i + '.log')) + '"'
+            Say ("  прогон пробы $i из $SpikeRuns") 'Gray'
+            $cr = Invoke-Proc $spikeExe $pa '' '' 15
+            $done = Join-Path $spikeOut ('r' + $i + '__done.txt')
+            if ($cr -eq 0 -and (Test-Path -LiteralPath $done) -and (Get-Content -Raw -Encoding UTF8 -LiteralPath $done).Trim() -eq 'ошибок: 0') {
+                $nRuns++
+            } else { Say ("  не все сценарии прогона $i выполнены, код плеера $cr") 'Yellow' }
         }
+        if ($nRuns -eq $SpikeRuns) { Add-Step 'Проба RayFire: прогоны' 'OK' ("все сценарии выполнены в $nRuns прогонах") }
+        else { Add-Step 'Проба RayFire: прогоны' 'FAIL' ("без ошибок $nRuns из $SpikeRuns. Подробности в RAYFIRE.md и rayfire/player-r*.log") }
         $rayfireMd = New-RayFireTable $spikeOut
         Set-Content -LiteralPath (Join-Path $Out 'RAYFIRE.md') -Value $rayfireMd -Encoding UTF8
     }

@@ -20,6 +20,7 @@
     <Compile Include="../../Assets/Kvartal/School/FractureSpike/SpikeStats.cs" />
     <Compile Include="../../Assets/Kvartal/School/FractureSpike/OwnCutScenario.cs" />
     <Compile Include="../DestructionUnity/Stubs/UnityStubs.cs" />
+    <Compile Include="../../Assets/Kvartal/School/FractureSpikeRayFire/CarRun.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>
   <ItemGroup>

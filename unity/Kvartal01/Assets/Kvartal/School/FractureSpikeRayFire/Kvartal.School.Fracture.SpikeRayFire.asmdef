@@ -7,6 +7,7 @@
         "Kvartal.School.Destruction.Unity",
         "Kvartal.School.Fracture",
         "Kvartal.School.Fracture.Spike",
+        "Unity.InputSystem",
         "RayFireAssembly"
     ],
     "includePlatforms": [],

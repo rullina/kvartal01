@@ -30,11 +30,13 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             }
         }
 
-        enum Kind { WallBlast, WallShots, WindowShot }
+        internal enum Kind { WallBlast, WallShots, WindowShot }
 
-        sealed class Scenario : ISpikeScenario
+        internal sealed class Scenario : ISpikeScenario
         {
             readonly Kind kind;
+            internal RayfireRigid Target { get; private set; }
+            internal RayfireRigid[] Fragments => fragments;
             RFDemolitionEvent demolitionEvent;
             RayfireRigid[] fragments = Array.Empty<RayfireRigid>();
             Mesh readableMesh;
@@ -68,6 +70,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                 }
 
                 var rigid = cube.AddComponent<RayfireRigid>();
+                Target = rigid;
                 rigid.init = RayfireRigid.InitType.ByMethod;
                 rigid.simTp = SimType.Inactive;                  // стоит на месте, пока не разрушат или не активируют
                 rigid.objTp = ObjectType.Mesh;
