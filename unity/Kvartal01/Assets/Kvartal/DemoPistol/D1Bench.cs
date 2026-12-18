@@ -39,6 +39,7 @@ namespace Kvartal.DemoPistol
         public static int AcceptanceResult { get; private set; }
 
         float deadline;
+        float? nextOwnerFov;
         bool standaloneCheck;
 
         void Start()
@@ -97,9 +98,11 @@ namespace Kvartal.DemoPistol
             if (standaloneCheck && (AcceptanceResult != 0 || Time.realtimeSinceStartup > deadline))
             {
                 if (AcceptanceResult != 1) Debug.LogError("KV-D1 player acceptance failed/timed out");
+                ReleaseFixture();
                 Application.Quit(AcceptanceResult == 1 ? 0 : 1);
                 return;
             }
+            if (runAcceptance && AcceptanceResult != 0) return;
             var k = Keyboard.current;
             if (!runAcceptance && k != null)
             {
@@ -113,6 +116,11 @@ namespace Kvartal.DemoPistol
                 Vector2.SqrMagnitude(kick) > 0.00001f)
                 visibleKickFrame = Time.frameCount;
             kick = Vector2.Lerp(kick, Vector2.zero, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            if (nextOwnerFov.HasValue)
+            {
+                rangeCamera.fieldOfView = nextOwnerFov.Value;
+                nextOwnerFov = null;
+            }
             int priorShots = session.Shots;
             session.TickAfterView(canUse);
             if (runAcceptance && priorShots == 1 && session.Shots == 2) Capture("02b-discharge");
@@ -124,17 +132,30 @@ namespace Kvartal.DemoPistol
             }
         }
 
+        void OnDisable()
+        {
+            if (probeSettings == null) return;
+            if (AcceptanceResult == 0) AcceptanceResult = -1;
+            ReleaseFixture();
+        }
+
         void OnDestroy()
         {
             if (session != null) session.CameraKick -= OnKick;
+            ReleaseFixture();
+        }
+
+        void ReleaseFixture(bool abort = true)
+        {
+            if (abort) StopAllCoroutines();
+            if (session != null) session.SelectFixtureDevices(null, null);
             if (probeMouse != null && probeMouse.added) InputSystem.RemoveDevice(probeMouse);
             if (probeKeyboard != null && probeKeyboard.added) InputSystem.RemoveDevice(probeKeyboard);
-            if (probeSettings != null)
-            {
-                if (InputSystem.settings == probeSettings) InputSystem.settings = previousSettings;
-                Application.runInBackground = wasRunningInBackground;
-                Destroy(probeSettings);
-            }
+            if (probeSettings == null) return;
+            if (InputSystem.settings == probeSettings) InputSystem.settings = previousSettings;
+            Application.runInBackground = wasRunningInBackground;
+            Destroy(probeSettings);
+            probeSettings = null;
         }
 
         void ResetRange()
@@ -154,6 +175,7 @@ namespace Kvartal.DemoPistol
             if (!pass)
             {
                 AcceptanceResult = -1;
+                ReleaseFixture();
                 throw new InvalidOperationException($"KV-D1 FAIL {label} {snapshot}");
             }
             Debug.Log($"KV-D1 OK {label} {snapshot}");
@@ -335,6 +357,18 @@ namespace Kvartal.DemoPistol
                   session.ActiveBullets == 0 && target.Hits == 0);
             if (ReferenceEquals(Kvartal.Contracts.Services.Sfx, audioProbe))
                 Check("one cue per discharge/reload", audioProbe.Shots == shots + 1 && audioProbe.Reloads == 1);
+            // The camera owner runs before the adapter. A transition may already set a
+            // different view FOV before passing false; D1 must not overwrite it.
+            MouseState(MouseButton.Right);
+            yield return new WaitForSeconds(.65f);
+            Check("transition starts with ADS", rangeCamera.fieldOfView < normalFov - .1f);
+            canUse = false;
+            nextOwnerFov = normalFov + 15f;
+            yield return null;
+            yield return null;
+            Check("transition preserves owner FOV", Mathf.Abs(rangeCamera.fieldOfView - (normalFov + 15f)) < .1f && !HasViewArt());
+            MouseState();
+
             if (captureEvidence || Application.isBatchMode)
             {
                 float evidenceLimit = Time.realtimeSinceStartup + 15f;
@@ -342,6 +376,7 @@ namespace Kvartal.DemoPistol
                 Check("frame evidence", framesPassed && capturedFrames >= 37 && sequencesInProgress == 0);
             }
             AcceptanceResult = 1;
+            ReleaseFixture(abort: false);
             Debug.Log("KV-D1 PASS");
         }
     }

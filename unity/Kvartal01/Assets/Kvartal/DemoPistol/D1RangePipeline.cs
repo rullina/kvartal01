@@ -13,15 +13,15 @@ namespace Kvartal.DemoPistol
         bool installed;
         void OnEnable()
         {
-            if (fallback == null || GraphicsSettings.currentRenderPipeline != null) return;
-            previous = QualitySettings.renderPipeline;
-            QualitySettings.renderPipeline = fallback;
+            if (fallback == null || GraphicsSettings.currentRenderPipeline != null || GraphicsSettings.defaultRenderPipeline != null) return;
+            previous = GraphicsSettings.defaultRenderPipeline;
+            GraphicsSettings.defaultRenderPipeline = fallback;
             installed = true;
         }
 
         void OnDisable()
         {
-            if (installed && QualitySettings.renderPipeline == fallback) QualitySettings.renderPipeline = previous;
+            if (installed && GraphicsSettings.defaultRenderPipeline == fallback) GraphicsSettings.defaultRenderPipeline = previous;
             installed = false;
         }
     }

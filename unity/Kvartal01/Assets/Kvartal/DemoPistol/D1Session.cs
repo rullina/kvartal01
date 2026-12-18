@@ -27,7 +27,7 @@ namespace Kvartal.DemoPistol
         Camera view;
         D1View art;
         D1Impact surfaceEffects;
-        float baseFov;
+        float baseFov, lastAppliedFov;
         int lastTick = -1;
         double pitch, yaw;
         float zoom;
@@ -84,14 +84,19 @@ namespace Kvartal.DemoPistol
             bool right = m != null && m.rightButton.isPressed;
             bool fire = m != null && m.leftButton.wasPressedThisFrame;
             bool reload = key != null && key.wasPressedThisFrame;
-            if (canUseWeapon && !loop.Enabled) baseFov = view.fieldOfView;
+            if (canUseWeapon && (!loop.Enabled || !OwnsCurrentFov())) baseFov = view.fieldOfView;
             loop.Frame(canUseWeapon, left, right, key != null && key.isPressed, fire, reload,
                        !canUseWeapon || !fire || OriginClear(), Time.deltaTime);
             if (!canUseWeapon) { RestoreView(); return; }
             zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, Time.deltaTime * 7f);
             float reload01 = IsReloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1f;
-            view.fieldOfView = Mathf.Max(1f, baseFov - 10f * zoom);
-            ownsFov = true;
+            if (zoom == 0f) RestoreFov();
+            else
+            {
+                view.fieldOfView = Mathf.Max(1f, baseFov - 10f * zoom);
+                lastAppliedFov = view.fieldOfView;
+                ownsFov = true;
+            }
             art.Present(true, IsAiming, reload01, Time.deltaTime);
         }
 
@@ -121,10 +126,17 @@ namespace Kvartal.DemoPistol
             surfaceEffects?.ClearMarks();
         }
 
+        bool OwnsCurrentFov() => view != null && ownsFov && Mathf.Approximately(view.fieldOfView, lastAppliedFov);
+
+        void RestoreFov()
+        {
+            if (OwnsCurrentFov()) view.fieldOfView = baseFov;
+            ownsFov = false;
+        }
+
         void RestoreView()
         {
-            if (view != null && ownsFov) view.fieldOfView = baseFov;
-            ownsFov = false;
+            RestoreFov();
             zoom = 0;
             if (art != null) art.Present(false, false, -1, 0);
         }
