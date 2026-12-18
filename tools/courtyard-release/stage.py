@@ -62,11 +62,13 @@ def stage(repo: Path, commit: str, out: Path) -> None:
     editor_def = DEMO + "Editor/Kvartal.VisualDemo.Editor.asmdef"
     editor = json.loads(git("show", f"{commit}:{SOURCE}{editor_def}"))
     editor["references"].remove("Kvartal.Bench.Editor")
-    files[editor_def] = (json.dumps(editor, indent=2) + "\\n").encode()
+    files[editor_def] = (json.dumps(editor, indent=2) + "\n").encode()
     files["Packages/manifest.json"] = (json.dumps({"dependencies": DEPENDENCIES}, indent=2) + "\n").encode()
     files["COURTYARD-CREDITS.md"] = git("show", f"{commit}:credits/visual-demo.md")
     files["COURTYARD-SOURCE.txt"] = (commit + "\n").encode()
     for path, data in files.items():
+        if path.endswith((".asmdef", ".json")):
+            json.loads(data)
         if data.startswith(b"version https://git-lfs.github.com/spec/"):
             raise ValueError(f"Staging would copy an LFS pointer: {path}")
     for path, data in files.items():
