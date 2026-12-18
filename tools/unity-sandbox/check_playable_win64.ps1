@@ -27,9 +27,10 @@ if (!$check.WaitForExit(180000)) {
 }
 $result = Get-Content -Raw -LiteralPath $checkLog
 Write-Host $result
-if ($check.ExitCode -ne 0 -or $result -notmatch '(?m)^KV-SANDBOX PASS 2/2\r?$' -or
-    $result -match 'KV-SANDBOX FAIL|Exception:|referenced script .* is missing') {
-    throw "SandboxCheck failed with exit code $($check.ExitCode)."
+$checkPassed = $check.ExitCode -eq 0 -and $result -match '(?m)^KV-SANDBOX PASS 2/2\r?$' -and
+    $result -notmatch 'KV-SANDBOX FAIL|Exception:|referenced script .* is missing'
+if (!$checkPassed) {
+    Write-Warning "SandboxCheck exited $($check.ExitCode); collecting the separate desktop input run."
 }
 
 # The second run drives the ordinary player window through Windows input.
@@ -130,6 +131,13 @@ try {
     Save-Frame '03-jump'
     Start-Sleep -Milliseconds 900
 
+    Write-Trace 'Esc: pause; hold W while paused, then resume'
+    Press-Key 0x1B 150
+    Press-Key 0x57 350
+    Save-Frame '03b-paused'
+    Press-Key 0x1B 150
+    Start-Sleep -Milliseconds 300
+
     Write-Trace 'Mouse: turn right towards the intact pane'
     Look-AtWindow
     Save-Frame '04-intact'
@@ -160,3 +168,4 @@ try {
     }
     if (Test-Path -LiteralPath $liveLog) { Get-Content -LiteralPath $liveLog | Write-Host }
 }
+if (!$checkPassed) { throw "SandboxCheck failed with exit code $($check.ExitCode)." }
