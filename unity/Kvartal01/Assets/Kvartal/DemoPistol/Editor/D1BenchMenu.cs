@@ -13,41 +13,73 @@ namespace Kvartal.DemoPistol.Editor
     {
         const string Folder = "Assets/Kvartal/DemoPistol/Generated";
         const string ScenePath = Folder + "/NeutralRange.unity";
+        const string AcceptancePath = Folder + "/Acceptance.unity";
+        const string BuildSceneFolder = Folder + "/Standalone";
+        const string BuildScenePath = BuildSceneFolder + "/NeutralRange.unity";
         const string Flag = "Kvartal.D1.RunningAcceptance";
         const string Started = "Kvartal.D1.Started";
+        const string HasStartLease = "Kvartal.D1.HasStartLease";
+        const string PreviousStartGuid = "Kvartal.D1.PreviousStartGuid";
 
-        static D1BenchMenu() => EditorApplication.update += Watch;
+        static D1BenchMenu()
+        {
+            EditorApplication.update += Watch;
+            EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+        }
 
         [MenuItem("Kvartal/D1/Open neutral range")]
         public static void OpenRange()
         {
-            if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) Create(false);
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            var open = SceneManager.GetSceneByPath(ScenePath);
+            if (open.isLoaded)
+            {
+                if (HasAssignedRangeArt(open)) SceneManager.SetActiveScene(open);
+                else Debug.LogWarning("D1: close the old generated NeutralRange scene and reopen it from this menu to upgrade.");
+                return;
+            }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Create(ScenePath, false, false);
+            EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         }
 
         [MenuItem("Kvartal/D1/Play acceptance and capture")]
-        public static void PlayAcceptanceWithCapture()
-        {
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            Create(true, true);
-            EditorApplication.isPlaying = true;
-        }
+        public static void PlayAcceptanceWithCapture() => BeginAcceptance();
 
         // Unity -batchmode -projectPath ... -executeMethod Kvartal.DemoPistol.Editor.D1BenchMenu.RunAcceptance -logFile ...
         // Do not pass -quit: this entry point owns the exit code after the Play Mode scenario.
-        public static void RunAcceptance()
+        public static void RunAcceptance() => BeginAcceptance();
+
+        static void BeginAcceptance()
         {
-            Create(true);
+            if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+            PrepareAcceptanceScene();
             SessionState.SetString(Started, DateTime.UtcNow.Ticks.ToString());
             SessionState.SetBool(Flag, true);
-            EditorApplication.isPlaying = true;
+            try { EditorApplication.isPlaying = true; }
+            catch
+            {
+                SessionState.SetBool(Flag, false);
+                RestoreAcceptanceStartScene();
+                throw;
+            }
+        }
+
+        public static void PrepareArt()
+        {
+            using var scratch = new ScratchScene();
+            using (new PipelineScope(EnsurePipeline())) Kvartal.DemoPistol.D1ModelSetup.Prepare();
         }
 
         // A separate local player; the common scene list, player configuration and project files are untouched.
         [MenuItem("Kvartal/D1/Build local Win64 range")]
         public static void BuildLocalWindows()
         {
-            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-            Create(false);
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Exit Play Mode before building D1.");
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+            if (!AssetDatabase.IsValidFolder(BuildSceneFolder)) AssetDatabase.CreateFolder(Folder, "Standalone");
+            Create(BuildScenePath, false, false);
             if (PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone) != ScriptingImplementation.Mono2x)
                 throw new InvalidOperationException("Set up the requested Win64 Mono toolchain; D1 does not change player settings.");
             // The build enumerates ALL target quality levels, not just the Editor's current one.
@@ -70,7 +102,7 @@ namespace Kvartal.DemoPistol.Editor
             {
                 if (initialDefault == null) GraphicsSettings.defaultRenderPipeline = pipeline;
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
-                    scenes = new[] { ScenePath },
+                    scenes = new[] { BuildScenePath },
                     locationPathName = "Build/D1Range/D1Range.exe",
                     target = BuildTarget.StandaloneWindows64,
                     options = BuildOptions.None
@@ -79,7 +111,6 @@ namespace Kvartal.DemoPistol.Editor
             finally
             {
                 if (initialDefault == null) GraphicsSettings.defaultRenderPipeline = initialDefault;
-                AssetDatabase.SaveAssets();
             }
             if (GraphicsSettings.defaultRenderPipeline != initialDefault || QualitySettings.GetQualityLevel() != initialLevel)
                 throw new InvalidOperationException("D1 build did not restore the original graphics default/quality level.");
@@ -92,7 +123,37 @@ namespace Kvartal.DemoPistol.Editor
             System.IO.File.Copy("Assets/Kvartal/DemoPistol/CREDITS.txt", "Build/D1Range/D1-CREDITS.txt", true);
         }
 
-        public static void PrepareAcceptanceScene() => Create(true);
+        public static void PrepareAcceptanceScene()
+        {
+            if (SessionState.GetBool(HasStartLease, false))
+                throw new InvalidOperationException("D1 acceptance already holds the start-scene setting.");
+            Create(AcceptancePath, true, true);
+            var acceptance = AssetDatabase.LoadAssetAtPath<SceneAsset>(AcceptancePath);
+            if (acceptance == null) throw new InvalidOperationException("D1 acceptance scene is missing.");
+            var prior = EditorSceneManager.playModeStartScene;
+            SessionState.SetString(PreviousStartGuid, prior == null ? "" :
+                AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(prior)));
+            SessionState.SetBool(HasStartLease, true);
+            EditorSceneManager.playModeStartScene = acceptance;
+        }
+
+        public static void RestoreAcceptanceStartScene()
+        {
+            if (!SessionState.GetBool(HasStartLease, false)) return;
+            SessionState.SetBool(HasStartLease, false);
+            var current = EditorSceneManager.playModeStartScene;
+            if (current != AssetDatabase.LoadAssetAtPath<SceneAsset>(AcceptancePath)) return;
+            var guid = SessionState.GetString(PreviousStartGuid, "");
+            EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(guid) ? null :
+                AssetDatabase.LoadAssetAtPath<SceneAsset>(AssetDatabase.GUIDToAssetPath(guid));
+        }
+
+        static void OnPlayModeStateChanged(PlayModeStateChange state)
+        {
+            if (state != PlayModeStateChange.EnteredEditMode) return;
+            SessionState.SetBool(Flag, false);
+            RestoreAcceptanceStartScene();
+        }
 
         static void Watch()
         {
@@ -112,6 +173,7 @@ namespace Kvartal.DemoPistol.Editor
                     D1LocalVideo.Encode(D1Bench.LastEvidenceDirectory, "reload");
                 }
                 catch (Exception ex) { Debug.LogError("KV-D1 video verification failed: " + ex.Message); code = 2; }
+                RestoreAcceptanceStartScene();
                 EditorApplication.Exit(code - 1);
             }
             else EditorApplication.isPlaying = false;
@@ -134,6 +196,7 @@ namespace Kvartal.DemoPistol.Editor
             {
                 retained.color = color;
                 EditorUtility.SetDirty(retained);
+                AssetDatabase.SaveAssetIfDirty(retained);
                 UnityEngine.Object.DestroyImmediate(material);
                 material = retained;
             }
@@ -175,13 +238,48 @@ namespace Kvartal.DemoPistol.Editor
             }
         }
 
-        static void Create(bool acceptance, bool evidence = false)
+        sealed class ScratchScene : IDisposable
         {
+            readonly Scene oldActive;
+            public Scene Scene { get; }
+
+            public ScratchScene()
+            {
+                oldActive = SceneManager.GetActiveScene();
+                Scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                if (!SceneManager.SetActiveScene(Scene))
+                {
+                    EditorSceneManager.CloseScene(Scene, true);
+                    throw new InvalidOperationException("Could not activate temporary D1 generation scene.");
+                }
+            }
+
+            public void Dispose()
+            {
+                if (oldActive.IsValid() && oldActive.isLoaded) SceneManager.SetActiveScene(oldActive);
+                if (!EditorSceneManager.CloseScene(Scene, true))
+                    throw new InvalidOperationException("Could not close temporary D1 generation scene.");
+            }
+        }
+
+        static bool HasAssignedRangeArt(Scene scene)
+        {
+            foreach (var root in scene.GetRootGameObjects())
+                if (root.TryGetComponent<D1Bench>(out _) &&
+                    root.TryGetComponent<D1View>(out var view) && view.artPrefab != null) return true;
+            return false;
+        }
+
+        static void Create(string path, bool acceptance, bool evidence)
+        {
+            if (SceneManager.GetSceneByPath(path).isLoaded)
+                throw new InvalidOperationException("Close the generated D1 scene before regenerating " + path);
+            using var scratch = new ScratchScene();
+            var scene = scratch.Scene;
             var pipeline = EnsurePipeline();
-            // The importer's material choice must see URP even on a clean batch checkout.
-            using (new PipelineScope(pipeline)) Kvartal.DemoPistol.D1ModelSetup.Prepare();
-            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            GameObject art;
+            // Bind the imported materials to URP even on a clean batch checkout.
+            using (new PipelineScope(pipeline)) art = Kvartal.DemoPistol.D1ModelSetup.Prepare();
             var sun = new GameObject("Range lighting").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.intensity = 1.6f;
@@ -214,6 +312,7 @@ namespace Kvartal.DemoPistol.Editor
             root.AddComponent<D1RangePipeline>().fallback = pipeline;
             root.AddComponent<D1BenchAudio>();
             var bench = root.AddComponent<D1Bench>();
+            root.AddComponent<D1View>().artPrefab = art;
             bench.session = root.AddComponent<D1Session>();
             bench.rangeCamera = cam;
             bench.observer = observer;
@@ -222,9 +321,8 @@ namespace Kvartal.DemoPistol.Editor
             bench.closeWall = close;
             bench.runAcceptance = acceptance;
             bench.captureEvidence = evidence;
-            if (!EditorSceneManager.SaveScene(scene, ScenePath))
-                throw new InvalidOperationException("Could not save " + ScenePath);
-            AssetDatabase.SaveAssets();
+            if (!EditorSceneManager.SaveScene(scene, path))
+                throw new InvalidOperationException("Could not save " + path);
         }
     }
 }

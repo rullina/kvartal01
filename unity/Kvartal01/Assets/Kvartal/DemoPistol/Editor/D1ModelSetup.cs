@@ -10,19 +10,32 @@ namespace Kvartal.DemoPistol
     public static class D1ModelSetup
     {
         const string Local = "Assets/Kvartal/DemoPistol/LocalArt";
-        const string ResourcesFolder = Local + "/Resources";
-        const string Result = ResourcesFolder + "/D1ViewArt.prefab";
+        const string Legacy = Local + "/Resources/D1ViewArt.prefab";
+        const string Result = Local + "/D1ViewArt.prefab";
 
         [MenuItem("Kvartal/Проверки/D1: подготовить модели")]
-        public static void Prepare()
+        static void PrepareFromMenu()
+        {
+            Editor.D1BenchMenu.PrepareArt();
+        }
+
+        // Must run in the temporary generation scene, never the active user scene.
+        internal static GameObject Prepare()
         {
             var project = Directory.GetParent(Application.dataPath).FullName;
             var repo = Path.GetFullPath(Path.Combine(project, "..", ".."));
             var source = Path.Combine(repo, "assets", "weapons", "pistol");
             if (!File.Exists(Path.Combine(source, "fp_pistol.glb")) || !File.Exists(Path.Combine(source, "pm.glb")))
                 throw new FileNotFoundException("D1: обе исходные GLB должны быть в " + source);
-            Directory.CreateDirectory(ResourcesFolder);
+            Directory.CreateDirectory(Local);
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
+            // Move only the known old generated prefab; preserve its GUID for existing local scenes.
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(Legacy) != null)
+            {
+                string migration = AssetDatabase.MoveAsset(Legacy, Result);
+                if (!string.IsNullOrEmpty(migration))
+                    throw new InvalidOperationException("D1: локальный Resources-префаб не перенесён: " + migration);
+            }
             var handsAsset = Import(source, "fp_pistol.glb");
             var pistolAsset = Import(source, "pm.glb");
             var stage = new GameObject("D1ViewArt");
@@ -94,9 +107,11 @@ namespace Kvartal.DemoPistol
                 foreach (var collider in stage.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
                 foreach (var animator in stage.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
                 foreach (var legacy in stage.GetComponentsInChildren<Animation>(true)) legacy.enabled = false;
-                if (PrefabUtility.SaveAsPrefabAsset(stage, Result) == null)
+                var prefab = PrefabUtility.SaveAsPrefabAsset(stage, Result);
+                if (prefab == null)
                     throw new InvalidOperationException("D1: не удалось записать локальный префаб.");
                 Debug.Log($"D1: glTFast imported both models, suppressed {hidden} original renderers, staged {Result}.");
+                return prefab;
             }
             finally
             {

@@ -45,10 +45,10 @@ namespace Kvartal.DemoPistol
             boundCamera = camera;
             art = null;
             if (camera == null) return;
-            var prefab = artPrefab != null ? artPrefab : Resources.Load<GameObject>("D1ViewArt");
+            var prefab = artPrefab;
             if (prefab == null || !prefab.TryGetComponent<D1View>(out _))
             {
-                if (!warned) Debug.LogWarning("D1 view art is missing; prepare it via Kvartal/Проверки/D1: подготовить модели.", this);
+                if (!warned) Debug.LogWarning("D1 artPrefab is not assigned. Regenerate the range or assign the generated local D1ViewArt prefab.", this);
                 warned = true;
                 return;
             }
