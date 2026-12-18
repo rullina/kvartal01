@@ -28,6 +28,9 @@
     <Compile Include="../../Kvartal01/Assets/Kvartal/Actors/Navigation/**/*.cs" />
     <None Include="../../Kvartal01/Assets/Kvartal/Actors/Navigation/Data/*.json" LinkBase="Navigation" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Ballistics/**/*.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Weapons/*.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Weapons/Sandbox/SandboxPistolSession.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Scenes/Sandbox/SandboxButtons.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Parity/**/*.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Player/**/*.cs" />
     <Compile Include="../../Kvartal.SoundDsp/*.cs" />

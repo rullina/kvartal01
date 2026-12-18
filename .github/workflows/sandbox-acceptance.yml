@@ -1,0 +1,75 @@
+name: PlayableSandbox · Win64
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: 'Run ID of Unity-CI workflow_dispatch for the full source SHA'
+        required: true
+      source_sha:
+        description: 'Full source SHA supplied as branch to Unity-CI'
+        required: true
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  play:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      BUILD_RUN: ${{ inputs.build_run }}
+      SOURCE_SHA: ${{ inputs.source_sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Identify the Win64 build for the source SHA
+        id: build
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ($env:BUILD_RUN -notmatch '^\d+$' -or $env:SOURCE_SHA -notmatch '^[0-9a-f]{40}$') {
+            throw 'Expected a Unity-CI run ID and a full source SHA.'
+          }
+          $runApi = "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:BUILD_RUN"
+          $run = gh api $runApi | ConvertFrom-Json
+          if ($run.path -ne '.github/workflows/unity.yml' -or $run.event -ne 'workflow_dispatch' -or $run.conclusion -ne 'success') {
+            throw 'Expected a successful manual Unity-CI run.'
+          }
+          $name = "Kvartal01-unity-$env:SOURCE_SHA-$($env:SOURCE_SHA.Substring(0, 7))-win"
+          $artifacts = (gh api "$runApi/artifacts" | ConvertFrom-Json).artifacts
+          $match = @($artifacts | Where-Object { $_.name -ceq $name -and -not $_.expired })
+          if ($match.Count -ne 1) { throw "Missing Win64 artifact $name in run $env:BUILD_RUN." }
+          "name=$name" >> $env:GITHUB_OUTPUT
+          New-Item -ItemType Directory -Path Evidence -Force | Out-Null
+          $match[0] | Select-Object id, name, digest, size_in_bytes | ConvertTo-Json | Set-Content Evidence/build-artifact.json
+          "SHA=$env:SOURCE_SHA`nUnity-CI run=$env:BUILD_RUN`nCapture scripts SHA=$env:GITHUB_SHA" | Set-Content Evidence/revision.txt
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.BUILD_RUN }}
+          name: ${{ steps.build.outputs.name }}
+          path: Player
+      - name: Check First Run editor availability
+        shell: cmd
+        run: |
+          chcp 65001 > nul
+          call FirstRun-Unity.cmd -SandboxCheck -CheckOnly < nul > Evidence\first-run-check.txt 2>&1
+      - name: Start Kvartal01.exe without arguments
+        id: launch
+        shell: pwsh
+        run: tools/unity-sandbox/check_playable_win64.ps1 -Player Player/Kvartal01.exe -Out Evidence -LaunchOnly
+      - name: Check Windows player and controls
+        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.launch.outcome == 'failure') }}
+        shell: pwsh
+        run: tools/unity-sandbox/check_playable_win64.ps1 -Player Player/Kvartal01.exe -Out Evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: PlayableSandbox-Win64-${{ env.SOURCE_SHA }}
+          path: Evidence/
+          if-no-files-found: error
+          retention-days: 14

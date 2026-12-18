@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.Weapons.Sandbox",
+    "rootNamespace": "Kvartal.Weapons.Sandbox",
+    "references": ["Kvartal.Weapons", "Kvartal.Contracts", "Kvartal.Core.Ballistics", "Kvartal.Core.Player", "Kvartal.Core.Player.Adapter", "Unity.InputSystem"],
+    "autoReferenced": true
+}

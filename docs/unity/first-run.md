@@ -1,6 +1,6 @@
 # Первый запуск Unity-проекта на ПК (U-00c)
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Проект: `unity/Kvartal01` (Unity 6000.3.30f1, URP 17.3). В Win64 собирается стартовая сцена Boot. Для игрового маршрута до кабинета 203 есть [отдельный проект и команда проверки](../../tools/unity203/ROUTE.md).
+Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Проект: `unity/Kvartal01` (Unity 6000.3.30f1, URP 17.3). В этой ветке первой в Win64 загружается сцена PlayableSandbox. Для игрового маршрута до кабинета 203 есть [отдельный проект и команда проверки](../../tools/unity203/ROUTE.md).
 
 ## Одна команда
 
@@ -9,12 +9,19 @@
 ```
 git pull
 FirstRun-Unity.cmd                  (двойной щелчок или из консоли в корне репозитория)
+FirstRun-Unity.cmd -SandboxCheck    (+ два автоматических прохода в собранном EXE)
 FirstRun-Unity.cmd -Bench           (+ замер URP против HDRP, см. render-bench.md)
 FirstRun-Unity.cmd -Publish         (+ отправить отчёт и файлы, созданные Unity, в ветку GitHub)
 FirstRun-Unity.cmd -CheckOnly       (только проверить окружение)
 ```
 
 То же без cmd: `powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 [ключи]`. Другие ключи: `-Editor "путь\Unity.exe"`, `-SkipDotnet`, `-SkipUnityTests`, `-SkipBuild`, `-BenchSeconds 60`, `-BenchRes 1920x1080,2560x1440`, `-BenchApis d3d12,d3d11`.
+
+## Проверка двора
+
+В ветке `unity/playable-sandbox` команда `FirstRun-Unity.cmd -SandboxCheck` после успешной сборки открывает плеер с ключом `-kvSandboxCheck`. Проверка выполняется дважды с общим сбросом между проходами. Она подаёт команды движения и прыжка на вход PlayerAdapter, наводит камеру и вызывает выстрел через штатную сессию ПМ. Попадания определяет физика сцены. Подробности и ручная проверка приведены в [описании сцены](playable-sandbox-handoff.md).
+
+Плеер завершает работу сам. Успех требует кода 0 и строки `KV-SANDBOX PASS 2/2` в `unity\Kvartal01\Reports\first-run-*\sandbox-player.log`. Отсутствие результата, исключение, пропуск сборки и таймаут считаются ошибкой. Для ручной игры откройте `unity\Kvartal01\Build\Win64\Kvartal01.exe` без ключей.
 
 ## Что делает
 
@@ -25,7 +32,7 @@ FirstRun-Unity.cmd -CheckOnly       (только проверить окруж�
 | 3 | `dotnet test` / `dotnet run` по всем проектам в `unity/` | `dotnet-*.log` |
 | 4 | batchmode: разрешение пакетов, компиляция, `ProjectBootstrap.Run` (URP-ассет в `Assets/Kvartal/Rendering`, Linear, D3D12→D3D11, Mono, замер кадра) | `unity-import.log` |
 | 5 | EditMode-тесты (`Kvartal.Parity.Tests`, `Kvartal.Bootstrap.Tests`, `Kvartal.Story.FreeRoam.Tests`) | `editmode-results.xml` |
-| 6 | сборка `unity\Kvartal01\Build\Win64\Kvartal01.exe` (сцена Boot, пока пустая) | `unity-build.log` |
+| 6 | сборка `unity\Kvartal01\Build\Win64\Kvartal01.exe` (двор PlayableSandbox) | `unity-build.log` |
 | 7 | (`-Bench`) копия проекта на вариант, сцены замера, плеер, прогон, `BENCH.md` | `bench\` |
 | 8 | `REPORT.md` и zip в `unity\Kvartal01\Reports\first-run-<время>\` | Reports/ (в Git не идёт) |
 | 9 | (`-Publish`) ветка `unity/first-run-<время>` с отчётом в `docs/unity/reports/` и файлами `.meta`, `packages-lock.json`, ассетами URP | GitHub |
