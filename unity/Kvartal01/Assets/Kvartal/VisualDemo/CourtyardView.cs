@@ -30,7 +30,14 @@ namespace Kvartal.VisualDemo
         Quaternion rotation;
         Color sunlight, sky, horizon, ground;
         float intensity, reflection;
-        bool before, capturing;
+        bool before, capturing, walkWasBefore;
+        CourtyardWalk walk;
+        Pose walkReturn;
+        CursorLockMode walkReturnCursor;
+
+        internal bool WalkSmoke { get; set; }
+        internal bool Walking { get; private set; }
+        internal Vector3 WalkFeet => Walking ? walk.Feet : default;
         RenderPipelineAsset previousPipeline;
         UniversalRenderPipelineAsset localPipeline;
 
@@ -46,10 +53,21 @@ namespace Kvartal.VisualDemo
 
         void OnDisable()
         {
-            if (!localPipeline) return;
-            if (QualitySettings.renderPipeline == localPipeline)
-                QualitySettings.renderPipeline = previousPipeline;
-            Destroy(localPipeline);
+            try
+            {
+                SetWalking(false);
+                walk?.Dispose();
+                walk = null;
+            }
+            finally
+            {
+                if (localPipeline)
+                {
+                    if (QualitySettings.renderPipeline == localPipeline)
+                        QualitySettings.renderPipeline = previousPipeline;
+                    Destroy(localPipeline);
+                }
+            }
         }
 
         void Start()
@@ -65,24 +83,126 @@ namespace Kvartal.VisualDemo
             for (int i = 0; i < surfaces.Length; ++i)
                 surfaces[i].original = surfaces[i].renderer.sharedMaterial;
 
-            capturing = Array.IndexOf(Environment.GetCommandLineArgs(), "-kvVisualCapture") >= 0;
+            string[] args = Environment.GetCommandLineArgs();
+            capturing = Array.IndexOf(args, "-kvVisualCapture") >= 0;
             if (capturing) StartCoroutine(Capture());
+            else if (Array.IndexOf(args, "-kvCourtyardSmoke") >= 0)
+            {
+                WalkSmoke = true;
+                StartCoroutine(CourtyardWalkSmoke.Run(this));
+            }
+            else if (Array.IndexOf(args, "-visualDemoWalk") >= 0) SetWalking(true);
         }
 
         void Update()
         {
-            if (capturing) return;
+            if (capturing || WalkSmoke) return;
 #if ENABLE_INPUT_SYSTEM
             var kb = Keyboard.current;
             if (kb == null) return;
+            bool toggle = kb.tabKey.wasPressedThisFrame;
+            if (Walking || toggle)
+            {
+                var mouse = Mouse.current;
+                if (HandleWalkControls(toggle, kb.escapeKey.wasPressedThisFrame, kb.rKey.wasPressedThisFrame,
+                        mouse?.leftButton.wasPressedThisFrame == true,
+                        new Vector2(Axis(kb.dKey.isPressed, kb.aKey.isPressed), Axis(kb.wKey.isPressed, kb.sKey.isPressed)),
+                        (mouse?.delta.ReadValue() ?? Vector2.zero) * .12f)) return;
+            }
             if (kb.digit1Key.wasPressedThisFrame) SetClose(false);
             if (kb.digit2Key.wasPressedThisFrame) SetClose(true);
             if (kb.spaceKey.wasPressedThisFrame) SetBefore(!before);
 #elif ENABLE_LEGACY_INPUT_MANAGER
+            bool toggle = Input.GetKeyDown(KeyCode.Tab);
+            if ((Walking || toggle) && HandleWalkControls(toggle, Input.GetKeyDown(KeyCode.Escape),
+                    Input.GetKeyDown(KeyCode.R), Input.GetMouseButtonDown(0),
+                    new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)),
+                        Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S))),
+                    new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2.2f)) return;
             if (Input.GetKeyDown(KeyCode.Alpha1)) SetClose(false);
             if (Input.GetKeyDown(KeyCode.Alpha2)) SetClose(true);
             if (Input.GetKeyDown(KeyCode.Space)) SetBefore(!before);
 #endif
+        }
+
+        static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
+
+        bool HandleWalkControls(bool toggle, bool release, bool reset, bool click, Vector2 move, Vector2 look)
+        {
+            if (!Application.isFocused) return Walking;
+            if (toggle)
+            {
+                SetWalking(!Walking);
+                return true;
+            }
+            if (!Walking) return false;
+
+            if (release) Cursor.lockState = CursorLockMode.None;
+            else if (Cursor.lockState != CursorLockMode.Locked)
+            {
+                if (click) Cursor.lockState = CursorLockMode.Locked;
+            }
+            else if (reset) walk.Reset();
+            else StepWalk(move, look, Time.deltaTime);
+            return true;
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused && Walking && !WalkSmoke) Cursor.lockState = CursorLockMode.None;
+        }
+
+        void OnGUI()
+        {
+            if (!Walking || WalkSmoke) return;
+            GUI.Label(new Rect(16, Screen.height - 38, 680, 25), Cursor.lockState == CursorLockMode.Locked
+                ? "WASD · идти    Мышь · смотреть    R · в начало    Tab · сравнение    Esc · курсор"
+                : "Щелчок · продолжить    Tab · сравнение");
+        }
+
+        internal void SetWalking(bool active)
+        {
+            if (capturing || Walking == active) return;
+            Walking = active;
+            if (active)
+            {
+                walkReturn = new Pose(transform.position, transform.rotation);
+                walkReturnCursor = Cursor.lockState;
+                walkWasBefore = before;
+                if (before) SetBefore(false);
+                if (walk == null)
+                {
+                    walk = new CourtyardWalk(transform, gameObject.scene);
+                    foreach (var surface in surfaces)
+                    {
+                        var renderer = surface.renderer;
+                        if (renderer && (renderer.name == "Soil" || renderer.name == "Bark"))
+                            walk.AddProp(renderer.GetComponent<MeshFilter>());
+                    }
+                }
+                walk.Begin();
+                if (!WalkSmoke && Application.isFocused) Cursor.lockState = CursorLockMode.Locked;
+            }
+            else
+            {
+                walk.End();
+                transform.SetPositionAndRotation(walkReturn.position, walkReturn.rotation);
+                if (!WalkSmoke) Cursor.lockState = walkReturnCursor;
+                if (walkWasBefore && HasComparisonSurfaces()) SetBefore(true);
+            }
+        }
+
+        bool HasComparisonSurfaces()
+        {
+            if (!sun) return false;
+            foreach (var surface in surfaces)
+                if (!surface.renderer) return false;
+            return true;
+        }
+
+        internal void StepWalk(Vector2 move, Vector2 look, float dt)
+        {
+            if (Walking) walk.Step(move, look, dt);
         }
 
         void SetClose(bool close)
