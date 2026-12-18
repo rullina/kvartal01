@@ -74,7 +74,8 @@ namespace Kvartal.DemoAudio.Tests
                 var origin = new Vector3(110, 30, 110);
                 Place("SwatStart", origin);
                 Place("Cover", origin + Vector3.forward * 5);
-                Place("Pane", origin + new Vector3(4, .6f, 3));
+                var paneAnchor = Place("Pane", origin + new Vector3(4, .9f, 3));
+                paneAnchor.rotation = Quaternion.Euler(0, -90, 0);
                 var eye = Place("Observer", origin + new Vector3(0, 1.6f, 11));
                 var steel = Place("Steel target", origin + new Vector3(-4, 1.6f, 3));
                 steel.gameObject.AddComponent<BoxCollider>().size = new Vector3(2, 2, .2f);
@@ -144,8 +145,11 @@ namespace Kvartal.DemoAudio.Tests
                     Assert.AreEqual(installed ? 1 : 0, reset?.GetInvocationList().Length ?? 0);
                     Assert.AreSame(installed ? (ISfxService)audio : NullSfx.Instance, Services.Sfx);
                 }
-                void Fire(Vector3 at)
+                void Fire(Vector3 at, bool atWindow = false)
                 {
+                    camera.transform.position = atWindow
+                        ? paneAnchor.position + new Vector3(-2.4f, .7f, 0)
+                        : eye.position;
                     camera.transform.LookAt(at);
                     int before = session.Shots;
                     loop.Frame(true, false, false, false, false, false, true, .3);
@@ -234,15 +238,20 @@ namespace Kvartal.DemoAudio.Tests
                 }
 
                 encounter.AfterExit();
-                Fire(pane.Center); // Hold this real PM token in flight while the officer reaches cover.
+                Fire(pane.Center, true); // Hold this real PM token in flight while the officer reaches cover.
+                Assert.AreEqual(1, loop.Simulation.Shots.Count(b => b.Source == "rifle"));
                 WaitForReply();
+                Assert.AreEqual(1, loop.Simulation.Shots.Count(b => b.Source == "rifle"));
                 listener.transform.position = eye.position;
                 Fire(steel.position);
                 FlushBullets();
+                Debug.Log("KV-04-05 CONTACTS " + string.Join(", ", hits.Select(h =>
+                    ((UnityBulletCollider)h.Collider).Collider.name + "@" + UnityAxes.ToUnity(h.Position))) +
+                    $" paneBroken={pane.Broken} glassEvents={breaks}");
+                Assert.IsTrue(hits.Any(h => ReferenceEquals(h.Collider.Target, pane.Glass)), "PM contact with window");
+                Assert.IsTrue(hits.Any(h => ((UnityBulletCollider)h.Collider).Collider.transform == steel));
                 Expect(Pistol, Mechanism, Tail, Metal, Reply, Glass);
                 Spatial(Source(Glass), pane.Center, 45, "Impacts");
-                Assert.IsTrue(hits.Any(h => ReferenceEquals(h.Collider.Target, pane.Glass)));
-                Assert.IsTrue(hits.Any(h => ((UnityBulletCollider)h.Collider).Collider.transform == steel));
                 Assert.AreEqual(Time.frameCount, lastBreakFrame);
                 Assert.AreEqual(lastReplyFrame, lastBreakFrame);
                 Assert.AreEqual(1, breaks);
@@ -272,7 +281,7 @@ namespace Kvartal.DemoAudio.Tests
                     if (pass > 1) Assert.IsFalse(pane.Broken);
                     if (!pane.Broken)
                     {
-                        Fire(pane.Center);
+                        Fire(pane.Center, true);
                         FlushBullets();
                         Expect(Pistol, Mechanism, Tail, Glass);
                         Spatial(Source(Glass), pane.Center, 45, "Impacts");
@@ -280,13 +289,14 @@ namespace Kvartal.DemoAudio.Tests
                     }
                     audio.ResetScene();
                     int previousContacts = session.HitLandedCount;
-                    Fire(pane.Center);
+                    Fire(pane.Center, true);
                     FlushBullets();
                     Expect(Pistol, Mechanism, Tail);
                     Assert.AreEqual(previousContacts, session.HitLandedCount);
                     Assert.AreEqual(before, breaks);
                     Reset();
-                    yield return new WaitForSecondsRealtime(.115f);
+                    double until = Time.realtimeSinceStartupAsDouble + .115;
+                    while (Time.realtimeSinceStartupAsDouble < until) yield return null;
                     Expect();
                     Assert.IsFalse(pool.Any(s => s.isPlaying));
                     Stable(true, false);
@@ -304,7 +314,8 @@ namespace Kvartal.DemoAudio.Tests
                 Assert.AreSame(audio, CombatAudio.Install(rig));
                 Bind();
                 Stable(true, false);
-                yield return new WaitForSecondsRealtime(.115f);
+                double resumeAt = Time.realtimeSinceStartupAsDouble + .115;
+                while (Time.realtimeSinceStartupAsDouble < resumeAt) yield return null;
                 Expect();
 
                 float near = 0;
