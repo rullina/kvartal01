@@ -22,6 +22,10 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             return speed + Math.Sign(target - speed) * Math.Min(Math.Abs(target - speed), rate * dt);
         }
 
+        // Screen sampling is only a smoke test, not a visual-quality metric.
+        public static bool FrameLooksVisible(int range, int brightPercent, int errorPinkPercent) =>
+            range >= 40 && brightPercent >= 5 && errorPinkPercent < 5;
+
         public bool Hit(int frame, float normalSpeed)
         {
             if (ImpactFrame >= 0 || normalSpeed < Threshold) return false;
@@ -41,3 +45,4 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         }
     }
 }
+

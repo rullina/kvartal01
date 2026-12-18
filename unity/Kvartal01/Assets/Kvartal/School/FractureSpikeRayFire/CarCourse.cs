@@ -12,19 +12,27 @@ namespace Kvartal.School.Fracture.SpikeRayFire
     {
         readonly List<Material> palette = new List<Material>();
         readonly List<Transform> wheels = new List<Transform>();
-        readonly Material clay, surface;
+        readonly Material clay, clayInterior, surface;
+        public Material WallMaterial => clay;
+        public string SurfaceShader => surface.shader.name;
 
-        public CarCourse(Transform world, Transform car)
+        static bool Supported(Material material) =>
+            material && material.shader && material.shader.isSupported &&
+            material.shader.name != "Hidden/InternalErrorShader";
+
+        public CarCourse(Transform world, Transform car, Material lit, Material unlit)
         {
             var ground = world.Find("SpikeGround");
-            surface = GraphicsSettings.currentRenderPipeline?.defaultMaterial;
-            if (!surface) surface = ground.GetComponent<Renderer>().sharedMaterial;
-            if (!surface || !surface.shader || !surface.shader.isSupported)
-                throw new InvalidOperationException("No supported default material for the car scene render pipeline.");
+            // Prefer a scene-referenced URP Lit material, not the runtime primitive's
+            // default (it can be stripped/incompatible and appears magenta).
+            surface = Supported(lit) ? lit : Supported(unlit) ? unlit : null;
+            if (!surface)
+                throw new InvalidOperationException("Neither serialized URP surface shader is supported. Check the build's material references.");
             Material road = Paint(0x414B54), stripe = Paint(0xF2EAD3), amber = Paint(0xFFA122);
             Material blue = Paint(0x187A9D), glass = Paint(0x152F43), rubber = Paint(0x15191D);
             Material steel = Paint(0xA8B5B9), tail = Paint(0xED3925);
             clay = Paint(0xCB603C);
+            clayInterior = Paint(0xA2472D);
             ground.localScale = new Vector3(100, 1, 120);
             ground.GetComponent<Renderer>().sharedMaterial = road;
             RenderSettings.ambientMode = AmbientMode.Flat;
@@ -68,7 +76,22 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             Part(car, stripe, 0, .75f, -1.97f, .49f, .14f, .05f);
         }
 
-        public void PaintWall(GameObject target) => target.GetComponent<Renderer>().sharedMaterial = clay;
+        public void PaintFragment(GameObject target)
+        {
+            // RayFire may supply separate default materials for interior submeshes.
+            // Use known-good references for both surfaces instead of error-pink.
+            foreach (var renderer in target.GetComponentsInChildren<Renderer>(true))
+            {
+                var slots = renderer.sharedMaterials;
+                if (slots.Length == 0) renderer.sharedMaterial = clay;
+                else
+                {
+                    for (int i = 0; i < slots.Length; i++)
+                        slots[i] = i == 0 ? clay : clayInterior;
+                    renderer.sharedMaterials = slots;
+                }
+            }
+        }
 
         Material Paint(int rgb)
         {

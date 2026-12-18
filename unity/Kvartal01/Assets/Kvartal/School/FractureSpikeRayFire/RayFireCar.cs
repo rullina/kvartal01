@@ -17,6 +17,16 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         static string log;
         readonly CarRun run = new CarRun();
         readonly RayFireScenarioSource.Scenario wall = new RayFireScenarioSource.Scenario(RayFireScenarioSource.Kind.WallBlast);
+        [SerializeField] Material litSurface;
+        [SerializeField] Material unlitSurface;
+
+        // Invoked by the editor scene generator; the assets persist in the scene.
+        public void AssignSurfaceMaterials(Material lit, Material unlit)
+        {
+            litSurface = lit;
+            unlitSurface = unlit;
+        }
+
         string version, failure;
         bool ready;
         Rigidbody car;
@@ -91,7 +101,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                 try
                 {
                     bool visible = SaveFrame("startup", Path.GetDirectoryName(log));
-                    Record("startup_frame=" + (visible ? "visible" : "dark_or_flat"));
+                    Record("startup_frame=" + (visible ? "visible" : "invalid"));
                 }
                 catch (Exception e)
                 {
@@ -120,11 +130,11 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             hull.center = new Vector3(0, .86f, 0);
             Follow();
             stage = "площадка и материалы";
-            course = new CarCourse(world.Root.transform, transform);
+            course = new CarCourse(world.Root.transform, transform, litSurface, unlitSurface);
+            Record("render surface=" + course.SurfaceShader);
             stage = "стена RayFire";
             version = new RayFireScenarioSource().Version;
-            wall.Build(world.Root.transform, null);
-            course.PaintWall(wall.Target.gameObject);
+            wall.Build(world.Root.transform, null, course.WallMaterial);
 
             // Отдельная контактная поверхность не даёт RayFire накапливать урон от слабых касаний.
             foreach (Collider c in wall.Target.GetComponentsInChildren<Collider>())
@@ -248,7 +258,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             {
                 File.WriteAllBytes(Path.Combine(folder ?? checkFolder, $"{attempt}-{phase}.png"), image.EncodeToPNG());
                 // Центральное поле без HUD. Сплошная заливка и чёрное окно не проходят.
-                int low = 765, high = 0, bright = 0, sampled = 0;
+                int low = 765, high = 0, bright = 0, sampled = 0, errorPink = 0;
                 var pixels = image.GetPixels32();
                 for (int y = image.height / 4; y < 3 * image.height / 4; y += 8)
                     for (int x = image.width / 4; x < 3 * image.width / 4; x += 8)
@@ -257,12 +267,14 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                         int value = pixel.r + pixel.g + pixel.b;
                         sampled++;
                         if (value >= 60) bright++;
+                        if (pixel.r >= 220 && pixel.b >= 220 && pixel.g <= 35) errorPink++;
                         low = Math.Min(low, value);
                         high = Math.Max(high, value);
                     }
                 int brightPercent = sampled == 0 ? 0 : 100 * bright / sampled;
-                Record($"capture={phase} range={high - low} bright_pct={brightPercent}");
-                return high - low >= 40 && brightPercent >= 5;
+                int pinkPercent = sampled == 0 ? 100 : 100 * errorPink / sampled;
+                Record($"capture={phase} range={high - low} bright_pct={brightPercent} error_pink_pct={pinkPercent}");
+                return CarRun.FrameLooksVisible(high - low, brightPercent, pinkPercent);
             }
             finally { Destroy(image); }
         }
@@ -329,6 +341,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                 barrier.enabled = false;
                 foreach (var fragment in wall.Fragments)
                 {
+                    if (fragment != null) course.PaintFragment(fragment.gameObject);
                     Rigidbody body = fragment != null ? fragment.physics?.rb : null;
                     if (body == null || body.isKinematic) continue;
                     Vector3 delta = body.worldCenterOfMass - contact;

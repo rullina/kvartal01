@@ -62,7 +62,7 @@ while ((Get-Date) -lt $limit -and -not $player.HasExited) {
         try { $text = $reader.ReadToEnd() } finally { $reader.Dispose() }
     } finally { $stream.Dispose() }
     if ($text -match 'startup_failed') { Write-Host $text; break }
-    if ($text -match 'startup_frame=(dark_or_flat|capture_failed)') { Write-Host $text; break }
+    if ($text -match 'startup_frame=(invalid|dark_or_flat|capture_failed)') { Write-Host $text; break }
     if ($text.Contains("start sha=$target") -and $text -match 'frame_end=.+camera=True' -and $text -match 'startup_frame=visible') {
         Write-Host 'Сцена запущена, первый кадр не однотонный и не чёрный.'
         exit 0

@@ -403,6 +403,7 @@ function Build-RayFirePlayer {
                 (-not $CarDemo -or (
                     (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-BUILD: Succeeded' -Quiet) -and
                     (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-CAR: scene=Assets/Kvartal/Scenes/RayFireCar.unity' -Quiet) -and
+                    (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-CAR: material references=Universal Render Pipeline/Lit, Universal Render Pipeline/Unlit' -Quiet) -and
                     (Test-Path -LiteralPath (Join-Path $spikePlayer 'UnityPlayer.dll') -PathType Leaf) -and
                     (Test-Path -LiteralPath (Join-Path $spikePlayer 'RayFireCar_Data/Managed/Kvartal.School.Fracture.SpikeRayFire.dll') -PathType Leaf)))) {
                 if ($CarDemo) {

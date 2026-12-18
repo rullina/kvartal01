@@ -45,7 +45,9 @@ namespace Kvartal.School.Fracture.SpikeRayFire
 
             public Scenario(Kind kind) { this.kind = kind; }
 
-            public void Build(Transform root, string dataDir)
+            public void Build(Transform root, string dataDir) => Build(root, dataDir, null);
+
+            internal void Build(Transform root, string dataDir, Material surface)
             {
                 this.root = root;
                 if (RayfireMan.inst == null)
@@ -69,6 +71,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
                     filter.sharedMesh = readableMesh;
                 }
 
+                if (surface) cube.GetComponent<Renderer>().sharedMaterial = surface;
                 var rigid = cube.AddComponent<RayfireRigid>();
                 Target = rigid;
                 rigid.init = RayfireRigid.InitType.ByMethod;

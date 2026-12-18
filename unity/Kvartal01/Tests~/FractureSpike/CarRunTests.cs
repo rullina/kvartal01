@@ -20,6 +20,18 @@ namespace Kvartal.School.Fracture.Spike.Tests
             Assert.Equal(!crawl, new CarRun().Hit(700, speed));
         }
 
+        [Theory]
+        [InlineData(0, 0, 0, false)]
+        [InlineData(120, 4, 0, false)]
+        [InlineData(39, 100, 0, false)]
+        [InlineData(600, 100, 70, false)] // Unity error shader on large part of frame.
+        [InlineData(120, 80, 5, false)]
+        [InlineData(40, 5, 4, true)]
+        public void Frame_check_rejects_dark_flat_and_error_pink(int range, int bright, int pink, bool expected)
+        {
+            Assert.Equal(expected, CarRun.FrameLooksVisible(range, bright, pink));
+        }
+
         [Fact]
         public void Brake_stops_and_reverse_is_limited()
         {

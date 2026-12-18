@@ -43,10 +43,44 @@ namespace Kvartal.BenchTools
             Type type = Type.GetType(component, true);
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var car = new GameObject("Car");
-            if (car.AddComponent(type) == null || !EditorSceneManager.SaveScene(scene, path))
+            Component controller = car.AddComponent(type);
+            if (controller == null)
+                throw new InvalidOperationException("Не удалось добавить RayFireCar в сцену.");
+            // Build-time material references are serialized on the scene component.
+            // Runtime-created primitives alone do not retain the required URP shaders.
+            var lit = CarMaterial("RayFireCarLit", "Universal Render Pipeline/Lit");
+            var unlit = CarMaterial("RayFireCarUnlit", "Universal Render Pipeline/Unlit");
+            var assign = type.GetMethod("AssignSurfaceMaterials");
+            if (assign == null) throw new InvalidOperationException("RayFireCar: missing material assignment method.");
+            assign.Invoke(controller, new object[] { lit, unlit });
+            EditorUtility.SetDirty(controller);
+            AssetDatabase.SaveAssets();
+            if (!EditorSceneManager.SaveScene(scene, path))
                 throw new InvalidOperationException("Не удалось сохранить сцену заезда с RayFireCar.");
+            Debug.Log("KVARTAL-CAR: material references=" + lit.shader.name + ", " + unlit.shader.name);
             Debug.Log("KVARTAL-CAR: scene=" + path);
             return path;
+        }
+
+        static Material CarMaterial(string name, string shaderName)
+        {
+            // Generated only in the isolated spike copy (First-Run.ps1).
+            string dir = ProjectBootstrap.RenderingDir;
+            Directory.CreateDirectory(dir);
+            Shader shader = Shader.Find(shaderName);
+            if (!shader || shader.name != shaderName)
+                throw new InvalidOperationException("RayFireCar: required shader absent: " + shaderName);
+            string assetPath = dir + "/" + name + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+            if (!material)
+            {
+                material = new Material(shader);
+                AssetDatabase.CreateAsset(material, assetPath);
+            }
+            else material.shader = shader;
+            material.color = Color.white;
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         static bool Build(string outDir, string name, bool development)

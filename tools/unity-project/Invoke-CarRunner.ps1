@@ -41,7 +41,7 @@ $report = Join-Path $spike "Build/RayFireCar/check-$id/runs.log"
 # paths, raw player logs, screenshots, package contents or the executable.
 if (Test-Path -LiteralPath $report) {
     foreach ($line in (Get-Content -LiteralPath $report -Encoding UTF8)) {
-        if ($line -match ' run=[1-4] (?:scene=RayFireCar unity=[0-9.a-z]+ api=[A-Za-z0-9]+|start sha=[0-9a-f]{40} unity=[0-9.a-z]+ package=[A-Za-z0-9 ._-]{1,60}|frame_end=\d+ size=\d+x\d+ camera=(?:True|False)|render pipeline=[A-Za-z0-9_]+ device=[A-Za-z0-9]+|capture=(?:start|impact) range=\d+(?: bright_pct=\d+)?|touch normal_mps=[0-9.,]+|impact normal_mps=[0-9.,]+ contact_ms=[0-9.,]+ fragment_frame_ms=[0-9.,]+ peak_dynamic_fragments=\d+|reset|check=(?:light_ok|passed|failed reason=(?:start|light contact|fragments|metrics|timeout)))$') {
+        if ($line -match ' run=[1-4] (?:scene=RayFireCar unity=[0-9.a-z]+ api=[A-Za-z0-9]+|start sha=[0-9a-f]{40} unity=[0-9.a-z]+ package=[A-Za-z0-9 ._-]{1,60}|frame_end=\d+ size=\d+x\d+ camera=(?:True|False)|render pipeline=[A-Za-z0-9_]+ device=[A-Za-z0-9]+|render surface=Universal Render Pipeline/(?:Lit|Unlit)|capture=(?:start|impact) range=\d+ bright_pct=\d+ error_pink_pct=\d+|touch normal_mps=[0-9.,]+|impact normal_mps=[0-9.,]+ contact_ms=[0-9.,]+ fragment_frame_ms=[0-9.,]+ peak_dynamic_fragments=\d+|reset|check=(?:light_ok|passed|failed reason=(?:start|light contact|fragments|metrics|timeout)))$') {
             Write-Host $Matches[0].Trim()
         } elseif ($line -match ' run=[1-4] startup_failed ') {
             Write-Host 'startup_failed (details on PC)'
