@@ -2,7 +2,13 @@ extends SceneTree
 # Offline extraction only. The runtime has no Godot dependency.
 # Run on an imported project with the paths below, specifying an absolute output file.
 const DIR := "res://assets/characters/"
-const CLIPS := ["m_idle_look_around_01", "walk_forward", "run_forward", "m_crouch_idle", "ar_aim"]
+const CLIPS := [
+    "rb/m_idle_look_around_01",
+    "cb/walk_forward",
+    "cb/run_forward",
+    "rb/m_crouch_idle",
+    "cb/ar_aim",
+]
 const DISPLAY := AABB(Vector3(-0.2, 0.04, -0.32), Vector3(0.45, 0.3, 0.22))
 var dst: FileAccess
 var sk: Skeleton3D
@@ -78,8 +84,8 @@ func export_rig():
     player.add_animation_library("rb", load(DIR+"anims/rocketbox_anims.res"))
     player.add_animation_library("cb", load(DIR+"anims/rocketbox_combat.res"))
     dst.store_32(CLIPS.size())
-    for clip in CLIPS:
-        var key: String = ("rb/" if clip.begins_with("m_") else "cb/") + clip
+    for key: String in CLIPS:
+        var clip := key.get_slice("/", 1)
         var motion := player.get_animation(key)
         var frames := roundi(motion.length * 30)
         text(clip)
