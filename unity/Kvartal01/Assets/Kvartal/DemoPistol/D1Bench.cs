@@ -187,7 +187,7 @@ namespace Kvartal.DemoPistol
                     framesPassed &= result.HandsPixels > 0 && result.PistolPixels > 0;
                 capturedFrames++;
                 // Log only scalar evidence; the actual PNG stays on this computer.
-                Debug.Log($"KV-D1 FRAME {name} {result.Width}x{result.Height} hands={result.HandsPixels} pistol={result.PistolPixels} control={result.ControlPixels} sha256={result.Sha256}");
+                Debug.Log($"KV-D1 FRAME {name} {result.Width}x{result.Height} hands={result.HandsPixels} pistol={result.PistolPixels} control={result.ControlPixels} pipeline={result.Pipeline} via={result.RequestType} sha256={result.Sha256}");
             }
             catch (Exception ex)
             {

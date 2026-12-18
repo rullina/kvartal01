@@ -3,6 +3,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Kvartal.DemoPistol.Editor
 {
@@ -48,6 +50,7 @@ namespace Kvartal.DemoPistol.Editor
             Create(false);
             if (PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone) != ScriptingImplementation.Mono2x)
                 throw new InvalidOperationException("Set up the requested Win64 Mono toolchain; D1 does not change player settings.");
+            using var renderScope = new PipelineScope(EnsurePipeline());
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes = new[] { ScenePath },
                 locationPathName = "Build/D1Range/D1Range.exe",
@@ -98,9 +101,45 @@ namespace Kvartal.DemoPistol.Editor
             return obj;
         }
 
+        static UniversalRenderPipelineAsset EnsurePipeline()
+        {
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset current) return current;
+            if (GraphicsSettings.currentRenderPipeline != null)
+                throw new InvalidOperationException("D1 expects URP; an already configured alternative pipeline will not be overwritten.");
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+            var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Folder + "/RangePipeline.asset");
+            if (urp != null) return urp;
+            var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Folder + "/RangeRenderer.asset");
+            if (renderer == null)
+            {
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                AssetDatabase.CreateAsset(renderer, Folder + "/RangeRenderer.asset");
+            }
+            urp = UniversalRenderPipelineAsset.Create(renderer);
+            AssetDatabase.CreateAsset(urp, Folder + "/RangePipeline.asset");
+            return urp;
+        }
+
+        readonly struct PipelineScope : IDisposable
+        {
+            readonly RenderPipelineAsset old, selected;
+            public PipelineScope(RenderPipelineAsset pipeline)
+            {
+                old = QualitySettings.renderPipeline;
+                selected = GraphicsSettings.currentRenderPipeline == null ? pipeline : null;
+                if (selected != null) QualitySettings.renderPipeline = selected;
+            }
+            public void Dispose()
+            {
+                if (selected != null && QualitySettings.renderPipeline == selected) QualitySettings.renderPipeline = old;
+            }
+        }
+
         static void Create(bool acceptance, bool evidence = false)
         {
-            Kvartal.DemoPistol.D1ModelSetup.Prepare();
+            var pipeline = EnsurePipeline();
+            // The importer's material choice must see URP even on a clean batch checkout.
+            using (new PipelineScope(pipeline)) Kvartal.DemoPistol.D1ModelSetup.Prepare();
             if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var sun = new GameObject("Range lighting").AddComponent<Light>();
@@ -132,6 +171,7 @@ namespace Kvartal.DemoPistol.Editor
             cam.nearClipPlane = .025f;
             cam.gameObject.AddComponent<AudioListener>();
             var root = new GameObject("D1 range driver");
+            root.AddComponent<D1RangePipeline>().fallback = pipeline;
             root.AddComponent<D1BenchAudio>();
             var bench = root.AddComponent<D1Bench>();
             bench.session = root.AddComponent<D1Session>();

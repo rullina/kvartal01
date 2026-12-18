@@ -4,6 +4,7 @@ using System.IO;
 using System.Security.Cryptography;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace Kvartal.DemoPistol
@@ -15,9 +16,9 @@ namespace Kvartal.DemoPistol
         public readonly struct Result
         {
             public readonly int Width, Height, HandsPixels, PistolPixels, ControlPixels;
-            public readonly string Sha256;
+            public readonly string Sha256, Pipeline, RequestType;
 
-            public Result(int width, int height, int handsPixels, int pistolPixels, int controlPixels, string sha256)
+            public Result(int width, int height, int handsPixels, int pistolPixels, int controlPixels, string sha256, string pipeline, string requestType)
             {
                 Width = width;
                 Height = height;
@@ -25,6 +26,8 @@ namespace Kvartal.DemoPistol
                 PistolPixels = pistolPixels;
                 ControlPixels = controlPixels;
                 Sha256 = sha256;
+                Pipeline = pipeline;
+                RequestType = requestType;
             }
         }
 
@@ -33,18 +36,46 @@ namespace Kvartal.DemoPistol
             if (camera == null || view == null) throw new ArgumentNullException(camera == null ? nameof(camera) : nameof(view));
             if (string.IsNullOrWhiteSpace(pathStem)) throw new ArgumentException("Local output path required.", nameof(pathStem));
             var output = Path.GetFullPath(pathStem + ".png");
-            var width = Mathf.Clamp(camera.pixelWidth, 1, 320);
-            var height = Mathf.Max(1, Mathf.RoundToInt((float)Mathf.Max(1, camera.pixelHeight) * width / Mathf.Max(1, camera.pixelWidth)));
+            var tiny = camera.pixelWidth < 64 || camera.pixelHeight < 64;
+            var width = tiny ? 320 : Mathf.Min(camera.pixelWidth, 320);
+            var height = tiny ? 180 : Mathf.Max(1, Mathf.RoundToInt((float)camera.pixelHeight * width / camera.pixelWidth));
             var target = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32);
             var previous = RenderTexture.active;
             Texture2D buffer = null;
             try
             {
-                var request = new RenderPipeline.StandardRequest { destination = target };
-                if (!RenderPipeline.SupportsRenderRequest(camera, request))
-                    throw new NotSupportedException("The selected render pipeline does not support full camera requests.");
+                var single = new UniversalRenderPipeline.SingleCameraRequest { destination = target };
+                var standard = new RenderPipeline.StandardRequest { destination = target };
+                var pipeline = GraphicsSettings.currentRenderPipeline;
+                string pipelineName = pipeline != null ? pipeline.GetType().Name : "BuiltIn";
+                Action submit;
+                string requestType;
+                if (pipeline is UniversalRenderPipelineAsset && RenderPipeline.SupportsRenderRequest(camera, single))
+                {
+                    submit = () => RenderPipeline.SubmitRenderRequest(camera, single);
+                    requestType = "SingleCameraRequest";
+                }
+                else if (RenderPipeline.SupportsRenderRequest(camera, standard))
+                {
+                    submit = () => RenderPipeline.SubmitRenderRequest(camera, standard);
+                    requestType = "StandardRequest";
+                }
+                else
+                {
+                    submit = () =>
+                    {
+                        var oldTarget = camera.targetTexture;
+                        try
+                        {
+                            camera.targetTexture = target;
+                            camera.Render();
+                        }
+                        finally { camera.targetTexture = oldTarget; }
+                    };
+                    requestType = "Camera.Render";
+                }
                 buffer = new Texture2D(width, height, TextureFormat.RGBA32, false);
-                Render(camera, request, target, buffer);
+                Render(submit, target, buffer);
                 var png = buffer.EncodeToPNG();
                 var handsPixels = -1;
                 var pistolPixels = -1;
@@ -55,10 +86,10 @@ namespace Kvartal.DemoPistol
                     // Model trees are nested: exclude the PM subtree when hiding the hand meshes.
                     var hands = view.HandsArt;
                     var pistol = view.PistolArt;
-                    Render(camera, request, target, buffer);
+                    Render(submit, target, buffer);
                     var control = buffer.GetPixels32();
-                    var noHands = Without(hands, pistol, camera, request, target, buffer);
-                    var noPistol = Without(pistol, null, camera, request, target, buffer);
+                    var noHands = Without(hands, pistol, submit, target, buffer);
+                    var noPistol = Without(pistol, null, submit, target, buffer);
                     handsPixels = Difference(full, noHands, control);
                     pistolPixels = Difference(full, noPistol, control);
                     controlPixels = Difference(full, control, null);
@@ -68,7 +99,7 @@ namespace Kvartal.DemoPistol
                 using (var sha = SHA256.Create())
                 {
                     var digest = BitConverter.ToString(sha.ComputeHash(png)).Replace("-", "").ToLowerInvariant();
-                    return new Result(width, height, handsPixels, pistolPixels, controlPixels, digest);
+                    return new Result(width, height, handsPixels, pistolPixels, controlPixels, digest, pipelineName, requestType);
                 }
             }
             finally
@@ -79,8 +110,7 @@ namespace Kvartal.DemoPistol
             }
         }
 
-        static Color32[] Without(GameObject model, GameObject exclude, Camera camera,
-            RenderPipeline.StandardRequest request, RenderTexture target, Texture2D buffer)
+        static Color32[] Without(GameObject model, GameObject exclude, Action submit, RenderTexture target, Texture2D buffer)
         {
             if (model == null) return null;
             var disabled = new List<Renderer>();
@@ -92,7 +122,7 @@ namespace Kvartal.DemoPistol
                     disabled.Add(renderer);
                     renderer.enabled = false;
                 }
-                Render(camera, request, target, buffer);
+                Render(submit, target, buffer);
                 return buffer.GetPixels32();
             }
             finally
@@ -102,9 +132,17 @@ namespace Kvartal.DemoPistol
             }
         }
 
-        static void Render(Camera camera, RenderPipeline.StandardRequest request, RenderTexture target, Texture2D buffer)
+        static void Render(Action submit, RenderTexture target, Texture2D buffer)
         {
-            RenderPipeline.SubmitRenderRequest(camera, request);
+            // Initialize the temporary target so an unsupported fallback cannot expose stale pixels.
+            var oldActive = RenderTexture.active;
+            try
+            {
+                RenderTexture.active = target;
+                GL.Clear(true, true, Color.black);
+            }
+            finally { RenderTexture.active = oldActive; }
+            submit();
             RenderTexture.active = target;
             buffer.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0, false);
             buffer.Apply(false);
