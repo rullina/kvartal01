@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections;
 using Kvartal.School.Fracture.Spike;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -12,10 +13,11 @@ namespace Kvartal.School.Fracture.SpikeRayFire
     public sealed class RayFireCar : MonoBehaviour
     {
         static int attempt;
-        static string revision, log;
+        static string log;
         readonly CarRun run = new CarRun();
         readonly RayFireScenarioSource.Scenario wall = new RayFireScenarioSource.Scenario(RayFireScenarioSource.Kind.WallBlast);
-        readonly string version = new RayFireScenarioSource().Version;
+        string version, failure;
+        bool ready;
         Rigidbody car;
         BoxCollider barrier;
         Camera cam;
@@ -27,30 +29,44 @@ namespace Kvartal.School.Fracture.SpikeRayFire
         string status = "Разгон до стены";
         GUIStyle label;
 
-        // Маркер лежит рядом только с RayFireCar.exe. Boot и автоматическая проба не меняются.
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Register()
-        {
-            if (Application.isEditor) return;
-            string folder = Path.GetDirectoryName(Application.dataPath);
-            string marker = Path.Combine(folder, "rayfire-car.txt");
-            if (!File.Exists(marker)) return;
-            revision = File.ReadAllText(marker).Trim();
-            log = Path.Combine(folder, "runs.log");
-            SceneManager.sceneLoaded += StartCourse;
-        }
-
-        static void StartCourse(Scene scene, LoadSceneMode mode)
-        {
-            if (scene.buildIndex != 0 || mode != LoadSceneMode.Single) return;
-            foreach (GameObject root in scene.GetRootGameObjects())
-                if (root.GetComponent<Camera>() || root.GetComponent<Light>()) root.SetActive(false);
-            new GameObject("Car").AddComponent<RayFireCar>();
-        }
-
         void Start()
         {
             attempt++;
+            string stage = "путь к журналу";
+            try
+            {
+                string folder = Path.GetDirectoryName(Application.dataPath);
+                log = Path.Combine(folder, "runs.log");
+                Record($"scene={gameObject.scene.name} unity={Application.unityVersion} api={SystemInfo.graphicsDeviceType}");
+                string revision = "unknown";
+                try
+                {
+                    string marker = Path.Combine(folder, "rayfire-car.txt");
+                    if (File.Exists(marker)) revision = File.ReadAllText(marker).Trim();
+                }
+                catch (Exception e) { Debug.LogWarning(e.Message); }
+                stage = "камера и машина";
+                BuildCourse(ref stage);
+                ready = true;
+                Record($"start sha={revision} unity={Application.unityVersion} package={version}");
+                StartCoroutine(FirstFrame());
+            }
+            catch (Exception e)
+            {
+                failure = $"Ошибка запуска ({stage})\n{e.GetType().Name}: {e.Message}";
+                Record($"startup_failed stage={stage} {e}");
+                Debug.LogException(e);
+            }
+        }
+
+        IEnumerator FirstFrame()
+        {
+            yield return new WaitForEndOfFrame();
+            Record($"frame_end={Time.frameCount} size={Screen.width}x{Screen.height} camera={cam.isActiveAndEnabled}");
+        }
+
+        void BuildCourse(ref string stage)
+        {
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             var world = SpikeWorld.Create();
@@ -66,7 +82,11 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             var hull = gameObject.AddComponent<BoxCollider>();
             hull.size = new Vector3(1.82f, 1.38f, 4.1f);
             hull.center = new Vector3(0, .86f, 0);
+            Follow();
+            stage = "площадка и материалы";
             course = new CarCourse(world.Root.transform, transform);
+            stage = "стена RayFire";
+            version = new RayFireScenarioSource().Version;
             wall.Build(world.Root.transform, null);
             course.PaintWall(wall.Target.gameObject);
 
@@ -80,7 +100,6 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             foreach (Collider c in wall.Target.GetComponentsInChildren<Collider>())
                 Physics.IgnoreCollision(barrier, c);
             readyAt = Time.time + .30f;
-            Record($"start sha={revision} unity={Application.unityVersion} package={version}");
         }
 
         void Update()
@@ -102,12 +121,12 @@ namespace Kvartal.School.Fracture.SpikeRayFire
             braking = Input.GetKey(KeyCode.Space);
             crawl = Input.GetKey(KeyCode.LeftShift);
 #endif
-            Observe();
+            if (ready) Observe();
             if (quit) Application.Quit();
             if (!reset) return;
             restarting = true;
             Record("reset");
-            // Полная перезагрузка Boot убирает также объекты из очереди менеджера и старую камеру.
+            // Полная перезагрузка сцены заезда убирает также объекты из очереди менеджера и старую камеру.
             SceneManager.LoadScene(0, LoadSceneMode.Single);
         }
 
@@ -126,7 +145,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
 
         void FixedUpdate()
         {
-            if (restarting || Time.time < readyAt) return;
+            if (!ready || restarting || Time.time < readyAt) return;
             float dt = Time.fixedDeltaTime;
             Vector3 forward = car.rotation * Vector3.forward;
             Vector3 velocity = Velocity;
@@ -141,7 +160,7 @@ namespace Kvartal.School.Fracture.SpikeRayFire
 
         void OnCollisionEnter(Collision hit)
         {
-            if (hit.collider != barrier || restarting || run.ImpactFrame >= 0 || hit.contactCount == 0) return;
+            if (!ready || hit.collider != barrier || restarting || run.ImpactFrame >= 0 || hit.contactCount == 0) return;
             ContactPoint point = hit.GetContact(0);
             float speed = Mathf.Abs(Vector3.Dot(hit.relativeVelocity, point.normal));
             if (!run.Hit(Time.frameCount, speed))
@@ -193,6 +212,11 @@ namespace Kvartal.School.Fracture.SpikeRayFire
 
         void LateUpdate()
         {
+            if (ready) Follow();
+        }
+
+        void Follow()
+        {
             Vector3 focus = transform.position + transform.forward * 3.6f + Vector3.up * 1.05f;
             cam.transform.position = transform.position - transform.forward * 6.4f + Vector3.up * 3.55f;
             cam.transform.LookAt(focus);
@@ -200,8 +224,14 @@ namespace Kvartal.School.Fracture.SpikeRayFire
 
         void OnGUI()
         {
-            if (car == null) return;
-            if (label == null) label = new GUIStyle(GUI.skin.label) { fontSize = 17 };
+            if (label == null) label = new GUIStyle(GUI.skin.label) { fontSize = 17, wordWrap = true };
+            if (!ready)
+            {
+                GUI.Box(new Rect(16, 16, Screen.width - 32, 220), "");
+                GUI.Label(new Rect(32, 32, Screen.width - 64, 190),
+                    (failure ?? "Загрузка заезда…") + "\nR — повтор, Esc — выход. Подробности в runs.log.", label);
+                return;
+            }
             GUI.Box(new Rect(16, 16, 460, 90), "");
             GUI.Label(new Rect(28, 23, 440, 26), $"ЗАЕЗД  {attempt:00}     {Velocity.magnitude * 3.6f:0} км/ч     {version}", label);
             GUI.Label(new Rect(28, 49, 440, 26), status, label);

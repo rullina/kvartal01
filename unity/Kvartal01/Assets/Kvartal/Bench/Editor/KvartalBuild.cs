@@ -5,6 +5,7 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
@@ -32,9 +33,26 @@ namespace Kvartal.BenchTools
             EditorApplication.Exit(code);
         }
 
+        // Только для локальной копии. В плеере нет зависимости от имени EXE, файла-маркера
+        // или порядка вызова sceneLoaded. Без сборки RayFire не выпускаем пустую Boot.
+        static string CarScene()
+        {
+            const string path = "Assets/Kvartal/Scenes/RayFireCar.unity";
+            const string component = "Kvartal.School.Fracture.SpikeRayFire.RayFireCar, Kvartal.School.Fracture.SpikeRayFire";
+            Type type = Type.GetType(component, true);
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var car = new GameObject("Car");
+            if (car.AddComponent(type) == null || !EditorSceneManager.SaveScene(scene, path))
+                throw new InvalidOperationException("Не удалось сохранить сцену заезда с RayFireCar.");
+            Debug.Log("KVARTAL-CAR: scene=" + path);
+            return path;
+        }
+
         static bool Build(string outDir, string name, bool development)
         {
-            string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+            string[] scenes = name == "RayFireCar"
+                ? new[] { CarScene() }
+                : EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0) throw new InvalidOperationException("В Build Settings нет включённых сцен.");
             Directory.CreateDirectory(outDir);
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions

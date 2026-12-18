@@ -394,7 +394,11 @@ function Build-RayFirePlayer {
             $lbp = Join-Path $spikeOut 'unity-build.log'
             $cbp = Invoke-Unity $Editor ('-batchmode -nographics -quit -projectPath "' + $spikeProj + '" -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut "' + $spikePlayer + '" -kvName ' + $name + ' -kvDev') $lbp 90
             if ($cbp -eq 0 -and (Test-Path -LiteralPath $spikeExe) -and
-                (-not $CarDemo -or (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-BUILD: Succeeded' -Quiet))) {
+                (-not $CarDemo -or (
+                    (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-BUILD: Succeeded' -Quiet) -and
+                    (Select-String -LiteralPath $lbp -SimpleMatch 'KVARTAL-CAR: scene=Assets/Kvartal/Scenes/RayFireCar.unity' -Quiet) -and
+                    (Test-Path -LiteralPath (Join-Path $spikePlayer 'UnityPlayer.dll') -PathType Leaf) -and
+                    (Test-Path -LiteralPath (Join-Path $spikePlayer 'RayFireCar_Data/Managed/Kvartal.School.Fracture.SpikeRayFire.dll') -PathType Leaf)))) {
                 if ($CarDemo) {
                     $revision = if ($sha) { & git -C $RepoRoot rev-parse HEAD } else { 'unknown' }
                     Set-Content -LiteralPath (Join-Path $spikePlayer 'rayfire-car.txt') -Value $revision -Encoding ASCII
@@ -404,6 +408,7 @@ function Build-RayFirePlayer {
                 Add-Step 'Проба RayFire: сборка плеера' 'OK' $spikeExe
             }
             else {
+                if ($CarDemo) { Say "Проверьте сцену RayFireCar, DLL и журнал $lbp" 'Red' }
                 $errs = @(Get-UnityProblems $lbp 12 | Where-Object { $_ -match 'error CS\d+' })
                 Add-Step 'Проба RayFire: сборка плеера' 'FAIL' ("код $cbp, ошибок компиляции: " + $errs.Count + '; ' + (($errs | Select-Object -First 3) -join ' | '))
                 $spikeOk = $false
