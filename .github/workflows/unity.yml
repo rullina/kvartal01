@@ -268,9 +268,9 @@ jobs:
           persist-credentials: false
       - name: Подготовить метод сборки PlayableSandbox
         run: |
-          mkdir -p unity/Kvartal01/Assets/Editor
-          cp .ci/tools/unity-ci/Editor/KvartalCiBuild.cs unity/Kvartal01/Assets/Editor/
-          cp .ci/tools/unity-ci/Editor/KvartalGameCiBuild.cs unity/Kvartal01/Assets/Editor/
+          test -f unity/Kvartal01/Assets/Kvartal/Bench/Editor/Kvartal.Bench.Editor.asmdef
+          cp .ci/tools/unity-ci/Editor/KvartalCiBuild.cs unity/Kvartal01/Assets/Kvartal/Bench/Editor/
+          cp .ci/tools/unity-ci/Editor/KvartalGameCiBuild.cs unity/Kvartal01/Assets/Kvartal/Bench/Editor/
       - name: Сборка Win64 через GameCI
         uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
