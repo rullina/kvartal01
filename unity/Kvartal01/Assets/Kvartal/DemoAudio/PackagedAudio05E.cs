@@ -92,6 +92,8 @@ namespace Kvartal.DemoAudio
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
     internal static class WinPlayerAudio05E
     {
+        const string SummaryMarker = "KV-AUDIO 05E_WIN64_PLAYER";
+
         static readonly string[] Files =
         {
             "idle.wav", "asphalt.wav", "gravel.wav", "pads.wav",
@@ -120,7 +122,7 @@ namespace Kvartal.DemoAudio
 
             if (loaded.Count == 0)
             {
-                Debug.Log("05E_WIN64_PLAYER loaded=[] fallback=[" + string.Join(",", fallback) + "]");
+                Debug.Log(SummaryMarker + " loaded=[] fallback=[" + string.Join(",", fallback) + "]");
                 return preview;
             }
             try
@@ -135,14 +137,14 @@ namespace Kvartal.DemoAudio
                 if (OwnedClips[4]) cached.grassStep = OwnedClips[4];
                 if (OwnedClips[5]) cached.gravelStep = OwnedClips[5];
                 Application.quitting += Cleanup;
-                Debug.Log("05E_WIN64_PLAYER loaded=[" + string.Join(",", loaded) + "] fallback=[" +
+                Debug.Log(SummaryMarker + " loaded=[" + string.Join(",", loaded) + "] fallback=[" +
                     string.Join(",", fallback) + "]");
                 return cached;
             }
             catch (UnityException)
             {
                 Cleanup();
-                Debug.LogWarning("05E_WIN64_PLAYER loaded=[] fallback=[" + string.Join(",", Files) + "]");
+                Debug.LogWarning(SummaryMarker + " loaded=[] fallback=[" + string.Join(",", Files) + "]");
                 return preview;
             }
         }
