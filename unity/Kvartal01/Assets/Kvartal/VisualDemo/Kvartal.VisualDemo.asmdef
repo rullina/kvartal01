@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.VisualDemo",
+    "rootNamespace": "Kvartal.VisualDemo",
+    "references": ["Unity.InputSystem"],
+    "autoReferenced": false
+}
