@@ -58,7 +58,12 @@ jobs:
         run: |
           chcp 65001 > nul
           call FirstRun-Unity.cmd -SandboxCheck -CheckOnly < nul > Evidence\first-run-check.txt 2>&1
+      - name: Start Kvartal01.exe without arguments
+        id: launch
+        shell: pwsh
+        run: tools/unity-sandbox/check_playable_win64.ps1 -Player Player/Kvartal01.exe -Out Evidence -LaunchOnly
       - name: Check Windows player and controls
+        if: ${{ !cancelled() && (steps.launch.outcome == 'success' || steps.launch.outcome == 'failure') }}
         shell: pwsh
         run: tools/unity-sandbox/check_playable_win64.ps1 -Player Player/Kvartal01.exe -Out Evidence
       - uses: actions/upload-artifact@v4
