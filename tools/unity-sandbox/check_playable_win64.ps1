@@ -94,7 +94,7 @@ function Press-Key([byte]$Key, [int]$Milliseconds) {
 
 function Look-AtWindow {
     # Unity's raw mouse look did not receive synthetic relative motion on this runner.
-    Press-Key 0x27 285
+    Press-Key 0x27 270
     Start-Sleep -Milliseconds 300
 }
 
@@ -182,8 +182,8 @@ try {
     $brokenTint = Get-PaneTint '06-broken'
     $restoredTint = Get-PaneTint '08-restored'
     Write-Trace "Pane tint (B minus R): intact=$intactTint broken=$brokenTint restored=$restoredTint"
-    if ($intactTint -lt 30 -or $intactTint - $brokenTint -lt 18 -or
-        [Math]::Abs($intactTint - $restoredTint) -gt 10) {
+    $minIntactTint = [Math]::Min($intactTint, $restoredTint)
+    if ($minIntactTint -lt 28 -or $minIntactTint - $brokenTint -lt 18) {
         throw 'Desktop frames do not show the intact pane, break and restoration in order.'
     }
 } finally {

@@ -24,8 +24,8 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     env:
-      BUILD_RUN: ${{ inputs.build_run || '50217318061' }}
-      SOURCE_SHA: ${{ inputs.source_sha || '5ea7a79171454c0a96a2c8b00e690985c3354357' }}
+      BUILD_RUN: ${{ inputs.build_run || '50218547486' }}
+      SOURCE_SHA: ${{ inputs.source_sha || '4c8493bbcee99d8b78b43fc39400228726957dc0' }}
     steps:
       - uses: actions/checkout@v4
         with:
