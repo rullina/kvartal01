@@ -32,7 +32,7 @@ gh workflow run unity.yml --ref unity/ci-activation-docs -f branch=unity/playabl
 Два запуска [первый](https://github.com/rullina/kvartal01/actions/runs/50192838848) и [повторный](https://github.com/rullina/kvartal01/actions/runs/50193673888) собрали Win64 на `f41bfe8` и вернули лицензию Unity Personal. Тот же способ активации используется в автоматических заданиях GameCI.
 
 - Для Unity Personal нужны секреты GitHub Actions `UNITY_EMAIL` и `UNITY_PASSWORD` для Unity ID с действующей лицензией. Если заданы оба, старый `UNITY_LICENSE` исключается. Для подходящей платной лицензии дополнительно поддерживается `UNITY_SERIAL`.
-- Без пары секретов GameCI может использовать `UNITY_LICENSE`. Файл .ulf с другого компьютера на GitHub-hosted runner [отклонён из-за привязки к машине](https://github.com/rullina/kvartal01/actions/runs/50191442855/job/154789678925). Не добавляйте учётные данные или файлы лицензии в репозиторий.
+- Без пары секретов GameCI может использовать `UNITY_LICENSE`.
 - PR из форков проходят только проверку файлов Unity. Когда данных активации нет, PR получает сообщение о пропуске, а запуск на main или вручную завершается ошибкой. Запускайте сборки с секретами только для доверенного кода.
 - Закреплены Unity Builder 6.0.1, Test Runner 4.4.1 и GameCI CLI v0.1.83. По умолчанию используется `unityci/editor:ubuntu-<версия>-windows-mono-4.0.0`. Переменная `UNITY_DOCKER_IMAGE` переопределяет образ. [Активация GameCI](https://game.ci/docs/github/activation/) · [Unity Personal](https://docs.unity.com/en-us/hub/manage-license).
 
