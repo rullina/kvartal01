@@ -1,0 +1,26 @@
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine.Audio;
+
+namespace Kvartal.DemoAudio.Tests
+{
+    public sealed class DemoAudioPresetImport
+    {
+        const string Folder = "Assets/Kvartal/DemoAudio/Presets/";
+        [Test]
+        public void DefaultProfileLoadsAndUsesThreeDistinctMixerReturns()
+        {
+            var p = AssetDatabase.LoadAssetAtPath<DemoAudioProfile>(Folder + "CourtyardPreview.asset");
+            var m = AssetDatabase.LoadAssetAtPath<AudioMixer>(Folder + "DemoAudio.mixer");
+            Assert.IsNotNull(p); Assert.IsNotNull(m);
+            foreach (var group in new[] {p.ambienceGroup, p.footstepsGroup, p.vehicleGroup})
+            {
+                Assert.IsNotNull(group); Assert.AreSame(m, group.audioMixer);
+            }
+            Assert.AreEqual("Ambience", p.ambienceGroup.name);
+            Assert.AreEqual("Footsteps", p.footstepsGroup.name);
+            Assert.AreEqual("Vehicle", p.vehicleGroup.name);
+            Assert.IsTrue(p.previewWhenMissing);
+        }
+    }
+}

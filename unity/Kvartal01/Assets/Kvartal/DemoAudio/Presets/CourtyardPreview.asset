@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1cc6d6f9b4fa5d88b9364637736e00f8, type: 3}
+  m_Name: CourtyardPreview
+  m_EditorClassIdentifier:
+  ambienceGroup: {fileID: 24300003, guid: ee562c618ca55621a7579876863d4744, type: 2}
+  footstepsGroup: {fileID: 24300004, guid: ee562c618ca55621a7579876863d4744, type: 2}
+  vehicleGroup: {fileID: 24300005, guid: ee562c618ca55621a7579876863d4744, type: 2}
+  ambience: {fileID: 0}
+  hardStep: {fileID: 0}
+  grassStep: {fileID: 0}
+  gravelStep: {fileID: 0}
+  engine: {fileID: 0}
+  pavedRoad: {fileID: 0}
+  looseRoad: {fileID: 0}
+  brake: {fileID: 0}
+  previewWhenMissing: 1
+  master: 1
+  ambienceTrim: 1
+  stepsTrim: 1
+  vehicleTrim: 1
+  strideMetres: 0.78
+  teleportCutMetres: 3
