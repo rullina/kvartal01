@@ -1,6 +1,7 @@
 {
   "name": "Kvartal.DemoPistol.EditMode",
   "includePlatforms": ["Editor"],
-  "references": ["Kvartal.DemoPistol", "Kvartal.DemoPistol.Editor", "Unity.InputSystem"],
+  "references": ["Kvartal.DemoPistol", "Kvartal.DemoPistol.Editor", "Unity.InputSystem",
+    "Kvartal.Core.Ballistics", "Kvartal.Contracts", "Kvartal.Weapons"],
   "optionalUnityReferences": ["TestAssemblies"]
 }
