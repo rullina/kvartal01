@@ -26,6 +26,10 @@ on:
         description: "Собирать Win64 (иначе только импорт и тесты)"
         type: boolean
         default: true
+      gameci:
+        description: "Собрать основной проект Win64 через GameCI Unity Builder"
+        type: boolean
+        default: false
       release:
         description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
         type: boolean
@@ -91,7 +95,7 @@ jobs:
   unity:
     name: Unity ${{ matrix.path }}
     needs: plan
-    if: needs.plan.outputs.count != '0'
+    if: needs.plan.outputs.count != '0' && !inputs.gameci
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
@@ -242,3 +246,49 @@ jobs:
             echo "- Артефакт: ${{ steps.art.outputs.artifact-url }}"
             echo "- Pre-release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  gameci-win64:
+    name: GameCI Win64
+    if: github.event_name == 'workflow_dispatch' && inputs.gameci
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch || github.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci
+          sparse-checkout: tools/unity-ci
+          persist-credentials: false
+      - name: Подготовить метод сборки PlayableSandbox
+        run: |
+          mkdir -p unity/Kvartal01/Assets/Editor
+          cp .ci/tools/unity-ci/Editor/KvartalCiBuild.cs unity/Kvartal01/Assets/Editor/
+          cp .ci/tools/unity-ci/Editor/KvartalGameCiBuild.cs unity/Kvartal01/Assets/Editor/
+      - name: Сборка Win64 через GameCI
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0
+          buildMethod: Kvartal.Ci.GameCiBuild.BuildWin64
+          buildName: Kvartal01
+          allowDirtyBuild: true
+          versioning: None
+      - name: Проверить результат сборки
+        run: |
+          test -s unity/Kvartal01/Build/Win64/Kvartal01.exe
+          test -s unity/Kvartal01/Build/Win64/UnityPlayer.dll
+          test -d unity/Kvartal01/Build/Win64/Kvartal01_Data
+          grep 'Win64 Succeeded' unity/Kvartal01/Build/Win64/build.txt >> "$GITHUB_STEP_SUMMARY"
