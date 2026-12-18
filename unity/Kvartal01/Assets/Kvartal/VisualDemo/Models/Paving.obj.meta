@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: 8e8c6b340d355aa4451d7f062efbad44
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Paving
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

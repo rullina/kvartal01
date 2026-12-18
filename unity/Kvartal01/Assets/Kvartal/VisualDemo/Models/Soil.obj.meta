@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: cd9dac79530476fd7319ad9dbbbdb383
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Soil
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

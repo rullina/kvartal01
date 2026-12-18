@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: a849a1f0a8bcb51e742f37ebcd7d8608
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Cement
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: a84c8f6261bf9c13b5c4ed6e1b457490
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Bark
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

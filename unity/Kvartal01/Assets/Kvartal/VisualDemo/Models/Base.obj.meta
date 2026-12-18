@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: 264942e83c791776f7dcc4c8624ffe1f
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Base
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

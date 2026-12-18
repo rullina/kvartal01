@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: 259306fbcbf32644ed67c45aee3c9b7e
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Brick
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

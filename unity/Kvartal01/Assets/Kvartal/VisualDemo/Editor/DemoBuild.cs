@@ -25,14 +25,40 @@ namespace Kvartal.VisualDemo.Editor
         public static void Win64()
         {
             ProjectBootstrap.Apply("urp", false);
-            var scene = EditorSceneManager.OpenPreviewScene(ScenePath);
+            // Диагностика импорта OBJ в чистой рабочей копии раннера.
+            if (Application.isBatchMode)
+            {
+                var source = File.ReadAllText(ScenePath);
+                foreach (var model in Directory.GetFiles("Assets/Kvartal/VisualDemo/Models", "*.obj"))
+                {
+                    Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(model);
+                    if (mesh == null) throw new InvalidDataException(model);
+                    AssetDatabase.TryGetGUIDAndLocalFileIdentifier(mesh, out string guid, out long id);
+                    Debug.Log($"KV-OBJ {Path.GetFileName(model)} {guid} {id} {mesh.name} {mesh.bounds} tangent={mesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.Tangent)}");
+                    source = source.Replace($"fileID: 4300000, guid: {guid}", $"fileID: {id}, guid: {guid}");
+                }
+                if (source != File.ReadAllText(ScenePath))
+                {
+                    string path = "Assets/Kvartal/VisualDemo/ImportProbe.unity";
+                    File.WriteAllText(path, source);
+                    AssetDatabase.ImportAsset(path);
+                    BuildScene(path);
+                    return;
+                }
+            }
+            BuildScene(ScenePath);
+        }
+
+        static void BuildScene(string scenePath)
+        {
+            var scene = EditorSceneManager.OpenPreviewScene(scenePath);
             try { CheckImport(scene); }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
 
             Directory.CreateDirectory("Build/VisualDemo");
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = new[] { scenePath },
                 locationPathName = "Build/VisualDemo/Courtyard.exe",
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.None

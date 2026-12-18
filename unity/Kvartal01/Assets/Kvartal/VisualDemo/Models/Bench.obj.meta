@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: b3b3ae960207f32ed772c1b3ac64702b
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Bench
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

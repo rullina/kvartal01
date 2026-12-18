@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: 062379c9d2093231cf2aa19a9327221e
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Foliage
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0

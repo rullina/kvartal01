@@ -140,7 +140,7 @@ Camera:
   m_SensorSize: {x: 36, y: 24}
   m_LensShift: {x: 0, y: 0}
   near clip plane: 0.1
-  far clip plane: 40
+  far clip plane: 10
   field of view: 62.2
   orthographic: 0
   orthographic size: 5

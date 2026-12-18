@@ -2,8 +2,7 @@ fileFormatVersion: 2
 guid: eedd92db58d98c35de5ee091e43118c1
 ModelImporter:
   serializedVersion: 23
-  fileIDToRecycleName:
-    4300000: Glass
+  fileIDToRecycleName: {}
   externalObjects: {}
   materials:
     importMaterials: 0
