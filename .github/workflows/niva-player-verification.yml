@@ -1,0 +1,98 @@
+name: Нива и игровой двор · проверка Win64
+
+on:
+  push:
+    branches: [unity/niva-player-win64-check]
+
+permissions:
+  contents: read
+
+env:
+  NIVA_SHA: 9bff06f3ab2a64d073f42131db9f463ff1a02fed
+  YARD_SHA: d9f52f9b31faec57686c4106a662d3ea4e059a78
+  PLAYER_DIR: unity/Kvartal01/Build/NivaPilot/CombinedWin64
+
+jobs:
+  build:
+    name: Один Win64 для двора и полигона
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.NIVA_SHA }}
+          fetch-depth: 0
+          lfs: true
+          persist-credentials: false
+      - name: Подключить точную ревизию двора
+        run: |
+          test "$(git rev-parse HEAD)" = "$NIVA_SHA"
+          assets=unity/Kvartal01/Assets/Kvartal
+          git archive "$YARD_SHA" \
+            "$assets/Scenes/PlayableSandbox.unity" "$assets/Scenes/PlayableSandbox.unity.meta" \
+            "$assets/Scenes/Sandbox" "$assets/Scenes/Sandbox.meta" \
+            "$assets/Weapons/Sandbox" "$assets/Weapons/Sandbox.meta" \
+            "$assets/SandboxPhysics" "$assets/SandboxPhysics.meta" \
+            unity/Kvartal01/Packages/packages-lock.json | tar -xf -
+      - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+          buildMethod: Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildWithSandboxWin64
+          buildName: Kvartal01
+          allowDirtyBuild: true
+          versioning: None
+      - name: Проверить файлы и записать исходные SHA
+        run: |
+          cd "$PLAYER_DIR"
+          test -s UnityPlayer.dll
+          test -s Kvartal01_Data/Managed/Kvartal.Sandbox.dll
+          test -s Kvartal01_Data/Managed/Kvartal.Vehicles.NivaPilot.dll
+          printf 'niva=%s\nyard=%s\n' "$NIVA_SHA" "$YARD_SHA" > build-source.txt
+          sha256sum Kvartal01.exe >> build-source.txt
+          cat build-source.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kvartal01-niva-win64-${{ env.NIVA_SHA }}
+          path: |
+            ${{ env.PLAYER_DIR }}/
+            !${{ env.PLAYER_DIR }}/*_BurstDebugInformation_DoNotShip*/
+            !${{ env.PLAYER_DIR }}/*_BackUpThisFolder_ButDontShipItWithYourGame*/
+          if-no-files-found: error
+          retention-days: 14
+
+  play:
+    name: Двор, F9 и автозаезд на Windows Server 2022
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.NIVA_SHA }}
+          sparse-checkout: tools/unity-niva
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Kvartal01-niva-win64-${{ env.NIVA_SHA }}
+          path: player
+      - name: Проверить плеер Win64
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force report | Out-Null
+          Copy-Item player/build-source.txt report/
+          tools/unity-niva/check_combined_win64.ps1 -Player player/Kvartal01.exe -Out report -Revision $env:NIVA_SHA
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Kvartal01-niva-win64-report-${{ env.NIVA_SHA }}
+          path: report/
+          if-no-files-found: error
+          retention-days: 14
