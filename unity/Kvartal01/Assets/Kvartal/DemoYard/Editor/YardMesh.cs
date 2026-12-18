@@ -40,6 +40,8 @@ namespace Kvartal.DemoYard.Editor
                 var matrix = Matrix4x4.Translate(position) * filter.transform.localToWorldMatrix;
                 for (int i = 0; i < mesh.subMeshCount; ++i)
                 {
+                    if (i >= materials.Length || !materials[i])
+                        throw new InvalidOperationException($"DemoYard: {id}/{mesh.name}, missing slot {i}.");
                     string slot = materials[i].name;
                     var finish = art.Finish(slot, variant);
                     float tile = finish == art.Brick ? 1.6f : finish == art.Cement || finish == art.Plinth ? 2.5f : 0;
@@ -55,6 +57,7 @@ namespace Kvartal.DemoYard.Editor
             Vector2[] tex = source.uv;
             int[] triangles = source.GetTriangles(index);
             var transformNormals = local.inverse.transpose;
+            bool reflected = local.determinant < 0;
             if (!slots.TryGetValue(material, out var dst)) slots[material] = dst = new List<int>();
             // Use an index remap per submesh. A vertex may belong to distinct UV projections.
             var remap = new int[v.Length];
@@ -63,7 +66,7 @@ namespace Kvartal.DemoYard.Editor
                 if (include != null && !include((v[triangles[t]] + v[triangles[t+1]] + v[triangles[t+2]]) / 3f)) continue;
                 for (int j = t; j < t + 3; ++j)
                 {
-                    int k = triangles[j];
+                    int k = triangles[reflected ? 2 * t + 2 - j : j];
                     if (remap[k] == 0)
                     {
                         Vector3 p = local.MultiplyPoint3x4(v[k]);

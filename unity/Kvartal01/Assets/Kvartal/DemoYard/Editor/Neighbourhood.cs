@@ -54,7 +54,9 @@ namespace Kvartal.DemoYard.Editor
                 else face.Model(Balcony, new Vector3(u, y * 5.6f, 0), (variant + x / 3) % 2);
             }
             // Close the exposed ends and roofline of the shallow modular frontage.
-            face.Box(art.Cement, new Vector3(0, height / 2, -4.41f), new Vector3(width, height, 8.1f));
+            float lowerStoreys = Mathf.Max(0, pos.y + .06f);
+            face.Box(art.Cement, new Vector3(0, (height - lowerStoreys) / 2, -4.41f),
+                new Vector3(width, height + lowerStoreys, 8.1f));
             face.Box(art.Plinth, new Vector3(0, .21f, .04f), new Vector3(width, .42f, .12f));
             face.Box(art.Cement, new Vector3(0, height + .16f, -4), new Vector3(width + .16f, .32f, 8.3f));
             face.Box(art.Steel, new Vector3(0, height + .36f, -4), new Vector3(width + .23f, .08f, 8.38f));
