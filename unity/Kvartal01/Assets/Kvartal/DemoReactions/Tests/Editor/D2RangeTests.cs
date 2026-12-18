@@ -129,12 +129,14 @@ namespace Kvartal.DemoReactions.Tests
                     }
                     Assert.Zero(session.ActiveBullets);
                 }
-                void Frame(string name)
+                void Frame(string name, bool measure = false)
                 {
-                    var result = D1FrameProbe.Capture(camera, view, Path.Combine(folder, name), false);
+                    string stem = Path.Combine(folder, name);
+                    var result = D1FrameProbe.Capture(camera, view, stem, false);
                     Debug.Log($"KV-D2 FRAME {name} frame={Time.frameCount} shots={session.Shots} hits={body.HitCount} " +
                         $"marks={body.MarkCount} shards={pane.ActiveShards} dynamic={body.DynamicCount} " +
                         $"pipeline={result.Pipeline} sha256={result.Sha256}");
+                    if (measure) MeasureVisibleParts(camera, view, actor.Rig, stem);
                 }
                 void Clean()
                 {
@@ -190,6 +192,16 @@ namespace Kvartal.DemoReactions.Tests
                     Assert.AreEqual(300, actor.Hp);
                     camera.transform.LookAt(actor.Rig.Bone("Bip01 Spine2").position);
                     Frame(pass + "-exit");
+                    if (pass == 1)
+                    {
+                        float fov = camera.fieldOfView;
+                        try
+                        {
+                            camera.fieldOfView = 25;
+                            Frame("1-profile", true);
+                        }
+                        finally { camera.fieldOfView = fov; }
+                    }
                     // The accepted D1Session does not expose Discharged. Exercise 05's bus separately.
                     GameEvents.Publish(new ShotFired(UnityAxes.ToCore(camera.transform.position), "rifle"));
                     yield return WaitFrames(14);
@@ -199,7 +211,7 @@ namespace Kvartal.DemoReactions.Tests
                     {
                         var chest = actor.Rig.Bone("Bip01 Spine1");
                         camera.transform.LookAt(chest.position);
-                        if (i == 0) Frame(pass + "-moving");
+                        if (i == 0) Frame(pass + "-moving", pass == 1);
                         int previousHits = session.HitLandedCount;
                         yield return Fire(chest.position);
                         Assert.AreEqual(previousHits + 1, session.HitLandedCount);
@@ -227,7 +239,14 @@ namespace Kvartal.DemoReactions.Tests
                     Frame(pass + "-fall");
                     if (pass == 1)
                     {
-                        yield return WaitFrames(70);
+                        yield return WaitFrames(48);
+                        var pelvis = actor.Rig.Bone("Bip01 Pelvis");
+                        float height = pelvis.position.y - start.position.y;
+                        Assert.IsTrue(body.Down);
+                        Assert.That(height, Is.InRange(.04f, .65f), "pelvis must reach the floor without tunnelling");
+                        camera.transform.LookAt(pelvis.position);
+                        Frame("1-ground");
+                        yield return WaitFrames(22);
                         Assert.IsTrue(body.Rising);
                         camera.transform.LookAt(actor.Rig.Bone("Bip01 Spine1").position);
                         Frame("1-rise");
@@ -236,6 +255,8 @@ namespace Kvartal.DemoReactions.Tests
                         Assert.Zero(body.DynamicCount);
                         Assert.AreEqual(1, rises);
                         Assert.Less(body.MarkDrift(0), .002f);
+                        Assert.Greater(pelvis.position.y - start.position.y, height + .18f);
+                        Debug.Log($"KV-D2 HEIGHT PASS floor={height:F3}m recovered={pelvis.position.y - start.position.y:F3}m");
                         camera.transform.LookAt(actor.Rig.Bone("Bip01 Spine2").position);
                         Frame("1-recovered");
                     }
@@ -261,6 +282,53 @@ namespace Kvartal.DemoReactions.Tests
                 Time.captureDeltaTime = capture;
                 Application.runInBackground = background;
                 Object.Destroy(yard.gameObject);
+            }
+        }
+
+        // Same camera and same frame. Ignore pixels that also changed in a control render.
+        // No diagnostic views are kept with the local reference PNGs.
+        static void MeasureVisibleParts(Camera camera, D1View view, SwatRig rig, string stem)
+        {
+            string probe = stem + "-probe";
+            var buffer = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Color32[] Read(string path)
+            {
+                Assert.IsTrue(buffer.LoadImage(File.ReadAllBytes(path + ".png")));
+                return buffer.GetPixels32();
+            }
+            Color32[] Render()
+            {
+                D1FrameProbe.Capture(camera, view, probe, false);
+                return Read(probe);
+            }
+            static bool Changed(Color32 a, Color32 b) => Mathf.Abs(a.r - b.r) >= 12 ||
+                Mathf.Abs(a.g - b.g) >= 12 || Mathf.Abs(a.b - b.b) >= 12;
+            try
+            {
+                var original = Read(stem);
+                var control = Render();
+                int Difference(Renderer part)
+                {
+                    Assert.IsTrue(part.enabled);
+                    part.enabled = false;
+                    Color32[] without;
+                    try { without = Render(); }
+                    finally { part.enabled = true; }
+                    int count = 0;
+                    for (int i = 0; i < original.Length; ++i)
+                        if (!Changed(original[i], control[i]) && Changed(original[i], without[i])) count++;
+                    return count;
+                }
+                int body = Difference(rig.Skins[0]);
+                int rifle = Difference(rig.Rifle.GetComponent<MeshRenderer>());
+                Debug.Log($"KV-D2 PIXELS {Path.GetFileName(stem)} size={buffer.width}x{buffer.height} body={body} rifle={rifle}");
+                Assert.Greater(body, 0);
+                Assert.Greater(rifle, 0);
+            }
+            finally
+            {
+                Object.Destroy(buffer);
+                File.Delete(probe + ".png");
             }
         }
     }

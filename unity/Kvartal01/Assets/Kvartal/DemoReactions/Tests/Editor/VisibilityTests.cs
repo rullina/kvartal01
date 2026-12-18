@@ -35,7 +35,7 @@ namespace Kvartal.DemoReactions.Tests
             var simulation = new BulletSimulator();
             var world = new UnityBulletWorld { mask = D2Encounter.BulletMask, playerRoot = eye.transform };
             int hits = 0, before = GameEvents.Bus.SubscriberCount<ShotFired>();
-            simulation.HitLanded += h => { if (h.Collider.Target == receiver) hits++; };
+            simulation.HitLanded += h => { if (ReferenceEquals(h.Collider.Target, receiver)) hits++; };
             void Step()
             {
                 const float dt = 1f / 60;
