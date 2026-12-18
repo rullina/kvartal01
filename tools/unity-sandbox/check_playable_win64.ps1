@@ -254,7 +254,7 @@ $demo = Start-Process -FilePath $Player -WorkingDirectory $workingDir -ArgumentL
 try {
     $window = Wait-ForPlayerWindow $demo
     Start-Sleep -Seconds 4
-    Save-Frame 'reaction-demo-front'
+    Save-Frame 'reaction-demo-front' -WaitForContent
     Press-Key 0x32 180
     Start-Sleep -Milliseconds 600
     Save-Frame 'reaction-demo-side'
