@@ -60,8 +60,87 @@ namespace Kvartal.DemoYard.Review
                     View("overview", cam, new Vector3(-8, 10, -12), new Vector3(.2f, .25f, 2.2f));
                     View("line", cam, new Vector3(-2, 1.62f, 8.3f), new Vector3(3.4f, 1.32f, 10.6f));
                     View("detail", cam, new Vector3(2.1f, 1.62f, 9.1f), new Vector3(3.4f, 1.5f, 11.2f));
+                    var yard = GameObject.Find("Дневной двор/DemoYard");
+                    if (!yard) { Debug.LogError("KV-YARD FAIL: no module"); Application.Quit(3); yield break; }
+                    var root = yard.transform;
+                    Vector3 eye = root.Find("FiringLine").position + Vector3.up * 1.62f;
+                    Vector3 end = eye + root.Find("FiringLine").forward * 6 - Vector3.up * .38f;
+                    Vector3 open = root.Find("Pane").position + Vector3.up * .9f;
+                    View("window", cam, new Vector3(4.35f,1.62f,5.12f), open);
+                    View("encounter", cam, eye, end);
+                    CheckRoute(root, walker.transform.position, car);
+                    ScaleFigures(root);
+                    View("scale", cam, eye, end);
                     yield break;
                 }
+            }
+        }
+
+        static void CheckRoute(Transform root, Vector3 feet, Transform car)
+        {
+            int mask = (1 << 8) | (1 << 10);
+            var stop = root.Find("Stop");
+            Vector3 line = root.Find("FiringLine").position;
+            Vector3 left = car.TransformPoint(-1.48f,0,0), right = car.TransformPoint(1.48f,0,0);
+            bool Walk(Vector3 a, Vector3 b)
+            {
+                a.y = b.y = 0;
+                var lo = Vector3.up * .335f;
+                var hi = Vector3.up * 1.535f;
+                return !Physics.CheckCapsule(a + lo, a + hi, .3f, mask)
+                    && !Physics.CheckCapsule(b + lo, b + hi, .3f, mask)
+                    && !Physics.CapsuleCast(a + lo, a + hi, .3f, b-a, Vector3.Distance(a,b), mask);
+            }
+            var turn = new Vector3(3.1f, 0, 9.1f);
+            bool driver = Walk(left,line), passenger = Walk(right,turn) && Walk(turn,line);
+            bool walk = Walk(feet,line);
+            bool actor = Walk(root.Find("SwatStart").position, root.Find("Cover").position);
+            bool visible = true;
+            foreach (string point in new[] { "Target", "SwatStart", "Cover", "Pane" })
+            {
+                Vector3 focus = root.Find(point).position + Vector3.up * (point == "Pane" ? .9f : 1.55f);
+                bool clear = !Physics.Linecast(line + Vector3.up * 1.62f, focus, out var hit, mask);
+                Debug.Log($"KV-YARD line→{point} clear={clear} blocker={hit.collider}");
+                visible &= clear;
+            }
+            var boxes = root.parent.GetComponentsInChildren<BoxCollider>();
+            int missing = 0;
+            foreach (var box in boxes) if (!box.GetComponent<Kvartal.Core.Ballistics.BulletSurface>()) missing++;
+            string outcome = driver && passenger && walk && actor && visible && missing == 0 ? "PASS" : "FAIL";
+            Debug.Log($"KV-YARD {outcome} boxes={boxes.Length} missingTags={missing} left={driver} right={passenger} afterStep={walk} actor={actor} sight={visible} delta={Vector3.Distance(stop.position,car.position):F3}");
+            if (outcome == "FAIL") Application.Quit(3);
+        }
+
+        // Scale study only, created after all checks and normal shots. No colliders or game behaviour.
+        static void ScaleFigures(Transform root)
+        {
+            Material Base(string name) => root.parent.Find(name).GetComponent<Renderer>().sharedMaterial;
+            Material dark = new Material(Base("Двор"));
+            dark.SetColor("_BaseColor", new Color(.31f, .34f, .38f));
+            Material light = Base("Линия парковки");
+            void Shape(Transform at, float x, float y, float z, float w, float h, float depth, Material paint)
+            {
+                var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                part.GetComponent<Collider>().enabled = false;
+                part.GetComponent<MeshRenderer>().sharedMaterial = paint;
+                part.transform.SetParent(at, false);
+                part.transform.localScale = new Vector3(w, h, depth);
+                part.transform.localPosition = new Vector3(x, y, z);
+            }
+            var stand = root.Find("Target");
+            Shape(stand,0,1.25f,0,1.70f,2.4f,.20f,light);
+            Shape(stand,0,1.45f,.11f,.45f,.52f,.015f,dark);
+            Shape(stand,0,1.45f,.13f,.28f,.34f,.015f,light);
+            var actor = root.Find("SwatStart");
+            Shape(actor,0,1.66f,0,.23f,.29f,.18f,dark);
+            Shape(actor,0,1.18f,0,.50f,.77f,.29f,dark);
+            var window = root.Find("Pane");
+            for (int s = -1; s <= 1; s+=2)
+            {
+                Shape(actor,s*.16f,.43f,0,.19f,.86f,.22f,dark);
+                Shape(actor,s*.30f,1.2f,0,.11f,.58f,.15f,dark);
+                Shape(window,s*.78f,.9f,0,.06f,1.92f,.12f,light);
+                Shape(window,0,.9f+s*.93f,0,1.5f,.06f,.12f,light);
             }
         }
 
