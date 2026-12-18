@@ -37,7 +37,6 @@ RenderSettings:
   m_DefaultReflectionResolution: 128
   m_ReflectionBounces: 1
   m_ReflectionIntensity: 0.46
-  m_CustomReflection: {fileID: 0}
   m_Sun: {fileID: 22}
   m_UseRadianceAmbientProbe: 0
 --- !u!157 &3
