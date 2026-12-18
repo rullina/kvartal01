@@ -93,3 +93,7 @@ godot --headless --fixed-fps 60 --path . res://tests/niva_visual.tscn -- --niva-
 ## U-52 · Адаптер повреждений Нивы
 
 Сводный пакет Gemini-Чата 1 добавляет Unity-компонент повреждений, автопривязку деталей и событие отрыва. На ПК нужно подключить читаемые меши, контакты шасси и эффекты, затем проверить вмятины, стёкла, крепления, петли, обломки PhysX и звук. [Документация адаптера](../unity/niva-damage-adapter.md) · [Журнал приёмки](https://github.com/rullina/kvartal01/issues/79).
+
+## Заезд RayFire в Unity
+
+[Отдельная демка и приёмка](../unity/rayfire-car-demo.md) используют стенд #111 и временный кузов на Rigidbody. Сборка через `FirstRun-Unity.cmd -CarDemo`, запуск через `RayFire-Car.cmd`. Ожидается проверка на ПК.
