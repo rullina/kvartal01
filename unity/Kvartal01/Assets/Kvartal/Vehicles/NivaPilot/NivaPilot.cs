@@ -15,6 +15,7 @@ namespace Kvartal.Vehicles.Pilot
         const float ExitSpeed = .15f;
         const float ViewFov = 62f; // При 16:9 это 94° по горизонтали.
         const float CabinPitch = 12f;
+        const float ExitViewSeconds = .22f;
         static readonly Vector3 DriverEye = new Vector3(-.411f, 1.215f, -.065f);
         static readonly Vector3 ChaseOffset = new Vector3(2.8f, 2.2f, -4.8f);
         static readonly int ExitMask = CollisionLayers.ToUnityMask(LayerMasks.PlayerMove);
@@ -30,8 +31,40 @@ namespace Kvartal.Vehicles.Pilot
         float yaw, pitch, fallSpeed, noteUntil;
         float nextTrace;
         bool routeTrace;
+        bool controlsFocused, controlsLocked, appPaused;
+        int blockedFrame = -1, inputFrame = -1;
+        Vector3 exitEye;
+        Quaternion exitRotation;
+        float exitBlendRemaining;
         string note;
         GUIStyle label;
+
+        // Публичный стык: один игрок, одна камера. Слушатель не задаёт её позу.
+        public event Action<bool> ViewReady;
+        public bool CanUseWeapon => inputFrame == Time.frameCount && AllowsFootAction(Application.isFocused,
+            Cursor.lockState == CursorLockMode.Locked, Time.timeScale, Time.frameCount);
+        public bool IsDriving => Seated;
+        public Vector3 PlayerPosition => Seated && car != null ? car.transform.TransformPoint(DriverEye) :
+            (walker != null ? WalkerFeet : transform.position);
+        // Реальное горизонтальное смещение в метрах за Update; без телепорта высадки и движения машины.
+        public Vector3 GroundDisplacement { get; private set; }
+        public float VehicleSpeed => car != null ? car.Speed : 0f; // м/с
+        public int VehicleGear => car != null ? car.Gear : 0;
+        public float BaseFieldOfView => ViewFov; // вертикальные градусы
+
+        bool AllowsFootAction(bool focused, bool locked, float timeScale, int frame) =>
+            !Seated && isActiveAndEnabled && walker != null && walker.enabled && walker.gameObject.activeInHierarchy &&
+            view != null && view.isActiveAndEnabled && !appPaused && focused && locked && timeScale > 0f &&
+            frame != blockedFrame && exitBlendRemaining <= 0f;
+
+        // Градусы: +X вправо, +Y вверх. Из ViewReady поправка войдёт в следующую позу;
+        // не поворачивайте независимо Transform камеры после события.
+        public void AddLookOffset(Vector2 degrees)
+        {
+            if (!CanUseWeapon) return;
+            yaw = Mathf.Repeat(yaw + degrees.x, 360f);
+            pitch = Mathf.Clamp(pitch - degrees.y, -80f, 80f);
+        }
 
         internal bool Seated { get; private set; }
         internal bool CabinView { get; private set; }
@@ -69,13 +102,47 @@ namespace Kvartal.Vehicles.Pilot
             }
         }
 
-        void OnDisable() => Cursor.lockState = CursorLockMode.None;
+        void OnEnable() => blockedFrame = Time.frameCount;
+
+        void OnDisable()
+        {
+            GroundDisplacement = Vector3.zero;
+            inputFrame = -1;
+            exitBlendRemaining = 0f;
+            if (view != null) view.fieldOfView = BaseFieldOfView;
+            Cursor.lockState = CursorLockMode.None;
+        }
+
+        void ObserveControlState(bool focused, bool locked)
+        {
+            if (focused != controlsFocused || locked != controlsLocked) blockedFrame = Time.frameCount;
+            controlsFocused = focused;
+            controlsLocked = locked;
+        }
+
+        void OnApplicationFocus(bool focused)
+        {
+            blockedFrame = Time.frameCount;
+            ObserveControlState(focused, Cursor.lockState == CursorLockMode.Locked);
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            blockedFrame = Time.frameCount;
+            appPaused = paused;
+        }
 
         void Update()
         {
+            ObserveControlState(Application.isFocused, Cursor.lockState == CursorLockMode.Locked);
             PilotInput input = DrivingCheck ? CheckInput : ReadControls();
+            ObserveControlState(Application.isFocused, Cursor.lockState == CursorLockMode.Locked);
+            inputFrame = Time.frameCount;
+            GroundDisplacement = Vector3.zero;
+            if (appPaused || Time.timeScale <= 0f) input = PilotInput.Paused;
             // Импульсные команды поглощаются в Update, удерживаемые живут до следующего ввода.
             if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false);
+            if (!Seated && (!walker.enabled || !walker.gameObject.activeInHierarchy)) return;
             if (input.Interact) Interact();
 
             if (Seated)
@@ -97,7 +164,9 @@ namespace Kvartal.Vehicles.Pilot
             fallSpeed = walker.isGrounded ? -2f : Mathf.Max(fallSpeed + Physics.gravity.y * Time.deltaTime, -30f);
             Vector2 step = Vector2.ClampMagnitude(input.Move, 1f);
             Vector3 walk = Quaternion.Euler(0f, yaw, 0f) * new Vector3(step.x, 0f, step.y) * 3.5f;
+            Vector3 from = WalkerFeet;
             walker.Move((walk + Vector3.up * fallSpeed) * Time.deltaTime);
+            if (walker.isGrounded) GroundDisplacement = Vector3.ProjectOnPlane(WalkerFeet - from, Vector3.up);
         }
 
         internal bool AtDriverDoor() => AtDriverDoor(WalkerFeet);
@@ -125,6 +194,8 @@ namespace Kvartal.Vehicles.Pilot
             if (!Seated)
             {
                 if (!AtDriverDoor()) return;
+                blockedFrame = Time.frameCount;
+                exitBlendRemaining = 0f;
                 car.SetDriver(true);
                 walker.enabled = false;
                 Seated = true;
@@ -148,6 +219,10 @@ namespace Kvartal.Vehicles.Pilot
                 return;
             }
 
+            blockedFrame = Time.frameCount;
+            exitEye = view.transform.position;
+            exitRotation = view.transform.rotation;
+            exitBlendRemaining = ExitViewSeconds;
             car.SetDriver(false);
             Seated = CabinView = false;
             walker.transform.position = feet;
@@ -179,10 +254,29 @@ namespace Kvartal.Vehicles.Pilot
         void LateUpdate()
         {
             TraceRoute();
+            UpdateViewPose(Time.deltaTime, Time.frameCount);
+            bool ready = CanUseWeapon;
+            if (!ready) view.fieldOfView = BaseFieldOfView;
+            ViewReady?.Invoke(ready);
+        }
+
+        void UpdateViewPose(float deltaSeconds, int frame)
+        {
             if (!Seated)
             {
-                view.transform.SetPositionAndRotation(walker.transform.position + Vector3.up * StandingEye,
-                    Quaternion.Euler(pitch, yaw, 0f));
+                Vector3 footEye = WalkerFeet + Vector3.up * StandingEye;
+                Quaternion footRotation = Quaternion.Euler(pitch, yaw, 0f);
+                if (exitBlendRemaining > 0f)
+                {
+                    // Стартуем точно с последнего отрисованного вида; не разрешаем действие
+                    // из старого положения камеры, пока она не пришла к игроку.
+                    if (blockedFrame != frame)
+                        exitBlendRemaining = Mathf.Max(0f, exitBlendRemaining - deltaSeconds);
+                    float t = Mathf.SmoothStep(0f, 1f, 1f - exitBlendRemaining / ExitViewSeconds);
+                    footEye = Vector3.Lerp(exitEye, footEye, t);
+                    footRotation = Quaternion.Slerp(exitRotation, footRotation, t);
+                }
+                view.transform.SetPositionAndRotation(footEye, footRotation);
                 return;
             }
 
@@ -229,14 +323,14 @@ namespace Kvartal.Vehicles.Pilot
             Keyboard keys = Keyboard.current;
             Mouse mouse = Mouse.current;
             if (keys?.escapeKey.wasPressedThisFrame == true) Cursor.lockState = CursorLockMode.None;
-            if (mouse?.leftButton.wasPressedThisFrame == true && Application.isFocused) Cursor.lockState = CursorLockMode.Locked;
+            else if (mouse?.leftButton.wasPressedThisFrame == true && Application.isFocused) Cursor.lockState = CursorLockMode.Locked;
             if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked || keys == null) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(keys.dKey.isPressed, keys.aKey.isPressed), Axis(keys.wKey.isPressed, keys.sKey.isPressed));
             return new PilotInput(direction, (mouse?.delta.ReadValue() ?? Vector2.zero) * .12f, keys.spaceKey.isPressed,
                 keys.eKey.wasPressedThisFrame, keys.cKey.wasPressedThisFrame);
 #else
             if (Input.GetKeyDown(KeyCode.Escape)) Cursor.lockState = CursorLockMode.None;
-            if (Input.GetMouseButtonDown(0) && Application.isFocused) Cursor.lockState = CursorLockMode.Locked;
+            else if (Input.GetMouseButtonDown(0) && Application.isFocused) Cursor.lockState = CursorLockMode.Locked;
             if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)), Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S)));
             Vector2 look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")) * 2.2f;

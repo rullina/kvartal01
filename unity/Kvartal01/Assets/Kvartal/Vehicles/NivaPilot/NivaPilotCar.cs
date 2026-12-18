@@ -29,8 +29,8 @@ namespace Kvartal.Vehicles.Pilot
         Vector2 pedals;
         bool brake;
 
-        public float Speed => body.linearVelocity.magnitude;
-        public int Gear => chassis.Gear;
+        public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
+        public int Gear => chassis?.Gear ?? 0;
         public int Contacts => chassis.Contacts;
         public Vector3 DriverDoor => DoorPosition(-1f);
         internal Vector3 TachometerPosition => tachometer.Position;
