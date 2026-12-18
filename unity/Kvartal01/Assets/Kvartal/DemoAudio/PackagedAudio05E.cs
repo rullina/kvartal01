@@ -1,11 +1,14 @@
 using System;
 using System.IO;
 using System.Text;
-#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
-using System.Collections.Generic;
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
 using System.Security;
 using UnityEngine;
 using Object = UnityEngine.Object;
+#endif
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+using System.Collections.Generic;
+using System.Runtime.InteropServices;
 #endif
 
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("Kvartal.DemoAudio.EditMode")]
@@ -87,6 +90,120 @@ namespace Kvartal.DemoAudio
             catch (IOException) { return false; }
             catch (NotSupportedException) { return false; }
         }
+
+        // Unity paths may use forward slashes on Windows. Do not let GetFullPath
+        // implicitly resolve drive-relative paths, rooted paths without a drive or UNC.
+        internal static bool IsLocalPath(string path) =>
+            path != null && path.Length >= 3 &&
+            ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z')) &&
+            path[1] == ':' && (path[2] == '/' || path[2] == '\\') && path.IndexOf(':', 2) < 0;
+
+        internal static bool IsLocalDrive(DriveType type) =>
+            type == DriveType.Fixed || type == DriveType.Removable ||
+            type == DriveType.CDRom || type == DriveType.Ram;
+
+#if UNITY_STANDALONE_WIN && !UNITY_EDITOR
+        // Mono's DriveInfo constructor enumerates volumes and reads their formats.
+        // Only the type of this drive is needed, even on hosts with restricted volume access.
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        static extern DriveType GetDriveTypeW(string root);
+
+        internal static string LocalFolder(string packageName, out string failure)
+        {
+            failure = "folder.path";
+            try
+            {
+                string streaming = Application.streamingAssetsPath;
+                if (!IsLocalPath(streaming) || string.IsNullOrEmpty(packageName) ||
+                    packageName == "." || packageName == ".." ||
+                    packageName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return null;
+
+                string full = Path.GetFullPath(Path.Combine(streaming.Replace('/', '\\'), packageName));
+                if (!IsLocalPath(full)) return null;
+                failure = "folder.drive";
+                var drive = GetDriveTypeW(full.Substring(0, 3));
+                if (!IsLocalDrive(drive))
+                {
+                    failure += "." + drive;
+                    return null;
+                }
+                int depth = 0;
+                for (var dir = new DirectoryInfo(full); dir != null; dir = dir.Parent)
+                {
+                    failure = "folder.attributes." + depth++;
+                    const FileAttributes flags = FileAttributes.Directory | FileAttributes.ReparsePoint;
+                    if ((File.GetAttributes(dir.FullName) & flags) != FileAttributes.Directory)
+                    {
+                        failure += ".unsafe";
+                        return null;
+                    }
+                }
+                failure = null;
+                return full;
+            }
+            catch (Exception e) when (ExternalFailure(e) || e is DllNotFoundException ||
+                                      e is EntryPointNotFoundException)
+            {
+                failure += "." + e.GetType().Name;
+                return null;
+            }
+        }
+#endif
+
+#if UNITY_STANDALONE_WIN || UNITY_EDITOR
+        internal static AudioClip TryCreate(string folder, string label, out string failure)
+        {
+            failure = "file.path";
+            if (string.IsNullOrEmpty(label) || label.IndexOfAny(new[] { '/', '\\', ':' }) >= 0 ||
+                !label.EndsWith(".wav", StringComparison.OrdinalIgnoreCase)) return null;
+            AudioClip clip = null;
+            try
+            {
+                string path = Path.Combine(folder, label);
+                failure = "file.attributes";
+                const FileAttributes nonFile = FileAttributes.Directory | FileAttributes.ReparsePoint;
+                if ((File.GetAttributes(path) & nonFile) != 0)
+                {
+                    failure += ".unsafe";
+                    return null;
+                }
+                failure = "file.open";
+                int rate;
+                float[] samples;
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    failure = "wav.decode";
+                    if (!TryDecode(stream, out rate, out samples)) return null;
+                }
+
+                failure = "clip.create";
+                clip = AudioClip.Create("05E Packaged " + label, samples.Length, 1, rate, false);
+                if (!clip) return null;
+                failure = "clip.setData";
+                if (clip.SetData(samples, 0))
+                {
+                    failure = "clip.flags";
+                    clip.hideFlags = HideFlags.DontSave;
+                    failure = null;
+                    return clip;
+                }
+            }
+            catch (Exception e) when (ExternalFailure(e)) { failure += "." + e.GetType().Name; }
+            if (clip)
+            {
+#if UNITY_EDITOR
+                if (!Application.isPlaying) Object.DestroyImmediate(clip);
+                else
+#endif
+                Object.Destroy(clip);
+            }
+            return null;
+        }
+
+        static bool ExternalFailure(Exception e) =>
+            e is IOException || e is UnauthorizedAccessException || e is SecurityException ||
+            e is ArgumentException || e is NotSupportedException || e is UnityException;
+#endif
     }
 
 #if UNITY_STANDALONE_WIN && !UNITY_EDITOR
@@ -111,12 +228,18 @@ namespace Kvartal.DemoAudio
             if (tried) return cached ? cached : preview;
             tried = true;
 
-            string folder = LocalFolder();
+            string folder = PackagedAudio05E.LocalFolder("Kvartal05E", out string reason);
+            if (folder == null) Debug.LogWarning("KV-AUDIO 05E_LOAD stage=" + reason);
             var loaded = new List<string>();
             var fallback = new List<string>();
             for (int i = 0; i < Files.Length; i++)
             {
-                OwnedClips[i] = folder == null ? null : TryCreate(Path.Combine(folder, Files[i]), Files[i]);
+                if (folder != null)
+                {
+                    OwnedClips[i] = PackagedAudio05E.TryCreate(folder, Files[i], out reason);
+                    if (!OwnedClips[i])
+                        Debug.LogWarning("KV-AUDIO 05E_LOAD stage=" + reason + " file=" + Files[i]);
+                }
                 (OwnedClips[i] ? loaded : fallback).Add(Files[i]);
             }
 
@@ -141,65 +264,14 @@ namespace Kvartal.DemoAudio
                     string.Join(",", fallback) + "]");
                 return cached;
             }
-            catch (UnityException)
+            catch (UnityException e)
             {
+                Debug.LogWarning("KV-AUDIO 05E_LOAD stage=profile." + e.GetType().Name);
                 Cleanup();
                 Debug.LogWarning(SummaryMarker + " loaded=[] fallback=[" + string.Join(",", Files) + "]");
                 return preview;
             }
         }
-
-        static string LocalFolder()
-        {
-            try
-            {
-                string streaming = Application.streamingAssetsPath;
-                if (string.IsNullOrEmpty(streaming) || !Path.IsPathRooted(streaming)) return null;
-                var folder = new DirectoryInfo(Path.Combine(streaming, "Kvartal05E"));
-                string root = folder.Root.FullName;
-                if (root.Length != 3 || root[1] != ':' || root[2] != '\\') return null;
-                var drive = new DriveInfo(root).DriveType;
-                if (drive != DriveType.Fixed && drive != DriveType.Removable &&
-                    drive != DriveType.CDRom && drive != DriveType.Ram) return null;
-
-                for (DirectoryInfo dir = folder; dir != null; dir = dir.Parent)
-                {
-                    const FileAttributes flags = FileAttributes.Directory | FileAttributes.ReparsePoint;
-                    if ((dir.Attributes & flags) != FileAttributes.Directory) return null;
-                }
-                return folder.FullName;
-            }
-            catch (Exception e) when (ExternalFailure(e)) { return null; }
-        }
-
-        static AudioClip TryCreate(string path, string label)
-        {
-            AudioClip clip = null;
-            try
-            {
-                const FileAttributes nonFile = FileAttributes.Directory | FileAttributes.ReparsePoint;
-                if ((File.GetAttributes(path) & nonFile) != 0) return null;
-                int rate;
-                float[] samples;
-                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
-                    if (!PackagedAudio05E.TryDecode(stream, out rate, out samples))
-                        return null;
-
-                clip = AudioClip.Create("05E Packaged " + label, samples.Length, 1, rate, false);
-                if (clip && clip.SetData(samples, 0))
-                {
-                    clip.hideFlags = HideFlags.DontSave;
-                    return clip;
-                }
-            }
-            catch (Exception e) when (ExternalFailure(e)) { }
-            if (clip) Object.Destroy(clip);
-            return null;
-        }
-
-        static bool ExternalFailure(Exception e) =>
-            e is IOException || e is UnauthorizedAccessException || e is SecurityException ||
-            e is ArgumentException || e is NotSupportedException || e is UnityException;
 
         static void Cleanup()
         {
