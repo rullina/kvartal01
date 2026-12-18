@@ -153,15 +153,14 @@ namespace Kvartal.DemoPistol.Editor.Tests
         [Test]
         public void GameplayKeepsOneSimulatorAndTheOriginalColliderAcrossReset()
         {
-            var previous = SceneManager.GetActiveScene();
             var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             try
             {
-                Assert.IsTrue(SceneManager.SetActiveScene(scratch));
-                var player = new GameObject("D1 test observer").transform;
+                GameObject Create(string name) => ObjectFactory.CreateGameObject(scratch, HideFlags.None, name);
+                var player = Create("D1 test observer").transform;
                 player.position = new Vector3(-110, 50, 40);
                 var camera = player.gameObject.AddComponent<Camera>();
-                var box = new GameObject("D1 test obstacle").AddComponent<BoxCollider>();
+                var box = Create("D1 test obstacle").AddComponent<BoxCollider>();
                 box.transform.position = player.position + 2 * Vector3.forward;
                 Physics.SyncTransforms();
                 IBulletCollider Query(IBulletWorld world)
@@ -170,8 +169,8 @@ namespace Kvartal.DemoPistol.Editor.Tests
                         UnityAxes.ToCore(player.position + 3 * Vector3.forward), true, out var hit));
                     return hit.Collider;
                 }
-                var range = new GameObject("D1 isolated").AddComponent<D1Session>();
-                var game = new GameObject("D1 gameplay").AddComponent<D1Session>();
+                var range = Create("D1 isolated").AddComponent<D1Session>();
+                var game = Create("D1 gameplay").AddComponent<D1Session>();
                 var health = new PlayerHealth();
                 range.Bind(camera, player, 1);
                 Assert.IsNull(Query(range).Target);
@@ -189,7 +188,6 @@ namespace Kvartal.DemoPistol.Editor.Tests
             }
             finally
             {
-                SceneManager.SetActiveScene(previous);
                 EditorSceneManager.CloseScene(scratch, true);
             }
         }

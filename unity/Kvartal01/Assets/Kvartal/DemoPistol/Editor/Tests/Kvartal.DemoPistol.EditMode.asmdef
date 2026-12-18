@@ -4,6 +4,7 @@
   "references": ["Kvartal.DemoPistol", "Kvartal.DemoPistol.Editor", "Unity.InputSystem",
     "Kvartal.Core.Ballistics", "Kvartal.Contracts", "Kvartal.Weapons",
     "Kvartal.DemoReactions", "Kvartal.Actors.AI", "Kvartal.School.Destruction.Unity",
-    "Kvartal.School.Destruction", "Kvartal.School.Fracture"],
+    "Kvartal.School.Destruction", "Kvartal.School.Fracture",
+    "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
   "optionalUnityReferences": ["TestAssemblies"]
 }
