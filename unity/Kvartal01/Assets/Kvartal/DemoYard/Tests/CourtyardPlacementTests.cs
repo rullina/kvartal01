@@ -36,7 +36,8 @@ namespace Kvartal.DemoYard.Tests
             if (!AssetDatabase.IsValidFolder(pilot + "/Generated")) AssetDatabase.CreateFolder(pilot, "Generated");
             Invoke("BuildCourtyard", root);
             Invoke("LightCourse", root, true);
-            var first = DemoYardBuilder.Install(root);
+            var vehicle = new GameObject("Vehicle reference").transform;
+            var first = DemoYardBuilder.Install(root, vehicle);
             Assert.AreSame(first, DemoYardBuilder.Install(root));
             AssetDatabase.SaveAssets();
             saved = AssetDatabase.GenerateUniqueAssetPath(DemoYardBuilder.Path + "/Generated/Placement.unity");
@@ -78,12 +79,36 @@ namespace Kvartal.DemoYard.Tests
                 var mesh = r.GetComponent<MeshFilter>().sharedMesh;
                 Assert.NotNull(mesh, r.name);
                 Assert.AreEqual(mesh.subMeshCount, r.sharedMaterials.Length, r.name);
+                string shader = r.GetComponent<YardContact>() ? "Kvartal/DemoYard/Contact" : "Universal Render Pipeline/Lit";
                 foreach (var m in r.sharedMaterials)
-                    Assert.AreEqual("Universal Render Pipeline/Lit", m.shader.name, r.name);
+                    Assert.AreEqual(shader, m.shader.name, r.name);
             }
             var mat = course.Find("Двор").GetComponent<MeshRenderer>().sharedMaterial;
             foreach (string slot in new[] { "_BaseMap", "_BumpMap", "_DetailAlbedoMap" })
                 Assert.NotNull(mat.GetTexture(slot), slot);
+        }
+
+        [Test]
+        public void ContactIsVisualOnlyAndReferencesTheVehicleAfterReload()
+        {
+            var shade = yard.GetComponentsInChildren<YardContact>().Single();
+            Assert.AreSame(GameObject.Find("Vehicle reference").transform, shade.vehicle);
+            Assert.IsNull(shade.GetComponent<Collider>());
+            Assert.AreEqual(UnityEngine.Rendering.ShadowCastingMode.Off, shade.GetComponent<MeshRenderer>().shadowCastingMode);
+            Assert.AreEqual(2, shade.GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3);
+        }
+
+        [Test]
+        public void FrontageHasNoDetachedShadowCardsAndRowsShareOneMesh()
+        {
+            var leaves = course.Find("Фасад и деревья из демодвора/Foliage").GetComponent<MeshFilter>().sharedMesh;
+            Assert.Greater(leaves.bounds.min.z, -2.8f, "Detached leaves in front of the east wall");
+            Assert.Greater(leaves.bounds.max.y, 5f, "Canopy lost");
+            Assert.Less(leaves.bounds.min.y, .25f, "Ground cover lost");
+            var block = yard.Find("Квартал");
+            var row = block.Find("У западного дома").GetComponent<MeshFilter>().sharedMesh;
+            foreach (var label in new[] { "У стоянки", "У подъезда", "У ограды", "Между домами" })
+                Assert.AreSame(row, block.Find(label).GetComponent<MeshFilter>().sharedMesh, label);
         }
 
         [TestCase("Stop", 2.30f, 2.1f, 4.40f, 8.93f)]

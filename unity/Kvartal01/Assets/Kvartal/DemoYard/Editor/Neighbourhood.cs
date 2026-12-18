@@ -3,8 +3,7 @@ using static Kvartal.DemoYard.Editor.DemoYardBuilder;
 
 namespace Kvartal.DemoYard.Editor
 {
-    // Street elevations outside the physical retaining wall. The original east wing,
-    // its paving and thirteen VisualDemo objects stay where #144 placed them.
+    // Street elevations outside the retaining wall. Keep the original east wing and its paving.
     static class Neighbourhood
     {
         const string Balcony = "district_panel_facade_balcony_bay_v2";
@@ -17,6 +16,12 @@ namespace Kvartal.DemoYard.Editor
             Elevation(art, block, "Северный корпус", new Vector3(-1.8f, -.06f, 22.8f), 180, 8, 3, 1);
             Elevation(art, block, "Западный корпус", new Vector3(-15.8f, -.06f, -2), 90, 7, 2, 1, entranceBay: 4);
             Elevation(art, block, "Дальний дом", new Vector3(1.1f, -.06f, -21f), 0, 7, 2, 0);
+
+            // Stagger the skyline in the four sightlines between blocks. No collision beyond the wall.
+            Elevation(art, block, "За подстанцией", new Vector3(21, -.06f, 20), -135, 6, 2, 1, distant: true);
+            Elevation(art, block, "За стоянкой", new Vector3(21, -.06f, -21), -45, 5, 1, 0, distant: true);
+            Elevation(art, block, "За гаражом", new Vector3(-21, -.06f, 21), 135, 5, 1, 0, distant: true);
+            Elevation(art, block, "За навесом", new Vector3(-21, -.06f, -21), 45, 5, 2, 1, distant: true);
 
             void Prop(string id, string name, float x, float z, float yaw, float y = -.06f)
             {
@@ -31,11 +36,15 @@ namespace Kvartal.DemoYard.Editor
             Prop("yard_carpet_beater_drying_rack_v2", "Выбивалка", -10.1f, -3.9f, 87);
             Prop("district_heating_pipes_supports", "Теплотрасса", 1.21f, 15.8f, 180);
             Prop("yard_dumpster_enclosure_canopy_v2", "Хозяйственный навес", -5.22f, -15.1f, 0);
+            var fence = new YardMesh(art);
+            for (int i = 0; i < 2; i++)
+                fence.Model("district_po2_concrete_fence_bay", new Vector3(4 * i, 0, 0));
+            fence.Finish(Node(block, "Ограда подстанции", new Vector3(10.6f, -.06f, 10.35f), -90), "Плиты ПО-2");
             Planting(art, block, frontage);
         }
 
         static void Elevation(YardArt art, Transform root, string name, Vector3 pos, float yaw,
-            int bays, int levels, int variant, int entranceBay = -1)
+            int bays, int levels, int variant, int entranceBay = -1, bool distant = false)
         {
             var face = new YardMesh(art);
             float width = bays * 4.2f, height = levels * 5.6f;
@@ -51,7 +60,13 @@ namespace Kvartal.DemoYard.Editor
                         face.Box(art.Finish("window_dark_night", 0), new Vector3(u + s * .354f, 4.23f, .09f),
                             new Vector3(.647f, 1.27f, .024f));
                 }
-                else face.Model(Balcony, new Vector3(u, y * 5.6f, 0), (variant + x / 3) % 2);
+                else
+                {
+                    int style = variant + x * 7 + y * 5 + x * y;
+                    if (distant || (x + variant) % 3 == 1)
+                        PlainBay(face, art, u, y * 5.6f, style, distant);
+                    else face.Model(Balcony, new Vector3(u, y * 5.6f, 0), style);
+                }
             }
             // Close the exposed ends and roofline of the shallow modular frontage.
             float lowerStoreys = Mathf.Max(0, pos.y + .06f);
@@ -66,7 +81,29 @@ namespace Kvartal.DemoYard.Editor
                 face.Box(art.Brick, new Vector3(x, height + 1.1f, -1.75f), new Vector3(1.7f, 1.4f, .92f), 1.6f);
                 face.Box(art.Plinth, new Vector3(x, height + 1.86f, -1.75f), new Vector3(1.9f, .12f, 1.1f));
             }
-            face.Finish(Node(root, name, pos, yaw), "Панели, балконы и кровля");
+            var building = face.Finish(Node(root, name, pos, yaw), "Панели, балконы и кровля");
+            if (distant) building.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        }
+
+        static void PlainBay(YardMesh face, YardArt art, float x, float y, int style, bool distant)
+        {
+            var finish = art.Finish("concrete_panel_weathered", style);
+            face.Box(finish, new Vector3(x, y + 2.8f, -.18f), new Vector3(4.2f, 5.6f, .36f));
+            if (!distant)
+            {
+                face.Box(art.Plinth, new Vector3(x, y + 2.8f, .008f), new Vector3(4.2f, .06f, .018f));
+                face.Box(art.Steel, new Vector3(x - 1.94f, y + 2.8f, .076f), new Vector3(.085f, 5.6f, .085f));
+            }
+            for (int floor = 0; floor < 2; ++floor)
+            {
+                float h = y + 1.55f + 2.8f * floor;
+                var glass = art.Finish(floor == 0 ? "window_dark_night" : "window_lit_warm", style);
+                face.Box(art.Trim, new Vector3(x, h, .022f), new Vector3(2.42f, 1.48f, .065f));
+                for (int k = -1; k <= 1; ++k)
+                    face.Box(glass, new Vector3(x + k * .78f, h, .06f), new Vector3(.733f, 1.36f, .025f));
+                if (!distant)
+                    face.Box(art.Plinth, new Vector3(x, h - .75f, .095f), new Vector3(2.56f, .08f, .205f));
+            }
         }
 
         static void Planting(YardArt art, Transform root, Transform frontage)
@@ -75,34 +112,45 @@ namespace Kvartal.DemoYard.Editor
             var bark = frontage.Find("Bark");
             var leaves = foliage.GetComponent<MeshFilter>().sharedMesh;
             var trunks = bark.GetComponent<MeshFilter>().sharedMesh;
-            var leafMat = foliage.GetComponent<MeshRenderer>().sharedMaterial;
+            var leafMat = art.Leaves;
             var barkMat = bark.GetComponent<MeshRenderer>().sharedMaterial;
-            // Keep a whole low cluster of the original leaf cards. Ground cover outside
-            // the planters and the detached shadow cards of the visual study are excluded.
+            // The visual study has 19 free-floating shadow cards in front of the trees.
+            // Filter those on the ORIGINAL east frontage too, without touching the imported OBJ.
             float side = leaves.bounds.center.x < 0 ? -1 : 1;
+            bool Attached(Vector3 v) => v.z + .28f * side * v.x > -2.74f;
+            var original = new YardMesh(art);
+            original.Add(leaves, 0, Matrix4x4.identity, leafMat, include: Attached);
+            original.Apply(foliage.GetComponent<MeshFilter>(), foliage.GetComponent<MeshRenderer>());
+
             var shrubs = new YardMesh(art);
             for (int s = -1; s <= 1; s += 2)
             {
-                var rotation = Quaternion.Euler(0, s * 90, 0);
-                var trs = Matrix4x4.TRS(new Vector3(s * 3.5f, .14f, 4), rotation, new Vector3(1.05f, 1, .9f))
+                var rotation = Quaternion.Euler(0, s * 86, 0);
+                var trs = Matrix4x4.TRS(new Vector3(s * 3.5f, .10f, 4), rotation, new Vector3(1.22f, 1.26f, .96f))
                     * Matrix4x4.Translate(new Vector3(-side * 5.65f, 0, .23f));
                 shrubs.Add(leaves, 0, trs, leafMat, include: v => v.x * side > 4.7f && v.y > .26f && v.y < 1.6f);
             }
             shrubs.Finish(root, "Кусты в вазонах");
 
-            void Trees(string label, float x, float z, float yaw, float scale)
+            // Reuse a single mesh for all rows, with different silhouettes and spacing.
+            var trees = new YardMesh(art);
+            trees.Add(trunks, 0, Matrix4x4.identity, barkMat);
+            trees.Add(leaves, 0, Matrix4x4.identity, leafMat, include: v => v.y > 1.6f && Attached(v));
+            GameObject grove = null;
+            void Trees(string label, float x, float z, float yaw, float width, float height)
             {
-                var trees = new YardMesh(art);
-                var trs = Matrix4x4.TRS(new Vector3(x, -.06f - .20f * scale, z),
-                    Quaternion.Euler(0, yaw, 0), Vector3.one * scale);
-                trees.Add(trunks, 0, trs, barkMat);
-                trees.Add(leaves, 0, trs, leafMat, include: v => v.y > 1.6f && v.z + .28f * side * v.x > -2.74f);
-                trees.Finish(root, label);
+                var row = grove ? Object.Instantiate(grove, root, false) : trees.Finish(root, label);
+                if (!grove) grove = row;
+                row.name = label;
+                row.transform.SetLocalPositionAndRotation(new Vector3(x, -.06f - .23f * height, z),
+                    Quaternion.Euler(0, yaw, 0));
+                row.transform.localScale = new Vector3(width, height, width);
             }
-            Trees("У западного дома", -11.05f, 5.92f, 90, 1.28f);
-            Trees("Между домами", -3.41f, 18.52f, 180, 1.12f);
-            Trees("У стоянки", 5.85f, -15.5f, 2, 1.34f);
-            Trees("У подъезда", 10.55f, -6.14f, 90, 1.14f);
+            Trees("У западного дома", -11.05f, 5.92f, 84, 1.25f, 1.43f);
+            Trees("Между домами", -3.41f, 18.85f, 175, 1.10f, 1.22f);
+            Trees("У стоянки", 5.85f, -15.5f, 6, 1.29f, 1.5f);
+            Trees("У подъезда", 10.55f, -6.14f, 93, 1.06f, 1.13f);
+            Trees("У ограды", 13.46f, 15.15f, 22, 1.14f, 1.49f);
         }
     }
 }

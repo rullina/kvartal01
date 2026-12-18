@@ -12,7 +12,7 @@ namespace Kvartal.DemoYard.Editor
         static readonly int World = CollisionLayers.ToUnityLayer(CollisionLayers.World);
 
         // Call after BuildCourtyard + LightCourse, before SaveScene. All lengths in metres.
-        public static Transform Install(Transform courtyard)
+        public static Transform Install(Transform courtyard, Transform vehicle = null)
         {
             if (!courtyard || courtyard.gameObject.scene != SceneManager.GetActiveScene())
                 throw new ArgumentException("DemoYard requires the active courtyard.", nameof(courtyard));
@@ -38,10 +38,28 @@ namespace Kvartal.DemoYard.Editor
             Street(yard, art);
             Neighbourhood.Build(yard, frontage, art);
             art.Daylight(RenderSettings.sun);
+            if (vehicle) VehicleShade(yard, vehicle);
             Debug.Log($"KV-YARD INSTALL scene={courtyard.name} anchors=6 " +
                       $"worldBoxes={courtyard.GetComponentsInChildren<BoxCollider>().Length} " +
                       $"renderers={courtyard.GetComponentsInChildren<MeshRenderer>().Length}");
             return yard;
+        }
+
+        // A single transparent patch on the road. No objects or components on the car.
+        static void VehicleShade(Transform yard, Transform vehicle)
+        {
+            var shade = Node(yard, "Тень под кузовом", Vector3.zero).gameObject;
+            var quad = new Mesh
+            {
+                vertices = new[] { new Vector3(-1.5f, 0, -2.4f), new Vector3(-1.5f, 0, 2.4f),
+                                   new Vector3(1.5f, 0, 2.4f), new Vector3(1.5f, 0, -2.4f) },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 }
+            };
+            shade.AddComponent<MeshFilter>().sharedMesh = YardArt.Keep("Contact", quad);
+            var renderer = shade.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = YardArt.Keep("Contact", new Material(YardArt.Load<Shader>(Path + "/Contact.shader")));
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            shade.AddComponent<YardContact>().vehicle = vehicle;
         }
 
         internal static Transform Node(Transform parent, string name, Vector3 point, float yaw = 0)
@@ -77,6 +95,7 @@ namespace Kvartal.DemoYard.Editor
                         Tag(part, SurfaceKinds.Asphalt);
                         break;
                     case "Газон вокруг двора":
+                        part.localScale = new Vector3(78, part.localScale.y, 78);
                         art.Dress(part, art.Grass, 2.6f);
                         break;
                     case "Борт двора":
@@ -138,7 +157,11 @@ namespace Kvartal.DemoYard.Editor
             for (int sign = -1; sign <= 1; sign += 2)
                 Wall("Возврат", new Vector3(1.66f * sign, 1.52f, -1.31f),
                     new Vector3(.28f, 3.16f, .85f), art.Brick, SurfaceKinds.Brick);
-            walls.Box(art.Steel, new Vector3(0, .14f, .17f), new Vector3(3.6f, .28f, .02f));
+            walls.Box(art.Metal, new Vector3(0, .14f, .17f), new Vector3(3.6f, .28f, .02f), 1.85f);
+            walls.Box(art.Metal, new Vector3(0, 3.17f, .667f), new Vector3(3.9f, .15f, .024f), 2f);
+            walls.Box(art.Steel, new Vector3(1.59f, 1.55f, .204f), new Vector3(.076f, 3.1f, .075f));
+            for (int i = 0; i < 3; i++)
+                walls.Box(art.Metal, new Vector3(1.59f, .34f + i * 1.22f, .204f), new Vector3(.11f, .048f, .094f));
             walls.Box(art.Trim, new Vector3(0, 2.82f, .18f), new Vector3(1.98f, .10f, .04f));
             for (int i = 0; i < 8; i++)
                 walls.Box(art.Steel, new Vector3(-1.35f, 2.30f + i * .043f, .19f),

@@ -21,15 +21,18 @@ namespace Kvartal.DemoYard.Editor
                 float x = ((i + .5f) / w - .5f) * 16.8f, z = ((j + .5f) / h - .5f) * 24.8f;
                 float grain = Mathf.PerlinNoise(28 + x * 13, z * 13 + 190) - .5f;
                 float mottling = Mathf.PerlinNoise(38 + x * 1.26f, z * 1.26f + 50) - .5f;
-                float value = .5f + .18f * mottling + .13f * grain +
-                    .25f * (Mathf.PerlinNoise(.3f * x + 16, .3f * z + 9) - .5f);
+                float value = .5f + .105f * mottling + .12f * grain +
+                    .20f * (Mathf.PerlinNoise(.3f * x + 16, .3f * z + 9) - .5f);
                 float tracks = Mathf.Abs(x - .01f * Mathf.Pow(Mathf.Max(z, 0), 2) + .07f * mottling) - .74f;
                 value -= .075f * Fade(tracks, .34f) * Mathf.Clamp01((8 - z) / 3);
                 float edge = Mathf.Min(8.2f - Mathf.Abs(x), 12.2f - Mathf.Abs(z));
                 edge = Mathf.Min(edge, Box(Mathf.Abs(x) - 3.5f, z - 4, .66f, 1.075f));
                 edge = Mathf.Min(edge, Box(x + 7.3f, z - 2, .9f, 9.5f));
                 edge = Mathf.Min(edge, Box(x - 7.55f, z - 4, .16f, 1.80f));
-                edge = Mathf.Min(edge, Box(x - 5.05f, z - 7.85f, .34f, 1.34f));
+                edge = Mathf.Min(edge, Box(x - 4.83f, z - 7.18f, .35f, .65f));
+                edge = Mathf.Min(edge, Box(x - 6, z - 7.95f, .13f, .12f));
+                float bin = Box(x - 5.05f, z - 8.7f, .32f, .47f);
+                value *= 1 - .51f * Fade(Mathf.Max(bin, 0), .42f);
                 edge = Mathf.Min(edge, Box(x + 5.7f, z + 1, .20f, .55f));
                 float grit = Fade(edge + grain * .2f, .48f);
                 value *= 1 - .50f * Fade(edge, .19f) - .13f * grit;

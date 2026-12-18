@@ -44,7 +44,13 @@ namespace Kvartal.DemoYard.Editor
                         throw new InvalidOperationException($"DemoYard: {id}/{mesh.name}, missing slot {i}.");
                     string slot = materials[i].name;
                     var finish = art.Finish(slot, variant);
-                    float tile = finish == art.Brick ? 1.6f : finish == art.Cement || finish == art.Plinth ? 2.5f : 0;
+                    float tile = slot switch
+                    {
+                        "brick_parapet_weathered" => 1.6f,
+                        "concrete_panel_weathered" or "po2_concrete_slab" or "po2_diamond_facet" => 2.5f,
+                        "dumpster_green_rust" or "metal_enamel_olive" or "garage_blue_weathered" or "steel_utility_door" => 2f,
+                        _ => finish == art.Cement || finish == art.Plinth ? 2.5f : 0
+                    };
                     Add(mesh, i, matrix, finish, tile, slot);
                 }
             }
@@ -87,7 +93,14 @@ namespace Kvartal.DemoYard.Editor
             }
         }
 
-        public void Finish(Transform parent, string name)
+        public GameObject Finish(Transform parent, string name)
+        {
+            var node = DemoYardBuilder.Node(parent, name, Vector3.zero).gameObject;
+            Apply(node.AddComponent<MeshFilter>(), node.AddComponent<MeshRenderer>());
+            return node;
+        }
+
+        public void Apply(MeshFilter filter, MeshRenderer renderer)
         {
             var mesh = new Mesh { subMeshCount = slots.Count };
             if (points.Count > 65535) { mesh.indexFormat = IndexFormat.UInt32; mesh.subMeshCount = slots.Count; }
@@ -98,15 +111,14 @@ namespace Kvartal.DemoYard.Editor
             int index = 0;
             foreach (var pair in slots)
             {
-                if (pair.Value.Count == 0) throw new InvalidOperationException("DemoYard: empty mesh " + name);
+                if (pair.Value.Count == 0) throw new InvalidOperationException("DemoYard: empty mesh " + filter.name);
                 mesh.SetTriangles(pair.Value, index, false);
                 materials[index++] = pair.Key;
             }
             mesh.RecalculateBounds();
             mesh.RecalculateTangents();
-            var node = DemoYardBuilder.Node(parent, name, Vector3.zero).gameObject;
-            node.AddComponent<MeshFilter>().sharedMesh = art.SaveBatch(mesh);
-            node.AddComponent<MeshRenderer>().sharedMaterials = materials;
+            filter.sharedMesh = art.SaveBatch(mesh);
+            renderer.sharedMaterials = materials;
         }
     }
 }

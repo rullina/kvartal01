@@ -16,7 +16,7 @@ namespace Kvartal.DemoYard.Editor
         internal const string Pack = "Assets/Kvartal/Environment/Steps01_13/";
         public const float AsphaltTile = 3.5f;
         public readonly Mesh Cube;
-        public readonly Material Asphalt, Grass, Paint, Plinth;
+        public readonly Material Asphalt, Grass, Paint, Plinth, Metal, Leaves;
         public readonly Material Paving = Source("Paving"), Brick = Source("Brick"), Cement = Source("Cement"),
             Soil = Source("Soil"), Steel = Source("Steel"), Trim = Source("Trim");
         readonly Dictionary<string, Material> palette = new();
@@ -29,9 +29,15 @@ namespace Kvartal.DemoYard.Editor
             if (!AssetDatabase.IsValidFolder(Output))
                 AssetDatabase.CreateFolder(DemoYardBuilder.Path, "Generated");
             Plinth = Tint("Retaining", Cement, new Color(.59f,.62f,.60f));
-            Paint = Tint("Old paint", Cement, new Color(1.16f,1.14f,1.01f));
-            Grass = District("grass", new Color(.80f,.91f,.78f), .22f);
-            Asphalt = District("asphalt", new Color(.98f,1f,1.02f), .73f);
+            Paint = Tint("Old paint", Cement, new Color(1.04f,1.01f,.88f));
+            Leaves = Tint("Greenery", Source("Foliage"), new Color(.72f,.76f,.63f));
+            Leaves.SetFloat("_Cutoff", .33f);
+            EditorUtility.SetDirty(Leaves);
+            Grass = District("grass", new Color(.73f,.78f,.68f), .22f);
+            Metal = District("metal", new Color(.67f,.72f,.74f), .58f);
+            Metal.SetFloat("_Metallic", .39f);
+            EditorUtility.SetDirty(Metal);
+            Asphalt = District("asphalt", new Color(.92f,.95f,.97f), .69f);
             Asphalt.SetTexture("_DetailAlbedoMap", RoadWear.Bake());
             Asphalt.SetTextureScale("_DetailAlbedoMap", new Vector2(AsphaltTile / 16.8f, AsphaltTile / 24.8f));
             Asphalt.SetTextureOffset("_DetailAlbedoMap", new Vector2(.5f,.5f));
@@ -103,7 +109,7 @@ namespace Kvartal.DemoYard.Editor
             mat.SetTexture("_BaseMap", Keep(name + "_color", data));
             mat.SetTexture("_BumpMap", Load<Texture2D>(normal));
             mat.SetFloat("_Smoothness", smooth);
-            mat.SetFloat("_BumpScale", name == "grass" ? .75f : 1f);
+            mat.SetFloat("_BumpScale", name == "grass" ? .75f : name == "metal" ? .48f : 1f);
             mat.SetColor("_BaseColor", color);
             return Keep(name, mat);
         }
@@ -131,11 +137,15 @@ namespace Kvartal.DemoYard.Editor
         {
             switch (slot)
             {
-                case "window_lit_warm": return Tint("Curtains", Source("Glass"), new Color(.42f,.42f,.37f));
-                case "window_dark_night": return Source("Glass");
+                case "window_lit_warm": return variant % 3 == 0 ? Source("Glass")
+                    : Tint("Curtains", Source("Glass"), new Color(.44f,.415f,.35f));
+                case "window_dark_night": return variant % 4 < 2 ? Source("Glass")
+                    : Tint("Blinds", Source("Glass"), new Color(.37f,.43f,.45f));
                 case "concrete_panel_weathered":
-                    return variant == 0 ? Cement : Tint("Warm panels", Cement, new Color(.91f,.82f,.70f));
+                    return variant % 2 == 0 ? Cement : Tint("Warm panels", Cement, new Color(.91f,.82f,.70f));
                 case "brick_parapet_weathered": return Brick;
+                case "po2_concrete_slab": return Cement;
+                case "po2_diamond_facet": return Tint("Cast concrete", Cement, new Color(.77f,.76f,.72f));
                 case "concrete_fbs_block": case "concrete_stair_grey": case "sidewalk_concrete": return Cement;
                 case "curb_concrete_worn": case "panel_seam_grey": return Plinth;
                 case "paint_white_worn": case "sodium_lamp_amber": return Trim;
@@ -153,11 +163,16 @@ namespace Kvartal.DemoYard.Editor
                 case "wood_trim_dark": return Tint("Oxide", Steel, new Color(.40f,.23f,.16f));
                 case "rubber_black": case "hazard_black": case "steel_hatch_dark":
                     return Tint("Charcoal", Steel, new Color(.12f,.13f,.14f));
-                case "dumpster_green_rust": case "metal_enamel_olive": case "rack_paint_teal":
+                case "dumpster_green_rust": case "metal_enamel_olive":
+                    return Tint("Aged enamel", Metal, new Color(.46f,.77f,.61f));
+                case "rack_paint_teal":
                     return Tint("Enamel", Steel, new Color(.18f,.38f,.31f));
-                case "bus_shelter_blue": case "garage_blue_weathered": case "steel_utility_door":
-                    return variant == 0 ? Tint("Petrol", Steel, new Color(.22f,.38f,.46f))
-                        : Tint("Sage", Steel, new Color(.37f,.46f,.42f));
+                case "garage_blue_weathered": case "steel_utility_door":
+                    return Tint("Blue doors", Metal, new Color(.45f,.68f,.83f));
+                case "bus_shelter_blue":
+                    return variant % 3 == 0 ? Tint("Petrol", Steel, new Color(.22f,.38f,.46f))
+                        : variant % 3 == 1 ? Tint("Sage", Steel, new Color(.37f,.46f,.42f))
+                        : Tint("Ochre", Steel, new Color(.58f,.47f,.36f));
                 case "metal_steel_raw": case "metal_aluminum_frame": case "galvanized_steel_gutter":
                 case "corrugated_zinc": case "pipe_insulation_zinc":
                     return Tint("Zinc", Steel, new Color(.52f,.56f,.56f));
@@ -173,16 +188,17 @@ namespace Kvartal.DemoYard.Editor
             RenderSettings.skybox = Keep("Daylight", sky);
             RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom;
             RenderSettings.customReflectionTexture = hdri;
-            RenderSettings.reflectionIntensity = .46f;
+            RenderSettings.reflectionIntensity = .37f;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(.64f, .73f, .83f);
-            RenderSettings.ambientEquatorColor = new Color(.48f, .53f, .58f);
-            RenderSettings.ambientGroundColor = new Color(.39f, .34f, .29f);
-            sun.color = new Color(1f, .957f, .894f);
-            sun.intensity = 1.75f;
-            sun.transform.localRotation = Quaternion.Euler(43f, -46f, 0);
+            RenderSettings.ambientSkyColor = new Color(.61f, .71f, .82f);
+            RenderSettings.ambientEquatorColor = new Color(.48f, .52f, .58f);
+            RenderSettings.ambientGroundColor = new Color(.37f, .33f, .30f);
+            // Side light across the driver's door and the east wall, away from the windscreen.
+            sun.color = new Color(1f, .94f, .855f);
+            sun.intensity = 1.65f;
+            sun.transform.localRotation = Quaternion.Euler(47f, 36.5f, 0);
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .88f;
+            sun.shadowStrength = .94f;
             sun.shadowNormalBias = .25f;
             sun.shadowBias = .22f;
         }
