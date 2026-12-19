@@ -30,14 +30,15 @@ namespace Kvartal.DemoYard.Editor
             Add(art.Cube, 0, Matrix4x4.TRS(center, Quaternion.identity, size), mat, metres);
         }
 
-        public void Model(string id, Vector3 position, int variant = 0)
+        public void Model(string id, Vector3 position, int variant = 0, Func<Vector3, bool> include = null)
         {
             var source = YardArt.Load<GameObject>($"{YardArt.Pack}assets/{id}/{id}.obj");
             foreach (var filter in source.GetComponentsInChildren<MeshFilter>())
             {
                 var mesh = filter.sharedMesh;
                 var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
-                var matrix = Matrix4x4.Translate(position) * filter.transform.localToWorldMatrix;
+                var sourceMatrix = filter.transform.localToWorldMatrix;
+                var matrix = Matrix4x4.Translate(position) * sourceMatrix;
                 for (int i = 0; i < mesh.subMeshCount; ++i)
                 {
                     if (i >= materials.Length || !materials[i])
@@ -51,7 +52,8 @@ namespace Kvartal.DemoYard.Editor
                         "dumpster_green_rust" or "metal_enamel_olive" or "garage_blue_weathered" or "steel_utility_door" => 2f,
                         _ => finish == art.Cement || finish == art.Plinth ? 2.5f : 0
                     };
-                    Add(mesh, i, matrix, finish, tile, slot);
+                    Add(mesh, i, matrix, finish, tile, slot,
+                        include == null ? null : point => include(sourceMatrix.MultiplyPoint3x4(point)));
                 }
             }
         }
@@ -64,12 +66,13 @@ namespace Kvartal.DemoYard.Editor
             int[] triangles = source.GetTriangles(index);
             var transformNormals = local.inverse.transpose;
             bool reflected = local.determinant < 0;
-            if (!slots.TryGetValue(material, out var dst)) slots[material] = dst = new List<int>();
+            slots.TryGetValue(material, out var dst);
             // Use an index remap per submesh. A vertex may belong to distinct UV projections.
             var remap = new int[v.Length];
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 if (include != null && !include((v[triangles[t]] + v[triangles[t+1]] + v[triangles[t+2]]) / 3f)) continue;
+                if (dst == null) slots[material] = dst = new List<int>();
                 for (int j = t; j < t + 3; ++j)
                 {
                     int k = triangles[reflected ? 2 * t + 2 - j : j];
@@ -102,6 +105,7 @@ namespace Kvartal.DemoYard.Editor
 
         public void Apply(MeshFilter filter, MeshRenderer renderer)
         {
+            if (slots.Count == 0) throw new InvalidOperationException("DemoYard: empty mesh " + filter.name);
             var mesh = new Mesh { subMeshCount = slots.Count };
             if (points.Count > 65535) { mesh.indexFormat = IndexFormat.UInt32; mesh.subMeshCount = slots.Count; }
             mesh.SetVertices(points);

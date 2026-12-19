@@ -95,7 +95,12 @@ namespace Kvartal.DemoYard.Tests
             Assert.AreEqual(3, room.Find("Тестовые персонажи").childCount);
             Assert.NotNull(room.Find("Подвижный ящик").GetComponent<Rigidbody>());
             // The western sidewalk is one step high; use a cast at its deck height.
-            Walk(new Vector3(-6.0f, .14f, -5), new Vector3(-11.2f, .14f, -5));
+            Walk(new Vector3(-6.0f, .14f, -5), new Vector3(-13.85f, .14f, -5));
+            Transform door = room.Find("Дверь 203");
+            Assert.NotNull(door.Find("Коробка и табличка").GetComponent<MeshFilter>().sharedMesh);
+            Assert.NotNull(door.Find("Открытое полотно").GetComponent<MeshFilter>().sharedMesh);
+            Assert.IsTrue(Physics.Linecast(new Vector3(-12, 1.2f, -3.5f),
+                new Vector3(-13, 1.2f, -3.5f), Mask), "The sides of the passage must stay solid.");
             Assert.IsFalse(Physics.BoxCast(new Vector3(0, .86f, -9), new Vector3(.79f, .58f, 1.77f),
                 Vector3.back, Quaternion.identity, 13, Mask));
             Assert.IsTrue(Physics.Raycast(new Vector3(0, .1f, -23), Vector3.down, out var road, .25f, Mask));

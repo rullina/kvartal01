@@ -110,19 +110,27 @@ namespace Kvartal.DemoYard.Editor
             }
             BuildBox(school, "Перемычка входа", new Vector3(3.4f, 2.6f, 0),
                 new Vector3(.2f, .8f, 1.8f), art.Cement, SurfaceKinds.Concrete);
+            const float partition = .48f;
+            for (int side = -1; side <= 1; side += 2)
+                BuildBox(school, "Стена между коридором и кабинетом", new Vector3(partition, 1.5f, side * 1.86f),
+                    new Vector3(.16f, 3f, 1.70f), art.Paint, SurfaceKinds.Concrete);
+            BuildBox(school, "Стена над дверью кабинета", new Vector3(partition, 2.69f, 0),
+                new Vector3(.16f, .62f, 2.02f), art.Paint, SurfaceKinds.Concrete);
             surfaces.Finish(school, "Стены и пол");
 
+            AddClassroomDoor(school, art, partition);
             var figures = Node(school, "Тестовые персонажи", Vector3.zero);
-            Node(figures, "У двери", new Vector3(-1.6f, 0, -1.5f), 55);
-            Node(figures, "У стены", new Vector3(-2.2f, 0, 1.3f), 120);
-            Node(figures, "В помещении", new Vector3(.6f, 0, 1.55f), 200);
+            Node(figures, "У парты", new Vector3(-2.1f, 0, -1.5f), 55);
+            Node(figures, "На проходе", new Vector3(-2.75f, 0, 2.18f), 90);
+            Node(figures, "В коридоре", new Vector3(1.28f, 0, 1.75f), 200);
+            Node(school, "Конец прохода", new Vector3(-.28f, 0, 2.18f));
 
             var fixtures = new YardMesh(art);
-            var furniture = new Vector3(-.2f, 0, -1.6f);
+            var furniture = new Vector3(-.8f, 0, -1.72f);
             fixtures.Model("room203_school_desk_chair_set_v2", furniture);
             fixtures.Finish(school, "Стол и стул");
-            Solid(school, "Коллизия стола", furniture + new Vector3(0, .38f, 0),
-                new Vector3(1.05f, .76f, .62f), SurfaceKinds.Wood);
+            Solid(school, "Коллизия мебели", furniture + Vector3.up * .415f,
+                new Vector3(1.43f, .83f, 1.22f), SurfaceKinds.Wood);
             var boxArt = new YardMesh(art);
             // The controller can step up 0.30 m plus its skin width. Leave a
             // side contact for pushing the prop while keeping the aisle open.
@@ -134,11 +142,16 @@ namespace Kvartal.DemoYard.Editor
             box.AddComponent<BoxCollider>().size = boxSize;
             box.AddComponent<Rigidbody>().mass = 4;
             Tag(box.transform, SurfaceKinds.Wood);
-            var light = Node(school, "Свет помещения", new Vector3(0, 2.65f, 0)).gameObject.AddComponent<Light>();
+            var light = Node(school, "Свет кабинета", new Vector3(-1.5f, 2.65f, 0)).gameObject.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, .94f, .83f);
             light.intensity = 5f;
-            light.range = 9f;
+            light.range = 5.5f;
+            var corridorLight = Node(school, "Свет коридора", new Vector3(2, 2.65f, 0)).gameObject.AddComponent<Light>();
+            corridorLight.type = LightType.Point;
+            corridorLight.color = new Color(.85f, .93f, 1f);
+            corridorLight.intensity = 3f;
+            corridorLight.range = 4.2f;
 
             var access = new YardMesh(art);
             access.Box(art.Paving, new Vector3(-8.8f, -.1f, -5), new Vector3(2.4f, .2f, 2.4f));
@@ -150,6 +163,31 @@ namespace Kvartal.DemoYard.Editor
             Solid(yard, "Выезд", new Vector3(0, -.1f, -20.3f), new Vector3(5, .2f, 16), SurfaceKinds.Asphalt);
             Solid(yard, "Площадка для разворота", new Vector3(0, -.1f, -31.3f), new Vector3(11, .2f, 6), SurfaceKinds.Asphalt);
             Solid(yard, "Борт площадки", new Vector3(0, .28f, -34.2f), new Vector3(11, .56f, .22f), SurfaceKinds.Concrete);
+        }
+
+        static void AddClassroomDoor(Transform school, YardArt art, float partition)
+        {
+            Transform door = Node(school, "Дверь 203", new Vector3(partition, 0, 0), 90);
+            door.localScale = new Vector3(1.55f, 1f, 1f);
+            var frame = new YardMesh(art);
+            // The block includes its original closed leaf. Keep the jambs, plaque and threshold.
+            frame.Model("corridor2f_door_block_203", Vector3.zero,
+                include: point => Mathf.Abs(point.x) >= .618f || point.y >= 2.337f || point.y < .019f);
+            frame.Finish(door, "Коробка и табличка");
+            for (int side = -1; side <= 1; side += 2)
+                Solid(door, "Косяк", new Vector3(side * .65f, 1.19f, 0),
+                    new Vector3(.06f, 2.38f, .26f), SurfaceKinds.Wood);
+            Solid(door, "Верх коробки", new Vector3(0, 2.37f, 0),
+                new Vector3(1.36f, .06f, .26f), SurfaceKinds.Wood);
+
+            var leaf = new YardMesh(art);
+            leaf.Model("corridor2f_door_leaf_pivot0_v2", Vector3.zero);
+            GameObject panel = leaf.Finish(door, "Открытое полотно");
+            float direction = Mathf.Sign(panel.GetComponent<MeshFilter>().sharedMesh.bounds.center.x);
+            panel.transform.SetLocalPositionAndRotation(new Vector3(-direction * .615f, 0, .095f),
+                Quaternion.Euler(0, direction * 90f, 0));
+            Solid(panel.transform, "Створка", new Vector3(direction * .615f, 1.178f, 0),
+                new Vector3(1.22f, 2.31f, .055f), SurfaceKinds.Wood);
         }
 
         static void FinishBase(Transform root, YardArt art)

@@ -61,6 +61,7 @@ namespace Kvartal.Actors.Navigation
 
         public void TakeCover(Vec3 position) => Move(position, RunSpeed);
         public void RunTo(Vec3 position) => Move(position, Fleeing ? SprintSpeed : RunSpeed);
+        public void WalkTo(Vec3 position, float speed) => Move(position, speed);
 
         void Move(Vec3 position, float speed)
         {
