@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      SOURCE_SHA: 494b0c4ec17a16d65d54eeccfc586e2d04c6352f
+      SOURCE_SHA: bfb518a088faa8ace6e5db884ba26142d62d964a
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: 494b0c4ec17a16d65d54eeccfc586e2d04c6352f
+          ref: bfb518a088faa8ace6e5db884ba26142d62d964a
           path: source
           persist-credentials: false
           lfs: true
@@ -68,6 +68,7 @@ jobs:
           pactl set-default-sink kvartal_i24
           player="$GITHUB_WORKSPACE/source/unity/Kvartal01/Build/Win64"
           grep -F "sha=$SOURCE_SHA" "$player/build.txt"
+          test -s "$player/Kvartal01_Data/StreamingAssets/KvartalPauseFont-OFL.txt"
           export I24_PLAYER="$player/Kvartal01.exe"
           export I24_CHECK="$GITHUB_WORKSPACE/verification/tools/unity-demo/check_i24_win64_wine.py"
           result=0
