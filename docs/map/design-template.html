@@ -95,7 +95,8 @@ const KIND={owner:"Правило владельца",deferred:"Владелец
 const APPROACH={reuse:"Переиспользовать контент",native:"Реализовать нативно",review:"Сначала согласовать"};
 const ORIGINS={evidence:"След в исходниках",owner:"От владельца","owner+evidence":"Владелец + код",draft:"Твоя новая запись"};
 const PRIO=["P0","P1","P2","P3"],STATUS={pending:"Не просмотрено",keep:"Оставить",later:"Отложить",drop:"Убрать"};
-const ALLOWED=new Set(Object.keys(SECTIONS)),KEY="kvartal-zamysel-review-v2";
+const ALLOWED=new Set(Object.keys(SECTIONS)),KEY="kvartal-zamysel-review-v3";
+const BACKUP_FORMAT="kvartal-zamysel-v3";
 const $=s=>root.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ico=name=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-'+esc(name)+'"/></svg>';
 const hex=(name)=>'<svg class="hex" viewBox="0 0 64 64" aria-hidden="true"><path class="body" d="M32 7 54 19.5v25L32 57 10 44.5v-25Z"/><g class="glyph" transform="translate(20 20)"><use href="#i-'+esc(name)+'" width="24" height="24"/></g></svg>';
@@ -103,20 +104,63 @@ const groupIcon=g=>/мир|обстанов/i.test(g)?"world":/автом|маш
 const idIcon={"I-01":"world","I-02":"wall","I-03":"car","I-04":"eye","I-05":"person","I-06":"car","I-07":"wall","I-08":"glass","I-09":"physics","I-10":"check","I-11":"target","I-12":"target","I-13":"person","I-14":"target","I-15":"physics","I-16":"physics","I-17":"car","I-18":"flame","I-19":"door","I-20":"sound","I-21":"person","I-22":"reference","I-23":"sound","I-24":"save","I-25":"search","I-26":"person"};
 const original=Object.entries(SECTIONS).flatMap(([type])=>DATA[type].map(item=>({...item,type})));
 let state={overrides:{},drafts:[]},storageOK=true;
-function validReview(o){return o&&typeof o==="object"&&Object.hasOwn(STATUS,o.decision)&&(!o.priority||PRIO.includes(o.priority))&&typeof (o.note??"")==="string"}
+const baseReview=i=>({decision:i.decision||"pending",priority:i.priority,note:i.owner_note||""});
+function changedReview(item,value,keepCatalogueValues=false){
+ const changes={},base=baseReview(item);
+ if(!value||typeof value!=="object")return changes;
+ if(typeof value.decision==="string"&&Object.hasOwn(STATUS,value.decision)&&(keepCatalogueValues||value.decision!==base.decision))changes.decision=value.decision;
+ if(base.priority&&PRIO.includes(value.priority)&&(keepCatalogueValues||value.priority!==base.priority))changes.priority=value.priority;
+ if(typeof value.note==="string"){
+  const note=value.note.slice(0,4000);
+  if(keepCatalogueValues||note.trim()!==base.note.trim())changes.note=note;
+ }
+ return changes;
+}
 function validDraft(o){return o&&typeof o.id==="string"&&/^N-[a-z0-9-]+$/.test(o.id)&&ALLOWED.has(o.type)&&typeof o.title==="string"&&o.title.trim()&&typeof o.intent==="string"&&typeof o.group==="string"&&(!o.priority||PRIO.includes(o.priority))}
-function sanitize(raw){let drafts=Array.isArray(raw?.drafts)?raw.drafts.filter(validDraft).map(d=>({id:d.id,type:d.type,title:d.title.slice(0,120),intent:d.intent.slice(0,4000),group:d.group.slice(0,100),priority:d.priority,extra:String(d.extra??"").slice(0,2000),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Локальная запись владельца",url:null}]})):[];drafts=[...new Map(drafts.map(d=>[d.id,d])).values()];const ids=new Set([...original,...drafts].map(i=>i.id));let overrides={};for(const [id,r] of Object.entries(raw?.overrides??{})){if(ids.has(id)&&validReview(r))overrides[id]={decision:r.decision,priority:r.priority,note:String(r.note??"").slice(0,4000)}}return{overrides,drafts}}
-try{const old=localStorage.getItem(KEY);if(old){state=sanitize(JSON.parse(old))}else{const legacy=JSON.parse(localStorage.getItem("kvartal01-ideas-v1")||"{}");for(const i of original.filter(i=>i.type==="ideas")){const r=legacy[i.id];if(r&&Object.hasOwn(STATUS,r.decision)&&PRIO.includes(r.priority)&&(r.decision!==i.decision||r.priority!==i.priority||r.comment))state.overrides[i.id]={decision:r.decision,priority:r.priority,note:String(r.comment??"")}}}}catch{storageOK=false}
+function sanitize(raw,keepCatalogueValues=false){
+ let drafts=Array.isArray(raw?.drafts)?raw.drafts.filter(validDraft).map(d=>({id:d.id,type:d.type,title:d.title.slice(0,120),intent:d.intent.slice(0,4000),group:d.group.slice(0,100),priority:d.priority,extra:String(d.extra??"").slice(0,2000),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Локальная запись владельца",url:null}]})):[];
+ drafts=[...new Map(drafts.map(d=>[d.id,d])).values()];
+ const items=new Map([...original,...drafts].map(i=>[i.id,i])),overrides={};
+ for(const [id,value] of Object.entries(raw?.overrides??{})){
+  const item=items.get(id);
+  if(!item)continue;
+  const changes=changedReview(item,value,keepCatalogueValues);
+  if(Object.keys(changes).length)overrides[id]=changes;
+ }
+ return {overrides,drafts};
+}
+try{
+ const saved=localStorage.getItem(KEY)??localStorage.getItem("kvartal-zamysel-review-v2");
+ if(saved!==null)state=sanitize(JSON.parse(saved));
+ else{
+  const legacy=JSON.parse(localStorage.getItem("kvartal01-ideas-v1")||"{}"),overrides={};
+  for(const item of original.filter(i=>i.type==="ideas")){
+   const review=legacy[item.id];
+   if(review&&typeof review.decision==="string"&&Object.hasOwn(STATUS,review.decision)&&PRIO.includes(review.priority)){
+    overrides[item.id]={decision:review.decision,priority:review.priority,note:String(review.comment??"")};
+   }
+  }
+  state=sanitize({overrides});
+ }
+}catch{storageOK=false}
 const all=()=>[...original,...state.drafts];
-const status=i=>({...{decision:i.decision||"pending",priority:i.priority,note:i.owner_note||""},...state.overrides[i.id]});
-const isChanged=i=>{const s=status(i);return i.id.startsWith("N-")||s.decision!==(i.decision||"pending")||s.priority!==i.priority||s.note.trim()!==(i.owner_note||"").trim()};
+const status=i=>({...baseReview(i),...state.overrides[i.id]});
+const isChanged=i=>i.id.startsWith("N-")||Object.hasOwn(state.overrides,i.id);
 let section="ideas",group="",q="",priority="",decision="",kind="";const expanded=new Set(),notesOpen=new Set();let timer;
 let shortcutPriority="";
 function toast(message){$("#toast").textContent=message;$("#toast").hidden=false;clearTimeout(timer);timer=setTimeout(()=>$("#toast").hidden=true,3300)}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch{storageOK=false}$("#save-status").textContent=storageOK?"Сохранено в этом браузере":"Хранилище недоступно · экспортируй";updateCounts()}
-function setReview(id,patch){const item=all().find(i=>i.id===id);if(!item)return;state.overrides[id]={...status(item),...patch};if(!isChanged(item))delete state.overrides[id];persist()}
+function setReview(id,patch){
+ const item=all().find(i=>i.id===id);
+ if(!item)return;
+ const changes=changedReview(item,{...state.overrides[id],...patch});
+ if(Object.keys(changes).length)state.overrides[id]=changes;
+ else delete state.overrides[id];
+ persist();
+}
 function updateCounts(){
- const items=all(),counts={keep:0,later:0,drop:0,pending:0},priorities=Object.fromEntries(PRIO.map(p=>[p,0]));
+ const items=all(),counts={keep:0,later:0,drop:0,pending:0};
+ const priorities=Object.fromEntries(PRIO.map(value=>[value,0]));
  for(const item of items){
   const review=status(item);
   counts[review.decision]++;
@@ -141,8 +185,6 @@ root.host.addEventListener("design-open",({detail})=>{
  if(!detail&&!shortcutPriority)return;
  shortcutPriority=detail;
  switchSection("ideas",detail);
- if(detail&&matchMedia("(max-width:840px)").matches)$("#panel").scrollIntoView();
- else root.host.scrollTop=0;
 });
 function groups(){const current=all().filter(i=>i.type===section),counts=new Map();current.forEach(i=>counts.set(i.group,(counts.get(i.group)||0)+1));
  $("#groups").innerHTML=[["",current.length],...counts.entries()].map(([g,n])=>'<button class="groupbtn '+(g===group?"active":"")+'" type="button" data-group="'+esc(g)+'">'+ico(g?groupIcon(g):"list")+'<span>'+esc(g||"Все направления")+'</span><span class="count">'+n+'</span></button>').join("")}
@@ -160,7 +202,7 @@ function card(i){const s=status(i),icon=i.type==="ideas"?(idIcon[i.id]||groupIco
  const sub=i.type==="ideas"?(APPROACH[i.approach]||"Новая идея")+" · "+(ORIGINS[i.origin]||"Твоя запись"):i.type==="constraints"?(KIND[i.kind]||"Новая запись"):i.type==="references"?"Ориентир, не копирование":"Пожелание владельца";
  const p=s.priority?'<select class="priority-select" data-priority aria-label="Приоритет '+esc(i.id)+'">'+PRIO.map(k=>'<option '+(k===s.priority?"selected":"")+'>'+k+'</option>').join("")+'</select>':"";
  const compare=i.type==="references"&&(i.take||i.avoid)?'<div class="pair"><div><strong>Берём</strong>'+esc(i.take)+'</div><div><strong>Не переносим</strong>'+esc(i.avoid)+'</div></div>':"";
- return '<article class="card" data-id="'+esc(i.id)+'" data-type="'+i.type+'" data-priority="'+esc(s.priority||"")+'" data-kind="'+esc(i.kind||"")+'" data-decision="'+s.decision+'"><div class="card-top">'+hex(icon)+'<div><div class="meta"><span class="meta-id">'+esc(i.id)+'</span><span>·</span><span>'+esc(i.group)+'</span></div><h3>'+esc(i.title)+'</h3></div>'+p+'</div><div class="subline">'+esc(sub)+'</div><p class="intent">'+esc(i.intent)+'</p>'+compare+'<details class="details" '+(expanded.has(i.id)?"open":"")+'><summary>'+ (i.type==="constraints"?"Что меняем · источник":i.type==="references"?"Оценка · источник":i.type==="wishes"?"Связанные идеи · источник":"Как перенесём · проверка · источник")+'</summary><div class="detailbody">'+details(i)+'</div></details><div class="decisionbar" aria-label="Решение '+esc(i.id)+'">'+["keep","later","drop","pending"].map(k=>'<button type="button" data-pick="'+k+'" class="'+(k===s.decision?"chosen":"")+'" aria-pressed="'+(k===s.decision)+'" '+(k==="pending"?'aria-label="Сбросить решение" title="Сбросить решение"':"")+'>'+labels(i.type)[k]+'</button>').join("")+'</div><div class="tail"><span data-state>'+decisionLabel(i.type,s.decision)+'</span><button class="textbtn" type="button" data-note-toggle>'+((s.note||notesOpen.has(i.id))?"Заметка":"＋ Заметка")+'</button></div><textarea class="note" data-note aria-label="Заметка '+esc(i.id)+'" placeholder="Своими словами: что поменять?" '+((s.note||notesOpen.has(i.id))?"":"hidden")+ '>'+esc(s.note)+'</textarea>'+(i.id.startsWith("N-")?'<button type="button" class="textbtn" data-remove style="margin-top:6px">Удалить локальную запись</button>':"")+'</article>'}
+ return '<article class="card" data-id="'+esc(i.id)+'" data-type="'+i.type+'" data-priority="'+esc(s.priority||"")+'" data-kind="'+esc(i.kind||"")+'" data-decision="'+s.decision+'"><div class="card-top">'+hex(icon)+'<div><div class="meta"><span class="meta-id">'+esc(i.id)+'</span><span>·</span><span>'+esc(i.group)+'</span></div><h3>'+esc(i.title)+'</h3></div>'+p+'</div><div class="subline">'+esc(sub)+'</div><p class="intent">'+esc(i.intent)+'</p>'+compare+'<details class="details" '+(expanded.has(i.id)?"open":"")+'><summary>'+ (i.type==="constraints"?"Что меняем · источник":i.type==="references"?"Оценка · источник":i.type==="wishes"?"Связанные идеи · источник":"Как перенесём · проверка · источник")+'</summary><div class="detailbody">'+details(i)+'</div></details><div class="decisionbar" aria-label="Решение '+esc(i.id)+'">'+["keep","later","drop","pending"].map(k=>'<button type="button" data-pick="'+k+'" class="'+(k===s.decision?"chosen":"")+'" aria-pressed="'+(k===s.decision)+'" '+(k==="pending"?'aria-label="Сбросить решение" title="Сбросить решение"':"")+'>'+labels(i.type)[k]+'</button>').join("")+'</div><div class="tail"><span data-state>'+decisionLabel(i.type,s.decision)+'</span><button class="textbtn" type="button" data-note-toggle>'+((s.note||notesOpen.has(i.id))?"Заметка":"＋ Заметка")+'</button></div><textarea class="note" data-note maxlength="4000" aria-label="Заметка '+esc(i.id)+'" placeholder="Своими словами: что поменять?" '+((s.note||notesOpen.has(i.id))?"":"hidden")+ '>'+esc(s.note)+'</textarea>'+(i.id.startsWith("N-")?'<button type="button" class="textbtn" data-remove style="margin-top:6px">Удалить локальную запись</button>':"")+'</article>'}
 function render(){const c=SECTIONS[section];$("#heading").textContent=c.title;$("#description").textContent=c.description;$("#priority").hidden=!(section==="ideas"||section==="wishes");$("#kind").hidden=section!=="constraints";
  if(section==="constraints"){$("#kind").innerHTML='<option value="">Все типы</option>'+Object.entries(KIND).map(([k,v])=>'<option value="'+k+'" '+(kind===k?"selected":"")+'>'+v+'</option>').join("")}
  groups();const current=all().filter(i=>i.type===section);const found=current.filter(i=>{const s=status(i);return(!group||i.group===group)&&(!priority||s.priority===priority)&&(!decision||s.decision===decision)&&(!kind||i.kind===kind)&&(!q||[i.title,i.intent,i.group,i.id,i.proposal,i.take,i.avoid,i.negative,s.note,...(i.sources||[]).map(s=>s.label)].filter(Boolean).join(" ").toLowerCase().includes(q))});found.sort((a,b)=>(PRIO.indexOf(status(a).priority)-PRIO.indexOf(status(b).priority))||original.indexOf(a)-original.indexOf(b)||a.id.localeCompare(b.id));
@@ -169,7 +211,11 @@ function refreshCard(el,i){const s=status(i);el.dataset.decision=s.decision;el.d
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)switchSection(b.dataset.tab)});
 $("#tabs").addEventListener("keydown",e=>{const keys=["ArrowLeft","ArrowRight","Home","End"];if(!keys.includes(e.key))return;e.preventDefault();const types=Object.keys(SECTIONS);let ix=types.indexOf(section);ix=e.key==="Home"?0:e.key==="End"?types.length-1:(ix+(e.key==="ArrowLeft"?-1:1)+types.length)%types.length;switchSection(types[ix]);$("#tab-"+types[ix]).focus()});
 $("#groups").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b){group=b.dataset.group;render()}});
-$("#search").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();render()});$("#priority").addEventListener("change",e=>{priority=e.target.value;syncShortcut();render()});$("#decision").addEventListener("change",e=>{decision=e.target.value;render()});$("#kind").addEventListener("change",e=>{kind=e.target.value;render()});$("#clear").onclick=()=>{resetFilters();syncShortcut();render()};
+$("#search").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();render()});
+$("#priority").addEventListener("change",e=>{priority=e.target.value;syncShortcut();render()});
+$("#decision").addEventListener("change",e=>{decision=e.target.value;render()});
+$("#kind").addEventListener("change",e=>{kind=e.target.value;render()});
+$("#clear").onclick=()=>{resetFilters();syncShortcut();render()};
 $("#cards").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;const i=all().find(x=>x.id===el.dataset.id);const b=e.target.closest("[data-pick]");if(b){setReview(i.id,{decision:b.dataset.pick});if(decision&&decision!==b.dataset.pick)render();else refreshCard(el,i);return}if(e.target.closest("[data-note-toggle]")){const n=el.querySelector("[data-note]");n.hidden=!n.hidden;if(n.hidden)notesOpen.delete(i.id);else{notesOpen.add(i.id);n.focus()}}if(e.target.closest("[data-remove]")&&i.id.startsWith("N-")&&confirm("Удалить только эту локальную запись?")){state.drafts=state.drafts.filter(d=>d.id!==i.id);delete state.overrides[i.id];persist();render()}});
 $("#cards").addEventListener("change",e=>{const el=e.target.closest(".card");if(el&&e.target.matches("[data-priority]")){setReview(el.dataset.id,{priority:e.target.value});if(priority&&priority!==e.target.value)render();else refreshCard(el,all().find(i=>i.id===el.dataset.id))}});
 $("#cards").addEventListener("input",e=>{if(e.target.matches("[data-note]")){const el=e.target.closest(".card");setReview(el.dataset.id,{note:e.target.value})}});
@@ -181,14 +227,32 @@ $("#add-form").onsubmit=e=>{e.preventDefault();const type=$("#add-type").value,t
  let id="N-"+Date.now().toString(36);while(all().some(i=>i.id===id))id+="-x";
  let item={id,type,title,intent,group:$("#add-group").value.trim()||"Новое",extra:$("#add-extra").value.trim(),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Локальная запись владельца",url:null}]};if(type==="ideas"||type==="wishes")item.priority=$("#add-priority").value;state.drafts.push(item);persist();$("#add-dialog").close();switchSection(type);toast("Запись добавлена")};
 root.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$("#"+b.dataset.close).close());
-function exportText(){const items=all().filter(isChanged);let lines=["Квартал 01 — Замысел: мои решения", "Внести эти изменения в каталог проекта. Не считать прочие пункты отклонёнными.",""];
- for(const i of items){const s=status(i);lines.push("["+SECTIONS[i.type].title+"] "+i.id+" — "+i.title);if(i.id.startsWith("N-")){lines.push("НОВАЯ ЗАПИСЬ · "+i.group, i.intent);if(i.extra)lines.push("Дополнение: "+i.extra)}if(s.priority)lines.push("Приоритет: "+s.priority);lines.push("Решение: "+(s.decision==="pending"?"пока не принято":labels(i.type)[s.decision]));if(s.note.trim()!==(i.owner_note||"").trim()||s.note.trim())lines.push("Комментарий: "+(s.note||"(удалить прежнюю заметку)"));lines.push("")}
- return {count:items.length,text:lines.join("\n")}}
-$("#export").onclick=()=>{const r=exportText();$("#export-summary").textContent=r.count?r.count+" изменённых записей. Остальные не затронуты.":"Пока нет изменений. Выбери решение, приоритет, добавь запись или заметку.";$("#export-text").value=r.text;$("#export-dialog").showModal()};
+function exportText(){
+ const items=all().filter(isChanged),lines=["Квартал 01 — Замысел: мои решения", "Внести указанные изменения в каталог проекта. Сохранить текущие значения остальных полей.",""];
+ for(const item of items){
+  const draft=item.id.startsWith("N-"),review=draft?status(item):state.overrides[item.id];
+  lines.push("["+SECTIONS[item.type].title+"] "+item.id+" — "+item.title);
+  if(draft){
+   lines.push("НОВАЯ ЗАПИСЬ · "+item.group,item.intent);
+   if(item.extra)lines.push("Дополнение: "+item.extra);
+  }
+  if(review.priority)lines.push("Приоритет: "+review.priority);
+  if(review.decision)lines.push("Решение: "+(review.decision==="pending"?"пока не принято":labels(item.type)[review.decision]));
+  if(Object.hasOwn(review,"note")&&(!draft||review.note.trim()))lines.push("Комментарий: "+(review.note.trim()?review.note:"(удалить прежнюю заметку)"));
+  lines.push("");
+ }
+ return {count:items.length,text:lines.join("\n")};
+}
+function refreshExport(){
+ const r=exportText();
+ $("#export-summary").textContent=r.count?r.count+" изменённых записей. Остальные не затронуты.":"Пока нет изменений. Выбери решение, приоритет, добавь запись или заметку.";
+ $("#export-text").value=r.text;
+}
+$("#export").onclick=()=>{refreshExport();$("#export-dialog").showModal()};
 $("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#export-text").value);toast("Скопировано в буфер обмена")}catch{$("#export-text").focus();$("#export-text").select();if(document.execCommand?.("copy"))toast("Скопировано");else toast("Текст выделен — нажми Ctrl+C")}};
 function download(name,text,mime){const url=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
 $("#download").onclick=()=>download("kvartal01-zamysel-review.txt",$("#export-text").value,"text/plain;charset=utf-8");
-$("#backup").onclick=()=>download("kvartal01-zamysel-backup.json",JSON.stringify({format:"kvartal-zamysel-v2",...state},null,2),"application/json");
+$("#backup").onclick=()=>download("kvartal01-zamysel-backup.json",JSON.stringify({format:BACKUP_FORMAT,...state},null,2),"application/json");
 const restoreFile=$("#restore-file");
 $("#restore").onclick=()=>restoreFile.click();
 restoreFile.onchange=async()=>{
@@ -196,11 +260,14 @@ restoreFile.onchange=async()=>{
  if(!file)return;
  try{
   const raw=JSON.parse(await file.text());
-  if(raw.format!=="kvartal-zamysel-v2")throw Error("Не тот формат");
-  const restored=sanitize(raw);
-  if(!confirm("Объединить копию с текущими решениями? Совпадающие записи возьмутся из копии."))return;
-  state=sanitize({drafts:[...state.drafts,...restored.drafts],overrides:{...state.overrides,...restored.overrides}});
-  persist();render();toast("Копия загружена");
+  if(raw?.format!==BACKUP_FORMAT&&raw?.format!=="kvartal-zamysel-v2")throw Error("Не тот формат");
+  // A v3 copy contains edits, even when their values match the new catalogue.
+  const restored=sanitize(raw,raw.format===BACKUP_FORMAT);
+  if(!confirm("Объединить копию с текущими решениями? Совпадающие правки возьмутся из копии."))return;
+  const overrides={...state.overrides};
+  for(const [id,review] of Object.entries(restored.overrides))overrides[id]={...overrides[id],...review};
+  state=sanitize({drafts:[...state.drafts,...restored.drafts],overrides});
+  persist();render();refreshExport();toast("Копия загружена");
  }catch{toast("Не удалось прочитать копию")}
  finally{restoreFile.value=""}
 };
