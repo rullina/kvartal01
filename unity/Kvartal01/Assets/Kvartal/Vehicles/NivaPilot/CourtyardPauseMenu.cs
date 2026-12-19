@@ -19,16 +19,19 @@ namespace Kvartal.Vehicles.Pilot
         internal const string ProfileVariable = "KVARTAL_SETTINGS_DIR";
         const string Master = "Master";
         static readonly Color Ink = new Color(.93f, .95f, .96f);
+        static readonly Color PanelColor = new Color(.075f, .1f, .115f);
 
         readonly Settings settings = new Settings(new UnityAudioMixerAdapter());
         readonly MenuFlow menu;
         readonly Text status;
+        readonly Font systemFont;
         bool dirty, saveFailed, audioWasPaused;
         int resumedFrame = -1;
 
         internal CourtyardPauseMenu(Scene scene, string profileDir)
         {
             UnityCorePaths.LoadSettings(settings, profileDir);
+            systemFont = CreateSystemFont();
             var ui = CreateUi(scene, out status);
             Root = ui.gameObject;
             ui.InGame = true;
@@ -77,6 +80,7 @@ namespace Kvartal.Vehicles.Pilot
         internal void DestroyUi()
         {
             if (Root) UnityEngine.Object.Destroy(Root);
+            if (systemFont) UnityEngine.Object.Destroy(systemFont);
         }
 
         void Unpause()
@@ -139,8 +143,8 @@ namespace Kvartal.Vehicles.Pilot
             panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, .5f);
             panelRect.anchoredPosition = Vector2.zero;
             panelRect.sizeDelta = new Vector2(460f, 278f);
-            panel.GetComponent<Image>().color = new Color(.075f, .1f, .115f);
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            panel.GetComponent<Image>().color = PanelColor;
+            var font = systemFont ? systemFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Label(panel.transform, font, "Пауза", 32f, 26, TextAnchor.MiddleCenter);
 
             AddSlider(panel.transform, font, "Чувствительность мыши", 78f, .1f, 4f, settings.Sensitivity,
@@ -173,6 +177,8 @@ namespace Kvartal.Vehicles.Pilot
             control.name = title;
             control.transform.SetParent(panel, false);
             Place((RectTransform)control.transform, y + 26f, 396f, 24f);
+            // Весь прямоугольник принимает клик, включая поля над дорожкой и под ней.
+            control.AddComponent<Image>().color = PanelColor;
             var slider = control.GetComponent<Slider>();
             slider.minValue = min;
             slider.maxValue = max;
@@ -187,6 +193,17 @@ namespace Kvartal.Vehicles.Pilot
             });
 
             void LabelValue(float value) => caption.text = title + "   " + value.ToString(format) + unit;
+        }
+
+        static Font CreateSystemFont()
+        {
+            string[] installed = Font.GetOSInstalledFontNames();
+            foreach (string family in new[] { "Segoe UI", "Arial", "Liberation Sans", "DejaVu Sans" })
+            {
+                if (Array.Exists(installed, name => string.Equals(name, family, StringComparison.OrdinalIgnoreCase)))
+                    return Font.CreateDynamicFontFromOSFont(family, 18);
+            }
+            return null;
         }
 
         static Text Label(Transform parent, Font font, string title, float y, int size, TextAnchor alignment)

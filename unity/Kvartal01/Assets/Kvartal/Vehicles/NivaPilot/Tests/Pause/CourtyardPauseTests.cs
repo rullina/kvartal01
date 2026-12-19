@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Kvartal.Core.State;
 using NUnit.Framework;
@@ -98,8 +99,9 @@ namespace Kvartal.Vehicles.Pilot.Tests
 
             var sliders = pilot.PauseMenu.Root.GetComponentsInChildren<Slider>();
             Assert.AreEqual(2, sliders.Length);
-            sliders[0].value = 2.5f;
-            sliders[1].value = 25f;
+            Canvas.ForceUpdateCanvases();
+            ClickSlider(sliders[0], 2.5f);
+            ClickSlider(sliders[1], 25f);
             Assert.AreEqual(.25f, AudioListener.volume, .0001f);
             yield return null;
             yield return null;
@@ -153,6 +155,30 @@ namespace Kvartal.Vehicles.Pilot.Tests
             Assert.IsTrue(ExecuteEvents.Execute(button.gameObject, click, ExecuteEvents.pointerClickHandler));
             Assert.IsFalse(pilot.PauseMenu.Paused);
             Assert.IsFalse(button.gameObject.activeInHierarchy);
+        }
+
+        static void ClickSlider(Slider slider, float value)
+        {
+            var track = (RectTransform)slider.handleRect.parent;
+            var bounds = track.rect;
+            float fraction = Mathf.InverseLerp(slider.minValue, slider.maxValue, value);
+            var point = new Vector2(Mathf.Lerp(bounds.xMin, bounds.xMax, fraction), bounds.yMax - 2f);
+            var screenPoint = RectTransformUtility.WorldToScreenPoint(null, track.TransformPoint(point));
+            var events = EventSystem.current;
+            var click = new PointerEventData(events)
+            {
+                button = PointerEventData.InputButton.Left,
+                position = screenPoint,
+                pressPosition = screenPoint
+            };
+            var hits = new List<RaycastResult>();
+            events.RaycastAll(click, hits);
+            Assert.IsNotEmpty(hits, slider.name);
+            click.pointerCurrentRaycast = click.pointerPressRaycast = hits[0];
+            var target = ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, click, ExecuteEvents.pointerDownHandler);
+            Assert.AreSame(slider.gameObject, target, slider.name);
+            ExecuteEvents.Execute(target, click, ExecuteEvents.pointerUpHandler);
+            Assert.AreEqual(value, slider.value, .001f, slider.name);
         }
 
         GameObject NewRoot(string name)
