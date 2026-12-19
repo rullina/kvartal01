@@ -13,6 +13,7 @@
 
 - В Unity [адаптер NavMeshActor и эталоны навигации](../unity/navigation.md) связывают команды полиции и толпы с NavMeshAgent. Проверка маршрутов в Unity на ПК остаётся открытой.
 - Для М2 / I-21 в rullina/kvartal01 собран взрослый `CivilianHumanoid` с моделью Rocketbox и двумя клипами U-30. [Подключение к NPC песочницы и PlayMode](../unity/civilian-humanoid.md)
+- В `CourtyardNiva` гражданский меш сохраняется во время реакции на попадание, падения и подъёма. SWAT поворачивается к цели при прицеливании и держит направление в укрытии. [Задача #196](https://github.com/rullina/kvartal01/issues/196)
 
 **Следующий шаг:** уточняет владелец направления.
 
