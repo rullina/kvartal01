@@ -99,8 +99,10 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  await mobile.screenshot({path:path.join(out,"atlas-mobile-overview.png")});
  await room.tap();
  await mobile.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
+ await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto(local("kvartal01-map.html")+"?nointro&still");
  await page.waitForSelector('body[data-ready="1"]',{timeout:25000});await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await page.locator("#Llab").evaluate(layer=>getComputedStyle(layer).transitionProperty),"none","reduced motion disables map transitions");
  await page.screenshot({path:path.join(out,"atlas.png")});
  for(const k of [.31,.66,1.05,1.65]){
   const overlaps=await page.evaluate(async k=>{
