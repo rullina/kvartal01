@@ -2,6 +2,8 @@
 
 **Статус:** в работе
 
+- [М4 в rullina/kvartal01](https://github.com/rullina/kvartal01/pull/169) проверяет два прохода песочницы в одном процессе Win64, контакты Нивы на выезде и сброс игрока, кузова и ящика. [Матрица и команды](../unity/courtyard-niva-demo.md#м4--два-прохода-песочницы)
+
 - [Общий проект rullina/kvartal01 №52](https://github.com/rullina/kvartal01/pull/52) собирает стартовую сцену Boot. [Первый запуск](../unity/first-run.md) включает проверки .NET, импорт Unity, EditMode и Win64. Приёмка на Windows открыта. Маршрут до 203 остаётся отдельным проектом.
 
 - [Из меню до 203](../../tools/unity203/ROUTE.md) · [rullina/kvartal01 №9](https://github.com/rullina/kvartal01/pull/9) на основе принятого [кабинета 203](https://github.com/rullina/kvartal01/pull/6). В Godot и отдельно с капсулой PhysX 5 пройдены полная поездка и двухшаговый пропуск, напрямую и с заходом в 103. Проверены пауза, повтор и продолжение. Открыты сборка и проверка маршрута на Windows через `tools/unity203/RunRoute.ps1`.

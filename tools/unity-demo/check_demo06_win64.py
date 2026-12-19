@@ -220,12 +220,12 @@ class WindowsDesktop:
 
 
 class Route:
-    def __init__(self, args, desktop, process, logs, started):
+    def __init__(self, args, desktop, process, logs, prior_logs):
         self.args = args
         self.desktop = desktop
         self.process = process
         self.logs = logs
-        self.started = started
+        self.prior_logs = prior_logs
         self.raw = ""
         self.log = None
         self.route = {}
@@ -243,8 +243,8 @@ class Route:
 
     def read_log(self):
         if not self.log:
-            self.log = next((p for p in self.logs() if p.is_file()
-                             and p.stat().st_mtime >= self.started - 1), None)
+            self.log = next((p for p, stamp in log_files(self.logs()).items()
+                             if self.prior_logs.get(p) != stamp), None)
         if not self.log:
             return False
         self.raw = self.log.read_text(encoding="utf-8", errors="replace")
@@ -494,6 +494,17 @@ class Route:
         return final["gen"], (start_player, start_car)
 
 
+def log_files(paths):
+    files = {}
+    for path in paths:
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            continue
+        files[path] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+    return files
+
+
 class SandboxTrace:
     """Collect complete log lines and bind each to this launch and scene load."""
 
@@ -557,6 +568,8 @@ class SandboxTrace:
         else:
             require(not self.contacts or row["frame"] >= self.contacts[-1]["frame"],
                     "Stale contact frame.")
+            require(not self.contacts or self.contacts[-1]["scene"] != scene
+                    or row["count"] > self.contacts[-1]["count"], "Stale contact index.")
             self.contacts.append(row)
 
 
@@ -570,8 +583,8 @@ def verify_m4_checkpoints(rows):
 
 
 class SandboxRoute(Route):
-    def __init__(self, args, desktop, process, logs, started, run_id):
-        super().__init__(args, desktop, process, logs, started)
+    def __init__(self, args, desktop, process, logs, prior_logs, run_id):
+        super().__init__(args, desktop, process, logs, prior_logs)
         self.trace = SandboxTrace(run_id, args.source_sha)
         self.checkpoint = "startup"
 
@@ -775,12 +788,12 @@ def run(args):
 
     import PIL.Image  # Ensure screenshot support before starting the game.
 
-    started = time.time()
+    prior_logs = log_files(logs())
     with (args.out / "console.log").open("wb") as console:
         process = subprocess.Popen(command, cwd=args.player.parent, env=env,
                                    stdout=console, stderr=subprocess.STDOUT)
-        route = (SandboxRoute(args, desktop, process, logs, started, run_id) if run_id
-                 else Route(args, desktop, process, logs, started))
+        route = (SandboxRoute(args, desktop, process, logs, prior_logs, run_id) if run_id
+                 else Route(args, desktop, process, logs, prior_logs))
         try:
             digest = hashlib.file_digest if hasattr(hashlib, "file_digest") else None
             with args.player.open("rb") as executable:

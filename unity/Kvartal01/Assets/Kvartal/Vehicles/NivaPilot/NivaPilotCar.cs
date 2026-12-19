@@ -26,7 +26,7 @@ namespace Kvartal.Vehicles.Pilot
         readonly Transform[] wheels = new Transform[4];
         readonly Vector3[] hubs = new Vector3[4];
         readonly Quaternion[] wheelRest = new Quaternion[4];
-        readonly List<(Mesh Current, Mesh Rest)> damagedMeshes = new List<(Mesh, Mesh)>();
+        readonly List<(Mesh Current, Mesh Original)> damagedMeshes = new List<(Mesh, Mesh)>();
         Chassis chassis;
         Rigidbody body;
         Pivot steering, tachometer, speedometer;
@@ -176,7 +176,7 @@ namespace Kvartal.Vehicles.Pilot
             foreach (var pair in damagedMeshes)
             {
                 Vector3[] current = pair.Current.vertices;
-                Vector3[] rest = pair.Rest.vertices;
+                Vector3[] rest = pair.Original.vertices;
                 for (int i = 0; i < current.Length; i++)
                     maxSquared = Mathf.Max(maxSquared, (current[i] - rest[i]).sqrMagnitude);
             }

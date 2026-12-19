@@ -300,7 +300,7 @@ jobs:
             cat "$report/route.jsonl"
             {
               echo '### М4 · Win64 в Wine/Xvfb с программным рендером'
-              echo "- SHA: `$SOURCE_SHA`"
+              printf -- '- SHA: `%s`\n' "$SOURCE_SHA"
               python3 -c 'import json,sys
           for line in open(sys.argv[1], encoding="utf-8"):
               row = json.loads(line)
