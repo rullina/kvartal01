@@ -2,6 +2,8 @@
 
 **Статус:** в работе
 
+- Для [rullina/kvartal01 #195](https://github.com/rullina/kvartal01/issues/195) сохранены настройки URP и Player Settings, исправлено открытие полигона D1 на чистом клоне и поднята базовая чувствительность обзора на 50%.
+
 - [Общий проект rullina/kvartal01 №52](https://github.com/rullina/kvartal01/pull/52) собирает стартовую сцену Boot. [Первый запуск](../unity/first-run.md) включает проверки .NET, импорт Unity, EditMode и Win64. Приёмка на Windows открыта. Маршрут до 203 остаётся отдельным проектом.
 
 - [Из меню до 203](../../tools/unity203/ROUTE.md) · [rullina/kvartal01 №9](https://github.com/rullina/kvartal01/pull/9) на основе принятого [кабинета 203](https://github.com/rullina/kvartal01/pull/6). В Godot и отдельно с капсулой PhysX 5 пройдены полная поездка и двухшаговый пропуск, напрямую и с заходом в 103. Проверены пауза, повтор и продолжение. Открыты сборка и проверка маршрута на Windows через `tools/unity203/RunRoute.ps1`.
