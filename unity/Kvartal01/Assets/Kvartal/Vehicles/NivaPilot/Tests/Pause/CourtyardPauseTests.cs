@@ -73,6 +73,8 @@ namespace Kvartal.Vehicles.Pilot.Tests
             yield return null;
             yield return null;
             Assert.IsNotNull(pilot.PauseMenu);
+            Assert.AreEqual(fixture.handle, pilot.PauseMenu.Root.scene.handle);
+            Assert.IsNull(pilot.PauseMenu.Root.transform.parent);
             Assert.AreEqual(1f, AudioListener.volume);
             Assert.IsFalse(Directory.Exists(profile));
 #if !ENABLE_INPUT_SYSTEM
@@ -89,7 +91,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsTrue(AudioListener.pause);
 
-            var sliders = pilot.GetComponentsInChildren<Slider>();
+            var sliders = pilot.PauseMenu.Root.GetComponentsInChildren<Slider>();
             Assert.AreEqual(2, sliders.Length);
             sliders[0].value = 2.5f;
             sliders[1].value = 25f;
@@ -140,7 +142,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
 
         static void ClickContinue(NivaPilot pilot)
         {
-            var button = pilot.GetComponentInChildren<Button>();
+            var button = pilot.PauseMenu.Root.GetComponentInChildren<Button>();
             var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
             Assert.IsTrue(ExecuteEvents.Execute(button.gameObject, click, ExecuteEvents.pointerClickHandler));
             Assert.IsFalse(pilot.PauseMenu.Paused);

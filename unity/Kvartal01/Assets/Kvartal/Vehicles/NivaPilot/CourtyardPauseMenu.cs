@@ -6,6 +6,7 @@ using Kvartal.Core.State;
 using Kvartal.Core.State.UnityAdapters;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem.UI;
@@ -25,16 +26,18 @@ namespace Kvartal.Vehicles.Pilot
         bool dirty, saveFailed, audioWasPaused;
         int resumedFrame = -1;
 
-        internal CourtyardPauseMenu(Transform parent, string profileDir)
+        internal CourtyardPauseMenu(Scene scene, string profileDir)
         {
             UnityCorePaths.LoadSettings(settings, profileDir);
-            var ui = CreateUi(parent, out status);
+            var ui = CreateUi(scene, out status);
+            Root = ui.gameObject;
             ui.InGame = true;
             menu = new MenuFlow(new PauseHost(ui, new TimeScaleGate(new UnityTimeScale()),
                 new UnityCursor(), new ActionState(settings)), settings);
             ui.Bind(null, null, menu);
         }
 
+        internal GameObject Root { get; }
         internal bool Paused => menu.Paused;
         internal bool BlocksInput(int frame) => Paused || frame == resumedFrame;
         internal (double X, double Y) MouseFactor => settings.MouseFactor();
@@ -71,6 +74,11 @@ namespace Kvartal.Vehicles.Pilot
             if (Paused) Unpause();
         }
 
+        internal void DestroyUi()
+        {
+            if (Root) UnityEngine.Object.Destroy(Root);
+        }
+
         void Unpause()
         {
             resumedFrame = Time.frameCount;
@@ -98,12 +106,13 @@ namespace Kvartal.Vehicles.Pilot
             return false;
         }
 
-        UnityMenuUiBehaviour CreateUi(Transform parent, out Text feedback)
+        UnityMenuUiBehaviour CreateUi(Scene scene, out Text feedback)
         {
             var root = new GameObject("Пауза двора", typeof(RectTransform), typeof(Canvas),
                 typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(Image), typeof(UnityMenuUiBehaviour));
             root.SetActive(false);
-            root.transform.SetParent(parent, false);
+            // Screen Space Overlay живёт в корне игровой сцены.
+            SceneManager.MoveGameObjectToScene(root, scene);
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 100;

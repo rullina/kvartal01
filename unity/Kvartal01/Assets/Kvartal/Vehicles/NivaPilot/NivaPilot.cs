@@ -119,7 +119,8 @@ namespace Kvartal.Vehicles.Pilot
             if (courtyard)
             {
                 if (!DrivingCheck)
-                    pauseMenu = new CourtyardPauseMenu(transform, Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable));
+                    pauseMenu = new CourtyardPauseMenu(gameObject.scene,
+                        Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable));
                 routeTrace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
                 Debug.Log($"KV-PLAYABLE START mode={(DrivingCheck ? "smoke" : "normal")} scene={gameObject.scene.name} sha={sourceRevision}");
             }
@@ -137,6 +138,8 @@ namespace Kvartal.Vehicles.Pilot
             Cursor.lockState = CursorLockMode.None;
             if (pauseMenu != null) Cursor.visible = true;
         }
+
+        void OnDestroy() => pauseMenu?.DestroyUi();
 
         void ObserveControlState(bool focused, bool locked)
         {
