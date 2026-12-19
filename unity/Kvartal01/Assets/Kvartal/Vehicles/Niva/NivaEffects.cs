@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Niva
 {
@@ -27,6 +28,7 @@ namespace Kvartal.Vehicles.Niva
         public int SmokeAmount { get; private set; } = 22;
         public float[] SmokeColor { get; private set; } = { 0.86f, 0.88f, 0.90f, 0.32f };
         public Vector3 SmokeDirection { get; private set; } = G.Normalized(new Vector3(0f, 1f, 0.25f));
+        public Vec3 SmokeDirectionContract => G.ToContract(SmokeDirection);
 
         public NivaEffects(INivaHost host, ISparkSink sparks = null)
         {
@@ -42,6 +44,10 @@ namespace Kvartal.Vehicles.Niva
             public double EngineDamage;
             public bool Sparks;
         }
+
+        /// <summary>Контрактная перегрузка OnImpact поверх Kvartal.Contracts.Vec3.</summary>
+        public ImpactInfo OnImpact(Vec3 worldPoint, Vec3 worldNormal, double impulse, double sliding = 0.0) =>
+            OnImpact(G.FromContract(worldPoint), G.FromContract(worldNormal), impulse, sliding);
 
         public ImpactInfo OnImpact(Vector3 worldPoint, Vector3 worldNormal, double impulse, double sliding = 0.0)
         {
@@ -76,6 +82,9 @@ namespace Kvartal.Vehicles.Niva
         }
 
         /// <summary>Сигнал шасси bottomed: пробой подвески искрит от 1,2 м/с.</summary>
+        /// <summary>Контрактная перегрузка OnBottomed поверх Kvartal.Contracts.Vec3.</summary>
+        public void OnBottomed(Vec3 point, double speed) => OnBottomed(G.FromContract(point), speed);
+
         public void OnBottomed(Vector3 point, double speed)
         {
             if (!Enabled || speed < 1.2) return;

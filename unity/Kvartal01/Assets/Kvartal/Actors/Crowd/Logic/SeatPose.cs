@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.Crowd
@@ -7,7 +8,7 @@ namespace Kvartal.Crowd
     public sealed class RestBone
     {
         public string Parent;
-        public V3 Origin;
+        public Vec3 Origin;
         public Quat Rot;
     }
 
@@ -40,51 +41,51 @@ namespace Kvartal.Crowd
             foreach (string side in new[] { "L", "R" })
             {
                 double sign = side == "L" ? 1.0 : -1.0;
-                Align(rest, result, side + " Thigh", side + " Calf", new V3(sign * 0.078, -0.12, 1.0));
-                Align(rest, result, side + " Calf", side + " Foot", new V3(0.0, -1.0, 0.07 + 0.14 * Math.Sin(n)));
+                Align(rest, result, side + " Thigh", side + " Calf", GdMath.Vec(sign * 0.078, -0.12, 1.0));
+                Align(rest, result, side + " Calf", side + " Foot", GdMath.Vec(0.0, -1.0, 0.07 + 0.14 * Math.Sin(n)));
                 result[side + " Foot"] = rest[side + " Foot"].Rot;     // _orient(Foot, Basis.IDENTITY)
-                Align(rest, result, side + " UpperArm", side + " Forearm", new V3(0.055 * sign, -0.89, 0.47 + lean));
-                var forearm = new V3(-sign * (0.32 + lean), 0.12, 0.95);
+                Align(rest, result, side + " UpperArm", side + " Forearm", GdMath.Vec(0.055 * sign, -0.89, 0.47 + lean));
+                var forearm = GdMath.Vec(-sign * (0.32 + lean), 0.12, 0.95);
                 if (shortCast)
                 {
                     // кисть у столешницы: высота локтя после поворота плеча, длина предплечья в мире
-                    V3 elbow = PosedOrigin(rest, result, side + " UpperArm", side + " Forearm");
-                    V3 hand = rest[side + " Hand"].Origin - rest[side + " Forearm"].Origin;
-                    float reach = (float)(hand.Length() * stature);
+                    Vec3 elbow = PosedOrigin(rest, result, side + " UpperArm", side + " Forearm");
+                    Vec3 hand = rest[side + " Hand"].Origin - rest[side + " Forearm"].Origin;
+                    float reach = (float)(hand.Length * stature);
                     float elbowY = (float)(skeletonOriginY + stature * elbow.Y);
                     double sine = GdMath.Clampf((chairY + 0.806 - elbowY) / reach, -0.85, 0.85);
                     float planar = new V2(forearm.X, forearm.Z).Length();
-                    forearm = new V3(forearm.X, (float)(planar * sine / Math.Sqrt(1.0 - sine * sine)), forearm.Z);
+                    forearm = GdMath.Vec(forearm.X, (float)(planar * sine / Math.Sqrt(1.0 - sine * sine)), forearm.Z);
                 }
                 Align(rest, result, side + " Forearm", side + " Hand", forearm);
-                Align(rest, result, side + " Hand", side + " Finger2", new V3(-sign * 0.41, -0.05, 1.0));
+                Align(rest, result, side + " Hand", side + " Finger2", GdMath.Vec(-sign * 0.41, -0.05, 1.0));
             }
             return result;
         }
 
         /// <summary>Начало скелета в мире: сиденье + смещение, таз ровно над сиденьем (model.global_position в _fill).</summary>
-        public static V3 SkeletonOrigin(V3 chair, bool shortCast, double stature, double modelYaw, V3 hipRest)
+        public static Vec3 SkeletonOrigin(Vec3 chair, bool shortCast, double stature, double modelYaw, Vec3 hipRest)
         {
             double seatHeight = AudienceData.SeatHeight(stature);
             double offsetX = AudienceData.SeatOffsetX(shortCast);
             float c = (float)Math.Cos(modelYaw), s = (float)Math.Sin(modelYaw);
             float k = (float)stature;
             // Basis(Y, yaw) * scale * hip
-            var m = new V3(k * (c * hipRest.X + s * hipRest.Z), k * hipRest.Y, k * (-s * hipRest.X + c * hipRest.Z));
-            return new V3(chair.X + offsetX - m.X, chair.Y + seatHeight - m.Y, chair.Z - m.Z);
+            var m = GdMath.Vec(k * (c * hipRest.X + s * hipRest.Z), k * hipRest.Y, k * (-s * hipRest.X + c * hipRest.Z));
+            return GdMath.Vec(chair.X + offsetX - m.X, chair.Y + seatHeight - m.Y, chair.Z - m.Z);
         }
 
-        static void Align(IDictionary<string, RestBone> rest, Dictionary<string, Quat> result, string bone, string child, V3 target)
+        static void Align(IDictionary<string, RestBone> rest, Dictionary<string, Quat> result, string bone, string child, Vec3 target)
         {
-            V3 dir = rest[child].Origin - rest[bone].Origin;
+            Vec3 dir = rest[child].Origin - rest[bone].Origin;
             Quat change = Quat.FromTo(dir.Normalized(), target.Normalized());
             result[bone] = change * rest[bone].Rot;
         }
 
         /// <summary>Начало дочерней кости после поворота родителя (родитель стоит на месте покоя).</summary>
-        static V3 PosedOrigin(IDictionary<string, RestBone> rest, Dictionary<string, Quat> result, string parent, string child)
+        static Vec3 PosedOrigin(IDictionary<string, RestBone> rest, Dictionary<string, Quat> result, string parent, string child)
         {
-            V3 local = rest[parent].Rot.Inverse().Rotate(rest[child].Origin - rest[parent].Origin);
+            Vec3 local = rest[parent].Rot.Inverse().Rotate(rest[child].Origin - rest[parent].Origin);
             return rest[parent].Origin + result[parent].Rotate(local);
         }
     }

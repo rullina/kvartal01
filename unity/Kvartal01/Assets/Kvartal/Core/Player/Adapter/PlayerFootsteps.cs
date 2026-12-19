@@ -86,6 +86,7 @@ namespace Kvartal.Core.Player.Adapter
                     return s != null && !string.IsNullOrEmpty(s.surface) ? s.surface : null;
                 }
             }
+            public bool IsVehicle => false;
             public bool IsInGroup(string group) => false;
             public ISurfaceNode Parent => node.parent != null ? new TransformSurfaceNode(node.parent) : null;
         }

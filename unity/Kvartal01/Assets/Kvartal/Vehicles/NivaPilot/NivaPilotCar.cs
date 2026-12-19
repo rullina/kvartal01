@@ -299,14 +299,14 @@ namespace Kvartal.Vehicles.Pilot
 
             public RoadProbe(PhysicsScene scene) => this.scene = scene;
 
-            public bool Raycast(NumVector from, NumVector to, out Drive.RayHit hit)
+            public bool Raycast(NumVector from, NumVector to, out GroundRayHit hit)
             {
                 Vector3 start = NivaAxes.ToUnity(from);
                 Vector3 segment = NivaAxes.ToUnity(to) - start;
                 if (scene.Raycast(start, segment.normalized, out RaycastHit result, segment.magnitude,
                     RoadMask, QueryTriggerInteraction.Ignore))
                 {
-                    hit = new Drive.RayHit { Position = NivaAxes.ToGodot(result.point), Normal = NivaAxes.ToGodot(result.normal) };
+                    hit = new GroundRayHit { Position = NivaAxes.ToGodot(result.point), Normal = NivaAxes.ToGodot(result.normal) };
                     return true;
                 }
                 hit = default;

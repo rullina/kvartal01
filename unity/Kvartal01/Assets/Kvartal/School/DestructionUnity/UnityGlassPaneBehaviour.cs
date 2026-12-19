@@ -47,7 +47,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             if (Pane == null || info == null) return false;
             if (Pane.Broken) return true;
 
-            Vec3 vel = DestructionAxes.FromContracts(info.Velocity);
+            Vec3 vel = info.Velocity;
 
             FractureResult fracture = null;
             if (FractureProvider != null && FractureProvider.Supports(DestructionAxes.GlassWindowMaterialId))
@@ -60,7 +60,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
                     Source = info.Source ?? "",
                     Position = DestructionAxes.ToNum(Pane.Position),
                     Size = new System.Numerics.Vector3(Pane.Size.X, Pane.Size.Y, 0.02f),
-                    HitPoint = DestructionAxes.ToNum(DestructionAxes.FromContracts(info.Position)),
+                    HitPoint = DestructionAxes.ToNum(info.Position),
                     Direction = DestructionAxes.ToNum(vel.Normalized()),
                     Seed = 4099,
                 };

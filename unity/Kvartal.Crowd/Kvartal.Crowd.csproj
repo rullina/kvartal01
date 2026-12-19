@@ -10,6 +10,7 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Kvartal.Contracts.csproj" />
     <!-- Исходники лежат в Assets (их видит Unity через Kvartal.Crowd.asmdef), здесь они только собираются и проверяются dotnet test -->
     <Compile Include="../Kvartal01/Assets/Kvartal/Actors/Crowd/Logic/**/*.cs" />
   </ItemGroup>

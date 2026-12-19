@@ -2,6 +2,7 @@
 // Позиции, вершины, нормали: S·v. Базис: S·B·S. UV: (u, 1-v). Порядок индексов не меняется
 // (отражение Z и clockwise у Godot дают clockwise у Unity). Чистый C# без UnityEngine.
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.World
 {
@@ -9,10 +10,22 @@ namespace Kvartal.World
     public struct Trs
     {
         public float Px, Py, Pz, Qx, Qy, Qz, Qw, Sx, Sy, Sz;
+
+        /// <summary>Положение в системе Unity как Kvartal.Contracts.Vec3.</summary>
+        public Vec3 PositionContract => new Vec3(Px, Py, Pz);
+
+        /// <summary>Масштаб как Kvartal.Contracts.Vec3.</summary>
+        public Vec3 ScaleContract => new Vec3(Sx, Sy, Sz);
     }
 
     public static class Conv
     {
+        /// <summary>Положение позы в осях ядра (Godot) как Kvartal.Contracts.Vec3.</summary>
+        public static Vec3 ToCorePosition(Pose p) => new Vec3((float)p.Ox, (float)p.Oy, (float)p.Oz);
+
+        /// <summary>Положение позы в осях Unity (смена знака Z) как Kvartal.Contracts.Vec3.</summary>
+        public static Vec3 ToUnityPosition(Pose p) => new Vec3((float)p.Ox, (float)p.Oy, (float)-p.Oz);
+
         /// <summary>Матрица 4x4 Unity по позе Godot, 16 чисел по столбцам (порядок m00,m10,m20,m30, m01…), как Matrix4x4(column0…3).</summary>
         public static float[] ToUnityMatrix(Pose p)
         {
@@ -136,13 +149,28 @@ namespace Kvartal.World
             ox = vx + 2 * (t.Qw * cx + dx); oy = vy + 2 * (t.Qw * cy + dy); oz = vz + 2 * (t.Qw * cz + dz);
         }
 
-        /// <summary>Номер слоя Unity для маски слоёв Godot: младший установленный бит k (1-й слой Godot = бит 0) → Unity-слой 8+k (≤31); пустая маска → 0 (Default).</summary>
+        /// <summary>Номер слоя Unity для маски слоёв Godot через Kvartal.Contracts.CollisionLayers (младший бит k → слой 8+k ≤ 31; 0 → Default).</summary>
         public static int UnityLayer(int godotMask)
         {
             if (godotMask == 0) return 0;
             int k = 0;
             while (((godotMask >> k) & 1) == 0) k++;
-            return Math.Min(8 + k, 31);
+            int godotLayer = Math.Min(k + 1, CollisionLayers.MaxGodotLayer);
+            return CollisionLayers.ToUnityLayer(godotLayer);
+        }
+
+        /// <summary>Битовая маска слоёв Godot → маска Unity через Kvartal.Contracts.CollisionLayers.ToUnityMask.</summary>
+        public static int UnityLayerMask(int godotMask) => CollisionLayers.ToUnityMask(godotMask);
+
+        /// <summary>Извлечь имя поверхности ISurface.SurfaceMeta из JSON-значения WorldTag.metaValues.</summary>
+        public static string ParseSurfaceMeta(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return null;
+            string s = json.Trim();
+            if (s.Length == 0 || s == "null") return null;
+            if (s.Length >= 2 && s[0] == '"' && s[s.Length - 1] == '"')
+                s = s.Substring(1, s.Length - 2);
+            return s.Length > 0 ? s : null;
         }
     }
 }

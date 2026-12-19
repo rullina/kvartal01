@@ -12,7 +12,7 @@
 | `Logic/OverlaySnapshot.cs` | `StoryOverlayPresenter`: собирает готовый `OverlayRenderState` из `StoryOverlay` + `OverlayLayout` (полосы 4,3 %, плашка пропуска, цель вне катсцены, подсказка `E`, субтитры с именем в верхнем регистре) |
 | `Unity/StoryAxes.cs` | Перевод координат Godot (`−Z` вперёд) → Unity (`+Z` вперёд, смена знака Z) и дБ → линейная громкость `AudioSource.volume` |
 | `Unity/UnityTimelineHost.cs` | `ITimelineHost` для Unity: переключение `storyCamera` / `playerCamera`, синхронизация `nearClipPlane`/`farClipPlane`, `SetCamera` со сменой знака `Z` и `LookAt`, сохранение/возврат состояния мира через `IStorySceneBridge` |
-| `Unity/UnityAudioAdapters.cs` | `UnityVoiceOutput` (`IVoiceOutput`) и `UnityStorySfx` (`ISfx`, `ISoundHandle`). Если записи голоса по ключу нет — возвращает `null`, синтетическим голосом НЕ заменяется, субтитры остаются обязательными |
+| `Unity/UnityAudioAdapters.cs` | `UnityVoiceOutput` (`IVoiceOutput`) и `UnityStorySfx` (`Kvartal.Contracts.ISfxService`, `ISoundHandle`). Если записи голоса по ключу нет — возвращает `null`, синтетическим голосом НЕ заменяется, субтитры остаются обязательными |
 | `Unity/StoryInputPoller.cs` | Опрос `Keyboard.current` (Input System): приоритет видимой карточки выбора (`Space`/`Enter`/`NumpadEnter`), затем `Timeline.HandleKey` (`Space` на удержание/tap, физическая `E` на подсказку) |
 | `Unity/StoryOverlayBehaviour.cs` | uGUI-отображение полос letterbox, полосы прогресса пропуска, цели, подсказки и субтитров |
 | `Unity/ChoicePanelBehaviour.cs` | uGUI-обёртка карточки выбора (`Toggle`, заголовки, синхронизация с `ChoicePanelState`) |

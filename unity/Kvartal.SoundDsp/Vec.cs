@@ -1,12 +1,6 @@
 namespace Kvartal.SoundDsp
 {
-    /// <summary>Vector3 Godot: компоненты float32, как в Godot, чтобы числа совпадали.</summary>
-    public readonly struct Vec3
-    {
-        public readonly float X, Y, Z;
-        public Vec3(float x, float y, float z) { X = x; Y = y; Z = z; }
-        public static readonly Vec3 Zero = new Vec3(0f, 0f, 0f);
-    }
+    // Дубль Vec3 удалён: модуль использует Kvartal.Contracts.Vec3.
 
     /// <summary>Vector4 Godot (четыре покрытия дороги): индексатор и float32-хранение.</summary>
     public struct Vec4

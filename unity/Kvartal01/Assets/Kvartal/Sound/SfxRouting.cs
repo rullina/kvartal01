@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Sound
 {
@@ -26,8 +27,25 @@ namespace Kvartal.Sound
         public double RicochetMaxDb;
     }
 
+    /// <summary>Детерминированный план взрыва (sound.gd: explosion, без случайного разброса pitch/осыпи).</summary>
+    public struct ExplosionPlan
+    {
+        public double DelaySeconds;
+        public double PowerClamped;
+        public double BoomVolumeDb;
+        public double SubBoomVolumeDb;
+        public double TailVolumeDb;
+        public double TailPitch;
+        public string TailName;
+        public int DebrisCount;
+        public bool TriggersConcussion;
+        public double ConcussionDelaySeconds;
+        public double ConcussionStrength;
+    }
+
     /// <summary>
-    /// Чистые правила выбора звука из scripts/sound/sound.gd без движка. Числа берутся из SfxTable.
+    /// Чистые правила выбора звука из scripts/sound/sound.gd без движка. Числа берутся из SfxTable,
+    /// координаты и поверхности — из Kvartal.Contracts.
     /// </summary>
     public sealed class SfxRouting
     {
@@ -37,6 +55,13 @@ namespace Kvartal.Sound
         public const double HitConfirmMinMs = 40.0;
         public const double FarShotBoostDb = 4.0;
         public const double FarShotPitchScale = 0.8;
+        public const double ExplosionMinPower = 0.3;
+        public const double ExplosionMaxPower = 3.0;
+        public const double ExplosionConcussionRadiusPerPower = 28.0;
+        public const double ExplosionConcussionDelayOffset = 0.12;
+        public const double ExplosionSubBoomDb = 9.0;
+        public const double ExplosionTailDb = 6.0;
+        public const double ExplosionTailPitch = 0.7;
 
         readonly SfxTable table;
 
@@ -73,6 +98,16 @@ namespace Kvartal.Sound
             return bus == "World" ? "Near" : bus;
         }
 
+        /// <summary>
+        /// Сила погоды 0..1 при вызове Sfx.play("rain"/"wind", volume_db, loop=true) (sound.gd:149-152).
+        /// </summary>
+        public static double WeatherLoopLevel(string name, double volumeDb)
+        {
+            if (name == "rain") return Clamp(DbToLinear(volumeDb + 6.0), 0.0, 1.0);
+            if (name == "wind") return Clamp(DbToLinear(volumeDb + 14.0), 0.0, 1.0);
+            return 0.0;
+        }
+
         /// <summary>Ключ клипа для подтверждения попадания: head → hit_head, kill → hit_kill, иначе hit_tick.</summary>
         public static string HitConfirmClip(string kind)
         {
@@ -96,7 +131,7 @@ namespace Kvartal.Sound
             return Clamp(-8.0 + amount * 0.25, -8.0, 0.0);
         }
 
-        public ShotPlan Shot(V3 pos, V3 listener, string kind, double volumeDb)
+        public ShotPlan Shot(Vec3 pos, Vec3 listener, string kind, double volumeDb)
         {
             var k = table.FindShot(kind ?? "") ?? table.FindShot("rifle");
             double d = pos.DistanceTo(listener);
@@ -119,49 +154,84 @@ namespace Kvartal.Sound
             return plan;
         }
 
-        public ImpactPlan Impact(V3 pos, V3 listener, string surface, double volumeDb)
+        /// <summary>План взрыва по sound.gd:explosion (задержка, громкости, число осыпи, порог и сила контузии).</summary>
+        public ExplosionPlan Explosion(Vec3 pos, Vec3 listener, double power = 1.0)
         {
-            surface = surface ?? "stone";
+            double d = pos.DistanceTo(listener);
+            double delay = d / table.constants.SPEED_OF_SOUND;
+            double pw = Clamp(power, ExplosionMinPower, ExplosionMaxPower);
+            double concRadius = ExplosionConcussionRadiusPerPower * pw;
+            bool conc = d < concRadius;
+            return new ExplosionPlan
+            {
+                DelaySeconds = delay,
+                PowerClamped = pw,
+                BoomVolumeDb = 8.0 + 6.0 * Math.Log(pw) / Math.Log(10.0),
+                SubBoomVolumeDb = ExplosionSubBoomDb,
+                TailVolumeDb = ExplosionTailDb,
+                TailPitch = ExplosionTailPitch,
+                TailName = "boom",
+                DebrisCount = 3 + (int)(pw * 3.0),
+                TriggersConcussion = conc,
+                ConcussionDelaySeconds = conc ? delay + ExplosionConcussionDelayOffset : 0.0,
+                ConcussionStrength = conc ? 1.0 - d / concRadius : 0.0,
+            };
+        }
+
+        public ImpactPlan Impact(Vec3 pos, Vec3 listener, string surface, double volumeDb)
+        {
+            surface = surface ?? SurfaceKinds.Stone;
             string nm = ImpactClip(surface);
-            double db = volumeDb + (nm == "stone" ? -4.0 : -2.0);
-            if (nm == "water") db -= 8.0;
+            double db = volumeDb + (nm == SurfaceKinds.Stone ? -4.0 : -2.0);
+            if (nm == SurfaceKinds.Water) db -= 8.0;
             var plan = new ImpactPlan { Clip = nm, VolumeDb = db };
             if (pos.DistanceTo(listener) < RicochetDistance && IsRicochetSurface(surface))
             {
                 plan.Ricochet = true;
-                plan.RicochetClip = nm == "metal" ? "ricochet_metal" : "ricochet_wall";
+                plan.RicochetClip = nm == SurfaceKinds.Metal ? "ricochet_metal" : "ricochet_wall";
                 plan.RicochetVolumeDb = db - 6.0;
                 plan.RicochetMaxDb = -4.0;
             }
             return plan;
         }
 
+        public ImpactPlan Impact(Vec3 pos, Vec3 listener, ISurface surface, double volumeDb)
+        {
+            return Impact(pos, listener, SurfaceKinds.ForImpact(surface), volumeDb);
+        }
+
         public static string ImpactClip(string surface)
         {
             switch (surface)
             {
-                case "metal": return "metal";
-                case "glass": return "glass";
-                case "stone": return "stone";
-                case "concrete": return "stone";
-                case "brick": return "stone";
-                case "wood": return "fence";
-                case "fence": return "fence";
-                case "flesh": return "hit";
-                case "water": return "water";
-                case "car": return "metal";
-                default: return "stone";
+                case SurfaceKinds.Metal: return SurfaceKinds.Metal;
+                case SurfaceKinds.Glass: return SurfaceKinds.Glass;
+                case SurfaceKinds.Stone: return SurfaceKinds.Stone;
+                case SurfaceKinds.Concrete: return SurfaceKinds.Stone;
+                case SurfaceKinds.Brick: return SurfaceKinds.Stone;
+                case SurfaceKinds.Wood: return SurfaceKinds.Fence;
+                case SurfaceKinds.Fence: return SurfaceKinds.Fence;
+                case SurfaceKinds.Flesh: return "hit";
+                case SurfaceKinds.Water: return SurfaceKinds.Water;
+                case SurfaceKinds.Car: return SurfaceKinds.Metal;
+                default: return SurfaceKinds.Stone;
             }
         }
 
         static bool IsRicochetSurface(string s)
         {
-            return s == "metal" || s == "car" || s == "stone" || s == "concrete" || s == "brick" || s == "wall";
+            return s == SurfaceKinds.Metal
+                || s == SurfaceKinds.Car
+                || s == SurfaceKinds.Stone
+                || s == SurfaceKinds.Concrete
+                || s == SurfaceKinds.Brick
+                || s == SurfaceKinds.Wall;
         }
 
         /// <summary>Пуля пролетела у уха: свист и щелчок только ближе 6 м.</summary>
-        public static bool WhizAudible(V3 pos, V3 listener) { return pos.DistanceTo(listener) < WhizDistance; }
+        public static bool WhizAudible(Vec3 pos, Vec3 listener) { return pos.DistanceTo(listener) < WhizDistance; }
 
+        static double DbToLinear(double db) { return Math.Pow(10.0, db / 20.0); }
         static double Clamp(double v, double lo, double hi) { return v < lo ? lo : (v > hi ? hi : v); }
     }
 }

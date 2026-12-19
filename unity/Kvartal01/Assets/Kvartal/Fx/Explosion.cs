@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Fx
 {
@@ -59,6 +60,23 @@ namespace Kvartal.Fx
         public double LampRadius { get { return LampRadiusBase * Power; } }
 
         public double ShakeAmount(double cameraDistance) { return FxLib.ExplosionShake(Power, cameraDistance); }
+
+        public bool InBlastRadius(Vec3 center, Vec3 targetPosition) => (targetPosition - center).Length <= BlastRadius;
+        public bool InLampRadius(Vec3 center, Vec3 lampPosition) => (lampPosition - center).Length <= LampRadius;
+
+        /// <summary>Ударная волна по контракту IBlastable (scripts/fx/explosion.gd._shockwave).</summary>
+        public bool ApplyBlastIfInRange(Vec3 center, Vec3 targetPosition, IBlastable target)
+        {
+            if (target == null || !InBlastRadius(center, targetPosition)) return false;
+            target.ApplyBlast(center, Power);
+            return true;
+        }
+
+        /// <summary>Звук взрыва через ISfxService (scripts/fx/explosion.gd: Sfx.explosion(pos, power)).</summary>
+        public void PlaySound(Vec3 center, ISfxService sfx = null) => (sfx ?? Services.Sfx).Explosion(center, (float)Power);
+
+        /// <summary>Звук разбитых фонарей от ударной волны (scripts/fx/explosion.gd: Sfx.play_at("glass", pos, -4.0)).</summary>
+        public void PlayBrokenLampSound(Vec3 center, ISfxService sfx = null) => (sfx ?? Services.Sfx).PlayAt(SurfaceKinds.Glass, center, -4f);
 
         private static Rgba C(float r, float g, float b, float a = 1f) { return new Rgba(r, g, b, a); }
 

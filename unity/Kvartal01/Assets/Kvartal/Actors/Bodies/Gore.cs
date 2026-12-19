@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.Bodies
 {
@@ -11,9 +12,13 @@ namespace Kvartal.Actors.Bodies
     /// </summary>
     public static class Gore
     {
+        public const string SurfaceKind = SurfaceKinds.Flesh;
         public const int WoundMax = 160;
         public const int PoolMax = 40;
-        /// <summary>Слой видимости мешей людей: декали ран красят только людей.</summary>
+        /// <summary>
+        /// Слои видимости мешей для декалей (Godot visual cull_mask / URP Rendering Layer Mask, а не физические слои CollisionLayers):
+        /// декали ран (WoundLayer = 2) красят только меши людей, лужи (WorldLayer = 1) — только геометрию мира.
+        /// </summary>
         public const int WoundLayer = 2;
         public const int WorldLayer = 1;
         public const double WoundSize = 0.11;
@@ -36,6 +41,13 @@ namespace Kvartal.Actors.Bodies
             double x = Math.Min(1.0, Math.Max(0.0, elapsed / PoolGrowSeconds));
             double eased = 1.0 - Math.Pow(1.0 - x, 3.0);
             return PoolStart + (max - PoolStart) * eased;
+        }
+
+        /// <summary>Контрактная перегрузка BasisUp поверх Kvartal.Contracts.Vec3.</summary>
+        public static (Vec3 x, Vec3 y, Vec3 z) BasisUp(Vec3 normal)
+        {
+            var (x, y, z) = BasisUp(BodyManager.FromContract(normal));
+            return (BodyManager.ToContract(x), BodyManager.ToContract(y), BodyManager.ToContract(z));
         }
 
         /// <summary>Оси декали: Y по нормали, X и Z вокруг неё (_basis_up).</summary>

@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.World.District
 {
@@ -22,6 +23,9 @@ namespace Kvartal.World.District
         public double Length => Math.Sqrt(X * X + Y * Y + Z * Z);
         public V3 Normalized() { double l = Length; return l > 0 ? this / l : this; }
         public V3 Lerp(V3 to, double t) => this + (to - this) * t;
+        /// <summary>Мост на границе модуля: double V3 (процедурная геометрия) <-> float Kvartal.Contracts.Vec3.</summary>
+        public Vec3 ToContract() => new Vec3((float)X, (float)Y, (float)Z);
+        public static V3 FromContract(Vec3 v) => new V3(v.X, v.Y, v.Z);
         public override string ToString() => "(" + X + ", " + Y + ", " + Z + ")";
     }
 
@@ -128,6 +132,7 @@ namespace Kvartal.World.District
         public double[] ToArray() => new[] { B.X.X, B.X.Y, B.X.Z, B.Y.X, B.Y.Y, B.Y.Z, B.Z.X, B.Z.Y, B.Z.Z, O.X, O.Y, O.Z };
 
         public V3 Apply(V3 p) => B.Mul(p) + O;
+        public Vec3 OriginContract => O.ToContract();
     }
 
     /// <summary>Цвет с плавающими каналами (в Godot <c>Color</c> хранит float).</summary>
