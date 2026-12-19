@@ -747,7 +747,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 @media(max-width:1230px){#plan-guide{max-width:380px;font-size:11px;top:calc(var(--bar) + 14px)}}
 @media(min-width:2100px){#plan-guide{font-size:19px;top:calc(var(--bar) + 25px)}}
 #live-dock{position:absolute;bottom:0;left:0;right:0;height:var(--dock);display:flex;align-items:center;gap:14px;padding:8px 20px;background:#0b121d}
-#live-count{display:block;color:#6ee6c4;white-space:nowrap}
+#development-view #live-count{display:block;font-weight:700;text-align:left;color:#6ee6c4;white-space:nowrap}
 #live-count:before{content:'●';margin-right:8px}
 #live-time{color:var(--soft);font-size:12px}
 #live-time[data-error=true],#live-list>a{color:var(--warm)}
@@ -758,9 +758,15 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 #development-view .live-card[data-status="На проверке"]{border-color:#ffc284}
 .live-card>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live-card small,.live-row small,#live-dialog p{color:var(--soft);font-size:13px}
-#development-view :is(#live-more,#live-refresh,#live-dismiss,#live-invite,.live-row button){border:1px solid #425871;color:#dbeaf9;padding:8px 12px;border-radius:8px;background:#19283a}
+#development-view :is(#live-more,#live-refresh,#live-dismiss,.live-row button){border:1px solid #425871;color:#dbeaf9;padding:8px 12px;border-radius:8px;background:#19283a}
 #development-view #live-more{background:#1c433e;color:#8cffe0}
 #live-dialog{background:#101b2a;color:#e2eaf4;border:1px solid #38526f;border-radius:16px;padding:22px;width:min(900px,91vw);margin:auto}
+#development-view #live-dock[data-waiting] #live-count,#live-dock[data-waiting] #live-count:before,
+.live-row[data-status="Ждёт вашего ответа"] small:not(.live-meta),#dev-blocks .mind-item[data-waiting] :is(.task-state,.leaf-chat){color:#ffca76}
+#development-view .live-card[data-status="Ждёт вашего ответа"],#dev-blocks .mind-item[data-waiting]{border-color:#dc9d4e;background:#34291e;box-shadow:inset 3px 0 #ffbd64}
+.live-row[data-status="Ждёт вашего ответа"]{padding:12px;background:#30271c;border-left:3px solid #ffbd64}
+.live-row a{white-space:nowrap}
+.live-row>div>a{white-space:normal}
 #live-dialog::backdrop{background:#040910bf}
 #live-dialog h2{font:700 24px var(--f-head)}
 #live-dialog h3{margin:20px 0 6px;color:#6ee6c4}
@@ -1046,13 +1052,13 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
  </div>
  <div id="map-key"><span>┄ Ветка</span><span>→ Нужен результат</span><span>● Можно начать</span><span>◷ Ждёт</span><span>? Не разобрано</span></div>
  <div id="live-dock" hidden>
-  <div><strong id="live-count">Атлас Live</strong><span id="live-time" role="status">Подключение…</span></div>
+  <div><button id="live-count" aria-controls="live-dialog">Атлас Live</button><span id="live-time" role="status">Подключение…</span></div>
   <div id="live-cards"></div>
   <button id="live-refresh">Обновить</button>
   <button id="live-more">Все работы</button>
  </div>
  <dialog id="live-dialog" aria-labelledby="live-heading">
-  <div class="dev-between"><h2 id="live-heading">Кто чем занят</h2><button id="live-invite">Подключить чат</button><a id="live-journal" target="_blank" rel="noopener">Журнал агентов ↗</a><button id="live-dismiss">К карте</button></div>
+  <div class="dev-between"><h2 id="live-heading">Кто чем занят</h2><a id="live-journal" target="_blank" rel="noopener">Журнал агентов ↗</a><button id="live-dismiss">К карте</button></div>
   <p id="live-updated"></p>
   <div id="live-list"></div>
  </dialog>
@@ -2900,35 +2906,78 @@ const liveMode=()=>liveEnabled&&devWorld?.id==='kvartal01'&&devWorld.repo===live
 const liveView=$('#live-dock'),liveDialog=$('#live-dialog');
 const liveReady=()=>!!liveFeed.times.entries&&!liveFeed.errors.entries;
 const livePR=id=>liveFeed.jobs[id]?.pr||devPlan.work?.[id]?.livePR;
-const liveTitle=id=>id==='atlas'?'Атлас Live':devIndex.get(id)?.t||
- liveFeed.pulls.find(p=>'pr-'+p.number===id)?.title||id;
+const liveTitle=id=>liveFeed.jobs[id]?.title||(id==='atlas'?'Атлас Live':devIndex.get(id)?.t||
+ liveFeed.pulls.find(p=>'pr-'+p.number===id)?.title||id);
 const liveTime=stamp=>stamp?new Date(stamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—';
-const liveStates={'ВЗЯЛ':'В работе','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'На проверке','ПРИНЯТО':'Принято'};
+const liveStates={'ВЗЯЛ':'В работе','ДЕЛАЮ':'В работе','ЖДУ':'Ждёт вашего ответа','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'На проверке','ПРИНЯТО':'Принято'};
 function liveLink(parent,label,url){
  const a=worldText('a','',label,parent);
  a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+}
+// Порядок полей не важен. Старые однострочные отметки остаются читаемыми.
+function journalEvent(body){
+ const [header,...lines]=String(body||'').trim().split(/\r?\n/);
+ const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ)(?: (.+))?$/.exec(header.trim());
+ if(!match)return;
+ const [,raw,action,legacy]=match;
+ const key=searchKey(raw).replace(/^m([0-4])$/,'hz-m$1');
+ const issue=Number(/^issue-([1-9]\d{0,8})$/.exec(key)?.[1])||null;
+ if(issue===journal)return;
+ const fields=new Map();
+ for(const line of lines){
+  if(!line.trim())continue;
+  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|PR):[ \t]*(.*)$/u.exec(line.trim());
+  if(!pair||fields.has(pair[1]))return;
+  fields.set(pair[1],pair[2].trim());
+ }
+ let chat=fields.get('Имя исполнителя'),note=fields.get('Сейчас'),num=fields.get('PR');
+ if(legacy){
+  if(fields.size||issue||key.startsWith('work-'))return;
+  const old=/^([\p{L}\d_.-]{1,32})(?: #(\d{1,9}))?(?: — ([^\r\n]{1,240}))?$/u.exec(legacy);
+  if(!old)return;
+  [,chat,num,note]=old;
+ }
+ if(!chat||chat.length>64||/^(имя|имя исполнителя|имя чата|имя агента|name|<.*>)$/iu.test(chat))return;
+ if(!note&&(['ЖДУ','ДЕЛАЮ'].includes(action)||action==='БЛОКЕР'&&!legacy))return;
+ if((num&&!/^#?[1-9]\d{0,8}$/.test(num))||(action==='PR'&&!num))return;
+ const title=fields.get('Задача'),model=fields.get('Модель');
+ if(note?.length>240||title?.length>256)return;
+ const node=searchKey(fields.get('Узел')||'').replace(/^m([0-4])$/,'hz-m$1');
+ return {key,issue,node,chat,action,note,title,model:['Sol','Astra'].includes(model)?model:null,
+  num:num?Number(num.replace(/^#/,'')):null};
+}
+const waitingForOwner=job=>job.status==='Ждёт вашего ответа';
+function orderedJobs(){
+ const priority=job=>waitingForOwner(job)?0:job.status==='Блокер'?1:job.status==='Принято'?3:2;
+ return Object.keys(liveFeed.jobs).sort((a,b)=>{
+  const x=liveFeed.jobs[a],y=liveFeed.jobs[b];
+  return priority(x)-priority(y)||y.comment-x.comment;
+ });
 }
 // Текст комментариев никогда не исполняется. Допускаются только команды от участников проекта.
 function replayJournal(entries){
  const jobs=Object.create(null),issues=[];
  for(const c of entries){
   if(!['OWNER','COLLABORATOR','MEMBER'].includes(c.author_association)||c.user?.type!=='User')continue;
-  const m=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ) ([\p{L}\d_.-]{1,32})(?: #(\d{1,9}))?(?: — ([^\r\n]{1,240}))?$/u.exec(c.body?.trim());
-  if(!m)continue;
-  const [,key,action,chat,num,note]=m;
-  let id=searchKey(key).replace(/^m([0-4])$/,'hz-m$1');
+  const event=journalEvent(c.body);
+  if(!event)continue;
+  const {key,issue,node,action,chat,num,note,title,model}=event;
+  const route=issue&&Object.keys(jobs).find(k=>jobs[k].issue===issue);
+  if(node&&(!issue||(!devIndex.has(node)&&node!=='atlas')||route&&node!==route))continue;
+  let id=route||node||key;
   const byPR=/^pr-([1-9]\d{0,8})$/.exec(id);
   if(byPR){
    const number=Number(byPR[1]);
    id=number===197?'atlas':devTasks.find(n=>workOf(n.id).livePR===number)?.id||id;
   }
   const item=jobs[id],owner=c.author_association==='OWNER';
-  if(!devIndex.has(id)&&id!=='atlas'&&!byPR)continue;
+  if(!devIndex.has(id)&&id!=='atlas'&&!byPR&&!issue&&!/^work-[a-z0-9][a-z0-9-]{0,63}$/.test(key))continue;
   const warn=reason=>issues.push({reason:liveTitle(id)+' · '+chat+' · '+reason,comment:c.id});
-  if(action==='ВЗЯЛ'&&item&&(item.chat!==chat||item.user!==c.user.login||item.status==='Принято')){
+  if(action==='ВЗЯЛ'&&item&&(item.chat!==chat||item.user!==c.user.login||item.status==='Принято'||item.issue!==issue)){
    warn('уже занято или принято · '+item.chat);continue;
   }
-  if(!item&&action!=='ВЗЯЛ'||item&&(item.chat!==chat||item.user!==c.user.login&&!owner))continue;
+  if(!item&&action!=='ВЗЯЛ')continue;
+  if(item&&(action==='ВЗЯЛ'||item.chat!==chat||item.issue!==issue||item.user!==c.user.login&&!owner))continue;
   if(action==='СНЯЛ'){
    if(item.status==='Принято'&&Object.keys(jobs).some(other=>dependsOn(other,id))){
     warn('есть зависимая работа');continue;
@@ -2936,7 +2985,7 @@ function replayJournal(entries){
    if(item.status!=='Принято'||owner)delete jobs[id];
    continue;
   }
-  if(item?.status==='Принято'||action==='PR'&&!num)continue;
+  if(item?.status==='Принято')continue;
   const work=workOf(id);
   const analysis=devIndex.has(id)&&!work.action;
   const blocked=work.wait||needsOf(id).some(dep=>!workOf(dep).result&&devIndex.get(dep)?.st!=='done'&&jobs[dep]?.status!=='Принято');
@@ -2950,8 +2999,11 @@ function replayJournal(entries){
   if(action==='ПРИНЯТО'&&(!owner||item.status!=='На проверке'||analysis||blocked)){
    warn('приёмка не подтверждена');continue;
   }
-  jobs[id]={chat,user:item?.user||c.user.login,status:liveStates[action],analysis,
-   pr:Number(byPR?.[1])||Number(num)||item?.pr||work.livePR,note:note||'',comment:c.id,time:c.created_at};
+  // Ссылка на PR и состояние задачи независимы. Привязка не снимает ожидание.
+  const bind=action==='PR';
+  jobs[id]={chat,user:item?.user||c.user.login,status:bind?item.status:liveStates[action],analysis,
+   issue,title:item?.title||title,model:item?.model||model,
+   pr:Number(byPR?.[1])||num||item?.pr||work.livePR,note:bind?item.note:note||'',comment:c.id,time:c.created_at};
  }
  const ids=Object.keys(jobs).filter(id=>devIndex.has(id)&&!jobs[id].analysis&&jobs[id].status!=='Принято');
  for(const [i,id] of ids.entries())for(const other of ids.slice(i+1)){
@@ -2985,12 +3037,17 @@ function livePRLink(el,num){
  if(p)link.title=p.title;
  return link;
 }
+function liveIssueLink(parent,job){
+ if(job.issue)liveLink(parent,'Задача #'+job.issue,gitHome+'/issues/'+job.issue);
+}
 function liveAssignment(id,el){
  const job=liveFeed.jobs[id],num=livePR(id);
  const box=worldText('section','dispatch','',el);
  if(job){
   worldText('h3','',job.chat+' · '+job.status,box);
   if(job.note)worldText('p','',job.note,box);
+  if(job.model)worldText('p','','Рекомендована модель '+job.model,box);
+  liveIssueLink(box,job);
   liveLink(box,'Запись в журнале',logUrl+'#issuecomment-'+job.comment);
  }else if(workOf(id).assigned){
   worldText('p','','Уже передано. Имя чата в журнале не указано.',box);
@@ -3000,7 +3057,7 @@ function liveAssignment(id,el){
   worldText('p','','Сначала поручите выяснить условия старта без правок.',box);
   copyBrief(id,box,'Копировать запрос на разбор');
  }else if(startState(id)==='ready'){
-  worldText('p','','Скопируйте поручение в чат с доступом к GitHub. Агент сам отметится в журнале.',box);
+  worldText('p','','Передайте агенту имя и ссылку на задачу GitHub. Он сам обновит статус по AGENTS.md.',box);
  }else if(startState(id)==='busy'){
   worldText('p','','Общая область занята · '+desk[conflictFor(id)].chat,box);
   taskLink(conflictFor(id),box);
@@ -3009,16 +3066,18 @@ function liveAssignment(id,el){
 }
 function livePrompt(id){
  const code=id.replace(/^hz-m(\d)$/,'М$1');
- return ['Работай через Атлас Live. Журнал '+logUrl+'. Прочитай правила и все записи. Проверь, что задача и область свободны. Если нет доступа к записи или есть конфликт, остановись и сообщи мне.',
- 'Выбери короткое уникальное имя без пробелов вместо ИМЯ. Перед началом добавь отдельный комментарий «АТЛАС '+code+' ВЗЯЛ ИМЯ». Убедись, что ты был первым. Не публикуй переписку и личные ссылки.',
- 'При блокировке запиши БЛОКЕР, при открытии PR добавь номер, после отчёта запиши ГОТОВО по правилам журнала. Приёмку оставь владельцу.'].join('\n');
+ return 'Узел Атласа — '+code+'. Следуй AGENTS.md. В журнале '+logUrl+' укажи имя исполнителя, которое дал владелец. Если имя не указано, спроси до старта.';
 }
 function liveRow(id,el){
  const job=liveFeed.jobs[id];
  const row=worldText('div','live-row','',el);
  const text=worldText('div','','',row);
  worldText('strong','',job.chat+' · '+liveTitle(id),text);
+ row.dataset.status=job.status;
  worldText('small','',job.status+(job.note?' · '+job.note:''),text);
+ const meta=[job.model?'Рекомендация · '+job.model:'',job.time?'Отметка · '+new Date(job.time).toLocaleString('ru-RU'):''].filter(Boolean);
+ if(meta.length)worldText('small','live-meta',meta.join('   /   '),text);
+ liveIssueLink(row,job);
  if(devIndex.has(id))worldText('button','','На карте',row).onclick=()=>{liveDialog.close();openDev(id)};
  if(job.pr)livePRLink(row,job.pr);
  liveLink(row,'Запись',logUrl+'#issuecomment-'+job.comment);
@@ -3026,9 +3085,10 @@ function liveRow(id,el){
 function renderLiveList(){
  const groups=$('#live-list'),scroll=groups.scrollTop;
  groups.replaceChildren();
- for(const issue of liveFeed.issues)liveLink(groups,'⚠ '+issue.reason,logUrl+'#issuecomment-'+issue.comment);
- const ids=Object.keys(liveFeed.jobs).reverse();
+ const ids=orderedJobs();
  worldText('h3','','Исполнители и переданные задачи',groups);
+ for(const id of ids)liveRow(id,groups);
+ for(const issue of liveFeed.issues)liveLink(groups,'⚠ '+issue.reason,logUrl+'#issuecomment-'+issue.comment);
  for(const n of devTasks.filter(n=>workOf(n.id).assigned&&!desk[n.id])){
   const row=worldText('div','live-row','',groups);
   const name=worldText('div','','',row);
@@ -3037,8 +3097,8 @@ function renderLiveList(){
   worldText('button','','На карте',row).onclick=()=>{liveDialog.close();openDev(n.id)};
   livePRLink(row,workOf(n.id).livePR);
  }
- if(!ids.length)worldText('p','','Нет отметок агентов. Откройте задачу и передайте поручение в чат с доступом к GitHub.',groups);
- for(const id of ids)liveRow(id,groups);
+ if(!ids.length)worldText('p','','Нет отметок агентов. Передайте имя и ссылку на задачу GitHub.',groups);
+
  const prs=liveFeed.pulls.filter(p=>p.state==='open');
  worldText('h3','','Открытые PR · '+prs.length,groups);
  worldText('p','','Автор PR — аккаунт GitHub. Имя чата появляется после отметки агента. CI показан по последним 100 запускам для текущих коммитов. Приёмку подтверждает владелец.',groups);
@@ -3054,7 +3114,7 @@ function renderLiveList(){
 }
 function renderLive(){
  if(!liveMode())return;
- const ids=Object.keys(liveFeed.jobs).reverse().filter(id=>liveFeed.jobs[id].status!=='Принято');
+ const ids=orderedJobs().filter(id=>liveFeed.jobs[id].status!=='Принято');
  const cards=$('#live-cards');
  cards.replaceChildren();
  for(const id of ids){
@@ -3062,7 +3122,8 @@ function renderLive(){
   const btn=worldText('button','live-card','',cards);
   btn.dataset.status=job.status;
   worldText('strong','',job.chat+' · '+liveTitle(id),btn);
-  worldText('small','',liveLabel(job),btn);
+  const status=job.status+(job.note?' · '+job.note:'');
+  worldText('small','',job.note?status:liveLabel(job),btn);
   btn.title=[liveTitle(id),job.note,liveLabel(job)].filter(Boolean).join(' · ');
   btn.onclick=()=>devIndex.has(id)?openDev(id,btn):showLiveList();
   btn.id='live-job-'+id;
@@ -3075,8 +3136,10 @@ function renderLive(){
   worldText('small','','Передано · чат не указан',btn);
   btn.onclick=()=>openDev(n.id,btn);
  }
- if(!cards.children.length)worldText('span','','Чтобы начать, скопируйте поручение из задачи.',cards);
- $('#live-count').textContent='Атлас Live · в журнале '+ids.length;
+ if(!cards.children.length)worldText('span','','Передайте агенту имя и ссылку на задачу GitHub.',cards);
+ const waiting=ids.filter(id=>waitingForOwner(liveFeed.jobs[id])).length;
+ $('#live-count').textContent=waiting?'Ждут ответа · '+waiting:'Атлас Live · в журнале '+ids.length;
+ liveView.toggleAttribute('data-waiting',waiting>0);
  const prs=liveFeed.pulls.filter(p=>p.state==='open').length;
  $('#live-more').textContent=(liveFeed.issues.length?'⚠ '+liveFeed.issues.length+' · ':'')+'Кто чем занят · '+prs+' PR';
  if(liveDialog.open)renderLiveList();
@@ -3100,12 +3163,9 @@ function showLiveList(){
  if(!liveDialog.open)liveDialog.showModal();
 }
 $('#live-more').onclick=showLiveList;
-$('#live-invite').onclick=async()=>{
- const msg='Работай через Атлас Live в '+gitHome+'. Прочитай правила и журнал '+logUrl+'. Зарегистрируй здесь свою текущую работу под уникальным коротким именем и обновляй статус до передачи результата. Если нет доступа к записи или задача занята, сообщи мне.';
- try{
-  await navigator.clipboard.writeText(msg);$('#live-invite').textContent='Скопировано';
-  setTimeout(()=>$('#live-invite').textContent='Подключить чат',1700);
- }catch{prompt('Скопируйте сообщение в чат агента',msg)}
+$('#live-count').onclick=()=>{
+ showLiveList();
+ $('#live-list').scrollTop=0;
 };
 $('#live-dismiss').onclick=()=>liveDialog.close();
 $('#live-journal').href=logUrl;
@@ -3234,7 +3294,8 @@ function initDevWorld(target){
 }
 function devBadge(id,parent){
  const state=startState(id);
- worldText('span','dev-badge',startLabels[state]||'Архив',parent).dataset.readyState=state;
+ const job=liveMode()&&desk[id];
+ worldText('span','dev-badge',job?.status||startLabels[state]||'Архив',parent).dataset.readyState=job&&waitingForOwner(job)?'wait':state;
 }
 function taskLink(id,parent,label,cls='dev-rel'){
  const a=worldText('a',cls,label??devIndex.get(id).t,parent);
@@ -3460,16 +3521,20 @@ function taskBox(id,x,y,w,style=''){
   a.title+=' · '+desc;
   box.toggleAttribute('data-live-job',!accepted(id));
   box.toggleAttribute('data-alert',item.status==='Блокер'||desc.includes('Ошибка CI'));
+  box.toggleAttribute('data-waiting',waitingForOwner(item));
  }
  if(leaf){
-  if(item)worldText('span','leaf-chat',item.chat,a);
+  if(item)worldText('span','leaf-chat',(waitingForOwner(item)?'Ждёт · ':'')+item.chat,a);
   worldText('span','leaf-name',n.t,a);
  }else{
   mindIcon(a,n.ico);
   const label=worldText('span','','',a);
   worldText('strong','',n.t,label);
   const text=worldText('small','task-state',status,label);
-  if(liveMode()&&item)text.title=liveLabel(item);
+  if(liveMode()&&item){
+   text.title=[liveLabel(item),item.note].filter(Boolean).join(' · ');
+   if(waitingForOwner(item))text.textContent='Ждёт ответа · '+item.chat;
+  }
   if(devWorld.state!=='archived')addToPair(id,box);
  }
  return point;
@@ -3564,7 +3629,7 @@ function markPlan(){
  const query=searchKey(devSearch.value.trim());
  const matches=devTasks.filter(n=>{
   if(devFamily.value&&devFamily.value!==n.fam||devStatus.value&&devStatus.value!==n.st)return false;
-  const fields=[n.id,n.t,liveMode()&&livePR(n.id)?'#'+livePR(n.id):'',n.sub,n.why,n.ok,n.no,desk[n.id]?.chat,desk[n.id]?.note,workOf(n.id).action,devFamilies.get(n.fam).name,...(n.pr||[]).map(p=>p[0])];
+  const fields=[n.id,n.t,desk[n.id]?.title,desk[n.id]?.status,desk[n.id]?.issue?'#'+desk[n.id].issue:'',liveMode()&&livePR(n.id)?'#'+livePR(n.id):'',n.sub,n.why,n.ok,n.no,desk[n.id]?.chat,desk[n.id]?.note,workOf(n.id).action,devFamilies.get(n.fam).name,...(n.pr||[]).map(p=>p[0])];
   return !query||searchKey(fields.join(' ')).includes(query);
  });
  const filter=$('#dev-start');
