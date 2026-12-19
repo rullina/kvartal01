@@ -4,8 +4,8 @@
 
 ## Подключение одного персонажа из #166
 
-1. В `CourtyardRange.SpawnPhysicsParticipants` добавьте ссылку на `CivilianVisual` из префаба и выберите один маркер, например «У двери». После `participant.Initialize()` создайте экземпляр через `Instantiate(civilianPrefab, participant.transform, false)`. У корня `SwatActor` остаются позиция маркера, коллайдеры и физический риг. Спрячьте старую модель через `participant.Rig.Skins` (`skin.enabled = false`).
-2. После движения корня передавайте фактическую горизонтальную скорость в `CivilianVisual.SetPlanarSpeed(metresPerSecond)`. Для штатного перемещения подходит `participant.Speed`. При нулевой скорости Animator вернётся в покой. Поворот задаёт корень NPC, во время поворота на ходу сохраняется цикл шага. `Apply Root Motion` выключен.
+1. Добавьте ссылку на `Kvartal.Actors.Civilian` в `Kvartal.DemoRange.asmdef` и поле `civilianPrefab` типа `CivilianVisual` в `CourtyardRange`. Назначьте префаб в инспекторе или в `DemoRangeBuilder.Install` при генерации сцены. При обращении к типу `CivilianVisual` из генератора добавьте ту же ссылку в `Kvartal.DemoRange.Editor.asmdef`.
+2. В `CourtyardRange.SpawnPhysicsParticipants` выберите один маркер, например «У двери». После `participant.Initialize()` создайте дочерний визуал через `Instantiate(civilianPrefab, participant.transform, false)` и спрячьте штатные `participant.Rig.Skins` (`skin.enabled = false`). В `Update` передавайте скорость, рассчитанную в `SwatActor.FixedUpdate`, через `civilian.SetPlanarSpeed(participant.Speed)`. При нулевой скорости Animator вернётся в покой. Положение и поворот задаёт `SwatActor`, а `Apply Root Motion` на визуале выключен.
 3. При индивидуальном сбросе сначала вызовите `participant.ResetActor()`, затем `civilian.ResetPose()`. Полная перезагрузка двора заново создаёт экземпляр на маркере. Если используется переход к физической позе #166, на её время показывайте штатные `Rig.Skins` и выключайте дочерний гражданский визуал. После возврата в обычную стойку включите его и вызовите `ResetPose()`. [Песочница #166](https://github.com/rullina/kvartal01/pull/166)
 
 ## Проверка
