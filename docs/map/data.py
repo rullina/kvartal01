@@ -9,12 +9,8 @@
   after  — слито в main, проверка в Unity впереди
   future — не начато
 """
-import json
-from pathlib import Path
 
 R = "https://github.com/rullina/kvartal01/pull/"
-ISSUE = "https://github.com/rullina/kvartal01/issues/118"
-IDEAS = json.loads((Path(__file__).parent / "ideas.json").read_text(encoding="utf-8"))
 def pr(*nums):
     return [["PR #%d" % n, R + str(n)] for n in nums]
 
@@ -44,7 +40,6 @@ families = [
  {"id": "phys", "name": "PhysX и ткань", "short": "Физика", "x": 432, "y": 760, "tint": "#6a80b0", "rail": False},
  {"id": "tech", "name": "Техника", "x": 1145, "y": 644, "tint": "#5f8fa8"},
  {"id": "story","name": "Сюжет и Ярик", "short": "Сюжет", "x": 1850, "y": 332, "tint": "#8a7fc0"},
- {"id": "ideas","name": "Замысел", "x": -1100, "y": 610, "tint": "#f2bc78", "rail": False},
  {"id": "demo", "name": "Демка двора", "short": "Демка F1", "x": 1370, "y": -158, "tint": "#56cdfa"},
  {"id": "hz",   "name": "Горизонт", "x": 2130, "y": -158, "tint": "#ffb44a"},
 ]
@@ -285,12 +280,6 @@ node(id="st-yar", fam="story", t="Ярик: действия", sub="U-82", st="a
 node(id="st-ep", fam="story", t="Прежний школьный эпизод", sub="U-83 · история", st="future", ico="school", **{"from": ["st-key"]},
      a=16, r=230, why="История Godot. Актуальная «Школа» — свободная песочница со взрослыми NPC; сюжетная цепочка после входа исключена.")
 
-# ---------- Новый курс: список идей владельцу ----------
-node(id="ideas-key", fam="ideas", t="Замысел", sub=f"{len(IDEAS['ideas'])} · решение владельца", st="next", ico="check", size="key", **{"from": ["godot"]},
-     why="Вкладка «Замысел» хранит идеи, пожелания, ограничения и референсы для переноса в Unity. Там же можно записать и экспортировать свои решения.",
-     steps=["P0 — видимая игра", "P1 — лицо игры", "P2 — расширение", "P3 — резерв"],
-     ok="Начальный аудит исходников и документации. Полученные решения владельца записаны в Замысле.",
-     pr=[["Объявление #118", ISSUE]])
 # ---------- Демка двора (F1 / #160 + #161) ----------
 node(id="demo-f1", fam="demo", t="Общая демка F1", sub="PR #160 + #161 · Win64 ZIP", st="wip", ico="car", size="key",
      **{"from": ["rubezh", "f-proj"]},
@@ -360,10 +349,62 @@ node(id="hz-m4", fam="hz", t="М4 · Приёмка Win64", sub="одна общ
      **{"from": ["hz-m2", "hz-m3"]}, a=-65, r=216,
      why="Два прохода с входом и выходом, NPC, взаимодействиями, повреждениями и выездом. Записать SHA, кадры, управление, звук и FPS.")
 
+# Отдельные полигоны. Статус передачи и границы изменений взяты из PR и от владельца.
+node(id="steps-140", fam="snd", t="#140 · Полигон шагов", sub="I-20 · трава, металл, гравий", st="wip", ico="sound",
+     **{"from": ["s-player"]}, a=-57, r=202,
+     why="Проверить различимость шагов на трёх покрытиях и тишину при остановке.",
+     ok="Unity EditMode 65/65. На дорожке подтверждены запросы к локальному AudioSource.",
+     no="Уже передано в отдельный чат. Осталась проверка на слух.", pr=pr(140))
+node(id="checkpoint-141", fam="core", t="#141 · Контрольная точка", sub="I-24 · восстановление после перезапуска", st="wip", ico="pc",
+     **{"from": ["c-state"]}, a=121, r=235,
+     why="Восстановить положение и поворот камеры на станции Б с изолированным сохранением.",
+     ok="Unity EditMode 66/66. Поза восстановлена в новой сессии Play.",
+     no="Уже передано в отдельный чат. Остался полный перезапуск редактора.", pr=pr(141))
+node(id="props-115", fam="phys", t="#115 · Окно и предметы", sub="SandboxPhysics · отдельная сцена", st="wip", ico="glass",
+     **{"from": ["p-key"]}, a=-71, r=214,
+     why="Согласовать подключение окна, предметов и сброса к общей сцене.",
+     ok="CI прошёл. В SandboxPhysicsTest.unity прошли три цикла сброса, собран Win64.",
+     no="До согласования интеграции не сливать. Внешний вид на ПК ещё не принят.", pr=pr(115))
+
+# Старт относится только к указанному действию. Отсутствие записи означает неизвестность.
+# result — конкретный доступный результат, даже если работа над узлом ещё продолжается.
+shared_docs = ["docs/unity-board.html", "docs/unity/status.md"]
+def check(action, *areas, needs=()):
+    return dict(action=action, needs=list(needs), areas=list(areas), readOnly=True, scene="CourtyardNiva")
+
+work = {
+    "hz-m2": check("Проверить реакции NPC, окно, двери и сброс в Win64", "NPC и регдолл", "Интерьер и реквизит"),
+    "hz-m3": check("Сравнить лёгкий и сильный удары, повторить удар и сброс", "Нива и столкновения"),
+    "hz-m0": check("Повторить падение и подъём бойца после #164", "NPC и регдолл", needs=["demo-f2"]),
+    "hz-m1": check("Пройти через школу, вернуться к Ниве и выехать", "Проход и выезд", "Интерьер и реквизит"),
+    "demo-d1": check("Осмотреть хват ПМ и перезарядку после #161", "Руки и ПМ", needs=["demo-f1"]),
+    "demo-e": check("Прослушать двор, машину и бой в наушниках", "Звуковые каналы", needs=["demo-f1"]),
+    "hz-m4": check("Пройти маршрут дважды на одной сборке Win64", "Интерьер и реквизит", "NPC и регдолл",
+                   "Нива и столкновения", needs=["hz-m2", "hz-m3"]),
+    "props-115": dict(livePR=115, action="Согласовать подключение префабов", wait="Нужно согласие на интеграцию в общую сцену",
+                      areas=["SandboxPhysics/", *shared_docs], scene="SandboxPhysicsTest.unity"),
+    "steps-140": dict(livePR=140, action="Проверить покрытия на слух", assigned=True,
+                      areas=["Sound/FootstepPreview/", "Core/Player/Adapter/PlayerFootsteps.cs", *shared_docs]),
+    "checkpoint-141": dict(livePR=141, action="Проверить полный перезапуск редактора", assigned=True,
+                           areas=["CheckpointPreview/", ".github/workflows/dotnet.yml", *shared_docs]),
+    "demo-f1": dict(action="Сборка F1 доступна для проверок", needs=[], result="Сборка Win64"),
+    "demo-f2": dict(action="Первый запуск выявил скачок бойца", needs=["demo-f1"], result="Отчёт о первом запуске"),
+}
+
+# Положение веток задаёт группировку. Только needs создаёт стрелки результата.
+branches = [
+    dict(title="Песочница", note="Общая сцена · #166", icon="school", tasks=["hz-m1", "hz-m2", "hz-m3"],
+         target="hz-m4"),
+    dict(title="Демка F1", source="demo-f1", tasks=["demo-f2", "demo-d1", "demo-e"], target="hz-m0"),
+    dict(title="Полигоны", note="Отдельные сцены", icon="systems",
+         tasks=["steps-140", "checkpoint-141", "props-115"]),
+]
+
 DATA = {
  "title": "Квартал 01 · Атлас",
  "subtitle": "Путь в Unity · ход разработки и проверенные результаты",
  "route": ["godot", "gemini", "room", "rubezh", "demo-f1", "demo-f2", "hz-m0"],
+ "developmentPlan": {"acceptance": "hz-m4", "work": work, "branches": branches},
  "statuses": statuses, "families": families, "nodes": N,
  "kicker": "Дневник разработки · декабрь 2026",
  "asof": "19 декабря 2026 · песочница",

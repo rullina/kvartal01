@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.CheckpointPreview",
+    "rootNamespace": "Kvartal.CheckpointPreview",
+    "references": ["Kvartal.Core.State", "Kvartal.Core.State.Unity"]
+}

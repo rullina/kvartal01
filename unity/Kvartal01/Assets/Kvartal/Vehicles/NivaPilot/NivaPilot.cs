@@ -15,9 +15,10 @@ namespace Kvartal.Vehicles.Pilot
         const float ExitSpeed = .15f;
         const float ViewFov = 62f; // При 16:9 это 94° по горизонтали.
         const float CabinPitch = 12f;
+        const float CabinYawLimit = 135f;
         const float ExitViewSeconds = .22f;
         const float ExitViewRadius = .08f; // Запас вокруг ближней плоскости камеры.
-        static readonly Vector3 DriverEye = new Vector3(-.411f, 1.215f, -.065f);
+        static readonly Vector3 DriverEye = new Vector3(-.411f, 1.28f, -.065f);
         static readonly Vector3 ChaseOffset = new Vector3(2.8f, 2.2f, -4.8f);
         static readonly int ExitMask = CollisionLayers.ToUnityMask(LayerMasks.PlayerMove);
 
@@ -195,7 +196,8 @@ namespace Kvartal.Vehicles.Pilot
                     yaw = pitch = 0f;
                     if (courtyard) Debug.Log($"KV-PLAYABLE CAMERA {(CabinView ? "cabin" : "exterior")}");
                 }
-                yaw = Mathf.Clamp(yaw + input.Look.x, -55f, 55f);
+                yaw += input.Look.x;
+                yaw = CabinView ? Mathf.Clamp(yaw, -CabinYawLimit, CabinYawLimit) : Mathf.Repeat(yaw, 360f);
                 pitch = Mathf.Clamp(pitch - input.Look.y, -23f, 28f);
                 car.SetControls(input.Move, input.Brake);
                 return;
@@ -416,7 +418,7 @@ namespace Kvartal.Vehicles.Pilot
             accepted = focused && locked && keys != null;
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(keys.dKey.isPressed, keys.aKey.isPressed), Axis(keys.wKey.isPressed, keys.sKey.isPressed));
-            return new PilotInput(direction, ScaleLook((mouse?.delta.ReadValue() ?? Vector2.zero) * .12f), keys.spaceKey.isPressed,
+            return new PilotInput(direction, ScaleLook((mouse?.delta.ReadValue() ?? Vector2.zero) * .18f), keys.spaceKey.isPressed,
                 keys.eKey.wasPressedThisFrame, keys.cKey.wasPressedThisFrame);
 #else
             UpdateCursor(Input.GetMouseButtonDown(0));
@@ -424,7 +426,7 @@ namespace Kvartal.Vehicles.Pilot
             accepted = focused && locked;
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)), Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S)));
-            Vector2 look = new Vector2(ReadLegacyMouseAxis("Mouse X"), ReadLegacyMouseAxis("Mouse Y")) * 2.2f;
+            Vector2 look = new Vector2(ReadLegacyMouseAxis("Mouse X"), ReadLegacyMouseAxis("Mouse Y")) * 3.3f;
             return new PilotInput(direction, ScaleLook(look), Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.E), Input.GetKeyDown(KeyCode.C));
 #endif
         }

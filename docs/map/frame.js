@@ -1,6 +1,6 @@
 // PNG-кадры карты 1600x900 через playwright (в среде есть: require('playwright')).
 //   node docs/map/frame.js <out.png> <cx> <cy> <k>
-// Виды: «путь» — 175 -125 0.88, «всё» — 435 -95 0.30 (cx, cy — центр в координатах карты, k — масштаб).
+// Виды: «путь» — 220 -90 0.71, «всё» — 435 -95 0.30 (cx, cy — центр в координатах карты, k — масштаб).
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');

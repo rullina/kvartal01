@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Kvartal.Contracts;
 using Kvartal.Vehicles.Drive;
 using Kvartal.Vehicles.Niva;
@@ -88,6 +89,7 @@ namespace Kvartal.Vehicles.Pilot
 
             var rig = UnityNivaRigHelper.AutoBindFromMap(parts, damage.ShellGlobal, WritableSurface,
                 glassOriginal: glassOriginal, glassCracked: glassCracked, glassLaminated: glassLaminated);
+            var mounts = new MountSet();
             foreach (PanelSetup panel in rig.Panels)
             {
                 if (panel.Name.EndsWith("Bumper", StringComparison.Ordinal)) continue;
@@ -95,32 +97,37 @@ namespace Kvartal.Vehicles.Pilot
                 Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
                 Material[] materials = part.GetComponent<MeshRenderer>().sharedMaterials;
                 PanelSurface surface = panel.Surfaces[0];
-                // glTFast stores several material slots in one mesh. Deform its metal
-                // vertices while keeping glass and the interior on the original shape.
+                // glTFast keeps all material slots in one mesh. The interior and glass stay rigid.
+                bool frame = panel.Name == "ShellFrame";
+                var mountVertices = frame ? new List<int>() : null;
                 var weights = new float[mesh.vertexCount];
                 Xf toShell = damage.ShellGlobal.AffineInverse() * panel.Part.GlobalTransform;
                 for (int submesh = 0; submesh < mesh.subMeshCount; ++submesh)
                 {
                     Material material = materials[submesh];
                     if (!material) continue;
-                    bool shell = material.name == "niva_bodyshell";
-                    bool nose = panel.Name == "ShellFrame" &&
-                        (material.name == "niva_accessories" || material.name == "niva_chassis");
-                    if (!shell && !nose) continue;
-                    foreach (int vertex in mesh.GetIndices(submesh))
+                    bool metal = material.name == "niva_bodyshell";
+                    bool outerTrim = material.name == "niva_accessories";
+                    bool frameEnds = frame && (outerTrim || material.name == "niva_chassis");
+                    if (!metal && !frameEnds && !(panel.Name == "Tailgate" && outerTrim)) continue;
+                    int[] indices = mesh.GetIndices(submesh);
+                    foreach (int vertex in indices)
                     {
                         float z = toShell.Xform(surface.Rest[vertex]).Z;
-                        float weight = shell ? 1f : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(
-                            (float)NivaDamage.FrontDentFullZ, (float)NivaDamage.FrontDentEndZ, z));
+                        float weight = metal || !frame ? 1f : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(
+                            -(float)NivaDamage.FrontDentFullZ, -(float)NivaDamage.FrontDentEndZ, Mathf.Abs(z)));
                         weights[vertex] = Mathf.Max(weights[vertex], weight);
                     }
+
+                    if (metal) mountVertices?.AddRange(indices);
                 }
                 surface.FrontWeights = weights;
+                if (frame) BindLampMounts(parts, part, surface, mountVertices, mounts);
             }
             if (rig.Panels.Count != NivaDamage.DeformableNames.Length)
                 throw new InvalidOperationException("Niva GLB: отсутствуют доступные для деформации панели.");
 
-            damage.Bind(rig);
+            damage.Bind(rig, mounts);
             damage.OnDebrisSpawned += (partName, debris) =>
             {
                 if (!parts.TryGetValue(partName, out Transform part) ||
@@ -129,6 +136,33 @@ namespace Kvartal.Vehicles.Pilot
                 debris.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
                 debris.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
             };
+        }
+
+        static void BindLampMounts(Dictionary<string, Transform> parts, Transform frame, PanelSurface surface,
+            List<int> metalIndices, MountSet mounts)
+        {
+            // Find the anchors on metal, then index the full vertex buffer used by the deformation.
+            int[] vertices = metalIndices.Distinct().ToArray();
+            var bindSurfaces = new[] { new DamageMount.BindSurface
+            {
+                Index = surface.Index,
+                Material = "niva_bodyshell",
+                Vertices = Array.ConvertAll(vertices, index => surface.Rest[index])
+            } };
+            Xf frameGlobal = NivaAxes.GlobalXf(frame);
+            Xf frameInverse = frameGlobal.AffineInverse();
+            foreach (string name in new[] { "HeadlampL", "HeadlampR", "TailLampL", "TailLampR" })
+            {
+                if (!parts.TryGetValue(name, out Transform lamp)) continue;
+                var anchor = frameInverse.Xform(NivaAxes.ToGodot(lamp.position));
+                var parent = NivaAxes.GlobalXf(lamp.parent);
+                var mount = DamageMount.Bind(frame.name, anchor, bindSurfaces,
+                    new IMountPart[] { new UnityNivaMountPart(name, lamp) }, (parent.AffineInverse() * frameGlobal).Basis);
+                if (mount == null) continue;
+                for (int i = 0; i < mount.Indices.Length; i++)
+                    mount.Indices[i] = vertices[mount.Indices[i]];
+                mounts.Add(mount);
+            }
         }
 
         (int Index, string MaterialName, Mesh Mesh)[] WritableSurface(string name, Transform part)
@@ -179,6 +213,10 @@ namespace Kvartal.Vehicles.Pilot
         {
             Vector2 input = brake ? new Vector2(pedals.x, 0f) : pedals;
             chassis.Command(Mathf.Max(input.y, 0f), Mathf.Max(-input.y, 0f), input.x, brake);
+            // The airborne tyre model carries its last rolling speed until the next contact.
+            if (Vector3.Dot(body.rotation * Vector3.up, Vector3.up) < .25f)
+                foreach (Wheel wheel in chassis.Wheels) wheel.Speed = 0;
+
             chassis.Step(Time.fixedDeltaTime);
         }
 

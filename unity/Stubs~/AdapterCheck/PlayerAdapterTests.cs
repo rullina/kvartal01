@@ -127,11 +127,12 @@ namespace Kvartal.AdapterCheck
             var keys = new Keys { Mx = 100, My = 0 };
             player.InputSource = keys;
             Upd(player);
-            Assert.AreEqual(-100 * PlayerView.MouseSens, player.View.Yaw, 1e-9, "вправо — yaw уменьшается");
+            double mouseYaw = -100 * PlayerView.MouseSens * 1.5;
+            Assert.AreEqual(mouseYaw, player.View.Yaw, 1e-9, "вправо — yaw уменьшается");
             keys.Mx = 0;
             keys.LookLeft = true;
             Fixed(player);
-            Assert.Greater(player.View.Yaw, -100 * PlayerView.MouseSens + 0.02);
+            Assert.Greater(player.View.Yaw, mouseYaw + 0.02);
         }
 
         [Test]
