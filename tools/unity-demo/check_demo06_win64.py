@@ -673,28 +673,39 @@ class SandboxRoute(Route):
                              r["frame"] > frame and r["handbrake"] == 1
                              and r["pedal"] == 0 and r["speed"] < .11, 20, record=False)[0]
 
-    def reverse_to(self, z):
+    def reverse_to(self, z, contact_cursor=None):
         """Move south in short bursts, reading the driver's controls back from Unity."""
+
+        def contacted():
+            return contact_cursor is not None and len(self.trace.contacts) > contact_cursor
+
         for _ in range(24):
             row, _ = self.fresh(range_state=False)
+            if contacted():
+                return row
             require(row["impacts"] == 0 and row["cz"] > -30,
                     f"Unexpected collision or overshoot while positioning on the road: {row}")
             if row["cz"] <= z:
                 return row
             with self.held("s"):
-                self.wait("low-speed road positioning", lambda r, g: r["speed"] > 1.5
-                          and r["pedal"] < 0 and r["handbrake"] == 0 and r["gear"] == -1
-                          and r["cz"] < row["cz"] - .05, 12, record=False)
+                self.wait("low-speed road positioning", lambda r, g: contacted()
+                          or (r["speed"] > 1.5 and r["pedal"] < 0 and r["handbrake"] == 0
+                              and r["gear"] == -1 and r["cz"] < row["cz"] - .05), 12, record=False)
             parked = self.brake()
             self.note("Road positioning stop", route=parked)
+            if contacted():
+                return parked
         raise CheckError(f"Could not position the Niva at z={z}.")
 
-    def hit_barrier(self):
+    def hit_barrier(self, staging_z=None):
         before, _ = self.fresh(range_state=False)
         cursor = len(self.trace.contacts)
-        with self.held("s"):
-            self.wait("new PhysX contact at turnaround", lambda r, g:
-                      len(self.trace.contacts) > cursor, 28, record=False)
+        if staging_z is not None:
+            self.reverse_to(staging_z, contact_cursor=cursor)
+        if len(self.trace.contacts) == cursor:
+            with self.held("s"):
+                self.wait("new PhysX contact at turnaround", lambda r, g:
+                          len(self.trace.contacts) > cursor, 28, record=False)
         hit = self.trace.contacts[cursor]
         require(hit["target"] == "turnaround" and abs(hit["z"] + 34.09) < .5
                 and hit["count"] > before["impacts"] and hit["impulse"] > 0 and hit["dv"] >= .85,
@@ -749,12 +760,11 @@ class SandboxRoute(Route):
                           and distance((r["cx"], r["cz"]), g, ("ex", "ez")) < .9)
             self.capture("cabin")
         with self.at("road"):
-            row = self.reverse_to(-19)
+            row = self.reverse_to(-15.3)
             require(abs(row["cx"]) < 1.3 and row["mode"] == "cabin",
                     f"The car did not reach the light-contact approach cleanly: {row}")
         with self.at("light_contact") as evidence:
-            evidence["approach_start_z"] = self.reverse_to(-25.8)["cz"]
-            light = self.hit_barrier()
+            light = self.hit_barrier(staging_z=-25.8)
             evidence["contact"] = light
         with self.at("strong_contact") as evidence:
             with self.held("w"):
