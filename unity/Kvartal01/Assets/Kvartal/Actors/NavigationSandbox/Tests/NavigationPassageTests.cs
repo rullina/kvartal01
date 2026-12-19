@@ -13,7 +13,13 @@ namespace Kvartal.Actors.Navigation.Sandbox.Tests
         public void NativeMeshConnectsBothStartsToTheirGoalsAroundTheStand()
         {
             Scene previous = SceneManager.GetActiveScene();
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            bool additive = previous.IsValid() && !string.IsNullOrEmpty(previous.path) &&
+                System.Array.TrueForAll(EditorSceneManager.GetSceneManagerSetup(),
+                    setup => !setup.isLoaded || !string.IsNullOrEmpty(setup.path));
+            if (!additive && !Application.isBatchMode)
+                Assert.Ignore("Open a saved scene before running this test in the interactive editor.");
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
+                additive ? NewSceneMode.Additive : NewSceneMode.Single);
             NavMeshData data = null;
             NavMeshDataInstance mesh = default;
             try
@@ -39,8 +45,15 @@ namespace Kvartal.Actors.Navigation.Sandbox.Tests
             {
                 if (mesh.valid) mesh.Remove();
                 if (data) Object.DestroyImmediate(data);
-                if (previous.IsValid()) SceneManager.SetActiveScene(previous);
-                EditorSceneManager.CloseScene(scene, true);
+                if (additive)
+                {
+                    SceneManager.SetActiveScene(previous);
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+                else
+                {
+                    EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+                }
             }
         }
     }

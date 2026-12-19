@@ -8,6 +8,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
 namespace Kvartal.Actors.Navigation.Sandbox.Editor
@@ -20,6 +21,11 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
         [MenuItem("Kvartal/Навигация/Открыть проверку прохода")]
         public static void Open()
         {
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+            {
+                EditorUtility.DisplayDialog("Проверка прохода", "Включите URP через Kvartal → Подготовить проект.", "OK");
+                return;
+            }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             SaveNewScene("local");
         }

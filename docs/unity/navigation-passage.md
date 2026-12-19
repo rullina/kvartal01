@@ -4,6 +4,6 @@
 
 Сцена использует существующий `NavMeshActor`, штатные коллайдеры и вырезание динамического препятствия через `NavMeshObstacle`. Цветные капсулы обозначают агентов. Префаб гражданского персонажа подключается отдельным этапом I‑21. [Навигация U‑32](navigation.md) · [Замысел rullina/kvartal01](../map/ideas.md)
 
-В Unity 6000.3.30f1 выберите **Kvartal → Навигация → Открыть проверку прохода**, затем Play. Клавиша **R** повторяет обе попытки. Отдельная команда **Собрать проверку прохода Win64** создаёт `Build/NavigationPassage/NavigationPassage.exe` в проекте Unity.
+В Unity 6000.3.30f1 с URP выберите **Kvartal → Навигация → Открыть проверку прохода**, затем Play. Клавиша **R** повторяет обе попытки. Отдельная команда **Собрать проверку прохода Win64** создаёт `Build/NavigationPassage/NavigationPassage.exe` в проекте Unity.
 
 `NavigationPassageTests` в EditMode запекает сетку из тех же коллайдеров и проверяет, что открытые маршруты проходят слева от стенда. Для Win64-приёмки соберите сцену методом `Kvartal.Actors.Navigation.Sandbox.Editor.NavigationPassageBuilder.BuildWin64` с `-kvNavigationSource <SHA>` и запустите плеер с `-kvNavigationCheck -kvNavigationRevision <SHA>`. Плеер проверяет реальные пересечения обоих проходов, прибытие обоих агентов и сохранение их позиций в момент перестроения. Результат и точную ревизию он пишет в строки `KV-NAV-SANDBOX`.
