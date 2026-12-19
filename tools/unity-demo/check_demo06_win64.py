@@ -680,20 +680,19 @@ class SandboxRoute(Route):
         def contacted():
             return contact_cursor is not None and len(self.trace.contacts) > contact_cursor
 
-        for _ in range(24):
+        for _ in range(40):
             row, _ = self.fresh(range_state=False)
             if contacted():
                 return row
             within_road = row["cz"] > -30 if direction < 0 else row["cz"] < 7
             require(row["impacts"] == expected_impacts and within_road,
                     f"Unexpected collision or overshoot while positioning on the road: {row}")
-            if direction * (row["cz"] - z) >= 0:
+            remaining = direction * (z - row["cz"])
+            if remaining <= 0:
                 return row
-            with self.held(key):
-                self.wait("low-speed road positioning", lambda r, g: contacted()
-                          or (r["speed"] > 1.5 and r["pedal"] == direction and r["handbrake"] == 0
-                              and r["gear"] * direction > 0 and direction * (r["cz"] - row["cz"]) > .05),
-                          12, record=False)
+            # Telemetry can arrive in bursts under software rendering. Release the
+            # accelerator on a timer, then use telemetry to confirm the car stopped.
+            self.pulse(key, min(1.25, max(.65, remaining * .17)))
             parked = self.brake()
             self.note("Road positioning stop", route=parked)
             if contacted():
