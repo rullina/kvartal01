@@ -1,6 +1,6 @@
 # Вход для любой модели: Квартал 01 и перенос на Unity
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Состояние на 17 декабря 2026. Здесь только состояние и порядок работы, подробности по ссылкам. Правила проекта: [AGENTS.md](../AGENTS.md). Устройство Godot-игры (эталон, сборка 32): [HANDOFF.md](../HANDOFF.md).
+Цель разработки rullina/kvartal01 — перенести игровой опыт и подходящие ассеты в Unity. Первый сквозной фрагмент объединяет дневной двор, пешее управление и поездку на Ниве. Его сборка и приёмка описаны отдельно. [Репозиторий](https://github.com/rullina/kvartal01) · [Демка двора и Нивы](unity/courtyard-niva-demo.md) · [Правила проекта](../AGENTS.md) · [Справочник исходной игры](../HANDOFF.md)
 
 ## Горизонт, 18.12
 
@@ -20,9 +20,9 @@
 
 В `rullina/assets` владелец хранит и испытывает ассеты, готовит экспериментальные сцены, тесты и сборки с ассетами. При подборе материалов или подготовке похожего стенда проверь, можно ли взять готовое для «Квартала 01». Опубликованные сборки ищи в Releases и артефактах Actions. Уже есть описание физического полигона с результатами проверок. [Assets](https://github.com/rullina/assets) · [Releases](https://github.com/rullina/assets/releases) · [Физический полигон](https://github.com/rullina/assets/blob/main/docs/physics-lab.md)
 
-## Как проверять без Unity
+## Как проверять перенос
 
-Unity в облаке не запускается (лицензии нет). Проверка идёт на dotnet 8 (`unity/…/Tests~`, шаги в `.github/workflows/dotnet.yml`), Godot 4.6.2 headless (`tests/*_vectors.gd`, `tests/vectors/`) и Python. Всё, что требует Unity, Windows, RTX 3060, FPS или слуха, по умолчанию **не проверено**: так и писать.
+На .NET 8 проверяется логика в `unity/…/Tests~`, в GameCI — импорт Unity, EditMode и сборка Win64. Для общей демки GameCI прогоняет собранный плеер через Wine. Запуск на рабочем столе Windows, реальный ввод, FPS и звук отмечаются по результатам отдельной приёмки. Старые векторы Godot доступны для сверки с исходной механикой. [Unity CI](unity/ci.md)
 
 ## Состояние по направлениям
 
@@ -48,7 +48,6 @@ Unity в облаке не запускается (лицензии нет). П�
 
 - Issue [#66](https://github.com/rullina/kvartal01/issues/66): решения и подтверждения.
 - Запуск `FirstRun-Unity.cmd` (и `-Bench`) на ПК, по желанию `-Publish`: отчёт ляжет в ветку `unity/first-run-<время>`.
-- Секрет лицензии Unity для CI (`UNITY_LICENSE`) владелец уже добавил, повторно просить не нужно. CI его видит, но Personal `.ulf` с Windows на Linux-раннере отвергается (`No valid Unity Editor license found`); исправление образа в ветке `unity/ci-gameci-4`, возможно понадобится другая активация ([ci.md](unity/ci.md)).
 - Решения: подтвердить или отменить URP, покупать ли Obi, Magica, RayFire (около 332 долларов по оценке, [physics-cloth.md](unity/physics-cloth.md)), записать голос Ярика.
 - Слух, FPS, ощущение управления, внешний вид: проверяет только владелец ([test-map.md](unity/test-map.md)).
 
