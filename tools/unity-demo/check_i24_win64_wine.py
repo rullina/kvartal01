@@ -24,6 +24,14 @@ def note(message):
     print(f"KV-I24 {message}", flush=True)
 
 
+class PauseRoute(Route):
+    def fresh(self, count=1, *, range_state=True):
+        before = self.range_rows if range_state else self.route_rows
+        return self.wait("fresh telemetry", lambda _r, _g: (
+            self.range_rows if range_state else self.route_rows) >= before + count,
+            seconds=18, record=False)
+
+
 @contextmanager
 def start_player(args, profile, name):
     run = args.out / name
@@ -39,22 +47,23 @@ def start_player(args, profile, name):
     with (run / "console.log").open("wb") as console:
         process = subprocess.Popen(["wine", str(args.player)], cwd=args.player.parent,
                                    env=env, stdout=console, stderr=subprocess.STDOUT)
-        route = Route(argparse.Namespace(out=run), desktop, process, logs, started)
+        route = PauseRoute(argparse.Namespace(out=run), desktop, process, logs, started)
         try:
             deadline = time.monotonic() + 100
             while not desktop.find_and_focus(process.pid):
                 require(process.poll() is None and time.monotonic() < deadline,
                         f"{name}: no player window ({process.poll()}).")
                 time.sleep(.2)
+            desktop.xdo("windowsize", desktop.window, 1024, 640)
             require(desktop.find_and_focus(process.pid), f"{name}: window did not acquire focus.")
 
             def loaded(r, g):
                 sources = START.findall(route.raw)
                 require(not sources or sources == [args.source_sha],
                         f"Unexpected source revision: {sources}")
-                return bool(sources) and r["mode"] == "walk" and g["ready"] == 1
+                return bool(sources) and r["mode"] == "walk" and g["ready"] == 1 and route.range_rows >= 5
 
-            route.wait("Default CourtyardNiva entry", loaded, 65)
+            route.wait("Default CourtyardNiva entry", loaded, 85)
             note(f"{name} start pid={process.pid} mode=normal sha={args.source_sha}")
             yield route
             route.alive()
