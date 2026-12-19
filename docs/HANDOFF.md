@@ -2,11 +2,11 @@
 
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Состояние на 17 декабря 2026. Здесь только состояние и порядок работы, подробности по ссылкам. Правила проекта: [AGENTS.md](../AGENTS.md). Устройство Godot-игры (эталон, сборка 32): [HANDOFF.md](../HANDOFF.md).
 
-## Горизонт, 18.12
+## Горизонт, 19.12
 
-Курс #118: не переписываем Godot построчно, идём вехами М0–М6 до игры уровня `build-32`. Подробно: [docs/ROADMAP.md](ROADMAP.md) · [Замысел](map/ideas.md) · [Атлас](map/kvartal01-map.html).
+Текущая цель — Unity-песочница: общий двор, проезд, условная «Школа» со взрослыми тестовыми NPC, Нива с физикой повреждений и свободный выезд. Сюжет после входа в кабинет, эвакуация, громкоговоритель Ярика и сценарный приезд полиции относятся к прежнему сценарию. [Дорожная карта](ROADMAP.md) · [Атлас](map/kvartal01-map.html) · [Замысел](map/ideas.md).
 
-Общая демка F1: PR [#160](https://github.com/rullina/kvartal01/pull/160) + [#161](https://github.com/rullina/kvartal01/pull/161) ([ZIP F1](https://github.com/rullina/kvartal01/actions/runs/50421733949/artifacts/17282072278), до 22.12). Следующий шаг — приёмка владельцем (F2) и М0.
+Владелец запустил F1 и заметил скачок позиции бойца после падения. Правка хвата и исправления D2/U-30 вошли в ветку [#160](https://github.com/rullina/kvartal01/pull/160) через [#161](https://github.com/rullina/kvartal01/pull/161) и [#162](https://github.com/rullina/kvartal01/pull/162).
 
 ## С чего начать
 
