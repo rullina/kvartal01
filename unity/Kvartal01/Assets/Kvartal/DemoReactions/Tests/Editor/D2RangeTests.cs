@@ -307,8 +307,19 @@ namespace Kvartal.DemoReactions.Tests
                         Assert.That(height, Is.InRange(.04f, .65f), "pelvis must reach the floor without tunnelling");
                         camera.transform.LookAt(pelvis.position);
                         Frame("1-ground");
+
+                        // Give this regression a known ground displacement even on a runner
+                        // whose PhysX settle leaves the body close to its original location.
+                        Vector3 beforeRise = actor.transform.position;
+                        var floorOffset = (pelvis.position.x >= beforeRise.x ? 1f : -1f) * Vector3.right * .8f;
+                        foreach (var segment in actor.GetComponentsInChildren<SwatSegment>())
+                            segment.GetComponent<Rigidbody>().position += floorOffset;
+                        Physics.SyncTransforms();
+
                         yield return WaitFrames(22);
                         Assert.IsTrue(body.Rising);
+                        Assert.Greater(Vector3.Dot(actor.transform.position - beforeRise, floorOffset.normalized), .45f,
+                            "recovery must follow the body to its resting place");
                         camera.transform.LookAt(actor.Rig.Bone("Bip01 Spine1").position);
                         Frame("1-rise");
                         yield return WaitFrames(38);

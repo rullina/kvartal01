@@ -272,6 +272,16 @@ namespace Kvartal.DemoReactions
                     : new Pose(t.localPosition, t.localRotation);
             }
             Kinematic();
+
+            // Resume locomotion where the physics body stopped. Preserve the floor pose
+            // while moving its parent, so the first frame of the blend cannot jump.
+            Transform pelvis = bones[Pelvis];
+            var floorPose = new Pose(pelvis.position, pelvis.rotation);
+            Vector3 standing = root.position;
+            standing.x = floorPose.position.x;
+            standing.z = floorPose.position.z;
+            root.position = standing;
+            pelvis.SetPositionAndRotation(floorPose.position, floorPose.rotation);
             Follow(0);
         }
 
