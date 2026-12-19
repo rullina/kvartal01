@@ -51,6 +51,8 @@ namespace Kvartal.Sandbox
                     !window.Adapter.Broken && window.Adapter.paneCollider.enabled &&
                     window.Adapter.paneVisual.activeSelf && window.ActiveDebrisCount == 0 &&
                     pistol.Session.Simulator.Shots.Count == 0, "initial state");
+                string state = pass == 1 ? "spawn" : "after-reset";
+                Debug.Log($"KV-SANDBOX {pass} state={state} glass=intact shards=0 hits=0 ammo={ammo.Text}");
                 for (int i = 0; i < 30; i++) yield return tick;
                 input.WalkForCheck(false);
                 for (int i = 0; i < 60; i++) yield return tick;
@@ -69,13 +71,19 @@ namespace Kvartal.Sandbox
                     rise > .75f && rise < 1.15f, "movement");
                 input.Clear();
                 for (int i = 0; i < 45; i++) yield return tick;
-                scene.SetPaused(true);
-                var pausedAt = player.transform.position;
+
+                // Pause after the fixed-step batch, at the same frame boundary as Escape.
+                // A slow render frame can have more physics ticks queued after WaitForFixedUpdate.
                 yield return null;
-                Require(Time.timeScale == 0 && !player.controlsEnabled &&
-                    player.transform.position == pausedAt, "pause");
+                var pausedAt = player.transform.position;
+                scene.SetPaused(true);
+                yield return null;
+                float pauseDrift = Vector3.Distance(player.transform.position, pausedAt);
+                Require(Time.timeScale == 0 && !player.controlsEnabled, "pause did not disable time or controls");
+                Require(player.transform.position == pausedAt, $"pause drift={pauseDrift:F6}");
                 scene.SetPaused(false);
                 Require(Time.timeScale == 1 && player.controlsEnabled, "resume");
+                Debug.Log($"KV-SANDBOX {pass} pause=ok resume=ok drift={pauseDrift:F6}");
 
                 Aim(player, target.transform.position);
                 yield return null;
@@ -90,7 +98,7 @@ namespace Kvartal.Sandbox
                     !window.Adapter.paneVisual.activeSelf && window.ActiveDebrisCount > 0 &&
                     window.ActiveDebrisCount <= window.debrisLimit && target.Hits == 1 &&
                     ammo.Mag == ammo.MagSize - 2, "glass");
-                Debug.Log($"KV-SANDBOX {pass} hits={target.Hits} shards={window.ActiveDebrisCount} ammo={ammo.Text}");
+                Debug.Log($"KV-SANDBOX {pass} glass=broken hits={target.Hits} shards={window.ActiveDebrisCount} ammo={ammo.Text}");
                 if (pass == 1) scene.Restart();
             }
         }

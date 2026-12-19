@@ -1,0 +1,12 @@
+== Квартал 01: первый запуск Unity-проекта ==
+Репозиторий: D:\a\kvartal01\kvartal01
+Отчёт:       D:\a\kvartal01\kvartal01\unity\Kvartal01\Reports\first-run-20261218-034338
+[FAIL] Редактор Unity  не найден Unity 6000.3.30f1. Установите через Unity Hub (Installs > Install Editor > Archive: 6000.3.30f1, модуль Windows Build Support (Mono)) или передайте -Editor 'путь\Unity.exe'.
+
+Режим -CheckOnly: план шагов
+  1) dotnet-тесты  2) импорт + настройка  3) EditMode-тесты  4) сборка Win64  5) (-Bench) замер URP/HDRP  6) отчёт
+  После сборки Win64 запустить проверку PlayableSandbox (два прохода).
+Проект:  D:\a\kvartal01\kvartal01\unity\Kvartal01
+Редактор: НЕ НАЙДЕН
+
+Press any key to continue . . .

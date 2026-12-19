@@ -1,0 +1,22 @@
+2026-12-18T03:43:41.5654560+00:00 Microsoft Windows Server 2022 Datacenter 10.0.20348
+2026-12-18T03:43:41.5956932+00:00 Player executable SHA256 281A43F39D6083EAA0F2C2CB496EE53B62B62123DD20C1F52D7A4591CF615AE1
+2026-12-18T03:43:41.6006974+00:00 Kvartal01.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -kvSandboxCheck -logFile "D:\a\kvartal01\kvartal01\Evidence\sandbox-player.log"
+2026-12-18T03:44:00.4347809+00:00 Kvartal01.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -logFile "D:\a\kvartal01\kvartal01\Evidence\playable-player.log"
+2026-12-18T03:44:03.9644222+00:00 B: return to spawn before taking the reference frame
+2026-12-18T03:44:05.2279855+00:00 Frame 01-start.png (960x540)
+2026-12-18T03:44:05.2515332+00:00 W: walk forward
+2026-12-18T03:44:08.6216411+00:00 Frame 02-walk.png (960x540)
+2026-12-18T03:44:08.6354748+00:00 Space: jump from a standstill
+2026-12-18T03:44:09.1199527+00:00 Frame 03-jump.png (960x540)
+2026-12-18T03:44:10.0428019+00:00 Esc: pause; hold W while paused, then resume
+2026-12-18T03:44:10.7727836+00:00 Frame 03b-paused.png (960x540)
+2026-12-18T03:44:11.2564913+00:00 Right Arrow: turn towards the intact pane
+2026-12-18T03:44:12.0241313+00:00 Frame 04-intact.png (960x540)
+2026-12-18T03:44:12.0267813+00:00 Left click: break the pane and capture the airborne shards
+2026-12-18T03:44:12.4978402+00:00 Frame 05-shards.png (960x540)
+2026-12-18T03:44:16.0857756+00:00 Frame 06-broken.png (960x540)
+2026-12-18T03:44:16.0885709+00:00 B: restore the spawn, magazine and window
+2026-12-18T03:44:16.6622491+00:00 Frame 07-reset.png (960x540)
+2026-12-18T03:44:16.6667748+00:00 W and Right Arrow: approach the restored pane for a close view
+2026-12-18T03:44:20.6455475+00:00 Frame 08-restored.png (960x540)
+2026-12-18T03:44:21.0197955+00:00 Pane tint (B minus R): intact=54.6 broken=14.4 restored=54.6
