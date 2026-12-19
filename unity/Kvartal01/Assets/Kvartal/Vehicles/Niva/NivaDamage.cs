@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Niva
 {
@@ -10,13 +11,28 @@ namespace Kvartal.Vehicles.Niva
     /// расшатывание дверей и багажника. Числа и порядок действий как в GDScript: векторы float32, скаляры double.
     /// Всё, что видно (меш, материал, обломки), делает хост через интерфейсы из Parts.cs.
     /// </summary>
-    public sealed class NivaDamage
+    public sealed class NivaDamage : ISurface
     {
         public const int DebrisLimit = 8;
         public const double DebrisTtl = 6.0;
         public const double DentStart = 0.85;
         public const double FrontDentFullZ = -1.20;
         public const double FrontDentEndZ = -0.75;
+
+        /// <summary>Слой кузова техники и маска обломков (scripts/vehicles/niva/damage.gd: collision_mask = 1).</summary>
+        public const int BodyCollisionLayer = CollisionLayers.Vehicle;
+        public static readonly int DebrisCollisionMask = LayerMasks.WorldOnly;
+
+        public string SurfaceMeta => SurfaceKinds.Car;
+        public bool IsVehicle => true;
+
+        /// <summary>Поверхность детали Нивы по имени узла в контракте SurfaceKinds.</summary>
+        public static string SurfaceForPart(string partName)
+        {
+            if (Array.IndexOf(GlassNames, partName) >= 0 || Array.IndexOf(LensNames, partName) >= 0)
+                return SurfaceKinds.Glass;
+            return SurfaceKinds.Car;
+        }
 
         public static readonly string[] DeformableNames = { "ShellFrame", "FrontBumper", "RearBumper", "DoorL", "DoorR", "Tailgate" };
         public static readonly string[] GlassNames = { "WindowFront", "WindowRear", "WindowDoorL", "WindowDoorR", "WindowQuarterL", "WindowQuarterR" };
@@ -62,7 +78,7 @@ namespace Kvartal.Vehicles.Niva
         sealed class LensSt { public INivaPart Node; public double Hp = 1.0; public bool Broken; }
         sealed class Debris { public object Handle; public double Age; }
 
-        public event Action<string, GlassState, GlassState, Vector3> GlassStateChanged;
+        public event Action<string, GlassState, GlassState, Vec3> GlassStateChanged;
         public event Action<string, bool> PartVisualChanged;
 
         readonly INivaHost _host;
@@ -122,6 +138,10 @@ namespace Kvartal.Vehicles.Niva
         // ------------------------------------------------------------------------------------------ удар
 
         /// <summary>apply_impact: точка и нормаль в мире, импульс в Н·с, скольжение в м/с.</summary>
+        /// <summary>Контрактная перегрузка ApplyImpact поверх Kvartal.Contracts.Vec3.</summary>
+        public ImpactResult ApplyImpact(Vec3 worldPoint, Vec3 worldNormal, double impulse, double sliding = 0.0) =>
+            ApplyImpact(G.FromContract(worldPoint), G.FromContract(worldNormal), impulse, sliding);
+
         public ImpactResult ApplyImpact(Vector3 worldPoint, Vector3 worldNormal, double impulse,
             double sliding = 0.0, bool chassisContact = false)
         {
@@ -263,7 +283,7 @@ namespace Kvartal.Vehicles.Niva
                 if (st.State != old)
                 {
                     changes++;
-                    GlassStateChanged?.Invoke(name, old, st.State, _host.ShellGlobal.AffineInverse().Xform(center));
+                    GlassStateChanged?.Invoke(name, old, st.State, G.ToContract(_host.ShellGlobal.AffineInverse().Xform(center)));
                 }
             }
             return changes;

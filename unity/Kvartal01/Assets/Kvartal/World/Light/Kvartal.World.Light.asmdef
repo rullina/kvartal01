@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.World.Light",
     "rootNamespace": "Kvartal.World.Light",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.World.Light
 {
@@ -20,8 +21,8 @@ namespace Kvartal.World.Light
         public double StartTime = 0.0;
         public double TransitionMinutes = 6.0;
         // Солнце и направление
-        public V3 SunAzDay = new V3(0.72f, 0f, -0.68f);
-        public V3 SunAzEvening = new V3(0.92f, 0f, -0.38f);
+        public Vec3 SunAzDay = new Vec3(0.72f, 0f, -0.68f);
+        public Vec3 SunAzEvening = new Vec3(0.92f, 0f, -0.38f);
         public double SunElevDay = 0.62;
         public double SunElevEvening = -0.03;
         public double MinLightElev = 0.22;
@@ -54,18 +55,18 @@ namespace Kvartal.World.Light
         };
 
         /// <summary>Направление из азимута и высоты: горизонталь нормализуется, затем (h.x·cos, sin, h.z·cos).</summary>
-        public static V3 DirAt(V3 az, double elev)
+        public static Vec3 DirAt(Vec3 az, double elev)
         {
-            V3 h = new V3(az.X, 0f, az.Z).Normalized();
+            Vec3 h = new Vec3(az.X, 0f, az.Z).Normalized();
             float c = (float)Math.Cos(elev);
-            return new V3(h.X * c, (float)Math.Sin(elev), h.Z * c).Normalized();
+            return new Vec3(h.X * c, (float)Math.Sin(elev), h.Z * c).Normalized();
         }
 
         /// <summary>Состояние света, неба, тумана и фонарей для k в [0, 1].</summary>
         public sealed class State
         {
             public double K, Evening, FloodGain;
-            public V3 SunDir, LightDir;
+            public Vec3 SunDir, LightDir;
             public Rgba SunColor, AmbientColor, FogColor;
             public double SunEnergy, AmbientEnergy, FogDensity, FogSky, VfogDensity, VfogLift, Exposure, Contrast, Saturation;
             public double SkyDay, SkyMoon, SkyGlow, SkySun, SkyBright, HdriMix, HdriDayW;
@@ -79,7 +80,7 @@ namespace Kvartal.World.Light
             while (i < Keys.Length - 2 && k > Keys[i + 1].K) i++;
             Key a = Keys[i], b = Keys[i + 1];
             double t = Mathd.Smooth(a.K, b.K, k);
-            V3 sunAz = V3.Lerp(SunAzDay, SunAzEvening, Mathd.Smooth(0.0, 1.0, k));
+            Vec3 sunAz = Vec3.Lerp(SunAzDay, SunAzEvening, (float)Mathd.Smooth(0.0, 1.0, k));
             double sunElev = Mathd.Lerp(SunElevDay, SunElevEvening, Mathd.Smooth(0.0, 0.92, k));
             double evening = Mathd.Smooth(0.35, 1.0, k);
             Func<double, double, double> L = (x, y) => Mathd.Lerp(x, y, t);

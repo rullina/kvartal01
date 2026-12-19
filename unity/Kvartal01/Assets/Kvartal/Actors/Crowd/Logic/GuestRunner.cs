@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
@@ -18,11 +19,11 @@ namespace Kvartal.Crowd
 
         public readonly int N;
         public GuestState State { get; private set; } = GuestState.Seated;
-        public V3 Position;
-        public V3 Velocity;
+        public Vec3 Position;
+        public Vec3 Velocity;
         /// <summary>Поворот вокруг Y в осях Godot (направление «вперёд» = −Z при yaw 0).</summary>
         public double Yaw;
-        public V3[] Path = new V3[0];
+        public Vec3[] Path = new Vec3[0];
         public int Waypoint;
         public double Delay = -1.0;
         public double RiseLeft;
@@ -35,14 +36,14 @@ namespace Kvartal.Crowd
         public int Pace { get; private set; } = 1;
         public double ScreamLeft;
 
-        V3 previous;
+        Vec3 previous;
 
-        public GuestRunner(int n, V3 position, double yaw, V3[] path)
+        public GuestRunner(int n, Vec3 position, double yaw, Vec3[] path)
         {
             N = n;
             Position = position;
             Yaw = yaw;
-            Path = path ?? new V3[0];
+            Path = path ?? new Vec3[0];
             previous = position;
         }
 
@@ -82,7 +83,7 @@ namespace Kvartal.Crowd
             if (State == GuestState.Fleeing)
             {
                 bool hasGoal = false;
-                V3 goal = default(V3);
+                Vec3 goal = default(Vec3);
                 if (Waypoint < Path.Length)
                 {
                     while (Waypoint < Path.Length && Dist(Position, Path[Waypoint]) < ReachRadius)
@@ -116,7 +117,7 @@ namespace Kvartal.Crowd
             else
             {
                 // присел: скорость гаснет
-                Velocity = Lerp(Velocity, V3.Zero, 1.0 - Math.Exp(-dt * 10.0));
+                Velocity = Lerp(Velocity, Vec3.Zero, 1.0 - Math.Exp(-dt * 10.0));
             }
             return scream;
         }
@@ -130,15 +131,15 @@ namespace Kvartal.Crowd
             previous = Position;
         }
 
-        void Move(double dt, bool hasGoal, V3 goal)
+        void Move(double dt, bool hasGoal, Vec3 goal)
         {
-            V3 desired = V3.Zero;
+            Vec3 desired = Vec3.Zero;
             if (hasGoal)
             {
-                var delta = new V3(goal.X - Position.X, 0f, goal.Z - Position.Z);
-                float len = delta.Length();
+                var delta = new Vec3(goal.X - Position.X, 0f, goal.Z - Position.Z);
+                float len = delta.Length;
                 double top = (Pace == 1 ? 3.1 : 4.6) * (1.0 - Limp * 0.5);
-                desired = len > 0f ? delta * (float)(1.0 / len * Math.Min(len * 7.5, top)) : V3.Zero;
+                desired = len > 0f ? delta * (float)(1.0 / len * Math.Min(len * 7.5, top)) : Vec3.Zero;
                 if (Dist(previous, Position) < 0.13)
                     Stalled += dt;
                 else
@@ -146,11 +147,11 @@ namespace Kvartal.Crowd
                     Stalled = 0.0;
                     previous = Position;
                 }
-                if (Stalled > 0.32 && desired.Length() > 0f)
+                if (Stalled > 0.32 && desired.Length > 0f)
                 {
                     double side = N % 2 != 0 ? 1.0 : -1.0;
-                    V3 dn = desired.Normalized();
-                    desired = desired + dn.Cross(new V3(0f, 1f, 0f)) * (float)(side * 2.0 * Math.Cos(Stalled * 5.0));
+                    Vec3 dn = desired.Normalized();
+                    desired = desired + dn.Cross(new Vec3(0f, 1f, 0f)) * (float)(side * 2.0 * Math.Cos(Stalled * 5.0));
                 }
                 if (Stalled > 1.6 && Waypoint + 1 < Path.Length)
                 {
@@ -158,23 +159,23 @@ namespace Kvartal.Crowd
                     Stalled = 0.0;
                 }
             }
-            var flat = new V3(Velocity.X, 0f, Velocity.Z);
-            V3 hv = Lerp(flat, desired, 1.0 - Math.Exp(-dt * 10.0));
+            var flat = new Vec3(Velocity.X, 0f, Velocity.Z);
+            Vec3 hv = Lerp(flat, desired, 1.0 - Math.Exp(-dt * 10.0));
             Velocity = hv;
-            if (hv.Length() > 0.18f)
+            if (hv.Length > 0.18f)
                 Yaw = LerpAngle(Yaw, Math.Atan2(-(double)hv.X, -(double)hv.Z), 1.0 - Math.Exp(-dt * 11.0));
             Position = Position + hv * (float)dt;
         }
 
-        static double Dist(V3 a, V3 b)
+        static double Dist(Vec3 a, Vec3 b)
         {
-            return (a - b).Length();
+            return (a - b).Length;
         }
 
-        static V3 Lerp(V3 a, V3 b, double t)
+        static Vec3 Lerp(Vec3 a, Vec3 b, double t)
         {
             float k = (float)t;
-            return new V3(a.X + (b.X - a.X) * k, a.Y + (b.Y - a.Y) * k, a.Z + (b.Z - a.Z) * k);
+            return new Vec3(a.X + (b.X - a.X) * k, a.Y + (b.Y - a.Y) * k, a.Z + (b.Z - a.Z) * k);
         }
 
         /// <summary>lerp_angle из Godot: короткая дуга.</summary>

@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.IO;
 using System.Text.Json;
 
@@ -40,7 +41,7 @@ namespace Kvartal.World.Light.Tests
                 Num(field + ".r", c.R, g[0]); Num(field + ".g", c.G, g[1]); Num(field + ".b", c.B, g[2]); Num(field + ".a", c.A, g[3]);
             }
 
-            public void Vec(string field, V3 v, JsonElement g)
+            public void Vec(string field, Vec3 v, JsonElement g)
             {
                 Num(field + ".x", v.X, g[0]); Num(field + ".y", v.Y, g[1]); Num(field + ".z", v.Z, g[2]);
             }

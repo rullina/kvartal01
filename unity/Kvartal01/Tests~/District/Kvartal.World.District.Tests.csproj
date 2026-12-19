@@ -11,6 +11,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../Kvartal.Contracts.csproj" />
     <Compile Include="../../Assets/Kvartal/World/District/**/*.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>

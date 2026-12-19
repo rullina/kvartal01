@@ -31,6 +31,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/FreeRoam"
       - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
         run: dotnet test unity/Kvartal01/Tests~/CoreState
+      - name: Холодное восстановление пробной контрольной точки (I-24)
+        run: sh 'unity/Kvartal01/Tests~/CheckpointPreview/check.sh'
       - name: Движение, стойки и камера игрока (U-11), сверка с Godot
         run: dotnet test "unity/Kvartal01/Tests~/Player"
       - name: Баллистика и урон (U-12), сверка с Godot

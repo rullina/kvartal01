@@ -24,6 +24,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         const string GlbPath = DirectoryPath + "/niva_v2.glb";
         const string ScenePath = DirectoryPath + "/NivaPilot.unity";
         const string CourtyardPath = DirectoryPath + "/CourtyardNiva.unity";
+        const string ReactionPath = "Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity";
         const string CourtyardReference = "Assets/Kvartal/VisualDemo/Courtyard.unity";
         const string CourtyardMaterials = "Assets/Kvartal/VisualDemo/Materials/";
         static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
@@ -62,9 +63,10 @@ namespace Kvartal.Vehicles.Pilot.Editor
             if (courtyard) PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 });
             CreateScene(SourceGlbPath(), courtyard, revision);
             string scene = courtyard ? CourtyardPath : ScenePath;
+            bool includeReaction = courtyard && Array.IndexOf(Environment.GetCommandLineArgs(), "-kvReactionBuild") >= 0;
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { scene },
+                scenes = includeReaction ? new[] { scene, ReactionPath } : new[] { scene },
                 locationPathName = output,
                 target = target,
                 options = BuildOptions.StrictMode

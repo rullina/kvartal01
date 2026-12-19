@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Doors",
     "rootNamespace": "Kvartal.Doors",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

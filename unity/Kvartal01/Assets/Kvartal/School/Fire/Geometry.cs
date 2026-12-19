@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.School.Fire
 {
@@ -9,6 +10,10 @@ namespace Kvartal.School.Fire
     /// </summary>
     public static class Geo
     {
+        /// <summary>Граница System.Numerics.Vector3 ↔ Kvartal.Contracts.Vec3 (оси Godot).</summary>
+        public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+        public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
+
         public static float LengthSquared(Vector3 v) => v.X * v.X + v.Y * v.Y + v.Z * v.Z;
 
         public static float DistanceSquared(Vector3 a, Vector3 b)

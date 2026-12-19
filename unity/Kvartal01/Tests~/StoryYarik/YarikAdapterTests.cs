@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
 using Kvartal.Contracts;
+using Kvartal.Story.Tests;
 using Kvartal.Story.Yarik.UnityAdapters;
 using UnityEngine;
 using Xunit;
-using StoryVec3 = Kvartal.Story.Vec3;
 
 namespace Kvartal.Story.Yarik.Tests
 {
@@ -19,16 +19,6 @@ namespace Kvartal.Story.Yarik.Tests
             public void Stop() { }
         }
 
-        sealed class RecordingSfx : ISfx
-        {
-            public readonly List<(string key, float db, StoryVec3? pos)> Played = new List<(string, float, StoryVec3?)>();
-            public ISoundHandle Play(string key, float db, StoryVec3? pos)
-            {
-                Played.Add((key, db, pos));
-                return null;
-            }
-        }
-
         public YarikAdapterTests()
         {
             Physics.Reset();
@@ -40,7 +30,7 @@ namespace Kvartal.Story.Yarik.Tests
         [Fact]
         public void YarikAxes_converts_position_yaw_and_carry_transform()
         {
-            var g = new StoryVec3(2f, 3f, -7f);
+            var g = new Vec3(2f, 3f, -7f);
             Vector3 u = YarikAxes.ToUnity(g);
             Assert.Equal(2f, u.x);
             Assert.Equal(3f, u.y);
@@ -74,7 +64,7 @@ namespace Kvartal.Story.Yarik.Tests
                 return (true, new RaycastHit { point = new Vector3(origin.x, 4.43f, origin.z) });
             };
 
-            float? gy = world.GroundY(new StoryVec3(-5f, 5f, 9f), 0.8f, 1.5f);
+            float? gy = world.GroundY(new Vec3(-5f, 5f, 9f), 0.8f, 1.5f);
             Assert.Equal(4.43f, gy);
             Assert.Equal(1 << 8, capturedGroundMask);
             Assert.Equal(-9f, capturedOrigin.z);
@@ -93,12 +83,12 @@ namespace Kvartal.Story.Yarik.Tests
                     new RaycastHit { collider = lightDebrisCol },
                 };
             };
-            Assert.False(world.Blocked(new StoryVec3(0, 1, 0), new StoryVec3(0, 0, -1), 1.5f));
+            Assert.False(world.Blocked(new Vec3(0, 1, 0), new Vec3(0, 0, -1), 1.5f));
 
             // Тяжёлый обломок (>= 6 кг) блокирует
             var heavyCol = new Collider { attachedRigidbody = new Rigidbody { mass = 14f } };
             Physics.RaycastAllHandler = (_, _, _, _) => new[] { new RaycastHit { collider = heavyCol } };
-            Assert.True(world.Blocked(new StoryVec3(0, 1, 0), new StoryVec3(0, 0, -1), 1.5f));
+            Assert.True(world.Blocked(new Vec3(0, 1, 0), new Vec3(0, 0, -1), 1.5f));
         }
 
         [Fact]
@@ -188,7 +178,7 @@ namespace Kvartal.Story.Yarik.Tests
         [Fact]
         public void LidShield_behaviour_handles_hit_sparks_sfx_and_damps_shake()
         {
-            var sfx = new RecordingSfx();
+            var sfx = new FakeSfx();
             var pivot = new Transform { localEulerAngles = new Vector3(0f, 0f, 15f) };
             var behaviour = new UnityLidShieldBehaviour();
             behaviour.Bind(pivot, sfx);
@@ -196,9 +186,9 @@ namespace Kvartal.Story.Yarik.Tests
             bool consumed = behaviour.OnBulletHit(new Vector3(1f, 8f, -4f));
             Assert.False(consumed); // Ballistics рисует дырку и искры
             Assert.Equal(1, behaviour.Shield.Hits);
-            Assert.Single(sfx.Played);
-            Assert.Equal("metal", sfx.Played[0].key);
-            Assert.Equal(4f, sfx.Played[0].pos.Value.Z); // Unity Z=-4 -> Godot Z=+4
+            var sound = Assert.Single(sfx.Calls);
+            Assert.Equal("metal", sound.clip);
+            Assert.Equal(4f, sound.pos.Value.Z); // Unity Z=-4 -> Godot Z=+4
 
             behaviour.Step(0.05f, 100.0);
             Assert.NotEqual(15f, pivot.localEulerAngles.z);
@@ -218,7 +208,7 @@ namespace Kvartal.Story.Yarik.Tests
             Assert.Equal(6f, desk.Position.Z);
 
             desk.Frozen = false;
-            desk.LinearVelocity = new StoryVec3(1f, 0f, -2f);
+            desk.LinearVelocity = new Vec3(1f, 0f, -2f);
             Assert.False(rb.isKinematic);
             Assert.Equal(2f, rb.linearVelocity.z);
 
@@ -250,13 +240,13 @@ namespace Kvartal.Story.Yarik.Tests
         [Fact]
         public void LidShield_implements_IBulletTarget_and_Leader_shatters_window_glass()
         {
-            var sfx = new RecordingSfx();
+            var sfx = new FakeSfx();
             var pivot = new Transform { localEulerAngles = new Vector3(0f, 0f, 10f) };
             var lid = new UnityLidShieldBehaviour();
             lid.Bind(pivot, sfx);
 
             IBulletTarget target = lid;
-            bool handled = target.BulletHit(new BulletHitInfo { Position = new Kvartal.Contracts.Vec3(1, 8, 4) });
+            bool handled = target.BulletHit(new BulletHitInfo { Position = new Vec3(1, 8, 4) });
             Assert.False(handled);
             Assert.Equal(1, lid.Shield.Hits);
 
@@ -273,9 +263,9 @@ namespace Kvartal.Story.Yarik.Tests
             var gun = new FakeGun();
             var leader = new YarikLeader(body, player, world, new SystemYarikRandom(1), gun, threats);
             leader.WindowChance = 1.0f;
-            leader.SetPath(new[] { new StoryVec3(0f, 0f, 0f), new StoryVec3(0f, 0f, 10f) });
+            leader.SetPath(new[] { new Vec3(0f, 0f, 0f), new Vec3(0f, 0f, 10f) });
             var glass = new UnityGlassAdapter();
-            leader.FindWindows(new[] { new WindowInfo { Pos = new StoryVec3(2f, 1.8f, 5f), Out = new StoryVec3(1f, 0f, 0f), Glass = glass } });
+            leader.FindWindows(new[] { new WindowInfo { Pos = new Vec3(2f, 1.8f, 5f), Out = new Vec3(1f, 0f, 0f), Glass = glass } });
 
             var actions = new YarikActions(body, player, world, sfx, gun);
             var director = new YarikDirectorBehaviour();

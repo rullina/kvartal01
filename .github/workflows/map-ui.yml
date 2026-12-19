@@ -19,9 +19,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/map-ui/node_modules
           CHROME_BIN: /usr/bin/google-chrome
+          MAP_UI_PREVIEW_LOG: ${{ github.event.repository.private }}
         run: node docs/map/verify_design.cjs "$RUNNER_TEMP/atlas-preview"
       - name: Store rendered document previews
-        if: always()
+        if: always() && github.event.repository.private
         uses: actions/upload-artifact@v4
         with:
           name: atlas-zamysel-previews

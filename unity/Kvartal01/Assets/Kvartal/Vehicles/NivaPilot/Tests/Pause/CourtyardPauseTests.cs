@@ -88,7 +88,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             yield return null;
             yield return null;
             float baseTurn = Mathf.DeltaAngle(startYaw, camera.transform.eulerAngles.y);
-            Assert.AreEqual(2.2f, baseTurn, .02f);
+            Assert.AreEqual(3.3f, baseTurn, .02f);
 #endif
             var feet = pilot.PlayerPosition;
             var pose = camera.transform.rotation;

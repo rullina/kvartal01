@@ -1,7 +1,30 @@
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.World.District
 {
+    /// <summary>Слои и радиус укрытий района по scripts/district/district.gd и police_ai.gd.</summary>
+    public static class DistrictCollision
+    {
+        public const int WorldLayer = CollisionLayers.World;
+        public static readonly int WorldMask = LayerMasks.WorldOnly;
+        public const float DefaultCoverRadius = 0.9f;
+
+        public static string SurfaceForSolidKind(string kind)
+        {
+            switch (kind)
+            {
+                case "post":
+                case "bars": return SurfaceKinds.Metal;
+                case "tree": return SurfaceKinds.Wood;
+                case "fence": return SurfaceKinds.Fence;
+                case "planter":
+                case "house": return SurfaceKinds.Concrete;
+                default: return null;
+            }
+        }
+    }
+
     /// <summary>Какой общий меш использует экземпляр (в Godot — поля <c>*_mesh</c> района).</summary>
     public enum MeshKind { Box, Cyl, Orb, Ball, Card }
 
@@ -85,8 +108,19 @@ namespace Kvartal.World.District
         }
 
         public sealed class Plane { public string Stage, Name; public double SizeX, SizeZ; public Xf Xf; public Rgba Tint; public int Kind; }
-        public sealed class SolidItem { public string Stage, Kind; public double X, Z, W, D, A, H, Y0; }
-        public sealed class CoverItem { public string Stage, Name; public double X, Z, W, H, D, A; }
+        public sealed class SolidItem : ISurface
+        {
+            public string Stage, Kind; public double X, Z, W, D, A, H, Y0;
+            public string SurfaceMeta => DistrictCollision.SurfaceForSolidKind(Kind);
+            public bool IsVehicle => false;
+        }
+        public sealed class CoverItem : ICover
+        {
+            public string Stage, Name; public double X, Z, W, H, D, A;
+            public Vec3 Position => new Vec3((float)X, 0f, (float)Z);
+            public float Radius => DistrictCollision.DefaultCoverRadius;
+            public bool IsValid => true;
+        }
         public sealed class ModelItem { public string Cover; public ModelKind Model; public V3 Pos; public double Yaw; }
         public sealed class SignItem { public string Text; public V3 Pos; public Rgba Color; public double PixelSize; }
 
@@ -116,5 +150,14 @@ namespace Kvartal.World.District
         public void Sign(string text, V3 pos, Rgba color, double pixelSize) =>
             Signs.Add(new SignItem { Text = text, Pos = pos, Color = color, PixelSize = pixelSize });
         public void Lamp(LampSpec lamp) => Lamps.Add(lamp);
+
+        /// <summary>Эффективная позиция укрытия с учётом последних сдвигов CoverMovedZ (например, Stand).</summary>
+        public Vec3 EffectiveCoverPosition(CoverItem cover)
+        {
+            double z = cover.Z;
+            for (int i = 0; i < Moves.Count; i++)
+                if (Moves[i].Key == cover.Name) z = Moves[i].Value;
+            return new Vec3((float)cover.X, 0f, (float)z);
+        }
     }
 }

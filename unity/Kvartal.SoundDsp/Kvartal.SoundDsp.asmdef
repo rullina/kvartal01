@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.SoundDsp",
     "rootNamespace": "Kvartal.SoundDsp",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 using System.Linq;
 using Xunit;
@@ -10,7 +11,7 @@ namespace Kvartal.Crowd.Tests
         sealed class FakeWorld : ICrowdWorld
         {
             public string Room = "203";
-            public string RoomAt(V3 point) { return Room; }
+            public string RoomAt(Vec3 point) { return Room; }
         }
 
         static (CrowdSim sim, FakeWorld world) Build()
@@ -55,14 +56,14 @@ namespace Kvartal.Crowd.Tests
             var order = new List<string>();
             sim.RoomAlerted += (code, n) => order.Add(code);
             world.Room = "203";
-            sim.HearShot(new V3(1.5f, 5.0f, 8.0f));
+            sim.HearShot(new Vec3(1.5f, 5.0f, 8.0f));
             Assert.Equal(new[] { "203" }, order.ToArray());
             for (int i = 0; i < 60 * 40; i++) sim.Step(1.0 / 60.0, Half);
             Assert.Equal(8, order.Count);
             Assert.Equal("203", order[0]);
             Assert.Equal(AudienceData.DoorCodes.Length, order.Distinct().Count());
             // повторный выстрел очередь не сбивает
-            sim.HearShot(new V3(-19f, 1f, 9f));
+            sim.HearShot(new Vec3(-19f, 1f, 9f));
             Assert.Equal(8, order.Count);
         }
 
@@ -73,7 +74,7 @@ namespace Kvartal.Crowd.Tests
             int stood = 0;
             sim.Stood += g => stood++;
             world.Room = "203";
-            sim.HearShot(new V3(1.5f, 5.0f, 8.0f));
+            sim.HearShot(new Vec3(1.5f, 5.0f, 8.0f));
             var in203 = sim.Guests.Where((g, i) => sim.Plans[i].Room == "203").ToArray();
             var other = sim.Guests.First((g) => sim.Plans[Array.IndexOf(sim.Guests, g)].Room == "101");
             Assert.All(in203, g => Assert.Equal(GuestState.Seated, g.State));
@@ -94,7 +95,7 @@ namespace Kvartal.Crowd.Tests
         [Fact]
         public void GuestRunnerTakesRiseTimeBeforeMoving()
         {
-            var g = new GuestRunner(1, new V3(0f, 0f, 0f), 0.0, new[] { new V3(0f, 0f, -10f) });
+            var g = new GuestRunner(1, new Vec3(0f, 0f, 0f), 0.0, new[] { new Vec3(0f, 0f, -10f) });
             g.Alert(0.03);
             g.Alert(0.5); // берётся меньшая задержка
             Assert.Equal(0.03, g.Delay, 12);
@@ -107,13 +108,13 @@ namespace Kvartal.Crowd.Tests
             Assert.Equal(GuestState.Fleeing, g.State);
             for (int i = 0; i < 60; i++) g.Step(1.0 / 60.0, Half);
             Assert.True(g.Position.Z < -1.0f, "побежал к цели");
-            Assert.True(Math.Abs(g.Velocity.Length()) <= 3.1 + 1e-3, "первые два шага медленнее");
+            Assert.True(Math.Abs(g.Velocity.Length) <= 3.1 + 1e-3, "первые два шага медленнее");
         }
 
         [Fact]
         public void DeadOrStandingGuestIgnoresAlert()
         {
-            var g = new GuestRunner(2, new V3(0f, 0f, 0f), 0.0, new V3[0]) { Alive = false };
+            var g = new GuestRunner(2, new Vec3(0f, 0f, 0f), 0.0, new Vec3[0]) { Alive = false };
             g.Alert(0.03);
             Assert.True(g.Delay < 0.0);
         }

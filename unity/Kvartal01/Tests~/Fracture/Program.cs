@@ -13,6 +13,7 @@ namespace Kvartal.School.Fracture.Tests
                 DataTests.Run(t, cat);
                 GodotSourceTests.Run(t, cat, args);
                 ProviderTests.Run(t, cat);
+                ContractTests.Run(t, cat, args);
             }
             Console.WriteLine("[fracture_cs] checks=" + t.Checks + " failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;

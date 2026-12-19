@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -55,6 +56,7 @@ namespace Kvartal.SoundDsp.Tests
         {
             public string Name { get; set; }
             public string SurfaceMeta { get; set; }
+            public bool IsVehicle => Groups.Contains("vehicle");
             public HashSet<string> Groups = new HashSet<string>();
             public ISurfaceNode Parent { get; set; }
             public bool IsInGroup(string group) { return Groups.Contains(group); }

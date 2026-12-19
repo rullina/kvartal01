@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 namespace Kvartal.SoundDsp
 {
     /// <summary>
