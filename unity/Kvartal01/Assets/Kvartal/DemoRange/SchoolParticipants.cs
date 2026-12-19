@@ -15,9 +15,60 @@ namespace Kvartal.DemoRange
 
         sealed class Participant
         {
-            public SwatActor Actor;
-            public CivilianVisual Visual;
-            public bool PhysicsPose;
+            public SwatActor Actor { get; }
+            public CivilianVisual Visual { get; }
+            public bool PhysicsPose { get; private set; }
+
+            readonly Animator animator;
+            readonly Transform hips, physicsHips;
+            readonly List<(Transform source, Transform target, Quaternion offset)> joints = new();
+
+            public Participant(SwatActor actor, CivilianVisual visual)
+            {
+                Actor = actor;
+                Visual = visual;
+                animator = visual.GetComponentInChildren<Animator>();
+                hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                physicsHips = actor.Rig.Bone("Bip01 Pelvis");
+                foreach (var skin in actor.Rig.Skins) skin.enabled = false;
+                actor.Rig.Rifle.gameObject.SetActive(false);
+
+                // Both models use Rocketbox joint names, with different bind axes.
+                var profile = actor.Rig.Profile;
+                var bindRotations = new Dictionary<string, Quaternion>();
+                var rotations = new Quaternion[profile.slots.Length];
+                for (int i = 0; i < rotations.Length; ++i)
+                {
+                    int parent = profile.parents[i];
+                    rotations[i] = (parent < 0 ? actor.Rig.transform.rotation : rotations[parent])
+                        * profile.bindRotations[i];
+                    bindRotations.Add(profile.slots[i], rotations[i]);
+                }
+                foreach (var joint in hips.GetComponentsInChildren<Transform>())
+                {
+                    if (bindRotations.TryGetValue(joint.name, out var bind))
+                        joints.Add((actor.Rig.Bone(joint.name), joint, Quaternion.Inverse(bind) * joint.rotation));
+                }
+                Visual.ResetPose();
+            }
+
+            public void UpdatePose()
+            {
+                var body = Actor.Body;
+                bool physical = body.Staggered || body.Down || body.Rising;
+                if (physical != PhysicsPose)
+                {
+                    PhysicsPose = physical;
+                    animator.enabled = !physical;
+                    if (!physical) Visual.ResetPose();
+                }
+                if (!physical) return;
+
+                // Keep the civilian's limb lengths and mesh. Only the pelvis translates.
+                hips.position = physicsHips.position;
+                foreach (var (source, target, offset) in joints)
+                    target.rotation = source.rotation * offset;
+            }
         }
 
         readonly List<Participant> adults = new(3);
@@ -59,9 +110,7 @@ namespace Kvartal.DemoRange
                 actor.name = marker.name;
                 actor.Initialize();
                 actor.AlertOnSight = false;
-                actor.Rig.Rifle.gameObject.SetActive(false);
-                var civilian = new Participant { Actor = actor, Visual = Instantiate(visual, actor.transform, false) };
-                SetPhysicsPose(civilian, false);
+                var civilian = new Participant(actor, Instantiate(visual, actor.transform, false));
                 setup.adults.Add(civilian);
                 if (marker.name == "На проходе") setup.SetRoute(civilian, destination.position);
             }
@@ -106,12 +155,7 @@ namespace Kvartal.DemoRange
 
         void LateUpdate()
         {
-            foreach (Participant adult in adults)
-            {
-                var body = adult.Actor.Body;
-                bool physical = body.Down || body.Rising || body.Staggered;
-                if (adult.PhysicsPose != physical) SetPhysicsPose(adult, physical);
-            }
+            foreach (Participant adult in adults) adult.UpdatePose();
             Vector3 relative = visitor.position - transform.position;
             started |= relative.x > -3.4f && relative.x < 3.4f && Mathf.Abs(relative.z) < 2.75f;
             if (!started) return;
@@ -142,14 +186,6 @@ namespace Kvartal.DemoRange
             walker.WalkTo(UnityAxes.ToCore(goal), CivilianVisual.WalkSpeed);
             requested = true;
             resumeAt = Time.time + .35f;
-        }
-
-        static void SetPhysicsPose(Participant adult, bool physical)
-        {
-            adult.PhysicsPose = physical;
-            foreach (var skin in adult.Actor.Rig.Skins) skin.enabled = physical;
-            adult.Visual.gameObject.SetActive(!physical);
-            if (!physical) adult.Visual.ResetPose();
         }
 
         public string Trace(Vector3 player)

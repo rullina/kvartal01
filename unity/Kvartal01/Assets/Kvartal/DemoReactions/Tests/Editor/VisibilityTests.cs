@@ -10,6 +10,75 @@ namespace Kvartal.DemoReactions.Tests
     public sealed class VisibilityTests
     {
         [Test]
+        public void MovingPlayerDoesNotDriveTheOfficersWorldPose()
+        {
+            const float dt = 1f / 60;
+            var yard = new GameObject("D2 world-space yard").transform;
+            yard.SetPositionAndRotation(new Vector3(81, 5, -64), Quaternion.Euler(0, 38, 0));
+            var player = new GameObject("Moving player").transform;
+            int listeners = GameEvents.Bus.SubscriberCount<ShotFired>();
+            D2Encounter encounter = null;
+            Transform Marker(string name, Vector3 position)
+            {
+                var marker = new GameObject(name).transform;
+                marker.SetParent(yard, false);
+                marker.localPosition = position;
+                return marker;
+            }
+
+            try
+            {
+                var start = Marker("SwatStart", Vector3.zero);
+                var cover = Marker("Cover", 2 * Vector3.forward);
+                Marker("Pane", 8 * Vector3.right + Vector3.up);
+                player.position = yard.TransformPoint(new Vector3(1, 1.6f, 6));
+                encounter = D2Encounter.Install(yard, player);
+                var actor = encounter.Officer;
+                actor.AlertOnSight = false;
+                encounter.AfterExit();
+                Assert.AreSame(yard, actor.transform.parent);
+                Assert.That(Vector3.Distance(start.position, actor.transform.position), Is.LessThan(.001f));
+                actor.HearShot(UnityAxes.ToCore(player.position), "rifle");
+                Assert.IsTrue(actor.GoingToCover);
+
+                for (int i = 0; i < 180 && actor.GoingToCover; ++i)
+                {
+                    player.position = yard.TransformPoint(new Vector3(i % 2 == 0 ? -3 : 3, 1.6f, 6));
+                    var before = actor.transform.position;
+                    actor.Tick(dt);
+                    Assert.That(Vector3.Distance(before, actor.transform.position), Is.LessThan(.06f));
+                }
+
+                Assert.IsFalse(actor.GoingToCover, "The officer must reach the world-space marker.");
+                Assert.That(Vector3.Distance(cover.position, actor.transform.position), Is.LessThan(.02f));
+                var at = actor.transform.position;
+                var heading = actor.transform.rotation;
+                for (int i = 0; i < 8; ++i)
+                {
+                    player.position = at + yard.right * (i % 2 == 0 ? 3 : -3) + Vector3.up * 1.6f;
+                    actor.HearShot(UnityAxes.ToCore(player.position), "rifle");
+                    actor.Tick(dt);
+                    Assert.That(Vector3.Distance(at, actor.transform.position), Is.LessThan(.001f));
+                    Assert.That(Quaternion.Angle(heading, actor.transform.rotation), Is.LessThan(.05f),
+                        "The officer holds the cover heading until aiming.");
+                }
+                Assert.IsFalse(actor.Peeking);
+            }
+            finally
+            {
+                // EditMode does not run SwatActor.OnDisable for this fixture.
+                if (encounter)
+                {
+                    encounter.ResetEncounter();
+                    encounter.Officer.Body.Dispose();
+                }
+                Object.DestroyImmediate(yard.gameObject);
+                Object.DestroyImmediate(player.gameObject);
+            }
+            Assert.AreEqual(listeners, GameEvents.Bus.SubscriberCount<ShotFired>());
+        }
+
+        [Test]
         public void WallBlocksRepliesAndClosesAnActiveBurst()
         {
             // Isolated fixture for the proposed 03 interface. No D1Session runs in this scene.
