@@ -66,12 +66,13 @@ namespace Kvartal.DemoYard.Editor
             int[] triangles = source.GetTriangles(index);
             var transformNormals = local.inverse.transpose;
             bool reflected = local.determinant < 0;
-            if (!slots.TryGetValue(material, out var dst)) slots[material] = dst = new List<int>();
+            slots.TryGetValue(material, out var dst);
             // Use an index remap per submesh. A vertex may belong to distinct UV projections.
             var remap = new int[v.Length];
             for (int t = 0; t < triangles.Length; t += 3)
             {
                 if (include != null && !include((v[triangles[t]] + v[triangles[t+1]] + v[triangles[t+2]]) / 3f)) continue;
+                if (dst == null) slots[material] = dst = new List<int>();
                 for (int j = t; j < t + 3; ++j)
                 {
                     int k = triangles[reflected ? 2 * t + 2 - j : j];
@@ -92,7 +93,6 @@ namespace Kvartal.DemoYard.Editor
                     }
                     dst.Add(remap[k] - 1);
                 }
-            if (dst.Count == 0) slots.Remove(material);
             }
         }
 
@@ -105,6 +105,7 @@ namespace Kvartal.DemoYard.Editor
 
         public void Apply(MeshFilter filter, MeshRenderer renderer)
         {
+            if (slots.Count == 0) throw new InvalidOperationException("DemoYard: empty mesh " + filter.name);
             var mesh = new Mesh { subMeshCount = slots.Count };
             if (points.Count > 65535) { mesh.indexFormat = IndexFormat.UInt32; mesh.subMeshCount = slots.Count; }
             mesh.SetVertices(points);
