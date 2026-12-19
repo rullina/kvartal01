@@ -531,6 +531,7 @@ class SandboxTrace:
     def read_line(self, line):
         session = "KV-ROUTE SESSION "
         reset = "KV-RANGE RESET "
+        touch = "KV-ROUTE TOUCH "
         contact = "KV-ROUTE CONTACT "
         if line.startswith("KV-PLAYABLE START "):
             match = START.fullmatch(line)
@@ -539,7 +540,7 @@ class SandboxTrace:
             require(len(self.scenes) == self.starts + 1, "START is missing a fresh session marker.")
             self.starts += 1
             return
-        prefix = next((p for p in (session, reset, ROUTE, RANGE, contact) if line.startswith(p)), None)
+        prefix = next((p for p in (session, reset, ROUTE, RANGE, touch, contact) if line.startswith(p)), None)
         if prefix is None:
             return
         row = read_fields(line, prefix)
@@ -565,7 +566,7 @@ class SandboxTrace:
                     "Stale range frame or generation.")
             self.range = row
             self.range_rows += 1
-        else:
+        elif prefix == contact:
             require(not self.contacts or row["frame"] >= self.contacts[-1]["frame"],
                     "Stale contact frame.")
             require(not self.contacts or self.contacts[-1]["scene"] != scene
@@ -689,7 +690,7 @@ class SandboxRoute(Route):
                       len(self.trace.contacts) > cursor, 28, record=False)
         hit = self.trace.contacts[cursor]
         require(hit["target"] == "turnaround" and abs(hit["z"] + 34.09) < .5
-                and hit["count"] > before["impacts"] and hit["impulse"] > 0 and hit["approach"] > 1,
+                and hit["count"] > before["impacts"] and hit["impulse"] > 0 and hit["dv"] >= .85,
                 f"Expected a new collision with the turnaround barrier: {hit}")
         require(hit["panels"] >= 1 and hit["mesh"] > before["mesh"] + .001
                 and hit["damage"] > before["damage"], f"Contact did not deform the body: {hit}")
@@ -742,20 +743,20 @@ class SandboxRoute(Route):
             self.capture("cabin")
         with self.at("road"):
             with self.held("s"):
-                self.wait("backed down the road", lambda r, g: r["cz"] < -18
+                self.wait("backed down the road", lambda r, g: r["cz"] < -15.8
                           and abs(r["cx"]) < 1.3 and r["gear"] == -1 and r["speed"] > 2, 24)
             row = self.brake()
             require(row["impacts"] == 0 and abs(row["cx"]) < 1.3 and row["cz"] > -30.5,
                     f"The car did not reach the light-contact approach cleanly: {row}")
         with self.at("light_contact") as evidence:
-            self.creep_to(-29.8)
+            evidence["approach_start_z"] = self.creep_to(-27.5)["cz"]
             light = self.hit_barrier()
             evidence["contact"] = light
         with self.at("strong_contact") as evidence:
             with self.held("w"):
-                self.wait("clear run-up after first contact", lambda r, g: r["cz"] > -20
+                self.wait("clear run-up after first contact", lambda r, g: r["cz"] > -23.5
                           and abs(r["cx"]) < 1.3 and r["gear"] > 0, 24)
-            self.brake()
+            evidence["approach_start_z"] = self.brake()["cz"]
             strong = self.hit_barrier()
             require(strong["count"] > light["count"] and strong["dv"] > max(light["dv"] * 1.25, light["dv"] + .65)
                     and strong["damage"] > light["damage"] and strong["mesh"] > light["mesh"] + .001,

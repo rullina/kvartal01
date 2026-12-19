@@ -27,6 +27,7 @@ namespace Kvartal.Vehicles.Pilot
         readonly Vector3[] hubs = new Vector3[4];
         readonly Quaternion[] wheelRest = new Quaternion[4];
         readonly List<(Mesh Current, Mesh Original)> damagedMeshes = new List<(Mesh, Mesh)>();
+        readonly HashSet<Collider> damagedContacts = new HashSet<Collider>();
         Chassis chassis;
         Rigidbody body;
         Pivot steering, tachometer, speedometer;
@@ -139,11 +140,23 @@ namespace Kvartal.Vehicles.Pilot
             return new[] { (0, "niva_bodyshell", mesh) };
         }
 
-        void OnCollisionEnter(Collision collision)
+        void OnCollisionEnter(Collision collision) => ObserveCollision(collision, true);
+
+        // The first contact can precede the solver's first substantial impulse.
+        // Apply damage at most once until the colliders separate.
+        void OnCollisionStay(Collision collision) => ObserveCollision(collision, false);
+        void OnCollisionExit(Collision collision) => damagedContacts.Remove(collision.collider);
+
+        void ObserveCollision(Collision collision, bool entering)
         {
-            if (!damage || damage.Damage == null || collision.contactCount == 0) return;
+            if (!DamageReady || collision.contactCount == 0 || damagedContacts.Contains(collision.collider)) return;
             Vector3 impulse = collision.impulse;
+            string target = collision.gameObject.name == "Борт площадки" ? "turnaround" : "other";
+            if (traceRun != null && entering)
+                Debug.Log(FormattableString.Invariant(
+                    $"KV-ROUTE TOUCH run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} target={target} impulse={impulse.magnitude:F3} relative={collision.relativeVelocity.magnitude:F3}"));
             if (impulse.magnitude < body.mass * NivaDamage.DentStart) return;
+            damagedContacts.Add(collision.collider);
             Vector3 direction = impulse.normalized;
             ContactPoint impact = collision.GetContact(0);
             for (int i = 1; i < collision.contactCount; ++i)
@@ -157,7 +170,6 @@ namespace Kvartal.Vehicles.Pilot
             if (traceRun == null) return;
 
             MeshDent = MeasureMeshDent();
-            string target = collision.gameObject.name == "Борт площадки" ? "turnaround" : "other";
             Vector3 point = impact.point;
             float approach = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, impact.normal));
             Debug.Log(FormattableString.Invariant(

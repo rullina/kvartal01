@@ -300,7 +300,7 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f "$report/player.log" ]; then
-            grep -E 'KV-(PLAYABLE START|ROUTE CONTACT|RANGE RESET)|Renderer:|Direct3D' "$report/player.log" || true
+            grep -E 'KV-(PLAYABLE START|ROUTE (TOUCH|CONTACT)|RANGE RESET)|Renderer:|Direct3D' "$report/player.log" || true
           fi
           if [ "$result" != 0 ] && [ -f "$report/console.log" ]; then
             tail -n 30 "$report/console.log"
