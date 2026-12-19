@@ -1,14 +1,15 @@
-using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.SoundDsp
 {
-    /// <summary>Узел сцены для определения покрытия (в Unity — адаптер над Transform/Collider, в тестах — заглушка).</summary>
-    public interface ISurfaceNode
+    /// <summary>
+    /// Узел сцены для определения покрытия (в Unity — адаптер над Transform/Collider, в тестах — заглушка).
+    /// Наследует общий контракт <see cref="ISurface"/> из Kvartal.Contracts.
+    /// </summary>
+    public interface ISurfaceNode : ISurface
     {
         string Name { get; }
-        /// <summary>Метка `surface` (meta у коллайдера) или null.</summary>
-        string SurfaceMeta { get; }
         bool IsInGroup(string group);
         ISurfaceNode Parent { get; }
     }
@@ -18,17 +19,45 @@ namespace Kvartal.SoundDsp
     {
         public static readonly IReadOnlyDictionary<string, double> SurfDb = new Dictionary<string, double>
         {
-            { "asphalt", -22.0 }, { "metal", -15.0 }, { "leaves", -19.0 }, { "grass", -24.0 }, { "water", -20.0 }, { "roof", -20.0 },
-            { "wood", -21.0 }, { "glass", -18.0 }, { "gravel", -23.0 },
+            { SurfaceKinds.Asphalt, -22.0 },
+            { SurfaceKinds.Metal, -15.0 },
+            { SurfaceKinds.Leaves, -19.0 },
+            { SurfaceKinds.Grass, -24.0 },
+            { SurfaceKinds.Water, -20.0 },
+            { SurfaceKinds.Roof, -20.0 },
+            { SurfaceKinds.Wood, -21.0 },
+            { SurfaceKinds.Glass, -18.0 },
+            { SurfaceKinds.Gravel, -23.0 },
         };
 
         public static readonly IReadOnlyDictionary<string, double> SurfPitch = new Dictionary<string, double>
         {
-            { "asphalt", 1.0 }, { "metal", 1.18 }, { "leaves", 0.92 }, { "grass", 0.9 }, { "water", 0.82 }, { "roof", 0.8 },
-            { "wood", 0.95 }, { "glass", 1.15 }, { "gravel", 0.96 },
+            { SurfaceKinds.Asphalt, 1.0 },
+            { SurfaceKinds.Metal, 1.18 },
+            { SurfaceKinds.Leaves, 0.92 },
+            { SurfaceKinds.Grass, 0.9 },
+            { SurfaceKinds.Water, 0.82 },
+            { SurfaceKinds.Roof, 0.8 },
+            { SurfaceKinds.Wood, 0.95 },
+            { SurfaceKinds.Glass, 1.15 },
+            { SurfaceKinds.Gravel, 0.96 },
         };
 
-        static readonly string[] GroupNames = { "metal", "asphalt", "leaves", "grass", "water", "roof", "concrete", "wood", "parquet", "glass", "gravel", "dirt" };
+        static readonly string[] GroupNames =
+        {
+            SurfaceKinds.Metal,
+            SurfaceKinds.Asphalt,
+            SurfaceKinds.Leaves,
+            SurfaceKinds.Grass,
+            SurfaceKinds.Water,
+            SurfaceKinds.Roof,
+            SurfaceKinds.Concrete,
+            SurfaceKinds.Wood,
+            "parquet",
+            SurfaceKinds.Glass,
+            SurfaceKinds.Gravel,
+            "dirt",
+        };
 
         /// <summary>Weather.surface_of: метка, группа surface_*, имя узла (до трёх уровней вверх), иначе асфальт.</summary>
         public static string SurfaceOf(ISurfaceNode node)
@@ -43,29 +72,29 @@ namespace Kvartal.SoundDsp
                 foreach (string s in GroupNames)
                     if (n.IsInGroup("surface_" + s))
                     {
-                        if (s == "concrete") return "asphalt";
-                        if (s == "parquet") return "wood";
-                        if (s == "dirt") return "gravel";
+                        if (s == SurfaceKinds.Concrete) return SurfaceKinds.Asphalt;
+                        if (s == "parquet") return SurfaceKinds.Wood;
+                        if (s == "dirt") return SurfaceKinds.Gravel;
                         return s;
                     }
                 string nm = (n.Name ?? "").ToLowerInvariant();
                 if (nm.Contains("roof") || nm.Contains("крыш") || nm.Contains("garage") || nm.Contains("car") || nm.Contains("uaz") || nm.Contains("metal"))
-                    return "metal";
+                    return SurfaceKinds.Metal;
                 if (nm.Contains("tree") || nm.Contains("дерев") || nm.Contains("bush") || nm.Contains("leaf"))
-                    return "leaves";
+                    return SurfaceKinds.Leaves;
                 if (nm.Contains("grass") || nm.Contains("field") || nm.Contains("газон") || nm.Contains("поле"))
-                    return "grass";
+                    return SurfaceKinds.Grass;
                 if (nm.Contains("puddle") || nm.Contains("water") || nm.Contains("луж"))
-                    return "water";
+                    return SurfaceKinds.Water;
                 if (nm.Contains("parquet") || nm.Contains("паркет") || nm.Contains("wood") || nm.Contains("plank") || nm.Contains("доск"))
-                    return "wood";
+                    return SurfaceKinds.Wood;
                 if (nm.Contains("glass") || nm.Contains("стекл") || nm.Contains("оскол"))
-                    return "glass";
+                    return SurfaceKinds.Glass;
                 if (nm.Contains("gravel") || nm.Contains("грави") || nm.Contains("dirt") || nm.Contains("земл"))
-                    return "gravel";
+                    return SurfaceKinds.Gravel;
                 n = n.Parent;
             }
-            return "asphalt";
+            return SurfaceKinds.Asphalt;
         }
 
         /// <summary>Имя шины дождя для покрытия: Rain_Asphalt, Rain_Metal, …</summary>
@@ -73,11 +102,11 @@ namespace Kvartal.SoundDsp
         {
             switch (surface)
             {
-                case "metal": return "Rain_Metal";
-                case "leaves": return "Rain_Leaves";
-                case "grass": return "Rain_Grass";
-                case "water": return "Rain_Water";
-                case "roof": return "Rain_Roof";
+                case SurfaceKinds.Metal: return "Rain_Metal";
+                case SurfaceKinds.Leaves: return "Rain_Leaves";
+                case SurfaceKinds.Grass: return "Rain_Grass";
+                case SurfaceKinds.Water: return "Rain_Water";
+                case SurfaceKinds.Roof: return "Rain_Roof";
                 default: return "Rain_Asphalt";
             }
         }

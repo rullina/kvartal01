@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Story",
     "rootNamespace": "Kvartal.Story",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

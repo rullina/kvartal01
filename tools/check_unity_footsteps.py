@@ -13,6 +13,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+SURFACE_KINDS = "unity/Kvartal01/Assets/Kvartal/Contracts/Surfaces.cs"
+CS_STRING = r'"(?:[^"\\\r\n]|\\.)*"'
+CS_TOKEN = re.compile(
+    r'@"(?:[^"]|"")*"|'
+    rf"{CS_STRING}|'(?:[^'\\\r\n]|\\.)*'|"
+    r"(?P<comment>//[^\r\n]*|/\*[\s\S]*?\*/)|"
+    r"(?<![\w.])(?:(?:global::)?Kvartal\.Contracts\.)?SurfaceKinds\s*\.\s*(?P<kind>\w+)\b"
+)
 CS_FILES = [
     "unity/Kvartal.SoundDsp/FootstepsMix.cs",
     "unity/Kvartal.SoundDsp/SurfaceTables.cs",
@@ -137,27 +145,55 @@ def check_cs_syntax() -> None:
         check(ok, f"{rel}: баланс скобок и кавычек C# ({detail})")
 
 
+def normalize_surfaces(src: str, literals: dict[str, str]) -> str:
+    def replace_token(match: re.Match[str]) -> str:
+        if match["comment"] is not None:
+            return " "
+        kind = match["kind"]
+        return literals.get(kind, match[0]) if kind is not None else match[0]
+
+    return CS_TOKEN.sub(replace_token, src)
+
+
+def read_surface_literals() -> dict[str, str]:
+    src = normalize_surfaces(read(SURFACE_KINDS), {})
+    declarations = re.findall(rf'\bconst\s+string\s+((?:{CS_STRING}|[^;"])+);', src)
+    assignment = rf'(?:^|,)\s*(\w+)\s*=\s*({CS_STRING})(?=\s*(?:,|$))'
+    literals: dict[str, str] = {}
+    for declaration in declarations:
+        for name, literal in re.findall(assignment, declaration):
+            literals[name] = literal
+    return literals
+
+
 def check_parity() -> None:
-    fmix = read("unity/Kvartal.SoundDsp/FootstepsMix.cs")
-    st = read("unity/Kvartal.SoundDsp/SurfaceTables.cs")
+    literals = read_surface_literals()
+    fmix = normalize_surfaces(read("unity/Kvartal.SoundDsp/FootstepsMix.cs"), literals)
+    st = normalize_surfaces(read("unity/Kvartal.SoundDsp/SurfaceTables.cs"), literals)
     pf = read("unity/Kvartal01/Assets/Kvartal/Core/Player/Adapter/PlayerFootsteps.cs")
     wt = read("unity/Kvartal.SoundDsp.Tests/WorldTests.cs")
     pft = read("unity/Stubs~/AdapterCheck/PlayerFootstepsTests.cs")
     wmix = read("unity/Kvartal.SoundDsp/WeatherMix.cs")
 
+    variants = re.search(r"\bVariants\s*=\s*[^;{]*\{(.*?)\};", fmix, re.DOTALL)
+    variants_body = variants[1] if variants else ""
+    variant_counts = set(re.findall(rf"\{{\s*({CS_STRING})\s*,\s*(\d+)\s*\}}", variants_body))
     for kind, cnt in (("grass", 4), ("metal", 4), ("water", 3), ("wood", 4), ("glass", 4), ("gravel", 4)):
-        check(f'{{ "{kind}", {cnt} }}' in fmix, f"FootstepsMix.cs: Variants содержит {kind}={cnt}")
+        check((f'"{kind}"', str(cnt)) in variant_counts, f"FootstepsMix.cs: Variants содержит {kind}={cnt}")
 
     for alias in ('case "wood":', 'case "parquet": return "wood";', 'case "glass":', 'case "shards": return "glass";',
                   'case "gravel":', 'case "dirt":', 'case "soil": return "gravel";'):
         check(alias in fmix, f"FootstepsMix.cs: KindOf содержит {alias}")
 
+    groups = re.search(r"\bGroupNames\s*=\s*\{([^}]*)\}", st)
+    group_names = set(re.findall(CS_STRING, groups[1])) if groups else set()
     for grp in ('"wood"', '"parquet"', '"glass"', '"gravel"', '"dirt"'):
-        check(grp in st, f"SurfaceTables.cs: GroupNames содержит {grp}")
+        check(grp in group_names, f"SurfaceTables.cs: GroupNames содержит {grp}")
+    name_tokens = set(re.findall(rf"\bnm\.Contains\(\s*({CS_STRING})\s*\)", st))
     for token in ('"parquet"', '"паркет"', '"wood"', '"plank"', '"доск"',
                   '"glass"', '"стекл"', '"оскол"',
                   '"gravel"', '"грави"', '"dirt"', '"земл"'):
-        check(token in st, f"SurfaceTables.cs: SurfaceOf проверяет подстроку {token}")
+        check(token in name_tokens, f"SurfaceTables.cs: SurfaceOf проверяет подстроку {token}")
 
     check("SurfDb.TryGetValue" in wmix and "SurfPitch.TryGetValue" in wmix,
           "WeatherMix.cs: предусмотрен резервный путь для покрытия без параметров дождя")

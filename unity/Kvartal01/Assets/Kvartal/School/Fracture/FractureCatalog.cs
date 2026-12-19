@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.School.Fracture
 {
@@ -9,6 +10,14 @@ namespace Kvartal.School.Fracture
     /// </summary>
     public sealed class FractureCatalog
     {
+        private static readonly HashSet<string> KnownSurfaces = new HashSet<string>
+        {
+            SurfaceKinds.Stone, SurfaceKinds.Concrete, SurfaceKinds.Brick, SurfaceKinds.Wall,
+            SurfaceKinds.Wood, SurfaceKinds.Fence, SurfaceKinds.Metal, SurfaceKinds.Car,
+            SurfaceKinds.Glass, SurfaceKinds.Flesh, SurfaceKinds.Water,
+            SurfaceKinds.Asphalt, SurfaceKinds.Grass, SurfaceKinds.Leaves, SurfaceKinds.Roof,
+        };
+
         public readonly MaterialsFile Materials;
         public readonly GlassFile Glass;
         public readonly FurnitureFile Furniture;
@@ -71,6 +80,7 @@ namespace Kvartal.School.Fracture
                 if (m.fire_scale < 0) errors.Add(m.id + ": fire_scale negative");
                 if (m.friction < 0 || m.bounce < 0 || m.bounce > 1) errors.Add(m.id + ": friction or bounce out of range");
                 if (m.physx == null) errors.Add(m.id + ": physx missing");
+                if (!string.IsNullOrEmpty(m.impact_surface) && !KnownSurfaces.Contains(m.impact_surface)) errors.Add(m.id + ": unknown impact_surface " + m.impact_surface);
                 if (m.fracture == "cells" && (m.cell_size <= 0 || m.density <= 0 || m.min_piece_mass <= 0)) errors.Add(m.id + ": cells need cell_size, density, min_piece_mass");
                 if (m.stage_set != "" && StageSet(m.stage_set) == null) errors.Add(m.id + ": unknown stage_set " + m.stage_set);
                 if (m.damage_table != "" && Table(m.damage_table) == null) errors.Add(m.id + ": unknown damage_table " + m.damage_table);

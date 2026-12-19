@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.School.Destruction
@@ -26,7 +27,7 @@ namespace Kvartal.School.Destruction
     /// Порт scripts/school/barricade_desk.gd: парта-баррикада держит несколько очередей, потом рассыпается в доски.
     /// Пока цела, входит в группу «cover» (укрытие для ИИ, радиус 0,65 м).
     /// </summary>
-    public sealed class BarricadeDesk
+    public sealed class BarricadeDesk : ICover, ISurface, IBulletTarget
     {
         public const float MaxHp = 330f;
         public const float Mass = 16f;
@@ -37,6 +38,11 @@ namespace Kvartal.School.Destruction
         public float Hp = MaxHp;
         public bool Broken { get; private set; }
         public bool IsCover => !Broken;
+        Vec3 ICover.Position => Position;
+        float ICover.Radius => CoverRadius;
+        bool ICover.IsValid => !Broken;
+        public string SurfaceMeta => SurfaceKinds.Wood;
+        public bool IsVehicle => false;
         public Vec3 Position;
         public float Yaw;
 
@@ -44,6 +50,13 @@ namespace Kvartal.School.Destruction
         public BarricadeDesk(Vec3 position, IRandom random) { Position = position; _rnd = random; }
 
         /// <param name="damage">info.damage; по умолчанию 30.</param>
+        public bool BulletHit(BulletHitInfo info)
+        {
+            if (info == null) return false;
+            float dmg = info.Damage > 0.0 ? (float)info.Damage : DefaultDamage;
+            return BulletHit(info.Position, info.Velocity, dmg).Handled;
+        }
+
         public BarricadeHit BulletHit(Vec3 position, Vec3 velocity, float damage = DefaultDamage)
         {
             var hit = new BarricadeHit();

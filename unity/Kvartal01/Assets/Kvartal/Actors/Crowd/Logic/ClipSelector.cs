@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
@@ -72,7 +73,7 @@ namespace Kvartal.Crowd
         }
 
         /// <summary>Body.pick: клип тела игрока и масштаб скорости по локальной скорости, приседу и лежанию. cur — текущий клип.</summary>
-        public static ClipChoice BodyPick(V3 localV, double crouch, double prone, bool onFloor, string cur)
+        public static ClipChoice BodyPick(Vec3 localV, double crouch, double prone, bool onFloor, string cur)
         {
             float sp = new V2(localV.X, localV.Z).Length();
             if (prone > 0.5)
