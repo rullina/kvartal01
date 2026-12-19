@@ -694,9 +694,24 @@ class SandboxRoute(Route):
         self.read()
         frame = self.route["frame"]
         with self.held("space"):
-            return self.wait("handbrake received and car fully stopped", lambda r, g:
-                             r["frame"] > frame and r["handbrake"] == 1
-                             and r["pedal"] == 0 and r["speed"] < .11, 20, record=False)[0]
+            retry_at = time.monotonic() + 4
+
+            def stopped(row, _):
+                nonlocal frame, retry_at
+                if row["frame"] <= frame:
+                    return False
+                if row["handbrake"] == 1 and row["pedal"] == 0:
+                    return row["speed"] < .11
+                if time.monotonic() >= retry_at:
+                    self.note("Reapplying handbrake after unacknowledged input", route=row)
+                    for key in ("w", "s", "space"):
+                        self.desktop.key(key, False)
+                    self.desktop.key("space", True)
+                    frame = row["frame"]
+                    retry_at = time.monotonic() + 4
+                return False
+
+            return self.wait("handbrake received and car fully stopped", stopped, 20, record=False)[0]
 
     def position_car(self, z, key, expected_impacts, contact_cursor=None):
         """Use short drives and confirm each stop before moving again."""

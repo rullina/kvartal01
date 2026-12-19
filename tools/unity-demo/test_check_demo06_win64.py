@@ -1,4 +1,6 @@
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from check_demo06_win64 import CheckError, M4_CHECKPOINTS, SandboxRoute, SandboxTrace, verify_m4_checkpoints
 
@@ -87,6 +89,34 @@ class SandboxTraceTests(unittest.TestCase):
         self.assertEqual(len(pulses), 48)
         self.assertEqual(len(pulses), len(stops))
         self.assertTrue(all(key == "s" and .75 <= seconds <= 1.35 for key, seconds in pulses))
+
+    def test_brake_reapplies_input_when_telemetry_still_reports_reverse(self):
+        route = SandboxRoute.__new__(SandboxRoute)
+        route.route = {"frame": 330}
+        route.read = lambda: None
+        route.alive = lambda: None
+        route.note = lambda *_, **__: None
+        keys = []
+        route.desktop = SimpleNamespace(key=lambda name, down: keys.append((name, down)))
+        now = 0.0
+        parked = {"frame": 357, "handbrake": 1, "pedal": 0, "speed": 0}
+
+        def wait(label, predicate, seconds, *, record):
+            nonlocal now
+            self.assertFalse(predicate(dict(parked, frame=330), {}))
+            now = 4.1
+            still_reversing = {"frame": 355, "handbrake": 0, "pedal": -1, "speed": 0}
+            self.assertFalse(predicate(still_reversing, {}))
+            self.assertFalse(predicate(dict(parked, frame=355), {}))
+            self.assertFalse(predicate(dict(parked, frame=356, speed=.12), {}))
+            self.assertTrue(predicate(parked, {}))
+            return parked, {}
+
+        route.wait = wait
+        with patch("check_demo06_win64.time.monotonic", side_effect=lambda: now):
+            self.assertEqual(route.brake(), parked)
+        self.assertEqual(keys, [("space", True), ("w", False), ("s", False),
+                                ("space", False), ("space", True), ("space", False)])
 
     def test_walking_keys_follow_the_camera_after_leaving_the_car(self):
         player = {"px": 0, "pz": 0}
