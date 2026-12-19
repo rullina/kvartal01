@@ -1,6 +1,6 @@
 # Замысел · Квартал 01
 
-Идеи по [Godot-исходникам 306f887](https://github.com/rullina/kvartal01/tree/306f8876292e67c30eadc08cc65a255c08264e1c); аудит ограничений и ориентиров: [75329ad](https://github.com/rullina/kvartal01/tree/75329ad3aea627d50a84d4cbb30804b4a6bc52b9). Дата: 2026-12-18.
+Идеи по [Godot-исходникам 306f887](https://github.com/rullina/kvartal01/tree/306f8876292e67c30eadc08cc65a255c08264e1c); аудит ограничений и ориентиров: [75329ad](https://github.com/rullina/kvartal01/tree/75329ad3aea627d50a84d4cbb30804b4a6bc52b9). Дата: 2026-12-19.
 
 Первичный аудит идей и ограничений дополнен решениями владельца, ориентирами из rullina/assets и горизонтом вех М0–М6 от 18.12.2026.
 
@@ -62,7 +62,7 @@
 - Смысл: Не просто модель: игрок садится в машину, едет, останавливается и выходит.
 - Подход: Реализовать нативно · След в исходниках
 - Unity: Нативная физика автомобиля, Rigidbody/подходящий контроллер; повторно использовать пригодную логику только после проверки.
-- Приёмка: На полигоне проходит заезд, остановка, смена вида и безопасная высадка.
+- Приёмка: Игрок по своему выбору выходит из «Школы», садится в припаркованную Ниву, уезжает, останавливается и снова выходит.
 - Источники: [scripts/vehicles/drive/chassis.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/vehicles/drive/chassis.gd), [scripts/vehicles/drive/seat.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/vehicles/drive/seat.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
 ### I-07 · Разбиваемая стена
@@ -98,7 +98,7 @@
 - Смысл: Живые реакции на физическое воздействие, мягкий переход между анимацией и ragdoll; ориентир владельца, не клон технологии.
 - Подход: Реализовать нативно · Ориентир владельца + исходники
 - Unity: На стенде #122 анимация и PhysX используют один риг из 14 тел. После двух толчков манекен падает и встаёт из фактической позы.
-- Приёмка: Повторные толчки дают читаемые разнообразные реакции; падение и восстановление плавные.
+- Приёмка: Живой NPC плавно встаёт с места падения без скачка; выведенный из строя остаётся лежать. Повторный запуск восстанавливает начальное состояние.
 - Источники: [scripts/actors/pose_fx.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/pose_fx.gd), [scripts/actors/actor.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/actor.gd), [docs/streams/people.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/docs/streams/people.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118), [https://github.com/rullina/kvartal01/pull/126](https://github.com/rullina/kvartal01/pull/126)
 
 ### I-14 · Кровь и устойчивые следы
@@ -109,6 +109,15 @@
 - Unity: На стенде #122 луч находит пол, и метка закрепляется на поверхности. R убирает следы и с пола, и с торса.
 - Приёмка: В изолированном тесте следы стабильно привязаны к поверхности и сбрасываются между прогонами.
 - Источники: [scripts/actors/gore.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/gore.gd), [scripts/arrival/splatter.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/arrival/splatter.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118), [https://github.com/rullina/kvartal01/pull/126](https://github.com/rullina/kvartal01/pull/126)
+
+### I-17 · Накопительные повреждения Нивы
+**Взаимодействие · P0 · Оставить**
+
+- Смысл: Машина постепенно получает видимые повреждения, а салон и управление остаются читаемыми.
+- Подход: Реализовать нативно · След в исходниках
+- Unity: Проверить готовые автомобильные damage-пакеты и простые состояния материалов/деталей; не копировать весь деформатор.
+- Приёмка: В общем Win64-билде лёгкий и сильный удары дают разный результат в месте контакта; повреждения копятся до сброса сцены.
+- Источники: [scripts/vehicles/niva/damage.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/vehicles/niva/damage.gd), [scripts/vehicles/niva/effects.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/vehicles/niva/effects.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
 ### I-09 · Столкновения с предметами
 **Физика окружения · P1 · Отложить/пересмотреть**
@@ -137,15 +146,6 @@
 - Приёмка: На нейтральных манекенах сохраняются позы, повторное воздействие снова приводит тела в движение.
 - Источники: [scripts/actors/body_manager.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/body_manager.gd), [scripts/actors/ragdoll_freezer.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/ragdoll_freezer.gd), [scripts/actors/actor_pool.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/actor_pool.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-### I-17 · Накопительные повреждения Нивы
-**Взаимодействие · P1 · Оставить**
-
-- Смысл: Машина постепенно получает видимые повреждения, а салон и управление остаются читаемыми.
-- Подход: Реализовать нативно · След в исходниках
-- Unity: Проверить готовые автомобильные damage-пакеты и простые состояния материалов/деталей; не копировать весь деформатор.
-- Приёмка: После столкновений повреждения накапливаются, в тесте машина продолжает управляться; сброс чистый.
-- Источники: [scripts/vehicles/niva/damage.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/vehicles/niva/damage.gd), [scripts/vehicles/niva/effects.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/vehicles/niva/effects.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
-
 ### I-18 · Огонь, дым и локальная разрушаемость
 **Физика окружения · P1 · Оставить**
 
@@ -167,10 +167,10 @@
 ### I-21 · Модели людей и анимации
 **Персонажи и физика · P1 · Оставить**
 
-- Смысл: Выразительные взрослые персонажи, естественная локомоция, совместимые скелеты и одежда.
+- Смысл: В условной «Школе» находятся взрослые тестовые NPC. Их модели и анимации нужны для проверки движения и физических реакций.
 - Подход: Переиспользовать контент · След в исходниках
 - Unity: Сравнить текущие модели и Humanoid-совместимые альтернативы; переносить подходящие исходные модели/клипы, не .res.
-- Приёмка: Модели без сломанных материалов, ригов и деформаций; переходы анимаций корректны.
+- Приёмка: Несколько взрослых NPC в интерьере используют рабочий риг, анимацию и реакцию на физические воздействия; вход и выход остаются проходимыми.
 - Источники: [assets/characters](https://github.com/rullina/kvartal01/tree/306f8876292e67c30eadc08cc65a255c08264e1c/assets/characters), [docs/streams/anim.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/docs/streams/anim.md), [docs/streams/people.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/docs/streams/people.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
 ### I-25 · Профессиональный отбор ассетов
@@ -211,21 +211,23 @@
 - Источники: [scripts/school/door_leaf.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/school/door_leaf.gd), [scripts/school/door_use.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/school/door_use.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
 ### I-22 · Свободное вступление и постановка
-**Звук и постановка · P2 · Оставить**
+**Звук и постановка · P2 · Отложить/пересмотреть**
 
 - Смысл: Поездка, переход к свободному управлению и сцена без лишнего ожидания; точный сюжет — решение владельца.
 - Подход: Отдельно согласовать · След в исходниках
 - Unity: Переиспользовать план и игровые места; Unity Timeline/Cinemachine, только согласованные сцены.
 - Приёмка: Можно пропустить постановку и вернуться к управлению без потерянных объектов и ввода.
+- Заметка владельца: 19.12: свободное исследование входит в песочницу. Постановка после входа в кабинет, эвакуация, объявление Ярика и сценарный приезд полиции исключены.
 - Источники: [scripts/arrival/free_roam.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/arrival/free_roam.gd), [scripts/story/cutscenes/timeline.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/story/cutscenes/timeline.gd), [HANDOFF.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/HANDOFF.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
 ### I-23 · Ярик — голос, лидер, сопровождение
-**Звук и постановка · P2 · Оставить**
+**Звук и постановка · P2 · Отложить/пересмотреть**
 
 - Смысл: Ярик ведёт игрока, не перекрывает проход; записи голоса владельца и субтитры.
 - Подход: Отдельно согласовать · След в исходниках
 - Unity: Согласовать сцену и реплики, сохранить оригинальные записи; нативные анимации и навигация.
 - Приёмка: Спутник следует согласованному маршруту и не мешает управлению; голос/субтитры воспроизводятся.
+- Заметка владельца: 19.12: реплика Ярика через громкоговоритель исключена из песочницы. Записи и образ персонажа сохраняются для отдельно согласованного использования.
 - Источники: [scripts/yarik/yarik_leader.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/yarik/yarik_leader.gd), [docs/streams/story.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/docs/streams/story.md), [AGENTS.md](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/AGENTS.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
 ### I-24 · Меню, настройки и контрольные точки
@@ -269,12 +271,12 @@
 - Связанные идеи: 
 - Источники: Разговор 18.12.2026, [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-### W-10 · Законченная игра уровня Godot-сборки 32
+### W-10 · Свободная физическая песочница
 **Качество и производство · P0 · Оставить**
 
-- Смысл: Получить в Unity цельную завершённую игру на уровне build-32, а не набор разрозненных стендов и черновых PR.
-- Связанные идеи: I-05, I-06, I-10, I-22, I-23, I-24
-- Источники: Разговор 18.12.2026, [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md)
+- Смысл: В одной Unity-сцене есть двор, условная «Школа» со взрослыми NPC и Нива с накопительными повреждениями. Можно войти, выйти, проверять механики, сесть в машину и уехать в любой момент.
+- Связанные идеи: I-05, I-06, I-13, I-17, I-19, I-21
+- Источники: Решение владельца 19.12.2026, [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md)
 
 ### W-02 · Нива: внешность, салон и приборы
 **Взаимодействие · P1 · Оставить**
@@ -318,7 +320,7 @@
 - Связанные идеи: I-10
 - Источники: Хендофф RayFire и разговор 18.12.2026, [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-## Ограничения (14)
+## Ограничения (15)
 
 ### L-01 · Владелец решает сюжет
 **Сюжет и постановка · Правило владельца · Оставить**
@@ -418,6 +420,13 @@
 - Смысл: Предложено моделью 18.12.2026: обновлять Атлас, Замысел и ROADMAP один раз по итогам вехи, а не после каждого мелкого шага и PR, чтобы не тратить время на документацию вместо игры.
 - Предложение: Подтвердить или скорректировать частоту обновления документов. Пока действует текущий AGENTS.md.
 - Источники: [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md), Разговор 18.12.2026
+
+### L-25 · Свободный вход в «Школу» без сюжетного сценария
+**Сюжет и постановка · Правило владельца · Оставить**
+
+- Смысл: Здание и взрослые NPC служат тестированию физики. Убраны эвакуация, объявление Ярика по громкоговорителю, перекличка и сценарный приезд полиции.
+- Предложение: Вход и выход доступны в любой последовательности. Посадка в машину и выезд не требуют выполнения сюжетных действий.
+- Источники: Решение владельца 19.12.2026, [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md)
 
 ## Референсы (7)
 
