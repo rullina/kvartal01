@@ -200,6 +200,7 @@ jobs:
           path: |
             test-results/civilian/*.xml
             test-results/civilian/*.png
+            test-results/civilian/authoring/
           if-no-files-found: error
           retention-days: 7
 

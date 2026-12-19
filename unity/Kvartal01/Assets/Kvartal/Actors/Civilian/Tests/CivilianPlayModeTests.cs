@@ -11,6 +11,7 @@ using UnityEngine.TestTools.Utils;
 
 namespace Kvartal.Actors.Civilian.Tests
 {
+    [PrebuildSetup(typeof(CivilianMaterialAuthoring))]
     public sealed class CivilianPlayModeTests
     {
         const string PrefabPath = "Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab";
