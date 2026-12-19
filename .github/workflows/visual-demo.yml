@@ -16,11 +16,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     env:
-      NAV_SOURCE: ${ inputs.source }}
+      NAV_SOURCE: ${{ inputs.source }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${ inputs.source }}
+          ref: ${{ inputs.source }}
           persist-credentials: false
           lfs: true
       - name: Verify exact source revision
@@ -29,24 +29,24 @@ jobs:
           test "$(git rev-parse HEAD)" = "$NAV_SOURCE"
       - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
-          UNITY_EMAIL: ${ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${ secrets.UNITY_SERIAL }}
-          UNITY_LICENSE: ${ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
         with:
           cliVersion: v0.1.83
           projectPath: unity/Kvartal01
           targetPlatform: StandaloneWindows64
-          customImage: ${ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+          customImage: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
           buildMethod: Kvartal.Actors.Navigation.Sandbox.Editor.NavigationPassageBuilder.BuildWin64
-          customParameters: -kvNavigationSource ${ inputs.source }}
+          customParameters: -kvNavigationSource ${{ inputs.source }}
           versioning: None
           allowDirtyBuild: true
       - name: Run both navigation routes in the Win64 player
         timeout-minutes: 10
         shell: bash
         env:
-          WINEPREFIX: ${ runner.temp }}/navigation-passage-wine
+          WINEPREFIX: ${{ runner.temp }}/navigation-passage-wine
           WINEDLLOVERRIDES: mscoree,mshtml=
           WINEDEBUG: -all
           LIBGL_ALWAYS_SOFTWARE: '1'
