@@ -1,0 +1,10 @@
+{
+    "name": "Kvartal.CheckpointPreview.Tests",
+    "rootNamespace": "Kvartal.CheckpointPreview.Tests",
+    "references": ["Kvartal.CheckpointPreview", "Kvartal.Core.State", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
