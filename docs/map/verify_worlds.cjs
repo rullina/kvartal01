@@ -86,6 +86,13 @@ function setupFixture(){
  const broken=structuredClone(sliceA);broken.data.nodes[2].from=["start"];
  write("worlds/a.json",broken);build(/route: нет связи/);
  fs.writeFileSync(path.join(fixture,"worlds/a.json"),archivedBytes);
+ for(const [needs,error] of [[["missing"],/неизвестная предпосылка/],[["finish"],/Цикл обязательных/],[["shared","shared"],/неверное needs/]]){
+  write("test-current.json",{...active,developmentPlan:{acceptance:"finish",work:{
+   shared:{action:"Шаг",needs:[]},finish:{action:"Принять",needs}
+  }}});
+  build(error);
+ }
+ write("test-current.json",active);
  const before=pageData();build(null,true);assert.equal(pageData(),before,"--check does not rewrite the HTML");
  assert.deepEqual(fs.readFileSync(path.join(fixture,"worlds/a.json")),archivedBytes);
 }
@@ -108,7 +115,7 @@ const openWorld=async(page,id,name)=>{
  await currentTitle(page,name);
 };
 async function checkFixture(page){
- await page.goto(url(file));
+ await page.goto(url(file)+"#atlas");
  await page.waitForSelector('body[data-ready="1"]');
  assert.equal(await page.locator("#world-title").textContent(),"Мир B");
  assert.equal(await page.evaluate(()=>window.__map.NB.shared.st),"done");
@@ -175,8 +182,8 @@ async function checkFixture(page){
  await openWorld(page,"a","Мир A");
  assert.deepEqual(await camera(page),aCamera);
  assert.equal(await page.locator("#panel h2").textContent(),"Общая задача");
- await page.locator('#workspace-nav a[href="#zamysel"]').click();
- await page.locator("#design-view").waitFor();
+ await page.locator('#workspace-nav a[href^="#development"]').click();
+ await page.locator("#development-view").waitFor();
  await page.locator('#workspace-nav a[href^="#atlas"]').click();
  await page.locator("#world-title").waitFor();
  assert.deepEqual(await camera(page),aCamera);
@@ -198,11 +205,11 @@ async function checkFixture(page){
 async function checkReal(page){
  const expectedIds=real.nodes.map(node=>node.id).sort();
  const nodeIds=()=>page.evaluate(()=>Object.keys(window.__map.NB).sort());
- await page.goto(url(path.join(__dirname,mapName)));
+ await page.goto(url(path.join(__dirname,mapName))+"#atlas");
  await page.waitForSelector('body[data-ready="1"]');
  assert.equal(await page.locator("#map").isVisible(),true);
  assert.deepEqual(await nodeIds(),expectedIds);
- assert.equal(await page.locator("#Llab .flbl").count(),18);
+ assert.equal(await page.locator("#Llab .flbl").count(),17);
  assert.equal(block(original,"atlas-worlds").worlds.length,1);
  await overview(page);
  assert.equal(await page.locator(".world-sign").count(),1);
@@ -235,10 +242,32 @@ async function checkReal(page){
    p.on("request",r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
   };
   observe(page);await checkFixture(page);
+  const history=await browser.newPage(options);observe(history);
+  await history.goto(url(file)+"#development?worldId=a&nodeId=shared");
+  const detail=history.locator("#dev-details");
+  await detail.getByRole("heading",{name:"Общая задача"}).waitFor();
+  assert.match(await history.locator("#dev-world").textContent(),/Мир A · Архив/);
+  assert.equal(await history.locator("#dev-dock").isVisible(),false);
+  assert.equal(await history.locator("#dev-pair").isVisible(),false);
+  assert.equal(await detail.locator(".dev-add, .dev-copy").count(),0);
+  assert.equal(await detail.locator(".dev-dependency a").count(),0,"from is context, including in old worlds");
+  await detail.locator('[data-node-id="finish"]').click();
+  assert.match(history.url(),/worldId=a&nodeId=finish/);
+  await history.goBack();
+  await detail.getByRole("link",{name:"Открыть на карте"}).click();
+  await currentTitle(history,"Мир A");
+  assert.equal(await history.evaluate(()=>window.__map.NB.shared.st),"future");
+  await history.goto(url(file)+"#development?worldId=b&nodeId=finish");
+  await detail.getByRole("heading",{name:"Последняя проверка"}).waitFor();
+  assert.match(await detail.innerText(),/Зависимости не разобраны/);
+  assert.equal(await detail.locator(".dev-copy").count(),1);
+  await detail.getByRole("button",{name:"Копировать запрос на разбор"}).waitFor();
+  assert.equal(await detail.getByRole("button",{name:"Назначить",exact:true}).count(),0);
+  await history.close();
   const realPage=await browser.newPage(options);observe(realPage);await checkReal(realPage);
   const memory=await browser.newPage(options);observe(memory);
   await memory.addInitScript(()=>Object.defineProperty(window,"localStorage",{get(){throw new DOMException("Storage denied","SecurityError")}}));
-  await memory.goto(url(file));await memory.waitForSelector('body[data-ready="1"]');
+  await memory.goto(url(file)+"#atlas");await memory.waitForSelector('body[data-ready="1"]');
   await memory.evaluate(()=>window.__map.flyTo({x:22,y:99,k:.53},{instant:true}));
   const saved=await camera(memory);
   await overview(memory);await openWorld(memory,"a","Мир A");
