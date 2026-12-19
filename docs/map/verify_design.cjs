@@ -233,6 +233,40 @@ async function checkOverview(page){
  assert.match(result.primary,/следующий шаг/i);
  assert(result.routeWidth>result.branchWidth,"the main route stands out");
 }
+async function checkDevelopment(browser,errors){
+ const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
+ page.on("pageerror",error=>errors.push(String(error)));
+ try{
+ const nav=page.locator("#workspace-nav");
+ await page.goto(local("kvartal01-map.html")+"?nointro");
+ await page.waitForSelector('body[data-ready="1"]');
+ const development=page.locator("#development-view");
+ await nav.getByRole("link",{name:"Схема разработки"}).click();
+ await development.getByRole("heading",{name:"Схема разработки"}).waitFor();
+ assert.equal(await nav.locator('[aria-current="page"]').textContent(),"Схема разработки");
+ assert.equal(await page.locator("#atlas-view").isVisible(),false);
+ await development.getByRole("button",{name:/Ждёт проверки в Unity/}).click();
+ const tasks=development.locator("#dev-tasks .dev-task");
+ assert((await tasks.count())>0);
+ assert((await tasks.locator(".dev-state").allTextContents()).every(text=>text==="Ждёт проверки в Unity"));
+ await development.getByRole("button",{name:/^Все ·/}).click();
+ await development.getByRole("combobox",{name:"Направление"}).selectOption("hz");
+ await development.getByRole("searchbox").fill("hz-m4");
+ assert.equal(await tasks.count(),1);
+ await tasks.first().click();
+ await development.locator('#dev-centre [data-node-id="hz-m4"]').waitFor();
+ assert.deepEqual(await development.locator("#dev-before .dev-block").evaluateAll(nodes=>nodes.map(n=>n.dataset.nodeId)),["hz-m2","hz-m3"]);
+ assert.equal(await development.locator("#dev-arrows .dev-edge").count(),2);
+ await development.locator('#dev-before [data-node-id="hz-m3"]').click();
+ await development.locator('#dev-centre [data-node-id="hz-m3"]').waitFor();
+ assert(await development.getByRole("heading",{name:"Что осталось"}).isVisible());
+ await page.reload();
+ await development.locator('#dev-centre [data-node-id="hz-m3"]').waitFor();
+ await page.screenshot({path:path.join(out,"atlas-development.png")});
+ await development.getByRole("link",{name:"Открыть на карте"}).click();
+ await page.locator("#panel.open").getByRole("heading",{name:/М3 · Повреждения Нивы/}).waitFor();
+ }finally{await page.close()}
+}
 (async()=>{
  const options={headless:true,args:["--allow-file-access-from-files"]};
  if(process.env.CHROME_BIN){options.executablePath=process.env.CHROME_BIN}
@@ -240,6 +274,7 @@ async function checkOverview(page){
  try{
  const page=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  let errors=[];page.on("pageerror",e=>errors.push(String(e)));
+ await checkDevelopment(b,errors);
  const nav=page.locator("#workspace-nav");
  const design=page.locator("#design-view");
  await page.goto(local("kvartal01-map.html")+"?nointro");
