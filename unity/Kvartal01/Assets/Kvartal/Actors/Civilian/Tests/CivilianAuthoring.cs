@@ -74,22 +74,35 @@ namespace Kvartal.Actors.Civilian.Tests
         {
             if (AssetDatabase.LoadAssetAtPath<GameObject>(Module + "/CivilianHumanoid.prefab")) return;
             var importer = (ModelImporter)AssetImporter.GetAtPath(Model + "Male_Adult_01.fbx");
-            importer.animationType = ModelImporterAnimationType.Human;
-            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            importer.animationType = ModelImporterAnimationType.Generic;
+            importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
             importer.bakeAxisConversion = true;
+            importer.preserveHierarchy = true;
             importer.importAnimation = true;
             importer.importCameras = false;
             importer.importLights = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportStandard;
             importer.SaveAndReimport();
 
+            var genericModel = AssetDatabase.LoadAssetAtPath<GameObject>(importer.assetPath);
             var description = importer.humanDescription;
+            description.skeleton = genericModel.GetComponentsInChildren<Transform>(true)
+                .Select(bone => new SkeletonBone
+                {
+                    name = bone.name,
+                    position = bone.localPosition,
+                    rotation = bone.localRotation,
+                    scale = bone.localScale
+                }).ToArray();
             description.human = Bones.Select(pair => new HumanBone
             {
                 humanName = HumanTrait.BoneName.Single(name => name.Replace(" ", "") == pair.Human),
                 boneName = pair.Bone,
                 limit = new HumanLimit { useDefaultValues = true }
             }).ToArray();
+            description.hasTranslationDoF = false;
+            importer.animationType = ModelImporterAnimationType.Human;
+            importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             importer.humanDescription = description;
             var clips = importer.defaultClipAnimations;
             if (clips.Length != 2)
@@ -103,7 +116,8 @@ namespace Kvartal.Actors.Civilian.Tests
                 clip.lockRootHeightY = true;
                 clip.lockRootPositionXZ = true;
                 clip.keepOriginalOrientation = true;
-                clip.keepOriginalPositionY = true;
+                clip.keepOriginalPositionY = false;
+                clip.heightFromFeet = true;
                 clip.keepOriginalPositionXZ = true;
             }
             importer.clipAnimations = clips;

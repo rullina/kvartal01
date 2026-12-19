@@ -4,6 +4,7 @@ using System.IO;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using Object = UnityEngine.Object;
 
 namespace Kvartal.Actors.Civilian.Tests
@@ -16,6 +17,9 @@ namespace Kvartal.Actors.Civilian.Tests
         readonly RenderTexture target;
         readonly Texture2D pixels;
         readonly Material floorMaterial;
+        readonly RenderPipelineAsset previousPipeline;
+        readonly UniversalRenderPipelineAsset pipeline;
+        readonly UniversalRendererData renderer;
 
         public CivilianEvidence()
         {
@@ -27,6 +31,14 @@ namespace Kvartal.Actors.Civilian.Tests
                 "The capture requires a graphics device. Run without -nographics.");
             directory = Path.GetFullPath(Path.Combine(Application.dataPath, "..", args[flag + 1]));
             Directory.CreateDirectory(directory);
+
+            if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
+            {
+                previousPipeline = QualitySettings.renderPipeline;
+                renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+                pipeline = UniversalRenderPipelineAsset.Create(renderer);
+                QualitySettings.renderPipeline = pipeline;
+            }
 
             var floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
             floor.name = "Flat floor";
@@ -57,7 +69,7 @@ namespace Kvartal.Actors.Civilian.Tests
         {
             if (directory == null) return;
             Vector3 focus = (first.position + other.position) * .5f + Vector3.up * .82f;
-            camera.transform.position = focus + new Vector3(1.6f, 1.35f, 5f).normalized * 8f;
+            camera.transform.position = focus + new Vector3(.7f, 1.35f, 5f).normalized * 8f;
             camera.transform.LookAt(focus);
             camera.orthographic = true;
             camera.orthographicSize = Mathf.Max(1.45f, Vector3.Distance(first.position, other.position) * .40f);
@@ -90,6 +102,12 @@ namespace Kvartal.Actors.Civilian.Tests
             Object.Destroy(pixels);
             Object.Destroy(target);
             Object.Destroy(floorMaterial);
+            if (pipeline)
+            {
+                QualitySettings.renderPipeline = previousPipeline;
+                Object.Destroy(pipeline);
+                Object.Destroy(renderer);
+            }
         }
     }
 }

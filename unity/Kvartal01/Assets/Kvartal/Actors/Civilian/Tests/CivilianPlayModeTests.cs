@@ -74,7 +74,8 @@ namespace Kvartal.Actors.Civilian.Tests
             var vertices = new List<Vector3>();
             float lowest = float.PositiveInfinity;
             float highestSole = float.NegativeInfinity;
-            void CheckSupport(Walker walker)
+            string lowestAt = "";
+            void CheckSupport(Walker walker, string phase)
             {
                 walker.Skin.BakeMesh(sampledMesh);
                 sampledMesh.GetVertices(vertices);
@@ -82,13 +83,20 @@ namespace Kvartal.Actors.Civilian.Tests
                 float sole = float.PositiveInfinity;
                 foreach (Vector3 vertex in vertices)
                     sole = Mathf.Min(sole, walker.Skin.transform.TransformPoint(vertex).y);
-                lowest = Mathf.Min(lowest, sole);
+                if (sole < lowest)
+                {
+                    lowest = sole;
+                    lowestAt = phase;
+                }
                 highestSole = Mathf.Max(highestSole, sole);
                 Assert.That(walker.Animator.transform.localPosition, Is.EqualTo(walker.ModelOrigin)
                     .Using(Vector3ComparerWithEqualsOperator.Instance), "The animated child drifted from its mount.");
             }
-            CheckSupport(first);
-            CheckSupport(other);
+            CheckSupport(first, "initial idle");
+            CheckSupport(other, "initial idle");
+            Debug.Log($"I-21 sample idle scale={first.Animator.humanScale:F3} sole={lowest:F3} "
+                + $"pose={string.Join(", ", first.Pose().Select(point => point.ToString("F3")))} "
+                + $"materials={string.Join(", ", first.Skin.sharedMaterials.Select(material => material.name))}");
 
             // Stagger the start so a shared animation clock or a broadcast reset is observable.
             for (int frame = 0; frame < 12; frame++)
@@ -104,7 +112,7 @@ namespace Kvartal.Actors.Civilian.Tests
                 other.Step(WalkSpeed, 0f);
                 yield return null;
                 enteringWalk |= first.Animator.IsInTransition(0);
-                if (frame % 4 == 0) CheckSupport(first);
+                if (frame % 4 == 0) CheckSupport(first, "straight walk");
                 float feet = first.Left.position.y - first.Right.position.y;
                 leftHigh = Mathf.Max(leftHigh, feet);
                 rightHigh = Mathf.Max(rightHigh, -feet);
@@ -123,8 +131,8 @@ namespace Kvartal.Actors.Civilian.Tests
                 yield return null;
                 if (frame % 3 == 0)
                 {
-                    CheckSupport(first);
-                    CheckSupport(other);
+                    CheckSupport(first, "turn");
+                    CheckSupport(other, "turn");
                 }
             }
             Assert.That(Quaternion.Angle(first.Root.rotation, Quaternion.Euler(0, 65, 0)), Is.LessThan(.1f));
@@ -140,7 +148,7 @@ namespace Kvartal.Actors.Civilian.Tests
                 if (frame == 14) stopped = first.Root.position;
                 yield return null;
                 enteringIdle |= first.Animator.IsInTransition(0);
-                if (frame % 4 == 0) CheckSupport(first);
+                if (frame % 4 == 0) CheckSupport(first, "stop");
             }
             Assert.That(enteringIdle, Is.True, "Walk → idle blend was never observed.");
             AssertState(first, Idle);
@@ -151,7 +159,7 @@ namespace Kvartal.Actors.Civilian.Tests
             for (int frame = 0; frame < 22; frame++)
             {
                 first.Step(WalkSpeed, 65f);
-                other.Step(WalkSpeed, -12f);
+                other.Step(WalkSpeed, -32f);
                 yield return null;
             }
             AssertState(first, Walk);
@@ -168,16 +176,16 @@ namespace Kvartal.Actors.Civilian.Tests
             Assert.That(other.Animator.GetCurrentAnimatorStateInfo(0).normalizedTime, Is.EqualTo(otherPhase));
             for (int frame = 0; frame < 18; frame++)
             {
-                other.Step(WalkSpeed, -12f);
+                other.Step(WalkSpeed, -32f);
                 yield return null;
             }
             AssertState(other, Walk);
             Assert.That(other.Animator.GetCurrentAnimatorStateInfo(0).normalizedTime, Is.GreaterThan(otherPhase + .15f));
             Assert.That(Vector3.Distance(otherPosition, other.Root.position), Is.GreaterThan(.35f));
             AssertState(first, Idle);
-            CheckSupport(first);
+            CheckSupport(first, "reset idle");
             evidence.Capture("05-reset", first.Root, other.Root);
-            Debug.Log(System.FormattableString.Invariant($"I-21 sole clearance: {lowest:F3} to {highestSole:F3} m; swings: {leftHigh:F3}, {rightHigh:F3} m"));
+            Debug.Log(System.FormattableString.Invariant($"I-21 sole clearance: {lowest:F3} to {highestSole:F3} m ({lowestAt}); swings: {leftHigh:F3}, {rightHigh:F3} m"));
             Assert.That(lowest, Is.GreaterThanOrEqualTo(-.045f), "The sole penetrates the floor.");
             Assert.That(highestSole, Is.LessThanOrEqualTo(.060f), "Both soles lift off the floor.");
         }
