@@ -298,9 +298,13 @@ namespace Kvartal.Vehicles.Pilot
         void LateUpdate()
         {
             TraceRoute();
-            int frame = ControlContext().Frame;
-            // Во время меню не вызываем ViewReady: его подписчики обрабатывают в том числе B.
-            if (pauseMenu != null && pauseMenu.BlocksInput(frame)) return;
+            var (frame, focused, locked) = ControlContext();
+            if (pauseMenu != null && pauseMenu.BlocksInput(frame))
+            {
+                // Учитываем захват курсора после кнопки UI. Подписчики ViewReady обрабатывают в том числе B.
+                ObserveControlState(focused, locked);
+                return;
+            }
             UpdateViewPose(Time.deltaTime, frame);
             bool ready = CanUseWeapon;
             if (!ready) view.fieldOfView = BaseFieldOfView;
