@@ -167,11 +167,7 @@ async function checkAtlasInput(page){
  assert.match(await panel.locator("h2").textContent(),/М0/);
  await page.keyboard.press("Escape");
  await aim(page,{x:175,y:-125,k:.88});
- const foot=await page.locator("#foot").boundingBox();
- const compass=await page.locator("#compass.on #clab").boundingBox();
- assert(compass&&foot&&compass.y+compass.height<foot.y,"compass clears the footer when zoomed in");
- await page.locator("#compass.on #cbtn").click();
- assert.equal(await panel.locator("h2").textContent(),"Замысел","compass opens the next step");
+ assert.equal(await page.locator("#compass.on").count(),0,"parallel work has no single compass target");
  console.log(`Mouse tooltips: ${dots}/${dots} on the map, ${accessible}/${accessible} on accessible points with a panel`);
 }
 async function checkMotion(page){
@@ -209,7 +205,7 @@ async function checkOverview(page){
   const glyphs=["w-exp","t-key","a-bodies","s-arch"].map(id=>
    document.querySelector(`#Lnode [data-id="${id}"] .tok use`).getAttribute("href"));
   return {
-   rings:hubs.map(hub=>{
+   rings:hubs.filter(hub=>!hub.resource).map(hub=>{
     const face=document.querySelector(`#Lnode [data-id="${hub.id}"] .flipg`);
     const tasks=Object.values(NB).filter(n=>n.fam===hub.fam&&n.st!=="fork");
     const score=labels.find(label=>label.dataset.family===hub.fam)?.querySelector(".score").textContent;
@@ -230,7 +226,7 @@ async function checkOverview(page){
   assert.equal(ring.done,ring.expected.every(st=>st==="done"),"completion mark for "+ring.id);
  }
  assert.equal(result.distinct,4,"world, vehicles, characters and sound have distinct silhouettes");
- assert.match(result.primary,/следующий шаг/i);
+ assert.equal(result.primary,undefined,"the plan does not promote the catalogue or a single task");
  assert(result.routeWidth>result.branchWidth,"the main route stands out");
 }
 async function checkDevelopment(browser,errors){
@@ -250,12 +246,16 @@ async function checkDevelopment(browser,errors){
   const positions=()=>tasks.evaluateAll(cards=>Object.fromEntries(cards.map(card=>[card.dataset.nodeId,[card.offsetLeft,card.offsetTop]])));
   const initial=await positions();
   assert.equal(Object.keys(initial).length,7,"all current milestones are visible together");
-  for(const [left,right] of [["demo-f1","demo-f2"],["demo-f2","hz-m0"],["hz-m0","hz-m1"],["hz-m1","hz-m2"],["hz-m1","hz-m3"],["hz-m2","hz-m4"],["hz-m3","hz-m4"]]){
+  assert.deepEqual(await development.locator(".dev-lane h2").allTextContents(),
+   ["Основа доступна","Можно параллельно","Общая приёмка"]);
+  for(const [left,right] of [["hz-m2","hz-m4"],["hz-m3","hz-m4"]]){
    assert(initial[left][0]<initial[right][0],`${left} precedes ${right} on the graph`);
-   assert.equal(await development.locator(`.dev-edge[data-from="${left}"][data-to="${right}"]`).count(),1);
+   assert.equal(await development.locator(`.dev-edge[data-kind="required"][data-from="${left}"][data-to="${right}"]`).count(),1);
   }
-  assert.equal(initial["hz-m2"][0],initial["hz-m3"][0],"parallel branches share a column");
-  assert.notEqual(initial["hz-m2"][1],initial["hz-m3"][1]);
+  assert.equal(await development.locator(".dev-edge").count(),2,"the work plan only draws explicit dependencies");
+  const parallel=["hz-m0","hz-m1","hz-m2","hz-m3"].map(id=>initial[id]);
+  assert.equal(new Set(parallel.map(([x])=>x)).size,1,"parallel checks share a column");
+  assert.equal(new Set(parallel.map(([,y])=>y)).size,4,"parallel checks remain separate");
   await page.screenshot({path:path.join(out,"atlas-development.png")});
   await development.getByRole("searchbox").fill("hz-m4");
   assert.deepEqual(await development.locator(".dev-block:not(.filtered)").evaluateAll(cards=>cards.map(card=>card.dataset.nodeId)),["hz-m4"]);
@@ -264,6 +264,8 @@ async function checkDevelopment(browser,errors){
   const scope=development.getByRole("combobox",{name:"Что показать на схеме"});
   await scope.selectOption(":all");
   assert((await tasks.count())>Object.keys(initial).length,"the full project uses the same graph");
+  assert.equal(await task("ideas-key").count(),0,"the catalogue is a resource rather than a task");
+  assert.equal(await development.locator('.dev-edge[data-from="hz-m0"][data-to="hz-m1"][data-kind="context"]').count(),1);
   await development.getByRole("button",{name:/Ждёт проверки в Unity/}).click();
   const illuminated=await development.locator(".dev-block:not(.filtered) .dev-state").allTextContents();
   assert(illuminated.length&&illuminated.every(text=>text==="Ждёт проверки в Unity"));
@@ -273,6 +275,9 @@ async function checkDevelopment(browser,errors){
   await page.keyboard.press("Enter");
   await development.getByRole("heading",{name:"Что осталось"}).waitFor();
   assert.equal(await task("hz-m3").getAttribute("aria-current"),"true");
+  await development.getByRole("heading",{name:"Нужно для"}).waitFor();
+  await development.locator("#dev-details .dev-dependency").getByRole("link",{name:/М4/}).click();
+  assert.equal(await development.locator("#dev-details .dev-dependency li").count(),2,"acceptance lists both prerequisites");
   await page.keyboard.press("Escape");
   assert.equal(await development.locator("#dev-details").isVisible(),false);
   await task("hz-m3").click();
@@ -316,12 +321,17 @@ async function checkDevelopment(browser,errors){
  const priorities=nav.locator("#idea-links");
  const priorityToggle=priorities.locator("summary");
  const ideaCount=async value=>Number(await priorities.locator('[data-count="'+value+'"]').textContent());
- assert.equal(await page.locator('#Lnode [data-id="ideas-key"]').count(),1,"Atlas keeps the next step");
+ assert.equal(await page.locator('#Lnode [data-id="ideas-key"]').count(),1,"Atlas keeps the catalogue shortcut");
+ assert.equal(await page.locator('#Llab [data-family="ideas"] .score').count(),0,"the catalogue has no progress counter");
+ assert.equal(await page.locator('#Lnode [data-id="ideas-key"] .status').count(),0,"the catalogue has no task badge");
+ assert.equal(await nav.getByRole("link",{name:"Схема разработки"}).getAttribute("href"),"#development");
  assert.equal(await page.locator('#Lnode [data-id^="idea-p"]').count(),0,"priority shortcuts are in the navigation");
  await priorityToggle.focus();
  await page.keyboard.press("Enter");
  const p0Link=priorities.locator('a[href="#zamysel/P0"]');
  await p0Link.waitFor();
+ await page.waitForFunction(count=>Number(document.querySelector('#idea-links [data-count="P0"]').textContent)===count,
+  catalogue.ideas.filter(i=>i.priority==="P0").length);
  const firstP0=await ideaCount("P0"),firstP1=await ideaCount("P1");
  assert.equal(firstP0,catalogue.ideas.filter(i=>i.priority==="P0").length);
  assert.equal(firstP1,catalogue.ideas.filter(i=>i.priority==="P1").length);

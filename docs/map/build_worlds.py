@@ -123,16 +123,25 @@ def validate_map(data, repo, *, archived=False, frozen=False):
         seen.add(key)
     for left, right in zip(route, route[1:]):
         require(left in nodes[right].get('from', []), f'route: нет связи {left} → {right}')
-    milestones = data.get('developmentMilestones', [])
-    require(isinstance(milestones, list), 'developmentMilestones должен быть списком')
-    seen.clear()
-    for key in milestones:
-        require(isinstance(key, str) and key in nodes and key not in seen,
-                f'developmentMilestones: неверный узел {key!r}')
-        node = nodes[key]
-        require(not node.get('demo') and not families[node['fam']].get('demo'),
-                f'developmentMilestones: демонстрационный узел {key!r}')
-        seen.add(key)
+    plan = data.get('developmentPlan')
+    if plan is not None:
+        require(isinstance(plan, dict) and set(plan) == {'base', 'parallel', 'gates'}
+                and isinstance(plan['base'], list) and isinstance(plan['parallel'], list)
+                and bool(plan['parallel']) and isinstance(plan['gates'], dict),
+                'developmentPlan: нужны base, непустой parallel и gates')
+        seen.clear()
+        for key in [*plan['base'], *plan['parallel'], *plan['gates']]:
+            require(isinstance(key, str) and key in nodes and key not in seen,
+                    f'developmentPlan: неверный узел {key!r}')
+            node = nodes[key]
+            require(not (node.get('demo') or node.get('resource') or families[node['fam']].get('demo')),
+                    f'developmentPlan: {key!r} не является задачей плана')
+            seen.add(key)
+        for key, dependencies in plan['gates'].items():
+            require(isinstance(dependencies, list) and bool(dependencies)
+                    and all(isinstance(dep, str) and dep in plan['parallel'] for dep in dependencies)
+                    and len(set(dependencies)) == len(dependencies),
+                    f'developmentPlan: {key!r} должен ждать разные задачи из parallel')
     require(archived or any(n['st'] == 'next' for n in nodes.values()), 'нет узла со статусом next')
     return nodes
 
