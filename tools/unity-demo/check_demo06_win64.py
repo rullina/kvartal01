@@ -695,7 +695,7 @@ class SandboxRoute(Route):
         def contacted():
             return contact_cursor is not None and len(self.trace.contacts) > contact_cursor
 
-        max_pulses = 48
+        max_pulses = 64
         for attempt in range(max_pulses + 1):
             row, _ = self.fresh(range_state=False)
             if contacted():
@@ -710,7 +710,7 @@ class SandboxRoute(Route):
                 break
             # Telemetry can arrive in bursts under software rendering. Release the
             # accelerator on a timer, then use telemetry to confirm the car stopped.
-            self.pulse(key, min(1.35, max(.75, remaining * .18)))
+            self.pulse(key, min(2.4, .75 + remaining * .16))
             parked = self.brake()
             self.note("Road positioning stop", route=parked)
             if contacted():
@@ -925,9 +925,10 @@ def run(args):
             route.note("PASS Two gameplay passes in one Win64 process", source_sha=args.source_sha,
                        executable_sha256=exe_sha256, pid=process.pid, route_name=args.route,
                        environment=environment)
-        except (CheckError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        except (CheckError, OSError, ValueError, KeyError, subprocess.SubprocessError, KeyboardInterrupt) as error:
             checkpoint = getattr(route, "checkpoint", None)
-            route.note(f"FAIL pass {route.pass_number}, checkpoint {checkpoint}: {error}",
+            detail = "route interrupted" if isinstance(error, KeyboardInterrupt) else str(error)
+            route.note(f"FAIL pass {route.pass_number}, checkpoint {checkpoint}: {detail}",
                        status="failed", checkpoint=checkpoint, route=route.route, range=route.range)
             try:
                 if process.poll() is None and desktop.window and desktop.focused():

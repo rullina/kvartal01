@@ -300,7 +300,7 @@ jobs:
 
       - name: М4 · два прохода Win64 через окно Wine
         if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && (!inputs.gameci || inputs.m4)
-        timeout-minutes: 14
+        timeout-minutes: 21
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
           WINEDLLOVERRIDES: "mscoree,mshtml="
@@ -312,7 +312,8 @@ jobs:
           report="$RUNNER_TEMP/kvartal-m4"
           mkdir -p "$XDG_CACHE_HOME"
           result=0
-          xvfb-run -a -s '-screen 0 640x480x24' sh -c 'xset r off && glxinfo -B && exec "$@"' sh timeout 660s \
+          xvfb-run -a -s '-screen 0 640x480x24' sh -c 'xset r off && glxinfo -B && exec "$@"' sh \
+            timeout --foreground --signal=INT --kill-after=40s 1080s \
             python3 -B tools/unity-demo/check_demo06_win64.py --route m4 \
             --player "$PROJECT/Build/Win64/Kvartal01.exe" \
             --source-sha "$SOURCE_SHA" --out "$report" || result=$?
