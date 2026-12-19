@@ -9,7 +9,7 @@ namespace Kvartal.Core.State.UnityAdapters
     /// <summary>
     /// Реализация <see cref="IAudioMixer"/> поверх Unity <see cref="AudioMixer"/>.
     /// Управляет exposed-параметрами громкости шин (по умолчанию "<bus>Volume" или по явному словарю);
-    /// при mute выставляет −80 дБ. Если exposed-параметр для Master не найден, откатывается к <see cref="AudioListener.volume"/>.
+    /// при mute выставляет −80 дБ. Без микшера или exposed-параметра Master использует <see cref="AudioListener.volume"/>.
     /// </summary>
     public sealed class UnityAudioMixerAdapter : IAudioMixer
     {
@@ -22,6 +22,9 @@ namespace Kvartal.Core.State.UnityAdapters
         public bool LastSetSucceeded { get; private set; } = true;
         public int MissingParamCount { get; private set; }
         public event Action<string, string> MissingParameter;
+
+        /// <summary>Общая громкость через слушателя для сцены с несколькими путями вывода звука.</summary>
+        public UnityAudioMixerAdapter() { }
 
         public UnityAudioMixerAdapter(AudioMixer mixer, Func<string, string> paramName = null)
         {
@@ -38,18 +41,16 @@ namespace Kvartal.Core.State.UnityAdapters
         {
             if (string.IsNullOrEmpty(bus)) return;
             float clamped = mute ? MuteDb : Mathf.Clamp((float)db, MuteDb, MaxDb);
-            string param = _paramName(bus);
-            bool ok = _mixer.SetFloat(param, clamped);
-            LastSetSucceeded = ok;
-            if (!ok)
+            if (_mixer != null)
             {
+                string param = _paramName(bus);
+                LastSetSucceeded = _mixer.SetFloat(param, clamped);
+                if (LastSetSucceeded) return;
                 MissingParamCount++;
                 MissingParameter?.Invoke(bus, param);
-                if (string.Equals(bus, "Master", StringComparison.OrdinalIgnoreCase))
-                {
-                    AudioListener.volume = mute ? 0f : Mathf.Clamp((float)Math.Pow(10.0, clamped / 20.0), 0f, 1f);
-                }
             }
+            if (string.Equals(bus, "Master", StringComparison.OrdinalIgnoreCase))
+                AudioListener.volume = mute ? 0f : Mathf.Clamp((float)Math.Pow(10.0, clamped / 20.0), 0f, 1f);
         }
     }
 
@@ -76,12 +77,17 @@ namespace Kvartal.Core.State.UnityAdapters
             string root = ResolveRoot(rootDir);
             if (!string.IsNullOrEmpty(root)) Directory.CreateDirectory(root);
 
-            string settingsPath = SettingsPath(root);
-            string legacyPath = LegacyQualityPath(root);
-            settings.ConfigPath = settingsPath;
             CheckpointStore.SlotPath = CheckpointPath(root);
+            LoadSettings(settings, root);
+        }
 
-            ConfigFile cfg = ConfigFile.Load(settingsPath);
+        /// <summary>Загружает настройки для сцены, использующей собственный жизненный цикл сохранений.</summary>
+        public static void LoadSettings(Settings settings, string rootDir = null)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            settings.ConfigPath = SettingsPath(rootDir);
+            string legacyPath = LegacyQualityPath(rootDir);
+            ConfigFile cfg = ConfigFile.Load(settings.ConfigPath);
             ConfigFile legacy = File.Exists(legacyPath) ? ConfigFile.Load(legacyPath) : null;
             settings.Load(cfg, legacy);
         }
