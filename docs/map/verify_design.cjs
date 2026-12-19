@@ -348,7 +348,12 @@ async function checkOverview(page){
   assert(overlaps.edgeWidth>=2 && overlaps.edgeScale==="non-scaling-stroke","route lines stay legible at zoom "+k);
   assert.deepEqual(overlaps.pairs,[],"labels stay clear at zoom "+k);
  }
- await page.evaluate(()=>window.__map.flyTo(window.__map.homeView(),{instant:true}));
+ await page.evaluate(()=>{
+  const atlas=window.__map;
+  atlas.select(null);
+  atlas.flyTo(atlas.homeView(),{instant:true});
+ });
+ await nextFrame(page);
  await checkOverview(page);
  await page.evaluate(()=>window.__map.flyTo({x:470,y:-270,k:1.65},{instant:true}));
  const startPan=await page.evaluate(()=>({...window.__map.cam}));

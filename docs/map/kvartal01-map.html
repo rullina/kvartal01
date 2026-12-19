@@ -531,6 +531,54 @@ body.look-line #legul .lp svg{width:17px;height:17px}
 body.look-line #headfade{background:linear-gradient(#09141d 0%,#09141dd9 50%,transparent)}
 body.look-line #legend svg{width:18px;height:18px}
 body.look-line[data-lod=far] #mm{display:none}
+#world-nav{position:fixed;z-index:10;left:20px;top:67px;display:flex;align-items:center;gap:8px;color:#b8cad6;font-size:12px}
+#world-nav .btn,#world-tools .btn,#world-card .btn,#world-history .btn{background:#142630;border-color:#385160;color:#edf3f7}
+#world-nav .btn:hover,#world-tools .btn:hover,#world-card .btn:hover,#world-history .btn:hover{background:#223e4c}
+#world-state{color:#c6a985}
+#worlds-view{position:fixed;inset:0;background:#0b1720;color:var(--ink)}
+#world-viewport{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;
+ background:radial-gradient(ellipse at center,#152c37cc,transparent 73%),linear-gradient(#779cad14 1px,transparent 1px),linear-gradient(90deg,#779cad14 1px,transparent 1px);
+ background-size:auto,48px 48px,48px 48px}
+#world-viewport.grab{cursor:grabbing}
+#world-scene{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}
+#world-lines{position:absolute;left:0;top:0;overflow:visible}
+.world-connection{fill:none;stroke:#90b3c4;stroke-width:5}
+.world-connection-cut{stroke:#132732;stroke-width:1.7}
+.world-connection-label{fill:#c3d7e1;stroke:#0d1c26;stroke-width:4;paint-order:stroke;text-anchor:middle;font:600 12px var(--f-ui)}
+.world-group{position:absolute}
+.world-sign{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;min-height:136px;width:252px;
+ display:grid;gap:8px;align-content:center;padding:16px 19px;text-align:left;color:#ecf4f8;background:#122631;border:1px solid #465f70;border-radius:9px;box-shadow:0 10px 28px #03090c70}
+.world-sign[data-current]{border-color:#b6d4e2;background:#193440}
+.world-sign[data-selected],.world-sign:hover{outline:2px solid #7ba7bd;outline-offset:3px}
+.world-sign:focus-visible{outline:2px solid #f6ba77;outline-offset:4px}
+.world-sign strong{font:700 21px/1.15 var(--f-head);overflow-wrap:anywhere}
+.world-meta{display:block;font-size:12px;color:#a8c2cf;overflow-wrap:anywhere}
+.world-sign .world-progress{font-size:12px;color:#c5d6de}
+.world-mini{position:absolute;left:-213px;top:77px;width:426px;height:163px;padding:7px;overflow:hidden;
+ border:1px solid #415e6e;border-radius:8px;background:#10232e}
+.world-mini svg{width:100%;height:100%;display:block}
+.world-mini-label{fill:#b6cbd6;font:500 9px var(--f-ui);paint-order:stroke;stroke:#10232e;stroke-width:2}
+#worlds-head{position:absolute;top:79px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
+#worlds-head h1{margin:0;font:800 32px var(--f-head)}
+#world-fixture{margin:5px 0 0;color:#f2bd86;font-size:13px}
+#world-tools{position:absolute;top:19px;right:20px;display:flex;gap:5px}
+#world-card{position:absolute;top:144px;right:20px;width:300px;max-height:calc(100% - 164px);overflow:auto;
+ padding:19px;background:#10232e;border:1px solid #466170;border-radius:9px;box-shadow:0 10px 32px #040b10bb}
+#world-card h2,#world-history h2{margin:0 30px 8px 0;font:700 22px var(--f-head);overflow-wrap:anywhere}
+#world-card p,#world-history p{margin:8px 0;font-size:13px;line-height:1.4;color:#b1c8d4}
+#world-card .world-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+#world-card .world-actions .pri{background:#d7e7ed;color:#142630;border-color:#d7e7ed}
+#world-card .world-actions .pri:hover{background:#eef7fb;color:#142630}
+#world-card .x,#world-history .x{position:absolute;top:10px;right:10px}
+#world-history{width:min(590px,calc(100vw - 40px));max-height:calc(100vh - 70px);padding:23px;
+ border:1px solid #466170;border-radius:9px;background:#10232e;color:var(--ink)}
+#world-history::backdrop{background:#071019bf}
+#world-filter{width:100%;margin:6px 0 10px;padding:10px;border:1px solid #466170;border-radius:5px;background:#0c1922;color:inherit;font:inherit}
+#world-history-list{list-style:none;margin:0;padding:0}
+#world-history-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #a6c3d326}
+#world-history-list strong{display:block;margin-bottom:4px;overflow-wrap:anywhere}
+.world-transition{display:block;margin:8px 0;line-height:1.35}
+#world-nav[hidden],#world-state[hidden],#worlds-view[hidden],#world-card[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -539,6 +587,10 @@ body.look-line[data-lod=far] #mm{display:none}
  <a href="#zamysel" aria-controls="design-view">Замысел</a>
 </nav>
 <div id="atlas-view">
+<div id="world-nav" class="noposter">
+ <button id="world-open" class="btn" aria-controls="worlds-view">Все миры</button>
+ <span id="world-title"></span><span id="world-state" hidden></span>
+</div>
 <canvas id="grain" aria-hidden="true"></canvas>
 <div id="vign" aria-hidden="true"></div>
 
@@ -749,6 +801,28 @@ body.look-line[data-lod=far] #mm{display:none}
 <div id="toast" class="hud card" role="status"></div>
 <div id="live" class="sr" aria-live="polite"></div>
 </div>
+<section id="worlds-view" aria-labelledby="worlds-title" hidden>
+ <div id="world-viewport" aria-label="Карта миров">
+  <div id="world-scene"></div>
+ </div>
+ <header id="worlds-head"><h1 id="worlds-title">Все миры</h1><p id="world-fixture" hidden>Тестовый каталог миров</p></header>
+ <nav id="world-tools" aria-label="Инструменты обзора">
+  <button id="world-back" class="btn">Назад в мир</button>
+  <button id="world-current" class="btn">К текущему</button>
+  <button id="world-history-open" class="btn">История</button>
+  <button id="world-fit" class="btn">Показать все миры</button>
+ </nav>
+ <aside id="world-card" aria-label="Карточка мира" hidden>
+  <button id="world-card-close" class="btn x" aria-label="Закрыть карточку мира">×</button>
+  <div id="world-card-content"></div>
+ </aside>
+ <dialog id="world-history" aria-labelledby="world-history-title">
+  <h2 id="world-history-title">История миров</h2>
+  <form method="dialog"><button class="btn x" aria-label="Закрыть историю">×</button></form>
+  <input id="world-filter" type="search" aria-label="Имя мира или репозиторий" placeholder="Имя мира или репозиторий">
+  <ul id="world-history-list"></ul>
+ </dialog>
+</section>
 <section id="design-view" aria-label="Замысел" hidden></section>
 <template id="design-template">
 <style>
@@ -942,6 +1016,7 @@ tabs();render();persist();
 </template>
 
 <script type="application/json" id="map-data">{"title": "Квартал 01 · Атлас", "subtitle": "Путь в Unity · ход разработки и проверенные результаты", "route": ["godot", "gemini", "room", "rubezh", "demo-f1", "demo-f2", "hz-m0"], "statuses": {"done": {"label": "Готово", "color": "#65e3b2", "hint": "проверено на нужном уровне, заливка, галочка"}, "next": {"label": "Следующий шаг", "color": "#ffb44a", "hint": "ждёт владельца или упирается в него, янтарный контур и стрелка"}, "wip": {"label": "В работе", "color": "#56cdfa", "hint": "PR открыт, работа или проверка продолжается"}, "after": {"label": "Слито, ждёт Unity", "color": "#b5a3f4", "hint": "результат в main, проверка в Unity впереди"}, "future": {"label": "Впереди", "color": "#7d8bab", "hint": "не начато, точечный контур"}, "locked": {"label": "Закрыто", "color": "#566079", "hint": "тусклый, замок"}, "fork": {"label": "Вариант", "color": "#c7cde0", "hint": "двойной контур, «или»"}}, "families": [{"id": "src", "name": "Исходник", "x": -1100, "y": 15, "tint": "#65e3b2"}, {"id": "gem", "name": "Разбор", "x": -602, "y": -158, "tint": "#65e3b2"}, {"id": "k203", "name": "Кабинет 203", "x": -10, "y": -5, "tint": "#ffb44a"}, {"id": "rub", "name": "Первый рубеж", "short": "Рубеж", "x": 575, "y": 170, "tint": "#8aa0d0"}, {"id": "world", "name": "Мир", "x": -1350, "y": -473, "tint": "#8a7fc0", "rail": false}, {"id": "light", "name": "Свет и шейдеры", "short": "Свет", "x": -886, "y": -754, "tint": "#7f8fb8", "rail": false}, {"id": "fnd", "name": "Проект и CI", "x": -217, "y": -625, "tint": "#5f8fa8", "rail": false}, {"id": "core", "name": "Игрок и ядро", "short": "Игрок", "x": 328, "y": -794, "tint": "#7d78b8", "rail": false}, {"id": "wpn", "name": "Оружие", "x": 880, "y": -446, "tint": "#6f86c0", "rail": false}, {"id": "act", "name": "Люди и ИИ", "x": 1660, "y": -731, "tint": "#7d78b8", "rail": false}, {"id": "snd", "name": "Звук", "x": -630, "y": 683, "tint": "#5f8fa8", "rail": false}, {"id": "dest", "name": "Школа: разрушение и огонь", "short": "Разрушения", "x": -215, "y": 492, "tint": "#6a80b0", "rail": false}, {"id": "phys", "name": "PhysX и ткань", "short": "Физика", "x": 432, "y": 760, "tint": "#6a80b0", "rail": false}, {"id": "tech", "name": "Техника", "x": 1145, "y": 644, "tint": "#5f8fa8"}, {"id": "story", "name": "Сюжет и Ярик", "short": "Сюжет", "x": 1850, "y": 332, "tint": "#8a7fc0"}, {"id": "ideas", "name": "Замысел", "x": -1100, "y": 610, "tint": "#f2bc78", "rail": false}, {"id": "demo", "name": "Демка двора", "short": "Демка F1", "x": 1370, "y": -158, "tint": "#56cdfa"}, {"id": "hz", "name": "Горизонт", "x": 2130, "y": -158, "tint": "#ffb44a"}], "nodes": [{"id": "godot", "fam": "src", "t": "Игра в Godot", "sub": "исходный проект · 12 направлений", "st": "done", "ico": "building", "size": "key", "why": "Рабочая версия «Квартала 01» на Godot 4.6 (Forward+, физика Jolt), сборка 32 (тег build-32). Остаётся эталоном: Unity сверяют с ней.", "steps": ["12 направлений: люди, анимации, тела, техника, школа, свет, карта, Ярик, сюжет, звук, оружие, ядро", "Windows-сборки собирает CI"]}, {"id": "gemini", "fam": "gem", "t": "Разбор Gemini", "sub": "получены три документа", "st": "done", "ico": "folder", "size": "key", "from": ["godot"], "why": "Gemini разобрал исходную игру и выдал три документа. Это исторический справочник; новый курс — перенос замысла и готовых ассетов, не обязательный паритет."}, {"id": "doc-route", "fam": "gem", "t": "Маршрут игры", "st": "done", "ico": "route", "from": ["gemini"], "a": -144, "r": 188, "why": "Как игрок проходит игру, сцена за сценой."}, {"id": "doc-sys", "fam": "gem", "t": "Карта систем", "st": "done", "ico": "systems", "from": ["gemini"], "a": -103, "r": 168, "why": "Из каких систем состоит игра и как они связаны."}, {"id": "doc-check", "fam": "gem", "t": "Чек-лист переноса", "st": "done", "ico": "check", "from": ["gemini"], "a": -52, "r": 202, "why": "Что переносить в Unity и в каком порядке."}, {"id": "room", "fam": "k203", "t": "Кабинет 203 в Unity", "sub": "главный узел", "st": "done", "ico": "door", "size": "main", "from": ["gemini"], "why": "Первая проверка переноса: одна комната из игры, собранная в Unity. Пройдена 17 декабря: сборка Win64 и автотесты на RTX 3060, затем ручная приёмка владельцем.", "crit": [["комната видна", 1, "c-see"], ["через дверь можно пройти", 1, "c-door"]], "ok": "Unity 6000.3.30f1 импортировала 683 рендерера; сборка Win64 Mono; тесты TS-01…05 в PhysX на RTX 3060, ошибок 0. Две камеры Godot сверены, ошибка проекции до 0,106 пикселя. Владелец принял отдельную сборку кабинета и коридора. PR #6 в main.", "no": "FPS и звук. Посадка персонажей за парты (персонажей ещё нет). Освещение отличается от Godot, различия описаны в отчёте.", "pr": [["PR #6", "https://github.com/rullina/kvartal01/pull/6"]]}, {"id": "c-see", "fam": "k203", "t": "Комната видна", "st": "done", "ico": "eye", "from": ["room"], "a": -125, "r": 185, "why": "Первое условие проверки кабинета 203."}, {"id": "c-door", "fam": "k203", "t": "Проход через дверь", "st": "done", "ico": "door", "from": ["room"], "a": -55, "r": 185, "why": "Второе условие: через дверь кабинета можно пройти (TS-04). Для этого в Unity переставлены парты и стулья, полоса у шкафов расширена с 0,72 до 1,44 м."}, {"id": "c-pc", "fam": "k203", "t": "Сборка на ПК", "sub": "вариант «ПК владельца» выбран и пройден", "st": "done", "ico": "pc", "from": ["room"], "a": -110, "r": 189, "why": "Unity в облаке не запускается (нужно около 9 ГБ только на редактор), поэтому импорт и сборку Codex выполнил одним сеансом на ПК владельца. Вариант «облако» не понадобился.", "ok": "Импорт, Win64 Mono, исправление имён текстур и просвечивания надписей.", "no": "Облачный запуск Unity не проверялся."}, {"id": "rubezh", "fam": "rub", "t": "Меню → Нива → двор → 203", "sub": "RT-01…12 пройдены на Windows", "st": "done", "ico": "car", "size": "key", "from": ["room"], "why": "Первый связный маршрут собран в отдельном пилоте Unity. Маршрут, правки меню и подхода к 103, а также исправление теней штор вошли в main.", "steps": ["Меню", "Нива", "Двор", "Кабинет 203"], "ok": "По отчёту #83, на Windows база 39dafdf прошла RT-01…12 с 13 кадрами и нулём ошибок в обоих отчётах. В отдельном A/B проверено исправление теней штор.", "no": "После правки штор #83 остаётся повторить штатный прогон на её коммите. FPS, звук в наушниках и маршрут в общем Unity-проекте ещё предстоит проверить.", "pr": [["PR #9", "https://github.com/rullina/kvartal01/pull/9"], ["PR #82", "https://github.com/rullina/kvartal01/pull/82"], ["PR #83", "https://github.com/rullina/kvartal01/pull/83"]]}, {"id": "r-menu", "fam": "rub", "t": "Меню", "st": "done", "ico": "menu", "from": ["rubezh"], "a": -139, "r": 235, "why": "В пилоте проверены меню, новая игра, пауза и продолжение из файла."}, {"id": "r-niva", "fam": "rub", "t": "Нива", "st": "done", "ico": "car", "from": ["r-menu"], "a": -116, "r": 284, "why": "В пилоте проверены поездка и её пропуск, стоянка, багажник и высадка."}, {"id": "r-yard", "fam": "rub", "t": "Двор", "st": "done", "ico": "yard", "from": ["r-niva"], "a": -78, "r": 209, "why": "В пилоте проверены проход к блоку А и загрузка точки во дворе."}, {"id": "r-203", "fam": "rub", "t": "Кабинет 203", "st": "done", "ico": "door", "from": ["r-yard"], "a": -40, "r": 253, "why": "В пилоте проверены прямой маршрут до 203 и маршрут с заходом в 103."}, {"id": "r-first", "fam": "rub", "t": "Первый запуск общего проекта", "sub": "Unity 6000.3.30f1 · ПК владельца", "st": "next", "ico": "pc", "from": ["rubezh"], "a": 30, "r": 248, "why": "Запустить FirstRun-Unity.cmd на ПК. Проверить импорт пакетов, EditMode и Win64, затем сверить результаты в REPORT.md.", "no": "Первый запуск общего проекта и замеры URP на видеокарте владельца.", "pr": [["PR #52", "https://github.com/rullina/kvartal01/pull/52"]]}, {"id": "f-proj", "fam": "fnd", "t": "Общий проект Unity", "sub": "U-00c", "st": "after", "ico": "cube", "size": "key", "from": ["doc-check"], "why": "Один проект unity/Kvartal01, который владелец открывает на ПК одной командой. В него сходятся все слитые порты. Затем замер URP против HDRP.", "ok": "Слито: манифест пакетов (URP 17.3, Input System), ProjectSettings 6000.3.30f1, слои Kvartal.*, сцена Boot, asmdef, .meta с постоянными GUID. dotnet test Doors: 16 из 16.", "no": "Unity не запускался: компиляция настоящим 6000.3, импорт пакетов, сцены, локальные пакеты, URP. Замер URP против HDRP и скрипт первого запуска на Windows на ПК не проверены.", "pr": [["PR #52", "https://github.com/rullina/kvartal01/pull/52"]]}, {"id": "f-contracts", "fam": "fnd", "t": "Контракты и заглушки", "sub": "U-00a/b", "st": "done", "ico": "gear", "from": ["f-proj"], "a": -172, "r": 206, "why": "Общие интерфейсы (урон, цели, поверхности), шина событий и карта слоёв Godot→Unity. Заглушки UnityEngine, чтобы адаптеры собирались в CI без редактора.", "ok": "Слито 17 декабря. Тесты Contracts 25, AdapterCheck 21, остальные наборы dotnet зелёные; порты Ballistics и Weapons переключены на контракты.", "no": "Unity не запускался. Заглушки написаны по памяти Unity 6 API, сверки с настоящим API не было. Порты Core/State и ИИ переключены на контракты (#69), остальные ещё нет.", "pr": [["PR #37", "https://github.com/rullina/kvartal01/pull/37"], ["PR #69", "https://github.com/rullina/kvartal01/pull/69"]]}, {"id": "f-ci", "fam": "fnd", "t": "Unity-CI", "sub": "U-91", "st": "after", "ico": "check", "from": ["f-proj"], "a": -115, "r": 211, "why": "Workflow для импорта, EditMode-тестов и сборки Win64 в GitHub Actions.", "ok": "12 тестов check_repo.py, actionlint без замечаний, container.sh на заглушке Unity.", "no": "Настоящий импорт и сборка на выбранном SHA. Unity, Windows, FPS и звук не запускались.", "pr": [["PR #35", "https://github.com/rullina/kvartal01/pull/35"]]}, {"id": "f-lic", "fam": "fnd", "t": "Прогон Unity-CI", "sub": "проверка сборки", "st": "next", "ico": "gear", "from": ["f-ci"], "a": -96, "r": 300, "why": "Следующий прогон CI должен подтвердить импорт и сборку выбранной ревизии."}, {"id": "f-status", "fam": "fnd", "t": "Таблица статуса", "sub": "U-90", "st": "done", "ico": "systems", "from": ["f-proj"], "a": -64, "r": 221, "why": "docs/unity/status.md: задача → Godot → Unity → проверено или нет. После приёмки пакетов Gemini доска и сводка синхронизированы в #99.", "ok": "Проверены JSON, генератор сводки и 52 карточки в Chromium.", "no": "Снимок PR обновляется при каждом новом обходе.", "pr": [["PR #45", "https://github.com/rullina/kvartal01/pull/45"], ["PR #49", "https://github.com/rullina/kvartal01/pull/49"], ["PR #99", "https://github.com/rullina/kvartal01/pull/99"]]}, {"id": "f-parity", "fam": "fnd", "t": "Паритетный стенд", "sub": "U-03", "st": "after", "ico": "eye", "from": ["f-proj"], "a": -16, "r": 247, "why": "Точки снимков и тесты «Godot против Unity»: одни и те же кадры и числа с обеих сторон.", "ok": "Godot 4.6.2 выгружает 17 точек и 9 записей подготовки. Два прогона совпали побайтно, шесть тестов раннера на C#-заглушках прошли.", "no": "Раннер в Unity, реальные парные кадры, Windows и FPS.", "pr": [["PR #16", "https://github.com/rullina/kvartal01/pull/16"], ["PR #81", "https://github.com/rullina/kvartal01/pull/81"]]}, {"id": "w-exp", "fam": "world", "t": "Выгрузка мира из Godot", "sub": "U-01 · район и школа", "st": "done", "ico": "building", "size": "key", "from": ["godot"], "why": "Скрипт выгружает район и школу из Godot в файлы для Unity: меши, материалы, свет, коллизии, маркеры. Формат описан в docs/unity/export-format.md.", "ok": "Godot 4.6.2 headless: две выгрузки подряд совпали побайтно. 168 мешей, 115 тыс. треугольников, 536 тел, 49 источников света, 93 маркера, около 17 МБ.", "no": "Unity, Windows и видеокарта не запускались.", "pr": [["PR #15", "https://github.com/rullina/kvartal01/pull/15"]]}, {"id": "w-imp", "fam": "world", "t": "Импортёр мира", "sub": "U-01b", "st": "after", "ico": "folder", "from": ["w-exp"], "a": -141, "r": 252, "why": "Читает выгрузку и строит сцену в Unity: меши, материалы, свет, коллайдеры, маркеры. Нужен, чтобы вместо одного кабинета появилась вся школа и район.", "ok": "На свежей выгрузке прочитаны 169 мешей, сопоставлены 30 из 30 шейдерных материалов.", "no": "FullExportTests ожидает 168 мешей и падает также на исходном main. На ПК предстоит проверить импорт полной выгрузки и материалы в Unity URP.", "pr": [["PR #39", "https://github.com/rullina/kvartal01/pull/39"], ["PR #92", "https://github.com/rullina/kvartal01/pull/92"]]}, {"id": "w-dist", "fam": "world", "t": "Район: данные и геометрия", "sub": "U-20", "st": "after", "ico": "yard", "from": ["w-exp"], "a": 172, "r": 190, "why": "132 дома, цвета, порядок случайных чисел района (генератор с сидом 5245) и геометрия района на C#, чтобы Unity построил тот же район.", "ok": "Данные: Godot --check без ошибок, dotnet test 20 из 20. Геометрия на C#: 44 теста, шесть этапов совпали с Godot (экземпляры, коллизии, укрытия, фонари, состояние rnd()).", "no": "Не портированы школа и блок Б, заборы, геометрия домов, столбы и провода, машины, крыши. Unity.", "pr": [["PR #38", "https://github.com/rullina/kvartal01/pull/38"], ["PR #70", "https://github.com/rullina/kvartal01/pull/70"]]}, {"id": "w-assets", "fam": "world", "t": "Конвейер ассетов", "sub": "U-02", "st": "after", "ico": "gear", "from": ["w-exp"], "a": -72, "r": 183, "why": "Скрипты конвертации моделей, текстур и клипов для Unity, проверка скелетов Rocketbox.", "ok": "Python-скрипты и Godot headless, test_pipeline.py: failures=0.", "no": "C# не компилировался, Unity, glTFast, ось X клипов.", "pr": [["PR #18", "https://github.com/rullina/kvartal01/pull/18"]]}, {"id": "w-env", "fam": "world", "t": "Модели окружения", "sub": "Gemini 3 · шаги 1–13", "st": "after", "ico": "building", "from": ["w-assets"], "a": -40, "r": 234, "why": "Слиты 39 комплексов, 41 модель OBJ и инструмент сборки URP-префабов для школы, дворов, жилых зданий и стадиона.", "ok": "Сверены 160 SHA-256, 41 комплект моделей, 118 боксов коллизий и контактный лист Blender.", "no": "В рабочих сценах модели ещё не размещены. На ПК собрать префабы и проверить масштаб, материалы, коллизии, освещение и FPS.", "pr": [["PR #97", "https://github.com/rullina/kvartal01/pull/97"]]}, {"id": "w-school", "fam": "world", "t": "Школа: интерьер и мебель", "sub": "U-22 · интеграция в сцену", "st": "future", "ico": "school", "from": ["w-imp", "w-env"], "a": -110, "r": 258, "why": "Статичный интерьер и мебель предстоит собрать в общей игровой сцене. В Godot уже уточнены проём, лестницы и подоконники по аудиту FPS.", "ok": "Обновлены снимок навигации и трасса Ярика. Повторная сверка навигации и 93 теста Story прошли на Linux.", "no": "Ручная проверка проходов и вида из приседа, размещение префабов и проверка в Unity.", "pr": [["PR #94", "https://github.com/rullina/kvartal01/pull/94"], ["PR #97", "https://github.com/rullina/kvartal01/pull/97"]]}, {"id": "l-sky", "fam": "light", "t": "Цикл суток и небо", "sub": "U-21", "st": "after", "ico": "sun", "size": "key", "from": ["w-exp"], "why": "Математика неба, света и цикла «день → вечер» из Godot, перенесённая на C#.", "ok": "2487 проверок dotnet совпали с Godot (12 значений времени суток, допуск 2e-5); порча таблицы тест роняет.", "no": "Unity, рендер неба, тонмаппинг, лучи, кадры k=0, 0,11, 0,68, 1.", "pr": [["PR #30", "https://github.com/rullina/kvartal01/pull/30"]]}, {"id": "l-shade", "fam": "light", "t": "Шейдеры на URP", "sub": "U-22a", "st": "after", "ico": "layers", "from": ["l-sky"], "a": -157, "r": 172, "why": "Таблица импортёра охватывает все 15 исходных шейдеров Godot. Освещаемые материалы получили DepthNormals для SSAO.", "ok": "Под Linux сверены 15 из 15 шейдеров, с заглушкой URP собраны 107 стадий HLSL. После изменений экранного эффекта сверка повторена.", "no": "Импорт в Unity 6 с URP, Forward+, SSAO, Opaque Texture, визуальный паритет и FPS.", "pr": [["PR #68", "https://github.com/rullina/kvartal01/pull/68"], ["PR #92", "https://github.com/rullina/kvartal01/pull/92"], ["PR #95", "https://github.com/rullina/kvartal01/pull/95"]]}, {"id": "l-rp", "fam": "light", "t": "Рендер: URP по умолчанию", "sub": "замер URP/HDRP на ПК впереди", "st": "after", "ico": "eye", "from": ["l-sky"], "a": -31, "r": 203, "why": "В общем проекте URP выбран по умолчанию. Инструменты для сравнения с HDRP слиты в main.", "no": "Замер на ПК владельца и решение по его итогам.", "pr": [["PR #52", "https://github.com/rullina/kvartal01/pull/52"]]}, {"id": "l-beam", "fam": "light", "t": "Лучи света", "st": "after", "ico": "lamp", "from": ["l-shade"], "a": -107, "r": 226, "why": "Шейдер лучей портирован, параметры сопоставлены в импортёре.", "ok": "Входит в статическую сверку шейдеров пакета URP.", "no": "Внешний вид лучей во время игры, кадры и FPS в Unity.", "pr": [["PR #68", "https://github.com/rullina/kvartal01/pull/68"], ["PR #92", "https://github.com/rullina/kvartal01/pull/92"]]}, {"id": "c-player", "fam": "core", "t": "Игрок и камера", "sub": "U-11 · движение и обзор", "st": "after", "ico": "person", "size": "key", "from": ["f-proj"], "why": "Движение, стойки, высота камеры, автоподъём, лестница и обзор игрока по правилам docs/fps-rules.md, плюс адаптер игрока.", "ok": "С Godot 4.6.2 сверены 697 тактов первого подэтапа и 1933 кадра автоподъёма, лестницы и обзора. Прошли 33 теста C# и 27 тестов адаптера на заглушках.", "no": "Unity Editor, физика PhysX (CapsuleCast и CharacterController могут дать другие нормали, чем Jolt), Windows, ощущение управления. Мышь сверена по формуле player.gd, не вживую.", "pr": [["PR #48", "https://github.com/rullina/kvartal01/pull/48"], ["PR #71", "https://github.com/rullina/kvartal01/pull/71"]]}, {"id": "c-state", "fam": "core", "t": "Ядро: настройки, главы, меню", "sub": "U-10", "st": "after", "ico": "menu", "from": ["c-player"], "why": "Перенесены настройки, сохранение, цели, маршрут, главы и логика меню. В Godot по аудиту FPS добавлены переключатель прицела, палитра и порог авто-качества.", "ok": "По порту ядра прошли 84 теста .NET. На совмещённом дереве аудита прошёл 51 сценарий регрессии Godot.", "no": "Отрисовка меню и поведение новых опций на ПК, перенос настроек аудита в Unity.", "pr": [["PR #22", "https://github.com/rullina/kvartal01/pull/22"], ["PR #95", "https://github.com/rullina/kvartal01/pull/95"]]}, {"id": "c-input", "fam": "core", "t": "Адаптер ввода и паузы", "sub": "U-10", "st": "after", "ico": "gear", "from": ["c-state"], "why": "Клавиши через Input System (работают в русской раскладке), удержание действий по привязкам, пауза с сохранением замедления.", "no": "Сборка с настоящим com.unity.inputsystem (код проверен только против заглушек), русская раскладка на живой клавиатуре, Windows, курсор и Esc в редакторе.", "pr": [["PR #67", "https://github.com/rullina/kvartal01/pull/67"]]}, {"id": "c-ball", "fam": "core", "t": "Баллистика и урон", "sub": "U-12", "st": "after", "ico": "recoil", "from": ["c-player"], "why": "Траектории пуль, пробитие, урон.", "ok": "Траектории совпали с Godot до 2e-5 м (Godot 4.6.2 и dotnet 8).", "no": "Unity: слои коллизий, дырки, искры, звук, шейдер красного края.", "pr": [["PR #21", "https://github.com/rullina/kvartal01/pull/21"]]}, {"id": "c-hud", "fam": "core", "t": "HUD и субтитры", "sub": "U-13", "st": "after", "ico": "speech", "from": ["c-player"], "why": "Слита логика HUD и субтитров. По аудиту обновлён HUD в Godot и сопоставлены параметры экранного эффекта в URP.", "ok": "32 теста .NET для сюжетной логики. Изменения аудита вошли в прогон регрессии Godot 51 из 51.", "no": "Адаптер uGUI/TMP, ручная проверка HUD, подключение экранного эффекта в Unity и FPS.", "pr": [["PR #19", "https://github.com/rullina/kvartal01/pull/19"], ["PR #95", "https://github.com/rullina/kvartal01/pull/95"]]}, {"id": "c-fps", "fam": "core", "t": "Сводка аудита FPS", "sub": "шаг 9 · сводка и проверки в main", "st": "done", "ico": "check", "from": ["c-hud"], "why": "Школа, ядро, звук, сводка и семь скриптов в main. По коду закрыты 20 из 21 пункта P0–P3, решение о лечении отложено владельцем.", "ok": "Повтор на свежей базе main: 6 наборов и 258 статических сверок без ошибок. На совмещённой ветке прошёл 51 сценарий Godot.", "no": "Ручная приёмка в игре и замеры FPS на ПК.", "pr": [["PR #94", "https://github.com/rullina/kvartal01/pull/94"], ["PR #95", "https://github.com/rullina/kvartal01/pull/95"], ["PR #96", "https://github.com/rullina/kvartal01/pull/96"], ["PR #98", "https://github.com/rullina/kvartal01/pull/98"]]}, {"id": "wp-key", "fam": "wpn", "t": "АК, ПМ, винтовка, ПКМ, РПГ", "sub": "U-40 · логика", "st": "after", "ico": "gun", "size": "key", "from": ["c-player"], "why": "Стрельба, отдача, разброс, перезарядка, перегрев ПКМ, ракета РПГ.", "ok": "Состояние оружия по тактам совпало с Godot до 2e-5, выстрелы совпали по такту и параметрам; 24 теста dotnet.", "no": "Unity: анимации рук, вспышки, гильзы, звук. Случайный разброс проверен только границами.", "pr": [["PR #32", "https://github.com/rullina/kvartal01/pull/32"], ["PR #36", "https://github.com/rullina/kvartal01/pull/36"]]}, {"id": "wp-body", "fam": "wpn", "t": "Тело игрока и руки", "sub": "U-41", "st": "future", "ico": "person", "from": ["wp-key"], "why": "Не начато."}, {"id": "wp-adapt", "fam": "wpn", "t": "Адаптер: стрельба и HUD", "st": "future", "ico": "reload", "from": ["wp-key"], "why": "Ввод, камера, анимации рук, вспышки и звук. Ждёт общий проект (задача #59)."}, {"id": "a-bodies", "fam": "act", "t": "Тела и регдолл", "sub": "U-31 · правила", "st": "after", "ico": "person", "size": "key", "from": ["rubezh"], "why": "Пул тел, замораживание регдоллов, правила крови.", "ok": "failures=0 по сценариям tests/bodies.", "no": "Сверки по числам с Godot нет, только правила. Unity и Physics.", "pr": [["PR #29", "https://github.com/rullina/kvartal01/pull/29"]]}, {"id": "a-ai", "fam": "act", "t": "ИИ полиции и толпы", "sub": "U-32", "st": "after", "ico": "team", "from": ["a-bodies"], "a": -107, "r": 166, "why": "Поведение полиции и толпы, навигация школы.", "ok": "Три сценария без расхождений с Godot; неверный seed сверку роняет.", "no": "Unity, настоящий актёр и навигация.", "pr": [["PR #26", "https://github.com/rullina/kvartal01/pull/26"]]}, {"id": "a-models", "fam": "act", "t": "Клипы и логика массовки", "sub": "U-30 · U-33b, часть 1", "st": "after", "ico": "person", "from": ["a-bodies"], "a": -58, "r": 175, "why": "Таблица клипов Rocketbox и чистая C#-логика массовки в Assets: SeatPose, GuestRunner и CrowdSim.", "ok": "Поза посадки сверена с Godot. По части 1 прошли 22 теста .NET.", "no": "Humanoid, Animator, сцены Unity, Windows и FPS при 172 актёрах.", "pr": [["PR #41", "https://github.com/rullina/kvartal01/pull/41"], ["PR #84", "https://github.com/rullina/kvartal01/pull/84"]]}, {"id": "a-crowd", "fam": "act", "t": "Адаптер массовки в Unity", "sub": "U-33b · следующая часть", "st": "future", "ico": "team", "from": ["a-models"], "a": -65, "r": 254, "why": "Открыта задача #90 на данные мест, CrowdDirector, представления гостей и Animator. Перенесённая логика уже в main.", "pr": [["Задача #90", "https://github.com/rullina/kvartal01/issues/90"]]}, {"id": "a-joints", "fam": "act", "t": "Кости → суставы PhysX", "st": "after", "ico": "spring", "from": ["a-bodies"], "a": -13, "r": 208, "why": "Таблица суставов Rocketbox для ConfigurableJoint (задача #64).", "ok": "Изолированный прогон в Godot 4.6.2 на настоящих FBX без ошибок; проверены данные суставов.", "no": "Unity-адаптер и поведение регдолла в PhysX.", "pr": [["PR #76", "https://github.com/rullina/kvartal01/pull/76"]]}, {"id": "a-reaction", "fam": "act", "t": "Реакция и следы", "sub": "I-12 · I-13 · I-14", "st": "wip", "ico": "person", "from": ["a-joints"], "a": -28, "r": 310, "why": "Один манекен, два толчка, падение и подъём. Метки остаются на сгибе торса и на полу до сброса.", "ok": "Win64, 0581e7d, D3D11 WARP. 27 PNG с трёх сторон. Следы на торсе и полу видны в 21 пробе из 21. Сброс убирает оба следа.", "no": "Приёмка владельцем, FPS на видеокарте, перенос на одетых актёров.", "pr": [["PR #126", "https://github.com/rullina/kvartal01/pull/126"], ["Кадры и замеры", "https://github.com/rullina/kvartal01/blob/c71099b798033ab7e339e7c91ba4c38367cf5894/docs/unity/character-reaction.md"]]}, {"id": "a-nav", "fam": "act", "t": "NavMesh для ИИ", "st": "after", "ico": "route", "from": ["a-ai"], "a": -134, "r": 266, "why": "Выгрузка навигации района и школы и подключение ИИ к NavMeshAgent (задача #60).", "ok": "Две выгрузки Godot 4.6.2 совпали побайтно; 37 тестов AdapterCheck, 99 проверок ИИ.", "no": "Unity 6, реальные маршруты NavMesh, запекание по коллизиям и обновление после разрушений.", "pr": [["PR #77", "https://github.com/rullina/kvartal01/pull/77"]]}, {"id": "s-arch", "fam": "snd", "t": "Аудио-архитектура", "sub": "U-70", "st": "after", "ico": "sound", "size": "key", "from": ["godot"], "why": "Шины Godot как данные, контракт Sfx, расчёт микса.", "ok": "Сверка с Godot без расхождений; порча таблицы и констант тесты роняет.", "no": "Unity: AudioMixer, звук на слух.", "pr": [["PR #40", "https://github.com/rullina/kvartal01/pull/40"]]}, {"id": "s-car", "fam": "snd", "t": "Звук машин и вертолёта", "sub": "U-71", "st": "after", "ico": "car", "from": ["s-arch"], "a": 150, "r": 197, "why": "Синтез звука двигателя и вертолёта.", "ok": "21 тест dotnet, векторы из Godot 4.6.2.", "no": "На слух, в Unity, на Windows.", "pr": [["PR #23", "https://github.com/rullina/kvartal01/pull/23"]]}, {"id": "s-wx", "fam": "snd", "t": "Погода и шаги", "sub": "U-72", "st": "after", "ico": "sound", "from": ["s-arch"], "a": 87, "r": 159, "why": "Дождь, шаги и глушение. Добавлены 12 клипов для дерева, стекла и гравия, параметры дождя согласованы между движками.", "ok": "Генератор повторяет WAV побайтно, тест шагов Godot прошёл. Прошли 41 AdapterCheck и 25 тестов SoundDsp.", "no": "Подключение в Unity и проверка на слух на ПК.", "pr": [["PR #23", "https://github.com/rullina/kvartal01/pull/23"], ["PR #96", "https://github.com/rullina/kvartal01/pull/96"]]}, {"id": "s-player", "fam": "snd", "t": "Звук игрока в Unity", "sub": "U-11 · шаги, посадка, перекладины", "st": "after", "ico": "sound", "from": ["s-wx", "c-player"], "a": 73, "r": 262, "why": "PlayerFootsteps подключает события игрока к звуковому сервису.", "ok": "40 тестов AdapterCheck на заглушках Unity.", "no": "Запуск в редакторе, реальные клипы и прослушивание.", "pr": [["PR #87", "https://github.com/rullina/kvartal01/pull/87"]]}, {"id": "s-yar", "fam": "snd", "t": "Голос Ярика", "sub": "записывает владелец", "st": "future", "ico": "speech", "from": ["s-arch"], "a": 12, "r": 197, "why": "Голос Ярика записывает владелец, синтетикой не заменяем. Место под записи сохранено, субтитры остаются. Резкость и мат Ярика не смягчаем."}, {"id": "d-key", "fam": "dest", "t": "Разрушаемая школа", "sub": "U-23 · логика", "st": "after", "ico": "wall", "size": "key", "from": ["room"], "why": "Стены, стекло и обломки: логика разрушения из Godot.", "ok": "dotnet test 38 из 38.", "no": "Unity: физика тел, частицы, время кадра на 260 телах, точные случайные числа Godot.", "pr": [["PR #28", "https://github.com/rullina/kvartal01/pull/28"]]}, {"id": "d-fire", "fam": "dest", "t": "Пожар и дым", "sub": "U-24", "st": "after", "ico": "flame", "from": ["d-key"], "why": "Симуляция огня и дыма после взрыва в 203.", "ok": "225 шагов (45 с) в двух сценариях совпали с Godot: число горящих ячеек и порядок загорания точно, дым до 1e-8.", "no": "Unity, эффекты, FPS.", "pr": [["PR #20", "https://github.com/rullina/kvartal01/pull/20"]]}, {"id": "d-doors", "fam": "dest", "t": "Двери и люк", "sub": "U-25", "st": "after", "ico": "door", "from": ["d-key"], "why": "Двери выбиваются очередью, люк, взаимодействие.", "ok": "16 тестов; выгрузка векторов из Godot повторяема.", "no": "Коллайдеры и слои в Unity; очередь LidBurst сверена по правилам, не по векторам.", "pr": [["PR #31", "https://github.com/rullina/kvartal01/pull/31"]]}, {"id": "d-fx", "fam": "dest", "t": "Взрывы, обломки, дым", "sub": "U-60", "st": "after", "ico": "flame", "from": ["d-key"], "why": "Параметры частиц, света, тряски и колец взрыва как данные.", "ok": "7646 проверок, ошибок 0; параметры совпали с Godot до 2e-5.", "no": "Шум клуба дыма и гари, Unity, бюджет частиц.", "pr": [["PR #43", "https://github.com/rullina/kvartal01/pull/43"]]}, {"id": "p-key", "fam": "phys", "t": "Данные разрушаемости", "sub": "этап 2 · подготовка", "st": "after", "ico": "wall", "size": "key", "from": ["d-key"], "why": "Материалы, стекло и мебель как JSON и интерфейс IFractureProvider, чтобы потом подключить PhysX.", "ok": "Решения владельца по стеклу и стадиям стены внесены в данные. После правок прошли 525 проверок .NET.", "no": "Адаптер PhysX, подготовка фрагментов, проверка в Unity и Windows.", "pr": [["PR #51", "https://github.com/rullina/kvartal01/pull/51"], ["PR #91", "https://github.com/rullina/kvartal01/pull/91"]]}, {"id": "p-cloth", "fam": "phys", "t": "Ткань: штора 203", "sub": "этап 3 · каркас", "st": "after", "ico": "glass", "from": ["p-key"], "a": 130, "r": 155, "why": "Пилот ткани: штора в кабинете 203, затем флаг. Выбор пакета (встроенный Cloth, Obi или другой) решает владелец. Задача #65.", "ok": "Параметры тюля сверены с выгрузкой Godot. Прошли тест .NET на данных и заглушках и 16 проверок PowerShell.", "no": "Симуляция ткани, коллизии и замеры кадра на ПК.", "pr": [["PR #75", "https://github.com/rullina/kvartal01/pull/75"]]}, {"id": "p-pen", "fam": "phys", "t": "Пробитие и рикошеты", "st": "future", "ico": "recoil", "from": ["p-key"], "a": 11, "r": 233, "why": "Материалы и слои PhysX для пробития и рикошетов. Этап 2, не начато."}, {"id": "t-key", "fam": "tech", "t": "Нива: вождение", "sub": "U-51 · численная модель", "st": "after", "ico": "car", "size": "key", "from": ["rubezh"], "why": "Шасси «Нивы»: разгон, торможение, повороты, крен.", "ok": "0–50 км/ч за 5,03 с (цель 5,03), торможение 11,35 м (11,36), радиус 4,51 м (4,51), крен 4,21° (4,20).", "no": "Стенд не Jolt и не PhysX: удары, бордюры, фонари не проверены. Unity.", "pr": [["PR #24", "https://github.com/rullina/kvartal01/pull/24"]]}, {"id": "t-dmg", "fam": "tech", "t": "Повреждения Нивы", "sub": "U-52", "st": "after", "ico": "spring", "from": ["t-key"], "a": 167, "r": 231, "why": "Чистая логика повреждений в main. Для адаптера ждём полный пакет Gemini 1 за шаг 6: в полученных фрагментах не хватает NivaAxes, сборки и тестового проекта.", "ok": "Эталон снят на модели Godot, тесты .NET сверяют по нему.", "no": "Сборка неполного пакета останавливается на NivaAxes. Интеграция, Unity и физика остаются впереди.", "pr": [["PR #44", "https://github.com/rullina/kvartal01/pull/44"], ["Очередь U-52", "https://github.com/rullina/kvartal01/issues/79#issuecomment-7818570180"]]}, {"id": "t-pol", "fam": "tech", "t": "Полиция и вертолёты", "sub": "U-53 · адаптер в main", "st": "after", "ico": "car", "from": ["t-key"], "a": 97, "r": 235, "why": "Чистая логика и адаптер Unity для полицейских машин и вертолётов слиты.", "ok": "На Linux прошли 8 тестов адаптера на заглушках и 25 тестов логики по векторам Godot.", "no": "Сборка префабов, маршруты и коллизии, эффекты, FPS и звук в Unity на ПК.", "pr": [["PR #42", "https://github.com/rullina/kvartal01/pull/42"], ["PR #93", "https://github.com/rullina/kvartal01/pull/93"]]}, {"id": "t-vis", "fam": "tech", "t": "Визуал техники", "sub": "U-50", "st": "future", "ico": "car", "from": ["t-key"], "a": 26, "r": 207, "why": "Модели и их подмена. Не начато."}, {"id": "st-key", "fam": "story", "t": "Пролог и вступление", "sub": "U-81 · такты и реплики", "st": "after", "ico": "film", "size": "key", "from": ["rubezh"], "why": "Последовательность тактов и реплик пролога. Реплики из SCENARIO.md остаются черновиками, пока владелец не утвердит.", "ok": "53 теста; реплики слово в слово и пороги переходов совпали с prologue.gd и lines.gd.", "no": "Unity, картинка, камеры тактов.", "pr": [["PR #27", "https://github.com/rullina/kvartal01/pull/27"]]}, {"id": "st-free", "fam": "story", "t": "Свободный въезд на Ниве", "sub": "U-81 · подключение к сцене впереди", "st": "after", "ico": "car", "from": ["st-key"], "a": 172, "r": 187, "why": "Модель свободного вступления и ArrivalView вошли в общий проект: подъезд, багажник и передача управления.", "ok": "389 проверок C#, побайтное совпадение 21 кадра выгрузки Godot и компиляция с API Unity.", "no": "Подключение хоста и камер в общей сцене, реальные EditMode и Win64.", "pr": [["PR #50", "https://github.com/rullina/kvartal01/pull/50"]]}, {"id": "st-tl", "fam": "story", "t": "Таймлайн и катсцены", "sub": "U-80", "st": "after", "ico": "film", "from": ["st-key"], "a": 115, "r": 218, "why": "Движок таймлайна катсцен.", "ok": "dotnet test 32 из 32.", "no": "Адаптер Unity (ввод, uGUI/TMP), звук.", "pr": [["PR #19", "https://github.com/rullina/kvartal01/pull/19"]]}, {"id": "st-yar", "fam": "story", "t": "Ярик: действия", "sub": "U-82", "st": "after", "ico": "person", "from": ["st-key"], "a": 54, "r": 285, "why": "Действия и ведущий Ярика, командира отряда.", "ok": "Ведущий совпал с Godot по золотой трассе (окна, дук, 119 окон).", "no": "Unity. Модель Ярика и yarik_gun.gd не перенесены.", "pr": [["PR #25", "https://github.com/rullina/kvartal01/pull/25"]]}, {"id": "st-ep", "fam": "story", "t": "Прежний школьный эпизод", "sub": "U-83 · история", "st": "future", "ico": "school", "from": ["st-key"], "a": 16, "r": 230, "why": "История Godot. Актуальная «Школа» — свободная песочница со взрослыми NPC; сюжетная цепочка после входа исключена."}, {"id": "ideas-key", "fam": "ideas", "t": "Замысел", "sub": "26 · решение владельца", "st": "next", "ico": "check", "size": "key", "from": ["godot"], "why": "Вкладка «Замысел» хранит идеи, пожелания, ограничения и референсы для переноса в Unity. Там же можно записать и экспортировать свои решения.", "steps": ["P0 — видимая игра", "P1 — лицо игры", "P2 — расширение", "P3 — резерв"], "ok": "Начальный аудит исходников и документации. Полученные решения владельца записаны в Замысле.", "pr": [["Объявление #118", "https://github.com/rullina/kvartal01/issues/118"]]}, {"id": "idea-p0", "fam": "ideas", "t": "P0 · Сначала · демка", "sub": "12 · в Замысле", "st": "future", "ico": "eye", "from": ["godot"], "a": 165, "r": 224, "why": "Список по приоритету. Решение владельца по каждой идее указано в Замысле.", "steps": ["I-01 · Район и архитектура", "I-02 · Модели, материалы и текстуры", "I-03 · Качественная модель Нивы", "I-04 · Свет и визуальное качество", "I-05 · Управление и камера от первого лица", "I-06 · Управляемая Нива и смена камеры", "I-07 · Разбиваемая стена", "I-08 · Стекло и осколки", "I-12 · Декали на персонажах", "I-13 · Процедурная физическая реакция (Euphoria как ориентир)", "I-14 · Кровь и устойчивые следы", "I-17 · Накопительные повреждения Нивы"], "pr": [["Объявление #118", "https://github.com/rullina/kvartal01/issues/118"]]}, {"id": "idea-p1", "fam": "ideas", "t": "P1 · Лицо игры", "sub": "7 · в Замысле", "st": "future", "ico": "spring", "from": ["godot"], "a": 115, "r": 224, "why": "Список по приоритету. Решение владельца по каждой идее указано в Замысле.", "steps": ["I-09 · Столкновения с предметами", "I-10 · Самостоятельный запуск и видимая проверка", "I-15 · Физическое оседание тел", "I-18 · Огонь, дым и локальная разрушаемость", "I-20 · Звук машин, шагов и пространства", "I-21 · Модели людей и анимации", "I-25 · Профессиональный отбор ассетов"], "pr": [["Объявление #118", "https://github.com/rullina/kvartal01/issues/118"]]}, {"id": "idea-p2", "fam": "ideas", "t": "P2 · Расширение", "sub": "6 · в Замысле", "st": "future", "ico": "layers", "from": ["godot"], "a": 65, "r": 224, "why": "Список по приоритету. Решение владельца по каждой идее указано в Замысле.", "steps": ["I-11 · Отклик попаданий по материалам", "I-16 · Отдельные физические части персонажа", "I-19 · Двери и проходимые проёмы", "I-22 · Свободное вступление и постановка", "I-23 · Ярик — голос, лидер, сопровождение", "I-24 · Меню, настройки и контрольные точки"], "pr": [["Объявление #118", "https://github.com/rullina/kvartal01/issues/118"]]}, {"id": "idea-p3", "fam": "ideas", "t": "P3 · Резерв", "sub": "1 · в Замысле", "st": "future", "ico": "folder", "from": ["godot"], "a": 15, "r": 224, "why": "Список по приоритету. Решение владельца по каждой идее указано в Замысле.", "steps": ["I-26 · Навигация и реакции NPC"], "pr": [["Объявление #118", "https://github.com/rullina/kvartal01/issues/118"]]}, {"id": "demo-f1", "fam": "demo", "t": "Общая демка F1", "sub": "PR #160 + #161 · Win64 ZIP", "st": "wip", "ico": "car", "size": "key", "from": ["rubezh", "f-proj"], "why": "Первый общий играбельный прототип Win64 в CourtyardNiva: двор, Нива, ПМ, SWAT, реакции, стекло и звук. ZIP F1 с правкой хвата ПМ (#161, ec86bf9) собран в Actions (run 50421733949, доступен до 22.12).", "steps": ["01-B двор (#156)", "02-C Нива (#148)", "03-D1 ПМ (#150, #161)", "04-D2 SWAT/окно (#157)", "05-E/E2 звук (#149–#159)", "07-F2 приёмка владельцем"], "ok": "Wine 11.0 два прохода маршрута в #160 (5dc263c); в #161 (ec86bf9) EditMode 56/57 (все 6 D1RangeTest прошли) и собран ZIP Kvartal01-F1-ec86bf9-Win64.zip.", "no": "Детали ПК, звук в наушниках и FPS не зафиксированы. После падения боец встаёт со скачком позиции. D2RangeTests и U-30 исправлены в #162.", "pr": [["PR #160", "https://github.com/rullina/kvartal01/pull/160"], ["PR #161", "https://github.com/rullina/kvartal01/pull/161"], ["ZIP F1 (до 22.12)", "https://github.com/rullina/kvartal01/actions/runs/50421733949/artifacts/17282072278"]]}, {"id": "demo-b", "fam": "demo", "t": "01-B · Двор", "sub": "DemoYard · #156", "st": "wip", "ico": "yard", "from": ["demo-f1"], "a": -164, "r": 222, "why": "Жилой дневной двор для заезда Нивы и площадки мишеней.", "ok": "27 тестов EditMode прошли, в отдельном плеере подтверждён заезд Win64 под Wine, 9 пар кадров.", "no": "Финальная приёмка на Windows с RTX 3060 в составе F1. Черновик, не слит.", "pr": [["PR #156", "https://github.com/rullina/kvartal01/pull/156"]]}, {"id": "demo-c", "fam": "demo", "t": "02-C · Нива", "sub": "NivaPilot · #148", "st": "wip", "ico": "car", "from": ["demo-f1"], "a": -124, "r": 216, "why": "Посадка, разгон, поворот, смена камер, остановка и возврат пешего управления.", "ok": "Unity CI на тестовом merge: EditMode 22/22 (5/5 NivaPilot), Win64 Mono.", "no": "Ощущение массы и руля на реальном ПК владельца в составе F1. Черновик, не слит.", "pr": [["PR #148", "https://github.com/rullina/kvartal01/pull/148"]]}, {"id": "demo-d1", "fam": "demo", "t": "03-D1 · ПМ и руки", "sub": "#150 · правка хвата #161", "st": "wip", "ico": "gun", "from": ["demo-f1"], "a": -85, "r": 184, "why": "Пеший режим, видимый ПМ в руках, выстрел, прицел и перезарядка; в #161 исправлены разворот рук glTFast, кость крепления и запасной магазин.", "ok": "В #161 прошли 6/6 D1RangeTest (включая PreparedMakarovSitsForwardInHandsWithoutFloatingSpareMagazine), dotnet 16/16 и сборка Win64.", "no": "Визуальный осмотр хвата и анимаций вживую на Windows. Не слит.", "pr": [["PR #150", "https://github.com/rullina/kvartal01/pull/150"], ["PR #161", "https://github.com/rullina/kvartal01/pull/161"]]}, {"id": "demo-d2", "fam": "demo", "t": "04-D2 · SWAT и окно", "sub": "реакции и следы · #157", "st": "wip", "ico": "person", "from": ["demo-d1"], "a": -62, "r": 265, "why": "Боец SWAT, физические реакции, следы на движущемся меше, разбиваемое окно и сброс.", "ok": "Модуль вошёл в сборку F1 (#160), двойной проход маршрута под Wine показал попадания, осколки и ответ SWAT.", "no": "Владелец заметил скачок позиции бойца после падения. Правки теста D2 и U-30 вошли в F1 через #162.", "pr": [["PR #157", "https://github.com/rullina/kvartal01/pull/157"]]}, {"id": "demo-e", "fam": "demo", "t": "05-E/E2 · Звук", "sub": "#149–#159", "st": "wip", "ico": "sound", "from": ["demo-f1"], "a": -26, "r": 208, "why": "Атмосфера двора, шаги, Нива и звуки боя с загрузкой WAV в Win64 и fallback на синтез.", "ok": "В #159 прошли 36/36 тестов Unity; под Wine загрузились 6/6 WAV двора и машины и 7 клипов боя из 5 WAV.", "no": "8 боевых слотов пока на синтезе. На слух в наушниках владельца не проверено. Черновики, не слиты.", "pr": [["PR #149", "https://github.com/rullina/kvartal01/pull/149"], ["PR #151", "https://github.com/rullina/kvartal01/pull/151"], ["PR #152", "https://github.com/rullina/kvartal01/pull/152"], ["PR #154", "https://github.com/rullina/kvartal01/pull/154"], ["PR #158", "https://github.com/rullina/kvartal01/pull/158"], ["PR #159", "https://github.com/rullina/kvartal01/pull/159"]]}, {"id": "demo-f2", "fam": "demo", "t": "07-F2 · Приёмка", "sub": "владелец запустил F1", "st": "wip", "ico": "eye", "from": ["demo-f1"], "a": 0, "r": 330, "why": "Владелец запустил F1 и сообщил, что всё работает, кроме поведения одного персонажа после падения.", "ok": "Ручной запуск F1 владельцем.", "no": "После падения боец встаёт и перемещается скачком. Точный SHA локальной копии, FPS и звук отдельно не зафиксированы.", "pr": [["PR #160", "https://github.com/rullina/kvartal01/pull/160"], ["PR #161", "https://github.com/rullina/kvartal01/pull/161"], ["PR #162", "https://github.com/rullina/kvartal01/pull/162"]]}, {"id": "hz-m0", "fam": "hz", "t": "М0 · Стабильный F1", "sub": "запуск подтверждён · один баг", "st": "wip", "ico": "flag", "size": "key", "from": ["demo-f2"], "why": "Живой персонаж встаёт с места падения без скачка. Выведенный из строя остаётся лежать. Сброс восстанавливает сцену.", "ok": "Владелец запустил F1. #160 в main. Регрессия подъёма на месте после сдвига тела прошла Unity EditMode в #164.", "no": "Нужен повторный Win64-прогон исправления.", "pr": [["PR #160", "https://github.com/rullina/kvartal01/pull/160"], ["PR #164", "https://github.com/rullina/kvartal01/pull/164"]]}, {"id": "hz-m1", "fam": "hz", "t": "М1 · Двор и «Школа»", "sub": "вход, выход и свободный выезд", "st": "wip", "ico": "school", "from": ["hz-m0"], "a": -145, "r": 216, "why": "Общий двор, проезд и проходимый интерьер. Можно войти, выйти, сесть в Ниву и уехать в любой момент.", "ok": "Проверки прохода и выезда на геометрии общей сцены прошли Unity EditMode.", "pr": [["PR #166", "https://github.com/rullina/kvartal01/pull/166"]]}, {"id": "hz-m2", "fam": "hz", "t": "М2 · NPC и физика", "sub": "взрослые тестовые персонажи", "st": "wip", "ico": "person", "from": ["hz-m1"], "a": -105, "r": 216, "why": "Взрослые NPC, реакции рига, окно, двери, реквизит и сброс в общей сцене. Сюжет после входа, эвакуация, громкоговоритель и сценарный приезд полиции исключены.", "ok": "В #166 добавлены три взрослых тестовых персонажа на имеющемся риге и подвижный реквизит.", "no": "Ручной прогон взаимодействий в Win64.", "pr": [["PR #166", "https://github.com/rullina/kvartal01/pull/166"]]}, {"id": "hz-m3", "fam": "hz", "t": "М3 · Повреждения Нивы", "sub": "контакты и накопление", "st": "wip", "ico": "car", "from": ["hz-m1"], "a": -25, "r": 216, "why": "Подключить U-52. Удар меняет соответствующие элементы кузова; повторный удар накапливает повреждения, сброс восстанавливает машину.", "ok": "U-52 подключён к контактам PhysX на Ниве в #166.", "no": "Остаётся ручная проверка серии столкновений на Windows.", "pr": [["PR #166", "https://github.com/rullina/kvartal01/pull/166"]]}, {"id": "hz-m4", "fam": "hz", "t": "М4 · Приёмка Win64", "sub": "одна общая сборка", "st": "future", "ico": "check", "from": ["hz-m2", "hz-m3"], "a": -65, "r": 216, "why": "Два прохода с входом и выходом, NPC, взаимодействиями, повреждениями и выездом. Записать SHA, кадры, управление, звук и FPS."}], "kicker": "Дневник разработки · декабрь 2026", "asof": "19 декабря 2026 · песочница", "footer": "Godot → Unity"}</script>
+<script type="application/json" id="atlas-worlds">{"schemaVersion": 1, "currentWorldId": "kvartal01", "worlds": [{"id": "kvartal01", "title": "Квартал 01", "repo": "rullina/kvartal01", "state": "active", "x": 0, "y": 0, "data": "current"}], "transitions": []}</script>
 <script>
 (()=>{
 'use strict';
@@ -973,8 +1048,276 @@ const ICONS={ // служебные значки (24×24); иконки узло
 };
 const hasIco=k=>!!document.getElementById('i-'+k);
 
+/* ---------- Каталог и предпочтения просмотра ---------- */
+const catalog=JSON.parse($('#atlas-worlds').textContent);
+const currentWorldId=catalog.currentWorldId;
+const embeddedData=JSON.parse($('#map-data').textContent);
+const worlds=new Map(catalog.worlds.map(entry=>[
+ entry.id,{...entry,data:entry.data==='current'?embeddedData:entry.data},
+]));
+const transitions=[...catalog.transitions];
+let world=worlds.get(currentWorldId),DATA0=world.data;
+const archived=()=>world.state==='archived';
+const prefsKey='kvartal-atlas-view-v1';
+const storedCamera=c=>c&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Number.isFinite(c.k)&&c.k>0
+ ?{x:c.x,y:c.y,k:c.k}:null;
+const worldPrefs=new Map();
+let overviewCamera=null,selectedWorldId=null,worldSaveTimer;
+try{
+ const saved=JSON.parse(localStorage.getItem(prefsKey));
+ overviewCamera=storedCamera(saved?.overview);
+ for(const id of worlds.keys()){
+  const pref=saved?.worlds?.[id];
+  if(pref)worldPrefs.set(id,{
+   camera:storedCamera(pref.camera),nodeId:typeof pref.nodeId==='string'?pref.nodeId:null,
+   hidden:id!==currentWorldId&&pref.hidden===true,expanded:pref.expanded===true,
+  });
+ }
+}catch{}
+function preferences(id){
+ if(!worldPrefs.has(id))worldPrefs.set(id,{camera:null,nodeId:null,hidden:false,expanded:false});
+ return worldPrefs.get(id);
+}
+function saveWorldPrefs(){
+ clearTimeout(worldSaveTimer);
+ if(POSTER)return;
+ try{
+  localStorage.setItem(prefsKey,JSON.stringify({overview:overviewCamera,worlds:Object.fromEntries(worldPrefs)}));
+ }catch{}
+}
+function rememberWorld(){
+ if(!D||POSTER)return;
+ const pref=preferences(world.id);
+ pref.camera={...cam};pref.nodeId=selId;
+ clearTimeout(worldSaveTimer);
+ worldSaveTimer=setTimeout(saveWorldPrefs,100);
+}
+addEventListener('pagehide',saveWorldPrefs);
+
+function worldLink(worldId,nodeId){
+ if(worldId===currentWorldId&&!nodeId)return '#atlas';
+ const params=new URLSearchParams({worldId});
+ if(nodeId)params.set('nodeId',nodeId);
+ return '#atlas?'+params;
+}
+const worldDateFormat=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+function worldDate(value){
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
+ const date=new Date(value+'T00:00:00Z');
+ return Number.isNaN(date.getTime())?'':worldDateFormat.format(date);
+}
+function worldPeriod(w){
+ if(w.startedAt&&w.endedAt)return worldDate(w.startedAt)+' — '+worldDate(w.endedAt);
+ if(w.startedAt)return 'С '+worldDate(w.startedAt);
+ if(w.endedAt)return 'До '+worldDate(w.endedAt);
+ return '';
+}
+function worldStatus(w){
+ if(w.id===currentWorldId)return 'Текущий';
+ if(w.state==='archived')return '↶ Архив · '+worldDate(w.capturedAt);
+ return 'Активный';
+}
+function worldProgress(w){
+ const demoFamilies=new Set(w.data.families.filter(f=>f.demo).map(f=>f.id));
+ const tasks=w.data.nodes.filter(n=>!n.demo&&!demoFamilies.has(n.fam)&&n.st!=='fork');
+ return tasks.filter(n=>n.st==='done').length+' / '+tasks.length+' проверено';
+}
+function worldText(tag,cls,text,parent){
+ const item=h(tag,cls);item.textContent=text;parent.append(item);return item;
+}
+const visibleWorlds=()=>[...worlds.values()].filter(w=>!preferences(w.id).hidden);
+const worldView=$('#worlds-view'),worldViewport=$('#world-viewport'),worldScene=$('#world-scene');
+function paintWorldCamera(){
+ const {x,y,k}=overviewCamera;
+ worldScene.style.transform=`translate(${worldViewport.clientWidth/2-x*k}px,${worldViewport.clientHeight/2-y*k}px) scale(${k})`;
+}
+function fitWorlds(){
+ const shown=visibleWorlds();
+ const left=Math.min(...shown.map(w=>w.x-235)),right=Math.max(...shown.map(w=>w.x+235));
+ const top=Math.min(...shown.map(w=>w.y-100)),bottom=Math.max(...shown.map(w=>w.y+250));
+ const k=clamp(Math.min((worldViewport.clientWidth-100)/(right-left),(worldViewport.clientHeight-180)/(bottom-top)),.15,1);
+ overviewCamera={x:(left+right)/2,y:(top+bottom)/2-45/k,k};
+ paintWorldCamera();saveWorldPrefs();
+}
+function miniWorld(w,parent){
+ const mini=h('div','world-mini');parent.append(mini);
+ const svg=el('svg',{viewBox:'0 0 412 147',role:'img','aria-label':'Направления и дорога мира '+w.title},mini);
+ const families=w.data.families.filter(f=>!f.demo&&Number.isFinite(f.x)&&Number.isFinite(f.y));
+ if(!families.length)return;
+ const xs=families.map(f=>f.x),ys=families.map(f=>f.y);
+ const minX=Math.min(...xs),minY=Math.min(...ys),maxX=Math.max(...xs),maxY=Math.max(...ys);
+ const k=Math.min(348/Math.max(1,maxX-minX),105/Math.max(1,maxY-minY));
+ const pos=(x,y)=>[206+(x-(minX+maxX)/2)*k,72+(y-(minY+maxY)/2)*k];
+ const byId=new Map(families.map(f=>[f.id,f]));
+ const centers=new Map(families.map(f=>[f.id,pos(f.x,f.y)]));
+ svg.setAttribute('aria-label','Направления: '+families.map(f=>f.name).join(', '));
+ const nodes=new Map(w.data.nodes.map(n=>[n.id,n]));
+ const route=(w.data.route||[]).map(id=>{
+  const n=nodes.get(id);
+  const f=n&&byId.get(n.fam);
+  if(!f)return null;
+  if(Number.isFinite(n.x)&&Number.isFinite(n.y))return pos(n.x,n.y);
+  if(Number.isFinite(n.a)&&Number.isFinite(n.r)){
+   const a=n.a*Math.PI/180;
+   return pos(f.x+Math.cos(a)*n.r,f.y+Math.sin(a)*n.r);
+  }
+  return centers.get(n.fam);
+ });
+ for(let i=1;i<route.length;i++){
+  if(route[i-1]&&route[i])el('path',{d:'M'+route[i-1].join(' ')+'L'+route[i].join(' '),fill:'none',stroke:'#819eae','stroke-width':2},svg);
+ }
+ const occupied=[...centers.values()].map(([x,y])=>[x-5,y-5,10,10]);
+ for(const f of families){
+  const [x,y]=centers.get(f.id);
+  const dot=el('circle',{cx:x,cy:y,r:4,fill:'#122632',stroke:'#bfd4df','stroke-width':1.5},svg);
+  el('title',{},dot).textContent=f.name;
+  const name=f.short||f.name,width=textWidth(name,9,500);
+  const label=[[x+7,y-5],[x-width-7,y-5],[x-width/2,y+7],[x-width/2,y-16]]
+   .map(([left,top])=>[left,top,width,10])
+   .find(b=>b[0]>2&&b[0]+b[2]<410&&b[1]>2&&b[1]+10<145&&occupied.every(r=>!overlaps(r,b,2)));
+  if(label){
+   el('text',{class:'world-mini-label',x:label[0],y:label[1]+8},svg).textContent=name;
+   occupied.push(label);
+  }
+ }
+}
+const transitionName=t=>t.kind==='continuation'?'Продолжение':'Ответвление';
+function drawWorldConnections(shown){
+ const svg=el('svg',{id:'world-lines',width:1,height:1,role:'img','aria-label':'Переходы между мирами'},worldScene);
+ const defs=el('defs',{},svg);
+ const arrow=el('marker',{id:'world-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:12,markerHeight:12,markerUnits:'userSpaceOnUse',orient:'auto'},defs);
+ el('path',{d:'M1 1L9 5L1 9',fill:'none',stroke:'#90b3c4','stroke-width':1.8},arrow);
+ for(const t of transitions){
+  if(!shown.has(t.fromWorld)||!shown.has(t.toWorld))continue;
+  const a=worlds.get(t.fromWorld),b=worlds.get(t.toWorld);
+  const sign=b.x>=a.x?1:-1,x1=a.x+sign*131,x2=b.x-sign*131,middle=(x1+x2)/2;
+  const d=`M${x1} ${a.y}C${middle} ${a.y} ${middle} ${b.y} ${x2} ${b.y}`;
+  const link=el('g',{'data-from-world':a.id,'data-to-world':b.id},svg);
+  el('path',{class:'world-connection',d,'marker-end':'url(#world-arrow)'},link);
+  el('path',{class:'world-connection world-connection-cut',d},link);
+  el('text',{class:'world-connection-label',x:middle,y:(a.y+b.y)/2-13},link).textContent=transitionName(t);
+ }
+}
+function renderWorlds(){
+ const shown=visibleWorlds();
+ worldScene.replaceChildren();
+ drawWorldConnections(new Set(shown.map(w=>w.id)));
+ for(const w of shown){
+  const pref=preferences(w.id),group=h('div','world-group');
+  Object.assign(group.style,{left:w.x+'px',top:w.y+'px'});
+  group.dataset.worldId=w.id;worldScene.append(group);
+  const sign=h('button','world-sign');
+  sign.type='button';sign.setAttribute('aria-controls','world-card');
+  sign.setAttribute('aria-pressed',String(w.id===selectedWorldId));
+  sign.toggleAttribute('data-current',w.id===currentWorldId);
+  sign.toggleAttribute('data-selected',w.id===selectedWorldId);
+  worldText('span','world-meta',worldStatus(w),sign);
+  worldText('strong','',w.title,sign);
+  const period=worldPeriod(w);
+  if(period)worldText('span','world-meta',period,sign);
+  worldText('span','world-progress',worldProgress(w),sign);
+  sign.onclick=()=>selectWorld(w.id);
+  group.append(sign);
+  if(pref.expanded)miniWorld(w,group);
+ }
+ if(overviewCamera){overviewCamera.k=clamp(overviewCamera.k,.15,2);paintWorldCamera()}
+ else fitWorlds();
+ renderWorldCard();
+}
+function selectWorld(id){
+ selectedWorldId=id;
+ for(const sign of worldScene.querySelectorAll('.world-sign')){
+  const selected=sign.parentElement.dataset.worldId===id;
+  sign.toggleAttribute('data-selected',selected);
+  sign.setAttribute('aria-pressed',String(selected));
+ }
+ renderWorldCard();
+}
+function renderWorldCard(){
+ const card=$('#world-card'),body=$('#world-card-content'),w=worlds.get(selectedWorldId);
+ card.hidden=!w||preferences(w.id).hidden;
+ body.replaceChildren();
+ if(card.hidden)return;
+ const pref=preferences(w.id);
+ worldText('h2','',w.title,body);
+ worldText('p','',w.repo+' · '+worldStatus(w),body);
+ const period=worldPeriod(w);
+ if(period)worldText('p','',period,body);
+ worldText('p','',worldProgress(w),body);
+ if(w.summary)worldText('p','',w.summary,body);
+ const actions=h('div','world-actions');body.append(actions);
+ const enter=worldText('button','btn pri','Открыть мир',actions);
+ enter.onclick=()=>navigateAtlas(w.id);
+ const expand=worldText('button','btn',pref.expanded?'Свернуть':'Раскрыть здесь',actions);
+ expand.onclick=()=>{
+  pref.expanded=!pref.expanded;saveWorldPrefs();renderWorlds();
+  $('#world-card .world-actions button:nth-child(2)').focus();
+ };
+ if(w.id!==currentWorldId){
+  const hide=worldText('button','btn','Скрыть',actions);
+  hide.onclick=()=>{pref.hidden=true;saveWorldPrefs();selectWorld(null);renderWorlds();$('#world-history-open').focus()};
+ }
+}
+function renderWorldHistory(){
+ const list=$('#world-history-list');list.replaceChildren();
+ const filter=$('#world-filter').value.trim().toLowerCase();
+ const all=[...worlds.values()].sort((a,b)=>(a.startedAt||a.capturedAt||'').localeCompare(b.startedAt||b.capturedAt||'')||a.x-b.x);
+ for(const w of all){
+  if(!(w.title+' '+w.repo).toLowerCase().includes(filter))continue;
+  const row=h('li'),info=h('div');row.append(info);list.append(row);
+  worldText('strong','',w.title,info);
+  worldText('span','world-meta',[w.repo,worldStatus(w),worldPeriod(w)].filter(Boolean).join(' · '),info);
+  if(preferences(w.id).hidden){
+   const restore=worldText('button','btn','Вернуть на карту',row);
+   restore.onclick=()=>{
+    preferences(w.id).hidden=false;saveWorldPrefs();renderWorlds();renderWorldHistory();$('#world-filter').focus();
+   };
+  }
+ }
+ if(!list.childElementCount)worldText('li','','Миры не найдены',list);
+}
+function navigateAtlas(id,nodeId){
+ const hash=worldLink(id,nodeId);
+ if(location.hash===hash)switchView();
+ else location.hash=hash;
+}
+$('#world-open').onclick=()=>{location.hash='#worlds'};
+$('#world-back').onclick=()=>navigateAtlas(world.id);
+$('#world-current').onclick=()=>navigateAtlas(currentWorldId);
+$('#world-card-close').onclick=()=>{
+ const sign=worldScene.querySelector('.world-sign[data-selected]');selectWorld(null);sign?.focus();
+};
+$('#world-history-open').onclick=()=>{
+ $('#world-filter').value='';renderWorldHistory();$('#world-history').showModal();$('#world-filter').focus();
+};
+$('#world-filter').oninput=renderWorldHistory;
+$('#world-fit').onclick=fitWorlds;
+addEventListener('resize',()=>{if(!worldView.hidden&&overviewCamera)paintWorldCamera()});
+let worldDrag=null;
+worldViewport.addEventListener('pointerdown',e=>{
+ if(e.button!==0||e.target.closest('button'))return;
+ worldDrag={id:e.pointerId,x:e.clientX,y:e.clientY};worldViewport.setPointerCapture(e.pointerId);
+ worldViewport.classList.add('grab');
+});
+worldViewport.addEventListener('pointermove',e=>{
+ if(worldDrag?.id!==e.pointerId)return;
+ overviewCamera.x-=(e.clientX-worldDrag.x)/overviewCamera.k;
+ overviewCamera.y-=(e.clientY-worldDrag.y)/overviewCamera.k;
+ worldDrag.x=e.clientX;worldDrag.y=e.clientY;paintWorldCamera();
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])worldViewport.addEventListener(event,e=>{
+ if(worldDrag?.id!==e.pointerId)return;
+ worldDrag=null;worldViewport.classList.remove('grab');saveWorldPrefs();
+});
+worldViewport.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const c=overviewCamera,k=clamp(c.k*Math.exp(-Math.max(-240,Math.min(240,e.deltaY))*.002),.15,2);
+ c.x+=(e.clientX-innerWidth/2)*(1/c.k-1/k);
+ c.y+=(e.clientY-innerHeight/2)*(1/c.k-1/k);
+ c.k=k;paintWorldCamera();saveWorldPrefs();
+},{passive:false});
+
 /* ---------- Данные ---------- */
-let DATA0=JSON.parse($('#map-data').textContent);
 let D,FAM,N,NB,FB,ST,primaryNode;
 const SIZES={main:80,key:54,task:30};
 const DOT_SIZE=10,COMPACT_ZOOM=.46;
@@ -983,8 +1326,8 @@ const pointNode=n=>n.size==='task'&&n.id!==FB[n.fam].key&&n!==primaryNode;
 
 function normalize(src){
  const d=JSON.parse(JSON.stringify(src));
- ST=d.statuses;
- FAM=d.families; N=d.nodes; NB={}; FB={};
+ ST={...embeddedData.statuses,...d.statuses};
+ FAM=d.families; N=d.nodes; NB=Object.create(null); FB=Object.create(null);
  FAM.forEach((f,i)=>{FB[f.id]=f;f.i=i;f.nodes=[]});
  N.forEach(n=>{NB[n.id]=n;n.size=Object.hasOwn(SIZES,n.size)?n.size:'task';n.R=SIZES[n.size];
   n.from=n.from==null?[]:[].concat(n.from);n.to=[];
@@ -1006,7 +1349,7 @@ function normalize(src){
   f.radius=count>=3?43:count?32:23;
  });
  N.forEach(n=>(n.crit||[]).forEach(c=>{if(c.node&&NB[c.node])NB[c.node].hidden=true}));
- d.orig=src.nodes.map(n=>({id:n.id,st:n.st}));
+ d.orig=N.map(n=>({id:n.id,st:n.st,checks:n.crit?.map(c=>c.ok)}));
  D=d;primaryNode=nextNode();
 }
 
@@ -1038,6 +1381,7 @@ function layout(){
   const others=f.nodes.filter(n=>n!==key);const n=others.length;
   const outward=(f.x||f.y)?Math.atan2(f.y,f.x)*180/Math.PI:-90;
   others.forEach((o,i)=>{
+   if(Number.isFinite(o.x)&&Number.isFinite(o.y))return;
    let a=o.a!=null?o.a:outward+(i-(n-1)/2)*Math.min(50,300/Math.max(1,n));
    let r=o.r!=null?o.r:Math.max(150,key.R+120);
    if(LINE()){
@@ -1059,7 +1403,7 @@ const isLocked=n=>!n.demo&&(n.st==='locked'||(n.st==='future'&&n.from.some(id=>N
 const counted=f=>f.nodes.filter(n=>n.st!=='fork');
 const famTxt=f=>{const c=counted(f),dn=c.filter(n=>n.st==='done').length,mg=c.filter(n=>n.st==='after').length,tot=c.length;if(tot&&dn===tot)return dn+'/'+tot+' · готово';if(!mg)return dn+'/'+tot;return (dn?'готово '+dn+' · ':'')+'слито '+mg+' из '+tot};
 const famDone=f=>{const c=counted(f);return [c.filter(n=>n.st==='done').length,c.length]};
-const nextNode=()=>N.find(n=>n.st==='next'&&!n.demo&&n.size==='main')||N.find(n=>n.st==='next'&&!n.demo&&n.size==='key')||N.find(n=>n.st==='next'&&!n.demo)||N.find(n=>n.st==='next');
+const nextNode=()=>archived()?null:N.find(n=>n.st==='next'&&!n.demo&&n.size==='main')||N.find(n=>n.st==='next'&&!n.demo&&n.size==='key')||N.find(n=>n.st==='next'&&!n.demo)||N.find(n=>n.st==='next');
 function edgeClass(a,b){
  if(a.demo||b.demo)return 'e-demo';
  if(b.st==='fork')return 'e-opt';
@@ -1243,13 +1587,13 @@ function tokenCalm(g,n,R,primary,opts){
 }
 
 /* ---------- Сцена ---------- */
-let NODEEL={},EDGEEL=[],FAMEL={},LBL={},FLBL={},markerZoom;
+let NODEEL=Object.create(null),EDGEEL=[],FAMEL={},LBL={},FLBL={},markerZoom;
 function arcD(r,a0,a1){const p=a=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`}
 function build(){
  buildDefs();
  const Lf=$('#Lfam'),Le=$('#Ledge'),Ln=$('#Lnode'),Ll=$('#Llab');
  [Lf,Le,Ln,Ll].forEach(x=>x.innerHTML='');
- NODEEL={};EDGEEL=[];FAMEL={};LBL={};FLBL={};markerZoom=undefined;
+ NODEEL=Object.create(null);EDGEEL=[];FAMEL=Object.create(null);LBL=Object.create(null);FLBL=Object.create(null);markerZoom=undefined;
  FAM.forEach(f=>{
   if(!f.nodes.length)return;
   f.topY=Math.min(...f.nodes.map(n=>n.y-n.R-(n.id===f.key?18:0)));
@@ -1460,7 +1804,7 @@ const w2s=(x,y)=>[(x-cam.x)*cam.k+W/2,(y-cam.y)*cam.k+H/2];
 const s2w=(x,y)=>[(x-W/2)/cam.k+cam.x,(y-H/2)/cam.k+cam.y];
 let noTracker=false;
 const hudElements=Object.fromEntries(
- ['#workspace-nav','#head','#tracker','#tools','#legul','#foot','#nav','#demohint','#panel','#banner']
+ ['#workspace-nav','#world-nav','#head','#tracker','#tools','#legul','#foot','#nav','#demohint','#panel','#banner']
   .map(selector=>[selector,$(selector)])
 );
 let hudRects=null;
@@ -1605,6 +1949,7 @@ function applyCam(){
   if(selId)updatePanelLink(NB[selId]);
   if(mousePoint&&!drag&&!inertia&&!anyModal()&&!kfId)hover(nodeAt(...mousePoint));
   if(hovId)showTip(hovId);
+  rememberWorld();
  }
 }
 /* Подписи рисуются в экранных пикселях. На дальнем плане остаются названия
@@ -1724,7 +2069,10 @@ function buildTracker(animate){
  const n=nextNode();const T=$('#tracker');
  if(!n&&previewOn)return; // в предпросмотре между шагами держим прежнюю цель
  const render=()=>{
-  if(!n){T.innerHTML='<div class="kick">Всё готово</div>';return}
+  if(!n){
+   T.textContent=archived()?'Состояние на '+worldDate(world.capturedAt):'Всё готово';
+   return;
+  }
   const crit=n.crit||[];
   T.innerHTML=`<div class="kick"><i></i>Следующий шаг</div><h2>${esc(n.t)}</h2><div class="tsub">${esc(n.sub?n.sub[0].toUpperCase()+n.sub.slice(1):'')}${n.fork?' · '+esc(n.fork.q.toLowerCase())+': '+n.fork.options.map(o=>esc(o.t)).join(' или '):''}</div>`+
   (crit.length?`<ul class="crit" aria-label="Проверка пройдена, когда">${crit.map(c=>`<li class="${c.ok?'ok':''}"><span class="box" aria-hidden="true"></span><span>${esc(c.t)}</span></li>`).join('')}</ul>`:'')+
@@ -1732,7 +2080,7 @@ function buildTracker(animate){
   $('#tShow').onclick=()=>select(n.id,true);
   trackerFor=n.id;
  };
- if(animate&&trackerFor&&n&&trackerFor!==n.id&&!RM){T.classList.add('swap-out');setTimeout(()=>{render();T.classList.remove('swap-out')},320)}else render();
+ if(animate&&trackerFor&&n&&trackerFor!==n.id&&!RM){T.classList.add('swap-out');later(320,()=>{render();T.classList.remove('swap-out')})}else render();
 }
 
 /* ---------- Легенда ---------- */
@@ -1813,11 +2161,12 @@ function select(id,fly){
  anim=inertia=zoomT=null;
  if(selId&&NODEEL[selId])NODEEL[selId].g.classList.remove('sel');
  selId=id;
- if(!id){closePanel();setLit(hovId);return}
+ if(!id){closePanel();setLit(hovId);rememberWorld();return}
  if(n.demo&&!showDemo)toggleDemo(true);
  NODEEL[id]&&NODEEL[id].g.classList.add('sel');
  openPanel(n);setLit(id);showTip(null);
  if(fly)flyTo(nodeView(n));
+ rememberWorld();
  live(`${n.t}: ${(ST[n.st]||{}).label||''}`);
 }
 function live(t){$('#live').textContent=t}
@@ -1883,7 +2232,29 @@ function showTip(id){
 /* ---------- Панель ---------- */
 function stPill(n){const st=ST[n.st]||{};const c=n.demo?'#8a93aa':st.color;const ic={done:'check',after:'glass',wip:'dots',fork:'fork',future:'dots',locked:'lock'}[n.st];
  return `<span class="pill" style="color:${c}">${ic?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[ic]}</svg>`:'<i style="width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block"></i>'}${n.demo?'Пример, не план':esc(st.label||'')}${isLocked(n)&&n.st!=='locked'?' · ждёт предыдущий шаг':''}</span>`}
-function chip(id){const n=NB[id];const c=n.demo?'#58627c':(ST[n.st]||{}).color;return `<button class="chip" data-go="${id}"><i style="background:${c}"></i>${esc(n.short||n.t)}</button>`}
+function chip(id){const n=NB[id];const c=n.demo?'#58627c':(ST[n.st]||{}).color;return `<button class="chip" data-go="${esc(id)}"><i style="background:${c}"></i>${esc(n.short||n.t)}</button>`}
+function verifiedSource(pair){
+ if(!Array.isArray(pair)||typeof pair[1]!=='string'||!/^https:\/\/github\.com\//i.test(pair[1]))return false;
+ try{
+  const path=decodeURIComponent(new URL(pair[1]).pathname).toLowerCase();
+  const repo='/'+world.repo.toLowerCase();
+  return !path.split('/').some(part=>part==='..'||part==='.')&&(path===repo||path.startsWith(repo+'/'));
+ }catch{return false}
+}
+function nodeTransitions(id){
+ const links=[];
+ for(const t of transitions){
+  const outgoing=t.fromWorld===world.id&&t.fromNode===id;
+  const incoming=t.toWorld===world.id&&t.toNode===id;
+  if(!outgoing&&!incoming)continue;
+  const other=worlds.get(outgoing?t.toWorld:t.fromWorld);
+  const target=outgoing?t.toNode:t.fromNode;
+  const link=`<a class="btn world-transition" href="${esc(worldLink(other.id,target))}">${transitionName(t)} · ${esc(other.title)}</a>`;
+  const detail=[worldDate(t.date),t.note].filter(Boolean).join(' · ');
+  links.push(link+(detail?`<p>${esc(detail)}</p>`:''));
+ }
+ return links.length?`<div class="sec"><h3>Переходы между мирами</h3>${links.join('')}</div>`:'';
+}
 function placePanel(n){
  const P=$('#panel'),{x,y,rx,ry}=screenToken(n);
  const margin=12,right=[W-P.offsetWidth-20,P.offsetTop,P.offsetWidth,P.offsetHeight];
@@ -1909,15 +2280,17 @@ function openPanel(n){
  if(n.steps&&n.steps.length)o+=`<div class="sec"><h3>${n.steps.length<=5?'Этапы':'Состав'}</h3><ul class="docs">${n.steps.map(d=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.doc}</svg>${esc(d)}</li>`).join('')}</ul></div>`;
  if(n.ok)o+=`<div class="sec"><h3>Проверено</h3><p class="vn ok">${esc(n.ok)}</p></div>`;
  if(n.no)o+=`<div class="sec"><h3>Не проверено</h3><p class="vn no">${esc(n.no)}</p></div>`;
- if(n.pr&&n.pr.length)o+=`<div class="sec"><h3>Ссылки</h3><div class="plinks">${n.pr.map(p=>`<a href="${esc(p[1])}" target="_blank" rel="noopener">${esc(p[0])}</a>`).join('')}</div></div>`;
+ const sources=Array.isArray(n.pr)?n.pr.filter(verifiedSource):[];
+ if(sources.length)o+=`<div class="sec"><h3>Ссылки</h3><div class="plinks">${sources.map(p=>`<a href="${esc(p[1])}" target="_blank" rel="noopener">${esc(p[0])}</a>`).join('')}</div></div>`;
  const forkOf=n.fork||(n.st==='fork'&&n.from[0]&&NB[n.from[0]].fork);
- if(forkOf)o+=`<div class="sec"><h3>${esc(forkOf.q)}: один из двух</h3><div class="forkx">${forkOf.options.map((x,i)=>{const fn=NB[x.node];return (i?'<span class="fili">или</span>':'')+`<button class="fopt" data-opt="${x.node}" aria-pressed="${x.node===n.id}">${fn&&hasIco(fn.ico)?`<svg viewBox="0 0 40 40"><use href="#i-${fn.ico}"/></svg>`:''}<b>${esc(x.t)}</b><span>${esc(x.when)}</span></button>`}).join('')}</div></div>`;
+ if(forkOf)o+=`<div class="sec"><h3>${esc(forkOf.q)}: один из двух</h3><div class="forkx">${forkOf.options.map((x,i)=>{const fn=NB[x.node];return (i?'<span class="fili">или</span>':'')+`<button class="fopt" data-opt="${esc(x.node)}" aria-pressed="${x.node===n.id}">${fn&&hasIco(fn.ico)?`<svg viewBox="0 0 40 40"><use href="#i-${esc(fn.ico)}"/></svg>`:''}<b>${esc(x.t)}</b><span>${esc(x.when)}</span></button>`}).join('')}</div></div>`;
  const deps=n.from,opens=n.to.filter(id=>!NB[id].demo&&NB[id].st!=='fork');
  if(!n.demo){
   o+=`<div class="sec"><h3>Зависит от</h3>${deps.length?`<div class="chips">${deps.map(chip).join('')}</div>`:'<div class="pnone">Начало пути</div>'}</div>`;
   o+=`<div class="sec"><h3>Открывает</h3>${opens.length?`<div class="chips">${opens.slice(0,8).map(chip).join('')}${opens.length>8?`<span class="pnone">и ещё ${opens.length-8}</span>`:''}</div>`:'<div class="pnone">Пока ничего</div>'}</div>`;
  }
- if(n.id==='ideas-key')o+='<div class="sec"><a class="btn" href="#zamysel">Открыть Замысел</a></div>';
+ o+=nodeTransitions(n.id);
+ if(n.id==='ideas-key'&&world.id===currentWorldId)o+='<div class="sec"><a class="btn" href="#zamysel">Открыть Замысел</a></div>';
  if(n===nextNode()&&!previewOn&&n.crit)o+=`<div class="pprev"><button class="btn pri" id="bPrev">▶ Что откроется после проверки</button><p>Предпросмотр-анимация. Данные не меняются, «Вернуть» откатывает.</p></div>`;
  I.innerHTML=o;
  const g=el('g',{},$('#ptok'));tokenInto(g,n,26,{flat:true,nobadge:true});
@@ -1929,11 +2302,11 @@ function openPanel(n){
  invalidateHud();updatePanelLink(n);
 }
 function closePanel(){const P=$('#panel');P.classList.remove('open');P.inert=true;P.setAttribute('aria-hidden','true');invalidateHud()}
-function pulseNode(id){const E=NODEEL[id];if(!E||RM)return;const w=el('path',{class:'wave',d:hexD(E.R+4,0,0,E.R*.16),fill:'none',stroke:(ST[E.n.st]||{}).color||'#fff','stroke-width':2},E.g);setTimeout(()=>w.remove(),1000)}
+function pulseNode(id){const E=NODEEL[id];if(!E||RM)return;const w=el('path',{class:'wave',d:hexD(E.R+4,0,0,E.R*.16),fill:'none',stroke:(ST[E.n.st]||{}).color||'#fff','stroke-width':2},E.g);later(1000,()=>w.remove())}
 
 /* ---------- Смена статуса и разблокировка ---------- */
 function setStatus(id,st,anim=true){
- const n=NB[id];if(!n||n.st===st)return;
+ const n=NB[id];if(archived()||!n||n.st===st||!Object.hasOwn(ST,st))return;
  const wasLocked=N.filter(isLocked).map(x=>x.id);
  const E=NODEEL[id];
  const apply=()=>{
@@ -1943,9 +2316,9 @@ function setStatus(id,st,anim=true){
  };
  if(anim&&!RM&&E){
   E.g.classList.remove('flip');void E.g.getBBox();E.g.classList.add('flip');
-  setTimeout(apply,300);setTimeout(()=>E.g.classList.remove('flip'),700);
-  if(st==='done'){const s=el('path',{class:'stamp',d:hexD(E.R+10,0,0,E.R*.2),fill:'none',stroke:'#a894ff','stroke-width':3},E.g);setTimeout(()=>s.remove(),900)}
-  if(st==='next')setTimeout(()=>pulseNode(id),320);
+  later(300,apply);later(700,()=>E.g.classList.remove('flip'));
+  if(st==='done'){const s=el('path',{class:'stamp',d:hexD(E.R+10,0,0,E.R*.2),fill:'none',stroke:'#a894ff','stroke-width':3},E.g);later(900,()=>s.remove())}
+  if(st==='next')later(320,()=>pulseNode(id));
  }else apply();
  const after=()=>{
   const nowLocked=new Set(N.filter(isLocked).map(x=>x.id));
@@ -1955,14 +2328,14 @@ function setStatus(id,st,anim=true){
   refreshAll(anim);
   if(selId)openPanel(NB[selId]);
  };
- anim&&!RM?setTimeout(after,340):after();
+ anim&&!RM?later(340,after):after();
 }
 function unlockFx(id,anim){
  const E=NODEEL[id];if(!E)return;
  if(!anim||RM){drawNode(id);return}
  // ломаем замок на старом рисунке, потом перерисовываем
  E.g.classList.add('unlocking');
- setTimeout(()=>{E.g.classList.remove('unlocking');drawNode(id);pulseNode(id)},900);
+ later(900,()=>{E.g.classList.remove('unlocking');drawNode(id);pulseNode(id)});
 }
 function chargeEdge(a,b){
  const E=EDGEEL.find(e=>e.a.id===a&&e.b.id===b);if(!E||RM)return;
@@ -1971,10 +2344,20 @@ function chargeEdge(a,b){
 }
 
 /* ---------- Предпросмотр «что откроется» ---------- */
-let previewOn=false,timers=[];
-const later=(ms,f)=>timers.push(setTimeout(f,RM?0:ms));
+let previewOn=false;
+const timers=new Set();
+function later(ms,f){
+ const timer=setTimeout(()=>{timers.delete(timer);f()},RM?0:ms);
+ timers.add(timer);
+}
+function clearPreviewTimers(){
+ timers.forEach(clearTimeout);timers.clear();
+ $('#tracker').classList.remove('swap-out');
+ map.querySelectorAll('.flip,.unlocking').forEach(e=>e.classList.remove('flip','unlocking'));
+ map.querySelectorAll('.charge,.stamp,.wave').forEach(e=>e.remove());
+}
 function runPreview(id){
- const n=NB[id];if(previewOn)return;previewOn=true;
+ const n=NB[id];if(archived()||!n||previewOn)return;previewOn=true;
  const nexts=n.to.filter(t=>!NB[t].demo&&NB[t].st!=='fork'&&!(n.crit||[]).some(c=>c.node===t));
  select(null);
  flyTo(fitBounds(bounds([n,...n.to.map(t=>NB[t]).filter(x=>!x.demo)]),40,1.1));
@@ -1985,14 +2368,17 @@ function runPreview(id){
  later(t+1500,()=>nexts.forEach(x=>setStatus(x,'next')));
  later(t+2600,()=>{$('#demohint').classList.add('hide');$('#bantxt').textContent=`так карта отметит проверку «${(n.short||n.t).replace(' в Unity','')}».`;$('#banner').classList.add('on');invalidateHud();live('Предпросмотр: '+n.t+' готово, следующий шаг открыт')});
 }
-function revertPreview(){
- timers.forEach(clearTimeout);timers=[];
- const orig={};D.orig.forEach(o=>orig[o.id]=o.st);
- N.forEach(n=>{if(orig[n.id])n.st=orig[n.id];(n.crit||[]).forEach((c,i)=>c.ok=!!(DATA0.nodes.find(x=>x.id===n.id).crit[i]||[])[1])});
+function restorePreview(){
+ clearPreviewTimers();
+ D.orig.forEach(o=>{const n=NB[o.id];n.st=o.st;n.crit?.forEach((c,i)=>c.ok=o.checks[i])});
  FAM.forEach(f=>{if(FAMEL[f.id]){FAMEL[f.id].sealed=false;FAMEL[f.id].sg.innerHTML=''}});
  primaryNode=nextNode();N.forEach(n=>drawNode(n.id));
  previewOn=false;$('#banner').classList.remove('on');refreshAll(false);
- if(selId){NODEEL[selId].g.classList.add('sel');openPanel(NB[selId])}
+ if(selId){NODEEL[selId]?.g.classList.add('sel');openPanel(NB[selId])}
+}
+function revertPreview(){
+ if(archived())return;
+ restorePreview();
  flyTo(homeView());
  live('Карта возвращена к текущему состоянию');
 }
@@ -2014,11 +2400,11 @@ let demoSeen=false;
 
 /* ---------- Поиск ---------- */
 let sIdx=0,sList=[];
-function openSearch(){closeAll();$('#search').classList.add('on');$('#scrim').classList.add('on');const i=$('#sinp');i.value='';renderSearch('');setTimeout(()=>i.focus(),30)}
+function openSearch(){closeAll();$('#search').classList.add('on');$('#scrim').classList.add('on');const i=$('#sinp');i.value='';renderSearch('');later(30,()=>{if($('#search').classList.contains('on'))i.focus()})}
 function renderSearch(q){
  const R=$('#sres');R.innerHTML='';sList=[];q=q.trim().toLowerCase();
  const pool=Object.values(NODEEL).map(E=>E.n).filter(n=>showDemo||!n.demo);
- const groups={};
+ const groups=Object.create(null);
  pool.forEach(n=>{const f=FB[n.fam];const hay=(n.t+' '+(n.sub||'')+' '+(f?f.name:'')+' '+(ST[n.st]||{}).label).toLowerCase();if(q&&!hay.includes(q))return;(groups[n.fam]=groups[n.fam]||[]).push(n)});
  const fams=Object.keys(groups).sort((a,b)=>(!!FB[a].demo-!!FB[b].demo)||Math.min(...groups[a].map(n=>ST_ORDER[n.st]))-Math.min(...groups[b].map(n=>ST_ORDER[n.st])));
  fams.forEach(fid=>{const f=FB[fid];R.appendChild(h('div','sgrp',esc(f.name)+(f.demo?' <span class="ptag">пример</span>':'')));
@@ -2039,7 +2425,7 @@ function openJournal(){closeAll();const J=$('#journal');const L=$('#jlist');L.in
   const [dn,tot]=famDone(f);const sec=h('div','jfam');sec.innerHTML=`<h3>${esc(f.name)}<span class="jc">${famTxt(f)}</span></h3>`;
   [...f.nodes].sort((a,b)=>ST_ORDER[a.st]-ST_ORDER[b.st]).forEach(n=>{const it=h('div','sitem');it.tabIndex=0;it.innerHTML=`<svg viewBox="-17 -19 34 38" width="20" height="22">${miniHexInner(n.demo?'future':n.st,nodeIcon(n))}</svg><span>${esc(n.t)}</span><span class="ss">${n.demo?'пример':esc((ST[n.st]||{}).label)}</span>`;it.onclick=it.onkeydown=e=>{if(e.type==='keydown'&&e.key!=='Enter')return;closeAll();select(n.id,true)};sec.appendChild(it)});
   L.appendChild(sec)});
- J.classList.add('on');J.setAttribute('aria-hidden','false');$('#scrim').classList.add('on');setTimeout(()=>{const f=L.querySelector('.sitem');f&&f.focus()},50)}
+ J.classList.add('on');J.setAttribute('aria-hidden','false');$('#scrim').classList.add('on');later(50,()=>{if(J.classList.contains('on'))L.querySelector('.sitem')?.focus()})}
 function closeAll(){['#search','#journal','#help','#scrim'].forEach(s=>$(s).classList.remove('on'));$('#journal').setAttribute('aria-hidden','true');clearMapHover()}
 const anyModal=()=>['#search','#journal','#help'].some(s=>$(s).classList.contains('on'));
 
@@ -2181,7 +2567,7 @@ function arrow(dx,dy){
 }
 let famI=-1;
 document.addEventListener('keydown',e=>{
- if(atlasView.hidden||e.target.closest?.('#workspace-nav'))return;
+ if(atlasView.hidden||e.key!=='Escape'&&e.target.closest?.('#workspace-nav,#world-nav'))return;
  const tag=(e.target.tagName||'').toLowerCase();
  if($('#search').classList.contains('on')){
   if(e.key==='Escape'){closeAll();map.focus();return}
@@ -2223,13 +2609,66 @@ $('#bAll').onclick=()=>{demoSeen=true;$('#demohint').classList.add('hide');flyTo
 $('#zIn').onclick=()=>zoomBy(1.4);$('#zOut').onclick=()=>zoomBy(1/1.4);$('#zHome').onclick=()=>{select(null);flyTo(homeView())};$('#zAll').onclick=()=>flyTo(allView());
 $('#pclose').onclick=()=>select(null);$('#bRevert').onclick=revertPreview;$('#cbtn').onclick=()=>{const n=nextNode();n&&select(n.id,true)};
 $('#mm').addEventListener('click',e=>{const r=$('#mmsvg').getBoundingClientRect();const vb=MMV;const s=Math.min(r.width/(vb.x2-vb.x1),r.height/(vb.y2-vb.y1));const ox=r.left+(r.width-(vb.x2-vb.x1)*s)/2,oy=r.top+(r.height-(vb.y2-vb.y1)*s)/2;flyTo({x:vb.x1+(e.clientX-ox)/s,y:vb.y1+(e.clientY-oy)/s,k:cam.k})});
-// перетаскивание JSON: другая карта без пересборки
+// Импорт живёт в этой вкладке. Встроенный каталог остаётся доступен.
+function checkImportedMap(data){
+ if(typeof data?.title!=='string'||!Array.isArray(data.families)||!data.families.length||
+    !Array.isArray(data.nodes)||!data.nodes.length||!data.statuses||typeof data.statuses!=='object'){
+  throw new Error('нужны title, families, nodes и statuses');
+ }
+ const ids=list=>list.every(x=>typeof x?.id==='string'&&x.id.length)&&new Set(list.map(x=>x.id)).size===list.length;
+ if(!ids(data.families)||!ids(data.nodes))throw new Error('проверьте ID направлений и узлов');
+ for(const s of Object.values(data.statuses)){
+  if(typeof s?.label!=='string'||!/^#[0-9a-f]{3,8}$/i.test(s.color))throw new Error('неверный статус');
+ }
+ const known=new Set(data.families.map(f=>f.id));
+ if(data.nodes.some(n=>!known.has(n.fam)||typeof n.t!=='string'||!Object.hasOwn(data.statuses,n.st))){
+  throw new Error('проверьте названия, направления и статусы узлов');
+ }
+ return data;
+}
+function importWorlds(raw,filename){
+ const source=raw.atlasWorlds;
+ const basic=raw.mapData||raw;
+ const fallbackRepo=worlds.get(currentWorldId).repo;
+ const imported=source?.worlds||[{id:'map',title:basic.title,repo:basic.repo||fallbackRepo,state:'active',x:0,y:0,data:basic}];
+ const start=source?.currentWorldId||'map';
+ if(!Array.isArray(imported)||!imported.some(w=>w?.id===start))throw new Error('нет стартового мира');
+ const prefix='import:'+(++importSequence)+':';
+ const names=new Map(),pending=[];
+ const shift=Math.max(...[...worlds.values()].map(w=>w.x))+660-Math.min(...imported.map(w=>w.x));
+ for(const w of imported){
+  if(typeof w.id!=='string'||names.has(w.id)||typeof w.title!=='string'||
+     !/^[A-Za-z0-9-]+\/[A-Za-z0-9_.-]+$/.test(w.repo)||!['active','archived'].includes(w.state)||
+     !Number.isFinite(w.x)||!Number.isFinite(w.y))throw new Error('неверная запись мира');
+  const id=prefix+w.id;
+  const data=checkImportedMap(w.data==='current'?basic:w.data);
+  if(w.state==='archived'&&!worldDate(w.capturedAt))throw new Error('укажите дату среза');
+  names.set(w.id,id);pending.push({...w,id,x:w.x+shift,data});
+ }
+ const links=(source?.transitions||[]).map(t=>{
+  const fromWorld=names.get(t.fromWorld),toWorld=names.get(t.toWorld);
+  if(!fromWorld||!toWorld||fromWorld===toWorld||!['continuation','branch'].includes(t.kind))throw new Error('неверный переход');
+  return {...t,fromWorld,toWorld};
+ });
+ for(const w of pending)worlds.set(w.id,w);
+ transitions.push(...links);
+ navigateAtlas(names.get(start));
+ toast('Карта загружена из '+filename);
+}
+let importSequence=0;
 atlasView.addEventListener('dragover',e=>e.preventDefault());
-atlasView.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.nodes||!d.families)throw 0;DATA0=d;boot(false);toast('Карта загружена из '+f.name)}catch(err){toast('Это не файл карты (нужны families и nodes)')}})});
+atlasView.addEventListener('drop',async e=>{
+ e.preventDefault();
+ const f=e.dataTransfer.files[0];if(!f)return;
+ try{importWorlds(JSON.parse(await f.text()),f.name)}
+ catch(error){toast('Ошибка импорта: '+error.message)}
+});
 
 /* ---------- Экспорт кадра PNG 1600×900 ---------- */
 async function makeFrame(){
  const OW=1600,OH=900;
+ const data=D,statuses=ST,showExample=showDemo,LN=LINE();
+ const nodes=N.map(({st,demo,hidden})=>({st,demo,hidden}));
  // кадр считаем как экран 1600×900 с тем же центром и шириной обзора; подписи раскладываем заново
  const keep={W,H,k:cam.k};EXPORTING=true;W=OW;H=OH;cam.k=keep.k*OW/keep.W;applyCam();
  const svg=map.cloneNode(true);
@@ -2239,45 +2678,44 @@ async function makeFrame(){
  const st=document.createElementNS(NS,'style');st.textContent=$('#fonts').textContent+$('#svgcss').textContent+
   '.dgone{display:none}.lbl.coll,.flbl.coll{display:none}.selr{display:none}.tok{transform:none!important}#cam.dim .node:not(.lit){opacity:.22}#cam.dim .edge:not(.lit){opacity:.12}';
  svg.insertBefore(st,svg.firstChild);
- const bg=svg.querySelector('#bgrect');bg.setAttribute('fill',LINE()?'#0c1922':'#0e1422');
+ const bg=svg.querySelector('#bgrect');bg.setAttribute('fill',LN?'#0c1922':'#0e1422');
  const xml=new XMLSerializer().serializeToString(svg);
  const img=new Image();const url=URL.createObjectURL(new Blob([xml],{type:'image/svg+xml'}));
  await new Promise((r,j)=>{img.onload=r;img.onerror=j;img.src=url});
  const c=document.createElement('canvas');c.width=OW;c.height=OH;const x=c.getContext('2d');
  const g=x.createRadialGradient(OW*.5,OH*.45,0,OW*.5,OH*.45,OW*.7);g.addColorStop(0,'#162036');g.addColorStop(.45,'#101726');g.addColorStop(1,'#0a0e16');x.fillStyle=g;x.fillRect(0,0,OW,OH);
- const LN=LINE();
  if(LN){x.lineWidth=1;for(let gx=0;gx<=OW;gx+=40){x.strokeStyle=gx%200?'rgba(120,140,190,.045)':'rgba(120,140,190,.07)';x.beginPath();x.moveTo(gx+.5,0);x.lineTo(gx+.5,OH);x.stroke()}
   for(let gy=0;gy<=OH;gy+=40){x.strokeStyle=gy%200?'rgba(120,140,190,.045)':'rgba(120,140,190,.07)';x.beginPath();x.moveTo(0,gy+.5);x.lineTo(OW,gy+.5);x.stroke()}}
  x.drawImage(img,0,0,OW,OH);URL.revokeObjectURL(url);
  const tg=x.createLinearGradient(0,0,0,230);tg.addColorStop(0,'rgba(10,14,22,.92)');tg.addColorStop(.6,'rgba(10,14,22,.7)');tg.addColorStop(1,'rgba(10,14,22,0)');x.fillStyle=tg;x.fillRect(0,0,OW,220);
  await Promise.all(['800 50px "Inter Display"','500 18px Inter','600 14px Inter','600 12px Inter'].map(f=>document.fonts.load(f,'АБВ abc 203')));
  x.textAlign='left';const cx=OW/2;
- if(D.kicker){x.font='600 13px Inter';const kt=D.kicker.toUpperCase();const sp=2.4;let kw=0;for(const ch of kt)kw+=x.measureText(ch).width+sp;
+ if(data.kicker){x.font='600 13px Inter';const kt=data.kicker.toUpperCase();const sp=2.4;let kw=0;for(const ch of kt)kw+=x.measureText(ch).width+sp;
   let kx=cx-(kw+18)/2;x.save();x.translate(kx+4,44);x.rotate(Math.PI/4);x.fillStyle='#99b5c4';x.fillRect(-3.5,-3.5,7,7);x.restore();kx+=18;x.fillStyle='#9aa4bb';for(const ch of kt){x.fillText(ch,kx,49);kx+=x.measureText(ch).width+sp}}
- x.font='800 50px "Inter Display"';const m=D.title.match(/^(.*? · )(.*)$/)||[0,D.title,''];const w1=x.measureText(m[1]).width,w2=x.measureText(m[2]).width;
+ x.font='800 50px "Inter Display"';const m=data.title.match(/^(.*? · )(.*)$/)||[0,data.title,''];const w1=x.measureText(m[1]).width,w2=x.measureText(m[2]).width;
  let tx=cx-(w1+w2)/2;x.fillStyle='#eef1f8';x.fillText(m[1],tx,104);x.fillStyle='#b2c9d2';x.fillText(m[2],tx+w1,104);
- x.font='500 18px Inter';x.fillStyle='#9aa4bb';x.textAlign='center';x.fillText(D.subtitle||'',cx,136);x.textAlign='left';
+ x.font='500 18px Inter';x.fillStyle='#9aa4bb';x.textAlign='center';x.fillText(data.subtitle||'',cx,136);x.textAlign='left';
  // легенда плашками по центру
- const IT=[];['done','next','wip','after','future'].forEach(s=>{if(ST[s]&&N.some(n=>!n.demo&&!n.hidden&&n.st===s))IT.push([s,ST[s].label])});
+ const IT=[];['done','next','wip','after','future'].forEach(s=>{if(statuses[s]&&nodes.some(n=>!n.demo&&!n.hidden&&n.st===s))IT.push([s,statuses[s].label])});
  x.font='600 14px Inter';const PH=30,gap=12;const ws=IT.map(([s,t])=>x.measureText(t).width+44);let tot=ws.reduce((a,b)=>a+b,0)+gap*(IT.length-1);
- let lx=cx-tot/2;const ly=OH-(LINE()?46:40)-PH;
- IT.forEach(([s,t],i)=>{const w=ws[i];x.beginPath();x.roundRect(lx,ly,w,PH,LINE()?5:PH/2);x.fillStyle='rgba(14,19,31,.85)';x.fill();x.lineWidth=1.3;x.strokeStyle='#354d5b';x.stroke();
-  const ix=lx+17,iy=ly+PH/2;x.strokeStyle=ST[s].color;x.lineWidth=1.7;x.beginPath();
+ let lx=cx-tot/2;const ly=OH-(LN?46:40)-PH;
+ IT.forEach(([s,t],i)=>{const w=ws[i];x.beginPath();x.roundRect(lx,ly,w,PH,LN?5:PH/2);x.fillStyle='rgba(14,19,31,.85)';x.fill();x.lineWidth=1.3;x.strokeStyle='#354d5b';x.stroke();
+  const ix=lx+17,iy=ly+PH/2;x.strokeStyle=statuses[s].color;x.lineWidth=1.7;x.beginPath();
   if(MARKS[s]){
-   x.save();x.translate(ix,iy);x.arc(0,0,9,0,2*Math.PI);x.fillStyle=ST[s].color;x.fill();
+   x.save();x.translate(ix,iy);x.arc(0,0,9,0,2*Math.PI);x.fillStyle=statuses[s].color;x.fill();
    x.strokeStyle='#10182b';x.lineWidth=2.2;x.lineJoin=x.lineCap='round';x.stroke(new Path2D(MARKS[s]));x.restore();
   }
   else{x.setLineDash([2,2.2]);x.arc(ix,iy,5.6,0,7);x.stroke();x.setLineDash([])}
   x.fillStyle='#e3eaf9';x.fillText(t,lx+30,iy+5);lx+=w+gap});
- x.font='500 14px Inter';x.fillStyle='#8a93aa';x.fillText(D.footer||'',60,OH-48);
+ x.font='500 14px Inter';x.fillStyle='#8a93aa';x.fillText(data.footer||'',60,OH-48);
  if(LN){const I=22,c='rgba(140,155,195,.32)';x.strokeStyle=c;x.lineWidth=1;x.strokeRect(I+.5,I+.5,OW-2*I-1,OH-2*I-1);
   x.beginPath();for(let t=I;t<OW-I;t+=40){x.moveTo(t+.5,I);x.lineTo(t+.5,I+8);x.moveTo(t+.5,OH-I);x.lineTo(t+.5,OH-I-8)}for(let t=I;t<OH-I;t+=40){x.moveTo(I,t+.5);x.lineTo(I+8,t+.5);x.moveTo(OW-I,t+.5);x.lineTo(OW-I-8,t+.5)}x.stroke();
-  const r1=((D.title||'').split(' · ')[0]+' · '+(D.footer||'')).toUpperCase(),r2=(D.asof||'').toUpperCase();x.font='600 11px Inter';
+  const r1=((data.title||'').split(' · ')[0]+' · '+(data.footer||'')).toUpperCase(),r2=(data.asof||'').toUpperCase();x.font='600 11px Inter';
   const sp=1.3,tw=t=>{let w=0;for(const ch of t)w+=x.measureText(ch).width+sp;return w},wt=(t,px,py)=>{for(const ch of t){x.fillText(ch,px,py);px+=x.measureText(ch).width+sp}};
   const cw=Math.max(tw(r1),tw(r2))+28,bw=96,bh=31,bx=OW-I-cw-bw,by=OH-I-bh*2;x.strokeStyle='rgba(140,155,195,.35)';x.strokeRect(bx+.5,by+.5,cw+bw,bh*2);x.beginPath();x.moveTo(bx+cw+.5,by);x.lineTo(bx+cw+.5,by+bh*2);x.moveTo(bx,by+bh+.5);x.lineTo(bx+cw+bw,by+bh+.5);x.stroke();
   x.fillStyle='#8d97b0';wt(r1,bx+14,by+20);wt(r2,bx+14,by+bh+20);wt('ЛИСТ',bx+cw+(bw-tw('ЛИСТ'))/2,by+20);wt('01 / 01',bx+cw+(bw-tw('01 / 01'))/2,by+bh+20)}
- else{x.textAlign='right';x.fillText(D.asof||'',OW-60,OH-48);x.textAlign='left'}
- if(showDemo&&N.some(n=>n.demo)){x.textAlign='center';x.font='500 13px Inter';x.fillText('Пунктир — пример наполнения, не план',cx,LINE()?OH-27:OH-18);x.textAlign='left'}
+ else{x.textAlign='right';x.fillText(data.asof||'',OW-60,OH-48);x.textAlign='left'}
+ if(showExample&&nodes.some(n=>n.demo)){x.textAlign='center';x.font='500 13px Inter';x.fillText('Пунктир — пример наполнения, не план',cx,LN?OH-27:OH-18);x.textAlign='left'}
  return c;
 }
 async function exportPNG(){
@@ -2312,6 +2750,7 @@ function intro(){
 
 /* ---------- Запуск ---------- */
 function boot(first){
+ W=innerWidth;H=innerHeight;
  normalize(DATA0);
  document.body.classList.toggle('calm',CALM());LOOKS.forEach(l=>document.body.classList.toggle('look-'+l,l===LOOK));document.body.classList.toggle('look-line',LINE());
  map.toggleAttribute('data-line',LINE());
@@ -2322,8 +2761,8 @@ function boot(first){
  $('#kicker').innerHTML=D.kicker?'<i></i>'+esc(D.kicker):'';
  layout();build();
  toggleDemo(showDemo);$('#toast').classList.remove('on');
- if(!N.some(n=>n.demo)){$('#bDemo').style.display='none';$('#demohint').style.display='none'}
- W=innerWidth;H=innerHeight;
+ const demoDisplay=N.some(n=>n.demo)?'':'none';
+ $('#bDemo').style.display=$('#demohint').style.display=demoDisplay;
  if(first){if(!LINE())grain();return intro()}
  Object.assign(cam,homeView());dirty=true;kick();
 }
@@ -2336,19 +2775,61 @@ function resizeMap(){
  if(D&&LINE()&&!selId&&lod()==='far')flyTo(homeView(),{instant:true});
 }
 addEventListener('resize',()=>{clearTimeout(rsT);rsT=setTimeout(resizeMap,120)});
-let atlasStarted=false;
+let fontsReady=false;
+function stopCamera(){
+ anim=inertia=zoomT=null;
+ if(drag){
+  const id=drag.id;drag=null;
+  if(map.hasPointerCapture(id))map.releasePointerCapture(id);
+ }
+ map.classList.remove('grab');CUR.down=CUR.on=false;$('#cursor').classList.remove('on');
+ kfClear();closeAll();
+}
+function stopWorldActivity(){
+ stopCamera();
+ if(previewOn)restorePreview();
+ else clearPreviewTimers();
+ rememberWorld();saveWorldPrefs();
+}
+function showAtlas(id,nodeId){
+ const target=worlds.get(id)||worlds.get(currentWorldId);
+ if(!D||target!==world){
+  const first=!D;
+  if(D)stopWorldActivity();
+  world=target;DATA0=target.data;
+  selId=hovId=kfId=null;famI=-1;trackerFor=null;
+  closePanel();
+  cameraLayer.classList.remove('dim');
+  showDemo=!Q.has('nodemo')&&!POSTER;demoSeen=false;
+  const opening=boot(first);
+  const pref=preferences(world.id);
+  if(!POSTER&&pref.camera)Object.assign(cam,pref.camera,{k:clamp(pref.camera.k,KMIN,KMAX)});
+  if(!POSTER&&NB[pref.nodeId])select(pref.nodeId,false);
+  Promise.resolve(opening).then(()=>{document.body.dataset.ready='1'});
+ }
+ document.title=D.title;
+ $('#workspace-nav a[href^="#atlas"]').href=worldLink(world.id);
+ $('#world-title').textContent=world.title;
+ $('#world-open').textContent=archived()?'Назад ко всем мирам':'Все миры';
+ $('#world-state').hidden=!archived();
+ $('#world-state').textContent=archived()?'Состояние на '+worldDate(world.capturedAt):'';
+ if(nodeId&&NB[nodeId]&&selId!==nodeId)select(nodeId,true);
+ W=innerWidth;H=innerHeight;invalidateHud();
+}
 function switchView(){
- const design=location.hash==='#zamysel'||(!location.hash&&document.body.dataset.defaultView==='design');
- atlasView.hidden=design;
- designView.hidden=!design;
- document.body.dataset.view=design?'design':'atlas';
- document.querySelectorAll('#workspace-nav a').forEach(a=>{
-  if((a.hash==='#zamysel')===design)a.setAttribute('aria-current','page');
+ const [path,params]=location.hash.slice(1).split('?');
+ const mode=path==='zamysel'||(!path&&document.body.dataset.defaultView==='design')?'design':path==='worlds'?'worlds':'atlas';
+ if(D&&mode==='worlds')stopWorldActivity();
+ else if(D&&mode==='design'&&!atlasView.hidden){stopCamera();rememberWorld();saveWorldPrefs()}
+ atlasView.hidden=mode!=='atlas';
+ worldView.hidden=mode!=='worlds';
+ designView.hidden=mode!=='design';
+ document.body.dataset.view=mode;
+ for(const a of document.querySelectorAll('#workspace-nav a')){
+  if((a.hash==='#zamysel')===(mode==='design'))a.setAttribute('aria-current','page');
   else a.removeAttribute('aria-current');
- });
- if(design){
-  inertia=zoomT=anim=null;
-  closeAll();kfClear();
+ }
+ if(mode==='design'){
   if(!designView.shadowRoot){
    const root=designView.attachShadow({mode:'open'});
    root.append($('#design-template').content.cloneNode(true));
@@ -2358,19 +2839,19 @@ function switchView(){
    source.replaceWith(script);
   }
   document.title='Квартал 01 · Замысел';
- }else if(!atlasStarted){
-  atlasStarted=true;
-  document.fonts.ready.then(()=>{
-   if(atlasView.hidden){atlasStarted=false;return}
-   return boot(true).then(()=>{document.body.dataset.ready='1'});
-  });
- }else if(D){
-  document.title=D.title;
-  if(W!==innerWidth||H!==innerHeight)resizeMap();else invalidateHud();
+ }else if(mode==='worlds'){
+  $('#world-fixture').hidden=catalog.testFixture!==true;
+  document.title='Все миры · Атлас';
+  renderWorlds();
+ }else if(fontsReady){
+  const link=new URLSearchParams(params);
+  showAtlas(link.get('worldId')||currentWorldId,link.get('nodeId'));
  }
+ if(mode!=='worlds'&&$('#world-history').open)$('#world-history').close();
 }
 addEventListener('hashchange',switchView);
 switchView();
+document.fonts.ready.then(()=>{fontsReady=true;if(!atlasView.hidden)switchView()});
 // для тестов
 window.__map={select,hover:id=>{hover(id)},flyTo,homeView,allView,nodeView,runPreview,revertPreview,toggleDemo,openSearch,openJournal,cam,setStatus,kfSet,get NB(){return NB},get lod(){return lodName}};
 })();
