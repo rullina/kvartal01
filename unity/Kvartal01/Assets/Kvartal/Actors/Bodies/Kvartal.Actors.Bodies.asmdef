@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Actors.Bodies",
     "rootNamespace": "Kvartal.Actors.Bodies",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

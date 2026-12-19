@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Drive
 {
@@ -33,8 +34,14 @@ namespace Kvartal.Vehicles.Drive
     /// (7 проб на колесо), подвеска с ограничителем, стабилизатор, сила шины с кругом сцепления.
     /// Шаг <see cref="Step"/> зовут перед физическим шагом движка, как _physics_process в Godot.
     /// </summary>
-    public sealed class Chassis
+    public sealed class Chassis : ISurface
     {
+        public static readonly int CollisionLayer = CollisionLayers.Vehicle;
+        public static readonly int GroundMask = LayerMasks.WorldAndVehicle;
+
+        public string SurfaceMeta => SurfaceKinds.Car;
+        public bool IsVehicle => true;
+
         public readonly DriveSpec Spec;
         public readonly IChassisBody Body;
         public readonly IGroundProbe Ground;

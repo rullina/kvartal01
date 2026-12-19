@@ -11,6 +11,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Contracts/**/*.cs" />
     <Compile Include="../../Assets/Kvartal/Fx/**/*.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>

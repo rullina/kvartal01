@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -349,8 +350,8 @@ namespace Kvartal.Story.Tests
             var shield = new LidShield(lid, sfx, Vec3.Zero);
             int struck = 0;
             shield.Struck += _ => struck++;
-            Assert.False(shield.OnBulletHit(new BulletHit(new Vec3(1, 9, 0))));   // дырку рисует Ballistics
-            Assert.False(shield.OnBulletHit(new BulletHit(new Vec3(1, 9, 0))));
+            Assert.False(shield.BulletHit(new BulletHitInfo { Position = new Vec3(1, 9, 0) }));   // дырку рисует Ballistics
+            Assert.False(shield.BulletHit(new BulletHitInfo { Position = new Vec3(1, 9, 0) }));
             Assert.Equal(2, shield.Hits); Assert.Equal(2, struck); Assert.Equal(2, sfx.Played.Count);
             Assert.Equal(1.6f, shield.Kick, 3);                                    // потолок 1,6
             float maxDev = 0;

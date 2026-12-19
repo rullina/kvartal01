@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Kvartal.Contracts;
 using Xunit;
 
 namespace Kvartal.Crowd.Tests
@@ -59,12 +60,12 @@ namespace Kvartal.Crowd.Tests
             var consts = V.Crowd.GetProperty("consts");
             Assert.Equal(consts.GetProperty("VARIANTS").EnumerateArray().Select(e => e.GetString()).ToArray(), AudienceData.Variants);
             Assert.Equal(consts.GetProperty("YOUNG_ADULTS").EnumerateArray().Select(e => e.GetString()).ToArray(), AudienceData.YoungAdults);
-            Assert.Equal(consts.GetProperty("PACE").GetDouble(), AudienceData.Pace);
-            Assert.Equal(consts.GetProperty("SEAT_TOP").GetDouble(), AudienceData.SeatTop);
-            Assert.Equal(consts.GetProperty("ROOM_GAP").GetDouble(), AudienceData.RoomGap);
-            Assert.Equal(consts.GetProperty("FLOOR_GAP").GetDouble(), AudienceData.FloorGap);
-            Assert.Equal(consts.GetProperty("F1").GetDouble(), AudienceData.Floor1);
-            Assert.Equal(consts.GetProperty("F2").GetDouble(), AudienceData.Floor2);
+            Assert.Equal(AudienceData.Pace, consts.GetProperty("PACE").GetDouble());
+            Assert.Equal(AudienceData.SeatTop, consts.GetProperty("SEAT_TOP").GetDouble());
+            Assert.Equal(AudienceData.RoomGap, consts.GetProperty("ROOM_GAP").GetDouble());
+            Assert.Equal(AudienceData.FloorGap, consts.GetProperty("FLOOR_GAP").GetDouble());
+            Assert.Equal(AudienceData.Floor1, consts.GetProperty("F1").GetDouble());
+            Assert.Equal(AudienceData.Floor2, consts.GetProperty("F2").GetDouble());
             foreach (var kv in consts.GetProperty("DOORS").EnumerateObject())
                 Assert.Equal(kv.Value.GetDouble(), AudienceData.DoorX(kv.Name));
             Assert.Equal(consts.GetProperty("DOORS").EnumerateObject().Select(p => p.Name).ToArray(), AudienceData.DoorCodes.OrderBy(c => Array.IndexOf(new[] { "101", "102", "103", "201", "202", "203", "204", "Учительская" }, c)).ToArray());
@@ -161,7 +162,7 @@ namespace Kvartal.Crowd.Tests
                 RectXZ rect = V.Rect(rooms.GetProperty(room));
                 // у свободной игры модель сидит в Guest, поворот считается так же
                 V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
-                V3[] escape = AudienceData.Escape(room, rect, chair, n);
+                Vec3[] escape = AudienceData.Escape(room, rect, chair, n);
                 var want = p.GetProperty("escape");
                 Assert.Equal(want.GetArrayLength(), escape.Length);
                 for (int i = 0; i < escape.Length; i++)

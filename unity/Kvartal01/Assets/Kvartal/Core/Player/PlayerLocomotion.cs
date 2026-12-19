@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Core.Player
 {
@@ -13,6 +14,14 @@ namespace Kvartal.Core.Player
         public const double AimSpeed = 2.15;
         public const double JumpSpeed = 4.65;
         public const double Gravity = 12.2;
+
+        /// <summary>Слой игрока и маски перемещения из Kvartal.Contracts.Layers.</summary>
+        public const int CollisionLayer = CollisionLayers.Player;
+        public static readonly int MoveMask = LayerMasks.PlayerMove;
+        public static readonly int MoveWithCrowdMask = LayerMasks.PlayerMoveWithCrowd;
+
+        public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+        public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
         private const double CrouchDrop = 0.58;
         private const double ProneDrop = 1.18;
@@ -28,6 +37,7 @@ namespace Kvartal.Core.Player
         public double Prone { get; private set; }
         public bool ProneWanted { get; set; }
         public Vector3 Velocity { get; private set; }
+        public Vec3 VelocityContract => ToContract(Velocity);
 
         /// <summary>Пробные ходы для автоподъёма; null — автоподъём выключен (тесты без геометрии).</summary>
         public IStepProbe StepProbe { get; set; }
@@ -155,6 +165,9 @@ namespace Kvartal.Core.Player
                 }
             }
         }
+
+        /// <summary>Высота глаз с чтением настройки покачивания из ISettingsService (по умолчанию Services.Settings).</summary>
+        public double EyeHeight(ISettingsService settings) => EyeHeight((settings ?? Services.Settings).Bob);
 
         public double EyeHeight(bool bobEnabled)
         {

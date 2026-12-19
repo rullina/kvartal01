@@ -15,6 +15,8 @@ namespace Kvartal.CheckpointPreview
 
         void Start() => MoveTo(CheckpointPreviewSlot.Start, "Старт: станция А");
 
+        internal void GoToStationB() => MoveTo(CheckpointPreviewSlot.Second, "Станция Б");
+
         void MoveTo(PreviewView view, string label)
         {
             transform.SetPositionAndRotation(CoreStateAxes.ToUnity(view.Position),
@@ -59,7 +61,7 @@ namespace Kvartal.CheckpointPreview
             GUILayout.Label("Контрольная точка · пробная сцена");
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Станция А")) MoveTo(CheckpointPreviewSlot.Start, "Станция А");
-            if (GUILayout.Button("Станция Б")) MoveTo(CheckpointPreviewSlot.Second, "Станция Б");
+            if (GUILayout.Button("Станция Б")) GoToStationB();
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Сохранить")) Save(Application.persistentDataPath);

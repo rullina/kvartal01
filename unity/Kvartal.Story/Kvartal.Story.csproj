@@ -8,4 +8,7 @@
     <Nullable>disable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Kvartal.Contracts.csproj" />
+  </ItemGroup>
 </Project>

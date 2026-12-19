@@ -15,7 +15,7 @@
 | Таблица шин, проверка целостности, пути групп, соответствие эффектов Godot → Unity | `BusTable.cs` |
 | Тесты dotnet | `unity/Kvartal01/Tests~/Sound/` |
 
-Сборка `Kvartal.Sound` без UnityEngine (`noEngineReferences`), C# 9. Отдельной сборки `Kvartal.Contracts` в `main` пока нет, поэтому контракт лежит здесь. Когда она появится, `ISfx`, `ISoundHandle`, `ISoundAnchor` и `V3` переедут туда. В `unity/Kvartal.Story/Interfaces.cs` есть более узкий `ISfx` для сюжета: адаптер может реализовать оба.
+Сборка `Kvartal.Sound` без UnityEngine (`noEngineReferences`), C# 9, ссылается на `Kvartal.Contracts`. Общие типы `ISfxService`, `ISoundHandle`, `IPositionSource`, `Vec3` и `SurfaceKinds` берутся из `Kvartal.Contracts`; в `Sfx.cs` оставлено только расширение `ISfxClipBank : ISfxService` (`ClipNames`, `GetClip`).
 
 ## Как перевыгрузить данные из Godot
 

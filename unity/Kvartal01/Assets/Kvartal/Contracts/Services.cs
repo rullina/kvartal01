@@ -16,7 +16,7 @@ namespace Kvartal.Contracts
     /// <summary>
     /// Фасад звука. Godot: scripts/sound/sound.gd (автозагрузка Sfx). Имена клипов и шины как в Godot.
     /// Список реальных вызовов игры лежит в Sound/Data/sfx_usage.json (U-70); модуль Kvartal.Sound
-    /// переключится на этот интерфейс отдельным PR (сейчас у него свой ISfx с теми же вызовами).
+    /// переключён на этот интерфейс (расширение банка клипов ISfxClipBank наследует ISfxService).
     /// </summary>
     public interface ISfxService
     {

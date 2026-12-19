@@ -10,6 +10,7 @@ namespace Kvartal.Actors.Bodies.Tests
             ManagerTests.Run(t);
             PoolTests.Run(t);
             GoreTests.Run(t);
+            ContractTests.Run(t);
             Console.WriteLine("[bodies_cs] failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }

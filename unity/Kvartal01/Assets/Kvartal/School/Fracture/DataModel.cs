@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.School.Fracture
 {
@@ -68,7 +69,7 @@ namespace Kvartal.School.Fracture
     }
 
     [Serializable]
-    public class MaterialDef
+    public class MaterialDef : ISurface
     {
         public string id, name, kind, fracture;
         public double density, max_hp, bullet_scale, fire_scale, min_piece_mass, min_chunk_mass, cell_size;
@@ -77,6 +78,10 @@ namespace Kvartal.School.Fracture
         public string stage_set, damage_table;
         public PhysxDef physx;
         public string source, proposed;
+
+        // Явная реализация ISurface не добавляет публичных свойств и сохраняет совместимость с UnityEngine.JsonUtility.
+        string ISurface.SurfaceMeta => string.IsNullOrEmpty(impact_surface) ? null : impact_surface;
+        bool ISurface.IsVehicle => false;
     }
 
     [Serializable]

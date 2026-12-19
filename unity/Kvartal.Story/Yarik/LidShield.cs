@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Story.Yarik
 {
@@ -8,46 +9,44 @@ namespace Kvartal.Story.Yarik
         float RotationZ { get; set; }
     }
 
-    /// <summary>Информация о попадании (Ballistics.bullet_hit).</summary>
-    public readonly struct BulletHit
-    {
-        public readonly Vec3 Position;
-        public BulletHit(Vec3 position) { Position = position; }
-    }
-
     /// <summary>
     /// Порт scripts/yarik/yarik_lid.gd: крышка люка как щит. Пули вертолёта по ней звенят, крышка вздрагивает.
-    /// Дырку и искры рисует Ballistics (поэтому <see cref="OnBulletHit"/> возвращает false).
+    /// Дырку и искры рисует Ballistics (поэтому <see cref="BulletHit"/> возвращает false).
+    /// Реализует общие контракты <see cref="IBulletTarget"/> и <see cref="ISurface"/> из Kvartal.Contracts.
     /// </summary>
-    public sealed class LidShield
+    public sealed class LidShield : IBulletTarget, ISurface
     {
-        public const string Surface = "metal";
+        public const string Surface = SurfaceKinds.Metal;
 
         readonly ILidPivot _pivot;
-        readonly ISfx _sfx;
+        readonly ISfxService _sfx;
         float _kick;
         float _base;
         Vec3 _fallback;
 
-        public int Hits { get; private set; }
-        public event Action<BulletHit> Struck;
+        public string SurfaceMeta => Surface;
+        public bool IsVehicle => false;
 
-        public LidShield(ILidPivot pivot, ISfx sfx, Vec3 position)
+        public int Hits { get; private set; }
+        public event Action<BulletHitInfo> Struck;
+
+        public LidShield(ILidPivot pivot, ISfxService sfx, Vec3 position)
         {
             _pivot = pivot; _sfx = sfx; _fallback = position;
         }
 
         public float Kick => _kick;
 
-        /// <summary>Попадание пули. false: дырку и искры рисует Ballistics.</summary>
-        public bool OnBulletHit(BulletHit info)
+        /// <summary>Попадание пули (IBulletTarget). false: дырку и искры рисует Ballistics.</summary>
+        public bool BulletHit(BulletHitInfo info)
         {
             if (_pivot == null) return false;
+            var hit = info ?? new BulletHitInfo { Position = _fallback };
             Hits++;
-            Struck?.Invoke(info);
+            Struck?.Invoke(hit);
             if (_kick < 0.001f) _base = _pivot.RotationZ;
             _kick = Math.Min(_kick + 0.9f, 1.6f);
-            _sfx?.Play("metal", -8.0f, info.Position);
+            _sfx?.PlayAt(Surface, hit.Position, -8.0f);
             return false;
         }
 

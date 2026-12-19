@@ -22,6 +22,10 @@ namespace Kvartal.Contracts
         public static readonly Vec3 Back = new Vec3(0f, 0f, 1f);
         public static readonly Vec3 PositiveInfinity = new Vec3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
 
+        /// <summary>Линейная интерполяция (Vector3.lerp в Godot).</summary>
+        public static Vec3 Lerp(Vec3 a, Vec3 b, float t) =>
+            new Vec3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t);
+
         public static Vec3 operator +(Vec3 a, Vec3 b) => new Vec3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
         public static Vec3 operator -(Vec3 a, Vec3 b) => new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
         public static Vec3 operator -(Vec3 a) => new Vec3(-a.X, -a.Y, -a.Z);

@@ -1,7 +1,7 @@
 {
     "name": "Kvartal.Core.Controls.Unity",
     "rootNamespace": "Kvartal.Core.Controls.UnityAdapters",
-    "references": ["Kvartal.Core.State", "Kvartal.Core.Controls", "Unity.InputSystem"],
+    "references": ["Kvartal.Contracts", "Kvartal.Core.State", "Kvartal.Core.Controls", "Unity.InputSystem"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
