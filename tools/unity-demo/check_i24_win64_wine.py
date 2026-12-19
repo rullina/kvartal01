@@ -89,13 +89,46 @@ def tap(route, name):
         route.fresh(2, range_state=False)
 
 
+def panel_bounds(image, color, center_x, expected_top, scale):
+    pixels = image.load()
+    width, height = image.size
+    middle = round(center_x)
+    best = None
+    for row in range(max(0, round(expected_top - 55 * scale)),
+                     min(height, round(expected_top + 115 * scale))):
+        if pixels[middle, row] != color:
+            continue
+        left = right = middle
+        while left > 0 and pixels[left - 1, row] == color:
+            left -= 1
+        while right + 1 < width and pixels[right + 1, row] == color:
+            right += 1
+        if 330 * scale < right - left < 710 * scale and (best is None or right - left > best[1] - best[0]):
+            best = (left, right, row)
+    if best is None:
+        return None
+    left, right, row = best
+    scale = (right - left + 1) / 460
+    probe = round(left + 14 * scale)
+    if pixels[probe, row] != color:
+        return None
+    top = bottom = row
+    while top > 0 and pixels[probe, top - 1] == color:
+        top -= 1
+    while bottom + 1 < height and pixels[probe, bottom + 1] == color:
+        bottom += 1
+    if abs((bottom - top + 1) - 278 * scale) > 5:
+        return None
+    return (left + right) / 2, top, scale
+
+
 def menu_layout(route):
     path = route.args.out / "menu.png"
     deadline = time.monotonic() + 8
     panel = button = None
     while time.monotonic() < deadline:
         route.alive()
-        route.desktop.frame(path)
+        subprocess.run(["import", "-window", "root", str(path)], check=True, timeout=12)
         with Image.open(path) as grab:
             image = grab.convert("RGB")
         width, height = image.size
@@ -103,13 +136,20 @@ def menu_layout(route):
         x, y = width / 2, height / 2 - 139 * scale
         panel = image.getpixel((round(x - 187 * scale), round(y + 39 * scale)))
         button = image.getpixel((round(x - 130 * scale), round(y + 216 * scale)))
-        if max(panel) < 125 and panel[2] > panel[0] + 4 and min(button) > 154:
+        measured = panel_bounds(image, panel, x, y, scale) if max(panel) < 125 and panel[2] > panel[0] + 4 else None
+        if measured:
+            x, y, scale = measured
+            button = image.getpixel((round(x - 130 * scale), round(y + 216 * scale)))
+            if min(button) < 154:
+                continue
             label_pixels = []
             for row in (78, 142):
                 bounds = (round(x - 193 * scale), round(y + (row - 12) * scale),
                           round(x + 182 * scale), round(y + (row + 12) * scale))
                 label_pixels.append(sum(min(color) > 154 for color in image.crop(bounds).getdata()))
-            note(f"menu size={width}x{height} visible_label_pixels={label_pixels}")
+            note(f"menu screen={width}x{height} origin=({x:.1f},{y:.1f}) scale={scale:.3f} "
+                 f"visible_label_pixels={label_pixels}")
+            require(min(label_pixels) > 20, "A settings label is missing from the rendered menu.")
             return x, y, scale
         time.sleep(.2)
     raise CheckError(f"Pause overlay is not visible. Panel pixel={panel}, button pixel={button}")
@@ -118,8 +158,7 @@ def menu_layout(route):
 def click_menu(route, layout, offset_x, offset_y):
     x, y, scale = layout
     route.alive()
-    route.desktop.xdo("mousemove", "--window", route.desktop.window,
-                      round(x + offset_x * scale), round(y + offset_y * scale))
+    route.desktop.xdo("mousemove", round(x + offset_x * scale), round(y + offset_y * scale))
     route.fresh(1, range_state=False)
     route.desktop.button(True)
     try:
