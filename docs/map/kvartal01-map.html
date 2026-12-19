@@ -79,10 +79,10 @@ body:not([data-lod=far]) .pring{visibility:hidden}
 /* В режиме «Линии» карта сохраняет толщину связей и контуров на любом масштабе. */
 #map[data-line] .e,#map[data-line] .ebr,#map[data-line] .face,#map[data-line] .kring,#map[data-line] .selr path{vector-effect:non-scaling-stroke}
 #city-plan,#survey-grid{display:none}
-#map[data-line] #survey-grid{display:inline;opacity:.27}
-#map[data-line] #city-plan{display:inline;opacity:.24}
-#map[data-line] #cam .edge .e{stroke-width:1.3px;stroke:#94a9b8;stroke-opacity:.67;stroke-dasharray:none}
-#map[data-line] #cam .edge.cross .e{stroke-width:2.4px;stroke-opacity:.52;stroke-dasharray:6 5}
+#map[data-line] #survey-grid{display:inline;opacity:.19}
+#map[data-line] #city-plan{display:inline;opacity:.17}
+#map[data-line] #cam .edge .e{stroke-width:1.3px;stroke:#94a9b8;stroke-opacity:.55;stroke-dasharray:none}
+#map[data-line] #cam .edge.cross .e{stroke-width:2.4px;stroke-opacity:.43;stroke-dasharray:6 5}
 #map[data-line] #cam .edge.trunk .e{stroke-width:5px;stroke:var(--link);stroke-opacity:1;stroke-dasharray:none}
 #map[data-line] #cam .edge.focus .e{stroke:var(--link);stroke-opacity:.9}
 #map[data-line] .eglow{vector-effect:non-scaling-stroke;stroke:var(--link);stroke-width:13px;stroke-opacity:.21}
@@ -102,8 +102,9 @@ body:not([data-lod=far]) .pring{visibility:hidden}
 #map[data-line][data-compact] .node.point .flipg{display:none}
 #map[data-line][data-compact] .node.point :is(.dot,.dot-hit){display:inline}
 #map[data-line] :is(.lbl,.flbl) text{stroke-width:3.5px;stroke-linejoin:round}
-#map[data-line] .lt{fill:#c3cfdb;font-weight:500}
+#map[data-line] .lt{fill:#afc0ce;font-weight:500}
 #map[data-line] .lt.big{fill:#c9d3e5;font-weight:600}
+#map[data-line] .lbl.key .lt{fill:#e1eaf2;font-weight:600}
 #map[data-line] .flbl .fn{fill:#eef2f4;font-weight:600}
 #map[data-line] .flbl text.fn,#map[data-line] .flbl text.focus-text{stroke:#0b151d;stroke-width:5px;stroke-linejoin:round}
 #map[data-line] .flbl .score{font-family:Inter,system-ui,sans-serif}
@@ -224,33 +225,37 @@ body.poster #headfade{height:300px}
 #compass svg{width:44px;height:44px;display:block}
 #compass .clab{position:absolute;left:-40px;top:24px;width:80px;text-align:center;font-family:var(--f-mono);font-size:10.5px;color:var(--next);letter-spacing:.08em}
 
-/* Панель узла */
-#panel{width:min(354px,calc(100vw - 24px));display:flex;flex-direction:column;z-index:11;
+/* Карточка узла. Размеры внешнего блока остаются в координатах карты. */
+#panel{width:clamp(390px,calc(288px + 10vw),640px);max-width:calc(100vw - 24px);display:flex;flex-direction:column;z-index:11;
  border-radius:10px;border-color:#405764;box-shadow:0 12px 34px #020a11a6;opacity:0;visibility:hidden;transition:opacity .14s}
 #panel.open{opacity:1;visibility:visible}
+#panel > *{zoom:1.08}
+@media(min-width:1600px) and (min-height:720px){#panel > *{zoom:1.2}}
+@media(min-width:2100px) and (min-height:900px){#panel > *{zoom:1.35}}
+@media(min-width:3000px) and (min-height:1080px){#panel > *{zoom:1.55}}
 #panel::before{content:"";position:absolute;top:var(--anchor);width:12px;height:12px;background:inherit;
  border:solid #405764;border-width:0 0 1px 1px;left:-7px;transform:translateY(-50%) rotate(45deg)}
 #panel[data-side=left]::before{left:auto;right:-7px;transform:translateY(-50%) rotate(225deg)}
-#panel .pin{overflow:auto;padding:0 16px 16px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#47616f transparent;overflow-wrap:anywhere}
-#panel header{overflow-wrap:anywhere;padding:14px 44px 12px 16px;border-bottom:1px solid #2b404e;margin-bottom:12px}
+#panel .pin{overflow:auto;padding:0 20px 20px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#47616f transparent;overflow-wrap:anywhere}
+#panel header{overflow-wrap:anywhere;padding:17px 46px 16px 20px;border-bottom:1px solid #2b404e;margin-bottom:16px}
 #panel .x{position:absolute;right:7px;top:7px;width:32px;height:32px;padding:0;justify-content:center;background:transparent;border-color:transparent;font-size:20px;color:var(--muted)}
 #panel a.btn{background:#172e3e;border-color:#345366;color:#bce4ff;text-decoration:none}
 #panel a.btn:hover{background:#21445b;color:#fff}
-#pShow:not([hidden]){margin-bottom:6px}
+#pShow:not([hidden]){margin:0 8px 8px 0}
 #panel .x:hover{color:white;background:#263c47}
 #pShow[hidden]{display:none}
 .pfam{font-family:var(--f-mono);font-size:10.5px;letter-spacing:.16em;color:var(--muted);display:flex;gap:8px;align-items:center}
 .ptag{border:1px dashed #56607b;color:#9aa3ba;border-radius:5px;padding:1px 6px;font-size:9.5px}
-.phead{display:flex;gap:10px;align-items:center;margin-top:8px}
+.phead{display:flex;gap:12px;align-items:center;margin-top:10px}
 .phead svg{width:42px;height:46px;flex:0 0 auto}
-.phead h2{margin:0;font-size:17px;line-height:1.2;font-weight:700}
+.phead h2{margin:0;font-size:18px;line-height:1.2;font-weight:700}
 .pill{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;padding:3px 9px 3px 7px;border-radius:999px;border:1px solid currentColor;margin-top:6px;line-height:1.2}
 .pill svg{width:12px;height:12px}
-.sec{margin-top:16px}
+.sec{margin-top:19px}
 .sec h3{margin:0 0 7px;font-family:var(--f-mono);font-size:10.5px;letter-spacing:.16em;color:var(--muted);font-weight:600}
 .sec p{margin:0;font-size:14.5px;line-height:1.5;color:#d4d9e6}
 .docs{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.sec p.vn{font-size:13.5px}
+.sec p.vn{font-size:14px}
 .sec p.vn.ok{border-left:3px solid #a894ff;padding-left:10px}
 .sec p.vn.no{border-left:3px solid #ffa040;padding-left:10px}
 .plinks{display:flex;flex-wrap:wrap;gap:8px}
@@ -267,7 +272,7 @@ body.poster #headfade{height:300px}
 .fopt span{font-size:12.5px;color:var(--muted);line-height:1.4}
 .fopt svg{width:22px;height:22px;color:var(--opt)}
 .fili{align-self:center;font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.1em}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 10px 5px 7px;border-radius:9px;background:#151c2b;border:1px solid #2a3450;cursor:pointer}
 .chip:hover{border-color:#4a5677}
 .chip:focus-visible{outline:2px solid var(--next);outline-offset:2px}
@@ -531,7 +536,7 @@ body.look-line #legend .lp{color:#e0edf2!important;border:none;background:none!i
 body.look-line #legend ul{background:#0a151eef;border:1px solid #334751;border-radius:3px;padding:5px}
 body.look-line #legend{bottom:18px}
 body.look-line #legul .lp svg{width:17px;height:17px}
-body.look-line #headfade{background:linear-gradient(#09141d 0%,#09141dd9 50%,transparent)}
+body.look-line #headfade{background:linear-gradient(#09141d 0%,#09141df5 58%,transparent)}
 body.look-line #legend svg{width:18px;height:18px}
 body.look-line[data-lod=far] #mm{display:none}
 #world-nav{position:fixed;z-index:10;left:20px;top:67px;display:flex;align-items:center;gap:8px;color:#b8cad6;font-size:12px}
@@ -1727,19 +1732,18 @@ function drawNode(id){
  tokenInto(E.pop,n,E.R);
  E.g.setAttribute('aria-label',`${n.t}. ${n.resource?'Каталог':n.demo?'Пример, не план':(ST[n.st]||{}).label||''}${isLocked(n)?', ждёт предыдущий шаг':''}`);
 }
+function routePoints(a,b){
+ const dx=b.x-a.x,dy=b.y-a.y,elbow=(Math.abs(dx)-Math.abs(dy))/2;
+ if(elbow<=0||!dy)return [a,b];
+ const offset=Math.sign(dx)*elbow;
+ return [a,{x:a.x+offset,y:a.y},{x:b.x-offset,y:b.y},b];
+}
 function edgePath(a,b,ra,rb){
  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
  // У непрозрачных значков линия уходит под край жетона при любом масштабе.
  const da=LINE()?0:ra+6,db=LINE()?0:rb+8;
  const x1=a.x+ux*da,y1=a.y+uy*da,x2=b.x-ux*db,y2=b.y-uy*db;
- if(LINE()&&onRoute(a,b)){
-  const elbow=(Math.abs(dx)-Math.abs(dy))/2;
-  if(elbow>0&&dy!==0){
-   const start=a.x+Math.sign(dx)*elbow,end=b.x-Math.sign(dx)*elbow;
-   return `M${a.x} ${a.y}H${start}L${end} ${b.y}H${b.x}`;
-  }
-  return `M${a.x} ${a.y}L${b.x} ${b.y}`;
- }
+ if(LINE()&&onRoute(a,b))return 'M'+routePoints(a,b).map(p=>p.x+' '+p.y).join('L');
  const bend=(a.fam!==b.fam?.12:.05)*L;const mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
  return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }
@@ -2029,8 +2033,9 @@ function textWidth(text,size,weight){
 function makeLabel(n){
  const isMain=n.size==='main',prominent=isMain&&!n.demo;
  const size=LINE()?(isMain?14:n.size==='key'?13:12):(isMain?18:n.size==='key'?15:12);
- const weight=LINE()?(prominent?600:500):(prominent?700:n.demo?500:600);
- const g=el('g',{'data-node':n.id,class:'lbl coll'+(n.demo?' demo':'')},$('#Llab'));
+ const key=LINE()&&n.size==='key'&&!n.demo;
+ const weight=LINE()?(prominent||key?600:500):(prominent?700:n.demo?500:600);
+ const g=el('g',{'data-node':n.id,class:'lbl coll'+(n.demo?' demo':key?' key':'')},$('#Llab'));
  const t=el('text',{class:prominent?'lt big':'lt','font-size':size,y:size},g);
  const text=n.short||n.t;
  t.textContent=text;
@@ -2039,7 +2044,7 @@ function makeLabel(n){
 const overlaps=(a,b,gap=0)=>a[0]<b[0]+b[2]+gap&&b[0]<a[0]+a[2]+gap&&
  a[1]<b[1]+b[3]+gap&&b[1]<a[1]+a[3]+gap;
 function labelBox(L,side,x,y,rx,ry){
- const [w,h]=[L.W+6,L.H+4],gap=LINE()&&L.f?4:7;
+ const [w,h]=[L.W+6,L.H+4],gap=LINE()&&L.f?5:10;
  if(side===0)return [x-w/2,y+ry+gap,w,h];
  if(side===1)return [x+rx+gap,y-h/2,w,h];
  if(side===2)return [x-rx-gap-w,y-h/2,w,h];
@@ -2059,6 +2064,17 @@ function showLabel(L,box){
   L.g.setAttribute('transform',`translate(${x} ${y})`);L.x=x;L.y=y;
  }
 }
+// Контур маршрута шире самой линии. Оставляем зазор до текста и на поворотах.
+function crossesRoute([x,y,w,h],segments){
+ const pad=8;
+ return segments.some(([ax,ay,bx,by])=>{
+  if(Math.max(ax,bx)<x-pad||Math.min(ax,bx)>x+w+pad||
+     Math.max(ay,by)<y-pad||Math.min(ay,by)>y+h+pad)return false;
+  // Проверяем проекцию прямоугольника на нормаль к отрезку.
+  const dx=bx-ax,dy=by-ay;
+  return Math.abs((x+w/2-ax)*dy-(y+h/2-ay)*dx)<=Math.abs(dy)*(w/2+pad)+Math.abs(dx)*(h/2+pad);
+ });
+}
 function updateLabels(hud){
  const level=lod();
  if(level!==lodName){lodName=level;document.body.dataset.lod=level}
@@ -2068,6 +2084,12 @@ function updateLabels(hud){
   const token=screenToken(n),{x,y,rx,ry}=token;
   const box=[x-rx,y-ry,rx*2,ry*2];
   if(overlaps(box,view,16)){tokens.set(n.id,token);occupied.push(box)}
+ }
+ const segments=[];
+ if(LINE()&&level!=='far')for(const E of EDGEEL){
+  if(!E.trunk)continue;
+  const points=routePoints(E.a,E.b).map(p=>w2s(p.x,p.y));
+  for(let i=1;i<points.length;i++)segments.push([...points[i-1],...points[i]]);
  }
  const slots=[[],[],[],[]];
  for(const L of Object.values(LBL)){
@@ -2091,13 +2113,19 @@ function updateLabels(hud){
   const above=LINE()&&L.f&&(L.f.y>300||L.f.id==='src');
   const candidates=above?[3,0,1,2,4,5,6,7]:[0,1,2,3,4,5,6,7];
   const sides=L.side==null||L.f?candidates:[L.side,...candidates.filter(side=>side!==L.side)];
-  let box=null;
+  let box=null,fallback=null;
   for(const side of sides){
    const b=labelBox(L,side,x,y,rx,ry);
    if(b[0]<5||b[1]<5||b[0]+b[2]>W-5||b[1]+b[3]>H-5)continue;
-   if(occupied.some(r=>overlaps(r,b,2))||hud.some(r=>overlaps(r,b,5))||placed.some(r=>overlaps(r,b,5)))continue;
-   L.side=side;box=b;placed.push(b);break;
+   if(occupied.some(r=>overlaps(r,b,L.f?2:6))||hud.some(r=>overlaps(r,b,7))||placed.some(r=>overlaps(r,b,L.f?5:11)))continue;
+   if(crossesRoute(b,segments)){
+    if(!fallback&&(L.n?.size!=='task'||L.n.id===selId||L.n.id===kfId))fallback=b;
+    continue;
+   }
+   L.side=side;box=b;break;
   }
+  box=box||fallback;
+  if(box)placed.push(box);
   showLabel(L,box);
  }
 }
@@ -2344,8 +2372,9 @@ function placePanel(n){
  const top=head?head[1]+head[3]+10:margin;
  let bottom=(hud['#legul']?.[1]??H)-margin;
  if(nav&&l+w>nav[0]-8)bottom=Math.min(bottom,nav[1]-8);
- P.style.maxHeight=Math.max(200,Math.min(430,bottom-top))+'px';
- const height=P.offsetHeight,t=Math.round(clamp(py-64,top,Math.max(top,bottom-height)));
+ P.style.maxHeight=Math.max(200,Math.min(900,H*.65,bottom-top))+'px';
+ const height=P.offsetHeight,anchor=P.querySelector('header').getBoundingClientRect().height*.6;
+ const t=Math.round(clamp(py-anchor,top,Math.max(top,bottom-height)));
  P.dataset.side=side;
  P.style.left=l+'px';
  P.style.top=t+'px';
