@@ -176,17 +176,21 @@ namespace Kvartal.DemoReactions
         bool Clear(Vector3 a, Vector3 b) =>
             !Physics.Linecast(a, b, scenery, QueryTriggerInteraction.Ignore);
 
-        // A single, authored flat path in #156. Slow before the cover point and stop at new obstacles.
-        float Move(float dt, Vector3 destination)
+        float Turn(float dt, Vector3 direction)
         {
-            var delta = Vector3.ProjectOnPlane(destination - transform.position, Vector3.up);
-            var heading = delta.sqrMagnitude > .0001f ? Quaternion.LookRotation(delta) : transform.rotation;
+            var heading = Quaternion.LookRotation(direction);
             float old = transform.eulerAngles.y;
             transform.rotation = Quaternion.RotateTowards(transform.rotation, heading, dt * 290);
-            float turn = Mathf.DeltaAngle(old, transform.eulerAngles.y) / dt;
-            if (!GoingToCover) { Speed = 0; return turn; }
+            return Mathf.DeltaAngle(old, transform.eulerAngles.y) / dt;
+        }
+
+        // A single, authored flat path in #156. Slow before the cover point and stop at new obstacles.
+        float MoveToCover(float dt)
+        {
+            var delta = Vector3.ProjectOnPlane(UnityAxes.ToUnity(tactics.Goal) - transform.position, Vector3.up);
             float distance = delta.magnitude;
-            if (distance <= .015f) { tactics.Arrive(); Speed = 0; return turn; }
+            if (distance <= .015f) { tactics.Arrive(); Speed = 0; return 0; }
+            float turn = Turn(dt, delta);
             float desired = Mathf.Min(runSpeed, Mathf.Sqrt(2 * 6 * distance));
             if (Vector3.Dot(transform.forward, delta.normalized) < .92f) desired = 0;
             Speed = Mathf.MoveTowards(Speed, desired, dt * 8);
@@ -231,8 +235,15 @@ namespace Kvartal.DemoReactions
 
             bool suspended = !IsAlive || Body.Down || Body.Rising || Body.Staggered;
             float turn = 0;
-            if (suspended || !Alert) Speed = 0;
-            else turn = Move(dt, GoingToCover ? UnityAxes.ToUnity(tactics.Goal) : lastKnown);
+            if (!suspended && GoingToCover) turn = MoveToCover(dt);
+            else
+            {
+                Speed = 0;
+                // Hold the cover heading until a peek calls for aim. Ignore a target inside the body.
+                var aimDirection = Vector3.ProjectOnPlane(lastKnown - transform.position, Vector3.up);
+                if (!suspended && tactics.Aiming && aimDirection.sqrMagnitude > .24f * .24f)
+                    turn = Turn(dt, aimDirection);
+            }
             if (Body.Down && !fallen)
             {
                 Signal(SwatCue.Fall);
