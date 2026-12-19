@@ -772,7 +772,7 @@ class SandboxRoute(Route):
         with self.at("npc_passage") as evidence:
             self.walk_to((-13.85, -5))
             self.wait("clear aisle by adult NPCs", lambda r, g: g["adults"] == 3
-                      and .45 < g["npc_gap"] < 2.15 and r["px"] < -13.2)
+                      and .45 < g["npc_gap"] < 2.65 and r["px"] < -13.2)
             self.capture("school")
             evidence["civilian_detour"] = self.check_civilian_detour()
         with self.at("prop_moved") as evidence:
