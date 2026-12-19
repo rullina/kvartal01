@@ -666,21 +666,27 @@ class SandboxRoute(Route):
         raise CheckError(f"The school box did not retain a measurable displacement: {self.range}")
 
     def brake(self):
+        self.read()
+        frame = self.route["frame"]
         with self.held("space"):
-            self.fresh(2, range_state=False)
-            return self.wait("car fully stopped", lambda r, g: r["speed"] < .11, 20, record=False)[0]
+            return self.wait("handbrake received and car fully stopped", lambda r, g:
+                             r["frame"] > frame and r["handbrake"] == 1
+                             and r["pedal"] == 0 and r["speed"] < .11, 20, record=False)[0]
 
-    def creep_to(self, z, tolerance=1.05):
-        """Position the Niva with short drives and a full stop between them."""
+    def reverse_to(self, z):
+        """Move south in short bursts, reading the driver's controls back from Unity."""
         for _ in range(24):
             row, _ = self.fresh(range_state=False)
-            require(row["impacts"] == 0, f"Unexpected collision while positioning on the road: {row}")
-            if abs(row["cz"] - z) <= tolerance:
+            require(row["impacts"] == 0 and row["cz"] > -30,
+                    f"Unexpected collision or overshoot while positioning on the road: {row}")
+            if row["cz"] <= z:
                 return row
-            with self.held("s" if row["cz"] > z else "w"):
+            with self.held("s"):
                 self.wait("low-speed road positioning", lambda r, g: r["speed"] > 1.5
-                          or abs(r["cz"] - z) < .35, 12, record=False)
-            self.brake()
+                          and r["pedal"] < 0 and r["handbrake"] == 0 and r["gear"] == -1
+                          and r["cz"] < row["cz"] - .05, 12, record=False)
+            parked = self.brake()
+            self.note("Road positioning stop", route=parked)
         raise CheckError(f"Could not position the Niva at z={z}.")
 
     def hit_barrier(self):
@@ -743,11 +749,11 @@ class SandboxRoute(Route):
                           and distance((r["cx"], r["cz"]), g, ("ex", "ez")) < .9)
             self.capture("cabin")
         with self.at("road"):
-            row = self.creep_to(-20)
+            row = self.reverse_to(-19)
             require(abs(row["cx"]) < 1.3 and row["mode"] == "cabin",
                     f"The car did not reach the light-contact approach cleanly: {row}")
         with self.at("light_contact") as evidence:
-            evidence["approach_start_z"] = self.creep_to(-27.5)["cz"]
+            evidence["approach_start_z"] = self.reverse_to(-25.8)["cz"]
             light = self.hit_barrier()
             evidence["contact"] = light
         with self.at("strong_contact") as evidence:

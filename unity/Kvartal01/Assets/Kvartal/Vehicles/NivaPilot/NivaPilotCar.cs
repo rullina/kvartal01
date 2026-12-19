@@ -43,6 +43,8 @@ namespace Kvartal.Vehicles.Pilot
         internal int DamageImpacts => damage ? damage.Damage?.ImpactCount ?? 0 : 0;
         internal double DamageScore => damage ? damage.Damage?.TotalDamage ?? 0 : 0;
         internal float MeshDent { get; private set; }
+        internal float PedalInput => pedals.y;
+        internal bool HandbrakeInput => brake;
         internal Vector3 TachometerPosition => tachometer.Position;
         internal Vector3 SpeedometerPosition => speedometer.Position;
         internal Vector3 DoorPosition(float side) => transform.TransformPoint(new Vector3(.95f * side, .85f, .05f));
