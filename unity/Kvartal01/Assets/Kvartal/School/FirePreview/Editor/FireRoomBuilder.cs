@@ -36,9 +36,12 @@ namespace Kvartal.School.FirePreview.Editor
         public static void BuildWin64()
         {
             ProjectBootstrap.Apply("urp", false);
+            var args = Environment.GetCommandLineArgs();
+            int revision = Array.IndexOf(args, "-kvFireSource");
+            string source = revision >= 0 && revision + 1 < args.Length ? args[revision + 1] : "local";
             Scene previous = SceneManager.GetActiveScene();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            try { Save(scene); }
+            try { Save(scene, source); }
             finally
             {
                 SceneManager.SetActiveScene(previous);
@@ -57,9 +60,9 @@ namespace Kvartal.School.FirePreview.Editor
                 throw new BuildFailedException("FireRoom Win64: " + report.summary.result);
         }
 
-        static void Save(Scene scene)
+        static void Save(Scene scene, string source = "local")
         {
-            Populate(scene);
+            Populate(scene).buildRevision = source;
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException("Не удалось сохранить сцену " + ScenePath);
@@ -173,7 +176,6 @@ namespace Kvartal.School.FirePreview.Editor
             player.head = new GameObject("Глаза").transform;
             player.head.SetParent(player.transform, false);
             player.head.localPosition = new Vector3(0f, 1.62f, 0f);
-            player.head.localRotation = Quaternion.Euler(0f, -15f, 0f);
             player.cam = new GameObject("Камера").AddComponent<Camera>();
             player.cam.transform.SetParent(player.head, false);
             player.cam.tag = "MainCamera";

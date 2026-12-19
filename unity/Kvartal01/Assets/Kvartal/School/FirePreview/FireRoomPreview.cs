@@ -1,6 +1,8 @@
 using Kvartal.Core.Player.Adapter;
 using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
+#endif
 
 namespace Kvartal.School.FirePreview
 {
@@ -19,6 +21,7 @@ namespace Kvartal.School.FirePreview
         public GameObject pane;
         public Light fireLight;
         public PlayerAdapter player;
+        public string buildRevision = "local";
 
         MaterialPropertyBlock scorch;
         Vector3 spawn;
@@ -27,20 +30,29 @@ namespace Kvartal.School.FirePreview
         void Start()
         {
             spawn = player.transform.position;
+#if ENABLE_INPUT_SYSTEM
             player.InputSource = new PreviewInput();
+#endif
             Restart();
             SetCursor(true);
+            FireRoomPlayerCheck.TryStart(this, spawn);
         }
 
         void Update()
         {
+#if ENABLE_INPUT_SYSTEM
             var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.rKey.wasPressedThisFrame)
-                Restart();
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-                SetCursor(false);
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
-                SetCursor(true);
+            bool restart = keyboard?.rKey.wasPressedThisFrame == true;
+            bool release = keyboard?.escapeKey.wasPressedThisFrame == true;
+            bool capture = Mouse.current?.leftButton.wasPressedThisFrame == true;
+#else
+            bool restart = Input.GetKeyDown(KeyCode.R);
+            bool release = Input.GetKeyDown(KeyCode.Escape);
+            bool capture = Input.GetMouseButtonDown(0);
+#endif
+            if (restart) Restart();
+            if (release) SetCursor(false);
+            if (capture) SetCursor(true);
 
             SetElapsed(elapsed + Time.deltaTime);
         }
@@ -65,7 +77,7 @@ namespace Kvartal.School.FirePreview
             SetElapsed(0f);
             if (!Application.isPlaying) return;
 
-            player.ResetTo(spawn, .26, 0);
+            player.ResetTo(spawn, 0, 0);
             floor.Play(false);
             wall.Play(false);
             ceiling.Play(false);
@@ -117,6 +129,7 @@ namespace Kvartal.School.FirePreview
             emission.rateOverTime = rate;
         }
 
+#if ENABLE_INPUT_SYSTEM
         sealed class PreviewInput : IPlayerInputSource
         {
             public bool Forward => Keyboard.current?.wKey.isPressed == true;
@@ -140,5 +153,6 @@ namespace Kvartal.School.FirePreview
                 y = -delta.y;
             }
         }
+#endif
     }
 }
