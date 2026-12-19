@@ -30,7 +30,12 @@
 *.app
 crashlytics-build.properties
 /Assets/AssetStoreTools*
+# RayFire 2 импортируется из пакета владельца и хранится локально.
+/Assets/RayFire/
+/Assets/RayFire.meta
 sysinfo.txt
 # Packages/packages-lock.json нужен: фиксирует версии. Его коммитит первый запуск на ПК.
 /Assets/Kvartal/Bench/Generated/
 /Assets/Kvartal/Bench/Generated.meta
+/Assets/Kvartal/Vehicles/NivaPilot/Generated/
+/Assets/Kvartal/Vehicles/NivaPilot/Generated.meta

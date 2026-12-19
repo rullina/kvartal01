@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using Kvartal.Contracts;
+using Kvartal.Vehicles.Drive;
+using Kvartal.Vehicles.Niva;
+using Kvartal.Vehicles.Niva.UnityAdapters;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Mathf = UnityEngine.Mathf;
+using NumQuaternion = System.Numerics.Quaternion;
+using NumVector = System.Numerics.Vector3;
+
+namespace Kvartal.Vehicles.Pilot
+{
+    [RequireComponent(typeof(Rigidbody))]
+    public sealed class NivaPilotCar : MonoBehaviour
+    {
+        public static readonly int RoadMask = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
+
+        // Порядок ступиц тот же, что в Chassis: ЛП, ЛЗ, ПП, ПЗ.
+        static readonly string[] WheelNames = { "WheelFL", "WheelRL", "WheelFR", "WheelRR" };
+
+        [SerializeField] Transform model;
+        [SerializeField] UnityNivaDamageBehaviour damage;
+        [SerializeField] Material glassOriginal, glassCracked, glassLaminated;
+
+        readonly Transform[] wheels = new Transform[4];
+        readonly Vector3[] hubs = new Vector3[4];
+        readonly Quaternion[] wheelRest = new Quaternion[4];
+        readonly List<Mesh> damagedMeshes = new List<Mesh>();
+        Chassis chassis;
+        Rigidbody body;
+        Pivot steering, tachometer, speedometer;
+        Vector2 pedals;
+        bool brake;
+
+        public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
+        public int Gear => chassis?.Gear ?? 0;
+        public int Contacts => chassis.Contacts;
+        public Vector3 DriverDoor => DoorPosition(-1f);
+        internal Vector3 TachometerPosition => tachometer.Position;
+        internal Vector3 SpeedometerPosition => speedometer.Position;
+        internal Vector3 DoorPosition(float side) => transform.TransformPoint(new Vector3(.95f * side, .85f, .05f));
+
+        public void SetModel(Transform importedModel) => model = importedModel;
+        public void EnableDamage(Material original = null, Material cracked = null, Material laminated = null)
+        {
+            damage = gameObject.AddComponent<UnityNivaDamageBehaviour>();
+            glassOriginal = original;
+            glassCracked = cracked;
+            glassLaminated = laminated;
+        }
+
+        void Awake()
+        {
+            body = GetComponent<Rigidbody>();
+            var spec = DriveSpec.Niva();
+            body.mass = (float)spec.Kg;
+            body.centerOfMass = NivaAxes.ToUnity(spec.Com);
+            chassis = new Chassis(spec, new PhysXBody(body), new RoadProbe(gameObject.scene.GetPhysicsScene()));
+
+            var nodes = model.GetComponentsInChildren<Transform>(true);
+            Transform Part(string name) => Array.Find(nodes, node => node.name == name)
+                ?? throw new InvalidOperationException($"Niva GLB: отсутствует узел {name}.");
+
+            for (int index = 0; index < wheels.Length; index++)
+            {
+                Transform wheel = Part(WheelNames[index]);
+                wheel.SetParent(transform, true);
+                wheels[index] = wheel;
+                hubs[index] = wheel.localPosition;
+                wheelRest[index] = wheel.localRotation;
+            }
+
+            // Оси ротации из cabin.gd преобразованы как псевдовекторы при отражении Z.
+            steering = new Pivot(Part("SteeringWheel"), transform, new Vector3(0f, -.573f, .819f));
+            tachometer = new Pivot(Part("GaugeNeedle1"), transform, new Vector3(0f, -.342f, .940f));
+            speedometer = new Pivot(Part("GaugeNeedle2"), transform, new Vector3(0f, -.342f, .940f));
+            if (damage) BindDamage(nodes);
+        }
+
+        void BindDamage(Transform[] nodes)
+        {
+            var parts = new Dictionary<string, Transform>(StringComparer.Ordinal);
+            foreach (Transform node in nodes) parts.TryAdd(node.name, node);
+            damage.shellTransform = transform;
+            damage.chassisBody = body;
+
+            var rig = UnityNivaRigHelper.AutoBindFromMap(parts, damage.ShellGlobal, WritableSurface,
+                glassOriginal: glassOriginal, glassCracked: glassCracked, glassLaminated: glassLaminated);
+            foreach (PanelSetup panel in rig.Panels)
+            {
+                if (panel.Name.EndsWith("Bumper", StringComparison.Ordinal)) continue;
+                var part = parts[panel.Name];
+                Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                Material[] materials = part.GetComponent<MeshRenderer>().sharedMaterials;
+                PanelSurface surface = panel.Surfaces[0];
+                // glTFast stores several material slots in one mesh. Deform its metal
+                // vertices while keeping glass and the interior on the original shape.
+                var weights = new float[mesh.vertexCount];
+                Xf toShell = damage.ShellGlobal.AffineInverse() * panel.Part.GlobalTransform;
+                for (int submesh = 0; submesh < mesh.subMeshCount; ++submesh)
+                {
+                    Material material = materials[submesh];
+                    if (!material) continue;
+                    bool shell = material.name == "niva_bodyshell";
+                    bool nose = panel.Name == "ShellFrame" &&
+                        (material.name == "niva_accessories" || material.name == "niva_chassis");
+                    if (!shell && !nose) continue;
+                    foreach (int vertex in mesh.GetIndices(submesh))
+                    {
+                        float z = toShell.Xform(surface.Rest[vertex]).Z;
+                        float weight = shell ? 1f : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(
+                            (float)NivaDamage.FrontDentFullZ, (float)NivaDamage.FrontDentEndZ, z));
+                        weights[vertex] = Mathf.Max(weights[vertex], weight);
+                    }
+                }
+                surface.FrontWeights = weights;
+            }
+            if (rig.Panels.Count != NivaDamage.DeformableNames.Length)
+                throw new InvalidOperationException("Niva GLB: отсутствуют доступные для деформации панели.");
+
+            damage.Bind(rig);
+            damage.OnDebrisSpawned += (partName, debris) =>
+            {
+                if (!parts.TryGetValue(partName, out Transform part) ||
+                    !part.TryGetComponent(out MeshFilter filter) ||
+                    !part.TryGetComponent(out MeshRenderer renderer)) return;
+                debris.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                debris.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
+            };
+        }
+
+        (int Index, string MaterialName, Mesh Mesh)[] WritableSurface(string name, Transform part)
+        {
+            if (!part.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable)
+                throw new InvalidOperationException($"Niva GLB: нет читаемой сетки панели {name}.");
+            Mesh mesh = filter.mesh;
+            mesh.MarkDynamic();
+            damagedMeshes.Add(mesh);
+            return new[] { (0, "niva_bodyshell", mesh) };
+        }
+
+        void OnCollisionEnter(Collision collision)
+        {
+            if (!damage || damage.Damage == null || collision.contactCount == 0) return;
+            Vector3 impulse = collision.impulse;
+            if (impulse.magnitude < body.mass * NivaDamage.DentStart) return;
+            Vector3 direction = impulse.normalized;
+            ContactPoint impact = collision.GetContact(0);
+            for (int i = 1; i < collision.contactCount; ++i)
+            {
+                ContactPoint contact = collision.GetContact(i);
+                if (Vector3.Dot(contact.normal, direction) > Vector3.Dot(impact.normal, direction))
+                    impact = contact;
+            }
+            float sliding = Vector3.ProjectOnPlane(collision.relativeVelocity, impact.normal).magnitude;
+            damage.ApplyImpactUnity(impact.point, impact.normal, impulse.magnitude, sliding);
+        }
+
+        void OnDestroy()
+        {
+            foreach (Mesh mesh in damagedMeshes) Destroy(mesh);
+        }
+
+        public void SetDriver(bool seated)
+        {
+            SetControls(Vector2.zero, false);
+            chassis.ChangeMode(seated ? DriveMode.Driver : DriveMode.Park);
+        }
+
+        public void SetControls(Vector2 movement, bool handbrake)
+        {
+            pedals = movement;
+            brake = handbrake;
+        }
+
+        void FixedUpdate()
+        {
+            Vector2 input = brake ? new Vector2(pedals.x, 0f) : pedals;
+            chassis.Command(Mathf.Max(input.y, 0f), Mathf.Max(-input.y, 0f), input.x, brake);
+            chassis.Step(Time.fixedDeltaTime);
+        }
+
+        void LateUpdate()
+        {
+            for (int index = 0; index < wheels.Length; index++)
+            {
+                Wheel state = chassis.Wheels[index];
+                Transform wheel = wheels[index];
+                wheel.localPosition = hubs[index] + Vector3.up * (float)state.Travel;
+                Quaternion turn = Quaternion.AngleAxis(-(float)state.Angle * Mathf.Rad2Deg, Vector3.up);
+                Quaternion roll = Quaternion.AngleAxis(-(float)state.Spin * Mathf.Rad2Deg, Vector3.right);
+                wheel.localRotation = turn * roll * wheelRest[index];
+            }
+
+            steering.Turn((float)chassis.Steer * 9.2f);
+            tachometer.Turn(GaugeAngle((float)chassis.Rpm / 6000f));
+            speedometer.Turn(GaugeAngle(Speed * 3.6f / 180f));
+        }
+
+        // Audiovisual telemetry after the physics step; never reads controls a second time.
+        internal bool AudioDriveReady => isActiveAndEnabled && chassis != null;
+        internal float AudioBrake
+        {
+            get
+            {
+                if (!AudioDriveReady || chassis.Mode != DriveMode.Driver) return 0f;
+                if (chassis.Hand)
+                    foreach (Wheel wheel in chassis.Wheels)
+                        if (wheel.Touching && wheel.Hub.Z >= 0f) return 1f;
+                return (float)chassis.Brake;
+            }
+        }
+
+        static float GaugeAngle(float ratio) => Mathf.Lerp(2.18f, -2.18f, Mathf.Clamp01(ratio));
+
+        readonly struct Pivot
+        {
+            readonly Transform part;
+            readonly Vector3 axis;
+            readonly Quaternion rest;
+
+            public Vector3 Position => part.position;
+
+            public Pivot(Transform part, Transform car, Vector3 carAxis)
+            {
+                this.part = part;
+                axis = part.InverseTransformDirection(car.TransformDirection(carAxis)).normalized;
+                rest = part.localRotation;
+            }
+
+            public void Turn(float radians) => part.localRotation = rest * Quaternion.AngleAxis(radians * Mathf.Rad2Deg, axis);
+        }
+
+        sealed class PhysXBody : IChassisBody
+        {
+            readonly Rigidbody body;
+
+            public PhysXBody(Rigidbody body) => this.body = body;
+
+            public double Mass => body.mass;
+            public NumVector Position => NivaAxes.ToGodot(body.position);
+            public NumQuaternion Rotation
+            {
+                get
+                {
+                    Quaternion q = body.rotation;
+                    return new NumQuaternion(-q.x, -q.y, q.z, q.w);
+                }
+            }
+
+            public NumVector LinearVelocity
+            {
+                get => NivaAxes.ToGodot(body.linearVelocity);
+                set => body.linearVelocity = NivaAxes.ToUnity(value);
+            }
+
+            public NumVector AngularVelocity
+            {
+                get => new NumVector(-body.angularVelocity.x, -body.angularVelocity.y, body.angularVelocity.z);
+                set => body.angularVelocity = new Vector3(-value.X, -value.Y, value.Z);
+            }
+
+            public bool Sleeping
+            {
+                get => body.IsSleeping();
+                set
+                {
+                    if (value) body.Sleep();
+                    else body.WakeUp();
+                }
+            }
+
+            public bool Frozen
+            {
+                get => body.isKinematic;
+                set
+                {
+                    if (value == body.isKinematic) return;
+                    if (value)
+                    {
+                        body.linearVelocity = Vector3.zero;
+                        body.angularVelocity = Vector3.zero;
+                    }
+                    body.isKinematic = value;
+                }
+            }
+
+            public void ApplyForce(NumVector force, NumVector offset) =>
+                body.AddForceAtPosition(NivaAxes.ToUnity(force), body.position + NivaAxes.ToUnity(offset));
+
+            public void ApplyCentralForce(NumVector force) => body.AddForce(NivaAxes.ToUnity(force));
+        }
+
+        sealed class RoadProbe : IGroundProbe
+        {
+            readonly PhysicsScene scene;
+
+            public RoadProbe(PhysicsScene scene) => this.scene = scene;
+
+            public bool Raycast(NumVector from, NumVector to, out GroundRayHit hit)
+            {
+                Vector3 start = NivaAxes.ToUnity(from);
+                Vector3 segment = NivaAxes.ToUnity(to) - start;
+                if (scene.Raycast(start, segment.normalized, out RaycastHit result, segment.magnitude,
+                    RoadMask, QueryTriggerInteraction.Ignore))
+                {
+                    hit = new GroundRayHit { Position = NivaAxes.ToGodot(result.point), Normal = NivaAxes.ToGodot(result.normal) };
+                    return true;
+                }
+                hit = default;
+                return false;
+            }
+
+            public int Surface(NumVector point) => 0; // Сухой полигон.
+        }
+    }
+}

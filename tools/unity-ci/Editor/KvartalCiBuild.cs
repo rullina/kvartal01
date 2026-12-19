@@ -11,12 +11,19 @@ namespace Kvartal.Ci
 {
     public static class CiBuild
     {
+        // For projects without tests or build scenes, reaching this method proves import and compilation.
+        public static void Import()
+        {
+            Debug.Log("KVARTAL-CI: import OK");
+            EditorApplication.Exit(0);
+        }
+
         public static void BuildWin64()
         {
             try
             {
                 var args = Environment.GetCommandLineArgs();
-                string outDir = Arg(args, "-kvOut") ?? "Build/Win64";
+                string outDir = Arg(args, "-kvOut") ?? Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Build", "Win64"));
                 string name = Arg(args, "-kvName") ?? "Kvartal01";
                 var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
                 if (scenes.Length == 0)

@@ -70,4 +70,5 @@ foreach (var provider in providers)
     Require(!provider.TryCreate(profile, out var instance) && instance == null, $"Результат заглушки {provider.Backend}");
 }
 
-Console.WriteLine("Штора 203 совпадает с выгрузкой Godot. Три заглушки прошли проверку контракта.");
+int contractChecks = ContractTests.Run(profile);
+Console.WriteLine($"Штора 203 совпадает с выгрузкой Godot. Три заглушки и контрактные проверки (checks={contractChecks}) пройдены.");

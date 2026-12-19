@@ -1,0 +1,503 @@
+"use strict";
+const {chromium}=require("playwright");
+const fs=require("fs"),path=require("path"),assert=require("node:assert/strict");
+const {pathToFileURL}=require("url");
+const out=process.argv[2]||"/tmp/atlas-preview";fs.mkdirSync(out,{recursive:true});
+const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
+const catalogue=JSON.parse(fs.readFileSync(path.resolve(__dirname,"ideas.json"),"utf8"));
+const desktop=[[1024,768],[1280,720],[1440,900],[1920,1080]];
+const camera=page=>page.evaluate(()=>({...window.__map.cam}));
+const nextFrame=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+async function aim(page,{id,x,y,k}){
+ await page.evaluate(({id,x,y,k})=>{
+  const atlas=window.__map,n=atlas.NB[id];
+  atlas.flyTo(n?{x:n.x-(x-innerWidth/2)/k,y:n.y-(y-innerHeight/2)/k,k}:{x,y,k},{instant:true});
+ },{id,x,y,k});
+ await nextFrame(page);
+}
+async function centre(page,id,selector=".face"){
+ const box=await page.locator(`#Lnode [data-id="${id}"] ${selector}`).first().boundingBox();
+ assert(box,`visible marker ${id}`);
+ return [box.x+box.width/2,box.y+box.height/2];
+}
+async function checkHover(page,id,x,y){
+ await page.mouse.move(x,y);
+ const tip=await page.evaluate(()=>{
+  const tip=document.querySelector("#tip"),r=tip.getBoundingClientRect(),atlas=window.__map;
+  const marker=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return {id:tip.dataset.id,title:tip.querySelector("b").textContent,
+   expected:atlas.NB[tip.dataset.id]?.t,
+   shown:tip.classList.contains("on")&&getComputedStyle(tip).visibility==="visible",
+   inFrame:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,
+   capturesPointer:marker===tip};
+ });
+ assert.equal(tip.id,id,`hovered ${id}`);
+ assert(tip.title&&tip.title===tip.expected&&tip.shown&&tip.inFrame&&!tip.capturesPointer,`full tooltip for ${id}`);
+ const box=await page.locator("#tip").boundingBox();
+ assert(x<box.x||x>box.x+box.width||y<box.y||y>box.y+box.height,`tooltip leaves ${id} exposed`);
+}
+async function layoutCollisions(duration=0){
+ const overlaps=[],until=performance.now()+duration;
+ const collides=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
+ do{
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const labels=[...document.querySelectorAll("#Llab g:not(.coll)")].map(e=>[e.textContent,e.getBoundingClientRect()]);
+  const icons=[...document.querySelectorAll("#Lnode .node:not(.dgone) .tok")].map(e=>[e.closest(".node").dataset.id,e.getBoundingClientRect()]);
+  overlaps.push(...labels.flatMap(([label,rect],i)=>
+   [...labels.slice(i+1),...icons].filter(([,other])=>collides(rect,other)).map(([name])=>[label,name])));
+ }while(performance.now()<until);
+ return overlaps;
+}
+async function checkDots(page,panel=false){
+ const points=await page.evaluate(()=>[...document.querySelectorAll("#Lnode .node.point:not(.dgone) .dot")].flatMap(dot=>{
+  const {left,top,width,height}=dot.getBoundingClientRect(),x=left+width/2,y=top+height/2;
+  const accessible=document.querySelector("#map").contains(document.elementFromPoint(x,y));
+  return width?[[dot.closest(".node").dataset.id,x,y,accessible]]:[];
+ }));
+ const dots=points.filter(([, , , accessible])=>accessible);
+ assert(dots.length>0,"the map has accessible points");
+ if(!panel)assert.equal(dots.length,points.length,"all point centres are accessible");
+ for(const [id,x,y] of dots)await checkHover(page,id,x,y);
+ return dots.length;
+}
+async function checkStaticCamera(page,action){
+ const before=await camera(page);
+ const samples=page.evaluate(()=>new Promise(resolve=>{
+  const frames=[],until=performance.now()+810;
+  function sample(t){
+   frames.push({...window.__map.cam});
+   if(t<until)requestAnimationFrame(sample);
+   else resolve(frames);
+  }
+  requestAnimationFrame(sample);
+ }));
+ await action();
+ for(const frame of await samples)assert.deepEqual(frame,before,"selection leaves every camera frame unchanged");
+ assert.deepEqual(await camera(page),before);
+}
+async function checkWeights(page){
+ const sizes=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll("#Lnode .node:not(.point) .face")].flatMap(face=>{
+  const n=window.__map.NB[face.closest(".node").dataset.id];
+  return face===face.parentElement.querySelector(".face")&&!n.demo&&n.size!=="task"?[[n.fam,Math.round(face.getBoundingClientRect().width)]]:[];
+ })));
+ const edges=()=>page.evaluate(()=>{
+  const data=JSON.parse(document.querySelector("#map-data").textContent);
+  const widths={};
+  for(const e of document.querySelectorAll("#Ledge .edge .e")){
+   const type=e.parentElement.classList.contains("trunk")?"trunk":e.parentElement.classList.contains("cross")?"cross":"local";
+   const s=getComputedStyle(e);
+   (widths[type]??=[]).push([s.strokeWidth,s.vectorEffect]);
+  }
+  return {widths,route:data.route,colors:[...document.querySelectorAll("#Ledge .trunk .e")].map(e=>getComputedStyle(e).stroke)};
+ });
+ const expected={};
+ for(const [width,ids] of [[86,["src","rub"]],[64,["gem","k203","fnd","world","core","dest","demo"]],
+  [46,["light","wpn","act","ideas","snd","phys","tech","story","hz"]]]){
+  for(const id of ids)expected[id]=width;
+ }
+ const measured=await sizes();
+ assert.equal(Object.keys(measured).length,18);
+ for(const [id,width] of Object.entries(expected))assert(Math.abs(measured[id]-width)<=2,`${id} diameter ≈ ${width} px, saw ${measured[id]}`);
+ const before=await edges();
+ assert.equal(before.widths.trunk.length,before.route.length-1);
+ for(const [type,width] of [["trunk","5px"],["cross","2.4px"],["local","1.3px"]]){
+  assert(before.widths[type].length>0);
+  for(const entry of before.widths[type])assert.deepEqual(entry,[width,"non-scaling-stroke"]);
+ }
+ const [x,y]=await centre(page,"demo-f2",".dot");
+ await checkHover(page,"demo-f2",x,y);
+ const tip=page.locator("#tip"),position=await tip.boundingBox();
+ await checkHover(page,"demo-f2",x+10,y);
+ assert.deepEqual(await tip.boundingBox(),position,"moving inside a hit zone keeps the tooltip still");
+ assert.deepEqual(await edges(),before,"hover preserves edge hierarchy and route colors");
+ const original=await page.evaluate(()=>{
+  const atlas=window.__map,st=atlas.NB["w-imp"].st;
+  atlas.setStatus("w-imp",st==="done"?"after":"done",false);
+  return st;
+ });
+ await nextFrame(page);
+ assert.deepEqual(await sizes(),measured,"status changes preserve direction sizes");
+ await page.evaluate(st=>window.__map.setStatus("w-imp",st,false),original);
+}
+async function checkAtlasInput(page){
+ const tip=page.locator("#tip");
+ const panel=page.locator("#panel");
+ const height=page.viewportSize().height,width=page.viewportSize().width;
+ await aim(page,{x:435,y:-95,k:.33});
+ await checkWeights(page);
+ await page.evaluate(()=>window.__map.flyTo(window.__map.homeView(),{instant:true}));
+ await nextFrame(page);
+ const dots=await checkDots(page);
+ const id="godot",[x,y]=await centre(page,id);
+ await checkStaticCamera(page,()=>page.mouse.click(x,y));
+ assert.equal(await panel.locator("h2").textContent(),await page.evaluate(id=>window.__map.NB[id].t,id));
+ const accessible=await checkDots(page,true);
+ await page.keyboard.press("Escape");
+ assert.equal(await panel.getAttribute("aria-hidden"),"true");
+ for(const k of [null,1.05]){
+  for(const id of ["godot","c-pc","rubezh","hz-m0"]){
+   if(k)await aim(page,{id,x:width-200,y:height/2,k});
+   const [x,y]=await centre(page,id,!k&&id==="c-pc"?".dot":".face");
+   await checkStaticCamera(page,()=>page.mouse.click(x,y));
+   assert.equal(await panel.locator("h2").textContent(),await page.evaluate(id=>window.__map.NB[id].t,id));
+   const p=await panel.boundingBox();
+   assert(x<p.x||x>p.x+p.width||y<p.y||y>p.y+p.height,`panel keeps ${id} visible at ${k||"overview"}`);
+   if(k)assert.equal(await panel.getAttribute("data-side"),"left");
+   await page.keyboard.press("Escape");
+  }
+ }
+ await aim(page,{id:"c-pc",x:width/2,y:height/2,k:1.05});
+ await page.locator('#Lnode [data-id="c-pc"]').focus();
+ assert.equal(await tip.getAttribute("data-id"),"c-pc","keyboard focus has a tooltip");
+ for(const key of ["Enter","Space"]){
+  await checkStaticCamera(page,()=>page.keyboard.press(key));
+  assert.equal(await panel.locator("h2").textContent(),"Сборка на ПК");
+  await page.keyboard.press("Escape");
+ }
+ await checkHover(page,"c-pc",width/2,height/2);
+ const scale=(await camera(page)).k;
+ await page.mouse.wheel(0,115);
+ await page.waitForFunction(k=>window.__map.cam.k<k-.1,scale);
+ await page.waitForFunction(()=>document.querySelector("#tip").dataset.id==="c-pc");
+ await page.locator("#bSearch").click();
+ assert.equal(await tip.getAttribute("data-id"),null,"opening a modal clears the tooltip");
+ await page.locator("#sinp").fill("горизонт");
+ await page.locator("#sres .sitem").first().click();
+ await page.waitForFunction(k=>window.__map.cam.k>k+.1,(await camera(page)).k);
+ assert.match(await panel.locator("h2").textContent(),/М0/);
+ await page.keyboard.press("Escape");
+ await aim(page,{x:175,y:-125,k:.88});
+ const foot=await page.locator("#foot").boundingBox();
+ const compass=await page.locator("#compass.on #clab").boundingBox();
+ assert(compass&&foot&&compass.y+compass.height<foot.y,"compass clears the footer when zoomed in");
+ await page.locator("#compass.on #cbtn").click();
+ assert.equal(await panel.locator("h2").textContent(),"Замысел","compass opens the next step");
+ console.log(`Mouse tooltips: ${dots}/${dots} on the map, ${accessible}/${accessible} on accessible points with a panel`);
+}
+async function checkMotion(page){
+ for(const motion of ["no-preference","reduce"]){
+  await page.emulateMedia({reducedMotion:motion});
+  await page.goto(local("kvartal01-map.html")+"?nointro");
+  await page.waitForSelector('body[data-ready="1"]');
+  for(const k of [.30,.46,.88,1.65]){
+   await aim(page,{x:470,y:-270,k});
+   await page.mouse.move(625,390);
+   const before=await camera(page);
+   for(const gesture of ["wheel","pan"]){
+    const frames=page.evaluate(layoutCollisions,450);
+    if(gesture==="wheel")await page.mouse.wheel(0,120);
+    else{
+     await page.mouse.down();
+     await page.mouse.move(690,410,{steps:6});
+     await page.mouse.up();
+    }
+    assert.deepEqual(await frames,[],`${gesture} keeps labels clear at ${k} (${motion})`);
+    const after=await camera(page);
+    assert(gesture==="wheel"?after.k<before.k:after.x<before.x,`${gesture} moves the camera at ${k}`);
+   }
+  }
+ }
+}
+async function checkOverview(page){
+ await page.waitForFunction(()=>window.__map.lod==="far");
+ const result=await page.evaluate(()=>{
+  const {NB}=window.__map;
+  const labels=[...document.querySelectorAll("#Llab .flbl:not(.coll)")];
+  const hubs=Object.values(NB).filter(n=>n.size!=="task"&&!n.demo);
+  const route=document.querySelector("#Ledge .trunk .e");
+  const branch=document.querySelector("#Ledge .edge:not(.trunk):not(.focus) .e");
+  const glyphs=["w-exp","t-key","a-bodies","s-arch"].map(id=>
+   document.querySelector(`#Lnode [data-id="${id}"] .tok use`).getAttribute("href"));
+  return {
+   rings:hubs.map(hub=>{
+    const face=document.querySelector(`#Lnode [data-id="${hub.id}"] .flipg`);
+    const tasks=Object.values(NB).filter(n=>n.fam===hub.fam&&n.st!=="fork");
+    const score=labels.find(label=>label.dataset.family===hub.fam)?.querySelector(".score").textContent;
+    return {id:hub.id,score,states:[...face.querySelectorAll(".segment")].map(e=>e.dataset.state),
+     expected:tasks.map(n=>n.st),done:face.dataset.progress==="done"};
+   }),
+   labels:labels.length,hubs:hubs.length,distinct:new Set(glyphs).size,
+   primary:document.querySelector("#Llab .primary:not(.coll) .focus-text")?.textContent,
+   routeWidth:parseFloat(getComputedStyle(route).strokeWidth),
+   branchWidth:parseFloat(getComputedStyle(branch).strokeWidth)
+  };
+ });
+ assert.equal(result.labels,result.hubs,"all directions have a short label");
+ for(const ring of result.rings){
+  const count=ring.expected.filter(st=>st==="done").length;
+  assert.equal(ring.score,count+"/"+ring.expected.length,"only verified tasks count for "+ring.id);
+  assert.deepEqual(ring.states,ring.expected,"one segment per task in "+ring.id);
+  assert.equal(ring.done,ring.expected.every(st=>st==="done"),"completion mark for "+ring.id);
+ }
+ assert.equal(result.distinct,4,"world, vehicles, characters and sound have distinct silhouettes");
+ assert.match(result.primary,/следующий шаг/i);
+ assert(result.routeWidth>result.branchWidth,"the main route stands out");
+}
+(async()=>{
+ const options={headless:true,args:["--allow-file-access-from-files"]};
+ if(process.env.CHROME_BIN){options.executablePath=process.env.CHROME_BIN}
+ const b=await chromium.launch(options);
+ try{
+ const page=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
+ let errors=[];page.on("pageerror",e=>errors.push(String(e)));
+ const nav=page.locator("#workspace-nav");
+ const design=page.locator("#design-view");
+ await page.goto(local("kvartal01-map.html")+"?nointro");
+ await page.waitForSelector('body[data-ready="1"]');
+ assert.equal(await nav.locator('[aria-current="page"]').textContent(),"Атлас");
+ assert.equal(await nav.getByRole("link",{name:"Ассеты",exact:true}).getAttribute("href"),"https://github.com/rullina/assets/blob/main/README.md");
+ await checkOverview(page);
+ const original=await page.evaluate(()=>window.__map.NB["w-imp"].st);
+ await page.evaluate(st=>window.__map.setStatus("w-imp",st==="done"?"after":"done",false),original);
+ await checkOverview(page);
+ await page.evaluate(st=>window.__map.setStatus("w-imp",st,false),original);
+ for(const [width,height] of desktop){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(()=>{
+   const {x,y,k}=window.__map.homeView(),matrix=document.querySelector("#cam").getCTM();
+   return Math.abs(matrix.a-k)<.0001&&Math.abs(matrix.e+x*k-innerWidth/2)<.1&&Math.abs(matrix.f+y*k-innerHeight/2)<.1;
+  });
+  await checkOverview(page);
+  assert.deepEqual(await page.evaluate(layoutCollisions),[],`labels stay clear at ${width}×${height}`);
+ }
+ await page.evaluate(()=>window.__map.flyTo({x:310,y:120,k:.72},{instant:true}));
+ const atlasPosition=await page.evaluate(()=>({...window.__map.cam}));
+ const priorities=nav.locator("#idea-links");
+ const priorityToggle=priorities.locator("summary");
+ const ideaCount=async value=>Number(await priorities.locator('[data-count="'+value+'"]').textContent());
+ assert.equal(await page.locator('#Lnode [data-id="ideas-key"]').count(),1,"Atlas keeps the next step");
+ assert.equal(await page.locator('#Lnode [data-id^="idea-p"]').count(),0,"priority shortcuts are in the navigation");
+ await priorityToggle.focus();
+ await page.keyboard.press("Enter");
+ const p0Link=priorities.locator('a[href="#zamysel/P0"]');
+ await p0Link.waitFor();
+ const firstP0=await ideaCount("P0"),firstP1=await ideaCount("P1");
+ assert.equal(firstP0,catalogue.ideas.filter(i=>i.priority==="P0").length);
+ assert.equal(firstP1,catalogue.ideas.filter(i=>i.priority==="P1").length);
+ await page.keyboard.press("Tab");
+ assert.equal(await page.evaluate(()=>document.activeElement.hash),"#zamysel/P0");
+ await page.keyboard.press("Enter");
+ await design.locator("#priority").waitFor();
+ assert.equal(await design.locator("#priority").inputValue(),"P0");
+ assert.equal(await design.locator(".card").count(),firstP0);
+ assert.equal(await design.locator('.card:not([data-priority="P0"])').count(),0);
+ assert.equal(await design.locator("#heading").evaluate(el=>el.matches(":focus")),true);
+ assert.equal(await nav.getByRole("link",{name:"Замысел"}).getAttribute("aria-current"),"page");
+ await page.goBack();
+ await priorityToggle.waitFor();
+ await page.goForward();
+ await design.locator("#priority").waitFor();
+ assert.equal(await design.locator("#priority").inputValue(),"P0");
+ await nav.getByRole("link",{name:"Атлас",exact:true}).click();
+ await page.locator("#map").waitFor();
+
+ const direct=await b.newPage({viewport:{width:1440,height:1000},offline:true});
+ direct.on("pageerror",e=>errors.push(String(e)));
+ await direct.goto(local("kvartal01-map.html")+"#atlas?nodeId=idea-p3");
+ const directPriority=direct.locator("#design-view #priority");
+ await directPriority.waitFor();
+ assert.equal(new URL(direct.url()).hash,"#zamysel/P3");
+ assert.equal(await directPriority.inputValue(),"P3");
+ await direct.reload();
+ await directPriority.waitFor();
+ assert.equal(await directPriority.inputValue(),"P3","direct priority link works after reopening");
+ await direct.close();
+
+ await nav.getByRole("link",{name:"Замысел"}).click();
+ await design.locator(".card").first().waitFor();await page.evaluate(()=>document.fonts.ready);
+ assert.equal(new URL(page.url()).hash,"#zamysel");
+ assert.equal(await nav.getByRole("link",{name:"Замысел"}).getAttribute("aria-current"),"page");
+ assert.equal(await design.locator(".card").count(),catalogue.ideas.length);
+ assert.equal(await design.locator("#count-constraints").textContent(),String(catalogue.constraints.length));
+ assert.equal(await design.locator("#count-wishes").textContent(),String(catalogue.wishes.length));
+ assert.equal(await design.locator("#count-references").textContent(),String(catalogue.references.length));
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"desktop horizontal overflow");
+ await page.screenshot({path:path.join(out,"zamysel-ideas.png")});
+ // A compact preview in a grouped CI log makes visual inspection possible from a text-only job-log connector.
+ if(process.env.MAP_UI_PREVIEW_LOG==="true"){
+  const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
+ }
+ await design.locator("#search").fill("нива");assert((await design.locator(".card").count())>0 && (await design.locator(".card").count())<catalogue.ideas.length);
+ await design.locator("#search").fill("");
+ const i=design.locator('.card[data-id="I-13"]');
+ await i.locator("[data-priority]").selectOption("P1");await i.locator('[data-pick="later"]').click();
+ await i.locator("[data-note-toggle]").click();await i.locator("[data-note]").fill("Сначала проверить процедурную физику");
+ const driver=design.locator('.card[data-id="I-06"]');
+ await driver.locator("[data-note-toggle]").click();
+ await driver.locator("[data-note]").fill("Проверить обзор из салона");
+ await design.locator("#tab-constraints").click();assert.equal(await design.locator(".card").count(),catalogue.constraints.length);
+ assert.match(await design.locator('.card[data-id="L-25"]').textContent(),/громкоговоритель|громкоговорителю/);
+ await page.screenshot({path:path.join(out,"zamysel-constraints.png")});
+ await design.locator("#kind").selectOption("owner");assert.equal(await design.locator(".card").count(),catalogue.constraints.filter(item=>item.kind==="owner").length);
+ await design.locator("#kind").selectOption("");await design.locator('.card[data-id="L-04"] [data-pick="later"]').click();
+ await design.locator("#tab-references").click();assert.equal(await design.locator(".card").count(),catalogue.references.length);
+ await page.screenshot({path:path.join(out,"zamysel-references.png")});
+ await design.locator("#tab-wishes").click();await design.locator("#new-here").click();
+ await design.locator("#add-title").fill("Тестовая хотелка");await design.locator("#add-intent").fill("Проверить добавление и экспорт");
+ await design.locator("#add-form button[type=submit]").click();
+ assert.equal(await design.locator(".card").count(),catalogue.wishes.length+1);
+ await design.locator("#export").click();let t=await design.locator("#export-text").inputValue();
+ for(const x of ["I-13","L-04","Тестовая хотелка","Сначала проверить процедурную физику","P1","Позже","Пересмотреть"])assert(t.includes(x),x+" missing");
+ assert(!t.includes("I-01 —"),"unchanged idea exported");
+ const driverReview=t.split("\n\n").find(entry=>entry.includes("I-06 —"));
+ assert.match(driverReview,/Комментарий: Проверить обзор из салона/);
+ assert.doesNotMatch(driverReview,/^(Приоритет|Решение):/m,"a note must not export the catalog's decision or priority");
+ const [download]=await Promise.all([page.waitForEvent("download"),design.locator("#download").click()]);
+ assert.equal(download.suggestedFilename(),"kvartal01-zamysel-review.txt");
+ const downloaded=fs.readFileSync(await download.path(),"utf8");assert.equal(downloaded,t);
+ const [backup]=await Promise.all([page.waitForEvent("download"),design.locator("#backup").click()]);
+ const backupPath=await backup.path();
+ const backupData=JSON.parse(fs.readFileSync(backupPath,"utf8"));
+ assert.equal(backupData.format,"kvartal-zamysel-v3");
+ assert.deepEqual(backupData.overrides["I-06"],{note:"Проверить обзор из салона"});
+ await design.locator("#copy").click();await page.waitForFunction(()=>/Скопировано|Текст выделен/.test(document.querySelector("#design-view").shadowRoot.querySelector("#toast").textContent));
+ assert(/Скопировано|Текст выделен/.test(await design.locator("#toast").textContent()),"copy/fallback");
+
+ await design.locator('[data-close="export-dialog"]').click();await nav.getByRole("link",{name:"Атлас",exact:true}).click();
+ await page.locator("#map").waitFor();
+ assert.equal(await page.locator("#map").isVisible(),true);
+ assert.equal(await design.isVisible(),false);
+ assert.deepEqual(await page.evaluate(()=>({...window.__map.cam})),atlasPosition);
+ await priorityToggle.click();
+ assert.equal(await ideaCount("P0"),firstP0-1,"Atlas includes the local priority change");
+ assert.equal(await ideaCount("P1"),firstP1+1);
+ await priorityToggle.press("Escape");
+ assert.equal(await priorities.evaluate(el=>el.open),false);
+ await nav.getByRole("link",{name:"Замысел"}).click();
+ await design.waitFor();
+ assert.equal(await design.locator("#tab-wishes").getAttribute("aria-selected"),"true");
+ await page.reload();await design.locator("#tab-wishes").click();assert.equal(await design.locator(".card").count(),catalogue.wishes.length+1);
+ await design.locator("#tab-ideas").click();assert.equal(await design.locator('.card[data-id="I-13"] [data-pick="later"]').getAttribute("aria-pressed"),"true");
+
+ const updatedFile=path.resolve(out,"updated-catalogue.html");
+ const html=fs.readFileSync(path.join(__dirname,"kvartal01-map.html"),"utf8");
+ fs.writeFileSync(updatedFile,html.replace(/(<script[^>]+id="design-data">)([\s\S]*?)(<\/script>)/,(_match,open,json,close)=>{
+  const catalogue=JSON.parse(json);
+  Object.assign(catalogue.ideas.find(idea=>idea.id==="I-06"),{decision:"later",priority:"P2"});
+  Object.assign(catalogue.ideas.find(idea=>idea.id==="I-13"),{
+   decision:"later",priority:"P1",owner_note:"Сначала проверить процедурную физику"
+  });
+  return open+JSON.stringify(catalogue).replaceAll("</","<\\/")+close;
+ }));
+ const updated=await b.newPage({offline:true});updated.on("pageerror",e=>errors.push(String(e)));
+ await updated.addInitScript(()=>localStorage.setItem("kvartal-zamysel-review-v2",JSON.stringify({
+  overrides:{"I-05":{decision:"later",priority:"P0",note:"Старая заметка"}},drafts:[]
+ })));
+ await updated.goto(pathToFileURL(updatedFile).href+"#zamysel");
+ const updatedDesign=updated.locator("#design-view");
+ const migrated=updatedDesign.locator('.card[data-id="I-05"]');
+ assert.equal(await migrated.locator("[data-note]").inputValue(),"Старая заметка");
+ assert.equal(await migrated.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true");
+ const updatedDriver=updatedDesign.locator('.card[data-id="I-06"]');
+ const updatedPhysics=updatedDesign.locator('.card[data-id="I-13"]');
+ await updatedPhysics.locator('[data-pick="drop"]').click();
+ await updatedPhysics.locator("[data-priority]").selectOption("P3");
+ await updatedPhysics.locator("[data-note]").fill("Другая локальная заметка");
+ await updatedDesign.locator("#export").click();
+ updated.once("dialog",dialog=>dialog.accept());
+ await updatedDesign.locator("#restore-file").setInputFiles(backupPath);
+ await updatedDesign.getByText("Копия загружена",{exact:true}).waitFor();
+ await updatedDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await updatedDriver.locator("[data-note]").inputValue(),"Проверить обзор из салона");
+ assert.equal(await updatedDriver.locator("[data-priority]").inputValue(),"P2","the new catalogue priority survives import");
+ assert.equal(await updatedDriver.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the new catalogue decision survives import");
+ assert.equal(await updatedPhysics.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the backup decision takes precedence even when it matches the catalogue");
+ assert.equal(await updatedPhysics.locator("[data-priority]").inputValue(),"P1");
+ assert.equal(await updatedPhysics.locator("[data-note]").inputValue(),"Сначала проверить процедурную физику");
+ await updatedDriver.locator('[data-pick="drop"]').click();
+ await updatedDesign.locator("#export").click();
+ updated.once("dialog",dialog=>dialog.accept());
+ await updatedDesign.locator("#restore-file").setInputFiles(backupPath);
+ await updated.waitForFunction(()=>document.getElementById("design-view").shadowRoot.getElementById("restore-file").files.length===0);
+ await updatedDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await updatedDriver.locator('[data-pick="drop"]').getAttribute("aria-pressed"),"true","restoring a note preserves another local edit on the same card");
+ await updatedDesign.locator("#export").click();
+ updated.once("dialog",dialog=>dialog.accept());
+ await updatedDesign.locator("#restore-file").setInputFiles({
+  name:"legacy-v2.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({
+   format:"kvartal-zamysel-v2",overrides:{"I-05":{decision:"later",priority:"P3",note:"Заметка из копии v2"}},drafts:[]
+  }))
+ });
+ await updated.waitForFunction(()=>document.getElementById("design-view").shadowRoot.getElementById("restore-file").files.length===0);
+ await updatedDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await migrated.locator("[data-note]").inputValue(),"Заметка из копии v2");
+ assert.equal(await migrated.locator("[data-priority]").inputValue(),"P3");
+ await updated.close();
+
+ const backupPage=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
+ backupPage.on("pageerror",e=>errors.push(String(e)));
+ await backupPage.goto(local("ideas.html"));
+ const restoredDesign=backupPage.locator("#design-view");
+ await restoredDesign.locator(".card").first().waitFor();
+ assert.equal(new URL(backupPage.url()).hash,"#zamysel","legacy link opens the design view");
+ await restoredDesign.locator("#export").click();
+ backupPage.once("dialog",dialog=>dialog.accept());
+ await restoredDesign.locator("#restore-file").setInputFiles(backupPath);
+ await restoredDesign.locator('[data-close="export-dialog"]').click();
+ await restoredDesign.locator("#tab-wishes").click();
+ await restoredDesign.getByText("Тестовая хотелка",{exact:true}).waitFor();
+ await backupPage.locator('#workspace-nav a[href="#atlas"]').click();
+ await backupPage.waitForSelector('body[data-ready="1"]');
+ await backupPage.evaluate(()=>window.__map.flyTo({...window.__map.allView(),k:.22},{instant:true}));
+ await backupPage.locator("#map[data-compact]").waitFor();
+ const room=backupPage.locator('#Lnode .node[data-id="room"]');
+ assert((await room.locator(".tok use").boundingBox()).width>=18,"the main glyph stays legible at minimum zoom");
+ assert.equal(await backupPage.locator('#Lnode .node[data-id="hz-m0"] .tok use').getAttribute("href"),"#i-flag");
+ await backupPage.locator('#Lnode .node[data-id="r-menu"] .dot').waitFor();
+ assert.equal(await backupPage.locator('#Lnode .node[data-id="r-menu"] .tok use').isVisible(),false);
+ await backupPage.screenshot({path:path.join(out,"atlas-desktop-overview.png")});
+ await room.locator(".tok use").click();
+ await backupPage.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.goto(local("kvartal01-map.html")+"?nointro");
+ await page.waitForSelector('body[data-ready="1"]',{timeout:25000});await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await page.locator("#Llab").evaluate(layer=>getComputedStyle(layer).transitionProperty),"none","reduced motion disables map transitions");
+ await page.screenshot({path:path.join(out,"atlas.png")});
+ for(const k of [.31,.66,1.05,1.65]){
+  const overlaps=await page.evaluate(async k=>{
+   const atlas=window.__map;
+   atlas.flyTo({x:470,y:-270,k},{instant:true});
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+   const labels=[...document.querySelectorAll('#Llab g:not(.coll)')].map(e=>[e.textContent,e.getBoundingClientRect()]);
+   const icons=[...document.querySelectorAll('#Lnode .node:not(.dgone) .tok')].map(e=>[e.closest('.node').dataset.id,e.getBoundingClientRect()]);
+   const collides=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
+   const edge=getComputedStyle(document.querySelector('#Ledge .cross .e-done'));
+   return {count:labels.length,edgeWidth:parseFloat(edge.strokeWidth),edgeScale:edge.vectorEffect,pairs:labels.flatMap(([label,rect],i)=>
+     [...labels.slice(i+1),...icons].filter(([,other])=>collides(rect,other)).map(([name])=>[label,name]))};
+  },k);
+  assert(overlaps.count>0,"visible labels at zoom "+k);
+  assert(overlaps.edgeWidth>=2 && overlaps.edgeScale==="non-scaling-stroke","route lines stay legible at zoom "+k);
+  assert.deepEqual(overlaps.pairs,[],"labels stay clear at zoom "+k);
+ }
+ await page.evaluate(()=>{
+  const atlas=window.__map;
+  atlas.select(null);
+  atlas.flyTo(atlas.homeView(),{instant:true});
+ });
+ await nextFrame(page);
+ await checkOverview(page);
+ await page.evaluate(()=>window.__map.flyTo({x:470,y:-270,k:1.65},{instant:true}));
+ const startPan=await page.evaluate(()=>({...window.__map.cam}));
+ await page.mouse.move(640,380);
+ await page.mouse.down();
+ await page.mouse.move(770,430,{steps:12});
+ await page.mouse.up();
+ assert((await page.evaluate(()=>window.__map.cam.x))<startPan.x,"drag moves the camera");
+ const startZoom=await page.evaluate(()=>window.__map.cam.k);
+ await page.mouse.wheel(0,200);
+ await page.waitForFunction(k=>window.__map.cam.k<k,startZoom);
+ await page.evaluate(()=>window.__map.select("a-reaction",false));
+ const panel=page.locator("#panel.open");
+ assert.equal(await panel.locator('a[href$="/pull/126"]').count(),1);
+ assert.equal(await panel.locator('a[href$="/docs/unity/character-reaction.md"]').count(),1);
+ await panel.screenshot({path:path.join(out,"atlas-reaction.png"),animations:"disabled"});
+ await page.keyboard.press("Escape");
+ await page.emulateMedia({reducedMotion:"no-preference"});
+ await page.setViewportSize({width:1600,height:1000});
+ await page.goto(local("kvartal01-map.html")+"?nointro");
+ await page.waitForSelector('body[data-ready="1"]');
+ await checkAtlasInput(page);
+ await checkMotion(page);
+ assert.deepEqual(errors,[],"browser errors");console.log("Offline views, shared navigation, decisions, export, label collisions, drag and zoom verified.");
+ }finally{await b.close()}
+})().catch(err=>{console.error(err);process.exit(1)});

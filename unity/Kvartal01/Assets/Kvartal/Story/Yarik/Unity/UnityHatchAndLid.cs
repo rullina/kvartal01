@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 using UnityEngine;
 
 namespace Kvartal.Story.Yarik.UnityAdapters
@@ -60,9 +61,9 @@ namespace Kvartal.Story.Yarik.UnityAdapters
             _onInstallLid = onInstallLid;
         }
 
-        public Kvartal.Story.Vec3 Center => YarikAxes.ToStory(_center.position);
-        public Kvartal.Story.Vec3 TopPoint => YarikAxes.ToStory(_topPoint.position);
-        public Kvartal.Story.Vec3 LidPivotPosition => YarikAxes.ToStory(_lidPivot.position);
+        public Vec3 Center => YarikAxes.ToStory(_center.position);
+        public Vec3 TopPoint => YarikAxes.ToStory(_topPoint.position);
+        public Vec3 LidPivotPosition => YarikAxes.ToStory(_lidPivot.position);
 
         public float RoofHeight(float x, float z)
         {
@@ -70,11 +71,11 @@ namespace Kvartal.Story.Yarik.UnityAdapters
             return _topPoint.position.y;
         }
 
-        public IReadOnlyList<Kvartal.Story.Vec3> DescendPath
+        public IReadOnlyList<Vec3> DescendPath
         {
             get
             {
-                var path = new Kvartal.Story.Vec3[_descendTransforms.Count];
+                var path = new Vec3[_descendTransforms.Count];
                 for (int i = 0; i < _descendTransforms.Count; i++)
                     path[i] = YarikAxes.ToStory(_descendTransforms[i].position);
                 return path;

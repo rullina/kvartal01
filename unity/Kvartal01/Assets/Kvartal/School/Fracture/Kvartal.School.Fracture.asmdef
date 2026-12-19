@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.School.Fracture",
     "rootNamespace": "Kvartal.School.Fracture",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

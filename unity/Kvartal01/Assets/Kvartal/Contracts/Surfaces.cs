@@ -20,7 +20,7 @@ namespace Kvartal.Contracts
         public const string Stone = "stone", Concrete = "concrete", Brick = "brick", Wall = "wall";
         public const string Wood = "wood", Fence = "fence", Metal = "metal", Car = "car";
         public const string Glass = "glass", Flesh = "flesh", Water = "water";
-        public const string Asphalt = "asphalt", Grass = "grass", Leaves = "leaves", Roof = "roof";
+        public const string Asphalt = "asphalt", Grass = "grass", Leaves = "leaves", Roof = "roof", Gravel = "gravel";
 
         /// <summary>Поверхность для звука попадания: метка, иначе металл у техники, иначе камень (ballistics.gd._impact).</summary>
         public static string ForImpact(ISurface s)

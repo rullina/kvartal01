@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Doors
 {
@@ -19,7 +20,7 @@ namespace Kvartal.Doors
         public Vec3 LidPivot = Vec3.Zero;   // петля крышки (мировая позиция)
         /// <summary>rotation.z крышки вокруг петли, рад.</summary>
         public double LidAngle;
-        public int LidCollisionLayer = 1;
+        public int LidCollisionLayer = 1 << (CollisionLayers.World - 1);
         public bool LidVisible = true;
         /// <summary>Крышка поднялась до конца (сигнал opened в Godot, приходит после завершения Tween).</summary>
         public Action Opened;
@@ -79,7 +80,7 @@ namespace Kvartal.Doors
                 return;
             IsOpen = true;
             Start(LidOpenAngle, sec, true);
-            host.Play("metal", LidPivot, -2.0);
+            host.Play(SurfaceKinds.Metal, LidPivot, -2.0);
         }
 
         /// <summary>Закрыть за sec секунд (по умолчанию 0,8). Звук «metal» 0 дБ играет хост в конце движения.</summary>
@@ -148,7 +149,7 @@ namespace Kvartal.Doors
                 }
                 else if (_closeHost != null)
                 {
-                    _closeHost.Play("metal", LidPivot, 0.0);
+                    _closeHost.Play(SurfaceKinds.Metal, LidPivot, 0.0);
                 }
             }
         }

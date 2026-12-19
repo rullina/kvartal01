@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Kvartal.SoundDsp;
+using Kvartal.Contracts;
 using Xunit;
 
 namespace Kvartal.Crowd.Tests
@@ -135,7 +136,7 @@ namespace Kvartal.Crowd.Tests
             for (int deg = 0; deg < 360; deg += 15)
             {
                 double rad = deg * Math.PI / 180.0;
-                var v = new V3(Math.Sin(rad) * sp, 0.0, -Math.Cos(rad) * sp);
+                var v = GdMath.Vec(Math.Sin(rad) * sp, 0.0, -Math.Cos(rad) * sp);
                 ClipChoice c = ClipSelector.BodyPick(v, crouch, prone, onFloor, cur);
                 Assert.True(cells[i][0].GetString() == c.Clip, "тело " + i + " (" + deg + "°, v=" + sp + "): Godot " + cells[i][0].GetString() + ", C# " + c.Clip);
                 V.Near(cells[i][1].GetDouble(), c.Rate, "темп тела " + i, 1e-6);

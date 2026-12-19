@@ -15,7 +15,7 @@ namespace Kvartal.SandboxPhysics
         SandboxWindow window;
         SandboxPhysicsProp[] props;
         string status = "Ready";
-        bool busy;
+        public bool IsRunning { get; private set; }
 
         void Start()
         {
@@ -69,18 +69,23 @@ namespace Kvartal.SandboxPhysics
             GUILayout.BeginArea(new Rect(12,12,320,220),GUI.skin.box);
             GUILayout.Label(status);
             GUILayout.Label("Debris: "+window.ActiveDebrisCount);
-            GUI.enabled = !busy;
+            GUI.enabled = !IsRunning;
             if (GUILayout.Button("Test glass hit")) status = HitPane() ? "Hit handled" : "No pane hit";
             if (GUILayout.Button("Nudge props")) Nudge();
             if (GUILayout.Button("Reset all")) { SandboxPhysicsReset.ResetUnder(transform); status="Reset"; }
-            if (GUILayout.Button("Run 3 reset cycles")) StartCoroutine(Cycles());
+            if (GUILayout.Button("Run 3 reset cycles")) RunResetCycles();
             GUI.enabled = true;
             GUILayout.EndArea();
         }
 
+        public void RunResetCycles()
+        {
+            if (window && !IsRunning) StartCoroutine(Cycles());
+        }
+
         IEnumerator Cycles()
         {
-            busy = true;
+            IsRunning = true;
             SandboxPhysicsReset.ResetUnder(transform);
             var initial = new Vector3[props.Length];
             var rotations = new Quaternion[props.Length];
@@ -122,7 +127,7 @@ namespace Kvartal.SandboxPhysics
             }
             status = ok ? "PASS: 3 cycles" : "FAIL: see Unity Console";
             if (ok) Debug.Log(status); else Debug.LogError(status);
-            busy = false;
+            IsRunning = false;
         }
     }
 }

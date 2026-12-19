@@ -12,6 +12,9 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../Kvartal.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="../../Assets/Kvartal/World/Light/**/*.cs" />
     <Compile Include="*.cs" />
     <None Include="golden/**" CopyToOutputDirectory="PreserveNewest" LinkBase="golden" />
