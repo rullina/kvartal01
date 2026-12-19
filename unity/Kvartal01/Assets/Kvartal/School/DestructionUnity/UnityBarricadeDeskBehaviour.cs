@@ -47,8 +47,8 @@ namespace Kvartal.School.Destruction.UnityAdapters
             if (Desk == null || info == null) return false;
             if (Desk.Broken) return false;
 
-            Vec3 pos = DestructionAxes.FromContracts(info.Position);
-            Vec3 vel = DestructionAxes.FromContracts(info.Velocity);
+            Vec3 pos = info.Position;
+            Vec3 vel = info.Velocity;
             float dmg = info.Damage > 0.0 ? (float)info.Damage : BarricadeDesk.DefaultDamage;
 
             double hpBeforeRatio = Math.Max(0.0, Desk.Hp / BarricadeDesk.MaxHp);

@@ -1,19 +1,23 @@
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Drive
 {
-    /// <summary>Результат луча по земле или препятствию.</summary>
-    public struct RayHit
+    /// <summary>Результат луча по земле или препятствию (переименован из RayHit, чтобы не затенять Kvartal.Contracts.RayHit).</summary>
+    public struct GroundRayHit
     {
         public Vector3 Position;
         public Vector3 Normal;
+
+        public RayHit ToContract(IBulletCollider collider = null, int shapeIndex = 0) =>
+            new RayHit(Mathf.ToContract(Position), Mathf.ToContract(Normal), collider, shapeIndex);
     }
 
     /// <summary>Мир для шасси: лучи и покрытие. Хост (Unity: Physics.Raycast, Godot: intersect_ray).</summary>
     public interface IGroundProbe
     {
         /// <summary>Луч от from до to по слоям земли и машин; собственные коллайдеры машины исключены.</summary>
-        bool Raycast(Vector3 from, Vector3 to, out RayHit hit);
+        bool Raycast(Vector3 from, Vector3 to, out GroundRayHit hit);
 
         /// <summary>Покрытие под точкой: 0 сухо, 1 мокро, 2 газон, 3 грунт.</summary>
         int Surface(Vector3 point);

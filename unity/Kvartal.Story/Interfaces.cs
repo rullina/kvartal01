@@ -1,10 +1,11 @@
-using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Story
 {
     /// <summary>
     /// Всё, что Timeline делает с миром: в Godot это game.player / hud / yarik / камеры.
     /// В Unity реализуется адаптером; здесь только контракт, без движка.
+    /// Звуки идут через общий контракт <see cref="ISfxService"/> и <see cref="ISoundHandle"/> из Kvartal.Contracts.
     /// </summary>
     public interface ITimelineHost
     {
@@ -17,18 +18,6 @@ namespace Kvartal.Story
 
         /// <summary>Поставить камеру сцены (look_at по focus).</summary>
         void SetCamera(Vec3 eye, Vec3 focus, float fov);
-    }
-
-    /// <summary>Источник звуков сцены. Пропуск и отмена останавливают их, естественный конец нет.</summary>
-    public interface ISfx
-    {
-        /// <summary>Играет звук, pos == null: без позиции. Вернуть null, если звука нет.</summary>
-        ISoundHandle Play(string key, float db, Vec3? pos);
-    }
-
-    public interface ISoundHandle
-    {
-        void Stop();
     }
 
     /// <summary>

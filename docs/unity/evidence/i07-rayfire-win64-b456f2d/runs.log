@@ -1,0 +1,38 @@
+2026-12-18T11:34:30.9639781Z run=1 scene=RayFireCar unity=6000.3.30f1 api=Direct3D11
+2026-12-18T11:34:30.9747323Z run=1 render pipeline=UniversalRenderPipelineAsset device=Direct3D11
+2026-12-18T11:34:30.9911363Z run=1 render surface=Universal Render Pipeline/Lit
+2026-12-18T11:34:31.0105822Z run=1 start sha=b456f2dd31692b2a695a1b7cb01d1aae9fa448de unity=6000.3.30f1 package=RayFire 2 v2.13
+2026-12-18T11:34:32.1464521Z run=1 frame_end=1 size=1280x720 camera=True
+2026-12-18T11:34:32.4672626Z run=1 capture=start range=584 bright_pct=100 error_pink_pct=0
+2026-12-18T11:34:42.4616164Z run=1 touch normal_mps=2,00
+2026-12-18T11:34:42.9573666Z run=1 check=light_ok
+2026-12-18T11:34:47.8547182Z run=1 capture=impact range=583 bright_pct=100 error_pink_pct=0
+2026-12-18T11:34:49.5230467Z run=1 impact normal_mps=14,30 contact_ms=66,34 fragment_frame_ms=66,34 peak_dynamic_fragments=60
+2026-12-18T11:34:49.5235570Z run=1 reset
+2026-12-18T11:34:49.5452764Z run=2 scene=RayFireCar unity=6000.3.30f1 api=Direct3D11
+2026-12-18T11:34:49.5452764Z run=2 render pipeline=UniversalRenderPipelineAsset device=Direct3D11
+2026-12-18T11:34:49.5462945Z run=2 render surface=Universal Render Pipeline/Lit
+2026-12-18T11:34:49.5478174Z run=2 start sha=b456f2dd31692b2a695a1b7cb01d1aae9fa448de unity=6000.3.30f1 package=RayFire 2 v2.13
+2026-12-18T11:34:49.5488356Z run=2 frame_end=1040 size=1280x720 camera=True
+2026-12-18T11:34:49.8847477Z run=2 capture=start range=584 bright_pct=100 error_pink_pct=0
+2026-12-18T11:34:52.6013581Z run=2 capture=impact range=583 bright_pct=100 error_pink_pct=0
+2026-12-18T11:34:54.2531478Z run=2 impact normal_mps=16,80 contact_ms=18,36 fragment_frame_ms=18,36 peak_dynamic_fragments=60
+2026-12-18T11:34:54.2531478Z run=2 reset
+2026-12-18T11:34:54.2743037Z run=3 scene=RayFireCar unity=6000.3.30f1 api=Direct3D11
+2026-12-18T11:34:54.2748168Z run=3 render pipeline=UniversalRenderPipelineAsset device=Direct3D11
+2026-12-18T11:34:54.2758390Z run=3 render surface=Universal Render Pipeline/Lit
+2026-12-18T11:34:54.2774119Z run=3 start sha=b456f2dd31692b2a695a1b7cb01d1aae9fa448de unity=6000.3.30f1 package=RayFire 2 v2.13
+2026-12-18T11:34:54.2789457Z run=3 frame_end=1321 size=1280x720 camera=True
+2026-12-18T11:34:54.6158275Z run=3 capture=start range=584 bright_pct=100 error_pink_pct=0
+2026-12-18T11:34:57.3120798Z run=3 capture=impact range=583 bright_pct=100 error_pink_pct=0
+2026-12-18T11:34:58.9799970Z run=3 impact normal_mps=16,80 contact_ms=18,79 fragment_frame_ms=18,79 peak_dynamic_fragments=60
+2026-12-18T11:34:58.9805054Z run=3 reset
+2026-12-18T11:34:59.0004805Z run=4 scene=RayFireCar unity=6000.3.30f1 api=Direct3D11
+2026-12-18T11:34:59.0009881Z run=4 render pipeline=UniversalRenderPipelineAsset device=Direct3D11
+2026-12-18T11:34:59.0020123Z run=4 render surface=Universal Render Pipeline/Lit
+2026-12-18T11:34:59.0036472Z run=4 start sha=b456f2dd31692b2a695a1b7cb01d1aae9fa448de unity=6000.3.30f1 package=RayFire 2 v2.13
+2026-12-18T11:34:59.0051725Z run=4 frame_end=1603 size=1280x720 camera=True
+2026-12-18T11:34:59.3380624Z run=4 capture=start range=584 bright_pct=100 error_pink_pct=0
+2026-12-18T11:35:02.0516374Z run=4 capture=impact range=583 bright_pct=100 error_pink_pct=0
+2026-12-18T11:35:03.7198847Z run=4 impact normal_mps=16,80 contact_ms=18,74 fragment_frame_ms=18,74 peak_dynamic_fragments=60
+2026-12-18T11:35:03.7203925Z run=4 check=passed

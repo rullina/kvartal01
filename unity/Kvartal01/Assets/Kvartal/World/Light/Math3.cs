@@ -3,30 +3,6 @@ using System.Globalization;
 
 namespace Kvartal.World.Light
 {
-    /// <summary>Вектор без зависимости от движка (float, как Vector3 в Godot).</summary>
-    public readonly struct V3
-    {
-        public readonly float X, Y, Z;
-        public V3(float x, float y, float z) { X = x; Y = y; Z = z; }
-
-        public V3 Normalized()
-        {
-            float l2 = X * X + Y * Y + Z * Z;
-            if (l2 == 0f) return this;
-            float l = (float)Math.Sqrt(l2);
-            return new V3(X / l, Y / l, Z / l);
-        }
-
-        /// <summary>Vector3.lerp: a + (b - a) * t в float.</summary>
-        public static V3 Lerp(V3 a, V3 b, double t)
-        {
-            float f = (float)t;
-            return new V3(a.X + (b.X - a.X) * f, a.Y + (b.Y - a.Y) * f, a.Z + (b.Z - a.Z) * f);
-        }
-
-        public override string ToString() => "(" + X + ", " + Y + ", " + Z + ")";
-    }
-
     /// <summary>Цвет RGBA в float, как Color в Godot (значения в 0..1, без перевода в линейное пространство).</summary>
     public readonly struct Rgba
     {

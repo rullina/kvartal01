@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.School.Destruction
@@ -184,7 +185,7 @@ namespace Kvartal.School.Destruction
             t.Broken = true;
             float mass = Masses[t.Kind];
             var e = new BreakEvent { Target = t, From = from, Power = power, Mass = mass,
-                Sound = t.Kind == "Bench" || t.Kind == "Dugout" ? "metal" : "stone" };
+                Sound = t.Kind == "Bench" || t.Kind == "Dugout" ? SurfaceKinds.Metal : SurfaceKinds.Stone };
             if (t.Kind == "Blocks")
             {
                 // бетонный блок раскалывается на 4 куска

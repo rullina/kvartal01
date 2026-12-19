@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.School.Fracture
 {
@@ -13,6 +14,9 @@ namespace Kvartal.School.Fracture
     {
         public const string StagedProfile = "staged";
         public const string ParityProfile = "parity";
+
+        public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+        public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
         private readonly FractureCatalog _c;
         private readonly string _profile;
@@ -125,6 +129,8 @@ namespace Kvartal.School.Fracture
                     Size = new Vector3((float)b.piece_size[0], (float)b.piece_size[1], (float)b.piece_size[2]),
                     Mass = b.piece_mass, Velocity = vel, Lifetime = b.piece_lifetime,
                     AngularVelocity = new Vector3((float)(rng.Next() * 3.0), (float)(rng.Next() * 3.0), (float)(rng.Next() * 3.0)),
+                    CollisionLayer = FractureLayers.BoardDebrisCollisionLayer,
+                    CollisionMask = FractureLayers.BoardDebrisCollisionMask,
                 });
             }
         }
@@ -143,6 +149,8 @@ namespace Kvartal.School.Fracture
                 Mass = Math.Max((double)size.X * size.Y * size.Z * m.density, m.min_piece_mass),
                 Velocity = dir * (float)(power * rng.Range(0.4, 1.0)),
                 AngularVelocity = new Vector3((float)(rng.Next() - 0.5) * 8f, (float)(rng.Next() - 0.5) * 8f, (float)(rng.Next() - 0.5) * 8f),
+                CollisionLayer = FractureLayers.CellDebrisCollisionLayer,
+                CollisionMask = FractureLayers.CellDebrisCollisionMask,
             });
         }
     }

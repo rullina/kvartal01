@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Doors
 {
@@ -68,7 +69,7 @@ namespace Kvartal.Doors
                     continue;
                 Vec3 v = (w.Position - before) / (float)Math.Max(dt, 0.001);
                 v = new Vec3(v.X, 0f, v.Z);
-                float speed = v.Length();
+                float speed = v.Length;
                 if (speed < WalkerMinSpeed || speed > WalkerMaxSpeed)
                     continue;
                 foreach (DoorLeaf leaf in closed)

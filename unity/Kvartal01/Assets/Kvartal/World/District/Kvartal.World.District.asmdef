@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.World.District",
     "rootNamespace": "Kvartal.World.District",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

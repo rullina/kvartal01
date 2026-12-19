@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Fx",
     "rootNamespace": "Kvartal.Fx",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

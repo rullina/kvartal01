@@ -24,6 +24,7 @@
 param(
     [string]$Editor = '',            # путь к Unity.exe; по умолчанию ищется версия из ProjectVersion.txt
     [string]$Editor67 = '',          # путь к Unity.exe версии 6.7 LTS для варианта urp67 (по желанию, только с -Bench)
+    [string]$RayFirePackage = '',     # локальный .unitypackage RayFire 2
     [switch]$CheckOnly,              # только проверить окружение и показать план
     [switch]$SkipDotnet,
     [switch]$SkipUnityTests,
@@ -42,6 +43,12 @@ $started = Get-Date
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Project = Join-Path $RepoRoot 'unity\Kvartal01'
+$RayFireDirectory = Join-Path $Project 'Assets\RayFire'
+$localRayFire = ($RayFirePackage -or (Test-Path -LiteralPath $RayFireDirectory) -or
+    (Test-Path -LiteralPath ($RayFireDirectory + '.meta')))
+if ($Publish -and -not $CheckOnly -and $localRayFire) {
+    throw 'Для -Publish используйте отдельную рабочую копию Unity без локального RayFire.'
+}
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $Out = Join-Path $Project ("Reports\first-run-" + $Stamp)
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -150,6 +157,7 @@ if ($CheckOnly) {
     Say '  1) dotnet-тесты  2) импорт + настройка  3) EditMode-тесты  4) сборка Win64  5) (-Bench) замер URP/HDRP  6) отчёт'
     Say ("Проект:  " + $Project)
     Say ("Редактор: " + $(if ($Editor) { $Editor } else { 'НЕ НАЙДЕН' }))
+    if ($RayFirePackage) { Say 'Перед настройкой проекта будет импортирован RayFire 2.' }
     return
 }
 
@@ -197,10 +205,34 @@ if ($SkipDotnet) {
 }
 
 # ---------------------------------------------------------------- 4. импорт и настройка
+$rayFireReady = $true
+if ($RayFirePackage) {
+    $packageFile = Get-Item -LiteralPath $RayFirePackage -ErrorAction SilentlyContinue
+    $rayFireReady = $false
+    if (-not $packageFile -or $packageFile.PSIsContainer -or $packageFile.Extension -ne '.unitypackage') {
+        Add-Step 'Импорт RayFire 2' 'FAIL' 'Укажите существующий файл .unitypackage.'
+    } elseif (-not $Editor) {
+        Add-Step 'Импорт RayFire 2' 'FAIL' 'Редактор Unity не найден.'
+    } else {
+        $rayFireLog = Join-Path $Out 'unity-rayfire.log'
+        $packageArgs = '-batchmode -nographics -quit -projectPath "' + $Project + '" -importPackage "' + $packageFile.FullName + '"'
+        $packageCode = Invoke-Unity $Editor $packageArgs $rayFireLog 120
+        $assembly = Join-Path $RayFireDirectory 'Scripts\RayFireAssembly.asmdef'
+        $rayFireReady = $packageCode -eq 0 -and (Test-Path -LiteralPath $assembly -PathType Leaf)
+        if ($rayFireReady) {
+            Add-Step 'Импорт RayFire 2' 'OK' 'Файлы плагина в Assets/RayFire. Компиляция проверяется следующим шагом.'
+        } else {
+            Add-Step 'Импорт RayFire 2' 'FAIL' "Пакет не импортирован. Код Unity $packageCode, подробности в unity-rayfire.log."
+        }
+    }
+}
+
 $unityOk = $false
 $importLog = Join-Path $Out 'unity-import.log'
 if (-not $Editor) {
     Add-Step 'Импорт и настройка Unity' 'SKIP' 'нет редактора'
+} elseif (-not $rayFireReady) {
+    Add-Step 'Импорт и настройка Unity' 'SKIP' 'импорт RayFire завершился ошибкой'
 } else {
     Say 'Импорт проекта: первый раз долго (пакеты, шейдеры), 10-40 минут. Окно Unity не показывается.' 'Yellow'
     $args1 = '-batchmode -nographics -quit -projectPath "' + $Project + '" -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run -kvPipeline urp'
@@ -446,5 +478,7 @@ Say ''
 Say '== Итог ==' 'Cyan'
 foreach ($s in $script:Steps) { Say ("[{0}] {1}" -f $s.Status, $s.Step) }
 Say ("Отчёт: " + (Join-Path $Out 'REPORT.md')) 'Cyan'
-if (-not $Publish) { Say 'Чтобы отправить отчёт и файлы Unity в GitHub, запустите ещё раз с ключом -Publish (импорт пройдёт быстро).' 'Gray' }
+if (-not $Publish -and -not $localRayFire) {
+    Say 'Чтобы отправить отчёт и файлы Unity в GitHub, запустите ещё раз с ключом -Publish (импорт пройдёт быстро).' 'Gray'
+}
 if ($script:Steps.Status -contains 'FAIL') { exit 1 }

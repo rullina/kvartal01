@@ -2,6 +2,8 @@
 
 **Статус:** в работе
 
+- Для [rullina/kvartal01 #195](https://github.com/rullina/kvartal01/issues/195) сохранены настройки URP и Player Settings, исправлено открытие полигона D1 на чистом клоне и поднята базовая чувствительность обзора на 50%.
+
 - Для М4 в rullina/kvartal01 перепроверены два прохода в одном Win64-процессе на Wine 9.0 с llvmpipe. В каждом проходе сверены рост импульса и деформации кузова, восстановление игрока, Нивы и ящика после B. Нативная Windows, FPS и звук ожидают проверки на ПК владельца. [PR #169](https://github.com/rullina/kvartal01/pull/169) · [Матрица и команды](../unity/courtyard-niva-demo.md#м4--два-прохода-песочницы)
 
 - [Общий проект rullina/kvartal01 №52](https://github.com/rullina/kvartal01/pull/52) собирает стартовую сцену Boot. [Первый запуск](../unity/first-run.md) включает проверки .NET, импорт Unity, EditMode и Win64. Приёмка на Windows открыта. Маршрут до 203 остаётся отдельным проектом.

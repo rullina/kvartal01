@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using System;
 using System.Collections.Generic;
 using System.Text.Json;
@@ -165,7 +166,7 @@ namespace Kvartal.Doors.Tests
 
         sealed class Actor
         {
-            public int Id; public Vec3 Pos; public string State = "move"; public bool Frozen;
+            public int Id; public Vec3 Pos; public string State = "move"; public bool Frozen = false;
         }
 
         [Fact]

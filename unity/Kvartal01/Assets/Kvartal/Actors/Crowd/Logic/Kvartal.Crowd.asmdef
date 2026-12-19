@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Crowd",
     "rootNamespace": "Kvartal.Crowd",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

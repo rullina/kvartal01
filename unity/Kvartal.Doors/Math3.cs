@@ -1,31 +1,9 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Doors
 {
-    /// <summary>Vector3 Godot: компоненты float32, чтобы числа совпадали с эталоном.</summary>
-    public readonly struct Vec3
-    {
-        public readonly float X, Y, Z;
-        public Vec3(float x, float y, float z) { X = x; Y = y; Z = z; }
-        public static readonly Vec3 Zero = new Vec3(0f, 0f, 0f);
-
-        public static Vec3 operator +(Vec3 a, Vec3 b) { return new Vec3(a.X + b.X, a.Y + b.Y, a.Z + b.Z); }
-        public static Vec3 operator -(Vec3 a, Vec3 b) { return new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z); }
-        public static Vec3 operator -(Vec3 a) { return new Vec3(-a.X, -a.Y, -a.Z); }
-        public static Vec3 operator *(Vec3 a, float s) { return new Vec3(a.X * s, a.Y * s, a.Z * s); }
-        public static Vec3 operator /(Vec3 a, float s) { return new Vec3(a.X / s, a.Y / s, a.Z / s); }
-        public float Dot(Vec3 b) { return X * b.X + Y * b.Y + Z * b.Z; }
-        public float Length() { return (float)Math.Sqrt(Dot(this)); }
-
-        public Vec3 Normalized()
-        {
-            float l = Dot(this);
-            if (l == 0f)
-                return this;
-            float s = (float)Math.Sqrt(l);
-            return new Vec3(X / s, Y / s, Z / s);
-        }
-    }
+    // Дубль Vec3 удалён: модуль использует Kvartal.Contracts.Vec3.
 
     /// <summary>Basis Godot, столбцами: X, Y, Z — образы осей.</summary>
     public readonly struct Basis3

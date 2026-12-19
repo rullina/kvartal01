@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 using System.Linq;
 using Kvartal.School.Destruction;
@@ -203,7 +204,7 @@ namespace Kvartal.School.Destruction.Tests
             {
                 var host = new FakeHost();
                 var w = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f, host, ext: exterior ? new Vec3(0, 0, 1) : (Vec3?)null);
-                var info = new BulletInfo { Position = w.ToGlobal(new Vec3(4.75f, 1.25f, 0)), Source = src, Velocity = new Vec3(0, 0, -1) };
+                var info = new BulletHitInfo { Position = w.ToGlobal(new Vec3(4.75f, 1.25f, 0)), Source = src, Velocity = new Vec3(0, 0, -1) };
                 int n = 0;
                 int k = (int)(1.25f / 0.5f) * w.Nu + 9;
                 while (w.Alive[k] == 1 && n < 100) { w.Bullet(info); n++; }
@@ -222,8 +223,8 @@ namespace Kvartal.School.Destruction.Tests
         {
             var w = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f, new FakeHost());
             int notices = 0; w.CellsChanged += () => notices++;
-            w.Bullet(new BulletInfo { Position = new Vec3(50, 1, 0), Source = "rifle" });
-            w.Bullet(new BulletInfo { Position = w.ToGlobal(new Vec3(0f, 1.25f, 0)), Source = "rifle" });   // ровно на u = 0: индекс −1, как в Godot
+            w.Bullet(new BulletHitInfo { Position = new Vec3(50, 1, 0), Source = "rifle" });
+            w.Bullet(new BulletHitInfo { Position = w.ToGlobal(new Vec3(0f, 1.25f, 0)), Source = "rifle" });   // ровно на u = 0: индекс −1, как в Godot
             Assert.Equal(0, notices);
         }
 

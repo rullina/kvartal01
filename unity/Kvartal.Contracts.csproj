@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Сборка общих контрактов Kvartal.Contracts (U-00a) для dotnet-проектов локальных пакетов
+    (Kvartal.Story, Kvartal.SoundDsp, Kvartal.Doors, Kvartal.Crowd). Лежит вне Assets/, чтобы Unity
+    не создавала дубль проекта; в Unity те же исходники собираются через Kvartal.Contracts.asmdef.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>Kvartal.Contracts</RootNamespace>
+    <AssemblyName>Kvartal.Contracts</AssemblyName>
+    <Nullable>disable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Kvartal01\Assets\Kvartal\Contracts\**\*.cs" />
+  </ItemGroup>
+</Project>

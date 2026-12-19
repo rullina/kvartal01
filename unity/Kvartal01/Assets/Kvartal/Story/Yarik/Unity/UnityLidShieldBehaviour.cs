@@ -5,7 +5,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
 {
     /// <summary>
     /// MonoBehaviour крышки-щита люка (<see cref="LidShield"/>): реализует <see cref="IBulletTarget"/>
-    /// для прямой стыковки с UnityBulletWorld, переводит попадания пуль в <see cref="LidShield.OnBulletHit"/>
+    /// для прямой стыковки с UnityBulletWorld, передаёт попадания пуль в <see cref="LidShield.BulletHit"/>
     /// (возвращает false, чтобы Ballistics рисовал дырки и искры) и дрожит в Update.
     /// </summary>
     public sealed class UnityLidShieldBehaviour : MonoBehaviour, IBulletTarget
@@ -15,7 +15,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         public LidShield Shield => _shield;
         public string Surface => LidShield.Surface;
 
-        public void Bind(Transform lidPivot, ISfx sfx)
+        public void Bind(Transform lidPivot, ISfxService sfx)
         {
             var pivot = new UnityLidPivot(lidPivot != null ? lidPivot : transform);
             _shield = new LidShield(pivot, sfx, YarikAxes.ToStory(transform.position));
@@ -25,14 +25,13 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         public bool BulletHit(BulletHitInfo info)
         {
             if (_shield == null || info == null) return false;
-            var pos = new Kvartal.Story.Vec3((float)info.Position.X, (float)info.Position.Y, (float)info.Position.Z);
-            return _shield.OnBulletHit(new BulletHit(pos));
+            return _shield.BulletHit(info);
         }
 
         public bool OnBulletHit(Vector3 unityHitPosition)
         {
             if (_shield == null) return false;
-            return _shield.OnBulletHit(new BulletHit(YarikAxes.ToStory(unityHitPosition)));
+            return _shield.BulletHit(new BulletHitInfo { Position = YarikAxes.ToStory(unityHitPosition) });
         }
 
         public void Step(float deltaTime, double timeMs)

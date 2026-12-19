@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Fx
 {
@@ -19,6 +20,12 @@ namespace Kvartal.Fx
         public double HOffset, VOffset;
 
         public void Add(double a) { Level = Math.Min(MaxLevel, Level + a); }
+
+        /// <summary>Шаг с чтением настройки тряски из ISettingsService (по умолчанию Services.Settings).</summary>
+        public bool Step(double dt, ISettingsService settings, bool hasCamera) =>
+            Step(dt, settings == null || settings.Shake, hasCamera);
+
+        public bool Step(double dt, bool hasCamera) => Step(dt, Services.Settings, hasCamera);
 
         /// <summary>Возвращает false, если камеры нет и смещения не менялись.</summary>
         public bool Step(double dt, bool shakeEnabled, bool hasCamera)

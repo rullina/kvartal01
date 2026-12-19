@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Core/State/CheckpointData.cs" />
+    <Compile Include="../../Assets/Kvartal/Core/State/CheckpointStore.cs" />
+    <Compile Include="../../Assets/Kvartal/Core/State/ConfigFile.cs" />
+    <Compile Include="../../Assets/Kvartal/Core/State/Vec.cs" />
+    <Compile Include="../../Assets/Kvartal/CheckpointPreview/CheckpointPreviewSlot.cs" />
+  </ItemGroup>
+</Project>

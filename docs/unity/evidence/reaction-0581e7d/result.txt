@@ -1,0 +1,1 @@
+frames=194 stills=27 minHead=0.1136m travel=1.6410m skinError=0.0001mm drift=0.0000mm skinViews=7 floorViews=7 failures=0

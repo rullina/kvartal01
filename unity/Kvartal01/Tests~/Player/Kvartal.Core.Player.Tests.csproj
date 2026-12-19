@@ -6,6 +6,7 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../Kvartal.Contracts.csproj" />
     <Compile Include="../../Assets/Kvartal/Core/Player/*.cs" />
     <Compile Include="*.cs" />
     <None Update="player_locomotion.json" CopyToOutputDirectory="PreserveNewest" />

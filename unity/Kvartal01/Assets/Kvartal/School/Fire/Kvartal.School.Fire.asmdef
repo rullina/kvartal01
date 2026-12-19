@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.School.Fire",
     "rootNamespace": "Kvartal.School.Fire",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

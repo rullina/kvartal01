@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Fx
 {
@@ -66,6 +67,9 @@ namespace Kvartal.Fx
         public Vector3 Offset;
         public bool OnGround;           // x и z от центра, y = земля + GroundLift
         public double GroundLift;
+
+        public Vec3 Position(Vec3 center, double groundY) =>
+            FxLib.ToContract(Position(FxLib.FromContract(center), groundY));
 
         public Vector3 Position(Vector3 center, double groundY)
         {
