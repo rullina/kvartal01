@@ -1,10 +1,14 @@
+using System.Collections;
 using System.Linq;
 using Kvartal.School.FirePreview.Editor;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
 
 namespace Kvartal.School.FirePreview.Tests
 {
@@ -100,6 +104,124 @@ namespace Kvartal.School.FirePreview.Tests
 
             preview.Restart();
             foreach (var source in sources) Assert.That(source.particleCount, Is.Zero, source.name);
+        }
+
+        [UnityTest]
+        public IEnumerator FireChangesTheRenderedWindowFromBothSides()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                Assert.Ignore("The visual comparison requires a graphics device.");
+
+            var previousPipeline = GraphicsSettings.defaultRenderPipeline;
+            var previousQualityPipeline = QualitySettings.renderPipeline;
+            var renderer = ScriptableObject.CreateInstance<UniversalRendererData>();
+            var pipeline = UniversalRenderPipelineAsset.Create(renderer);
+            var camera = preview.player.cam;
+            camera.enabled = false;
+            using var target = new RenderTarget(320, 180);
+            try
+            {
+                GraphicsSettings.defaultRenderPipeline = pipeline;
+                QualitySettings.renderPipeline = pipeline;
+                yield return null;
+
+                var request = new RenderPipeline.StandardRequest { destination = target.Texture };
+                Assert.That(RenderPipeline.SupportsRenderRequest(camera, request), Is.True);
+                var outside = new Vector3(-1.55f, 1.61f, -3.3f);
+                var inside = new Vector3(.45f, 1.62f, 2.88f);
+                var focus = new Vector3(-1.54f, 1.98f, .10f);
+                var outsideBefore = target.Capture(camera, request, outside, focus);
+
+                preview.SetElapsed(12f);
+                foreach (var source in new[] { preview.floor, preview.wall, preview.ceiling, preview.window, preview.smoke })
+                    source.Simulate(1.2f, withChildren: false, restart: true);
+
+                var outsideAfter = target.Capture(camera, request, outside, focus);
+                var smokeRenderer = preview.smoke.GetComponent<Renderer>();
+                smokeRenderer.enabled = false;
+                var outsideWithoutSmoke = target.Capture(camera, request, outside, focus);
+                smokeRenderer.enabled = true;
+                preview.window.GetComponent<Renderer>().enabled = false;
+                var outsideWithoutWindowFlames = target.Capture(camera, request, outside, focus);
+                var insideAfter = target.Capture(camera, request, inside, focus);
+                foreach (var source in new[] { preview.floor, preview.wall, preview.ceiling })
+                    source.GetComponent<Renderer>().enabled = false;
+                var insideWithoutRoomFlames = target.Capture(camera, request, inside, focus);
+                int outsideWarm = WarmChanges(outsideWithoutWindowFlames, outsideAfter);
+                int insideWarm = WarmChanges(insideWithoutRoomFlames, insideAfter);
+                int smokePixels = DarkenedPixels(outsideWithoutSmoke, outsideAfter);
+                Debug.Log($"KV-FIRE RENDER exteriorWarmPixels={outsideWarm} interiorWarmPixels={insideWarm} smokePixels={smokePixels}");
+                Assert.That(outsideWarm, Is.GreaterThan(95), "Flames at the window from the courtyard");
+                Assert.That(insideWarm, Is.GreaterThan(95), "Fire against the wall and ceiling indoors");
+                Assert.That(smokePixels, Is.GreaterThan(30), "Smoke visible from the courtyard");
+
+                preview.Restart();
+                var outsideReset = target.Capture(camera, request, outside, focus);
+                Assert.That(WarmChanges(outsideBefore, outsideReset), Is.LessThan(24), "Reset restores the starting frame");
+            }
+            finally
+            {
+                QualitySettings.renderPipeline = previousQualityPipeline;
+                GraphicsSettings.defaultRenderPipeline = previousPipeline;
+                Object.DestroyImmediate(pipeline);
+                Object.DestroyImmediate(renderer);
+            }
+        }
+
+        static int WarmChanges(Color32[] before, Color32[] after)
+        {
+            int count = 0;
+            for (int i = 0; i < before.Length; ++i)
+            {
+                var pixel = after[i];
+                if (pixel.r > before[i].r + 22 && pixel.r > pixel.b + 30 && pixel.g > pixel.b + 8)
+                    ++count;
+            }
+            return count;
+        }
+
+        static int DarkenedPixels(Color32[] before, Color32[] after)
+        {
+            int count = 0;
+            for (int i = 0; i < before.Length; ++i)
+            {
+                if (before[i].r > after[i].r + 10 && before[i].g > after[i].g + 10 && before[i].b > after[i].b + 10)
+                    ++count;
+            }
+            return count;
+        }
+
+        sealed class RenderTarget : System.IDisposable
+        {
+            public RenderTexture Texture { get; }
+            readonly Texture2D pixels;
+
+            public RenderTarget(int width, int height)
+            {
+                Texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+                Texture.Create();
+                pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
+            }
+
+            public Color32[] Capture(Camera camera, RenderPipeline.StandardRequest request, Vector3 eye, Vector3 focus)
+            {
+                camera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(focus - eye));
+                RenderTexture previousTarget = RenderTexture.active;
+                try
+                {
+                    RenderPipeline.SubmitRenderRequest(camera, request);
+                    RenderTexture.active = Texture;
+                    pixels.ReadPixels(new Rect(0, 0, pixels.width, pixels.height), 0, 0);
+                    return pixels.GetPixels32();
+                }
+                finally { RenderTexture.active = previousTarget; }
+            }
+
+            public void Dispose()
+            {
+                Object.DestroyImmediate(pixels);
+                Object.DestroyImmediate(Texture);
+            }
         }
 
         bool IsBlocked(float x, float z, Vector3 direction)
