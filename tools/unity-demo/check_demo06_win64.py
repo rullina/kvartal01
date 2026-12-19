@@ -760,6 +760,43 @@ class SandboxRoute(Route):
         self.brake()
         return hit
 
+    def check_windshield_on_road(self):
+        self.checkpoint = "windshield"
+        self.walk_to((-1.7, -9))
+        self.wait("driver door reached for W-03", lambda r, g: r["near"] == 1)
+        with self.held("e"):
+            self.wait("seated for W-03", lambda r, g: r["mode"] == "exterior")
+        with self.held("c"):
+            self.wait("stock windshield visible in the cabin", lambda r, g:
+                      r["mode"] == "cabin" and r["windshield"] == 0 and r["windshield_displayed"] == 1)
+        self.capture("windshield-original")
+
+        for state, label in ((1, "cracked"), (2, "laminated")):
+            cursor = len(self.trace.contacts)
+            staged = self.position_car(-26.4, "s", state - 1)
+            require(len(self.trace.contacts) == cursor and -30 < staged["cz"] <= -26.4
+                    and abs(staged["cx"]) < 1.2, f"Could not stage the front contact: {staged}")
+            with self.held("w"):
+                self.wait("front contact while driving through the courtyard",
+                          lambda r, g: len(self.trace.contacts) > cursor, 38, record=False)
+            hit = self.trace.contacts[cursor]
+            require(abs(hit["z"] - 12.20) < .5 and hit["count"] == state and hit["glass"] > 0,
+                    f"Expected a front contact that changes the glazing: {hit}")
+            self.brake()
+            self.wait(f"{label} windshield material visible in the cabin", lambda r, g:
+                      r["mode"] == "cabin" and r["windshield"] == state and r["windshield_displayed"] == 1)
+            self.capture("windshield-" + label)
+            self.note(f"W-03 {label} glass after PhysX contact", checkpoint="windshield-" + label,
+                      contact=hit)
+
+        old_scene = self.trace.scenes[-1]
+        with self.held("b"):
+            self.wait("B registered after the glazing drive", lambda r, g: self.trace.resets == 3)
+        self.wait("B restored original windshield and car", lambda r, g:
+                  r["scene"] != old_scene and g["gen"] == 3 and self.pristine(r, g)
+                  and r["windshield"] == 0 and r["windshield_displayed"] == 1, 45)
+        self.note("PASS W-03: cabin materials changed after both front contacts and reset with B")
+
     @staticmethod
     def check_stronger_contact(light, strong):
         require(strong["impulse"] > light["impulse"],
@@ -939,6 +976,8 @@ def run(args):
                         "Expected three scene loads and two B resets in this player process.")
                 with (args.out / "route.jsonl").open(encoding="utf-8") as report:
                     verify_m4_checkpoints(json.loads(line) for line in report)
+                route.pass_number = 3
+                route.check_windshield_on_road()
             else:
                 route.wait("Verified packaged source SHA and gameplay telemetry", matches_source, 60)
                 route.pass_number = 1

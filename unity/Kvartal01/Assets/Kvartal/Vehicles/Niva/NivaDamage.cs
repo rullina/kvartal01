@@ -122,7 +122,8 @@ namespace Kvartal.Vehicles.Niva
         // ------------------------------------------------------------------------------------------ удар
 
         /// <summary>apply_impact: точка и нормаль в мире, импульс в Н·с, скольжение в м/с.</summary>
-        public ImpactResult ApplyImpact(Vector3 worldPoint, Vector3 worldNormal, double impulse, double sliding = 0.0)
+        public ImpactResult ApplyImpact(Vector3 worldPoint, Vector3 worldNormal, double impulse,
+            double sliding = 0.0, bool chassisContact = false)
         {
             var result = new ImpactResult { TotalDamage = TotalDamage };
             if (!Enabled) return result;
@@ -170,7 +171,12 @@ namespace Kvartal.Vehicles.Niva
                 if (updated) result.DeformedMeshes++;
             }
 
-            result.GlassChanges = DamageGlass(worldPoint, severity, radius);
+            // The low front collider can miss the glass's local falloff even in a
+            // substantial frontal crash. Transmit that load through the front frame.
+            bool loadsFrontFrame = chassisContact && shellInverse.Xform(worldPoint).Z <= FrontDentFullZ
+                && shellInverse.Basis.Xform(worldNormal).Z > .5f;
+            double windshieldLoad = loadsFrontFrame ? .62 * G.Smoothstep(.32, .78, severity) : 0.0;
+            result.GlassChanges = DamageGlass(worldPoint, severity, radius, windshieldLoad);
             DamageLamps(worldPoint, severity);
             DamageDetachables(worldPoint, worldNormal, severity, radius, result.Detached);
             DamageHinges(worldPoint, severity, radius);
@@ -222,7 +228,7 @@ namespace Kvartal.Vehicles.Niva
             return Math.Sqrt(maxDentSq);
         }
 
-        int DamageGlass(Vector3 worldPoint, double severity, double radius)
+        int DamageGlass(Vector3 worldPoint, double severity, double radius, double windshieldLoad)
         {
             int changes = 0;
             foreach (var kv in _glass)
@@ -234,8 +240,8 @@ namespace Kvartal.Vehicles.Niva
                 Vector3 center = st.Node.GlobalCenter;
                 double dist = G.Distance(center, worldPoint);
                 double reach = radius + 0.65;
-                if (dist > reach) continue;
-                double dmg = severity * (1.0 - dist / reach) * 1.35;
+                double dmg = dist < reach ? severity * (1.0 - dist / reach) * 1.35 : 0.0;
+                if (name == "WindowFront") dmg = Math.Max(dmg, windshieldLoad);
                 if (dmg <= 0.08) continue;
                 st.Hp = Math.Max(0.0, st.Hp - dmg);
                 if (name == "WindowFront" && old == GlassState.Cracked && st.Hp <= 0.22)

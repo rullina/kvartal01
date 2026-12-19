@@ -36,12 +36,51 @@ namespace Kvartal.Vehicles.Niva.Tests
             public Xf LocalTransform { get => Local; set => Local = value; }
         }
 
+        sealed class Glass : IGlassPart
+        {
+            public bool Visible { get; set; } = true;
+            public Xf GlobalTransform => Xf.Identity;
+            public Vector3 GlobalCenter => new Vector3(0, 1.19f, -.44f);
+            public GlassLook Look;
+            public void SetLook(GlassLook look) => Look = look;
+        }
+
         public static void Run(TestContext t)
         {
             Transforms(t);
             Gate(t);
+            FrontFrameLoadsWindshield(t);
             DebrisPool(t);
             DisabledWithoutPanels(t);
+        }
+
+        static void FrontFrameLoadsWindshield(TestContext t)
+        {
+            var host = new Host();
+            var rig = new NivaRig();
+            var panel = new PanelSetup
+            {
+                Name = "FrontBumper", Part = new Panel(),
+                Bounds = new Aabb(new Vector3(-1, -1, -2), new Vector3(2, 2, 2))
+            };
+            panel.Surfaces.Add(PanelSurface.Build("FrontBumper", 0, "niva_bodyshell",
+                new[] { new Vector3(0, .5f, -1.6f) }, new byte[12], 12, 0, Xf.Identity));
+            rig.Panels.Add(panel);
+            var windshield = new Glass();
+            rig.Glass["WindowFront"] = windshield;
+            var damage = new NivaDamage(host);
+            damage.Setup(rig);
+            var bumper = new Vector3(.76f, .36f, -1.76f);
+            damage.ApplyImpact(bumper, Vector3.UnitZ, host.Mass * 12);
+            t.Check(windshield.Look == GlassLook.Original, "точечный удар оставляет удалённое стекло целым");
+            damage.ApplyImpact(bumper, Vector3.UnitZ, host.Mass * 6, chassisContact: true);
+            t.Check(windshield.Look == GlassLook.Original, "лёгкий контакт шасси оставляет лобовое целым");
+            damage.ApplyImpact(bumper, Vector3.UnitZ, host.Mass * 12, chassisContact: true);
+            t.Check(windshield.Look == GlassLook.Cracked && windshield.Visible, "сильный лобовой контакт даёт трещины");
+            damage.ApplyImpact(bumper, Vector3.UnitZ, host.Mass * 12, chassisContact: true);
+            t.Check(windshield.Look == GlassLook.Laminated && windshield.Visible, "повторный контакт даёт триплекс");
+            damage.ResetDamage();
+            t.Check(windshield.Look == GlassLook.Original && windshield.Visible, "сброс возвращает исходное стекло");
         }
 
         static void Transforms(TestContext t)
