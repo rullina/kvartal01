@@ -1,0 +1,10 @@
+{
+    "name": "Kvartal.Sound.FootstepPreview.Tests",
+    "rootNamespace": "Kvartal.Sound.FootstepPreview.Tests",
+    "references": ["Kvartal.Sound.FootstepPreview", "Kvartal.Core.Player.Adapter", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "includePlatforms": ["Editor"],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}
