@@ -32,6 +32,7 @@ namespace Kvartal.Vehicles.Pilot
         float yaw, pitch, fallSpeed, noteUntil;
         float nextTrace;
         bool routeTrace;
+        string traceRun;
         bool controlsFocused, controlsLocked, appPaused;
         int blockedFrame = -1, inputFrame = -1;
         Vector3 exitEye;
@@ -117,6 +118,12 @@ namespace Kvartal.Vehicles.Pilot
             if (courtyard)
             {
                 routeTrace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
+                traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
+                if (routeTrace && traceRun != "-")
+                {
+                    car.BeginRouteTrace(traceRun);
+                    Debug.Log($"KV-ROUTE SESSION run={traceRun} scene={gameObject.scene.handle}");
+                }
                 Debug.Log($"KV-PLAYABLE START mode={(DrivingCheck ? "smoke" : "normal")} scene={gameObject.scene.name} sha={sourceRevision}");
             }
         }
@@ -362,7 +369,8 @@ namespace Kvartal.Vehicles.Pilot
             Vector3 player = walker.transform.position, vehicle = car.transform.position;
             string mode = !Seated ? "walk" : (CabinView ? "cabin" : "exterior");
             int near = !Seated && AtDriverDoor() ? 1 : 0;
-            Debug.Log(FormattableString.Invariant($"KV-ROUTE STATE scene={gameObject.scene.handle} mode={mode} near={near} px={player.x:F3} py={player.y:F3} pz={player.z:F3} cx={vehicle.x:F3} cy={vehicle.y:F3} cz={vehicle.z:F3} speed={car.Speed:F3}"));
+            Debug.Log(FormattableString.Invariant(
+                $"KV-ROUTE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} mode={mode} near={near} px={player.x:F3} py={player.y:F3} pz={player.z:F3} cx={vehicle.x:F3} cy={vehicle.y:F3} cz={vehicle.z:F3} cyaw={car.transform.eulerAngles.y:F3} speed={car.Speed:F3} gear={car.Gear} pedal={car.PedalInput:F2} handbrake={(car.HandbrakeInput ? 1 : 0)} damage_ready={(car.DamageReady ? 1 : 0)} impacts={car.DamageImpacts} damage={car.DamageScore:F6} mesh={car.MeshDent:F6}"));
         }
 
         void ShowNote(string value)
