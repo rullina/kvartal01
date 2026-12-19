@@ -155,10 +155,13 @@ def menu_layout(route):
     raise CheckError(f"Pause overlay is not visible. Panel pixel={panel}, button pixel={button}")
 
 
-def click_menu(route, layout, offset_x, offset_y):
+def click_menu(route, layout, offset_x, offset_y, *, keep_paused=False):
     x, y, scale = layout
     route.alive()
-    route.desktop.xdo("mousemove", round(x + offset_x * scale), round(y + offset_y * scale))
+    mouse_x, mouse_y = round(x + offset_x * scale), round(y + offset_y * scale)
+    route.read()
+    previous_rows = route.range_rows
+    route.desktop.xdo("mousemove", mouse_x, mouse_y)
     route.fresh(1, range_state=False)
     route.desktop.button(True)
     try:
@@ -166,16 +169,21 @@ def click_menu(route, layout, offset_x, offset_y):
     finally:
         route.desktop.button(False)
     route.fresh(2, range_state=False)
+    note(f"menu click x={mouse_x} y={mouse_y} gameplay_frames={route.range_rows - previous_rows}")
+    if keep_paused:
+        require(route.range_rows == previous_rows, f"The menu closed during a slider click at y={offset_y}.")
 
 
 def pause(route, mode):
     tap(route, "Escape")
     layout = menu_layout(route)
     initial, previous_range = route.fresh(2, range_state=False)
+    before_keys = route.range_rows
     require(initial["mode"] == mode, f"Expected paused {mode}, got {initial['mode']}.")
     for key in ("w", "e", "c", "b"):
         tap(route, key)
     final, _ = route.fresh(3, range_state=False)
+    require(route.range_rows == before_keys, f"Gameplay resumed during paused keyboard input ({mode}).")
     require(final == initial, f"World changed in the pause menu: {initial} -> {final}")
     note(f"{mode} paused position and speed frozen speed_mps={initial['speed']:.3f}")
     return layout, previous_range["shots"], initial
@@ -259,6 +267,8 @@ def check(args):
     args.out.mkdir()
     profile = args.out / "isolated-settings"
     cfg = profile / "settings.cfg"
+    first_problem = None
+    saved_sensitivity, saved_volume = 2.5, 25.0
 
     with start_player(args, profile, "first") as route:
         require(not cfg.exists(), "The isolated first launch already has a config.")
@@ -266,41 +276,61 @@ def check(args):
         original_turn, original_rms = mouse_turn(route), output_rms()
         note(f"first yaw_degrees={original_turn:.3f} output_rms={original_rms:.6f}")
         require(original_rms > .0003, "No baseline game signal at the audio output.")
-        layout, shots, frozen = pause(route, "walk")
-        click_menu(route, layout, 44, 104)
-        click_menu(route, layout, -94, 168)
-        still, _ = route.fresh(2, range_state=False)
-        require(still == frozen, "Slider clicks reached the walking simulation.")
-        resume(route, layout, "walk", shots)
-        require(cfg.is_file(), f"Settings file missing after clicks. Warnings: "
-                f"{[line for line in route.raw.splitlines() if line.startswith('KV-SETTINGS')]}")
-        saved_sensitivity, saved_volume = read_settings(cfg)
-        require(2.25 <= saved_sensitivity <= 2.8 and 17 <= saved_volume <= 33,
-                f"UI clicks did not save both settings: {saved_sensitivity}, {saved_volume}.")
-        note(f"written sensitivity={saved_sensitivity:.2f} master={saved_volume:.1f}")
-        turn = check_effects(route, "live", original_turn, original_rms, saved_sensitivity, saved_volume)
-        check_cabin(route, spawn, spawn_view, turn)
+        try:
+            tap(route, "Escape")
+            layout = menu_layout(route)
+            resume(route, layout, "walk", spawn_view["shots"])
+            note("walk Continue verified from a standalone click")
+            layout, shots, frozen = pause(route, "walk")
+            click_menu(route, layout, 44, 104, keep_paused=True)
+            click_menu(route, layout, -94, 168, keep_paused=True)
+            still, _ = route.fresh(2, range_state=False)
+            require(still == frozen, "Slider clicks reached the walking simulation.")
+            resume(route, layout, "walk", shots)
+            require(cfg.is_file(), f"Settings file missing after clicks. Warnings: "
+                    f"{[line for line in route.raw.splitlines() if line.startswith('KV-SETTINGS')]}")
+            values = read_settings(cfg)
+            require(2.25 <= values[0] <= 2.8 and 17 <= values[1] <= 33,
+                    f"UI clicks did not save both settings: {values}.")
+            saved_sensitivity, saved_volume = values
+            note(f"written sensitivity={saved_sensitivity:.2f} master={saved_volume:.1f}")
+            turn = check_effects(route, "live", original_turn, original_rms, saved_sensitivity, saved_volume)
+            check_cabin(route, spawn, spawn_view, turn)
+        except CheckError as error:
+            first_problem = str(error)
+            note(f"first UI check failed: {first_problem}")
+
+    if first_problem:
+        profile.mkdir(exist_ok=True)
+        cfg.write_text(f"[view]\nsensitivity={saved_sensitivity}\n[audio]\nMaster={saved_volume}\n", encoding="utf-8")
+        note("restart uses a fixture config after the first UI failure")
 
     with start_player(args, profile, "restart") as route:
         require(read_settings(cfg) == (saved_sensitivity, saved_volume), "Settings changed at restart.")
-        check_effects(route, "restart", original_turn, original_rms, saved_sensitivity, saved_volume)
+        spawn, spawn_view = route.fresh(2)
+        turn = check_effects(route, "restart", original_turn, original_rms, saved_sensitivity, saved_volume)
         layout, shots, _ = pause(route, "walk")
-        click_menu(route, layout, -194, 168)
+        click_menu(route, layout, -194, 168, keep_paused=True)
         resume(route, layout, "walk", shots)
         require(read_settings(cfg)[1] == 0, "Could not set Master to zero through the slider.")
         muted = output_rms()
         note(f"mute output_rms={muted:.6f}")
         require(muted <= max(.00008, original_rms * .015), "Muted game still reaches the audio output.")
+        if first_problem:
+            check_cabin(route, spawn, spawn_view, turn)
 
     cfg.write_text("[view]\nsensitivity=NaN\n[audio]\nMaster=broken\n", encoding="utf-8")
     with start_player(args, profile, "corrupt") as route:
         check_effects(route, "corrupt defaults", original_turn, original_rms, 1, 100)
         layout, shots, _ = pause(route, "walk")
-        click_menu(route, layout, 44, 104)
-        click_menu(route, layout, -94, 168)
+        click_menu(route, layout, 44, 104, keep_paused=True)
+        click_menu(route, layout, -94, 168, keep_paused=True)
         resume(route, layout, "walk", shots)
-        require(read_settings(cfg) == (saved_sensitivity, saved_volume), "Corrupt profile did not repair.")
+        repaired = read_settings(cfg)
+        require(2.25 <= repaired[0] <= 2.8 and 17 <= repaired[1] <= 33,
+                f"Corrupt profile did not repair: {repaired}.")
     require(not (profile / "checkpoint.save").exists(), "Settings profile contains a checkpoint.")
+    require(not first_problem, f"First UI check failed: {first_problem}")
     note(f"PASS sha={args.source_sha} argv=none launches=3 profiles=1")
 
 
