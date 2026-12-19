@@ -77,7 +77,7 @@ class SandboxTraceTests(unittest.TestCase):
 
         def drive(key, seconds):
             pulses.append((key, seconds))
-            state["cz"] -= .132
+            state["cz"] -= .099
 
         def brake():
             stops.append(state["cz"])
@@ -86,9 +86,30 @@ class SandboxTraceTests(unittest.TestCase):
         route.pulse, route.brake = drive, brake
         parked = route.position_car(-15.3, "s", 0)
         self.assertLessEqual(parked["cz"], -15.3)
-        self.assertEqual(len(pulses), 48)
+        self.assertEqual(len(pulses), 64)
         self.assertEqual(len(pulses), len(stops))
-        self.assertTrue(all(key == "s" and .75 <= seconds <= 1.35 for key, seconds in pulses))
+        self.assertTrue(all(key == "s" and .75 <= seconds <= 2.4 for key, seconds in pulses))
+
+    def test_positioning_completes_long_approach_at_low_frame_rate(self):
+        route = SandboxRoute.__new__(SandboxRoute)
+        state = {"cz": -32.325, "impacts": 1}
+        durations = []
+        route.fresh = lambda **_: (state.copy(), {})
+        route.note = lambda *_, **__: None
+
+        def drive(key, seconds):
+            self.assertEqual(key, "w")
+            durations.append(seconds)
+            # At low frame rates a short pulse may move the car by just one physics update.
+            state["cz"] += .18 if seconds < 1.35 else .8
+
+        route.pulse = drive
+        route.brake = lambda: state.copy()
+        parked = route.position_car(-17, "w", 1)
+        self.assertGreaterEqual(parked["cz"], -17)
+        self.assertLess(len(durations), 48)
+        self.assertGreater(durations[0], 1.35)
+        self.assertLess(durations[-1], 1)
 
     def test_brake_reapplies_input_when_telemetry_still_reports_reverse(self):
         route = SandboxRoute.__new__(SandboxRoute)
