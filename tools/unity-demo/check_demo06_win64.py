@@ -718,6 +718,15 @@ class SandboxRoute(Route):
         self.brake()
         return hit
 
+    @staticmethod
+    def check_stronger_contact(light, strong):
+        require(strong["impulse"] > light["impulse"],
+                f"Second PhysX contact impulse did not increase: "
+                f"{light['impulse']:.3f} -> {strong['impulse']:.3f} N·s.")
+        require(strong["count"] > light["count"] and strong["dv"] > max(light["dv"] * 1.25, light["dv"] + .65)
+                and strong["damage"] > light["damage"] and strong["mesh"] > light["mesh"] + .001,
+                f"Second contact did not add a stronger dent: light={light}, strong={strong}")
+
     def route_pass(self, origin=None):
         generation = self.pass_number - 1
         with self.at("yard_spawn"):
@@ -774,9 +783,7 @@ class SandboxRoute(Route):
             require(abs(run_up["cx"]) < 1.3, f"The car left the road before the strong contact: {run_up}")
             evidence["approach_start_z"] = run_up["cz"]
             strong = self.hit_barrier()
-            require(strong["count"] > light["count"] and strong["dv"] > max(light["dv"] * 1.25, light["dv"] + .65)
-                    and strong["damage"] > light["damage"] and strong["mesh"] > light["mesh"] + .001,
-                    f"Second contact did not add a stronger dent: light={light}, strong={strong}")
+            self.check_stronger_contact(light, strong)
             evidence["contact"] = strong
         with self.at("stopped"):
             stopped = self.brake()

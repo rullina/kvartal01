@@ -58,6 +58,14 @@ class SandboxTraceTests(unittest.TestCase):
         with self.assertRaisesRegex(CheckError, "pass 2, strong_contact"):
             verify_m4_checkpoints(missing)
 
+    def test_second_contact_requires_a_larger_physx_impulse(self):
+        light = {"count": 1, "impulse": 7800, "dv": 6.5, "damage": .10, "mesh": .22}
+        strong = {"count": 2, "impulse": 13000, "dv": 10.75, "damage": .26, "mesh": .43}
+        SandboxRoute.check_stronger_contact(light, strong)
+        for impulse in (7800, 7799):
+            with self.subTest(impulse=impulse), self.assertRaisesRegex(CheckError, "impulse did not increase"):
+                SandboxRoute.check_stronger_contact(light, dict(strong, impulse=impulse))
+
     def test_walking_keys_follow_the_camera_after_leaving_the_car(self):
         player = {"px": 0, "pz": 0}
         for point, yaw, key in (((-2, 0), 90, "s"), ((0, 2), 90, "a"),
