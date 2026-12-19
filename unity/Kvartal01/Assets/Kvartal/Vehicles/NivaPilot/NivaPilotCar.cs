@@ -27,17 +27,25 @@ namespace Kvartal.Vehicles.Pilot
         readonly Transform[] wheels = new Transform[4];
         readonly Vector3[] hubs = new Vector3[4];
         readonly Quaternion[] wheelRest = new Quaternion[4];
-        readonly List<Mesh> damagedMeshes = new List<Mesh>();
+        readonly List<(Mesh Current, Mesh Original)> damagedMeshes = new List<(Mesh, Mesh)>();
+        readonly HashSet<Collider> damagedContacts = new HashSet<Collider>();
         Chassis chassis;
         Rigidbody body;
         Pivot steering, tachometer, speedometer;
         Vector2 pedals;
         bool brake;
+        string traceRun;
 
         public float Speed => body != null ? body.linearVelocity.magnitude : 0f;
         public int Gear => chassis?.Gear ?? 0;
         public int Contacts => chassis.Contacts;
         public Vector3 DriverDoor => DoorPosition(-1f);
+        internal bool DamageReady => damage && damage.Damage?.Enabled == true;
+        internal int DamageImpacts => damage ? damage.Damage?.ImpactCount ?? 0 : 0;
+        internal double DamageScore => damage ? damage.Damage?.TotalDamage ?? 0 : 0;
+        internal float MeshDent { get; private set; }
+        internal float PedalInput => pedals.y;
+        internal bool HandbrakeInput => brake;
         internal Vector3 TachometerPosition => tachometer.Position;
         internal Vector3 SpeedometerPosition => speedometer.Position;
         internal Vector3 DoorPosition(float side) => transform.TransformPoint(new Vector3(.95f * side, .85f, .05f));
@@ -135,17 +143,30 @@ namespace Kvartal.Vehicles.Pilot
         {
             if (!part.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable)
                 throw new InvalidOperationException($"Niva GLB: нет читаемой сетки панели {name}.");
+            Mesh rest = filter.sharedMesh;
             Mesh mesh = filter.mesh;
             mesh.MarkDynamic();
-            damagedMeshes.Add(mesh);
+            damagedMeshes.Add((mesh, rest));
             return new[] { (0, "niva_bodyshell", mesh) };
         }
 
-        void OnCollisionEnter(Collision collision)
+        void OnCollisionEnter(Collision collision) => ObserveCollision(collision, true);
+
+        // The first contact can precede the solver's first substantial impulse.
+        // Apply damage at most once until the colliders separate.
+        void OnCollisionStay(Collision collision) => ObserveCollision(collision, false);
+        void OnCollisionExit(Collision collision) => damagedContacts.Remove(collision.collider);
+
+        void ObserveCollision(Collision collision, bool entering)
         {
-            if (!damage || damage.Damage == null || collision.contactCount == 0) return;
+            if (!DamageReady || collision.contactCount == 0 || damagedContacts.Contains(collision.collider)) return;
             Vector3 impulse = collision.impulse;
+            string target = collision.gameObject.name == "Борт площадки" ? "turnaround" : "other";
+            if (traceRun != null && entering)
+                Debug.Log(FormattableString.Invariant(
+                    $"KV-ROUTE TOUCH run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} target={target} impulse={impulse.magnitude:F3} relative={collision.relativeVelocity.magnitude:F3}"));
             if (impulse.magnitude < body.mass * NivaDamage.DentStart) return;
+            damagedContacts.Add(collision.collider);
             Vector3 direction = impulse.normalized;
             ContactPoint impact = collision.GetContact(0);
             for (int i = 1; i < collision.contactCount; ++i)
@@ -155,12 +176,38 @@ namespace Kvartal.Vehicles.Pilot
                     impact = contact;
             }
             float sliding = Vector3.ProjectOnPlane(collision.relativeVelocity, impact.normal).magnitude;
-            damage.ApplyImpactUnity(impact.point, impact.normal, impulse.magnitude, sliding);
+            var result = damage.ApplyImpactUnity(impact.point, impact.normal, impulse.magnitude, sliding).DamageResult;
+            if (traceRun == null) return;
+
+            MeshDent = MeasureMeshDent();
+            Vector3 point = impact.point;
+            float approach = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, impact.normal));
+            Debug.Log(FormattableString.Invariant(
+                $"KV-ROUTE CONTACT run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} target={target} count={DamageImpacts} impulse={impulse.magnitude:F3} dv={impulse.magnitude / body.mass:F4} approach={approach:F3} x={point.x:F3} y={point.y:F3} z={point.z:F3} damage={DamageScore:F6} mesh={MeshDent:F6} panels={result.DeformedMeshes}"));
+        }
+
+        internal void BeginRouteTrace(string run)
+        {
+            traceRun = run;
+            MeshDent = MeasureMeshDent();
+        }
+
+        float MeasureMeshDent()
+        {
+            float maxSquared = 0f;
+            foreach (var pair in damagedMeshes)
+            {
+                Vector3[] current = pair.Current.vertices;
+                Vector3[] rest = pair.Original.vertices;
+                for (int i = 0; i < current.Length; i++)
+                    maxSquared = Mathf.Max(maxSquared, (current[i] - rest[i]).sqrMagnitude);
+            }
+            return Mathf.Sqrt(maxSquared);
         }
 
         void OnDestroy()
         {
-            foreach (Mesh mesh in damagedMeshes) Destroy(mesh);
+            foreach (var pair in damagedMeshes) Destroy(pair.Current);
         }
 
         public void SetDriver(bool seated)

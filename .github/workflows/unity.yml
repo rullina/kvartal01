@@ -20,6 +20,10 @@ on:
         description: "Только сборка основного проекта, без EditMode и пилота 203"
         type: boolean
         default: false
+      m4:
+        description: "В быстрой сборке также пройти М4 через окно Wine"
+        type: boolean
+        default: false
       release:
         description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
         type: boolean
@@ -34,7 +38,7 @@ on:
         default: false
 
 concurrency:
-  group: ${{ inputs.civilian_playmode && 'unity-civilian-playmode:' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
+  group: ${{ inputs.civilian_playmode && 'unity-civilian-playmode:' || inputs.gameci && inputs.m4 && 'unity-m4-' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -219,6 +223,9 @@ jobs:
                 if grep -q -- '-kvRouteSource' "$route"; then
                   echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
                 fi
+                if [ -f tools/unity-demo/test_check_demo06_win64.py ]; then
+                  echo 'route_m4=true' >> "$GITHUB_OUTPUT"
+                fi
               else
                 editor="$PROJECT/Assets/Kvartal/Bench/Editor"
                 test -f "$editor/Kvartal.Bench.Editor.asmdef"
@@ -279,6 +286,60 @@ jobs:
           test -s MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll
           grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Установить Wine и Xvfb для проверки плеера
+        if: steps.prepare.outputs.route_smoke == 'true' && (!inputs.gameci || inputs.m4)
+        env:
+          ROUTE_M4: ${{ steps.prepare.outputs.route_m4 }}
+        run: |
+          packages=(wine wine64 xvfb xauth libgl1-mesa-dri)
+          if [ "$ROUTE_M4" = true ]; then
+            packages+=(xdotool imagemagick python3-pil mesa-utils x11-xserver-utils)
+          fi
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+
+      - name: М4 · два прохода Win64 через окно Wine
+        if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && (!inputs.gameci || inputs.m4)
+        timeout-minutes: 21
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          XDG_CACHE_HOME: ${{ runner.temp }}/kvartal-wine-cache
+        run: |
+          python3 -B tools/unity-demo/test_check_demo06_win64.py
+          report="$RUNNER_TEMP/kvartal-m4"
+          mkdir -p "$XDG_CACHE_HOME"
+          result=0
+          xvfb-run -a -s '-screen 0 640x480x24' sh -c 'xset r off && glxinfo -B && exec "$@"' sh \
+            timeout --foreground --signal=INT --kill-after=40s 1080s \
+            python3 -B tools/unity-demo/check_demo06_win64.py --route m4 \
+            --player "$PROJECT/Build/Win64/Kvartal01.exe" \
+            --source-sha "$SOURCE_SHA" --out "$report" || result=$?
+          if [ -f "$report/route.jsonl" ]; then
+            cat "$report/route.jsonl"
+            {
+              echo '### М4 · Win64 в Wine/Xvfb с программным рендером'
+              printf -- '- SHA: `%s`\n' "$SOURCE_SHA"
+              python3 -c 'import json,sys
+          for line in open(sys.argv[1], encoding="utf-8"):
+              row = json.loads(line)
+              if row.get("contact"):
+                  hit = row["contact"]
+                  print("- Проход {} · {} · импульс {:.1f} Н·с · вмятина {:.3f} м".format(row["pass"], row["checkpoint"], hit["impulse"], hit["mesh"]))
+              if row.get("status") == "failed" or row["label"].startswith("PASS "):
+                  print("- " + row["label"])' "$report/route.jsonl"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f "$report/player.log" ]; then
+            grep -E 'KV-(PLAYABLE START|ROUTE (SESSION|TOUCH|CONTACT)|RANGE RESET)|Renderer:|Direct3D' "$report/player.log" || true
+          fi
+          if [ "$result" != 0 ] && [ -f "$report/console.log" ]; then
+            tail -n 30 "$report/console.log"
+          fi
+          exit "$result"
+
       - name: Пройти маршрут Win64 в Wine на раннере
         if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
         timeout-minutes: 10
@@ -288,16 +349,15 @@ jobs:
           WINEDLLOVERRIDES: "mscoree,mshtml="
           WINEDEBUG: "-all"
           LIBGL_ALWAYS_SOFTWARE: "1"
+          XDG_CACHE_HOME: ${{ runner.temp }}/kvartal-wine-cache
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
           report="$RUNNER_TEMP/kvartal-route"
-          mkdir -p "$report"
+          mkdir -p "$report" "$XDG_CACHE_HOME"
           win_report="Z:${report//\//\\}"
           cd "$PROJECT/Build/Win64"
           result=0
           # Рендер на ЦП может занять больше четырёх минут.
-          timeout 360s xvfb-run -a -s '-screen 0 1280x800x24' \
+          timeout 420s xvfb-run -a -s '-screen 0 1280x800x24' \
             wine ./Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 1024 -screen-height 720 \
             -logFile "$win_report\\player.log" -nivaCheck "$win_report" -nivaRevision "$SOURCE_SHA" || result=$?
           if [ -f "$report/player.log" ]; then
