@@ -188,7 +188,6 @@ jobs:
           projectPath: ${{ matrix.path }}
           customImage: ${{ env.IMAGE }}
           testMode: PlayMode
-          coverageEnabled: false
           customParameters: -assemblyNames Kvartal.Actors.Civilian.PlayMode -force-glcore -kvCivilianCapture ../../test-results/civilian
           githubToken: ''
           artifactsPath: test-results/civilian
