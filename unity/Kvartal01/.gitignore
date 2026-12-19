@@ -34,5 +34,7 @@ sysinfo.txt
 # Packages/packages-lock.json нужен: фиксирует версии. Его коммитит первый запуск на ПК.
 /Assets/Kvartal/Bench/Generated/
 /Assets/Kvartal/Bench/Generated.meta
+/Assets/Kvartal/Vehicles/NivaPilot/Generated/
+/Assets/Kvartal/Vehicles/NivaPilot/Generated.meta
 /Assets/Kvartal/Sound/FootstepPreview/Generated/
 /Assets/Kvartal/Sound/FootstepPreview/Generated.meta

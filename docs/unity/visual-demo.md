@@ -15,7 +15,7 @@
 
 В [сцене Courtyard](../../unity/Kvartal01/Assets/Kvartal/VisualDemo/Courtyard.unity) клавиша **1** возвращает средний план, **2** показывает потёртости вблизи. **Пробел** переключает исходный и итоговый вид на месте. При запуске виден итоговый средний план. Никакие ассеты из других веток и файлы карты не нужны.
 
-- **В редакторе** откройте `unity/Kvartal01` в Unity 6000.3.30f1. Выберите **Kvartal → Visual Demo → Открыть двор (URP)** и нажмите Play. Пункт меню выполняет обычную подготовку URP из `ProjectBootstrap` даже на свежем проекте.
+- **В редакторе** откройте `unity/Kvartal01` в Unity 6000.3.30f1. Выберите **Kvartal → Visual Demo → Открыть двор (URP)** и нажмите Play. Меню проверяет активный URP и не меняет настройки Player или Quality. Если у текущего уровня качества другой конвейер, выберите уровень с URP. На свежем проекте без URP сначала отдельно выполните **Kvartal → Подготовить проект (URP, настройки игрока)**, затем откройте двор.
 - **В Windows** распакуйте весь архив Courtyard-Win64 и откройте `Courtyard.exe`. Для повторной съёмки в папке с EXE выполните `.\Courtyard.exe -force-d3d11 -kvVisualCapture -logFile player.log`. Плеер запишет четыре PNG в `Captures` рядом с EXE и закроется.
 - **Для отдельной сборки** выберите **Kvartal → Visual Demo → Собрать отдельный Win64** с установленным модулем Windows Build Support (Mono). Либо запустите команду ниже из корня rullina/kvartal01 в PowerShell с путём к редактору в `$env:UNITY`. Результат — `unity/Kvartal01/Build/VisualDemo/Courtyard.exe`. Порядок сцен в общих Build Settings сохраняется.
 

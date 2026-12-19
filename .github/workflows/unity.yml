@@ -24,9 +24,17 @@ on:
         description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
         type: boolean
         default: false
+      f1_zip:
+        description: "Приложить ZIP F1 к ручному прогону 06"
+        type: boolean
+        default: false
+      civilian_playmode:
+        description: "Только PlayMode I-21 в основном проекте"
+        type: boolean
+        default: false
 
 concurrency:
-  group: unity-${{ inputs.branch || github.head_ref || github.ref_name }}
+  group: ${{ inputs.civilian_playmode && 'unity-civilian-playmode:' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -74,11 +82,14 @@ jobs:
         id: plan
         env:
           MAIN_ONLY: ${{ inputs.gameci }}
+          CIVILIAN: ${{ inputs.civilian_playmode }}
         run: |
           args=()
           if [ -f changed.txt ]; then args+=(--changed-file changed.txt); fi
           if [ "$MAIN_ONLY" = true ]; then
             if [ "${{ inputs.build }}" != true ]; then echo "::error::gameci=true требует build=true"; exit 1; fi
+            args+=(--main-only)
+          elif [ "$CIVILIAN" = true ]; then
             args+=(--main-only)
           fi
           python3 "$CI_DIR/check_repo.py" plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
@@ -146,7 +157,7 @@ jobs:
           persist-credentials: false
 
       - name: Импорт и EditMode через GameCI
-        if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci
+        if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci && !inputs.civilian_playmode
         id: tests
         uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env: *unity-credentials
@@ -167,8 +178,33 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: PlayMode I-21 через GameCI
+        if: steps.lic.outputs.run == 'true' && inputs.civilian_playmode && matrix.path == 'unity/Kvartal01'
+        id: civilian
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        env: *unity-credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: ${{ matrix.path }}
+          customImage: ${{ env.IMAGE }}
+          testMode: PlayMode
+          customParameters: -assemblyNames Kvartal.Actors.Civilian.PlayMode -force-glcore -kvCivilianCapture ../../test-results/civilian
+          githubToken: ''
+          artifactsPath: test-results/civilian
+
+      - name: Результаты и кадры I-21
+        if: always() && (steps.civilian.outcome == 'success' || steps.civilian.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-civilian-playmode
+          path: |
+            test-results/civilian/*.xml
+            test-results/civilian/*.png
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Подготовить метод GameCI
-        if: steps.lic.outputs.run == 'true'
+        if: steps.lic.outputs.run == 'true' && !inputs.civilian_playmode
         id: prepare
         env:
           BUILD: ${{ matrix.build && (github.event_name != 'workflow_dispatch' || inputs.build) }}
@@ -176,10 +212,19 @@ jobs:
         run: |
           if [ "$BUILD" = true ]; then
             if [ "$PROJECT" = unity/Kvartal01 ]; then
-              editor="$PROJECT/Assets/Kvartal/Bench/Editor"
-              test -f "$editor/Kvartal.Bench.Editor.asmdef"
-              cp "$CI_DIR/Editor/KvartalGameCiBuild.cs" "$editor/"
-              echo 'method=Kvartal.Ci.GameCiBuild.BuildWin64' >> "$GITHUB_OUTPUT"
+              route="$PROJECT/Assets/Kvartal/Vehicles/NivaPilot/Editor/NivaPilotBuild.cs"
+              if [ -f "$route" ] && grep -q 'public static void BuildCourtyardWin64' "$route"; then
+                echo 'method=Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64' >> "$GITHUB_OUTPUT"
+                echo 'route=true' >> "$GITHUB_OUTPUT"
+                if grep -q -- '-kvRouteSource' "$route"; then
+                  echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
+                fi
+              else
+                editor="$PROJECT/Assets/Kvartal/Bench/Editor"
+                test -f "$editor/Kvartal.Bench.Editor.asmdef"
+                cp "$CI_DIR/Editor/KvartalGameCiBuild.cs" "$editor/"
+                echo 'method=Kvartal.Ci.GameCiBuild.BuildWin64' >> "$GITHUB_OUTPUT"
+              fi
             else
               editor="$PROJECT/Assets/Editor"
               echo 'method=Kvartal.Ci.CiBuild.BuildWin64' >> "$GITHUB_OUTPUT"
@@ -191,8 +236,10 @@ jobs:
           else
             exit 0
           fi
-          mkdir -p "$editor"
-          cp "$CI_DIR/Editor/KvartalCiBuild.cs" "$editor/"
+          if [ -n "${editor:-}" ]; then
+            mkdir -p "$editor"
+            cp "$CI_DIR/Editor/KvartalCiBuild.cs" "$editor/"
+          fi
 
       - name: ${{ steps.prepare.outputs.build == 'true' && 'GameCI Win64' || 'Импорт GameCI' }}
         if: steps.prepare.outputs.method != ''
@@ -204,25 +251,68 @@ jobs:
           targetPlatform: StandaloneWindows64
           customImage: ${{ env.IMAGE }}
           buildMethod: ${{ steps.prepare.outputs.method }}
+          customParameters: ${{ steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}', needs.plan.outputs.sha) || '' }}
           buildName: Kvartal01
           allowDirtyBuild: true
           versioning: None
 
       - name: Проверить файлы плеера
         if: steps.prepare.outputs.build == 'true'
+        env:
+          ROUTE: ${{ steps.prepare.outputs.route }}
+          ROUTE_SMOKE: ${{ steps.prepare.outputs.route_smoke }}
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
         run: |
           cd "$PROJECT/Build/Win64"
           test -s Kvartal01.exe
           test -s UnityPlayer.dll
           test -s Kvartal01_Data/globalgamemanagers
-          test -s Kvartal01_Data/Managed/Assembly-CSharp.dll || test -s Kvartal01_Data/Managed/Kvartal.Bootstrap.dll
+          if [ "$ROUTE" = true ]; then
+            test -s Kvartal01_Data/Managed/Kvartal.Vehicles.NivaPilot.dll
+            test -s niva-pilot.txt
+            test -s courtyard-credits.md
+            grep -q 'CourtyardNiva.unity' build.txt
+            if [ "$ROUTE_SMOKE" = true ]; then grep -Fq "sha=$SOURCE_SHA" build.txt; fi
+          else
+            test -s Kvartal01_Data/Managed/Assembly-CSharp.dll || test -s Kvartal01_Data/Managed/Kvartal.Bootstrap.dll
+          fi
           test -s MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll
           grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
 
-      # Actions упаковывает каталог в один ZIP. В корне скачанного архива лежит EXE.
+      - name: Пройти маршрут Win64 в Wine на раннере
+        if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
+        timeout-minutes: 10
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+          WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
+          report="$RUNNER_TEMP/kvartal-route"
+          mkdir -p "$report"
+          win_report="Z:${report//\//\\}"
+          cd "$PROJECT/Build/Win64"
+          result=0
+          # Рендер на ЦП может занять больше четырёх минут.
+          timeout 360s xvfb-run -a -s '-screen 0 1280x800x24' \
+            wine ./Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 1024 -screen-height 720 \
+            -logFile "$win_report\\player.log" -nivaCheck "$win_report" -nivaRevision "$SOURCE_SHA" || result=$?
+          if [ -f "$report/player.log" ]; then
+            grep '^KV-' "$report/player.log" || true
+          fi
+          if [ "$result" -ne 0 ]; then
+            if [ -f "$report/player.log" ]; then tail -n 60 "$report/player.log" >&2; fi
+            exit "$result"
+          fi
+          grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+
+      # Личная сборка: на публичном репозитории проверяем файлы, но не выгружаем плеер.
       - name: Сохранить Win64
         id: player
-        if: steps.prepare.outputs.build == 'true'
+        if: github.event.repository.private == true && steps.prepare.outputs.build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.plan.outputs.artifact }}${{ matrix.path != 'unity/Kvartal01' && format('-{0}', matrix.slug) || '' }}
@@ -238,10 +328,43 @@ jobs:
         run: |
           echo "[Скачать ZIP Win64](${{ steps.player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Упаковать ZIP F1
+        id: f1_package
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'unity/demo-06-build' && github.actor == github.repository_owner && inputs.gameci && inputs.f1_zip && !inputs.release && steps.prepare.outputs.route_smoke == 'true'
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          archive="$RUNNER_TEMP/Kvartal01-F1-${SOURCE_SHA:0:7}-Win64.zip"
+          cd "$PROJECT/Build/Win64"
+          test -s demo-pistol-credits.txt
+          test -s demo-reactions.md
+          test -s demo-yard.md
+          test -s Kvartal01_Data/StreamingAssets/Kvartal05E/NOTICE.txt
+          test -s Kvartal01_Data/StreamingAssets/Kvartal05E2/NOTICE.txt
+          zip -1 -q -r "$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*'
+          unzip -tq "$archive"
+          sha256sum "$archive" >> "$GITHUB_STEP_SUMMARY"
+          echo "path=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Сохранить ZIP F1
+        id: f1_player
+        if: steps.f1_package.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.f1_package.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Ссылка на ZIP F1
+        if: steps.f1_player.outcome == 'success'
+        run: |
+          echo "[Скачать ZIP F1](${{ steps.f1_player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+
   release:
     name: Pre-release Win64
     needs: [plan, unity]
-    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release)
+    if: github.event.repository.private == true && !inputs.civilian_playmode && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
     runs-on: ubuntu-24.04
     permissions:
       actions: read

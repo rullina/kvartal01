@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../DemoMix.cs" />
+    <Compile Include="../../PreviewSignal.cs" />
+    <Compile Include="../../Editor/LocalWave.cs" />
+    <Compile Include="../../../Contracts/Surfaces.cs" />
+    <Compile Include="../../PackagedAudio05E.cs" />
+    <Compile Include="../../CombatMix.cs" />
+    <Compile Include="../../CombatSignal.cs" />
+    <Compile Include="../../CombatRecordingBank.cs" />
+    <Compile Include="CombatChecks.cs" />
+    <Compile Include="Program.cs" />
+  </ItemGroup>
+</Project>

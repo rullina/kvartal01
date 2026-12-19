@@ -39,6 +39,7 @@ CONSUMERS = {
 NOT_CONSUMERS = {
     "scripts/actors/tools/bake_anims.gd": "собирает rocketbox_anims.res из FBX (источник библиотеки)",
     "scripts/weapons/viewmodel.gd": "анимации оружия из собственных glb-моделей, не Rocketbox",
+    "unity/Kvartal01/Assets/Kvartal/DemoReactions/Rig/Source~/extract.gd": "офлайн-выгрузка клипов Rocketbox в D2Swat.d2swat для демо-стенда SWAT (не игровой потребитель Godot)",
 }
 # Для каждого потребителя: как читать голое имя клипа без префикса библиотеки.
 BARE_LIB = {"scripts/actors/actor.gd": "cb", "scripts/weapons/body.gd": "cb", "scripts/arrival/audience.gd": "crowd"}
@@ -99,7 +100,8 @@ def scan_consumers():
         rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
         if rel.startswith((".godot/", "tools/unity-clips/", "tools/unity-assets/")) or rel.startswith("tests/"):
             continue
-        text = open(path, encoding="utf-8").read()
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
         if re.search(r"add_animation_library|rocketbox_(anims|combat)\.res|AnimationPlayer", text):
             found.append(rel)
             if rel not in CONSUMERS and rel not in NOT_CONSUMERS:
