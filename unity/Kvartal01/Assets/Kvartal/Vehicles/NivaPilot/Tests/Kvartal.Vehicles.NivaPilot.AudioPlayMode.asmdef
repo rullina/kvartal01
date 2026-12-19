@@ -1,0 +1,7 @@
+{
+    "name": "Kvartal.Vehicles.NivaPilot.AudioPlayMode",
+    "references": ["Kvartal.Vehicles.NivaPilot", "Kvartal.DemoAudio"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}
