@@ -15,6 +15,8 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  const design=page.locator("#design-view");
  await page.goto(local("kvartal01-map.html")+"?nointro");
  await page.waitForSelector('body[data-ready="1"]');
+ assert.equal(await nav.locator('[aria-current="page"]').textContent(),"Атлас");
+ assert.equal(await nav.getByRole("link",{name:"Ассеты",exact:true}).getAttribute("href"),"https://github.com/rullina/assets/blob/main/README.md");
  await page.evaluate(()=>window.__map.flyTo({x:310,y:120,k:.72},{instant:true}));
  const atlasPosition=await page.evaluate(()=>({...window.__map.cam}));
  await nav.getByRole("link",{name:"Замысел"}).click();
@@ -57,7 +59,7 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  await design.locator("#copy").click();await page.waitForFunction(()=>/Скопировано|Текст выделен/.test(document.querySelector("#design-view").shadowRoot.querySelector("#toast").textContent));
  assert(/Скопировано|Текст выделен/.test(await design.locator("#toast").textContent()),"copy/fallback");
 
- await design.locator('[data-close="export-dialog"]').click();await nav.getByRole("link",{name:"Атлас"}).click();
+ await design.locator('[data-close="export-dialog"]').click();await nav.getByRole("link",{name:"Атлас",exact:true}).click();
  await page.locator("#map").waitFor();
  assert.equal(await page.locator("#map").isVisible(),true);
  assert.equal(await design.isVisible(),false);

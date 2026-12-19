@@ -516,7 +516,7 @@ body.poster #head p{font-size:20px}
 /* Обе вкладки используют одну шапку и один набор шрифтов. */
 [hidden]{display:none!important}
 #workspace-nav{position:fixed;top:17px;left:20px;z-index:24;display:flex;align-items:center;gap:3px;padding:4px;background:#101725;border:1px solid var(--panel-b);border-radius:9px}
-#workspace-nav a{border-radius:5px;padding:8px 11px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none}
+#workspace-nav a{border-radius:5px;padding:8px 7px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none;white-space:nowrap}
 #workspace-nav a:hover,#workspace-nav a[aria-current="page"]{color:var(--ink);background:#222c43}
 #workspace-nav a[aria-current="page"]{color:#ffd2a6}
 #workspace-nav a:focus-visible{outline:2px solid var(--next);outline-offset:1px}
@@ -525,6 +525,9 @@ body[data-view="design"]{background:#0d1421}
 #tools,#nav .card,#tracker,#panel,#tip{backdrop-filter:none;-webkit-backdrop-filter:none;background:#101725}
 #panel{transition:opacity .18s}
 body.look-line #grain,body.look-line #vign{display:none}
+@media(min-width:761px) and (max-width:1050px){
+ body:not(.poster) #head{top:64px}
+}
 @media(max-width:760px){
  #workspace-nav{top:calc(10px + env(safe-area-inset-top,0px));left:12px}
  #design-view{top:calc(56px + env(safe-area-inset-top,0px))}
@@ -536,6 +539,8 @@ body.look-line #grain,body.look-line #vign{display:none}
 <nav id="workspace-nav" class="noposter" aria-label="Разделы проекта">
  <a href="#atlas" aria-controls="atlas-view" aria-current="page">Атлас</a>
  <a href="#zamysel" aria-controls="design-view">Замысел</a>
+ <a href="https://github.com/rullina/assets/blob/main/README.md" target="_blank" rel="noopener">Ассеты</a>
+ <a href="https://github.com/rullina/map#открыть-атлас" target="_blank" rel="noopener">Атлас Тавды</a>
 </nav>
 <div id="atlas-view">
 <canvas id="grain" aria-hidden="true"></canvas>
@@ -1998,7 +2003,7 @@ function switchView(){
  atlasView.hidden=design;
  designView.hidden=!design;
  document.body.dataset.view=design?'design':'atlas';
- document.querySelectorAll('#workspace-nav a').forEach(a=>{
+ document.querySelectorAll('#workspace-nav a[aria-controls]').forEach(a=>{
   if((a.hash==='#zamysel')===design)a.setAttribute('aria-current','page');
   else a.removeAttribute('aria-current');
  });
