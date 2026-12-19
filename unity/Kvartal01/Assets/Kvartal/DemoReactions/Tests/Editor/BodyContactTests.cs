@@ -14,8 +14,10 @@ namespace Kvartal.DemoReactions.Tests
         {
             var previous = SceneManager.GetActiveScene();
             // An Untitled scene prevents additive creation, including in batchmode.
-            bool replaceUntitled = string.IsNullOrEmpty(previous.path);
-            if (replaceUntitled && !Application.isBatchMode && previous.isDirty)
+            bool replaceUntitled = false;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                replaceUntitled |= string.IsNullOrEmpty(SceneManager.GetSceneAt(i).path);
+            if (replaceUntitled && !Application.isBatchMode && (SceneManager.sceneCount > 1 || previous.isDirty))
                 Assert.Ignore("Save the Untitled scene before running the body contact test.");
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
