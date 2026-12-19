@@ -2,6 +2,12 @@
 
 Цель разработки rullina/kvartal01 — перенести игровой опыт и подходящие ассеты в Unity. Первый сквозной фрагмент объединяет дневной двор, пешее управление и поездку на Ниве. Его сборка и приёмка описаны отдельно. [Репозиторий](https://github.com/rullina/kvartal01) · [Демка двора и Нивы](unity/courtyard-niva-demo.md) · [Правила проекта](../AGENTS.md) · [Справочник исходной игры](../HANDOFF.md)
 
+## Горизонт, 18.12
+
+Курс #118: не переписываем Godot построчно, идём вехами М0–М6 до игры уровня `build-32`. Подробно: [docs/ROADMAP.md](ROADMAP.md) · [Замысел](map/ideas.md) · [Атлас](map/kvartal01-map.html).
+
+Общая демка F1: PR [#160](https://github.com/rullina/kvartal01/pull/160) + [#161](https://github.com/rullina/kvartal01/pull/161) ([ZIP F1](https://github.com/rullina/kvartal01/actions/runs/50421733949/artifacts/17282072278), до 22.12). Следующий шаг — приёмка владельцем (F2) и М0.
+
 ## С чего начать
 
 1. Прочитай [AGENTS.md](../AGENTS.md) и этот файл, затем [docs/ROADMAP.md](ROADMAP.md).
