@@ -72,6 +72,45 @@ def source_in_repo(url, repo):
             and not any(ord(c) < 32 or c == '\\' for c in path))
 
 
+def validate_work(plan, nodes, families):
+    work = plan.get('work')
+    require(isinstance(work, dict), 'developmentPlan: нужен словарь work')
+    for key, item in work.items():
+        node = nodes.get(key)
+        require(node and not (node.get('demo') or node.get('resource') or families[node['fam']].get('demo'))
+                and isinstance(item, dict), f'{key}: нужна задача Атласа')
+        require(set(item) <= {'action', 'needs', 'areas', 'scene', 'readOnly', 'result', 'assigned', 'wait', 'livePR'},
+                f'{key}: неизвестное поле работы')
+        if 'livePR' in item:
+            require(type(item['livePR']) is int and item['livePR'] > 0, f'{key}: неверный номер PR')
+        for field in ('action', 'scene', 'result', 'wait'):
+            if field == 'action' or field in item:
+                require(isinstance(item.get(field), str) and item[field].strip(), f'{key}: неверное {field}')
+        for field in ('assigned', 'readOnly'):
+            require(isinstance(item.get(field, False), bool), f'{key}: неверное {field}')
+        for field in ('needs', 'areas'):
+            values = item.get(field, [])
+            require(isinstance(values, list) and all(isinstance(v, str) and v.strip() for v in values)
+                    and len(values) == len(set(values)), f'{key}: неверное {field}')
+        require(all(dep in work for dep in item.get('needs', [])), f'{key}: неизвестная предпосылка')
+    require(plan.get('acceptance') in work and work[plan['acceptance']].get('needs'),
+            'developmentPlan: нужны условия приёмки')
+
+    placed = set()
+    for branch in plan.get('branches', []):
+        require(isinstance(branch, dict) and branch.get('title') and isinstance(branch.get('tasks'), list)
+                and 1 <= len(branch['tasks']) <= 3, 'Некорректная ветка разработки')
+        for key in [*branch['tasks'], branch.get('source'), branch.get('target')]:
+            if key is not None:
+                require(key in work and key not in placed, f'{key}: неверное размещение на схеме')
+                placed.add(key)
+    from graphlib import TopologicalSorter, CycleError
+    try:
+        TopologicalSorter({key: item.get('needs', []) for key, item in work.items()}).prepare()
+    except CycleError as error:
+        raise ValueError(f'Цикл обязательных результатов: {error.args[1]}') from error
+
+
 def validate_map(data, repo, *, archived=False, frozen=False):
     require(isinstance(data, dict), 'ожидается объект данных карты')
     statuses = data.get('statuses')
@@ -124,7 +163,9 @@ def validate_map(data, repo, *, archived=False, frozen=False):
     for left, right in zip(route, route[1:]):
         require(left in nodes[right].get('from', []), f'route: нет связи {left} → {right}')
     plan = data.get('developmentPlan')
-    if plan is not None:
+    if isinstance(plan, dict) and "work" in plan:
+        validate_work(plan, nodes, families)
+    elif plan is not None:  # Снимки прежней схемы.
         require(isinstance(plan, dict) and set(plan) == {'base', 'parallel', 'gates'}
                 and isinstance(plan['base'], list) and isinstance(plan['parallel'], list)
                 and bool(plan['parallel']) and isinstance(plan['gates'], dict),

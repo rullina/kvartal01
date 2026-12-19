@@ -49,7 +49,7 @@ def source_md(s,base):
 
 def markdown(data):
     rows=["# Замысел · Квартал 01", "", f"Идеи по [Godot-исходникам {data['base'][:7]}]({R}/tree/{data['base']}); аудит ограничений и ориентиров: [{data['audit_base'][:7]}]({R}/tree/{data['audit_base']}). Дата: {data['asof']}.", "",
-          data["note"], "", "[Мастер-промпт](../unity/MASTER-PROMPT.md) · [Интерактивный Замысел](kvartal01-map.html#zamysel) · [Атлас](kvartal01-map.html) · [Объявление #118]("+R+"/issues/118)", "",
+          data["note"], "", "[Мастер-промпт](../unity/MASTER-PROMPT.md) · [Интерактивный Замысел](ideas.html) · [Атлас](kvartal01-map.html) · [Объявление #118]("+R+"/issues/118)", "",
           "Решения владельца: оставить / отложить / убрать. **Приоритет и решение владельца указаны отдельно.** Запрос на пересмотр ограничения сохраняется в карточке. После подтверждения отмены карточка удаляется из каталога. Для изменения отправь ID и решение в #118; локальные пожелания не попадают в репозиторий сами.",""]
     for key,(_,title) in SECTIONS.items():
         rows += [f"## {title} ({len(data[key])})",""]
@@ -79,10 +79,10 @@ def main():
     import build
     parser=argparse.ArgumentParser()
     parser.add_argument("--check",action="store_true")
-    parser.add_argument("--standalone",type=Path,help="save the offline Atlas with the design tab selected")
+    parser.add_argument("--standalone",type=Path,help="save the independent offline catalogue")
     args=parser.parse_args()
     if args.standalone:
-        page=build.outputs()[build.HTML].replace("<body>",'<body data-default-view="design">',1)
+        page=build.outputs()[build.HTML.with_name("ideas.html")]
         args.standalone.write_text(page,encoding="utf-8")
         return
     build.main(args.check)
