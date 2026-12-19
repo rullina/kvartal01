@@ -1,0 +1,85 @@
+name: I-24 · CourtyardNiva Win64
+
+on:
+  push:
+    branches: [ci/i24-courtyard-win64]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: i24-courtyard-win64
+  cancel-in-progress: true
+
+jobs:
+  play:
+    if: github.repository == 'rullina/kvartal01' && github.ref == 'refs/heads/ci/i24-courtyard-win64'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      SOURCE_SHA: c8e9e26d2a382a3582a7c367a02aa6b222547bfb
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: verification
+          sparse-checkout: tools/unity-demo
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: c8e9e26d2a382a3582a7c367a02aa6b222547bfb
+          path: source
+          persist-credentials: false
+          lfs: true
+      - name: Сверить ревизию источника
+        run: test "$(git -C source rev-parse HEAD)" = "$SOURCE_SHA"
+      - name: Собрать штатную сцену Win64
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: source/unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+          buildMethod: Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64
+          customParameters: -kvRouteSource ${{ env.SOURCE_SHA }}
+          buildName: Kvartal01
+          allowDirtyBuild: true
+          versioning: None
+      - name: Запустить EXE без параметров и проверить меню и аудиовыход
+        timeout-minutes: 14
+        env:
+          WINEDLLOVERRIDES: mscoree,mshtml=
+          WINEDEBUG: '-all'
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          PULSE_SINK: kvartal_i24
+        run: |
+          set -o pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth xdotool imagemagick python3-pil pulseaudio pulseaudio-utils ffmpeg openbox libgl1-mesa-dri
+          export PULSE_RUNTIME_PATH="$RUNNER_TEMP/i24-pulse"
+          install -d -m 700 "$PULSE_RUNTIME_PATH"
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=kvartal_i24 rate=48000 channels=2
+          pactl set-default-sink kvartal_i24
+          player="$GITHUB_WORKSPACE/source/unity/Kvartal01/Build/Win64"
+          grep -F "sha=$SOURCE_SHA" "$player/build.txt"
+          export I24_PLAYER="$player/Kvartal01.exe"
+          export I24_CHECK="$GITHUB_WORKSPACE/verification/tools/unity-demo/check_i24_win64_wine.py"
+          result=0
+          timeout 390s xvfb-run -a -s '-screen 0 1920x1200x24' bash -c '
+            openbox > "$RUNNER_TEMP/i24-openbox.log" 2>&1 &
+            trap "kill $! 2>/dev/null || true" EXIT
+            python3 "$I24_CHECK" --player "$I24_PLAYER" --out "$RUNNER_TEMP/i24-check" --source-sha "$SOURCE_SHA"
+          ' | tee "$RUNNER_TEMP/i24-proof.log" || result=$?
+          grep '^KV-I24 ' "$RUNNER_TEMP/i24-proof.log" >> "$GITHUB_STEP_SUMMARY" || true
+          if [ "$result" -ne 0 ]; then
+            for log in "$RUNNER_TEMP"/i24-check/*/player.log "$RUNNER_TEMP"/i24-check/*/console.log; do
+              if [ -f "$log" ]; then tail -n 20 "$log"; fi
+            done
+            exit "$result"
+          fi
+          grep -F "KV-I24 PASS sha=$SOURCE_SHA argv=none launches=3 profiles=1" "$RUNNER_TEMP/i24-proof.log"
