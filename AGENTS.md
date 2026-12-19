@@ -37,7 +37,7 @@
 ## Карта проекта
 
 - Интерактивная карта «Путь в Unity» лежит в [`docs/map/`](docs/map/kvartal01-map.html). По просьбе «обнови карту проекта» следуй [`docs/map/UPDATE.md`](docs/map/UPDATE.md): правишь `docs/map/data.py`, запускаешь `python3 docs/map/build.py`, снимаешь PNG, коммитишь.
-- Каталог идей, хотелок, ограничений и референсов («Замысел») лежит в [`docs/map/ideas.json`](docs/map/ideas.json); после правки запусти `python3 docs/map/build_ideas.py` и `--check`.
+- Каталог идей, хотелок, ограничений и референсов («Замысел») лежит в [`docs/map/ideas.json`](docs/map/ideas.json); после правки запусти `python3 docs/map/build.py` и `python3 docs/map/build.py --check`. Сборка обновляет обе вкладки и Markdown.
 
 ## Git
 
