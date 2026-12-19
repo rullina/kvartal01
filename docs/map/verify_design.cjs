@@ -49,13 +49,14 @@ async function layoutCollisions(duration=0){
  return overlaps;
 }
 async function checkDots(page,panel=false){
- const dots=await page.evaluate(()=>[...document.querySelectorAll("#Lnode .node.point:not(.dgone) .dot")].flatMap(dot=>{
+ const points=await page.evaluate(()=>[...document.querySelectorAll("#Lnode .node.point:not(.dgone) .dot")].flatMap(dot=>{
   const {left,top,width,height}=dot.getBoundingClientRect(),x=left+width/2,y=top+height/2;
   const accessible=document.querySelector("#map").contains(document.elementFromPoint(x,y));
-  return width&&accessible?[[dot.closest(".node").dataset.id,x,y]]:[];
+  return width?[[dot.closest(".node").dataset.id,x,y,accessible]]:[];
  }));
- if(!panel)assert.equal(dots.length,65,"all 65 point centres are accessible");
- else assert(dots.length>0,"panel leaves accessible points");
+ const dots=points.filter(([, , , accessible])=>accessible);
+ assert(dots.length>0,"the map has accessible points");
+ if(!panel)assert.equal(dots.length,points.length,"all point centres are accessible");
  for(const [id,x,y] of dots)await checkHover(page,id,x,y);
  return dots.length;
 }
@@ -261,6 +262,47 @@ async function checkOverview(page){
  }
  await page.evaluate(()=>window.__map.flyTo({x:310,y:120,k:.72},{instant:true}));
  const atlasPosition=await page.evaluate(()=>({...window.__map.cam}));
+ const priorities=nav.locator("#idea-links");
+ const priorityToggle=priorities.locator("summary");
+ const ideaCount=async value=>Number(await priorities.locator('[data-count="'+value+'"]').textContent());
+ assert.equal(await page.locator('#Lnode [data-id="ideas-key"]').count(),1,"Atlas keeps the next step");
+ assert.equal(await page.locator('#Lnode [data-id^="idea-p"]').count(),0,"priority shortcuts are in the navigation");
+ await priorityToggle.focus();
+ await page.keyboard.press("Enter");
+ const p0Link=priorities.locator('a[href="#zamysel/P0"]');
+ await p0Link.waitFor();
+ const firstP0=await ideaCount("P0"),firstP1=await ideaCount("P1");
+ assert.equal(firstP0,catalogue.ideas.filter(i=>i.priority==="P0").length);
+ assert.equal(firstP1,catalogue.ideas.filter(i=>i.priority==="P1").length);
+ await page.keyboard.press("Tab");
+ assert.equal(await page.evaluate(()=>document.activeElement.hash),"#zamysel/P0");
+ await page.keyboard.press("Enter");
+ await design.locator("#priority").waitFor();
+ assert.equal(await design.locator("#priority").inputValue(),"P0");
+ assert.equal(await design.locator(".card").count(),firstP0);
+ assert.equal(await design.locator('.card:not([data-priority="P0"])').count(),0);
+ assert.equal(await design.locator("#heading").evaluate(el=>el.matches(":focus")),true);
+ assert.equal(await nav.getByRole("link",{name:"Замысел"}).getAttribute("aria-current"),"page");
+ await page.goBack();
+ await priorityToggle.waitFor();
+ await page.goForward();
+ await design.locator("#priority").waitFor();
+ assert.equal(await design.locator("#priority").inputValue(),"P0");
+ await nav.getByRole("link",{name:"Атлас",exact:true}).click();
+ await page.locator("#map").waitFor();
+
+ const direct=await b.newPage({viewport:{width:1440,height:1000},offline:true});
+ direct.on("pageerror",e=>errors.push(String(e)));
+ await direct.goto(local("kvartal01-map.html")+"#atlas?nodeId=idea-p3");
+ const directPriority=direct.locator("#design-view #priority");
+ await directPriority.waitFor();
+ assert.equal(new URL(direct.url()).hash,"#zamysel/P3");
+ assert.equal(await directPriority.inputValue(),"P3");
+ await direct.reload();
+ await directPriority.waitFor();
+ assert.equal(await directPriority.inputValue(),"P3","direct priority link works after reopening");
+ await direct.close();
+
  await nav.getByRole("link",{name:"Замысел"}).click();
  await design.locator(".card").first().waitFor();await page.evaluate(()=>document.fonts.ready);
  assert.equal(new URL(page.url()).hash,"#zamysel");
@@ -316,6 +358,11 @@ async function checkOverview(page){
  assert.equal(await page.locator("#map").isVisible(),true);
  assert.equal(await design.isVisible(),false);
  assert.deepEqual(await page.evaluate(()=>({...window.__map.cam})),atlasPosition);
+ await priorityToggle.click();
+ assert.equal(await ideaCount("P0"),firstP0-1,"Atlas includes the local priority change");
+ assert.equal(await ideaCount("P1"),firstP1+1);
+ await priorityToggle.press("Escape");
+ assert.equal(await priorities.evaluate(el=>el.open),false);
  await nav.getByRole("link",{name:"Замысел"}).click();
  await design.waitFor();
  assert.equal(await design.locator("#tab-wishes").getAttribute("aria-selected"),"true");

@@ -196,10 +196,12 @@ async function checkFixture(page){
 }
 
 async function checkReal(page){
+ const expectedIds=real.nodes.map(node=>node.id).sort();
+ const nodeIds=()=>page.evaluate(()=>Object.keys(window.__map.NB).sort());
  await page.goto(url(path.join(__dirname,mapName)));
  await page.waitForSelector('body[data-ready="1"]');
  assert.equal(await page.locator("#map").isVisible(),true);
- assert.equal(await page.evaluate(()=>Object.keys(window.__map.NB).length),85);
+ assert.deepEqual(await nodeIds(),expectedIds);
  assert.equal(await page.locator("#Llab .flbl").count(),18);
  assert.equal(block(original,"atlas-worlds").worlds.length,1);
  await overview(page);
@@ -218,7 +220,7 @@ async function checkReal(page){
  assert.equal(await page.locator(".world-sign").count(),2);
  await page.locator("#world-current").click();
  await currentTitle(page,"Квартал 01");
- assert.equal(await page.evaluate(()=>Object.keys(window.__map.NB).length),85);
+ assert.deepEqual(await nodeIds(),expectedIds);
 }
 
 (async()=>{
