@@ -86,6 +86,13 @@ function setupFixture(){
  const broken=structuredClone(sliceA);broken.data.nodes[2].from=["start"];
  write("worlds/a.json",broken);build(/route: нет связи/);
  fs.writeFileSync(path.join(fixture,"worlds/a.json"),archivedBytes);
+ for(const [needs,error] of [[["missing"],/неизвестная предпосылка/],[["finish"],/Цикл обязательных/],[["shared","shared"],/неверное needs/]]){
+  write("test-current.json",{...active,developmentPlan:{acceptance:"finish",work:{
+   shared:{action:"Шаг",needs:[]},finish:{action:"Принять",needs}
+  }}});
+  build(error);
+ }
+ write("test-current.json",active);
  const before=pageData();build(null,true);assert.equal(pageData(),before,"--check does not rewrite the HTML");
  assert.deepEqual(fs.readFileSync(path.join(fixture,"worlds/a.json")),archivedBytes);
 }
@@ -235,6 +242,26 @@ async function checkReal(page){
    p.on("request",r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
   };
   observe(page);await checkFixture(page);
+  const history=await browser.newPage(options);observe(history);
+  await history.goto(url(file)+"#development?worldId=a&nodeId=shared");
+  const detail=history.locator("#dev-details");
+  await detail.getByRole("heading",{name:"Общая задача"}).waitFor();
+  assert.match(await history.locator("#dev-world").textContent(),/Мир A · Архив/);
+  assert.equal(await history.locator("#dev-gate").isVisible(),false);
+  assert.equal(await history.locator("#dev-pair").isVisible(),false);
+  assert.equal(await detail.locator(".dev-add, .dev-copy").count(),0);
+  assert.equal(await detail.locator(".dev-dependency a").count(),0,"from is context, including in old worlds");
+  await detail.locator('[data-node-id="finish"]').click();
+  assert.match(history.url(),/worldId=a&nodeId=finish/);
+  await history.goBack();
+  await detail.getByRole("link",{name:"Открыть на карте"}).click();
+  await currentTitle(history,"Мир A");
+  assert.equal(await history.evaluate(()=>window.__map.NB.shared.st),"future");
+  await history.goto(url(file)+"#development?worldId=b&nodeId=finish");
+  await detail.getByRole("heading",{name:"Последняя проверка"}).waitFor();
+  assert.match(await detail.innerText(),/Зависимости не разобраны/);
+  assert.equal(await detail.locator(".dev-copy").count(),0);
+  await history.close();
   const realPage=await browser.newPage(options);observe(realPage);await checkReal(realPage);
   const memory=await browser.newPage(options);observe(memory);
   await memory.addInitScript(()=>Object.defineProperty(window,"localStorage",{get(){throw new DOMException("Storage denied","SecurityError")}}));
