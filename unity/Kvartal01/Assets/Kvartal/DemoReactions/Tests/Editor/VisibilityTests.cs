@@ -16,6 +16,8 @@ namespace Kvartal.DemoReactions.Tests
             var yard = new GameObject("D2 world-space yard").transform;
             yard.SetPositionAndRotation(new Vector3(81, 5, -64), Quaternion.Euler(0, 38, 0));
             var player = new GameObject("Moving player").transform;
+            int listeners = GameEvents.Bus.SubscriberCount<ShotFired>();
+            D2Encounter encounter = null;
             Transform Marker(string name, Vector3 position)
             {
                 var marker = new GameObject(name).transform;
@@ -30,7 +32,7 @@ namespace Kvartal.DemoReactions.Tests
                 var cover = Marker("Cover", 2 * Vector3.forward);
                 Marker("Pane", 8 * Vector3.right + Vector3.up);
                 player.position = yard.TransformPoint(new Vector3(1, 1.6f, 6));
-                var encounter = D2Encounter.Install(yard, player);
+                encounter = D2Encounter.Install(yard, player);
                 var actor = encounter.Officer;
                 actor.AlertOnSight = false;
                 encounter.AfterExit();
@@ -64,9 +66,16 @@ namespace Kvartal.DemoReactions.Tests
             }
             finally
             {
+                // EditMode does not run SwatActor.OnDisable for this fixture.
+                if (encounter)
+                {
+                    encounter.ResetEncounter();
+                    encounter.Officer.Body.Dispose();
+                }
                 Object.DestroyImmediate(yard.gameObject);
                 Object.DestroyImmediate(player.gameObject);
             }
+            Assert.AreEqual(listeners, GameEvents.Bus.SubscriberCount<ShotFired>());
         }
 
         [Test]
