@@ -11,7 +11,6 @@ using UnityEngine.TestTools.Utils;
 
 namespace Kvartal.Actors.Civilian.Tests
 {
-    [PrebuildSetup(typeof(CivilianMaterialAuthoring))]
     public sealed class CivilianPlayModeTests
     {
         const string PrefabPath = "Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab";
@@ -210,9 +209,9 @@ namespace Kvartal.Actors.Civilian.Tests
                 Is.EquivalentTo(new[] { "m002_body", "m002_head", "m002_opacity" }));
             foreach (var material in walker.Skin.sharedMaterials)
             {
-                Assert.That(material.GetTexture("_BaseMap"), Is.Not.Null, material.name);
+                Assert.That(material.GetTexture("_BaseMap"), Is.TypeOf<Texture2D>(), material.name);
                 if (material.name != "m002_opacity")
-                    Assert.That(material.GetTexture("_BumpMap"), Is.Not.Null, material.name);
+                    Assert.That(material.GetTexture("_BumpMap"), Is.TypeOf<Texture2D>(), material.name);
             }
             Assert.That(animator.runtimeAnimatorController.animationClips.Select(clip => clip.name),
                 Is.EquivalentTo(new[] { IdleName, WalkName }));
