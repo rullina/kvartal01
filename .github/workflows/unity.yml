@@ -287,12 +287,14 @@ jobs:
           WINEDLLOVERRIDES: "mscoree,mshtml="
           WINEDEBUG: "-all"
           LIBGL_ALWAYS_SOFTWARE: "1"
+          XDG_CACHE_HOME: ${{ runner.temp }}/kvartal-m4-cache
         run: |
-          sudo apt-get install -y --no-install-recommends xdotool imagemagick python3-pil
+          sudo apt-get install -y --no-install-recommends xdotool imagemagick python3-pil mesa-utils
           python3 -B tools/unity-demo/test_check_demo06_win64.py
           report="$RUNNER_TEMP/kvartal-m4"
+          mkdir -p "$XDG_CACHE_HOME"
           result=0
-          xvfb-run -a -s '-screen 0 1280x800x24' timeout 660s \
+          xvfb-run -a -s '-screen 0 640x480x24' sh -c 'glxinfo -B && exec "$@"' sh timeout 660s \
             python3 -B tools/unity-demo/check_demo06_win64.py --route m4 \
             --player "$PROJECT/Build/Win64/Kvartal01.exe" \
             --source-sha "$SOURCE_SHA" --out "$report" || result=$?

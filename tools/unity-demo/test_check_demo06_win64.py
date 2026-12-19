@@ -1,6 +1,6 @@
 import unittest
 
-from check_demo06_win64 import CheckError, M4_CHECKPOINTS, SandboxTrace, verify_m4_checkpoints
+from check_demo06_win64 import CheckError, M4_CHECKPOINTS, SandboxRoute, SandboxTrace, verify_m4_checkpoints
 
 
 SHA = "a" * 40
@@ -57,6 +57,13 @@ class SandboxTraceTests(unittest.TestCase):
         missing = [r for r in checkpoints if (r["pass"], r["checkpoint"]) != (2, "strong_contact")]
         with self.assertRaisesRegex(CheckError, "pass 2, strong_contact"):
             verify_m4_checkpoints(missing)
+
+    def test_walking_keys_follow_the_camera_after_leaving_the_car(self):
+        player = {"px": 0, "pz": 0}
+        for point, yaw, key in (((-2, 0), 90, "s"), ((0, 2), 90, "a"),
+                                ((0, 2), 270, "d"), ((2, 0), 0, "d")):
+            with self.subTest(point=point, yaw=yaw):
+                self.assertEqual(SandboxRoute.walking_key(point, player, {"yaw": yaw}), (key, 2))
 
 
 if __name__ == "__main__":

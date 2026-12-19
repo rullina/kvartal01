@@ -70,7 +70,8 @@ namespace Kvartal.DemoRange
 
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
             traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
-            if (trace) roomBox = yard.Find("Школа/Подвижный ящик")?.GetComponent<Rigidbody>();
+            roomBox = yard.Find("Школа/Подвижный ящик")?.GetComponent<Rigidbody>();
+            if (roomBox) feet.gameObject.AddComponent<CourtyardBoxPush>().Box = roomBox;
             pilot.Exited += encounter.AfterExit;
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;

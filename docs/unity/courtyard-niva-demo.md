@@ -61,7 +61,7 @@ Linux, Win64 через Wine на отдельном X11-дисплее. Нуж�
 ```sh
 sha=$(git rev-parse HEAD)
 LIBGL_ALWAYS_SOFTWARE=1 WINEDLLOVERRIDES='mscoree,mshtml=' WINEDEBUG=-all \
-  xvfb-run -a -s '-screen 0 1280x800x24' python3 -B tools/unity-demo/check_demo06_win64.py \
+  xvfb-run -a -s '-screen 0 640x480x24' python3 -B tools/unity-demo/check_demo06_win64.py \
   --route m4 --source-sha "$sha" --player unity/Kvartal01/Build/Win64/Kvartal01.exe --out builds/m4/wine
 ```
 

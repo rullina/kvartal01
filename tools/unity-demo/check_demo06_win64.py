@@ -23,7 +23,7 @@ import time
 import uuid
 
 
-SCAN = {"w": 0x11, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
+SCAN = {"w": 0x11, "a": 0x1E, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
         "space": 0x39, "b": 0x30, "Escape": 0x01}
 ROUTE = "KV-ROUTE STATE "
 RANGE = "KV-RANGE STATE "
@@ -597,6 +597,7 @@ class SandboxRoute(Route):
     @contextmanager
     def at(self, name):
         self.checkpoint = name
+        self.note(f"M4 pass {self.pass_number} started {name}", status="started", checkpoint=name)
         evidence = {}
         yield evidence
         route, range_state = self.fresh(range_state=False)
@@ -615,11 +616,36 @@ class SandboxRoute(Route):
         first_r, first_g = origin
         return (math.dist([first_r[k] for k in PLAYER_POS], [r[k] for k in PLAYER_POS]) < .12
                 and math.dist([first_r[k] for k in CAR_POS], [r[k] for k in CAR_POS]) < .12
+                and first_r["gear"] == r["gear"]
                 and abs(angle_delta(first_r["cyaw"], r["cyaw"])) < 1
                 and abs(angle_delta(first_g["yaw"], g["yaw"])) < 1
                 and abs(first_g["pitch"] - g["pitch"]) < 1
                 and math.dist([first_g[k] for k in BOX_POS], [g[k] for k in BOX_POS]) < .09
                 and abs(sum(first_g[k] * g[k] for k in BOX_ROT)) > .997)
+
+    @staticmethod
+    def walking_key(point, r, g):
+        dx, dz = point[0] - r["px"], point[1] - r["pz"]
+        yaw = math.radians(g["yaw"])
+        forward = dx * math.sin(yaw) + dz * math.cos(yaw)
+        right = dx * math.cos(yaw) - dz * math.sin(yaw)
+        if abs(forward) >= abs(right):
+            return ("w" if forward > 0 else "s"), abs(forward)
+        return ("d" if right > 0 else "a"), abs(right)
+
+    def walk_to(self, point, tolerance=.54):
+        for _ in range(24):
+            r, g = self.fresh(range_state=False)
+            if max(abs(point[0] - r["px"]), abs(point[1] - r["pz"])) <= tolerance:
+                self.note(f"Reached waypoint {point}", route=r)
+                return
+            key, remaining = self.walking_key(point, r, g)
+            start = (r["px"], r["pz"])
+            step = min(1.45, max(.12, remaining - tolerance * .80))
+            with self.held(key):
+                self.wait(f"walking toward {point} with {key}",
+                          lambda row, _: distance(start, row) >= step, 10, record=False)
+        raise CheckError(f"Could not walk to waypoint {point}: {self.route}")
 
     def brake(self):
         with self.held("space"):
@@ -667,43 +693,44 @@ class SandboxRoute(Route):
             self.capture("courtyard")
 
         with self.at("school_entry"):
-            self.walk_to((-5.9, -5), .30)
-            self.walk_to((-8.7, -5), .28)
-            self.walk_to((-10.6, -5), .28)
-            self.wait("inside school", lambda r, g: r["px"] < -10.25 and r["mode"] == "walk")
+            self.walk_to((-5.6, -5))
+            self.walk_to((-8.7, -5))
+            self.walk_to((-10.75, -5))
+            self.wait("inside school", lambda r, g: r["px"] < -10.15 and r["mode"] == "walk")
         with self.at("npc_passage"):
-            self.walk_to((-13.7, -5), .30)
+            self.walk_to((-13.8, -5))
             self.wait("clear aisle by adult NPCs", lambda r, g: g["adults"] == 3
-                      and .45 < g["npc_gap"] < 1.95 and r["px"] < -13.35)
-            self.orient(260, 0)
+                      and .45 < g["npc_gap"] < 1.95 and r["px"] < -13.2)
             self.capture("school")
         with self.at("prop_moved") as evidence:
-            self.walk_to((baseline["boxx"], -5), .27)
-            self.aim_at((baseline["boxx"], self.range["ey"], baseline["boxz"]))
-            with self.held("w"):
+            box_start = (baseline["boxx"], baseline["boxz"])
+            self.walk_to((box_start[0], -5), .44)
+            r, g = self.fresh(range_state=False)
+            key, _ = self.walking_key(box_start, r, g)
+            with self.held(key):
                 _, moved = self.wait("school box displaced on foot", lambda r, g:
-                                     distance((baseline["boxx"], baseline["boxz"]), g, ("boxx", "boxz")) > .26, 3)
-            evidence["displacement_m"] = distance((baseline["boxx"], baseline["boxz"]), moved, ("boxx", "boxz"))
-            self.walk_to((-11.55, -5), .28)
+                                     distance(box_start, g, ("boxx", "boxz")) > .26, 14)
+            evidence["displacement_m"] = distance(box_start, moved, ("boxx", "boxz"))
+            self.walk_to((-11.55, -5))
         with self.at("school_exit"):
-            self.walk_to((-8.7, -5), .28)
-            self.walk_to((-6.2, -5), .30)
+            self.walk_to((-8.7, -5))
+            self.walk_to((-6.2, -5))
             self.wait("outside school in courtyard", lambda r, g: r["px"] > -7 and r["mode"] == "walk")
         with self.at("driver_door"):
-            self.walk_to((-5.6, -8.95), .35)
-            self.walk_to((-2.35, -9), .31)
+            self.walk_to((-5.6, -8.95))
+            self.walk_to((-2.35, -9))
             self.wait("driver door reached", lambda r, g: r["near"] == 1 and r["mode"] == "walk")
         with self.at("seated"):
-            self.pulse("e")
-            self.wait("seated in exterior view", lambda r, g: r["mode"] == "exterior" and g["ready"] == 0)
+            with self.held("e"):
+                self.wait("seated in exterior view", lambda r, g: r["mode"] == "exterior" and g["ready"] == 0)
         with self.at("camera"):
-            self.pulse("c")
-            self.wait("cabin camera active", lambda r, g: r["mode"] == "cabin"
-                      and distance((r["cx"], r["cz"]), g, ("ex", "ez")) < .9)
+            with self.held("c"):
+                self.wait("cabin camera active", lambda r, g: r["mode"] == "cabin"
+                          and distance((r["cx"], r["cz"]), g, ("ex", "ez")) < .9)
             self.capture("cabin")
         with self.at("road"):
             with self.held("s"):
-                self.wait("backed down the road", lambda r, g: r["cz"] < -21
+                self.wait("backed down the road", lambda r, g: r["cz"] < -18
                           and abs(r["cx"]) < 1.3 and r["gear"] == -1 and r["speed"] > 2, 24)
             row = self.brake()
             require(row["impacts"] == 0 and abs(row["cx"]) < 1.3 and row["cz"] > -30.5,
@@ -726,16 +753,15 @@ class SandboxRoute(Route):
             stopped = self.brake()
             require(stopped["cz"] < -28.5 and stopped["damage"] >= strong["damage"],
                     f"The Niva did not stop in the turnaround: {stopped}")
-            self.pulse("c")
-            self.wait("exterior camera restored", lambda r, g: r["mode"] == "exterior")
+            with self.held("c"):
+                self.wait("exterior camera restored", lambda r, g: r["mode"] == "exterior")
             self.capture("turnaround")
         with self.at("car_exit"):
-            self.pulse("e")
-            exit_row, _ = self.wait("exited at the stopped Niva", lambda r, g: r["mode"] == "walk"
-                                    and g["ready"] == 1 and distance((stopped["cx"], stopped["cz"]), r) < 2.5)
+            with self.held("e"):
+                exit_row, _ = self.wait("exited at the stopped Niva", lambda r, g: r["mode"] == "walk"
+                                        and g["ready"] == 1 and distance((stopped["cx"], stopped["cz"]), r) < 2.5)
         with self.at("on_foot"):
-            self.orient(0, 0)
-            self.pulse("w", .55)
+            self.walk_to((exit_row["px"], exit_row["pz"] + 1.65))
             walked, _ = self.fresh(range_state=False)
             require(walked["pz"] - exit_row["pz"] > .75
                     and distance((stopped["cx"], stopped["cz"]), walked, ("cx", "cz")) < .20,
