@@ -39,3 +39,5 @@ gh workflow run unity.yml --ref unity/first-playable-courtyard-niva -f build=tru
 - Закреплены Unity Builder 6.0.1, Test Runner 4.4.1 и GameCI CLI v0.1.83. По умолчанию используется `unityci/editor:ubuntu-<версия>-windows-mono-4.0.0`. Переменная `UNITY_DOCKER_IMAGE` переопределяет образ. [Активация GameCI](https://game.ci/docs/github/activation/) · [Unity Personal](https://docs.unity.com/en-us/hub/manage-license).
 
 Для локальной диагностики Docker с подходящим .ulf или серийной активацией остаётся `sh tools/unity-ci/run.sh import unity/Kvartal01`. Для приёмки управления на нативной Windows и оценки звука и FPS используйте проверку на ПК.
+
+Для PR, которые меняют `Assets/Kvartal/CharacterReactionDemo/`, GameCI добавляет [стенд манекена](character-reaction.md) второй сценой плеера и после прогона маршрута запускает `-kvReactionCheck` через Wine. Плеер, кадры и журнал используются на раннере. Результат и SHA сборки видны в сводке задания Unity.

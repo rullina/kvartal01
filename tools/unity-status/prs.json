@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-17T21:07Z",
+ "fetched": "2026-12-19T18:18Z",
  "prs": [
   {
    "number": 1,
@@ -668,10 +668,602 @@
   {
    "number": 108,
    "title": "unity: принять миграцию на Kvartal.Contracts (U-00a, шаг 23)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/u00a-contracts-step23"
+  },
+  {
+   "number": 110,
+   "title": "core: HANDOFF: секрет лицензии Unity уже добавлен",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "claude/project-thread-btqdr9"
+  },
+  {
+   "number": 111,
+   "title": "unity: проба RayFire 2, ключ -RayFire в First-Run (U-23c)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/rayfire-spike"
+  },
+  {
+   "number": 112,
+   "title": "unity: локальный импорт RayFire 2 для «Квартала 01»",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/rayfire-install"
+  },
+  {
+   "number": 113,
+   "title": "unity: игровой двор с движением, ПМ, мишенью, стеклом и сбросом",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/playable-sandbox"
+  },
+  {
+   "number": 114,
+   "title": "unity: ПМ и баллистика для FPS-песочницы",
    "state": "open",
    "draft": false,
    "merged": false,
-   "head": "unity/u00a-contracts-step23"
+   "head": "unity/sandbox-shooting"
+  },
+  {
+   "number": 115,
+   "title": "Unity: окно и физические предметы FPS-песочницы",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "unity/sandbox-physics-props"
+  },
+  {
+   "number": 116,
+   "title": "unity: заезд в стену RayFire и повтор по R на Win64",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/rayfire-car-demo"
+  },
+  {
+   "number": 117,
+   "title": "unity: автоматизировать активацию GameCI и сохранять Win64 в Actions",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/ci-activation-docs"
+  },
+  {
+   "number": 119,
+   "title": "map: Атлас и Замысел — новый курс, идеи, ограничения и референсы",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "map/unity-ideas-first"
+  },
+  {
+   "number": 126,
+   "title": "unity: физическая реакция манекена и следы на коже и полу (I-12, I-13, I-14)",
+   "state": "open",
+   "draft": false,
+   "merged": false,
+   "head": "unity/character-reaction-122"
+  },
+  {
+   "number": 127,
+   "title": "unity: Нива, короткий заезд и две камеры",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/niva-cameras"
+  },
+  {
+   "number": 128,
+   "title": "unity: зафиксировать проверку разрушаемой стены I-07",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/rayfire-wall-acceptance"
+  },
+  {
+   "number": 129,
+   "title": "unity: материалы и дневной свет двора с парными кадрами Win64 (I-02, I-04)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/visual-demo-121"
+  },
+  {
+   "number": 130,
+   "title": "unity: приёмка движения и окна во дворе (I-05, I-08)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/playable-sandbox-acceptance-120"
+  },
+  {
+   "number": 131,
+   "title": "map: отразить проверку реакций и следов #122 в Атласе и Замысле",
+   "state": "closed",
+   "draft": false,
+   "merged": false,
+   "head": "map/reaction-122"
+  },
+  {
+   "number": 132,
+   "title": "unity: первая общая играбельная сборка Win64",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/first-playable-win64"
+  },
+  {
+   "number": 133,
+   "title": "unity: подключить стенд #122 к общей Win64-сборке двора",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/reaction-mode-122"
+  },
+  {
+   "number": 134,
+   "title": "unity: воспроизводимая сборка и автозаезд RayFire",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/rayfire-car-repro"
+  },
+  {
+   "number": 135,
+   "title": "unity: открыть полигон Нивы из игрового двора",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/niva-player-scene"
+  },
+  {
+   "number": 136,
+   "title": "unity: материалы и дневной свет из #129 в игровом дворе #130",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/playable-daylight"
+  },
+  {
+   "number": 137,
+   "title": "core: добавить Assets в документацию проекта",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/assets-repository"
+  },
+  {
+   "number": 138,
+   "title": "core: собрать сведения об ассетах в credits",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/asset-credit-links"
+  },
+  {
+   "number": 139,
+   "title": "unity: подсказка и приёмка приседа в игровом дворе (I-05)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/sandbox-crouch-acceptance"
+  },
+  {
+   "number": 140,
+   "title": "sound: полигон шагов по трём покрытиям в Unity (I-20)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "sound/footsteps-preview"
+  },
+  {
+   "number": 141,
+   "title": "unity: проверить восстановление контрольной точки после перезапуска (I-24)",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/checkpoint-preview"
+  },
+  {
+   "number": 142,
+   "title": "unity: открывать демодвор без изменения настроек проекта",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/visual-demo-open-preserve-settings"
+  },
+  {
+   "number": 143,
+   "title": "unity: защитить открытие демодвора тестом реального меню",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/visual-demo-open-editmode"
+  },
+  {
+   "number": 144,
+   "title": "unity: первая общая демка — дневной двор и Нива",
+   "state": "closed",
+   "draft": true,
+   "merged": false,
+   "head": "unity/first-playable-courtyard-niva"
+  },
+  {
+   "number": 145,
+   "title": "ci: запретить автоматическую публикацию игровых ZIP в открытом репозитории",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "ci/private-player-artifacts"
+  },
+  {
+   "number": 146,
+   "title": "ci: ограничить выгрузку стенда двора Win64",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/visual-demo-private-artifacts"
+  },
+  {
+   "number": 148,
+   "title": "Unity 02‑C: передача управления Нивой и пеший обзор",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-02-niva"
+  },
+  {
+   "number": 149,
+   "title": "audio: 05-E — двор, шаги и Нива",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-05-audio"
+  },
+  {
+   "number": 150,
+   "title": "unity: D1 — ПМ и руки на отдельном игровом стенде",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-03-pm"
+  },
+  {
+   "number": 151,
+   "title": "audio: подключить 05-E к сцене CourtyardNiva",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-05-audio-hook"
+  },
+  {
+   "number": 152,
+   "title": "audio: локальные WAV и отчёты 05-E",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-05-audio-report"
+  },
+  {
+   "number": 153,
+   "title": "docs: личное использование игры и правила для сторонних ассетов",
+   "state": "closed",
+   "draft": true,
+   "merged": false,
+   "head": "docs/personal-use-assets"
+  },
+  {
+   "number": 154,
+   "title": "audio: нейтральный профиль Win64 для 05-E",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-05-audio-win64"
+  },
+  {
+   "number": 155,
+   "title": "Unity: автоматически выпускать отдельную демку двора Win64",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/courtyard-auto-release"
+  },
+  {
+   "number": 156,
+   "title": "unity: 01-B — жилой двор DemoYard для CourtyardNiva",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-01-yard"
+  },
+  {
+   "number": 157,
+   "title": "Unity · 04-D2 · Боец SWAT, физические реакции, следы и окно",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-04-reactions"
+  },
+  {
+   "number": 158,
+   "title": "audio: лог KV-AUDIO и проверка нейтральных источников Win64",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-05-audio-events"
+  },
+  {
+   "number": 159,
+   "title": "audio: 05‑E2 · звук боя во дворе и загрузка WAV в Win64",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/demo-05-combat-audio"
+  },
+  {
+   "number": 160,
+   "title": "unity: F1 — первый общий прототип Win64",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/demo-06-build"
+  },
+  {
+   "number": 161,
+   "title": "unity: исправить хват ПМ и ориентацию рук в демке F1",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/fix-pm-grip"
+  },
+  {
+   "number": 162,
+   "title": "unity: починить D2RangeTests и проверку U-30 extract.gd в ветке F1",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/fix-f1-ci-checks"
+  },
+  {
+   "number": 163,
+   "title": "map: горизонт вех, Атлас и Замысел на 18 декабря",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/horizon-2026-12-18"
+  },
+  {
+   "number": 164,
+   "title": "Unity: поднять персонажа в точке падения",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/f1-physical-recovery"
+  },
+  {
+   "number": 165,
+   "title": "map: утвердить свободную песочницу вместо сюжетной цепочки",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/sandbox-direction"
+  },
+  {
+   "number": 166,
+   "title": "Unity: добавить «Школу», свободный выезд и повреждения Нивы",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/sandbox-school"
+  },
+  {
+   "number": 167,
+   "title": "map: отметить F1 и ход работы по песочнице",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/sandbox-progress"
+  },
+  {
+   "number": 168,
+   "title": "Атлас и Замысел в одном офлайн-интерфейсе",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/unified-atlas"
+  },
+  {
+   "number": 169,
+   "title": "unity: приёмка М4 двойным проходом Win64",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/m4-sandbox-win64"
+  },
+  {
+   "number": 170,
+   "title": "unity: пауза и настройки в CourtyardNiva (I‑24)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/i24-courtyard-pause"
+  },
+  {
+   "number": 171,
+   "title": "map: сделать значки и связи Атласа заметнее",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/visual-hierarchy"
+  },
+  {
+   "number": 172,
+   "title": "Unity: добавить гражданский Humanoid для М2 / I-21",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/i21-civilian-humanoid"
+  },
+  {
+   "number": 173,
+   "title": "map: сохранять только изменённые поля Замысла",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/w09-restore-decisions"
+  },
+  {
+   "number": 174,
+   "title": "vehicles: добавить видимые состояния остекления Нивы (W-03)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/w03-niva-glazing"
+  },
+  {
+   "number": 175,
+   "title": "school: проба огня и дыма в Unity (W-05 / I-18)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/w05-fire-room"
+  },
+  {
+   "number": 176,
+   "title": "map: убрать наложение подписей при уменьшении движения",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/reduced-motion-labels"
+  },
+  {
+   "number": 177,
+   "title": "actors: проверка обхода перекрытого прохода Unity (I‑26)",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/i26-neutral-navigation"
+  },
+  {
+   "number": 178,
+   "title": "docs: обновить цель Unity во вступлении README",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "docs/readme-unity-goal"
+  },
+  {
+   "number": 179,
+   "title": "map: показать прогресс и основной маршрут в Атласе",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/atlas-progress"
+  },
+  {
+   "number": 180,
+   "title": "unity: кабинет 203 и обход игрока в общей сцене",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/sandbox-interior"
+  },
+  {
+   "number": 181,
+   "title": "vehicles: проверить остекление Нивы штатным заездом",
+   "state": "open",
+   "draft": true,
+   "merged": false,
+   "head": "unity/glazing-road-check"
+  },
+  {
+   "number": 182,
+   "title": "Атлас · вынести «Замысел» в список приоритетов",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/zamysel-atlas"
+  },
+  {
+   "number": 183,
+   "title": "core: правила использования готовых ассетов",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/asset-permissions"
+  },
+  {
+   "number": 184,
+   "title": "unity: вести выбор каждого ассета как исследование",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/asset-selection-review"
+  },
+  {
+   "number": 185,
+   "title": "unity: уточнить критерии и проверки при выборе ассетов",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "unity/asset-research-evidence"
+  },
+  {
+   "number": 186,
+   "title": "map: связать Атлас игры с Тавдой и ассетами",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/atlas-links"
+  },
+  {
+   "number": 187,
+   "title": "core: уточнить формулировку о разрешениях на ассеты",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/asset-permissions-wording"
+  },
+  {
+   "number": 188,
+   "title": "map: закрепить ориентиры владельца и проверки только на ПК",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "map/owner-gameplay-references"
+  },
+  {
+   "number": 189,
+   "title": "core: добавить сведения о разрешениях разработчиков ассетов",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "core/asset-creator-permissions"
+  },
+  {
+   "number": 190,
+   "title": "docs: исправить адрес репозитория в инструкции команды",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "docs/team-canonical-url"
+  },
+  {
+   "number": 191,
+   "title": "docs: проверять пересечения задач перед стартом",
+   "state": "closed",
+   "draft": false,
+   "merged": true,
+   "head": "docs/parallel-task-intake"
   }
  ]
 }
