@@ -31,6 +31,7 @@ namespace Kvartal.Vehicles.Pilot
         readonly HashSet<Collider> damagedContacts = new HashSet<Collider>();
         Chassis chassis;
         Rigidbody body;
+        Renderer windshield;
         Pivot steering, tachometer, speedometer;
         Vector2 pedals;
         bool brake;
@@ -96,6 +97,7 @@ namespace Kvartal.Vehicles.Pilot
 
             var rig = UnityNivaRigHelper.AutoBindFromMap(parts, damage.ShellGlobal, WritableSurface,
                 glassOriginal: glassOriginal, glassCracked: glassCracked, glassLaminated: glassLaminated);
+            if (rig.Glass.ContainsKey("WindowFront")) windshield = parts["WindowFront"].GetComponent<Renderer>();
             foreach (PanelSetup panel in rig.Panels)
             {
                 if (panel.Name.EndsWith("Bumper", StringComparison.Ordinal)) continue;
@@ -176,14 +178,25 @@ namespace Kvartal.Vehicles.Pilot
                     impact = contact;
             }
             float sliding = Vector3.ProjectOnPlane(collision.relativeVelocity, impact.normal).magnitude;
-            var result = damage.ApplyImpactUnity(impact.point, impact.normal, impulse.magnitude, sliding).DamageResult;
+            var result = damage.ApplyImpactUnity(impact.point, impact.normal, impulse.magnitude,
+                sliding, chassisContact: true).DamageResult;
             if (traceRun == null) return;
 
             MeshDent = MeasureMeshDent();
             Vector3 point = impact.point;
             float approach = Mathf.Abs(Vector3.Dot(collision.relativeVelocity, impact.normal));
             Debug.Log(FormattableString.Invariant(
-                $"KV-ROUTE CONTACT run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} target={target} count={DamageImpacts} impulse={impulse.magnitude:F3} dv={impulse.magnitude / body.mass:F4} approach={approach:F3} x={point.x:F3} y={point.y:F3} z={point.z:F3} damage={DamageScore:F6} mesh={MeshDent:F6} panels={result.DeformedMeshes}"));
+                $"KV-ROUTE CONTACT run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} target={target} count={DamageImpacts} impulse={impulse.magnitude:F3} dv={impulse.magnitude / body.mass:F4} approach={approach:F3} x={point.x:F3} y={point.y:F3} z={point.z:F3} damage={DamageScore:F6} mesh={MeshDent:F6} panels={result.DeformedMeshes} glass={result.GlassChanges}"));
+        }
+
+        internal string TraceWindshield()
+        {
+            if (!windshield || !DamageReady || !glassOriginal) return "";
+            GlassState state = damage.Damage.GlassStateOf("WindowFront");
+            Material expected = state == GlassState.Good ? glassOriginal :
+                state == GlassState.Cracked ? glassCracked : glassLaminated;
+            bool displayed = windshield.enabled && expected && windshield.sharedMaterial == expected;
+            return $" windshield={(int)state} windshield_displayed={(displayed ? 1 : 0)}";
         }
 
         internal void BeginRouteTrace(string run)
