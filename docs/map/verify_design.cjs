@@ -31,12 +31,17 @@ const catalogue=JSON.parse(fs.readFileSync(path.resolve(__dirname,"ideas.json"),
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"desktop horizontal overflow");
  await page.screenshot({path:path.join(out,"zamysel-ideas.png")});
  // A compact preview in a grouped CI log makes visual inspection possible from a text-only job-log connector.
- const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
+ if(process.env.MAP_UI_PREVIEW_LOG==="true"){
+  const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
+ }
  await design.locator("#search").fill("нива");assert((await design.locator(".card").count())>0 && (await design.locator(".card").count())<catalogue.ideas.length);
  await design.locator("#search").fill("");
  const i=design.locator('.card[data-id="I-13"]');
  await i.locator("[data-priority]").selectOption("P1");await i.locator('[data-pick="later"]').click();
  await i.locator("[data-note-toggle]").click();await i.locator("[data-note]").fill("Сначала проверить процедурную физику");
+ const driver=design.locator('.card[data-id="I-06"]');
+ await driver.locator("[data-note-toggle]").click();
+ await driver.locator("[data-note]").fill("Проверить обзор из салона");
  await design.locator("#tab-constraints").click();assert.equal(await design.locator(".card").count(),catalogue.constraints.length);
  assert.match(await design.locator('.card[data-id="L-25"]').textContent(),/громкоговоритель|громкоговорителю/);
  await page.screenshot({path:path.join(out,"zamysel-constraints.png")});
@@ -51,12 +56,17 @@ const catalogue=JSON.parse(fs.readFileSync(path.resolve(__dirname,"ideas.json"),
  await design.locator("#export").click();let t=await design.locator("#export-text").inputValue();
  for(const x of ["I-13","L-04","Тестовая хотелка","Сначала проверить процедурную физику","P1","Позже","Пересмотреть"])assert(t.includes(x),x+" missing");
  assert(!t.includes("I-01 —"),"unchanged idea exported");
+ const driverReview=t.split("\n\n").find(entry=>entry.includes("I-06 —"));
+ assert.match(driverReview,/Комментарий: Проверить обзор из салона/);
+ assert.doesNotMatch(driverReview,/^(Приоритет|Решение):/m,"a note must not export the catalog's decision or priority");
  const [download]=await Promise.all([page.waitForEvent("download"),design.locator("#download").click()]);
  assert.equal(download.suggestedFilename(),"kvartal01-zamysel-review.txt");
  const downloaded=fs.readFileSync(await download.path(),"utf8");assert.equal(downloaded,t);
  const [backup]=await Promise.all([page.waitForEvent("download"),design.locator("#backup").click()]);
  const backupPath=await backup.path();
- assert.equal(JSON.parse(fs.readFileSync(backupPath,"utf8")).format,"kvartal-zamysel-v2");
+ const backupData=JSON.parse(fs.readFileSync(backupPath,"utf8"));
+ assert.equal(backupData.format,"kvartal-zamysel-v3");
+ assert.deepEqual(backupData.overrides["I-06"],{note:"Проверить обзор из салона"});
  await design.locator("#copy").click();await page.waitForFunction(()=>/Скопировано|Текст выделен/.test(document.querySelector("#design-view").shadowRoot.querySelector("#toast").textContent));
  assert(/Скопировано|Текст выделен/.test(await design.locator("#toast").textContent()),"copy/fallback");
 
@@ -70,6 +80,62 @@ const catalogue=JSON.parse(fs.readFileSync(path.resolve(__dirname,"ideas.json"),
  assert.equal(await design.locator("#tab-wishes").getAttribute("aria-selected"),"true");
  await page.reload();await design.locator("#tab-wishes").click();assert.equal(await design.locator(".card").count(),catalogue.wishes.length+1);
  await design.locator("#tab-ideas").click();assert.equal(await design.locator('.card[data-id="I-13"] [data-pick="later"]').getAttribute("aria-pressed"),"true");
+
+ const updatedFile=path.resolve(out,"updated-catalogue.html");
+ const html=fs.readFileSync(path.join(__dirname,"kvartal01-map.html"),"utf8");
+ fs.writeFileSync(updatedFile,html.replace(/(<script[^>]+id="design-data">)([\s\S]*?)(<\/script>)/,(_match,open,json,close)=>{
+  const catalogue=JSON.parse(json);
+  Object.assign(catalogue.ideas.find(idea=>idea.id==="I-06"),{decision:"later",priority:"P2"});
+  Object.assign(catalogue.ideas.find(idea=>idea.id==="I-13"),{
+   decision:"later",priority:"P1",owner_note:"Сначала проверить процедурную физику"
+  });
+  return open+JSON.stringify(catalogue).replaceAll("</","<\\/")+close;
+ }));
+ const updated=await b.newPage({offline:true});updated.on("pageerror",e=>errors.push(String(e)));
+ await updated.addInitScript(()=>localStorage.setItem("kvartal-zamysel-review-v2",JSON.stringify({
+  overrides:{"I-05":{decision:"later",priority:"P0",note:"Старая заметка"}},drafts:[]
+ })));
+ await updated.goto(pathToFileURL(updatedFile).href+"#zamysel");
+ const updatedDesign=updated.locator("#design-view");
+ const migrated=updatedDesign.locator('.card[data-id="I-05"]');
+ assert.equal(await migrated.locator("[data-note]").inputValue(),"Старая заметка");
+ assert.equal(await migrated.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true");
+ const updatedDriver=updatedDesign.locator('.card[data-id="I-06"]');
+ const updatedPhysics=updatedDesign.locator('.card[data-id="I-13"]');
+ await updatedPhysics.locator('[data-pick="drop"]').click();
+ await updatedPhysics.locator("[data-priority]").selectOption("P3");
+ await updatedPhysics.locator("[data-note]").fill("Другая локальная заметка");
+ await updatedDesign.locator("#export").click();
+ updated.once("dialog",dialog=>dialog.accept());
+ await updatedDesign.locator("#restore-file").setInputFiles(backupPath);
+ await updatedDesign.getByText("Копия загружена",{exact:true}).waitFor();
+ await updatedDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await updatedDriver.locator("[data-note]").inputValue(),"Проверить обзор из салона");
+ assert.equal(await updatedDriver.locator("[data-priority]").inputValue(),"P2","the new catalogue priority survives import");
+ assert.equal(await updatedDriver.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the new catalogue decision survives import");
+ assert.equal(await updatedPhysics.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the backup decision takes precedence even when it matches the catalogue");
+ assert.equal(await updatedPhysics.locator("[data-priority]").inputValue(),"P1");
+ assert.equal(await updatedPhysics.locator("[data-note]").inputValue(),"Сначала проверить процедурную физику");
+ await updatedDriver.locator('[data-pick="drop"]').click();
+ await updatedDesign.locator("#export").click();
+ updated.once("dialog",dialog=>dialog.accept());
+ await updatedDesign.locator("#restore-file").setInputFiles(backupPath);
+ await updated.waitForFunction(()=>document.getElementById("design-view").shadowRoot.getElementById("restore-file").files.length===0);
+ await updatedDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await updatedDriver.locator('[data-pick="drop"]').getAttribute("aria-pressed"),"true","restoring a note preserves another local edit on the same card");
+ await updatedDesign.locator("#export").click();
+ updated.once("dialog",dialog=>dialog.accept());
+ await updatedDesign.locator("#restore-file").setInputFiles({
+  name:"legacy-v2.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({
+   format:"kvartal-zamysel-v2",overrides:{"I-05":{decision:"later",priority:"P3",note:"Заметка из копии v2"}},drafts:[]
+  }))
+ });
+ await updated.waitForFunction(()=>document.getElementById("design-view").shadowRoot.getElementById("restore-file").files.length===0);
+ await updatedDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await migrated.locator("[data-note]").inputValue(),"Заметка из копии v2");
+ assert.equal(await migrated.locator("[data-priority]").inputValue(),"P3");
+ await updated.close();
+
  const backupPage=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  backupPage.on("pageerror",e=>errors.push(String(e)));
  await backupPage.goto(local("ideas.html"));
