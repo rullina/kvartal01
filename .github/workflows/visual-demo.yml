@@ -26,7 +26,10 @@ jobs:
         with:
           ref: ${{ inputs.source }}
           persist-credentials: false
-          sparse-checkout: unity
+          lfs: true
+          sparse-checkout: |
+            unity
+            tools/unity-demo
       - name: Verify exact source revision
         run: |
           [[ "$FIRE_ROOM_SOURCE" =~ ^[0-9a-f]{40}$ ]]
@@ -43,6 +46,7 @@ jobs:
           targetPlatform: StandaloneWindows64
           customImage: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
           buildMethod: Kvartal.School.FirePreview.Editor.FireRoomBuilder.BuildWin64
+          customParameters: -kvFireSource ${{ inputs.source }}
           versioning: None
           allowDirtyBuild: true
       - name: Verify FireRoom Win64 player
@@ -61,20 +65,12 @@ jobs:
           WINEDLLOVERRIDES: mscoree,mshtml=
           WINEDEBUG: -all
           LIBGL_ALWAYS_SOFTWARE: '1'
+        shell: bash
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
-          report="$RUNNER_TEMP/fire-room"
-          mkdir -p "$report"
-          win_report="Z:${report//\//\\}"
-          cd unity/Kvartal01/Build/FireRoom
-          result=0
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth xdotool libgl1-mesa-dri
           timeout 240s xvfb-run -a -s '-screen 0 1024x768x24' \
-            wine ./FireRoom.exe -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 \
-            -logFile "$win_report\\player.log" -kvFireRoomCheck -kvFireRevision "$FIRE_ROOM_SOURCE" || result=$?
-          if [ "$result" -ne 0 ]; then
-            if [ -f "$report/player.log" ]; then tail -n 90 "$report/player.log" >&2; fi
-            exit "$result"
-          fi
-          grep '^KV-FIRE-WIN64' "$report/player.log"
-          grep -Fx "KV-FIRE-WIN64 PASS sha=$FIRE_ROOM_SOURCE scene=FireRoom passes=2" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+            bash tools/unity-demo/check_fire_room_wine.sh unity/Kvartal01/Build/FireRoom/FireRoom.exe \
+              "$FIRE_ROOM_SOURCE" "$RUNNER_TEMP" | tee "$RUNNER_TEMP/fire-room-summary.log"
+          grep -Fx "KV-FIRE-WIN64 PASS sha=$FIRE_ROOM_SOURCE scene=FireRoom passes=2" \
+            "$RUNNER_TEMP/fire-room-summary.log" >> "$GITHUB_STEP_SUMMARY"
