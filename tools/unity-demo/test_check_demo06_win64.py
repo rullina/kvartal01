@@ -75,7 +75,7 @@ class SandboxTraceTests(unittest.TestCase):
 
         def drive(key, seconds):
             pulses.append((key, seconds))
-            state["cz"] -= seconds * 2
+            state["cz"] -= .132
 
         def brake():
             stops.append(state["cz"])
@@ -84,9 +84,9 @@ class SandboxTraceTests(unittest.TestCase):
         route.pulse, route.brake = drive, brake
         parked = route.position_car(-15.3, "s", 0)
         self.assertLessEqual(parked["cz"], -15.3)
-        self.assertGreater(len(pulses), 1)
+        self.assertEqual(len(pulses), 48)
         self.assertEqual(len(pulses), len(stops))
-        self.assertTrue(all(key == "s" and .65 <= seconds <= 1.25 for key, seconds in pulses))
+        self.assertTrue(all(key == "s" and .75 <= seconds <= 1.35 for key, seconds in pulses))
 
     def test_walking_keys_follow_the_camera_after_leaving_the_car(self):
         player = {"px": 0, "pz": 0}
