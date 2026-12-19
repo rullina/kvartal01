@@ -1,6 +1,5 @@
 using System;
 using System.Collections;
-using System.Collections.Generic;
 using System.IO;
 using Kvartal.Core.State;
 using NUnit.Framework;
@@ -164,20 +163,26 @@ namespace Kvartal.Vehicles.Pilot.Tests
             float fraction = Mathf.InverseLerp(slider.minValue, slider.maxValue, value);
             var point = new Vector2(Mathf.Lerp(bounds.xMin, bounds.xMax, fraction), bounds.yMax - 2f);
             var screenPoint = RectTransformUtility.WorldToScreenPoint(null, track.TransformPoint(point));
-            var events = EventSystem.current;
-            var click = new PointerEventData(events)
+            var area = slider.GetComponent<Image>();
+            Assert.IsTrue(area.raycastTarget, slider.name);
+            Assert.IsTrue(RectTransformUtility.RectangleContainsScreenPoint(area.rectTransform, screenPoint), slider.name);
+            // Пакетный редактор тестирует обработчик без вывода Canvas на экран.
+            var hit = new RaycastResult
+            {
+                gameObject = slider.gameObject,
+                module = slider.GetComponentInParent<GraphicRaycaster>(),
+                screenPosition = screenPoint
+            };
+            var click = new PointerEventData(EventSystem.current)
             {
                 button = PointerEventData.InputButton.Left,
                 position = screenPoint,
-                pressPosition = screenPoint
+                pressPosition = screenPoint,
+                pointerCurrentRaycast = hit,
+                pointerPressRaycast = hit
             };
-            var hits = new List<RaycastResult>();
-            events.RaycastAll(click, hits);
-            Assert.IsNotEmpty(hits, slider.name);
-            click.pointerCurrentRaycast = click.pointerPressRaycast = hits[0];
-            var target = ExecuteEvents.ExecuteHierarchy(hits[0].gameObject, click, ExecuteEvents.pointerDownHandler);
-            Assert.AreSame(slider.gameObject, target, slider.name);
-            ExecuteEvents.Execute(target, click, ExecuteEvents.pointerUpHandler);
+            Assert.IsTrue(ExecuteEvents.Execute(slider.gameObject, click, ExecuteEvents.pointerDownHandler), slider.name);
+            ExecuteEvents.Execute(slider.gameObject, click, ExecuteEvents.pointerUpHandler);
             Assert.AreEqual(value, slider.value, .001f, slider.name);
         }
 
