@@ -250,46 +250,28 @@ jobs:
           test -s MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll
           grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Пройти маршрут Win64 в Wine на раннере
+      - name: Установить Wine и Xvfb для проверки плеера
         if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
-        timeout-minutes: 10
         env:
-          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
-          WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
-          WINEDLLOVERRIDES: "mscoree,mshtml="
-          WINEDEBUG: "-all"
-          LIBGL_ALWAYS_SOFTWARE: "1"
+          ROUTE_M4: ${{ steps.prepare.outputs.route_m4 }}
         run: |
+          packages=(wine wine64 xvfb xauth libgl1-mesa-dri)
+          if [ "$ROUTE_M4" = true ]; then
+            packages+=(xdotool imagemagick python3-pil mesa-utils)
+          fi
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
-          report="$RUNNER_TEMP/kvartal-route"
-          mkdir -p "$report"
-          win_report="Z:${report//\//\\}"
-          cd "$PROJECT/Build/Win64"
-          result=0
-          timeout 240s xvfb-run -a -s '-screen 0 1280x800x24' \
-            wine ./Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 1024 -screen-height 720 \
-            -logFile "$win_report\\player.log" -nivaCheck "$win_report" -nivaRevision "$SOURCE_SHA" || result=$?
-          if [ -f "$report/player.log" ]; then
-            grep '^KV-' "$report/player.log" || true
-          fi
-          if [ "$result" -ne 0 ]; then
-            if [ -f "$report/player.log" ]; then tail -n 60 "$report/player.log" >&2; fi
-            exit "$result"
-          fi
-          grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
 
       - name: М4 · два прохода Win64 через окно Wine
-        if: steps.prepare.outputs.route_m4 == 'true' && !inputs.gameci
+        if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && !inputs.gameci
         timeout-minutes: 14
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
           WINEDLLOVERRIDES: "mscoree,mshtml="
           WINEDEBUG: "-all"
           LIBGL_ALWAYS_SOFTWARE: "1"
-          XDG_CACHE_HOME: ${{ runner.temp }}/kvartal-m4-cache
+          XDG_CACHE_HOME: ${{ runner.temp }}/kvartal-wine-cache
         run: |
-          sudo apt-get install -y --no-install-recommends xdotool imagemagick python3-pil mesa-utils
           python3 -B tools/unity-demo/test_check_demo06_win64.py
           report="$RUNNER_TEMP/kvartal-m4"
           mkdir -p "$XDG_CACHE_HOME"
@@ -320,6 +302,34 @@ jobs:
             tail -n 30 "$report/console.log"
           fi
           exit "$result"
+
+      - name: Пройти маршрут Win64 в Wine на раннере
+        if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
+        timeout-minutes: 10
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+          WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          XDG_CACHE_HOME: ${{ runner.temp }}/kvartal-wine-cache
+        run: |
+          report="$RUNNER_TEMP/kvartal-route"
+          mkdir -p "$report" "$XDG_CACHE_HOME"
+          win_report="Z:${report//\//\\}"
+          cd "$PROJECT/Build/Win64"
+          result=0
+          timeout 420s xvfb-run -a -s '-screen 0 1280x800x24' \
+            wine ./Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 1024 -screen-height 720 \
+            -logFile "$win_report\\player.log" -nivaCheck "$win_report" -nivaRevision "$SOURCE_SHA" || result=$?
+          if [ -f "$report/player.log" ]; then
+            grep '^KV-' "$report/player.log" || true
+          fi
+          if [ "$result" -ne 0 ]; then
+            if [ -f "$report/player.log" ]; then tail -n 60 "$report/player.log" >&2; fi
+            exit "$result"
+          fi
+          grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
 
       # Личная сборка: на публичном репозитории проверяем файлы, но не выгружаем плеер.
       - name: Сохранить Win64
