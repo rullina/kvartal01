@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Kvartal.Vehicles.Niva.UnityAdapters;
 using UnityEngine;
 
 namespace Kvartal.Vehicles.Pilot
@@ -130,6 +131,7 @@ namespace Kvartal.Vehicles.Pilot
                         "continued on foot in the same courtyard")) yield break;
                 yield return new WaitForEndOfFrame();
                 if (!Capture("after-exit.png")) yield break;
+                if (!CheckCourtyardDamage()) yield break;
                 Debug.Log($"KV-PLAYABLE PASS sha={revision} scene={pilot.gameObject.scene.name}");
             }
             else
@@ -143,6 +145,38 @@ namespace Kvartal.Vehicles.Pilot
             float displacement = Vector3.Distance(start, stopped);
             Debug.Log(FormattableString.Invariant($"KV-NIVA PASS sha={revision} travel_m={displacement:F2} pre_brake_mps={speed:F2} heading_deg={turn:F1}"));
             Application.Quit(0);
+        }
+
+        bool CheckCourtyardDamage()
+        {
+            NivaPilotCar car = pilot.Car;
+            var damage = car.GetComponent<UnityNivaDamageBehaviour>();
+            var bumper = Array.Find(car.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == "FrontBumper");
+            if (!Check(damage && damage.Damage?.Enabled == true && bumper,
+                "courtyard vehicle has a live deformation rig and a readable bumper")) return false;
+
+            Mesh mesh = bumper.sharedMesh;
+            Vector3[] original = mesh.vertices;
+            Vector3 center = mesh.bounds.center;
+            Vector3 contact = original[0];
+            foreach (Vector3 vertex in original)
+                if ((vertex - center).sqrMagnitude < (contact - center).sqrMagnitude) contact = vertex;
+            Vector3 hit = bumper.transform.TransformPoint(contact);
+            var first = damage.ApplyImpactUnity(hit, -car.transform.forward, damage.Mass * 4).DamageResult;
+            var second = damage.ApplyImpactUnity(hit, -car.transform.forward, damage.Mass * 6).DamageResult;
+            Vector3[] bent = mesh.vertices;
+            float deformation = 0;
+            for (int i = 0; i < original.Length; ++i)
+                deformation = Mathf.Max(deformation, Vector3.Distance(original[i], bent[i]));
+            if (!Check(first.MaxDent > 0 && second.TotalDamage > first.TotalDamage && deformation > .01f,
+                $"body mesh accumulates dents ({deformation:F3} m)")) return false;
+
+            damage.ResetAll();
+            Vector3[] restored = mesh.vertices;
+            for (int i = 0; i < original.Length; ++i)
+                if (Vector3.Distance(original[i], restored[i]) > .001f)
+                    return Check(false, "vehicle mesh must reset after repeated impacts");
+            return Check(damage.Damage.TotalDamage == 0, "vehicle damage resets");
         }
 
         void Input(Vector2 move, bool brake = false, bool enterOrExit = false, bool switchView = false) =>

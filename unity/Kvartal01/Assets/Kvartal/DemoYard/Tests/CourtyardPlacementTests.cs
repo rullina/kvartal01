@@ -62,8 +62,7 @@ namespace Kvartal.DemoYard.Tests
         [Test]
         public void SavedYardHasOneFloorSunAndCompleteWorldSurfaces()
         {
-            Assert.AreEqual(1, course.GetComponentsInChildren<Light>().Length);
-            Assert.AreSame(RenderSettings.sun, course.GetComponentInChildren<Light>());
+            Assert.AreSame(RenderSettings.sun, course.GetComponentsInChildren<Light>().Single(light => light.type == LightType.Directional));
             Assert.NotNull(RenderSettings.customReflectionTexture);
             Assert.IsEmpty(yard.GetComponentsInChildren<Camera>());
             Assert.IsEmpty(yard.GetComponentsInChildren<AudioListener>());
@@ -86,6 +85,21 @@ namespace Kvartal.DemoYard.Tests
             var mat = course.Find("Двор").GetComponent<MeshRenderer>().sharedMaterial;
             foreach (string slot in new[] { "_BaseMap", "_BumpMap", "_DetailAlbedoMap" })
                 Assert.NotNull(mat.GetTexture(slot), slot);
+        }
+
+        [Test]
+        public void PhysicsRoomAndRoadAreAccessibleFromTheYard()
+        {
+            var room = yard.Find("Школа");
+            Assert.NotNull(room);
+            Assert.AreEqual(3, room.Find("Тестовые персонажи").childCount);
+            Assert.NotNull(room.Find("Подвижный ящик").GetComponent<Rigidbody>());
+            // The western sidewalk is one step high; use a cast at its deck height.
+            Walk(new Vector3(-6.0f, .14f, -5), new Vector3(-11.2f, .14f, -5));
+            Assert.IsFalse(Physics.BoxCast(new Vector3(0, .86f, -9), new Vector3(.79f, .58f, 1.77f),
+                Vector3.back, Quaternion.identity, 13, Mask));
+            Assert.IsTrue(Physics.Raycast(new Vector3(0, .1f, -23), Vector3.down, out var road, .25f, Mask));
+            Assert.AreEqual("Выезд", road.collider.name);
         }
 
         [Test]

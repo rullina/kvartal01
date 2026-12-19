@@ -37,6 +37,7 @@ namespace Kvartal.DemoYard.Editor
             WindowBay(yard, pane, art);
             Street(yard, art);
             Neighbourhood.Build(yard, frontage, art);
+            BuildPhysicsRoom(yard, art);
             art.Daylight(RenderSettings.sun);
             if (vehicle) VehicleShade(yard, vehicle);
             Debug.Log($"KV-YARD INSTALL scene={courtyard.name} anchors=6 " +
@@ -82,6 +83,71 @@ namespace Kvartal.DemoYard.Editor
             part.gameObject.layer = World;
             part.gameObject.AddComponent<BoxCollider>().size = size;
             Tag(part, kind);
+        }
+
+        static void BuildPhysicsRoom(Transform yard, YardArt art)
+        {
+            var surfaces = new YardMesh(art);
+            var school = Node(yard, "Школа", new Vector3(-13, 0, -5));
+            void BuildBox(Transform parent, string name, Vector3 center, Vector3 size, Material material, string surface)
+            {
+                surfaces.Box(material, center, size);
+                Solid(parent, name, center, size, surface);
+            }
+
+            BuildBox(school, "Пол и вход", new Vector3(.65f, -.10f, 0),
+                new Vector3(8.3f, .20f, 6), art.Paving, SurfaceKinds.Stone);
+            BuildBox(school, "Задняя стена", new Vector3(-3.4f, 1.5f, 0),
+                new Vector3(.2f, 3, 5.8f), art.Brick, SurfaceKinds.Brick);
+            BuildBox(school, "Крыша", new Vector3(0, 3.05f, 0),
+                new Vector3(7, .20f, 5.8f), art.Cement, SurfaceKinds.Concrete);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                BuildBox(school, "Боковая стена", new Vector3(0, 1.5f, side * 2.8f),
+                    new Vector3(6.6f, 3, .2f), art.Brick, SurfaceKinds.Brick);
+                BuildBox(school, "Простенок у входа", new Vector3(3.4f, 1.5f, side * 1.9f),
+                    new Vector3(.2f, 3, 2), art.Brick, SurfaceKinds.Brick);
+            }
+            BuildBox(school, "Перемычка входа", new Vector3(3.4f, 2.6f, 0),
+                new Vector3(.2f, .8f, 1.8f), art.Cement, SurfaceKinds.Concrete);
+            surfaces.Finish(school, "Стены и пол");
+
+            var figures = Node(school, "Тестовые персонажи", Vector3.zero);
+            Node(figures, "У двери", new Vector3(-1.6f, 0, -1.5f), 55);
+            Node(figures, "У стены", new Vector3(-2.2f, 0, 1.3f), 120);
+            Node(figures, "В помещении", new Vector3(.6f, 0, 1.55f), 200);
+
+            var fixtures = new YardMesh(art);
+            var furniture = new Vector3(-.2f, 0, -1.6f);
+            fixtures.Model("room203_school_desk_chair_set_v2", furniture);
+            fixtures.Finish(school, "Стол и стул");
+            Solid(school, "Коллизия стола", furniture + new Vector3(0, .38f, 0),
+                new Vector3(1.05f, .76f, .62f), SurfaceKinds.Wood);
+            var boxArt = new YardMesh(art);
+            Vector3 boxSize = new Vector3(.42f, .38f, .42f);
+            boxArt.Box(art.Paint, Vector3.zero, boxSize);
+            var box = boxArt.Finish(school, "Подвижный ящик");
+            box.layer = World;
+            box.transform.localPosition = new Vector3(1.45f, .23f, -1.1f);
+            box.AddComponent<BoxCollider>().size = boxSize;
+            box.AddComponent<Rigidbody>().mass = 4;
+            Tag(box.transform, SurfaceKinds.Wood);
+            var light = Node(school, "Свет помещения", new Vector3(0, 2.65f, 0)).gameObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.color = new Color(1f, .94f, .83f);
+            light.intensity = 5f;
+            light.range = 9f;
+
+            var access = new YardMesh(art);
+            access.Box(art.Paving, new Vector3(-8.8f, -.1f, -5), new Vector3(2.4f, .2f, 2.4f));
+            access.Box(art.Asphalt, new Vector3(0, -.1f, -20.3f), new Vector3(5, .2f, 16));
+            access.Box(art.Asphalt, new Vector3(0, -.1f, -31.3f), new Vector3(11, .2f, 6));
+            access.Box(art.Cement, new Vector3(0, .28f, -34.2f), new Vector3(11, .56f, .22f));
+            access.Finish(yard, "Входная дорожка и выезд");
+            Solid(yard, "Дорожка", new Vector3(-8.8f, -.1f, -5), new Vector3(2.4f, .2f, 2.4f), SurfaceKinds.Stone);
+            Solid(yard, "Выезд", new Vector3(0, -.1f, -20.3f), new Vector3(5, .2f, 16), SurfaceKinds.Asphalt);
+            Solid(yard, "Площадка для разворота", new Vector3(0, -.1f, -31.3f), new Vector3(11, .2f, 6), SurfaceKinds.Asphalt);
+            Solid(yard, "Борт площадки", new Vector3(0, .28f, -34.2f), new Vector3(11, .56f, .22f), SurfaceKinds.Concrete);
         }
 
         static void FinishBase(Transform root, YardArt art)
@@ -181,9 +247,11 @@ namespace Kvartal.DemoYard.Editor
             for (int s = -1; s <= 1; s += 2)
             {
                 for (int i = 0; i < 12; ++i)
-                    detail.Box(art.Cement, new Vector3(s * 8.3f, .66f, 2 * i - 11), new Vector3(.245f,.045f,1.986f));
+                    if (s > 0 || i != 3)
+                        detail.Box(art.Cement, new Vector3(s * 8.3f, .66f, 2 * i - 11), new Vector3(.245f,.045f,1.986f));
                 for (int i = 0; i < 8; ++i)
-                    detail.Box(art.Cement, new Vector3(i * 2 - 7, .66f, s * 12.3f), new Vector3(1.986f,.045f,.245f));
+                    if (s > 0 || i < 3 || i > 4)
+                        detail.Box(art.Cement, new Vector3(i * 2 - 7, .66f, s * 12.3f), new Vector3(1.986f,.045f,.245f));
                 detail.Box(art.Paint, new Vector3(s * 3.99f, .003f, -9), new Vector3(.07f, .006f, 4.48f));
                 detail.Box(art.Paint, new Vector3(s * 2.66f, .003f, -11.22f), new Vector3(2.58f, .006f, .07f));
             }

@@ -14,8 +14,8 @@ namespace Kvartal.DemoYard.Editor
             var block = Node(yard, "Квартал", Vector3.zero);
             Elevation(art, block, "Кирпичный дом", new Vector3(16.20f, 5.98f, -1.50f), -90, 6, 2, 0);
             Elevation(art, block, "Северный корпус", new Vector3(-1.8f, -.06f, 22.8f), 180, 8, 3, 1);
-            Elevation(art, block, "Западный корпус", new Vector3(-15.8f, -.06f, -2), 90, 7, 2, 1, entranceBay: 4);
-            Elevation(art, block, "Дальний дом", new Vector3(1.1f, -.06f, -21f), 0, 7, 2, 0);
+            Elevation(art, block, "Западный корпус", new Vector3(-18.8f, -.06f, -2), 90, 7, 2, 1, entranceBay: 4);
+            Elevation(art, block, "Дальний дом", new Vector3(1.1f, -.06f, -36f), 0, 7, 2, 0);
 
             // Stagger the skyline in the four sightlines between blocks. No collision beyond the wall.
             Elevation(art, block, "За подстанцией", new Vector3(21, -.06f, 20), -135, 6, 2, 1, distant: true);
@@ -30,10 +30,10 @@ namespace Kvartal.DemoYard.Editor
                 mesh.Finish(Node(block, name, new Vector3(x, y, z), yaw), "Модель");
             }
             Prop(Entry, "Подъезд", 15.97f, -11.65f, -90, -.015f);
-            Prop(Entry, "Западный подъезд", -15.61f, -6.2f, 90);
+            Prop(Entry, "Западный подъезд", -18.61f, -6.2f, 90);
             Prop("district_transformer_substation_tp_v2", "Подстанция", 5.8f, 14.65f, 180);
             Prop("yard_metal_garage_box_v2", "Гараж", -5.92f, 15.24f, 180);
-            Prop("yard_carpet_beater_drying_rack_v2", "Выбивалка", -10.1f, -3.9f, 87);
+            Prop("yard_carpet_beater_drying_rack_v2", "Выбивалка", -10.1f, -1.35f, 87);
             Prop("district_heating_pipes_supports", "Теплотрасса", 1.21f, 15.8f, 180);
             Prop("yard_dumpster_enclosure_canopy_v2", "Хозяйственный навес", -5.22f, -15.1f, 0);
             var fence = new YardMesh(art);

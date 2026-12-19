@@ -132,6 +132,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             car.SetModel(imported.transform);
             SetVehicleMaterials(imported.transform);
             PrepareCabin(imported.transform);
+            if (courtyard) car.EnableDamage();
             AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .38f,
                 new Vector3(-.32f, 1.22f, -.17f), Vector3.zero).range = .95f;
 
@@ -365,10 +366,13 @@ namespace Kvartal.Vehicles.Pilot.Editor
             // Размеры двора из #136. Борта и клумбы оставляют свободную полосу и место для высадки.
             Box("Двор", root, asphalt, new Vector3(0f, -.1f, 0f), new Vector3(16.8f, .20f, 24.8f), true);
             Box("Газон вокруг двора", root, lawn, new Vector3(0f, -.18f, 0f), new Vector3(50f, .24f, 46f), false);
+            Box("Борт двора", root, border, new Vector3(8.3f, .32f, 0f), new Vector3(.2f, .64f, 24.8f), true);
+            Box("Борт двора", root, border, new Vector3(-8.3f, .32f, -9.3f), new Vector3(.2f, .64f, 6.2f), true);
+            Box("Борт двора", root, border, new Vector3(-8.3f, .32f, 4.3f), new Vector3(.2f, .64f, 16.2f), true);
+            Box("Торец двора", root, border, new Vector3(0f, .32f, 12.3f), new Vector3(16.8f, .64f, .2f), true);
             for (int side = -1; side <= 1; side += 2)
             {
-                Box("Борт двора", root, border, new Vector3(side * 8.3f, .32f, 0f), new Vector3(.2f, .64f, 24.8f), true);
-                Box("Торец двора", root, border, new Vector3(0f, .32f, side * 12.3f), new Vector3(16.8f, .64f, .2f), true);
+                Box("Торец двора", root, border, new Vector3(side * 5.4f, .32f, -12.3f), new Vector3(6f, .64f, .2f), true);
                 Box("Клумба", root, border, new Vector3(side * 3.5f, .20f, 4f), new Vector3(1.32f, .40f, 2.15f), true);
                 Box("Зелень клумбы", root, lawn, new Vector3(side * 3.5f, .44f, 4f), new Vector3(1.14f, .18f, 1.97f), false);
                 Box("Линия парковки", root, markings, new Vector3(side * 1.33f, .003f, -9f), new Vector3(.07f, .006f, 4.48f), false);

@@ -5,6 +5,7 @@
         "Kvartal.Contracts",
         "Kvartal.DemoAudio",
         "Kvartal.Vehicles.Drive",
+        "Kvartal.Vehicles.Niva",
         "Kvartal.Vehicles.Niva.Unity",
         "Unity.InputSystem"
     ]
