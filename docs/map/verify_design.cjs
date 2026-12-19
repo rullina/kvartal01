@@ -31,7 +31,9 @@ const catalogue=JSON.parse(fs.readFileSync(path.resolve(__dirname,"ideas.json"),
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"desktop horizontal overflow");
  await page.screenshot({path:path.join(out,"zamysel-ideas.png")});
  // A compact preview in a grouped CI log makes visual inspection possible from a text-only job-log connector.
- const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
+ if(process.env.MAP_UI_PREVIEW_LOG==="true"){
+  const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
+ }
  await design.locator("#search").fill("нива");assert((await design.locator(".card").count())>0 && (await design.locator(".card").count())<catalogue.ideas.length);
  await design.locator("#search").fill("");
  const i=design.locator('.card[data-id="I-13"]');
