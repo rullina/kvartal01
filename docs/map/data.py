@@ -364,6 +364,7 @@ DATA = {
  "title": "Квартал 01 · Атлас",
  "subtitle": "Путь в Unity · ход разработки и проверенные результаты",
  "route": ["godot", "gemini", "room", "rubezh", "demo-f1", "demo-f2", "hz-m0"],
+ "developmentMilestones": ["demo-f1", "demo-f2", "hz-m0", "hz-m1", "hz-m2", "hz-m3", "hz-m4"],
  "statuses": statuses, "families": families, "nodes": N,
  "kicker": "Дневник разработки · декабрь 2026",
  "asof": "19 декабря 2026 · песочница",
