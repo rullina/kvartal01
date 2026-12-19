@@ -75,6 +75,33 @@ body:not([data-lod=far]) .pring{visibility:hidden}
 .seal .tick{stroke:currentColor;stroke-width:1.4;opacity:.55}
 .seal .med-f{fill:#1a1830;stroke:currentColor;stroke-width:1.6}
 .seal .med-i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* В режиме «Линии» карта сохраняет толщину связей и контуров на любом масштабе. */
+#map[data-line] .e,#map[data-line] .ebr,#map[data-line] .face,#map[data-line] .kring,#map[data-line] .selr path{vector-effect:non-scaling-stroke}
+#map[data-line] .e{stroke-width:1.45px}
+#map[data-line] .cross :is(.e-next2,.e-wip,.e-warm){stroke-width:1.9px}
+#map[data-line] .e-done{stroke:#ab9be9;stroke-opacity:.9}
+#map[data-line] .cross .e-done,#map[data-line] .cross .e-next{stroke-width:2.5px}
+#map[data-line] .e-next,#map[data-line] .e-next2{stroke-opacity:1}
+#map[data-line] .e-todo{stroke:#7c8ba9;stroke-dasharray:4 5}
+#map[data-line] .e-lock{stroke:#8490aa;stroke-dasharray:2 5}
+#map[data-line] .e-wip{stroke:#65cddc;stroke-opacity:.87;stroke-dasharray:7 4}
+#map[data-line] .e-warm{stroke-opacity:.85;stroke-dasharray:6 4}
+#map[data-line] .e-demo{stroke:#4f5b74;stroke-width:1px}
+#map[data-line] #cam .edge.lit path.e,#map[data-line] #cam .edge.lit path.ebr{stroke-width:2.8px;stroke-opacity:1}
+#map[data-line] #cam.dim .edge:not(.lit){opacity:.48}
+#map[data-line] #cam.dim .node:not(.lit){opacity:.64}
+#map[data-line] :is(.neb,.orbit,.pring,.sealg){display:none}
+#map[data-line] #cam :is(.node,.edge){transition:none}
+
+#map[data-line] .dot{display:none}
+#map[data-line][data-compact] .node.point .flipg{display:none}
+#map[data-line][data-compact] .node.point .dot{display:inline}
+#map[data-line] :is(.lbl,.flbl) text{stroke-width:3.5px;stroke-linejoin:round}
+#map[data-line] .lt{fill:#b8c3d6;font-weight:500}
+#map[data-line] .lt.big{fill:#c9d3e5;font-weight:600}
+#map[data-line] .flbl .fn{fill:#adb9ce;font-weight:500}
+#map[data-line] .lbl.demo .lt,#map[data-line] .flbl.demo .fn{fill:#7d8ba5}
 </style>
 <style>
 :root{--bg0:#0a0e16;--bg1:#121a29;--ink:#e7eaf3;--muted:#9aa4bb;--faint:#5d6884;--line:#283149;--panel:rgba(15,20,32,.9);--panel-b:#263049;
@@ -437,11 +464,10 @@ body.calm #kicker i{box-shadow:none}
 body.calm #legend .lp.next{box-shadow:none}
 body.calm #stars{opacity:.45}
 body.look-line #stars{opacity:.25}
-body.look-line .e{stroke-width:1.3px}
 body.look-round .lp{border-radius:999px}
 body.look-line .lp{border-radius:5px}
 body.look-line #stars{display:none}
-body.look-line{background:linear-gradient(rgba(120,140,190,.045) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(120,140,190,.045) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(rgba(120,140,190,.06) 1px,transparent 1px) 0 0/200px 200px,linear-gradient(90deg,rgba(120,140,190,.06) 1px,transparent 1px) 0 0/200px 200px,radial-gradient(120% 90% at 50% 45%,#141d31 0%,#0f1625 50%,#0a0e16 100%)}
+body.look-line{background:linear-gradient(rgba(120,140,190,.025) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(120,140,190,.025) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(rgba(120,140,190,.04) 1px,transparent 1px) 0 0/200px 200px,linear-gradient(90deg,rgba(120,140,190,.04) 1px,transparent 1px) 0 0/200px 200px,radial-gradient(120% 90% at 50% 45%,#141d31 0%,#0f1625 50%,#0a0e16 100%)}
 body.look-line #grain{opacity:.04}
 #sheet,#stamp{display:none}
 body.poster.look-line #sheet{display:block;position:fixed;inset:22px;border:1px solid rgba(140,155,195,.28);pointer-events:none;z-index:2}
@@ -484,7 +510,7 @@ body.poster #legend .lp{font-size:15px;padding:7px 18px 7px 13px}
 body.poster #kicker{font-size:14px!important}
 body.poster #head p{font-size:20px}
 @media (prefers-reduced-motion:reduce){
- *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}
  .pulse{display:none}
 }
 /* Обе вкладки используют одну шапку и один набор шрифтов. */
@@ -516,7 +542,11 @@ body.look-line #grain,body.look-line #vign{display:none}
 <div id="vign" aria-hidden="true"></div>
 
 <svg id="map" tabindex="0" role="application" aria-roledescription="карта" aria-label="Карта состояния переноса. Стрелки — соседние узлы, Enter — открыть, Tab — семейства, H — домой, F — всё, / — поиск, J — журнал." xmlns="http://www.w3.org/2000/svg">
- <defs id="icons"><symbol id="i-cube" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M20 4l14 8v16l-14 8-14-8V12z"/><path d="M6 12l14 8 14-8M20 20v16"/></g></symbol><symbol id="i-layers" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M20 6l15 8-15 8-15-8z"/><path d="M5 21l15 8 15-8M5 28l15 8 15-8" opacity=".75"/></g></symbol><symbol id="i-flame" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M20 4c1 6 9 10 9 19a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 4 2 4-1-5 0-10 3-15z"/><path d="M20 33a4 4 0 0 1-4-4c0-3 3-4 4-7 1 3 4 4 4 7a4 4 0 0 1-4 4z" opacity=".7"/></g></symbol><symbol id="i-building" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 35h34"/><rect x="5" y="16" width="10" height="19"/><rect x="15" y="6" width="20" height="29"/><path d="M8 21h4M8 26h4M8 31h4"/></g><g fill="currentColor"><rect x="18" y="10" width="4" height="3"/><rect x="24" y="10" width="4" height="3"/><rect x="30" y="10" width="3" height="3" opacity=".5"/><rect x="18" y="16" width="4" height="3" opacity=".5"/><rect x="24" y="16" width="4" height="3"/><rect x="30" y="16" width="3" height="3"/><rect x="18" y="22" width="4" height="3"/><rect x="24" y="22" width="4" height="3" opacity=".5"/><rect x="30" y="22" width="3" height="3"/><rect x="23" y="29" width="5" height="6"/></g></symbol><symbol id="i-folder" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 11a2 2 0 0 1 2-2h8l3 3h17a2 2 0 0 1 2 2v19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M12 9V6h16v8M15 4h16v6" opacity=".8"/><path d="M4 18h32"/></g><circle cx="30" cy="27" r="5" fill="currentColor"/></symbol><symbol id="i-door" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="10" y="9" width="20" height="27"/><path d="M10 9l11 3v22l-11 2Z" fill="currentColor" fill-opacity=".25"/><path d="M4 36h32"/></g><rect x="11" y="0.5" width="18" height="7.5" rx="1.5" fill="currentColor"/><text x="20" y="6.6" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="6.4" font-weight="600" fill="var(--plate,#0b0f18)" stroke="none">203</text><circle cx="18" cy="23" r="1.5" fill="currentColor"/></symbol><symbol id="i-route" viewBox="0 0 40 40"><path d="M7 33c7-15 19 2 26-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-dasharray="2.5 3.5" stroke-linecap="round"/><circle cx="7" cy="33" r="3.2" fill="currentColor"/><path d="M32 4a6 6 0 0 1 6 6c0 5-6 10-6 10s-6-5-6-10a6 6 0 0 1 6-6Z" fill="currentColor"/></symbol><symbol id="i-systems" viewBox="0 0 40 40"><g stroke="currentColor" stroke-width="2.4" fill="none"><path d="M11 12L28 14M11 12L20 30M28 14L20 30M28 14L35 6"/></g><g fill="currentColor"><circle cx="11" cy="12" r="5"/><circle cx="28" cy="14" r="4"/><circle cx="20" cy="30" r="5.5"/><circle cx="35" cy="6" r="2.6"/></g></symbol><symbol id="i-check" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l3 3 5-6M5 21l3 3 5-6M5 33l3 3 5-6"/><path d="M18 10h17M18 22h17M18 34h11"/></g></symbol><symbol id="i-eye" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 20s6-10 17-10 17 10 17 10-6 10-17 10S3 20 3 20Z"/></g><circle cx="20" cy="20" r="5.5" fill="currentColor"/></symbol><symbol id="i-cloud" viewBox="0 0 40 40"><path d="M11 31h19a7 7 0 0 0 1-13.9A10 10 0 0 0 12 15a8 8 0 0 0-1 16Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 28v-9M16 22l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-pc" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="7" width="25" height="18" rx="2"/><path d="M15 25v5M9 32h12"/><rect x="31" y="7" width="7" height="25" rx="1.5"/></g><path d="M8 13l4 3-4 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="i-car" viewBox="0 0 40 40"><path d="M3 27v-6q0-2 2-2.4l4-.8 3.5-6q.7-1.2 2-1.2h11q1.4 0 2 1.2l2 5.6h5q3 0 3 3V27Z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="11" cy="28" r="4" fill="#0000" stroke="currentColor" stroke-width="2.4"/><circle cx="29" cy="28" r="4" fill="#0000" stroke="currentColor" stroke-width="2.4"/><path d="M15 18l3-5h5v5Z" fill="currentColor"/></symbol><symbol id="i-menu" viewBox="0 0 40 40"><g fill="currentColor"><rect x="8" y="9" width="24" height="5" rx="1.5"/><rect x="8" y="18" width="24" height="5" rx="1.5" opacity=".6"/><rect x="8" y="27" width="24" height="5" rx="1.5" opacity=".6"/></g></symbol><symbol id="i-yard" viewBox="0 0 40 40"><circle cx="13" cy="14" r="9" fill="currentColor" opacity=".85"/><path d="M13 21v13" stroke="currentColor" stroke-width="3"/><path d="M23 25h13M24 25v9M35 25v9M23 21h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M2 35h36" stroke="currentColor" stroke-width="2" opacity=".6"/></symbol><symbol id="i-gun" viewBox="0 0 40 40"><path d="M2 15h26l2-3h6v6h-6l-2 1h-4l-2 2h-3l-3 9h-6l2-9H4l-2-2Z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 21q2 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol><symbol id="i-recoil" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><path d="M20 3v8M20 29v8M3 20h8M29 20h8"/></g><circle cx="20" cy="20" r="2.6" fill="currentColor"/></symbol><symbol id="i-reload" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M32 16A13 13 0 0 0 8 14M8 24a13 13 0 0 0 24 2"/><path d="M8 6v8h8M32 34v-8h-8"/></g></symbol><symbol id="i-sound" viewBox="0 0 40 40"><path d="M5 15h7l9-7v24l-9-7H5Z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M27 14q4 6 0 12M31 9q8 11 0 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol><symbol id="i-sun" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7" fill="currentColor"/><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g></symbol><symbol id="i-person" viewBox="0 0 40 40"><circle cx="20" cy="11" r="6.5" fill="currentColor"/><path d="M7 36c1-9 6-13 13-13s12 4 13 13Z" fill="currentColor" fill-opacity=".4" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol><symbol id="i-speech" viewBox="0 0 40 40"><path d="M5 8h30v19H17l-8 7v-7H5Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M11 15h18M11 21h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol><symbol id="i-team" viewBox="0 0 40 40"><circle cx="13" cy="13" r="5" fill="currentColor"/><circle cx="27" cy="13" r="5" fill="currentColor" opacity=".6"/><path d="M3 33c1-7 5-10 10-10s9 3 10 10ZM19 33c1-7 4-10 8-10s9 3 10 10" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="2"/></symbol><symbol id="i-wall" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h20M4 16h24M4 24h28M4 32h32M14 8v8M8 16v8M20 16v8M14 24v8M26 24v8"/></g><path d="M28 4l3 6 6 1-4 5 3 6-6-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol><symbol id="i-glass" viewBox="0 0 40 40"><rect x="6" y="5" width="28" height="30" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 18l-8-8M20 18l9-4M20 18l-3 13M20 18l11 9M20 18L7 24" stroke="currentColor" stroke-width="1.8"/></symbol><symbol id="i-chair" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4v18h18M12 22l-2 14M30 22l2 14M14 30h16"/></g></symbol><symbol id="i-spring" viewBox="0 0 40 40"><path d="M8 4h24M8 36h24M12 8l16 4-16 4 16 4-16 4 16 4-16 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol><symbol id="i-gear" viewBox="0 0 40 40"><path d="M17 3h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="currentColor"/></symbol><symbol id="i-film" viewBox="0 0 40 40"><rect x="4" y="9" width="32" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M17 15v10l8-5Z" fill="currentColor"/><path d="M4 14h4M4 20h4M4 26h4M32 14h4M32 20h4M32 26h4" stroke="currentColor" stroke-width="2"/></symbol><symbol id="i-school" viewBox="0 0 40 40"><path d="M4 16 20 6l16 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="7" y="16" width="26" height="19" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2.4"/><path d="M17 35v-8h6v8M11 21h4M25 21h4" stroke="currentColor" stroke-width="2.2"/></symbol><symbol id="i-lamp" viewBox="0 0 40 40"><path d="M14 36h12M20 36V14M20 14h8" stroke="currentColor" stroke-width="2.6" fill="none"/><path d="M24 14h10l-3 6h-4Z" fill="currentColor"/><path d="M26 24l-3 7M32 24l2 7" stroke="currentColor" stroke-width="1.8" opacity=".6"/></symbol><symbol id="i-lock" viewBox="0 0 40 40"><rect x="9" y="18" width="22" height="17" rx="3" fill="currentColor"/><path d="M14 18v-5a6 6 0 0 1 12 0v5" fill="none" stroke="currentColor" stroke-width="3"/></symbol></defs>
+ <defs id="icons"><symbol id="i-cube" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M20 4l14 8v16l-14 8-14-8V12z"/><path d="M6 12l14 8 14-8M20 20v16"/></g></symbol><symbol id="i-layers" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M20 6l15 8-15 8-15-8z"/><path d="M5 21l15 8 15-8M5 28l15 8 15-8" opacity=".75"/></g></symbol><symbol id="i-flame" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M20 4c1 6 9 10 9 19a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 4 2 4-1-5 0-10 3-15z"/><path d="M20 33a4 4 0 0 1-4-4c0-3 3-4 4-7 1 3 4 4 4 7a4 4 0 0 1-4 4z" opacity=".7"/></g></symbol><symbol id="i-building" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M3 35h34"/><rect x="5" y="16" width="10" height="19"/><rect x="15" y="6" width="20" height="29"/><path d="M8 21h4M8 26h4M8 31h4"/></g><g fill="currentColor"><rect x="18" y="10" width="4" height="3"/><rect x="24" y="10" width="4" height="3"/><rect x="30" y="10" width="3" height="3" opacity=".5"/><rect x="18" y="16" width="4" height="3" opacity=".5"/><rect x="24" y="16" width="4" height="3"/><rect x="30" y="16" width="3" height="3"/><rect x="18" y="22" width="4" height="3"/><rect x="24" y="22" width="4" height="3" opacity=".5"/><rect x="30" y="22" width="3" height="3"/><rect x="23" y="29" width="5" height="6"/></g></symbol><symbol id="i-folder" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M4 11a2 2 0 0 1 2-2h8l3 3h17a2 2 0 0 1 2 2v19a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M12 9V6h16v8M15 4h16v6" opacity=".8"/><path d="M4 18h32"/></g><circle cx="30" cy="27" r="5" fill="currentColor"/></symbol><symbol id="i-door" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="10" y="9" width="20" height="27"/><path d="M10 9l11 3v22l-11 2Z" fill="currentColor" fill-opacity=".25"/><path d="M4 36h32"/></g><rect x="11" y="0.5" width="18" height="7.5" rx="1.5" fill="currentColor"/><text x="20" y="6.6" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="6.4" font-weight="600" fill="var(--plate,#0b0f18)" stroke="none">203</text><circle cx="18" cy="23" r="1.5" fill="currentColor"/></symbol><symbol id="i-route" viewBox="0 0 40 40"><path d="M7 33c7-15 19 2 26-15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-dasharray="2.5 3.5" stroke-linecap="round"/><circle cx="7" cy="33" r="3.2" fill="currentColor"/><path d="M32 4a6 6 0 0 1 6 6c0 5-6 10-6 10s-6-5-6-10a6 6 0 0 1 6-6Z" fill="currentColor"/></symbol><symbol id="i-systems" viewBox="0 0 40 40"><g stroke="currentColor" stroke-width="2.4" fill="none"><path d="M11 12L28 14M11 12L20 30M28 14L20 30M28 14L35 6"/></g><g fill="currentColor"><circle cx="11" cy="12" r="5"/><circle cx="28" cy="14" r="4"/><circle cx="20" cy="30" r="5.5"/><circle cx="35" cy="6" r="2.6"/></g></symbol><symbol id="i-check" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l3 3 5-6M5 21l3 3 5-6M5 33l3 3 5-6"/><path d="M18 10h17M18 22h17M18 34h11"/></g></symbol><symbol id="i-eye" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6"><path d="M3 20s6-10 17-10 17 10 17 10-6 10-17 10S3 20 3 20Z"/></g><circle cx="20" cy="20" r="5.5" fill="currentColor"/></symbol><symbol id="i-cloud" viewBox="0 0 40 40"><path d="M11 31h19a7 7 0 0 0 1-13.9A10 10 0 0 0 12 15a8 8 0 0 0-1 16Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 28v-9M16 22l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-pc" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="3" y="7" width="25" height="18" rx="2"/><path d="M15 25v5M9 32h12"/><rect x="31" y="7" width="7" height="25" rx="1.5"/></g><path d="M8 13l4 3-4 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol><symbol id="i-car" viewBox="0 0 40 40"><path d="M3 27v-6q0-2 2-2.4l4-.8 3.5-6q.7-1.2 2-1.2h11q1.4 0 2 1.2l2 5.6h5q3 0 3 3V27Z" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="11" cy="28" r="4" fill="#0000" stroke="currentColor" stroke-width="2.4"/><circle cx="29" cy="28" r="4" fill="#0000" stroke="currentColor" stroke-width="2.4"/><path d="M15 18l3-5h5v5Z" fill="currentColor"/></symbol><symbol id="i-menu" viewBox="0 0 40 40"><g fill="currentColor"><rect x="8" y="9" width="24" height="5" rx="1.5"/><rect x="8" y="18" width="24" height="5" rx="1.5" opacity=".6"/><rect x="8" y="27" width="24" height="5" rx="1.5" opacity=".6"/></g></symbol><symbol id="i-yard" viewBox="0 0 40 40"><circle cx="13" cy="14" r="9" fill="currentColor" opacity=".85"/><path d="M13 21v13" stroke="currentColor" stroke-width="3"/><path d="M23 25h13M24 25v9M35 25v9M23 21h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M2 35h36" stroke="currentColor" stroke-width="2" opacity=".6"/></symbol><symbol id="i-gun" viewBox="0 0 40 40"><path d="M2 15h26l2-3h6v6h-6l-2 1h-4l-2 2h-3l-3 9h-6l2-9H4l-2-2Z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 21q2 6 6 6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol><symbol id="i-recoil" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="20" cy="20" r="11"/><path d="M20 3v8M20 29v8M3 20h8M29 20h8"/></g><circle cx="20" cy="20" r="2.6" fill="currentColor"/></symbol><symbol id="i-reload" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M32 16A13 13 0 0 0 8 14M8 24a13 13 0 0 0 24 2"/><path d="M8 6v8h8M32 34v-8h-8"/></g></symbol><symbol id="i-sound" viewBox="0 0 40 40"><path d="M5 15h7l9-7v24l-9-7H5Z" fill="currentColor" fill-opacity=".3" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M27 14q4 6 0 12M31 9q8 11 0 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol><symbol id="i-sun" viewBox="0 0 40 40"><circle cx="20" cy="20" r="7" fill="currentColor"/><g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.5 3.5M28.5 28.5L32 32M8 32l3.5-3.5M28.5 11.5L32 8"/></g></symbol><symbol id="i-person" viewBox="0 0 40 40"><circle cx="20" cy="11" r="6.5" fill="currentColor"/><path d="M7 36c1-9 6-13 13-13s12 4 13 13Z" fill="currentColor" fill-opacity=".4" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol><symbol id="i-speech" viewBox="0 0 40 40"><path d="M5 8h30v19H17l-8 7v-7H5Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/><path d="M11 15h18M11 21h12" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol><symbol id="i-team" viewBox="0 0 40 40"><circle cx="13" cy="13" r="5" fill="currentColor"/><circle cx="27" cy="13" r="5" fill="currentColor" opacity=".6"/><path d="M3 33c1-7 5-10 10-10s9 3 10 10ZM19 33c1-7 4-10 8-10s9 3 10 10" fill="currentColor" fill-opacity=".35" stroke="currentColor" stroke-width="2"/></symbol><symbol id="i-wall" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 8h20M4 16h24M4 24h28M4 32h32M14 8v8M8 16v8M20 16v8M14 24v8M26 24v8"/></g><path d="M28 4l3 6 6 1-4 5 3 6-6-2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></symbol><symbol id="i-glass" viewBox="0 0 40 40"><rect x="6" y="5" width="28" height="30" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 18l-8-8M20 18l9-4M20 18l-3 13M20 18l11 9M20 18L7 24" stroke="currentColor" stroke-width="1.8"/></symbol><symbol id="i-chair" viewBox="0 0 40 40"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"><path d="M12 4v18h18M12 22l-2 14M30 22l2 14M14 30h16"/></g></symbol><symbol id="i-spring" viewBox="0 0 40 40"><path d="M8 4h24M8 36h24M12 8l16 4-16 4 16 4-16 4 16 4-16 4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></symbol><symbol id="i-gear" viewBox="0 0 40 40"><path d="M17 3h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="currentColor"/></symbol><symbol id="i-film" viewBox="0 0 40 40"><rect x="4" y="9" width="32" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M17 15v10l8-5Z" fill="currentColor"/><path d="M4 14h4M4 20h4M4 26h4M32 14h4M32 20h4M32 26h4" stroke="currentColor" stroke-width="2"/></symbol><symbol id="i-school" viewBox="0 0 40 40"><path d="M4 16 20 6l16 10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="7" y="16" width="26" height="19" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2.4"/><path d="M17 35v-8h6v8M11 21h4M25 21h4" stroke="currentColor" stroke-width="2.2"/></symbol><symbol id="i-lamp" viewBox="0 0 40 40"><path d="M14 36h12M20 36V14M20 14h8" stroke="currentColor" stroke-width="2.6" fill="none"/><path d="M24 14h10l-3 6h-4Z" fill="currentColor"/><path d="M26 24l-3 7M32 24l2 7" stroke="currentColor" stroke-width="1.8" opacity=".6"/></symbol><symbol id="i-lock" viewBox="0 0 40 40"><rect x="9" y="18" width="22" height="17" rx="3" fill="currentColor"/><path d="M14 18v-5a6 6 0 0 1 12 0v5" fill="none" stroke="currentColor" stroke-width="3"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 40 40">
+   <path d="M9 35V6m0 2c8-5 13 5 22 1v16c-9 4-14-6-22-1" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+ </defs>
  <defs id="defs"></defs>
  <rect id="bgrect" x="0" y="0" width="100%" height="100%" fill="transparent"/>
  <g id="stars"></g>
@@ -816,14 +846,17 @@ const hasIco=k=>!!document.getElementById('i-'+k);
 let DATA0=JSON.parse($('#map-data').textContent);
 let D,FAM,N,NB,FB,ST,primaryNode;
 const SIZES={main:80,key:54,task:30};
+const MARKER_LIMITS={main:[17,54],key:[14,43],task:[10,26]}; // радиусы в пикселях экрана
+const DOT_SIZE=10,DOT_RADIUS=2.7,COMPACT_ZOOM=.24;
 const ST_ORDER={next:0,wip:1,after:2,fork:3,future:4,locked:5,done:6};
+const pointNode=n=>n.size==='task'&&n.id!==FB[n.fam].key&&n!==primaryNode;
 
 function normalize(src){
  const d=JSON.parse(JSON.stringify(src));
  ST=d.statuses;
  FAM=d.families; N=d.nodes; NB={}; FB={};
  FAM.forEach((f,i)=>{FB[f.id]=f;f.i=i;f.nodes=[]});
- N.forEach(n=>{NB[n.id]=n;n.size=n.size||'task';n.R=SIZES[n.size]||SIZES.task;
+ N.forEach(n=>{NB[n.id]=n;n.size=Object.hasOwn(SIZES,n.size)?n.size:'task';n.R=SIZES[n.size];
   n.from=n.from==null?[]:[].concat(n.from);n.to=[];
   if(!FB[n.fam]){FB[n.fam]={id:n.fam,name:n.fam,nodes:[],i:FAM.length};FAM.push(FB[n.fam])}
   FB[n.fam].nodes.push(n);n.demo=!!(n.demo||FB[n.fam].demo);
@@ -921,7 +954,6 @@ function buildDefs(){
  rg('neb',[[0,'#3c4f86',.13],[.6,'#2a3762',.05],[1,'#1a2240',0]]);
  rg('mh-g',[[.5,'#ffa040',.35],[1,'#ffa040',0]]);
  rg('neb2',[[0,'#5a4f9c',.18],[.6,'#3d3672',.06],[1,'#1a2240',0]]);
- [['hd','#a894ff',.42],['hn','#ffa040',.34]].forEach(([id,c,o])=>{const q=el('pattern',{id,width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);el('line',{x1:0,y1:0,x2:0,y2:6,stroke:c,'stroke-opacity':o,'stroke-width':1.3},q)});
  const p=el('pattern',{id:'hatch',width:7,height:7,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);
  el('rect',{width:7,height:7,fill:'#121826'},p);el('line',{x1:0,y1:0,x2:0,y2:7,stroke:'#323b54','stroke-width':2.2},p);
 }
@@ -931,6 +963,7 @@ function tokenInto(g,n,R,opts={}){
  g.innerHTML='';
  const st=n.st, demo=n.demo, d=Math.round(R*.12);
  const primary=!demo&&!opts.flat&&primaryNode===n;
+ if(LINE()){tokenLine(g,n,R,primary,!opts.flat&&pointNode(n));return}
  if(CALM()&&!demo){tokenCalm(g,n,R,primary,opts);return}
  if(!demo)el('ellipse',{class:'shadow',cx:R*.08,cy:R*.98+d,rx:R*1.0,ry:R*.3,fill:'url(#shadow)'},g);
  if(primary){el('circle',{r:R*2.8,fill:'url(#haze)'},g);el('circle',{r:R*1.5,fill:'url(#halo)'},g);
@@ -965,37 +998,57 @@ function tokenInto(g,n,R,opts={}){
  if(primary){const pu=el('path',{class:'pulse',d:hexD(R+2,0,0,rr),fill:'none',stroke:'#ffa040','stroke-width':2},g);g.insertBefore(pu,tok)}
 }
 
+const MARKER_COLORS={
+ done:['#2c244e','#a894ff','#eee8ff'],
+ next:['#3a271a','#ffae58','#ffe0ac'],
+ wip:['#142e39','#67cad9','#caf8ff'],
+ after:['#222d43','#8c9dbb','#edf2fc'],
+ future:['#192334','#8192b0','#c3cfe5'],
+ locked:['#192334','#71819e','#adbbd3'],
+ fork:['#3a271a','#e3a86e','#ffdfb9'],
+ demo:['#151c2b','#566683','#8594b1'],
+};
+function tokenLine(g,n,R,primary,point){
+ const st=n.demo?'demo':n.st;
+ const [fill,stroke,ink]=MARKER_COLORS[st]||MARKER_COLORS.future;
+ const tok=el('g',{class:'tok'},g),face=el('g',{class:'flipg'},tok);
+ const dash={future:'2 3',locked:'2 4',fork:'4 3',demo:'2 3'}[st];
+ const p=el('path',{class:'face',d:hexD(R,0,0,R*.13),fill,stroke,'stroke-width':primary?2.2:n.size==='task'?1.15:1.6,'stroke-linecap':'round'},face);
+ if(dash)p.setAttribute('stroke-dasharray',dash);
+ const s=R*1.5,ico=hasIco(n.ico)?n.ico:'systems';
+ el('use',{href:'#i-'+ico,x:-s/2,y:-s/2,width:s,height:s,style:`color:${ink};--plate:${fill}`},face);
+ if(point)el('circle',{class:'dot',r:DOT_SIZE,fill:stroke,stroke:'transparent','stroke-width':DOT_SIZE*2},tok);
+}
+
 // Спокойный жетон: полупрозрачная заливка цветом статуса, тонкая обводка, без граней, бликов и колец
 function tokenCalm(g,n,R,primary,opts){
- const st=n.st,line=LINE();if(line)R=R*(primary?.86:.74);
+ const st=n.st;
  const C={done:'#a894ff',next:'#ffa040',wip:'#5ec8d8',after:'#8d9abb',fork:'#ffa040',future:'#7d8bab',locked:'#4a5470'}[st]||'#7d8bab';
  const A={done:.14,next:.16,wip:.1,after:.07,fork:.05,future:.04,locked:.03}[st]||.05;
- if(primary&&!opts.flat&&!line)el('circle',{r:R*1.8,fill:'url(#halo)',opacity:.5},g);
+ if(primary&&!opts.flat)el('circle',{r:R*1.8,fill:'url(#halo)',opacity:.5},g);
  const tok=el('g',{class:'tok'},g);const fl=el('g',{class:'flipg'},tok);
  const rr=R*.14;
- el('path',{d:hexD(R,0,0,rr),fill:'#0f1523','fill-opacity':line?.9:.5},fl);
- const fa=line?(st==='done'?.16:st==='next'?.08:st==='wip'?.07:0):(primary?.22:A);
- if(fa)el('path',{d:hexD(R,0,0,rr),fill:C,'fill-opacity':fa},fl);
- if(line&&(st==='done'||st==='next'))el('path',{d:hexD(R,0,0,rr),fill:`url(#${st==='done'?'hd':'hn'})`},fl);
- const sw=primary?2.2:line?(st==='done'?1.6:1.3):(n.size==='task'?1.2:1.6);
+ el('path',{d:hexD(R,0,0,rr),fill:'#0f1523','fill-opacity':.5},fl);
+ el('path',{d:hexD(R,0,0,rr),fill:C,'fill-opacity':primary?.22:A},fl);
+ const sw=primary?2.2:n.size==='task'?1.2:1.6;
  const p=el('path',{d:hexD(R,0,0,rr),fill:'none',stroke:C,'stroke-width':sw,'stroke-opacity':st==='after'||st==='future'?.85:1,'stroke-linejoin':'round'},fl);
  if(st==='fork')p.setAttribute('stroke-dasharray','5 4');
  if(st==='future'||st==='locked')p.setAttribute('stroke-dasharray','2 4');
- const s=R*(n.size==='task'?.92:.82)*(line?.9:1);
- const icoCol=line&&!primary&&st!=='done'&&st!=='wip'?'#aab3c8':({done:'#c9bcff',next:'#ffc27a',wip:'#a6e6ee',after:'#c3cce0',fork:'#ffb15e'}[st]||'#9aa6c2');
+ const s=R*(n.size==='task'?.92:.82);
+ const icoCol={done:'#c9bcff',next:'#ffc27a',wip:'#a6e6ee',after:'#c3cce0',fork:'#ffb15e'}[st]||'#9aa6c2';
  const plate=st==='next'?'#3a2208':st==='done'?'#241c45':'#141a28';
  if(hasIco(n.ico))el('use',{href:'#i-'+n.ico,x:-s/2,y:-s/2,width:s,height:s,style:`color:${icoCol};--plate:${plate}`},fl);
  if(primary){const pu=el('path',{class:'pulse',d:hexD(R+2,0,0,rr),fill:'none',stroke:'#ffa040','stroke-width':1.6},g);g.insertBefore(pu,tok)}
 }
 
 /* ---------- Сцена ---------- */
-let NODEEL={},EDGEEL=[],FAMEL={},LBL={},FLBL={};
+let NODEEL={},EDGEEL=[],FAMEL={},LBL={},FLBL={},markerZoom;
 function arcD(r,a0,a1){const p=a=>[Math.cos(a*Math.PI/180)*r,Math.sin(a*Math.PI/180)*r];const[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`}
 function build(){
  buildDefs();
  const Lf=$('#Lfam'),Le=$('#Ledge'),Ln=$('#Lnode'),Ll=$('#Llab');
  [Lf,Le,Ln,Ll].forEach(x=>x.innerHTML='');
- NODEEL={};EDGEEL=[];FAMEL={};LBL={};FLBL={};
+ NODEEL={};EDGEEL=[];FAMEL={};LBL={};FLBL={};markerZoom=undefined;
  FAM.forEach(f=>{
   if(!f.nodes.length)return;
   f.topY=Math.min(...f.nodes.map(n=>n.y-n.R-(n.id===f.key?18:0)));
@@ -1011,25 +1064,27 @@ function build(){
   const sg=el('g',{class:'sealg'},w);
   FAMEL[f.id]={g,segs,sg};
   const lg=el('g',{class:'flbl coll'+(f.demo?' demo':'')},Ll);
-  const t1=el('text',{class:'fn','font-size':14,y:12},lg);t1.textContent=f.name;
-  const t2=el('text',{class:'fc','font-size':11,y:29},lg);
-  FLBL[f.id]={g:lg,t1,t2,f,W:0,H:34};
+  const fontSize=LINE()?12:14;
+  const t1=el('text',{class:'fn','font-size':fontSize,y:12},lg);t1.textContent=f.name;
+  const t2=LINE()?null:el('text',{class:'fc','font-size':11,y:29},lg);
+  FLBL[f.id]={g:lg,t2,f,W:textWidth(f.name,fontSize,LINE()?500:600),H:t2?34:16};
  });
  N.forEach(b=>b.hidden||b.from.forEach(aid=>{
   const a=NB[aid];if(a.hidden)return;const g=el('g',{class:'edge'+(a.fam!==b.fam?' cross':'')},Le);
   const glow=el('path',{class:'eglow'},g);const p=el('path',{class:'e'},g);
   EDGEEL.push({a,b,g,p,glow});
  }));
+ const taskLayer=LINE()?el('g',{},Ln):Ln;
  N.forEach(n=>{
   if(n.hidden)return;
   const R=n.R;
-  const g=el('g',{class:'node','data-id':n.id,transform:`translate(${n.x} ${n.y})`,tabindex:-1,role:'button'},Ln);
-  const pop=el('g',{class:'pop'},g);
-  const Rv=LINE()&&!n.demo?R*(primaryNode===n?.86:.74):R;
-  el('path',{class:'kring',d:hexD(Rv+10,0,0,R*.2),fill:'none',stroke:'#ffd2a6','stroke-width':2,'stroke-dasharray':'4 4'},g);
-  const selr=el('g',{class:'selr'},g);
-  el('path',{d:hexD(Rv+6,0,0,R*.18),fill:'none',stroke:'#e7eaf3','stroke-width':1.2,'stroke-opacity':.8},selr);
-  NODEEL[n.id]={g,pop,R,n};
+  const g=el('g',{class:'node','data-id':n.id,transform:`translate(${n.x} ${n.y})`,tabindex:-1,role:'button'},pointNode(n)?taskLayer:Ln);
+  const marker=el('g',{class:'marker'},g);
+  const pop=el('g',{class:'pop'},marker);
+  el('path',{class:'kring',d:hexD(R+10,0,0,R*.2),fill:'none',stroke:'#ffd2a6','stroke-width':2,'stroke-dasharray':'4 4'},marker);
+  const selr=el('g',{class:'selr'},marker);
+  el('path',{d:hexD(R+6,0,0,R*.18),fill:'none',stroke:'#e7eaf3','stroke-width':1.2,'stroke-opacity':.8},selr);
+  NODEEL[n.id]={g,marker,pop,R,n,scale:1};
   LBL[n.id]=makeLabel(n);
  });
  N.forEach(n=>drawNode(n.id));
@@ -1040,28 +1095,33 @@ function build(){
 }
 function drawNode(id){
  const E=NODEEL[id];if(!E)return;const n=E.n;
+ const point=pointNode(n);
+ if(E.point!==point){E.point=point;E.g.classList.toggle('point',point);markerZoom=undefined}
  tokenInto(E.pop,n,E.R);
  E.g.setAttribute('aria-label',`${n.t}. ${n.demo?'Пример, не план':(ST[n.st]||{}).label||''}${isLocked(n)?', ждёт предыдущий шаг':''}`);
 }
 function edgePath(a,b,ra,rb){
  const dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L;
- const x1=a.x+ux*(ra+6),y1=a.y+uy*(ra+6),x2=b.x-ux*(rb+8),y2=b.y-uy*(rb+8);
+ // У непрозрачных значков линия уходит под край жетона при любом масштабе.
+ const da=LINE()?0:ra+6,db=LINE()?0:rb+8;
+ const x1=a.x+ux*da,y1=a.y+uy*da,x2=b.x-ux*db,y2=b.y-uy*db;
  const bend=(a.fam!==b.fam?.12:.05)*L;const mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
  return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }
 function refreshAll(anim){
  EDGEEL.forEach(E=>{
   let d=edgePath(E.a,E.b,E.a.R,E.b.R);
-  if(E.b.st==='fork'&&!E.a.demo){const a=E.a,b=E.b,top=a.y+a.R*1.13+(PORTRAIT?40:a.crit&&(innerWidth>760||POSTER)?122:78),jy=(top+b.y-b.R)/2,r=10,sx=Math.sign(b.x-a.x)||1;
-   d=`M${a.x} ${top}V${jy-r}Q${a.x} ${jy} ${a.x+sx*r} ${jy}H${b.x-sx*r}Q${b.x} ${jy} ${b.x} ${jy+r}V${b.y-b.R-8}`;E.br=[a.x,jy]}
+  const bracket=!LINE()&&E.b.st==='fork'&&!E.a.demo;
+  if(bracket){const a=E.a,b=E.b,top=a.y+a.R*1.13+(PORTRAIT?40:a.crit&&(innerWidth>760||POSTER)?122:78),jy=(top+b.y-b.R)/2,r=10,sx=Math.sign(b.x-a.x)||1;
+   d=`M${a.x} ${top}V${jy-r}Q${a.x} ${jy} ${a.x+sx*r} ${jy}H${b.x-sx*r}Q${b.x} ${jy} ${b.x} ${jy+r}V${b.y-b.R-8}`}
   E.p.setAttribute('d',d);
-  const c=E.br?'ebr':edgeClass(E.a,E.b);E.p.setAttribute('class',E.br?'ebr':'e '+c);E.cls=c;
+  const c=bracket?'ebr':edgeClass(E.a,E.b);E.p.setAttribute('class',bracket?'ebr':'e '+c);E.cls=c;
   E.glow.setAttribute('d',d);E.glow.style.display=(c==='e-done'&&E.a.fam!==E.b.fam&&!CALM())?'':'none';
   // в следующий шаг: градиент сиреневый → оранжевый и шевроны у входа
   if(E.chev){E.chev.remove();E.chev=null}
   if(c==='e-next'&&E.a.fam!==E.b.fam){const gid='eg-'+E.a.id+'-'+E.b.id;let gr=document.getElementById(gid);
    if(!gr){gr=el('linearGradient',{id:gid,gradientUnits:'userSpaceOnUse'},$('#defs'));el('stop',{offset:0,'stop-color':'#a894ff'},gr);el('stop',{offset:.55,'stop-color':'#d9a0ff'},gr);el('stop',{offset:1,'stop-color':'#ffa040'},gr)}
-   gr.setAttribute('x1',E.a.x);gr.setAttribute('y1',E.a.y);gr.setAttribute('x2',E.b.x);gr.setAttribute('y2',E.b.y);E.p.style.stroke=`url(#${gid})`;E.p.style.strokeWidth=LINE()?1.5:CALM()?2:3;if(!CALM()){
+   gr.setAttribute('x1',E.a.x);gr.setAttribute('y1',E.a.y);gr.setAttribute('x2',E.b.x);gr.setAttribute('y2',E.b.y);E.p.style.stroke=`url(#${gid})`;E.p.style.strokeWidth=LINE()?'':CALM()?2:3;if(!CALM()){
    const L=E.p.getTotalLength();E.chev=el('g',{class:'chevg'},E.g);
    [0.66,0.72,0.78].forEach(t=>{const p=E.p.getPointAtLength(L*t),q=E.p.getPointAtLength(L*t+1);const a=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI;
     el('path',{class:'chev',d:'M-4 -6L3 0L-4 6',transform:`translate(${(p.x+(q.y-p.y)*0).toFixed(1)} ${(p.y-14).toFixed(1)}) rotate(${a.toFixed(1)})`,opacity:.45+t*.5},E.chev)})}}
@@ -1072,19 +1132,16 @@ function refreshAll(anim){
   const [dn,tot]=famDone(f);const comp=tot>0&&dn===tot;
   if(comp&&!F.sealed)drawSeal(f,anim);
   if(!comp&&F.sealed){F.sg.innerHTML='';F.sealed=false}
-  const L=FLBL[f.id];L.t2.textContent=famTxt(f);L.g.classList.toggle('done',comp);
+  const L=FLBL[f.id];
+  if(L.t2){L.t2.textContent=famTxt(f);L.W=Math.max(textWidth(f.name,14,600),textWidth(L.t2.textContent,11,500));L.g.classList.toggle('done',comp)}
  });
- for(const F of Object.values(FLBL)){
-  F.W=Math.max(textWidth(F.t1.textContent,14,600),textWidth(F.t2.textContent,11,500));
- }
  buildRoute();buildTracker(anim);
  invalidateHud();
 }
 function drawSeal(f,anim){
  const F=FAMEL[f.id];F.sealed=true;const g=F.sg;g.innerHTML='';
- if(CALM()&&LOOK!=='line')return;
- const key=NB[f.key];const R=key.R*(LINE()?1.02:1.32);const d=el('g',{class:'dots'},g);
- if(LINE()){for(let i=0;i<8;i++){const a=(i*45-90+22.5)*Math.PI/180;el('rect',{x:-3,y:-3,width:6,height:6,fill:'none',stroke:'#a894ff','stroke-width':1.1,opacity:.7,transform:`translate(${(Math.cos(a)*R).toFixed(1)} ${(Math.sin(a)*R).toFixed(1)}) rotate(45)`},d)}g.classList.remove('in');return}
+ if(CALM())return;
+ const key=NB[f.key];const R=key.R*1.32;const d=el('g',{class:'dots'},g);
  for(let i=0;i<8;i++){const a=(i*45-90)*Math.PI/180;el('circle',{cx:(Math.cos(a)*R).toFixed(1),cy:(Math.sin(a)*R).toFixed(1),r:i%2?2.2:3.4,opacity:i%2?.5:.9},d)}
  g.classList.remove('in');if(anim&&!RM){void g.getBBox();g.classList.add('in')}
 }
@@ -1216,9 +1273,40 @@ function frame(t){
 }
 let lodName='';
 const cameraLayer=$('#cam'),starsLayer=$('#stars');
+function scaleMarkers(){
+ if(!LINE()||markerZoom===cam.k)return;
+ markerZoom=cam.k;
+ const compact=cam.k<COMPACT_ZOOM;
+ map.toggleAttribute('data-compact',compact);
+ const scales={};
+ for(const [size,R] of Object.entries(SIZES)){
+  scales[size]=markerRadius(size,R)/(R*cam.k);
+ }
+ const dotScale=DOT_RADIUS/(DOT_SIZE*cam.k);
+ for(const E of Object.values(NODEEL)){
+  const scale=compact&&E.point?dotScale:scales[E.n.size];
+  if(E.scale===scale)continue;
+  E.scale=scale;
+  if(scale===1)E.marker.removeAttribute('transform');
+  else E.marker.setAttribute('transform',`scale(${scale.toFixed(5)})`);
+ }
+}
+function markerRadius(size,R){
+ return clamp(R*cam.k,...MARKER_LIMITS[size]);
+}
+function screenToken(n){
+ const [x,y]=w2s(n.x,n.y);
+ const dot=LINE()&&cam.k<COMPACT_ZOOM&&NODEEL[n.id].point;
+ const r=dot?DOT_RADIUS:LINE()?markerRadius(n.size,n.R):n.R*cam.k;
+ const ring=n.id===kfId?10:n.id===selId?6:0;
+ const outer=r*(1+ring/(dot?DOT_SIZE:n.R));
+ const pad=LINE()?2:8*cam.k;
+ return {x,y,rx:outer*(dot||ROUND()?1:.87)+pad,ry:outer+pad};
+}
 function applyCam(){
  const hud=EXPORTING?[[W/2-280,0,560,148],[0,H-92,W,92]]:Object.values(readHud());
  cameraLayer.setAttribute('transform',`translate(${(W/2-cam.x*cam.k).toFixed(2)} ${(H/2-cam.y*cam.k).toFixed(2)}) scale(${cam.k.toFixed(4)})`);
+ scaleMarkers();
  if(!LINE()){
   const pk=cam.k*.35;
   starsLayer.setAttribute('transform',`translate(${(W/2-cam.x*pk).toFixed(1)} ${(H/2-cam.y*pk).toFixed(1)}) scale(${pk.toFixed(4)})`);
@@ -1229,7 +1317,6 @@ function applyCam(){
   if(compass)hud.push(compass);
  }
  updateLabels(hud);
-
 }
 /* Подписи рисуются в экранных пикселях. На дальнем плане остаются названия
    направлений, при приближении добавляются ключевые узлы и задачи. */
@@ -1241,12 +1328,14 @@ function textWidth(text,size,weight){
  return measure.measureText(text).width;
 }
 function makeLabel(n){
- const isMain=n.size==='main',size=isMain?18:n.size==='key'?15:12;
+ const isMain=n.size==='main',prominent=isMain&&!n.demo;
+ const size=LINE()?(isMain?14:n.size==='key'?13:12):(isMain?18:n.size==='key'?15:12);
+ const weight=LINE()?(prominent?600:500):(prominent?700:n.demo?500:600);
  const g=el('g',{class:'lbl coll'+(n.demo?' demo':'')},$('#Llab'));
- const t=el('text',{class:isMain&&!n.demo?'lt big':'lt','font-size':size,y:size},g);
+ const t=el('text',{class:prominent?'lt big':'lt','font-size':size,y:size},g);
  const text=n.short||n.t;
  t.textContent=text;
- return {g,n,W:textWidth(text,size,isMain&&!n.demo?700:n.demo?500:600),H:size*1.35};
+ return {g,n,W:textWidth(text,size,weight),H:size*1.35};
 }
 const overlaps=(a,b,gap=0)=>a[0]<b[0]+b[2]+gap&&b[0]<a[0]+a[2]+gap&&
  a[1]<b[1]+b[3]+gap&&b[1]<a[1]+a[3]+gap;
@@ -1275,24 +1364,23 @@ function updateLabels(hud){
  const view=[0,0,W,H],occupied=[],tokens=new Map(),placed=[];
  for(const {n} of Object.values(NODEEL)){
   if(n.demo&&!showDemo)continue;
-  const [x,y]=w2s(n.x,n.y);
-  const radius=(LINE()&&!n.demo?n.R*(n===primaryNode?.86:.74):n.R);
-  const rx=(radius*(ROUND()?1:.87)+8)*cam.k,ry=(radius+8)*cam.k;
+  const token=screenToken(n),{x,y,rx,ry}=token;
   const box=[x-rx,y-ry,rx*2,ry*2];
-  if(overlaps(box,view,16)){tokens.set(n.id,{x,y,rx,ry});occupied.push(box)}
+  if(overlaps(box,view,16)){tokens.set(n.id,token);occupied.push(box)}
  }
  const slots=[[],[],[],[]];
  for(const L of Object.values(LBL)){
-  const {n}=L,token=tokens.get(n.id),chosen=n.id===selId;
-  L.want=!!token&&(chosen||(!n.demo&&n===primaryNode)||
+  const {n}=L,token=tokens.get(n.id),chosen=n.id===selId||n.id===kfId;
+  const want=token&&(chosen||(!n.demo&&n===primaryNode)||
    (level!=='far'&&n.size!=='task')||
    (level==='detail'||(level==='near'&&!n.demo)));
-  if(L.want)slots[chosen||n===primaryNode?0:n.size!=='task'?1:3].push({L,...token});
+  if(want)slots[chosen||n===primaryNode?0:n.size!=='task'?1:3].push({L,...token});
   else showLabel(L,null);
  }
  for(const F of Object.values(FLBL)){
-  const token=tokens.get(F.f.key);
-  if(token&&level==='far'&&!(F.f.key===primaryNode?.id&&F.f.name===(primaryNode.short||primaryNode.t)))slots[2].push({L:F,...token});
+  const key=F.f.key,token=tokens.get(key);
+  const priority=key===primaryNode?.id&&(LINE()||F.f.name===(primaryNode.short||primaryNode.t));
+  if(token&&level==='far'&&key!==selId&&key!==kfId&&!priority)slots[2].push({L:F,...token});
   else showLabel(F,null);
  }
  for(const {L,x,y,rx,ry} of slots.flat()){
@@ -1406,19 +1494,20 @@ function updateCompass(){
 /* ---------- Выбор, наведение, путь ---------- */
 let selId=null,hovId=null,kfId=null;
 function setLit(id){
- const cm=$('#cam');
- for(const k in NODEEL)NODEEL[k].g.classList.remove('lit');EDGEEL.forEach(E=>E.g.classList.remove('lit'));
- for(const k in FAMEL)FAMEL[k].g.classList.remove('lit');
- for(const k in LBL)LBL[k].g.classList.remove('lit-off');
- if(!id){cm.classList.remove('dim');return}
- const n=NB[id];const up=upstream(id);const set=new Set(up);
- n.to.forEach(t=>set.add(t));
- if(n.st==='fork')n.from.forEach(p=>NB[p].to.forEach(t=>{if(NB[t].st==='fork')set.add(t)}));
- set.forEach(k=>NODEEL[k]&&NODEEL[k].g.classList.add('lit'));
- EDGEEL.forEach(E=>{if((up.has(E.a.id)&&up.has(E.b.id))||E.a.id===id||(E.b.id===id))E.g.classList.add('lit')});
- new Set([...set].map(k=>NB[k].fam)).forEach(f=>FAMEL[f]&&FAMEL[f].g.classList.add('lit'));
- for(const k in LBL)if(!set.has(k))LBL[k].g.classList.add('lit-off');
- cm.classList.add('dim');
+ const n=NB[id],up=n?upstream(id):new Set(),nodes=new Set(up);
+ if(n){
+  n.to.forEach(t=>nodes.add(t));
+  if(n.st==='fork')n.from.forEach(p=>NB[p].to.forEach(t=>{if(NB[t].st==='fork')nodes.add(t)}));
+ }
+ const families=new Set([...nodes].map(k=>NB[k].fam));
+ for(const [key,E] of Object.entries(NODEEL)){
+  const lit=nodes.has(key);
+  E.g.classList.toggle('lit',lit);
+  LBL[key].g.classList.toggle('lit-off',!!n&&!lit);
+ }
+ EDGEEL.forEach(E=>E.g.classList.toggle('lit',(up.has(E.a.id)&&up.has(E.b.id))||E.a.id===id||E.b.id===id));
+ for(const [key,F] of Object.entries(FAMEL))F.g.classList.toggle('lit',families.has(key));
+ cameraLayer.classList.toggle('dim',!!n);
 }
 function hover(id){
  if(id===hovId)return;
@@ -1444,26 +1533,28 @@ function live(t){$('#live').textContent=t}
 function showTip(id){
  const T=$('#tip');
  if(!id||!NODEEL[id]||W<760){T.classList.remove('on');return}
- const n=NB[id],E=NODEEL[id],L=LBL[id];
+ const n=NB[id],L=LBL[id];
  if(id===selId){T.classList.remove('on');return}
- const st=ST[n.st]||{};const labelShown=L&&L.want&&L.vis;
+ const st=ST[n.st]||{};const labelShown=L?.vis;
  T.innerHTML=(labelShown?'':`<b>${esc(n.short||n.t)}</b>`)+`<div class="tst" style="color:${n.demo?'#8a93aa':st.color}">${n.demo?'Пример, не план':esc(st.label||'')}${isLocked(n)?' · ждёт предыдущий шаг':''}</div><div class="th">Клик или Enter — подробнее</div>`;
  T.classList.add('on');
  const tw=T.offsetWidth,th=T.offsetHeight;
- const[x,y]=w2s(n.x,n.y);const r=E.R*cam.k+14;
- const cands=[[x+r,y-th/2],[x-r-tw,y-th/2],[x-tw/2,y-r-th-6],[x+r*.7,y-r*.7-th],[x-r*.7-tw,y-r*.7-th],[x-tw/2,y+r+34]];
+ const {x,y,rx,ry}=screenToken(n),right=x+rx+12,left=x-rx-12-tw;
+ const cands=[[right,y-th/2],[left,y-th/2],[x-tw/2,y-ry-th-12],[x-tw/2,y+ry+12],
+  [right,y-ry-th],[left,y-ry-th],[right,y+ry],[left,y+ry]];
  const rects=Object.values(readHud());
  for(const L of [...Object.values(LBL),...Object.values(FLBL)])if(L.box)rects.push(L.box);
  for(const o of Object.values(NODEEL)){
   if(o.n.demo&&!showDemo)continue;
-  const [ox,oy]=w2s(o.n.x,o.n.y),rr=o.R*cam.k;
-  rects.push([ox-rr,oy-rr,rr*2,rr*2]);
+  const {x,y,rx,ry}=screenToken(o.n);
+  rects.push([x-rx,y-ry,rx*2,ry*2]);
  }
- const s=safeRect();
- let best=null,bs=1e18;
- cands.forEach((c,i)=>{let [cx,cy]=c;cx=clamp(cx,8,W-tw-8);cy=clamp(cy,8,H-th-8);let ov=0;rects.forEach(R=>{const ix=Math.max(0,Math.min(cx+tw,R[0]+R[2])-Math.max(cx,R[0])),iy=Math.max(0,Math.min(cy+th,R[1]+R[3])-Math.max(cy,R[1]));ov+=ix*iy});
-  if(cx+tw>s.r)ov+=5000;const sc=ov*10+i;if(sc<bs){bs=sc;best=[cx,cy]}});
- T.style.left=best[0]+'px';T.style.top=best[1]+'px';
+ for(const [px,py] of cands){
+  const cx=clamp(px,8,W-tw-8),cy=clamp(py,8,H-th-8);
+  if(rects.some(r=>overlaps(r,[cx,cy,tw,th],3)))continue;
+  T.style.left=cx+'px';T.style.top=cy+'px';return;
+ }
+ T.classList.remove('on');
 }
 
 /* ---------- Панель ---------- */
@@ -1732,8 +1823,19 @@ map.addEventListener('wheel',e=>{
 document.querySelectorAll('.hud,#tip').forEach(x=>{x.addEventListener('pointerenter',()=>{CUR.inHud=true;$('#cursor').classList.remove('on')});x.addEventListener('pointerleave',()=>{CUR.inHud=false;if(CUR.on)$('#cursor').classList.add('on')})});
 
 /* Клавиатура */
-function kfSet(id){if(kfId&&NODEEL[kfId])NODEEL[kfId].g.classList.remove('kfocus');kfId=id;if(id){NODEEL[id].g.classList.add('kfocus');hover(id);const n=NB[id];const[x,y]=w2s(n.x,n.y);const s=safeRect();if(x<s.l||x>s.r||y<s.t||y>s.b)flyTo({x:n.x-((s.l+s.r)/2-W/2)/cam.k,y:n.y-((s.t+s.b)/2-H/2)/cam.k,k:cam.k},{dur:450});live(`${n.t}: ${n.demo?'пример':(ST[n.st]||{}).label}`)}}
-function kfClear(){if(kfId){NODEEL[kfId]&&NODEEL[kfId].g.classList.remove('kfocus');kfId=null}}
+function kfSet(id){
+ kfClear();
+ if(!id)return;
+ kfId=id;NODEEL[id].g.classList.add('kfocus');hover(id);
+ const n=NB[id],{x,y}=screenToken(n),s=safeRect();
+ if(x<s.l||x>s.r||y<s.t||y>s.b)flyTo({x:n.x-((s.l+s.r)/2-W/2)/cam.k,y:n.y-((s.t+s.b)/2-H/2)/cam.k,k:cam.k},{dur:450});
+ dirty=true;kick();live(`${n.t}: ${n.demo?'пример':(ST[n.st]||{}).label}`);
+}
+function kfClear(){
+ if(!kfId)return;
+ NODEEL[kfId]?.g.classList.remove('kfocus');kfId=null;
+ dirty=true;kick();
+}
 function arrow(dx,dy){
  const cur=NB[kfId||selId||hovId||(nextNode()||N[0]).id];
  if(!kfId&&!selId&&!hovId){kfSet(cur.id);return}
@@ -1874,6 +1976,7 @@ function intro(){
 function boot(first){
  normalize(DATA0);
  document.body.classList.toggle('calm',CALM());LOOKS.forEach(l=>document.body.classList.toggle('look-'+l,l===LOOK));document.body.classList.toggle('look-line',LINE());
+ map.toggleAttribute('data-line',LINE());
  $('#title').innerHTML=esc(D.title).replace(/ · (.*)$/,' · <span class="acc">$1</span>');
  $('#subtitle').textContent=D.subtitle||'';
  document.title=D.title;
