@@ -1,0 +1,19 @@
+{
+    "name": "Kvartal.School.Fracture.Spike",
+    "rootNamespace": "Kvartal.School.Fracture.Spike",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.School.Destruction",
+        "Kvartal.School.Destruction.Unity",
+        "Kvartal.School.Fracture"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

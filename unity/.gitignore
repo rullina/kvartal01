@@ -5,3 +5,10 @@ TestResults/
 .dotnet-obj/
 Kvartal01/Assets/Generated/
 Kvartal01/Assets/Generated.meta
+
+# RayFire 2 (платный пакет, в Git не кладём, U-23c): пакет и копия проекта для пробы
+*.unitypackage
+Kvartal01.RayFireSpike/
+Kvartal01/Assets/RayFire/
+Kvartal01/Assets/RayFire.meta
+Kvartal01/Assets/Plugins/RayFire*
