@@ -4,6 +4,7 @@ using Kvartal.School.Destruction.UnityAdapters;
 using Kvartal.School.Fracture;
 using UnityEngine;
 using DestructionVec2 = Kvartal.School.Destruction.Vec2;
+using Mathf = UnityEngine.Mathf;
 
 namespace Kvartal.SandboxPhysics
 {
