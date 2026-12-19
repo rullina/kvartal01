@@ -6,7 +6,7 @@
 
 **Для команды:** [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) (правила для ИИ) · [направления](docs/streams/README.md) · [подключение аккаунта](docs/team/SETUP.md)
 
-Порядок работы и проверок Unity описан в инструкции передачи. Состояние этапов ведётся на доске. [Передача Unity](docs/HANDOFF.md) · [Доска](docs/unity-board.md) · [Карта проекта](docs/map/kvartal01-map.html)
+Порядок работы и проверок Unity описан в инструкции передачи. Состояние этапов ведётся на доске. [Передача Unity](docs/HANDOFF.md) · [Доска](docs/unity-board.md) · [Атлас и Замысел](docs/map/kvartal01-map.html)
 
 ## Исходная версия Godot
 

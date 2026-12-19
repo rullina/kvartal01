@@ -1,19 +1,28 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Пересобирает карту: подставляет данные из data.py в kvartal01-map.html.
+"""Собирает офлайн-Атлас с Замыслом и справку для GitHub.
 
   python3 docs/map/build.py           пересобрать HTML
-  python3 docs/map/build.py --check   проверить данные и что HTML не отстал от data.py (для CI и перед коммитом)
+  python3 docs/map/build.py --check   проверить, что HTML и справка актуальны
 
 Код отрисовки живёт в самом HTML; data.py задаёт только данные.
 """
 import json, re, sys, os
+from pathlib import Path
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import data  # noqa: E402
+from build_ideas import catalogue, markdown, validate as validate_design  # noqa: E402
 
-HTML = os.path.join(HERE, 'kvartal01-map.html')
+HTML = Path(HERE) / 'kvartal01-map.html'
 BLOCK = re.compile(r'(<script type="application/json" id="map-data">)(.*?)(</script>)', re.S)
+DESIGN = re.compile(r'(<template id="design-template">)(.*?)(</template>)', re.S)
+LEGACY = '''<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Замысел · Квартал 01</title>
+<meta http-equiv="refresh" content="0;url=kvartal01-map.html#zamysel">
+<a href="kvartal01-map.html#zamysel">Открыть Замысел</a>
+</html>
+'''
 
 
 def validate(D):
@@ -50,29 +59,33 @@ def render(D):
     return json.dumps(D, ensure_ascii=False).replace('</', '<\\/')
 
 
-def main():
-    check = '--check' in sys.argv
+def outputs():
     errs = validate(data.DATA)
-    html = open(HTML, encoding='utf8').read()
-    m = BLOCK.search(html)
-    if not m:
-        errs.append('в HTML нет блока map-data')
+    page = HTML.read_text(encoding='utf8')
+    for pattern, name in ((BLOCK, 'map-data'), (DESIGN, 'design-template')):
+        if len(pattern.findall(page)) != 1:
+            errs.append(f'в HTML нужен один блок {name}')
     if errs:
-        print('\n'.join('ОШИБКА: ' + e for e in errs))
-        return 1
-    new = render(data.DATA)
-    if check:
-        if json.loads(m.group(2).replace('<\\/', '</')) != data.DATA:
-            print('ОШИБКА: kvartal01-map.html отстал от data.py. Запустите: python3 docs/map/build.py')
-            return 1
-        print('карта в порядке: %d узлов, %d семейств' % (len(data.DATA['nodes']), len(data.DATA['families'])))
-        return 0
-    html = html[:m.start(2)] + new + html[m.end(2):]
-    open(HTML, 'w', encoding='utf8').write(html)
-    from collections import Counter
-    print('собрано: %d узлов' % len(data.DATA['nodes']), dict(Counter(n['st'] for n in data.DATA['nodes'])))
+        raise SystemExit('\n'.join('ОШИБКА: ' + e for e in errs))
+    design = data.IDEAS
+    validate_design(design)
+    page = BLOCK.sub(lambda m: m[1] + render(data.DATA) + m[3], page)
+    page = DESIGN.sub(lambda m: m[1] + catalogue(design) + m[3], page)
+    return {HTML: page, HTML.with_name('ideas.md'): markdown(design),
+            HTML.with_name('ideas.html'): LEGACY}
+
+
+def main(check=False):
+    for file, content in outputs().items():
+        if check:
+            if not file.exists() or file.read_text(encoding='utf8') != content:
+                raise SystemExit(f'{file.name} устарел. Запустите python3 docs/map/build.py')
+        else:
+            file.write_text(content, encoding='utf8')
+    print('Атлас и Замысел в порядке:' if check else 'Атлас и Замысел собраны:',
+          len(data.DATA['nodes']), 'узлов')
     return 0
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main('--check' in sys.argv))

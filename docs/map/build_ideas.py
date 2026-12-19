@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
-"""Build/check the offline design catalogue (Замысел) and readable Markdown."""
+"""Validate and render the design catalogue for the offline Atlas."""
 import argparse
-import collections
-import html
 import json
 from pathlib import Path
 import re
@@ -51,7 +49,7 @@ def source_md(s,base):
 
 def markdown(data):
     rows=["# Замысел · Квартал 01", "", f"Идеи по [Godot-исходникам {data['base'][:7]}]({R}/tree/{data['base']}); аудит ограничений и ориентиров: [{data['audit_base'][:7]}]({R}/tree/{data['audit_base']}). Дата: {data['asof']}.", "",
-          data["note"], "", "[Мастер-промпт](../unity/MASTER-PROMPT.md) · [Интерактивный Замысел](ideas.html) · [Атлас](kvartal01-map.html) · [Объявление #118]("+R+"/issues/118)", "",
+          data["note"], "", "[Мастер-промпт](../unity/MASTER-PROMPT.md) · [Интерактивный Замысел](kvartal01-map.html#zamysel) · [Атлас](kvartal01-map.html) · [Объявление #118]("+R+"/issues/118)", "",
           "Решения владельца: оставить / отложить / убрать. **Приоритет и решение владельца указаны отдельно.** Запрос на пересмотр ограничения сохраняется в карточке. После подтверждения отмены карточка удаляется из каталога. Для изменения отправь ID и решение в #118; локальные пожелания не попадают в репозиторий сами.",""]
     for key,(_,title) in SECTIONS.items():
         rows += [f"## {title} ({len(data[key])})",""]
@@ -67,11 +65,7 @@ def markdown(data):
             rows += ["- Источники: "+", ".join(source_md(s,base) for s in i["sources"]),""]
     return "\n".join(rows)+"\n"
 
-def catalogue(data, standalone=False):
-    # Reuse the exact locally embedded fonts already present in the Atlas.
-    atlas=(HERE/"kvartal01-map.html").read_text(encoding="utf-8")
-    fonts=re.search(r'<style id="fonts">.*?</style>',atlas,re.S)
-    assert fonts,"Atlas fonts missing"
+def catalogue(data):
     template=(HERE/"design-template.html").read_text(encoding="utf-8")
     data=json.loads(json.dumps(data))
     for key in SECTIONS:
@@ -79,26 +73,18 @@ def catalogue(data, standalone=False):
         for i in data[key]:
             i["sources"]=[{"label":s,"url":source_url(s,base)} for s in i["sources"]]
     payload=json.dumps(data,ensure_ascii=False,separators=(",",":")).replace("<","\\u003c").replace(">","\\u003e").replace("&","\\u0026")
-    # Data and links stay offline; sources open GitHub only on a user click.
-    map_url=R+"/blob/map/unity-ideas-first/docs/map/kvartal01-map.html" if standalone else "kvartal01-map.html"
-    return template.replace("@@FONTS@@",fonts.group(0)).replace("@@MAP_URL@@",html.escape(map_url)).replace("@@BASE@@",data["base"][:7]).replace("@@DATA@@",payload)
+    return "\n"+template.replace("@@ASOF@@",data["asof"]).replace("@@DATA@@",payload)
 
 def main():
+    import build
     parser=argparse.ArgumentParser()
     parser.add_argument("--check",action="store_true")
-    parser.add_argument("--standalone",type=Path,help="create an independent downloadable HTML copy")
+    parser.add_argument("--standalone",type=Path,help="save the offline Atlas with the design tab selected")
     args=parser.parse_args()
-    data=json.loads((HERE/"ideas.json").read_text(encoding="utf-8"))
-    validate(data)
     if args.standalone:
-        args.standalone.write_text(catalogue(data,standalone=True),encoding="utf-8")
+        page=build.outputs()[build.HTML].replace("<body>",'<body data-default-view="design">',1)
+        args.standalone.write_text(page,encoding="utf-8")
         return
-    for name,content in {"ideas.md":markdown(data),"ideas.html":catalogue(data)}.items():
-        dest=HERE/name
-        if args.check:
-            if not dest.exists() or dest.read_text(encoding="utf-8")!=content:
-                raise SystemExit(f"{name} устарел; запустите build_ideas.py")
-        else: dest.write_text(content,encoding="utf-8")
-    print("Замысел:",{key:len(data[key]) for key in SECTIONS},dict(collections.Counter(i["priority"] for i in data["ideas"])))
+    build.main(args.check)
 if __name__=="__main__":
     main()
