@@ -657,7 +657,7 @@ class SandboxRoute(Route):
         """Approach the light-impact start from rest in short, speed-limited moves."""
         for _ in range(12):
             row, _ = self.fresh(range_state=False)
-            if abs(row["cz"] - z) <= .50:
+            if abs(row["cz"] - z) <= .72:
                 return row
             with self.held("s" if row["cz"] > z else "w"):
                 self.wait("low-speed road positioning", lambda r, g: r["speed"] > 2.1
@@ -719,8 +719,10 @@ class SandboxRoute(Route):
             self.wait("outside school in courtyard", lambda r, g: r["px"] > -7 and r["mode"] == "walk")
         with self.at("driver_door"):
             self.walk_to((-5.6, -8.95))
-            self.walk_to((-2.35, -9))
-            self.wait("driver door reached", lambda r, g: r["near"] == 1 and r["mode"] == "walk")
+            r, g = self.fresh(range_state=False)
+            key, _ = self.walking_key((-1.5, -9), r, g)
+            with self.held(key):
+                self.wait("driver door reached", lambda r, g: r["near"] == 1 and r["mode"] == "walk", 12)
         with self.at("seated"):
             with self.held("e"):
                 self.wait("seated in exterior view", lambda r, g: r["mode"] == "exterior" and g["ready"] == 0)
