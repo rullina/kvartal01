@@ -135,11 +135,29 @@ async function checkDetailCard(page){
  const tasks=await page.locator("#Llab .lbl:not(.coll)").evaluateAll(labels=>
   labels.filter(label=>window.__map.NB[label.dataset.node].size==="task").length);
  assert(tasks>=10,"task names are visible before deep zoom");
+ const spaced=await page.locator("#Llab .lbl:not(.coll)").evaluateAll(labels=>{
+  const boxes=labels.map(label=>label.getBoundingClientRect());
+  return boxes.every((a,i)=>boxes.slice(i+1).every(b=>
+   Math.max(a.left-b.right,b.left-a.right,a.top-b.bottom,b.top-a.bottom)>=8));
+ });
+ assert(spaced,"neighbouring labels keep a visible gap");
  const label=page.locator('#Llab .lbl[data-node="c-pc"]');
  const box=await label.boundingBox();
  assert(box,"task label visible at 50%");
  await checkStaticCamera(page,()=>label.click());
  await checkNear(box.x+box.width/2,box.y+box.height/2);
+ const metrics=()=>panel.evaluate(p=>({
+  width:p.offsetWidth,height:p.offsetHeight,title:p.querySelector("h2").getBoundingClientRect().height,
+  overflow:p.querySelector("#pin").scrollWidth-p.querySelector("#pin").clientWidth
+ }));
+ const desktop=await metrics();
+ assert(desktop.width>=400&&desktop.height>430&&desktop.overflow===0);
+ await page.setViewportSize({width:3840,height:2160});
+ await page.waitForFunction(()=>document.querySelector("#panel").offsetHeight>700);
+ const large=await metrics();
+ assert(large.width>=600&&large.title>desktop.title*1.2&&large.overflow===0,"4K enlarges both card and text");
+ await page.setViewportSize({width,height});
+ await page.waitForFunction(h=>document.querySelector("#panel").offsetHeight===h,desktop.height);
  await panel.locator("#pclose").click();
  for(const [x,y] of [[90,160],[width-90,160],[width/2,height-100]]){
   await aim(page,{id,x,y,k:.5});

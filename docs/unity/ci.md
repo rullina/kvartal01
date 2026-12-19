@@ -12,6 +12,8 @@
 
 Общая демка начинает игру со сцены `CourtyardNiva`. В прежних ветках плеер берёт первую включённую сцену Build Settings. В стенде `unity/playable-sandbox` доступен собственный режим `Kvartal01.exe -kvSandboxCheck`.
 
+Win64-архив из [запуска #135](https://github.com/rullina/kvartal01/actions/runs/50294052535) собран из `522b829` обычным методом GameCI. В нём одна сцена, `Boot.unity`, с камерой `Main Camera` и направленным светом. Камера смотрит в пустую сцену, поэтому плеер показывает однотонный фон. Для игрового маршрута используйте [сборку `CourtyardNiva` из `main`](courtyard-niva-demo.md), которая вошла в `main` с [PR #160](https://github.com/rullina/kvartal01/pull/160).
+
 ## Когда запускается
 
 - Проверки файлов идут для каждого PR, push в main и ручного запуска. Скрипты из [tools/unity-ci](../../tools/unity-ci/) проверяют размер файлов, запрещённые каталоги и метафайлы.
