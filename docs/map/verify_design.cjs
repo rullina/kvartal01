@@ -4,6 +4,191 @@ const fs=require("fs"),path=require("path"),assert=require("node:assert/strict")
 const {pathToFileURL}=require("url");
 const out=process.argv[2]||"/tmp/atlas-preview";fs.mkdirSync(out,{recursive:true});
 const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
+const desktop=[[1024,768],[1280,720],[1440,900],[1920,1080]];
+const camera=page=>page.evaluate(()=>({...window.__map.cam}));
+const nextFrame=page=>page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+async function aim(page,{id,x,y,k}){
+ await page.evaluate(({id,x,y,k})=>{
+  const atlas=window.__map,n=atlas.NB[id];
+  atlas.flyTo(n?{x:n.x-(x-innerWidth/2)/k,y:n.y-(y-innerHeight/2)/k,k}:{x,y,k},{instant:true});
+ },{id,x,y,k});
+ await nextFrame(page);
+}
+async function centre(page,id,selector=".face"){
+ const box=await page.locator(`#Lnode [data-id="${id}"] ${selector}`).first().boundingBox();
+ assert(box,`visible marker ${id}`);
+ return [box.x+box.width/2,box.y+box.height/2];
+}
+async function checkHover(page,id,x,y){
+ await page.mouse.move(x,y);
+ const tip=await page.evaluate(()=>{
+  const tip=document.querySelector("#tip"),r=tip.getBoundingClientRect(),atlas=window.__map;
+  const marker=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  return {id:tip.dataset.id,title:tip.querySelector("b").textContent,
+   expected:atlas.NB[tip.dataset.id]?.t,
+   shown:tip.classList.contains("on")&&getComputedStyle(tip).visibility==="visible",
+   inFrame:r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,
+   capturesPointer:marker===tip};
+ });
+ assert.equal(tip.id,id,`hovered ${id}`);
+ assert(tip.title&&tip.title===tip.expected&&tip.shown&&tip.inFrame&&!tip.capturesPointer,`full tooltip for ${id}`);
+ const box=await page.locator("#tip").boundingBox();
+ assert(x<box.x||x>box.x+box.width||y<box.y||y>box.y+box.height,`tooltip leaves ${id} exposed`);
+}
+async function layoutCollisions(duration=0){
+ const overlaps=[],until=performance.now()+duration;
+ const collides=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
+ do{
+  await new Promise(resolve=>requestAnimationFrame(resolve));
+  const labels=[...document.querySelectorAll("#Llab g:not(.coll)")].map(e=>[e.textContent,e.getBoundingClientRect()]);
+  const icons=[...document.querySelectorAll("#Lnode .node:not(.dgone) .tok")].map(e=>[e.closest(".node").dataset.id,e.getBoundingClientRect()]);
+  overlaps.push(...labels.flatMap(([label,rect],i)=>
+   [...labels.slice(i+1),...icons].filter(([,other])=>collides(rect,other)).map(([name])=>[label,name])));
+ }while(performance.now()<until);
+ return overlaps;
+}
+async function checkDots(page,panel=false){
+ const dots=await page.evaluate(()=>[...document.querySelectorAll("#Lnode .node.point:not(.dgone) .dot")].flatMap(dot=>{
+  const {left,top,width,height}=dot.getBoundingClientRect(),x=left+width/2,y=top+height/2;
+  const accessible=document.querySelector("#map").contains(document.elementFromPoint(x,y));
+  return width&&accessible?[[dot.closest(".node").dataset.id,x,y]]:[];
+ }));
+ if(!panel)assert.equal(dots.length,65,"all 65 point centres are accessible");
+ else assert(dots.length>0,"panel leaves accessible points");
+ for(const [id,x,y] of dots)await checkHover(page,id,x,y);
+ return dots.length;
+}
+async function checkStaticCamera(page,action){
+ const before=await camera(page);
+ const samples=page.evaluate(()=>new Promise(resolve=>{
+  const frames=[],until=performance.now()+810;
+  function sample(t){
+   frames.push({...window.__map.cam});
+   if(t<until)requestAnimationFrame(sample);
+   else resolve(frames);
+  }
+  requestAnimationFrame(sample);
+ }));
+ await action();
+ for(const frame of await samples)assert.deepEqual(frame,before,"selection leaves every camera frame unchanged");
+ assert.deepEqual(await camera(page),before);
+}
+async function checkWeights(page){
+ const sizes=()=>page.evaluate(()=>Object.fromEntries([...document.querySelectorAll("#Lnode .node:not(.point) .face")].flatMap(face=>{
+  const n=window.__map.NB[face.closest(".node").dataset.id];
+  return face===face.parentElement.querySelector(".face")&&!n.demo&&n.size!=="task"?[[n.fam,Math.round(face.getBoundingClientRect().width)]]:[];
+ })));
+ const edges=()=>page.evaluate(()=>{
+  const data=JSON.parse(document.querySelector("#map-data").textContent);
+  const widths={};
+  for(const e of document.querySelectorAll("#Ledge .edge .e")){
+   const type=e.parentElement.classList.contains("trunk")?"trunk":e.parentElement.classList.contains("cross")?"cross":"local";
+   const s=getComputedStyle(e);
+   (widths[type]??=[]).push([s.strokeWidth,s.vectorEffect]);
+  }
+  return {widths,route:data.route,colors:[...document.querySelectorAll("#Ledge .trunk .e")].map(e=>getComputedStyle(e).stroke)};
+ });
+ const expected={};
+ for(const [width,ids] of [[86,["src","rub"]],[64,["gem","k203","fnd","world","core","dest","demo"]],
+  [46,["light","wpn","act","ideas","snd","phys","tech","story","hz"]]]){
+  for(const id of ids)expected[id]=width;
+ }
+ const measured=await sizes();
+ assert.equal(Object.keys(measured).length,18);
+ for(const [id,width] of Object.entries(expected))assert(Math.abs(measured[id]-width)<=2,`${id} diameter ≈ ${width} px, saw ${measured[id]}`);
+ const before=await edges();
+ assert.equal(before.widths.trunk.length,before.route.length-1);
+ for(const [type,width] of [["trunk","5px"],["cross","2.4px"],["local","1.3px"]]){
+  assert(before.widths[type].length>0);
+  for(const entry of before.widths[type])assert.deepEqual(entry,[width,"non-scaling-stroke"]);
+ }
+ const [x,y]=await centre(page,"demo-f2",".dot");
+ await checkHover(page,"demo-f2",x,y);
+ const tip=page.locator("#tip"),position=await tip.boundingBox();
+ await checkHover(page,"demo-f2",x+10,y);
+ assert.deepEqual(await tip.boundingBox(),position,"moving inside a hit zone keeps the tooltip still");
+ assert.deepEqual(await edges(),before,"hover preserves edge hierarchy and route colors");
+ const original=await page.evaluate(()=>{
+  const atlas=window.__map,st=atlas.NB["w-imp"].st;
+  atlas.setStatus("w-imp",st==="done"?"after":"done",false);
+  return st;
+ });
+ await nextFrame(page);
+ assert.deepEqual(await sizes(),measured,"status changes preserve direction sizes");
+ await page.evaluate(st=>window.__map.setStatus("w-imp",st,false),original);
+}
+async function checkAtlasInput(page){
+ const tip=page.locator("#tip");
+ const panel=page.locator("#panel");
+ const height=page.viewportSize().height,width=page.viewportSize().width;
+ await aim(page,{x:435,y:-95,k:.33});
+ await checkWeights(page);
+ await page.evaluate(()=>window.__map.flyTo(window.__map.homeView(),{instant:true}));
+ await nextFrame(page);
+ const dots=await checkDots(page);
+ const id="godot",[x,y]=await centre(page,id);
+ await checkStaticCamera(page,()=>page.mouse.click(x,y));
+ assert.equal(await panel.locator("h2").textContent(),await page.evaluate(id=>window.__map.NB[id].t,id));
+ const accessible=await checkDots(page,true);
+ await page.keyboard.press("Escape");
+ assert.equal(await panel.getAttribute("aria-hidden"),"true");
+ for(const k of [null,1.05]){
+  for(const id of ["godot","c-pc","rubezh","hz-m0"]){
+   if(k)await aim(page,{id,x:width-200,y:height/2,k});
+   const [x,y]=await centre(page,id,!k&&id==="c-pc"?".dot":".face");
+   await checkStaticCamera(page,()=>page.mouse.click(x,y));
+   assert.equal(await panel.locator("h2").textContent(),await page.evaluate(id=>window.__map.NB[id].t,id));
+   const p=await panel.boundingBox();
+   assert(x<p.x||x>p.x+p.width||y<p.y||y>p.y+p.height,`panel keeps ${id} visible at ${k||"overview"}`);
+   if(k)assert.equal(await panel.getAttribute("data-side"),"left");
+   await page.keyboard.press("Escape");
+  }
+ }
+ await aim(page,{id:"c-pc",x:width/2,y:height/2,k:1.05});
+ await page.locator('#Lnode [data-id="c-pc"]').focus();
+ assert.equal(await tip.getAttribute("data-id"),"c-pc","keyboard focus has a tooltip");
+ for(const key of ["Enter","Space"]){
+  await checkStaticCamera(page,()=>page.keyboard.press(key));
+  assert.equal(await panel.locator("h2").textContent(),"Сборка на ПК");
+  await page.keyboard.press("Escape");
+ }
+ await checkHover(page,"c-pc",width/2,height/2);
+ const scale=(await camera(page)).k;
+ await page.mouse.wheel(0,115);
+ await page.waitForFunction(k=>window.__map.cam.k<k-.1,scale);
+ await page.waitForFunction(()=>document.querySelector("#tip").dataset.id==="c-pc");
+ await page.locator("#bSearch").click();
+ assert.equal(await tip.getAttribute("data-id"),null,"opening a modal clears the tooltip");
+ await page.locator("#sinp").fill("горизонт");
+ await page.locator("#sres .sitem").first().click();
+ await page.waitForFunction(k=>window.__map.cam.k>k+.1,(await camera(page)).k);
+ assert.match(await panel.locator("h2").textContent(),/М0/);
+ console.log(`Mouse tooltips: ${dots}/${dots} on the map, ${accessible}/${accessible} on accessible points with a panel`);
+}
+async function checkMotion(page){
+ for(const motion of ["no-preference","reduce"]){
+  await page.emulateMedia({reducedMotion:motion});
+  await page.goto(local("kvartal01-map.html")+"?nointro");
+  await page.waitForSelector('body[data-ready="1"]');
+  for(const k of [.30,.46,.88,1.65]){
+   await aim(page,{x:470,y:-270,k});
+   await page.mouse.move(625,390);
+   const before=await camera(page);
+   for(const gesture of ["wheel","pan"]){
+    const frames=page.evaluate(layoutCollisions,450);
+    if(gesture==="wheel")await page.mouse.wheel(0,120);
+    else{
+     await page.mouse.down();
+     await page.mouse.move(690,410,{steps:6});
+     await page.mouse.up();
+    }
+    assert.deepEqual(await frames,[],`${gesture} keeps labels clear at ${k} (${motion})`);
+    const after=await camera(page);
+    assert(gesture==="wheel"?after.k<before.k:after.x<before.x,`${gesture} moves the camera at ${k}`);
+   }
+  }
+ }
+}
 async function checkOverview(page){
  await page.waitForFunction(()=>window.__map.lod==="far");
  const result=await page.evaluate(()=>{
@@ -55,13 +240,14 @@ async function checkOverview(page){
  await page.evaluate(st=>window.__map.setStatus("w-imp",st==="done"?"after":"done",false),original);
  await checkOverview(page);
  await page.evaluate(st=>window.__map.setStatus("w-imp",st,false),original);
- for(const [width,height] of [[1024,768],[1280,720],[1440,1000]]){
+ for(const [width,height] of desktop){
   await page.setViewportSize({width,height});
   await page.waitForFunction(()=>{
    const {x,y,k}=window.__map.homeView(),matrix=document.querySelector("#cam").getCTM();
    return Math.abs(matrix.a-k)<.0001&&Math.abs(matrix.e+x*k-innerWidth/2)<.1&&Math.abs(matrix.f+y*k-innerHeight/2)<.1;
   });
   await checkOverview(page);
+  assert.deepEqual(await page.evaluate(layoutCollisions),[],`labels stay clear at ${width}×${height}`);
  }
  await page.evaluate(()=>window.__map.flyTo({x:310,y:120,k:.72},{instant:true}));
  const atlasPosition=await page.evaluate(()=>({...window.__map.cam}));
@@ -179,6 +365,13 @@ async function checkOverview(page){
  assert.equal(await panel.locator('a[href$="/pull/126"]').count(),1);
  assert.equal(await panel.locator('a[href$="/docs/unity/character-reaction.md"]').count(),1);
  await panel.screenshot({path:path.join(out,"atlas-reaction.png"),animations:"disabled"});
+ await page.keyboard.press("Escape");
+ await page.emulateMedia({reducedMotion:"no-preference"});
+ await page.setViewportSize({width:1600,height:1000});
+ await page.goto(local("kvartal01-map.html")+"?nointro");
+ await page.waitForSelector('body[data-ready="1"]');
+ await checkAtlasInput(page);
+ await checkMotion(page);
  assert.deepEqual(errors,[],"browser errors");console.log("Offline views, shared navigation, decisions, export, label collisions, drag and zoom verified.");
  }finally{await b.close()}
 })().catch(err=>{console.error(err);process.exit(1)});
