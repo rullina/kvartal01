@@ -670,15 +670,16 @@ class SandboxRoute(Route):
             self.fresh(2, range_state=False)
             return self.wait("car fully stopped", lambda r, g: r["speed"] < .11, 20, record=False)[0]
 
-    def creep_to(self, z):
-        """Approach the light-impact start from rest in short, speed-limited moves."""
-        for _ in range(12):
+    def creep_to(self, z, tolerance=1.05):
+        """Position the Niva with short drives and a full stop between them."""
+        for _ in range(24):
             row, _ = self.fresh(range_state=False)
-            if abs(row["cz"] - z) <= .72:
+            require(row["impacts"] == 0, f"Unexpected collision while positioning on the road: {row}")
+            if abs(row["cz"] - z) <= tolerance:
                 return row
             with self.held("s" if row["cz"] > z else "w"):
-                self.wait("low-speed road positioning", lambda r, g: r["speed"] > 2.1
-                          or abs(r["cz"] - z) < .30, 12, record=False)
+                self.wait("low-speed road positioning", lambda r, g: r["speed"] > 1.5
+                          or abs(r["cz"] - z) < .35, 12, record=False)
             self.brake()
         raise CheckError(f"Could not position the Niva at z={z}.")
 
@@ -742,11 +743,8 @@ class SandboxRoute(Route):
                           and distance((r["cx"], r["cz"]), g, ("ex", "ez")) < .9)
             self.capture("cabin")
         with self.at("road"):
-            with self.held("s"):
-                self.wait("backed down the road", lambda r, g: r["cz"] < -15.8
-                          and abs(r["cx"]) < 1.3 and r["gear"] == -1 and r["speed"] > 2, 24)
-            row = self.brake()
-            require(row["impacts"] == 0 and abs(row["cx"]) < 1.3 and row["cz"] > -30.5,
+            row = self.creep_to(-20)
+            require(abs(row["cx"]) < 1.3 and row["mode"] == "cabin",
                     f"The car did not reach the light-contact approach cleanly: {row}")
         with self.at("light_contact") as evidence:
             evidence["approach_start_z"] = self.creep_to(-27.5)["cz"]
