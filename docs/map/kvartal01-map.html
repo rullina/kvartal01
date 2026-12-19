@@ -596,11 +596,60 @@ body.look-line[data-lod=far] #mm{display:none}
 #world-history-list strong{display:block;margin-bottom:4px;overflow-wrap:anywhere}
 .world-transition{display:block;margin:8px 0;line-height:1.35}
 #world-nav[hidden],#world-state[hidden],#worlds-view[hidden],#world-card[hidden]{display:none}
+#development-view{position:fixed;inset:64px 0 0;overflow:auto;overscroll-behavior:contain;background:#0b151e;color:#e5eff5;user-select:text}
+.dev-shell{max-width:1520px;margin:auto;padding:24px clamp(20px,3vw,48px) 36px}
+.dev-header{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.dev-header h1{margin:4px 0 0;font:800 32px/1.12 var(--f-head)}
+.dev-context,.dev-meta{color:#a4bac9;font-size:12px;line-height:1.4}
+.dev-statuses{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.dev-statuses button,.dev-filters input,.dev-filters select,.dev-actions a{border:1px solid #354b5b;border-radius:6px;background:#11202c;color:inherit;padding:8px 10px;font:inherit}
+.dev-statuses button{cursor:pointer;color:#bccfda;font-size:12px}
+.dev-statuses button[aria-pressed=true]{background:#223b4d;color:#f2faff;border-color:#85adbf}
+.dev-statuses button:hover,.dev-actions a:hover{background:#223b4d}
+#development-view :is(a,button,input,select):focus-visible,#dev-details h2:focus-visible{outline:2px solid #9cdaf2;outline-offset:2px}
+.dev-layout{display:grid;grid-template-columns:minmax(210px,265px) minmax(0,1fr);gap:16px;align-items:start}
+.dev-queue,.dev-main{min-width:0;background:#10202b;border:1px solid #344959;border-radius:8px}
+.dev-queue{padding:13px}
+.dev-queue h2,.dev-diagram-head h2{margin:0;font:700 17px var(--f-head)}
+.dev-filters{display:grid;gap:6px;margin:10px 0;font-size:13px}
+.dev-filters input,.dev-filters select{width:100%;min-width:0;color-scheme:dark}
+#dev-tasks{display:grid;gap:4px;max-height:calc(100vh - 315px);min-height:140px;overflow:auto;padding:2px 5px 3px 2px}
+.dev-task,.dev-block{display:grid;align-content:center;gap:5px;text-decoration:none;color:inherit;overflow-wrap:anywhere}
+.dev-task{padding:8px;border:1px solid transparent;border-radius:6px}
+.dev-task:hover,.dev-task[aria-current=true]{background:#1c3444;border-color:#4d6c7f}
+.dev-task strong,.dev-block strong{font-size:13px;line-height:1.3}
+.dev-state{display:flex;align-items:center;gap:6px;color:#c4d5de;font-size:11px;line-height:1.3}
+.dev-state::before{content:'';width:7px;height:7px;flex:none;border-radius:50%;background:var(--state,#a4bac9)}
+.dev-diagram-head{padding:13px 16px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-bottom:1px solid #344959}
+.dev-diagram-head p{margin:0}
+#dev-diagram{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(26px,4vw,64px);padding:15px 16px 17px;
+ background:linear-gradient(#8fb6c30a 1px,transparent 1px),linear-gradient(90deg,#8fb6c30a 1px,transparent 1px),#0c1923;background-size:20px 20px}
+#dev-arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:-1;overflow:visible}
+#dev-arrows path.dev-edge{fill:none;stroke:#8ab7ca;stroke-width:1.6;marker-end:url(#dev-arrowhead)}
+.dev-column{display:grid;grid-template-rows:auto 1fr;gap:10px;min-width:0}
+.dev-column h3{margin:0;font:600 12px var(--f-ui);color:#b4c8d6}
+.dev-blocks{display:grid;align-content:center;gap:7px}
+.dev-block{min-height:58px;padding:9px 10px;background:#132835;border:1px solid #466477;border-radius:5px}
+a.dev-block:hover{background:#1d3a4a;border-color:#a0cbdb}
+.dev-block[data-selected]{background:#1d3949;border:2px solid #9cd4e9;padding:8px 9px}
+.dev-empty{margin:0;color:#a4bac9;font-size:12px}
+#dev-details{border-top:1px solid #344959;padding:16px}
+.dev-detail-head{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px}
+.dev-detail-head h2{margin:3px 0;font:750 23px/1.2 var(--f-head);overflow-wrap:anywhere}
+.dev-actions{display:flex;flex-wrap:wrap;gap:6px;font-size:12px}
+.dev-actions a{display:inline-block;text-decoration:none}
+.dev-evidence{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.dev-evidence section{background:#0d1a24;border:1px solid #304655;border-radius:5px;padding:10px 12px}
+#dev-details h3{margin:0 0 6px;font:700 13px var(--f-ui)}
+#dev-details p,#dev-details li{margin:0;color:#c5d5df;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+#dev-details ul{margin:0;padding-left:20px}
+#dev-details .dev-sources{margin-top:12px}
 </style>
 </head>
 <body>
 <nav id="workspace-nav" class="noposter" aria-label="Разделы проекта">
  <a href="#atlas" aria-controls="atlas-view" aria-current="page">Атлас</a>
+ <a href="#development" aria-controls="development-view">Схема разработки</a>
  <a href="#zamysel" aria-controls="design-view">Замысел</a>
  <details id="idea-links">
   <summary aria-label="Приоритеты идей">P0–P3</summary>
@@ -850,6 +899,35 @@ body.look-line[data-lod=far] #mm{display:none}
   <input id="world-filter" type="search" aria-label="Имя мира или репозиторий" placeholder="Имя мира или репозиторий">
   <ul id="world-history-list"></ul>
  </dialog>
+</section>
+<section id="development-view" aria-labelledby="dev-title" hidden>
+ <div class="dev-shell">
+  <header class="dev-header">
+   <div><div id="dev-world" class="dev-context"></div><h1 id="dev-title">Схема разработки</h1></div>
+   <div id="dev-date" class="dev-context"></div>
+  </header>
+  <div id="dev-statuses" class="dev-statuses" role="group" aria-label="Фильтр задач по статусу"></div>
+  <div class="dev-layout">
+   <aside class="dev-queue" aria-labelledby="dev-queue-title">
+    <h2 id="dev-queue-title">Задачи</h2>
+    <div class="dev-filters">
+     <input id="dev-search" type="search" aria-label="Поиск по задачам" placeholder="Название или ID">
+     <select id="dev-family" aria-label="Направление"></select>
+    </div>
+    <div id="dev-tasks" aria-label="Найденные задачи"></div>
+   </aside>
+   <div class="dev-main">
+    <header class="dev-diagram-head"><h2>Связи задачи</h2><p class="dev-meta">Стрелка идёт от предыдущей задачи к следующей</p></header>
+    <div id="dev-diagram">
+     <svg id="dev-arrows" aria-hidden="true"><defs><marker id="dev-arrowhead" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="#8ab7ca"/></marker></defs><g></g></svg>
+     <section class="dev-column"><h3>Предыдущие</h3><div id="dev-before" class="dev-blocks"></div></section>
+     <section class="dev-column"><h3>Выбранная задача</h3><div id="dev-centre" class="dev-blocks"></div></section>
+     <section class="dev-column"><h3>Следующие</h3><div id="dev-after" class="dev-blocks"></div></section>
+    </div>
+    <article id="dev-details" aria-label="Карточка задачи"></article>
+   </div>
+  </div>
+ </div>
 </section>
 <section id="design-view" aria-label="Замысел" hidden></section>
 <template id="design-template">
@@ -1138,7 +1216,7 @@ tabs();render();persist();
 (()=>{
 'use strict';
 const $=s=>document.querySelector(s);
-const atlasView=$('#atlas-view'),designView=$('#design-view');
+const atlasView=$('#atlas-view'),designView=$('#design-view'),devView=$('#development-view');
 const NS='http://www.w3.org/2000/svg';
 const Q=new URLSearchParams(location.search);
 // Вид жетонов: glass — стекло (полупрозрачно), round — круги, line — линии, v5 — как было
@@ -1211,11 +1289,11 @@ function rememberWorld(){
 }
 addEventListener('pagehide',saveWorldPrefs);
 
-function worldLink(worldId,nodeId){
- if(worldId===currentWorldId&&!nodeId)return '#atlas';
+function worldLink(worldId,nodeId,mode='atlas'){
+ if(worldId===currentWorldId&&!nodeId)return '#'+mode;
  const params=new URLSearchParams({worldId});
  if(nodeId)params.set('nodeId',nodeId);
- return '#atlas?'+params;
+ return '#'+mode+'?'+params;
 }
 const worldDateFormat=new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
 function worldDate(value){
@@ -2281,6 +2359,7 @@ function select(id,fly){
  anim=inertia=zoomT=null;
  if(selId&&NODEEL[selId])NODEEL[selId].g.classList.remove('sel');
  selId=id;
+ $('#workspace-nav a[aria-controls="development-view"]').href=worldLink(world.id,n?.demo?null:id,'development');
  if(!id){closePanel();setLit(hovId);rememberWorld();return}
  if(n.demo&&!showDemo)toggleDemo(true);
  NODEEL[id]&&NODEEL[id].g.classList.add('sel');
@@ -2353,11 +2432,11 @@ function showTip(id){
 function stPill(n){const st=ST[n.st]||{};const c=n.demo?'#8a93aa':st.color;const ic={done:'check',after:'glass',wip:'dots',fork:'fork',future:'dots',locked:'lock'}[n.st];
  return `<span class="pill" style="color:${c}">${ic?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[ic]}</svg>`:'<i style="width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block"></i>'}${n.demo?'Пример, не план':esc(st.label||'')}${isLocked(n)&&n.st!=='locked'?' · ждёт предыдущий шаг':''}</span>`}
 function chip(id){const n=NB[id];const c=n.demo?'#58627c':(ST[n.st]||{}).color;return `<button class="chip" data-go="${esc(id)}"><i style="background:${c}"></i>${esc(n.short||n.t)}</button>`}
-function verifiedSource(pair){
+function verifiedSource(pair,sourceWorld=world){
  if(!Array.isArray(pair)||typeof pair[1]!=='string'||!/^https:\/\/github\.com\//i.test(pair[1]))return false;
  try{
   const path=decodeURIComponent(new URL(pair[1]).pathname).toLowerCase();
-  const repo='/'+world.repo.toLowerCase();
+  const repo='/'+sourceWorld.repo.toLowerCase();
   return !path.split('/').some(part=>part==='..'||part==='.')&&(path===repo||path.startsWith(repo+'/'));
  }catch{return false}
 }
@@ -2400,7 +2479,7 @@ function openPanel(n){
  if(n.steps&&n.steps.length)o+=`<div class="sec"><h3>${n.steps.length<=5?'Этапы':'Состав'}</h3><ul class="docs">${n.steps.map(d=>`<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS.doc}</svg>${esc(d)}</li>`).join('')}</ul></div>`;
  if(n.ok)o+=`<div class="sec"><h3>Проверено</h3><p class="vn ok">${esc(n.ok)}</p></div>`;
  if(n.no)o+=`<div class="sec"><h3>Не проверено</h3><p class="vn no">${esc(n.no)}</p></div>`;
- const sources=Array.isArray(n.pr)?n.pr.filter(verifiedSource):[];
+ const sources=Array.isArray(n.pr)?n.pr.filter(pair=>verifiedSource(pair)):[];
  if(sources.length)o+=`<div class="sec"><h3>Ссылки</h3><div class="plinks">${sources.map(p=>`<a href="${esc(p[1])}" target="_blank" rel="noopener">${esc(p[0])}</a>`).join('')}</div></div>`;
  const forkOf=n.fork||(n.st==='fork'&&n.from[0]&&NB[n.from[0]].fork);
  if(forkOf)o+=`<div class="sec"><h3>${esc(forkOf.q)}: один из двух</h3><div class="forkx">${forkOf.options.map((x,i)=>{const fn=NB[x.node];return (i?'<span class="fili">или</span>':'')+`<button class="fopt" data-opt="${esc(x.node)}" aria-pressed="${x.node===n.id}">${fn&&hasIco(fn.ico)?`<svg viewBox="0 0 40 40"><use href="#i-${esc(fn.ico)}"/></svg>`:''}<b>${esc(x.t)}</b><span>${esc(x.when)}</span></button>`}).join('')}</div></div>`;
@@ -2929,6 +3008,7 @@ function showAtlas(id,nodeId){
  }
  document.title=D.title;
  $('#workspace-nav a[href^="#atlas"]').href=worldLink(world.id);
+ $('#workspace-nav a[aria-controls="development-view"]').href=worldLink(world.id,NB[selId]?.demo?null:selId,'development');
  $('#world-title').textContent=world.title;
  $('#world-open').textContent=archived()?'Назад ко всем мирам':'Все миры';
  $('#world-state').hidden=!archived();
@@ -2936,6 +3016,160 @@ function showAtlas(id,nodeId){
  if(nodeId&&NB[nodeId]&&selId!==nodeId)select(nodeId,true);
  W=innerWidth;H=innerHeight;invalidateHud();
 }
+
+/* ---------- Схема разработки ---------- */
+const devDiagram=$('#dev-diagram'),devDetails=$('#dev-details'),devTasks=$('#dev-tasks');
+const devSearch=$('#dev-search'),devFamily=$('#dev-family'),devStatuses=$('#dev-statuses');
+let devWorld,devIndex,devFamilies,devStatus='',devNode,devEdges=[];
+const devLink=id=>worldLink(devWorld.id,id,'development');
+const devStatusLabel=status=>({next:'Нужно решение или действие',after:'Ждёт проверки в Unity'})[status]??devWorld.data.statuses[status].label;
+const devStatusOrder=status=>ST_ORDER[status]??99;
+function devCard(node,css,parent,selected=false){
+ const card=worldText(selected?'div':'a',css,'',parent);
+ if(selected)card.dataset.selected='';
+ else card.href=devLink(node.id);
+ card.dataset.nodeId=node.id;
+ worldText('strong','',node.t,card);
+ const status=devWorld.data.statuses[node.st];
+ const text=worldText('span','dev-state',devStatusLabel(node.st),card);
+ text.style.setProperty('--state',status.color);
+ return card;
+}
+function renderDevTasks(){
+ const query=devSearch.value.trim().toLocaleLowerCase('ru');
+ const counts=new Map();
+ const matches=[];
+ for(const n of devIndex.values()){
+  if(devFamily.value&&n.fam!==devFamily.value)continue;
+  if(query&&![n.t,n.id,n.sub].some(value=>String(value??'').toLocaleLowerCase('ru').includes(query)))continue;
+  counts.set(n.st,(counts.get(n.st)||0)+1);
+  if(!devStatus||n.st===devStatus)matches.push(n);
+ }
+ for(const button of devStatuses.children){
+  const status=button.dataset.status;
+  const count=status?counts.get(status)||0:[...counts.values()].reduce((sum,n)=>sum+n,0);
+  button.textContent=`${status?devStatusLabel(status):'Все'} · ${count}`;
+  button.setAttribute('aria-pressed',status===devStatus);
+ }
+ devTasks.replaceChildren();
+ matches.sort((a,b)=>devStatusOrder(a.st)-devStatusOrder(b.st));
+ for(const n of matches){
+  const link=devCard(n,'dev-task',devTasks);
+  if(n.id===devNode?.id)link.setAttribute('aria-current','true');
+ }
+ if(!matches.length)worldText('p','dev-empty','По этим фильтрам задач нет',devTasks);
+}
+function drawDevEdges(){
+ const svg=$('#dev-arrows');
+ const bounds=devDiagram.getBoundingClientRect();
+ if(!bounds.width)return;
+ svg.setAttribute('viewBox',`0 0 ${bounds.width} ${bounds.height}`);
+ const lines=svg.querySelector('g');
+ lines.replaceChildren();
+ for(const [source,target] of devEdges){
+  const a=source.getBoundingClientRect(),b=target.getBoundingClientRect();
+  const x1=a.right-bounds.left,x2=b.left-bounds.left-4,xm=(x1+x2)/2;
+  const y1=a.top+a.height/2-bounds.top,y2=b.top+b.height/2-bounds.top;
+  el('path',{class:'dev-edge',d:`M${x1} ${y1} C${xm} ${y1} ${xm} ${y2} ${x2} ${y2}`},lines);
+ }
+}
+new ResizeObserver(drawDevEdges).observe(devDiagram);
+function renderDevDetails(node){
+ devDetails.replaceChildren();
+ const header=worldText('header','dev-detail-head','',devDetails);
+ const title=worldText('div','','',header);
+ worldText('div','dev-meta',devFamilies.get(node.fam).name,title);
+ const heading=worldText('h2','',node.t,title);
+ heading.tabIndex=-1;
+ const actions=worldText('div','dev-actions','',header);
+ worldText('a','','Открыть на карте',actions).href=worldLink(devWorld.id,node.id);
+ if(node.why)worldText('p','',node.why,devDetails);
+ if(node.ok||node.no){
+  const evidence=worldText('div','dev-evidence','',devDetails);
+  for(const [label,value] of [['Проверено',node.ok],['Что осталось',node.no]]){
+   if(!value)continue;
+   const section=worldText('section','','',evidence);
+   worldText('h3','',label,section);
+   worldText('p','',value,section);
+  }
+ }
+ if(Array.isArray(node.crit)&&node.crit.length){
+  const section=worldText('section','dev-sources','',devDetails);
+  worldText('h3','','Критерии приёмки',section);
+  const list=worldText('ul','','',section);
+  for(const criterion of node.crit){
+   const [text,ok]=Array.isArray(criterion)?criterion:typeof criterion==='string'?[criterion,false]:[criterion?.t,criterion?.ok];
+   if(text)worldText('li','',`${ok?'Выполнено':'Открыто'} · ${text}`,list);
+  }
+ }
+ const sources=Array.isArray(node.pr)?node.pr.filter(pair=>verifiedSource(pair,devWorld)):[];
+ if(sources.length){
+  const group=worldText('div','dev-actions dev-sources','',devDetails);
+  for(const [label,url] of sources){
+   const link=worldText('a','',label,group);
+   link.href=url;link.target='_blank';link.rel='noopener';
+  }
+ }
+ return heading;
+}
+function showDevelopment(worldId,nodeId){
+ const target=worlds.get(worldId)||worlds.get(currentWorldId);
+ const focusTask=devDiagram.contains(document.activeElement);
+ if(target!==devWorld){
+  devWorld=target;
+  const {data}=target;
+  devFamilies=new Map(data.families.filter(f=>!f.demo).map(f=>[f.id,f]));
+  devIndex=new Map(data.nodes.filter(n=>!n.demo&&devFamilies.has(n.fam)).map(n=>[n.id,n]));
+  devStatus='';devSearch.value='';devNode=null;
+  devFamily.replaceChildren(new Option('Все направления',''));
+  for(const [id,family] of devFamilies)devFamily.add(new Option(family.name,id));
+  devStatuses.replaceChildren();
+  const statuses=[...new Set([...devIndex.values()].map(n=>n.st))].sort((a,b)=>devStatusOrder(a)-devStatusOrder(b));
+  for(const status of ['',...statuses]){
+   worldText('button','','',devStatuses).dataset.status=status;
+  }
+  renderDevTasks();
+  devView.scrollTop=0;
+ }
+ $('#dev-world').textContent=target.title+(target.state==='archived'?' · Архив':'');
+ $('#dev-date').textContent=target.state==='archived'?worldDate(target.capturedAt):target.data.asof||'';
+ document.title=target.title+' · Схема разработки';
+ $('#workspace-nav a[aria-controls="atlas-view"]').href=worldLink(target.id);
+ const node=devIndex.get(nodeId)||devNode||devIndex.get(target.data.route?.at(-1))||devIndex.values().next().value;
+ const before=$('#dev-before'),centre=$('#dev-centre'),after=$('#dev-after');
+ before.replaceChildren();centre.replaceChildren();after.replaceChildren();devEdges=[];
+ if(!node){
+  worldText('p','dev-empty','В этом мире нет задач разработки',centre);
+  devDetails.replaceChildren();drawDevEdges();return;
+ }
+ devNode=node;
+ $('#workspace-nav a[aria-controls="development-view"]').href=devLink(node.id);
+ for(const item of devTasks.children){
+  if(item.dataset.nodeId===node.id)item.setAttribute('aria-current','true');
+  else item.removeAttribute('aria-current');
+ }
+ const selected=devCard(node,'dev-block',centre,true);
+ for(const id of new Set([].concat(node.from??[]))){
+  const predecessor=devIndex.get(id);
+  if(predecessor&&predecessor!==node)devEdges.push([devCard(predecessor,'dev-block',before),selected]);
+ }
+ for(const successor of devIndex.values()){
+  if(successor!==node&&[].concat(successor.from??[]).includes(node.id))devEdges.push([selected,devCard(successor,'dev-block',after)]);
+ }
+ if(!before.childElementCount)worldText('p','dev-empty','Связей нет',before);
+ if(!after.childElementCount)worldText('p','dev-empty','Связей нет',after);
+ const heading=renderDevDetails(node);
+ if(focusTask)heading.focus({preventScroll:true});
+ drawDevEdges();
+}
+devSearch.oninput=renderDevTasks;
+devFamily.onchange=renderDevTasks;
+devStatuses.onclick=e=>{
+ const status=e.target.closest('button');
+ if(!status)return;
+ devStatus=status.dataset.status;renderDevTasks();
+};
+
 const ideaLinks=$('#idea-links');
 function mountDesign(){
  if(designView.shadowRoot)return;
@@ -2969,18 +3203,20 @@ function switchView(){
   priority=formerPriority[1].toUpperCase();
   history.replaceState(history.state,'','#zamysel/'+priority);
  }
- const mode=path==='zamysel'||priority||(!path&&document.body.dataset.defaultView==='design')?'design':path==='worlds'?'worlds':'atlas';
+ const mode=path==='zamysel'||priority||(!path&&document.body.dataset.defaultView==='design')?'design'
+  :path==='worlds'?'worlds':path==='development'?'development':'atlas';
  const focusDesign=mode==='design'&&ideaLinks.contains(document.activeElement);
- if(D&&mode==='worlds')stopWorldActivity();
+ if(D&&(mode==='worlds'||mode==='development'&&!atlasView.hidden))stopWorldActivity();
  else if(D&&mode==='design'&&!atlasView.hidden){stopCamera();rememberWorld();saveWorldPrefs()}
  atlasView.hidden=mode!=='atlas';
  worldView.hidden=mode!=='worlds';
  designView.hidden=mode!=='design';
+ devView.hidden=mode!=='development';
  ideaLinks.hidden=mode!=='atlas';
  if(ideaLinks.hidden)ideaLinks.open=false;
  document.body.dataset.view=mode;
  for(const a of document.querySelectorAll('#workspace-nav a[aria-controls]')){
-  if((a.hash==='#zamysel'&&mode==='design')||(a.hash.startsWith('#atlas')&&mode==='atlas'))a.setAttribute('aria-current','page');
+  if(a.getAttribute('aria-controls')===({atlas:'atlas-view',design:'design-view',development:'development-view'})[mode])a.setAttribute('aria-current','page');
   else a.removeAttribute('aria-current');
  }
  if(mode==='design'){
@@ -2988,6 +3224,8 @@ function switchView(){
   designView.dispatchEvent(new CustomEvent('design-open',{detail:priority||''}));
   if(focusDesign)designView.shadowRoot.getElementById('heading').focus({preventScroll:true});
   document.title='Квартал 01 · Замысел';
+ }else if(mode==='development'){
+  showDevelopment(worldId,nodeId);
  }else if(mode==='worlds'){
   $('#world-fixture').hidden=catalog.testFixture!==true;
   document.title='Все миры · Атлас';
