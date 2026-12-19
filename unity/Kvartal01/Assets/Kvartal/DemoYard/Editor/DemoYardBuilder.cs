@@ -124,11 +124,13 @@ namespace Kvartal.DemoYard.Editor
             Solid(school, "Коллизия стола", furniture + new Vector3(0, .38f, 0),
                 new Vector3(1.05f, .76f, .62f), SurfaceKinds.Wood);
             var boxArt = new YardMesh(art);
-            Vector3 boxSize = new Vector3(.42f, .38f, .42f);
+            // The controller can step up 0.30 m plus its skin width. Leave a
+            // side contact for pushing the prop while keeping the aisle open.
+            Vector3 boxSize = new Vector3(.54f, .52f, .42f);
             boxArt.Box(art.Paint, Vector3.zero, boxSize);
             var box = boxArt.Finish(school, "Подвижный ящик");
             box.layer = World;
-            box.transform.localPosition = new Vector3(1.45f, .23f, -1.1f);
+            box.transform.localPosition = new Vector3(1.45f, .30f, -1.1f);
             box.AddComponent<BoxCollider>().size = boxSize;
             box.AddComponent<Rigidbody>().mass = 4;
             Tag(box.transform, SurfaceKinds.Wood);

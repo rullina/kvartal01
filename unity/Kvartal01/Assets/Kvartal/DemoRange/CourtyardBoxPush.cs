@@ -6,6 +6,7 @@ namespace Kvartal.DemoRange
     public sealed class CourtyardBoxPush : MonoBehaviour
     {
         internal Rigidbody Box { get; set; }
+        internal int Pushes { get; private set; }
 
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
@@ -15,7 +16,9 @@ namespace Kvartal.DemoRange
 
             float speed = Vector3.Dot(Box.linearVelocity, direction);
             float change = Mathf.Clamp(1.5f - speed, 0f, 10f * Time.deltaTime);
-            if (change > 0f) Box.AddForce(direction * change, ForceMode.VelocityChange);
+            if (change <= 0f) return;
+            Box.AddForce(direction * change, ForceMode.VelocityChange);
+            Pushes++;
         }
     }
 }

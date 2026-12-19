@@ -609,7 +609,8 @@ class SandboxRoute(Route):
         return (r["mode"] == "walk" and r["near"] == 0 and r["speed"] < .14
                 and r["damage_ready"] == 1 and r["impacts"] == r["damage"] == r["mesh"] == 0
                 and g["ready"] == 1 and g["fx"] == 1 and g["adults"] == 3
-                and g["boxspeed"] < .04 and g["boxspin"] < .04 and Route.restored(g))
+                and g["boxpushes"] == 0 and g["boxspeed"] < .04 and g["boxspin"] < .04
+                and Route.restored(g))
 
     @staticmethod
     def same_spawn(origin, r, g):
@@ -709,7 +710,7 @@ class SandboxRoute(Route):
             key, _ = self.walking_key(box_start, r, g)
             with self.held(key):
                 _, moved = self.wait("school box displaced on foot", lambda r, g:
-                                     distance(box_start, g, ("boxx", "boxz")) > .26, 14)
+                                     g["boxpushes"] > 0 and distance(box_start, g, ("boxx", "boxz")) > .26, 14)
             evidence["displacement_m"] = distance(box_start, moved, ("boxx", "boxz"))
             self.walk_to((-11.55, -5))
         with self.at("school_exit"):
