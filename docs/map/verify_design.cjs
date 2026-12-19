@@ -163,6 +163,13 @@ async function checkAtlasInput(page){
  await page.locator("#sres .sitem").first().click();
  await page.waitForFunction(k=>window.__map.cam.k>k+.1,(await camera(page)).k);
  assert.match(await panel.locator("h2").textContent(),/М0/);
+ await page.keyboard.press("Escape");
+ await aim(page,{x:175,y:-125,k:.88});
+ const foot=await page.locator("#foot").boundingBox();
+ const compass=await page.locator("#compass.on #clab").boundingBox();
+ assert(compass&&foot&&compass.y+compass.height<foot.y,"compass clears the footer when zoomed in");
+ await page.locator("#compass.on #cbtn").click();
+ assert.equal(await panel.locator("h2").textContent(),"Замысел","compass opens the next step");
  console.log(`Mouse tooltips: ${dots}/${dots} on the map, ${accessible}/${accessible} on accessible points with a panel`);
 }
 async function checkMotion(page){

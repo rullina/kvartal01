@@ -2119,8 +2119,11 @@ function updateCompass(){
  const[x,y]=w2s(n.x,n.y);const s=safeRect();const m=34;
  const inside=x>s.l-20&&x<s.r+20&&y>s.t-20&&y<s.b+20;
  if(inside){C.classList.remove('on');return}
+ const hud=readHud();
+ const footTop=Math.min(hud['#foot']?.[1]??H,hud['#legul']?.[1]??H);
+ const bottom=Math.min(s.b-m,footTop-58);
  const cx=(s.l+s.r)/2,cy=(s.t+s.b)/2;const dx=x-cx,dy=y-cy;
- const tx=dx?((dx>0?s.r-m:s.l+m)-cx)/dx:1e9,ty=dy?((dy>0?s.b-m:s.t+m)-cy)/dy:1e9;const t=Math.min(Math.abs(tx),Math.abs(ty));
+ const tx=dx?((dx>0?s.r-m:s.l+m)-cx)/dx:1e9,ty=dy?((dy>0?bottom:s.t+m)-cy)/dy:1e9;const t=Math.min(Math.abs(tx),Math.abs(ty));
  const left=cx+dx*t,top=cy+dy*t;
  C.style.transform=`translate(${left}px,${top}px)`;$('#carrow').setAttribute('transform',`rotate(${Math.atan2(dy,dx)*180/Math.PI})`);
  const label=(n.short||n.t).replace(' в Unity','');
