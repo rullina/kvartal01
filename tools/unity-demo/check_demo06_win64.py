@@ -673,8 +673,9 @@ class SandboxRoute(Route):
                              r["frame"] > frame and r["handbrake"] == 1
                              and r["pedal"] == 0 and r["speed"] < .11, 20, record=False)[0]
 
-    def reverse_to(self, z, contact_cursor=None):
-        """Move south in short bursts, reading the driver's controls back from Unity."""
+    def position_car(self, z, key, expected_impacts, contact_cursor=None):
+        """Use short drives and confirm each stop before moving again."""
+        direction = -1 if key == "s" else 1
 
         def contacted():
             return contact_cursor is not None and len(self.trace.contacts) > contact_cursor
@@ -683,14 +684,16 @@ class SandboxRoute(Route):
             row, _ = self.fresh(range_state=False)
             if contacted():
                 return row
-            require(row["impacts"] == 0 and row["cz"] > -30,
+            within_road = row["cz"] > -30 if direction < 0 else row["cz"] < 7
+            require(row["impacts"] == expected_impacts and within_road,
                     f"Unexpected collision or overshoot while positioning on the road: {row}")
-            if row["cz"] <= z:
+            if direction * (row["cz"] - z) >= 0:
                 return row
-            with self.held("s"):
+            with self.held(key):
                 self.wait("low-speed road positioning", lambda r, g: contacted()
-                          or (r["speed"] > 1.5 and r["pedal"] < 0 and r["handbrake"] == 0
-                              and r["gear"] == -1 and r["cz"] < row["cz"] - .05), 12, record=False)
+                          or (r["speed"] > 1.5 and r["pedal"] == direction and r["handbrake"] == 0
+                              and r["gear"] * direction > 0 and direction * (r["cz"] - row["cz"]) > .05),
+                          12, record=False)
             parked = self.brake()
             self.note("Road positioning stop", route=parked)
             if contacted():
@@ -701,7 +704,7 @@ class SandboxRoute(Route):
         before, _ = self.fresh(range_state=False)
         cursor = len(self.trace.contacts)
         if staging_z is not None:
-            self.reverse_to(staging_z, contact_cursor=cursor)
+            self.position_car(staging_z, "s", before["impacts"], contact_cursor=cursor)
         if len(self.trace.contacts) == cursor:
             with self.held("s"):
                 self.wait("new PhysX contact at turnaround", lambda r, g:
@@ -760,17 +763,16 @@ class SandboxRoute(Route):
                           and distance((r["cx"], r["cz"]), g, ("ex", "ez")) < .9)
             self.capture("cabin")
         with self.at("road"):
-            row = self.reverse_to(-15.3)
+            row = self.position_car(-15.3, "s", 0)
             require(abs(row["cx"]) < 1.3 and row["mode"] == "cabin",
                     f"The car did not reach the light-contact approach cleanly: {row}")
         with self.at("light_contact") as evidence:
             light = self.hit_barrier(staging_z=-25.8)
             evidence["contact"] = light
         with self.at("strong_contact") as evidence:
-            with self.held("w"):
-                self.wait("clear run-up after first contact", lambda r, g: r["cz"] > -23.5
-                          and abs(r["cx"]) < 1.3 and r["gear"] > 0, 24)
-            evidence["approach_start_z"] = self.brake()["cz"]
+            run_up = self.position_car(-17, "w", expected_impacts=1)
+            require(abs(run_up["cx"]) < 1.3, f"The car left the road before the strong contact: {run_up}")
+            evidence["approach_start_z"] = run_up["cz"]
             strong = self.hit_barrier()
             require(strong["count"] > light["count"] and strong["dv"] > max(light["dv"] * 1.25, light["dv"] + .65)
                     and strong["damage"] > light["damage"] and strong["mesh"] > light["mesh"] + .001,
@@ -796,6 +798,7 @@ class SandboxRoute(Route):
         with self.at("reset") as evidence:
             previous, box = self.fresh()
             box_offset = math.dist([baseline[k] for k in BOX_POS], [box[k] for k in BOX_POS])
+            require(previous["impacts"] == 2, f"Expected exactly two damaging contacts before B: {previous}")
             require(box["boxpushes"] > 0 and box_offset > .06 and previous["mesh"] >= strong["mesh"],
                     "Displaced box and deformed mesh must persist until B is pressed.")
             evidence["before_reset"] = {"box_distance_m": box_offset, "mesh_m": previous["mesh"],
