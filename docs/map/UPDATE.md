@@ -31,8 +31,8 @@
 5. Обнови дату в `asof` («Состояние на … 2026») в конце `data.py`.
 6. Сними картинки (нужен node и playwright, в облачной среде они есть: `export NODE_PATH=$(npm root -g)`):
    ```sh
-   node docs/map/frame.js docs/map/kvartal01-map.png 92 -293 0.69
-   node docs/map/frame.js docs/map/kvartal01-map-all.png -190 -150 0.31
+   node docs/map/frame.js docs/map/kvartal01-map.png 140 -200 0.63
+   node docs/map/frame.js docs/map/kvartal01-map-all.png 435 -95 0.30
    ```
    Посмотри оба PNG. Карта размещает подписи по свободным сторонам узла. Если важная подпись скрылась, проверь свободное место у узла и при необходимости поправь его координаты.
 7. Коммит по правилам из [AGENTS.md](../../AGENTS.md): `map: обновлена карта на <дата>`. Один PR, направление «карта». Слить можно, когда CI зелёный.
@@ -64,11 +64,11 @@ node(id="u-new", fam="core", t="Короткое название", sub="U-12 ·
 ```
 
 - Семейства (`families`): направления. У каждого один главный узел (`size="key"`), остальные вокруг него. `rail: False` убирает семейство из верхней рейки.
-- Иконки (`ico`): `building folder door route systems check eye cloud pc car menu yard gun recoil reload sound sun person speech team wall glass chair spring gear film school lamp lock cube layers flame`.
+- Иконки (`ico`): `building folder door route systems check eye cloud pc car menu yard gun recoil reload sound sun person speech team wall glass chair spring gear film school lamp lock cube layers flame flag`.
 - Новую иконку добавь символом `<symbol id="i-имя" viewBox="0 0 40 40">` в блок `<defs id="icons">` внутри HTML.
 - Критерии главного узла: `crit=[["текст", 1, "id-скрытого-узла"], ...]`, второй элемент `1` значит «выполнено».
 - Не оставляй `from` на несуществующий узел: `build.py --check` это ловит.
-- Подписи направлений видны на общем плане. При приближении появляются имена узлов и задач. Для скрытых подписей доступны наведение, поиск и журнал.
+- На общем плане значки направлений сохраняют минимальный размер, а на самом дальнем масштабе задачи обозначены точками. Подписи добавляются по мере приближения и только там, где есть свободное место. Полное название показывает карточка узла. Прогресс направления виден в журнале.
 
 ## Что не трогать
 
