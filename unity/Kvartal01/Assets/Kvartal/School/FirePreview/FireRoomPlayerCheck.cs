@@ -33,7 +33,8 @@ namespace Kvartal.School.FirePreview
                 Phase(pass, "walk-in");
                 yield return WaitFor(() => room.player.transform.position.z >= .9f, 15f);
                 if (!Check(room.player.transform.position.z >= .9f && room.pane.activeInHierarchy,
-                        $"pass={pass} entry while the window is intact")) yield break;
+                        $"pass={pass} entry while the window is intact, feet={room.player.transform.position}, pane={room.pane.activeInHierarchy}"))
+                    yield break;
                 Phase(pass, "inside");
 
                 yield return WaitFor(() => !room.pane.activeInHierarchy, 20f);
@@ -64,8 +65,9 @@ namespace Kvartal.School.FirePreview
             Application.Quit(0);
         }
 
-        static bool FlamesAndSmokeVisible(FireRoomPreview room) => room.window.particleCount > 0 &&
-            room.smoke.particleCount > 0 && room.ceiling.emission.rateOverTime.constant > room.floor.emission.rateOverTime.constant;
+        static bool FlamesAndSmokeVisible(FireRoomPreview room) => room.window.emission.rateOverTime.constant >= 25f &&
+            room.window.particleCount >= 5 && room.smoke.particleCount > 0 && room.ceiling.particleCount > 0 &&
+            room.ceiling.emission.rateOverTime.constant > room.floor.emission.rateOverTime.constant;
 
         static WaitUntil WaitFor(Func<bool> ready, float seconds)
         {

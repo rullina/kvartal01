@@ -59,4 +59,4 @@ done
 
 wait "$pid"
 grep -Fq "KV-FIRE-WIN64 PASS sha=$revision scene=FireRoom passes=2" "$log"
-grep '^KV-FIRE-WIN64' "$log"
+grep '^KV-FIRE-WIN64' "$log" | tr -d '\r'
