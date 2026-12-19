@@ -237,34 +237,50 @@ async function checkDevelopment(browser,errors){
  const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  page.on("pageerror",error=>errors.push(String(error)));
  try{
- const nav=page.locator("#workspace-nav");
- await page.goto(local("kvartal01-map.html")+"?nointro");
- await page.waitForSelector('body[data-ready="1"]');
- const development=page.locator("#development-view");
- await nav.getByRole("link",{name:"Схема разработки"}).click();
- await development.getByRole("heading",{name:"Схема разработки"}).waitFor();
- assert.equal(await nav.locator('[aria-current="page"]').textContent(),"Схема разработки");
- assert.equal(await page.locator("#atlas-view").isVisible(),false);
- await development.getByRole("button",{name:/Ждёт проверки в Unity/}).click();
- const tasks=development.locator("#dev-tasks .dev-task");
- assert((await tasks.count())>0);
- assert((await tasks.locator(".dev-state").allTextContents()).every(text=>text==="Ждёт проверки в Unity"));
- await development.getByRole("button",{name:/^Все ·/}).click();
- await development.getByRole("combobox",{name:"Направление"}).selectOption("hz");
- await development.getByRole("searchbox").fill("hz-m4");
- assert.equal(await tasks.count(),1);
- await tasks.first().click();
- await development.locator('#dev-centre [data-node-id="hz-m4"]').waitFor();
- assert.deepEqual(await development.locator("#dev-before .dev-block").evaluateAll(nodes=>nodes.map(n=>n.dataset.nodeId)),["hz-m2","hz-m3"]);
- assert.equal(await development.locator("#dev-arrows .dev-edge").count(),2);
- await development.locator('#dev-before [data-node-id="hz-m3"]').click();
- await development.locator('#dev-centre [data-node-id="hz-m3"]').waitFor();
- assert(await development.getByRole("heading",{name:"Что осталось"}).isVisible());
- await page.reload();
- await development.locator('#dev-centre [data-node-id="hz-m3"]').waitFor();
- await page.screenshot({path:path.join(out,"atlas-development.png")});
- await development.getByRole("link",{name:"Открыть на карте"}).click();
- await page.locator("#panel.open").getByRole("heading",{name:/М3 · Повреждения Нивы/}).waitFor();
+  const nav=page.locator("#workspace-nav");
+  await page.goto(local("kvartal01-map.html")+"?nointro");
+  await page.waitForSelector('body[data-ready="1"]');
+  const development=page.locator("#development-view");
+  await nav.getByRole("link",{name:"Схема разработки"}).click();
+  await development.getByRole("heading",{name:"Схема разработки"}).waitFor();
+  assert.equal(await nav.locator('[aria-current="page"]').textContent(),"Схема разработки");
+  assert.equal(await page.locator("#atlas-view").isVisible(),false);
+  const tasks=development.locator("#dev-blocks .dev-block");
+  const task=id=>development.locator(`#dev-blocks [data-node-id="${id}"]`);
+  const positions=()=>tasks.evaluateAll(cards=>Object.fromEntries(cards.map(card=>[card.dataset.nodeId,[card.offsetLeft,card.offsetTop]])));
+  const initial=await positions();
+  assert.equal(Object.keys(initial).length,7,"all current milestones are visible together");
+  for(const [left,right] of [["demo-f1","demo-f2"],["demo-f2","hz-m0"],["hz-m0","hz-m1"],["hz-m1","hz-m2"],["hz-m1","hz-m3"],["hz-m2","hz-m4"],["hz-m3","hz-m4"]]){
+   assert(initial[left][0]<initial[right][0],`${left} precedes ${right} on the graph`);
+   assert.equal(await development.locator(`.dev-edge[data-from="${left}"][data-to="${right}"]`).count(),1);
+  }
+  assert.equal(initial["hz-m2"][0],initial["hz-m3"][0],"parallel branches share a column");
+  assert.notEqual(initial["hz-m2"][1],initial["hz-m3"][1]);
+  await page.screenshot({path:path.join(out,"atlas-development.png")});
+  await development.getByRole("searchbox").fill("hz-m4");
+  assert.deepEqual(await development.locator(".dev-block:not(.filtered)").evaluateAll(cards=>cards.map(card=>card.dataset.nodeId)),["hz-m4"]);
+  assert.deepEqual(await positions(),initial,"search keeps the shape of the plan");
+  await development.getByRole("searchbox").clear();
+  const scope=development.getByRole("combobox",{name:"Что показать на схеме"});
+  await scope.selectOption(":all");
+  assert((await tasks.count())>Object.keys(initial).length,"the full project uses the same graph");
+  await development.getByRole("button",{name:/Ждёт проверки в Unity/}).click();
+  const illuminated=await development.locator(".dev-block:not(.filtered) .dev-state").allTextContents();
+  assert(illuminated.length&&illuminated.every(text=>text==="Ждёт проверки в Unity"));
+  await scope.selectOption("hz");
+  assert(await task("demo-f2").isVisible(),"direction view keeps its incoming task in context");
+  await task("hz-m3").focus();
+  await page.keyboard.press("Enter");
+  await development.getByRole("heading",{name:"Что осталось"}).waitFor();
+  assert.equal(await task("hz-m3").getAttribute("aria-current"),"true");
+  await page.keyboard.press("Escape");
+  assert.equal(await development.locator("#dev-details").isVisible(),false);
+  await task("hz-m3").click();
+  await development.getByRole("heading",{name:"Что осталось"}).waitFor();
+  await page.reload();
+  await development.getByRole("heading",{name:"Что осталось"}).waitFor();
+  await development.getByRole("link",{name:"Открыть на карте"}).click();
+  await page.locator("#panel.open").getByRole("heading",{name:/М3 · Повреждения Нивы/}).waitFor();
  }finally{await page.close()}
 }
 (async()=>{

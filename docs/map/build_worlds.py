@@ -123,6 +123,16 @@ def validate_map(data, repo, *, archived=False, frozen=False):
         seen.add(key)
     for left, right in zip(route, route[1:]):
         require(left in nodes[right].get('from', []), f'route: нет связи {left} → {right}')
+    milestones = data.get('developmentMilestones', [])
+    require(isinstance(milestones, list), 'developmentMilestones должен быть списком')
+    seen.clear()
+    for key in milestones:
+        require(isinstance(key, str) and key in nodes and key not in seen,
+                f'developmentMilestones: неверный узел {key!r}')
+        node = nodes[key]
+        require(not node.get('demo') and not families[node['fam']].get('demo'),
+                f'developmentMilestones: демонстрационный узел {key!r}')
+        seen.add(key)
     require(archived or any(n['st'] == 'next' for n in nodes.values()), 'нет узла со статусом next')
     return nodes
 
