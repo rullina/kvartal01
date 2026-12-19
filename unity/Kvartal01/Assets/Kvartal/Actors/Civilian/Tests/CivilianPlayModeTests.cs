@@ -11,7 +11,6 @@ using UnityEngine.TestTools.Utils;
 
 namespace Kvartal.Actors.Civilian.Tests
 {
-    [PrebuildSetup(typeof(CivilianAuthoring))]
     public sealed class CivilianPlayModeTests
     {
         const string PrefabPath = "Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab";
@@ -69,6 +68,8 @@ namespace Kvartal.Actors.Civilian.Tests
             yield return null;
             AssertState(first, Idle);
             AssertState(other, Idle);
+            AssertFacing(first);
+            AssertFacing(other);
             evidence.Capture("01-idle", first.Root, other.Root);
 
             var vertices = new List<Vector3>();
@@ -91,12 +92,11 @@ namespace Kvartal.Actors.Civilian.Tests
                 highestSole = Mathf.Max(highestSole, sole);
                 Assert.That(walker.Animator.transform.localPosition, Is.EqualTo(walker.ModelOrigin)
                     .Using(Vector3ComparerWithEqualsOperator.Instance), "The animated child drifted from its mount.");
+                Assert.That(Quaternion.Angle(walker.Animator.transform.localRotation, walker.ModelRotation),
+                    Is.LessThan(.1f), "The Animator rotated its mount.");
             }
             CheckSupport(first, "initial idle");
             CheckSupport(other, "initial idle");
-            Debug.Log($"I-21 sample idle scale={first.Animator.humanScale:F3} sole={lowest:F3} "
-                + $"pose={string.Join(", ", first.Pose().Select(point => point.ToString("F3")))} "
-                + $"materials={string.Join(", ", first.Skin.sharedMaterials.Select(material => material.name))}");
 
             // Stagger the start so a shared animation clock or a broadcast reset is observable.
             for (int frame = 0; frame < 12; frame++)
@@ -183,8 +183,13 @@ namespace Kvartal.Actors.Civilian.Tests
             Assert.That(other.Animator.GetCurrentAnimatorStateInfo(0).normalizedTime, Is.GreaterThan(otherPhase + .15f));
             Assert.That(Vector3.Distance(otherPosition, other.Root.position), Is.GreaterThan(.35f));
             AssertState(first, Idle);
+            AssertFacing(first);
             CheckSupport(first, "reset idle");
             evidence.Capture("05-reset", first.Root, other.Root);
+            other.Step(0f, -32f);
+            for (int frame = 0; frame < 15; frame++) yield return null;
+            AssertState(other, Idle);
+            CheckSupport(other, "other idle");
             Debug.Log(System.FormattableString.Invariant($"I-21 sole clearance: {lowest:F3} to {highestSole:F3} m ({lowestAt}); swings: {leftHigh:F3}, {rightHigh:F3} m"));
             Assert.That(lowest, Is.GreaterThanOrEqualTo(-.045f), "The sole penetrates the floor.");
             Assert.That(highestSole, Is.LessThanOrEqualTo(.060f), "Both soles lift off the floor.");
@@ -200,6 +205,14 @@ namespace Kvartal.Actors.Civilian.Tests
             Assert.That(walker.Right, Is.Not.Null);
             Assert.That(walker.Root.GetComponentInChildren<Collider>(), Is.Null);
             Assert.That(walker.Root.GetComponentInChildren<Rigidbody>(), Is.Null);
+            Assert.That(walker.Skin.sharedMaterials.Select(material => material.name),
+                Is.EquivalentTo(new[] { "m002_body", "m002_head", "m002_opacity" }));
+            foreach (var material in walker.Skin.sharedMaterials)
+            {
+                Assert.That(material.GetTexture("_BaseMap"), Is.Not.Null, material.name);
+                if (material.name != "m002_opacity")
+                    Assert.That(material.GetTexture("_BumpMap"), Is.Not.Null, material.name);
+            }
             Assert.That(animator.runtimeAnimatorController.animationClips.Select(clip => clip.name),
                 Is.EquivalentTo(new[] { IdleName, WalkName }));
             foreach (var clip in animator.runtimeAnimatorController.animationClips)
@@ -215,6 +228,16 @@ namespace Kvartal.Actors.Civilian.Tests
             Assert.That(walker.Animator.GetCurrentAnimatorStateInfo(0).shortNameHash, Is.EqualTo(hash));
         }
 
+        static void AssertFacing(Walker walker)
+        {
+            Vector3 leftToe = walker.Animator.GetBoneTransform(HumanBodyBones.LeftToes).position;
+            Vector3 rightToe = walker.Animator.GetBoneTransform(HumanBodyBones.RightToes).position;
+            Vector3 toes = leftToe - walker.Left.position + rightToe - walker.Right.position;
+            Vector3 forward = Vector3.ProjectOnPlane(toes, Vector3.up).normalized;
+            Assert.That(Vector3.Dot(forward, walker.Root.forward), Is.GreaterThan(.75f),
+                "The model must face the direction of travel.");
+        }
+
         sealed class Walker
         {
             readonly CivilianVisual visual;
@@ -223,6 +246,7 @@ namespace Kvartal.Actors.Civilian.Tests
             public readonly SkinnedMeshRenderer Skin;
             public readonly Transform Left, Right;
             public readonly Vector3 Spawn, ModelOrigin;
+            public readonly Quaternion ModelRotation;
 
             public Walker(GameObject prefab, Vector3 position)
             {
@@ -233,6 +257,7 @@ namespace Kvartal.Actors.Civilian.Tests
                 Animator = visual.GetComponentInChildren<Animator>();
                 Skin = visual.GetComponentInChildren<SkinnedMeshRenderer>();
                 ModelOrigin = Animator.transform.localPosition;
+                ModelRotation = Animator.transform.localRotation;
                 Left = Animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 Right = Animator.GetBoneTransform(HumanBodyBones.RightFoot);
             }

@@ -12,6 +12,7 @@
 - `actor.use_nav_map(map)`: актёр ходит по своей карте навигации (школа, `scripts/school/school_nav.gd`), иначе по карте мира. Пока так ходят только бойцы обороны школы.
 
 - В Unity [адаптер NavMeshActor и эталоны навигации](../unity/navigation.md) связывают команды полиции и толпы с NavMeshAgent. Проверка маршрутов в Unity на ПК остаётся открытой.
+- Для М2 / I-21 в rullina/kvartal01 собран взрослый `CivilianHumanoid` с моделью Rocketbox и двумя клипами U-30. [Подключение к NPC песочницы и PlayMode](../unity/civilian-humanoid.md)
 
 **Следующий шаг:** уточняет владелец направления.
 

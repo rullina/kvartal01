@@ -197,7 +197,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unity-civilian-playmode
-          path: test-results/civilian/
+          path: |
+            test-results/civilian/*.xml
+            test-results/civilian/*.png
           if-no-files-found: error
           retention-days: 7
 
@@ -361,7 +363,7 @@ jobs:
   release:
     name: Pre-release Win64
     needs: [plan, unity]
-    if: github.event.repository.private == true && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
+    if: github.event.repository.private == true && !inputs.civilian_playmode && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
     runs-on: ubuntu-24.04
     permissions:
       actions: read

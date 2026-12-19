@@ -2,6 +2,7 @@
 using System;
 using System.IO;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -52,7 +53,7 @@ namespace Kvartal.Actors.Civilian.Tests
 
             var light = new GameObject("Daylight").AddComponent<Light>();
             light.type = LightType.Directional;
-            light.intensity = 1.5f;
+            light.intensity = 1.3f;
             light.shadows = LightShadows.Soft;
             light.transform.rotation = Quaternion.Euler(42f, -28f, 0f);
             RenderSettings.ambientLight = new Color(.55f, .58f, .62f);
@@ -74,25 +75,20 @@ namespace Kvartal.Actors.Civilian.Tests
             camera.orthographic = true;
             camera.orthographicSize = Mathf.Max(1.45f, Vector3.Distance(first.position, other.position) * .40f);
 
-            var request = new RenderPipeline.StandardRequest { destination = target };
-            if (RenderPipeline.SupportsRenderRequest(camera, request))
-                RenderPipeline.SubmitRenderRequest(camera, request);
-            else
-            {
-                camera.targetTexture = target;
-                camera.Render();
-                camera.targetTexture = null;
-            }
-
             var active = RenderTexture.active;
+            bool asyncCompilation = ShaderUtil.allowAsyncCompilation;
             try
             {
+                ShaderUtil.allowAsyncCompilation = false;
+                var request = new RenderPipeline.StandardRequest { destination = target };
+                RenderPipeline.SubmitRenderRequest(camera, request);
                 RenderTexture.active = target;
                 pixels.ReadPixels(new Rect(0, 0, Width, Height), 0, 0, false);
                 File.WriteAllBytes(Path.Combine(directory, name + ".png"), pixels.EncodeToPNG());
             }
             finally
             {
+                ShaderUtil.allowAsyncCompilation = asyncCompilation;
                 RenderTexture.active = active;
             }
         }
