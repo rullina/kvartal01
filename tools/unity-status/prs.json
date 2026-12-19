@@ -1,5 +1,5 @@
 {
- "fetched": "2026-12-19T18:18Z",
+ "fetched": "2026-12-19T18:43Z",
  "prs": [
   {
    "number": 1,
@@ -708,7 +708,7 @@
   {
    "number": 114,
    "title": "unity: ПМ и баллистика для FPS-песочницы",
-   "state": "open",
+   "state": "closed",
    "draft": false,
    "merged": false,
    "head": "unity/sandbox-shooting"
@@ -748,9 +748,9 @@
   {
    "number": 126,
    "title": "unity: физическая реакция манекена и следы на коже и полу (I-12, I-13, I-14)",
-   "state": "open",
+   "state": "closed",
    "draft": false,
-   "merged": false,
+   "merged": true,
    "head": "unity/character-reaction-122"
   },
   {
