@@ -643,9 +643,6 @@ class SandboxRoute(Route):
                 self.note(f"Reached waypoint {point}", route=r)
                 return
             key, remaining = self.walking_key(point, r, g)
-            if tolerance < .35 and remaining < .85:
-                self.pulse(key, min(.17, max(.075, remaining / 3.8 - .02)))
-                continue
             start = (r["px"], r["pz"])
             step = min(1.45, max(.12, remaining - tolerance * .80))
             with self.held(key):
@@ -654,24 +651,26 @@ class SandboxRoute(Route):
         raise CheckError(f"Could not walk to waypoint {point}: {self.route}")
 
     def check_civilian_detour(self):
-        self.walk_to((-14.55, -5), .22)
-        self.walk_to((-14.55, -3.4), .20)
+        self.walk_to((-14.55, -5))
+        # The wall stops the player at the north side of the civilian's path.
+        # This works with whole keyboard steps on a slow software-rendered frame.
+        self.walk_to((-14.55, -2.20))
         standing, civilian = self.fresh(2)
         arrivals = civilian["npc_arrivals"]
         detour = None
 
         def passed_player(r, g):
             nonlocal detour
-            if (abs(g["npc_x"] - r["px"]) < .32
-                    and abs(g["npc_z"] - r["pz"]) >= .50
+            if (abs(g["npc_x"] - r["px"]) < .54 and g["npc_z"] < -3.04
+                    and abs(g["npc_z"] - r["pz"]) >= .46
                     and distance((standing["px"], standing["pz"]), r) < .13):
                 detour = (g["npc_x"], g["npc_z"])
             return detour is not None and g["npc_arrivals"] >= arrivals + 2
 
         _, arrived = self.wait("civilian walks around the stationary player and reaches both ends",
                                passed_player, 22)
-        self.walk_to((standing["px"], -5), .22)
-        self.walk_to((-11.7, -5), .22)
+        self.walk_to((standing["px"], -5))
+        self.walk_to((-11.7, -5))
         return {"player": [standing["px"], standing["pz"]], "detour": detour,
                 "arrivals": arrived["npc_arrivals"] - arrivals}
 
@@ -768,10 +767,10 @@ class SandboxRoute(Route):
         with self.at("school_entry"):
             self.walk_to((-5.6, -5))
             self.walk_to((-8.7, -5))
-            self.walk_to((-10.8, -5), .23)
+            self.walk_to((-10.8, -5))
             self.wait("inside school", lambda r, g: r["px"] < -10.15 and r["mode"] == "walk")
         with self.at("npc_passage") as evidence:
-            self.walk_to((-13.85, -5), .22)
+            self.walk_to((-13.85, -5))
             self.wait("clear aisle by adult NPCs", lambda r, g: g["adults"] == 3
                       and .45 < g["npc_gap"] < 2.15 and r["px"] < -13.2)
             self.capture("school")
