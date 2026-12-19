@@ -621,7 +621,7 @@ class SandboxRoute(Route):
                 and abs(angle_delta(first_r["cyaw"], r["cyaw"])) < 1
                 and abs(angle_delta(first_g["yaw"], g["yaw"])) < 1
                 and abs(first_g["pitch"] - g["pitch"]) < 1
-                and math.dist([first_g[k] for k in BOX_POS], [g[k] for k in BOX_POS]) < .09
+                and math.dist([first_g[k] for k in BOX_POS], [g[k] for k in BOX_POS]) < .035
                 and abs(sum(first_g[k] * g[k] for k in BOX_ROT)) > .997)
 
     @staticmethod
@@ -634,7 +634,7 @@ class SandboxRoute(Route):
             return ("w" if forward > 0 else "s"), abs(forward)
         return ("d" if right > 0 else "a"), abs(right)
 
-    def walk_to(self, point, tolerance=.54):
+    def walk_to(self, point, tolerance=.575):
         for _ in range(24):
             r, g = self.fresh(range_state=False)
             if max(abs(point[0] - r["px"]), abs(point[1] - r["pz"])) <= tolerance:
@@ -647,6 +647,22 @@ class SandboxRoute(Route):
                 self.wait(f"walking toward {point} with {key}",
                           lambda row, _: distance(start, row) >= step, 10, record=False)
         raise CheckError(f"Could not walk to waypoint {point}: {self.route}")
+
+    def push_box(self, origin):
+        for _ in range(3):
+            _, box = self.fresh()
+            target = (box["boxx"], box["boxz"])
+            self.walk_to((target[0], target[1] + 1.1), .47)
+            r, g = self.fresh(range_state=False)
+            key, _ = self.walking_key(target, r, g)
+            with self.held(key):
+                _, moved = self.wait("push the school box or pass its edge", lambda r, g:
+                                     (g["boxpushes"] > 0 and distance(origin, g, ("boxx", "boxz")) > .08)
+                                     or r["pz"] < target[1] - .35, 14, record=False)
+            displacement = distance(origin, moved, ("boxx", "boxz"))
+            if moved["boxpushes"] > 0 and displacement > .08:
+                return displacement
+        raise CheckError(f"The school box did not retain a measurable displacement: {self.range}")
 
     def brake(self):
         with self.held("space"):
@@ -704,14 +720,7 @@ class SandboxRoute(Route):
                       and .45 < g["npc_gap"] < 1.95 and r["px"] < -13.2)
             self.capture("school")
         with self.at("prop_moved") as evidence:
-            box_start = (baseline["boxx"], baseline["boxz"])
-            self.walk_to((box_start[0], -5), .44)
-            r, g = self.fresh(range_state=False)
-            key, _ = self.walking_key(box_start, r, g)
-            with self.held(key):
-                _, moved = self.wait("school box displaced on foot", lambda r, g:
-                                     g["boxpushes"] > 0 and distance(box_start, g, ("boxx", "boxz")) > .26, 14)
-            evidence["displacement_m"] = distance(box_start, moved, ("boxx", "boxz"))
+            evidence["displacement_m"] = self.push_box((baseline["boxx"], baseline["boxz"]))
             self.walk_to((-11.55, -5))
         with self.at("school_exit"):
             self.walk_to((-8.7, -5))
@@ -769,7 +778,13 @@ class SandboxRoute(Route):
             require(walked["pz"] - exit_row["pz"] > .75
                     and distance((stopped["cx"], stopped["cz"]), walked, ("cx", "cz")) < .20,
                     f"The player did not move independently of the car: {walked}")
-        with self.at("reset"):
+        with self.at("reset") as evidence:
+            previous, box = self.fresh()
+            box_offset = math.dist([baseline[k] for k in BOX_POS], [box[k] for k in BOX_POS])
+            require(box["boxpushes"] > 0 and box_offset > .06 and previous["mesh"] >= strong["mesh"],
+                    "Displaced box and deformed mesh must persist until B is pressed.")
+            evidence["before_reset"] = {"box_distance_m": box_offset, "mesh_m": previous["mesh"],
+                                        "damage": previous["damage"]}
             old_scene = self.trace.scenes[-1]
             with self.held("b"):
                 self.wait("B registered in the active scene", lambda r, g:

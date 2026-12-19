@@ -20,6 +20,10 @@ on:
         description: "Только сборка основного проекта, без EditMode и пилота 203"
         type: boolean
         default: false
+      m4:
+        description: "В быстрой сборке также пройти М4 через окно Wine"
+        type: boolean
+        default: false
       release:
         description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
         type: boolean
@@ -30,7 +34,7 @@ on:
         default: false
 
 concurrency:
-  group: unity-${{ inputs.branch || github.head_ref || github.ref_name }}
+  group: unity-${{ inputs.gameci && inputs.m4 && 'm4-' || '' }}${{ inputs.branch || github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -251,7 +255,7 @@ jobs:
           grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Установить Wine и Xvfb для проверки плеера
-        if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
+        if: steps.prepare.outputs.route_smoke == 'true' && (!inputs.gameci || inputs.m4)
         env:
           ROUTE_M4: ${{ steps.prepare.outputs.route_m4 }}
         run: |
@@ -263,7 +267,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
 
       - name: М4 · два прохода Win64 через окно Wine
-        if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && !inputs.gameci
+        if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && (!inputs.gameci || inputs.m4)
         timeout-minutes: 14
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
