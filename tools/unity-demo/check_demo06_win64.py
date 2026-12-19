@@ -680,7 +680,8 @@ class SandboxRoute(Route):
         def contacted():
             return contact_cursor is not None and len(self.trace.contacts) > contact_cursor
 
-        for _ in range(40):
+        max_pulses = 48
+        for attempt in range(max_pulses + 1):
             row, _ = self.fresh(range_state=False)
             if contacted():
                 return row
@@ -690,9 +691,11 @@ class SandboxRoute(Route):
             remaining = direction * (z - row["cz"])
             if remaining <= 0:
                 return row
+            if attempt == max_pulses:
+                break
             # Telemetry can arrive in bursts under software rendering. Release the
             # accelerator on a timer, then use telemetry to confirm the car stopped.
-            self.pulse(key, min(1.25, max(.65, remaining * .17)))
+            self.pulse(key, min(1.35, max(.75, remaining * .18)))
             parked = self.brake()
             self.note("Road positioning stop", route=parked)
             if contacted():
