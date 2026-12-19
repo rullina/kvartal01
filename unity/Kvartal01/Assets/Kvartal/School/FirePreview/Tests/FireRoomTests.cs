@@ -144,16 +144,22 @@ namespace Kvartal.School.FirePreview.Tests
                 preview.window.GetComponent<Renderer>().enabled = false;
                 var outsideWithoutWindowFlames = target.Capture(camera, request, outside, focus);
                 var insideAfter = target.Capture(camera, request, inside, focus);
+                smokeRenderer.enabled = false;
+                var insideWithoutSmoke = target.Capture(camera, request, inside, focus);
+                smokeRenderer.enabled = true;
                 foreach (var source in new[] { preview.floor, preview.wall, preview.ceiling })
                     source.GetComponent<Renderer>().enabled = false;
                 var insideWithoutRoomFlames = target.Capture(camera, request, inside, focus);
                 int outsideWarm = WarmChanges(outsideWithoutWindowFlames, outsideAfter);
                 int insideWarm = WarmChanges(insideWithoutRoomFlames, insideAfter);
                 int smokePixels = DarkenedPixels(outsideWithoutSmoke, outsideAfter);
-                Debug.Log($"KV-FIRE RENDER exteriorWarmPixels={outsideWarm} interiorWarmPixels={insideWarm} smokePixels={smokePixels}");
+                int insideSmokePixels = DarkenedPixels(insideWithoutSmoke, insideAfter);
+                Debug.Log($"KV-FIRE RENDER exteriorWarmPixels={outsideWarm} interiorWarmPixels={insideWarm} " +
+                    $"smokePixels={smokePixels} interiorSmokePixels={insideSmokePixels}");
                 Assert.That(outsideWarm, Is.GreaterThan(95), "Flames at the window from the courtyard");
                 Assert.That(insideWarm, Is.GreaterThan(95), "Fire against the wall and ceiling indoors");
                 Assert.That(smokePixels, Is.GreaterThan(30), "Smoke visible from the courtyard");
+                Assert.That(insideSmokePixels, Is.GreaterThan(30), "Smoke visible from inside the room");
 
                 preview.Restart();
                 var outsideReset = target.Capture(camera, request, outside, focus);
