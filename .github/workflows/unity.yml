@@ -28,6 +28,10 @@ on:
         description: "Приложить ZIP F1 к ручному прогону 06"
         type: boolean
         default: false
+      civilian_playmode:
+        description: "Только PlayMode I-21 в основном проекте"
+        type: boolean
+        default: false
 
 concurrency:
   group: unity-${{ inputs.branch || github.head_ref || github.ref_name }}
@@ -78,11 +82,14 @@ jobs:
         id: plan
         env:
           MAIN_ONLY: ${{ inputs.gameci }}
+          CIVILIAN: ${{ inputs.civilian_playmode }}
         run: |
           args=()
           if [ -f changed.txt ]; then args+=(--changed-file changed.txt); fi
           if [ "$MAIN_ONLY" = true ]; then
             if [ "${{ inputs.build }}" != true ]; then echo "::error::gameci=true требует build=true"; exit 1; fi
+            args+=(--main-only)
+          elif [ "$CIVILIAN" = true ]; then
             args+=(--main-only)
           fi
           python3 "$CI_DIR/check_repo.py" plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
@@ -150,7 +157,7 @@ jobs:
           persist-credentials: false
 
       - name: Импорт и EditMode через GameCI
-        if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci
+        if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci && !inputs.civilian_playmode
         id: tests
         uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env: *unity-credentials
@@ -171,8 +178,32 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: PlayMode I-21 через GameCI
+        if: steps.lic.outputs.run == 'true' && inputs.civilian_playmode && matrix.path == 'unity/Kvartal01'
+        id: civilian
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        env: *unity-credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: ${{ matrix.path }}
+          customImage: ${{ env.IMAGE }}
+          testMode: PlayMode
+          coverageEnabled: false
+          customParameters: -assemblyNames Kvartal.Actors.Civilian.PlayMode -force-glcore -kvCivilianCapture ../../test-results/civilian
+          githubToken: ''
+          artifactsPath: test-results/civilian
+
+      - name: Результаты и кадры I-21
+        if: always() && (steps.civilian.outcome == 'success' || steps.civilian.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-civilian-playmode
+          path: test-results/civilian/
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Подготовить метод GameCI
-        if: steps.lic.outputs.run == 'true'
+        if: steps.lic.outputs.run == 'true' && !inputs.civilian_playmode
         id: prepare
         env:
           BUILD: ${{ matrix.build && (github.event_name != 'workflow_dispatch' || inputs.build) }}
