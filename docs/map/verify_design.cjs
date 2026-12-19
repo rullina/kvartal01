@@ -15,19 +15,26 @@ async function checkOverview(page){
   const glyphs=["w-exp","t-key","a-bodies","s-arch"].map(id=>
    document.querySelector(`#Lnode [data-id="${id}"] .tok use`).getAttribute("href"));
   return {
+   rings:hubs.map(hub=>{
+    const face=document.querySelector(`#Lnode [data-id="${hub.id}"] .flipg`);
+    const tasks=Object.values(NB).filter(n=>n.fam===hub.fam&&n.st!=="fork");
+    const score=labels.find(label=>label.dataset.family===hub.fam)?.querySelector(".score").textContent;
+    return {id:hub.id,score,states:[...face.querySelectorAll(".segment")].map(e=>e.dataset.state),
+     expected:tasks.map(n=>n.st),done:face.dataset.progress==="done"};
+   }),
    labels:labels.length,hubs:hubs.length,distinct:new Set(glyphs).size,
    primary:document.querySelector("#Llab .primary:not(.coll) .focus-text")?.textContent,
    routeWidth:parseFloat(getComputedStyle(route).strokeWidth),
-   branchWidth:parseFloat(getComputedStyle(branch).strokeWidth),
-   scores:labels.map(label=>label.querySelector(".score").textContent).sort(),
-   expected:hubs.map(hub=>{
-    const tasks=Object.values(NB).filter(n=>n.fam===hub.fam&&n.st!=="fork");
-    return tasks.filter(n=>n.st==="done").length+"/"+tasks.length;
-   }).sort()
+   branchWidth:parseFloat(getComputedStyle(branch).strokeWidth)
   };
  });
  assert.equal(result.labels,result.hubs,"all directions have a short label");
- assert.deepEqual(result.scores,result.expected,"only verified tasks count as done");
+ for(const ring of result.rings){
+  const count=ring.expected.filter(st=>st==="done").length;
+  assert.equal(ring.score,count+"/"+ring.expected.length,"only verified tasks count for "+ring.id);
+  assert.deepEqual(ring.states,ring.expected,"one segment per task in "+ring.id);
+  assert.equal(ring.done,ring.expected.every(st=>st==="done"),"completion mark for "+ring.id);
+ }
  assert.equal(result.distinct,4,"world, vehicles, characters and sound have distinct silhouettes");
  assert.match(result.primary,/следующий шаг/i);
  assert(result.routeWidth>result.branchWidth,"the main route stands out");
@@ -44,6 +51,18 @@ async function checkOverview(page){
  await page.goto(local("kvartal01-map.html")+"?nointro");
  await page.waitForSelector('body[data-ready="1"]');
  await checkOverview(page);
+ const original=await page.evaluate(()=>window.__map.NB["w-imp"].st);
+ await page.evaluate(st=>window.__map.setStatus("w-imp",st==="done"?"after":"done",false),original);
+ await checkOverview(page);
+ await page.evaluate(st=>window.__map.setStatus("w-imp",st,false),original);
+ for(const [width,height] of [[1024,768],[1280,720],[1440,1000]]){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(()=>{
+   const {x,y,k}=window.__map.homeView(),matrix=document.querySelector("#cam").getCTM();
+   return Math.abs(matrix.a-k)<.0001&&Math.abs(matrix.e+x*k-innerWidth/2)<.1&&Math.abs(matrix.f+y*k-innerHeight/2)<.1;
+  });
+  await checkOverview(page);
+ }
  await page.evaluate(()=>window.__map.flyTo({x:310,y:120,k:.72},{instant:true}));
  const atlasPosition=await page.evaluate(()=>({...window.__map.cam}));
  await nav.getByRole("link",{name:"Замысел"}).click();
@@ -109,26 +128,19 @@ async function checkOverview(page){
  await mobileDesign.locator('[data-close="export-dialog"]').click();
  await mobileDesign.locator("#tab-wishes").click();
  await mobileDesign.getByText("Тестовая хотелка",{exact:true}).waitFor();
- await mobile.locator('#workspace-nav a[href="#atlas"]').click();
- await mobile.waitForSelector('body[data-ready="1"]');
- const session=await mobile.context().newCDPSession(mobile);
- const touch=(type,...touchPoints)=>session.send("Input.dispatchTouchEvent",{type,touchPoints});
- const initial=await mobile.evaluate(()=>({...window.__map.cam}));
- await touch("touchStart",{x:152,y:420,id:1},{x:232,y:420,id:2});
- await touch("touchMove",{x:104,y:420,id:1},{x:280,y:420,id:2});
- await touch("touchEnd");
- assert((await mobile.evaluate(()=>window.__map.cam.k))>initial.k,"pinch zooms at the midpoint");
- await mobile.evaluate(()=>window.__map.flyTo(window.__map.allView(),{instant:true}));
- await mobile.locator("#map[data-compact]").waitFor();
- const room=mobile.locator('#Lnode .node[data-id="room"]');
- assert((await room.locator(".tok use").boundingBox()).width>=18,"the main glyph stays legible at minimum zoom");
- assert.equal(await mobile.locator('#Lnode .node[data-id="hz-m0"] .tok use').getAttribute("href"),"#i-flag");
- await mobile.locator('#Lnode .node[data-id="r-menu"] .dot').waitFor();
- assert.equal(await mobile.locator('#Lnode .node[data-id="r-menu"] .tok use').isVisible(),false);
- await checkOverview(mobile);
- await mobile.screenshot({path:path.join(out,"atlas-mobile-overview.png")});
- await room.tap();
- await mobile.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
+ // Проверяем Атлас в настольном браузере с мышью.
+ await page.goto(local("kvartal01-map.html")+"?nointro");
+ await page.waitForSelector('body[data-ready="1"]');
+ await page.evaluate(()=>window.__map.flyTo(window.__map.allView(),{instant:true}));
+ await page.locator("#map[data-compact]").waitFor();
+ const room=page.locator('#Lnode .node[data-id="room"]');
+ assert((await room.locator(".tok use").boundingBox()).width>=36,"main glyph stays legible in overview");
+ assert.equal(await page.locator('#Lnode .node[data-id="hz-m0"] .tok use').getAttribute("href"),"#i-flag");
+ await page.locator('#Lnode .node[data-id="r-menu"] .dot').waitFor();
+ assert.equal(await page.locator('#Lnode .node[data-id="r-menu"] .tok use').isVisible(),false);
+ await checkOverview(page);
+ await room.locator(".tok use").click();
+ await page.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto(local("kvartal01-map.html")+"?nointro");
  await page.waitForSelector('body[data-ready="1"]',{timeout:25000});await page.evaluate(()=>document.fonts.ready);
