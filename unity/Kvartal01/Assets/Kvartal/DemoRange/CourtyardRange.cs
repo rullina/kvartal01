@@ -62,11 +62,28 @@ namespace Kvartal.DemoRange
             var simulation = session.BindGameplay(view, feet, D2Encounter.BulletMask, health);
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
+            SpawnPhysicsParticipants();
 
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
             pilot.Exited += encounter.AfterExit;
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
+        }
+
+        void SpawnPhysicsParticipants()
+        {
+            Transform markers = yard.Find("Школа/Тестовые персонажи");
+            if (!markers) return;
+            var template = Resources.Load<GameObject>("D2Officer");
+            if (!template) throw new InvalidOperationException("Missing the physics participant rig.");
+            foreach (Transform marker in markers)
+            {
+                var participant = Instantiate(template, marker.position, marker.rotation, markers.parent).GetComponent<SwatActor>();
+                participant.name = marker.name;
+                participant.Initialize();
+                participant.AlertOnSight = false;
+                participant.Rig.Rifle.gameObject.SetActive(false);
+            }
         }
 
         void FixedUpdate()

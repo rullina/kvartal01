@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Kvartal.Contracts;
 using Kvartal.Vehicles.Drive;
+using Kvartal.Vehicles.Niva;
 using Kvartal.Vehicles.Niva.UnityAdapters;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -19,10 +21,12 @@ namespace Kvartal.Vehicles.Pilot
         static readonly string[] WheelNames = { "WheelFL", "WheelRL", "WheelFR", "WheelRR" };
 
         [SerializeField] Transform model;
+        [SerializeField] UnityNivaDamageBehaviour damage;
 
         readonly Transform[] wheels = new Transform[4];
         readonly Vector3[] hubs = new Vector3[4];
         readonly Quaternion[] wheelRest = new Quaternion[4];
+        readonly List<Mesh> damagedMeshes = new List<Mesh>();
         Chassis chassis;
         Rigidbody body;
         Pivot steering, tachometer, speedometer;
@@ -38,6 +42,7 @@ namespace Kvartal.Vehicles.Pilot
         internal Vector3 DoorPosition(float side) => transform.TransformPoint(new Vector3(.95f * side, .85f, .05f));
 
         public void SetModel(Transform importedModel) => model = importedModel;
+        public void EnableDamage() => damage = gameObject.AddComponent<UnityNivaDamageBehaviour>();
 
         void Awake()
         {
@@ -64,6 +69,90 @@ namespace Kvartal.Vehicles.Pilot
             steering = new Pivot(Part("SteeringWheel"), transform, new Vector3(0f, -.573f, .819f));
             tachometer = new Pivot(Part("GaugeNeedle1"), transform, new Vector3(0f, -.342f, .940f));
             speedometer = new Pivot(Part("GaugeNeedle2"), transform, new Vector3(0f, -.342f, .940f));
+            if (damage) BindDamage(nodes);
+        }
+
+        void BindDamage(Transform[] nodes)
+        {
+            var parts = new Dictionary<string, Transform>(StringComparer.Ordinal);
+            foreach (Transform node in nodes) parts.TryAdd(node.name, node);
+            damage.shellTransform = transform;
+            damage.chassisBody = body;
+
+            var rig = UnityNivaRigHelper.AutoBindFromMap(parts, damage.ShellGlobal, WritableSurface);
+            foreach (PanelSetup panel in rig.Panels)
+            {
+                if (panel.Name.EndsWith("Bumper", StringComparison.Ordinal)) continue;
+                var part = parts[panel.Name];
+                Mesh mesh = part.GetComponent<MeshFilter>().sharedMesh;
+                Material[] materials = part.GetComponent<MeshRenderer>().sharedMaterials;
+                PanelSurface surface = panel.Surfaces[0];
+                // glTFast stores several material slots in one mesh. Deform its metal
+                // vertices while keeping glass and the interior on the original shape.
+                var weights = new float[mesh.vertexCount];
+                Xf toShell = damage.ShellGlobal.AffineInverse() * panel.Part.GlobalTransform;
+                for (int submesh = 0; submesh < mesh.subMeshCount; ++submesh)
+                {
+                    Material material = materials[submesh];
+                    if (!material) continue;
+                    bool shell = material.name == "niva_bodyshell";
+                    bool nose = panel.Name == "ShellFrame" &&
+                        (material.name == "niva_accessories" || material.name == "niva_chassis");
+                    if (!shell && !nose) continue;
+                    foreach (int vertex in mesh.GetIndices(submesh))
+                    {
+                        float z = toShell.Xform(surface.Rest[vertex]).Z;
+                        float weight = shell ? 1f : Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(
+                            (float)NivaDamage.FrontDentFullZ, (float)NivaDamage.FrontDentEndZ, z));
+                        weights[vertex] = Mathf.Max(weights[vertex], weight);
+                    }
+                }
+                surface.FrontWeights = weights;
+            }
+            if (rig.Panels.Count != NivaDamage.DeformableNames.Length)
+                throw new InvalidOperationException("Niva GLB: отсутствуют доступные для деформации панели.");
+
+            damage.Bind(rig);
+            damage.OnDebrisSpawned += (partName, debris) =>
+            {
+                if (!parts.TryGetValue(partName, out Transform part) ||
+                    !part.TryGetComponent(out MeshFilter filter) ||
+                    !part.TryGetComponent(out MeshRenderer renderer)) return;
+                debris.AddComponent<MeshFilter>().sharedMesh = filter.sharedMesh;
+                debris.AddComponent<MeshRenderer>().sharedMaterials = renderer.sharedMaterials;
+            };
+        }
+
+        (int Index, string MaterialName, Mesh Mesh)[] WritableSurface(string name, Transform part)
+        {
+            if (!part.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable)
+                throw new InvalidOperationException($"Niva GLB: нет читаемой сетки панели {name}.");
+            Mesh mesh = filter.mesh;
+            mesh.MarkDynamic();
+            damagedMeshes.Add(mesh);
+            return new[] { (0, "niva_bodyshell", mesh) };
+        }
+
+        void OnCollisionEnter(Collision collision)
+        {
+            if (!damage || damage.Damage == null || collision.contactCount == 0) return;
+            Vector3 impulse = collision.impulse;
+            if (impulse.magnitude < body.mass * NivaDamage.DentStart) return;
+            Vector3 direction = impulse.normalized;
+            ContactPoint impact = collision.GetContact(0);
+            for (int i = 1; i < collision.contactCount; ++i)
+            {
+                ContactPoint contact = collision.GetContact(i);
+                if (Vector3.Dot(contact.normal, direction) > Vector3.Dot(impact.normal, direction))
+                    impact = contact;
+            }
+            float sliding = Vector3.ProjectOnPlane(collision.relativeVelocity, impact.normal).magnitude;
+            damage.ApplyImpactUnity(impact.point, impact.normal, impulse.magnitude, sliding);
+        }
+
+        void OnDestroy()
+        {
+            foreach (Mesh mesh in damagedMeshes) Destroy(mesh);
         }
 
         public void SetDriver(bool seated)
