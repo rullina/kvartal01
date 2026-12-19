@@ -1,93 +1,71 @@
-name: Courtyard · Win64
+name: NavigationPassage · Win64 verification
+
 on:
   workflow_dispatch:
-  push:
-    branches: ['unity/visual-demo-*']
-    paths:
-      - 'unity/Kvartal01/Assets/Kvartal/VisualDemo/**'
-      - '.github/workflows/visual-demo.yml'
+    inputs:
+      source:
+        description: Full commit SHA of the navigation source
+        required: true
+        type: string
 
 permissions:
   contents: read
 
-concurrency:
-  group: courtyard-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 35
+    env:
+      NAV_SOURCE: ${ inputs.source }}
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${ inputs.source }}
           persist-credentials: false
-          sparse-checkout: unity
+          lfs: true
+      - name: Verify exact source revision
+        run: |
+          [[ "$NAV_SOURCE" =~ ^[0-9a-f]{40}$ ]]
+          test "$(git rev-parse HEAD)" = "$NAV_SOURCE"
       - uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+          UNITY_EMAIL: ${ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
         with:
           cliVersion: v0.1.83
           projectPath: unity/Kvartal01
           targetPlatform: StandaloneWindows64
-          customImage: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
-          buildMethod: Kvartal.VisualDemo.Editor.DemoBuild.Win64
+          customImage: ${ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+          buildMethod: Kvartal.Actors.Navigation.Sandbox.Editor.NavigationPassageBuilder.BuildWin64
+          customParameters: -kvNavigationSource ${ inputs.source }}
           versioning: None
           allowDirtyBuild: true
-      - name: Проверить файлы плеера
+      - name: Run both navigation routes in the Win64 player
+        timeout-minutes: 10
+        shell: bash
+        env:
+          WINEPREFIX: ${ runner.temp }}/navigation-passage-wine
+          WINEDLLOVERRIDES: mscoree,mshtml=
+          WINEDEBUG: -all
+          LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
-          cd unity/Kvartal01/Build/VisualDemo
-          test -s Courtyard.exe
-          test -s UnityPlayer.dll
-          test -s Courtyard_Data/globalgamemanagers
-      - name: Передать плеер на Windows
-        if: github.event.repository.private == true
-        uses: actions/upload-artifact@v4
-        with:
-          name: Courtyard-Win64-${{ github.sha }}
-          path: |
-            unity/Kvartal01/Build/VisualDemo/
-            !unity/Kvartal01/Build/VisualDemo/*_BurstDebugInformation_DoNotShip*/
-          if-no-files-found: error
-          retention-days: 14
-
-  capture:
-    needs: build
-    if: github.event.repository.private == true
-    runs-on: windows-2022
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: Courtyard-Win64-${{ github.sha }}
-      - name: Снять два ракурса в плеере Unity
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Path Captures -Force
-          "${{ github.sha }}" | Set-Content Captures/commit.txt
-          $log = Join-Path $pwd 'Captures/player.log'
-          $argsForPlayer = "-force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -kvVisualCapture -logFile `"$log`""
-          $p = Start-Process .\Courtyard.exe -ArgumentList $argsForPlayer -PassThru
-          if (!$p.WaitForExit(240000)) {
-            $p.Kill()
-            throw "Courtyard timeout"
-          }
-          Get-Content $log
-          if ($p.ExitCode -ne 0 -or !(Select-String -Path $log -SimpleMatch 'KV-VISUAL PASS 4/4')) {
-            throw "Capture failed ($($p.ExitCode))"
-          }
-          foreach ($pose in 'medium','close') {
-            $a = Get-FileHash "Captures/$pose-before.png"
-            $b = Get-FileHash "Captures/$pose-after.png"
-            if ($a.Hash -eq $b.Hash) { throw "Identical shots for $pose" }
-          }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: Courtyard-frames-${{ github.sha }}
-          path: Captures/
-          if-no-files-found: error
-          retention-days: 14
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
+          report="$RUNNER_TEMP/navigation-passage"
+          mkdir -p "$report"
+          win_report="Z:${report//\//\\}"
+          cd unity/Kvartal01/Build/NavigationPassage
+          test -s NavigationPassage.exe
+          test -s NavigationPassage_Data/Managed/Kvartal.Actors.Navigation.Sandbox.dll
+          result=0
+          timeout 180s xvfb-run -a -s '-screen 0 1024x768x24' \
+            wine ./NavigationPassage.exe -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio \
+            -logFile "$win_report\\player.log" -kvNavigationCheck -kvNavigationRevision "$NAV_SOURCE" || result=$?
+          if [ "$result" -ne 0 ]; then
+            if [ -f "$report/player.log" ]; then tail -n 90 "$report/player.log" >&2; fi
+            exit "$result"
+          fi
+          grep '^KV-NAV-SANDBOX' "$report/player.log" | tr -d '\r' | tee "$report/proof.log"
+          grep -Fx "KV-NAV-SANDBOX PASS sha=$NAV_SOURCE scene=NavigationPassage agents=2 routes=2" "$report/proof.log" >> "$GITHUB_STEP_SUMMARY"
