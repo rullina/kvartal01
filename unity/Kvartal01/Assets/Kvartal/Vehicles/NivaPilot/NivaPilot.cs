@@ -15,9 +15,10 @@ namespace Kvartal.Vehicles.Pilot
         const float ExitSpeed = .15f;
         const float ViewFov = 62f; // При 16:9 это 94° по горизонтали.
         const float CabinPitch = 12f;
+        const float CabinYawLimit = 135f;
         const float ExitViewSeconds = .22f;
         const float ExitViewRadius = .08f; // Запас вокруг ближней плоскости камеры.
-        static readonly Vector3 DriverEye = new Vector3(-.411f, 1.215f, -.065f);
+        static readonly Vector3 DriverEye = new Vector3(-.411f, 1.28f, -.065f);
         static readonly Vector3 ChaseOffset = new Vector3(2.8f, 2.2f, -4.8f);
         static readonly int ExitMask = CollisionLayers.ToUnityMask(LayerMasks.PlayerMove);
 
@@ -195,7 +196,8 @@ namespace Kvartal.Vehicles.Pilot
                     yaw = pitch = 0f;
                     if (courtyard) Debug.Log($"KV-PLAYABLE CAMERA {(CabinView ? "cabin" : "exterior")}");
                 }
-                yaw = Mathf.Clamp(yaw + input.Look.x, -55f, 55f);
+                yaw += input.Look.x;
+                yaw = CabinView ? Mathf.Clamp(yaw, -CabinYawLimit, CabinYawLimit) : Mathf.Repeat(yaw, 360f);
                 pitch = Mathf.Clamp(pitch - input.Look.y, -23f, 28f);
                 car.SetControls(input.Move, input.Brake);
                 return;
