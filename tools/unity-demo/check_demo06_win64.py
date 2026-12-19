@@ -756,15 +756,12 @@ class SandboxRoute(Route):
 
         for state, label in ((1, "cracked"), (2, "laminated")):
             cursor = len(self.trace.contacts)
-            with self.held("s"):
-                self.wait("clear reverse run-up for the next front contact", lambda r, g:
-                          r["cz"] < -25.5 or len(self.trace.contacts) > cursor, 24)
-            staged = self.brake()
-            require(len(self.trace.contacts) == cursor and -31 < staged["cz"] < -25.5
+            staged = self.position_car(-26.4, "s", state - 1)
+            require(len(self.trace.contacts) == cursor and -30 < staged["cz"] <= -26.4
                     and abs(staged["cx"]) < 1.2, f"Could not stage the front contact: {staged}")
             with self.held("w"):
                 self.wait("front contact while driving through the courtyard",
-                          lambda r, g: len(self.trace.contacts) > cursor, 24, record=False)
+                          lambda r, g: len(self.trace.contacts) > cursor, 38, record=False)
             hit = self.trace.contacts[cursor]
             require(abs(hit["z"] - 12.20) < .5 and hit["count"] == state and hit["glass"] > 0,
                     f"Expected a front contact that changes the glazing: {hit}")
