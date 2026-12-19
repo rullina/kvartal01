@@ -1,11 +1,14 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
+using System.Reflection;
 using Kvartal.Contracts;
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoPistol;
 using Kvartal.DemoPistol.Editor;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -18,15 +21,48 @@ namespace Kvartal.DemoReactions.Tests
     // including its own FixedUpdate, with no second simulator or synthetic BulletHit.
     public sealed class D2RangeTests
     {
+        const string Prefix = "Kvartal.D2.RangeTest.";
+        const string TestScenePath = "Assets/Kvartal/DemoPistol/Generated/D2RangeTest.unity";
+
         [UnityTest]
         public IEnumerator TwoExitsThroughD1Session()
         {
             for (int i = 0; i < SceneManager.sceneCount; ++i)
-                if (SceneManager.GetSceneAt(i).isDirty) Assert.Ignore("Save open scenes before testing D2.");
+                if (SceneManager.GetSceneAt(i).isDirty)
+                {
+                    if (Application.isBatchMode) Assert.Fail("Batch must start with clean scenes before testing D2.");
+                    Assert.Ignore("Save open scenes before testing D2.");
+                }
+            SessionState.SetString(Prefix + "OriginalStartScene",
+                AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene) ?? "");
+            SessionState.SetBool(Prefix + "OwnOverride", true);
+
             D1BenchMenu.PrepareAcceptanceScene();
-            // Keep the generated camera, plate, pipeline and session. Only this test owns the input.
-            var bench = Object.FindFirstObjectByType<D1Bench>();
-            bench.enabled = false;
+            string acceptancePath = AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene);
+            D1BenchMenu.RestoreAcceptanceStartScene();
+            Assert.IsNotEmpty(acceptancePath, "D1 acceptance scene path is empty.");
+
+            Scene active = SceneManager.GetActiveScene();
+            Scene staging = EditorSceneManager.OpenScene(acceptancePath, OpenSceneMode.Additive);
+            try
+            {
+                // Keep the generated camera, plate, pipeline and session. Only this test owns the input.
+                var bench = staging.GetRootGameObjects()
+                    .SelectMany(r => r.GetComponentsInChildren<D1Bench>(true))
+                    .Single();
+                bench.enabled = false;
+                Assert.IsTrue(EditorSceneManager.SaveScene(staging, TestScenePath));
+            }
+            finally
+            {
+                if (staging.IsValid() && staging.isLoaded) EditorSceneManager.CloseScene(staging, true);
+                if (active.IsValid() && active.isLoaded) SceneManager.SetActiveScene(active);
+            }
+
+            var d2Scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(TestScenePath);
+            Assert.IsNotNull(d2Scene);
+            EditorSceneManager.playModeStartScene = d2Scene;
+
             yield return new EnterPlayMode();
             yield return Exercise();
             yield return new ExitPlayMode();
@@ -36,8 +72,16 @@ namespace Kvartal.DemoReactions.Tests
         public IEnumerator RestoreRange()
         {
             if (Application.isPlaying) yield return new ExitPlayMode();
-            var bench = Object.FindFirstObjectByType<D1Bench>();
-            if (bench) bench.enabled = true;
+            D1BenchMenu.RestoreAcceptanceStartScene();
+            if (SessionState.GetBool(Prefix + "OwnOverride", false))
+            {
+                string prior = SessionState.GetString(Prefix + "OriginalStartScene", "");
+                EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(prior) ? null :
+                    AssetDatabase.LoadAssetAtPath<SceneAsset>(prior);
+                AssetDatabase.DeleteAsset(TestScenePath);
+                SessionState.EraseBool(Prefix + "OwnOverride");
+                SessionState.EraseString(Prefix + "OriginalStartScene");
+            }
         }
 
         static IEnumerator Exercise()
@@ -46,7 +90,8 @@ namespace Kvartal.DemoReactions.Tests
             Assert.IsFalse(bench.enabled);
             var camera = bench.rangeCamera;
             var session = bench.session;
-            session.Bind(camera, bench.observer, D2Encounter.BulletMask);
+            var health = new PlayerHealth { Position = UnityAxes.ToCore(bench.observer.position) };
+            session.BindGameplay(camera, bench.observer, D2Encounter.BulletMask, health);
             var view = session.GetComponent<D1View>();
             var yard = new GameObject("D2 test yard").transform;
             Transform Marker(string name, Vector3 position, float yaw)
@@ -92,6 +137,7 @@ namespace Kvartal.DemoReactions.Tests
             var folder = Path.Combine(Application.isBatchMode ? Application.temporaryCachePath :
                 Path.GetFullPath(Path.Combine(Application.dataPath, "../BenchOut")), "D2-" + System.Guid.NewGuid().ToString("N"));
             Mouse mouse = null;
+            MethodInfo selectDevices = null;
             try
             {
                 session.HitLanded += Landed;
@@ -99,6 +145,9 @@ namespace Kvartal.DemoReactions.Tests
                 Time.captureDeltaTime = 1f / 30;
                 InputSystem.settings = settings;
                 mouse = InputSystem.AddDevice<Mouse>();
+                selectDevices = typeof(D1Session).GetMethod("SelectFixtureDevices", BindingFlags.NonPublic | BindingFlags.Instance);
+                Assert.IsNotNull(selectDevices, "D1Session.SelectFixtureDevices missing.");
+                selectDevices.Invoke(session, new object[] { mouse, null });
 
                 void Tick(bool press = false)
                 {
@@ -168,6 +217,7 @@ namespace Kvartal.DemoReactions.Tests
                 for (int pass = 1; pass <= 2; pass++)
                 {
                     bench.observer.position = new Vector3(5.15f, 1.6f, 4);
+                    health.Position = UnityAxes.ToCore(bench.observer.position);
                     camera.transform.LookAt(pane.Center);
                     yield return WaitFrames(18);
                     Frame(pass + "-pane");
@@ -185,6 +235,7 @@ namespace Kvartal.DemoReactions.Tests
                     Assert.Zero(pane.ActiveShards);
 
                     bench.observer.position = new Vector3(6.78f, 1.50f, 6.45f);
+                    health.Position = UnityAxes.ToCore(bench.observer.position);
                     encounter.AfterExit();
                     encounter.AfterExit();
                     Assert.AreEqual(before + 1, GameEvents.Bus.SubscriberCount<ShotFired>());
@@ -213,6 +264,7 @@ namespace Kvartal.DemoReactions.Tests
                         camera.transform.LookAt(chest.position);
                         if (i == 0) Frame(pass + "-moving", pass == 1);
                         int previousHits = session.HitLandedCount;
+                        double previousHp = actor.Hp;
                         yield return Fire(chest.position);
                         Assert.AreEqual(previousHits + 1, session.HitLandedCount);
                         Assert.IsInstanceOf<SwatSegment>(last.Collider.Target);
@@ -220,8 +272,17 @@ namespace Kvartal.DemoReactions.Tests
                         Assert.AreSame(collider.GetComponent<SwatSegment>(), last.Collider.Target);
                         Assert.AreEqual(9, collider.gameObject.layer);
                         Assert.Less(Vector3.Dot(UnityAxes.ToUnity(last.Normal), camera.transform.forward), 0);
-                        Assert.AreEqual(0, last.Damage);
-                        Assert.AreEqual(300, actor.Hp);
+                        Assert.AreEqual(D1Loop.TargetDamage, last.Damage);
+                        double zoneScale = last.Zone switch
+                        {
+                            "torso" => 0.75,
+                            "arm" => 0.45,
+                            "leg" => 0.6,
+                            "head" => 4.0,
+                            _ => 1.0
+                        };
+                        Assert.AreEqual(System.Math.Max(0.0, previousHp - last.Damage * zoneScale), actor.Hp, 1e-6);
+                        Assert.IsTrue(actor.IsAlive);
                         Assert.AreEqual(i + 1, body.HitCount);
                         Assert.AreEqual((pass - 1) * 3 + i + 1, impacts);
                         Assert.AreEqual(body.HitCount, body.MarkCount);
@@ -276,6 +337,7 @@ namespace Kvartal.DemoReactions.Tests
             finally
             {
                 session.HitLanded -= Landed;
+                selectDevices?.Invoke(session, new object[] { null, null });
                 if (mouse != null && mouse.added) InputSystem.RemoveDevice(mouse);
                 InputSystem.settings = previous;
                 Object.Destroy(settings);

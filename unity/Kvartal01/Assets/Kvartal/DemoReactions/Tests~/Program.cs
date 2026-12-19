@@ -54,7 +54,7 @@ sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
         d1.Simulation.SurfaceImpact += (_, __) => surface++;
         d1.Simulation.HitLanded += h => {
             events++;
-            Check(h.IsTarget && !h.Killed && h.Zone == "torso" && h.Damage == 0, "D1 notification follows target");
+            Check(h.IsTarget && !h.Killed && h.Zone == "torso" && h.Damage == D1Loop.TargetDamage, "D1 notification follows target");
         };
         void Frames(int n, bool press = false)
         {
@@ -76,7 +76,7 @@ sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
             Check(d1.Shots == 1 && d1.Simulation.Shots.Count == 0 && events == 0 && hits == 0, "miss, pass " + pass);
             collide = true;
             Frames(30, true);
-            Check(d1.Shots == 2 && hits == 1 && events == 1 && surface == 0 && unit.Hp == 300, "one hit without damage or duplicate effect");
+            Check(d1.Shots == 2 && hits == 1 && events == 1 && surface == 0 && Math.Abs(unit.Hp - 281.25) < 1e-6, "one hit with torso damage and no duplicate effect");
             Check(!unit.Alert && !unit.Aiming, "idle");
             unit.AlertAt(Vec3.Right);
             unit.AlertAt(Vec3.Up);
@@ -100,7 +100,7 @@ sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
             for (int i = 0; i < 60; i++) { Step(true); if (unit.TryRound(true, true)) shots++; }
             Check(shots == 3, "one burst after recovery");
             unit.Damage(20, "torso"); unit.Damage(20, "arm"); unit.Damage(20, "leg");
-            Check(unit.Hp == 264, "zone weights");
+            Check(Math.Abs(unit.Hp - 245.25) < 1e-6, "zone weights");
             Check(unit.Damage(66, "head") && !unit.Damage(10, "torso") && !unit.Alive, "one terminal transition");
         }
         Console.WriteLine("D2 HOST PASS checks=" + checks + " (scripted world, no Unity)");
