@@ -4,6 +4,34 @@ const fs=require("fs"),path=require("path"),assert=require("node:assert/strict")
 const {pathToFileURL}=require("url");
 const out=process.argv[2]||"/tmp/atlas-preview";fs.mkdirSync(out,{recursive:true});
 const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
+async function checkOverview(page){
+ await page.waitForFunction(()=>window.__map.lod==="far");
+ const result=await page.evaluate(()=>{
+  const {NB}=window.__map;
+  const labels=[...document.querySelectorAll("#Llab .flbl:not(.coll)")];
+  const hubs=Object.values(NB).filter(n=>n.size!=="task"&&!n.demo);
+  const route=document.querySelector("#Ledge .trunk .e");
+  const branch=document.querySelector("#Ledge .edge:not(.trunk):not(.focus) .e");
+  const glyphs=["w-exp","t-key","a-bodies","s-arch"].map(id=>
+   document.querySelector(`#Lnode [data-id="${id}"] .tok use`).getAttribute("href"));
+  return {
+   labels:labels.length,hubs:hubs.length,distinct:new Set(glyphs).size,
+   primary:document.querySelector("#Llab .primary:not(.coll) .focus-text")?.textContent,
+   routeWidth:parseFloat(getComputedStyle(route).strokeWidth),
+   branchWidth:parseFloat(getComputedStyle(branch).strokeWidth),
+   scores:labels.map(label=>label.querySelector(".score").textContent).sort(),
+   expected:hubs.map(hub=>{
+    const tasks=Object.values(NB).filter(n=>n.fam===hub.fam&&n.st!=="fork");
+    return tasks.filter(n=>n.st==="done").length+"/"+tasks.length;
+   }).sort()
+  };
+ });
+ assert.equal(result.labels,result.hubs,"all directions have a short label");
+ assert.deepEqual(result.scores,result.expected,"only verified tasks count as done");
+ assert.equal(result.distinct,4,"world, vehicles, characters and sound have distinct silhouettes");
+ assert.match(result.primary,/следующий шаг/i);
+ assert(result.routeWidth>result.branchWidth,"the main route stands out");
+}
 (async()=>{
  const options={headless:true,args:["--allow-file-access-from-files"]};
  if(process.env.CHROME_BIN){options.executablePath=process.env.CHROME_BIN}
@@ -15,6 +43,7 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  const design=page.locator("#design-view");
  await page.goto(local("kvartal01-map.html")+"?nointro");
  await page.waitForSelector('body[data-ready="1"]');
+ await checkOverview(page);
  await page.evaluate(()=>window.__map.flyTo({x:310,y:120,k:.72},{instant:true}));
  const atlasPosition=await page.evaluate(()=>({...window.__map.cam}));
  await nav.getByRole("link",{name:"Замысел"}).click();
@@ -96,11 +125,12 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  assert.equal(await mobile.locator('#Lnode .node[data-id="hz-m0"] .tok use').getAttribute("href"),"#i-flag");
  await mobile.locator('#Lnode .node[data-id="r-menu"] .dot').waitFor();
  assert.equal(await mobile.locator('#Lnode .node[data-id="r-menu"] .tok use').isVisible(),false);
+ await checkOverview(mobile);
  await mobile.screenshot({path:path.join(out,"atlas-mobile-overview.png")});
  await room.tap();
  await mobile.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
  await page.emulateMedia({reducedMotion:"reduce"});
- await page.goto(local("kvartal01-map.html")+"?nointro&still");
+ await page.goto(local("kvartal01-map.html")+"?nointro");
  await page.waitForSelector('body[data-ready="1"]',{timeout:25000});await page.evaluate(()=>document.fonts.ready);
  assert.equal(await page.locator("#Llab").evaluate(layer=>getComputedStyle(layer).transitionProperty),"none","reduced motion disables map transitions");
  await page.screenshot({path:path.join(out,"atlas.png")});
@@ -120,6 +150,9 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
   assert(overlaps.edgeWidth>=2 && overlaps.edgeScale==="non-scaling-stroke","route lines stay legible at zoom "+k);
   assert.deepEqual(overlaps.pairs,[],"labels stay clear at zoom "+k);
  }
+ await page.evaluate(()=>window.__map.flyTo(window.__map.homeView(),{instant:true}));
+ await checkOverview(page);
+ await page.evaluate(()=>window.__map.flyTo({x:470,y:-270,k:1.65},{instant:true}));
  const startPan=await page.evaluate(()=>({...window.__map.cam}));
  await page.mouse.move(640,380);
  await page.mouse.down();
