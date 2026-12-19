@@ -34,7 +34,7 @@ on:
         default: false
 
 concurrency:
-  group: unity-${{ inputs.branch || github.head_ref || github.ref_name }}
+  group: ${{ inputs.civilian_playmode && 'unity-civilian-playmode:' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -200,7 +200,6 @@ jobs:
           path: |
             test-results/civilian/*.xml
             test-results/civilian/*.png
-            test-results/civilian/authoring/
           if-no-files-found: error
           retention-days: 7
 
