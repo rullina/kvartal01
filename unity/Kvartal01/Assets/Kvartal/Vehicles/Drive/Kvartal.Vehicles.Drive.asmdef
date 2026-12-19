@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Vehicles.Drive",
     "rootNamespace": "Kvartal.Vehicles.Drive",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

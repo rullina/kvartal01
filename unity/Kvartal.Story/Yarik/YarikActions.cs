@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.Story.Yarik
@@ -23,7 +24,7 @@ namespace Kvartal.Story.Yarik
         readonly IYarikBody _y;
         readonly IPlayerRef _player;
         readonly IYarikWorld _world;
-        readonly ISfx _sfx;
+        readonly ISfxService _sfx;
         readonly IYarikGun _gun;
 
         /// <summary>ИИ-ведущий (YarikLeader), если подключён: действия его останавливают.</summary>
@@ -36,7 +37,7 @@ namespace Kvartal.Story.Yarik
         /// <summary>Имя текущего действия или "".</summary>
         public string Busy { get; private set; } = "";
 
-        public YarikActions(IYarikBody yarik, IPlayerRef player, IYarikWorld world, ISfx sfx = null, IYarikGun gun = null)
+        public YarikActions(IYarikBody yarik, IPlayerRef player, IYarikWorld world, ISfxService sfx = null, IYarikGun gun = null)
         {
             _y = yarik; _player = player; _world = world; _sfx = sfx; _gun = gun;
         }
@@ -135,7 +136,7 @@ namespace Kvartal.Story.Yarik
             while (true)
             {
                 Vec3 to = (pos - _y.Position).WithY(0f);
-                float d = to.Length();
+                float d = to.Length;
                 if (d <= stopDist) break;
                 float step = Math.Min(d, speed * _dt);
                 Vec3 p = _y.Position + to.Normalized() * step;
@@ -347,7 +348,7 @@ namespace Kvartal.Story.Yarik
                 }
                 _y.Position = Vec3.Lerp(a, b, YMath.Clamp(segT / Math.Max(len, 0.001f), 0f, 1f));
                 Vec3 d = (b - a).WithY(0f);
-                if (d.Length() > 0.01f) _y.TargetYaw = YMath.YawTo(d.X, d.Z);
+                if (d.Length > 0.01f) _y.TargetYaw = YMath.YawTo(d.X, d.Z);
                 _y.ExtSpeed = 3.0f;
                 _y.Crouch = 0f;
             }
@@ -398,7 +399,7 @@ namespace Kvartal.Story.Yarik
                 if (soundT <= 0f)
                 {
                     soundT = 0.55f;
-                    _sfx?.Play("fence", -16.0f, desk.Position);
+                    _sfx?.PlayAt("fence", desk.Position, -16.0f);
                 }
                 yield return null;
             }

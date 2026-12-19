@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kvartal.Contracts;
 using Kvartal.Story;
 
 namespace Kvartal.Story.Tests
@@ -31,12 +32,57 @@ namespace Kvartal.Story.Tests
         public void SetCamera(Vec3 eye, Vec3 focus, float fov) { CameraEye = eye; CameraFocus = focus; CameraFov = fov; }
     }
 
-    public sealed class FakeSound : ISoundHandle { public bool Stopped; public void Stop() { Stopped = true; } }
-
-    public sealed class FakeSfx : ISfx
+    public sealed class FakeSound : ISoundHandle
     {
-        public List<FakeSound> Played = new List<FakeSound>();
-        public ISoundHandle Play(string key, float db, Vec3? pos) { var s = new FakeSound(); Played.Add(s); return s; }
+        public bool Stopped;
+        public bool IsPlaying => !Stopped;
+        public float VolumeDb { get; set; }
+        public void Stop() { Stopped = true; }
+    }
+
+    public sealed class FakeSfx : ISfxService
+    {
+        public readonly List<FakeSound> Played = new List<FakeSound>();
+        public readonly List<(string clip, float db, Vec3? pos)> Calls = new List<(string, float, Vec3?)>();
+
+        public bool HasClip(string clip) => true;
+        public int VoiceCount => 0;
+
+        public ISoundHandle Play(string clip, float volumeDb = 0f, bool loop = false)
+        {
+            var s = new FakeSound { VolumeDb = volumeDb };
+            Played.Add(s);
+            Calls.Add((clip, volumeDb, null));
+            return s;
+        }
+
+        public ISoundHandle PlayAt(string clip, Vec3 position, float volumeDb = 0f)
+        {
+            var s = new FakeSound { VolumeDb = volumeDb };
+            Played.Add(s);
+            Calls.Add((clip, volumeDb, position));
+            return s;
+        }
+
+        public ISoundHandle PlayUi(string clip, float volumeDb = 0f) => Play(clip, volumeDb);
+        public ISoundHandle Voice(string clip) => null;
+        public ISoundHandle Attach(string clip, IPositionSource source, float volumeDb = 0f, Vec3 offset = default) => null;
+        public void HitConfirm(string kind = "hit") { }
+        public void Hurt(float amount = 10f) { }
+        public void Shot(Vec3 position, string kind = "rifle", float volumeDb = 0f) { }
+        public void Explosion(Vec3 position, float power = 1f) { }
+        public void Concussion(float strength) { }
+        public void Impact(Vec3 position, string surface = SurfaceKinds.Stone, float volumeDb = 0f) { }
+        public void Whiz(Vec3 position) { }
+        public void EchoTail(Vec3 source, float volumeDb, float pitch, string tailName = "far") { }
+        public ISoundHandle ScreamAt(Vec3 position, float volumeDb = 0f) => null;
+        public void CrowdPanic(Vec3 center, float radius = 12f, float seconds = 20f) { }
+        public object Vehicle(IPositionSource body, string kind = "car") => null;
+        public object Heli(IPositionSource body, string kind = "police") => null;
+        public void SetRain(float k) { }
+        public void SetWind(float k) { }
+        public void ResetScene() { }
+        public void Calm() { }
     }
 
     /// <summary>Записи голоса: ключ → длина. Пусто = записей нет (текущее состояние проекта).</summary>

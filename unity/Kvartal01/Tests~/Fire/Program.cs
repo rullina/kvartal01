@@ -12,6 +12,7 @@ namespace Kvartal.School.Fire.Tests
             ExposureTests.Run(t);
             DamageTests.Run(t);
             GoldenTests.Run(t, args);
+            ContractTests.Run(t);
             Console.WriteLine("[fire_cs] failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }

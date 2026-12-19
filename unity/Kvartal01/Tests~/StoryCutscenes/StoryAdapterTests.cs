@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 using Kvartal.Story.Cutscenes.UnityAdapters;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -173,6 +174,30 @@ namespace Kvartal.Story.Cutscenes.Tests
             Assert.Equal(0f, _spawnedSfx[0].spatialBlend);
             Assert.Equal(1f, _spawnedSfx[0].volume);
             Assert.Equal(0, _spawnedSfx[0].StopCount);
+        }
+
+        [Fact]
+        public void Story_sfx_reuses_source_without_looping_or_stopping_the_next_clip()
+        {
+            var audio = new AudioSource();
+            var clip = new AudioClip();
+            int returns = 0;
+            ISfxService sfx = new UnityStorySfx(_ => clip, () => audio, _ => returns++);
+            ISoundHandle first = sfx.Play("loop", loop: true);
+            Assert.True(audio.loop);
+            Assert.True(first.IsPlaying);
+
+            first.VolumeDb = -6f;
+            Assert.InRange(audio.volume, 0.49f, 0.51f);
+            Assert.InRange(first.VolumeDb, -6.01f, -5.99f);
+            first.Stop();
+
+            ISoundHandle second = sfx.PlayAt("once", Vec3.Zero);
+            Assert.False(audio.loop);
+            first.Stop();
+            Assert.False(first.IsPlaying);
+            Assert.True(second.IsPlaying);
+            Assert.Equal(1, returns);
         }
 
         [Fact]

@@ -291,15 +291,6 @@ node(id="ideas-key", fam="ideas", t="Замысел", sub=f"{len(IDEAS['ideas'])
      steps=["P0 — видимая игра", "P1 — лицо игры", "P2 — расширение", "P3 — резерв"],
      ok="Начальный аудит исходников и документации. Полученные решения владельца записаны в Замысле.",
      pr=[["Объявление #118", ISSUE]])
-for priority, title, icon, angle in [
-    ("P0", "Сначала · демка", "eye", 165), ("P1", "Лицо игры", "spring", 115),
-    ("P2", "Расширение", "layers", 65), ("P3", "Резерв", "folder", 15),
-]:
-    items = [i for i in IDEAS["ideas"] if i["priority"] == priority]
-    node(id="idea-"+priority.lower(), fam="ideas", t=priority+" · "+title, sub=f"{len(items)} · в Замысле", st="future",
-         ico=icon, **{"from": ["godot"]}, a=angle, r=224, why="Список по приоритету. Решение владельца по каждой идее указано в Замысле.",
-         steps=[i["id"]+" · "+i["title"] for i in items], pr=[["Объявление #118", ISSUE]])
-
 # ---------- Демка двора (F1 / #160 + #161) ----------
 node(id="demo-f1", fam="demo", t="Общая демка F1", sub="PR #160 + #161 · Win64 ZIP", st="wip", ico="car", size="key",
      **{"from": ["rubezh", "f-proj"]},

@@ -1,5 +1,8 @@
 {
     "name": "Kvartal.Cloth",
     "rootNamespace": "Kvartal.Cloth",
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "noEngineReferences": true
 }

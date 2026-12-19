@@ -15,6 +15,7 @@ namespace Kvartal.SoundDsp.Tests
             public Surface(string name) => Name = name;
             public string Name { get; }
             public string SurfaceMeta => null;
+            public bool IsVehicle => false;
             public ISurfaceNode Parent => null;
             public bool IsInGroup(string group) => false;
         }
