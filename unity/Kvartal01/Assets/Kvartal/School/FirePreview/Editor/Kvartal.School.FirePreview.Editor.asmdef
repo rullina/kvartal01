@@ -1,0 +1,7 @@
+{
+    "name": "Kvartal.School.FirePreview.Editor",
+    "rootNamespace": "Kvartal.School.FirePreview.Editor",
+    "references": ["Kvartal.School.FirePreview", "Kvartal.Core.Player.Adapter", "Kvartal.Contracts", "Kvartal.Bench.Editor", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}

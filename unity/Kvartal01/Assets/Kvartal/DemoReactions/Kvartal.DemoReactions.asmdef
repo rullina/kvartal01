@@ -1,0 +1,9 @@
+{
+  "name": "Kvartal.DemoReactions",
+  "rootNamespace": "Kvartal.DemoReactions",
+  "references": [
+    "Kvartal.Contracts", "Kvartal.Actors.AI", "Kvartal.Actors.Bodies",
+    "Kvartal.Core.Ballistics", "Kvartal.School.Destruction.Unity",
+    "Kvartal.School.Destruction", "Kvartal.School.Fracture"
+  ]
+}

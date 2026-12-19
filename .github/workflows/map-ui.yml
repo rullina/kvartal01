@@ -1,0 +1,30 @@
+name: Atlas and Design review
+on:
+  pull_request:
+    paths:
+      - 'docs/map/**'
+      - '.github/workflows/map-ui.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 docs/map/build.py --check
+      - name: Install browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/map-ui" --no-save playwright@1.51.1
+      - name: Check offline desktop views
+        env:
+          NODE_PATH: ${{ runner.temp }}/map-ui/node_modules
+          CHROME_BIN: /usr/bin/google-chrome
+          MAP_UI_PREVIEW_LOG: ${{ github.event.repository.private }}
+        run: node docs/map/verify_design.cjs "$RUNNER_TEMP/atlas-preview"
+      - name: Store rendered document previews
+        if: always() && github.event.repository.private
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-zamysel-previews
+          path: ${{ runner.temp }}/atlas-preview
+          if-no-files-found: ignore
