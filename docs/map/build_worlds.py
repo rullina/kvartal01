@@ -79,8 +79,10 @@ def validate_work(plan, nodes, families):
         node = nodes.get(key)
         require(node and not (node.get('demo') or node.get('resource') or families[node['fam']].get('demo'))
                 and isinstance(item, dict), f'{key}: нужна задача Атласа')
-        require(set(item) <= {'action', 'needs', 'areas', 'scene', 'readOnly', 'result', 'assigned', 'wait'},
+        require(set(item) <= {'action', 'needs', 'areas', 'scene', 'readOnly', 'result', 'assigned', 'wait', 'livePR'},
                 f'{key}: неизвестное поле работы')
+        if 'livePR' in item:
+            require(type(item['livePR']) is int and item['livePR'] > 0, f'{key}: неверный номер PR')
         for field in ('action', 'scene', 'result', 'wait'):
             if field == 'action' or field in item:
                 require(isinstance(item.get(field), str) and item[field].strip(), f'{key}: неверное {field}')

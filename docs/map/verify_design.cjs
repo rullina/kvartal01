@@ -232,6 +232,110 @@ async function checkOverview(page){
  assert.equal(result.primary,undefined,"the plan does not promote the catalogue or a single task");
  assert(result.routeWidth>result.branchWidth,"the main route stands out");
 }
+async function checkLive(browser,errors){
+ const page=await browser.newPage({viewport:{width:1600,height:940}});
+ page.on("pageerror",err=>errors.push(String(err)));
+ page.setDefaultTimeout(4500);
+ try{
+  const root="https://rullina.github.io/kvartal01/",api="https://api.github.com/repos/rullina/kvartal01/";
+  const doc=fs.readFileSync(path.resolve(__dirname,"kvartal01-map.html"),"utf8");
+  const entries=[],requests=[];
+  const add=(body,role="OWNER")=>entries.push({id:entries.length+1,body,user:{type:"User",login:"rullina"},author_association:role});
+  let failing=false,ci="success";
+  const pulls=[197,115,140,141,200].map(number=>({number,state:"open",title:"Задача "+number,user:{login:"rullina"},head:{ref:"map/"+number,sha:"sha"+number},updated_at:"2026-12-19T12:00:00Z"}));
+  const run={id:40,workflow_id:5,head_sha:"sha200",head_branch:"map/200",status:"completed"};
+  await page.route("**/*",async route=>{
+   const req=route.request(),url=req.url();
+   if(url===root)return route.fulfill({contentType:"text/html",body:doc});
+   if(!url.startsWith(api))return route.abort();
+   requests.push([req.method(),url]);
+   const headers={"access-control-allow-origin":"*","access-control-expose-headers":"Link"};
+   if(url.includes("/comments?")){
+    if(failing)return route.fulfill({status:503,headers,body:"offline"});
+    const first=url.endsWith("page=1");
+    if(first)headers.link='<'+url.replace('page=1','page=2')+'>; rel="next"';
+    return route.fulfill({headers,json:first?entries.slice(0,2):entries.slice(2)});
+   }
+   const json=url.includes("/pulls?")?pulls:{workflow_runs:[{...run,conclusion:ci},{...run,id:41,head_sha:"old",conclusion:"failure"}]};
+   await route.fulfill({headers,json});
+  });
+  const row=id=>page.locator("#dev-row-"+id);
+  const dock=page.locator("#live-dock"),detail=page.locator("#dev-details"),dialog=page.locator("#live-dialog");
+  const refresh=async()=>{
+   const count=requests.length;
+   await page.locator("#live-refresh").click();
+   await page.waitForFunction(()=>!document.querySelector("#live-refresh").disabled);
+   assert(requests.length>count);
+  };
+  await page.clock.install();
+  add("АТЛАС М2 ВЗЯЛ Чужой","NONE");
+  add("АТЛАС atlas ВЗЯЛ Astra #197");
+  add("АТЛАС pr-200 ВЗЯЛ GPT-Тест");
+  await page.goto(root);
+  await page.locator("#live-job-atlas").waitFor();
+  assert.equal(await page.locator("#dev-dock").isVisible(),false);
+  assert.match(await dock.innerText(),/Astra.*GPT-Тест|GPT-Тест.*Astra/s);
+  assert.match(await page.locator("#live-job-pr-200").innerText(),/CI ✓/);
+  assert.match(await row("hz-m2").innerText(),/Можно начать/);
+  assert.match(await row("props-115").innerText(),/Ждёт согласования/);
+  await row("hz-m2").click();
+  await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw Error()}}}));
+  await detail.locator(".dev-copy").click();
+  assert.match(await detail.locator("textarea").inputValue(),/issues\/203.*АТЛАС М2 ВЗЯЛ ИМЯ.*Не меняй файлы/s);
+  const camera=()=>page.locator("#dev-blocks").evaluate(el=>el.style.transform);
+  const before=await camera();
+  add("АТЛАС М2 ВЗЯЛ GPT-Физика");
+  add("АТЛАС М2 ВЗЯЛ Claude-Дубль");
+  add("АТЛАС М0 ВЗЯЛ GPT-Занято");
+  add("АТЛАС М4 ВЗЯЛ GPT-Рано");
+  add("АТЛАС М3 ВЗЯЛ Claude-Удар");
+  add("АТЛАС pr-140 ВЗЯЛ Gemini-Шаги");
+  await page.clock.fastForward(111000);
+  await page.locator("#live-job-hz-m2").waitFor();
+  assert.equal(await camera(),before);
+  assert.match(await detail.innerText(),/GPT-Физика/);
+  assert.equal(await detail.locator(".dev-copy").count(),0);
+  assert.match(await row("hz-m0").innerText(),/Пересечение/);
+  assert.match(await row("steps-140").innerText(),/Gemini-Шаги/);
+  await page.locator("#dev-close").click();
+  await page.locator("#live-more").click();
+  assert.match(await dialog.innerText(),/Claude-Дубль · уже занято/);
+  assert.match(await dialog.innerText(),/GPT-Занято · пересечение/);
+  assert.match(await dialog.innerText(),/GPT-Рано · не выполнены условия старта/);
+  await page.locator("#live-dismiss").click();
+  await page.locator("#live-job-hz-m3").click();
+  await detail.getByRole("heading",{name:/М3 · Повреждения/}).waitFor();
+  add("АТЛАС М3 БЛОКЕР Claude-Удар — <b>Нужна сборка</b>");
+  ci="failure";
+  await refresh();
+  assert.match(await detail.innerText(),/Блокер.*<b>Нужна сборка<\/b>/s);
+  assert.match(await page.locator("#live-job-pr-200").innerText(),/Ошибка CI/);
+  await page.locator("#dev-close").click();
+  add("АТЛАС М2 ГОТОВО GPT-Физика");
+  add("АТЛАС М3 ГОТОВО Claude-Удар");
+  add("АТЛАС М2 ПРИНЯТО GPT-Физика","COLLABORATOR");
+  await refresh();
+  assert.match(await row("hz-m4").innerText(),/Ждёт · М2 \+ М3/);
+  add("АТЛАС М2 ПРИНЯТО GPT-Физика");
+  await refresh();
+  assert.match(await row("hz-m4").innerText(),/Ждёт · М3/);
+  add("АТЛАС М3 ПРИНЯТО Claude-Удар");
+  add("АТЛАС pr-200 СНЯЛ GPT-Тест");
+  await refresh();
+  assert.match(await row("hz-m4").innerText(),/Можно начать/);
+  assert.equal(await page.locator("#live-job-pr-200").count(),0);
+  failing=true;await refresh();
+  assert.match(await dock.innerText(),/Нет связи · Журнал/);
+  assert.match(await dock.innerText(),/Astra/);
+  await row("hz-m4").click();assert.equal(await detail.locator(".dev-copy").count(),0);
+  failing=false;await refresh();
+  assert.equal(await detail.locator(".dev-copy").count(),1);
+  assert(requests.every(([method])=>method==="GET"));
+  assert.deepEqual(errors,[]);
+  console.log("Live: automatic refresh, claims, conflicts, PR/CI, acceptance, offline recovery verified.");
+ }finally{await page.close()}
+}
+
 async function checkDevelopment(browser,errors){
  const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  page.on("pageerror",error=>errors.push(String(error)));
@@ -438,6 +542,7 @@ async function checkDevelopment(browser,errors){
  try{
  const page=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  let errors=[];page.on("pageerror",e=>errors.push(String(e)));
+ await checkLive(b,errors);
  await checkDevelopment(b,errors);
  const nav=page.locator("#workspace-nav");
  const design=page.locator("#design-view");

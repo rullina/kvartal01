@@ -47,8 +47,10 @@
 
 ## Карта проекта
 
+- Если владелец поручил работу через «Атлас Live», открой [журнал #203](https://github.com/rullina/kvartal01/issues/203) и следуй [правилам](docs/map/UPDATE.md#атлас-live). Проверь занятость, отметь старт, блокер, PR и передачу результата под одним коротким именем. Не ставь «ПРИНЯТО» за владельца. При конфликте или отсутствии доступа сообщи владельцу. Личные ссылки, ключи и переписку в журнал не помещай.
+
 - Интерактивная карта «Путь в Unity» лежит в [`docs/map/`](docs/map/kvartal01-map.html). По просьбе «обнови карту проекта» следуй [`docs/map/UPDATE.md`](docs/map/UPDATE.md): правишь `docs/map/data.py`, запускаешь `python3 docs/map/build.py`, снимаешь PNG, коммитишь.
-- Каталог идей, хотелок, ограничений и референсов («Замысел») лежит в [`docs/map/ideas.json`](docs/map/ideas.json); после правки запусти `python3 docs/map/build.py` и `python3 docs/map/build.py --check`. Сборка обновляет обе вкладки и Markdown.
+- Каталог идей, хотелок, ограничений и референсов («Замысел») лежит в [`docs/map/ideas.json`](docs/map/ideas.json); после правки запусти `python3 docs/map/build.py` и `python3 docs/map/build.py --check`. Сборка обновляет карту, отдельный каталог и Markdown.
 
 ## Git
 
