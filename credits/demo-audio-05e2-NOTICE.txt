@@ -1,0 +1,19 @@
+KVARTAL 01 / 05-E2 — combat sound layers
+Source snapshot: rullina/kvartal01, b8cd5e1da83a1aca14348664728901a719c368ea
+https://github.com/rullina/kvartal01/blob/b8cd5e1da83a1aca14348664728901a719c368ea/credits/sound.md
+All five sources are CC0 1.0.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+glass.wav — headlight glass breaking in a garage, tonu.muzic
+https://freesound.org/people/tonu.muzic/sounds/877216/
+
+shift.wav and select.wav — IZH-412 transmission, Mihacappy
+https://freesound.org/people/Mihacappy/sounds/880991/
+
+dent.wav — Hood Impact, LPA134
+https://freesound.org/people/LPA134/sounds/329516/
+
+ricochet_metal.wav — original synthesis for Kvartal 01, no recorded samples.
+
+The packager copies the mono WAVs already prepared in the project.
+Playback uses excerpts, filtering, resampling, gain changes and layering.

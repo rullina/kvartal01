@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27d0bd4f72334c758285cba740d914fe, type: 3}
+  m_Name: Combat
+  m_EditorClassIdentifier:
+  gunsGroup: {fileID: 24300006, guid: ee562c618ca55621a7579876863d4744, type: 2}
+  yardGroup: {fileID: 24300007, guid: ee562c618ca55621a7579876863d4744, type: 2}
+  impactsGroup: {fileID: 24300008, guid: ee562c618ca55621a7579876863d4744, type: 2}
+  foleyGroup: {fileID: 24300009, guid: ee562c618ca55621a7579876863d4744, type: 2}
+  master: 1
+  pistol: {fileID: 0}
+  mechanism: {fileID: 0}
+  reflection: {fileID: 0}
+  reload: {fileID: 0}
+  magOut: {fileID: 0}
+  magIn: {fileID: 0}
+  slide: {fileID: 0}
+  casing: {fileID: 0}
+  wood: {fileID: 0}
+  metal: {fileID: 0}
+  stone: {fileID: 0}
+  glass: {fileID: 0}
+  step: {fileID: 0}
+  gear: {fileID: 0}
+  reply: {fileID: 0}

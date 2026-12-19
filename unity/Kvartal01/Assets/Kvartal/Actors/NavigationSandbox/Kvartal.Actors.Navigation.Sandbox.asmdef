@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.Actors.Navigation.Sandbox",
+    "rootNamespace": "Kvartal.Actors.Navigation.Sandbox",
+    "references": ["Kvartal.Actors.Navigation", "Kvartal.Actors.AI", "Kvartal.Contracts", "Unity.InputSystem"],
+    "autoReferenced": false
+}

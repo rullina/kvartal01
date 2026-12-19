@@ -1,0 +1,12 @@
+{
+  "name": "Kvartal.DemoPistol",
+  "rootNamespace": "Kvartal.DemoPistol",
+  "references": [
+    "Kvartal.Contracts",
+    "Kvartal.Core.Ballistics",
+    "Kvartal.Weapons",
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

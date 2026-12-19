@@ -1,17 +1,7 @@
 ---
 name: Unity
 
-# U-91. Три части:
-#  1. «Проверка файлов» идёт всегда и без Unity: файлы больше 50 МБ, запрещённое в Git (exe, pck, zip, .godot/, builds/,
-#     Library/ и obj/ в unity/), .meta у Unity-проектов (предупреждение).
-#  2. «Unity: <проект>» идёт на каждый Unity-проект в репозитории (каталог с ProjectSettings/ProjectVersion.txt):
-#     batchmode-импорт, EditMode-тесты и (на main и по ручному запуску) сборка Win64. Без секрета лицензии шаги
-#     пропускаются, job остаётся зелёным, причина пишется в сводку запуска. Пока Unity-проекта нет (U-00), job не создаётся.
-#  3. Сборка Win64 на main: артефакт и pre-release unity-main-latest (по образцу main-latest у Godot).
-# Лицензия (секреты репозитория, оформляет владелец): UNITY_LICENSE (текст .ulf) либо UNITY_SERIAL + UNITY_EMAIL + UNITY_PASSWORD.
-# Образ Docker: переменная репозитория UNITY_DOCKER_IMAGE, иначе unityci/editor:ubuntu-<версия из проекта>-windows-mono-3.
-# Ручной запуск любой ветки: gh workflow run unity.yml --ref main -f branch=<ветка> -f release=true
-# Подробности и что не проверено: docs/unity/ci.md.
+# U-91. GameCI для PR, main и ручного запуска. Подробности в docs/unity/ci.md.
 on:
   pull_request:
   push:
@@ -26,17 +16,29 @@ on:
         description: "Собирать Win64 (иначе только импорт и тесты)"
         type: boolean
         default: true
+      gameci:
+        description: "Только сборка основного проекта, без EditMode и пилота 203"
+        type: boolean
+        default: false
       release:
         description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
         type: boolean
         default: false
+      f1_zip:
+        description: "Приложить ZIP F1 к ручному прогону 06"
+        type: boolean
+        default: false
+      civilian_playmode:
+        description: "Только PlayMode I-21 в основном проекте"
+        type: boolean
+        default: false
 
 concurrency:
-  group: unity-${{ inputs.branch || github.head_ref || github.ref_name }}
+  group: ${{ inputs.civilian_playmode && 'unity-civilian-playmode:' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
-  contents: write        # pre-release
+  contents: read
   pull-requests: read    # список файлов PR
 
 env:
@@ -48,10 +50,14 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
+      sha: ${{ steps.source.outputs.commit }}
+      artifact: ${{ steps.package.outputs.name }}
+      slug: ${{ steps.package.outputs.slug }}
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
     steps:
       - uses: actions/checkout@v4
+        id: source
         with:
           ref: ${{ inputs.branch || github.sha }}
           persist-credentials: false
@@ -72,12 +78,29 @@ jobs:
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > changed.txt
           wc -l changed.txt
-      - name: План (какие Unity-проекты есть)
+      - name: План Unity
         id: plan
+        env:
+          MAIN_ONLY: ${{ inputs.gameci }}
+          CIVILIAN: ${{ inputs.civilian_playmode }}
         run: |
-          ARGS=""
-          [ -f changed.txt ] && ARGS="--changed-file changed.txt"
-          python3 "$CI_DIR/check_repo.py" plan $ARGS --github-output "$GITHUB_OUTPUT"
+          args=()
+          if [ -f changed.txt ]; then args+=(--changed-file changed.txt); fi
+          if [ "$MAIN_ONLY" = true ]; then
+            if [ "${{ inputs.build }}" != true ]; then echo "::error::gameci=true требует build=true"; exit 1; fi
+            args+=(--main-only)
+          elif [ "$CIVILIAN" = true ]; then
+            args+=(--main-only)
+          fi
+          python3 "$CI_DIR/check_repo.py" plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
+      - name: Имя архива
+        id: package
+        env:
+          BRANCH: ${{ inputs.branch || github.head_ref || github.ref_name }}
+        run: |
+          slug=$(printf '%s' "$BRANCH" | LC_ALL=C tr -c 'A-Za-z0-9._-' '-' | cut -c1-100)
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+          echo "name=Kvartal01-unity-$slug-$(git rev-parse --short=7 HEAD)-win" >> "$GITHUB_OUTPUT"
       - name: Сводка
         run: |
           {
@@ -91,40 +114,38 @@ jobs:
   unity:
     name: Unity ${{ matrix.path }}
     needs: plan
-    if: needs.plan.outputs.count != '0'
+    if: >-
+      needs.plan.outputs.count != '0' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
-      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-      UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
-      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-      UNITY_DOCKER_IMAGE: ${{ vars.UNITY_DOCKER_IMAGE }}
-      KV_CI_DIR: .ci/tools/unity-ci
       PROJECT: ${{ matrix.path }}
+      IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || format('unityci/editor:ubuntu-{0}-windows-mono-4.0.0', matrix.version) }}
     steps:
-      # Лицензия есть? Секреты недоступны PR из форков, поэтому отсутствие — не ошибка
-      - name: Лицензия Unity
+      - name: Проверить наличие лицензии
         id: lic
+        env: &unity-credentials
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
         run: |
-          if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_SERIAL" ] && [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; }; then
+          if [ -n "$UNITY_LICENSE" ] || { [ -n "$UNITY_EMAIL" ] && [ -n "$UNITY_PASSWORD" ]; }; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Unity-шаги пропущены: нет секрета лицензии (UNITY_LICENSE или UNITY_SERIAL+UNITY_EMAIL+UNITY_PASSWORD). Проверки файлов прошли в job «Проверка файлов»."
-            {
-              echo "### Unity ${PROJECT}: пропущено"
-              echo "Нет секрета лицензии. Импорт, тесты и сборка Win64 не запускались. Оформление: docs/unity/ci.md."
-            } >> "$GITHUB_STEP_SUMMARY"
+            echo "Unity пропущена — нет данных активации." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$GITHUB_EVENT_NAME" != pull_request ]; then exit 1; fi
           fi
 
       - uses: actions/checkout@v4
         if: steps.lic.outputs.run == 'true'
         with:
-          ref: ${{ inputs.branch || github.sha }}
+          ref: ${{ needs.plan.outputs.sha }}
           lfs: true
           persist-credentials: false
       - uses: actions/checkout@v4
@@ -135,110 +156,234 @@ jobs:
           sparse-checkout: tools/unity-ci
           persist-credentials: false
 
-      - name: Освободить место на диске (образ Unity большой)
-        if: steps.lic.outputs.run == 'true'
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
-          df -h / | tail -n 1
-
-      - name: Кэш Library
-        if: steps.lic.outputs.run == 'true'
-        uses: actions/cache@v4
+      - name: Импорт и EditMode через GameCI
+        if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci && !inputs.civilian_playmode
+        id: tests
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        env: *unity-credentials
         with:
-          path: ${{ matrix.path }}/Library
-          key: unity-lib-${{ matrix.path }}-${{ matrix.version }}-${{ hashFiles(format('{0}/Packages/manifest.json', matrix.path), format('{0}/ProjectSettings/ProjectVersion.txt', matrix.path)) }}
-          restore-keys: unity-lib-${{ matrix.path }}-${{ matrix.version }}-
+          cliVersion: v0.1.83
+          projectPath: ${{ matrix.path }}
+          customImage: ${{ env.IMAGE }}
+          testMode: EditMode
+          githubToken: ''
+          artifactsPath: test-results
 
-      - name: Образ Unity
-        if: steps.lic.outputs.run == 'true'
-        run: |
-          IMG="${UNITY_DOCKER_IMAGE:-unityci/editor:ubuntu-${{ matrix.version }}-windows-mono-3}"
-          echo "Образ: $IMG"
-          docker pull "$IMG"
-
-      - name: Импорт (batchmode)
-        if: steps.lic.outputs.run == 'true'
-        run: sh "$KV_CI_DIR/run.sh" import "$PROJECT" "unity-out/${{ matrix.slug }}"
-
-      - name: EditMode-тесты
-        if: steps.lic.outputs.run == 'true' && matrix.tests
-        run: sh "$KV_CI_DIR/run.sh" test "$PROJECT" "unity-out/${{ matrix.slug }}"
-
-      - name: Тестов в проекте нет
-        if: steps.lic.outputs.run == 'true' && !matrix.tests
-        run: echo "::notice::В ${PROJECT} нет asmdef с UnityEngine.TestRunner, EditMode-тесты пропущены."
-
-      # Сборка Win64 только на main и по ручному запуску, и только если в Build Settings есть сцены
-      - name: Сборка Win64
-        id: build
-        if: >-
-          steps.lic.outputs.run == 'true' && matrix.build &&
-          (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build))
-        run: sh "$KV_CI_DIR/run.sh" build "$PROJECT" "unity-out/${{ matrix.slug }}"
-
-      - name: Результаты (логи, XML тестов)
-        if: always() && steps.lic.outputs.run == 'true'
+      - name: Результаты EditMode
+        if: always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
-          name: unity-logs-${{ matrix.slug }}
-          path: |
-            unity-out/${{ matrix.slug }}/*.log
-            unity-out/${{ matrix.slug }}/*.xml
-          if-no-files-found: ignore
+          name: unity-tests-${{ matrix.slug }}
+          path: test-results/**/*.xml
+          if-no-files-found: error
           retention-days: 7
 
-      - name: Zip
-        id: pkg
-        if: steps.build.outcome == 'success'
-        env:
-          INPUT_BRANCH: ${{ inputs.branch }}
-        run: |
-          SHORT="$(git rev-parse --short=7 HEAD)"
-          BRANCH="${INPUT_BRANCH:-${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}}"
-          SLUG="$(echo "$BRANCH" | tr -c 'A-Za-z0-9._\n-' '-' | sed 's/-*$//')"
-          ZIP="Kvartal01-unity-${SLUG}-${SHORT}-win.zip"
-          (cd "unity-out/${{ matrix.slug }}/win64" && zip -q -r -1 "${GITHUB_WORKSPACE}/${ZIP}" .)
-          { echo "zip=${ZIP}"; echo "short=${SHORT}"; echo "slug=${SLUG}"; echo "branch=${BRANCH}"; } >> "$GITHUB_OUTPUT"
-          ls -la "${ZIP}"
+      - name: PlayMode I-21 через GameCI
+        if: steps.lic.outputs.run == 'true' && inputs.civilian_playmode && matrix.path == 'unity/Kvartal01'
+        id: civilian
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        env: *unity-credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: ${{ matrix.path }}
+          customImage: ${{ env.IMAGE }}
+          testMode: PlayMode
+          customParameters: -assemblyNames Kvartal.Actors.Civilian.PlayMode -force-glcore -kvCivilianCapture ../../test-results/civilian
+          githubToken: ''
+          artifactsPath: test-results/civilian
 
-      - name: Артефакт
-        id: art
-        if: steps.pkg.outcome == 'success'
+      - name: Результаты и кадры I-21
+        if: always() && (steps.civilian.outcome == 'success' || steps.civilian.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
-          name: Kvartal01-unity-${{ steps.pkg.outputs.slug }}-${{ steps.pkg.outputs.short }}-win
-          path: ${{ steps.pkg.outputs.zip }}
-          compression-level: 0
-          retention-days: 14
+          name: unity-civilian-playmode
+          path: |
+            test-results/civilian/*.xml
+            test-results/civilian/*.png
+          if-no-files-found: error
+          retention-days: 7
 
-      - name: Pre-release (unity-main-latest или unity-dev-<ветка>)
-        if: steps.pkg.outcome == 'success' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release))
+      - name: Подготовить метод GameCI
+        if: steps.lic.outputs.run == 'true' && !inputs.civilian_playmode
+        id: prepare
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          ZIP: ${{ steps.pkg.outputs.zip }}
-          SHORT: ${{ steps.pkg.outputs.short }}
-          SLUG: ${{ steps.pkg.outputs.slug }}
-          BRANCH: ${{ steps.pkg.outputs.branch }}
-          TAG_PREFIX: ${{ matrix.tag_prefix }}
+          BUILD: ${{ matrix.build && (github.event_name != 'workflow_dispatch' || inputs.build) }}
+          TESTS: ${{ matrix.tests }}
         run: |
-          SHA="$(git rev-parse HEAD)"
-          if [ "$BRANCH" = "main" ]; then TAG="${TAG_PREFIX}-main-latest"; else TAG="${TAG_PREFIX}-dev-${SLUG}"; fi
-          {
-            echo "Unity-сборка Win64, проект ${PROJECT}, ветка ${BRANCH}, коммит ${SHORT}. Перезаписывается следующим запуском."
-            echo
-            echo "Последние изменения:"
-            git log -n 8 --pretty='- %s' HEAD
-            echo
-            echo "Не проверено: запуск на Windows, реальная видеокарта, FPS и звук в наушниках (сборка идёт в Linux-контейнере)."
-            echo
-            echo "[Запуск сборки](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID})"
-          } > notes.md
-          gh release delete "$TAG" --cleanup-tag --yes || true
-          gh release create "$TAG" "$ZIP" --prerelease --latest=false \
-            --target "$SHA" --title "${TAG} (${SHORT})" --notes-file notes.md
-          {
-            echo "### Unity-сборка Win64 ${SHORT}"
-            echo "- Артефакт: ${{ steps.art.outputs.artifact-url }}"
-            echo "- Pre-release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BUILD" = true ]; then
+            if [ "$PROJECT" = unity/Kvartal01 ]; then
+              route="$PROJECT/Assets/Kvartal/Vehicles/NivaPilot/Editor/NivaPilotBuild.cs"
+              if [ -f "$route" ] && grep -q 'public static void BuildCourtyardWin64' "$route"; then
+                echo 'method=Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64' >> "$GITHUB_OUTPUT"
+                echo 'route=true' >> "$GITHUB_OUTPUT"
+                if grep -q -- '-kvRouteSource' "$route"; then
+                  echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
+                fi
+              else
+                editor="$PROJECT/Assets/Kvartal/Bench/Editor"
+                test -f "$editor/Kvartal.Bench.Editor.asmdef"
+                cp "$CI_DIR/Editor/KvartalGameCiBuild.cs" "$editor/"
+                echo 'method=Kvartal.Ci.GameCiBuild.BuildWin64' >> "$GITHUB_OUTPUT"
+              fi
+            else
+              editor="$PROJECT/Assets/Editor"
+              echo 'method=Kvartal.Ci.CiBuild.BuildWin64' >> "$GITHUB_OUTPUT"
+            fi
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+          elif [ "$TESTS" != true ]; then
+            editor="$PROJECT/Assets/Editor"
+            echo 'method=Kvartal.Ci.CiBuild.Import' >> "$GITHUB_OUTPUT"
+          else
+            exit 0
+          fi
+          if [ -n "${editor:-}" ]; then
+            mkdir -p "$editor"
+            cp "$CI_DIR/Editor/KvartalCiBuild.cs" "$editor/"
+          fi
+
+      - name: ${{ steps.prepare.outputs.build == 'true' && 'GameCI Win64' || 'Импорт GameCI' }}
+        if: steps.prepare.outputs.method != ''
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env: *unity-credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: ${{ matrix.path }}
+          targetPlatform: StandaloneWindows64
+          customImage: ${{ env.IMAGE }}
+          buildMethod: ${{ steps.prepare.outputs.method }}
+          customParameters: ${{ steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}', needs.plan.outputs.sha) || '' }}
+          buildName: Kvartal01
+          allowDirtyBuild: true
+          versioning: None
+
+      - name: Проверить файлы плеера
+        if: steps.prepare.outputs.build == 'true'
+        env:
+          ROUTE: ${{ steps.prepare.outputs.route }}
+          ROUTE_SMOKE: ${{ steps.prepare.outputs.route_smoke }}
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          cd "$PROJECT/Build/Win64"
+          test -s Kvartal01.exe
+          test -s UnityPlayer.dll
+          test -s Kvartal01_Data/globalgamemanagers
+          if [ "$ROUTE" = true ]; then
+            test -s Kvartal01_Data/Managed/Kvartal.Vehicles.NivaPilot.dll
+            test -s niva-pilot.txt
+            test -s courtyard-credits.md
+            grep -q 'CourtyardNiva.unity' build.txt
+            if [ "$ROUTE_SMOKE" = true ]; then grep -Fq "sha=$SOURCE_SHA" build.txt; fi
+          else
+            test -s Kvartal01_Data/Managed/Assembly-CSharp.dll || test -s Kvartal01_Data/Managed/Kvartal.Bootstrap.dll
+          fi
+          test -s MonoBleedingEdge/EmbedRuntime/mono-2.0-bdwgc.dll
+          grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Пройти маршрут Win64 в Wine на раннере
+        if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
+        timeout-minutes: 10
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+          WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
+          report="$RUNNER_TEMP/kvartal-route"
+          mkdir -p "$report"
+          win_report="Z:${report//\//\\}"
+          cd "$PROJECT/Build/Win64"
+          result=0
+          # Рендер на ЦП может занять больше четырёх минут.
+          timeout 360s xvfb-run -a -s '-screen 0 1280x800x24' \
+            wine ./Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 1024 -screen-height 720 \
+            -logFile "$win_report\\player.log" -nivaCheck "$win_report" -nivaRevision "$SOURCE_SHA" || result=$?
+          if [ -f "$report/player.log" ]; then
+            grep '^KV-' "$report/player.log" || true
+          fi
+          if [ "$result" -ne 0 ]; then
+            if [ -f "$report/player.log" ]; then tail -n 60 "$report/player.log" >&2; fi
+            exit "$result"
+          fi
+          grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+
+      # Личная сборка: на публичном репозитории проверяем файлы, но не выгружаем плеер.
+      - name: Сохранить Win64
+        id: player
+        if: github.event.repository.private == true && steps.prepare.outputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ needs.plan.outputs.artifact }}${{ matrix.path != 'unity/Kvartal01' && format('-{0}', matrix.slug) || '' }}
+          path: |
+            ${{ matrix.path }}/Build/Win64/
+            !${{ matrix.path }}/Build/Win64/*_BurstDebugInformation_DoNotShip*/
+            !${{ matrix.path }}/Build/Win64/*_BackUpThisFolder_ButDontShipItWithYourGame*/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+      - name: Ссылка на скачивание
+        if: steps.player.outcome == 'success'
+        run: |
+          echo "[Скачать ZIP Win64](${{ steps.player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Упаковать ZIP F1
+        id: f1_package
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == 'unity/demo-06-build' && github.actor == github.repository_owner && inputs.gameci && inputs.f1_zip && !inputs.release && steps.prepare.outputs.route_smoke == 'true'
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          archive="$RUNNER_TEMP/Kvartal01-F1-${SOURCE_SHA:0:7}-Win64.zip"
+          cd "$PROJECT/Build/Win64"
+          test -s demo-pistol-credits.txt
+          test -s demo-reactions.md
+          test -s demo-yard.md
+          test -s Kvartal01_Data/StreamingAssets/Kvartal05E/NOTICE.txt
+          test -s Kvartal01_Data/StreamingAssets/Kvartal05E2/NOTICE.txt
+          zip -1 -q -r "$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*'
+          unzip -tq "$archive"
+          sha256sum "$archive" >> "$GITHUB_STEP_SUMMARY"
+          echo "path=$archive" >> "$GITHUB_OUTPUT"
+
+      - name: Сохранить ZIP F1
+        id: f1_player
+        if: steps.f1_package.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ steps.f1_package.outputs.path }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Ссылка на ZIP F1
+        if: steps.f1_player.outcome == 'success'
+        run: |
+          echo "[Скачать ZIP F1](${{ steps.f1_player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Pre-release Win64
+    needs: [plan, unity]
+    if: github.event.repository.private == true && !inputs.civilian_playmode && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NAME: ${{ needs.plan.outputs.artifact }}
+      SHA: ${{ needs.plan.outputs.sha }}
+      SLUG: ${{ needs.plan.outputs.slug }}
+    steps:
+      - name: Опубликовать проверенный архив основного проекта
+        run: |
+          id=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" --jq '.artifacts[0].id')
+          test -n "$id"
+          gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > "$NAME.zip"
+          unzip -tq "$NAME.zip"
+          if [ "$SLUG" = main ]; then tag=unity-main-latest; else tag="unity-dev-$SLUG"; fi
+          gh release delete "$tag" --cleanup-tag --yes || true
+          gh release create "$tag" "$NAME.zip" --prerelease --latest=false --target "$SHA" \
+            --title "$tag (${SHA:0:7})" --notes "Win64 $SHA. [Сборка]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"
+          echo "[Pre-release]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"

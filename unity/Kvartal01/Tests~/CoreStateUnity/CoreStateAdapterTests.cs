@@ -178,6 +178,41 @@ namespace Kvartal.Core.State.Tests
         }
 
         [Fact]
+        public void Settings_profile_defaults_repairs_and_reloads_listener_gain_without_moving_checkpoint()
+        {
+            string slot = CheckpointStore.SlotPath;
+            string path = UnityCorePaths.SettingsPath(_tempDir);
+            var settings = new Settings(new UnityAudioMixerAdapter());
+            UnityCorePaths.LoadSettings(settings, _tempDir);
+
+            Assert.False(File.Exists(path));
+            Assert.Equal(1.0, settings.Sensitivity);
+            Assert.Equal(1f, AudioListener.volume);
+
+            File.WriteAllText(path, "[view]\nsensitivity=NaN\n[audio]\nMaster=broken\n");
+            settings.Sensitivity = 2.0;
+            settings.SetVolume("Master", 0.0);
+            UnityCorePaths.LoadSettings(settings, _tempDir);
+            Assert.Equal(1.0, settings.Sensitivity);
+            Assert.Equal(100.0, settings.Volume("Master"));
+            Assert.Equal(1f, AudioListener.volume);
+
+            settings.Sensitivity = 2.5;
+            settings.SetVolume("Master", 25.0);
+            settings.SetVolume("Voice", 0.0);
+            Assert.Equal(.25f, AudioListener.volume, 4);
+            Assert.True(settings.Save());
+
+            var reloaded = new Settings(new UnityAudioMixerAdapter());
+            UnityCorePaths.LoadSettings(reloaded, _tempDir);
+            Assert.Equal((2.5, 2.5), reloaded.MouseFactor());
+            Assert.Equal(25.0, reloaded.Volume("Master"));
+            Assert.Equal(.25f, AudioListener.volume, 4);
+            Assert.Equal(slot, CheckpointStore.SlotPath);
+            Assert.False(File.Exists(UnityCorePaths.CheckpointPath(_tempDir)));
+        }
+
+        [Fact]
         public void CameraFovSync_updates_camera_on_settings_change()
         {
             var settings = new Settings();
