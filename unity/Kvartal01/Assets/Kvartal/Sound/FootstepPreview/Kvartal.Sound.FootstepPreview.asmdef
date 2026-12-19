@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.Sound.FootstepPreview",
+    "rootNamespace": "Kvartal.Sound.FootstepPreview",
+    "references": ["Kvartal.Core.Player.Adapter", "Unity.InputSystem"]
+}
