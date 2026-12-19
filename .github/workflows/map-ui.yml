@@ -15,7 +15,7 @@ jobs:
       - run: python3 docs/map/build.py --check
       - name: Install browser test driver
         run: npm install --prefix "$RUNNER_TEMP/map-ui" --no-save playwright@1.51.1
-      - name: Check offline desk and mobile views
+      - name: Check offline desktop views
         env:
           NODE_PATH: ${{ runner.temp }}/map-ui/node_modules
           CHROME_BIN: /usr/bin/google-chrome
