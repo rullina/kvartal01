@@ -120,6 +120,36 @@ async function checkWeights(page){
  assert.deepEqual(await sizes(),measured,"status changes preserve direction sizes");
  await page.evaluate(st=>window.__map.setStatus("w-imp",st,false),original);
 }
+async function checkDetailCard(page){
+ const panel=page.locator("#panel.open"),id="c-pc";
+ const {width,height}=page.viewportSize();
+ const checkNear=async(x,y)=>{
+  await nextFrame(page);
+  const box=await panel.boundingBox();
+  assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,"card fits in viewport");
+  const dx=Math.max(box.x-x,x-box.x-box.width,0),dy=Math.max(box.y-y,y-box.y-box.height,0);
+  assert(dx>0&&Math.hypot(dx,dy)<100,"card opens beside click");
+  assert.equal(await panel.locator("h2").textContent(),"Сборка на ПК");
+ };
+ await aim(page,{x:390,y:-86,k:.5});
+ const tasks=await page.locator("#Llab .lbl:not(.coll)").evaluateAll(labels=>
+  labels.filter(label=>window.__map.NB[label.dataset.node].size==="task").length);
+ assert(tasks>=10,"task names are visible before deep zoom");
+ const label=page.locator('#Llab .lbl[data-node="c-pc"]');
+ const box=await label.boundingBox();
+ assert(box,"task label visible at 50%");
+ await checkStaticCamera(page,()=>label.click());
+ await checkNear(box.x+box.width/2,box.y+box.height/2);
+ await panel.locator("#pclose").click();
+ for(const [x,y] of [[90,160],[width-90,160],[width/2,height-100]]){
+  await aim(page,{id,x,y,k:.5});
+  await page.mouse.click(x,y);
+  await checkNear(x,y);
+  assert.deepEqual(await page.evaluate(layoutCollisions),[]);
+  await page.keyboard.press("Escape");
+  assert.equal(await panel.count(),0);
+ }
+}
 async function checkAtlasInput(page){
  const tip=page.locator("#tip");
  const panel=page.locator("#panel");
@@ -797,6 +827,7 @@ async function checkDevelopment(browser,errors){
  await page.setViewportSize({width:1600,height:1000});
  await page.goto(local("kvartal01-map.html")+"?nointro&input#atlas");
  await page.waitForSelector('body[data-ready="1"]');
+ await checkDetailCard(page);
  await checkAtlasInput(page);
  await checkMotion(page);
  assert.deepEqual(errors,[],"browser errors");console.log("Offline views, shared navigation, decisions, export, label collisions, drag and zoom verified.");
