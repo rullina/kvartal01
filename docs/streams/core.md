@@ -2,7 +2,7 @@
 
 **Статус:** в работе
 
-- [М4 в rullina/kvartal01](https://github.com/rullina/kvartal01/pull/169) проверяет два прохода песочницы в одном процессе Win64, контакты Нивы на выезде и сброс игрока, кузова и ящика. [Матрица и команды](../unity/courtyard-niva-demo.md#м4--два-прохода-песочницы)
+- М4 в rullina/kvartal01 прошла два раза в одном Win64-процессе на Wine 9.0 с llvmpipe. Подтверждены четыре контакта с бортом и два сброса игрока, кузова и ящика. Нативная Windows, FPS и звук остаются для ПК владельца. [PR #169](https://github.com/rullina/kvartal01/pull/169) · [Матрица и команды](../unity/courtyard-niva-demo.md#м4--два-прохода-песочницы)
 
 - [Общий проект rullina/kvartal01 №52](https://github.com/rullina/kvartal01/pull/52) собирает стартовую сцену Boot. [Первый запуск](../unity/first-run.md) включает проверки .NET, импорт Unity, EditMode и Win64. Приёмка на Windows открыта. Маршрут до 203 остаётся отдельным проектом.
 

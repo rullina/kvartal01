@@ -635,7 +635,7 @@ class SandboxRoute(Route):
             return ("w" if forward > 0 else "s"), abs(forward)
         return ("d" if right > 0 else "a"), abs(right)
 
-    def walk_to(self, point, tolerance=.575):
+    def walk_to(self, point, tolerance=.60):
         for _ in range(24):
             r, g = self.fresh(range_state=False)
             if max(abs(point[0] - r["px"]), abs(point[1] - r["pz"])) <= tolerance:
@@ -713,17 +713,17 @@ class SandboxRoute(Route):
         with self.at("school_entry"):
             self.walk_to((-5.6, -5))
             self.walk_to((-8.7, -5))
-            self.walk_to((-10.75, -5))
+            self.walk_to((-10.8, -5))
             self.wait("inside school", lambda r, g: r["px"] < -10.15 and r["mode"] == "walk")
         with self.at("npc_passage"):
-            self.walk_to((-13.8, -5))
+            self.walk_to((-13.85, -5))
             self.wait("clear aisle by adult NPCs", lambda r, g: g["adults"] == 3
                       and .45 < g["npc_gap"] < 1.95 and r["px"] < -13.2)
             self.capture("school")
         with self.at("prop_moved") as evidence:
             evidence["displacement_m"] = self.push_box((baseline["boxx"], baseline["boxz"]))
-            self.walk_to((-11.55, -5))
         with self.at("school_exit"):
+            self.walk_to((-10.8, -5))
             self.walk_to((-8.7, -5))
             self.walk_to((-6.2, -5))
             self.wait("outside school in courtyard", lambda r, g: r["px"] > -7 and r["mode"] == "walk")
