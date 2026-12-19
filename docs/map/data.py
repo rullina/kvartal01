@@ -9,12 +9,9 @@
   after  — слито в main, проверка в Unity впереди
   future — не начато
 """
-import json
-from pathlib import Path
-
 R = "https://github.com/rullina/kvartal01/pull/"
-ISSUE = "https://github.com/rullina/kvartal01/issues/118"
-IDEAS = json.loads((Path(__file__).parent / "ideas.json").read_text(encoding="utf-8"))
+
+
 def pr(*nums):
     return [["PR #%d" % n, R + str(n)] for n in nums]
 
@@ -44,7 +41,6 @@ families = [
  {"id": "phys", "name": "PhysX и ткань", "tint": "#6a80b0", "rail": False},
  {"id": "tech", "name": "Техника", "tint": "#5f8fa8"},
  {"id": "story","name": "Сюжет и Ярик", "tint": "#8a7fc0"},
- {"id": "ideas","name": "Замысел", "tint": "#f2bc78", "rail": False},
  {"id": "demo", "name": "Демка двора", "x": 1160, "y": -250, "tint": "#5ec8d8"},
  {"id": "hz",   "name": "Горизонт", "x": 1680, "y": -20, "tint": "#ffa040"},
 ]
@@ -284,21 +280,6 @@ node(id="st-yar", fam="story", t="Ярик: действия", sub="U-82", st="a
      ok="Ведущий совпал с Godot по золотой трассе (окна, дук, 119 окон).", no="Unity. Модель Ярика и yarik_gun.gd не перенесены.", pr=pr(25))
 node(id="st-ep", fam="story", t="Прежний школьный эпизод", sub="U-83 · история", st="future", ico="school", **{"from": ["st-key"]},
      why="История Godot. Актуальная «Школа» — свободная песочница со взрослыми NPC; сюжетная цепочка после входа исключена.")
-
-# ---------- Новый курс: список идей владельцу ----------
-node(id="ideas-key", fam="ideas", t="Замысел", sub=f"{len(IDEAS['ideas'])} · решение владельца", st="next", ico="check", size="key", **{"from": ["godot"]},
-     why="Вкладка «Замысел» хранит идеи, пожелания, ограничения и референсы для переноса в Unity. Там же можно записать и экспортировать свои решения.",
-     steps=["P0 — видимая игра", "P1 — лицо игры", "P2 — расширение", "P3 — резерв"],
-     ok="Начальный аудит исходников и документации. Полученные решения владельца записаны в Замысле.",
-     pr=[["Объявление #118", ISSUE]])
-for priority, title, icon, angle in [
-    ("P0", "Сначала · демка", "eye", -135), ("P1", "Лицо игры", "spring", -45),
-    ("P2", "Расширение", "layers", 45), ("P3", "Резерв", "folder", 135),
-]:
-    items = [i for i in IDEAS["ideas"] if i["priority"] == priority]
-    node(id="idea-"+priority.lower(), fam="ideas", t=priority+" · "+title, sub=f"{len(items)} · в Замысле", st="future",
-         ico=icon, **{"from": ["godot"]}, a=angle, r=196, why="Список по приоритету. Решение владельца по каждой идее указано в Замысле.",
-         steps=[i["id"]+" · "+i["title"] for i in items], pr=[["Объявление #118", ISSUE]])
 
 # ---------- Демка двора (F1 / #160 + #161) ----------
 node(id="demo-f1", fam="demo", t="Общая демка F1", sub="PR #160 + #161 · Win64 ZIP", st="wip", ico="car", size="key",

@@ -15,6 +15,7 @@ import data  # noqa: E402
 from build_ideas import catalogue, markdown, validate as validate_design  # noqa: E402
 
 HTML = Path(HERE) / 'kvartal01-map.html'
+IDEAS = HTML.with_name('ideas.json')
 BLOCK = re.compile(r'(<script type="application/json" id="map-data">)(.*?)(</script>)', re.S)
 DESIGN = re.compile(r'(<template id="design-template">)(.*?)(</template>)', re.S)
 LEGACY = '''<!doctype html>
@@ -67,7 +68,7 @@ def outputs():
             errs.append(f'в HTML нужен один блок {name}')
     if errs:
         raise SystemExit('\n'.join('ОШИБКА: ' + e for e in errs))
-    design = data.IDEAS
+    design = json.loads(IDEAS.read_text(encoding='utf8'))
     validate_design(design)
     page = BLOCK.sub(lambda m: m[1] + render(data.DATA) + m[3], page)
     page = DESIGN.sub(lambda m: m[1] + catalogue(design) + m[3], page)
