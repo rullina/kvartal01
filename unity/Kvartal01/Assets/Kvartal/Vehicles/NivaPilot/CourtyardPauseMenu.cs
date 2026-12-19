@@ -112,7 +112,7 @@ namespace Kvartal.Vehicles.Pilot
                 typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(Image), typeof(UnityMenuUiBehaviour));
             root.SetActive(false);
             // Screen Space Overlay живёт в корне игровой сцены.
-            SceneManager.MoveGameObjectToScene(root, scene);
+            if (root.scene != scene) SceneManager.MoveGameObjectToScene(root, scene);
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = 100;

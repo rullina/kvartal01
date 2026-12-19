@@ -18,6 +18,17 @@ namespace Kvartal.Vehicles.Pilot.Tests
         string profile, originalProfile;
         float originalTimeScale, originalVolume;
         bool originalAudioPause;
+#if !ENABLE_INPUT_SYSTEM
+        float mouseX;
+
+        float ReadMouseAxis(string axis)
+        {
+            if (axis != "Mouse X") return 0f;
+            float pending = mouseX;
+            mouseX = 0f;
+            return pending;
+        }
+#endif
 
         [UnityTest]
         public IEnumerator PauseSettingsAndResumeOnFootAndInTheCabin()
@@ -49,6 +60,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             car.SetModel(model);
             var body = vehicle.GetComponent<Rigidbody>();
             body.useGravity = false;
+            body.constraints = RigidbodyConstraints.FreezeAll;
             vehicle.SetActive(true);
 
             var walker = NewRoot("walker").AddComponent<CharacterController>();
@@ -61,14 +73,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             // GameCI runs without a focused desktop. The pilot still samples its normal input path.
             pilot.CheckControlContext = () => (Time.frameCount, true, true);
 #if !ENABLE_INPUT_SYSTEM
-            float mouseX = 0f;
-            pilot.CheckLegacyMouseAxis = axis =>
-            {
-                if (axis != "Mouse X") return 0f;
-                float pending = mouseX;
-                mouseX = 0f;
-                return pending;
-            };
+            pilot.CheckLegacyMouseAxis = ReadMouseAxis;
 #endif
             yield return null;
             yield return null;
@@ -123,6 +128,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             yield return null;
             yield return null;
             Assert.IsTrue(pilot.Seated && pilot.CabinView);
+            body.constraints = RigidbodyConstraints.None;
             body.linearVelocity = Vector3.forward * 3f;
             var carPosition = vehicle.transform.position;
 
