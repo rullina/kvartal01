@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Kvartal.Vehicles.Niva;
 using Kvartal.Vehicles.Niva.UnityAdapters;
 using UnityEngine;
 
@@ -131,7 +132,7 @@ namespace Kvartal.Vehicles.Pilot
                         "continued on foot in the same courtyard")) yield break;
                 yield return new WaitForEndOfFrame();
                 if (!Capture("after-exit.png")) yield break;
-                if (!CheckCourtyardDamage()) yield break;
+                if (!CheckCourtyardDamage() || !CheckCourtyardGlazing()) yield break;
                 Debug.Log($"KV-PLAYABLE PASS sha={revision} scene={pilot.gameObject.scene.name}");
             }
             else
@@ -177,6 +178,48 @@ namespace Kvartal.Vehicles.Pilot
                 if (Vector3.Distance(original[i], restored[i]) > .001f)
                     return Check(false, "vehicle mesh must reset after repeated impacts");
             return Check(damage.Damage.TotalDamage == 0, "vehicle damage resets");
+        }
+
+        bool CheckCourtyardGlazing()
+        {
+            NivaPilotCar car = pilot.Car;
+            var damage = car.GetComponent<UnityNivaDamageBehaviour>();
+            var renderers = car.GetComponentsInChildren<MeshRenderer>();
+            var front = Array.Find(renderers, mesh => mesh.name == "WindowFront");
+            var side = Array.Find(renderers, mesh => mesh.name == "WindowDoorL");
+            if (!Check(front && side && front.sharedMaterial && side.sharedMaterial,
+                "windshield and driver window use imported renderers")) return false;
+
+            Material frontRest = front.sharedMaterial;
+            Material sideRest = side.sharedMaterial;
+            Vector3 frontCenter = front.bounds.center;
+            damage.ApplyImpactUnity(frontCenter, -car.transform.forward, damage.Mass * 5);
+            Material cracked = front.sharedMaterial;
+            Texture crackPattern = cracked ? cracked.GetTexture("baseColorTexture") : null;
+            if (!Check(damage.Damage.GlassStateOf(front.name) == GlassState.Cracked && front.enabled &&
+                crackPattern && crackPattern != frontRest.GetTexture("baseColorTexture"),
+                "windshield switches to the crack texture after the first contact")) return false;
+
+            damage.ApplyImpactUnity(frontCenter, -car.transform.forward, damage.Mass * 8);
+            Material laminated = front.sharedMaterial;
+            Texture laminatePattern = laminated ? laminated.GetTexture("baseColorTexture") : null;
+            if (!Check(damage.Damage.GlassStateOf(front.name) == GlassState.HeavilyCracked && front.enabled &&
+                laminatePattern && laminatePattern != crackPattern,
+                "repeat contact leaves the windshield in place with the laminated crack texture")) return false;
+
+            damage.ResetAll();
+            Vector3 sideCenter = side.bounds.center;
+            damage.ApplyImpactUnity(sideCenter, car.transform.right, damage.Mass * 5);
+            if (!Check(damage.Damage.GlassStateOf(side.name) == GlassState.Cracked && side.enabled && side.sharedMaterial == cracked,
+                "driver window cracks before it breaks")) return false;
+            damage.ApplyImpactUnity(sideCenter, car.transform.right, damage.Mass * 8);
+            if (!Check(damage.Damage.GlassStateOf(side.name) == GlassState.Broken && !side.enabled,
+                "repeat contact breaks the driver window")) return false;
+
+            damage.ResetAll();
+            return Check(front.enabled && side.enabled && front.sharedMaterial == frontRest && side.sharedMaterial == sideRest &&
+                damage.Damage.GlassStateOf(front.name) == GlassState.Good && damage.Damage.GlassStateOf(side.name) == GlassState.Good,
+                "reset restores both windows and their original materials");
         }
 
         void Input(Vector2 move, bool brake = false, bool enterOrExit = false, bool switchView = false) =>
