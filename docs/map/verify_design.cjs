@@ -89,8 +89,20 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  await touch("touchMove",{x:104,y:420,id:1},{x:280,y:420,id:2});
  await touch("touchEnd");
  assert((await mobile.evaluate(()=>window.__map.cam.k))>initial.k,"pinch zooms at the midpoint");
+ await mobile.evaluate(()=>window.__map.flyTo(window.__map.allView(),{instant:true}));
+ await mobile.locator("#map[data-compact]").waitFor();
+ const room=mobile.locator('#Lnode .node[data-id="room"]');
+ assert((await room.locator(".tok use").boundingBox()).width>=18,"the main glyph stays legible at minimum zoom");
+ assert.equal(await mobile.locator('#Lnode .node[data-id="hz-m0"] .tok use').getAttribute("href"),"#i-flag");
+ await mobile.locator('#Lnode .node[data-id="r-menu"] .dot').waitFor();
+ assert.equal(await mobile.locator('#Lnode .node[data-id="r-menu"] .tok use').isVisible(),false);
+ await mobile.screenshot({path:path.join(out,"atlas-mobile-overview.png")});
+ await room.tap();
+ await mobile.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
+ await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto(local("kvartal01-map.html")+"?nointro&still");
  await page.waitForSelector('body[data-ready="1"]',{timeout:25000});await page.evaluate(()=>document.fonts.ready);
+ assert.equal(await page.locator("#Llab").evaluate(layer=>getComputedStyle(layer).transitionProperty),"none","reduced motion disables map transitions");
  await page.screenshot({path:path.join(out,"atlas.png")});
  for(const k of [.31,.66,1.05,1.65]){
   const overlaps=await page.evaluate(async k=>{
@@ -98,12 +110,14 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
    atlas.flyTo({x:470,y:-270,k},{instant:true});
    await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
    const labels=[...document.querySelectorAll('#Llab g:not(.coll)')].map(e=>[e.textContent,e.getBoundingClientRect()]);
-   const icons=[...document.querySelectorAll('#Lnode .node:not(.dgone) .tok')].map(e=>[e.parentElement.parentElement.dataset.id,e.getBoundingClientRect()]);
+   const icons=[...document.querySelectorAll('#Lnode .node:not(.dgone) .tok')].map(e=>[e.closest('.node').dataset.id,e.getBoundingClientRect()]);
    const collides=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
-   return {count:labels.length,pairs:labels.flatMap(([label,rect],i)=>
+   const edge=getComputedStyle(document.querySelector('#Ledge .cross .e-done'));
+   return {count:labels.length,edgeWidth:parseFloat(edge.strokeWidth),edgeScale:edge.vectorEffect,pairs:labels.flatMap(([label,rect],i)=>
      [...labels.slice(i+1),...icons].filter(([,other])=>collides(rect,other)).map(([name])=>[label,name]))};
   },k);
   assert(overlaps.count>0,"visible labels at zoom "+k);
+  assert(overlaps.edgeWidth>=2 && overlaps.edgeScale==="non-scaling-stroke","route lines stay legible at zoom "+k);
   assert.deepEqual(overlaps.pairs,[],"labels stay clear at zoom "+k);
  }
  const startPan=await page.evaluate(()=>({...window.__map.cam}));
