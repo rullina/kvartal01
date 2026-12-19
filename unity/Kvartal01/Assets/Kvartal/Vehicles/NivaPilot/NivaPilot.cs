@@ -416,7 +416,7 @@ namespace Kvartal.Vehicles.Pilot
             accepted = focused && locked && keys != null;
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(keys.dKey.isPressed, keys.aKey.isPressed), Axis(keys.wKey.isPressed, keys.sKey.isPressed));
-            return new PilotInput(direction, ScaleLook((mouse?.delta.ReadValue() ?? Vector2.zero) * .12f), keys.spaceKey.isPressed,
+            return new PilotInput(direction, ScaleLook((mouse?.delta.ReadValue() ?? Vector2.zero) * .18f), keys.spaceKey.isPressed,
                 keys.eKey.wasPressedThisFrame, keys.cKey.wasPressedThisFrame);
 #else
             UpdateCursor(Input.GetMouseButtonDown(0));
@@ -424,7 +424,7 @@ namespace Kvartal.Vehicles.Pilot
             accepted = focused && locked;
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)), Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S)));
-            Vector2 look = new Vector2(ReadLegacyMouseAxis("Mouse X"), ReadLegacyMouseAxis("Mouse Y")) * 2.2f;
+            Vector2 look = new Vector2(ReadLegacyMouseAxis("Mouse X"), ReadLegacyMouseAxis("Mouse Y")) * 3.3f;
             return new PilotInput(direction, ScaleLook(look), Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.E), Input.GetKeyDown(KeyCode.C));
 #endif
         }

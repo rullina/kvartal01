@@ -1,6 +1,9 @@
 using System.IO;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace Kvartal.Bootstrap.Tests
 {
@@ -52,6 +55,18 @@ namespace Kvartal.Bootstrap.Tests
             string text = File.ReadAllText(path);
             StringAssert.Contains("com.unity.render-pipelines.universal", text);
             StringAssert.Contains("com.kvartal.story", text);
+        }
+
+        [Test]
+        public void ProjectUsesKvartalUrpWithoutBootstrap()
+        {
+            var pipeline = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Kvartal/Rendering/Kvartal_URP.asset");
+            Assert.IsNotNull(pipeline);
+            Assert.AreSame(pipeline, GraphicsSettings.defaultRenderPipeline);
+            for (int i = 0; i < QualitySettings.names.Length; i++)
+                Assert.AreSame(pipeline, QualitySettings.GetRenderPipelineAssetAt(i), QualitySettings.names[i]);
+            Assert.AreEqual("Assets/UniversalRenderPipelineGlobalSettings.asset",
+                AssetDatabase.GetAssetPath(GraphicsSettings.GetSettingsForRenderPipeline<UniversalRenderPipeline>()));
         }
     }
 }
