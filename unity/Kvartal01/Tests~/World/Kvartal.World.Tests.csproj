@@ -13,6 +13,7 @@
     <InvariantGlobalization>true</InvariantGlobalization>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Contracts/**/*.cs" />
     <Compile Include="../../Assets/Kvartal/World/*.cs" />
     <Compile Include="*.cs" />
     <None Include="fixture/**" CopyToOutputDirectory="PreserveNewest" LinkBase="fixture" />

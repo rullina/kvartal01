@@ -1,11 +1,16 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Drive
 {
     /// <summary>Математика как в Godot, чтобы числа совпадали с GDScript. Векторы float32, скаляры double.</summary>
     public static class Mathf
     {
+        /// <summary>Граница System.Numerics.Vector3 ↔ Kvartal.Contracts.Vec3 (оси Godot).</summary>
+        public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+        public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
+
         public static double Lerp(double a, double b, double t) => a + (b - a) * t;
         public static double Clamp(double v, double lo, double hi) => v < lo ? lo : (v > hi ? hi : v);
         public static double InverseLerp(double from, double to, double v) => (v - from) / (to - from);

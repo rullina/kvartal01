@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 using Xunit;
 
@@ -55,8 +56,8 @@ namespace Kvartal.Crowd.Tests
                     // поворот модели из матрицы скелета: ось X = (cos, 0, −sin) · масштаб
                     var sx = p.GetProperty("sk_x");
                     double yaw = Math.Atan2(-sx[2].GetDouble(), sx[0].GetDouble());
-                    V3 origin = SeatPose.SkeletonOrigin(V.Vec(p.GetProperty("chair")), free, p.GetProperty("stature").GetDouble(), yaw, rest["Pelvis"].Origin);
-                    V.NearVec(p.GetProperty("sk_origin"), new V3(origin.X, origin.Y, origin.Z), mode + " " + n + " начало скелета", 2e-4);
+                    Vec3 origin = SeatPose.SkeletonOrigin(V.Vec(p.GetProperty("chair")), free, p.GetProperty("stature").GetDouble(), yaw, rest["Pelvis"].Origin);
+                    V.NearVec(p.GetProperty("sk_origin"), new Vec3(origin.X, origin.Y, origin.Z), mode + " " + n + " начало скелета", 2e-4);
                 }
             }
         }

@@ -9,6 +9,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             var t = new TestContext();
             UnitTests.Run(t);
             GoldenTests.Run(t);
+            ContractTests.Run(t);
             Console.WriteLine("[niva_cs] checks=" + t.Checks + " failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }

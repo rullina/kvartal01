@@ -1,6 +1,8 @@
 // Модель выгрузки мира v2 (docs/unity/export-format.md). Чистый C# без UnityEngine.
 // Всё хранится в системе координат Godot; перевод в Unity делает Conv.
+using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.World
 {
@@ -10,6 +12,9 @@ namespace Kvartal.World
         public double Ox, Oy, Oz, Xx, Xy, Xz, Yx, Yy, Yz, Zx, Zy, Zz;
 
         public static readonly Pose Identity = new Pose { Xx = 1, Yy = 1, Zz = 1 };
+
+        /// <summary>Начало позы в осях ядра (Godot) как Kvartal.Contracts.Vec3.</summary>
+        public Vec3 OriginContract => new Vec3((float)Ox, (float)Oy, (float)Oz);
 
         public static Pose From(double[] a)
         {
@@ -111,7 +116,7 @@ namespace Kvartal.World
         public float D;
     }
 
-    public sealed class BodyRec
+    public sealed class BodyRec : ISurface
     {
         public string Scope, Path, Type;    // static rigid character animatable area bone
         public Pose Pose;
@@ -121,6 +126,12 @@ namespace Kvartal.World
         public string[] Groups;
         public Dictionary<string, object> Meta;
         public ShapeRec[] Shapes;
+
+        public int UnityLayer => Conv.UnityLayer(Layer);
+        public int UnityMask => Conv.UnityLayerMask(Mask);
+
+        string ISurface.SurfaceMeta => Meta != null && Meta.TryGetValue("surface", out object v) && v is string s && s.Length > 0 ? s : null;
+        bool ISurface.IsVehicle => Groups != null && Array.IndexOf(Groups, "vehicle") >= 0;
     }
 
     public sealed class LightRec
@@ -135,12 +146,15 @@ namespace Kvartal.World
         public Dictionary<string, object> Meta;
     }
 
-    public sealed class MarkerRec
+    public sealed class MarkerRec : IPositionSource
     {
         public string Scope, Name, Path;
         public Pose Pose;
         public string[] Groups;
         public Dictionary<string, object> Meta;
+
+        Vec3 IPositionSource.Position => Pose.OriginContract;
+        bool IPositionSource.IsValid => true;
     }
 
     public sealed class LabelRec

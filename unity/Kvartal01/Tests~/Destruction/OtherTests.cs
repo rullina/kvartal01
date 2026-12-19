@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 using System.Linq;
 using Kvartal.School.Destruction;

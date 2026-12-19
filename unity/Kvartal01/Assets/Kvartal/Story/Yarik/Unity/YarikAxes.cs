@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using UnityEngine;
 
 namespace Kvartal.Story.Yarik.UnityAdapters

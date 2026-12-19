@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.School.Destruction
 {
@@ -27,33 +28,6 @@ namespace Kvartal.School.Destruction
         public override string ToString() => "(" + X + ", " + Y + ")";
     }
 
-    public readonly struct Vec3 : IEquatable<Vec3>
-    {
-        public readonly float X, Y, Z;
-        public Vec3(float x, float y, float z) { X = x; Y = y; Z = z; }
-        public static readonly Vec3 Zero = new Vec3(0, 0, 0);
-        public static readonly Vec3 One = new Vec3(1, 1, 1);
-        public static readonly Vec3 Up = new Vec3(0, 1, 0);
-        public float Length => (float)Math.Sqrt((double)X * X + (double)Y * Y + (double)Z * Z);
-        public float LengthSquared => X * X + Y * Y + Z * Z;
-        /// <summary>Нулевой вектор остаётся нулевым (как в Godot).</summary>
-        public Vec3 Normalized() { float l = Length; return l == 0f ? Zero : new Vec3(X / l, Y / l, Z / l); }
-        public float DistanceTo(Vec3 o) => (this - o).Length;
-        public float Dot(Vec3 o) => X * o.X + Y * o.Y + Z * o.Z;
-        public Vec3 Cross(Vec3 o) => new Vec3(Y * o.Z - Z * o.Y, Z * o.X - X * o.Z, X * o.Y - Y * o.X);
-        public static Vec3 operator +(Vec3 a, Vec3 b) => new Vec3(a.X + b.X, a.Y + b.Y, a.Z + b.Z);
-        public static Vec3 operator -(Vec3 a, Vec3 b) => new Vec3(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
-        public static Vec3 operator -(Vec3 a) => new Vec3(-a.X, -a.Y, -a.Z);
-        public static Vec3 operator *(Vec3 a, float k) => new Vec3(a.X * k, a.Y * k, a.Z * k);
-        public static Vec3 operator *(float k, Vec3 a) => a * k;
-        public static Vec3 operator /(Vec3 a, float k) => new Vec3(a.X / k, a.Y / k, a.Z / k);
-        public bool Equals(Vec3 o) => X == o.X && Y == o.Y && Z == o.Z;
-        public override bool Equals(object obj) => obj is Vec3 v && Equals(v);
-        public override int GetHashCode() => (X, Y, Z).GetHashCode();
-        public static bool operator ==(Vec3 a, Vec3 b) => a.Equals(b);
-        public static bool operator !=(Vec3 a, Vec3 b) => !a.Equals(b);
-        public override string ToString() => "(" + X + ", " + Y + ", " + Z + ")";
-    }
 
     /// <summary>Ортонормированный базис: столбцы X, Y, Z (как Basis в Godot).</summary>
     public readonly struct Basis3

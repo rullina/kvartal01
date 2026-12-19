@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.Crowd
@@ -8,7 +9,7 @@ namespace Kvartal.Crowd
     {
         public int N;
         public string Room;
-        public V3 Chair;
+        public Vec3 Chair;
         public double ChairYaw;
     }
 
@@ -20,9 +21,9 @@ namespace Kvartal.Crowd
         public string Variant;
         public bool Female;
         public double Stature, Delay, Phase, Lean, AlertDelay, ModelYaw;
-        public V3 Chair;
+        public Vec3 Chair;
         public double ChairYaw;
-        public V3[] Escape;
+        public Vec3[] Escape;
         public double[][] Track;
     }
 
@@ -61,7 +62,7 @@ namespace Kvartal.Crowd
     /// <summary>Что слышит массовка: где комната точки (building.room_at). Пустая строка — снаружи.</summary>
     public interface ICrowdWorld
     {
-        string RoomAt(V3 point);
+        string RoomAt(Vec3 point);
     }
 
     /// <summary>
@@ -101,16 +102,16 @@ namespace Kvartal.Crowd
         }
 
         /// <summary>hear_shot: выстрел услышан; повторные сигналы очередь не сбивают.</summary>
-        public void HearShot(V3 origin)
+        public void HearShot(Vec3 origin)
         {
             foreach (string code in Wave.HearShot(origin.X, origin.Y, origin.Z, _world.RoomAt(origin), Elapsed))
                 Raise(code);
         }
 
         /// <summary>hear_impact: попадание пули слышно в комнате точки, чуть позади удара по ходу пули.</summary>
-        public void HearImpact(V3 point, V3 velocity)
+        public void HearImpact(Vec3 point, Vec3 velocity)
         {
-            V3 back = point - velocity.Normalized() * 0.25f;
+            Vec3 back = point - velocity.Normalized() * 0.25f;
             string room = _world.RoomAt(back);
             foreach (string code in AudienceData.DoorCodes)
             {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Story
 {
@@ -14,7 +15,7 @@ namespace Kvartal.Story
         sealed class Track { public float Start, End; public Action<float> Callback; }
 
         readonly ITimelineHost _host;
-        readonly ISfx _sfx;
+        readonly ISfxService _sfx;
         readonly SpeechService _speech;
         readonly List<Cue> _cues = new List<Cue>();
         readonly List<Track> _tracks = new List<Track>();
@@ -35,7 +36,7 @@ namespace Kvartal.Story
         /// <summary>id сцены и признак «пропущена».</summary>
         public event Action<string, bool> Finished;
 
-        public Timeline(ITimelineHost host, ISfx sfx, SpeechService speech)
+        public Timeline(ITimelineHost host, ISfxService sfx, SpeechService speech)
         {
             _host = host ?? throw new ArgumentNullException(nameof(host));
             _sfx = sfx;
@@ -80,7 +81,7 @@ namespace Kvartal.Story
         public void Sound(float time, string key, float db, Vec3? pos = null) =>
             At(time, () =>
             {
-                ISoundHandle source = _sfx?.Play(key, db, pos);
+                ISoundHandle source = _sfx == null ? null : (pos.HasValue ? _sfx.PlayAt(key, pos.Value, db) : _sfx.Play(key, db));
                 if (source != null) _sounds.Add(source);
             });
 
@@ -207,7 +208,11 @@ namespace Kvartal.Story
             _host.End(_before);
             _before = null;
             onEnd?.Invoke();
-            if (!cancelled) Finished?.Invoke(id, skipped);
+            if (!cancelled)
+            {
+                Finished?.Invoke(id, skipped);
+                GameEvents.Publish(new TimelineFinished(id, skipped));
+            }
         }
     }
 }

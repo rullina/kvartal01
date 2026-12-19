@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.CharacterReactionDemo",
+    "rootNamespace": "Kvartal.CharacterReactionDemo",
+    "references": ["Kvartal.Actors.Bodies", "Unity.InputSystem"]
+}

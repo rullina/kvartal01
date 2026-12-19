@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Actors.Bodies
 {
@@ -34,8 +35,12 @@ namespace Kvartal.Actors.Bodies
     public sealed class BodyManager
     {
         /// <summary>Слой «труп» и маска мира (1 | 4), как в Godot.</summary>
-        public const int Layer = 16;
-        public const int WorldMask = 1 | 4;
+        public static readonly int Layer = CollisionLayers.Bit(CollisionLayers.Debris);
+        public static readonly int WorldMask = LayerMasks.WorldAndVehicle;
+
+        /// <summary>Мост на границе модуля: System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3.</summary>
+        public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+        public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
         public sealed class Entry
         {
@@ -303,6 +308,10 @@ namespace Kvartal.Actors.Bodies
         /// Будит замороженное тело (попадание, взрыв, обломок). impulse приложен к кости at; возвращает false,
         /// если будить нельзя (лимит): считайте тело «твёрдым».
         /// </summary>
+        /// <summary>Контрактная перегрузка Wake поверх Kvartal.Contracts.Vec3.</summary>
+        public bool WakeAt(IRagdollActor a, IBodyBone bone, Vec3 impulse, Vec3 atPos, bool force = false) =>
+            Wake(a, bone, FromContract(impulse), FromContract(atPos), force);
+
         public bool Wake(IRagdollActor a, IBodyBone bone = null, Vector3 impulse = default, Vector3 atPos = default, bool force = false)
         {
             if (!Entries.TryGetValue(a, out var e)) return false;
@@ -344,6 +353,9 @@ namespace Kvartal.Actors.Bodies
         }
 
         /// <summary>Взрыв: будит замороженных рядом и толкает всех в радиусе, даже спящих.</summary>
+        /// <summary>Контрактная перегрузка Blast поверх Kvartal.Contracts.Vec3.</summary>
+        public void Blast(Vec3 pos, double radius, double strength) => Blast(FromContract(pos), radius, strength);
+
         public void Blast(Vector3 pos, double radius, double strength)
         {
             foreach (var a in Order.ToArray())

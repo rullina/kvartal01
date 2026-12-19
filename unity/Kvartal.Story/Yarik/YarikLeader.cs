@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -121,7 +122,7 @@ namespace Kvartal.Story.Yarik
             Vec3 a = Sample(Math.Max(d - 0.3, 0.0));
             Vec3 b = Sample(Math.Min(d + 0.3, Length));
             Vec3 t = (b - a).WithY(0f);
-            return t.Length() > 0.001f ? t.Normalized() : Vec3.Forward;
+            return t.Length > 0.001f ? t.Normalized() : Vec3.Forward;
         }
 
         /// <summary>
@@ -319,7 +320,7 @@ namespace Kvartal.Story.Yarik
             Vec3 prev = _yarik.Position;
             _yarik.Position = p;
             Vec3 mv = (p - prev).WithY(0f);
-            if (mv.Length() > 0.001f) _yarik.TargetYaw = YMath.YawTo(mv.X, mv.Z);
+            if (mv.Length > 0.001f) _yarik.TargetYaw = YMath.YawTo(mv.X, mv.Z);
             _yarik.YawLock = false;
             CheckWaypointEvents();
         }
@@ -367,7 +368,7 @@ namespace Kvartal.Story.Yarik
             {
                 if (!n.Alive) continue;
                 Vec3 to = n.Position - st.Pos;
-                if (to.Dot(st.Out) > 0.0f && to.Length() < 80.0f) return true;
+                if (to.Dot(st.Out) > 0.0f && to.Length < 80.0f) return true;
             }
             return false;
         }
@@ -410,9 +411,9 @@ namespace Kvartal.Story.Yarik
                 case WindowPhase.Approach:
                 {
                     Vec3 to = (st.FloorPt - _yarik.Position).WithY(0f);
-                    if (to.Length() > 0.06f)
+                    if (to.Length > 0.06f)
                     {
-                        _yarik.Position = _yarik.Position + to.Normalized() * (float)Math.Min(to.Length(), 5.0 * dt);
+                        _yarik.Position = _yarik.Position + to.Normalized() * (float)Math.Min(to.Length, 5.0 * dt);
                         _yarik.ExtSpeed = 4.0f;
                         _yarik.TargetYaw = YMath.YawTo(to.X, to.Z);
                     }

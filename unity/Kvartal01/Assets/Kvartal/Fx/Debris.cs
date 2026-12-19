@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Fx
 {
@@ -13,14 +14,17 @@ namespace Kvartal.Fx
         public const double Bounce = 0.25, Friction = 0.8;
         public const double ShrinkTime = 1.5, MinScale = 0.01;
         public const double FireFreeDelay = 3.0;      // после гашения огонь живёт ещё 3 с (шлейф)
-        public const int CollisionLayer = FxLib.LayerDebris;
-        public const int CollisionMask = FxLib.LayerWorld | FxLib.LayerVehicle;
+        public static readonly int CollisionLayer = CollisionLayers.Bit(CollisionLayers.Debris);
+        public static readonly int CollisionMask = LayerMasks.WorldAndVehicle;
 
         public static double Mass(Vector3 size)
         {
             double m = (double)size.X * size.Y * size.Z * 300.0;
             return m < 2.0 ? 2.0 : (m > 60.0 ? 60.0 : m);
         }
+
+        public static double Mass(Vec3 size) => Mass(FxLib.FromContract(size));
+        public static Vec3 ShapeSize(Vec3 size) => FxLib.ToContract(ShapeSize(FxLib.FromContract(size)));
 
         public static Vector3 ShapeSize(Vector3 size)
         {

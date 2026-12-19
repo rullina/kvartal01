@@ -14,6 +14,8 @@ namespace Kvartal.Core.Player.Adapter
     /// </summary>
     public sealed class PlayerAdapter : MonoBehaviour
     {
+        const float BaseMouseLookMultiplier = 1.5f;
+
         public CharacterController controller;
         public Transform head;
         public Camera cam;
@@ -77,7 +79,10 @@ namespace Kvartal.Core.Player.Adapter
             {
                 InputSource.MouseDelta(out float mx, out float my);
                 if (mx != 0f || my != 0f)
-                    View.MouseLook(new CoreVector2(mx, my), new CoreVector2(sensitivity, invertY ? -sensitivity : sensitivity));
+                {
+                    float scale = BaseMouseLookMultiplier * sensitivity;
+                    View.MouseLook(new CoreVector2(mx, my), new CoreVector2(scale, invertY ? -scale : scale));
+                }
             }
             ApplyCamera(Time.unscaledDeltaTime, Time.deltaTime);
         }

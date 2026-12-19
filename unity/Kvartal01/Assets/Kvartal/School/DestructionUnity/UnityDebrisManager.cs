@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 using Kvartal.School.Fracture;
 using UnityEngine;
 

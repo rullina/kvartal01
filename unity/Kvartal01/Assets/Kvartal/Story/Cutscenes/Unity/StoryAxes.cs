@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using UnityEngine;
 
 namespace Kvartal.Story.Cutscenes.UnityAdapters

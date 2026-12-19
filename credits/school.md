@@ -3,6 +3,10 @@
 Внешних ассетов нет: вся геометрия, материалы (шейдеры стен, полов, штор), плакаты, карта мира и таблица
 Менделеева сгенерированы кодом. Шрифт надписей — встроенный шрифт Godot.
 
+## Unity
+
+- RayFire 2.13 — RayFire Studios. Пакет владельца, лицензия RayFire 2 EULA (`Assets/RayFire/Info/License.txt`). [Unity Asset Store](https://assetstore.unity.com/packages/tools/game-toolkits/rayfire-2-342492).
+
 ## Кабинеты 203 и 204, сборка 12
 
 - assets/satire/portrait.png и map.png — статичные изображения, сгенерированные для школьной сатиры в этом проекте. Карта вымышленная.

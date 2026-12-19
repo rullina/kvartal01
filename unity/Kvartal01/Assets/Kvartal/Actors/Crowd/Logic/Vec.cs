@@ -1,33 +1,8 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Vector3 Godot: компоненты float32, чтобы числа совпадали с эталоном.</summary>
-    public readonly struct V3
-    {
-        public readonly float X, Y, Z;
-        public V3(float x, float y, float z) { X = x; Y = y; Z = z; }
-        /// <summary>Как Vector3(a, b, c) в GDScript: double сужается до float32.</summary>
-        public V3(double x, double y, double z) { X = (float)x; Y = (float)y; Z = (float)z; }
-        public static readonly V3 Zero = new V3(0f, 0f, 0f);
-        public float LengthSquared() { return X * X + Y * Y + Z * Z; }
-        public float Length() { return MathF.Sqrt(LengthSquared()); }
-        public float Dot(V3 b) { return X * b.X + Y * b.Y + Z * b.Z; }
-        public V3 Cross(V3 b) { return new V3(Y * b.Z - Z * b.Y, Z * b.X - X * b.Z, X * b.Y - Y * b.X); }
-        public static V3 operator +(V3 a, V3 b) { return new V3(a.X + b.X, a.Y + b.Y, a.Z + b.Z); }
-        public static V3 operator -(V3 a, V3 b) { return new V3(a.X - b.X, a.Y - b.Y, a.Z - b.Z); }
-        public static V3 operator *(V3 a, float k) { return new V3(a.X * k, a.Y * k, a.Z * k); }
-
-        public V3 Normalized()
-        {
-            float l = LengthSquared();
-            if (l == 0f)
-                return this;
-            float s = MathF.Sqrt(l);
-            return new V3(X / s, Y / s, Z / s);
-        }
-    }
-
     /// <summary>Vector2 Godot (float32).</summary>
     public readonly struct V2
     {
@@ -58,9 +33,9 @@ namespace Kvartal.Crowd
         public readonly float X, Y, Z, W;
         public Quat(float x, float y, float z, float w) { X = x; Y = y; Z = z; W = w; }
 
-        public static Quat AxisAngle(V3 axis, double angle)
+        public static Quat AxisAngle(Vec3 axis, double angle)
         {
-            float d = MathF.Sqrt(axis.LengthSquared());
+            float d = MathF.Sqrt(axis.LengthSquared);
             if (d == 0f)
                 return new Quat(0f, 0f, 0f, 0f);
             float a = (float)angle;
@@ -69,23 +44,24 @@ namespace Kvartal.Crowd
             return new Quat(axis.X * s, axis.Y * s, axis.Z * s, cos);
         }
 
+
         public static readonly Quat Identity = new Quat(0f, 0f, 0f, 1f);
 
         /// <summary>Обратный поворот единичного кватерниона.</summary>
         public Quat Inverse() { return new Quat(-X, -Y, -Z, W); }
 
         /// <summary>Поворот вектора: q * v (как Basis * Vector3 в Godot).</summary>
-        public V3 Rotate(V3 v)
+        public Vec3 Rotate(Vec3 v)
         {
-            var qv = new V3(X, Y, Z);
-            V3 t = qv.Cross(v) * 2f;
+            var qv = new Vec3(X, Y, Z);
+            Vec3 t = qv.Cross(v) * 2f;
             return v + t * W + qv.Cross(t);
         }
 
         /// <summary>Кратчайший поворот от направления a к направлению b (оба единичные): Quaternion(v0, v1) в Godot.</summary>
-        public static Quat FromTo(V3 a, V3 b)
+        public static Quat FromTo(Vec3 a, Vec3 b)
         {
-            V3 c = a.Cross(b);
+            Vec3 c = a.Cross(b);
             float d = a.Dot(b);
             if (d < -1f + 1e-5f)
                 return new Quat(0f, 1f, 0f, 0f);
@@ -107,6 +83,9 @@ namespace Kvartal.Crowd
     /// <summary>Функции Godot, которые встречаются в скриптах массовки (GDScript считает в double).</summary>
     public static class GdMath
     {
+        /// <summary>Как Vector3(a, b, c) в GDScript: double сужается до float32.</summary>
+        public static Vec3 Vec(double x, double y, double z) { return new Vec3((float)x, (float)y, (float)z); }
+
         public static double Smoothstep(double from, double to, double x)
         {
             if (IsEqualApprox(from, to))

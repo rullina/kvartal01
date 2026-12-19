@@ -1,0 +1,5 @@
+{
+  "name": "Kvartal.SandboxPhysics",
+  "rootNamespace": "Kvartal.SandboxPhysics",
+  "references": ["Kvartal.Contracts", "Kvartal.Core.Ballistics", "Kvartal.School.Destruction", "Kvartal.School.Fracture", "Kvartal.School.Destruction.Unity"]
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.SoundDsp
 {
@@ -8,7 +9,12 @@ namespace Kvartal.SoundDsp
     {
         static readonly Dictionary<string, int> Variants = new Dictionary<string, int>
         {
-            { "grass", 4 }, { "metal", 4 }, { "water", 3 }, { "wood", 4 }, { "glass", 4 }, { "gravel", 4 }
+            { SurfaceKinds.Grass, 4 },
+            { SurfaceKinds.Metal, 4 },
+            { SurfaceKinds.Water, 3 },
+            { SurfaceKinds.Wood, 4 },
+            { SurfaceKinds.Glass, 4 },
+            { SurfaceKinds.Gravel, 4 },
         };
         const string Fallback = "boot";
 
@@ -19,18 +25,18 @@ namespace Kvartal.SoundDsp
         {
             switch (surface)
             {
-                case "grass":
-                case "leaves": return "grass";
-                case "metal":
-                case "roof": return "metal";
-                case "water": return "water";
-                case "wood":
-                case "parquet": return "wood";
-                case "glass":
-                case "shards": return "glass";
-                case "gravel":
+                case SurfaceKinds.Grass:
+                case SurfaceKinds.Leaves: return SurfaceKinds.Grass;
+                case SurfaceKinds.Metal:
+                case SurfaceKinds.Roof: return SurfaceKinds.Metal;
+                case SurfaceKinds.Water: return SurfaceKinds.Water;
+                case SurfaceKinds.Wood:
+                case "parquet": return SurfaceKinds.Wood;
+                case SurfaceKinds.Glass:
+                case "shards": return SurfaceKinds.Glass;
+                case SurfaceKinds.Gravel:
                 case "dirt":
-                case "soil": return "gravel";
+                case "soil": return SurfaceKinds.Gravel;
             }
             return "tile";
         }

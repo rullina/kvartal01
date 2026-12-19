@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Fx
 {
@@ -26,9 +27,13 @@ namespace Kvartal.Fx
     /// </summary>
     public static class FxLib
     {
-        public const int LayerWorld = 1;
-        public const int LayerVehicle = 4;      // слой 3
-        public const int LayerDebris = 16;      // слой 5
+        public static readonly int LayerWorld = CollisionLayers.Bit(CollisionLayers.World);
+        public static readonly int LayerVehicle = CollisionLayers.Bit(CollisionLayers.Vehicle);      // слой 3
+        public static readonly int LayerDebris = CollisionLayers.Bit(CollisionLayers.Debris);        // слой 5
+
+        /// <summary>Мост на границе модуля: System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3.</summary>
+        public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
+        public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
         public const int PuffSize = 96, GlowSize = 64, RingSize = 128, ScorchSize = 128;
         public const int PuffSeed = 11, ScorchSeed = 5;

@@ -39,6 +39,7 @@ namespace Kvartal.DemoPistol.Editor
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() || !EnsureNamedHostScenes()) return;
+            EnsureGeneratedFolder();
             Create(ScenePath, false, false);
             EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
         }
@@ -79,7 +80,7 @@ namespace Kvartal.DemoPistol.Editor
             if (EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new InvalidOperationException("Exit Play Mode before building D1.");
             if (!EnsureNamedHostScenes()) return;
-            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+            EnsureGeneratedFolder();
             if (!AssetDatabase.IsValidFolder(BuildSceneFolder)) AssetDatabase.CreateFolder(Folder, "Standalone");
             Create(BuildScenePath, false, false);
             if (PlayerSettings.GetScriptingBackend(UnityEditor.Build.NamedBuildTarget.Standalone) != ScriptingImplementation.Mono2x)
@@ -130,6 +131,7 @@ namespace Kvartal.DemoPistol.Editor
             if (SessionState.GetBool(HasStartLease, false))
                 throw new InvalidOperationException("D1 acceptance already holds the start-scene setting.");
             if (!EnsureNamedHostScenes()) throw new OperationCanceledException("D1 acceptance cancelled before saving Untitled.");
+            EnsureGeneratedFolder();
             Create(AcceptancePath, true, true);
             var acceptance = AssetDatabase.LoadAssetAtPath<SceneAsset>(AcceptancePath);
             if (acceptance == null) throw new InvalidOperationException("D1 acceptance scene is missing.");
@@ -218,12 +220,17 @@ namespace Kvartal.DemoPistol.Editor
             return obj;
         }
 
+        static void EnsureGeneratedFolder()
+        {
+            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+        }
+
         static UniversalRenderPipelineAsset EnsurePipeline()
         {
             if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset current) return current;
             if (GraphicsSettings.currentRenderPipeline != null)
                 throw new InvalidOperationException("D1 expects URP; an already configured alternative pipeline will not be overwritten.");
-            if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+            EnsureGeneratedFolder();
             var urp = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>(Folder + "/RangePipeline.asset");
             if (urp != null) return urp;
             var renderer = AssetDatabase.LoadAssetAtPath<UniversalRendererData>(Folder + "/RangeRenderer.asset");
@@ -264,7 +271,7 @@ namespace Kvartal.DemoPistol.Editor
                 if (!open.isLoaded || !string.IsNullOrEmpty(open.path)) continue;
                 if (open.isDirty)
                     throw new InvalidOperationException("D1 batch will not replace a dirty Untitled scene.");
-                if (!AssetDatabase.IsValidFolder(Folder)) AssetDatabase.CreateFolder("Assets/Kvartal/DemoPistol", "Generated");
+                EnsureGeneratedFolder();
                 string path = Folder + "/BatchHost-" + Guid.NewGuid().ToString("N") + ".unity";
                 if (!EditorSceneManager.SaveScene(open, path))
                     throw new InvalidOperationException("Could not save the clean D1 batch host scene.");

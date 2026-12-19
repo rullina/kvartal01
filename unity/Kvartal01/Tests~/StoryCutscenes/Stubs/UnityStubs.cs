@@ -121,6 +121,7 @@ namespace UnityEngine
         public AudioClip clip;
         public float volume = 1f;
         public float spatialBlend;
+        public bool loop;
         public bool isPlaying { get; private set; }
         public int PlayCount { get; private set; }
         public int StopCount { get; private set; }

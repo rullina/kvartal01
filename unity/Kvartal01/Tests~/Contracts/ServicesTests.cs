@@ -70,6 +70,7 @@ namespace Kvartal.Contracts.Tests
             Assert.Equal(new Vec3(0.5f, 1, 1.5f), a / 2f);
             Assert.Equal(Vec3.Zero, Vec3.Zero.Normalized());
             Assert.False(Vec3.PositiveInfinity.IsFinite);
+            Assert.Equal(new Vec3(2f, 4f, 6f), Vec3.Lerp(new Vec3(1f, 2f, 3f), new Vec3(3f, 6f, 9f), 0.5f));
         }
     }
 }

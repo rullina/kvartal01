@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Kvartal/Contracts/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Core/State/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Core/Controls/Logic/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Core/Player/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Story/FreeRoam/*.cs" />
+    <Compile Include="../../../Kvartal.Story/*.cs" />
+    <Compile Include="../../../Kvartal.Story/Arrival/*.cs" />
+    <Compile Include="../../../Kvartal.Story/Yarik/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Sound/*.cs" />
+    <Compile Include="../../Assets/Kvartal/World/Light/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Vehicles/Drive/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Vehicles/Niva/*.cs" />
+    <Compile Include="../../Assets/Kvartal/School/Destruction/*.cs" />
+    <Compile Include="../../Assets/Kvartal/School/Fracture/*.cs" />
+    <Compile Include="../../Assets/Kvartal/School/Fire/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Cloth/*.cs" />
+    <Compile Include="../../../Kvartal.Doors/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Fx/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Actors/Bodies/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Actors/Crowd/Logic/**/*.cs" />
+    <Compile Include="../../../Kvartal.SoundDsp/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Actors/AI/*.cs" />
+    <Compile Include="../../Assets/Kvartal/World/District/*.cs" />
+  </ItemGroup>
+</Project>
