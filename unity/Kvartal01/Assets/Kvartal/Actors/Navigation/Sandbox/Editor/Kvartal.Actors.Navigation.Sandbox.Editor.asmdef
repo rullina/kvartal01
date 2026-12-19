@@ -1,0 +1,7 @@
+{
+    "name": "Kvartal.Actors.Navigation.Sandbox.Editor",
+    "rootNamespace": "Kvartal.Actors.Navigation.Sandbox.Editor",
+    "references": ["Kvartal.Actors.Navigation.Sandbox", "Kvartal.Bench.Editor"],
+    "includePlatforms": ["Editor"],
+    "autoReferenced": false
+}
