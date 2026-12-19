@@ -59,7 +59,7 @@ jobs:
         run: |
           set -o pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends wine wine64 fonts-wine fonts-liberation fonts-dejavu-core xvfb xauth xdotool imagemagick python3-pil pulseaudio pulseaudio-utils ffmpeg openbox libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends wine wine64 fonts-wine fonts-liberation fonts-dejavu-core xvfb xauth xdotool x11-xserver-utils imagemagick python3-pil pulseaudio pulseaudio-utils ffmpeg openbox libgl1-mesa-dri
           export PULSE_RUNTIME_PATH="$RUNNER_TEMP/i24-pulse"
           export MESA_SHADER_CACHE_DIR="$RUNNER_TEMP/i24-mesa"
           install -d -m 700 "$PULSE_RUNTIME_PATH" "$MESA_SHADER_CACHE_DIR"
@@ -71,7 +71,8 @@ jobs:
           export I24_PLAYER="$player/Kvartal01.exe"
           export I24_CHECK="$GITHUB_WORKSPACE/verification/tools/unity-demo/check_i24_win64_wine.py"
           result=0
-          timeout 520s xvfb-run -a -s '-screen 0 1280x840x24' bash -c '
+          timeout 620s xvfb-run -a -s '-screen 0 1280x840x24' bash -c '
+            xset r off
             openbox > "$RUNNER_TEMP/i24-openbox.log" 2>&1 &
             trap "kill $! 2>/dev/null || true" EXIT
             /usr/bin/python3 "$I24_CHECK" --player "$I24_PLAYER" --out "$RUNNER_TEMP/i24-check" --source-sha "$SOURCE_SHA"
@@ -83,6 +84,7 @@ jobs:
             for log in "$RUNNER_TEMP"/i24-check/*/player.log "$RUNNER_TEMP"/i24-check/*/console.log; do
               if [ -f "$log" ]; then tail -n 20 "$log"; fi
             done
+            find "$RUNNER_TEMP/i24-check" -name 'settings.cfg' -printf 'Found settings.cfg: %P\n' || true
             exit "$result"
           fi
           grep -F "KV-I24 PASS sha=$SOURCE_SHA argv=none launches=3 profiles=1" "$RUNNER_TEMP/i24-proof.log"

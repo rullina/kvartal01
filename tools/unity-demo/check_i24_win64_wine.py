@@ -26,6 +26,7 @@ def note(message):
 
 class PauseRoute(Route):
     def fresh(self, count=1, *, range_state=True):
+        self.read()
         before = self.range_rows if range_state else self.route_rows
         return self.wait("fresh telemetry", lambda _r, _g: (
             self.range_rows if range_state else self.route_rows) >= before + count,
@@ -83,9 +84,9 @@ def start_player(args, profile, name):
                 shutil.move(route.log, run / "player.log")
 
 
-def tap(route, name, seconds=.25):
+def tap(route, name):
     with route.held(name):
-        time.sleep(seconds)
+        route.fresh(2, range_state=False)
 
 
 def menu_layout(route):
@@ -103,6 +104,12 @@ def menu_layout(route):
         panel = image.getpixel((round(x - 187 * scale), round(y + 39 * scale)))
         button = image.getpixel((round(x - 130 * scale), round(y + 216 * scale)))
         if max(panel) < 125 and panel[2] > panel[0] + 4 and min(button) > 154:
+            label_pixels = []
+            for row in (78, 142):
+                bounds = (round(x - 193 * scale), round(y + (row - 12) * scale),
+                          round(x + 182 * scale), round(y + (row + 12) * scale))
+                label_pixels.append(sum(min(color) > 154 for color in image.crop(bounds).getdata()))
+            note(f"menu size={width}x{height} visible_label_pixels={label_pixels}")
             return x, y, scale
         time.sleep(.2)
     raise CheckError(f"Pause overlay is not visible. Panel pixel={panel}, button pixel={button}")
@@ -113,12 +120,13 @@ def click_menu(route, layout, offset_x, offset_y):
     route.alive()
     route.desktop.xdo("mousemove", "--window", route.desktop.window,
                       round(x + offset_x * scale), round(y + offset_y * scale))
-    time.sleep(.15)
+    route.fresh(1, range_state=False)
     route.desktop.button(True)
     try:
-        time.sleep(.2)
+        route.fresh(2, range_state=False)
     finally:
         route.desktop.button(False)
+    route.fresh(2, range_state=False)
 
 
 def pause(route, mode):
@@ -225,6 +233,8 @@ def check(args):
         still, _ = route.fresh(2, range_state=False)
         require(still == frozen, "Slider clicks reached the walking simulation.")
         resume(route, layout, "walk", shots)
+        require(cfg.is_file(), f"Settings file missing after clicks. Warnings: "
+                f"{[line for line in route.raw.splitlines() if line.startswith('KV-SETTINGS')]}")
         saved_sensitivity, saved_volume = read_settings(cfg)
         require(2.25 <= saved_sensitivity <= 2.8 and 17 <= saved_volume <= 33,
                 f"UI clicks did not save both settings: {saved_sensitivity}, {saved_volume}.")
