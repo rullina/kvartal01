@@ -24,7 +24,7 @@ FirstRun-Unity.cmd -CheckOnly       (только проверить окруж�
 FirstRun-Unity.cmd -RayFirePackage "C:\путь\RayFire.2.v2.13.14.Sep.2026.unitypackage" -SkipDotnet -SkipBuild
 ```
 
-Команда импортирует пакет в `Assets/RayFire`, затем запускает обычную проверку компиляции и EditMode-тесты. Лог импорта пакета — `unity-rayfire.log` в каталоге отчёта. `Assets/RayFire/` и `Assets/RayFire.meta` исключены из Git.
+Команда импортирует пакет в `Assets/RayFire`, затем запускает обычную проверку компиляции и EditMode-тесты. Лог импорта пакета — `unity-rayfire.log` в каталоге локального отчёта. `Assets/RayFire/` и `Assets/RayFire.meta` исключены из Git. Для `-Publish` используйте отдельную рабочую копию без локального RayFire.
 
 ## Что делает
 

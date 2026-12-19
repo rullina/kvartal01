@@ -43,6 +43,12 @@ $started = Get-Date
 
 $RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $Project = Join-Path $RepoRoot 'unity\Kvartal01'
+$RayFireDirectory = Join-Path $Project 'Assets\RayFire'
+$localRayFire = ($RayFirePackage -or (Test-Path -LiteralPath $RayFireDirectory) -or
+    (Test-Path -LiteralPath ($RayFireDirectory + '.meta')))
+if ($Publish -and -not $CheckOnly -and $localRayFire) {
+    throw 'Для -Publish используйте отдельную рабочую копию Unity без локального RayFire.'
+}
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $Out = Join-Path $Project ("Reports\first-run-" + $Stamp)
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
@@ -211,7 +217,7 @@ if ($RayFirePackage) {
         $rayFireLog = Join-Path $Out 'unity-rayfire.log'
         $packageArgs = '-batchmode -nographics -quit -projectPath "' + $Project + '" -importPackage "' + $packageFile.FullName + '"'
         $packageCode = Invoke-Unity $Editor $packageArgs $rayFireLog 120
-        $assembly = Join-Path $Project 'Assets\RayFire\Scripts\RayFireAssembly.asmdef'
+        $assembly = Join-Path $RayFireDirectory 'Scripts\RayFireAssembly.asmdef'
         $rayFireReady = $packageCode -eq 0 -and (Test-Path -LiteralPath $assembly -PathType Leaf)
         if ($rayFireReady) {
             Add-Step 'Импорт RayFire 2' 'OK' 'Файлы плагина в Assets/RayFire. Компиляция проверяется следующим шагом.'
@@ -472,5 +478,7 @@ Say ''
 Say '== Итог ==' 'Cyan'
 foreach ($s in $script:Steps) { Say ("[{0}] {1}" -f $s.Status, $s.Step) }
 Say ("Отчёт: " + (Join-Path $Out 'REPORT.md')) 'Cyan'
-if (-not $Publish) { Say 'Чтобы отправить отчёт и файлы Unity в GitHub, запустите ещё раз с ключом -Publish (импорт пройдёт быстро).' 'Gray' }
+if (-not $Publish -and -not $localRayFire) {
+    Say 'Чтобы отправить отчёт и файлы Unity в GitHub, запустите ещё раз с ключом -Publish (импорт пройдёт быстро).' 'Gray'
+}
 if ($script:Steps.Status -contains 'FAIL') { exit 1 }
