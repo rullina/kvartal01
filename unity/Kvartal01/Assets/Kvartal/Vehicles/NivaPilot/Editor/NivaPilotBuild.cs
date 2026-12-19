@@ -131,9 +131,9 @@ namespace Kvartal.Vehicles.Pilot.Editor
             // glTFast отражает X. Поворот на 180° даёт в кузове исходный X и перед по +Z.
             imported.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             car.SetModel(imported.transform);
-            SetVehicleMaterials(imported.transform);
+            Material glass = SetVehicleMaterials(imported.transform);
             PrepareCabin(imported.transform);
-            if (courtyard) car.EnableDamage();
+            if (courtyard) car.EnableDamage(glass, MakeDamagedGlass(glass, false), MakeDamagedGlass(glass, true));
             AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .38f,
                 new Vector3(-.32f, 1.22f, -.17f), Vector3.zero).range = .95f;
 
@@ -170,7 +170,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             Debug.Log($"KV-NIVA SCENE {path}");
         }
 
-        static void SetVehicleMaterials(Transform imported)
+        static Material SetVehicleMaterials(Transform imported)
         {
             const string shaderPath = "Packages/com.unity.cloud.gltfast/Runtime/Shader/glTF-pbrMetallicRoughness.shadergraph";
             Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
@@ -178,7 +178,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
             var remapped = new Dictionary<Material, Material>();
             Renderer[] renderers = imported.GetComponentsInChildren<Renderer>(true);
-            bool hasGlass = false;
+            Material glass = null;
             foreach (Renderer renderer in renderers)
             {
                 Material[] materials = renderer.sharedMaterials;
@@ -191,14 +191,63 @@ namespace Kvartal.Vehicles.Pilot.Editor
                     {
                         material = MakeVehicleMaterial(source, shader);
                         remapped.Add(source, material);
-                        hasGlass |= source.name == "niva_glass";
+                        if (source.name == "niva_glass") glass = material;
                     }
                     materials[index] = material;
                 }
                 renderer.sharedMaterials = materials;
             }
-            if (!hasGlass) throw new BuildFailedException("niva_v2.glb: не импортировано стекло.");
+            if (!glass) throw new BuildFailedException("niva_v2.glb: не импортировано стекло.");
             Debug.Log($"KV-NIVA MODEL renderers={renderers.Length} materials={remapped.Count} shader={shader.name}");
+            return glass;
+        }
+
+        static Material MakeDamagedGlass(Material original, bool laminated)
+        {
+            string name = laminated ? "niva_glass_laminated" : "niva_glass_cracked";
+            string texturePath = $"{DirectoryPath}/{name}.asset";
+            const int size = 256;
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            bool create = !texture;
+            if (create) texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = name };
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Trilinear;
+
+            var pixels = new Color32[size * size];
+            var glass = new Color(.76f, .86f, .9f, laminated ? .24f : .10f);
+            var fissure = new Color(.95f, .98f, 1f, laminated ? .86f : .72f);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                var uv = new Vector2((x + .5f) / size, (y + .5f) / size);
+                // The windshield occupies a narrow strip of the GLB's shared UV atlas.
+                float windshield = GlassCracks(new Vector2((uv.x - .078f) / .074f, (uv.y - .47f) / .36f), laminated);
+                float side = GlassCracks(new Vector2((uv.x - .61f) / .35f, (uv.y - .39f) / .33f), laminated);
+                float rear = GlassCracks(new Vector2((uv.x - .64f) / .32f, (uv.y - .83f) / .13f), laminated);
+                pixels[y * size + x] = Color.Lerp(glass, fissure, Mathf.Max(windshield, Mathf.Max(side, rear)));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            if (create) AssetDatabase.CreateAsset(texture, texturePath);
+            else EditorUtility.SetDirty(texture);
+
+            Material material = MaterialAsset(name, original.shader, Color.white);
+            material.CopyPropertiesFromMaterial(original);
+            material.SetTexture("baseColorTexture", texture);
+            material.SetColor("baseColorFactor", Color.white);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static float GlassCracks(Vector2 point, bool laminated)
+        {
+            float radius = point.magnitude;
+            if (radius > 1f) return 0f;
+            float angle = Mathf.Atan2(point.y, point.x);
+            float spokes = Mathf.Abs(Mathf.Sin(angle * (laminated ? 9f : 5f) + Mathf.Sin(radius * 11f + angle * 3f) * .26f));
+            float rings = Mathf.Abs(Mathf.Sin(radius * (laminated ? 27f : 15f) + Mathf.Cos(angle * 5f) * .6f));
+            float line = 1f - Mathf.InverseLerp(.04f, .13f, Mathf.Min(spokes, radius > .12f ? rings : 1f));
+            return line * (1f - Mathf.InverseLerp(.82f, 1f, radius));
         }
 
         static Material MakeVehicleMaterial(Material source, Shader shader)

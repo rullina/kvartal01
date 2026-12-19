@@ -22,6 +22,7 @@ namespace Kvartal.Vehicles.Pilot
 
         [SerializeField] Transform model;
         [SerializeField] UnityNivaDamageBehaviour damage;
+        [SerializeField] Material glassOriginal, glassCracked, glassLaminated;
 
         readonly Transform[] wheels = new Transform[4];
         readonly Vector3[] hubs = new Vector3[4];
@@ -50,7 +51,13 @@ namespace Kvartal.Vehicles.Pilot
         internal Vector3 DoorPosition(float side) => transform.TransformPoint(new Vector3(.95f * side, .85f, .05f));
 
         public void SetModel(Transform importedModel) => model = importedModel;
-        public void EnableDamage() => damage = gameObject.AddComponent<UnityNivaDamageBehaviour>();
+        public void EnableDamage(Material original = null, Material cracked = null, Material laminated = null)
+        {
+            damage = gameObject.AddComponent<UnityNivaDamageBehaviour>();
+            glassOriginal = original;
+            glassCracked = cracked;
+            glassLaminated = laminated;
+        }
 
         void Awake()
         {
@@ -87,7 +94,8 @@ namespace Kvartal.Vehicles.Pilot
             damage.shellTransform = transform;
             damage.chassisBody = body;
 
-            var rig = UnityNivaRigHelper.AutoBindFromMap(parts, damage.ShellGlobal, WritableSurface);
+            var rig = UnityNivaRigHelper.AutoBindFromMap(parts, damage.ShellGlobal, WritableSurface,
+                glassOriginal: glassOriginal, glassCracked: glassCracked, glassLaminated: glassLaminated);
             foreach (PanelSetup panel in rig.Panels)
             {
                 if (panel.Name.EndsWith("Bumper", StringComparison.Ordinal)) continue;
