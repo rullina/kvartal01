@@ -35,17 +35,29 @@ namespace Kvartal.School.FirePreview.Editor
         [MenuItem("Kvartal/Школа/Собрать пробу огня и дыма Win64")]
         public static void BuildWin64()
         {
+            bool interactive = !Application.isBatchMode;
+            bool keepOpenScenes = interactive && CanOpenAdditively();
+            if (interactive && !keepOpenScenes)
+            {
+                if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+                keepOpenScenes = CanOpenAdditively();
+            }
+
             ProjectBootstrap.Apply("urp", false);
             var args = Environment.GetCommandLineArgs();
             int revision = Array.IndexOf(args, "-kvFireSource");
             string source = revision >= 0 && revision + 1 < args.Length ? args[revision + 1] : "local";
             Scene previous = SceneManager.GetActiveScene();
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
+                keepOpenScenes ? NewSceneMode.Additive : NewSceneMode.Single);
             try { Save(scene, source); }
             finally
             {
-                SceneManager.SetActiveScene(previous);
-                EditorSceneManager.CloseScene(scene, true);
+                if (keepOpenScenes)
+                {
+                    SceneManager.SetActiveScene(previous);
+                    EditorSceneManager.CloseScene(scene, true);
+                }
             }
 
             Directory.CreateDirectory("Build/FireRoom");
@@ -59,6 +71,9 @@ namespace Kvartal.School.FirePreview.Editor
             if (report.summary.result != BuildResult.Succeeded)
                 throw new BuildFailedException("FireRoom Win64: " + report.summary.result);
         }
+
+        static bool CanOpenAdditively() => Array.TrueForAll(EditorSceneManager.GetSceneManagerSetup(),
+            state => !state.isLoaded || !string.IsNullOrEmpty(state.path));
 
         static void Save(Scene scene, string source = "local")
         {
