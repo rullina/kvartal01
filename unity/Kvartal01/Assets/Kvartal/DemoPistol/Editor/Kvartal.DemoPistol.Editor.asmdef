@@ -1,0 +1,14 @@
+{
+  "name": "Kvartal.DemoPistol.Editor",
+  "rootNamespace": "Kvartal.DemoPistol.Editor",
+  "includePlatforms": [
+    "Editor"
+  ],
+  "references": [
+    "Kvartal.DemoPistol",
+    "Kvartal.Core.Ballistics",
+    "Kvartal.Contracts",
+    "Unity.RenderPipelines.Universal.Runtime",
+    "Unity.RenderPipelines.Core.Runtime"
+  ]
+}

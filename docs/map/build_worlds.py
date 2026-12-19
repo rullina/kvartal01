@@ -1,0 +1,206 @@
+"""Проверка каталога и загрузка неизменяемых срезов для офлайн-Атласа."""
+import json
+import math
+import re
+from datetime import date
+from pathlib import PurePosixPath
+from urllib.parse import unquote, urlsplit
+
+ID = re.compile(r'[A-Za-z0-9][A-Za-z0-9_.-]*\Z')
+REPO = re.compile(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+\Z')
+COMMIT = re.compile(r'(?:[a-f0-9]{40}|[a-f0-9]{64})\Z')
+COLOR = re.compile(r'#[0-9a-f]{3,8}\Z', re.I)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def read_json(path):
+    try:
+        return json.loads(path.read_text(encoding='utf8'))
+    except (OSError, ValueError) as error:
+        raise ValueError(f'{path.name}: {error}') from error
+
+
+def finite(value):
+    return type(value) in (int, float) and -math.inf < value < math.inf
+
+
+def indexed(records, label):
+    require(isinstance(records, list), f'{label}: ожидается список')
+    index = {}
+    for item in records:
+        require(isinstance(item, dict), f'{label}: ожидается объект')
+        key = item.get('id')
+        require(isinstance(key, str) and ID.fullmatch(key), f'{label}: неверный id {key!r}')
+        require(key not in index, f'{label}: повторяется id {key!r}')
+        index[key] = item
+    return index
+
+
+def check_position(item, label, required):
+    x, y = item.get('x'), item.get('y')
+    if required or x is not None or y is not None:
+        require(finite(x) and finite(y), f'{label}: нужны конечные x и y')
+
+
+def check_date(value, label, required=False):
+    if value in (None, '') and not required:
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+        require(parsed.isoformat() == value, f'{label}: ожидается дата ГГГГ-ММ-ДД')
+    except (ValueError, TypeError) as error:
+        raise ValueError(f'{label}: ожидается дата ГГГГ-ММ-ДД') from error
+    return parsed
+
+
+def source_in_repo(url, repo):
+    if not isinstance(url, str) or any(ord(c) <= 32 or c == '\\' for c in url):
+        return False
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return False
+    prefix = '/' + repo.lower()
+    path = unquote(parsed.path)
+    return (parsed.scheme == 'https' and parsed.netloc.lower() == 'github.com'
+            and (path.lower() == prefix or path.lower().startswith(prefix + '/'))
+            and not any(part in ('.', '..') for part in path.split('/'))
+            and not any(ord(c) < 32 or c == '\\' for c in path))
+
+
+def validate_map(data, repo, *, archived=False, frozen=False):
+    require(isinstance(data, dict), 'ожидается объект данных карты')
+    statuses = data.get('statuses')
+    require(isinstance(statuses, dict), 'отсутствуют статусы')
+    for key, status in statuses.items():
+        require(ID.fullmatch(key) and isinstance(status, dict)
+                and isinstance(status.get('label'), str)
+                and isinstance(status.get('color'), str) and COLOR.fullmatch(status['color']),
+                f'{key!r}: статусу нужны текстовая подпись и цвет')
+    families = indexed(data.get('families'), 'направления')
+    nodes = indexed(data.get('nodes'), 'узлы')
+    require(families and nodes, 'карта должна содержать направления и узлы')
+    used = set()
+    for key, node in nodes.items():
+        status = node.get('st')
+        require(isinstance(status, str) and status in statuses, f'{key}: неизвестный статус {status!r}')
+        require(isinstance(node.get('t'), str) and node['t'].strip(), f'{key}: отсутствует название')
+        fam = node.get('fam')
+        require(isinstance(fam, str) and fam in families, f'{key}: неизвестное семейство {fam!r}')
+        used.add(fam)
+        check_position(node, key, frozen)
+        for coordinate in ('a', 'r'):
+            value = node.get(coordinate)
+            if value is not None:
+                require(finite(value) and (coordinate != 'r' or value >= 0), f'{key}: неверное {coordinate}')
+        deps = node.get('from', [])
+        require(isinstance(deps, list), f'{key}: from должен быть списком')
+        for dep in deps:
+            require(isinstance(dep, str) and dep in nodes and dep != key, f'{key}: неверная связь from {dep!r}')
+        for crit in node.get('crit', []):
+            ref = None
+            if isinstance(crit, list) and len(crit) > 2:
+                ref = crit[2]
+            elif isinstance(crit, dict):
+                ref = crit.get('node')
+            require(ref is None or isinstance(ref, str) and ref in nodes, f'{key}: неверная ссылка критерия {ref!r}')
+        for source in node.get('pr', []):
+            require(isinstance(source, list) and len(source) == 2 and isinstance(source[0], str)
+                    and source_in_repo(source[1], repo), f'{key}: ссылка должна вести в {repo} на github.com по HTTPS')
+    for key, fam in families.items():
+        require(key in used, f'{key}: семейство без узлов')
+        require(isinstance(fam.get('name'), str) and fam['name'].strip(), f'{key}: отсутствует название семейства')
+        check_position(fam, key, frozen)
+    route = data.get('route', [])
+    require(isinstance(route, list), 'route должен быть списком')
+    seen = set()
+    for key in route:
+        require(isinstance(key, str) and key in nodes and key not in seen, f'route: неверный узел {key!r}')
+        seen.add(key)
+    for left, right in zip(route, route[1:]):
+        require(left in nodes[right].get('from', []), f'route: нет связи {left} → {right}')
+    require(archived or any(n['st'] == 'next' for n in nodes.values()), 'нет узла со статусом next')
+    return nodes
+
+
+def validate(data, repo='rullina/kvartal01', *, archived=False):
+    try:
+        validate_map(data, repo, archived=archived)
+    except (ValueError, TypeError) as error:
+        return [str(error)]
+    return []
+
+
+def check_transitions(transitions, worlds, nodes):
+    require(isinstance(transitions, list), 'transitions должен быть списком')
+    outgoing = {key: [] for key in worlds}
+    incoming = dict.fromkeys(worlds, 0)
+    for link in transitions:
+        require(isinstance(link, dict), 'переход должен быть объектом')
+        start, end = link.get('fromWorld'), link.get('toWorld')
+        require(all(isinstance(key, str) and key in worlds for key in (start, end)), 'переход ссылается на отсутствующий мир')
+        require(start != end, f'{start}: переход в тот же мир')
+        require(link.get('kind') in ('continuation', 'branch'), f'{start} → {end}: неизвестный вид перехода')
+        require(end not in outgoing[start], f'{start} → {end}: повторяется переход')
+        for world, field in ((start, 'fromNode'), (end, 'toNode')):
+            node_id = link.get(field)
+            require(node_id is None or isinstance(node_id, str) and node_id in nodes[world],
+                    f'{world}: неверный узел перехода {node_id!r}')
+        require(isinstance(link.get('note', ''), str), 'note перехода должен быть текстом')
+        check_date(link.get('date'), f'{start} → {end}.date')
+        outgoing[start].append(end)
+        incoming[end] += 1
+    roots = [world for world in worlds if not incoming[world]]
+    while roots:
+        for end in outgoing[roots.pop()]:
+            incoming[end] -= 1
+            if not incoming[end]:
+                roots.append(end)
+    require(not any(incoming.values()), 'цикл переходов между мирами')
+
+
+def load_worlds(directory, current_data):
+    catalog = read_json(directory / 'worlds.json')
+    require(isinstance(catalog, dict) and type(catalog.get('schemaVersion')) is int
+            and catalog['schemaVersion'] == 1, 'worlds.json: ожидается schemaVersion 1')
+    worlds = indexed(catalog.get('worlds'), 'миры')
+    start = catalog.get('currentWorldId')
+    require(isinstance(start, str) and start in worlds, 'currentWorldId: текущий мир отсутствует')
+    snapshots = directory / 'worlds'
+    require(not snapshots.is_symlink(), 'каталог worlds должен находиться в docs/map')
+    nodes, result = {}, []
+    for key, entry in worlds.items():
+        title, repo, state, ref = (entry.get(field) for field in ('title', 'repo', 'state', 'data'))
+        require(isinstance(title, str) and title.strip(), f'{key}: отсутствует название')
+        require(isinstance(repo, str) and REPO.fullmatch(repo) and repo.split('/')[1] not in ('.', '..'),
+                f'{key}: нужен repo в формате owner/repo')
+        require(state in ('active', 'archived'), f'{key}: неверное состояние мира')
+        require(isinstance(entry.get('summary', ''), str), f'{key}: summary должен быть текстом')
+        check_position(entry, key, required=True)
+        started = check_date(entry.get('startedAt'), f'{key}.startedAt')
+        ended = check_date(entry.get('endedAt'), f'{key}.endedAt')
+        require(not started or not ended or started <= ended, f'{key}: окончание раньше начала')
+        if key == start:
+            require(ref == 'current' and state == 'active', f'{key}: текущий мир должен быть active с data: current')
+            nodes[key] = validate_map(current_data, repo)
+            result.append(entry)
+            continue
+        require(isinstance(ref, str) and '\\' not in ref, f'{key}: ожидается путь снимка')
+        rel = PurePosixPath(ref)
+        require(not rel.is_absolute() and '..' not in rel.parts and rel.suffix == '.json', f'{key}: путь вне worlds')
+        file = (snapshots / rel).resolve()
+        require(file.is_relative_to(snapshots.resolve()), f'{key}: путь вне worlds')
+        snapshot = read_json(file)
+        require(isinstance(snapshot, dict), f'{key}: ожидается объект снимка')
+        captured, commit = snapshot.get('capturedAt'), snapshot.get('sourceCommit')
+        check_date(captured, f'{key}.capturedAt', required=True)
+        require(isinstance(commit, str) and COMMIT.fullmatch(commit), f'{key}: неверный sourceCommit')
+        nodes[key] = validate_map(snapshot.get('data'), repo, archived=state == 'archived', frozen=True)
+        result.append({**entry, 'data': snapshot['data'], 'capturedAt': captured, 'sourceCommit': commit})
+    transitions = catalog.get('transitions')
+    check_transitions(transitions, worlds, nodes)
+    return {**catalog, 'worlds': result}

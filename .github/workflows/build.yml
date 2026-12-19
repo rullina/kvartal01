@@ -1,10 +1,10 @@
 name: Сборка Windows
 
-# После каждого слияния в main и по ручному запуску: экспорт Kvartal01.exe, zip как артефакт
-# и как pre-release «main-latest» (одна ссылка, всегда на свежую сборку main).
+# После каждого слияния в main и по ручному запуску: экспорт и проверка Kvartal01.exe.
+# ZIP и pre-release публикуются только в закрытом репозитории.
 # Сборка любой ветки, в том числе старой, где этого workflow нет: запускать workflow из main
 # и указать ветку в поле branch (`gh workflow run build.yml --ref main -f branch=sound/car-gpt -f release=true`).
-# Результат: артефакт, а с release=true ещё и pre-release `dev-<ветка>` (из Releases скачивать проще).
+# В закрытом репозитории с release=true также обновляется pre-release dev-<ветка>.
 on:
   push:
     branches: [main]
@@ -15,10 +15,10 @@ on:
         type: string
         default: ""
       release:
-        description: "Выложить ещё и pre-release dev-<ветка> (иначе только артефакт)"
+        description: "Создать pre-release dev-<ветка> (только в закрытом репозитории)"
         type: boolean
         default: false
-  # Правка самой сборки проверяется на PR (только артефакт, релиз не трогаем)
+  # Правка самой сборки проверяется на PR; pre-release из PR не публикуется.
   pull_request:
     paths:
       - ".github/workflows/build.yml"
@@ -81,6 +81,7 @@ jobs:
 
       - name: Артефакт
         id: art
+        if: github.event.repository.private == true
         uses: actions/upload-artifact@v4
         with:
           name: Kvartal01-${{ steps.pkg.outputs.slug }}-${{ steps.pkg.outputs.short }}-win
@@ -89,7 +90,7 @@ jobs:
           retention-days: 14
 
       - name: Pre-release (main-latest или dev-<ветка>)
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)
+        if: github.event.repository.private == true && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release))
         env:
           GH_TOKEN: ${{ github.token }}
           ZIP: ${{ steps.pkg.outputs.zip }}
@@ -116,10 +117,16 @@ jobs:
             --target "$SHA" --title "${TAG} (${SHORT})" --notes-file notes.md
 
       - name: Ссылки
+        env:
+          ARTIFACT_URL: ${{ steps.art.outputs.artifact-url }}
         run: |
           {
             echo "### Сборка Windows ${{ steps.pkg.outputs.short }}"
-            echo "- Артефакт: ${{ steps.art.outputs.artifact-url }}"
+            if [ -n "$ARTIFACT_URL" ]; then
+              echo "- Артефакт: $ARTIFACT_URL"
+            else
+              echo "- Плеер не опубликован: выгрузка доступна только в закрытом репозитории."
+            fi
             if [ -f release.env ]; then
               . ./release.env
               echo "- Pre-release: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/${tag}"

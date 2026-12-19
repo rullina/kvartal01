@@ -1,0 +1,32 @@
+KVARTAL 01 / 05-E — Win64 courtyard and vehicle audio
+Source snapshot: rullina/kvartal01, 610c445122d4c872122ee41a1b73efd75d447bba.
+Source SHA-256 and formats: docs/unity/reports/05-e-audio/local-wav-sources.tsv.
+Full upstream attribution:
+https://github.com/rullina/kvartal01/blob/610c445122d4c872122ee41a1b73efd75d447bba/credits/sound.md
+
+idle.wav — Lada 1500 Combi, 1981 (engine revs, recorded 1983), YleArkisto.
+Original: https://freesound.org/people/YleArkisto/sounds/254221/
+License: Creative Commons Attribution 4.0 International.
+https://creativecommons.org/licenses/by/4.0/
+Changes in the project source: excerpt, conversion to mono, filtering and level
+matching; playback rate and loop boundaries prepared for the project.
+The Win64 packager copies the already-prepared repository excerpt unchanged.
+
+asphalt.wav — Cars in Motion, rough asphalt, Soundholder.
+Original: https://freesound.org/people/Soundholder/sounds/425530/
+License: Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+Changes in the project source: excerpt, conversion to mono, filtering and level
+matching. The Win64 packager copies it unchanged.
+
+gravel.wav — Gravel shoulder tyre recording, UnplugTheFridge.
+Original: https://freesound.org/people/UnplugTheFridge/sounds/529225/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+pads.wav — Car Brakes sqeak screech squeal stop, WavJunction.com.
+Original: https://freesound.org/people/WavJunction.com/sounds/456764/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+step_grass0.wav and step_gravel0.wav — procedural sounds authored for Kvartal 01
+using tools/sound/steps.py. No third-party recording. CC0 1.0:
+https://creativecommons.org/publicdomain/zero/1.0/

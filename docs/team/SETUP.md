@@ -2,15 +2,15 @@
 
 ## 1. Доступ к репозиторию (делает владелец)
 
-1. GitHub → репозиторий `mhmprj/kvartal01` → Settings → Collaborators → Add people → логин нового аккаунта. Права Write.
-2. Если аккаунт — ИИ-сессия (Claude Code, Codex и т.п.), ей нужно дать доступ к этому репозиторию так же, как людям: через приложение/коннектор GitHub с правом записи в `mhmprj/kvartal01`.
+1. GitHub → репозиторий `rullina/kvartal01` → Settings → Collaborators → Add people → логин нового аккаунта. Права Write.
+2. Если аккаунт — ИИ-сессия (Claude Code, Codex и т.п.), ей нужно дать доступ к этому репозиторию так же, как людям: через приложение/коннектор GitHub с правом записи в `rullina/kvartal01`.
 3. В `.github/CODEOWNERS` раскомментировать строку направления и вписать логин.
 4. Назначить человеку направление: создать задачу (Issues → New → «Задача») с меткой направления.
 
 ## 2. Первый запуск у себя
 
 ```sh
-git clone https://github.com/mhmprj/kvartal01.git
+git clone https://github.com/rullina/kvartal01.git
 cd kvartal01
 # Godot 4.6.2: https://github.com/godotengine/godot/releases/tag/4.6.2-stable
 godot --headless --path . --import      # 7+ минут в первый раз
@@ -23,7 +23,7 @@ godot --path .                           # запуск игры, F5 в реда
 
 Вставь в чат с ассистентом:
 
-> Репозиторий mhmprj/kvartal01. Прочитай AGENTS.md и docs/streams/<направление>.md. Задача: <что должно получиться в игре>. Работай в ветке `<направление>/<название>`, прогони тесты направления, открой PR в main.
+> Репозиторий rullina/kvartal01. Прочитай AGENTS.md и docs/streams/<направление>.md. Задача: <что должно получиться в игре>. Работай в ветке `<направление>/<название>`, прогони тесты направления, открой PR в main.
 
 Ассистент сам прочитает правила, не полезет в чужие папки и оставит PR.
 

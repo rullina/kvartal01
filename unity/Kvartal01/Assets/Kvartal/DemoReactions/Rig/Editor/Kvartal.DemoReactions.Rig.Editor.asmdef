@@ -1,0 +1,5 @@
+{
+  "name": "Kvartal.DemoReactions.Rig.Editor",
+  "includePlatforms": ["Editor"],
+  "references": ["Kvartal.DemoReactions"]
+}
