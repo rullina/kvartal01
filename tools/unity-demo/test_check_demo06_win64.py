@@ -66,6 +66,28 @@ class SandboxTraceTests(unittest.TestCase):
             with self.subTest(impulse=impulse), self.assertRaisesRegex(CheckError, "impulse did not increase"):
                 SandboxRoute.check_stronger_contact(light, dict(strong, impulse=impulse))
 
+    def test_positioning_releases_throttle_without_waiting_for_live_telemetry(self):
+        route = SandboxRoute.__new__(SandboxRoute)
+        state = {"cz": -9.0, "impacts": 0}
+        pulses, stops = [], []
+        route.fresh = lambda **_: (state.copy(), {})
+        route.note = lambda *_, **__: None
+
+        def drive(key, seconds):
+            pulses.append((key, seconds))
+            state["cz"] -= seconds * 2
+
+        def brake():
+            stops.append(state["cz"])
+            return state.copy()
+
+        route.pulse, route.brake = drive, brake
+        parked = route.position_car(-15.3, "s", 0)
+        self.assertLessEqual(parked["cz"], -15.3)
+        self.assertGreater(len(pulses), 1)
+        self.assertEqual(len(pulses), len(stops))
+        self.assertTrue(all(key == "s" and .65 <= seconds <= 1.25 for key, seconds in pulses))
+
     def test_walking_keys_follow_the_camera_after_leaving_the_car(self):
         player = {"px": 0, "pz": 0}
         for point, yaw, key in (((-2, 0), 90, "s"), ((0, 2), 90, "a"),
