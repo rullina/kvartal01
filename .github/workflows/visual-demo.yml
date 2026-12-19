@@ -27,9 +27,6 @@ jobs:
           ref: ${{ inputs.source }}
           persist-credentials: false
           lfs: true
-          sparse-checkout: |
-            unity
-            tools/unity-demo
       - name: Verify exact source revision
         run: |
           [[ "$FIRE_ROOM_SOURCE" =~ ^[0-9a-f]{40}$ ]]
