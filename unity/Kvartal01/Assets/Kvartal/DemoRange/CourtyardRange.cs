@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using Kvartal.Actors.Civilian;
 using Kvartal.Contracts;
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoAudio;
@@ -26,13 +26,14 @@ namespace Kvartal.DemoRange
         [SerializeField] CapsuleCollider playerHitbox;
         [SerializeField] D2HealthReceiver receiver;
         [SerializeField] D1Target target;
+        [SerializeField] CivilianVisual civilianPrefab;
 
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
         D1View weaponView;
         D2Encounter encounter;
         CombatAudio audio;
-        readonly List<SwatActor> participants = new List<SwatActor>(3);
+        SchoolParticipants participants;
         Rigidbody roomBox;
         CourtyardBoxPush boxPush;
         string traceRun;
@@ -41,7 +42,8 @@ namespace Kvartal.DemoRange
         static int generation;
 
         public void Configure(NivaPilot driver, Transform range, Transform playerFeet, Camera camera,
-            CapsuleCollider hitbox, D2HealthReceiver healthReceiver, D1Target practiceTarget)
+            CapsuleCollider hitbox, D2HealthReceiver healthReceiver, D1Target practiceTarget,
+            CivilianVisual civilian)
         {
             pilot = driver;
             yard = range;
@@ -50,6 +52,7 @@ namespace Kvartal.DemoRange
             playerHitbox = hitbox;
             receiver = healthReceiver;
             target = practiceTarget;
+            civilianPrefab = civilian;
         }
 
         void Start()
@@ -67,11 +70,11 @@ namespace Kvartal.DemoRange
             var simulation = session.BindGameplay(view, feet, D2Encounter.BulletMask, health);
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
-            SpawnPhysicsParticipants();
-
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
             traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
-            roomBox = yard.Find("Школа/Подвижный ящик")?.GetComponent<Rigidbody>();
+            Transform school = yard.Find("Школа");
+            if (school) participants = SchoolParticipants.Install(school, feet, civilianPrefab);
+            roomBox = school ? school.Find("Подвижный ящик")?.GetComponent<Rigidbody>() : null;
             if (roomBox)
             {
                 boxPush = feet.gameObject.AddComponent<CourtyardBoxPush>();
@@ -80,23 +83,6 @@ namespace Kvartal.DemoRange
             pilot.Exited += encounter.AfterExit;
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
-        }
-
-        void SpawnPhysicsParticipants()
-        {
-            Transform markers = yard.Find("Школа/Тестовые персонажи");
-            if (!markers) return;
-            var template = Resources.Load<GameObject>("D2Officer");
-            if (!template) throw new InvalidOperationException("Missing the physics participant rig.");
-            foreach (Transform marker in markers)
-            {
-                var participant = Instantiate(template, marker.position, marker.rotation, markers.parent).GetComponent<SwatActor>();
-                participant.name = marker.name;
-                participant.Initialize();
-                participant.AlertOnSight = false;
-                participant.Rig.Rifle.gameObject.SetActive(false);
-                participants.Add(participant);
-            }
         }
 
         void FixedUpdate()
@@ -177,17 +163,9 @@ namespace Kvartal.DemoRange
             {
                 Vector3 box = roomBox.position;
                 Quaternion rotation = roomBox.rotation;
-                int adults = 0;
-                float nearest = 99f;
-                foreach (SwatActor participant in participants)
-                {
-                    if (!participant || !participant.isActiveAndEnabled) continue;
-                    adults++;
-                    nearest = Mathf.Min(nearest,
-                        Vector3.ProjectOnPlane(feet.position - participant.transform.position, Vector3.up).magnitude);
-                }
+                string actors = participants ? participants.Trace(feet.position) : " adults=0 npc_gap=99";
                 sandbox = FormattableString.Invariant(
-                    $" adults={adults} npc_gap={nearest:F3} boxx={box.x:F3} boxy={box.y:F3} boxz={box.z:F3} boxqx={rotation.x:F4} boxqy={rotation.y:F4} boxqz={rotation.z:F4} boxqw={rotation.w:F4} boxspeed={roomBox.linearVelocity.magnitude:F3} boxspin={roomBox.angularVelocity.magnitude:F3} boxpushes={boxPush.Pushes}");
+                    $"{actors} boxx={box.x:F3} boxy={box.y:F3} boxz={box.z:F3} boxqx={rotation.x:F4} boxqy={rotation.y:F4} boxqz={rotation.z:F4} boxqw={rotation.w:F4} boxspeed={roomBox.linearVelocity.magnitude:F3} boxspin={roomBox.angularVelocity.magnitude:F3} boxpushes={boxPush.Pushes}");
             }
             Debug.Log(FormattableString.Invariant(
                 $"KV-RANGE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} gen={generation} yaw={angles.y:F3} pitch={pitch:F3} ex={eye.x:F3} ey={eye.y:F3} ez={eye.z:F3} shots={session.Shots} mag={session.Magazine} reserve={session.Reserve} target={target.Hits} targethp={target.Health} pane={(encounter.Window.Broken ? 1 : 0)} officer={(officer.gameObject.activeSelf ? 1 : 0)} alert={(officer.Alert ? 1 : 0)} reply={officer.Replies} body={officer.Body.HitCount} hp={health.Hp:F2} bullets={session.ActiveBullets} shards={encounter.Window.ActiveShards} ready={(pilot.CanUseWeapon && !health.IsDowned ? 1 : 0)} fx={(weaponView.HasVisibleArt ? 1 : 0)} swx={swat.x:F3} swy={swat.y:F3} swz={swat.z:F3}{sandbox}"));

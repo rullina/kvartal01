@@ -1,4 +1,5 @@
 using System.IO;
+using Kvartal.Actors.Civilian;
 using Kvartal.DemoPistol;
 using Kvartal.DemoReactions;
 using Kvartal.Vehicles.Pilot;
@@ -37,7 +38,11 @@ namespace Kvartal.DemoRange.Editor
 
             var route = pilot.gameObject.AddComponent<CourtyardRange>();
             pilot.GetComponent<D1View>().artPrefab = handArt;
-            route.Configure(pilot, yard, player.transform, view, capsule, receiver, target);
+            const string civilianPath = "Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(civilianPath);
+            if (!prefab || !prefab.TryGetComponent(out CivilianVisual civilian))
+                throw new BuildFailedException($"DemoRange: missing {civilianPath}.");
+            route.Configure(pilot, yard, player.transform, view, capsule, receiver, target, civilian);
             Debug.Log("KV-RANGE SCENE pistol, target, pane, SWAT, audio");
         }
 
@@ -56,7 +61,7 @@ namespace Kvartal.DemoRange.Editor
         public static void CopyNotices(string directory)
         {
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
-            foreach (string name in new[] { "demo-yard.md", "demo-reactions.md", "demo-audio-05.md" })
+            foreach (string name in new[] { "demo-yard.md", "demo-reactions.md", "demo-audio-05.md", "people.md" })
                 File.Copy(Path.Combine(root, "credits", name), Path.Combine(directory, name), true);
             File.Copy(Path.Combine(Application.dataPath, "Kvartal/DemoPistol/CREDITS.txt"),
                 Path.Combine(directory, "demo-pistol-credits.txt"), true);

@@ -30,14 +30,15 @@ namespace Kvartal.DemoYard.Editor
             Add(art.Cube, 0, Matrix4x4.TRS(center, Quaternion.identity, size), mat, metres);
         }
 
-        public void Model(string id, Vector3 position, int variant = 0)
+        public void Model(string id, Vector3 position, int variant = 0, Func<Vector3, bool> include = null)
         {
             var source = YardArt.Load<GameObject>($"{YardArt.Pack}assets/{id}/{id}.obj");
             foreach (var filter in source.GetComponentsInChildren<MeshFilter>())
             {
                 var mesh = filter.sharedMesh;
                 var materials = filter.GetComponent<MeshRenderer>().sharedMaterials;
-                var matrix = Matrix4x4.Translate(position) * filter.transform.localToWorldMatrix;
+                var sourceMatrix = filter.transform.localToWorldMatrix;
+                var matrix = Matrix4x4.Translate(position) * sourceMatrix;
                 for (int i = 0; i < mesh.subMeshCount; ++i)
                 {
                     if (i >= materials.Length || !materials[i])
@@ -51,7 +52,8 @@ namespace Kvartal.DemoYard.Editor
                         "dumpster_green_rust" or "metal_enamel_olive" or "garage_blue_weathered" or "steel_utility_door" => 2f,
                         _ => finish == art.Cement || finish == art.Plinth ? 2.5f : 0
                     };
-                    Add(mesh, i, matrix, finish, tile, slot);
+                    Add(mesh, i, matrix, finish, tile, slot,
+                        include == null ? null : point => include(sourceMatrix.MultiplyPoint3x4(point)));
                 }
             }
         }
@@ -90,6 +92,7 @@ namespace Kvartal.DemoYard.Editor
                     }
                     dst.Add(remap[k] - 1);
                 }
+            if (dst.Count == 0) slots.Remove(material);
             }
         }
 
