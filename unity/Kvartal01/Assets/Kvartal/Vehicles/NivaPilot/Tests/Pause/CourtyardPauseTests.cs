@@ -96,6 +96,9 @@ namespace Kvartal.Vehicles.Pilot.Tests
             Assert.AreEqual(0f, Time.timeScale);
             Assert.IsTrue(AudioListener.pause);
 
+            var font = Resources.Load<Font>(CourtyardPauseMenu.FontResource);
+            Assert.IsNotNull(font);
+            Assert.IsTrue(font.HasCharacter('Ч') && font.HasCharacter('×'));
             var sliders = pilot.PauseMenu.Root.GetComponentsInChildren<Slider>();
             Assert.AreEqual(2, sliders.Length);
             Canvas.ForceUpdateCanvases();
