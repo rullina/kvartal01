@@ -187,6 +187,9 @@ jobs:
                 if grep -q -- '-kvRouteSource' "$route"; then
                   echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
                 fi
+                if [ -f tools/unity-demo/test_check_demo06_win64.py ]; then
+                  echo 'route_m4=true' >> "$GITHUB_OUTPUT"
+                fi
               else
                 editor="$PROJECT/Assets/Kvartal/Bench/Editor"
                 test -f "$editor/Kvartal.Bench.Editor.asmdef"
@@ -275,6 +278,46 @@ jobs:
             exit "$result"
           fi
           grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: М4 · два прохода Win64 через окно Wine
+        if: steps.prepare.outputs.route_m4 == 'true' && !inputs.gameci
+        timeout-minutes: 14
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          sudo apt-get install -y --no-install-recommends xdotool imagemagick python3-pil
+          python3 -B tools/unity-demo/test_check_demo06_win64.py
+          report="$RUNNER_TEMP/kvartal-m4"
+          result=0
+          xvfb-run -a -s '-screen 0 1280x800x24' timeout 660s \
+            python3 -B tools/unity-demo/check_demo06_win64.py --route m4 \
+            --player "$PROJECT/Build/Win64/Kvartal01.exe" \
+            --source-sha "$SOURCE_SHA" --out "$report" || result=$?
+          if [ -f "$report/route.jsonl" ]; then
+            cat "$report/route.jsonl"
+            {
+              echo '### М4 · Win64 в Wine/Xvfb с программным рендером'
+              echo "- SHA: `$SOURCE_SHA`"
+              python3 -c 'import json,sys
+          for line in open(sys.argv[1], encoding="utf-8"):
+              row = json.loads(line)
+              if row.get("contact"):
+                  hit = row["contact"]
+                  print("- Проход {} · {} · импульс {:.1f} Н·с · вмятина {:.3f} м".format(row["pass"], row["checkpoint"], hit["impulse"], hit["mesh"]))
+              if row.get("status") == "failed" or row["label"].startswith("PASS "):
+                  print("- " + row["label"])' "$report/route.jsonl"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f "$report/player.log" ]; then
+            grep -E 'KV-(PLAYABLE START|ROUTE CONTACT|RANGE RESET)|Renderer:|Direct3D' "$report/player.log" || true
+          fi
+          if [ "$result" != 0 ] && [ -f "$report/console.log" ]; then
+            tail -n 30 "$report/console.log"
+          fi
+          exit "$result"
 
       # Личная сборка: на публичном репозитории проверяем файлы, но не выгружаем плеер.
       - name: Сохранить Win64

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Kvartal.Contracts;
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoAudio;
@@ -31,6 +32,9 @@ namespace Kvartal.DemoRange
         D1View weaponView;
         D2Encounter encounter;
         CombatAudio audio;
+        readonly List<SwatActor> participants = new List<SwatActor>(3);
+        Rigidbody roomBox;
+        string traceRun;
         bool resetting, trace;
         float nextTrace;
         static int generation;
@@ -65,6 +69,8 @@ namespace Kvartal.DemoRange
             SpawnPhysicsParticipants();
 
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
+            traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
+            if (trace) roomBox = yard.Find("Школа/Подвижный ящик")?.GetComponent<Rigidbody>();
             pilot.Exited += encounter.AfterExit;
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
@@ -83,6 +89,7 @@ namespace Kvartal.DemoRange
                 participant.Initialize();
                 participant.AlertOnSight = false;
                 participant.Rig.Rifle.gameObject.SetActive(false);
+                participants.Add(participant);
             }
         }
 
@@ -125,7 +132,7 @@ namespace Kvartal.DemoRange
             encounter.ResetEncounter();
             if (audio && ReferenceEquals(Services.Sfx, audio)) audio.ResetScene();
             generation++;
-            Debug.Log("KV-RANGE RESET");
+            Debug.Log($"KV-RANGE RESET run={traceRun} scene={gameObject.scene.handle} gen={generation}");
             SceneManager.LoadSceneAsync(gameObject.scene.buildIndex, LoadSceneMode.Single);
         }
 
@@ -159,8 +166,25 @@ namespace Kvartal.DemoRange
             float pitch = Mathf.DeltaAngle(0f, angles.x);
             SwatActor officer = encounter.Officer;
             Vector3 swat = officer.transform.position;
+            string sandbox = "";
+            if (roomBox)
+            {
+                Vector3 box = roomBox.position;
+                Quaternion rotation = roomBox.rotation;
+                int adults = 0;
+                float nearest = 99f;
+                foreach (SwatActor participant in participants)
+                {
+                    if (!participant || !participant.isActiveAndEnabled) continue;
+                    adults++;
+                    nearest = Mathf.Min(nearest,
+                        Vector3.ProjectOnPlane(feet.position - participant.transform.position, Vector3.up).magnitude);
+                }
+                sandbox = FormattableString.Invariant(
+                    $" adults={adults} npc_gap={nearest:F3} boxx={box.x:F3} boxy={box.y:F3} boxz={box.z:F3} boxqx={rotation.x:F4} boxqy={rotation.y:F4} boxqz={rotation.z:F4} boxqw={rotation.w:F4} boxspeed={roomBox.linearVelocity.magnitude:F3} boxspin={roomBox.angularVelocity.magnitude:F3}");
+            }
             Debug.Log(FormattableString.Invariant(
-                $"KV-RANGE STATE gen={generation} yaw={angles.y:F3} pitch={pitch:F3} ex={eye.x:F3} ey={eye.y:F3} ez={eye.z:F3} shots={session.Shots} mag={session.Magazine} reserve={session.Reserve} target={target.Hits} targethp={target.Health} pane={(encounter.Window.Broken ? 1 : 0)} officer={(officer.gameObject.activeSelf ? 1 : 0)} alert={(officer.Alert ? 1 : 0)} reply={officer.Replies} body={officer.Body.HitCount} hp={health.Hp:F2} bullets={session.ActiveBullets} shards={encounter.Window.ActiveShards} ready={(pilot.CanUseWeapon && !health.IsDowned ? 1 : 0)} fx={(weaponView.HasVisibleArt ? 1 : 0)} swx={swat.x:F3} swy={swat.y:F3} swz={swat.z:F3}"));
+                $"KV-RANGE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} gen={generation} yaw={angles.y:F3} pitch={pitch:F3} ex={eye.x:F3} ey={eye.y:F3} ez={eye.z:F3} shots={session.Shots} mag={session.Magazine} reserve={session.Reserve} target={target.Hits} targethp={target.Health} pane={(encounter.Window.Broken ? 1 : 0)} officer={(officer.gameObject.activeSelf ? 1 : 0)} alert={(officer.Alert ? 1 : 0)} reply={officer.Replies} body={officer.Body.HitCount} hp={health.Hp:F2} bullets={session.ActiveBullets} shards={encounter.Window.ActiveShards} ready={(pilot.CanUseWeapon && !health.IsDowned ? 1 : 0)} fx={(weaponView.HasVisibleArt ? 1 : 0)} swx={swat.x:F3} swy={swat.y:F3} swz={swat.z:F3}{sandbox}"));
         }
     }
 }
