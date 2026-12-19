@@ -2,6 +2,9 @@ name: Баг
 description: Что-то сломано или выглядит неправильно
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: "Исполнитель работает по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) и сам отмечается в [Атласе Live](https://rullina.github.io/kvartal01/)."
   - type: dropdown
     id: stream
     attributes:
@@ -25,13 +28,29 @@ body:
     attributes:
       label: Где видно
       placeholder: Windows + видеокарта / Linux headless / редактор
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Промпт исполнителю
+      value: |
+        Работай по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Перед началом отметься в [журнале Атласа](https://github.com/rullina/kvartal01/issues/203) под именем, которое дал владелец. Обновляй статус при смене этапа и перед ожиданием ответа.
+
+      description: Укажи границы исправления, критерии готовности и проверки.
+    validations:
+      required: true
+  - type: input
+    id: atlas_node
+    attributes:
+      label: Узел Атласа
+      description: Если известен, укажи ID узла или М0–М4. Иначе работа появится в Атласе по номеру Issue.
   - type: dropdown
     id: chatgpt_model
     attributes:
       label: Рекомендуемая модель ChatGPT
-      options: [sol, Astra 6.3]
+      description: Sol для исполнения, Astra для оркестрации и особо сложных задач.
+      options: [Sol, Astra]
     validations:
-      required: false
+      required: true
   - type: input
     id: reasoning_effort
     attributes:
