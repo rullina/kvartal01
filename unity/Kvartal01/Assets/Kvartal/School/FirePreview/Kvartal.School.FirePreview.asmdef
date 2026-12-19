@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.School.FirePreview",
+    "rootNamespace": "Kvartal.School.FirePreview",
+    "references": ["Kvartal.Core.Player.Adapter", "Unity.InputSystem"],
+    "autoReferenced": false
+}
