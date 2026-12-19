@@ -258,5 +258,99 @@ namespace Kvartal.DemoPistol.Editor.Tests
             Assert.IsTrue(SessionState.GetBool(Prefix + "AbortSettingsRestored", false), "OnDisable must immediately restore original input settings.");
             Assert.IsTrue(SessionState.GetBool(Prefix + "AbortDevicesRemoved", false), "OnDisable must immediately remove both fixture devices.");
         }
+
+        [Test]
+        public void PreparedMakarovSitsForwardInHandsWithoutFloatingSpareMagazine()
+        {
+            const string artPath = "Assets/Kvartal/DemoPistol/LocalArt/D1ViewArt.prefab";
+            D1BenchMenu.PrepareArt();
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(artPath);
+            Assert.IsNotNull(prefab, "Prepared prefab must exist at " + artPath);
+
+            Scene active = SceneManager.GetActiveScene();
+            Scene scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scratch);
+                instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+                var root = instance.transform;
+                var view = instance.GetComponent<D1View>();
+                Assert.IsNotNull(view);
+                Assert.IsNotNull(view.hands);
+                Assert.IsNotNull(view.pistol);
+                Assert.IsNotNull(view.idleClip);
+                view.idleClip.SampleAnimation(view.hands, 0f);
+
+                Transform FindChild(Transform scope, string name)
+                {
+                    var match = scope.GetComponentsInChildren<Transform>(true)
+                        .FirstOrDefault(t => string.Equals(t.name, name, System.StringComparison.Ordinal));
+                    Assert.IsNotNull(match, $"Missing node '{name}' under '{scope.name}'.");
+                    return match;
+                }
+
+                Vector3 BoundsCenter(Transform node)
+                {
+                    var renderer = node.GetComponentInChildren<Renderer>(true);
+                    Assert.IsNotNull(renderer, $"Missing Renderer under '{node.name}'.");
+                    return root.InverseTransformPoint(renderer.bounds.center);
+                }
+
+                // 1. Hands face forward along +Z with left arm at -X and right arm at +X.
+                Vector3 leftArm = root.InverseTransformPoint(FindChild(view.hands.transform, "UpArm_L_03").position);
+                Vector3 rightArm = root.InverseTransformPoint(FindChild(view.hands.transform, "UpArm_R_09").position);
+                Vector3 handTrigger = root.InverseTransformPoint(FindChild(view.hands.transform, "Trigger_060").position);
+                Assert.Less(leftArm.x, -0.1f, $"Left arm should sit on -X, got {leftArm}.");
+                Assert.Greater(rightArm.x, 0.1f, $"Right arm should sit on +X, got {rightArm}.");
+                Assert.Less(leftArm.z, -0.2f, $"Left arm should sit behind camera origin (-Z), got {leftArm}.");
+                Assert.Less(rightArm.z, -0.2f, $"Right arm should sit behind camera origin (-Z), got {rightArm}.");
+
+                // 2. Pistol mount must be parented to the non-recoiling pistol frame bone PBody_058.
+                Transform mount = FindChild(root, "D1ArtMount");
+                Assert.AreEqual("PBody_058", mount.parent.name, $"Unexpected D1ArtMount parent: {mount.parent.name}.");
+
+                // 3. Barrel points forward (+Z) and roughly horizontal.
+                Vector3 rearSight = BoundsCenter(FindChild(view.pistol.transform, "mark_back_low.002"));
+                Vector3 frontSight = BoundsCenter(FindChild(view.pistol.transform, "mark_front_low.002"));
+                Vector3 barrelDir = (frontSight - rearSight).normalized;
+                Assert.Greater(barrelDir.z, 0.95f, $"Barrel must point forward (+Z), dir={barrelDir}, rear={rearSight}, front={frontSight}.");
+                Assert.Less(Mathf.Abs(barrelDir.y), 0.15f, $"Barrel must stay horizontal, dir={barrelDir}, rear={rearSight}, front={frontSight}.");
+
+                // 4. Front sight sits above the frame/grip center.
+                Vector3 frameCenter = BoundsCenter(FindChild(view.pistol.transform, "base_low.002"));
+                Assert.Greater(frontSight.y, frameCenter.y, $"Front sight {frontSight} must be above frame center {frameCenter}.");
+
+                // 5. Makarov trigger sits inside the hand trigger region.
+                Vector3 pmTrigger = BoundsCenter(FindChild(view.pistol.transform, "kurock_low.002"));
+                float triggerDist = Vector3.Distance(pmTrigger, handTrigger);
+                Assert.Less(triggerDist, 0.045f, $"PM trigger {pmTrigger} too far from hand Trigger_060 {handTrigger} (dist={triggerDist:F4}).");
+
+                // 6. Floating spare magazine is hidden; in-grip magazine is visible and bound.
+                Transform spareMag = FindChild(view.pistol.transform, "oboima_low.002");
+                Transform inGripMag = FindChild(view.pistol.transform, "oboima_low.003");
+                var spareRenderer = spareMag.GetComponentInChildren<Renderer>(true);
+                var inGripRenderer = inGripMag.GetComponentInChildren<Renderer>(true);
+                Assert.IsNotNull(spareRenderer);
+                Assert.IsNotNull(inGripRenderer);
+                Assert.IsFalse(spareRenderer.enabled, "Floating spare magazine oboima_low.002 must be hidden.");
+                Assert.IsTrue(inGripRenderer.enabled, "In-grip magazine oboima_low.003 must be visible.");
+                Assert.AreSame(inGripMag, view.magazine, "D1View.magazine must point to oboima_low.003.");
+
+                // 7. Slide group contains the real slide and recoils backward along -Z.
+                Transform slideBody = FindChild(view.pistol.transform, "head_base_low.002");
+                Assert.IsNotNull(view.slide);
+                Assert.IsTrue(slideBody.IsChildOf(view.slide), "head_base_low.002 must be parented under D1View.slide.");
+                Vector3 beforeSlide = root.InverseTransformPoint(slideBody.position);
+                view.slide.localPosition += Vector3.back * 0.018f;
+                Vector3 afterSlide = root.InverseTransformPoint(slideBody.position);
+                Vector3 slideDelta = afterSlide - beforeSlide;
+                Assert.Less(slideDelta.z, -0.005f, $"Slide recoil must move backward (-Z), got delta={slideDelta}.");
+            }
+            finally
+            {
+                if (scratch.IsValid() && scratch.isLoaded) EditorSceneManager.CloseScene(scratch, true);
+                if (active.IsValid() && active.isLoaded) SceneManager.SetActiveScene(active);
+            }
+        }
     }
 }

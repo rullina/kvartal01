@@ -54,10 +54,11 @@ namespace Kvartal.DemoPistol
                 if (view.idleClip == null || view.flashClip == null || view.reloadClip == null)
                     throw new InvalidOperationException("D1: импорт рук не вернул все три требуемых клипа.");
                 view.idleClip.SampleAnimation(view.hands, 0f);
-                handsHolder.localRotation = Quaternion.Euler(0, 180, 0);
-                var grip = Find(bones, "Rif_059");
+                // glTFast 6.x negates X and preserves +Z forward, matching Unity's camera.
+                handsHolder.localRotation = Quaternion.identity;
+                var grip = Find(bones, "PBody_058");
                 if (origin == null || grip == null)
-                    throw new InvalidOperationException("D1: не найдены художественные привязки rif_0/Rif_059 в модели рук.");
+                    throw new InvalidOperationException("D1: не найдены художественные привязки rif_0/PBody_058 в модели рук.");
                 handsHolder.localPosition -= stage.transform.InverseTransformPoint(origin.position);
                 // glTFast names the skinned GameObjects Object_9/91/93/95, whereas
                 // the source mesh names distinguish the arms from the three XD meshes.
@@ -80,30 +81,39 @@ namespace Kvartal.DemoPistol
                 if (hidden != 3 || retained != 1)
                     throw new InvalidOperationException($"D1: ожидаются три скрытые сетки XD и одни руки, получено {hidden}/{retained}.");
 
+                // Align PM frame/slide/trigger to the native pistol pose authored under PBody_058.
                 var mount = Child(grip, "D1ArtMount");
-                mount.localRotation = Quaternion.Euler(0, 180, 0);
-                mount.localPosition = new Vector3(0.04f, -0.12f, -0.145f)
-                    - mount.localRotation * new Vector3(-0.085f, 0.06f, 0.10f) * 0.6f;
+                mount.localPosition = new Vector3(-0.0510f, 0.0461f, 0.0571f);
+                mount.localRotation = Quaternion.Euler(-16.06f, 0f, 0f);
                 mount.localScale = Vector3.one * 0.6f;
                 var pistol = Attach(pistolAsset, mount);
                 view.pistol = pistol;
                 var parts = pistol.GetComponentsInChildren<Transform>(true);
-                view.slide = Find(parts, "bolt_low.002");
-                view.magazine = Find(parts, "oboima_low.002");
-                if (view.slide == null || view.magazine == null) throw new InvalidOperationException("D1: отсутствуют подвижные детали художественной модели.");
+                var slideBody = Find(parts, "head_base_low.002");
+                var magazine = Find(parts, "oboima_low.003");
+                if (slideBody == null || magazine == null)
+                    throw new InvalidOperationException("D1: отсутствуют подвижные детали художественной модели.");
+                var slideGroup = Child(slideBody.parent, "D1SlideGroup");
+                foreach (var slidePart in new[] { "head_base_low.002", "head_base_hols_low.002", "mark_front_low.002", "mark_back_low.002", "tubm_low.002" })
+                {
+                    var part = Find(parts, slidePart);
+                    if (part != null) part.SetParent(slideGroup, true);
+                }
+                view.slide = slideGroup;
+                view.magazine = magazine;
                 foreach (var renderer in pistol.GetComponentsInChildren<Renderer>(true))
                 {
                     var path = PathTo(renderer.transform, mount);
-                    if (path.Contains("silen") || path.Contains("oboima_low.003")
+                    if (path.Contains("silen") || path.Contains("oboima_low.002")
                         || path.Contains("bulet") || path.Contains("bot_spring"))
                         renderer.enabled = false;
                 }
                 if (!pistol.GetComponentsInChildren<Renderer>(true).Any(r => r.enabled))
                     throw new InvalidOperationException("D1: отдельная модель не содержит видимой геометрии.");
                 view.flash = Effect(stage.transform, "ArtFlash", PrimitiveType.Sphere,
-                    new Vector3(0f, 0.045f, 0.25f), new Vector3(0.045f, 0.045f, 0.10f), new Color(1f, 0.66f, 0.16f));
+                    new Vector3(0.006f, 0.008f, 0.185f), new Vector3(0.045f, 0.045f, 0.10f), new Color(1f, 0.66f, 0.16f));
                 view.fleck = Effect(stage.transform, "ArtFleck", PrimitiveType.Cube,
-                    new Vector3(0.03f, 0.04f, 0.08f), new Vector3(0.008f, 0.008f, 0.017f), new Color(0.85f, 0.63f, 0.3f));
+                    new Vector3(0.025f, 0.014f, 0.055f), new Vector3(0.008f, 0.008f, 0.017f), new Color(0.85f, 0.63f, 0.3f));
 
                 foreach (var collider in stage.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
                 foreach (var animator in stage.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
