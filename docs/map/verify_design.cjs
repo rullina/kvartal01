@@ -28,7 +28,9 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"desktop horizontal overflow");
  await page.screenshot({path:path.join(out,"zamysel-ideas.png")});
  // A compact preview in a grouped CI log makes visual inspection possible from a text-only job-log connector.
- const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
+ if(process.env.MAP_UI_PREVIEW_LOG==="true"){
+  const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
+ }
  await design.locator("#search").fill("нива");assert((await design.locator(".card").count())>0 && (await design.locator(".card").count())<26);
  await design.locator("#search").fill("");
  const i=design.locator('.card[data-id="I-13"]');
@@ -81,6 +83,9 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  fs.writeFileSync(updatedFile,html.replace(/(<script[^>]+id="design-data">)([\s\S]*?)(<\/script>)/,(_match,open,json,close)=>{
   const catalogue=JSON.parse(json);
   Object.assign(catalogue.ideas.find(idea=>idea.id==="I-06"),{decision:"later",priority:"P2"});
+  Object.assign(catalogue.ideas.find(idea=>idea.id==="I-13"),{
+   decision:"later",priority:"P1",owner_note:"Сначала проверить процедурную физику"
+  });
   return open+JSON.stringify(catalogue).replaceAll("</","<\\/")+close;
  }));
  const updated=await b.newPage({offline:true});updated.on("pageerror",e=>errors.push(String(e)));
@@ -93,6 +98,10 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  assert.equal(await migrated.locator("[data-note]").inputValue(),"Старая заметка");
  assert.equal(await migrated.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true");
  const updatedDriver=updatedDesign.locator('.card[data-id="I-06"]');
+ const updatedPhysics=updatedDesign.locator('.card[data-id="I-13"]');
+ await updatedPhysics.locator('[data-pick="drop"]').click();
+ await updatedPhysics.locator("[data-priority]").selectOption("P3");
+ await updatedPhysics.locator("[data-note]").fill("Другая локальная заметка");
  await updatedDesign.locator("#export").click();
  updated.once("dialog",dialog=>dialog.accept());
  await updatedDesign.locator("#restore-file").setInputFiles(backupPath);
@@ -101,6 +110,9 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  assert.equal(await updatedDriver.locator("[data-note]").inputValue(),"Проверить обзор из салона");
  assert.equal(await updatedDriver.locator("[data-priority]").inputValue(),"P2","the new catalogue priority survives import");
  assert.equal(await updatedDriver.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the new catalogue decision survives import");
+ assert.equal(await updatedPhysics.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the backup decision takes precedence even when it matches the catalogue");
+ assert.equal(await updatedPhysics.locator("[data-priority]").inputValue(),"P1");
+ assert.equal(await updatedPhysics.locator("[data-note]").inputValue(),"Сначала проверить процедурную физику");
  await updatedDriver.locator('[data-pick="drop"]').click();
  await updatedDesign.locator("#export").click();
  updated.once("dialog",dialog=>dialog.accept());
@@ -108,6 +120,17 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  await updated.waitForFunction(()=>document.getElementById("design-view").shadowRoot.getElementById("restore-file").files.length===0);
  await updatedDesign.locator('[data-close="export-dialog"]').click();
  assert.equal(await updatedDriver.locator('[data-pick="drop"]').getAttribute("aria-pressed"),"true","restoring a note preserves another local edit on the same card");
+ await updatedDesign.locator("#export").click();
+ updated.once("dialog",dialog=>dialog.accept());
+ await updatedDesign.locator("#restore-file").setInputFiles({
+  name:"legacy-v2.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({
+   format:"kvartal-zamysel-v2",overrides:{"I-05":{decision:"later",priority:"P3",note:"Заметка из копии v2"}},drafts:[]
+  }))
+ });
+ await updated.waitForFunction(()=>document.getElementById("design-view").shadowRoot.getElementById("restore-file").files.length===0);
+ await updatedDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await migrated.locator("[data-note]").inputValue(),"Заметка из копии v2");
+ assert.equal(await migrated.locator("[data-priority]").inputValue(),"P3");
  await updated.close();
 
  const mobile=await b.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,offline:true});mobile.on("pageerror",e=>errors.push(String(e)));
@@ -117,10 +140,18 @@ const local=filename=>pathToFileURL(path.resolve(__dirname,filename)).href;
  assert.equal(await mobile.locator("#design-view").evaluate(el=>el.scrollWidth<=el.clientWidth+2),true,"mobile horizontal overflow");
  await mobile.screenshot({path:path.join(out,"zamysel-mobile.png")});
  const mobileDesign=mobile.locator("#design-view");
+ const mobileDriver=mobileDesign.locator('.card[data-id="I-06"]');
+ await mobileDriver.locator("[data-note-toggle]").click();
+ await mobileDriver.locator("[data-note]").fill("Заметка на узком экране");
  await mobileDesign.locator("#export").click();
+ const mobileReview=(await mobileDesign.locator("#export-text").inputValue()).split("\n\n").find(entry=>entry.includes("I-06 —"));
+ assert.match(mobileReview,/Комментарий: Заметка на узком экране/);
+ assert.doesNotMatch(mobileReview,/^(Приоритет|Решение):/m);
  mobile.once("dialog",dialog=>dialog.accept());
  await mobileDesign.locator("#restore-file").setInputFiles(backupPath);
+ await mobileDesign.getByText("Копия загружена",{exact:true}).waitFor();
  await mobileDesign.locator('[data-close="export-dialog"]').click();
+ assert.equal(await mobileDriver.locator("[data-note]").inputValue(),"Проверить обзор из салона");
  await mobileDesign.locator("#tab-wishes").click();
  await mobileDesign.getByText("Тестовая хотелка",{exact:true}).waitFor();
  await mobile.locator('#workspace-nav a[href="#atlas"]').click();

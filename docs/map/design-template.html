@@ -105,26 +105,26 @@ const idIcon={"I-01":"world","I-02":"wall","I-03":"car","I-04":"eye","I-05":"per
 const original=Object.entries(SECTIONS).flatMap(([type])=>DATA[type].map(item=>({...item,type})));
 let state={overrides:{},drafts:[]},storageOK=true;
 const baseReview=i=>({decision:i.decision||"pending",priority:i.priority,note:i.owner_note||""});
-function changedReview(item,value){
+function changedReview(item,value,keepCatalogueValues=false){
  const changes={},base=baseReview(item);
  if(!value||typeof value!=="object")return changes;
- if(typeof value.decision==="string"&&Object.hasOwn(STATUS,value.decision)&&value.decision!==base.decision)changes.decision=value.decision;
- if(base.priority&&PRIO.includes(value.priority)&&value.priority!==base.priority)changes.priority=value.priority;
+ if(typeof value.decision==="string"&&Object.hasOwn(STATUS,value.decision)&&(keepCatalogueValues||value.decision!==base.decision))changes.decision=value.decision;
+ if(base.priority&&PRIO.includes(value.priority)&&(keepCatalogueValues||value.priority!==base.priority))changes.priority=value.priority;
  if(typeof value.note==="string"){
   const note=value.note.slice(0,4000);
-  if(note.trim()!==base.note.trim())changes.note=note;
+  if(keepCatalogueValues||note.trim()!==base.note.trim())changes.note=note;
  }
  return changes;
 }
 function validDraft(o){return o&&typeof o.id==="string"&&/^N-[a-z0-9-]+$/.test(o.id)&&ALLOWED.has(o.type)&&typeof o.title==="string"&&o.title.trim()&&typeof o.intent==="string"&&typeof o.group==="string"&&(!o.priority||PRIO.includes(o.priority))}
-function sanitize(raw){
+function sanitize(raw,keepCatalogueValues=false){
  let drafts=Array.isArray(raw?.drafts)?raw.drafts.filter(validDraft).map(d=>({id:d.id,type:d.type,title:d.title.slice(0,120),intent:d.intent.slice(0,4000),group:d.group.slice(0,100),priority:d.priority,extra:String(d.extra??"").slice(0,2000),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Локальная запись владельца",url:null}]})):[];
  drafts=[...new Map(drafts.map(d=>[d.id,d])).values()];
  const items=new Map([...original,...drafts].map(i=>[i.id,i])),overrides={};
  for(const [id,value] of Object.entries(raw?.overrides??{})){
   const item=items.get(id);
   if(!item)continue;
-  const changes=changedReview(item,value);
+  const changes=changedReview(item,value,keepCatalogueValues);
   if(Object.keys(changes).length)overrides[id]=changes;
  }
  return {overrides,drafts};
@@ -236,7 +236,8 @@ restoreFile.onchange=async()=>{
  try{
   const raw=JSON.parse(await file.text());
   if(raw?.format!==BACKUP_FORMAT&&raw?.format!=="kvartal-zamysel-v2")throw Error("Не тот формат");
-  const restored=sanitize(raw);
+  // A v3 copy contains edits, even when their values match the new catalogue.
+  const restored=sanitize(raw,raw.format===BACKUP_FORMAT);
   if(!confirm("Объединить копию с текущими решениями? Совпадающие правки возьмутся из копии."))return;
   const overrides={...state.overrides};
   for(const [id,review] of Object.entries(restored.overrides))overrides[id]={...overrides[id],...review};
