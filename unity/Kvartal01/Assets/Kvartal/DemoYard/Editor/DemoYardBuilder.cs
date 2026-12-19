@@ -112,18 +112,18 @@ namespace Kvartal.DemoYard.Editor
                 new Vector3(.2f, .8f, 1.8f), art.Cement, SurfaceKinds.Concrete);
             const float partition = .48f;
             for (int side = -1; side <= 1; side += 2)
-                BuildBox(school, "Стена между коридором и кабинетом", new Vector3(partition, 1.5f, side * 1.69f),
-                    new Vector3(.16f, 3f, 2.04f), art.Paint, SurfaceKinds.Concrete);
+                BuildBox(school, "Стена между коридором и кабинетом", new Vector3(partition, 1.5f, side * 1.86f),
+                    new Vector3(.16f, 3f, 1.70f), art.Paint, SurfaceKinds.Concrete);
             BuildBox(school, "Стена над дверью кабинета", new Vector3(partition, 2.69f, 0),
-                new Vector3(.16f, .62f, 1.35f), art.Paint, SurfaceKinds.Concrete);
+                new Vector3(.16f, .62f, 2.02f), art.Paint, SurfaceKinds.Concrete);
             surfaces.Finish(school, "Стены и пол");
 
             AddClassroomDoor(school, art, partition);
             var figures = Node(school, "Тестовые персонажи", Vector3.zero);
             Node(figures, "У парты", new Vector3(-2.1f, 0, -1.5f), 55);
-            Node(figures, "На проходе", new Vector3(-2.75f, 0, 1.6f), 90);
+            Node(figures, "На проходе", new Vector3(-2.75f, 0, 2.18f), 90);
             Node(figures, "В коридоре", new Vector3(1.28f, 0, 1.75f), 200);
-            Node(school, "Конец прохода", new Vector3(-.28f, 0, 1.6f));
+            Node(school, "Конец прохода", new Vector3(-.28f, 0, 2.18f));
 
             var fixtures = new YardMesh(art);
             var furniture = new Vector3(-.8f, 0, -1.72f);
@@ -168,6 +168,7 @@ namespace Kvartal.DemoYard.Editor
         static void AddClassroomDoor(Transform school, YardArt art, float partition)
         {
             Transform door = Node(school, "Дверь 203", new Vector3(partition, 0, 0), 90);
+            door.localScale = new Vector3(1.55f, 1f, 1f);
             var frame = new YardMesh(art);
             // The block includes its original closed leaf. Keep the jambs, plaque and threshold.
             frame.Model("corridor2f_door_block_203", Vector3.zero,
