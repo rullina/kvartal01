@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Собирает офлайн-Атлас с Замыслом и справку для GitHub.
+"""Собирает офлайн-Атлас, отдельный каталог и справку для GitHub.
 
   python3 docs/map/build.py           пересобрать HTML
   python3 docs/map/build.py --check   проверить, что HTML и справка актуальны
@@ -18,13 +18,28 @@ from build_worlds import load_worlds, validate  # noqa: E402, F401
 HTML = Path(HERE) / 'kvartal01-map.html'
 BLOCK = re.compile(r'(<script type="application/json" id="map-data">)(.*?)(</script>)', re.S)
 WORLDS = re.compile(r'(<script type="application/json" id="atlas-worlds">)(.*?)(</script>)', re.S)
-DESIGN = re.compile(r'(<template id="design-template">)(.*?)(</template>)', re.S)
-LEGACY = '''<!doctype html>
+
+def standalone(design):
+    return """<!doctype html>
 <html lang="ru"><meta charset="utf-8"><title>Замысел · Квартал 01</title>
-<meta http-equiv="refresh" content="0;url=kvartal01-map.html#zamysel">
-<a href="kvartal01-map.html#zamysel">Открыть Замысел</a>
-</html>
-'''
+<style>body{background:#0d1421;margin:0}</style>
+<body><main id="design-view"></main>
+<template id="design-template">""" + catalogue(design) + r"""</template>
+<script>
+const root=document.getElementById('design-view').attachShadow({mode:'open'});
+root.append(document.getElementById('design-template').content.cloneNode(true));
+const source=root.getElementById('design-script');
+const script=document.createElement('script');
+script.textContent=source.textContent;
+source.replaceWith(script);
+function openPriority(){
+ const priority=/^#zamysel\/(P[0-3])$/.exec(location.hash);
+ root.host.dispatchEvent(new CustomEvent('design-open',{detail:priority?.[1]||''}));
+}
+addEventListener('hashchange',openPriority);
+openPriority();
+</script></body></html>
+"""
 
 
 def render(D):
@@ -38,18 +53,17 @@ def outputs():
         raise SystemExit(f'ОШИБКА: {error}') from error
     errs = []
     page = HTML.read_text(encoding='utf8')
-    for pattern, name in ((BLOCK, 'map-data'), (WORLDS, 'atlas-worlds'), (DESIGN, 'design-template')):
+    for pattern, name in ((BLOCK, 'map-data'), (WORLDS, 'atlas-worlds')):
         if len(pattern.findall(page)) != 1:
             errs.append(f'в HTML нужен один блок {name}')
     if errs:
         raise SystemExit('\n'.join('ОШИБКА: ' + e for e in errs))
-    design = data.IDEAS
+    design = json.loads(HTML.with_name('ideas.json').read_text(encoding='utf8'))
     validate_design(design)
     page = BLOCK.sub(lambda m: m[1] + render(data.DATA) + m[3], page)
     page = WORLDS.sub(lambda m: m[1] + render(worlds) + m[3], page)
-    page = DESIGN.sub(lambda m: m[1] + catalogue(design) + m[3], page)
     return {HTML: page, HTML.with_name('ideas.md'): markdown(design),
-            HTML.with_name('ideas.html'): LEGACY}
+            HTML.with_name('ideas.html'): standalone(design)}
 
 
 def main(check=False):

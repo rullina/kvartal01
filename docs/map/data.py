@@ -9,12 +9,8 @@
   after  — слито в main, проверка в Unity впереди
   future — не начато
 """
-import json
-from pathlib import Path
 
 R = "https://github.com/rullina/kvartal01/pull/"
-ISSUE = "https://github.com/rullina/kvartal01/issues/118"
-IDEAS = json.loads((Path(__file__).parent / "ideas.json").read_text(encoding="utf-8"))
 def pr(*nums):
     return [["PR #%d" % n, R + str(n)] for n in nums]
 
@@ -44,7 +40,6 @@ families = [
  {"id": "phys", "name": "PhysX и ткань", "short": "Физика", "x": 432, "y": 760, "tint": "#6a80b0", "rail": False},
  {"id": "tech", "name": "Техника", "x": 1145, "y": 644, "tint": "#5f8fa8"},
  {"id": "story","name": "Сюжет и Ярик", "short": "Сюжет", "x": 1850, "y": 332, "tint": "#8a7fc0"},
- {"id": "ideas","name": "Замысел", "x": -1100, "y": 610, "tint": "#f2bc78", "rail": False},
  {"id": "demo", "name": "Демка двора", "short": "Демка F1", "x": 1370, "y": -158, "tint": "#56cdfa"},
  {"id": "hz",   "name": "Горизонт", "x": 2130, "y": -158, "tint": "#ffb44a"},
 ]
@@ -285,10 +280,6 @@ node(id="st-yar", fam="story", t="Ярик: действия", sub="U-82", st="a
 node(id="st-ep", fam="story", t="Прежний школьный эпизод", sub="U-83 · история", st="future", ico="school", **{"from": ["st-key"]},
      a=16, r=230, why="История Godot. Актуальная «Школа» — свободная песочница со взрослыми NPC; сюжетная цепочка после входа исключена.")
 
-# ---------- Новый курс: список идей владельцу ----------
-node(id="ideas-key", fam="ideas", t="Замысел", sub=f"Каталог · {len(IDEAS['ideas'])} записей", st="done", ico="folder", size="key", resource=True,
-     why="Вкладка «Замысел» хранит идеи, пожелания, ограничения и референсы для переноса в Unity. Там же можно записать и экспортировать свои решения.",
-     pr=[["Объявление #118", ISSUE]])
 # ---------- Демка двора (F1 / #160 + #161) ----------
 node(id="demo-f1", fam="demo", t="Общая демка F1", sub="PR #160 + #161 · Win64 ZIP", st="wip", ico="car", size="key",
      **{"from": ["rubezh", "f-proj"]},
@@ -400,11 +391,20 @@ work = {
     "demo-f2": dict(action="Первый запуск выявил скачок бойца", needs=["demo-f1"], result="Отчёт о первом запуске"),
 }
 
+# Положение веток задаёт группировку. Только needs создаёт стрелки результата.
+branches = [
+    dict(title="Песочница", note="Общая сцена · #166", icon="school", tasks=["hz-m1", "hz-m2", "hz-m3"],
+         target="hz-m4"),
+    dict(title="Демка F1", source="demo-f1", tasks=["demo-f2", "demo-d1", "demo-e"], target="hz-m0"),
+    dict(title="Полигоны", note="Отдельные сцены", icon="systems",
+         tasks=["steps-140", "checkpoint-141", "props-115"]),
+]
+
 DATA = {
  "title": "Квартал 01 · Атлас",
  "subtitle": "Путь в Unity · ход разработки и проверенные результаты",
  "route": ["godot", "gemini", "room", "rubezh", "demo-f1", "demo-f2", "hz-m0"],
- "developmentPlan": {"acceptance": "hz-m4", "work": work},
+ "developmentPlan": {"acceptance": "hz-m4", "work": work, "branches": branches},
  "statuses": statuses, "families": families, "nodes": N,
  "kicker": "Дневник разработки · декабрь 2026",
  "asof": "19 декабря 2026 · песочница",

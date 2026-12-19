@@ -94,6 +94,14 @@ def validate_work(plan, nodes, families):
     require(plan.get('acceptance') in work and work[plan['acceptance']].get('needs'),
             'developmentPlan: нужны условия приёмки')
 
+    placed = set()
+    for branch in plan.get('branches', []):
+        require(isinstance(branch, dict) and branch.get('title') and isinstance(branch.get('tasks'), list)
+                and 1 <= len(branch['tasks']) <= 3, 'Некорректная ветка разработки')
+        for key in [*branch['tasks'], branch.get('source'), branch.get('target')]:
+            if key is not None:
+                require(key in work and key not in placed, f'{key}: неверное размещение на схеме')
+                placed.add(key)
     from graphlib import TopologicalSorter, CycleError
     try:
         TopologicalSorter({key: item.get('needs', []) for key, item in work.items()}).prepare()
