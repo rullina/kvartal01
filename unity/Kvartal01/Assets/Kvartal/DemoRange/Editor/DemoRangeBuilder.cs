@@ -1,0 +1,65 @@
+using System.IO;
+using Kvartal.DemoPistol;
+using Kvartal.DemoReactions;
+using Kvartal.Vehicles.Pilot;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEngine;
+
+namespace Kvartal.DemoRange.Editor
+{
+    public static class DemoRangeBuilder
+    {
+        public static void Install(Transform yard, NivaPilot pilot, CharacterController player,
+            Camera view, string generatedDirectory)
+        {
+            foreach (string point in new[] { "Stop", "FiringLine", "Target", "SwatStart", "Cover", "Pane" })
+                if (!yard.Find(point)) throw new BuildFailedException($"DemoYard: missing {point}.");
+
+            var handArt = D1ModelSetup.Prepare(pilot.gameObject.scene);
+            var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            plate.name = "Мишень";
+            plate.transform.SetParent(yard.Find("Target"), false);
+            plate.transform.localPosition = new Vector3(0f, 1.25f, 0f);
+            plate.transform.localScale = new Vector3(1.7f, 2.4f, .2f);
+            plate.GetComponent<Renderer>().sharedMaterial = PlateMaterial(generatedDirectory);
+            plate.AddComponent<D1Surface>().kind = "metal";
+            var target = plate.AddComponent<D1Target>();
+
+            var hitbox = new GameObject("Приёмник попаданий игрока") { layer = 11 };
+            hitbox.transform.SetParent(player.transform, false);
+            var capsule = hitbox.AddComponent<CapsuleCollider>();
+            capsule.center = player.center;
+            capsule.height = player.height;
+            capsule.radius = player.radius;
+            capsule.isTrigger = true;
+            var receiver = hitbox.AddComponent<D2HealthReceiver>();
+
+            var route = pilot.gameObject.AddComponent<CourtyardRange>();
+            pilot.GetComponent<D1View>().artPrefab = handArt;
+            route.Configure(pilot, yard, player.transform, view, capsule, receiver, target);
+            Debug.Log("KV-RANGE SCENE pistol, target, pane, SWAT, audio");
+        }
+
+        static Material PlateMaterial(string directory)
+        {
+            string path = directory + "/RangeTarget.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material) return material;
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (!shader) throw new BuildFailedException("DemoRange: URP/Lit is unavailable.");
+            material = new Material(shader) { color = new Color(.93f, .64f, .19f) };
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        public static void CopyNotices(string directory)
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
+            foreach (string name in new[] { "demo-yard.md", "demo-reactions.md", "demo-audio-05.md" })
+                File.Copy(Path.Combine(root, "credits", name), Path.Combine(directory, name), true);
+            File.Copy(Path.Combine(Application.dataPath, "Kvartal/DemoPistol/CREDITS.txt"),
+                Path.Combine(directory, "demo-pistol-credits.txt"), true);
+        }
+    }
+}

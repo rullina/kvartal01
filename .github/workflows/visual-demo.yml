@@ -37,7 +37,15 @@ jobs:
           buildMethod: Kvartal.VisualDemo.Editor.DemoBuild.Win64
           versioning: None
           allowDirtyBuild: true
-      - uses: actions/upload-artifact@v4
+      - name: Проверить файлы плеера
+        run: |
+          cd unity/Kvartal01/Build/VisualDemo
+          test -s Courtyard.exe
+          test -s UnityPlayer.dll
+          test -s Courtyard_Data/globalgamemanagers
+      - name: Передать плеер на Windows
+        if: github.event.repository.private == true
+        uses: actions/upload-artifact@v4
         with:
           name: Courtyard-Win64-${{ github.sha }}
           path: |
@@ -48,6 +56,7 @@ jobs:
 
   capture:
     needs: build
+    if: github.event.repository.private == true
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
