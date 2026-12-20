@@ -68,7 +68,7 @@ namespace Kvartal.DemoPistol
             {
                 art = GetComponent<D1View>() ?? gameObject.AddComponent<D1View>();
                 surfaceEffects = GetComponent<D1Impact>() ?? gameObject.AddComponent<D1Impact>();
-                loop = new D1Loop(this, new SystemRandomSource());
+                loop = new D1Loop(this, new SystemRandomSource(BenchSeed));
                 loop.Shot += OnShot;
                 loop.Reload += () => Services.Sfx.Play("metal", -18f);
                 loop.Simulation.SurfaceImpact += surfaceEffects.Show;
@@ -164,9 +164,21 @@ namespace Kvartal.DemoPistol
             return true;
         }
 
+        // Opt-in clock for deterministic paired runs. The courtyard keeps its own input and clock.
+        public int? BenchSeed { get; set; }
+        public void BenchStep(bool pressed, bool aim, bool reload, float dt)
+        {
+            if (!BenchSeed.HasValue) throw new InvalidOperationException("Set seed before BindGameplay");
+            loop.Frame(true, pressed, aim, reload, pressed, reload, !pressed || OriginClear(), dt);
+            loop.Step(dt, this);
+            zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, dt * 7);
+            view.fieldOfView = baseFov - zoom * 10;
+            art.Present(true, IsAiming, IsReloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1, dt);
+        }
+
         void FixedUpdate()
         {
-            if (loop != null) loop.Step(Time.fixedDeltaTime, this);
+            if (!BenchSeed.HasValue && loop != null) loop.Step(Time.fixedDeltaTime, this);
         }
 
         public void ResetSession()

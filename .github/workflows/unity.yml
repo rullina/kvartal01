@@ -57,6 +57,7 @@ jobs:
       sha: ${{ steps.source.outputs.commit }}
       reaction: ${{ steps.changed.outputs.reaction }}
       officer: ${{ steps.changed.outputs.officer }}
+      zvezda: ${{ steps.changed.outputs.zvezda }}
       artifact: ${{ steps.package.outputs.name }}
       slug: ${{ steps.package.outputs.slug }}
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -85,6 +86,9 @@ jobs:
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > changed.txt
           wc -l changed.txt
+          if grep -Eq '^unity/Kvartal01/Assets/Kvartal/Zvezda/|^tools/unity-i13/' changed.txt; then
+            echo 'zvezda=true' >> "$GITHUB_OUTPUT"
+          fi
           if grep -q '^unity/Kvartal01/Assets/Kvartal/CharacterReactionDemo/' changed.txt; then
             echo 'reaction=true' >> "$GITHUB_OUTPUT"
           fi
@@ -317,6 +321,13 @@ jobs:
           fi
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
+
+      - name: I-13 · две библиотеки и 84 опыта в Wine
+        if: needs.plan.outputs.zvezda == 'true' && steps.prepare.outputs.route_smoke == 'true'
+        timeout-minutes: 16
+        run: |
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          bash tools/unity-i13/smoke.sh "$PROJECT"
 
       - name: I-13 · Боец D2 в Win64 через Wine
         if: steps.prepare.outputs.officer == 'true'

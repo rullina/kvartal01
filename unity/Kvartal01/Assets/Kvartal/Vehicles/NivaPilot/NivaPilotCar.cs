@@ -269,7 +269,13 @@ namespace Kvartal.Vehicles.Pilot
             brake = handbrake;
         }
 
+        public bool ExternalClock { get; set; }
         void FixedUpdate()
+        {
+            if (!ExternalClock) StepChassis();
+        }
+
+        public void StepChassis()
         {
             Vector2 input = brake ? new Vector2(pedals.x, 0f) : pedals;
             chassis.Command(Mathf.Max(input.y, 0f), Mathf.Max(-input.y, 0f), input.x, brake);
