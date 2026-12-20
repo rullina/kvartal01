@@ -29,7 +29,7 @@ namespace I13.RootMotion
         readonly IKSolverLimb grip = new IKSolverLimb { goal = AvatarIKGoal.LeftHand };
         // Only subdivide free motion. The tick carrying the input impulse and
         // all active pinning/IK still use exactly the same 60 Hz integration.
-        public int PassiveSteps => tuned && rifleBody != null && stage.Actor.Body.Down ? 4 : 1;
+        public int PassiveSteps => tuned && rifleBody != null && control <= 0 && stage.Actor.Body.Down ? 4 : 1;
         public float GripBeforeIkCm { get; private set; }
         public float GripAfterIkCm { get; private set; }
 
@@ -45,12 +45,13 @@ namespace I13.RootMotion
         Rigidbody rifleBody;
         BoxCollider rifleShape;
         readonly Collider[] trunk;
-        Quaternion lastWrist;
+        Pose previousGrip, pickup;
         float riseBlend = 1;
 
-        // Give the prop its own inertia about the grip, so floor contact can
-        // rotate it in the hand instead of propping up the whole forearm.
-        void AttachRifle()
+        // Once neither hand can keep the grip, let the rifle travel independently.
+        // A joint to an unpowered forearm can wedge the stock through the chest
+        // when the muzzle hits the ground. D2 has no physical palm or fingers.
+        void ReleaseRifle()
         {
             var forearm = Segment("Bip01 R Forearm");
             var weapon = Child(puppet.transform.parent, "Loose rifle");
@@ -64,6 +65,8 @@ namespace I13.RootMotion
             rifleBody = weapon.gameObject.AddComponent<Rigidbody>();
             rifleBody.mass = 3.2f;
             rifleBody.includeLayers = (1 << forearm.gameObject.layer) | (1 << stage.Floor.gameObject.layer);
+            shape.includeLayers = rifleBody.includeLayers;
+            shape.layerOverridePriority = 10;
             rifleBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             // No high-friction pivot on the muzzle when the stock swings down.
             shape.sharedMaterial = stage.RifleMaterial;
@@ -72,16 +75,15 @@ namespace I13.RootMotion
             rifleBody.solverVelocityIterations = 6;
             rifleBody.maxDepenetrationVelocity = 8f;
             rifleBody.angularDamping = 2.4f;
-            rifleBody.linearVelocity = forearm.GetPointVelocity(rifleBody.worldCenterOfMass);
-            rifleBody.angularVelocity = Vector3.ClampMagnitude(forearm.angularVelocity, 6);
-            var pivot = weapon.gameObject.AddComponent<CharacterJoint>();
-            pivot.connectedBody = forearm;
-            pivot.autoConfigureConnectedAnchor = false;
-            pivot.anchor = rig.Profile.rightWrist;
-            pivot.connectedAnchor = forearm.transform.InverseTransformPoint(arms[2].position);
-            pivot.lowTwistLimit = new SoftJointLimit { limit = -90 };
-            pivot.highTwistLimit = new SoftJointLimit { limit = 90 };
-            pivot.swing1Limit = pivot.swing2Limit = new SoftJointLimit { limit = 85 };
+            // Transfer motion of the visible grip, including its rotation. Cap
+            // angular speed during the transition from IK to the physical pose.
+            var delta = rig.Rifle.rotation * Quaternion.Inverse(previousGrip.rotation);
+            delta.ToAngleAxis(out float angle, out var axis);
+            var spin = axis * (Mathf.DeltaAngle(0, angle) * Mathf.Deg2Rad / Dt);
+            rifleBody.angularVelocity = Vector3.ClampMagnitude(spin, 5f);
+            var hand = arms[2].position;
+            rifleBody.linearVelocity = Vector3.ClampMagnitude((hand - previousGrip.position) / Dt, 5f)
+                + Vector3.Cross(rifleBody.angularVelocity, rifleBody.worldCenterOfMass - hand);
         }
 
         void Balance()
@@ -152,6 +154,7 @@ namespace I13.RootMotion
             puppet.muscleDamper = Mathf.Lerp(.38f, 6, control);
             if (!down && rifleBody != null)
             {
+                pickup = new Pose(rifleBody.position, rifleBody.rotation);
                 rifleBody.gameObject.SetActive(false);
                 Object.Destroy(rifleBody.gameObject);
                 rifleBody = null;
@@ -166,25 +169,30 @@ namespace I13.RootMotion
             {
                 if (!hasHeld) return;
                 // Hands are skin bones, not separate rigidbodies on D2. Let go
-                // with the support hand, carry the rifle with the forearm.
+                // with the support hand first and the dominant hand as drive fades.
                 float loose = Mathf.SmoothStep(0, 1, releaseAge / .18f);
                 for (int i = 0; i < arms.Length; i++)
                 {
                     // Mapping overwrites both components of the local pose.
                     // Blending just rotations caused a one-tick jump in reach.
                     arms[i].localPosition = Vector3.Lerp(heldPositions[i], arms[i].localPosition, loose);
-                    arms[i].localRotation = Quaternion.Slerp(held[i], arms[i].localRotation, i == 2 ? 0 : loose);
+                    arms[i].localRotation = Quaternion.Slerp(held[i], arms[i].localRotation, i == 2 && rifleBody == null ? 0 : loose);
                 }
-                if (loose >= 1 && rifleBody == null) AttachRifle();
-                if (rifleBody != null) arms[2].rotation = rifleBody.rotation * rig.Profile.rightGrip;
-                lastWrist = arms[2].localRotation;
+                if (control < .4f && rifleBody == null) ReleaseRifle();
+                if (rifleBody != null)
+                    rig.Rifle.SetPositionAndRotation(rifleBody.position, rifleBody.rotation);
+                else
+                    previousGrip = new Pose(arms[2].position, rig.Rifle.rotation);
                 return;
             }
             if (riseBlend < 1)
             {
-                riseBlend = Mathf.MoveTowards(riseBlend, 1, Dt / .50f);
-                arms[2].localRotation = Quaternion.Slerp(lastWrist, arms[2].localRotation,
-                    Mathf.SmoothStep(0, 1, riseBlend));
+                // D2 does not have a pickup animation. Return the prop over the
+                // first part of the existing get-up, before shooting is allowed.
+                riseBlend = Mathf.MoveTowards(riseBlend, 1, Dt / .65f);
+                float t = Mathf.SmoothStep(0, 1, riseBlend);
+                rig.Rifle.SetPositionAndRotation(Vector3.Lerp(pickup.position, rig.Rifle.position, t),
+                    Quaternion.Slerp(pickup.rotation, rig.Rifle.rotation, t));
             }
             if (body.Rising || !stage.Actor.IsAlive) return;
             float weight = stage.Trial.Gameplay ? stage.Actor.Aim : 1;
@@ -336,6 +344,13 @@ namespace I13.RootMotion
 
         public void RestoreClipPose()
         {
+            // The prop is a child of the right hand. Restore its attachment
+            // before sampling the clip or evaluating a new gameplay shot.
+            if (rifleBody != null || riseBlend < 1)
+            {
+                var gripRotation = Quaternion.Inverse(rig.Profile.rightGrip);
+                rig.Rifle.SetLocalPositionAndRotation(-(gripRotation * rig.Profile.rightWrist), gripRotation);
+            }
             // The mapped skin and the IK hand never become inputs to the next clip sample.
             for (int i = 0; i < clipBones.Length; ++i)
                 clipBones[i].SetLocalPositionAndRotation(clipPose[i].position, clipPose[i].rotation);
@@ -385,6 +400,7 @@ namespace I13.RootMotion
                         heldPositions[i] = arms[i].localPosition;
                     }
                     hasHeld = true;
+                    previousGrip = new Pose(arms[2].position, rig.Rifle.rotation);
                 }
             }
             if (OfficerLab.Pairs)
