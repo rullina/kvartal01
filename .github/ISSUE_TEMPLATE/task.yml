@@ -46,5 +46,6 @@ body:
     id: reasoning_effort
     attributes:
       label: Рекомендуемый уровень усилий
+      description: Для обычного исполнения с Sol укажи Medium, для трудоёмкого исполнения с Sol или сложной задачи с Astra укажи High.
     validations:
-      required: false
+      required: true
