@@ -3111,7 +3111,7 @@ function journalEvent(body){
  const fields=new Map(),tasks=[];
  for(const line of lines){
   if(!line.trim())continue;
-  const task=/^Поток:\s*#([1-9]\d{0,8})\s*\|\s*(Astra|Sol)\s+(Medium|High)\s*\|\s*([^|]{1,80})$/u.exec(line.trim());
+  const task=/^Поток:\s*#([1-9]\d{0,8})\s*\|\s*(Astra|Sol)\s+(Medium|High|Ultra)\s*\|\s*([^|]{1,80})$/u.exec(line.trim());
   if(task){
    const number=Number(task[1]);
    if(number===journal||number===issue||tasks.some(t=>t.issue===number)||tasks.length>=20||!task[4].trim())return;
@@ -3417,6 +3417,7 @@ function renderTeams(groups){
     'Возьми задачу #'+task.issue+' «'+task.title+'» в rullina/kvartal01.',
     'Открой полный промпт и материалы '+url,
     'Сверь статус в Атласе Live '+teamUrl+'. Прочитай правила из задачи. Перед началом проверь доступность вложений и отметь ВЗЯЛ в #203, если задача свободна.',
+    'В конце передай владельцу краткий итог, ссылки и статус проверок, чтобы он вернул результат в исходный чат оркестратора.',
    ].join('\n'),'team-copy');
   }
   const names={free:'Не взяты',taken:'Взяты',transfer:'Передача роли',busy:'В работе',wait:'Ждут ответа',stop:'Блокеры',done:'Переданы',accepted:'Приняты',stale:'Без данных'};

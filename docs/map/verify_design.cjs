@@ -474,13 +474,18 @@ async function checkLive(browser,errors){
   assert.match(await reportSection.innerText(),/Результат передан · Маршрут проверен/);
   assert.doesNotMatch(await row("hz-m4").innerText(),/Жабка/);
   await page.keyboard.press("Escape");
+  post(359,"ВЗЯЛ","Обычный исполнитель","Задача: Правка с субагентами");
+  post(359,"ДЕЛАЮ","Обычный исполнитель","Сейчас: Два субагента в этом чате");
   post(360,"ВЗЯЛ","Координатор","Задача: Команда\nРоль: Оркестратор");
   await refresh();
+  assert.match(await page.locator("#live-job-issue-359").innerText(),/Два субагента/);
   await page.locator("#live-teams").click();
   assert.match(await dialog.innerText(),/Оркестратор готовит задания/);
+  assert.equal(await dialog.locator(".team-board").count(),1);
+  assert.doesNotMatch(await dialog.innerText(),/Правка с субагентами/);
   await page.keyboard.press("Escape");
   const assignment="Роль: Оркестратор\nСейчас: Собираю отчёт\nБаза: "+"a".repeat(40)+
-   "\nПоток: #361 | Astra High | Кузов\nПоток: #362 | Sol Medium | Управление"+
+   "\nПоток: #361 | Astra Ultra | Кузов\nПоток: #362 | Sol Medium | Управление"+
    "\nПоток: #363 | Sol High | Бой\nПоток: #364 | Sol High | Снятие кадров\nПоток: #365 | Astra High | Стопа";
   post(360,"ДЕЛАЮ","Координатор",assignment);
   add("АТЛАС issue-361 ВЗЯЛ\nИмя исполнителя: Посторонний","NONE");
@@ -506,7 +511,7 @@ async function checkLive(browser,errors){
    Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedPrompt=text}}});
   });
   await lanes.first().getByRole("button",{name:"Копировать промпт",exact:true}).click();
-  assert.match(await page.evaluate(()=>window.copiedPrompt),/Astra · High[\s\S]*github\.com\/rullina\/kvartal01\/issues\/361/);
+  assert.match(await page.evaluate(()=>window.copiedPrompt),/Astra · Ultra[\s\S]*github\.com\/rullina\/kvartal01\/issues\/361[\s\S]*исходный чат оркестратора/);
   await dialog.screenshot({path:path.join(out,"atlas-team.png")});
   await page.keyboard.press("Escape");
   post(360,"ДЕЛАЮ","Координатор","Сейчас: Сверяю");
