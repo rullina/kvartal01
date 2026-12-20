@@ -2,10 +2,12 @@ using System.Collections;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using Kvartal.Actors.Civilian;
 using Kvartal.Contracts;
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoPistol;
 using Kvartal.DemoPistol.Editor;
+using Kvartal.DemoRange;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -23,6 +25,92 @@ namespace Kvartal.DemoReactions.Tests
     {
         const string Prefix = "Kvartal.D2.RangeTest.";
         const string TestScenePath = "Assets/Kvartal/DemoPistol/Generated/D2RangeTest.unity";
+
+        [UnityTest]
+        public IEnumerator CivilianKeepsItsOwnMeshDuringHitsAndFall()
+        {
+            const string path = "Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab";
+            yield return new EnterPlayMode();
+            var room = new GameObject("Courtyard school test").transform;
+            var visitor = new GameObject("Visitor outside the school").transform;
+            try
+            {
+                room.position = new Vector3(100, 5, -100);
+                visitor.position = room.position + Vector3.forward * 10;
+                Transform Marker(Transform parent, string name, Vector3 localPosition)
+                {
+                    var marker = new GameObject(name).transform;
+                    marker.SetParent(parent, false);
+                    marker.localPosition = localPosition;
+                    return marker;
+                }
+                var floor = Marker(room, "Floor", Vector3.down * .1f);
+                floor.gameObject.layer = 8;
+                floor.gameObject.AddComponent<BoxCollider>().size = new Vector3(8, .2f, 6);
+                var markers = Marker(room, "Тестовые персонажи", Vector3.zero);
+                Marker(markers, "На проходе", Vector3.left * 2);
+                Marker(markers, "У парты", Vector3.right);
+                Marker(room, "Конец прохода", Vector3.forward * 2);
+
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<CivilianVisual>();
+                var adapter = typeof(CourtyardRange).Assembly.GetType("Kvartal.DemoRange.SchoolParticipants", true);
+                adapter.GetMethod("Install").Invoke(null, new object[] { room, visitor, prefab });
+                var actor = room.Find("У парты").GetComponent<SwatActor>();
+                var civilian = actor.GetComponentInChildren<CivilianVisual>();
+                var renderer = civilian.GetComponentInChildren<SkinnedMeshRenderer>();
+                var mesh = prefab.GetComponentInChildren<SkinnedMeshRenderer>().sharedMesh;
+                var animator = civilian.GetComponentInChildren<Animator>();
+                var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
+                var body = actor.Body;
+                var simulation = new BulletSimulator();
+                var world = new UnityBulletWorld { mask = 1 << actor.gameObject.layer };
+                BulletHitInfo last = null;
+                simulation.HitLanded += hit => last = hit;
+                void AssertCivilianSkin()
+                {
+                    Assert.IsTrue(renderer.enabled && renderer.gameObject.activeInHierarchy);
+                    Assert.AreSame(mesh, renderer.sharedMesh);
+                    Assert.IsTrue(actor.Rig.Skins.All(skin => !skin.enabled));
+                }
+                AssertCivilianSkin();
+
+                // Use the real bullet world, simulator and civilian's borrowed hitboxes.
+                for (int i = 1; i <= 3; ++i)
+                {
+                    Physics.SyncTransforms();
+                    var chest = actor.Rig.Bone("Bip01 Spine1").position;
+                    last = null;
+                    simulation.Fire(UnityAxes.ToCore(chest - Vector3.forward), UnityAxes.ToCore(Vector3.forward * 60),
+                        0, 0, D1Loop.TargetDamage, "yarik");
+                    simulation.Step(.04, world);
+                    Assert.IsNotNull(last);
+                    Assert.IsInstanceOf<SwatSegment>(last.Collider.Target);
+                    Assert.AreEqual(i, body.HitCount);
+                    yield return null;
+                    yield return null;
+                    Assert.IsTrue(i < 3 ? body.Staggered : body.Down);
+                    AssertCivilianSkin();
+                    Assert.IsFalse(animator.enabled);
+                    Assert.That(Vector3.Distance(hips.position, actor.Rig.Bone("Bip01 Pelvis").position),
+                        Is.LessThan(.12f), "The civilian pelvis follows the physics pose.");
+                }
+                float deadline = Time.time + 5;
+                while (Time.time < deadline && !animator.enabled)
+                {
+                    AssertCivilianSkin();
+                    yield return null;
+                }
+                Assert.IsTrue(animator.enabled, "The civilian Animator resumes after the physical pose.");
+                Assert.IsFalse(body.Down || body.Rising);
+                AssertCivilianSkin();
+            }
+            finally
+            {
+                Object.Destroy(room.gameObject);
+                Object.Destroy(visitor.gameObject);
+            }
+            yield return new ExitPlayMode();
+        }
 
         [UnityTest]
         public IEnumerator TwoExitsThroughD1Session()
