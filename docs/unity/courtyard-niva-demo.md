@@ -98,10 +98,10 @@ gh workflow run unity.yml --ref unity/m4-sandbox-win64 -f gameci=true -f m4=true
 После сборки Win64 из текущего коммита выполните в PowerShell одну команду. Для сравнения повторите её после замены ассетов и пересборки. Сохраните тот же ПК, разрешение, качество и режим синхронизации.
 
 ```powershell
-py -B tools/unity-demo/check_demo06_win64.py --route m4 --source-sha (git rev-parse HEAD) --player unity/Kvartal01/Build/Win64/Kvartal01.exe --out "builds/m4/$(Get-Date -Format yyyyMMdd-HHmmss)"
+py -B tools/unity-demo/check_demo06_win64.py --route m4 --frame-times --source-sha (git rev-parse HEAD) --player unity/Kvartal01/Build/Win64/Kvartal01.exe --out "builds/m4/$(Get-Date -Format yyyyMMdd-HHmmss)"
 ```
 
-`--route m4` включает `KVARTAL_M4_FRAMES=1` только у запущенного плеера. Для старой сборки есть `--no-frame-times`. Обычный запуск, F1 и `-kvBench` обходятся без сборщика. В `frame-times.json` смотрите два прохода, SHA, запуск, конфигурацию, средний FPS, p50/p95/p99 и максимум в мс. По `max_frame` найдите пик в `frames.json`. Unity сообщает длительность кадра N через `unscaledDeltaTime` в N+1. Сборщик сохраняет номер N, а на диск пишет после второго B. Проверка стекла идёт отдельно. Wine проверяет сбор данных, выводы о производительности делайте по замеру на ПК с Windows.
+`--frame-times` вместе с `--route m4` включает `KVARTAL_M4_FRAMES=1` только у запущенного плеера. Обычный запуск, М4 без флага, F1 и `-kvBench` обходятся без сборщика. В `frame-times.json` смотрите два прохода, SHA, запуск, конфигурацию, средний FPS, p50/p95/p99 и максимум в мс. По `max_frame` найдите пик в `frames.json`. Unity сообщает длительность кадра N через `unscaledDeltaTime` в N+1. Сборщик сохраняет номер N, а на диск пишет после второго B. Проверка стекла идёт отдельно. Wine проверяет сбор данных, выводы о производительности делайте по замеру на ПК с Windows.
 
 - Границы берутся из пройденных точек `route.jsonl`. Левый кадр исключён, правый включён. Ходьба охватывает `yard_spawn → driver_door` и `car_exit → on_foot`, езда — `camera → stopped` за вычетом контактов.
 - Для каждого `KV-ROUTE CONTACT` окно начинается за 250 мс до начала кадра удара и заканчивается через 500 мс после его начала. Включаются целые кадры езды, пересекающие окно. Пауза останавливает отсчёт. Пропуски кадров, чужой запуск, пустой участок или пересечение выборок прерывают замер.

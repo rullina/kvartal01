@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -6,7 +7,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from check_demo06_win64 import CheckError, M4_CHECKPOINTS, SandboxRoute, SandboxTrace, verify_m4_checkpoints
+from check_demo06_win64 import (CheckError, M4_CHECKPOINTS, SandboxRoute, SandboxTrace,
+                                player_environment, verify_m4_checkpoints)
 from m4_frame_times import build_report, stats
 
 
@@ -189,6 +191,19 @@ def synthetic_m4():
 
 
 class FrameTimeTests(unittest.TestCase):
+    def test_collection_requires_explicit_m4_option_and_is_scoped_to_child_process(self):
+        with patch.dict(os.environ, {"KVARTAL_M4_FRAMES": "1"}):
+            for route in ("f1", "m4"):
+                env, _ = player_environment(route, False)
+                self.assertNotIn("KVARTAL_M4_FRAMES", env)
+            self.assertEqual(os.environ["KVARTAL_M4_FRAMES"], "1")
+        with self.assertRaisesRegex(CheckError, "requires --route m4"):
+            player_environment("f1", True)
+        env, run = player_environment("m4", True)
+        self.assertEqual(env["KVARTAL_M4_FRAMES"], "1")
+        self.assertEqual(env["KVARTAL_ROUTE_RUN"], run)
+        self.assertRegex(run, "^[0-9a-f]{32}$")
+
     def setUp(self):
         self.data, self.rows, self.trace = synthetic_m4()
 
