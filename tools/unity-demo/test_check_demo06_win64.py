@@ -1,8 +1,15 @@
+import json
+import os
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from check_demo06_win64 import CheckError, M4_CHECKPOINTS, SandboxRoute, SandboxTrace, verify_m4_checkpoints
+from check_demo06_win64 import (CheckError, M4_CHECKPOINTS, SandboxRoute, SandboxTrace,
+                                player_environment, verify_m4_checkpoints)
+from m4_frame_times import build_report, stats
 
 
 SHA = "a" * 40
@@ -147,5 +154,138 @@ class SandboxTraceTests(unittest.TestCase):
                 self.assertEqual(SandboxRoute.walking_key(point, player, {"yaw": yaw}), (key, 2))
 
 
+def synthetic_m4():
+    """Two 300-frame scenes at 50 FPS, a 100 ms impact at frame 520 and slow excluded frames."""
+    trace = SandboxTrace(RUN, SHA)
+    log = start() + route_state()
+    checkpoints = []
+    frames = []
+    for n in (1, 2):
+        offset = 300 * (n - 1)
+        for f in range(1, 301):
+            ms = 100 if offset + f == 520 else 20
+            if f in (1, 3, 20, 66, 299):
+                ms = 900
+            frames.append(dict(run=RUN, scene=-n, frame=offset + f, ms=ms, paused=f == 20))
+        marks = (6, 20, 29, 36, 45, 60, 70, 80, 110, 150, 240, 260, 270, 290, 302)
+        for name, f in zip(M4_CHECKPOINTS, marks, strict=True):
+            if name == "reset":
+                log += f"KV-RANGE RESET run={RUN} scene={-n} gen={n}\n"
+                log += start(scene=-n-1) + route_state(scene=-n-1, frame=offset+301)
+            if name in ("light_contact", "strong_contact"):
+                count, hit = (1, 130) if name == "light_contact" else (2, 220)
+                log += (f"KV-ROUTE CONTACT run={RUN} scene={-n} frame={offset+hit} "
+                        f"count={count} target=turnaround\n")
+            log += route_state(scene=-n-int(name == "reset"), frame=offset+f)
+            trace.read(log)
+            row = {"pass": n, "checkpoint": name, "status": "passed", "route": trace.route.copy()}
+            if name in ("light_contact", "strong_contact"):
+                row["contact"] = trace.contacts[-1].copy()
+            checkpoints.append(row)
+    data = dict(run=RUN, firstFrame=1, endFrame=601, endScene=-3, startupMs=1234, frames=frames,
+                unity="6000.3.30f1", os="synthetic", cpu="Test CPU", gpu="Test GPU",
+                api="Direct3D11", width=1920, height=1080, pipeline="URP", quality="High",
+                vSync=0, targetFrameRate=-1, msaa=2)
+    verify_m4_checkpoints(checkpoints)
+    return data, checkpoints, trace
+
+
+class FrameTimeTests(unittest.TestCase):
+    def test_collection_requires_explicit_m4_option_and_is_scoped_to_child_process(self):
+        with patch.dict(os.environ, {"KVARTAL_M4_FRAMES": "1"}):
+            for route in ("f1", "m4"):
+                env, _ = player_environment(route, False)
+                self.assertNotIn("KVARTAL_M4_FRAMES", env)
+            self.assertEqual(os.environ["KVARTAL_M4_FRAMES"], "1")
+        with self.assertRaisesRegex(CheckError, "requires --route m4"):
+            player_environment("f1", True)
+        env, run = player_environment("m4", True)
+        self.assertEqual(env["KVARTAL_M4_FRAMES"], "1")
+        self.assertEqual(env["KVARTAL_ROUTE_RUN"], run)
+        self.assertRegex(run, "^[0-9a-f]{32}$")
+
+    def setUp(self):
+        self.data, self.rows, self.trace = synthetic_m4()
+
+    def report(self):
+        return build_report(self.data, self.rows, self.trace, "synthetic", "synthetic")
+
+    def test_report_reads_only_current_player_capture_and_writes_two_passes(self):
+        with TemporaryDirectory() as directory:
+            out = Path(directory)
+            route = SandboxRoute.__new__(SandboxRoute)
+            route.log, route.trace = out / "Player.log", self.trace
+            route.args, route.pass_number = SimpleNamespace(out=out), 2
+            (out / "m4-old.json").write_text(json.dumps(self.data))
+            with self.assertRaisesRegex(CheckError, "Missing M4 frame capture"):
+                route.frame_report(self.rows, "synthetic")
+            self.assertFalse((out / "frame-times.json").exists())
+            (out / f"m4-{RUN}.json").write_text(json.dumps(self.data), encoding="utf-8-sig")
+            with patch("builtins.print"):
+                route.frame_report(self.rows, "synthetic")
+            result = json.loads((out / "frame-times.json").read_text(encoding="utf-8"))
+            self.assertEqual(result["passes"], self.report()["passes"])
+            self.assertEqual(json.loads((out / "route.jsonl").read_text(encoding="utf-8"))["frame_times"],
+                             result)
+
+    def test_interpolated_percentiles_and_isolated_spike_in_second_strong_contact(self):
+        values = stats([{"frame": n, "ms": ms} for n, ms in enumerate([20, 10, 40, 30])])
+        self.assertEqual((values["p50_ms"], values["p95_ms"], values["p99_ms"]), (25, 38.5, 39.7))
+        report = self.report()
+        self.assertEqual((report["source_sha"], report["run"]), (SHA, RUN))
+        self.assertEqual([p["scene"] for p in report["passes"]], [-1, -2])
+        for p in report["passes"]:
+            segments, excluded = p["segments"], p["excluded"]
+            self.assertEqual(segments["walk"]["frames"], 73)
+            self.assertEqual(segments["light_contact"]["frames"], 38)
+            self.assertEqual(sum(s["frames"] for s in (*segments.values(), *excluded.values())), 300)
+            for s in excluded.values():
+                self.assertEqual(s["max_ms"], 900)
+            for name, s in segments.items():
+                if p["pass"] == 2 and name == "strong_contact":
+                    self.assertEqual((s["frames"], s["p99_ms"], s["max_ms"]), (34, 73.6, 100))
+                    self.assertEqual((s["contact_frame"], s["max_frame"]), (520, 520))
+                else:
+                    self.assertEqual(s["max_ms"], 20)
+
+    def test_empty_walk_and_paused_impact_cannot_pass(self):
+        for f in self.data["frames"]:
+            if 7 <= f["frame"] <= 60 or 271 <= f["frame"] <= 290:
+                f["paused"] = True
+        with self.assertRaisesRegex(ValueError, "Empty walk segment in pass 1"):
+            self.report()
+        self.data["frames"][8]["paused"] = False
+        self.data["frames"][519]["paused"] = True
+        with self.assertRaisesRegex(ValueError, "Missing active frame for strong_contact"):
+            self.report()
+
+    def test_missing_duplicate_invalid_and_foreign_frames_fail(self):
+        frames = self.data["frames"]
+        sample = frames[519]
+        for change in (dict(frame=519), dict(frame=521), dict(ms=0), dict(ms=float("nan")),
+                       dict(ms=float("inf")), dict(run="old"), dict(scene=-1), dict(scene=-3)):
+            frames[519] = dict(sample, **change)
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.report()
+        frames[519] = sample
+        frames.pop()
+        with self.assertRaisesRegex(ValueError, "Incomplete"):
+            self.report()
+
+    def test_wrong_launch_reset_and_contacts_fail(self):
+        for record, key, wrong in ((self.data, "run", "old"), (self.data, "endScene", -2),
+                                   (self.rows[14]["route"], "scene", -1),
+                                   (self.rows[10]["contact"], "run", "old"),
+                                   (self.rows[10]["contact"], "frame", 221)):
+            with self.subTest(key=key), patch.dict(record, {key: wrong}), self.assertRaises(ValueError):
+                self.report()
+        self.trace.contacts.pop()
+        with self.assertRaisesRegex(ValueError, "Contact checkpoints"):
+            self.report()
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    if sys.argv[1:] == ["--example"]:
+        print(json.dumps(build_report(*synthetic_m4(), "synthetic", "synthetic"), indent=2))
+    else:
+        unittest.main(verbosity=2)

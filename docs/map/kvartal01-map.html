@@ -761,30 +761,35 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 #development-view #live-count{display:block;font-weight:700;text-align:left;color:#6ee6c4;white-space:nowrap}
 #live-count:before{content:'●';margin-right:8px}
 #live-time{color:var(--soft);font-size:12px}
-#live-time[data-error=true],#live-list>a{color:var(--warm)}
+#live-time[data-error=true],#live-list section>a{color:var(--warm)}
 #live-cards{display:flex;gap:10px;align-items:center;overflow-x:auto;flex:1;scrollbar-width:thin;color:var(--soft)}
 #development-view .live-card{display:block;flex:none;text-align:left;background:#162938;border:1px solid #356164;border-left:3px solid #6ee6c4;border-radius:7px;padding:5px 12px;color:#dcf3fa;max-width:300px}
 #development-view .live-card:is(:hover,:focus-visible){background:#20415a}
 #development-view .live-card[data-status="Блокер"]{border-color:#fb947c}
-#development-view .live-card[data-status="На проверке"]{border-color:#ffc284}
 .live-card>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .live-card small,.live-row small,#live-dialog p{color:var(--soft);font-size:13px}
-#development-view :is(#live-more,#live-refresh,#live-dismiss,.live-row button){border:1px solid #425871;color:#dbeaf9;padding:8px 12px;border-radius:8px;background:#19283a}
+#development-view :is(#live-more,#live-refresh,#live-dismiss,.live-row button,#live-views button){border:1px solid #425871;color:#dbeaf9;padding:8px 12px;border-radius:8px;background:#19283a}
 #development-view #live-more{background:#1c433e;color:#8cffe0}
 #live-dialog{background:#101b2a;color:#e2eaf4;border:1px solid #38526f;border-radius:16px;padding:22px;width:min(900px,91vw);margin:auto}
 #development-view #live-dock[data-waiting] #live-count,#live-dock[data-waiting] #live-count:before,
-.live-row[data-status="Ждёт вашего ответа"] small:not(.live-meta),#dev-blocks .mind-item[data-waiting] :is(.task-state,.leaf-chat){color:#ffca76}
-#development-view .live-card[data-status="Ждёт вашего ответа"],#dev-blocks .mind-item[data-waiting]{border-color:#dc9d4e;background:#34291e;box-shadow:inset 3px 0 #ffbd64}
-.live-row[data-status="Ждёт вашего ответа"]{padding:12px;background:#30271c;border-left:3px solid #ffbd64}
+#live-dialog .live-action-text,#dev-blocks .mind-item[data-waiting] :is(.task-state,.leaf-chat){color:#ffca76}
+#development-view .live-card[data-waiting],#dev-blocks .mind-item[data-waiting]{border-color:#dc9d4e;background:#34291e;box-shadow:inset 3px 0 #ffbd64}
+#live-views{display:flex;gap:8px;margin:14px 0}
+#development-view #live-views [aria-pressed="true"]{background:#1c433e;border-color:#5fbba6;color:#a6ffe8}
+#development-view #live-views #live-actions-view[aria-pressed="true"]{background:#382b1e;border-color:#dc9d4e;color:#ffca76}
+#live-list .live-action{padding:12px 14px;margin:0 0 10px;background:#30271c;border:1px solid #735732;border-left:3px solid #ffbd64;border-radius:8px}
+#live-dialog .live-action-text{font-size:16px;font-weight:650;line-height:1.45;margin:7px 0}
 .live-row a{white-space:nowrap}
-.live-row>div>a{white-space:normal}
+.live-row>div>a,.live-row nav a{white-space:normal}
 #live-dialog::backdrop{background:#040910bf}
 #live-dialog h2{font:700 24px var(--f-head)}
-#live-dialog h3{margin:20px 0 6px;color:#6ee6c4}
+#live-dialog h3{margin:16px 0 6px;color:#6ee6c4}
+#live-list section:first-child h3{margin-top:0}
 #live-dialog p{margin:7px 0}
-#live-list{max-height:64vh;overflow:auto;padding-right:10px;scrollbar-width:thin}
-#live-list>a{display:block}
+#live-list{max-height:60vh;overflow:auto;padding-right:10px;scrollbar-width:thin}
+#live-list section>a{display:block}
 .live-row{display:flex;align-items:center;gap:13px;padding:12px 2px;border-bottom:1px solid #2a3f56}
+.live-row nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;max-width:40%}
 .live-row>div{flex:1;overflow-wrap:anywhere}
 .live-row small{display:block;margin-top:4px}
 .dispatch a{display:block;margin-top:5px}
@@ -1063,15 +1068,19 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
  </div>
  <div id="map-key"><span>┄ Ветка</span><span>→ Нужен результат</span><span>● Можно начать</span><span>◷ Ждёт</span><span>? Не разобрано</span></div>
  <div id="live-dock" hidden>
-  <div><button id="live-count" aria-controls="live-dialog">Атлас Live</button><span id="live-time" role="status">Подключение…</span></div>
+  <div><button id="live-count" aria-controls="live-dialog">От вас</button><span id="live-time" role="status">Подключение…</span></div>
   <div id="live-cards"></div>
   <button id="live-refresh">Обновить</button>
-  <button id="live-more">Все работы</button>
+  <button id="live-more" aria-controls="live-dialog">Журнал работ</button>
  </div>
  <dialog id="live-dialog" aria-labelledby="live-heading">
-  <div class="dev-between"><h2 id="live-heading">Кто чем занят</h2><a id="live-journal" target="_blank" rel="noopener">Журнал агентов ↗</a><button id="live-dismiss">К карте</button></div>
-  <p id="live-updated"></p>
-  <div id="live-list"></div>
+  <div class="dev-between"><h2 id="live-heading">Атлас Live</h2><a id="live-journal" target="_blank" rel="noopener">Журнал на GitHub ↗</a><button id="live-dismiss">К карте</button></div>
+  <div id="live-views" role="group" aria-label="Разделы Атласа Live">
+   <button id="live-actions-view" aria-controls="live-list" aria-pressed="true">От вас</button>
+   <button id="live-history-view" aria-controls="live-list" aria-pressed="false">Журнал работ</button>
+  </div>
+  <p id="live-updated" role="status"></p>
+  <div id="live-list" tabindex="0" role="region" aria-label="От вас"></div>
  </dialog>
  <div id="dev-dock">
   <div class="dock-label"><strong id="dock-title">Чаты</strong><small id="dock-hint">Выберите задачу</small></div>
@@ -2962,12 +2971,13 @@ const liveEnabled=location.protocol!=='file:'&&(
 const liveFeed={checked:{},entries:[],pulls:[],runs:[],jobs:{},issues:[],times:{},errors:{},busy:false,resume:0};
 const liveMode=()=>liveEnabled&&devWorld?.id==='kvartal01'&&devWorld.repo===liveRepo&&devWorld.state==='active';
 const liveView=$('#live-dock'),liveDialog=$('#live-dialog');
+let liveSection='actions';
 const liveReady=()=>!!liveFeed.times.entries&&!liveFeed.errors.entries;
 const livePR=id=>liveFeed.jobs[id]?.pr||devPlan.work?.[id]?.livePR;
 const liveTitle=id=>liveFeed.jobs[id]?.title||(id==='atlas'?'Атлас Live':devIndex.get(id)?.t||
  liveFeed.pulls.find(p=>'pr-'+p.number===id)?.title||id);
 const liveTime=stamp=>stamp?new Date(stamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—';
-const liveStates={'ВЗЯЛ':'В работе','ДЕЛАЮ':'В работе','ЖДУ':'Ждёт вашего ответа','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'На проверке','ПРИНЯТО':'Принято'};
+const liveStates={'ВЗЯЛ':'В работе','ДЕЛАЮ':'В работе','ЖДУ':'Ждёт вашего ответа','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'Результат передан','ПРИНЯТО':'Принято'};
 function liveLink(parent,label,url){
  const a=worldText('a','',label,parent);
  a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -2984,7 +2994,7 @@ function journalEvent(body){
  const fields=new Map();
  for(const line of lines){
   if(!line.trim())continue;
-  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|PR):[ \t]*(.*)$/u.exec(line.trim());
+  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR):[ \t]*(.*)$/u.exec(line.trim());
   if(!pair||fields.has(pair[1]))return;
   fields.set(pair[1],pair[2].trim());
  }
@@ -2996,20 +3006,24 @@ function journalEvent(body){
   [,chat,num,note]=old;
  }
  if(!chat||chat.length>64||/^(имя|имя исполнителя|имя чата|имя агента|name|<.*>)$/iu.test(chat))return;
- if(!note&&(['ЖДУ','ДЕЛАЮ'].includes(action)||action==='БЛОКЕР'&&!legacy))return;
+ const request=fields.get('От вас');
+ if(fields.has('От вас')&&(!request||request.length>240||!['ЖДУ','ГОТОВО'].includes(action)))return;
+ if(!note&&(action==='ЖДУ'&&!request||action==='ДЕЛАЮ'||action==='БЛОКЕР'&&!legacy))return;
  if((num&&!/^#?[1-9]\d{0,8}$/.test(num))||(action==='PR'&&!num))return;
  const title=fields.get('Задача'),model=fields.get('Модель');
  if(note?.length>240||title?.length>256)return;
  const node=searchKey(fields.get('Узел')||'').replace(/^m([0-4])$/,'hz-m$1');
- return {key,issue,node,chat,action,note,title,model:['Sol','Astra'].includes(model)?model:null,
+ const ownerAction=request||(action==='ЖДУ'?note:'');
+ return {key,issue,node,chat,action,note,title,ownerAction,model:['Sol','Astra'].includes(model)?model:null,
   num:num?Number(num.replace(/^#/,'')):null};
 }
-const waitingForOwner=job=>job.status==='Ждёт вашего ответа';
+const waitingForOwner=job=>!!job.ownerAction;
+const reported=job=>['Результат передан','Принято'].includes(job.status);
 function orderedJobs(){
- const priority=job=>waitingForOwner(job)?0:job.status==='Блокер'?1:job.status==='Принято'?3:2;
+ const priority=job=>waitingForOwner(job)?0:job.status==='Блокер'?1:reported(job)?3:2;
  return Object.keys(liveFeed.jobs).sort((a,b)=>{
   const x=liveFeed.jobs[a],y=liveFeed.jobs[b];
-  return priority(x)-priority(y)||y.comment-x.comment;
+  return priority(x)-priority(y)||(y.actionComment||y.comment)-(x.actionComment||x.comment);
  });
 }
 // Текст комментариев никогда не исполняется. Допускаются только команды от участников проекта.
@@ -3019,7 +3033,7 @@ function replayJournal(entries){
   if(!['OWNER','COLLABORATOR','MEMBER'].includes(c.author_association)||c.user?.type!=='User')continue;
   const event=journalEvent(c.body);
   if(!event)continue;
-  const {key,issue,node,action,chat,num,note,title,model}=event;
+  const {key,issue,node,action,chat,num,note,title,model,ownerAction}=event;
   const route=issue&&Object.keys(jobs).find(k=>jobs[k].issue===issue);
   if(node&&(!issue||(!devIndex.has(node)&&node!=='atlas')||route&&node!==route))continue;
   let id=route||node||key;
@@ -3054,14 +3068,16 @@ function replayJournal(entries){
    const conflict=Object.keys(jobs).find(k=>jobs[k].status!=='Принято'&&workOf(k).readOnly&&sharedWork(k,id).overlap.length);
    if(conflict){warn('пересечение с '+jobs[conflict].chat+' · '+liveTitle(conflict));continue}
   }
-  if(action==='ПРИНЯТО'&&(!owner||item.status!=='На проверке'||analysis||blocked)){
+  if(action==='ПРИНЯТО'&&(!owner||item.status!==liveStates['ГОТОВО']||analysis||blocked)){
    warn('приёмка не подтверждена');continue;
   }
   // Ссылка на PR и состояние задачи независимы. Привязка не снимает ожидание.
   const bind=action==='PR';
   jobs[id]={chat,user:item?.user||c.user.login,status:bind?item.status:liveStates[action],analysis,
    issue,title:item?.title||title,model:item?.model||model,
-   pr:Number(byPR?.[1])||num||item?.pr||work.livePR,note:bind?item.note:note||'',comment:c.id,time:c.created_at};
+   pr:Number(byPR?.[1])||num||item?.pr||work.livePR,note:bind?item.note:note||'',
+   ownerAction:bind?item.ownerAction:ownerAction,actionComment:bind?item.actionComment:ownerAction?c.id:null,
+   comment:c.id,time:c.created_at};
  }
  const ids=Object.keys(jobs).filter(id=>devIndex.has(id)&&!jobs[id].analysis&&jobs[id].status!=='Принято');
  for(const [i,id] of ids.entries())for(const other of ids.slice(i+1)){
@@ -3103,10 +3119,11 @@ function liveAssignment(id,el){
  const box=worldText('section','dispatch','',el);
  if(job){
   worldText('h3','',job.chat+' · '+job.status,box);
-  if(job.note)worldText('p','',job.note,box);
+  if(job.ownerAction)worldText('p','','От вас · '+job.ownerAction,box);
+  if(job.note&&job.note!==job.ownerAction)worldText('p','',job.note,box);
   if(job.model)worldText('p','','Рекомендована модель '+job.model,box);
   liveIssueLink(box,job);
-  liveLink(box,'Запись в журнале',logUrl+'#issuecomment-'+job.comment);
+  liveLink(box,'Запись в журнале',logUrl+'#issuecomment-'+(job.actionComment||job.comment));
  }else if(workOf(id).assigned){
   worldText('p','','Уже передано. Имя чата в журнале не указано.',box);
  }else if(!liveReady()){
@@ -3128,40 +3145,65 @@ function livePrompt(id){
 }
 function liveRow(id,el){
  const job=liveFeed.jobs[id];
- const row=worldText('div','live-row','',el);
+ const action=liveSection==='actions';
+ const row=worldText('article',action?'live-row live-action':'live-row','',el);
  const text=worldText('div','','',row);
- worldText('strong','',job.chat+' · '+liveTitle(id),text);
- row.dataset.status=job.status;
- worldText('small','',job.status+(job.note?' · '+job.note:''),text);
- const meta=[job.model?'Рекомендация · '+job.model:'',job.time?'Отметка · '+new Date(job.time).toLocaleString('ru-RU'):''].filter(Boolean);
- if(meta.length)worldText('small','live-meta',meta.join('   /   '),text);
- liveIssueLink(row,job);
- if(devIndex.has(id))worldText('button','','На карте',row).onclick=()=>{liveDialog.close();openDev(id)};
- if(job.pr)livePRLink(row,job.pr);
- liveLink(row,'Запись',logUrl+'#issuecomment-'+job.comment);
+ worldText('strong','',liveTitle(id),text);
+ if(action){
+  worldText('p','live-action-text',job.ownerAction,text);
+  worldText('small','',job.chat,text);
+ }else{
+  const status=waitingForOwner(job)&&reported(job)?job.status+' · Есть действие от вас':job.status;
+  worldText('small','',[job.chat,status,job.note===job.ownerAction?'':job.note].filter(Boolean).join(' · '),text);
+  const meta=[job.model?'Рекомендация · '+job.model:'',job.time?'Отметка · '+new Date(job.time).toLocaleString('ru-RU'):''].filter(Boolean);
+  if(meta.length)worldText('small','',meta.join('   /   '),text);
+ }
+ const links=worldText('nav','','',row);
+ links.setAttribute('aria-label','Ссылки по задаче «'+liveTitle(id)+'»');
+ liveIssueLink(links,job);
+ if(devIndex.has(id))worldText('button','','На карте',links).onclick=()=>{liveDialog.close();openDev(id)};
+ if(job.pr)livePRLink(links,job.pr);
+ liveLink(links,'Запись',logUrl+'#issuecomment-'+(action?job.actionComment:job.comment));
 }
 function renderLiveList(){
  const groups=$('#live-list'),scroll=groups.scrollTop;
  groups.replaceChildren();
  const ids=orderedJobs();
- worldText('h3','','Исполнители и переданные задачи',groups);
- for(const id of ids)liveRow(id,groups);
- for(const issue of liveFeed.issues)liveLink(groups,'⚠ '+issue.reason,logUrl+'#issuecomment-'+issue.comment);
+ if(liveSection==='actions'){
+  const actions=ids.filter(id=>waitingForOwner(liveFeed.jobs[id]));
+  if(!liveReady()){
+   const message=!liveFeed.errors.entries?'Читаем журнал…':liveFeed.times.entries?
+    'Журнал недоступен. Показаны последние полученные данные.':'Журнал недоступен. Список действий пока неизвестен.';
+   worldText('p','',message,groups);
+  }
+  if(liveReady()&&!actions.length)worldText('p','','Сейчас от вас действий не требуется.',groups);
+  for(const id of actions)liveRow(id,groups);
+  groups.scrollTop=scroll;
+  return;
+ }
+ const active=worldText('section','','',groups);
+ worldText('h3','','Работа агентов',active);
+ for(const id of ids.filter(id=>!reported(liveFeed.jobs[id])))liveRow(id,active);
+ for(const issue of liveFeed.issues)liveLink(active,'⚠ '+issue.reason,logUrl+'#issuecomment-'+issue.comment);
  for(const n of devTasks.filter(n=>workOf(n.id).assigned&&!desk[n.id])){
-  const row=worldText('div','live-row','',groups);
+  const row=worldText('div','live-row','',active);
   const name=worldText('div','','',row);
   worldText('strong','',n.t,name);
   worldText('small','','Передано раньше · чат не указан',name);
   worldText('button','','На карте',row).onclick=()=>{liveDialog.close();openDev(n.id)};
   livePRLink(row,workOf(n.id).livePR);
  }
- if(!ids.length)worldText('p','','Нет отметок агентов. Передайте имя и ссылку на задачу GitHub.',groups);
+ if(active.children.length===1)worldText('p','','Активных работ по журналу нет.',active);
+ const reports=worldText('section','','',groups);
+ worldText('h3','','Переданные результаты',reports);
+ for(const id of ids.filter(id=>reported(liveFeed.jobs[id])))liveRow(id,reports);
+ if(reports.children.length===1)worldText('p','','Переданных результатов пока нет.',reports);
 
  const prs=liveFeed.pulls.filter(p=>p.state==='open');
- worldText('h3','','Открытые PR · '+prs.length,groups);
- worldText('p','','Автор PR — аккаунт GitHub. Имя чата появляется после отметки агента. CI показан по последним 100 запускам для текущих коммитов. Приёмку подтверждает владелец.',groups);
+ const changes=worldText('section','','',groups);
+ worldText('h3','','Открытые PR · '+prs.length,changes);
  for(const p of prs){
-  const row=worldText('div','live-row','',groups);
+  const row=worldText('div','live-row','',changes);
   const content=worldText('div','','',row);
   liveLink(content,p.title,gitHome+'/pull/'+p.number);
   const job=Object.values(liveFeed.jobs).find(j=>j.pr===p.number);
@@ -3172,18 +3214,19 @@ function renderLiveList(){
 }
 function renderLive(){
  if(!liveMode())return;
- const ids=orderedJobs().filter(id=>liveFeed.jobs[id].status!=='Принято');
+ const ids=orderedJobs().filter(id=>waitingForOwner(liveFeed.jobs[id])||!reported(liveFeed.jobs[id]));
  const cards=$('#live-cards');
  cards.replaceChildren();
  for(const id of ids){
   const job=liveFeed.jobs[id];
   const btn=worldText('button','live-card','',cards);
   btn.dataset.status=job.status;
+  btn.toggleAttribute('data-waiting',waitingForOwner(job));
   worldText('strong','',job.chat+' · '+liveTitle(id),btn);
   const status=job.status+(job.note?' · '+job.note:'');
-  worldText('small','',job.note?status:liveLabel(job),btn);
-  btn.title=[liveTitle(id),job.note,liveLabel(job)].filter(Boolean).join(' · ');
-  btn.onclick=()=>devIndex.has(id)?openDev(id,btn):showLiveList();
+  worldText('small','',job.ownerAction?'От вас · '+job.ownerAction:job.note?status:liveLabel(job),btn);
+  btn.title=[liveTitle(id),job.ownerAction||job.note,liveLabel(job)].filter(Boolean).join(' · ');
+  btn.onclick=()=>devIndex.has(id)?openDev(id,btn):showLiveList(job.ownerAction?'actions':'history');
   btn.id='live-job-'+id;
  }
  for(const n of devTasks.filter(n=>workOf(n.id).assigned&&!desk[n.id])){
@@ -3194,12 +3237,12 @@ function renderLive(){
   worldText('small','','Передано · чат не указан',btn);
   btn.onclick=()=>openDev(n.id,btn);
  }
- if(!cards.children.length)worldText('span','','Передайте агенту имя и ссылку на задачу GitHub.',cards);
+ if(!cards.children.length&&liveReady())worldText('span','','Активных работ по журналу нет.',cards);
  const waiting=ids.filter(id=>waitingForOwner(liveFeed.jobs[id])).length;
- $('#live-count').textContent=waiting?'Ждут ответа · '+waiting:'Атлас Live · в журнале '+ids.length;
+ $('#live-count').textContent=liveReady()||waiting?'От вас · '+waiting:'От вас';
+ $('#live-actions-view').textContent=$('#live-count').textContent;
  liveView.toggleAttribute('data-waiting',waiting>0);
- const prs=liveFeed.pulls.filter(p=>p.state==='open').length;
- $('#live-more').textContent=(liveFeed.issues.length?'⚠ '+liveFeed.issues.length+' · ':'')+'Кто чем занят · '+prs+' PR';
+ $('#live-more').textContent='Журнал работ'+(liveFeed.issues.length?' · ⚠ '+liveFeed.issues.length:'');
  if(liveDialog.open)renderLiveList();
  liveStatus();
 }
@@ -3216,15 +3259,22 @@ function liveStatus(){
  $('#live-updated').textContent=stamps;
  status.title=stamps;
 }
-function showLiveList(){
+function showLiveList(section){
+ liveSection=section;
+ const actions=section==='actions';
+ $('#live-actions-view').setAttribute('aria-pressed',actions);
+ $('#live-history-view').setAttribute('aria-pressed',!actions);
+ const list=$('#live-list');
+ list.setAttribute('aria-label',actions?'От вас':'Журнал работ');
+ list.scrollTop=0;
  renderLiveList();
- if(!liveDialog.open)liveDialog.showModal();
+ if(!liveDialog.open){
+  liveDialog.showModal();
+  $(actions?'#live-actions-view':'#live-history-view').focus();
+ }
 }
-$('#live-more').onclick=showLiveList;
-$('#live-count').onclick=()=>{
- showLiveList();
- $('#live-list').scrollTop=0;
-};
+$('#live-more').onclick=$('#live-history-view').onclick=()=>showLiveList('history');
+$('#live-count').onclick=$('#live-actions-view').onclick=()=>showLiveList('actions');
 $('#live-dismiss').onclick=()=>liveDialog.close();
 $('#live-journal').href=logUrl;
 $('#live-refresh').onclick=()=>refreshLive(true);
@@ -3582,7 +3632,7 @@ function taskBox(id,x,y,w,style=''){
   box.toggleAttribute('data-waiting',waitingForOwner(item));
  }
  if(leaf){
-  if(item)worldText('span','leaf-chat',(waitingForOwner(item)?'Ждёт · ':'')+item.chat,a);
+  if(item)worldText('span','leaf-chat',(waitingForOwner(item)?'От вас · ':'')+item.chat,a);
   worldText('span','leaf-name',n.t,a);
  }else{
   mindIcon(a,n.ico);
@@ -3590,8 +3640,8 @@ function taskBox(id,x,y,w,style=''){
   worldText('strong','',n.t,label);
   const text=worldText('small','task-state',status,label);
   if(liveMode()&&item){
-   text.title=[liveLabel(item),item.note].filter(Boolean).join(' · ');
-   if(waitingForOwner(item))text.textContent='Ждёт ответа · '+item.chat;
+   text.title=[liveLabel(item),item.ownerAction||item.note].filter(Boolean).join(' · ');
+   if(waitingForOwner(item))text.textContent='От вас · '+item.chat;
   }
   if(devWorld.state!=='archived')addToPair(id,box);
  }
