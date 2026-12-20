@@ -1,0 +1,203 @@
+name: I-13 B50 Win64 · проверка повтора
+on:
+  push:
+    branches: [bodies/i13-b50-record]
+    paths: ['.github/workflows/i13-b50.yml', 'unity/Kvartal01/Assets/Kvartal/OfficerImpactLab/**']
+permissions:
+  contents: read
+jobs:
+  player:
+    env:
+      SOURCE_SHA: 63c980f1726205f321ea315086b237e2469b2fd9
+    if: "!contains(github.event.head_commit.message, '[tests-only]')"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 63c980f1726205f321ea315086b237e2469b2fd9
+      - name: Build standalone I-13
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0
+          buildMethod: Kvartal.OfficerImpactLab.Editor.OfficerLabBuild.BuildWin64
+          buildName: OfficerImpactLab
+          versioning: None
+      - name: Seal player for the requesting session
+        working-directory: unity/Kvartal01/Build/OfficerImpactLab/Win64
+        run: |
+          set -eo pipefail
+          test -s OfficerImpactLab.exe
+          test -s OfficerImpactLab_Data/Managed/Kvartal.OfficerImpactLab.dll
+          test -s UnityPlayer.dll
+          cat > "$RUNNER_TEMP/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEHTCCAoWgAwIBAgIUbOfyhZc7ZR+AyJa/Cpil+BCJwJMwDQYJKoZIhvcNAQEL
+          BQAwHjEcMBoGA1UEAwwTSTEzIEI1MCBXaW42NCBidWlsZDAeFw0yNjEyMjAxMDI3
+          MDRaFw0yNjEyMjIxMDI3MDRaMB4xHDAaBgNVBAMME0kxMyBCNTAgV2luNjQgYnVp
+          bGQwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQCaIX/HwzvifqD1lFW2
+          5FlcbxRR6yjllJkLuHmdNUSbaEXzL9quSjjo/hFa84BQLmtl/xf/zHCqV2VL7RqB
+          Wk+1WtNiWcPKlCzQUfX3orlN9BcfgJmc/FuEqj9jZMPqD5WBHBxJ6Bd3CT/P7jFh
+          x4Lea5M1hrhwMHbKouStxPkCn98/S2FLcApcAEyL8do9aRP+1B/oGg45LDPP3tXN
+          dB8JlCKxlmObEpnyw8FUfpICd2vCPu8cB4SaFX31RhP7e5gHc70cMYL3CV0fOvNL
+          7IxmurWdeTSn5cmXE1zS35624X4s9zHywjODnO+JMxGzrxjcnfPd4BgHw/qKp4QO
+          D5ttvZhlt1+XPIo4Hap+pz0akq+eFpHrVD8H2Zda5M8CANrmF8vGWYfL5axZyQ1J
+          XcNKzMEX+c7D3mlTnBJI2dog1IHPXFsEKJa+GRUFU08MM9hj2O6wdGRVKaRnHELf
+          hUT7l/MjurfmNqsd0cwqbzZpiC8H85vXg58s4/Gsy/i7MxcCAwEAAaNTMFEwHQYD
+          VR0OBBYEFHCzoaxvvi14Qtjd+R4BlyNZTeJsMB8GA1UdIwQYMBaAFHCzoaxvvi14
+          Qtjd+R4BlyNZTeJsMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGB
+          ABgVCWIuKlvHCPFSGtksEJkmQ7j/yzXmeFxJwptW1eSqITAaQyFvkiUjpgGE0t+i
+          6yorL+zWaWeGBwkTpEGXKRmGwmf+X+26ygvqIHguvO5nBGNqLDv/wQ95pfq93vKR
+          RDCyg4nhYwCiBAiAKi0hjqCtkOx90lTXjKgVO93ZcotYh458bc3SlgUJ1DgBlYCj
+          GRUDJRjWcDgvZ+aK0HuxvBiF4i8sti0ZD4zKQwmoliYC9BpOOiGJtd7gZEwc12iY
+          XZV27gWtL+nu8xy0zB+DqyArpGctfczysHm8r4WcXoSnUSSDeoB3UN+kOIipfPjO
+          aiJxamQt2hI/1wAuRL/91sVcOYKsZKXDgdn/GQPNb8nDoNC3H0gdkuyV0VxJrTj+
+          T8R1WxP3jbGRUTRe9EkMbw9Bm9abFokNSysDsgHmwMTok+IbHN2p5UjDerHU0kRS
+          /NxurmrKIGcbVUiE1Hn027zDlRcvprimPU2QUC4UDuUPyklKdqCADDp2yYBUO2TA
+          fQ==
+          -----END CERTIFICATE-----
+          CERT
+          zip -q -r "$RUNNER_TEMP/player.zip" . -x '*BackUpThisFolder*' '*BurstDebugInformation*'
+          echo "$SOURCE_SHA" > "$RUNNER_TEMP/build.txt"
+          zip -q -j "$RUNNER_TEMP/player.zip" "$RUNNER_TEMP/build.txt"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/player.zip" -outform DER -out "$RUNNER_TEMP/player.cms" "$RUNNER_TEMP/recipient.pem"
+          split -b 26M -d "$RUNNER_TEMP/player.cms" "$RUNNER_TEMP/player.part"
+          test ! -e "$RUNNER_TEMP/player.part03"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i13-encrypted-player-00
+          path: ${{ runner.temp }}/player.part00
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i13-encrypted-player-01
+          path: ${{ runner.temp }}/player.part01
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i13-encrypted-player-02
+          path: ${{ runner.temp }}/player.part02
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - name: Wine and Xvfb
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri mesa-utils
+      - name: Record both views and compare every tick with CSV-only mode
+        env:
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          XDG_CACHE_HOME: ${{ runner.temp }}/wine-cache
+        run: |
+          set -eo pipefail
+          mkdir -p "$XDG_CACHE_HOME" "$RUNNER_TEMP/takes"
+          exe="$PWD/unity/Kvartal01/Build/OfficerImpactLab/Win64/OfficerImpactLab.exe"
+          for mode in csv video; do
+            out="$RUNNER_TEMP/takes/$mode"
+            export WINEPREFIX="$RUNNER_TEMP/prefix-$mode"
+            mkdir -p "$out"
+            target="Z:${out//\//\\}"
+            options=()
+            if [[ "$mode" = csv ]]; then options+=(-kvOfficerNoVideo); fi
+            timeout 950s xvfb-run -a -s '-screen 0 1280x800x24' \
+              sh -c 'glxinfo -B > "$1/renderer.txt" && shift && exec "$@"' sh "$out" \
+              wine "$exe" -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 \
+              -kvOfficerCheck "$target" -kvOfficerSource "$SOURCE_SHA" -kvB50 -kvB50Full "${options[@]}" \
+              -logFile "$target\\player.log" || { tail -60 "$out/player.log"; exit 1; }
+            grep '^KV-I13' "$out/player.log"
+            grep -F 'KV-I13 B50 COMPLETE' "$out/player.log"
+            python3 -B tools/unity-demo/officer_b50.py "$out"
+          done
+          python3 -B tools/unity-demo/officer_b50.py "$RUNNER_TEMP/takes/video" --match "$RUNNER_TEMP/takes/csv"
+          cd "$RUNNER_TEMP/takes"
+          for file in video/*/{inputs,events,frames}.csv; do cmp "$file" "csv/${file#video/}"; done
+          test "$(find video -name '*.jpg' | wc -l)" -eq 3850
+          cat video/summary.csv
+      - name: Seal the measurement files and original frames
+        if: always()
+        run: |
+          set -eo pipefail
+          cd "$RUNNER_TEMP/takes"
+          zip -qr "$RUNNER_TEMP/takes.zip" .
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/takes.zip" -outform DER -out "$RUNNER_TEMP/takes.cms" "$RUNNER_TEMP/recipient.pem"
+          split -b 26M -d "$RUNNER_TEMP/takes.cms" "$RUNNER_TEMP/takes.part"
+          test ! -e "$RUNNER_TEMP/takes.part08"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-00
+          path: ${{ runner.temp }}/takes.part00
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-01
+          path: ${{ runner.temp }}/takes.part01
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-02
+          path: ${{ runner.temp }}/takes.part02
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-03
+          path: ${{ runner.temp }}/takes.part03
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-04
+          path: ${{ runner.temp }}/takes.part04
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-05
+          path: ${{ runner.temp }}/takes.part05
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-06
+          path: ${{ runner.temp }}/takes.part06
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: i13-encrypted-takes-07
+          path: ${{ runner.temp }}/takes.part07
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: ignore
