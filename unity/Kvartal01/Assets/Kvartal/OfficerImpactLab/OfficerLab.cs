@@ -176,8 +176,6 @@ namespace Kvartal.OfficerImpactLab
 
         IEnumerator Compare(string folder, string source, bool video, bool full)
         {
-            // Finish the startup FixedUpdate even when recording only CSV.
-            yield return null;
             foreach (var take in new[]
             {
                 (name: "d2-open", trial: B50, active: false, x: 0f),
@@ -187,6 +185,9 @@ namespace Kvartal.OfficerImpactLab
                 (name: "active-offset", trial: OfficerTrial.Obstacle, active: true, x: -.45f)
             })
             {
+                // Finish the startup FixedUpdate and let Unity remove the previous
+                // rifle and motors. CSV-only runs otherwise reuse pending joints.
+                yield return null;
                 using var files = new OfficerLabFiles(Path.Combine(folder, take.name));
                 stage.Reset(take.trial, take.active, take.x);
                 view.SetView(false);
