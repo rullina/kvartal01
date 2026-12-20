@@ -24,6 +24,7 @@ namespace Kvartal.OfficerImpactLab
         OfficerLabStage stage;
         OfficerLabView view;
         OfficerLabFiles manualFiles;
+        GUISkin panelSkin;
         Texture2D captureBuffer;
         SimulationMode priorPhysics;
         float priorTimeScale, priorStep;
@@ -230,15 +231,11 @@ namespace Kvartal.OfficerImpactLab
         {
             if (batch || stage.Trial == null) return;
             LayoutManualCamera();
-            var keys = Keyboard.current;
-            if (keys != null)
-            {
-                if (keys.leftArrowKey.wasPressedThisFrame) Select(-1);
-                if (keys.rightArrowKey.wasPressedThisFrame) Select(1);
-                if (keys.rKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) RunManual();
-                if (keys.backspaceKey.wasPressedThisFrame) ResetManual();
-                if (keys.cKey.wasPressedThisFrame) CameraManual();
-            }
+            if (ManualKey(KeyCode.LeftArrow, Key.LeftArrow)) Select(-1);
+            if (ManualKey(KeyCode.RightArrow, Key.RightArrow)) Select(1);
+            if (ManualKey(KeyCode.R, Key.R) || ManualKey(KeyCode.Space, Key.Space)) RunManual();
+            if (ManualKey(KeyCode.Backspace, Key.Backspace)) ResetManual();
+            if (ManualKey(KeyCode.C, Key.C)) CameraManual();
             if (demonstrationWait >= 0 && Application.isFocused)
             {
                 demonstrationWait -= Mathf.Min(.1f, Time.unscaledDeltaTime);
@@ -262,13 +259,22 @@ namespace Kvartal.OfficerImpactLab
                     if (manualFiles != null)
                     {
                         manualFiles.RecordEvents(stage);
-                        manualOutput = "CSV · " + manualFiles.Folder;
+                        manualOutput = "CSV: " + manualFiles.Folder;
                     }
                     LogManualState("complete");
                     StopManual();
                 }
             }
             view.Draw(stage.Last, guides, ImpactMarker(stage.Last));
+        }
+
+        static bool ManualKey(KeyCode keyCode, Key key)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            return UnityEngine.Input.GetKeyDown(keyCode);
+#else
+            return Keyboard.current?[key].wasPressedThisFrame == true;
+#endif
         }
 
         void StopManual()
@@ -376,6 +382,26 @@ namespace Kvartal.OfficerImpactLab
         void OnGUI()
         {
             if (batch || stage?.Trial == null) return;
+            var previousSkin = GUI.skin;
+            if (panelSkin == null)
+            {
+                panelSkin = Instantiate(previousSkin);
+                panelSkin.font = Resources.Load<Font>("KvartalPauseFont");
+            }
+
+            GUI.skin = panelSkin;
+            try
+            {
+                DrawManualPanel();
+            }
+            finally
+            {
+                GUI.skin = previousSkin;
+            }
+        }
+
+        void DrawManualPanel()
+        {
             GUILayout.BeginArea(new Rect(8, Screen.height - PanelHeight + 4, Screen.width - 16, PanelHeight - 8), GUI.skin.box);
             GUILayout.BeginHorizontal();
             int variant = GUILayout.Toolbar(selectedVariant, Variants, GUILayout.MaxWidth(420));
@@ -389,14 +415,14 @@ namespace Kvartal.OfficerImpactLab
             }
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Игровое попадание")) SelectCase(Demonstration);
-            if (GUILayout.Button("Импульс · свободно")) SelectCase("A01-open");
-            if (GUILayout.Button("Импульс · тумба")) SelectCase("A01-block");
+            if (GUILayout.Button("Импульс без тумбы")) SelectCase("A01-open");
+            if (GUILayout.Button("Импульс с тумбой")) SelectCase("A01-block");
             if (GUILayout.Button("Контроль")) SelectCase("A01-control");
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("◀", GUILayout.Width(34))) Select(-1);
-            GUILayout.Label(stage.Trial.Label);
-            if (GUILayout.Button("▶", GUILayout.Width(34))) Select(1);
+            if (GUILayout.Button("<", GUILayout.Width(34))) Select(-1);
+            GUILayout.Label(stage.Trial.Label.Replace(" · ", " - ").Replace("Н·с", "Н*с"));
+            if (GUILayout.Button(">", GUILayout.Width(34))) Select(1);
             GUI.enabled = selectedVariant == 0;
             if (GUILayout.Button("Запуск / повтор (Пробел)")) RunManual();
             GUI.enabled = true;
@@ -404,7 +430,7 @@ namespace Kvartal.OfficerImpactLab
             GUILayout.EndHorizontal();
             var f = stage.Last;
             float gripCm = Vector3.Distance(f.Wrist, f.Grip) * 100;
-            GUILayout.Label($"{ManualState()} · {f.Tick / 60f:+0.00;-0.00;0.00} с · HP {f.Hp:0.#} · Хват {gripCm:0.0} см");
+            GUILayout.Label($"{ManualState()} | {f.Tick / 60f:+0.00;-0.00;0.00} с | HP {f.Hp:0.#} | Хват {gripCm:0.0} см");
             if (!string.IsNullOrEmpty(manualOutput)) GUILayout.Label(manualOutput);
             GUILayout.EndArea();
         }
@@ -414,6 +440,7 @@ namespace Kvartal.OfficerImpactLab
             StopManual();
             stage?.Dispose();
             view?.Dispose();
+            if (panelSkin != null) Destroy(panelSkin);
             if (!configured) return;
             Physics.simulationMode = priorPhysics;
             Time.fixedDeltaTime = priorStep;

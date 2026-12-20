@@ -1,6 +1,6 @@
 # I-13 · Удержание винтовки и равновесие
 
-Сцена `Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity` проекта rullina/kvartal01. В Unity 6000.3.30f1 откройте её из Project или через **Kvartal → Стенды → I-13 · Открыть** и нажмите Play. D2 использует URP 17.3.0, ввод стенда — Input System 1.14.2. [Постановка #218](https://github.com/rullina/kvartal01/issues/218) · [Учёт ассетов](../../credits/officer-impact-lab.md)
+Сцена `Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity` проекта rullina/kvartal01. В Unity 6000.3.30f1 откройте её из Project или через **Kvartal → Стенды → I-13 · Открыть** и нажмите Play. Сцена использует URP 17.3.0. Панель выводит текст встроенным в проект шрифтом Kvartal Pause Regular. [Постановка #218](https://github.com/rullina/kvartal01/issues/218) · [Учёт ассетов](../../credits/officer-impact-lab.md) · [Шрифт](../../credits/core.md)
 
 - При открытии сцены боец через секунду получает игровое попадание, падает и встаёт. Этот первый показ запускается один раз. Кнопки переключают показ падения, свободный импульс, импульс с тумбой и контроль. Стрелки перебирают всю матрицу.
 - Space запускает выбранный дубль. R повторяет его с теми же входами. Backspace очищает попадания, снаряды, позу, тактику, счётчики и возвращает бойца к началу выбранного дубля.

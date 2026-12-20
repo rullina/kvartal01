@@ -4,12 +4,14 @@ import argparse
 import os
 import subprocess
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 from check_demo06_win64 import CheckError, WineDesktop, require
 
 
 MARKER = "KV-I13 MANUAL "
+COURTYARD = "KV-PLAYABLE START mode=normal scene=CourtyardNiva "
 
 
 def wait_for(process, predicate, label, timeout=30):
@@ -23,55 +25,30 @@ def wait_for(process, predicate, label, timeout=30):
     raise CheckError(f"Timed out waiting for {label}.")
 
 
-def player_records(path):
-    if not path.exists():
-        return []
-    return [line.removeprefix(MARKER) for line in path.read_text(errors="replace").splitlines()
-            if line.startswith(MARKER)]
+def read_log(path):
+    try:
+        return path.read_text(errors="replace")
+    except FileNotFoundError:
+        return ""
 
 
-def check(player, output):
+@contextmanager
+def window(player, output, *game_args):
     output.mkdir(parents=True, exist_ok=True)
     log = output / "player.log"
+    log.write_text("")
     wine_log = "Z:" + str(log).replace("/", chr(92))
     desktop = WineDesktop()
     with (output / "console.log").open("w") as console:
         process = subprocess.Popen(
-            ["wine", str(player), "-kvOfficerLab", "-force-d3d11", "-screen-fullscreen", "0",
-             "-screen-width", "960", "-screen-height", "540", "-logFile", wine_log],
+            ["wine", str(player), "-force-d3d11", "-screen-fullscreen", "0",
+             "-screen-width", "960", "-screen-height", "540", "-logFile", wine_log, *game_args],
             cwd=player.parent, stdout=console, stderr=subprocess.STDOUT,
         )
-
-        def wait_record(record, after=0):
-            def find():
-                return next((i for i, line in enumerate(player_records(log)) if i >= after and line == record), None)
-            return wait_for(process, find, record)
-
-        def key(name):
-            desktop.key(name, True)
-            try:
-                time.sleep(.16)
-            finally:
-                desktop.key(name, False)
-
         try:
-            wait_for(process, lambda: desktop.find_and_focus(process.pid), "the I-13 window", timeout=50)
+            wait_for(process, lambda: desktop.find_and_focus(process.pid), "the Win64 window", timeout=50)
             wait_for(process, desktop.focused, "focus")
-            start = wait_record("start=auto trial=B50")
-            wait_record("state trial=B50 mode=down hits=1", start)
-            # Give the falling body a few actual rendered frames before recording the UI.
-            time.sleep(.5)
-            desktop.frame(output / "i13-first-fall.png")
-            wait_record("state trial=B50 mode=rising hits=1", start)
-            wait_record("state trial=B50 mode=animated hits=1", start)
-            end = wait_record("complete trial=B50 mode=animated hits=1", start)
-            key("space")
-            replay = wait_record("start=input trial=B50", end + 1)
-            wait_record("state trial=B50 mode=down hits=1", replay)
-            key("BackSpace")
-            wait_record("reset trial=B50 mode=animated hits=0", replay + 1)
-            desktop.frame(output / "i13-reset.png")
-            print("KV-I13 ENTRY PASS auto-hit, fall, rise, keyboard replay, keyboard reset", flush=True)
+            yield process, desktop, log
         finally:
             if process.poll() is None and desktop.window:
                 try:
@@ -86,6 +63,44 @@ def check(player, output):
                 except subprocess.TimeoutExpired:
                     process.kill()
                     process.wait()
+
+
+def check(player, output):
+    with window(player, output, "-kvOfficerLab") as (process, desktop, log):
+        def wait_record(record, after=0, timeout=30):
+            def find():
+                wanted = MARKER + record
+                return next((i for i, line in enumerate(read_log(log).splitlines())
+                             if i >= after and line == wanted), None)
+            return wait_for(process, find, record, timeout=timeout)
+
+        def key_until(name, record, after):
+            require(desktop.focused(), f"Win64 window lost focus before {name}.")
+            desktop.key(name, True)
+            try:
+                # Release on the first acknowledged frame, even with a slow renderer.
+                return wait_record(record, after, timeout=4)
+            finally:
+                desktop.key(name, False)
+
+        start = wait_record("start=auto trial=B50")
+        down = wait_record("state trial=B50 mode=down hits=1", start + 1)
+        time.sleep(.5)
+        desktop.frame(output / "i13-first-fall.png")
+        rise = wait_record("state trial=B50 mode=rising hits=1", down + 1)
+        recovered = wait_record("state trial=B50 mode=animated hits=1", rise + 1)
+        end = wait_record("complete trial=B50 mode=animated hits=1", recovered + 1)
+        replay = key_until("space", "start=input trial=B50", end + 1)
+        replay_down = wait_record("state trial=B50 mode=down hits=1", replay + 1)
+        key_until("BackSpace", "reset trial=B50 mode=animated hits=0", replay_down + 1)
+        desktop.frame(output / "i13-reset.png")
+        require("Unable to load font face" not in read_log(log), "I-13 panel font failed to load.")
+        print("KV-I13 ENTRY PASS auto-hit, fall, rise, keyboard replay, keyboard reset", flush=True)
+
+    with window(player, output / "courtyard") as (process, _, log):
+        wait_for(process, lambda: COURTYARD in read_log(log), "the normal CourtyardNiva entry")
+        require(MARKER not in read_log(log), "I-13 opened without a lab flag.")
+        print("KV-I13 COURTYARD PASS standard player without a lab flag", flush=True)
 
 
 def main():
