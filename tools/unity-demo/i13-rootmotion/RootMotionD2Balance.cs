@@ -38,7 +38,41 @@ namespace I13.RootMotion
         readonly Transform[] arms;
         readonly Quaternion[] held = new Quaternion[6];
         bool hasHeld;
-        BoxCollider rifleContact;
+        readonly Vector3[] heldPositions = new Vector3[6];
+        Rigidbody rifleBody;
+        Quaternion lastWrist;
+        float riseBlend = 1;
+
+        // Give the prop its own inertia about the grip, so floor contact can
+        // rotate it in the hand instead of propping up the whole forearm.
+        void AttachRifle()
+        {
+            var forearm = Segment("Bip01 R Forearm");
+            var weapon = Child(puppet.transform.parent, "Loose rifle");
+            weapon.gameObject.layer = forearm.gameObject.layer;
+            weapon.SetPositionAndRotation(rig.Rifle.position, rig.Rifle.rotation);
+            var shape = weapon.gameObject.AddComponent<BoxCollider>();
+            shape.size = new Vector3(.068f, .10f, .86f);
+            shape.center = new Vector3(0, -.03f, .19f);
+            rifleBody = weapon.gameObject.AddComponent<Rigidbody>();
+            rifleBody.mass = 3.2f;
+            rifleBody.excludeLayers = forearm.excludeLayers;
+            rifleBody.includeLayers = forearm.includeLayers;
+            rifleBody.solverIterations = 18;
+            rifleBody.solverVelocityIterations = 6;
+            rifleBody.maxDepenetrationVelocity = 1.5f;
+            rifleBody.angularDamping = 2.4f;
+            rifleBody.linearVelocity = forearm.GetPointVelocity(rifleBody.worldCenterOfMass);
+            rifleBody.angularVelocity = Vector3.ClampMagnitude(forearm.angularVelocity, 6);
+            var pivot = weapon.gameObject.AddComponent<CharacterJoint>();
+            pivot.connectedBody = forearm;
+            pivot.autoConfigureConnectedAnchor = false;
+            pivot.anchor = rig.Profile.rightWrist;
+            pivot.connectedAnchor = forearm.transform.InverseTransformPoint(arms[2].position);
+            pivot.lowTwistLimit = new SoftJointLimit { limit = -90 };
+            pivot.highTwistLimit = new SoftJointLimit { limit = 90 };
+            pivot.swing1Limit = pivot.swing2Limit = new SoftJointLimit { limit = 85 };
+        }
 
         void Balance()
         {
@@ -49,9 +83,16 @@ namespace I13.RootMotion
                 if (Mathf.Abs(speed) < .23f) return;
                 stepAge = 0;
                 stepWidth = Mathf.Sign(speed) * Mathf.Clamp(Mathf.Abs(speed) * .34f, .16f, .30f);
-                if (stage.Block.gameObject.activeSelf) stepWidth *= .28f;
+                if (stage.Block.gameObject.activeSelf)
+                {
+                    var boot = stepWidth > 0 ? rightFoot : leftFoot;
+                    float gap = Mathf.Abs(stage.Block.bounds.center.x - boot.bounds.center.x)
+                        - stage.Block.bounds.extents.x - boot.bounds.extents.x;
+                    stepWidth = Mathf.Sign(stepWidth) * Mathf.Clamp(gap - .04f, 0, Mathf.Abs(stepWidth));
+                }
             }
             stepAge += Dt;
+            float effort = Mathf.Lerp(.6f, 1, Mathf.InverseLerp(.14f, .30f, Mathf.Abs(stepWidth)));
             float phase = Mathf.Clamp01((stepAge - .065f) / .32f);
             float shift = Mathf.SmoothStep(0, 1, stepAge / .52f);
             float load = Mathf.Sin(Mathf.PI * Mathf.Clamp01(stepAge / .60f));
@@ -59,11 +100,11 @@ namespace I13.RootMotion
             var left = rig.Bone("Bip01 L Foot");
             var right = rig.Bone("Bip01 R Foot");
             Vector3 a = left.position, b = right.position;
-            pelvis.position += new Vector3(stepWidth * .46f * shift + sway, -.075f * load - .025f * shift, 0);
+            pelvis.position += new Vector3(stepWidth * .46f * shift + sway, (-.075f * load - .025f * shift) * effort, 0);
             var chest = rig.Bone("Bip01 Spine2");
             chest.rotation = Quaternion.AngleAxis(-stepWidth * 40 * load, Vector3.forward) * chest.rotation;
             var stride = new Vector3(stepWidth * Mathf.SmoothStep(0, 1, phase),
-                .105f * Mathf.Sin(Mathf.PI * phase), 0);
+                .105f * effort * Mathf.Sin(Mathf.PI * phase), 0);
             Leg("L", a + (stepWidth < 0 ? stride : Vector3.zero));
             Leg("R", b + (stepWidth > 0 ? stride : Vector3.zero));
         }
@@ -99,7 +140,13 @@ namespace I13.RootMotion
             puppet.pinWeight = down ? .42f * control : control * catchWeight;
             puppet.muscleWeight = control * control * catchWeight;
             puppet.muscleDamper = Mathf.Lerp(.38f, 6, control);
-            if (!down && rifleContact != null) rifleContact.enabled = false;
+            if (!down && rifleBody != null)
+            {
+                rifleBody.gameObject.SetActive(false);
+                Object.Destroy(rifleBody.gameObject);
+                rifleBody = null;
+                riseBlend = 0;
+            }
         }
 
         void Hold()
@@ -110,18 +157,24 @@ namespace I13.RootMotion
                 if (!hasHeld) return;
                 // Hands are skin bones, not separate rigidbodies on D2. Let go
                 // with the support hand, carry the rifle with the forearm.
-                float loose = Mathf.SmoothStep(0, 1, releaseAge / .155f);
+                float loose = Mathf.SmoothStep(0, 1, releaseAge / .18f);
                 for (int i = 0; i < arms.Length; i++)
-                    arms[i].localRotation = Quaternion.Slerp(held[i], arms[i].localRotation, i == 2 ? 0 : loose);
-                if (loose >= 1 && rifleContact == null)
                 {
-                    var barrel = Child(Segment("Bip01 R Forearm").transform, "Rifle contact");
-                    barrel.SetPositionAndRotation(rig.Rifle.TransformPoint(0, -.02f, .19f), rig.Rifle.rotation);
-                    rifleContact = barrel.gameObject.AddComponent<BoxCollider>();
-                    rifleContact.size = new Vector3(.066f, .088f, .85f);
+                    // Mapping overwrites both components of the local pose.
+                    // Blending just rotations caused a one-tick jump in reach.
+                    arms[i].localPosition = Vector3.Lerp(heldPositions[i], arms[i].localPosition, loose);
+                    arms[i].localRotation = Quaternion.Slerp(held[i], arms[i].localRotation, i == 2 ? 0 : loose);
                 }
-                if (rifleContact != null) rifleContact.enabled = loose >= 1;
+                if (loose >= 1 && rifleBody == null) AttachRifle();
+                if (rifleBody != null) arms[2].rotation = rifleBody.rotation * rig.Profile.rightGrip;
+                lastWrist = arms[2].localRotation;
                 return;
+            }
+            if (riseBlend < 1)
+            {
+                riseBlend = Mathf.MoveTowards(riseBlend, 1, Dt / .50f);
+                arms[2].localRotation = Quaternion.Slerp(lastWrist, arms[2].localRotation,
+                    Mathf.SmoothStep(0, 1, riseBlend));
             }
             if (body.Rising || !stage.Actor.IsAlive) return;
             float weight = stage.Trial.Gameplay ? stage.Actor.Aim : 1;
@@ -306,7 +359,11 @@ namespace I13.RootMotion
                 grip.Update();
                 if (tuned)
                 {
-                    for (int i = 0; i < arms.Length; i++) held[i] = arms[i].localRotation;
+                    for (int i = 0; i < arms.Length; i++)
+                    {
+                        held[i] = arms[i].localRotation;
+                        heldPositions[i] = arms[i].localPosition;
+                    }
                     hasHeld = true;
                 }
             }
