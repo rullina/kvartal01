@@ -122,7 +122,8 @@ namespace Kvartal.Vehicles.Pilot.Editor
             carObject.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Vehicle);
             var body = carObject.AddComponent<Rigidbody>();
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            body.collisionDetectionMode = courtyard
+                ? CollisionDetectionMode.ContinuousDynamic : CollisionDetectionMode.ContinuousSpeculative;
             var collider = carObject.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, .86f, 0f);
             collider.size = new Vector3(1.58f, 1.18f, 3.53f);

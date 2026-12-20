@@ -14,14 +14,16 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
 import re
 import shutil
 import subprocess
 import sys
 import time
+import uuid
 
 
-SCAN = {"w": 0x11, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
+SCAN = {"w": 0x11, "a": 0x1E, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
         "space": 0x39, "b": 0x30, "Escape": 0x01}
 ROUTE = "KV-ROUTE STATE "
 RANGE = "KV-RANGE STATE "
@@ -34,6 +36,15 @@ FIRING_LINE = (-1.90, 9.10)
 TARGET = (2.10, 1.25, 11.19)
 PANE = (7.55, 1.80, 4.00)
 STOP = (1.394, 6.358)
+PLAYER_POS = ("px", "py", "pz")
+CAR_POS = ("cx", "cy", "cz")
+BOX_POS = ("boxx", "boxy", "boxz")
+BOX_ROT = ("boxqx", "boxqy", "boxqz", "boxqw")
+M4_CHECKPOINTS = (
+    "yard_spawn", "school_entry", "npc_passage", "prop_moved", "school_exit",
+    "driver_door", "seated", "camera", "road", "light_contact", "strong_contact",
+    "stopped", "car_exit", "on_foot", "reset",
+)
 
 
 class CheckError(RuntimeError):
@@ -50,7 +61,8 @@ def read_fields(line, prefix):
     for token in line.removeprefix(prefix).split():
         key, value = token.split("=", 1)
         try:
-            value = float(value)
+            if key != "run":
+                value = float(value)
         except ValueError:
             pass
         fields[key] = value
@@ -208,12 +220,12 @@ class WindowsDesktop:
 
 
 class Route:
-    def __init__(self, args, desktop, process, logs, started):
+    def __init__(self, args, desktop, process, logs, prior_logs):
         self.args = args
         self.desktop = desktop
         self.process = process
         self.logs = logs
-        self.started = started
+        self.prior_logs = prior_logs
         self.raw = ""
         self.log = None
         self.route = {}
@@ -229,13 +241,18 @@ class Route:
             output.write(json.dumps(row, ensure_ascii=False) + "\n")
         print(label, flush=True)
 
-    def read(self):
+    def read_log(self):
         if not self.log:
-            self.log = next((p for p in self.logs() if p.is_file()
-                             and p.stat().st_mtime >= self.started - 1), None)
+            self.log = next((p for p, stamp in log_files(self.logs()).items()
+                             if self.prior_logs.get(p) != stamp), None)
         if not self.log:
-            return
+            return False
         self.raw = self.log.read_text(encoding="utf-8", errors="replace")
+        return True
+
+    def read(self):
+        if not self.read_log():
+            return
         # Unity may be part way through writing the current line when the log is read.
         lines = self.raw.splitlines() if self.raw.endswith("\n") else self.raw.splitlines()[:-1]
         routes = [line for line in lines if line.startswith(ROUTE)]
@@ -338,11 +355,11 @@ class Route:
             current = moved
         raise CheckError(f"Camera did not converge to yaw {yaw:.2f}, pitch {pitch:.2f}.")
 
-    def walk_to(self, point):
-        for _ in range(11):
+    def walk_to(self, point, tolerance=.60):
+        for _ in range(15):
             r, _ = self.fresh(range_state=False)
             remaining = distance(point, r)
-            if remaining < .60:
+            if remaining < tolerance:
                 self.note(f"Reached waypoint {point}", route=r)
                 return
             self.orient(math.degrees(math.atan2(point[0] - r["px"], point[1] - r["pz"])), 0)
@@ -477,6 +494,351 @@ class Route:
         return final["gen"], (start_player, start_car)
 
 
+def log_files(paths):
+    files = {}
+    for path in paths:
+        try:
+            stat = path.stat()
+        except FileNotFoundError:
+            continue
+        files[path] = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+    return files
+
+
+class SandboxTrace:
+    """Collect complete log lines and bind each to this launch and scene load."""
+
+    def __init__(self, run_id, source_sha):
+        self.run_id = run_id
+        self.source_sha = source_sha
+        self.complete = ""
+        self.scenes = []
+        self.starts = 0
+        self.resets = 0
+        self.route = {}
+        self.range = {}
+        self.route_rows = 0
+        self.range_rows = 0
+        self.contacts = []
+
+    def read(self, raw):
+        complete = raw[:raw.rfind("\n") + 1]
+        require(complete.startswith(self.complete), "Player.log changed during the run.")
+        for line in complete[len(self.complete):].splitlines():
+            self.read_line(line)
+        self.complete = complete
+
+    def read_line(self, line):
+        session = "KV-ROUTE SESSION "
+        reset = "KV-RANGE RESET "
+        touch = "KV-ROUTE TOUCH "
+        contact = "KV-ROUTE CONTACT "
+        if line.startswith("KV-PLAYABLE START "):
+            match = START.fullmatch(line)
+            require(match and match[1] == self.source_sha,
+                    f"Unexpected player revision or mode: {line}")
+            require(len(self.scenes) == self.starts + 1, "START is missing a fresh session marker.")
+            self.starts += 1
+            return
+        prefix = next((p for p in (session, reset, ROUTE, RANGE, touch, contact) if line.startswith(p)), None)
+        if prefix is None:
+            return
+        row = read_fields(line, prefix)
+        require(row.get("run") == self.run_id, f"Stale {prefix.strip()} from a different launch.")
+        scene = row["scene"]
+        if prefix == session:
+            require(scene not in self.scenes and self.starts == len(self.scenes) == self.resets,
+                    f"Scene {scene} loaded without the expected B reset.")
+            self.scenes.append(scene)
+            self.route, self.range = {}, {}
+            return
+        require(self.scenes and scene == self.scenes[-1] and self.starts == len(self.scenes),
+                f"Stale {prefix.strip()} for scene {scene}.")
+        if prefix == reset:
+            require(row["gen"] == self.starts == self.resets + 1, "Unexpected reset generation.")
+            self.resets += 1
+        elif prefix == ROUTE:
+            require(row["frame"] > self.route.get("frame", -1), "Stale route frame.")
+            self.route = row
+            self.route_rows += 1
+        elif prefix == RANGE:
+            require(row["gen"] == self.starts - 1 and row["frame"] > self.range.get("frame", -1),
+                    "Stale range frame or generation.")
+            self.range = row
+            self.range_rows += 1
+        elif prefix == contact:
+            require(not self.contacts or row["frame"] >= self.contacts[-1]["frame"],
+                    "Stale contact frame.")
+            require(not self.contacts or self.contacts[-1]["scene"] != scene
+                    or row["count"] > self.contacts[-1]["count"], "Stale contact index.")
+            self.contacts.append(row)
+
+
+def verify_m4_checkpoints(rows):
+    expected = [(n, stage) for n in (1, 2) for stage in M4_CHECKPOINTS]
+    actual = [(row["pass"], row["checkpoint"]) for row in rows if row.get("status") == "passed"]
+    for index, (pass_number, stage) in enumerate(expected):
+        require(index < len(actual) and actual[index] == (pass_number, stage),
+                f"Missing or out-of-order checkpoint: pass {pass_number}, {stage}.")
+    require(len(actual) == len(expected), "Unexpected extra checkpoints.")
+
+
+class SandboxRoute(Route):
+    def __init__(self, args, desktop, process, logs, prior_logs, run_id):
+        super().__init__(args, desktop, process, logs, prior_logs)
+        self.trace = SandboxTrace(run_id, args.source_sha)
+        self.checkpoint = "startup"
+
+    def read(self):
+        if self.read_log():
+            self.trace.read(self.raw)
+            self.route, self.range = self.trace.route, self.trace.range
+            self.route_rows, self.range_rows = self.trace.route_rows, self.trace.range_rows
+
+    @contextmanager
+    def at(self, name):
+        self.checkpoint = name
+        self.note(f"M4 pass {self.pass_number} started {name}", status="started", checkpoint=name)
+        evidence = {}
+        yield evidence
+        route, range_state = self.fresh(range_state=False)
+        self.note(f"M4 pass {self.pass_number} {name}", status="passed", checkpoint=name,
+                  route=route, range=range_state, **evidence)
+
+    @staticmethod
+    def pristine(r, g):
+        return (r["mode"] == "walk" and r["near"] == 0 and r["speed"] < .14
+                and r["damage_ready"] == 1 and r["impacts"] == r["damage"] == r["mesh"] == 0
+                and g["ready"] == 1 and g["fx"] == 1 and g["adults"] == 3
+                and g["boxpushes"] == 0 and g["boxspeed"] < .04 and g["boxspin"] < .04
+                and Route.restored(g))
+
+    @staticmethod
+    def same_spawn(origin, r, g):
+        first_r, first_g = origin
+        return (math.dist([first_r[k] for k in PLAYER_POS], [r[k] for k in PLAYER_POS]) < .12
+                and math.dist([first_r[k] for k in CAR_POS], [r[k] for k in CAR_POS]) < .12
+                and first_r["gear"] == r["gear"]
+                and abs(angle_delta(first_r["cyaw"], r["cyaw"])) < 1
+                and abs(angle_delta(first_g["yaw"], g["yaw"])) < 1
+                and abs(first_g["pitch"] - g["pitch"]) < 1
+                and math.dist([first_g[k] for k in BOX_POS], [g[k] for k in BOX_POS]) < .035
+                and abs(sum(first_g[k] * g[k] for k in BOX_ROT)) > .997)
+
+    @staticmethod
+    def walking_key(point, r, g):
+        dx, dz = point[0] - r["px"], point[1] - r["pz"]
+        yaw = math.radians(g["yaw"])
+        forward = dx * math.sin(yaw) + dz * math.cos(yaw)
+        right = dx * math.cos(yaw) - dz * math.sin(yaw)
+        if abs(forward) >= abs(right):
+            return ("w" if forward > 0 else "s"), abs(forward)
+        return ("d" if right > 0 else "a"), abs(right)
+
+    def walk_to(self, point, tolerance=.60):
+        for _ in range(24):
+            r, g = self.fresh(range_state=False)
+            if max(abs(point[0] - r["px"]), abs(point[1] - r["pz"])) <= tolerance:
+                self.note(f"Reached waypoint {point}", route=r)
+                return
+            key, remaining = self.walking_key(point, r, g)
+            start = (r["px"], r["pz"])
+            step = min(1.45, max(.12, remaining - tolerance * .80))
+            with self.held(key):
+                self.wait(f"walking toward {point} with {key}",
+                          lambda row, _: distance(start, row) >= step, 10, record=False)
+        raise CheckError(f"Could not walk to waypoint {point}: {self.route}")
+
+    def push_box(self, origin):
+        for _ in range(3):
+            _, box = self.fresh()
+            target = (box["boxx"], box["boxz"])
+            self.walk_to((target[0], target[1] + 1.1), .47)
+            r, g = self.fresh(range_state=False)
+            key, _ = self.walking_key(target, r, g)
+            with self.held(key):
+                _, moved = self.wait("push the school box or pass its edge", lambda r, g:
+                                     (g["boxpushes"] > 0 and distance(origin, g, ("boxx", "boxz")) > .08)
+                                     or r["pz"] < target[1] - .35, 14, record=False)
+            displacement = distance(origin, moved, ("boxx", "boxz"))
+            if moved["boxpushes"] > 0 and displacement > .08:
+                return displacement
+        raise CheckError(f"The school box did not retain a measurable displacement: {self.range}")
+
+    def brake(self):
+        self.read()
+        frame = self.route["frame"]
+        with self.held("space"):
+            retry_at = time.monotonic() + 4
+
+            def stopped(row, _):
+                nonlocal frame, retry_at
+                if row["frame"] <= frame:
+                    return False
+                if row["handbrake"] == 1 and row["pedal"] == 0:
+                    return row["speed"] < .11
+                if time.monotonic() >= retry_at:
+                    self.note("Reapplying handbrake after unacknowledged input", route=row)
+                    for key in ("w", "s", "space"):
+                        self.desktop.key(key, False)
+                    self.desktop.key("space", True)
+                    frame = row["frame"]
+                    retry_at = time.monotonic() + 4
+                return False
+
+            return self.wait("handbrake received and car fully stopped", stopped, 20, record=False)[0]
+
+    def position_car(self, z, key, expected_impacts, contact_cursor=None):
+        """Use short drives and confirm each stop before moving again."""
+        direction = -1 if key == "s" else 1
+
+        def contacted():
+            return contact_cursor is not None and len(self.trace.contacts) > contact_cursor
+
+        max_pulses = 64
+        for attempt in range(max_pulses + 1):
+            row, _ = self.fresh(range_state=False)
+            if contacted():
+                return row
+            within_road = row["cz"] > -30 if direction < 0 else row["cz"] < 7
+            require(row["impacts"] == expected_impacts and within_road,
+                    f"Unexpected collision or overshoot while positioning on the road: {row}")
+            remaining = direction * (z - row["cz"])
+            if remaining <= 0:
+                return row
+            if attempt == max_pulses:
+                break
+            # Telemetry can arrive in bursts under software rendering. Release the
+            # accelerator on a timer, then use telemetry to confirm the car stopped.
+            self.pulse(key, min(2.4, .75 + remaining * .16))
+            parked = self.brake()
+            self.note("Road positioning stop", route=parked)
+            if contacted():
+                return parked
+        raise CheckError(f"Could not position the Niva at z={z}.")
+
+    def hit_barrier(self, staging_z=None):
+        before, _ = self.fresh(range_state=False)
+        cursor = len(self.trace.contacts)
+        if staging_z is not None:
+            self.position_car(staging_z, "s", before["impacts"], contact_cursor=cursor)
+        if len(self.trace.contacts) == cursor:
+            with self.held("s"):
+                self.wait("new PhysX contact at turnaround", lambda r, g:
+                          len(self.trace.contacts) > cursor, 28, record=False)
+        hit = self.trace.contacts[cursor]
+        require(hit["target"] == "turnaround" and abs(hit["z"] + 34.09) < .5
+                and hit["count"] > before["impacts"] and hit["impulse"] > 0 and hit["dv"] >= .85,
+                f"Expected a new collision with the turnaround barrier: {hit}")
+        require(hit["panels"] >= 1 and hit["mesh"] > before["mesh"] + .001
+                and hit["damage"] > before["damage"], f"Contact did not deform the body: {hit}")
+        self.brake()
+        return hit
+
+    @staticmethod
+    def check_stronger_contact(light, strong):
+        require(strong["impulse"] > light["impulse"],
+                f"Second PhysX contact impulse did not increase: "
+                f"{light['impulse']:.3f} -> {strong['impulse']:.3f} N·s.")
+        require(strong["count"] > light["count"] and strong["dv"] > max(light["dv"] * 1.25, light["dv"] + .65)
+                and strong["damage"] > light["damage"] and strong["mesh"] > light["mesh"] + .001,
+                f"Second contact did not add a stronger dent: light={light}, strong={strong}")
+
+    def route_pass(self, origin=None):
+        generation = self.pass_number - 1
+        with self.at("yard_spawn"):
+            spawn, baseline = self.wait("pristine courtyard spawn", lambda r, g:
+                                        g["gen"] == generation and self.pristine(r, g), 40)
+            require(distance((-5.6, -8.95), spawn) < .15
+                    and distance((0, -9), spawn, ("cx", "cz")) < .15,
+                    f"Unexpected courtyard spawn: {spawn}")
+            if origin is None:
+                origin = spawn, baseline
+            require(self.same_spawn(origin, spawn, baseline), "Spawn differs from the first pass.")
+            self.capture("courtyard")
+
+        with self.at("school_entry"):
+            self.walk_to((-5.6, -5))
+            self.walk_to((-8.7, -5))
+            self.walk_to((-10.8, -5))
+            self.wait("inside school", lambda r, g: r["px"] < -10.15 and r["mode"] == "walk")
+        with self.at("npc_passage"):
+            self.walk_to((-13.85, -5))
+            self.wait("clear aisle by adult NPCs", lambda r, g: g["adults"] == 3
+                      and .45 < g["npc_gap"] < 1.95 and r["px"] < -13.2)
+            self.capture("school")
+        with self.at("prop_moved") as evidence:
+            evidence["displacement_m"] = self.push_box((baseline["boxx"], baseline["boxz"]))
+        with self.at("school_exit"):
+            self.walk_to((-10.8, -5))
+            self.walk_to((-8.7, -5))
+            self.walk_to((-6.2, -5))
+            self.wait("outside school in courtyard", lambda r, g: r["px"] > -7 and r["mode"] == "walk")
+        with self.at("driver_door"):
+            self.walk_to((-5.6, -8.95))
+            r, g = self.fresh(range_state=False)
+            key, _ = self.walking_key((-1.5, -9), r, g)
+            with self.held(key):
+                self.wait("driver door reached", lambda r, g: r["near"] == 1 and r["mode"] == "walk", 12)
+        with self.at("seated"):
+            with self.held("e"):
+                self.wait("seated in exterior view", lambda r, g: r["mode"] == "exterior" and g["ready"] == 0)
+        with self.at("camera"):
+            with self.held("c"):
+                self.wait("cabin camera active", lambda r, g: r["mode"] == "cabin"
+                          and distance((r["cx"], r["cz"]), g, ("ex", "ez")) < .9)
+            self.capture("cabin")
+        with self.at("road"):
+            row = self.position_car(-15.3, "s", 0)
+            require(abs(row["cx"]) < 1.3 and row["mode"] == "cabin",
+                    f"The car did not reach the light-contact approach cleanly: {row}")
+        with self.at("light_contact") as evidence:
+            light = self.hit_barrier(staging_z=-25.8)
+            evidence["contact"] = light
+        with self.at("strong_contact") as evidence:
+            run_up = self.position_car(-17, "w", expected_impacts=1)
+            require(abs(run_up["cx"]) < 1.3, f"The car left the road before the strong contact: {run_up}")
+            evidence["approach_start_z"] = run_up["cz"]
+            strong = self.hit_barrier()
+            self.check_stronger_contact(light, strong)
+            evidence["contact"] = strong
+        with self.at("stopped"):
+            stopped = self.brake()
+            require(stopped["cz"] < -28.5 and stopped["damage"] >= strong["damage"],
+                    f"The Niva did not stop in the turnaround: {stopped}")
+            with self.held("c"):
+                self.wait("exterior camera restored", lambda r, g: r["mode"] == "exterior")
+            self.capture("turnaround")
+        with self.at("car_exit"):
+            with self.held("e"):
+                exit_row, _ = self.wait("exited at the stopped Niva", lambda r, g: r["mode"] == "walk"
+                                        and g["ready"] == 1 and distance((stopped["cx"], stopped["cz"]), r) < 2.5)
+        with self.at("on_foot"):
+            self.walk_to((exit_row["px"], exit_row["pz"] + 1.65))
+            walked, _ = self.fresh(range_state=False)
+            require(walked["pz"] - exit_row["pz"] > .75
+                    and distance((stopped["cx"], stopped["cz"]), walked, ("cx", "cz")) < .20,
+                    f"The player did not move independently of the car: {walked}")
+        with self.at("reset") as evidence:
+            previous, box = self.fresh()
+            box_offset = math.dist([baseline[k] for k in BOX_POS], [box[k] for k in BOX_POS])
+            require(previous["impacts"] == 2, f"Expected exactly two damaging contacts before B: {previous}")
+            require(box["boxpushes"] > 0 and box_offset > .06 and previous["mesh"] >= strong["mesh"],
+                    "Displaced box and deformed mesh must persist until B is pressed.")
+            evidence["before_reset"] = {"box_distance_m": box_offset, "mesh_m": previous["mesh"],
+                                        "damage": previous["damage"]}
+            old_scene = self.trace.scenes[-1]
+            with self.held("b"):
+                self.wait("B registered in the active scene", lambda r, g:
+                          self.trace.resets == generation + 1, 20, record=False)
+            self.wait("B restored player, car, mesh and box", lambda r, g:
+                      r["scene"] != old_scene and g["gen"] == generation + 1
+                      and self.trace.resets == generation + 1
+                      and self.pristine(r, g) and self.same_spawn(origin, r, g), 45)
+            self.capture("reset")
+        return origin
+
+
 def run(args):
     require(args.player.is_file() and args.player.name.lower() == "kvartal01.exe",
             "Select the extracted Kvartal01.exe.")
@@ -484,11 +846,15 @@ def run(args):
     require(not (args.out / "route.jsonl").exists(), "Use a fresh output directory for each run.")
     env = os.environ.copy()
     env["KVARTAL_ROUTE_TRACE"] = "1"
+    run_id = uuid.uuid4().hex if args.route == "m4" else None
+    if run_id:
+        env["KVARTAL_ROUTE_RUN"] = run_id
     if sys.platform == "win32":
         from ctypes import windll
         require(not args.wine_prefix, "--wine-prefix is only available on Linux.")
         require(windll.user32.GetShellWindow(), "Use an interactive Windows desktop.")
         command = [str(args.player)]
+        environment = "Windows desktop / D3D11"
         root = Path(os.environ["USERPROFILE"]) / "AppData" / "LocalLow"
         logs = lambda: iter([root / "Kvartal" / "Kvartal01" / "Player.log"])
         desktop = WindowsDesktop()
@@ -497,6 +863,9 @@ def run(args):
         env["WINEPREFIX"] = str(prefix)
         env.setdefault("WINEDEBUG", "-all")
         command = ["wine", str(args.player)]
+        wine_version = subprocess.check_output(["wine", "--version"], text=True).strip()
+        renderer = "software requested" if env.get("LIBGL_ALWAYS_SOFTWARE") == "1" else "system default"
+        environment = f"Linux / X11 / {wine_version} / {renderer}"
         logs = lambda: (prefix / "drive_c" / "users").glob(
             "*/AppData/LocalLow/Kvartal/Kvartal01/Player.log")
         desktop = WineDesktop()
@@ -505,18 +874,20 @@ def run(args):
 
     import PIL.Image  # Ensure screenshot support before starting the game.
 
-    started = time.time()
+    prior_logs = log_files(logs())
     with (args.out / "console.log").open("wb") as console:
         process = subprocess.Popen(command, cwd=args.player.parent, env=env,
                                    stdout=console, stderr=subprocess.STDOUT)
-        route = Route(args, desktop, process, logs, started)
+        route = (SandboxRoute(args, desktop, process, logs, prior_logs, run_id) if run_id
+                 else Route(args, desktop, process, logs, prior_logs))
         try:
             digest = hashlib.file_digest if hasattr(hashlib, "file_digest") else None
             with args.player.open("rb") as executable:
                 exe_sha256 = (digest(executable, "sha256") if digest
                               else hashlib.sha256(executable.read())).hexdigest()
             route.note("Launched Kvartal01.exe without arguments", expected_sha=args.source_sha,
-                       executable_sha256=exe_sha256, pid=process.pid)
+                       executable_sha256=exe_sha256, pid=process.pid, run_id=run_id,
+                       environment=environment, os=platform.platform())
             deadline = time.monotonic() + 90
             while not desktop.find_and_focus(process.pid):
                 require(process.poll() is None, f"Player exited during startup ({process.returncode}).")
@@ -530,19 +901,35 @@ def run(args):
                     require(set(RANGE_KEYS).issubset(g), f"Range telemetry is incomplete: {g}")
                 return bool(matches)
 
-            route.wait("Verified packaged source SHA and gameplay telemetry", matches_source, 60)
-            route.pass_number = 1
-            generation, original_spawn = route.route_pass(initial_gen=0)
-            route.pass_number = 2
-            route.route_pass(generation, original_spawn)
-            route.read()
-            # The courtyard scene reloads at the end of both passes in this process.
-            require(START.findall(route.raw) == [args.source_sha] * 3,
-                    "Expected one initial courtyard load and two B reloads at the same SHA.")
+            if run_id:
+                route.wait("Verified fresh M4 player session and source SHA",
+                           lambda r, g: route.trace.starts == 1 and g["gen"] == 0, 60)
+                origin = None
+                for route.pass_number in (1, 2):
+                    origin = route.route_pass(origin)
+                route.checkpoint = "final_report"
+                route.read()
+                require(route.trace.starts == 3 and route.trace.resets == 2,
+                        "Expected three scene loads and two B resets in this player process.")
+                with (args.out / "route.jsonl").open(encoding="utf-8") as report:
+                    verify_m4_checkpoints(json.loads(line) for line in report)
+            else:
+                route.wait("Verified packaged source SHA and gameplay telemetry", matches_source, 60)
+                route.pass_number = 1
+                generation, original_spawn = route.route_pass(initial_gen=0)
+                route.pass_number = 2
+                route.route_pass(generation, original_spawn)
+                route.read()
+                require(START.findall(route.raw) == [args.source_sha] * 3,
+                        "Expected one initial courtyard load and two B reloads at the same SHA.")
             route.note("PASS Two gameplay passes in one Win64 process", source_sha=args.source_sha,
-                       executable_sha256=exe_sha256, pid=process.pid)
-        except (CheckError, OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
-            route.note(f"FAIL {error}")
+                       executable_sha256=exe_sha256, pid=process.pid, route_name=args.route,
+                       environment=environment)
+        except (CheckError, OSError, ValueError, KeyError, subprocess.SubprocessError, KeyboardInterrupt) as error:
+            checkpoint = getattr(route, "checkpoint", None)
+            detail = "route interrupted" if isinstance(error, KeyboardInterrupt) else str(error)
+            route.note(f"FAIL pass {route.pass_number}, checkpoint {checkpoint}: {detail}",
+                       status="failed", checkpoint=checkpoint, route=route.route, range=route.range)
             try:
                 if process.poll() is None and desktop.window and desktop.focused():
                     desktop.frame(args.out / "failure.png")
@@ -564,7 +951,7 @@ def run(args):
                     except subprocess.TimeoutExpired:
                         process.kill()
                         process.wait()
-            route.read()
+            route.read_log()
             if route.log:
                 shutil.copyfile(route.log, args.out / "player.log")
 
@@ -575,6 +962,8 @@ def main():
     parser.add_argument("--out", type=lambda value: Path(value).resolve(), required=True)
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--wine-prefix", type=lambda value: Path(value).resolve())
+    parser.add_argument("--route", choices=("f1", "m4"), default="f1",
+                        help="F1 courtyard smoke or the M4 school and road route")
     args = parser.parse_args()
     if not re.fullmatch("[0-9a-f]{40}", args.source_sha):
         parser.error("--source-sha requires the full lowercase build SHA")
