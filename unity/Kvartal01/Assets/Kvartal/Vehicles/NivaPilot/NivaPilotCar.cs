@@ -69,7 +69,8 @@ namespace Kvartal.Vehicles.Pilot
             body.centerOfMass = NivaAxes.ToUnity(spec.Com);
             chassis = new Chassis(spec, new PhysXBody(body), new RoadProbe(gameObject.scene.GetPhysicsScene()));
 
-            var nodes = model.GetComponentsInChildren<Transform>(true);
+            // A clone of an initialized car already has its wheel pivots under the chassis.
+            var nodes = (ExternalClock ? transform : model).GetComponentsInChildren<Transform>(true);
             Transform Part(string name) => Array.Find(nodes, node => node.name == name)
                 ?? throw new InvalidOperationException($"Niva GLB: отсутствует узел {name}.");
 

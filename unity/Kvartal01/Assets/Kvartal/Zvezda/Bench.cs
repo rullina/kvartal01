@@ -51,7 +51,7 @@ namespace Kvartal.I13
         D1Session gun;
         Officer rig;
         NativeBody body;
-        bool sdk,auto,side,paused,slow,replay,menu;
+        bool exchange,sdk,auto,side,paused,slow,replay,menu;
         string error;
         int scene,frame,trial,pair=1,seed;
         float yaw,pitch;
@@ -82,7 +82,7 @@ namespace Kvartal.I13
             RenderSettings.fog=false;
             player=new GameObject("Игрок").transform;player.gameObject.layer=11;
             walker=player.gameObject.AddComponent<CharacterController>();walker.radius=.3f;walker.height=1.8f;walker.center=Vector3.up*.9f;walker.minMoveDistance=0;
-            glove=Hand();guardHand=Hand();
+            glove=Hand(1);guardHand=Hand(-1);
 #if I13_PORTABLE
             mannequin=LocalArt.Officer();gunTemplate=LocalArt.Gun();carTemplate=LocalArt.Car();
             CombatAudio.Install(gameObject.AddComponent<DemoAudioRig>(),ScriptableObject.CreateInstance<CombatAudioProfile>());
@@ -94,14 +94,25 @@ namespace Kvartal.I13
 #endif
             mannequin.gameObject.SetActive(false);
             BuildStreet();
-            auto=Arg("-pairs");menu=!auto;side=auto;
+            exchange=Arg("-exchange");auto=Arg("-pairs")||exchange;menu=!auto;side=auto;
             if(Arg("-probe")){Probe();Application.Quit();return;}
-            if(auto){PrepareOutput();NextTrial(0);}else ResetRun(false);
+            if(auto){PrepareOutput();if(exchange){capture=true;ResetRun(false);}else NextTrial(0);}else ResetRun(false);
         }
-        Transform Hand(){
-            var obj=GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            obj.GetComponent<Collider>().enabled=false;obj.GetComponent<Renderer>().sharedMaterial=Paint(blue);
-            obj.transform.SetParent(view.transform,false);obj.transform.localScale=new Vector3(.128f,.152f,.2f);return obj.transform;
+        Transform Hand(float sign){
+            var hand=new GameObject("Перчатка").transform;hand.SetParent(view.transform,false);
+            // Pad dimensions from FighterSkin, StandingDuel #221.
+            void Pad(float x,float z,float w,float h,float d,Color c){
+                var obj=GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                obj.GetComponent<Collider>().enabled=false;obj.GetComponent<Renderer>().sharedMaterial=Paint(c);
+                obj.transform.SetParent(hand,false);obj.transform.localScale=new Vector3(w,h,d);
+                obj.transform.localPosition=new Vector3(x,0,z);
+            }
+            Pad(0,-.032f,.151f,.136f,.166f,Color.black);
+            Pad(0,.007f,.17f,.155f,.156f,blue);
+            Pad(sign*.065f,-.036f,.068f,.094f,.115f,blue);
+            Pad(0,-.118f,.138f,.13f,.109f,blue);
+            Pad(0,-.125f,.141f,.132f,.046f,Color.white);
+            return hand;
         }
         void BuildStreet(){
             Block(transform,new Vector3(0,-.1f,-60),new Vector3(44,.2f,340),new Color(.245f,.26f,.275f),true);
@@ -123,6 +134,7 @@ namespace Kvartal.I13
             if(gun){gun.ResetSession();Remove(gun.gameObject);}
             if(car)Remove(car.gameObject);
             Services.Sfx.ResetScene();body?.Dispose();body=null;
+            if(!auto){pair=1;if(!repeat)slow=false;}
             frame=0;debt=0;pending=default;paused=false;replay=repeat;if(!repeat)tape.Clear();
             seed=1300+pair;UnityEngine.Random.InitState(seed);
             body=new NativeBody(sdk,seed);
@@ -131,7 +143,7 @@ namespace Kvartal.I13
             rig=new Officer(model,body,Shot);
             rig.Apply(body,origin,0,0);
             yaw=pitch=0;view.fieldOfView=62;
-            walker.enabled=false;player.position=new Vector3(0,0,scene==1?-5f:scene==0?(auto?-.84f:-1.7f):-145f);
+            walker.enabled=false;player.position=new Vector3(0,0,scene==1?-5f:scene==0?(auto&&!exchange?-.84f:-1.7f):-145f);
             walker.enabled=scene!=2;cover.SetActive(scene==1);
             glove.gameObject.SetActive(scene==0);guardHand.gameObject.SetActive(scene==0);
             if(scene==1){
@@ -140,14 +152,15 @@ namespace Kvartal.I13
                 gun=obj.AddComponent<D1Session>();gun.BenchSeed=seed;
                 gun.BindGameplay(view,player,(1<<8)|(1<<9),new PlayerHealth());
                 gun.CameraKick+=kick=>{pitch+=kick.x;yaw+=kick.y;};
-                gun.HitLanded+=hit=>{if(!hit.IsTarget) obstacle=true;};
+                gun.HitLanded+=hit=>{if(!hit.IsTarget && hit.Collider is UnityBulletCollider c && c.Collider.gameObject==cover) obstacle=true;};
             }
             if(scene==2){
                 car=Instantiate(carTemplate);car.ExternalClock=true;
-                car.transform.SetPositionAndRotation(new Vector3(auto&&trial==11?.88f:auto&&trial==13?2.25f:0,.015f,auto&&trial==12?-40:-145),Quaternion.identity);
+                car.transform.SetPositionAndRotation(new Vector3(auto&&trial==11?.88f:auto&&trial==13?2.25f:0,.015f,auto&&trial==12?-40:-174),Quaternion.identity);
                 car.gameObject.SetActive(true);car.SetDriver(true);
             }
             ResetMetrics();Physics.SyncTransforms();CameraPose();
+            Debug.Log("I13 START "+body.Name+" "+Titles[scene]+" repeat="+repeat);
             Cursor.lockState=menu||auto?CursorLockMode.None:CursorLockMode.Locked;
             Cursor.visible=menu||auto;
         }
@@ -160,34 +173,53 @@ namespace Kvartal.I13
         void Update(){
             try{Run();}catch(Exception e){Fail(e);}
         }
+        static bool Down(KeyCode code,Key key){
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if(Input.GetKeyDown(code))return true;
+#endif
+            return Keyboard.current!=null && Keyboard.current[key].wasPressedThisFrame;
+        }
+        static bool Held(KeyCode code,Key key){
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if(Input.GetKey(code))return true;
+#endif
+            return Keyboard.current!=null && Keyboard.current[key].isPressed;
+        }
         void Run(){
-            var k=Keyboard.current;var m=Mouse.current;
-            if(k!=null && k.escapeKey.wasPressedThisFrame){
+            if(Down(KeyCode.Escape,Key.Escape)){
                 if(menu||error!=null||auto)Application.Quit();
                 else{menu=true;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}return;
             }
             if(error!=null)return;
-            if(!auto && k!=null){
-                int pick=k.digit1Key.wasPressedThisFrame?0:k.digit2Key.wasPressedThisFrame?1:k.digit3Key.wasPressedThisFrame?2:-1;
+            if(!auto){
+                int pick=Down(KeyCode.Alpha1,Key.Digit1)?0:Down(KeyCode.Alpha2,Key.Digit2)?1:Down(KeyCode.Alpha3,Key.Digit3)?2:-1;
                 if(pick>=0){scene=pick;menu=false;side=false;ResetRun(false);return;}
-                if(k.tabKey.wasPressedThisFrame){sdk=!sdk;ResetRun(false);return;}
-                if(k.f8Key.wasPressedThisFrame){auto=true;menu=false;PrepareOutput();NextTrial(0);return;}
+                if(Down(KeyCode.Tab,Key.Tab)){sdk=!sdk;ResetRun(false);return;}
+                if(Down(KeyCode.F8,Key.F8)){auto=true;menu=false;PrepareOutput();NextTrial(0);return;}
                 if(menu)return;
-                if(k.bKey.wasPressedThisFrame){ResetRun(false);return;}
-                if(k.tKey.wasPressedThisFrame && tape.Count>0){ResetRun(true);return;}
-                if(k.pKey.wasPressedThisFrame)paused=!paused;
-                if(k.vKey.wasPressedThisFrame && scene==2)side=!side;
-                if(k.gKey.wasPressedThisFrame)slow=!slow;
+                if(Down(KeyCode.B,Key.B)){ResetRun(false);return;}
+                if(Down(KeyCode.T,Key.T)&&tape.Count>0){ResetRun(true);return;}
+                if(Down(KeyCode.P,Key.P))paused=!paused;
+                if(Down(KeyCode.V,Key.V)&&scene==2)side=!side;
+                if(Down(KeyCode.G,Key.G))slow=!slow;
                 if(paused){CameraPose();return;}
-                if(m!=null){
-                    pending.look+=m.delta.ReadValue()*.105f;
-                    pending.fire|=m.leftButton.wasPressedThisFrame;
-                    pending.hold=m.rightButton.isPressed||k.fKey.isPressed||k.spaceKey.isPressed;
-                }
-                pending.reload|=k.rKey.wasPressedThisFrame;
-                pending.move=new Vector2((k.dKey.isPressed?1:0)-(k.aKey.isPressed?1:0),(k.wKey.isPressed?1:0)-(k.sKey.isPressed?1:0));
+                var m=Mouse.current;
+                var motion=m==null?Vector2.zero:m.delta.ReadValue()*.105f;
+                bool fire=m!=null&&m.leftButton.wasPressedThisFrame;
+                bool hold=m!=null&&m.rightButton.isPressed;
+#if ENABLE_LEGACY_INPUT_MANAGER
+                if(motion==Vector2.zero)motion=new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y"))*1.4f;
+                fire|=Input.GetMouseButtonDown(0);hold|=Input.GetMouseButton(1);
+#endif
+                if(frame>1)pending.look+=new Vector2(motion.x,-motion.y)*(hold?.72f:1);
+                pending.fire|=fire;
+                pending.hold=scene==2?Held(KeyCode.Space,Key.Space):hold||scene==0&&Held(KeyCode.F,Key.F);
+                pending.reload|=Down(KeyCode.R,Key.R);
+                pending.move=new Vector2((Held(KeyCode.D,Key.D)?1:0)-(Held(KeyCode.A,Key.A)?1:0),
+                    (Held(KeyCode.W,Key.W)?1:0)-(Held(KeyCode.S,Key.S)?1:0));
             }
             if(menu)return;
+            if(exchange){FreeFight();return;}
             if(auto){Batch();return;}
             debt+=Mathf.Min(.15f,Time.unscaledDeltaTime)*(slow?.25f:1);
             while(debt>=dt){
@@ -211,28 +243,75 @@ namespace Kvartal.I13
                 }
             }else view.transform.SetPositionAndRotation(player.position+Vector3.up*1.635f,Quaternion.Euler(pitch,yaw,0));
         }
+        // Fixed glyph atlas keeps the same keyboard hints on Wine and Windows.
+        Texture2D atlas;
+        readonly int[] advance=new int[165];
+        static readonly Color ink=new Color(.047f,.074f,.103f,.965f),paper=new Color(.93f,.95f,.96f);
+        void LoadFont(){
+#if I13_PORTABLE
+            var bytes=File.ReadAllBytes(Path.Combine(Application.dataPath,"../I13/ZvezdaHUD.bytes"));
+#else
+            var bytes=Resources.Load<TextAsset>("ZvezdaHUD").bytes;
+#endif
+            atlas=new Texture2D(576,396,TextureFormat.RGBA32,false);
+            var pixels=new Color32[576*396];int k=0;
+            for(int i=0;i<advance.Length;i++){
+                advance[i]=bytes[k++];
+                for(int y=0;y<36;y++)for(int x=0;x<36;x++)
+                    pixels[(395-(i/16*36+y))*576+i%16*36+x]=new Color32(255,255,255,bytes[k++]);
+            }
+            atlas.SetPixels32(pixels);atlas.Apply();
+        }
+        void TextAt(float x,float y,string s,float size,Color color){
+            GUI.color=color;
+            float f=size/28;
+            foreach(char c in s){
+                int n=c>=32&&c<=126?c-32:c>=1040&&c<=1103?c-1040+95:159+"Ёё·×–•".IndexOf(c);
+                GUI.DrawTextureWithTexCoords(new Rect(x,y,36*f,36*f),atlas,new Rect((n%16)/16f,1-(n/16+1)/11f,1/16f,1/11f));
+                x+=advance[n]*f;
+            }
+            GUI.color=Color.white;
+        }
+        static void Fill(Rect rect,Color color){
+            GUI.color=color;GUI.DrawTexture(rect,Texture2D.whiteTexture);GUI.color=Color.white;
+        }
+        bool Choice(float y,string key,string label){
+            var r=new Rect(66,y,404,54);
+            bool hover=r.Contains(Event.current.mousePosition);
+            Fill(r,hover?amber:new Color(.13f,.18f,.22f));
+            TextAt(82,y+15,key,18,hover?ink:amber);TextAt(153,y+13,label,21,hover?ink:paper);
+            return GUI.Button(r,GUIContent.none,GUIStyle.none);
+        }
         void OnGUI(){
-            if(view==null&&error==null)return;
-            float scale=Screen.width/1100f;
+            if(auto&&error==null&&(Arg("-pairs")||exchange))return;
+            float scale=Mathf.Min(Screen.width/1100f,Screen.height/600f);
             GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
             float h=Screen.height/scale;
-            if(error!=null){GUI.Box(new Rect(20,20,1060,95),error+"   Esc");return;}
-            GUI.skin.label.fontSize=18;GUI.skin.button.fontSize=21;
-            if(menu){
-                GUI.Box(new Rect(300,h/2-190,500,380),"");
-                GUI.Label(new Rect(335,h/2-165,450,36),"КВАРТАЛ 01    /    I–13     •     ЗВЕЗДА");
-                if(GUI.Button(new Rect(335,h/2-115,430,50),(sdk?"Open Delirium++   ·   LEAD":"ARSA   ·   Standalone")+"     [Tab]")){sdk=!sdk;ResetRun(false);}
-                for(int i=0;i<3;i++)if(GUI.Button(new Rect(335,h/2-50+i*55,430,48),(i+1)+"     "+Titles[i])){scene=i;menu=false;side=false;ResetRun(false);}
-                GUI.Label(new Rect(335,h/2+126,440,36),"F8   Парный прогон                 Esc   Выход");return;
+            if(!atlas)LoadFont();
+            if(error!=null){
+                Fill(new Rect(20,20,1060,185),ink);TextAt(43,35,"Ошибка запуска    /    Esc",24,amber);
+                for(int i=0;i<error.Length&&i<400;i+=100)TextAt(43,78+i/100*24,error.Substring(i,Math.Min(100,error.Length-i)),15,paper);
+                return;
             }
-            if(auto && capture)return;
-            GUI.Box(new Rect(14,12,625,64),"");
-            GUI.Label(new Rect(25,16,610,28),body.Name+"    /    "+Titles[scene]+"    •    "+(auto?Cases[trial]+"  "+pair+"/3":replay?"Повтор ввода":"Свободная игра")+(paused?"   Пауза":slow?"   ×0,25":""));
-            GUI.Label(new Rect(25,43,610,28),scene==0?"WASD  Шаг     ЛКМ  Прямой     F / ПКМ  Блок":scene==1?"WASD  Шаг     ЛКМ  Огонь     ПКМ  Прицел     R  Смена магазина":"WASD  Руль и газ     Пробел  Тормоз     V  Сбоку");
-            GUI.Box(new Rect(14,h-48,845,36),"");
-            GUI.Label(new Rect(25,h-45,845,32),"1–3   Сцена      Tab   Движок      B   Сброс      T   Повтор      P   Пауза      G   ×0,25      Esc   Меню");
-            if(scene==1)GUI.DrawTexture(new Rect(548,h/2-2,4,4),Texture2D.whiteTexture);
-            GUI.Label(new Rect(875,h-46,220,32),scene==1?gun.Magazine+" / "+gun.Reserve:scene==2?(car.Speed*3.6f).ToString("F0")+" км/ч":"Контакты  "+hits+" / "+received);
+            if(menu){
+                float y=h/2-238;
+                Fill(new Rect(36,y,464,476),ink);Fill(new Rect(36,y,5,476),amber);
+                TextAt(66,y+24,"КВАРТАЛ  01     /     I–13",17,amber);
+                TextAt(65,y+57,"Сравнение реакций D2",30,paper);
+                if(Choice(y+119,"Tab",sdk?"Open Delirium++   ·   LEAD":"ARSA   ·   Standalone")){sdk=!sdk;ResetRun(false);}
+                for(int i=0;i<3;i++)if(Choice(y+196+62*i,(i+1).ToString(),Titles[i])){
+                    scene=i;menu=false;side=false;ResetRun(false);
+                }
+                TextAt(66,y+409,"F8    Парный прогон       Esc    Выход",18,paper);
+                return;
+            }
+            Fill(new Rect(18,16,780,72),ink);Fill(new Rect(18,16,4,72),amber);
+            TextAt(35,24,body.Name+"    /    "+Titles[scene]+"    •    "+(auto?Cases[trial]+"  "+pair+"/3":replay?"Повтор ввода":"Свободная игра")+(paused?"   Пауза":slow?"   ×0,25":""),19,amber);
+            TextAt(35,54,scene==0?"WASD  Шаг     ЛКМ  Прямой     F / ПКМ  Блок":scene==1?"WASD  Шаг     ЛКМ  Огонь     ПКМ  Прицел     R  Перезарядка":"WASD  Руль и газ     Пробел  Тормоз     V  Сбоку",17,paper);
+            Fill(new Rect(18,h-56,1064,40),ink);
+            TextAt(35,h-47,"1–3   Сцена     Tab   Движок     B   Сброс     T   Повтор     P   Пауза     G   ×0,25     Esc   Меню",17,paper);
+            if(scene==1)Fill(new Rect(Screen.width/scale/2-2,h/2-2,4,4),Color.white);
+            TextAt(885,h-48,scene==1?gun.Magazine+" / "+gun.Reserve:scene==2?(car.Speed*3.6f).ToString("F0")+" км/ч":"Контакты  "+hits+" / "+received,19,amber);
         }
     }
 }

@@ -322,13 +322,6 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
 
-      - name: I-13 · две библиотеки и 84 опыта в Wine
-        if: needs.plan.outputs.zvezda == 'true' && steps.prepare.outputs.route_smoke == 'true'
-        timeout-minutes: 16
-        run: |
-          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
-          bash tools/unity-i13/smoke.sh "$PROJECT"
-
       - name: I-13 · Боец D2 в Win64 через Wine
         if: steps.prepare.outputs.officer == 'true'
         id: officer
@@ -446,6 +439,13 @@ jobs:
             exit "$result"
           fi
           grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: I-13 · две библиотеки и 84 опыта в Wine
+        if: needs.plan.outputs.zvezda == 'true' && steps.prepare.outputs.route_smoke == 'true'
+        timeout-minutes: 16
+        run: |
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          bash tools/unity-i13/smoke.sh "$PROJECT"
 
       - name: Проверить физику манекена Win64 в Wine
         if: steps.prepare.outputs.reaction == 'true'

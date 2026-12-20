@@ -1,6 +1,9 @@
 #!/bin/bash
 set -eu
-dir="$1/Build/Win64"
+checker="$PWD/tools/unity-i13/check.py"
+dir=$(mktemp -d "$RUNNER_TEMP/zvezda-player.XXXXXX")
+cp -R "$1/Build/Win64/." "$dir/"
+chmod u+w "$dir"
 rustup target add x86_64-pc-windows-gnu
 python3 tools/unity-i13/native.py "$dir" "$RUNNER_TEMP/zvezda-src"
 cd "$dir"
@@ -11,3 +14,4 @@ for mode in probe pairs; do
 done
 grep -q 'I13 COMPLETE 84' pairs.log
 test "$(wc -l < Runs/pairs.csv)" -eq 85
+python3 "$checker" Runs/pairs.csv

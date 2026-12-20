@@ -7,6 +7,8 @@ k=repo/'unity/Kvartal01/Assets/Kvartal'
 out,arsa,od=map(lambda p:Path(p).resolve(),sys.argv[1:4])
 data=out/'Courtyard_Data'
 managed=data/'Managed'
+(out/"I13").mkdir(exist_ok=True)
+shutil.copy(k/"Zvezda/Resources/ZvezdaHUD.bytes",out/"I13")
 assert (out/'Courtyard.exe').is_file() and (out/'COURTYARD-SOURCE.txt').read_text().strip()=='76927f311ebdf0037d49c7d0930eec9832262df2'
 for src in [arsa/'target/x86_64-pc-windows-gnu/release/arsa_c_abi.dll',od/'SDK/bin/windows/delirium_physics.dll']:
  shutil.copy(src,out)
@@ -30,4 +32,4 @@ for path in ['DemoPistol/D1'+x for x in ['Session','Loop','View','Impact','Targe
  sources.append(k/(path+'.cs'))
 sources.extend(p for p in (k/'DemoAudio').glob('*.cs') if p not in sources)
 refs=[f'-r:{p}' for p in managed.glob('*.dll') if not p.name.startswith('Kvartal.')]
-subprocess.run(['dotnet',csc,'-nologo','-nostdlib','-optimize+','-target:library','-define:UNITY_5_3_OR_NEWER,UNITY_STANDALONE_WIN,ENABLE_INPUT_SYSTEM,I13_PORTABLE','-out:'+str(managed/'Kvartal.Zvezda.dll'),*refs,*sources],check=True)
+subprocess.run(['dotnet',csc,'-nologo','-nostdlib','-optimize+','-target:library','-define:UNITY_5_3_OR_NEWER,UNITY_STANDALONE_WIN,ENABLE_INPUT_SYSTEM,ENABLE_LEGACY_INPUT_MANAGER,I13_PORTABLE','-out:'+str(managed/'Kvartal.Zvezda.dll'),*refs,*sources],check=True)

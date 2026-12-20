@@ -13,3 +13,5 @@
 - Для I-13 добавлен отдельный Unity-стенд вооружённого D2 с парными прогонами, уроном и сбросом. [Запуск и методика](../unity/officer-impact-lab.md) · [Задача #218](https://github.com/rullina/kvartal01/issues/218)
 
 В [PR #223 rullina/kvartal01](https://github.com/rullina/kvartal01/pull/223) стенд запускает показ падения и подъёма. В Win64 через Wine записаны по 24 дубля D2 и RootMotion. Активный риг принял импульс, а зазор левой кисти после IK вышел за допуск 3 см. D2 остаётся исходным вариантом. Опыт с ARC 3.0.0 ждёт установочного архива. [Отчёт и CSV](https://github.com/rullina/kvartal01/actions/runs/50602987231)
+
+[Стенд I-13 · Звезда](../unity/i13-zvezda.md) сравнивает ARSA и Open Delirium++ на D2 в поединке, с ПМ и с «Нивой». В локальном плеере Win64 под Wine завершены 42 пары. Ввод человека и удобство на Windows пока не проверены. [rullina/kvartal01 #230](https://github.com/rullina/kvartal01/pull/230)

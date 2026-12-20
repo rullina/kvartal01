@@ -47,7 +47,7 @@ namespace Kvartal.I13
         [DllImport(B)] static extern int nm_agent_task_balance(IntPtr a,IntPtr w,IntPtr set,IntPtr look);
         [DllImport(B)] static extern int nm_agent_step(IntPtr a,IntPtr w,float dt);
         [DllImport(B)] static extern int nm_agent_get_part_transforms(IntPtr a,[Out]float[] p,int n);
-        [DllImport(B)] static extern int nm_agent_get_part_contact(IntPtr a,int i);
+        [DllImport(B)] static extern int nm_agent_support_status(IntPtr a,[Out]float[] status,int size);
         [DllImport(B)] static extern int nm_agent_apply_impulse(IntPtr a,int part,float[] at,float[] impulse);
         [DllImport(B)] static extern int nm_last_error([Out]byte[] buf,int n);
         readonly bool open;
@@ -99,7 +99,8 @@ namespace Kvartal.I13
             if(open){
                 Check(nm_agent_step(a,w,Dt));
                 if(nm_agent_get_part_transforms(a,raw,21)!=21) throw new Exception("Open++ pose");
-                Support=((nm_agent_get_part_contact(a,3)|nm_agent_get_part_contact(a,6))&0x40)!=0;
+                Check(nm_agent_support_status(a,telemetry,16));
+                Support=telemetry[1]>0;
             } else {
                 arsa_world_step(w,Dt);
                 if(arsa_world_get_transforms(w,raw,(UIntPtr)147).ToUInt64()!=119 ||

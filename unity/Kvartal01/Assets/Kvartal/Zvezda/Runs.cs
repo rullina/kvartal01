@@ -18,7 +18,14 @@ namespace Kvartal.I13
         readonly ContactGate gate=new ContactGate();
         int hits,received,contact,ground,reaction,recovered,slot,action,damage,answer,lastAttack,playerStart,npcStart,serial;
         bool obstacle,fell,capture,lost,blocked,through;
-        float impactSpeed,peak,guard,attack,firstDistance;
+        float impactSpeed,peak,guard,attack,firstDistance,localPeak,maxSpeed;
+        int stable;
+        float lastDistance;
+        Vector3 priorHip;
+        float slip,depth;
+        int jitter;
+        Vector3 priorStep;
+        Vector3 priorFoot;
         Vector3 initial,atHit,localHit,lastFist,lastNpc;
         string flags,trace;
         string Folder=>Path.Combine(Application.dataPath,"../Runs");
@@ -27,13 +34,13 @@ namespace Kvartal.I13
             hits=received=damage=serial=0;contact=ground=reaction=recovered=slot=action=answer=-1;
             lastAttack=npcStart=playerStart=-100;impactSpeed=peak=guard=attack=firstDistance=0;
             obstacle=fell=lost=blocked=through=false;flags=trace="";gate.Reset();
-            initial=rig.Pos[0];lastNpc=rig.Pos[16];lastFist=Vector3.zero;
+            stable=jitter=0;priorStep=Vector3.zero;depth=slip=localPeak=maxSpeed=lastDistance=0;priorFoot=rig.Pos[3];priorHip=initial=rig.Pos[0];lastNpc=rig.Pos[16];lastFist=Vector3.zero;
         }
         void Mark(int id,int i,Vector3 force,int cost){
             if(!gate.Accept(id,i>=0))return;
             if(contact<0){
                 slot=i;contact=frame;atHit=rig.Pos[0];localHit=rig.Pos[i]-atHit;
-                firstDistance=Vector3.Distance(Flat(player.position),Flat(atHit));
+                firstDistance=Vector3.Distance(Flat(scene==2?car.transform.position:player.position),Flat(atHit));
             }
             if(force.sqrMagnitude>0) body.Hit(i,force);
             damage+=cost;hits++;trace+=" hit@"+frame+"="+i+"#"+body.Part(i);
@@ -56,6 +63,7 @@ namespace Kvartal.I13
             if(scene==1){
                 Physics.SyncTransforms();int ammo=gun.Magazine;
                 gun.BenchStep(cmd.fire,cmd.hold,cmd.reload,dt);
+                if(!auto && (cmd.fire||cmd.reload||frame%120==0))Debug.Log("I13 INPUT pos="+player.position+" view="+view.transform.forward+" fire="+cmd.fire+" aim="+cmd.hold+" r="+cmd.reload+" mag="+gun.Magazine);
                 if(cmd.fire){if(action<0)action=frame;trace+=" trigger@"+frame+"="+ammo+">"+gun.Magazine;}
             }
             if(scene==2)Drive(cmd);
@@ -72,20 +80,40 @@ namespace Kvartal.I13
             lastNpc=rig.Pos[16];
             Vector3 hip=rig.Pos[0];peak=Mathf.Max(peak,(hip-initial).magnitude);
             if(contact>=0){
-                if(reaction<0&&((hip-atHit).magnitude>.025f||(rig.Pos[slot]-hip-localHit).magnitude>.025f))reaction=frame;
+                float delta=(rig.Pos[slot]-hip-localHit).magnitude;
+                localPeak=Mathf.Max(localPeak,delta);
+                if(reaction<0&&((hip-atHit).magnitude>.025f||(rig.Pos[slot]-hip-localHit).magnitude>.025f))reaction=frame+1;
                 if(ground<0 && (hip.y<.21f||rig.Pos[10].y<.22f||rig.Pos[12].y<.14f))ground=frame;
                 if(!body.Support)lost=true;
                 if(hip.y<.5f)fell=true;
-                if(fell && recovered<0 && hip.y>.8f && body.Support)recovered=frame;
+                stable=hip.y>.8f && body.Support && rig.Pos[12].y-hip.y>.53f && (hip-priorHip).magnitude<.026f?stable+1:0;
+                if(fell && recovered<0 && stable>=30)recovered=frame;
+                if(body.Support && rig.Pos[3].y<.08f && priorFoot.y<.08f)
+                    slip=Mathf.Max(slip,Flat(rig.Pos[3]-priorFoot).magnitude);
+                if(slip>.045f)Flag("slide");
+                if((hip-priorHip).magnitude>.75f)Flag("jump");
+                var step=hip-priorHip;
+                if(Vector3.Dot(step,priorStep)<-.0001f && ++jitter>=4)Flag("jitter");
+                priorStep=step;
+                if(frame-contact==60 && scene==0)lastDistance=Flat(hip-player.position).magnitude;
             }
+            priorFoot=rig.Pos[3];priorHip=hip;
             if(hip.y<-.04f)Flag("below_floor");
             if((rig.Pos[12]-hip).magnitude>1.05f)Flag("separation");
             if(scene==2 && contact>=0){
+                // Track intrusion of each displayed segment centre in both chassis boxes.
+                foreach(var centre in rig.Pos){
+                    var q=car.transform.InverseTransformPoint(centre);
+                    depth=Mathf.Max(depth,Inside(q-new Vector3(0,.61f,0),.79f,.34f,1.765f));
+                    depth=Mathf.Max(depth,Inside(q-new Vector3(0,1.22f,-.46f),.735f,.37f,1.07f));
+                }
+                if(depth>.08f)Flag("penetration");
                 var p=car.transform.InverseTransformPoint(hip);
                 if(Mathf.Abs(p.x)<.66f && Mathf.Abs(p.z)<1.6f && p.y>.32f && p.y<.86f)through=true;
             }
             CameraPose();frame++;
         }
+        static float Inside(Vector3 p,float x,float y,float z)=>Mathf.Min(x-Mathf.Abs(p.x),Mathf.Min(y-Mathf.Abs(p.y),z-Mathf.Abs(p.z)));
         void Flag(string s){if(!flags.Contains(s))flags+=s+" ";}
         static float DistanceToSweep(Vector3 p,Vector3 from,Vector3 to){
             var d=to-from;return (p-from-d*Mathf.Clamp01(Vector3.Dot(p-from,d)/Mathf.Max(.000001f,d.sqrMagnitude))).magnitude;
@@ -93,11 +121,11 @@ namespace Kvartal.I13
         void Duel(Cmd cmd){
             var dif=Flat(player.position-rig.Pos[0]);float dist=dif.magnitude;
             bool upright=rig.Pos[0].y>.7f && body.Support;
-            bool defend=auto?(trial==2||trial==3)&&frame<49:frame%174>90 && frame%174<137;
+            bool defend=auto&&!exchange?(trial==2||trial==3)&&frame<49:frame%174>90 && frame%174<137;
             if(upright && dist>.855f && frame-npcStart>27 && (!auto||trial!=1))
                 origin+=dif.normalized*Mathf.Min(dist-.85f,dt*1.15f);
             guard=Mathf.MoveTowards(guard,upright&&defend?1:0,dt*9);
-            if(upright&&!defend && frame-lastAttack>62 && ((!auto && dist<.94f)||(auto&&trial==3&&frame>50))){
+            if(upright&&!defend && frame-lastAttack>62 && (((!auto||exchange) && dist<.94f)||(auto&&trial==3&&frame>50))){
                 npcStart=lastAttack=frame;if(answer<0)answer=frame;
             }
             attack=upright?Extend(frame-npcStart):0;
@@ -123,7 +151,7 @@ namespace Kvartal.I13
             if(action<0 && cmd.move.y>0)action=frame;
             var t=car.transform;var rb=car.GetComponent<Rigidbody>();
             Vector3 start=t.TransformPoint(new Vector3(0,.61f,0));
-            float before=car.Speed*3.6f;
+            float before=car.Speed*3.6f;maxSpeed=Mathf.Max(maxSpeed,before);
             car.SetControls(cmd.move,cmd.hold);car.StepChassis();
             Physics.SyncTransforms();Physics.Simulate(dt);
             Vector3 end=t.TransformPoint(new Vector3(0,.61f,0)),d=end-start;
@@ -149,11 +177,11 @@ namespace Kvartal.I13
                 if(frame>=32 && frame<60)c.move.x=1;
                 if(frame>=105 && frame<131)c.move.x=-1;
                 c.reload=frame==114;
-                if(frame==30){
-                    var aim=new Vector3(trial==5?.29f:trial==8?-2.4f:trial==9?2.85f:trial==6?.115f:0,
-                        trial==6?.59f:trial==5?1.18f:1.285f,0);
-                    var q=Quaternion.LookRotation(aim-new Vector3(.7525f,1.635f,-4.188f)).eulerAngles;
-                    c.look=new Vector2(Mathf.DeltaAngle(0,q.y),Mathf.DeltaAngle(0,q.x));
+                if(frame==30 || (trial==7 && (frame==71||frame==92))){
+                    var aim=new Vector3(trial==5?.21f:trial==8?-2.4f:trial==9?2.85f:trial==6?.115f:0,
+                        trial==6?.59f:trial==5?1.19f:1.285f,0);
+                    var q=Quaternion.LookRotation(aim-new Vector3(frame==30?.7525f:1.0033f,1.635f,-4.188f)).eulerAngles;
+                    c.look=new Vector2(Mathf.DeltaAngle(yaw,q.y),Mathf.DeltaAngle(pitch,q.x));
                 }
             }else{
                 float target=trial==12?30:80;
@@ -174,21 +202,40 @@ namespace Kvartal.I13
                 Debug.Log("I13 PROBE "+body.Name+" D2 head="+change);
             }
         }
-        const string Header="engine,version,mode,case,pair,seed,step,action,contact,zone,slot,native,hits,damage,reaction_s,hip_max_m,fall,recovery,reason,kph,ground_frame,support_lost,guard,distance_m,answer,received,flags,trace";
+        const string Header="engine,version,mode,case,pair,seed,step,action,contact,zone,slot,native,hits,damage,reaction_s,hip_max_m,fall,recovery,reason,kph,ground_frame,support_lost,guard,distance_m,answer,received,flags,trace,local_peak_m,range_1s_m,max_kph,foot_slip_m,depth_m,reversals";
+        string Output=>Path.Combine(Folder,exchange?"exchange.csv":"pairs.csv");
+        // Input tape only. The same distance and timing logic as interactive mode drives the opponent.
+        void FreeFight(){
+            if(index>=2)return;
+            for(int n=0;n<5;n++){
+                Cmd c=default;
+                if(frame<6 || (frame>=154 && frame<164))c.move.y=1;
+                if(frame>=137 && frame<147)c.move.y=-1;
+                c.fire=frame==49||frame==99||frame==184;
+                c.hold=(frame>=20 && frame<44)||(frame>=145 && frame<181);
+                Tick(c);
+            }
+            ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"free"+(sdk?"B":"A")+frame.ToString("D4")+".png"));
+            if(frame==240){
+                Save();
+                if(++index==2){Debug.Log("I13 EXCHANGE 2");Application.Quit();return;}
+                sdk=true;ResetRun(false);
+            }
+        }
         void PrepareOutput(){
-            Directory.CreateDirectory(Folder);File.WriteAllText(Path.Combine(Folder,"pairs.csv"),Header+"\n");
+            Directory.CreateDirectory(Folder);File.WriteAllText(Output,Header+"\n");
         }
         void NextTrial(int id){
             index=id;trial=id/6;pair=id/2%3+1;sdk=id%2==1;scene=trial<4?0:trial<10?1:2;
-            capture=Arg("-film")&&pair==1&&(trial==3||trial==7||trial==10||trial==11||trial==5);
+            capture=Arg("-film")&&pair==1&&(trial==3||trial==7||trial==10||trial==11||trial==5||trial==8||trial==12||trial==0);
             side=scene==2;ResetRun(false);
         }
         bool FilmWindow=>scene!=2?frame<=144:car.transform.position.z>-14 && (contact<0?car.transform.position.z<5:frame-contact<133);
         void Batch(){
             if(index>=84)return;
-            for(int n=0;n<120;n++){
+            for(int n=0;n<1600;n++){
                 Tick(Script());
-                if(capture && frame%4==0 && FilmWindow){
+                if(capture && frame%5==0 && FilmWindow){
                     string file=Path.Combine(Folder,Cases[trial]+(sdk?"B":"A")+frame.ToString("D4")+".png");
                     ScreenCapture.CaptureScreenshot(file);return;
                 }
@@ -203,11 +250,11 @@ namespace Kvartal.I13
             if(through)Flag("hip_inside_car");
             if(scene==2 && contact<0 && trial!=13)Flag("no_car_contact");
             if(scene==1)trace+=" shots="+gun.Shots+" mag="+gun.Magazine+" reserve="+gun.Reserve;
-            string row=string.Join(",",new object[]{body.Name,body.Version,body.Mode,Cases[trial],pair,seed,dt,action,contact,
+            string row=string.Join(",",new object[]{body.Name,body.Version,body.Mode,exchange?"free":Cases[trial],pair,seed,dt,action,contact,
                 slot<0?"none":Officer.Zone(slot),slot,slot<0?-1:body.Part(slot),hits,damage,reaction<0?"NA":((reaction-contact)*dt).ToString("F3"),
                 peak.ToString("F4"),fell,!fell?"NA":recovered<0?"not_observed":recovered.ToString(),hits==0?(obstacle?"obstacle":"miss"):blocked?"guard":fell?"native_fall":"native",
-                impactSpeed.ToString("F2"),ground,lost,blocked,firstDistance.ToString("F3"),answer,received,flags,trace});
-            File.AppendAllText(Path.Combine(Folder,"pairs.csv"),row+"\n");Debug.Log("I13 "+row);
+                impactSpeed.ToString("F2"),ground,lost,blocked,firstDistance.ToString("F3"),answer,received,flags,trace,localPeak.ToString("F4"),scene==0&&contact>=0?lastDistance.ToString("F3"):"NA",maxSpeed.ToString("F2"),slip.ToString("F3"),depth.ToString("F4"),jitter});
+            File.AppendAllText(Output,row+"\n");Debug.Log("I13 "+row);
         }
     }
 }
