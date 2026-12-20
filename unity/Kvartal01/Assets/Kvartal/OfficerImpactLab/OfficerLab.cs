@@ -174,9 +174,9 @@ namespace Kvartal.OfficerImpactLab
 
         IEnumerator Compare(string folder, string source, bool video)
         {
-            // Prime the AI and collision world once so that the very first recorded
-            // take starts on the same peek tick as a manual reset followed by Space.
-            stage.Reset(B50);
+            // Let Unity finish the startup frame (including any queued FixedUpdate)
+            // before the first recorded pose, just as in subsequent manual repeats.
+            if (video) yield return Rendered;
             foreach (var active in new[] { false, true })
             foreach (var trial in new[] { B50, OfficerTrial.Obstacle })
             {
