@@ -1,0 +1,340 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kvartal.Contracts;
+using Kvartal.Core.Ballistics;
+using Kvartal.DemoReactions;
+using UnityEngine;
+
+namespace Kvartal.OfficerImpactLab
+{
+    public sealed class OfficerLabStage : IDisposable
+    {
+        const float GoalHeight = 1.62f;
+        const float Friction = .65f;
+        const float SoleTolerance = .018f;
+        const float BulletSpeed = 84;
+        const float ShotDistance = .7f;
+
+        readonly GameObject room;
+        readonly BoxCollider floor, block, leftFoot, rightFoot, chest, pelvisBody;
+        readonly Transform start, cover, observer, pelvis, wrist;
+        readonly Rigidbody[] parts;
+        readonly OfficerFootContact leftContact, rightContact;
+        readonly BulletSimulator bullets = new BulletSimulator();
+        readonly UnityBulletWorld world = new UnityBulletWorld();
+        readonly PhysicsMaterial surface;
+        readonly IDisposable actorHit;
+        int riseHitTick, roundIndex;
+        bool observe;
+        string lastMode;
+
+        public SwatActor Actor { get; }
+        public OfficerTrial Trial { get; private set; }
+        public int Tick { get; private set; }
+        public float ActualPhase { get; private set; }
+        public Frame Last { get; private set; }
+        public bool Complete => Tick > Trial.EndTick;
+        public float Mass { get; }
+        public Rigidbody ChestBody => chest.attachedRigidbody;
+        public Vector3 Grip => Actor.Rig.Rifle.TransformPoint(Actor.Rig.Profile.leftWrist);
+        public readonly List<Entry> Events = new List<Entry>();
+
+        public struct Frame
+        {
+            public int Tick, Dynamic, Hits, Marks, Rounds;
+            public double Hp;
+            public float Aim, Crouch, Speed, LeftGap, RightGap, LeftDepth, RightDepth;
+            public string Mode;
+            public bool GripRequired, LeftGround, RightGround, LeftBlock, RightBlock;
+            public Vector3 Root, Pelvis, PhysicalPelvis, LeftFoot, RightFoot, Wrist, Grip, Muzzle, Axis;
+        }
+
+        public struct Entry
+        {
+            public int Tick;
+            public string Kind, Detail, Part;
+            public double Damage, Hp;
+            public Vector3 Point, Vector;
+            public float Angle;
+            public bool Flag;
+        }
+
+        public OfficerLabStage(Transform host, GameObject prefab = null)
+        {
+            room = new GameObject("I-13 · площадка");
+            room.transform.SetParent(host, false);
+            surface = new PhysicsMaterial("I-13 0.65")
+            {
+                dynamicFriction = Friction, staticFriction = Friction, bounciness = 0,
+                frictionCombine = PhysicsMaterialCombine.Average
+            };
+
+            floor = Box("Пол", new Vector3(0, -.10f, 0), new Vector3(12, .2f, 12));
+            block = Box("Низкая тумба", default, OfficerTrial.BlockSize);
+            block.gameObject.SetActive(false);
+
+            start = Marker("Старт", Vector3.zero);
+            cover = Marker("Позиция прицеливания", Vector3.zero);
+            observer = Marker("Цель ИИ", new Vector3(0, GoalHeight, 5));
+            world.mask = 1 | (1 << 9);
+            prefab = prefab != null ? prefab : Resources.Load<GameObject>("D2Officer");
+            if (prefab == null) throw new InvalidOperationException("Не импортировался D2Officer.");
+            Actor = UnityEngine.Object.Instantiate(prefab, room.transform).GetComponent<SwatActor>();
+            Actor.Bind(start, cover, observer, bullets);
+            parts = Actor.GetComponentsInChildren<SwatSegment>().Select(segment => segment.GetComponent<Rigidbody>()).ToArray();
+            Mass = parts.Sum(rb => rb.mass);
+            pelvisBody = BodyBox("Bip01 Pelvis");
+            chest = BodyBox("Bip01 Spine2");
+            leftFoot = BodyBox("Bip01 L Foot");
+            rightFoot = BodyBox("Bip01 R Foot");
+            leftContact = Listen(leftFoot);
+            rightContact = Listen(rightFoot);
+            pelvis = Actor.Rig.Bone("Bip01 Pelvis");
+            wrist = Actor.Rig.Bone("Bip01 L Hand");
+            actorHit = GameEvents.Subscribe<ActorHit>(hit =>
+            {
+                if (observe && ReferenceEquals(hit.Actor, Actor)) Hit(hit.Info);
+            });
+            bullets.Discharged += Discharged;
+        }
+
+        public BoxCollider Floor => floor;
+        public BoxCollider Block => block;
+
+        BoxCollider BodyBox(string name) =>
+            parts.Single(rb => rb.name == "D2 " + name).GetComponent<BoxCollider>();
+
+        Transform Marker(string name, Vector3 position)
+        {
+            var marker = new GameObject(name).transform;
+            marker.SetParent(room.transform, false);
+            marker.position = position;
+            return marker;
+        }
+
+        BoxCollider Box(string name, Vector3 position, Vector3 size)
+        {
+            var shape = Marker(name, position).gameObject.AddComponent<BoxCollider>();
+            shape.size = size;
+            shape.sharedMaterial = surface;
+            return shape;
+        }
+
+        OfficerFootContact Listen(Collider foot)
+        {
+            var receiver = foot.gameObject.AddComponent<OfficerFootContact>();
+            receiver.Floor = floor;
+            receiver.Block = block;
+            return receiver;
+        }
+
+        public void Reset(OfficerTrial trial)
+        {
+            Trial = trial ?? throw new ArgumentNullException(nameof(trial));
+            observe = false;
+            bullets.Clear();
+            Actor.ResetActor();
+            riseHitTick = -1;
+            roundIndex = 0;
+            block.gameObject.SetActive(trial.Blocked);
+            block.transform.position = trial.BlockCenter;
+            leftContact.Clear();
+            rightContact.Clear();
+            ActualPhase = -1;
+            if (trial.Gameplay)
+            {
+                // Reach an authored peek through the real AI before the recorded pre-roll.
+                for (int i = 0; i < 180 && Actor.Aim < .99f; ++i) GameStep();
+                if (Actor.Aim < .99f) throw new InvalidOperationException("D2 не вышел в прицел.");
+            }
+            else
+            {
+                int priming = 60;
+                if (trial.Walk)
+                {
+                    float cyclesPerTick = OfficerTrial.WalkSpeed * OfficerTrial.Step / Actor.Rig.Profile.walkStride;
+                    priming = Mathf.RoundToInt((1 + trial.Phase) / cyclesPerTick);
+                    ActualPhase = Mathf.Repeat(priming * cyclesPerTick, 1);
+                    Actor.transform.position = Vector3.back * (priming * OfficerTrial.WalkSpeed * OfficerTrial.Step);
+                }
+                for (int i = OfficerTrial.PreRoll; i < priming; ++i) PoseStep();
+                Physics.SyncTransforms();
+            }
+            Events.Clear();
+            observe = true;
+            Tick = -OfficerTrial.PreRoll;
+            Last = Read();
+            lastMode = Last.Mode;
+        }
+
+        void PoseStep()
+        {
+            float speed = Trial.Walk ? OfficerTrial.WalkSpeed : 0;
+            Actor.transform.position += Vector3.forward * (speed * OfficerTrial.Step);
+            Actor.Rig.Pose(OfficerTrial.Step, speed, 0, 0, 1, 0);
+            Actor.Body.Tick(OfficerTrial.Step);
+        }
+
+        void GameStep()
+        {
+            Actor.Tick(OfficerTrial.Step);
+            Physics.SyncTransforms();
+            bullets.Step(OfficerTrial.Step, world);
+            Physics.Simulate(OfficerTrial.Step);
+        }
+
+        public Frame Advance()
+        {
+            if (Complete) throw new InvalidOperationException("Дубль завершён.");
+            leftContact.Clear();
+            rightContact.Clear();
+            Physics.SyncTransforms();
+            if (Trial.Gameplay) RunGameInput();
+            else
+            {
+                if (Tick == 0) RunBalanceInput();
+                PoseStep();
+                Physics.SyncTransforms();
+                Physics.Simulate(OfficerTrial.Step);
+            }
+
+            Last = Read();
+            if (Last.Mode != lastMode)
+            {
+                Add("mode", lastMode + ">" + Last.Mode, point: Last.Pelvis, vector: Last.Root);
+                lastMode = Last.Mode;
+            }
+            Tick++;
+            return Last;
+        }
+
+        void RunBalanceInput()
+        {
+            var rb = ChestBody;
+            var point = rb.transform.TransformPoint(OfficerTrial.LocalPoint);
+            bool clear = !Trial.Blocked || !parts.Any(rbPart =>
+                Depth(rbPart.GetComponent<Collider>(), block) > 0);
+            if (Trial.Impulse == 0) Add("input", "control", point: point, flag: clear);
+            else
+            {
+                // Unity ignores forces on kinematic bodies. Leave D2 in its authored mode.
+                if (!rb.isKinematic) rb.AddForceAtPosition(Trial.ImpulseVector, point, ForceMode.Impulse);
+                Add("input", rb.isKinematic ? "ignored_kinematic" : "applied", "chest",
+                    point: point, vector: Trial.ImpulseVector, flag: clear);
+            }
+        }
+
+        void RunGameInput()
+        {
+            if (Tick == 0 && Trial.HitTicks.Length == 0) Add("input", "control_game");
+            if (Trial.RepeatOnRise && riseHitTick < 0 && Actor.Body.Rising) riseHitTick = Tick + 18;
+            bool scheduled = roundIndex < Trial.HitTicks.Length && Tick == Trial.HitTicks[roundIndex];
+            if (scheduled || Tick == riseHitTick && Trial.RepeatOnRise && Tick >= 0)
+            {
+                if (scheduled) roundIndex++;
+                var target = chest.transform.TransformPoint(chest.center);
+                var direction = Actor.transform.forward;
+                var origin = target - direction * ShotDistance;
+                Add("input", Actor.Body.Rising ? "rifle_during_rise" : "rifle", damage: Trial.Damage,
+                    point: origin, vector: direction * BulletSpeed);
+                bullets.Fire(UnityAxes.ToCore(origin), UnityAxes.ToCore(direction * BulletSpeed),
+                    1, 0, Trial.Damage, "rifle", true);
+            }
+            Actor.Tick(OfficerTrial.Step);
+            Physics.SyncTransforms();
+            int hitsBefore = Actor.Body.HitCount;
+            bool downBefore = Actor.Body.Down;
+            bullets.Step(OfficerTrial.Step, world);
+            if (hitsBefore != Actor.Body.HitCount)
+            {
+                Add("decision", downBefore ? "already_down" : Actor.Body.Down ? "fall" : "stagger");
+                // PhysX exposes force converted to this step's acceleration input. Multiplying
+                // by dt recovers the accumulated net impulse, including the stock fall forces.
+                foreach (var rb in parts)
+                {
+                    if (rb.isKinematic) continue;
+                    var impulse = rb.GetAccumulatedForce(OfficerTrial.Step) * OfficerTrial.Step;
+                    if (impulse.sqrMagnitude > .000001f) Add("impulse", "net", rb.name,
+                        point: rb.worldCenterOfMass, vector: impulse);
+                }
+            }
+            Physics.Simulate(OfficerTrial.Step);
+        }
+
+        void Hit(BulletHitInfo hit) => Add("hit", hit.Zone,
+            (hit.Collider as UnityBulletCollider)?.Collider.name ?? "",
+            damage: hit.Damage, point: UnityAxes.ToUnity(hit.Position),
+            vector: UnityAxes.ToUnity(hit.Velocity), flag: hit.Killed);
+
+        void Discharged(Vec3 origin, string source)
+        {
+            if (!observe || source != "police") return;
+            var round = bullets.Shots[bullets.Shots.Count - 1];
+            var vector = UnityAxes.ToUnity(round.Vel);
+            bool allowed = Actor.IsAlive && !Actor.Body.Down && !Actor.Body.Rising &&
+                !Actor.Body.Staggered && Actor.Peeking && Actor.Aim >= .95f && Actor.Crouch <= .1f;
+            Add("shot", source, point: UnityAxes.ToUnity(origin), vector: vector,
+                angle: Vector3.Angle(Actor.Rig.Muzzle.forward, vector), flag: allowed);
+        }
+
+        public void Add(string kind, string detail, string part = "", double damage = 0,
+            Vector3 point = default, Vector3 vector = default, float angle = 0, bool flag = false) =>
+            Events.Add(new Entry
+            {
+                Tick = Tick, Kind = kind, Detail = detail, Part = part, Damage = damage, Hp = Actor.Hp,
+                Point = point, Vector = vector, Angle = angle, Flag = flag
+            });
+
+        Frame Read()
+        {
+            var b = Actor.Body;
+            return new Frame
+            {
+                Tick = Tick, Hp = Actor.Hp, Hits = b.HitCount, Marks = b.MarkCount, Dynamic = b.DynamicCount,
+                Rounds = Actor.Replies, Aim = Trial.Gameplay ? Actor.Aim : 1, Crouch = Actor.Crouch,
+                Speed = Trial.Walk ? OfficerTrial.WalkSpeed : Actor.Speed,
+                Mode = !Actor.IsAlive ? "dead" : b.Down ? "down" : b.Rising ? "rising" : b.Staggered ? "stagger" : "animated",
+                GripRequired = Actor.IsAlive && !b.Down && !b.Rising,
+                Root = Actor.transform.position, Pelvis = pelvis.position,
+                PhysicalPelvis = pelvisBody.transform.position,
+                LeftFoot = leftFoot.transform.TransformPoint(leftFoot.center), RightFoot = rightFoot.transform.TransformPoint(rightFoot.center),
+                LeftGap = leftFoot.bounds.min.y, RightGap = rightFoot.bounds.min.y,
+                LeftDepth = Depth(leftFoot, block), RightDepth = Depth(rightFoot, block),
+                LeftGround = leftContact.FloorContact, RightGround = rightContact.FloorContact,
+                LeftBlock = leftContact.BlockContact, RightBlock = rightContact.BlockContact,
+                Wrist = wrist.position, Grip = Grip, Muzzle = Actor.Rig.Muzzle.position, Axis = Actor.Rig.Muzzle.forward
+            };
+        }
+
+        public static bool Planted(float gap, bool groundContact, bool blockContact) =>
+            groundContact || blockContact || gap <= SoleTolerance;
+
+        static float Depth(Collider shape, Collider obstacle)
+        {
+            if (!obstacle.gameObject.activeSelf || !shape.bounds.Intersects(obstacle.bounds)) return 0;
+            return Physics.ComputePenetration(shape, shape.transform.position, shape.transform.rotation,
+                obstacle, obstacle.transform.position, obstacle.transform.rotation, out _, out float distance)
+                ? distance : 0;
+        }
+
+        public void Dispose()
+        {
+            actorHit.Dispose();
+            bullets.Discharged -= Discharged;
+            if (Actor != null) Actor.Body.Dispose();
+            if (room != null)
+            {
+                room.SetActive(false);
+                Release(room);
+            }
+            Release(surface);
+        }
+
+        internal static void Release(UnityEngine.Object item)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(item);
+            else UnityEngine.Object.DestroyImmediate(item);
+        }
+    }
+}
