@@ -1,0 +1,44 @@
+rullina/kvartal01 · 05-E CourtyardNiva · local verification
+pinned parent 534c63356101133c9fd0686e852d5e8a12d71deb; source facb4f2b3281e89e16357bd8ee03b2f42e5eadb4
+2026-12-18T18:38:25Z
+PASS git diff --check
+PASS stacked format-patch applies to 534c6335
+PASS structure: 19 unique asset/folder GUIDs; 3 asmdefs; profile and mixer GUID/fileIDs resolve; 3 routed buses + Master. Native import not run.
+  Determining projects to restore...
+  Restored unity/Kvartal01/Assets/Kvartal/DemoAudio/Tests~/HostChecks/Run.csproj (in 66 ms).
+  Run -> <build>/bin/Run/debug/Run.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:02.50
+PASS grounded horizontal distance, no idle timer
+PASS lateral displacement also counts
+PASS flight breaks continuity; landing does not stamp
+PASS passenger never walks; dismount re-primes
+PASS teleport cut clears carried distance
+PASS non-finite settings fall back
+PASS bad position does not poison the next frame
+PASS no driver, no loops
+PASS idle motor, stationary tyres and brake silent
+PASS gear and moving brake affect mix
+PASS cabin quieter and less spatial than exterior
+PASS airborne wheels do not scrape or brake
+PASS reversing rolls
+PASS speed alone never implies braking
+PASS invalid speed fails silent
+PASS five-voice linear source-gain ceiling 0.830 over 27200 cases
+PASS original Ambience: RMS=0.212, peak=0.588, boundary delta=0.001
+PASS original HardStep: RMS=0.089, peak=0.628, boundary delta=0.000
+PASS original GrassStep: RMS=0.093, peak=0.659, boundary delta=0.000
+PASS original GravelStep: RMS=0.103, peak=0.697, boundary delta=0.000
+PASS original Engine: RMS=0.289, peak=0.575, boundary delta=0.019
+PASS original Paved: RMS=0.299, peak=0.732, boundary delta=0.009
+PASS original Loose: RMS=0.299, peak=0.746, boundary delta=0.014
+PASS original Brake: RMS=0.286, peak=0.628, boundary delta=0.099
+24 host checks passed (pure production C#, not Unity).
+Shared-file 3-way dry-run (common ancestor 610c445122d4c872122ee41a1b73efd75d447bba; parallel #148 4dfd09c4510e982be31f55c1d32f91585da3903c):
+PASS no textual conflict on NivaPilot.cs
+PASS no textual conflict on NivaPilotCar.cs
+Unity editor unavailable. Not run: native import, Unity EditMode startup, Unity PlayMode tests, Windows, audible playback.

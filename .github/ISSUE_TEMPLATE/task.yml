@@ -1,7 +1,10 @@
 name: Задача
-description: Новая фича или доработка в игре
+description: Поручение исполнителю в игре или инструментах проекта
 labels: ["enhancement"]
 body:
+  - type: markdown
+    attributes:
+      value: "Исполнитель работает по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) и сам отмечается в [Атласе Live](https://rullina.github.io/kvartal01/)."
   - type: dropdown
     id: stream
     attributes:
@@ -12,25 +15,37 @@ body:
   - type: textarea
     id: what
     attributes:
-      label: Что должно получиться в игре
-      description: Опиши так, как увидит игрок. Без кода.
+      label: Промпт исполнителю
+      value: |
+        Работай по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Перед началом отметься в [журнале Атласа](https://github.com/rullina/kvartal01/issues/203) под именем, которое дал владелец. Обновляй статус при смене этапа и перед ожиданием ответа.
+
+      description: Укажи цель, исходные данные и границы работы. Имя исполнитель получит в чате от владельца.
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
       label: Как понять, что готово
-      description: Тест, скриншот, видео, FPS.
+      description: Укажи критерии готовности и проверки.
+    validations:
+      required: true
+  - type: input
+    id: atlas_node
+    attributes:
+      label: Узел Атласа
+      description: Если известен, укажи ID узла или М0–М4. Иначе работа появится в Атласе по номеру Issue.
   - type: dropdown
     id: chatgpt_model
     attributes:
       label: Рекомендуемая модель ChatGPT
-      options: [sol, Astra 6.3]
+      description: Sol для исполнения, Astra для оркестрации и особо сложных задач.
+      options: [Sol, Astra]
     validations:
-      required: false
+      required: true
   - type: input
     id: reasoning_effort
     attributes:
       label: Рекомендуемый уровень усилий
+      description: Для обычного исполнения с Sol укажи Medium, для трудоёмкого исполнения с Sol или сложной задачи с Astra укажи High.
     validations:
-      required: false
+      required: true

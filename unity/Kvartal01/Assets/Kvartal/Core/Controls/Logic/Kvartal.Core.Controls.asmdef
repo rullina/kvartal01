@@ -1,7 +1,7 @@
 {
     "name": "Kvartal.Core.Controls",
     "rootNamespace": "Kvartal.Core.Controls",
-    "references": ["Kvartal.Core.State"],
+    "references": ["Kvartal.Contracts", "Kvartal.Core.State"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

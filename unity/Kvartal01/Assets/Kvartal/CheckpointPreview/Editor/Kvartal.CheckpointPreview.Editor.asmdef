@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.CheckpointPreview.Editor",
+    "references": ["Kvartal.CheckpointPreview"],
+    "includePlatforms": ["Editor"]
+}

@@ -1,7 +1,7 @@
 {
     "name": "Kvartal.Bootstrap.Tests",
     "rootNamespace": "Kvartal.Bootstrap.Tests",
-    "references": ["Kvartal.Bootstrap", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
+    "references": ["Kvartal.Bootstrap", "Unity.RenderPipelines.Universal.Runtime", "UnityEngine.TestRunner", "UnityEditor.TestRunner"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

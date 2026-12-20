@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.School.Fire
 {
@@ -9,7 +10,7 @@ namespace Kvartal.School.Fire
     /// Хост (Unity-обёртка) строит ячейки, поставляет проверки видимости и подписывается на
     /// <see cref="CellStepped"/>, чтобы применять урон поверхностям. Мировые координаты как у School.
     /// </summary>
-    public sealed class FireSim
+    public sealed class FireSim : IBlastable
     {
         public const double PlumeRadius = 1.7;
         public const double PlumeHeat = 70.0;
@@ -83,6 +84,9 @@ namespace Kvartal.School.Fire
         }
 
         /// <summary>Взрыв: радиус в метрах. Принимается, если рядом есть что греть (не более 16 за шаг).</summary>
+        /// <summary>Контракт Kvartal.Contracts.IBlastable: принимает взрыв в осях Godot.</summary>
+        public void ApplyBlast(Vec3 position, double power) => OnBlast(Geo.FromContract(position), Geo.Clamp(power * 1.4, 0.8, 2.2));
+
         public bool OnBlast(Vector3 pos, double radius)
         {
             if (_blasts.Count < MaxBlasts && Grid.Nearby(pos, radius + 1.8).Count > 0)

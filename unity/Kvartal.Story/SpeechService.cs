@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.Story
 {
@@ -53,6 +54,7 @@ namespace Kvartal.Story
             {
                 if (Spoken != null) Spoken(Speaker, subtitle, length);
                 else Fallback?.Invoke(Speaker + ": " + subtitle, length);
+                GameEvents.Publish(new Spoken(Speaker, subtitle, length));
             }
             return length;
         }

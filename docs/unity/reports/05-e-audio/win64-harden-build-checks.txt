@@ -1,0 +1,25 @@
+PASS absent attribution stops before registering any audio
+PASS placeholder NOTICE rejected before any WAV
+PASS one-byte textual NOTICE change rejected
+PASS malformed UTF-8 fails as attribution error, not collision
+PASS UTF-16 is not interpreted as the approved UTF-8 notice
+PASS UTF-8 BOM is not silently removed
+PASS empty notice rejected
+PASS oversized notice rejected
+PASS exact official NOTICE with Git CRLF accepted
+PASS exact official LF NOTICE accepted with six original flat WAV paths
+PASS build points only to repo originals, not private profile/recordings
+PASS attribution registered before any WAV
+PASS native-compatible success log
+PASS no staging inside Assets
+PASS other Win64 scene and non-Win64 receive no entries
+PASS empty scene list supports open CourtyardNiva
+PASS same basename at a noncanonical path did not package
+PASS noncanonical active scene cannot trigger fallback build gate
+PASS one valid-but-modified, one absent, one malformed: include other three
+PASS per-file fallback diag, no source path leak
+PASS duplicate context destination rejected
+PASS no valid WAV needs no notice, all voices fall back
+PASS mixed-case project folder blocked without deleting user files
+PASS mixed-case project file blocked and left unchanged
+24 build-pack host checks with Unity façades; not a native Windows build.

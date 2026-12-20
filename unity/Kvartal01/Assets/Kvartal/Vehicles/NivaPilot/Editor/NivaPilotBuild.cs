@@ -4,6 +4,8 @@ using System.IO;
 using System.Text.RegularExpressions;
 using Kvartal.BenchTools;
 using Kvartal.Contracts;
+using Kvartal.DemoRange.Editor;
+using Kvartal.DemoYard.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -22,6 +24,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         const string GlbPath = DirectoryPath + "/niva_v2.glb";
         const string ScenePath = DirectoryPath + "/NivaPilot.unity";
         const string CourtyardPath = DirectoryPath + "/CourtyardNiva.unity";
+        const string ReactionPath = "Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity";
         const string CourtyardReference = "Assets/Kvartal/VisualDemo/Courtyard.unity";
         const string CourtyardMaterials = "Assets/Kvartal/VisualDemo/Materials/";
         static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
@@ -57,11 +60,13 @@ namespace Kvartal.Vehicles.Pilot.Editor
         {
             string revision = courtyard ? ReadSourceRevision() : "local";
             ProjectBootstrap.Apply("urp", false);
+            if (courtyard) PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 });
             CreateScene(SourceGlbPath(), courtyard, revision);
             string scene = courtyard ? CourtyardPath : ScenePath;
+            bool includeReaction = courtyard && Array.IndexOf(Environment.GetCommandLineArgs(), "-kvReactionBuild") >= 0;
             var options = new BuildPlayerOptions
             {
-                scenes = new[] { scene },
+                scenes = includeReaction ? new[] { scene, ReactionPath } : new[] { scene },
                 locationPathName = output,
                 target = target,
                 options = BuildOptions.StrictMode
@@ -75,6 +80,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             if (courtyard)
             {
                 File.Copy(RepositoryFile("credits/visual-demo.md"), Path.Combine(directory, "courtyard-credits.md"), true);
+                DemoRangeBuilder.CopyNotices(directory);
                 File.WriteAllText(Path.Combine(directory, "build.txt"), $"Win64 Succeeded — {scene} sha={revision}\n");
             }
             Debug.Log($"KV-NIVA BUILD PASS {target} {result.totalSize} bytes: {output}");
@@ -116,7 +122,8 @@ namespace Kvartal.Vehicles.Pilot.Editor
             carObject.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Vehicle);
             var body = carObject.AddComponent<Rigidbody>();
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            body.collisionDetectionMode = courtyard
+                ? CollisionDetectionMode.ContinuousDynamic : CollisionDetectionMode.ContinuousSpeculative;
             var collider = carObject.AddComponent<BoxCollider>();
             collider.center = new Vector3(0f, .86f, 0f);
             collider.size = new Vector3(1.58f, 1.18f, 3.53f);
@@ -126,8 +133,9 @@ namespace Kvartal.Vehicles.Pilot.Editor
             // glTFast отражает X. Поворот на 180° даёт в кузове исходный X и перед по +Z.
             imported.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             car.SetModel(imported.transform);
-            SetVehicleMaterials(imported.transform);
+            Material glass = SetVehicleMaterials(imported.transform);
             PrepareCabin(imported.transform);
+            if (courtyard) car.EnableDamage(glass, MakeDamagedGlass(glass, false), MakeDamagedGlass(glass, true));
             AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .38f,
                 new Vector3(-.32f, 1.22f, -.17f), Vector3.zero).range = .95f;
 
@@ -153,13 +161,18 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var pilot = session.AddComponent<NivaPilot>();
             pilot.Configure(car, walker, view, courtyard, revision);
             session.AddComponent<NivaPilotSmoke>();
+            if (courtyard)
+            {
+                Transform yard = DemoYardBuilder.Install(course.transform, carObject.transform);
+                DemoRangeBuilder.Install(yard, pilot, walker, view, DirectoryPath);
+            }
             string path = courtyard ? CourtyardPath : ScenePath;
             if (!EditorSceneManager.SaveScene(scene, path)) throw new BuildFailedException($"Не записалась {path}.");
             AssetDatabase.SaveAssets();
             Debug.Log($"KV-NIVA SCENE {path}");
         }
 
-        static void SetVehicleMaterials(Transform imported)
+        static Material SetVehicleMaterials(Transform imported)
         {
             const string shaderPath = "Packages/com.unity.cloud.gltfast/Runtime/Shader/glTF-pbrMetallicRoughness.shadergraph";
             Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
@@ -167,7 +180,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
             var remapped = new Dictionary<Material, Material>();
             Renderer[] renderers = imported.GetComponentsInChildren<Renderer>(true);
-            bool hasGlass = false;
+            Material glass = null;
             foreach (Renderer renderer in renderers)
             {
                 Material[] materials = renderer.sharedMaterials;
@@ -180,14 +193,63 @@ namespace Kvartal.Vehicles.Pilot.Editor
                     {
                         material = MakeVehicleMaterial(source, shader);
                         remapped.Add(source, material);
-                        hasGlass |= source.name == "niva_glass";
+                        if (source.name == "niva_glass") glass = material;
                     }
                     materials[index] = material;
                 }
                 renderer.sharedMaterials = materials;
             }
-            if (!hasGlass) throw new BuildFailedException("niva_v2.glb: не импортировано стекло.");
+            if (!glass) throw new BuildFailedException("niva_v2.glb: не импортировано стекло.");
             Debug.Log($"KV-NIVA MODEL renderers={renderers.Length} materials={remapped.Count} shader={shader.name}");
+            return glass;
+        }
+
+        static Material MakeDamagedGlass(Material original, bool laminated)
+        {
+            string name = laminated ? "niva_glass_laminated" : "niva_glass_cracked";
+            string texturePath = $"{DirectoryPath}/{name}.asset";
+            const int size = 256;
+            Texture2D texture = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+            bool create = !texture;
+            if (create) texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = name };
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.filterMode = FilterMode.Trilinear;
+
+            var pixels = new Color32[size * size];
+            var glass = new Color(.76f, .86f, .9f, laminated ? .24f : .10f);
+            var fissure = new Color(.95f, .98f, 1f, laminated ? .86f : .72f);
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                var uv = new Vector2((x + .5f) / size, (y + .5f) / size);
+                // The windshield occupies a narrow strip of the GLB's shared UV atlas.
+                float windshield = GlassCracks(new Vector2((uv.x - .078f) / .074f, (uv.y - .47f) / .36f), laminated);
+                float side = GlassCracks(new Vector2((uv.x - .61f) / .35f, (uv.y - .39f) / .33f), laminated);
+                float rear = GlassCracks(new Vector2((uv.x - .64f) / .32f, (uv.y - .83f) / .13f), laminated);
+                pixels[y * size + x] = Color.Lerp(glass, fissure, Mathf.Max(windshield, Mathf.Max(side, rear)));
+            }
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            if (create) AssetDatabase.CreateAsset(texture, texturePath);
+            else EditorUtility.SetDirty(texture);
+
+            Material material = MaterialAsset(name, original.shader, Color.white);
+            material.CopyPropertiesFromMaterial(original);
+            material.SetTexture("baseColorTexture", texture);
+            material.SetColor("baseColorFactor", Color.white);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        static float GlassCracks(Vector2 point, bool laminated)
+        {
+            float radius = point.magnitude;
+            if (radius > 1f) return 0f;
+            float angle = Mathf.Atan2(point.y, point.x);
+            float spokes = Mathf.Abs(Mathf.Sin(angle * (laminated ? 9f : 5f) + Mathf.Sin(radius * 11f + angle * 3f) * .26f));
+            float rings = Mathf.Abs(Mathf.Sin(radius * (laminated ? 27f : 15f) + Mathf.Cos(angle * 5f) * .6f));
+            float line = 1f - Mathf.InverseLerp(.04f, .13f, Mathf.Min(spokes, radius > .12f ? rings : 1f));
+            return line * (1f - Mathf.InverseLerp(.82f, 1f, radius));
         }
 
         static Material MakeVehicleMaterial(Material source, Shader shader)
@@ -356,10 +418,13 @@ namespace Kvartal.Vehicles.Pilot.Editor
             // Размеры двора из #136. Борта и клумбы оставляют свободную полосу и место для высадки.
             Box("Двор", root, asphalt, new Vector3(0f, -.1f, 0f), new Vector3(16.8f, .20f, 24.8f), true);
             Box("Газон вокруг двора", root, lawn, new Vector3(0f, -.18f, 0f), new Vector3(50f, .24f, 46f), false);
+            Box("Борт двора", root, border, new Vector3(8.3f, .32f, 0f), new Vector3(.2f, .64f, 24.8f), true);
+            Box("Борт двора", root, border, new Vector3(-8.3f, .32f, -9.3f), new Vector3(.2f, .64f, 6.2f), true);
+            Box("Борт двора", root, border, new Vector3(-8.3f, .32f, 4.3f), new Vector3(.2f, .64f, 16.2f), true);
+            Box("Торец двора", root, border, new Vector3(0f, .32f, 12.3f), new Vector3(16.8f, .64f, .2f), true);
             for (int side = -1; side <= 1; side += 2)
             {
-                Box("Борт двора", root, border, new Vector3(side * 8.3f, .32f, 0f), new Vector3(.2f, .64f, 24.8f), true);
-                Box("Торец двора", root, border, new Vector3(0f, .32f, side * 12.3f), new Vector3(16.8f, .64f, .2f), true);
+                Box("Торец двора", root, border, new Vector3(side * 5.4f, .32f, -12.3f), new Vector3(6f, .64f, .2f), true);
                 Box("Клумба", root, border, new Vector3(side * 3.5f, .20f, 4f), new Vector3(1.32f, .40f, 2.15f), true);
                 Box("Зелень клумбы", root, lawn, new Vector3(side * 3.5f, .44f, 4f), new Vector3(1.14f, .18f, 1.97f), false);
                 Box("Линия парковки", root, markings, new Vector3(side * 1.33f, .003f, -9f), new Vector3(.07f, .006f, 4.48f), false);

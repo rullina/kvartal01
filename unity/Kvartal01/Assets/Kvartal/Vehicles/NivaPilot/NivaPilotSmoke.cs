@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using Kvartal.Vehicles.Niva;
+using Kvartal.Vehicles.Niva.UnityAdapters;
 using UnityEngine;
 
 namespace Kvartal.Vehicles.Pilot
@@ -82,6 +84,17 @@ namespace Kvartal.Vehicles.Pilot
             if (!Check(pilot.Seated && !pilot.Walking && !pilot.CabinView && pilot.Car.Contacts == 4,
                     "seat, exterior camera and four wheel contacts")) yield break;
 
+            Vector3 orbitStart = OrbitDirection();
+            for (int quarter = 1; quarter <= 4; quarter++)
+            {
+                Input(Vector2.zero, look: Vector2.right * 90f);
+                yield return null;
+                yield return new WaitForEndOfFrame();
+                Vector3 expected = Quaternion.AngleAxis(quarter * 90f, Vector3.up) * orbitStart;
+                if (!Check(Vector3.Angle(OrbitDirection(), expected) < 5f, $"exterior orbit at {quarter * 90} degrees"))
+                    yield break;
+            }
+
             Vector3 start = pilot.Car.transform.position;
             Vector3 heading = pilot.Car.transform.forward;
             Input(Vector2.up);
@@ -98,6 +111,14 @@ namespace Kvartal.Vehicles.Pilot
                     "cabin view and exit blocked while driving")) yield break;
             yield return new WaitForEndOfFrame();
             if (!Capture("cabin.png")) yield break;
+            float eyeHeight = pilot.Car.transform.InverseTransformPoint(pilot.View.transform.position).y;
+            if (!Check(Mathf.Abs(eyeHeight - 1.28f) < .005f, $"cabin eye height {eyeHeight:F3} m")) yield break;
+            Input(Vector2.up, look: Vector2.right * 150f);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Vector3 cabinForward = pilot.Car.transform.InverseTransformDirection(pilot.View.transform.forward);
+            if (!Check(Vector3.SignedAngle(Vector3.forward, Vector3.ProjectOnPlane(cabinForward, Vector3.up),
+                    Vector3.up) > 120f, "cabin view turns past the side window")) yield break;
 
             Input(new Vector2(pilot.Courtyard ? .35f : .75f, 1f));
             yield return new WaitForSeconds(pilot.Courtyard ? .4f : .65f);
@@ -130,7 +151,7 @@ namespace Kvartal.Vehicles.Pilot
                         "continued on foot in the same courtyard")) yield break;
                 yield return new WaitForEndOfFrame();
                 if (!Capture("after-exit.png")) yield break;
-                Debug.Log($"KV-PLAYABLE PASS sha={revision} scene={pilot.gameObject.scene.name}");
+                if (!CheckCourtyardDamage() || !CheckLampMounts() || !CheckCourtyardGlazing()) yield break;
             }
             else
             {
@@ -140,13 +161,143 @@ namespace Kvartal.Vehicles.Pilot
                 if (!Check(pilot.Seated && !pilot.Walking && !pilot.CabinView, "can re-enter the parked vehicle")) yield break;
             }
 
+            yield return CheckOverturnedWheels();
+            if (!overturnedWheelsPassed) yield break;
+
+            if (pilot.Courtyard) Debug.Log($"KV-PLAYABLE PASS sha={revision} scene={pilot.gameObject.scene.name}");
             float displacement = Vector3.Distance(start, stopped);
             Debug.Log(FormattableString.Invariant($"KV-NIVA PASS sha={revision} travel_m={displacement:F2} pre_brake_mps={speed:F2} heading_deg={turn:F1}"));
             Application.Quit(0);
         }
 
-        void Input(Vector2 move, bool brake = false, bool enterOrExit = false, bool switchView = false) =>
-            pilot.CheckInput = new NivaPilot.PilotInput(move, Vector2.zero, brake, enterOrExit, switchView);
+        Vector3 OrbitDirection() =>
+            Vector3.ProjectOnPlane(pilot.View.transform.position - pilot.Car.transform.position, Vector3.up);
+
+        bool overturnedWheelsPassed;
+
+        IEnumerator CheckOverturnedWheels()
+        {
+            NivaPilotCar car = pilot.Car;
+            var body = car.GetComponent<Rigidbody>();
+            Transform wheel = car.transform.Find("WheelFL");
+            if (!Check(wheel, "rollover check has a front wheel")) yield break;
+            car.SetDriver(true);
+            Quaternion rest = wheel.localRotation;
+            body.linearVelocity = car.transform.forward * 5f;
+            yield return new WaitForSeconds(.15f);
+            yield return new WaitForEndOfFrame();
+            if (!Check(car.Contacts > 0 && Quaternion.Angle(rest, wheel.localRotation) > 5f,
+                    "wheel rolls before the rollover")) yield break;
+
+            body.position += Vector3.up * 3f;
+            body.rotation *= Quaternion.AngleAxis(180f, Vector3.forward);
+            body.angularVelocity = body.linearVelocity = Vector3.zero;
+            yield return new WaitForSeconds(.1f);
+            yield return new WaitForEndOfFrame();
+            Quaternion overturned = wheel.localRotation;
+            yield return new WaitForSeconds(.25f);
+            yield return new WaitForEndOfFrame();
+            overturnedWheelsPassed = Check(car.Contacts == 0 && Quaternion.Angle(overturned, wheel.localRotation) < .5f,
+                "wheel stops spinning when the car is overturned");
+        }
+
+        bool CheckCourtyardDamage()
+        {
+            NivaPilotCar car = pilot.Car;
+            var damage = car.GetComponent<UnityNivaDamageBehaviour>();
+            var bumper = Array.Find(car.GetComponentsInChildren<MeshFilter>(), mesh => mesh.name == "FrontBumper");
+            if (!Check(damage && damage.Damage?.Enabled == true && bumper,
+                "courtyard vehicle has a live deformation rig and a readable bumper")) return false;
+
+            Mesh mesh = bumper.sharedMesh;
+            Vector3[] original = mesh.vertices;
+            Vector3 center = mesh.bounds.center;
+            Vector3 contact = original[0];
+            foreach (Vector3 vertex in original)
+                if ((vertex - center).sqrMagnitude < (contact - center).sqrMagnitude) contact = vertex;
+            Vector3 hit = bumper.transform.TransformPoint(contact);
+            var first = damage.ApplyImpactUnity(hit, -car.transform.forward, damage.Mass * 4).DamageResult;
+            var second = damage.ApplyImpactUnity(hit, -car.transform.forward, damage.Mass * 6).DamageResult;
+            Vector3[] bent = mesh.vertices;
+            float deformation = 0;
+            for (int i = 0; i < original.Length; ++i)
+                deformation = Mathf.Max(deformation, Vector3.Distance(original[i], bent[i]));
+            if (!Check(first.MaxDent > 0 && second.TotalDamage > first.TotalDamage && deformation > .01f,
+                $"body mesh accumulates dents ({deformation:F3} m)")) return false;
+
+            damage.ResetAll();
+            Vector3[] restored = mesh.vertices;
+            for (int i = 0; i < original.Length; ++i)
+                if (Vector3.Distance(original[i], restored[i]) > .001f)
+                    return Check(false, "vehicle mesh must reset after repeated impacts");
+            return Check(damage.Damage.TotalDamage == 0, "vehicle damage resets");
+        }
+
+        bool CheckLampMounts()
+        {
+            NivaPilotCar car = pilot.Car;
+            var damage = car.GetComponent<UnityNivaDamageBehaviour>();
+            Transform[] nodes = car.GetComponentsInChildren<Transform>();
+            foreach (string name in new[] { "HeadlampL", "HeadlampR", "TailLampL", "TailLampR" })
+            {
+                Transform lamp = Array.Find(nodes, node => node.name == name);
+                if (!Check(lamp, $"found {name}")) return false;
+                Vector3 rest = lamp.localPosition;
+                Vector3 normal = name.StartsWith("Headlamp", StringComparison.Ordinal)
+                    ? -car.transform.forward : car.transform.forward;
+                damage.ApplyImpactUnity(lamp.position, normal, damage.Mass * 9);
+                float shift = Vector3.Distance(rest, lamp.localPosition);
+                damage.ResetAll();
+                if (!Check(shift > .01f && Vector3.Distance(rest, lamp.localPosition) < .001f,
+                        $"{name} follows the shell by {shift:F3} m and resets")) return false;
+            }
+            return true;
+        }
+
+        bool CheckCourtyardGlazing()
+        {
+            NivaPilotCar car = pilot.Car;
+            var damage = car.GetComponent<UnityNivaDamageBehaviour>();
+            var renderers = car.GetComponentsInChildren<MeshRenderer>();
+            var front = Array.Find(renderers, mesh => mesh.name == "WindowFront");
+            var side = Array.Find(renderers, mesh => mesh.name == "WindowDoorL");
+            if (!Check(front && side && front.sharedMaterial && side.sharedMaterial,
+                "windshield and driver window use imported renderers")) return false;
+
+            Material frontRest = front.sharedMaterial;
+            Material sideRest = side.sharedMaterial;
+            Vector3 frontCenter = front.bounds.center;
+            damage.ApplyImpactUnity(frontCenter, -car.transform.forward, damage.Mass * 5);
+            Material cracked = front.sharedMaterial;
+            Texture crackPattern = cracked ? cracked.GetTexture("baseColorTexture") : null;
+            if (!Check(damage.Damage.GlassStateOf(front.name) == GlassState.Cracked && front.enabled &&
+                crackPattern && crackPattern != frontRest.GetTexture("baseColorTexture"),
+                "windshield switches to the crack texture after the first contact")) return false;
+
+            damage.ApplyImpactUnity(frontCenter, -car.transform.forward, damage.Mass * 8);
+            Material laminated = front.sharedMaterial;
+            Texture laminatePattern = laminated ? laminated.GetTexture("baseColorTexture") : null;
+            if (!Check(damage.Damage.GlassStateOf(front.name) == GlassState.HeavilyCracked && front.enabled &&
+                laminatePattern && laminatePattern != crackPattern,
+                "repeat contact leaves the windshield in place with the laminated crack texture")) return false;
+
+            damage.ResetAll();
+            Vector3 sideCenter = side.bounds.center;
+            damage.ApplyImpactUnity(sideCenter, car.transform.right, damage.Mass * 5);
+            if (!Check(damage.Damage.GlassStateOf(side.name) == GlassState.Cracked && side.enabled && side.sharedMaterial == cracked,
+                "driver window cracks before it breaks")) return false;
+            damage.ApplyImpactUnity(sideCenter, car.transform.right, damage.Mass * 8);
+            if (!Check(damage.Damage.GlassStateOf(side.name) == GlassState.Broken && !side.enabled,
+                "repeat contact breaks the driver window")) return false;
+
+            damage.ResetAll();
+            return Check(front.enabled && side.enabled && front.sharedMaterial == frontRest && side.sharedMaterial == sideRest &&
+                damage.Damage.GlassStateOf(front.name) == GlassState.Good && damage.Damage.GlassStateOf(side.name) == GlassState.Good,
+                "reset restores both windows and their original materials");
+        }
+
+        void Input(Vector2 move, bool brake = false, bool enterOrExit = false, bool switchView = false, Vector2 look = default) =>
+            pilot.CheckInput = new NivaPilot.PilotInput(move, look, brake, enterOrExit, switchView);
 
         static bool Check(bool ok, string step)
         {

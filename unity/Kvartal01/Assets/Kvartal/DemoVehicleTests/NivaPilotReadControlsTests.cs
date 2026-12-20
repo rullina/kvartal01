@@ -31,10 +31,10 @@ namespace Kvartal.DemoVehicle.Tests
             Pointer previousPointer = Pointer.current;
             Keyboard keyboard = null;
             Mouse mouse = null;
-            const float expectedYawAfterLook = .6f;
+            const float expectedYawAfterLook = .9f;
 #else
             Vector2 legacyMouseDelta = Vector2.zero;
-            const float expectedYawAfterLook = 11f;
+            const float expectedYawAfterLook = 16.5f;
 #endif
             try
             {

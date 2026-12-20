@@ -65,11 +65,12 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
 
         /// <summary>Принимает контакт удара в координатах Unity (например из Collision или IChassisBody).</summary>
         public (ImpactResult DamageResult, NivaEffects.ImpactInfo EffectsInfo) ApplyImpactUnity(
-            Vector3 unityWorldPoint, Vector3 unityWorldNormal, double impulse, double sliding = 0.0)
+            Vector3 unityWorldPoint, Vector3 unityWorldNormal, double impulse,
+            double sliding = 0.0, bool chassisContact = false)
         {
             NumVec3 pt = NivaAxes.ToGodot(unityWorldPoint);
             NumVec3 n = NivaAxes.ToGodot(unityWorldNormal);
-            ImpactResult dmg = Damage != null ? Damage.ApplyImpact(pt, n, impulse, sliding) : new ImpactResult();
+            ImpactResult dmg = Damage != null ? Damage.ApplyImpact(pt, n, impulse, sliding, chassisContact) : new ImpactResult();
             NivaEffects.ImpactInfo fx = Effects != null ? Effects.OnImpact(pt, n, impulse, sliding) : new NivaEffects.ImpactInfo();
             PushSmokeState();
             return (dmg, fx);

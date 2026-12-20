@@ -1,4 +1,5 @@
 using System;
+using Kvartal.Contracts;
 using System.Collections.Generic;
 
 namespace Kvartal.World.Light
@@ -17,16 +18,16 @@ namespace Kvartal.World.Light
     {
         public double K, Evening;
         // Directional light (солнце/луна): направление ИЗ которого светит; Unity-вращение = LookRotation(-LightDir)
-        public V3 LightDir; public Rgba LightColor; public double LightEnergy;
+        public Vec3 LightDir; public Rgba LightColor; public double LightEnergy;
         /// <summary>Направление, которое реально выставлено свету: меняется только если сдвиг больше 0,005 (как в Godot, чтобы не дёргать тени).</summary>
-        public V3 AppliedLightDir;
+        public Vec3 AppliedLightDir;
         public Rgba AmbientColor; public double AmbientEnergy;
         public Rgba FogColor; public double FogDensity, FogSkyAffect;
         public double VfogDensity; public Rgba VfogAlbedo;
         public int TonemapMode; public double TonemapWhite, TonemapExposure, Contrast, Saturation;
         // Параметры шейдера неба
         public double SkyDay, SkyMoon, SkyGlow, SkySun; // dawn_s
-        public V3 SunDir, MoonDir; public Rgba FogTint;
+        public Vec3 SunDir, MoonDir; public Rgba FogTint;
         public double SkyBrightness, HdriMix, HdriDayW;
         // Дождь, мокрость, ночь
         public double Rain, Wet, Night, LitWindows;
@@ -40,7 +41,7 @@ namespace Kvartal.World.Light
     {
         public const double DawnMinutes = 6.0;
         public const double DawnRainEnd = 0.35;   // сила дождя днём (к вечеру до 0,75)
-        public static readonly V3 MoonAz = new V3(-0.43f, 0f, -1.0f);
+        public static readonly Vec3 MoonAz = new Vec3(-0.43f, 0f, -1.0f);
 
         public DayEveningProfile Cycle = new DayEveningProfile();
         public LookParams Look = new LookParams();
@@ -52,7 +53,7 @@ namespace Kvartal.World.Light
         /// <summary>Загружены ли HDRI неба: иначе hdri_mix принудительно 0.</summary>
         public bool HdriOk;
         public SkyFrame Frame { get; private set; }
-        V3 lastDir = new V3(0f, 0f, 0f);
+        Vec3 lastDir = new Vec3(0f, 0f, 0f);
 
         readonly List<bool> flood = new List<bool>();
         readonly List<double> threshold = new List<double>();
@@ -104,11 +105,11 @@ namespace Kvartal.World.Light
             Apply();
         }
 
-        static V3 DirAtMoon(V3 az, double elev)
+        static Vec3 DirAtMoon(Vec3 az, double elev)
         {
-            V3 h = az.Normalized();
+            Vec3 h = az.Normalized();
             float c = (float)Math.Cos(elev);
-            return new V3(h.X * c, (float)Math.Sin(elev), h.Z * c).Normalized();
+            return new Vec3(h.X * c, (float)Math.Sin(elev), h.Z * c).Normalized();
         }
 
         void Apply()
@@ -119,7 +120,7 @@ namespace Kvartal.World.Light
             Rgba fog = st.FogColor;
             double night = Mathd.Smooth(0.45, 0.95, K);
             var look = Look;
-            V3 lv = st.LightDir;
+            Vec3 lv = st.LightDir;
             float dx = lv.X - lastDir.X, dy = lv.Y - lastDir.Y, dz = lv.Z - lastDir.Z;
             if (Math.Sqrt(dx * dx + dy * dy + dz * dz) > 0.005) lastDir = lv;
             Frame = new SkyFrame

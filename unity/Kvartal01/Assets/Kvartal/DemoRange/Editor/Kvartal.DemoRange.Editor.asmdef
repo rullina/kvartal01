@@ -1,0 +1,12 @@
+{
+    "name": "Kvartal.DemoRange.Editor",
+    "includePlatforms": ["Editor"],
+    "references": [
+        "Kvartal.Actors.Civilian",
+        "Kvartal.DemoPistol",
+        "Kvartal.DemoPistol.Editor",
+        "Kvartal.DemoRange",
+        "Kvartal.DemoReactions",
+        "Kvartal.Vehicles.NivaPilot"
+    ]
+}

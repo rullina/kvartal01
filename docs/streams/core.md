@@ -2,6 +2,10 @@
 
 **Статус:** в работе
 
+- Для [rullina/kvartal01 #195](https://github.com/rullina/kvartal01/issues/195) сохранены настройки URP и Player Settings, исправлено открытие полигона D1 на чистом клоне и поднята базовая чувствительность обзора на 50%.
+
+- Для М4 в rullina/kvartal01 перепроверены два прохода в одном Win64-процессе на Wine 9.0 с llvmpipe. В каждом проходе сверены рост импульса и деформации кузова, восстановление игрока, Нивы и ящика после B. Нативная Windows, FPS и звук ожидают проверки на ПК владельца. [PR #169](https://github.com/rullina/kvartal01/pull/169) · [Матрица и команды](../unity/courtyard-niva-demo.md#м4--два-прохода-песочницы)
+
 - [Общий проект rullina/kvartal01 №52](https://github.com/rullina/kvartal01/pull/52) собирает стартовую сцену Boot. [Первый запуск](../unity/first-run.md) включает проверки .NET, импорт Unity, EditMode и Win64. Приёмка на Windows открыта. Маршрут до 203 остаётся отдельным проектом.
 
 - [Из меню до 203](../../tools/unity203/ROUTE.md) · [rullina/kvartal01 №9](https://github.com/rullina/kvartal01/pull/9) на основе принятого [кабинета 203](https://github.com/rullina/kvartal01/pull/6). В Godot и отдельно с капсулой PhysX 5 пройдены полная поездка и двухшаговый пропуск, напрямую и с заходом в 103. Проверены пауза, повтор и продолжение. Открыты сборка и проверка маршрута на Windows через `tools/unity203/RunRoute.ps1`.
@@ -84,4 +88,4 @@ bash tools/ci-replay.sh regression 29
 
 ## U-10 · Состояние, цели и меню Unity
 
-Адаптер шага 3 связывает настройки, главы, слоты, цели и меню uGUI с C#-ядром и паузой из #67. Следующий этап на ПК включает подключение Bootstrap и проверку сохранений, FOV, AudioMixer и меню. [Документация](../unity/core-state-adapter.md).
+Адаптер шага 3 связывает настройки, главы, слоты, цели и меню uGUI с C#-ядром и паузой из #67. В `CourtyardNiva` (F1, I‑24) этот адаптер подключает паузу на Esc, чувствительность мыши и общую громкость из `settings.cfg`. Для Bootstrap остаются главы, цели и полный набор настроек. [Адаптер U-10](../unity/core-state-adapter.md) · [Проверка меню в F1](../unity/courtyard-niva-demo.md#пауза-и-настройки-i24)

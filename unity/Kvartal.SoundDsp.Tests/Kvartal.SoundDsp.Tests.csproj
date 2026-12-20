@@ -14,6 +14,9 @@
     <ProjectReference Include="..\Kvartal.SoundDsp\Kvartal.SoundDsp.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../Kvartal01/Assets/Kvartal/Sound/FootstepPreview/FootstepPreviewSamples.cs" Link="FootstepPreviewSamples.cs" />
+    <None Include="../../audio/sfx/step_grass?.wav;../../audio/sfx/step_metal?.wav;../../audio/sfx/step_gravel?.wav"
+          Link="footstep-preview/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- Эталонные векторы из Godot: tools/unity-sound/export_vectors.sh, результат tests/vectors/sound.json -->
     <None Include="..\..\tests\vectors\sound.json" Link="vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

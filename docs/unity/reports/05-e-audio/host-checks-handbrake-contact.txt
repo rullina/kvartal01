@@ -1,0 +1,9 @@
+PASS held handbrake, front-only contact => silent
+PASS front-only contact preserves service brake
+PASS rear contact enables handbrake audio
+PASS service brake alone remains proportional
+PASS airborne handbrake silent
+PASS park ignores brake sound
+PASS disabled car suppresses stale telemetry
+PASS missing chassis fails silent
+8 exact getter checks passed (C# with substituted chassis, not Unity).

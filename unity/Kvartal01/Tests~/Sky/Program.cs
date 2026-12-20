@@ -9,6 +9,7 @@ namespace Kvartal.World.Light.Tests
             var t = new TestContext();
             ProfileTests.Run(t);
             GoldenTests.Run(t);
+            ContractTests.Run(t);
             Console.WriteLine("[sky_cs] checks=" + t.Checks + " failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }

@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using UnityEngine;
 
 namespace Kvartal.World.Runtime
@@ -8,7 +9,7 @@ namespace Kvartal.World.Runtime
     /// Заполняется WorldImporter, руками не правится.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class WorldTag : MonoBehaviour
+    public sealed class WorldTag : MonoBehaviour, ISurface
     {
         public string kind;                 // mesh, multimesh, body, light, marker, label
         public string scope;                // district | school
@@ -21,6 +22,13 @@ namespace Kvartal.World.Runtime
         public int godotLayer;              // исходные битовые маски Godot (для тел)
         public int godotMask;
         public float visibleFrom, visibleTo;  // visibility_range_begin/end, 0 — без предела
+
+        public int UnityLayer => Conv.UnityLayer(godotLayer);
+        public int UnityMask => Conv.UnityLayerMask(godotMask);
+
+        public string SurfaceMeta => TryGetMeta("surface", out string json) ? Conv.ParseSurfaceMeta(json) : null;
+
+        public bool IsVehicle => InGroup("vehicle");
 
         public bool InGroup(string group)
         {

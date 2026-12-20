@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Niva
 {
@@ -10,13 +11,28 @@ namespace Kvartal.Vehicles.Niva
     /// расшатывание дверей и багажника. Числа и порядок действий как в GDScript: векторы float32, скаляры double.
     /// Всё, что видно (меш, материал, обломки), делает хост через интерфейсы из Parts.cs.
     /// </summary>
-    public sealed class NivaDamage
+    public sealed class NivaDamage : ISurface
     {
         public const int DebrisLimit = 8;
         public const double DebrisTtl = 6.0;
         public const double DentStart = 0.85;
         public const double FrontDentFullZ = -1.20;
         public const double FrontDentEndZ = -0.75;
+
+        /// <summary>Слой кузова техники и маска обломков (scripts/vehicles/niva/damage.gd: collision_mask = 1).</summary>
+        public const int BodyCollisionLayer = CollisionLayers.Vehicle;
+        public static readonly int DebrisCollisionMask = LayerMasks.WorldOnly;
+
+        public string SurfaceMeta => SurfaceKinds.Car;
+        public bool IsVehicle => true;
+
+        /// <summary>Поверхность детали Нивы по имени узла в контракте SurfaceKinds.</summary>
+        public static string SurfaceForPart(string partName)
+        {
+            if (Array.IndexOf(GlassNames, partName) >= 0 || Array.IndexOf(LensNames, partName) >= 0)
+                return SurfaceKinds.Glass;
+            return SurfaceKinds.Car;
+        }
 
         public static readonly string[] DeformableNames = { "ShellFrame", "FrontBumper", "RearBumper", "DoorL", "DoorR", "Tailgate" };
         public static readonly string[] GlassNames = { "WindowFront", "WindowRear", "WindowDoorL", "WindowDoorR", "WindowQuarterL", "WindowQuarterR" };
@@ -62,7 +78,7 @@ namespace Kvartal.Vehicles.Niva
         sealed class LensSt { public INivaPart Node; public double Hp = 1.0; public bool Broken; }
         sealed class Debris { public object Handle; public double Age; }
 
-        public event Action<string, GlassState, GlassState, Vector3> GlassStateChanged;
+        public event Action<string, GlassState, GlassState, Vec3> GlassStateChanged;
         public event Action<string, bool> PartVisualChanged;
 
         readonly INivaHost _host;
@@ -122,7 +138,12 @@ namespace Kvartal.Vehicles.Niva
         // ------------------------------------------------------------------------------------------ удар
 
         /// <summary>apply_impact: точка и нормаль в мире, импульс в Н·с, скольжение в м/с.</summary>
-        public ImpactResult ApplyImpact(Vector3 worldPoint, Vector3 worldNormal, double impulse, double sliding = 0.0)
+        /// <summary>Контрактная перегрузка ApplyImpact поверх Kvartal.Contracts.Vec3.</summary>
+        public ImpactResult ApplyImpact(Vec3 worldPoint, Vec3 worldNormal, double impulse, double sliding = 0.0) =>
+            ApplyImpact(G.FromContract(worldPoint), G.FromContract(worldNormal), impulse, sliding);
+
+        public ImpactResult ApplyImpact(Vector3 worldPoint, Vector3 worldNormal, double impulse,
+            double sliding = 0.0, bool chassisContact = false)
         {
             var result = new ImpactResult { TotalDamage = TotalDamage };
             if (!Enabled) return result;
@@ -170,7 +191,12 @@ namespace Kvartal.Vehicles.Niva
                 if (updated) result.DeformedMeshes++;
             }
 
-            result.GlassChanges = DamageGlass(worldPoint, severity, radius);
+            // The low front collider can miss the glass's local falloff even in a
+            // substantial frontal crash. Transmit that load through the front frame.
+            bool loadsFrontFrame = chassisContact && shellInverse.Xform(worldPoint).Z <= FrontDentFullZ
+                && shellInverse.Basis.Xform(worldNormal).Z > .5f;
+            double windshieldLoad = loadsFrontFrame ? .62 * G.Smoothstep(.32, .78, severity) : 0.0;
+            result.GlassChanges = DamageGlass(worldPoint, severity, radius, windshieldLoad);
             DamageLamps(worldPoint, severity);
             DamageDetachables(worldPoint, worldNormal, severity, radius, result.Detached);
             DamageHinges(worldPoint, severity, radius);
@@ -222,7 +248,7 @@ namespace Kvartal.Vehicles.Niva
             return Math.Sqrt(maxDentSq);
         }
 
-        int DamageGlass(Vector3 worldPoint, double severity, double radius)
+        int DamageGlass(Vector3 worldPoint, double severity, double radius, double windshieldLoad)
         {
             int changes = 0;
             foreach (var kv in _glass)
@@ -234,8 +260,8 @@ namespace Kvartal.Vehicles.Niva
                 Vector3 center = st.Node.GlobalCenter;
                 double dist = G.Distance(center, worldPoint);
                 double reach = radius + 0.65;
-                if (dist > reach) continue;
-                double dmg = severity * (1.0 - dist / reach) * 1.35;
+                double dmg = dist < reach ? severity * (1.0 - dist / reach) * 1.35 : 0.0;
+                if (name == "WindowFront") dmg = Math.Max(dmg, windshieldLoad);
                 if (dmg <= 0.08) continue;
                 st.Hp = Math.Max(0.0, st.Hp - dmg);
                 if (name == "WindowFront" && old == GlassState.Cracked && st.Hp <= 0.22)
@@ -257,7 +283,7 @@ namespace Kvartal.Vehicles.Niva
                 if (st.State != old)
                 {
                     changes++;
-                    GlassStateChanged?.Invoke(name, old, st.State, _host.ShellGlobal.AffineInverse().Xform(center));
+                    GlassStateChanged?.Invoke(name, old, st.State, G.ToContract(_host.ShellGlobal.AffineInverse().Xform(center)));
                 }
             }
             return changes;

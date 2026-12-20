@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.Sound.FootstepPreview.Editor",
+    "references": ["Kvartal.Sound.FootstepPreview", "Kvartal.Contracts", "Kvartal.Core.Player.Adapter"],
+    "includePlatforms": ["Editor"]
+}

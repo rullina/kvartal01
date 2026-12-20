@@ -264,7 +264,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             World w = Build(t, label, run, bin);
             t.Check(w.Damage.Enabled, label + " повреждения включены");
             var events = new List<string>();
-            w.Damage.GlassStateChanged += (n, a, b, p) => events.Add("glass|" + n + "|" + (int)a + "|" + (int)b + "|" + Fmt(p));
+            w.Damage.GlassStateChanged += (n, a, b, p) => events.Add("glass|" + n + "|" + (int)a + "|" + (int)b + "|" + Fmt(G.FromContract(p)));
             w.Damage.PartVisualChanged += (n, d) => events.Add("part|" + n + "|" + d);
 
             int stepNo = 0;

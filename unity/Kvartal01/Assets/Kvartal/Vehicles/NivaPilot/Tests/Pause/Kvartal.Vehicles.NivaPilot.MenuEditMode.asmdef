@@ -1,0 +1,8 @@
+{
+    "name": "Kvartal.Vehicles.NivaPilot.MenuEditMode",
+    "includePlatforms": ["Editor"],
+    "references": ["Kvartal.Vehicles.NivaPilot", "Kvartal.Core.State", "UnityEngine.UI"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}

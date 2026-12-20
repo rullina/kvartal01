@@ -5,6 +5,8 @@
     "references": [
         "Kvartal.Bench.Editor",
         "Kvartal.Contracts",
+        "Kvartal.DemoRange.Editor",
+        "Kvartal.DemoYard.Editor",
         "Kvartal.Vehicles.NivaPilot",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Core.Runtime"

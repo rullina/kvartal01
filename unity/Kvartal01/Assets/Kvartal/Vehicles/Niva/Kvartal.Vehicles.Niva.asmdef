@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Vehicles.Niva",
     "rootNamespace": "Kvartal.Vehicles.Niva",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

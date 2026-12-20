@@ -72,8 +72,8 @@ namespace Kvartal.School.Destruction.UnityAdapters
         public bool BulletHit(BulletHitInfo info)
         {
             if (Wall == null || info == null) return false;
-            Vec3 pos = DestructionAxes.FromContracts(info.Position);
-            Vec3 vel = DestructionAxes.FromContracts(info.Velocity);
+            Vec3 pos = info.Position;
+            Vec3 vel = info.Velocity;
 
             // Если подключён IFractureProvider, прогоняем стадийный запрос для ячейки под точкой попадания
             // (для звуков/пыли на промежуточных стадиях скола) до мутации SchoolWall.Bullet.
@@ -107,12 +107,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
                 }
             }
 
-            Wall.Bullet(new BulletInfo
-            {
-                Position = pos,
-                Source = info.Source ?? "",
-                Velocity = vel,
-            });
+            Wall.Bullet(info);
             return true;
         }
 

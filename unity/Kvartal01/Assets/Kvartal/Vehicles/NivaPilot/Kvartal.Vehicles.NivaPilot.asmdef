@@ -3,8 +3,15 @@
     "rootNamespace": "Kvartal.Vehicles.Pilot",
     "references": [
         "Kvartal.Contracts",
+        "Kvartal.Core.Controls",
+        "Kvartal.Core.Controls.Unity",
+        "Kvartal.Core.State",
+        "Kvartal.Core.State.Unity",
+        "Kvartal.DemoAudio",
         "Kvartal.Vehicles.Drive",
+        "Kvartal.Vehicles.Niva",
         "Kvartal.Vehicles.Niva.Unity",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ]
 }

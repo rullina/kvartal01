@@ -12,6 +12,8 @@
 
 Общая демка начинает игру со сцены `CourtyardNiva`. В прежних ветках плеер берёт первую включённую сцену Build Settings. В стенде `unity/playable-sandbox` доступен собственный режим `Kvartal01.exe -kvSandboxCheck`.
 
+Win64-архив из [запуска #135](https://github.com/rullina/kvartal01/actions/runs/50294052535) собран из `522b829` обычным методом GameCI. В нём одна сцена, `Boot.unity`, с камерой `Main Camera` и направленным светом. Камера смотрит в пустую сцену, поэтому плеер показывает однотонный фон. Для игрового маршрута используйте [сборку `CourtyardNiva` из `main`](courtyard-niva-demo.md), которая вошла в `main` с [PR #160](https://github.com/rullina/kvartal01/pull/160).
+
 ## Когда запускается
 
 - Проверки файлов идут для каждого PR, push в main и ручного запуска. Скрипты из [tools/unity-ci](../../tools/unity-ci/) проверяют размер файлов, запрещённые каталоги и метафайлы.
@@ -39,3 +41,5 @@ gh workflow run unity.yml --ref unity/first-playable-courtyard-niva -f build=tru
 - Закреплены Unity Builder 6.0.1, Test Runner 4.4.1 и GameCI CLI v0.1.83. По умолчанию используется `unityci/editor:ubuntu-<версия>-windows-mono-4.0.0`. Переменная `UNITY_DOCKER_IMAGE` переопределяет образ. [Активация GameCI](https://game.ci/docs/github/activation/) · [Unity Personal](https://docs.unity.com/en-us/hub/manage-license).
 
 Для локальной диагностики Docker с подходящим .ulf или серийной активацией остаётся `sh tools/unity-ci/run.sh import unity/Kvartal01`. Для приёмки управления на нативной Windows и оценки звука и FPS используйте проверку на ПК.
+
+Для PR, которые меняют `Assets/Kvartal/CharacterReactionDemo/`, GameCI добавляет [стенд манекена](character-reaction.md) второй сценой плеера и после прогона маршрута запускает `-kvReactionCheck` через Wine. Плеер, кадры и журнал используются на раннере. Результат и SHA сборки видны в сводке задания Unity.

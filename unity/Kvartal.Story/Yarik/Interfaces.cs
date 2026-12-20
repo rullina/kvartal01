@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Kvartal.Contracts;
 
 namespace Kvartal.Story.Yarik
 {

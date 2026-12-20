@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using Kvartal.Contracts;
 
 namespace Kvartal.Core.Player
 {
@@ -61,6 +62,9 @@ namespace Kvartal.Core.Player
             Zoom += ((wantAim ? 1.0 : 0.0) - Zoom) * (1.0 - Math.Exp(-realDelta * rate));
         }
 
+        public void Hurt(double amount, ISettingsService settings) => Hurt(amount, (settings ?? Services.Settings).Shake);
+        public void Hurt(in DamageInfo damage, ISettingsService settings = null) => Hurt(damage.Amount, (settings ?? Services.Settings).Shake);
+
         /// <summary>Урон: kick камеры (здоровье и приём урона — Kvartal.Core.Ballistics.PlayerHealth, U-12) (только при включённой тряске).</summary>
         public void Hurt(double amount, bool shake)
         {
@@ -69,6 +73,9 @@ namespace Kvartal.Core.Player
             hurtKick = Math.Min(MaxHurtKick, hurtKick + 0.009 + Math.Min(amount, 40.0) * 0.0009);
             hurtTime = 0.0;
         }
+
+        public void BlastShake(double distance, double radius, ISettingsService settings) =>
+            BlastShake(distance, radius, (settings ?? Services.Settings).Shake);
 
         /// <summary>Тряска от взрыва; Godot добавляет её без обнуления фазы. closeness = 1 − d/(2r), обрезается в 0…1.</summary>
         public void BlastShake(double distance, double radius, bool shake)
@@ -79,6 +86,12 @@ namespace Kvartal.Core.Player
             hurtKick = Math.Min(MaxHurtKick, hurtKick + 0.02 * k);
         }
 
+        public Vector3 CameraRotation(double realDelta, Vector2 weaponKick, ISettingsService settings) =>
+            CameraRotation(realDelta, (settings ?? Services.Settings).Shake, weaponKick);
+
+        public Vec3 CameraRotationContract(double realDelta, bool shake, Vector2 weaponKick) =>
+            PlayerLocomotion.ToContract(CameraRotation(realDelta, shake, weaponKick));
+
         /// <summary>Кадровое обновление (_process): угасание тряски в реальном времени. Возвращает вращение камеры (pitch, yaw отдельно у головы).</summary>
         public Vector3 CameraRotation(double realDelta, bool shake, Vector2 weaponKick)
         {
@@ -88,6 +101,9 @@ namespace Kvartal.Core.Player
             double rollKick = hurtKick * 0.65 * Math.Sin(hurtTime * 54.0);
             return new Vector3((float)(Pitch + weaponKick.X + pitchKick), 0, (float)(weaponKick.Y + rollKick));
         }
+
+        public double VerticalFov(double aspect, ISettingsService settings) =>
+            VerticalFov((settings ?? Services.Settings).Fov, aspect);
 
         /// <summary>Вертикальный FOV камеры в градусах; horizontalFov — настройка Fov (94°).</summary>
         public double VerticalFov(double horizontalFov, double aspect)
@@ -101,6 +117,8 @@ namespace Kvartal.Core.Player
             double scale = Math.Tan(Deg2Rad(original * 0.5)) / Math.Tan(Deg2Rad(31.0));
             return Rad2Deg(2.0 * Math.Atan(Math.Tan(Deg2Rad(horizontalFov * 0.5)) * scale / Math.Max(aspect, 0.01)));
         }
+
+        public void LookAt(Vec3 d) => LookAt(PlayerLocomotion.FromContract(d));
 
         /// <summary>Поворот на точку (катсцены): d — вектор от камеры к точке.</summary>
         public void LookAt(Vector3 d)

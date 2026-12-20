@@ -10,7 +10,7 @@ namespace Kvartal.Vehicles.Drive.Tests
         public Vector3 Normal = Vector3.UnitY;
         public int SurfaceKind;
 
-        public bool Raycast(Vector3 from, Vector3 to, out RayHit hit)
+        public bool Raycast(Vector3 from, Vector3 to, out GroundRayHit hit)
         {
             hit = default;
             float a = Mathf.Dot(from - Point, Normal);

@@ -1,7 +1,9 @@
 {
     "name": "Kvartal.Sound",
     "rootNamespace": "Kvartal.Sound",
-    "references": [],
+    "references": [
+        "Kvartal.Contracts"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

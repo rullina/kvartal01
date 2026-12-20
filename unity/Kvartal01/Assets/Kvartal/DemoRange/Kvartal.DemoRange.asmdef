@@ -1,0 +1,15 @@
+{
+    "name": "Kvartal.DemoRange",
+    "references": [
+        "Kvartal.Actors.AI",
+        "Kvartal.Actors.Civilian",
+        "Kvartal.Actors.Navigation",
+        "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.DemoAudio",
+        "Kvartal.DemoPistol",
+        "Kvartal.DemoReactions",
+        "Kvartal.Vehicles.NivaPilot",
+        "Unity.InputSystem"
+    ]
+}
