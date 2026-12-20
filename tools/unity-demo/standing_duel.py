@@ -29,6 +29,9 @@ def make(root, out, revision):
         name = row["trial"]
         if not name.replace("-", "").isalnum() or name in data or name not in events:
             raise ValueError(name)
+        resets = [e for e in events[name] if e["event"] == "Reset"]
+        if len(resets) != 1 or not resets[0]["reason"].startswith("seed="):
+            raise ValueError(f"{name}: missing or ambiguous initial state")
         path = root / "encoded" / (name + ".webm")
         data[name] = dict(video=b64(path), frames=int(row["count"]),
                           events=sorted(events[name], key=lambda e: float(e["time_s"])))

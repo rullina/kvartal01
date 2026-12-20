@@ -28,7 +28,7 @@ namespace Kvartal.Duel
         float impulse, flash;
         double bank;
         bool paused, playback, side, debugHit, debugBot, proof, suppressMouse;
-        bool visible, inputCheck, live;
+        bool visible, inputCheck, live, moved, looked;
         CursorLockMode cursor;
         string saved;
         const uint Seed = 219;
@@ -196,6 +196,19 @@ namespace Kvartal.Duel
                 impulse *= .84f;
                 flash -= Bout.Dt;
                 bout.Play(cmd);
+                if (inputCheck && !playback)
+                {
+                    if (!moved && cmd.Forward > 0 && bout.Player.Velocity.LengthSquared() > 0)
+                    {
+                        moved = true;
+                        Debug.Log($"KV-DUEL MOVE {bout.Player.Root}");
+                    }
+                    if (!looked && cmd.Turn != 0 && bout.Player.Yaw != 0)
+                    {
+                        looked = true;
+                        Debug.Log($"KV-DUEL LOOK {bout.Player.Yaw}");
+                    }
+                }
             }
             stage.Present(bout, horizontalFov, feedback ? impulse : 0);
             if (inputCheck && !live && !playback && Application.isFocused && bout.Tick >= 5)

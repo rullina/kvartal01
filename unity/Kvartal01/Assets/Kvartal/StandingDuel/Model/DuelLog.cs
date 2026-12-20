@@ -27,7 +27,7 @@ namespace Kvartal.Duel
             player = rival = default;
             bout.Event += Add;
             var rules = bout.Rules;
-            Add(new Notice { Cue = Cue.Reset, Distance = bout.Distance, Balance = 1,
+            WriteEvent(new Notice { Cue = Cue.Reset, Distance = bout.Distance, Balance = 1,
                 Reason = FormattableString.Invariant($"seed={seed} dt={Bout.Dt} delay={rules.Perception} lift={rules.RaiseTime} error={rules.Mistake} cost={rules.FatigueCost} rest={rules.Rest} return={rules.Recovery} power={rules.Power} stability={rules.Stability} acceleration={rules.Acceleration} step={rules.StepSpeed}") });
         }
 
@@ -48,6 +48,13 @@ namespace Kvartal.Duel
         }
 
         void Add(Notice e)
+        {
+            // A shared bout resets before Begin knows the next trial's name and seed.
+            // Only Begin writes the initial state. Never append it to the previous trial.
+            if (e.Cue != Cue.Reset) WriteEvent(e);
+        }
+
+        void WriteEvent(Notice e)
         {
             var h = e.Impact;
             output.WriteLine($"{label},{e.Tick},{F(e.Time)},{e.Actor},{e.Cue},{e.Strike},{h.Result},{h.Zone}," +

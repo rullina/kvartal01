@@ -48,6 +48,29 @@ namespace Kvartal.Duel.Tests
         }
 
         [Test]
+        public void SharedRecorderWritesOneNamedResetPerTrial()
+        {
+            string path = System.IO.Path.GetTempFileName();
+            try
+            {
+                var b = new Bout();
+                using (var log = new DuelLog(path))
+                {
+                    log.Begin(b, "first", 219);
+                    b.Reset(1.06f, 4);
+                    log.Begin(b, "next", 4);
+                }
+                var rows = System.IO.File.ReadAllLines(path);
+                Assert.AreEqual(3, rows.Length);
+                StringAssert.StartsWith("first,0,0,0,Reset,", rows[1]);
+                StringAssert.Contains("seed=219 ", rows[1]);
+                StringAssert.StartsWith("next,0,0,0,Reset,", rows[2]);
+                StringAssert.Contains("seed=4 ", rows[2]);
+            }
+            finally { System.IO.File.Delete(path); }
+        }
+
+        [Test]
         public void SupportLossAndTwoResets()
         {
             var t = new Trial(Drill.Collapse);

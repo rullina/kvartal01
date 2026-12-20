@@ -57,6 +57,12 @@ for button in 1 3; do
   observe "INPUT Start $strike" "$((before + 1))"
 done
 reset_round
+xdotool mousemove_relative -- 32 12
+press w
+observe 'MOVE'
+observe 'LOOK'
+import -window "$window" "$report/live.png"
+reset_round
 press e
 observe 'INPUT Start Kick'
 reset_round
@@ -81,6 +87,7 @@ reset_round
 before=$(grep -Fc 'KV-DUEL PAUSED' "$log" || true)
 press Escape
 observe PAUSED "$((before + 1))"
+import -window "$window" "$report/pause.png"
 press BackSpace
 observe 'EXIT CourtyardNiva'
 wait "$pid"
