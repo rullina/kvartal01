@@ -190,6 +190,8 @@ namespace Kvartal.Vehicles.Pilot
             ObserveControlState(focused, locked);
             bool paused = appPaused || Time.timeScale <= 0f;
             if (paused) input = PilotInput.Paused;
+            // В кадре захвата или возврата фокуса мышь может вернуть смещение из предыдущего состояния.
+            Vector2 look = !DrivingCheck && frame == blockedFrame ? Vector2.zero : input.Look;
             // Импульсные команды поглощаются в Update, удерживаемые живут до следующего ввода.
             if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false);
             if (!Seated && (!walker.enabled || !walker.gameObject.activeInHierarchy)) return;
@@ -203,17 +205,17 @@ namespace Kvartal.Vehicles.Pilot
                     yaw = pitch = 0f;
                     if (courtyard) Debug.Log($"KV-PLAYABLE CAMERA {(CabinView ? "cabin" : "exterior")}");
                 }
-                yaw += input.Look.x;
+                yaw += look.x;
                 yaw = CabinView ? Mathf.Clamp(yaw, -CabinYawLimit, CabinYawLimit) : Mathf.Repeat(yaw, 360f);
-                pitch = Mathf.Clamp(pitch - input.Look.y, -23f, 28f);
+                pitch = Mathf.Clamp(pitch - look.y, -23f, 28f);
                 car.SetControls(input.Move, input.Brake);
                 return;
             }
 
             // Позднее восстановление timeScale не делает пропущенный ввод принятым.
             if (controlsAccepted && !paused && focused && locked) inputFrame = frame;
-            yaw = Mathf.Repeat(yaw + input.Look.x, 360f);
-            pitch = Mathf.Clamp(pitch - input.Look.y, -80f, 80f);
+            yaw = Mathf.Repeat(yaw + look.x, 360f);
+            pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
             fallSpeed = walker.isGrounded ? -2f : Mathf.Max(fallSpeed + Physics.gravity.y * Time.deltaTime, -30f);
             Vector2 step = Vector2.ClampMagnitude(input.Move, 1f);
             Vector3 walk = Quaternion.Euler(0f, yaw, 0f) * new Vector3(step.x, 0f, step.y) * 3.5f;

@@ -1,0 +1,6 @@
+{
+  "name": "Kvartal.OfficerImpactLab.Editor",
+  "rootNamespace": "Kvartal.OfficerImpactLab.Editor",
+  "references": ["Kvartal.OfficerImpactLab", "Kvartal.Bench.Editor"],
+  "includePlatforms": ["Editor"]
+}

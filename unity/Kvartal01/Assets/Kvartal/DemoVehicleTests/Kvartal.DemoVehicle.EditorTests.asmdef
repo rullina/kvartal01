@@ -1,0 +1,21 @@
+{
+    "name": "Kvartal.DemoVehicle.EditorTests",
+    "references": [
+        "Kvartal.Vehicles.NivaPilot",
+        "Kvartal.Contracts",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
