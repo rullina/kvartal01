@@ -1,0 +1,115 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace Kvartal.OfficerImpactLab.Tests
+{
+    public sealed class OfficerLabTests
+    {
+        GameObject host;
+        OfficerLabStage stage;
+        SimulationMode prior;
+
+        [SetUp]
+        public void SetUp()
+        {
+            prior = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+            host = new GameObject("I-13 tests");
+            stage = new OfficerLabStage(host.transform);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            stage?.Dispose();
+            if (host != null) Object.DestroyImmediate(host);
+            Physics.simulationMode = prior;
+        }
+
+        [Test]
+        public void SceneAndFivePairedInputsUseTheSamePhasePointAndImpulse()
+        {
+            Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(OfficerLab.ScenePath), Is.Not.Null);
+            var blocks = OfficerTrial.All.Where(x => x.Blocked).ToArray();
+            Assert.That(blocks, Has.Length.EqualTo(5));
+            Assert.That(blocks.Count(x => x.Holdout), Is.EqualTo(1));
+            foreach (var b in blocks)
+            {
+                var open = Trial(b.Id.Replace("-block", "-open"));
+                Assert.That(open.Control, Is.EqualTo(b.Control));
+                Assert.That(open.Phase, Is.EqualTo(b.Phase));
+                Assert.That(open.ImpulseVector, Is.EqualTo(b.ImpulseVector));
+                Assert.That(open.EndTick, Is.EqualTo(b.EndTick));
+            }
+        }
+
+        [Test]
+        public void KinematicControlAndPairedImpulseLeaveD2InItsOwnMode()
+        {
+            var control = AtImpact("A01-control");
+            foreach (var id in new[] { "A01-open", "A01-block" })
+            {
+                var result = AtImpact(id);
+                var input = stage.Events.Single(e => e.Kind == "input");
+                Assert.That(input.Detail, Is.EqualTo("ignored_kinematic"));
+                Assert.That(input.Flag, Is.True, "no initial overlap");
+                Assert.That(result.Hp, Is.EqualTo(control.Hp));
+                Assert.That(result.Dynamic, Is.Zero);
+                Assert.That(result.Hits, Is.Zero);
+                Assert.That(Vector3.Distance(result.Pelvis, control.Pelvis), Is.LessThan(.001f));
+                Assert.That(Vector3.Angle(result.Axis, control.Axis), Is.LessThan(.03f));
+                Assert.That(stage.Actor.Rig.GetComponent<Animator>().avatar, Is.Null);
+                Assert.That(stage.Actor.Rig.Rifle.parent, Is.SameAs(stage.Actor.Rig.Bone("Bip01 R Hand")));
+            }
+        }
+
+        [TestCase("B49", 1, 0, true)]
+        [TestCase("B50", 1, 1, true)]
+        [TestCase("B-series", 3, 1, true)]
+        [TestCase("B-rise", 2, 2, true)]
+        [TestCase("B-dead", 1, 1, false)]
+        public void RealBulletPathSeparatesDamageFallAndFire(string id, int hits, int falls, bool alive)
+        {
+            stage.Reset(Trial(id));
+            while (!stage.Complete) stage.Advance();
+            Assert.That(stage.Last.Hits, Is.EqualTo(hits));
+            Assert.That(stage.Actor.IsAlive, Is.EqualTo(alive));
+            Assert.That(stage.Events.Count(e => e.Kind == "decision" && e.Detail == "fall"), Is.EqualTo(falls));
+            Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
+            Assert.That(stage.Events.Any(e => e.Kind == "hit" && e.Detail == "torso"), Is.True);
+            Assert.That(stage.Actor.Body.Down, Is.EqualTo(!alive));
+            if (id == "B-rise") Assert.That(stage.Events.Any(e => e.Detail == "rifle_during_rise"), Is.True);
+        }
+
+        [Test]
+        public void TwoFullResetsFromAFallRestoreTheReference()
+        {
+            stage.Reset(Trial("A01-control"));
+            var reference = stage.Last;
+            var mesh = stage.Actor.Rig.Skins[0].sharedMesh;
+            foreach (string id in new[] { "B-dead", "B50" })
+            {
+                AtImpact(id);
+                Assert.That(stage.Actor.Body.Down, Is.True);
+                stage.Reset(Trial("A01-control"));
+                var reset = stage.Last;
+                Assert.That(reset.Hits + reset.Marks + reset.Dynamic + reset.Rounds, Is.Zero);
+                Assert.That(reset.Hp, Is.EqualTo(reference.Hp));
+                Assert.That(Vector3.Distance(reset.Pelvis, reference.Pelvis), Is.LessThan(.001f));
+                Assert.That(Vector3.Distance(reset.Grip, reference.Grip), Is.LessThan(.001f));
+                Assert.That(stage.Actor.Rig.Skins[0].sharedMesh, Is.SameAs(mesh));
+            }
+        }
+
+        OfficerLabStage.Frame AtImpact(string id)
+        {
+            stage.Reset(Trial(id));
+            while (stage.Tick <= 0) stage.Advance();
+            return stage.Last;
+        }
+
+        static OfficerTrial Trial(string id) => OfficerTrial.All.Single(c => c.Id == id);
+    }
+}
