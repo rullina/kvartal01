@@ -18,6 +18,7 @@ namespace Kvartal.Sandbox
         Vector3 spawn;
         bool paused;
         bool checking;
+        SandboxStanceProbe stanceProbe;
         float previousStep;
         float hintUntil;
 
@@ -37,6 +38,9 @@ namespace Kvartal.Sandbox
         {
             checking = !Application.isEditor &&
                 System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kvSandboxCheck") >= 0;
+            if (!Application.isEditor && !checking &&
+                System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kvStanceTrace") >= 0)
+                stanceProbe = new SandboxStanceProbe();
             if (checking)
                 StartCoroutine(SandboxCheck.Run(this, player, input, pistol, target,
                     courtyard.GetComponentInChildren<SandboxWindow>()));
@@ -51,6 +55,19 @@ namespace Kvartal.Sandbox
                 SetPaused(!paused);
             else if (!paused)
                 input.Sample();
+        }
+
+        // LateUpdate samples the rendered camera after PlayerAdapter.Update applies eye height.
+        void LateUpdate()
+        {
+            if (stanceProbe == null || paused) return;
+            float feet = player.transform.position.y;
+            float eye = player.cam.transform.position.y - feet;
+            float capsule = player.controller.height;
+            var marker = stanceProbe.Observe(input.Crouch, player.World.IsGrounded, feet, eye, capsule);
+            if (marker != null)
+                Debug.Log(System.FormattableString.Invariant(
+                    $"KV-STANCE {marker} feet={feet:F3} eye={eye:F3} capsule={capsule:F3}"));
         }
 
         void FixedUpdate() => input.Tick(player.World.IsGrounded);
@@ -96,14 +113,15 @@ namespace Kvartal.Sandbox
         void OnGUI()
         {
             const string movement = "WASD — движение    Shift — бег    Пробел — прыжок";
+            const string stance = "Левый Ctrl или C — удерживать для приседа";
             const string shooting = "ЛКМ — выстрел    R — перезарядка    B — сброс";
             float width = Mathf.Min(420, Screen.width - 24);
             float x = (Screen.width - width) / 2f;
             if (paused)
-                GUI.Box(new Rect(x, (Screen.height - 110) / 2f, width, 110),
-                    "Пауза\n\n" + movement + "\n" + shooting + "\n\nEsc — продолжить");
+                GUI.Box(new Rect(x, (Screen.height - 140) / 2f, width, 140),
+                    "Пауза\n\n" + movement + "\n" + stance + "\n" + shooting + "\n\nEsc — продолжить");
             else if (Time.time < hintUntil)
-                GUI.Box(new Rect(x, 54, width, 60), movement + "\n" + shooting + "\nEsc — пауза");
+                GUI.Box(new Rect(x, 54, width, 80), movement + "\n" + stance + "\n" + shooting + "\nEsc — пауза");
         }
 
         void OnDestroy()

@@ -31,6 +31,7 @@
     <Compile Include="../../Kvartal01/Assets/Kvartal/Weapons/*.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Weapons/Sandbox/SandboxPistolSession.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Scenes/Sandbox/SandboxButtons.cs" />
+    <Compile Include="../../Kvartal01/Assets/Kvartal/Scenes/Sandbox/SandboxStanceProbe.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Parity/**/*.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Player/**/*.cs" />
     <Compile Include="../../Kvartal.SoundDsp/*.cs" />
