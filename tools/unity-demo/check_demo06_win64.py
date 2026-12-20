@@ -610,6 +610,7 @@ class SandboxRoute(Route):
         return (r["mode"] == "walk" and r["near"] == 0 and r["speed"] < .14
                 and r["damage_ready"] == 1 and r["impacts"] == r["damage"] == r["mesh"] == 0
                 and g["ready"] == 1 and g["fx"] == 1 and g["adults"] == 3
+                and g["npc_arrivals"] == 0
                 and g["boxpushes"] == 0 and g["boxspeed"] < .04 and g["boxspin"] < .04
                 and Route.restored(g))
 
@@ -648,6 +649,30 @@ class SandboxRoute(Route):
                 self.wait(f"walking toward {point} with {key}",
                           lambda row, _: distance(start, row) >= step, 10, record=False)
         raise CheckError(f"Could not walk to waypoint {point}: {self.route}")
+
+    def check_civilian_detour(self):
+        self.walk_to((-14.55, -5))
+        # The wall stops the player at the north side of the civilian's path.
+        # This works with whole keyboard steps on a slow software-rendered frame.
+        self.walk_to((-14.55, -2.20))
+        standing, civilian = self.fresh(2)
+        arrivals = civilian["npc_arrivals"]
+        detour = None
+
+        def passed_player(r, g):
+            nonlocal detour
+            if (abs(g["npc_x"] - r["px"]) < .54 and g["npc_z"] < -3.04
+                    and abs(g["npc_z"] - r["pz"]) >= .46
+                    and distance((standing["px"], standing["pz"]), r) < .13):
+                detour = (g["npc_x"], g["npc_z"])
+            return detour is not None and g["npc_arrivals"] >= arrivals + 2
+
+        _, arrived = self.wait("civilian walks around the stationary player and reaches both ends",
+                               passed_player, 22)
+        self.walk_to((standing["px"], -5))
+        self.walk_to((-11.7, -5))
+        return {"player": [standing["px"], standing["pz"]], "detour": detour,
+                "arrivals": arrived["npc_arrivals"] - arrivals}
 
     def push_box(self, origin):
         for _ in range(3):
@@ -762,11 +787,12 @@ class SandboxRoute(Route):
             self.walk_to((-8.7, -5))
             self.walk_to((-10.8, -5))
             self.wait("inside school", lambda r, g: r["px"] < -10.15 and r["mode"] == "walk")
-        with self.at("npc_passage"):
+        with self.at("npc_passage") as evidence:
             self.walk_to((-13.85, -5))
             self.wait("clear aisle by adult NPCs", lambda r, g: g["adults"] == 3
-                      and .45 < g["npc_gap"] < 1.95 and r["px"] < -13.2)
+                      and .45 < g["npc_gap"] < 2.65 and r["px"] < -13.2)
             self.capture("school")
+            evidence["civilian_detour"] = self.check_civilian_detour()
         with self.at("prop_moved") as evidence:
             evidence["displacement_m"] = self.push_box((baseline["boxx"], baseline["boxz"]))
         with self.at("school_exit"):

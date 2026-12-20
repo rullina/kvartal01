@@ -1,6 +1,9 @@
 {
     "name": "Kvartal.DemoRange",
     "references": [
+        "Kvartal.Actors.AI",
+        "Kvartal.Actors.Civilian",
+        "Kvartal.Actors.Navigation",
         "Kvartal.Contracts",
         "Kvartal.Core.Ballistics",
         "Kvartal.DemoAudio",

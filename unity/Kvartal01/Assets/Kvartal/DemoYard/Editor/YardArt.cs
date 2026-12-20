@@ -159,6 +159,12 @@ namespace Kvartal.DemoYard.Editor
                     return Tint("Notice", Trim, Color.white, "yard_notice_board");
                 case "wood_birch_worn": case "wood_plank_rough": case "wood_birch_worn_albedo":
                     return Tint("Boards", Trim, new Color(.75f,.70f,.63f), "wood_birch_worn");
+                case "wood_plywood_chair":
+                    return Tint("Plywood", Trim, new Color(.63f,.46f,.32f), "wood_birch_worn");
+                case "door_frame_grey": return Tint("Classroom frame", Steel, new Color(.53f,.56f,.54f));
+                case "door_paint_cream": return Tint("Classroom door", Trim, new Color(.86f,.81f,.68f));
+                case "brass_hardware": return Tint("Brass", Metal, new Color(.72f,.55f,.30f));
+                case "plaque_blue_sign": return Tint("Classroom plaque", Trim, Color.white, "plaque_203");
                 case "steel_entry_door_brown": case "fire_escape_rusty": case "valve_red_weathered":
                 case "wood_trim_dark": return Tint("Oxide", Steel, new Color(.40f,.23f,.16f));
                 case "rubber_black": case "hazard_black": case "steel_hatch_dark":
