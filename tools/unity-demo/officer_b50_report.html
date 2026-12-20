@@ -89,7 +89,7 @@ footer{margin-top:18px;color:#65767b;font-size:13px;flex-wrap:wrap}
 <div class="stats"><div id="va" class="readout"></div><div id="vb" class="readout"></div></div>
 <input id="scrub" type="range" aria-label="Тик симуляции" min="-24" max="360" step="1" value="0">
 <div class="transport">
-<div class="row"><button id="play">▶ Пуск</button><button id="prev" aria-label="Назад на тик">−1</button>
+<div class="row"><button id="play">▶︎ Пуск</button><button id="prev" aria-label="Назад на тик">−1</button>
 <button id="next" aria-label="Вперёд на тик">+1</button><span id="stamp"></span></div>
 <div id="events"></div>
 <div class="row" id="rates" aria-label="Скорость"><button>¼×</button><button>½×</button><button>1×</button></div>
@@ -215,7 +215,7 @@ function frame(_,info){
 }
 video.onerror=()=>{$('status').hidden=false};
 video.onplay=()=>{$('play').textContent='Ⅱ Пауза'};
-video.onpause=()=>{$('play').textContent='▶ Пуск'};
+video.onpause=()=>{$('play').textContent='▶︎ Пуск'};
 video.onended=()=>show(end);
 if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(frame);
 else video.ontimeupdate=()=>{if(!video.paused)show(base+Math.floor(video.currentTime*60))};

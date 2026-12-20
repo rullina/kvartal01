@@ -149,6 +149,21 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
+def compare_replay(folder, reference):
+    """Check that turning capture on or off did not change the underlying run."""
+    for case in CASES:
+        for file in ("inputs.csv", "frames.csv", "events.csv"):
+            original = read_csv(reference / case / file)
+            replay = read_csv(folder / case / file)
+            for a, b in zip(original, replay):
+                if a != b:
+                    field = next(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+                    tick = a.get("tick", "input")
+                    raise ValueError(f"{case}/{file}: different {field} at tick {tick}")
+            if len(original) != len(replay):
+                raise ValueError(f"{case}/{file}: different row count")
+
+
 def check(folder, data_only=False):
     ticks, totals = [], []
     reference = None
@@ -169,5 +184,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folder", type=Path)
     parser.add_argument("--data-only", action="store_true", help="check a CSV export without the original JPEG files")
+    parser.add_argument("--match", type=Path, help="compare all recorded input, physics and event rows to a previous run")
     args = parser.parse_args()
     check(args.folder, args.data_only)
+    if args.match:
+        compare_replay(args.folder, args.match)
+        print("Five takes match the reference.")

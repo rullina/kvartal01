@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from officer_b50 import END, START, summary, verify_take, write_csv
+from officer_b50 import CASES, END, START, compare_replay, summary, verify_take, write_csv
 
 
 def xyz(name, x=0, y=0, z=0):
@@ -78,6 +78,18 @@ class B50Tests(unittest.TestCase):
         self.settings["captureFps"] = 60
         with self.assertRaisesRegex(ValueError, "missing side"):
             self.verify()
+
+    def test_changed_contact_in_repeat(self):
+        original, replay = self.path / "original", self.path / "replay"
+        for folder in (original, replay):
+            for name in CASES:
+                (folder / name).mkdir(parents=True)
+                for file in ("inputs.csv", "frames.csv", "events.csv"):
+                    write_csv(folder / name / file, [dict(tick=31, part="rifle")])
+        compare_replay(replay, original)
+        write_csv(replay / "active-block/events.csv", [dict(tick=31, part="hand")])
+        with self.assertRaisesRegex(ValueError, "different part at tick 31"):
+            compare_replay(replay, original)
 
     def test_missing_impulse(self):
         del self.events[3]
