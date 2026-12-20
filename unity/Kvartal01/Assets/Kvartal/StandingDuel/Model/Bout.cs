@@ -18,6 +18,7 @@ namespace Kvartal.Duel
     public sealed class Bout
     {
         public const float Dt = .01f;
+        const float Radius = 2.33f, HalfGap = .29f;
         public Fighter Player { get; private set; }
         public Fighter Rival { get; private set; }
         public int Tick { get; private set; }
@@ -39,6 +40,7 @@ namespace Kvartal.Duel
 
         public void Reset(float distance = 1.45f, uint seed = 219)
         {
+            distance = Math.Clamp(distance, 2 * HalfGap, 2 * Radius);
             Player = new Fighter(-distance / 2, 0);
             Rival = new Fighter(distance / 2, PI);
             Tick = 0;
@@ -81,13 +83,7 @@ namespace Kvartal.Duel
             Player.Advance(a, Rules, reportA);
             if (!reverse) Rival.Advance(b, Rules, reportB);
 
-            var delta = Rival.Root - Player.Root;
-            if (delta.LengthSquared() < .58f * .58f)
-            {
-                Vector3 correction = Vector3.Normalize(delta) * ((.58f - delta.Length()) * .5f);
-                Player.Root -= correction;
-                Rival.Root += correction;
-            }
+            Separate();
             Pose(Player);
             Pose(Rival);
             var x = Contacts.Find(Player, Rival, Rules);
@@ -101,9 +97,26 @@ namespace Kvartal.Duel
             Finish(Rival);
         }
 
+        void Separate()
+        {
+            Player.Root = Limit(Player.Root, Radius);
+            Rival.Root = Limit(Rival.Root, Radius);
+            var delta = Rival.Root - Player.Root;
+            if (delta.LengthSquared() >= 4 * HalfGap * HalfGap) return;
+            var axis = delta.LengthSquared() < 1e-9f ? Player.Facing : Vector3.Normalize(delta);
+            var mid = (Player.Root + Rival.Root) * .5f;
+            // Keep both ends of the separation segment inside the circle. Clipping just
+            // the outer fighter after separation would squeeze the pair against the edge.
+            float along = Vector3.Dot(mid, axis);
+            var tangent = Limit(mid - axis * along, Sqrt(Radius * Radius - HalfGap * HalfGap));
+            float room = Max(0, Sqrt(Max(0, Radius * Radius - tangent.LengthSquared())) - HalfGap);
+            mid = tangent + axis * Math.Clamp(along, -room, room);
+            Player.Root = mid - axis * HalfGap;
+            Rival.Root = mid + axis * HalfGap;
+        }
+
         static void Pose(Fighter f)
         {
-            f.Root = Limit(f.Root, 2.33f);
             f.Feet.Advance(f);
             f.Body = Skeleton.Sample(f);
         }

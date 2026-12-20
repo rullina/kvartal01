@@ -120,6 +120,13 @@ static class Program
         var probe = new Bout(null, 1.1f);
         probe.Step(new Command { Attack = Strike.Jab }, default);
         Require(!Contacts.Find(probe.Player, probe.Player, probe.Rules).Hit, "self");
+        var edge = new Bout(null, .58f);
+        for (int i = 0; i < 620; i++)
+        {
+            edge.Step(new Command { Forward = 1, Step = i % 70 == 0 }, new Command { Forward = -.6f });
+            Require(edge.Distance >= .57999f && edge.Rival.Root.Length() < 2.33001f &&
+                edge.Player.Root.Length() < 2.33001f, "separation at ring edge");
+        }
         int interrupts = 0;
         probe.Event += e => { if (e.Cue == Cue.Interrupted) interrupts++; };
         for (int i = 0; i < 135; i++)

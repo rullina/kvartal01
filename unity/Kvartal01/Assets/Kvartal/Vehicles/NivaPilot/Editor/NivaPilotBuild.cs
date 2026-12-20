@@ -74,8 +74,8 @@ namespace Kvartal.Vehicles.Pilot.Editor
             // Opt-in training scene. Index zero and the default route stay unchanged.
             if (courtyard)
             {
-                var scenes = new List<string>(options.scenes) { "Assets/Kvartal/StandingDuel/StandingDuel.unity" };
-                options.scenes = scenes.ToArray();
+                var duelScenes = new List<string>(options.scenes) { "Assets/Kvartal/StandingDuel/StandingDuel.unity" };
+                options.scenes = duelScenes.ToArray();
             }
             string directory = Path.GetDirectoryName(output);
             Directory.CreateDirectory(directory);
