@@ -45,11 +45,7 @@ namespace Kvartal.I13
             if(force.sqrMagnitude>0) body.Hit(i,force);
             damage+=cost;hits++;trace+=" hit@"+frame+"="+i+"#"+body.Part(i);
         }
-        void Shot(int i,BulletHitInfo hit){
-            Mark(gun.Shots,i,UnityAxes.ToUnity(hit.Velocity).normalized*7.5f,(int)hit.Damage);
-        }
         static Vector3 Flat(Vector3 v)=>new Vector3(v.x,0,v.z);
-        static float Extend(int age)=>age<0||age>=26?0:Mathf.Clamp01(Mathf.Min(age/10f,(26-age)/16f));
         void Tick(Cmd cmd){
             yaw+=cmd.look.x;pitch=Mathf.Clamp(pitch+cmd.look.y,-75,75);
             if(scene!=2){
@@ -60,27 +56,13 @@ namespace Kvartal.I13
                 CameraPose();
             }
             if(scene==0)Duel(cmd);
-            if(scene==1){
-                Physics.SyncTransforms();int ammo=gun.Magazine;
-                string result=gun.BenchStep(cmd.fire,cmd.hold,cmd.reload,dt);
-                if(!auto && (cmd.fire||cmd.reload||frame%120==0))Debug.Log("I13 INPUT frame="+frame+" pos="+player.position+" view="+view.transform.forward+
-                    " fire="+cmd.fire+" aim="+gun.IsAiming+" r="+cmd.reload+" result="+result+" mag="+gun.Magazine+" reserve="+gun.Reserve);
-                if(cmd.fire){if(action<0)action=frame;trace+=" trigger@"+frame+"="+ammo+">"+gun.Magazine;}
-            }
+            if(scene==1) PistolTick(cmd);
             if(scene==2)Drive(cmd);
             else {
                 Physics.Simulate(dt);
                 body.Step();rig.Apply(body,origin,guard,attack);
             }
-            if(scene==0 && frame-npcStart<=12 && frame>npcStart){
-                var head=view.transform.position;
-                var point=cmd.hold?head+view.transform.forward*.215f:head;
-                if(DistanceToSweep(point,lastNpc,rig.Pos[16])<.235f && gate.Accept(-npcStart-1,true)){
-                    received++;trace+=(cmd.hold?" parry@":" reply@")+frame;
-                    if(!cmd.hold)pitch-=2;
-                }
-            }
-            lastNpc=rig.Pos[16];
+            if(scene==0) DuelReply(cmd);
             Vector3 hip=rig.Pos[0];peak=Mathf.Max(peak,(hip-initial).magnitude);
             if(contact>=0){
                 float delta=(rig.Pos[slot]-hip-localHit).magnitude;
@@ -121,38 +103,6 @@ namespace Kvartal.I13
         }
         static float CarDepth(Vector3 point)=>Mathf.Max(PanelDepth(point,0),PanelDepth(point,1));
         void Flag(string s){if(!flags.Contains(s))flags+=s+" ";}
-        static float DistanceToSweep(Vector3 p,Vector3 from,Vector3 to){
-            var d=to-from;return (p-from-d*Mathf.Clamp01(Vector3.Dot(p-from,d)/Mathf.Max(.000001f,d.sqrMagnitude))).magnitude;
-        }
-        void Duel(Cmd cmd){
-            var dif=Flat(player.position-rig.Pos[0]);float dist=dif.magnitude;
-            bool upright=rig.Pos[0].y>.7f && body.Support;
-            bool defend=auto&&!exchange?(trial==2||trial==3)&&frame<49:frame%174>90 && frame%174<137;
-            if(upright && dist>.855f && frame-npcStart>27 && (!auto||trial!=1))
-                origin+=dif.normalized*Mathf.Min(dist-.85f,dt*1.15f);
-            guard=Mathf.MoveTowards(guard,upright&&defend?1:0,dt*9);
-            if(upright&&!defend && frame-lastAttack>62 && (((!auto||exchange) && dist<.94f)||(auto&&trial==3&&frame>50))){
-                npcStart=lastAttack=frame;if(answer<0)answer=frame;
-            }
-            attack=upright?Extend(frame-npcStart):0;
-            if(cmd.fire && !cmd.hold && frame-playerStart>=27){
-                playerStart=frame;serial++;if(action<0)action=frame;
-            }
-            int age=frame-playerStart;
-            glove.localPosition=Vector3.Lerp(cmd.hold?new Vector3(-.12f,-.04f,.25f):new Vector3(-.18f,-.16f,.34f),
-                new Vector3(0,-.02f,.86f),Extend(age));
-            guardHand.localPosition=cmd.hold?new Vector3(.125f,-.04f,.25f):new Vector3(.18f,-.16f,.34f);
-            if(age>0 && age<=10){
-                Physics.SyncTransforms();var d=glove.position-lastFist;
-                if(Physics.SphereCast(lastFist,.075f,d.normalized,out var hit,d.magnitude,1<<9,QueryTriggerInteraction.Collide)){
-                    int i=hit.collider.GetComponent<Segment>().slot;
-                    bool block=guard>.5f && (i==15||i==16||i==19||i==20);
-                    if(block)blocked=true;
-                    Mark(serial,i,view.transform.forward*(block?3:11),block?0:12);
-                }
-            }
-            lastFist=glove.position;
-        }
         void Drive(Cmd cmd){
             if(action<0 && cmd.move.y>0)action=frame;
             var t=car.transform;var rb=car.GetComponent<Rigidbody>();
@@ -214,20 +164,6 @@ namespace Kvartal.I13
                 ProbePistol();
             }
         }
-        void ProbePistol(){
-            scene=1;ResetRun(false);
-            for(int n=0;n<13;n++)Tick(default);
-            Tick(new Cmd{fire=true});
-            if(gun.Shots!=0 || gun.Magazine!=8 || !gun.BenchDrawn)throw new Exception("PM draw boundary");
-            Tick(new Cmd{fire=true,hold=true});
-            if(gun.Shots!=1 || gun.Magazine!=7 || gun.ActiveBullets!=1 || !gun.IsAiming)
-                throw new Exception("PM shot after draw");
-            ResetRun(false);
-            for(int n=0;n<16;n++)Tick(default);
-            if(gun.Shots!=0 || gun.ActiveBullets!=0 || hits!=0 || gun.Magazine!=8 || gun.Reserve!=40)
-                throw new Exception("PM reset");
-            Debug.Log("I13 PM "+body.Name+" frame13=8 frame14=7 reset=8/40");
-        }
         const string Header="engine,version,mode,case,pair,seed,step,action,contact,zone,slot,native,hits,damage,reaction_s,hip_max_m,fall,recovery,reason,kph,ground_frame,support_lost,guard,distance_m,answer,received,flags,trace,local_peak_m,range_1s_m,max_kph,foot_slip_m,depth_m,reversals";
         string Output=>Path.Combine(Folder,study?"cars.csv":exchange?"exchange.csv":"pairs.csv");
         // Input tape only. The same distance and timing logic as interactive mode drives the opponent.
@@ -241,7 +177,7 @@ namespace Kvartal.I13
                 c.hold=(frame>=20 && frame<44)||(frame>=145 && frame<181);
                 Tick(c);
             }
-            ScreenCapture.CaptureScreenshot(Path.Combine(Folder,"free"+(sdk?"B":"A")+frame.ToString("D4")+".png"));
+            CaptureFrame("free");
             if(frame==240){
                 Save();
                 if(++index==2){Debug.Log("I13 EXCHANGE 2");Application.Quit();return;}
@@ -254,18 +190,14 @@ namespace Kvartal.I13
         }
         void NextTrial(int id){
             index=id;trial=id/6;pair=id/2%3+1;sdk=id%2==1;scene=trial<4?0:trial<10?1:2;
-            capture=!study&&Arg("-film")&&pair==1&&(trial==3||trial==7||trial==10||trial==11||trial==5||trial==8||trial==12||trial==0);
+            capture=RecordTrial;
             side=scene==2;ResetRun(false);
         }
-        bool FilmWindow=>scene!=2?frame<=144:car.transform.position.z>-14 && (contact<0?car.transform.position.z<5:frame-contact<133);
         void Batch(){
             if(index>=84)return;
             for(int n=0;n<1600;n++){
                 Tick(Script());
-                if(capture && frame%5==0 && FilmWindow){
-                    string file=Path.Combine(Folder,Cases[trial]+(sdk?"B":"A")+frame.ToString("D4")+".png");
-                    ScreenCapture.CaptureScreenshot(file);return;
-                }
+                if(CapturePair())return;
                 if(scene==2?(contact<0?car.transform.position.z>15||frame>=1500:frame-contact>=240):frame>=270){
                     Save();
                     if(++index==84){

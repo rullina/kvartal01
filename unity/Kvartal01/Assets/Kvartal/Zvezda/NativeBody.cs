@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Kvartal.I13
 {
     // Axis convention inside the stage: the officer looks down -Z, anatomical left is +X.
-    public sealed class NativeBody : IDisposable
+    public sealed partial class NativeBody : IDisposable
     {
         const string A = "arsa_c_abi", B = "delirium_physics";
         [DllImport(A)] static extern int kv_car(IntPtr w,float[] boxes);
@@ -35,19 +35,8 @@ namespace Kvartal.I13
                 boxes[k++]=half.x;boxes[k++]=open?half.z:half.y;boxes[k++]=open?half.y:half.z;
                 boxes[k++]=speed.x;boxes[k++]=open?speed.z:speed.y;boxes[k]=open?speed.y:speed.z;
             }
-            if(open){
-                Check(nm_world_set_boxes(w,boxes,2));
-                if(moving){
-                    // Angular velocity is an axial vector under the Y/Z reflection.
-                    spins[0]=spins[3]=-angular.x;spins[1]=spins[4]=-angular.z;spins[2]=spins[5]=-angular.y;
-                    Check(nm_world_set_box_spins(w,spins,2));
-                }
-            }else if(moving){
-                spins[0]=angular.x;spins[1]=angular.y;spins[2]=angular.z;
-                if(kv_car_moving(w,boxes,spins)<0)throw new Exception("kv_car_moving");
-                movingPanels=true;
-            }
-            else if(kv_car(w,boxes)<0)throw new Exception("kv_car");
+            if(open) OpenCar(moving,angular);
+            else ArsaCar(moving,angular);
         }
         [DllImport(A)] static extern IntPtr arsa_world_create();
         [DllImport(A)] static extern void arsa_world_destroy(IntPtr w);
@@ -121,17 +110,8 @@ namespace Kvartal.I13
             throw new Exception("Open++ "+status+" "+System.Text.Encoding.UTF8.GetString(buf).TrimEnd('\0'));
         }
         public void Step(float seconds=Dt){
-            if(open){
-                Check(nm_agent_step(a,w,seconds));
-                if(nm_agent_get_part_transforms(a,raw,21)!=21) throw new Exception("Open++ pose");
-                Check(nm_agent_support_status(a,telemetry,16));
-                Support=telemetry[1]>0;
-            } else {
-                arsa_world_step(w,seconds);
-                if(arsa_world_get_transforms(w,raw,(UIntPtr)147).ToUInt64()!=(movingPanels?133UL:119UL) ||
-                  arsa_world_get_ragdoll_telemetry(w,telemetry,(UIntPtr)16).ToUInt64()!=16) throw new Exception("ARSA pose");
-                Support=telemetry[5]+telemetry[6]>0;
-            }
+            if(open) OpenStep(seconds);
+            else ArsaStep(seconds);
             for(int i=0;i<21;i++){
                 int j=Part(i)*7;
                 P[i]=RawPoint(i);

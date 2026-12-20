@@ -149,14 +149,7 @@ namespace Kvartal.I13
             walker.enabled=false;player.position=new Vector3(0,0,scene==1?-5f:scene==0?(auto&&!exchange?-.84f:-1.7f):-145f);
             walker.enabled=scene!=2;cover.SetActive(scene==1);
             glove.gameObject.SetActive(scene==0);guardHand.gameObject.SetActive(scene==0);
-            if(scene==1){
-                var obj=new GameObject("D1");
-                obj.AddComponent<D1View>().artPrefab=gunTemplate;
-                gun=obj.AddComponent<D1Session>();gun.BenchSeed=seed;
-                gun.BindGameplay(view,player,(1<<8)|(1<<9),new PlayerHealth());
-                gun.CameraKick+=kick=>{pitch+=kick.x;yaw+=kick.y;};
-                gun.HitLanded+=hit=>{if(!hit.IsTarget && hit.Collider is UnityBulletCollider c && c.Collider.gameObject==cover) obstacle=true;};
-            }
+            if(scene==1) ResetPistol();
             if(scene==2){
                 car=Instantiate(carTemplate);car.ExternalClock=true;
                 car.transform.SetPositionAndRotation(new Vector3(auto&&trial==11?.88f:auto&&trial==13?2.25f:0,.015f,auto&&trial==12?-40:-174),Quaternion.identity);
@@ -215,6 +208,7 @@ namespace Kvartal.I13
                 if(motion==Vector2.zero)motion=new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y"))*1.4f;
                 fire|=Input.GetMouseButtonDown(0);hold|=Input.GetMouseButton(1);
 #endif
+                if(scene==1) PistolInput(ref motion,ref fire,ref hold);
                 if(frame>1)pending.look+=new Vector2(motion.x,-motion.y)*(hold?.72f:1);
                 pending.fire|=fire;
                 pending.hold=scene==2?Held(KeyCode.Space,Key.Space):hold||scene==0&&Held(KeyCode.F,Key.F);
