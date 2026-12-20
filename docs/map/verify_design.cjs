@@ -490,6 +490,10 @@ async function checkDevelopment(browser,errors){
    await page.setViewportSize({width,height});
    if(width===3840)await page.goto(local("kvartal01-map.html"));
    await dev.waitFor();await nextFrame(page);
+   await search.fill("М3");
+   assert(await dev.locator("#dev-reset").evaluate(el=>el.getBoundingClientRect().right<=innerWidth),
+    "the filter reset stays inside the viewport at "+width);
+   await search.clear();
    const result=await dev.evaluate(el=>{
     const boxes=[...el.querySelectorAll(".mind-item,.map-note,.rail-tag,.family-tag")].filter(e=>getComputedStyle(e).visibility!=="hidden");
     const failures=[];

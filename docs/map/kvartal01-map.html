@@ -598,10 +598,11 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 #dev-date{font:400 12px var(--f-ui);color:var(--soft);margin-left:9px}
 .dev-filters,.dev-actions,.dev-between,.dev-bar,.dev-slot,#map-tools,#map-key,#dev-dock{display:flex;align-items:center;gap:9px}
 .dev-between,.dev-bar{justify-content:space-between}
-.dev-filters{margin-left:auto}
+.dev-filters{min-width:0;margin-left:auto}
 #development-view :is(input,select,textarea){font:500 14px var(--f-ui);color:#dae5f3;background:#0c1421;border:1px solid #344358;border-radius:7px;padding:9px}
-.dev-filters :is(input,select){width:170px;text-overflow:ellipsis}
+.dev-filters :is(input,select){width:170px;min-width:0;text-overflow:ellipsis}
 #dev-search{width:200px}
+#dev-reset{flex:none}
 #dev-stage{position:absolute;inset:var(--bar) 0 var(--dock);overflow:clip;touch-action:none;cursor:grab;user-select:none;border-block:1px solid #29364b;
  background:radial-gradient(circle,#48597252 .9px,transparent 1.1px) 50% 50%/22px 22px,radial-gradient(ellipse at 48% 47%,#172337 0%,#0e1624 54%,#0b111c)}
 #dev-stage.moving{cursor:grabbing}
