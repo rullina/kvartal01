@@ -324,7 +324,7 @@ jobs:
         timeout-minutes: 9
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
-          WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
+          WINEPREFIX: ${{ runner.temp }}/kvartal-i13-batch-wine
           WINEDLLOVERRIDES: "mscoree,mshtml="
           WINEDEBUG: "-all"
           LIBGL_ALWAYS_SOFTWARE: "1"
@@ -346,9 +346,12 @@ jobs:
           fi
           grep -F "KV-I13 COMPLETE sha=$SOURCE_SHA" "$report/player.log"
           python3 tools/unity-demo/officer_lab_report.py "$report" --check
-          timeout 110s xvfb-run -a -s '-screen 0 1024x768x24' \
-            python3 -B tools/unity-demo/check_officer_entry.py \
-            "$PROJECT/Build/Win64/Kvartal01.exe" "$report/entry"
+          # The batch display has closed. Start the interactive player with its own
+          # wineserver and initialize it on the display used by the keyboard check.
+          WINEPREFIX="$RUNNER_TEMP/kvartal-i13-entry-wine" WINEDEBUG="-all,err+all" \
+            timeout 140s xvfb-run -a -s '-screen 0 1024x768x24' \
+              sh -c 'wineboot -u && exec "$@"' sh python3 -B tools/unity-demo/check_officer_entry.py \
+              "$PROJECT/Build/Win64/Kvartal01.exe" "$report/entry"
 
       - name: I-13 · Замеры и кадры стенда
         if: always() && (steps.officer.outcome == 'success' || steps.officer.outcome == 'failure')
