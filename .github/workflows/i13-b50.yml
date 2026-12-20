@@ -1,0 +1,87 @@
+name: I-13 B50 Win64
+on:
+  push:
+    branches: [bodies/i13-active-b50]
+    paths: ['.github/workflows/i13-b50.yml', 'unity/Kvartal01/Assets/Kvartal/OfficerImpactLab/**']
+permissions:
+  contents: read
+jobs:
+  player:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build standalone I-13
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54
+        env: &credentials
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0
+          buildMethod: Kvartal.OfficerImpactLab.Editor.OfficerLabBuild.BuildWin64
+          buildName: OfficerImpactLab
+          versioning: None
+      - name: Seal player for the requesting session
+        working-directory: unity/Kvartal01/Build/OfficerImpactLab/Win64
+        run: |
+          set -eo pipefail
+          test -s OfficerImpactLab.exe
+          test -s OfficerImpactLab_Data/Managed/Kvartal.OfficerImpactLab.dll
+          test -s UnityPlayer.dll
+          cat > "$RUNNER_TEMP/recipient.pem" <<'CERT'
+          -----BEGIN CERTIFICATE-----
+          MIIEGTCCAoGgAwIBAgIUY6tS2WL/nIoHm/gV65mOez8yiv0wDQYJKoZIhvcNAQEL
+          BQAwHDEaMBgGA1UEAwwRS3ZhcnRhbCBJMTMgV2luNjQwHhcNMjYxMjIwMDgyNDUx
+          WhcNMjYxMjIyMDgyNDUxWjAcMRowGAYDVQQDDBFLdmFydGFsIEkxMyBXaW42NDCC
+          AaIwDQYJKoZIhvcNAQEBBQADggGPADCCAYoCggGBAMpFvSnTkwnpJbhxRFdYcuqt
+          w3iBk8F453Wo7tUfMhtg9pQxzYyBtCHtTIg/4hS7F7vNBhBo+Cwoo19FZHJDNn0k
+          SzmyIB0r7gG/9V4eyTXh7Zs3nGmx/He3Uvi9jPyZoB5gseYVAJZW3UHlWGxrUCjm
+          hVJ2/mhFINGUoNsLLow++CL2hj9zDvsk8gYVNZOhLALaY3az336XF43lcgrSV8LW
+          uCEX87TalKwXAQxkUUjmT6eomXobHNVfaxbp9dJDjI9iILqo6MLjwJk4gVV4LmVH
+          RD4SMC4/SDwKJQQHmxqUNhdFD9+r6BRicLWzqsQaJQreE2mB+GJ+MCZSh2Ity/2O
+          UED7f94j/7JE63uMLsTU0knqX18J4+CRsnyuaww73fL4T2nmhzLgSnHmtdh6CDl7
+          qc7/6m9WjjRIrFHZ6+4CB7j/JdNlHjhZnBnnk1StNeMIuqUp4J/rSTC48mGEIuyD
+          cTO0P7NuiLwv6WFjbuxhNgr50eo3Ahg4Y9baXRQotQIDAQABo1MwUTAdBgNVHQ4E
+          FgQUf8uM22A+mSBps68Odhx22jJvGBUwHwYDVR0jBBgwFoAUf8uM22A+mSBps68O
+          dhx22jJvGBUwDwYDVR0TAQH/BAUwAwEB/zANBgkqhkiG9w0BAQsFAAOCAYEALcgU
+          RqO9yf2ubZiNdrJjuRoUSwNROsvY7zRcVvCkraWy4jqfSzthPaArfMoau1TmF4IR
+          yVD79OF7fZ5GAjFt0wdzNhBJQa1gk6jOh/XgvI6iooWQkpOqL7/F9GN3jadDh72O
+          K9DYR++80Zevvkpxyv/dFFufSrWNGLaXTCTdeJhNCkyngDUUYt/ksbHqSvQVY7xe
+          UTpad7fM24AxOdXD7Yow0RGPqUdiweS/4/A+Ld9rTorlWd9rFvlS7LsWH6Ht/eTr
+          ee1xqia3AGEF2HLrLfgMariaGUYZ06DxkhWS9583mvs0C+dm0b42IKbqnz9Hnw04
+          UX9KaMfMwUoMcccizbdJaM2vZf4EBcDnbEPS/DtqrSxaKSzdz1XwU611TfvyU6m6
+          G6579+pB932y49VT5xoHxKgrxmLqP31DcwayLHQmyPJxpDS2a5X1Epo0t0WLnyMK
+          6QFmuRoq6AY8P2mETYVbVZ/cZTa0f3KQXTHRVCUVqqPQ4JDqE5+2XsO5u3oA
+          -----END CERTIFICATE-----
+          CERT
+          echo "$GITHUB_SHA" > build.txt
+          zip -q -r - . -x '*BackUpThisFolder*' '*BurstDebugInformation*' | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$RUNNER_TEMP/I13.cms" "$RUNNER_TEMP/recipient.pem"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i13-b50-encrypted
+          path: ${{ runner.temp }}/I13.cms
+          retention-days: 1
+          if-no-files-found: error
+      - name: EditMode
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a
+        env: *credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          customImage: unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0
+          testMode: EditMode
+          githubToken: ''
+          artifactsPath: test-results
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('test-results/**/*.xml') != ''
+        with:
+          name: i13-b50-tests
+          path: test-results/**/*.xml
+          retention-days: 1
