@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage two licensed packages in a disposable Unity checkout and add a compile probe."""
+"""Stage two licensed packages in a disposable Unity checkout and add test probes."""
 import argparse
 import gzip
 import re
@@ -26,6 +26,18 @@ namespace I13.RootMotion
                 .Select(assembly => assembly.GetType(name)).FirstOrDefault(candidate => candidate != null);
             Assert.That(type, Is.Not.Null, name);
             Assert.That(typeof(MonoBehaviour).IsAssignableFrom(type), Is.True, name);
+        }
+
+        [Test]
+        public void GenericD2AcceptsThePairedBalanceInputs()
+        {
+            var type = AppDomain.CurrentDomain.GetAssemblies()
+                .Select(assembly => assembly.GetType("I13.RootMotion.RootMotionD2Balance"))
+                .FirstOrDefault(candidate => candidate != null);
+            Assert.That(type, Is.Not.Null);
+            var record = type.GetMethod("RecordBalance");
+            Assert.That(record, Is.Not.Null);
+            TestContext.WriteLine((string)record.Invoke(null, null));
         }
     }
 }
@@ -100,6 +112,10 @@ def add_probe(project):
         '{"name":"I13.RootMotion.EditMode","includePlatforms":["Editor"],'
         '"optionalUnityReferences":["TestAssemblies"]}\n', encoding="utf-8")
     (folder / "InstalledPackages.cs").write_text(PROBE, encoding="utf-8")
+    runtime = project / "Assets/I13RootMotionRuntime"
+    runtime.mkdir()
+    shutil.copyfile(Path(__file__).with_name("i13-rootmotion") / "RootMotionD2Balance.cs",
+                    runtime / "RootMotionD2Balance.cs")
 
 
 if __name__ == "__main__":
