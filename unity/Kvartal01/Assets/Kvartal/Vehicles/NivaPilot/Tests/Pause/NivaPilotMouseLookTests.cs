@@ -1,11 +1,11 @@
 using System;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 #endif
+using BindingFlags = System.Reflection.BindingFlags;
 using Object = UnityEngine.Object;
 
 namespace Kvartal.Vehicles.Pilot.Tests
