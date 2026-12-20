@@ -27,6 +27,9 @@ namespace I13.RootMotion
         readonly Transform wrist, pelvis, head;
         readonly Collider leftFoot, rightFoot;
         readonly IKSolverLimb grip = new IKSolverLimb { goal = AvatarIKGoal.LeftHand };
+        // Only subdivide free motion. The tick carrying the input impulse and
+        // all active pinning/IK still use exactly the same 60 Hz integration.
+        public int PassiveSteps => tuned && rifleBody != null && stage.Actor.Body.Down ? 4 : 1;
         public float GripBeforeIkCm { get; private set; }
         public float GripAfterIkCm { get; private set; }
 
@@ -67,7 +70,7 @@ namespace I13.RootMotion
             Physics.IgnoreCollision(shape, forearm.GetComponent<Collider>());
             rifleBody.solverIterations = 18;
             rifleBody.solverVelocityIterations = 6;
-            rifleBody.maxDepenetrationVelocity = 1.5f;
+            rifleBody.maxDepenetrationVelocity = 8f;
             rifleBody.angularDamping = 2.4f;
             rifleBody.linearVelocity = forearm.GetPointVelocity(rifleBody.worldCenterOfMass);
             rifleBody.angularVelocity = Vector3.ClampMagnitude(forearm.angularVelocity, 6);
@@ -277,6 +280,14 @@ namespace I13.RootMotion
                     t.SetPositionAndRotation(bones[i].position, bones[i].rotation * bodyAxes[i]);
                     bodies[i].transform.SetPositionAndRotation(t.position, t.rotation);
                     var joint = puppet.muscles[i].joint;
+                    if (bones[i] == arms[1] || bones[i] == arms[4])
+                    {
+                        // The D2 forearm represents both the elbow and forearm
+                        // twist. A near-locked transverse axis in the bind frame
+                        // violently straightens the aimed arm when limits return.
+                        joint.angularYLimit = new SoftJointLimit { limit = 65 };
+                        joint.angularZLimit = new SoftJointLimit { limit = 25 };
+                    }
                     if (bones[i] == arms[0] || bones[i] == arms[3])
                     {
                         joint.lowAngularXLimit = new SoftJointLimit { limit = -110 };

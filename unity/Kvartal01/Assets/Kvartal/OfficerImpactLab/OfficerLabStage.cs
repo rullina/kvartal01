@@ -10,6 +10,7 @@ namespace Kvartal.OfficerImpactLab
 {
     public interface IOfficerLabMotion
     {
+        int PassiveSteps { get; }
         float GripBeforeIkCm { get; }
         float GripAfterIkCm { get; }
         void RestoreClipPose();
@@ -297,7 +298,8 @@ namespace Kvartal.OfficerImpactLab
         void Simulate()
         {
             motion?.BeforePhysics();
-            Physics.Simulate(OfficerTrial.Step);
+            int count = motion?.PassiveSteps ?? 1;
+            for (int i = 0; i < count; ++i) Physics.Simulate(OfficerTrial.Step / count);
             motion?.AfterPhysics();
         }
 
