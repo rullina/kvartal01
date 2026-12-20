@@ -16,7 +16,6 @@ namespace Kvartal.OfficerImpactLab
         public const string ScenePath = "Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity";
         const string SceneName = "OfficerImpactLab";
         const string BatchFlag = "-kvOfficerCheck";
-        static readonly string[] Variants = { "D2", "Active Ragdoll Creator", "PuppetMaster + Final IK" };
         static readonly WaitForEndOfFrame Rendered = new WaitForEndOfFrame();
 
         OfficerLabStage stage;
@@ -28,7 +27,12 @@ namespace Kvartal.OfficerImpactLab
         int priorVsync, priorFrameRate;
         bool priorBackground, configured, batch, capturing, running, playerView, guides = true;
         int selectedCase, selectedVariant;
-        float accumulator;
+        float accumulator, demonstrationWait = -1;
+        bool paused, slow;
+        bool obstacle;
+        float offset;
+        OfficerPanel panel;
+        static readonly OfficerTrial B50 = OfficerTrial.All.Single(t => t.Id == "B50");
         string manualOutput = "";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -72,12 +76,33 @@ namespace Kvartal.OfficerImpactLab
             batch = args.Contains(BatchFlag);
             if (!batch)
             {
+                selectedCase = OfficerTrial.All.ToList().IndexOf(B50);
+                selectedVariant = 1;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+                panel = new OfficerPanel(transform);
                 ResetManual();
+                demonstrationWait = .9f;
                 yield break;
             }
 
             var source = Option(args, "-kvOfficerSource", "local");
             var folder = Option(args, BatchFlag, Path.Combine(Application.persistentDataPath, SceneName));
+            if (args.Contains("-kvB50"))
+            {
+                bool finished = false;
+                try
+                {
+                    yield return Compare(folder, source, !args.Contains("-kvOfficerNoVideo"), args.Contains("-kvB50Full"));
+                    finished = true;
+                }
+                finally
+                {
+                    if (captureBuffer != null) Destroy(captureBuffer);
+                    Application.Quit(finished ? 0 : 1);
+                }
+                yield break;
+            }
             using var files = new OfficerLabFiles(folder);
             bool completed = false;
             try
@@ -85,8 +110,8 @@ namespace Kvartal.OfficerImpactLab
                 capturing = !args.Contains("-kvOfficerNoVideo");
                 var mesh = stage.Actor.Rig.Skins[0].sharedMesh;
                 view.SetView(false);
-                files.RigAndSettings(stage, view, source);
                 stage.Reset(OfficerTrial.All[0]);
+                files.RigAndSettings(stage, view, source);
                 var reference = stage.Last;
                 foreach (var trial in OfficerTrial.All)
                 {
@@ -147,6 +172,42 @@ namespace Kvartal.OfficerImpactLab
                 if (captureBuffer != null) Destroy(captureBuffer);
                 Application.Quit(completed ? 0 : 1);
             }
+        }
+
+        IEnumerator Compare(string folder, string source, bool video, bool full)
+        {
+            foreach (var take in new[]
+            {
+                (name: "d2-open", trial: B50, active: false, x: 0f),
+                (name: "d2-block", trial: OfficerTrial.Obstacle, active: false, x: 0f),
+                (name: "active-open", trial: B50, active: true, x: 0f),
+                (name: "active-block", trial: OfficerTrial.Obstacle, active: true, x: 0f),
+                (name: "active-offset", trial: OfficerTrial.Obstacle, active: true, x: -.45f)
+            })
+            {
+                // Finish the startup FixedUpdate and let Unity remove the previous
+                // rifle and motors. CSV-only runs otherwise reuse pending joints.
+                yield return null;
+                using var files = new OfficerLabFiles(Path.Combine(folder, take.name));
+                stage.Reset(take.trial, take.active, take.x);
+                view.SetView(false);
+                bool capture = video && (full || take.x == 0);
+                files.RigAndSettings(stage, view, source, capture ? 60 : 0, full);
+                files.Input(stage);
+                while (!stage.Complete)
+                {
+                    var f = stage.Advance();
+                    files.Sample(take.trial.Id, f);
+                    if (!capture || !full && f.Tick >= 144) continue;
+                    view.Draw(f, true, ImpactMarker(f));
+                    int number = f.Tick + OfficerTrial.PreRoll;
+                    yield return SaveFrame(files, take.trial.Id, number, false);
+                    if (full) yield return SaveFrame(files, take.trial.Id, number, true);
+                }
+                files.RecordEvents(stage);
+                Debug.Log($"KV-I13 {take.name} mode={stage.Last.Mode} hits={stage.Last.Hits}");
+            }
+            Debug.Log("KV-I13 B50 COMPLETE");
         }
 
         void ResetCheck(OfficerLabFiles files, OfficerLabStage.Frame reference, int take)
@@ -222,35 +283,99 @@ namespace Kvartal.OfficerImpactLab
             return null;
         }
 
+        void Command(OfficerPanel.Action action)
+        {
+            switch (action)
+            {
+                case OfficerPanel.Action.Stock: PickB50(0, obstacle); break;
+                case OfficerPanel.Action.Balance: PickB50(1, obstacle); break;
+                case OfficerPanel.Action.Block: PickB50(selectedVariant, !obstacle); break;
+                case OfficerPanel.Action.View: CameraManual(); break;
+                case OfficerPanel.Action.Guides: guides = !guides; break;
+                case OfficerPanel.Action.Previous: Select(-1); break;
+                case OfficerPanel.Action.Next: Select(1); break;
+                case OfficerPanel.Action.Run: RunManual(); break;
+                case OfficerPanel.Action.Reset: ResetManual(); break;
+                case OfficerPanel.Action.OpenImpulse: SelectCase("A01-open"); break;
+                case OfficerPanel.Action.BlockImpulse: SelectCase("A01-block"); break;
+                case OfficerPanel.Action.Control: SelectCase("A01-control"); break;
+                case OfficerPanel.Action.Slow: slow = !slow; break;
+                case OfficerPanel.Action.Pause: if (running) paused = !paused; break;
+                case OfficerPanel.Action.Step:
+                    if (running)
+                    {
+                        paused = true;
+                        accumulator = OfficerTrial.Step;
+                    }
+                    break;
+            }
+        }
+
+        static bool ManualKey(KeyCode keyCode, Key key)
+        {
+#if ENABLE_LEGACY_INPUT_MANAGER
+            return UnityEngine.Input.GetKeyDown(keyCode);
+#else
+            return Keyboard.current?[key].wasPressedThisFrame == true;
+#endif
+        }
+
         void Update()
         {
-            if (batch || stage.Trial == null) return;
-            var keys = Keyboard.current;
-            if (keys != null)
-            {
-                if (keys.leftArrowKey.wasPressedThisFrame) Select(-1);
-                if (keys.rightArrowKey.wasPressedThisFrame) Select(1);
-                if (keys.rKey.wasPressedThisFrame || keys.spaceKey.wasPressedThisFrame) RunManual();
-                if (keys.backspaceKey.wasPressedThisFrame) ResetManual();
-                if (keys.cKey.wasPressedThisFrame) CameraManual();
-            }
+            if (batch || panel == null || stage.Trial == null) return;
+            view.Camera.rect = new Rect(0, panel.Height, 1, 1 - panel.Height);
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (Input.GetMouseButtonDown(0)) Command(panel.ButtonAt(Input.mousePosition));
+#else
+            var mouse = Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+                Command(panel.ButtonAt(mouse.position.ReadValue()));
+#endif
+            if (ManualKey(KeyCode.Alpha1, Key.Digit1)) PickB50(0, obstacle);
+            if (ManualKey(KeyCode.Alpha2, Key.Digit2)) PickB50(1, obstacle);
+            if (ManualKey(KeyCode.B, Key.B)) PickB50(selectedVariant, !obstacle);
+            if (ManualKey(KeyCode.Q, Key.Q)) MoveBlock(-.15f);
+            if (ManualKey(KeyCode.E, Key.E)) MoveBlock(.15f);
+            if (ManualKey(KeyCode.LeftArrow, Key.LeftArrow)) Select(-1);
+            if (ManualKey(KeyCode.RightArrow, Key.RightArrow)) Select(1);
+            if (ManualKey(KeyCode.R, Key.R) || ManualKey(KeyCode.Space, Key.Space)) RunManual();
+            if (ManualKey(KeyCode.Backspace, Key.Backspace)) ResetManual();
+            if (ManualKey(KeyCode.C, Key.C)) CameraManual();
+            if (ManualKey(KeyCode.P, Key.P)) Command(OfficerPanel.Action.Pause);
+            if (ManualKey(KeyCode.T, Key.T)) Command(OfficerPanel.Action.Slow);
+            if (ManualKey(KeyCode.Period, Key.Period)) Command(OfficerPanel.Action.Step);
 
+            if (demonstrationWait >= 0 && Application.isFocused)
+            {
+                demonstrationWait -= Mathf.Min(.1f, Time.unscaledDeltaTime);
+                if (demonstrationWait <= 0) RunManual(automatic: true);
+            }
             if (running)
             {
-                accumulator += Mathf.Min(.25f, Time.unscaledDeltaTime);
+                if (!paused) accumulator += Mathf.Min(.25f, Time.unscaledDeltaTime) * (slow ? .25f : 1);
                 while (!stage.Complete && accumulator >= OfficerTrial.Step)
                 {
-                    manualFiles.Sample(stage.Trial.Id, stage.Advance());
+                    var previous = stage.Last;
+                    var frame = stage.Advance();
+                    manualFiles?.Sample(stage.Trial.Id, frame);
+                    if (frame.Mode != previous.Mode || frame.Hits != previous.Hits)
+                        LogManualState("state");
                     accumulator -= OfficerTrial.Step;
                 }
                 if (stage.Complete)
                 {
-                    manualFiles.RecordEvents(stage);
-                    manualOutput = manualFiles.Folder;
+                    if (manualFiles != null)
+                    {
+                        manualFiles.RecordEvents(stage);
+                        manualOutput = "CSV: " + manualFiles.Folder;
+                    }
+                    LogManualState("complete");
                     StopManual();
                 }
             }
             view.Draw(stage.Last, guides, ImpactMarker(stage.Last));
+            panel.Draw(selectedVariant, obstacle, offset, playerView, guides, stage.Trial, stage.Last,
+                manualOutput, ManualState(), slow, paused);
         }
 
         void StopManual()
@@ -260,30 +385,78 @@ namespace Kvartal.OfficerImpactLab
             manualFiles = null;
         }
 
-        void Select(int offset)
+        void MoveBlock(float delta)
         {
-            selectedCase = (selectedCase + offset + OfficerTrial.All.Count) % OfficerTrial.All.Count;
+            offset = Mathf.Clamp(offset + delta, -.9f, .9f);
+            PickB50(selectedVariant, true);
+        }
+
+        void PickB50(int variant, bool blocked)
+        {
+            selectedCase = OfficerTrial.All.ToList().IndexOf(B50);
+            selectedVariant = variant;
+            obstacle = blocked;
+            if (!blocked) offset = 0;
+            ResetManual();
+        }
+
+        void Select(int direction)
+        {
+            SelectCase(OfficerTrial.All[(selectedCase + direction + OfficerTrial.All.Count) % OfficerTrial.All.Count].Id);
+        }
+
+        void SelectCase(string id)
+        {
+            selectedVariant = 0;
+            obstacle = false;
+            offset = 0;
+            selectedCase = OfficerTrial.All.ToList().FindIndex(t => t.Id == id);
             ResetManual();
         }
 
         void ResetManual()
         {
+            demonstrationWait = -1;
+            paused = false;
             StopManual();
-            stage.Reset(OfficerTrial.All[selectedCase]);
+            manualOutput = "";
+            stage.Reset(obstacle ? OfficerTrial.Obstacle : OfficerTrial.All[selectedCase], selectedVariant == 1, offset);
             accumulator = 0;
             view.SetView(playerView);
             view.Draw(stage.Last, guides, null);
+            LogManualState("reset");
         }
 
-        void RunManual()
+        void RunManual(bool automatic = false)
         {
-            if (selectedVariant != 0) return;
             ResetManual();
-            manualFiles = new OfficerLabFiles(Path.Combine(Application.persistentDataPath, SceneName,
-                DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-ffff", CultureInfo.InvariantCulture)));
-            manualFiles.Input(stage);
-            manualFiles.RigAndSettings(stage, view, "local");
+            if (!automatic) OpenManualRecording();
             running = true;
+            Debug.Log($"KV-I13 MANUAL start={(automatic ? "auto" : "input")} trial={stage.Trial.Id}");
+        }
+
+        void OpenManualRecording()
+        {
+            try
+            {
+                manualFiles = new OfficerLabFiles(Path.Combine(Application.persistentDataPath, SceneName,
+                    DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-ffff", CultureInfo.InvariantCulture)));
+                manualFiles.Input(stage);
+                manualFiles.RigAndSettings(stage, view, "local", 0);
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                manualFiles?.Dispose();
+                manualFiles = null;
+                manualOutput = "Ошибка записи CSV";
+                Debug.LogWarning("I-13: " + error.Message);
+            }
+        }
+
+        void LogManualState(string action)
+        {
+            var sample = stage.Last;
+            Debug.Log($"KV-I13 MANUAL {action} trial={stage.Trial.Id} mode={sample.Mode} hits={sample.Hits}");
         }
 
         void CameraManual()
@@ -292,37 +465,22 @@ namespace Kvartal.OfficerImpactLab
             view.SetView(playerView);
         }
 
-        void OnGUI()
+        string ManualState()
         {
-            if (batch || stage?.Trial == null) return;
-            GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(510, Screen.width - 32), 230), GUI.skin.box);
-            int variant = GUILayout.Toolbar(selectedVariant, Variants);
-            if (variant != selectedVariant)
+            if (demonstrationWait >= 0) return "Автопоказ";
+            if (paused && running) return "Пауза";
+            if (!running && stage.Complete) return "Дубль завершён";
+            if (!running) return "Готов. Нажмите пробел";
+            if (stage.Last.Tick >= 0 && stage.Trial.Impulse > 0 && stage.Last.Dynamic == 0)
+                return "D2 кинематический";
+            return stage.Last.Mode switch
             {
-                selectedVariant = variant;
-                ResetManual();
-            }
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button("◀", GUILayout.Width(34))) Select(-1);
-            GUILayout.Label(stage.Trial.Label);
-            if (GUILayout.Button("▶", GUILayout.Width(34))) Select(1);
-            GUILayout.EndHorizontal();
-            if (selectedVariant != 0) GUILayout.Label("Пакет не импортирован");
-            GUILayout.BeginHorizontal();
-            GUI.enabled = selectedVariant == 0;
-            if (GUILayout.Button("Запуск / повтор (Space / R)")) RunManual();
-            GUI.enabled = true;
-            if (GUILayout.Button("Сброс (Backspace)")) ResetManual();
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Button(playerView ? "Сбоку (C)" : "От игрока (C)")) CameraManual();
-            guides = GUILayout.Toggle(guides, "Метки замеров");
-            GUILayout.EndHorizontal();
-            var f = stage.Last;
-            float gripCm = Vector3.Distance(f.Wrist, f.Grip) * 100;
-            GUILayout.Label($"{f.Tick / 60f:+0.00;-0.00;0.00} с · HP {f.Hp:0.#} · Попадания {f.Hits} · Выстрелы {f.Rounds} · Кисть {gripCm:0.0} см");
-            if (!string.IsNullOrEmpty(manualOutput)) GUILayout.Label(manualOutput);
-            GUILayout.EndArea();
+                "down" => "Сбит с ног",
+                "rising" => "Поднимается",
+                "stagger" => "Пошатнулся",
+                "dead" => "Выведен из строя",
+                _ => stage.Last.Hits > 0 ? "Управление восстановлено" : "Прицеливается"
+            };
         }
 
         void OnDestroy()

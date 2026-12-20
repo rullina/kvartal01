@@ -20,7 +20,8 @@ namespace Kvartal.OfficerImpactLab
 
         public bool Walk => Phase >= 0;
         public readonly bool Gameplay;
-        public Vector3 BlockCenter => new Vector3(Side * .56f, BlockSize.y * .5f, .08f);
+        public Vector3 Size => Gameplay && Blocked ? new Vector3(.84f, .65f, .42f) : BlockSize;
+        public Vector3 BlockCenter => Gameplay && Blocked ? new Vector3(0, Size.y * .5f, .92f) : new Vector3(Side * .56f, BlockSize.y * .5f, .08f);
         public Vector3 ImpulseVector => Vector3.right * (Side * Impulse);
 
         OfficerTrial(string id, string label, string control = "", float phase = -1, int side = 1,
@@ -43,6 +44,9 @@ namespace Kvartal.OfficerImpactLab
             Capture = capture;
             Gameplay = gameplay || HitTicks.Length > 0;
         }
+
+        public static readonly OfficerTrial Obstacle = new OfficerTrial("B50-block", "Игра · 50 урона · тумба",
+            "B-control", blocked: true, endTick: 360, damage: 50, hits: new[] { 0 });
 
         // Every pair has its own ordinary-motion reference. The fifth phase is held out.
         static IEnumerable<OfficerTrial> Cases()

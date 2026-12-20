@@ -22,7 +22,7 @@ namespace Kvartal.OfficerImpactLab
             inputs = Open("inputs.csv", "id,variant,method,control,pose,phase_requested,phase_actual,side,block,holdout,impulse_ns,damage,hit_ticks,rehit_on_rise,end_tick");
             frames = Open("frames.csv", "id,tick,mode,hp,dynamic,hits,marks,rounds,aim,crouch,speed,grip_required," +
                 "left_gap_m,right_gap_m,left_depth_m,right_depth_m,left_ground,right_ground,left_block,right_block," +
-                Columns("root", "pelvis", "physical_pelvis", "left", "right", "wrist", "grip", "muzzle", "axis"));
+                Columns("root", "pelvis", "physical_pelvis", "left", "right", "wrist", "grip", "muzzle", "axis", "right_wrist", "right_grip") + ",rise_ik,left_gap_before_ik_m");
             events = Open("events.csv", "id,tick,kind,detail,part,damage,hp,angle_deg,flag," + Columns("point", "vector"));
             checks = Open("checks.csv", "id,passed,value");
         }
@@ -40,7 +40,7 @@ namespace Kvartal.OfficerImpactLab
         public void Input(OfficerLabStage stage)
         {
             var trial = stage.Trial;
-            Row(inputs, trial.Id, "D2", trial.Gameplay ? "B" : "A", trial.Control,
+            Row(inputs, trial.Id, stage.Active ? "D2-active" : "D2", trial.Gameplay ? "B" : "A", trial.Control,
                 trial.Walk ? "walk" : "aim", trial.Phase, stage.ActualPhase, trial.Side,
                 trial.Blocked, trial.Holdout, trial.Impulse, trial.Damage,
                 string.Join(" ", trial.HitTicks), trial.RepeatOnRise, trial.EndTick);
@@ -50,7 +50,7 @@ namespace Kvartal.OfficerImpactLab
             Row(frames, id, f.Tick, f.Mode, f.Hp, f.Dynamic, f.Hits, f.Marks, f.Rounds, f.Aim, f.Crouch, f.Speed,
                 f.GripRequired, f.LeftGap, f.RightGap, f.LeftDepth, f.RightDepth, f.LeftGround, f.RightGround,
                 f.LeftBlock, f.RightBlock, f.Root, f.Pelvis, f.PhysicalPelvis, f.LeftFoot, f.RightFoot,
-                f.Wrist, f.Grip, f.Muzzle, f.Axis);
+                f.Wrist, f.Grip, f.Muzzle, f.Axis, f.RightWrist, f.RightGrip, f.RiseIK, f.RawLeftGap);
 
         public void RecordEvents(OfficerLabStage stage)
         {
@@ -78,7 +78,7 @@ namespace Kvartal.OfficerImpactLab
             return s.IndexOfAny(new[] { ',', '"', '\r', '\n' }) < 0 ? s : "\"" + s.Replace("\"", "\"\"") + "\"";
         }
 
-        public void RigAndSettings(OfficerLabStage stage, OfficerLabView view, string source)
+        public void RigAndSettings(OfficerLabStage stage, OfficerLabView view, string source, int fps = CaptureFps, bool fullB50 = false)
         {
             var rig = stage.Actor.Rig;
             var p = rig.Profile;
@@ -118,8 +118,10 @@ namespace Kvartal.OfficerImpactLab
                 frictionCombine = stage.Floor.sharedMaterial.frictionCombine.ToString(),
                 physicsGravity = Physics.gravity,
                 pointChestLocal = OfficerTrial.LocalPoint,
-                blockSize = OfficerTrial.BlockSize,
-                captureFps = CaptureFps,
+                blockSize = stage.Block.size,
+                blockCenter = stage.Block.transform.position,
+                captureFps = fps,
+                fullB50 = fullB50,
                 captureStartTick = -OfficerTrial.PreRoll,
                 player = view.PlayerCamera,
                 side = view.SideCamera
@@ -134,11 +136,12 @@ namespace Kvartal.OfficerImpactLab
                 avatarValidity, avatarHuman, frictionCombine;
             public string[] bones, slots, clips;
             public bool[] clipHuman;
+            public bool fullB50;
             public float[] clipLengths;
             public int skinBindPoses, segmentCount, solverPosition, solverVelocity, defaultSolverPosition,
                 defaultSolverVelocity, captureFps, captureStartTick;
             public float walkStride, bodyMass, chestMass, step, floorDynamicFriction, floorStaticFriction;
-            public Vector3 pointChestLocal, blockSize, physicsGravity;
+            public Vector3 pointChestLocal, blockSize, blockCenter, physicsGravity;
             public OfficerLabView.Shot player, side;
         }
 
