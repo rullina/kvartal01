@@ -25,6 +25,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         const string ScenePath = DirectoryPath + "/NivaPilot.unity";
         const string CourtyardPath = DirectoryPath + "/CourtyardNiva.unity";
         const string ReactionPath = "Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity";
+        const string OfficerLabPath = "Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity";
         const string CourtyardReference = "Assets/Kvartal/VisualDemo/Courtyard.unity";
         const string CourtyardMaterials = "Assets/Kvartal/VisualDemo/Materials/";
         static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
@@ -63,10 +64,13 @@ namespace Kvartal.Vehicles.Pilot.Editor
             if (courtyard) PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 });
             CreateScene(SourceGlbPath(), courtyard, revision);
             string scene = courtyard ? CourtyardPath : ScenePath;
-            bool includeReaction = courtyard && Array.IndexOf(Environment.GetCommandLineArgs(), "-kvReactionBuild") >= 0;
+            var scenes = new List<string> { scene };
+            string[] args = Environment.GetCommandLineArgs();
+            if (courtyard && Array.IndexOf(args, "-kvReactionBuild") >= 0) scenes.Add(ReactionPath);
+            if (courtyard && Array.IndexOf(args, "-kvOfficerBuild") >= 0) scenes.Add(OfficerLabPath);
             var options = new BuildPlayerOptions
             {
-                scenes = includeReaction ? new[] { scene, ReactionPath } : new[] { scene },
+                scenes = scenes.ToArray(),
                 locationPathName = output,
                 target = target,
                 options = BuildOptions.StrictMode

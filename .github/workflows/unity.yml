@@ -56,6 +56,7 @@ jobs:
     outputs:
       sha: ${{ steps.source.outputs.commit }}
       reaction: ${{ steps.changed.outputs.reaction }}
+      officer: ${{ steps.changed.outputs.officer }}
       artifact: ${{ steps.package.outputs.name }}
       slug: ${{ steps.package.outputs.slug }}
       matrix: ${{ steps.plan.outputs.matrix }}
@@ -86,6 +87,9 @@ jobs:
           wc -l changed.txt
           if grep -q '^unity/Kvartal01/Assets/Kvartal/CharacterReactionDemo/' changed.txt; then
             echo 'reaction=true' >> "$GITHUB_OUTPUT"
+          fi
+          if grep -Eq '^unity/Kvartal01/Assets/Kvartal/OfficerImpactLab/|^tools/unity-demo/officer_lab_report\.py$' changed.txt; then
+            echo 'officer=true' >> "$GITHUB_OUTPUT"
           fi
       - name: План Unity
         id: plan
@@ -219,6 +223,7 @@ jobs:
           BUILD: ${{ matrix.build && (github.event_name != 'workflow_dispatch' || inputs.build) }}
           TESTS: ${{ matrix.tests }}
           REACTION: ${{ needs.plan.outputs.reaction }}
+          OFFICER: ${{ needs.plan.outputs.officer }}
         run: |
           if [ "$BUILD" = true ]; then
             if [ "$PROJECT" = unity/Kvartal01 ]; then
@@ -230,6 +235,9 @@ jobs:
                   echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
                   if [ "$REACTION" = true ]; then
                     echo 'reaction=true' >> "$GITHUB_OUTPUT"
+                  fi
+                  if [ "$OFFICER" = true ]; then
+                    echo 'officer=true' >> "$GITHUB_OUTPUT"
                   fi
                 fi
                 if [ -f tools/unity-demo/test_check_demo06_win64.py ]; then
@@ -267,7 +275,7 @@ jobs:
           targetPlatform: StandaloneWindows64
           customImage: ${{ env.IMAGE }}
           buildMethod: ${{ steps.prepare.outputs.method }}
-          customParameters: ${{ steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}{1}', needs.plan.outputs.sha, steps.prepare.outputs.reaction == 'true' && ' -kvReactionBuild' || '') || '' }}
+          customParameters: ${{ steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}{1}{2}', needs.plan.outputs.sha, steps.prepare.outputs.reaction == 'true' && ' -kvReactionBuild' || '', steps.prepare.outputs.officer == 'true' && ' -kvOfficerBuild' || '') || '' }}
           buildName: Kvartal01
           allowDirtyBuild: true
           versioning: None
@@ -299,13 +307,54 @@ jobs:
         if: steps.prepare.outputs.route_smoke == 'true' && (!inputs.gameci || inputs.m4)
         env:
           ROUTE_M4: ${{ steps.prepare.outputs.route_m4 }}
+          OFFICER: ${{ steps.prepare.outputs.officer }}
         run: |
           packages=(wine wine64 xvfb xauth libgl1-mesa-dri)
           if [ "$ROUTE_M4" = true ]; then
             packages+=(xdotool imagemagick python3-pil mesa-utils x11-xserver-utils)
+          elif [ "$OFFICER" = true ]; then
+            packages+=(mesa-utils)
           fi
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
+
+      - name: I-13 · Боец D2 в Win64 через Wine
+        if: steps.prepare.outputs.officer == 'true'
+        id: officer
+        timeout-minutes: 9
+        env:
+          SOURCE_SHA: ${{ needs.plan.outputs.sha }}
+          WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          XDG_CACHE_HOME: ${{ runner.temp }}/kvartal-wine-cache
+        run: |
+          report="$RUNNER_TEMP/kvartal-officer"
+          mkdir -p "$report" "$XDG_CACHE_HOME"
+          win_report="Z:${report//\//\\}"
+          result=0
+          timeout 420s xvfb-run -a -s '-screen 0 960x540x24' \
+            sh -c 'glxinfo -B > "$1/renderer.txt" && shift && exec "$@"' sh "$report" \
+            wine "$PROJECT/Build/Win64/Kvartal01.exe" -force-d3d11 -screen-fullscreen 0 \
+            -screen-width 640 -screen-height 360 -kvOfficerCheck "$win_report" -kvOfficerSource "$SOURCE_SHA" \
+            -logFile "$win_report\\player.log" || result=$?
+          if [ -f "$report/player.log" ]; then grep '^KV-I13' "$report/player.log" || true; fi
+          if [ "$result" -ne 0 ]; then
+            if [ -f "$report/player.log" ]; then tail -n 60 "$report/player.log"; fi
+            exit "$result"
+          fi
+          grep -F "KV-I13 COMPLETE sha=$SOURCE_SHA" "$report/player.log"
+          python3 tools/unity-demo/officer_lab_report.py "$report" --check
+
+      - name: I-13 · Замеры и кадры стенда
+        if: always() && (steps.officer.outcome == 'success' || steps.officer.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-officer-impact-lab
+          path: ${{ runner.temp }}/kvartal-officer/
+          if-no-files-found: error
+          retention-days: 7
 
       - name: М4 · два прохода Win64 через окно Wine
         if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && (!inputs.gameci || inputs.m4)

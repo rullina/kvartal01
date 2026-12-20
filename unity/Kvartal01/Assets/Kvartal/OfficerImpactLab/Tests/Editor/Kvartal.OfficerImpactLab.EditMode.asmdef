@@ -1,0 +1,6 @@
+{
+  "name": "Kvartal.OfficerImpactLab.EditMode",
+  "includePlatforms": ["Editor"],
+  "references": ["Kvartal.OfficerImpactLab", "Kvartal.DemoReactions"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
