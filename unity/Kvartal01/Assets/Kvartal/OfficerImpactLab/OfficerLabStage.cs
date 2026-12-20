@@ -33,6 +33,12 @@ namespace Kvartal.OfficerImpactLab
         readonly BulletSimulator bullets = new BulletSimulator();
         readonly UnityBulletWorld world = new UnityBulletWorld();
         readonly PhysicsMaterial surface;
+        PhysicsMaterial rifleMaterial;
+        public PhysicsMaterial RifleMaterial => rifleMaterial ??= new PhysicsMaterial("I-13 rifle")
+        {
+            dynamicFriction = .16f, staticFriction = .21f, bounciness = 0,
+            frictionCombine = PhysicsMaterialCombine.Minimum
+        };
         readonly IDisposable actorHit;
         int riseHitTick, roundIndex;
         bool observe;
@@ -364,6 +370,7 @@ namespace Kvartal.OfficerImpactLab
                 Release(room);
             }
             Release(surface);
+            if (rifleMaterial != null) Release(rifleMaterial);
         }
 
         internal static void Release(UnityEngine.Object item)

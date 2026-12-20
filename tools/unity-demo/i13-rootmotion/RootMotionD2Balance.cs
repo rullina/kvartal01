@@ -40,6 +40,8 @@ namespace I13.RootMotion
         bool hasHeld;
         readonly Vector3[] heldPositions = new Vector3[6];
         Rigidbody rifleBody;
+        BoxCollider rifleShape;
+        readonly Collider[] trunk;
         Quaternion lastWrist;
         float riseBlend = 1;
 
@@ -49,15 +51,20 @@ namespace I13.RootMotion
         {
             var forearm = Segment("Bip01 R Forearm");
             var weapon = Child(puppet.transform.parent, "Loose rifle");
-            weapon.gameObject.layer = forearm.gameObject.layer;
+            // The body excludes its own hitbox layer. Give the prop a separate
+            // collision identity without making it an AI obstacle or bullet target.
+            weapon.gameObject.layer = LayerMask.NameToLayer("Kvartal.Debris");
             weapon.SetPositionAndRotation(rig.Rifle.position, rig.Rifle.rotation);
-            var shape = weapon.gameObject.AddComponent<BoxCollider>();
+            var shape = rifleShape = weapon.gameObject.AddComponent<BoxCollider>();
             shape.size = new Vector3(.068f, .10f, .86f);
             shape.center = new Vector3(0, -.03f, .19f);
             rifleBody = weapon.gameObject.AddComponent<Rigidbody>();
             rifleBody.mass = 3.2f;
-            rifleBody.excludeLayers = forearm.excludeLayers;
-            rifleBody.includeLayers = forearm.includeLayers;
+            rifleBody.includeLayers = (1 << forearm.gameObject.layer) | (1 << stage.Floor.gameObject.layer);
+            rifleBody.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
+            // No high-friction pivot on the muzzle when the stock swings down.
+            shape.sharedMaterial = stage.RifleMaterial;
+            Physics.IgnoreCollision(shape, forearm.GetComponent<Collider>());
             rifleBody.solverIterations = 18;
             rifleBody.solverVelocityIterations = 6;
             rifleBody.maxDepenetrationVelocity = 1.5f;
@@ -209,6 +216,8 @@ namespace I13.RootMotion
             SaveClipPose();
             bodies = stage.Actor.GetComponentsInChildren<SwatSegment>()
                 .Select(segment => segment.GetComponent<Rigidbody>()).ToArray();
+            trunk = bodies.Where(rb => rb.name.Contains("Spine") || rb.name.EndsWith("Pelvis"))
+                .Select(rb => rb.GetComponent<Collider>()).ToArray();
             var parents = new Dictionary<Rigidbody, Transform>();
             var room = stage.Actor.transform.parent;
             var targetRoot = Child(Child(room, "Targets"), "D2 clip pose");
@@ -369,6 +378,14 @@ namespace I13.RootMotion
             }
             if (OfficerLab.Pairs)
             {
+                if (rifleBody != null)
+                {
+                    float depth = 0;
+                    foreach (var shape in trunk) depth = Mathf.Max(depth, Penetration(rifleShape, shape));
+                    stage.Add("pose", "rifle", point: rifleBody.position, vector: rifleBody.rotation * Vector3.forward,
+                        angle: Vector3.Angle(rig.Muzzle.forward, rifleBody.rotation * Vector3.forward));
+                    stage.Add("clearance", "rifle_trunk", vector: Vector3.up * depth);
+                }
                 var chest = rig.Bone("Bip01 Spine2");
                 stage.Add("pose", "torso", point: chest.position, vector: chest.position - pelvis.position);
                 stage.Add("pose", "arms", point: arms[2].position, vector: wrist.position - arms[2].position);
