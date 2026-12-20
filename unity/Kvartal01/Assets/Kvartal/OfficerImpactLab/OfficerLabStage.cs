@@ -28,6 +28,8 @@ namespace Kvartal.OfficerImpactLab
         int riseHitTick, roundIndex;
         bool observe;
         OfficerBalance balance;
+        readonly OfficerRiseGrip riseGrip;
+        float rawRiseGap;
         public bool Active { get; private set; }
 
         internal void Contact(string part, ContactPoint contact, bool onBlock)
@@ -52,9 +54,9 @@ namespace Kvartal.OfficerImpactLab
         {
             public int Tick, Dynamic, Hits, Marks, Rounds;
             public double Hp;
-            public float Aim, Crouch, Speed, LeftGap, RightGap, LeftDepth, RightDepth;
+            public float RawLeftGap, Aim, Crouch, Speed, LeftGap, RightGap, LeftDepth, RightDepth;
             public string Mode;
-            public bool GripRequired, LeftGround, RightGround, LeftBlock, RightBlock;
+            public bool RiseIK, GripRequired, LeftGround, RightGround, LeftBlock, RightBlock;
             public Vector3 Root, Pelvis, PhysicalPelvis, LeftFoot, RightFoot, Wrist, Grip, RightWrist, RightGrip, Muzzle, Axis;
         }
 
@@ -104,6 +106,7 @@ namespace Kvartal.OfficerImpactLab
             pelvis = Actor.Rig.Bone("Bip01 Pelvis");
             wrist = Actor.Rig.Bone("Bip01 L Hand");
             rightWrist = Actor.Rig.Bone("Bip01 R Hand");
+            riseGrip = new OfficerRiseGrip(Actor.Rig);
             actorHit = GameEvents.Subscribe<ActorHit>(hit =>
             {
                 if (observe && ReferenceEquals(hit.Actor, Actor)) Hit(hit.Info);
@@ -265,6 +268,11 @@ namespace Kvartal.OfficerImpactLab
                 balance.Dispose();
                 balance = null;
             }
+            if (Active && Actor.Body.Rising)
+            {
+                rawRiseGap = Vector3.Distance(wrist.position, Grip);
+                riseGrip.Apply();
+            }
             Physics.SyncTransforms();
             int hitsBefore = Actor.Body.HitCount;
             bool downBefore = Actor.Body.Down;
@@ -322,7 +330,9 @@ namespace Kvartal.OfficerImpactLab
                 Rounds = Actor.Replies, Aim = Trial.Gameplay ? Actor.Aim : 1, Crouch = Actor.Crouch,
                 Speed = Trial.Walk ? OfficerTrial.WalkSpeed : Actor.Speed,
                 Mode = !Actor.IsAlive ? "dead" : b.Down ? "down" : b.Rising ? "rising" : b.Staggered ? "stagger" : "animated",
-                GripRequired = balance != null || Actor.IsAlive && !b.Down && !b.Rising,
+                RiseIK = Active && b.Rising,
+                RawLeftGap = Active && b.Rising ? rawRiseGap : Vector3.Distance(wrist.position, Grip),
+                GripRequired = balance != null || Active && b.Rising || Actor.IsAlive && !b.Down && !b.Rising,
                 Root = Actor.transform.position, Pelvis = pelvis.position,
                 PhysicalPelvis = pelvisBody.transform.position,
                 LeftFoot = leftFoot.transform.TransformPoint(leftFoot.center), RightFoot = rightFoot.transform.TransformPoint(rightFoot.center),

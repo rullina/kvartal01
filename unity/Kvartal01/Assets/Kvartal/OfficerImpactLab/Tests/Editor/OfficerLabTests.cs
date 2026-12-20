@@ -87,6 +87,7 @@ namespace Kvartal.OfficerImpactLab.Tests
             stage.Reset(Trial(id));
             while (!stage.Complete) stage.Advance();
             Assert.That(stage.Last.Hits, Is.EqualTo(hits));
+            Assert.That(stage.Last.RiseIK, Is.False);
             Assert.That(stage.Actor.IsAlive, Is.EqualTo(alive));
             Assert.That(stage.Events.Count(e => e.Kind == "decision" && e.Detail == "fall"), Is.EqualTo(falls));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
@@ -155,7 +156,14 @@ namespace Kvartal.OfficerImpactLab.Tests
             while (!stage.Complete)
             {
                 var frame = stage.Advance();
-                if (frame.Mode == "rising") rising = true;
+                Assert.That(frame.RiseIK, Is.EqualTo(frame.Mode == "rising"));
+                if (frame.RiseIK)
+                {
+                    rising = true;
+                    Assert.That(frame.GripRequired, Is.True);
+                    Assert.That(Vector3.Distance(frame.Wrist, frame.Grip), Is.LessThan(.03f), $"tick {frame.Tick}");
+                    Assert.That(Vector3.Distance(frame.RightWrist, frame.RightGrip), Is.LessThan(.03f));
+                }
                 if (!rising || frame.Mode != "animated") continue;
                 Assert.That(frame.Dynamic, Is.Zero);
                 Assert.That(Vector3.Distance(frame.Wrist, frame.Grip), Is.LessThan(.03f));
