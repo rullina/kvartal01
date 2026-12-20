@@ -61,14 +61,23 @@ jobs:
           6QFmuRoq6AY8P2mETYVbVZ/cZTa0f3KQXTHRVCUVqqPQ4JDqE5+2XsO5u3oA
           -----END CERTIFICATE-----
           CERT
-          echo "$GITHUB_SHA" > build.txt
-          zip -q -r - . -x '*BackUpThisFolder*' '*BurstDebugInformation*' | openssl cms -encrypt -binary -aes-256-gcm -outform DER -out "$RUNNER_TEMP/I13.cms" "$RUNNER_TEMP/recipient.pem"
+          zip -q -r "$RUNNER_TEMP/player.zip" . -x '*BackUpThisFolder*' '*BurstDebugInformation*'
+          echo "$GITHUB_SHA" > "$RUNNER_TEMP/build.txt"
+          zip -q -j "$RUNNER_TEMP/player.zip" "$RUNNER_TEMP/build.txt"
+          openssl cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/player.zip" -outform DER -out "$RUNNER_TEMP/I13.cms" "$RUNNER_TEMP/recipient.pem"
       - uses: actions/upload-artifact@v4
         with:
           name: i13-b50-encrypted
           path: ${{ runner.temp }}/I13.cms
           retention-days: 1
           if-no-files-found: error
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - name: EditMode
         uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a
         env: *credentials
