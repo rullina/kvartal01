@@ -1,0 +1,9 @@
+Модуль #149
+Проверено файлов: 3520, Unity-проектов: 2 (tools/unity203/Unity, unity/Kvartal01)
+Ошибок: 0, предупреждений: 13
+
+Все 13 предупреждений относятся к файлам вне diff 05-E.
+PASS 16 Unity .meta files, asmdefs, three declared mixer groups and profile refs (static; not Unity import)
+Подключение #151
+Проверено файлов: 3539, Unity-проектов: 2 (tools/unity203/Unity, unity/Kvartal01)
+Ошибок: 0, предупреждений: 13

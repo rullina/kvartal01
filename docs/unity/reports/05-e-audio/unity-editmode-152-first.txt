@@ -1,0 +1,8 @@
+rullina/kvartal01 #152 | Head 0fa573c5daef0f5af942cfb7df857c26a15e6aab
+Unity CI run 50363937205; Unity job 155373216143; artifact 17257865418.
+EditMode: total=20, passed=19, failed=1, skipped=0.
+Passed Kvartal.DemoAudio.Tests.DemoAudioPresetImport.CourtyardSelectsTheLocalEditorProfileOnlyWhenPresent
+Failed Kvartal.Vehicles.Pilot.Tests.CourtyardAudioStartup.StandardPlayInstallsTheScopedPreset
+  System.InvalidOperationException : Cannot create a new scene additively with an untitled scene unsaved.
+  At EditorSceneManager.NewScene in CourtyardAudioStartup.cs:22; before any assertions.
+The local-profile result checks selection only, not native WAV import. The failed run did not verify runtime wiring or audible output.

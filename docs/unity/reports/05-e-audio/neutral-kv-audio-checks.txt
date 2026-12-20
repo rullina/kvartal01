@@ -1,0 +1,3 @@
+PASS 20 log checker fixtures (synthetic log text, no Player run).
+PASS all three Windows Player summary paths use KV-AUDIO; packing marker is unchanged.
+PASS existing grep ^KV- matches the exact new prefix (synthetic fixture).

@@ -1,0 +1,6 @@
+Offline preview | 12s stereo 44100Hz | peak = -9.00 dBFS | no clipping
+ 0.0- 3.1s | RMS -27.80 dBFS
+ 3.1- 7.0s | RMS -25.12 dBFS
+ 7.0- 9.0s | RMS -25.94 dBFS
+ 9.0-10.2s | RMS -26.42 dBFS
+10.2-12.0s | RMS -28.18 dBFS

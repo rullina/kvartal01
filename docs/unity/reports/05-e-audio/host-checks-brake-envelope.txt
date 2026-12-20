@@ -1,0 +1,10 @@
+PASS first brake attack starts one-shot at zero gain
+PASS attack increases without a gain jump
+PASS holding does not stack voices or exceed source maximum
+PASS release tapers instead of stopping immediately
+PASS released source is cleared
+PASS near-EOF tail cap smooths natural ending
+PASS holding after EOF does not replay
+PASS paused listener does not start a brake voice
+PASS fresh braking interval triggers after resume
+9 exact SampleBrake checks passed with substituted AudioSource/clock, not Unity.
