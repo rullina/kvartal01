@@ -88,7 +88,7 @@ jobs:
           if grep -q '^unity/Kvartal01/Assets/Kvartal/CharacterReactionDemo/' changed.txt; then
             echo 'reaction=true' >> "$GITHUB_OUTPUT"
           fi
-          if grep -Eq '^unity/Kvartal01/Assets/Kvartal/OfficerImpactLab/|^tools/unity-demo/officer_lab_report\.py$' changed.txt; then
+          if grep -Eq '^unity/Kvartal01/Assets/Kvartal/OfficerImpactLab/|^tools/unity-demo/(officer_lab_report|check_officer_entry)\.py$' changed.txt; then
             echo 'officer=true' >> "$GITHUB_OUTPUT"
           fi
       - name: План Unity
@@ -275,7 +275,7 @@ jobs:
           targetPlatform: StandaloneWindows64
           customImage: ${{ env.IMAGE }}
           buildMethod: ${{ steps.prepare.outputs.method }}
-          customParameters: ${{ steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}{1}{2}', needs.plan.outputs.sha, steps.prepare.outputs.reaction == 'true' && ' -kvReactionBuild' || '', steps.prepare.outputs.officer == 'true' && ' -kvOfficerBuild' || '') || '' }}
+          customParameters: ${{ steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}{1}', needs.plan.outputs.sha, steps.prepare.outputs.reaction == 'true' && ' -kvReactionBuild' || '') || '' }}
           buildName: Kvartal01
           allowDirtyBuild: true
           versioning: None
@@ -313,7 +313,7 @@ jobs:
           if [ "$ROUTE_M4" = true ]; then
             packages+=(xdotool imagemagick python3-pil mesa-utils x11-xserver-utils)
           elif [ "$OFFICER" = true ]; then
-            packages+=(mesa-utils)
+            packages+=(mesa-utils xdotool imagemagick)
           fi
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
@@ -346,6 +346,9 @@ jobs:
           fi
           grep -F "KV-I13 COMPLETE sha=$SOURCE_SHA" "$report/player.log"
           python3 tools/unity-demo/officer_lab_report.py "$report" --check
+          timeout 110s xvfb-run -a -s '-screen 0 1024x768x24' \
+            python3 -B tools/unity-demo/check_officer_entry.py \
+            "$PROJECT/Build/Win64/Kvartal01.exe" "$report/entry"
 
       - name: I-13 · Замеры и кадры стенда
         if: always() && (steps.officer.outcome == 'success' || steps.officer.outcome == 'failure')
