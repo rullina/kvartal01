@@ -28,7 +28,7 @@ namespace Kvartal.DemoVehicle.Tests
 #if ENABLE_INPUT_SYSTEM
             Keyboard previousKeyboard = Keyboard.current;
             Mouse previousMouse = Mouse.current;
-            Pointer previousPointer = Pointer.current;
+            UnityEngine.InputSystem.Pointer previousPointer = UnityEngine.InputSystem.Pointer.current;
             Keyboard keyboard = null;
             Mouse mouse = null;
             const float expectedYawAfterLook = .9f;
