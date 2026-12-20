@@ -134,6 +134,7 @@ namespace Kvartal.OfficerImpactLab.Tests
                 var next = stage.Advance();
                 Assert.That(Vector3.Angle(previous.Axis, next.Axis), Is.LessThan(5f));
                 Assert.That(Vector3.Distance(next.Wrist, next.Grip), Is.LessThan(.03f));
+                Assert.That(Vector3.Distance(next.RightWrist, next.RightGrip), Is.LessThan(.03f));
                 Assert.That(Vector3.Distance(previous.Pelvis, next.Pelvis), Is.LessThan(.04f));
                 Assert.That(next.Rounds, Is.EqualTo(first.Rounds));
                 previous = next;
@@ -142,6 +143,28 @@ namespace Kvartal.OfficerImpactLab.Tests
             AtImpact("B50");
             Assert.That(Vector3.Angle(stage.Advance().Axis, passiveNext.Axis), Is.LessThan(1f));
             Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
+        }
+
+        [TestCase(false, 0f)]
+        [TestCase(true, 0f)]
+        [TestCase(true, -.45f)]
+        public void ActiveB50ReturnsBothHandsAndReleasesTheRifleBody(bool blocked, float offset)
+        {
+            stage.Reset(blocked ? OfficerTrial.Obstacle : Trial("B50"), true, offset);
+            bool rising = false;
+            while (!stage.Complete)
+            {
+                var frame = stage.Advance();
+                if (frame.Mode == "rising") rising = true;
+                if (!rising || frame.Mode != "animated") continue;
+                Assert.That(frame.Dynamic, Is.Zero);
+                Assert.That(Vector3.Distance(frame.Wrist, frame.Grip), Is.LessThan(.03f));
+                Assert.That(Vector3.Distance(frame.RightWrist, frame.RightGrip), Is.LessThan(.03f));
+            }
+            Assert.That(rising, Is.True);
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
+            Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
         }
 
         [Test]

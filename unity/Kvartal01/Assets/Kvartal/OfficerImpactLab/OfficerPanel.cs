@@ -6,15 +6,21 @@ namespace Kvartal.OfficerImpactLab
 {
     internal sealed class OfficerPanel
     {
+        public enum Action
+        {
+            Stock, Balance, Block, View, Guides, Previous, Next, Run, Reset,
+            OpenImpulse, BlockImpulse, Control, Slow, Pause, Step
+        }
+
         readonly RectTransform root;
         readonly Font font;
-        readonly Image[] backgrounds = new Image[9];
+        readonly Image[] backgrounds = new Image[Enum.GetValues(typeof(Action)).Length];
         int nextButton;
-        readonly Text[] buttons = new Text[9];
+        readonly Text[] buttons = new Text[Enum.GetValues(typeof(Action)).Length];
         readonly Text title, values, help;
         readonly Color normal = new Color(.14f, .19f, .25f);
         readonly Color selected = new Color(.035f, .39f, .42f);
-        public float Height => 148 * root.GetComponent<Canvas>().scaleFactor / Screen.height;
+        public float Height => 186 * root.GetComponent<Canvas>().scaleFactor / Screen.height;
 
         public OfficerPanel(Transform parent)
         {
@@ -35,18 +41,24 @@ namespace Kvartal.OfficerImpactLab
             scaler.referenceResolution = new Vector2(960, 600);
             scaler.matchWidthOrHeight = .5f;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
-            var bg = Box("Panel", root, 0, 0, 0, 148);
+            var bg = Box("Panel", root, 0, 0, 0, 186);
             bg.anchorMax = Vector2.right;
             bg.gameObject.AddComponent<Image>().color = new Color(.064f,.09f,.125f);
-            buttons[0] = Button("1   D2", .012f, .14f, 104);
-            buttons[1] = Button("2   D2 / Баланс", .16f, .21f, 104);
-            buttons[2] = Button("B", .38f, .28f, 104);
-            buttons[3] = Button("C", .67f, .17f, 104);
-            buttons[4] = Button("Метки", .85f, .137f, 104);
+            buttons[0] = Button("1   D2", .012f, .14f, 142);
+            buttons[1] = Button("2   D2 / Баланс", .16f, .21f, 142);
+            buttons[2] = Button("B", .38f, .28f, 142);
+            buttons[3] = Button("C", .67f, .17f, 142);
+            buttons[4] = Button("Метки", .85f, .137f, 142);
             buttons[5] = Button("<", .012f, .045f, 64);
             buttons[6] = Button(">", .575f, .045f, 64);
             buttons[7] = Button("Пуск / R", .63f, .19f, 64);
             buttons[8] = Button("Сброс", .83f, .157f, 64);
+            buttons[9] = Button("Импульс", .012f, .14f, 103);
+            buttons[10] = Button("Импульс с тумбой", .16f, .21f, 103);
+            buttons[11] = Button("Контроль", .38f, .16f, 103);
+            buttons[12] = Button("T   1x", .55f, .11f, 103);
+            buttons[13] = Button("P   Пауза", .67f, .17f, 103);
+            buttons[14] = Button(".   Шаг", .85f, .137f, 103);
             title = Label("Дубль", .07f, .49f, 64);
             values = Label("Кадр", .012f, .97f, 32);
             help = Label("Клавиши", .012f, .97f, 3);
@@ -88,28 +100,33 @@ namespace Kvartal.OfficerImpactLab
             return text;
         }
 
-        public int ButtonAt(Vector2 position)
+        public Action ButtonAt(Vector2 position)
         {
             for (int i = 0; i < buttons.Length; ++i)
                 if (RectTransformUtility.RectangleContainsScreenPoint(buttons[i].rectTransform, position))
-                    return i;
-            return -1;
+                    return (Action)i;
+            return (Action)(-1);
         }
 
         public void Draw(int variant, bool blocked, float offset, bool player, bool guides,
-            OfficerTrial trial, OfficerLabStage.Frame f, string path)
+            OfficerTrial trial, OfficerLabStage.Frame f, string path, string state, bool slow, bool paused)
         {
             for (int i = 0; i < 5; ++i)
             {
-                bool active = i == variant || i == 2 && blocked || i == 3 && player || i == 4 && guides;
+                bool active = i == variant && trial.Id.StartsWith("B50", StringComparison.Ordinal) || i == 2 && blocked || i == 3 && player || i == 4 && guides;
                 backgrounds[i].color = active ? selected : normal;
             }
             buttons[2].text = blocked ? $"B   Тумба {offset:+0.00;-0.00;0.00} м" : "B   Свободно";
             buttons[3].text = player ? "C   От игрока" : "C   Сбоку";
+            buttons[12].text = slow ? "T   0,25x" : "T   1x";
+            buttons[13].text = paused ? "P   Продолжить" : "P   Пауза";
+            backgrounds[12].color = slow ? selected : normal;
+            backgrounds[13].color = paused ? selected : normal;
             title.text = trial.Id + "   " + trial.Label.Replace("·", "/");
             float pitch = Mathf.Asin(Mathf.Clamp(f.Axis.y, -1, 1)) * Mathf.Rad2Deg;
-            values.text = $"Тик {f.Tick}     HP {f.Hp:0.#}     Левая кисть {Vector3.Distance(f.Wrist, f.Grip)*100:0.00} см     Ствол {pitch:0.0} град.     Таз {f.Pelvis.y:0.00} м";
-            help.text = path.Length == 0 ? "Пробел: пуск     1 / 2: B50     B: тумба     Q / E: сдвиг     Стрелки: дубли D2     Backspace: сброс" : path;
+            values.text = $"{state}     Тик {f.Tick}     HP {f.Hp:0.#}     Хват Л {Vector3.Distance(f.Wrist, f.Grip)*100:0.0} см" +
+                $"   П {Vector3.Distance(f.RightWrist, f.RightGrip)*100:0.0} см     Ствол {pitch:0.0} град.     Таз {f.Pelvis.y:0.00} м";
+            help.text = path.Length == 0 ? "Пробел   Пуск      1 / 2   B50      B   Тумба      Q / E   Сдвиг      Стрелки   Дубли D2      Backspace   Сброс" : path;
         }
     }
 }

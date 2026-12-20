@@ -18,7 +18,7 @@ namespace Kvartal.OfficerImpactLab
 
         readonly GameObject room;
         readonly BoxCollider floor, block, leftFoot, rightFoot, chest, pelvisBody;
-        readonly Transform start, cover, observer, pelvis, wrist;
+        readonly Transform start, cover, observer, pelvis, wrist, rightWrist;
         readonly Rigidbody[] parts;
         readonly OfficerFootContact leftContact, rightContact;
         readonly BulletSimulator bullets = new BulletSimulator();
@@ -55,7 +55,7 @@ namespace Kvartal.OfficerImpactLab
             public float Aim, Crouch, Speed, LeftGap, RightGap, LeftDepth, RightDepth;
             public string Mode;
             public bool GripRequired, LeftGround, RightGround, LeftBlock, RightBlock;
-            public Vector3 Root, Pelvis, PhysicalPelvis, LeftFoot, RightFoot, Wrist, Grip, Muzzle, Axis;
+            public Vector3 Root, Pelvis, PhysicalPelvis, LeftFoot, RightFoot, Wrist, Grip, RightWrist, RightGrip, Muzzle, Axis;
         }
 
         public struct Entry
@@ -103,6 +103,7 @@ namespace Kvartal.OfficerImpactLab
             rightContact = Listen(rightFoot);
             pelvis = Actor.Rig.Bone("Bip01 Pelvis");
             wrist = Actor.Rig.Bone("Bip01 L Hand");
+            rightWrist = Actor.Rig.Bone("Bip01 R Hand");
             actorHit = GameEvents.Subscribe<ActorHit>(hit =>
             {
                 if (observe && ReferenceEquals(hit.Actor, Actor)) Hit(hit.Info);
@@ -329,7 +330,9 @@ namespace Kvartal.OfficerImpactLab
                 LeftDepth = Depth(leftFoot, block), RightDepth = Depth(rightFoot, block),
                 LeftGround = leftContact.FloorContact, RightGround = rightContact.FloorContact,
                 LeftBlock = leftContact.BlockContact, RightBlock = rightContact.BlockContact,
-                Wrist = wrist.position, Grip = Grip, Muzzle = Actor.Rig.Muzzle.position, Axis = Actor.Rig.Muzzle.forward
+                Wrist = wrist.position, Grip = Grip, RightWrist = rightWrist.position,
+                RightGrip = Actor.Rig.Rifle.TransformPoint(Actor.Rig.Profile.rightWrist),
+                Muzzle = Actor.Rig.Muzzle.position, Axis = Actor.Rig.Muzzle.forward
             };
         }
 
