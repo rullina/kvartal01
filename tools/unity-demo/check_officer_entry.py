@@ -32,6 +32,16 @@ def read_log(path):
         return ""
 
 
+def check_panel(path):
+    # At the requested 960x540, this crop spans the status line beneath the
+    # buttons. The previous frame with a blank font has no bright pixels here.
+    ink = subprocess.check_output(
+        ["convert", str(path), "-crop", "480x30+10+476", "+repage", "-colorspace", "gray",
+         "-threshold", "55%", "-format", "%[fx:mean]", "info:"], text=True, timeout=10,
+    )
+    require(float(ink) >= .01, "I-13 status text is missing from the rendered panel.")
+
+
 @contextmanager
 def window(player, output, *game_args):
     output.mkdir(parents=True, exist_ok=True)
@@ -87,14 +97,16 @@ def check(player, output):
         down = wait_record("state trial=B50 mode=down hits=1", start + 1)
         time.sleep(.5)
         desktop.frame(output / "i13-first-fall.png")
+        check_panel(output / "i13-first-fall.png")
         rise = wait_record("state trial=B50 mode=rising hits=1", down + 1)
         recovered = wait_record("state trial=B50 mode=animated hits=1", rise + 1)
         end = wait_record("complete trial=B50 mode=animated hits=1", recovered + 1)
         replay = key_until("space", "start=input trial=B50", end + 1)
         replay_down = wait_record("state trial=B50 mode=down hits=1", replay + 1)
         key_until("BackSpace", "reset trial=B50 mode=animated hits=0", replay_down + 1)
+        time.sleep(.2)
         desktop.frame(output / "i13-reset.png")
-        require("Unable to load font face" not in read_log(log), "I-13 panel font failed to load.")
+        check_panel(output / "i13-reset.png")
         print("KV-I13 ENTRY PASS auto-hit, fall, rise, keyboard replay, keyboard reset", flush=True)
 
     with window(player, output / "courtyard") as (process, _, log):

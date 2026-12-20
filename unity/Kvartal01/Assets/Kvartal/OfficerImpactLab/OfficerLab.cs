@@ -18,7 +18,6 @@ namespace Kvartal.OfficerImpactLab
         const string BatchFlag = "-kvOfficerCheck";
         const string Demonstration = "B50";
         const float DemonstrationDelay = .9f;
-        static readonly string[] Variants = { "D2", "Active Ragdoll Creator", "PuppetMaster + Final IK" };
         static readonly WaitForEndOfFrame Rendered = new WaitForEndOfFrame();
 
         OfficerLabStage stage;
@@ -30,7 +29,7 @@ namespace Kvartal.OfficerImpactLab
         float priorTimeScale, priorStep;
         int priorVsync, priorFrameRate;
         bool priorBackground, configured, batch, capturing, running, playerView, guides = true;
-        int selectedCase, selectedVariant;
+        int selectedCase;
         float accumulator, demonstrationWait = -1;
         string manualOutput = "";
 
@@ -316,7 +315,6 @@ namespace Kvartal.OfficerImpactLab
 
         void RunManual(bool automatic = false)
         {
-            if (selectedVariant != 0) return;
             ResetManual();
             if (!automatic) OpenManualRecording();
             running = true;
@@ -363,7 +361,6 @@ namespace Kvartal.OfficerImpactLab
 
         string ManualState()
         {
-            if (selectedVariant != 0) return "В этой сборке доступен штатный D2";
             if (demonstrationWait >= 0) return "Сейчас покажем попадание и подъём бойца";
             if (!running && stage.Complete) return "Дубль завершён";
             if (!running) return "Готов. Нажмите пробел";
@@ -382,37 +379,20 @@ namespace Kvartal.OfficerImpactLab
         void OnGUI()
         {
             if (batch || stage?.Trial == null) return;
-            var previousSkin = GUI.skin;
             if (panelSkin == null)
             {
-                panelSkin = Instantiate(previousSkin);
+                panelSkin = Instantiate(GUI.skin);
                 panelSkin.font = Resources.Load<Font>("KvartalPauseFont");
             }
 
             GUI.skin = panelSkin;
-            try
-            {
-                DrawManualPanel();
-            }
-            finally
-            {
-                GUI.skin = previousSkin;
-            }
-        }
-
-        void DrawManualPanel()
-        {
             GUILayout.BeginArea(new Rect(8, Screen.height - PanelHeight + 4, Screen.width - 16, PanelHeight - 8), GUI.skin.box);
             GUILayout.BeginHorizontal();
-            int variant = GUILayout.Toolbar(selectedVariant, Variants, GUILayout.MaxWidth(420));
-            if (GUILayout.Button(playerView ? "Сбоку (C)" : "От игрока (C)")) CameraManual();
+            GUILayout.Label("D2", GUILayout.Width(36));
+            if (GUILayout.Button(playerView ? "Сбоку (C)" : "От игрока (C)", GUILayout.Width(160))) CameraManual();
             guides = GUILayout.Toggle(guides, "Метки замеров");
+            GUILayout.FlexibleSpace();
             GUILayout.EndHorizontal();
-            if (variant != selectedVariant)
-            {
-                selectedVariant = variant;
-                ResetManual();
-            }
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("Игровое попадание")) SelectCase(Demonstration);
             if (GUILayout.Button("Импульс без тумбы")) SelectCase("A01-open");
@@ -423,9 +403,7 @@ namespace Kvartal.OfficerImpactLab
             if (GUILayout.Button("<", GUILayout.Width(34))) Select(-1);
             GUILayout.Label(stage.Trial.Label.Replace(" · ", " - ").Replace("Н·с", "Н*с"));
             if (GUILayout.Button(">", GUILayout.Width(34))) Select(1);
-            GUI.enabled = selectedVariant == 0;
             if (GUILayout.Button("Запуск / повтор (Пробел)")) RunManual();
-            GUI.enabled = true;
             if (GUILayout.Button("Сброс (Backspace)")) ResetManual();
             GUILayout.EndHorizontal();
             var f = stage.Last;
