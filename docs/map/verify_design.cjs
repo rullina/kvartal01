@@ -450,6 +450,27 @@ async function checkLive(browser,errors){
   await page.locator("#live-more").click();
   assert.match(await reportSection.innerText(),/Результат передан · Маршрут проверен/);
   assert.doesNotMatch(await row("hz-m4").innerText(),/Жабка/);
+  await page.locator("#live-dismiss").click();
+  // Передача меняет имя, даже если оба чата работают под одним логином GitHub.
+  post(360,"ВЗЯЛ","Серёга 2");
+  post(360,"СНЯЛ","Серёга 2","Передача: да");
+  post(360,"ВЗЯЛ","Серёга 2");
+  post(360,"ВЗЯЛ","СЕРЕГА   2");
+  post(361,"ВЗЯЛ","Серёга 2");
+  post(361,"СНЯЛ","Серёга 2");
+  post(361,"ВЗЯЛ","Серёга 2");
+  await refresh();
+  const transferred=page.locator("#live-job-issue-360");
+  assert.equal(await transferred.count(),0);
+  assert.match(await page.locator("#live-job-issue-361").innerText(),/Серёга 2/);
+  await page.locator("#live-more").click();
+  assert.match(await dialog.innerText(),/для передачи нужен другой чат с другим именем/);
+  await page.locator("#live-dismiss").click();
+  post(360,"ВЗЯЛ","Жабка","Задача: Второй запуск");
+  post(360,"ДЕЛАЮ","Серёга 2","Сейчас: Старый чат");
+  await refresh();
+  assert.match(await transferred.innerText(),/Жабка · Второй запуск/);
+  assert.doesNotMatch(await transferred.innerText(),/Старый чат/);
   assert(requests.every(([method])=>method==="GET"));
   assert.deepEqual(errors,[]);
   console.log("Live: automatic refresh, claims, conflicts, PR/CI, acceptance, offline recovery verified.");

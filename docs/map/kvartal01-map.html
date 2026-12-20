@@ -2994,7 +2994,7 @@ function journalEvent(body){
  const fields=new Map();
  for(const line of lines){
   if(!line.trim())continue;
-  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR):[ \t]*(.*)$/u.exec(line.trim());
+  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|Передача|PR):[ \t]*(.*)$/u.exec(line.trim());
   if(!pair||fields.has(pair[1]))return;
   fields.set(pair[1],pair[2].trim());
  }
@@ -3006,6 +3006,8 @@ function journalEvent(body){
   [,chat,num,note]=old;
  }
  if(!chat||chat.length>64||/^(имя|имя исполнителя|имя чата|имя агента|name|<.*>)$/iu.test(chat))return;
+ const transfer=fields.has('Передача');
+ if(transfer&&(action!=='СНЯЛ'||fields.get('Передача')!=='да'))return;
  const request=fields.get('От вас');
  if(fields.has('От вас')&&(!request||request.length>240||!['ЖДУ','ГОТОВО'].includes(action)))return;
  if(!note&&(action==='ЖДУ'&&!request||action==='ДЕЛАЮ'||action==='БЛОКЕР'&&!legacy))return;
@@ -3014,7 +3016,7 @@ function journalEvent(body){
  if(note?.length>240||title?.length>256)return;
  const node=searchKey(fields.get('Узел')||'').replace(/^m([0-4])$/,'hz-m$1');
  const ownerAction=request||(action==='ЖДУ'?note:'');
- return {key,issue,node,chat,action,note,title,ownerAction,model:['Sol','Astra'].includes(model)?model:null,
+ return {key,issue,node,chat,action,note,title,ownerAction,transfer,model:['Sol','Astra'].includes(model)?model:null,
   num:num?Number(num.replace(/^#/,'')):null};
 }
 const waitingForOwner=job=>!!job.ownerAction;
@@ -3028,7 +3030,8 @@ function orderedJobs(){
 }
 // Текст комментариев никогда не исполняется. Допускаются только команды от участников проекта.
 function replayJournal(entries){
- const jobs=Object.create(null),issues=[];
+ const jobs=Object.create(null),issues=[],transfers=new Map();
+ const nameKey=s=>s.normalize('NFKC').trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/gu,' ');
  for(const c of entries){
   if(!['OWNER','COLLABORATOR','MEMBER'].includes(c.author_association)||c.user?.type!=='User')continue;
   const event=journalEvent(c.body);
@@ -3045,6 +3048,11 @@ function replayJournal(entries){
   const item=jobs[id],owner=c.author_association==='OWNER';
   if(!devIndex.has(id)&&id!=='atlas'&&!byPR&&!issue&&!/^work-[a-z0-9][a-z0-9-]{0,63}$/.test(key))continue;
   const warn=reason=>issues.push({reason:liveTitle(id)+' · '+chat+' · '+reason,comment:c.id});
+  // Один Issue может быть показан то по коду, то по узлу. Идентификатор задачи сохраняется.
+  const task=issue?'issue-'+issue:id;
+  if(action==='ВЗЯЛ'&&transfers.get(task)===nameKey(chat)){
+   warn('для передачи нужен другой чат с другим именем');continue;
+  }
   if(action==='ВЗЯЛ'&&item&&(item.chat!==chat||item.user!==c.user.login||item.status==='Принято'||item.issue!==issue)){
    warn('уже занято или принято · '+item.chat);continue;
   }
@@ -3054,7 +3062,11 @@ function replayJournal(entries){
    if(item.status==='Принято'&&Object.keys(jobs).some(other=>dependsOn(other,id))){
     warn('есть зависимая работа');continue;
    }
-   if(item.status!=='Принято'||owner)delete jobs[id];
+   if(event.transfer&&item.status==='Принято'){warn('работа уже принята');continue;}
+   if(item.status!=='Принято'||owner){
+    if(event.transfer)transfers.set(task,nameKey(item.chat));
+    delete jobs[id];
+   }
    continue;
   }
   if(item?.status==='Принято')continue;
@@ -3072,6 +3084,7 @@ function replayJournal(entries){
    warn('приёмка не подтверждена');continue;
   }
   // Ссылка на PR и состояние задачи независимы. Привязка не снимает ожидание.
+  if(action==='ВЗЯЛ')transfers.delete(task);
   const bind=action==='PR';
   jobs[id]={chat,user:item?.user||c.user.login,status:bind?item.status:liveStates[action],analysis,
    issue,title:item?.title||title,model:item?.model||model,
