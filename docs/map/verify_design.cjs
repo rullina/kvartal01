@@ -386,6 +386,7 @@ async function checkLive(browser,errors){
   await row("hz-m4").click();assert.equal(await detail.locator(".dev-copy").count(),0);
   failing=false;await refresh();
   assert.equal(await detail.locator(".dev-copy").count(),1);
+  await page.locator("#dev-close").click();
   // Заявка по ссылке на Issue видна до открытия PR. Имя задаёт только владелец.
   const post=(n,event,name,fields="")=>add("АТЛАС issue-"+n+" "+event+"\nИмя исполнителя: "+name+"\n"+fields);
   add("АТЛАС issue-399 ВЗЯЛ\nЗадача: Пустая");
@@ -513,7 +514,12 @@ async function checkDevelopment(browser,errors){
   await shot("atlas-development");
   const transform=()=>list.evaluate(el=>el.style.transform);
   const fitted=await transform();
+  assert.equal(await task("hz-m2").locator("strong").evaluate(el=>getComputedStyle(el).fontSize),"20px");
   await page.mouse.move(150,245);
+  await page.mouse.down();
+  await page.mouse.move(151,246);
+  await page.mouse.up();
+  assert.equal(await transform(),fitted,"a click with minor pointer motion leaves the camera still");
   await page.mouse.wheel(0,-120);
   await page.waitForFunction(t=>document.querySelector("#dev-blocks").style.transform!==t,fitted);
   const zoomed=await transform();
@@ -523,12 +529,25 @@ async function checkDevelopment(browser,errors){
   const moved=await transform();
   assert.notEqual(moved,zoomed,"drag the development map");
   await task("hz-m2").click();
+  assert.equal(await transform(),moved,"opening a task leaves the camera still");
+  await related("hz-m4").click();
+  assert.equal(await transform(),moved,"following a task link leaves the camera still");
+  await page.goBack();
+  await checkFocus(related("hz-m4"));
+  assert.equal(await transform(),moved,"going back to a task leaves the camera still");
   await page.goBack();
   await checkFocus(task("hz-m2"));
   assert.equal(await transform(),moved,"Back restores custom zoom and position");
+  await nav.getByRole("link",{name:"Атлас",exact:true}).click();
+  await nav.getByRole("link",{name:"План разработки"}).click();
+  await dev.waitFor();
+  await nextFrame(page);
+  assert.equal(await transform(),moved,"switching back to the plan preserves its camera");
   await dev.locator("#dev-current").click();
+  const current=await transform();
   await dev.locator('#dev-start').selectOption('ready');
-  assert(await task("demo-e").isVisible(),"reviewed work outside milestones");
+  assert.equal(await transform(),current,"changing filters leaves the camera still");
+  assert(await task("demo-e").evaluate(a=>!a.parentNode.classList.contains("faded")),"reviewed work outside milestones");
   assert(await task("hz-m4").evaluate(a=>a.parentNode.classList.contains("faded")));
   await dev.locator("#dev-current").click();
   await pick("hz-m2").click();
@@ -553,10 +572,11 @@ async function checkDevelopment(browser,errors){
   assert.match(await verdict.innerText(),/Сначала М2.*затем М4/s);
   assert.equal(await verdict.locator(".dev-copy").count(),0);
   await clear();
-  await search.fill("#140");await pick("steps-140").click();
-  await search.fill("#141");await pick("checkpoint-141").click();
+  await search.fill("#140");await search.press("Enter");await pick("steps-140").click();
+  await search.fill("#141");await search.press("Enter");await pick("checkpoint-141").click();
   assert.match(await verdict.innerText(),/передано.*unity-board.html.*status.md/s);
   await clear();await search.fill("#115");
+  await search.press("Enter");
   await task("props-115").click();
   assert.match(await detail.innerText(),/CI прошёл.*согласие/s);
   assert.equal(await detail.locator(".dev-copy").count(),0);
@@ -565,6 +585,8 @@ async function checkDevelopment(browser,errors){
   await checkFocus(task("props-115"));
   await search.clear();
   await dev.locator("#dev-status").selectOption("after");
+  await search.fill("w-imp");
+  await search.press("Enter");
   await task("w-imp").click();
   await dev.locator("#dev-owner").selectOption("Gemini 1");
   await detail.getByRole("button",{name:"Поручить разбор"}).click();
@@ -573,6 +595,8 @@ async function checkDevelopment(browser,errors){
   assert.equal(await detail.getByRole("button",{name:"Принять результат"}).count(),0);
   await detail.locator(".dev-add").click();
   await dev.locator("#dev-status").selectOption("");
+  await search.clear();
+  await dev.locator("#dev-current").click();
   await pick("hz-m3").click();
   assert.match(await verdict.innerText(),/Недостаточно данных.*не разобраны/s);
   assert.equal(await verdict.locator(".dev-copy").count(),0);
@@ -602,6 +626,7 @@ async function checkDevelopment(browser,errors){
   const before=await top();
   await task("s-player").click();
   await related("steps-140").click();
+  assert.equal(await top(),before,"opening a task outside the visible area leaves the camera still");
   await dev.locator("#dev-back").click();
   await related("steps-140").waitFor();
   await dev.locator("#dev-close").click();
