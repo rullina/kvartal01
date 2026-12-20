@@ -130,9 +130,11 @@ namespace Kvartal.Duel
                     Shape("Шов", lane, Black, new Vector3(j, 1.4f, 4.82f), new Vector3(.025f, 3, .2f));
                 Shape("Стойка", lane, Black, new Vector3(3, .71f, 3), new Vector3(.18f, 1.45f, .18f));
                 for (int j = 1; j <= 3; j++)
+                {
                     var rope = Shape("Канат", lane, j == 3 ? White : Black, new Vector3(0, j * .38f, 3),
                         new Vector3(6, .032f, .032f));
                     if (i == 1) rope.gameObject.layer = 31;
+                }
                 Shape("Край мата", lane, line, new Vector3(0, .001f, 2.68f), new Vector3(5.4f, .003f, .062f));
                 Shape("Угол", lane, i == 0 || i == 3 ? Red : Blue,
                     new Vector3(2.88f, .84f, 2.88f), new Vector3(.25f, 1.18f, .25f));
