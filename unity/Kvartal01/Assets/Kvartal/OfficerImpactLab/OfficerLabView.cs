@@ -170,6 +170,7 @@ namespace Kvartal.OfficerImpactLab
         {
             RenderSettings.ambientMode = priorAmbientMode;
             RenderSettings.ambientLight = priorAmbient;
+            content.SetActive(false);
             OfficerLabStage.Release(content);
             foreach (var material in materials) OfficerLabStage.Release(material);
         }

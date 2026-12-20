@@ -8,6 +8,15 @@ using UnityEngine;
 
 namespace Kvartal.OfficerImpactLab
 {
+    public interface IOfficerLabMotion
+    {
+        float GripBeforeIkCm { get; }
+        float GripAfterIkCm { get; }
+        void RestoreClipPose();
+        void BeforePhysics();
+        void AfterPhysics();
+    }
+
     public sealed class OfficerLabStage : IDisposable
     {
         const float GoalHeight = 1.62f;
@@ -28,6 +37,7 @@ namespace Kvartal.OfficerImpactLab
         int riseHitTick, roundIndex;
         bool observe;
         string lastMode;
+        IOfficerLabMotion motion;
 
         public SwatActor Actor { get; }
         public OfficerTrial Trial { get; private set; }
@@ -45,6 +55,7 @@ namespace Kvartal.OfficerImpactLab
             public int Tick, Dynamic, Hits, Marks, Rounds;
             public double Hp;
             public float Aim, Crouch, Speed, LeftGap, RightGap, LeftDepth, RightDepth;
+            public float GripBeforeIkCm, GripAfterIkCm;
             public string Mode;
             public bool GripRequired, LeftGround, RightGround, LeftBlock, RightBlock;
             public Vector3 Root, Pelvis, PhysicalPelvis, LeftFoot, RightFoot, Wrist, Grip, Muzzle, Axis;
@@ -101,6 +112,13 @@ namespace Kvartal.OfficerImpactLab
 
         public BoxCollider Floor => floor;
         public BoxCollider Block => block;
+
+        public void UseMotion(IOfficerLabMotion candidate)
+        {
+            motion = candidate ?? throw new ArgumentNullException(nameof(candidate));
+            Actor.Body.ExternalMotion = true;
+            Last = Read();
+        }
 
         BoxCollider BodyBox(string name) =>
             parts.Single(rb => rb.name == "D2 " + name).GetComponent<BoxCollider>();
@@ -187,6 +205,7 @@ namespace Kvartal.OfficerImpactLab
         public Frame Advance()
         {
             if (Complete) throw new InvalidOperationException("Дубль завершён.");
+            motion?.RestoreClipPose();
             leftContact.Clear();
             rightContact.Clear();
             Physics.SyncTransforms();
@@ -196,7 +215,7 @@ namespace Kvartal.OfficerImpactLab
                 if (Tick == 0) RunBalanceInput();
                 PoseStep();
                 Physics.SyncTransforms();
-                Physics.Simulate(OfficerTrial.Step);
+                Simulate();
             }
 
             Last = Read();
@@ -219,7 +238,13 @@ namespace Kvartal.OfficerImpactLab
             else
             {
                 // Unity ignores forces on kinematic bodies. Leave D2 in its authored mode.
-                if (!rb.isKinematic) rb.AddForceAtPosition(Trial.ImpulseVector, point, ForceMode.Impulse);
+                if (!rb.isKinematic)
+                {
+                    Vector3 before = rb.GetAccumulatedForce(OfficerTrial.Step);
+                    rb.AddForceAtPosition(Trial.ImpulseVector, point, ForceMode.Impulse);
+                    Vector3 applied = (rb.GetAccumulatedForce(OfficerTrial.Step) - before) * OfficerTrial.Step;
+                    Add("impulse", "balance", "chest", point: point, vector: applied);
+                }
                 Add("input", rb.isKinematic ? "ignored_kinematic" : "applied", "chest",
                     point: point, vector: Trial.ImpulseVector, flag: clear);
             }
@@ -259,7 +284,14 @@ namespace Kvartal.OfficerImpactLab
                         point: rb.worldCenterOfMass, vector: impulse);
                 }
             }
+            Simulate();
+        }
+
+        void Simulate()
+        {
+            motion?.BeforePhysics();
             Physics.Simulate(OfficerTrial.Step);
+            motion?.AfterPhysics();
         }
 
         void Hit(BulletHitInfo hit) => Add("hit", hit.Zone,
@@ -303,7 +335,9 @@ namespace Kvartal.OfficerImpactLab
                 LeftDepth = Depth(leftFoot, block), RightDepth = Depth(rightFoot, block),
                 LeftGround = leftContact.FloorContact, RightGround = rightContact.FloorContact,
                 LeftBlock = leftContact.BlockContact, RightBlock = rightContact.BlockContact,
-                Wrist = wrist.position, Grip = Grip, Muzzle = Actor.Rig.Muzzle.position, Axis = Actor.Rig.Muzzle.forward
+                Wrist = wrist.position, Grip = Grip, Muzzle = Actor.Rig.Muzzle.position, Axis = Actor.Rig.Muzzle.forward,
+                GripBeforeIkCm = motion?.GripBeforeIkCm ?? Vector3.Distance(wrist.position, Grip) * 100,
+                GripAfterIkCm = motion?.GripAfterIkCm ?? Vector3.Distance(wrist.position, Grip) * 100
             };
         }
 

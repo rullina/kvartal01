@@ -12,9 +12,11 @@ namespace Kvartal.OfficerImpactLab
         public const int CaptureFps = 60 / CaptureStride;
         readonly StreamWriter inputs, frames, events, checks;
         public readonly string Folder;
+        readonly string variant;
 
-        public OfficerLabFiles(string folder)
+        public OfficerLabFiles(string folder, string variant)
         {
+            this.variant = variant;
             Folder = Path.GetFullPath(folder);
             if (File.Exists(Path.Combine(Folder, "inputs.csv")))
                 Folder = Path.Combine(Folder, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-ffff", CultureInfo.InvariantCulture));
@@ -22,6 +24,7 @@ namespace Kvartal.OfficerImpactLab
             inputs = Open("inputs.csv", "id,variant,method,control,pose,phase_requested,phase_actual,side,block,holdout,impulse_ns,damage,hit_ticks,rehit_on_rise,end_tick");
             frames = Open("frames.csv", "id,tick,mode,hp,dynamic,hits,marks,rounds,aim,crouch,speed,grip_required," +
                 "left_gap_m,right_gap_m,left_depth_m,right_depth_m,left_ground,right_ground,left_block,right_block," +
+                "grip_before_ik_cm,grip_after_ik_cm," +
                 Columns("root", "pelvis", "physical_pelvis", "left", "right", "wrist", "grip", "muzzle", "axis"));
             events = Open("events.csv", "id,tick,kind,detail,part,damage,hp,angle_deg,flag," + Columns("point", "vector"));
             checks = Open("checks.csv", "id,passed,value");
@@ -40,7 +43,7 @@ namespace Kvartal.OfficerImpactLab
         public void Input(OfficerLabStage stage)
         {
             var trial = stage.Trial;
-            Row(inputs, trial.Id, "D2", trial.Gameplay ? "B" : "A", trial.Control,
+            Row(inputs, trial.Id, variant, trial.Gameplay ? "B" : "A", trial.Control,
                 trial.Walk ? "walk" : "aim", trial.Phase, stage.ActualPhase, trial.Side,
                 trial.Blocked, trial.Holdout, trial.Impulse, trial.Damage,
                 string.Join(" ", trial.HitTicks), trial.RepeatOnRise, trial.EndTick);
@@ -49,7 +52,7 @@ namespace Kvartal.OfficerImpactLab
         public void Sample(string id, OfficerLabStage.Frame f) =>
             Row(frames, id, f.Tick, f.Mode, f.Hp, f.Dynamic, f.Hits, f.Marks, f.Rounds, f.Aim, f.Crouch, f.Speed,
                 f.GripRequired, f.LeftGap, f.RightGap, f.LeftDepth, f.RightDepth, f.LeftGround, f.RightGround,
-                f.LeftBlock, f.RightBlock, f.Root, f.Pelvis, f.PhysicalPelvis, f.LeftFoot, f.RightFoot,
+                f.LeftBlock, f.RightBlock, f.GripBeforeIkCm, f.GripAfterIkCm, f.Root, f.Pelvis, f.PhysicalPelvis, f.LeftFoot, f.RightFoot,
                 f.Wrist, f.Grip, f.Muzzle, f.Axis);
 
         public void RecordEvents(OfficerLabStage stage)

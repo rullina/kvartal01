@@ -13,7 +13,7 @@ namespace I13.RootMotion
 {
     // Staged only in the licensed test checkout. The targets preserve the stock D2
     // collider axes, which differ from the skin bones' axes.
-    public sealed class RootMotionD2Balance
+    public sealed class RootMotionD2Balance : IOfficerLabMotion
     {
         const string BodyPrefix = "D2 ";
         readonly OfficerLabStage stage;
@@ -26,7 +26,16 @@ namespace I13.RootMotion
         readonly Pose[] clipPose;
         readonly Transform wrist, pelvis, head;
         readonly Collider leftFoot, rightFoot;
-        readonly IKSolverLimb grip = new IKSolverLimb();
+        readonly IKSolverLimb grip = new IKSolverLimb { goal = AvatarIKGoal.LeftHand };
+        public float GripBeforeIkCm { get; private set; }
+        public float GripAfterIkCm { get; private set; }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void Register()
+        {
+            if (Environment.GetCommandLineArgs().Contains("-kvOfficerRootMotion"))
+                OfficerLab.MotionFactory = lab => new RootMotionD2Balance(lab);
+        }
 
         RootMotionD2Balance(OfficerLabStage stage)
         {
@@ -44,7 +53,8 @@ namespace I13.RootMotion
             puppet.targetRoot = targetRoot;
             puppet.mode = PuppetMaster.Mode.Active;
             puppet.fixTargetTransforms = false;
-            puppet.angularLimits = true;
+            puppet.angularPinning = true;
+            puppet.muscleDamper = 25;
             puppet.solverIterationCount = 18;
             puppet.visualizeTargetPose = false;
             puppet.muscles = new Muscle[bodies.Length];
@@ -65,6 +75,18 @@ namespace I13.RootMotion
                     joint = body.gameObject.AddComponent<ConfigurableJoint>();
                     joint.xMotion = joint.yMotion = joint.zMotion = ConfigurableJointMotion.Free;
                     joint.angularXMotion = joint.angularYMotion = joint.angularZMotion = ConfigurableJointMotion.Free;
+                }
+                // PhysX Slerp drive requires all angular axes to be free or limited.
+                // Preserve the passive hinges as near-zero limits when the puppet drops.
+                if (joint.angularYMotion == ConfigurableJointMotion.Locked)
+                {
+                    joint.angularYMotion = ConfigurableJointMotion.Limited;
+                    joint.angularYLimit = new SoftJointLimit { limit = .25f };
+                }
+                if (joint.angularZMotion == ConfigurableJointMotion.Locked)
+                {
+                    joint.angularZMotion = ConfigurableJointMotion.Limited;
+                    joint.angularZLimit = new SoftJointLimit { limit = .25f };
                 }
                 var target = targets[i] = Child(joint.connectedBody != null ? parents[joint.connectedBody] : targetRoot, slot);
                 target.SetPositionAndRotation(body.position, body.rotation);
@@ -95,24 +117,45 @@ namespace I13.RootMotion
             return child;
         }
 
-        void Drive()
+        public void RestoreClipPose()
         {
             // The mapped skin and the IK hand never become inputs to the next clip sample.
             for (int i = 0; i < clipBones.Length; ++i)
                 clipBones[i].SetLocalPositionAndRotation(clipPose[i].position, clipPose[i].rotation);
-            float speed = stage.Trial.Walk ? OfficerTrial.WalkSpeed : 0;
-            stage.Actor.transform.position += Vector3.forward * (speed * OfficerTrial.Step);
-            rig.Pose(OfficerTrial.Step, speed, 0, 0, 1, 0);
+        }
+
+        public void BeforePhysics()
+        {
             SaveClipPose();
             for (int i = 0; i < bones.Length; ++i)
                 targets[i].SetPositionAndRotation(bones[i].position, bones[i].rotation * bodyAxes[i]);
 
+            // Apply the game decision after BulletSimulator has delivered its hit.
+            // Standing trials have no damage or scripted down transition.
+            puppet.angularLimits = stage.Actor.Body.Down;
+            puppet.pinWeight = stage.Actor.Body.Down ? 0 : Mathf.MoveTowards(puppet.pinWeight, 1, OfficerTrial.Step * 3);
+            puppet.muscleWeight = puppet.pinWeight;
             Physics.SyncTransforms();
             puppet.OnPreSimulate(OfficerTrial.Step, updateAnimator: false);
-            Physics.Simulate(OfficerTrial.Step);
+        }
+
+        public void AfterPhysics()
+        {
             puppet.OnPostSimulate();
             for (int i = 0; i < bones.Length; ++i)
                 bones[i].SetPositionAndRotation(targets[i].position, targets[i].rotation * Quaternion.Inverse(bodyAxes[i]));
+
+            Vector3 target = stage.Grip;
+            GripBeforeIkCm = Vector3.Distance(wrist.position, target) * 100;
+            if (stage.Actor.IsAlive && !stage.Actor.Body.Down && !stage.Actor.Body.Rising)
+            {
+                grip.IKPosition = target;
+                grip.IKRotation = rig.Rifle.rotation * rig.Profile.leftGrip;
+                grip.Update();
+            }
+            GripAfterIkCm = Vector3.Distance(wrist.position, target) * 100;
+            if (!float.IsFinite(GripBeforeIkCm) || !float.IsFinite(GripAfterIkCm) || !float.IsFinite(pelvis.position.y))
+                throw new InvalidOperationException($"{stage.Trial.Id} produced a non-finite pose at tick {stage.Tick}.");
         }
 
         void SaveClipPose()
@@ -140,33 +183,23 @@ namespace I13.RootMotion
                 {
                     clear = bodies.All(body => Penetration(body.GetComponent<Collider>(), stage.Block) <= .001f);
                     point = chest.transform.TransformPoint(OfficerTrial.LocalPoint);
-                    if (trial.Impulse > 0)
-                    {
-                        var before = chest.GetAccumulatedForce(OfficerTrial.Step);
-                        chest.AddForceAtPosition(trial.ImpulseVector, point, ForceMode.Impulse);
-                        accepted = Vector3.Dot(chest.GetAccumulatedForce(OfficerTrial.Step) - before,
-                            trial.ImpulseVector.normalized) * OfficerTrial.Step;
-                        if (Mathf.Abs(accepted - trial.Impulse) > .01f)
-                            throw new InvalidOperationException($"{trial.Id} accepted {accepted} of {trial.Impulse} N s.");
-                    }
                 }
 
-                Drive();
-                Vector3 target = stage.Grip;
-                float gapBefore = Vector3.Distance(wrist.position, target);
-                grip.IKPosition = target;
-                grip.IKRotation = rig.Rifle.rotation * rig.Profile.leftGrip;
-                grip.Update();
-                float gapAfter = Vector3.Distance(wrist.position, target);
-                if (!float.IsFinite(gapBefore) || !float.IsFinite(gapAfter) || !float.IsFinite(pelvis.position.y))
-                    throw new InvalidOperationException($"{trial.Id} produced a non-finite pose at tick {tick}.");
+                stage.Advance();
+                if (tick == 0 && trial.Impulse > 0)
+                {
+                    var impulse = stage.Events.Single(entry => entry.Kind == "impulse" && entry.Detail == "balance");
+                    accepted = Vector3.Dot(impulse.Vector, trial.ImpulseVector.normalized);
+                    if (Mathf.Abs(accepted - trial.Impulse) > .01f)
+                        throw new InvalidOperationException($"{trial.Id} accepted {accepted} of {trial.Impulse} N s.");
+                }
 
                 var axis = rig.Muzzle.forward;
                 var l = leftFoot.bounds.center;
                 var r = rightFoot.bounds.center;
                 var hip = pelvis.position;
                 float tilt = Vector3.Angle(Vector3.up, head.position - hip);
-                csv.AppendLine(FormattableString.Invariant($"{trial.Id},{tick},{stage.ActualPhase:F5},{trial.Impulse:F2},{accepted:F2},{clear},{point.x:F5},{point.y:F5},{point.z:F5},{hip.x:F5},{hip.y:F5},{hip.z:F5},{tilt:F3},{l.x:F5},{l.y:F5},{l.z:F5},{r.x:F5},{r.y:F5},{r.z:F5},{leftFoot.bounds.min.y:F5},{rightFoot.bounds.min.y:F5},{Penetration(leftFoot, stage.Block):F5},{Penetration(rightFoot, stage.Block):F5},{axis.x:F5},{axis.y:F5},{axis.z:F5},{gapBefore * 100:F3},{gapAfter * 100:F3}"));
+                csv.AppendLine(FormattableString.Invariant($"{trial.Id},{tick},{stage.ActualPhase:F5},{trial.Impulse:F2},{accepted:F2},{clear},{point.x:F5},{point.y:F5},{point.z:F5},{hip.x:F5},{hip.y:F5},{hip.z:F5},{tilt:F3},{l.x:F5},{l.y:F5},{l.z:F5},{r.x:F5},{r.y:F5},{r.z:F5},{leftFoot.bounds.min.y:F5},{rightFoot.bounds.min.y:F5},{Penetration(leftFoot, stage.Block):F5},{Penetration(rightFoot, stage.Block):F5},{axis.x:F5},{axis.y:F5},{axis.z:F5},{GripBeforeIkCm:F3},{GripAfterIkCm:F3}"));
             }
         }
 
@@ -185,6 +218,7 @@ namespace I13.RootMotion
                         using var stage = new OfficerLabStage(host.transform);
                         stage.Reset(trial);
                         var candidate = new RootMotionD2Balance(stage);
+                        stage.UseMotion(candidate);
                         if (csv.Length == 0)
                         {
                             var rig = stage.Actor.Rig;

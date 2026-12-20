@@ -44,7 +44,7 @@ jobs:
             python3 tools/unity-demo/fetch_i13_packages.py "$RUNNER_TEMP/i13-packages"
       - name: Stage assets for Unity
         run: python3 tools/unity-demo/stage_i13_rootmotion.py "$RUNNER_TEMP/i13-packages" unity/Kvartal01
-      - name: Check both components in Unity 6000.3.30f1
+      - name: Check import and Generic D2 balance in Unity 6000.3.30f1
         uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env: &unity-credentials
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
@@ -65,4 +65,58 @@ jobs:
         with:
           name: i13-rootmotion-import-xml
           path: test-results/**/*.xml
+          retention-days: 2
+      - name: Build the I-13 Win64 player inside the runner
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env: *unity-credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0
+          buildMethod: Kvartal.OfficerImpactLab.Editor.OfficerLabBuild.BuildWin64
+          allowDirtyBuild: true
+          versioning: None
+      - name: Record D2 and RootMotion in the same Win64 player
+        env:
+          WINEPREFIX: ${{ runner.temp }}/kvartal-i13-wine
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth mesa-utils libgl1-mesa-dri
+          player="$GITHUB_WORKSPACE/unity/Kvartal01/Build/OfficerImpactLab/Win64/OfficerImpactLab.exe"
+          test -s "$player"
+          for variant in d2 rootmotion; do
+            report="$RUNNER_TEMP/i13-$variant"
+            mkdir -p "$report"
+            win_report="Z:${report//\//\\}"
+            extra=()
+            if [ "$variant" = rootmotion ]; then extra+=(-kvOfficerRootMotion); fi
+            timeout 420s xvfb-run -a -s '-screen 0 960x540x24' \
+              sh -c 'glxinfo -B > "$1/renderer.txt" && shift && exec "$@"' sh "$report" \
+              wine "$player" -force-d3d11 -screen-fullscreen 0 -screen-width 640 -screen-height 360 \
+              -kvOfficerCheck "$win_report" -kvOfficerSource "$GITHUB_SHA" "${extra[@]}" \
+              -logFile "$win_report\\player.log"
+            grep -F "KV-I13 COMPLETE sha=$GITHUB_SHA" "$report/player.log"
+          done
+          python3 tools/unity-demo/officer_lab_report.py "$RUNNER_TEMP/i13-d2" --check
+          python3 -B tools/unity-demo/i13-rootmotion/verify_comparison.py "$RUNNER_TEMP/i13-d2" "$RUNNER_TEMP/i13-rootmotion"
+      - name: D2 measurements and frames
+        if: always() && hashFiles('test-results/**/*.xml') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: i13-d2-recording
+          path: ${{ runner.temp }}/i13-d2/
+          if-no-files-found: ignore
+          retention-days: 2
+      - name: RootMotion measurements and frames
+        if: always() && hashFiles('test-results/**/*.xml') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: i13-rootmotion-recording
+          path: ${{ runner.temp }}/i13-rootmotion/
+          if-no-files-found: ignore
           retention-days: 2
