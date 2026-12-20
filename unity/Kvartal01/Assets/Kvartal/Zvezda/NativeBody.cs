@@ -10,18 +10,43 @@ namespace Kvartal.I13
         const string A = "arsa_c_abi", B = "delirium_physics";
         [DllImport(A)] static extern int kv_car(IntPtr w,float[] boxes);
         [DllImport(B)] static extern int nm_world_set_boxes(IntPtr w,float[] boxes,int count);
-        readonly float[] boxes=new float[26];
-        public void Car(Transform car,Vector3 origin,Vector3 speed){
+        [DllImport(A)] static extern int kv_car_moving(IntPtr w,float[] boxes,float[] spin);
+        [DllImport(B)] static extern int nm_world_set_box_spins(IntPtr w,float[] spins,int count);
+        [DllImport(B)] static extern int nm_agent_get_part_contact(IntPtr a,int part);
+        readonly float[] boxes=new float[26], spins=new float[6];
+        bool movingPanels;
+        public static Vector3 Center(int j)=>j==0?new Vector3(0,.61f,0):new Vector3(0,1.22f,-.46f);
+        public static Vector3 Half(int j)=>j==0?new Vector3(.79f,.34f,1.765f):new Vector3(.735f,.37f,1.07f);
+        internal int PartContact(int i)=>open?nm_agent_get_part_contact(a,i):-1;
+        internal Vector3 RawPoint(int i){
+            int j=Part(i)*7;
+            return open ? new Vector3(raw[j],raw[j+2],raw[j+1]) : new Vector3(raw[j],raw[j+1],-raw[j+2]);
+        }
+        internal void Car(Pose car,Vector3 origin,Vector3 velocity,Vector3 angular,Vector3 com,bool moving){
+            var q=car.rotation;
             for(int j=0;j<2;j++){
-                var center=car.TransformPoint(j==0?new Vector3(0,.61f,0):new Vector3(0,1.22f,-.46f))-origin;
-                var half=j==0?new Vector3(.79f,.34f,1.765f):new Vector3(.735f,.37f,1.07f);
-                var q=car.rotation;int k=j*13;
+                var point=car.position+q*Center(j);
+                var center=point-origin;
+                var speed=moving?velocity+Vector3.Cross(angular,point-com):velocity;
+                var half=Half(j);
+                int k=j*13;
                 boxes[k++]=center.x;boxes[k++]=open?center.z:center.y;boxes[k++]=open?center.y:center.z;
                 boxes[k++]=open?-q.x:q.x;boxes[k++]=open?-q.z:q.y;boxes[k++]=open?-q.y:q.z;boxes[k++]=q.w;
                 boxes[k++]=half.x;boxes[k++]=open?half.z:half.y;boxes[k++]=open?half.y:half.z;
                 boxes[k++]=speed.x;boxes[k++]=open?speed.z:speed.y;boxes[k]=open?speed.y:speed.z;
             }
-            if(open)Check(nm_world_set_boxes(w,boxes,2));
+            if(open){
+                Check(nm_world_set_boxes(w,boxes,2));
+                if(moving){
+                    // Angular velocity is an axial vector under the Y/Z reflection.
+                    spins[0]=spins[3]=-angular.x;spins[1]=spins[4]=-angular.z;spins[2]=spins[5]=-angular.y;
+                    Check(nm_world_set_box_spins(w,spins,2));
+                }
+            }else if(moving){
+                spins[0]=angular.x;spins[1]=angular.y;spins[2]=angular.z;
+                if(kv_car_moving(w,boxes,spins)<0)throw new Exception("kv_car_moving");
+                movingPanels=true;
+            }
             else if(kv_car(w,boxes)<0)throw new Exception("kv_car");
         }
         [DllImport(A)] static extern IntPtr arsa_world_create();
@@ -95,21 +120,21 @@ namespace Kvartal.I13
             var buf=new byte[1024];nm_last_error(buf,buf.Length);
             throw new Exception("Open++ "+status+" "+System.Text.Encoding.UTF8.GetString(buf).TrimEnd('\0'));
         }
-        public void Step(){
+        public void Step(float seconds=Dt){
             if(open){
-                Check(nm_agent_step(a,w,Dt));
+                Check(nm_agent_step(a,w,seconds));
                 if(nm_agent_get_part_transforms(a,raw,21)!=21) throw new Exception("Open++ pose");
                 Check(nm_agent_support_status(a,telemetry,16));
                 Support=telemetry[1]>0;
             } else {
-                arsa_world_step(w,Dt);
-                if(arsa_world_get_transforms(w,raw,(UIntPtr)147).ToUInt64()!=119 ||
+                arsa_world_step(w,seconds);
+                if(arsa_world_get_transforms(w,raw,(UIntPtr)147).ToUInt64()!=(movingPanels?133UL:119UL) ||
                   arsa_world_get_ragdoll_telemetry(w,telemetry,(UIntPtr)16).ToUInt64()!=16) throw new Exception("ARSA pose");
                 Support=telemetry[5]+telemetry[6]>0;
             }
             for(int i=0;i<21;i++){
                 int j=Part(i)*7;
-                P[i]=open ? new Vector3(raw[j],raw[j+2],raw[j+1]) : new Vector3(raw[j],raw[j+1],-raw[j+2]);
+                P[i]=RawPoint(i);
                 Q[i]=open ? new Quaternion(-raw[j+3],-raw[j+5],-raw[j+4],raw[j+6])
                     : new Quaternion(-raw[j+3],-raw[j+4],raw[j+5],raw[j+6]);
                 if(!(P[i].sqrMagnitude<10000)) throw new Exception(Name+" invalid pose "+i);

@@ -23,6 +23,14 @@ namespace Kvartal.I13.Tests
             Assert.False(gate.Accept(1,true));Assert.True(gate.Accept(2,true));
             gate.Reset();Assert.True(gate.Accept(1,true));
         }
+        [TestCase(0,.34f)][TestCase(1,.37f)]
+        public void SignedDistanceInsidePanel(int box,float centreDepth){
+            var centre=NativeBody.Center(box);
+            var face=centre+Vector3.forward*NativeBody.Half(box).z;
+            Assert.That(Bench.PanelDepth(centre,box),Is.EqualTo(centreDepth).Within(1e-6f));
+            Assert.That(Bench.PanelDepth(face,box),Is.EqualTo(0f).Within(1e-6f));
+            Assert.That(Bench.PanelDepth(face+Vector3.forward*.12f,box),Is.EqualTo(-.12f).Within(1e-6f));
+        }
         [Test] public void MissingPluginCannotSpawnStockD2(){
             // Editor CI does not stage either x64 plugin in Assets.
             foreach(bool open in new[]{true,false})

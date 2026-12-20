@@ -22,3 +22,36 @@ pub unsafe extern "C" fn kv_car(h:*mut ArsaWorldHandle, boxes:*const f32) -> i32
     }
     0
 }
+
+// Optional I-13 experiment. Two massless rigid bodies, host poses and velocities.
+// The normal benchmark still uses kv_car. Never add a second pair on later ticks.
+#[no_mangle]
+pub unsafe extern "C" fn kv_car_moving(h: *mut ArsaWorldHandle, boxes: *const f32,
+                                        spin: *const f32) -> i32 {
+    use arsa_core::{ColliderShape, RigidBody};
+    let Some(h) = h.as_mut() else { return -1 };
+    let bodies = &mut h.world.bodies;
+    if boxes.is_null() || spin.is_null() || !matches!(bodies.len(), 17 | 19) {
+        return -1;
+    }
+    let angular = std::slice::from_raw_parts(spin, 3);
+    for j in 0..2 {
+        let p = std::slice::from_raw_parts(boxes.add(j * 13), 13);
+        let mut panel = RigidBody::new(
+            Vec3::new(p[0], p[1], -p[2]),
+            Quat::from_xyzw(-p[3], -p[4], p[5], p[6]),
+            0.0,
+            ColliderShape::Box { half_extents: Vec3::new(p[7], p[8], p[9]) },
+        );
+        panel.linear_velocity = Vec3::new(p[10], p[11], -p[12]);
+        panel.angular_velocity = Vec3::new(-angular[0], -angular[1], angular[2]);
+        panel.friction = 0.2;
+        panel.restitution = 0.0;
+        if bodies.len() == 17 + j {
+            bodies.push(panel);
+        } else {
+            bodies[17 + j] = panel;
+        }
+    }
+    0
+}

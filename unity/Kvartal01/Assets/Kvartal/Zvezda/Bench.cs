@@ -94,9 +94,12 @@ namespace Kvartal.I13
 #endif
             mannequin.gameObject.SetActive(false);
             BuildStreet();
-            exchange=Arg("-exchange");auto=Arg("-pairs")||exchange;menu=!auto;side=auto;
+            study=Arg("-carStudy");
+            exchange=!study&&Arg("-exchange");
+            auto=study||Arg("-pairs")||exchange;menu=!auto;side=auto;
+            movingCar=Arg("-movingCar");
             if(Arg("-probe")){Probe();Application.Quit();return;}
-            if(auto){PrepareOutput();if(exchange){capture=true;ResetRun(false);}else NextTrial(0);}else ResetRun(false);
+            if(auto){PrepareOutput();if(exchange){capture=true;ResetRun(false);}else NextTrial(study?60:0);}else ResetRun(false);
         }
         Transform Hand(float sign){
             var hand=new GameObject("Перчатка").transform;hand.SetParent(view.transform,false);
@@ -136,7 +139,7 @@ namespace Kvartal.I13
             Services.Sfx.ResetScene();body?.Dispose();body=null;
             if(!auto){pair=1;if(!repeat)slow=false;}
             frame=0;debt=0;pending=default;paused=false;replay=repeat;if(!repeat)tape.Clear();
-            seed=1300+pair;UnityEngine.Random.InitState(seed);
+            seed=study?1301:1300+pair;UnityEngine.Random.InitState(seed);
             body=new NativeBody(sdk,seed);
             origin=new Vector3(-body.P[0].x,0,-body.P[0].z);
             Transform model=Instantiate(mannequin);model.gameObject.SetActive(true);
@@ -160,7 +163,8 @@ namespace Kvartal.I13
                 car.gameObject.SetActive(true);car.SetDriver(true);
             }
             ResetMetrics();Physics.SyncTransforms();CameraPose();
-            Debug.Log("I13 START "+body.Name+" "+Titles[scene]+" repeat="+repeat);
+            Debug.Log("I13 START "+body.Name+" "+Titles[scene]+" repeat="+repeat+
+                (scene==2?" car="+Variant:""));
             Cursor.lockState=menu||auto?CursorLockMode.None:CursorLockMode.Locked;
             Cursor.visible=menu||auto;
         }
@@ -169,7 +173,7 @@ namespace Kvartal.I13
             Debug.LogError("I13 "+e);Cursor.lockState=CursorLockMode.None;Cursor.visible=true;
             if(auto||Arg("-probe"))Application.Quit(2);
         }
-        void OnDestroy(){body?.Dispose();}
+        void OnDestroy(){samples?.Dispose();body?.Dispose();}
         void Update(){
             try{Run();}catch(Exception e){Fail(e);}
         }
@@ -283,7 +287,7 @@ namespace Kvartal.I13
             return GUI.Button(r,GUIContent.none,GUIStyle.none);
         }
         void OnGUI(){
-            if(auto&&error==null&&(Arg("-pairs")||exchange))return;
+            if(auto&&error==null&&(Arg("-pairs")||exchange||study))return;
             float scale=Mathf.Min(Screen.width/1100f,Screen.height/600f);
             GUI.matrix=Matrix4x4.Scale(Vector3.one*scale);
             float h=Screen.height/scale;
@@ -306,11 +310,17 @@ namespace Kvartal.I13
                 return;
             }
             Fill(new Rect(18,16,780,72),ink);Fill(new Rect(18,16,4,72),amber);
-            TextAt(35,24,body.Name+"    /    "+Titles[scene]+"    •    "+(auto?Cases[trial]+"  "+pair+"/3":replay?"Повтор ввода":"Свободная игра")+(paused?"   Пауза":slow?"   ×0,25":""),19,amber);
+            TextAt(35,24,body.Name+"    /    "+Titles[scene]+(scene==2 && !auto && movingCar?" · Кинематика":"")+"    •    "+(auto?Cases[trial]+"  "+pair+"/3":replay?"Повтор ввода":"Свободная игра")+(paused?"   Пауза":slow?"   ×0,25":""),19,amber);
             TextAt(35,54,scene==0?"WASD  Шаг     ЛКМ  Прямой     F / ПКМ  Блок":scene==1?"WASD  Шаг     ЛКМ  Огонь     ПКМ  Прицел     R  Перезарядка":"WASD  Руль и газ     Пробел  Тормоз     V  Сбоку",17,paper);
             Fill(new Rect(18,h-56,1064,40),ink);
             TextAt(35,h-47,"1–3   Сцена     Tab   Движок     B   Сброс     T   Повтор     P   Пауза     G   ×0,25     Esc   Меню",17,paper);
-            if(scene==1)Fill(new Rect(Screen.width/scale/2-2,h/2-2,4,4),Color.white);
+            if(scene==1){
+                Fill(new Rect(Screen.width/scale/2-2,h/2-2,4,4),Color.white);
+                if(!gun.BenchDrawn || gun.IsReloading){
+                    Fill(new Rect(855,h-98,227,36),ink);
+                    TextAt(872,h-90,gun.IsReloading?"Перезарядка":"Достаю ПМ",17,amber);
+                }
+            }
             TextAt(885,h-48,scene==1?gun.Magazine+" / "+gun.Reserve:scene==2?(car.Speed*3.6f).ToString("F0")+" км/ч":"Контакты  "+hits+" / "+received,19,amber);
         }
     }

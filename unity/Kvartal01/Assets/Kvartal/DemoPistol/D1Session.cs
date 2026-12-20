@@ -166,14 +166,20 @@ namespace Kvartal.DemoPistol
 
         // Opt-in clock for deterministic paired runs. The courtyard keeps its own input and clock.
         public int? BenchSeed { get; set; }
-        public void BenchStep(bool pressed, bool aim, bool reload, float dt)
+        public bool BenchDrawn => loop != null && loop.Weapon.Drawn;
+        public string BenchStep(bool pressed, bool aim, bool reload, float dt)
         {
             if (!BenchSeed.HasValue) throw new InvalidOperationException("Set seed before BindGameplay");
-            loop.Frame(true, pressed, aim, reload, pressed, reload, !pressed || OriginClear(), dt);
+            bool clear = !pressed || OriginClear();
+            int previous = Shots;
+            string reason = !pressed ? "idle" : !BenchDrawn ? "drawing" : !clear ? "obstructed" :
+                IsReloading ? "reloading" : Magazine == 0 ? "empty" : loop.Weapon.Delay > 0 ? "cooldown" : "blocked";
+            loop.Frame(true, pressed, aim, reload, pressed, reload, clear, dt);
             loop.Step(dt, this);
             zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, dt * 7);
             view.fieldOfView = baseFov - zoom * 10;
             art.Present(true, IsAiming, IsReloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1, dt);
+            return Shots != previous ? "fired" : pressed && IsReloading ? "reloading" : reason;
         }
 
         void FixedUpdate()

@@ -12,7 +12,7 @@ shutil.copy(k/"Zvezda/Resources/ZvezdaHUD.bytes",out/"I13")
 assert (out/'Courtyard.exe').is_file() and (out/'COURTYARD-SOURCE.txt').read_text().strip()=='76927f311ebdf0037d49c7d0930eec9832262df2'
 for src in [arsa/'target/x86_64-pc-windows-gnu/release/arsa_c_abi.dll',od/'SDK/bin/windows/delirium_physics.dll']:
  shutil.copy(src,out)
-for pkg,src in [('arsa',arsa),('open',od)]:
+for pkg,src in [('ARSA',arsa),('Open',od)]:
  for f in ['NOTICE','CREDITS.md','LICENSE']:
   if (src/f).exists():shutil.copy(src/f,out/(pkg+'-'+f+'.txt'))
 def add(file,key,value):
