@@ -13,13 +13,23 @@ namespace Kvartal.DemoReactions.Tests
         public void ThreeTorsoPointsFollowSkinAndReceiverAfterReactivation()
         {
             var previous = SceneManager.GetActiveScene();
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            SceneManager.SetActiveScene(scene);
-            var origin = new Vector3(32, 4, -23);
-            var floor = new GameObject("D2 test receiver") { layer = 8 };
-            var obj = Object.Instantiate(Resources.Load<GameObject>("D2Officer"), origin, Quaternion.identity);
+            // An Untitled scene prevents additive creation, including in batchmode.
+            bool replaceUntitled = false;
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+                replaceUntitled |= string.IsNullOrEmpty(SceneManager.GetSceneAt(i).path);
+            if (replaceUntitled && !Application.isBatchMode && (SceneManager.sceneCount > 1 || previous.isDirty))
+                Assert.Ignore("Save the Untitled scene before running the body contact test.");
+
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
+                replaceUntitled ? NewSceneMode.Single : NewSceneMode.Additive);
+            GameObject floor = null;
+            GameObject obj = null;
             try
             {
+                SceneManager.SetActiveScene(scene);
+                var origin = new Vector3(32, 4, -23);
+                floor = new GameObject("D2 test receiver") { layer = 8 };
+                obj = Object.Instantiate(Resources.Load<GameObject>("D2Officer"), origin, Quaternion.identity);
                 floor.transform.position = origin - Vector3.up * .05f;
                 floor.AddComponent<BoxCollider>().size = new Vector3(6, .1f, 6);
                 var actor = obj.GetComponent<SwatActor>();
@@ -108,10 +118,15 @@ namespace Kvartal.DemoReactions.Tests
             }
             finally
             {
-                Object.DestroyImmediate(obj);
-                Object.DestroyImmediate(floor);
-                SceneManager.SetActiveScene(previous);
-                EditorSceneManager.CloseScene(scene, true);
+                if (obj != null) Object.DestroyImmediate(obj);
+                if (floor != null) Object.DestroyImmediate(floor);
+                if (replaceUntitled)
+                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                else
+                {
+                    SceneManager.SetActiveScene(previous);
+                    EditorSceneManager.CloseScene(scene, true);
+                }
             }
         }
     }
