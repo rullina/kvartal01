@@ -864,6 +864,11 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 .team-lane .team-task{color:#e6f2ff!important;font:700 17px/1.24 var(--f-head);display:block}
 .team-lane a.team-prompt{font-size:13px;display:flex;align-items:center;gap:7px;justify-content:space-between;padding-top:4px}
 .team-lane a.team-prompt:after{content:"↗"}
+.team-controls{display:grid;gap:6px}
+#live-dialog .team-copy{background:#223950;border:1px solid #56738e;border-radius:7px;color:#e1f0ff;padding:6px 8px;font:650 13px var(--f-ui);text-align:center;align-self:center}
+#live-dialog .team-copy:hover{background:#294963}
+.team-head nav{align-items:center}
+.team-flow textarea{width:100%;min-height:100px;color:#e1f0ff;background:#162639;border:1px solid #56738e}
 .team-lane .team-top{font:650 13px var(--f-ui);color:#a5b8cc}
 .team-head[data-handoff]{border-color:#d3a666;background:#2e2823}
 .team-head[data-handoff] .team-caption{color:#ffcf8b}
@@ -3069,6 +3074,8 @@ let devWorld,devIndex,devFamilies,devPlan,devTasks,devNode,devFilter='',devPair=
 // Атлас Live. Страница только читает GitHub. Офлайн-файл и архивы не обращаются к сети.
 const liveRepo='rullina/kvartal01',journal=203;
 const gitHome='https://github.com/'+liveRepo,logUrl=gitHome+'/issues/'+journal;
+const liveAtlas='https://rullina.github.io/kvartal01/';
+const handoffGuide=gitHome+'/blob/main/docs/map/UPDATE.md#оркестрация-и-смена-координатора';
 const liveEnabled=location.protocol!=='file:'&&(
  (location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/'))||
  new URLSearchParams(location.search).has('live'));
@@ -3087,6 +3094,12 @@ function liveLink(parent,label,url){
  a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
 }
 // Порядок полей не важен. Старые однострочные отметки остаются читаемыми.
+function validHandoffUrl(value){
+ if(!value.startsWith(gitHome+'/'))return false;
+ const path=value.slice(gitHome.length);
+ return /^\/issues\/[1-9]\d*(?:#issuecomment-[1-9]\d*)?$/.test(path)||
+  /^\/blob\/[0-9a-f]{40}\/(?:[\w-]+\/)*[\w.-]+\.md$/.test(path);
+}
 function journalEvent(body){
  const [header,...lines]=String(body||'').trim().split(/\r?\n/);
  const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ)(?: (.+))?$/.exec(header.trim());
@@ -3105,7 +3118,7 @@ function journalEvent(body){
    tasks.push({issue:number,model:task[2],effort:task[3],title:task[4].trim()});
    continue;
   }
-  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|База|Итог|Преемник):[ \t]*(.*)$/u.exec(line.trim());
+  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|База|Итог|Преемник|Хендофф):[ \t]*(.*)$/u.exec(line.trim());
   if(!pair||fields.has(pair[1]))return;
   fields.set(pair[1],pair[2].trim());
  }
@@ -3128,10 +3141,20 @@ function journalEvent(body){
  if((fields.has('Роль')||tasks.length||base!=null||result!=null)&&(!leader||!['ВЗЯЛ','ДЕЛАЮ'].includes(action)))return;
  if(base!=null&&!/^[a-f0-9]{40}$/.test(base)||result!=null&&(!result||result.length>120))return;
  const successor=fields.get('Преемник');
+ let handoffUrl=fields.get('Хендофф');
+ if(handoffUrl!=null&&(action!=='ПЕРЕДАЮ'||!validHandoffUrl(handoffUrl)))return;
+ // Ранние передачи хранили ссылку в конце строки «Сейчас».
+ if(action==='ПЕРЕДАЮ'&&!handoffUrl){
+  const previous=note?.match(/\sХендофф (https:\/\/\S+)$/);
+  if(previous&&validHandoffUrl(previous[1])){
+   handoffUrl=previous[1];
+   note=note.slice(0,previous.index).trim();
+  }
+ }
  if(action==='ПЕРЕДАЮ'&&(!note||legacy)||successor!=null&&(action!=='ПЕРЕДАЮ'||!successor||successor.length>64||successor===chat))return;
  const team=leader?{tasks,base,result}:null;
  const ownerAction=request||(action==='ЖДУ'?note:'');
- return {key,issue,node,chat,action,note,title,ownerAction,team,successor,model:['Sol','Astra'].includes(model)?model:null,
+ return {key,issue,node,chat,action,note,title,ownerAction,team,successor,handoffUrl,model:['Sol','Astra'].includes(model)?model:null,
   num:num?Number(num.replace(/^#/,'')):null};
 }
 const waitingForOwner=job=>!!job.ownerAction;
@@ -3178,7 +3201,7 @@ function replayJournal(entries){
   if(item&&(action==='ВЗЯЛ'||item.chat!==chat||item.issue!==issue||item.user!==c.user.login&&!owner))continue;
   if(action==='ПЕРЕДАЮ'){
    if(!item.team||reported(item))continue;
-   jobs[id]={...item,handoff:{to:event.successor},phase:action,status:liveStates[action],
+   jobs[id]={...item,handoff:{to:event.successor},handoffUrl:event.handoffUrl||item.handoffUrl,phase:action,status:liveStates[action],
     ownerAction:'',actionComment:null,note,comment:c.id,time:c.created_at};
    continue;
   }
@@ -3207,7 +3230,7 @@ function replayJournal(entries){
   // Ссылка на PR и состояние задачи независимы. Привязка не снимает ожидание.
   const bind=action==='PR';
   jobs[id]={chat,user:item?.user||c.user.login,status:bind?item.status:liveStates[action],analysis,
-   issue,title:item?.title||title,model:item?.model||model,team:event.team||item?.team,phase:bind?item.phase:action,
+   issue,title:item?.title||title,model:item?.model||model,team:event.team||item?.team,handoffUrl:item?.handoffUrl,phase:bind?item.phase:action,
    pr:Number(byPR?.[1])||num||item?.pr||work.livePR,note:bind?item.note:note||'',
    ownerAction:bind?item.ownerAction:ownerAction,actionComment:bind?item.actionComment:ownerAction?c.id:null,
    comment:c.id,time:c.created_at};
@@ -3311,6 +3334,7 @@ function liveRow(id,el){
  }
  const links=worldText('nav','','',row);
  if(job.team)worldText('button','','Схема',links).onclick=()=>showLiveList('teams',id);
+ if(job.handoffUrl)liveLink(links,'Хендофф',job.handoffUrl);
  links.setAttribute('aria-label','Ссылки по задаче «'+liveTitle(id)+'»');
  liveIssueLink(links,job);
  if(devIndex.has(id))worldText('button','','На карте',links).onclick=()=>{liveDialog.close();openDev(id)};
@@ -3344,7 +3368,18 @@ function renderTeams(groups){
   liveLink(links,'Журнал',logUrl+'#issuecomment-'+owner.comment);
   if(base)liveLink(links,'База '+base.slice(0,7),gitHome+'/commit/'+base);
   if(owner.pr)livePRLink(links,owner.pr);
-  liveLink(links,'Ссылка на схему','#development?team='+encodeURIComponent(id));
+  const teamUrl=liveAtlas+'#development?team='+encodeURIComponent(id);
+  liveLink(links,'Ссылка на схему',teamUrl);
+  const handoffUrl=owner.handoffUrl||handoffGuide;
+  liveLink(links,owner.handoffUrl?'Открыть хендофф':'Правила передачи',handoffUrl);
+  copyTextButton(links,'Копировать промпт передачи',()=>[
+   'Ты — '+(pending?.to||'<имя от владельца>')+'. Рекомендуемая модель — Astra · High.',
+   'Прими оркестрацию задачи '+id+' в rullina/kvartal01.',
+   'Открой схему '+teamUrl+' и материалы передачи '+handoffUrl,
+   'Прочитай AGENTS.md и журнал '+logUrl+'. Проверь текущую роль, последние отметки и доступность всех материалов.',
+   'Если передача открыта для тебя, отметь ВЗЯЛ с полем «Роль: Оркестратор» под именем от владельца. Сохрани состав, статусы и базу команды.',
+   'Если ссылка или вложение недоступны, укажи, что именно нужно получить.',
+  ].join('\n'),'team-copy');
   const lanes=worldText('div','team-lanes','',flow);
   const totals=new Map();
   let done=0;
@@ -3373,9 +3408,16 @@ function renderTeams(groups){
     if(job.pr)livePRLink(refs,job.pr);
     liveLink(refs,'Запись',logUrl+'#issuecomment-'+job.comment);
    }else worldText('strong','',liveReady()?'Не взята':'Нет свежих данных',state);
-   const prompt=liveLink(lane,'Открыть задание',url);
+   const controls=worldText('div','team-controls','',lane);
+   const prompt=liveLink(controls,'Открыть промпт',url);
    prompt.className='team-prompt';
-   prompt.setAttribute('aria-label','Открыть задание #'+task.issue+' · '+task.title);
+   prompt.setAttribute('aria-label','Открыть промпт #'+task.issue+' · '+task.title);
+   copyTextButton(controls,'Копировать промпт',()=>[
+    'Ты — <имя от владельца>. Рекомендуемая модель — '+task.model+' · '+task.effort+'.',
+    'Возьми задачу #'+task.issue+' «'+task.title+'» в rullina/kvartal01.',
+    'Открой полный промпт и материалы '+url,
+    'Сверь статус в Атласе Live '+teamUrl+'. Прочитай правила из задачи. Перед началом проверь доступность вложений и отметь ВЗЯЛ в #203, если задача свободна.',
+   ].join('\n'),'team-copy');
   }
   const names={free:'Не взяты',taken:'Взяты',transfer:'Передача роли',busy:'В работе',wait:'Ждут ответа',stop:'Блокеры',done:'Переданы',accepted:'Приняты',stale:'Без данных'};
   if(tasks.length){
@@ -4114,16 +4156,20 @@ function brief(id){
   n.ok?'Исходные данные — '+n.ok:'',...(n.pr||[]).filter(p=>verifiedSource(p,devWorld)).map(p=>p[1])].filter(Boolean).join('\n');
 }
 function copyBrief(id,parent,label){
- const button=worldText('button','dev-copy',label,parent);
+ copyTextButton(parent,label,()=>brief(id),'dev-copy');
+}
+function copyTextButton(parent,label,getText,className){
+ const button=worldText('button',className,label,parent);
  button.onclick=async()=>{
+  const text=getText();
   try{
-   await navigator.clipboard.writeText(brief(id));
+   await navigator.clipboard.writeText(text);
    button.textContent='Скопировано';
    setTimeout(()=>button.textContent=label,1800);
   }catch{
    let field=parent.querySelector('textarea');
    if(!field)field=worldText('textarea','','',parent);
-   field.readOnly=true;field.value=brief(id);
+   field.readOnly=true;field.value=text;
    field.setAttribute('aria-label','Текст для чата');
    field.select();
   }
