@@ -20,6 +20,10 @@ namespace Kvartal.OfficerImpactLab
         const float DemonstrationDelay = .9f;
         static readonly WaitForEndOfFrame Rendered = new WaitForEndOfFrame();
 
+        public static Func<OfficerLabStage, IOfficerLabMotion> MotionFactory { get; set; }
+        public static string Variant { get; set; } = "D2";
+        public static bool Pairs => Environment.GetCommandLineArgs().Contains("-kvOfficerPairs");
+
         OfficerLabStage stage;
         OfficerLabView view;
         OfficerLabFiles manualFiles;
@@ -82,7 +86,7 @@ namespace Kvartal.OfficerImpactLab
 
             var source = Option(args, "-kvOfficerSource", "local");
             var folder = Option(args, BatchFlag, Path.Combine(Application.persistentDataPath, SceneName));
-            using var files = new OfficerLabFiles(folder);
+            using var files = new OfficerLabFiles(folder, Variant);
             bool completed = false;
             try
             {
@@ -90,21 +94,23 @@ namespace Kvartal.OfficerImpactLab
                 var mesh = stage.Actor.Rig.Skins[0].sharedMesh;
                 view.SetView(false);
                 files.RigAndSettings(stage, view, source);
-                stage.Reset(OfficerTrial.All[0]);
+                ResetTrial(OfficerTrial.All[0]);
                 var reference = stage.Last;
                 foreach (var trial in OfficerTrial.All)
                 {
-                    bool recordVideo = capturing && trial.Capture;
-                    stage.Reset(trial);
+                    bool recordVideo = capturing && (Pairs
+                        ? trial.Id is "A01-control" or "A01-open" or "B50"
+                        : trial.Capture);
+                    ResetTrial(trial);
                     files.Input(stage);
                     int number = 0;
                     while (!stage.Complete)
                     {
                         var frame = stage.Advance();
                         files.Sample(trial.Id, frame);
-                        if (recordVideo && (frame.Tick + OfficerTrial.PreRoll) % OfficerLabFiles.CaptureStride == 0)
+                        if (recordVideo && (!Pairs || frame.Tick <= 144) && (frame.Tick + OfficerTrial.PreRoll) % OfficerLabFiles.CaptureStride == 0)
                         {
-                            view.Draw(frame, true, ImpactMarker(frame));
+                            view.Draw(frame, !Pairs, ImpactMarker(frame));
                             yield return SaveFrame(files, trial.Id, number, false);
                             yield return SaveFrame(files, trial.Id, number, true);
                             number++;
@@ -135,7 +141,7 @@ namespace Kvartal.OfficerImpactLab
 
                 ResetCheck(files, reference, 1);
                 var threshold = OfficerTrial.All.Single(c => c.Id == Demonstration);
-                stage.Reset(threshold);
+                ResetTrial(threshold);
                 while (!stage.Complete && !stage.Actor.Body.Down) stage.Advance();
                 files.Check("before_second_reset", stage.Actor.Body.Down, stage.Last.Mode);
                 ResetCheck(files, reference, 2);
@@ -153,12 +159,28 @@ namespace Kvartal.OfficerImpactLab
             }
         }
 
+        void ResetTrial(OfficerTrial trial)
+        {
+            if (MotionFactory == null)
+            {
+                stage.Reset(trial);
+                return;
+            }
+            // No joint, solver history or impulse may survive a replay.
+            view.Dispose();
+            stage.Dispose();
+            stage = new OfficerLabStage(transform);
+            view = new OfficerLabView(transform, stage);
+            stage.Reset(trial);
+            stage.UseMotion(MotionFactory(stage));
+        }
+
         void ResetCheck(OfficerLabFiles files, OfficerLabStage.Frame reference, int take)
         {
-            stage.Reset(OfficerTrial.All[0]);
+            ResetTrial(OfficerTrial.All[0]);
             var actual = stage.Last;
             float error = Vector3.Distance(reference.Pelvis, actual.Pelvis);
-            bool clean = actual.Dynamic == 0 && actual.Hp == reference.Hp && actual.Hits == 0 &&
+            bool clean = actual.Dynamic == reference.Dynamic && actual.Hp == reference.Hp && actual.Hits == 0 &&
                 actual.Marks == 0 && actual.Rounds == 0 && actual.Mode == reference.Mode &&
                 actual.Root == reference.Root && Vector3.Distance(actual.Grip, reference.Grip) < .001f;
             files.Check("reset_" + take, clean && error < .001f,
@@ -184,7 +206,7 @@ namespace Kvartal.OfficerImpactLab
             view.SetView(false);
             // Warm up rendering without readback. Measure the same gameplay timeline once.
             for (int i = 0; i < 30; ++i) yield return null;
-            stage.Reset(trial);
+            ResetTrial(trial);
             float pending = 0;
             var samples = new List<float>();
             while (!stage.Complete)
@@ -204,7 +226,7 @@ namespace Kvartal.OfficerImpactLab
             using var output = new StreamWriter(Path.Combine(files.Folder, "frame-time.csv"));
             output.WriteLine("variant,scenario,samples,p50_ms,p95_ms,p99_ms,recording");
             if (samples.Count > 0) output.WriteLine(FormattableString.Invariant(
-                $"D2,{trial.Id},{samples.Count},{Percentile(.50f):F4},{Percentile(.95f):F4},{Percentile(.99f):F4},0"));
+                $"{Variant},{trial.Id},{samples.Count},{Percentile(.50f):F4},{Percentile(.95f):F4},{Percentile(.99f):F4},0"));
         }
 
         static string Option(string[] args, string name, string fallback)
@@ -306,7 +328,7 @@ namespace Kvartal.OfficerImpactLab
             demonstrationWait = -1;
             StopManual();
             manualOutput = "";
-            stage.Reset(OfficerTrial.All[selectedCase]);
+            ResetTrial(OfficerTrial.All[selectedCase]);
             accumulator = 0;
             view.SetView(playerView);
             view.Draw(stage.Last, guides, null);
@@ -326,7 +348,7 @@ namespace Kvartal.OfficerImpactLab
             try
             {
                 manualFiles = new OfficerLabFiles(Path.Combine(Application.persistentDataPath, SceneName,
-                    DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-ffff", CultureInfo.InvariantCulture)));
+                    DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-ffff", CultureInfo.InvariantCulture)), Variant);
                 manualFiles.Input(stage);
                 manualFiles.RigAndSettings(stage, view, "local");
             }
@@ -388,7 +410,7 @@ namespace Kvartal.OfficerImpactLab
             GUI.skin = panelSkin;
             GUILayout.BeginArea(new Rect(8, Screen.height - PanelHeight + 4, Screen.width - 16, PanelHeight - 8), GUI.skin.box);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("D2", GUILayout.Width(36));
+            GUILayout.Label(Variant);
             if (GUILayout.Button(playerView ? "Сбоку (C)" : "От игрока (C)", GUILayout.Width(160))) CameraManual();
             guides = GUILayout.Toggle(guides, "Метки замеров");
             GUILayout.FlexibleSpace();
