@@ -307,10 +307,13 @@ jobs:
         if: steps.prepare.outputs.route_smoke == 'true' && (!inputs.gameci || inputs.m4)
         env:
           ROUTE_M4: ${{ steps.prepare.outputs.route_m4 }}
+          OFFICER: ${{ steps.prepare.outputs.officer }}
         run: |
           packages=(wine wine64 xvfb xauth libgl1-mesa-dri)
           if [ "$ROUTE_M4" = true ]; then
             packages+=(xdotool imagemagick python3-pil mesa-utils x11-xserver-utils)
+          elif [ "$OFFICER" = true ]; then
+            packages+=(mesa-utils)
           fi
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
@@ -332,6 +335,7 @@ jobs:
           win_report="Z:${report//\//\\}"
           result=0
           timeout 420s xvfb-run -a -s '-screen 0 960x540x24' \
+            sh -c 'glxinfo -B > "$1/renderer.txt" && shift && exec "$@"' sh "$report" \
             wine "$PROJECT/Build/Win64/Kvartal01.exe" -force-d3d11 -screen-fullscreen 0 \
             -screen-width 640 -screen-height 360 -kvOfficerCheck "$win_report" -kvOfficerSource "$SOURCE_SHA" \
             -logFile "$win_report\\player.log" || result=$?

@@ -10,6 +10,6 @@
 - Тесты: `tests/bodies.tscn` (флаги `--n= --rate= --inpile --naive --nomanager --cull --pool`), `tests/bodies_school.tscn`.
 - Перенос U-31, фаза 2: [таблица костей Rocketbox для ConfigurableJoint](../unity/rocketbox-joints.md), сверка в `tests/joints.tscn`. Адаптер и проверка PhysX остаются следующим этапом.
 
-- I-13: отдельный Unity-стенд для вооружённого D2, парные прогоны, урон и сброс. [Запуск и методика](../unity/officer-impact-lab.md) · [Задача #218](https://github.com/rullina/kvartal01/issues/218)
+- Для I-13 добавлен отдельный Unity-стенд вооружённого D2 с парными прогонами, уроном и сбросом. [Запуск и методика](../unity/officer-impact-lab.md) · [Задача #218](https://github.com/rullina/kvartal01/issues/218)
 
-**Следующий шаг I-13:** импорт ARC 3.0.0 и сопоставимый прогон при наличии архива.
+Для следующего прогона I-13 понадобится импорт ARC 3.0.0 из установочного архива.

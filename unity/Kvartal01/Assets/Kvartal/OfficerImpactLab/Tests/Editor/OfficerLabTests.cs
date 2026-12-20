@@ -65,6 +65,18 @@ namespace Kvartal.OfficerImpactLab.Tests
             }
         }
 
+        [TestCase("A03-open", true)]
+        [TestCase("A04-open", false)]
+        public void WalkInputStartsOnTheIntendedSupportFoot(string id, bool left)
+        {
+            stage.Reset(Trial(id));
+            while (stage.Tick < 0) stage.Advance();
+            var f = stage.Last;
+            Assert.That(OfficerLabStage.Planted(f.LeftGap, f.LeftGround, f.LeftBlock), Is.EqualTo(left));
+            Assert.That(OfficerLabStage.Planted(f.RightGap, f.RightGround, f.RightBlock), Is.EqualTo(!left));
+        }
+
+        [TestCase("B-control", 0, 0, true)]
         [TestCase("B49", 1, 0, true)]
         [TestCase("B50", 1, 1, true)]
         [TestCase("B-series", 3, 1, true)]
@@ -78,7 +90,7 @@ namespace Kvartal.OfficerImpactLab.Tests
             Assert.That(stage.Actor.IsAlive, Is.EqualTo(alive));
             Assert.That(stage.Events.Count(e => e.Kind == "decision" && e.Detail == "fall"), Is.EqualTo(falls));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
-            Assert.That(stage.Events.Any(e => e.Kind == "hit" && e.Detail == "torso"), Is.True);
+            Assert.That(stage.Events.Count(e => e.Kind == "hit" && e.Detail == "torso"), Is.EqualTo(hits));
             Assert.That(stage.Actor.Body.Down, Is.EqualTo(!alive));
             if (id == "B-rise") Assert.That(stage.Events.Any(e => e.Detail == "rifle_during_rise"), Is.True);
         }

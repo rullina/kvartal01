@@ -16,8 +16,8 @@ namespace Kvartal.OfficerImpactLab
 
         public readonly Shot PlayerCamera = new Shot
         {
-            position = new Vector3(.38f, 1.62f, 2.45f),
-            target = new Vector3(.04f, .98f, -.06f),
+            position = new Vector3(.38f, 1.62f, 3.60f),
+            target = new Vector3(.04f, .74f, .08f),
             verticalFov = 57
         };
         public readonly Shot SideCamera = new Shot
@@ -52,10 +52,15 @@ namespace Kvartal.OfficerImpactLab
 
             sun = new GameObject("Свет стенда").AddComponent<Light>();
             sun.transform.SetParent(content.transform, false);
-            sun.transform.rotation = Quaternion.Euler(49, 26, 0);
+            sun.transform.rotation = Quaternion.Euler(49, -42, 0);
             sun.type = LightType.Directional;
             sun.intensity = 1.65f;
             sun.shadows = LightShadows.Soft;
+            var fill = new GameObject("Фронтальный свет").AddComponent<Light>();
+            fill.transform.SetParent(content.transform, false);
+            fill.transform.rotation = Quaternion.Euler(32, 165, 0);
+            fill.type = LightType.Directional;
+            fill.intensity = .55f;
             priorAmbientMode = RenderSettings.ambientMode;
             priorAmbient = RenderSettings.ambientLight;
             RenderSettings.ambientMode = AmbientMode.Flat;

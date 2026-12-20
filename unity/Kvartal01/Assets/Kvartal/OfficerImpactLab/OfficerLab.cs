@@ -22,6 +22,7 @@ namespace Kvartal.OfficerImpactLab
         OfficerLabStage stage;
         OfficerLabView view;
         OfficerLabFiles manualFiles;
+        Texture2D captureBuffer;
         SimulationMode priorPhysics;
         float priorTimeScale, priorStep;
         int priorVsync, priorFrameRate;
@@ -78,10 +79,10 @@ namespace Kvartal.OfficerImpactLab
             var source = Option(args, "-kvOfficerSource", "local");
             var folder = Option(args, BatchFlag, Path.Combine(Application.persistentDataPath, SceneName));
             using var files = new OfficerLabFiles(folder);
+            bool completed = false;
             try
             {
-                if (args.Contains("-kvOfficerNoVideo")) capturing = false;
-                else capturing = true;
+                capturing = !args.Contains("-kvOfficerNoVideo");
                 var mesh = stage.Actor.Rig.Skins[0].sharedMesh;
                 view.SetView(false);
                 files.RigAndSettings(stage, view, source);
@@ -137,12 +138,14 @@ namespace Kvartal.OfficerImpactLab
 
                 capturing = false;
                 yield return Performance(files, threshold);
-                Debug.Log($"KV-I13 COMPLETE sha={source} trials={OfficerTrial.All.Count}");
-                Application.Quit();
+                Debug.Log($"KV-I13 COMPLETE sha={source} trials={OfficerTrial.All.Count} out={files.Folder}");
+                completed = true;
             }
             finally
             {
                 view.SetView(false);
+                if (captureBuffer != null) Destroy(captureBuffer);
+                Application.Quit(completed ? 0 : 1);
             }
         }
 
@@ -164,14 +167,11 @@ namespace Kvartal.OfficerImpactLab
             yield return Rendered;
             string directory = Path.Combine(files.Folder, "frames", id, player ? "player" : "side");
             Directory.CreateDirectory(directory);
-            var shot = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
-            try
-            {
-                shot.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0, false);
-                shot.Apply(false);
-                File.WriteAllBytes(Path.Combine(directory, $"{number:D4}.jpg"), shot.EncodeToJPG(82));
-            }
-            finally { Destroy(shot); }
+            if (captureBuffer == null)
+                captureBuffer = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            captureBuffer.ReadPixels(new Rect(0, 0, captureBuffer.width, captureBuffer.height), 0, 0, false);
+            captureBuffer.Apply(false);
+            File.WriteAllBytes(Path.Combine(directory, $"{number:D4}.jpg"), captureBuffer.EncodeToJPG(82));
         }
 
         IEnumerator Performance(OfficerLabFiles files, OfficerTrial trial)
@@ -216,7 +216,7 @@ namespace Kvartal.OfficerImpactLab
             {
                 var e = stage.Events[i];
                 if (frame.Tick - e.Tick > 18) break;
-                if (e.Kind == "hit" || e.Kind == "input" && e.Detail is "ignored_kinematic" or "applied")
+                if (e.Kind == "hit" || (e.Kind == "input" && e.Detail is "ignored_kinematic" or "applied"))
                     return e.Point;
             }
             return null;

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I-13 · Боец после попадания</title>
+<style>
+:root{color-scheme:dark;--page:#10161b;--panel:#192228;--panel2:#1d292f;--line:#34444c;--text:#eef3f1;--muted:#aebdc1;--teal:#9ce3d3;--orange:#ffd19b;--dark:#10221d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font:16px/1.53 "Segoe UI",system-ui,sans-serif}
+a{color:var(--teal);text-underline-offset:.2em}
+button,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;font:inherit;padding:.45rem .8rem;cursor:pointer}
+button:hover,select:hover{border-color:var(--teal)}
+button[aria-pressed=true],button.primary{background:var(--teal);color:var(--dark);border-color:var(--teal);font-weight:650}
+button:disabled,select:disabled,input:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+main,.site{width:min(1210px,calc(100% - 48px));margin:auto}
+.site{display:flex;justify-content:space-between;align-items:center;padding:1.2rem 0;border-bottom:1px solid var(--line);font-size:.92rem;color:var(--muted)}
+.site a{text-decoration:none}.site a:hover{text-decoration:underline}
+section{margin:2.5rem 0 3.5rem}
+h1,h2,h3,p,figure{margin:0}
+h1{font-size:clamp(2rem,4.6vw,4.3rem);line-height:1.01;letter-spacing:-.055em;font-weight:720}
+h2{font-size:clamp(1.37rem,2.4vw,2rem);line-height:1.2;letter-spacing:-.026em}
+h3{font-size:1.1rem;line-height:1.28}
+p{margin-top:.55rem;color:var(--muted);max-width:90ch}
+strong{color:var(--text)}
+.hero{padding-top:2rem;margin-top:0}
+.hero>p{margin:.75rem 0 1.4rem}
+.controls{display:flex;gap:.45rem;align-items:center;flex-wrap:wrap;margin:.9rem 0}
+.control-label{font-size:.85rem;color:var(--muted);margin-left:.5rem}
+.pair,.extras,.variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.card,.variant{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+figcaption{padding:.75rem .9rem;border-bottom:1px solid var(--line);font-weight:650}
+video{display:block;width:100%;aspect-ratio:16/9;background:#080b0f;object-fit:contain}
+.monitor{display:grid;grid-template-columns:repeat(4,1fr);margin:0;padding:.6rem .9rem;gap:.4rem .8rem}
+.monitor div{min-width:0}
+.monitor dt{font-size:.74rem;line-height:1.24;color:var(--muted)}
+.monitor dd{margin:.14rem 0 0;font-size:.88rem;color:var(--teal);font-variant-numeric:tabular-nums}
+.timeline{display:grid;grid-template-columns:minmax(0,1fr) 5.2rem;align-items:center;gap:.75rem;margin:.75rem .1rem .25rem}
+.timeline span{font-variant-numeric:tabular-nums;text-align:right}
+input[type=range]{width:100%;accent-color:var(--teal);margin:0}
+.caption,.legend{font-size:.87rem}
+.legend{display:flex;gap:.9rem;flex-wrap:wrap;margin:.65rem 0 .45rem;color:var(--muted)}
+.key{width:.68rem;height:.68rem;display:inline-block;border-radius:50%;margin-right:.3rem}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:.55rem;margin-bottom:.9rem}
+.variants{grid-template-columns:repeat(3,minmax(0,1fr))}
+.variant,.extra-copy{padding:1rem}
+.variant h3,.extra-copy h3{margin-bottom:.4rem}
+.variant p,.extra-copy p{font-size:.93rem}
+.unavailable{color:var(--orange)}
+.data{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{width:100%;border-collapse:collapse;font-size:.86rem;font-variant-numeric:tabular-nums;text-align:left}
+th,td{padding:.54rem .63rem;vertical-align:top}
+thead{background:#26363d;color:var(--text)}
+td{border-top:1px solid var(--line)}
+tbody tr:nth-child(even){background:var(--panel)}
+tbody tr:hover{background:#20332f}
+th:first-child,td:first-child{white-space:nowrap}
+.settings{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:1rem 0}
+.settings div{padding:.8rem;background:var(--panel)}
+.settings dt{font-size:.82rem;color:var(--muted)}
+.settings dd{margin:.2rem 0 0;font-size:.96rem}
+details{margin-top:.7rem} summary{cursor:pointer;color:var(--teal)}
+code{overflow-wrap:anywhere;color:var(--teal)}
+footer{color:var(--muted);font-size:.86rem;border-top:1px solid var(--line);padding:1.25rem 0 2.4rem}
+@media(max-width:850px){.variants{grid-template-columns:1fr}.settings{grid-template-columns:repeat(2,1fr)}.monitor{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:570px){main,.site{width:calc(100% - 24px)}.pair,.extras,.settings{grid-template-columns:1fr}.controls{gap:.35rem}}
+</style>
+</head>
+<body>
+<header class="site"><strong>Квартал 01</strong><a href="https://github.com/rullina/kvartal01/issues/218">I-13 · Задача #218</a></header>
+<main>
+<section class="hero" aria-labelledby="headline">
+<h1 id="headline">Боец после попадания</h1>
+<p>{{LEDE}}</p>
+<h2>Одна стойка, один боковой импульс</h2>
+<div class="controls" aria-label="Синхронное воспроизведение">
+<button type="button" class="primary" id="pair-play" disabled>Смотреть пару</button>
+<button type="button" id="pair-impact" disabled>К воздействию</button>
+<span class="control-label">Скорость</span>
+<button type="button" data-speed="1" aria-pressed="true" aria-label="Обычная скорость">1×</button>
+<button type="button" data-speed=".33" aria-pressed="false" aria-label="Замедление">0,33×</button>
+<span class="control-label">Камера</span>
+<button type="button" data-view="side" aria-pressed="true">Сбоку</button>
+<button type="button" data-view="player" aria-pressed="false">От игрока</button>
+<button type="button" id="blind" aria-pressed="false">Скрыть названия</button>
+</div>
+<div class="pair">
+<figure class="card">
+<figcaption id="name-a">D2 · свободный шаг</figcaption><video id="pair-a" muted playsinline aria-label="Дубль A"></video>
+<dl class="monitor" id="telemetry-a"></dl>
+</figure>
+<figure class="card">
+<figcaption id="name-b">D2 · низкая тумба</figcaption><video id="pair-b" muted playsinline aria-label="Дубль B"></video>
+<dl class="monitor" id="telemetry-b"></dl>
+</figure>
+</div>
+<div class="timeline">
+<input id="timeline" type="range" min="0" max="1" step=".001" value="0" aria-label="Время пары относительно воздействия" disabled>
+<span id="clock">0,00 с</span>
+</div>
+<p class="caption" id="capture-status" aria-live="polite">{{CAPTURE_STATUS}}</p>
+<div class="legend" aria-label="Обозначения">
+<span><i class="key" style="background:#55d5e0"></i>таз и ось ствола</span>
+<span><i class="key" style="background:#f75c37"></i>точка входа и зазор кисти</span>
+<span><i class="key" style="background:#69da7c"></i>стопа у пола</span>
+<span><i class="key" style="background:#e8a447"></i>стопа у тумбы</span>
+</div>
+<noscript><p>Для управления встроенными роликами нужен JavaScript.</p></noscript>
+</section>
+<section>
+<div class="section-head"><h2>Игровое попадание</h2><a href="#trials">Все дубли</a></div>
+<div class="extras">
+<article class="card">
+<div class="extra-copy"><h3>Удачный дубль · ниже порога</h3><p>{{BEST}}</p></div>
+{{BEST_VIDEO}}
+</article>
+<article class="card">
+<div class="extra-copy"><h3>Проблемный дубль · повтор при подъёме</h3><p>{{PROBLEM}}</p></div>
+{{PROBLEM_VIDEO}}
+</article>
+</div>
+<p>{{GAMEPLAY}}</p>
+<details>
+<summary>Урон, команды падения и импульсы</summary>
+<div class="data">
+<table>
+<thead><tr><th>Дубль</th><th>Тик</th><th>Время, мс</th><th>Событие</th><th>Урон / импульс</th><th>HP</th></tr></thead>
+<tbody>{{GAME_EVENTS}}</tbody>
+</table>
+</div>
+</details>
+</section>
+<section>
+<div class="section-head"><h2>Что показали варианты</h2></div>
+<div class="variants">
+<article class="variant"><h3>D2 · штатный риг</h3>
+<p><strong>Плюс.</strong> {{D2_PLUS}}</p>
+<p><strong>Ограничение.</strong> Активного равновесия и физической опоры левой руки нет. Винтовка прикреплена к правой кисти, левая доводится аналитическим IK в анимационной позе.</p>
+<p>{{D2_CONCLUSION}}</p></article>
+<article class="variant"><h3>Active Ragdoll Creator 3.0.0</h3>
+<p class="unavailable">Архив не найден, импорт не выполнялся.</p>
+<p><strong>Плюс по описанию.</strong> Направленное пошатывание, хват и подъём в одном пакете.</p>
+<p><strong>Зависимость.</strong> Настроенный Humanoid и сопоставление физических костей. Штатный D2 собран из Transform и клипов. Совместимость с ним после ретаргета открыта.</p>
+<p>Следующий кандидат для прогона на копии рига. <a href="https://assetstore.unity.com/packages/tools/physics/active-ragdoll-creator-universal-character-242757">Пакет</a></p></article>
+<article class="variant"><h3>PuppetMaster 1.5 + Final IK 2.5</h3>
+<p class="unavailable">В банке есть записи о пакетах, архивы не найдены.</p>
+<p><strong>Плюс по описанию.</strong> Физический риг и возврат управления можно связать с решателем хвата.</p>
+<p><strong>Зависимость.</strong> Два пакета, физический и целевой риги, порядок решения IK. Визуальную доводку кисти после физики надо сверять с замером до неё.</p>
+<p>Сравнение с ARC открыто. <a href="https://www.root-motion.com/puppetmasterdox/html/page7.html">Схема RootMotion</a></p></article>
+</div>
+<p>{{VERDICT}}</p>
+</section>
+<section id="trials">
+<div class="section-head"><h2>Входы и результаты</h2><a id="download" download="i13-officer-trials.csv" href="{{CSV_URL}}">Скачать CSV</a></div>
+<p class="caption">Время отсчитывается от тика входа. Пропуск в таблице означает, что событие не произошло или метрика неприменима. Столбец хвата учитывает только требуемый хват. Полные траектории и события сохранены в данных прогона.</p>
+<div class="data">
+<table>
+<thead><tr><th>Дубль</th><th>Старт и вход</th><th>Исход</th><th>Шаг, мс</th><th>Скольжение Л / П, см</th><th>Хват, см</th><th>Ствол, ° / мс</th><th>Управление, мс</th><th>Попадания / выстрелы</th></tr></thead>
+<tbody>{{ROWS}}</tbody>
+</table>
+</div>
+</section>
+<section>
+<h2>Настройки и проверка</h2>
+<dl class="settings">{{SETTINGS}}</dl>
+<p>{{PERF}}</p>
+<p>{{CHECKS}}</p>
+<details><summary>Как считались шаг, хват и отклонение</summary>
+<p>Корректирующий шаг фиксируется при новой опоре со смещением стопы от той же фазы контроля на 6 см или больше. Геометрическая близость к полу определяется по зазору подошвы до 1,8 см. Контакт решателя и пересечение тумбы записываются отдельно. При требуемом хвате порог отрыва левой кисти — 3 см.</p>
+<p>Ось ствола сравнивается с тем же тиком контрольного дубля. В игровом опыте общий максимум учитывает расхождение фаз ИИ после попадания. Для дубля 49 ед. отдельно указан максимум до возврата управления. Возврат оси требует шести тиков подряд в пределах 3°. Угол выстрела вычисляется по направлению фактического снаряда.</p>
+</details>
+<details><summary>Скелет и клипы D2</summary><p>{{RIG}}</p></details>
+<p>Работа относилась к одному вооружённому NPC. В Windows нативно, на видеокарте владельца, прогон не проводился. {{CI_LINK}}</p>
+</section>
+<footer>GPTChrome · <a href="https://github.com/rullina/kvartal01/blob/main/docs/unity/officer-impact-lab.md">Запуск и методика</a> · <a href="https://github.com/rullina/kvartal01/blob/main/credits/officer-impact-lab.md">Источники и авторство</a></footer>
+</main>
+<script type="application/json" id="recordings">{{VIDEO_JSON}}</script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("recordings").textContent);
+const player = [document.getElementById("pair-a"), document.getElementById("pair-b")];
+const names = ["A01-open", "A01-block"];
+const play = document.getElementById("pair-play"), impact = document.getElementById("pair-impact");
+const clock = document.getElementById("clock"), timeline = document.getElementById("timeline");
+const status = document.getElementById("capture-status");
+const start = data.before;
+let angle = "side", rate = 1, revision = 0;
+const fmt = (n, digits) => Number(n).toLocaleString("ru-RU", {
+  minimumFractionDigits: digits, maximumFractionDigits: digits
+});
+function readings(time) {
+  clock.textContent = fmt(time - start, 2) + " с";
+  timeline.value = time;
+  for (const [i, id] of names.entries()) {
+    const trace = data.traces[id];
+    if (!trace || !trace.length) continue;
+    const frame = trace[Math.max(0, Math.min(trace.length - 1, Math.round(time * 60)))];
+    const fields = [["Таз по X", fmt(frame[0], 1) + " см"], ["Кисть", fmt(frame[1], 1) + " см"],
+      ["Ствол", fmt(frame[2], 1) + "°"], ["Стопы Л / П", frame[3] + " / " + frame[4]]];
+    document.getElementById(i === 0 ? "telemetry-a" : "telemetry-b").replaceChildren(...fields.map(([label, value]) => {
+      const col = document.createElement("div");
+      const term = document.createElement("dt"), description = document.createElement("dd");
+      term.textContent = label;
+      description.textContent = value;
+      col.append(term, description);
+      return col;
+    }));
+  }
+}
+function pause() {
+  player.forEach(video => video.pause());
+  play.textContent = "Смотреть пару";
+}
+async function resume() {
+  const end = Number(timeline.max);
+  if (player[0].currentTime >= end - .05) seek(start);
+  try {
+    await Promise.all(player.map(video => video.play()));
+    play.textContent = "Пауза";
+  } catch {
+    pause();
+    status.textContent = "Браузер не смог запустить пару.";
+  }
+}
+function seek(time) {
+  for (const video of player) if (video.readyState) video.currentTime = Math.min(time, video.duration);
+  readings(time);
+}
+function attach(video, url) {
+  return new Promise((resolve, reject) => {
+    video.onloadedmetadata = resolve;
+    video.onerror = reject;
+    video.src = url;
+  });
+}
+async function load(view, time, resumeAfter) {
+  const set = names.map(id => data.video[id]?.[view]);
+  if (set.some(url => !url)) return;
+  const current = ++revision;
+  pause();
+  play.disabled = impact.disabled = timeline.disabled = true;
+  try {
+    await Promise.all(player.map((video, i) => attach(video, set[i])));
+    if (revision !== current) return;
+    timeline.max = Math.min(...player.map(video => video.duration));
+    player.forEach(video => { video.playbackRate = rate; });
+    seek(time);
+    play.disabled = impact.disabled = timeline.disabled = false;
+    if (resumeAfter) await resume();
+  } catch {
+    if (revision === current) status.textContent = "Встроенные записи не удалось открыть.";
+  }
+}
+play.onclick = () => player[0].paused ? resume() : pause();
+impact.onclick = () => seek(start);
+timeline.oninput = () => seek(Number(timeline.value));
+for (const button of document.querySelectorAll("[data-view]")) {
+  button.onclick = () => {
+    angle = button.dataset.view;
+    for (const b of document.querySelectorAll("[data-view]")) b.setAttribute("aria-pressed", b === button);
+    load(angle, player[0].currentTime, !player[0].paused);
+  };
+}
+for (const button of document.querySelectorAll("[data-speed]")) {
+  button.onclick = () => {
+    rate = Number(button.dataset.speed);
+    for (const b of document.querySelectorAll("[data-speed]")) b.setAttribute("aria-pressed", b === button);
+    for (const video of player) video.playbackRate = rate;
+  };
+}
+document.getElementById("blind").onclick = event => {
+  const button = event.currentTarget;
+  const hide = button.getAttribute("aria-pressed") !== "true";
+  button.setAttribute("aria-pressed", hide);
+  button.textContent = hide ? "Показать названия" : "Скрыть названия";
+  document.getElementById("name-a").textContent = hide ? "Дубль A" : "D2 · свободный шаг";
+  document.getElementById("name-b").textContent = hide ? "Дубль B" : "D2 · низкая тумба";
+};
+function sync() {
+  if (!player[0].paused && player[0].readyState && player[1].readyState) {
+    if (Math.abs(player[0].currentTime - player[1].currentTime) > .09) player[1].currentTime = player[0].currentTime;
+    readings(player[0].currentTime);
+  }
+  requestAnimationFrame(sync);
+}
+player[0].onended = pause;
+for (const select of document.querySelectorAll(".extra-view")) {
+  const video = document.getElementById(select.dataset.target);
+  const update = () => {
+    const time = video.currentTime;
+    const playing = !video.paused;
+    attach(video, data.video[select.dataset.trial][select.value]).then(() => {
+      video.currentTime = Math.min(time, video.duration);
+      if (playing) video.play().catch(() => {});
+    }).catch(() => { select.disabled = true; });
+  };
+  select.onchange = update;
+  update();
+}
+readings(start);
+if (data.video[names[0]] && data.video[names[1]]) load(angle, start, false);
+requestAnimationFrame(sync);
+</script>
+</body>
+</html>

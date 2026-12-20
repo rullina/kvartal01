@@ -8,7 +8,7 @@ namespace Kvartal.OfficerImpactLab
 {
     internal sealed class OfficerLabFiles : IDisposable
     {
-        public const int CaptureStride = 5;
+        public const int CaptureStride = 4;
         public const int CaptureFps = 60 / CaptureStride;
         readonly StreamWriter inputs, frames, events, checks;
         public readonly string Folder;
@@ -16,6 +16,8 @@ namespace Kvartal.OfficerImpactLab
         public OfficerLabFiles(string folder)
         {
             Folder = Path.GetFullPath(folder);
+            if (File.Exists(Path.Combine(Folder, "inputs.csv")))
+                Folder = Path.Combine(Folder, DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-ffff", CultureInfo.InvariantCulture));
             Directory.CreateDirectory(Folder);
             inputs = Open("inputs.csv", "id,variant,method,control,pose,phase_requested,phase_actual,side,block,holdout,impulse_ns,damage,hit_ticks,rehit_on_rise,end_tick");
             frames = Open("frames.csv", "id,tick,mode,hp,dynamic,hits,marks,rounds,aim,crouch,speed,grip_required," +

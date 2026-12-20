@@ -36,7 +36,6 @@ namespace Kvartal.OfficerImpactLab
         public Frame Last { get; private set; }
         public bool Complete => Tick > Trial.EndTick;
         public float Mass { get; }
-        public float FloorFriction => surface.dynamicFriction;
         public Rigidbody ChestBody => chest.attachedRigidbody;
         public Vector3 Grip => Actor.Rig.Rifle.TransformPoint(Actor.Rig.Profile.leftWrist);
         public readonly List<Entry> Events = new List<Entry>();
@@ -228,6 +227,7 @@ namespace Kvartal.OfficerImpactLab
 
         void RunGameInput()
         {
+            if (Tick == 0 && Trial.HitTicks.Length == 0) Add("input", "control_game");
             if (Trial.RepeatOnRise && riseHitTick < 0 && Actor.Body.Rising) riseHitTick = Tick + 18;
             bool scheduled = roundIndex < Trial.HitTicks.Length && Tick == Trial.HitTicks[roundIndex];
             if (scheduled || Tick == riseHitTick && Trial.RepeatOnRise && Tick >= 0)
@@ -322,9 +322,12 @@ namespace Kvartal.OfficerImpactLab
         {
             actorHit.Dispose();
             bullets.Discharged -= Discharged;
-            Actor.Body.Dispose();
-            room.SetActive(false);
-            Release(room);
+            if (Actor != null) Actor.Body.Dispose();
+            if (room != null)
+            {
+                room.SetActive(false);
+                Release(room);
+            }
             Release(surface);
         }
 

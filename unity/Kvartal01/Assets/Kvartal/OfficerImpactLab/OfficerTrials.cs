@@ -19,13 +19,14 @@ namespace Kvartal.OfficerImpactLab
         public readonly float Damage;
 
         public bool Walk => Phase >= 0;
-        public bool Gameplay => HitTicks.Length > 0;
+        public readonly bool Gameplay;
         public Vector3 BlockCenter => new Vector3(Side * .56f, BlockSize.y * .5f, .08f);
         public Vector3 ImpulseVector => Vector3.right * (Side * Impulse);
 
         OfficerTrial(string id, string label, string control = "", float phase = -1, int side = 1,
             float impulse = 0, bool blocked = false, bool holdout = false, int endTick = 144,
-            float damage = 0, int[] hits = null, bool repeatOnRise = false, bool capture = false)
+            float damage = 0, int[] hits = null, bool repeatOnRise = false, bool capture = false,
+            bool gameplay = false)
         {
             Id = id;
             Label = label;
@@ -40,6 +41,7 @@ namespace Kvartal.OfficerImpactLab
             HitTicks = hits ?? System.Array.Empty<int>();
             RepeatOnRise = repeatOnRise;
             Capture = capture;
+            Gameplay = gameplay || HitTicks.Length > 0;
         }
 
         // Every pair has its own ordinary-motion reference. The fifth phase is held out.
@@ -50,7 +52,7 @@ namespace Kvartal.OfficerImpactLab
                 (id: "A01", name: "Стойка, вправо", phase: -1f, side: 1, holdout: false),
                 (id: "A02", name: "Стойка, влево", phase: -1f, side: -1, holdout: false),
                 (id: "A03", name: "Ходьба, фаза 0,05, вправо", phase: .05f, side: 1, holdout: false),
-                (id: "A04", name: "Ходьба, фаза 0,55, влево", phase: .55f, side: -1, holdout: false),
+                (id: "A04", name: "Ходьба, правая опора, влево", phase: .65f, side: -1, holdout: false),
                 (id: "A05", name: "Ходьба, фаза 0,30, влево", phase: .30f, side: -1, holdout: true)
             })
             {
@@ -69,15 +71,17 @@ namespace Kvartal.OfficerImpactLab
                     t.side, 28, blocked: true, holdout: t.holdout, capture: t.id == "A01");
             }
 
-            yield return new OfficerTrial("B49", "Игра · 49 урона", endTick: 240, damage: 49,
+            const string gameControl = "B-control";
+            yield return new OfficerTrial(gameControl, "Игра · без входящего попадания", endTick: 510, gameplay: true);
+            yield return new OfficerTrial("B49", "Игра · 49 урона", gameControl, endTick: 240, damage: 49,
                 hits: new[] { 0 }, capture: true);
-            yield return new OfficerTrial("B50", "Игра · 50 урона", endTick: 360, damage: 50,
+            yield return new OfficerTrial("B50", "Игра · 50 урона", gameControl, endTick: 360, damage: 50,
                 hits: new[] { 0 });
-            yield return new OfficerTrial("B-series", "Игра · 3 × 28 урона", endTick: 360, damage: 28,
+            yield return new OfficerTrial("B-series", "Игра · 3 × 28 урона", gameControl, endTick: 360, damage: 28,
                 hits: new[] { 0, 30, 60 });
-            yield return new OfficerTrial("B-rise", "Игра · повтор при подъёме", endTick: 510, damage: 50,
+            yield return new OfficerTrial("B-rise", "Игра · повтор при подъёме", gameControl, endTick: 510, damage: 50,
                 hits: new[] { 0 }, repeatOnRise: true, capture: true);
-            yield return new OfficerTrial("B-dead", "Игра · выведен из строя", endTick: 450, damage: 700,
+            yield return new OfficerTrial("B-dead", "Игра · выведен из строя", gameControl, endTick: 450, damage: 700,
                 hits: new[] { 0 });
         }
 
