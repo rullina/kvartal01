@@ -398,6 +398,26 @@ async function checkLive(browser,errors){
   await refresh();
   const claim=page.locator("#live-job-issue-350");
   assert.match(await claim.innerText(),/Гуслик 2 · Повторный проход.*В работе · Проверяю маршрут/s);
+  assert.equal(await claim.locator(".live-avatar").getAttribute("data-initial"),"Г");
+  const mascotCard=page.locator("#live-job-hz-m4");
+  const mascot=mascotCard.locator(".live-avatar[data-portrait]");
+  assert.equal(await mascot.getAttribute("data-portrait"),"17");
+  assert.equal(await mascot.getAttribute("aria-hidden"),"true");
+  assert.deepEqual(await mascot.evaluate(async el=>{
+   const photo=new Image();
+   photo.src=getComputedStyle(el).backgroundImage.slice(5,-2);
+   await photo.decode();
+   return [photo.naturalWidth,photo.naturalHeight];
+  }),[512,256]);
+  await mascotCard.evaluate(el=>{
+   const local=document.createElement("img");
+   local.dataset.swarmFace="hz-m4";
+   el.prepend(local);
+  });
+  assert.equal(await mascot.isVisible(),false,"SWARM IT's local portrait takes precedence");
+  assert.match(await mascotCard.locator("strong").innerText(),/^Жабка · /);
+  await mascotCard.locator("img[data-swarm-face]").evaluate(el=>el.remove());
+  assert.equal(await mascot.isVisible(),true);
   assert.equal(await page.locator('[id^="live-job-issue-39"]').count(),0);
   assert.match(await row("hz-m4").innerText(),/Жабка/);
   post(350,"ЖДУ","Гуслик 2","Сейчас: Какую сборку проверить?");
@@ -427,6 +447,7 @@ async function checkLive(browser,errors){
   const reportSection=dialog.locator("section").filter({has:page.getByRole("heading",{name:"Переданные результаты"})});
   assert.match(await reportSection.innerText(),/Компек · Результат передан · Действий не требуется/);
   assert.match(await reportSection.innerText(),/Лягуха · Результат передан · Есть действие от вас · Исправление слито/);
+  assert.equal(await dialog.locator(".live-row").filter({hasText:"Приёмка"}).locator(".live-avatar").getAttribute("data-portrait"),"17");
   assert.match(await dialog.innerText(),/Открытые PR/);
   await dialog.locator("#live-actions-view").click();
   assert.equal(await dialog.locator(".live-action").count(),3);
@@ -442,6 +463,7 @@ async function checkLive(browser,errors){
   assert.match(await row("hz-m4").innerText(),/Блокер/);
   await row("hz-m4").click();
   assert.match(await detail.innerText(),/Нет доступа к сборке/);
+  assert.equal(await detail.locator(".live-assignee .live-avatar").getAttribute("data-portrait"),"17");
   assert.equal(await detail.locator('a[href$="/issues/351"]').count(),1);
   await page.locator("#dev-close").click();
   post(350,"ГОТОВО","Гуслик 2","Сейчас: Маршрут проверен");
