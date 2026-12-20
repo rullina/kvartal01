@@ -4,7 +4,8 @@
 Run with Python 3.10+, Pillow and an interactive Windows desktop. On Linux,
 run inside an isolated X11 desktop with Wine, xdotool and ImageMagick.
 The executable receives no command-line arguments. KVARTAL_ROUTE_TRACE=1
-enables just the position and gameplay diagnostic logs.
+enables position and gameplay diagnostics. Explicit --route m4 also requests
+passive frame timings in this player process (KVARTAL_M4_FRAMES=1).
 """
 
 import argparse
@@ -21,6 +22,8 @@ import subprocess
 import sys
 import time
 import uuid
+
+from m4_frame_times import build_report
 
 
 SCAN = {"w": 0x11, "a": 0x1E, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
@@ -513,6 +516,7 @@ class SandboxTrace:
         self.source_sha = source_sha
         self.complete = ""
         self.scenes = []
+        self.first_frames = {}
         self.starts = 0
         self.resets = 0
         self.route = {}
@@ -559,6 +563,7 @@ class SandboxTrace:
             self.resets += 1
         elif prefix == ROUTE:
             require(row["frame"] > self.route.get("frame", -1), "Stale route frame.")
+            self.first_frames.setdefault(scene, row["frame"])
             self.route = row
             self.route_rows += 1
         elif prefix == RANGE:
@@ -594,6 +599,22 @@ class SandboxRoute(Route):
             self.trace.read(self.raw)
             self.route, self.range = self.trace.route, self.trace.range
             self.route_rows, self.range_rows = self.trace.route_rows, self.trace.range_rows
+
+    def frame_report(self, checkpoints, environment):
+        source = self.log.with_name(f"m4-{self.trace.run_id}.json")
+        require(source.is_file(), "Missing M4 frame capture. Check the Win64 build and the two B resets.")
+        raw = self.args.out / "frames.json"
+        shutil.move(source, raw)
+        report = build_report(json.loads(raw.read_text(encoding="utf-8-sig")), checkpoints,
+                              self.trace, environment, platform.platform())
+        path = self.args.out / "frame-times.json"
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        self.note("M4 frame times: frame-times.json", frame_times=report)
+        print("pass segment         frames   p50 ms   p95 ms   p99 ms   max ms  peak frame  avg FPS")
+        for result in report["passes"]:
+            for name, s in result["segments"].items():
+                print(f"{result['pass']:4} {name:15} {s['frames']:6} {s['p50_ms']:8.2f} {s['p95_ms']:8.2f}"
+                      f" {s['p99_ms']:8.2f} {s['max_ms']:8.2f} {s['max_frame']:11} {s['avg_fps']:8.2f}")
 
     @contextmanager
     def at(self, name):
@@ -906,12 +927,16 @@ def run(args):
     require(args.player.is_file() and args.player.name.lower() == "kvartal01.exe",
             "Select the extracted Kvartal01.exe.")
     args.out.mkdir(parents=True, exist_ok=True)
-    require(not (args.out / "route.jsonl").exists(), "Use a fresh output directory for each run.")
+    require(not any((args.out / name).exists() for name in ("route.jsonl", "frames.json", "frame-times.json")),
+            "Use a fresh output directory for each run.")
     env = os.environ.copy()
     env["KVARTAL_ROUTE_TRACE"] = "1"
+    env.pop("KVARTAL_M4_FRAMES", None)
     run_id = uuid.uuid4().hex if args.route == "m4" else None
     if run_id:
         env["KVARTAL_ROUTE_RUN"] = run_id
+        if not args.no_frame_times:
+            env["KVARTAL_M4_FRAMES"] = "1"
     if sys.platform == "win32":
         from ctypes import windll
         require(not args.wine_prefix, "--wine-prefix is only available on Linux.")
@@ -975,7 +1000,10 @@ def run(args):
                 require(route.trace.starts == 3 and route.trace.resets == 2,
                         "Expected three scene loads and two B resets in this player process.")
                 with (args.out / "route.jsonl").open(encoding="utf-8") as report:
-                    verify_m4_checkpoints(json.loads(line) for line in report)
+                    checkpoints = [json.loads(line) for line in report]
+                verify_m4_checkpoints(checkpoints)
+                if not args.no_frame_times:
+                    route.frame_report(checkpoints, environment)
                 route.pass_number = 3
                 route.check_windshield_on_road()
             else:
@@ -1028,7 +1056,9 @@ def main():
     parser.add_argument("--source-sha", required=True)
     parser.add_argument("--wine-prefix", type=lambda value: Path(value).resolve())
     parser.add_argument("--route", choices=("f1", "m4"), default="f1",
-                        help="F1 courtyard smoke or the M4 school and road route")
+                        help="F1 courtyard smoke or M4 with per-frame timings and glazing check")
+    parser.add_argument("--no-frame-times", action="store_true",
+                        help="Run M4 without W-11 telemetry, e.g. for an older Win64 build")
     args = parser.parse_args()
     if not re.fullmatch("[0-9a-f]{40}", args.source_sha):
         parser.error("--source-sha requires the full lowercase build SHA")
