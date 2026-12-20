@@ -2,7 +2,10 @@
 # Called inside a dedicated Xvfb display. Exercise the actual Input System and the normal entry point.
 set -euo pipefail
 report=$1
-player=$2
+player=$(realpath "$2")
+export WINEPREFIX="$report/interactive-wine"
+cd "$(dirname "$player")"
+xset r off
 win_report="Z:${report//\//\\}"
 log="$report/keys.log"
 wine "$player" -force-d3d11 -screen-fullscreen 0 -screen-width 800 -screen-height 450 \
@@ -27,6 +30,7 @@ observe() {
   exit 1
 }
 press() {
+  test "$(xdotool getwindowfocus)" = "$window"
   xdotool keydown "$1"
   sleep .18
   xdotool keyup "$1"
@@ -36,7 +40,6 @@ reset_round() {
   local before attempt
   before=$(grep -Fc 'KV-DUEL RESET' "$log")
   for attempt in {1..5}; do
-    xdotool windowfocus --sync "$window"
     press r
     if [ "$(grep -Fc 'KV-DUEL RESET' "$log")" -gt "$before" ]; then break; fi
     sleep .5
@@ -50,15 +53,24 @@ reset_round() {
   echo "Сцена не принимает ввод" >&2
   exit 1
 }
-observe RESET
-window=$(xdotool search --onlyvisible --name '^Kvartal01' | tail -1)
+# Focus the player while it is opening, before Unity registers its input devices.
+for i in {1..300}; do
+  window=$(xdotool search --onlyvisible --name '^Kvartal01' 2>/dev/null | tail -1 || true)
+  if [ -n "$window" ]; then break; fi
+  kill -0 "$pid"
+  sleep .15
+done
+test -n "$window"
 xdotool windowfocus --sync "$window"
-xdotool mousemove --window "$window" 400 225
+observe RESET
 # Awake can run several seconds before the player starts polling its devices.
 observe LIVE
 xdotool getwindowname "$window"
 sleep .3
 import -window "$window" "$report/start.png"
+xdotool mousemove_relative -- 5 5
+xdotool click 1
+sleep .45
 for button in 1 3; do
   if [ "$button" = 1 ]; then strike=Jab; else strike=Cross; fi
   before=$(grep -Fc "KV-DUEL INPUT Start $strike" "$log" || true)

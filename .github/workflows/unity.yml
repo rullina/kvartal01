@@ -314,7 +314,7 @@ jobs:
           OFFICER: ${{ steps.prepare.outputs.officer }}
         run: |
           packages=(wine wine64 xvfb xauth libgl1-mesa-dri)
-          if [ "${{ needs.plan.outputs.duel }}" = true ]; then packages+=(ffmpeg xdotool imagemagick mesa-utils); fi
+          if [ "${{ needs.plan.outputs.duel }}" = true ]; then packages+=(ffmpeg xdotool imagemagick mesa-utils x11-xserver-utils); fi
           if [ "$ROUTE_M4" = true ]; then
             packages+=(xdotool imagemagick python3-pil mesa-utils x11-xserver-utils)
           elif [ "$OFFICER" = true ]; then
@@ -386,7 +386,7 @@ jobs:
           grep -F 'KV-DUEL PASS' "$report/result.txt"
           python3 tools/unity-demo/encode_duel.py "$report"
           python3 tools/unity-demo/standing_duel.py "$report" "$report/duel.html" "${{ needs.plan.outputs.sha }}"
-          timeout 140s xvfb-run -a -s '-screen 0 960x540x24' bash tools/unity-demo/check_duel.sh \
+          xvfb-run -a -s '-screen 0 960x540x24' timeout --foreground 160s bash tools/unity-demo/check_duel.sh \
             "$report" "$PROJECT/Build/Win64/Kvartal01.exe"
           cat "$report/result.txt" >> "$GITHUB_STEP_SUMMARY"
 

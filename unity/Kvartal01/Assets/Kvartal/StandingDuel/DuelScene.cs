@@ -128,6 +128,11 @@ namespace Kvartal.Duel
             if (inputCheck && Time.frameCount % 120 == 0)
                 Debug.Log($"KV-DUEL FRAME {Time.frameCount} keyboard={k != null} mouse={m != null} focus={Application.isFocused} pause={paused} tick={bout.Tick}");
             if (k == null || m == null) return;
+            if (inputCheck && (k.anyKey.wasPressedThisFrame || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame))
+                Debug.Log($"KV-DUEL DEVICE key={k.anyKey.isPressed} left={m.leftButton.isPressed} right={m.rightButton.isPressed}");
+#if ENABLE_LEGACY_INPUT_MANAGER
+            if (inputCheck && Input.anyKeyDown) Debug.Log("KV-DUEL LEGACY input received");
+#endif
             if (k.escapeKey.wasPressedThisFrame) Pause(!paused);
             if (k.rKey.wasPressedThisFrame) Restart(false);
             if (k.tKey.wasPressedThisFrame) Restart(true);
