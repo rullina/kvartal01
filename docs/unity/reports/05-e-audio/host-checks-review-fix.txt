@@ -1,0 +1,35 @@
+PASS minimal mono PCM16 wave accepted
+PASS non-WAV and truncated WAV rejected
+PASS mismatched channel count rejected
+PASS out-of-bounds data chunk rejected
+PASS repository clip format idle.wav
+PASS repository clip format asphalt.wav
+PASS repository clip format gravel.wav
+PASS repository clip format pads.wav
+PASS repository clip format step_grass0.wav
+PASS repository clip format step_gravel0.wav
+PASS grounded horizontal distance, no idle timer
+PASS lateral displacement also counts
+PASS flight breaks continuity; landing does not stamp
+PASS passenger never walks; dismount re-primes
+PASS teleport cut clears carried distance
+PASS non-finite settings fall back
+PASS bad position does not poison the next frame
+PASS no driver, no loops
+PASS idle motor, stationary tyres and brake silent
+PASS gear and moving brake affect mix
+PASS cabin quieter and less spatial than exterior
+PASS airborne wheels do not scrape or brake
+PASS reversing rolls
+PASS speed alone never implies braking
+PASS invalid speed fails silent
+PASS five-voice linear source-gain ceiling 0.830 over 27200 cases
+PASS original Ambience: RMS=0.212, peak=0.588, boundary delta=0.001
+PASS original HardStep: RMS=0.089, peak=0.628, boundary delta=0.000
+PASS original GrassStep: RMS=0.093, peak=0.659, boundary delta=0.000
+PASS original GravelStep: RMS=0.103, peak=0.697, boundary delta=0.000
+PASS original Engine: RMS=0.289, peak=0.575, boundary delta=0.019
+PASS original Paved: RMS=0.299, peak=0.732, boundary delta=0.009
+PASS original Loose: RMS=0.299, peak=0.746, boundary delta=0.014
+PASS original Brake: RMS=0.286, peak=0.628, boundary delta=0.099
+34 host checks passed (pure production C#, not Unity).
