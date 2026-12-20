@@ -9,13 +9,15 @@ namespace Kvartal.Duel
     internal sealed class Footwork
     {
         public Vector3 Left, RightFoot;
+        public float LeftYaw, RightYaw;
         public bool LeftAirborne => phase > 0 && left;
         Vector3 origin, destination;
         bool left;
-        float phase;
+        float phase, startYaw, turn;
 
         public Footwork(Fighter f)
         {
+            LeftYaw = RightYaw = f.Yaw;
             Left = Anchor(f, -1);
             RightFoot = Anchor(f, 1);
         }
@@ -35,12 +37,15 @@ namespace Kvartal.Duel
                 if (kick ? dr < .055f : Max(dl, dr) < .09f) return;
                 left = !kick && dl + .00001f >= dr;
                 origin = left ? Left : RightFoot;
+                startYaw = left ? LeftYaw : RightYaw;
+                turn = Atan2(Sin(f.Yaw - startYaw), Cos(f.Yaw - startYaw));
                 destination = (left ? l : r) + Limit(f.Velocity * .135f, .19f);
             }
             phase = Min(1, phase + Bout.Dt * (8 + 1.9f * f.Velocity.Length()));
             var ankle = Vector3.Lerp(origin, destination, Ease(phase)) + Up * (.055f * Sin(PI * phase));
-            if (left) Left = ankle;
-            else RightFoot = ankle;
+            float angle = startYaw + turn * Ease(phase);
+            if (left) { Left = ankle; LeftYaw = angle; }
+            else { RightFoot = ankle; RightYaw = angle; }
             if (phase >= 1) phase = 0;
         }
     }

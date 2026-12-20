@@ -70,6 +70,20 @@ namespace Kvartal.Duel
                 var body = stage.Own(Object.Instantiate(mesh));
                 // The full head and equipment remain visible in the side view and shadows.
                 body.subMeshCount = 1;
+                // The microphone cable shares the jacket material. Hide the head-weighted
+                // triangles as well, so the microphone cannot cross the first-person lens.
+                var bones = skin.bones;
+                var neck = rig.Bone("Bip01 Head");
+                var weights = body.boneWeights;
+                bool AtHead(int index) => bones[weights[index].boneIndex0].IsChildOf(neck);
+                var triangles = body.GetTriangles(0);
+                int count = 0;
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    if (AtHead(triangles[i]) || AtHead(triangles[i + 1]) || AtHead(triangles[i + 2])) continue;
+                    for (int j = 0; j < 3; j++) triangles[count++] = triangles[i + j];
+                }
+                body.SetTriangles(triangles, 0, count, 0, false);
                 local.sharedMesh = body;
                 local.sharedMaterial = skin.sharedMaterials[0];
                 local.bones = skin.bones;
@@ -109,8 +123,12 @@ namespace Kvartal.Duel
             rightArm.Apply(p.RightArm);
             leftLeg.Apply(p.FrontLeg);
             rightLeg.Apply(p.RearLeg);
-            leftLeg.End.rotation = yaw * soleL;
-            rightLeg.End.rotation = yaw * Quaternion.Euler(-68 * Mathf.Clamp01(p.RearLeg.End.Y - .11f), 0, 0) * soleR;
+            // A planted boot keeps its heading until that foot steps.
+            leftLeg.End.rotation = Quaternion.Euler(0, f.Feet.LeftYaw * Mathf.Rad2Deg, 0) * soleL;
+            var footYaw = Quaternion.Euler(0, f.Feet.RightYaw * Mathf.Rad2Deg, 0);
+            float lift = Mathf.Clamp01(p.RearLeg.End.Y - .11f);
+            rightLeg.End.rotation = Quaternion.Slerp(footYaw, yaw, lift) *
+                Quaternion.Euler(-68 * lift, 0, 0) * soleR;
         }
     }
 }

@@ -21,12 +21,14 @@ namespace Kvartal.Duel
         Bout bout;
         DuelStage stage;
         AudioSource speaker;
+        Font hudFont;
+        GUIStyle label, toggle;
         Command pending;
         Notice last;
         float impulse, flash;
         double bank;
         bool paused, playback, side, debugHit, debugBot, proof, suppressMouse;
-        bool visible, inputCheck;
+        bool visible, inputCheck, live;
         CursorLockMode cursor;
         string saved;
         const uint Seed = 219;
@@ -59,6 +61,7 @@ namespace Kvartal.Duel
                 StartCoroutine(DuelProof.Capture(stage, args[index + 1]));
                 return;
             }
+            hudFont = Resources.Load<Font>("KvartalPauseFont");
             Restart(false);
         }
 
@@ -71,6 +74,7 @@ namespace Kvartal.Duel
 
         void OnApplicationFocus(bool focus)
         {
+            if (inputCheck) Debug.Log("KV-DUEL FOCUS " + focus);
             if (!proof && !focus && stage != null) Pause(true);
         }
 
@@ -81,6 +85,7 @@ namespace Kvartal.Duel
             suppressMouse = true;
             Cursor.lockState = value ? CursorLockMode.None : CursorLockMode.Locked;
             Cursor.visible = value;
+            if (inputCheck && paused) Debug.Log("KV-DUEL PAUSED");
         }
 
         void Restart(bool replay)
@@ -92,6 +97,7 @@ namespace Kvartal.Duel
             saved = null;
             speaker.Stop();
             bout.Reset();
+            live = false;
             Pause(false);
             if (inputCheck) Debug.Log(playback ? "KV-DUEL REPLAY" : "KV-DUEL RESET");
         }
@@ -106,11 +112,21 @@ namespace Kvartal.Duel
             saved = file;
         }
 
+        static void VerifyExit(Scene scene, LoadSceneMode mode)
+        {
+            SceneManager.sceneLoaded -= VerifyExit;
+            bool ok = scene.buildIndex == 0 && mode == LoadSceneMode.Single;
+            Debug.Log("KV-DUEL EXIT " + scene.name);
+            Application.Quit(ok ? 0 : 1);
+        }
+
         void Update()
         {
             if (proof) return;
             var k = Keyboard.current;
             var m = Mouse.current;
+            if (inputCheck && Time.frameCount % 120 == 0)
+                Debug.Log($"KV-DUEL FRAME {Time.frameCount} keyboard={k != null} mouse={m != null} focus={Application.isFocused} pause={paused} tick={bout.Tick}");
             if (k == null || m == null) return;
             if (k.escapeKey.wasPressedThisFrame) Pause(!paused);
             if (k.rKey.wasPressedThisFrame) Restart(false);
@@ -130,7 +146,11 @@ namespace Kvartal.Duel
                 if (k.enterKey.wasPressedThisFrame && Application.isFocused) Pause(false);
                 if (k.backspaceKey.wasPressedThisFrame)
                 {
-                    if (SceneManager.GetActiveScene().buildIndex > 0) SceneManager.LoadScene(0, LoadSceneMode.Single);
+                    if (SceneManager.GetActiveScene().buildIndex > 0)
+                    {
+                        if (inputCheck) SceneManager.sceneLoaded += VerifyExit;
+                        SceneManager.LoadScene(0, LoadSceneMode.Single);
+                    }
                     else Application.Quit();
                 }
                 return;
@@ -142,11 +162,13 @@ namespace Kvartal.Duel
                     Vector2 delta = m.delta.ReadValue() * ((float)Kvartal.Core.Player.PlayerView.MouseSens * sensitivity);
                     pending.Turn += delta.x;
                     pending.Pitch += delta.y;
-                    if (m.leftButton.wasPressedThisFrame) pending.Attack = Strike.Jab;
-                    if (m.rightButton.wasPressedThisFrame) pending.Attack = Strike.Cross;
                 }
                 suppressMouse = false;
+                if (m.leftButton.wasPressedThisFrame) pending.Attack = Strike.Jab;
+                if (m.rightButton.wasPressedThisFrame) pending.Attack = Strike.Cross;
                 if (k.eKey.wasPressedThisFrame) pending.Attack = Strike.Kick;
+                if (inputCheck && pending.Attack != Strike.None)
+                    Debug.Log($"KV-DUEL BUTTON {pending.Attack} tick={bout.Tick} free={bout.Player.Free}");
                 pending.Guard = k.fKey.isPressed ? Cover.High : k.cKey.isPressed ? Cover.Ribs : Cover.Open;
                 pending.Forward = (k.wKey.isPressed ? 1 : 0) - (k.sKey.isPressed ? 1 : 0);
                 pending.Right = (k.dKey.isPressed ? 1 : 0) - (k.aKey.isPressed ? 1 : 0);
@@ -176,6 +198,11 @@ namespace Kvartal.Duel
                 bout.Play(cmd);
             }
             stage.Present(bout, horizontalFov, feedback ? impulse : 0);
+            if (inputCheck && !live && !playback && Application.isFocused && bout.Tick >= 5)
+            {
+                live = true;
+                Debug.Log($"KV-DUEL LIVE tick={bout.Tick} cursor={Cursor.lockState}");
+            }
         }
 
         void React(Notice n)
@@ -209,13 +236,14 @@ namespace Kvartal.Duel
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             float w = Screen.width / scale, h = Screen.height / scale;
-            var text = new GUIStyle(GUI.skin.label) { fontSize = 17, alignment = TextAnchor.MiddleCenter };
+            label ??= new GUIStyle(GUI.skin.label) { font = hudFont, fontSize = 17, alignment = TextAnchor.MiddleCenter };
+            toggle ??= new GUIStyle(GUI.skin.toggle) { font = hudFont, fontSize = 17 };
             void Panel(float x, float y, float width, string line)
             {
                 GUI.color = new Color(.04f, .07f, .1f, .86f);
                 GUI.DrawTexture(new Rect(x, y, width, 36), Texture2D.whiteTexture);
                 GUI.color = Color.white;
-                GUI.Label(new Rect(x, y, width, 36), line, text);
+                GUI.Label(new Rect(x, y, width, 36), line, label);
             }
             Panel(22, 18, 358, $"Вы   {bout.Player.Health:F0}     Силы  {100 - bout.Player.Fatigue * 100:F0}%     Опора  {bout.Player.Support * 100:F0}%");
             Panel(w - 235, 18, 213, $"Соперник   {bout.Rival.Health:F0}");
@@ -248,7 +276,7 @@ namespace Kvartal.Duel
                 Panel(x, y + 76, 680, $"Обзор   {horizontalFov:F0}°                       Чувствительность   {sensitivity:F1}");
                 horizontalFov = GUI.HorizontalSlider(new Rect(x + 62, y + 116, 230, 20), horizontalFov, 70, 110);
                 sensitivity = GUI.HorizontalSlider(new Rect(x + 375, y + 116, 230, 20), sensitivity, .2f, 3);
-                feedback = GUI.Toggle(new Rect(x + 240, y + 144, 280, 30), feedback, "Отклик камеры");
+                feedback = GUI.Toggle(new Rect(x + 240, y + 144, 280, 30), feedback, "Отклик камеры", toggle);
                 if (saved != null) Panel(x, y + 182, 680, saved);
             }
             GUI.matrix = old;

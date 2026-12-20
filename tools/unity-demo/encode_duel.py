@@ -5,6 +5,19 @@ import sys
 from pathlib import Path
 
 
+def check_side(image):
+    """Look for both corner colours on the gloves, away from the ring posts."""
+    rgb = subprocess.check_output([
+        "ffmpeg", "-loglevel", "error", "-i", str(image), "-vf", "crop=400:230:760:40",
+        "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"
+    ])
+    pixels = list(zip(rgb[0::3], rgb[1::3], rgb[2::3]))
+    blue = sum(b > 110 and b - r > 55 for r, g, b in pixels)
+    red = sum(r > 110 and r - b > 55 for r, g, b in pixels)
+    if min(blue, red) < 32:
+        raise ValueError(f"Side camera obstructed: blue={blue}, red={red}")
+
+
 def encode(folder):
     audio = folder / "mix.s16le"
     out = folder / "encoded"
@@ -16,6 +29,7 @@ def encode(folder):
             first, frames = int(row["first"]), int(row["count"])
             if not name.replace("-", "").isalnum() or first != count or frames <= 0:
                 raise ValueError(row)
+            check_side(folder / "frames" / f"{first:05d}.jpg")
             count += frames
             video = out / (name + ".webm")
             subprocess.run([

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
+<title>Поединок в стойке · Квартал 01</title>
+<style>
+:root{color-scheme:dark;--ink:#f2f2ed;--muted:#a5acaf;--line:#33383c;--accent:#d8f752;--panel:#181b1e;--blue:#77c6ff;--red:#ff926a;--mono:Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:#101214;color:var(--ink);font:15px/1.52 "Segoe UI",Arial,sans-serif}
+button,a,select,input{font:inherit;color:inherit}
+a{text-decoration:none;color:var(--accent)}
+button,select{cursor:pointer;background:none;border:0;padding:0}
+button:disabled{cursor:default;opacity:.35}
+button:hover:not(:disabled),a:hover{color:var(--accent)}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+button svg,a svg{width:20px;height:20px;vertical-align:middle;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linejoin:round;stroke-linecap:round;flex-shrink:0}
+[hidden]{display:none!important}
+::selection{color:#141613;background:var(--accent)}
+main,header{width:min(1410px,93%);margin:auto}
+header{display:flex;align-items:center;padding:17px 0;border-bottom:1px solid var(--line);gap:20px}
+.brand{display:flex;align-items:center;font-size:15px;letter-spacing:.065em;font-weight:850;gap:10px}
+.brand svg{width:36px;height:26px;fill:var(--accent)}
+.mono,.eyebrow,.time{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.eyebrow{font-size:12px;line-height:1.35;letter-spacing:.09em;font-weight:bold;text-transform:uppercase;color:var(--muted)}
+header .eyebrow{border-left:1px solid var(--line);padding-left:18px}
+header button,header a{font-size:14px;color:var(--ink);display:inline-flex;align-items:center;gap:9px}
+#help{margin-left:auto}
+#csv{padding:7px 13px;border-radius:7px;border:1px solid #44494c}
+#csv svg{width:16px;color:var(--accent)}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:32px;padding:25px 0 21px}
+h1,h2,h3,p{margin:0}
+h1{font:800 clamp(38px,3.6vw,57px)/1.1 "Segoe UI",Arial,sans-serif;letter-spacing:-.048em}
+.intro p{margin-top:7px;font-size:16px;color:var(--muted)}
+#round{font-weight:650;border:1px solid #555c62;border-radius:7px;display:flex;gap:12px;align-items:center;padding:10px 16px;white-space:nowrap}
+#round span{color:var(--accent);font:13px var(--mono)}
+#round svg{color:var(--accent)}
+.deck{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:13px;box-shadow:0 12px 32px #0002}
+.bar,.row,.transport,.rates,.toggle{display:flex;align-items:center}
+.bar{padding:13px 17px;gap:12px;border-bottom:1px solid #303437}
+.row{gap:4px}
+.ico{width:34px;height:34px;display:grid;place-items:center;border-radius:6px}
+.ico:hover{background:#ffffff0d}
+#picker{display:flex;gap:13px;align-items:center;font-weight:650;font-size:19px;letter-spacing:-.018em;text-align:left}
+#ordinal{font:14px var(--mono);color:var(--accent);padding-left:8px}
+#picker svg{color:var(--muted)}
+.toggle,.rates{border-radius:6px;background:#0f1113;padding:3px;gap:2px}
+.toggle{margin-left:auto}
+.toggle button,.rates button{font:600 14px "Segoe UI",Arial,sans-serif;padding:6px 13px;border-radius:5px;color:var(--muted)}
+.toggle button[aria-pressed=true],.rates button[aria-pressed=true]{background:#363c41;color:var(--ink)}
+.toggle button[aria-pressed=true]:first-child{color:var(--blue)}
+.toggle button[aria-pressed=true]:last-child{color:var(--red)}
+#list{position:absolute;z-index:6;inset:58px auto auto 12px;width:min(740px,94%);background:#202428;border:1px solid #43494e;box-shadow:0 18px 70px #000b;border-radius:9px;padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:5px 13px;max-height:68vh;overflow:auto}
+#list button{padding:8px 11px;text-align:left;display:flex;gap:14px;align-items:center;border-radius:5px}
+#list button span{font:13px var(--mono);opacity:.75}
+#list button:hover{background:#2b3034}
+#list button[aria-current=true]{background:#d8f75216;color:var(--accent)}
+#screen{position:relative;aspect-ratio:32/9;background:#090b0c;overflow:hidden}
+video{display:block;width:100%;height:100%;cursor:pointer;object-fit:contain}
+#screen:after{content:'';position:absolute;width:2px;background:#15181a;top:0;bottom:0;left:calc(50% - 1px);pointer-events:none}
+.angle{position:absolute;top:15px;left:16px;background:#0c1013d9;color:#fff;font-size:12px;letter-spacing:.02em;font-weight:650;padding:6px 10px;border-radius:4px;display:flex;align-items:center;gap:9px;pointer-events:none}
+.angle b{color:var(--blue);font:12px var(--mono)}
+.angle.two{left:calc(50% + 16px)}
+.angle.two b{color:var(--red)}
+#deck:fullscreen{display:flex;flex-direction:column;justify-content:center;border-radius:0;border:0}
+#deck:fullscreen #screen{max-height:calc(100vh - 158px);width:100%}
+.transport{padding:13px 18px;gap:13px}
+#play{background:var(--accent);color:#111412;border-radius:50%;height:39px;width:39px;display:grid;place-items:center;flex:none}
+#play:hover{background:#e4ff83;color:black}
+.time{font-size:13px;white-space:nowrap}
+#time{color:var(--ink)}
+#duration{color:var(--muted)}
+#track{position:relative;flex:1;height:29px;min-width:110px;display:flex;align-items:center}
+input{accent-color:var(--accent);cursor:pointer}
+input[type=range]{appearance:none;margin:0;width:100%;height:5px;background:linear-gradient(90deg,var(--accent) var(--fill,0%),#454b50 var(--fill,0%));border-radius:5px}
+input::-webkit-slider-thumb{appearance:none;background:var(--ink);height:12px;width:12px;border-radius:12px}
+#marks{position:absolute;top:0;width:100%;height:9px}
+#marks button{width:12px;height:12px;position:absolute;transform:translateX(-50%)}
+#marks button:after{content:'';position:absolute;left:4px;top:2px;height:7px;width:4px;border-radius:2px;background:currentColor}
+#marks button:hover:after{height:11px;width:6px}
+.rates button{font:13px var(--mono);padding:6px 9px}
+.rates button[aria-pressed=true]{color:var(--accent)}
+.analysis{display:grid;grid-template-columns:1fr 1fr;gap:40px;border-bottom:1px solid var(--line);padding:28px 0 30px}
+h2{font-size:25px;letter-spacing:-.03em;line-height:1.19;margin:9px 0}
+.analysis p,.copy p,dialog p{color:#c2c8cc;max-width:67ch;font-size:16px}
+.analysis p{max-width:60ch}
+#related{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+#related button{font-size:13px;padding:5px 10px;color:var(--ink);border:1px solid #44494c;border-radius:6px}
+#related button:hover{border-color:var(--accent);color:var(--accent)}
+#related span{font:12px var(--mono);color:var(--accent);margin-right:8px}
+#mode{color:var(--accent)}
+#moment{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-content:center}
+#moment .eyebrow{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px}
+#moment .stat{border-left:1px solid #41464a;padding-left:17px}
+.stat strong{font-size:clamp(22px,2.1vw,35px);font-weight:550;letter-spacing:-.045em;line-height:1.4;font-variant-numeric:tabular-nums}
+.stat small{font-size:13px;display:block;color:var(--muted)}
+.blue{color:var(--blue)}.red{color:var(--red)}
+.trace{display:flex;justify-content:space-between;align-items:center;padding:24px 0 15px}
+.trace span{font-size:14px;color:var(--muted)}
+#events{max-height:350px;overflow:auto;scrollbar-color:#596168 #1b1d20}
+#events button{display:grid;grid-template-columns:90px 125px minmax(220px,1fr) minmax(225px,1fr) 103px;gap:10px;width:100%;align-items:center;text-align:left;padding:10px 14px;border-top:1px solid #2b3034;font-size:14px;min-height:43px}
+#events button[aria-current=true]{background:#d8f7520e;box-shadow:inset 3px 0 var(--accent)}
+#events button:hover{background:#24282b}
+#events .mono{font-size:13px}
+#events button span:nth-child(4),#events button span:last-child{color:#b7bec1}
+#events button span:last-child{text-align:right}
+details{border-top:1px solid var(--line);padding:16px 0;margin-top:24px}
+summary{font-weight:650;cursor:pointer;font-size:18px}
+summary::marker{color:var(--accent)}
+.copy{display:grid;grid-template-columns:1fr 1fr;gap:28px 45px;padding:20px 0}
+.copy h3{margin-bottom:9px}
+.copy p{font-size:15px}
+#bench{margin-top:10px;font:13px/1.6 var(--mono);color:var(--accent)}
+footer{display:flex;justify-content:space-between;gap:22px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:20px 0 35px}
+dialog{background:#1c2023;color:var(--ink);padding:26px 30px;width:630px;max-height:85vh;border:1px solid #484d51;border-radius:14px;box-shadow:0 14px 70px #000c}
+dialog::backdrop{background:#060809b8}
+dialog button{float:right}
+code,kbd{font:14px var(--mono);color:var(--accent)}
+dl{display:grid;grid-template-columns:150px 1fr;gap:12px}
+dd{margin:0}
+@media(min-width:1600px){.intro{padding:31px 0 26px}.analysis{padding:32px 0}}
+@media(max-width:1140px){.transport{gap:9px}.analysis{gap:20px}#moment .stat{padding-left:10px}#picker{font-size:16px}.toggle button{padding:6px 9px}#ordinal{padding:0}#events button{grid-template-columns:75px 88px 1fr 1fr 72px}.brand{font-size:14px}.time{font-size:12px}}
+@media(max-width:940px){.toggle button{font-size:12px}.bar{gap:6px;padding:10px}.intro p{font-size:14px}.time #duration{display:none}.transport{gap:7px;padding:10px}.rates button{font-size:12px;padding:6px}.analysis{grid-template-columns:1fr}.analysis p{max-width:none}header .eyebrow{display:none}#events button{font-size:13px}.angle{font-size:11px;left:9px;top:9px}.angle.two{left:calc(50% + 9px)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="display:none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="vol" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></symbol>
+<symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z M16 9l6 6m-6 0 6-6"/></symbol>
+<symbol id="start" viewBox="0 0 24 24"><path fill="currentColor" d="M7 4 20 12 7 20Z"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
+</defs></svg>
+<header>
+<div class="brand"><svg viewBox="0 0 41 28"><path d="M0 2h9v24H0zM13 13 23 2h11L23 14l12 12H23zM37 2h4v24h-4z"/></svg>КВАРТАЛ 01</div>
+<span class="eyebrow">I-13 &nbsp; / &nbsp; СТЕНД 02</span>
+<button id="help"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Управление</button>
+<a id="csv" download="standing-duel.csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Журнал CSV</a>
+</header>
+<main>
+<section class="intro"><div><h1>Поединок в стойке</h1>
+<p>Игрок против NPC &nbsp;·&nbsp; Два ракурса одного боя в Unity &nbsp;·&nbsp; 37 записей</p></div>
+<button id="round"><svg viewBox="0 0 24 24"><use href="#start"/></svg>Свободный раунд <span>15 с</span></button>
+</section>
+<section class="deck" id="deck">
+<div class="bar">
+<div class="row">
+<button id="back" class="ico" title="Предыдущий опыт" aria-label="Предыдущий опыт"><svg viewBox="0 0 24 24"><use href="#prev"/></svg></button>
+<button id="forward" class="ico" title="Следующий опыт" aria-label="Следующий опыт"><svg viewBox="0 0 24 24"><use href="#next"/></svg></button>
+</div>
+<button id="picker" aria-expanded="false" aria-controls="list"><span id="ordinal"></span><span id="title"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+<div id="list" hidden></div>
+<div class="toggle" id="actors"><button id="a" aria-pressed="true">Начинает синий</button><button id="b" aria-pressed="false">Начинает красный</button></div>
+</div>
+<div id="screen">
+<video id="film" playsinline muted loop preload="auto" aria-label="Запись Win64. Вид игрока слева, неподвижная камера справа"></video>
+<div class="angle"><b>01</b> От первого лица</div><div class="angle two"><b>02</b> Сбоку</div>
+</div>
+<div class="transport">
+<button id="play" aria-label="Пауза" title="Пробел"><svg viewBox="0 0 24 24"><use href="#stop"/></svg></button>
+<div class="row"><button class="ico" id="rew" title="Назад на кадр (←)" aria-label="Кадр назад"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></svg></button><button class="ico" id="fwd" title="Вперёд на кадр (→)" aria-label="Кадр вперёд"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7z"/></svg></button></div>
+<div class="time"><span id="time">0,00</span><span id="duration"></span> с</div>
+<div id="track"><div id="marks"></div><input id="seek" type="range" step="0.001" min="0" max="1" value="0" aria-label="Момент записи"></div>
+<div class="rates"><button data-rate=".25" aria-pressed="false">¼×</button><button data-rate=".5" aria-pressed="false">½×</button><button data-rate="1" aria-pressed="true">1×</button></div>
+<button id="sound" class="ico" title="Звук" aria-label="Включить звук"><svg viewBox="0 0 24 24"><use href="#silent"/></svg></button>
+<button id="full" class="ico" title="На весь экран" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></svg></button>
+</div>
+</section>
+<section class="analysis"><div><div class="eyebrow" id="mode"></div><h2 id="headline"></h2><p id="comment"></p><div id="related"></div></div>
+<div id="moment">
+<div class="eyebrow"><span id="momentlabel"></span><span class="mono" id="timestamp"></span></div>
+<div class="stat"><strong id="distance"></strong><small>дистанция, м</small></div>
+<div class="stat"><strong id="speed"></strong><small>сближение, м/с</small></div>
+<div class="stat"><strong id="damage"></strong><small>урон</small></div>
+</div></section>
+<section><div class="trace"><h2>Ход обмена</h2><span>Выберите событие для остановки на кадре</span></div><div id="events"></div></section>
+<details><summary>Условия проверки и ограничения</summary>
+<div class="copy">
+<div><h3>Две камеры, одни и те же тела</h3>
+<p>Оба ракурса сняты в плеере Unity Win64 под Wine. Модель делает шаг каждые 10 мс. Раз в четыре шага обе камеры записываются в один кадр. У каждой 640 × 360 точек. Звук собран из игровых сигналов по времени контакта. Секундомер показывает время боя. При замедлении звук может меняться.</p></div>
+<div><h3>Свободный раунд и парные опыты</h3>
+<p>В раунде я подавал команды вручную через консоль модели с замедленным ходом времени, ориентируясь по дистанции и положению конечностей. В Unity эти же команды воспроизведены с автономным NPC. В остальных опытах начальные условия и команды заданы. В опытах с ИИ его ответ вычисляется заново. Смена стороны меняет и роль ИИ, камера слева всегда остаётся у синего.</p></div>
+<div><h3>Как читается контакт</h3>
+<p>Сферы перчатки или голеностопа движутся относительно зон головы, корпуса и предплечий. Побеждает самое раннее пересечение. Урон зависит от угла встречи, относительной скорости и опоры. Сближение — проекция относительной скорости на нормаль в точке встречи. В CSV есть направление, положение, причина, начальное состояние и изменения ввода. Нулевой урон у блока совместим с просадкой опоры.</p></div>
+<div><h3>Что ещё требует проверки</h3>
+<p>Опорная нога, наклон и падение задаются процедурной позой. Карманы, шлем и носок ботинка не имеют отдельных зон. На очень короткой дистанции возможны пересечения сеток. Один тип взрослого соперника. Захватов и борьбы на полу нет. Ощущение управления, звук в наушниках и время кадра на игровом ПК под Windows ещё предстоит оценить.</p></div>
+<div><h3>Почему выбран риг D2</h3>
+<p>В <a href="https://github.com/rullina/kvartal01/issues/218">стенде с винтовкой</a> грудной сегмент D2 в стойке отклонил импульсы 8, 28 и 72 Н·с. У рига нет Humanoid Avatar. Здесь плечо, локоть и кисть используют его размеры, а разгибание останавливается при первой встрече. У фиксированного клипа пришлось бы отдельно поправлять момент остановки и положение руки.</p></div>
+<div><h3>Другие варианты</h3>
+<p><a href="https://github.com/rullina/assets/blob/e5f0f2208e25d0a22240a76348192c76e76f37b8/credits/unity-assets-bank-all-in-one.md">В каталоге rullina/assets</a> есть Universal Fighting Engine 2, PuppetMaster и Final IK. Первый пригоден как основа файтинга. Вторую связку стоит проверить на такой же паре с ранним блоком и переносом веса. Их импорт и выигрыш по точности перехвата на D2 не подтверждены.</p></div>
+<div><h3>Замер времени кадра</h3>
+<p>Одна камера, без записи. После 50 кадров прогрева измерены 250 кадров, по четыре шага модели на каждый. Рендер программный. Название видеокарты возвращает Wine, оно не определяет физическое оборудование.</p>
+<p id="bench">%%RESULT%%</p></div>
+<div><h3>Проверки логики</h3>
+<p>В .NET 8 все 37 прогонов повторены при 24, 60 и 144 Гц подачи времени. Для пар с двумя заданными потоками команд проверен обратный порядок обновления. Отдельно проверены проход сквозь зону за один шаг, перехват, прерывание атаки и два сброса. Частота клипов на странице — 25 кадров/с.</p></div>
+</div></details>
+<footer><span>Квартал 01 &nbsp; / &nbsp; <a href="https://github.com/rullina/kvartal01/pull/221">PR #221</a> &nbsp; / &nbsp; %%SOURCE%%</span>
+<span>Риг Microsoft Rocketbox · <a href="https://github.com/rullina/kvartal01/blob/main/credits/demo-reactions.md">Авторы и лицензии</a></span>
+<span>ЛЕВЫЙ БРАУЗЕР</span></footer>
+</main>
+<dialog id="dialog">
+<button class="ico" id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+<div class="eyebrow">Стенд 02 &nbsp; / &nbsp; управление</div>
+<h2>Запуск на ПК</h2>
+<p>В собранной версии откройте <code>Kvartal01.exe -kvDuel</code>. В редакторе Unity выберите сцену StandingDuel и нажмите Play. Вы в синих перчатках.</p>
+<dl>
+<dt><kbd>WASD · мышь</kbd></dt><dd>Ход и поворот, высота прямого</dd>
+<dt><kbd>ЛКМ · ПКМ</kbd></dt><dd>Удар передней или задней рукой</dd>
+<dt><kbd>E · Q</kbd></dt><dd>Удар ногой в корпус · отмена замаха</dd>
+<dt><kbd>F · C</kbd></dt><dd>Удерживать для защиты головы или корпуса</dd>
+<dt><kbd>Пробел</kbd></dt><dd>Шаг по направлению хода, по умолчанию назад</dd>
+<dt><kbd>R · T · V</kbd></dt><dd>Сброс · повтор · другая камера</dd>
+<dt><kbd>Shift</kbd></dt><dd>Замедлить повтор в четыре раза</dd>
+<dt><kbd>F3 · F4 · F9</kbd></dt><dd>Контакты · решения NPC · сохранить CSV</dd>
+<dt><kbd>Esc · Enter</kbd></dt><dd>Пауза с настройками · продолжить</dd>
+<dt><kbd>Backspace</kbd></dt><dd>На паузе вернуться в заново загруженный двор</dd>
+</dl>
+<h3>На этой странице</h3>
+<p>Пробел останавливает видео. Стрелки ← и → двигают на кадр. На паузе ссылки под разбором помогают сравнить одинаковый момент парных опытов. Цветная отметка над шкалой переносит к моменту встречи или промаха.</p>
+</dialog>
+<script type="application/json" id="clips">%%DATA%%</script>
+<script>
+"use strict";
+const clips=JSON.parse(document.getElementById("clips").textContent);
+const byId=id=>document.getElementById(id), film=byId("film"), seek=byId("seek");
+const write=(id,value)=>byId(id).textContent=value;
+const num=(v,d=2)=>Number(v).toFixed(d).replace(".",",");
+const cases=[
+["Exchange","Удар, блок и ответ","Оба удара остановлены","На 0,49 с перчатка встречает предплечье. Пока рука возвращается в стойку, второй боец раскрывает защиту. Ответный прямой на 0,95 с тоже попадает в блок."],
+["Reach","В пределах досягаемости","Кулак достаёт голову","В начале между стойками 1,10 м. Передняя рука успевает встретить голову на разгоне. Сравните с тем же движением с полушага дальше."],
+["Far","На полшага дальше","До цели не хватает длины руки","Сдвинута только исходная дистанция, с 1,10 до 1,54 м. На полном разгибании нет пересечения. Рука возвращается медленнее, звука контакта и урона нет."],
+["Early","Ранняя защита","Первым движется предплечье","Защита начинает подниматься до удара и уже стоит на пути кулака. Контакт отжимает руки к корпусу. Защитившийся сохраняет здоровье."],
+["Late","Запоздалая защита","Блок начат после встречи","Попадание уже произошло к моменту команды. Поднять руки удаётся после короткой потери контроля. Сравните урон с открытой стойкой в опыте 02."],
+["Wrong","Высокий блок против ноги","Голова закрыта, корпус открыт","Стопа проходит под предплечьями. При той же дистанции и той же траектории в следующем опыте защитник опустит локти."],
+["Ribs","Защита корпуса","Руки перекрыли траекторию","Начало удара и расстояние такие же, как в опыте 06. Изменилось положение предплечий. Контакт происходит раньше, до встречи с животом."],
+["Continue","Замах с продолжением","Шаг начался слишком поздно","NPC уже уходит, но рука успевает достать его. Сравните с отменой замаха. Команды до развилки и начальное состояние генератора совпадают."],
+["Feint","Ложное начало","Соперник поверил замаху","На 0,12 с поступает отмена. На 0,18 с NPC ещё реагирует на прежнее движение, как в опыте 08. После отхода он отвечает с лишней дистанции и промахивается."],
+["Counter","Промах и ответ NPC","Остаться на месте оказалось ошибкой","После промаха соперник видит возврат кисти и сокращает дистанцию. К моменту ответного удара нога достигает корпуса. В следующем опыте меняется только шаг защищающегося."],
+["Escape","Уход от ответа","Один шаг меняет исход","После той же ошибки атакующий видит начало ответа и уходит назад. Удар ногой заканчивается вне досягаемости. Оба соперника остаются без урона."],
+["Trade","Встречные прямые","У обеих рук есть контакт","Две проверки пути выполняются до реакции тел. При совпадении времени обе стороны принимают часть воздействия. Обратный порядок расчёта даёт тот же исход."],
+["Return","Удар на возврате","Кисть ещё не вернулась","Первый прямой проходит выше цели. Обратный удар встречает возвращающуюся руку. Защитная позиция ещё не восстановлена, часть воздействия проходит."],
+["Glance","Касание по касательной","Смещение линии уменьшает урон","Разворот в начале смещает траекторию к краю зоны головы. Скорость сохраняется, но её составляющая по нормали к поверхности уменьшается."],
+["Fresh","Свежая рука","Возврат за 0,28 секунды","Одиночный джеб с дальней дистанции. Считаем от завершения промаха до возврата контроля. В опытах 16 и 17 сравнивайте последний удар."],
+["Series","После серии","Возврат за 0,40 секунды","Четыре предыдущих промаха накопили усталость. Последний удар выполняется с той же точки. Рука возвращается на 0,12 с дольше, чем в начале."],
+["Rested","После отдыха","Скорость возврата восстановилась","Серия та же. Перед пятым ударом добавлена пауза. Последний возврат в стойку снова занимает 0,28 с."],
+["Collapse","Потеря опоры","Здоровье ещё есть, опора потеряна","Несколько ударов в корпус приходятся до восстановления равновесия. Последний выводит стойку за предел устойчивости. Номер удара в условии падения не используется."],
+["Round","Свободный раунд","Дважды оставил корпус открытым","Я закрыл голову и пропустил удары ногой на 1,29 и 6,20 с. На 7,30 с низкая защита уже остановила удар. На 12,83 с высокий блок встретил прямой. Это непрерывный повтор ручных команд из консоли модели с автономным соперником."]
+];
+const pairs=[[2,3,4,5],[6,7],[8,9],[10,11],[12,13],[15,16,17]];
+function compare(){
+ const group=pairs.find(g=>g.includes(active+1))||({1:[4,10],14:[2],18:[6],19:[10,11]})[active+1];
+ const region=byId("related");region.replaceChildren();
+ for(const index of group){
+  if(index===active+1)continue;
+  const b=document.createElement("button"),n=document.createElement("span");
+  n.textContent="→ "+String(index).padStart(2,"0");b.append(n,cases[index-1][1]);
+  b.onclick=()=>{
+    const t=film.currentTime,paused=film.paused,original=active;
+    const pair=pairs.some(g=>g.includes(original+1)&&g.includes(index));
+    load(index-1);
+    if(paused&&pair){
+      film.pause();
+      let offset=0;
+      if(index>=15&&index<=17)offset=span-clips[cases[original][0]+(side?"-B":"-A")].frames/25;
+      jump(t+offset);
+    }
+    byId("deck").scrollIntoView({block:"nearest"});
+  };
+  region.append(b);
+ }
+}
+const names={Jab:"Джеб",Cross:"Задний прямой",Kick:"Удар ногой",None:""};
+const outcomes={Clean:"Чистое попадание",Glance:"По касательной",Block:"Блок",Partial:"Частично прошёл",Miss:"Промах",None:""};
+const zones={Head:"голова",Chest:"грудь",Abdomen:"живот",LeftArm:"левая рука",RightArm:"правая рука",None:""};
+const labels={Start:"Начало замаха",Cancel:"Отмена",Raise:"Подъём защиты",Ready:"Защита готова",Lower:"Опускание рук",Open:"Защита снята",Control:"Возврат контроля",Step:"Шаг",Stagger:"Потеря устойчивости",Fall:"Падение",Interrupted:"Атака прервана",Reaction:"Реакция NPC",Prediction:"Прогноз NPC",Initiative:"Инициатива NPC",Counter:"Контратака NPC",Miss:"Промах"};
+let active=0,side=0,rate=1,clip,rows=[],lastMark=null,span=1;
+function jump(t){
+ film.pause();
+ film.currentTime=Math.max(0,Math.min(span-.018,t));paint();
+}
+function showEvent(e){jump(Math.ceil((+e.time_s-.00005)*25)/25+.009)}
+function label(e){
+ if(e.event==="Contact")return outcomes[e.result]+" · "+zones[e.zone];
+ return labels[e.event]||e.event;
+}
+function info(e){
+ switch(e.event){
+ case "Contact":return names[e.attack]+" · урон "+num(e.damage,1);
+ case "Fall":return e.reason==="support"?"Потеря опоры":"Остановка по здоровью";
+ case "Ready":return +e.high>.5?"Голова":"Корпус";
+ case "Control":return "Силы "+num((1-e.fatigue)*100,0)+"%";
+ case "Raise":return "";
+ case "Miss":return names[e.attack];
+ default:return e.reason||names[e.attack]||"";
+ }
+}
+function animate(t){
+ const target=rows.filter(e=>e.event==="Contact"||e.event==="Miss");
+ const e=target.filter(e=>+e.time_s<=t+.001).pop()||target[0];
+ if(!e||lastMark===e)return;
+ lastMark=e;
+ write("momentlabel",label(e));
+ byId("momentlabel").className=e.actor==="0"?"blue":"red";
+ write("timestamp",num(e.time_s,3)+" с");
+ write("distance",num(e.range_m));write("speed",e.event==="Miss"?"—":num(e.closing_m_s||(+e.speed_m_s * +e.alignment)));write("damage",num(e.damage,1));
+}
+function paint(){
+ const t=film.currentTime;
+ write("time",num(Math.min(span,t)));seek.value=t;
+ seek.style.setProperty("--fill",Math.min(100,t/span*100)+"%");
+ animate(t);
+ let idx=rows.findLastIndex(e=>+e.time_s<=t+.001);
+ if(idx<0)idx=0;
+ const old=byId("events").querySelector("[aria-current=true]"), now=byId("events").children[idx];
+ if(old!==now){if(old)old.removeAttribute("aria-current");if(now)now.setAttribute("aria-current","true")}
+}
+function icon(id,name,desc){
+ byId(id).querySelector("use").setAttribute("href","#"+name);
+ byId(id).setAttribute("aria-label",desc);
+}
+function onplay(){
+ icon("play","stop","Пауза");
+ function frame(){paint();if(!film.paused)requestAnimationFrame(frame)}frame();
+}
+function play(){film.play().catch(e=>{if(e.name!=="AbortError")icon("play","start","Воспроизвести")})}
+function toggle(){film.paused?play():film.pause()}
+function menu(open){byId("list").hidden=!open;byId("picker").setAttribute("aria-expanded",String(open))}
+function load(i,mirror=side){
+ active=(i+cases.length)%cases.length;
+ const [key,title,headline,text]=cases[active];
+ const live=key==="Round";
+ side=live?0:mirror;
+ menu(false);
+ write("title",title);write("ordinal",String(active+1).padStart(2,"0")+" / 19");
+ write("headline",headline);write("comment",text);compare();
+ write("mode",live?"Ручной ввод · автономный NPC":(["Counter","Escape","Continue","Feint"].includes(key)?"Опыт с автономным NPC":"Заданные команды · парный опыт"));
+ byId("actors").hidden=live;
+ byId("a").setAttribute("aria-pressed",String(!side));
+ byId("b").setAttribute("aria-pressed",String(!!side));
+ [...byId("list").children].forEach((b,j)=>b.setAttribute("aria-current",String(active===j)));
+ clip=clips[key+(side?"-B":"-A")];
+ rows=clip.events.filter(e=>!["Reset","Effect"].includes(e.event));
+ byId("marks").replaceChildren();
+ byId("events").replaceChildren();byId("events").scrollTop=0;
+ span=clip.frames/25;seek.max=span;lastMark=null;
+ write("duration"," / "+num(span));
+ for(const e of rows){
+  const b=document.createElement("button");
+  const content=[num(e.time_s,3),e.actor==="0"?"Синий":"Красный",label(e),info(e),num(e.range_m)+" м"];
+  for(const word of content){
+   const cell=document.createElement("span");cell.textContent=word;b.appendChild(cell)
+  }
+  b.children[0].className=b.children[4].className="mono";
+  b.children[1].className=e.actor==="0"?"blue":"red";
+  b.onclick=()=>{showEvent(e);if(e.event==="Contact"||e.event==="Miss")animate(+e.time_s);};
+  byId("events").appendChild(b);
+  if(e.event==="Contact"||e.event==="Miss"){
+   const dot=document.createElement("button");
+   dot.style.left=Math.min(99.7,+e.time_s/span*100)+"%";dot.title=content.slice(0,3).join(" · ");
+   dot.setAttribute("aria-label",dot.title);
+   dot.className=b.children[1].className;dot.onclick=b.onclick;
+   byId("marks").appendChild(dot);
+  }
+ }
+ film.src="data:video/webm;base64,"+clip.video;film.defaultPlaybackRate=rate;film.playbackRate=rate;paint();play();
+}
+cases.forEach(([key,label],i)=>{
+ const item=document.createElement("button");
+ const n=document.createElement("span");n.textContent=String(i+1).padStart(2,"0");
+ item.append(n,label);item.onclick=()=>load(i);
+ byId("list").append(item);
+});
+byId("picker").onclick=()=>menu(byId("list").hidden);
+document.addEventListener("click",e=>{if(!e.target.closest("#picker,#list"))menu(false)});
+byId("back").onclick=()=>load(active-1);byId("forward").onclick=()=>load(active+1);
+byId("round").onclick=()=>load(18);
+byId("a").onclick=()=>load(active,0);byId("b").onclick=()=>load(active,1);
+byId("play").onclick=film.onclick=toggle;
+film.onplay=onplay;film.onpause=()=>{icon("play","start","Воспроизвести");paint()};
+film.onseeked=paint;
+film.onloadedmetadata=()=>{film.playbackRate=rate;paint()};
+byId("rew").onclick=()=>jump(film.currentTime-.04);
+byId("fwd").onclick=()=>jump(film.currentTime+.04);
+seek.oninput=()=>jump(+seek.value);
+document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
+ rate=+b.dataset.rate;
+ film.playbackRate=rate;film.defaultPlaybackRate=rate;
+ document.querySelectorAll("[data-rate]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+});
+byId("sound").onclick=()=>{
+ film.muted=!film.muted;
+ icon("sound",film.muted?"silent":"vol",film.muted?"Включить звук":"Выключить звук");
+};
+byId("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():byId("deck").requestFullscreen();
+byId("help").onclick=()=>{film.pause();byId("dialog").showModal()};
+byId("close").onclick=()=>byId("dialog").close();
+byId("csv").href="data:text/csv;charset=utf-8;base64,%%CSV%%";
+document.addEventListener("keydown",e=>{
+ if(byId("dialog").open)return;
+ if(e.key==="Escape")menu(false);
+ if(e.code==="Space"||e.key==="ArrowRight"||e.key==="ArrowLeft"){
+ e.preventDefault();if(e.code==="Space")toggle();else jump(film.currentTime+(e.key==="ArrowRight"?.04:-.04))}
+});
+load(0);
+</script>
+</body></html>

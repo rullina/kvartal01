@@ -29,7 +29,8 @@ namespace Kvartal.Duel
             Side = View("Сбоку", 31);
             Side.orthographic = true;
             Side.orthographicSize = 1.69f;
-            Side.transform.position = new Vector3(6.4f, 1.59f, 0);
+            // The inside wall is at x=4.74. The near cables are eyes-only.
+            Side.transform.position = new Vector3(4.28f, 1.48f, 0);
             Side.transform.LookAt(new Vector3(0, .91f, 0));
             Side.enabled = false;
             Blue = Paint(0x1d93d5, .48f);
@@ -129,8 +130,9 @@ namespace Kvartal.Duel
                     Shape("Шов", lane, Black, new Vector3(j, 1.4f, 4.82f), new Vector3(.025f, 3, .2f));
                 Shape("Стойка", lane, Black, new Vector3(3, .71f, 3), new Vector3(.18f, 1.45f, .18f));
                 for (int j = 1; j <= 3; j++)
-                    Shape("Канат", lane, j == 3 ? White : Black, new Vector3(0, j * .38f, 3),
+                    var rope = Shape("Канат", lane, j == 3 ? White : Black, new Vector3(0, j * .38f, 3),
                         new Vector3(6, .032f, .032f));
+                    if (i == 1) rope.gameObject.layer = 31;
                 Shape("Край мата", lane, line, new Vector3(0, .001f, 2.68f), new Vector3(5.4f, .003f, .062f));
                 Shape("Угол", lane, i == 0 || i == 3 ? Red : Blue,
                     new Vector3(2.88f, .84f, 2.88f), new Vector3(.25f, 1.18f, .25f));

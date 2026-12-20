@@ -68,6 +68,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             string[] args = Environment.GetCommandLineArgs();
             if (courtyard && Array.IndexOf(args, "-kvReactionBuild") >= 0) scenes.Add(ReactionPath);
             if (courtyard && Array.IndexOf(args, "-kvOfficerBuild") >= 0) scenes.Add(OfficerLabPath);
+            if (courtyard) scenes.Add("Assets/Kvartal/StandingDuel/StandingDuel.unity");
             var options = new BuildPlayerOptions
             {
                 scenes = scenes.ToArray(),
@@ -75,12 +76,6 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 target = target,
                 options = BuildOptions.StrictMode
             };
-            // Opt-in training scene. Index zero and the default route stay unchanged.
-            if (courtyard)
-            {
-                var duelScenes = new List<string>(options.scenes) { "Assets/Kvartal/StandingDuel/StandingDuel.unity" };
-                options.scenes = duelScenes.ToArray();
-            }
             string directory = Path.GetDirectoryName(output);
             Directory.CreateDirectory(directory);
             var result = BuildPipeline.BuildPlayer(options).summary;
