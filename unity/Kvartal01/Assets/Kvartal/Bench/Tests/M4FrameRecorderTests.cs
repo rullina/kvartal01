@@ -47,10 +47,11 @@ namespace Kvartal.Bench.Tests
 
                 var data = JsonUtility.FromJson<M4FrameRecorder.Capture>(File.ReadAllText(path));
                 Assert.AreEqual(run, data.run);
-                Assert.AreEqual(end.handle, data.endScene);
+                // NUnit compares the boxed SceneHandle and its serialized int as different types.
+                Assert.AreEqual((int)end.handle, data.endScene);
                 Assert.AreEqual(data.endFrame - data.firstFrame, data.frames.Count);
-                Assert.IsTrue(data.frames.Exists(f => f.scene == first.handle && f.paused));
-                Assert.IsTrue(data.frames.Exists(f => f.scene == second.handle));
+                Assert.IsTrue(data.frames.Exists(f => f.scene == (int)first.handle && f.paused));
+                Assert.IsTrue(data.frames.Exists(f => f.scene == (int)second.handle));
                 for (int i = 0; i < data.frames.Count; i++)
                 {
                     var sample = data.frames[i];
