@@ -128,11 +128,6 @@ namespace Kvartal.Duel
             if (inputCheck && Time.frameCount % 120 == 0)
                 Debug.Log($"KV-DUEL FRAME {Time.frameCount} keyboard={k != null} mouse={m != null} focus={Application.isFocused} pause={paused} tick={bout.Tick}");
             if (k == null || m == null) return;
-            if (inputCheck && (k.anyKey.wasPressedThisFrame || m.leftButton.wasPressedThisFrame || m.rightButton.wasPressedThisFrame))
-                Debug.Log($"KV-DUEL DEVICE key={k.anyKey.isPressed} left={m.leftButton.isPressed} right={m.rightButton.isPressed}");
-#if ENABLE_LEGACY_INPUT_MANAGER
-            if (inputCheck && Input.anyKeyDown) Debug.Log("KV-DUEL LEGACY input received");
-#endif
             if (k.escapeKey.wasPressedThisFrame) Pause(!paused);
             if (k.rKey.wasPressedThisFrame) Restart(false);
             if (k.tKey.wasPressedThisFrame) Restart(true);
@@ -171,8 +166,16 @@ namespace Kvartal.Duel
                     pending.Turn += delta.x;
                     pending.Pitch += delta.y;
                 }
-                if (m.leftButton.wasPressedThisFrame) pending.Attack = Strike.Jab;
-                if (m.rightButton.wasPressedThisFrame) pending.Attack = Strike.Cross;
+                bool jab = m.leftButton.wasPressedThisFrame;
+                bool cross = m.rightButton.wasPressedThisFrame;
+#if ENABLE_LEGACY_INPUT_MANAGER
+                // Under Wine the cursor can move through Input System while only
+                // the legacy backend reports clicks. Fold both into one command.
+                jab |= Input.GetMouseButtonDown(0);
+                cross |= Input.GetMouseButtonDown(1);
+#endif
+                if (jab) pending.Attack = Strike.Jab;
+                if (cross) pending.Attack = Strike.Cross;
                 if (k.eKey.wasPressedThisFrame) pending.Attack = Strike.Kick;
                 if (inputCheck && pending.Attack != Strike.None)
                     Debug.Log($"KV-DUEL BUTTON {pending.Attack} tick={bout.Tick} free={bout.Player.Free}");
