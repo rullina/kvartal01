@@ -71,6 +71,12 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 target = target,
                 options = BuildOptions.StrictMode
             };
+            // Opt-in training scene. Index zero and the default route stay unchanged.
+            if (courtyard)
+            {
+                var scenes = new List<string>(options.scenes) { "Assets/Kvartal/StandingDuel/StandingDuel.unity" };
+                options.scenes = scenes.ToArray();
+            }
             string directory = Path.GetDirectoryName(output);
             Directory.CreateDirectory(directory);
             var result = BuildPipeline.BuildPlayer(options).summary;
