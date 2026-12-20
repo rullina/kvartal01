@@ -109,6 +109,13 @@ def write_report(d2, rootmotion, output, ci, demo_ci):
              f"Критерии скачка таза, проникновения или запрещённого выстрела сработали в {faults} дублях RootMotion.")
     if excluded:
         flaws += f" За допуском 1 мм или с исходным пересечением оказались {', '.join(excluded)}. Эти замеры сохранены в CSV."
+    support_names = {"left": "левая стопа", "right": "правая стопа", "both": "обе стопы", "none": "без опоры"}
+    for name in ("A03-open", "A04-open"):
+        d2_support = left[1][name]["support_at_input"]
+        candidate_support = candidate[name]["support_at_input"]
+        if d2_support != candidate_support:
+            flaws += (f" В {name} фаза клипа совпала. Опора перед импульсом у D2 — {support_names[d2_support]}, "
+                      f"у RootMotion — {support_names[candidate_support]}.")
     b_rows = []
     for name in ("B-control", "B49", "B50", "B-series", "B-rise", "B-dead"):
         baseline = left[1][name]
