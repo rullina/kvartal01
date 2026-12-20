@@ -122,6 +122,20 @@ dd{margin:0}
 @media(min-width:1600px){.intro{padding:31px 0 26px}.analysis{padding:32px 0}}
 @media(max-width:1140px){.transport{gap:9px}.analysis{gap:20px}#moment .stat{padding-left:10px}#picker{font-size:16px}.toggle button{padding:6px 9px}#ordinal{padding:0}#events button{grid-template-columns:75px 88px 1fr 1fr 72px}.brand{font-size:14px}.time{font-size:12px}}
 @media(max-width:940px){.toggle button{font-size:12px}.bar{gap:6px;padding:10px}.intro p{font-size:14px}.time #duration{display:none}.transport{gap:7px;padding:10px}.rates button{font-size:12px;padding:6px}.analysis{grid-template-columns:1fr}.analysis p{max-width:none}header .eyebrow{display:none}#events button{font-size:13px}.angle{font-size:11px;left:9px;top:9px}.angle.two{left:calc(50% + 9px)}}
+
+.ab-wrap{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:42px;padding:26px 0 8px}
+#ab-chart{display:block;width:100%;margin-top:6px}
+.ab-range{margin:0 2.7% 0 5.6%}
+.ab-controls{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:14px}
+.ab-controls button{border:1px solid #485057;border-radius:5px;padding:6px 11px;font-size:13px}
+.ab-controls button:hover{background:#303638}
+#ab-now{color:var(--accent);font:600 15px var(--mono);margin-right:auto}
+.ab-wrap h3{margin:0 0 9px;font-size:21px}
+.ab-values{display:grid;grid-template-columns:1fr auto;align-items:baseline;row-gap:4px;margin:14px 0;padding:12px 0;border-block:1px solid var(--line)}
+.ab-values strong{font:600 16px var(--mono);text-align:right}
+.ab-note,.ab-wrap a{font-size:14px}
+.ab-wrap a{display:inline-block;margin-top:8px;color:var(--accent)}
+@media(max-width:1100px){.ab-wrap{gap:24px;grid-template-columns:1.12fr 1fr}.ab-controls{gap:6px}.ab-controls button{padding:5px 7px}}
 </style>
 </head>
 <body>
@@ -177,6 +191,38 @@ dd{margin:0}
 <div class="stat"><strong id="damage"></strong><small>урон</small></div>
 </div></section>
 <section><div class="trace"><h2>Ход обмена</h2><span>Выберите событие для остановки на кадре</span></div><div id="events"></div></section>
+<details id="contrast"><summary>Опыт 01 · Как блок меняет движение перчатки</summary>
+<div class="ab-wrap">
+<div>
+<div class="eyebrow">Джеб · Смещение кулака от исходной стойки, см</div>
+<svg role="img" id="ab-chart" aria-label="Траектории передней руки расходятся в момент встречи с защитой на 0,491 с" viewBox="0 0 640 252">
+<g stroke="#454c50" stroke-width="1"><path d="M36 28H623M36 88H623M36 148H623M36 208H623"/></g>
+<g fill="#bbc1c7" font-family="monospace" font-size="13" text-anchor="end">
+<text x="24" y="32">60</text><text x="24" y="92">40</text><text x="24" y="152">20</text><text x="24" y="212">0</text></g>
+<g fill="#bbc1c7" font-family="monospace" font-size="13" text-anchor="middle">
+<text x="36" y="234">0,30</text><text x="199" y="234">0,40</text><text x="362" y="234">0,50</text><text x="525" y="234">0,60</text><text x="610" y="234">0,66 с</text></g>
+<path d="M347.26 40V208" stroke="#d9f557" stroke-dasharray="3 4"/>
+<text x="338" y="57" fill="#d9f557" text-anchor="end" font-size="14">Блок на 0,491 с</text>
+<g fill="none" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+<polyline id="ab-line-0" stroke="#b6bbbf" stroke-dasharray="6 5"/>
+<polyline id="ab-line-1" stroke="#65c1ff"/></g>
+<line id="ab-cursor" x1="0" x2="0" y1="28" y2="208" stroke="#ffffffa6"/>
+<circle id="ab-dot-0" r="5" fill="#eaeef0"/><circle id="ab-dot-1" r="5" fill="#65c1ff"/>
+</svg>
+<div class="ab-range"><input id="ab-seek" aria-label="Момент сравнения в сотых секунды" type="range" min="30" max="66" step="1" value="56"></div>
+<div class="ab-controls"><output id="ab-now"></output>
+<button id="ab-pre">До блока</button><button id="ab-hit">Первый отклик</button><button id="ab-end">Разгибание</button></div>
+</div>
+<div><h3>Одни команды, две траектории</h3>
+<p>В контрольном прогоне та же рука D2 выполняет движение целиком. В основном прогоне первое касание останавливает удар. До 0,49 с траектории совпадают. На следующем шаге защищающаяся кисть смещается к груди на 8,7 см.</p>
+<div class="ab-values">
+<span>Без реакции на контакт</span><strong id="ab-open"></strong>
+<span class="blue">С работающим блоком</span><strong id="ab-live" class="blue"></strong>
+<span>Просадка защиты</span><strong id="ab-hand"></strong>
+</div>
+<p class="ab-note">Шаг модели 10 мс. По горизонтали измерено время, по вертикали — ход кулака вдоль атаки. Просадка измерена относительно груди. При смене сторон результат тот же. Внешние пакеты здесь не запускались.</p>
+<a id="ab-csv" download="exchange-comparison.csv" href="data:text/csv;charset=utf-8;base64,%%ABCSV%%">Скачать замеры сравнения ↓</a>
+</div></div></details>
 <details><summary>Условия проверки и ограничения</summary>
 <div class="copy">
 <div><h3>Две камеры, одни и те же тела</h3>
@@ -405,5 +451,27 @@ document.addEventListener("keydown",e=>{
  e.preventDefault();if(e.code==="Space")toggle();else jump(film.currentTime+(e.key==="ArrowRight"?.04:-.04))}
 });
 load(0);
+</script>
+<script>
+(()=>{
+ const c=%%ABDATA%%;
+ const ctl=byId('ab-seek');
+ const pos=i=>36+i*587/36,ht=v=>208-v*3;
+ for(let j=0;j<2;j++)byId('ab-line-'+j).setAttribute('points',c.map((d,i)=>pos(i)+','+ht(d[j])).join(' '));
+ function mark(){
+  const i=Number(ctl.value)-30,d=c[i];
+  for(let j=0;j<2;j++){
+   const dot=byId('ab-dot-'+j);dot.setAttribute('cx',pos(i));dot.setAttribute('cy',ht(d[j]));
+  }
+  for(let n of ['x1','x2'])byId('ab-cursor').setAttribute(n,pos(i));
+  write('ab-now',num(+ctl.value/100)+' с');
+  write('ab-open',num(d[0],1)+' см');write('ab-live',num(d[1],1)+' см');
+  write('ab-hand',num(d[2]-d[3],1)+' см');
+  ctl.style.setProperty('--fill',100*i/36+'%');
+  ctl.setAttribute('aria-valuetext',num(+ctl.value/100)+' с');
+ }
+ for(let [id,t] of [['ab-pre',49],['ab-hit',50],['ab-end',56]])byId(id).onclick=()=>{ctl.value=t;mark()};
+ ctl.oninput=mark;ctl.onkeydown=e=>e.stopPropagation();mark();
+})();
 </script>
 </body></html>

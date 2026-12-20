@@ -12,6 +12,7 @@ namespace Kvartal.Duel
         public static IEnumerator Capture(DuelStage stage, string path)
         {
             Directory.CreateDirectory(path);
+            Trial.CompareJab(Path.Combine(path, "compare.csv"));
             string frames = Path.Combine(path, "frames");
             Directory.CreateDirectory(frames);
             var end = new WaitForEndOfFrame();

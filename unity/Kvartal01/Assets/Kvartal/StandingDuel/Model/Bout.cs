@@ -60,6 +60,7 @@ namespace Kvartal.Duel
 
         public Command Play(Command input, bool mirror = false)
         {
+            if (Stopped) { Step(default, default); return default; }
             Fighter bot = mirror ? Player : Rival;
             var response = brain.Think(bot, new Sight(bot, mirror ? Rival : Player), Rules, Tick);
             if (brain.Decided) Report(bot, brain.Cue, default, brain.Reason);
@@ -73,10 +74,13 @@ namespace Kvartal.Duel
             Tick++;
             if (Stopped)
             {
-                if (Player.Down) Player.FallTime += Dt;
-                if (Rival.Down) Rival.FallTime += Dt;
-                Player.Body = Skeleton.Sample(Player);
-                Rival.Body = Skeleton.Sample(Rival);
+                // Finish the fall and retract the other fighter's striking limb.
+                // No fresh inputs, AI decisions or hit tests after the stop.
+                Player.Advance(default, Rules, reportA);
+                Rival.Advance(default, Rules, reportB);
+                Separate();
+                Pose(Player);
+                Pose(Rival);
                 return;
             }
             if (reverse) Rival.Advance(b, Rules, reportB);

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Numerics;
 
 namespace Kvartal.Duel
 {
@@ -43,6 +45,43 @@ namespace Kvartal.Duel
             {
                 yield return new Trial(kind);
                 if (kind != Drill.Round) yield return new Trial(kind, true);
+            }
+        }
+
+        // Compare the first jab with the same pose played through to full extension.
+        // Only the reference copy has no collision response. No opponent decisions here.
+        public static void CompareJab(string path)
+        {
+            using var file = new StreamWriter(path);
+            file.WriteLine("orientation,t_s,open_loop_m,live_m,open_wrist_m,active_wrist_m,foot_drift_m");
+            foreach (bool mirror in new[] { false, true })
+            {
+                var trial = new Trial(Drill.Exchange, mirror);
+                var bout = new Bout(null, trial.Distance, trial.Seed);
+                var control = new Bout(null, trial.Distance, trial.Seed);
+                var lead = mirror ? bout.Rival : bout.Player;
+                var target = mirror ? bout.Player : bout.Rival;
+                var otherLead = mirror ? control.Rival : control.Player;
+                var otherTarget = mirror ? control.Player : control.Rival;
+                string side = mirror ? "B" : "A";
+                var foot = target.Body.FrontLeg.End;
+                var tip = lead.Body.Left.End;
+                var axis = lead.Facing;
+                float Fist(Fighter f) => Vector3.Dot(f.Body.Left.End - tip, axis);
+                float Guard(Fighter f) => Vector3.Dot(f.Body.RightArm.End - f.Body.Chest, -axis);
+                void Extend(Fighter f, Command input)
+                {
+                    f.Advance(input, control.Rules, _ => { });
+                    f.Feet.Advance(f);
+                    f.Body = Skeleton.Sample(f);
+                    if (f.Live && f.Reach >= 1) f.BeginReturn(1.32f);
+                }
+                while (bout.Tick < 66)
+                {
+                    trial.Play(bout, (a, b) => { Extend(control.Player, a); Extend(control.Rival, b); });
+                    float drift = Vector3.Distance(foot, target.Body.FrontLeg.End);
+                    file.WriteLine(FormattableString.Invariant($"{side},{bout.Tick * Bout.Dt:F3},{Fist(otherLead):F6},{Fist(lead):F6},{Guard(otherTarget):F6},{Guard(target):F6},{drift:F6}"));
+                }
             }
         }
 

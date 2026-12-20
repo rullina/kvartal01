@@ -155,6 +155,9 @@ namespace Kvartal.Duel
                 }
                 return;
             }
+            // The first unscaled delta can include loading the courtyard and the ring.
+            // Start the clock from the first visible pose, also after reset and resume.
+            float elapsed = suppressMouse ? 0 : Time.unscaledDeltaTime;
             if (!playback)
             {
                 if (!suppressMouse)
@@ -163,7 +166,6 @@ namespace Kvartal.Duel
                     pending.Turn += delta.x;
                     pending.Pitch += delta.y;
                 }
-                suppressMouse = false;
                 if (m.leftButton.wasPressedThisFrame) pending.Attack = Strike.Jab;
                 if (m.rightButton.wasPressedThisFrame) pending.Attack = Strike.Cross;
                 if (k.eKey.wasPressedThisFrame) pending.Attack = Strike.Kick;
@@ -175,13 +177,17 @@ namespace Kvartal.Duel
                 pending.Step |= k.spaceKey.wasPressedThisFrame;
                 pending.Cancel |= k.qKey.wasPressedThisFrame;
             }
-            bank += Time.unscaledDeltaTime * (playback && k.leftShiftKey.isPressed ? .25 : 1);
+            suppressMouse = false;
+            bank += elapsed * (playback && k.leftShiftKey.isPressed ? .25 : 1);
             while (bank >= Bout.Dt)
             {
                 bank -= Bout.Dt;
                 if (playback && bout.Tick >= tape.Count) { Pause(true); break; }
-                if (!playback && bout.Stopped && Mathf.Max(bout.Player.FallTime, bout.Rival.FallTime) > .7f)
+                if (!playback && bout.Stopped && Mathf.Max(bout.Player.FallTime, bout.Rival.FallTime) > .85f)
+                {
+                    bank = 0;
                     break;
+                }
                 var cmd = playback ? tape[bout.Tick] : pending;
                 if (!playback)
                 {

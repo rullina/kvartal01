@@ -80,6 +80,8 @@ namespace Kvartal.Duel.Tests
                 while (b.Tick < t.Duration) t.Play(b);
                 Assert.IsTrue(b.Rival.Down);
                 Assert.Greater(b.Rival.Health, 0);
+                Assert.IsTrue(b.Player.Free);
+                Assert.Less(b.Player.Body.RearLeg.End.Y, .106f);
                 b.Reset(t.Distance);
                 Assert.That(b.Player.Free && b.Rival.Free && b.Rival.Balance == 1);
                 Assert.AreEqual(0, b.Player.Fatigue + b.Player.High + b.Rival.Low);

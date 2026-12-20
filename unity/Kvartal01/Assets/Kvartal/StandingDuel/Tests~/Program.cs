@@ -71,6 +71,7 @@ static class Program
     static void Main(string[] args)
     {
         using var log = args.Length > 0 ? new DuelLog(args[0]) : null;
+        if (args.Length > 1) Trial.CompareJab(args[1]);
         var runs = new Dictionary<string, Run>();
         foreach (Trial t in Trial.All())
         {
@@ -107,6 +108,8 @@ static class Program
                 Math.Abs(Get(Drill.Fresh).Recovery - Get(Drill.Rested).Recovery) < .011f, "recovery timing");
             var fall = Get(Drill.Collapse).Model;
             Require(fall.Stopped && fall.Rival.Health * fall.Player.Health > 0, "balance loss");
+            var standing = fall.Player.Down ? fall.Rival : fall.Player;
+            Require(standing.Free && standing.Body.RearLeg.End.Y < .106f, "kick held after stop");
             for (int i = 0; i < 2; ++i)
             {
                 fall.Reset();
