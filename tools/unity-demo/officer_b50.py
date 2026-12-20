@@ -57,6 +57,10 @@ def check(folder):
         require(signature == reference, "different camera, shot phase, impact or impulse")
         contacts[case] = [e for e in events if e["kind"] == "contact" and e["detail"] == "block"]
         require(bool(contacts[case]) == ("open" not in case), "unexpected obstacle contact state")
+        for event in contacts[case]:
+            require(int(event["tick"]) > 0, "obstacle already touching at impact")
+            require(abs(math.hypot(*vector(event, "vector")) - 1) < .01, "invalid contact normal")
+            require(all(math.isfinite(x) for x in vector(event, "point")), "invalid contact point")
         if settings["captureFps"] and (path / "frames").exists():
             pictures = sorted(path.glob("frames/*/side/*.jpg"))
             require([f.stem for f in pictures] == [f"{n:04d}" for n in range(168)], "missing frames")

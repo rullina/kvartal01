@@ -147,16 +147,31 @@ namespace Kvartal.OfficerImpactLab.Tests
         [Test]
         public void ObstacleRedirectsAnOtherwiseIdenticalActiveFall()
         {
+            // Physics.Simulate in EditMode resolves contacts without dispatching
+            // OnCollisionEnter/Stay. Check the change in trajectory here. The Win64
+            // CSV check also requires the actual contact point and normal.
+            var open = new Vector3[121];
             stage.Reset(Trial("B50"), true);
-            while (stage.Tick <= 60) stage.Advance();
-            var open = stage.Last;
-            Assert.That(stage.Events.Any(e => e.Kind == "contact"), Is.False);
+            while (stage.Tick < 0) stage.Advance();
+            for (int i = 0; i < open.Length; i++) open[i] = stage.Advance().Pelvis;
             stage.Reset(OfficerTrial.Obstacle, true);
-            while (stage.Tick <= 60) stage.Advance();
-            var contact = stage.Events.First(e => e.Kind == "contact");
-            Assert.That(contact.Tick, Is.GreaterThan(0));
-            Assert.That(contact.Vector.magnitude, Is.EqualTo(1f).Within(.01f));
-            Assert.That(Vector3.Distance(open.Pelvis, stage.Last.Pelvis), Is.GreaterThan(.1f));
+            while (stage.Tick < 0) stage.Advance();
+            Assert.That(stage.Block.enabled && stage.Block.gameObject.activeInHierarchy, Is.True);
+            var segments = stage.Actor.GetComponentsInChildren<Collider>();
+            bool NearBlock() => segments.Any(c => c.bounds.Intersects(stage.Block.bounds));
+            Assert.That(NearBlock(), Is.False);
+            float separation = 0;
+            bool reached = false;
+            for (int i = 0; i < open.Length; i++)
+            {
+                var sample = stage.Advance();
+                reached |= NearBlock();
+                float distance = Vector3.Distance(open[i], sample.Pelvis);
+                if (i == 0) Assert.That(distance, Is.LessThan(.001f));
+                separation = Mathf.Max(separation, distance);
+            }
+            Assert.That(reached, Is.True);
+            Assert.That(separation, Is.GreaterThan(.1f));
             while (!stage.Complete) stage.Advance();
             Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
