@@ -101,6 +101,12 @@ def check_recording(folder, inputs):
                   step_cm=100 * subtract(vector(push[-1], "right"), vector(push[0], "right"))[0],
                   right_lift_cm=100 * max(0, max(float(r["right_gap_m"]) for r in push)),
                   pelvis_end_cm=float(fall[-1]["pelvis_y"]) * 100)
+    drives = [vector(e, "vector") for e in events["B50"] if e["kind"] == "pose"
+              and e["detail"] == "drive" and 9 <= int(e["tick"]) <= 144]
+    result.update(pin_max=max(d[0] for d in drives), muscle_max=max(d[1] for d in drives),
+                  damper_max=max(d[2] for d in drives),
+                  pelvis_last_400ms_cm=100 * max(math.dist(vector(r, "pelvis"), vector(fall[-1], "pelvis"))
+                                                 for r in fall[-25:]))
     print(folder.name, json.dumps(result, indent=2))
     return result
 
@@ -110,11 +116,25 @@ def compare(reference, candidate):
     before = check_recording(reference, old)
     after = check_recording(candidate, new)
     require(after["aim_max_deg"] < 1 and after["grip_max_cm"] < 3, "Steady aim or grip")
+    require(before["shot_count"] == after["shot_count"] and after["shot_max_deg"] < 1,
+            "Shot count or visible barrel on shot frames")
     require(after["shot_median_deg"] < before["shot_median_deg"], "No improvement on shot frames")
     for key in ("muzzle_change_deg", "muzzle_change_cm", "wrist_change_cm"):
         require(after[key] < before[key], "First tick discontinuity: " + key)
     require(after["right_lift_cm"] > 3 and after["step_cm"] > 8, "No right recovery step")
-    require(after["pelvis_end_cm"] < 25, "B50 did not settle")
+    require(after["pin_max"] == after["muscle_max"] == 0 and after["damper_max"] < 1,
+            "B50 still resisting after release")
+    require(after["pelvis_end_cm"] < 25 and after["pelvis_last_400ms_cm"] < 3, "B50 did not settle")
+    contacts = [e for e in read_csv(candidate / "events.csv") if e["id"] == "B50"
+                and e["kind"] == "clearance" and e["detail"] == "rifle_trunk"]
+    require([int(e["tick"]) for e in contacts] == list(range(4, 145)), "B50 missing rifle trajectory")
+    # ReleaseRifle creates the box in AfterPhysics. The initial stock/shoulder
+    # overlap at creation has not been through a single collision solve yet.
+    depths = [100 * float(e["vector_y"]) for e in contacts]
+    peak = max(depths[1:])
+    print(f"B50 rifle/trunk overlap in cm: at creation {depths[0]:.3f}, after solving max {peak:.3f}")
+    require(depths[0] < 5, "Rifle starts embedded deeper than its half-height")
+    require(peak < 2, "B50 rifle crossed the trunk")
 
 
 if __name__ == "__main__":
