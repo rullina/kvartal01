@@ -47,6 +47,7 @@ namespace Kvartal.Duel
             var side = Target(stage.Side);
             var area = new Rect(0, 0, Width, Height);
             int count = 0, contacts = 0, falls = 0;
+            using (var audio = new BinaryWriter(File.Create(Path.Combine(path, "mix.s16le"))))
             using (var log = new DuelLog(Path.Combine(path, "duel.csv")))
             using (var index = new StreamWriter(Path.Combine(path, "frames.csv")))
             {
@@ -58,13 +59,18 @@ namespace Kvartal.Duel
                         throw new InvalidOperationException("Duel reset");
                     log.Begin(bout, trial.Name, trial.Seed);
                     float impulse = 0;
+                    var mix = new float[((trial.Duration + 3) / 4) * (DuelFeedback.Rate / 25)];
                     void React(Notice e)
                     {
                         if (e.Cue == Cue.Fall) falls++;
                         if (e.Cue != Cue.Contact) return;
                         contacts++;
-                        impulse = e.Actor == 0 ? -.25f : e.Impact.Result == Result.Block ? .38f :
-                            Mathf.Min(1.8f, e.Impact.Force * 1.5f);
+                        var contact = new DuelFeedback(e);
+                        impulse = contact.Angle;
+                        var signal = DuelFeedback.Samples(contact.Sound);
+                        int at = (int)(e.Time * DuelFeedback.Rate);
+                        for (int j = 0; j < signal.Length && at + j < mix.Length; j++)
+                            mix[at + j] += signal[j] * contact.Volume;
                     }
                     bout.Event += React;
                     int first = count;
@@ -86,6 +92,8 @@ namespace Kvartal.Duel
                         }
                     }
                     bout.Event -= React;
+                    foreach (float sample in mix)
+                        audio.Write((short)(Mathf.Clamp(sample, -1, 1) * 32767));
                     index.WriteLine($"{trial.Name},{first},{count - first},{trial.Duration}");
                     Debug.Log($"KV-DUEL {trial.Name} frames={count - first} hp={bout.Player.Health:F2}/{bout.Rival.Health:F2}");
                 }

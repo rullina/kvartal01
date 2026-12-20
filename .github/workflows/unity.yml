@@ -305,6 +305,7 @@ jobs:
           ROUTE_M4: ${{ steps.prepare.outputs.route_m4 }}
         run: |
           packages=(wine wine64 xvfb xauth libgl1-mesa-dri)
+          if [ "${{ needs.plan.outputs.duel }}" = true ]; then packages+=(ffmpeg); fi
           if [ "$ROUTE_M4" = true ]; then
             packages+=(xdotool imagemagick python3-pil mesa-utils x11-xserver-utils)
           fi
@@ -404,6 +405,9 @@ jobs:
           if [ -f "$report/player.log" ]; then tail -n 65 "$report/player.log"; fi
           test "$result" = 0
           grep -F 'KV-DUEL PASS' "$report/result.txt"
+          python3 tools/unity-demo/encode_duel.py "$report"
+          timeout 94s xvfb-run -a -s '-screen 0 960x540x24' bash tools/unity-demo/check_duel.sh \
+            "$report" "$PROJECT/Build/Win64/Kvartal01.exe"
           cat "$report/result.txt" >> "$GITHUB_STEP_SUMMARY"
 
       - name: I-13 · Кадры поединка и журнал
@@ -412,7 +416,7 @@ jobs:
         with:
           name: standing-duel
           path: |
-            ${{ runner.temp }}/kvartal-duel/frames/*.jpg
+            ${{ runner.temp }}/kvartal-duel/encoded/*.webm
             ${{ runner.temp }}/kvartal-duel/*.csv
             ${{ runner.temp }}/kvartal-duel/result.txt
           if-no-files-found: error

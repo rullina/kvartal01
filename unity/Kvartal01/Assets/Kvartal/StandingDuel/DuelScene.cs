@@ -26,7 +26,7 @@ namespace Kvartal.Duel
         float impulse, flash;
         double bank;
         bool paused, playback, side, debugHit, debugBot, proof, suppressMouse;
-        bool visible;
+        bool visible, inputCheck;
         CursorLockMode cursor;
         string saved;
         const uint Seed = 219;
@@ -51,6 +51,7 @@ namespace Kvartal.Duel
             bout = new Bout(rules);
             bout.Event += React;
             string[] args = Environment.GetCommandLineArgs();
+            inputCheck = Array.IndexOf(args, "-kvDuelKeys") >= 0;
             int index = Array.IndexOf(args, "-kvDuelProof");
             proof = index >= 0 && index + 1 < args.Length;
             if (proof)
@@ -92,6 +93,7 @@ namespace Kvartal.Duel
             speaker.Stop();
             bout.Reset();
             Pause(false);
+            if (inputCheck) Debug.Log(playback ? "KV-DUEL REPLAY" : "KV-DUEL RESET");
         }
 
         void Save()
@@ -121,6 +123,7 @@ namespace Kvartal.Duel
                 side = !side;
                 stage.Side.enabled = side;
                 stage.Eyes.enabled = !side;
+                if (inputCheck) Debug.Log("KV-DUEL VIEW " + (side ? "Side" : "Eyes"));
             }
             if (paused)
             {
@@ -177,30 +180,20 @@ namespace Kvartal.Duel
 
         void React(Notice n)
         {
+            if (inputCheck && n.Actor == 0 && (n.Cue == Cue.Start || n.Cue == Cue.Ready || n.Cue == Cue.Step))
+                Debug.Log($"KV-DUEL INPUT {n.Cue} {n.Strike} {n.High} {n.Low}");
             if (n.Cue != Cue.Contact) return;
             last = n;
             flash = .28f;
-            bool incoming = n.Actor == 1, block = n.Impact.Result == Result.Block;
-            impulse = incoming ? (block ? .38f : Mathf.Min(1.8f, n.Impact.Force * 1.5f)) : -.25f;
-            int sound = (block ? 0 : n.Impact.Zone == Zone.Head ? 2 : 4) + (incoming ? 1 : 0);
-            speaker.PlayOneShot(sounds[sound], .18f + .33f * Mathf.Clamp01(n.Impact.Force));
+            var contact = new DuelFeedback(n);
+            impulse = contact.Angle;
+            speaker.PlayOneShot(sounds[contact.Sound], contact.Volume);
         }
 
         static AudioClip Sound(int type)
         {
-            const int rate = 24000;
-            var clip = AudioClip.Create("Контакт " + type, 4320, 1, rate, false);
-            var samples = new float[clip.samples];
-            var random = new System.Random(721 + type);
-            float hz = type < 2 ? 216 : type < 4 ? 128 : 84;
-            if (type % 2 != 0) hz *= .75f;
-            for (int i = 0; i < samples.Length; i++)
-            {
-                float t = i / (float)rate;
-                float grit = (float)(random.NextDouble() * 2 - 1);
-                samples[i] = .53f * Mathf.Exp(-t * 29) * Mathf.Sin(6.283f * t * hz * (1.4f - 2.3f * t))
-                    + .33f * grit * Mathf.Exp(-t * (type < 2 ? 92 : 154));
-            }
+            var samples = DuelFeedback.Samples(type);
+            var clip = AudioClip.Create("Контакт " + type, samples.Length, 1, DuelFeedback.Rate, false);
             clip.SetData(samples, 0);
             return clip;
         }
