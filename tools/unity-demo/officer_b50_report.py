@@ -35,7 +35,9 @@ def trace(path):
                         round(r["left_grip_error_cm"], 2), round(r["right_grip_error_cm"], 2),
                         round(r["pelvis_height_m"] * 100, 1),
                         round(r["left_before_ik_cm"], 2) if r["left_before_ik_cm"] is not None else None])
-    return dict(samples=samples, contact=int(contacts[0]["tick"]) if contacts else None,
+    rise = next(i for i, frame in enumerate(frames) if frame["mode"] == "rising")
+    depth = max(float(f[side + "_depth_m"]) for f in frames[rise:] for side in ("left", "right"))
+    return dict(samples=samples, depthMm=depth * 1000, contact=int(contacts[0]["tick"]) if contacts else None,
                 part=contacts[0]["part"] if contacts else "",
                 shots=[int(e["tick"]) for e in events if e["kind"] == "shot"])
 

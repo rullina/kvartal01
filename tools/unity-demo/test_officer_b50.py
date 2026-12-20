@@ -25,7 +25,8 @@ class B50Tests(unittest.TestCase):
         self.frames = []
         for tick in range(START, END + 1):
             mode = "animated" if tick < 0 or tick >= 214 else "down" if tick < 145 else "rising"
-            self.frames.append(dict(id=case, tick=tick, mode=mode, **xyz("axis", z=1),
+            self.frames.append(dict(id=case, tick=tick, mode=mode, left_depth_m=0, right_depth_m=0,
+                                    **xyz("axis", z=1),
                                     **xyz("pelvis"), **xyz("physical_pelvis"), **xyz("wrist"),
                                     **xyz("grip"), **xyz("right_wrist"), **xyz("right_grip")))
         self.events = [
@@ -72,6 +73,27 @@ class B50Tests(unittest.TestCase):
     def test_wrong_offset(self):
         self.settings["blockCenter"]["x"] = 0
         with self.assertRaisesRegex(ValueError, "blockCenter"):
+            self.verify()
+
+    def test_foot_depth_is_checked_through_the_end_of_the_take(self):
+        for side, tick in (("left", 145), ("left", 191), ("right", 215), ("right", END)):
+            with self.subTest(side=side, tick=tick):
+                frame = self.frames[tick - START]
+                frame[side + "_depth_m"] = .001
+                with self.assertRaisesRegex(ValueError, f"{side} foot inside block at tick {tick}"):
+                    self.verify()
+                frame[side + "_depth_m"] = 0
+
+    def test_dynamic_contacts_are_separate_from_rise_depth(self):
+        self.frames[144 - START]["left_depth_m"] = .005
+        self.frames[214 - START]["right_depth_m"] = .0004
+        _, rows, contacts = self.verify()
+        stats = summary(self.path.name, rows, contacts)
+        self.assertAlmostEqual(stats["max_foot_depth_from_rise_cm"], .04)
+
+    def test_invalid_foot_depth(self):
+        self.frames[190 - START]["right_depth_m"] = float("nan")
+        with self.assertRaisesRegex(ValueError, "invalid measurement"):
             self.verify()
 
     def test_missing_video_folder(self):

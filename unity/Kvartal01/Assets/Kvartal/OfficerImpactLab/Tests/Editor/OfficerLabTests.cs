@@ -155,21 +155,31 @@ namespace Kvartal.OfficerImpactLab.Tests
             bool rising = false;
             while (!stage.Complete)
             {
+                var previous = stage.Last;
                 var frame = stage.Advance();
                 Assert.That(frame.RiseIK, Is.EqualTo(frame.Mode == "rising"));
                 if (frame.RiseIK)
                 {
+                    if (!rising)
+                    {
+                        Assert.That(Vector3.Distance(previous.PhysicalPelvis, frame.Pelvis), Is.LessThan(.001f));
+                        Assert.That(Vector3.Distance(frame.PhysicalPelvis, frame.Pelvis), Is.LessThan(.001f));
+                    }
                     rising = true;
                     Assert.That(frame.GripRequired, Is.True);
                     Assert.That(Vector3.Distance(frame.Wrist, frame.Grip), Is.LessThan(.03f), $"tick {frame.Tick}");
                     Assert.That(Vector3.Distance(frame.RightWrist, frame.RightGrip), Is.LessThan(.03f));
                 }
+                if (rising && blocked)
+                    Assert.That(Mathf.Max(frame.LeftDepth, frame.RightDepth), Is.LessThan(.001f),
+                        $"Foot inside the block on tick {frame.Tick}");
                 if (!rising || frame.Mode != "animated") continue;
                 Assert.That(frame.Dynamic, Is.Zero);
                 Assert.That(Vector3.Distance(frame.Wrist, frame.Grip), Is.LessThan(.03f));
                 Assert.That(Vector3.Distance(frame.RightWrist, frame.RightGrip), Is.LessThan(.03f));
             }
             Assert.That(rising, Is.True);
+            if (!blocked) Assert.That(stage.Events.Any(e => e.Detail == "block_clearance"), Is.False);
             Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
             Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);

@@ -267,6 +267,7 @@ namespace Kvartal.OfficerImpactLab
             {
                 balance.Dispose();
                 balance = null;
+                if (Actor.Body.Rising && Trial.Blocked) PlaceRiseBeforeBlock();
             }
             if (Active && Actor.Body.Rising)
             {
@@ -295,6 +296,28 @@ namespace Kvartal.OfficerImpactLab
             balance?.PoseWeapon();
             balance?.Drive();
             Physics.Simulate(OfficerTrial.Step);
+        }
+
+        void PlaceRiseBeforeBlock()
+        {
+            // The B50 lane runs along +Z. D2 normally stands over the fallen pelvis,
+            // which can be directly above the block. Reserve a quarter gait cycle
+            // for the forward boot in the crouch plus its radius at any angle.
+            var bounds = block.bounds;
+            var target = Actor.transform.position;
+            float reach = Actor.Rig.Profile.walkStride * .25f
+                        + .5f * Mathf.Max(leftFoot.size.magnitude, rightFoot.size.magnitude);
+            if (target.x < bounds.min.x - reach || target.x > bounds.max.x + reach ||
+                target.z <= bounds.min.z - reach || target.z > bounds.max.z + reach) return;
+
+            // BeginRise already saved the world pose. Change only the blend goal,
+            // preserving the skeleton and the separate kinematic bodies this tick.
+            var shift = Vector3.back * (target.z - (bounds.min.z - reach));
+            var rest = pelvis.position;
+            Actor.transform.position += shift;
+            pelvis.position = rest;
+            foreach (var part in parts) part.transform.position -= shift;
+            Add("rise", "block_clearance", point: target, vector: shift);
         }
 
         void Hit(BulletHitInfo hit) => Add("hit", hit.Zone,

@@ -37,6 +37,8 @@ def measure(prev, frame):
         "pelvis_height_m": float(frame["pelvis_y"]),
         "pelvis_z_m": float(frame["pelvis_z"]),
         "physical_pelvis_step_cm": travel("physical_pelvis"),
+        "left_depth_cm": 100 * float(frame["left_depth_m"]),
+        "right_depth_cm": 100 * float(frame["right_depth_m"]),
     }
 
 
@@ -100,8 +102,13 @@ def verify_take(path, data_only=False):
                     and all(f.stat().st_size for f in pictures), f"missing {view} frames")
 
     rows = [measure(a, b) for a, b in zip(frames, frames[1:])]
+    rise_tick = transitions[1][0]
     for row in rows:
         require(all(math.isfinite(v) for v in row.values() if isinstance(v, float)), "invalid measurement")
+        if active and blocked and row["tick"] >= rise_tick:
+            for side in ("left", "right"):
+                require(0 <= row[side + "_depth_cm"] < .1,
+                        f"{side} foot inside block at tick {row['tick']}")
         right = row["right_grip_error_cm"]
         require(right is not None or "fullB50" not in settings, "right wrist missing")
         if row["rise_ik"] is not None:
@@ -135,6 +142,8 @@ def summary(case, rows, contacts):
         "max_left_before_ik_rising_cm": max(r["left_before_ik_cm"] for r in rising)
         if rising[0]["left_before_ik_cm"] is not None else None,
         "control_tick": rising[-1]["tick"] + 1,
+        "max_foot_depth_from_rise_cm": max(max(r["left_depth_cm"], r["right_depth_cm"])
+                                           for r in rows if r["tick"] >= rising[0]["tick"]),
         **{f"max_{hand}_gap_{phase}_cm": max(r[hand + "_grip_error_cm"] for r in samples)
            if samples[0][hand + "_grip_error_cm"] is not None else None
            for phase, samples in (("12", early), ("down", down), ("rising", rising))
