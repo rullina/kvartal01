@@ -1,0 +1,47 @@
+name: I-13 comparison report
+on:
+  push:
+    branches: [bodies/i13-rootmotion-report]
+permissions:
+  actions: read
+  contents: read
+env:
+  I13_SOURCE_RUN: '50601559031'
+  I13_SOURCE_SHA: 4140c1a2708402937a65a4660a624b897b7d6807
+
+jobs:
+  report:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.I13_SOURCE_RUN }}
+          pattern: i13-*-recording
+          path: ${{ runner.temp }}/recordings
+      - name: Generate the standalone report from both recordings
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          for variant in d2 rootmotion; do
+            jq -e --arg sha "$I13_SOURCE_SHA" '.source == $sha' \
+              "$RUNNER_TEMP/recordings/i13-$variant-recording/settings.json" >/dev/null
+          done
+          python3 -B tools/unity-demo/i13-rootmotion/report_comparison.py \
+            "$RUNNER_TEMP/recordings/i13-d2-recording" "$RUNNER_TEMP/recordings/i13-rootmotion-recording" \
+            "$RUNNER_TEMP/report" --ci "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$I13_SOURCE_RUN" \
+            --demo-ci "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/223/checks"
+          mv "$RUNNER_TEMP/report/index.html" "$RUNNER_TEMP/report/i13-officer-impact.html"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: i13-comparison-report
+          path: ${{ runner.temp }}/report/
+          if-no-files-found: error
+          retention-days: 7

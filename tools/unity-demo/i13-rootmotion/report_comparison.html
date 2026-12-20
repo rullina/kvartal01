@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I-13 · D2 и RootMotion</title>
+<style>
+  :root { color-scheme: dark; font-family: system-ui, sans-serif; color: #edf2f3; background: #10181d; }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header, main, footer { max-width: 1240px; padding: 0 30px; margin: auto; }
+  header, footer { padding-top: 22px; padding-bottom: 22px; color: #a5b8bc; }
+  main { padding-bottom: 20px; }
+  header { border-bottom: 1px solid #3a484f; }
+  h1 { font-size: clamp(2rem, 5.5vw, 3.5rem); line-height: 1.08; margin: 20px 0 14px; }
+  h2 { margin: 0 0 12px; font-size: 1.45rem; }
+  h3 { font-size: 1rem; margin: 0; }
+  p { line-height: 1.55; margin: 9px 0; }
+  .lede { max-width: 77ch; font-size: 1.15rem; }
+  section + section { margin-top: 32px; border-top: 1px solid #3a484f; padding-top: 24px; }
+  .tools, .head { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+  .head h2 { margin-right: auto; }
+  button, select { font: inherit; border: 1px solid #52636a; border-radius: 5px; padding: 7px 10px; background: #223139; color: inherit; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"], .play { border-color: #8bd4cc; background: #17483f; }
+  button:disabled, input:disabled { opacity: .55; cursor: default; }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid #98eddf; outline-offset: 3px; }
+  a { color: #9be8df; }
+  .timeline { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .timeline input { flex: 1; accent-color: #80d5c8; }
+  #clock { min-width: 5.5em; font-variant-numeric: tabular-nums; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  figure { margin: 0; border: 1px solid #3a484f; border-radius: 8px; overflow: hidden; background: #1c282e; }
+  figcaption { padding: 9px 12px; font-weight: 650; }
+  video { width: 100%; display: block; background: #1d272c; aspect-ratio: 16/9; }
+  dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0; padding: 12px; }
+  dt { font-size: .78rem; color: #a5b8bc; }
+  dd { margin: 2px 0 0; font-size: .92rem; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #3a484f; }
+  th { background: #203137; color: #c9e2e0; font-size: .84rem; }
+  td { white-space: nowrap; }
+  tbody tr:nth-child(even) { background: #162228; }
+  .scroll { overflow-x: auto; }
+  .note { color: #b7c9cc; max-width: 95ch; }
+  details { margin: 10px 0; }
+  code { color: #c6f2ec; }
+  @media (max-width: 760px) {
+    header, main, footer { padding-left: 14px; padding-right: 14px; }
+    .pair { grid-template-columns: 1fr; }
+    dl { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>Квартал 01 · I-13 · <a href="https://github.com/rullina/kvartal01/issues/218">Задача #218</a></header>
+<main>
+<section aria-labelledby="headline">
+  <h1 id="headline">D2 после воздействия</h1>
+  <p class="lede">{{VERDICT}}</p>
+  <div class="tools">
+    <label>Дубли <select id="choice">
+      <option value="root-pair">RootMotion · свободно и с тумбой</option>
+      <option value="d2-pair">D2 · свободно и с тумбой</option>
+      <option value="open">D2 и RootMotion · свободно</option>
+      <option value="block">D2 и RootMotion · с тумбой</option>
+      <option value="B49">D2 и RootMotion · попадание 49</option>
+      <option value="B-rise">D2 и RootMotion · повтор на подъёме</option>
+    </select></label>
+    <label>Ракурс <select id="view"><option value="side">Сбоку</option><option value="player">От игрока</option></select></label>
+    <label>Скорость <select id="speed"><option value="1">1×</option><option value=".33">0,33×</option></select></label>
+    <button class="play" id="play" type="button" disabled>Смотреть пару</button>
+    <button id="fall" type="button">Показать падение</button>
+    <button id="impact" type="button" disabled>К воздействию</button>
+    <button id="blind" type="button" aria-pressed="false">Скрыть названия</button>
+  </div>
+  <div class="timeline"><input id="time" type="range" min="0" max="1" step=".01666667" value=".4" aria-label="Время повтора" disabled><output id="clock" for="time">0,00 с</output></div>
+  <div class="pair">
+    <figure><figcaption id="name-a">Дубль A</figcaption><video id="video-a" muted playsinline aria-label="Дубль A"></video><dl id="read-a"></dl></figure>
+    <figure><figcaption id="name-b">Дубль B</figcaption><video id="video-b" muted playsinline aria-label="Дубль B"></video><dl id="read-b"></dl></figure>
+  </div>
+  <p id="video-status" class="note" aria-live="polite"></p>
+  <p>{{IMPACT}}</p>
+  <p>{{BALANCE}}</p>
+</section>
+<section aria-labelledby="game-title">
+  <h2 id="game-title">Игровые попадания и восстановление</h2>
+  <p>{{GAME}}</p>
+  <p>{{HIGHLIGHTS}}</p>
+  <p class="note">В ячейках сначала D2, затем RootMotion. Прочерк означает, что возврат до конца дубля не зарегистрирован.</p>
+  <div class="scroll"><table><thead><tr><th>Дубль</th><th>Попадания</th><th>Команды падения</th><th>Возврат управления, мс</th><th>Уход ствола до возврата, °</th></tr></thead><tbody>{{GAME_TRIALS}}</tbody></table></div>
+</section>
+<section aria-labelledby="grip-title">
+  <h2 id="grip-title">Хват и условия опыта</h2>
+  <p>{{GRIP}}</p>
+  <p>PuppetMaster 1.5 ведёт 14 физических сегментов по пяти клипам D2. В активном режиме включены угловое удержание и демпфер привода 25. При игровой команде падения удержание отключается, а угловые ограничения включаются. При подъёме управление весом возвращается плавно. Final IK 2.5 использует опору левой кисти из профиля D2.</p>
+  <dl>{{SETTINGS}}</dl>
+  <p>{{DEVICE}}</p>
+  <p>Проверки RootMotion в Win64 · {{CHECKS}}.</p>
+  <p>Active Ragdoll Creator 3.0.0 ждёт установочного пакета.</p>
+</section>
+<section aria-labelledby="trial-title">
+  <div class="head"><h2 id="trial-title">Все дубли</h2><a download="i13-trials.csv" href="{{CSV}}">Скачать CSV</a><a download="i13-settings.json" href="{{SETTINGS_JSON}}">Настройки</a><button id="save" type="button">Скачать HTML</button></div>
+  <p class="note">Шаг засчитан при новой постановке стопы на 6 см и больше от траектории контроля. Зазор показан на тиках, когда требуется хват. Для D2 обе колонки содержат штатный замер после анимации.</p>
+  <div class="scroll"><table><thead><tr><th>Вариант</th><th>Дубль</th><th>Принято, Н·с</th><th>Шаг, мс</th><th>Тумба, тики</th><th>Мин. высота таза, см</th><th>Хват до IK, см</th><th>После IK, см</th><th>Уход оси, °</th><th>Возврат оси, мс</th><th>Сдвиг корня за тик, см</th><th>Попадания</th><th>Команды падения</th><th>Возврат управления, мс</th><th>Запрещ. выстрелы</th></tr></thead><tbody>{{TRIALS}}</tbody></table></div>
+</section>
+</main>
+<footer>лайм · <a href="{{RUN_LINK}}">Win64 и записи · {{REVISION}}</a> · <a href="{{DEMO_LINK}}">CI отдельного запуска I-13</a> · <a href="https://github.com/rullina/kvartal01/blob/main/docs/unity/officer-impact-lab.md">Запуск и методика</a></footer>
+<script type="application/json" id="recordings">{{MEDIA}}</script>
+<script>
+  "use strict";
+  const byId = id => document.getElementById(id);
+  const completePage = "<!doctype html>\n" + document.documentElement.outerHTML;
+  const recordings = JSON.parse(byId("recordings").textContent);
+  const videos = [byId("video-a"), byId("video-b")];
+  const pair = {
+    "root-pair": [["rootmotion", "A01-open"], ["rootmotion", "A01-block"]],
+    "d2-pair": [["d2", "A01-open"], ["d2", "A01-block"]],
+    "open": [["d2", "A01-open"], ["rootmotion", "A01-open"]],
+    "block": [["d2", "A01-block"], ["rootmotion", "A01-block"]],
+    "B49": [["d2", "B49"], ["rootmotion", "B49"]],
+    "B-rise": [["d2", "B-rise"], ["rootmotion", "B-rise"]]
+  };
+  const trialName = {"A01-open": "свободно", "A01-block": "с тумбой", "B49": "49 урона", "B-rise": "повтор при подъёме"};
+  const names = [byId("name-a"), byId("name-b")];
+  const readings = [byId("read-a"), byId("read-b")];
+  const play = byId("play"), impact = byId("impact"), timeline = byId("time"), blind = byId("blind");
+  const zero = .4;
+  const fmt = (value, digits) => value.toLocaleString("ru-RU", {minimumFractionDigits: digits, maximumFractionDigits: digits});
+  let controller, feeds, animation;
+
+  function pause() {
+    videos.forEach(video => video.pause());
+    cancelAnimationFrame(animation);
+    play.textContent = "Смотреть пару";
+  }
+
+  function annotate(time) {
+    byId("clock").textContent = fmt(time - zero, 2) + " с";
+    timeline.value = time;
+    for (let i = 0; i < feeds.length; i++) {
+      const trace = feeds[i].trace;
+      const sample = trace[Math.min(trace.length - 1, Math.max(0, Math.round(time * 60)))];
+      const fields = [["Таз по X", fmt(sample[0], 1) + " см"], ["До IK", fmt(sample[3], 1) + " см"],
+                      ["После IK", fmt(sample[1], 1) + " см"], ["Уход оси", fmt(sample[2], 1) + "°"]];
+      readings[i].replaceChildren(...fields.map(([label, value]) => {
+        const field = document.createElement("div"), dt = document.createElement("dt"), dd = document.createElement("dd");
+        dt.textContent = label;
+        dd.textContent = value;
+        field.append(dt, dd);
+        return field;
+      }));
+    }
+  }
+
+  function seek(time) {
+    videos.forEach(video => { video.currentTime = Math.min(video.duration, time); });
+    annotate(time);
+  }
+
+  function sync() {
+    const time = videos[0].currentTime;
+    if (Math.abs(time - videos[1].currentTime) > .09) videos[1].currentTime = time;
+    annotate(time);
+    if (!videos[0].paused) animation = requestAnimationFrame(sync);
+  }
+
+  async function resume() {
+    if (videos[0].currentTime > Number(timeline.max) - .05) seek(zero);
+    try {
+      await Promise.all(videos.map(video => video.play()));
+      play.textContent = "Пауза";
+      animation = requestAnimationFrame(sync);
+    } catch {
+      pause();
+      byId("video-status").textContent = "Браузер не смог запустить пару.";
+    }
+  }
+
+  function attach(video, source, signal) {
+    return new Promise((resolve, reject) => {
+      signal.addEventListener("abort", reject, {once: true});
+      video.addEventListener("loadedmetadata", resolve, {once: true, signal});
+      video.addEventListener("error", reject, {once: true, signal});
+      video.src = source;
+    });
+  }
+
+  async function load(time, autoplay) {
+    controller?.abort();
+    controller = new AbortController();
+    const {signal} = controller;
+    pause();
+    play.disabled = impact.disabled = timeline.disabled = true;
+    const options = pair[byId("choice").value];
+    const hide = blind.getAttribute("aria-pressed") === "true";
+    options.forEach(([variant, trial], i) => {
+      names[i].textContent = hide ? `Дубль ${i ? "B" : "A"}` : `${variant === "d2" ? "D2" : "RootMotion"} · ${trialName[trial]}`;
+    });
+    feeds = options.map(([variant, trial]) => recordings[variant][trial]);
+    const sources = feeds.map(recording => recording?.[byId("view").value]);
+    if (sources.some(source => !source)) {
+      byId("video-status").textContent = "Для этой пары отсутствует один из ракурсов.";
+      return;
+    }
+    byId("video-status").textContent = "";
+    try {
+      await Promise.all(videos.map((video, i) => attach(video, sources[i], signal)));
+      if (signal.aborted) return;
+      timeline.max = Math.min(...videos.map(video => video.duration));
+      videos.forEach(video => { video.playbackRate = Number(byId("speed").value); });
+      seek(Math.min(time, Number(timeline.max)));
+      play.disabled = impact.disabled = timeline.disabled = false;
+      if (autoplay) await resume();
+    } catch {
+      if (!signal.aborted) byId("video-status").textContent = "Встроенная запись не открылась.";
+    }
+  }
+
+  play.onclick = () => videos[0].paused ? resume() : pause();
+  byId("choice").onchange = () => load(zero, false);
+  byId("view").onchange = () => load(videos[0].currentTime, !videos[0].paused);
+  byId("speed").onchange = () => videos.forEach(video => { video.playbackRate = Number(byId("speed").value); });
+  byId("fall").onclick = () => { byId("choice").value = "B-rise"; load(zero, true); };
+  impact.onclick = () => seek(zero);
+  timeline.oninput = () => seek(Number(timeline.value));
+  blind.onclick = () => {
+    const hide = blind.getAttribute("aria-pressed") !== "true";
+    blind.setAttribute("aria-pressed", hide);
+    blind.textContent = hide ? "Показать названия" : "Скрыть названия";
+    load(videos[0].currentTime, !videos[0].paused);
+  };
+  videos.forEach(video => { video.onended = pause; });
+  byId("save").onclick = () => {
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(new Blob([completePage], {type: "text/html;charset=utf-8"}));
+    link.href = url;
+    link.download = "i13-officer-impact.html";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  load(zero, false);
+</script>
+</body>
+</html>
