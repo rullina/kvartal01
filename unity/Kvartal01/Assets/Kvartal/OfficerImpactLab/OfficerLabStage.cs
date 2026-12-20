@@ -27,6 +27,14 @@ namespace Kvartal.OfficerImpactLab
         readonly IDisposable actorHit;
         int riseHitTick, roundIndex;
         bool observe;
+        OfficerBalance balance;
+        public bool Active { get; private set; }
+
+        internal void Contact(string part, ContactPoint contact, bool onBlock)
+        {
+            if (balance != null) balance.Contact(part, contact, onBlock);
+            else if (onBlock && observe) Add("contact", "block", part, point: contact.point, vector: contact.normal);
+        }
         string lastMode;
 
         public SwatActor Actor { get; }
@@ -88,6 +96,9 @@ namespace Kvartal.OfficerImpactLab
             chest = BodyBox("Bip01 Spine2");
             leftFoot = BodyBox("Bip01 L Foot");
             rightFoot = BodyBox("Bip01 R Foot");
+            foreach (var part in parts)
+                if (part != leftFoot.attachedRigidbody && part != rightFoot.attachedRigidbody)
+                    Listen(part.GetComponent<Collider>());
             leftContact = Listen(leftFoot);
             rightContact = Listen(rightFoot);
             pelvis = Actor.Rig.Bone("Bip01 Pelvis");
@@ -121,24 +132,29 @@ namespace Kvartal.OfficerImpactLab
             return shape;
         }
 
-        OfficerFootContact Listen(Collider foot)
+        internal OfficerFootContact Listen(Collider foot)
         {
             var receiver = foot.gameObject.AddComponent<OfficerFootContact>();
+            receiver.Stage = this;
             receiver.Floor = floor;
             receiver.Block = block;
             return receiver;
         }
 
-        public void Reset(OfficerTrial trial)
+        public void Reset(OfficerTrial trial, bool active = false, float lateral = 0)
         {
             Trial = trial ?? throw new ArgumentNullException(nameof(trial));
+            balance?.Dispose();
+            balance = null;
+            Active = active && trial.Id.StartsWith("B50", StringComparison.Ordinal);
             observe = false;
             bullets.Clear();
             Actor.ResetActor();
             riseHitTick = -1;
             roundIndex = 0;
             block.gameObject.SetActive(trial.Blocked);
-            block.transform.position = trial.BlockCenter;
+            block.transform.position = trial.BlockCenter + Vector3.right * lateral;
+            block.size = trial.Size;
             leftContact.Clear();
             rightContact.Clear();
             ActualPhase = -1;
@@ -241,7 +257,13 @@ namespace Kvartal.OfficerImpactLab
                 bullets.Fire(UnityAxes.ToCore(origin), UnityAxes.ToCore(direction * BulletSpeed),
                     1, 0, Trial.Damage, "rifle", true);
             }
+            balance?.BeforeActor();
             Actor.Tick(OfficerTrial.Step);
+            if (balance != null && !Actor.Body.Down)
+            {
+                balance.Dispose();
+                balance = null;
+            }
             Physics.SyncTransforms();
             int hitsBefore = Actor.Body.HitCount;
             bool downBefore = Actor.Body.Down;
@@ -259,6 +281,10 @@ namespace Kvartal.OfficerImpactLab
                         point: rb.worldCenterOfMass, vector: impulse);
                 }
             }
+            if (Active && Actor.IsAlive && Actor.Body.Down && balance == null)
+                balance = new OfficerBalance(this, parts);
+            balance?.PoseWeapon();
+            balance?.Drive();
             Physics.Simulate(OfficerTrial.Step);
         }
 
@@ -295,7 +321,7 @@ namespace Kvartal.OfficerImpactLab
                 Rounds = Actor.Replies, Aim = Trial.Gameplay ? Actor.Aim : 1, Crouch = Actor.Crouch,
                 Speed = Trial.Walk ? OfficerTrial.WalkSpeed : Actor.Speed,
                 Mode = !Actor.IsAlive ? "dead" : b.Down ? "down" : b.Rising ? "rising" : b.Staggered ? "stagger" : "animated",
-                GripRequired = Actor.IsAlive && !b.Down && !b.Rising,
+                GripRequired = balance != null || Actor.IsAlive && !b.Down && !b.Rising,
                 Root = Actor.transform.position, Pelvis = pelvis.position,
                 PhysicalPelvis = pelvisBody.transform.position,
                 LeftFoot = leftFoot.transform.TransformPoint(leftFoot.center), RightFoot = rightFoot.transform.TransformPoint(rightFoot.center),
@@ -320,6 +346,7 @@ namespace Kvartal.OfficerImpactLab
 
         public void Dispose()
         {
+            balance?.Dispose();
             actorHit.Dispose();
             bullets.Discharged -= Discharged;
             if (Actor != null) Actor.Body.Dispose();

@@ -40,7 +40,7 @@ namespace Kvartal.OfficerImpactLab
         public void Input(OfficerLabStage stage)
         {
             var trial = stage.Trial;
-            Row(inputs, trial.Id, "D2", trial.Gameplay ? "B" : "A", trial.Control,
+            Row(inputs, trial.Id, stage.Active ? "D2-active" : "D2", trial.Gameplay ? "B" : "A", trial.Control,
                 trial.Walk ? "walk" : "aim", trial.Phase, stage.ActualPhase, trial.Side,
                 trial.Blocked, trial.Holdout, trial.Impulse, trial.Damage,
                 string.Join(" ", trial.HitTicks), trial.RepeatOnRise, trial.EndTick);
@@ -78,7 +78,7 @@ namespace Kvartal.OfficerImpactLab
             return s.IndexOfAny(new[] { ',', '"', '\r', '\n' }) < 0 ? s : "\"" + s.Replace("\"", "\"\"") + "\"";
         }
 
-        public void RigAndSettings(OfficerLabStage stage, OfficerLabView view, string source)
+        public void RigAndSettings(OfficerLabStage stage, OfficerLabView view, string source, int fps = CaptureFps)
         {
             var rig = stage.Actor.Rig;
             var p = rig.Profile;
@@ -118,8 +118,9 @@ namespace Kvartal.OfficerImpactLab
                 frictionCombine = stage.Floor.sharedMaterial.frictionCombine.ToString(),
                 physicsGravity = Physics.gravity,
                 pointChestLocal = OfficerTrial.LocalPoint,
-                blockSize = OfficerTrial.BlockSize,
-                captureFps = CaptureFps,
+                blockSize = stage.Block.size,
+                blockCenter = stage.Block.transform.position,
+                captureFps = fps,
                 captureStartTick = -OfficerTrial.PreRoll,
                 player = view.PlayerCamera,
                 side = view.SideCamera
@@ -138,7 +139,7 @@ namespace Kvartal.OfficerImpactLab
             public int skinBindPoses, segmentCount, solverPosition, solverVelocity, defaultSolverPosition,
                 defaultSolverVelocity, captureFps, captureStartTick;
             public float walkStride, bodyMass, chestMass, step, floorDynamicFriction, floorStaticFriction;
-            public Vector3 pointChestLocal, blockSize, physicsGravity;
+            public Vector3 pointChestLocal, blockSize, blockCenter, physicsGravity;
             public OfficerLabView.Shot player, side;
         }
 

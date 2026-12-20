@@ -1,5 +1,5 @@
 {
   "name": "Kvartal.OfficerImpactLab",
   "rootNamespace": "Kvartal.OfficerImpactLab",
-  "references": ["Kvartal.Contracts", "Kvartal.Core.Ballistics", "Kvartal.DemoReactions", "Unity.InputSystem"]
+  "references": ["Kvartal.Contracts", "Kvartal.Core.Ballistics", "Kvartal.DemoReactions", "Unity.InputSystem", "UnityEngine.UI"]
 }

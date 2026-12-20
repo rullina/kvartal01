@@ -115,6 +115,53 @@ namespace Kvartal.OfficerImpactLab.Tests
             }
         }
 
+        [Test]
+        public void ActiveB50PreservesInputAndBothGripsAcrossTheFirstSteps()
+        {
+            var passive = AtImpact("B50");
+            var hit = stage.Events.Single(e => e.Kind == "hit");
+            var passiveNext = stage.Advance();
+            stage.Reset(Trial("B50"), true);
+            while (stage.Tick <= 0) stage.Advance();
+            var first = stage.Last;
+            Assert.That(first.Dynamic, Is.EqualTo(14));
+            Assert.That(first.Hp, Is.EqualTo(passive.Hp));
+            Assert.That(Vector3.Distance(stage.Events.Single(e => e.Kind == "hit").Point, hit.Point), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(first.Pelvis, passive.Pelvis), Is.LessThan(.001f));
+            var previous = first;
+            while (stage.Tick <= 12)
+            {
+                var next = stage.Advance();
+                Assert.That(Vector3.Angle(previous.Axis, next.Axis), Is.LessThan(5f));
+                Assert.That(Vector3.Distance(next.Wrist, next.Grip), Is.LessThan(.03f));
+                Assert.That(Vector3.Distance(previous.Pelvis, next.Pelvis), Is.LessThan(.04f));
+                Assert.That(next.Rounds, Is.EqualTo(first.Rounds));
+                previous = next;
+            }
+            // Reset in mid-flight. No active constraint or weapon offset may leak into D2.
+            AtImpact("B50");
+            Assert.That(Vector3.Angle(stage.Advance().Axis, passiveNext.Axis), Is.LessThan(1f));
+            Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
+        }
+
+        [Test]
+        public void ObstacleRedirectsAnOtherwiseIdenticalActiveFall()
+        {
+            stage.Reset(Trial("B50"), true);
+            while (stage.Tick <= 60) stage.Advance();
+            var open = stage.Last;
+            Assert.That(stage.Events.Any(e => e.Kind == "contact"), Is.False);
+            stage.Reset(OfficerTrial.Obstacle, true);
+            while (stage.Tick <= 60) stage.Advance();
+            var contact = stage.Events.First(e => e.Kind == "contact");
+            Assert.That(contact.Tick, Is.GreaterThan(0));
+            Assert.That(contact.Vector.magnitude, Is.EqualTo(1f).Within(.01f));
+            Assert.That(Vector3.Distance(open.Pelvis, stage.Last.Pelvis), Is.GreaterThan(.1f));
+            while (!stage.Complete) stage.Advance();
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
+        }
+
         OfficerLabStage.Frame AtImpact(string id)
         {
             stage.Reset(Trial(id));

@@ -20,15 +20,20 @@ namespace Kvartal.OfficerImpactLab
             target = new Vector3(.04f, .74f, .08f),
             verticalFov = 57
         };
-        public readonly Shot SideCamera = new Shot
+        public Shot SideCamera => stage.Trial != null && stage.Trial.Id.StartsWith("B50", StringComparison.Ordinal)
+            ? new Shot { position = new Vector3(3.75f, 1.58f, 1.05f), target = new Vector3(.18f, .82f, .43f), verticalFov = 43 }
+            : StandardCamera;
+        static readonly Shot StandardCamera = new Shot
         {
             position = new Vector3(3.13f, 1.6f, .83f),
             target = new Vector3(.02f, .94f, .1f),
             verticalFov = 43
         };
 
+        readonly OfficerLabStage stage;
         readonly GameObject content;
         readonly List<Material> materials = new List<Material>();
+        readonly Transform obstacle;
         readonly Transform pelvis, left, right, applied;
         readonly LineRenderer grip, barrel;
         readonly Material grounded, airborne, blocked;
@@ -40,6 +45,7 @@ namespace Kvartal.OfficerImpactLab
 
         public OfficerLabView(Transform host, OfficerLabStage stage)
         {
+            this.stage = stage;
             content = new GameObject("I-13 · съёмка");
             content.transform.SetParent(host, false);
             Camera = new GameObject("Камера стенда").AddComponent<Camera>();
@@ -74,7 +80,7 @@ namespace Kvartal.OfficerImpactLab
             var cyan = Material(new Color(.18f, .79f, .88f));
             var scarlet = Material(new Color(.88f, .29f, .17f));
             PaintBox(stage.Floor, graphite);
-            PaintBox(stage.Block, blocked);
+            obstacle = Object(PrimitiveType.Cube, stage.Block.transform, stage.Block.center, stage.Block.size, blocked);
             for (int i = -10; i <= 10; ++i)
             {
                 float v = i * .5f;
@@ -142,6 +148,7 @@ namespace Kvartal.OfficerImpactLab
 
         public void Draw(OfficerLabStage.Frame frame, bool visible, Vector3? input)
         {
+            obstacle.localScale = stage.Block.size;
             pelvis.gameObject.SetActive(visible);
             left.gameObject.SetActive(visible);
             right.gameObject.SetActive(visible);
