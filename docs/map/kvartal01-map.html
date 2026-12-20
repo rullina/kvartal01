@@ -810,6 +810,98 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 #dev-blocks .mind-item[data-alert] small{color:#ff986f}
 #dev-blocks .mind-item[data-live-job]{background:#242644;box-shadow:inset 4px 0 #a8a2ff}
 #dev-blocks .mind-item[data-alert]{box-shadow:inset 4px 0 #ff986f}
+/* Оркестрация. Геометрия ветвей определяется числом задач в журнале. */
+#development-view #live-teams{display:flex;align-items:center;gap:8px;color:#c6bcff;background:#282545;border:1px solid #645ca0;border-radius:8px;padding:8px 12px}
+#live-teams svg{width:19px;height:19px}
+#live-dialog[data-teams]{width:min(1370px,96vw);max-height:96vh}
+#live-dialog[data-teams] #live-list{max-height:calc(94vh - 176px);padding:0}
+#live-dialog[data-teams] #live-updated{font-size:12px;margin-bottom:12px}
+#live-views{flex-wrap:wrap}
+.team-board{container-type:inline-size;padding:18px 14px 20px;background:radial-gradient(#273a50 1px,transparent 1px) 0 0/18px 18px,#0b1522;border:1px solid #2e435a;border-radius:12px;overflow-x:auto}
+.team-board+.team-board{margin-top:20px}
+.team-flow{--wire:#719fc0;--gap:12px;min-width:calc(var(--count)*168px);font:14px/1.4 var(--f-ui);overflow-wrap:anywhere}
+.team-head,.team-result{width:min(650px,94%);margin:auto;padding:13px 18px;background:#142c36;border:1px solid #4a9d94;border-radius:12px;text-align:center}
+.team-head strong,.team-result strong{font:700 19px/1.35 var(--f-head);display:block;color:#f0f6ff}
+.team-caption{font:700 12px/1.4 var(--f-ui);letter-spacing:1.2px;text-transform:uppercase;color:#77ead1;margin-bottom:5px}
+.team-flow small{display:block;font-size:13px;margin-top:4px;color:#c0d0e0}
+.team-flow nav{display:flex;flex-wrap:wrap;gap:5px 14px;justify-content:center;margin-top:7px;font-weight:600;font-size:13px}
+.team-flow a:hover{text-decoration:underline}
+.team-result{background:#222440;border-color:#7067a5}
+.team-result .team-caption{color:#c6bbff}
+.team-lanes{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:var(--gap);position:relative;margin:40px 0}
+.team-lanes::before,.team-lanes::after{content:"";position:absolute;left:calc((100% + var(--gap)) / (2 * var(--count)) - var(--gap) / 2);right:calc((100% + var(--gap)) / (2 * var(--count)) - var(--gap) / 2);height:1px;background:var(--wire)}
+.team-lanes::before{top:-21px}
+.team-lanes::after{bottom:-21px}
+.team-head,.team-result,.team-lane{position:relative}
+.team-head::after,.team-result::before,.team-lane::before,.team-lane::after{content:"";position:absolute;left:50%;height:21px;width:1px;background:var(--wire)}
+.team-head::after,.team-lane::after{top:100%}
+.team-result::before,.team-lane::before{bottom:100%}
+.team-lane{display:flex;flex-direction:column;gap:9px;padding:13px 12px;background:#162639;border:1px solid #405772;border-radius:10px}
+.team-model{font-weight:650;color:#b2caff;font-size:13px}
+.team-lane[data-astra] .team-model{color:#d0baff}
+.team-lane .team-top{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.team-lane .team-state{border-top:1px solid #34475e;flex:1;padding-top:9px;color:#9fb7cb}
+.team-lane nav{justify-content:start;margin:0}
+.team-lane .team-state small{font-size:13px}
+.team-arrow{position:absolute;left:50%;top:0;transform:translate(-50%,-100%);border:5px solid transparent;border-top:7px solid var(--wire);border-bottom:0}
+@media(max-height:800px){#live-dialog[data-teams]{padding:14px}#live-dialog[data-teams] #live-views{margin:7px 0}#live-dialog[data-teams] #live-list{max-height:calc(95vh - 142px)}.team-board{padding:12px}.team-head,.team-result{padding:9px 14px}.team-lane{gap:6px}}
+.team-counts{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap;margin:0 0 15px;color:#c0d0e0}
+.team-counts span,.team-state strong{display:inline-flex;align-items:center;gap:7px}
+.team-counts span:before,.team-state strong:before{content:"";width:8px;height:8px;flex:none;box-sizing:border-box;background:var(--tone);border-radius:50%}
+[data-phase="free"]{--tone:#ffc877;--tint:#332a20}
+[data-phase="taken"]{--tone:#c9adff;--tint:#30294a}
+[data-phase="busy"]{--tone:#81cbff;--tint:#163451}
+[data-phase="wait"]{--tone:#ffaf61;--tint:#432c22}
+[data-phase="stop"]{--tone:#ff938f;--tint:#482632}
+[data-phase="done"]{--tone:#72e6c6;--tint:#103e39}
+[data-phase="accepted"]{--tone:#b9f793;--tint:#263d28}
+[data-phase="stale"]{--tone:#afbdce;--tint:#23344a}
+[data-phase="free"] .team-state strong:before,.team-counts [data-phase="free"]:before{border:1.5px solid var(--tone);background:none}
+.team-lane .team-state strong{display:inline-flex;align-items:center;color:var(--tone);background:var(--tint);font-size:13px;border-radius:6px;padding:4px 9px}
+.team-lane .team-state small:first-of-type{font-size:14px;font-weight:600;color:#dbe8f7}
+.team-lane[data-phase="free"]{border-style:dashed;border-color:#968565}
+.team-lane[data-phase="stop"],.team-lane[data-phase="wait"]{border-color:var(--tone)}
+.team-lane .team-task{color:#e6f2ff!important;font:700 17px/1.24 var(--f-head);display:block}
+.team-lane a.team-prompt{font-size:13px;display:flex;align-items:center;gap:7px;justify-content:space-between;padding-top:4px}
+.team-lane a.team-prompt:after{content:"↗"}
+.team-lane .team-top{font:650 13px var(--f-ui);color:#a5b8cc}
+.team-head[data-handoff]{border-color:#d3a666;background:#2e2823}
+.team-head[data-handoff] .team-caption{color:#ffcf8b}
+[data-phase="transfer"]{--tone:#ffcf8b;--tint:#372c21}
+.team-head strong{text-wrap:balance}
+.team-large{min-width:0}
+.team-large .team-lanes{grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr))}
+.team-large .team-lanes:before,.team-large .team-lanes:after,.team-large .team-lane:before,.team-large .team-lane:after,.team-large .team-lane .team-arrow{display:none}
+@container(max-width:850px){
+ .team-flow{min-width:0}
+ .team-counts{gap:6px 12px;font-size:13px}
+ .team-head,.team-result{width:100%;padding:10px}
+ .team-head strong,.team-result strong{font-size:16px}
+ .team-flow .team-lanes{grid-template-columns:1fr;margin:20px 0 20px 16px}
+ .team-lanes:before,.team-lanes:after,.team-lane:after,.team-lane .team-arrow{display:none}
+ .team-lanes{border-left:1px solid var(--wire);padding-left:14px}
+ .team-flow .team-lane:before{display:block;left:-15px;bottom:50%;height:1px;width:15px}
+ .team-head:after,.team-result:before{left:15px}
+ .team-result .team-arrow{left:15px}
+ .team-lane .team-state{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+ .team-lane .team-state small{margin:0}
+}
+@media(max-width:700px){
+ #live-dock{padding:4px 8px;gap:6px;overflow-x:auto}
+ #live-cards{flex:none;order:4;max-width:75vw}
+ #live-dialog[data-teams]{padding:10px;max-width:97vw}
+ #live-dialog[data-teams] #live-list{max-height:calc(95vh - 168px)}
+ #live-dialog h2{font-size:17px}
+ #live-dialog #live-journal{font-size:13px}
+ #live-dialog #live-views{gap:4px;margin:8px 0}
+ #development-view #live-views button,#development-view #live-dismiss{padding:7px;font-size:12px}
+ .team-board{padding:9px}
+}
+#live-teams:not([hidden]):hover{filter:brightness(1.25)}
+#live-teams,#live-more{white-space:nowrap}
+#live-dialog .team-flow .team-state>small{white-space:normal}
+#live-dialog[data-teams] #live-updated{color:#9db3cb}
+@media(max-height:800px){.team-counts{margin-bottom:7px}.team-lanes{margin:40px 0}.team-head small{margin-top:2px}.team-head nav{margin-top:3px}}
 @media(min-width:2100px){#live-dock>*,#live-dialog{zoom:1.35}}
 </style>
 </head>
@@ -1079,12 +1171,14 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
   <div><button id="live-count" aria-controls="live-dialog">От вас</button><span id="live-time" role="status">Подключение…</span></div>
   <div id="live-cards"></div>
   <button id="live-refresh">Обновить</button>
+  <button id="live-teams" aria-controls="live-dialog"><svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M10 6v4M3 14v-4h14v4M10 10v4"/><rect x="7" y="1" width="6" height="5" rx="1"/><path d="M1 14h4v4H1zM8 14h4v4H8zM15 14h4v4h-4z"/></svg><span>Оркестрация</span></button>
   <button id="live-more" aria-controls="live-dialog">Журнал работ</button>
  </div>
  <dialog id="live-dialog" aria-labelledby="live-heading">
   <div class="dev-between"><h2 id="live-heading">Атлас Live</h2><a id="live-journal" target="_blank" rel="noopener">Журнал на GitHub ↗</a><button id="live-dismiss">К карте</button></div>
   <div id="live-views" role="group" aria-label="Разделы Атласа Live">
    <button id="live-actions-view" aria-controls="live-list" aria-pressed="true">От вас</button>
+   <button id="live-teams-view" aria-controls="live-list" aria-pressed="false">Оркестрация</button>
    <button id="live-history-view" aria-controls="live-list" aria-pressed="false">Журнал работ</button>
   </div>
   <p id="live-updated" role="status"></p>
@@ -2987,7 +3081,7 @@ const livePR=id=>liveFeed.jobs[id]?.pr||devPlan.work?.[id]?.livePR;
 const liveTitle=id=>liveFeed.jobs[id]?.title||(id==='atlas'?'Атлас Live':devIndex.get(id)?.t||
  liveFeed.pulls.find(p=>'pr-'+p.number===id)?.title||id);
 const liveTime=stamp=>stamp?new Date(stamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—';
-const liveStates={'ВЗЯЛ':'В работе','ДЕЛАЮ':'В работе','ЖДУ':'Ждёт вашего ответа','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'Результат передан','ПРИНЯТО':'Принято'};
+const liveStates={'ПЕРЕДАЮ':'Идёт передача','ВЗЯЛ':'В работе','ДЕЛАЮ':'В работе','ЖДУ':'Ждёт вашего ответа','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'Результат передан','ПРИНЯТО':'Принято'};
 function liveLink(parent,label,url){
  const a=worldText('a','',label,parent);
  a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -2995,16 +3089,23 @@ function liveLink(parent,label,url){
 // Порядок полей не важен. Старые однострочные отметки остаются читаемыми.
 function journalEvent(body){
  const [header,...lines]=String(body||'').trim().split(/\r?\n/);
- const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ)(?: (.+))?$/.exec(header.trim());
+ const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ)(?: (.+))?$/.exec(header.trim());
  if(!match)return;
  const [,raw,action,legacy]=match;
  const key=searchKey(raw).replace(/^m([0-4])$/,'hz-m$1');
  const issue=Number(/^issue-([1-9]\d{0,8})$/.exec(key)?.[1])||null;
  if(issue===journal)return;
- const fields=new Map();
+ const fields=new Map(),tasks=[];
  for(const line of lines){
   if(!line.trim())continue;
-  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR):[ \t]*(.*)$/u.exec(line.trim());
+  const task=/^Поток:\s*#([1-9]\d{0,8})\s*\|\s*(Astra|Sol)\s+(Medium|High)\s*\|\s*([^|]{1,80})$/u.exec(line.trim());
+  if(task){
+   const number=Number(task[1]);
+   if(number===journal||number===issue||tasks.some(t=>t.issue===number)||tasks.length>=20||!task[4].trim())return;
+   tasks.push({issue:number,model:task[2],effort:task[3],title:task[4].trim()});
+   continue;
+  }
+  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|База|Итог|Преемник):[ \t]*(.*)$/u.exec(line.trim());
   if(!pair||fields.has(pair[1]))return;
   fields.set(pair[1],pair[2].trim());
  }
@@ -3023,8 +3124,14 @@ function journalEvent(body){
  const title=fields.get('Задача'),model=fields.get('Модель');
  if(note?.length>240||title?.length>256)return;
  const node=searchKey(fields.get('Узел')||'').replace(/^m([0-4])$/,'hz-m$1');
+ const base=fields.get('База'),result=fields.get('Итог'),leader=fields.get('Роль')==='Оркестратор';
+ if((fields.has('Роль')||tasks.length||base!=null||result!=null)&&(!leader||!['ВЗЯЛ','ДЕЛАЮ'].includes(action)))return;
+ if(base!=null&&!/^[a-f0-9]{40}$/.test(base)||result!=null&&(!result||result.length>120))return;
+ const successor=fields.get('Преемник');
+ if(action==='ПЕРЕДАЮ'&&(!note||legacy)||successor!=null&&(action!=='ПЕРЕДАЮ'||!successor||successor.length>64||successor===chat))return;
+ const team=leader?{tasks,base,result}:null;
  const ownerAction=request||(action==='ЖДУ'?note:'');
- return {key,issue,node,chat,action,note,title,ownerAction,model:['Sol','Astra'].includes(model)?model:null,
+ return {key,issue,node,chat,action,note,title,ownerAction,team,successor,model:['Sol','Astra'].includes(model)?model:null,
   num:num?Number(num.replace(/^#/,'')):null};
 }
 const waitingForOwner=job=>!!job.ownerAction;
@@ -3055,11 +3162,27 @@ function replayJournal(entries){
   const item=jobs[id],owner=c.author_association==='OWNER';
   if(!devIndex.has(id)&&id!=='atlas'&&!byPR&&!issue&&!/^work-[a-z0-9][a-z0-9-]{0,63}$/.test(key))continue;
   const warn=reason=>issues.push({reason:liveTitle(id)+' · '+chat+' · '+reason,comment:c.id});
+  // При передаче меняется только ведущий. Состав команды и ссылки остаются.
+  if(item?.handoff&&action==='ВЗЯЛ'&&event.team&&item.issue===issue){
+   if(chat===item.chat||item.handoff.to&&item.handoff.to!==chat){
+    warn('ожидается другой оркестратор');continue;
+   }
+   jobs[id]={...item,chat,user:c.user.login,handoff:null,phase:action,status:liveStates[action],
+    note:note||'',model:model||item.model,comment:c.id,time:c.created_at};
+   continue;
+  }
   if(action==='ВЗЯЛ'&&item&&(item.chat!==chat||item.user!==c.user.login||item.status==='Принято'||item.issue!==issue)){
    warn('уже занято или принято · '+item.chat);continue;
   }
   if(!item&&action!=='ВЗЯЛ')continue;
   if(item&&(action==='ВЗЯЛ'||item.chat!==chat||item.issue!==issue||item.user!==c.user.login&&!owner))continue;
+  if(action==='ПЕРЕДАЮ'){
+   if(!item.team||reported(item))continue;
+   jobs[id]={...item,handoff:{to:event.successor},phase:action,status:liveStates[action],
+    ownerAction:'',actionComment:null,note,comment:c.id,time:c.created_at};
+   continue;
+  }
+  if(item?.handoff&&action!=='ДЕЛАЮ'&&action!=='СНЯЛ')continue;
   if(action==='СНЯЛ'){
    if(item.status==='Принято'&&Object.keys(jobs).some(other=>dependsOn(other,id))){
     warn('есть зависимая работа');continue;
@@ -3084,7 +3207,7 @@ function replayJournal(entries){
   // Ссылка на PR и состояние задачи независимы. Привязка не снимает ожидание.
   const bind=action==='PR';
   jobs[id]={chat,user:item?.user||c.user.login,status:bind?item.status:liveStates[action],analysis,
-   issue,title:item?.title||title,model:item?.model||model,
+   issue,title:item?.title||title,model:item?.model||model,team:event.team||item?.team,phase:bind?item.phase:action,
    pr:Number(byPR?.[1])||num||item?.pr||work.livePR,note:bind?item.note:note||'',
    ownerAction:bind?item.ownerAction:ownerAction,actionComment:bind?item.actionComment:ownerAction?c.id:null,
    comment:c.id,time:c.created_at};
@@ -3187,16 +3310,96 @@ function liveRow(id,el){
   if(meta.length)worldText('small','',meta.join('   /   '),text);
  }
  const links=worldText('nav','','',row);
+ if(job.team)worldText('button','','Схема',links).onclick=()=>showLiveList('teams',id);
  links.setAttribute('aria-label','Ссылки по задаче «'+liveTitle(id)+'»');
  liveIssueLink(links,job);
  if(devIndex.has(id))worldText('button','','На карте',links).onclick=()=>{liveDialog.close();openDev(id)};
  if(job.pr)livePRLink(links,job.pr);
  liveLink(links,'Запись',logUrl+'#issuecomment-'+(action?job.actionComment:job.comment));
 }
+// Каждый поток связан с номером Issue. Исполнитель появляется только после ВЗЯЛ.
+const teamIds=()=>orderedJobs().filter(id=>liveFeed.jobs[id].team);
+let requestedTeam='';
+function renderTeams(groups){
+ const ids=teamIds();
+ if(!liveReady())worldText('p','',liveFeed.errors.entries?'Журнал недоступен. Назначения могут быть устаревшими.':'Читаем журнал…',groups);
+ if(!ids.length&&liveReady())worldText('p','','Сейчас в журнале нет оркестраторов.',groups);
+ if(ids.includes(requestedTeam))ids.unshift(...ids.splice(ids.indexOf(requestedTeam),1));
+ const byIssue=new Map(Object.values(liveFeed.jobs).filter(j=>j.issue).map(j=>[j.issue,j]));
+ for(const id of ids){
+  const owner=liveFeed.jobs[id],{tasks,base,result}=owner.team;
+  const board=worldText('section','team-board','',groups);
+  board.setAttribute('aria-label',liveTitle(id));
+  const flow=worldText('div','team-flow','',board);
+  flow.classList.toggle('team-large',tasks.length>7);
+  flow.style.setProperty('--count',Math.max(1,tasks.length));
+  const counts=worldText('div','team-counts','',flow);
+  const head=worldText('div','team-head','',flow);
+  const pending=owner.handoff;
+  head.toggleAttribute('data-handoff',!!pending);
+  worldText('div','team-caption',pending?'Оркестратор · '+owner.chat+' → '+(pending.to||'ожидает принятия'):'Оркестратор · '+owner.chat,head);
+  worldText('strong','',liveTitle(id),head);
+  worldText('small','',[owner.status,owner.ownerAction||owner.note].filter(Boolean).join(' · '),head);
+  const links=worldText('nav','','',head);
+  liveLink(links,'Журнал',logUrl+'#issuecomment-'+owner.comment);
+  if(base)liveLink(links,'База '+base.slice(0,7),gitHome+'/commit/'+base);
+  if(owner.pr)livePRLink(links,owner.pr);
+  liveLink(links,'Ссылка на схему','#development?team='+encodeURIComponent(id));
+  const lanes=worldText('div','team-lanes','',flow);
+  const totals=new Map();
+  let done=0;
+  if(!tasks.length)worldText('div','team-lane','Оркестратор готовит задания',lanes);
+  for(const task of tasks){
+   const job=byIssue.get(task.issue);
+   const lane=worldText('article','team-lane','',lanes);
+   lane.toggleAttribute('data-astra',task.model==='Astra');
+   const phase=job?({'ПЕРЕДАЮ':'transfer','ВЗЯЛ':'taken','ДЕЛАЮ':'busy','ЖДУ':'wait','БЛОКЕР':'stop','ГОТОВО':'done','ПРИНЯТО':'accepted'})[job.phase]:
+    liveReady()?'free':'stale';
+   lane.dataset.phase=phase;
+   totals.set(phase,(totals.get(phase)||0)+1);
+   worldText('span','team-arrow','',lane).setAttribute('aria-hidden','true');
+   const row=worldText('div','team-top','',lane);
+   worldText('span','team-model',task.model+' · '+task.effort,row);
+   const url=gitHome+'/issues/'+task.issue;
+   worldText('span','','#'+task.issue,row);
+   worldText('b','team-task',task.title,lane);
+   const state=worldText('div','team-state','',lane);
+   if(job){
+    if(reported(job))done++;
+    worldText('strong','',phase==='taken'?'Взята':job.status,state);
+    worldText('small','',job.chat,state);
+    if(job.ownerAction||job.note)worldText('small','',job.ownerAction||job.note,state);
+    const refs=worldText('nav','','',lane);
+    if(job.pr)livePRLink(refs,job.pr);
+    liveLink(refs,'Запись',logUrl+'#issuecomment-'+job.comment);
+   }else worldText('strong','',liveReady()?'Не взята':'Нет свежих данных',state);
+   const prompt=liveLink(lane,'Открыть задание',url);
+   prompt.className='team-prompt';
+   prompt.setAttribute('aria-label','Открыть задание #'+task.issue+' · '+task.title);
+  }
+  const names={free:'Не взяты',taken:'Взяты',transfer:'Передача роли',busy:'В работе',wait:'Ждут ответа',stop:'Блокеры',done:'Переданы',accepted:'Приняты',stale:'Без данных'};
+  if(tasks.length){
+   worldText('strong','','Всего задач · '+tasks.length,counts);
+   for(const [phase,label] of Object.entries(names)){
+    const n=totals.get(phase)||0;
+    if(n||liveReady()&&['free','busy','done'].includes(phase))
+     worldText('span','',label+' · '+n,counts).dataset.phase=phase;
+   }
+  }
+  const end=worldText('div','team-result','',flow);
+  worldText('span','team-arrow','',end).setAttribute('aria-hidden','true');
+  worldText('div','team-caption',pending?'Общий результат':'Общий результат · '+owner.chat,end);
+  worldText('strong','',result||'Сборка и проверка результатов',end);
+  worldText('small','',tasks.length?'Передано результатов · '+done+' из '+tasks.length:'Задания ещё не добавлены',end);
+ }
+}
 function renderLiveList(){
  const groups=$('#live-list'),scroll=groups.scrollTop;
  groups.replaceChildren();
  const ids=orderedJobs();
+ if(liveSection==='teams'){
+  renderTeams(groups);groups.scrollTop=scroll;return;
+ }
  if(liveSection==='actions'){
   const actions=ids.filter(id=>waitingForOwner(liveFeed.jobs[id]));
   if(!liveReady()){
@@ -3256,7 +3459,8 @@ function renderLive(){
   const status=job.status+(job.note?' · '+job.note:'');
   worldText('small','',job.ownerAction?'От вас · '+job.ownerAction:job.note?status:liveLabel(job),btn);
   btn.title=[liveTitle(id),job.ownerAction||job.note,liveLabel(job)].filter(Boolean).join(' · ');
-  btn.onclick=()=>devIndex.has(id)?openDev(id,btn):showLiveList(job.ownerAction?'actions':'history');
+  btn.onclick=()=>job.team&&!job.ownerAction?showLiveList('teams',id):
+   devIndex.has(id)?openDev(id,btn):showLiveList(job.ownerAction?'actions':'history');
   btn.id='live-job-'+id;
  }
  for(const n of devTasks.filter(n=>workOf(n.id).assigned&&!desk[n.id])){
@@ -3272,6 +3476,8 @@ function renderLive(){
  $('#live-count').textContent=liveReady()||waiting?'От вас · '+waiting:'От вас';
  $('#live-actions-view').textContent=$('#live-count').textContent;
  liveView.toggleAttribute('data-waiting',waiting>0);
+ const teams=teamIds().filter(id=>!reported(liveFeed.jobs[id])).length;
+ $('#live-teams span').textContent='Оркестрация'+(teams?' · '+teams:'');
  $('#live-more').textContent='Журнал работ'+(liveFeed.issues.length?' · ⚠ '+liveFeed.issues.length:'');
  if(liveDialog.open)renderLiveList();
  liveStatus();
@@ -3289,20 +3495,24 @@ function liveStatus(){
  $('#live-updated').textContent=stamps;
  status.title=stamps;
 }
-function showLiveList(section){
+function showLiveList(section,teamId=''){
+ requestedTeam=teamId;
  liveSection=section;
+ liveDialog.toggleAttribute('data-teams',section==='teams');
  const actions=section==='actions';
  $('#live-actions-view').setAttribute('aria-pressed',actions);
- $('#live-history-view').setAttribute('aria-pressed',!actions);
+ $('#live-history-view').setAttribute('aria-pressed',section==='history');
+ $('#live-teams-view').setAttribute('aria-pressed',section==='teams');
  const list=$('#live-list');
- list.setAttribute('aria-label',actions?'От вас':'Журнал работ');
+ list.setAttribute('aria-label',actions?'От вас':section==='teams'?'Оркестрация':'Журнал работ');
  list.scrollTop=0;
  renderLiveList();
  if(!liveDialog.open){
   liveDialog.showModal();
-  $(actions?'#live-actions-view':'#live-history-view').focus();
+  $('#live-views [aria-pressed=true]').focus();
  }
 }
+$('#live-teams').onclick=$('#live-teams-view').onclick=()=>showLiveList('teams');
 $('#live-more').onclick=$('#live-history-view').onclick=()=>showLiveList('history');
 $('#live-count').onclick=$('#live-actions-view').onclick=()=>showLiveList('actions');
 $('#live-dismiss').onclick=()=>liveDialog.close();
@@ -4173,7 +4383,10 @@ function switchView(){
  }
  if(mode==='development'){
   showDevelopment(worldId,nodeId);
-  if(liveMode())refreshLive();
+  if(liveMode()){
+   refreshLive();
+   if(link.has('team'))showLiveList('teams',link.get('team'));
+  }
  }else if(mode==='worlds'){
   $('#world-fixture').hidden=catalog.testFixture!==true;
   document.title='Все миры · Атлас';
