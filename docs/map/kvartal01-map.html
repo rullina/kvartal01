@@ -595,7 +595,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 #development-view{position:fixed;inset:0;overflow:hidden;color:#edf4f8;user-select:text;
  --edge:#304055;--soft:#adbdce;--accent:#71e3c1;--warm:#ffc284;--pane:#141e2c;
  --bar:66px;--dock:76px;font:15px/1.5 var(--f-ui);color-scheme:dark}
-#plan-head{position:absolute;top:0;right:0;left:400px;height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:18px}
+#plan-head{position:absolute;top:0;right:0;left:max(400px,var(--atlas-nav-edge,0px));height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:18px}
 #dev-title{font:700 20px/1.15 var(--f-head);white-space:nowrap}
 #dev-date{font:400 12px var(--f-ui);color:var(--soft);margin-left:9px}
 .dev-filters,.dev-actions,.dev-between,.dev-bar,.dev-slot,#map-tools,#map-key,#dev-dock{display:flex;align-items:center;gap:9px}
@@ -690,7 +690,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 @media(min-width:2100px){
  #development-view{--bar:87px;--dock:100px}
  body[data-view=development] #workspace-nav{zoom:1.33}
- #plan-head{left:640px}
+ #plan-head{left:max(640px,var(--atlas-nav-edge,0px))}
  #plan-head>* ,#map-tools,#map-key,.dock-label,#dock-files{zoom:1.35}
  #chat-slots button{font-size:17px}
  #chat-slots small{font-size:15px}
@@ -3111,6 +3111,10 @@ if(liveEnabled){
  atlasSwitch.textContent=atlasSnapshot?'Atlas 2':'Основной Атлас';
  atlasSwitch.title=atlasSnapshot?'Перейти к прямому обновлению':'Вернуться к основному Атласу';
  atlasSwitch.addEventListener('click',updateAtlasSwitch);
+ const nav=atlasSwitch.parentElement;
+ const fitPlanHead=()=>devView.style.setProperty('--atlas-nav-edge',Math.ceil(nav.getBoundingClientRect().right+12)+'px');
+ new ResizeObserver(fitPlanHead).observe(nav);
+ addEventListener('resize',fitPlanHead);
 }
 const liveFeed={checked:{},entries:[],pulls:[],runs:[],jobs:{},received:new Map(),issues:[],times:{},errors:{},busy:false,resume:0};
 const liveMode=()=>liveEnabled&&devWorld?.id==='kvartal01'&&devWorld.repo===liveRepo&&devWorld.state==='active';
