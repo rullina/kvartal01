@@ -537,7 +537,6 @@ async function checkLive(browser,errors){
   const copiedTask=await page.evaluate(()=>window.copiedPrompt);
   assert.deepEqual(copiedTask.split("\n"),[
    "АТЛАС/ЗАДАЧА issue-361",
-   "Имя: <имя от владельца>",
    "Модель: Astra · Ultra",
    "Задача: https://github.com/rullina/kvartal01/issues/361",
    "Схема: "+root+"#development?team=issue-360",
@@ -614,7 +613,8 @@ async function checkLive(browser,errors){
   const handoff="https://github.com/rullina/kvartal01/blob/"+"a".repeat(40)+"/docs/handoff.md";
   post(360,"ПЕРЕДАЮ","Тейт","Преемник: Новый\nХендофф: "+handoff+"\nСейчас: Передаю схему");
   confirm("ПОЛУЧИЛ",363);
-  post(360,"ВЗЯЛ","Другой","Роль: Оркестратор");
+  post(360,"ВЗЯЛ","Тейт","Роль: Оркестратор");
+  post(360,"ВЗЯЛ","Другой","Сейчас: Заявка без роли");
   await refresh();
   await page.locator("#live-teams").click();
   assert.match(await dialog.locator(".team-head").innerText(),/Идёт передача/);
@@ -623,9 +623,11 @@ async function checkLive(browser,errors){
   assert.equal(await handoffLink.getAttribute("href"),handoff);
   await dialog.getByRole("button",{name:"Копировать передачу"}).click();
   const copied=await page.evaluate(()=>window.copiedPrompt);
-  assert.match(copied,/^АТЛАС\/ПЕРЕДАЧА issue-360\nИмя: Новый\nРежим: Оркестрация\nМодель: Astra · High\n/);
+  assert.match(copied,/^АТЛАС\/ПЕРЕДАЧА issue-360\nПрошлый исполнитель: Тейт\nРежим: Оркестрация\nМодель: Astra · High\n/);
   assert(copied.includes("#короткие-сообщения-между-чатами"));
   assert(copied.includes(handoff));
+  assert.doesNotMatch(copied,/Новый|^Имя:|<имя от владельца>/m);
+  assert.doesNotMatch(await dialog.locator(".team-head").innerText(),/Новый/);
   assert(copied.includes(root+"#development?team=issue-360"));
   assert.deepEqual(await phases(),["free","free","done","wait","accepted"]);
   await page.keyboard.press("Escape");
@@ -730,21 +732,22 @@ async function checkLive(browser,errors){
   post(381,"ВЗЯЛ","Тейт");
   post(381,"ГОТОВО","Тейт","Сейчас: Стенд передан");
   post(380,"ПОЛУЧИЛ","Тони","Результат: #381\nСейчас: Стенд проверен");
-  post(380,"ПЕРЕДАЮ","Тони","Преемник: Босс\nХендофф: "+handoff+"\nСейчас: Передаю общую сборку");
+  post(380,"ПЕРЕДАЮ","Тони","Преемник: Другой\nХендофф: "+handoff+"\nСейчас: Передаю общую сборку");
   await refresh();
   await page.locator("#live-teams").click();
   assert.equal(await dialog.locator(".team-board").count(),0);
   await page.locator("#live-history-view").click();
   const assembly=dialog.locator(".live-row").filter({hasText:"Сборка I-13"});
-  assert.match(await assembly.innerText(),/Тони · Идёт передача.*Преемник · Босс/s);
+  assert.match(await assembly.innerText(),/Тони · Идёт передача/);
   await mockClipboard();
   await assembly.getByRole("button",{name:"Копировать передачу"}).click();
   const handoffPrompt=await page.evaluate(()=>window.copiedPrompt);
-  assert.match(handoffPrompt,/^АТЛАС\/ПЕРЕДАЧА issue-380\nИмя: Босс\nРежим: Задача\n/);
-  assert.doesNotMatch(handoffPrompt,/Роль:|Схема:/);
+  assert.match(handoffPrompt,/^АТЛАС\/ПЕРЕДАЧА issue-380\nПрошлый исполнитель: Тони\nРежим: Задача\n/);
+  assert.doesNotMatch(handoffPrompt,/Роль:|Схема:|Другой|^Имя:/m);
+  assert.doesNotMatch(await assembly.innerText(),/Другой/);
   await page.keyboard.press("Escape");
-  post(380,"ВЗЯЛ","Другой","Сейчас: Пытаюсь взять чужую задачу");
   post(380,"ВЗЯЛ","Босс","Роль: Оркестратор\nСейчас: Принял сборку. "+"Открыл приложения и сверил материалы. ".repeat(8).trim());
+  post(380,"ВЗЯЛ","Другой","Сейчас: Задача уже занята");
   post(380,"ДЕЛАЮ","Тони","Сейчас: Запоздалая запись");
   post(380,"ДЕЛАЮ","Босс","Сейчас: Проверяю Win64");
   await refresh();
@@ -786,7 +789,7 @@ async function checkLive(browser,errors){
   await prosolka.getByRole("button",{name:"Копировать передачу"}).click();
   const prosolkaPrompt=await page.evaluate(()=>window.copiedPrompt);
   assert.match(prosolkaPrompt,/Режим: Просолка/);
-  assert.doesNotMatch(prosolkaPrompt,/Роль: Оркестратор/);
+  assert.doesNotMatch(prosolkaPrompt,/Роль: Оркестратор|Прошлый исполнитель:|^Имя:/m);
   await dialog.screenshot({path:path.join(out,"atlas-teams-together.png")});
   await page.keyboard.press("Escape");
   await page.goto(direct+"#development?team=issue-385");
@@ -804,7 +807,7 @@ async function checkLive(browser,errors){
 
   post(390,"ВЗЯЛ","Тони","Роль: Оркестратор\nПоток: #391 | Sol High | Проверить сборку");
   post(391,"ВЗЯЛ","Тейт");
-  post(390,"ПЕРЕДАЮ","Тони","Передача: Задача\nПреемник: Босс\nСейчас: Передаю проверку");
+  post(390,"ПЕРЕДАЮ","Тони","Передача: Задача\nСейчас: Передаю проверку");
   post(390,"ВЗЯЛ","Босс","Сейчас: Принял проверку");
   await refresh();
   await page.locator("#live-teams").click();
