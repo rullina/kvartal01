@@ -813,8 +813,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 #dev-blocks .mind-item[data-live-job]{background:#242644;box-shadow:inset 4px 0 #a8a2ff}
 #dev-blocks .mind-item[data-alert]{box-shadow:inset 4px 0 #ff986f}
 /* Геометрия схемы определяется числом задач в журнале. */
-#development-view :is(#live-teams,#live-prosolka){display:flex;align-items:center;gap:8px;color:#c6bcff;background:#282545;border:1px solid #645ca0;border-radius:8px;padding:8px 12px}
-#development-view #live-prosolka{color:#a8e6e0;background:#152e35;border-color:#437975}
+#development-view #live-teams{display:flex;align-items:center;gap:8px;color:#c6bcff;background:#282545;border:1px solid #645ca0;border-radius:8px;padding:8px 12px}
 #live-teams svg{width:19px;height:19px}
 #live-dialog[data-teams]{width:min(1370px,96vw);max-height:96vh}
 #live-dialog[data-teams] #live-list{max-height:calc(94vh - 176px);padding:0}
@@ -826,7 +825,9 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 .team-head,.team-result{width:min(650px,94%);margin:auto;padding:13px 18px;background:#142c36;border:1px solid #4a9d94;border-radius:12px;text-align:center}
 .team-head strong,.team-result strong{font:700 19px/1.35 var(--f-head);display:block;color:#f0f6ff}
 .team-caption{font:700 12px/1.4 var(--f-ui);letter-spacing:1.2px;text-transform:uppercase;color:#77ead1;margin-bottom:5px}
-.team-head .live-assignee{justify-content:center}
+.team-head .live-assignee{justify-content:center;flex-wrap:wrap}
+.team-mode{padding:2px 7px;border:1px solid #645ca0;border-radius:5px;background:#282545;color:#d8d0ff;letter-spacing:0;text-transform:none}
+.team-board[data-mode="prosolka"] .team-mode{background:#152e35;border-color:#437975;color:#a8e6e0}
 .team-flow small{display:block;font-size:13px;margin-top:4px;color:#c0d0e0}
 .team-flow nav{display:flex;flex-wrap:wrap;gap:5px 14px;justify-content:center;margin-top:7px;font-weight:600;font-size:13px}
 .team-flow a:hover{text-decoration:underline}
@@ -917,8 +918,8 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
  #development-view #live-views button,#development-view #live-dismiss{padding:7px;font-size:12px}
  .team-board{padding:9px}
 }
-:is(#live-teams,#live-prosolka):hover{filter:brightness(1.25)}
-#live-teams,#live-prosolka,#live-more{white-space:nowrap}
+#live-teams:hover{filter:brightness(1.25)}
+#live-teams,#live-more{white-space:nowrap}
 #live-dialog .team-flow .team-state>small{white-space:normal}
 #live-dialog[data-teams] #live-updated{color:#9db3cb}
 @media(max-height:800px){.team-counts{margin-bottom:7px}.team-lanes{margin:40px 0}.team-head small{margin-top:2px}.team-head nav{margin-top:3px}}
@@ -1193,16 +1194,14 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
   <div><button id="live-count" aria-controls="live-dialog">От вас</button><span id="live-time" role="status">Подключение…</span></div>
   <div id="live-cards"></div>
   <button id="live-refresh">Обновить</button>
-  <button id="live-teams" aria-controls="live-dialog"><svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M10 6v4M3 14v-4h14v4M10 10v4"/><rect x="7" y="1" width="6" height="5" rx="1"/><path d="M1 14h4v4H1zM8 14h4v4H8zM15 14h4v4h-4z"/></svg><span>Оркестрация</span></button>
-  <button id="live-prosolka" aria-controls="live-dialog">Просолка</button>
+  <button id="live-teams" aria-controls="live-dialog"><svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.5" fill="none"><path d="M10 6v4M3 14v-4h14v4M10 10v4"/><rect x="7" y="1" width="6" height="5" rx="1"/><path d="M1 14h4v4H1zM8 14h4v4H8zM15 14h4v4h-4z"/></svg><span>Команды</span></button>
   <button id="live-more" aria-controls="live-dialog">Журнал работ</button>
  </div>
  <dialog id="live-dialog" aria-labelledby="live-heading">
   <div class="dev-between"><h2 id="live-heading">Атлас Live</h2><a id="live-journal" target="_blank" rel="noopener">Журнал на GitHub ↗</a><button id="live-dismiss">К карте</button></div>
   <div id="live-views" role="group" aria-label="Разделы Атласа Live">
    <button id="live-actions-view" aria-controls="live-list" aria-pressed="true">От вас</button>
-   <button id="live-teams-view" aria-controls="live-list" aria-pressed="false">Оркестрация</button>
-   <button id="live-prosolka-view" aria-controls="live-list" aria-pressed="false">Просолка</button>
+   <button id="live-teams-view" aria-controls="live-list" aria-pressed="false">Команды</button>
    <button id="live-history-view" aria-controls="live-list" aria-pressed="false">Журнал работ</button>
   </div>
   <p id="live-updated" role="status"></p>
@@ -3144,9 +3143,9 @@ function validPackageUrl(value){
  return /^https:\/\/github\.com\/rullina\/(?:kvartal01|assets)\/releases\/(?:tag\/[\w.-]+|download\/[\w.-]+\/[\w.-]+\.zip)$/.test(value);
 }
 const receiptStates={'ПОЛУЧИЛ':'full','ПОЛУЧИЛ ЧАСТЬ':'partial','НЕ ПОЛУЧИЛ':'missing'};
-const teamViews={
- teams:{title:'Оркестрация',lead:'Оркестратор',link:'team'},
- prosolka:{title:'Просолка',lead:'Ведущий',link:'prosolka'}
+const teamModes={
+ teams:{title:'Оркестрация',lead:'Оркестратор'},
+ prosolka:{title:'Просолка',lead:'Ведущий'}
 };
 const activeTeam=job=>job?.team?.closed?null:job?.team;
 function journalEvent(body){
@@ -3394,7 +3393,7 @@ function liveLabel(job){
  const pr=liveFeed.pulls.find(p=>p.number===job.pr);
  return [liveTeamLabel(job),job.analysis?'Разбор':'',job.status==='PR'?'':job.status,job.pr?'#'+job.pr:'',pr?liveCI(pr):''].filter(Boolean).join(' · ');
 }
-const liveTeamLabel=job=>teamViews[activeTeam(job)?.section]?.title;
+const liveTeamLabel=job=>teamModes[activeTeam(job)?.section]?.title;
 function livePRLink(el,num){
  const p=liveFeed.pulls.find(p=>p.number===num);
  const link=liveLink(el,'#'+num+' · '+liveCI(p),gitHome+'/pull/'+num);
@@ -3461,7 +3460,7 @@ function handoffMessage(id,job,schemeUrl){
  const mode=activeTeam(job)?.section;
  return atlasMessage('ПЕРЕДАЧА',job.issue?'issue-'+job.issue:id,[
   job.handoff?'Прошлый исполнитель: '+job.chat:'',
-  'Режим: '+(teamViews[mode]?.title||'Задача'),
+  'Режим: '+(teamModes[mode]?.title||'Задача'),
   mode==='teams'?'Модель: Astra · High':'',
   schemeUrl?'Схема: '+schemeUrl:'',
   job.handoffUrl?'Хендофф: '+job.handoffUrl:'',
@@ -3486,8 +3485,7 @@ function liveRow(id,el){
  }
  const links=worldText('nav','','',row);
  const teamId=job.receipt?.teamId||id;
- const section=activeTeam(liveFeed.jobs[teamId])?.section;
- if(section)worldText('button','','Схема',links).onclick=()=>showLiveList(section,teamId);
+ if(activeTeam(liveFeed.jobs[teamId]))worldText('button','','Схема',links).onclick=()=>showLiveList('teams',teamId);
  if(job.handoffUrl)liveLink(links,'Хендофф',job.handoffUrl);
  if(job.handoff&&!job.handoff.section){
   copyTextButton(links,'Копировать передачу',()=>handoffMessage(id,job),'team-copy');
@@ -3500,7 +3498,7 @@ function liveRow(id,el){
  liveLink(links,'Запись',logUrl+'#issuecomment-'+(action?job.actionComment:job.packageComment||job.comment));
 }
 // Каждый поток связан с номером Issue. Исполнитель появляется только после ВЗЯЛ.
-const teamIds=(section)=>orderedJobs().filter(id=>activeTeam(liveFeed.jobs[id])?.section===section);
+const teamIds=()=>orderedJobs().filter(id=>activeTeam(liveFeed.jobs[id]));
 const receiptLabels={pending:'Получение не подтверждено',missing:'Не получил',partial:'Получил часть'};
 function showReceipt(lane,job){
  const r=job.receipt;
@@ -3514,26 +3512,27 @@ function showReceipt(lane,job){
  if(request)worldText('small','team-request','От вас · '+request,box);
 }
 let requestedTeam='';
-function renderTeams(groups,section){
- const ids=teamIds(section);
- const {lead,link}=teamViews[section];
- const prosolka=section==='prosolka';
+function renderTeams(groups){
+ const ids=teamIds();
  if(!liveReady())worldText('p','',liveFeed.errors.entries?'Журнал недоступен. Назначения могут быть устаревшими.':'Читаем журнал…',groups);
  const requested=liveFeed.jobs[requestedTeam];
- if(requested&&requested.team?.section===section&&!activeTeam(requested)){
-  worldText('p','',prosolka?'Просолка завершена.':'Оркестрация завершена.',groups);
+ if(requested?.team?.closed){
+  worldText('p','',teamModes[requested.team.section].title+' завершена.',groups);
   liveRow(requestedTeam,groups);
  }
  if(!ids.length&&liveReady()&&!groups.children.length)
-  worldText('p','',prosolka?'Сейчас нет активной просолки.':'Сейчас в журнале нет оркестраторов.',groups);
+  worldText('p','','Сейчас нет активных команд.',groups);
  if(ids.includes(requestedTeam))ids.unshift(...ids.splice(ids.indexOf(requestedTeam),1));
  const byIssue=new Map(Object.values(liveFeed.jobs).filter(j=>j.issue).map(j=>[j.issue,j]));
  const closed=new Set(Array.from(liveFeed.received.values(),j=>j.issue));
  for(const id of ids){
-  const owner=liveFeed.jobs[id],{tasks:roster,base,result}=owner.team;
+  const owner=liveFeed.jobs[id],{section,tasks:roster,base,result}=owner.team;
+  const {title,lead}=teamModes[section];
+  const prosolka=section==='prosolka';
   const tasks=roster.filter(t=>!closed.has(t.issue));
   const full=roster.length-tasks.length;
   const board=worldText('section','team-board','',groups);
+  board.dataset.mode=section;
   board.setAttribute('aria-label',liveTitle(id));
   const flow=worldText('div','team-flow','',board);
   flow.classList.toggle('team-large',tasks.length>7);
@@ -3546,13 +3545,14 @@ function renderTeams(groups,section){
   const coordinator=worldText('div','team-caption live-assignee','',head);
   liveAvatar(coordinator,owner.chat);
   worldText('span','',lead+' · '+owner.chat+(pending?' → ожидает принятия':''),coordinator);
+  worldText('span','team-mode',title,coordinator);
   worldText('strong','',liveTitle(id),head);
   worldText('small','',[owner.status,owner.ownerAction||owner.note].filter(Boolean).join(' · '),head);
   const links=worldText('nav','','',head);
   liveLink(links,'Журнал',logUrl+'#issuecomment-'+owner.comment);
   if(base)liveLink(links,'База '+base.slice(0,7),gitHome+'/commit/'+base);
   if(owner.pr)livePRLink(links,owner.pr);
-  const teamUrl=liveAtlas+'#development?'+link+'='+encodeURIComponent(id);
+  const teamUrl=liveAtlas+'#development?team='+encodeURIComponent(id);
   liveLink(links,'Ссылка на схему',teamUrl);
   const handoffUrl=owner.handoffUrl||(prosolka?gitHome+'/blob/main/PROSOLKA.md':handoffGuide);
   liveLink(links,owner.handoffUrl?'Открыть хендофф':'Правила передачи',handoffUrl);
@@ -3655,10 +3655,10 @@ function renderTeams(groups,section){
 function renderLiveList(){
  const groups=$('#live-list'),scroll=groups.scrollTop;
  groups.replaceChildren();
- const ids=orderedJobs();
- if(teamViews[liveSection]){
-  renderTeams(groups,liveSection);groups.scrollTop=scroll;return;
+ if(liveSection==='teams'){
+  renderTeams(groups);groups.scrollTop=scroll;return;
  }
+ const ids=orderedJobs();
  if(liveSection==='actions'){
   const actions=ids.filter(id=>waitingForOwner(liveFeed.jobs[id]));
   if(!liveReady()){
@@ -3720,7 +3720,7 @@ function renderLive(){
   const status=job.status+(job.note?' · '+job.note:'');
   worldText('small','',job.ownerAction?'От вас · '+job.ownerAction:job.note?[liveTeamLabel(job),status].filter(Boolean).join(' · '):liveLabel(job),btn);
   btn.title=[liveTitle(id),job.ownerAction||job.note,liveLabel(job)].filter(Boolean).join(' · ');
-  btn.onclick=()=>activeTeam(job)&&!job.ownerAction?showLiveList(job.team.section,id):
+  btn.onclick=()=>activeTeam(job)&&!job.ownerAction?showLiveList('teams',id):
    devIndex.has(id)?openDev(id,btn):showLiveList(job.ownerAction?'actions':'history');
   btn.id='live-job-'+id;
  }
@@ -3737,10 +3737,8 @@ function renderLive(){
  $('#live-count').textContent=liveReady()||waiting?'От вас · '+waiting:'От вас';
  $('#live-actions-view').textContent=$('#live-count').textContent;
  liveView.toggleAttribute('data-waiting',waiting>0);
- for(const [section,{title}] of Object.entries(teamViews)){
-  const count=teamIds(section).filter(id=>!reported(liveFeed.jobs[id])).length;
-  $(section==='teams'?'#live-teams span':'#live-prosolka').textContent=title+(count?' · '+count:'');
- }
+ const teams=teamIds().length;
+ $('#live-teams span').textContent='Команды'+(teams?' · '+teams:'');
  $('#live-more').textContent='Журнал работ'+(liveFeed.issues.length?' · ⚠ '+liveFeed.issues.length:'');
  if(liveDialog.open)renderLiveList();
  liveStatus();
@@ -3761,14 +3759,14 @@ function liveStatus(){
 function showLiveList(section,teamId=''){
  requestedTeam=teamId;
  liveSection=section;
- liveDialog.toggleAttribute('data-teams',!!teamViews[section]);
+ const teams=section==='teams';
+ liveDialog.toggleAttribute('data-teams',teams);
  const actions=section==='actions';
  $('#live-actions-view').setAttribute('aria-pressed',actions);
  $('#live-history-view').setAttribute('aria-pressed',section==='history');
- $('#live-teams-view').setAttribute('aria-pressed',section==='teams');
- $('#live-prosolka-view').setAttribute('aria-pressed',section==='prosolka');
+ $('#live-teams-view').setAttribute('aria-pressed',teams);
  const list=$('#live-list');
- list.setAttribute('aria-label',actions?'От вас':teamViews[section]?.title||'Журнал работ');
+ list.setAttribute('aria-label',actions?'От вас':teams?'Команды':'Журнал работ');
  list.scrollTop=0;
  renderLiveList();
  if(!liveDialog.open){
@@ -3777,7 +3775,6 @@ function showLiveList(section,teamId=''){
  }
 }
 $('#live-teams').onclick=$('#live-teams-view').onclick=()=>showLiveList('teams');
-$('#live-prosolka').onclick=$('#live-prosolka-view').onclick=()=>showLiveList('prosolka');
 $('#live-more').onclick=$('#live-history-view').onclick=()=>showLiveList('history');
 $('#live-count').onclick=$('#live-actions-view').onclick=()=>showLiveList('actions');
 $('#live-dismiss').onclick=()=>liveDialog.close();
@@ -4682,8 +4679,8 @@ function switchView(){
   showDevelopment(worldId,nodeId);
   if(liveMode()){
    refreshLive();
-   if(link.has('team'))showLiveList('teams',link.get('team'));
-   else if(link.has('prosolka'))showLiveList('prosolka',link.get('prosolka'));
+   const team=link.get('team')??link.get('prosolka');
+   if(team!==null)showLiveList('teams',team);
   }
  }else if(mode==='worlds'){
   $('#world-fixture').hidden=catalog.testFixture!==true;
