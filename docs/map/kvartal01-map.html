@@ -3095,8 +3095,7 @@ const liveRepo='rullina/kvartal01',journal=203;
 const gitHome='https://github.com/'+liveRepo,logUrl=gitHome+'/issues/'+journal;
 const liveAtlas='https://rullina.github.io/kvartal01/';
 const handoffGuide=gitHome+'/blob/main/docs/map/UPDATE.md#оркестрация-и-смена-координатора';
-const coordinatorGuide=gitHome+'/blob/main/docs/map/UPDATE.md#границы-работы-оркестратора';
-const deliveryGuide=gitHome+'/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем';
+const messageGuide=gitHome+'/blob/main/docs/map/UPDATE.md#короткие-сообщения-между-чатами';
 const atlasOnPages=location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/');
 const liveEnabled=location.protocol!=='file:'&&(atlasOnPages||Q.has('live'));
 const atlasSnapshot=liveEnabled&&(atlasOnPages?Q.get('atlas')!=='2':Q.get('atlas')==='snapshot');
@@ -3146,8 +3145,8 @@ function validPackageUrl(value){
 }
 const receiptStates={'ПОЛУЧИЛ':'full','ПОЛУЧИЛ ЧАСТЬ':'partial','НЕ ПОЛУЧИЛ':'missing'};
 const teamViews={
- teams:{title:'Оркестрация',lead:'Оркестратор',link:'team',modeField:'Роль: Оркестратор'},
- prosolka:{title:'Просолка',lead:'Ведущий',link:'prosolka',modeField:'Режим: Просолка'}
+ teams:{title:'Оркестрация',lead:'Оркестратор',link:'team'},
+ prosolka:{title:'Просолка',lead:'Ведущий',link:'prosolka'}
 };
 const activeTeam=job=>job?.team?.closed?null:job?.team;
 function journalEvent(body){
@@ -3455,6 +3454,20 @@ function livePrompt(id){
  const code=id.replace(/^hz-m(\d)$/,'М$1');
  return 'Узел Атласа — '+code+'. Следуй AGENTS.md. В журнале '+logUrl+' укажи имя исполнителя, которое дал владелец. Если имя не указано, спроси до старта.';
 }
+function atlasMessage(code,id,fields){
+ return ['АТЛАС/'+code+' '+id,...fields.filter(Boolean),'Правила: '+messageGuide].join('\n');
+}
+function handoffMessage(id,job,schemeUrl){
+ const mode=activeTeam(job)?.section;
+ return atlasMessage('ПЕРЕДАЧА',job.issue?'issue-'+job.issue:id,[
+  'Имя: '+(job.handoff?.to||'<имя от владельца>'),
+  'Режим: '+(teamViews[mode]?.title||'Задача'),
+  mode==='teams'?'Модель: Astra · High':'',
+  schemeUrl?'Схема: '+schemeUrl:'',
+  job.handoffUrl?'Хендофф: '+job.handoffUrl:'',
+  'Журнал: '+logUrl+'#issuecomment-'+job.comment,
+ ]);
+}
 function liveRow(id,el){
  const job=liveFeed.jobs[id];
  const action=liveSection==='actions';
@@ -3478,14 +3491,7 @@ function liveRow(id,el){
  if(job.handoffUrl)liveLink(links,'Хендофф',job.handoffUrl);
  if(job.handoff&&!job.handoff.section){
   if(job.handoff.to)worldText('small','','Преемник · '+job.handoff.to,text);
-  copyTextButton(links,'Копировать промпт передачи',()=>[
-   'Ты — '+(job.handoff.to||'<имя от владельца>')+'. Прими задачу «'+liveTitle(id)+'» в rullina/kvartal01.',
-   job.handoffUrl?'Прочитай материалы передачи '+job.handoffUrl:'',
-   'Сверь журнал '+logUrl+' и доступ к материалам. Если передача открыта для тебя, запиши:',
-   'АТЛАС '+(job.issue?'issue-'+job.issue:id)+' ВЗЯЛ',
-   'Имя исполнителя: '+(job.handoff.to||'<имя от владельца>'),
-   'Сейчас: <следующий шаг>',
-  ].filter(Boolean).join('\n'),'team-copy');
+  copyTextButton(links,'Копировать передачу',()=>handoffMessage(id,job),'team-copy');
  }
  if(job.packageUrl)liveLink(links,'Архив результата',job.packageUrl);
  links.setAttribute('aria-label','Ссылки по задаче «'+liveTitle(id)+'»');
@@ -3511,7 +3517,7 @@ function showReceipt(lane,job){
 let requestedTeam='';
 function renderTeams(groups,section){
  const ids=teamIds(section);
- const {lead,link,modeField}=teamViews[section];
+ const {lead,link}=teamViews[section];
  const prosolka=section==='prosolka';
  if(!liveReady())worldText('p','',liveFeed.errors.entries?'Журнал недоступен. Назначения могут быть устаревшими.':'Читаем журнал…',groups);
  const requested=liveFeed.jobs[requestedTeam];
@@ -3551,16 +3557,7 @@ function renderTeams(groups,section){
   liveLink(links,'Ссылка на схему',teamUrl);
   const handoffUrl=owner.handoffUrl||(prosolka?gitHome+'/blob/main/PROSOLKA.md':handoffGuide);
   liveLink(links,owner.handoffUrl?'Открыть хендофф':'Правила передачи',handoffUrl);
-  copyTextButton(links,'Копировать промпт передачи',()=>[
-   'Ты — '+(pending?.to||'<имя от владельца>')+'. Рекомендуемая модель — Astra · High.',
-   'Прими '+(prosolka?'просолку':'оркестрацию')+' задачи '+id+' в rullina/kvartal01.',
-   'Открой схему '+teamUrl+' и материалы передачи '+handoffUrl,
-   'Прочитай AGENTS.md и журнал '+logUrl+'. Проверь текущую роль, последние отметки и доступность всех материалов.',
-   prosolka?'Продолжай основную работу и проверяй результаты отдельных чатов Sol.':
-    'Сверяй доказательства и отвечай за общую интеграцию. Локальные правки с ясной проверкой возвращай исполнителям. Границы роли '+coordinatorGuide,
-   'Если передача открыта для тебя, отметь ВЗЯЛ с полем «'+modeField+'» под именем от владельца. Сохрани задачи, статусы и базу.',
-   'Сверь каждую сдачу. В #203 отметь ПОЛУЧИЛ, ПОЛУЧИЛ ЧАСТЬ или НЕ ПОЛУЧИЛ по правилам AGENTS.md. Укажи, чего не хватает и куда передать.',
-  ].join('\n'),'team-copy');
+  copyTextButton(links,'Копировать передачу',()=>handoffMessage(id,owner,teamUrl),'team-copy');
   const lanes=worldText('div','team-lanes','',flow);
   const totals=new Map();
   const receipts={pending:0,missing:0,partial:0};
@@ -3610,15 +3607,12 @@ function renderTeams(groups,section){
    const prompt=liveLink(controls,'Открыть промпт',url);
    prompt.className='team-prompt';
    prompt.setAttribute('aria-label','Открыть промпт #'+task.issue+' · '+task.title);
-   copyTextButton(controls,'Копировать промпт',()=>[
-    'Ты — <имя от владельца>. Рекомендуемая модель — '+task.model+' · '+task.effort+'.',
-    'Возьми задачу #'+task.issue+' «'+task.title+'» в rullina/kvartal01.',
-    'Открой полный промпт и материалы '+url,
-    'Сверь статус в Атласе Live '+teamUrl+'. Прочитай правила из задачи. Сверь исходный SHA и доступ к нужным материалам. Отметь ВЗЯЛ в #203, если задача свободна.',
-    'Сначала загрузи ZIP и SHA-256 в GitHub Releases rullina/assets. Скачай и проверь архив. При сбое сразу передай ZIP в чате с SHA-256 и причиной. Удалённый браузер пропусти. '+deliveryGuide,
-    'После передачи оставь ГОТОВО в #203. Для архива в Releases добавь поле «Пакет» со ссылкой. Для ZIP в чате укажи имя файла и причину в поле «Сейчас». Включи в архив замеры, BOARD-UPDATE.md, команды, статус проверок и SHA коммита, если он есть.',
-    'После проверки комплекта '+lead.toLowerCase()+' отметит получение. При полном получении карточка исчезнет, и ты свободен.',
-   ].join('\n'),'team-copy');
+   copyTextButton(controls,'Копировать задачу',()=>atlasMessage('ЗАДАЧА','issue-'+task.issue,[
+    'Имя: <имя от владельца>',
+    'Модель: '+task.model+' · '+task.effort,
+    'Задача: '+url,
+    'Схема: '+teamUrl,
+   ]),'team-copy');
   }
   const names={free:'Не взяты',taken:'Взяты',transfer:'Передача роли',busy:'В работе',wait:'Ждут ответа',stop:'Блокеры',done:'Переданы',accepted:'Приняты',stale:'Без данных'};
   if(tasks.length){
@@ -3641,29 +3635,23 @@ function renderTeams(groups,section){
   worldText('div','team-caption',pending?'Общий результат':'Общий результат · '+owner.chat,end);
   worldText('strong','',result||(prosolka?'Проверка результатов Sol':'Сборка и проверка результатов'),end);
   worldText('small','',roster.length?'Передано результатов · '+done+' из '+roster.length:'Задания ещё не добавлены',end);
-  const hasHandoff=tasks.some(task=>{
+  const results=tasks.filter(task=>{
    const job=byIssue.get(task.issue);
    return job&&(reported(job)||waitingForOwner(job));
   });
-  if(hasHandoff)copyTextButton(end,'Копировать результаты команды',()=>[
-   liveTitle(id)+' · '+owner.chat,
-   teamUrl,
-   base?'База '+base:'',
-   prosolka?'Сверь результаты по исходным заданиям. Правила просолки '+gitHome+'/blob/main/PROSOLKA.md':
-    'Начни с кратких отчётов и SHA. Открывай сырые замеры для конкретного вопроса. Границы роли '+coordinatorGuide,
-   ...tasks.flatMap(task=>{
+  if(results.length)copyTextButton(end,'Копировать сводку',()=>atlasMessage('СВОДКА',owner.issue?'issue-'+owner.issue:id,[
+   'Схема: '+teamUrl,
+   base?'База: '+base:'',
+   ...results.map(task=>{
     const job=byIssue.get(task.issue);
     return [
-     '#'+task.issue+' · '+task.title+' · '+(job?.chat?job.chat+' · ':'')+(job?.status||'Не взята'),
-     gitHome+'/issues/'+task.issue,
-     job?.packageUrl||(job?.report?'Сдача в журнале · '+logUrl+'#issuecomment-'+job.report:''),
-     job?.note||'',
-     job?.packageNote||'',
-     job?.receipt?job.receipt.chat+' · '+receiptLabels[job.receipt.state]+' · '+job.receipt.note:'',
-     job?.ownerAction?'От вас · '+job.ownerAction:'',
-    ];
+     '#'+task.issue,job.phase,
+     logUrl+'#issuecomment-'+(job.report||job.comment),
+     job.packageUrl,
+     job.actionComment&&job.actionComment!==job.report?'От вас: '+logUrl+'#issuecomment-'+job.actionComment:'',
+    ].filter(Boolean).join(' · ');
    }),
-  ].filter(Boolean).join('\n'),'team-copy');
+  ]),'team-copy');
  }
 }
 function renderLiveList(){

@@ -533,11 +533,16 @@ async function checkLive(browser,errors){
    Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{window.copiedPrompt=text}}});
   });
   await mockClipboard();
-  await lanes.first().getByRole("button",{name:"Копировать промпт",exact:true}).click();
+  await lanes.first().getByRole("button",{name:"Копировать задачу",exact:true}).click();
   const copiedTask=await page.evaluate(()=>window.copiedPrompt);
-  assert.match(copiedTask,/Astra · Ultra[\s\S]*github\.com\/rullina\/kvartal01\/issues\/361[\s\S]*GitHub Releases rullina\/assets[\s\S]*«Пакет»/);
-  assert.match(copiedTask,/При сбое сразу передай ZIP в чате[\s\S]*Удалённый браузер пропусти/);
-  assert(copiedTask.includes("#сдача-результата-исполнителем"));
+  assert.deepEqual(copiedTask.split("\n"),[
+   "АТЛАС/ЗАДАЧА issue-361",
+   "Имя: <имя от владельца>",
+   "Модель: Astra · Ultra",
+   "Задача: https://github.com/rullina/kvartal01/issues/361",
+   "Схема: "+root+"#development?team=issue-360",
+   "Правила: https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#короткие-сообщения-между-чатами",
+  ]);
   await dialog.screenshot({path:path.join(out,"atlas-team.png")});
   await page.keyboard.press("Escape");
   post(360,"ДЕЛАЮ","Тейт","Сейчас: Сверяю");
@@ -558,13 +563,12 @@ async function checkLive(browser,errors){
   assert.equal(await lanes.nth(2).getByRole("link",{name:"Архив результата"}).getAttribute("href"),battleArchive);
   assert.equal(await lanes.nth(4).getByRole("link",{name:"Архив результата"}).getAttribute("href"),carArchive);
   assert.match(await lanes.nth(4).innerText(),/Ярик[\s\S]*Архив повторного прогона/);
-  await dialog.getByRole("button",{name:"Копировать результаты команды"}).click();
+  await dialog.getByRole("button",{name:"Копировать сводку"}).click();
   const copiedResults=await page.evaluate(()=>window.copiedPrompt);
   assert(copiedResults.includes(battleArchive)&&copiedResults.includes(carArchive));
-  assert.match(copiedResults,/Начни с кратких отчётов и SHA/);
-  assert(copiedResults.includes("#границы-работы-оркестратора"));
-  assert.match(copiedResults,/#365 · Стопа · Ярик · Принято/);
-  assert.doesNotMatch(copiedResults,/Чужой файл|example.com/);
+  assert.match(copiedResults,/^АТЛАС\/СВОДКА issue-360\n/);
+  assert.match(copiedResults,/#365 · ПРИНЯТО/);
+  assert.doesNotMatch(copiedResults,/Чужой файл|example.com|Стопа · Ярик/);
   const receipt=n=>lanes.nth(n).locator(".team-receipt");
   assert.equal(await receipt(2).getAttribute("data-state"),"pending");
   assert.match(await receipt(2).innerText(),/Верните пакет/);
@@ -617,11 +621,10 @@ async function checkLive(browser,errors){
   assert.equal(await coordinatorAvatar.getAttribute("data-portrait"),"7");
   const handoffLink=dialog.getByRole("link",{name:"Открыть хендофф"});
   assert.equal(await handoffLink.getAttribute("href"),handoff);
-  await dialog.getByRole("button",{name:"Копировать промпт передачи"}).click();
+  await dialog.getByRole("button",{name:"Копировать передачу"}).click();
   const copied=await page.evaluate(()=>window.copiedPrompt);
-  assert.match(copied,/Ты — Новый/);
-  assert.match(copied,/Локальные правки с ясной проверкой возвращай исполнителям/);
-  assert(copied.includes("#границы-работы-оркестратора"));
+  assert.match(copied,/^АТЛАС\/ПЕРЕДАЧА issue-360\nИмя: Новый\nРежим: Оркестрация\nМодель: Astra · High\n/);
+  assert(copied.includes("#короткие-сообщения-между-чатами"));
   assert(copied.includes(handoff));
   assert(copied.includes(root+"#development?team=issue-360"));
   assert.deepEqual(await phases(),["free","free","done","wait","accepted"]);
@@ -666,7 +669,7 @@ async function checkLive(browser,errors){
   assert.match(await dialog.locator(".team-progress").innerText(),/Получено полностью · 2 из 5/);
   assert.deepEqual(await phases(),["free","wait","accepted"]);
   await mockClipboard();
-  await dialog.getByRole("button",{name:"Копировать результаты команды"}).click();
+  await dialog.getByRole("button",{name:"Копировать сводку"}).click();
   const remaining=await page.evaluate(()=>window.copiedPrompt);
   assert(remaining.includes(carArchive)&&!remaining.includes(battleArchive));
   assert.doesNotMatch(remaining,/#363|#361|Босс|Папич/);
@@ -697,9 +700,10 @@ async function checkLive(browser,errors){
   assert.equal(await receipt(1).getAttribute("data-state"),"pending");
   assert.deepEqual(await phases(),["taken","done"]);
   assert.match(await dialog.locator(".team-progress").innerText(),/Получено полностью · 3 из 5/);
-  await dialog.getByRole("button",{name:"Копировать результаты команды"}).click();
+  await dialog.getByRole("button",{name:"Копировать сводку"}).click();
   const chatOnly=await page.evaluate(()=>window.copiedPrompt);
-  assert.match(chatOnly,/ZIP в чате. Releases отвечает 401/);
+  assert.match(chatOnly,/#363 · ГОТОВО/);
+  assert.doesNotMatch(chatOnly,/ZIP в чате/);
   assert(chatOnly.includes("#issuecomment-"+chatReport));
 
   await page.keyboard.press("Escape");
@@ -734,10 +738,10 @@ async function checkLive(browser,errors){
   const assembly=dialog.locator(".live-row").filter({hasText:"Сборка I-13"});
   assert.match(await assembly.innerText(),/Тони · Идёт передача.*Преемник · Босс/s);
   await mockClipboard();
-  await assembly.getByRole("button",{name:"Копировать промпт передачи"}).click();
+  await assembly.getByRole("button",{name:"Копировать передачу"}).click();
   const handoffPrompt=await page.evaluate(()=>window.copiedPrompt);
-  assert.match(handoffPrompt,/АТЛАС issue-380 ВЗЯЛ\nИмя исполнителя: Босс/);
-  assert.doesNotMatch(handoffPrompt,/Роль:/);
+  assert.match(handoffPrompt,/^АТЛАС\/ПЕРЕДАЧА issue-380\nИмя: Босс\nРежим: Задача\n/);
+  assert.doesNotMatch(handoffPrompt,/Роль:|Схема:/);
   await page.keyboard.press("Escape");
   post(380,"ВЗЯЛ","Другой","Сейчас: Пытаюсь взять чужую задачу");
   post(380,"ВЗЯЛ","Босс","Роль: Оркестратор\nСейчас: Принял сборку. "+"Открыл приложения и сверил материалы. ".repeat(8).trim());
@@ -770,7 +774,7 @@ async function checkLive(browser,errors){
   assert.deepEqual(await phases(),["free"]);
   assert.match(await lanes.innerText(),/#387.*Проверить отчёт/s);
   assert.match(await dialog.locator(".team-progress").innerText(),/Получено полностью · 1 из 2/);
-  await dialog.getByRole("button",{name:"Копировать промпт передачи"}).click();
+  await dialog.getByRole("button",{name:"Копировать передачу"}).click();
   const prosolkaPrompt=await page.evaluate(()=>window.copiedPrompt);
   assert.match(prosolkaPrompt,/Режим: Просолка/);
   assert.doesNotMatch(prosolkaPrompt,/Роль: Оркестратор/);
