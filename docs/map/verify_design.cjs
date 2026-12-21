@@ -215,7 +215,7 @@ async function checkAtlasInput(page){
  const searchZoom=(await camera(page)).k;
  await page.locator("#sres .sitem").first().click();
  await page.waitForFunction(k=>window.__map.cam.k>k+.1,searchZoom);
- assert.match(await panel.locator("h2").textContent(),/М0/);
+ assert.equal(await panel.locator("h2").textContent(),"М4 · Приёмка Win64");
  await page.keyboard.press("Escape");
  await aim(page,{x:175,y:-125,k:.88});
  assert.equal(await page.locator("#compass.on").count(),0,"parallel work has no single compass target");
