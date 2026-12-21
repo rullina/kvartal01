@@ -928,6 +928,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
  <a href="#development" aria-controls="development-view">План разработки</a>
  <a href="https://github.com/rullina/assets/blob/main/README.md" target="_blank" rel="noopener">Ассеты</a>
  <a href="https://github.com/rullina/map#открыть-атлас" target="_blank" rel="noopener">Атлас Тавды</a>
+ <a id="atlas-switch" hidden>Atlas 2</a>
 </nav>
 <div id="atlas-view">
 <div id="world-nav" class="noposter">
@@ -3093,6 +3094,20 @@ const deliveryGuide=gitHome+'/blob/main/docs/map/UPDATE.md#сдача-резул
 const liveEnabled=location.protocol!=='file:'&&(
  (location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/'))||
  new URLSearchParams(location.search).has('live'));
+const atlasBackup=liveEnabled&&Q.get('atlas')==='2';
+const atlasSwitch=$('#atlas-switch');
+function updateAtlasSwitch(){
+ const url=new URL(location.href);
+ if(atlasBackup)url.searchParams.delete('atlas');
+ else url.searchParams.set('atlas','2');
+ atlasSwitch.href=url;
+}
+if(liveEnabled){
+ atlasSwitch.hidden=false;
+ atlasSwitch.textContent=atlasBackup?'Atlas 1':'Atlas 2';
+ atlasSwitch.title=atlasBackup?'Перейти к прямому обновлению':'Перейти к резервному снимку';
+ atlasSwitch.addEventListener('click',updateAtlasSwitch);
+}
 const liveFeed={checked:{},entries:[],pulls:[],runs:[],jobs:{},received:new Map(),issues:[],times:{},errors:{},busy:false,resume:0};
 const liveMode=()=>liveEnabled&&devWorld?.id==='kvartal01'&&devWorld.repo===liveRepo&&devWorld.state==='active';
 const liveView=$('#live-dock'),liveDialog=$('#live-dialog');
@@ -3101,7 +3116,8 @@ const liveReady=()=>!!liveFeed.times.entries&&!liveFeed.errors.entries;
 const livePR=id=>liveFeed.jobs[id]?.pr||devPlan.work?.[id]?.livePR;
 const liveTitle=id=>liveFeed.jobs[id]?.title||(id==='atlas'?'Атлас Live':devIndex.get(id)?.t||
  liveFeed.pulls.find(p=>'pr-'+p.number===id)?.title||id);
-const liveTime=stamp=>stamp?new Date(stamp).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'—';
+const liveTime=stamp=>stamp?new Date(stamp).toLocaleString('ru-RU',atlasBackup?
+ {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{hour:'2-digit',minute:'2-digit'}):'—';
 const liveStates={'ПЕРЕДАЮ':'Идёт передача','ВЗЯЛ':'В работе','ДЕЛАЮ':'В работе','ЖДУ':'Ждёт вашего ответа','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'Результат передан','ПРИНЯТО':'Принято'};
 function liveLink(parent,label,url){
  const a=worldText('a','',label,parent);
@@ -3680,8 +3696,8 @@ function liveStatus(){
  const status=$('#live-time');
  const pause=liveFeed.resume>Date.now();
  status.dataset.error=!!failed.length;
- status.textContent=pause?'Лимит GitHub до '+liveTime(liveFeed.resume):failed.length?'Нет связи · '+failed.map(k=>sources[k]).join(', '):
-  liveFeed.busy?'Обновляю…':liveFeed.times.entries?'Журнал · '+liveTime(liveFeed.times.entries):'Подключение…';
+ status.textContent=pause?'Лимит GitHub до '+liveTime(liveFeed.resume):failed.length?(atlasBackup?'Снимок недоступен':'Нет связи · '+failed.map(k=>sources[k]).join(', ')):
+  liveFeed.busy?'Обновляю…':liveFeed.times.entries?(atlasBackup?'Снимок · ':'Журнал · ')+liveTime(liveFeed.times.entries):'Подключение…';
  $('#live-refresh').disabled=liveFeed.busy||pause;
  const stamps=Object.keys(sources).map(k=>sources[k]+' '+liveTime(liveFeed.times[k])+(liveFeed.errors[k]?' · '+liveFeed.errors[k]:'')).join('   /   ');
  $('#live-updated').textContent=stamps;
@@ -3747,26 +3763,50 @@ async function liveData(key){
  }
  return list;
 }
+async function readAtlasSnapshot(){
+ const url='https://raw.githubusercontent.com/'+liveRepo+'/atlas-live-data/snapshot.json';
+ const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw Error('Снимок '+res.status);
+ const snapshot=await res.json();
+ const stamp=Date.parse(snapshot.updatedAt);
+ if(snapshot.version!==1||!Number.isFinite(stamp)||!Object.keys(sources).every(key=>Array.isArray(snapshot[key])))throw Error('неверный снимок');
+ return {snapshot,stamp};
+}
+function setLiveData(key,data,stamp){
+ if(!Array.isArray(data))throw Error('неверные данные');
+ const changed=!!liveFeed.errors[key]||!liveFeed.times[key]||JSON.stringify(liveFeed[key])!==JSON.stringify(data);
+ liveFeed[key]=data;liveFeed.times[key]=stamp;delete liveFeed.errors[key];
+ if(key==='entries')Object.assign(liveFeed,replayJournal(data));
+ return changed;
+}
 async function refreshLive(force=false){
  if(!liveMode()||liveFeed.busy||document.hidden||devView.hidden)return;
  if(liveFeed.resume>Date.now()){liveStatus();return}
  const world=devWorld;
  // Одна вкладка с сотней событий расходует около 54 запросов в час (лимит GitHub без входа — 60).
- const delays={entries:100000*Math.max(1,Math.ceil(liveFeed.entries.length/100)),pulls:400000*Math.max(1,Math.ceil(liveFeed.pulls.length/100)),runs:400000};
+ const delays=atlasBackup?{entries:60000,pulls:60000,runs:60000}:
+  {entries:100000*Math.max(1,Math.ceil(liveFeed.entries.length/100)),pulls:400000*Math.max(1,Math.ceil(liveFeed.pulls.length/100)),runs:400000};
  const due=Object.keys(sources).filter(k=>force||Date.now()-(liveFeed.checked[k]||0)>=delays[k]);
  if(!due.length)return;
  liveFeed.busy=true;liveStatus();
  let changed=false;
  try{
-  for(const key of due){
+  if(atlasBackup){
+   for(const key of due)liveFeed.checked[key]=Date.now();
+   try{
+    const {snapshot,stamp}=await readAtlasSnapshot();
+    if(world!==devWorld)return;
+    for(const key of due)changed=setLiveData(key,snapshot[key],stamp)||changed;
+   }catch(e){
+    changed=true;
+    for(const key of due)liveFeed.errors[key]=e.message;
+   }
+  }else for(const key of due){
    liveFeed.checked[key]=Date.now();
    try{
     const data=await liveData(key);
     if(world!==devWorld)return;
-    if(!Array.isArray(data))throw Error('неверные данные');
-    changed=changed||!!liveFeed.errors[key]||!liveFeed.times[key]||JSON.stringify(liveFeed[key])!==JSON.stringify(data);
-    liveFeed[key]=data;liveFeed.times[key]=Date.now();delete liveFeed.errors[key];
-    if(key==='entries')Object.assign(liveFeed,replayJournal(data));
+    changed=setLiveData(key,data,Date.now())||changed;
    }catch(e){
     changed=true;liveFeed.errors[key]=e.message;
    }
@@ -4510,6 +4550,7 @@ function openDev(id,source){
  saveDev({focus:source?.id,origin});
  const snapshot=devSnapshot();
  history.pushState({...snapshot,previous:id?devNode?.id:null,detail:0,focus:id?null:origin},'',devLink(id));
+ if(liveEnabled)updateAtlasSwitch();
  showDevelopment(devWorld.id,id);
 }
 function filterPlan(){
@@ -4565,6 +4606,7 @@ devView.addEventListener('click',e=>{
 });
 
 function switchView(){
+ if(liveEnabled)updateAtlasSwitch();
  const [path,params]=location.hash.slice(1).split('?');
  const link=new URLSearchParams(params);
  const worldId=link.get('worldId')||currentWorldId,nodeId=link.get('nodeId');
