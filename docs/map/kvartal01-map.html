@@ -3452,7 +3452,7 @@ function liveAssignment(id,el){
 }
 function livePrompt(id){
  const code=id.replace(/^hz-m(\d)$/,'М$1');
- return 'Узел Атласа — '+code+'. Следуй AGENTS.md. В журнале '+logUrl+' укажи имя исполнителя, которое дал владелец. Если владелец не назвал имя в текущем чате, отправь единый запрос по AGENTS.md до старта.';
+ return 'Узел Атласа — '+code+'. Следуй AGENTS.md. В журнале '+logUrl+' укажи имя исполнителя, которое дал владелец. Если владелец не назвал имя в текущем чате, открой интерактивное окно ввода по AGENTS.md до старта.';
 }
 function atlasMessage(code,id,fields){
  return ['АТЛАС/'+code+' '+id,...fields.filter(Boolean),'Правила: '+messageGuide].join('\n');
