@@ -74,7 +74,9 @@ namespace Kvartal.I13
                 Vector3 focus = scene == 2
                     ? new Vector3(0, 1f, Mathf.Clamp(car.transform.position.z * .4f, -4f, 4f))
                     : new Vector3(0, 1f, scene == 1 ? -1.45f : -.65f);
-                float width = scene == 2 ? 2.65f : 1f;
+                // BuildStreet window faces begin at abs(x) = 7.92 m. Keep both cameras
+                // inside the street (side 7.25 m, oblique 5.125 m) at every focus.z.
+                float width = scene == 2 ? 1.25f : 1f;
                 string sideResult = FilmStill(directory, "side", focus, width * new Vector3(-5.8f, 1f, 0));
                 string obliqueResult = FilmStill(directory, "oblique", focus, width * new Vector3(-4.1f, 2.65f, -4.5f));
                 File.AppendAllText(samplesPath,
