@@ -3101,9 +3101,12 @@ function validHandoffUrl(value){
  return /^\/issues\/[1-9]\d*(?:#issuecomment-[1-9]\d*)?$/.test(path)||
   /^\/blob\/[0-9a-f]{40}\/(?:[\w-]+\/)*[\w.-]+\.md$/.test(path);
 }
+function validPackageUrl(value){
+ return /^https:\/\/github\.com\/rullina\/(?:kvartal01|assets)\/releases\/(?:tag\/[\w.-]+|download\/[\w.-]+\/[\w.-]+\.zip)$/.test(value);
+}
 function journalEvent(body){
  const [header,...lines]=String(body||'').trim().split(/\r?\n/);
- const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ)(?: (.+))?$/.exec(header.trim());
+ const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ|ПАКЕТ)(?: (.+))?$/.exec(header.trim());
  if(!match)return;
  const [,raw,action,legacy]=match;
  const key=searchKey(raw).replace(/^m([0-4])$/,'hz-m$1');
@@ -3119,7 +3122,7 @@ function journalEvent(body){
    tasks.push({issue:number,model:task[2],effort:task[3],title:task[4].trim()});
    continue;
   }
-  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|База|Итог|Преемник|Хендофф):[ \t]*(.*)$/u.exec(line.trim());
+  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|База|Итог|Преемник|Хендофф|Пакет):[ \t]*(.*)$/u.exec(line.trim());
   if(!pair||fields.has(pair[1]))return;
   fields.set(pair[1],pair[2].trim());
  }
@@ -3141,6 +3144,9 @@ function journalEvent(body){
  const base=fields.get('База'),result=fields.get('Итог'),leader=fields.get('Роль')==='Оркестратор';
  if((fields.has('Роль')||tasks.length||base!=null||result!=null)&&(!leader||!['ВЗЯЛ','ДЕЛАЮ'].includes(action)))return;
  if(base!=null&&!/^[a-f0-9]{40}$/.test(base)||result!=null&&(!result||result.length>120))return;
+ const packageUrl=fields.get('Пакет');
+ if(action==='ПАКЕТ'&&(!issue||!packageUrl))return;
+ if(packageUrl!=null&&(!['ГОТОВО','ПАКЕТ'].includes(action)||!validPackageUrl(packageUrl)))return;
  const successor=fields.get('Преемник');
  let handoffUrl=fields.get('Хендофф');
  if(handoffUrl!=null&&(action!=='ПЕРЕДАЮ'||!validHandoffUrl(handoffUrl)))return;
@@ -3155,7 +3161,7 @@ function journalEvent(body){
  if(action==='ПЕРЕДАЮ'&&(!note||legacy)||successor!=null&&(action!=='ПЕРЕДАЮ'||!successor||successor.length>64||successor===chat))return;
  const team=leader?{tasks,base,result}:null;
  const ownerAction=request||(action==='ЖДУ'?note:'');
- return {key,issue,node,chat,action,note,title,ownerAction,team,successor,handoffUrl,model:['Sol','Astra'].includes(model)?model:null,
+ return {key,issue,node,chat,action,note,title,ownerAction,team,successor,handoffUrl,packageUrl,model:['Sol','Astra'].includes(model)?model:null,
   num:num?Number(num.replace(/^#/,'')):null};
 }
 const waitingForOwner=job=>!!job.ownerAction;
@@ -3199,6 +3205,11 @@ function replayJournal(entries){
    warn('уже занято или принято · '+item.chat);continue;
   }
   if(!item&&action!=='ВЗЯЛ')continue;
+  if(action==='ПАКЕТ'){
+   if(owner&&item?.issue===issue&&reported(item))
+    jobs[id]={...item,packageUrl:event.packageUrl,packageNote:note,packageComment:c.id};
+   continue;
+  }
   if(item&&(action==='ВЗЯЛ'||item.chat!==chat||item.issue!==issue||item.user!==c.user.login&&!owner))continue;
   if(action==='ПЕРЕДАЮ'){
    if(!item.team||reported(item))continue;
@@ -3233,6 +3244,9 @@ function replayJournal(entries){
   jobs[id]={chat,user:item?.user||c.user.login,status:bind?item.status:liveStates[action],analysis,
    issue,title:item?.title||title,model:item?.model||model,team:event.team||item?.team,handoffUrl:item?.handoffUrl,phase:bind?item.phase:action,
    pr:Number(byPR?.[1])||num||item?.pr||work.livePR,note:bind?item.note:note||'',
+   ...(bind||action==='ПРИНЯТО'
+    ? {packageUrl:item.packageUrl,packageNote:item.packageNote,packageComment:item.packageComment}
+    : {packageUrl:event.packageUrl,packageComment:event.packageUrl?c.id:null}),
    ownerAction:bind?item.ownerAction:ownerAction,actionComment:bind?item.actionComment:ownerAction?c.id:null,
    comment:c.id,time:c.created_at};
  }
@@ -3297,7 +3311,8 @@ function liveAssignment(id,el){
   if(job.note&&job.note!==job.ownerAction)worldText('p','',job.note,box);
   if(job.model)worldText('p','','Рекомендована модель '+job.model,box);
   liveIssueLink(box,job);
-  liveLink(box,'Запись в журнале',logUrl+'#issuecomment-'+(job.actionComment||job.comment));
+  if(job.packageUrl)liveLink(box,'Архив результата',job.packageUrl);
+  liveLink(box,'Запись в журнале',logUrl+'#issuecomment-'+(job.actionComment||job.packageComment||job.comment));
  }else if(workOf(id).assigned){
   worldText('p','','Уже передано. Имя чата в журнале не указано.',box);
  }else if(!liveReady()){
@@ -3336,11 +3351,12 @@ function liveRow(id,el){
  const links=worldText('nav','','',row);
  if(job.team)worldText('button','','Схема',links).onclick=()=>showLiveList('teams',id);
  if(job.handoffUrl)liveLink(links,'Хендофф',job.handoffUrl);
+ if(job.packageUrl)liveLink(links,'Архив результата',job.packageUrl);
  links.setAttribute('aria-label','Ссылки по задаче «'+liveTitle(id)+'»');
  liveIssueLink(links,job);
  if(devIndex.has(id))worldText('button','','На карте',links).onclick=()=>{liveDialog.close();openDev(id)};
  if(job.pr)livePRLink(links,job.pr);
- liveLink(links,'Запись',logUrl+'#issuecomment-'+(action?job.actionComment:job.comment));
+ liveLink(links,'Запись',logUrl+'#issuecomment-'+(action?job.actionComment:job.packageComment||job.comment));
 }
 // Каждый поток связан с номером Issue. Исполнитель появляется только после ВЗЯЛ.
 const teamIds=()=>orderedJobs().filter(id=>liveFeed.jobs[id].team);
@@ -3411,7 +3427,9 @@ function renderTeams(groups){
     if(job.ownerAction||job.note)worldText('small','',job.ownerAction||job.note,state);
     const refs=worldText('nav','','',lane);
     if(job.pr)livePRLink(refs,job.pr);
-    liveLink(refs,'Запись',logUrl+'#issuecomment-'+job.comment);
+    if(job.packageUrl)liveLink(refs,'Архив результата',job.packageUrl);
+    if(job.packageNote)worldText('small','',job.packageNote,state);
+    liveLink(refs,'Запись',logUrl+'#issuecomment-'+(job.packageComment||job.comment));
    }else worldText('strong','',liveReady()?'Не взята':'Нет свежих данных',state);
    const controls=worldText('div','team-controls','',lane);
    const prompt=liveLink(controls,'Открыть промпт',url);
@@ -3422,7 +3440,8 @@ function renderTeams(groups){
     'Возьми задачу #'+task.issue+' «'+task.title+'» в rullina/kvartal01.',
     'Открой полный промпт и материалы '+url,
     'Сверь статус в Атласе Live '+teamUrl+'. Прочитай правила из задачи. Перед началом проверь доступность вложений и отметь ВЗЯЛ в #203, если задача свободна.',
-    'В конце передай владельцу краткий итог, ссылки и статус проверок, чтобы он вернул результат в исходный чат оркестратора.',
+    'Перед сдачей опубликуй архив на GitHub по правилам передачи '+handoffGuide,
+    'В #203 оставь ГОТОВО с полем «Пакет» и ссылкой на архив. Включи исходные замеры, BOARD-UPDATE.md, команды, статус проверок и SHA коммита, если он есть. Архив оркестратор откроет с карточки команды.',
    ].join('\n'),'team-copy');
   }
   const names={free:'Не взяты',taken:'Взяты',transfer:'Передача роли',busy:'В работе',wait:'Ждут ответа',stop:'Блокеры',done:'Переданы',accepted:'Приняты',stale:'Без данных'};
@@ -3439,6 +3458,22 @@ function renderTeams(groups){
   worldText('div','team-caption',pending?'Общий результат':'Общий результат · '+owner.chat,end);
   worldText('strong','',result||'Сборка и проверка результатов',end);
   worldText('small','',tasks.length?'Передано результатов · '+done+' из '+tasks.length:'Задания ещё не добавлены',end);
+  const packages=tasks.filter(task=>byIssue.get(task.issue)?.packageUrl);
+  if(packages.length)copyTextButton(end,'Копировать результаты команды',()=>[
+   liveTitle(id)+' · '+owner.chat,
+   teamUrl,
+   base?'База '+base:'',
+   ...tasks.flatMap(task=>{
+    const job=byIssue.get(task.issue);
+    return [
+     '#'+task.issue+' · '+task.title+' · '+(job?.chat?job.chat+' · ':'')+(job?.status||'Не взята'),
+     gitHome+'/issues/'+task.issue,
+     job?.packageUrl||'Пакет не указан.',
+     job?.note||'',
+     job?.packageNote||'',
+    ];
+   }),
+  ].filter(Boolean).join('\n'),'team-copy');
  }
 }
 function renderLiveList(){
