@@ -291,7 +291,7 @@ async function checkLive(browser,errors){
   const entries=[],requests=[];
   const add=(body,role="OWNER")=>entries.push({id:entries.length+1,body,user:{type:"User",login:"rullina"},author_association:role});
   let failing=false,ci="success",olderSnapshot=false,branchReads=0;
-  const pulls=[197,115,140,141,200].map(number=>({number,state:"open",title:"Задача "+number,user:{login:"rullina"},head:{ref:"map/"+number,sha:"sha"+number},updated_at:"2026-12-19T12:00:00Z"}));
+  const pulls=[197,200,228,230,259].map(number=>({number,state:"open",title:"Задача "+number,user:{login:"rullina"},head:{ref:"map/"+number,sha:"sha"+number},updated_at:"2026-12-19T12:00:00Z"}));
   const run={id:40,workflow_id:5,head_sha:"sha200",head_branch:"map/200",status:"completed"};
   await page.route("**/*",async route=>{
    const req=route.request(),url=req.url();
@@ -348,7 +348,7 @@ async function checkLive(browser,errors){
   assert.equal(await dialog.locator(".live-row").count(),0);
   await page.keyboard.press("Escape");
   assert.match(await row("hz-m2").innerText(),/Можно начать/);
-  assert.match(await row("props-115").innerText(),/Ждёт согласования/);
+  assert.match(await row("i13-capture").innerText(),/Ждёт согласования/);
   await row("hz-m2").click();
   await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw Error()}}}));
   await detail.locator(".dev-copy").click();
@@ -357,17 +357,17 @@ async function checkLive(browser,errors){
   const before=await camera();
   add("АТЛАС М2 ВЗЯЛ GPT-Физика");
   add("АТЛАС М2 ВЗЯЛ Claude-Дубль");
-  add("АТЛАС М0 ВЗЯЛ GPT-Занято");
+  add("АТЛАС М1 ВЗЯЛ GPT-Занято");
   add("АТЛАС М4 ВЗЯЛ GPT-Рано");
   add("АТЛАС М3 ВЗЯЛ Claude-Удар");
-  add("АТЛАС pr-140 ВЗЯЛ Gemini-Шаги");
+  add("АТЛАС pr-228 ВЗЯЛ Gemini-Ввод");
   await page.clock.fastForward(111000);
   await page.locator("#live-job-hz-m2").waitFor();
   assert.equal(await camera(),before);
   assert.match(await detail.innerText(),/GPT-Физика/);
   assert.equal(await detail.locator(".dev-copy").count(),0);
-  assert.match(await row("hz-m0").innerText(),/Пересечение/);
-  assert.match(await row("steps-140").innerText(),/Gemini-Шаги/);
+  assert.match(await row("hz-m1").innerText(),/Пересечение/);
+  assert.match(await row("i13-input").innerText(),/Gemini-Ввод/);
   await page.locator("#dev-close").click();
   await page.locator("#live-more").click();
   assert.match(await dialog.innerText(),/Claude-Дубль · уже занято/);
@@ -912,6 +912,10 @@ async function checkDevelopment(browser,errors){
   assert.equal(await task("ideas-key").count(),0);
   const edges=dev.locator('.required-line[data-to="hz-m4"]');
   assert.deepEqual(await edges.evaluateAll(lines=>lines.map(l=>l.dataset.from)),["hz-m2","hz-m3"]);
+  const reportEdges=dev.locator('.required-line[data-to="i13-report"]');
+  assert.deepEqual(await reportEdges.evaluateAll(lines=>lines.map(l=>l.dataset.from)),["i13-capture","i13-matrices"]);
+  const assetEdge=dev.locator('.required-line[data-from="hz-m4"][data-to="asset-finalists"]');
+  assert.equal(await assetEdge.isVisible(),false);
   assert.equal(await dev.locator(".required-line[data-from='hz-m1']").count(),0);
   assert.equal(await dev.locator("#chat-slots button").count(),16);
   const dimensions=[...desktop,[3840,2160]];
@@ -941,6 +945,7 @@ async function checkDevelopment(browser,errors){
    assert.deepEqual(result.failures,[],"graph fits at "+width);
    assert.equal(result.tasks,width===3840?all:12);
   }
+  assert.equal(await assetEdge.isVisible(),true);
   await shot("atlas-4k");
   await dev.locator("#dev-current").click();
   await page.setViewportSize({width:1440,height:900});
@@ -996,8 +1001,8 @@ async function checkDevelopment(browser,errors){
   const brief=await verdict.locator("textarea").inputValue();
   assert.match(brief,/https:\/\/github\.com\/rullina\/kvartal01.*hz-m2.*Не меняй файлы.*SHA/s);
   await clear();
-  await pick("hz-m0").click();await pick("hz-m2").click();
-  assert.match(await verdict.innerText(),/пересекаются.*NPC и регдолл/s);
+  await pick("hz-m1").click();await pick("hz-m2").click();
+  assert.match(await verdict.innerText(),/пересекаются.*Интерьер и реквизит/s);
   assert.equal(await verdict.locator(".dev-copy").count(),0);
   await clear();
   await dev.locator("#dev-reset").click();
@@ -1005,13 +1010,19 @@ async function checkDevelopment(browser,errors){
   assert.match(await verdict.innerText(),/Сначала М2.*затем М4/s);
   assert.equal(await verdict.locator(".dev-copy").count(),0);
   await clear();
-  await search.fill("#140");await search.press("Enter");await pick("steps-140").click();
-  await search.fill("#141");await search.press("Enter");await pick("checkpoint-141").click();
-  assert.match(await verdict.innerText(),/передано.*unity-board.html.*status.md/s);
-  await clear();await search.fill("#115");
+  for(const [query,id,evidence] of [
+   ["#140","steps-140",/5f213e6/],
+   ["#141","checkpoint-141",/81efa9e/],
+  ]){
+   await search.fill(query);await search.press("Enter");await task(id).click();
+   assert.match(await detail.innerText(),evidence);
+   assert.equal(await detail.getByRole("button",{name:"Назначить",exact:true}).count(),0);
+   await dev.locator("#dev-close").click();
+  }
+  await search.fill("#115");
   await search.press("Enter");
   await task("props-115").click();
-  assert.match(await detail.innerText(),/CI прошёл.*согласие/s);
+  assert.match(await detail.innerText(),/Интеграция уже в main/);
   assert.equal(await detail.locator(".dev-copy").count(),0);
   await dev.locator("#dev-close").click();
   assert.equal(await search.inputValue(),"#115");
@@ -1040,7 +1051,8 @@ async function checkDevelopment(browser,errors){
   await page.keyboard.press("Enter");
   await checkFocus(detail.locator("h2"));
   await related("hz-m4").focus();await page.keyboard.press("Enter");
-  assert.equal(await detail.locator(".dev-dependency a").count(),2);
+  assert.equal(await detail.locator(".dev-dependency").first().locator("a").count(),2);
+  assert.equal(await detail.locator('.dev-dependency [data-node-id="asset-finalists"]').count(),1);
   await related("hz-m2").click();
   await page.goBack();await checkFocus(related("hz-m2"));
   await page.goBack();await checkFocus(related("hz-m4"));
@@ -1074,7 +1086,7 @@ async function checkDevelopment(browser,errors){
   await detail.getByRole("button",{name:"Назначить",exact:true}).click();
   await dev.locator("#dev-close").click();
   assert.match(await task("hz-m2").innerText(),/GPT 1/);
-  await task("hz-m0").click();
+  await task("hz-m1").click();
   assert.match(await detail.innerText(),/Пересечение с активной работой/);
   assert.equal(await detail.locator("#dev-owner").count(),0);
   await dev.locator("#dev-close").click();
@@ -1111,6 +1123,17 @@ async function checkDevelopment(browser,errors){
   await page.locator("#panel.open").getByRole("heading",{name:/М3 · Повреждения Нивы/}).waitFor();
   await page.locator("#panel").getByRole("link",{name:/Условия старта/}).click();
   await detail.getByRole("heading",{name:/М3 · Повреждения Нивы/}).waitFor();
+  await page.evaluate(()=>{
+   const key="atlas-chats-v1/rullina/kvartal01/kvartal01";
+   const saved=JSON.parse(localStorage.getItem(key));
+   saved.jobs["steps-140"]={chat:"GPT 1",note:"Прежняя проверка звука",analysis:false,status:"В работе"};
+   localStorage.setItem(key,JSON.stringify(saved));
+  });
+  await page.goto(local("kvartal01-map.html")+"#development?worldId=kvartal01&nodeId=steps-140");
+  await page.reload();
+  assert.match(await detail.innerText(),/Прежнее назначение · GPT 1.*Прежняя проверка звука/s);
+  assert.match(await dev.locator("#dev-chat-0").innerText(),/М2/);
+  assert.equal(await detail.getByRole("button",{name:"Назначить",exact:true}).count(),0);
  }finally{await page.close()}
 }
 (async()=>{
