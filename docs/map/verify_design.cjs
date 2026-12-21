@@ -888,9 +888,17 @@ async function checkLive(browser,errors){
   entries.at(-1).id=90000000001;
   add("АТЛАС work-i13-zvezda БЛОКЕР\nИмя исполнителя: Новый ведущий\nСейчас: Не хватает кадров");
   entries.at(-1).id=90000000002;
+  add("АТЛАС issue-278 ВЗЯЛ\nИмя исполнителя: Проверяющий\nЗадача: Надписи\nСейчас: Сверяю журнал сборки");
+  entries.at(-1).id=90000000003;
   await page.goto(direct+"#development?teamwork=1");
   await page.locator("#brief-tasks").getByText("Не хватает кадров").waitFor();
   assert.match(await page.locator(".brief-task").first().innerText(),/Блокер.*Новый ведущий/s);
+  const fonts=page.locator(".brief-task").filter({hasText:"Надписи в машине"});
+  assert.match(await fonts.innerText(),/В работе.*Проверяющий.*прямоугольники.*→.*шрифта/s);
+  assert.equal(await fonts.locator('a[href$="/issues/278"]').count(),1);
+  assert.doesNotMatch(await fonts.innerText(),/Сверяю журнал сборки/);
+  await fonts.locator("summary").click();
+  assert.match(await fonts.innerText(),/Сверяю журнал сборки/);
   assert(requests.every(([method])=>method==="GET"));
   assert.deepEqual(errors,[]);
   console.log("Live: automatic refresh, claims, conflicts, PR/CI, acceptance, offline recovery verified.");
