@@ -523,6 +523,8 @@ body.poster #head p{font-size:20px}
 #workspace-nav a:hover,#workspace-nav a[aria-current="page"]{color:var(--ink);background:#222c43}
 #workspace-nav a[aria-current="page"]{color:#ffd2a6}
 #workspace-nav :is(a,summary):focus-visible{outline:2px solid var(--next);outline-offset:1px}
+.atlas-life-brand{display:inline-flex;align-items:center;gap:6px;padding:3px 9px 3px 4px;border-right:1px solid var(--panel-b);color:#a8f5df;font:700 14px/1 var(--f-head);letter-spacing:.01em;white-space:nowrap}
+.atlas-life-brand img{display:block;width:24px;height:24px;object-fit:contain}
 #tools,#nav .card,#tracker,#panel,#tip{backdrop-filter:none;-webkit-backdrop-filter:none;background:#101725}
 body.look-line #panel{background:#0e1e29}
 body.look-line #grain,body.look-line #vign{display:none}
@@ -593,7 +595,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 #development-view{position:fixed;inset:0;overflow:hidden;color:#edf4f8;user-select:text;
  --edge:#304055;--soft:#adbdce;--accent:#71e3c1;--warm:#ffc284;--pane:#141e2c;
  --bar:66px;--dock:76px;font:15px/1.5 var(--f-ui);color-scheme:dark}
-#plan-head{position:absolute;top:0;right:0;left:400px;height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:18px}
+#plan-head{position:absolute;top:0;right:0;left:max(400px,var(--atlas-nav-edge,0px));height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:12px;padding-right:18px}
 #dev-title{font:700 20px/1.15 var(--f-head);white-space:nowrap}
 #dev-date{font:400 12px var(--f-ui);color:var(--soft);margin-left:9px}
 .dev-filters,.dev-actions,.dev-between,.dev-bar,.dev-slot,#map-tools,#map-key,#dev-dock{display:flex;align-items:center;gap:9px}
@@ -688,7 +690,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 @media(min-width:2100px){
  #development-view{--bar:87px;--dock:100px}
  body[data-view=development] #workspace-nav{zoom:1.33}
- #plan-head{left:640px}
+ #plan-head{left:max(640px,var(--atlas-nav-edge,0px))}
  #plan-head>* ,#map-tools,#map-key,.dock-label,#dock-files{zoom:1.35}
  #chat-slots button{font-size:17px}
  #chat-slots small{font-size:15px}
@@ -924,6 +926,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 </head>
 <body>
 <nav id="workspace-nav" class="noposter" aria-label="Разделы проекта">
+ <span id="atlas-life-brand" class="atlas-life-brand" hidden><img alt="" width="24" height="24" src="data:image/webp;base64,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"><span>Atlas Life</span></span>
  <a href="#atlas" aria-controls="atlas-view" aria-current="page">Атлас</a>
  <a href="#development" aria-controls="development-view">План разработки</a>
  <a href="https://github.com/rullina/assets/blob/main/README.md" target="_blank" rel="noopener">Ассеты</a>
@@ -3091,22 +3094,27 @@ const liveAtlas='https://rullina.github.io/kvartal01/';
 const handoffGuide=gitHome+'/blob/main/docs/map/UPDATE.md#оркестрация-и-смена-координатора';
 const coordinatorGuide=gitHome+'/blob/main/docs/map/UPDATE.md#границы-работы-оркестратора';
 const deliveryGuide=gitHome+'/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем';
-const liveEnabled=location.protocol!=='file:'&&(
- (location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/'))||
- new URLSearchParams(location.search).has('live'));
-const atlasBackup=liveEnabled&&Q.get('atlas')==='2';
+const atlasOnPages=location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/');
+const liveEnabled=location.protocol!=='file:'&&(atlasOnPages||Q.has('live'));
+const atlasSnapshot=liveEnabled&&(atlasOnPages?Q.get('atlas')!=='2':Q.get('atlas')==='snapshot');
 const atlasSwitch=$('#atlas-switch');
 function updateAtlasSwitch(){
  const url=new URL(location.href);
- if(atlasBackup)url.searchParams.delete('atlas');
- else url.searchParams.set('atlas','2');
+ if(atlasSnapshot)url.searchParams.set('atlas','2');
+ else if(atlasOnPages)url.searchParams.delete('atlas');
+ else url.searchParams.set('atlas','snapshot');
  atlasSwitch.href=url;
 }
 if(liveEnabled){
+ $('#atlas-life-brand').hidden=!atlasSnapshot;
  atlasSwitch.hidden=false;
- atlasSwitch.textContent=atlasBackup?'Atlas 1':'Atlas 2';
- atlasSwitch.title=atlasBackup?'Перейти к прямому обновлению':'Перейти к резервному снимку';
+ atlasSwitch.textContent=atlasSnapshot?'Atlas 2':'Основной Атлас';
+ atlasSwitch.title=atlasSnapshot?'Перейти к прямому обновлению':'Вернуться к основному Атласу';
  atlasSwitch.addEventListener('click',updateAtlasSwitch);
+ const nav=atlasSwitch.parentElement;
+ const fitPlanHead=()=>devView.style.setProperty('--atlas-nav-edge',Math.ceil(nav.getBoundingClientRect().right+12)+'px');
+ new ResizeObserver(fitPlanHead).observe(nav);
+ addEventListener('resize',fitPlanHead);
 }
 const liveFeed={checked:{},entries:[],pulls:[],runs:[],jobs:{},received:new Map(),issues:[],times:{},errors:{},busy:false,resume:0};
 const liveMode=()=>liveEnabled&&devWorld?.id==='kvartal01'&&devWorld.repo===liveRepo&&devWorld.state==='active';
@@ -3116,7 +3124,7 @@ const liveReady=()=>!!liveFeed.times.entries&&!liveFeed.errors.entries;
 const livePR=id=>liveFeed.jobs[id]?.pr||devPlan.work?.[id]?.livePR;
 const liveTitle=id=>liveFeed.jobs[id]?.title||(id==='atlas'?'Атлас Live':devIndex.get(id)?.t||
  liveFeed.pulls.find(p=>'pr-'+p.number===id)?.title||id);
-const liveTime=stamp=>stamp?new Date(stamp).toLocaleString('ru-RU',atlasBackup?
+const liveTime=stamp=>stamp?new Date(stamp).toLocaleString('ru-RU',atlasSnapshot?
  {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}:{hour:'2-digit',minute:'2-digit'}):'—';
 const liveStates={'ПЕРЕДАЮ':'Идёт передача','ВЗЯЛ':'В работе','ДЕЛАЮ':'В работе','ЖДУ':'Ждёт вашего ответа','БЛОКЕР':'Блокер','PR':'PR','ГОТОВО':'Результат передан','ПРИНЯТО':'Принято'};
 function liveLink(parent,label,url){
@@ -3696,8 +3704,8 @@ function liveStatus(){
  const status=$('#live-time');
  const pause=liveFeed.resume>Date.now();
  status.dataset.error=!!failed.length;
- status.textContent=pause?'Лимит GitHub до '+liveTime(liveFeed.resume):failed.length?(atlasBackup?'Снимок недоступен':'Нет связи · '+failed.map(k=>sources[k]).join(', ')):
-  liveFeed.busy?'Обновляю…':liveFeed.times.entries?(atlasBackup?'Снимок · ':'Журнал · ')+liveTime(liveFeed.times.entries):'Подключение…';
+ status.textContent=pause?'Лимит GitHub до '+liveTime(liveFeed.resume):failed.length?(atlasSnapshot?'Снимок недоступен':'Нет связи · '+failed.map(k=>sources[k]).join(', ')):
+  liveFeed.busy?'Обновляю…':liveFeed.times.entries?(atlasSnapshot?'Снимок · ':'Журнал · ')+liveTime(liveFeed.times.entries):'Подключение…';
  $('#live-refresh').disabled=liveFeed.busy||pause;
  const stamps=Object.keys(sources).map(k=>sources[k]+' '+liveTime(liveFeed.times[k])+(liveFeed.errors[k]?' · '+liveFeed.errors[k]:'')).join('   /   ');
  $('#live-updated').textContent=stamps;
@@ -3784,14 +3792,14 @@ async function refreshLive(force=false){
  if(liveFeed.resume>Date.now()){liveStatus();return}
  const world=devWorld;
  // Одна вкладка с сотней событий расходует около 54 запросов в час (лимит GitHub без входа — 60).
- const delays=atlasBackup?{entries:60000,pulls:60000,runs:60000}:
+ const delays=atlasSnapshot?{entries:60000,pulls:60000,runs:60000}:
   {entries:100000*Math.max(1,Math.ceil(liveFeed.entries.length/100)),pulls:400000*Math.max(1,Math.ceil(liveFeed.pulls.length/100)),runs:400000};
  const due=Object.keys(sources).filter(k=>force||Date.now()-(liveFeed.checked[k]||0)>=delays[k]);
  if(!due.length)return;
  liveFeed.busy=true;liveStatus();
  let changed=false;
  try{
-  if(atlasBackup){
+  if(atlasSnapshot){
    for(const key of due)liveFeed.checked[key]=Date.now();
    try{
     const {snapshot,stamp}=await readAtlasSnapshot();
