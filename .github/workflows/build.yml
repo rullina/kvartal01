@@ -1,10 +1,9 @@
 name: Сборка Windows
 
 # После каждого слияния в main и по ручному запуску: экспорт и проверка Kvartal01.exe.
-# ZIP и pre-release публикуются только в закрытом репозитории.
+# Ручной запуск позволяет сохранить ZIP или опубликовать предварительный релиз.
 # Сборка любой ветки, в том числе старой, где этого workflow нет: запускать workflow из main
 # и указать ветку в поле branch (`gh workflow run build.yml --ref main -f branch=sound/car-gpt -f release=true`).
-# В закрытом репозитории с release=true также обновляется pre-release dev-<ветка>.
 on:
   push:
     branches: [main]
@@ -14,8 +13,12 @@ on:
         description: "Какую ветку собрать (пусто — ветку запуска)"
         type: string
         default: ""
+      save_zip:
+        description: "Сохранить ZIP Win64 в артефактах на 14 дней"
+        type: boolean
+        default: false
       release:
-        description: "Создать pre-release dev-<ветка> (только в закрытом репозитории)"
+        description: "Сохранить ZIP и опубликовать предварительный релиз"
         type: boolean
         default: false
   # Правка самой сборки проверяется на PR; pre-release из PR не публикуется.
@@ -81,7 +84,7 @@ jobs:
 
       - name: Артефакт
         id: art
-        if: github.event.repository.private == true
+        if: github.event_name == 'workflow_dispatch' && (inputs.save_zip || inputs.release)
         uses: actions/upload-artifact@v4
         with:
           name: Kvartal01-${{ steps.pkg.outputs.slug }}-${{ steps.pkg.outputs.short }}-win
@@ -90,7 +93,7 @@ jobs:
           retention-days: 14
 
       - name: Pre-release (main-latest или dev-<ветка>)
-        if: github.event.repository.private == true && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release))
+        if: github.event_name == 'workflow_dispatch' && inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
           ZIP: ${{ steps.pkg.outputs.zip }}
@@ -125,7 +128,7 @@ jobs:
             if [ -n "$ARTIFACT_URL" ]; then
               echo "- Артефакт: $ARTIFACT_URL"
             else
-              echo "- Плеер не опубликован: выгрузка доступна только в закрытом репозитории."
+              echo "- Для скачивания запустите сборку вручную с save_zip=true."
             fi
             if [ -f release.env ]; then
               . ./release.env

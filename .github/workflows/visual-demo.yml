@@ -1,6 +1,11 @@
 name: Courtyard · Win64
 on:
   workflow_dispatch:
+    inputs:
+      capture:
+        description: "Сохранить Win64 и снять кадры на Windows"
+        type: boolean
+        default: false
   push:
     branches: ['unity/visual-demo-*']
     paths:
@@ -44,7 +49,7 @@ jobs:
           test -s UnityPlayer.dll
           test -s Courtyard_Data/globalgamemanagers
       - name: Передать плеер на Windows
-        if: github.event.repository.private == true
+        if: github.event_name == 'workflow_dispatch' && inputs.capture
         uses: actions/upload-artifact@v4
         with:
           name: Courtyard-Win64-${{ github.sha }}
@@ -56,7 +61,7 @@ jobs:
 
   capture:
     needs: build
-    if: github.event.repository.private == true
+    if: github.event_name == 'workflow_dispatch' && inputs.capture
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
