@@ -101,6 +101,23 @@ namespace Kvartal.I13
             if(Arg("-probe")){Probe();Application.Quit();return;}
             if(auto){PrepareOutput();if(exchange){capture=true;ResetRun(false);}else NextTrial(study?60:0);}else ResetRun(false);
         }
+        // Setup has already selected the regular runs. Only one matrix may own the bench.
+        void Start(){
+            if(auto || error!=null || Arg("-probe"))return;
+            bool arsa=Arg("-p7ArsaMatrix"), open=Arg("-openStudy");
+            if(!arsa && !open)return;
+            enabled=false;
+            auto=true;
+            if(arsa && open){
+                Fail(new ArgumentException("Run -p7ArsaMatrix and -openStudy separately."));
+                return;
+            }
+            scene=2;
+            side=true;
+            menu=false;
+            sdk=open;
+            StartCoroutine(open ? OpenMatrix() : ArsaMatrix());
+        }
         Transform Hand(float sign){
             var hand=new GameObject("Перчатка").transform;hand.SetParent(view.transform,false);
             // Pad dimensions from FighterSkin, StandingDuel #221.

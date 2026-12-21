@@ -9,13 +9,8 @@ namespace Kvartal.I13
     {
         // Standalone command. Keep the regular Tick, BoxCast, ContactGate, Script,
         // chassis and all native substeps. Never mix these rows into cars.csv.
-        IEnumerator Start()
+        IEnumerator ArsaMatrix()
         {
-            if (!Arg("-p7ArsaMatrix") || auto || error != null || Arg("-probe")) yield break;
-            enabled = false;
-            auto = true;
-            scene = 2;
-            side = true;
             Directory.CreateDirectory(Folder);
             samples = new StreamWriter(Stream.Null);
             using (var summary = new StreamWriter(Path.Combine(Folder, "arsa.csv")))

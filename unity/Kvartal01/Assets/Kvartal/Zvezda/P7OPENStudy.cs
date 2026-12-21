@@ -26,16 +26,6 @@ namespace Kvartal.I13
 
     public partial class Bench
     {
-        // Separate batch entry. Setup has already built the street and camera.
-        void Start(){
-            if(!Arg("-openStudy") || auto || Arg("-probe") || error!=null)return;
-            enabled=false;
-            auto=side=sdk=true;
-            menu=false;
-            scene=2;
-            StartCoroutine(OpenMatrix());
-        }
-
         IEnumerator OpenMatrix(){
             string[] names={"direct80","edge80","direct30","pass","left30","right30",
                             "yaw-30","yaw+30","left80","right80","yaw-80","yaw+80"};
