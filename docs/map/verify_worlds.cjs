@@ -32,7 +32,7 @@ function data(title,repo,archived){
  };
 }
 function setupFixture(){
- for(const name of [mapName,"live-mascots.json","live-mascots.webp","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
+ for(const name of [mapName,"courtyard.webp","trials.webp","live-mascots.json","live-mascots.webp","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
   fs.copyFileSync(path.join(__dirname,name),path.join(fixture,name));
  }
  fs.mkdirSync(path.join(fixture,"worlds"));
@@ -205,7 +205,7 @@ async function checkFixture(page){
 async function checkReal(page){
  const expectedIds=real.nodes.map(node=>node.id).sort();
  const nodeIds=()=>page.evaluate(()=>Object.keys(window.__map.NB).sort());
- await page.goto(url(path.join(__dirname,mapName))+"#atlas");
+ await page.goto(url(path.join(__dirname,mapName))+"#atlas?archive=1");
  await page.waitForSelector('body[data-ready="1"]');
  assert.equal(await page.locator("#map").isVisible(),true);
  assert.deepEqual(await nodeIds(),expectedIds);

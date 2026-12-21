@@ -72,7 +72,7 @@ def source_in_repo(url, repo):
             and not any(ord(c) < 32 or c == '\\' for c in path))
 
 
-def validate_decision(data, repo):
+def validate_decision(data, repo, nodes):
     def links(items):
         require(isinstance(items, list) and items and all(
             isinstance(pair, list) and len(pair) == 2 and pair[0] and source_in_repo(pair[1], repo)
@@ -82,9 +82,16 @@ def validate_decision(data, repo):
             'План выбора: нужны дата сверки и решение владельца')
     links(data.get('sources'))
     links([data.get('audit')])
+    if 'marks' in data:
+        links([data['marks']])
     for candidate in data['candidates']:
         require(candidate.get('result') and candidate.get('check'), 'Кандидат: нужны результат и проверка')
         links(candidate.get('sources'))
+    for trial in data.get('trials', []):
+        links(trial['sources'])
+    for title, _, _, paragraphs in data.get('topics', []):
+        for _, _, refs in paragraphs:
+            require(refs and all(key in nodes for key in refs), f'{title}: проверь узлы раздела')
     for task in data['tasks']:
         require(task.get('result') and task.get('next'), 'Задача: нужны результат и следующий шаг')
         links(task.get('sources'))
@@ -190,7 +197,7 @@ def validate_map(data, repo, *, archived=False, frozen=False):
     if isinstance(plan, dict) and "work" in plan:
         validate_work(plan, nodes, families)
         if 'decision' in plan:
-            validate_decision(plan['decision'], repo)
+            validate_decision(plan['decision'], repo, nodes)
     elif plan is not None:  # Снимки прежней схемы.
         require(isinstance(plan, dict) and set(plan) == {'base', 'parallel', 'gates'}
                 and isinstance(plan['base'], list) and isinstance(plan['parallel'], list)
