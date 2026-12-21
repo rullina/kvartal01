@@ -548,6 +548,8 @@ async function checkLive(browser,errors){
   await dialog.getByRole("button",{name:"Копировать результаты команды"}).click();
   const copiedResults=await page.evaluate(()=>window.copiedPrompt);
   assert(copiedResults.includes(battleArchive)&&copiedResults.includes(carArchive));
+  assert.match(copiedResults,/Начни с кратких отчётов и SHA/);
+  assert(copiedResults.includes("#границы-работы-оркестратора"));
   assert.match(copiedResults,/#365 · Стопа · Ярик · Принято/);
   assert.doesNotMatch(copiedResults,/Чужой файл|example.com/);
   const receipt=n=>lanes.nth(n).locator(".team-receipt");

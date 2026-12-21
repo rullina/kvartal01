@@ -3554,6 +3554,7 @@ function renderTeams(groups){
    liveTitle(id)+' · '+owner.chat,
    teamUrl,
    base?'База '+base:'',
+   'Начни с кратких отчётов и SHA. Открывай сырые замеры для конкретного вопроса. Границы роли '+coordinatorGuide,
    ...tasks.flatMap(task=>{
     const job=byIssue.get(task.issue);
     return [
