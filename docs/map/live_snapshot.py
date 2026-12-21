@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the read-only data file for Atlas 2 from the existing GitHub sources."""
+"""Build the read-only data file for the main Atlas from the existing GitHub sources."""
 
 import json
 import subprocess
