@@ -3094,15 +3094,15 @@ const liveAtlas='https://rullina.github.io/kvartal01/';
 const handoffGuide=gitHome+'/blob/main/docs/map/UPDATE.md#оркестрация-и-смена-координатора';
 const coordinatorGuide=gitHome+'/blob/main/docs/map/UPDATE.md#границы-работы-оркестратора';
 const deliveryGuide=gitHome+'/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем';
-const liveEnabled=location.protocol!=='file:'&&(
- (location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/'))||
- new URLSearchParams(location.search).has('live'));
-const atlasSnapshot=liveEnabled&&Q.get('atlas')!=='2';
+const atlasOnPages=location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/');
+const liveEnabled=location.protocol!=='file:'&&(atlasOnPages||Q.has('live'));
+const atlasSnapshot=liveEnabled&&(atlasOnPages?Q.get('atlas')!=='2':Q.get('atlas')==='snapshot');
 const atlasSwitch=$('#atlas-switch');
 function updateAtlasSwitch(){
  const url=new URL(location.href);
  if(atlasSnapshot)url.searchParams.set('atlas','2');
- else url.searchParams.delete('atlas');
+ else if(atlasOnPages)url.searchParams.delete('atlas');
+ else url.searchParams.set('atlas','snapshot');
  atlasSwitch.href=url;
 }
 if(liveEnabled){
