@@ -476,34 +476,44 @@ async function checkLive(browser,errors){
   await page.keyboard.press("Escape");
   post(359,"ВЗЯЛ","Обычный исполнитель","Задача: Правка с субагентами");
   post(359,"ДЕЛАЮ","Обычный исполнитель","Сейчас: Два субагента в этом чате");
-  post(360,"ВЗЯЛ","Координатор","Задача: Команда\nРоль: Оркестратор");
+  post(360,"ВЗЯЛ","Тейт","Задача: Команда\nРоль: Оркестратор");
   await refresh();
   assert.match(await page.locator("#live-job-issue-359").innerText(),/Два субагента/);
   await page.locator("#live-teams").click();
   assert.match(await dialog.innerText(),/Оркестратор готовит задания/);
   assert.equal(await dialog.locator(".team-board").count(),1);
+  const coordinatorAvatar=dialog.locator(".team-head .live-avatar");
+  assert.equal(await coordinatorAvatar.isVisible(),true);
+  assert.equal(await coordinatorAvatar.getAttribute("data-portrait"),"7");
   assert.doesNotMatch(await dialog.innerText(),/Правка с субагентами/);
   await page.keyboard.press("Escape");
   const assignment="Роль: Оркестратор\nСейчас: Собираю отчёт\nБаза: "+"a".repeat(40)+
    "\nПоток: #361 | Astra Ultra | Кузов\nПоток: #362 | Sol Medium | Управление"+
    "\nПоток: #363 | Sol High | Бой\nПоток: #364 | Sol High | Снятие кадров\nПоток: #365 | Astra High | Стопа";
-  post(360,"ДЕЛАЮ","Координатор",assignment);
+  post(360,"ДЕЛАЮ","Тейт",assignment);
   add("АТЛАС issue-361 ВЗЯЛ\nИмя исполнителя: Посторонний","NONE");
-  post(362,"ВЗЯЛ","Исполнитель 1");
-  post(363,"ВЗЯЛ","Исполнитель 2");
-  post(363,"ДЕЛАЮ","Исполнитель 2","Сейчас: Тестирую");
+  post(362,"ВЗЯЛ","Папич");
+  post(363,"ВЗЯЛ","Босс");
+  post(363,"ДЕЛАЮ","Босс","Сейчас: Тестирую");
   post(364,"ВЗЯЛ","Исполнитель 3");
   post(364,"ЖДУ","Исполнитель 3","От вас: Проверьте кадры");
   post(364,"PR","Исполнитель 3","PR: #200");
-  post(365,"ВЗЯЛ","Исполнитель 4");
-  post(365,"БЛОКЕР","Исполнитель 4","Сейчас: Недоступен SDK");
+  post(365,"ВЗЯЛ","Ярик");
+  post(365,"БЛОКЕР","Ярик","Сейчас: Недоступен SDK");
   await refresh();
   await page.locator("#live-teams").click();
   const lanes=dialog.locator(".team-lane");
   const phases=()=>lanes.evaluateAll(els=>els.map(el=>el.dataset.phase));
   assert.deepEqual(await phases(),["free","taken","busy","wait","stop"]);
   assert.match(await lanes.first().innerText(),/Не взята/);
-  assert.match(await lanes.nth(1).innerText(),/Взята.*Исполнитель 1/s);
+  assert.match(await lanes.nth(1).innerText(),/Взята.*Папич/s);
+  assert.equal(await lanes.first().locator(".live-avatar").count(),0);
+  assert.deepEqual(await lanes.locator(".live-avatar").evaluateAll(els=>els.map(el=>[
+   el.dataset.portrait??el.dataset.initial,
+   el.getAttribute("aria-hidden"),
+   el.getBoundingClientRect().width,
+   getComputedStyle(el).backgroundImage.startsWith('url("data:image/webp;base64,'),
+  ])),[["2","true",24,true],["8","true",24,true],["И","true",24,false],["11","true",24,true]]);
   assert.match(await lanes.nth(3).innerText(),/Проверьте кадры/);
   assert.equal(await lanes.locator('a[href$="/pull/200"]').count(),1);
   assert.equal(await lanes.locator(".team-prompt").count(),5);
@@ -514,14 +524,15 @@ async function checkLive(browser,errors){
   assert.match(await page.evaluate(()=>window.copiedPrompt),/Astra · Ultra[\s\S]*github\.com\/rullina\/kvartal01\/issues\/361[\s\S]*исходный чат оркестратора/);
   await dialog.screenshot({path:path.join(out,"atlas-team.png")});
   await page.keyboard.press("Escape");
-  post(360,"ДЕЛАЮ","Координатор","Сейчас: Сверяю");
-  post(362,"СНЯЛ","Исполнитель 1");
-  post(363,"ГОТОВО","Исполнитель 2","Сейчас: Готово");
-  post(365,"ГОТОВО","Исполнитель 4","Сейчас: Отчёт");
-  post(365,"ПРИНЯТО","Исполнитель 4");
+  post(360,"ДЕЛАЮ","Тейт","Сейчас: Сверяю");
+  post(362,"СНЯЛ","Папич");
+  post(363,"ГОТОВО","Босс","Сейчас: Готово");
+  post(365,"ГОТОВО","Ярик","Сейчас: Отчёт");
+  post(365,"ПРИНЯТО","Ярик");
   await refresh();
   await page.locator("#live-teams").click();
   assert.deepEqual(await phases(),["free","free","done","wait","accepted"]);
+  assert.equal(await lanes.nth(1).locator(".live-avatar").count(),0);
   assert.match(await dialog.locator(".team-result").innerText(),/2 из 5/);
   await page.keyboard.press("Escape");
   failing=true;await refresh();
@@ -530,11 +541,12 @@ async function checkLive(browser,errors){
   await page.keyboard.press("Escape");
   failing=false;
   const handoff="https://github.com/rullina/kvartal01/blob/"+"a".repeat(40)+"/docs/handoff.md";
-  post(360,"ПЕРЕДАЮ","Координатор","Преемник: Новый\nХендофф: "+handoff+"\nСейчас: Передаю схему");
+  post(360,"ПЕРЕДАЮ","Тейт","Преемник: Новый\nХендофф: "+handoff+"\nСейчас: Передаю схему");
   post(360,"ВЗЯЛ","Другой","Роль: Оркестратор");
   await refresh();
   await page.locator("#live-teams").click();
   assert.match(await dialog.locator(".team-head").innerText(),/Идёт передача/);
+  assert.equal(await coordinatorAvatar.getAttribute("data-portrait"),"7");
   const handoffLink=dialog.getByRole("link",{name:"Открыть хендофф"});
   assert.equal(await handoffLink.getAttribute("href"),handoff);
   await dialog.getByRole("button",{name:"Копировать промпт передачи"}).click();
@@ -545,11 +557,12 @@ async function checkLive(browser,errors){
   assert.deepEqual(await phases(),["free","free","done","wait","accepted"]);
   await page.keyboard.press("Escape");
   post(360,"ВЗЯЛ","Новый","Роль: Оркестратор\nСейчас: Принял команду");
-  post(360,"ДЕЛАЮ","Координатор","Сейчас: Запоздалая запись");
+  post(360,"ДЕЛАЮ","Тейт","Сейчас: Запоздалая запись");
   post(360,"ВЗЯЛ","Другой","Роль: Оркестратор");
   await refresh();
   await page.locator("#live-teams").click();
   assert.match(await dialog.locator(".team-head").innerText(),/Принял команду.*База aaaaaaa/s);
+  assert.equal(await coordinatorAvatar.getAttribute("data-initial"),"Н");
   assert.deepEqual(await phases(),["free","free","done","wait","accepted"]);
   assert.equal(await handoffLink.getAttribute("href"),handoff);
   post(360,"ПЕРЕДАЮ","Новый","Хендофф: https://example.com/wrong\nСейчас: Некорректная ссылка");

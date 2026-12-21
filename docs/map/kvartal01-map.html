@@ -823,6 +823,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 .team-head,.team-result{width:min(650px,94%);margin:auto;padding:13px 18px;background:#142c36;border:1px solid #4a9d94;border-radius:12px;text-align:center}
 .team-head strong,.team-result strong{font:700 19px/1.35 var(--f-head);display:block;color:#f0f6ff}
 .team-caption{font:700 12px/1.4 var(--f-ui);letter-spacing:1.2px;text-transform:uppercase;color:#77ead1;margin-bottom:5px}
+.team-head .live-assignee{justify-content:center}
 .team-flow small{display:block;font-size:13px;margin-top:4px;color:#c0d0e0}
 .team-flow nav{display:flex;flex-wrap:wrap;gap:5px 14px;justify-content:center;margin-top:7px;font-weight:600;font-size:13px}
 .team-flow a:hover{text-decoration:underline}
@@ -858,7 +859,7 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 [data-phase="stale"]{--tone:#afbdce;--tint:#23344a}
 [data-phase="free"] .team-state strong:before,.team-counts [data-phase="free"]:before{border:1.5px solid var(--tone);background:none}
 .team-lane .team-state strong{display:inline-flex;align-items:center;color:var(--tone);background:var(--tint);font-size:13px;border-radius:6px;padding:4px 9px}
-.team-lane .team-state small:first-of-type{font-size:14px;font-weight:600;color:#dbe8f7}
+.team-lane .team-state .live-assignee{display:flex;font-size:14px;font-weight:600;color:#dbe8f7}
 .team-lane[data-phase="free"]{border-style:dashed;border-color:#968565}
 .team-lane[data-phase="stop"],.team-lane[data-phase="wait"]{border-color:var(--tone)}
 .team-lane .team-task{color:#e6f2ff!important;font:700 17px/1.24 var(--f-head);display:block}
@@ -3361,7 +3362,9 @@ function renderTeams(groups){
   const head=worldText('div','team-head','',flow);
   const pending=owner.handoff;
   head.toggleAttribute('data-handoff',!!pending);
-  worldText('div','team-caption',pending?'Оркестратор · '+owner.chat+' → '+(pending.to||'ожидает принятия'):'Оркестратор · '+owner.chat,head);
+  const coordinator=worldText('div','team-caption live-assignee','',head);
+  liveAvatar(coordinator,owner.chat);
+  worldText('span','','Оркестратор · '+owner.chat+(pending?' → '+(pending.to||'ожидает принятия'):''),coordinator);
   worldText('strong','',liveTitle(id),head);
   worldText('small','',[owner.status,owner.ownerAction||owner.note].filter(Boolean).join(' · '),head);
   const links=worldText('nav','','',head);
@@ -3402,7 +3405,9 @@ function renderTeams(groups){
    if(job){
     if(reported(job))done++;
     worldText('strong','',phase==='taken'?'Взята':job.status,state);
-    worldText('small','',job.chat,state);
+    const assignee=worldText('small','live-assignee','',state);
+    liveAvatar(assignee,job.chat);
+    worldText('span','',job.chat,assignee);
     if(job.ownerAction||job.note)worldText('small','',job.ownerAction||job.note,state);
     const refs=worldText('nav','','',lane);
     if(job.pr)livePRLink(refs,job.pr);
