@@ -13,8 +13,8 @@
 1. Прочитай [AGENTS.md](../AGENTS.md) и этот файл, затем [docs/ROADMAP.md](ROADMAP.md).
 2. Актуальная таблица «задача → Godot → Unity → проверено / не проверено»: [docs/unity/status.md](unity/status.md). Её собирает скрипт `python3 tools/unity-status/build_status.py` (`--refresh-prs` обновляет снимок PR). Интерактивные доска и карта: [docs/unity-board.md](unity-board.md), [docs/map/UPDATE.md](map/UPDATE.md).
 3. Список задач и границы файлов: [docs/unity/parity-table.md](unity/parity-table.md) (раздел 7).
-4. Проверь занятость в [журнале Атласа Live #203](https://github.com/rullina/kvartal01/issues/203). Отдельно ведутся [координация Claude #14](https://github.com/rullina/kvartal01/issues/14), задачи [#58](https://github.com/rullina/kvartal01/issues/58) и [#59](https://github.com/rullina/kvartal01/issues/59), а также [потоки Gemini #79](https://github.com/rullina/kvartal01/issues/79).
-5. Перед стартом оставь комментарий в нужном issue, возьми свежий `main`, ветка `unity/<тема>`, один PR на задачу. После работы обнови свою запись в `docs/unity-board.html` и пересобери `status.md`.
+4. Проверь занятость и отметь старт в [журнале Атласа Live #203](https://github.com/rullina/kvartal01/issues/203). Сверь также связанные обсуждения: [координация Claude #14](https://github.com/rullina/kvartal01/issues/14), задачи [#58](https://github.com/rullina/kvartal01/issues/58) и [#59](https://github.com/rullina/kvartal01/issues/59), а также [потоки Gemini #79](https://github.com/rullina/kvartal01/issues/79).
+5. Начни от базы из задания или от свежего `main`, если база не указана. Правила веток, PR и обновления своей записи на доске смотри в [AGENTS.md](../AGENTS.md#git). Когда доску ведёт оркестратор, передай ему `BOARD-UPDATE.md`.
 6. При передаче работы укажи рекомендуемую модель и уровень усилий по тому, что осталось сделать. [Правила выбора](../AGENTS.md#задачи-в-github)
 
 ## Ассеты, тестовые стенды и сборки

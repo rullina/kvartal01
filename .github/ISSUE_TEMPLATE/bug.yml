@@ -34,6 +34,7 @@ body:
       label: Промпт исполнителю
       value: |
         Работай по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Перед началом отметься в [журнале Атласа](https://github.com/rullina/kvartal01/issues/203) под именем, которое дал владелец. Обновляй статус при смене этапа и перед ожиданием ответа.
+        При сдаче оркестратору используй GitHub Releases. Если загрузка не прошла, передай ZIP в чате. [Порядок сдачи](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
 
       description: Укажи границы исправления, критерии готовности и проверки.
     validations:

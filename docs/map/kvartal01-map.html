@@ -3079,7 +3079,7 @@ function showAtlas(id,nodeId){
 const devDetails=$('#dev-details'),devContent=$('#dev-detail-content'),devBlocks=$('#dev-blocks');
 const devSearch=$('#dev-search'),devFamily=$('#dev-family'),devStatus=$('#dev-status');
 const devSide=$('#dev-side');
-const startLabels={unverified:'Проверить занятость',ready:'Можно начать',busy:'Область занята',wait:'Ждёт',assigned:'Передано',base:'Основа',unknown:'Не разобрано',done:'Завершено'};
+const startLabels={unverified:'Проверить занятость',ready:'Можно начать',busy:'Область занята',wait:'Ждёт',assigned:'Передано',received:'Результат получен',base:'Основа',unknown:'Не разобрано',done:'Завершено'};
 const devLink=id=>worldLink(devWorld.id,id,'development');
 const devStatusLabel=st=>st==='next'?'Нужно действие владельца':st==='after'?'Ждёт проверки в Unity':devWorld.data.statuses[st].label;
 let devWorld,devIndex,devFamilies,devPlan,devTasks,devNode,devFilter='',devPair=[];
@@ -3229,8 +3229,11 @@ function replayJournal(entries){
   }
   if(!item&&action!=='ВЗЯЛ')continue;
   if(action==='ПАКЕТ'){
-   if(owner&&item?.issue===issue&&reported(item))
+   if(owner&&item?.issue===issue&&reported(item)){
+    const changed=event.packageUrl!==item.packageUrl;
+    if(changed&&item.receipt?.state==='full')item.receipt=null;
     jobs[id]={...item,packageUrl:event.packageUrl,packageNote:note,packageComment:c.id};
+   }
    continue;
   }
   if(item&&(action==='ВЗЯЛ'||item.chat!==chat||item.issue!==issue||item.user!==c.user.login&&!owner))continue;
@@ -3295,14 +3298,18 @@ function replayJournal(entries){
  for(const [id,job] of Object.entries(jobs)){
   const r=job.receipt;
   if(!r)continue;
+  if(!jobs[r.teamId]?.team?.tasks.some(task=>task.issue===job.issue)){
+   job.receipt=null;
+   continue;
+  }
   if(r.state==='full'){
-   received.set(id,{issue:job.issue,pr:job.pr,accepted:job.phase==='ПРИНЯТО'});
-   delete jobs[id];
-  }else if(jobs[r.teamId]?.team){
+   received.set(id,{issue:job.issue,pr:job.pr,report:job.report,accepted:job.phase==='ПРИНЯТО'});
+  }else{
    job.ownerAction=r.ownerAction;
    job.actionComment=r.comment;
-  }else job.receipt=null;
+  }
  }
+ for(const id of received.keys())delete jobs[id];
  const ids=Object.keys(jobs).filter(id=>devIndex.has(id)&&!jobs[id].analysis&&jobs[id].status!=='Принято');
  for(const [i,id] of ids.entries())for(const other of ids.slice(i+1)){
   const overlap=sharedWork(id,other).overlap;
@@ -3354,7 +3361,7 @@ function liveAvatar(parent,name){
  icon.style.backgroundPosition=(tile%8)*100/7+'% '+Math.floor(tile/8)*100/3+'%';
 }
 function liveAssignment(id,el){
- const job=liveFeed.jobs[id],num=livePR(id);
+ const job=liveFeed.jobs[id],receipt=liveFeed.received.get(id),num=livePR(id)||receipt?.pr;
  const box=worldText('section','dispatch','',el);
  if(job){
   const heading=worldText('h3','live-assignee','',box);
@@ -3366,6 +3373,9 @@ function liveAssignment(id,el){
   liveIssueLink(box,job);
   if(job.packageUrl)liveLink(box,'Архив результата',job.packageUrl);
   liveLink(box,'Запись в журнале',logUrl+'#issuecomment-'+(job.actionComment||job.packageComment||job.comment));
+ }else if(receipt){
+  worldText('p','',receipt.accepted?'Принято владельцем.':'Результат получен. Приёмка владельцем впереди.',box);
+  liveLink(box,'Сдача в журнале',logUrl+'#issuecomment-'+receipt.report);
  }else if(workOf(id).assigned){
   worldText('p','','Уже передано. Имя чата в журнале не указано.',box);
  }else if(!liveReady()){
@@ -3549,8 +3559,11 @@ function renderTeams(groups){
   worldText('div','team-caption',pending?'Общий результат':'Общий результат · '+owner.chat,end);
   worldText('strong','',result||'Сборка и проверка результатов',end);
   worldText('small','',roster.length?'Передано результатов · '+done+' из '+roster.length:'Задания ещё не добавлены',end);
-  const packages=tasks.filter(task=>byIssue.get(task.issue)?.packageUrl);
-  if(packages.length)copyTextButton(end,'Копировать результаты команды',()=>[
+  const hasHandoff=tasks.some(task=>{
+   const job=byIssue.get(task.issue);
+   return job&&(reported(job)||waitingForOwner(job));
+  });
+  if(hasHandoff)copyTextButton(end,'Копировать результаты команды',()=>[
    liveTitle(id)+' · '+owner.chat,
    teamUrl,
    base?'База '+base:'',
@@ -3560,7 +3573,7 @@ function renderTeams(groups){
     return [
      '#'+task.issue+' · '+task.title+' · '+(job?.chat?job.chat+' · ':'')+(job?.status||'Не взята'),
      gitHome+'/issues/'+task.issue,
-     job?.packageUrl||'Пакет не указан.',
+     job?.packageUrl||(job?.report?'Сдача в журнале · '+logUrl+'#issuecomment-'+job.report:''),
      job?.note||'',
      job?.packageNote||'',
      job?.receipt?job.receipt.chat+' · '+receiptLabels[job.receipt.state]+' · '+job.receipt.note:'',
@@ -3789,6 +3802,7 @@ function startState(id){
  const work=workOf(id);
  if(devWorld.state==='archived')return 'archive';
  if(accepted(id))return 'done';
+ if(liveMode()&&liveFeed.received.has(id))return 'received';
  if(work.assigned||desk[id])return 'assigned';
  if(devIndex.get(id).st==='done')return 'done';
  if(work.result)return 'base';
@@ -3805,7 +3819,7 @@ function initDevWorld(target){
  devTasks=data.nodes.filter(n=>!n.demo&&!n.resource&&n.st!=='fork'&&devFamilies.has(n.fam));
  devIndex=new Map(devTasks.map(n=>[n.id,n]));
  readDesk();
- const rank=['ready','unverified','busy','wait','assigned','base','unknown','done','archive'];
+ const rank=['ready','unverified','busy','wait','assigned','received','base','unknown','done','archive'];
  const blockers=new Set(devPlan.acceptance?pending(devPlan.acceptance):[]);
  devTasks.sort((a,b)=>rank.indexOf(startState(a.id))-rank.indexOf(startState(b.id))
   ||Number(blockers.has(b.id))-Number(blockers.has(a.id)));
@@ -4002,7 +4016,7 @@ function dispatchEditor(id,parent){
 
 // Направления расходятся от общего узла. Стрелки строятся отдельно, по needs.
 const stage=$('#dev-stage'),devLines=$('#dev-lines'),boxes=new Map();
-const tones={unverified:'#a9b7c9',busy:'#ffbb6d',ready:'#61e2bf',wait:'#ffbb6d',assigned:'#ab9aff',base:'#7cb6ff',unknown:'#8ba1be',done:'#66d3aa',archive:'#99aec6'};
+const tones={unverified:'#a9b7c9',busy:'#ffbb6d',ready:'#61e2bf',wait:'#ffbb6d',assigned:'#ab9aff',received:'#7cb6ff',base:'#7cb6ff',unknown:'#8ba1be',done:'#66d3aa',archive:'#99aec6'};
 let view={x:0,y:0,k:1,fit:''},planBounds,planPan,visibleIds=[];
 function placed(cls,x,y,w,hgt,tone){
  const box=worldText('div',cls,'',devBlocks);
@@ -4388,6 +4402,7 @@ function renderDevDetails(n){
  const conditions=section('Условия старта',work.wait||
   (desk[id]?(liveMode()?'Журнал · ':'На этом ПК · ')+desk[id].chat+' · '+desk[id].status:work.assigned?'Уже передано в отдельный чат. Повторно не выдавать.':
    state==='archive'?'Архивный срез. Передача отключена.':
+   state==='received'?'Результат передан на интеграцию.':
    state==='done'?'Работа завершена.':
    state==='base'?'Результат доступен · '+work.result:
    state==='unverified'?'Проверьте доступность журнала.':

@@ -634,7 +634,7 @@ async function checkLive(browser,errors){
   assert.equal(await handoffLink.getAttribute("href"),legacyHandoff);
   await page.keyboard.press("Escape");
   confirm("ПОЛУЧИЛ",363,"","Новый");
-  post(361,"ВЗЯЛ","Папич");
+  post(361,"ВЗЯЛ","Папич","Узел: М4");
   post(361,"ГОТОВО","Папич","Сейчас: Архив");
   confirm("НЕ ПОЛУЧИЛ",361,"\nОт вас: Нужен архив","Третий");
   await refresh();
@@ -659,6 +659,7 @@ async function checkLive(browser,errors){
   assert(remaining.includes(carArchive)&&!remaining.includes(battleArchive));
   assert.doesNotMatch(remaining,/#363|#361|Босс|Папич/);
   assert.equal(await page.locator("#live-job-issue-363").count(),0);
+  assert.match(await row("hz-m4").innerText(),/Результат получен/);
   await page.locator("#live-history-view").click();
   assert.equal(await dialog.locator('a[href$="/issues/363"],a[href$="/issues/361"]').count(),0);
   assert.equal(await dialog.locator('a[href$="/pull/200"]').count()>0,true,"shared PR stays visible");
@@ -674,7 +675,8 @@ async function checkLive(browser,errors){
   assert.match(await dialog.locator(".team-result").innerText(),/5 из 5/);
   assert.doesNotMatch(await dialog.innerText(),/Босс|#36[1-5]|готовит задания/);
   await page.keyboard.press("Escape");
-  post(363,"ГОТОВО","Босс","Сейчас: Обновлённая сборка");
+  post(363,"ГОТОВО","Босс","Сейчас: ZIP в чате. Releases отвечает 401.");
+  const chatReport=entries.at(-1).id;
   post(361,"СНЯЛ","Папич");
   post(361,"ВЗЯЛ","Другой");
   await refresh();
@@ -683,8 +685,29 @@ async function checkLive(browser,errors){
   assert.equal(await receipt(1).getAttribute("data-state"),"pending");
   assert.deepEqual(await phases(),["taken","done"]);
   assert.match(await dialog.locator(".team-progress").innerText(),/Получено полностью · 3 из 5/);
+  await dialog.getByRole("button",{name:"Копировать результаты команды"}).click();
+  const chatOnly=await page.evaluate(()=>window.copiedPrompt);
+  assert.match(chatOnly,/ZIP в чате. Releases отвечает 401/);
+  assert(chatOnly.includes("#issuecomment-"+chatReport));
+
+  await page.keyboard.press("Escape");
+  const updatedCarArchive="https://github.com/rullina/assets/releases/download/hand-off/car-v2.zip";
+  add("АТЛАС issue-365 ПАКЕТ\nИмя исполнителя: Тейт\nПакет: "+updatedCarArchive);
+  await refresh();
+  await page.locator("#live-teams").click();
+  assert.deepEqual(await phases(),["taken","done","accepted"]);
+  assert.equal(await receipt(2).getAttribute("data-state"),"pending");
+  assert.equal(await lanes.nth(2).getByRole("link",{name:"Архив результата"}).getAttribute("href"),updatedCarArchive);
+  assert.match(await dialog.locator(".team-progress").innerText(),/Получено полностью · 2 из 5/);
   await page.setViewportSize({width:390,height:844});
   assert(await dialog.locator(".team-board").evaluate(el=>el.scrollWidth===el.clientWidth));
+  await page.setViewportSize({width:1600,height:940});
+  await page.keyboard.press("Escape");
+  post(360,"СНЯЛ","Третий");
+  await refresh();
+  await page.locator("#live-more").click();
+  assert.equal(await reportSection.locator('a[href$="/issues/362"]').count(),1);
+  assert.equal(await reportSection.locator('a[href$="/issues/364"]').count(),1);
   assert(requests.every(([method])=>method==="GET"));
   assert.deepEqual(errors,[]);
   console.log("Live: automatic refresh, claims, conflicts, PR/CI, acceptance, offline recovery verified.");
