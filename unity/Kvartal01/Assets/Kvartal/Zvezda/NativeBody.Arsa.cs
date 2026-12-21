@@ -5,8 +5,21 @@ namespace Kvartal.I13
 {
     public sealed partial class NativeBody
     {
+        // Only set by the isolated ARSA matrix. Observe the previous solved substep
+        // before entering the next one, after Officer.Apply has completed.
+        internal Action P7ArsaBeforePanel;
+        internal Vector3? P7ArsaTranslationOnly;
+
         void ArsaCar(bool moving,Vector3 angular){
+            P7ArsaBeforePanel?.Invoke();
             if(moving){
+                if(P7ArsaTranslationOnly is Vector3 speed){
+                    // Remove both spin and its contribution at the two box centres.
+                    angular=Vector3.zero;
+                    for(int k=10;k<26;k+=13){
+                        boxes[k]=speed.x;boxes[k+1]=speed.y;boxes[k+2]=speed.z;
+                    }
+                }
                 spins[0]=angular.x;spins[1]=angular.y;spins[2]=angular.z;
                 if(kv_car_moving(w,boxes,spins)<0)throw new Exception("kv_car_moving");
                 movingPanels=true;
