@@ -843,6 +843,17 @@ body[data-view=development] #workspace-nav a[aria-current=page]{background:#2436
 .team-lane .team-top{display:flex;align-items:center;justify-content:space-between;gap:4px;flex-wrap:wrap}
 .team-lane .team-state{border-top:1px solid #34475e;flex:1;padding-top:9px;color:#9fb7cb}
 .team-lane nav{justify-content:start;margin:0}
+.team-receipt{--ink:#b7c9de;--bg:#20344a;padding:9px 10px;border-radius:7px;background:var(--bg);color:var(--ink);font-size:13px}
+.team-flow[data-complete] .team-result{margin-top:42px}
+.team-flow[data-complete] .team-progress{color:#79ead0}
+.team-receipt[data-state="partial"]{--ink:#ffcc82;--bg:#392e23}
+.team-receipt[data-state="missing"]{--ink:#ffa99e;--bg:#412831}
+.team-receipt a{display:block;color:inherit;font-weight:700}
+.team-receipt small{color:#e0e8ef}
+.team-receipt .team-request{color:#ffda9d;border-top:1px solid #ffffff24;padding-top:6px;margin-top:6px}
+.team-head .team-progress{font-weight:650;color:#ddeaf7;border-top:1px solid #ffffff26;padding-top:7px;margin-top:8px}
+.team-state details{margin-top:5px;font-size:13px}
+.team-state summary{color:#aac7df;cursor:pointer}
 .team-lane .team-state small{font-size:13px}
 .team-arrow{position:absolute;left:50%;top:0;transform:translate(-50%,-100%);border:5px solid transparent;border-top:7px solid var(--wire);border-bottom:0}
 @media(max-height:800px){#live-dialog[data-teams]{padding:14px}#live-dialog[data-teams] #live-views{margin:7px 0}#live-dialog[data-teams] #live-list{max-height:calc(95vh - 142px)}.team-board{padding:12px}.team-head,.team-result{padding:9px 14px}.team-lane{gap:6px}}
@@ -3080,7 +3091,7 @@ const handoffGuide=gitHome+'/blob/main/docs/map/UPDATE.md#оркестрация
 const liveEnabled=location.protocol!=='file:'&&(
  (location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/'))||
  new URLSearchParams(location.search).has('live'));
-const liveFeed={checked:{},entries:[],pulls:[],runs:[],jobs:{},issues:[],times:{},errors:{},busy:false,resume:0};
+const liveFeed={checked:{},entries:[],pulls:[],runs:[],jobs:{},received:new Map(),issues:[],times:{},errors:{},busy:false,resume:0};
 const liveMode=()=>liveEnabled&&devWorld?.id==='kvartal01'&&devWorld.repo===liveRepo&&devWorld.state==='active';
 const liveView=$('#live-dock'),liveDialog=$('#live-dialog');
 let liveSection='actions';
@@ -3101,9 +3112,10 @@ function validHandoffUrl(value){
  return /^\/issues\/[1-9]\d*(?:#issuecomment-[1-9]\d*)?$/.test(path)||
   /^\/blob\/[0-9a-f]{40}\/(?:[\w-]+\/)*[\w.-]+\.md$/.test(path);
 }
+const receiptStates={'ПОЛУЧИЛ':'full','ПОЛУЧИЛ ЧАСТЬ':'partial','НЕ ПОЛУЧИЛ':'missing'};
 function journalEvent(body){
  const [header,...lines]=String(body||'').trim().split(/\r?\n/);
- const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ)(?: (.+))?$/.exec(header.trim());
+ const match=/^АТЛАС ([\w-]+|[Мм]\d) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ|ПОЛУЧИЛ ЧАСТЬ|ПОЛУЧИЛ|НЕ ПОЛУЧИЛ)(?: (.+))?$/.exec(header.trim());
  if(!match)return;
  const [,raw,action,legacy]=match;
  const key=searchKey(raw).replace(/^m([0-4])$/,'hz-m$1');
@@ -3119,7 +3131,7 @@ function journalEvent(body){
    tasks.push({issue:number,model:task[2],effort:task[3],title:task[4].trim()});
    continue;
   }
-  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|База|Итог|Преемник|Хендофф):[ \t]*(.*)$/u.exec(line.trim());
+  const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|База|Итог|Преемник|Хендофф|Результат):[ \t]*(.*)$/u.exec(line.trim());
   if(!pair||fields.has(pair[1]))return;
   fields.set(pair[1],pair[2].trim());
  }
@@ -3132,11 +3144,20 @@ function journalEvent(body){
  }
  if(!chat||chat.length>64||/^(имя|имя исполнителя|имя чата|имя агента|name|<.*>)$/iu.test(chat))return;
  const request=fields.get('От вас');
- if(fields.has('От вас')&&(!request||request.length>240||!['ЖДУ','ГОТОВО'].includes(action)))return;
+ if(fields.has('От вас')&&(!request||request.length>240))return;
+ const receipt=receiptStates[action];
+ if(receipt){
+  const target=/^#([1-9]\d{0,8})$/.exec(fields.get('Результат'));
+  if(!target||legacy||tasks.length||!note||note.length>240||fields.size!==(request?4:3))return;
+  if(receipt==='full'?request:!request)return;
+  return {key,issue,action,chat,receipt,target:Number(target[1]),note,ownerAction:request||''};
+ }
+ if(fields.has('Результат')||request&&!['ЖДУ','ГОТОВО'].includes(action))return;
  if(!note&&(action==='ЖДУ'&&!request||action==='ДЕЛАЮ'||action==='БЛОКЕР'&&!legacy))return;
  if((num&&!/^#?[1-9]\d{0,8}$/.test(num))||(action==='PR'&&!num))return;
  const title=fields.get('Задача'),model=fields.get('Модель');
- if(note?.length>240||title?.length>256)return;
+ // В старых сдачах к итогу часто дописаны SHA и ссылки на замеры.
+ if(note?.length>(action==='ГОТОВО'?1024:240)||title?.length>256)return;
  const node=searchKey(fields.get('Узел')||'').replace(/^m([0-4])$/,'hz-m$1');
  const base=fields.get('База'),result=fields.get('Итог'),leader=fields.get('Роль')==='Оркестратор';
  if((fields.has('Роль')||tasks.length||base!=null||result!=null)&&(!leader||!['ВЗЯЛ','ДЕЛАЮ'].includes(action)))return;
@@ -3169,7 +3190,7 @@ function orderedJobs(){
 }
 // Текст комментариев никогда не исполняется. Допускаются только команды от участников проекта.
 function replayJournal(entries){
- const jobs=Object.create(null),issues=[];
+ const jobs=Object.create(null),issues=[],received=new Map();
  for(const c of entries){
   if(!['OWNER','COLLABORATOR','MEMBER'].includes(c.author_association)||c.user?.type!=='User')continue;
   const event=journalEvent(c.body);
@@ -3185,7 +3206,7 @@ function replayJournal(entries){
   }
   const item=jobs[id],owner=c.author_association==='OWNER';
   if(!devIndex.has(id)&&id!=='atlas'&&!byPR&&!issue&&!/^work-[a-z0-9][a-z0-9-]{0,63}$/.test(key))continue;
-  const warn=reason=>issues.push({reason:liveTitle(id)+' · '+chat+' · '+reason,comment:c.id});
+  const warn=reason=>issues.push({id,reason:liveTitle(id)+' · '+chat+' · '+reason,comment:c.id});
   // При передаче меняется только ведущий. Состав команды и ссылки остаются.
   if(item?.handoff&&action==='ВЗЯЛ'&&event.team&&item.issue===issue){
    if(chat===item.chat||item.handoff.to&&item.handoff.to!==chat){
@@ -3207,6 +3228,14 @@ function replayJournal(entries){
    continue;
   }
   if(item?.handoff&&action!=='ДЕЛАЮ'&&action!=='СНЯЛ')continue;
+  // Подтверждение принадлежит потоку и конкретной сдаче. Оба задания сохраняют свои фазы.
+  if(event.receipt){
+   const task=item.team?.tasks.find(t=>t.issue===event.target);
+   const work=Object.values(jobs).find(j=>j.issue===event.target);
+   if(!task||!work?.report||reported(item)||item.user!==c.user.login)continue;
+   work.receipt={teamId:id,state:event.receipt,chat,note,ownerAction,comment:c.id};
+   continue;
+  }
   if(action==='СНЯЛ'){
    if(item.status==='Принято'&&Object.keys(jobs).some(other=>dependsOn(other,id))){
     warn('есть зависимая работа');continue;
@@ -3222,7 +3251,7 @@ function replayJournal(entries){
    warn('не выполнены условия старта');continue;
   }
   if(action==='ВЗЯЛ'&&!item&&devIndex.has(id)&&workOf(id).readOnly){
-   const conflict=Object.keys(jobs).find(k=>jobs[k].status!=='Принято'&&workOf(k).readOnly&&sharedWork(k,id).overlap.length);
+   const conflict=Object.keys(jobs).find(k=>jobs[k].receipt?.state!=='full'&&jobs[k].status!=='Принято'&&workOf(k).readOnly&&sharedWork(k,id).overlap.length);
    if(conflict){warn('пересечение с '+jobs[conflict].chat+' · '+liveTitle(conflict));continue}
   }
   if(action==='ПРИНЯТО'&&(!owner||item.status!==liveStates['ГОТОВО']||analysis||blocked)){
@@ -3230,18 +3259,40 @@ function replayJournal(entries){
   }
   // Ссылка на PR и состояние задачи независимы. Привязка не снимает ожидание.
   const bind=action==='PR';
-  jobs[id]={chat,user:item?.user||c.user.login,status:bind?item.status:liveStates[action],analysis,
+  // Новый результат требует новой сверки. PR и приёмка относятся к той же сдаче.
+  const keepReport=bind||action==='ПРИНЯТО';
+  const report=action==='ГОТОВО'?c.id:keepReport?item.report:null;
+  const receipt=keepReport?item.receipt:null;
+  if(event.team&&item?.team){
+   for(const job of Object.values(jobs)){
+    if(job.receipt?.teamId===id&&(item.team.base!==event.team.base||!event.team.tasks.some(t=>t.issue===job.issue)))
+     job.receipt=null;
+   }
+  }
+  jobs[id]={chat,user:item?.user||c.user.login,report,receipt,status:bind?item.status:liveStates[action],analysis,
    issue,title:item?.title||title,model:item?.model||model,team:event.team||item?.team,handoffUrl:item?.handoffUrl,phase:bind?item.phase:action,
    pr:Number(byPR?.[1])||num||item?.pr||work.livePR,note:bind?item.note:note||'',
    ownerAction:bind?item.ownerAction:ownerAction,actionComment:bind?item.actionComment:ownerAction?c.id:null,
    comment:c.id,time:c.created_at};
+ }
+ // Скрываем только после воспроизведения журнала, чтобы сохранить приёмку и новые сдачи.
+ for(const [id,job] of Object.entries(jobs)){
+  const r=job.receipt;
+  if(!r)continue;
+  if(r.state==='full'){
+   received.set(id,{issue:job.issue,pr:job.pr,accepted:job.phase==='ПРИНЯТО'});
+   delete jobs[id];
+  }else if(jobs[r.teamId]?.team){
+   job.ownerAction=r.ownerAction;
+   job.actionComment=r.comment;
+  }else job.receipt=null;
  }
  const ids=Object.keys(jobs).filter(id=>devIndex.has(id)&&!jobs[id].analysis&&jobs[id].status!=='Принято');
  for(const [i,id] of ids.entries())for(const other of ids.slice(i+1)){
   const overlap=sharedWork(id,other).overlap;
   if(overlap.length)issues.push({reason:liveTitle(id)+' + '+liveTitle(other)+' · '+overlap.join(', '),comment:jobs[other].comment});
  }
- return {jobs,issues};
+ return {jobs,received,issues:issues.filter(w=>!received.has(w.id))};
 }
 function liveCI(p){
  if(!p)return 'Нет данных о PR';
@@ -3326,7 +3377,7 @@ function liveRow(id,el){
  worldText('strong','',liveTitle(id),text);
  if(action){
   worldText('p','live-action-text',job.ownerAction,text);
-  worldText('small','',job.chat,text);
+  worldText('small','',job.receipt?job.chat+' → '+job.receipt.chat+' · #'+job.issue:job.chat,text);
  }else{
   const status=waitingForOwner(job)&&reported(job)?job.status+' · Есть действие от вас':job.status;
   worldText('small','',[job.chat,status,job.note===job.ownerAction?'':job.note].filter(Boolean).join(' · '),text);
@@ -3334,7 +3385,7 @@ function liveRow(id,el){
   if(meta.length)worldText('small','',meta.join('   /   '),text);
  }
  const links=worldText('nav','','',row);
- if(job.team)worldText('button','','Схема',links).onclick=()=>showLiveList('teams',id);
+ if(job.team||job.receipt)worldText('button','','Схема',links).onclick=()=>showLiveList('teams',job.receipt?.teamId||id);
  if(job.handoffUrl)liveLink(links,'Хендофф',job.handoffUrl);
  links.setAttribute('aria-label','Ссылки по задаче «'+liveTitle(id)+'»');
  liveIssueLink(links,job);
@@ -3344,6 +3395,18 @@ function liveRow(id,el){
 }
 // Каждый поток связан с номером Issue. Исполнитель появляется только после ВЗЯЛ.
 const teamIds=()=>orderedJobs().filter(id=>liveFeed.jobs[id].team);
+const receiptLabels={pending:'Получение не подтверждено',missing:'Не получил',partial:'Получил часть'};
+function showReceipt(lane,job){
+ const r=job.receipt;
+ const box=worldText('div','team-receipt','',lane);
+ box.dataset.state=r?.state||'pending';
+ if(r){
+  liveLink(box,r.chat+' · '+receiptLabels[r.state],logUrl+'#issuecomment-'+r.comment);
+  worldText('small','',r.note,box);
+ }else worldText('b','',receiptLabels.pending,box);
+ const request=r?r.ownerAction:job.ownerAction;
+ if(request)worldText('small','team-request','От вас · '+request,box);
+}
 let requestedTeam='';
 function renderTeams(groups){
  const ids=teamIds();
@@ -3351,12 +3414,16 @@ function renderTeams(groups){
  if(!ids.length&&liveReady())worldText('p','','Сейчас в журнале нет оркестраторов.',groups);
  if(ids.includes(requestedTeam))ids.unshift(...ids.splice(ids.indexOf(requestedTeam),1));
  const byIssue=new Map(Object.values(liveFeed.jobs).filter(j=>j.issue).map(j=>[j.issue,j]));
+ const closed=new Set(Array.from(liveFeed.received.values(),j=>j.issue));
  for(const id of ids){
-  const owner=liveFeed.jobs[id],{tasks,base,result}=owner.team;
+  const owner=liveFeed.jobs[id],{tasks:roster,base,result}=owner.team;
+  const tasks=roster.filter(t=>!closed.has(t.issue));
+  const full=roster.length-tasks.length;
   const board=worldText('section','team-board','',groups);
   board.setAttribute('aria-label',liveTitle(id));
   const flow=worldText('div','team-flow','',board);
   flow.classList.toggle('team-large',tasks.length>7);
+  flow.toggleAttribute('data-complete',!!full&&!tasks.length);
   flow.style.setProperty('--count',Math.max(1,tasks.length));
   const counts=worldText('div','team-counts','',flow);
   const head=worldText('div','team-head','',flow);
@@ -3381,12 +3448,14 @@ function renderTeams(groups){
    'Открой схему '+teamUrl+' и материалы передачи '+handoffUrl,
    'Прочитай AGENTS.md и журнал '+logUrl+'. Проверь текущую роль, последние отметки и доступность всех материалов.',
    'Если передача открыта для тебя, отметь ВЗЯЛ с полем «Роль: Оркестратор» под именем от владельца. Сохрани состав, статусы и базу команды.',
-   'Если ссылка или вложение недоступны, укажи, что именно нужно получить.',
+   'Сверь каждую сдачу. В #203 отметь ПОЛУЧИЛ, ПОЛУЧИЛ ЧАСТЬ или НЕ ПОЛУЧИЛ по правилам AGENTS.md. Укажи, чего не хватает и куда передать.',
   ].join('\n'),'team-copy');
   const lanes=worldText('div','team-lanes','',flow);
   const totals=new Map();
-  let done=0;
-  if(!tasks.length)worldText('div','team-lane','Оркестратор готовит задания',lanes);
+  const receipts={pending:0,missing:0,partial:0};
+  let done=full;
+  if(!roster.length)worldText('div','team-lane','Оркестратор готовит задания',lanes);
+  else if(!tasks.length)lanes.remove();
   for(const task of tasks){
    const job=byIssue.get(task.issue);
    const lane=worldText('article','team-lane','',lanes);
@@ -3403,15 +3472,25 @@ function renderTeams(groups){
    worldText('b','team-task',task.title,lane);
    const state=worldText('div','team-state','',lane);
    if(job){
-    if(reported(job))done++;
+    if(reported(job)){
+     done++;
+     receipts[job.receipt?.state||'pending']++;
+    }
     worldText('strong','',phase==='taken'?'Взята':job.status,state);
     const assignee=worldText('small','live-assignee','',state);
     liveAvatar(assignee,job.chat);
     worldText('span','',job.chat,assignee);
-    if(job.ownerAction||job.note)worldText('small','',job.ownerAction||job.note,state);
+    if(reported(job)){
+     if(job.note){
+      const details=worldText('details','','',state);
+      worldText('summary','','Итог исполнителя',details);
+      worldText('small','',job.note,details);
+     }
+     showReceipt(lane,job);
+    }else if(job.ownerAction||job.note)worldText('small','',job.ownerAction||job.note,state);
     const refs=worldText('nav','','',lane);
     if(job.pr)livePRLink(refs,job.pr);
-    liveLink(refs,'Запись',logUrl+'#issuecomment-'+job.comment);
+    liveLink(refs,job.report?'Сдача':'Запись',logUrl+'#issuecomment-'+(job.report||job.comment));
    }else worldText('strong','',liveReady()?'Не взята':'Нет свежих данных',state);
    const controls=worldText('div','team-controls','',lane);
    const prompt=liveLink(controls,'Открыть промпт',url);
@@ -3422,23 +3501,30 @@ function renderTeams(groups){
     'Возьми задачу #'+task.issue+' «'+task.title+'» в rullina/kvartal01.',
     'Открой полный промпт и материалы '+url,
     'Сверь статус в Атласе Live '+teamUrl+'. Прочитай правила из задачи. Перед началом проверь доступность вложений и отметь ВЗЯЛ в #203, если задача свободна.',
-    'В конце передай владельцу краткий итог, ссылки и статус проверок, чтобы он вернул результат в исходный чат оркестратора.',
+    'В конце передай владельцу краткий итог, ссылки, статус проверок и все файлы для возврата в исходный чат оркестратора. После полного получения оркестратор закроет карточку.',
    ].join('\n'),'team-copy');
   }
   const names={free:'Не взяты',taken:'Взяты',transfer:'Передача роли',busy:'В работе',wait:'Ждут ответа',stop:'Блокеры',done:'Переданы',accepted:'Приняты',stale:'Без данных'};
   if(tasks.length){
-   worldText('strong','','Всего задач · '+tasks.length,counts);
+   worldText('strong','',(full?'Осталось задач':'Всего задач')+' · '+tasks.length,counts);
    for(const [phase,label] of Object.entries(names)){
     const n=totals.get(phase)||0;
     if(n||liveReady()&&['free','busy','done'].includes(phase))
      worldText('span','',label+' · '+n,counts).dataset.phase=phase;
    }
   }
+  if(done){
+   const summary=['Получено полностью · '+full+' из '+roster.length];
+   for(const [key,label] of [['partial','Частично'],['missing','Не получено'],['pending','Без подтверждения']]){
+    if(receipts[key])summary.push(label+' · '+receipts[key]);
+   }
+   worldText('small','team-progress',summary.join('   /   '),head);
+  }
   const end=worldText('div','team-result','',flow);
   worldText('span','team-arrow','',end).setAttribute('aria-hidden','true');
   worldText('div','team-caption',pending?'Общий результат':'Общий результат · '+owner.chat,end);
   worldText('strong','',result||'Сборка и проверка результатов',end);
-  worldText('small','',tasks.length?'Передано результатов · '+done+' из '+tasks.length:'Задания ещё не добавлены',end);
+  worldText('small','',roster.length?'Передано результатов · '+done+' из '+roster.length:'Задания ещё не добавлены',end);
  }
 }
 function renderLiveList(){
@@ -3478,7 +3564,9 @@ function renderLiveList(){
  for(const id of ids.filter(id=>reported(liveFeed.jobs[id])))liveRow(id,reports);
  if(reports.children.length===1)worldText('p','','Переданных результатов пока нет.',reports);
 
- const prs=liveFeed.pulls.filter(p=>p.state==='open');
+ const hiddenPR=new Set(Array.from(liveFeed.received.values(),j=>j.pr));
+ for(const job of Object.values(liveFeed.jobs))hiddenPR.delete(job.pr);
+ const prs=liveFeed.pulls.filter(p=>p.state==='open'&&!hiddenPR.has(p.number));
  const changes=worldText('section','','',groups);
  worldText('h3','','Открытые PR · '+prs.length,changes);
  for(const p of prs){
@@ -3762,7 +3850,7 @@ function readDesk(){
  }catch{notice('Не удалось прочитать назначения. Для переноса используйте JSON.')}
 }
 const snapshotDesk=()=>JSON.stringify({key:deskKey(),jobs:desk},null,2);
-const accepted=id=>desk[id]?.status==='Принято';
+const accepted=id=>desk[id]?.status==='Принято'||!!(liveMode()&&liveFeed.received.get(id)?.accepted);
 const busy=chat=>Object.keys(desk).find(id=>desk[id].chat===chat&&!accepted(id));
 const shortName=id=>devIndex.get(id).t.split(' · ')[0];
 function renderChats(){

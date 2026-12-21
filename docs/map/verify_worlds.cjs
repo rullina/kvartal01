@@ -32,7 +32,7 @@ function data(title,repo,archived){
  };
 }
 function setupFixture(){
- for(const name of [mapName,"design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
+ for(const name of [mapName,"live-mascots.json","live-mascots.webp","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
   fs.copyFileSync(path.join(__dirname,name),path.join(fixture,name));
  }
  fs.mkdirSync(path.join(fixture,"worlds"));
