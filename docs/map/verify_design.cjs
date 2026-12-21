@@ -330,16 +330,19 @@ async function checkLive(browser,errors){
   add("АТЛАС atlas ВЗЯЛ Astra #197");
   add("АТЛАС pr-200 ВЗЯЛ GPT-Тест");
   await page.goto(root);
-  await page.locator("#live-job-atlas").waitFor();
+  await page.locator("#live-job-atlas").waitFor({state:"attached"});
   assert.match(await page.locator("#live-time").innerText(),/^Снимок · /);
   assert.equal(await page.locator("#atlas-life-brand").innerText(),"Atlas Life");
   assert.equal(requests.length,0);
   await page.locator("#atlas-switch").click();
   await page.waitForURL(direct);
-  await page.locator("#live-job-atlas").waitFor();
+  await page.locator("#live-job-atlas").waitFor({state:"attached"});
   assert.match(await page.locator("#live-time").innerText(),/^Журнал · /);
   assert.equal(await page.locator("#atlas-life-brand").isVisible(),false);
   assert.equal(await page.locator("#atlas-switch").getAttribute("href"),root);
+  assert.equal(await page.locator("#brief").isVisible(),true);
+  await page.getByRole("link",{name:"Полная карта"}).click();
+  await page.locator("#dev-stage").waitFor();
   assert.equal(await page.locator("#dev-dock").isVisible(),false);
   assert.match(await dock.innerText(),/Astra.*GPT-Тест|GPT-Тест.*Astra/s);
   assert.match(await page.locator("#live-job-pr-200").innerText(),/CI ✓/);
@@ -348,7 +351,7 @@ async function checkLive(browser,errors){
   assert.equal(await dialog.locator(".live-row").count(),0);
   await page.keyboard.press("Escape");
   assert.match(await row("hz-m2").innerText(),/Можно начать/);
-  assert.match(await row("i13-capture").innerText(),/Ждёт согласования/);
+  assert.match(await row("i13-capture").innerText(),/Команда I-13/);
   await row("hz-m2").click();
   await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw Error()}}}));
   await detail.locator(".dev-copy").click();
@@ -360,14 +363,14 @@ async function checkLive(browser,errors){
   add("АТЛАС М1 ВЗЯЛ GPT-Занято");
   add("АТЛАС М4 ВЗЯЛ GPT-Рано");
   add("АТЛАС М3 ВЗЯЛ Claude-Удар");
-  add("АТЛАС pr-228 ВЗЯЛ Gemini-Ввод");
+  add("АТЛАС pr-230 ВЗЯЛ Gemini-Сборка");
   await page.clock.fastForward(111000);
   await page.locator("#live-job-hz-m2").waitFor();
   assert.equal(await camera(),before);
   assert.match(await detail.innerText(),/GPT-Физика/);
   assert.equal(await detail.locator(".dev-copy").count(),0);
   assert.match(await row("hz-m1").innerText(),/Пересечение/);
-  assert.match(await row("i13-input").innerText(),/Gemini-Ввод/);
+  assert.match(await row("i13-matrices").innerText(),/Gemini-Сборка/);
   await page.locator("#dev-close").click();
   await page.locator("#live-more").click();
   assert.match(await dialog.innerText(),/Claude-Дубль · уже занято/);
@@ -880,6 +883,13 @@ async function checkLive(browser,errors){
   await page.clock.fastForward(71000);
   await page.waitForFunction(()=>!document.querySelector("#live-refresh").disabled);
   assert.match(await page.locator("#live-job-work-test").innerText(),/Следующий/);
+  add("АТЛАС work-i13-zvezda ВЗЯЛ\nИмя исполнителя: Новый ведущий\nЗадача: I-13\nСейчас: Проверяю комплект");
+  entries.at(-1).id=90000000001;
+  add("АТЛАС work-i13-zvezda БЛОКЕР\nИмя исполнителя: Новый ведущий\nСейчас: Не хватает кадров");
+  entries.at(-1).id=90000000002;
+  await page.goto(direct+"#development");
+  await page.locator("#brief-tasks").getByText("Не хватает кадров").waitFor();
+  assert.match(await page.locator(".brief-task").first().innerText(),/Блокер.*Новый ведущий/s);
   assert(requests.every(([method])=>method==="GET"));
   assert.deepEqual(errors,[]);
   console.log("Live: automatic refresh, claims, conflicts, PR/CI, acceptance, offline recovery verified.");
@@ -904,6 +914,18 @@ async function checkDevelopment(browser,errors){
   await nav.getByRole("link",{name:"План разработки"}).click();
   await dev.waitFor();
   assert.equal(await page.locator("#atlas-view").isVisible(),false);
+  const overview=dev.locator("#brief");
+  await overview.waitFor();
+  assert.match(await overview.innerText(),/ARSA Standalone.*Open Delirium\+\+.*Работа команды.*Ваше решение/s);
+  assert.equal(await list.isVisible(),false);
+  assert.equal(await page.getByRole("button",{name:"В пару"}).count(),0);
+  await shot("atlas-choice");
+  await dev.locator("#brief-toggle").click();
+  await overview.getByText("Двор, школа и М4").waitFor();
+  await dev.locator("#brief-toggle").click();
+  await overview.getByText("Ваше решение").waitFor();
+  await dev.getByRole("link",{name:"Полная карта"}).click();
+  await dev.locator("#dev-stage").waitFor();
   const all=await page.evaluate(()=>{
    const data=JSON.parse(document.querySelector("#map-data").textContent);
    return data.nodes.filter(n=>!n.resource&&!n.demo&&n.st!=="fork"&&!data.families.find(f=>f.id===n.fam).demo).length;
@@ -921,7 +943,7 @@ async function checkDevelopment(browser,errors){
   const dimensions=[...desktop,[3840,2160]];
   for(const [width,height] of dimensions){
    await page.setViewportSize({width,height});
-   if(width===3840)await page.goto(local("kvartal01-map.html"));
+   if(width===3840)await page.goto(local("kvartal01-map.html")+"#development?map=1");
    await dev.waitFor();await nextFrame(page);
    await search.fill("М3");
    assert(await dev.locator("#dev-reset").evaluate(el=>el.getBoundingClientRect().right<=innerWidth),
@@ -978,7 +1000,9 @@ async function checkDevelopment(browser,errors){
   assert.equal(await transform(),moved,"Back restores custom zoom and position");
   await nav.getByRole("link",{name:"Атлас",exact:true}).click();
   await nav.getByRole("link",{name:"План разработки"}).click();
-  await dev.waitFor();
+  await overview.waitFor();
+  await dev.getByRole("link",{name:"Полная карта"}).click();
+  await dev.locator("#dev-stage").waitFor();
   await nextFrame(page);
   assert.equal(await transform(),moved,"switching back to the plan preserves its camera");
   await dev.locator("#dev-current").click();
