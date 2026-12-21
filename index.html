@@ -3166,6 +3166,7 @@ function journalEvent(body){
    tasks.push({issue:number,model:task[2],effort:task[3],title:task[4].trim()});
    continue;
   }
+  // Поле «Преемник» читается ради совместимости со старыми отметками и не влияет на передачу.
   const pair=/^(Имя исполнителя|Задача|Узел|Модель|Сейчас|От вас|PR|Роль|Режим|База|Итог|Передача|Преемник|Хендофф|Пакет|Результат):[ \t]*(.*)$/u.exec(line.trim());
   if(!pair||fields.has(pair[1]))return;
   fields.set(pair[1],pair[2].trim());
@@ -3195,9 +3196,10 @@ function journalEvent(body){
  const node=searchKey(fields.get('Узел')||'').replace(/^m([0-4])$/,'hz-m$1');
  const base=fields.get('База'),result=fields.get('Итог');
  const role=fields.get('Роль'),mode=fields.get('Режим'),closeTeam=mode==='Обычный';
- if(role!=null&&(role!=='Оркестратор'||mode!=null))return;
+ if(role!=null&&(role!=='Оркестратор'||closeTeam))return;
  if(mode!=null&&mode!=='Просолка'&&!(closeTeam&&action==='ДЕЛАЮ'))return;
- const section=role?'teams':mode==='Просолка'?'prosolka':null;
+ // Ведущий после передачи может указать прежнюю роль вместе с новым режимом.
+ const section=mode==='Просолка'?'prosolka':role?'teams':null;
  if(section&&!['ВЗЯЛ','ДЕЛАЮ'].includes(action))return;
  if((tasks.length||base!=null||result!=null)&&!section)return;
  if(section==='prosolka'&&tasks.some(t=>t.model!=='Sol'))return;
@@ -3205,7 +3207,6 @@ function journalEvent(body){
  const packageUrl=fields.get('Пакет');
  if(action==='ПАКЕТ'&&(!issue||!packageUrl))return;
  if(packageUrl!=null&&(!['ГОТОВО','ПАКЕТ'].includes(action)||!validPackageUrl(packageUrl)))return;
- const successor=fields.get('Преемник');
  const transfer=fields.get('Передача');
  if(transfer!=null&&(action!=='ПЕРЕДАЮ'||!['Задача','Команда'].includes(transfer)))return;
  let handoffUrl=fields.get('Хендофф');
@@ -3218,10 +3219,10 @@ function journalEvent(body){
    note=note.slice(0,previous.index).trim();
   }
  }
- if(action==='ПЕРЕДАЮ'&&(!note||legacy)||successor!=null&&(action!=='ПЕРЕДАЮ'||!successor||successor.length>64||successor===chat))return;
+ if(action==='ПЕРЕДАЮ'&&(!note||legacy))return;
  const team=section?{section,tasks,base,result}:null;
  const ownerAction=request||(action==='ЖДУ'?note:'');
- return {key,issue,node,chat,action,note,title,ownerAction,team,closeTeam,transfer,successor,handoffUrl,packageUrl,model:['Sol','Astra'].includes(model)?model:null,
+ return {key,issue,node,chat,action,note,title,ownerAction,team,closeTeam,transfer,handoffUrl,packageUrl,model:['Sol','Astra'].includes(model)?model:null,
   num:num?Number(num.replace(/^#/,'')):null};
 }
 const waitingForOwner=job=>!!job.ownerAction;
@@ -3245,10 +3246,19 @@ function replayJournal(entries){
  for(const c of entries){
   if(!['OWNER','COLLABORATOR','MEMBER'].includes(c.author_association)||c.user?.type!=='User')continue;
   const event=journalEvent(c.body);
-  if(!event)continue;
-  const {key,issue,node,action,chat,num,note,title,model,ownerAction}=event;
+  if(!event){
+   const claim=/^АТЛАС (work-[a-z0-9-]+|issue-\d+) ВЗЯЛ\s*$/u.exec(String(c.body||'').trim().split(/\r?\n/)[0]);
+   if(claim)issues.push({id:claim[1],reason:claim[1]+' · проверьте поля заявки ВЗЯЛ',comment:c.id});
+   continue;
+  }
+  const {key,issue,action,chat,num,note,title,model,ownerAction}=event;
   const route=issue&&Object.keys(jobs).find(k=>jobs[k].issue===issue);
-  if(node&&(!issue||(!devIndex.has(node)&&node!=='atlas')||route&&node!==route))continue;
+  // I-13 и другие номера идей обозначают тему. У одной идеи бывает несколько Issue.
+  const idea=/^i-\d+$/.test(event.node)&&!devIndex.has(event.node);
+  const node=idea&&(issue||key.startsWith('work-'))?'':event.node;
+  if(node&&(!issue||(!devIndex.has(node)&&node!=='atlas')||route&&node!==route)){
+   issues.push({id:key,reason:key+' · проверьте привязку к узлу',comment:c.id});continue;
+  }
   let id=route||node||key;
   const byPR=/^pr-([1-9]\d{0,8})$/.exec(id);
   if(byPR){
@@ -3259,11 +3269,15 @@ function replayJournal(entries){
   if(!devIndex.has(id)&&id!=='atlas'&&!byPR&&!issue&&!/^work-[a-z0-9][a-z0-9-]{0,63}$/.test(key))continue;
   const warn=reason=>issues.push({id,reason:liveTitle(id)+' · '+chat+' · '+reason,comment:c.id});
   if(item?.handoff&&action==='ВЗЯЛ'&&item.issue===issue){
-   if(chat===item.chat||item.handoff.to&&item.handoff.to!==chat||
+   if(chat===item.chat||
       item.handoff.section&&event.team?.section!==item.handoff.section){
     warn(item.handoff.section?'ожидается другой координатор':'ожидается другой исполнитель');continue;
    }
+   // Состав открытой команды наследуем. Для переданной задачи можно сразу открыть новую схему.
+   const startTeam=!item.handoff.section&&event.team&&
+    (event.team.section==='prosolka'||event.team.tasks.length);
    jobs[id]={...item,chat,user:c.user.login,handoff:null,phase:action,status:liveStates[action],
+    title:title||item.title,team:startTeam?event.team:item.team,
     note:note||'',model:model||item.model,comment:c.id,time:c.created_at};
    continue;
   }
@@ -3288,7 +3302,7 @@ function replayJournal(entries){
     Object.values(jobs).some(j=>j.issue===task.issue&&j.receipt?.teamId===id&&j.receipt.state==='full'));
    const handoffSection=team&&event.transfer!=='Задача'&&(event.transfer==='Команда'||!complete)?team.section:null;
    jobs[id]={...item,team:team&&!handoffSection?closeLiveTeam(id,team,jobs):item.team,
-    handoff:{to:event.successor,section:handoffSection},handoffUrl:event.handoffUrl||item.handoffUrl,phase:action,status:liveStates[action],
+    handoff:{section:handoffSection},handoffUrl:event.handoffUrl||item.handoffUrl,phase:action,status:liveStates[action],
     ownerAction:'',actionComment:null,note,comment:c.id,time:c.created_at};
    continue;
   }
@@ -3442,7 +3456,7 @@ function liveAssignment(id,el){
   worldText('p','','Сначала поручите выяснить условия старта без правок.',box);
   copyBrief(id,box,'Копировать запрос на разбор');
  }else if(startState(id)==='ready'){
-  worldText('p','','Передайте агенту имя и ссылку на задачу GitHub. Он сам обновит статус по AGENTS.md.',box);
+  worldText('p','','Передайте ссылку на задачу GitHub. Имя сообщите агенту отдельным сообщением в его чате.',box);
  }else if(startState(id)==='busy'){
   worldText('p','','Общая область занята · '+desk[conflictFor(id)].chat,box);
   taskLink(conflictFor(id),box);
@@ -3451,7 +3465,7 @@ function liveAssignment(id,el){
 }
 function livePrompt(id){
  const code=id.replace(/^hz-m(\d)$/,'М$1');
- return 'Узел Атласа — '+code+'. Следуй AGENTS.md. В журнале '+logUrl+' укажи имя исполнителя, которое дал владелец. Если имя не указано, спроси до старта.';
+ return 'Узел Атласа — '+code+'. Следуй AGENTS.md. В журнале '+logUrl+' укажи имя исполнителя, которое дал владелец. Если владелец не назвал имя в текущем чате, открой интерактивное окно ввода по AGENTS.md до старта.';
 }
 function atlasMessage(code,id,fields){
  return ['АТЛАС/'+code+' '+id,...fields.filter(Boolean),'Правила: '+messageGuide].join('\n');
@@ -3459,7 +3473,7 @@ function atlasMessage(code,id,fields){
 function handoffMessage(id,job,schemeUrl){
  const mode=activeTeam(job)?.section;
  return atlasMessage('ПЕРЕДАЧА',job.issue?'issue-'+job.issue:id,[
-  'Имя: '+(job.handoff?.to||'<имя от владельца>'),
+  job.handoff?'Прошлый исполнитель: '+job.chat:'',
   'Режим: '+(teamModes[mode]?.title||'Задача'),
   mode==='teams'?'Модель: Astra · High':'',
   schemeUrl?'Схема: '+schemeUrl:'',
@@ -3488,7 +3502,6 @@ function liveRow(id,el){
  if(activeTeam(liveFeed.jobs[teamId]))worldText('button','','Схема',links).onclick=()=>showLiveList('teams',teamId);
  if(job.handoffUrl)liveLink(links,'Хендофф',job.handoffUrl);
  if(job.handoff&&!job.handoff.section){
-  if(job.handoff.to)worldText('small','','Преемник · '+job.handoff.to,text);
   copyTextButton(links,'Копировать передачу',()=>handoffMessage(id,job),'team-copy');
  }
  if(job.packageUrl)liveLink(links,'Архив результата',job.packageUrl);
@@ -3545,7 +3558,7 @@ function renderTeams(groups){
   head.toggleAttribute('data-handoff',!!pending);
   const coordinator=worldText('div','team-caption live-assignee','',head);
   liveAvatar(coordinator,owner.chat);
-  worldText('span','',lead+' · '+owner.chat+(pending?' → '+(pending.to||'ожидает принятия'):''),coordinator);
+  worldText('span','',lead+' · '+owner.chat+(pending?' → ожидает принятия':''),coordinator);
   worldText('span','team-mode',title,coordinator);
   worldText('strong','',liveTitle(id),head);
   worldText('small','',[owner.status,owner.ownerAction||owner.note].filter(Boolean).join(' · '),head);
@@ -3608,7 +3621,6 @@ function renderTeams(groups){
    prompt.className='team-prompt';
    prompt.setAttribute('aria-label','Открыть промпт #'+task.issue+' · '+task.title);
    copyTextButton(controls,'Копировать задачу',()=>atlasMessage('ЗАДАЧА','issue-'+task.issue,[
-    'Имя: <имя от владельца>',
     'Модель: '+task.model+' · '+task.effort,
     'Задача: '+url,
     'Схема: '+teamUrl,
@@ -3819,9 +3831,20 @@ async function liveData(key){
  }
  return list;
 }
-async function readAtlasSnapshot(){
+async function readAtlasSnapshot(force){
+ const options={credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',signal:AbortSignal.timeout(15000)};
+ // CDN может ещё несколько минут отдавать снимок до передачи. Только по кнопке читаем ветку через API.
+ if(force){
+  try{
+   const url='https://api.github.com/repos/'+liveRepo+'/contents/snapshot.json?ref=atlas-live-data';
+   const direct=await fetch(url,{...options,headers:{Accept:'application/vnd.github.raw+json'}});
+   return await parseAtlasSnapshot(direct);
+  }catch{ /* При недоступности API остаётся обычный снимок. */ }
+ }
  const url='https://raw.githubusercontent.com/'+liveRepo+'/atlas-live-data/snapshot.json';
- const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',signal:AbortSignal.timeout(15000)});
+ return parseAtlasSnapshot(await fetch(url,{...options,signal:AbortSignal.timeout(15000)}));
+}
+async function parseAtlasSnapshot(res){
  if(!res.ok)throw Error('Снимок '+res.status);
  const snapshot=await res.json();
  const stamp=Date.parse(snapshot.updatedAt);
@@ -3850,8 +3873,9 @@ async function refreshLive(force=false){
   if(atlasSnapshot){
    for(const key of due)liveFeed.checked[key]=Date.now();
    try{
-    const {snapshot,stamp}=await readAtlasSnapshot();
+    const {snapshot,stamp}=await readAtlasSnapshot(force);
     if(world!==devWorld)return;
+    if(stamp<liveFeed.times.entries)return;
     for(const key of due)changed=setLiveData(key,snapshot[key],stamp)||changed;
    }catch(e){
     changed=true;
