@@ -3088,6 +3088,8 @@ const liveRepo='rullina/kvartal01',journal=203;
 const gitHome='https://github.com/'+liveRepo,logUrl=gitHome+'/issues/'+journal;
 const liveAtlas='https://rullina.github.io/kvartal01/';
 const handoffGuide=gitHome+'/blob/main/docs/map/UPDATE.md#оркестрация-и-смена-координатора';
+const coordinatorGuide=gitHome+'/blob/main/docs/map/UPDATE.md#границы-работы-оркестратора';
+const deliveryGuide=gitHome+'/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем';
 const liveEnabled=location.protocol!=='file:'&&(
  (location.hostname==='rullina.github.io'&&location.pathname.startsWith('/kvartal01/'))||
  new URLSearchParams(location.search).has('live'));
@@ -3463,6 +3465,7 @@ function renderTeams(groups){
    'Прими оркестрацию задачи '+id+' в rullina/kvartal01.',
    'Открой схему '+teamUrl+' и материалы передачи '+handoffUrl,
    'Прочитай AGENTS.md и журнал '+logUrl+'. Проверь текущую роль, последние отметки и доступность всех материалов.',
+   'Сверяй доказательства и отвечай за общую интеграцию. Локальные правки с ясной проверкой возвращай исполнителям. Границы роли '+coordinatorGuide,
    'Если передача открыта для тебя, отметь ВЗЯЛ с полем «Роль: Оркестратор» под именем от владельца. Сохрани состав, статусы и базу команды.',
    'Сверь каждую сдачу. В #203 отметь ПОЛУЧИЛ, ПОЛУЧИЛ ЧАСТЬ или НЕ ПОЛУЧИЛ по правилам AGENTS.md. Укажи, чего не хватает и куда передать.',
   ].join('\n'),'team-copy');
@@ -3519,9 +3522,9 @@ function renderTeams(groups){
     'Ты — <имя от владельца>. Рекомендуемая модель — '+task.model+' · '+task.effort+'.',
     'Возьми задачу #'+task.issue+' «'+task.title+'» в rullina/kvartal01.',
     'Открой полный промпт и материалы '+url,
-    'Сверь статус в Атласе Live '+teamUrl+'. Прочитай правила из задачи. Перед началом проверь доступность вложений и отметь ВЗЯЛ в #203, если задача свободна.',
-    'Перед сдачей опубликуй архив на GitHub по правилам передачи '+handoffGuide,
-    'В #203 оставь ГОТОВО с полем «Пакет» и ссылкой на архив. Включи исходные замеры, BOARD-UPDATE.md, команды, статус проверок и SHA коммита, если он есть. Архив оркестратор откроет с карточки команды.',
+    'Сверь статус в Атласе Live '+teamUrl+'. Прочитай правила из задачи. Сверь исходный SHA и доступ к нужным материалам. Отметь ВЗЯЛ в #203, если задача свободна.',
+    'Сначала загрузи ZIP и SHA-256 в GitHub Releases rullina/assets. Скачай и проверь архив. При сбое сразу передай ZIP в чате с SHA-256 и причиной. Удалённый браузер пропусти. '+deliveryGuide,
+    'После передачи оставь ГОТОВО в #203. Для архива в Releases добавь поле «Пакет» со ссылкой. Для ZIP в чате укажи имя файла и причину в поле «Сейчас». Включи в архив замеры, BOARD-UPDATE.md, команды, статус проверок и SHA коммита, если он есть.',
     'После проверки комплекта оркестратор отметит получение. При полном получении карточка исчезнет, и ты свободен.',
    ].join('\n'),'team-copy');
   }
@@ -3551,6 +3554,7 @@ function renderTeams(groups){
    liveTitle(id)+' · '+owner.chat,
    teamUrl,
    base?'База '+base:'',
+   'Начни с кратких отчётов и SHA. Открывай сырые замеры для конкретного вопроса. Границы роли '+coordinatorGuide,
    ...tasks.flatMap(task=>{
     const job=byIssue.get(task.issue);
     return [
