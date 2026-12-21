@@ -524,6 +524,7 @@ async function checkLive(browser,errors){
   await lanes.first().getByRole("button",{name:"Копировать промпт",exact:true}).click();
   const copiedTask=await page.evaluate(()=>window.copiedPrompt);
   assert.match(copiedTask,/Astra · Ultra[\s\S]*github\.com\/rullina\/kvartal01\/issues\/361[\s\S]*GitHub Releases rullina\/assets[\s\S]*«Пакет»/);
+  assert.match(copiedTask,/При сбое сразу передай ZIP в чате[\s\S]*Удалённый браузер пропусти/);
   assert(copiedTask.includes("#сдача-результата-исполнителем"));
   await dialog.screenshot({path:path.join(out,"atlas-team.png")});
   await page.keyboard.press("Escape");
