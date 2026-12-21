@@ -224,7 +224,7 @@ async function checkAtlasInput(page){
 async function checkMotion(page){
  for(const motion of ["no-preference","reduce"]){
   await page.emulateMedia({reducedMotion:motion});
-  await page.goto(local("kvartal01-map.html")+"?nointro&motion="+motion+"#atlas");
+  await page.goto(local("kvartal01-map.html")+"?nointro&motion="+motion+"#atlas?archive=1");
   await page.waitForSelector('body[data-ready="1"]');
   for(const k of [.30,.46,.88,1.65]){
    await aim(page,{x:470,y:-270,k});
@@ -334,14 +334,15 @@ async function checkLive(browser,errors){
   assert.match(await page.locator("#live-time").innerText(),/^Снимок · /);
   assert.equal(await page.locator("#atlas-life-brand").innerText(),"Atlas Life");
   assert.equal(requests.length,0);
+  await page.locator("#brief-team").click();
   await page.locator("#atlas-switch").click();
-  await page.waitForURL(direct);
+  await page.waitForURL(direct+"#development?teamwork=1");
   await page.locator("#live-job-atlas").waitFor({state:"attached"});
   assert.match(await page.locator("#live-time").innerText(),/^Журнал · /);
   assert.equal(await page.locator("#atlas-life-brand").isVisible(),false);
-  assert.equal(await page.locator("#atlas-switch").getAttribute("href"),root);
+  assert.equal(await page.locator("#atlas-switch").getAttribute("href"),root+"#development?teamwork=1");
   assert.equal(await page.locator("#brief").isVisible(),true);
-  await page.getByRole("link",{name:"Полная карта"}).click();
+  await page.getByRole("link",{name:"Инструменты команды"}).click();
   await page.locator("#dev-stage").waitFor();
   assert.equal(await page.locator("#dev-dock").isVisible(),false);
   assert.match(await dock.innerText(),/Astra.*GPT-Тест|GPT-Тест.*Astra/s);
@@ -887,7 +888,7 @@ async function checkLive(browser,errors){
   entries.at(-1).id=90000000001;
   add("АТЛАС work-i13-zvezda БЛОКЕР\nИмя исполнителя: Новый ведущий\nСейчас: Не хватает кадров");
   entries.at(-1).id=90000000002;
-  await page.goto(direct+"#development");
+  await page.goto(direct+"#development?teamwork=1");
   await page.locator("#brief-tasks").getByText("Не хватает кадров").waitFor();
   assert.match(await page.locator(".brief-task").first().innerText(),/Блокер.*Новый ведущий/s);
   assert(requests.every(([method])=>method==="GET"));
@@ -901,7 +902,7 @@ async function checkDevelopment(browser,errors){
  page.on("pageerror",error=>errors.push(String(error)));
  try{
   const nav=page.locator("#workspace-nav");
-  await page.goto(local("kvartal01-map.html")+"?nointro#atlas");
+  await page.goto(local("kvartal01-map.html")+"?nointro#atlas?archive=1");
   await page.waitForSelector('body[data-ready="1"]');
   const dev=page.locator("#development-view"),list=dev.locator("#dev-blocks"),detail=dev.locator("#dev-details");
   const task=id=>list.locator('.dev-block[data-node-id="'+id+'"]');
@@ -916,15 +917,34 @@ async function checkDevelopment(browser,errors){
   assert.equal(await page.locator("#atlas-view").isVisible(),false);
   const overview=dev.locator("#brief");
   await overview.waitFor();
-  assert.match(await overview.innerText(),/ARSA Standalone.*Open Delirium\+\+.*Работа команды.*Ваше решение/s);
+  assert.match(await overview.innerText(),/ARSA Standalone.*Open Delirium\+\+.*Выстрел.*Поединок.*Наезд.*Что нужно для выбора/s);
   assert.equal(await list.isVisible(),false);
   assert.equal(await page.getByRole("button",{name:"В пару"}).count(),0);
+  assert.doesNotMatch(await overview.innerText(),/I-13|Wine|Матрицы|CSV/);
   await shot("atlas-choice");
+  for(const scene of await overview.locator(".trial").all()){
+   const image=await scene.locator(".trial-image").boundingBox();
+   const label=await scene.locator(".trial-label").boundingBox();
+   assert(image.x+image.width<=label.x+1,"trial text next to its picture");
+  }
+  const stories=overview.locator(".story-node");
+  assert.equal(await stories.count(),12);
+  for(const story of await stories.all()){
+   await story.click();
+   const modal=page.locator("#story-dialog");
+   await modal.waitFor();
+   assert.equal(await modal.locator("h2").innerText(),await story.getAttribute("aria-label"));
+   await modal.locator("summary").click();
+   assert(await modal.locator("a").count()>0);
+   await page.keyboard.press("Escape");
+   await checkFocus(story);
+  }
   await dev.locator("#brief-toggle").click();
-  await overview.getByText("Двор, школа и М4").waitFor();
+  await overview.getByText("Двор, школа и «Нива»").waitFor();
   await dev.locator("#brief-toggle").click();
-  await overview.getByText("Ваше решение").waitFor();
-  await dev.getByRole("link",{name:"Полная карта"}).click();
+  await overview.getByText("Что нужно для выбора").waitFor();
+  await dev.locator("#brief-team").click();
+  await dev.getByRole("link",{name:"Инструменты команды"}).click();
   await dev.locator("#dev-stage").waitFor();
   const all=await page.evaluate(()=>{
    const data=JSON.parse(document.querySelector("#map-data").textContent);
@@ -943,7 +963,7 @@ async function checkDevelopment(browser,errors){
   const dimensions=[...desktop,[3840,2160]];
   for(const [width,height] of dimensions){
    await page.setViewportSize({width,height});
-   if(width===3840)await page.goto(local("kvartal01-map.html")+"#development?map=1");
+   if(width===3840)await page.goto(local("kvartal01-map.html")+"#development?tools=1");
    await dev.waitFor();await nextFrame(page);
    await search.fill("М3");
    assert(await dev.locator("#dev-reset").evaluate(el=>el.getBoundingClientRect().right<=innerWidth),
@@ -1001,7 +1021,8 @@ async function checkDevelopment(browser,errors){
   await nav.getByRole("link",{name:"Атлас",exact:true}).click();
   await nav.getByRole("link",{name:"План разработки"}).click();
   await overview.waitFor();
-  await dev.getByRole("link",{name:"Полная карта"}).click();
+  await dev.locator("#brief-team").click();
+  await dev.getByRole("link",{name:"Инструменты команды"}).click();
   await dev.locator("#dev-stage").waitFor();
   await nextFrame(page);
   assert.equal(await transform(),moved,"switching back to the plan preserves its camera");
@@ -1171,7 +1192,7 @@ async function checkDevelopment(browser,errors){
  await checkDevelopment(b,errors);
  const nav=page.locator("#workspace-nav");
  const design=page.locator("#design-view");
- await page.goto(local("kvartal01-map.html")+"?nointro#atlas");
+ await page.goto(local("kvartal01-map.html")+"?nointro#atlas?archive=1");
  await page.waitForSelector('body[data-ready="1"]');
  assert.equal(await nav.locator('[aria-current="page"]').textContent(),"Атлас");
  assert.equal(await nav.getByRole("link",{name:"Ассеты",exact:true}).getAttribute("href"),"https://github.com/rullina/assets/blob/main/README.md");
@@ -1195,6 +1216,19 @@ async function checkDevelopment(browser,errors){
  await nav.getByRole("link",{name:"План разработки"}).click();
  await page.locator("#development-view").waitFor();
  await nav.getByRole("link",{name:"Атлас",exact:true}).click();
+ await page.locator("#player-atlas").waitFor();
+ await page.screenshot({path:path.join(out,"atlas-yard.png")});
+ const places=page.locator(".place-pin");
+ assert.equal(await places.count(),4);
+ for(const pin of await places.all()){
+  await pin.click();
+  assert.equal(await pin.getAttribute("aria-pressed"),"true");
+ }
+ assert.match(await page.locator("#place-progress").innerText(),/ARSA.*Open Delirium/);
+ await page.locator("#yard-update").click();
+ await page.locator(".engine").first().waitFor();
+ await page.locator("#brief-team").click();
+ await page.getByRole("link",{name:"Карта переноса →"}).click();
  await page.locator("#map").waitFor();
  assert.deepEqual(await camera(page),atlasPosition);
  await page.goto(local("ideas.html"));
@@ -1316,7 +1350,7 @@ async function checkDevelopment(browser,errors){
  await restoredDesign.locator('[data-close="export-dialog"]').click();
  await restoredDesign.locator("#tab-wishes").click();
  await restoredDesign.getByText("Тестовая хотелка",{exact:true}).waitFor();
- await backupPage.goto(local("kvartal01-map.html")+"#atlas");
+ await backupPage.goto(local("kvartal01-map.html")+"#atlas?archive=1");
  await backupPage.waitForSelector('body[data-ready="1"]');
  await backupPage.evaluate(()=>window.__map.flyTo({...window.__map.allView(),k:.22},{instant:true}));
  await backupPage.locator("#map[data-compact]").waitFor();
@@ -1329,7 +1363,7 @@ async function checkDevelopment(browser,errors){
  await room.locator(".tok use").click();
  await backupPage.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
  await page.emulateMedia({reducedMotion:"reduce"});
- await page.goto(local("kvartal01-map.html")+"?nointro#atlas");
+ await page.goto(local("kvartal01-map.html")+"?nointro#atlas?archive=1");
  await page.waitForSelector('body[data-ready="1"]',{timeout:25000});await page.evaluate(()=>document.fonts.ready);
  assert.equal(await page.locator("#Llab").evaluate(layer=>getComputedStyle(layer).transitionProperty),"none","reduced motion disables map transitions");
  await page.screenshot({path:path.join(out,"atlas.png")});
@@ -1374,7 +1408,7 @@ async function checkDevelopment(browser,errors){
  await page.keyboard.press("Escape");
  await page.emulateMedia({reducedMotion:"no-preference"});
  await page.setViewportSize({width:1600,height:1000});
- await page.goto(local("kvartal01-map.html")+"?nointro&input#atlas");
+ await page.goto(local("kvartal01-map.html")+"?nointro&input#atlas?archive=1");
  await page.waitForSelector('body[data-ready="1"]');
  await checkDetailCard(page);
  await checkAtlasInput(page);
