@@ -286,6 +286,7 @@ async function checkLive(browser,errors){
  page.setDefaultTimeout(4500);
  try{
   const root="https://rullina.github.io/kvartal01/",api="https://api.github.com/repos/rullina/kvartal01/";
+  const direct=root+"?atlas=2",snapshot="https://raw.githubusercontent.com/rullina/kvartal01/atlas-live-data/snapshot.json";
   const doc=fs.readFileSync(path.resolve(__dirname,"kvartal01-map.html"),"utf8");
   const entries=[],requests=[];
   const add=(body,role="OWNER")=>entries.push({id:entries.length+1,body,user:{type:"User",login:"rullina"},author_association:role});
@@ -294,17 +295,19 @@ async function checkLive(browser,errors){
   const run={id:40,workflow_id:5,head_sha:"sha200",head_branch:"map/200",status:"completed"};
   await page.route("**/*",async route=>{
    const req=route.request(),url=req.url();
-   if(url===root)return route.fulfill({contentType:"text/html",body:doc});
+   if(url===root||url===direct)return route.fulfill({contentType:"text/html",body:doc});
+   const headers={"access-control-allow-origin":"*","access-control-expose-headers":"Link"};
+   const runs=[{...run,conclusion:ci},{...run,id:41,head_sha:"old",conclusion:"failure"}];
+   if(url===snapshot)return route.fulfill({headers,json:{version:1,updatedAt:"2026-12-19T12:00:00Z",entries,pulls,runs}});
    if(!url.startsWith(api))return route.abort();
    requests.push([req.method(),url]);
-   const headers={"access-control-allow-origin":"*","access-control-expose-headers":"Link"};
    if(url.includes("/comments?")){
     if(failing)return route.fulfill({status:503,headers,body:"offline"});
     const first=url.endsWith("page=1");
     if(first)headers.link='<'+url.replace('page=1','page=2')+'>; rel="next"';
     return route.fulfill({headers,json:first?entries.slice(0,2):entries.slice(2)});
    }
-   const json=url.includes("/pulls?")?pulls:{workflow_runs:[{...run,conclusion:ci},{...run,id:41,head_sha:"old",conclusion:"failure"}]};
+   const json=url.includes("/pulls?")?pulls:{workflow_runs:runs};
    await route.fulfill({headers,json});
   });
   const row=id=>page.locator("#dev-row-"+id);
@@ -321,6 +324,15 @@ async function checkLive(browser,errors){
   add("АТЛАС pr-200 ВЗЯЛ GPT-Тест");
   await page.goto(root);
   await page.locator("#live-job-atlas").waitFor();
+  assert.match(await page.locator("#live-time").innerText(),/^Снимок · /);
+  assert.equal(await page.locator("#atlas-life-brand").innerText(),"Atlas Life");
+  assert.equal(requests.length,0);
+  await page.locator("#atlas-switch").click();
+  await page.waitForURL(direct);
+  await page.locator("#live-job-atlas").waitFor();
+  assert.match(await page.locator("#live-time").innerText(),/^Журнал · /);
+  assert.equal(await page.locator("#atlas-life-brand").isVisible(),false);
+  assert.equal(await page.locator("#atlas-switch").getAttribute("href"),root);
   assert.equal(await page.locator("#dev-dock").isVisible(),false);
   assert.match(await dock.innerText(),/Astra.*GPT-Тест|GPT-Тест.*Astra/s);
   assert.match(await page.locator("#live-job-pr-200").innerText(),/CI ✓/);
@@ -628,7 +640,7 @@ async function checkLive(browser,errors){
   const legacyHandoff="https://github.com/rullina/kvartal01/issues/370";
   post(360,"ПЕРЕДАЮ","Новый","Сейчас: Передаю без назначения. Хендофф "+legacyHandoff);
   post(360,"ВЗЯЛ","Третий","Роль: Оркестратор\nСейчас: Начинаю сверку");
-  await page.goto(root+"#development?team=issue-360");
+  await page.goto(direct+"#development?team=issue-360");
   await page.reload();
   await dialog.locator(".team-head").filter({hasText:"Начинаю сверку"}).waitFor();
   assert.equal(await handoffLink.getAttribute("href"),legacyHandoff);
