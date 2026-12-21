@@ -3196,9 +3196,10 @@ function journalEvent(body){
  const node=searchKey(fields.get('Узел')||'').replace(/^m([0-4])$/,'hz-m$1');
  const base=fields.get('База'),result=fields.get('Итог');
  const role=fields.get('Роль'),mode=fields.get('Режим'),closeTeam=mode==='Обычный';
- if(role!=null&&(role!=='Оркестратор'||mode!=null))return;
+ if(role!=null&&(role!=='Оркестратор'||closeTeam))return;
  if(mode!=null&&mode!=='Просолка'&&!(closeTeam&&action==='ДЕЛАЮ'))return;
- const section=role?'teams':mode==='Просолка'?'prosolka':null;
+ // Ведущий после передачи может указать прежнюю роль вместе с новым режимом.
+ const section=mode==='Просолка'?'prosolka':role?'teams':null;
  if(section&&!['ВЗЯЛ','ДЕЛАЮ'].includes(action))return;
  if((tasks.length||base!=null||result!=null)&&!section)return;
  if(section==='prosolka'&&tasks.some(t=>t.model!=='Sol'))return;
@@ -3245,10 +3246,19 @@ function replayJournal(entries){
  for(const c of entries){
   if(!['OWNER','COLLABORATOR','MEMBER'].includes(c.author_association)||c.user?.type!=='User')continue;
   const event=journalEvent(c.body);
-  if(!event)continue;
-  const {key,issue,node,action,chat,num,note,title,model,ownerAction}=event;
+  if(!event){
+   const claim=/^АТЛАС (work-[a-z0-9-]+|issue-\d+) ВЗЯЛ\s*$/u.exec(String(c.body||'').trim().split(/\r?\n/)[0]);
+   if(claim)issues.push({id:claim[1],reason:claim[1]+' · проверьте поля заявки ВЗЯЛ',comment:c.id});
+   continue;
+  }
+  const {key,issue,action,chat,num,note,title,model,ownerAction}=event;
   const route=issue&&Object.keys(jobs).find(k=>jobs[k].issue===issue);
-  if(node&&(!issue||(!devIndex.has(node)&&node!=='atlas')||route&&node!==route))continue;
+  // I-13 и другие номера идей обозначают тему. У одной идеи бывает несколько Issue.
+  const idea=/^i-\d+$/.test(event.node)&&!devIndex.has(event.node);
+  const node=idea&&(issue||key.startsWith('work-'))?'':event.node;
+  if(node&&(!issue||(!devIndex.has(node)&&node!=='atlas')||route&&node!==route)){
+   issues.push({id:key,reason:key+' · проверьте привязку к узлу',comment:c.id});continue;
+  }
   let id=route||node||key;
   const byPR=/^pr-([1-9]\d{0,8})$/.exec(id);
   if(byPR){
@@ -3263,7 +3273,11 @@ function replayJournal(entries){
       item.handoff.section&&event.team?.section!==item.handoff.section){
     warn(item.handoff.section?'ожидается другой координатор':'ожидается другой исполнитель');continue;
    }
+   // Состав открытой команды наследуем. Для переданной задачи можно сразу открыть новую схему.
+   const startTeam=!item.handoff.section&&event.team&&
+    (event.team.section==='prosolka'||event.team.tasks.length);
    jobs[id]={...item,chat,user:c.user.login,handoff:null,phase:action,status:liveStates[action],
+    title:title||item.title,team:startTeam?event.team:item.team,
     note:note||'',model:model||item.model,comment:c.id,time:c.created_at};
    continue;
   }
@@ -3817,9 +3831,20 @@ async function liveData(key){
  }
  return list;
 }
-async function readAtlasSnapshot(){
+async function readAtlasSnapshot(force){
+ const options={credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',signal:AbortSignal.timeout(15000)};
+ // CDN может ещё несколько минут отдавать снимок до передачи. Только по кнопке читаем ветку через API.
+ if(force){
+  try{
+   const url='https://api.github.com/repos/'+liveRepo+'/contents/snapshot.json?ref=atlas-live-data';
+   const direct=await fetch(url,{...options,headers:{Accept:'application/vnd.github.raw+json'}});
+   return await parseAtlasSnapshot(direct);
+  }catch{ /* При недоступности API остаётся обычный снимок. */ }
+ }
  const url='https://raw.githubusercontent.com/'+liveRepo+'/atlas-live-data/snapshot.json';
- const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-cache',signal:AbortSignal.timeout(15000)});
+ return parseAtlasSnapshot(await fetch(url,{...options,signal:AbortSignal.timeout(15000)}));
+}
+async function parseAtlasSnapshot(res){
  if(!res.ok)throw Error('Снимок '+res.status);
  const snapshot=await res.json();
  const stamp=Date.parse(snapshot.updatedAt);
@@ -3848,8 +3873,9 @@ async function refreshLive(force=false){
   if(atlasSnapshot){
    for(const key of due)liveFeed.checked[key]=Date.now();
    try{
-    const {snapshot,stamp}=await readAtlasSnapshot();
+    const {snapshot,stamp}=await readAtlasSnapshot(force);
     if(world!==devWorld)return;
+    if(stamp<liveFeed.times.entries)return;
     for(const key of due)changed=setLiveData(key,snapshot[key],stamp)||changed;
    }catch(e){
     changed=true;

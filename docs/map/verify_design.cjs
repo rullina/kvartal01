@@ -290,7 +290,7 @@ async function checkLive(browser,errors){
   const doc=fs.readFileSync(path.resolve(__dirname,"kvartal01-map.html"),"utf8");
   const entries=[],requests=[];
   const add=(body,role="OWNER")=>entries.push({id:entries.length+1,body,user:{type:"User",login:"rullina"},author_association:role});
-  let failing=false,ci="success";
+  let failing=false,ci="success",olderSnapshot=false,branchReads=0;
   const pulls=[197,115,140,141,200].map(number=>({number,state:"open",title:"Задача "+number,user:{login:"rullina"},head:{ref:"map/"+number,sha:"sha"+number},updated_at:"2026-12-19T12:00:00Z"}));
   const run={id:40,workflow_id:5,head_sha:"sha200",head_branch:"map/200",status:"completed"};
   await page.route("**/*",async route=>{
@@ -298,7 +298,14 @@ async function checkLive(browser,errors){
    if(url===root||url===direct)return route.fulfill({contentType:"text/html",body:doc});
    const headers={"access-control-allow-origin":"*","access-control-expose-headers":"Link"};
    const runs=[{...run,conclusion:ci},{...run,id:41,head_sha:"old",conclusion:"failure"}];
-   if(url===snapshot)return route.fulfill({headers,json:{version:1,updatedAt:"2026-12-19T12:00:00Z",entries,pulls,runs}});
+   if(url===api+"contents/snapshot.json?ref=atlas-live-data"){
+    branchReads++;
+    assert.equal(req.headers().accept,"application/vnd.github.raw+json");
+    return route.fulfill({headers,json:{version:1,updatedAt:"2026-12-19T12:01:00Z",entries,pulls,runs}});
+   }
+   if(url===snapshot)return route.fulfill({headers,json:{version:1,
+    updatedAt:olderSnapshot?"2026-12-19T11:59:00Z":"2026-12-19T12:00:00Z",
+    entries:olderSnapshot?[]:entries,pulls,runs}});
    if(!url.startsWith(api))return route.abort();
    requests.push([req.method(),url]);
    if(url.includes("/comments?")){
@@ -405,6 +412,7 @@ async function checkLive(browser,errors){
   post(398,"ВЗЯЛ","   ","Модель: Sol");
   post(397,"ВЗЯЛ","ИМЯ");
   post(396,"ВЗЯЛ","Жабка","Имя исполнителя: Другое");
+  post(395,"ВЗЯЛ","Тест","Узел: unknown-node");
   post(350,"ВЗЯЛ","Гуслик 2","Задача: Повторный проход\nМодель: Sol\nСейчас: Проверяю маршрут");
   post(351,"ВЗЯЛ","Жабка","Задача: Приёмка\nУзел: М4\nМодель: Astra\nСейчас: Собираю результаты");
   await refresh();
@@ -456,6 +464,8 @@ async function checkLive(browser,errors){
   assert.equal(await rec.locator('a[href$="/pull/200"]').count(),1);
   assert.equal(await rec.getByRole("link",{name:"Запись"}).getAttribute("href"),`${api.replace("api.github.com/repos","github.com")}issues/203#issuecomment-${requestId}`);
   await dialog.locator("#live-history-view").click();
+  assert.match(await dialog.innerText(),/issue-396 · проверьте поля заявки ВЗЯЛ/);
+  assert.match(await dialog.innerText(),/issue-395 · проверьте привязку к узлу/);
   const reportSection=dialog.locator("section").filter({has:page.getByRole("heading",{name:"Переданные результаты"})});
   assert.match(await reportSection.innerText(),/Компек · Результат передан · Действий не требуется/);
   assert.match(await reportSection.innerText(),/Лягуха · Результат передан · Есть действие от вас · Исправление слито/);
@@ -827,6 +837,49 @@ async function checkLive(browser,errors){
   await page.locator("#live-teams").click();
   assert.match(await dialog.innerText(),/Сейчас нет активных команд/);
   assert.equal(await page.locator("#live-job-issue-381").count(),0);
+  await page.keyboard.press("Escape");
+
+  // После старой передачи все пять сдач закрыты. Ведущий принимает работу в другом режиме.
+  const lead=(phase,chat,fields)=>add("АТЛАС work-test "+phase+"\nИмя исполнителя: "+chat+"\n"+fields);
+  const old=[401,402,403,404,405];
+  lead("ВЗЯЛ","Первый","Роль: Оркестратор\nЗадача: Прошлая команда\n"+old.map(i=>"Поток: #"+i+" | Sol High | Задача "+i).join("\n"));
+  for(const i of old){
+   post(i,"ВЗЯЛ","Исполнитель "+i);
+   post(i,"ГОТОВО","Исполнитель "+i,"Сейчас: Сдал");
+   lead("ПОЛУЧИЛ","Первый","Результат: #"+i+"\nСейчас: Получено");
+  }
+  lead("PR","Первый","PR: #200");
+  lead("ПЕРЕДАЮ","Первый","Хендофф: "+handoff+"\nСейчас: Передаю");
+  lead("ВЗЯЛ","Следующий","Роль: Оркестратор\nРежим: Просолка\nУзел: I-13\nЗадача: Новая проверка\nСейчас: Начал");
+  await refresh();
+  await page.locator("#live-teams").click();
+  assert.match(await dialog.locator(".team-head").innerText(),/Ведущий · Следующий.*Новая проверка.*#200/is);
+  await page.keyboard.press("Escape");
+  lead("ДЕЛАЮ","Следующий","Режим: Просолка\nПоток: #406 | Sol Medium | Отчёт\nПоток: #407 | Sol High | Ввод\nСейчас: Проверяю");
+  post(406,"ВЗЯЛ","Агент А","Узел: I-13");
+  post(407,"ВЗЯЛ","Агент Б","Узел: I-13");
+  post(406,"ДЕЛАЮ","Агент А","Сейчас: Открыл отчёт");
+  lead("ДЕЛАЮ","Первый","Сейчас: Устаревшая запись");
+  await refresh();
+  for(const url of [direct+"#development?team=work-test",root+"#development?prosolka=work-test"]){
+   await page.goto(url);
+   await dialog.locator(".team-head").filter({hasText:"Новая проверка"}).waitFor();
+   assert.deepEqual(await phases(),["busy","taken"]);
+   assert.match(await dialog.innerText(),/Агент А.*Открыл отчёт.*Агент Б/s);
+   assert.doesNotMatch(await dialog.innerText(),/Устаревшая запись|ожидает принятия/);
+   assert.equal(await handoffLink.getAttribute("href"),handoff);
+   await page.keyboard.press("Escape");
+   await page.locator("#live-more").click();
+   for(const i of old)assert.equal(await dialog.locator('a[href$="/issues/'+i+'"]').count(),0);
+   await page.keyboard.press("Escape");
+  }
+  olderSnapshot=true;
+  await page.locator("#live-refresh").click();
+  await page.waitForFunction(()=>!document.querySelector("#live-refresh").disabled);
+  assert.equal(branchReads,1);
+  await page.clock.fastForward(71000);
+  await page.waitForFunction(()=>!document.querySelector("#live-refresh").disabled);
+  assert.match(await page.locator("#live-job-work-test").innerText(),/Следующий/);
   assert(requests.every(([method])=>method==="GET"));
   assert.deepEqual(errors,[]);
   console.log("Live: automatic refresh, claims, conflicts, PR/CI, acceptance, offline recovery verified.");
