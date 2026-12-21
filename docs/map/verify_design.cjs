@@ -522,7 +522,9 @@ async function checkLive(browser,errors){
   });
   await mockClipboard();
   await lanes.first().getByRole("button",{name:"Копировать промпт",exact:true}).click();
-  assert.match(await page.evaluate(()=>window.copiedPrompt),/Astra · Ultra[\s\S]*github\.com\/rullina\/kvartal01\/issues\/361[\s\S]*«Пакет»/);
+  const copiedTask=await page.evaluate(()=>window.copiedPrompt);
+  assert.match(copiedTask,/Astra · Ultra[\s\S]*github\.com\/rullina\/kvartal01\/issues\/361[\s\S]*GitHub Releases rullina\/assets[\s\S]*«Пакет»/);
+  assert(copiedTask.includes("#сдача-результата-исполнителем"));
   await dialog.screenshot({path:path.join(out,"atlas-team.png")});
   await page.keyboard.press("Escape");
   post(360,"ДЕЛАЮ","Тейт","Сейчас: Сверяю");
@@ -603,6 +605,8 @@ async function checkLive(browser,errors){
   await dialog.getByRole("button",{name:"Копировать промпт передачи"}).click();
   const copied=await page.evaluate(()=>window.copiedPrompt);
   assert.match(copied,/Ты — Новый/);
+  assert.match(copied,/Локальные правки с ясной проверкой возвращай исполнителям/);
+  assert(copied.includes("#границы-работы-оркестратора"));
   assert(copied.includes(handoff));
   assert(copied.includes(root+"#development?team=issue-360"));
   assert.deepEqual(await phases(),["free","free","done","wait","accepted"]);
