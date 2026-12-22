@@ -53,6 +53,16 @@ Frame(fire:true);
 Is(loop.Simulation.Shots.Count == 1,"token queued before reset");
 loop.Reset();
 Is(loop.Shots == 0 && loop.Simulation.Shots.Count == 0 && loop.Weapon.Ammo.Reserve == 40,"reset restores state and clears token");
+for (int i=0;i<14;i++) {
+    bool press = i==13;
+    loop.Frame(true,press,false,false,press,false,true,1.0/60);
+    loop.Step(1.0/60,world);
+}
+Is(loop.Shots==0 && loop.Weapon.Drawn && loop.Weapon.Ammo.Mag==8,"early press on tick 13 ignored during draw");
+loop.Frame(true,true,true,false,true,false,true,1.0/60);
+Is(loop.Shots==1 && loop.Aiming && loop.Weapon.Ammo.Mag==7,"fresh press on tick 14 fires with aim");
+loop.Reset();
+Is(!loop.Weapon.Drawn && loop.Simulation.Shots.Count==0 && loop.Weapon.Ammo.Mag==8,"reset during shot restores draw and ammo");
 sealed class User : IWeaponUser {
  public double Crouch=>0; public double Zoom=>0; public bool Held=>false; public double Pitch{get;set;} public double Yaw{get;set;}
  public Vec3 CamPosition=>Vec3.Zero; public Vec3 CamForward=>new Vec3(0,0,-1);

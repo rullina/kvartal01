@@ -114,6 +114,7 @@ namespace Kvartal.Weapons
         }
 
         protected override double ReadyThreshold => 0.6;
+        public bool Drawn => DrawT >= ReadyThreshold;
         protected override double FallbackReloadSeconds => 1.6;
         public override double ViewAngle(double z) => 62.0 - 10.0 * z;
         public string AmmoName => "ПМ";
@@ -137,7 +138,7 @@ namespace Kvartal.Weapons
 
         void TryFire()
         {
-            if (Delay > 0.0 || DrawT < 0.6) return;
+            if (Delay > 0.0 || !Drawn) return;
             if (!HasRound()) return;
             Ammo.Take();
             Delay = DelaySeconds;
