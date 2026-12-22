@@ -55,8 +55,8 @@ namespace Kvartal.I13.Tests
             var originalPlayer = walker.transform.position;
             var originalCar = body.position;
             var originalSchool = school.position;
-            var originalPaving = paving.bounds;
             Physics.SyncTransforms();
+            var originalPaving = paving.bounds;
             Assert.IsNull(courtyard.Find("DuoYard"));
             Assert.That(body.position.z, Is.EqualTo(-9f).Within(.001f));
             Assert.That(originalPlayer.x, Is.EqualTo(-5.6f).Within(.001f));
@@ -84,7 +84,7 @@ namespace Kvartal.I13.Tests
             foreach (string marker in new[] { "D2 слева", "D2 справа" })
                 Assert.That(Vector3.Angle(extension.Find(marker).forward, Vector3.back), Is.LessThan(.01f));
 
-            CheckSize(road, 7, 26);
+            CheckSize(road, 7, 26.002f);
             CheckSize(pad, 32, 22);
             foreach (var box in extension.GetComponentsInChildren<BoxCollider>().Concat(new[] { road, pad,
                 yard.Find("Борт площадки").GetComponent<BoxCollider>() }).Concat(

@@ -1,5 +1,6 @@
 using System;
 using Kvartal.Contracts;
+using Kvartal.Core.Ballistics;
 using UnityEngine;
 
 namespace Kvartal.I13
@@ -15,6 +16,7 @@ namespace Kvartal.I13
         const float RoadHalfWidth = 3.5f;
         const float PadHalfWidth = 16f;
         const float WallThickness = .2f;
+        const float YardSeamOverlap = .002f;
 
         // The generated CourtyardNiva is already loaded. Call in pair mode before spawning D2.
         // The two results are world-space feet; the matching anchors face local -Z.
@@ -56,7 +58,8 @@ namespace Kvartal.I13
             geometry.KeepEntrance(accessMesh, accessRenderer, materials[0]);
 
             // Use the same box extents for road surfaces, the walls and their rendered meshes.
-            geometry.Box(road, sourceCube, materials[1], -RoadHalfWidth, RoadHalfWidth, PadEntry, YardEnd, -.2f, 0, true);
+            geometry.Box(road, sourceCube, materials[1], -RoadHalfWidth, RoadHalfWidth, PadEntry,
+                YardEnd + YardSeamOverlap, -.2f, 0, true);
             geometry.Box(pad, sourceCube, materials[1], -PadHalfWidth, PadHalfWidth, PadEnd, PadEntry, -.2f, 0, true);
             geometry.Box(backWall, sourceCube, materials[2], -PadHalfWidth, PadHalfWidth, PadEnd, PadEnd + WallThickness,
                 0, .56f, true);
