@@ -179,7 +179,8 @@ namespace Kvartal.Vehicles.Pilot
             ObserveControlState(before.Focused, before.Locked);
             if (pauseMenu != null)
             {
-                if (!appPaused && before.Focused && EscapePressed()) pauseMenu.Escape();
+                // An open comparison panel consumes Escape before the pause menu.
+                if (!ComparisonOpen && !appPaused && before.Focused && EscapePressed()) pauseMenu.Escape();
                 if (pauseMenu.BlocksInput(before.Frame))
                 {
                     if (Seated) car.SetControls(Vector2.zero, false);
