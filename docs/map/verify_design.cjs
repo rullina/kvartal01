@@ -1007,6 +1007,27 @@ async function checkReaders(browser,errors){
     assert.deepEqual(await $("#planNodes [data-lab-open]").evaluateAll(bs=>bs.map(b=>b.closest(".mm-node").dataset.pid)),
      ["phys-overview","phys-t-pistol","phys-t-duel","phys-t-niva","phys-t-fall","phys-pc"]);
     await audit("development");
+    assert.match(await $("#summarySource").innerText(),/Офлайн/);
+    await $("#summaryOpen").click();
+    assert.equal(await $("#live-list .live-action").count(),Number((await $("#summaryKind").innerText()).split("·").pop()));
+    await page.keyboard.press("Escape");
+    await $(".district-poster").click();
+    await $("#viewDistrict").waitFor();
+    assert.equal(await $(".district-pin").count(),6);
+    await $("#districtAngle").click();
+    assert.equal(await $("#districtAngle").getAttribute("aria-pressed"),"true");
+    await $("#districtLabels").click();
+    assert.equal(await $("#districtPins").isVisible(),false);
+    await $("#districtLabels").click();
+    await $('#districtZoom [data-delta="1"]').click();
+    assert.equal(await $('#districtZoom [data-delta="0"]').innerText(),"125%");
+    await $('#districtZoom [data-delta="0"]').click();
+    await $('[data-place="phys-overview"]').click();
+    await $("#districtDetail [data-open]").first().click();
+    await $("#inspector").waitFor();
+    await page.keyboard.press("Escape");
+    await $("#districtDetail [data-goto-plan]").click();
+    await $('#viewPlan .spot[data-pid="phys-overview"]').waitFor();
     await $('#planFilters [data-pf="stale"]').click();
     assert(await $("#planNodes .mm-node.pf-hit").count()>0);
     assert(await $("#planNodes .mm-node.pf-dim").count()>0);
