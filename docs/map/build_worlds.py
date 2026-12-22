@@ -80,6 +80,8 @@ def validate_decision(data, repo, nodes):
 
     require(isinstance(data, dict) and data.get('date') and data.get('decision'),
             'План выбора: нужны дата сверки и решение владельца')
+    if 'asofDate' in data:
+        check_date(data.get('asofDate'), 'decision.asofDate')
     links(data.get('sources'))
     links([data.get('audit')])
     if 'marks' in data:
@@ -103,6 +105,8 @@ def validate_decision(data, repo, nodes):
     for key, step in data.get('plan', {}).items():
         require(step['node'] in nodes and all(ref in data['plan'] for ref in step['links']),
                 f'{key}: проверь ссылки на шаги и задачи')
+        if step.get('updated') is not None:
+            check_date(step.get('updated'), f'{key}.updated')
     for title, _, _, paragraphs in data.get('topics', []):
         for _, _, refs in paragraphs:
             require(refs and all(key in nodes for key in refs), f'{title}: проверь узлы раздела')

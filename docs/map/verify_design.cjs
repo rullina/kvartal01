@@ -1003,12 +1003,30 @@ async function checkReaders(browser,errors){
     await $("#planNodes .mm-node").first().waitFor();
     assert.equal(await $(".plan-phase-lbl").count(),5);
     assert.equal(await $(".mm-step-lab").count(),4);
+    assert.equal(await $("#planNodes .fresh-pill").count(),19);
     assert.deepEqual(await $("#planNodes [data-lab-open]").evaluateAll(bs=>bs.map(b=>b.closest(".mm-node").dataset.pid)),
      ["phys-overview","phys-t-pistol","phys-t-duel","phys-t-niva","phys-t-fall","phys-pc"]);
     await audit("development");
+    await $('#planFilters [data-pf="stale"]').click();
+    assert(await $("#planNodes .mm-node.pf-hit").count()>0);
+    assert(await $("#planNodes .mm-node.pf-dim").count()>0);
+    await $('#planFilters [data-pf="hot"]').click();
+    assert(await $("#planNodes .mm-node.pf-hit-hot").count()>0);
+    await $('#planFilters [data-pf="closed"]').click();
+    assert(await $("#planNodes .mm-node.pf-hit-closed").count()>0);
+    await $('#planFilters [data-pf="all"]').click();
+    assert.equal(await $("#planNodes .mm-node.pf-dim").count(),0);
+    await page.mouse.move(width/2,height/2);
+    await page.mouse.wheel(0,-220);
+    await page.waitForFunction(()=>parseInt(document.querySelector("#planZoomVal").textContent,10)>100);
+    await page.mouse.wheel(0,500);
+    await page.waitForFunction(()=>parseInt(document.querySelector("#planZoomVal").textContent,10)<100);
+    await $('[data-zoom="plan:reset"]').click();
+    assert.equal(await $("#planZoomVal").innerText(),"100%");
     await $('[data-pid="phys-overview"]').hover();
     assert.equal(await $(".mm-root.dim,.mm-step.dim[data-pid^=phys]").count(),0);
     assert.equal(await $(".mm-hub.dim").count(),2);
+    assert.deepEqual(await $(".mm-hub.dim").evaluateAll(els=>els.map(e=>getComputedStyle(e).opacity)),["1","1"]);
     assert(await $(".mm-edge.lit").count()>4);
     await page.mouse.move(1,1);
     const lab=$("#labModal");
@@ -1050,6 +1068,13 @@ async function checkReaders(browser,errors){
     await $("#viewAtlas .at-hub").first().waitFor();
     assert.equal(await $(".at-diorama-card").count(),5);
     assert.equal(await $(".at-disc").count(),12);
+    await page.mouse.move(width/2,height/2);
+    await page.mouse.wheel(0,-220);
+    await page.waitForFunction(()=>parseInt(document.querySelector("#atlasZoomVal").textContent,10)>100);
+    await page.mouse.wheel(0,500);
+    await page.waitForFunction(()=>parseInt(document.querySelector("#atlasZoomVal").textContent,10)<100);
+    await $('[data-zoom="atlas:reset"]').click();
+    assert.equal(await $("#atlasZoomVal").innerText(),"100%");
     const nodes=await page.evaluate(()=>{
      const data=JSON.parse(document.querySelector("#map-data").textContent);
      return data.nodes.filter(n=>!n.demo&&!n.resource&&n.st!=="fork"&&!data.families.find(f=>f.id===n.fam).demo);
