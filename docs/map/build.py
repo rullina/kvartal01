@@ -19,7 +19,7 @@ from build_worlds import load_worlds, validate  # noqa: E402, F401
 HTML = Path(HERE) / 'kvartal01-map.html'
 BLOCK = re.compile(r'(<script type="application/json" id="map-data">)(.*?)(</script>)', re.S)
 WORLDS = re.compile(r'(<script type="application/json" id="atlas-worlds">)(.*?)(</script>)', re.S)
-DISTRICT = re.compile(r'(<script type="application/json" id="district-images">)(.*?)(</script>)', re.S)
+ROUTE = re.compile(r'(<script type="application/json" id="route-art">)(.*?)(</script>)', re.S)
 MASCOTS = re.compile(r'(<script type="application/json" id="live-mascots">)(.*?)(</script>)', re.S)
 
 
@@ -59,7 +59,7 @@ def outputs():
     errs = []
     page = HTML.read_text(encoding='utf8')
     for pattern, name in ((BLOCK, 'map-data'), (WORLDS, 'atlas-worlds'), (MASCOTS, 'live-mascots'),
-                          (DISTRICT, 'district-images')):
+                          (ROUTE, 'route-art')):
         if len(pattern.findall(page)) != 1:
             errs.append(f'в HTML нужен один блок {name}')
     if errs:
@@ -68,11 +68,15 @@ def outputs():
     validate_design(design)
     page = BLOCK.sub(lambda m: m[1] + render(data.DATA) + m[3], page)
     page = WORLDS.sub(lambda m: m[1] + render(worlds) + m[3], page)
-    images = {
-        name: 'data:image/webp;base64,' + b64encode(HTML.with_name(name + '.webp').read_bytes()).decode('ascii')
-        for name in ('tavda', 'dusk', 'tavda-top', 'dusk-top')
+    art = {
+        name: 'data:image/webp;base64,' + b64encode(HTML.with_name('route-' + name + '.webp').read_bytes()).decode('ascii')
+        for name in ('yard', 'phys', 'feel')
     }
-    page = DISTRICT.sub(lambda m: m[1] + render(images) + m[3], page)
+    for font in ('manrope', 'oswald'):
+        path = HTML.with_name(font + '.woff2')
+        art[font] = 'data:font/woff2;base64,' + b64encode(path.read_bytes()).decode('ascii')
+        art[font + '-license'] = HTML.with_name(font + '-LICENSE.txt').read_text(encoding='utf8')
+    page = ROUTE.sub(lambda m: m[1] + render(art) + m[3], page)
     mascots = {
         'names': json.loads(HTML.with_name('live-mascots.json').read_text(encoding='utf8')),
         'image': 'data:image/webp;base64,' + b64encode(HTML.with_name('live-mascots.webp').read_bytes()).decode('ascii'),

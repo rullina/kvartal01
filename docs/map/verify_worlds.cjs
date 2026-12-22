@@ -32,7 +32,8 @@ function data(title,repo,archived){
  };
 }
 function setupFixture(){
- for(const name of [mapName,"live-mascots.json","live-mascots.webp","tavda.webp","tavda-top.webp","dusk.webp","dusk-top.webp","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
+ for(const name of [mapName,"live-mascots.json","live-mascots.webp","route-yard.webp","route-phys.webp","route-feel.webp",
+                    "manrope.woff2","oswald.woff2","manrope-LICENSE.txt","oswald-LICENSE.txt","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
   fs.copyFileSync(path.join(__dirname,name),path.join(fixture,name));
  }
  fs.mkdirSync(path.join(fixture,"worlds"));
