@@ -1035,6 +1035,7 @@ async function checkReaders(browser,errors){
     assert.equal(await $(".t-tab").count(),4);
     assert.equal(await lab.locator("details[open]").count(),0);
     assert.equal(await $(".metric-ghost").count(),2);
+    assert.equal(await $(".metric-val").count(),4);
     assert(await page.evaluate(()=>{
      const lab=JSON.parse(document.querySelector("#map-data").textContent).developmentPlan.decision.lab;
      return [...document.querySelectorAll(".eng-card")].every((card,i)=>{
@@ -1068,6 +1069,17 @@ async function checkReaders(browser,errors){
     await $("#viewAtlas .at-hub").first().waitFor();
     assert.equal(await $(".at-diorama-card").count(),5);
     assert.equal(await $(".at-disc").count(),12);
+    await $('#viewAtlas .at-hub[data-aid="sp-yard"]').hover();
+    assert.equal(await $("#viewAtlas .at-hub.dim, #viewAtlas .at-bead.dim, #viewAtlas .at-edge.dim").count(),0);
+    assert(await $("#viewAtlas .at-edge.at-lit").count()>0);
+    assert(await $("#viewAtlas .at-hub").evaluateAll(els=>els.every(e=>parseFloat(getComputedStyle(e).opacity)===1)));
+    await page.mouse.move(1,1);
+    await $("#btnGrow").click();
+    await $("#growTimeline").waitFor({state:"visible"});
+    await $('#growTimeline [data-gstep="2"]').click();
+    assert(await $("#atlasNodes .at-hub.grow-hidden").count()>0);
+    await $("#growClose").click();
+    assert.equal(await $("#atlasNodes .at-hub.grow-hidden").count(),0);
     await page.mouse.move(width/2,height/2);
     await page.mouse.wheel(0,-220);
     await page.waitForFunction(()=>parseInt(document.querySelector("#atlasZoomVal").textContent,10)>100);
