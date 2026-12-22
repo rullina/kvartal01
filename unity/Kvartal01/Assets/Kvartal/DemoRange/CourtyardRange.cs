@@ -1,6 +1,7 @@
 using System;
 using Kvartal.Actors.Civilian;
 using Kvartal.Contracts;
+using Kvartal.I13;
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoAudio;
 using Kvartal.DemoPistol;
@@ -80,7 +81,12 @@ namespace Kvartal.DemoRange
                 boxPush = feet.gameObject.AddComponent<CourtyardBoxPush>();
                 boxPush.Box = roomBox;
             }
-            pilot.Exited += encounter.AfterExit;
+            if (DuoSession.Requested)
+            {
+                encounter.Officer.gameObject.SetActive(false);
+                gameObject.AddComponent<DuoSession>().Install(yard.parent, view, session, pilot);
+            }
+            else pilot.Exited += encounter.AfterExit;
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
         }

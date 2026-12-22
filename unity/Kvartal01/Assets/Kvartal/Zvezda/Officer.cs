@@ -41,7 +41,7 @@ namespace Kvartal.I13
                 c.radius=i==0?.16f:i==12?.122f:i==11?.072f:i<7?(i==1||i==4?.123f:.107f):i<=10?.161f:i==13||i==17?.085f:.088f;
             }
         }
-        public void Apply(NativeBody body,Vector3 offset,float guard,float attack){
+        public void Apply(NativeBody body,Vector3 offset,float guard,float attack,bool nativeArms=false){
             for(int i=0;i<21;i++){
                 Bone[i].localPosition=local[i];
                 Pos[i]=offset+body.P[i];
@@ -59,7 +59,8 @@ namespace Kvartal.I13
                 Aim(i,i+1,Pos[i+1]-Bone[i].position);
                 Aim(i+1,i+2,Pos[i+2]-Bone[i+1].position);
             }
-            for(int i=13;i<=17;i+=4){
+            // Preserve the SDK hand and forearm rotations in the simultaneous courtyard.
+            if(!nativeArms) for(int i=13;i<=17;i+=4){
                 float sign=i==13?1:-1;
                 Aim(i,i+1,Pos[i]-Bone[i].position+Vector3.right*sign*.09f);
                 Vector3 hand=Vector3.Lerp(Pos[i+3],Pos[12]+new Vector3(sign*.062f,0,-.19f),guard);
