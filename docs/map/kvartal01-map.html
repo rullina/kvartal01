@@ -1380,13 +1380,25 @@ body[data-reader] #live-dock :is(button,#live-count) {
   font:600 13px/1.3 var(--f-ui);padding:7px 10px;white-space:nowrap;text-decoration:none
 }
 body[data-reader] #live-dock #live-teams {background:var(--indigo-soft);color:var(--indigo-text)}
-body[data-reader] #live-dock #live-count {color:var(--amber-text);background:var(--amber-soft);padding:4px 10px}
+body[data-reader] #development-view #live-dock #live-count {color:var(--amber-text);background:var(--amber-soft);padding:4px 10px}
 body[data-reader] #live-dock #live-time {display:block;color:var(--ink-2);font-size:12px;white-space:nowrap}
 body[data-reader] #live-dock .live-card {padding:4px 9px;border:0;box-shadow:none;max-width:290px}
 body[data-reader] #live-dock .live-card small {font:500 12px/1.4 var(--f-ui);color:var(--ink-2)}
 body[data-reader] #live-dock .live-card[data-waiting] small {color:var(--amber-text)}
 body[data-reader] #live-dock button:hover {background:var(--blue-soft)}
 body[data-reader] #live-cards {justify-content:safe center;color:var(--ink-2)}
+body[data-reader] #live-dock #live-count:before {color:var(--amber-dot)}
+/* Короткие имена оставляют под портретом слишком мало места для второй строки. */
+body[data-reader] #live-dock .live-card {min-width:144px;scroll-snap-align:start}
+body:is([data-reader=plan],[data-reader=atlas]) #development-view[data-live] #live-cards {
+  scroll-snap-type:x mandatory;min-width:0;justify-content:flex-start
+}
+body:is([data-reader=plan],[data-reader=atlas]) #development-view[data-live] .live-card {
+  flex:0 0 calc((100% - 20px)/3);max-width:none
+}
+@media(max-width:1439px){
+ body:is([data-reader=plan],[data-reader=atlas]) #development-view[data-live] .live-card {flex-basis:calc((100% - 10px)/2)}
+}
 @media(max-width:1300px){
  body[data-reader] #workspace-nav {gap:2px}
  body[data-reader] #workspace-nav a {padding-inline:6px}

@@ -337,6 +337,8 @@ async function checkLive(browser,errors){
   await page.locator('#workspace-nav [href="#atlas"]').click();
   await page.locator("#viewAtlas").waitFor();
   await page.locator("#live-job-atlas").waitFor();
+  assert.deepEqual(await page.locator("#live-cards strong,#live-cards small").evaluateAll(els=>
+   els.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)),[],"Live labels fit next to portraits");
   assert.match(await page.locator("#live-time").innerText(),/^Снимок · /);
   await page.locator("#brief-team").click();
   await page.locator("#atlas-switch").click();
