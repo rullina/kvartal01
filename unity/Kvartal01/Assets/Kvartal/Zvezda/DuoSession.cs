@@ -7,6 +7,7 @@ using UnityEngine;
 
 namespace Kvartal.I13
 {
+    [DefaultExecutionOrder(120)]
     public sealed partial class DuoSession : MonoBehaviour
     {
         static bool Flag(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
@@ -37,6 +38,7 @@ namespace Kvartal.I13
                 DuoYard.Install(courtyard, out left, out right);
                 car = FindFirstObjectByType<NivaPilotCar>().GetComponent<Rigidbody>();
                 Time.fixedDeltaTime = NativeBody.Dt;
+                BindControls();
                 ResetPair();
                 Debug.Log($"DUO START {left} {right} car={car.position}");
             }
@@ -50,12 +52,8 @@ namespace Kvartal.I13
             Release();
             arsa = new DuoFighter(false, swap ? right : left, Shot);
             open = new DuoFighter(true, swap ? left : right, Shot);
+            Rebind();
             Physics.SyncTransforms();
-        }
-
-        void Shot(DuoFighter who, int slot, BulletHitInfo hit)
-        {
-            Debug.Log($"DUO PM {who.Body.Name} slot={slot} contact only");
         }
 
         void FixedUpdate()
@@ -63,6 +61,10 @@ namespace Kvartal.I13
             try
             {
                 if (probe) TestPath();
+                if (probe && tick == 8) Command("shot",1);
+                if (probe && tick == 28) Command("punch",1);
+                if (probe && tick == 46) { Command("arsa.strength",.8f); Command("open.strength",1.2f); }
+                if (probe && tick == 54) { Command("defaults",1); ResetPair(); }
                 drawReplay = drive.Playing;
                 if (drawReplay)
                 {
@@ -87,15 +89,15 @@ namespace Kvartal.I13
         // Exercise the real replay code with a known 30 km/h path, only under -duoCheck.
         void TestPath()
         {
-            if (tick >= 120) return;
+            if (tick < 55 || tick >= 180) return;
             Vector3 v = Vector3.forward * (30f / 3.6f);
-            var p = left + v * ((tick - 38) * NativeBody.Dt);
+            var p = left + v * ((tick - 93) * NativeBody.Dt);
             drive.Observe(new DuoDrive.Sample(new Pose(p, Quaternion.identity),v,Vector3.zero,p), left,right);
         }
 
         void CheckPair()
         {
-            if (tick == 120)
+            if (tick == 180)
             {
                 if (!drive.Ready || arsa.Rig.Pos[0].x >= open.Rig.Pos[0].x ||
                     arsa.Rig.Pos[0].y < .5f || open.Rig.Pos[0].y < .5f)
@@ -105,7 +107,7 @@ namespace Kvartal.I13
                 ResetPair();
                 drive.Replay();
             }
-            if (tick != 190) return;
+            if (tick != 250) return;
             var a = arsa.Rig.Pos[0] - arsa.Spawn;
             var b = open.Rig.Pos[0] - open.Spawn;
             if (arsa.Spawn != right || open.Spawn != left || a.z < .15f || b.z < .15f)
@@ -131,6 +133,7 @@ namespace Kvartal.I13
         void OnDisable()
         {
             Release();
+            ReleaseControls();
             if (originalStep > 0) Time.fixedDeltaTime = originalStep;
         }
     }

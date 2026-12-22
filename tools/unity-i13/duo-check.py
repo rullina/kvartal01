@@ -7,6 +7,11 @@ def check(path):
     lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     if any("DUO FAILED" in s or "Exception:" in s for s in lines):
         raise ValueError(f"{path}: exception in Unity")
+    contacts = [s for s in lines if s.startswith("DUO CONTACT ")]
+    expected = [f"DUO CONTACT tick={tick} engine={name} shot={shot} slot=10 ok=True "
+                for tick,shot in [(8,True),(28,False)] for name in ["ARSA","Open Delirium++"]]
+    if len(contacts) != 4 or not all(c.startswith(e) for c,e in zip(contacts,expected)):
+        raise ValueError(f"{path}: missing, rejected or repeated contact")
     events = [s for s in lines if s.startswith(("DUO START ", "DUO STAND ", "DUO OK "))]
     if len(events) != 3 or not events[0].startswith("DUO START "):
         raise ValueError(f"{path}: incomplete session")
@@ -16,10 +21,10 @@ def check(path):
         if not match:
             raise ValueError(f"{path}: unexpected event {line}")
         return tuple(map(float, match.groups()))
-    x1,h1,_,x2,h2,_ = positions(events[1], "DUO STAND tick=120")
+    x1,h1,_,x2,h2,_ = positions(events[1], "DUO STAND tick=180")
     if x1 >= x2 or min(h1,h2) < .5:
         raise ValueError(f"{path}: invalid initial pose")
-    end = positions(events[2], "DUO OK tick=190")
+    end = positions(events[2], "DUO OK tick=250")
     if min(end[2],end[5]) < .15:
         raise ValueError(f"{path}: missing response after side swap")
     return end
@@ -29,4 +34,4 @@ if __name__ == "__main__":
         raise SystemExit("usage: python duo-check.py duo.log [repeat.log ...]")
     for arg in sys.argv[1:]:
         result = check(Path(arg))
-        print(f"{arg}: PASS 190 ticks, ARSA dz={result[2]}, Open++ dz={result[5]}")
+        print(f"{arg}: PASS 250 ticks, ARSA dz={result[2]}, Open++ dz={result[5]}")

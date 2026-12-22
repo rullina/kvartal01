@@ -55,6 +55,9 @@ namespace Kvartal.Vehicles.Pilot
             }
         }
         public bool IsDriving => Seated;
+        public bool ComparisonMode { get; set; }
+        public bool ComparisonOpen { get; set; }
+        public bool MenuPaused => pauseMenu != null && pauseMenu.Paused;
         public Vector3 PlayerPosition => Seated && car != null ? car.transform.TransformPoint(DriverEye) :
             (walker != null ? WalkerFeet : transform.position);
         // Реальное горизонтальное смещение в метрах за Update; без телепорта высадки и движения машины.
@@ -113,7 +116,7 @@ namespace Kvartal.Vehicles.Pilot
         void Start()
         {
             physicsScene = gameObject.scene.GetPhysicsScene();
-            yaw = walker.transform.eulerAngles.y;
+            yaw = ComparisonMode ? 43f : walker.transform.eulerAngles.y;
             pitch = 9f;
             view.nearClipPlane = .035f;
             view.fieldOfView = ViewFov;
@@ -182,6 +185,12 @@ namespace Kvartal.Vehicles.Pilot
                     if (Seated) car.SetControls(Vector2.zero, false);
                     return;
                 }
+            }
+
+            if (ComparisonOpen)
+            {
+                if (Seated) car.SetControls(Vector2.zero, true);
+                return;
             }
 
             bool controlsAccepted = true;
@@ -458,11 +467,12 @@ namespace Kvartal.Vehicles.Pilot
 
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || (pauseMenu != null && pauseMenu.Paused)) return;
+            if (Event.current.type != EventType.Repaint || MenuPaused || ComparisonOpen) return;
             if (label == null)
             {
                 label = new GUIStyle(GUI.skin.label) { fontSize = 16, clipping = TextClipping.Clip };
                 label.normal.textColor = Color.white;
+                if (ComparisonMode) label.font = Resources.Load<Font>(CourtyardPauseMenu.FontResource);
             }
 
             float scale = Mathf.Clamp(Screen.height / 720f, .7f, 3f);
@@ -483,7 +493,10 @@ namespace Kvartal.Vehicles.Pilot
                 if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    E · выйти";
                 else if (AtDriverDoor()) help = "E · сесть за руль";
             }
+            if (ComparisonMode && !Seated && captured)
+                help += "    ЛКМ  огонь    F  удар    F2  сравнение";
             if (pauseMenu != null) help += "    Esc · пауза";
+            if (ComparisonMode) help = help.Replace("·", "–");
             if (note != null && Time.unscaledTime < noteUntil) DrawLabel(Screen.height / scale - 80f, note);
             DrawLabel(Screen.height / scale - 48f, help);
             GUI.matrix = previous;
