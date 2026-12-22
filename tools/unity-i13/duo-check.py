@@ -12,6 +12,18 @@ def check(path):
                 for tick,shot in [(8,True),(28,False)] for name in ["ARSA","Open Delirium++"]]
     if len(contacts) != 4 or not all(c.startswith(e) for c,e in zip(contacts,expected)):
         raise ValueError(f"{path}: missing, rejected or repeated contact")
+    rigs = [s for s in lines if s.startswith("DUO RIG ")]
+    arms = {(engine, arm) for engine in ("ARSA", "Open Delirium++") for arm in ("14", "18")}
+    for line in rigs:
+        match = re.fullmatch(r"DUO RIG engine=(.+) arm=(\d+) upper=(\d+\.\d+) wrist=(\d+\.\d+)", line)
+        if not match or match.groups()[:2] not in arms:
+            raise ValueError(f"{path}: unknown or repeated arm measurement")
+        arms.remove(match.groups()[:2])
+        # Unity checks the strict limits before rounding measurements to millimetres.
+        if float(match[3]) > .09 or float(match[4]) > .13:
+            raise ValueError(f"{path}: D2 arm outside native pose")
+    if arms:
+        raise ValueError(f"{path}: incomplete D2 rig check")
     events = [s for s in lines if s.startswith(("DUO START ", "DUO STAND ", "DUO OK "))]
     if len(events) != 3 or not events[0].startswith("DUO START "):
         raise ValueError(f"{path}: incomplete session")

@@ -15,3 +15,6 @@ done
 grep -q 'I13 COMPLETE 84' pairs.log
 test "$(wc -l < Runs/pairs.csv)" -eq 85
 python3 "$checker" Runs/pairs.csv
+timeout 180s xvfb-run -a -s '-screen 0 960x540x24' wine Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 640 -screen-height 360 -kvDuo -duoCheck -logFile duo.log || { tail -60 duo.log; exit 1; }
+grep '^DUO ' duo.log
+python3 "$(dirname "$checker")/duo-check.py" duo.log
