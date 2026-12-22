@@ -26,7 +26,7 @@ Win64-архив из [запуска #135](https://github.com/rullina/kvartal01
 Для старой игровой ветки запускайте актуальный workflow из `main` и указывайте нужную ветку в поле `branch`. Для общей демки в PR #144 используйте её workflow.
 
 ```sh
-gh workflow run unity.yml --ref unity/first-playable-courtyard-niva -f build=true
+gh workflow run unity.yml -R rullina/kvartal01 --ref main -f branch=unity/first-playable-courtyard-niva -f build=true
 ```
 
 Ключ `gameci=true` запускает только сборку основного проекта. Полный набор включает EditMode и для общей демки проход собранного Win64 через Wine на Linux. Для проверки без сборки используйте `build=false` при выключенном быстром режиме.

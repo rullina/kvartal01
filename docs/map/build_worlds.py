@@ -72,6 +72,37 @@ def source_in_repo(url, repo):
             and not any(ord(c) < 32 or c == '\\' for c in path))
 
 
+def validate_decision(data, repo, nodes):
+    def links(items):
+        require(isinstance(items, list) and items and all(
+            isinstance(pair, list) and len(pair) == 2 and pair[0] and source_in_repo(pair[1], repo)
+            for pair in items), 'План выбора: нужны подписанные ссылки на источники проекта')
+
+    require(isinstance(data, dict) and data.get('date') and data.get('decision'),
+            'План выбора: нужны дата сверки и решение владельца')
+    links(data.get('sources'))
+    links([data.get('audit')])
+    if 'marks' in data:
+        links([data['marks']])
+    for candidate in data['candidates']:
+        require(candidate.get('result') and candidate.get('check'), 'Кандидат: нужны результат и проверка')
+        links(candidate.get('sources'))
+    for trial in data.get('trials', []):
+        links(trial['sources'])
+    for title, _, _, paragraphs in data.get('topics', []):
+        for _, _, refs in paragraphs:
+            require(refs and all(key in nodes for key in refs), f'{title}: проверь узлы раздела')
+    for task in data['tasks']:
+        require(task.get('result') and task.get('next'), 'Задача: нужны результат и следующий шаг')
+        links(task.get('sources'))
+        if task.get('status') == 'В работе':
+            require(task.get('job') and type(task.get('comment')) is int and any(
+                url.endswith(f"/issues/203#issuecomment-{task['comment']}") for _, url in task['sources']),
+                'В работе: нужна подтверждающая запись журнала')
+    for _, _, _, sources in data['history']:
+        links(sources)
+
+
 def validate_work(plan, nodes, families):
     work = plan.get('work')
     require(isinstance(work, dict), 'developmentPlan: нужен словарь work')
@@ -79,11 +110,11 @@ def validate_work(plan, nodes, families):
         node = nodes.get(key)
         require(node and not (node.get('demo') or node.get('resource') or families[node['fam']].get('demo'))
                 and isinstance(item, dict), f'{key}: нужна задача Атласа')
-        require(set(item) <= {'action', 'needs', 'areas', 'scene', 'readOnly', 'result', 'assigned', 'wait', 'livePR'},
+        require(set(item) <= {'action', 'needs', 'areas', 'scene', 'readOnly', 'result', 'assigned', 'team', 'wait', 'livePR'},
                 f'{key}: неизвестное поле работы')
         if 'livePR' in item:
             require(type(item['livePR']) is int and item['livePR'] > 0, f'{key}: неверный номер PR')
-        for field in ('action', 'scene', 'result', 'wait'):
+        for field in ('action', 'scene', 'result', 'team', 'wait'):
             if field == 'action' or field in item:
                 require(isinstance(item.get(field), str) and item[field].strip(), f'{key}: неверное {field}')
         for field in ('assigned', 'readOnly'):
@@ -165,6 +196,8 @@ def validate_map(data, repo, *, archived=False, frozen=False):
     plan = data.get('developmentPlan')
     if isinstance(plan, dict) and "work" in plan:
         validate_work(plan, nodes, families)
+        if 'decision' in plan:
+            validate_decision(plan['decision'], repo, nodes)
     elif plan is not None:  # Снимки прежней схемы.
         require(isinstance(plan, dict) and set(plan) == {'base', 'parallel', 'gates'}
                 and isinstance(plan['base'], list) and isinstance(plan['parallel'], list)
