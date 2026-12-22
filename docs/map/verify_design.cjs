@@ -334,6 +334,12 @@ async function checkLive(browser,errors){
   assert.match(await page.locator("#live-time").innerText(),/^Снимок · /);
   assert.equal(await page.locator("#atlas-life-brand").innerText(),"Atlas Life");
   assert.equal(requests.length,0);
+  await page.locator('#workspace-nav [href="#atlas"]').click();
+  await page.locator("#viewAtlas").waitFor();
+  await page.locator("#live-job-atlas").waitFor();
+  assert.deepEqual(await page.locator("#live-cards strong,#live-cards small").evaluateAll(els=>
+   els.filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)),[],"Live labels fit next to portraits");
+  assert.match(await page.locator("#live-time").innerText(),/^Снимок · /);
   await page.locator("#brief-team").click();
   await page.locator("#atlas-switch").click();
   await page.waitForURL(direct+"#development?teamwork=1");
@@ -905,6 +911,187 @@ async function checkLive(browser,errors){
  }finally{await page.close()}
 }
 
+// Метрики экранного текста с учётом transform у схемы и viewBox у подписей SVG.
+function readerMetrics(){
+ const issues=[],rect=e=>e.getBoundingClientRect();
+ const visible=e=>e.getClientRects().length&&rect(e).width&&rect(e).height;
+ const all=selector=>Array.from(document.querySelectorAll(selector)).filter(visible);
+ const label=e=>e.dataset.open||e.id||e.textContent.trim().slice(0,36);
+ const outside=(a,b)=>a.left<b.left-1||a.top<b.top-1||a.right>b.right+1||a.bottom>b.bottom+1;
+ const viewport={left:0,top:0,right:innerWidth,bottom:innerHeight};
+ const modal=document.querySelector("#studio dialog[open]");
+ const root=modal||document.body;
+ let minEff=Infinity;
+ if(document.documentElement.scrollWidth>innerWidth)issues.push("page overflow");
+ for(const e of root.querySelectorAll("*")){
+  if(!Array.from(e.childNodes).some(n=>n.nodeType===3&&n.textContent.trim())&&e.tagName!=="INPUT")continue;
+  if(!visible(e)||e.closest("details:not([open]) .tech-body"))continue;
+  const stage=e.closest(".map-stage"),svg=e instanceof SVGElement;
+  const scale=svg?e.getScreenCTM().a:stage?rect(stage).width/stage.offsetWidth:1;
+  const effective=scale*parseFloat(getComputedStyle(e).fontSize);
+  minEff=Math.min(minEff,effective);
+  if(effective<12)issues.push("font "+label(e)+" "+effective);
+  if(outside(rect(e),viewport))issues.push("viewport "+label(e));
+  if(e.clientWidth&&e.scrollWidth>e.clientWidth+1)issues.push("clipped "+label(e));
+  const host=e.closest(".mm-node,.map-stage-wrap,#live-dock,.map-bar,#workspace-nav,dialog");
+  if(host&&outside(rect(e),rect(host)))issues.push("outside "+label(e));
+ }
+ function checkGroup(selector){
+  const items=all(selector);
+  items.forEach((a,i)=>{
+   const r=rect(a);
+   if(outside(r,viewport))issues.push("outside "+label(a));
+   for(const b of items.slice(i+1)){
+    const s=rect(b);
+    if(a.matches(".at-bead")&&b.matches(".at-bead")){
+     if(Math.hypot(r.x-s.x,r.y-s.y)<r.width-.1)issues.push("beads "+label(a)+" / "+label(b));
+    }else if(Math.min(r.right,s.right)-Math.max(r.left,s.left)>.5&&Math.min(r.bottom,s.bottom)-Math.max(r.top,s.top)>.5){
+     issues.push("overlap "+label(a)+" / "+label(b));
+    }
+   }
+  });
+ }
+ checkGroup(".mm-node,.plan-phase-lbl,.at-disc,.at-diorama-card,.at-label-row,.at-bead,.map-legend,.map-bar,#workspace-nav,#live-dock");
+ checkGroup(".map-bar button,.map-bar a,.map-bar-title,.zoom-val,#workspace-nav a,#workspace-nav button,#searchInput");
+ checkGroup(".eng-card,.split-box,.t-tab,.trial-copy,.trial-svg-wrap,.lab-head,.shared-caveat,#labModal details");
+ checkGroup("#trialSvgWrap text");
+ return {issues,minEff};
+}
+
+async function checkReaders(browser,errors){
+ const base=local("kvartal01-map.html");
+ for(const [width,height] of [[1440,900],[1600,960]]){
+  const page=await browser.newPage({viewport:{width,height},offline:true});
+  const requests=[];
+  page.on("pageerror",e=>errors.push(String(e)));
+  page.on("console",m=>{if(m.type()==="error")errors.push(m.text())});
+  page.on("request",r=>{if(/^https?:/.test(r.url()))requests.push(r.url())});
+  const $=s=>page.locator(s);
+  const go=async hash=>{await page.goto(base+hash);await nextFrame(page)};
+  async function orbit(id){
+   const box=$(id),svg=box.locator("svg"),before=await svg.innerHTML(),r=await box.boundingBox();
+   await page.mouse.move(r.x+20,r.y+40);
+   await page.mouse.down();
+   await page.mouse.move(r.x+220,r.y+45,{steps:4});
+   await page.mouse.up();
+   assert.notEqual(await svg.innerHTML(),before);
+  }
+  try{
+   await go("#development");
+   await $("#viewPlan").waitFor();
+   await $("#live-count").click();
+   await $("#live-dialog").waitFor();
+   await page.keyboard.press("Escape");
+   for(const theme of ["light","dark"]){
+    const suffix=theme+"-"+width;
+    async function audit(name,shot=true){
+     await page.mouse.move(3,3);
+     await page.waitForTimeout(250);
+     const {issues,minEff}=await page.evaluate(readerMetrics);
+     assert.deepEqual(issues,[],name+" "+suffix+": "+issues.join(", "));
+     assert(minEff>=12&&Number.isFinite(minEff));
+     const copy=await $("body").innerText();
+     assert.doesNotMatch(copy,/Wine|X11|LegacyRuntime|FontAsset|CourtyardNiva|I[-‑]13|Win64|D2\b|FPS|HUD|XPBD|CSV|\.cmd|\.zip|#\d+|GitHub|[0-9a-f]{7,}|(?:Чаты\s*·?\s*0\s*\/\s*16|В пару)/i);
+     assert.equal(await $("#dev-dock,#dev-stage,#dev-details").filter({visible:true}).count(),0);
+     if(shot)await page.screenshot({path:path.join(out,name+"-"+suffix+".png")});
+     console.log(name,suffix,"minEff",minEff.toFixed(2),"layout issues",issues.length);
+    }
+    await go("#development?map=1");
+    if(theme==="dark")await $("#themeToggle").click();
+    assert.equal(await $("html").getAttribute("data-theme"),theme);
+    await page.evaluate(()=>document.fonts.ready);
+    await $("#planNodes .mm-node").first().waitFor();
+    assert.equal(await $(".plan-phase-lbl").count(),5);
+    assert.equal(await $(".mm-step-lab").count(),4);
+    assert.deepEqual(await $("#planNodes [data-lab-open]").evaluateAll(bs=>bs.map(b=>b.closest(".mm-node").dataset.pid)),
+     ["phys-overview","phys-t-pistol","phys-t-duel","phys-t-niva","phys-t-fall","phys-pc"]);
+    await audit("development");
+    await $('[data-pid="phys-overview"]').hover();
+    assert.equal(await $(".mm-root.dim,.mm-step.dim[data-pid^=phys]").count(),0);
+    assert.equal(await $(".mm-hub.dim").count(),2);
+    assert(await $(".mm-edge.lit").count()>4);
+    await page.mouse.move(1,1);
+    const lab=$("#labModal");
+    await $('[data-pid="phys-overview"] .btn-lab').click();
+    assert.match(await lab.innerText(),/Выбор открыт.*ARSA Standalone.*Open Delirium\+\+/s);
+    assert.equal(await $(".t-tab").count(),4);
+    assert.equal(await lab.locator("details[open]").count(),0);
+    assert.equal(await $(".metric-ghost").count(),2);
+    assert(await page.evaluate(()=>{
+     const lab=JSON.parse(document.querySelector("#map-data").textContent).developmentPlan.decision.lab;
+     return [...document.querySelectorAll(".eng-card")].every((card,i)=>{
+      const m=lab.metrics[i],expected=[m.before/lab.scale,m.after/lab.scale,m.inside/lab.scenes];
+      return [...card.querySelectorAll(".metric-track>div")].every((el,j)=>
+       Math.abs(el.getBoundingClientRect().width/el.parentNode.getBoundingClientRect().width-expected[j])<.001);
+     });
+    }));
+    for(const [i,name] of ["Выстрел","Поединок","Наезд «Нивы»","Падение и подъём"].entries()){
+     const tab=$(".t-tab").nth(i);
+     assert.equal(await tab.innerText(),"0"+(i+1)+" "+name);
+     await tab.click();
+     assert.equal(await tab.getAttribute("aria-selected"),"true");
+     await $("#trialSvgWrap svg").waitFor();
+     await audit("lab-"+(i+1),i===2);
+    }
+    await orbit("#labOrbitBox");
+    await lab.locator("summary").click();
+    assert.match(await lab.innerText(),/18677ba/);
+    await page.keyboard.press("Escape");
+    await $('[data-pid="phys-t-niva"] .mm-step-lab').click();
+    assert.equal(await lab.locator("details[open]").count(),0);
+    assert.equal(await $(".t-tab.active").getAttribute("data-trial"),"niva");
+    await page.keyboard.press("Escape");
+    await $('[data-pid="next-district"] .cross-link').click();
+    await $("#viewAtlas .at-hub.spot").waitFor();
+    await page.waitForURL(/#atlas$/);
+    await go("#atlas");
+    await page.reload();
+    assert.equal(await $("html").getAttribute("data-theme"),theme);
+    await $("#viewAtlas .at-hub").first().waitFor();
+    assert.equal(await $(".at-diorama-card").count(),5);
+    assert.equal(await $(".at-disc").count(),12);
+    const nodes=await page.evaluate(()=>{
+     const data=JSON.parse(document.querySelector("#map-data").textContent);
+     return data.nodes.filter(n=>!n.demo&&!n.resource&&n.st!=="fork"&&!data.families.find(f=>f.id===n.fam).demo);
+    });
+    assert.deepEqual(await $(".at-bead").evaluateAll(bs=>bs.map(b=>b.dataset.open).sort()),nodes.map(n=>n.id).sort());
+    assert.match(await $("#atlasFilters").innerText(),new RegExp(nodes.filter(n=>n.st==="done").length+"/"+nodes.length));
+    await audit("atlas");
+    for(const hub of await $(".at-hub").all()){
+     const family=await hub.getAttribute("data-family");
+     const members=nodes.filter(n=>(n.viewerFamily||n.fam)===family);
+     assert.equal(await hub.locator(".at-count").innerText(),members.filter(n=>n.st==="done").length+"/"+members.length);
+    }
+    for(const key of ["active","owner","code","future","done","all"]){
+     await $('[data-af="'+key+'"]').click();
+     assert(await $(".at-bead:not(.dim)").count()>0);
+     assert(await $(".at-bead").evaluateAll((bs,k)=>bs.every(b=>b.classList.contains("dim")===(k!=="all"&&b.dataset.bst!==k)),key));
+    }
+    await $("#btnGrow").click();
+    assert(await $(".at-hub.grow-hidden").count()>0);
+    await page.waitForFunction(()=>!document.querySelector(".grow-hidden"));
+    await $('.at-bead[data-open="i13-capture"]').click();
+    await $("#inspector").waitFor();
+    await audit("inspector");
+    await orbit("#insOrbitBox");
+    await $("#inspector [data-goto-plan]").click();
+    await page.waitForURL(/#development$/);
+    await $('[data-pid="phys-t-niva"].spot').waitFor();
+    for(const [name,hash,visible] of [["tools","#development?tools=1","#dev-stage"],["archive","#atlas?archive=1","#map"]]){
+     await go(hash);
+     await $(visible).waitFor();
+     if(name==="archive")await page.waitForSelector('body[data-ready="1"]');
+     await page.screenshot({path:path.join(out,name+"-"+suffix+".png")});
+    }
+    assert.deepEqual(requests,[]);
+    assert.deepEqual(errors,[]);
+    console.log("offline",suffix,"requests",requests.length,"errors",errors.length);
+   }
+  }finally{await page.close()}
+ }
+}
+
+
 async function checkDevelopment(browser,errors){
  const page=await browser.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  page.on("pageerror",error=>errors.push(String(error)));
@@ -925,34 +1112,16 @@ async function checkDevelopment(browser,errors){
   assert.equal(await page.locator("#atlas-view").isVisible(),false);
   const overview=dev.locator("#brief");
   await overview.waitFor();
-  assert.match(await overview.innerText(),/ARSA Standalone.*Open Delirium\+\+.*Выстрел.*Поединок.*Наезд.*Что нужно для выбора/s);
+  await overview.locator("#planNodes .mm-node").first().waitFor();
   assert.equal(await list.isVisible(),false);
   assert.equal(await page.getByRole("button",{name:"В пару"}).count(),0);
-  assert.doesNotMatch(await overview.innerText(),/I-13|Wine|Матрицы|CSV/);
   await shot("atlas-choice");
-  for(const scene of await overview.locator(".trial").all()){
-   const image=await scene.locator(".trial-image").boundingBox();
-   const label=await scene.locator(".trial-label").boundingBox();
-   assert(image.x+image.width<=label.x+1,"trial text next to its picture");
-  }
-  const stories=overview.locator(".story-node");
-  assert.equal(await stories.count(),12);
-  for(const story of await stories.all()){
-   await story.click();
-   const modal=page.locator("#story-dialog");
-   await modal.waitFor();
-   assert.equal(await modal.locator("h2").innerText(),await story.getAttribute("aria-label"));
-   await modal.locator("summary").click();
-   assert(await modal.locator("a").count()>0);
-   await page.keyboard.press("Escape");
-   await checkFocus(story);
-  }
-  await dev.locator("#brief-toggle").click();
-  await overview.getByText("Двор, школа и «Нива»").waitFor();
-  await dev.locator("#brief-toggle").click();
-  await overview.getByText("Что нужно для выбора").waitFor();
-  await dev.locator("#brief-team").click();
-  await dev.getByRole("link",{name:"Инструменты команды"}).click();
+  await page.locator("#brief-toggle").click();
+  await overview.getByText("Двор, школа и «Нива»",{exact:true}).first().waitFor();
+  await page.locator("#brief-toggle").click();
+  await overview.locator("#planNodes .mm-node").first().waitFor();
+  await page.locator("#brief-team").click();
+  await page.getByRole("link",{name:"Инструменты команды"}).click();
   await dev.locator("#dev-stage").waitFor();
   const all=await page.evaluate(()=>{
    const data=JSON.parse(document.querySelector("#map-data").textContent);
@@ -1029,8 +1198,8 @@ async function checkDevelopment(browser,errors){
   await nav.getByRole("link",{name:"Атлас",exact:true}).click();
   await nav.getByRole("link",{name:"План разработки"}).click();
   await overview.waitFor();
-  await dev.locator("#brief-team").click();
-  await dev.getByRole("link",{name:"Инструменты команды"}).click();
+  await page.locator("#brief-team").click();
+  await page.getByRole("link",{name:"Инструменты команды"}).click();
   await dev.locator("#dev-stage").waitFor();
   await nextFrame(page);
   assert.equal(await transform(),moved,"switching back to the plan preserves its camera");
@@ -1197,6 +1366,7 @@ async function checkDevelopment(browser,errors){
  const page=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  let errors=[];page.on("pageerror",e=>errors.push(String(e)));
  await checkLive(b,errors);
+ await checkReaders(b,errors);
  await checkDevelopment(b,errors);
  const nav=page.locator("#workspace-nav");
  const design=page.locator("#design-view");
@@ -1224,19 +1394,8 @@ async function checkDevelopment(browser,errors){
  await nav.getByRole("link",{name:"План разработки"}).click();
  await page.locator("#development-view").waitFor();
  await nav.getByRole("link",{name:"Атлас",exact:true}).click();
- await page.locator("#player-atlas").waitFor();
- await page.screenshot({path:path.join(out,"atlas-yard.png")});
- const places=page.locator(".place-pin");
- assert.equal(await places.count(),4);
- for(const pin of await places.all()){
-  await pin.click();
-  assert.equal(await pin.getAttribute("aria-pressed"),"true");
- }
- assert.match(await page.locator("#place-progress").innerText(),/ARSA.*Open Delirium/);
- await page.locator("#yard-update").click();
- await page.locator(".engine").first().waitFor();
- await page.locator("#brief-team").click();
- await page.getByRole("link",{name:"Карта переноса →"}).click();
+ await page.locator("#viewAtlas").waitFor();
+ await page.getByRole("link",{name:"Карта переноса и миры →"}).click();
  await page.locator("#map").waitFor();
  assert.deepEqual(await camera(page),atlasPosition);
  await page.goto(local("ideas.html"));

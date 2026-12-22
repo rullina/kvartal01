@@ -32,7 +32,7 @@ function data(title,repo,archived){
  };
 }
 function setupFixture(){
- for(const name of [mapName,"courtyard.webp","trials.webp","live-mascots.json","live-mascots.webp","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
+ for(const name of [mapName,"live-mascots.json","live-mascots.webp","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
   fs.copyFileSync(path.join(__dirname,name),path.join(fixture,name));
  }
  fs.mkdirSync(path.join(fixture,"worlds"));
@@ -182,7 +182,7 @@ async function checkFixture(page){
  await openWorld(page,"a","Мир A");
  assert.deepEqual(await camera(page),aCamera);
  assert.equal(await page.locator("#panel h2").textContent(),"Общая задача");
- await page.locator('#workspace-nav a[href^="#development"]').click();
+ await page.locator('#workspace-nav a[aria-controls="development-view"]').click();
  await page.locator("#development-view").waitFor();
  await page.locator('#workspace-nav a[href^="#atlas"]').click();
  await page.locator("#world-title").waitFor();

@@ -21,7 +21,6 @@ BLOCK = re.compile(r'(<script type="application/json" id="map-data">)(.*?)(</scr
 WORLDS = re.compile(r'(<script type="application/json" id="atlas-worlds">)(.*?)(</script>)', re.S)
 MASCOTS = re.compile(r'(<script type="application/json" id="live-mascots">)(.*?)(</script>)', re.S)
 
-ART = re.compile(r'(<style id="story-assets">).*?(</style>)', re.S)
 
 
 def standalone(design):
@@ -67,13 +66,6 @@ def outputs():
     validate_design(design)
     page = BLOCK.sub(lambda m: m[1] + render(data.DATA) + m[3], page)
     page = WORLDS.sub(lambda m: m[1] + render(worlds) + m[3], page)
-    artwork = ':root{' + ''.join(
-        '--' + key + ':url(data:image/webp;base64,' +
-        b64encode(HTML.with_name(key + '.webp').read_bytes()).decode('ascii') + ');'
-        for key in ('courtyard', 'trials')) + '}'
-    page, count = ART.subn(lambda m: m[1] + artwork + m[2], page)
-    if count != 1:
-        raise SystemExit('В HTML нужен один блок story-assets')
     mascots = {
         'names': json.loads(HTML.with_name('live-mascots.json').read_text(encoding='utf8')),
         'image': 'data:image/webp;base64,' + b64encode(HTML.with_name('live-mascots.webp').read_bytes()).decode('ascii'),
