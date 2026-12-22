@@ -26,19 +26,48 @@ namespace Kvartal.I13
         string message;
         GUIStyle notice;
         MeshFilter[] carParts;
+        int[] wheelIndex;
+        readonly Matrix4x4[] wheelMatrices = new Matrix4x4[4];
+
+        void BindReplayParts()
+        {
+            carParts = car.GetComponentsInChildren<MeshFilter>();
+            wheelIndex = new int[carParts.Length];
+            for (int i = 0; i < carParts.Length; i++)
+            {
+                wheelIndex[i] = -1;
+                for (int j = 0; j < wheelMatrices.Length; j++)
+                    if (carParts[i].transform.IsChildOf(vehicle.WheelPivot(j)))
+                    {
+                        wheelIndex[i] = j;
+                        break;
+                    }
+            }
+        }
 
         // Draw the two copies without colliders, audio or a second chassis simulation.
         void LateUpdate()
         {
             if (!drawReplay) return;
-            if (carParts == null) carParts = car.GetComponentsInChildren<MeshFilter>();
-            foreach (var part in carParts)
+            if (carParts == null) BindReplayParts();
+            for (int j = 0; j < wheelMatrices.Length; j++)
             {
+                var pivot = vehicle.WheelPivot(j);
+                var wheel = replay.WheelPoses[j];
+                // Cancel the live pivot, keep its scale and any mesh-to-pivot offsets.
+                wheelMatrices[j] = Matrix4x4.TRS(wheel.position, wheel.rotation, pivot.localScale)
+                    * pivot.worldToLocalMatrix;
+            }
+            for (int index = 0; index < carParts.Length; index++)
+            {
+                var part = carParts[index];
                 if (!part || !part.sharedMesh || !part.TryGetComponent<MeshRenderer>(out var renderer)
                     || !renderer.enabled || !part.gameObject.activeInHierarchy) continue;
                 var mesh = part.sharedMesh;
                 var materials = renderer.sharedMaterials;
-                var local = car.transform.worldToLocalMatrix * part.transform.localToWorldMatrix;
+                int wheel = wheelIndex[index];
+                var local = (wheel < 0 ? car.transform.worldToLocalMatrix : wheelMatrices[wheel])
+                    * part.transform.localToWorldMatrix;
                 DrawReplica(arsa.Spawn);
                 DrawReplica(open.Spawn);
 

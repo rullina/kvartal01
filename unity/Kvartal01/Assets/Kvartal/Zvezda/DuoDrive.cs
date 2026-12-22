@@ -1,5 +1,6 @@
 #if !I13_PORTABLE
 using System.Collections.Generic;
+using Kvartal.Vehicles.Pilot;
 using UnityEngine;
 
 namespace Kvartal.I13
@@ -8,16 +9,35 @@ namespace Kvartal.I13
     // marker in both worlds. Neither a second physical car nor a second impulse is needed.
     internal sealed class DuoDrive
     {
+        // Value copies only. No live Transform or shared buffer in the history.
+        public readonly struct Wheels
+        {
+            readonly Pose fl, rl, fr, rr;
+            public Wheels(NivaPilotCar car)
+            {
+                fl = car.WheelLocalPose(0);
+                rl = car.WheelLocalPose(1);
+                fr = car.WheelLocalPose(2);
+                rr = car.WheelLocalPose(3);
+            }
+            public Pose this[int i] => i switch {
+                0 => fl, 1 => rl, 2 => fr, 3 => rr,
+                _ => throw new System.ArgumentOutOfRangeException(nameof(i))
+            };
+        }
+
         public readonly struct Sample
         {
             public readonly Pose Pose;
             public readonly Vector3 Velocity, Spin, Com;
-            public Sample(Pose pose, Vector3 velocity, Vector3 spin, Vector3 com)
+            public readonly Wheels WheelPoses;
+            public Sample(Pose pose, Vector3 velocity, Vector3 spin, Vector3 com, Wheels wheelPoses)
             {
                 Pose = pose; Velocity = velocity; Spin = spin; Com = com;
+                WheelPoses = wheelPoses;
             }
             public Sample Shift(Vector3 delta) =>
-                new Sample(new Pose(Pose.position + delta, Pose.rotation), Velocity, Spin, Com + delta);
+                new Sample(new Pose(Pose.position + delta, Pose.rotation), Velocity, Spin, Com + delta, WheelPoses);
         }
 
         readonly Queue<Sample> history = new Queue<Sample>();

@@ -17,6 +17,7 @@ namespace Kvartal.I13
         Vector3 left, right;
         bool swap;
         Rigidbody car;
+        NivaPilotCar vehicle;
         readonly DuoDrive drive = new DuoDrive();
         DuoDrive.Sample replay;
         bool drawReplay;
@@ -37,7 +38,8 @@ namespace Kvartal.I13
                 this.view = view;
                 this.gun = gun;
                 DuoYard.Install(courtyard, out left, out right);
-                car = FindFirstObjectByType<NivaPilotCar>().GetComponent<Rigidbody>();
+                vehicle = FindFirstObjectByType<NivaPilotCar>();
+                car = vehicle.GetComponent<Rigidbody>();
                 Time.fixedDeltaTime = NativeBody.Dt;
                 BindControls();
                 ResetPair();
@@ -75,9 +77,11 @@ namespace Kvartal.I13
                 }
                 else
                 {
+                    bool record = !probe && (pilot.IsDriving || drive.Recording);
                     var current = new DuoDrive.Sample(new Pose(car.position, car.rotation),
-                        car.linearVelocity, car.angularVelocity, car.worldCenterOfMass);
-                    if (!probe && (pilot.IsDriving || drive.Recording)) drive.Observe(current,left,right);
+                        car.linearVelocity, car.angularVelocity, car.worldCenterOfMass,
+                        record ? new DuoDrive.Wheels(vehicle) : default);
+                    if (record) drive.Observe(current,left,right);
                     arsa.Step(current);
                     open.Step(current);
                 }
@@ -93,7 +97,8 @@ namespace Kvartal.I13
             if (tick < 55 || tick >= 180) return;
             Vector3 v = Vector3.forward * (30f / 3.6f);
             var p = left + v * ((tick - 93) * NativeBody.Dt);
-            drive.Observe(new DuoDrive.Sample(new Pose(p, Quaternion.identity),v,Vector3.zero,p), left,right);
+            drive.Observe(new DuoDrive.Sample(new Pose(p, Quaternion.identity),v,Vector3.zero,p,
+                new DuoDrive.Wheels(vehicle)), left,right);
         }
 
         void CheckPair()

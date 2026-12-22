@@ -287,16 +287,25 @@ namespace Kvartal.Vehicles.Pilot
             chassis.Step(Time.fixedDeltaTime);
         }
 
+        // Sample the same chassis state for rendering and fixed-step replay. There can
+        // be several steps before LateUpdate writes the visible pivots.
+        public Pose WheelLocalPose(int index)
+        {
+            Wheel state = chassis.Wheels[index];
+            Vector3 position = hubs[index] + Vector3.up * (float)state.Travel;
+            Quaternion turn = Quaternion.AngleAxis(-(float)state.Angle * Mathf.Rad2Deg, Vector3.up);
+            Quaternion roll = Quaternion.AngleAxis(-(float)state.Spin * Mathf.Rad2Deg, Vector3.right);
+            return new Pose(position, turn * roll * wheelRest[index]);
+        }
+
+        public Transform WheelPivot(int index) => wheels[index];
+
         void LateUpdate()
         {
             for (int index = 0; index < wheels.Length; index++)
             {
-                Wheel state = chassis.Wheels[index];
-                Transform wheel = wheels[index];
-                wheel.localPosition = hubs[index] + Vector3.up * (float)state.Travel;
-                Quaternion turn = Quaternion.AngleAxis(-(float)state.Angle * Mathf.Rad2Deg, Vector3.up);
-                Quaternion roll = Quaternion.AngleAxis(-(float)state.Spin * Mathf.Rad2Deg, Vector3.right);
-                wheel.localRotation = turn * roll * wheelRest[index];
+                Pose pose = WheelLocalPose(index);
+                wheels[index].SetLocalPositionAndRotation(pose.position, pose.rotation);
             }
 
             steering.Turn((float)chassis.Steer * 9.2f);
