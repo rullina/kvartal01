@@ -29,9 +29,12 @@ namespace Kvartal.I13
         Transform arsaHead, openHead;
         Action<string, float> send;
         float speed = MaxSpeed;
-        bool bound, paused;
+        bool bound, paused, panelOpen;
 
-        public bool IsOpen { get; private set; }
+        // The input owner can query a disabled panel before OnDisable runs
+        // (and in EditMode the callback need not run at all).
+        bool Available => bound && !paused && enabled && gameObject.activeInHierarchy;
+        public bool IsOpen => panelOpen && Available;
 
         public void Bind(Camera view, Transform arsaHead, Transform openHead, Action<string, float> send)
         {
@@ -70,12 +73,12 @@ namespace Kvartal.I13
         public void SetPaused(bool paused)
         {
             this.paused = paused;
-            if (paused) IsOpen = false;
+            if (paused) panelOpen = false;
         }
 
         void Awake() => useGUILayout = false;
 
-        void OnDisable() => IsOpen = false;
+        void OnDisable() => panelOpen = false;
 
         void Update()
         {
@@ -97,9 +100,9 @@ namespace Kvartal.I13
 
         void HandleKeys(bool escape, bool f2)
         {
-            if (!bound || paused) return;
-            if (escape) IsOpen = false;
-            else if (f2) IsOpen = !IsOpen;
+            if (!Available) return;
+            if (escape) panelOpen = false;
+            else if (f2) panelOpen = !panelOpen;
         }
 
         void ApplySliderInput(string id, float value)

@@ -47,6 +47,23 @@ namespace Kvartal.I13.Tests
             Keys(f2: true);
             panel.enabled = false;
             Assert.That(panel.IsOpen, Is.False);
+            Slide("speed", .5f);
+            Keys(f2: true);
+            Assert.That(panel.IsOpen, Is.False);
+            Assert.That(events, Is.Empty);
+        }
+
+        [Test]
+        public void InactivePanelCannotCaptureInputOrChangeSpeed()
+        {
+            Bind();
+            Keys(f2: true);
+            Assert.That(panel.IsOpen, Is.True);
+            root.SetActive(false);
+            Assert.That(panel.IsOpen, Is.False);
+            Slide("speed", .5f);
+            Keys(f2: true);
+            Assert.That(panel.IsOpen, Is.False);
             Assert.That(events, Is.Empty);
         }
 
