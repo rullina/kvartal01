@@ -1135,12 +1135,13 @@ body[data-reader] #workspace-nav {
     transition: opacity 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
   }
   .mm-node:hover { background: var(--node-hover); box-shadow: var(--shadow-md); transform: translateY(-1px); }
-  .mm-node.dim { opacity: 0.24; }
+  .mm-node.dim { opacity: 1; }
+  .mm-node.chain { border-color: var(--blue-border); box-shadow: 0 0 0 1.5px var(--blue-border), var(--shadow-sm); }
   .mm-node.lit { box-shadow: 0 0 0 2.5px var(--blue), var(--shadow-md); border-color: var(--blue-border); }
   .mm-node.spot { box-shadow: 0 0 0 4px var(--amber-dot), 0 14px 36px rgba(217,119,6,0.28) !important; }
   .mm-edge { transition: opacity 0.18s ease, stroke-width 0.18s ease; }
-  .mm-edge.dim { opacity: 0.14; }
-  .mm-edge.lit { opacity: 1 !important; stroke-width: 2.8 !important; }
+  .mm-edge.dim { opacity: 0.55; }
+  .mm-edge.lit { opacity: 1 !important; stroke-width: 3 !important; }
 
   .mm-root { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px 8px 12px; border-radius: 22px; box-shadow: var(--shadow-md); border-color: var(--border-featured); }
   .mm-root svg { width: 132px; height: 86px; }
@@ -5752,10 +5753,10 @@ function createStudio(data,decision){
     ns.forEach(el => {
       el.addEventListener('pointerenter', () => {
         const ch = chain(el.dataset.pid);
-        ns.forEach(o => { o.classList.toggle('dim',!ch.has(o.dataset.pid)); o.classList.toggle('lit',o.dataset.pid===el.dataset.pid); });
+        ns.forEach(o => { const inCh=ch.has(o.dataset.pid); o.classList.toggle('dim',!inCh); o.classList.toggle('chain',inCh&&o.dataset.pid!==el.dataset.pid); o.classList.toggle('lit',o.dataset.pid===el.dataset.pid); });
         es.forEach(ed => { const hit=ch.has(ed.dataset.from)&&ch.has(ed.dataset.to); ed.classList.toggle('dim',!hit); ed.classList.toggle('lit',hit); });
       });
-      el.addEventListener('pointerleave', () => { ns.forEach(o=>o.classList.remove('dim','lit')); es.forEach(ed=>ed.classList.remove('dim','lit')); });
+      el.addEventListener('pointerleave', () => { ns.forEach(o=>o.classList.remove('dim','chain','lit')); es.forEach(ed=>ed.classList.remove('dim','lit')); });
     });
   }
 
