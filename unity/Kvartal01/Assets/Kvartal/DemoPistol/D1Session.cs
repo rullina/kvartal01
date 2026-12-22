@@ -11,6 +11,8 @@ namespace Kvartal.DemoPistol
     public sealed class D1Session : MonoBehaviour, IWeaponUser, IBulletWorld
     {
         public bool DiagnosticTrace;
+        // Opt in only for hosts using both Unity input backends.
+        public bool IncludeLegacyMouse { get; set; }
         public event Action<Vector2> CameraKick; // additive local Euler X,Y degrees; retained by the camera owner
         public event Action<BulletHitInfo> HitLanded;
         public int SegmentCount { get; private set; }
@@ -122,7 +124,16 @@ namespace Kvartal.DemoPistol
             bool fire = m != null && m.leftButton.wasPressedThisFrame;
             bool reload = key != null && key.wasPressedThisFrame;
             bool reloadHeld = key != null && key.isPressed;
-#if !ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM && ENABLE_LEGACY_INPUT_MANAGER
+            // Wine can report motion to Mouse.current but buttons only to the Input Manager.
+            // Combine the states before the single Frame call. Never mix in a physical fixture click.
+            if (IncludeLegacyMouse && fixtureMouse == null)
+            {
+                left |= Input.GetMouseButton(0);
+                right |= Input.GetMouseButton(1);
+                fire |= Input.GetMouseButtonDown(0);
+            }
+#elif !ENABLE_INPUT_SYSTEM
             // The clean GameCI project can use Legacy input. Fixture devices still take precedence.
             if (fixtureMouse == null)
             {

@@ -29,6 +29,7 @@ namespace Kvartal.I13
         public void Install(Transform courtyard, Camera view, D1Session gun, NivaPilot pilot)
         {
             probe = Flag("-duoCheck");
+            traceInput = Flag("-duoTrace");
             originalStep = Time.fixedDeltaTime;
             try
             {

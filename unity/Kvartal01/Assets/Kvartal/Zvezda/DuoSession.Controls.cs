@@ -55,6 +55,8 @@ namespace Kvartal.I13
         void BindControls()
         {
             pilot.ComparisonMode = true;
+            gun.IncludeLegacyMouse = true;
+            if (traceInput) gun.HitLanded += TraceHit;
             combat = gameObject.AddComponent<DuoCombat>();
             combat.Bind(view, gun, Punch);
             panel = gameObject.AddComponent<DuoPanel>();
@@ -77,7 +79,10 @@ namespace Kvartal.I13
 
         public void AfterView(bool ready)
         {
-            if (enabled) combat.Tick(ready && !panel.IsOpen && !drive.Playing);
+            if (!enabled) return;
+            ready = ready && !panel.IsOpen && !drive.Playing;
+            combat.Tick(ready);
+            TraceInput(ready);
         }
 
         void Update()
@@ -86,6 +91,7 @@ namespace Kvartal.I13
             if (pilot.MenuPaused)
             {
                 combat.Tick(false);
+                TraceInput(false);
                 pilot.ComparisonOpen = false;
                 return;
             }
@@ -187,6 +193,11 @@ namespace Kvartal.I13
         void ReleaseControls()
         {
             if (combat) combat.enabled = false;
+            if (gun)
+            {
+                if (traceInput) gun.HitLanded -= TraceHit;
+                gun.IncludeLegacyMouse = false;
+            }
             if (panel) panel.enabled = false;
             if (pilot) pilot.ComparisonMode = pilot.ComparisonOpen = false;
             if (speed != 1 && Time.timeScale > 0) Time.timeScale = 1;
