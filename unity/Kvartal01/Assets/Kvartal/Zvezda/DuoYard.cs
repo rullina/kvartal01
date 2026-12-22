@@ -75,7 +75,7 @@ namespace Kvartal.I13
                 string label = west ? " слева" : " справа";
                 Wall(gate, gateMaterial, side, RoadHalfWidth, outerX, YardEnd, YardEnd + WallThickness, .64f);
                 Wall(Node(layout, "Борт выезда" + label), materials[2],
-                    side, RoadHalfWidth, RoadHalfWidth + WallThickness, PadEntry, YardEnd, .56f);
+                    side, RoadHalfWidth, RoadHalfWidth + WallThickness, PadEntry, YardEnd, .56f, bottom: -.06f);
                 Wall(Node(layout, "Плечо площадки" + label), materials[2],
                     side, RoadHalfWidth, PadHalfWidth, PadEntry - WallThickness, PadEntry, .56f);
                 Wall(Node(layout, "Боковой борт площадки" + label), materials[2],
@@ -94,11 +94,11 @@ namespace Kvartal.I13
             return layout;
 
             void Wall(Transform part, Material material, int side, float inner, float outer,
-                float south, float north, float height)
+                float south, float north, float height, float bottom = 0)
             {
                 float minX = side < 0 ? -outer : inner;
                 float maxX = side < 0 ? -inner : outer;
-                geometry.Box(part, sourceCube, material, minX, maxX, south, north, 0, height, true);
+                geometry.Box(part, sourceCube, material, minX, maxX, south, north, bottom, height, true);
                 if (!part.TryGetComponent<BulletSurface>(out var surface))
                     surface = part.gameObject.AddComponent<BulletSurface>();
                 surface.surface = SurfaceKinds.Concrete;
