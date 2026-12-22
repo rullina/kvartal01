@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -78,6 +79,7 @@ namespace Kvartal.I13.Tests
             Assert.AreEqual(originalSchool, school.position);
             Assert.AreEqual(originalPaving, paving.bounds);
             Assert.AreEqual(3, originalMesh.subMeshCount);
+            Assert.AreEqual(1, pavement.sharedMesh.subMeshCount);
             CollectionAssert.AreEqual(pavingTriangles, pavement.sharedMesh.GetTriangles(0));
             Assert.AreEqual(new Vector3(-2.25f, 0, -3), left);
             Assert.AreEqual(new Vector3(2.25f, 0, -3), right);
@@ -95,6 +97,17 @@ namespace Kvartal.I13.Tests
                 Assert.That(Vector3.Distance(box.bounds.min, visible.min), Is.LessThan(.001f), box.name);
                 Assert.That(Vector3.Distance(box.bounds.max, visible.max), Is.LessThan(.001f), box.name);
             }
+
+            float grassTop = courtyard.Find("Газон вокруг двора").GetComponent<MeshRenderer>().bounds.max.y;
+            foreach (string name in new[] { "Борт выезда слева", "Борт выезда справа" })
+                Assert.That(extension.Find(name).GetComponent<BoxCollider>().bounds.min.y, Is.EqualTo(grassTop).Within(.001f));
+            var roadVolume = new Bounds(road.bounds.center + Vector3.up, new Vector3(7, 2, 26));
+            foreach (string name in new[] { "Квартал/Хозяйственный навес", "Квартал/У стоянки" })
+                foreach (var renderer in yard.Find(name).GetComponentsInChildren<MeshRenderer>())
+                    Assert.IsFalse(roadVolume.Intersects(renderer.bounds), name);
+            var padVolume = new Bounds(pad.bounds.center + Vector3.up, new Vector3(32, 2, 22));
+            foreach (var renderer in yard.Find("Квартал/Дальний дом").GetComponentsInChildren<MeshRenderer>())
+                Assert.IsFalse(padVolume.Intersects(renderer.bounds), renderer.name);
 
             int world = 1 << road.gameObject.layer;
             foreach (float x in new[] { -3.35f, -2.25f, 0, 2.25f, 3.35f })
@@ -120,6 +133,9 @@ namespace Kvartal.I13.Tests
             var pilot = GameObject.Find("Заезд Нивы").GetComponent("NivaPilot");
             // Start the actual chassis and the pilot. In EditMode the damage renderer lifecycle
             // and window input are outside this test; the builder's model, body and wheel hubs are used.
+            var model = (Transform)car.GetType().GetField("model", Instance).GetValue(car);
+            // In Play Mode the chassis can reparent the imported wheel pivots directly.
+            PrefabUtility.UnpackPrefabInstance(model.gameObject, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             car.GetType().GetField("damage", Instance).SetValue(car, null);
             body.interpolation = RigidbodyInterpolation.None;
             Call(car, "Awake");
