@@ -1,7 +1,9 @@
-# Район школы № 1 в Атласе Live
+# Иллюстрации плана разработки
 
-Четыре вида района отрисованы для Атласа Live в Blender 4.3.2. В основе [модель Q01 проекта rullina/map](https://github.com/rullina/map/tree/724df68ed5cb19e79a6cd0f77f6f37e747c7c16e/Assets/StreamingAssets/quarters). Использована наружная геометрия. Палитра, освещение, положение камеры, время суток и привязки задач выбраны для иллюстрации.
+Для Атласа Live в Blender 4.3.2 подготовлены три иллюстрации. Для двора использована [Lada Niva](https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2) автора Greg McKechnie (@mckechniegreg6) по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Взята [игровая модель](../assets/vehicles/niva/niva_v2.glb). Для рендера изменены цвет кузова, материалы, свет и ракурс. [Подробности о модели](vehicles.md).
 
-Геоданные © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) по [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Происхождение данных и допущения](https://github.com/rullina/map/blob/724df68ed5cb19e79a6cd0f77f6f37e747c7c16e/docs/Q01/SOURCES.md) · [Сведения об источниках высот и атрибуция](https://github.com/rullina/map/blob/724df68ed5cb19e79a6cd0f77f6f37e747c7c16e/docs/Q01/TERRAIN_ATTRIBUTION.md).
+Два манекена и наушники смоделированы для плана. Эти изображения иллюстрируют направления работы. Они не показывают результат игрового теста.
 
-Дневные изображения хранятся в `tavda.webp` и `tavda-top.webp`, вечерние в `dusk.webp` и `dusk-top.webp`. Сборщик встраивает их в автономный HTML.
+Шрифты [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) и [Oswald](https://github.com/google/fonts/tree/main/ofl/oswald) распространяются по SIL Open Font License 1.1. [Лицензия Manrope](../docs/map/manrope-LICENSE.txt) · [Лицензия Oswald](../docs/map/oswald-LICENSE.txt).
+
+Сборщик встраивает три изображения WebP, два шрифта WOFF2 и тексты лицензий в автономный HTML.
