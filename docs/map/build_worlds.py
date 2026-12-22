@@ -89,6 +89,20 @@ def validate_decision(data, repo, nodes):
         links(candidate.get('sources'))
     for trial in data.get('trials', []):
         links(trial['sources'])
+    if 'lab' in data:
+        lab = data['lab']
+        require(isinstance(lab, dict), 'Лаборатория: нужен словарь')
+        links(lab.get('sources'))
+        require([t.get('id') for t in data['trials']] == ['pistol', 'duel', 'niva', 'fall'],
+                'Лаборатория: нужны четыре испытания')
+        require(len(lab['metrics']) == len(data['candidates']) == 2 and lab['scale'] > 0 and lab['scenes'] > 0,
+                'Лаборатория: проверь шкалы сравнения')
+        for row in lab['metrics']:
+            require(0 <= row['before'] <= lab['scale'] and 0 <= row['after'] <= lab['scale']
+                    and 0 <= row['inside'] <= lab['scenes'], 'Лаборатория: замеры вне шкалы')
+    for key, step in data.get('plan', {}).items():
+        require(step['node'] in nodes and all(ref in data['plan'] for ref in step['links']),
+                f'{key}: проверь ссылки на шаги и задачи')
     for title, _, _, paragraphs in data.get('topics', []):
         for _, _, refs in paragraphs:
             require(refs and all(key in nodes for key in refs), f'{title}: проверь узлы раздела')
