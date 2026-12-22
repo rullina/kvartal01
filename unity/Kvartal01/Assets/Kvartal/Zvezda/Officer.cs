@@ -59,8 +59,17 @@ namespace Kvartal.I13
                 Aim(i,i+1,Pos[i+1]-Bone[i].position);
                 Aim(i+1,i+2,Pos[i+2]-Bone[i+1].position);
             }
-            // Preserve the SDK hand and forearm rotations in the simultaneous courtyard.
-            if(!nativeArms) for(int i=13;i<=17;i+=4){
+            // The native solver is already balanced at bind time. Its rotation delta
+            // alone would leave the shoulders in D2's reference pose.
+            if(nativeArms){
+                for(int arm=14;arm<=18;arm+=4){
+                    body.ArmJoints(arm,out var shoulder,out var elbow);
+                    Aim(arm-1,arm,offset+shoulder-Bone[arm-1].position);
+                    Aim(arm,arm+1,offset+elbow-Bone[arm].position);
+                    Aim(arm+1,arm+2,Pos[arm+2]-Bone[arm+1].position);
+                }
+            }
+            else for(int i=13;i<=17;i+=4){
                 float sign=i==13?1:-1;
                 Aim(i,i+1,Pos[i]-Bone[i].position+Vector3.right*sign*.09f);
                 Vector3 hand=Vector3.Lerp(Pos[i+3],Pos[12]+new Vector3(sign*.062f,0,-.19f),guard);
@@ -82,6 +91,30 @@ namespace Kvartal.I13
         static readonly int[] order={0,7,8,10,11,12,1,2,3,4,5,6,13,14,15,16,17,18,19,20};
         void Aim(int a,int b,Vector3 dir){
             if(dir.sqrMagnitude>.000001f)Bone[a].rotation=Quaternion.FromToRotation(Bone[b].position-Bone[a].position,dir)*Bone[a].rotation;
+        }
+    }
+
+    public sealed partial class NativeBody
+    {
+        // P stores segment centres. Rotate local attachment points in the same
+        // basis as Step(). This is visual only, leaving SDK and hit volumes intact.
+        internal void ArmJoints(int arm, out Vector3 shoulder, out Vector3 elbow)
+        {
+            Vector3 near, far;
+            if (open)
+            {
+                // homer-own.json, build[arm].anchor and build[arm+1].anchor_parent, Y/Z swapped.
+                near = arm == 14 ? new Vector3(-.01548f,-.00098f,.14928f) : new Vector3(.01606f,-.00306f,.14968f);
+                far = arm == 14 ? new Vector3(-.00099f,.00098f,-.13884f) : new Vector3(.00397f,.00120f,-.13853f);
+            }
+            else
+            {
+                // Same 1.78 m ARSA profile as P7ArsaPose.
+                near = Vector3.up * .15f;
+                far = -near;
+            }
+            shoulder = P[arm] + Q[arm] * near;
+            elbow = P[arm] + Q[arm] * far;
         }
     }
 }

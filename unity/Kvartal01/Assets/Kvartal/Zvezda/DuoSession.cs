@@ -103,6 +103,8 @@ namespace Kvartal.I13
                 if (!drive.Ready || arsa.Rig.Pos[0].x >= open.Rig.Pos[0].x ||
                     arsa.Rig.Pos[0].y < .5f || open.Rig.Pos[0].y < .5f)
                     throw new InvalidOperationException("Invalid starting poses or missing recording");
+                CheckRig(arsa);
+                CheckRig(open);
                 Debug.Log($"DUO STAND tick={tick} arsa={arsa.Rig.Pos[0]} open={open.Rig.Pos[0]}");
                 swap = true;
                 ResetPair();
@@ -116,6 +118,24 @@ namespace Kvartal.I13
             Debug.Log($"DUO OK tick={tick} arsa={a} open={b}");
             Application.Quit(0);
             enabled = false;
+        }
+
+        static void CheckRig(DuoFighter fighter)
+        {
+            var rig = fighter.Rig;
+            // Both D2s face -Z. The left shoulder must be on the +X side of the rig.
+            if (rig.Bone[14].position.x <= rig.Bone[18].position.x)
+                throw new InvalidOperationException("Mirrored D2 " + fighter.Body.Name);
+            for (int arm = 14; arm <= 18; arm += 4)
+            {
+                float wrist = Vector3.Distance(rig.Bone[arm+2].position, rig.Pos[arm+2]);
+                var mid = (rig.Bone[arm].position + rig.Bone[arm+1].position) * .5f;
+                float upper = Vector3.Distance(mid, rig.Pos[arm]);
+                Debug.Log($"DUO RIG engine={fighter.Body.Name} arm={arm} upper={upper:F3} wrist={wrist:F3}");
+                // The hand target is at the centre of the palm, not on the wrist joint.
+                if (!(wrist < .13f && upper < .09f))
+                    throw new InvalidOperationException("D2 arm outside native pose " + fighter.Body.Name);
+            }
         }
 
         void Fail(Exception error)
