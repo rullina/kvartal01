@@ -1,0 +1,86 @@
+extends SceneTree
+var game
+var t0: int
+func mouse_button(pos:Vector2, button, pressed:bool):
+	var event=InputEventMouseButton.new()
+	event.device=0
+	event.position=pos
+	event.button_index=button
+	event.pressed=pressed
+	if pressed: game._unhandled_input(event)
+	else: game._desktop_owned_input(event)
+func fail(reason):
+	log_step("FAIL",reason)
+	quit(2)
+func log_step(name, values):
+	print("A1 ", Engine.get_physics_frames()-t0, " ", name, " ", JSON.stringify(values))
+func _initialize():
+	run.call_deferred()
+func after(n):
+	for i in n: await physics_frame
+func run():
+	root.size=Vector2i(1280,720)
+	game=load("res://main.tscn").instantiate()
+	root.add_child(game)
+	current_scene=game
+	if game.get("runtime")==null:
+		fail("startup");return
+	game.presentation_settings.apply(game)
+	await after(12)
+	t0=Engine.get_physics_frames()
+	if game.get("runtime")==null:
+		fail("native runtime not ready");return
+	if game.agents.size()!=1:
+		log_step("INVALID",{"native":game.runtime!=null,"actors":game.agents.size()})
+		quit(2);return
+	var id=game.selected
+	var cam=game.cam
+	var settings=game.presentation_settings
+	log_step("start",{"actors":game.agents.size(),"map":game.stage,"mode":game.session_mode,"tool":game.tool,"style":settings.style_names()[settings.style_index()],"fx":settings.values.violence_level,"blood":game.blood_enabled,"voxel":game.voxel_enabled,"yaw":game.yaw,"pitch":game.pitch,"fov":cam.fov,"depth":game.distance,"tick_rate":Engine.physics_ticks_per_second,"native":game.runtime.core_version(),"abi":game.runtime.sdk_version(),"model":game.agents[id].get("character_model","?"),"running":game.running})
+	if settings.style_names()[settings.style_index()]!="Euphoria Studio" or game.blood_enabled or game.voxel_enabled:
+		fail("settings");return
+	var miss=Vector2(960,180)
+	mouse_button(miss,MOUSE_BUTTON_LEFT,true)
+	var miss_queued=game.queued_pointer
+	await after(2)
+	log_step("miss",{"processed":miss_queued and not game.queued_pointer,"holding":game._holding(),"id":game.drag_id})
+	if not miss_queued or game.queued_pointer or game._holding():
+		fail("miss");return
+	mouse_button(miss,MOUSE_BUTTON_LEFT,false)
+	await after(6)
+	var target:Node3D=game.agents[id].nodes[0]
+	var vp:Vector2=cam.unproject_position(target.global_position)
+	var rect=game.render_image.get_global_rect()
+	var pixel:Vector2=rect.position+vp*rect.size/Vector2(game.render_view.size)
+	mouse_button(pixel,MOUSE_BUTTON_LEFT,true)
+	await after(2)
+	var part=game.drag_part
+	log_step("grab",{"id":game.drag_id,"part":part,"holding":game._holding(),"vp":str(vp),"pixel":str(pixel),"rect":str(rect),"size":str(game.render_view.size)})
+	if game.drag_id!=id or part<0:
+		quit(3);return
+	var piece:Node3D=game.agents[id].nodes[part]
+	var p:Vector3=piece.global_position
+	var old_yaw:float=game.yaw
+	mouse_button(pixel,MOUSE_BUTTON_RIGHT,true)
+	var motion=InputEventMouseMotion.new()
+	motion.device=0
+	motion.relative=Vector2(28,0)
+	motion.position=pixel+motion.relative
+	game._desktop_owned_input(motion)
+	await after(12)
+	log_step("orbit",{"holding":game._holding(),"same_actor":game.drag_id==id,"same_part":game.drag_part==part,"mesh_visible":piece.is_visible_in_tree(),"yaw_delta":game.yaw-old_yaw,"pose_delta":piece.global_position.distance_to(p),"frames":game.runtime.part_frames(id).size()})
+	if game.drag_id!=id or game.drag_part!=part or not piece.is_visible_in_tree() or absf(game.yaw-old_yaw)<0.01:
+		fail("orbit");return
+	mouse_button(pixel,MOUSE_BUTTON_RIGHT,false)
+	mouse_button(pixel,MOUSE_BUTTON_LEFT,false)
+	log_step("release",{"holding":game._holding(),"id":game.drag_id})
+	if game._holding():
+		fail("release");return
+	var old=game.agents[id].nodes[0]
+	await after(6)
+	game._reset_selected()
+	await after(2)
+	log_step("reset",{"holding":game._holding(),"actors":game.agents.size(),"replaced":not is_instance_valid(old) or old!=game.agents[game.selected].nodes[0],"style":settings.style_names()[settings.style_index()]})
+	if game.agents.size()!=1 or game._holding() or (is_instance_valid(old) and old==game.agents[game.selected].nodes[0]):
+		fail("reset");return
+	quit()
