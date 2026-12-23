@@ -39,6 +39,7 @@ REQUIRED_FILES = [
 
 FORBIDDEN_MODIFIED = {
     "STATE.md",
+    "docs/archive/STATE-32.md",
     "project.godot",
     "game.gd",
     "player.gd",
