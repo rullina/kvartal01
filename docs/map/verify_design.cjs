@@ -977,6 +977,25 @@ async function checkReaders(browser,errors){
   }
   try{
    await go("#development");
+   await $("#workshop").waitFor();
+   await $(".ws-overview").click();
+   await $('[data-task="plan-root"]').waitFor();
+   assert.equal(await $(".ws-node").count(),4);
+   await $('[data-task="phys-overview"]').click();
+   await $('[data-task="next-combat"] .ws-label').click();
+   assert.equal(await $("#insTitle").innerText(),"Оружие, огонь и полиция");
+   await page.keyboard.press("Escape");
+   await $('[data-branch="feel"]').click();
+   await $('[data-task="feel-steps"]').waitFor();
+   await $('[data-branch="yard"]').click();
+   await $('[data-scale="1.2"]').click();
+   await page.waitForFunction(()=>document.querySelector("#workshop output").textContent==="120%");
+   await $('[data-scale="reset"]').click();
+   const wheel=$('[data-task="t-key"]');
+   await wheel.click();
+   assert.equal(await $("#insTitle").innerText(),"Вождение «Нивы»");
+   await page.keyboard.press("Escape");
+   await $(".ws-mode a").click();
    await $("#viewPlan").waitFor();
    await $("#live-count").click();
    await $("#live-dialog").waitFor();
@@ -1139,7 +1158,7 @@ async function checkReaders(browser,errors){
     await orbit("#insOrbitBox");
     await $("#inspector [data-goto-plan]").click();
     await page.waitForURL(/#development$/);
-    await $('[data-pid="phys-t-niva"].spot').waitFor();
+    await $('[data-task="phys-t-niva"].spot').waitFor();
     for(const [name,hash,visible] of [["tools","#development?tools=1","#dev-stage"],["archive","#atlas?archive=1","#map"]]){
      await go(hash);
      await $(visible).waitFor();
@@ -1175,7 +1194,7 @@ async function checkDevelopment(browser,errors){
   assert.equal(await page.locator("#atlas-view").isVisible(),false);
   const overview=dev.locator("#brief");
   await overview.waitFor();
-  await overview.locator("#planNodes .mm-node").first().waitFor();
+  await overview.locator("#workshop .ws-node").first().waitFor();
   assert.equal(await list.isVisible(),false);
   assert.equal(await page.getByRole("button",{name:"В пару"}).count(),0);
   await shot("atlas-choice");
