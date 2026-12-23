@@ -1,7 +1,7 @@
 // One transparent surface for the whole plan, a second for the rotating inspector.
 // The Blender export stores triangles with signed 16-bit coordinates and baked RGB.
 function createSurface(canvas) {
-  const gl = canvas.getContext('webgl', {alpha:true, antialias:true});
+  const gl = canvas.getContext('webgl', { alpha: true, antialias: true });
   if (!gl) return null;
   const program = gl.createProgram();
   function compile(type, source) {
@@ -11,7 +11,9 @@ function createSurface(canvas) {
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
     gl.attachShader(program, shader);
   }
-  compile(gl.VERTEX_SHADER, `
+  compile(
+    gl.VERTEX_SHADER,
+    `
     attribute vec3 position, paint;
     uniform vec2 origin, scale, yaw, pitch;
     varying vec3 color;
@@ -22,317 +24,579 @@ function createSurface(canvas) {
       float w = 1.0 + depth * 0.185;
       gl_Position = vec4(origin*w + scale*vec2(xy.x,height),depth,w);
       color = paint;
-    }`);
-  compile(gl.FRAGMENT_SHADER, `
+    }`,
+  );
+  compile(
+    gl.FRAGMENT_SHADER,
+    `
     precision mediump float;
     varying vec3 color;
-    void main(){gl_FragColor=vec4(color,1.0);}`);
+    void main(){gl_FragColor=vec4(color,1.0);}`,
+  );
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
-  const uniform = name => gl.getUniformLocation(program,name);
-  const origin=uniform('origin'), scale=uniform('scale'), yaw=uniform('yaw'), pitch=uniform('pitch');
-  const position=gl.getAttribLocation(program,'position'), paint=gl.getAttribLocation(program,'paint');
+  const uniform = (name) => gl.getUniformLocation(program, name);
+  const origin = uniform('origin'),
+    scale = uniform('scale'),
+    yaw = uniform('yaw'),
+    pitch = uniform('pitch');
+  const position = gl.getAttribLocation(program, 'position'),
+    paint = gl.getAttribLocation(program, 'paint');
   gl.enableVertexAttribArray(position);
   gl.enableVertexAttribArray(paint);
-  const buffers=new Map();
-  return (items,w,h) => {
-    if(!w || !h)return;
-    const pixel=Math.min(2, Math.max(1,devicePixelRatio),4096/w,4096/h);
-    const width=Math.round(w*pixel), height=Math.round(h*pixel);
-    if(canvas.width!==width || canvas.height!==height){
-      canvas.width=width;
-      canvas.height=height;
-      gl.viewport(0,0,width,height);
+  const buffers = new Map();
+  return (items, w, h) => {
+    if (!w || !h) return;
+    const pixel = Math.min(2, Math.max(1, devicePixelRatio), 4096 / w, 4096 / h);
+    const width = Math.round(w * pixel),
+      height = Math.round(h * pixel);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0, 0, width, height);
     }
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    for(const {mesh,x,y,size,turn,tilt} of items){
-      if(!mesh?.vertices)continue;
-      if(!buffers.has(mesh)){
-        const buffer=gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-        gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
-        buffers.set(mesh,buffer);
+    for (const { mesh, x, y, size, turn, tilt } of items) {
+      if (!mesh?.vertices) continue;
+      if (!buffers.has(mesh)) {
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
+        buffers.set(mesh, buffer);
       }
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffers.get(mesh));
-      gl.vertexAttribPointer(position,3,gl.FLOAT,false,24,0);
-      gl.vertexAttribPointer(paint,3,gl.FLOAT,false,24,12);
-      gl.uniform2f(origin,2*x/w-1,1-2*y/h);
-      gl.uniform2f(scale,2*size/w,2*size/h);
-      const a=mesh.yaw+turn, p=mesh.pitch+tilt;
-      gl.uniform2f(yaw,Math.cos(a),Math.sin(a));
-      gl.uniform2f(pitch,Math.cos(p),Math.sin(p));
-      gl.drawArrays(gl.TRIANGLES,0,mesh.vertices.length/6);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffers.get(mesh));
+      gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 24, 0);
+      gl.vertexAttribPointer(paint, 3, gl.FLOAT, false, 24, 12);
+      gl.uniform2f(origin, (2 * x) / w - 1, 1 - (2 * y) / h);
+      gl.uniform2f(scale, (2 * size) / w, (2 * size) / h);
+      const a = mesh.yaw + turn,
+        p = mesh.pitch + tilt;
+      gl.uniform2f(yaw, Math.cos(a), Math.sin(a));
+      gl.uniform2f(pitch, Math.cos(p), Math.sin(p));
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.vertices.length / 6);
     }
   };
 }
 
-async function decodeMesh(mesh){
-  const bytes=Uint8Array.from(atob(mesh.packed), c=>c.charCodeAt(0));
-  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const data=new DataView(await new Response(stream).arrayBuffer());
-  const vertices=new Float32Array(data.byteLength/9*6);
-  for(let i=0,j=0;i<data.byteLength;i+=9){
-    for(let k=0;k<3;k++)vertices[j++]=data.getInt16(i+2*k,true)/32000;
-    for(let k=0;k<3;k++)vertices[j++]=data.getUint8(i+6+k)/255;
+async function decodeMesh(mesh) {
+  const bytes = Uint8Array.from(atob(mesh.packed), (c) => c.charCodeAt(0));
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  const data = new DataView(await new Response(stream).arrayBuffer());
+  const vertices = new Float32Array((data.byteLength / 9) * 6);
+  for (let i = 0, j = 0; i < data.byteLength; i += 9) {
+    for (let k = 0; k < 3; k++) vertices[j++] = data.getInt16(i + 2 * k, true) / 32000;
+    for (let k = 0; k < 3; k++) vertices[j++] = data.getUint8(i + 6 + k) / 255;
   }
-  mesh.vertices=vertices;
+  mesh.vertices = vertices;
 }
 
-function createWorkshop({info,planNodes,reviews,status,labels,open,escapeText}){
-  const root=document.getElementById('workshop');
-  const stage=root.querySelector('.ws-stage'), plane=root.querySelector('.ws-plane');
-  const canvas=root.querySelector('canvas'), layer=root.querySelector('.ws-nodes');
-  const orbit=document.getElementById('wsOrbit');
-  const svg=document.getElementById('insOrbitSvg');
-  const models={};
-  let draw,drawDetail,loaded=false;
-  let current, nodes=[],angle=0,pitch=0,tx=0,ty=0,zoom=1,request=0,drag;
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const clamp=(v,min,max)=>Math.max(min,Math.min(v,max));
-  // Associations for this view only. An unillustrated step keeps its own text and status.
-  const props={
-    'plan-root':['district','Квартал 01',.69],
-    'yard-overview':['niva','Двор и «Нива»',1.03],
-    'yard-school':['school','Проход через школу',1.32],
-    'yard-niva':['crates','Люди и предметы',.87],
-    'yard-hud':['gauge','Подсказки в салоне',.81],
-    't-key':['wheel','Вождение «Нивы»',.9],
-    'yard-pc':['screen','Приёмка двора',1.02],
-    'next-district':['district','Район Тавды',1.13],
-    'phys-overview':['duel','Физика персонажей',.77],
-    'phys-t-pistol':['target','Выстрел',.82],
-    'phys-t-duel':['duel','Поединок',.9],
-    'phys-t-niva':['niva','Наезд «Нивы»',1.26],
-    'phys-t-fall':['body','Падение и подъём',.94],
-    'phys-pc':['screen','Выбор движка',1.02],
-    'next-combat':[null,'Оружие и полиция'],
-    'feel-overview':['headphones','Звук и плавность',.7],
-    'feel-steps':['shoe','Шаги и фокус окна',1.02],
-    'feel-perf':['gauge','Плавность',.83],
-    'feel-pc-node':['sound','Звук двора',.88],
-    'feel-pc':['screen','Проверка ощущений',1.02],
-    'next-assets':[null,'Подбор материалов']
+function createWorkshop({ info, planNodes, edges, status, labels, open, escapeText }) {
+  const root = document.getElementById('workshop');
+  const $ = (selector) => root.querySelector(selector);
+  const view = $('.ws-stage'),
+    world = $('.ws-plane'),
+    slot = $('.ws-slots'),
+    canvas = $('canvas');
+  const orbit = document.getElementById('wsOrbit'),
+    preview = document.getElementById('insOrbitSvg');
+  const meshes = {},
+    items = [],
+    anchors = [],
+    reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let draw,
+    drawDetail,
+    loaded = false,
+    zoom = 1,
+    tx = 0,
+    ty = 0,
+    drag,
+    raf = 0,
+    ax = 0,
+    ay = 0,
+    selected = '';
+  const svg = (d, size = 20) =>
+    '<svg width="' +
+    size +
+    '" height="' +
+    size +
+    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    d +
+    '"/></svg>';
+  const icons = {
+    code: '<svg width="17" height="17" viewBox="0 0 18 18"><path fill="currentColor" d="M9 2 16 9 9 16 2 9Z"/></svg>',
+    done: svg('M3 12l6 6L21 5', 18),
+    active:
+      '<svg width="18" height="18" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10 2.5a7.5 7.5 0 1 0 0 15Z" fill="currentColor"/></svg>',
+    owner: svg('M3 4h18v13H3ZM12 17v4M7 21h10', 18),
+    future: svg('M12 3a9 9 0 1 1 0 18a9 9 0 1 1 0-18', 17),
   };
-  // The spokes group related work. The dependency graph lives in the full scheme.
-  function branch(key){
-    if(key==='all')return ['plan-root',...reviews.map(r=>r.key+'-overview')];
-    const steps=planNodes.filter(n=>n.kind==='step'&&n.id.startsWith(key+'-')).map(n=>n.id);
-    if(key==='yard')steps.splice(2,0,'t-key');
-    const next={yard:'next-district',phys:'next-combat',feel:'next-assets'}[key];
-    return [key+'-overview',...steps,key+'-pc',next].filter(id=>info[id]);
+
+  const state = (id) => info[id].st || status.get(info[id].node) || 'future';
+  const colors = ['#ff9952', '#66b7ff', '#53d6ba'];
+  const portraits = {
+    'plan-root': 'district',
+    'yard-overview': 'lot',
+    'yard-school': 'school',
+    'yard-niva': 'crates',
+    'yard-hud': 'gauge',
+    't-key': 'wheel',
+    'yard-pc': 'screen',
+    'next-district': 'district',
+    'phys-overview': 'physics',
+    'phys-t-pistol': 'target',
+    'phys-t-duel': 'duel',
+    'phys-t-niva': 'niva',
+    'phys-t-fall': 'body',
+    'phys-pc': 'screen',
+    'feel-overview': 'audio',
+    'feel-steps': 'shoe',
+    'feel-perf': 'gauge',
+    'feel-pc-node': 'sound',
+    'feel-pc': 'screen',
+  };
+  const short = {
+    'yard-hud': 'Подсказки в салоне',
+    'phys-t-duel': 'Поединок',
+    'yard-pc': 'Приёмка двора',
+    'phys-pc': 'Выбор движка',
+    'next-combat': 'Оружие и полиция',
+  };
+  // Pins use local coordinates within a row. Extra steps need no geometry.
+  const rows = [
+    {
+      key: 'yard',
+      next: 'next-district',
+      model: 'lot',
+      size: 301,
+      dy: -34,
+      pins: {
+        'yard-school': [485, -84, 'L531 -130H741L781 -90H873'],
+        'yard-niva': [644, -21, 'L698 -30H873'],
+        'yard-hud': [580, -10, 'L649 30H873'],
+        't-key': [547, 32, 'L605 90H754 M838 90H873'],
+      },
+    },
+    {
+      key: 'phys',
+      next: 'next-combat',
+      model: 'physics',
+      size: 249,
+      dy: -31,
+      pins: {
+        'phys-t-pistol': [551, -88, 'L531 -110V-142H735L787 -90H873'],
+        'phys-t-duel': [592, -84, 'L666 -30H873'],
+        'phys-t-niva': [565, -21, 'L638 30H873'],
+        'phys-t-fall': [581, 36, 'L654 90H873'],
+      },
+    },
+    {
+      key: 'feel',
+      next: 'next-assets',
+      model: 'audio',
+      size: 246,
+      dy: -22,
+      pins: {
+        'feel-pc-node': [608, -62, 'L676 -60H873'],
+        'feel-steps': [478, -48, 'L645 0H873'],
+        'feel-perf': [622, 16, 'L679 60H873'],
+      },
+    },
+  ];
+  let height = 960;
+  $('.ws-key').innerHTML = Object.entries(labels)
+    .map(([key, [label]]) => '<span>' + icons[key] + escapeText(label) + '</span>')
+    .join('');
+  function at(cl, x, y, html, w, id, i = 0) {
+    const el = document.createElement(id ? 'button' : 'div');
+    el.className = cl;
+    el.style.cssText = 'left:' + x + 'px;top:' + y + 'px;--color:' + colors[i] + ';' + (w ? 'width:' + w + 'px;' : '');
+    if (id) {
+      el.dataset.wsId = id;
+
+      el.setAttribute('aria-label', info[id].title + (info[id].st ? ', ' + labels[state(id)][0] : ''));
+      if (['hit', 'sceneBtn'].includes(cl.split(' ')[0])) el.tabIndex = -1;
+      else {
+        el.classList.add('ws-node');
+        el.dataset.task = id;
+      }
+      el.addEventListener('click', () => open(id));
+      el.addEventListener('pointerenter', () => mark(id));
+      el.addEventListener('pointerleave', () => mark(''));
+      el.addEventListener('focus', () => mark(id));
+      el.addEventListener('blur', () => mark(''));
+    }
+    el.innerHTML = html;
+    (['light', 'shade'].includes(cl) ? $('.ws-under') : slot).append(el);
+    return el;
   }
-  function queue(){
-    if(!request&&!root.hidden)request=requestAnimationFrame(paint);
+  function mark(id) {
+    if (selected === id) return;
+    selected = id;
+    world.querySelectorAll('[data-ws-id]').forEach((el) => el.classList.toggle('lit', el.dataset.wsId === id));
   }
-  function fallback(){
-    draw=null;
-    root.dataset.ready='flat';
-    canvas.hidden=true;
+  function line(d, color = '#687480', dash = '', width = 1.9, id = '', i = 0) {
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('stroke', color);
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke-width', width);
+    p.setAttribute('stroke-linejoin', 'round');
+    if (dash) p.setAttribute('stroke-dasharray', dash);
+    if (id) {
+      p.dataset.wsId = id;
+      p.style.setProperty('--color', colors[i]);
+      if (state(id) !== 'active') p.classList.add('inactive');
+    }
+    $(id ? '.ws-front' : '.ws-back').append(p);
+    return p;
+  }
+  function link(x, y, X, Y, k = 0.5, dash = false) {
+    const r = Math.min(14, Math.abs(Y - y) / 2, Math.abs(X - x) / 4),
+      s = Y < y ? -1 : 1,
+      h = x + (X - x) * k;
+    line(
+      'M' +
+        x +
+        ' ' +
+        y +
+        ' H' +
+        (h - r) +
+        ' q' +
+        r +
+        ' 0 ' +
+        r +
+        ' ' +
+        s * r +
+        ' V' +
+        (Y - r * s) +
+        ' q0 ' +
+        r * s +
+        ' ' +
+        r +
+        ' ' +
+        r * s +
+        ' H' +
+        X,
+      dash ? '#58636e' : '#707c87',
+      dash ? '6 6' : '',
+    );
+  }
+  function arrow(x, y, down = false) {
+    line(
+      down ? 'M' + (x - 6) + ' ' + (y - 7) + 'l6 7 6-7' : 'M' + (x - 7) + ' ' + (y - 6) + 'l7 6-7 6',
+      '#85919c',
+      '',
+      2,
+    );
+  }
+
+  function scene(key, x, y, size, id, i, active) {
+    at('light', x, y, '');
+    const shade = at('shade', x, y + size * 0.31, '', size * 1.16);
+    shade.style.height = size * 0.34 + 'px';
+    const area = at('sceneBtn', x, y, '', size, id, i);
+    area.style.height = (key === 'steering' ? 1 : 0.73) * size + 'px';
+    const item = { key, x, y, size, active };
+    items.push(item);
+    return item;
+  }
+  function task(i, id, y, origin, model, pin) {
+    const st = state(id),
+      hot = st === 'active',
+      tone = hot ? colors[i] : '#b3bfcc';
+    const kind = hot ? 'active' : 'inactive';
+    if (pin) {
+      const [px, py, wire] = pin;
+      const path = line('M' + px + ' ' + py + ' ' + wire, tone, '', hot ? 2.3 : 1.7, id, i);
+      path.setAttribute('transform', 'translate(0 ' + origin + ')');
+      const button = at('hit ' + kind, px, origin + py, '', 0, id, i);
+      button.style.setProperty('--t', tone);
+      anchors.push({ model, px, py: origin + py, button, path, wire, origin });
+    } else {
+      line('M540 ' + (y - 16) + 'V' + y + 'H870', tone, '', 1.7, id, i);
+    }
+    at('task ' + kind, 1002, y, icons[st] + escapeText(short[id] || info[id].title), 264, id, i);
+  }
+  function result(i, id, x, y, kind) {
+    const { badge, title, sub } = info[id];
+    const st = badge === 'От вас' ? 'owner' : badge === 'В коде' ? 'code' : 'future';
+    const caption = st === 'owner' ? labels.owner[0] : badge;
+    const cap = '<span class="cap">' + icons[st] + escapeText(caption) + '</span>';
+    at(kind, x, y, cap + escapeText(short[id] || title) + '<small>' + escapeText(sub) + '</small>', 0, id, i);
+  }
+  function layout() {
+    for (const [x, t] of [
+      [143, 'Проект'],
+      [537, 'Направления'],
+      [1002, 'Задачи и сцены'],
+      [1387, 'Проверки на ПК'],
+      [1743, 'Следующие этапы'],
+    ])
+      at('axis', x, 31, t);
+    const positions = new Map();
+    let extra = 0;
+    rows.forEach((row, i) => {
+      row.y = [197, 492, 790][i] + extra;
+      row.more = planNodes.filter((n) => n.kind === 'step' && n.id.startsWith(row.key + '-') && !row.pins[n.id]);
+      if (row.more.length) extra += row.more.length * 60 + 28;
+      positions.set(row.key + '-pc', row.y);
+      positions.set(row.next, row.y);
+    });
+    height = 960 + extra;
+    world.style.height = height + 'px';
+    const mid = height / 2 - 28;
+    scene('district', 143, mid, 179, 'plan-root', 0, false);
+    at('ws-root', 143, mid + 136, escapeText(info['plan-root'].title), 0, 'plan-root');
+    rows.forEach(({ key, next, y, model, size, dy, pins, more }, i) => {
+      const hub = key + '-overview',
+        gate = key + '-pc';
+      const ids = Object.keys(pins);
+      link(227, mid + 5, 505, i === 1 ? y + 1 : y - 19, 0.27);
+      const item = scene(
+        model,
+        540,
+        y + dy,
+        size,
+        hub,
+        i,
+        ids.some((id) => info[id] && state(id) === 'active'),
+      );
+      at('title', 540, y + 118, '<b>0' + (i + 1) + '</b>' + escapeText(info[hub].title), 0, hub, i);
+      if (key === 'yard' && info['t-key']) scene('steering', 797, y + 90, 76, 't-key', i, state('t-key') === 'active');
+      ids.forEach((id, j) => {
+        if (!info[id]) return;
+        const top = y + (j - (ids.length - 1) / 2) * 60;
+        task(i, id, top, y, item, pins[id]);
+        link(1134, top, 1261, y, 0.38 + 0.075 * j);
+      });
+      more.forEach(({ id }, j) => {
+        const top = y + 180 + 60 * j;
+        task(i, id, top, y, item);
+        link(1134, top, 1261, y, 0.8);
+      });
+      result(i, gate, 1387, y, 'check');
+      result(i, next, 1743, y, 'next');
+      arrow(1260, y);
+      arrow(1623, y);
+    });
+    for (const [from, to] of edges) {
+      if (!from.endsWith('-pc') || !to.startsWith('next-')) continue;
+      const a = positions.get(from),
+        b = positions.get(to);
+      if (a && b) link(1513, a, 1626, b, a < b ? 0.32 : 0.69, true);
+    }
+  }
+  function project() {
+    const w = view.clientWidth,
+      h = view.clientHeight;
+    const scale = Math.min(w / 1920, h / height);
+    const k = scale * zoom;
+    world.style.transform =
+      'translate(' + (w / 2 - 960 * k + tx) + 'px,' + (h / 2 - (height / 2) * k + ty) + 'px) scale(' + k + ')';
+    $('output').textContent = Math.round(zoom * 100) + '%';
+    view.style.backgroundPosition = tx + 'px ' + ty + 'px';
+  }
+  // Mirror the vertex shader to keep each callout on its mesh as the camera moves.
+  function projectPoint(o, v, a, b) {
+    const u = v[0] * Math.cos(a) - v[1] * Math.sin(a),
+      t = v[0] * Math.sin(a) + v[1] * Math.cos(a);
+    const z = t * Math.cos(b) - v[2] * Math.sin(b),
+      f = o.size / (1 + 0.185 * z);
+    return [o.x + u * f, o.y - (t * Math.sin(b) + v[2] * Math.cos(b)) * f, z];
+  }
+  function anchor({ model: o, px, py, button: pin, path, wire, origin }) {
+    const { yaw, pitch, vertices } = o.mesh;
+    let best = Infinity,
+      point;
+    for (let j = 0; j < vertices.length; j += 6) {
+      const v = vertices.subarray(j, j + 3),
+        [x, y, z] = projectPoint(o, v, yaw, pitch);
+      const score = (px - x) ** 2 + (py - y) ** 2 + z * 55;
+      if (score < best) {
+        point = v;
+        best = score;
+      }
+    }
+    const [x, y] = projectPoint(o, point, yaw, pitch);
+    (o.pins ??= []).push({ pin, path, wire, point, origin, dx: px - x, dy: py - y });
+  }
+  function paint() {
+    raf = 0;
+    if (!draw || root.hidden) return;
+    for (const o of items)
+      for (const p of o.pins || []) {
+        let [x, y] = projectPoint(o, p.point, o.mesh.yaw + ax, o.mesh.pitch + ay);
+        x += p.dx;
+        y += p.dy;
+        p.pin.style.left = x + 'px';
+        p.pin.style.top = y + 'px';
+        p.path.setAttribute('d', 'M' + x + ' ' + (y - p.origin) + ' ' + p.wire);
+      }
+    draw(
+      items.map((o) => ({ ...o, turn: ax, tilt: ay })),
+      1920,
+      height,
+    );
+  }
+  function queue() {
+    if (!raf) raf = requestAnimationFrame(paint);
+  }
+  function reset() {
+    zoom = 1;
+    tx = ty = ax = ay = 0;
+    project();
     queue();
   }
-  function init(){
-    if(loaded)return;
-    loaded=true;
-    try{
-      draw=createSurface(canvas);
-      if(!draw || !window.DecompressionStream)return fallback();
-      const raw=JSON.parse(document.getElementById('studio-models').textContent);
-      for(const [id,[yaw,pitch,packed]] of Object.entries(raw)){
-        models[id]={yaw:yaw*Math.PI/180,pitch:pitch*Math.PI/180,packed};
-      }
-      Promise.all(Object.values(models).map(decodeMesh)).then(()=>{
-        root.dataset.ready='true';
-        queue();
-      }).catch(fallback);
-    }catch{fallback()}
+  function zoomBy(amount, x = 0, y = 0) {
+    const z = Math.max(0.72, Math.min(2.6, zoom * amount));
+    tx = x + ((tx - x) * z) / zoom;
+    ty = y + ((ty - y) * z) / zoom;
+    zoom = z;
+    project();
   }
-  canvas.addEventListener('webglcontextlost',fallback);
-  function state(id){
-    const n=info[id];
-    return n.st || status.get(n.node) || 'future';
-  }
-  function setBranch(key){
-    current=key;
-    root.querySelectorAll('[data-branch]').forEach(a=>{
-      a.setAttribute('aria-pressed',String(a.dataset.branch===key));
-    });
+
+  function fallback() {
+    draw = null;
+    canvas.hidden = true;
+    const stills = JSON.parse(document.getElementById('studio-stills').textContent);
+    const layer = $('.ws-stills');
     layer.replaceChildren();
-    const wires=root.querySelector('.ws-wires');
-    wires.innerHTML='<defs><marker id="ws-port" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="14" refX="7" refY="7"><circle cx="7" cy="7" r="4"/></marker></defs>';
-    const ids=branch(key);
-    const all=key==='all';
-    nodes=ids.map((id,i)=>{
-      const [model,label,factor=1]=props[id]||[];
-      const name=label||info[id].title;
-      const mesh=models[model];
-      const button=document.createElement('button');
-      const st=state(id), desc=labels[st]?.[0]||info[id].badges[0]?.[0];
-      button.type='button';
-      button.className='ws-node'+(!i?' ws-main':'');
-      button.dataset.task=id;
-      button.setAttribute('aria-label',info[id].title+(i?(all?' · Открыть направление':' · '+desc):''));
-      button.innerHTML='<span class="ws-label">'+(i&&!all?'<i class="ws-dot '+st+'"></i>':'')+
-        escapeText(name)+(i&&!all?'':'<svg viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg>')+'</span>';
-      const wire=document.createElementNS('http://www.w3.org/2000/svg','path');
-      const shadow=document.createElement('span');
-      shadow.className='ws-shadow';
-      if(i)wires.append(wire);
-      button.onpointerenter=()=>wire.classList.add('on');
-      button.onpointerleave=()=>wire.classList.remove('on');
-      button.onclick=()=>{
-        if(all&&i)location.hash='development?branch='+reviews[i-1].key;
-        else open(id);
-      };
-      layer.append(shadow,button);
-      return {id,button,shadow,wire,mesh,factor};
-    });
-    reset();
-    started=motion.matches?0:performance.now();
-    if(started)plane.animate([{opacity:.12},{opacity:1}],{duration:300});
-  }
-  let started=0;
-  function paint(time){
-    request=0;
-    const w=stage.clientWidth,h=stage.clientHeight;
-    if(!w||!h)return;
-    const s=Math.min(w/1350,h/650),spread=Math.min(w,1760*s);
-    const all=current==='all';
-    const cx=w/2+tx+angle*50,cy=h*(all ? .221 : .466)+ty+pitch*48;
-    const progress=started?clamp((time-started)/480,0,1):1;
-    const reach=zoom*(1-.56*(1-progress)**3);
-    if(progress<1)queue();
-    const count=nodes.length-1;
-    const items=[];
-    nodes.forEach(({button,shadow,wire,mesh,factor},i)=>{
-      const left=i<=count/2, side=left?-1:1;
-      const rows=left?Math.floor(count/2):Math.ceil(count/2);
-      const row=left?i-1:i-1-Math.floor(count/2);
-      const level=rows===1?0:2*row/(rows-1)-1;
-      let x=cx, y=cy;
-      if(i&&all){
-        x+=(i-2)*spread*.287*reach;
-        y+=h*.493*reach;
-      }else if(i){
-        x+=side*spread*(.355-.135*Math.abs(level))*reach-angle*level*62;
-        y+=level*.313*h*reach+pitch*side*62;
-      }
-      const size=(i?(all?202:125):381)*s*factor*zoom;
-      const hasModel=!!(draw&&mesh);
-      const height=hasModel?(all?(i?208:257):(i?152:325))*s*zoom:36;
-      const width=hasModel?(all?249:(i?173:436))*s*zoom:158;
-      const dy=height/2;
-      const r=button.style;
-      r.width=width+'px';
-      r.height=height+'px';
-      r.transform='translate3d('+(x-width/2)+'px,'+(y-dy)+'px,0)';
-      r.setProperty('--ws-font',clamp((i?14:18)*s*zoom,i?12:15,i?21:26)+'px');
-      button.classList.toggle('text-only',!hasModel);
-      shadow.hidden=!hasModel;
-      if(hasModel){
-        shadow.style.cssText='left:'+x+'px;top:'+(y+dy*.63)+'px;width:'+size*1.09+'px;height:'+size*(i ? .38 : .35)+'px;';
-        items.push({mesh,x,y,size,turn:angle+clamp(tx/w,-.22,.22),tilt:pitch+clamp(ty/h,-.12,.12)});
-      }
-      if(i&&all){
-        const end=y-(hasModel?102*s*zoom:34), mid=(cy+end)/2;
-        wire.setAttribute('d',`M${cx} ${cy} C${cx} ${mid},${x} ${mid},${x} ${end}`);
-      }else if(i){
-        const end=x-side*(hasModel?size*.655:button.firstElementChild.offsetWidth/2+13);
-        const start=cx+side*(draw?83*s*zoom:0);
-        const bend=(end-start)*.6;
-        wire.setAttribute('d',`M${start} ${cy} C${start+bend} ${cy},${end-bend} ${y},${end} ${y}`);
-      }
-    });
-    draw?.(items,w,h);
-    plane.style.backgroundPosition=(tx+angle*50)+'px '+(ty+pitch*48)+'px';
-    root.querySelector('output').textContent=Math.round(100*zoom)+'%';
-  }
-  function reset(){tx=ty=angle=pitch=0;zoom=1;queue()}
-  function scale(factor,x=0,y=0){
-    const next=clamp(zoom*factor,.64,2.5);
-    tx=x+(tx-x)*next/zoom;
-    ty=y+(ty-y)*next/zoom;
-    zoom=next;
-    queue();
-  }
-  stage.addEventListener('wheel',e=>{
-    e.preventDefault();
-    const r=stage.getBoundingClientRect();
-    scale(Math.exp(-clamp(e.deltaY*(e.deltaMode?16:1),-240,240)*.0016),e.clientX-r.left-r.width/2,e.clientY-r.top-r.height*(current==='all' ? .221 : .466));
-  },{passive:false});
-  stage.onpointerdown=e=>{
-    if(e.button===0)drag={id:e.pointerId,x:e.clientX,y:e.clientY,tx,ty};
-  };
-  stage.onpointermove=e=>{
-    const r=stage.getBoundingClientRect();
-    if(drag && drag.id===e.pointerId){
-      const x=e.clientX-drag.x,y=e.clientY-drag.y;
-      if(!drag.active&&Math.hypot(x,y)<5)return;
-      stage.setPointerCapture(e.pointerId);
-      drag.active=true;
-      stage.classList.add('dragging');
-      tx=drag.tx+x;ty=drag.ty+y;
-    }else if(!motion.matches){
-      angle=((e.clientX-r.left)/r.width-.5)*.32;
-      pitch=(.5-(e.clientY-r.top)/r.height)*.16;
+    for (const { key, x, y, size, active } of items) {
+      const image = document.createElement('img');
+      image.style.cssText = 'left:' + x + 'px;top:' + y + 'px;width:' + (size * 4) / 3 + 'px;';
+      if (!active) image.style.filter = 'grayscale(1)';
+      image.src = stills[key];
+      layer.append(image);
     }
-    queue();
+    root.dataset.ready = 'flat';
+  }
+  async function init() {
+    loaded = true;
+    layout();
+    try {
+      const render = createSurface(canvas);
+      if (!render || !window.DecompressionStream) return fallback();
+      const raw = JSON.parse(document.getElementById('studio-models').textContent);
+      await Promise.all(
+        Object.entries(raw).map(async ([key, [yaw, pitch, packed]]) => {
+          const mesh = (meshes[key] = { yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180, packed });
+          await decodeMesh(mesh);
+        }),
+      );
+      if (canvas.hidden) return;
+      for (const item of items) {
+        item.mesh = meshes[item.key];
+        if (item.active) continue;
+        const v = item.mesh.vertices;
+        for (let k = 3; k < v.length; k += 6) {
+          const gray = v[k] * 0.3 + v[k + 1] * 0.59 + v[k + 2] * 0.11;
+          v[k] = v[k + 1] = v[k + 2] = gray;
+        }
+      }
+      anchors.forEach(anchor);
+      draw = render;
+      paint();
+      root.dataset.ready = 'true';
+    } catch (error) {
+      console.warn('Статичные сцены', error);
+      fallback();
+    }
+  }
+  canvas.addEventListener('webglcontextlost', fallback);
+  $('.ws-focus').onclick = (e) => e.currentTarget.setAttribute('aria-pressed', world.classList.toggle('focusOnly'));
+  root
+    .querySelectorAll('[data-scale]')
+    .forEach((b) => (b.onclick = () => (b.dataset.scale === 'reset' ? reset() : zoomBy(+b.dataset.scale))));
+  view.onwheel = (e) => {
+    e.preventDefault();
+    const r = view.getBoundingClientRect();
+    zoomBy(
+      Math.exp(-Math.max(-250, Math.min(250, e.deltaY * (e.deltaMode ? 16 : 1))) * 0.0017),
+      e.clientX - r.left - r.width / 2,
+      e.clientY - r.top - r.height / 2,
+    );
   };
-  stage.onpointerup=stage.onpointercancel=stage.onlostpointercapture=()=>{
-    drag=null;
-    stage.classList.remove('dragging');
+  view.onpointerdown = (e) => {
+    if (!e.button) drag = { x: e.clientX, y: e.clientY, tx, ty };
   };
-  stage.onpointerleave=()=>{if(!drag?.active)stage.onpointercancel()};
-  root.querySelectorAll('[data-scale]').forEach(b=>b.onclick=()=>b.dataset.scale==='reset'?reset():scale(+b.dataset.scale));
-  root.querySelectorAll('[data-branch]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.branch!==current)location.hash='development?branch='+b.dataset.branch;
-  });
-  stage.onkeydown=e=>{
-    if(e.key==='0')reset();
-    else if(e.key==='+'||e.key==='=')scale(1.2);
-    else if(e.key==='-')scale(1/1.2);
-    else if(e.key.startsWith('Arrow')){
-      e.preventDefault();
-      tx+=({ArrowLeft:55,ArrowRight:-55}[e.key]||0);
-      ty+=({ArrowUp:55,ArrowDown:-55}[e.key]||0);
+  view.onpointermove = (e) => {
+    if (drag) {
+      let dx = e.clientX - drag.x,
+        dy = e.clientY - drag.y;
+      if (!drag.active && Math.hypot(dx, dy) < 6) return;
+      drag.active = true;
+      view.setPointerCapture(e.pointerId);
+      view.classList.add('dragging');
+      tx = drag.tx + dx;
+      ty = drag.ty + dy;
+      project();
+    } else if (!reduce.matches) {
+      const r = view.getBoundingClientRect();
+      ax = ((e.clientX - r.left) / r.width - 0.5) * 0.115;
+      ay = (0.5 - (e.clientY - r.top) / r.height) * 0.063;
       queue();
     }
   };
-  layer.addEventListener('focusin',e=>{
-    if(!e.target.matches(':focus-visible'))return;
-    const a=stage.getBoundingClientRect(),b=e.target.querySelector('.ws-label').getBoundingClientRect();
-    if(b.left<a.left||b.right>a.right||b.top<a.top||b.bottom>a.bottom)reset();
+  view.onpointerup =
+    view.onpointercancel =
+    view.onlostpointercapture =
+      () => {
+        drag = null;
+        view.classList.remove('dragging');
+      };
+  view.onpointerleave = () => {
+    if (!drag?.active) view.onpointerup();
+  };
+  view.onkeydown = (e) => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (e.key === '0') reset();
+    if (e.key === '+' || e.key === '=') zoomBy(1.2);
+    if (e.key === '-') zoomBy(1 / 1.2);
+
+    if (e.key.startsWith('Arrow')) {
+      e.preventDefault();
+      tx += { ArrowLeft: 60, ArrowRight: -60 }[e.key] || 0;
+      ty += { ArrowUp: 60, ArrowDown: -60 }[e.key] || 0;
+      project();
+    }
+  };
+
+  new ResizeObserver(project).observe(view);
+  slot.addEventListener('focusin', (e) => {
+    if (!e.target.matches(':focus-visible')) return;
+    const a = view.getBoundingClientRect(),
+      b = e.target.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right || b.top < a.top || b.bottom > a.bottom) reset();
   });
-  new ResizeObserver(queue).observe(stage);
   return {
-    show(enabled,pending){
-      root.hidden=!enabled;
-      document.body.toggleAttribute('data-workshop',enabled);
-      if(!enabled)return;
-      init();
-      const branchId=new URLSearchParams(location.hash.split('?')[1]).get('branch');
-      const overview=pending ? pending==='plan-root' : branchId==='all';
-      const match=reviews.find(r=>pending ? branch(r.key).includes(pending) : r.key===branchId);
-      const key=overview ? 'all' : match?.key||'yard';
-      setBranch(key);
-      const target=nodes.find(n=>n.id===pending)?.button;
-      if(target){
-        target.focus({preventScroll:true});
+    show(enabled, pending) {
+      root.hidden = !enabled;
+      document.body.toggleAttribute('data-workshop', enabled);
+      if (!enabled) return;
+      if (!loaded) init();
+      reset();
+      const legacy = new URLSearchParams(location.hash.split('?')[1]).get('branch');
+      const id = pending || (legacy && legacy + '-overview');
+      const target = id && slot.querySelector('[data-task="' + CSS.escape(id) + '"]');
+      if (target) {
+        target.focus({ preventScroll: true });
         target.classList.add('spot');
-        setTimeout(()=>target.classList.remove('spot'),2200);
+        setTimeout(() => target.classList.remove('spot'), 2200);
       }
     },
-    inspect(id,turn,tilt){
-      const mesh=models[props[id]?.[0]];
-      const use=!root.hidden&&draw&&mesh?.vertices;
-      if(use)drawDetail??=createSurface(orbit);
-      orbit.hidden=!(use&&drawDetail);
-      svg.style.display=orbit.hidden?'':'none';
-      if(orbit.hidden)return false;
-      const w=orbit.clientWidth,h=orbit.clientHeight;
-      drawDetail([{mesh,x:w/2,y:h*.46,size:h*(props[id][0]==='niva'?1.12:.78),turn,tilt}],w,h);
+    inspect(id, turn, tilt) {
+      const mesh = meshes[portraits[id]];
+      const use = !root.hidden && draw && mesh?.vertices;
+      if (use) drawDetail ??= createSurface(orbit);
+      orbit.hidden = !(use && drawDetail);
+      preview.style.display = orbit.hidden ? '' : 'none';
+      if (orbit.hidden) return false;
+      const w = orbit.clientWidth,
+        h = orbit.clientHeight;
+      drawDetail([{ mesh, x: w / 2, y: h * 0.46, size: h * 0.84, turn, tilt }], w, h);
       return true;
-    }
+    },
   };
 }

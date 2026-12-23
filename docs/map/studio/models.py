@@ -306,6 +306,90 @@ for i in [-1,1]:
         box((i*.37-.482+.113*j,i*.5,.553+j*.092),(.078,.653,.074),white,.025)
 
 
+start("steering",-27,19)
+for i in range(48):
+    def ring(j):
+        a=j*pi/24
+        return cos(a),0,sin(a)
+    beam(ring(i-.14),ring(i+1.14),.088,black,12)
+for a in [.22,pi-.22,pi*1.50]:
+    beam((.2*cos(a),0,.2*sin(a)),(.98*cos(a),0,.98*sin(a)),.117,rubber,10)
+    beam((.27*cos(a),-.085,.27*sin(a)),(.905*cos(a),-.085,.905*sin(a)),.048,steel,8)
+cyl((0,.15,0),.18,.5,steel,Y,16)
+cyl((0,-.11,0),.411,.25,black,Y,16,.051)
+cyl((0,-.25,0),.25,.05,rubber,Y,16,.01)
+cyl((0,-.29,0),.125,.049,silver,Y,16,.01)
+start("lot",29,26)
+from mathutils import Matrix
+def place(name,s,x,y,z,turn=0):
+    for o in bpy.data.collections[name].objects:
+        q=o.copy()
+        collection.objects.link(q)
+        q.matrix_world=Matrix.Translation((x,y,z))@Matrix.Rotation(turn,4,'Z')@Matrix.Scale(s,4)@o.matrix_world
+bpy.context.view_layer.update()
+box((0,0,-.15),(10,6.4,.3),'9aa8b2',.08)
+box((0,-1.33,.008),(9.98,3.71,.06),'6c7582')
+box((0,.51,.088),(9.93,.19,.13),'cdd1d3',.028)
+for x in [-4.5,-3,-1.5,0,1.5,3,4.5]:
+    box((x,-2.66,.054),(.82,.077,.015),'f6f2ee')
+for x in [-4.61,4.57]:
+    for y in [-1.95,-.85,.25]:box((x,y,.06),(.713,.042,.014),'ece9e4')
+place("school",1.57,-.75,1.66,0)
+place("niva",1.055,.09,-1.245,.04)
+place("crates",.519,3.31,-.68,.04)
+pine(3.78,2.44,0,2.84)
+pine(4.265,1.65,0,2.34)
+start("audio",22,20)
+place('sound',1.12,-1.41,.47,0,.125)
+place('sound',1.12,1.41,.47,0,-.125)
+place('headphones',1.02,.15,-.92,0,.07)
+box((0,0,-.115),(4.88,3.27,.23),steel,.06)
+for j in range(-5,6):
+    h=(.57+.43*sin(2.446*j+.759))*.92+1.19
+    box((j*.144,.84,h*.5),(.094,.125,h),'37c4a5',.02)
+
+start("physics",19,17)
+def shape(a,b,r,t,col,rounded=False,n=12):
+    a,b=Vector(a),Vector(b)
+    ab=b-a
+    up=ab.to_track_quat('Z','Y')
+    steps=[(0,.35),(.13,.92),(.33,1),(.91,.81),(1,.35)] if not rounded else [(0,.02),(.12,.64),(.29,.91),(.5,1),(.71,.91),(.88,.64),(1,.02)]
+    loops=[]
+    for u,mag in steps:
+        radius=mag*(r*(1-u)+t*u)
+        loops.append([a+u*ab+up@Vector((radius*cos(k*2*pi/n),radius*sin(k*2*pi/n),0)) for k in range(n)])
+    loft(loops,col)
+def joint(a,r):
+    x,y,z=a
+    shape((x,y,z-r),(x,y,z+r),r,r,'4f5c6f',True)
+ice='46a4ee'
+ice2='76b9f2'
+porcelain='edf0f3'
+shape((.122,0,.29),(.051,0,.082),.127,.078,ice)
+shape((.06,0,.163),(0,0,.02),.063,.075,steel)
+shape((.01,0,.065),(0,0,-.058),.093,.08,'a3b0b9')
+shape((.115,0,.27),(.157,0,.381),.034,.036,steel)
+shape((.16,0,.323),(.182,0,.49),.069,.074,porcelain,True)
+for a,b,c,d,e,f in [
+ ((.089,-.107,.227),(-.071,-.128,.105),(-.185,-.143,.19),(0,-.055,0),(.21,-.068,-.103),(.172,-.079,-.37)),
+ ((.112,.107,.231),(.218,.11,.075),(.344,.103,.214),(0,.055,0),(-.158,.069,-.201),(-.388,.093,-.12))]:
+    for j in [a,b,c,d,e,f]:joint(j,.046 if j==e else .032)
+    shape(a,b,.041,.032,porcelain)
+    shape(b,c,.037,.024,ice)
+    shape(c,Vector(c)+(Vector(c)-Vector(b)).normalized()*.087,.031,.03,ice2,True)
+    shape(d,e,.063,.045,ice2 if d[1]<0 else porcelain)
+    shape(e,f,.047,.023,porcelain)
+    shape(Vector(f)+Vector((-.022,0,-.029)),Vector(f)+Vector((.115,0,-.057)),.04,.027,'bbc5cc')
+box((0,0,-.492),(1.24,.974,.064),steel,.011)
+box((0,0,-.457),(1.228,.968,.009),'969fa9',.004)
+for i in range(-3,4):
+    box((i*.166,0,-.45),(.0025,.966,.0025),silver)
+    if abs(i)<3:box((0,i*.166,-.45),(1.222,.0025,.0025),silver)
+for side in [-1,1]:
+    for x in [-.52,.52]:
+        box((x,side*.406,-.452),(.12,.011,.007),white)
+        box((x*1.107,side*.351,-.452),(.011,.123,.007),white)
+
 def bake(coll, index):
     # Everything is in model space. Translate collections apart only in the .blend.
     verts, faces, colors = [], [], []
@@ -314,7 +398,19 @@ def bake(coll, index):
         verts.extend(o.matrix_world @ v.co for v in o.data.vertices)
         for face in o.data.polygons:
             faces.append([i+offset for i in face.vertices])
-            colors.append(bytes.fromhex(o.data.materials[0].name))
+            base=o.data.materials[0].name
+            rgb=bytes.fromhex(base)
+            g=round(.3*rgb[0]+.57*rgb[1]+.13*rgb[2])
+            neutral=(int(g*.96),int(g*.975),g)
+            if coll.name=='lot' and o.location.y<-.26 and abs(o.location.x)<2.6 and base in [orange,'ff761f','ff7824','ff7726',red,'9d361c']:
+                rgb=(245,119,45) if base==orange else (255,153,71)
+            elif coll.name=='physics' and base in [ice,ice2]:pass
+            elif coll.name=='audio' and base in [orange,'37c4a5']:
+                rgb=(51,202,168)
+            elif coll.name=='steering' and base==steel:rgb=(244,135,59)
+            elif coll.name=='steering' and base==black:rgb=(96,102,110)
+            elif coll.name in ("lot","physics","steering","district","audio"):rgb=neutral
+            colors.append(rgb)
     lo = Vector(map(min,zip(*verts)))
     hi = Vector(map(max,zip(*verts)))
     mid = (lo+hi)/2
@@ -342,7 +438,7 @@ def bake(coll, index):
             raw.extend(points_raw[0]+points_raw[i]+points_raw[i+1])
     output[coll.name] = [coll['yaw'],coll['pitch'],base64.b64encode(gzip.compress(raw,mtime=0)).decode()]
     for o in coll.objects:
-        o.location += Vector((index%4*6,index//4*5,0))
+        o.location += Vector((index%4*12,index//4*10,0))
 
 
 bpy.context.view_layer.update()

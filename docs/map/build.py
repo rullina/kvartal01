@@ -68,6 +68,7 @@ def outputs():
         ('<style id="studio-css">', '</style>', 'scene.css'),
         ('<!-- studio-start -->', '<!-- studio-end -->', 'scene.html'),
         ('<script id="studio-code">', '</script>', 'scene.js'),
+        ('<script type="application/json" id="studio-stills">', '</script>', 'stills.json'),
         ('<script type="application/json" id="studio-models">', '</script>', 'models.json'),
     ):
         if page.count(start) != 1:

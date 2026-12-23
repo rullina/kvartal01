@@ -1,31 +1,23 @@
-<section id="workshop" hidden aria-label="План разработки в 3D">
-  <div class="ws-toolbar">
-    <div class="ws-mode">
-      <span><svg viewBox="0 0 24 24"><path d="M12 2 22 7V17L12 22 2 17V7ZM2 7l10 5 10-5M12 12v10"/></svg>Студия</span>
-      <a href="#development?map=1"><svg viewBox="0 0 24 24"><path d="M9 6h13M9 12h13M9 18h13M2 6h2m-2 6h2m-2 6h2"/></svg>Схема</a>
-    </div>
-    <div class="ws-branches" aria-label="Направления">
-      <button data-branch="yard"><b>01</b>Двор и «Нива»</button>
-      <button data-branch="phys"><b>02</b>Физика тел</button>
-      <button data-branch="feel"><b>03</b>Звук и плавность</button>
-    </div>
-    <button class="ws-overview" data-branch="all">Весь план <svg viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></button>
-  </div>
-  <div class="ws-stage" tabindex="0" aria-label="Карта задач. Стрелки перемещают карту, плюс и минус меняют масштаб, 0 возвращает общий вид">
+<section id="workshop" hidden aria-label="Горизонтальный план разработки">
+  <div class="ws-stage" tabindex="0" aria-label="Стрелки перемещают план, плюс и минус меняют масштаб, 0 возвращает общий вид">
     <div class="ws-plane">
-      <svg class="ws-wires" aria-hidden="true"></svg>
+      <div class="ws-under"></div>
+      <svg class="ws-back" aria-hidden="true"></svg>
+      <div class="ws-stills" aria-hidden="true"></div>
       <canvas aria-hidden="true"></canvas>
-      <div class="ws-nodes"></div>
+      <svg class="ws-front" aria-hidden="true"></svg>
+      <div class="ws-slots"></div>
     </div>
   </div>
   <div class="ws-footer">
-    <div class="ws-key"><i class="ws-dot done"></i>Собрано<i class="ws-dot active"></i>В работе<i class="ws-dot owner"></i>Ждёт ПК<i class="ws-dot future"></i>Впереди</div>
-    <div class="ws-tip"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg>Тяните для перемещения · Колесо для масштаба</div>
+    <div class="ws-key"></div>
+    <button class="ws-focus" aria-pressed="false">Выделить активные</button>
+    <a href="#development?map=1">Подробная схема <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
     <div class="ws-controls">
-      <button data-scale=".8333333333333334" aria-label="Отдалить">−</button>
+      <button data-scale="0.8333333333333334" aria-label="Отдалить">−</button>
       <output>100%</output>
       <button data-scale="1.2" aria-label="Приблизить">+</button>
-      <button data-scale="reset" title="Вписать в экран (0)" aria-label="Вписать в экран"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+      <button data-scale="reset" title="Вписать в экран (0)" aria-label="Вписать в экран"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
     </div>
   </div>
 </section>

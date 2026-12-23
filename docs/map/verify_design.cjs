@@ -978,24 +978,43 @@ async function checkReaders(browser,errors){
   try{
    await go("#development");
    await $("#workshop").waitFor();
-   await $(".ws-overview").click();
-   await $('[data-task="plan-root"]').waitFor();
-   assert.equal(await $(".ws-node").count(),4);
+   await $("#workshop[data-ready]").waitFor();
+   const nodes=$(".ws-node");
+   assert.equal(await nodes.count(),21);
+   assert.equal(await $('[data-task="plan-root"]').textContent(),"Квартал 01");
+   const boxes=await nodes.evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
+   const area=await $(".ws-stage").boundingBox();
+   for(const [i,r] of boxes.entries()){
+    assert(r.left>=area.x&&r.right<=area.x+area.width&&r.top>=area.y&&r.bottom<=area.y+area.height);
+    for(const b of boxes.slice(i+1))assert(r.right<=b.left||r.left>=b.right||r.bottom<=b.top||r.top>=b.bottom);
+   }
+   const titles=await nodes.allTextContents();
+   for(const target of await $(".ws-slots .sceneBtn,.ws-slots .hit").all()){
+    await target.hover();
+    const id=await target.getAttribute("data-ws-id");
+    assert(await $('.ws-node.lit[data-task="'+id+'"]').isVisible(),id);
+    assert.deepEqual(await nodes.allTextContents(),titles);
+   }
+   await $(".ws-focus").click();
+   assert.equal(await $(".ws-plane.focusOnly .task.active").count(),6);
+   await $(".ws-focus").click();
    await $('[data-task="phys-overview"]').click();
-   await $('[data-task="next-combat"] .ws-label').click();
+   assert.equal(await $("#insTitle").innerText(),"Физика персонажей");
+   await page.keyboard.press("Escape");
+   await $('[data-task="next-combat"]').click();
    assert.equal(await $("#insTitle").innerText(),"Оружие, огонь и полиция");
    await page.keyboard.press("Escape");
-   await $('[data-branch="feel"]').click();
-   await $('[data-task="feel-steps"]').waitFor();
-   await $('[data-branch="yard"]').click();
+   await $('[data-task="feel-steps"]').click();
+   assert.equal(await $("#insTitle").innerText(),"Шаги и фокус окна");
+   await page.keyboard.press("Escape");
    await $('[data-scale="1.2"]').click();
    await page.waitForFunction(()=>document.querySelector("#workshop output").textContent==="120%");
    await $('[data-scale="reset"]').click();
-   const wheel=$('[data-task="t-key"]');
+   const wheel=$('.hit[data-ws-id="t-key"]');
    await wheel.click();
    assert.equal(await $("#insTitle").innerText(),"Вождение «Нивы»");
    await page.keyboard.press("Escape");
-   await $(".ws-mode a").click();
+   await $(".ws-footer a").click();
    await $("#viewPlan").waitFor();
    await $("#live-count").click();
    await $("#live-dialog").waitFor();
