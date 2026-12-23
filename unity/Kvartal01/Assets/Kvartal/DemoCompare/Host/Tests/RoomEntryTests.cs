@@ -12,6 +12,20 @@ namespace Kvartal.DemoCompare.Host.Tests
     {
         sealed class Probe : IDisposable { public int Disposals; public void Dispose() => Disposals++; }
 
+        // An iterator-local captured by a lambda is hoisted before the first yield.
+        // EnterPlayMode reloads the domain and drops that hidden display class. Allocate an
+        // explicit fixture *after* the reload instead: no captured fields on the coroutine.
+        sealed class TestFactory
+        {
+            public readonly Probe A = new Probe(), B = new Probe();
+            public ulong LastToken;
+            public RoomLease Open(BackendChoice choice, ulong token, Transform views)
+            {
+                LastToken = token;
+                return new RoomLease(choice, "TEST ONLY", "probe", choice == BackendChoice.Arsa ? A : B);
+            }
+        }
+
         [UnityTest]
         public IEnumerator EntryPointsAndTwoIsolatedGenerations()
         {
@@ -36,24 +50,18 @@ namespace Kvartal.DemoCompare.Host.Tests
             var light = room.GetComponentInChildren<Light>();
             Assert.NotNull(camera);
             Assert.NotNull(light);
-            var a = new Probe(); var b = new Probe();
-            ulong lastToken = 0;
-            room.Bind((choice, token, views) =>
-            {
-                lastToken = token;
-                return new RoomLease(choice, "TEST ONLY", "probe",
-                    choice == BackendChoice.Arsa ? a : b);
-            });
+            var factory = new TestFactory();
+            room.Bind(factory.Open);
             Assert.True(s.Available);
             var oldViews = room.SessionViews;
-            var oldToken = lastToken;
+            var oldToken = factory.LastToken;
             camera.transform.localPosition = Vector3.right * 3;
             camera.fieldOfView = 77;
             Assert.True(s.Select(BackendChoice.Arsa));
-            Assert.AreEqual(1, b.Disposals);
+            Assert.AreEqual(1, factory.B.Disposals);
             Assert.IsFalse(oldViews.gameObject.activeSelf);
             Assert.IsFalse(s.Accepts(oldToken));
-            Assert.IsTrue(s.Accepts(lastToken));
+            Assert.IsTrue(s.Accepts(factory.LastToken));
             Assert.AreNotSame(oldViews, room.SessionViews);
             Assert.AreSame(camera, room.GetComponentInChildren<Camera>());
             Assert.AreEqual(new Vector3(0, 1.6f, -3.2f), camera.transform.localPosition);
@@ -62,7 +70,7 @@ namespace Kvartal.DemoCompare.Host.Tests
             yield return null;
             Assert.IsTrue(oldViews == null);
             s.Dispose();
-            Assert.AreEqual(1, a.Disposals);
+            Assert.AreEqual(1, factory.A.Disposals);
             yield return new ExitPlayMode();
         }
     }
