@@ -4,7 +4,9 @@
 
 Игра, инструменты и документы проекта рассчитаны на компьютер. Проверки выполняются в настольной среде. [Правила проекта](AGENTS.md#правила-владельца-постоянные)
 
-**Для команды:** [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) (правила для ИИ) · [направления](docs/streams/README.md) · [подключение аккаунта](docs/team/SETUP.md)
+**[Карта проекта](PROJECT.md)** · Найди исходники, проверку и границы задачи по одной строке. Для анализа самих инструкций открой [навык «Ревизия проекта»](.agents/skills/project-audit/SKILL.md).
+
+**Для команды:** [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) (правила для ИИ) · [направления Godot](docs/streams/README.md) · [подключение аккаунта](docs/team/SETUP.md)
 
 **[Раздача](.agents/skills/razdacha/SKILL.md)** · Скажи «раздай по чатам», чтобы получить отдельный промпт с моделью и усилием для каждого независимого результата. Каждый чат сам проверяет работу и сдаёт её тебе.
 
@@ -30,8 +32,8 @@ sh tools/regression.sh               # полная регрессия
 ```
 
 - [START-HERE.md](START-HERE.md) — сообщение новой нейросети.
-- [HANDOFF.md](HANDOFF.md) — устройство проекта и ближайшие задачи.
-- [docs/HANDOFF.md](docs/HANDOFF.md) — вход для любой модели: перенос на Unity, состояние по направлениям, что ждёт владельца.
+- [HANDOFF.md](HANDOFF.md) — архивная версия Godot.
+- [docs/HANDOFF.md](docs/HANDOFF.md) — передача этапа Unity и состояние переноса.
 - [docs/fps-rules.md](docs/fps-rules.md) — свод правил шутера от первого лица и метрики; [docs/fps-audit.md](docs/fps-audit.md) — что в игре нарушено.
 - [SCENARIO.md](SCENARIO.md) — сюжет и предложенный финал.
 - [Yarik-32.md](Yarik-32.md) — реплики к записи, длительности и подача.
