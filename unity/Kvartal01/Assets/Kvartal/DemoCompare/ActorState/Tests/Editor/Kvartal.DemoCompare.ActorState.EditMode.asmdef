@@ -1,0 +1,6 @@
+{
+  "name": "Kvartal.DemoCompare.ActorState.EditMode",
+  "references": ["Kvartal.DemoCompare.ActorState"],
+  "includePlatforms": ["Editor"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}
