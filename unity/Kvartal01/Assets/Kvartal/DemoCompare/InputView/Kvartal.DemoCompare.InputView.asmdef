@@ -1,0 +1,7 @@
+{
+  "name": "Kvartal.DemoCompare.InputView",
+  "rootNamespace": "Kvartal.DemoCompare.InputView",
+  "references": [
+    "Unity.InputSystem"
+  ]
+}
