@@ -7,3 +7,5 @@
 Шрифты [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) и [Oswald](https://github.com/google/fonts/tree/main/ofl/oswald) распространяются по SIL Open Font License 1.1. [Лицензия Manrope](../docs/map/manrope-LICENSE.txt) · [Лицензия Oswald](../docs/map/oswald-LICENSE.txt).
 
 Сборщик встраивает три изображения WebP, два шрифта WOFF2 и тексты лицензий в автономный HTML.
+
+В интерактивной студии используются 17 низкополигональных моделей и композиций, созданных для плана в Blender 4.3.2. [Исходник геометрии и освещения](../docs/map/studio/models.py) создаёт в том числе отдельный автомобиль. Для компьютеров без WebGL [генератор статичных видов](../docs/map/studio/stills.cjs) сохраняет пять ракурсов этих же моделей. Макеты школы и района условные. Изображения и геометрия с сайтов-референсов в студию не входят.

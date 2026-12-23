@@ -64,6 +64,19 @@ def outputs():
             errs.append(f'в HTML нужен один блок {name}')
     if errs:
         raise SystemExit('\n'.join('ОШИБКА: ' + e for e in errs))
+    for start, end, source in (
+        ('<style id="studio-css">', '</style>', 'scene.css'),
+        ('<!-- studio-start -->', '<!-- studio-end -->', 'scene.html'),
+        ('<script id="studio-code">', '</script>', 'scene.js'),
+        ('<script type="application/json" id="studio-stills">', '</script>', 'stills.json'),
+        ('<script type="application/json" id="studio-models">', '</script>', 'models.json'),
+    ):
+        if page.count(start) != 1:
+            raise SystemExit(f'Нужен один блок {start}')
+        left, rest = page.split(start)
+        _, right = rest.split(end, 1)
+        contents = (HTML.parent / 'studio' / source).read_text(encoding='utf8')
+        page = left + start + '\n' + contents + end + right
     design = json.loads(HTML.with_name('ideas.json').read_text(encoding='utf8'))
     validate_design(design)
     page = BLOCK.sub(lambda m: m[1] + render(data.DATA) + m[3], page)

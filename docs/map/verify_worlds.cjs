@@ -36,6 +36,7 @@ function setupFixture(){
                     "manrope.woff2","oswald.woff2","manrope-LICENSE.txt","oswald-LICENSE.txt","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
   fs.copyFileSync(path.join(__dirname,name),path.join(fixture,name));
  }
+ fs.cpSync(path.join(__dirname,"studio"),path.join(fixture,"studio"),{recursive:true});
  fs.mkdirSync(path.join(fixture,"worlds"));
  fs.writeFileSync(path.join(fixture,"data.py"),[
   "import json", "from pathlib import Path", "root = Path(__file__).parent",
