@@ -8,7 +8,7 @@
 
 **Для команды:** [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) (правила для ИИ) · [направления Godot](docs/streams/README.md) · [подключение аккаунта](docs/team/SETUP.md)
 
-**[Раздача](.agents/skills/razdacha/SKILL.md)** · Скажи «раздай по чатам», чтобы получить отдельный промпт с моделью и усилием для каждого независимого результата. Каждый чат сам проверяет работу и сдаёт её тебе.
+**Работа с чатами.** [Передача задачи](.agents/skills/task-handoff/SKILL.md) — продолжить одну работу. [Раздача](.agents/skills/razdacha/SKILL.md) — получить независимые результаты в разных чатах. Для сравнения игровых решений — [Подбор ассетов](.agents/skills/asset-search/SKILL.md). Для проработки замысла — [Фундамент](.agents/skills/fundament/SKILL.md), для сравнения вариантов — [Полигон](.agents/skills/poligon/SKILL.md).
 
 Порядок работы и проверок Unity описан в инструкции передачи. Состояние этапов ведётся на доске. [Передача Unity](docs/HANDOFF.md) · [Доска](docs/unity-board.md) · [Атлас Live](https://rullina.github.io/kvartal01/) · [Офлайн-карта](docs/map/kvartal01-map.html) · [Замысел](docs/map/ideas.html)
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Фундамент"
+  short_description: "Превратить свободный рассказ в решение или пробу"
+  default_prompt: "Включи $fundament для моей идеи. Помоги определиться со следующим шагом."
