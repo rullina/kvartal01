@@ -12,6 +12,9 @@ namespace Kvartal.DemoCompare.ImpactView
     public enum ImpactCues { None = 0, Pulse = 1, Decal = 2, All = Pulse | Decal }
 
     /// <summary>Presentation only. Own one instance per comparison session, not per backend.</summary>
+    // Detached presentation objects also need the disable/destroy callbacks in Edit Mode.
+    // No callback creates cues; only an explicit TryPresent call can create one.
+    [ExecuteAlways]
     [DisallowMultipleComponent]
     public sealed class ImpactView : MonoBehaviour
     {
