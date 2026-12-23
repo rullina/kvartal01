@@ -16,7 +16,7 @@ body:
     id: steps
     attributes:
       label: Как воспроизвести
-      description: Сборка, режим запуска (флаги `--arrival`, `--episode` и т.п.), что нажимать.
+      description: Укажи сборку или SHA, сцену или режим, действия до сбоя и частоту повтора.
     validations:
       required: true
   - type: textarea
@@ -27,7 +27,7 @@ body:
     id: platform
     attributes:
       label: Где видно
-      placeholder: Windows + видеокарта / Linux headless / редактор
+      placeholder: Win64 на ПК, редактор Unity, Wine или стенд CI
   - type: textarea
     id: prompt
     attributes:
