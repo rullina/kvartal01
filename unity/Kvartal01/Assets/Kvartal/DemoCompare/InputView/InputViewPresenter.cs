@@ -18,7 +18,7 @@ namespace Kvartal.DemoCompare.InputView
         // D3 supplies its dedicated perspective camera and the session's command sink.
         // With either missing the mode cannot start. It does not search for a Camera/controller/backend.
         public void Begin(Camera dedicatedCamera, Action<ViewIntent> sessionInput,
-            float verticalFov = 62f, float moveSpeed = 3.5f, float degreesPerPixel = 0.12f)
+            float verticalFov = InputViewMode.ReferenceVerticalFov, float moveSpeed = 3.5f, float degreesPerPixel = 0.12f)
         {
             if (mode != null) throw new InvalidOperationException("The InputView session is already running.");
             if (dedicatedCamera == null) throw new ArgumentNullException(nameof(dedicatedCamera));

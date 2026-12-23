@@ -5,7 +5,7 @@ namespace Kvartal.DemoCompare.InputView.Tests
     public class InputViewModeTests
     {
         private static InputViewMode NewMode(float yaw = 0f) =>
-            new InputViewMode(new ViewPose { Y = 1.7f, Yaw = yaw, VerticalFov = 62f }, 3.5f, 0.25f);
+            new InputViewMode(new ViewPose { Y = 1.7f, Yaw = yaw, VerticalFov = InputViewMode.ReferenceVerticalFov }, 3.5f, 0.25f);
 
         [Test]
         public void HoldingOrOpeningTheModeWithTheButtonDownNeverRepeats()
@@ -93,7 +93,7 @@ namespace Kvartal.DemoCompare.InputView.Tests
                 var y = b.Sample(frame);
                 Assert.That(x.HasValue, Is.EqualTo(y.HasValue));
                 Assert.That(b.Pose, Is.EqualTo(a.Pose));
-                Assert.That(b.Pose.VerticalFov, Is.EqualTo(62f));
+                Assert.That(b.Pose.VerticalFov, Is.EqualTo(55f));
                 if (!x.HasValue) continue;
                 ++count;
                 Assert.That(y.Value.Serial, Is.EqualTo(x.Value.Serial));

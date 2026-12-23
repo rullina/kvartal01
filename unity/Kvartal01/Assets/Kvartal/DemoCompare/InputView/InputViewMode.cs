@@ -33,6 +33,8 @@ namespace Kvartal.DemoCompare.InputView
     /// <summary>One per explicit DemoCompare session. No Unity, device or backend state.</summary>
     public sealed class InputViewMode
     {
+        // Vertical FOV recorded in the A1-GRAB reference run (Phoria PC 3.8.2, PR 329).
+        public const float ReferenceVerticalFov = 55f;
         private readonly float speed, degreesPerPixel;
         private bool needRelease = true;
         private ulong serial;
