@@ -24,7 +24,7 @@ namespace Kvartal.School.Fracture.Tests
             Props(t, c);
         }
 
-        private static string Src(string rel) { return File.ReadAllText(Path.Combine(_root, "scripts", "school", rel)); }
+        private static string Src(string rel) { return File.ReadAllText(Path.Combine(_root, "tests", "reference", "scripts", "school", rel + ".txt")); }
         private static double D(string s) { return double.Parse(s, CultureInfo.InvariantCulture); }
 
         private static void Walls(TestContext t, FractureCatalog c)

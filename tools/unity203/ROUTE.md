@@ -17,16 +17,12 @@
 
 ## Проверки в облаке
 
-Команды выполняются из корня ветки. Для эталона нужен Godot 4.6.2. Для теста PhysX нужны Linux x86-64, .NET SDK 8, curl и sha256sum. При первом запуске загружаются пакет MagicPhysX 1.0.0 и соответствующая нативная библиотека с проверкой SHA-256. В Unity они не используются.
+Команды выполняются из корня ветки. Для повторной записи эталона используй [архивную инструкцию](https://github.com/rullina/kvartal01/blob/archive/godot/tools/unity203/ROUTE.md). Для теста PhysX нужны Linux x86-64, .NET SDK 8, curl и sha256sum. При первом запуске загружаются пакет MagicPhysX 1.0.0 и соответствующая нативная библиотека с проверкой SHA-256. В Unity они не используются.
 
 ```sh
 python3 tools/unity203/verify.py tools/unity203/reference
 pwsh -NoProfile -File tools/unity203/RunRoute.ps1 -CheckOnly
 sh tools/unity203/route-check/check.sh
-timeout 2400 godot --headless --path . --import
-sh tools/unity203/route-check/reference.sh
-sh tools/ci-smoke.sh
-sh tools/regression.sh
 ```
 
 Если доступны управляемые библиотеки редактора Unity 6000.3.30f1, можно отдельно проверить компиляцию. Укажите в `UNITY_MANAGED` путь к `Editor/Data/Managed` или каталогу с извлечёнными модулями UnityEngine и UnityEditor.

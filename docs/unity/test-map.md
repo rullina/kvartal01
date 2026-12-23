@@ -1,5 +1,7 @@
 # Таблица соответствия: Godot-тесты → Unity-тесты
 
+> Команды Godot и пути к его исходникам относятся к [архивной ветке](https://github.com/rullina/kvartal01/tree/archive/godot). [Как проверить эталоны в Unity](../../tests/reference/README.md).
+
 Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Задача U-03 (`docs/unity/parity-table.md`), вторая половина: что чем заменяем в проверках. Первая половина (снимки) — `tools/unity-parity/`.
 
 **Статус документа: предложено мной (заготовка).** Названия Unity-тестов и распределение по задачам — предложение, их уточняют владельцы задач U-xx в своих PR. Все строки в статусе «не написано»: Unity-проекта в `main` ещё нет (U-00), ни один Unity-тест не запускался. Список строк сверяется с реальными `tools/regression.sh` и `tools/ci-smoke.sh` скриптом `python3 tools/unity-parity/check_parity.py` (он падает, если строка добавлена или удалена в Godot-наборе, а здесь нет).

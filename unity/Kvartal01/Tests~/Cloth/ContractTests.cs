@@ -120,8 +120,8 @@ internal static class ContractTests
     {
         string root = FindRepoRoot();
         Require(root != null, "repo root with scripts/school found for GDScript parity");
-        string furnish = File.ReadAllText(Path.Combine(root, "scripts", "school", "furnish.gd"));
-        string school = File.ReadAllText(Path.Combine(root, "scripts", "school", "school.gd"));
+        string furnish = File.ReadAllText(Path.Combine(root, "tests", "reference", "scripts", "school", "furnish.gd.txt"));
+        string school = File.ReadAllText(Path.Combine(root, "tests", "reference", "scripts", "school", "school.gd.txt"));
 
         // furnish.gd: tints, pleats, depth, sheer, wind
         Require(furnish.Contains("\"heavy\": Color(0.55, 0.16, 0.12)"), "furnish.gd heavy tint");
@@ -147,7 +147,7 @@ internal static class ContractTests
         var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
         for (int i = 0; i < 12 && dir != null; i++, dir = dir.Parent)
         {
-            if (File.Exists(Path.Combine(dir.FullName, "scripts", "school", "furnish.gd")))
+            if (File.Exists(Path.Combine(dir.FullName, "tests", "reference", "scripts", "school", "furnish.gd.txt")))
                 return dir.FullName;
         }
         return null;

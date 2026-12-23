@@ -43,11 +43,11 @@
 |---|---|---|
 | Bench seat и две опоры из #113 | Три бокса, 2,34 × 0,50 × 0,48 м. URP Lit Wood и Concrete с ровным цветом | Палитра для сравнения. Вблизи нет фактуры |
 | [yard_bench_concrete_planter_v2](../../unity/Kvartal01/Assets/Kvartal/Environment/Steps01_13/assets/yard_bench_concrete_planter_v2) | OBJ 107 КиБ, 532 треугольника, семь материалов. С клумбой 3,40 × 1,02 × 1,32 м. Дерево 256² без карты нормалей | Запасной модуль для среднего плана, [превью №31](environment-assets-preview.jpg) |
-| [Painted Wooden Bench](../../assets/env/props/bench) | glTF, сетка 25 КиБ, 677 вершин, 630 треугольников, 1,165 × 0,889 × 0,497 м. Атлас UV внутри 0…1, три JPEG 1024² около 1,9 МиБ | Основной вариант. Два экземпляра со сдвигом ±0,60 м, как в [district.gd, bench](../../scripts/district/district.gd#L678). Красная краска с потёртостями и исходная нормаль GL |
+| [Painted Wooden Bench](../../assets/env/props/bench) | glTF, сетка 25 КиБ, 677 вершин, 630 треугольников, 1,165 × 0,889 × 0,497 м. Атлас UV внутри 0…1, три JPEG 1024² около 1,9 МиБ | Основной вариант. Два экземпляра со сдвигом ±0,60 м, как в [district.gd, bench](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/district/district.gd#L678). Красная краска с потёртостями и исходная нормаль GL |
 
 Все три варианта уже есть в проекте. Доплат и новых разрешений для выбранных файлов не нужно. Платные пакеты в эту проверку не загружались. [Авторы и условия](../../credits/visual-demo.md).
 
-Брусчатка PavingStones138 даёт видимые швы и мох у ножек. Asphalt024C оставляет только мелкую зернистость, его стоит использовать на проезде. Для стены выбран Bricks105 с читаемыми рядами, для обрамления — более спокойный Concrete034. Периоды взяты из [ground.gdshader](../../assets/env/ground.gdshader#L61) и [district.gd](../../scripts/district/district.gd#L234). Высота солнца и цвет света выбраны по [day_evening_cycle.gd](../../scripts/light/day_evening_cycle.gd#L12).
+Брусчатка PavingStones138 даёт видимые швы и мох у ножек. Asphalt024C оставляет только мелкую зернистость, его стоит использовать на проезде. Для стены выбран Bricks105 с читаемыми рядами, для обрамления — более спокойный Concrete034. Периоды взяты из [ground.gdshader](https://github.com/rullina/kvartal01/blob/archive/godot/assets/env/ground.gdshader#L61) и [district.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/district/district.gd#L234). Высота солнца и цвет света выбраны по [day_evening_cycle.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/light/day_evening_cycle.gd#L12).
 
 Исходный вид пилота — те же модели и ракурсы, упрощённые материалы двора и его свет. Он нужен для проверки вклада материалов и освещения. Саму сцену #113 не меняем.
 

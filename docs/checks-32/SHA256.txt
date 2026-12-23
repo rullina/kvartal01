@@ -1,2 +1,0 @@
-77bfdb392feb6c290811dfa6b48afb324c47e62f9c740a0bc75182742410ca7a  Kvartal01.exe
-c8caee1174d918b2f1905d16cd164fedaed036ee6c9da5eb2eec1b975dd2ad2f  kvartal-godot-32-win.zip

@@ -1,6 +1,6 @@
 # Свободный въезд и высадка на «Ниве» · U-81
 
-В [rullina/kvartal01 №50](https://github.com/rullina/kvartal01/pull/50) перенесено свободное вступление из [free_roam.gd](../../scripts/arrival/free_roam.gd) и [niva.gd](../../scripts/arrival/niva.gd). Постановочный пролог с флагом `--rollcall` остаётся в [№27](https://github.com/rullina/kvartal01/pull/27). Отдельный пилот с геометрией школы и проверкой физического прохода находится в [№9](https://github.com/rullina/kvartal01/pull/9).
+В [rullina/kvartal01 №50](https://github.com/rullina/kvartal01/pull/50) перенесено свободное вступление из [free_roam.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/free_roam.gd) и [niva.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/niva.gd). Постановочный пролог с флагом `--rollcall` остаётся в [№27](https://github.com/rullina/kvartal01/pull/27). Отдельный пилот с геометрией школы и проверкой физического прохода находится в [№9](https://github.com/rullina/kvartal01/pull/9).
 
 ## Подключение к общей сцене
 

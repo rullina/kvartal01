@@ -20,4 +20,4 @@
 
 Карта Тавды ведётся отдельно в [rullina/map](https://github.com/rullina/map). Условия работы L-23 и L-24 по-прежнему ждут отдельного решения. Пока действует [AGENTS.md](../AGENTS.md).
 
-[Прежний план переноса от 17 декабря](archive/ROADMAP-2026-12-17.md) сохранён для истории.
+[Прежний план переноса от 17 декабря](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/ROADMAP-2026-12-17.md) сохранён для истории.
