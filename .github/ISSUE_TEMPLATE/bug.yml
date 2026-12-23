@@ -34,7 +34,7 @@ body:
       label: Промпт исполнителю
       value: |
         Работай по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Перед началом отметься в [журнале Атласа](https://github.com/rullina/kvartal01/issues/203) под именем, которое дал владелец. Обновляй статус при смене этапа и перед ожиданием ответа.
-        При сдаче оркестратору используй GitHub Releases. Если загрузка не прошла, передай ZIP в чате. [Порядок сдачи](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
+        При передаче файлов владельцу используй GitHub Releases. Если загрузка не прошла, передай ZIP в чате. [Порядок сдачи](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
 
       description: Укажи границы исправления, критерии готовности и проверки.
     validations:
@@ -44,18 +44,17 @@ body:
     attributes:
       label: Узел Атласа
       description: Если известен, укажи ID узла или М0–М4. Иначе работа появится в Атласе по номеру Issue.
-  - type: dropdown
+  - type: input
     id: chatgpt_model
     attributes:
-      label: Рекомендуемая модель ChatGPT
-      description: Sol для исполнения, Astra для оркестрации и особо сложных задач.
-      options: [Sol, Astra]
+      label: Рекомендуемая модель
+      description: Укажи доступную модель или её класс. Для ясной задачи подойдёт экономная модель, для сложного выбора или высокого риска нужна сильная.
     validations:
       required: true
   - type: input
     id: reasoning_effort
     attributes:
       label: Рекомендуемый уровень усилий
-      description: Для обычного исполнения с Sol укажи Medium, для трудоёмкого исполнения с Sol или сложной задачи с Astra укажи High.
+      description: Укажи поддерживаемый уровень усилий или глубину проверки. Примеры для Codex — Sol Medium, Sol High или Astra High.
     validations:
       required: true
