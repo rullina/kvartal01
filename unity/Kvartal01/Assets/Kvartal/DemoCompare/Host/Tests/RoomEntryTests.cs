@@ -57,7 +57,7 @@ namespace Kvartal.DemoCompare.Host.Tests
             Assert.AreNotSame(oldViews, room.SessionViews);
             Assert.AreSame(camera, room.GetComponentInChildren<Camera>());
             Assert.AreEqual(new Vector3(0, 1.6f, -3.2f), camera.transform.localPosition);
-            Assert.AreEqual(62.2f, camera.fieldOfView, .01f);
+            Assert.AreEqual(55f, camera.fieldOfView, .01f);
             Assert.AreSame(light, room.GetComponentInChildren<Light>());
             yield return null;
             Assert.IsTrue(oldViews == null);

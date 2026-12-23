@@ -8,6 +8,8 @@ namespace Kvartal.DemoCompare.Host
     public sealed class DemoCompareRoom : MonoBehaviour
     {
         public const string ScenePath = "Assets/Kvartal/DemoCompare/Host/DemoCompareRoom.unity";
+        // A1/C1 reference, held identical across both selections (including a reset).
+        const float VerticalFov = 55f;
         const string Preset = "Flat / базовый";
         [SerializeField] Shader roomShader = null;
         HostSelection selection;
@@ -51,7 +53,7 @@ namespace Kvartal.DemoCompare.Host
             lamp.transform.localRotation = Quaternion.Euler(45, -25, 0);
             var camera = roomCamera = Child("Room camera").gameObject.AddComponent<Camera>();
             camera.transform.localPosition = new Vector3(0, 1.6f, -3.2f);
-            camera.fieldOfView = 62.2f;
+            camera.fieldOfView = VerticalFov;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.09f, .11f, .14f);
             camera.gameObject.AddComponent<AudioListener>();
@@ -88,7 +90,7 @@ namespace Kvartal.DemoCompare.Host
                 var cameraTransform = roomCamera.transform;
                 cameraTransform.localPosition = new Vector3(0, 1.6f, -3.2f);
                 cameraTransform.localRotation = Quaternion.identity;
-                roomCamera.fieldOfView = 62.2f;
+                roomCamera.fieldOfView = VerticalFov;
             }
             if (!viewRoot) return;
             viewRoot.gameObject.SetActive(false);
