@@ -23,7 +23,7 @@ git push -u origin school/door-physics
 
 ## Направления
 
-Список, папки и статусы: [docs/streams/](docs/streams/README.md). Правка внутри своего направления почти никогда не конфликтует с чужой.
+Для Unity найди код и проверки в [карте проекта](PROJECT.md), а статус этапа — на [доске](docs/unity-board.md). [Список направлений Godot](docs/streams/README.md) относится к архиву.
 
 ## Что проверить перед PR
 
