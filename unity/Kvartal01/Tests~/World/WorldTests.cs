@@ -435,19 +435,21 @@ namespace Kvartal.World.Tests
         static string RepoRoot()
         {
             string d = AppContext.BaseDirectory;
-            while (d != null && !File.Exists(Path.Combine(d, "project.godot"))) d = Path.GetDirectoryName(d);
-            Assert.True(d != null, "не найден корень репозитория (project.godot)");
+            while (d != null && !File.Exists(Path.Combine(d, "unity", "Kvartal01", "ProjectSettings", "ProjectVersion.txt"))) d = Path.GetDirectoryName(d);
+            Assert.True(d != null, "не найден корень репозитория (Unity ProjectVersion.txt)");
             return d;
         }
 
         // uniform из .gdshader с включёнными #include: имя → (тип GLSL, подсказки, instance)
+        static string ReferenceRoot() => Path.Combine(RepoRoot(), "tests", "reference");
+
         static Dictionary<string, string[]> Uniforms(string root, string file, HashSet<string> seen)
         {
             var res = new Dictionary<string, string[]>();
             if (!seen.Add(file)) return res;
             string text = File.ReadAllText(file);
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text, "#include\\s+\"res://([^\"]+)\""))
-                foreach (var kv in Uniforms(root, Path.Combine(root, m.Groups[1].Value), seen)) res[kv.Key] = kv.Value;
+                foreach (var kv in Uniforms(root, Path.Combine(root, m.Groups[1].Value + ".txt"), seen)) res[kv.Key] = kv.Value;
             foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(text,
                 "^(instance\\s+)?uniform\\s+(\\w+)\\s+(\\w+)([^;]*);", System.Text.RegularExpressions.RegexOptions.Multiline))
                 res[m.Groups[3].Value] = new[] { m.Groups[2].Value, m.Groups[4].Value, m.Groups[1].Success ? "instance" : "" };
@@ -464,10 +466,10 @@ namespace Kvartal.World.Tests
         [Fact]
         public void TableMatchesGodotShaders()
         {
-            string root = RepoRoot();
+            string root = ReferenceRoot();
             foreach (var info in GodotShaders.All)
             {
-                string file = Path.Combine(root, info.GodotPath.Substring(6));
+                string file = Path.Combine(root, info.GodotPath.Substring(6) + ".txt");
                 Assert.True(File.Exists(file), info.GodotPath);
                 var un = Uniforms(root, file, new HashSet<string>());
                 foreach (var kv in un)
@@ -493,19 +495,19 @@ namespace Kvartal.World.Tests
         [Fact]
         public void EveryGodotEnvShaderIsInTheTable()
         {
-            string dir = Path.Combine(RepoRoot(), "assets", "env");
-            foreach (string f in Directory.GetFiles(dir, "*.gdshader"))
-                Assert.NotNull(GodotShaders.Find("res://assets/env/" + Path.GetFileName(f)));
+            string dir = Path.Combine(ReferenceRoot(), "assets", "env");
+            foreach (string f in Directory.GetFiles(dir, "*.gdshader.txt"))
+                Assert.NotNull(GodotShaders.Find("res://assets/env/" + Path.GetFileNameWithoutExtension(f)));
         }
 
         [Fact]
         public void EveryGodotSchoolShaderIsInTheTable()
         {
-            string root = RepoRoot();
+            string root = ReferenceRoot();
             string dir = Path.Combine(root, "scripts", "school");
-            foreach (string f in Directory.GetFiles(dir, "*.gdshader", SearchOption.AllDirectories))
+            foreach (string f in Directory.GetFiles(dir, "*.gdshader.txt", SearchOption.AllDirectories))
             {
-                string rel = f.Substring(root.Length + 1).Replace('\\', '/');
+                string rel = Path.ChangeExtension(f, null).Substring(root.Length + 1).Replace('\\', '/');
                 Assert.NotNull(GodotShaders.Find("res://" + rel));
             }
         }
@@ -513,11 +515,11 @@ namespace Kvartal.World.Tests
         [Fact]
         public void EveryGodotCoreShaderIsInTheTable()
         {
-            string root = RepoRoot();
+            string root = ReferenceRoot();
             string dir = Path.Combine(root, "scripts", "core");
-            foreach (string f in Directory.GetFiles(dir, "*.gdshader", SearchOption.AllDirectories))
+            foreach (string f in Directory.GetFiles(dir, "*.gdshader.txt", SearchOption.AllDirectories))
             {
-                string rel = f.Substring(root.Length + 1).Replace('\\', '/');
+                string rel = Path.ChangeExtension(f, null).Substring(root.Length + 1).Replace('\\', '/');
                 Assert.NotNull(GodotShaders.Find("res://" + rel));
             }
         }

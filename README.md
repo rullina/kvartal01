@@ -20,4 +20,4 @@
 
 [Фундамент 1.5.1](.agents/skills/fundament/SKILL.md) · [Полигон](.agents/skills/poligon/SKILL.md) · [Все навыки](.agents/skills/)
 
-[Архив Godot · сборка 32](docs/archive/README-32.md) — только для сравнения с исходной игрой.
+[Архив исходной игры](https://github.com/rullina/kvartal01/tree/archive/godot) · [Эталоны и повторная выгрузка](tests/reference/README.md). Для работы с Unity достаточно ветки `main`.

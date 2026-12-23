@@ -35,12 +35,7 @@ CONSUMERS = {
     "scripts/weapons/body.gd": ("cb",),
     "scripts/arrival/audience.gd": ("rb",),   # внутри толпы библиотека rb называется "crowd"
 }
-# Не потребители, а источники/чужие анимации: объяснение, почему они не в таблице.
-NOT_CONSUMERS = {
-    "scripts/actors/tools/bake_anims.gd": "собирает rocketbox_anims.res из FBX (источник библиотеки)",
-    "scripts/weapons/viewmodel.gd": "анимации оружия из собственных glb-моделей, не Rocketbox",
-    "unity/Kvartal01/Assets/Kvartal/DemoReactions/Rig/Source~/extract.gd": "офлайн-выгрузка клипов Rocketbox в D2Swat.d2swat для демо-стенда SWAT (не игровой потребитель Godot)",
-}
+REFERENCE = os.path.join(ROOT, "tests", "reference")
 # Для каждого потребителя: как читать голое имя клипа без префикса библиотеки.
 BARE_LIB = {"scripts/actors/actor.gd": "cb", "scripts/weapons/body.gd": "cb", "scripts/arrival/audience.gd": "crowd"}
 
@@ -65,7 +60,7 @@ UNITY_NAME_OK = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
 
 
 def read(path):
-    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+    with open(os.path.join(REFERENCE, path + ".txt"), encoding="utf-8") as f:
         return f.read()
 
 
@@ -94,19 +89,17 @@ def gd_strings(text):
 
 
 def scan_consumers():
-    """Все .gd, где подключаются библиотеки клипов; сверка со списками CONSUMERS и NOT_CONSUMERS."""
+    """Сверка снимков потребителей клипов с таблицей игровых анимаций."""
     problems, found = [], []
-    for path in sorted(glob.glob(os.path.join(ROOT, "**", "*.gd"), recursive=True)):
-        rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
-        if rel.startswith((".godot/", "tools/unity-clips/", "tools/unity-assets/")) or rel.startswith("tests/"):
-            continue
+    for path in sorted(glob.glob(os.path.join(REFERENCE, "**", "*.gd.txt"), recursive=True)):
+        rel = os.path.relpath(path, REFERENCE).replace(os.sep, "/")[:-4]
         with open(path, encoding="utf-8") as f:
             text = f.read()
         if re.search(r"add_animation_library|rocketbox_(anims|combat)\.res|AnimationPlayer", text):
             found.append(rel)
-            if rel not in CONSUMERS and rel not in NOT_CONSUMERS:
+            if rel not in CONSUMERS:
                 problems.append("новый скрипт работает с анимациями, его нет в таблице: %s" % rel)
-    for rel in list(CONSUMERS) + list(NOT_CONSUMERS):
+    for rel in CONSUMERS:
         if rel not in found:
             problems.append("в списке потребителей клипов нет такого файла (переименован?): %s" % rel)
     return problems

@@ -8,7 +8,7 @@
 |---|---|---|
 | `points.json` | 17 точек снимков (поза, `yaw`/`pitch`, `look_at`, FOV, `k`, `settle`, описание `prep`), собраны вручную по `tests/shots/*.gd`. У `roof_night` позиции нет (берётся из маркера `RoofSpawn`), у `fire_203_collapse` `look_at` — заглушка до прогона `prep` | сверка id и состава: `check_parity.py` |
 | `export_points.sh`, `.gd`, `.tscn` | Headless-выгрузка поз из Godot в `points.exported.json`. С `--with-prep` запускает подготовку точек по порядку и читает позы после неё. | Godot 4.6.2 под Linux |
-| `check_parity.py` | `regression.sh`, `ci-smoke.sh` и `tests/shots/*.gd` против `test-map.md` и `points.json` (только Python 3) | запускается, ловит пропуск строки |
+| `check_parity.py` | Сверка `test-map.md` и `points.json` с сохранённым эталоном `tests/reference/parity.json` |
 | `compare.py`, `test_compare.py` | Пары кадров Godot, Unity и разница (`*_pair.jpg`), доля изменённых пикселей, яркость, нагрузка, `comment.md` для PR (нужен ImageMagick) | `test_compare.py` на синтетических кадрах: 3 теста OK |
 | `Run-Parity.ps1` | Одна команда на Windows для подготовки кадров Godot, сборки и запуска Unity-раннера и сравнения | выбор файла точек в PowerShell 7 под Linux с заглушками Editor и плеера |
 | `unity/Kvartal01/Assets/Kvartal/Parity/` | `Kvartal.Parity`: раннер плеера, модели JSON, математика камер, `IParityHooks`, Editor-сборка, EditMode-тесты | модели JSON и позы камер проверены на заглушках Unity из репозитория |
@@ -20,6 +20,8 @@
 `k` — время суток для `sky.set_time(k)` (небо на снимке заморожено). Оба режима экспорта сохраняют `prep.id` и `prep.note` из `points.json` по ID точки. Unity передаёт эти данные в `IParityHooks.Prep` и пишет в `metrics.json`, какая подготовка не выполнена. Флаг `prep_resolved` показывает, что Godot вызвал подготовку при выгрузке позы. Версия движка в выгрузке записана в `godot_version`, параметры камеры игрока лежат на верхнем уровне JSON.
 
 ## Как выгрузить точки в Godot 4.6.2
+
+Следующий блок выполняется целиком в [отдельной архивной копии](../../tests/reference/README.md). В основной ветке для проверки сохранённых данных запусти `python3 tools/unity-parity/check_parity.py`.
 
 ```sh
 godot --headless --path . --import
@@ -49,7 +51,7 @@ python3 tools/unity-parity/check_parity.py --points tools/unity-parity/points.ex
 ## Как получить пару кадров одной командой (когда будет Unity-проект U-00 и мир U-01)
 
 ```powershell
-.\tools\unity-parity\Run-Parity.ps1                      # room_203, corridor_night, yard_morning
+.\tools\unity-parity\Run-Parity.ps1 -GodotProject ..\kvartal01-godot  # room_203, corridor_night, yard_morning
 .\tools\unity-parity\Run-Parity.ps1 -Only beams_night -GodotShots C:\путь\к\кадрам-CI
 ```
 

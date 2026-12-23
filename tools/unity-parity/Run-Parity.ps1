@@ -18,7 +18,8 @@ param(
     [string]$Out = '',
     [string]$GodotShots = '',
     [string]$Scene = '',
-    [string]$Points = ''
+    [string]$Points = '',
+    [string]$GodotProject = $env:KVARTAL_GODOT_ARCHIVE
 )
 $ErrorActionPreference = 'Stop'
 
@@ -94,7 +95,10 @@ $only = $Only -join ','
 if ($GodotShots) {
     Copy-Item -Path (Join-Path $GodotShots '*') -Destination $godotOut -Recurse -Force
 } else {
-    & $Godot --path $root --resolution 1024x576 --fixed-fps 60 --audio-driver Dummy tests/shots.tscn -- "--shots=$godotOut" --quality=3 --nomouse "--only=$only"
+    if (!$GodotProject -or !(Test-Path -LiteralPath (Join-Path $GodotProject 'project.godot') -PathType Leaf)) {
+        throw 'Specify -GodotShots or -GodotProject pointing to a checkout of archive/godot.'
+    }
+    & $Godot --path $GodotProject --resolution 1024x576 --fixed-fps 60 --audio-driver Dummy tests/shots.tscn -- "--shots=$godotOut" --quality=3 --nomouse "--only=$only"
     if ($LASTEXITCODE -ne 0) { throw "Godot завершился с кодом $LASTEXITCODE" }
 }
 

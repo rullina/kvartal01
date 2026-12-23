@@ -2,22 +2,5 @@
 # и впиши логины: GitHub сам будет просить ревью у владельца папки.
 # Порядок важен: побеждает последняя подходящая строка.
 *                                   @mhmprj
-
-# Общее ядро: лучше не трогать без согласования
-/project.godot                      @mhmprj
-/scripts/game.gd                    @mhmprj
-/scripts/player.gd                  @mhmprj
-/scripts/ballistics.gd              @mhmprj
 /.github/                           @mhmprj
 /tools/                             @mhmprj
-
-# Направления (раскомментируй и замени на логин ответственного)
-# /scripts/actors/  /scenes/actors/  /assets/characters/        @login-people
-# /scripts/vehicles/ /scenes/vehicles/ /assets/vehicles/ /scripts/fx/   @login-vehicles
-# /scripts/school/ /scenes/school/                               @login-school
-# /scripts/light/ /assets/env/ /scripts/district/sky_cycle.gd    @login-light
-# /scripts/district/ /scenes/district/                           @login-map
-# /scripts/yarik/ /scripts/story/yarik.gd                        @login-yarik
-# /scripts/arrival/ /scripts/story/ /SCENARIO.md /Yarik-32.md    @login-story
-# /scripts/sound/ /audio/                                        @login-sound
-# /scripts/weapons/ /assets/characters/weapons/                  @login-weapons
