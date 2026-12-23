@@ -139,7 +139,10 @@ jobs:
 
       - name: Отчёт
         run: |
-          command -v convert >/dev/null || sudo apt-get install -y -qq imagemagick
+          if ! command -v convert >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq imagemagick
+          fi
           python3 tools/shots_report.py --base in/base --head in/head --out out \
             --repo "$GITHUB_REPOSITORY" --pr "$PR" --sha "${{ github.event.pull_request.head.sha }}" \
             --run-url "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
