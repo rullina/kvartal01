@@ -14,13 +14,16 @@ def check(path):
         raise ValueError(f"{path}: missing, rejected or repeated contact")
     rigs = [s for s in lines if s.startswith("DUO RIG ")]
     arms = {(engine, arm) for engine in ("ARSA", "Open Delirium++") for arm in ("14", "18")}
+    # Scalar F3 fields follow the player culture; Vector3 separators below do not.
+    measurement = r"([0-9]+[.,][0-9]+)"
     for line in rigs:
-        match = re.fullmatch(r"DUO RIG engine=(.+) arm=(\d+) upper=(\d+\.\d+) wrist=(\d+\.\d+)", line)
+        match = re.fullmatch(rf"DUO RIG engine=(.+) arm=(\d+) upper={measurement} wrist={measurement}", line)
         if not match or match.groups()[:2] not in arms:
             raise ValueError(f"{path}: unknown or repeated arm measurement")
         arms.remove(match.groups()[:2])
         # Unity checks the strict limits before rounding measurements to millimetres.
-        if float(match[3]) > .09 or float(match[4]) > .13:
+        upper, wrist = (float(value.replace(",", ".")) for value in match.groups()[2:])
+        if upper > .09 or wrist > .13:
             raise ValueError(f"{path}: D2 arm outside native pose")
     if arms:
         raise ValueError(f"{path}: incomplete D2 rig check")
