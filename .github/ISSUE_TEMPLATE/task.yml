@@ -35,18 +35,17 @@ body:
     attributes:
       label: Узел Атласа
       description: Укажи ID узла плана или М0–М4. Номер идеи вроде I-13 оставь в названии задачи. Для нескольких потоков одной идеи пропусти это поле, чтобы каждый отображался по номеру Issue.
-  - type: dropdown
+  - type: input
     id: chatgpt_model
     attributes:
-      label: Рекомендуемая модель ChatGPT
-      description: Sol для исполнения, Astra для оркестрации и особо сложных задач.
-      options: [Sol, Astra]
+      label: Рекомендуемая модель
+      description: Укажи доступную модель или её класс. Для ясной задачи подойдёт экономная модель, для сложного выбора или высокого риска нужна сильная.
     validations:
       required: true
   - type: input
     id: reasoning_effort
     attributes:
       label: Рекомендуемый уровень усилий
-      description: Для обычного исполнения с Sol укажи Medium, для трудоёмкого исполнения с Sol или сложной задачи с Astra укажи High.
+      description: Укажи поддерживаемый уровень усилий или глубину проверки. Примеры для Codex — Sol Medium, Sol High или Astra High.
     validations:
       required: true
