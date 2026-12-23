@@ -26,12 +26,13 @@ namespace Kvartal.DemoCompare.Host
         {
             if (!RoomLaunch.Requested(args)) return false;
             if (SceneManager.GetActiveScene().path == ScenePath) return true;
-            if (!Application.CanStreamedLevelBeLoaded(ScenePath))
+            int index = SceneUtility.GetBuildIndexByScenePath(ScenePath);
+            if (index < 0 || !Application.CanStreamedLevelBeLoaded(index))
             {
                 Debug.LogError("DemoCompare: сцена не включена. Соберите отдельный Win64 через меню Kvartal/DemoCompare.");
                 return false;
             }
-            SceneManager.LoadScene(ScenePath, LoadSceneMode.Single);
+            SceneManager.LoadScene(index, LoadSceneMode.Single);
             return true;
         }
 
