@@ -3,6 +3,8 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 
@@ -37,9 +39,7 @@ namespace Kvartal.FpsViewmodelLab
             Assert.That(pistol, Is.Not.Null);
             AssertGunFacesForward(pistol, camera);
             SaveFrame(camera, "01-m1911");
-            Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Primary), Is.True);
-            Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Secondary), Is.False);
-            yield return WaitForIdle(lab);
+            yield return CheckTrigger(lab, automatic: false);
             foreach (var reload in new[] { FpsViewmodelLab.Action.Secondary, FpsViewmodelLab.Action.EmptyReload })
             {
                 Assert.That(lab.TryPlay(reload), Is.True);
@@ -61,8 +61,7 @@ namespace Kvartal.FpsViewmodelLab
                 Assert.That(lab.TryPlay(reload), Is.True);
                 yield return WaitForIdle(lab);
             }
-            Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Primary), Is.True);
-            yield return WaitForIdle(lab);
+            yield return CheckTrigger(lab, automatic: true);
             Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Primary), Is.True);
 
             Assert.That(lab.SelectItem(2), Is.True);
@@ -90,6 +89,49 @@ namespace Kvartal.FpsViewmodelLab
             Assert.That(knife.activeSelf, Is.False);
             Assert.That(Camera.allCameras.Single(), Is.SameAs(camera));
             yield return new ExitPlayMode();
+        }
+
+        private static IEnumerator CheckTrigger(FpsViewmodelLab lab, bool automatic)
+        {
+            var previous = InputSystem.settings;
+            var settings = Object.Instantiate(previous);
+            settings.updateMode = InputSettings.UpdateMode.ProcessEventsManually;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var runInBackground = Application.runInBackground;
+            Mouse mouse = null;
+            try
+            {
+                Application.runInBackground = true;
+                InputSystem.settings = settings;
+                mouse = InputSystem.AddDevice<Mouse>();
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Left));
+                InputSystem.Update();
+                mouse.MakeCurrent();
+                yield return null;
+                Assert.That(lab.IsPlaying, Is.True, "The trigger press should start a shot.");
+                Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Secondary), Is.False);
+
+                var until = Time.realtimeSinceStartupAsDouble + 0.35;
+                while (Time.realtimeSinceStartupAsDouble < until)
+                {
+                    InputSystem.Update();
+                    mouse.MakeCurrent();
+                    yield return null;
+                }
+                Assert.That(lab.IsPlaying, Is.EqualTo(automatic), "Only AKX200 should keep firing while held.");
+
+                InputSystem.QueueStateEvent(mouse, new MouseState());
+                InputSystem.Update();
+                yield return WaitForIdle(lab);
+            }
+            finally
+            {
+                if (mouse != null) InputSystem.RemoveDevice(mouse);
+                InputSystem.settings = previous;
+                Application.runInBackground = runInBackground;
+                Object.Destroy(settings);
+            }
         }
 
         private static void AssertGunFacesForward(GameObject gun, Camera camera)
