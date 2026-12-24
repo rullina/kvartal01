@@ -1,12 +1,12 @@
-# Квартал 01 · передача этапа Unity
+# Kvartal 01 Unity handoff
 
-> Команды Godot и пути к его исходникам относятся к [архивной ветке](https://github.com/rullina/kvartal01/tree/archive/godot). [Как проверить эталоны в Unity](../tests/reference/README.md).
+> Godot commands and source paths refer to the [archive branch](https://github.com/rullina/kvartal01/tree/archive/godot). See [reference checks in Unity](../tests/reference/README.md).
 
-Для отдельного исправления открой [карту проекта](../PROJECT.md) и выбери затронутую область. Ниже собраны сведения для продолжения переноса.
+For an isolated fix, choose the affected area in the [project map](../PROJECT.md). Use this guide to continue the migration.
 
-Цель разработки rullina/kvartal01 — перенести игровой опыт и подходящие ассеты в Unity. Первый сквозной фрагмент объединяет дневной двор, пешее управление и поездку на Ниве. Его сборка и приёмка описаны отдельно. [Репозиторий](https://github.com/rullina/kvartal01) · [Демка двора и Нивы](unity/courtyard-niva-demo.md) · [Правила проекта](../AGENTS.md) · [Справочник исходной игры](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/HANDOFF-32.md)
+Bring the gameplay experience and suitable assets to Unity. The first playable slice combines the daylight courtyard, walking and driving the Niva. See the [repository](https://github.com/rullina/kvartal01), [courtyard and Niva build and acceptance guide](unity/courtyard-niva-demo.md), [project rules](../AGENTS.md) and [original game reference](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/HANDOFF-32.md).
 
-При передаче команды сохраняй действующие назначения, включая выданные поручения без отметки `ВЗЯЛ`. При блокировке сообщи владельцу и жди решения о перераспределении, продолжая независимую работу. [Правило делегирования](../AGENTS.md#делегированные-задания)
+When handing over a team, preserve [all assignments](../AGENTS.md#assigned-work), even before a worker claims them. If blocked, tell the owner and wait for a reassignment decision. Continue independent work.
 
 ## Горизонт, 19.12
 
@@ -14,24 +14,24 @@
 
 Владелец запустил F1 и заметил скачок позиции бойца после падения. Правка хвата и исправления D2/U-30 вошли в ветку [#160](https://github.com/rullina/kvartal01/pull/160) через [#161](https://github.com/rullina/kvartal01/pull/161) и [#162](https://github.com/rullina/kvartal01/pull/162).
 
-## С чего начать
+## Where to start
 
-1. Соблюдай [AGENTS.md](../AGENTS.md). Для выбора следующего этапа сверь [план](ROADMAP.md).
-2. Сверь этап на [доске Unity](unity-board.md). Для карты см. [порядок обновления](map/UPDATE.md).
-3. Только для сопоставления с исходной версией открой [таблицу переноса](unity/status.md) и [описание старых задач](unity/parity-table.md). Статус функции проверяй по коду и тестам ветки. Таблицу собирает `python3 tools/unity-status/build_status.py`, флаг `--refresh-prs` обновляет снимок PR.
-4. Проверь занятость и отметь старт в [журнале Атласа Live #203](https://github.com/rullina/kvartal01/issues/203). Для задач, затрагивающих прежние назначения, сверь относящиеся к ним обсуждения — [координация Claude #14](https://github.com/rullina/kvartal01/issues/14), задачи [#58](https://github.com/rullina/kvartal01/issues/58) и [#59](https://github.com/rullina/kvartal01/issues/59), а также [потоки Gemini #79](https://github.com/rullina/kvartal01/issues/79).
-5. Начни от базы из задания или от свежего `main`, если база не указана. Правила веток, PR и обновления своей записи на доске смотри в [AGENTS.md](../AGENTS.md#git). Когда доску ведёт другой исполнитель, передай ему `BOARD-UPDATE.md`.
-6. При передаче работы укажи рекомендуемую модель и уровень усилий по тому, что осталось сделать. [Правила выбора](../AGENTS.md#задачи-в-github). В хендоффе и ZIP можно указать имя прежнего исполнителя. В новом чате имя задаёт владелец. [Правило для имени](../AGENTS.md#имя-исполнителя-в-чате)
+1. Follow [AGENTS.md](../AGENTS.md). Check the [roadmap](ROADMAP.md) when choosing the next stage.
+2. Check the [Unity board](unity-board.md) for the stage. For the map, follow the [update procedure](map/UPDATE.md).
+3. Use the [migration table](unity/status.md) and [legacy task descriptions](unity/parity-table.md) only to compare with the original. Verify each feature against the branch code and tests. Run `python3 tools/unity-status/build_status.py` to generate the table. Add `--refresh-prs` to update the PR snapshot.
+4. Check availability and claim the work in [Atlas Live #203](https://github.com/rullina/kvartal01/issues/203). For earlier assignments, check relevant discussions in [Claude coordination #14](https://github.com/rullina/kvartal01/issues/14), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59) and [Gemini streams #79](https://github.com/rullina/kvartal01/issues/79).
+5. Start from the assigned base or, if unspecified, fresh `main`. Follow the [branch and PR rules](../AGENTS.md#git) and [update your board entry](agents/work.md#unity-board). If another worker manages the board, give them `BOARD-UPDATE.md`.
+6. Recommend a [model and effort](../AGENTS.md#github-tasks) based on the remaining work. The handoff and ZIP may name the previous worker. The owner [names the recipient in the new chat](../AGENTS.md#chat-identity).
 
-## Ассеты, тестовые стенды и сборки
+## Assets, test rigs and builds
 
-В `rullina/assets` владелец хранит и испытывает ассеты, готовит экспериментальные сцены, тесты и сборки с ассетами. При подготовке стенда можно переиспользовать готовые материалы и результаты. Опубликованные сборки ищи в Releases и артефактах Actions. Уже есть описание физического полигона с результатами проверок. [Assets](https://github.com/rullina/assets) · [Releases](https://github.com/rullina/assets/releases) · [Физический полигон](https://github.com/rullina/assets/blob/main/docs/physics-lab.md)
+The owner stores and tests assets in [rullina/assets](https://github.com/rullina/assets) and prepares experimental scenes, tests and builds there. Reuse existing materials and results for test rigs where appropriate. Look for builds in [Releases](https://github.com/rullina/assets/releases) and Actions artifacts. See [Physics Lab and its checks](https://github.com/rullina/assets/blob/main/docs/physics-lab.md).
 
-Начинай с нужного эффекта. Собери [HTML-промостраницу](unity/MASTER-PROMPT.md#как-показать-результат-поиска) с рекомендацией, встроенными примерами и наглядным сравнением плюсов и минусов каждого кандидата. После просмотра владелец решит, нужен ли стенд. [Правила отбора](../AGENTS.md#выбор-ассетов)
+Start with the desired effect. Prepare an [HTML showcase](unity/MASTER-PROMPT.md#present) with a recommendation, embedded examples and a visual comparison of each candidate’s strengths and weaknesses. The owner decides whether to build a test rig after viewing it. See [selection rules](../AGENTS.md#assets).
 
-## Как проверять перенос
+## Verify the migration
 
-На .NET 8 проверяется логика в `unity/…/Tests~`, в GameCI — импорт Unity, EditMode и сборка Win64. Для общей демки GameCI прогоняет собранный плеер через Wine. Запуск на рабочем столе Windows, реальный ввод, FPS и звук отмечаются по результатам отдельной приёмки. Старые векторы Godot доступны для сверки с исходной механикой. [Unity CI](unity/ci.md)
+Test logic in `unity/…/Tests~` with .NET 8. [GameCI](unity/ci.md) checks Unity import, EditMode and Win64 builds. It runs the shared demo Player under Wine. Report Windows desktop launch, physical input, FPS and sound only from separate acceptance tests. Use the old Godot vectors to compare mechanics.
 
 ## Состояние по направлениям
 
@@ -53,13 +53,13 @@
 | Инфраструктура (U-02, U-03, U-90, U-91) | Конвейер ассетов, паритетный стенд, `status.md`, Unity-CI | Python, actionlint, заглушка Unity | Настоящий прогон CI (нужен секрет лицензии), снимки паритета, Rocketbox-проверки в Unity | Запуск снимков U-03 и Unity-job после секрета |
 | Фаза 3, ткань | Данные шторы 203 и интерфейс `IClothProvider` с заглушками | Данные сверены с выгрузкой Godot | Любая настоящая ткань | Пилот шторы после выбора пакета (покупку решает владелец) |
 
-## Что ждёт владельца (Boo)
+## Decisions and checks for the owner (Boo)
 
-- Issue [#66](https://github.com/rullina/kvartal01/issues/66): решения и подтверждения.
-- Запуск `FirstRun-Unity.cmd` (и `-Bench`) на ПК, по желанию `-Publish`: отчёт ляжет в ветку `unity/first-run-<время>`.
-- Решения: подтвердить или отменить URP, покупать ли Obi, Magica, RayFire (около 332 долларов по оценке, [physics-cloth.md](unity/physics-cloth.md)), записать голос Ярика.
-- Слух, FPS, ощущение управления, внешний вид: проверяет только владелец ([test-map.md](unity/test-map.md)).
+- See [#66](https://github.com/rullina/kvartal01/issues/66) for outstanding decisions and confirmations.
+- Run `FirstRun-Unity.cmd` and its `-Bench` mode on PC. Optional `-Publish` puts the report on `unity/first-run-<timestamp>`.
+- Confirm or reject URP, decide whether to buy Obi, Magica and RayFire ([estimated at about $332](unity/physics-cloth.md)), and record Yarik’s voice.
+- Only the owner assesses [sound by ear, FPS, control feel and appearance](unity/test-map.md).
 
-## Чего не делать
+## Restrictions
 
-Не менять реплики и сюжет, не заменять голос Ярика синтетикой, не отключать субтитры, не смягчать резкость Ярика; не добавлять сцену расправы над толпой без решения владельца. Не пушить в `main` напрямую, не форс-пушить в чужие ветки, не трогать `tools/unity203/` без причины, не коммитить файлы больше 50 МБ.
+Do not change dialogue or story, synthesize Yarik’s voice, disable subtitles or soften his language. Do not add the crowd massacre scene without an owner decision. Never push directly to `main`, force-push to others’ branches or commit files over 50 MB. Leave `tools/unity203/` alone unless the task requires it.
