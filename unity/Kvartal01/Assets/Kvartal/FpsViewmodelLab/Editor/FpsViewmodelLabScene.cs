@@ -280,7 +280,10 @@ namespace Kvartal.FpsViewmodelLab
                     throw new InvalidDataException("У ножа нет видимого меша.");
 
                 Find(Hands, "ik_hand_gun");
+                Find(Hands, "index_01_r");
                 Find(KnifeRig, "weapon_r");
+                if (!KnifeModel.transform.Find("body/spin"))
+                    throw new InvalidDataException("У ножа не найден центр кольца body/spin.");
                 foreach (var wrist in new[] { "hand_l", "hand_r" })
                 {
                     Find(Hands, wrist);

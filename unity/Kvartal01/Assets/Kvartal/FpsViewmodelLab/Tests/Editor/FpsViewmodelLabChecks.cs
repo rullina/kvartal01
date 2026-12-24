@@ -75,11 +75,14 @@ namespace Kvartal.FpsViewmodelLab
             var socket = lab.transform.Find("Knife Source Rig").GetComponentsInChildren<Transform>()
                 .Single(t => t.name == "weapon_r");
             var mount = knife.transform.parent;
-            Assert.That(Vector3.Distance(socket.position, mount.position), Is.LessThan(0.0001f));
+            var grip = sharedArms.GetComponentsInChildren<Transform>().Single(t => t.name == "index_01_r");
+            var ring = knife.transform.Find("body/spin");
+            Assert.That(Vector3.Distance(grip.position, ring.position), Is.LessThan(0.0001f));
             Assert.That(Quaternion.Angle(socket.rotation, mount.rotation), Is.LessThan(0.1f));
             SaveFrame(camera, "03-knife");
             Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Primary), Is.True);
             yield return WaitForIdle(lab);
+            Assert.That(Vector3.Distance(grip.position, ring.position), Is.LessThan(0.0001f));
             Assert.That(renderers.All(renderer => renderer.enabled && renderer.gameObject.activeInHierarchy), Is.True);
 
             Assert.That(lab.SelectItem(0), Is.True);

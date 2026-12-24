@@ -50,6 +50,8 @@ namespace Kvartal.FpsViewmodelLab
         private BonePose[][] weaponRest;
         private BonePose[] gunRoots;
         private Binding[] bindings;
+        private Transform knifeGrip;
+        private Transform knifeRing;
         private Quaternion cameraRest;
         private int selected = -1;
         private Motion motion;
@@ -90,6 +92,7 @@ namespace Kvartal.FpsViewmodelLab
             {
                 if (target != hands.transform && sourceByName.TryGetValue(target.name, out var source))
                     matching.Add(new Binding(source, target));
+                if (target.name == "index_01_r") knifeGrip = target;
             }
             bindings = matching.ToArray();
 
@@ -100,9 +103,12 @@ namespace Kvartal.FpsViewmodelLab
             {
                 var item = items[i];
                 weaponRest[i] = Capture(item.weapon);
-                if (item.usesKnifeRig) continue;
-
                 var weapon = item.weapon.transform;
+                if (item.usesKnifeRig)
+                {
+                    knifeRing = weapon.Find("body/spin");
+                    continue;
+                }
                 // The animated hand socket already orients the weapon in its bind pose.
                 weapon.parent.localRotation = Quaternion.identity;
                 gunRoots[i] = new BonePose(weapon.Find("Root"));
@@ -243,6 +249,8 @@ namespace Kvartal.FpsViewmodelLab
             {
                 foreach (var binding in bindings) binding.Copy();
                 knifeMount.SetPositionAndRotation(knifeSocket.position, knifeSocket.rotation);
+                // The blade's spin pivot sits in the grip ring. Keep it on the visible index finger.
+                if (knifeGrip && knifeRing) knifeMount.position += knifeGrip.position - knifeRing.position;
             }
             else
             {
