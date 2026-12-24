@@ -550,8 +550,8 @@ jobs:
           printf '%s' "$CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/fps-recipient.pem"
           openssl x509 -in "$RUNNER_TEMP/fps-recipient.pem" -noout -checkend 0
           archive="Kvartal01-FPS-Lab-Win64-${SOURCE_SHA:0:7}.zip"
-          cd "$PROJECT/Build/FpsViewmodelLab/Win64"
-          cat > README.txt <<'EOF'
+          player="$PROJECT/Build/FpsViewmodelLab/Win64"
+          cat > "$RUNNER_TEMP/README.txt" <<'EOF'
           Квартал 01 — FPS-стенд для Windows 64-bit.
 
           Распакуйте весь ZIP в одну папку и запустите Kvartal01FpsLab.exe.
@@ -561,7 +561,8 @@ jobs:
           T — пустая перезарядка.
           Alt+F4 — выход.
           EOF
-          zip -1 -q -r "$RUNNER_TEMP/$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*'
+          (cd "$player" && zip -1 -q -r "$RUNNER_TEMP/$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*')
+          zip -j -q "$RUNNER_TEMP/$archive" "$RUNNER_TEMP/README.txt"
           unzip -tq "$RUNNER_TEMP/$archive"
           (cd "$RUNNER_TEMP" && sha256sum "$archive") >> "$GITHUB_STEP_SUMMARY"
           openssl cms -encrypt -binary -stream -aes-256-gcm -recip "$RUNNER_TEMP/fps-recipient.pem" \
