@@ -93,7 +93,6 @@ namespace Kvartal.FpsViewmodelLab
             }
             bindings = matching.ToArray();
 
-            handsRest = Capture(hands);
             knifeRest = Capture(knifeRig);
             weaponRest = new BonePose[items.Length][];
             gunRoots = new BonePose[items.Length];
@@ -108,6 +107,7 @@ namespace Kvartal.FpsViewmodelLab
                 weapon.parent.localRotation = Quaternion.identity;
                 gunRoots[i] = new BonePose(weapon.Find("Root"));
             }
+            handsRest = Capture(hands);
 
             cameraRest = previewCamera.transform.localRotation;
             SelectItem(0);
