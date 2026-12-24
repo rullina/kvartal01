@@ -1,5 +1,7 @@
 # Квартал 01
 
+Personal, non-commercial game development project based in Kazakhstan. Russian is my preferred working language. Real-world locations are used as references for fictional game environments.
+
 Игра для ПК на [Unity 6000.3.30f1](unity/Kvartal01/ProjectSettings/ProjectVersion.txt) с URP. В демо можно пройти по двору, сесть в Ниву, проехать и снова выйти пешком. Цель проекта — свободно перемещаться между двором, зданием и улицей.
 
 **[Запустить игру или открыть проект](START-HERE.md)** · [Атлас Live](https://rullina.github.io/kvartal01/) · [Дорожная карта](docs/ROADMAP.md)
