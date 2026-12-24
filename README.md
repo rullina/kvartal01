@@ -18,6 +18,6 @@
 
 ## Навыки
 
-[Фундамент 1.5.1](.agents/skills/fundament/SKILL.md) · [Полигон](.agents/skills/poligon/SKILL.md) · [Все навыки](.agents/skills/)
+[Фундамент 1.6.0](.agents/skills/fundament/SKILL.md) · [Ресерч 1.0.0](.agents/skills/research/SKILL.md) · [Полигон](.agents/skills/poligon/SKILL.md) · [Все навыки](.agents/skills/)
 
 [Архив исходной игры](https://github.com/rullina/kvartal01/tree/archive/godot) · [Эталоны и повторная выгрузка](tests/reference/README.md). Для работы с Unity достаточно ветки `main`.
