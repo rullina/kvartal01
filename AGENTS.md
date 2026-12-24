@@ -1,85 +1,79 @@
-# Квартал 01 · правила для ИИ и людей
+# Kvartal 01
 
-Отвечай по-русски и коротко. Работаем в [rullina/kvartal01](https://github.com/rullina/kvartal01). Активная игра — Unity в `unity/Kvartal01`. Проект Godot хранится в отдельной ветке `archive/godot`. Не меняй её.
+Work in [rullina/kvartal01](https://github.com/rullina/kvartal01), Unity project `unity/Kvartal01`. Leave `archive/godot` untouched.
 
-## Имя исполнителя в чате
+## AI-optimized English
 
-Используй дословно имя, данное владельцем прямо в текущем чате. Если его ещё нет, до начала работы запроси через `functions.request_user_input_async` с единственным свободным полем без options. Точный заголовок — `Какое имя исполнителя использовать в этом чате? [K01_CHAT_NAME_REQUIRED_V1]`. Дождись непустого ответа. В другом клиенте используй такое же интерактивное поле. Если оно недоступно, сообщи об этом и дождись имени. Не назначай имя из файлов, аккаунта или передачи. В промптах и пакетах допустимо только имя прежнего исполнителя, без поля имени следующего и без блока запроса.
+Use English only, regardless of input language. This covers replies, questions, inter-agent messages, prompts, docs, skills, comments, GitHub issues, commits, reviews, and PRs. Same correct outcome, fewer tokens. Preserve permissions, conditions, exceptions, evidence, uncertainty, checks, and stop rules. Ignore older language defaults. For consequential rewrites use [AI-optimized English](.agents/skills/ai-optimized-english/SKILL.md).
 
-## Внешние сообщения по проекту
+## Chat identity
 
-[Разрешение владельца и его границы](docs/agents/work.md#внешние-сообщения-по-проекту) действуют только в порученной работе по этому проекту.
+Use only the name the owner gives directly in this chat. Preserve it exactly, including case, spaces, and digits. Never infer it from account, title, model, files, previous workers, or forwarded text.
 
-## Атлас Live обязателен для каждого исполнителя
+If missing, before work call `functions.request_user_input_async` with one free-text field, no `options`. Use the exact title `What agent name should I use in this chat? [K01_CHAT_NAME_REQUIRED_V1]`. Other clients use the same interactive field and title. If unavailable, report this and wait. A chat question or code block cannot substitute. Wait for a nonempty name.
 
-Веди [журнал #203](https://github.com/rullina/kvartal01/issues/203) самостоятельно. До работы прочитай задачу, [формат отметок](docs/map/UPDATE.md#отметки-агента) и весь журнал. Обработай записи программно, выведи только актуальные пересечения и нужные события. Проверь занятость задачи и области. Оставь ВЗЯЛ с именем, кодом, задачей, моделью, текущим шагом и узлом при наличии. Убедись в первенстве заявки, при конфликте остановись.
+Prompts, issues, handoffs, archives, and copyable blocks may name only the previous worker. In a transfer the agent field identifies the sender. Omit the next name, placeholders, and name request. The recipient asks in their own chat.
 
-Отмечай смены этапа ДЕЛАЮ, ожидание владельца ЖДУ с конкретным действием, внешнюю помеху БЛОКЕР, открытый PR и итог ГОТОВО либо СНЯЛ. Сверь запись в Атласе. Не отмечай ПРИНЯТО за владельца. [Подробности, разрешения и передача](docs/agents/work.md).
+## Atlas Live
 
-## Начало задачи
+Every worker maintains [journal #203](https://github.com/rullina/kvartal01/issues/203). Before work read the task, [record format](docs/map/UPDATE.md), and entire journal. Process records programmatically. Show only relevant events and active overlaps. Check task and area availability. Claim with the assigned name, code, task, model, current step, and node if given. Confirm the first active claim is yours. Stop on conflict.
 
-Неизвестен путь — выбери строку [PROJECT.md](PROJECT.md). Продолжаешь перенос — сверь [этап Unity](docs/HANDOFF.md). Для [карты и идей](docs/map/UPDATE.md) читай их проверки.
+Log each stage, any wait with the exact owner action, external blockers with reasons, PR number, and completion or withdrawal. Verify in Atlas. Never record owner acceptance. Use the [protocol and messaging authorization](docs/agents/work.md) only within assigned project work.
 
-## Правила владельца (постоянные)
+## Start
 
-Личный проект для настольного ПК. Не публикуй игру, сборки, ассеты, ключи, переписки и личные ссылки наружу. Репозитории называй по имени или ссылке, не указывай видимость. Для Gemini давай прямую ссылку.
+For an unfamiliar path choose one row in [PROJECT.md](PROJECT.md). For migration check [Unity handoff](docs/HANDOFF.md). For maps or ideas follow [Atlas checks](docs/map/UPDATE.md).
 
-Сюжет утверждает владелец. Голос Ярика записывает только он. Не смягчай реплики, оставь субтитры. В школе нет детей-жертв. Сцена расправы над толпой с пулемётом требует решения владельца. Для игры, ассетов и сценария соблюдай [полные творческие и лицензионные условия](docs/agents/assets.md).
+## Owner decisions
+
+Personal desktop game. Keep the game, builds, assets, keys, correspondence, and personal links internal. Refer to repositories by name or link. Omit type and visibility. Give Gemini direct links.
+
+Only the owner approves story and voices Yarik. Preserve dialogue intensity and subtitles. No child victims at school. The crowd and machine gun scene requires an owner decision. Follow the [creative and licensing terms](docs/agents/assets.md).
 
 ## Git
 
-Ветка `направление/задача` от свежей `origin/main` либо указанной базы с проверкой SHA. Один PR на направление. Никаких прямых push в main, переписывания общей истории, принудительного push в чужую ветку. Коммиты коротко по-русски с названием направления. Без крупных файлов свыше 50 МБ, сырых платных исходников, локальных сборок и кэшей.
+Verify the base SHA. Branch `area/task` from fresh `origin/main` or the specified base. One direction per PR. Never push directly to main, rewrite shared history, or force-push another worker’s branch. Write short English commits starting with the area. Preserve Unity `.meta` files. Exclude files over 50 MB, paid source assets, local builds, and caches.
 
-Владелец заранее одобрил слияние текущих и будущих PR. При праве записи сам создай ветку, коммит и PR. Сливай свой PR через squash после успешного CI на последнем коммите и проверки отсутствия конфликтов, без повторного запроса. Для PR нового курса Unity учитывай [особые условия](docs/unity/MASTER-PROMPT.md). Не сливай чужие PR автоматически.
+With write access create the branch, commit, push, and open your PR. The owner authorizes squash merges of your current and future PRs into `main` without reconfirmation after CI passes on the latest commit and GitHub confirms no conflicts. Never auto-merge another worker’s PR or a [new Unity direction PR](docs/unity/MASTER-PROMPT.md). See [Git details](docs/agents/work.md#git) and [Unity references](tests/reference/README.md).
 
-Расширенный [порядок Git](docs/agents/work.md#git) описывает файлы импорта, исключения и формат коммитов. Для сверки со старой игрой открой [эталоны Unity](tests/reference/README.md).
+## Checks
 
-## Проверки
+Run relevant .NET tests for logic. Exercise changed scenes and adapters in their normal environment. Check imports and builds in [Unity or GameCI](docs/unity/ci.md). For player experience check [FPS](docs/fps-rules.md) and [audit](docs/fps-audit.md). After each migration stage update [your board entry](docs/agents/work.md#unity-board). In PRs and replies distinguish tested from skipped. Identify environment, Windows, FPS, real sound, and graphics checks.
 
-Проверяй изменённую область. Логика — .NET, сцена или адаптер — штатный запуск, импорт и сборка — [Unity или GameCI](docs/unity/ci.md). Для видимого и ощущаемого игроком сверяй [FPS](docs/fps-rules.md) и [аудит](docs/fps-audit.md). После этапа переноса обнови [свою запись доски](docs/agents/work.md#доска-переноса-на-unity). В PR и ответе различай проверенное и пропущенное, среду, Windows, FPS, реальный звук и графику.
+## Delivery
 
-## Передача файлов владельцу
+Bundle each delivery in one ZIP, even a single file. Include reports, measurements, and patches. Upload to GitHub Releases in `rullina/assets`, verify download, and share one link with its SHA-256. For teams record both in the agreed journal, issue, or release notes accessible to the lead. If upload is unavailable, attach the ZIP in chat with hash and reason for manual transfer.
 
-Одна сдача — один ZIP со всеми материалами. Загрузи в GitHub Releases `rullina/assets`, проверь скачивание, дай ссылку и SHA-256. При недоступности приложи ZIP в чате с причиной и SHA-256. [Командная сдача](docs/agents/work.md#передача-файлов-владельцу).
+## GitHub tasks
 
-## Задачи в GitHub
+Recommend model and effort for remaining work in every assignment and handoff. Follow [assignment rules](docs/agents/work.md#assignments).
 
-При постановке и передаче укажи модель и усилие по остатку работы. Применяй [правила поручений](docs/agents/work.md#задачи-в-github).
+## Assigned work
 
-## Делегированные задания
+Do not take over or duplicate any delegated work, even partly or before a claim, without explicit owner approval for that task. Urgency, delay, and simplicity grant no exception. Report blocked dependencies. Await reassignment while advancing independent work.
 
-Не забирай и не дублируй выданную работу даже до ВЗЯЛ без прямого разрешения на эту задачу. При блокировке опиши зависимость владельцу, жди решения о перераспределении и продолжай независимую часть.
+Work alone unless the owner explicitly requests subagents for this task in this chat. Prior prompts, files, issues, and handoffs confer no permission. When authorized, default to the current model unless specified.
 
-## Субагенты
+## Assets
 
-Только по прямой просьбе владельца в этом чате для текущей задачи. Старые инструкции её не заменяют. По умолчанию при разрешении используй текущую модель.
+Use [asset-search](.agents/skills/asset-search/SKILL.md) and [selection rules](docs/agents/assets.md#selection). Search authorizes neither purchases nor game edits. Before porting verify rights and record provenance in `credits/`.
 
-## Выбор ассетов
+## Desktop only
 
-[Подбор ассетов](.agents/skills/asset-search/SKILL.md) · [условия](docs/agents/assets.md#выбор-ассетов). Поиск без покупок и правок игры. До переноса проверь права и запиши источник в credits/.
+Build and test games, apps, sites, Atlas, and HTML reports on desktop. Use a desktop browser, keyboard, and mouse. Exclude phone and tablet layouts, optimization, builds, emulation, and tests, including CI.
 
-## Работа на ПК
+## Skills
 
-Игры, приложения, сайты, Атлас и HTML-отчёты рассчитаны только на настольный ПК. Исключи мобильную адаптацию, оптимизацию, сборки, эмуляцию и проверки для телефонов и планшетов, в том числе в CI. В браузере используй настольное окно, мышь и клавиатуру.
+Route by task. Read only relevant instructions. Prefer local copies. If unavailable, use accessible tools.
 
-## Выбор навыка
+- Bug, regression, unexpected test failure — [systematic-debugging](.agents/skills/systematic-debugging/SKILL.md). Reproduce, isolate the cause, fix, and replay.
+- Failing PR checks — [gh-fix-ci](.agents/skills/gh-fix-ci/SKILL.md) for GitHub Actions logs. Skip green runs.
+- Repeatable browser workflow — [playwright](.agents/skills/playwright/SKILL.md) unless existing tests cover it.
+- On request, resume one task in another chat — [task-handoff](.agents/skills/task-handoff/SKILL.md). Drafting opens no chat.
+- Running editor, Unity tests, Play Mode — [unity-pipeline](.agents/skills/unity-pipeline/SKILL.md). Set project path and verify version. Skip editor for code review and pure .NET tests.
+- Stutter with profiler capture — [analyze-profiler-captures](.agents/skills/analyze-profiler-captures/SKILL.md). PhysX collision, trigger, or raycast defect — [fix-3d-physics-collisions](.agents/skills/fix-3d-physics-collisions/SKILL.md). Start with the specialist check. Avoid duplicate diagnostics.
+- [Unity connection and skill sources](docs/agents/skills.md). On request use [project-audit](.agents/skills/project-audit/SKILL.md), [Foundation](.agents/skills/fundament/SKILL.md), or [Benchmark](.agents/skills/poligon/SKILL.md). See [README](README.md).
 
-Выбирай навык по задаче без отдельной команды владельца. Читай только нужную инструкцию. Если она есть локально, пропусти загрузку с GitHub. Если недоступна, используй имеющиеся инструменты.
+## Tools
 
-- Баг, регрессия или неожиданное падение теста → [systematic-debugging](.agents/skills/systematic-debugging/SKILL.md). Воспроизведи, найди причину и после правки повтори тот же сценарий.
-- Сбой GitHub Actions в PR → [gh-fix-ci](.agents/skills/gh-fix-ci/SKILL.md) для журналов. Зелёные проверки не требуют разбора.
-- Повторяемый проход по странице → [playwright](.agents/skills/playwright/SKILL.md). Если штатная проверка уже покрывает сценарий, не дублируй её.
-- Для запущенного редактора, тестов Unity или Play Mode → [unity-pipeline](.agents/skills/unity-pipeline/SKILL.md). Укажи путь проекта и проверь версию. Для чтения кода и чистых тестов .NET редактор не нужен.
-- Рывки и просадки кадров с записью профилировщика → [analyze-profiler-captures](.agents/skills/analyze-profiler-captures/SKILL.md). Сбой столкновения, триггера или луча PhysX → [fix-3d-physics-collisions](.agents/skills/fix-3d-physics-collisions/SKILL.md). Начни с профильной проверки, общие шаги второй раз не повторяй.
-
-[Подключение Unity и источники навыков](docs/agents/skills.md)
-
-Для продолжения одной задачи в другом чате используй [Передачу задачи](.agents/skills/task-handoff/SKILL.md) по просьбе владельца. Сам промпт не запускает чаты.
-
-## Ревизия проекта
-
-По запросу — [Ревизия проекта](.agents/skills/project-audit/SKILL.md). Фундамент и Полигон — [в README](README.md).
-
-## MCP и инструменты
-
-Используй подходящие интеграции. Для нового MCP [объясни пользу и предложи подключение](docs/agents/work.md#mcp-и-инструменты).
+Use appropriate integrations. If a new MCP server would help, name it, explain the step and benefit, and suggest connection. Stay within granted access.

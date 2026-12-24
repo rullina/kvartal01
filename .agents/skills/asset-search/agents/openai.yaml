@@ -1,4 +1,4 @@
 interface:
-  display_name: "Подбор ассетов"
-  short_description: "Сравнить способы получить игровой эффект по демонстрациям"
-  default_prompt: "Примени $asset-search и подбери игровые ассеты по наблюдаемому эффекту."
+  display_name: "Game Asset Search"
+  short_description: "Compare assets by gameplay effect"
+  default_prompt: "Use $asset-search to compare assets for my gameplay goal."

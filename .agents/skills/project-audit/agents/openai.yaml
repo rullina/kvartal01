@@ -1,4 +1,4 @@
 interface:
-  display_name: "Ревизия проекта"
-  short_description: "Найти лишние чтения и проверить путь от задачи до теста"
-  default_prompt: "Проверь проект через $project-audit, сократи лишние чтения и сравни одинаковые задачи до и после."
+  display_name: "Project Audit"
+  short_description: "Find wasted reads and test the fix"
+  default_prompt: "Use $project-audit to find wasted reads and compare matched tasks."

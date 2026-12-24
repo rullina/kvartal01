@@ -1,4 +1,4 @@
 interface:
-  display_name: "Полигон"
-  short_description: "Сравнить промпты, модели и затраты на принятый результат"
-  default_prompt: "Примени $poligon для сравнения двух версий по качеству и полным затратам."
+  display_name: "Benchmark"
+  short_description: "Compare quality and cost per success"
+  default_prompt: "Use $poligon to compare quality and total cost."

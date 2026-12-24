@@ -1,33 +1,33 @@
-# Поиск живых реакций NPC для «Квартала 01»
+# Lifelike NPC reactions in Kvartal 01
 
-## Промпт для исследователя
+## Research prompt
 
-**Рекомендуемая модель — Astra. Уровень усилий — High.** Задача объединяет поиск и сверку источников, подготовку медиаматериалов и проверку автономной страницы. При передаче отдельного этапа уточни рекомендации по [правилам проекта](../../AGENTS.md#задачи-в-github).
+Recommended model and effort — Astra High for discovery, source verification, media, and offline page testing. Reassess [remaining work](../agents/work.md#assignments) at handoff.
 
-Как получить в «Квартале 01» ощущение живого тела, за которое запомнилась Euphoria в GTA IV и Max Payne 3? Найди лучший способ и объясни, почему ты выбрал бы именно его.
+How can Kvartal 01 achieve the sense of physical presence associated with Euphoria in GTA IV and Max Payne 3? Recommend the strongest approach and explain why.
 
-Представь два момента. Персонажа толкнули сбоку. Он переносит вес, делает шаг и остаётся на ногах. В другой раз рядом стена, и вместо свободного шага он опирается на неё рукой. По таким различиям интересно понять, что в движении зависит от силы, направления и окружения. Это примеры для поиска. Даже решение одной части задачи может оказаться лучшей находкой.
+Imagine a sideways push. The character shifts weight, steps, and stays upright. Beside a wall, the character braces with a hand. Explore how force, direction, and surroundings affect movement. These examples guide discovery. A partial solution can be the strongest finding.
 
-Ищи свободно, в том числе среди ассетов и технологий любых игр. Попробуй разные пути к эффекту — от готового контроллера до сочетания анимационных клипов, пассивного рэгдолла, управления равновесием и отдельного модуля ног. Интересны и способы, которые ещё предстоит перенести, заказать или реализовать. Если в игре виден отличный результат, выясни, что можно получить у авторов, что известно о механике и что пока приходится предполагать.
+Search games and technology freely. Compare controllers with combinations of clips, passive ragdolls, balance control, and leg modules. Include ports, commissions, and custom options. For promising game footage identify what creators offer, what the mechanism is known to do, and what remains speculative.
 
-Оформи результат одной красивой HTML-промостраницей. На первом экране покажи свою рекомендацию в движении. Для каждого кандидата сделай отдельный блок с лучшей демонстрацией, плюсами и минусами для «Квартала 01». Встрой найденные видео, GIF и интерактивные примеры. Подпиши, куда смотреть, дай ссылку на оригинал с таймкодом и на скачивание демо, когда оно доступно. Если плеер недоступен, покажи превью со ссылкой. Если нет записи, используй подписанную схему.
+Build one polished HTML showcase. Show the recommendation moving on the first screen. Give each candidate a demonstration, viewing cues, strengths, and weaknesses for Kvartal 01. Embed suitable permitted video, GIFs, and interactive examples. Link timestamped originals and available demo downloads. Use linked previews for blocked players or labeled diagrams for missing footage.
 
-Покажи разницу инфографикой. Например, поставь рядом моменты переноса веса, шага и упора рукой. Для сравнимых записей можно дать общее управление временем. Чем ближайший конкурент может оказаться лучше? Если предлагаешь связку, объясни вклад компонентов и что известно об их совместной работе. Отдельно назови наиболее перспективный первый опыт в Unity, если он отличается от лучшего результата вообще.
+Compare weight transfer, stepping, and hand contact visually. Synchronize comparable recordings where useful. Explain where the nearest rival could win. For combinations identify components and evidence of interoperability. Name the best first Unity experiment separately if it differs from the strongest overall result.
 
-Скажи, что видел, что узнал из кода или описания и что проверял сам. Проверь готовую страницу и воспроизведение в настольном браузере. В чате дай владельцу ссылку на один ZIP со страницей и короткий вывод. Если осталась развилка, предложи проверку, способную изменить выбор. Владелец решит после просмотра, запускать ли стенд для проверки нагрузки, контактов или следов на движущемся меше.
+Separate observations, code, descriptions, and direct tests. Check the page offline and verify playback in a desktop browser. Deliver one ZIP link and a short conclusion. If undecided propose a test that could reverse the choice. After review the owner decides on a rig for load, contact, or marks on moving meshes.
 
-## Проверка вывода
+## Verify
 
-Для каждого финалиста сравни свободный шаг и опору у стены. Отметь для каждого эпизода, что действительно видно в источнике, а что предстоит испытать. Один удачный ролик не доказывает реакцию при изменении направления силы. Сохрани сильного узкого кандидата, если его роль понятна. [Общий порядок сравнения](../../.agents/skills/asset-search/SKILL.md).
+Compare open space and wall support for each finalist. Mark what each source shows and what needs testing. One successful clip cannot prove adaptation to changed force direction. Keep strong specialist options with clear roles. Follow [asset-search](../../.agents/skills/asset-search/SKILL.md).
 
-## Как принимать решение по кандидатам
+## Prior candidates
 
-При продолжении исследования начни с полной таблицы прежнего отчёта и дополни её актуальными находками. В ней есть ARSA, Delirium Physics, PuppetMaster + Final IK, Ragdoll Animator 2 + Legs Animator, Dynamic Ragdoll System, Neural Active Ragdoll от FrostPunch, Active Ragdoll Creator и Oodles. Учитывай также решения отдельных задач, например Push-and-Step для шага и контакта с соседом.
+When continuing, extend the full prior table with fresh findings. Include ARSA, Delirium Physics, PuppetMaster + Final IK, Ragdoll Animator 2 + Legs Animator, Dynamic Ragdoll System, Neural Active Ragdoll by FrostPunch, Active Ragdoll Creator, and Oodles. Include partial solutions such as Push-and-Step for stepping and neighbor contact.
 
-Сопоставь готовые пакеты и прототипы по шагу после толчка, поиску опоры рукой, возврату в позу и готовности к интеграции в Unity. Для каждого перспективного кандидата дай статус и ссылку на демонстрацию, документацию, код или собственный замер. Укажи, где сравнение пока открыто. Если меняется требование к внешним зависимостям или готовности для Unity, пересмотри ближайшие альтернативы прежде, чем рекомендовать новый вариант. Любое ограничение числа блоков на промостранице оставляет в силе полный список с основаниями решений.
+Compare packages and prototypes on recovery steps, hand support, pose recovery, and Unity readiness. For each promising lead give status, demo, documentation, code, or direct measurement link and open comparisons. Revisit close alternatives when dependency or integration requirements change. Keep the full decision list even if the showcase has a size limit.
 
-## Контекст по необходимости
+## Context
 
-[Игра](https://github.com/rullina/kvartal01) · [Банк и стенды](https://github.com/rullina/assets) · [Материалы из игр](https://github.com/rullina/assets/blob/main/credits/game-assets-bank.md) · [Предыдущий поиск](https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md) · [Методика](MASTER-PROMPT.md#3-ассеты-самостоятельный-этап-поиска-и-отбора)
+[Project](https://github.com/rullina/kvartal01) · [Assets and rigs](https://github.com/rullina/assets) · [Game materials](https://github.com/rullina/assets/blob/main/credits/game-assets-bank.md) · [Prior search](https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md) · [Method](MASTER-PROMPT.md#3-asset-search)
 
-С этими материалами удобно сверить находки после свободного поиска. Прошлые версии и выводы относятся к своим ревизиям. При переносе учитывай [условия использования конкретного материала](../../AGENTS.md#выбор-ассетов).
+Cross-check after discovery. Past conclusions apply to their tested revisions. Check [usage terms](../agents/assets.md) before porting.

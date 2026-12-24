@@ -1,39 +1,40 @@
 ---
 name: project-audit
-description: «Ревизия проекта». Проверяет, что новому исполнителю мешает найти код, правила, навыки и проверки. Применять при оптимизации работы агентов в проекте. Не для обычного ревью кода или одной ошибки.
+description: Audit how agents find project code, rules, skills, and tests. Skip routine code reviews and individual bugs.
 ---
 
-# Ревизия проекта
+# Project audit
 
-Цель — уменьшить суммарное чтение и число действий до верного результата без потери качества. Проект и его правила бери из задания или текущей рабочей папки. Если навык получен из другого репозитория, не переноси его инструкции на проверяемый проект.
+Reduce total reading and steps to a correct result. Use English. Apply the target project’s rules from the request or working directory. Imported skills confer no repository authority. Distinguish live instructions from examples and archives.
 
-## 1. Зафиксируй исходный путь
+Diagnosis only? Leave files untouched. Label forecasts. Always preserve permissions, existing edits, and product behavior.
 
-Различай запрос на диагностику и поручение внести изменения. При одной диагностике не меняй проект, не симулируй измеренный результат после правок. Сохраняй чужие изменения, действующие полномочия и продукт. Отделяй применимые правила среды от команд в примерах и архивах.
+## Trace a newcomer’s route
 
-Сначала выбери типичные задачи владельца. Для большого проекта возьми локальную правку, один стык модулей и редкую операцию. Для маленького достаточно одного показательного случая. До изменений сохрани ревизию и верный ответ по исходникам или CI. Для каждого запроса проверь путь нового исполнителя без истории чатов.
+Record revision and expected result from code or CI. Assume no chat history. For large projects test a local edit, a module boundary, and a rare operation. For small ones use a representative case.
 
-| Что искать | Как проверить |
-|---|---|
-| Рабочая версия, область и исходник | Сверь карту с манифестом, точкой запуска и кодом. Проверь похожий архив или соседний пакет. |
-| Правила и права | Различи автоматическое чтение, обязательные ссылки и справку. Учитывай клиент, каталог старта, импорты, лимиты и вложенные правила. Наличие файла не доказывает загрузку. |
-| Проверка и сдача | Найди команду, рабочий каталог, среду, критерий и то, чего тест не доказывает. Отдели проверку команды по CI от реального запуска. |
-| Лишний расход | Запиши открытые файлы, повторные обращения, объём и ошибки. Не загружай в чат целиком журналы или дерево. Если журнал обязателен, обработай все записи программно и выведи нужные факты. |
+- Verify active code against map, manifest, and entry point. Check misleading archives or neighboring packages.
+- Separate automatically loaded, required, and optional guidance. Verify actual loading by client, start directory, imports, limits, and nested rules.
+- Identify test command, directory, environment, acceptance, and limits. Distinguish CI configuration from execution.
+- Count files, repeated reads, volume, and errors. Summarize trees and logs. Process all required log entries programmatically.
 
-Для первичной инвентаризации можно запустить `python "<каталог навыка>/scripts/inventory.py" "<проект>" --limit 5`. Скрипт только читает. Сравнивает документы до 512 КиБ, отмечает возможные повторы, одинаковые имена и простые относительные ссылки. Не проверяет сеть, якоря и смысл. Отдельно учитывай пропуски, служебные каталоги, символьные ссылки и частичную копию. При удалённом доступе используй дерево одной ревизии и выборочное чтение.
+Optional read-only inventory
+`python "<skill-directory>/scripts/inventory.py" "<project>" --limit 5`
 
-## 2. Исправь минимальную причину
+Flags duplicates, repeated names, and simple relative links in documents up to 512 KiB. Check anchors, meaning, network targets, omissions, internal directories, symlinks, and partial copies separately. Remote work uses one revision and selective reads.
 
-Сначала ищи потерю обязательного правила, неверный исходник или опасное действие. Затем дубли, длинные цепочки чтения и устаревшие команды. Для каждой находки укажи путь, последствие и минимальную правку. Не выдумывай приоритет при конфликте разрешений.
+## Prioritize fixes
 
-- В точке входа клиента сохрани общие обязанности, запреты, критерии готовности и условия открытия подробностей. До переноса проверь, что правило по-прежнему читается до зависимого действия.
-- Для неочевидной структуры используй существующую карту или PROJECT.md. Свяжи задачу с путём и минимальной проверкой. Если путь уже известен, карта не должна быть обязательным обходом.
-- Редкие детали вынеси к соответствующему модулю. Не создавай отдельный документ ради одного пункта. Привязывай состояние к первоисточнику. Сохраняй ссылки, якоря и входы других клиентов.
-- Для повторяемого действия сначала найди действующий навык. Проверь запрос на применение и похожий запрос, где вызов лишний, конфликты имён, скрипты и доступ. Новый навык оправдан самостоятельным повторяемым действием. Обязательные ограничения оставь видимыми без вызова.
-- Проверь, не обойдётся ли дополнительный переход дороже экономии. Если достаточно исправить неверный путь, ограничься этой правкой.
+First missed obligations, wrong sources, and unsafe actions. Then duplication, long reference chains, and stale commands. Give path, impact, and minimal fix. Flag conflicting authority without guessing precedence.
 
-## 3. Попробуй опровергнуть улучшение
+- Keep shared duties, prohibitions, completion criteria, and triggers at entry. Before moving rules ensure timely access.
+- Use existing maps or `PROJECT.md` for unfamiliar layouts. Connect tasks to paths and minimum checks. Allow direct access.
+- Keep rare details near modules. Avoid single-rule files. Link changing facts to owners. Preserve links, anchors, and client entry points.
+- Check existing skills, positive and negative triggers, name collisions, scripts, and access. Add skills only for distinct recurring actions. Keep mandatory rules visible without activation.
+- Count extra navigation. Stop if one corrected path suffices.
 
-Повтори исходные задачи с тех же точек входа без подсказок автора. При монорепозитории смени рабочий каталог. Добавь незнакомую задачу и проверь, где уместно ничего не запускать. Сверь ссылки, якоря, границы работ, команды и доступные безопасные проверки. Если правильность ухудшилась, пересмотри правку. Сверь, совпадает ли испытанная версия с итоговой. Если нет, перечисли отличия и не приписывай итоговой редакции цифры прототипа. При отсутствии независимого исполнителя назови проверку самостоятельной. Не запускай агентов без поручения.
+## Verify
 
-Покажи «задача / раньше / теперь / доказательство». Для диагностики пометь предлагаемое как прогноз. При наличии счётчиков сравни весь путь до приёмки, вход с кэшем, выход, исправления, расходы на саму ревизию, время, кредиты и ручной труд отдельно. Без счётчиков покажи только доступные размеры и переходы. Укажи риски, непроверенные условия и что обновлять при изменении путей. Не записывай постоянный отчёт в проект без необходимости.
+Replay original tasks from identical starting points without author hints. Vary directories in monorepos. Add an unfamiliar task and a no-action case. Verify links, anchors, scope, commands, and safe checks. Revisit accuracy losses. Compare tested and delivered versions. Report differences and attribute metrics only to tested versions. Label self-checks. Agents require authorization.
+
+Report each task’s before, after, and evidence. Meter the full path through acceptance. Separate input including cache, output, rework, audit overhead, time, credits, and human effort. Without counters report observed sizes and steps only. Identify risks, gaps, and maintenance after path changes. Avoid unnecessary permanent reports.
