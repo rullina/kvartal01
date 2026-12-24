@@ -1,6 +1,6 @@
-# Владелец по умолчанию. Когда у людей появятся свои аккаунты, раскомментируй строки
-# и впиши логины: GitHub сам будет просить ревью у владельца папки.
-# Порядок важен: побеждает последняя подходящая строка.
+# Default owner. When contributors have accounts, uncomment the relevant lines
+# and enter their logins so GitHub requests reviews from folder owners.
+# Order matters. The last matching line wins.
 *                                   @mhmprj
 /.github/                           @mhmprj
 /tools/                             @mhmprj
