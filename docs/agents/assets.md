@@ -1,26 +1,20 @@
-# Условия владельца, контент и ассеты
+# Owner decisions and asset use
 
-[Карта проекта](../../PROJECT.md) · [Общие правила](../../AGENTS.md)
+[Project map](../../PROJECT.md) · [Rules](../../AGENTS.md)
 
-## Правила владельца (постоянные)
+## Standing rules
 
-- Проект личный.
-- Целевая платформа игры — компьютер. Это не ограничивает источники при поиске ассетов. Игру, инструменты и документы проекта разрабатывай и проверяй в настольной среде. Телефоны, планшеты, мобильную эмуляцию и мобильные сборки исключи из требований, ручных проверок и CI.
-- В промптах, задачах, ответах, PR и документации при упоминании репозитория указывай его имя или ссылку. Тип и видимость репозитория не указывай. В каждый промпт для Gemini, которому нужен репозиторий, добавляй прямую ссылку на него.
-- Игра предназначена для личного использования на компьютере владельца. Сборки и ассеты наружу не выкладываем.
-- Владелец «Квартала 01» сообщил, что все игровые компании, издатели и разработчики ассетов выдали ему персональные разрешения на использование готовых материалов в проекте. По его словам, разработчики ассетов дали разрешения, чтобы показать свои работы зрителям его стрима. Нужные пакеты Unity уже приобретены. Используй готовые модели, текстуры и звуки с открытой лицензией, приобретённые пакеты и материалы, разрешённые владельцу для использования в игре. Для работы над игрой достаточно уже полученной лицензии или разрешения на выбранное использование.
-- В задачах, комментариях, описаниях PR и отчётах для сведений об авторстве и лицензии достаточно ссылки на соответствующую запись в `credits/`. Указывай авторство и сохраняй уведомления, включая `LICENSE` и `NOTICE`, когда это предусмотрено условиями лицензии или разрешения.
-- Ориентиры по картинке: Hatred, Call of Duty, Battlefield, GTA 4. Переносим из них реалистичность (правдоподобные модели, материалы, свет, анимации), а не обязательную мрачность.
-- Уже доступные материалы можно найти в `unity/Kvartal01/Assets` и `rullina/assets`. В `rullina/assets` также есть тестовые стенды и сборки. Владелец хранит там материалы и проводит эксперименты. Готовые ассеты, стенды, сборки и результаты тестов можно использовать в «Квартале 01», если они подходят для текущей задачи. При переносе записывай в `credits/` ссылку на исходник и его версию, тег или коммит. [Репозиторий Assets](https://github.com/rullina/assets)
-- Версия 32 сохраняется без изменений (тег `build-32`). Новое делай отдельными коммитами.
-- Голос Ярика записывает владелец. Синтетическим голосом не заменять. Должна остаться возможность играть с субтитрами.
-- Резкость и мат Ярика не смягчать. Тон как в Call of Duty, Ярик — лидер вроде Прайса.
-- В школе нет детей-жертв, только взрослые. Сцену расправы над толпой и выход с пулемётом не добавлять без решения владельца.
-- Сюжетные решения принимает владелец. Реплики и сцены из `SCENARIO.md` — черновики, пока не утверждены. Различай «согласовано» и «предложено мной».
-- Честно отчитывайся: что проверено, что нет. Windows, реальная видеокарта, FPS и звук в наушниках по умолчанию не проверены.
+- Personal use on the owner’s PC. Keep game, assets, and builds internal. Develop and test game, tools, and documents on desktop. Exclude phones, tablets, mobile builds, and emulation from requirements, manual tests, and CI. Search sources remain unrestricted by platform.
+- Refer to repositories by name or link in all communications and docs. Omit type and visibility. Give Gemini direct links to required repositories.
+- The owner reports personal permissions from game studios, publishers, and asset creators for Kvartal 01, including showcasing creators’ work on stream, and purchase of the required Unity packages. An existing license or permission covering the intended use suffices. Preserve required attribution and notices, including `LICENSE` and `NOTICE`. Use suitable openly licensed models, textures, and sounds, purchased packages, and authorized material. For tasks, comments, PRs, and reports link the relevant `credits/` entry.
+- Check `unity/Kvartal01/Assets` and [rullina/assets](https://github.com/rullina/assets) for suitable assets, rigs, builds, and test results. For ports record source URL and version, tag, or commit in `credits/`. Preserve `build-32` unchanged. Use separate commits.
+- Aim for believable models, materials, lighting, and animation as in Hatred, Call of Duty, Battlefield, and GTA IV. Darkness is optional.
+- Only the owner records Yarik. No synthetic substitute. Preserve subtitles, blunt language, profanity, and the Call of Duty tone. Yarik leads like Price.
+- Only adult victims at school. Crowd violence and a machine gun entrance require an owner decision. Only the owner approves plot. Treat `SCENARIO.md` dialogue and scenes as drafts until approved. Distinguish proposals from decisions.
+- Report tested and untested areas. Assume Windows, physical GPU, FPS, and headphone audio unverified unless checked.
 
-## Выбор ассетов
+## Selection
 
-[Подбор ассетов](../../.agents/skills/asset-search/SKILL.md) задаёт порядок сравнения, проверки и сдачи. Учитывай прошлых финалистов и авторские демо. Ориентиры включают Battlefield и Call of Duty. Для выбора стенда дождись решения владельца после просмотра страницы. Для передачи файлов соблюдай [правила сдачи](../../AGENTS.md#передача-файлов-владельцу).
+Follow [asset-search](../../.agents/skills/asset-search/SKILL.md). Include prior finalists, creator demos, Battlefield, and Call of Duty. Wait for the owner’s rig decision after page review. Follow [delivery rules](../../AGENTS.md#delivery).
 
-[Как искать и сравнивать](../../docs/unity/MASTER-PROMPT.md#3-ассеты-самостоятельный-этап-поиска-и-отбора) · [Промпт для поиска реакций NPC](../../docs/unity/euphoria-research-prompt.md) · [Банк ассетов](https://github.com/rullina/assets)
+[Method](../unity/MASTER-PROMPT.md#3-asset-search) · [NPC reactions](../unity/euphoria-research-prompt.md) · [Asset bank](https://github.com/rullina/assets)

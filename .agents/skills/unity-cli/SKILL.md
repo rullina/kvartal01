@@ -1,17 +1,15 @@
 ---
 name: unity-cli
-description: Справка по командам Unity CLI для диагностики подключения к проекту и поиска команд редактора.
+description: Find Unity CLI commands and diagnose editor connections.
 ---
 
-# Unity CLI для настольного ПК
+Identify root and editor version from repository and `ProjectSettings/ProjectVersion.txt`. For Kvartal 01 follow [project connection steps](../../../docs/agents/skills.md#unity). Check `unity --version`. Source review needs no editor.
 
-Определи путь из ProjectSettings/ProjectVersion.txt и корня репозитория. Для Квартала открой [порядок подключения](../../../docs/agents/skills.md). Проверь команду unity --version. Если нужен только анализ исходников, редактор открывать не требуется.
+For running editors use [Unity Pipeline](../unity-pipeline/SKILL.md). Match path and version via `unity pipeline editors --json`. If Safe Mode, dialogs, or others’ unsaved scenes block work, leave the editor untouched and report the obstacle. Never commit connection tokens or `Library` files.
 
-Для работающего редактора используй [unity-pipeline](../unity-pipeline/SKILL.md). Сверь путь и версию в unity pipeline editors --json. При Safe Mode, блокирующем окне или чужих несохранённых сценах не вмешивайся. Укажи конкретное препятствие. Никогда не копируй токены подключения и файлы из Library в Git.
+- Built-ins — `unity commands --grep <keyword>`
+- Live editor — `unity command --query <keyword>`, then `unity command <group>`. Check descriptions and effects.
+- Reload — verify state before retrying. For reload tests use `--async-tests true --wait`.
+- Finish — `unity command console status`. Report verified behavior and gaps in English.
 
-- Встроенные команды ищи через unity commands --grep <слово>.
-- Для команд запущенного редактора используй unity command --query <слово> и unity command <группа>. Выбирай по описанию и эффекту.
-- После перезагрузки проверь состояние перед повтором. Для тестов с перезагрузкой используй --async-tests true --wait.
-- Заверши проверкой unity command console status. Укажи, какое поведение подтверждено и что осталось за пределами проверки.
-
-За дополнительными командами обратись только к нужному разделу [справочника Unity](https://github.com/Unity-Technologies/skills/tree/e1193de643289528359b5a59369f51e9ec9e2db5/skills/unity-cli/references).
+Consult relevant [CLI reference](https://github.com/Unity-Technologies/skills/tree/e1193de643289528359b5a59369f51e9ec9e2db5/skills/unity-cli/references) sections as needed.

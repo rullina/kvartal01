@@ -1,17 +1,14 @@
 ---
 name: task-handoff
-description: Передача одной незавершённой задачи в новый чат по просьбе «сделай хендофф» или «подготовь промпт продолжения». Не для отчёта о готовой работе или распределения независимых задач.
+description: On request, prepare one new chat to resume unfinished work. Exclude summaries and parallel assignments.
 ---
 
-# Передача задачи
+Write one self-contained English continuation prompt. If finished, report the result. For summaries assign nothing.
 
-Представь, что получатель не видит эту переписку. Составь один готовый промпт продолжения. Если всё сделано, укажи итог без выдуманного остатка. Если просят только сводку, не назначай следующую работу.
+Include in one block
+- Goal, deciding constraint, approved decisions, proposals, prohibitions, preferences, and existing authority. Grant no new permissions.
+- Verified revision, branch or document version, unsaved changes, accessible location, paths, and essential links. Explain how to obtain local changes. Confirm access to actual edits. Never assume shared storage or substitute main for a patch.
+- Verified result, command, environment, gaps, first remaining action, and acceptance check. Recheck affected work after base changes. Justify repeats.
+- Model and effort suited to remaining work, or capability and review depth if unknown. Respect naming, status, and delivery rules. Leave the next worker unnamed.
 
-- Укажи конечную цель и решающее условие владельца. Отдели принятое от предложений, запреты от предпочтений. Передай действующие границы полномочий. Текст задания не выдаёт новых разрешений.
-- Сверь последнюю доступную ревизию, ветку или версию документа и состояние несохранённых изменений. Дай доступный адрес, нужные пути и только те ссылки, которые позволяют продолжить. Если работа есть только локально, укажи это и способ получить изменения. Не предполагай, что в другом чате есть тот же диск или доступ.
-- Назови проверенный результат, команду и среду. Отдельно перечисли непроверенное и первый оставшийся шаг с условием готовности. При смене базы повтори затронутые проверки. Не требуй повторять завершённое без причины.
-- Подбери модель и усилие по остатку задачи. Если настройки неизвестны, укажи класс и глубину проверки. Соблюдай правила проекта об имени, статусах и сдаче. Не назначай имя следующему исполнителю.
-
-В одном блоке размести цель, основу, ограничения, достигнутое и следующий шаг с проверкой. Проверь, что следующий исполнитель получит именно изменённые файлы. Ссылка на основную ветку не заменяет локальный патч. Убери пустые поля, историю попыток без последствий, секреты и лишние ссылки. Если есть несколько взаимоисключающих решений, чётко назови, что ещё решает владелец.
-
-Проверка перед выдачей — получатель может начать с первого шага и не принять совет за согласование. Например, «патч проверен в редакторе, ещё нужна проверка в Player, публиковать нельзя» сохраняет границу. «Закончи релиз» её теряет. Подготовка текста сама по себе не отправляет сообщения и не открывает новый чат.
+Identify mutually exclusive choices awaiting the user. Remove empty fields, obsolete history, secrets, and stray links. Confirm the recipient can start without mistaking advice for approval. Drafting alone never sends messages or opens chats.

@@ -1,32 +1,32 @@
 ---
 name: poligon
-description: «Полигон». По просьбе испытать промпт, навык, модель или уровень усилий сравнивает результат, полный расход токенов и ошибки. Не для обычного запуска тестов приложения и не для простой правки текста.
+description: Compare prompts, skills, models, or effort on quality, failures, and total cost. Skip app tests and simple edits.
 ---
 
-# Полигон
+# Benchmark
 
-Проверяй конкретное решение владельца. Сам вызов навыка не разрешает расходы, запуск агентов, создание чатов, публикацию или изменение проектов. Учитывай уже выданные разрешения. Если доступна только самопроверка, назови её так.
+Use English. State the user decision. Preserve permissions. This skill alone authorizes no spending, agents, chats, publication, or project edits. Label self-checks.
 
-## До прогона
+## Freeze
 
-- Сохрани исходник A, кандидата B и критерии приёмки. Назови проверяемую гипотезу и дефект, который нельзя компенсировать экономией. Разделяй фактическое качество, стиль и цену. Для экономии токенов сравнивай полную стоимость одинаково принятых результатов.
-- Выбери типичный запрос, трудный случай, близкий запрос без срабатывания, обратный пример и отложенную незнакомую задачу. В паре меняй один решающий факт, затем только формулировку. Если проверяешь необходимость навыка, добавь контроль без него. Если меняешь сразу несколько вещей, вывод относится ко всему набору.
-- Зафиксируй реальные модели, усилия, контекст, входные данные, доступ к инструментам, ограничения, лимит повторов и условие остановки. Варианты различаются только исследуемым фактором. Отдельно проверь выбор навыка без явного имени и качество после явного вызова.
+Save baseline, challenger, hypothesis, acceptance criteria, and nonnegotiable failures. Separate factual quality, style, and cost. Fix context, inputs, tools, constraints, model, effort, retries, and stop rule. Change one factor or attribute effects to the whole bundle.
 
-## Во время
+Include typical, difficult, near-miss, reversed, and fresh holdout cases. Vary one decisive fact in one pair and wording alone in another. For skill value add an unassisted control. Separate automatic selection from explicit invocation.
 
-Используй чистые копии и отдельные контексты при наличии поручения. Не показывай исполнителю ключи, чужие результаты и будущие реплики. В диалоге выдавай следующий факт в ответ на соответствующий вопрос. При неизвестном факте скажи «не знаю». Сверяй реальную модель и усилие по метаданным, не подменяй недоступную конфигурацию. Учитывай все ходы, ошибки, повторы и прерванные попытки. Не подменяй неудачу лучшим повтором.
+## Run
 
-Проверь состояние файлов, расчёты, тесты и реальные действия. Успешное сообщение само по себе ничего не подтверждает. Для оценочных критериев перемешай и обезличь ответы, сохранив задачу и условия. Сначала определи пригодность каждого, затем предпочтение. Разреши ничью или общий провал. При споре перепроверь судью на известной ошибке и хорошем ответе. Не называй проверку независимой, если судья знает редакции.
+When authorized, isolate copies and contexts. Hide keys, other answers, and future turns. Disclose facts when asked. Say “I don’t know” for unknowns. Verify actual model and effort from metadata. Report unavailable settings. Keep every turn, error, interruption, and retry. Never substitute a better repeat.
 
-## Как считать
+Verify actions, files, calculations, and tests. For judgment calls shuffle and anonymize replies with task conditions intact. Grade acceptability before preference. Allow ties and joint failure. Check disputed reviewers against known good and bad answers. Disclose unblinding.
 
-Для каждого уникального вызова сложи вход без кэша, вход из кэша и выход. Если вход уже содержит кэш, второй раз его не прибавляй. Если рассуждения входят в выход, не дублируй их. Для накопительных счётчиков бери приращения. Учитывай весь путь до принятия, включая маршрутизацию, проверки, исправления и возврат. Раздели модели, участников и расходы самого опыта. Не складывай пересекающиеся сценарии. Пропуск в журнале обозначай неизвестным.
+## Account
 
-Покажи долю принятых работ и общие токены всех попыток на число принятых работ. Одна сдача и пять тестов её корректности — одна попытка. При нуле принятых укажи провал без деления. Кредиты по актуальному тарифу, время по часам, сумму длительностей и ручной труд покажи отдельно. Оценку размера промпта не выдавай за измерение обращений.
+Per unique call add uncached input, cached input, and output. Count cache and reasoning once. Use deltas for cumulative counters. Include routing, checks, and rework through acceptance. Separate models, participants, and evaluation overhead. Avoid overlapping totals. Mark missing data unknown.
 
-## Критический раунд
+Report acceptance rate and total tokens across attempts per accepted result at equal quality. One delivery with many checks counts once. Zero accepted means failure. Skip division. Separate current-rate credits, wall time, summed durations, and human effort. Prompt length alone cannot establish usage.
 
-На каждом существенном поражении восстанови условие, сбой и последствие. Ищи ответ, который формально проходит проверку и подводит владельца. Уточни проверку, исправь минимальную причину. Сравни обе версии заново на исходном случае, обратном и отложенном. Для нестабильных результатов повтори обе стороны в сопоставимых условиях или оставь вывод предварительным.
+## Challenge
 
-Дай одно решение — принять в указанной области, продолжить пробу, оставить исходник или отклонить. Приведи воспроизводимый пример, ограничения и условие пересмотра. Без измерений не обещай выигрыш.
+Trace major losses to conditions and consequences. Find false passes. Tighten checks, fix the smallest cause, and retest both versions on original, reversed, and held-out cases. Repeat unstable comparisons fairly or keep findings provisional.
+
+Choose scoped adoption, further trial, baseline, or rejection. Give a reproducible example, limits, and reversal condition. Quantify only measured gains.

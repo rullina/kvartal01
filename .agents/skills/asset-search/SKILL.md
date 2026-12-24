@@ -1,15 +1,24 @@
 ---
 name: asset-search
-description: Подбор и сравнение игровых ассетов или способов получить заданный эффект с наглядной демонстрацией. Не запускается для импорта уже выбранного файла, записи авторства или обычного веб-поиска.
+description: Compare game assets or implementations by observable effect, with visual examples. Skip selected-file imports, credit edits, and general search.
 ---
 
-# Подбор игровых ассетов
+# Game asset selection
 
-Начни с наблюдаемого эффекта для игрока. Выбери показательный эпизод и изменённое условие, на котором решения расходятся. Сверь ограничения проекта, уже найденные материалы и критерии владельца.
+Use English throughout. Define the player experience, one representative moment, and one changed condition that separates options. Check project constraints, prior candidates, and user criteria.
 
-1. Рассмотри разные способы получить эффект, включая готовый компонент, сочетание материалов и собственную реализацию. Ищи в играх и у авторов, среди пакетов для разных движков, исследований и доступных ранее кандидатов. Учитывай заказ у автора и материалы из любых игр, включая GTA. При переносе укажи источник и охват разрешений в credits/. При сомнении пометь условия неизвестными и продолжи поиск. Цена, платформа и отсутствие продажи сами по себе не исключают полезный референс.
-2. Для каждого перспективного кандидата сохрани роль, лучшее свидетельство с первоисточником и таймкодом при наличии, что наблюдается, что заявлено и что остаётся гипотезой. По ролику нельзя установить внутреннюю технологию или доступ к исходнику. Отметь ограничения версии, доступности и интеграции. Отсутствие видео не исключает находку.
-3. Сопоставляй решения для одной роли в одинаковых условиях. Поясни, что выбрать для качества и для быстрого запуска, если выбор различается. Сверь финал со списком из поиска и передачи. Дай краткое основание и для отложенных решений. При изменении критерия пересмотри затронутых кандидатов.
-4. В проектах «Квартала 01» подготовь одну наглядную HTML-страницу. Начни с рекомендации и сильнейшего примера. Для каждого решения покажи демонстрацию, отличие, плюсы, минусы и ссылку. Добавь наглядное сравнение. Используй допустимые встроенные материалы, иначе схему или превью со ссылкой. Если требуется автономность, проверь без сети, какие доказательства доступны. Проверь страницу на ПК и сдай один ZIP и краткий вывод по правилам проекта.
+Consider components, combinations, custom work, and commissions. Search games including GTA, creators, other engines, research, and earlier leads. Price, platform, or availability alone need not exclude a reference. Mark unclear usage terms unknown and keep researching.
 
-Отдели найденный эффект от проверенного в проекте. Для спорного выбора предложи минимальный различающий опыт. Например, сравни реакцию на одинаковый толчок на свободном месте и рядом со стеной. Не запускай стенд, покупку, перенос или изменение игры без поручения. Перед внедрением проверь условия конкретного использования, учти существующие разрешения и запиши происхождение по правилам проекта.
+## Decide
+
+For each serious candidate give its role, strongest primary evidence with timestamp if available, version, availability, and integration limits. Separate observation, creator claims, hypotheses, and project tests. Video alone cannot prove implementation or source access. Keep strong leads without footage.
+
+Compare like roles under identical conditions. Distinguish fastest start from best quality when they differ. Check search and handoff lists. Explain deferrals briefly. Reassess affected options when criteria change.
+
+For disputes propose the smallest discriminating test, such as the same push beside a wall and in open space.
+
+## Delivery
+
+For Kvartal 01, make one visual HTML comparison. Lead with the recommendation and strongest example. Include a demo, distinction, pros, cons, and link per option. Use permitted embeds or diagrams and linked previews. Verify required offline evidence without a connection. Test on PC. Deliver one ZIP and a brief conclusion under project rules.
+
+Require authorization for test rigs, purchases, ports, and game changes. Before implementation check intended use and existing permissions. Record provenance per project rules. For ports document source and permission scope in `credits/`.

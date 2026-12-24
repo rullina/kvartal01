@@ -1,4 +1,4 @@
 interface:
-  display_name: "Фундамент 1.5.1"
-  short_description: "Превратить свободный рассказ в решение или пробу"
-  default_prompt: "Включи $fundament для моей идеи. Помоги определиться со следующим шагом."
+  display_name: "Foundation"
+  short_description: "Turn an idea into a decision or test"
+  default_prompt: "Use $fundament to choose my next step."

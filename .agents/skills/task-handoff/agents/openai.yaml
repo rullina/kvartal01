@@ -1,4 +1,4 @@
 interface:
-  display_name: "Передача задачи"
-  short_description: "Передать одному чату остаток работы и границы полномочий"
-  default_prompt: "Используй $task-handoff и подготовь промпт продолжения для одного чата."
+  display_name: "Task Handoff"
+  short_description: "Resume work in one new chat"
+  default_prompt: "Use $task-handoff to prepare one continuation prompt."

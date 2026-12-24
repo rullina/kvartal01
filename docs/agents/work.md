@@ -1,71 +1,57 @@
-# Журнал, поручения и сдача
+# Coordination and delivery
 
-[Карта проекта](../../PROJECT.md) · [Общие правила](../../AGENTS.md)
+[Project map](../../PROJECT.md) · [Rules](../../AGENTS.md)
 
-## Внешние сообщения по проекту
+## Project messages
 
-[Владелец разрешил всем исполнителям](https://github.com/rullina/kvartal01/issues/203#issuecomment-7922142306) отправлять от его имени внешние сообщения по порученной работе в rullina/kvartal01. Это включает записи в Атласе, постановку и уточнение задач, комментарии к Issue и PR, сообщения о сдачах и обновление доски. Разрешение действует в пределах прав доступа и правил используемого сервиса. Условия передачи файлов и защиты личных данных сохраняются.
+[Owner authorization](https://github.com/rullina/kvartal01/issues/203#issuecomment-7922142306) covers messages on the owner’s behalf for assigned work in rullina/kvartal01 only. This includes Atlas entries, task creation and clarification, issue and PR comments, delivery notices, and board updates. Respect service rules, granted access, privacy, and delivery limits.
 
-## Атлас Live обязателен для каждого исполнителя
+## Atlas Live
 
-При получении задачи в [rullina/kvartal01](https://github.com/rullina/kvartal01) сам веди [журнал #203](https://github.com/rullina/kvartal01/issues/203). Делай это без просьбы подключиться к Атласу. Ссылку на задачу получай из промпта. Имя для текущего чата сообщает владелец [по общему правилу](../../AGENTS.md#имя-исполнителя-в-чате).
+Every worker independently maintains [journal #203](https://github.com/rullina/kvartal01/issues/203). Take the task URL from the prompt and the [exact worker name](../../AGENTS.md#chat-identity) from this chat.
 
-1. Прочитай задачу и [формат отметок](../../docs/map/UPDATE.md#отметки-агента). Поле `Имя исполнителя` обязательно в каждой записи. Используй имя, которое владелец указал в текущем чате.
-2. Прочитай журнал целиком, проверь занятость задачи и области. До начала работ оставь комментарий `АТЛАС issue-НОМЕР ВЗЯЛ`. Со следующей строки заполни поля `Имя исполнителя`, `Задача`, `Модель`, `Сейчас` и, если задан, `Узел`. Проверь, что твоя запись первая среди активных заявок на задачу. При конфликте остановись. Для поручения без Issue выбери код по правилам журнала.
-3. Сам добавляй новый комментарий при каждом изменении. На новом этапе пиши `ДЕЛАЮ` и конкретное действие. Перед паузой ради ответа владельца запиши `ЖДУ`. В поле `От вас` укажи, что сделать и куда сообщить результат. При внешнем препятствии запиши `БЛОКЕР` с причиной. Получив ответ или устранив препятствие, сразу верни `ДЕЛАЮ` с новым шагом.
-4. Привяжи открытый PR событием `PR` с номером. Перед завершением чата запиши `ГОТОВО` с результатом либо `СНЯЛ` при отмене. В `ГОТОВО` добавляй `От вас` только для конкретного оставшегося действия владельца. Сохраняй код задачи и имя. Никогда не отмечай `ПРИНЯТО` за владельца.
-5. Проверь в Атласе результат записи. После передачи сверь имя, статус, действующие потоки, PR и хендофф. Если остался прошлый исполнитель, открой «Журнал работ», проверь предупреждения и исправь заявку ВЗЯЛ. Номер идеи вроде I-13 указывай в названии задачи. Поле `Узел` предназначено для ID узла плана или М0–М4 в заявке Issue. Если нет доступа к записи, прямо сообщи владельцу, что Атлас не обновился. Личные ссылки, ключи и переписку не публикуй.
+1. Read the task and [Atlas protocol](../map/UPDATE.md). The English descriptions below identify actions. Use the protocol for exact marker, field, and message identifiers. Keep prose in English. Report incompatible requirements or missing write access explicitly. Never report an unrecorded update as posted.
+2. Process the full journal. Check task and area availability. Before work post a claim using the issue number or protocol code for work without an issue. Put worker name, task, model, current step, and assigned node if any on following lines. Confirm first active claim. Stop on conflict.
+3. Add a comment for each change. Keep code and worker name in every record. Log the specific action at each stage. Before waiting for the owner, state what to do and where to reply. Record external blockers with reasons. On reply or resolution immediately resume with the new step.
+4. Link the open PR by number. Before ending log completion with result or withdrawal if canceled. Include an owner action on completion only if one remains. Never record owner acceptance.
+5. Verify the Atlas entry. After handoff check worker, status, active streams, PR, and handoff. If the previous worker remains, review work log warnings and correct the claim. Put idea IDs like I-13 in the task title. Reserve the node field for plan IDs or M0–M4 on issue claims. Exclude personal links, keys, and correspondence.
 
-Для обмена между чатами используй короткие сообщения `АТЛАС/ЗАДАЧА`, `АТЛАС/ПЕРЕДАЧА` и `АТЛАС/СВОДКА`. По полученному коду открой материалы по ссылкам и выполни [порядок приёма](../../docs/map/UPDATE.md#короткие-сообщения-между-чатами). Если владельцу нужно что-то сделать, сформулируй действие обычным языком.
+Use the protocol’s short task, handoff, and summary messages between chats. Open linked material by code and follow intake instructions. State owner actions plainly. Log only actual work, including authorized subagent work. Omit model selection methods. A draft alone changes no status.
 
-Для обычной работы и субагентов веди только отметки фактической задачи. Не указывай способ выбора модели в журнале. Подготовленный для владельца текст сам по себе не меняет статус работы.
+## Delivery
 
-## Передача файлов владельцу
+Bundle each delivery in one ZIP, even a single file. Include reports, measurements, and patches. Upload to GitHub Releases in `rullina/assets`, verify download, and share one link with its SHA-256. For teams record both in the agreed journal, issue, or release notes accessible to the lead. If upload is unavailable, attach the ZIP in chat with hash and reason for manual transfer.
 
-Все файлы одной сдачи передавай владельцу или ведущему одним ZIP, даже если файл всего один. Отчёты, замеры, патчи и другие материалы положи внутрь. Сначала загрузи ZIP в GitHub Releases в `rullina/assets` и проверь скачивание. Дай одну ссылку на архив, SHA-256 укажи рядом текстом. При работе в команде оставь ссылку и SHA-256 в журнале, Issue или согласованном описании релиза, доступном ведущему. Если публикация недоступна, сразу приложи один ZIP в текущем чате, укажи SHA-256 и причину. В этом случае владелец передаст архив вручную.
+## Tools
 
-## MCP и инструменты
+Use appropriate integrations. If a new MCP server would help, name it, explain the step and benefit, and suggest connection. Stay within granted access. Consider unused integrations too, such as Blender MCP for geometry and scene checks.
 
-Используй любые подходящие MCP-серверы и интеграции, если они помогут получить лучший результат. Рассматривай в том числе серверы, которые ещё не подключались и никогда не использовались в проекте.
+## Assignments
 
-Если новый MCP лучше всего подходит для задачи, предложи владельцу его подключить. Назови сервер, укажи, для какого шага он нужен, и объясни, почему он даст лучший результат. После подключения используй его в пределах выданных разрешений.
+When asked to create a GitHub issue include goal, edit boundaries, inputs, acceptance criteria, checks, [rules](../../AGENTS.md), and node ID if known. Return the issue link. The owner names the recipient in their chat. Use [package delivery](../map/UPDATE.md) for actual files. A continuation prompt alone requires no ZIP.
 
-Например, для 3D-моделирования, правки геометрии и проверки сцены предложи MCP для Blender, если работа в Blender даст лучший результат.
+Specify recommended model and effort in every assignment and handoff, including the continuation prompt. Reassess by remaining work, including older handoffs without recommendations.
 
-## Задачи в GitHub
+- Sol Medium — clear local task and check.
+- Sol High — substantial execution, clear plan, several checks.
+- Astra High — hard design choices or coordinated changes across repositories.
+- Other families — comparable capability and supported effort or review depth.
 
-- Если владелец поручил оформить задачу в GitHub Issue, укажи цель, границы правок, данные, критерии готовности, проверки и ссылку на [AGENTS.md](../../AGENTS.md). Добавь ID узла при наличии. Верни ссылку владельцу. Имя он сообщает исполнителю в его чате.
-- Для реальной сдачи файлов по задаче действуют [правила передачи пакета](../../docs/map/UPDATE.md#сдача-результата-исполнителем). При подготовке текста для другого чата архив не требуется.
-- **В каждом задании и хендоффе явно указывай рекомендуемую модель и уровень усилий.** Если объём оставшейся работы изменился, пересмотри пару перед передачей. Для старого хендоффа без рекомендации подбери пару по оставшейся работе и запиши её при передаче.
-- **Sol · Medium** — обычная локальная задача с ясным результатом и проверкой. **Sol · High** — трудоёмкое исполнение с понятным планом и несколькими проверками. **Astra · High** — сложный выбор подхода или согласованные изменения в нескольких репозиториях. Для других семейств выбирай доступную модель сопоставимого уровня и указывай поддерживаемое усилие или глубину проверки.
+## Unity board
 
-## Доска переноса на Unity
+After each migration stage update or add your entry in `kvartal-board-state` in [unity-board.html](../unity-board.html). Set `status`, `done`, `verified` including gaps, `next` or blocker, `updated` date, and `result` link if available. Change others’ entries only to synchronize verified facts. If read-only or another worker owns the board, deliver `BOARD-UPDATE.md` with results for the coordinator to verify and apply.
 
-- После работы над любым этапом переноса обнови свою запись в блоке `kvartal-board-state` файла [`docs/unity-board.html`](../../docs/unity-board.html). Кратко укажи статус (`status`), что сделано (`done`), что реально проверено или пока не проверено (`verified`), следующий шаг или блокер (`next`), дату (`updated`) и ссылку на результат, если она есть (`result`). Если задачи ещё нет на доске, добавь запись. Чужие записи меняй только для синхронизации подтверждённого состояния.
-- Если общую доску ведёт другой исполнитель или у тебя есть только доступ на чтение, передай эти сведения в отдельном `BOARD-UPDATE.md` вместе с результатами. Координатор переносит их на доску после сверки.
+## Map
 
-## Карта проекта
-
-- Интерактивная карта «Путь в Unity» лежит в [`docs/map/`](../../docs/map/kvartal01-map.html). По просьбе «обнови карту проекта» следуй [`docs/map/UPDATE.md`](../../docs/map/UPDATE.md): правишь `docs/map/data.py`, запускаешь `python3 docs/map/build.py`, снимаешь PNG, коммитишь.
-- Каталог идей, хотелок, ограничений и референсов («Замысел») лежит в [`docs/map/ideas.json`](../../docs/map/ideas.json); после правки запусти `python3 docs/map/build.py` и `python3 docs/map/build.py --check`. Сборка обновляет карту, отдельный каталог и Markdown.
+For [map](../map/kvartal01-map.html) updates follow [UPDATE.md](../map/UPDATE.md). Edit `docs/map/data.py`, run `python3 docs/map/build.py`, capture PNG, and commit. For ideas, wishes, limits, and references edit [ideas.json](../map/ideas.json), run the same build then `python3 docs/map/build.py --check`. This refreshes map, catalog, and Markdown.
 
 ## Git
 
-Для переноса идей нового курса отдельно проверь [условия Unity](../unity/MASTER-PROMPT.md). Не сливай автоматически PR нового курса или чужие PR.
+Follow [branch and merge rules](../../AGENTS.md#git). With write access create, commit, push to your branch, and open a PR into main. Prefer small, frequent PRs. Standing owner authorization applies across chats and branch updates. Squash your PR after CI passes on the latest commit and GitHub confirms no conflicts. Recheck each new SHA. Never auto-merge others’ PRs or [new Unity direction PRs](../unity/MASTER-PROMPT.md).
 
-- Напрямую в `main` не пушить. Ветка `<направление>/<коротко>` (например `school/door-physics`), затем PR в `main`.
-- Любой ИИ-ассистент с доступом на запись может самостоятельно создавать рабочие ветки, коммитить и пушить в них изменения и открывать PR.
-- **Постоянное согласие на слияние.** Владелец заранее одобрил слияние всех текущих и будущих PR в `rullina/kvartal01`. Не спрашивай разрешения на слияние повторно, в том числе для нового PR, после обновления ветки или в новом чате.
-- Если у тебя есть право записи, выполняй squash-слияние PR по своей задаче в `main`, как только CI успешно завершится для последнего коммита PR и GitHub подтвердит отсутствие конфликтов. Если коммит изменился, проверь CI для новой версии.
-- Один PR — одно направление. Мелкие и частые PR лучше больших.
-- Не переписывай историю общих веток и не форс-пушь в чужие ветки.
-- Кэши движков, `builds/`, exe, zip и pck оставляй вне Git. Храни сборки локально или в закрытой среде.
-- Не коммить большие файлы без нужды: каждый файл навсегда остаётся в истории. Максимум 50 МБ на файл (GitHub режет на 100 МБ). Сырьё для ассетов (исходные FBX из платных паков, видео, записи) хранится вне Git.
-- Сохраняй файлы `.meta` вместе с соответствующими ресурсами Unity.
-- Сообщения коммитов: коротко, по-русски, в начале направление: `school: двери выбиваются очередью`.
+- Use `area/task`, e.g. `school/door-physics`. Prefix short English commits with the area. Never push directly to main, rewrite shared history, or force-push another worker’s branch.
+- Keep Unity `.meta` with resources. Avoid unnecessary large files. Maximum 50 MB each. Keep engine caches, `builds/`, executables, ZIP, PCK, raw paid FBX, videos, and recordings outside Git.
 
-## Сборка Windows из CI
+## Windows builds
 
-Для Unity используй `unity.yml` и данные из сводки GameCI. Команды для локальной сборки и приёмки описаны в инструкции общей демки. [Unity CI](../../docs/unity/ci.md) · [Двор и Нива](../../docs/unity/courtyard-niva-demo.md)
-
-Игровые ZIP и предварительные релизы разрешены только в закрытой среде.
+Use `unity.yml` and the GameCI summary. See [CI](../unity/ci.md) and [local build and acceptance](../unity/courtyard-niva-demo.md). Keep game builds, ZIPs, and prereleases local or in controlled storage.
