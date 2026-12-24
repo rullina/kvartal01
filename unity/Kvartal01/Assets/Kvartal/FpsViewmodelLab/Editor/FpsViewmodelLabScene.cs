@@ -227,7 +227,8 @@ namespace Kvartal.FpsViewmodelLab
                 Pistol = Load<GameObject>(Pro + "/Animations/M1911/Weapon/M1911.FBX");
                 Carbine = Load<GameObject>(Pro + "/Animations/AK/Weapon/AK-200.FBX");
                 KnifeRig = Load<GameObject>(KnifeHands + "idle.fbx");
-                KnifeModel = Load<GameObject>(Knife + "/Weapon/Mesh/SKM_Knife.fbx");
+                // The animated export contains the same blade and the control hierarchy the clips key.
+                KnifeModel = Load<GameObject>(KnifeClips + "idle.fbx");
 
                 CheckMaterials(Hands, "M_Cloth", "M_Glove", "M_Arm");
                 CheckMaterials(Pistol, "chromed", "finish", "wood");

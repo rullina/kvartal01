@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 using UnityEngine.TestTools;
 
 namespace Kvartal.FpsViewmodelLab
@@ -35,6 +35,7 @@ namespace Kvartal.FpsViewmodelLab
             var pistol = GameObject.Find("M1911");
             Assert.That(lab.SelectedIndex, Is.Zero);
             Assert.That(pistol, Is.Not.Null);
+            SaveFrame(camera, "01-m1911");
             Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Primary), Is.True);
             yield return WaitForIdle(lab);
             foreach (var reload in new[] { FpsViewmodelLab.Action.Secondary, FpsViewmodelLab.Action.EmptyReload })
@@ -47,6 +48,7 @@ namespace Kvartal.FpsViewmodelLab
             var carbine = GameObject.Find("AKX200");
             Assert.That(carbine, Is.Not.Null);
             Assert.That(pistol.activeSelf, Is.False);
+            SaveFrame(camera, "02-akx200");
             foreach (var reload in new[] { FpsViewmodelLab.Action.Secondary, FpsViewmodelLab.Action.EmptyReload })
             {
                 Assert.That(lab.TryPlay(reload), Is.True);
@@ -62,6 +64,14 @@ namespace Kvartal.FpsViewmodelLab
             Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Primary), Is.True);
             yield return WaitForIdle(lab);
             Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Secondary), Is.True);
+            yield return new WaitForSecondsRealtime(2f);
+            Assert.That(lab.IsPlaying, Is.True);
+            var socket = lab.transform.Find("Knife Source Rig").GetComponentsInChildren<Transform>()
+                .Single(t => t.name == "weapon_r");
+            var mount = knife.transform.parent;
+            Assert.That(Vector3.Distance(socket.position, mount.position), Is.LessThan(0.0001f));
+            Assert.That(Quaternion.Angle(socket.rotation, mount.rotation), Is.LessThan(0.1f));
+            SaveFrame(camera, "03-knife-inspect");
             yield return WaitForIdle(lab);
             Assert.That(lab.TryPlay(FpsViewmodelLab.Action.EmptyReload), Is.False);
             Assert.That(renderers.All(renderer => renderer.enabled && renderer.gameObject.activeInHierarchy), Is.True);
@@ -78,7 +88,40 @@ namespace Kvartal.FpsViewmodelLab
             var deadline = Time.realtimeSinceStartup + 20f;
             while (lab.IsPlaying && Time.realtimeSinceStartup < deadline)
                 yield return null;
-            Assert.That(lab.IsPlaying, Is.False, SceneManager.GetActiveScene().name);
+            Assert.That(lab.IsPlaying, Is.False, "The action should return to idle.");
+        }
+
+        private static void SaveFrame(Camera camera, string name)
+        {
+            var arguments = System.Environment.GetCommandLineArgs();
+            var index = System.Array.IndexOf(arguments, "-kvFpsCapture");
+            if (index < 0) return;
+            Assert.That(index + 1, Is.LessThan(arguments.Length), "Pass a folder after -kvFpsCapture.");
+            Assert.That(SystemInfo.graphicsDeviceType, Is.Not.EqualTo(GraphicsDeviceType.Null));
+
+            const int width = 1280;
+            const int height = 720;
+            var directory = arguments[index + 1];
+            Directory.CreateDirectory(directory);
+            var target = RenderTexture.GetTemporary(width, height, 24);
+            var previousTarget = camera.targetTexture;
+            var previousActive = RenderTexture.active;
+            var pixels = new Texture2D(width, height, TextureFormat.RGB24, false);
+            try
+            {
+                camera.targetTexture = target;
+                camera.Render();
+                RenderTexture.active = target;
+                pixels.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                File.WriteAllBytes(Path.Combine(directory, name + ".png"), pixels.EncodeToPNG());
+            }
+            finally
+            {
+                camera.targetTexture = previousTarget;
+                RenderTexture.active = previousActive;
+                RenderTexture.ReleaseTemporary(target);
+                Object.Destroy(pixels);
+            }
         }
 
         private static void RequireLocalAssets()

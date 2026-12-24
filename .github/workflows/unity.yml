@@ -184,13 +184,17 @@ jobs:
 
       - name: Подготовить локальные ассеты FPS-стенда
         if: steps.lic.outputs.run == 'true' && inputs.fps_viewmodel_lab && matrix.path == 'unity/Kvartal01'
+        env:
+          GH_TOKEN: ${{ secrets.FPS_LAB_ASSETS_READ_TOKEN }}
         run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Для этого ручного прогона нужен FPS_LAB_ASSETS_READ_TOKEN с доступом на чтение релиза rullina/assets."
+            exit 1
+          fi
           packages="$RUNNER_TEMP/fps-viewmodel-packages"
           mkdir -p "$packages"
-          source="https://github.com/rullina/assets/releases/download/fps-animation-pro-1.3.0"
-          for file in FPS.Animation.Pro.1.3.0.zip knife_fps_animations.unitypackage; do
-            curl --fail --silent --show-error --location --retry 2 "$source/$file" --output "$packages/$file"
-          done
+          gh release download fps-animation-pro-1.3.0 --repo rullina/assets \
+            --pattern FPS.Animation.Pro.1.3.0.zip --pattern knife_fps_animations.unitypackage --dir "$packages"
           python3 tools/fps-viewmodel-lab/stage.py "$packages"
 
       - name: Импорт и EditMode через GameCI

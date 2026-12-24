@@ -12,7 +12,7 @@ python tools/fps-viewmodel-lab/stage.py <каталог-с-пакетами>
 
 Скрипт сверяет SHA-256 исходников, извлекает нужные модели, клипы, текстуры, материалы и звуки KINEMATION с оригинальными GUID. Unity создаёт сцену и материал ножа внутри локального `Assets/FpsViewmodelLabLocal/`. Этот каталог исключён из Git. Если в проекте уже есть полные пакеты с теми же GUID, используйте чистую рабочую копию.
 
-В Unity выберите **Квартал 01 → FPS-стенд → Проверить импорт**, затем **Собрать и открыть сцену**. Стенд запускается кнопкой Play. Автоматическую проверку можно запустить из EditMode в Test Runner, выбрав `Kvartal.FpsViewmodelLab.EditMode`. Ручной режим `fps_viewmodel_lab=true` в Unity CI загружает разрешённые исходники и прогоняет эту же проверку в GameCI.
+В Unity выберите **Квартал 01 → FPS-стенд → Проверить импорт**, затем **Собрать и открыть сцену**. Стенд запускается кнопкой Play. Автоматическую проверку можно запустить из EditMode в Test Runner, выбрав `Kvartal.FpsViewmodelLab.EditMode`. Ручной режим `fps_viewmodel_lab=true` в Unity CI выполняет ту же проверку в GameCI. Для загрузки исходников в этом режиме используется секрет репозитория `FPS_LAB_ASSETS_READ_TOKEN` с разрешением Contents: read на `rullina/assets`.
 
 | Управление | Оружие | Нож |
 |---|---|---|
@@ -29,3 +29,11 @@ python tools/fps-viewmodel-lab/stage.py <каталог-с-пакетами>
 4. Оцените читаемость визуальной отдачи и звук каждого выстрела. Для лаборатории звук M1911 взят из ссылки на штатный клип KINEMATION, который лежит в папке X18. В ножевых клипах звук отключён.
 
 Источники и условия использования указаны в [credits/fps-viewmodel-lab.md](../../credits/fps-viewmodel-lab.md). [Первоначальный хэндофф](fps-viewmodel-handoff.md).
+
+Для трёх автоматических кадров запустите EditMode с графикой и передайте `-kvFpsCapture <папка>`. Например, в редакторе из командной строки используйте аргументы ниже и укажите абсолютные пути. Папка с кадрами должна оставаться вне Git.
+
+```sh
+Unity -batchmode -projectPath <путь-к-unity/Kvartal01> -runTests -testPlatform EditMode \
+  -assemblyNames Kvartal.FpsViewmodelLab.EditMode -testResults <путь-к-xml> \
+  -kvFpsCapture <папка-для-кадров>
+```

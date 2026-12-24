@@ -42,7 +42,6 @@ PRO_FILES.update({
     "SFX/AK/S_AKX200_Reload_Empty_Full.WAV",
 })
 KNIFE_FILES = {
-    "Weapon/Mesh/SKM_Knife.fbx",
     "Weapon/Textures/2k/T_ViperFANG_2k_BaseColor.png",
     "Weapon/Textures/2k/T_ViperFANG_2k_Normal.png",
     "Weapon/Textures/2k/T_ViperFANG_2k_OcclusionRoughnessMetallic.png",
