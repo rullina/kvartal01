@@ -190,8 +190,10 @@ namespace Kvartal.FpsViewmodelLab
 
             var clip = clips[0];
             var bindings = AnimationUtility.GetCurveBindings(clip).Where(b => b.type == typeof(Transform)).ToArray();
+            // Pro reloads also key the demo's auxiliary camera bone. The lab has its own camera.
+            var auxiliaryCameraPath = AssetDatabase.GetAssetPath(model) == Arms ? "root/camera_bone" : null;
             var missing = bindings.Select(b => b.path).Distinct()
-                .Where(p => p.Length != 0 && !model.transform.Find(p)).ToArray();
+                .Where(p => p.Length != 0 && p != auxiliaryCameraPath && !model.transform.Find(p)).ToArray();
             if (bindings.Length == 0 || missing.Length != 0)
                 throw new InvalidDataException($"{clip.name} → {model.name}: несовместимые пути анимации {string.Join(", ", missing)}.");
             return clip;
