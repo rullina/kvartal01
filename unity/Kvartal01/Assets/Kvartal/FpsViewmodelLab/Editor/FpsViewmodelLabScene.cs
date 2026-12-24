@@ -2,6 +2,8 @@ using System;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -32,6 +34,34 @@ namespace Kvartal.FpsViewmodelLab
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new IOException($"Не удалось сохранить {ScenePath}.");
             Debug.Log($"FPS-стенд готов к Play Mode: {ScenePath}");
+        }
+
+        public static void BuildWin64()
+        {
+            const string output = "Build/FpsViewmodelLab/Win64/Kvartal01FpsLab.exe";
+            var arguments = Environment.GetCommandLineArgs();
+            var revisionIndex = Array.IndexOf(arguments, "-kvFpsLabSource");
+            var revision = revisionIndex >= 0 && revisionIndex + 1 < arguments.Length
+                ? arguments[revisionIndex + 1]
+                : "local";
+
+            Create();
+            var directory = Path.GetDirectoryName(output);
+            Directory.CreateDirectory(directory);
+            var summary = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = output,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.StrictMode
+            }).summary;
+            if (summary.result != BuildResult.Succeeded)
+                throw new BuildFailedException($"FPS-стенд Win64: {summary.result}, ошибок {summary.totalErrors}.");
+
+            var credits = Path.GetFullPath(Path.Combine(Application.dataPath, "../../..", "credits/fps-viewmodel-lab.md"));
+            File.Copy(credits, Path.Combine(directory, "credits.md"), true);
+            File.WriteAllText(Path.Combine(directory, "build.txt"),
+                $"Win64 Succeeded — {ScenePath} sha={revision} Unity={Application.unityVersion}\n");
         }
 
         [MenuItem("Квартал 01/FPS-стенд/Проверить импорт")]

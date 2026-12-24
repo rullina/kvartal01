@@ -37,3 +37,14 @@ Unity -batchmode -projectPath <путь-к-unity/Kvartal01> -runTests -testPlatf
   -assemblyNames Kvartal.FpsViewmodelLab.EditMode -testResults <путь-к-xml> \
   -kvFpsCapture <папка-для-кадров>
 ```
+
+## Сборка Win64
+
+Подготовьте оба пакета и выполните в Unity 6000.3.30f1 с модулем Windows Build Support (Mono).
+
+```sh
+Unity -batchmode -quit -projectPath <путь-к-unity/Kvartal01> -buildTarget Win64 \
+  -executeMethod Kvartal.FpsViewmodelLab.FpsViewmodelLabScene.BuildWin64
+```
+
+Плеер `Kvartal01FpsLab.exe` появится в `Build/FpsViewmodelLab/Win64/` внутри проекта. Переносите всю папку Win64 вместе с EXE. Плеер сразу открывает сцену стенда.

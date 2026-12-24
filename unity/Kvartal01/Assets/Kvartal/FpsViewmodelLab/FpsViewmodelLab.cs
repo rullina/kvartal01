@@ -97,6 +97,18 @@ namespace Kvartal.FpsViewmodelLab
             SelectItem(0);
         }
 
+        private void Start()
+        {
+            if (Application.isEditor || Array.IndexOf(Environment.GetCommandLineArgs(), "-kvFpsLabSmoke") < 0)
+                return;
+
+            var passed = selected == 0 && Camera.allCamerasCount == 1 &&
+                SelectItem(1) && SelectItem(2) && SelectItem(0);
+            if (passed) Debug.Log("KV-FPS-LAB Win64 PASS: M1911 -> AKX200 -> Knife -> M1911");
+            else Debug.LogError("KV-FPS-LAB Win64: failed to open or switch the isolated preview.");
+            Application.Quit(passed ? 0 : 1);
+        }
+
         private void Update()
         {
             var keyboard = Keyboard.current;
