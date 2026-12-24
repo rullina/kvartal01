@@ -17,3 +17,7 @@ Thumbs.db
 .env
 *.local
 override.cfg
+
+# Local licensed inputs and generated FPS comparison scene.
+/unity/Kvartal01/Assets/FpsViewmodelLabLocal/
+/unity/Kvartal01/Assets/FpsViewmodelLabLocal.meta

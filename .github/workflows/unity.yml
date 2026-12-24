@@ -36,6 +36,10 @@ on:
         description: "Только PlayMode I-21 в основном проекте"
         type: boolean
         default: false
+      fps_viewmodel_lab:
+        description: "Проверить локальный FPS-стенд, включая переключение и перезарядки"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ inputs.civilian_playmode && 'unity-civilian-playmode:' || inputs.gameci && inputs.m4 && 'unity-m4-' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
@@ -100,13 +104,18 @@ jobs:
         env:
           MAIN_ONLY: ${{ inputs.gameci }}
           CIVILIAN: ${{ inputs.civilian_playmode }}
+          FPS_LAB: ${{ inputs.fps_viewmodel_lab }}
         run: |
           args=()
           if [ -f changed.txt ]; then args+=(--changed-file changed.txt); fi
+          if [ "$FPS_LAB" = true ] && { [ "$MAIN_ONLY" = true ] || [ "$CIVILIAN" = true ]; }; then
+            echo "::error::fps_viewmodel_lab запускается отдельно от gameci и civilian_playmode."
+            exit 1
+          fi
           if [ "$MAIN_ONLY" = true ]; then
             if [ "${{ inputs.build }}" != true ]; then echo "::error::gameci=true требует build=true"; exit 1; fi
             args+=(--main-only)
-          elif [ "$CIVILIAN" = true ]; then
+          elif [ "$CIVILIAN" = true ] || [ "$FPS_LAB" = true ]; then
             args+=(--main-only)
           fi
           python3 "$CI_DIR/check_repo.py" plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
@@ -173,6 +182,17 @@ jobs:
           sparse-checkout: tools/unity-ci
           persist-credentials: false
 
+      - name: Подготовить локальные ассеты FPS-стенда
+        if: steps.lic.outputs.run == 'true' && inputs.fps_viewmodel_lab && matrix.path == 'unity/Kvartal01'
+        run: |
+          packages="$RUNNER_TEMP/fps-viewmodel-packages"
+          mkdir -p "$packages"
+          source="https://github.com/rullina/assets/releases/download/fps-animation-pro-1.3.0"
+          for file in FPS.Animation.Pro.1.3.0.zip knife_fps_animations.unitypackage; do
+            curl --fail --silent --show-error --location --retry 2 "$source/$file" --output "$packages/$file"
+          done
+          python3 tools/fps-viewmodel-lab/stage.py "$packages"
+
       - name: Импорт и EditMode через GameCI
         if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci && !inputs.civilian_playmode
         id: tests
@@ -183,6 +203,7 @@ jobs:
           projectPath: ${{ matrix.path }}
           customImage: ${{ env.IMAGE }}
           testMode: EditMode
+          customParameters: ${{ inputs.fps_viewmodel_lab && '-assemblyNames Kvartal.FpsViewmodelLab.EditMode' || '' }}
           githubToken: ''
           artifactsPath: test-results
 
@@ -224,7 +245,7 @@ jobs:
         if: steps.lic.outputs.run == 'true' && !inputs.civilian_playmode
         id: prepare
         env:
-          BUILD: ${{ matrix.build && (github.event_name != 'workflow_dispatch' || inputs.build) }}
+          BUILD: ${{ matrix.build && !inputs.fps_viewmodel_lab && (github.event_name != 'workflow_dispatch' || inputs.build) }}
           TESTS: ${{ matrix.tests }}
           REACTION: ${{ needs.plan.outputs.reaction }}
           OFFICER: ${{ needs.plan.outputs.officer }}
@@ -529,7 +550,7 @@ jobs:
   release:
     name: Pre-release Win64
     needs: [plan, unity]
-    if: github.event.repository.private == true && !inputs.civilian_playmode && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
+    if: github.event.repository.private == true && !inputs.civilian_playmode && !inputs.fps_viewmodel_lab && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
     runs-on: ubuntu-24.04
     permissions:
       actions: read

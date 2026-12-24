@@ -5,14 +5,18 @@ using UnityEngine.InputSystem;
 
 namespace Kvartal.FpsViewmodelLab
 {
+    [DisallowMultipleComponent]
     public sealed class FpsViewmodelLab : MonoBehaviour
     {
+        public enum Action { Primary, Secondary, EmptyReload }
+
         [Serializable]
         public sealed class Motion
         {
             public AnimationClip hands;
             public AnimationClip weapon;
             public AudioClip sound;
+            public float cameraKick;
 
             public float Duration => Mathf.Max(hands ? hands.length : 0f, weapon ? weapon.length : 0f);
         }
@@ -25,51 +29,72 @@ namespace Kvartal.FpsViewmodelLab
             public Motion idle;
             public Motion primary;
             public Motion secondary;
+            public Motion emptyReload;
             public bool usesKnifeRig;
         }
 
         [SerializeField] private GameObject hands;
         [SerializeField] private GameObject knifeRig;
         [SerializeField] private Transform knifeSocket;
+        [SerializeField] private Transform knifeMount;
+        [SerializeField] private Camera previewCamera;
         [SerializeField] private AudioSource playback;
         [SerializeField] private Item[] items;
 
+        private BonePose[] handsRest;
+        private BonePose[] knifeRest;
+        private BonePose[][] weaponRest;
         private Binding[] bindings;
-        private int selected;
+        private Quaternion cameraRest;
+        private int selected = -1;
         private Motion motion;
-        private float startedAt;
+        private double startedAt;
+
+        public int SelectedIndex => selected;
+        public bool IsPlaying => motion != null;
 
         public void Configure(GameObject sharedHands, GameObject sourceRig, Transform socket,
-            AudioSource audioSource, Item[] choices)
+            Transform mount, Camera camera, AudioSource audioSource, Item[] choices)
         {
             hands = sharedHands;
             knifeRig = sourceRig;
             knifeSocket = socket;
+            knifeMount = mount;
+            previewCamera = camera;
             playback = audioSource;
             items = choices;
         }
 
         private void Awake()
         {
-            var sourceByName = new Dictionary<string, Transform>(StringComparer.Ordinal);
-            foreach (var joint in knifeRig.GetComponentsInChildren<Transform>(true))
-                sourceByName.TryAdd(joint.name, joint);
-
-            var matching = new List<Binding>();
-            foreach (var joint in hands.GetComponentsInChildren<Transform>(true))
+            if (!hands || !knifeRig || !knifeSocket || !knifeMount || !previewCamera || !playback ||
+                items == null || items.Length != 3)
             {
-                if (joint != hands.transform && sourceByName.TryGetValue(joint.name, out var source))
-                    matching.Add(new Binding(source, joint));
-            }
-
-            bindings = matching.ToArray();
-            if (bindings.Length == 0)
-            {
-                Debug.LogError("The FPS preview could not match the two hand rigs.", this);
+                Debug.LogError("The FPS viewmodel lab is missing scene references. Recreate it from the editor menu.", this);
                 enabled = false;
                 return;
             }
-            Select(0);
+
+            var sourceByName = new Dictionary<string, Transform>(StringComparer.Ordinal);
+            foreach (var source in knifeRig.GetComponentsInChildren<Transform>(true))
+                sourceByName.TryAdd(source.name, source);
+
+            var matching = new List<Binding>();
+            foreach (var target in hands.GetComponentsInChildren<Transform>(true))
+            {
+                if (target != hands.transform && sourceByName.TryGetValue(target.name, out var source))
+                    matching.Add(new Binding(source, target));
+            }
+            bindings = matching.ToArray();
+
+            handsRest = Capture(hands);
+            knifeRest = Capture(knifeRig);
+            weaponRest = new BonePose[items.Length][];
+            for (var i = 0; i < items.Length; i++)
+                weaponRest[i] = Capture(items[i].weapon);
+
+            cameraRest = previewCamera.transform.localRotation;
+            SelectItem(0);
         }
 
         private void Update()
@@ -77,67 +102,111 @@ namespace Kvartal.FpsViewmodelLab
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.digit1Key.wasPressedThisFrame) Select(0);
-                if (keyboard.digit2Key.wasPressedThisFrame) Select(1);
-                if (keyboard.digit3Key.wasPressedThisFrame) Select(2);
-                if (keyboard.rKey.wasPressedThisFrame) Play(items[selected].secondary);
+                if (keyboard.digit1Key.wasPressedThisFrame) SelectItem(0);
+                if (keyboard.digit2Key.wasPressedThisFrame) SelectItem(1);
+                if (keyboard.digit3Key.wasPressedThisFrame) SelectItem(2);
+                if (keyboard.rKey.wasPressedThisFrame) TryPlay(Action.Secondary);
+                if (keyboard.tKey.wasPressedThisFrame) TryPlay(Action.EmptyReload);
             }
 
-            if (Mouse.current?.leftButton.wasPressedThisFrame == true && motion == null)
-                Play(items[selected].primary);
+            if (Mouse.current?.leftButton.wasPressedThisFrame == true)
+                TryPlay(Action.Primary);
         }
 
         private void LateUpdate()
         {
-            var item = items[selected];
-            var time = Time.unscaledTime - startedAt;
+            var now = Time.unscaledTimeAsDouble;
+            var time = (float)(now - startedAt);
             if (motion != null && time >= motion.Duration)
             {
                 motion = null;
-                startedAt = Time.unscaledTime;
+                startedAt = now;
                 time = 0f;
             }
-
-            var clip = motion ?? item.idle;
-            var sampleTime = motion == null && clip.Duration > 0f ? Mathf.Repeat(time, clip.Duration) : time;
-            var source = item.usesKnifeRig ? knifeRig : hands;
-            if (motion != null)
-            {
-                Sample(item.idle.hands, source, 0f);
-                Sample(item.idle.weapon, item.weapon, 0f);
-            }
-
-            Sample(clip.hands, source, sampleTime);
-            Sample(clip.weapon, item.weapon, sampleTime);
-
-            if (!item.usesKnifeRig) return;
-            foreach (var binding in bindings) binding.Copy();
-            item.weapon.transform.SetPositionAndRotation(knifeSocket.position, knifeSocket.rotation);
+            ApplyPose(time);
         }
 
-        private void Select(int index)
+        public bool SelectItem(int index)
         {
-            if (index == selected && items[index].weapon.activeSelf) return;
+            if (bindings == null || index < 0 || index >= items.Length || index == selected)
+                return false;
+
             playback.Stop();
-            foreach (var binding in bindings) binding.Reset();
             selected = index;
+            motion = null;
+            startedAt = Time.unscaledTimeAsDouble;
             for (var i = 0; i < items.Length; i++)
                 items[i].weapon.SetActive(i == selected);
-            motion = null;
-            startedAt = Time.unscaledTime;
+            ApplyPose(0f);
+            return true;
         }
 
-        private void Play(Motion next)
+        public bool TryPlay(Action action)
         {
-            if (next == null || next.Duration <= 0f) return;
+            if (selected < 0 || motion != null) return false;
+
+            var item = items[selected];
+            var next = action switch
+            {
+                Action.Primary => item.primary,
+                Action.Secondary => item.secondary,
+                Action.EmptyReload => item.emptyReload,
+                _ => null
+            };
+            if (next == null || next.Duration <= 0f) return false;
+
             motion = next;
-            startedAt = Time.unscaledTime;
+            startedAt = Time.unscaledTimeAsDouble;
             playback.Stop();
             if (next.sound)
             {
                 playback.clip = next.sound;
                 playback.Play();
             }
+            ApplyPose(0f);
+            return true;
+        }
+
+        private void ApplyPose(float time)
+        {
+            var item = items[selected];
+            Restore(handsRest);
+            Restore(weaponRest[selected]);
+
+            var source = hands;
+            if (item.usesKnifeRig)
+            {
+                Restore(knifeRest);
+                source = knifeRig;
+            }
+
+            if (motion == null)
+            {
+                SampleLoop(item.idle.hands, source, time);
+                SampleLoop(item.idle.weapon, item.weapon, time);
+            }
+            else
+            {
+                // Some action clips only key moving parts. Fill the other channels from idle.
+                Sample(item.idle.hands, source, 0f);
+                Sample(item.idle.weapon, item.weapon, 0f);
+                Sample(motion.hands, source, time);
+                Sample(motion.weapon, item.weapon, time);
+            }
+
+            if (item.usesKnifeRig)
+            {
+                foreach (var binding in bindings) binding.Copy();
+                knifeMount.SetPositionAndRotation(knifeSocket.position, knifeSocket.rotation);
+            }
+
+            var kick = motion == null ? 0f : motion.cameraKick * Mathf.Exp(-20f * time);
+            previewCamera.transform.localRotation = cameraRest * Quaternion.Euler(-kick, 0f, 0f);
+        }
+
+        private static void SampleLoop(AnimationClip clip, GameObject target, float time)
+        {
+            if (clip) clip.SampleAnimation(target, Mathf.Repeat(time, clip.length));
         }
 
         private static void Sample(AnimationClip clip, GameObject target, float time)
@@ -145,13 +214,53 @@ namespace Kvartal.FpsViewmodelLab
             if (clip) clip.SampleAnimation(target, Mathf.Min(time, clip.length));
         }
 
+        private static BonePose[] Capture(GameObject model)
+        {
+            var transforms = model.GetComponentsInChildren<Transform>(true);
+            var result = new BonePose[transforms.Length];
+            for (var i = 0; i < transforms.Length; i++)
+                result[i] = new BonePose(transforms[i]);
+            return result;
+        }
+
+        private static void Restore(BonePose[] poses)
+        {
+            foreach (var pose in poses) pose.Restore();
+        }
+
         private void OnGUI()
         {
-            GUILayout.BeginArea(new Rect(18, 18, 440, 68), GUI.skin.box);
-            GUILayout.Label(items[selected].label);
-            GUILayout.Label("1 — M1911   2 — AKX200   3 — нож");
-            GUILayout.Label("ЛКМ — выстрел / достать нож   R — перезарядка / осмотр");
+            if (selected < 0) return;
+
+            GUILayout.BeginArea(new Rect(18, 18, 370, 90), GUI.skin.box);
+            GUILayout.Label($"1  M1911     2  AKX200     3  Нож  •  {items[selected].label}");
+            GUILayout.Label(items[selected].usesKnifeRig
+                ? "ЛКМ — достать нож     R — осмотр"
+                : "ЛКМ — выстрел     R — обычная перезарядка");
+            if (!items[selected].usesKnifeRig) GUILayout.Label("T — пустая перезарядка");
             GUILayout.EndArea();
+        }
+
+        private readonly struct BonePose
+        {
+            private readonly Transform transform;
+            private readonly Vector3 position;
+            private readonly Quaternion rotation;
+            private readonly Vector3 scale;
+
+            public BonePose(Transform transform)
+            {
+                this.transform = transform;
+                position = transform.localPosition;
+                rotation = transform.localRotation;
+                scale = transform.localScale;
+            }
+
+            public void Restore()
+            {
+                transform.SetLocalPositionAndRotation(position, rotation);
+                transform.localScale = scale;
+            }
         }
 
         private readonly struct Binding
@@ -159,29 +268,24 @@ namespace Kvartal.FpsViewmodelLab
             private readonly Transform source;
             private readonly Transform target;
             private readonly Quaternion restOffset;
-            private readonly Vector3 localPosition;
-            private readonly Quaternion localRotation;
-            private readonly Vector3 localScale;
+            private readonly bool copyPosition;
 
             public Binding(Transform source, Transform target)
             {
                 this.source = source;
                 this.target = target;
                 restOffset = Quaternion.Inverse(source.rotation) * target.rotation;
-                localPosition = target.localPosition;
-                localRotation = target.localRotation;
-                localScale = target.localScale;
-            }
-
-            public void Reset()
-            {
-                target.SetLocalPositionAndRotation(localPosition, localRotation);
-                target.localScale = localScale;
+                // The finger hierarchy differs. Keep the KINEMATION finger lengths.
+                copyPosition = target.name.StartsWith("clavicle_", StringComparison.Ordinal) ||
+                    target.name.StartsWith("upperarm_", StringComparison.Ordinal) ||
+                    target.name.StartsWith("lowerarm_", StringComparison.Ordinal) ||
+                    target.name.StartsWith("hand_", StringComparison.Ordinal);
             }
 
             public void Copy()
             {
-                target.SetPositionAndRotation(source.position, source.rotation * restOffset);
+                if (copyPosition) target.position = source.position;
+                target.rotation = source.rotation * restOffset;
             }
         }
     }
