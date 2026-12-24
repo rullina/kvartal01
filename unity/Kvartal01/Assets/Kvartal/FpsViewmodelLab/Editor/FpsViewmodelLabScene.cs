@@ -94,8 +94,6 @@ namespace Kvartal.FpsViewmodelLab
 
             var hands = Model(assets.Hands, root.transform, "KINEMATION Arms");
             var gunMount = NewChild(Find(hands, "ik_hand_gun"), "Gun Mount").transform;
-            // The demo's FPSPlayer applies this axis conversion to the animated gun bone.
-            gunMount.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var pistol = Model(assets.Pistol, gunMount, "M1911");
             var carbine = Model(assets.Carbine, gunMount, "AKX200");
             ApplyCarbineMaterial(carbine);
@@ -311,6 +309,7 @@ namespace Kvartal.FpsViewmodelLab
                 string emptyName, string shot, string reload, string empty, float roundsPerMinute, float recoil,
                 bool automatic = false)
             {
+                Find(model, "Root");
                 var folder = $"{Pro}/Animations/{directory}";
                 FpsViewmodelLab.Motion Motion(string action, string weaponName, string sound = null)
                 {

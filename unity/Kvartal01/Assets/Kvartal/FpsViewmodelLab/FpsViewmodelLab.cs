@@ -48,6 +48,7 @@ namespace Kvartal.FpsViewmodelLab
         private BonePose[] handsRest;
         private BonePose[] knifeRest;
         private BonePose[][] weaponRest;
+        private BonePose[] gunRoots;
         private Binding[] bindings;
         private Quaternion cameraRest;
         private int selected = -1;
@@ -95,8 +96,18 @@ namespace Kvartal.FpsViewmodelLab
             handsRest = Capture(hands);
             knifeRest = Capture(knifeRig);
             weaponRest = new BonePose[items.Length][];
+            gunRoots = new BonePose[items.Length];
             for (var i = 0; i < items.Length; i++)
-                weaponRest[i] = Capture(items[i].weapon);
+            {
+                var item = items[i];
+                weaponRest[i] = Capture(item.weapon);
+                if (item.usesKnifeRig) continue;
+
+                var weapon = item.weapon.transform;
+                // The animated hand socket already orients the weapon in its bind pose.
+                weapon.parent.localRotation = Quaternion.identity;
+                gunRoots[i] = new BonePose(weapon.Find("Root"));
+            }
 
             cameraRest = previewCamera.transform.localRotation;
             SelectItem(0);
@@ -232,6 +243,12 @@ namespace Kvartal.FpsViewmodelLab
             {
                 foreach (var binding in bindings) binding.Copy();
                 knifeMount.SetPositionAndRotation(knifeSocket.position, knifeSocket.rotation);
+            }
+            else
+            {
+                // All gun clips carry a static export-axis offset on Root. The hand socket
+                // controls the gun pose, while the weapon clips move its individual parts.
+                gunRoots[selected].Restore();
             }
 
             var kick = 0f;
