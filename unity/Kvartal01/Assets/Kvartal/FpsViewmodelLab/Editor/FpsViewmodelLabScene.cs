@@ -98,6 +98,7 @@ namespace Kvartal.FpsViewmodelLab
             gunMount.localRotation = Quaternion.Euler(90f, 0f, 0f);
             var pistol = Model(assets.Pistol, gunMount, "M1911");
             var carbine = Model(assets.Carbine, gunMount, "AKX200");
+            ApplyCarbineMaterial(carbine);
 
             var source = Model(assets.KnifeRig, root.transform, "Knife Source Rig");
             foreach (var renderer in source.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
@@ -119,6 +120,18 @@ namespace Kvartal.FpsViewmodelLab
             knife.SetActive(false);
             root.AddComponent<FpsViewmodelLab>().Configure(hands, source, socket, knifeMount,
                 camera, audio, assets.Items);
+        }
+
+        private static void ApplyCarbineMaterial(GameObject carbine)
+        {
+            var mesh = Find(carbine, "AK-200").GetComponent<SkinnedMeshRenderer>();
+            var materials = mesh.sharedMaterials;
+            // The supplied AK prefab replaces FBX Default Material 6 with M_Finish.
+            const int finishSlot = 6;
+            if (materials.Length != finishSlot + 1)
+                throw new InvalidDataException("AKX200: изменилась раскладка материалов.");
+            materials[finishSlot] = Load<Material>(Pro + "/Animations/AK/Weapon/Materials_URP/M_Finish.mat");
+            mesh.sharedMaterials = materials;
         }
 
         private static Material KnifeMaterial()
@@ -279,22 +292,24 @@ namespace Kvartal.FpsViewmodelLab
                 Items = new[]
                 {
                     Gun("M1911", "M1911", "M1911", Pistol, "M1911",
-                        "X18/S_X18_01_Sounds.WAV", "M1911/S_M1911_Reload_Tac.wav", "M1911/S_M1911_Reload_Empty.wav", 0.8f),
+                        "X18/S_X18_01_Sounds.WAV", "M1911/S_M1911_Reload_Tac.wav", "M1911/S_M1911_Reload_Empty.wav",
+                        450f, 4f),
                     Gun("AKX200", "AK", "AKX", Carbine, "AKX200",
-                        "AK/S_AKX200_Shot_0.WAV", "AK/S_AKX200_Reload_Tac_Full.WAV", "AK/S_AKX200_Reload_Empty_Full.WAV", 1.25f),
+                        "AK/S_AKX200_Shot_0.WAV", "AK/S_AKX200_Reload_Tac_Full.WAV", "AK/S_AKX200_Reload_Empty_Full.WAV",
+                        600f, 3f, automatic: true),
                     new FpsViewmodelLab.Item
                     {
                         label = "Нож Дубинина",
                         usesKnifeRig = true,
                         idle = KnifeMotion("idle"),
-                        primary = KnifeMotion("draw"),
-                        secondary = KnifeMotion("inspect")
+                        primary = KnifeMotion("draw")
                     }
                 };
             }
 
             private FpsViewmodelLab.Item Gun(string label, string directory, string name, GameObject model,
-                string emptyName, string shot, string reload, string empty, float kick)
+                string emptyName, string shot, string reload, string empty, float roundsPerMinute, float recoil,
+                bool automatic = false)
             {
                 var folder = $"{Pro}/Animations/{directory}";
                 FpsViewmodelLab.Motion Motion(string action, string weaponName, string sound = null)
@@ -310,12 +325,14 @@ namespace Kvartal.FpsViewmodelLab
                 return new FpsViewmodelLab.Item
                 {
                     label = label,
+                    automatic = automatic,
                     idle = Motion("Idle", name),
                     primary = new FpsViewmodelLab.Motion
                     {
                         weapon = Clip($"{folder}/Weapon/A_W_{name}_Fire.anim", model),
                         sound = Load<AudioClip>($"{Pro}/SFX/{shot}"),
-                        cameraKick = kick
+                        recoilDegrees = recoil,
+                        minimumDuration = 60f / roundsPerMinute
                     },
                     secondary = Motion("Reload_Tac", name, reload),
                     emptyReload = Motion("Reload_Empty", emptyName, empty)

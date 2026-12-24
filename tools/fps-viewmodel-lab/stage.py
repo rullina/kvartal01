@@ -46,7 +46,7 @@ KNIFE_FILES = {
     "Weapon/Textures/2k/T_ViperFANG_2k_Normal.png",
     "Weapon/Textures/2k/T_ViperFANG_2k_OcclusionRoughnessMetallic.png",
 }
-for action in ("idle", "draw", "inspect"):
+for action in ("idle", "draw"):
     KNIFE_FILES.add(f"Character/Animations/AS_Hands_{action}.fbx")
     KNIFE_FILES.add(f"Weapon/Animations/AS_Knife_{action}.fbx")
 

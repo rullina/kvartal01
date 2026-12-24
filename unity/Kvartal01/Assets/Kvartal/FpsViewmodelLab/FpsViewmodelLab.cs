@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Serialization;
 
 namespace Kvartal.FpsViewmodelLab
 {
@@ -16,9 +17,11 @@ namespace Kvartal.FpsViewmodelLab
             public AnimationClip hands;
             public AnimationClip weapon;
             public AudioClip sound;
-            public float cameraKick;
+            [FormerlySerializedAs("cameraKick")] public float recoilDegrees;
+            public float minimumDuration;
 
-            public float Duration => Mathf.Max(hands ? hands.length : 0f, weapon ? weapon.length : 0f);
+            public float Duration => Mathf.Max(minimumDuration,
+                Mathf.Max(hands ? hands.length : 0f, weapon ? weapon.length : 0f));
         }
 
         [Serializable]
@@ -31,6 +34,7 @@ namespace Kvartal.FpsViewmodelLab
             public Motion secondary;
             public Motion emptyReload;
             public bool usesKnifeRig;
+            public bool automatic;
         }
 
         [SerializeField] private GameObject hands;
@@ -49,6 +53,7 @@ namespace Kvartal.FpsViewmodelLab
         private int selected = -1;
         private Motion motion;
         private double startedAt;
+        private bool pendingShot;
 
         public int SelectedIndex => selected;
         public bool IsPlaying => motion != null;
@@ -111,6 +116,7 @@ namespace Kvartal.FpsViewmodelLab
 
         private void Update()
         {
+            FinishMotion(Time.unscaledTimeAsDouble);
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
@@ -121,21 +127,27 @@ namespace Kvartal.FpsViewmodelLab
                 if (keyboard.tKey.wasPressedThisFrame) TryPlay(Action.EmptyReload);
             }
 
-            if (Mouse.current?.leftButton.wasPressedThisFrame == true)
-                TryPlay(Action.Primary);
+            var item = items[selected];
+            var trigger = Mouse.current?.leftButton;
+            if (trigger?.wasPressedThisFrame == true && !item.usesKnifeRig && motion != null && motion == item.primary)
+                pendingShot = true;
+            if (pendingShot || trigger?.wasPressedThisFrame == true || (item.automatic && trigger?.isPressed == true))
+            {
+                if (TryPlay(Action.Primary)) pendingShot = false;
+            }
         }
 
         private void LateUpdate()
         {
             var now = Time.unscaledTimeAsDouble;
-            var time = (float)(now - startedAt);
-            if (motion != null && time >= motion.Duration)
-            {
-                motion = null;
-                startedAt = now;
-                time = 0f;
-            }
-            ApplyPose(time);
+            ApplyPose((float)(now - startedAt));
+        }
+
+        private void FinishMotion(double now)
+        {
+            if (motion == null || now - startedAt < motion.Duration) return;
+            motion = null;
+            startedAt = now;
         }
 
         public bool SelectItem(int index)
@@ -146,6 +158,7 @@ namespace Kvartal.FpsViewmodelLab
             playback.Stop();
             selected = index;
             motion = null;
+            pendingShot = false;
             startedAt = Time.unscaledTimeAsDouble;
             for (var i = 0; i < items.Length; i++)
                 items[i].weapon.SetActive(i == selected);
@@ -158,6 +171,7 @@ namespace Kvartal.FpsViewmodelLab
             if (selected < 0 || motion != null) return false;
 
             var item = items[selected];
+            if (item.usesKnifeRig && action != Action.Primary) return false;
             var next = action switch
             {
                 Action.Primary => item.primary,
@@ -169,11 +183,19 @@ namespace Kvartal.FpsViewmodelLab
 
             motion = next;
             startedAt = Time.unscaledTimeAsDouble;
-            playback.Stop();
-            if (next.sound)
+            if (action == Action.Primary && !item.usesKnifeRig)
             {
-                playback.clip = next.sound;
-                playback.Play();
+                if (next.sound) playback.PlayOneShot(next.sound);
+            }
+            else
+            {
+                pendingShot = false;
+                playback.Stop();
+                if (next.sound)
+                {
+                    playback.clip = next.sound;
+                    playback.Play();
+                }
             }
             ApplyPose(0f);
             return true;
@@ -212,8 +234,21 @@ namespace Kvartal.FpsViewmodelLab
                 knifeMount.SetPositionAndRotation(knifeSocket.position, knifeSocket.rotation);
             }
 
-            var kick = motion == null ? 0f : motion.cameraKick * Mathf.Exp(-20f * time);
-            previewCamera.transform.localRotation = cameraRest * Quaternion.Euler(-kick, 0f, 0f);
+            var kick = 0f;
+            if (motion != null && motion.recoilDegrees > 0f)
+            {
+                var remaining = 1f - Mathf.Clamp01(time / motion.Duration);
+                var recoil = remaining * remaining;
+                kick = motion.recoilDegrees * recoil;
+                var pivot = item.weapon.transform.position;
+                var camera = previewCamera.transform;
+                var rotation = Quaternion.AngleAxis(-kick, camera.right);
+                var handsTransform = hands.transform;
+                handsTransform.SetPositionAndRotation(
+                    pivot + rotation * (handsTransform.position - pivot) - camera.forward * (0.025f * recoil),
+                    rotation * handsTransform.rotation);
+            }
+            previewCamera.transform.localRotation = cameraRest * Quaternion.Euler(-kick * 0.15f, 0f, 0f);
         }
 
         private static void SampleLoop(AnimationClip clip, GameObject target, float time)
@@ -244,12 +279,17 @@ namespace Kvartal.FpsViewmodelLab
         {
             if (selected < 0) return;
 
-            GUILayout.BeginArea(new Rect(18, 18, 370, 90), GUI.skin.box);
-            GUILayout.Label($"1  M1911     2  AKX200     3  Нож  •  {items[selected].label}");
-            GUILayout.Label(items[selected].usesKnifeRig
-                ? "ЛКМ — достать нож     R — осмотр"
-                : "ЛКМ — выстрел     R — обычная перезарядка");
-            if (!items[selected].usesKnifeRig) GUILayout.Label("T — пустая перезарядка");
+            var item = items[selected];
+            GUILayout.BeginArea(new Rect(18, 18, 370, item.usesKnifeRig ? 58 : 105), GUI.skin.box);
+            GUILayout.Label($"1  M1911     2  AKX200     3  Нож  •  {item.label}");
+            if (item.usesKnifeRig)
+                GUILayout.Label("ЛКМ — достать нож");
+            else
+            {
+                GUILayout.Label(item.automatic ? "ЛКМ — выстрел  •  Удерживать — очередь" : "ЛКМ — одиночный выстрел");
+                GUILayout.Label("R — обычная: патрон уже в патроннике");
+                GUILayout.Label("T — пустая: патронник пуст, нужен досыл");
+            }
             GUILayout.EndArea();
         }
 
