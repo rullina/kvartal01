@@ -20,7 +20,9 @@ from build_ideas import catalogue, markdown, validate as validate_design  # noqa
 PHASE_STATES = {'done', 'active', 'next', 'later'}
 SYSTEM_STATES = {'game': 'Playable', 'demo': 'Partly playable', 'code': 'Code only', 'missing': 'Missing'}
 
-MEDIA = {'courtyard': 'courtyard.jpg', 'school': 'school-wall.jpg', 'combat': 'combat-room.jpg'}
+MEDIA = {name: f'{file}.jpg' for name, file in (
+    ('courtyard', 'courtyard'), ('school', 'school-wall'), ('combat', 'combat-room'), ('niva', 'niva'),
+    ('district', 'district'), ('destruction', 'destruction'), ('story', 'story'))}
 
 
 def require(condition, message):
@@ -35,6 +37,7 @@ def validate(data, root=ROOT):
     tasks = {}
     for phase in data['phases']:
         require(phase['status'] in PHASE_STATES, f'{phase["id"]}: unknown status')
+        require(phase.get('picture') in MEDIA, f'{phase["id"]}: unknown picture')
         for task in phase['tasks']:
             require(task['id'].startswith(phase['id'] + '.'), f'{task["id"]}: id must start with {phase["id"]}.')
             require(task['id'] not in tasks, f'{task["id"]}: duplicate')
