@@ -67,6 +67,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             body.position = at;
             body.rotation = Quaternion.identity;
             car.transform.SetPositionAndRotation(at, Quaternion.identity);
+            // A parked car is kinematic and takes no velocity.
+            if (body.isKinematic) return;
             body.linearVelocity = velocity;
             body.angularVelocity = Vector3.zero;
         }
@@ -75,9 +77,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public void Ram(float x, float kmh)
         {
             Driving = false;
-            Place(new Vector3(x, ParkAt.y, -17f), Vector3.forward * (kmh / 3.6f));
+            // Unpark first: a kinematic body drops the velocity.
             car.SetDriver(true);
-            car.SetControls(new Vector2(0f, 1f), false);
+            Place(new Vector3(x, ParkAt.y, -17f), Vector3.forward * (kmh / 3.6f));
+            // Left in reverse, the throttle pedal would brake: coast instead.
+            car.SetControls(new Vector2(0f, car.Gear < 0 ? 0f : 1f), false);
             throttleLeft = 2f;
         }
 
@@ -127,7 +131,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 new Vec3(BoxHalf.x, BoxHalf.y, BoxHalf.z), new Vec3(speed.x, speed.y, speed.z), body.mass);
         }
 
-        // After the step: one impact when the car runs into a fighter.
+        // Before the step: one impact when the car runs into a fighter. The engine pushes the body out of
+        // its box during the step, so contact is looked for a little ahead of the car.
         public void Collide(RoomActor actor, ArenaSettings settings, float seconds)
         {
             var pelvis = actor.PartPosition(0);
@@ -139,13 +144,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
             var centre = body.position + body.rotation * BoxCentre;
             if ((pelvis - centre).sqrMagnitude > Near * Near) return;
             var inverse = Quaternion.Inverse(body.rotation);
+            var reach = inverse * (body.linearVelocity - moved) * (2f * seconds);
+            float reachX = BoxHalf.x + Margin + Mathf.Abs(reach.x), reachZ = BoxHalf.z + Margin + Mathf.Abs(reach.z);
             var touch = Vector3.zero;
             bool touching = false;
             for (int i = 0; i < actor.PartCount && !touching; i++)
             {
                 touch = inverse * (actor.PartPosition(i) - centre);
                 // Feet and shins hang below the box.
-                touching = Mathf.Abs(touch.x) < BoxHalf.x + Margin && Mathf.Abs(touch.z) < BoxHalf.z + Margin
+                touching = Mathf.Abs(touch.x) < reachX && Mathf.Abs(touch.z) < reachZ
                     && touch.y < BoxHalf.y + Margin && touch.y > -BoxCentre.y;
             }
             if (!touching) return;

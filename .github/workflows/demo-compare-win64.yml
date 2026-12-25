@@ -86,7 +86,7 @@ jobs:
       - name: Install Wine and Xvfb
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri fonts-liberation
 
       - name: Play the room
         id: play
@@ -102,6 +102,9 @@ jobs:
           shots="$RUNNER_TEMP/shots"
           mkdir -p "$shots"
           win="Z:${shots//\//\\}"
+          # Wine has no Arial, so on-screen text would be missing from the frames.
+          xvfb-run -a wine reg add 'HKCU\Software\Wine\Fonts\Replacements' /v Arial /d 'Liberation Sans' /f || true
+          cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
           result=0
           for engine in arsa open arena; do
             flag=""

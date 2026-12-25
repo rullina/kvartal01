@@ -62,7 +62,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 yield return Ticks(s, 60);
                 s.Look(eye, at);
                 s.Ram(arsa);
-                yield return Ticks(s, 90);
+                yield return Ticks(s, 20);
+                Verdict($"the car runs at the set speed on the {side} side",
+                    s.Car.SpeedKmh > s.Settings.carRamSpeed * .7f, $"{s.Car.SpeedKmh:F0} km/h");
+                yield return Ticks(s, 70);
                 yield return Save($"arena-02-ram-{side}");
                 yield return Ticks(s, 150);
                 Verdict($"the car hurts the {side} side", s.Hurt(arsa) >= 2, $"{s.Hurt(arsa)} hurt, {s.Car.LastHit}");

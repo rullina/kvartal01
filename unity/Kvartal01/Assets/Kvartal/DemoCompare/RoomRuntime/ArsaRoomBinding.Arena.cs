@@ -163,11 +163,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (actor.Broken) return;
                 try
                 {
+                    // Damage first: Car() records the health that CarHit() keeps.
+                    car?.Collide(actor, settings, (float)TickSeconds);
                     if (car != null) actor.Car(car.BoxFor(actor.PartPosition(0), actor.Offset));
                     actor.Step();
                     if (car != null) actor.CarHit();
                     actor.Present();
-                    car?.Collide(actor, settings, (float)TickSeconds);
                 }
                 catch (InvalidOperationException error) when (Arena)
                 {
