@@ -36,6 +36,6 @@ try {
 ## Checks
 
 - Unity: Test Runner → EditMode → `Kvartal.DemoCompare.Contracts.Tests.SessionTests`.
-- Without the editor, from this folder: `dotnet run --project Check~/Contracts.Check.csproj -- --noresult` (10 checks with test doubles). They do not replace a real plugin test.
+- Without the editor, from this folder: `dotnet run --project Tests~/Contracts.Check.csproj -- --noresult` (10 checks with test doubles). They do not replace a real plugin test.
 
 `IRoomBackend.cs` adds what the room needs on top of this contract.
