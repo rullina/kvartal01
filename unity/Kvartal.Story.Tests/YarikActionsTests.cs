@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kvartal.Story.Tests
 {
-    /// <summary>Порты проверок tests/handover.gd и tests/yarik_school.gd (часть 4) на фейках, плюс корутины.</summary>
+    /// <summary>Port tests/handover.gd and tests/yarik_school.gd (part 4) using fakes. Also test coroutines.</summary>
     public class CoroutineTests
     {
         [Fact]
@@ -29,10 +29,10 @@ namespace Kvartal.Story.Tests
             Assert.Equal(new[] { "a" }, log);
             c.Tick(0.016f);
             Assert.Equal(new[] { "a", "b" }, log);
-            for (int i = 0; i < 5; i++) c.Tick(0.016f);   // 0.08 с: ещё рано
+            for (int i = 0; i < 5; i++) c.Tick(0.016f);   // 0.08 s is too soon
             Assert.Equal(2, log.Count);
             c.Tick(0.016f);                                // 0.096
-            c.Tick(0.016f);                                // 0.112: пора
+            c.Tick(0.016f);                                // 0.112 is long enough
             Assert.Equal(new[] { "a", "b", "c" }, log);
             Assert.True(c.Done);
         }
@@ -120,7 +120,7 @@ namespace Kvartal.Story.Tests
             Assert.True(r.Y.Position.DistanceTo(target) <= 0.12f + 1e-3f);
             Assert.Equal(new[] { "run_to" }, r.Done);
             Assert.Equal(0f, r.Y.ExtSpeed);
-            // 8 м со скоростью 5,6 м/с — около 1,4 с
+            // 8 m at 5.6 m/s takes about 1.4 s
             Assert.InRange(r.Frames, 80, 95);
         }
 
@@ -132,7 +132,7 @@ namespace Kvartal.Story.Tests
             r.Run(0.5f);
             r.A.RunTo(new Vec3(-4f, 4.35f, 8f));
             Assert.True(r.RunUntilIdle(6));
-            Assert.Equal(new[] { "run_to" }, r.Done);           // первое не закончилось
+            Assert.Equal(new[] { "run_to" }, r.Done);           // the first action is still running
             Assert.True(r.Y.Position.X < 0f);
         }
 
@@ -150,7 +150,7 @@ namespace Kvartal.Story.Tests
             Assert.False(r.Y.YawLock); Assert.Equal(0f, r.Y.ExtSpeed);
             var pos = r.Y.Position;
             r.Run(1.0f);
-            Assert.Equal(pos, r.Y.Position);                    // корутина не продолжается
+            Assert.Equal(pos, r.Y.Position);                    // the coroutine does not resume
             Assert.Empty(r.Done);
         }
 
@@ -169,19 +169,19 @@ namespace Kvartal.Story.Tests
             Assert.True(prop.Visible);
             Assert.Equal(YarikActions.CarryTransform(), prop.Carry);
             Assert.True(r.RunUntilIdle(15, () => { if (prop.Visible && prop.Attached == 1 && r.A.Busy != "") seenInHand = true; }));
-            Assert.True(seenInHand);                              // винтовка видна в крыле
+            Assert.True(seenInHand);                              // rifle visible in the wing
             Assert.Equal(1, granted);
-            Assert.False(prop.Visible);                           // предмет исчез после передачи
+            Assert.False(prop.Visible);                           // item disappeared after handover
             Assert.Equal(new[] { "grant", "handed:rifle", "done:hand_over" }, order);
-            Assert.Equal(0f, r.Y.PoseLK);                        // крыло опущено
-            // игрок получил предмет в разумное время (handover.gd ждёт до 15 с)
+            Assert.Equal(0f, r.Y.PoseLK);                        // wing lowered
+            // player received the item in reasonable time (handover.gd waits up to 15 s)
             Assert.True(r.Frames < 60 * 12, "заняло кадров: " + r.Frames);
-            // реплика «Держи!»: ровно одна, текст как в Godot, без записи голоса
+            // exactly one «Держи!» line with the original Godot text and no voice recording
             Assert.Single(r.Y.Says);
             Assert.Equal(("", "Держи!", 1.0f), (r.Y.Says[0].voice, r.Y.Says[0].text, r.Y.Says[0].sec));
-            // остановился в 1,1 м от игрока
+            // stopped 1.1 m from the player
             Assert.InRange(r.Y.Position.WithY(0).DistanceTo(r.Player.Position.WithY(0)), 1.0f, 1.2f);
-            // предмет долетел до камеры игрока
+            // item reached the player's camera
             Assert.True(prop.Position.DistanceTo(r.Player.CameraPosition + new Vec3(0, -0.25f, 0)) < 1e-4f);
         }
 
@@ -221,7 +221,7 @@ namespace Kvartal.Story.Tests
             r.A.CoverBehindHatch(hatch, hatch.LidPivotPosition + new Vec3(10f, 3f, 0f), 2.5f);
             Assert.Equal(1, hatch.Installs);
             Assert.True(hatch.IsOpen);
-            Assert.Equal(new[] { 0.6f }, hatch.Opens);            // закрытую крышку сначала открывает
+            Assert.Equal(new[] { 0.6f }, hatch.Opens);            // first opens the lid if closed
             r.Run(2.0f);
             Assert.True(r.Y.Crouch > 0.5f, "присел за крышкой: " + r.Y.Crouch);
             Assert.Equal(YarikActions.LidCoverPoint(hatch).X, r.Y.Position.X, 1);
@@ -240,7 +240,7 @@ namespace Kvartal.Story.Tests
             Assert.True(r.RunUntilIdle(8));
             Assert.Equal(hatch.Path[hatch.Path.Count - 1], r.Y.Position);
             Assert.True(Math.Abs(r.Y.Position.Y - 4.35f) < 0.4f);
-            // длительность близка к заданной
+            // duration close to the requested value
             Assert.InRange(r.Frames, (int)(1.46f * 60) - 3, (int)(1.46f * 60) + 3);
             Assert.Equal(new[] { "descend" }, r.Done);
         }
@@ -257,10 +257,10 @@ namespace Kvartal.Story.Tests
             Assert.True(r.RunUntilIdle(12, () => desk.Step(Dt)));
             float moved = (desk.Position - start).Dot(dir);
             Assert.True(moved > 0.6f, "сдвинули на " + moved);
-            Assert.False(desk.Frozen);                            // разморозили
+            Assert.False(desk.Frozen);                            // unfrozen
             Assert.Equal(Vec3.Zero, desk.LinearVelocity);
             Assert.Equal(new[] { "push_desk" }, r.Done);
-            Assert.NotEmpty(r.Sfx.Played);                        // скрип парты
+            Assert.NotEmpty(r.Sfx.Played);                        // desk creak
         }
 
         [Fact]
@@ -271,7 +271,7 @@ namespace Kvartal.Story.Tests
             r.Y.Position = desk.Position + new Vec3(0, 0, 1.6f);
             r.A.PushDesk(desk, new Vec3(0, 0, -1), 1.5f);
             Assert.True(r.RunUntilIdle(12, () => desk.Step(Dt)));
-            Assert.True(r.Frames < 60 * 8, "упёрлась и ушла за " + r.Frames);   // по 1,5 с застоя, не по 10 с
+            Assert.True(r.Frames < 60 * 8, "упёрлась и ушла за " + r.Frames);   // each stall lasts 1.5 s instead of 10 s
             Assert.Equal(new[] { "push_desk" }, r.Done);
         }
 
@@ -283,14 +283,14 @@ namespace Kvartal.Story.Tests
             var threat = new Vec3(10f, 4.35f, 3.5f);
             r.Gun.Enabled = false;
             r.A.CoverBehind(cover, threat, 4.0f, true);
-            Assert.False(r.Gun.Enabled);                           // пока бежит к укрытию, пистолет не включён
+            Assert.False(r.Gun.Enabled);                           // pistol inactive while running to cover
             r.Run(1.5f);
             Assert.True(r.Gun.Enabled);
             Assert.True(r.Gun.BodyTurn);
-            Assert.InRange(r.Y.Position.X, -0.75f, -0.65f);        // с противоположной от угрозы стороны, radius 0,7
-            Assert.Equal(0.85f, r.Y.Crouch, 2);                    // цели нет: пригнулся
+            Assert.InRange(r.Y.Position.X, -0.75f, -0.65f);        // on the side away from the threat, radius 0.7
+            Assert.Equal(0.85f, r.Y.Crouch, 2);                    // crouched with no target
             r.Gun.HasTarget = true;
-            r.Run(0.1f);                                           // t в первой секунде периода 3,2 с: вскакивает
+            r.Run(0.1f);                                           // t falls in the first second of the 3.2 s cycle, so Yarik pops up
             Assert.True(r.Y.Crouch < 0.85f);
             r.Gun.HasTarget = false;
             Assert.True(r.RunUntilIdle(6));
@@ -310,7 +310,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal("lead", r.A.Busy);
             Assert.Equal(LeaderState.Run, leader.State);
             Assert.True(r.Gun.Enabled);
-            // следующее действие останавливает ведущего
+            // the next action stops the leader
             r.A.RunTo(new Vec3(-4f, 4.35f, 3.5f));
             Assert.Equal(LeaderState.Idle, leader.State);
         }
@@ -327,14 +327,14 @@ namespace Kvartal.Story.Tests
             r.Run(2.0f, () => max = Math.Max(max, r.Y.Crouch));
             Assert.Equal(0.7f, max, 3);
             Assert.Equal(0f, r.Y.Crouch);
-            Assert.Equal("", r.A.Busy);                            // flinch не занимает «занятость»
+            Assert.Equal("", r.A.Busy);                            // flinch leaves the busy flag clear
         }
 
         [Fact]
         public void Carry_transform_default_has_barrel_basis()
         {
             var t = YarikActions.CarryTransform();
-            // базис Euler(−π/2, 0, π): X → −X, Y → +Z, Z → +Y; начало = −(B · grip)
+            // Euler(−π/2, 0, π) basis with X → −X, Y → +Z, Z → +Y and origin = −(B · grip)
             Assert.Equal(-1f, t[3], 5); Assert.Equal(1f, t[8], 5); Assert.Equal(1f, t[10], 5);
             Assert.Equal(0.3f, t[1], 5);
         }
@@ -350,10 +350,10 @@ namespace Kvartal.Story.Tests
             var shield = new LidShield(lid, sfx, Vec3.Zero);
             int struck = 0;
             shield.Struck += _ => struck++;
-            Assert.False(shield.BulletHit(new BulletHitInfo { Position = new Vec3(1, 9, 0) }));   // дырку рисует Ballistics
+            Assert.False(shield.BulletHit(new BulletHitInfo { Position = new Vec3(1, 9, 0) }));   // Ballistics draws the hole
             Assert.False(shield.BulletHit(new BulletHitInfo { Position = new Vec3(1, 9, 0) }));
             Assert.Equal(2, shield.Hits); Assert.Equal(2, struck); Assert.Equal(2, sfx.Played.Count);
-            Assert.Equal(1.6f, shield.Kick, 3);                                    // потолок 1,6
+            Assert.Equal(1.6f, shield.Kick, 3);                                    // cap at 1.6
             float maxDev = 0;
             for (int i = 0; i < 120; i++)
             {
@@ -361,7 +361,7 @@ namespace Kvartal.Story.Tests
                 maxDev = Math.Max(maxDev, Math.Abs(lid.RotationZ - 1.83f));
             }
             Assert.True(maxDev > 0.01f && maxDev <= 0.025f * 1.6f + 1e-4f);
-            Assert.Equal(1.83f, lid.RotationZ);                                    // вернулась в исходное
+            Assert.Equal(1.83f, lid.RotationZ);                                    // returned to the initial position
             Assert.Equal(0f, shield.Kick);
         }
     }

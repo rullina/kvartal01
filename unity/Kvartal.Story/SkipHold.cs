@@ -3,8 +3,8 @@ using System;
 namespace Kvartal.Story
 {
     /// <summary>
-    /// Порт skip_hold.gd: удержание пробела 0,85 с пропускает кадр, короткое нажатие даёт tapped.
-    /// Нажатие до показа и автоповтор клавиши отсчёт не запускают.
+    /// As in skip_hold.gd, hold Space for 0.85 s to skip the shot or tap briefly to trigger tapped.
+    /// Presses before the button appears and key repeats do not start the timer.
     /// </summary>
     public sealed class SkipHold
     {
@@ -39,10 +39,10 @@ namespace Kvartal.Story
             _processing = false;
         }
 
-        /// <summary>Окно потеряло фокус.</summary>
+        /// <summary>The window lost focus.</summary>
         public void FocusLost() => Reset();
 
-        /// <summary>Событие пробела. Возвращает true, если оно поглощено (пока кнопка видна).</summary>
+        /// <summary>Handle a Space event. Return true when the visible button consumes the event.</summary>
         public bool HandleSpace(bool pressed, bool echo)
         {
             if (!Visible) return false;
@@ -59,8 +59,8 @@ namespace Kvartal.Story
             return true;
         }
 
-        /// <param name="dt">Секунды кадра.</param>
-        /// <param name="timeScale">Масштаб времени игры; удержание считается по реальному времени.</param>
+        /// <param name="dt">Frame duration in seconds.</param>
+        /// <param name="timeScale">Game time scale. Measure the hold in real time.</param>
         public void Tick(float dt, float timeScale = 1f)
         {
             if (!_processing) return;
@@ -72,7 +72,7 @@ namespace Kvartal.Story
             }
         }
 
-        /// <summary>Доля заполнения полоски 0..1.</summary>
+        /// <summary>Progress bar fill fraction from 0 to 1.</summary>
         public float Progress => Mathx.Clamp01(Held / HoldSeconds);
     }
 }

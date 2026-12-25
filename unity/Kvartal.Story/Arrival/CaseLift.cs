@@ -2,7 +2,7 @@ using System;
 
 namespace Kvartal.Story.Arrival
 {
-    /// <summary>Гладкая ступенька как smoothstep в Godot.</summary>
+    /// <summary>Smooth step matching Godot's smoothstep.</summary>
     public static class Ease
     {
         public static float Smoothstep(float from, float to, float x)
@@ -13,15 +13,15 @@ namespace Kvartal.Story.Arrival
         }
     }
 
-    /// <summary>Фазы подъёма кофров из багажника (cases.gd.lift) и разовые звуки. Геометрию кадра считает Unity-адаптер.</summary>
+    /// <summary>Phases and one-shot sounds for lifting cases from the trunk (cases.gd.lift). The Unity adapter computes frame geometry.</summary>
     public sealed class CaseLift
     {
-        /// <summary>Малый кофр взят рукой (t ≥ 1,29): звук «fence» −21 дБ.</summary>
+        /// <summary>When the hand takes the small case (t ≥ 1.29), play "fence" at −21 dB.</summary>
         public bool Attached { get; private set; }
         public bool Landed { get; private set; }
         public bool Tapped { get; private set; }
 
-        /// <summary>Звук: имя и громкость в дБ.</summary>
+        /// <summary>Sound name and volume in dB.</summary>
         public event Action<string, float> Sound;
 
         public float Hop, Reach, Pull, Down, Extend, Hold, Heft, Lower;
@@ -61,7 +61,7 @@ namespace Kvartal.Story.Arrival
             }
         }
 
-        /// <summary>Перчатка видна с t ≥ 1,74.</summary>
+        /// <summary>The glove is visible from t ≥ 1.74.</summary>
         public static bool GloveVisible(float t) => t >= 1.74f;
     }
 }

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kvartal.Story.Tests
 {
-    /// <summary>Аналог tests/timeline.gd: общие часы, ввод и выход, независимо от конкретного монтажа.</summary>
+    /// <summary>Equivalent to tests/timeline.gd. Test the shared clock, input and exit independently of any specific sequence.</summary>
     public class TimelineTests
     {
         static readonly Vec3 Cam = new Vec3(1, 2, 3);
@@ -27,37 +27,37 @@ namespace Kvartal.Story.Tests
             film.Shot(0.0f, 3.0f, Cam, Cam + new Vec3(1, 0, 0), Cam + new Vec3(0, 0, -1), Cam + new Vec3(0, 0, -1), 55f);
             film.Play("test", 3.0f, finish);
 
-            Assert.Equal(new[] { "first", "second" }, calls);                       // порядок событий при t=0
-            Assert.Equal("Проверка субтитров", film.Overlay.Text);                  // субтитр без записи голоса
+            Assert.Equal(new[] { "first", "second" }, calls);                       // event order at t=0
+            Assert.Equal("Проверка субтитров", film.Overlay.Text);                  // subtitle without a voice recording
             Assert.Equal("Ярик", film.Overlay.Speaker);
-            Assert.True(film.Overlay.Skip.Visible);                                  // кнопка пропуска
-            Assert.False(r.Host.HudVisible);                                         // HUD и управление заперты
+            Assert.True(film.Overlay.Skip.Visible);                                  // skip button
+            Assert.False(r.Host.HudVisible);                                         // HUD and controls locked
             Assert.False(r.Host.ControlsEnabled);
             Assert.True(r.Host.Invulnerable);
-            Assert.False(r.Host.OnPlayerCamera);                                     // камера сцены текущая
+            Assert.False(r.Host.OnPlayerCamera);                                     // scene camera active
 
             r.Key(StoryKey.Space);
             r.Frames(28);
-            Assert.True(film.Overlay.Skip.Held > 0.3f && film.Active);               // прогресс до порога
+            Assert.True(film.Overlay.Skip.Held > 0.3f && film.Active);               // progress below the threshold
             r.Key(StoryKey.Space, pressed: false);
             r.Frames(3);
-            Assert.True(film.Active && film.Overlay.Skip.Held == 0f);                // отпускание сбрасывает
-            Assert.True(r.Host.CameraEye.X > Cam.X);                                 // камера едет
+            Assert.True(film.Active && film.Overlay.Skip.Held == 0f);                // release resets progress
+            Assert.True(r.Host.CameraEye.X > Cam.X);                                 // camera moving
 
             r.Key(StoryKey.Space);
             r.Frames(36);
-            Assert.True(film.Active);                                                // отдельные нажатия не складываются
+            Assert.True(film.Active);                                                // separate presses do not accumulate
             r.Frames(26);
-            Assert.False(film.Active);                                               // удержание пропустило
-            Assert.Equal(new[] { "first", "second", "exit" }, calls);                // "late" отброшен
+            Assert.False(film.Active);                                               // holding triggered a skip
+            Assert.Equal(new[] { "first", "second", "exit" }, calls);                // discarded "late"
             Assert.False(film.Overlay.Skip.Visible);
             Assert.Equal("", film.Overlay.Text);
             Assert.True(r.Host.OnPlayerCamera && r.Host.HudVisible && r.Host.ControlsEnabled);
             Assert.False(r.Host.Invulnerable);
             Assert.True(r.Host.PlayerVisible && r.Host.PlayerPhysics);
-            Assert.All(r.Sfx.Played, s => Assert.True(s.Stopped));                   // пропуск глушит звуки
+            Assert.All(r.Sfx.Played, s => Assert.True(s.Stopped));                   // skipping silences sounds
 
-            // естественный конец: состояние, бывшее до сцены, уважается
+            // natural completion respects the pre-scene state
             r.Key(StoryKey.Space, pressed: false);
             r.Host.Invulnerable = true;
             r.Host.ControlsEnabled = false;
@@ -69,7 +69,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal(new[] { "first", "second", "exit", "natural", "last sample", "exit" }, calls);
             Assert.True(r.Host.Invulnerable && !r.Host.ControlsEnabled && !r.Host.HudVisible);
 
-            // отмена не двигает сюжет
+            // cancellation leaves the story in place
             film.Play("cancel", 0.2f, finish);
             film.Cancel();
             r.Frames(20);
@@ -97,11 +97,11 @@ namespace Kvartal.Story.Tests
             var samples = new List<float>();
             r.Film.During(0.01f, 0.02f, u => samples.Add(u));
             r.Film.Play("t", 1f, null);
-            r.Film.Tick(0.5f);                       // один большой тик пересёк весь отрезок
+            r.Film.Tick(0.5f);                       // one large tick spanned the whole interval
             Assert.Equal(1f, samples[samples.Count - 1]);
             int n = samples.Count;
             r.Film.Tick(0.1f);
-            Assert.Equal(n, samples.Count);          // отрезок закончен и убран
+            Assert.Equal(n, samples.Count);          // interval finished and removed
         }
 
         [Fact]
@@ -193,9 +193,9 @@ namespace Kvartal.Story.Tests
             r.Film.AdvanceTo(3f);
             Assert.Equal(new[] { "jump" }, hit);
             Assert.Equal(3f, r.Film.Elapsed);
-            r.Film.AdvanceTo(2f);                    // назад нельзя
+            r.Film.AdvanceTo(2f);                    // cannot go backward
             Assert.Equal(3f, r.Film.Elapsed);
-            r.Film.AdvanceTo(99f);                   // не дальше длительности
+            r.Film.AdvanceTo(99f);                   // cannot exceed the duration
             Assert.Equal(5f, r.Film.Elapsed);
         }
 
@@ -221,10 +221,10 @@ namespace Kvartal.Story.Tests
             r.Film.Prompt("E — открыть", () => used++);
             Assert.Equal("E — открыть", r.Film.Overlay.Prompt);
             Assert.True(r.Film.HandleKey(StoryKey.Interact, true, false));
-            r.Film.HandleKey(StoryKey.Interact, true, true);      // автоповтор не считается
+            r.Film.HandleKey(StoryKey.Interact, true, true);      // ignore auto-repeat
             r.Film.HandleKey(StoryKey.Interact, false, false);
             Assert.Equal(1, used);
-            r.Key(StoryKey.Space); r.Key(StoryKey.Space, false);  // короткий тап по пробелу тоже «использовать»
+            r.Key(StoryKey.Space); r.Key(StoryKey.Space, false);  // a short Space tap also triggers use
             Assert.Equal(2, used);
             r.Film.Skip();
             Assert.Equal("", r.Film.Overlay.Prompt);
@@ -246,7 +246,7 @@ namespace Kvartal.Story.Tests
             var r = new Rig();
             r.Film.Shot(0f, 2f, Vec3.Zero, new Vec3(10, 0, 0), Vec3.Zero, new Vec3(0, 0, 10), 42f);
             r.Film.Play("sh", 4f, null);
-            r.Film.Tick(1f);                          // середина: smoothstep(0.5) = 0.5
+            r.Film.Tick(1f);                          // midpoint where smoothstep(0.5) = 0.5
             Assert.Equal(5f, r.Host.CameraEye.X, 3);
             Assert.Equal(5f, r.Host.CameraFocus.Z, 3);
             Assert.Equal(42f, r.Host.CameraFov);
@@ -272,7 +272,7 @@ namespace Kvartal.Story.Tests
             var r = new Rig();
             r.Film.Play("ts", 10f, null);
             r.Key(StoryKey.Space);
-            // игровое время замедлено вдвое: dt вдвое меньше, удержание считается по реальному
+            // half-speed game time halves dt, but the hold uses real time
             for (int i = 0; i < 40; i++) r.Film.Tick(Rig.Dt * 0.5f, 0.5f);
             Assert.True(r.Film.Overlay.Skip.Held > 0.6f);
         }

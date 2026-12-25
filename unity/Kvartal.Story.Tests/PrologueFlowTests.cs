@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Kvartal.Story.Tests
 {
-    /// <summary>Порядок тактов вступления, окна реплик и сверка с lines.gd и prologue.gd (tests/golden/prologue_lines.json).</summary>
+    /// <summary>Prologue beat order, dialogue windows and comparisons with lines.gd and prologue.gd (tests/golden/prologue_lines.json).</summary>
     public class PrologueFlowTests
     {
         const float Dt = 1f / 60f;
@@ -29,7 +29,7 @@ namespace Kvartal.Story.Tests
             for (int i = 0; i < n; i++) flow.Tick(Dt);
         }
 
-        // Ждём такт не дольше предела.
+        // Wait for the beat up to the time limit.
         static void Until(PrologueFlow flow, Beat beat, float limit = 40f)
         {
             float spent = 0;
@@ -44,16 +44,16 @@ namespace Kvartal.Story.Tests
             bool roof = false;
             flow.RoofRequested += () => roof = true;
             Run(flow, 0.1f);
-            flow.HandleKey(PrologueKey.Space);             // пропустить поездку
+            flow.HandleKey(PrologueKey.Space);             // skip the drive
             Assert.Equal(Beat.Park, flow.State);
-            flow.HandleKey(PrologueKey.E);                 // открыть багажник
+            flow.HandleKey(PrologueKey.E);                 // open the trunk
             Assert.Equal(Beat.Boot, flow.State);
             Run(flow, 1.2f);
-            flow.HandleKey(PrologueKey.E);                 // забрать кофры
+            flow.HandleKey(PrologueKey.E);                 // pick up the cases
             Assert.Equal(Beat.Lift, flow.State);
             Until(flow, Beat.Room);
             Run(flow, 3.8f);
-            flow.HandleKey(PrologueKey.E);                 // прислушаться
+            flow.HandleKey(PrologueKey.E);                 // listen closely
             Assert.Equal(Beat.Reply, flow.State);
             Until(flow, Beat.Evac);
             Until(flow, Beat.Hatch);
@@ -119,7 +119,7 @@ namespace Kvartal.Story.Tests
             }
         }
 
-        // Придти в такт честным путём через F2 нельзя (он ведёт в LATER): проходим по порядку.
+        // F2 leads to LATER, so reach this beat by playing through the sequence.
         static void SetBeat(PrologueFlow flow, Beat target)
         {
             flow.Restart();
@@ -207,12 +207,12 @@ namespace Kvartal.Story.Tests
             var flow = Started(out _);
             Run(flow, 1.0f);                                // ya01: 0.55–1.73
             Assert.Equal("Ярик    Раз, два…", flow.Subtitle);
-            Run(flow, 0.8f);                                // пауза 1.73–1.92
+            Run(flow, 0.8f);                                // pause from 1.73 to 1.92
             Assert.Equal("", flow.Subtitle);
             Run(flow, 0.3f);                                // me01
             Assert.Equal("Ты    Три.", flow.Subtitle);
             flow.SubtitlesEnabled = false;
-            Run(flow, 1.0f);                                // ya02 идёт, но субтитра нет
+            Run(flow, 1.0f);                                // ya02 is playing without a subtitle
             Assert.Equal("", flow.Subtitle);
         }
 
@@ -229,8 +229,8 @@ namespace Kvartal.Story.Tests
             Run(flow, 3.0f);
             Assert.Equal(new[] { "ya01", "me01", "ya02" }, started);
             Assert.Equal(new[] { "roll_ya01", "roll_me01", "roll_ya02" }, voices);
-            Assert.Equal(2, talk.Count);                    // «Ты» губ Ярика не двигает
-            Assert.True(talk[0] > 1.1f && talk[0] < 1.2f);   // 1.73 − 0.55 − один кадр
+            Assert.Equal(2, talk.Count);                    // «Ты» does not move Yarik's mouth
+            Assert.True(talk[0] > 1.1f && talk[0] < 1.2f);   // 1.73 − 0.55 − one frame
             Assert.True(flow.SpeakerStarted);
         }
 
@@ -259,7 +259,7 @@ namespace Kvartal.Story.Tests
             flow.Sound += (n, db) => sounds.Add((n, db));
             flow.StageEvent += e => stage.Add((e, flow.T));
             Run(flow, 0.5f);
-            Assert.Equal(2, taps);                          // 0,08 и 0,33 с
+            Assert.Equal(2, taps);                          // 0.08 and 0.33 s
             SetBeat(flow, Beat.Lift);
             Until(flow, Beat.Room);
             Assert.Contains(("fence", -21f), sounds);
@@ -294,7 +294,7 @@ namespace Kvartal.Story.Tests
             Run(flow, 0.1f);
             Assert.Equal("Мышь   Осмотреться      F   Прислушаться", flow.Action);
             flow.Advance();
-            Run(flow, 2.0f);                                // [кашель] 1,86–2,59 с
+            Run(flow, 2.0f);                                // [кашель] at 1.86–2.59 s
             Assert.Equal("ГРОМКАЯ СВЯЗЬ     /     [кашель]", flow.Caption);
             Run(flow, 1.0f);
             Assert.Equal("", flow.Caption);
@@ -351,7 +351,7 @@ namespace Kvartal.Story.Tests
             Assert.True(CaseLift.GloveVisible(1.74f) && !CaseLift.GloveVisible(1.7f));
         }
 
-        // ---- сверка с Godot ----
+        // ---- compare with Godot ----
 
         static JsonElement Golden()
         {

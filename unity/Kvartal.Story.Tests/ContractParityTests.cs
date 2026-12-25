@@ -33,7 +33,7 @@ namespace Kvartal.Story.Tests
             var received = new List<TimelineFinished>();
             using var sub = GameEvents.Subscribe<TimelineFinished>(e => received.Add(e));
 
-            // 1. Естественное завершение
+            // 1. Natural completion
             var r1 = new Rig();
             r1.Film.Play("intro_test", 0.5f, onEnd: () => { });
             r1.Frames(40);
@@ -41,7 +41,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal("intro_test", received[0].Id);
             Assert.False(received[0].Skipped);
 
-            // 2. Пропуск удержанием Space (SkipHold = 0.8 с)
+            // 2. Hold Space to skip. The original note said 0.8 s. SkipHold.HoldSeconds is 0.85 s.
             var r2 = new Rig();
             r2.Film.Play("skip_test", 5.0f, onEnd: () => { });
             r2.Key(StoryKey.Space, pressed: true);
@@ -50,7 +50,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal("skip_test", received[1].Id);
             Assert.True(received[1].Skipped);
 
-            // 3. Отмена Cancel() не публикует TimelineFinished
+            // 3. Cancel() does not publish TimelineFinished.
             var r3 = new Rig();
             r3.Film.Play("cancel_test", 5.0f, onEnd: () => { });
             r3.Film.Cancel();
@@ -66,7 +66,7 @@ namespace Kvartal.Story.Tests
             var received = new List<Spoken>();
             using var sub = GameEvents.Subscribe<Spoken>(e => received.Add(e));
 
-            var voice = new FakeVoice(); // пусто — записей нет
+            var voice = new FakeVoice(); // empty means no recordings
             var speech = new SpeechService(voice);
             float len = speech.Say("missing_clip", "Держись за мной!", 0f);
 
@@ -93,7 +93,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal(("door", -6f, (Vec3?)null), r.Sfx.Calls[0]);
             Assert.Equal(("metal", -8f, (Vec3?)pos3d), r.Sfx.Calls[1]);
 
-            // При отмене активные ISoundHandle останавливаются
+            // Cancellation stops active ISoundHandle instances.
             r.Film.Cancel();
             Assert.All(r.Sfx.Played, s => Assert.True(s.Stopped));
         }
@@ -106,13 +106,13 @@ namespace Kvartal.Story.Tests
             var fallback = new Vec3(-18.4f, 9.1f, -1.65f);
             var shield = new LidShield(pivot, sfx, fallback);
 
-            // Контракты Kvartal.Contracts
+            // Kvartal.Contracts interfaces
             IBulletTarget target = shield;
             ISurface surface = shield;
             Assert.Equal(SurfaceKinds.Metal, SurfaceKinds.ForImpact(surface));
             Assert.False(surface.IsVehicle);
 
-            // Попадание возвращает false (дырку и искры рисует Ballistics), звонит металлом через ISfxService.PlayAt
+            // A hit returns false so Ballistics draws the hole and sparks. ISfxService.PlayAt plays the metallic ring.
             var hitPos = new Vec3(-18.2f, 9.2f, -1.5f);
             BulletHitInfo struck = null;
             shield.Struck += h => struck = h;
@@ -126,12 +126,12 @@ namespace Kvartal.Story.Tests
             Assert.Single(sfx.Calls);
             Assert.Equal((SurfaceKinds.Metal, -8.0f, (Vec3?)hitPos), sfx.Calls[0]);
 
-            // Повторное попадание ограничивает kick на 1.6 (yarik_lid.gd)
+            // Repeated hits cap kick at 1.6 (yarik_lid.gd).
             target.BulletHit(null);
             Assert.Equal(1.6f, shield.Kick, 4);
             Assert.Equal((SurfaceKinds.Metal, -8.0f, (Vec3?)fallback), sfx.Calls[1]);
 
-            // Затухание и возврат к _base
+            // Decay and return to _base.
             shield.Tick(0.1f, 100.0);
             Assert.Equal(1.1f, shield.Kick, 4);
             float expectedZ = 0.2f + 0.025f * 1.1f * (float)Math.Sin(100.0 * 0.06);

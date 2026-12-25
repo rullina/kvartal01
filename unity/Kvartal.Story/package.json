@@ -2,6 +2,6 @@
   "name": "com.kvartal.story",
   "version": "0.1.0",
   "displayName": "Kvartal Story",
-  "description": "Сюжетная логика: часы, субтитры, вступление, Ярик (U-80, U-81, U-82). Локальный пакет репозитория rullina/kvartal01: исходники общие с dotnet-тестами (Kvartal.Story.Tests).",
+  "description": "Story logic for timing, subtitles, the prologue and Yarik (U-80, U-81, U-82). This local rullina/kvartal01 package shares its source with the Kvartal.Story.Tests .NET tests.",
   "unity": "6000.3"
 }
