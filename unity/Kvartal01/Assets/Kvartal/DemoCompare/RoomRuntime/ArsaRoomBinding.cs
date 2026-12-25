@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoCompare.ActorView;
+using Kvartal.DemoCompare.BackendArsa;
 using Kvartal.DemoCompare.BackendOpen;
 using Kvartal.DemoCompare.Contracts;
 using Kvartal.DemoCompare.Host;
@@ -36,18 +38,26 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         DemoCompareRoom room;
         Session active;
+        ArenaSettings settings;
 
         void Start()
         {
             room = GetComponent<DemoCompareRoom>();
             room.Bind(OpenRoom);
-            StartSmoke();
+            // The unattended checks use the default settings and pick their own layouts.
+            if (StartSmoke())
+            {
+                settings = new ArenaSettings();
+                return;
+            }
+            settings = ArenaSettings.Load();
+            room.Selection.Select(BackendChoice.Arena);
         }
 
         RoomLease OpenRoom(BackendChoice choice, ulong generation, Transform views)
         {
             active = null;
-            var session = new Session(choice, generation, room, views,
+            var session = new Session(choice, generation, room, views, settings ?? (settings = new ArenaSettings()),
                 Resources.Load<GameObject>("DemoCompareModels/Tactical"),
                 Resources.Load<GameObject>("DemoCompareModels/Civilian"));
             try
@@ -78,11 +88,16 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         room.Selection.Restart();
                         return;
                     }
-                    if (keyboard.f1Key.wasPressedThisFrame) session.ResetActor(0);
-                    if (keyboard.f2Key.wasPressedThisFrame) session.ResetActor(1);
+                    if (session.Arena) session.ArenaKeys(keyboard);
+                    else
+                    {
+                        if (keyboard.f1Key.wasPressedThisFrame) session.ResetActor(0);
+                        if (keyboard.f2Key.wasPressedThisFrame) session.ResetActor(1);
+                    }
                     if (keyboard.tabKey.wasPressedThisFrame) session.SetMenu(!session.Menu);
                     if (keyboard.escapeKey.wasPressedThisFrame) session.SetMenu(true);
                 }
+                session.ArenaUpdate();
             }
             catch (Exception error) { room.Selection.Fail(session.Generation, error.Message); }
         }
@@ -111,6 +126,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
                 session.PresentWeapon(Mouse.current, Keyboard.current, Time.deltaTime);
                 session.Advance(Time.deltaTime);
+                session.ArenaLate(Keyboard.current, Time.deltaTime);
                 session.Grab.Draw();
             }
             catch (Exception error) { room.Selection.Fail(session.Generation, error.Message); }
@@ -130,18 +146,22 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         void OnGUI()
         {
-            if (active == null || active.Menu || !room.Selection.Accepts(active.Generation)) return;
+            if (active == null || !room.Selection.Accepts(active.Generation)) return;
+            DemoCompareRoom.UseUiFont();
+            if (active.Arena) active.ArenaGUI();
+            if (active.Menu || active.Driving) return;
             var pointer = active.Grab.Active ? active.Grab.Pointer : room.Camera.pixelRect.center;
             GUI.DrawTexture(new Rect(pointer.x - 1, Screen.height - pointer.y - 1, 3, 3), Texture2D.whiteTexture);
             if (active.WeaponSelected)
-                GUI.Label(new Rect(Screen.width - 260, Screen.height - 49, 244, 32), active.WeaponStatus);
+                GUI.Label(new Rect(Screen.width - 456, Screen.height - 49, 440, 32), active.WeaponStatus);
             if (Time.unscaledTime < active.FeedbackUntil)
                 GUI.Label(new Rect(16, Screen.height - 42, Screen.width - 32, 28), active.LastContact);
         }
 
         sealed partial class Session : IDisposable, IBulletWorld
         {
-            readonly RoomActor[] actors = new RoomActor[2];
+            readonly List<RoomActor> actors = new List<RoomActor>();
+            readonly ArenaSettings settings;
             readonly BackendChoice choice;
             readonly DemoCompareRoom room;
             readonly Transform views;
@@ -162,17 +182,22 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public string WeaponStatus => !firstPerson.Ready ? "Оружие: подготовьте модели через меню Kvartal"
                 : firstPerson.Status;
             public RoomGrabTool Grab { get; private set; }
-            public string Revision => actors[0].Revision;
-            bool UsesArsa => choice == BackendChoice.Arsa;
-            public string Capabilities =>
-                "Tab — камера/меню · WASD — движение\nЛКМ: 1 — захват · 2 — толчок" +
-                " · 3/4/5 — M1911, AKX200, нож\nПКМ — прицел · E — магазин\nR — сброс · F1/F2 — по одному";
+            public bool Arena => choice == BackendChoice.Arena;
+            public string Revision => Arena
+                ? "ARSA " + ArsaBackend.SdkRevision.Substring(0, 7) + " + Open " + OpenSdk.Revision.Substring(0, 7)
+                : actors[0].Revision;
+            public string Capabilities => Arena
+                ? "Tab - настройки арены | WASD - движение | F - машина" +
+                  "\nЛКМ: 1 - захват | 2 - толчок | 3/4/5 - оружие\nF1/F2 - поднять ARSA/Open | R - пересобрать"
+                : "Tab - камера/меню | WASD - движение\nЛКМ: 1 - захват | 2 - толчок" +
+                " | 3/4/5 - M1911, AKX200, нож\nПКМ - прицел | E - магазин\nR - сброс | F1/F2 - по одному";
             public string LastContact { get; private set; }
             public float FeedbackUntil { get; private set; }
 
             public Session(BackendChoice choice, ulong generation, DemoCompareRoom room, Transform views,
-                GameObject tacticalModel, GameObject civilianModel)
+                ArenaSettings settings, GameObject tacticalModel, GameObject civilianModel)
             {
+                this.settings = settings;
                 this.choice = choice;
                 this.room = room;
                 Generation = generation;
@@ -183,7 +208,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             public void Start(Camera camera, Action<Session, ViewIntent> contact)
             {
-                if (!UsesArsa)
+                if (choice != BackendChoice.Arsa)
                 {
                     var sdkPath = Environment.GetEnvironmentVariable("KV_DEMOCOMPARE_OPEN_LIBRARY");
                     if (string.IsNullOrWhiteSpace(sdkPath))
@@ -191,19 +216,35 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     open = new OpenSdk(sdkPath);
                     Debug.Log($"DemoCompare Open SDK {open.Version} · {open.LoadedPath} · SHA-256 {open.Sha256}");
                 }
-                actors[0] = OpenActor(0);
-                actors[1] = OpenActor(1);
+                room.UseArena(Arena);
+                if (Arena) camera.transform.SetPositionAndRotation(ArenaEye, ArenaLook);
+                SpawnActors();
                 firstPerson = new RoomFirstPerson(camera, views);
                 firstPerson.Stab += Stab;
                 input = views.gameObject.AddComponent<InputViewPresenter>();
-                input.Begin(camera, intent => contact(this, intent), initialItem: ViewItem.Shot, roomLimit: 3.38f, showToolMarker: false);
+                input.Begin(camera, intent => contact(this, intent), moveSpeed: Arena ? 5f : 3.5f,
+                    initialItem: ViewItem.Shot, roomLimit: Arena ? DemoCompareRoom.ArenaHalf - 1f : 3.38f,
+                    showToolMarker: false);
                 input.SetMenuOrPause(Menu);
                 Grab = new RoomGrabTool(camera, views, input);
+                if (Arena) StartArena();
             }
 
-            RoomActor OpenActor(int index) => index == 0
-                ? new RoomActor(views, "Спецназ", tacticalModel, .78f, true, TickRate, open)
-                : new RoomActor(views, "Гражданский", civilianModel, -.78f, false, TickRate, open);
+            void SpawnActors()
+            {
+                if (Arena) places = ArenaPlaces();
+                int count = Arena ? places.Count : 2;
+                for (int i = 0; i < count; i++) actors.Add(OpenActor(i));
+            }
+
+            RoomActor OpenActor(int index)
+            {
+                if (Arena) return OpenArenaActor(places[index]);
+                var engine = choice == BackendChoice.Open ? open : null;
+                return index == 0
+                    ? new RoomActor(views, "Спецназ", tacticalModel, new Vector3(.78f, 0f, 0f), true, TickRate, engine)
+                    : new RoomActor(views, "Гражданский", civilianModel, new Vector3(-.78f, 0f, 0f), false, TickRate, engine);
+            }
 
             public void ResetActor(int index)
             {
@@ -218,7 +259,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 Menu = open;
                 room.MenuVisible = open;
-                if (open) Grab.Release();
+                if (open)
+                {
+                    Grab.Release();
+                    LeaveCar();
+                }
                 input.SetMenuOrPause(open);
             }
 
@@ -241,15 +286,22 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var direction = Quaternion.Euler(view.Pitch, view.Yaw, 0f) * Vector3.forward;
                 float range = grab ? RoomGrabTool.RayLength : ContactRange;
                 var to = from + direction * range;
+                if (Driving) return;
                 var actor = FindTarget(from, direction, range);
                 if (actor == null) return;
                 if (grab) Grab.Begin(actor, from, to);
-                else RoomActor.Require(actor.Shove(++contactSerial, from, to, UsesArsa ? ShoveStrength : OpenShoveStrength));
+                else
+                {
+                    float strength = !Arena ? (actor.Arsa ? ShoveStrength : OpenShoveStrength)
+                        : actor.Arsa ? settings.handPushArsa : settings.handPushOpen;
+                    if (strength > 0f) RoomActor.Require(actor.Shove(++contactSerial, from, to, strength));
+                }
             }
 
             public void PresentWeapon(Mouse mouse, Keyboard keyboard, float dt)
             {
-                bool usable = automated || (!Menu && WeaponSelected && mouse != null && Application.isFocused && Time.timeScale > 0f);
+                bool usable = !Driving && (automated ||
+                    (!Menu && WeaponSelected && mouse != null && Application.isFocused && Time.timeScale > 0f));
                 if (usable && keyboard != null)
                 {
                     if (keyboard.digit3Key.wasPressedThisFrame) firstPerson.Select(RoomWeapon.Pistol);
@@ -274,7 +326,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 hit = default;
                 if (distance <= 1e-6f) return false;
                 var direction = delta / distance;
-                bool surface = room.RaycastSurface(new Ray(from, direction), distance, out var wall);
+                bool surface = RaycastSolid(new Ray(from, direction), distance, out var wall);
                 float limit = surface ? wall.distance : distance;
                 var actor = FindShot(from, direction, limit, out var skin);
                 if (actor != null)
@@ -293,7 +345,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 var from = room.Camera.transform.position;
                 var direction = room.Camera.transform.forward;
-                float reach = room.RaycastSurface(new Ray(from, direction), KnifeReach, out var wall)
+                float reach = RaycastSolid(new Ray(from, direction), KnifeReach, out var wall)
                     ? wall.distance : KnifeReach;
                 var actor = FindShot(from, direction, reach, out var skin);
                 if (actor != null) Strike(actor, from, from + direction * KnifeReach, skin, true);
@@ -307,6 +359,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             void Strike(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin, bool blade)
             {
+                if (Arena)
+                {
+                    ArenaStrike(actor, from, to, skin, blade);
+                    return;
+                }
                 // Plate and vest hits shove the whole torso; other hits act on the struck part.
                 bool armored = skin.Zone != HitZone.Open;
                 bool torso = !blade && armored && actor.TorsoReachable(from, skin.Point);
@@ -321,9 +378,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 // Damage follows the visible hit, not the engine's thinner volumes, so no part has gaps.
                 // Plate, vest and helmet leave no wound for now.
                 int wounds = armored ? 0 : actor.Wound(skin, (to - from).normalized, !blade);
-                NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, skin.Part, out var slot);
+                var slot = actor.Slot(skin.Part);
                 var zone = skin.Zone == HitZone.Plate ? "бронеплита" : armored ? "мягкая броня" : "открытая часть";
-                Describe(actor.Name + " · " + zone + " · " + slot + (armored ? " · без раны" : " · ран: " + wounds));
+                Describe(actor.Name + " | " + zone + " | " + slot + (armored ? " | без раны" : " | ран: " + wounds));
             }
 
             sealed class ContactTarget : IBulletCollider, IBulletTarget
@@ -349,7 +406,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (range <= 1e-6f) return null;
                 foreach (var actor in actors)
                 {
-                    if (!actor.TrySkin(from, direction, nearest, out var candidate)) continue;
+                    if (actor.Broken || !actor.TrySkin(from, direction, nearest, out var candidate)) continue;
                     nearest = candidate.Distance;
                     selected = actor;
                     skin = candidate;
@@ -365,6 +422,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 RoomActor selected = null;
                 foreach (var actor in actors)
                 {
+                    if (actor.Broken) continue;
                     var reply = actor.Probe(from, to);
                     if (reply.Status == Status.Miss) continue;
                     RoomActor.Require(reply);
@@ -391,11 +449,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 for (int i = 0; i < steps; i++)
                 {
                     Ticks++;
-                    foreach (var actor in actors)
-                    {
-                        actor.Step();
-                        actor.Present();
-                    }
+                    car?.Tick((float)TickSeconds);
+                    foreach (var actor in actors) StepActor(actor);
                     firstPerson.Step((float)TickSeconds, this);
                 }
                 foreach (var actor in actors) actor.UpdateFeedback();
@@ -414,11 +469,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
                 finally
                 {
-                    try
-                    {
-                        try { actors[0]?.Dispose(); }
-                        finally { actors[1]?.Dispose(); }
-                    }
+                    try { DisposeActors(); }
                     finally { open?.Dispose(); }
                 }
             }

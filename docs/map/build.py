@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Собирает офлайн-Атлас, отдельный каталог и справку для GitHub.
+"""Build the offline Atlas, standalone Design catalog and GitHub reference.
 
-  python3 docs/map/build.py           пересобрать HTML
-  python3 docs/map/build.py --check   проверить, что HTML и справка актуальны
+  python3 docs/map/build.py           Rebuild HTML and Markdown
+  python3 docs/map/build.py --check   Check that both are up to date
 
-Код отрисовки живёт в самом HTML; data.py задаёт только данные.
+The HTML contains the renderer. data.py supplies only the data.
 """
 import json, re, sys, os
 from base64 import b64encode
@@ -26,7 +26,7 @@ MASCOTS = re.compile(r'(<script type="application/json" id="live-mascots">)(.*?)
 
 def standalone(design):
     return """<!doctype html>
-<html lang="ru"><meta charset="utf-8"><title>Замысел · Квартал 01</title>
+<html lang="en"><meta charset="utf-8"><title>Design · Kvartal 01</title>
 <style>body{background:#0d1421;margin:0}</style>
 <body><main id="design-view"></main>
 <template id="design-template">""" + catalogue(design) + r"""</template>
@@ -55,15 +55,15 @@ def outputs():
     try:
         worlds = load_worlds(Path(HERE), data.DATA)
     except (TypeError, ValueError) as error:
-        raise SystemExit(f'ОШИБКА: {error}') from error
+        raise SystemExit(f'ERROR: {error}') from error
     errs = []
     page = HTML.read_text(encoding='utf8')
     for pattern, name in ((BLOCK, 'map-data'), (WORLDS, 'atlas-worlds'), (MASCOTS, 'live-mascots'),
                           (ROUTE, 'route-art')):
         if len(pattern.findall(page)) != 1:
-            errs.append(f'в HTML нужен один блок {name}')
+            errs.append(f'HTML requires exactly one {name} block')
     if errs:
-        raise SystemExit('\n'.join('ОШИБКА: ' + e for e in errs))
+        raise SystemExit('\n'.join('ERROR: ' + e for e in errs))
     for start, end, source in (
         ('<style id="studio-css">', '</style>', 'scene.css'),
         ('<!-- studio-start -->', '<!-- studio-end -->', 'scene.html'),
@@ -72,7 +72,7 @@ def outputs():
         ('<script type="application/json" id="studio-models">', '</script>', 'models.json'),
     ):
         if page.count(start) != 1:
-            raise SystemExit(f'Нужен один блок {start}')
+            raise SystemExit(f'Expected exactly one block starting with {start}')
         left, rest = page.split(start)
         _, right = rest.split(end, 1)
         contents = (HTML.parent / 'studio' / source).read_text(encoding='utf8')
@@ -103,11 +103,11 @@ def main(check=False):
     for file, content in outputs().items():
         if check:
             if not file.exists() or file.read_text(encoding='utf8') != content:
-                raise SystemExit(f'{file.name} устарел. Запустите python3 docs/map/build.py')
+                raise SystemExit(f'{file.name} is out of date. Run python3 docs/map/build.py')
         else:
             file.write_text(content, encoding='utf8')
-    print('Атлас и Замысел в порядке:' if check else 'Атлас и Замысел собраны:',
-          len(data.DATA['nodes']), 'узлов')
+    print('Atlas and Design verified:' if check else 'Built Atlas and Design:',
+          len(data.DATA['nodes']), 'nodes')
     return 0
 
 

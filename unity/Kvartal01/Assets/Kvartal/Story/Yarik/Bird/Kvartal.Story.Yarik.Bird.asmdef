@@ -1,0 +1,6 @@
+{
+    "name": "Kvartal.Story.Yarik.Bird",
+    "rootNamespace": "Kvartal.Story.Yarik.UnityAdapters",
+    "references": ["Kvartal.Story", "Kvartal.Story.Yarik.Unity", "Kvartal.Contracts"],
+    "autoReferenced": true
+}

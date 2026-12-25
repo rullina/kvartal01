@@ -710,23 +710,27 @@ class SandboxRoute(Route):
             require(box["gen"] == generation, "Box telemetry is from a different pass.")
             return box["boxpushes"] > 0 and displacement(box) > .08
 
-        for _ in range(3):
+        def retained():
+            # A push can tip the box, which then sways back. Reset sees only the resting offset.
+            self.fresh(2)
+            _, box = self.wait("school box at rest", lambda r, g: g["boxspeed"] < .04 and g["boxspin"] < .04,
+                               record=False)
+            return displacement(box) if pushed(box) else None
+
+        for _ in range(4):
             _, box = self.fresh()
-            if pushed(box):
-                return displacement(box)
-            target = (box["boxx"], box["boxz"])
-            moved = self.walk_to((target[0], target[1] + 1.1), .47, stop_when=pushed)
-            if moved is not None:
-                return displacement(moved)
-            r, g = self.fresh(range_state=False)
-            if pushed(g):
-                return displacement(g)
-            key, _ = self.walking_key(target, r, g)
-            with self.held(key):
-                _, moved = self.wait("push the school box or pass its edge", lambda r, g: pushed(g)
-                                     or r["pz"] < target[1] - .35, 14, record=False)
-            if pushed(moved):
-                return displacement(moved)
+            if not pushed(box):
+                target = (box["boxx"], box["boxz"])
+                if self.walk_to((target[0], target[1] + 1.1), .47, stop_when=pushed) is None:
+                    r, g = self.fresh(range_state=False)
+                    if not pushed(g):
+                        key, _ = self.walking_key(target, r, g)
+                        with self.held(key):
+                            self.wait("push the school box or pass its edge", lambda r, g: pushed(g)
+                                      or r["pz"] < target[1] - .35, 14, record=False)
+            offset = retained()
+            if offset is not None:
+                return offset
         raise CheckError(f"The school box did not retain a measurable displacement: {self.range}")
 
     def brake(self):

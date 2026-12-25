@@ -8,7 +8,15 @@ using Kvartal.DemoCompare.Contracts;
 
 // Usage: Probe <folder with the pinned Open Delirium++ library, or "-" for ARSA only> [layout]
 // The ARSA bridge is found by the normal native library search path.
+// Layout "sandbox" checks only the room's settings, damage and car.
 var sdk = args[0] == "-" ? null : new OpenSdk(Path.Combine(args[0], OpenSdk.FileName));
+if (args.Length > 1 && args[1] == "sandbox")
+{
+    Sandbox.Run(sdk, Failures);
+    sdk?.Dispose();
+    Console.WriteLine(Failures.Count == 0 ? "\nPASS" : "\nFAIL " + Failures.Count);
+    return Failures.Count == 0 ? 0 : 1;
+}
 foreach (var engine in sdk == null ? new[] { "arsa" } : new[] { "arsa", "open" })
 {
     DemoSession New(out IRoomBackend backend)
@@ -152,6 +160,7 @@ foreach (var engine in sdk == null ? new[] { "arsa" } : new[] { "arsa", "open" }
         Console.WriteLine(line);
     }
 }
+Sandbox.Run(sdk, Failures);
 sdk?.Dispose();
 Console.WriteLine(Failures.Count == 0 ? "\nPASS" : "\nFAIL " + Failures.Count);
 return Failures.Count == 0 ? 0 : 1;
