@@ -8,6 +8,7 @@
         "Kvartal.Core.Ballistics",
         "Kvartal.DemoAudio",
         "Kvartal.DemoPistol",
+        "Kvartal.Zvezda",
         "Kvartal.DemoReactions",
         "Kvartal.Vehicles.NivaPilot",
         "Unity.InputSystem"

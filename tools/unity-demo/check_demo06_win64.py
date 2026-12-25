@@ -657,9 +657,11 @@ class SandboxRoute(Route):
             return ("w" if forward > 0 else "s"), abs(forward)
         return ("d" if right > 0 else "a"), abs(right)
 
-    def walk_to(self, point, tolerance=.60):
+    def walk_to(self, point, tolerance=.60, *, stop_when=None):
         for _ in range(24):
             r, g = self.fresh(range_state=False)
+            if stop_when is not None and stop_when(g):
+                return g
             if max(abs(point[0] - r["px"]), abs(point[1] - r["pz"])) <= tolerance:
                 self.note(f"Reached waypoint {point}", route=r)
                 return
@@ -667,8 +669,11 @@ class SandboxRoute(Route):
             start = (r["px"], r["pz"])
             step = min(1.45, max(.12, remaining - tolerance * .80))
             with self.held(key):
-                self.wait(f"walking toward {point} with {key}",
-                          lambda row, _: distance(start, row) >= step, 10, record=False)
+                _, g = self.wait(f"walking toward {point} with {key}",
+                                 lambda row, state: (stop_when is not None and stop_when(state))
+                                 or distance(start, row) >= step, 10, record=False)
+            if stop_when is not None and stop_when(g):
+                return g
         raise CheckError(f"Could not walk to waypoint {point}: {self.route}")
 
     def check_civilian_detour(self):
@@ -696,19 +701,32 @@ class SandboxRoute(Route):
                 "arrivals": arrived["npc_arrivals"] - arrivals}
 
     def push_box(self, origin):
+        generation = self.pass_number - 1
+
+        def displacement(box):
+            return distance(origin, box, ("boxx", "boxz"))
+
+        def pushed(box):
+            require(box["gen"] == generation, "Box telemetry is from a different pass.")
+            return box["boxpushes"] > 0 and displacement(box) > .08
+
         for _ in range(3):
             _, box = self.fresh()
+            if pushed(box):
+                return displacement(box)
             target = (box["boxx"], box["boxz"])
-            self.walk_to((target[0], target[1] + 1.1), .47)
+            moved = self.walk_to((target[0], target[1] + 1.1), .47, stop_when=pushed)
+            if moved is not None:
+                return displacement(moved)
             r, g = self.fresh(range_state=False)
+            if pushed(g):
+                return displacement(g)
             key, _ = self.walking_key(target, r, g)
             with self.held(key):
-                _, moved = self.wait("push the school box or pass its edge", lambda r, g:
-                                     (g["boxpushes"] > 0 and distance(origin, g, ("boxx", "boxz")) > .08)
+                _, moved = self.wait("push the school box or pass its edge", lambda r, g: pushed(g)
                                      or r["pz"] < target[1] - .35, 14, record=False)
-            displacement = distance(origin, moved, ("boxx", "boxz"))
-            if moved["boxpushes"] > 0 and displacement > .08:
-                return displacement
+            if pushed(moved):
+                return displacement(moved)
         raise CheckError(f"The school box did not retain a measurable displacement: {self.range}")
 
     def brake(self):

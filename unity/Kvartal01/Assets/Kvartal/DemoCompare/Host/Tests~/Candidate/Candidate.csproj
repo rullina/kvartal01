@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Offline integration probe. Supply directories containing the actual candidate sources.
+       Nothing here is compiled into Unity, and no candidate source is vendored. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <SourceRoot Condition="'$(SourceRoot)' == ''">$(MSBuildThisFileDirectory)../../..</SourceRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../HostSelection.cs" />
+    <Compile Include="$(SourceRoot)/Contracts/IDemoBackend.cs;$(SourceRoot)/Contracts/DemoSession.cs" />
+    <Compile Include="$(SourceRoot)/ActorState/ActorIntegrity.cs;$(SourceRoot)/AudioView/AudioEventRouter.cs" />
+  </ItemGroup>
+</Project>

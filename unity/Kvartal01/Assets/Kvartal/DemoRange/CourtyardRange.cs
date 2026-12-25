@@ -1,6 +1,7 @@
 using System;
 using Kvartal.Actors.Civilian;
 using Kvartal.Contracts;
+using Kvartal.I13;
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoAudio;
 using Kvartal.DemoPistol;
@@ -30,6 +31,8 @@ namespace Kvartal.DemoRange
 
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
+        DuoSession duo;
+        GUIStyle ammo;
         D1View weaponView;
         D2Encounter encounter;
         CombatAudio audio;
@@ -80,7 +83,13 @@ namespace Kvartal.DemoRange
                 boxPush = feet.gameObject.AddComponent<CourtyardBoxPush>();
                 boxPush.Box = roomBox;
             }
-            pilot.Exited += encounter.AfterExit;
+            if (DuoSession.Requested)
+            {
+                encounter.Officer.gameObject.SetActive(false);
+                duo = gameObject.AddComponent<DuoSession>();
+                duo.Install(yard.parent, view, session, pilot);
+            }
+            else pilot.Exited += encounter.AfterExit;
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
         }
@@ -100,7 +109,8 @@ namespace Kvartal.DemoRange
                 ResetRun();
                 return;
             }
-            session.TickAfterView(ready);
+            if (duo) duo.AfterView(ready && !health.IsDowned);
+            else session.TickAfterView(ready);
             if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 
@@ -118,6 +128,7 @@ namespace Kvartal.DemoRange
         void ResetRun()
         {
             resetting = true;
+            if (duo) duo.enabled = false;
             session.ResetSession();
             target.ClearMarks();
             health.Revive();
@@ -130,6 +141,7 @@ namespace Kvartal.DemoRange
 
         void OnDisable()
         {
+            if (duo) duo.enabled = false;
             if (pilot)
             {
                 pilot.ViewReady -= AfterView;
@@ -146,8 +158,13 @@ namespace Kvartal.DemoRange
             // The default hand pose is off-axis, so the reticle shows the shot direction.
             GUI.DrawTexture(new Rect(Screen.width / 2f - 1.5f, Screen.height / 2f - 1.5f, 3f, 3f),
                 Texture2D.whiteTexture);
+            if (ammo == null)
+            {
+                ammo = new GUIStyle(GUI.skin.label);
+                if (duo) ammo.font = Resources.Load<Font>("KvartalPauseFont");
+            }
             GUI.Label(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
-                $"{session.Magazine} / {session.Reserve}");
+                $"{session.Magazine} / {session.Reserve}", ammo);
         }
 
         void WriteTrace()

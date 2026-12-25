@@ -1,0 +1,13 @@
+{
+  "name": "Kvartal.DemoCompare.AudioView.PlayMode",
+  "references": [
+    "Kvartal.DemoCompare.AudioView"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS"
+  ],
+  "autoReferenced": false
+}

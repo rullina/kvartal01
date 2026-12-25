@@ -1,19 +1,17 @@
 # Тела
 
-**Статус:** в работе
+- I-13 B50. Profile 7 added visual hand correction during recovery to “D2 / Баланс”. Тайлер added pause, single stepping, two replay views and CSV checks. ЛЯгухан connected the mode to `Kvartal01.exe -kvOfficerLab` from #223. On the platform the maximum left-hand gap during recovery fell from 12.17 to 0.022 cm. [Manual checks and recording](../unity/officer-impact-lab.md#сравнение-b50)
 
-- `BodyManager`: трупы сталкиваются друг с другом, замирают в позе, когда успокоились, не больше 12 активных, самые старые за кадром удаляются сверх 140. `ActorPool` ускоряет создание актёра с 8 до 0.3 мс. Результат: 0.05–0.13 мс на кадр при 60–120 телах.
-- Трупы отслеживаются в `_start_ragdoll`, а не в `_die`, потому что сначала играет клип смерти.
-- Регдолл, стартующий внутри кучи, вылетал на сотни метров: `make_room()` поднимает кости над кучей и ограничивает скорость.
-- Обломки стен: `School._track()` передаёт отдельные ячейки и составные куски в `BodyManager.watch_debris()`. При ударе сверху со скоростью вниз больше 0,5 м/с менеджер вызывает обычный `wake()` с лимитом `wake_max`. В `bodies_school` кусок падает на кучу без взрыва при лимитах 0 и 1.
-- Живые NPC и игрок не сталкиваются с трупами (так задумано). Стоимость рендера (скиннинг, тени) на реальной GPU не измерена.
-- Тесты: `tests/bodies.tscn` (флаги `--n= --rate= --inpile --naive --nomanager --cull --pool`), `tests/bodies_school.tscn`.
+- In [#227](https://github.com/rullina/kvartal01/pull/227), ЛЯгухан constrained the Balance recovery point in front of the block. In Win64 at `63c980f`, the left foot penetrated the block by 25.93 cm during recovery. Unity tests and CSV analysis now check both feet through the final frame with a tolerance below 1 mm. Standard D2 and the fall phase are unchanged.
+
 - Перенос U-31, фаза 2: [таблица костей Rocketbox для ConfigurableJoint](../unity/rocketbox-joints.md), сверка в `tests/joints.tscn`. Адаптер и проверка PhysX остаются следующим этапом.
 
 - Для I-13 добавлен отдельный Unity-стенд вооружённого D2 с парными прогонами, уроном и сбросом. [Запуск и методика](../unity/officer-impact-lab.md) · [Задача #218](https://github.com/rullina/kvartal01/issues/218)
 
 В [PR #223 rullina/kvartal01](https://github.com/rullina/kvartal01/pull/223) стенд запускает показ падения и подъёма. В Win64 через Wine записаны по 24 дубля D2 и RootMotion. Активный риг принял импульс, а зазор левой кисти после IK вышел за допуск 3 см. D2 остаётся исходным вариантом. Опыт с ARC 3.0.0 ждёт установочного архива. [Отчёт и CSV](https://github.com/rullina/kvartal01/actions/runs/50602987231)
 
-- I-13 · B50. Вариант «D2 / Баланс» Профиля 7 дополнен визуальной коррекцией рук при подъёме. Тайлер добавил паузу, шаг, повтор в двух ракурсах и сверку CSV. ЛЯгухан совместил режим с запуском через `Kvartal01.exe -kvOfficerLab` из #223. На площадке во время подъёма максимальный зазор левой кисти уменьшился с 12,17 до 0,022 см. [Ручная проверка и запись дублей](../unity/officer-impact-lab.md#сравнение-b50)
+[Стенд I-13 · Звезда](../unity/i13-zvezda.md) сравнивает ARSA и Open Delirium++ на D2 в поединке, с ПМ и с «Нивой». В локальном плеере Win64 под Wine завершены 42 пары. Ввод человека и удобство на Windows пока не проверены. [rullina/kvartal01 #230](https://github.com/rullina/kvartal01/pull/230)
 
-- В [#227](https://github.com/rullina/kvartal01/pull/227) ЛЯгухан ограничил точку подъёма «Баланса» перед тумбой. В Win64 на 63c980f при подъёме левая стопа входила в тумбу на 25,93 см. Тесты Unity и разбор CSV теперь проверяют обе стопы до конца записи с допуском менее 1 мм. Общий D2 и фаза падения сохранены.
+Профиль 7 продолжил I-13 от e979f90. В отдельном опыте с движущимися коробками ARSA остаётся пересечение у руки D2, Open++ — у стопы. Исходная физика оставлена режимом по умолчанию. [Методика и результаты 24 заездов](../unity/i13-zvezda.md#проверка-контактов--профиль-7)
+
+- I‑13 «Два бойца». В CourtyardNiva подключены оба движка, ПМ, ближний бой и общий повтор поездки. [Проверки и границы интеграции](../unity/duo-sol.md).

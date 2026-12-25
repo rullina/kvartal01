@@ -1,0 +1,4 @@
+interface:
+  display_name: "Project Audit"
+  short_description: "Find wasted reads and test the fix"
+  default_prompt: "Use $project-audit to find wasted reads and compare matched tasks."

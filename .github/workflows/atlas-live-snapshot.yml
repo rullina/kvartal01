@@ -1,0 +1,44 @@
+name: Atlas Live snapshot
+
+on:
+  issue_comment:
+    types: [created, edited, deleted]
+  schedule:
+    - cron: '7,17,27,37,47,57 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  snapshot:
+    if: github.repository == 'rullina/kvartal01' && (github.event_name != 'issue_comment' || github.event.issue.number == 203)
+    concurrency:
+      group: atlas-live-snapshot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source
+          persist-credentials: false
+          sparse-checkout: docs/map
+      - uses: actions/checkout@v4
+        with:
+          ref: atlas-live-data
+          path: snapshot
+      - name: Refresh journal, PRs and CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 source/docs/map/live_snapshot.py snapshot/snapshot.json
+      - name: Publish changed data
+        working-directory: snapshot
+        run: |
+          git add snapshot.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'atlas: обновить снимок Live'
+          git push origin HEAD:atlas-live-data

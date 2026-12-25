@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9.0</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Assets>../../../unity/Kvartal01/Assets/Kvartal</Assets>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Assets)/Zvezda/DuoCombat.Swing.cs" />
+    <Compile Include="$(Assets)/Zvezda/P7DUELSweep.cs" />
+    <Compile Include="$(Assets)/DemoPistol/D1Loop.cs" />
+    <Compile Include="$(Assets)/Contracts/**/*.cs" />
+    <Compile Include="$(Assets)/Core/Ballistics/**/*.cs" />
+    <Compile Include="$(Assets)/Weapons/**/*.cs" />
+    <ProjectReference Include="../../../unity/Stubs~/UnityEngine/Kvartal.UnityStubs.csproj" />
+  </ItemGroup>
+</Project>

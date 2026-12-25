@@ -1,0 +1,289 @@
+{
+  "tools/regression.sh": [
+    [
+      "[preferences] failures=0",
+      "tests/preferences.tscn"
+    ],
+    [
+      "[feedback] failures=0",
+      "tests/feedback.tscn -- --nomouse"
+    ],
+    [
+      "[layout] failures=0",
+      "tests/layout.tscn -- --nomouse"
+    ],
+    [
+      "[checkpoint] failures=0",
+      "tests/checkpoint.tscn -- --nomouse"
+    ],
+    [
+      "[chapter] failures=0",
+      "--fixed-fps 30 -s res://tests/chapter_flow.gd -- --menu --nomouse --noload --skip-drive"
+    ],
+    [
+      "[arrival-test] failures=0",
+      "--fixed-fps 30 -s res://tests/arrival.gd -- --arrival --rollcall --nomouse --skip-check"
+    ],
+    [
+      "[free-roam] failures=0",
+      "--fixed-fps 30 -s res://tests/free_roam.gd -- --arrival --nomouse --noload --skip-check"
+    ],
+    [
+      "[joints] models=21 errors=0",
+      "tests/joints.tscn"
+    ],
+    [
+      "[furniture] failures=0",
+      "tests/furniture.tscn"
+    ],
+    [
+      "[school_nav] failures=0",
+      "tests/school_nav.tscn"
+    ],
+    [
+      "[gaps] failures=0",
+      "tests/furniture_gaps.tscn"
+    ],
+    [
+      "[door_open] failures=0",
+      "tests/door_open.tscn"
+    ],
+    [
+      "[destruction] failures=0",
+      "tests/destruction.tscn"
+    ],
+    [
+      "[classrooms] failures=0",
+      "tests/classrooms.tscn -- --nomouse"
+    ],
+    [
+      "[check] OK stand clear",
+      "tests/routes.tscn -- --nomouse"
+    ],
+    [
+      "[episode] failures=0",
+      "tests/episode.tscn -- --nomouse"
+    ],
+    [
+      "[pause] failures=0",
+      "tests/pause.tscn -- --nomouse"
+    ],
+    [
+      "[quality] failures=0",
+      "tests/quality.tscn -- --nomouse"
+    ],
+    [
+      "[bounds] failures=0",
+      "tests/bounds.tscn -- --nomouse"
+    ],
+    [
+      "[district_data] failures=0",
+      "--script tools/unity-export/district/export_district.gd -- --check"
+    ],
+    [
+      "[district_geometry] failures=0",
+      "--script tools/unity-export/district/export_geometry.gd -- --check"
+    ],
+    [
+      "[reload] failures=0",
+      "tests/reload.tscn -- --nomouse"
+    ],
+    [
+      "[breach] failures=0",
+      "tests/breach_walk.tscn -- --nomouse"
+    ],
+    [
+      "[reach] failures=0",
+      "tests/reach.tscn -- --nomouse"
+    ],
+    [
+      "[outdoor] failures=0",
+      "tests/reach_outdoor.tscn -- --nomouse"
+    ],
+    [
+      "[stress] OK",
+      "tests/stress.tscn -- --nomouse --school"
+    ],
+    [
+      "[bodies] failures=0",
+      "tests/bodies.tscn -- --n=60 --rate=6"
+    ],
+    [
+      "[bodies] failures=0",
+      "tests/bodies.tscn -- --n=40 --rate=6 --inpile"
+    ],
+    [
+      "[bodies_school] failures=0",
+      "tests/bodies_school.tscn -- --nomouse --n=40"
+    ],
+    [
+      "[bounce] failures=0",
+      "tests/bounce.tscn"
+    ],
+    [
+      "[defense] failures=0",
+      "tests/defense.tscn --quit-after 30000 -- --nomouse"
+    ],
+    [
+      "[events] failures=0",
+      "tests/strafe_events.tscn --quit-after 9000 -- --nomouse"
+    ],
+    [
+      "[handover] failures=0",
+      "tests/handover.tscn -- --nomouse"
+    ],
+    [
+      "[prone] failures=0",
+      "tests/prone.tscn -- --nomouse"
+    ],
+    [
+      "[step_up] failures=0",
+      "tests/step_up.tscn -- --nomouse"
+    ],
+    [
+      "[footsteps] failures=0",
+      "tests/footsteps.tscn -- --nomouse"
+    ],
+    [
+      "[integration] failures=0",
+      "tests/integration.tscn -- --nomouse"
+    ],
+    [
+      "[weapon_fx] failures=0",
+      "tests/weapon_fx.tscn -- --nomouse"
+    ],
+    [
+      "[ads_sens] failures=0",
+      "--script tests/ads_sens.gd"
+    ],
+    [
+      "[hit_feedback] failures=0",
+      "tests/hit_feedback.tscn -- --nomouse"
+    ],
+    [
+      "[ballistics_vectors] failures=0",
+      "--fixed-fps 60 tests/ballistics_vectors.tscn"
+    ],
+    [
+      "[weapons_vectors] failures=0",
+      "--fixed-fps 60 tests/weapons_vectors.tscn"
+    ],
+    [
+      "[police_vectors] failures=0",
+      "--fixed-fps 60 tests/police_vectors.tscn"
+    ],
+    [
+      "[ammo] failures=0",
+      "tests/ammo.tscn -- --nomouse"
+    ],
+    [
+      "[body] failures=0",
+      "tests/body.tscn -- --nomouse"
+    ],
+    [
+      "[check] OK cut timer cancelled",
+      "tests/integration.tscn -- --cut --nomouse"
+    ],
+    [
+      "[falltest] ground=83 air_skipped=10 fell=0",
+      "-- --falltest"
+    ],
+    [
+      "phase=wave2",
+      "-- --give --police --wave2 --stat --quit=1200"
+    ],
+    [
+      "[story] wave1",
+      "-- --give --police --stat --quit=600"
+    ],
+    [
+      "[story] heli2",
+      "-- --finale --crash --stat --quit=2650"
+    ],
+    [
+      "[navigation] failures=0",
+      "--script tools/unity-export/navigation/export_navigation.gd -- --check"
+    ]
+  ],
+  "tools/ci-smoke.sh": [
+    [
+      "[preferences] failures=0",
+      "tests/preferences.tscn"
+    ],
+    [
+      "[feedback] failures=0",
+      "tests/feedback.tscn -- --nomouse"
+    ],
+    [
+      "[layout] failures=0",
+      "tests/layout.tscn -- --nomouse"
+    ],
+    [
+      "[fire_sim] failures=0",
+      "--script tests/fire_sim.gd"
+    ],
+    [
+      "[school_fire] failures=0",
+      "tests/school_fire.tscn"
+    ],
+    [
+      "[verify] failures=0",
+      "tests/fire_verify.tscn"
+    ],
+    [
+      "[joints] models=21 errors=0",
+      "tests/joints.tscn"
+    ],
+    [
+      "[furniture] failures=0",
+      "tests/furniture.tscn"
+    ],
+    [
+      "[school_nav] failures=0",
+      "tests/school_nav.tscn"
+    ],
+    [
+      "[gaps] failures=0",
+      "tests/furniture_gaps.tscn"
+    ],
+    [
+      "[destruction] failures=0",
+      "tests/destruction.tscn"
+    ],
+    [
+      "[bounds] failures=0",
+      "tests/bounds.tscn -- --nomouse"
+    ],
+    [
+      "[district_data] failures=0",
+      "--script tools/unity-export/district/export_district.gd -- --check"
+    ],
+    [
+      "[district_geometry] failures=0",
+      "--script tools/unity-export/district/export_geometry.gd -- --check"
+    ],
+    [
+      "[navigation] failures=0",
+      "--script tools/unity-export/navigation/export_navigation.gd -- --check"
+    ]
+  ],
+  "shots": [
+    "beams_night",
+    "beams_morning",
+    "roof_night",
+    "stadium_night",
+    "stadium_top_morning",
+    "yard_morning",
+    "corridor_night",
+    "corridor_morning",
+    "room_203",
+    "entrance_closed",
+    "entrance_open",
+    "yard_heli",
+    "fire_203_floor",
+    "fire_203_ceiling",
+    "fire_203_door",
+    "fire_window_out",
+    "fire_203_collapse"
+  ]
+}

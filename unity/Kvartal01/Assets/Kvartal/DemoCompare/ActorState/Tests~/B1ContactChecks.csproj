@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NuGetAudit>false</NuGetAudit>
+    <ContractsSource Condition="'$(ContractsSource)' == ''">$(MSBuildThisFileDirectory)../../Contracts</ContractsSource>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../ActorIntegrity.cs" />
+    <Compile Include="$(ContractsSource)/IDemoBackend.cs" />
+    <Compile Include="$(ContractsSource)/DemoSession.cs" />
+    <Compile Include="B1ContactChecks.cs" />
+  </ItemGroup>
+</Project>

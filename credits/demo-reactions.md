@@ -1,6 +1,6 @@
 # 04-D2 · Боец в демке двора
 
-[rullina/kvartal01](https://github.com/rullina/kvartal01) · [исходники в исходной версии D1](https://github.com/rullina/kvartal01/tree/d60e5f3919ed865e3a801f09f0c7582e3c8d4e74/assets/characters) · [экспорт](../unity/Kvartal01/Assets/Kvartal/DemoReactions/Rig/Source~/extract.gd)
+[rullina/kvartal01](https://github.com/rullina/kvartal01) · [исходники в исходной версии D1](https://github.com/rullina/kvartal01/tree/d60e5f3919ed865e3a801f09f0c7582e3c8d4e74/assets/characters) · [экспорт](https://github.com/rullina/kvartal01/blob/archive/godot/unity/Kvartal01/Assets/Kvartal/DemoReactions/Rig/Source~/extract.gd)
 
 Для личной сборки владельца. Сырьё и конвертированные клипы отдельно не распространять. При передаче сборки владельцу сохранить указание авторов и текст MIT ниже.
 
