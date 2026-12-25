@@ -52,6 +52,11 @@ static class Program
         ulong tokenB = live;
         Check(s.Restart() && !s.Accepts(tokenB) && s.Accepts(live), "restart same backend = new session");
         Check(s.Selected == BackendChoice.Open && s.SdkSha == "Open-test-only", "restart selection");
+        s.Fail(tokenB, "late failure");
+        Check(s.Accepts(live), "late failure leaves the new session running");
+        s.Fail(live, "read failed");
+        Check(!s.Available && s.Reason == "read failed", "current failure retires the active session");
+        Check(s.Restart(), "manual reset can retry a runtime failure");
         missing = true;
         Check(!s.Select(BackendChoice.Arsa) && s.Selected == BackendChoice.Arsa && !s.Available, "no fallback");
         Check(s.Reason == "SDK absent" && s.Capabilities == null && s.SdkSha == null, "no invented metadata");

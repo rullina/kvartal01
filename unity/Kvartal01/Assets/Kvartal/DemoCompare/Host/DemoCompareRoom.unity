@@ -100,6 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 11}
   - component: {fileID: 12}
+  - component: {fileID: 13}
   m_Layer: 0
   m_Name: DemoCompareRoom
   m_TagString: Untagged
@@ -124,6 +125,16 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   roomShader: {fileID: 4800000, guid: 933532a4fcc9baf4fa0491de14d08ed7, type: 3}
+  concrete: {fileID: 2100000, guid: 8d10abcc8245eea5bf34663bbddcebf3, type: 2}
+--- !u!114 &13
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_GameObject: {fileID: 10}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0c1c1b0e19684a7bb3b294a79ef25ddb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

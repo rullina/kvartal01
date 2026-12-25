@@ -1,0 +1,4 @@
+{
+    "name": "Kvartal.FpsViewmodelLab",
+    "references": ["Unity.InputSystem"]
+}

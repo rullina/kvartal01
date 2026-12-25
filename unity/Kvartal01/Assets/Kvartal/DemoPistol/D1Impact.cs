@@ -12,10 +12,12 @@ namespace Kvartal.DemoPistol
         readonly Queue<GameObject> marks = new Queue<GameObject>();
         readonly Material[] materials = new Material[3];
 
-        public void Show(BulletHitInfo info, string surface)
+        public void Show(BulletHitInfo info, string surface) => Show(info, surface, true);
+
+        public void Show(BulletHitInfo info, string surface, bool withSound)
         {
             if (info == null) return;
-            Services.Sfx.Impact(info.Position, surface);
+            if (withSound) Services.Sfx.Impact(info.Position, surface);
             var position = UnityAxes.ToUnity(info.Position);
             var normal = UnityAxes.ToUnity(info.Normal).normalized;
             if (normal.sqrMagnitude < 0.1f) normal = Vector3.up;

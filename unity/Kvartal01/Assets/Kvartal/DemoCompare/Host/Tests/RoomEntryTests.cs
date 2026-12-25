@@ -19,11 +19,53 @@ namespace Kvartal.DemoCompare.Host.Tests
         {
             public readonly Probe A = new Probe(), B = new Probe();
             public ulong LastToken;
+            public static RoomLease Unavailable(BackendChoice choice, ulong token, Transform views) =>
+                throw new NotSupportedException(choice == BackendChoice.Arsa ? "ARSA" : "Open");
+
             public RoomLease Open(BackendChoice choice, ulong token, Transform views)
             {
                 LastToken = token;
                 return new RoomLease(choice, "TEST ONLY", "probe", choice == BackendChoice.Arsa ? A : B);
             }
+        }
+
+        [UnityTest, Explicit("Requires local ARSA and pinned Open SDK libraries.")]
+        public IEnumerator NativeRoomSwitchesArsaOpenArsaAndReleasesOldViews()
+        {
+            yield return new EnterPlayMode();
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(DemoCompareRoom.ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var room = UnityEngine.Object.FindFirstObjectByType<DemoCompareRoom>();
+            Assert.NotNull(room);
+            var camera = room.Camera;
+            var light = room.GetComponentInChildren<Light>();
+            var selection = room.Selection;
+            Assert.That(selection.Available, Is.True, selection.Reason);
+            Assert.That(selection.SdkSha, Is.EqualTo("f93b0d864304123d0ca2f792dc8d5a20e5de368a"));
+            var first = room.SessionViews;
+            Assert.That(first.GetComponentsInChildren<SkinnedMeshRenderer>().Length, Is.EqualTo(2));
+
+            Assert.That(selection.Select(BackendChoice.Open), Is.True, selection.Reason);
+            Assert.That(selection.SdkSha, Is.EqualTo("2ff3653bf97b6edf44e1572fbdea45a8fd4b871c"));
+            Assert.That(first.gameObject.activeSelf, Is.False);
+            var opened = room.SessionViews;
+            Assert.That(opened.GetComponentsInChildren<SkinnedMeshRenderer>().Length, Is.EqualTo(2));
+            Assert.That(opened.Find("Спецназ/Open anchor 20"), Is.Not.Null);
+            Assert.That(opened.Find("Гражданский/Open anchor 20"), Is.Not.Null);
+
+            Assert.That(selection.Restart(), Is.True, selection.Reason);
+            Assert.That(opened.gameObject.activeSelf, Is.False);
+            var reset = room.SessionViews;
+            Assert.That(reset, Is.Not.SameAs(opened));
+            Assert.That(selection.Select(BackendChoice.Arsa), Is.True, selection.Reason);
+            Assert.That(reset.gameObject.activeSelf, Is.False);
+            Assert.That(room.SessionViews.GetComponentsInChildren<SkinnedMeshRenderer>().Length, Is.EqualTo(2));
+            Assert.That(room.Camera, Is.SameAs(camera));
+            Assert.That(room.GetComponentInChildren<Light>(), Is.SameAs(light));
+            yield return null;
+            Assert.That(first == null && opened == null && reset == null, Is.True);
+            yield return new ExitPlayMode();
         }
 
         [UnityTest]
@@ -41,6 +83,7 @@ namespace Kvartal.DemoCompare.Host.Tests
             Assert.NotNull(room);
             var s = room.Selection;
             Assert.IsTrue(DemoCompareRoom.LaunchIfRequested(new[] { RoomLaunch.Flag })); // already active
+            room.Bind(TestFactory.Unavailable);
             Assert.False(s.Available);
             StringAssert.Contains("ARSA", s.Reason);
             Assert.Null(s.SdkSha);
@@ -64,7 +107,7 @@ namespace Kvartal.DemoCompare.Host.Tests
             Assert.IsTrue(s.Accepts(factory.LastToken));
             Assert.AreNotSame(oldViews, room.SessionViews);
             Assert.AreSame(camera, room.GetComponentInChildren<Camera>());
-            Assert.AreEqual(new Vector3(0, 1.6f, -3.2f), camera.transform.localPosition);
+            Assert.AreEqual(new Vector3(0, 1.38f, 2.95f), camera.transform.localPosition);
             Assert.AreEqual(55f, camera.fieldOfView, .01f);
             Assert.AreSame(light, room.GetComponentInChildren<Light>());
             yield return null;

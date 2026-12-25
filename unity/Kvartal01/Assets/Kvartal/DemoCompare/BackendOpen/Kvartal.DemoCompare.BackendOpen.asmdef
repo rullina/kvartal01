@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.DemoCompare.BackendOpen",
+    "rootNamespace": "Kvartal.DemoCompare.BackendOpen",
+    "references": ["Kvartal.DemoCompare.Contracts"]
+}

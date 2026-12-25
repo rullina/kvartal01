@@ -1,0 +1,1 @@
+<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework><OutputType>Exe</OutputType><LangVersion>7.3</LangVersion></PropertyGroup><ItemGroup><Compile Include="../*.cs"/><Compile Include="../Tests/*.cs"/><PackageReference Include="NUnit" Version="3.13.3"/><PackageReference Include="NUnitLite" Version="3.13.3"/></ItemGroup></Project>

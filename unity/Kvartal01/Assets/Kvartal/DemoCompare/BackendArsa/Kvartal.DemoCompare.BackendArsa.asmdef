@@ -1,0 +1,6 @@
+{
+  "name": "Kvartal.DemoCompare.BackendArsa",
+  "references": ["Kvartal.DemoCompare.Contracts"],
+  "autoReferenced": false,
+  "noEngineReferences": true
+}

@@ -1,0 +1,7 @@
+{
+  "name":"Kvartal.DemoCompare.Contracts.Tests",
+  "rootNamespace":"Kvartal.DemoCompare.Contracts.Tests",
+  "references":["Kvartal.DemoCompare.Contracts","UnityEngine.TestRunner","UnityEditor.TestRunner"],
+  "includePlatforms":["Editor"], "overrideReferences":true, "precompiledReferences":["nunit.framework.dll"],
+  "autoReferenced":false, "defineConstraints":["UNITY_INCLUDE_TESTS"]
+}
