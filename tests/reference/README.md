@@ -1,21 +1,21 @@
-# Эталоны для проверок Unity
+# Unity test references
 
-Для работы достаточно `main`. Открывай проект `unity/Kvartal01`. Запуск старого движка не требуется.
+Open `unity/Kvartal01` on `main`. Routine checks need no Godot installation.
 
-- `scripts/` содержит текстовые образцы для тестов района, управления, анимаций, штор, сценариев и разрушений.
-- `assets/` и шейдеры в `scripts/` задают параметры материалов. Тесты сверяют их с HLSL и таблицей C#.
-- `parity.json` хранит ожидаемые результаты и аргументы из `tools/ci-smoke.sh` и `tools/regression.sh` и 17 идентификаторов из `tests/shots/`. Их использует `tools/unity-parity/check_parity.py`.
-- Готовые данные для .NET лежат в `tests/vectors/` и `tests/golden/`.
+- `scripts/` holds text fixtures for district, controls, animation, curtains, scenarios and destruction tests.
+- Tests compare material parameters in `assets/` and the shaders in `scripts/` with HLSL and the C# table.
+- `tools/unity-parity/check_parity.py` reads `parity.json` for expected output and arguments from `tools/ci-smoke.sh` and `tools/regression.sh`, plus 17 IDs from `tests/shots/`.
+- Find ready-to-use .NET data in `tests/vectors/` and `tests/golden/`.
 
-Источник — [ветка archive/godot](https://github.com/rullina/kvartal01/tree/archive/godot), [коммит 85414f0](https://github.com/rullina/kvartal01/tree/85414f0968d64612cda87f8b70aae4a21064368a). Для каждого файла `.txt` исходный путь получается удалением префикса `tests/reference/` и окончания `.txt`.
+Source on [archive/godot](https://github.com/rullina/kvartal01/tree/archive/godot) at [85414f0](https://github.com/rullina/kvartal01/tree/85414f0968d64612cda87f8b70aae4a21064368a). For any `.txt` fixture, remove the `tests/reference/` prefix and `.txt` suffix to recover its original path.
 
-## Повторная выгрузка
+## Re-export
 
-Старые инструкции с путями `scripts/`, `scenes/`, `project.godot`, команды Godot и исходные экспортёры относятся к архивной ветке. Для повторной выгрузки создай отдельную рабочую папку рядом с основной копией.
+Legacy instructions referencing `scripts/`, `scenes/` or `project.godot`, Godot commands and the original exporters apply to the archive. Create a separate worktree next to the main checkout.
 
 ```sh
 git fetch origin refs/heads/archive/godot
 git worktree add --detach ../kvartal01-godot 85414f0968d64612cda87f8b70aae4a21064368a
 ```
 
-В архивной папке следуй [инструкции по запуску](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/README-32.md). Полученные данные переноси выборочно и сверяй с сохранёнными. Для сравнения кадров передай в `Run-Parity.ps1` готовые кадры через `-GodotShots` или абсолютный путь к архиву через `-GodotProject`. Для выгрузки клипов в `run_all.sh` укажи абсолютный путь в `KVARTAL_GODOT_ARCHIVE`.
+Follow the [startup guide](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/README-32.md) there. Copy only the data you need and compare it with the saved references. For frame comparisons, pass existing frames to `Run-Parity.ps1` via `-GodotShots` or the absolute archive path via `-GodotProject`. For clip export with `run_all.sh`, set `KVARTAL_GODOT_ARCHIVE` to that absolute path.
