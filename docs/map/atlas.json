@@ -8,7 +8,6 @@
     {"code": "work-english-rule-claude", "why": "The owner declined access to the map repository on 2026-12-25."}
   ],
   "asks": [
-    {"id": "physics", "text": "Choose how enemy physics should be decided.", "why": "It shapes every enemy we build. See P2.1 in the roadmap."},
     {"id": "play", "text": "Play each new build on your PC and say what feels wrong.", "why": "Only you can accept feel, frame rate and sound."},
     {"id": "map", "text": "When your map is ready, send it as files in the format under P4.", "why": "We do not access your map repository."},
     {"id": "vbf", "text": "Confirm you bought Volumetric Blood Fluids before PR #373 is merged.", "why": "The first copy shared in the project had no purchase record."},
@@ -51,7 +50,7 @@
       "goal": "Enemies see, hear, decide, move, shoot back, keep balance and fall believably. All adults.",
       "exit": "A fight against four enemies who move, use cover, shoot back, stagger, fall, get up and react to walls and stairs, at 60 FPS on your PC.",
       "tasks": [
-        {"id": "P2.1", "name": "Physics test: PhysX bodies or ARSA", "done": "One build shows stairs, a wall and a car hit with both options; you pick by feel. Open Delirium++ is left out of the game: its GPL licence does not allow this use with Unity.", "model": "Astra High", "needs": []},
+        {"id": "P2.1", "name": "Physics test: PhysX bodies or ARSA", "done": "One build shows stairs, a wall and a car hit with both options; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. Open Delirium++ is left out of the game: its GPL licence does not allow this use with Unity.", "model": "Astra High", "needs": []},
         {"id": "P2.2", "name": "Walking on the map", "done": "Enemies path around cars and walls and pick another route when blocked.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P2.3", "name": "Senses and decisions", "done": "Patrol, hear, see, search, take cover, flank, retreat. A test log shows each change; an enemy never knows where you are without seeing or hearing you.", "model": "Astra High", "needs": ["P2.2"]},
         {"id": "P2.4", "name": "Shooting, player health, restart", "done": "Hits show their direction, walls block shots, death restarts.", "model": "Sol High", "needs": ["P2.3"]},

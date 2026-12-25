@@ -23,7 +23,6 @@ Updated 2026-12-25, read against main `c6a9727`. [Atlas](map/kvartal01-map.html)
 
 ## Needed from the owner
 
-- Choose how enemy physics should be decided. It shapes every enemy we build. See P2.1 in the roadmap.
 - Play each new build on your PC and say what feels wrong. Only you can accept feel, frame rate and sound.
 - When your map is ready, send it as files in the format under P4. We do not access your map repository.
 - Confirm you bought Volumetric Blood Fluids before PR #373 is merged. The first copy shared in the project had no purchase record.
@@ -68,7 +67,7 @@ Enemies see, hear, decide, move, shoot back, keep balance and fall believably. A
 
 | Task | Done when | After | Model |
 |---|---|---|---|
-| P2.1 Physics test: PhysX bodies or ARSA | One build shows stairs, a wall and a car hit with both options; you pick by feel. Open Delirium++ is left out of the game: its GPL licence does not allow this use with Unity. |  | Astra High |
+| P2.1 Physics test: PhysX bodies or ARSA | One build shows stairs, a wall and a car hit with both options; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. Open Delirium++ is left out of the game: its GPL licence does not allow this use with Unity. |  | Astra High |
 | P2.2 Walking on the map | Enemies path around cars and walls and pick another route when blocked. | P1.1 | Sol High |
 | P2.3 Senses and decisions | Patrol, hear, see, search, take cover, flank, retreat. A test log shows each change; an enemy never knows where you are without seeing or hearing you. | P2.2 | Astra High |
 | P2.4 Shooting, player health, restart | Hits show their direction, walls block shots, death restarts. | P2.3 | Sol High |
