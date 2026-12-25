@@ -1,46 +1,47 @@
-# Формат 1 • статический срез 203
+# Format 1 · Static Room 203 slice
 
-Эталон [rullina/kvartal01, 9ecc86c](https://github.com/rullina/kvartal01/tree/9ecc86c7140791e254ae2bcfbd655150d6579f03). Версия 1 фиксирует данные проверенного среза. Подтверждение совместимости с Unity 6 и расширение на другие помещения остаются отдельными шагами.
+Reference revision [rullina/kvartal01, 9ecc86c](https://github.com/rullina/kvartal01/tree/9ecc86c7140791e254ae2bcfbd655150d6579f03). Version 1 fixes the data layout for the verified slice. Confirm Unity 6 compatibility and extend coverage to other rooms separately.
 
-## Состав
+## Files
 
-| Файл | Содержание |
+| File | Contents |
 |---|---|
-| `slice.json` | UTF-8. Обязательные `version=1` и полный SHA в `source`. Индексы в массивах начинаются с нуля. |
-| `mesh.bin` | Для каждой записи `meshes` с байта `offset` идут `vertices` вершин по 48 байт, затем `indices` 32-битных беззнаковых индексов. Все числа little-endian. |
-| `room_203.json`, `room_203_overview.json` | Измерения активной камеры сразу после сохранения PNG в том же кадре. `size` — размер PNG, `viewport` — логический размер для расчёта угла. `inputFeet` задаёт старт, `feet` измеряет ноги после ожидания, `global` хранит global_transform, `pose` хранит get_camera_transform(). `targets` содержит мировую точку, пиксель от левого верхнего угла и признак нахождения за камерой. |
-| `assets/satire/*.png` | Локальный кэш из того же SHA. В материалах остаются исходные ссылки `res://assets/satire/…`. Одинаковый URI разрешается в одну текстуру. Сцене нужны map, portrait и banner. |
+| `slice.json` | UTF-8. Require `version=1` and a full SHA in `source`. Arrays use zero-based indices. |
+| `mesh.bin` | For each entry in `meshes`, start at byte `offset`. Read `vertices` records of 48 bytes each, then `indices` unsigned 32-bit indices. All numbers are little-endian. |
+| `room_203.json`, `room_203_overview.json` | Active camera measurements taken immediately after saving the PNG in the same frame. `size` is the PNG size and `viewport` the logical size for FOV. `inputFeet` sets the start, `feet` records foot position after settling, `global` holds global_transform and `pose` holds get_camera_transform(). Each entry in `targets` gives a world point, pixel coordinates from the top left and a behind-camera flag. |
+| `assets/satire/*.png` | Local cache from the same SHA. Materials keep their `res://assets/satire/…` links. Resolve each URI to a single texture. The scene needs map, portrait and banner. |
 
-## Геометрия и материалы
+## Geometry and materials
 
-Каждая вершина состоит из 12 float32 в порядке XYZ, нормаль XYZ, UV, RGBA. Индексы задают тройки треугольников. Меши локальные, экземпляры `draws` ссылаются на `mesh`, `mat`, `pose`, `custom`. В `props` альфа вершины означает шероховатость. Для стандартного материала сохранены цвет, шероховатость, металличность, излучение, при наличии PNG его URI и размер. Для шейдеров сохранены путь и параметры переопределения. Светильники в `lights` содержат позицию, цвет, энергию, радиус, затухание, признак теней и принадлежность коридору. `labels` передаёт текст, цвет, размер и трансформ отдельно.
+Each vertex contains 12 float32 values in order — position XYZ, normal XYZ, UV and RGBA. Each index triple defines a triangle. Meshes use local coordinates. Instances in `draws` reference `mesh`, `mat`, `pose` and `custom`. In `props`, vertex alpha means roughness.
 
-Границы комнаты заданы исходным Rect2. Коридор ограничен X от −7,7 до 2,9 и Z от 3 до 6 м. Плиты и плоскости обрезаются по этому участку и комнате. Ячейки стен берутся из сетки SchoolWall с учётом alive и границ среза. Повороты стен на 90° учтены в размерах боксов. Общие Details и Lamps фильтруются по центроидам треугольников. На внешней границе допустимы выступы декора. Окружение района и SchoolShell не создаются. Это срез с открытыми краями коридора, без искусственных стен.
+Standard materials store color, roughness, metallic value, emission and any PNG URI and dimensions. Shaders store their path and parameter overrides. Each entry in `lights` gives position, color, energy, radius, attenuation, shadow flag and corridor membership. `labels` carries text, color, size and transform separately.
 
-## Координаты
+Use the original Rect2 for the room. The corridor spans X from −7.7 to 2.9 and Z from 3 to 6 m. Clip slabs and planes to this area and the room. Select SchoolWall cells by alive state and slice bounds. Box dimensions already account for 90° wall rotations. Filter shared Details and Lamps by triangle centroid. Decoration may protrude at the outer boundary. Omit the district surroundings and SchoolShell. Leave the corridor ends open without artificial walls.
 
-Один метр равен одной единице. Массив трансформа содержит 12 чисел — начало O, затем столбцы X, Y, Z базиса B. Везде мировые трансформы, кроме локальных вершин. Для Unity используется S = diag(1, 1, −1).
+## Coordinates
 
-- Позиции, локальные вершины и нормали преобразуются как S·v. Размеры бокса положительные. Мировой базис становится S·B·S, масштаб равен длинам столбцов. В камере forward = −S·Z, up = S·Y. Для чистых yaw и pitch из теста это Quaternion.Euler(−pitch, −yaw, 0) после перевода радиан в градусы. Приоритет имеет измеренный базис.
-- Обе системы используют clockwise для лицевых треугольников. Отражение Z меняет знак векторного произведения. После него скалярное произведение cross(B−A,C−A) с нормалью положительно на всех 4612 треугольниках уникальных мешей. Повторно менять порядок индексов нельзя. UV становится (u, 1−v), ось U сохраняется.
-- Числа FOV в градусах, yaw, pitch и угол двери в радианах. Вертикальный FOV берётся из кадра. Settings.vertical_fov вычисляет его из горизонтальных 94° с учётом округления логической области до 1422 × 800 при выводе в 1024 × 576. Измерено 62,205299°.
+One unit equals one meter. A transform contains 12 numbers — origin O followed by the X, Y and Z columns of basis B. Use world transforms except for local mesh vertices. For Unity, use S = diag(1, 1, −1).
 
-## Физика
+- Transform positions, local vertices and normals with S·v. Keep box dimensions positive. The world basis becomes S·B·S. Column lengths give scale. For cameras, forward = −S·Z and up = S·Y. For pure test yaw and pitch, convert radians to degrees and use Quaternion.Euler(−pitch, −yaw, 0). The measured basis takes precedence.
+- Both engines use clockwise front faces. Reflecting Z reverses the cross product sign. After reflection, cross(B−A,C−A) dotted with the normal is positive for all 4612 triangles in the unique meshes. Never reverse the indices again. Convert UV to (u, 1−v), preserving U.
+- FOV uses degrees. Yaw, pitch and door angle use radians. Read vertical FOV from the frame. Settings.vertical_fov converts horizontal 94° using the rounded logical viewport of 1422 × 800 for 1024 × 576 output. The measured result was 62.205299°.
 
-`boxes` содержит тег, путь владельца внутри построенной школы, его `bodyPose`, мировой `pose` формы, полный `size`, исходные битовые маски `layer` и `mask`, массу и состояние заморозки. Путь служит ключом группировки в пределах экспорта. Для составных тел сохранён исходный localPose. Используем его напрямую, поскольку вычисление inverse(bodyPose)·pose с округлением меняет контакт стула с соседней мебелью. Статические примитивы можно размещать непосредственно в мире. Треугольники графики в физике не участвуют.
+## Physics
 
-| Назначение | Godot | Unity |
+Each entry in `boxes` stores the tag, owner path within the built school, owner `bodyPose`, shape world `pose`, full `size`, original `layer` and `mask` bits, mass and frozen state. Group by owner path within an export. Use the saved localPose directly for compound bodies. Recomputing inverse(bodyPose)·pose with rounding changes chair contacts with nearby furniture. Static primitives can use world placement directly. Exclude render triangles from physics.
+
+| Object | Godot | Unity |
 |---|---|---|
-| Пол, стены, стекло, мебель, закрытая дверь | 1 | 0 (Default) |
-| Распахнутая дверь | 512 | 9, игнорирует игрока |
-| Плакаты | 16 | 10, игнорирует игрока |
-| Игрок | 8 в школе | 8, CharacterController |
+| Floor, walls, glass, furniture, closed door | 1 | 0 (Default) |
+| Fully open door | 512 | 9, ignores player |
+| Posters | 16 | 10, ignores player |
+| Player | 8 inside school | 8, CharacterController |
 
-`holes` задаёт центр окна или нижнюю середину двери, ширину и высоту. `door` хранит петлю, угол, открытое и закрытое положения. Клавиша E переключает конечные состояния без анимации. Объёмы `rooms` полуоткрытые, с запасом 0,30 м снизу. Для теста оставлены замороженные парты, стулья могут сдвигаться от контакта. Отдельный прогон проверяет порог при полной заморозке.
+`holes` stores the window center or bottom midpoint of the door, width and height. `door` stores the hinge, angle and open and closed poses. E toggles endpoints without animation. `rooms` uses half-open volumes with a 0.30 m margin below. Desks stay frozen in this test. Chairs can move on contact. A separate run checks the threshold with all furniture frozen.
 
-Это статическая версия помещения. Динамические разрушения, рецепты процедурных шейдеров во всей полноте, физика остальных предметов, NPC и логика игры в контракт не входят. В Unity использованы приближения материалов, освещения и надписей. Направление, размеры и проекция проверяются отдельно от сходства картинки.
+This static contract excludes dynamic destruction, complete procedural shader recipes, physics for other objects, NPCs and gameplay. Unity approximates materials, lighting and lettering. Verify orientation, size and projection separately from visual similarity.
 
+## Post-export adjustments
 
-## Изменения после экспорта
-
-В Unity при импорте `Layout203.cs` читает `Layout203.json`. В памяти сдвигаются группы парт и стульев вместе с боксами. Положение стула учителя сохраняется. Край доски в Details укорачивается на 0,68 м, текст вписывается в оставшееся поле. Для стен и пола кабинета `Finishes203.cs` назначает материалы из `Assets/Finishes`. Экспорт на диске остаётся исходным. [Результаты и схема](RESULTS.md) разделяют проверки оригинала, новой расстановки в Jolt и будущий прогон PhysX.
+At Unity import, `Layout203.cs` reads `Layout203.json`. Desk and chair groups move in memory with their boxes. The teacher’s chair stays in place. The board edge in Details is shortened by 0.68 m and the text fits the remaining space. `Finishes203.cs` assigns materials from `Assets/Finishes` to classroom walls and floor. Keep the on-disk export intact. [Results and layout](RESULTS.md) distinguish the original checks, the revised layout in Jolt and the planned PhysX run.
