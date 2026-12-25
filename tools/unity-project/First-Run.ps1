@@ -85,7 +85,7 @@ function Invoke-Unity([string]$UnityExe, [string]$Arguments, [string]$Log, [int]
 # Unity log lines that identify the cause of failure.
 function Get-UnityProblems([string]$Log, [int]$Max = 40) {
     if (-not (Test-Path -LiteralPath $Log)) { return @('log not created: ' + $Log) }
-    $pat = 'error CS\d+|Aborting batchmode|Scripts have compiler errors|resolving packages|No valid Unity Editor license|license is invalid|KVARTAL-[A-Z]+: (сбой|нет|не |пакет)|Exception:|Cannot resolve|Unable to resolve'
+    $pat = 'error CS\d+|Aborting batchmode|Scripts have compiler errors|resolving packages|No valid Unity Editor license|license is invalid|KVARTAL-[A-Z]+: (сбой|нет|не |пакет)|KVARTAL-BOOT: (failed:|failed to create |missing )|Exception:|Cannot resolve|Unable to resolve'
     $lines = Select-String -LiteralPath $Log -Pattern $pat -Encoding UTF8 | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique
     return @($lines | Select-Object -First $Max)
 }

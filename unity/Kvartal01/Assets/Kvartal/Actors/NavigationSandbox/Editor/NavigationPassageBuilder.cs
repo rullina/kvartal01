@@ -23,7 +23,7 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
             {
-                EditorUtility.DisplayDialog("Проверка прохода", "Включите URP через Kvartal → Подготовить проект.", "OK");
+                EditorUtility.DisplayDialog("Passage test", "Enable URP with Kvartal → Подготовить проект (URP, настройки игрока).", "OK");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

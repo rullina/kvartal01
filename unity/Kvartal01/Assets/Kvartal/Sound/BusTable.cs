@@ -98,34 +98,34 @@ namespace Kvartal.Sound
             for (int i = 0; i < buses.Count; i++)
             {
                 var b = buses[i];
-                if (string.IsNullOrEmpty(b.name)) { errors.Add("шина " + i + " без имени"); continue; }
-                if (seen.ContainsKey(b.name)) errors.Add("повтор имени шины " + b.name);
+                if (string.IsNullOrEmpty(b.name)) { errors.Add("Bus " + i + " has no name"); continue; }
+                if (seen.ContainsKey(b.name)) errors.Add("Duplicate bus name " + b.name);
                 else seen[b.name] = i;
-                if (b.index != i) errors.Add(b.name + ": index " + b.index + " не равен позиции " + i);
+                if (b.index != i) errors.Add(b.name + ": index " + b.index + " does not match position " + i);
             }
-            if (buses.Count == 0 || buses[0].name != "Master") errors.Add("первой должна быть Master");
-            else if (!string.IsNullOrEmpty(buses[0].send)) errors.Add("у Master не должно быть отправки");
-            if (bus_count != buses.Count) errors.Add("bus_count " + bus_count + " не равен числу шин " + buses.Count);
+            if (buses.Count == 0 || buses[0].name != "Master") errors.Add("Master must be the first bus");
+            else if (!string.IsNullOrEmpty(buses[0].send)) errors.Add("Master must have no send target");
+            if (bus_count != buses.Count) errors.Add("bus_count " + bus_count + " does not match the number of buses, " + buses.Count);
             for (int i = 1; i < buses.Count; i++)
             {
                 var b = buses[i];
                 string parent = string.IsNullOrEmpty(b.send) ? "Master" : b.send;
                 int pi;
-                if (!seen.TryGetValue(parent, out pi)) errors.Add(b.name + ": нет шины-приёмника " + parent);
-                else if (pi >= i) errors.Add(b.name + ": приёмник " + parent + " должен стоять левее источника");
+                if (!seen.TryGetValue(parent, out pi)) errors.Add(b.name + ": missing send target " + parent);
+                else if (pi >= i) errors.Add(b.name + ": send target " + parent + " must be to the left of the source bus");
             }
             for (int i = 0; i < occluded.Count; i++)
             {
-                if (Find(occluded[i].@base) == null) errors.Add("occluded: нет шины " + occluded[i].@base);
+                if (Find(occluded[i].@base) == null) errors.Add("occluded: missing bus " + occluded[i].@base);
                 var ob = Find(occluded[i].bus);
-                if (ob == null) errors.Add("occluded: нет шины " + occluded[i].bus);
-                else if (ob.send != occluded[i].@base) errors.Add("occluded: " + ob.name + " должна отправляться в " + occluded[i].@base);
+                if (ob == null) errors.Add("occluded: missing bus " + occluded[i].bus);
+                else if (ob.send != occluded[i].@base) errors.Add("occluded: " + ob.name + " must send to " + occluded[i].@base);
             }
             for (int i = 0; i < buses.Count; i++)
                 for (int j = 0; j < buses[i].effects.Count; j++)
                 {
                     var e = buses[i].effects[j];
-                    if (EffectMapping.Find(e.type) == null) errors.Add(buses[i].name + ": эффект " + e.type + " не описан в EffectMapping");
+                    if (EffectMapping.Find(e.type) == null) errors.Add(buses[i].name + ": effect " + e.type + " is missing from EffectMapping");
                 }
             return errors;
         }
