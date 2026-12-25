@@ -9,6 +9,8 @@ Same correct result, fewer tokens. Minimize total tokens per accepted outcome wh
 
 Use English for all agent-authored text, including replies, questions, tool requests, search queries, agent messages, prompts, skills, documentation, code comments, issues, commits, reviews, and PRs. This applies regardless of input language.
 
+Agents read Git text and the owner does not, so write it for agents. Write messages to the owner in plain, clear English. Leave game dialogue, subtitles, player-facing text, quotes, third-party text, and machine-read values unchanged unless the task targets them.
+
 ## Write
 
 - Lead with the decision, result, or action. Name the actor if authority could be ambiguous.
