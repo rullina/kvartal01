@@ -1,23 +1,23 @@
-# Дорожная карта «Квартала 01»
+# Kvartal 01 roadmap
 
-Репозиторий [rullina/kvartal01](https://github.com/rullina/kvartal01). [Атлас](map/kvartal01-map.html) · [Замысел](map/ideas.md).
+[rullina/kvartal01](https://github.com/rullina/kvartal01) · [Atlas](map/kvartal01-map.html) · [Ideas](map/ideas.md)
 
-## Цель на 19 декабря 2026
+## Goal as of 19 December 2026
 
-Одна свободная песочница Unity: двор, проезд и условное здание «Школа» со взрослыми NPC. Можно войти, осмотреть интерьер, проверить физику персонажей и предметов, свободно выйти, сесть в Ниву и уехать. Машина получает физические повреждения при столкновениях. Действия доступны по выбору игрока.
+Build one Unity sandbox with a courtyard, driveway and a placeholder school populated by adult NPCs. Players choose when to enter, explore, test character and object physics, return to the Niva and drive away. Collisions physically damage the car.
 
-Сценарную цепочку после входа в кабинет исключили из плана. Из неё не переносим эвакуацию, объявление Ярика по громкоговорителю, перекличку, сценарный приезд полиции и связанные переходы. Текущий боец F1 остаётся проверкой реакции двора.
+The plan excludes the scripted sequence after entering the classroom. Omit evacuation, Yarik’s loudspeaker announcement, roll call, the scripted police arrival and related transitions. Keep the F1 officer as the courtyard reaction test.
 
-## Вехи песочницы
+## Sandbox milestones
 
-- **М0 · Стабильный F1.** Владелец запустил Win64 и сообщил об одном баге: после падения боец встаёт и перемещается скачком. Правка хвата вошла в [#160](https://github.com/rullina/kvartal01/pull/160) через [#161](https://github.com/rullina/kvartal01/pull/161). Исправления D2 и U-30 вошли через [#162](https://github.com/rullina/kvartal01/pull/162). Критерий: живая модель встаёт с места падения, выведенная из строя остаётся лежать, сброс двора возвращает начальную сцену.
-- **М1 · Двор и «Школа».** Соединить двор, проезд и проходной интерьер. Первый ориентир — существующий кабинет 203, коридор и дверь. Игрок может войти и выйти в любой момент, вернуться к припаркованной Ниве, сесть в неё и уехать.
-- **М2 · Взрослые NPC и физика.** Несколько взрослых тестовых персонажей в интерьере, свободные проходы и устойчивый переход от анимации к физике. Проверить реакции персонажей, окна, двери, реквизит и сброс в той же сцене.
-- **М3 · Повреждения Нивы.** Подключить существующую логику [U-52](unity/niva-damage-adapter.md). Лёгкие и сильные столкновения дают разные накопительные повреждения в месте удара. Контрольный заезд, повторный удар и сброс проверяются на одной машине в общей сцене.
-- **М4 · Приёмка Win64.** Два последовательных прохода в одной сборке: вход и выход, взрослые NPC, взаимодействия в песочнице, посадка, столкновения, выезд и восстановление начального состояния. Зафиксировать SHA, управление, звук и FPS на ПК владельца.
+- **M0 · Stabilize F1.** The owner ran Win64 and reported one bug. The officer jumped to a different position on standing up. [#161](https://github.com/rullina/kvartal01/pull/161) brought the grip fix into [#160](https://github.com/rullina/kvartal01/pull/160). [#162](https://github.com/rullina/kvartal01/pull/162) brought in the D2 and U-30 fixes. A live officer must rise where they fell. An incapacitated officer must stay down. Reset must restore the initial courtyard.
+- **M1 · Courtyard and school.** Connect the yard, driveway and walkable interior. Start with room 203, the corridor and the door. Players must be able to enter and leave at any time, return to the parked Niva, get in and drive away.
+- **M2 · Adult NPCs and physics.** Add several adult test characters indoors. Keep passages clear and transitions from animation to physics stable. Check reactions, windows, doors, props and reset in the same scene.
+- **M3 · Niva damage.** Connect [U-52](unity/niva-damage-adapter.md). Light and heavy impacts must cause different amounts of cumulative damage at the contact point. Use the same car in the shared scene for the control run, repeat impact and reset.
+- **M4 · Win64 acceptance.** Complete two consecutive runs in one build. Cover entry and exit, adult NPCs, sandbox interactions, boarding, collisions, driving away and restoring the initial state. Record SHA, controls, sound and FPS on the owner’s PC.
 
-В «Замысле» записаны отдельные идеи для дальнейшей работы. Пинок должен вызывать реакцию любого взрослого NPC. Для транспорта намечены погоня по российскому бездорожью и вытягивание или подъём машины тросом. Для этих задач вехи ещё предстоит назначить. Высокий стабильный FPS учитываем при приёмке физики и эффектов. [Идеи и референсы](map/ideas.md)
+[Ideas and references](map/ideas.md) include reactions to kicks for every adult NPC, a chase across Russian off-road terrain and towing or lifting a vehicle with a cable. These ideas have no milestone yet. Require high, stable FPS when accepting physics and effects.
 
-Карта Тавды ведётся отдельно в [rullina/map](https://github.com/rullina/map). Условия работы L-23 и L-24 по-прежнему ждут отдельного решения. Пока действует [AGENTS.md](../AGENTS.md).
+Maintain the Tavda map separately in [rullina/map](https://github.com/rullina/map). L-23 and L-24 working conditions await a separate decision. Follow [AGENTS.md](../AGENTS.md) in the meantime.
 
-[Прежний план переноса от 17 декабря](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/ROADMAP-2026-12-17.md) сохранён для истории.
+[Archived migration plan, 17 December](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/ROADMAP-2026-12-17.md)

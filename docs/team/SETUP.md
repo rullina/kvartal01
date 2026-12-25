@@ -24,7 +24,7 @@ Paste this prompt into the assistant's chat.
 
 Original prompt for reference
 
-> Репозиторий rullina/kvartal01. Прочитай `AGENTS.md`. Если нужен путь к коду или тесту, найди его в `PROJECT.md`. При продолжении переноса сверь `docs/HANDOFF.md`. Затем в журнале #203 отметь задачу под именем, которое я дам. Задача: <что должно получиться в игре>. Работай в ветке `<направление>/<название>`, прогони тесты направления, открой PR в main.
+> Work in rullina/kvartal01. Read `AGENTS.md`. Find code or test paths in `PROJECT.md`. For migration work check `docs/HANDOFF.md`. Claim the task in journal #203 under the name I give you. Deliver <expected game outcome>. Work on `<area>/<task>`, run the relevant tests and open a PR to main.
 
 ## 4. Label every issue and PR
 
