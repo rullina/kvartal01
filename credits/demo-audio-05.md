@@ -1,31 +1,31 @@
-# 05-E и 05-E2. Источники игрового звука
+# 05-E and 05-E2 game audio sources
 
-## 05-E. Двор и автомобиль
+## 05-E courtyard and car
 
-В этом изменении звуковые файлы не добавляются. Профиль позволяет владельцу назначить уже имеющиеся локальные клипы. Источники, точные ссылки на авторов, исходные записи и лицензии приведены в [credits/sound.md](https://github.com/rullina/kvartal01/blob/610c445122d4c872122ee41a1b73efd75d447bba/credits/sound.md) на входном коммите `610c445122d4c872122ee41a1b73efd75d447bba`. При переносе файлов в сборку сохраняйте указание автора, лицензии и обработки. В пакете двора Win64 используются шесть оригиналов из [таблицы контрольных сумм](../docs/unity/reports/05-e-audio/local-wav-sources.tsv) вместе с [NOTICE](demo-audio-05-win64-NOTICE.txt). Звуковые файлы в GitHub не добавляются.
+This change adds no audio files. The owner can assign existing local clips in the profile. [credits/sound.md](https://github.com/rullina/kvartal01/blob/610c445122d4c872122ee41a1b73efd75d447bba/credits/sound.md) at base commit `610c445122d4c872122ee41a1b73efd75d447bba` lists sources, direct author links, recordings and licenses. Preserve attribution, license and processing details when packaging files. The Win64 courtyard package uses six originals from the [checksum table](../docs/unity/reports/05-e-audio/local-wav-sources.tsv) with [NOTICE](demo-audio-05-win64-NOTICE.txt). No audio files are added to GitHub.
 
-| Позиция профиля | Кандидат из существующего банка | Атрибуция |
+| Profile slot | Existing bank candidate | Attribution |
 | --- | --- | --- |
-| Мотор | `audio/cars/idle.wav`, `low.wav`, `pull.wav` | YleArkisto, CC BY 4.0; петельные фрагменты обработаны для проекта. Это запись другой Lada, не запись этой Нивы. |
-| Шины на асфальте | `audio/cars/asphalt.wav` | Soundholder, CC BY 3.0; обработанный фрагмент. |
-| Шины на гравии | `audio/cars/gravel.wav` | UnplugTheFridge, CC0; обработанный фрагмент. |
-| Торможение | `audio/cars/pads.wav` | WavJunction.com, CC0; обработанный фрагмент. |
-| Шаги по траве и гравию | `audio/sfx/step_grass0..3.wav`, `step_gravel0..3.wav` | CC0 1.0, синтез для проекта. |
-| Встроенные пробные звуки | [`PreviewSignal.cs`](../unity/Kvartal01/Assets/Kvartal/DemoAudio/PreviewSignal.cs), коммит модуля 05-E | Оригинальный синтез для этого модуля, без записей и сторонних семплов. Не выдаётся за натурные записи. |
-| Атмосфера двора и шаг по твёрдому покрытию | Клип владельца с подтверждёнными правами либо свой оригинальный материал | У найденных `wind.mp3` и `boot0/1.mp3` права на распространение не подтверждены. Файлы не переносились. |
+| Engine | `audio/cars/idle.wav`, `low.wav`, `pull.wav` | YleArkisto, CC BY 4.0. Loops processed for the project from another Lada, distinct from this Niva. |
+| Tires on asphalt | `audio/cars/asphalt.wav` | Soundholder, CC BY 3.0. Processed excerpt. |
+| Tires on gravel | `audio/cars/gravel.wav` | UnplugTheFridge, CC0. Processed excerpt. |
+| Braking | `audio/cars/pads.wav` | WavJunction.com, CC0. Processed excerpt. |
+| Grass and gravel footsteps | `audio/sfx/step_grass0..3.wav`, `step_gravel0..3.wav` | CC0 1.0. Synthesized for this project. |
+| Built-in previews | [`PreviewSignal.cs`](../unity/Kvartal01/Assets/Kvartal/DemoAudio/PreviewSignal.cs), module 05-E commit | Original synthesis for this module without recordings or external samples. No claim of field recording. |
+| Courtyard ambience and hard-surface footstep | Owner clip with verified rights or original material | Distribution rights for `wind.mp3` and `boot0/1.mp3` remain unverified. Neither was ported. |
 
-## 05-E2. События в общей сцене
+## 05-E2 shared scene events
 
-Банк использует пять готовых моно WAV из [rullina/kvartal01 на b8cd5e1](https://github.com/rullina/kvartal01/tree/b8cd5e1da83a1aca14348664728901a719c368ea/audio). Для всех пяти действует [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Авторство и источники сверены с [credits/sound.md той же версии](https://github.com/rullina/kvartal01/blob/b8cd5e1da83a1aca14348664728901a719c368ea/credits/sound.md). Сборщик проверяет оригиналы по [SHA-256](../unity/Kvartal01/Assets/Kvartal/DemoAudio/CombatRecordingBank.cs) и добавляет в отдельную папку `Kvartal05E2` вместе с [NOTICE](demo-audio-05e2-NOTICE.txt). Оригинальные шесть WAV двора остаются в `Kvartal05E`. Новых записей в Git нет.
+The bank uses five existing mono WAVs from [rullina/kvartal01 at b8cd5e1](https://github.com/rullina/kvartal01/tree/b8cd5e1da83a1aca14348664728901a719c368ea/audio), all [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Sources and authors were checked against [credits/sound.md at that revision](https://github.com/rullina/kvartal01/blob/b8cd5e1da83a1aca14348664728901a719c368ea/credits/sound.md). The builder checks originals against [SHA-256](../unity/Kvartal01/Assets/Kvartal/DemoAudio/CombatRecordingBank.cs) and packages them separately in `Kvartal05E2` with [NOTICE](demo-audio-05e2-NOTICE.txt). The six original courtyard WAVs remain in `Kvartal05E`. No new recordings entered Git.
 
-| Файлы и источник | Применение в Unity |
+| Files and source | Unity use |
 | --- | --- |
-| `audio/cars/glass.wav` · [tonu.muzic, стекло фары в гараже, №877216](https://freesound.org/people/tonu.muzic/sounds/877216/) | Замена для окна. Убрана пауза перед первым звоном. Осыпь на 0,5–1,2 с остаётся в том же клипе. |
-| `audio/cars/shift.wav`, `select.wav` · [Mihacappy, коробка ИЖ-412, №880991](https://freesound.org/people/Mihacappy/sounds/880991/) | Короткие механические щелчки заменяют запись ПМ. Вырезаны разные фрагменты для выстрела, извлечения и установки магазина, затвора. В общей перезарядке есть обе фазы магазина. Отдельный звук затвора требует события анимации. |
-| `audio/cars/dent.wav` · [LPA134, Hood Impact, №329516](https://freesound.org/people/LPA134/sounds/329516/) и `audio/sound/ricochet_metal.wav` · оригинальный синтез «Квартала 01» | Замена для попадания по металлу. Короткий удар по капоту и затухающие резонансы сведены в один голос. |
+| `audio/cars/glass.wav` · [tonu.muzic, headlight glass in a garage, #877216](https://freesound.org/people/tonu.muzic/sounds/877216/) | Window proxy. Trimmed silence before the first ring. Falling shards at 0.5–1.2 s remain in the clip. |
+| `audio/cars/shift.wav`, `select.wav` · [Mihacappy, IZH-412 gearbox, #880991](https://freesound.org/people/Mihacappy/sounds/880991/) | Mechanical clicks stand in for PM recordings. Separate cuts cover firing, magazine removal, insertion and slide. The combined reload includes both magazine phases. A separate slide sound requires an animation event. |
+| `audio/cars/dent.wav` · [LPA134, Hood Impact, #329516](https://freesound.org/people/LPA134/sounds/329516/) and `audio/sound/ricochet_metal.wav` · original Kvartal 01 synthesis | Metal hit proxy. A short hood impact and decaying resonances share one voice. |
 
-Записи машин уже подрезаны, переведены в моно, отфильтрованы и выровнены в исходном банке. В памяти игры выбираются фрагменты, меняются скорость и фильтрация, сглаживаются края, слои сводятся в моно 44,1 кГц с пиком 0,88. Для стекла сохранена исходная высота. Стартовая оценка основана на PCM. В `glass.wav` пик через 44 мс и отдельные всплески осыпи. У синтетического `step_glass0.wav` длительность всего 340 мс. У `dent.wav` больше энергии выше 900 Гц, чем у более глухого `tap.wav`. В `shift.wav` и `select.wav` различимы несколько коротких контактов.
+The source bank already trimmed, converted to mono, filtered and leveled the car recordings. At runtime, in-memory processing selects excerpts, changes speed and filtering, smooths edges and mixes layers to 44.1 kHz mono with a 0.88 peak. Glass keeps its original pitch. Initial PCM assessment found a peak at 44 ms and separate shard transients in `glass.wav`. Synthetic `step_glass0.wav` lasts only 340 ms. `dent.wav` has more energy above 900 Hz than the duller `tap.wav`. `shift.wav` and `select.wav` contain several distinct short contacts.
 
-ПМ, отражения, гильза, дерево, камень, ответный огонь, шаг и снаряжение SWAT используют оригинальный синтез [CombatSignal.cs](../unity/Kvartal01/Assets/Kvartal/DemoAudio/CombatSignal.cs) этапа 05-E2 на условиях проекта. Он же заменяет недоступный слот банка. Внешних семплов и голосов в синтезе нет. Подлинных записей ПМ и экипировки среди пяти WAV нет.
+PM, reflections, casing, wood, stone, return fire, SWAT footsteps and gear use original 05-E2 synthesis from [CombatSignal.cs](../unity/Kvartal01/Assets/Kvartal/DemoAudio/CombatSignal.cs) under project terms. It also covers unavailable bank slots. Synthesis uses no external samples or voices. None of the five WAVs are authentic PM or gear recordings.
 
-В [rullina/assets на f675dfe](https://github.com/rullina/assets/tree/f675dfe28243fdeaeda5e289b926852eaffe0480/credits) сверены каталог звука и [ориентиры по разрушению стекла](https://github.com/rullina/assets/blob/f675dfe28243fdeaeda5e289b926852eaffe0480/credits/asset-wishlist.md). В этой ревизии нет самих аудиофайлов. Сторонние игровые банки, BOOM Destruction и личный пакет Sonniss в поставку не входят. Для `report.mp3`, `metal.mp3`, `glass.mp3` и `boot0/1.mp3` исходной игры в credits нет достаточных сведений об авторстве и условиях, поэтому сборщик их пропускает.
+Checked the audio catalog in [rullina/assets at f675dfe](https://github.com/rullina/assets/tree/f675dfe28243fdeaeda5e289b926852eaffe0480/credits) and [glass destruction references](https://github.com/rullina/assets/blob/f675dfe28243fdeaeda5e289b926852eaffe0480/credits/asset-wishlist.md). That revision contains no audio files. Delivery excludes third-party game banks, BOOM Destruction and the personal Sonniss pack. The builder skips the original game's `report.mp3`, `metal.mp3`, `glass.mp3` and `boot0/1.mp3` because credits lack sufficient attribution and terms.

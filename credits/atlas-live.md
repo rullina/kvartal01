@@ -1,11 +1,11 @@
-# Иллюстрации плана разработки
+# Development plan illustrations
 
-Для Атласа Live в Blender 4.3.2 подготовлены три иллюстрации. Для двора использована [Lada Niva](https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2) автора Greg McKechnie (@mckechniegreg6) по [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Взята [игровая модель](../assets/vehicles/niva/niva_v2.glb). Для рендера изменены цвет кузова, материалы, свет и ракурс. [Подробности о модели](vehicles.md).
+Three Atlas Live illustrations were made in Blender 4.3.2. The courtyard uses [Lada Niva](https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2) by Greg McKechnie (@mckechniegreg6) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The render adapts the [game model](../assets/vehicles/niva/niva_v2.glb) with new body paint, materials, lighting and camera angle. [Model details](vehicles.md).
 
-Два манекена и наушники смоделированы для плана. Эти изображения иллюстрируют направления работы. Они не показывают результат игрового теста.
+The two mannequins and headphones were modeled for the plan. These illustrations show planned work and provide no gameplay test evidence.
 
-Шрифты [Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) и [Oswald](https://github.com/google/fonts/tree/main/ofl/oswald) распространяются по SIL Open Font License 1.1. [Лицензия Manrope](../docs/map/manrope-LICENSE.txt) · [Лицензия Oswald](../docs/map/oswald-LICENSE.txt).
+[Manrope](https://github.com/google/fonts/tree/main/ofl/manrope) and [Oswald](https://github.com/google/fonts/tree/main/ofl/oswald) use the SIL Open Font License 1.1. [Manrope license](../docs/map/manrope-LICENSE.txt) · [Oswald license](../docs/map/oswald-LICENSE.txt).
 
-Сборщик встраивает три изображения WebP, два шрифта WOFF2 и тексты лицензий в автономный HTML.
+The builder embeds three WebPs, two WOFF2 fonts and their licenses in standalone HTML.
 
-В интерактивной студии используются 17 низкополигональных моделей и композиций, созданных для плана в Blender 4.3.2. [Исходник геометрии и освещения](../docs/map/studio/models.py) создаёт в том числе отдельный автомобиль. Для компьютеров без WebGL [генератор статичных видов](../docs/map/studio/stills.cjs) сохраняет пять ракурсов этих же моделей. Макеты школы и района условные. Изображения и геометрия с сайтов-референсов в студию не входят.
+The interactive studio uses 17 low-poly models and compositions built for the plan in Blender 4.3.2. The [geometry and lighting source](../docs/map/studio/models.py) also creates a separate car. For PCs without WebGL the [still generator](../docs/map/studio/stills.cjs) saves five views of the same models. The school and district are schematic. No images or geometry from reference sites are included.

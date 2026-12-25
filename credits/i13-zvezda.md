@@ -1,10 +1,10 @@
-# I-13 · Звезда
+# I-13 · Zvezda
 
-Локальное сравнение в rullina/kvartal01. Сборка, D2, ПМ, «Нива» и записи остаются в рабочей среде владельца. В Git идут исходники адаптера и тесты.
+Local comparison in rullina/kvartal01. Keep the build, D2, PM, Niva and recordings in the owner's workspace. Commit adapter sources and tests.
 
-* [ARSA](https://github.com/thecapibara/ARSA/tree/f93b0d864304123d0ca2f792dc8d5a20e5de368a) · Apache-2.0. Сохранены LICENSE и NOTICE. К C ABI добавлены три функции в tools/unity-i13/impulse.rs для уже разрешённого контакта и двух вариантов геометрии кузова, включая кинематические тела. Решатель не менялся.
-* [Open Delirium++](https://github.com/lucsss86/Open-Delirium-PlusPlus/tree/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c) от lucsss86 на основе Delirium Physics 0.9.3 PVCPC. GPL-3.0-only, дополнительное разрешение для Unreal на Unity не распространяется. Сохранены LICENSE и CREDITS.md. Применён готовый SDK/bin/windows/delirium_physics.dll с собственными данными hybrid. Приватное использование. Разрешение на распространение связки с Unity и на публикацию материалов не установлено.
-* [D2](https://github.com/rullina/kvartal01/tree/525e908/unity/Kvartal01/Assets/Kvartal/DemoReactions), Police_Male_02 и карты материалов из assets/characters. [ПМ, руки](../unity/Kvartal01/Assets/Kvartal/DemoPistol/CREDITS.txt), DemoAudio, [Нива](niva-pilot.txt), [Courtyard](visual-demo.md). Источник моделей и кода для сравнения — rullina/kvartal01, 525e908. Локальный плеер Courtyard 76927f3 с исходными уведомлениями.
-* Геометрия перчаток по FighterSkin из [StandingDuel #221](https://github.com/rullina/kvartal01/pull/221) на b92ef64. Боевая логика стенда отдельная.
-* [DejaVu Sans](https://dejavu-fonts.github.io/), растр символов для подсказок из DejaVuSans.ttf. [Уведомление Bitstream Vera и DejaVu](i13-font.txt).
-* [D2 и Microsoft Rocketbox](demo-reactions.md), [звуки](demo-audio-05.md). Локальный вариант использует процедурные сигналы DemoAudio.
+* [ARSA](https://github.com/thecapibara/ARSA/tree/f93b0d864304123d0ca2f792dc8d5a20e5de368a) · Apache-2.0. LICENSE and NOTICE retained. Three C ABI functions added in tools/unity-i13/impulse.rs handle an already resolved contact and two car body geometry variants, including kinematic bodies. Solver unchanged.
+* [Open Delirium++](https://github.com/lucsss86/Open-Delirium-PlusPlus/tree/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c) by lucsss86, based on PVCPC's Delirium Physics 0.9.3. GPL-3.0-only. The extra Unreal permission excludes Unity. LICENSE and CREDITS.md retained. Uses prebuilt SDK/bin/windows/delirium_physics.dll with project hybrid data. Private use. Permission to distribute with Unity or publish materials remains unverified.
+* [D2](https://github.com/rullina/kvartal01/tree/525e908/unity/Kvartal01/Assets/Kvartal/DemoReactions), Police_Male_02 and material maps from assets/characters. [PM and hands](../unity/Kvartal01/Assets/Kvartal/DemoPistol/CREDITS.txt), DemoAudio, [Niva](niva-pilot.txt), [Courtyard](visual-demo.md). Comparison models and code from rullina/kvartal01, 525e908. Local Courtyard player 76927f3 retains original notices.
+* Glove geometry based on FighterSkin from [StandingDuel #221](https://github.com/rullina/kvartal01/pull/221) at b92ef64. Lab combat logic is separate.
+* [DejaVu Sans](https://dejavu-fonts.github.io/), hint glyphs rasterized from DejaVuSans.ttf. [Bitstream Vera and DejaVu notice](i13-font.txt).
+* [D2 and Microsoft Rocketbox](demo-reactions.md), [audio](demo-audio-05.md). Local version uses procedural DemoAudio signals.
