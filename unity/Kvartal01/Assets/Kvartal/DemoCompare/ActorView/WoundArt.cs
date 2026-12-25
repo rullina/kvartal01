@@ -7,14 +7,20 @@ namespace Kvartal.DemoCompare.ActorView
     // square texture named Wound next to the shader: hole in the centre, drips downward.
     public static class WoundArt
     {
+        // Painting takes long enough to freeze a frame, so every fighter shares one of each.
+        static Texture2D wound, mist;
+
         public static Texture2D Texture()
         {
+            if (wound) return wound;
             var supplied = Resources.Load<Texture2D>("DemoCompareActor319/Wound");
-            return supplied ? UnityEngine.Object.Instantiate(supplied) : Paint(256);
+            return wound = supplied ? supplied : Paint(256);
         }
 
         // A soft broken cloud of droplets for the moment of impact.
-        public static Texture2D Mist()
+        public static Texture2D Mist() => mist ? mist : mist = PaintMist();
+
+        static Texture2D PaintMist()
         {
             const int size = 128;
             var random = new System.Random(45);
@@ -50,7 +56,7 @@ namespace Kvartal.DemoCompare.ActorView
         public static Material Material(Texture2D texture)
         {
             var shader = Resources.Load<Shader>("DemoCompareActor319/Wound");
-            if (!shader) throw new InvalidOperationException("DemoCompare: отсутствует шейдер раны.");
+            if (!shader) throw new InvalidOperationException("DemoCompare: Missing wound shader.");
             var material = new Material(shader);
             material.SetTexture("_BaseMap", texture);
             return material;

@@ -63,16 +63,16 @@ namespace Kvartal.DemoCompare.BackendOpen
         public OpenSdk(string path)
         {
             if (RuntimeInformation.ProcessArchitecture != Architecture.X64 || !(Windows || Linux))
-                throw new PlatformNotSupportedException("Open Delirium++: нужен Windows или Linux x64.");
+                throw new PlatformNotSupportedException("Open Delirium++: Requires Windows x64 or Linux x64.");
 
             LoadedPath = Path.GetFullPath(path);
             if (!File.Exists(LoadedPath))
-                throw new FileNotFoundException("Open Delirium++: SDK не найден: " + LoadedPath);
+                throw new FileNotFoundException("Open Delirium++: SDK file not found at " + LoadedPath);
             using (var file = File.OpenRead(LoadedPath))
             using (var sha = SHA256.Create())
                 Sha256 = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant();
             if (Sha256 != (Windows ? WindowsSha : LinuxSha))
-                throw new InvalidDataException("Open Delirium++: SHA-256 библиотеки не совпадает с SDK " + Revision + ".");
+                throw new InvalidDataException("Open Delirium++: Library SHA-256 differs from the expected hash for SDK " + Revision + ".");
 
             library = Windows ? Native.LoadLibraryEx(LoadedPath, IntPtr.Zero, 0x1100) : Native.DlOpen(LoadedPath, 2);
             if (library == IntPtr.Zero)
@@ -89,12 +89,12 @@ namespace Kvartal.DemoCompare.BackendOpen
                     var pathLength = Native.GetModuleFileName(library, actual, actual.Capacity);
                     if (pathLength == 0 || pathLength >= actual.Capacity ||
                         !string.Equals(Path.GetFullPath(actual.ToString()), LoadedPath, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidOperationException("Open Delirium++: Windows загрузила библиотеку из другого пути.");
+                        throw new InvalidOperationException("Open Delirium++: Windows loaded the library from an unexpected path.");
                 }
 
                 lastError = Export<BufferCall>("nm_last_error");
                 Version = Export<ReadInt>("nm_version")();
-                if (Version <= 0) throw new InvalidDataException("Open Delirium++: SDK не сообщил версию.");
+                if (Version <= 0) throw new InvalidDataException("Open Delirium++: The SDK did not report a version.");
                 newWorld = Export<NewWorld>("nm_world_create");
                 addFloor = Export<AddFloor>("nm_world_add_floor");
                 newAgent = Export<NewAgent>("nm_agent_create");
@@ -113,15 +113,15 @@ namespace Kvartal.DemoCompare.BackendOpen
                 // SDK's supplied own-data profile, as in the local I-13 harness.
                 Check(Export<UnlockOwn>("nm_unlock_own")(IntPtr.Zero));
                 if (Export<ReadInt>("nm_numbers_are_provisional")() != 1)
-                    throw new InvalidOperationException("Open Delirium++: ожидается профиль own-data.");
+                    throw new InvalidOperationException("Open Delirium++: Expected the own-data profile.");
                 character = new byte[131072];
                 int length = Check(Export<BufferCall>("nm_own_character")(character, character.Length));
                 if (length <= 0 || length >= character.Length)
-                    throw new InvalidOperationException("Open Delirium++: неполное описание персонажа.");
+                    throw new InvalidOperationException("Open Delirium++: Incomplete character definition.");
                 Check(Export<InitCharacter>("nm_init_character")(character));
                 build = Export<BuildCharacter>("nm_build_from_character")(character);
                 if (build == IntPtr.Zero || Export<Count>("nm_build_part_count")(build) != OpenBackend.PartCount)
-                    throw new InvalidOperationException("Open Delirium++: ожидается нативный риг из 21 части.");
+                    throw new InvalidOperationException("Open Delirium++: Expected a native rig with 21 parts.");
             }
             catch
             {
@@ -134,7 +134,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         internal void CreatePair(out IntPtr world, out IntPtr agent, BodyTuning tuning = null)
         {
             if (library == IntPtr.Zero || build == IntPtr.Zero)
-                throw new InvalidOperationException("Open Delirium++: SDK закрыт.");
+                throw new InvalidOperationException("Open Delirium++: The SDK is closed.");
             var own = build;
             world = agent = IntPtr.Zero;
             try
@@ -145,11 +145,11 @@ namespace Kvartal.DemoCompare.BackendOpen
                     Surface(tuning.open);
                 }
                 world = newWorld();
-                if (world == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: мир не создан.");
+                if (world == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: Failed to create the world.");
                 Check(addFloor(world, 0f, 0f, 0f, FloorHalf));
                 // Rotate the default build to face Unity +Z and use the same fixed seed after reset.
                 agent = newAgent(own, IntPtr.Zero, (float)Math.PI, .5f);
-                if (agent == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: манекен не создан.");
+                if (agent == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: Failed to create the dummy.");
                 Check(setMode(agent, 0)); // LEAD
                 if (tuning != null) Override(agent, tuning.open);
                 Check(balance(agent, world, IntPtr.Zero, IntPtr.Zero));
@@ -202,7 +202,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         public void Dispose()
         {
             if (library == IntPtr.Zero) return;
-            if (liveActors != 0) throw new InvalidOperationException("Open Delirium++: сначала освободите активные миры.");
+            if (liveActors != 0) throw new InvalidOperationException("Open Delirium++: Dispose active worlds first.");
             if (build != IntPtr.Zero)
             {
                 destroyBuild(build);

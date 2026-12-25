@@ -114,7 +114,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             if (!tether)
             {
                 var shader = Resources.Load<Shader>("DemoCompareActor319/C2Surface");
-                if (!shader) throw new InvalidOperationException("DemoCompare: шейдер привязи недоступен.");
+                if (!shader) throw new InvalidOperationException("DemoCompare: Tether shader unavailable.");
                 tetherMaterial = new Material(shader);
                 tetherMaterial.SetColor("_BaseColor", new Color(.30f, .91f, .95f));
                 tether = owner.gameObject.AddComponent<LineRenderer>();

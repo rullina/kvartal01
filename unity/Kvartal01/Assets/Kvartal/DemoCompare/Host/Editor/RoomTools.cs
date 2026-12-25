@@ -18,12 +18,12 @@ namespace Kvartal.DemoCompare.Host.Editor
 {
     public static class RoomTools
     {
-        [MenuItem("Kvartal/DemoCompare/Открыть комнату")]
+        [MenuItem("Kvartal/DemoCompare/Open Room")]
         public static void Open()
         {
             if (EditorApplication.isPlaying)
             {
-                Debug.LogWarning("DemoCompare: остановите Play Mode перед открытием комнаты.");
+                Debug.LogWarning("DemoCompare: Exit Play Mode before opening the room.");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -33,22 +33,22 @@ namespace Kvartal.DemoCompare.Host.Editor
         }
 
         // The arena's car: the courtyard's Niva (assets/vehicles/niva, credits/niva-pilot.txt) as a prefab.
-        [MenuItem("Kvartal/DemoCompare/Подготовить машину")]
+        [MenuItem("Kvartal/DemoCompare/Prepare Car")]
         public static void PrepareCar()
         {
             const string prefab = "Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareArena/Niva.prefab";
             const string generated = "Assets/Kvartal/Vehicles/NivaPilot/Generated";
             const string glb = generated + "/niva_v2.glb";
             var source = RepositoryFile("assets/vehicles/niva/niva_v2.glb");
-            if (!File.Exists(source)) throw new BuildFailedException("DemoCompare: нет " + source);
+            if (!File.Exists(source)) throw new BuildFailedException("DemoCompare: Missing file " + source);
             Directory.CreateDirectory(generated);
             File.Copy(source, glb, true);
             AssetDatabase.ImportAsset(glb, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
             AssetDatabase.Refresh();
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(glb);
-            if (!model) throw new BuildFailedException("niva_v2.glb: glTFast не создал модель.");
+            if (!model) throw new BuildFailedException("niva_v2.glb: glTFast failed to create the model.");
 
-            var car = new GameObject("Нива") { layer = CollisionLayers.ToUnityLayer(CollisionLayers.Vehicle) };
+            var car = new GameObject("Niva") { layer = CollisionLayers.ToUnityLayer(CollisionLayers.Vehicle) };
             try
             {
                 var body = car.AddComponent<Rigidbody>();
@@ -71,7 +71,7 @@ namespace Kvartal.DemoCompare.Host.Editor
                 Directory.CreateDirectory(Path.GetDirectoryName(prefab));
                 AssetDatabase.Refresh();
                 if (!PrefabUtility.SaveAsPrefabAsset(car, prefab))
-                    throw new BuildFailedException("DemoCompare: префаб машины не записан.");
+                    throw new BuildFailedException("DemoCompare: Failed to save the car prefab.");
                 AssetDatabase.SaveAssets();
             }
             finally { UnityEngine.Object.DestroyImmediate(car); }
@@ -80,18 +80,18 @@ namespace Kvartal.DemoCompare.Host.Editor
         static object Courtyard(string method, params object[] arguments)
         {
             var target = typeof(NivaPilotBuild).GetMethod(method, BindingFlags.NonPublic | BindingFlags.Static)
-                ?? throw new BuildFailedException("DemoCompare: в NivaPilotBuild нет " + method);
+                ?? throw new BuildFailedException("DemoCompare: NivaPilotBuild has no method " + method);
             return target.Invoke(null, arguments);
         }
 
         static string RepositoryFile(string relativePath) =>
             Path.GetFullPath(Path.Combine(Application.dataPath, "../../..", relativePath));
 
-        [MenuItem("Kvartal/DemoCompare/Подготовить руки и оружие")]
+        [MenuItem("Kvartal/DemoCompare/Prepare Arms and Weapons")]
         public static void PrepareFirstPerson()
         {
             if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
-                throw new BuildFailedException("DemoCompare: подготовьте оружие до Play Mode.");
+                throw new BuildFailedException("DemoCompare: Prepare weapons before entering Play Mode.");
             PrepareWeapons();
             const string prefab = "Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareFirstPerson/Pistol.prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(prefab) != null) return;
@@ -119,7 +119,7 @@ namespace Kvartal.DemoCompare.Host.Editor
                 "Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareFirstPerson/Weapons.prefab");
         }
 
-        [MenuItem("Kvartal/DemoCompare/Собрать отдельный Win64")]
+        [MenuItem("Kvartal/DemoCompare/Build Standalone Win64")]
         public static void BuildWin64()
         {
             PrepareFirstPerson();
@@ -128,7 +128,7 @@ namespace Kvartal.DemoCompare.Host.Editor
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path)
                 .Where(p => p != DemoCompareRoom.ScenePath).ToList();
             if (scenes.Count == 0)
-                throw new BuildFailedException("Не задана обычная стартовая сцена.");
+                throw new BuildFailedException("No default startup scene is configured.");
             scenes.Add(DemoCompareRoom.ScenePath);
             BuildWindows(scenes.ToArray(), "Build/DemoCompare/Win64/Kvartal01.exe");
         }
@@ -141,7 +141,7 @@ namespace Kvartal.DemoCompare.Host.Editor
             PrepareCar();
             const string pluginPath = "Assets/Plugins/x86_64/kv_dc_arsa.dll";
             if (!(AssetImporter.GetAtPath(pluginPath) is PluginImporter importer))
-                throw new BuildFailedException("DemoCompare: не найден Windows-мост ARSA в " + pluginPath);
+                throw new BuildFailedException("DemoCompare: ARSA Windows bridge missing at " + pluginPath);
             importer.SetCompatibleWithAnyPlatform(false);
             importer.SetCompatibleWithEditor(true);
             importer.SetEditorData("OS", "Windows");

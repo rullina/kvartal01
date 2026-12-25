@@ -47,10 +47,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
         {
             get
             {
-                if (!rig) return $"PM {pistol.Ammo.Text}   E - магазин";
-                var name = selected == RoomWeapon.Pistol ? "M1911" : selected == RoomWeapon.Rifle ? "AKX200" : "Нож";
-                var ammo = Gun == null ? "" : $" {Gun.Ammo.Text}   E - магазин";
-                return $"{name}{ammo}   3 M1911 | 4 AKX200 | 5 нож";
+                if (!rig) return $"PM {pistol.Ammo.Text}   E reload";
+                var name = selected == RoomWeapon.Pistol ? "M1911" : selected == RoomWeapon.Rifle ? "AKX200" : "Knife";
+                var ammo = Gun == null ? "" : $" {Gun.Ammo.Text}   E reload";
+                return $"{name}{ammo}   3 M1911 · 4 AKX200 · 5 Knife";
             }
         }
 
@@ -77,7 +77,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             speaker.playOnAwake = false;
             shot = CombatClip.Create(CombatCue.Pistol);
             reload = CombatClip.Create(CombatCue.Reload);
-            var wallAudio = new GameObject("Звук поверхности");
+            var wallAudio = new GameObject("Surface Impact Audio");
             wallAudio.transform.SetParent(owner, false);
             wallSpeaker = wallAudio.AddComponent<AudioSource>();
             wallSpeaker.playOnAwake = false;
@@ -86,10 +86,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
             wallSpeaker.maxDistance = 14f;
             stone = CombatClip.Create(CombatCue.Stone);
             var shader = Resources.Load<Shader>("DemoCompareActor319/C2Surface");
-            if (!shader) throw new InvalidOperationException("DemoCompare: отсутствует шейдер трассера.");
+            if (!shader) throw new InvalidOperationException("DemoCompare: Missing tracer shader.");
             tint = new Material(shader);
             tint.SetColor("_BaseColor", new Color(1f, .72f, .29f));
-            traces = new GameObject("Трассеры").transform;
+            traces = new GameObject("Tracers").transform;
             traces.SetParent(owner, false);
 
             pistol = new PmWeapon(this, this, new SystemRandomSource(121), Options(RoomWeapon.Pistol, 1.4, 1.6));
@@ -235,7 +235,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 active.Add(bullet);
                 if (!lines.TryGetValue(bullet, out var line))
                 {
-                    line = new GameObject("Игровой снаряд").AddComponent<LineRenderer>();
+                    line = new GameObject("Projectile").AddComponent<LineRenderer>();
                     line.transform.SetParent(traces, false);
                     line.sharedMaterial = tint;
                     line.useWorldSpace = true;
