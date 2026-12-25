@@ -4,7 +4,7 @@ The [Unity workflow](../../.github/workflows/unity.yml) builds [rullina/kvartal0
 
 ## Get a build for your PC
 
-For the first shared demo, follow the [courtyard and Niva guide](courtyard-niva-demo.md) to build locally, verify the SHA and launch without arguments. To download a ZIP, enable `save_zip` or `release` on a manual build.
+For the first shared demo, follow the [courtyard and Niva guide](courtyard-niva-demo.md) to build locally, verify the SHA and launch without arguments. To download a ZIP, enable `save_zip` on a manual build and open the draft release linked in the run summary (collaborators only).
 
 1. Open a successful Unity run for the target branch. Verify the source SHA in the summary. Manual runs can use different branches for the workflow and game.
 2. Sign in to GitHub. Click “Download Win64 ZIP” in the summary or select `Kvartal01-unity-<branch>-<SHA>-win` under Artifacts. Retention is 14 days.
@@ -19,7 +19,7 @@ The Win64 archive from [run #135](https://github.com/rullina/kvartal01/actions/r
 - Every PR, push to main and manual run checks file sizes, excluded directories and metadata with [tools/unity-ci](../../tools/unity-ci/).
 - GameCI runs on pushes to main and same-repository PRs affecting `unity/`, `tools/unity*` or the workflow itself. Projects run sequentially. The main project runs EditMode tests and builds Win64 Mono with URP. Test XML is retained for seven days. The pilot at `tools/unity203/Unity` has no scenes in Build Settings, so it checks import only.
 - Planning pins the source SHA. CI scripts come from the workflow revision. Before upload, CI checks Unity success, the EXE, libraries and data. GitHub packages the directory once, excluding Unity debug folders.
-- Automatic Unity checks create no release. On manual builds, `save_zip=true` saves the player as an artifact. `release=true` also saves the ZIP and updates the prerelease `unity-dev-<branch>` or `unity-main-latest` for main. In the separate [Courtyard workflow](../../.github/workflows/visual-demo.yml), `capture=true` saves the player and Windows captures.
+- Automatic Unity checks create no release. Manual `save_zip`, `release` and `f1_zip` builds go only to draft releases, one per project and run attempt, visible to collaborators. Builds can embed purchased models, so CI must not upload them as artifacts or publish them; publishing a draft is a person's decision after checking its contents. `unity-main-latest` and `unity-dev-<branch>` are no longer updated. Delete old drafts by hand. A run dispatched from a ref with an older `unity.yml` still publishes: dispatch from `main`. In the separate [Courtyard workflow](../../.github/workflows/visual-demo.yml), `capture=true` saves the player and Windows captures.
 
 ## Manual builds
 

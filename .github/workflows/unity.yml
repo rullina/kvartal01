@@ -25,15 +25,15 @@ on:
         type: boolean
         default: false
       save_zip:
-        description: "Keep the Win64 ZIP as an artifact for 14 days"
+        description: "Keep the Win64 ZIP in a draft release (collaborators only)"
         type: boolean
         default: false
       release:
-        description: "Save the ZIP and publish a prerelease"
+        description: "Same as save_zip; a person publishes the draft"
         type: boolean
         default: false
       f1_zip:
-        description: "Attach the F1 ZIP to manual run 06"
+        description: "Keep the F1 ZIP of manual run 06 in a draft release"
         type: boolean
         default: false
       civilian_playmode:
@@ -164,6 +164,9 @@ jobs:
       (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    permissions:
+      contents: write      # Manual builds save the player to a draft release.
+      pull-requests: read
     strategy:
       fail-fast: false
       max-parallel: 1
@@ -655,23 +658,23 @@ jobs:
               });
             }
 
-      - name: Save Win64
-        id: player
+      # Public repo: artifacts and published releases are downloadable by others, and builds can embed
+      # purchased models. Drafts are visible to collaborators only. Never publish from CI here.
+      - name: Save Win64 to a draft release
         if: github.event_name == 'workflow_dispatch' && (inputs.save_zip || inputs.release) && steps.prepare.outputs.build == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ needs.plan.outputs.artifact }}${{ matrix.path != 'unity/Kvartal01' && format('-{0}', matrix.slug) || '' }}
-          path: |
-            ${{ matrix.path }}/Build/Win64/
-            !${{ matrix.path }}/Build/Win64/*_BurstDebugInformation_DoNotShip*/
-            !${{ matrix.path }}/Build/Win64/*_BackUpThisFolder_ButDontShipItWithYourGame*/
-          if-no-files-found: error
-          retention-days: 14
-          overwrite: true
-      - name: Show download link
-        if: steps.player.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.plan.outputs.artifact }}${{ matrix.path != 'unity/Kvartal01' && format('-{0}', matrix.slug) || '' }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
-          echo "[Download Win64 ZIP](${{ steps.player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
+          archive="$RUNNER_TEMP/$NAME.zip"
+          (cd "$PROJECT/Build/Win64" && zip -1 -q -r "$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*')
+          unzip -tq "$archive"
+          sha256sum "$archive" >> "$GITHUB_STEP_SUMMARY"
+          tag="$NAME-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          url=$(gh release create "$tag" "$archive" --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$SHA" \
+            --title "$tag" --notes "Win64 $SHA. [Build]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)")
+          echo "[Draft release, collaborators only]($url) · $SHA" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Package the F1 ZIP
         id: f1_package
@@ -691,44 +694,14 @@ jobs:
           sha256sum "$archive" >> "$GITHUB_STEP_SUMMARY"
           echo "path=$archive" >> "$GITHUB_OUTPUT"
 
-      - name: Save the F1 ZIP
-        id: f1_player
+      - name: Save the F1 ZIP to a draft release
         if: steps.f1_package.outcome == 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          path: ${{ steps.f1_package.outputs.path }}
-          archive: false
-          if-no-files-found: error
-          retention-days: 3
-
-      - name: Show F1 ZIP link
-        if: steps.f1_player.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCHIVE: ${{ steps.f1_package.outputs.path }}
+          SHA: ${{ needs.plan.outputs.sha }}
         run: |
-          echo "[Download F1 ZIP](${{ steps.f1_player.outputs.artifact-url }}) · ${{ needs.plan.outputs.sha }}" >> "$GITHUB_STEP_SUMMARY"
-
-  release:
-    name: Pre-release Win64
-    needs: [plan, unity]
-    if: github.event_name == 'workflow_dispatch' && inputs.build && inputs.release && !inputs.civilian_playmode && !inputs.fps_viewmodel_lab
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: read
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      NAME: ${{ needs.plan.outputs.artifact }}
-      SHA: ${{ needs.plan.outputs.sha }}
-      SLUG: ${{ needs.plan.outputs.slug }}
-    steps:
-      - name: Publish the verified main project archive
-        run: |
-          id=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" --jq '.artifacts[0].id')
-          test -n "$id"
-          gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > "$NAME.zip"
-          unzip -tq "$NAME.zip"
-          if [ "$SLUG" = main ]; then tag=unity-main-latest; else tag="unity-dev-$SLUG"; fi
-          gh release delete "$tag" --cleanup-tag --yes || true
-          gh release create "$tag" "$NAME.zip" --prerelease --latest=false --target "$SHA" \
-            --title "$tag (${SHA:0:7})" --notes "Win64 $SHA. [Build]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"
-          echo "[Pre-release]($GITHUB_SERVER_URL/$GH_REPO/releases/tag/$tag)" >> "$GITHUB_STEP_SUMMARY"
+          tag="$(basename "$ARCHIVE" .zip)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          url=$(gh release create "$tag" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$SHA" \
+            --title "$tag" --notes "F1 Win64 $SHA. [Build]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)")
+          echo "[F1 draft release, collaborators only]($url) · $SHA" >> "$GITHUB_STEP_SUMMARY"

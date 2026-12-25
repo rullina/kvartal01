@@ -61,7 +61,7 @@ Follow [branch and merge rules](../../AGENTS.md#git). Keep one direction per PR.
 
 - Use `area/task`, e.g. `school/door-physics`. Prefix short English commits with the area. Never push directly to main, rewrite shared history, or force-push another worker’s branch.
 - Keep Unity `.meta` with resources. Avoid unnecessary large files. Maximum 50 MB each. Keep engine and generated caches and raw paid FBX outside Git.
-- Builds may go to Git, GitHub Releases, CI artifacts or external storage. In the manual Unity workflow `save_zip=true` retains the ZIP and `release=true` publishes a prerelease.
+- Builds may go to Git, GitHub Releases, CI artifacts or external storage. In the manual Unity workflow `save_zip=true` or `release=true` saves the ZIP to a draft release only. Do not upload builds with licensed content as artifacts or publish them from CI.
 
 ## Windows builds
 
