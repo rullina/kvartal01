@@ -1,67 +1,72 @@
-# Первый запуск Unity-проекта на ПК (U-00c)
+# First Unity run on Windows (U-00c)
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Проект: `unity/Kvartal01` (Unity 6000.3.30f1, URP 17.3). `FirstRun-Unity.cmd` собирает Win64 со всеми включёнными сценами из Build Settings. В текущих настройках `Boot` идёт первой, `CharacterReactionDemo` — второй. Для играбельной сцены `CourtyardNiva` используй [отдельную инструкцию сборки двора и Нивы](courtyard-niva-demo.md#сборка-и-проверка). Для игрового маршрута до кабинета 203 есть [отдельный проект и команда проверки](../../tools/unity203/ROUTE.md).
+In [rullina/kvartal01](https://github.com/rullina/kvartal01), `FirstRun-Unity.cmd` builds `unity/Kvartal01` for Win64 with Unity 6000.3.30f1 and URP 17.3. It includes every enabled scene in Build Settings. `Boot` starts first, followed in the list by `CharacterReactionDemo`. For `CourtyardNiva`, follow the [courtyard and Niva build guide](courtyard-niva-demo.md#сборка-и-проверка). The playable route to room 203 has a [separate project and verification command](../../tools/unity203/ROUTE.md).
 
-## Одна команда
+## Run from the repository root
 
-Нужны: Unity Hub с редактором **6000.3.30f1** (модуль Windows Build Support, Mono) и вход в Hub с лицензией; по желанию .NET SDK 8 (тогда прогонятся ещё и dotnet-тесты логики).
+Install **6000.3.30f1** with Windows Build Support (Mono) through Unity Hub. Sign in and activate your license. Install .NET SDK 8 if you also want the logic tests.
 
-```
+```bat
 git pull
-FirstRun-Unity.cmd                  (двойной щелчок или из консоли в корне репозитория)
-FirstRun-Unity.cmd -Bench           (+ замер URP против HDRP, см. render-bench.md)
-FirstRun-Unity.cmd -Publish         (+ отправить отчёт и файлы, созданные Unity, в ветку GitHub)
-FirstRun-Unity.cmd -CheckOnly       (только проверить окружение)
+FirstRun-Unity.cmd
 ```
 
-То же без cmd: `powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 [ключи]`. Другие ключи: `-Editor "путь\Unity.exe"`, `-SkipDotnet`, `-SkipUnityTests`, `-SkipBuild`, `-BenchSeconds 60`, `-BenchRes 1920x1080,2560x1440`, `-BenchApis d3d12,d3d11`.
+You can also double-click the launcher. Choose a variant as needed.
+
+| Command | Effect |
+|---|---|
+| `FirstRun-Unity.cmd -CheckOnly` | Check the environment and show the plan only. |
+| `FirstRun-Unity.cmd -Bench` | Also compare URP and HDRP. See `render-bench.md`. |
+| `FirstRun-Unity.cmd -Publish` | Also commit and push the report and Unity-generated project files to a new GitHub branch. |
+
+To run without the wrapper, use `powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 [options]`. Other options include `-Editor "path\Unity.exe"`, `-SkipDotnet`, `-SkipUnityTests`, `-SkipBuild`, `-BenchSeconds 60`, `-BenchRes 1920x1080,2560x1440` and `-BenchApis d3d12,d3d11`.
 
 ### RayFire 2
 
-Закрой редактор, если `unity/Kvartal01` в нём открыт. Чтобы установить пакет владельца и проверить импорт проекта без сборки, запусти из корня репозитория:
+Close the editor if it has `unity/Kvartal01` open. To install the owner's package and check the import without building, run this example from the repository root with your local package path.
 
 ```bat
 FirstRun-Unity.cmd -RayFirePackage "C:\путь\RayFire.2.v2.13.14.Sep.2026.unitypackage" -SkipDotnet -SkipBuild
 ```
 
-Команда импортирует пакет в `Assets/RayFire`, затем запускает обычную проверку компиляции и EditMode-тесты. Лог импорта пакета — `unity-rayfire.log` в каталоге локального отчёта. `Assets/RayFire/` и `Assets/RayFire.meta` исключены из Git. Для `-Publish` используйте отдельную рабочую копию без локального RayFire.
+The script imports into `Assets/RayFire`, checks compilation and runs EditMode tests. See `unity-rayfire.log` in the local report directory. Git ignores `Assets/RayFire/` and `Assets/RayFire.meta`. **Use a separate checkout without local RayFire for `-Publish`.**
 
-## Что делает
+## Steps and outputs
 
-| Шаг | Что | Где результат |
+| Step | Action | Output |
 |---|---|---|
-| 1 | сведения о ПК и версии, поиск `Unity.exe` нужной версии (Hub, второй диск, `-Editor`, `UNITY_EDITOR`) | отчёт |
-| 2 | драйвер слияния Git `UnityYAMLMerge` (для `.unity`, `.prefab`, `.asset`, см. `.gitattributes`) | `git config` |
-| 3 | `dotnet test` / `dotnet run` по всем проектам в `unity/` | `dotnet-*.log` |
-| 4 | batchmode: разрешение пакетов, компиляция, `ProjectBootstrap.Run` (URP-ассет в `Assets/Kvartal/Rendering`, Linear, D3D12→D3D11, Mono, замер кадра) | `unity-import.log` |
-| 5 | EditMode-тесты (`Kvartal.Parity.Tests`, `Kvartal.Bootstrap.Tests`, `Kvartal.Story.FreeRoam.Tests`) | `editmode-results.xml` |
-| 6 | сборка `unity\Kvartal01\Build\Win64\Kvartal01.exe` (включённые сцены из Build Settings; стартует первая) | `unity-build.log` |
-| 7 | (`-Bench`) копия проекта на вариант, сцены замера, плеер, прогон, `BENCH.md` | `bench\` |
-| 8 | `REPORT.md` и zip в `unity\Kvartal01\Reports\first-run-<время>\` | Reports/ (в Git не идёт) |
-| 9 | (`-Publish`) ветка `unity/first-run-<время>` с отчётом в `docs/unity/reports/` и файлами `.meta`, `packages-lock.json`, ассетами URP | GitHub |
+| 1 | Record system and version details. Locate the required `Unity.exe` via Hub, a second drive, `-Editor` or `UNITY_EDITOR`. | Report |
+| 2 | Configure Git's `UnityYAMLMerge` driver for `.unity`, `.prefab` and `.asset` per `.gitattributes`. | `git config` |
+| 3 | Run `dotnet test` or `dotnet run` for applicable projects under `unity/`. | `dotnet-*.log` |
+| 4 | Resolve packages, compile and run `ProjectBootstrap.Run` in batch mode. Set up the URP asset in `Assets/Kvartal/Rendering`, Linear color, D3D12 then D3D11, Mono and frame timing. | `unity-import.log` |
+| 5 | Run EditMode tests including `Kvartal.Parity.Tests`, `Kvartal.Bootstrap.Tests` and `Kvartal.Story.FreeRoam.Tests`. | `editmode-results.xml` |
+| 6 | Build `unity\Kvartal01\Build\Win64\Kvartal01.exe` from the enabled scenes. | `unity-build.log` |
+| 7 | With `-Bench`, copy the project per variant, generate scenes, build and run each Player and write `BENCH.md`. | `bench\` |
+| 8 | Write `REPORT.md` under `unity\Kvartal01\Reports\first-run-<timestamp>\` and create the adjacent ZIP. | Local `Reports/`, ignored by Git |
+| 9 | With `-Publish`, push reports under `docs/unity/reports/` and project changes including `.meta` files, `packages-lock.json` and URP assets. | GitHub branch `unity/first-run-<timestamp>` |
 
-Сбой одного шага не останавливает остальные, кроме зависимых: без успешного импорта тесты и сборка пропускаются. Если импорт упал из-за ошибок компиляции, `REPORT.md` содержит строки `error CS…`. Если хотя бы один шаг получил `FAIL`, скрипт завершится с кодом 1 после записи отчёта. Для успеха EditMode редактор должен вернуть код 0 и XML хотя бы с одним прошедшим тестом и без упавших тестов.
+Independent steps continue after a failure. A failed project import skips dependent EditMode tests and the Win64 build. For compilation failures, check `REPORT.md` for `error CS…` lines. EditMode requires **exit code 0, readable result XML, at least one pass and zero failures**. If any step records `FAIL`, the script exits with code 1 after writing the report.
 
-## Что в проекте и зачем
+## Project layout
 
-- `Packages/manifest.json`: URP 17.3.0, Input System 1.14.2, Test Framework 1.6.0, uGUI 2.0.0, модули физики, ткани, частиц, `screencapture`. `Kvartal.Story`, `Kvartal.Doors`, `Kvartal.SoundDsp` подключены **локальными пакетами** (`file:../../…`): их исходники общие с dotnet-тестами, в каждой папке лежат `package.json` и `.asmdef`. Версию пакетов 6.7 LTS не подтверждали, поэтому вариант 6.7 в замере отложен.
-- `unity/Directory.Build.props`: dotnet складывает `obj` и `bin` в `unity/.dotnet-obj` (Unity пропускает папки с точкой). Без этого `obj/*.AssemblyInfo.cs` внутри локального пакета ломает компиляцию Unity.
-- `ProjectSettings/`: версия, `TagManager.asset` (слои `Kvartal.*` по `docs/unity/layers.md`: слой Unity = слой Godot + 7), список сцен. Остальные файлы Unity создаёт сам при первом открытии.
-- Физика: матрица столкновений слоёв применяется кодом `Kvartal.Bootstrap.PhysicsSetup` при старте (не зависит от сохранённого `DynamicsManager.asset`). Список пар пока продублирован в `PhysicsSetup` и `Kvartal.Contracts.LayerMatrix`.
-- asmdef: `Kvartal.Core.Ballistics` (с движком: в папке `UnityBulletWorld.cs`) и `Kvartal.Weapons` добавлены; `Kvartal.Contracts` разрешает ссылки на UnityEngine для преобразования `Vector3` в `UnityAxes.cs`. В тестах чистой логики этот файл исключён условием компиляции.
-- `.meta`: `python3 tools/unity-project/gen_meta.py` создаёт недостающие `.meta` с постоянным GUID (md5 пути). Запускать после добавления новых файлов. Генератор сохраняет существующие GUID. Для `.inputactions` он указывает импортёр Input System 1.14.2.
-- `Assets/Kvartal/Input/Kvartal.inputactions`: действия по **физическим** клавишам (`<Keyboard>/w`), работают в русской раскладке. Перепривязка из меню (Settings.Keys) через `ApplyBindingOverride` пока не сделана.
-- Правило `.gitignore`: `Library`, `Temp`, `Reports`, `Build`, `*.csproj` в корне проекта и т. д. не коммитятся. `packages-lock.json` коммитить нужно (первый запуск его создаст).
+- `Packages/manifest.json` includes URP 17.3.0, Input System 1.14.2, Test Framework 1.6.0, uGUI 2.0.0, physics, cloth, particle and `screencapture` modules. Local packages `Kvartal.Story`, `Kvartal.Doors` and `Kvartal.SoundDsp` (`file:../../…`) share source with .NET tests. Each has `package.json` and an `.asmdef`. The 6.7 LTS benchmark awaits confirmed package versions.
+- `unity/Directory.Build.props` sends .NET `obj` and `bin` output to `unity/.dotnet-obj`. Unity skips dot directories. Otherwise `obj/*.AssemblyInfo.cs` inside a local package breaks Unity compilation.
+- `ProjectSettings/` holds the editor version, `TagManager.asset` and scene list. For `Kvartal.*` layers, add 7 to the Godot layer number as described in `docs/unity/layers.md`. Unity creates remaining settings on first open.
+- `Kvartal.Bootstrap.PhysicsSetup` applies the collision matrix at startup regardless of the saved `DynamicsManager.asset`. Both `PhysicsSetup` and `Kvartal.Contracts.LayerMatrix` currently list the pairs.
+- Assemblies include `Kvartal.Core.Ballistics` (engine references for `UnityBulletWorld.cs`) and `Kvartal.Weapons`. `Kvartal.Contracts` allows UnityEngine references for `Vector3` conversion in `UnityAxes.cs`. Conditional compilation excludes this code from pure logic tests.
+- After adding files, run `python3 tools/unity-project/gen_meta.py`. It creates missing `.meta` files with stable GUIDs (MD5 of the path), preserves existing GUIDs and sets the Input System 1.14.2 importer for `.inputactions`.
+- `Assets/Kvartal/Input/Kvartal.inputactions` uses physical keys such as `<Keyboard>/w`, including on a Russian keyboard layout. Menu rebinding (`Settings.Keys` via `ApplyBindingOverride`) remains unimplemented.
+- Keep `Library`, `Temp`, `Reports`, `Build`, project-root `*.csproj` and other ignored files out of Git. Commit `packages-lock.json` once the first run creates it.
 
-## Что проверено, что нет
+## Scope of the original checks
 
-В Linux код проекта скомпилирован Roslyn с управляемыми библиотеками Unity 6000.3.30f1, Input System 1.14.2 и NUnit из com.unity.ext.nunit 2.0.5. Проверены ссылки asmdef, манифесты, YAML сцены Boot и настроек, уникальность GUID и полнота `.meta`. PowerShell 7 с имитацией редактора различил успешный прогон, ошибку импорта, ненулевой код Unity и полностью пропущенные тесты. Старый вспомогательный `compile-check` с API 2021.3 не знает полей FrameTiming из Unity 6.
+On Linux, Roslyn compiled the project against Unity 6000.3.30f1 managed libraries, Input System 1.14.2 and NUnit from com.unity.ext.nunit 2.0.5. Checks covered assembly references, manifests, Boot scene and settings YAML, GUID uniqueness and `.meta` coverage. PowerShell 7 with a simulated editor distinguished success, import failure, a nonzero Unity exit and a fully skipped test suite. The older `compile-check` helper targets the 2021.3 API and lacks Unity 6 FrameTiming fields.
 
-Импорт в самом Unity, разрешение пакетов, назначение URP, выполнение EditMode, Windows PowerShell 5.1, сборка и запуск Win64, замеры URP/HDRP и звук пока не проверены.
+Those checks left actual Unity import, package resolution, URP assignment, EditMode execution, Windows PowerShell 5.1, Win64 build and launch, URP/HDRP measurements and audio unverified.
 
-## Если что-то упало
+## Recovery
 
-- «No valid Unity Editor license»: откройте Unity Hub, войдите и активируйте лицензию Personal, затем повторите.
-- Ошибки пакетов: проверьте интернет и Unity Hub; в отчёте строка `resolving packages`.
-- Ошибки `error CS…` в коде Kvartal: это наша недоработка, пришлите `REPORT.md` или запустите с `-Publish`.
-- Ошибка про `obj` внутри `unity/Kvartal.*`: удалите папки `obj` и `bin` в `unity\Kvartal.Story`, `Kvartal.Doors`, `Kvartal.SoundDsp` (остались от старых запусков dotnet) и повторите.
+- For “No valid Unity Editor license”, sign in to Unity Hub, activate a Personal license and retry.
+- For package errors, check connectivity, Unity Hub and the `resolving packages` line in the report.
+- For `error CS…` in Kvartal code, send `REPORT.md` or use `-Publish` subject to the checkout restriction above.
+- For stale `obj` errors under `unity/Kvartal.*`, remove the old .NET `obj` and `bin` directories in `unity\Kvartal.Story`, `unity\Kvartal.Doors` and `unity\Kvartal.SoundDsp`, then retry.
