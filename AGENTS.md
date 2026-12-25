@@ -26,13 +26,13 @@ For an unfamiliar path choose one row in [PROJECT.md](PROJECT.md). For migration
 
 ## Owner decisions
 
-Personal desktop game. Keep the game, builds, assets, keys, correspondence, and personal links internal. Refer to repositories by name or link. Omit type and visibility. Give Gemini direct links.
+Personal desktop game. The owner permits sharing and publishing builds, assets, screenshots, recordings, measurements and HTML reports, including models, outside the project. Respect licenses and attribution. Keep keys, correspondence and personal links internal. Refer to repositories by name or link. Omit type and visibility. Give Gemini direct links.
 
 Only the owner approves story and voices Yarik. Preserve dialogue intensity and subtitles. No child victims at school. The crowd and machine gun scene requires an owner decision. Follow the [creative and licensing terms](docs/agents/assets.md).
 
 ## Git
 
-Verify the base SHA. Branch `area/task` from fresh `origin/main` or the specified base. One direction per PR. Never push directly to main, rewrite shared history, or force-push another worker’s branch. Write short English commits starting with the area. Preserve Unity `.meta` files. Exclude files over 50 MB, paid source assets, local builds, and caches.
+Verify the base SHA. Branch `area/task` from fresh `origin/main` or the specified base. One direction per PR. Never push directly to main, rewrite shared history, or force-push another worker’s branch. Write short English commits starting with the area. Preserve Unity `.meta` files. Exclude files over 50 MB and generated caches. You may store builds in Git, GitHub Releases, CI artifacts or external storage. Use the manual Unity workflow with `save_zip=true` to retain the ZIP or `release=true` to publish a prerelease.
 
 With write access create the branch, commit, push, and open your PR. The owner authorizes squash merges of your current and future PRs into `main` without reconfirmation after CI passes on the latest commit and GitHub confirms no conflicts. Never auto-merge another worker’s PR or a [new Unity direction PR](docs/unity/MASTER-PROMPT.md). See [Git details](docs/agents/work.md#git) and [Unity references](tests/reference/README.md).
 

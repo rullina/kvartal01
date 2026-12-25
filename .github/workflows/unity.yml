@@ -24,8 +24,12 @@ on:
         description: "В быстрой сборке также пройти М4 через окно Wine"
         type: boolean
         default: false
+      save_zip:
+        description: "Keep the Win64 ZIP as an artifact for 14 days"
+        type: boolean
+        default: false
       release:
-        description: "Выложить ещё и pre-release unity-dev-<ветка> (иначе только артефакт)"
+        description: "Save the ZIP and publish a prerelease"
         type: boolean
         default: false
       f1_zip:
@@ -474,10 +478,9 @@ jobs:
           printf '**Манекен Win64 в Wine** (`%s`)\n\n' "$SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
           cat "$report/result.txt" >> "$GITHUB_STEP_SUMMARY"
 
-      # Личная сборка: на публичном репозитории проверяем файлы, но не выгружаем плеер.
       - name: Сохранить Win64
         id: player
-        if: github.event.repository.private == true && steps.prepare.outputs.build == 'true'
+        if: github.event_name == 'workflow_dispatch' && (inputs.save_zip || inputs.release) && steps.prepare.outputs.build == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ needs.plan.outputs.artifact }}${{ matrix.path != 'unity/Kvartal01' && format('-{0}', matrix.slug) || '' }}
@@ -529,7 +532,7 @@ jobs:
   release:
     name: Pre-release Win64
     needs: [plan, unity]
-    if: github.event.repository.private == true && !inputs.civilian_playmode && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.build && inputs.release))
+    if: github.event_name == 'workflow_dispatch' && inputs.build && inputs.release && !inputs.civilian_playmode
     runs-on: ubuntu-24.04
     permissions:
       actions: read

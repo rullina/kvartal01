@@ -1,19 +1,19 @@
-# Кэш после переключения со старой ветки
+# Import cache left by older branches
 .godot/
-# Сборки: exe и zip в Git не кладём, они уходят в GitHub Releases
+# Local builds are ignored by default. Use git add -f to include a file deliberately.
 builds/
 *.exe
 *.pck
 *.zip
 *.tpz
-# Мусор редакторов и систем
+# Editor and operating system files
 .DS_Store
 Thumbs.db
 *.tmp
 *.bak
 .vscode/
 .idea/
-# Локальные настройки и секреты
+# Local settings and secrets
 .env
 *.local
 override.cfg
