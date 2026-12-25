@@ -7,7 +7,7 @@ The [Unity workflow](../../.github/workflows/unity.yml) builds [rullina/kvartal0
 For the first shared demo, follow the [courtyard and Niva guide](courtyard-niva-demo.md) to build locally, verify the SHA and launch without arguments. To download a ZIP, enable `save_zip` or `release` on a manual build.
 
 1. Open a successful Unity run for the target branch. Verify the source SHA in the summary. Manual runs can use different branches for the workflow and game.
-2. Sign in to GitHub. Click “Скачать ZIP Win64” in the summary or select `Kvartal01-unity-<branch>-<SHA>-win` under Artifacts. Retention is 14 days.
+2. Sign in to GitHub. Click “Download Win64 ZIP” in the summary or select `Kvartal01-unity-<branch>-<SHA>-win` under Artifacts. Retention is 14 days.
 3. Extract the entire ZIP into one folder and open `Kvartal01.exe`. Keep `UnityPlayer.dll`, `Kvartal01_Data` and `MonoBleedingEdge` beside it. Check the build result in `build.txt`.
 
 The shared demo starts in `CourtyardNiva`. Older branches use the first enabled scene in Build Settings. The `unity/playable-sandbox` test scene supports `Kvartal01.exe -kvSandboxCheck`.
