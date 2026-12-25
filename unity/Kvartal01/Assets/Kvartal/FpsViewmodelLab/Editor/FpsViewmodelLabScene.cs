@@ -69,6 +69,7 @@ namespace Kvartal.FpsViewmodelLab
         {
             var assets = new LabAssets();
             assets.Items[2].attacks = Enumerable.Range(0, 4).Select(assets.KnifeSwing).ToArray();
+            MakePlayable(assets.Items);
             var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
             try
@@ -92,6 +93,42 @@ namespace Kvartal.FpsViewmodelLab
         }
 
         [MenuItem("Квартал 01/FPS-стенд/Проверить импорт")]
+        // Sampling an imported FBX clip did nothing in the built player: the knife hands never moved.
+        // Copy those curves into legacy clips, which a player can sample without an avatar.
+        private static void MakePlayable(FpsViewmodelLab.Item[] items)
+        {
+            if (!AssetDatabase.IsValidFolder(Generated))
+                AssetDatabase.CreateFolder(Local, "Generated");
+            var copies = new System.Collections.Generic.Dictionary<AnimationClip, AnimationClip>();
+            AnimationClip Copy(AnimationClip clip)
+            {
+                if (!clip || !AssetDatabase.GetAssetPath(clip).EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
+                    return clip;
+                if (copies.TryGetValue(clip, out var copy)) return copy;
+                copy = new AnimationClip { name = clip.name, legacy = true, frameRate = clip.frameRate };
+                foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+                    if (binding.type == typeof(Transform))
+                        copy.SetCurve(binding.path, typeof(Transform), binding.propertyName,
+                            AnimationUtility.GetEditorCurve(clip, binding));
+                copy.EnsureQuaternionContinuity();
+                AssetDatabase.CreateAsset(copy, AssetDatabase.GenerateUniqueAssetPath(
+                    Generated + "/Room_" + copies.Count + ".anim"));
+                copies.Add(clip, copy);
+                return copy;
+            }
+            foreach (var item in items)
+            {
+                var motions = new[] { item.idle, item.primary, item.secondary, item.emptyReload }
+                    .Concat(item.attacks ?? Array.Empty<FpsViewmodelLab.Motion>());
+                foreach (var motion in motions.Where(m => m != null))
+                {
+                    motion.hands = Copy(motion.hands);
+                    motion.weapon = Copy(motion.weapon);
+                }
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         public static void ValidateImport()
         {
             _ = new LabAssets();

@@ -107,12 +107,28 @@ namespace Kvartal.DemoCompare.RoomRuntime
             s.Look(chest + new Vector3(0f, .08f, .85f), chest);
             yield return Ticks(s, 6);
             yield return Save(name + "-06-knife-ready");
+            var rest = s.RightHand;
             s.Fire();
             yield return Ticks(s, 12);
             yield return Save(name + "-07-knife-swing");
+            float moved = 0f;
+            for (int i = 0; i < 4; i++)
+            {
+                moved = Mathf.Max(moved, Vector3.Distance(rest, s.RightHand));
+                yield return Ticks(s, 5);
+            }
+            Verdict("the knife hand swings", moved > .03f, $"moved {moved:F3} m");
             yield return Ticks(s, 60);
             Verdict("the knife wounds at close range", s.Wounds(Civilian) >= 1, s.Wounds(Civilian) + " wounds, " + s.LastContact);
             yield return Save(name + "-08-after-knife");
+
+            s.Select(RoomWeapon.Pistol);
+            yield return Ticks(s, 30);
+            s.Fire();
+            yield return Ticks(s, 30);
+            s.Reload();
+            yield return Ticks(s, 45);
+            yield return Save(name + "-09-reload");
 
             Debug.Log(smokeFailures == 0 ? "KV-ROOM PASS " + name : $"KV-ROOM FAIL {smokeFailures} {name}");
             Application.Quit(smokeFailures == 0 ? 0 : 1);
@@ -170,6 +186,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
 
             public void Fire() => fireQueued = true;
+            public void Reload() => firstPerson.Reload();
+            public Vector3 RightHand => firstPerson.RightHand;
             public void Hold(bool held) => autoHold = held;
             public void Select(RoomWeapon weapon) => firstPerson.Select(weapon);
             public Vector3 Part(int actor, int part) => actors[actor].Anchor(part).position;

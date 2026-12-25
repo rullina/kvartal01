@@ -133,6 +133,25 @@ namespace Kvartal.DemoCompare.RoomRuntime
             };
         }
 
+        public void Reload() => Gun?.Reload();
+
+        // Where the knife hand is on screen, for the unattended check.
+        public Vector3 RightHand
+        {
+            get
+            {
+                if (!holder) return Vector3.zero;
+                foreach (var bone in holder.GetComponentsInChildren<Transform>(true))
+                {
+                    if (bone.name != "hand_r") continue;
+                    for (var parent = bone.parent; parent; parent = parent.parent)
+                        if (parent.name == "KINEMATION Arms")
+                            return camera.transform.InverseTransformPoint(bone.position);
+                }
+                return Vector3.zero;
+            }
+        }
+
         public void Select(RoomWeapon weapon)
         {
             if (!rig || weapon == selected) return;
