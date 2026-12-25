@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Тесты логики оружия без Unity: dotnet test unity/tests/Kvartal.Weapons.Tests -->
+  <!-- To test weapon logic without Unity, run dotnet test unity/tests/Kvartal.Weapons.Tests -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>disable</Nullable>
@@ -10,11 +10,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Vec3 и симулятор пуль берутся из Kvartal.Core/Ballistics (U-12) -->
+    <!-- Kvartal.Core/Ballistics (U-12) supplies the bullet simulator and uses Vec3 from Kvartal.Contracts. -->
     <Compile Include="../../Kvartal01/Assets/Kvartal/Core/Ballistics/**/*.cs" Link="Core/Ballistics/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Contracts/**/*.cs" Link="Contracts/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Weapons/**/*.cs" Link="Weapons/%(RecursiveDir)%(Filename)%(Extension)" />
-    <!-- Векторы снимает tests/weapons_vectors.gd из настоящей игры на Godot -->
+    <!-- In the Godot archive, tests/weapons_vectors.gd captures vectors from the running game. -->
     <None Include="../../../tests/vectors/weapons.json" Link="vectors/weapons.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

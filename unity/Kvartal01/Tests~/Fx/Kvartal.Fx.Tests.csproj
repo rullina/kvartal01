@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты логики эффектов (U-60) на dotnet без Unity. Запуск: dotnet run -c Release в этой папке. -->
+  <!-- Use dotnet run -c Release in this directory to test effects logic (U-60) without Unity. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>

@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты разбора выгрузки мира (U-01b) на dotnet без Unity. Запуск: dotnet test в этой папке.
-       Образец fixture/ вырезан из настоящей выгрузки: tools/unity-export/world/slice_fixture.py.
-       Полная выгрузка: KVARTAL_WORLD_EXPORT=/tmp/world dotnet test -->
+  <!-- Run dotnet test in this directory to check world export parsing (U-01b) without Unity.
+       tools/unity-export/world/slice_fixture.py extracted fixture/ from a real export.
+       For the full export, run KVARTAL_WORLD_EXPORT=/tmp/world dotnet test -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <!-- Unity 6 компилирует C# 9: не даём использовать более новое. -->
+    <!-- Limit language features to C# 9 for Unity 6 compatibility. -->
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

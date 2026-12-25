@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты чистой логики ядра (U-10) на dotnet без Unity. Запуск: dotnet test в этой папке. -->
+  <!-- Run dotnet test in this directory to check core logic (U-10) without Unity. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <!-- Unity 6 компилирует C# 9: не даём использовать более новое. -->
+    <!-- Limit language features to C# 9 for Unity 6 compatibility. -->
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

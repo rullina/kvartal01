@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты адаптера ядра к Input System (клавиши, пауза). Запуск: dotnet test в этой папке.
-       Unity-часть компилируется против МИНИМАЛЬНЫХ заглушек из Stubs/ (не настоящий UnityEngine). -->
+  <!-- Run dotnet test in this directory to check the core Input System adapter for keys and pause.
+       These tests compile Unity code against minimal UnityEngine stubs in Stubs/. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
