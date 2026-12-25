@@ -8,6 +8,39 @@ namespace Kvartal.DemoCompare.RoomRuntime
     // Brief fictional test-contact effects, emitted only after a confirmed native strike.
     internal sealed class RoomHitFeedback : IDisposable
     {
+        // Each actor owns a bounded pool. World-space effects stay put as the skin moves.
+        internal const string VolumePath = "DemoCompareVBF/Blood1";
+        const int MaxVolumes = 16;
+        readonly GameObject volumePrefab = Resources.Load<GameObject>(VolumePath);
+        readonly GameObject[] volumes = new GameObject[MaxVolumes];
+        readonly float[] expiry = new float[MaxVolumes];
+        int nextVolume;
+
+        bool SpawnVolume(Vector3 point, Vector3 outward)
+        {
+            if (!volumePrefab) return false;
+            int slot = nextVolume;
+            nextVolume = (slot + 1) % MaxVolumes;
+            // The baked simulation needs a vertical gravity axis. Change yaw only.
+            float yaw = Mathf.Atan2(outward.x, outward.z) * Mathf.Rad2Deg + 270f;
+            var rotation = Quaternion.Euler(0f, yaw, 0f);
+            var instance = volumes[slot];
+            if (!instance)
+            {
+                instance = UnityEngine.Object.Instantiate(volumePrefab, point, rotation, root);
+                instance.name = "DemoCompareVBF";
+                volumes[slot] = instance;
+            }
+            else
+            {
+                instance.SetActive(false);
+                instance.transform.SetPositionAndRotation(point, rotation);
+                instance.SetActive(true);
+            }
+            expiry[slot] = Time.time + 18f;
+            return true;
+        }
+
         const float Duration = .23f;
         const float PuffTime = .3f;
         readonly LineRenderer[] strokes = new LineRenderer[12];
@@ -36,9 +69,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public RoomHitFeedback(Transform parent)
         {
             var shader = Resources.Load<Shader>("DemoCompareActor319/C2Surface");
-            if (!shader) throw new InvalidOperationException("DemoCompare: отсутствует шейдер контакта.");
+            if (!shader) throw new InvalidOperationException("DemoCompare: РѕС‚СЃСѓС‚СЃС‚РІСѓРµС‚ С€РµР№РґРµСЂ РєРѕРЅС‚Р°РєС‚Р°.");
             material = new Material(shader);
-            var node = new GameObject("Контакт");
+            var node = new GameObject("РљРѕРЅС‚Р°РєС‚");
             node.transform.SetParent(parent, false);
             root = parent;
             source = node.AddComponent<AudioSource>();
@@ -50,7 +83,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             exposedClip = MakeClip(false);
             for (int i = 0; i < strokes.Length; i++)
             {
-                var stroke = new GameObject("След").AddComponent<LineRenderer>();
+                var stroke = new GameObject("РЎР»РµРґ").AddComponent<LineRenderer>();
                 stroke.transform.SetParent(node.transform, false);
                 stroke.sharedMaterial = material;
                 stroke.positionCount = 2;
@@ -59,11 +92,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 stroke.enabled = false;
                 strokes[i] = stroke;
             }
+            if (volumePrefab) return;
             bloodMaterial = new Material(shader);
             bloodMaterial.SetColor("_BaseColor", new Color(.36f, .008f, .006f));
             for (int i = 0; i < drops.Length; i++)
             {
-                var drop = new GameObject("Брызги").AddComponent<LineRenderer>();
+                var drop = new GameObject("Р‘СЂС‹Р·РіРё").AddComponent<LineRenderer>();
                 drop.transform.SetParent(node.transform, false);
                 drop.sharedMaterial = bloodMaterial;
                 drop.positionCount = 2;
@@ -80,16 +114,23 @@ namespace Kvartal.DemoCompare.RoomRuntime
         {
             if (!woundTexture) woundTexture = WoundArt.Texture();
             Stick(model, hit, hit.Normal, .085f);
-            Spray(hit.Point, hit.Normal, through ? 16 : 28, .5f, 2.2f);
-            Puff(hit.Point + hit.Normal * .03f, direction, .26f);
+            bool volumetric = SpawnVolume(hit.Point, hit.Normal);
+            if (!volumetric)
+            {
+                Spray(hit.Point, hit.Normal, through ? 16 : 28, .5f, 2.2f);
+                Puff(hit.Point + hit.Normal * .03f, direction, .26f);
+            }
             // A bullet leaves a wider wound on the far side of a limb or the trunk.
             if (through && model.TrySkin(hit.Point + direction * .025f, direction, .34f, out var exit))
             {
                 Stick(model, exit, -exit.Normal, .11f);
-                Spray(exit.Point, direction, 30, 1.2f, 4.2f);
-                Puff(exit.Point + direction * .05f, direction, .36f);
+                if (!volumetric)
+                {
+                    Spray(exit.Point, direction, 30, 1.2f, 4.2f);
+                    Puff(exit.Point + direction * .05f, direction, .36f);
+                }
             }
-            Drop(hit.Point + direction * .12f);
+            if (!volumetric) Drop(hit.Point + direction * .12f);
         }
 
         void Spray(Vector3 point, Vector3 outward, int count, float slowest, float fastest)
@@ -111,7 +152,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 if (!mistTexture) mistTexture = WoundArt.Mist();
                 var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = "Кровавая пыль";
+                quad.name = "РљСЂРѕРІР°РІР°СЏ РїС‹Р»СЊ";
                 var collider = quad.GetComponent<Collider>();
                 collider.enabled = false;
                 UnityEngine.Object.Destroy(collider);
@@ -171,7 +212,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         void Drop(Vector3 above)
         {
             var drop = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            drop.name = "Капли крови";
+            drop.name = "РљР°РїР»Рё РєСЂРѕРІРё";
             var collider = drop.GetComponent<Collider>();
             collider.enabled = false;
             UnityEngine.Object.Destroy(collider);
@@ -218,13 +259,19 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public void Draw()
         {
-            DrawBlood();
+            if (volumePrefab)
+            {
+                for (int i = 0; i < volumes.Length; i++)
+                    if (volumes[i] && volumes[i].activeSelf && Time.time >= expiry[i])
+                        volumes[i].SetActive(false);
+            }
+            else DrawBlood();
             float progress = (Time.time - started) / Duration;
             for (int i = 0; i < strokes.Length; i++)
             {
                 var stroke = strokes[i];
                 // Blood sprays in more drops than plate dust and starts to fall.
-                stroke.enabled = progress < 1f && (!plate || i < 4);
+                stroke.enabled = progress < 1f && (plate ? i < 4 : !volumePrefab);
                 if (!stroke.enabled) continue;
                 float angle = i * 1.71f + .3f;
                 var outwards = tangent * Mathf.Cos(angle) + bitangent * Mathf.Sin(angle);
@@ -258,7 +305,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         + .56f * Mathf.Sin(t * 2f * Mathf.PI * 125f) * Mathf.Exp(-t * 47f);
                 samples[i] = attack * signal * Mathf.Min(1f, (samples.Length - i - 1) / 100f);
             }
-            var clip = AudioClip.Create(plate ? "Удар в плиту" : "Удар в открытую часть",
+            var clip = AudioClip.Create(plate ? "РЈРґР°СЂ РІ РїР»РёС‚Сѓ" : "РЈРґР°СЂ РІ РѕС‚РєСЂС‹С‚СѓСЋ С‡Р°СЃС‚СЊ",
                 samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;
@@ -271,7 +318,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             UnityEngine.Object.Destroy(exposedClip);
             foreach (var mark in marks) Release(mark);
             marks.Clear();
-            UnityEngine.Object.Destroy(bloodMaterial);
+            // The actor root destroys all pooled instances on reset or backend switch.
+            if (bloodMaterial) UnityEngine.Object.Destroy(bloodMaterial);
             foreach (var puff in puffs)
             {
                 if (puff.node) UnityEngine.Object.Destroy(puff.node.gameObject);
