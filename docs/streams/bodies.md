@@ -1,20 +1,20 @@
-# Тела
+# Bodies
 
 - I-13 B50. Profile 7 added visual hand correction during recovery to “D2 / Баланс”. Тайлер added pause, single stepping, two replay views and CSV checks. ЛЯгухан connected the mode to `Kvartal01.exe -kvOfficerLab` from #223. On the platform the maximum left-hand gap during recovery fell from 12.17 to 0.022 cm. [Manual checks and recording](../unity/officer-impact-lab.md#сравнение-b50)
 
 - In [#227](https://github.com/rullina/kvartal01/pull/227), ЛЯгухан constrained the Balance recovery point in front of the block. In Win64 at `63c980f`, the left foot penetrated the block by 25.93 cm during recovery. Unity tests and CSV analysis now check both feet through the final frame with a tolerance below 1 mm. Standard D2 and the fall phase are unchanged.
 
-- Перенос U-31, фаза 2: [таблица костей Rocketbox для ConfigurableJoint](../unity/rocketbox-joints.md), сверка в `tests/joints.tscn`. Адаптер и проверка PhysX остаются следующим этапом.
+- U-31 phase 2. Check the [Rocketbox bone table for ConfigurableJoint](../unity/rocketbox-joints.md) against `tests/joints.tscn`. The adapter and PhysX verification come next.
 
-- Для I-13 добавлен отдельный Unity-стенд вооружённого D2 с парными прогонами, уроном и сбросом. [Запуск и методика](../unity/officer-impact-lab.md) · [Задача #218](https://github.com/rullina/kvartal01/issues/218)
+- I-13 adds a separate Unity test scene for armed D2 with paired trials, damage and reset. [Setup and method](../unity/officer-impact-lab.md) · [Issue #218](https://github.com/rullina/kvartal01/issues/218)
 
-В [PR #223 rullina/kvartal01](https://github.com/rullina/kvartal01/pull/223) стенд запускает показ падения и подъёма. В Win64 через Wine записаны по 24 дубля D2 и RootMotion. Активный риг принял импульс, а зазор левой кисти после IK вышел за допуск 3 см. D2 остаётся исходным вариантом. Опыт с ARC 3.0.0 ждёт установочного архива. [Отчёт и CSV](https://github.com/rullina/kvartal01/actions/runs/50602987231)
+[#223](https://github.com/rullina/kvartal01/pull/223) added an automatic fall and recovery demo. Win64 under Wine recorded 24 takes each for D2 and RootMotion. The active rig accepted the impulse but the left hand exceeded the 3 cm tolerance after IK. D2 remains the baseline. The ARC 3.0.0 experiment awaits the installer archive. [Report and CSV](https://github.com/rullina/kvartal01/actions/runs/50602987231)
 
-[Стенд I-13 · Звезда](../unity/i13-zvezda.md) сравнивает ARSA и Open Delirium++ на D2 в поединке, с ПМ и с «Нивой». В локальном плеере Win64 под Wine завершены 42 пары. Ввод человека и удобство на Windows пока не проверены. [rullina/kvartal01 #230](https://github.com/rullina/kvartal01/pull/230)
+[Zvezda’s I-13 lab](../unity/i13-zvezda.md) compares ARSA and Open Delirium++ on D2 in a duel, with a PM and with the Niva. The local Win64 player completed 42 pairs under Wine. Human input and usability on Windows remain untested. [#230](https://github.com/rullina/kvartal01/pull/230)
 
-Профиль 7 продолжил I-13 от e979f90. В отдельном опыте с движущимися коробками ARSA остаётся пересечение у руки D2, Open++ — у стопы. Исходная физика оставлена режимом по умолчанию. [Методика и результаты 24 заездов](../unity/i13-zvezda.md#проверка-контактов--профиль-7)
+Profile 7 continued I-13 from e979f90. A separate moving-box experiment still showed penetration at the D2 hand in ARSA and the foot in Open++. Original physics remains the default. [Method and results for 24 drives](../unity/i13-zvezda.md#проверка-контактов--профиль-7)
 
-- I‑13 «Два бойца». В CourtyardNiva подключены оба движка, ПМ, ближний бой и общий повтор поездки. [Проверки и границы интеграции](../unity/duo-sol.md).
+- I-13 Two Fighters connects both engines, the PM, melee and a shared driving replay in CourtyardNiva. [Checks and integration limits](../unity/duo-sol.md).
 
 - [StandingDuel controls](../unity/standing-duel.md) and [PR #221](https://github.com/rullina/kvartal01/pull/221) cover a separate `-kvDuel` run with one adult NPC, paired trials, replay and logging. Logic checks passed on .NET 8. Unity passed 108 EditMode tests at `36e892f`. All 37 Win64 trials under Wine recorded both views and matched the .NET command and event order. Review fixes account for loading at the start of the fight and return the leg after the opponent falls. Check controls, guard readability, sound and frame time on the gaming PC. Crowds, stairs and other NPC types are outside this test.
 
