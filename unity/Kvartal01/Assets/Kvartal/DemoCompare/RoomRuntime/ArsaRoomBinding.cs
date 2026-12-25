@@ -147,6 +147,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         void OnGUI()
         {
             if (active == null || !room.Selection.Accepts(active.Generation)) return;
+            DemoCompareRoom.UseUiFont();
             if (active.Arena) active.ArenaGUI();
             if (active.Menu || active.Driving) return;
             var pointer = active.Grab.Active ? active.Grab.Pointer : room.Camera.pixelRect.center;
@@ -186,10 +187,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 ? "ARSA " + ArsaBackend.SdkRevision.Substring(0, 7) + " + Open " + OpenSdk.Revision.Substring(0, 7)
                 : actors[0].Revision;
             public string Capabilities => Arena
-                ? "Tab — настройки арены · WASD — движение · F — машина" +
-                  "\nЛКМ: 1 — захват · 2 — толчок · 3/4/5 — оружие\nF1/F2 — поднять ARSA/Open · R — пересобрать"
-                : "Tab — камера/меню · WASD — движение\nЛКМ: 1 — захват · 2 — толчок" +
-                " · 3/4/5 — M1911, AKX200, нож\nПКМ — прицел · E — магазин\nR — сброс · F1/F2 — по одному";
+                ? "Tab - настройки арены | WASD - движение | F - машина" +
+                  "\nЛКМ: 1 - захват | 2 - толчок | 3/4/5 - оружие\nF1/F2 - поднять ARSA/Open | R - пересобрать"
+                : "Tab - камера/меню | WASD - движение\nЛКМ: 1 - захват | 2 - толчок" +
+                " | 3/4/5 - M1911, AKX200, нож\nПКМ - прицел | E - магазин\nR - сброс | F1/F2 - по одному";
             public string LastContact { get; private set; }
             public float FeedbackUntil { get; private set; }
 
@@ -379,7 +380,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 int wounds = armored ? 0 : actor.Wound(skin, (to - from).normalized, !blade);
                 var slot = actor.Slot(skin.Part);
                 var zone = skin.Zone == HitZone.Plate ? "бронеплита" : armored ? "мягкая броня" : "открытая часть";
-                Describe(actor.Name + " · " + zone + " · " + slot + (armored ? " · без раны" : " · ран: " + wounds));
+                Describe(actor.Name + " | " + zone + " | " + slot + (armored ? " | без раны" : " | ран: " + wounds));
             }
 
             sealed class ContactTarget : IBulletCollider, IBulletTarget

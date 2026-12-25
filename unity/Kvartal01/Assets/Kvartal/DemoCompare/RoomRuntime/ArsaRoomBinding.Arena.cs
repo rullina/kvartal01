@@ -238,8 +238,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (hurt > 0f && !actor.Down) actor.Damage(skin.Part, hurt, !armored);
                 actor.ShowHit(skin.Point, skin.Normal, plate);
                 if (!armored) actor.Wound(skin, (to - from).normalized, !blade);
-                Describe($"{actor.Name} · {kind} · push {push:F0} · damage {hurt:F0} · health {actor.Health:F0}" +
-                    (actor.Down ? " · down" : ""));
+                Describe($"{actor.Name} | {kind} | push {push:F0} | damage {hurt:F0} | health {actor.Health:F0}" +
+                    (actor.Down ? " | down" : ""));
             }
 
             public void ArenaGUI()
@@ -271,10 +271,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
                 GUI.color = colour;
                 GUI.Box(new Rect(Screen.width * .5f - 230f, 8f, 460f, 24f),
-                    $"ARSA standing {arsaUp}/{arsaAll}   ·   Open Delirium++ standing {openUp}/{openAll}");
+                    $"ARSA standing {arsaUp}/{arsaAll}   |   Open Delirium++ standing {openUp}/{openAll}");
                 var keys = Driving
-                    ? $"WASD drive · Space handbrake · F leave the car · {car.SpeedKmh:F0} km/h · dents {car.Dents}"
-                    : "Tab settings · F drive the car · F1/F2 stand ARSA/Open up · R rebuild";
+                    ? $"WASD drive | Space handbrake | F leave the car | {car.SpeedKmh:F0} km/h | dents {car.Dents}"
+                    : "Tab settings | F drive the car | F1/F2 stand ARSA/Open up | R rebuild";
                 GUI.Label(new Rect(Screen.width * .5f - 300f, 34f, 600f, 22f), keys, centred);
                 if (car != null && car.LastHit.Length > 0)
                     GUI.Label(new Rect(Screen.width * .5f - 300f, 54f, 600f, 22f), car.LastHit, centred);

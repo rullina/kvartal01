@@ -116,7 +116,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             static void Title(string text)
             {
                 GUILayout.Space(6f);
-                GUILayout.Label("— " + text + " —");
+                GUILayout.Label("- " + text + " -");
             }
 
             void Squads()
@@ -138,7 +138,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             void Hits()
             {
                 var s = Settings;
-                Title("Push (0 – 190) and damage (health is 100, down at 10)");
+                Title("Push (0 - 190) and damage (health is 100, down at 10)");
                 for (int i = 0; i < ArenaSettings.Kinds; i++)
                 {
                     var kind = (HitKind)i;
@@ -146,8 +146,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     var name = kind == HitKind.Plate ? "Armor plate" : kind == HitKind.Vest ? "Vest (soft armor)"
                         : kind == HitKind.Helmet ? "Helmet" : "Open " + kind.ToString().ToLowerInvariant();
                     if (kind == HitKind.Knife) name = "Knife";
-                    Slider(name + " · push", ref s.push[i], 0f, ArenaSettings.MaxPush, "F0");
-                    Slider(name + " · damage", ref s.damage[i], 0f, 100f, "F0");
+                    Slider(name + " | push", ref s.push[i], 0f, ArenaSettings.MaxPush, "F0");
+                    Slider(name + " | damage", ref s.damage[i], 0f, 100f, "F0");
                 }
                 Title("Hand push (key 2)");
                 Slider("ARSA", ref s.handPushArsa, 0f, ArenaSettings.MaxPush, "F0");
@@ -224,7 +224,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         p.value = on ? 1f : 0f;
                         p.set = stale = unsaved = true;
                     }
-                    else if (Slider((p.set ? "• " : "") + p.label, ref p.value, p.min, p.max))
+                    else if (Slider((p.set ? "- " : "") + p.label, ref p.value, p.min, p.max))
                         p.set = stale = true;
                 }
                 if (GUILayout.Button("Engine's own behaviour values"))

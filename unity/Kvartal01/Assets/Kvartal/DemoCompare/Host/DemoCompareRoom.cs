@@ -177,11 +177,24 @@ namespace Kvartal.DemoCompare.Host
             throw new NotSupportedException(dependency + ": адаптер ещё не подключён; SDK не загружен.");
         }
 
+        static Font uiFont;
+
+        // The built-in font takes its glyphs from the system; this one ships with the player.
+        // It lacks the middle dot and dashes, so UI strings here stay with ASCII punctuation.
+        public static void UseUiFont()
+        {
+            if (!uiFont) uiFont = Resources.Load<Font>("KvartalPauseFont");
+            if (!uiFont) return;
+            GUI.skin.font = uiFont;
+            GUI.skin.label.fontSize = GUI.skin.button.fontSize = GUI.skin.box.fontSize = GUI.skin.toggle.fontSize = 13;
+        }
+
         void OnGUI()
         {
             if (selection == null || !MenuVisible) return;
+            UseUiFont();
             GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(390, Screen.width - 32), 177), GUI.skin.box);
-            GUILayout.Label("DemoCompare • тестовая комната");
+            GUILayout.Label("DemoCompare - тестовая комната");
             GUILayout.Label("Backend: " + (selection.Selected == BackendChoice.Arsa ? "ARSA"
                 : selection.Selected == BackendChoice.Open ? "Open Delirium++" : "Арена: ARSA + Open Delirium++"));
             GUILayout.Label("SDK SHA: " + (selection.SdkSha ?? "не подтверждён"));
