@@ -24,7 +24,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
         const float ShoveStrength = 190f;
         const float OpenShoveStrength = 42f;
         const float ContactRange = 6f;
-        const float PlateStrength = 62f;
+        // ARSA: one plate hit pushes hard but never knocks down (falls from about 75); a burst does.
+        const float PlateStrength = 70f;
         const float ExposedStrength = 44f;
 
         DemoCompareRoom room;
@@ -232,7 +233,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var direction = Quaternion.Euler(view.Pitch, view.Yaw, 0f) * Vector3.forward;
                 float range = grab ? RoomGrabTool.RayLength : ContactRange;
                 var to = from + direction * range;
-                var actor = FindTarget(from, direction, range, false, out _, out _, out _, out _);
+                var actor = FindTarget(from, direction, range);
                 if (actor == null) return;
                 if (grab) Grab.Begin(actor, from, to);
                 else RoomActor.Require(actor.Shove(++contactSerial, from, to, UsesArsa ? ShoveStrength : OpenShoveStrength));
@@ -261,11 +262,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var direction = delta / distance;
                 bool surface = room.RaycastSurface(new Ray(from, direction), distance, out var wall);
                 float limit = surface ? wall.distance : distance;
-                var actor = FindTarget(from, direction, limit, true, out var part, out var at, out var normal, out var plate);
-                if (actor != null && (!surface || (at - from).sqrMagnitude < limit * limit))
+                var actor = FindShot(from, direction, limit, out var skin);
+                if (actor != null)
                 {
-                    var target = new ContactTarget(() => Strike(actor, from, from + direction * limit, part, at, normal, plate));
-                    hit = new BallisticHit(UnityAxes.ToCore(at), UnityAxes.ToCore(normal), target, part);
+                    var target = new ContactTarget(() => Strike(actor, from, from + direction * limit, skin));
+                    hit = new BallisticHit(UnityAxes.ToCore(skin.Point), UnityAxes.ToCore(skin.Normal), target, skin.Part);
                     return true;
                 }
                 if (!surface) return false;
@@ -280,15 +281,20 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 return false;
             }
 
-            void Strike(RoomActor actor, Vector3 from, Vector3 to, int part, Vector3 at, Vector3 normal, bool plate)
+            void Strike(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin)
             {
-                var reply = actor.Strike(++contactSerial, from, to, plate ? PlateStrength : ExposedStrength,
-                    part, plate ? at : (Vector3?)null);
+                bool plate = skin.Zone == HitZone.Plate && actor.PlateReachable(from, skin.Point);
+                Reply reply;
+                if (plate)
+                    reply = actor.Strike(++contactSerial, from, to, PlateStrength, actor.PlatePart, skin.Point);
+                else if (actor.TryAim(from, to, skin.Point, skin.Part, out var aimFrom, out var aimTo, out var part))
+                    reply = actor.Strike(++contactSerial, aimFrom, aimTo, ExposedStrength, part, null);
+                else return;
                 RoomActor.Require(reply);
-                var confirmed = reply.Event.Value;
-                actor.ShowHit(plate ? at : actor.World(confirmed.Point.Value), normal, plate);
-                NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, confirmed.PartId, out var slot);
-                Describe(actor.Name + " · " + (plate ? "бронеплита" : "открытая часть") + " · " + slot);
+                actor.ShowHit(skin.Point, skin.Normal, plate);
+                NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, reply.Event.Value.PartId, out var slot);
+                var zone = plate ? "бронеплита" : skin.Zone == HitZone.Open ? "открытая часть" : "мягкая броня";
+                Describe(actor.Name + " · " + zone + " · " + slot);
             }
 
             sealed class ContactTarget : IBulletCollider, IBulletTarget
@@ -306,39 +312,37 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
             }
 
-            RoomActor FindTarget(Vector3 from, Vector3 direction, float range, bool shot,
-                out int part, out Vector3 point, out Vector3 normal, out bool plate)
+            RoomActor FindShot(Vector3 from, Vector3 direction, float range, out SkinHit skin)
             {
-                part = -1;
-                point = normal = default;
-                plate = false;
+                skin = default;
+                RoomActor selected = null;
+                float nearest = range;
                 if (range <= 1e-6f) return null;
+                foreach (var actor in actors)
+                {
+                    if (!actor.TrySkin(from, direction, nearest, out var candidate)) continue;
+                    nearest = candidate.Distance;
+                    selected = actor;
+                    skin = candidate;
+                }
+                return selected;
+            }
+
+            // Hand grab and push keep using the native hit volumes.
+            RoomActor FindTarget(Vector3 from, Vector3 direction, float range)
+            {
                 var to = from + direction * range;
                 float nearest = float.PositiveInfinity;
                 RoomActor selected = null;
                 foreach (var actor in actors)
                 {
                     var reply = actor.Probe(from, to);
-                    bool hasBody = reply.Status != Status.Miss;
-                    if (hasBody) RoomActor.Require(reply);
-                    var hit = reply.Event.GetValueOrDefault();
-                    var at = hasBody ? actor.World(hit.Point.Value) : default;
-                    float distance = hasBody ? Vector3.Distance(from, at) : float.PositiveInfinity;
-
-                    // A front plate hit can precede or extend beyond the chest collider. A closer
-                    // arm or other native part still occludes the surface.
-                    float plateLimit = hasBody && hit.PartId != actor.PlatePart
-                        ? Mathf.Min(range, distance + .003f) : range;
-                    Vector3 armorPoint = default, armorNormal = default;
-                    bool armorHit = shot && actor.TryPlate(from, direction, plateLimit, out armorPoint, out armorNormal);
-                    if (armorHit) distance = Vector3.Distance(from, armorPoint);
+                    if (reply.Status == Status.Miss) continue;
+                    RoomActor.Require(reply);
+                    float distance = Vector3.Distance(from, actor.World(reply.Event.Value.Point.Value));
                     if (distance >= nearest) continue;
                     nearest = distance;
                     selected = actor;
-                    part = armorHit ? actor.PlatePart : hit.PartId;
-                    point = armorHit ? armorPoint : at;
-                    normal = armorHit ? armorNormal : -direction;
-                    plate = armorHit;
                 }
                 return selected;
             }

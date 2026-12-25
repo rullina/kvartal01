@@ -86,8 +86,54 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public Vector3 World(Vec3 p) => new Vector3(p.X, p.Y, p.Z) + offset;
 
-        public bool TryPlate(Vector3 from, Vector3 direction, float max, out Vector3 point, out Vector3 normal) =>
-            model.TryPlate(from, direction, max, out point, out normal);
+        public bool TrySkin(Vector3 from, Vector3 direction, float max, out SkinHit hit) =>
+            model.TrySkin(from, direction, max, out hit);
+
+        // The plate impulse is refused when another native part sits in front of the plate.
+        public bool PlateReachable(Vector3 from, Vector3 point)
+        {
+            var reply = Probe(from, point - (point - from).normalized * .004f);
+            if (reply.Status == Status.Miss) return true;
+            Require(reply);
+            return reply.Event.Value.PartId == PlatePart;
+        }
+
+        // Native hit volumes are thinner than the visible body. Keep the shot direction and move the
+        // segment only as far towards the struck part as the engine needs to register that part.
+        // If another part covers it, use the part nearest to the visible point.
+        public bool TryAim(Vector3 from, Vector3 to, Vector3 visible, int wanted,
+            out Vector3 aimFrom, out Vector3 aimTo, out int part)
+        {
+            var direction = (to - from).normalized;
+            var order = new int[parts.Length];
+            var distance = new float[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
+            {
+                order[i] = i;
+                distance[i] = i == wanted ? -1f : (parts[i].Position - visible).sqrMagnitude;
+            }
+            Array.Sort(distance, order);
+            foreach (int id in order)
+            {
+                var shift = parts[id].Position - from;
+                shift -= direction * Vector3.Dot(shift, direction);
+                for (int step = 0; step <= 4; step++)
+                {
+                    aimFrom = from + shift * (step * .25f);
+                    aimTo = to + shift * (step * .25f);
+                    var reply = Probe(aimFrom, aimTo);
+                    if (reply.Status == Status.Miss) continue;
+                    Require(reply);
+                    if (reply.Event.Value.PartId != id) continue;
+                    part = id;
+                    return true;
+                }
+            }
+            aimFrom = from;
+            aimTo = to;
+            part = -1;
+            return false;
+        }
 
         public void ShowHit(Vector3 point, Vector3 normal, bool plate) => feedback.Play(point, normal, plate);
 
