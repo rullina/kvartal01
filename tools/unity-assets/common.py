@@ -1,12 +1,12 @@
-"""Общее для скриптов tools/unity-assets: корень репозитория, обход файлов, вывод."""
+"""Repository root, file traversal and output helpers for tools/unity-assets."""
 import json
 import os
 import sys
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 ROOTS = ("assets", "audio")
-LIMIT_BYTES = 50 * 1024 * 1024  # правило AGENTS.md: максимум 50 МБ на файл
-SERVICE_EXT = {".import", ".uid"}  # служебные файлы Godot, в Unity не переносятся
+LIMIT_BYTES = 50 * 1024 * 1024  # AGENTS.md limits each file to 50 MB.
+SERVICE_EXT = {".import", ".uid"}  # Exclude Godot metadata from the Unity port.
 
 
 def rel(path):
@@ -14,7 +14,7 @@ def rel(path):
 
 
 def walk(roots=ROOTS, include_service=False):
-    """Все файлы под roots в стабильном порядке: (относительный путь, размер)."""
+    """Yield (relative path, size) for files under roots in stable order."""
     for root in roots:
         base = os.path.join(REPO, root)
         for dirpath, dirnames, filenames in os.walk(base):

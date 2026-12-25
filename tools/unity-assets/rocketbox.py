@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Rocketbox для Unity: карта Humanoid-костей и таблица материалов.
+"""Build the Rocketbox Humanoid bone map and material table for Unity.
 
-1. Для каждого `assets/characters/*/*.fbx` читает имена костей Bip01 прямо из бинарного FBX
-   и проверяет, что все кости из карты Humanoid на месте (иначе Avatar в Unity не соберётся).
-2. Строит таблицу «модель -> материалы -> текстуры» по правилам `scripts/actors/actor.gd`
-   (`_apply_materials`): в FBX-файлах `.tga` нет, текстуры лежат рядом как `<материал>_color.jpg|png`
-   и `<материал>_normal.jpg|png`.
+1. Read Bip01 bone names directly from each binary `assets/characters/*/*.fbx`. Check for every
+   required Humanoid bone. Unity cannot build the Avatar if one is missing.
+2. Map each model to materials and textures using `scripts/actors/actor.gd`
+   (`_apply_materials`). The FBX files contain no `.tga` textures. Look beside them for
+   `<material>_color.jpg|png` and `<material>_normal.jpg|png`.
 
   python3 tools/unity-assets/rocketbox.py [--out DIR]
 
-Пишет DIR/rocketbox.json (читает Editor-скрипт unity-editor/RocketboxTools.cs) и DIR/rocketbox.md.
-Код выхода 1, если у модели не хватает кости или текстуры.
+Write DIR/rocketbox.json (read by the unity-editor/RocketboxTools.cs Editor script) and DIR/rocketbox.md.
+Exit 1 if a model lacks a required bone or texture.
 """
 import argparse
 import glob
@@ -21,7 +21,7 @@ from common import REPO, out_dir, rel, write_json, write_text
 
 CHAR_DIR = os.path.join(REPO, "assets", "characters")
 
-# HumanBodyBones (имя в Unity) -> кость Rocketbox. Руки/ноги левые и правые строятся ниже.
+# Map Unity HumanBodyBones names to Rocketbox bones. Build left and right limbs below.
 CORE = {
     "Hips": "Bip01 Pelvis",
     "Spine": "Bip01 Spine",
@@ -43,11 +43,11 @@ LIMBS = {
     "Toes": "Toe0",
 }
 EYES = {"Left": "Bip01 LEye", "Right": "Bip01 REye"}
-# Пальцы: Finger0 = большой, 1 = указательный, 2 = средний, 3 = безымянный, 4 = мизинец.
-# Суффиксы костей: Finger1 (проксимальная), Finger11, Finger12.
+# Finger0 = thumb, 1 = index, 2 = middle, 3 = ring, 4 = little finger.
+# Bone suffixes are Finger1 (proximal), Finger11 and Finger12.
 FINGERS = {"Thumb": 0, "Index": 1, "Middle": 2, "Ring": 3, "Little": 4}
 PHALANX = (("Proximal", ""), ("Intermediate", "1"), ("Distal", "2"))
-OPTIONAL = {"Jaw", "LeftEye", "RightEye", "UpperChest"}  # без них Humanoid всё равно собирается
+OPTIONAL = {"Jaw", "LeftEye", "RightEye", "UpperChest"}  # Humanoid still builds without these bones.
 
 
 def build_map():
@@ -81,7 +81,7 @@ def find_tex(folder, base):
 
 
 def material_rules(name):
-    """Те же правила, что в actor.gd::_apply_materials, плюс гладкость Unity = 1 - шероховатость."""
+    """Apply actor.gd::_apply_materials rules and set Unity smoothness = 1 - roughness."""
     rough = 0.82
     if name.endswith("_head"):
         rough = 0.62
@@ -108,13 +108,13 @@ def describe(fbx):
     mats = []
     problems = []
     for name in fbx_materials(fbx):
-        # опечатка в FBX Police_Male_03 («equpiment») — как в actor.gd
+        # Handle the Police_Male_03 FBX typo (“equpiment”) as in actor.gd.
         base = name.replace("equpiment", "equipment")
         color = find_tex(folder, base + "_color")
         normal = find_tex(folder, base + "_normal")
         if not color:
             problems.append("нет текстуры цвета для материала " + name)
-        entry = {"name": name, "albedo": color or "", "normal": normal or ""}  # пустая строка вместо null: так читает JsonUtility
+        entry = {"name": name, "albedo": color or "", "normal": normal or ""}  # Use an empty string in place of null for JsonUtility.
         entry.update(material_rules(base))
         mats.append(entry)
     for b in missing_bones:
@@ -152,7 +152,7 @@ def main():
     models = [describe(f) for f in fbxs]
     hmap = build_map()
     out = out_dir(args.out)
-    humanoid_list = [{"human": k, "bone": v} for k, v in sorted(hmap.items())]  # список: JsonUtility в Unity не читает словари
+    humanoid_list = [{"human": k, "bone": v} for k, v in sorted(hmap.items())]  # Use a list because Unity JsonUtility cannot read dictionaries.
     write_json(os.path.join(out, "rocketbox.json"), {"humanoid": hmap, "humanoid_list": humanoid_list, "models": models})
     write_text(os.path.join(out, "rocketbox.md"), render(models, hmap))
     bad = [m for m in models if m["problems"]]

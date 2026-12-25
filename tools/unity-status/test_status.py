@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Проверки build_status.py: разбор, деление «проверено / не проверено», сборка на искусственных данных и на настоящих файлах репозитория.
-Запуск: python3 tools/unity-status/test_status.py"""
+"""Test build_status.py parsing, verification status splitting and assembly with synthetic and real repository data.
+Run python3 tools/unity-status/test_status.py"""
 import json
 import sys
 import tempfile
@@ -19,13 +19,13 @@ def check(ok, label):
         print("[check] FAIL " + label)
 
 
-# --- разбор номеров задач
+# --- Parse task numbers
 check(b.entry_tasks({"id": "sounddsp", "label": "U-71, U-72 · Claude (поток Boo)"}) == ["U-71", "U-72"], "два номера в подписи")
 check(b.entry_tasks({"id": "u01", "label": "U-01 · Claude"}) == ["U-01"], "один номер")
 check(b.entry_tasks({"id": "gemini", "label": "Gemini Pro"}) == [], "запись без задачи")
 check(b.entry_tasks({"id": "u00a", "label": "U-00a · Claude"}) == ["U-00a"], "номер с буквой")
 
-# --- деление verified
+# --- Split verified
 ok, no = b.split_verified("dotnet run: failures=0. Не проверено: Unity, Windows. Unity не запускался; звук не проверялся.")
 check(ok == "dotnet run: failures=0.", "проверено: " + ok)
 check("Unity, Windows" in no and "не запускался" in no and "не проверялся" in no, "не проверено: " + no)
@@ -35,7 +35,7 @@ ok, no = b.split_verified("Числа 0–50 км/ч 5,03 с совпали. О�
 check(no == "" and "5,03 с" in ok, "число с запятой не режет предложение")
 check(b.split_verified("") == ("", ""), "пусто")
 
-# --- пути и PR
+# --- Paths and PRs
 e = {"detail": "Код в unity/Kvartal01/Assets/Kvartal/Sound/ и docs/unity/audio-architecture.md.", "done": "", "result": "https://github.com/rullina/kvartal01/tree/x/unity/Kvartal01/Assets/Kvartal/Core/State", "status": "Слито, PR #5"}
 paths = b.unity_paths(e)
 check("unity/Kvartal01/Assets/Kvartal/Sound/" in paths, "путь Sound")
@@ -44,7 +44,7 @@ check("unity/Kvartal01/Assets/Kvartal/Core/State" in paths, "путь из сс�
 check(not any(p.startswith("unity/audio") for p in paths), "docs/unity/… не принимается за unity/…")
 check(b.pr_numbers({"status": "PR #5", "result": "https://github.com/x/y/pull/7"}) == [7, 5] or sorted(b.pr_numbers({"status": "PR #5", "result": "https://github.com/x/y/pull/7"})) == [5, 7], "номера PR")
 
-# --- разбор таблицы задач
+# --- Parse the task table
 md = """### Волна 1. Тест
 
 | id | Название | Вход | Выход | Критерий приёмки | Зависит от |
@@ -62,7 +62,7 @@ tasks = b.parse_tasks(md)
 check(list(tasks) == ["U-10", "U-11", "U-20"], "задачи: " + str(list(tasks)))
 check(tasks["U-20"]["wave"] == "Волна 2. Другая" and tasks["U-10"]["godot"] == ["scripts/core/*", "game.gd"], "волна и вход")
 
-# --- состояние и сборка
+# --- State and assembly
 prs = {"fetched": "2026-01-01T00:00Z", "prs": [
     {"number": 1, "title": "unity: ядро (U-10)", "state": "closed", "draft": False, "merged": True, "head": "unity/core"},
     {"number": 2, "title": "unity: игрок (U-11)", "state": "open", "draft": True, "merged": False, "head": "unity/player"}]}
@@ -81,7 +81,7 @@ check("Записи на доске без номера задачи" in text an
 check("U-20 Район" in text.split("## Не начато")[1], "U-20 в «не начато»")
 check(b.render(board, tasks, prs, Path(".")) == b.render(board, tasks, prs, Path(".")), "детерминированность")
 
-# Одна карточка или PR могут одновременно называть родителя и несколько его подэтапов.
+# One card or PR can name a parent and several of its subtasks together.
 stages = {"U-01": {}, "U-01c": {}}
 importer = {"id": "u01b-importer", "label": "U-01 и U-01b", "status": "импортёр"}
 explicit = {"id": "u-01c", "label": "U-01c", "status": "своя строка"}
@@ -98,7 +98,7 @@ check(rows[1]["status"] == ["своя строка"] and [p["number"] for p in r
       "явная строка подэтапа имеет приоритет")
 check(unknown == [("U-99b", unlisted)], "неизвестное семейство видно в диагностике")
 
-# --- настоящие файлы репозитория
+# --- Real repository files
 real = b.build()
 tasks_real = b.parse_tasks(b.PARITY.read_text(encoding="utf-8"))
 check(len(tasks_real) >= 30, f"в parity-table.md {len(tasks_real)} задач")
