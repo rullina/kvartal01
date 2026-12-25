@@ -1,38 +1,38 @@
-# FPS Sandbox — стекло и подвижные предметы
+# FPS Sandbox — glass and movable props
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01).
-Ветка `unity/sandbox-physics-props`. Изолированный стенд без персонажей, без оружия и без зависимостей от сцены других потоков.
+Repository [rullina/kvartal01](https://github.com/rullina/kvartal01).
+Branch `unity/sandbox-physics-props`. Isolated lab without characters, weapons or dependencies on other teams' scenes.
 
-## Чату 1: подключение
+## Chat 1 integration
 
-В проекте `unity/Kvartal01` (Unity 6000.3.30f1, URP) папка
-`Assets/Kvartal/SandboxPhysics/` содержит:
+In `unity/Kvartal01` (Unity 6000.3.30f1, URP) use
+`Assets/Kvartal/SandboxPhysics/` for these prefabs.
 
-| Префаб | Назначение |
+| Prefab | Purpose |
 |---|---|
-| `Prefabs/SandboxWindow.prefab` | Рама, стекло, существующий `UnityGlassPaneBehaviour` / `IBulletTarget`, Fracture JSON |
-| `Prefabs/SandboxCrate.prefab` | Ящик 0,714 × 0,48 × 0,499 м; Rigidbody 8 кг, BoxCollider |
-| `Prefabs/SandboxRoll.prefab` | Рулон 0,273 × 0,99 × 0,28 м; Rigidbody 4 кг, BoxCollider |
-| `Prefabs/SandboxPhysicsReset.prefab` | Необязательный компонент общей кнопки сброса |
+| `Prefabs/SandboxWindow.prefab` | Frame, glass, existing `UnityGlassPaneBehaviour` / `IBulletTarget`, Fracture JSON |
+| `Prefabs/SandboxCrate.prefab` | Crate 0.714 × 0.48 × 0.499 m, 8 kg Rigidbody, BoxCollider |
+| `Prefabs/SandboxRoll.prefab` | Roll 0.273 × 0.99 × 0.28 m, 4 kg Rigidbody, BoxCollider |
+| `Prefabs/SandboxPhysicsReset.prefab` | Optional shared reset button component |
 
-1. Перетащить окно и предметы в свою сцену; поставить основание окна на подоконник, предметы — на пол/полку. Масштаб объекта и его родителей оставить 1:1:1. У окна `width=1.5`, `height=1.8` (размер стекла, не всей рамы), `floorOffset` — высота пола относительно основания. Модели и коллайдеры создаются в Awake; **до Play видны гизмо границ при выделении, а не геометрия**.
-2. Объекты используют `Kvartal.World` (8), обломки `Kvartal.Debris` (12). Существующий `UnityBulletCollider.Target` находит `IBulletTarget` у стекла через GetComponentInParent. Никакой второй реализации попадания не нужна. Контроллер с динамическим телом сталкивается с предметами обычной физикой; если используется кинематический CharacterController, механизм толкания при контакте остаётся в общем контроллере.
-3. Общая сцена вызывает **`Kvartal.SandboxPhysics.SandboxPhysicsReset.ResetUnder(sandboxRoot.transform)`** при своём сбросе (один вызов после возврата игрока). Альтернатива — добавить `SandboxPhysicsReset` как компонент общего родителя и вызвать `ResetAll()`. Не добавлять отдельную клавишу и не перезагружать всю сцену из этого модуля.
-4. Если общая сцена переставляет предметы после Awake, один раз вызвать `CaptureInitialState()` после расстановки, до начала взаимодействия. Сброс возвращает положение, поворот, линейную и угловую скорости.
+1. Drag window and props into your scene. Place window base on sill and props on floor/shelf. Keep object and parent scales at 1:1:1. Window `width=1.5` and `height=1.8` measure glass only. `floorOffset` gives floor height relative to base. Awake creates models and colliders. **Before Play, selection shows only bounds gizmos.**
+2. Objects use `Kvartal.World` (8), debris `Kvartal.Debris` (12). Existing `UnityBulletCollider.Target` finds the glass `IBulletTarget` via GetComponentInParent. No second hit implementation needed. Dynamic bodies collide with props through standard physics. With a kinematic CharacterController keep contact pushing in the shared controller.
+3. On shared scene reset call **`Kvartal.SandboxPhysics.SandboxPhysicsReset.ResetUnder(sandboxRoot.transform)`** once after restoring the player. Alternatively add `SandboxPhysicsReset` to the common parent and call `ResetAll()`. Never add a dedicated key or reload the whole scene from this module.
+4. If the shared scene moves props after Awake, call `CaptureInitialState()` once after placement before interaction. Reset restores position, rotation, linear and angular velocities.
 
-Стекло создаёт отдельную модель GlassPane при каждом сбросе, обратно включает визуал и коллайдер. Обломки ограничены 24 телами на окно (настройка 0–32), автоматически удаляются по `particle_cleanup_s` из Fracture (3 с), при сбросе немедленно деактивируются и удаляются в конце кадра. Одно разбитие даёт одну партию; повторное уведомление не добавляет обломков. Для данного стенда нет перманентных напольных осколков, пыли и звука. Лимит на окно, не глобальный на весь уровень.
+Each reset creates a new GlassPane model and re-enables visuals and collider. Default debris cap is 24 bodies per window (configurable 0–32). Fracture `particle_cleanup_s` removes them after 3 s. Reset disables debris immediately and removes it at frame end. One break produces one batch. Repeat notifications add nothing. No permanent floor shards, dust or audio here. The cap applies per window, independently of level totals.
 
-Геометрия предметов — отдельные группы из существующего каталога:
-`Assets/Kvartal/Environment/Steps01_13/assets/roof_destructible_supply_cluster_v2/roof_destructible_supply_cluster_v2.obj`. Ящик — `roof_crate_*`; рулон — `roof_felt_core_1`, `roof_felt_roll_1`. В `Models/*.json` выделены вершины, нормали и индексы с центрированием pivot у основания; материалы упрощены. Дополнительных внешних ассетов нет.
+Prop geometry comes from separate groups in the existing catalog.
+`Assets/Kvartal/Environment/Steps01_13/assets/roof_destructible_supply_cluster_v2/roof_destructible_supply_cluster_v2.obj`. Crate uses `roof_crate_*`. Roll uses `roof_felt_core_1` and `roof_felt_roll_1`. `Models/*.json` stores extracted vertices, normals and indices with pivot centered at the base. Simplified materials. No extra external assets.
 
-## Отдельная сцена и приёмка
+## Standalone scene and acceptance
 
-1. Один раз подготовить проект через меню **Kvartal → Подготовить проект (URP, настройки игрока)** или FirstRun-Unity.cmd. В редакторе открыть `Assets/Kvartal/SandboxPhysics/Scenes/SandboxPhysicsTest.unity`, нажать Play. Камера, пол, свет, окно и три предмета создаются автоматически.
-2. **Test glass hit** — изолированный тест: Physics.Raycast, существующий UnityBulletCollider и вызов IBulletTarget. Стекло должно исчезнуть, рама остаться, осколки разлететься и удалиться.
-3. **Nudge props** — короткий тестовый физический импульс для трёх предметов; наблюдать движение, падение и оседание на полу. **Reset all** — общий путь сброса.
-4. **Run 3 reset cycles** — автоматическая последовательность (около 18 секунд) проверяет реакцию предметов, оседание, раскол, отключение коллайдера, лимит, отсутствие дополнительных обломков от повторного уведомления и восстановление положения/поворота/скоростей после каждого из трёх сбросов. Проверяет и отсутствие старых Rigidbody под окном после конца кадра. Итог PASS/FAIL на экране и в Console. Это тест сцены, не проверка полного FPS-контроллера.
+1. Prepare the project once via **Kvartal → Подготовить проект (URP, настройки игрока)** or FirstRun-Unity.cmd. Open `Assets/Kvartal/SandboxPhysics/Scenes/SandboxPhysicsTest.unity` in Editor and press Play. Camera, floor, light, window and three props appear automatically.
+2. **Test glass hit** uses Physics.Raycast, existing UnityBulletCollider and IBulletTarget in isolation. Expect glass to disappear, frame to remain and shards to scatter then vanish.
+3. **Nudge props** applies a short physics impulse to three props. Watch them move, fall and settle on the floor. **Reset all** uses the shared reset path.
+4. **Run 3 reset cycles** takes about 18 seconds. Checks prop response, settling, fracture, collider disable, cap, no extra debris after repeat notification and restored position/rotation/velocities after each of three resets. Verifies no stale Rigidbody under window after frame end. PASS/FAIL appears on screen and in Console. Scope is the scene only. Full FPS controller requires separate verification.
 
-Статическая проверка из корня: `python3 tools/unity-sandbox/check_physics_props.py`.
-Она проверяет ссылки GUID/fileID, размеры боксов, индексы моделей, конфигурацию Fracture и границы лимита.
+From root run `python3 tools/unity-sandbox/check_physics_props.py`.
+Checks GUID/fileID references, box dimensions, model indices, Fracture configuration and cap boundaries.
 
-`SandboxPhysicsSceneTests.FixturePassesThreeResetCycles` открывает ту же сцену в Play Mode и проверяет результат всех трёх циклов. Тест запускается из вкладки EditMode окна Unity Test Runner и в штатном Unity CI. Внешний вид и FPS проверяются отдельно на ПК.
+`SandboxPhysicsSceneTests.FixturePassesThreeResetCycles` opens the same scene in Play Mode and verifies all three cycles. Run from Unity Test Runner EditMode tab or standard Unity CI. Verify appearance and FPS separately on PC.
