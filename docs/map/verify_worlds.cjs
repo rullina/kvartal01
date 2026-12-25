@@ -32,9 +32,11 @@ function data(title,repo,archived){
  };
 }
 function setupFixture(){
- for(const name of [mapName,"design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
+ for(const name of [mapName,"live-mascots.json","live-mascots.webp","route-yard.webp","route-phys.webp","route-feel.webp",
+                    "manrope.woff2","oswald.woff2","manrope-LICENSE.txt","oswald-LICENSE.txt","design-template.html","ideas.json","build.py","build_ideas.py","build_worlds.py"]){
   fs.copyFileSync(path.join(__dirname,name),path.join(fixture,name));
  }
+ fs.cpSync(path.join(__dirname,"studio"),path.join(fixture,"studio"),{recursive:true});
  fs.mkdirSync(path.join(fixture,"worlds"));
  fs.writeFileSync(path.join(fixture,"data.py"),[
   "import json", "from pathlib import Path", "root = Path(__file__).parent",
@@ -182,7 +184,7 @@ async function checkFixture(page){
  await openWorld(page,"a","Мир A");
  assert.deepEqual(await camera(page),aCamera);
  assert.equal(await page.locator("#panel h2").textContent(),"Общая задача");
- await page.locator('#workspace-nav a[href^="#development"]').click();
+ await page.locator('#workspace-nav a[aria-controls="development-view"]').click();
  await page.locator("#development-view").waitFor();
  await page.locator('#workspace-nav a[href^="#atlas"]').click();
  await page.locator("#world-title").waitFor();
@@ -205,7 +207,7 @@ async function checkFixture(page){
 async function checkReal(page){
  const expectedIds=real.nodes.map(node=>node.id).sort();
  const nodeIds=()=>page.evaluate(()=>Object.keys(window.__map.NB).sort());
- await page.goto(url(path.join(__dirname,mapName))+"#atlas");
+ await page.goto(url(path.join(__dirname,mapName))+"#atlas?archive=1");
  await page.waitForSelector('body[data-ready="1"]');
  assert.equal(await page.locator("#map").isVisible(),true);
  assert.deepEqual(await nodeIds(),expectedIds);

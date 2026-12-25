@@ -1,30 +1,32 @@
-# Заглушки UnityEngine для CI (U-00b)
+# UnityEngine stubs for CI (U-00b)
 
-В облаке и в CI Unity нет, а адаптеры (`MonoBehaviour`, `Physics.Raycast`, `UnityEngine.Vector3`) надо хотя бы собирать. Здесь два проекта:
+When Unity is unavailable in the cloud or CI, compile adapters using `MonoBehaviour`, `Physics.Raycast` and `UnityEngine.Vector3` against these stubs.
 
-| Папка | Что |
+| Directory | Purpose |
 |---|---|
-| `UnityEngine/` | `Kvartal.UnityStubs.dll`: минимальные `UnityEngine`, `UnityEngine.Profiling`, `Unity.Profiling`, `UnityEditor`. Только то, что используют адаптеры репозитория |
-| `AdapterCheck/` | сборка адаптеров (`Contracts`, `Core/Ballistics`, `Parity`) с `UNITY_5_3_OR_NEWER` против заглушек и NUnit-тесты поверх |
+| `UnityEngine/` | `Kvartal.UnityStubs.dll` implements only the parts of `UnityEngine`, `UnityEngine.Profiling`, `Unity.Profiling` and `UnityEditor` that repository adapters use. |
+| `AdapterCheck/` | Compile adapters including `Contracts`, `Core/Ballistics` and `Parity` against the stubs with `UNITY_5_3_OR_NEWER` and run NUnit tests. |
 
 ```
 cd unity/Stubs~/AdapterCheck && dotnet test
 ```
 
-## Что заглушки делают настояще
+## Implemented behavior
 
-- **Математика**: `Vector3`, `Quaternion` (`Euler` в порядке Z, X, Y; `LookRotation`; умножение на вектор), `Mathf`. От неё зависят перевод осей Godot→Unity и камеры паритетного стенда, поэтому формулы как в Unity (`ParityMathTests` проходят на них).
-- **Иерархия объектов**: `GameObject`, `AddComponent`, `GetComponentInParent` (в том числе по интерфейсу), `Transform.parent`, `IsChildOf`, `FindObjectsByType`, уничтоженный объект равен `null`.
-- **`JsonUtility`** через System.Text.Json (публичные поля, лишние ключи игнорируются). Отличие: `ToJson` экранирует не-ASCII и пишет публичные свойства.
-- **`Physics.RaycastNonAlloc`** отдаёт то, что положил тест в `Physics.Handler`. Без обработчика лучи ничего не находят.
+- **Math.** `Vector3`, `Quaternion` (`Euler` in Z, X, Y order, `LookRotation` and vector multiplication) and `Mathf` follow Unity formulas for Godot-to-Unity axis conversion and parity cameras. `ParityMathTests` pass against these implementations.
+- **Object hierarchy.** `GameObject`, `AddComponent`, `GetComponentInParent` (including interfaces), `Transform.parent`, `IsChildOf` and `FindObjectsByType`. Destroyed objects compare equal to `null`.
+- **JSON.** `JsonUtility` uses System.Text.Json with public fields and ignores extra keys. Its `ToJson` also writes public properties and escapes non-ASCII characters.
+- **Raycasts.** `Physics.RaycastNonAlloc` returns the results the test supplies through `Physics.Handler`. With no handler, rays hit nothing.
 
-## Чего заглушки не умеют (и тесты на них этого не проверяют)
+## Limits
 
-Физику, рендер, звук, ввод, сцены, жизненный цикл (`Awake`/`Start`/`Update` не вызываются: тест зовёт нужный метод через `StubScene.Invoke`), корутины (тест гонит их руками), Editor, Input System, uGUI/TMP, URP/HDRP, `ScreenCapture` (кадр подкладывает тест), счётчики профайлера. Зелёные тесты здесь значат «адаптер собирается и его логика на подставных данных верна», а не «работает в Unity».
+A pass confirms compilation and adapter logic on simulated inputs. It cannot establish that the adapter works in Unity.
 
-## Как добавить адаптер
+The stubs omit physics, rendering, sound, input, scenes, the Editor, Input System, uGUI/TMP, URP/HDRP and profiler counters. Tests must supply frames for `ScreenCapture`, advance coroutines manually and call lifecycle methods via `StubScene.Invoke`. The stubs never call `Awake`, `Start` or `Update` automatically.
 
-1. Если нужного типа нет в заглушках, добавить его в `UnityEngine/` с сигнатурой как в Unity (только нужные члены, без выдумок). Нельзя придумывать члены, которых нет в Unity: адаптер соберётся здесь и сломается в редакторе.
-2. Добавить папку адаптера в `Compile` файла `AdapterCheck/Kvartal.AdapterCheck.csproj`.
-3. Написать тест рядом (`AdapterCheck/*Tests.cs`).
-4. Новые API Unity сверять с документацией Unity 6 (6000.3), в облаке сверить нечем.
+## Add an adapter
+
+1. Add missing types under `UnityEngine/`. Match Unity signatures and include only required members. Invented members can compile here and fail in the Editor.
+2. Include the adapter directory in `Compile` in `AdapterCheck/Kvartal.AdapterCheck.csproj`.
+3. Add a test in `AdapterCheck/*Tests.cs`.
+4. Check new APIs against the Unity 6 (6000.3) documentation. The cloud stubs cannot verify them.

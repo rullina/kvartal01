@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Zvezda>../../../unity/Kvartal01/Assets/Kvartal/Zvezda</Zvezda>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(CheckUnityApi)' == 'true'">
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <OutputType>Library</OutputType>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Zvezda)/NativeBody.cs;$(Zvezda)/NativeBody.Arsa.cs;$(Zvezda)/NativeBody.DuoArsa.cs" />
+    <Compile Include="Probe.cs;Standalone.cs" Condition="'$(CheckUnityApi)' != 'true'" />
+  </ItemGroup>
+  <!-- Compile only, same reference package as tools/unity-project/compile-check. -->
+  <ItemGroup Condition="'$(CheckUnityApi)' == 'true'">
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <PackageReference Include="NUnit" Version="3.13.3" />
+    <Compile Include="$(Zvezda)/NativeBody.Open.cs;$(Zvezda)/Tests/Editor/DuoArsaContactTests.cs" />
+  </ItemGroup>
+</Project>

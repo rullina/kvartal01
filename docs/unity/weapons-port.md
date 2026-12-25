@@ -1,40 +1,40 @@
-# U-40: логика оружия (Kvartal.Weapons)
+# U-40 · Weapon logic (Kvartal.Weapons)
 
-Репозиторий: rullina/kvartal01. Векторы слиты в #32, код и тесты в этом PR. Статус: логика готова и сверена по тактам с Godot, Unity-часть не запускалась.
+In rullina/kvartal01, #32 merged the vectors. This PR supplied code and tests. The completed logic matched Godot tick by tick. Unity was untested.
 
-## Что где
+## Files
 
-| Файл (`unity/Kvartal01/Assets/Kvartal/Weapons/`) | Что делает | Откуда |
+| File (`unity/Kvartal01/Assets/Kvartal/Weapons/`) | Behavior | Source |
 |---|---|---|
-| `WeaponBase.cs` | достали (`DrawT`), затухание отдачи, обзор и чувствительность прицела, отдача камеры, разброс по кругу; `MagazineWeapon` — перезарядка | `weapon.gd` |
-| `AmmoMagazine.cs` | магазин, запас, таймер перезарядки, надпись HUD | `ammo.gd` |
-| `Rifles.cs` | `AkWeapon` (10 выстр/с, 240 м/с), `PmWeapon` (пауза 0,17 с), `RifleWeapon` (пауза 0,225 с, оптика `LensZoom`) | `ak.gd`, `pm.gd`, `rifle.gd` |
-| `MachineGun.cs` | ПКМ: 12,5 выстр/с, перегрев на 52 выстрелах, блокировка 2,2 с, остывание | `mg.gd` |
-| `Rpg.cs` | `RpgWeapon` (пауза 1,1 с, 2,6 с с анимацией) и `Rocket` (70 м/с, g 1,5, до 6 с, взрыв на 0,3 м позади точки) | `rpg.gd` |
-| `Contracts.cs` | `IRandom`, `IBulletSink` (в `BulletSimulator` через `SimulatorSink`), `IWeaponUser` (игрок), `IRocketWorld` | поля `player.gd` |
+| `WeaponBase.cs` | Draw (`DrawT`), recoil decay, aim FOV and sensitivity, camera recoil, circular spread and `MagazineWeapon` reloading | `weapon.gd` |
+| `AmmoMagazine.cs` | Magazine, reserve, reload timer and HUD label | `ammo.gd` |
+| `Rifles.cs` | `AkWeapon` (10 rounds/s, 240 m/s), `PmWeapon` (0.17 s delay), `RifleWeapon` (0.225 s delay, `LensZoom` scope) | `ak.gd`, `pm.gd`, `rifle.gd` |
+| `MachineGun.cs` | PKM at 12.5 rounds/s, overheating at 52 rounds, 2.2 s lockout and cooling | `mg.gd` |
+| `Rpg.cs` | `RpgWeapon` (1.1 s delay, 2.6 s with animation) and `Rocket` (70 m/s, g 1.5, up to 6 s, detonation 0.3 m behind the point) | `rpg.gd` |
+| `Contracts.cs` | `IRandom`, `IBulletSink` (to `BulletSimulator` via `SimulatorSink`), `IWeaponUser` (player), `IRocketWorld` | `player.gd` fields |
 
-Тесты: `unity/tests/Kvartal.Weapons.Tests` (24 теста). Векторы: `tests/vectors/weapons.json`, снимает и проверяет `tests/weapons_vectors.tscn` (в регрессии Godot).
+`unity/tests/Kvartal.Weapons.Tests` held 24 tests. The Godot regression scene `tests/weapons_vectors.tscn` captures and checks `tests/vectors/weapons.json`.
 
-## Как проверить
+## Checks
 
-- `godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn` (`-- --write` пересняет векторы после намеренной правки оружия).
-- `dotnet test unity/tests/Kvartal.Weapons.Tests` (нужен .NET 8; CI `.github/workflows/dotnet.yml`).
+- In the Godot archive, run `godot --headless --fixed-fps 60 --path . tests/weapons_vectors.tscn`. Append `-- --write` to recapture vectors after an intentional weapon change.
+- With .NET 8, run `dotnet test unity/tests/Kvartal.Weapons.Tests`. CI uses `.github/workflows/dotnet.yml`.
 
-## Допуск
+## Tolerances
 
-Состояния оружия по тактам (кулдаун, разброс, отдача, патроны, нагрев) совпадают с Godot до 2e-5: порядок операций и double-арифметика GDScript повторены, поэтому паузы между выстрелами совпадают до такта. Точка вылета пули до 2e-5, скорость до 0,02 м/с, параметры пули (g, drag, урон, источник, трассер на каждом 4-м и 3-м) точно. Ракета: траектория до 1e-3 м, взрыв до 1e-3 м.
+Per-tick weapon state (cooldown, spread, recoil, ammo and heat) matches Godot within 2e-5. Preserving GDScript operation order and double arithmetic keeps shot intervals exact to the tick. Bullet origin tolerance is 2e-5 and speed tolerance is 0.02 m/s. Gravity, drag, damage, source and tracer cadence (every 4th and 3rd round) match exactly. Rocket position and detonation tolerances are both 1e-3 m.
 
-Случайные величины (разброс, увод ствола, крен) в Godot не воспроизвести (`randf` без общего генератора), поэтому: в векторах они лежат под ключами `rnd_*` и проверяются границами формул; C# принимает `IRandom`, число обращений на выстрел зафиксировано тестом (АК 6, ПМ 4, ПКМ 6, винтовка 2).
+Godot `randf` lacks a shared generator, so spread, barrel drift and roll cannot be replayed exactly. Vectors store them under `rnd_*` keys and tests check formula bounds. C# accepts `IRandom`. Tests enforce calls per shot of 6 for AK, 4 for PM, 6 for PKM and 2 for the rifle.
 
-## Решения исполнителя
+## Port author’s decisions
 
-1. Длины клипов перезарядки в Godot приходят из анимации (`vm.play_once`). Здесь это `WeaponOptions.ReloadClipSeconds`/`ReloadFullClipSeconds`; в тестах взяты из векторов (клип = `ammo.length` / 0,92). Нет клипа: запасные 2,3 с (АК) и 1,6 с (ПМ).
-2. `HasViewModel = false` даёт паузу РПГ 1,1 с вместо 2,6 с и гильзу винтовки с другой точки.
-3. Взрыв ракеты: адаптер получает точку и объект, по которому попали; поиск `explode`/`_start_crash` вверх по родителям и сам `Explosion` остаются за адаптером и модулем техники. Луч ракеты в Godot не видит areas и исключает игрока: `IRocketWorld` должен вести себя так же.
-4. Оси как в Godot (вперёд −Z); перевод в Unity делает `UnityAxes` из U-12.
+1. Godot gets reload duration from animation (`vm.play_once`). Use `WeaponOptions.ReloadClipSeconds`/`ReloadFullClipSeconds`. Tests derive clip duration from vectors as `ammo.length` / 0.92. Without a clip, use 2.3 s for AK or 1.6 s for PM.
+2. `HasViewModel = false` reduces the RPG delay from 2.6 s to 1.1 s and changes the rifle casing ejection point.
+3. The rocket adapter receives the detonation point and the object hit. The adapter and vehicle module handle the parent search for `explode`/`_start_crash` and `Explosion` itself. `IRocketWorld` must ignore areas and exclude the player, just like the Godot rocket ray.
+4. Keep Godot axes with −Z forward. U-12 `UnityAxes` handles Unity conversion.
 
-## Не сделано
+## Outstanding at this stage
 
-- Адаптер Unity: ввод (клавиши по физическим кнопкам), камера и её отдача, `PlayerViewScale` в чувствительности мыши, FOV, звук и вспышки по событиям, гильзы-тела, пар ПКМ и тёплая подсветка ствола, анимации рук (`Animator`).
-- Чтение `Settings`, смена оружия и выдача АК/ПМ по умолчанию (решение владельца 2026-12-15), HUD прицела (U-13).
-- Не проверено: Unity, Windows, звук, ощущение отдачи на живом экране.
+- Wire the Unity adapter for physical keys, camera and recoil, `PlayerViewScale` in mouse sensitivity, FOV, event-driven sounds and flashes, physical casings, PKM steam and warm barrel glow, and hand animations (`Animator`).
+- Read `Settings`, support weapon switching, issue AK/PM by default (owner decision of 2026-12-15) and add the aiming HUD (U-13).
+- Unity, Windows, audio and recoil feel on a live display were unverified.

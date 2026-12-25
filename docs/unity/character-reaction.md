@@ -52,8 +52,8 @@
 
 ## Что уже есть на 306f887
 
-- В [actor.gd:473–483](../../scripts/actors/actor.gd#L473-L483) импульс приложен в точке удара, часть уходит тазу. [Подъём:547–558](../../scripts/actors/actor.gd#L547-L558) и [pose_fx.gd:129–144](../../scripts/actors/pose_fx.gd#L129-L144) дают 1,15 с на смешение со снимком физической позы.
-- В [gore.gd:71–98](../../scripts/actors/gore.gd#L71-L98) ранка сидит на кости, отдельное пятно растёт в мире. В [splatter.gd:68–101](../../scripts/arrival/splatter.gd#L68-L101) поверхность определяет луч. На границе костей жёсткая привязка может расходиться с кожей.
+- В [actor.gd:473–483](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd#L473-L483) импульс приложен в точке удара, часть уходит тазу. [Подъём:547–558](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd#L547-L558) и [pose_fx.gd:129–144](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/pose_fx.gd#L129-L144) дают 1,15 с на смешение со снимком физической позы.
+- В [gore.gd:71–98](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/gore.gd#L71-L98) ранка сидит на кости, отдельное пятно растёт в мире. В [splatter.gd:68–101](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/splatter.gd#L68-L101) поверхность определяет луч. На границе костей жёсткая привязка может расходиться с кожей.
 - В [Actors/Bodies](../../unity/Kvartal01/Assets/Kvartal/Actors/Bodies/) есть карта 14 костей, масс и пределов, `Gore.WoundSize`, расчёт роста и лимиты. `BodyManager.Track` и `RagdollFreezer` управляют покоем тел. Для возвращения живого манекена в стойку эта заморозка не подходит. `NavMeshActor.SetPosture` меняет состояние навигации. В `Crowd/Logic` есть выбор клипа и расчёт поз. Готового перехода к PhysX и отрисовки следов в этих адаптерах нет.
 - База проверок на Linux с .NET 8.0.428 — `dotnet run -c Release --project unity/Kvartal01/Tests~/Bodies` (0 ошибок, подставные тела) и `dotnet test unity/Stubs~/AdapterCheck` (41/41, UnityEngine на заглушках, включая навигацию). Визуальный результат эти тесты не измеряют.
 

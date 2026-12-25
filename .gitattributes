@@ -1,15 +1,7 @@
 # Текст — всегда LF (Windows-клиенты не должны ломать диффы)
 * text=auto eol=lf
 
-# Текстовые форматы Godot и исходники
-*.gd text eol=lf
-*.gdshader text eol=lf
-*.gdshaderinc text eol=lf
-*.tscn text eol=lf
-*.tres text eol=lf
-*.godot text eol=lf
-*.import text eol=lf
-*.uid text eol=lf
+# Исходники
 *.cfg text eol=lf
 *.md text eol=lf
 *.sh text eol=lf
@@ -25,12 +17,10 @@
 *.gltf text
 *.fbx binary
 *.bin binary
-*.res binary
 *.wav binary
 *.mp3 binary
 *.ogg binary
 *.exe binary
-*.pck binary
 
 # Unity (unity/Kvartal01): текстовые YAML-ассеты сливает UnityYAMLMerge (First-Run.ps1 настраивает драйвер)
 *.unity merge=unityyamlmerge eol=lf

@@ -1,4 +1,4 @@
-# Кэш импорта Godot (создаётся заново командой godot --headless --import)
+# Кэш после переключения со старой ветки
 .godot/
 # Сборки: exe и zip в Git не кладём, они уходят в GitHub Releases
 builds/

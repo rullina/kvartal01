@@ -237,7 +237,7 @@ namespace Kvartal.Scenarios.Tests
 
         private static void ArrivalLines_VerbatimParity_AgainstBuild32GdScript()
         {
-            string linesPath = FindRepoFile("scripts/arrival/lines.gd");
+            string linesPath = FindRepoFile("tests/reference/scripts/arrival/lines.gd.txt");
             Program.Check(File.Exists(linesPath), "Found scripts/arrival/lines.gd in repo");
 
             string src = File.ReadAllText(linesPath);

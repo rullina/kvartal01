@@ -19,7 +19,10 @@ from build_worlds import load_worlds, validate  # noqa: E402, F401
 HTML = Path(HERE) / 'kvartal01-map.html'
 BLOCK = re.compile(r'(<script type="application/json" id="map-data">)(.*?)(</script>)', re.S)
 WORLDS = re.compile(r'(<script type="application/json" id="atlas-worlds">)(.*?)(</script>)', re.S)
+ROUTE = re.compile(r'(<script type="application/json" id="route-art">)(.*?)(</script>)', re.S)
 MASCOTS = re.compile(r'(<script type="application/json" id="live-mascots">)(.*?)(</script>)', re.S)
+
+
 
 def standalone(design):
     return """<!doctype html>
@@ -55,15 +58,38 @@ def outputs():
         raise SystemExit(f'ОШИБКА: {error}') from error
     errs = []
     page = HTML.read_text(encoding='utf8')
-    for pattern, name in ((BLOCK, 'map-data'), (WORLDS, 'atlas-worlds'), (MASCOTS, 'live-mascots')):
+    for pattern, name in ((BLOCK, 'map-data'), (WORLDS, 'atlas-worlds'), (MASCOTS, 'live-mascots'),
+                          (ROUTE, 'route-art')):
         if len(pattern.findall(page)) != 1:
             errs.append(f'в HTML нужен один блок {name}')
     if errs:
         raise SystemExit('\n'.join('ОШИБКА: ' + e for e in errs))
+    for start, end, source in (
+        ('<style id="studio-css">', '</style>', 'scene.css'),
+        ('<!-- studio-start -->', '<!-- studio-end -->', 'scene.html'),
+        ('<script id="studio-code">', '</script>', 'scene.js'),
+        ('<script type="application/json" id="studio-stills">', '</script>', 'stills.json'),
+        ('<script type="application/json" id="studio-models">', '</script>', 'models.json'),
+    ):
+        if page.count(start) != 1:
+            raise SystemExit(f'Нужен один блок {start}')
+        left, rest = page.split(start)
+        _, right = rest.split(end, 1)
+        contents = (HTML.parent / 'studio' / source).read_text(encoding='utf8')
+        page = left + start + '\n' + contents + end + right
     design = json.loads(HTML.with_name('ideas.json').read_text(encoding='utf8'))
     validate_design(design)
     page = BLOCK.sub(lambda m: m[1] + render(data.DATA) + m[3], page)
     page = WORLDS.sub(lambda m: m[1] + render(worlds) + m[3], page)
+    art = {
+        name: 'data:image/webp;base64,' + b64encode(HTML.with_name('route-' + name + '.webp').read_bytes()).decode('ascii')
+        for name in ('yard', 'phys', 'feel')
+    }
+    for font in ('manrope', 'oswald'):
+        path = HTML.with_name(font + '.woff2')
+        art[font] = 'data:font/woff2;base64,' + b64encode(path.read_bytes()).decode('ascii')
+        art[font + '-license'] = HTML.with_name(font + '-LICENSE.txt').read_text(encoding='utf8')
+    page = ROUTE.sub(lambda m: m[1] + render(art) + m[3], page)
     mascots = {
         'names': json.loads(HTML.with_name('live-mascots.json').read_text(encoding='utf8')),
         'image': 'data:image/webp;base64,' + b64encode(HTML.with_name('live-mascots.webp').read_bytes()).decode('ascii'),

@@ -1,27 +1,27 @@
-# Адаптер действий и ведущего Ярика для Unity (U-82)
+# U-82 · Unity adapter for Yarik’s actions and route guidance
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Чистая логика `YarikActions`, `YarikLeader` и `LidShield` уже находится в `unity/Kvartal.Story/Yarik/` (не менялась). Здесь добавлен Unity-адаптер всех интерфейсов `Yarik/Interfaces.cs` и `LidShield`: `unity/Kvartal01/Assets/Kvartal/Story/Yarik/Unity/`, тесты: `unity/Kvartal01/Tests~/StoryYarik/` (`dotnet test`).
+In [rullina/kvartal01](https://github.com/rullina/kvartal01), this stage left `YarikActions`, `YarikLeader` and `LidShield` unchanged in `unity/Kvartal.Story/Yarik/`. It added the adapter for all interfaces in `Yarik/Interfaces.cs` and for `LidShield` under `unity/Kvartal01/Assets/Kvartal/Story/Yarik/Unity/`. See `unity/Kvartal01/Tests~/StoryYarik/`.
 
-**Честно о статусе.** Редактор Unity, Windows, видеокарта, FPS и звук в наушниках не проверялись. Адаптер проверен через `dotnet test` на Linux против **минимальных заглушек** (`Tests~/StoryYarik/Stubs/UnityStubs.cs`), набранных по документации Unity 6, а также прогнаны все 93 теста чистой логики `unity/Kvartal.Story.Tests`.
+**Recorded checks.** Linux `dotnet test` exercised the adapter using minimal stubs (`Tests~/StoryYarik/Stubs/UnityStubs.cs`) based on Unity 6 documentation. All 93 logic tests in `unity/Kvartal.Story.Tests` also ran. See the outstanding checks below.
 
-## Состав
+## Components
 
-| Файл | Что делает |
+| File | Behavior |
 |---|---|
-| `Unity/YarikAxes.cs` | Перевод координат Godot (`−Z`) ↔ Unity (`+Z`), угла рыскания `TargetYaw` (рад → градусы с инверсией знака) и 12-числового базиса `CarryTransform` (`S·M·S`) в `localPosition`/`localRotation` |
-| `Unity/UnityYarikBody.cs` | `UnityYarikBody` (`IYarikBody`, плавный доворот `ApplyYawRotation`, `Say` через `SpeechService` без синтеза речи), `UnityPlayerRef` (`IPlayerRef`), `SystemYarikRandom` (`IRandom`) |
-| `Unity/UnityYarikWorld.cs` | `IYarikWorld` поверх `Physics.Raycast` / `RaycastAll` со слоями из `Kvartal.Contracts.CollisionLayers` (`GroundY` = слой 8 / Godot 1; `Blocked` = слои 8 и 12 / Godot 1 и 16 с пропуском стекла `IGlass` и обломков `< 6 кг`) |
-| `Unity/UnityYarikProps.cs` | `UnityCarryProp` (`ICarryProp`), `UnityDesk` (`IDesk` поверх `Rigidbody.isKinematic` и `linearVelocity`), `UnityCoverObject` (`ICoverObject`), `UnityGlassAdapter` (`IGlass`), `UnityThreatRef` / `UnityThreatRegistry` (`IThreat`, `IThreatSource`) |
-| `Unity/UnityHatchAndLid.cs` | `UnityLidPivot` (`ILidPivot`), `UnityLidShieldBehaviour` (попадания пуль → `LidShield.OnBulletHit`, дрожание в `Update`), `UnityHatchAdapter` (`IHatch`) |
-| `Unity/YarikDirectorBehaviour.cs` | Тонкий `MonoBehaviour`: `FixedUpdate` → `YarikActions.Tick` + `YarikLeader.Tick`, `Update` → плавный доворот `ApplyYawRotation` |
+| `Unity/YarikAxes.cs` | Converts between Godot (`−Z`) and Unity (`+Z`) coordinates. Converts `TargetYaw` from radians to degrees and negates it. Maps the 12 values of `CarryTransform` (`S·M·S`) to `localPosition`/`localRotation`. |
+| `Unity/UnityYarikBody.cs` | `UnityYarikBody` implements `IYarikBody` with smooth turning via `ApplyYawRotation` and `Say` through `SpeechService` without synthesis. Also supplies `UnityPlayerRef` (`IPlayerRef`) and `SystemYarikRandom` (`IRandom`). |
+| `Unity/UnityYarikWorld.cs` | Implements `IYarikWorld` using `Physics.Raycast` / `RaycastAll` and `Kvartal.Contracts.CollisionLayers`. `GroundY` uses layer 8 (Godot 1). `Blocked` uses layers 8 and 12 (Godot 1 and 16), ignoring glass (`IGlass`) and debris under 6 kg. |
+| `Unity/UnityYarikProps.cs` | `UnityCarryProp` (`ICarryProp`), `UnityDesk` (`IDesk` using `Rigidbody.isKinematic` and `linearVelocity`), `UnityCoverObject` (`ICoverObject`), `UnityGlassAdapter` (`IGlass`), `UnityThreatRef` / `UnityThreatRegistry` (`IThreat`, `IThreatSource`) |
+| `Unity/UnityHatchAndLid.cs` | `UnityLidPivot` (`ILidPivot`), `UnityLidShieldBehaviour` (routes bullet hits to `LidShield.OnBulletHit` and applies shake in `Update`), `UnityHatchAdapter` (`IHatch`) |
+| `Unity/YarikDirectorBehaviour.cs` | A `MonoBehaviour` calls `YarikActions.Tick` and `YarikLeader.Tick` in `FixedUpdate` and smooths turns with `ApplyYawRotation` in `Update`. |
 
-## Соблюдение правил владельца
+## Owner rules
 
-- `build-32` не тронут.
-- Голос Ярика не заменяется синтетикой: `UnityYarikBody.Say` вызывает `SpeechService.Say` с ключом записи и обязательным субтитром.
-- Реплики («Держи!», «Сюда, быстрее!», «За мной!», «Не стой, давай!», «Бегом, бегом!») не менялись и не смягчались.
+- `build-32` stayed untouched.
+- Never synthesize Yarik’s voice. `UnityYarikBody.Say` calls `SpeechService.Say` with the recording key and a required subtitle.
+- All lines («Держи!», «Сюда, быстрее!», «За мной!», «Не стой, давай!», «Бегом, бегом!») retained their exact wording and intensity.
 
-## Не сделано / не проверено
+## Outstanding at this stage
 
-- `yarik_gun.gd` и визуальная модель/аниматор Ярика (`yarik.gd`) ещё не портированы в чистую логику (остаются за будущей задачей).
-- Реальный редактор Unity 6 (URP), физика PhysX (`Physics.RaycastAll` на реальных коллайдерах школы), Windows, видеокарта, FPS и звук в наушниках не проверялись.
+- Port `yarik_gun.gd` and Yarik’s visual model and animator (`yarik.gd`) to engine-independent logic in a future task.
+- The Unity 6 Editor (URP), PhysX (`Physics.RaycastAll` on actual school colliders), Windows, GPU, FPS and headphone audio were unverified.

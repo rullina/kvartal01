@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tests/player_locomotion_trace.*", "tests/player_step_ladder_trace.*", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -22,6 +22,12 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
+      - name: Сверка эталонов Unity без старого движка
+        run: |
+          python3 tools/unity-parity/check_parity.py
+          python3 tools/unity-shaders/check_parity.py
+          python3 tools/unity203/verify.py tools/unity203/reference
+          dotnet run -c Release --project "unity/Kvartal01/Tests~/Scenarios"
       - name: Общие контракты (U-00a)
         run: dotnet test unity/Kvartal01/Tests~/Contracts
       - name: Сборка Unity-адаптеров против заглушек UnityEngine (U-00b)
@@ -89,6 +95,7 @@ jobs:
         run: dotnet test "unity/Kvartal01/Tests~/CoreInput"
       - name: Шейдеры квартала (U-22a), HLSL компилируется glslang с заглушкой URP
         run: |
+          sudo apt-get update -qq
           sudo apt-get install -y glslang-tools
           python3 tools/unity-shaders/check_hlsl.py
       - name: Карта проекта (docs/map), данные и актуальность HTML

@@ -1,0 +1,14 @@
+{
+  "name": "Kvartal.DemoCompare.InputView.Tests",
+  "rootNamespace": "Kvartal.DemoCompare.InputView.Tests",
+  "references": [
+    "Kvartal.DemoCompare.InputView"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}

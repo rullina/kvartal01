@@ -1,23 +1,11 @@
-## Что сделано
+## Changes
 
-<!-- 1–3 предложения: что изменилось в игре, а не в коде -->
+<!-- Give the issue or task ID, result and shared files affected. -->
 
-## Направление (stream)
+## Checks
 
-<!-- people / anim / bodies / vehicles / school / light / map / yarik / story / sound / weapons / core -->
+<!-- List commands, results and the tested SHA. For Unity, report import, build and launch separately when applicable. Specify Windows or Wine for Win64 runs. Include relevant documentation and Atlas checks. -->
 
-## Какие общие файлы тронуты
+## Remaining checks
 
-<!-- project.godot, scripts/game.gd, player.gd, ballistics.gd, hud.gd, scenes/game.tscn и т.п.
-     Если пусто — напиши «нет». Чем меньше общих файлов, тем меньше конфликтов. -->
-
-## Проверки
-
-- [ ] `godot --headless --path . --import` без ошибок
-- [ ] прогнаны тесты своего направления (см. docs/streams/)
-- [ ] для крупных изменений: `sh tools/regression.sh`
-- [ ] обновлён `docs/streams/<направление>.md` (статус и следующий шаг)
-
-## Не проверено
-
-<!-- Windows, реальная видеокарта, звук в наушниках, FPS — честно перечисли, что не смотрели -->
+<!-- List only checks still needed. If you delivered files to the owner, include the package link from journal #203 when available. -->

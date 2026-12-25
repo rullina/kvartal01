@@ -17,7 +17,7 @@ def checkout(name,revision):
 a=checkout('thecapibara/ARSA','f93b0d864304123d0ca2f792dc8d5a20e5de368a')
 b=checkout('lucsss86/Open-Delirium-PlusPlus','2ff3653bf97b6edf44e1572fbdea45a8fd4b871c')
 lib=a/'bindings/c-abi/src/lib.rs'
-lib.write_bytes(subprocess.check_output(['git','show','HEAD:bindings/c-abi/src/lib.rs'],cwd=a)+(here/'impulse.rs').read_bytes())
+lib.write_bytes(subprocess.check_output(['git','show','HEAD:bindings/c-abi/src/lib.rs'],cwd=a)+(here/'impulse.rs').read_bytes()+(here/'duo-arsa/contact.rs').read_bytes())
 target='x86_64-pc-windows-gnu'
 subprocess.run(['cargo','build','-p','arsa-c-abi','--release','--target',target],cwd=a,check=True)
 sdk=b/'SDK/bin/windows/delirium_physics.dll'
