@@ -1,56 +1,56 @@
-# I-13 · ARSA и «Нива» · #231
+# I-13 · ARSA and the Niva · #231
 
-[rullina/kvartal01](https://github.com/rullina/kvartal01/issues/231) · база `2f5afcf` · [методика](i13-zvezda.md) · [источники](../../credits/i13-zvezda.md).
+[rullina/kvartal01](https://github.com/rullina/kvartal01/issues/231) · base `2f5afcf` · [method](i13-zvezda.md) · [sources](../../credits/i13-zvezda.md).
 
-В прямом заезде при 79,97 км/ч пик входа точки D2 снизился с 2,901 до 0 см. Максимум по нативным центрам остался нулевым, таз прошёл ту же траекторию. Рекомендую проверять вариант отдельно до просмотра владельцем.
+In the straight run at 79.97 km/h, peak D2 point penetration fell from 2.901 to 0 cm. Peak native center penetration stayed at zero and the pelvis followed the same path. Keep testing this variant separately until the owner reviews it.
 
-## Почему рука входила в кузов
+## Why the arm entered the bodywork
 
-В `segments.csv` на шаге 741, подшаге 3, слот 14 соответствует части ARSA 5. Её центр снаружи нижней коробки на 9,564 см. В `Officer.Apply` направление сгиба локтя зависит от фиксированного вектора в мировых осях. После IK середина плеча оказалась внутри на 2,901 см. Замер на концах шагов показывает лишь 2,374 см за весь заезд.
+In `segments.csv` at step 741, substep 3, slot 14 maps to ARSA part 5. Its center is 9.564 cm outside the lower box. In `Officer.Apply` a fixed world-space vector influences elbow bend. After IK the upper arm midpoint was 2.901 cm inside. Sampling only step ends gives a peak of just 2.374 cm for the entire run.
 
-Вариант `pose` плавно за 0,1 с переводит обе руки на ориентацию ARSA. Для профиля 1,78 м плечевой и локтевой суставы лежат в ±15 см от центра плеча вдоль его локальной оси Y. Ключица и плечо поворачиваются к этим суставам, предплечье смотрит на исходную цель кисти. Длины костей сохраняются. В расчёте поворотов нет геометрии машины, трансляции руки или нового импульса. На 741/3 новая середина плеча снаружи на 8,705 см. Вариант с целью на конце нативного предплечья оставлял 1,330 см у кисти на direct30, поэтому сохранена цель кисти из D2.
+The `pose` variant blends both arms into ARSA orientation over 0.1 s. In the 1.78 m profile, the shoulder and elbow joints lie ±15 cm from the upper arm center along its local Y axis. The clavicle and upper arm rotate toward these joints. The forearm points at the original hand target. Bone lengths stay fixed. Rotation calculations use no car geometry, arm translation or extra impulse. At 741/3 the new upper arm midpoint is 8.705 cm outside. Targeting the native forearm endpoint left 1.330 cm of hand penetration on direct30, so the D2 hand target remains.
 
-## Разделение факторов на direct80
+## Isolating factors on direct80
 
-| Вариант | Изменение относительно предыдущей строки | D2, см | Центр, см | Таз, м |
+| Variant | Change from preceding row | D2, cm | Center, cm | Pelvis, m |
 |---|---|---:|---:|---:|
-| baseline | Статические коробки, 1/60 с | 31,693 | 31,693 | 2,4850 |
-| split | Четыре позы, 1/240 с | 10,983 | 2,139 | 24,3564 |
-| panels | Два тела нулевой массы, скорости нулевые | 9,519 | 0 | 9,3869 |
-| linear | Обеим коробкам дана скорость центра масс | 4,888 | 0 | 37,3463 |
-| moving | Добавлены вращение и вклад ω × r в скорость центра каждой коробки | 2,901 | 0 | 15,6836 |
-| pose | Изменён только перенос на D2 | 0 | 0 | 15,6836 |
+| baseline | Static boxes, 1/60 s | 31.693 | 31.693 | 2.4850 |
+| split | Four poses, 1/240 s | 10.983 | 2.139 | 24.3564 |
+| panels | Two zero-mass bodies with zero velocities | 9.519 | 0 | 9.3869 |
+| linear | Apply center-of-mass velocity to both boxes | 4.888 | 0 | 37.3463 |
+| moving | Add rotation and the ω × r term to each box center’s velocity | 2.901 | 0 | 15.6836 |
+| pose | Change only the mapping to D2 | 0 | 0 | 15.6836 |
 
-Уже смена типа контакта устраняет вход центров в этом заезде. Одна линейная скорость даёт наибольший отлёт. Это последовательное сравнение, вклад вращения измерен при включённой поступательной скорости. В split и moving таз изменился 960 раз за 960 вызовов.
+Changing the contact type alone eliminates center penetration in this run. Linear velocity alone produces the longest throw. This comparison is sequential, so rotation is measured with translation enabled. Both split and moving changed pelvis position 960 times in 960 calls.
 
-## Матрица
+## Matrix
 
-Максимум входа отображаемой точки по всем подшагам и seed 1301–1303, см. Последняя колонка показывает максимальное смещение таза от старта. В ARSA seed не передаётся в нативный конструктор. Повторы проверяют воспроизводимость и не задают три независимых тела.
+Values are peak displayed point penetration in cm across all substeps and seeds 1301–1303. The last column gives maximum pelvis displacement from the start. ARSA’s native constructor receives no seed. Repeated runs test reproducibility without creating three independent bodies.
 
-| Заезд | baseline | split | moving | pose | Таз moving и pose, м |
+| Run | baseline | split | moving | pose | Pelvis in moving and pose, m |
 |---|---:|---:|---:|---:|---:|
-| direct80 | 31,693 | 10,983 | 2,901 | 0 | 15,6836 |
-| edge80 | 5,128 | 0 | 0 | 0 | 0,9436 |
-| direct30 | 7,509 | 5,400 | 3,861 | 0 | 10,6196 |
-| pass | 0 | 0 | 0 | 0 | 0,0443 |
-| 30, −0,88 м | 0 | 0 | 0 | 0 | 3,0862 |
-| 30, +0,88 м | 0 | 0,781 | 0 | 0 | 2,4882 |
-| 30, −10° | 2,730 | 6,478 | 4,688 | 0 | 16,6893 |
-| 30, +10° | 7,190 | 4,297 | 4,162 | 0 | 11,1310 |
-| 80, −0,88 м | 0 | 0 | 0 | 0 | 1,9573 |
-| 80, +0,88 м | 5,128 | 0 | 0 | 0 | 0,9436 |
-| 80, −10° | 33,858 | 10,253 | 1,087 | 0 | 14,9163 |
-| 80, +10° | 31,925 | 8,813 | 0,615 | 0 | 12,2073 |
+| direct80 | 31.693 | 10.983 | 2.901 | 0 | 15.6836 |
+| edge80 | 5.128 | 0 | 0 | 0 | 0.9436 |
+| direct30 | 7.509 | 5.400 | 3.861 | 0 | 10.6196 |
+| pass | 0 | 0 | 0 | 0 | 0.0443 |
+| 30, −0.88 m | 0 | 0 | 0 | 0 | 3.0862 |
+| 30, +0.88 m | 0 | 0.781 | 0 | 0 | 2.4882 |
+| 30, −10° | 2.730 | 6.478 | 4.688 | 0 | 16.6893 |
+| 30, +10° | 7.190 | 4.297 | 4.162 | 0 | 11.1310 |
+| 80, −0.88 m | 0 | 0 | 0 | 0 | 1.9573 |
+| 80, +0.88 m | 5.128 | 0 | 0 | 0 | 0.9436 |
+| 80, −10° | 33.858 | 10.253 | 1.087 | 0 | 14.9163 |
+| 80, +10° | 31.925 | 8.813 | 0.615 | 0 | 12.2073 |
 
-Штатный edge80 совпадает с +0,88 м и повторён отдельно. Для косого курса машина и дорога повёрнуты вокруг исходной точки бойца. Иначе старт с 174 м выходит за пределы дороги шириной 44 м. Отклонение от оси при контакте до 0,1 мм по CSV. В 138 наездах по одному событию удара и 240 шагов с контакта, в 12 проездах рядом ноль событий и штатное окно. Центр правой кисти при −10° на 80 км/ч входит на 2,24 мм в обоих вариантах (слот 20, 759/2). Это ограничение нативного контакта. Регрессий пика D2 относительно moving нет. Замер по точкам не исключает пересечений поверхности модели.
+Standard edge80 matches +0.88 m and was repeated separately. For oblique approaches the road and car rotate around the fighter’s starting position. Otherwise a start 174 m away falls outside the 44 m road width. CSV shows at most 0.1 mm of axis deviation at contact. Each of 138 collisions logged one impact event and 240 steps starting at contact. All 12 near passes had zero events and the standard window. At −10° and 80 km/h the right hand center penetrates 2.24 mm in both variants (slot 20, 759/2). This is a native contact limitation. No D2 peak regressed relative to moving. Point measurements cannot exclude mesh surface intersections.
 
-## Естественность и ограничения
+## Motion quality and limits
 
-На direct80 за 0,67 с таз проходит вперёд 15,04 м и опускается до 0,17 м (порог земли на шаге 761). На 1,52 с высота 0,18 м, на 4 с 0,55 м. Во всех наездах pose падение есть, устойчивый подъём за 4 с не зафиксирован. Максимальная скорость таза между концами шагов 25,93 м/с при скорости машины 22,21 м/с. Сохранились признак скольжения и резкий поворот правого предплечья при приземлении (86,5° за шаг на 765 против 97,6° в moving). На 30 км/ч при −10° отлёт даже длиннее прямого на 80 км/ч. Перенос позы этого не исправляет. Естественность движения целиком пока не подтверждена.
+On direct80 the pelvis travels forward 15.04 m in 0.67 s and drops to 0.17 m, reaching the ground threshold at step 761. Its height is 0.18 m at 1.52 s and 0.55 m at 4 s. Every pose collision produced a fall. None showed stable recovery within 4 s. Peak pelvis speed between step ends was 25.93 m/s against a car speed of 22.21 m/s. The slide flag and abrupt right forearm rotation on landing persist (86.5° at step 765 versus 97.6° in moving). At 30 km/h and −10° the throw exceeds the straight 80 km/h run. Pose mapping leaves this unresolved. Overall motion realism remains unconfirmed.
 
-## Проверка и просмотр
+## Verification and playback
 
-На отдельном Courtyard 76927f3 с Win64 Mono под Wine выполнить отдельно `-kvI13 -probe`, `-kvI13 -pairs`, `-kvI13 -carStudy`, `-kvI13 -p7ArsaMatrix`. Для просмотра в свободной поездке и повторе использовать `-kvI13 -movingCar -p7ArsaPose`. В этом режиме повороты применяются в LateUpdate один раз на отображаемый шаг. Матрица снимает результат после каждого подшага, до следующего вызова адаптера и на конце шага. Штатная серия остаётся контрольной.
+On a separate Courtyard 76927f3 Win64 Mono copy under Wine, run `-kvI13 -probe`, `-kvI13 -pairs`, `-kvI13 -carStudy` and `-kvI13 -p7ArsaMatrix` separately. Use `-kvI13 -movingCar -p7ArsaPose` for free driving and replay. This mode applies rotations in LateUpdate once per displayed step. The matrix samples after each substep before the next adapter call and at step end. The standard series remains the control.
 
 ```bash
 python3 tools/unity-i13/check.py "$RUNS/pairs.csv"
@@ -60,4 +60,4 @@ python3 tools/unity-ci/check_repo.py guard
 python3 tools/unity-status/build_status.py --check
 ```
 
-Контроль до и после патча совпал побайтно по pairs.csv, cars.csv и segments.csv. Расширенная проверка читает arsa.csv, arsa-hip.csv и arsa-joints.csv. Вне проверки остались GameCI, EditMode, нативная Windows, реальная видеокарта, свободное управление и визуальная оценка сетки владельцем.
+Before and after the patch, pairs.csv, cars.csv and segments.csv matched byte for byte. The extended check reads arsa.csv, arsa-hip.csv and arsa-joints.csv. GameCI, EditMode, native Windows, physical GPU, free controls and the owner’s visual mesh review remain unverified.

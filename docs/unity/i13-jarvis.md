@@ -1,78 +1,78 @@
-# I-13 · Сравнение ARSA и Open Delirium++ на модели D2
+# I-13 · Comparing ARSA and Open Delirium++ on D2
 
-[Команда в Атласе](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [Передача Джарвиса](https://github.com/rullina/kvartal01/blob/b905cff239c5bb7069be26e3437e28088f50b695/docs/unity/i13-jarvis-handoff.md) · [Условия использования](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/credits/i13-zvezda.md)
+[Atlas team](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [Experiment handoff](https://github.com/rullina/kvartal01/blob/b905cff239c5bb7069be26e3437e28088f50b695/docs/unity/i13-jarvis-handoff.md) · [Terms of use](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/credits/i13-zvezda.md)
 
-**В 12 сценариях наезда у ARSA с коррекцией рук ни одна контрольная точка D2 на концах шагов не оказалась внутри кузова. У Open++ в режиме sweep такое произошло в шести сценариях.** Признаки скольжения сохранились у обоих движков в 10 из 12 сценариев. Измерение отдельных точек не исключает пересечения поверхности модели с машиной.
+**Across 12 vehicle scenarios, ARSA with arm correction kept all sampled D2 points outside the bodywork at step ends. Open++ sweep showed penetration in six scenarios.** Both engines still flagged sliding in 10 of 12 scenarios. Point measurements cannot rule out mesh intersections with the car.
 
-Это сравнение двух экспериментальных режимов. Владелец выбирает движок после проверки штатных режимов на Windows. Для просмотра используйте исправленную запись из архива владельца. Плеер, библиотеки, модели и снимки остаются у владельца.
+This comparison covers two experimental modes. The owner chooses the engine after testing standard modes on Windows. Review the corrected recording in the owner’s archive. The player, libraries, models and images remain with the owner.
 
-## Какие версии проверены
+## Versions checked
 
-| Материал | Что проверили | Граница проверки |
+| Material | Coverage | Limits |
 |---|---|---|
-| [Win64 3a8bb8e](https://github.com/rullina/kvartal01/tree/3a8bb8e9dce68eeb359bff014d2db4951c333571) · Unity 6000.3.30f1 | Поездка, штатные пары, свободный обмен, 24 заезда и две матрицы | Wine 10, Xvfb, программный рендер. В исходной записи фасады закрывают автомобильные сцены |
-| [Камеры 18677ba](https://github.com/rullina/kvartal01/commit/18677ba2370f1c256646716164fa2c7f77b18440) | Повтор съёмки на копии того же Win64 с заменой только локально пересобранной `Kvartal.Zvezda.dll` | [GameCI Win64](https://github.com/rullina/kvartal01/actions/runs/50870399534/attempts/2) прошёл отдельно со второй попытки. Матрицы взяты из исходного прогона |
-| Диагностика `right30` | На отдельной копии записали параметры BoxCast и положения 21 сферы | Три сценария, режим baseline, seed 1301. Трассировку не включали в обычные замеры |
+| [Win64 3a8bb8e](https://github.com/rullina/kvartal01/tree/3a8bb8e9dce68eeb359bff014d2db4951c333571) · Unity 6000.3.30f1 | Drive, standard pairs, free exchange, 24 vehicle runs and two matrices | Wine 10, Xvfb, software rendering. Building facades obscure the car scenes in the original capture |
+| [Cameras 18677ba](https://github.com/rullina/kvartal01/commit/18677ba2370f1c256646716164fa2c7f77b18440) | Recaptured on a copy of the same Win64 build, replacing only the locally rebuilt `Kvartal.Zvezda.dll` | [GameCI Win64](https://github.com/rullina/kvartal01/actions/runs/50870399534/attempts/2) passed separately on the second attempt. Matrices come from the original run |
+| `right30` diagnostics | Recorded BoxCast parameters and positions of 21 spheres on a separate copy | Three scenarios, baseline mode, seed 1301. Standard measurements excluded tracing |
 
-Джарвис выполнил прогоны под Wine. При получении архива Пашок проверил SHA-256 всех 7 830 файлов, повторил расчёты по журналам и CSV, проверил JPEG и открыл запись в Chromium без сети. В этой сверке игру заново не запускали.
+The trials ran under Wine. On receipt, the reviewer verified SHA-256 for all 7,830 files, repeated calculations from logs and CSV, checked JPEGs and opened the recording offline in Chromium. This review did not rerun the game.
 
-## Что изменилось после переноса камер
+## Camera changes
 
-Оконные фасады начинаются на расстоянии 7,92 м от оси улицы. В автомобильных сценах координаты камер по X изменились с −15,37 и −10,865 м на −7,25 и −5,125 м. Оба движка используют одинаковые позиции. Изменение остаётся в ветке `bodies/i13-camera-check`.
+Windowed facades begin 7.92 m from the street centerline. In car scenes the camera X coordinates moved from −15.37 and −10.865 m to −7.25 and −5.125 m. Both engines use identical positions. The change remains on `bodies/i13-camera-check`.
 
-Исходная запись прошла [проверку комплектности](https://github.com/rullina/kvartal01/issues/235). При просмотре `direct80` в кадре 723 сбоку видна однотонная стена, а на косом ракурсе контрастный фасад скрывает контакт. Дополнительный тест [#279](https://github.com/rullina/kvartal01/issues/279) ищет малый разброс цвета или широкую горизонтальную полосу через центр кадра. Все шесть тестов прошли. На контрольной выборке воспроизведены 56 срабатываний из 80 и ноль ложных тревог на 24 снимках `clean` и `miss`.
+The original recording passed the [completeness check](https://github.com/rullina/kvartal01/issues/235). At `direct80` frame 723 the side view shows a solid wall and a high-contrast facade hides contact in the oblique view. Additional test [#279](https://github.com/rullina/kvartal01/issues/279) detects low color variation or a wide horizontal band through the frame center. All six tests passed. The control sample reproduced 56 detections out of 80 and zero false alarms across 24 `clean` and `miss` images.
 
-| Срабатывания теста #279 | Исходная запись | Исправленная запись |
+| Test #279 detections | Original capture | Corrected capture |
 |---|---:|---:|
-| Боковая камера в автомобильных сценах | 1 332 из 1 332 | 0 из 1 332 |
-| Косая камера в автомобильных сценах | 1 318 из 1 332 | 0 из 1 332 |
-| Остальные сцены, включая обмен | 0 из 1 096 | 0 из 1 096 |
-| **Всего** | **2 650 из 3 760** | **0 из 3 760** |
+| Side camera in car scenes | 1,332 of 1,332 | 0 of 1,332 |
+| Oblique camera in car scenes | 1,318 of 1,332 | 0 of 1,332 |
+| Other scenes, including free exchange | 0 of 1,096 | 0 of 1,096 |
+| **Total** | **2,650 of 3,760** | **0 of 3,760** |
 
-При просмотре оставшихся 14 косых снимков исходных заездов обнаружили перекрытие на всех шести уникальных изображениях. Поэтому отсутствие флага само по себе не доказывает видимость. В исправленной записи вручную проверили обе камеры и обе дорожки в кадре 723 у `direct80` и `edge80`. Машина и D2 видны. Дополнительно просмотрели кадр 40 у `clean` и `miss`. После сильного удара персонаж может покинуть кадр.
+Reviewing the remaining 14 original oblique car images revealed occlusion in all six unique images. An unflagged frame alone cannot prove visibility. Manual review of both cameras on both corrected tracks at frame 723 in `direct80` and `edge80` confirmed the car and D2 were visible. Review also covered frame 40 in `clean` and `miss`. A strong impact can still send the character out of frame.
 
-В исправленной записи 9 пар, 18 дорожек и 3 760 JPEG размером 480 × 270. В Chromium все 36 последних видов и четыре выгрузки CSV совпали с исходными файлами. Проверки по [#268](https://github.com/rullina/kvartal01/issues/268) отклонили лишний кадр 237 обмена, раннее завершение на кадре 768, превышение предела на кадре 1501 и повреждённый JPEG.
+The corrected capture contains 9 pairs, 18 tracks and 3,760 JPEGs at 480 × 270. In Chromium all 36 final views and four CSV downloads matched the source files. Checks for [#268](https://github.com/rullina/kvartal01/issues/268) rejected an extra exchange frame 237, early termination at frame 768, an overrun at frame 1501 and a corrupt JPEG.
 
-| Сценарий | Последний кадр | Последний шаг |
+| Scenario | Last frame | Last step |
 |---|---:|---:|
-| Поединок и ПМ | 270 | 269 |
-| Свободный обмен | 240 | 239 |
-| Прямой и боковой наезд при 80 км/ч | 962 | 961 |
-| Прямой наезд при 30 км/ч | 593 | 592 |
-| Проезд рядом | 769 | 768 |
+| Duel and PM | 270 | 269 |
+| Free exchange | 240 | 239 |
+| Straight and side impacts at 80 km/h | 962 | 961 |
+| Straight impact at 30 km/h | 593 | 592 |
+| Near pass | 769 | 768 |
 
-Номер кадра равен номеру шага плюс один. Для проезда рядом 12 независимых заездов Open++ подтверждают последовательность шагов 0–768. В журнале пар нет координаты Z, поэтому точный момент пересечения порога по ней проверить нельзя.
+Frame number equals step number plus one. For near passes, 12 independent Open++ runs confirm steps 0–768. The pairs log omits Z, so the exact threshold crossing cannot be verified from it.
 
-## Поездка и воспроизводимость
+## Driving and reproducibility
 
-В журнале CourtyardNiva есть `KV-PLAYABLE PASS` и `KV-NIVA PASS`. Машина прошла 16,07 м, скорость перед торможением составила 7,19 м/с, поворот — 5,6°. Проверены вход и выход, четыре контакта колёс, обе камеры, запрет выхода на ходу, продолжение пешком, повреждения и переворот.
+The CourtyardNiva log contains `KV-PLAYABLE PASS` and `KV-NIVA PASS`. The car traveled 16.07 m, reached 7.19 m/s before braking and turned 5.6°. Checks covered entry and exit, four wheel contacts, both cameras, blocking exit in motion, continuing on foot, damage and rollover.
 
-**Подписи Нивы требуют отдельной проверки.** На четырёх снимках пустуют подложки подсказок. В журнале 1 548 строк с `LegacyRuntime` и 56 об отсутствии `FontAsset`. [Стиль HUD](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilot.cs#L459-L500) наследует шрифт IMGUI. Стек вызова для каждого предупреждения неизвестен. Повтор проверки [#278](https://github.com/rullina/kvartal01/issues/278) подтвердил, что в `KvartalPauseFont` есть 66 русских букв, включая «Ёё», но отсутствует «·» (U+00B7). Предложение для следующей сборки — добавить этот символ и явно назначить шрифт стилю HUD. Затем повторить `-nivaCheck`, сверить журнал и четыре снимка, отдельно проверить меню паузы в обычном запуске.
+**Niva labels need a separate check.** Four images show empty prompt backgrounds. The log contains 1,548 lines with `LegacyRuntime` and 56 reporting a missing `FontAsset`. The [HUD style](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilot.cs#L459-L500) inherits the IMGUI font. Individual warning call stacks are unknown. Repeating [#278](https://github.com/rullina/kvartal01/issues/278) confirmed that `KvartalPauseFont` includes 66 Russian letters, including “Ёё”, but lacks “·” (U+00B7). For the next build, consider adding the glyph and assigning the font explicitly to the HUD style. Then repeat `-nivaCheck`, compare the log and four images, and check the pause menu separately on a normal launch.
 
-Для штатных режимов проверены 14 сценариев × 3 повтора × 2 движка. Все 84 строки с записью и без неё совпали побайтно. SHA-256 файла `pairs.csv` равен `28160c124fac758d64e96d50ab455b4373ad188e269ca2857db5369c20464d4a`. При переносе камер сохранились все пять CSV, включая два свободных обмена, 24 заезда и 62 590 проб. В [#269](https://github.com/rullina/kvartal01/issues/269) отдельно проверялся свободный ввод ПМ.
+Standard modes covered 14 scenarios × 3 repeats × 2 engines. All 84 rows matched byte for byte with and without recording. The SHA-256 of `pairs.csv` is `28160c124fac758d64e96d50ab455b4373ad188e269ca2857db5369c20464d4a`. Moving the cameras preserved all five CSV files, including two free exchanges, 24 drives and 62,590 samples. [#269](https://github.com/rullina/kvartal01/issues/269) separately checked free PM input.
 
-## Экспериментальные режимы
+## Experimental modes
 
-На исходном плеере прошли проверки 150 прогонов ARSA и 144 Open++. В 144 сопоставимых комбинациях проверены четыре пары режимов и три начальных значения 1301–1303. При смене начального значения сводные показатели каждого режима совпадали. Каждый сценарий учтён в таблице один раз.
+The original player passed checks for 150 ARSA and 144 Open++ runs. The 144 comparable combinations covered four mode pairs and three seeds, 1301–1303. Each mode’s summary metrics matched across seeds. The table counts each scenario once.
 
-| Показатель | [ARSA pose](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/docs/unity/i13-p7-arsa.md) | [Open++ sweep](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/docs/unity/i13-p7-open.md) |
+| Metric | [ARSA pose](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/docs/unity/i13-p7-arsa.md) | [Open++ sweep](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/docs/unity/i13-p7-open.md) |
 |---|---:|---:|
-| Сценарии с точками D2 внутри кузова в конце шага | 0 из 12 | 6 из 12 |
-| Наибольшая глубина в конце шага | 0 см | 17,8815 см |
-| Максимальная глубина центров тел по данным движка | 2,24 мм | 178,815 мм |
-| Сценарии с признаком скольжения | 10 из 12 | 10 из 12 |
-| Смещение таза при прямом наезде на 80 км/ч | 15,6836 м | 31,8972 м |
+| Scenarios with D2 points inside the bodywork at step end | 0 of 12 | 6 of 12 |
+| Peak depth at step end | 0 cm | 17.8815 cm |
+| Peak body center depth reported by the engine | 2.24 mm | 178.815 mm |
+| Scenarios with a slide flag | 10 of 12 | 10 of 12 |
+| Pelvis displacement in a straight 80 km/h impact | 15.6836 m | 31.8972 m |
 
-Частота измерения центров различается. ARSA учитывает подшаги, Open++ LEAD фиксирует конечные решения. При −10° и 80 км/ч центр правой кисти ARSA вошёл в кузов на 2,24 мм на шаге 759, подшаге 2, слот 20. В том же сценарии Open++ зарегистрировал флаг `jump`.
+Center sampling rates differ. ARSA includes substeps, while Open++ LEAD records final solves. At −10° and 80 km/h the ARSA right hand center penetrated the bodywork by 2.24 mm at step 759, substep 2, slot 20. Open++ flagged `jump` in that scenario.
 
-### Почему в right30 контакт начинается на разных шагах
+### Why right30 contact starts on different steps
 
-Проверка [#274](https://github.com/rullina/kvartal01/issues/274) дала те же 72 строки, что и на прежнем стенде. В `direct30` и `left30` контакт у обоих движков на шаге 353. В `right30` у ARSA он на шаге 354 при 30,03 км/ч, у Open++ на шаге 353 при 30,04 км/ч. Разница повторилась во всех четырёх парах режимов при трёх начальных значениях.
+Check [#274](https://github.com/rullina/kvartal01/issues/274) reproduced all 72 rows from the earlier lab. In `direct30` and `left30` both engines make contact at step 353. In `right30` ARSA makes contact at step 354 at 30.03 km/h and Open++ at step 353 at 30.04 km/h. This difference repeated across all four mode pairs and three seeds.
 
-В диагностическом прогоне параметры движения, ориентация и размеры коробки на шагах 352 и 353 совпали с точностью до записи в журнале. На шаге 353 сфера левого бедра Open++ (слот 1) попала в траекторию коробки. Ближайшая сфера ARSA осталась в 4,65 мм от неё. На шаге 354 первой задета левая кисть ARSA (слот 16). При обмене наборами сфер исход следовал за сферами. Это объяснение проверено только для baseline с начальным значением 1301.
+In the diagnostic run, motion parameters, orientation and box dimensions matched to logged precision at steps 352 and 353. At step 353 the Open++ left thigh sphere (slot 1) entered the box’s path. The nearest ARSA sphere stayed 4.65 mm clear. At step 354 the first ARSA contact was the left hand (slot 16). Swapping sphere sets transferred the outcome with the spheres. This explanation was checked only for baseline with seed 1301.
 
-## Проверка владельцем на Windows
+## Owner checks on Windows
 
-1. В [подготовленной сборке Win64 с обеими DLL](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/docs/unity/i13-zvezda.md) запустить `Kvartal01.exe -kvI13`. Переключать движки клавишей Tab.
-2. Сравнить блок и промах, ПМ на ходу, удержание ПКМ при B, повторное нажатие и R. Оценить звук в наушниках, управление, плавность и FPS.
-3. Для отдельного опыта с наездами добавить `-movingCar -p7ArsaPose -openSweep`. Выбор движка и приёмка остаются за владельцем.
+1. In the [prepared Win64 build with both DLLs](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/docs/unity/i13-zvezda.md), run `Kvartal01.exe -kvI13`. Switch engines with Tab.
+2. Compare blocking and missing, using the PM in motion, holding the right mouse button through B, pressing it again and reloading with R. Assess headphone audio, controls, smoothness and FPS.
+3. For a separate vehicle experiment add `-movingCar -p7ArsaPose -openSweep`. The owner retains engine selection and acceptance authority.

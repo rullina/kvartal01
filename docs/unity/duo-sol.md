@@ -1,37 +1,37 @@
-# I‑13 · Два бойца · Проверка интеграции
+# I‑13 · Two Fighters · Integration checks
 
-Прошлый исполнитель — Лизок. Для продолжения одним чатом рекомендована Sol. [Журнал #203](https://github.com/rullina/kvartal01/issues/203) · [Правила](../../AGENTS.md) · [Формат передачи](../map/UPDATE.md). Код работы `work-i13-duo`. Перед началом сверьте статус передачи и последний PR. Если работа уже в main, возьмите результат слияния. Базу `a1f2574` и патчи пяти потоков поверх него повторно применять не нужно.
+Sol is recommended for single-chat continuation. [Journal #203](https://github.com/rullina/kvartal01/issues/203) · [Rules](../../AGENTS.md) · [Handoff format](../map/UPDATE.md). Work code `work-i13-duo`. Before starting, check the handoff status and latest PR. If the work is already on main, use the merge result. Do not reapply base `a1f2574` or the five workstream patches.
 
-## Что уже соединено
+## Integrated components
 
-Режим `-kvDuo` в CourtyardNiva объединяет [ARSA](duo-arsa.md) #286, [Open Delirium++](duo-open.md) #287, [двор](duo-yard.md) #288, [бой](duo-combat.md) #289 и [панель](duo-panel.md) #290. Все пять архивов сверены. Патч #288 от `18677ba` воспроизвёл дерево автора `6e9f79e`. Из последней сдачи понадобилось добавить уточнения к инструкции и отчёт о маршруте. 125 EditMode и 30 проверок M4 относятся к ревизиям автора. Состояние объединённой версии проверяйте по SHA в Actions.
+CourtyardNiva’s `-kvDuo` mode combines [ARSA](duo-arsa.md) #286, [Open Delirium++](duo-open.md) #287, [courtyard](duo-yard.md) #288, [combat](duo-combat.md) #289 and [panel](duo-panel.md) #290. All five archives were checked. Patch #288 applied to `18677ba` reproduced the author’s tree `6e9f79e`. The last delivery supplied additional instructions and a route report. The 125 EditMode and 30 M4 checks cover the author’s revisions. Check Actions by SHA for the integrated version.
 
-* Камера обновляет прицел перед единственным вызовом D1. В Wine кнопки видит старый Input Manager, при этом новая система видит движение мыши. Только в Duo состояния кнопок объединяются перед вызовом D1. Тестовая мышь сохраняет приоритет. Параметр `-duoTrace` включает наблюдение за вводом. В строке DUO INPUT поля new и legacy показывают ЛКМ, прицел, R, F, E и W в этом порядке. DUO HIT показывает поверхность, DUO CONTACT фиксирует ответ конкретного движка.
-* Обе модели D2 смотрят в сторону −Z. Положение рук вычисляется по точкам суставов своей физической модели. Коллайдеры и импульсы остались в физических координатах. Расстояние от запястья до центра кисти в стойке снизилось с 0,27–0,48 до 0,076–0,088 м. Центр кисти смещён относительно запястья.
-* В момент физического шага сохраняются положение и скорости кузова, центр масс и четыре локальные позы колёс. Обе копии получают одну запись со сдвигом к своим бойцам. Повтор рисуется без второй симуляции машины. Историю повреждений сетки, стекла, приборов и руля запись не хранит.
+* The camera updates aim before the single D1 call. Under Wine the old Input Manager sees clicks while the new system sees mouse motion. Duo alone combines button states before calling D1. The test mouse retains priority. Enable `-duoTrace` to monitor input. In DUO INPUT, new and legacy list left click, aim, R, F, E and W in order. DUO HIT reports the surface and DUO CONTACT the specific engine’s response.
+* Both D2 models face −Z. Arm positions derive from the joints of each model’s own physical body. Colliders and impulses remain in physics coordinates. Standing wrist-to-hand-center distance fell from 0.27–0.48 to 0.076–0.088 m. The hand center is offset from the wrist.
+* Each physics step stores bodywork position and velocities, center of mass and four local wheel poses. Both copies receive the same recording offset toward their respective fighters. Replay renders without resimulating the car. The recording omits mesh damage history, glass, instruments and steering wheel state.
 
-## Воспроизведение
+## Reproduction
 
-Используйте закрытую сборку Win64 Mono из Unity 6000.3.30f1 по [инструкции проекта](ci.md). Подготовьте копию папки плеера. Из корня репозитория выполните первую команду, затем запускайте exe из этой копии. Нужны Git, Rust с целью x86_64-pc-windows-gnu и MinGW-w64. [Версии и лицензии](../../credits/i13-zvezda.md). Не выкладывайте плеер, DLL, модели или кадры.
+Use a restricted Win64 Mono build from Unity 6000.3.30f1 following the [project instructions](ci.md). Copy the player folder. Run the first command from the repository root and the executable from that copy. Install Git, Rust with the x86_64-pc-windows-gnu target and MinGW-w64. [Versions and licenses](../../credits/i13-zvezda.md). Do not publish the player, DLLs, models or frames.
 
 ```sh
 python3 tools/unity-i13/native.py /path/to/Win64 /path/to/work
-# Из папки Win64
+# From the Win64 folder
 Kvartal01.exe -kvDuo -duoCheck -logFile duo.log
-# Из корня проекта
+# From the project root
 python3 tools/unity-i13/duo-check.py /path/to/Win64/duo.log
 ```
 
-Локальный контроль выполнен под Wine 10 с программной графикой, на копии [плеера 3a8bb8e](https://github.com/rullina/kvartal01/actions/runs/50794027398/artifacts/17436378292). Roslyn пересобрал DemoPistol, Vehicles.NivaPilot, Zvezda и DemoRange против Managed. В двух прогонах обе системы приняли по выстрелу на шаге 8 и удару на 28. На шаге 180 проверены четыре руки и стойка. После обмена сторонами и заданного проезда 30 км/ч на шаге 250 смещение по Z составило 6,02 и 6,10 м. Вход и траектория здесь программные. Отдельно прошёл прежний режим `-kvI13 -probe`.
+Local checks used Wine 10 with software graphics on a copy of [player 3a8bb8e](https://github.com/rullina/kvartal01/actions/runs/50794027398/artifacts/17436378292). Roslyn rebuilt DemoPistol, Vehicles.NivaPilot, Zvezda and DemoRange against Managed. In two runs both systems accepted a shot at step 8 and a punch at 28. Step 180 checked four arms and stance. After swapping sides and a prescribed 30 km/h drive, Z displacement at step 250 was 6.02 and 6.10 m. Input and trajectory were scripted. The earlier `-kvI13 -probe` mode also passed separately.
 
-Через окно Wine в `-kvDuo -duoTrace` подтверждены прицел, отдельные попадания по обоим D2, перезарядка 8/40 → 7/40 → 8/39, промах, сброс и вход в Ниву. Удар F вплотную принят ARSA при диагностике исходного ввода. Поездка в общей сцене прошла с разгоном до 6,41 м/с, торможением и выходом. Центральный проезд между бойцами не дал контакта. При F2 видны две движущиеся копии, ход и вращение записанного колеса меняются при неподвижном оригинале.
+Windowed Wine checks with `-kvDuo -duoTrace` confirmed aiming, separate hits on both D2 models, reload 8/40 → 7/40 → 8/39, a miss, reset and entering the Niva. ARSA accepted a point-blank F strike during raw input diagnostics. The shared scene drive reached 6.41 m/s, braked and allowed exit. Driving centrally between the fighters produced no contact. F2 showed two moving copies. Recorded wheel travel and rotation changed while the original remained stationary.
 
-В проверенном каталоге assets самостоятельное авторское приложение с этими Нивой и ПМ не найдено. В physics-lab-v0-3 есть отдельный пример WheelCollider. Контрольная Нива проекта прошла 16,07 м, набрала 7,19 м/с перед торможением, показала деформацию и сброс. Опрокидывание задано тестом. У ПМ загружены fp_pistol, pm и клипы Idle, Fire, Reload_easy. Наличие клипов не подтверждает слышимость звука.
+The checked assets catalog contained no standalone application by the author with this Niva and PM. physics-lab-v0-3 has a separate WheelCollider example. The project’s control Niva traveled 16.07 m, reached 7.19 m/s before braking and demonstrated deformation and reset. The test triggered rollover. The PM loaded fp_pistol, pm and the Idle, Fire and Reload_easy clips. Loaded clips alone cannot establish audibility.
 
-## Оставшаяся проверка для Sol
+## Remaining checks for Sol
 
-1. Сверить HEAD и CI в PR. Для штатной проверки использовать чистую сборку Unity. На Windows с реальной мышью и звуком проверить один выстрел на нажатие, попадание в стену, промах, прицел, R, F вблизи и вне досягаемости, B и паузу. Проверить, что при открытой F2 и в машине оружие молчит.
-2. Пройти [маршрут двора](duo-yard.md) и отдельно наехать по очереди на каждого бойца. Сравнить свободный контакт с повтором записи при смене сторон. Отметить ход колёс, последствия удара по кузову и поведение при опрокидывании. Не засчитывать автоматический проезд как свободный.
-3. Записать SHA, ввод, число принятых контактов, отклонения, FPS и результат прослушивания. При дефекте отдельного модуля указать его исходный Issue. Не выбирать движок по одному замеру смещения. Приёмка остаётся у владельца.
+1. Verify PR HEAD and CI. Use a clean Unity build for standard checks. On Windows with a physical mouse and sound, check one shot per press, wall impact, miss, aim, R, F nearby and out of reach, B and pause. Confirm the weapon stays silent with F2 open and in the car.
+2. Follow the [courtyard route](duo-yard.md), then drive into each fighter separately. Swap sides and compare free contact with recorded replay. Note wheel travel, bodywork impact effects and rollover behavior. Keep automated driving separate from manual results.
+3. Record SHA, input, accepted contact count, deviations, FPS and listening results. For a module defect, identify its original issue. A single displacement measurement cannot select the engine. Acceptance remains with the owner.
 
-Передача включает инструкцию, патч к интеграции, воспроизводящие скрипты, текстовые выдержки из прогонов и контрольные суммы. Для чистой сборки из Git архивы исходных пяти задач не требуются.
+The handoff includes instructions, an integration patch, reproduction scripts, text excerpts from runs and checksums. A clean build from Git requires none of the original five task archives.
