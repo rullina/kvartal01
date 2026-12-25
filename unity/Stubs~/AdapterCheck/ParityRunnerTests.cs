@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Kvartal.AdapterCheck
 {
-    /// <summary>Гоняет корутины раннера паритета руками: каждый yield — «следующий кадр». Кадров и картинок нет.</summary>
+    /// <summary>Advance parity runner coroutines manually. Each yield stands for the next frame without rendering frames or images.</summary>
     public class ParityRunnerTests
     {
         string dir;
@@ -76,7 +76,7 @@ namespace Kvartal.AdapterCheck
         {
             int code = RunWith("{\"points\":[{\"id\":\"p1\",\"mode\":\"player\",\"pos\":[]}]}");
             Assert.AreEqual(1, code);
-            // ToJson заглушки экранирует не-ASCII, поэтому читаем разбором, а не поиском подстроки
+            // parse the JSON because the stub's ToJson escapes non-ASCII characters, defeating substring searches
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "out", "metrics.json")));
             string status = doc.RootElement.GetProperty("points")[0].GetProperty("status").GetString();
             StringAssert.StartsWith("пропущено", status);

@@ -6,7 +6,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Police.Tests
 {
-    /// <summary>Чтение tests/vectors/police.json (его снимает Godot).</summary>
+    /// <summary>Read tests/vectors/police.json captured by Godot.</summary>
     static class Vectors
     {
         public static readonly JsonElement Root = Load();

@@ -8,7 +8,7 @@ namespace Kvartal.Core.Tests
 {
     public class OverlayVectorTests
     {
-        /// <summary>Сценарий tests/ballistics_vectors.gd: удары с разных сторон, поворот, критический hp, падение.</summary>
+        /// <summary>Scenario from tests/ballistics_vectors.gd with hits from different sides, rotation, critical hp and falling.</summary>
         [Fact]
         public void Overlay_frames_match_godot()
         {
@@ -45,7 +45,7 @@ namespace Kvartal.Core.Tests
             {
                 int frame = f.GetProperty("frame").GetInt32();
                 if (script.TryGetValue(frame, out var act)) act();
-                // hurt в Godot падает до вызова _process, как здесь
+                // hurt decreases before _process in Godot and here
                 hurt.Tick(dt);
                 overlay.Update(dt, hurt.Value, player.Hp, downed);
                 string at = $"кадр {frame}";

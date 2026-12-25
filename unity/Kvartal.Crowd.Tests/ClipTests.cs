@@ -61,7 +61,7 @@ namespace Kvartal.Crowd.Tests
                 }
             }
             Assert.Equal(42, n);
-            // «оглядывается» достаётся и чётным, и нечётным хэшам имени
+            // Both even and odd name hashes can select the look-around clip.
             var looks = V.Clips.GetProperty("idle").EnumerateObject().Where(v => v.Value.GetProperty("calm").GetString() == "rb/m_idle_look_around_01").Count();
             Assert.True(looks > 0 && looks < 11);
         }
@@ -145,7 +145,7 @@ namespace Kvartal.Crowd.Tests
             Assert.Equal(cells.GetArrayLength(), i);
         }
 
-        /// <summary>Глобальный randf() GDScript: одно 32-битное число PCG, делённое на 2^32−1 (это не RandomPCG::randf из SoundDsp).</summary>
+        /// <summary>GDScript's global randf() divides one 32-bit PCG value by 2^32−1. SoundDsp uses RandomPCG::randf instead.</summary>
         static float GdRandf(GodotRandom rng) { return (float)(rng.Next() / 4294967295.0); }
 
         [Fact]

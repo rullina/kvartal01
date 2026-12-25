@@ -3,7 +3,7 @@ using System;
 
 namespace Kvartal.SoundDsp
 {
-    /// <summary>scripts/sound/car/road.gd: шум покрытия (до двух полос с разных сторон) и удары подвески.</summary>
+    /// <summary>Road noise (up to two strips on different sides) and suspension impacts from scripts/sound/car/road.gd.</summary>
     public sealed class RoadMix
     {
         static readonly string[] Tracks = { Clips.Asphalt, Clips.Wet, Clips.Grass, Clips.Gravel };

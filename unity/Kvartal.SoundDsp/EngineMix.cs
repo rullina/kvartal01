@@ -3,7 +3,7 @@ using System;
 
 namespace Kvartal.SoundDsp
 {
-    /// <summary>scripts/sound/car/engine.gd: банки записей по оборотам, сброс газа, отсечка.</summary>
+    /// <summary>RPM sample banks, throttle lift and rev limiter from scripts/sound/car/engine.gd.</summary>
     public sealed class EngineMix
     {
         struct Anchor { public double Rpm; public string Clip; public Anchor(double rpm, string clip) { Rpm = rpm; Clip = clip; } }
@@ -25,13 +25,13 @@ namespace Kvartal.SoundDsp
         public double LoadFactor;
         public double CutTime;
 
-        /// <param name="kind">"niva", "uaz" или "swat" (дизель).</param>
+        /// <param name="kind">"niva", "uaz" or "swat" (diesel).</param>
         public void Mix(IAudioOut o, string kind, double dt, double target, double gas, double shift, double gain)
         {
             Rpm = GdMath.Lerp(Rpm, target, 1.0 - Math.Exp(-dt * 27.0));
             double clutch = 1.0 - GdMath.Smoothstep(0.02, 0.32, shift);
             LoadFactor = GdMath.Lerp(LoadFactor, gas * clutch, 1.0 - Math.Exp(-dt * 14.0));
-            // Отсечка только в звуке. Коробка обычно успевает переключиться раньше.
+            // Audio-only rev limiter. The gearbox usually shifts first.
             double limit = GdMath.Smoothstep(5800.0, 6010.0, Rpm) * LoadFactor;
             CutTime = limit > 0.0 ? (CutTime + dt) % 0.115 : 0.0;
             double cut = limit * GdMath.Smoothstep(0.0, 0.025, CutTime) * (1.0 - GdMath.Smoothstep(0.06, 0.105, CutTime));
@@ -52,7 +52,7 @@ namespace Kvartal.SoundDsp
 
         void Bank(IAudioOut o, Anchor[] bank, double pitch, double gain)
         {
-            // Плавный переход между соседями с постоянной суммой квадратов амплитуд.
+            // Crossfade adjacent samples while keeping the sum of squared amplitudes constant.
             double left = 1.0;
             for (int i = 0; i < bank.Length; i++)
             {

@@ -6,12 +6,12 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Tests
 {
-    /// <summary>Чтение tests/vectors/ballistics.json (его снимает Godot) и допуски сравнения.</summary>
+    /// <summary>Read tests/vectors/ballistics.json captured by Godot and define comparison tolerances.</summary>
     static class Vectors
     {
         public static readonly JsonElement Root = Load();
 
-        /// <summary>Допуск по координатам, м. Godot считает Jolt-лучи и float32, мы повторяем порядок операций.</summary>
+        /// <summary>Coordinate tolerance in meters. Godot uses Jolt raycasts and float32. Match its operation order.</summary>
         public const double Pos = 2e-5;
         public const double Tight = 1e-4;
 

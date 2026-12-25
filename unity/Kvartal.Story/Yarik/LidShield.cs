@@ -3,16 +3,16 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Story.Yarik
 {
-    /// <summary>Крышка люка, к которой привязано вздрагивание (hatch.lid_pivot.rotation.z).</summary>
+    /// <summary>Hatch lid whose rotation drives the shudder (hatch.lid_pivot.rotation.z).</summary>
     public interface ILidPivot
     {
         float RotationZ { get; set; }
     }
 
     /// <summary>
-    /// Порт scripts/yarik/yarik_lid.gd: крышка люка как щит. Пули вертолёта по ней звенят, крышка вздрагивает.
-    /// Дырку и искры рисует Ballistics (поэтому <see cref="BulletHit"/> возвращает false).
-    /// Реализует общие контракты <see cref="IBulletTarget"/> и <see cref="ISurface"/> из Kvartal.Contracts.
+    /// Port of scripts/yarik/yarik_lid.gd. The hatch lid acts as a shield. Helicopter rounds make it ring and shudder.
+    /// Ballistics draws the hole and sparks, so <see cref="BulletHit"/> returns false.
+    /// Implements the shared <see cref="IBulletTarget"/> and <see cref="ISurface"/> contracts in Kvartal.Contracts.
     /// </summary>
     public sealed class LidShield : IBulletTarget, ISurface
     {
@@ -37,7 +37,7 @@ namespace Kvartal.Story.Yarik
 
         public float Kick => _kick;
 
-        /// <summary>Попадание пули (IBulletTarget). false: дырку и искры рисует Ballistics.</summary>
+        /// <summary>Handle a bullet hit (IBulletTarget). Return false so Ballistics draws the hole and sparks.</summary>
         public bool BulletHit(BulletHitInfo info)
         {
             if (_pivot == null) return false;
@@ -50,7 +50,7 @@ namespace Kvartal.Story.Yarik
             return false;
         }
 
-        /// <summary>Каждый кадр. timeMs — Time.get_ticks_msec(): фаза дрожания.</summary>
+        /// <summary>Update each frame. timeMs from Time.get_ticks_msec() determines the phase of the shudder.</summary>
         public void Tick(float dt, double timeMs)
         {
             if (_pivot == null || _kick <= 0f) return;

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.Story.Yarik
 {
-    /// <summary>Подождать секунды (сумма dt шагов, как _frames в yarik_actions.gd: проверка после шага).</summary>
+    /// <summary>Wait in seconds by summing dt and checking after each step, as in _frames in yarik_actions.gd.</summary>
     public sealed class Wait
     {
         public readonly float Seconds;
@@ -13,12 +13,12 @@ namespace Kvartal.Story.Yarik
     }
 
     /// <summary>
-    /// Мини-планировщик корутин без движка. Корутина — обычный <see cref="IEnumerator"/>:
-    /// <c>yield return null</c> ждёт следующий шаг (аналог <c>await physics_frame</c>),
-    /// <c>yield return new Wait(sec)</c> ждёт секунды, <c>yield return другойIEnumerator</c> вкладывает
-    /// корутину (она стартует сразу, родитель продолжается, когда вложенная закончилась).
-    /// Хост вызывает <see cref="Tick"/> раз за физический шаг. В Unity тот же IEnumerator можно отдать
-    /// StartCoroutine, но Tick проще проверять и он детерминирован.
+    /// Engine-independent coroutine scheduler. Each coroutine is a regular <see cref="IEnumerator"/>.
+    /// <c>yield return null</c> waits until the next step like <c>await physics_frame</c>.
+    /// <c>yield return new Wait(sec)</c> waits for seconds. <c>yield return anotherIEnumerator</c> starts
+    /// a nested coroutine immediately and resumes the parent once it finishes.
+    /// The host calls <see cref="Tick"/> once per physics step. Unity can pass the same IEnumerator to
+    /// StartCoroutine, but Tick is deterministic and easier to test.
     /// </summary>
     public sealed class Coroutine
     {
@@ -33,7 +33,7 @@ namespace Kvartal.Story.Yarik
             _stack.Push(routine);
         }
 
-        /// <summary>Выполнить до следующей точки ожидания. dt — длина шага (нужна только Wait).</summary>
+        /// <summary>Run until the next wait point. Only Wait needs the step duration dt.</summary>
         public void Tick(float dt)
         {
             if (Done) return;
@@ -57,7 +57,7 @@ namespace Kvartal.Story.Yarik
                 if (y is IEnumerator nested) { _stack.Push(nested); continue; }
                 if (y is Wait w)
                 {
-                    if (w.Seconds <= 0f) return;   // как цикл while t < 0 в Godot: один шаг не ждём дольше
+                    if (w.Seconds <= 0f) return;   // as in Godot's while t < 0 loop, wait only one step
                     _wait = w;
                     return;
                 }
@@ -66,10 +66,10 @@ namespace Kvartal.Story.Yarik
         }
     }
 
-    /// <summary>Твины (линейные, как tween_property по умолчанию в Godot 4).</summary>
+    /// <summary>Linear tweens matching Godot 4's default tween_property interpolation.</summary>
     public static class Tweens
     {
-        /// <summary>Плавно менять значение от текущего (get) к to за seconds; в конце ставит ровно to.</summary>
+        /// <summary>Interpolate from the current value (get) to the target (to) over seconds. Set the exact target at the end.</summary>
         public static IEnumerator Property(Func<float> get, Action<float> set, float to, float seconds, Func<float> dt)
         {
             float from = get();
@@ -85,13 +85,13 @@ namespace Kvartal.Story.Yarik
             set(to);
         }
 
-        /// <summary>Пауза tween_interval.</summary>
+        /// <summary>Pause for tween_interval.</summary>
         public static IEnumerator Interval(float seconds)
         {
             yield return new Wait(seconds);
         }
 
-        /// <summary>Несколько корутин одновременно (set_parallel): заканчивается, когда закончились все.</summary>
+        /// <summary>Run coroutines concurrently (set_parallel) and finish once all have completed.</summary>
         public static IEnumerator Parallel(float dt, params IEnumerator[] routines)
         {
             var cos = new List<Coroutine>();
@@ -109,14 +109,14 @@ namespace Kvartal.Story.Yarik
             }
         }
 
-        /// <summary>Подряд (цепочка tween_property → tween_interval → …).</summary>
+        /// <summary>Run sequentially (tween_property → tween_interval → …).</summary>
         public static IEnumerator Sequence(params IEnumerator[] routines)
         {
             foreach (var r in routines) yield return r;
         }
     }
 
-    /// <summary>Математика Godot, которая нужна ИИ Ярика.</summary>
+    /// <summary>Godot math used by Yarik's AI.</summary>
     public static class YMath
     {
         public static float MoveToward(float from, float to, float delta)
@@ -133,10 +133,10 @@ namespace Kvartal.Story.Yarik
 
         public static float Clamp(float v, float lo, float hi) => v < lo ? lo : (v > hi ? hi : v);
 
-        /// <summary>atan2(x, z): угол поворота «лицом» в плоскости XZ, как в Godot-коде Ярика.</summary>
+        /// <summary>atan2(x, z) gives the facing angle in the XZ plane, as in Yarik's Godot code.</summary>
         public static float YawTo(float dx, float dz) => (float)Math.Atan2(dx, dz);
 
-        /// <summary>fmod Godot: знак как у делимого.</summary>
+        /// <summary>Godot's fmod takes the sign of the dividend.</summary>
         public static float FMod(float a, float b) => a % b;
     }
 }

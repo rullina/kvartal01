@@ -18,7 +18,7 @@ namespace Kvartal.Weapons.Tests
             JsonElement run = Vectors.Run(id);
             Replay rp = Replay.Run(id);
 
-            // выстрелы: те же такты, параметры пули и источник
+            // shots match by tick, bullet parameters and source
             JsonElement shots = run.GetProperty("shots");
             Assert.Equal(shots.GetArrayLength(), rp.Sink.Shots.Count);
             double crouch = run.GetProperty("setup").TryGetProperty("crouch", out var c) ? c.GetDouble() : 0.0;
@@ -36,7 +36,7 @@ namespace Kvartal.Weapons.Tests
                 Assert.Equal(want.GetProperty("source").GetString(), got.Source);
                 Assert.Equal(want.GetProperty("tracer").GetBoolean(), got.Tracer);
 
-                // Случайные величины Godot лежат в границах формул оружия
+                // Godot's random values fall within the bounds set by the weapon formulas
                 CheckRandomBounds(run.GetProperty("weapon").GetString(), crouch, want, at);
             }
         }

@@ -3,8 +3,8 @@ using System.Collections.Generic;
 
 namespace UnityEngine
 {
-    // Заглушки для адаптера игрока (U-11): CharacterController, CapsuleCast, Input, Bounds.
-    // Сигнатуры как в Unity 6; поведение — только то, что подкладывает тест через обработчики.
+    // Player adapter stubs (U-11) for CharacterController, CapsuleCast, Input and Bounds.
+    // Signatures match Unity 6. Only test handlers supply behavior.
 
     [AttributeUsage(AttributeTargets.Field)]
     public sealed class TooltipAttribute : Attribute
@@ -28,7 +28,7 @@ namespace UnityEngine
 
     public class CharacterController : Collider
     {
-        /// <summary>Тест подменяет движение: получает смещение, возвращает фактическое смещение и «стою на земле».</summary>
+        /// <summary>The test movement handler takes a displacement and returns the actual displacement and grounded flag.</summary>
         public static Func<CharacterController, Vector3, (Vector3 applied, bool grounded)> MoveHandler;
 
         bool grounded;
@@ -62,7 +62,7 @@ namespace UnityEngine
 
     public static class Input
     {
-        /// <summary>Нажатые клавиши (тест).</summary>
+        /// <summary>Keys pressed by the test.</summary>
         public static HashSet<KeyCode> Held = new HashSet<KeyCode>();
         public static HashSet<KeyCode> PressedThisFrame = new HashSet<KeyCode>();
         public static HashSet<int> MouseButtons = new HashSet<int>();

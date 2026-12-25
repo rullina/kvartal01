@@ -11,9 +11,9 @@ using Xunit;
 namespace Kvartal.Story.Tests
 {
     /// <summary>
-    /// Сверка с Godot. tests/golden/yarik_golden.json снимает tests/yarik_trace.tscn на настоящей школе:
-    /// настоящие yarik_leader.gd, yarik_actions.gd и hatch.gd; Ярик, игрок, пистолет, стёкла и цели заглушки,
-    /// пол — плита на высоте 2 этажа. Маршруты, остановки у окон и трассы бега совпадают с оригиналом.
+    /// Compare against Godot. tests/yarik_trace.tscn captures tests/golden/yarik_golden.json in the actual school
+    /// using yarik_leader.gd, yarik_actions.gd and hatch.gd. Yarik, the player, pistol, glass and targets are stubs.
+    /// The floor is a slab at second-floor height. Routes, window stops and running traces match the original.
     /// </summary>
     public class YarikGoldenTests
     {
@@ -54,7 +54,7 @@ namespace Kvartal.Story.Tests
         {
             var h = Golden.GetProperty("hatch");
             var hatch = new FakeHatch { LidPivotPosition = V(h.GetProperty("lid_pivot")) };
-            // roof_height из hatch.gd, как в Godot
+            // roof_height from Godot's hatch.gd
             foreach (var row in h.GetProperty("roof").EnumerateArray())
             {
                 float x = F(row[0]), z = F(row[1]);
@@ -134,7 +134,7 @@ namespace Kvartal.Story.Tests
             }
         }
 
-        /// <summary>Игрок из tests/yarik_trace.gd: 6 с стоит, потом идёт 4,5 м/с вдоль маршрута, не обгоняя Ярика.</summary>
+        /// <summary>The player in tests/yarik_trace.gd stands still for 6 s, then follows the route at 4.5 m/s without overtaking Yarik.</summary>
         sealed class ScriptedPlayer
         {
             readonly FakePlayer _p; readonly YarikLeader _l;
@@ -186,7 +186,7 @@ namespace Kvartal.Story.Tests
             leader.StoppedAtWindow += st => run.Events.Add("window@" + n + ":" + leader.Stops.IndexOf(st));
             leader.Waypoint += k => run.Events.Add("waypoint@" + n + ":" + k);
             leader.Finished += () => run.Events.Add("finished@" + n);
-            // у состояния своя отметка: его пишет запись после шага ведущего
+            // state has its own timestamp because the recorder logs it after the leader steps
             string last = "";
             leader.Go();
             int steps = 0;
@@ -194,7 +194,7 @@ namespace Kvartal.Story.Tests
             {
                 steps++;
                 if (variant == "duck" && steps == 900) leader.Duck(1.2f);
-                // в Godot сигналы и стёкла видят счётчик записи на шаг позади: запись идёт после ведущего
+                // Godot signals and glass see the recorder one step behind because it runs after the leader
                 n = steps - 1;
                 y.Step = n;
                 leader.Tick(1.0 / 60.0);
@@ -217,7 +217,7 @@ namespace Kvartal.Story.Tests
             var g = Golden.GetProperty("sims")[index];
             Assert.Equal(variant, g.GetProperty("variant").GetString());
             var run = Simulate(variant);
-            // события: порядок и номер шага
+            // event order and step numbers
             var want = new List<string>();
             foreach (var e in g.GetProperty("events").EnumerateArray())
             {
@@ -229,9 +229,9 @@ namespace Kvartal.Story.Tests
             }
             var got = run.Events.OrderBy(x => x, StringComparer.Ordinal).ToList();
             Assert.Equal(want.OrderBy(x => x, StringComparer.Ordinal).ToList(), got);
-            // трасса каждые 6 шагов
+            // trace every 6 steps
             var rows = g.GetProperty("rows").EnumerateArray().ToList();
-            // после «готово» Godot может записать ещё одну строку: запись работает, пока тест не остановил цикл
+            // Godot may log one extra row after "done" because recording continues until the test stops the loop
             Assert.InRange(rows.Count - run.Rows.Count, 0, 1);
             if (rows.Count > run.Rows.Count) Assert.Equal("done", rows[rows.Count - 1][1].GetString());
             for (int i = 0; i < run.Rows.Count; i++)
@@ -248,11 +248,11 @@ namespace Kvartal.Story.Tests
                 Assert.True(Math.Abs(r[10].GetDouble() - m.lat) < 2e-3, "lateral" + at);
             }
             Near(V(g.GetProperty("final")), run.Yarik.Position, 2e-3f, "финиш");
-            // стёкла разбиты теми же окнами и на тех же шагах
+            // the same windows break at the same steps
             var shattered = g.GetProperty("shattered").EnumerateArray().Select(e => (e[0].GetInt32(), e[1].GetInt32())).ToList();
             var gotShattered = run.Glass.Select((gl, i) => (i, gl.ShatterStep)).Where(t => t.ShatterStep >= 0).ToList();
             Assert.Equal(shattered, gotShattered);
-            // «Сюда, быстрее!» и др.: те же шаги
+            // «Сюда, быстрее!» and other lines occur on the same steps
             var wantSays = g.GetProperty("says").EnumerateArray().Select(e => e.GetInt32()).ToList();
             Assert.Equal(wantSays, run.Yarik.Says.Select(s => s.step).ToList());
             Assert.All(run.Yarik.Says, s => Assert.Contains(s.text, YarikLeader.Calls));

@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Kvartal.Story.Tests
 {
-    /// <summary>Субтитры обязательны (правило владельца). Голос записывает владелец, синтез не подставляем.</summary>
+    /// <summary>The owner requires subtitles and records the voice. Never substitute synthesized speech.</summary>
     public class SubtitleTests
     {
         [Fact]
@@ -16,7 +16,7 @@ namespace Kvartal.Story.Tests
             float len = s.Say("roll_1", "Двигаемся.", 2.5f);
             Assert.Equal(2.5f, len);
             Assert.Equal("Ярик", who); Assert.Equal("Двигаемся.", text); Assert.Equal(2.5f, secs);
-            Assert.Empty(v.Played);                       // записи нет, ничего не проигрывается
+            Assert.Empty(v.Played);                       // no recording, so nothing plays
             Assert.Equal(2.5f, s.Talking);
         }
 
@@ -33,7 +33,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal(new[] { "yarik_roll_1" }, v.Played);
 
             float shortRec = s.Say("roll_1", "Текст", 9f);
-            Assert.Equal(9f, shortRec);                   // заданная длительность больше записи
+            Assert.Equal(9f, shortRec);                   // requested duration exceeds recording length
         }
 
         [Fact]
@@ -76,7 +76,7 @@ namespace Kvartal.Story.Tests
             o.Tick(0.5f);
             Assert.False(o.HasSubtitle); Assert.Equal("", o.Speaker);
 
-            o.Subtitle("Ярик", "Постоянно", 0f);          // как в Godot: 0 секунд не запускает таймер
+            o.Subtitle("Ярик", "Постоянно", 0f);          // as in Godot, zero seconds starts no timer
             o.Tick(10f);
             Assert.True(o.HasSubtitle);
         }
@@ -98,12 +98,12 @@ namespace Kvartal.Story.Tests
         public void Press_before_shown_does_not_start_count()
         {
             var h = new SkipHold();
-            Assert.False(h.HandleSpace(true, false));     // не видна: событие не поглощено
+            Assert.False(h.HandleSpace(true, false));     // hidden, so the event passes through
             h.Show();
             h.Tick(1f);
             Assert.Equal(0f, h.Held);
             bool tapped = false; h.Tapped += () => tapped = true;
-            h.HandleSpace(false, false);                  // отпускание без нажатия внутри кадра
+            h.HandleSpace(false, false);                  // release without a press during the frame
             Assert.False(tapped);
         }
 

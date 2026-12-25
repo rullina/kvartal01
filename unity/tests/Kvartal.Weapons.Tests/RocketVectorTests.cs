@@ -7,7 +7,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Weapons.Tests
 {
-    /// <summary>Стена из tests/weapons_vectors.gd: ящик 40×40×1 в (0, 0, −150); у промаха мира нет.</summary>
+    /// <summary>The wall in tests/weapons_vectors.gd is a 40×40×1 box at (0, 0, −150). A miss has no world.</summary>
     sealed class WallWorld : IRocketWorld
     {
         public bool HasWall;
@@ -15,7 +15,7 @@ namespace Kvartal.Weapons.Tests
         {
             hit = default;
             if (!HasWall) return false;
-            // грани z = −149.5 (передняя) и −150.5; ракета летит к −Z
+            // faces at z = −149.5 (front) and −150.5, with the rocket flying toward −Z
             const float z = -149.5f;
             if (from.Z > z && to.Z <= z)
             {
@@ -40,7 +40,7 @@ namespace Kvartal.Weapons.Tests
                 Vec3? boom = null; object hitObj = null;
                 rocket.Detonated += (p, power, o) => { boom = p; hitObj = o; Assert.Equal(1.0, power); };
                 JsonElement path = r.GetProperty("path");
-                // в Godot запись идёт после ожидания кадра: path[k] — положение после k+1 шагов; взрывной шаг не пишется
+                // Godot records after waiting a frame, so path[k] is the position after k+1 steps. The explosion step is omitted.
                 int steps = 0;
                 while (true)
                 {

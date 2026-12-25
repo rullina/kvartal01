@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kvartal.Doors.Tests
 {
-    /// <summary>Сверка с Godot: hatch.gd, yarik_lid.gd; очередь по люку (hatch_scene.gd) проверена по правилам кода.</summary>
+    /// <summary>Compare with Godot's hatch.gd and yarik_lid.gd. Check the burst at the hatch against the rules in hatch_scene.gd.</summary>
     public class HatchTests
     {
         const double Dt = 1.0 / 60.0;
@@ -79,7 +79,7 @@ namespace Kvartal.Doors.Tests
                 V.Near(e.GetDouble(), hatch.LidAngle, "закрытие кадр " + i++, 1e-5);
             }
             Assert.Contains("metal@0", host.Sounds);
-            // открыть повторно, быстрее
+            // Open again, faster.
             hatch.Open(host, 0.5);
             i = 0;
             foreach (JsonElement e in h.GetProperty("open_fast_frames").EnumerateArray())
@@ -98,7 +98,7 @@ namespace Kvartal.Doors.Tests
             double max = 0.0;
             for (int i = 0; i < 100; i++) { hatch.Update(Dt); max = Math.Max(max, hatch.LidAngle); }
             Assert.True(max > Hatch.LidOpenAngle, "перелёт TRANS_BACK");
-            hatch.Open(host);   // уже открыта: ничего не происходит
+            hatch.Open(host);   // Already open, so nothing happens.
             Assert.Equal(Hatch.LidOpenAngle, hatch.LidAngle, 6);
             hatch.Close(host);
             double prev = hatch.LidAngle;
@@ -136,7 +136,7 @@ namespace Kvartal.Doors.Tests
             var shield = new LidShield();
             double angle = Hatch.LidOpenAngle;
             int i = 0;
-            // три попадания подряд: hits растёт, kick копится до 1,6
+            // Three successive hits increment hits and build up kick to a cap of 1.6.
             for (; i < 3; i++)
             {
                 shield.Hit(angle);
@@ -148,7 +148,7 @@ namespace Kvartal.Doors.Tests
                 shield.Update(Dt, 0.0);
                 V.Near(sh[i][1].GetDouble(), shield.Kick, "kick затухание " + i, 1e-9);
             }
-            // формула колебания: база + 0,025·kick·sin(t·0,06); без колебаний — null
+            // Oscillation angle = base + 0.025·kick·sin(t·0.06). Return null when still.
             var s2 = new LidShield();
             Assert.Null(s2.Update(Dt, 100.0));
             s2.Hit(1.0);
@@ -187,7 +187,7 @@ namespace Kvartal.Doors.Tests
             }
             Assert.Equal(26, total);
             Assert.True(finished);
-            Assert.InRange(frames, 59, 62);          // 26 выстрелов при 26 в секунду: около секунды
+            Assert.InRange(frames, 59, 62);          // 26 shots at 26 per second take about a second.
             Assert.Empty(burst.Step(Dt, pivot, rng, out finished));
             Assert.False(finished);
         }

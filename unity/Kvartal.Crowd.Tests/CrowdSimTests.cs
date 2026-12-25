@@ -62,7 +62,7 @@ namespace Kvartal.Crowd.Tests
             Assert.Equal(8, order.Count);
             Assert.Equal("203", order[0]);
             Assert.Equal(AudienceData.DoorCodes.Length, order.Distinct().Count());
-            // повторный выстрел очередь не сбивает
+            // Another shot leaves the queue intact.
             sim.HearShot(new Vec3(-19f, 1f, 9f));
             Assert.Equal(8, order.Count);
         }
@@ -84,7 +84,7 @@ namespace Kvartal.Crowd.Tests
             Assert.All(in203, g => Assert.Equal(GuestState.Crouched, g.State));
             Assert.True(stood >= in203.Length);
             Assert.True(other.Seated || other.State != GuestState.Crouched || stood > in203.Length);
-            // конец маршрута достигнут
+            // Reached the end of the route.
             foreach (var g in in203)
             {
                 var end = g.Path[g.Path.Length - 1];
@@ -97,12 +97,12 @@ namespace Kvartal.Crowd.Tests
         {
             var g = new GuestRunner(1, new Vec3(0f, 0f, 0f), 0.0, new[] { new Vec3(0f, 0f, -10f) });
             g.Alert(0.03);
-            g.Alert(0.5); // берётся меньшая задержка
+            g.Alert(0.5); // Use the shorter delay.
             Assert.Equal(0.03, g.Delay, 12);
             g.Step(0.05, Half);
             Assert.Equal(GuestState.Rising, g.State);
             Assert.Equal(0.0f, g.Position.Z);
-            for (int i = 0; i < 20; i++) g.Step(0.02, Half); // 0,4 с: ещё встаёт
+            for (int i = 0; i < 20; i++) g.Step(0.02, Half); // Still standing up at 0.4 s.
             Assert.Equal(GuestState.Rising, g.State);
             g.Step(0.04, Half);
             Assert.Equal(GuestState.Fleeing, g.State);

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kvartal.Doors.Tests
 {
-    /// <summary>Сверка с Godot: door_leaf.gd, door_use.gd; сценарий tests/door_open.gd.</summary>
+    /// <summary>Check against Godot's door_leaf.gd and door_use.gd using the tests/door_open.gd scenario.</summary>
     public class DoorLeafTests
     {
         const double Dt = 1.0 / 60.0;
@@ -148,18 +148,18 @@ namespace Kvartal.Doors.Tests
             V.NearVec(all[0].GetProperty("angular"), knock.AngularVelocity, "вращение выбитой двери");
             Assert.True(host.ChipCount >= 6 * 6 + 24, "щепки на каждое попадание и на выбивание");
             Assert.Contains("fence@2", host.Sounds);
-            // после выбивания пули не считаются
+            // Ignore bullets once the door is off its hinges.
             double hp = l.Hp;
             l.BulletHit(30.0, new Vec3(1f, 1f, 1f), vel, host, rng, out knock);
             Assert.Equal(hp, l.Hp);
-            // выбить напрямую без направления: летит по нормали к стене (−Z базиса)
+            // With no direction specified, the detached door flies along the wall normal (basis −Z).
             var rng2 = new GdRandom(5UL);
             var l2 = DoorLeaf.Make(Vec3.Zero, Basis3.AroundY(1.1), 1.0, 2.15);
             KnockResult k2 = l2.KnockOut(Vec3.Zero, host, rng2);
             V.NearVec(all[1].GetProperty("linear"), k2.LinearVelocity, "скорость по нормали");
             V.NearVec(all[1].GetProperty("angular"), k2.AngularVelocity, "вращение по нормали");
             Assert.True(l2.Knocked);
-            // выбитая не открывается
+            // A detached door cannot open.
             l2.Toggle(new Vec3(0f, 1f, 2f), host);
             Assert.False(l2.IsOpen);
         }

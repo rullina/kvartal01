@@ -4,8 +4,8 @@ using Kvartal.Contracts;
 namespace Kvartal.Doors
 {
     /// <summary>
-    /// scripts/school/hatch.gd: люк с крыши западного крыла в коридор 2 этажа. Крышка на петлях (западная кромка) открывается
-    /// на 105°: Tween с TRANS_BACK/EASE_OUT, закрывается TRANS_QUAD/EASE_IN. Геометрию шахты и стремянки строит хост.
+    /// Hatch from the west wing roof to the second-floor corridor (scripts/school/hatch.gd). The west-hinged lid opens
+    /// 105° with a TRANS_BACK/EASE_OUT Tween and closes with TRANS_QUAD/EASE_IN. The host builds the shaft and ladder.
     /// </summary>
     public sealed class Hatch
     {
@@ -14,24 +14,24 @@ namespace Kvartal.Doors
         public static readonly double LidOpenAngle = 105.0 * Math.PI / 180.0;
 
         public bool IsOpen;
-        public Vec3 Center = Vec3.Zero;     // центр проёма на уровне чердачного перекрытия
-        public double RoofY = 9.02;         // высота ската крыши над люком
+        public Vec3 Center = Vec3.Zero;     // center of the opening at attic floor level
+        public double RoofY = 9.02;         // height of the sloping roof over the hatch
         public double CurbTop = 9.4;
-        public Vec3 LidPivot = Vec3.Zero;   // петля крышки (мировая позиция)
-        /// <summary>rotation.z крышки вокруг петли, рад.</summary>
+        public Vec3 LidPivot = Vec3.Zero;   // lid hinge in world space
+        /// <summary>Lid rotation.z about the hinge in radians.</summary>
         public double LidAngle;
         public int LidCollisionLayer = 1 << (CollisionLayers.World - 1);
         public bool LidVisible = true;
-        /// <summary>Крышка поднялась до конца (сигнал opened в Godot, приходит после завершения Tween).</summary>
+        /// <summary>The lid is fully open. Godot emits opened when the Tween finishes.</summary>
         public Action Opened;
 
-        // Tween: одна анимация угла за раз
+        // Tween animates one angle at a time
         bool _moving;
         bool _opening;
         double _elapsed, _duration, _from, _to;
         bool _started;
 
-        /// <summary>Высота ската над точкой (x, z) по крыше «kvartal-12»; −∞ вне крыши.</summary>
+        /// <summary>Height of the "kvartal-12" roof slope at (x, z), or −∞ outside the roof.</summary>
         public static double RoofHeight(double x, double z)
         {
             const double a = 5.52, b = 7.02, k = 4.6368;
@@ -41,7 +41,7 @@ namespace Kvartal.Doors
             return 8.5 + 1.64 * Math.Max(0.0, Math.Min(u / a, v / k));
         }
 
-        /// <summary>build(): производные числа от нижней точки люка (bottom.x, bottom.z) и уровня верха чердачного перекрытия top.</summary>
+        /// <summary>build() derives these values from the hatch bottom (bottom.x, bottom.z) and the top surface of the attic floor (top).</summary>
         public void Build(double bottomX, double bottomZ, double top)
         {
             Center = new Vec3((float)bottomX, (float)top, (float)bottomZ);
@@ -51,14 +51,14 @@ namespace Kvartal.Doors
             LidPivot = new Vec3((float)(x0 - 0.1), (float)(CurbTop + 0.03), (float)bottomZ);
         }
 
-        /// <summary>Где встать на крыше рядом с люком (ноги). Вход сбоку, вне дуги западной петли.</summary>
+        /// <summary>Foot position on the roof beside the hatch. Approach from the side, outside the arc of the west hinge.</summary>
         public Vec3 TopPoint()
         {
             float z = Center.Z - 1.1f;
             return new Vec3(Center.X, (float)RoofHeight(Center.X, z), z);
         }
 
-        /// <summary>Точки спуска (ноги игрока): крыша → над проёмом → вниз по стремянке → пол коридора.</summary>
+        /// <summary>Player foot positions during descent from the roof → above the opening → down the ladder → corridor floor.</summary>
         public Vec3[] DescendPath()
         {
             float lx = (float)(Center.X + 0.45 - 0.12 - 0.35);
@@ -73,7 +73,7 @@ namespace Kvartal.Doors
             };
         }
 
-        /// <summary>Открыть крышку за sec секунд (по умолчанию 1,2). Звук «metal» −2 дБ играет хост.</summary>
+        /// <summary>Open in sec seconds (default 1.2). The host plays "metal" at −2 dB.</summary>
         public void Open(IDoorHost host, double sec = 1.2)
         {
             if (IsOpen)
@@ -83,7 +83,7 @@ namespace Kvartal.Doors
             host.Play(SurfaceKinds.Metal, LidPivot, -2.0);
         }
 
-        /// <summary>Закрыть за sec секунд (по умолчанию 0,8). Звук «metal» 0 дБ играет хост в конце движения.</summary>
+        /// <summary>Close in sec seconds (default 0.8). The host plays "metal" at 0 dB when the motion ends.</summary>
         public void Close(IDoorHost host, double sec = 0.8)
         {
             if (!IsOpen)
@@ -105,7 +105,7 @@ namespace Kvartal.Doors
             _started = false;
         }
 
-        /// <summary>Одна развязка при пропуске на любом кадре и после полного спуска.</summary>
+        /// <summary>Skipping on any frame and completing the descent produce the same end state.</summary>
         public void RemoveLid()
         {
             _moving = false;
@@ -124,7 +124,7 @@ namespace Kvartal.Doors
             LidCollisionLayer = attached ? 1 : 0;
         }
 
-        /// <summary>Шаг анимации крышки (кадр process).</summary>
+        /// <summary>Advance the lid animation by one process frame.</summary>
         public void Update(double dt)
         {
             if (!_moving)
@@ -154,7 +154,7 @@ namespace Kvartal.Doors
             }
         }
 
-        /// <summary>Tween.TRANS_BACK + EASE_OUT: небольшой перелёт и возврат.</summary>
+        /// <summary>Tween.TRANS_BACK + EASE_OUT slightly overshoots and settles back.</summary>
         static double BackOut(double t)
         {
             const double s = 1.70158;
@@ -164,8 +164,8 @@ namespace Kvartal.Doors
     }
 
     /// <summary>
-    /// scripts/yarik/yarik_lid.gd: поднятая крышка как щит. Пули вертолёта по ней звенят и искрят, крышка вздрагивает
-    /// (затухающее колебание около базового угла). Время для колебания передаёт хост (Time.get_ticks_msec в Godot).
+    /// In scripts/yarik/yarik_lid.gd the raised lid acts as a shield. Helicopter rounds make it ring, spark and shudder
+    /// in a damped oscillation about its base angle. The host provides the time (Time.get_ticks_msec in Godot).
     /// </summary>
     public sealed class LidShield
     {
@@ -175,7 +175,7 @@ namespace Kvartal.Doors
 
         public double Kick { get { return _kick; } }
 
-        /// <summary>bullet_hit: звук «metal» −8 дБ играет хост. angleNow — текущий rotation.z крышки.</summary>
+        /// <summary>On bullet_hit the host plays "metal" at −8 dB. angleNow is the lid's current rotation.z.</summary>
         public void Hit(double angleNow)
         {
             Hits += 1;
@@ -184,7 +184,7 @@ namespace Kvartal.Doors
             _kick = Math.Min(_kick + 0.9, 1.6);
         }
 
-        /// <summary>_process: затухание (5 в секунду); возвращает новый угол крышки или null, если колебаний нет.</summary>
+        /// <summary>Decay by 5 per second in _process. Return the new lid angle or null if there is no oscillation.</summary>
         public double? Update(double dt, double ticksMsec)
         {
             if (_kick <= 0.0)
@@ -197,7 +197,7 @@ namespace Kvartal.Doors
         }
     }
 
-    /// <summary>Очередь вертолёта по люку (scripts/school/hatch_scene.gd): 26 выстрелов за очередь, 26 выстрелов в секунду.</summary>
+    /// <summary>The helicopter fires 26 rounds per burst at the hatch at 26 rounds per second (scripts/school/hatch_scene.gd).</summary>
     public sealed class LidBurst
     {
         public const int RoundsPerBurst = 26;
@@ -216,8 +216,8 @@ namespace Kvartal.Doors
 
         public void Stop() { Left = 0; }
 
-        /// <summary>_physics_process: выстрелы этого кадра. pivot — петля крышки; точки прицеливания вокруг её центра (на 0,55 м выше).
-        /// После последнего выстрела очереди хост трясёт камеру на 0,15.</summary>
+        /// <summary>Shots this _physics_process frame. Aim points cluster around the lid center, 0.55 m above the hinge (pivot).
+        /// The host applies 0.15 camera shake after the last shot of the burst.</summary>
         public System.Collections.Generic.List<Vec3> Step(double dt, Vec3 pivot, IRandom random, out bool finished)
         {
             var shots = new System.Collections.Generic.List<Vec3>();

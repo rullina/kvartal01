@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Kvartal.SoundDsp.Tests
 {
-    /// <summary>Сверка с Godot: heli_audio.gd, weather.gd, footsteps.gd, hit_cues.gd и генератор случайных чисел.</summary>
+    /// <summary>Compare heli_audio.gd, weather.gd, footsteps.gd, hit_cues.gd and the random number generator with Godot.</summary>
     public class WorldTests
     {
         [Fact]
@@ -109,7 +109,7 @@ namespace Kvartal.SoundDsp.Tests
             mix.SetRain(0.8);
             mix.SetWind(0.6);
             mix.SpotSurface = new[] { "asphalt", "metal", "water", "leaves" };
-            var rng = new GodotRandom(1724UL);   // seed(1724) в export_vectors.gd; RNG глобальный, до этой точки его никто не трогает
+            var rng = new GodotRandom(1724UL);   // export_vectors.gd calls seed(1724). Nothing else has used the global RNG yet.
             int n = 0;
             foreach (JsonElement s in w.GetProperty("steps").EnumerateArray())
             {

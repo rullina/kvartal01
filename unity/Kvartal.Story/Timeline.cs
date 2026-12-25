@@ -5,9 +5,9 @@ using Kvartal.Contracts;
 namespace Kvartal.Story
 {
     /// <summary>
-    /// Порт story/cutscenes/timeline.gd. Один режиссёр на мир: разовые события (At) и непрерывные движения
-    /// (During) идут по общим часам Tick(dt) (в Unity вызывать из FixedUpdate: аналог _physics_process).
-    /// Пропуск выполняет только выход из сцены, без отложенных событий.
+    /// Port of story/cutscenes/timeline.gd with one director per world. One-shot events (At) and continuous movements
+    /// (During) share the Tick(dt) clock. Call it from Unity's FixedUpdate, the equivalent of _physics_process.
+    /// Skipping runs only the scene exit and discards deferred events.
     /// </summary>
     public sealed class Timeline
     {
@@ -33,7 +33,7 @@ namespace Kvartal.Story
         public float Elapsed { get; private set; }
         public float Duration { get; private set; }
 
-        /// <summary>id сцены и признак «пропущена».</summary>
+        /// <summary>Scene ID and skipped flag.</summary>
         public event Action<string, bool> Finished;
 
         public Timeline(ITimelineHost host, ISfxService sfx, SpeechService speech)
@@ -46,9 +46,9 @@ namespace Kvartal.Story
             Overlay.Skip.Tapped += Use;
         }
 
-        // ---------- авторские вызовы (до Play) ----------
+        // ---------- authoring calls (before Play) ----------
 
-        /// <summary>При одинаковом времени события идут в авторском порядке.</summary>
+        /// <summary>Events at the same time run in the order the author specified.</summary>
         public void At(float time, Action action)
         {
             int index = _cues.Count;
@@ -56,8 +56,8 @@ namespace Kvartal.Story
             _cues.Insert(index, new Cue { Time = time, Action = action });
         }
 
-        /// <summary>Аргумент callback: доля движения 0..1. Последнее положение выставляется,
-        /// даже когда за один тик пересечён конец короткого отрезка.</summary>
+        /// <summary>The callback receives progress from 0 to 1. Apply the final position
+        /// even if a single tick crosses the end of a short interval.</summary>
         public void During(float start, float end, Action<float> callback)
         {
             if (!(end > start)) throw new ArgumentException("end must be greater than start");
@@ -85,7 +85,7 @@ namespace Kvartal.Story
                 if (source != null) _sounds.Add(source);
             });
 
-        // ---------- запуск ----------
+        // ---------- playback ----------
 
         public void Play(string id, float seconds, Action onEnd, Action onCancel = null)
         {
@@ -103,12 +103,12 @@ namespace Kvartal.Story
             Sample();
         }
 
-        /// <summary>Часы сцены. dt — шаг физики; timeScale — масштаб времени игры (для удержания пропуска).</summary>
+        /// <summary>Scene clock. dt is the physics step. timeScale is the game time scale used for hold-to-skip.</summary>
         public void Tick(float dt, float timeScale = 1f)
         {
             if (!Active) return;
             Overlay.Skip.Tick(dt, timeScale);
-            if (!Active) return; // пропуск мог завершить сцену
+            if (!Active) return; // skipping may have ended the scene
             Overlay.Tick(dt);
             Elapsed = Math.Min(Elapsed + dt, Duration);
             Sample();
@@ -134,8 +134,8 @@ namespace Kvartal.Story
             _tracks.RemoveAll(t => !(Elapsed < t.End));
         }
 
-        /// <summary>Укоротить ожидание действия, оставив постановку после него (например, прыжок).
-        /// События до time отбрасываются.</summary>
+        /// <summary>Shorten the wait for an action while preserving the sequence that follows it (e.g. a jump).
+        /// Discard events before time.</summary>
         public void AdvanceTo(float time)
         {
             if (!Active || time <= Elapsed) return;
@@ -144,7 +144,7 @@ namespace Kvartal.Story
             Sample();
         }
 
-        // ---------- ввод ----------
+        // ---------- input ----------
 
         public void Prompt(string text = "", Action callback = null)
         {
@@ -157,7 +157,7 @@ namespace Kvartal.Story
             if (Active) _interact?.Invoke();
         }
 
-        /// <summary>Клавиша. true — событие поглощено. Пробел идёт в удержание пропуска, E в подсказку сцены.</summary>
+        /// <summary>Return true if the key event was consumed. Space handles hold-to-skip and E triggers the scene prompt.</summary>
         public bool HandleKey(StoryKey key, bool pressed, bool echo)
         {
             if (!Active) return false;

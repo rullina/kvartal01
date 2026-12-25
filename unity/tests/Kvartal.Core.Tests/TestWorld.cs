@@ -5,12 +5,12 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Tests
 {
-    /// <summary>Коллайдер-коробка с данными, которые нужны пуле.</summary>
+    /// <summary>Box collider with the data a bullet needs.</summary>
     sealed class Box : IBulletCollider, IBulletTarget
     {
         public string Name;
         public Vec3 Center, Size;
-        public int Layer = 1;                 // номер слоя Godot (1..32), как collision_layer = 1 << (n-1)
+        public int Layer = 1;                 // Godot layer number (1..32), as in collision_layer = 1 << (n-1)
         public bool IsPlayer;
         public bool HasTarget;
         public bool Handled;
@@ -26,8 +26,8 @@ namespace Kvartal.Core.Tests
     }
 
     /// <summary>
-    /// Тот же мир, что строит tests/ballistics_vectors.gd: пол, стены, цели, триггеры. Луч отрезок/ящик по плитам.
-    /// Слой 21 (капсулы движения) пуле не виден, игрок скрыт от своих пуль.
+    /// Recreate the floor, walls, targets and triggers from tests/ballistics_vectors.gd. Use the slab method for segment-box intersections.
+    /// Bullets ignore layer 21 (movement capsules) and the player is invisible to their own bullets.
     /// </summary>
     sealed class TestWorld : IBulletWorld
     {
@@ -70,7 +70,7 @@ namespace Kvartal.Core.Tests
             return true;
         }
 
-        /// <summary>Вход луча в ящик по плитам; старт внутри ящика попадания не даёт.</summary>
+        /// <summary>Find where a ray enters a box using the slab method. A ray starting inside does not hit.</summary>
         static bool Slab(Vec3 o, Vec3 d, Box b, out double tEnter, out Vec3 normal)
         {
             tEnter = 0; normal = Vec3.Zero;
@@ -92,7 +92,7 @@ namespace Kvartal.Core.Tests
                 if (tb < t1) t1 = tb;
                 if (t0 > t1) return false;
             }
-            if (axis < 0) return false; // старт внутри
+            if (axis < 0) return false; // starts inside
             tEnter = t0;
             normal = new Vec3(axis == 0 ? sign : 0, axis == 1 ? sign : 0, axis == 2 ? sign : 0);
             return true;

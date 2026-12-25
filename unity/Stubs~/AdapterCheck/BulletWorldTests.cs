@@ -40,7 +40,7 @@ namespace Kvartal.AdapterCheck
                 return 2;
             };
             var world = new UnityBulletWorld();
-            // луч в осях ядра: вперёд −Z, значит в Unity +Z
+            // ray in core coordinates, where forward is −Z and maps to +Z in Unity
             Assert.IsTrue(world.Raycast(new Vec3(0, 1, 0), new Vec3(0, 1, -10), false, out var hit));
             Assert.AreEqual(new Vec3(0, 1, -4), hit.Position);
             Assert.AreEqual(new Vec3(0, 0, 1), hit.Normal);
@@ -113,7 +113,7 @@ namespace Kvartal.AdapterCheck
             system.simulator.Fire(new Vec3(0, 1.6f, 0), new Vec3(0, 0, -100), 3.8, 0.04, 100, "rifle");
             float y0 = system.simulator.Shots[0].Pos.Y;
             StubScene.Invoke(system, "FixedUpdate");
-            Assert.Less(system.simulator.Shots[0].Pos.Y, y0);       // гравитация сработала
+            Assert.Less(system.simulator.Shots[0].Pos.Y, y0);       // gravity took effect
             Assert.Less(system.simulator.Shots[0].Pos.Z, 0f);
         }
 
