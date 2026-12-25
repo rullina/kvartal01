@@ -21,7 +21,9 @@ namespace Kvartal.DemoPistol
         }
 
         // Must run in the temporary generation scene, never the active user scene.
-        public static GameObject Prepare(Scene scene)
+        public static GameObject Prepare(Scene scene) => Prepare(scene, Result);
+
+        public static GameObject Prepare(Scene scene, string resultPath)
         {
             var project = Directory.GetParent(Application.dataPath).FullName;
             var repo = Path.GetFullPath(Path.Combine(project, "..", ".."));
@@ -29,9 +31,10 @@ namespace Kvartal.DemoPistol
             if (!File.Exists(Path.Combine(source, "fp_pistol.glb")) || !File.Exists(Path.Combine(source, "pm.glb")))
                 throw new FileNotFoundException("D1: обе исходные GLB должны быть в " + source);
             Directory.CreateDirectory(Local);
+            Directory.CreateDirectory(Path.GetDirectoryName(resultPath));
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
             // Move only the known old generated prefab; preserve its GUID for existing local scenes.
-            if (AssetDatabase.LoadAssetAtPath<GameObject>(Legacy) != null)
+            if (resultPath == Result && AssetDatabase.LoadAssetAtPath<GameObject>(Legacy) != null)
             {
                 string migration = AssetDatabase.MoveAsset(Legacy, Result);
                 if (!string.IsNullOrEmpty(migration))
@@ -118,10 +121,10 @@ namespace Kvartal.DemoPistol
                 foreach (var collider in stage.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(collider);
                 foreach (var animator in stage.GetComponentsInChildren<Animator>(true)) animator.enabled = false;
                 foreach (var legacy in stage.GetComponentsInChildren<Animation>(true)) legacy.enabled = false;
-                var prefab = PrefabUtility.SaveAsPrefabAsset(stage, Result);
+                var prefab = PrefabUtility.SaveAsPrefabAsset(stage, resultPath);
                 if (prefab == null)
                     throw new InvalidOperationException("D1: не удалось записать локальный префаб.");
-                Debug.Log($"D1: glTFast imported both models, suppressed {hidden} original renderers, staged {Result}.");
+                Debug.Log($"D1: glTFast imported both models, suppressed {hidden} original renderers, staged {resultPath}.");
                 return prefab;
             }
             finally
