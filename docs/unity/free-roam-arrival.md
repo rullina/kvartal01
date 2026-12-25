@@ -1,19 +1,21 @@
-# Свободный въезд и высадка на «Ниве» · U-81
+# U-81 · Free-roam arrival and exit from the Niva
 
-В [rullina/kvartal01 №50](https://github.com/rullina/kvartal01/pull/50) перенесено свободное вступление из [free_roam.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/free_roam.gd) и [niva.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/niva.gd). Постановочный пролог с флагом `--rollcall` остаётся в [№27](https://github.com/rullina/kvartal01/pull/27). Отдельный пилот с геометрией школы и проверкой физического прохода находится в [№9](https://github.com/rullina/kvartal01/pull/9).
+[rullina/kvartal01 #50](https://github.com/rullina/kvartal01/pull/50) ported the free-roam opening from [free_roam.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/free_roam.gd) and [niva.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/niva.gd). [#27](https://github.com/rullina/kvartal01/pull/27) covers the scripted `--rollcall` prologue. The separate pilot in [#9](https://github.com/rullina/kvartal01/pull/9) covers school geometry and physical traversal.
 
-## Подключение к общей сцене
+## Integration in the shared scene
 
-Исходники находятся в [Story/FreeRoam](../../unity/Kvartal01/Assets/Kvartal/Story/FreeRoam). Модель использует метры, оси и радианы Godot. Адаптер зеркалит Z и меняет знаки углов X и Y. Поле зрения по вертикали. У сцены должен быть один владелец часов маршрута.
+See [Story/FreeRoam](../../unity/Kvartal01/Assets/Kvartal/Story/FreeRoam). The model uses meters, Godot axes and radians. The adapter mirrors Z and reverses the signs of X and Y angles. FOV is vertical. Only one component may advance the route clock.
 
-1. Добавить `ArrivalView`, назначить две разные камеры, корень машины (нос по +Z Unity), узлы кузова, багажника и колёс с нулевым локальным поворотом в исходной позе. Развороты мешей сделать на дочерних узлах. Перед началом вызвать `view.Bind(route, input, host)` один раз. В `Route.Restoring` передать состояние `Chapter.Restoring`. Связать `Route.Reached` с `Chapter.Checkpoint`.
-2. В новой игре после загрузки вызвать `view.Begin()`. Для технического старта есть `ArrivalStart.SkipDrive` и `ArrivalStart.DriveNiva`. Реализация `IArrivalHost.BeginDrive` отключает управление игрока и HUD, выставляет дневной свет k=0,11, запускает мотор, если запрошен. Подсказка при `Flow.ShowHint` берёт имя клавиши из `Settings.KeyName(K.Space)`.
-3. До обработки игрового ввода обновить в `RouteInput` флаги паузы, загрузки и смены сцены. Передать события E, Enter и пробела через `view.Flow.Key(settings.Code(physicalKey), pressed, echo)`. При результате true поглотить событие, включая раннее повторное нажатие. Первое нажатие паркует. С 0,9 с стоянки можно нажать заново. Без нажатий машина едет 6,4 с, показ длится 1,65 с.
-4. Обновлять в том же объекте `RouteInput` данные игрока и датчика комнаты в координатах Godot. `Driving` обозначает нахождение за рулём после высадки. Один раз за кадр вызвать `view.Flow.Tick(Time.deltaTime)`. Он уже вызывает `Route.Tick`. При передаче игры другому режиму прекратить вызовы. Для нового старта создать новый экземпляр сцены.
-5. Хост передаёт `Motor` и `SetLights` в компоненты машины. На `ParkAndInstallSeat` установить шасси, при запущенном моторе воспроизвести остановку и звук багажника. После этого адаптер оставляет положение машины шасси. В `SpawnOnFoot` синхронно сбросить скорость, установить ноги и взгляд игрока по полученным координатам Unity, включить управление, HUD и стартовый инвентарь АК-74М и ПМ. В U-11 вызвать `BlockHeldJump` с состоянием кнопки прыжка. После возврата из хоста U-10 снимает точку yard. Для DriveNiva затем приходит `RequestSeat`. На первом непустом имени комнаты пешком приходит `BuildingHint`.
-6. При повторе и продолжении из `IChapterWorld.Restore` вызвать `view.Restore(point.Id)` вместо Begin. Хост отвечает за восстановление шасси, игрока, комнаты, HUD, инвентаря и состояния управления из слота. Для stairs маршрут уже считает вход состоявшимся. Новых сигналов высадки, перестановки игрока у машины и записи yard нет.
+1. Add `ArrivalView`. Assign two distinct cameras, the car root (nose toward Unity +Z) and body, trunk and wheel pivots with zero local rotation at rest. Apply mesh rotations to child nodes. Call `view.Bind(route, input, host)` once before starting. Pass `Chapter.Restoring` to `Route.Restoring` and connect `Route.Reached` to `Chapter.Checkpoint`.
+2. For a new game, call `view.Begin()` after loading. Use `ArrivalStart.SkipDrive` or `ArrivalStart.DriveNiva` for technical starts. `IArrivalHost.BeginDrive` must disable player controls and the HUD, set daylight to k=0.11 and start the engine if requested. When `Flow.ShowHint` is true, get the key label from `Settings.KeyName(K.Space)`.
+3. Before processing gameplay input, update the pause, loading and scene change flags in `RouteInput`. Pass E, Enter and Space events to `view.Flow.Key(settings.Code(physicalKey), pressed, echo)`. Consume the event if the result is true, even on an early second press. The first press parks the car. A fresh press can advance the sequence from 0.9 s after parking. Without input, the drive takes 6.4 s and the reveal lasts 1.65 s.
+4. Update the same `RouteInput` instance with player and room sensor data in Godot coordinates. After the player gets out, `Driving` indicates whether they are back behind the wheel. Call `view.Flow.Tick(Time.deltaTime)` once per frame. It already calls `Route.Tick`. Stop calling it when another mode takes over. Create a fresh scene instance for each new start.
+5. The host forwards `Motor` and `SetLights` to the car components. On `ParkAndInstallSeat`, install the chassis. If the engine was running, play the shutdown and trunk sounds. The chassis now controls car position. In `SpawnOnFoot`, synchronously reset velocity, set the player’s feet and view from the supplied Unity coordinates, enable controls and HUD, and issue the starting AK-74M and PM. In U-11, pass the jump button state to `BlockHeldJump`. After the host returns, U-10 captures the `yard` checkpoint. In DriveNiva mode, `RequestSeat` follows. The first nonempty room name while on foot triggers `BuildingHint`.
+6. For retry or continue, call `view.Restore(point.Id)` from `IChapterWorld.Restore` and skip Begin. The host restores the chassis, player, room, HUD, inventory and control state from the slot. For `stairs`, the route already counts the building as entered. Do not repeat exit signals, reposition the player beside the car or write `yard` again.
 
-## Проверки из корня
+## Checks from the repository root
+
+The original sequence requires .NET SDK 8, Godot 4.6.2, Python 3 and timeout. Use the Godot archive for the historical scripts. For the last command, set UNITY_MANAGED to Editor/Data/Managed for version 6000.3.30f1. The second argument is optional. To compile EditMode tests, supply nunit.framework.dll from com.unity.ext.nunit 2.0.5.
 
 ```sh
 T=unity/Kvartal01/Tests~/FreeRoam
@@ -27,14 +29,12 @@ sh tools/regression.sh
 bash "$T/compile.sh" "$UNITY_MANAGED" "$NUNIT_DLL"
 ```
 
-Нужны .NET SDK 8, Godot 4.6.2, Python 3 и timeout. Для последней команды задать UNITY_MANAGED до Editor/Data/Managed версии 6000.3.30f1. Второй аргумент необязателен, для компиляции EditMode использовать nunit.framework.dll из com.unity.ext.nunit 2.0.5.
+- 389 C# checks passed, covering thresholds at 30, 60 and 120 Hz, rebinding, early input, pause, events and U-10 saves. Checks for both routes to the stairs used room data and coordinates. Physical traversal belongs to pilot #9.
+- A repeat Godot export was byte-identical. Synchronous calls to the real script in a loaded scene with a separate temporary slot yielded 14 frames for the full drive and 7 for the skipped drive. Physics did not advance between samples. Position, angles, lights, view direction and FOV used a tolerance of 0.00001. R07 also passed in the normal Godot loop.
+- Roslyn C# 9 with .NET Standard 2.1, Unity APIs and Unity NUnit compiled State, the model, the adapter and the tests. Two EditMode tests still needed an Editor run.
 
-- 389 проверок C# прошли, включая пороги на 30, 60 и 120 Гц, переназначение клавиш, ранний ввод, паузу, события и запись слотов через U-10. Два пути к лестнице проверены на данных комнаты и координатах. Физический проход принадлежит отдельному пилоту №9.
-- Повторная выгрузка из Godot совпала побайтно. 14 кадров полной поездки и 7 с пропуском получены синхронными вызовами настоящего скрипта в загруженной сцене с отдельным временным слотом. Между выборками нет шага физики. Сравнение координат, углов, света, взгляда и FOV с допуском 0,00001. Отдельно R07 в обычном цикле Godot прошёл.
-- Roslyn C# 9 с .NET Standard 2.1, API Unity и Unity NUnit скомпилировал State, модель, адаптер и тесты. Два теста EditMode предстоит запустить в редакторе.
+On base 05f2f8a, import, 13 quick checks and 48 full Godot checks passed. Exit logs sometimes reported ObjectDB, resources still in use and PagedAllocator. ballistics_vectors produced a Jolt warning. With failures=0, weapons_vectors logged Lambda capture (61) and material is null (28). Rerunning on clean base 05f2f8a produced the same counts.
 
-На базе 05f2f8a прошли импорт, 13 быстрых и 48 полных проверок Godot. При выходе встречались сообщения ObjectDB, занятые ресурсы и PagedAllocator. В ballistics_vectors было предупреждение Jolt. В weapons_vectors при failures=0 присутствовали сообщения Lambda capture (61) и material is null (28). Повтор этого теста на чистой базе 05f2f8a дал те же количества.
+## Windows acceptance
 
-## Приёмка на Windows
-
-В общей сцене ещё нужно подключить хост, ввод и узлы. В Unity Test Runner запустить EditMode → Kvartal.Story.FreeRoam.Tests. В Win64 проверить обе камеры и отсутствие второго активного AudioListener, остановку и звуки, свет, поворот крышки и колёс, ранний и разрешённый пропуск, отсутствие прыжка при удержании пробела, паузу, оба пути, повтор и продолжение из yard и stairs. Отдельно оценить изображение, звук в наушниках и FPS на видеокарте. Проверки в облаке не включали запуск Unity.
+Connect the host, input and nodes in the shared scene. In Unity Test Runner, run EditMode → Kvartal.Story.FreeRoam.Tests. On Win64, check both cameras and ensure only one AudioListener is active. Verify stopping and sounds, lighting, lid and wheel rotation, early and allowed skips, no jump while holding Space, pause, both routes, and retry and continue from both yard and stairs. Separately assess visuals, headphone audio and GPU FPS. Cloud checks did not run Unity.
