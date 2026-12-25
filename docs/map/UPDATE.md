@@ -216,7 +216,8 @@ Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources.
 
 - [atlas.json](atlas.json): goal, asks, playable demos, phases, systems, rules, risks, map handoff.
 - [atlas-template.html](atlas-template.html): page layout and journal summary.
-- [media](media): game frames embedded into the page.
+- [media](media): game frames and phase pictures embedded into the page. [Credits](../../credits/atlas-live.md).
+- Mind map fields in `atlas.json`: phase `picture`; task `short` (map label), `you` (owner action), `fork` (question and options).
 - [build.py](build.py): validates and generates the Atlas, [roadmap](../ROADMAP.md) and Design catalog.
 - [verify_design.cjs](verify_design.cjs): desktop browser checks.
 - [live_snapshot.py](live_snapshot.py): journal, PR and CI snapshot.

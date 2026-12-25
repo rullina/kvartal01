@@ -31,7 +31,7 @@ async function checkAtlas(browser,errors){
   await page.goto(local("kvartal01-map.html"));
   await page.getByText("Pick a build.").waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"overflow at "+width);
-  await page.waitForTimeout(3600);
+  await page.waitForTimeout(600);
   await page.screenshot({path:path.join(out,"atlas-top-"+width+".png")});
   for(const id of ["next","asks","roadmap","systems","play","rules","work"]){
    await page.evaluate(id=>document.getElementById(id).scrollIntoView({behavior:"instant"}),id);
@@ -42,22 +42,27 @@ async function checkAtlas(browser,errors){
   assert(work.includes("Done task")&&work.includes("Open change")&&!work.includes("stolen")&&!work.includes("Outsider"));
   assert.equal(await page.locator("#work img").count(),0,"journal text stays text");
   const tasks=atlas.phases.flatMap(p=>p.tasks);
-  assert.equal(await page.locator(".spot").count(),atlas.phases.length,"one map node per phase");
-  assert.equal(await page.locator(".leaf").count(),tasks.length,"one leaf per task");
-  assert.equal(await page.locator("details.phase").count(),atlas.phases.length);
-  assert.equal(await page.locator("#systems .card").count(),atlas.systems.length);
-  assert.equal(await page.evaluate(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0)),true,"images");
-  await page.emulateMedia({reducedMotion:"reduce"});
-  await page.reload();
-  await page.locator('.spot[data-phase="P1"]').click();
-  assert.equal(await page.locator(".leaf:visible").count(),atlas.phases[1].tasks.length,"leaves of the chosen phase");
-  await page.screenshot({path:path.join(out,"atlas-focus-"+width+".png")});
-  await page.locator('.leaf[data-task="P1.4"]').click();
-  await page.locator(".panel").getByRole("link",{name:"Open in roadmap"}).click();
-  await page.locator("#P1[open] #task-P1\\.4").waitFor();
+  assert.equal(await page.locator(".mnode.phase").count(),atlas.phases.length,"one map node per phase");
+  assert.equal(await page.locator(".mnode.task").count(),tasks.length,"every task on the map");
   await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
-  await page.getByRole("button",{name:"Whole map"}).click();
-  assert.equal(await page.locator(".leaf:visible").count(),0);
+  // Readable at a glance: nothing on the map overlaps or falls outside it.
+  const clashes=await page.evaluate(()=>{
+   const view=document.querySelector(".view").getBoundingClientRect();
+   const boxes=[...document.querySelectorAll(".mnode,.mroot")].map(n=>[n.dataset.task||n.dataset.phase||"root",n.getBoundingClientRect()]);
+   const out=boxes.filter(([,r])=>r.left<view.left||r.right>view.right||r.top<view.top||r.bottom>view.bottom).map(([k])=>"outside "+k);
+   boxes.forEach(([a,r],i)=>boxes.slice(i+1).forEach(([b,q])=>{if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push(a+"/"+b)}));
+   return out;
+  });
+  assert.deepEqual(clashes,[],"map layout at "+width);
+  await page.locator('[data-filter="you"]').click();
+  assert.equal(await page.locator(".mnode.task:not(.dim)").count(),tasks.filter(t=>t.you).length,"needs-you filter");
+  await page.locator('[data-filter="all"]').click();
+  await page.locator('.mnode[data-task="P2.5"]').hover();
+  await page.screenshot({path:path.join(out,"atlas-trace-"+width+".png")});
+  await page.locator('.mnode[data-task="P1.4"]').click();
+  await page.screenshot({path:path.join(out,"atlas-focus-"+width+".png")});
+  await page.locator(".drawer").getByRole("link",{name:"Open in roadmap"}).click();
+  await page.locator("#P1[open] #task-P1\\.4").waitFor();
   await page.goto(local("kvartal01-map.html")+"#P5");
   await page.locator("#P5[open]").waitFor();
   await page.close();

@@ -19,43 +19,43 @@
   ],
   "phases": [
     {
-      "id": "P0", "name": "Clean base", "status": "active", "picture": "school",
+      "id": "P0", "name": "Clean base", "status": "active", "picture": "base",
       "goal": "One plan, no half-finished work, the big choices made.",
       "exit": "Atlas and roadmap are on main, open pull requests are merged or closed, and the enemy physics test is agreed.",
       "tasks": [
         {"id": "P0.1", "name": "New Atlas and roadmap", "done": "This page and ROADMAP.md come from one data file.", "model": "Sol High", "state": "active"},
-        {"id": "P0.2", "name": "Finish the open pull requests", "done": "Hit freeze fix (#382), blood effect (#373, licence confirmed) and translation PRs are merged or closed.", "model": "Sol Medium", "state": "active"},
-        {"id": "P0.3", "name": "Fix the combat room camera and eye height", "done": "Driving keeps the camera behind the Niva; eye height is 1.59 m. In progress in the combat demo work.", "model": "Sol Medium", "state": "active"},
-        {"id": "P0.4", "name": "Keep the licensed model kit safe", "done": "The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them.", "model": "Sol Medium", "state": "next"}
+        {"id": "P0.2", "name": "Finish the open pull requests", "you": "Confirm you bought Volumetric Blood Fluids.", "short": "Finish open pull requests", "done": "Hit freeze fix (#382), blood effect (#373, licence confirmed) and translation PRs are merged or closed.", "model": "Sol Medium", "state": "active"},
+        {"id": "P0.3", "name": "Fix the combat room camera and eye height", "short": "Arena camera and eye height", "done": "Driving keeps the camera behind the Niva; eye height is 1.59 m. In progress in the combat demo work.", "model": "Sol Medium", "state": "active"},
+        {"id": "P0.4", "name": "Keep the licensed model kit safe", "short": "Keep the model kit safe", "done": "The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them.", "model": "Sol Medium", "state": "next"}
       ]
     },
     {
-      "id": "P1", "name": "One game", "status": "next", "picture": "courtyard",
+      "id": "P1", "name": "One game", "status": "next", "picture": "yard",
       "goal": "Walk, run, drive and shoot in one build, from one download.",
       "exit": "On your PC from one ZIP: walk, run, crouch, jump, climb steps; enter and leave the Niva; the camera follows; fire and reload three weapons; restart; no crash; a frame-time log is saved.",
       "tasks": [
-        {"id": "P1.1", "name": "Game assembly and one build", "done": "CI builds Kvartal01.exe from a new Game module with the courtyard content; it starts in the game with no flags.", "model": "Sol High", "needs": []},
-        {"id": "P1.2", "name": "Move test labs out of the game build", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Sol High", "needs": ["P1.1"]},
-        {"id": "P1.3", "name": "Split the Niva pilot into walking, driving and camera parts", "done": "No behaviour change; current tests and route check pass.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P1.1", "name": "Game assembly and one build", "short": "One game build", "done": "CI builds Kvartal01.exe from a new Game module with the courtyard content; it starts in the game with no flags.", "model": "Sol High", "needs": []},
+        {"id": "P1.2", "name": "Move test labs out of the game build", "short": "Move test labs out", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P1.3", "name": "Split the Niva pilot into walking, driving and camera parts", "short": "Split walk, drive, camera", "done": "No behaviour change; current tests and route check pass.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P1.4", "name": "Real player controller", "done": "The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each.", "model": "Sol High", "needs": ["P1.3"]},
         {"id": "P1.5", "name": "One scale standard", "done": "Player, people, doors and cars are true size; a CI check reports every character height within 3 cm.", "model": "Sol Medium", "needs": ["P1.1"]},
         {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"]},
         {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"]},
-        {"id": "P1.8", "name": "Physics settings and frame-time log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Sol Medium", "needs": ["P1.1"]},
+        {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Sol Medium", "needs": ["P1.1"]},
         {"id": "P1.9", "name": "Pause, restart, settings", "done": "Restart restores the start state; mouse, volume and field of view are saved.", "model": "Sol Medium", "needs": ["P1.1"]}
       ]
     },
     {
-      "id": "P2", "name": "Enemies that fight", "status": "later", "picture": "combat",
+      "id": "P2", "name": "Enemies that fight", "status": "later", "picture": "fight",
       "goal": "Enemies see, hear, decide, move, shoot back, keep balance and fall believably. All adults.",
       "exit": "A fight against four enemies who move, use cover, shoot back, stagger, fall, get up and react to walls and stairs, at 60 FPS on your PC.",
       "tasks": [
-        {"id": "P2.1", "name": "Physics test: PhysX bodies or ARSA", "done": "One build shows stairs, a wall and a car hit with both options; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. Open Delirium++ is left out of the game: its GPL licence does not allow this use with Unity.", "model": "Astra High", "needs": []},
+        {"id": "P2.1", "name": "Physics test: PhysX bodies or ARSA", "you": "Try both and pick by feel.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA"]}, "short": "Physics test", "done": "One build shows stairs, a wall and a car hit with both options; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. Open Delirium++ is left out of the game: its GPL licence does not allow this use with Unity.", "model": "Astra High", "needs": []},
         {"id": "P2.2", "name": "Walking on the map", "done": "Enemies path around cars and walls and pick another route when blocked.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P2.3", "name": "Senses and decisions", "done": "Patrol, hear, see, search, take cover, flank, retreat. A test log shows each change; an enemy never knows where you are without seeing or hearing you.", "model": "Astra High", "needs": ["P2.2"]},
-        {"id": "P2.4", "name": "Shooting, player health, restart", "done": "Hits show their direction, walls block shots, death restarts.", "model": "Sol High", "needs": ["P2.3"]},
-        {"id": "P2.5", "name": "Balance and reactions in the game", "done": "A light hit does not stop the fight; a heavy hit drops the enemy, who gets up on the floor, outside walls.", "model": "Astra High", "needs": ["P2.1", "P2.3"]},
-        {"id": "P2.6", "name": "Squad of four and fleeing civilians", "done": "Four enemies hold different cover; civilians move away from shots.", "model": "Astra High", "needs": ["P2.4"]}
+        {"id": "P2.4", "name": "Shooting, player health, restart", "short": "Shooting and player health", "done": "Hits show their direction, walls block shots, death restarts.", "model": "Sol High", "needs": ["P2.3"]},
+        {"id": "P2.5", "name": "Balance and reactions in the game", "short": "Balance and reactions", "done": "A light hit does not stop the fight; a heavy hit drops the enemy, who gets up on the floor, outside walls.", "model": "Astra High", "needs": ["P2.1", "P2.3"]},
+        {"id": "P2.6", "name": "Squad of four and fleeing civilians", "short": "Squad and civilians", "done": "Four enemies hold different cover; civilians move away from shots.", "model": "Astra High", "needs": ["P2.4"]}
       ]
     },
     {
@@ -63,32 +63,32 @@
       "goal": "Believable weight and suspension, and damage that changes how the car drives.",
       "exit": "Drive a test loop with bumps, hard braking and turns; a crash visibly and mechanically changes the car; restart repairs it.",
       "tasks": [
-        {"id": "P3.1", "name": "Choose the vehicle physics", "done": "Tuning our own model is compared with a bought package (for example NWH Vehicle Physics 2 or Edy's); you decide.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P3.1", "name": "Choose the vehicle physics", "you": "Decide after the comparison.", "fork": {"question": "Which way?", "options": ["Tune ours", "Buy one"]}, "short": "Vehicle physics", "done": "Tuning our own model is compared with a bought package (for example NWH Vehicle Physics 2 or Edy's); you decide.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P3.2", "name": "Handling", "done": "Progressive brake and steering, suspension, surfaces and rollover pass scripted slalom, brake and bump runs, then your drive.", "model": "Astra High", "needs": ["P3.1", "P1.6"]},
         {"id": "P3.3", "name": "Mechanical damage", "done": "A front-corner hit makes the car pull; tyres, engine and lights can fail; restart repairs.", "model": "Sol High", "needs": ["P3.2"]},
-        {"id": "P3.4", "name": "Cars against people and bullets", "done": "Run-overs, cars as cover, bullet damage.", "model": "Sol High", "needs": ["P2.5", "P3.2"]},
+        {"id": "P3.4", "name": "Cars against people and bullets", "short": "Cars vs people and bullets", "done": "Run-overs, cars as cover, bullet damage.", "model": "Sol High", "needs": ["P2.5", "P3.2"]},
         {"id": "P3.5", "name": "Second car", "done": "A UAZ or police car drives with its own settings.", "model": "Sol Medium", "needs": ["P3.2"]}
       ]
     },
     {
-      "id": "P4", "name": "The district", "status": "later", "picture": "district",
+      "id": "P4", "name": "The district", "status": "later", "picture": "map",
       "goal": "An open district you can cross without loading screens.",
       "exit": "Drive from one end of the district to the other at 60 FPS, by day and in the evening.",
       "tasks": [
         {"id": "P4.1", "name": "Stand-in district", "done": "The existing district builder (132 blocks of data) runs in the game until your map arrives.", "model": "Sol High", "needs": ["P1.1"]},
-        {"id": "P4.2", "name": "Streaming and distance detail", "done": "The world loads in cells with simpler far models and hidden-object culling.", "model": "Astra High", "needs": ["P4.1"]},
-        {"id": "P4.3", "name": "Your map", "done": "Your files are imported with collision and you can walk and drive on them.", "model": "Sol High", "needs": ["P4.2"]},
+        {"id": "P4.2", "name": "Streaming and distance detail", "short": "Streaming and far detail", "done": "The world loads in cells with simpler far models and hidden-object culling.", "model": "Astra High", "needs": ["P4.1"]},
+        {"id": "P4.3", "name": "Your map", "you": "Send your map files.", "done": "Your files are imported with collision and you can walk and drive on them.", "model": "Sol High", "needs": ["P4.2"]},
         {"id": "P4.4", "name": "Day, evening and weather", "done": "Lighting changes across the whole district.", "model": "Sol High", "needs": ["P4.1"]},
-        {"id": "P4.5", "name": "People and parked cars across the district", "done": "Enemies and civilians appear near the player within a frame-time budget.", "model": "Sol High", "needs": ["P2.6", "P4.2"]}
+        {"id": "P4.5", "name": "People and parked cars across the district", "short": "People and parked cars", "done": "Enemies and civilians appear near the player within a frame-time budget.", "model": "Sol High", "needs": ["P2.6", "P4.2"]}
       ]
     },
     {
-      "id": "P5", "name": "Destruction and fire", "status": "later", "picture": "destruction",
+      "id": "P5", "name": "Destruction and fire", "status": "later", "picture": "break",
       "goal": "Windows, props and some walls break; fire spreads.",
       "exit": "Break windows and a wall and watch fire spread in the district without dropping below 60 FPS.",
       "tasks": [
         {"id": "P5.1", "name": "Glass and props everywhere", "done": "Any marked window breaks; marked props move.", "model": "Sol High", "needs": ["P4.1"]},
-        {"id": "P5.2", "name": "Breakable walls", "done": "Marked walls break in stages with a debris limit. A RayFire licence is confirmed before it is used.", "model": "Sol High", "needs": ["P5.1"]},
+        {"id": "P5.2", "name": "Breakable walls", "you": "Confirm a RayFire licence before it is used.", "done": "Marked walls break in stages with a debris limit. A RayFire licence is confirmed before it is used.", "model": "Sol High", "needs": ["P5.1"]},
         {"id": "P5.3", "name": "Fire and smoke", "done": "The existing fire logic runs in the game with visible flames and smoke.", "model": "Sol High", "needs": ["P5.1"]}
       ]
     },
@@ -99,7 +99,7 @@
       "tasks": [
         {"id": "P6.1", "name": "Objectives and saves", "done": "The written state code saves checkpoints and shows objectives.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P6.2", "name": "Cutscene tool", "done": "Camera moves, animation and subtitles play from a timeline and can be skipped.", "model": "Sol High", "needs": ["P1.1"]},
-        {"id": "P6.3", "name": "First mission", "done": "Your approved story, with your Yarik recordings and subtitles. SCENARIO.md is only a draft.", "model": "Astra High", "needs": ["P2.6", "P4.1", "P6.1", "P6.2"]}
+        {"id": "P6.3", "name": "First mission", "you": "Approve the story and record Yarik.", "done": "Your approved story, with your Yarik recordings and subtitles. SCENARIO.md is only a draft.", "model": "Astra High", "needs": ["P2.6", "P4.1", "P6.1", "P6.2"]}
       ]
     }
   ],

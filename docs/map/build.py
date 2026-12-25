@@ -20,9 +20,13 @@ from build_ideas import catalogue, markdown, validate as validate_design  # noqa
 PHASE_STATES = {'done', 'active', 'next', 'later'}
 SYSTEM_STATES = {'game': 'Playable', 'demo': 'Partly playable', 'code': 'Code only', 'missing': 'Missing'}
 
-MEDIA = {name: f'{file}.jpg' for name, file in (
-    ('courtyard', 'courtyard'), ('school', 'school-wall'), ('combat', 'combat-room'), ('niva', 'niva'),
-    ('district', 'district'), ('destruction', 'destruction'), ('story', 'story'))}
+# Phase pictures, the map centre and game frames, embedded so the page stays one file.
+MEDIA = {
+    'root': 'art-district.webp', 'base': 'art-base.svg', 'yard': 'art-yard.webp', 'fight': 'art-fight.webp',
+    'niva': 'art-niva.webp', 'map': 'art-map.svg', 'break': 'art-break.svg', 'story': 'art-story.svg',
+    'courtyard': 'courtyard.jpg', 'school': 'school-wall.jpg', 'combat': 'combat-room.jpg',
+}
+MIME = {'.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml'}
 
 
 def require(condition, message):
@@ -43,6 +47,8 @@ def validate(data, root=ROOT):
             require(task['id'] not in tasks, f'{task["id"]}: duplicate')
             require(task.get('state', 'later') in PHASE_STATES, f'{task["id"]}: unknown state')
             require(all(task.get(k) for k in ('name', 'done', 'model')), f'{task["id"]}: name, done and model')
+            fork = task.get('fork')
+            require(not fork or (fork.get('question') and len(fork.get('options', [])) > 1), f'{task["id"]}: fork needs a question and two options')
             tasks[task['id']] = task
 
     def walk(key, path):
@@ -65,8 +71,7 @@ def validate(data, root=ROOT):
 def page(data):
     template = (HERE / 'atlas-template.html').read_text(encoding='utf8')
     require(template.count('{{DATA}}') == 1, 'template needs one {{DATA}}')
-    # Game frames are embedded so the page stays one file.
-    media = {name: 'data:image/jpeg;base64,' + base64.b64encode((HERE / 'media' / file).read_bytes()).decode()
+    media = {name: f'data:{MIME[Path(file).suffix]};base64,' + base64.b64encode((HERE / 'media' / file).read_bytes()).decode()
              for name, file in MEDIA.items()}
     payload = json.dumps({**data, 'media': media}, ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
     return template.replace('{{DATA}}', payload)
