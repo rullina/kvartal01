@@ -41,7 +41,9 @@ namespace Kvartal.DemoRange
 
             yield return Frame("01-front", 2.1f, 1.1f, 25f);
             ToggleLead();
-            yield return new WaitForSecondsRealtime(4f);
+            // Software rendering runs game time far behind real time: wait for the state, not for seconds.
+            float patience = Time.realtimeSinceStartup + 60f;
+            while (leader.State == LeaderState.Run && Time.realtimeSinceStartup < patience) yield return null;
             bool called = leader.State == LeaderState.Wait;
             yield return Frame("02-waiting", 2.4f, 1.3f, 40f);
 
@@ -104,13 +106,19 @@ namespace Kvartal.DemoRange
             yield return Frame("08-followed-inside", 1.7f, 1.2f, 20f);
             ToggleFollow();
 
-            // Cover from a spot with a clear view of the officer.
+            // The courtyard officer joins only after the first drive (D2Encounter.AfterExit): bring him in here.
+            officer.gameObject.SetActive(true);
+            officer.ResetActor();
             bird.transform.position = yard.TransformPoint(new Vector3(2.2f, 0f, -1f));
             player = feet;
             officer.HearShot(UnityAxes.ToCore(officer.transform.position - officer.transform.forward), "player");
             ToggleCover();
-            float fire = Time.realtimeSinceStartup + 25f;
-            while (Shots == 0 && Time.realtimeSinceStartup < fire) yield return null;
+            float fire = Time.realtimeSinceStartup + 90f;
+            while (Shots == 0 && Time.realtimeSinceStartup < fire)
+            {
+                StandInSight();
+                yield return null;
+            }
             yield return Frame("09-cover", 2.2f, 1.3f, 110f);
             yield return new WaitForSecondsRealtime(3f);
 
@@ -121,6 +129,23 @@ namespace Kvartal.DemoRange
             Debug.Log(result);
             File.WriteAllText(Path.Combine(folder, "result.txt"), result + "\n");
             Application.Quit(passed ? 0 : 1);
+        }
+
+        /// <summary>The officer runs to cover: step to a spot that still sees him.</summary>
+        void StandInSight()
+        {
+            int walls = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
+            Vector3 chest = officer.transform.position + Vector3.up * 1.1f;
+            if (!Physics.Linecast(bird.Muzzle, chest, walls, QueryTriggerInteraction.Ignore)) return;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 spot = officer.transform.position + Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward * 4f;
+                if (Physics.Linecast(spot + Vector3.up * .8f, chest, walls, QueryTriggerInteraction.Ignore) ||
+                    Physics.CheckCapsule(spot + Vector3.up * .5f, spot + Vector3.up * .85f, .28f, walls,
+                        QueryTriggerInteraction.Ignore)) continue;
+                bird.transform.position = spot;
+                return;
+            }
         }
 
         /// <summary>Camera at <paramref name="distance"/> from Yarik; angle 0 looks at his face.</summary>
