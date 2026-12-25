@@ -89,9 +89,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public bool TrySkin(Vector3 from, Vector3 direction, float max, out SkinHit hit) =>
             model.TrySkin(from, direction, max, out hit);
 
-        // The plate impulse is refused when another native part sits in front of the plate.
-        public bool PlateReachable(Vector3 from, Vector3 point)
+        // The torso impulse (plate and vest) is refused far from the chest or behind another native part.
+        public bool TorsoReachable(Vector3 from, Vector3 point)
         {
+            if ((point - parts[PlatePart].Position).sqrMagnitude > .36f * .36f) return false;
             var reply = Probe(from, point - (point - from).normalized * .004f);
             if (reply.Status == Status.Miss) return true;
             Require(reply);

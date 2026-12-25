@@ -24,8 +24,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
         const float ShoveStrength = 190f;
         const float OpenShoveStrength = 42f;
         const float ContactRange = 6f;
-        // ARSA: one plate hit pushes hard but never knocks down (falls from about 75); a burst does.
+        // ARSA: one plate hit pushes hard but never knocks down (falls from about 80); a burst does.
         const float PlateStrength = 70f;
+        const float OpenPlateStrength = 62f; // Not yet retuned: Open Delirium++ is unmeasured.
+        // Proposed, not yet approved by the owner: vest and helmet push less than the plate, no wound.
+        const float VestStrength = 50f;
+        const float HelmetStrength = 35f;
         const float ExposedStrength = 44f;
 
         DemoCompareRoom room;
@@ -283,12 +287,17 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             void Strike(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin)
             {
-                bool plate = skin.Zone == HitZone.Plate && actor.PlateReachable(from, skin.Point);
+                // Plate and vest hits shove the whole torso; other hits act on the struck part.
+                bool armored = skin.Zone != HitZone.Open;
+                bool torso = armored && actor.TorsoReachable(from, skin.Point);
+                bool plate = torso && skin.Zone == HitZone.Plate;
                 Reply reply;
-                if (plate)
-                    reply = actor.Strike(++contactSerial, from, to, PlateStrength, actor.PlatePart, skin.Point);
+                if (torso)
+                    reply = actor.Strike(++contactSerial, from, to,
+                        !plate ? VestStrength : UsesArsa ? PlateStrength : OpenPlateStrength, actor.PlatePart, skin.Point);
                 else if (actor.TryAim(from, to, skin.Point, skin.Part, out var aimFrom, out var aimTo, out var part))
-                    reply = actor.Strike(++contactSerial, aimFrom, aimTo, ExposedStrength, part, null);
+                    reply = actor.Strike(++contactSerial, aimFrom, aimTo, armored ? HelmetStrength : ExposedStrength,
+                        part, null);
                 else return;
                 RoomActor.Require(reply);
                 actor.ShowHit(skin.Point, skin.Normal, plate);
