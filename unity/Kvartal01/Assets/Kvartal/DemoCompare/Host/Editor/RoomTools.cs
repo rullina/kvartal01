@@ -74,6 +74,8 @@ namespace Kvartal.DemoCompare.Host.Editor
 
         public static void BuildRoomOnlyWin64()
         {
+            // Batch mode starts on an untitled scene, which forbids the additive scratch scenes below.
+            EditorSceneManager.OpenScene(DemoCompareRoom.ScenePath);
             PrepareFirstPerson();
             const string pluginPath = "Assets/Plugins/x86_64/kv_dc_arsa.dll";
             if (!(AssetImporter.GetAtPath(pluginPath) is PluginImporter importer))
