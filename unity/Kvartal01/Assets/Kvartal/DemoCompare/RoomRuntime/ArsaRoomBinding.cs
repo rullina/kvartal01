@@ -221,6 +221,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 room.UseArena(Arena);
                 if (Arena) camera.transform.SetPositionAndRotation(ArenaEye, ArenaLook);
                 SpawnActors();
+                RoomHitFeedback.Prewarm(camera);
                 firstPerson = new RoomFirstPerson(camera, views);
                 firstPerson.Stab += Stab;
                 input = views.gameObject.AddComponent<InputViewPresenter>();

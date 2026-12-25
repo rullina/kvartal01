@@ -106,7 +106,7 @@ jobs:
           xvfb-run -a wine reg add 'HKCU\Software\Wine\Fonts\Replacements' /v Arial /d 'Liberation Sans' /f || true
           cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
           result=0
-          for engine in arena; do
+          for engine in arsa open arena; do
             flag=""
             if [ "$engine" = open ]; then flag=-kvRoomOpen; fi
             if [ "$engine" = arena ]; then flag=-kvRoomArena; fi

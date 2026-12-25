@@ -19,7 +19,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             new (Transform, Material, float, float)[6];
         readonly System.Random spread = new System.Random(11);
         readonly Material bloodMaterial;
-        Texture2D mistTexture;
+        readonly Texture2D mistTexture;
         int nextDrop, nextPuff;
         readonly AudioSource source;
         readonly Material material;
@@ -28,7 +28,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         const int MaxMarks = 90;
         readonly List<(GameObject node, Material material, Mesh mesh)> marks = new List<(GameObject, Material, Mesh)>();
         readonly Transform root;
-        Texture2D woundTexture;
+        readonly Texture2D woundTexture;
         Vector3 point, surfaceNormal, tangent, bitangent;
         float started = float.NegativeInfinity;
         bool plate;
@@ -46,6 +46,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
             source.spatialBlend = .55f;
             source.minDistance = 1f;
             source.maxDistance = 9f;
+            // Painted now, not at the first hit.
+            woundTexture = WoundArt.Texture();
+            mistTexture = WoundArt.Mist();
             plateClip = MakeClip(true);
             exposedClip = MakeClip(false);
             for (int i = 0; i < strokes.Length; i++)
@@ -78,12 +81,6 @@ namespace Kvartal.DemoCompare.RoomRuntime
         // Round wounds that follow the skin, drops on the floor, and a spray of blood.
         public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through)
         {
-            if (!woundTexture)
-            {
-                long began = HitProfile.Start();
-                woundTexture = WoundArt.Texture();
-                HitProfile.Add("wound art", began);
-            }
             Stick(model, hit, hit.Normal, .085f);
             Spray(hit.Point, hit.Normal, through ? 16 : 28, .5f, 2.2f);
             Puff(hit.Point + hit.Normal * .03f, direction, .26f);
@@ -114,12 +111,6 @@ namespace Kvartal.DemoCompare.RoomRuntime
             var puff = puffs[nextPuff];
             if (!puff.node)
             {
-                if (!mistTexture)
-                {
-                    long began = HitProfile.Start();
-                    mistTexture = WoundArt.Mist();
-                    HitProfile.Add("mist art", began);
-                }
                 var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 quad.name = "Кровавая пыль";
                 var collider = quad.GetComponent<Collider>();
@@ -276,6 +267,20 @@ namespace Kvartal.DemoCompare.RoomRuntime
             return clip;
         }
 
+        // Draws the wound shader once, out of sight in effect, so the first hit does not wait for it.
+        public static void Prewarm(Camera camera)
+        {
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            UnityEngine.Object.Destroy(quad.GetComponent<Collider>());
+            var material = WoundArt.Material(WoundArt.Texture());
+            quad.GetComponent<MeshRenderer>().sharedMaterial = material;
+            var view = camera.transform;
+            quad.transform.SetPositionAndRotation(view.position + view.forward * .5f, view.rotation);
+            quad.transform.localScale = Vector3.one * .0005f;
+            UnityEngine.Object.Destroy(quad, .2f);
+            UnityEngine.Object.Destroy(material, .3f);
+        }
+
         public void Dispose()
         {
             UnityEngine.Object.Destroy(material);
@@ -289,8 +294,6 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (puff.node) UnityEngine.Object.Destroy(puff.node.gameObject);
                 if (puff.material) UnityEngine.Object.Destroy(puff.material);
             }
-            if (mistTexture) UnityEngine.Object.Destroy(mistTexture);
-            if (woundTexture) UnityEngine.Object.Destroy(woundTexture);
         }
     }
 }

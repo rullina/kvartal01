@@ -45,10 +45,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     var chest = s.Chest(target);
                     s.Look(chest + new Vector3(0f, .1f, 1.6f), chest);
                     yield return Ticks(s, 40);
-                    HitProfile.Take();
+                    var idle = HitProfile.Take();
                     int collections = System.GC.CollectionCount(0);
                     s.Fire();
                     yield return Ticks(s, 20);
+                    Debug.Log($"KV-HIT fighter {target} before shot {shot}: {idle}");
                     Debug.Log($"KV-HIT fighter {target} shot {shot}: {HitProfile.Take()}" +
                         $"collections {System.GC.CollectionCount(0) - collections}; {s.LastContact}");
                 }
