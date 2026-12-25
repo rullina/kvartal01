@@ -24,11 +24,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-Car
 
 Чёрный экран возникал при запуске Win64 на `b604866`. Журнал того запуска фиксирует Unity 6000.3.30f1, инициализацию D3D11 и PhysX и штатное завершение до строки запуска сцены RayFireCar. Свежая сборка `b456f2d` с материалами URP и RayFire 2.13 подтвердила загрузку сцены, контакты и сбросы. [История запусков в PR #116](https://github.com/rullina/kvartal01/pull/116)
 
-### Повтор готового эталона
+### Replay the packaged reference
 
-Владелец подтвердил, что в готовой сборке стена разрушалась. Исходная контрольная точка сохранена на `b456f2dd31692b2a695a1b7cb01d1aae9fa448de`. Для повтора без выделенного Windows-раннера нужна копия готовой папки `Build/RayFireCar` с `RayFireCar.exe`, `RayFireCar_Data`, библиотеками и `rayfire-car.txt`. На GitHub опубликованы исходники и скрипты запуска. [Контрольная ветка](https://github.com/rullina/kvartal01/tree/unity/rayfire-car-working-20261218) · [Подтверждение рабочего заезда](https://github.com/rullina/kvartal01/pull/116#issuecomment-7827356978)
+The owner confirmed that the wall broke in the working build. The source checkpoint is `b456f2dd31692b2a695a1b7cb01d1aae9fa448de`. To replay without a dedicated Windows runner, obtain the complete built `Build/RayFireCar` directory with `RayFireCar.exe`, `RayFireCar_Data`, libraries and `rayfire-car.txt`. GitHub hosts the source and launch scripts. See the [reference branch](https://github.com/rullina/kvartal01/tree/unity/rayfire-car-working-20261218) and [working drive confirmation](https://github.com/rullina/kvartal01/pull/116#issuecomment-7827356978).
 
-Сверить SHA по `rayfire-car.txt`. Команда для облачного окружения Debian с Wine 10.0 и Xvfb запускается из копии папки сборки.
+Check the SHA in `rayfire-car.txt`. For a Debian cloud environment with Wine 10.0 and Xvfb, run this command from a copy of the build directory.
 
 ```sh
 check_id=$(python3 -c 'import uuid; print(uuid.uuid4().hex)')
@@ -39,23 +39,23 @@ LIBGL_ALWAYS_SOFTWARE=1 timeout 210s xvfb-run -a -s '-screen 0 1280x720x24' \
   -logFile "check-$check_id/player.log"
 ```
 
-Для приёмки сверить в `check-*/runs.log` SHA и версию RayFire, `run=1 check=light_ok`, четыре строки удара с ненулевым числом тел, три сброса и `run=4 check=passed`. По кадрам начала и удара проверить, что стена видна до касания, а обломки видны после сильного удара. Повтор через Wine ожидает готовую сборку.
+In `check-*/runs.log` verify the SHA, RayFire version, `run=1 check=light_ok`, four impact lines with nonzero body counts, three resets and `run=4 check=passed`. Check start and impact frames for a visible wall before contact and visible debris after hard impacts. Wine replay still requires the packaged build.
 
-### Запуск из исходников на ПК
+### Build from source on a PC
 
-Переключитесь на ветку `unity/rayfire-car-repro` и выполните команду из корня. Она создаёт свежую рабочую копию на `b456f2d`, вызывает штатный импорт и сборку `-CarDemo`, затем запускает автозаезд. Нужны Windows x64 с активной графической сессией, Git, Windows PowerShell, активированная Unity 6000.3.30f1 с Windows Build Support (Mono) и локальный `.unitypackage` RayFire 2 v2.13. В текущем Linux-окружении пакета и Unity Editor нет. Реальный повтор здесь ожидает это окружение на ПК. [Инструкция ветки](https://github.com/rullina/kvartal01/blob/unity/rayfire-car-repro/docs/unity/rayfire-reference-run.md)
+Switch to `unity/rayfire-car-repro` and run the command below from the repository root. It creates a fresh worktree at `b456f2d`, performs the standard `-CarDemo` import and build, then runs the automated drive. Use Windows x64 with an active graphical session, Git, Windows PowerShell, activated Unity 6000.3.30f1 with Windows Build Support (Mono) and a local RayFire 2 v2.13 `.unitypackage`. The original Linux environment lacked the package and editor. A fresh replay requires that PC setup. See the [branch instructions](https://github.com/rullina/kvartal01/blob/unity/rayfire-car-repro/docs/unity/rayfire-reference-run.md).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-RayFireReference.ps1 -RayFire "D:\Packages\RayFire.2.v2.13.14.Sep.2026.unitypackage"
 ```
 
-Для EXE, уже собранного из этого SHA, из корня рабочей копии можно запустить только проверку. Она сверит `rayfire-car.txt` с `HEAD`.
+If you already have the EXE built at that SHA, run only the check from the pinned worktree root. It compares `rayfire-car.txt` with `HEAD`.
 
 ```bat
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-CarPlayer.ps1
 ```
 
-Журнал импорта и сборки находится в `unity/Kvartal01.RayFireSpike/Logs/car-*/rayfire/` внутри рабочей копии. Результат повторного заезда сохраняется в `unity/Kvartal01.RayFireSpike/Build/RayFireCar/check-*` вместе с `player.log` и кадрами. Для визуальной сверки используйте стартовые кадры 2–4 и кадры удара 1–4.
+Import and build logs are under `unity/Kvartal01.RayFireSpike/Logs/car-*/rayfire/` in that worktree. Find the replay results, `player.log` and frames in `unity/Kvartal01.RayFireSpike/Build/RayFireCar/check-*`. Compare start frames 2–4 and impact frames 1–4.
 
 ## Штатная нарезка в Unity
 
