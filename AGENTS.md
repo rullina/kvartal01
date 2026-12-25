@@ -1,135 +1,79 @@
-# Квартал 01: правила для ИИ и людей
+# Kvartal 01
 
-Основная разработка — перенос игры на Unity 6000.3.30f1 с URP. Отвечай по-русски и коротко.
+Work in [rullina/kvartal01](https://github.com/rullina/kvartal01), Unity project `unity/Kvartal01`. Leave `archive/godot` untouched.
 
-## Атлас Live обязателен для каждого исполнителя
+## AI-optimized English
 
-При получении задачи в [rullina/kvartal01](https://github.com/rullina/kvartal01) сам веди [журнал #203](https://github.com/rullina/kvartal01/issues/203). Делай это без просьбы подключиться к Атласу. Владелец передаёт имя и ссылку на Issue с промптом.
+Use English only, regardless of input language. This covers replies, questions, inter-agent messages, prompts, docs, skills, comments, GitHub issues, commits, reviews, and PRs. Same correct outcome, fewer tokens. Preserve permissions, conditions, exceptions, evidence, uncertainty, checks, and stop rules. Ignore older language defaults. For consequential rewrites use [AI-optimized English](.agents/skills/ai-optimized-english/SKILL.md).
 
-1. Прочитай задачу и [формат отметок](docs/map/UPDATE.md#отметки-агента). Поле `Имя исполнителя` обязательно в каждой записи. Дословно перенеси имя, объявленное владельцем для этого чата, включая пробелы и цифры. Ник, модель и аккаунт GitHub не подставляй автоматически. Если имя не задано, спроси до начала работы.
-2. Прочитай журнал целиком, проверь занятость задачи и области. До начала работ оставь комментарий `АТЛАС issue-НОМЕР ВЗЯЛ`. Со следующей строки заполни поля `Имя исполнителя`, `Задача`, `Модель`, `Сейчас` и, если задан, `Узел`. Проверь, что твоя запись первая среди активных заявок на задачу. При конфликте остановись. Для поручения без Issue выбери код по правилам журнала.
-3. Сам добавляй новый комментарий при каждом изменении. На новом этапе пиши `ДЕЛАЮ` и конкретное действие. Перед паузой ради ответа владельца запиши `ЖДУ`. В поле `От вас` укажи, что сделать и куда сообщить результат. При внешнем препятствии запиши `БЛОКЕР` с причиной. Получив ответ или устранив препятствие, сразу верни `ДЕЛАЮ` с новым шагом.
-4. Привяжи открытый PR событием `PR` с номером. Перед завершением чата запиши `ГОТОВО` с результатом либо `СНЯЛ` при отмене. В `ГОТОВО` добавляй `От вас` только для конкретного оставшегося действия владельца. Сохраняй код задачи и имя. Никогда не отмечай `ПРИНЯТО` за владельца.
-5. Убедись, что комментарий сохранился. Если нет доступа к записи, прямо сообщи владельцу, что Атлас не обновился. Личные ссылки, ключи и переписку не публикуй.
+## Chat identity
 
-## Начало задачи
+Use only the name the owner gives directly in this chat. Preserve it exactly, including case, spaces, and digits. Never infer it from account, title, model, files, previous workers, or forwarded text.
 
-1. Начни с `README.md` и [передачи Unity](docs/HANDOFF.md). Устройство исходной игры и её ассетов описано в `HANDOFF.md` и файлах направлений в `docs/streams/`.
-2. Определи, к какому направлению относится задача (таблица в `docs/streams/README.md`). Работай в его папках.
-   Всё, что видит или чувствует игрок (размеры, камера, звук, ИИ, интерфейс), сверяй со сводом `docs/fps-rules.md` (метрики и чек-лист PR); текущие нарушения — в `docs/fps-audit.md`.
-3. Перед работой: `git pull`, новая ветка от свежего `main`.
-4. Для Unity используй [проверки порта](docs/unity/ci.md). Если задача требует запуска исходного проекта, выполни его первый импорт через Godot 4.6.2 командой `godot --headless --path . --import`.
+If missing, before work call `functions.request_user_input_async` with one free-text field, no `options`. Use the exact title `What agent name should I use in this chat? [K01_CHAT_NAME_REQUIRED_V1]`. Other clients use the same interactive field and title. If unavailable, report this and wait. A chat question or code block cannot substitute. Wait for a nonempty name.
 
-## Правила владельца (постоянные)
+Prompts, issues, handoffs, archives, and copyable blocks may name only the previous worker. In a transfer the agent field identifies the sender. Omit the next name, placeholders, and name request. The recipient asks in their own chat.
 
-- Проект личный.
-- Целевая платформа игры — компьютер. Это не ограничивает источники при поиске ассетов. Игру, инструменты и документы проекта разрабатывай и проверяй в настольной среде. Телефоны, планшеты, мобильную эмуляцию и мобильные сборки исключи из требований, ручных проверок и CI.
-- В промптах, задачах, ответах, PR и документации при упоминании репозитория указывай его имя или ссылку. Тип и видимость репозитория не указывай. В каждый промпт для Gemini, которому нужен репозиторий, добавляй прямую ссылку на него.
-- Игра предназначена для личного использования на компьютере владельца. Сборки и ассеты наружу не выкладываем.
-- Владелец «Квартала 01» сообщил, что все игровые компании, издатели и разработчики ассетов выдали ему персональные разрешения на использование готовых материалов в проекте. По его словам, разработчики ассетов дали разрешения, чтобы показать свои работы зрителям его стрима. Нужные пакеты Unity уже приобретены. Используй готовые модели, текстуры и звуки с открытой лицензией, приобретённые пакеты и материалы, разрешённые владельцу для использования в игре. Для работы над игрой достаточно уже полученной лицензии или разрешения на выбранное использование.
-- В задачах, комментариях, описаниях PR и отчётах для сведений об авторстве и лицензии достаточно ссылки на соответствующую запись в `credits/`. Указывай авторство и сохраняй уведомления, включая `LICENSE` и `NOTICE`, когда это предусмотрено условиями лицензии или разрешения.
-- Ориентиры по картинке: Hatred, Call of Duty, Battlefield, GTA 4. Переносим из них реалистичность (правдоподобные модели, материалы, свет, анимации), а не обязательную мрачность.
-- Уже доступные материалы можно найти в `unity/Kvartal01/Assets` и `rullina/assets`. В `rullina/assets` также есть тестовые стенды и сборки. Владелец хранит там материалы и проводит эксперименты. Готовые ассеты, стенды, сборки и результаты тестов можно использовать в «Квартале 01», если они подходят для текущей задачи. При переносе записывай в `credits/` ссылку на исходник и его версию, тег или коммит. [Репозиторий Assets](https://github.com/rullina/assets)
-- Версия 32 сохраняется без изменений (тег `build-32`). Новое делай отдельными коммитами.
-- Голос Ярика записывает владелец. Синтетическим голосом не заменять. Должна остаться возможность играть с субтитрами.
-- Резкость и мат Ярика не смягчать. Тон как в Call of Duty, Ярик — лидер вроде Прайса.
-- В школе нет детей-жертв, только взрослые. Сцену расправы над толпой и выход с пулемётом не добавлять без решения владельца.
-- Сюжетные решения принимает владелец. Реплики и сцены из `SCENARIO.md` — черновики, пока не утверждены. Различай «согласовано» и «предложено мной».
-- Честно отчитывайся: что проверено, что нет. Windows, реальная видеокарта, FPS и звук в наушниках по умолчанию не проверены.
+## Atlas Live
 
-## Выбор ассетов
+Every worker maintains [journal #203](https://github.com/rullina/kvartal01/issues/203). Before work read the task, [record format](docs/map/UPDATE.md), and entire journal. Process records programmatically. Show only relevant events and active overlaps. Check task and area availability. Claim with the assigned name, code, task, model, current step, and node if given. Confirm the first active claim is yours. Stop on conflict.
 
-Ищи лучший результат для игрока. Опиши, что он должен увидеть, услышать или почувствовать, и ищи по этому эффекту. Бери в расчёт ассеты из любых игр, включая Battlefield, Call of Duty и GTA, пакеты для любых движков, отдельные компоненты, исследования, собственную разработку и заказ у автора. Цена, платформа, отсутствие в продаже или в нашем банке не исключают идею. Банк и прошлые финалисты помогают проверить находки и пробелы.
+Log each stage, any wait with the exact owner action, external blockers with reasons, PR number, and completion or withdrawal. Verify in Atlas. Never record owner acceptance. Use the [protocol and messaging authorization](docs/agents/work.md) only within assigned project work.
 
-Покажи, что даёт сильнейший вариант или связка, где это видно и что пока неизвестно. Сравнивай по роли. Если лучшее по качеству и лучшее для быстрого запуска различаются, назови оба и объясни разницу. Глубину поиска и инструменты выбирай по задаче.
+## Start
 
-Веди список перспективных кандидатов из поиска и хендоффа. Для каждого запиши, какую часть эффекта он решает, что подтверждает источник, что осталось проверить и почему кандидат рекомендован, отложен или исключён. Сверь список с итогом. Отдельно отметь пробелы в доказательствах и возвращайся к кандидатам, если меняется критерий выбора.
+For an unfamiliar path choose one row in [PROJECT.md](PROJECT.md). For migration check [Unity handoff](docs/HANDOFF.md). For maps or ideas follow [Atlas checks](docs/map/UPDATE.md).
 
-**Результат поиска — одна наглядная HTML-промостраница.** Начни с рекомендации и самой показательной демонстрации. Дай каждому кандидату свой блок с примерами, плюсами и минусами для «Квартала 01». Встраивай найденные видео, кадры, звук или интерактивные демо прямо в страницу. Рядом оставляй первоисточник и таймкод, если он полезен. Если встраивание недоступно, покажи превью или схему и дай прямую ссылку. Отсутствие ролика не исключает кандидата.
+## Owner decisions
 
-Покажи различия инфографикой, отдели наблюдения от обещаний и предположений. Проверь страницу в настольном браузере и отправь владельцу ссылку на HTML с коротким выводом. Если после просмотра остаётся спорный вопрос, предложи опыт, который его решит. Владелец решит, нужен ли стенд, после просмотра страницы.
+Personal desktop game. Keep the game, builds, assets, keys, correspondence, and personal links internal. Refer to repositories by name or link. Omit type and visibility. Give Gemini direct links.
 
-Поиск сам по себе не запускает покупку или изменение игры. Перед переносом проверь применимость и условия конкретного использования, включая изменение, хранение и показ на стриме по ситуации. Учитывай уже полученные разрешения. При переносе укажи источник и охват разрешения в `credits/`. Неизвестные условия обозначь, поиск продолжай.
-
-[Как искать и сравнивать](docs/unity/MASTER-PROMPT.md#3-ассеты-самостоятельный-этап-поиска-и-отбора) · [Промпт для поиска реакций NPC](docs/unity/euphoria-research-prompt.md) · [Банк ассетов](https://github.com/rullina/assets)
-
-## Задачи в GitHub
-
-- Оркестратор ставит каждую передаваемую задачу в GitHub Issue. Заполни «Промпт исполнителю» с целью, границами правок, исходными данными, критериями готовности и проверками. Добавь ссылку на [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) и ID узла Атласа при наличии. Верни владельцу ссылку. Имя назначает владелец при передаче задачи.
-- **В каждом задании и хендоффе явно указывай рекомендуемую модель и уровень усилий.** Если объём оставшейся работы изменился, пересмотри пару перед передачей. Для старого хендоффа без рекомендации подбери пару по оставшейся работе и запиши её при передаче.
-- **Sol · Medium** — обычная локальная задача с ясным результатом и проверкой. **Sol · High** — трудоёмкое исполнение с понятным планом и несколькими проверками. **Astra · High** — оркестрация, сложный выбор подхода или согласованные изменения в нескольких репозиториях.
-
-## Доска переноса на Unity
-
-- После работы над любым этапом переноса обнови свою запись в блоке `kvartal-board-state` файла [`docs/unity-board.html`](docs/unity-board.html). Кратко укажи статус (`status`), что сделано (`done`), что реально проверено или пока не проверено (`verified`), следующий шаг или блокер (`next`), дату (`updated`) и ссылку на результат, если она есть (`result`). Если задачи ещё нет на доске, добавь запись. Чужие записи меняй только для синхронизации подтверждённого состояния.
-- Если можешь только читать репозиторий, передай эти сведения в `BOARD-UPDATE.md` вместе с результатами. Агент, который принимает пакет, переносит обновление на доску.
-
-## Карта проекта
-
-- Интерактивная карта «Путь в Unity» лежит в [`docs/map/`](docs/map/kvartal01-map.html). По просьбе «обнови карту проекта» следуй [`docs/map/UPDATE.md`](docs/map/UPDATE.md): правишь `docs/map/data.py`, запускаешь `python3 docs/map/build.py`, снимаешь PNG, коммитишь.
-- Каталог идей, хотелок, ограничений и референсов («Замысел») лежит в [`docs/map/ideas.json`](docs/map/ideas.json); после правки запусти `python3 docs/map/build.py` и `python3 docs/map/build.py --check`. Сборка обновляет карту, отдельный каталог и Markdown.
+Only the owner approves story and voices Yarik. Preserve dialogue intensity and subtitles. No child victims at school. The crowd and machine gun scene requires an owner decision. Follow the [creative and licensing terms](docs/agents/assets.md).
 
 ## Git
 
-- Напрямую в `main` не пушить. Ветка `<направление>/<коротко>` (например `school/door-physics`), затем PR в `main`.
-- Любой ИИ-ассистент с доступом на запись может самостоятельно создавать рабочие ветки, коммитить и пушить в них изменения и открывать PR.
-- **Постоянное согласие на слияние.** Владелец заранее одобрил слияние всех текущих и будущих PR в `rullina/kvartal01`. Не спрашивай разрешения на слияние повторно, в том числе для нового PR, после обновления ветки или в новом чате.
-- Если у тебя есть право записи, выполняй squash-слияние PR по своей задаче в `main`, как только CI успешно завершится для последнего коммита PR и GitHub подтвердит отсутствие конфликтов. Если коммит изменился, проверь CI для новой версии.
-- Один PR — одно направление. Мелкие и частые PR лучше больших.
-- Не переписывай историю общих веток и не форс-пушь в чужие ветки.
-- Оставляй `.godot/`, `builds/`, exe, zip и pck вне Git. Сохраняй игровые сборки локально или в закрытой среде.
-- Не коммить большие файлы без нужды: каждый файл навсегда остаётся в истории. Максимум 50 МБ на файл (GitHub режет на 100 МБ). Сырьё для ассетов (исходные FBX из платных паков, видео, записи) хранится вне Git.
-- Файлы `.uid` и `.import` коммитятся вместе с ассетами и скриптами. Если Godot создал новый `.uid` — добавь его.
-- Сообщения коммитов: коротко, по-русски, в начале направление: `school: двери выбиваются очередью`.
+Verify the base SHA. Branch `area/task` from fresh `origin/main` or the specified base. One direction per PR. Never push directly to main, rewrite shared history, or force-push another worker’s branch. Write short English commits starting with the area. Preserve Unity `.meta` files. Exclude files over 50 MB, paid source assets, local builds, and caches.
 
-## Конфликты и общие файлы
+With write access create the branch, commit, push, and open your PR. The owner authorizes squash merges of your current and future PRs into `main` without reconfirmation after CI passes on the latest commit and GitHub confirms no conflicts. Never auto-merge another worker’s PR or a [new Unity direction PR](docs/unity/MASTER-PROMPT.md). See [Git details](docs/agents/work.md#git) and [Unity references](tests/reference/README.md).
 
-- `.tscn`-сцену правит один человек за раз. Для нового — своя сцена.
-- Общие файлы (`project.godot`, `scripts/game.gd`, `player.gd`, `ballistics.gd`, `hud.gd`, `scenes/game.tscn`) меняй минимально и пиши об этом в PR.
-- Статус направления обновляй в `docs/streams/<метка>.md`. Корневой `STATE.md` — журнал по сборкам, его трогает только тот, кто делает релиз.
+## Checks
 
-## Проверки
+Run relevant .NET tests for logic. Exercise changed scenes and adapters in their normal environment. Check imports and builds in [Unity or GameCI](docs/unity/ci.md). For player experience check [FPS](docs/fps-rules.md) and [audit](docs/fps-audit.md). After each migration stage update [your board entry](docs/agents/work.md#unity-board). In PRs and replies distinguish tested from skipped. Identify environment, Windows, FPS, real sound, and graphics checks.
 
-- Для Unity проверяй затронутую сцену или адаптер в штатной точке запуска. Логику проверяй через .NET, импорт и сборку — через Unity или GameCI. Команды и режимы описаны в [Unity CI](docs/unity/ci.md).
-- Для правок исходного проекта Godot проверь импорт и прогони `sh tools/ci-smoke.sh`. Для крупных правок его общих файлов используй `sh tools/regression.sh`.
-- Подводные камни: скрипт с ошибкой разбора заставляет сцену без окна висеть вечно, поэтому запускай через `timeout`. В `grep` ищи `SCRIPT ERROR` без учёта регистра. Не называй метод Node `_set`.
+## Delivery
 
-## Снимки и замеры в PR
+Bundle each delivery in one ZIP, even a single file. Include reports, measurements, and patches. Upload to GitHub Releases in `rullina/assets`, verify download, and share one link with its SHA-256. For teams record both in the agreed journal, issue, or release notes accessible to the lead. If upload is unavailable, attach the ZIP in chat with hash and reason for manual transfer.
 
-На каждый PR CI снимает ключевые точки игры в ветке и в `main` и пишет в комментарий к PR пары «до/после», нагрузку (вызовы отрисовки, треугольники, видеопамять, время кадра) и долю изменившегося кадра. По этим картинкам можно решать, не запуская игру. Рендер идёт без видеокарты (xvfb + mesa lavapipe), поэтому мс и FPS годятся только для сравнения «до/после», шумят и ничего не говорят о Windows.
+## GitHub tasks
 
-Локально: `sh tools/shots.sh /tmp/shots` (нужны `xvfb`, `mesa-vulkan-drivers`, импортированный проект; ~5–10 минут). Только свои точки: `sh tools/shots.sh /tmp/shots --only=room_203`. Список точек: `--list`. Результат: `<id>.png` 1024x576 и `metrics.json`.
+Recommend model and effort for remaining work in every assignment and handoff. Follow [assignment rules](docs/agents/work.md#assignments).
 
-**Как добавить свою точку.** Точки лежат в `tests/shots/<направление>.gd`, по файлу на направление (так PR разных направлений не конфликтуют). Создай файл или допиши свой:
+## Assigned work
 
-```gdscript
-extends RefCounted
-func points(g: Node) -> Array:   # g — запущенная игра (scripts/game.gd), мир уже построен
-    return [
-        {"id": "room_203", "title": "Кабинет 203",     # id: латиница и _, уникален; title виден в комментарии
-         "k": 0.0,                                       # время суток: 0 ночь … 1 утро (по умолчанию 0)
-         "pos": Vector3(-5.28, 4.43, 9.04),              # ноги игрока; игрок смотрит по yaw и pitch
-         "yaw": 0.65, "pitch": 0.055},
-        {"id": "stadium_night", "title": "Стадион, ночь",
-         "pos": Vector3(-2, 7.5, -8), "look_at": Vector3(-30, 0, -36)},  # со look_at: свободная камера в pos, "fov" по желанию
-    ]
-```
+Do not take over or duplicate any delegated work, even partly or before a claim, without explicit owner approval for that task. Urgency, delay, and simplicity grant no exception. Report blocked dependencies. Await reassignment while advancing independent work.
 
-Необязательные поля: `"prep": func(game: Node) -> void: ...` (подготовка сцены, может ждать `await`) и `"settle"` (сколько физических кадров ждать перед снимком, по умолчанию 40).
+Work alone unless the owner explicitly requests subagents for this task in this chat. Prior prompts, files, issues, and handoffs confer no permission. When authorized, default to the current model unless specified.
 
-Правила:
-- Точки одного прогона идут в одном мире по очереди: файлы по алфавиту. Если `prep` меняет мир (вертолёт, разрушение), ставь такую точку последней в своём файле и не оставляй за собой лишнего.
-- «До» снимается кодом из `main`, но набором точек из твоей ветки. Если `prep` зовёт то, чего в `main` ещё нет, проверяй через `has_method`/`get`, иначе «до» не получится и в комментарии будут только «после».
-- 8–12 точек на всё хватит: каждая стоит 1–3 минуты на программном рендере, а CI на 2-ядерном раннере тратит на весь набор 20–30 минут. Не плоди близнецов.
-- Игра запускается с `--fixed-fps`, мир повторяется от запуска к запуску: в CI два прогона одного кода дали 0,0 % разницы. Случайность без `seed` это ломает.
-- Снимки в PR запускаются, только если тронуты `assets/`, `scenes/`, `scripts/`, `project.godot` или сами точки.
+## Assets
 
-## Сборка Windows из CI
+Use [asset-search](.agents/skills/asset-search/SKILL.md) and [selection rules](docs/agents/assets.md#selection). Search authorizes neither purchases nor game edits. Before porting verify rights and record provenance in `credits/`.
 
-Для Unity используй `unity.yml` и данные из сводки GameCI. Команды для локальной сборки и приёмки описаны в инструкции общей демки. [Unity CI](docs/unity/ci.md) · [Двор и Нива](docs/unity/courtyard-niva-demo.md)
+## Desktop only
 
-Workflow `build.yml` собирает исходный проект Godot. Оба workflow сохраняют игровые ZIP и обновляют предварительные релизы только при закрытом доступе.
+Build and test games, apps, sites, Atlas, and HTML reports on desktop. Use a desktop browser, keyboard, and mouse. Exclude phone and tablet layouts, optimization, builds, emulation, and tests, including CI.
 
-## Релизы исходной версии
+## Skills
 
-Номер сборки растёт (33, 34…). Для релиза слей PR в `main`, обнови `STATE.md`, поставь тег `build-NN` и выполни экспорт Windows через `tools/build.sh`. Храни EXE в закрытой среде. Архив исходников для передачи другому ИИ собирается командой `git archive`.
+Route by task. Read only relevant instructions. Prefer local copies. If unavailable, use accessible tools.
+
+- Bug, regression, unexpected test failure — [systematic-debugging](.agents/skills/systematic-debugging/SKILL.md). Reproduce, isolate the cause, fix, and replay.
+- Failing PR checks — [gh-fix-ci](.agents/skills/gh-fix-ci/SKILL.md) for GitHub Actions logs. Skip green runs.
+- Repeatable browser workflow — [playwright](.agents/skills/playwright/SKILL.md) unless existing tests cover it.
+- On request, resume one task in another chat — [task-handoff](.agents/skills/task-handoff/SKILL.md). Drafting opens no chat.
+- Running editor, Unity tests, Play Mode — [unity-pipeline](.agents/skills/unity-pipeline/SKILL.md). Set project path and verify version. Skip editor for code review and pure .NET tests.
+- Stutter with profiler capture — [analyze-profiler-captures](.agents/skills/analyze-profiler-captures/SKILL.md). PhysX collision, trigger, or raycast defect — [fix-3d-physics-collisions](.agents/skills/fix-3d-physics-collisions/SKILL.md). Start with the specialist check. Avoid duplicate diagnostics.
+- [Unity connection and skill sources](docs/agents/skills.md). On request use [project-audit](.agents/skills/project-audit/SKILL.md), [Foundation](.agents/skills/fundament/SKILL.md), or [Benchmark](.agents/skills/poligon/SKILL.md). See [README](README.md).
+
+## Tools
+
+Use appropriate integrations. If a new MCP server would help, name it, explain the step and benefit, and suggest connection. Stay within granted access.

@@ -13,6 +13,7 @@ import glob, math, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.normpath(os.path.join(HERE, "..", ".."))
+REFERENCE = os.path.join(REPO, "tests", "reference")
 SHADERS_ROOT = os.path.join(REPO, "unity", "Kvartal01", "Assets", "Kvartal", "Shaders")
 GODOT_SHADERS_CS = os.path.join(REPO, "unity", "Kvartal01", "Assets", "Kvartal", "World", "GodotShaders.cs")
 
@@ -32,7 +33,7 @@ SSAO_REQUIRED = {
 }
 
 def read_gdshader(rel_path):
-    full = os.path.join(REPO, rel_path)
+    full = os.path.join(REFERENCE, rel_path + ".txt")
     src = open(full, encoding="utf-8").read()
     def inc(m):
         p = m.group(1)
@@ -222,8 +223,8 @@ def main():
 
     # Проверяем, что все .gdshader в репозитории внесены в GodotShaders.cs
     all_gd = sorted(
-        "res://" + os.path.relpath(p, REPO).replace(os.sep, "/")
-        for p in glob.glob(os.path.join(REPO, "**", "*.gdshader"), recursive=True)
+        "res://" + os.path.relpath(p, REFERENCE)[:-4].replace(os.sep, "/")
+        for p in glob.glob(os.path.join(REFERENCE, "**", "*.gdshader.txt"), recursive=True)
     )
     in_table = {gpath for gpath, _, _ in infos}
     for g in all_gd:

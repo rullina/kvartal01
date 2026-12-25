@@ -1,4 +1,5 @@
 import json
+import math
 import os
 from pathlib import Path
 import sys
@@ -152,6 +153,149 @@ class SandboxTraceTests(unittest.TestCase):
                                 ((0, 2), 270, "d"), ((2, 0), 0, "d")):
             with self.subTest(point=point, yaw=yaw):
                 self.assertEqual(SandboxRoute.walking_key(point, player, {"yaw": yaw}), (key, 2))
+
+
+class BoxRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.origin = (-11.55, -6.1)
+        self.player = (-11.152, -4.519)
+        self.box = self.origin
+        self.pushes = 0
+        self.range_run = RUN
+        self.frame = 67
+        self.log = start()
+        self.keys = []
+        self.commands = 0
+        self.on_key_down = lambda: None
+        desktop = SimpleNamespace(focused=lambda: True, key=self.key)
+        process = SimpleNamespace(poll=lambda: None, returncode=None)
+        self.route = SandboxRoute(SimpleNamespace(source_sha=SHA), desktop, process, None, {}, RUN)
+        self.route.pass_number = 1
+        self.route.read_log = self.read_log
+        self.route.note = lambda *_, **__: None
+
+    def key(self, name, down):
+        self.keys.append((name, down))
+        if down:
+            self.commands += 1
+            self.on_key_down()
+
+    def read_log(self):
+        self.frame += 1
+        x, z = self.player
+        box_x, box_z = self.box
+        self.log += f"{route_state(frame=self.frame).rstrip()} px={x} pz={z}\n"
+        self.log += (f"KV-RANGE STATE run={self.range_run} scene={SCENE} frame={self.frame} gen=0 yaw=90 "
+                     f"boxx={box_x} boxz={box_z} boxpushes={self.pushes}\n")
+        self.route.raw = self.log
+        return True
+
+    def oscillate(self):
+        self.player = (-11.096, -5.565 if self.commands % 2 else -4.399)
+
+    def move_box(self):
+        self.box = (-11.632, -6.742)
+        self.pushes = 2
+
+    def assert_keys_released(self):
+        self.assertEqual(len(self.keys), 2 * self.commands)
+        for down, up in zip(self.keys[::2], self.keys[1::2]):
+            self.assertEqual((down, up), ((down[0], True), (down[0], False)))
+
+    def assert_waypoint_failure(self):
+        with self.assertRaisesRegex(CheckError, r"Could not walk to waypoint"):
+            self.route.push_box(self.origin)
+        self.assertEqual(self.commands, 24)
+        self.assert_keys_released()
+
+    def test_box_moved_during_approach(self):
+        def take_step():
+            self.oscillate()
+            self.move_box()
+
+        self.on_key_down = take_step
+        try:
+            displacement = self.route.push_box(self.origin)
+        except CheckError as error:
+            self.fail(f"After {self.commands} movement commands: {error}")
+        self.assertAlmostEqual(displacement, math.dist(self.origin, self.box))
+        self.assertEqual(self.keys, [("d", True), ("d", False)])
+
+    def test_box_moved_while_player_made_no_progress(self):
+        self.on_key_down = self.move_box
+        self.assertAlmostEqual(self.route.push_box(self.origin), math.dist(self.origin, self.box))
+        self.assertEqual(self.commands, 1)
+        self.assert_keys_released()
+
+    def test_box_already_moved_before_approach(self):
+        self.move_box()
+        self.assertAlmostEqual(self.route.push_box(self.origin), math.dist(self.origin, self.box))
+        self.assertEqual(self.keys, [])
+
+    def test_unreachable_waypoint_without_box_movement_still_fails(self):
+        self.on_key_down = self.oscillate
+        self.assert_waypoint_failure()
+
+    def test_box_displacement_without_a_recorded_push_still_fails(self):
+        def take_step():
+            self.oscillate()
+            self.box = (-11.632, -6.742)
+
+        self.on_key_down = take_step
+        self.assert_waypoint_failure()
+
+    def test_box_push_at_exact_displacement_threshold_still_fails(self):
+        self.origin = self.box = (0.0, -6.1)
+        self.player = (.398, -4.519)
+
+        def take_step():
+            self.player = (.454, -5.565 if self.commands % 2 else -4.399)
+            self.box = (.08, -6.1)
+            self.pushes = 2
+
+        self.on_key_down = take_step
+        self.assert_waypoint_failure()
+
+    def test_box_push_from_an_old_launch_still_fails(self):
+        def take_step():
+            self.move_box()
+            self.range_run = "run-old"
+
+        self.on_key_down = take_step
+        with self.assertRaisesRegex(CheckError, "Stale KV-RANGE STATE from a different launch"):
+            self.route.push_box(self.origin)
+        self.assertEqual(self.commands, 1)
+        self.assert_keys_released()
+
+    def test_box_push_from_an_old_pass_cannot_complete_the_current_pass(self):
+        self.route.pass_number = 2
+        self.move_box()
+        with self.assertRaisesRegex(CheckError, "Box telemetry is from a different pass"):
+            self.route.push_box(self.origin)
+        self.assertEqual(self.keys, [])
+
+    def test_focus_error_during_approach_is_reported(self):
+        def take_step():
+            self.move_box()
+            self.route.desktop.focused = lambda: False
+
+        self.on_key_down = take_step
+        with self.assertRaisesRegex(CheckError, "Player lost desktop focus"):
+            self.route.push_box(self.origin)
+        self.assertEqual(self.commands, 1)
+        self.assert_keys_released()
+
+    def test_box_moved_after_reaching_waypoint(self):
+        def take_step():
+            if self.commands == 1:
+                self.player = (-11.55, -5.0)
+            else:
+                self.move_box()
+
+        self.on_key_down = take_step
+        self.assertAlmostEqual(self.route.push_box(self.origin), math.dist(self.origin, self.box))
+        self.assertEqual(self.commands, 2)
+        self.assert_keys_released()
 
 
 def synthetic_m4():

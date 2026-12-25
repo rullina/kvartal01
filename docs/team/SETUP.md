@@ -1,38 +1,37 @@
-# Подключение нового аккаунта
+# Add a contributor account
 
-## 1. Доступ к репозиторию (делает владелец)
+## 1. Repository access belongs to the owner
 
-1. GitHub → репозиторий `rullina/kvartal01` → Settings → Collaborators → Add people → логин нового аккаунта. Права Write.
-2. Если аккаунт — ИИ-сессия (Claude Code, Codex и т.п.), ей нужно дать доступ к этому репозиторию так же, как людям: через приложение/коннектор GitHub с правом записи в `rullina/kvartal01`.
-3. В `.github/CODEOWNERS` раскомментировать строку направления и вписать логин.
-4. Назначить человеку направление: создать задачу (Issues → New → «Задача») с меткой направления.
+1. Open `rullina/kvartal01` on GitHub. Under Settings → Collaborators → Add people, select the new login and grant Write.
+2. For an AI session such as Claude Code or Codex, grant write access to `rullina/kvartal01` through its GitHub app or connector.
+3. For a standing reviewer, add the current path and login to `.github/CODEOWNERS`.
+4. Assign a workstream by creating an issue under Issues → New → Task with the workstream label.
 
-## 2. Первый запуск у себя
+## 2. Set up Unity on the PC
 
 ```sh
 git clone https://github.com/rullina/kvartal01.git
 cd kvartal01
-# Godot 4.6.2: https://github.com/godotengine/godot/releases/tag/4.6.2-stable
-godot --headless --path . --import      # 7+ минут в первый раз
-godot --path .                           # запуск игры, F5 в редакторе
 ```
 
-Флаги запуска: `--arrival` (пролог), `--arrival --noload` (быстрее), `--quality=0..3`, `--noauto`, `--nomouse`. F2 переносит на крышу, R повторяет вступление, F11 меняет качество.
+The main project is `unity/Kvartal01`. Use Unity 6000.3.30f1. Follow the [first-run guide](../unity/first-run.md) to check the environment or the [courtyard and Niva guide](../unity/courtyard-niva-demo.md#сборка-и-проверка) to build and play through the route.
 
-## 3. Как давать задачу ИИ-ассистенту
+## 3. Give an AI assistant a task
 
-Вставь в чат с ассистентом:
+Paste this prompt into the assistant's chat.
 
-> Репозиторий rullina/kvartal01. Прочитай AGENTS.md и docs/streams/<направление>.md. Задача: <что должно получиться в игре>. Работай в ветке `<направление>/<название>`, прогони тесты направления, открой PR в main.
+> In rullina/kvartal01, read `AGENTS.md`. Use `PROJECT.md` to locate code or tests. If resuming the migration, check `docs/HANDOFF.md`. Then register the task in journal #203 under the name I give you. Task — <desired result in the game>. Work on `<workstream>/<task>`, run the workstream tests and open a PR into `main`.
 
-Ассистент сам прочитает правила, не полезет в чужие папки и оставит PR.
+Original prompt for reference
 
-## 4. Метки
+> Репозиторий rullina/kvartal01. Прочитай `AGENTS.md`. Если нужен путь к коду или тесту, найди его в `PROJECT.md`. При продолжении переноса сверь `docs/HANDOFF.md`. Затем в журнале #203 отметь задачу под именем, которое я дам. Задача: <что должно получиться в игре>. Работай в ветке `<направление>/<название>`, прогони тесты направления, открой PR в main.
 
-В репозитории заведены метки по направлениям: `people`, `anim`, `bodies`, `vehicles`, `school`, `light`, `map`, `yarik`, `story`, `sound`, `weapons`, `core`. Ставь метку на каждый PR и задачу.
+## 4. Label every issue and PR
 
-## 5. Чего не делаем
+Use the relevant workstream label from `people`, `anim`, `bodies`, `vehicles`, `school`, `light`, `map`, `yarik`, `story`, `sound`, `weapons` or `core`.
 
-- Не делаем репозиторий публичным (ассеты из сторонних паков, личный проект).
-- Не пушим в `main` напрямую.
-- Не кладём в Git exe, zip, кэш `.godot/`.
+## 5. Repository boundaries
+
+- Store builds and third-party package assets in an owner-approved location accessible to recipients.
+- Never push directly to `main`.
+- Keep executables, ZIP archives and engine caches out of Git.

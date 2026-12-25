@@ -67,7 +67,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var scenes = new List<string> { scene };
             string[] args = Environment.GetCommandLineArgs();
             if (courtyard && Array.IndexOf(args, "-kvReactionBuild") >= 0) scenes.Add(ReactionPath);
-            if (courtyard && Array.IndexOf(args, "-kvOfficerBuild") >= 0) scenes.Add(OfficerLabPath);
+            if (courtyard) scenes.Add(OfficerLabPath);
             if (courtyard) scenes.Add("Assets/Kvartal/StandingDuel/StandingDuel.unity");
             var options = new BuildPlayerOptions
             {

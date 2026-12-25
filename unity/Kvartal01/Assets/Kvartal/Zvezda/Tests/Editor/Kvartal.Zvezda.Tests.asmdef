@@ -1,0 +1,6 @@
+{
+ "name": "Kvartal.Zvezda.Tests",
+ "references": ["Kvartal.Zvezda", "Kvartal.DemoReactions"],
+ "includePlatforms": ["Editor"],
+ "optionalUnityReferences": ["TestAssemblies"]
+}

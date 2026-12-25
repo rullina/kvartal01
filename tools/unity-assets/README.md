@@ -20,10 +20,10 @@ python3 tools/unity-assets/report.py            # out/report.md, report.json
 python3 tools/unity-assets/channels.py          # out/textures/{urp,hdrp}/, manifest.json
 python3 tools/unity-assets/glb_report.py        # out/glb.md, glb.json
 python3 tools/unity-assets/rocketbox.py         # out/rocketbox.json, rocketbox.md
-godot --headless --path . -s res://tools/unity-assets/godot/export_clips.gd -- --out=/tmp/clips
+python3 tools/unity-assets/test_pipeline.py
 ```
 
-Для клипов нужен импортированный проект (`godot --headless --import`, первый раз 7+ минут).
+Для повторной выгрузки клипов открой [экспортёр в архиве](https://github.com/rullina/kvartal01/tree/archive/godot/tools/unity-assets). Нужен импортированный проект (`godot --headless --import`, первый раз 7+ минут).
 
 ## Как это встроится в Unity-проект (после U-00)
 

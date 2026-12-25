@@ -1,139 +1,139 @@
-# Unity: физика (этап 2) и ткань (этап 3). Исследование и план
+# Unity physics (phase 2) and cloth (phase 3) research and plan
 
-**Статус:** предложено (черновик), решения за владельцем. Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Дата: 17.12.2026. Цель: Unity 6000.3 (6.3 LTS, вышла 4.12.2025, поддержка 2 года, [анонс](https://unity.com/blog/unity-6-3-lts-is-now-available)). Unity 7 Preview обещана как «прямое продолжение Unity 6 без ломающих изменений» ([Unite Seoul 2026](https://unity.com/blog/unite-seoul-keynote-2026-recap)): остаёмся на 6.3 LTS и не гонимся за новыми версиями.
+**Draft for owner decision, 17.12.2026.** [rullina/kvartal01](https://github.com/rullina/kvartal01) targets Unity 6000.3 (6.3 LTS, released 4.12.2025 with two years of support per the [announcement](https://unity.com/blog/unity-6-3-lts-is-now-available)). [Unite Seoul 2026](https://unity.com/blog/unite-seoul-keynote-2026-recap) described Unity 7 Preview as a direct continuation of Unity 6 without breaking changes («прямое продолжение Unity 6 без ломающих изменений»). Stay on 6.3 LTS.
 
-Пометки: **[источник]** прочитано на странице по ссылке; **[память]** моё знание, по ссылке не подтверждено, проверять в спайке. Цены и версии с Asset Store взяты из кэша страниц (октябрь 2026), перед покупкой сверить.
+**[Source]** means I read the linked page. **[Recall]** means I relied on memory. Verify these claims during the prototype. Recheck Asset Store prices and versions before purchase. They came from pages cached in October 2026.
 
-## 1. Ткань (этап 3)
+## 1. Cloth (phase 3)
 
-### Кандидаты
+### Candidates
 
-| Решение | Что это | Плюсы | Минусы / риски |
+| Option | Implementation | Advantages | Limitations and risks |
 |---|---|---|---|
-| Встроенный [Cloth](https://docs.unity.com/en-us/engine/current/manual/physics-section/physics-overview/class-cloth) | CPU-ткань PhysX, только `SkinnedMeshRenderer` | Бесплатно, ничего ставить не надо | Коллизия только со сферами и капсулами (не с произвольной геометрией мира), односторонняя (ткань не толкает тела), самоколлизия по вершинам и дорогая [источник]. На движущихся персонажах глючит ([отзывы форума](https://discussions.unity.com/t/feedback-request-deprecation-of-unity-cloth/1526223)) |
-| [Obi Cloth](https://assetstore.unity.com/packages/tools/physics/obi-cloth-81333/reviews) (Virtual Method; есть и [Obi Physics Suite](https://assetstore.unity.com/packages/tools/physics/obi-physics-suite-313315), v7.2 от 25.08.2026) | PBD-решатель на Burst/Jobs, обычная, рвущаяся и «skinned» ткань | Все стандартные коллайдеры, двусторонний обмен с телами, самоколлизия, прокси низкого разрешения для высокополигонального меша, культинг по камере, свои фильтры столкновений [источник](https://assets-1.gitbook.io/assets/obi-cloth). Built-in/URP/HDRP | Cloth $47 (Suite $179). Слои Unity не работают, нужны собственные фильтры Obi. Одежду моделируют снаружи. Сложный, поддержка у одного разработчика, список совместимости указывает 6000.0.82, на 6.3 проверить |
-| [Magica Cloth 2](https://assetstore.unity.com/packages/tools/physics/magica-cloth-2-242307) (Magica Soft, v2.18.4 от 08.10.2026) | Гибрид на DOTS (Burst, Jobs): BoneCloth по трансформам и MeshCloth по вершинам, MeshCloth работает и на skinned-мешах | $35, исходники, не зависит от пайплайна и шейдера, все платформы кроме WebGL [источник](https://kindnick-git.duckdns.org/kindnick/Streamingle_URP/media/branch/main/Assets/External/MagicaCloth2/Readme.txt). Сделана под одежду, волосы, юбки персонажей | Нужны Burst/Collections/Mathematics. Цифр производительности в источниках нет. Коллизия в основном со своими примитивами (сфера, капсула, плоскость) [память] |
-| Своя PBD/XPBD на Burst или compute | Решатель с нуля | Полный контроль; автор Magica показал [GPU-XPBD с самоколлизией](https://80.lv/articles/impressive-cloth-simulations-with-collisions-on-gpu-in-unity), «в десятки раз быстрее Burst+Jobs» (замеров нет) | Недели работы, коллизии, отладка. Не берём, пока готовые решения не упрутся в потолок |
-| Костные цепочки (spring bones) без ткани | Вторичное движение на Burst | Почти бесплатно для десятков NPC | Не ткань, только полы, шнурки, хвосты |
+| Built-in [Cloth](https://docs.unity.com/en-us/engine/current/manual/physics-section/physics-overview/class-cloth) | CPU PhysX cloth, `SkinnedMeshRenderer` only | Free, no installation | Sphere and capsule collisions only. Cloth cannot push bodies. Vertex-based self-collision is expensive [Source]. [Forum reports](https://discussions.unity.com/t/feedback-request-deprecation-of-unity-cloth/1526223) describe glitches on moving characters. |
+| [Obi Cloth](https://assetstore.unity.com/packages/tools/physics/obi-cloth-81333/reviews) (Virtual Method, also offers [Obi Physics Suite](https://assetstore.unity.com/packages/tools/physics/obi-physics-suite-313315), v7.2 dated 25.08.2026) | Burst/Jobs PBD solver for regular, tearable and skinned cloth | All standard colliders, two-way rigid body interaction, self-collision, low-resolution proxies for high-poly meshes, camera culling and custom collision filters [Source](https://assets-1.gitbook.io/assets/obi-cloth). Built-in/URP/HDRP. | Cloth $47, Suite $179. Requires Obi filters because Unity layers do not work. Model clothes externally. Complex, supported by one developer. Compatibility lists 6000.0.82. Test on 6.3. |
+| [Magica Cloth 2](https://assetstore.unity.com/packages/tools/physics/magica-cloth-2-242307) (Magica Soft, v2.18.4 dated 08.10.2026) | DOTS hybrid (Burst, Jobs). BoneCloth uses transforms. MeshCloth uses vertices and supports skinned meshes. | $35, includes source, independent of pipeline and shader, all platforms except WebGL [Source](https://kindnick-git.duckdns.org/kindnick/Streamingle_URP/media/branch/main/Assets/External/MagicaCloth2/Readme.txt). Designed for character clothing, hair and skirts. | Requires Burst/Collections/Mathematics. Sources give no performance figures. Collisions mainly use its own sphere, capsule and plane primitives [Recall]. |
+| Custom PBD/XPBD on Burst or compute shaders | Solver built from scratch | Full control. The Magica author demonstrated [GPU-XPBD with self-collision](https://80.lv/articles/impressive-cloth-simulations-with-collisions-on-gpu-in-unity), reportedly tens of times faster than Burst+Jobs («в десятки раз быстрее Burst+Jobs», no measurements). | Weeks of work, collision handling and debugging. Defer until existing solutions reach their limits. |
+| Spring bone chains without cloth | Secondary motion on Burst | Negligible cost for dozens of NPCs | Only coat tails, laces and tails. No cloth simulation. |
 
-Состояние встроенного Cloth: в мае 2024 Unity рассматривала его удаление, но по статусу физики от мая 2025 [от этого отказалась](https://discussions.unity.com/t/physics-development-status-and-next-milestones-may-2025/1637988) (следующие шаги обещаны в роадмапе). Риск: он замороженный, развития не будет [память].
+Unity considered removing built-in Cloth in May 2024 but [reversed course in May 2025](https://discussions.unity.com/t/physics-development-status-and-next-milestones-may-2025/1637988), promising next steps in the roadmap. Development may be frozen [Recall].
 
-### Что для чего (предложено)
+### Proposed uses
 
-- **Штора в 203, брезент во дворе (взаимодействуют с миром):** Obi Cloth. Нужны коллизия с рамой и подоконником, касание пулями и игроком, возможно разрыв. Встроенный Cloth не умеет произвольные коллайдеры.
-- **Флаг:** Magica MeshCloth или Obi, что выйдет дешевле. Выбор по замеру пилота. Ветер задаётся параметрами, физика окружения не нужна.
-- **Одежда NPC (массовка 18+29+27, [ROADMAP](../ROADMAP.md)):** Magica Cloth 2. Школьная одежда в основном облегающая; ткань нужна на куртках, юбках, галстуках и волосах только у части моделей. Порядок: сначала кость-цепочки (BoneCloth) на подолах и капюшонах, MeshCloth только крупным планом.
-- **Бюджет массовки:** симуляция только у ближних N персонажей (стартовое N = 8–12, подобрать замером), остальным ткань выключена или цепочки с пониженной частотой. Трупы после замирания регдолла ткань не считают (поза запекается).
-- **HDRP:** симуляция пишет в меш и кости, шаблоны шейдеров не трогает. Для отображения ткани нужен двусторонний материал; в HDRP есть материал Fabric [память]. Заложить в пилот.
+- **Room 203 curtain and courtyard tarp.** Use Obi Cloth for interactions with the world, including frame and sill collisions, bullet and player contact and possibly tearing. Built-in Cloth cannot handle arbitrary colliders.
+- **Flag.** Choose the cheaper of Magica MeshCloth and Obi based on pilot measurements. Wind uses parameters. No environmental physics needed.
+- **NPC clothing.** Use Magica Cloth 2 for the 18+29+27 crowd ([ROADMAP](../ROADMAP.md)). Most school clothing fits closely. Only some models need simulation for jackets, skirts, ties or hair. Start with BoneCloth chains on hems and hoods. Reserve MeshCloth for close-ups.
+- **Crowd budget.** Simulate cloth only for the nearest N characters. Start at N = 8–12 and tune by measurement. Disable cloth for the rest or run chains less often. Once a ragdoll settles, bake its pose and stop simulating cloth.
+- **HDRP.** The simulation writes to meshes and bones without changing shader templates. Use a double-sided material. HDRP has a Fabric material [Recall]. Include this in the pilot.
 
-### Пилот ткани (после замера FPS этапа 1)
+### Cloth pilot after phase 1 FPS measurements
 
-Одна штора 203 на трёх решениях (встроенный Cloth, Obi, Magica MeshCloth): окно открыто и закрыто, рама, пуля, игрок задевает. Сравниваем: мс CPU на штору (Profiler), дрожание и протыкание рамы, время настройки. Победитель идёт в флаг и брезент. Одежду NPC начинаем лишь после того, как 74 человека держат целевой кадр без ткани.
+Test one room 203 curtain with built-in Cloth, Obi and Magica MeshCloth. Cover open and closed windows, frame contact, a bullet and the player brushing past. Compare CPU ms per curtain in Profiler, jitter, frame penetration and setup time. Use the winner for the flag and tarp. Start NPC clothing only after 74 people meet the frame budget without cloth.
 
-#### Данные и протокол пилота
+#### Pilot data and protocol <a name="данные-и-протокол-пилота"></a>
 
-В [№65](https://github.com/rullina/kvartal01/issues/65) взяли один тюль у западного из четырёх южных окон кабинета 203. Оконный проём 1,62 × 1,94 м, полотно 2,12 × 2,29 м, сетка 26 × 12 вершин. Размеры, центр, параметры складок, оттенок и начальная фаза сверены с [выгрузкой кабинета](../../tools/unity203/reference/slice.json) и [генератором штор](../../scripts/school/furnish.gd). Двусторонний материал и отключённая тень тюля перенесены из Godot. Закрепление всего верхнего ряда вершин — условие пилота. Профиль хранится в [curtain-203.json](../../unity/Kvartal01/Assets/Kvartal/Cloth/Data/curtain-203.json). Перед расстановкой в импортированном мире Unity у координат Godot меняется знак Z.
+[#65](https://github.com/rullina/kvartal01/issues/65) uses one sheer curtain at the westernmost of room 203’s four south windows. The opening is 1.62 × 1.94 m, the panel 2.12 × 2.29 m and the grid 26 × 12 vertices. Dimensions, center, pleat settings, tint and starting phase were checked against the [room export](../../tools/unity203/reference/slice.json) and [curtain generator](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/school/furnish.gd). Retain Godot’s double-sided material and disabled shadow casting. Pin the entire top row of vertices for this pilot. Use [curtain-203.json](../../unity/Kvartal01/Assets/Kvartal/Cloth/Data/curtain-203.json) and flip Godot Z before placement in the imported Unity world.
 
-Профиль читается как `CurtainProfile` с полями, совместимыми с `JsonUtility.FromJson<CurtainProfile>`. Вызов `IClothProvider.TryCreate` получает один и тот же профиль для любого поставщика. При успешном создании вызывающий владеет экземпляром и освобождает его через `Dispose`. Заглушки Cloth, Obi и Magica возвращают `false` и `null`. Импорт в редактор, реальную симуляцию и снятие показателей на ПК предстоит подключить вместе с поставщиками. Текущая проверка собирает C# и сверяет параметры с выгрузкой.
+Read the profile as `CurtainProfile` with fields compatible with `JsonUtility.FromJson<CurtainProfile>`. Pass the same profile to every provider’s `IClothProvider.TryCreate`. On success the caller owns the instance and must call `Dispose`. Cloth, Obi and Magica stubs return `false` and `null`. The current check compiles C# and compares parameters with the export. Editor import, real simulation and PC measurements still require provider integration.
 
 ```sh
 dotnet run -c Release --project "unity/Kvartal01/Tests~/Cloth"
 ```
 
-**Замеры на RTX 3060.** Для каждого поставщика и базового прогона без симуляции фиксируем один SHA, Win64 Release, 1920×1080, один пайплайн, одинаковые камеру, качество, фиксированный шаг и seed. Отключаем VSync и ограничение кадров. После загрузки и 300 кадров прогрева записываем 600 последовательных кадров. Каждый вариант повторяем три раза с тем же сценарием.
+**RTX 3060 measurements.** Use the same SHA, Win64 Release build, 1920×1080 resolution, pipeline, camera, quality, fixed timestep and seed for each provider and the baseline with simulation off. Disable VSync and the frame cap. After loading, warm up for 300 frames and record 600 consecutive frames. Repeat each variant three times with the same scenario.
 
-- **Пилот S5.** Масштаб и сетка из профиля. Отдельный прогон с открытым и с закрытым окном, одинаковая последовательность движения створки и касания капсулой. Для встроенного Cloth используем допустимые прокси рамы и подоконника, дающие ту же зону контакта. Фиксируем дрожание, протыкание рамы и время настройки. Цель для одной шторы — p95 ≤ 0,5 мс CPU на кадр. Это пилот одного объекта из состава S5.
-- **S3.** 74 персонажа, одинаковые камера и путь. База с отключённой симуляцией, затем прогоны с одним поставщиком за раз у 10 ближайших персонажей. Цели для каждого из трёх прогонов — p95 кадра ≤ 16,6 мс и p95 суммарной CPU-работы ткани ≤ 1,5 мс.
+- **S5 pilot.** Use the profile scale and grid. Run open and closed windows separately with identical sash motion and capsule contact sequences. For built-in Cloth, use supported frame and sill proxies with the same contact area. Record jitter, frame penetration and setup time. Target p95 ≤ 0.5 ms CPU per frame for one curtain. This covers one object from S5.
+- **S3.** Use 74 characters and the same camera and route. Disable simulation for baseline. Then enable one provider at a time for the nearest 10 characters. For each of the three runs, target p95 frame time ≤ 16.6 ms and p95 total cloth CPU time ≤ 1.5 ms.
 
-Записываем `frameMs` как длительность полного кадра в мс, например из `FrameTimingManager` с включённым Frame Timing Stats. Для `clothCpuMs` собираем CPU-время шагов ткани во всех потоках на кадр. Используем маркеры фактической работы, считаем вложенные интервалы один раз и исключаем ожидание задач, отрисовку и общую физику. Если поставщик не отдаёт нужный счётчик в Release, диагностический профиль из Development Build с Profiler сохраняем рядом, а проверку CPU-бюджета Release отмечаем как открытую. Нулём обозначаем отсутствие работы в данном кадре. Для базового прогона с выключенной симуляцией все значения `clothCpuMs` равны нулю.
+Record full frame duration in ms as `frameMs`, for example via `FrameTimingManager` with Frame Timing Stats enabled. For `clothCpuMs` sum per-frame cloth step CPU time across all threads. Use actual work markers, count nested intervals once and exclude job waits, rendering and general physics. If Release lacks a required provider counter, save a diagnostic Development Build profile from Profiler alongside the results and leave the Release CPU budget check open. Zero means no work in that frame. Every baseline `clothCpuMs` must be zero.
 
-Будущий сборщик сохраняет по одному UTF-8 CSV на прогон, с заголовком `frameMs,clothCpuMs`, одной строкой на кадр и десятичной точкой. Кадры прогрева отбрасываются до записи CSV. Сводку для каждого прогона вычисляет [Measure-Cloth.ps1](../../tools/unity-cloth/Measure-Cloth.ps1).
+The planned collector writes one UTF-8 CSV per run with header `frameMs,clothCpuMs`, one row per frame and decimal points. Discard warmup frames before writing. Summarize each run with [Measure-Cloth.ps1](../../tools/unity-cloth/Measure-Cloth.ps1).
 
 ```powershell
 .\tools\unity-cloth\Measure-Cloth.ps1 -CsvPath .\s3-obi-1.csv -Scenario S3 -Provider Obi
 .\tools\unity-cloth\Measure-Cloth.ps1 -CsvPath .\s5-cloth-1.csv -Scenario S5Pilot -Provider Cloth
 ```
 
-Сохраняем исходные CSV, медиану, p95 (ранг ⌈0,95 × число кадров⌉) и результат каждого бюджета. `-Provider Baseline` служит для сравнения времени кадра, `-Provider Magica` — для Magica MeshCloth. В отчёт кладём версию поставщика, параметры сборки, сведения о ПК и наблюдения по кадрам S5.
+Save raw CSVs, median, p95 (rank ⌈0.95 × frame count⌉) and each budget result. Use `-Provider Baseline` to compare frame time and `-Provider Magica` for Magica MeshCloth. Include provider version, build settings, PC details and S5 frame observations in the report.
 
-## 2. Физика PhysX (этап 2)
+## 2. PhysX (phase 2)
 
-Базовое: встроенная 3D-физика в Unity 6 это интеграция NVIDIA PhysX ([обзор](https://docs.unity.com/en-us/engine/6000.6/manual/physics-section/physics-overview)); версию PhysX документация не называет. DOTS-физика (Unity Physics, Havok) детерминированная, но это другой движок и ECS ([форум](https://discussions.unity.com/t/state-of-determinism-in-unity/867770)): для нашего проекта на GameObject не берём.
+Unity 6 [integrates NVIDIA PhysX](https://docs.unity.com/en-us/engine/6000.6/manual/physics-section/physics-overview) for built-in 3D physics. The documentation gives no PhysX version. DOTS physics (Unity Physics, Havok) is deterministic but uses a different engine and ECS ([forum](https://discussions.unity.com/t/state-of-determinism-in-unity/867770)). Exclude it for this GameObject project.
 
-### 2.1 Разрушаемое (стёкла, мебель, стены)
+### 2.1 Destruction (glass, furniture, walls)
 
-- **RayFire 2** ([Asset Store](https://assetstore.unity.com/packages/tools/game-toolkits/rayfire-2-342492), $190, v2.21 от 19.10.2026; в таблице совместимости Built-in/URP/HDRP, база 2022.3, Unity 6 не заявлена). Компоненты по [анонсу 2019](https://discussions.unity.com/t/released-rayfire-for-unity-runtime-demolition-and-fragmentation-plugin/742490): Rigid (деление на куски, внутренний материал, пыль), Clusters, Gun, Bomb, Activator. Заявлено в 2019, актуальность проверять; в Connectivity (опора кусков) и fading [память]. Первая версия [снята с продажи](https://assetstore.unity.com/packages/tools/game-toolkits/rayfire-for-unity-148690) в пользу RayFire 2. Риск: чёрный ящик, физика куски на встроенных `Rigidbody` (число зависит от железа), несовместим с нашей моделью «ячейки + граф участков» из [destruction-spec](../destruction-spec.md).
-- **Своя заранее нарезанная система** (то, что уже предложено в destruction-spec: Вороной-куски, граф опор, ячейки для пуль). В Unity: нарезка в редакторе или при построении мира с seed, куски в пуле `Rigidbody` + `MeshCollider (convex)`, лимиты как в Godot (DEBRIS_MAX 260, ≤12 крупных тел в кадре).
-- **Стёкла:** три стадии (целое, трещины текстурой/декалью, осколки). Осколки 20–40 штук из пула, живут 5–10 с, не сталкиваются между собой (матрица слоёв), контактируют только с миром. Дёшево и предсказуемо.
-- **Мебель:** префаб «целый» и префаб «обломки» (4–12 кусков), замена по порогу импульса.
-- **Другие ассеты** (например [Fracturing & Destruction](https://assetstore.unity.com/packages/tools/physics/fracturing-destruction-9411), [Fracture Box](https://assetstore.unity.com/packages/tools/physics/fracture-box-destruction-403828)) по списку поиска не оценивались.
-- **Предложение:** спайк на одной стене 203 и одном окне: свой генератор против RayFire 2 по одним критериям (мс на взрыв, число тел, связность пробоины, повторяемость, трудозатраты). Покупку RayFire решать по спайку.
+- **RayFire 2** ([Asset Store](https://assetstore.unity.com/packages/tools/game-toolkits/rayfire-2-342492), $190, v2.21 dated 19.10.2026). Compatibility lists Built-in/URP/HDRP and a 2022.3 baseline, without a Unity 6 claim. The [2019 announcement](https://discussions.unity.com/t/released-rayfire-for-unity-runtime-demolition-and-fragmentation-plugin/742490) listed Rigid (fragmentation, interior material, dust), Clusters, Gun, Bomb and Activator. Verify current features. Connectivity (piece support) and fading are from memory [Recall]. The [first version was withdrawn](https://assetstore.unity.com/packages/tools/game-toolkits/rayfire-for-unity-148690) in favor of RayFire 2. Risks include opaque internals, hardware-dependent piece counts with built-in `Rigidbody` physics and incompatibility with our cell and section graph model in [destruction-spec](../destruction-spec.md).
+- **Custom prefracture system.** Follow destruction-spec with Voronoi pieces, a support graph and cells for bullets. Cut in the editor or during seeded world generation. Pool pieces with `Rigidbody` and `MeshCollider (convex)`. Keep Godot limits of DEBRIS_MAX 260 and ≤12 large bodies in frame.
+- **Glass proposal.** Three stages (intact, cracks via texture or decal, shards). Pool 20–40 shards for 5–10 s. Use the layer matrix to let them collide only with the world, never each other. This keeps cost low and behavior predictable. See `fracture-data.md` for the owner’s one-hit decision.
+- **Furniture.** Swap the intact prefab for a debris prefab (4–12 pieces) at the impulse threshold.
+- Other search results such as [Fracturing & Destruction](https://assetstore.unity.com/packages/tools/physics/fracturing-destruction-9411) and [Fracture Box](https://assetstore.unity.com/packages/tools/physics/fracture-box-destruction-403828) were unevaluated.
+- **Proposal.** Prototype one room 203 wall and one window. Compare the custom generator and RayFire 2 on ms per blast, body count, hole connectivity, reproducibility and effort. Base the purchase decision on that comparison.
 
-### 2.2 Регдоллы и пул тел
+### 2.2 Ragdolls and body pool
 
-- Перенести логику направления `bodies` ([bodies.md](../streams/bodies.md)): ≤12 активных, замирание в позе, самые старые за кадром удаляются сверх 140, `make_room()` против вылета из кучи.
-- Рекомендации Unity по стабильности ([источник](https://docs.unity.com/en-us/engine/6000.3/manual/physics-section/physics-overview/ragdoll/ragdoll-stability)): углы лимитов суставов не меньше 5–15°, отключить `Enable Preprocessing`, включить projection против растяжения, итерации решателя 10–20 только при дрожании, не допускать отношения масс 10:1, масштаб 1, снижать `maxDepenetrationVelocity` при спавне внутри кучи.
-- Пул: заранее создать риги регдоллов (по 140 не нужно, активные 12, остальные замороженные позы или запечённые). В 6.3 есть `Animator.ResetControllerState` для возврата аниматора в исходное состояние при пуле ([что нового](https://docs.unity.com/en-us/engine/current/manual/whats-new/unity63)).
-- Слои: трупы не сталкиваются с живыми NPC и игроком (как в Godot), только с миром и друг с другом.
-- Заморозка: после покоя `isKinematic = true`, отключить суставы и коллайдеры, оставить позу. `ArticulationBody` не берём без нужды [память].
+- Port the `bodies` rules ([bodies.md](../streams/bodies.md)). Keep ≤12 active, freeze bodies in pose and remove the oldest offscreen bodies above 140. Use `make_room()` to prevent bodies flying out of a pile.
+- Follow [Unity stability guidance](https://docs.unity.com/en-us/engine/6000.3/manual/physics-section/physics-overview/ragdoll/ragdoll-stability). Use 5–15° as the minimum joint limit angle. Disable `Enable Preprocessing`, enable projection to limit stretching and raise solver iterations to 10–20 only for jitter. Avoid 10:1 mass ratios, use scale 1 and lower `maxDepenetrationVelocity` when spawning inside a pile.
+- Preallocate ragdoll rigs for 12 active bodies. Others can use frozen or baked poses, so 140 rigs are unnecessary. Unity 6.3 provides `Animator.ResetControllerState` for resetting pooled animators ([release notes](https://docs.unity.com/en-us/engine/current/manual/whats-new/unity63)).
+- As in Godot, let corpses collide only with the world and each other. Exclude living NPCs and the player.
+- Once at rest, set `isKinematic = true`, disable joints and colliders and retain the pose. Avoid `ArticulationBody` unless needed [Recall].
 
-### 2.3 Техника
+### 2.3 Vehicles
 
-| Вариант | Заметки |
+| Option | Notes |
 |---|---|
-| `WheelCollider` | Бесплатно. Кривые трения (Extremum 0.4/1, Asymptote 0.8/0.5), пружина 35000, демпфер 4500 по умолчанию ([док](https://docs.unity3d.com/6000.2/Documentation/Manual/class-WheelCollider.html)). Известен «шум» на малой скорости и у бордюров [память]; была [ошибка в Unity 6 Preview](https://discussions.unity.com/t/wheel-collider-bug-in-unity-6-preview/1523287) |
-| [Edy's Vehicle Physics](https://assetstore.unity.com/packages/tools/physics/edy-s-vehicle-physics-403/reviews) | $60, версия 5.5.x, упрощённая шина «для геймплея». Поддержка Unity 6 не подтверждена, издатель гарантирует только LTS |
-| [NWH Vehicle Physics 2](https://assetstore.unity.com/packages/tools/physics/nwh-vehicle-physics-2-166252) | $60, v14.3.1 от 23.09.2026, база Unity 6000.0.80, URP/HDRP (Built-in нет). Описание на странице пустое, возможности проверять |
-| Собственный порт модели Godot | Пять проб по дуге на колесо, свои силы шины, упор на `scripts/vehicles/drive/` ([vehicles.md](../streams/vehicles.md)). Есть готовые числа приёмки |
-| `com.unity.vehicles` | Экспериментальный ECS-пакет ([форум](https://discussions.unity.com/t/unity-vehicles-experimental-package-now-available/1636923)). Не берём |
+| `WheelCollider` | Free. Default friction curves (Extremum 0.4/1, Asymptote 0.8/0.5), spring 35000 and damper 4500 ([documentation](https://docs.unity3d.com/6000.2/Documentation/Manual/class-WheelCollider.html)). Jitter at low speeds and curbs [Recall]. A [Unity 6 Preview bug](https://discussions.unity.com/t/wheel-collider-bug-in-unity-6-preview/1523287) was reported. |
+| [Edy's Vehicle Physics](https://assetstore.unity.com/packages/tools/physics/edy-s-vehicle-physics-403/reviews) | $60, version 5.5.x. Simplified tire model for gameplay («для геймплея»). Unity 6 support unconfirmed. Publisher guarantees only LTS. |
+| [NWH Vehicle Physics 2](https://assetstore.unity.com/packages/tools/physics/nwh-vehicle-physics-2-166252) | $60, v14.3.1 dated 23.09.2026. Unity 6000.0.80 baseline, URP/HDRP only, no Built-in. Verify features because the page description was empty. |
+| Custom Godot model port | Five samples along an arc per wheel and custom tire forces based on `scripts/vehicles/drive/` ([vehicles.md](../streams/vehicles.md)). Acceptance figures already available. |
+| `com.unity.vehicles` | Experimental ECS package ([forum](https://discussions.unity.com/t/unity-vehicles-experimental-package-now-available/1636923)). Exclude it. |
 
-Предложение: спайк на трёх (WheelCollider, NWH2, свой порт) по тесту из Godot (0–50 км/ч 5,03 с, 50–0 за 11,36 м, радиус 4,51 м, 64 припаркованных ≈20 мкс/шаг, бордюр 110 мм). Выбор по качеству езды и стоимости шага. «Нива» одна, так что стоимость платной модели не страшна, цена ошибки в управлении выше.
+**Proposal.** Compare WheelCollider, NWH2 and our port using the Godot test (0–50 km/h in 5.03 s, 50–0 in 11.36 m, 4.51 m radius, 64 parked vehicles at ≈20 µs/step, 110 mm curb). Choose by driving feel and cost per step. With one Niva, poor handling would cost more than a paid model.
 
-### 2.4 Пробитие материалов и рикошет
+### 2.4 Material penetration and ricochet
 
-- В Unity `PhysicsMaterial` хранит только трение и упругость, типа поверхности там нет [память; название класса сверить по API]. Тип поверхности (бетон, кирпич, дерево, стекло, плоть) держим в своём `SurfaceType` (ScriptableObject) и компоненте на корне объекта, для мешей с несколькими материалами по `triangleIndex` (нужен читаемый `MeshCollider`).
-- Трассировка: `Physics.RaycastNonAlloc` (без выделений), сортировка по расстоянию, проход насквозь с потерей энергии по толщине. Толщина: для наших ячеек и кусков известна из данных; для остального обратный луч от точки выхода.
-- Слои: Wall, Glass, Furniture, Body (хитбоксы), Debris, Vehicle. Маска хитскана без Debris и триггеров. Хитбоксы NPC на отдельном слое.
-- Рикошет по углу к нормали (порог и потеря энергии из `scripts/ballistics.gd`), `Vector3.Reflect`.
-- Один метод `Ballistics.Trace`, один набор тестов с Godot-версией (те же входы, тот же выход). Случайность только от seed.
+- Unity’s `PhysicsMaterial` stores only friction and restitution [Recall, verify the class name in the API]. Store surface type (concrete, brick, wood, glass, flesh) in our own `SurfaceType` ScriptableObject and a root component. For multi-material meshes use `triangleIndex` with a readable `MeshCollider`.
+- Trace without allocations using `Physics.RaycastNonAlloc`. Sort hits by distance and reduce energy as the ray passes through material. Read thickness from cell and piece data. For other objects cast back from the exit point.
+- Use Wall, Glass, Furniture, Body (hitboxes), Debris and Vehicle layers. Exclude Debris and triggers from the hitscan mask. Give NPC hitboxes a separate layer.
+- Determine ricochet by the angle to the normal. Use the threshold and energy loss from `scripts/ballistics.gd` and `Vector3.Reflect`.
+- Use one `Ballistics.Trace` method and the same test suite as Godot. Require identical outputs for identical inputs. Derive all randomness from the seed.
 
-## 3. Порядок и приёмка
+## 3. Sequence and acceptance
 
-### Порядок (предложено)
+### Proposed order
 
-| # | Шаг | Риск | Зависит от |
+| # | Step | Risk | Dependencies |
 |---|---|---|---|
-| 0 | Стенд: слои и матрица, `SimulationMode.Script` + фиксированный шаг, таблица `SurfaceType`, сцена стресса, замер Profiler | низкий | этап 1, шаги 4–5 |
-| 1 | Баллистика и пробитие (2.4) | низкий–средний | 0, игрок и оружие |
-| 2 | Регдоллы и пул (2.2) | средний | 0, люди (Rocketbox, Humanoid) |
-| 3 | Стёкла, затем мебель, затем стены (2.1), спайк RayFire в начале | высокий (стены и граф опор) | 0, 1 |
-| 4 | Техника: спайк трёх вариантов, затем выбор (2.3) | средний | 0, мир с землёй и бордюрами |
-| 5 | Ткань, пилот на 203: штора, флаг, брезент (этап 3) | средний | 0, решение URP/HDRP |
-| 6 | Одежда NPC (Magica), ближние N человек | высокий | 2, 5, замер массовки |
+| 0 | Test harness with layers and collision matrix, `SimulationMode.Script` at fixed timestep, `SurfaceType` table, stress scene and Profiler measurement | Low | Phase 1, steps 4–5 |
+| 1 | Ballistics and penetration (2.4) | Low–medium | 0, player and weapons |
+| 2 | Ragdolls and pooling (2.2) | Medium | 0, characters (Rocketbox, Humanoid) |
+| 3 | Start with RayFire prototype, then glass, furniture and walls in order (2.1) | High (walls and support graph) | 0, 1 |
+| 4 | Prototype three vehicle options, then choose (2.3) | Medium | 0, world with ground and curbs |
+| 5 | Phase 3 cloth pilot in room 203, curtain, flag and tarp | Medium | 0, URP/HDRP decision |
+| 6 | Magica clothing for the nearest N NPCs | High | 2, 5, crowd measurement |
 
-Параллельно: 2 и 4 независимы, 3 и 5 независимы после шага 0.
+Steps 2 and 4 are independent. After step 0, steps 3 and 5 can also run independently, subject to the dependencies above.
 
-### Критерии приёмки
+### Acceptance criteria
 
-Железо: RTX 3060, окно 1920×1080, сборка Win64 с профилем Release, Profiler/FrameTimingManager. **Замеры на CI без видеокарты (lavapipe) не годятся для FPS** ([AGENTS.md](../../AGENTS.md)), только для «до/после» и счётчиков; цифры FPS подтверждает ручной прогон на ПК владельца, пока он не пройден, пишем «FPS не проверен».
+Use an RTX 3060, 1920×1080 window, Win64 Release build and Profiler/FrameTimingManager. **GPU-less CI (lavapipe) cannot verify FPS** ([AGENTS.md](../../AGENTS.md)). Use it only for before/after comparisons and counters. Report FPS as unverified («FPS не проверен») until a manual run on the owner’s PC confirms it.
 
-| Сцена стресса | Условие | Порог |
+| Stress scene | Setup | Threshold |
 |---|---|---|
-| S1 стена | Взрыв у стены 203, 60 кусков, ≤260 обломков | физика ≤3 мс/кадр, кадр ≤16,6 мс (60 FPS) без провалов (1% low ≥ 50 FPS), 0 выделений в кадре |
-| S2 тела | 12 активных регдоллов + 140 в куче, взрыв посреди | физика ≤2 мс, без вылета тел дальше 50 м, все замирают за ≤10 с |
-| S3 массовка | 74 человека + ближние 10 с одеждой | кадр ≤16,6 мс, ткань ≤1,5 мс CPU суммарно |
-| S4 техника | «Нива» + 64 припаркованных, бордюр, ворота | шаг машины ≤0,3 мс, метрики Godot в пределах ±10 % |
-| S5 ткань | штора 203 + флаг + брезент | ≤0,5 мс CPU на объект, без протыкания рамы |
-| S6 баллистика | 1000 лучей с пробитием | ≤1 мс суммарно, результаты равны эталону Godot |
+| S1 wall | Blast at room 203 wall, 60 pieces, ≤260 debris bodies | Physics ≤3 ms/frame, frame ≤16.6 ms (60 FPS), no dips (1% low ≥50 FPS), 0 allocations per frame |
+| S2 bodies | 12 active ragdolls + 140 in a pile, blast in the middle | Physics ≤2 ms, no body flies farther than 50 m, all freeze within 10 s |
+| S3 crowd | 74 people with clothing simulation on the nearest 10 | Frame ≤16.6 ms, cloth ≤1.5 ms total CPU |
+| S4 vehicles | Niva + 64 parked vehicles, curb and gate | Vehicle step ≤0.3 ms, Godot metrics within ±10% |
+| S5 cloth | Room 203 curtain + flag + tarp | ≤0.5 ms CPU per object, no frame penetration |
+| S6 ballistics | 1000 penetrating rays | ≤1 ms total, results match Godot reference |
 
-Детерминизм. Unity прямо пишет, что фиксированный шаг помогает, но полный детерминизм PhysX имеет и другие трудности ([manual simulation](https://docs.unity.com/en-us/engine/6000.5/manual/physics-section/physics-overview/physics-optimization/cpu/manual-simulation)); об одинаковости на разных машинах и CPU гарантий нет ([форум](https://discussions.unity.com/t/floating-point-determinism-in-unity-intel-vs-amd/813566)). Поэтому:
-- **строго:** геометрия кусков, расстановка, случайность (всё от seed), результаты `Ballistics.Trace`;
-- **с допуском:** динамика PhysX в одном билде на одной машине, три прогона по 600 шагов `Physics.Simulate` с фиксированным шагом, конечные позиции совпадают в пределах 5 см, число замерших тел равно;
-- **не проверяем:** ткань (только визуальная, на геймплей не влияет), другое железо.
+**Determinism.** Unity says a fixed timestep helps but full PhysX determinism has other challenges ([manual simulation](https://docs.unity.com/en-us/engine/6000.5/manual/physics-section/physics-overview/physics-optimization/cpu/manual-simulation)). Results can vary by machine and CPU ([forum](https://discussions.unity.com/t/floating-point-determinism-in-unity-intel-vs-amd/813566)). Apply these criteria.
+- **Exact match** for seeded piece geometry, placement, randomness and `Ballistics.Trace` results.
+- **Tolerance** for PhysX dynamics on the same machine and build. Run three trials of 600 fixed `Physics.Simulate` steps. Final positions must agree within 5 cm and frozen body counts must match exactly.
+- **Exclude** cloth (visual only, no gameplay effect) and different hardware from determinism checks.
 
-### Что не проверено и открытые вопросы
+### Open questions and unverified assumptions
 
-- Ничего из ассетов не запускалось на 6.3 и RTX 3060; совместимость с 6000.3.30f1 у Obi, Magica, RayFire 2, NWH2 проверяется пробной установкой в пустой проект до покупки.
-- Версию PhysX в 6.3 документация не называет; нужна ли смена версии, не выясняли.
-- Стоимость ткани на десятках персонажей (в источниках нет цифр): опираться только на свой замер S3.
-- Решения владельца: URP или HDRP (влияет на материалы ткани и стёкол); бюджет на ассеты (ориентир: Obi Cloth $47 + Magica $35 + RayFire 2 $190 + NWH2 $60 = $332 при полном наборе).
+- No candidate asset was tested on 6.3 and RTX 3060. Before purchase, check Obi, Magica, RayFire 2 and NWH2 compatibility with 6000.3.30f1 by trial installation in an empty project.
+- The documentation omits the PhysX version in 6.3. Whether a version change is needed remains unknown.
+- Sources give no figures for cloth on dozens of characters. Rely only on our S3 measurements.
+- The owner decides URP or HDRP (affects cloth and glass materials) and the asset budget. The full set was estimated at Obi Cloth $47 + Magica $35 + RayFire 2 $190 + NWH2 $60 = $332.

@@ -72,9 +72,9 @@ namespace Kvartal.School.Fracture.Tests
             string root = Loader.RepoRoot(args);
             if (root != null)
             {
-                string school = File.ReadAllText(Path.Combine(root, "scripts", "school", "school.gd"));
-                string dwall = File.ReadAllText(Path.Combine(root, "scripts", "school", "dwall.gd"));
-                string bd = File.ReadAllText(Path.Combine(root, "scripts", "school", "barricade_desk.gd"));
+                string school = File.ReadAllText(Path.Combine(root, "tests", "reference", "scripts", "school", "school.gd.txt"));
+                string dwall = File.ReadAllText(Path.Combine(root, "tests", "reference", "scripts", "school", "dwall.gd.txt"));
+                string bd = File.ReadAllText(Path.Combine(root, "tests", "reference", "scripts", "school", "barricade_desk.gd.txt"));
 
                 t.Check(Regex.IsMatch(dwall, @"body\.collision_layer = 1\s*\r?\n\s*body\.collision_mask = 0"), "gdscript parity: dwall.gd static layer=1 mask=0");
                 t.Check(Regex.IsMatch(school, @"g\.collision_layer = 1; g\.collision_mask = 0"), "gdscript parity: school.gd glass layer=1 mask=0");

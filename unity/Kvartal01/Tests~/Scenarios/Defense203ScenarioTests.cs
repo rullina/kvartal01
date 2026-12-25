@@ -288,9 +288,9 @@ namespace Kvartal.Scenarios.Tests
         private static void SchoolGdScript_Constants_AutoParity()
         {
             // Закрытие самокритики Шага 21: автоматический парсер констант из эталонных .gd (build-32)
-            string schoolDir = FindRepoDir("scripts/school");
-            string deskSrc = File.ReadAllText(Path.Combine(schoolDir, "barricade_desk.gd"));
-            string doorSrc = File.ReadAllText(Path.Combine(schoolDir, "door_leaf.gd"));
+            string schoolDir = FindRepoDir("tests/reference/scripts/school");
+            string deskSrc = File.ReadAllText(Path.Combine(schoolDir, "barricade_desk.gd.txt"));
+            string doorSrc = File.ReadAllText(Path.Combine(schoolDir, "door_leaf.gd.txt"));
 
             double ParseNum(string src, string pattern, string label)
             {

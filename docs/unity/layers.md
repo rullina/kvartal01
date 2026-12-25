@@ -1,51 +1,56 @@
-# Слои коллизий: Godot → Unity
+# Collision layers from Godot to Unity
 
-Источник: `collision_layer`/`collision_mask` в `scripts/**` (поиск по репозиторию на 2026-12-17). Код: `unity/Kvartal01/Assets/Kvartal/Contracts/Layers.cs`, тесты `unity/Kvartal01/Tests~/Contracts/LayerTests.cs`.
+Based on the 2026-12-17 search for `collision_layer` and `collision_mask` under `scripts/**`. See `unity/Kvartal01/Assets/Kvartal/Contracts/Layers.cs` and `unity/Kvartal01/Tests~/Contracts/LayerTests.cs`.
 
-**Правило перевода.** Номер слоя Unity = номер слоя Godot + 7 (встроенные слои Unity 0..7 не трогаем). Маска Godot (биты) сдвигается влево на 8. Номера слоёв Godot — как в Инспекторе (с 1); в коде они пишутся битами (`1 << (N-1)`).
+**Layer numbers and masks use different offsets.** Add 7 to the one-based Godot Inspector layer number. Leave Unity layers 0–7 untouched. Godot stores layer N as `1 << (N-1)`. Shift the low 24 mask bits left by 8 for Unity.
 
-| Слой Godot | Бит в коде Godot | Слой Unity | Имя в TagManager | Что это | Где задаётся |
+| Godot layer | Godot bit value | Unity layer | TagManager name | Purpose | Defined in |
 |---|---|---|---|---|---|
-| 1 | `1` | 8 | `Kvartal.World` | мир: стены, пол, двери, мебель, лавки | `district.gd`, `dwall.gd`, `school.gd`, `furnish.gd`, `door_leaf.gd` |
-| 2 | `2` | 9 | `Kvartal.Hitbox` | хитбоксы живых (PhysicalBone) в покое: только лучи | `actor.gd` (`pb.collision_layer = 2`) |
-| 3 | `4` | 10 | `Kvartal.Vehicle` | техника | `vehicle.gd`, `chassis.gd`, `fx_lib.gd` (`LAYER_VEHICLE`) |
-| 4 | `8` | 11 | `Kvartal.Player` | игрок, щит спецназа | `player.gd` (`1 << 3`), `swat_shield.gd` |
-| 5 | `16` | 12 | `Kvartal.Debris` | рэгдолл, трупы, обломки, выпавшее оружие | `body_manager.gd` (`LAYER`), `fx/debris.gd`, `weapon_prop.gd`, `school.gd` (`1 << 4`) |
-| 10 | `1 << 9` | 17 | `Kvartal.DoorGhost` | распахнутая створка двери: не толкает, но луч F её находит | `door_leaf.gd` (`GHOST_LAYER`) |
-| 21 | `1 << 20` | 28 | `Kvartal.MovementCapsule` | капсулы движения толпы; пуля их не берёт | `guest.gd` (`CROWD`), `ballistics.gd` |
+| 1 | `1` | 8 | `Kvartal.World` | Walls, floors, doors, furniture and benches | `district.gd`, `dwall.gd`, `school.gd`, `furnish.gd`, `door_leaf.gd` |
+| 2 | `2` | 9 | `Kvartal.Hitbox` | Resting hitboxes on living actors (PhysicalBone), ray queries only | `actor.gd` (`pb.collision_layer = 2`) |
+| 3 | `4` | 10 | `Kvartal.Vehicle` | Vehicles | `vehicle.gd`, `chassis.gd`, `fx_lib.gd` (`LAYER_VEHICLE`) |
+| 4 | `8` | 11 | `Kvartal.Player` | Player and SWAT shield | `player.gd` (`1 << 3`), `swat_shield.gd` |
+| 5 | `16` | 12 | `Kvartal.Debris` | Ragdolls, bodies, debris and dropped weapons | `body_manager.gd` (`LAYER`), `fx/debris.gd`, `weapon_prop.gd`, `school.gd` (`1 << 4`) |
+| 10 | `1 << 9` | 17 | `Kvartal.DoorGhost` | Open door leaf that exerts no push but remains visible to the F interaction ray | `door_leaf.gd` (`GHOST_LAYER`) |
+| 21 | `1 << 20` | 28 | `Kvartal.MovementCapsule` | Crowd movement capsules ignored by bullets | `guest.gd` (`CROWD`), `ballistics.gd` |
 
-Слои 6–9, 11–20, 22–24 не заняты. Не используем слои Godot выше 24: в Unity 7 + 24 = 31 (последний).
+Godot layers 6–9, 11–20 and 22–24 are free. Never use layers above 24. Layer 24 maps to Unity's last layer, 31.
 
-## Маски, которые встречаются в коде
+## Masks in use
 
-| Имя в `LayerMasks` | Значение Godot | Откуда |
+| `LayerMasks` name | Godot value | Source |
 |---|---|---|
 | `WorldOnly`, `Navigation` | 1 | `school_nav.gd`, `make_scene.gd`, `sound.gd` (`WORLD_MASK`) |
 | `WorldAndVehicle`, `PlayerMove`, `Ragdoll`, `VehicleDebris` | 1 \| 4 | `player.gd` (`1 \| (1 << 2)`), `body_manager.gd` (`WORLD_MASK`), `fx/debris.gd` |
-| `Bullet` | все биты, кроме `1 << 20` | `ballistics.gd`: `q.collision_mask &= ~(1 << 20)` |
+| `Bullet` | All bits except `1 << 20` | `ballistics.gd`: `q.collision_mask &= ~(1 << 20)` |
 | `CrowdWalk` | 1 \| 4 \| `1 << 20` | `guest.gd` (`WALK_MASK`) |
 | `PlayerMoveWithCrowd` | 1 \| 4 \| `1 << 20` | `free_roam.gd`: `player.collision_mask \|= 1 << 20` |
 | `SchoolDebris` | 1 \| 16 | `school.gd`: `rb.collision_mask = 1 \| (1 << 4)` |
 
-В Unity для лучей и запросов использовать `CollisionLayers.ToUnityMask(LayerMasks.X)`. Маска «все слои игры, кроме капсул» получается автоматически (старшие биты Godot отбрасываются).
+Use `CollisionLayers.ToUnityMask(LayerMasks.X)` for Unity rays and queries. The conversion discards the high Godot bits, so `Bullet` selects every game layer except the movement capsules.
 
-## Матрица столкновений (Edit → Project Settings → Physics)
+## Collision matrix
 
-В Godot столкновение есть, если маска одного объекта содержит слой другого. Матрица Unity симметрична, поэтому взято объединение. Включить ровно эти пары (в коде `LayerMatrix.CollidingPairs`), остальные выключить:
+Under Edit → Project Settings → Physics, enable only the following game-layer pairs (`LayerMatrix.CollidingPairs`). Disable all other game-layer pairs. In Godot either object's mask can include the other's layer. The symmetric Unity matrix takes the union.
 
 | | World | Hitbox | Vehicle | Player | Debris | MovementCapsule |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|
-| **World** | да | | да | да | да | да |
-| **Hitbox** | | | да | | | |
-| **Vehicle** | да | да | да | да | да | да |
-| **Player** | да | | да | | | да |
-| **Debris** | да | | да | | да | |
-| **MovementCapsule** | да | | да | да | | да |
+| **World** | yes | | yes | yes | yes | yes |
+| **Hitbox** | | | yes | | | |
+| **Vehicle** | yes | yes | yes | yes | yes | yes |
+| **Player** | yes | | yes | | | yes |
+| **Debris** | yes | | yes | | yes | |
+| **MovementCapsule** | yes | | yes | yes | | yes |
 
-Откуда пары: игрок (`player.gd`) с миром и техникой; шасси (`chassis.gd`, `collision_mask = 1 | 2 | 4 | 16`) с миром, хитбоксами, техникой, обломками; рэгдолл (`actor.gd` `_start_ragdoll`) с миром и техникой, обломки школы (`school.gd`) с миром и между собой, мебель с обломками (`furnish.gd`), толпа (`guest.gd`) с миром, техникой и собой, игрок с толпой (`free_roam.gd`).
+The pairs come from these interactions.
 
-## Чего не знаем
+- `player.gd` pairs the player with the world and vehicles. `free_roam.gd` adds the crowd.
+- `chassis.gd` uses `collision_mask = 1 | 2 | 4 | 16` for the world, hitboxes, vehicles and debris.
+- `actor.gd` (`_start_ragdoll`) pairs ragdolls with the world and vehicles. In `school.gd`, school debris collides with the world and itself. In `furnish.gd` furniture collides with debris.
+- `guest.gd` pairs the crowd with the world, vehicles and itself.
 
-- Часть слоёв в Godot задаётся для `Area3D`-триггеров: `Ladder` (маска 8 = игрок) и `BreachTrigger` (маска 4 = техника). В Unity это `Trigger`-коллайдеры на слоях Player и Vehicle, отдельной пары в матрице не требуют (триггеры видят объекты по слою; `Physics.queriesHitTriggers` включить для лучей пули, как `collide_with_areas` в Godot).
-- Щит спецназа (`swat_shield.gd`) стоит на слое 4 с маской 0: физически он ни с кем не сталкивается, это цель для лучей. Если в Unity его надо сделать препятствием для игрока, нужна отдельная пара: решать при переносе U-40.
-- Матрицу в самом Unity не включали (проекта ещё нет, U-00 общий). Проверено чтением кода и тестами `LayerTests`.
+## Open questions and verification limits
+
+- The Godot `Area3D` triggers `Ladder` (mask 8, player) and `BreachTrigger` (mask 4, vehicles) use masks. The proposed Unity mapping uses `Trigger` colliders on Player and Vehicle with no extra matrix pair. Check layer filtering in Unity. Enable `Physics.queriesHitTriggers` for bullet rays to match Godot's `collide_with_areas`.
+- The SWAT shield in `swat_shield.gd` uses layer 4 with mask 0. It is a ray target without physical collisions. If it should block the player in Unity, add a separate pair. Leave that decision to U-40.
+- The original U-00 review used source inspection and `LayerTests` before a Unity project existed. The current project applies the matrix through `Kvartal.Bootstrap.PhysicsSetup` at startup. The original checks did not exercise that runtime behavior.

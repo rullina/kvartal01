@@ -1,6 +1,8 @@
 # U-11 · Движение, стойки и высота камеры
 
-Первый подэтап U-11 в `rullina/kvartal01` переносит логику движения игрока в `Kvartal.Core.Player`. Источники поведения — [scripts/player.gd](../../scripts/player.gd), [метрики §2](../fps-rules.md#2-таблица-метрик-единая-для-проекта) и [таблица паритета](parity-table.md). [Задача #47](https://github.com/rullina/kvartal01/issues/47).
+> Команды Godot и пути к его исходникам относятся к [архивной ветке](https://github.com/rullina/kvartal01/tree/archive/godot). [Как проверить эталоны в Unity](../../tests/reference/README.md).
+
+Первый подэтап U-11 в `rullina/kvartal01` переносит логику движения игрока в `Kvartal.Core.Player`. Источники поведения — [scripts/player.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/player.gd), [метрики §2](../fps-rules.md#2-таблица-метрик-единая-для-проекта) и [таблица паритета](parity-table.md). [Задача #47](https://github.com/rullina/kvartal01/issues/47).
 
 ## Вызов из адаптера
 
