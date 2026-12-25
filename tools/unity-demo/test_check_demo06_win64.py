@@ -167,6 +167,7 @@ class BoxRouteTests(unittest.TestCase):
         self.keys = []
         self.commands = 0
         self.on_key_down = lambda: None
+        self.on_key_up = lambda: None
         desktop = SimpleNamespace(focused=lambda: True, key=self.key)
         process = SimpleNamespace(poll=lambda: None, returncode=None)
         self.route = SandboxRoute(SimpleNamespace(source_sha=SHA), desktop, process, None, {}, RUN)
@@ -179,6 +180,8 @@ class BoxRouteTests(unittest.TestCase):
         if down:
             self.commands += 1
             self.on_key_down()
+        else:
+            self.on_key_up()
 
     def read_log(self):
         self.frame += 1
@@ -186,7 +189,8 @@ class BoxRouteTests(unittest.TestCase):
         box_x, box_z = self.box
         self.log += f"{route_state(frame=self.frame).rstrip()} px={x} pz={z}\n"
         self.log += (f"KV-RANGE STATE run={self.range_run} scene={SCENE} frame={self.frame} gen=0 yaw=90 "
-                     f"boxx={box_x} boxz={box_z} boxpushes={self.pushes}\n")
+                     f"boxx={box_x} boxz={box_z} boxspeed=0 boxspin=0 "
+                     f"boxpushes={self.pushes}\n")
         self.route.raw = self.log
         return True
 
@@ -220,6 +224,20 @@ class BoxRouteTests(unittest.TestCase):
             self.fail(f"After {self.commands} movement commands: {error}")
         self.assertAlmostEqual(displacement, math.dist(self.origin, self.box))
         self.assertEqual(self.keys, [("d", True), ("d", False)])
+
+    def test_box_that_sways_back_is_pushed_again(self):
+        def take_step():
+            self.box = (-11.55, -6.21 if self.commands == 1 else -6.3)
+            self.pushes = self.commands
+
+        def release():
+            if self.commands == 1:
+                self.box = (-11.55, -6.14)
+
+        self.on_key_down, self.on_key_up = take_step, release
+        self.assertAlmostEqual(self.route.push_box(self.origin), .2)
+        self.assertEqual(self.commands, 2)
+        self.assert_keys_released()
 
     def test_box_moved_while_player_made_no_progress(self):
         self.on_key_down = self.move_box
