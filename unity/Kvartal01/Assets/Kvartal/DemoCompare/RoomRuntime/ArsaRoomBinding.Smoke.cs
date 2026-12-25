@@ -61,6 +61,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 s.Look(Near(s, Civilian, 1.7f), s.Part(Civilian, part));
                 yield return Ticks(s, 6);
+                // Whether the crosshair is on visible skin at the moment of the trigger pull.
+                Debug.Log($"KV-ROOM sight part {part}: {s.Sight()}");
                 s.Fire();
                 yield return Ticks(s, 7);
                 if (part == targets[0]) yield return Save(name + "-02b-blood");
@@ -158,6 +160,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 room.Camera.transform.position = from;
                 room.Camera.transform.LookAt(at);
+            }
+
+            public string Sight()
+            {
+                var eye = room.Camera.transform;
+                var actor = FindShot(eye.position, eye.forward, 10f, out var skin);
+                return actor == null ? "beside every body" : $"{actor.Name}, part {skin.Part}, {skin.Distance:F2} m";
             }
 
             public void Fire() => fireQueued = true;

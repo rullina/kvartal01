@@ -65,6 +65,9 @@ namespace Kvartal.FpsViewmodelLab
         private Vector3 holderScale = Vector3.one;
         private int nextAttack;
 
+        // A host room animates in game time, so a pause holds the hands with everything else.
+        private double Clock => roomRig ? Time.timeAsDouble : Time.unscaledTimeAsDouble;
+
         public int SelectedIndex => selected;
         public bool IsPlaying => motion != null;
 
@@ -194,7 +197,7 @@ namespace Kvartal.FpsViewmodelLab
 
         private void Update()
         {
-            FinishMotion(Time.unscaledTimeAsDouble);
+            FinishMotion(Clock);
             if (roomRig) return;
             var keyboard = Keyboard.current;
             if (keyboard != null)
@@ -218,7 +221,7 @@ namespace Kvartal.FpsViewmodelLab
 
         private void LateUpdate()
         {
-            var now = Time.unscaledTimeAsDouble;
+            var now = Clock;
             ApplyPose((float)(now - startedAt));
         }
 
@@ -238,7 +241,7 @@ namespace Kvartal.FpsViewmodelLab
             selected = index;
             motion = null;
             pendingShot = false;
-            startedAt = Time.unscaledTimeAsDouble;
+            startedAt = Clock;
             for (var i = 0; i < items.Length; i++)
                 items[i].weapon.SetActive(i == selected);
             ApplyPose(0f);
@@ -260,7 +263,7 @@ namespace Kvartal.FpsViewmodelLab
         private void Begin(Item item, Motion next, Action action)
         {
             motion = next;
-            startedAt = Time.unscaledTimeAsDouble;
+            startedAt = Clock;
             if (action == Action.Primary && !item.usesKnifeRig)
             {
                 if (next.sound) playback.PlayOneShot(next.sound);
