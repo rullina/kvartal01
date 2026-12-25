@@ -1,7 +1,7 @@
 #!/bin/sh
-# Все скрипты конвейера подряд. Результат: tools/unity-assets/out/ (или $1).
-# Клипы из Godot — только если задан GODOT (путь к godot 4.6.2) и проект импортирован:
-#   GODOT=/путь/godot sh tools/unity-assets/run_all.sh
+# Run the pipeline in sequence. Output goes to tools/unity-assets/out/ or $1.
+# Export Godot clips only after project import and with GODOT set to the Godot 4.6.2 executable.
+#   GODOT=/path/godot sh tools/unity-assets/run_all.sh
 set -e
 cd "$(dirname "$0")"
 OUT=${1:-"$(pwd)/out"}

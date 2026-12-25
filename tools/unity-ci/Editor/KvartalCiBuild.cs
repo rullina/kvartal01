@@ -1,5 +1,5 @@
-// Копируется CI в <проект>/Assets/Editor на время сборки (container.sh) и удаляется после. В Git проекта не нужен.
-// Зовётся так: Unity -batchmode -quit -buildTarget Win64 -executeMethod Kvartal.Ci.CiBuild.BuildWin64 -kvOut <каталог> [-kvName Kvartal01]
+// CI copies this file to <project>/Assets/Editor for the build (container.sh) and removes it afterward. Keep that copy out of Git.
+// Unity -batchmode -quit -buildTarget Win64 -executeMethod Kvartal.Ci.CiBuild.BuildWin64 -kvOut <directory> [-kvName Kvartal01]
 using System;
 using System.IO;
 using System.Linq;

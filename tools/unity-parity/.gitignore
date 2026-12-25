@@ -1,4 +1,4 @@
-# Результаты локальных прогонов (не коммитим)
+# Keep local run results out of Git.
 points.exported.json
 out/
 *.log
