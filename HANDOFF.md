@@ -1,5 +1,5 @@
-# Передача работы · Квартал 01
+# Kvartal 01 handoff
 
-Продолжаешь этап Unity — открой [актуальную передачу](docs/HANDOFF.md). Для отдельной правки достаточно [правил](AGENTS.md) и [карты проекта](PROJECT.md).
+To continue a Unity migration stage, open the [current handoff](docs/HANDOFF.md). For an isolated fix, use the [rules](AGENTS.md) and [project map](PROJECT.md).
 
-[Прежняя передача по Godot, сборка 32](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/HANDOFF-32.md) относится к архиву.
+The [Godot build 32 handoff](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/HANDOFF-32.md) is archived.
