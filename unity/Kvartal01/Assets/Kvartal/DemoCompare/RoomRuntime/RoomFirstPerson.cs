@@ -18,6 +18,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         const string ArtPath = "DemoCompareFirstPerson/Pistol";
         const string RigPath = "DemoCompareFirstPerson/Weapons";
         const float BladeLandsAt = .35f; // share of the swing
+        const float Speed = 32f;
         readonly Camera camera;
         readonly FpsViewmodelLab.FpsViewmodelLab rig;
         readonly Transform holder;
@@ -201,9 +202,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
         }
 
         // The room fires an abstract slow tracer, as the pistol bench does: no real ballistics.
+        // It flies from the eye along the crosshair, so it strikes what the player aims at.
         void IBulletSink.Fire(BallisticVec origin, BallisticVec velocity, double gravity, double drag, double damage,
             string source, bool tracer) =>
-            simulation.Fire(CamPosition, velocity.Normalized() * 32f, 1.4, 0.1, D1Loop.TargetDamage, source);
+            simulation.Fire(CamPosition, velocity.Normalized() * Speed, 1.4, 0.1, D1Loop.TargetDamage, source);
 
         public void PresentTraces()
         {
@@ -222,7 +224,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     line.generateLightingData = true;
                     lines.Add(bullet, line);
                 }
-                var point = UnityAxes.ToUnity(bullet.Pos);
+                // Draw the tracer leaving the barrel and joining the true path within a few metres.
+                var barrel = camera.transform.TransformVector(new Vector3(.019f, -.062f, 0f));
+                var point = UnityAxes.ToUnity(bullet.Pos)
+                    + barrel * Mathf.Clamp01(1f - (float)bullet.Age * Speed / 7f);
                 var direction = UnityAxes.ToUnity(bullet.Vel).normalized;
                 line.SetPosition(0, point);
                 line.SetPosition(1, point - direction * Mathf.Min(.24f, (float)bullet.Age * 12f));
@@ -252,16 +257,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
             UnityEngine.Object.Destroy(stone);
         }
 
-        // Match the authored D1 barrel and aim at the screen center several metres down the range.
+        // Matches the authored D1 barrel; used to stop a shot through a wall the gun pokes into.
         public Vector3 Muzzle => camera.transform.TransformPoint(new Vector3(.019f, -.062f, .57f));
         public double Crouch => 0;
         public double Zoom => aiming ? 1d : 0d;
         public bool Held => held;
         public double Pitch { get; set; }
         public double Yaw { get; set; }
-        public BallisticVec CamPosition => UnityAxes.ToCore(Muzzle);
-        public BallisticVec CamForward => UnityAxes.ToCore(
-            (camera.transform.position + camera.transform.forward * 7f - Muzzle).normalized);
+        public BallisticVec CamPosition => UnityAxes.ToCore(camera.transform.position);
+        public BallisticVec CamForward => UnityAxes.ToCore(camera.transform.forward);
         public BallisticVec CamRight => UnityAxes.ToCore(camera.transform.right);
         public BallisticVec CamUp => UnityAxes.ToCore(camera.transform.up);
     }

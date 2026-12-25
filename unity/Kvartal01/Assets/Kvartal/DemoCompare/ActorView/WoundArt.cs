@@ -13,6 +13,40 @@ namespace Kvartal.DemoCompare.ActorView
             return supplied ? UnityEngine.Object.Instantiate(supplied) : Paint(256);
         }
 
+        // A soft broken cloud of droplets for the moment of impact.
+        public static Texture2D Mist()
+        {
+            const int size = 128;
+            var random = new System.Random(45);
+            var pixels = new Color32[size * size];
+            var blots = new Vector3[70];
+            for (int i = 0; i < blots.Length; i++)
+            {
+                float angle = (float)random.NextDouble() * Mathf.PI * 2f;
+                float reach = .62f * (float)random.NextDouble();
+                blots[i] = new Vector3(Mathf.Cos(angle) * reach, Mathf.Sin(angle) * reach,
+                    .03f + .13f * (float)random.NextDouble() * (1f - reach));
+            }
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    var p = new Vector2((x + .5f) / size * 2f - 1f, (y + .5f) / size * 2f - 1f);
+                    float alpha = .45f * (1f - Smooth(.05f, .5f, p.magnitude));
+                    foreach (var blot in blots)
+                    {
+                        float d = (p - new Vector2(blot.x, blot.y)).magnitude;
+                        alpha = Mathf.Max(alpha, .85f * (1f - Smooth(blot.z * .5f, blot.z, d)));
+                    }
+                    var color = new Color(.38f, .01f, .008f);
+                    color.a = x == 0 || y == 0 || x == size - 1 || y == size - 1 ? 0f : alpha;
+                    pixels[y * size + x] = color;
+                }
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+            texture.SetPixels32(pixels);
+            texture.Apply(true, false);
+            return texture;
+        }
+
         public static Material Material(Texture2D texture)
         {
             var shader = Resources.Load<Shader>("DemoCompareActor319/Wound");

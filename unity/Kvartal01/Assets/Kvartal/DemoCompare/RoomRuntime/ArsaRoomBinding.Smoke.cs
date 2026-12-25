@@ -62,7 +62,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 s.Look(Near(s, Civilian, 1.7f), s.Part(Civilian, part));
                 yield return Ticks(s, 6);
                 s.Fire();
-                yield return Ticks(s, 30);
+                yield return Ticks(s, 7);
+                if (part == targets[0]) yield return Save(name + "-02b-blood");
+                yield return Ticks(s, 23);
                 Debug.Log("KV-ROOM civilian " + s.LastContact);
             }
             Verdict("unprotected hits leave wounds", s.Wounds(Civilian) >= 3, s.Wounds(Civilian) + " wounds");

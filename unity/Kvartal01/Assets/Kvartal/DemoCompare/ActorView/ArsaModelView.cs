@@ -41,6 +41,7 @@ namespace Kvartal.DemoCompare.ActorView
             public SkinnedMeshRenderer Renderer;
             public int[][] Triangles;
             public HitZone[] Zones;
+            public bool[] Cover; // thin patches and goggles: the armour under them decides the zone
             public int[] VertexPart;
         }
         public int PlatePart { get; }
@@ -128,6 +129,7 @@ namespace Kvartal.DemoCompare.ActorView
                     Renderer = renderer,
                     Triangles = new int[mesh.subMeshCount][],
                     Zones = new HitZone[mesh.subMeshCount],
+                    Cover = new bool[mesh.subMeshCount],
                     VertexPart = Array.ConvertAll(mesh.boneWeights, w => partOfBone[w.boneIndex0])
                 };
                 for (int i = 0; i < mesh.subMeshCount; i++)
@@ -135,6 +137,7 @@ namespace Kvartal.DemoCompare.ActorView
                     surface.Triangles[i] = mesh.GetTriangles(i);
                     var material = i < materials.Length && materials[i] ? materials[i].name : "";
                     surface.Zones[i] = hasPlate ? Zone(material) : HitZone.Open;
+                    surface.Cover[i] = hasPlate && (material.Contains("_Decals") || material.Contains("_Glass"));
                 }
                 return surface;
             });
@@ -186,8 +189,9 @@ namespace Kvartal.DemoCompare.ActorView
                 if (bone) box.Encapsulate(bone.position);
             box.Expand(.8f);
             if (!box.IntersectRay(new Ray(from, direction), out float entry) || entry > maxDistance) return false;
-            float nearest = maxDistance;
-            bool found = false;
+            float nearest = maxDistance, solid = maxDistance;
+            bool found = false, covered = false, backed = false;
+            var under = HitZone.SoftArmor;
             var baked = new Mesh();
             try
             {
@@ -217,16 +221,25 @@ namespace Kvartal.DemoCompare.ActorView
                             float v = Vector3.Dot(direction, q) / det;
                             if (v < 0f || u + v > 1f) continue;
                             float distance = Vector3.Dot(ac, q) / det;
-                            if (distance < 0f || distance > nearest) continue;
-                            nearest = distance;
-                            found = true;
-                            var normal = Vector3.Cross(ab, ac).normalized;
-                            if (Vector3.Dot(normal, direction) > 0f) normal = -normal;
-                            int corner = 1f - u - v >= Mathf.Max(u, v) ? 0 : u >= v ? 1 : 2;
+                            bool cover = surface.Cover[sub];
+                            if (distance < 0f || distance > (cover ? nearest : Mathf.Max(nearest, solid))) continue;
                             var zone = surface.Zones[sub];
                             // The plate only stops shots that arrive from the front.
                             if (zone == HitZone.Plate && Vector3.Dot(chest.TransformDirection(plateForward), direction) >= 0f)
                                 zone = HitZone.SoftArmor;
+                            if (!cover && distance <= solid)
+                            {
+                                solid = distance;
+                                under = zone;
+                                backed = true;
+                            }
+                            if (distance > nearest) continue;
+                            nearest = distance;
+                            found = true;
+                            covered = cover;
+                            var normal = Vector3.Cross(ab, ac).normalized;
+                            if (Vector3.Dot(normal, direction) > 0f) normal = -normal;
+                            int corner = 1f - u - v >= Mathf.Max(u, v) ? 0 : u >= v ? 1 : 2;
                             hit = new SkinHit(from + direction * distance, normal, distance,
                                 zone == HitZone.Plate ? PlatePart : surface.VertexPart[triangles[i + corner]], zone, s);
                         }
@@ -234,6 +247,13 @@ namespace Kvartal.DemoCompare.ActorView
                 }
             }
             finally { Discard(baked); }
+            if (found && covered)
+            {
+                // A badge or goggle lens protects only as much as what lies just behind it.
+                var zone = backed && solid - nearest < .06f ? under : HitZone.SoftArmor;
+                hit = new SkinHit(hit.Point, hit.Normal, hit.Distance,
+                    zone == HitZone.Plate ? PlatePart : hit.Part, zone, hit.Surface);
+            }
             return found;
         }
 
