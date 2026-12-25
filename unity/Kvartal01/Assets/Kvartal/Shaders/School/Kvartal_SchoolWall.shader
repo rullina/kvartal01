@@ -12,8 +12,8 @@ Shader "Kvartal/School/Wall"
         _plinth_col ("plinth_col", Color) = (0.62, 0.62, 0.58, 1)
         _brick_col ("brick_col", Color) = (0.55, 0.29, 0.22, 1)
         _panel_h ("panel_h", Float) = 1.45
-        _InstColor ("(служебное) цвет экземпляра", Color) = (1, 1, 1, 1)
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0, 0, 0)
+        _InstColor ("Instance color (internal)", Color) = (1, 1, 1, 1)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {

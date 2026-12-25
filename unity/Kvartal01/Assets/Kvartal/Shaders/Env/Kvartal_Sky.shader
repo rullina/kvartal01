@@ -7,7 +7,7 @@ Shader "Kvartal/Env/Sky"
 {
     Properties
     {
-        _dawn_s ("dawn_s (x день, y луна, z рассвет, w солнце сквозь тучи)", Vector) = (0, 1, 0, 0)
+        _dawn_s ("dawn_s (x daylight, y moon, z dawn, w sunlight through clouds)", Vector) = (0, 1, 0, 0)
         _sun_dir ("sun_dir", Vector) = (0.8, -0.1, -0.5, 0)
         _moon_dir ("moon_dir", Vector) = (-0.4, 0.36, -0.85, 0)
         _fog_tint ("fog_tint", Color) = (0.22, 0.31, 0.37, 1)
