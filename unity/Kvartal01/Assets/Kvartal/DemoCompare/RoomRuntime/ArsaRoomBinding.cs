@@ -124,8 +124,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     else
                         session.Grab.UpdatePointer(mouse.delta.ReadValue());
                 }
+                long began = HitProfile.Start();
                 session.PresentWeapon(Mouse.current, Keyboard.current, Time.deltaTime);
                 session.Advance(Time.deltaTime);
+                HitProfile.Max("frame", began);
                 session.ArenaLate(Keyboard.current, Time.deltaTime);
                 session.Grab.Draw();
             }
@@ -219,6 +221,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 room.UseArena(Arena);
                 if (Arena) camera.transform.SetPositionAndRotation(ArenaEye, ArenaLook);
                 SpawnActors();
+                RoomHitFeedback.Prewarm(camera);
                 firstPerson = new RoomFirstPerson(camera, views);
                 firstPerson.Stab += Stab;
                 input = views.gameObject.AddComponent<InputViewPresenter>();
@@ -358,6 +361,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
 
             void Strike(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin, bool blade)
+            {
+                long began = HitProfile.Start();
+                try { Land(actor, from, to, skin, blade); }
+                finally { HitProfile.Add("strike", began); }
+            }
+
+            void Land(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin, bool blade)
             {
                 if (Arena)
                 {

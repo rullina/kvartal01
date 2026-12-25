@@ -43,7 +43,27 @@ namespace Kvartal.DemoCompare.ActorView
             public HitZone[] Zones;
             public bool[] Cover; // thin patches and goggles: the armour under them decides the zone
             public int[] VertexPart;
+            public Rest Rest;
+            public Vector3[] World; // posed vertices, valid while Posed matches the view's pose
+            public int Posed = -1;
+            public float Lift, Longest; // of the mesh's longest edge, once measured
         }
+
+        // Mesh data that never changes; reading it copies the arrays, so each mesh is read once.
+        sealed class Rest
+        {
+            public Vector3[] Vertices, Normals;
+            public BoneWeight[] Weights;
+            public int[] Triangles;
+            public Matrix4x4[] Bindposes;
+        }
+
+        static readonly System.Collections.Generic.Dictionary<Mesh, Rest> rests =
+            new System.Collections.Generic.Dictionary<Mesh, Rest>();
+        static readonly System.Collections.Generic.List<Vector3> bakedVertices =
+            new System.Collections.Generic.List<Vector3>();
+        static Mesh bakeBuffer;
+        int pose;
         public int PlatePart { get; }
 
         public ArsaModelView(GameObject model, Transform parent, PartPose[] rest, bool hasPlate)
@@ -131,8 +151,9 @@ namespace Kvartal.DemoCompare.ActorView
                     Triangles = new int[mesh.subMeshCount][],
                     Zones = new HitZone[mesh.subMeshCount],
                     Cover = new bool[mesh.subMeshCount],
-                    VertexPart = Array.ConvertAll(mesh.boneWeights, w => partOfBone[w.boneIndex0])
+                    Rest = RestOf(mesh)
                 };
+                surface.VertexPart = Array.ConvertAll(surface.Rest.Weights, w => partOfBone[w.boneIndex0]);
                 for (int i = 0; i < mesh.subMeshCount; i++)
                 {
                     surface.Triangles[i] = mesh.GetTriangles(i);
@@ -176,34 +197,54 @@ namespace Kvartal.DemoCompare.ActorView
         {
             point = default;
             float nearest = float.PositiveInfinity;
-            var baked = new Mesh();
-            try
+            foreach (var surface in surfaces)
             {
-                foreach (var surface in surfaces)
-                {
-                    surface.Renderer.BakeMesh(baked, true);
-                    var vertices = baked.vertices;
-                    var toWorld = surface.Renderer.transform.localToWorldMatrix;
-                    foreach (var triangles in surface.Triangles)
-                        for (int i = 0; i < triangles.Length; i += 3)
-                        {
-                            if (surface.VertexPart[triangles[i]] != part || surface.VertexPart[triangles[i + 1]] != part
-                                || surface.VertexPart[triangles[i + 2]] != part) continue;
-                            var centre = toWorld.MultiplyPoint3x4(
-                                (vertices[triangles[i]] + vertices[triangles[i + 1]] + vertices[triangles[i + 2]]) / 3f);
-                            float distance = (centre - eye).sqrMagnitude;
-                            if (distance >= nearest) continue;
-                            nearest = distance;
-                            point = centre;
-                        }
-                }
+                var vertices = Posed(surface);
+                foreach (var triangles in surface.Triangles)
+                    for (int i = 0; i < triangles.Length; i += 3)
+                    {
+                        if (surface.VertexPart[triangles[i]] != part || surface.VertexPart[triangles[i + 1]] != part
+                            || surface.VertexPart[triangles[i + 2]] != part) continue;
+                        var centre = (vertices[triangles[i]] + vertices[triangles[i + 1]] + vertices[triangles[i + 2]]) / 3f;
+                        float distance = (centre - eye).sqrMagnitude;
+                        if (distance >= nearest) continue;
+                        nearest = distance;
+                        point = centre;
+                    }
             }
-            finally { Discard(baked); }
             return nearest < float.PositiveInfinity;
+        }
+
+        static Rest RestOf(Mesh mesh)
+        {
+            if (!rests.TryGetValue(mesh, out var rest))
+                rests[mesh] = rest = new Rest
+                {
+                    Vertices = mesh.vertices, Normals = mesh.normals, Weights = mesh.boneWeights,
+                    Triangles = mesh.triangles, Bindposes = mesh.bindposes
+                };
+            return rest;
+        }
+
+        // World positions of the posed skin, baked once per pose and shared by the ray tests and wounds.
+        Vector3[] Posed(Surface surface)
+        {
+            if (surface.Posed == pose) return surface.World;
+            if (!bakeBuffer) bakeBuffer = new Mesh { name = "Skin bake", hideFlags = HideFlags.HideAndDontSave };
+            surface.Renderer.BakeMesh(bakeBuffer, true);
+            bakeBuffer.GetVertices(bakedVertices);
+            if (surface.World == null || surface.World.Length != bakedVertices.Count)
+                surface.World = new Vector3[bakedVertices.Count];
+            var toWorld = surface.Renderer.transform.localToWorldMatrix;
+            for (int i = 0; i < surface.World.Length; i++)
+                surface.World[i] = toWorld.MultiplyPoint3x4(bakedVertices[i]);
+            surface.Posed = pose;
+            return surface.World;
         }
 
         public void Present(PartPose[] frame)
         {
+            pose++;
             foreach (var part in frame)
             {
                 int id = part.NativeId;
@@ -228,61 +269,52 @@ namespace Kvartal.DemoCompare.ActorView
             float nearest = maxDistance, solid = maxDistance;
             bool found = false, covered = false, backed = false;
             var under = HitZone.SoftArmor;
-            var baked = new Mesh();
-            try
+            for (int s = 0; s < surfaces.Length; s++)
             {
-                for (int s = 0; s < surfaces.Length; s++)
+                var surface = surfaces[s];
+                var vertices = Posed(surface);
+                for (int sub = 0; sub < surface.Triangles.Length; sub++)
                 {
-                    var surface = surfaces[s];
-                    var renderer = surface.Renderer;
-                    renderer.BakeMesh(baked, true);
-                    var vertices = baked.vertices;
-                    var toWorld = renderer.transform.localToWorldMatrix;
-                    for (int i = 0; i < vertices.Length; i++) vertices[i] = toWorld.MultiplyPoint3x4(vertices[i]);
-                    for (int sub = 0; sub < surface.Triangles.Length; sub++)
+                    var triangles = surface.Triangles[sub];
+                    for (int i = 0; i < triangles.Length; i += 3)
                     {
-                        var triangles = surface.Triangles[sub];
-                        for (int i = 0; i < triangles.Length; i += 3)
+                        var a = vertices[triangles[i]];
+                        var ab = vertices[triangles[i + 1]] - a;
+                        var ac = vertices[triangles[i + 2]] - a;
+                        var p = Vector3.Cross(direction, ac);
+                        float det = Vector3.Dot(ab, p);
+                        if (Mathf.Abs(det) < 1e-10f) continue;
+                        var offset = from - a;
+                        float u = Vector3.Dot(offset, p) / det;
+                        if (u < 0f || u > 1f) continue;
+                        var q = Vector3.Cross(offset, ab);
+                        float v = Vector3.Dot(direction, q) / det;
+                        if (v < 0f || u + v > 1f) continue;
+                        float distance = Vector3.Dot(ac, q) / det;
+                        bool cover = surface.Cover[sub];
+                        if (distance < 0f || distance > (cover ? nearest : Mathf.Max(nearest, solid))) continue;
+                        var zone = surface.Zones[sub];
+                        // The plate only stops shots that arrive from the front.
+                        if (zone == HitZone.Plate && Vector3.Dot(chest.TransformDirection(plateForward), direction) >= 0f)
+                            zone = HitZone.SoftArmor;
+                        if (!cover && distance <= solid)
                         {
-                            var a = vertices[triangles[i]];
-                            var ab = vertices[triangles[i + 1]] - a;
-                            var ac = vertices[triangles[i + 2]] - a;
-                            var p = Vector3.Cross(direction, ac);
-                            float det = Vector3.Dot(ab, p);
-                            if (Mathf.Abs(det) < 1e-10f) continue;
-                            var offset = from - a;
-                            float u = Vector3.Dot(offset, p) / det;
-                            if (u < 0f || u > 1f) continue;
-                            var q = Vector3.Cross(offset, ab);
-                            float v = Vector3.Dot(direction, q) / det;
-                            if (v < 0f || u + v > 1f) continue;
-                            float distance = Vector3.Dot(ac, q) / det;
-                            bool cover = surface.Cover[sub];
-                            if (distance < 0f || distance > (cover ? nearest : Mathf.Max(nearest, solid))) continue;
-                            var zone = surface.Zones[sub];
-                            // The plate only stops shots that arrive from the front.
-                            if (zone == HitZone.Plate && Vector3.Dot(chest.TransformDirection(plateForward), direction) >= 0f)
-                                zone = HitZone.SoftArmor;
-                            if (!cover && distance <= solid)
-                            {
-                                solid = distance;
-                                under = zone;
-                                backed = true;
-                            }
-                            if (distance > nearest) continue;
-                            nearest = distance;
-                            found = true;
-                            covered = cover;
-                            var normal = Vector3.Cross(ab, ac).normalized;
-                            if (Vector3.Dot(normal, direction) > 0f) normal = -normal;
-                            int corner = 1f - u - v >= Mathf.Max(u, v) ? 0 : u >= v ? 1 : 2;
-                            hit = new SkinHit(from + direction * distance, normal, distance,
-                                zone == HitZone.Plate ? PlatePart : surface.VertexPart[triangles[i + corner]], zone, s);
+                            solid = distance;
+                            under = zone;
+                            backed = true;
                         }
+                        if (distance > nearest) continue;
+                        nearest = distance;
+                        found = true;
+                        covered = cover;
+                        var normal = Vector3.Cross(ab, ac).normalized;
+                        if (Vector3.Dot(normal, direction) > 0f) normal = -normal;
+                        int corner = 1f - u - v >= Mathf.Max(u, v) ? 0 : u >= v ? 1 : 2;
+                        hit = new SkinHit(from + direction * distance, normal, distance,
+                            zone == HitZone.Plate ? PlatePart : surface.VertexPart[triangles[i + corner]], zone, s);
                     }
                 }
             }
-            finally { Discard(baked); }
             if (found && covered)
             {
                 // A badge or goggle lens protects only as much as what lies just behind it.
@@ -297,21 +329,12 @@ namespace Kvartal.DemoCompare.ActorView
         // bends and falls with the body. radius is half the painted square, in metres.
         public SkinnedMeshRenderer Patch(SkinHit hit, Vector3 outward, float radius, Material material)
         {
-            var source = surfaces[hit.Surface].Renderer;
-            var mesh = source.sharedMesh;
-            var rest = mesh.vertices;
-            var normals = mesh.normals;
-            var weights = mesh.boneWeights;
-            var baked = new Mesh();
-            Vector3[] world;
-            try
-            {
-                source.BakeMesh(baked, true);
-                world = baked.vertices;
-                var toWorld = source.transform.localToWorldMatrix;
-                for (int i = 0; i < world.Length; i++) world[i] = toWorld.MultiplyPoint3x4(world[i]);
-            }
-            finally { Discard(baked); }
+            var surface = surfaces[hit.Surface];
+            var source = surface.Renderer;
+            var rest = surface.Rest.Vertices;
+            var normals = surface.Rest.Normals;
+            var weights = surface.Rest.Weights;
+            var world = Posed(surface);
 
             var up = Mathf.Abs(outward.y) > .9f ? Vector3.forward : Vector3.up;
             var across = Vector3.Cross(up, outward).normalized;
@@ -321,19 +344,30 @@ namespace Kvartal.DemoCompare.ActorView
             var uv = new System.Collections.Generic.List<Vector2>();
             var bound = new System.Collections.Generic.List<BoneWeight>();
             var indices = new System.Collections.Generic.List<int>();
-            var triangles = mesh.triangles;
+            var triangles = surface.Rest.Triangles;
             // Mesh units need not be metres, so size the 1.5 mm lift from the longest edge.
-            float longest = 0f, lift = .0015f;
-            for (int i = 0; i < triangles.Length; i += 3)
+            if (surface.Lift == 0f)
             {
-                float edge = (world[triangles[i + 1]] - world[triangles[i]]).magnitude;
-                float restEdge = (rest[triangles[i + 1]] - rest[triangles[i]]).magnitude;
-                if (edge <= longest || restEdge <= 1e-9f) continue;
-                longest = edge;
-                lift = .0015f * restEdge / edge;
+                float longest = 0f, widest = 0f;
+                surface.Lift = .0015f;
+                for (int i = 0; i < triangles.Length; i += 3)
+                {
+                    float edge = (world[triangles[i + 1]] - world[triangles[i]]).magnitude;
+                    float restEdge = (rest[triangles[i + 1]] - rest[triangles[i]]).magnitude;
+                    widest = Mathf.Max(widest, edge, (world[triangles[i + 2]] - world[triangles[i]]).magnitude);
+                    if (edge <= longest || restEdge <= 1e-9f) continue;
+                    longest = edge;
+                    surface.Lift = .0015f * restEdge / edge;
+                }
+                surface.Longest = widest;
             }
+            float lift = surface.Lift;
+            // Skinning stretches edges, hence the margin.
+            float far = radius + surface.Longest * 1.5f;
+            far *= far;
             for (int i = 0; i < triangles.Length; i += 3)
             {
+                if ((world[triangles[i]] - hit.Point).sqrMagnitude > far) continue;
                 var a = world[triangles[i]];
                 var b = world[triangles[i + 1]];
                 var c = world[triangles[i + 2]];
@@ -360,7 +394,7 @@ namespace Kvartal.DemoCompare.ActorView
             patch.SetNormals(patchNormals);
             patch.SetUVs(0, uv);
             patch.boneWeights = bound.ToArray();
-            patch.bindposes = mesh.bindposes;
+            patch.bindposes = surface.Rest.Bindposes;
             patch.SetTriangles(indices, 0);
 
             var renderer = new GameObject("Wound").AddComponent<SkinnedMeshRenderer>();

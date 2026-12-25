@@ -169,7 +169,7 @@ jobs:
             {
               echo "### $engine"
               echo '```'
-              grep -E 'KV-ROOM|KV-SWEEP|Exception|DemoCompare:' "$shots/$engine.log" | head -120 || true
+              grep -E 'KV-ROOM|KV-HIT|KV-SWEEP|Exception|DemoCompare:' "$shots/$engine.log" | head -120 || true
               echo '```'
             } | tee -a "$GITHUB_STEP_SUMMARY"
           done

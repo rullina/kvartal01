@@ -128,8 +128,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public Vector3 World(Vec3 p) => new Vector3(p.X, p.Y, p.Z) + offset;
 
-        public bool TrySkin(Vector3 from, Vector3 direction, float max, out SkinHit hit) =>
-            model.TrySkin(from, direction, max, out hit);
+        public bool TrySkin(Vector3 from, Vector3 direction, float max, out SkinHit hit)
+        {
+            long began = HitProfile.Start();
+            bool found = model.TrySkin(from, direction, max, out hit);
+            HitProfile.Add("skin rays", began);
+            return found;
+        }
 
         // The torso impulse (plate and vest) is refused far from the chest or behind another native part.
         public bool TorsoReachable(Vector3 from, Vector3 point)
