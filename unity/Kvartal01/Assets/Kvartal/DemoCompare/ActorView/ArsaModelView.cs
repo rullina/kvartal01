@@ -12,8 +12,18 @@ namespace Kvartal.DemoCompare.ActorView
         public readonly float Distance;
         public readonly int Part;
         public readonly HitZone Zone;
-        public SkinHit(Vector3 point, Vector3 normal, float distance, int part, HitZone zone)
-        { Point = point; Normal = normal; Distance = distance; Part = part; Zone = zone; }
+        internal readonly int Surface;
+        public SkinHit(Vector3 point, Vector3 normal, float distance, int part, HitZone zone, int surface)
+        { Point = point; Normal = normal; Distance = distance; Part = part; Zone = zone; Surface = surface; }
+    }
+
+    static class BoundsGrow
+    {
+        public static Bounds Including(this Bounds box, Vector3 point)
+        {
+            box.Encapsulate(point);
+            return box;
+        }
     }
 
     // A shared fitted skin. Open has additional physical anchors and its own measured bind offsets.
@@ -181,8 +191,9 @@ namespace Kvartal.DemoCompare.ActorView
             var baked = new Mesh();
             try
             {
-                foreach (var surface in surfaces)
+                for (int s = 0; s < surfaces.Length; s++)
                 {
+                    var surface = surfaces[s];
                     var renderer = surface.Renderer;
                     renderer.BakeMesh(baked, true);
                     var vertices = baked.vertices;
@@ -217,17 +228,101 @@ namespace Kvartal.DemoCompare.ActorView
                             if (zone == HitZone.Plate && Vector3.Dot(chest.TransformDirection(plateForward), direction) >= 0f)
                                 zone = HitZone.SoftArmor;
                             hit = new SkinHit(from + direction * distance, normal, distance,
-                                zone == HitZone.Plate ? PlatePart : surface.VertexPart[triangles[i + corner]], zone);
+                                zone == HitZone.Plate ? PlatePart : surface.VertexPart[triangles[i + corner]], zone, s);
                         }
                     }
                 }
             }
-            finally
-            {
-                if (Application.isPlaying) UnityEngine.Object.Destroy(baked);
-                else UnityEngine.Object.DestroyImmediate(baked);
-            }
+            finally { Discard(baked); }
             return found;
+        }
+
+        // A copy of the skin triangles around the hit, with their bone weights, so the wound
+        // bends and falls with the body. radius is half the painted square, in metres.
+        public SkinnedMeshRenderer Patch(SkinHit hit, Vector3 outward, float radius, Material material)
+        {
+            var source = surfaces[hit.Surface].Renderer;
+            var mesh = source.sharedMesh;
+            var rest = mesh.vertices;
+            var normals = mesh.normals;
+            var weights = mesh.boneWeights;
+            var baked = new Mesh();
+            Vector3[] world;
+            try
+            {
+                source.BakeMesh(baked, true);
+                world = baked.vertices;
+                var toWorld = source.transform.localToWorldMatrix;
+                for (int i = 0; i < world.Length; i++) world[i] = toWorld.MultiplyPoint3x4(world[i]);
+            }
+            finally { Discard(baked); }
+
+            var up = Mathf.Abs(outward.y) > .9f ? Vector3.forward : Vector3.up;
+            var across = Vector3.Cross(up, outward).normalized;
+            var rise = Vector3.Cross(outward, across);
+            var positions = new System.Collections.Generic.List<Vector3>();
+            var patchNormals = new System.Collections.Generic.List<Vector3>();
+            var uv = new System.Collections.Generic.List<Vector2>();
+            var bound = new System.Collections.Generic.List<BoneWeight>();
+            var indices = new System.Collections.Generic.List<int>();
+            var triangles = mesh.triangles;
+            // Mesh units need not be metres, so size the 1.5 mm lift from the longest edge.
+            float longest = 0f, lift = .0015f;
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                float edge = (world[triangles[i + 1]] - world[triangles[i]]).magnitude;
+                float restEdge = (rest[triangles[i + 1]] - rest[triangles[i]]).magnitude;
+                if (edge <= longest || restEdge <= 1e-9f) continue;
+                longest = edge;
+                lift = .0015f * restEdge / edge;
+            }
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                var a = world[triangles[i]];
+                var b = world[triangles[i + 1]];
+                var c = world[triangles[i + 2]];
+                if (new Bounds(a, Vector3.zero).Including(b).Including(c).SqrDistance(hit.Point) > radius * radius) continue;
+                var face = Vector3.Cross(b - a, c - a).normalized;
+                if (Vector3.Dot(face, outward) < .25f) continue;
+                // Skip the far side of a thin limb or a layer behind the struck one.
+                if (Mathf.Abs(Vector3.Dot((a + b + c) / 3f - hit.Point, outward)) > radius * .8f) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    int v = triangles[i + k];
+                    var offset = (world[v] - hit.Point) / (2f * radius);
+                    indices.Add(positions.Count);
+                    positions.Add(rest[v] + normals[v] * lift);
+                    patchNormals.Add(normals[v]);
+                    bound.Add(weights[v]);
+                    uv.Add(new Vector2(.5f + Vector3.Dot(offset, across), .5f + Vector3.Dot(offset, rise)));
+                }
+            }
+            if (indices.Count == 0) return null;
+
+            var patch = new Mesh { name = "Wound" };
+            patch.SetVertices(positions);
+            patch.SetNormals(patchNormals);
+            patch.SetUVs(0, uv);
+            patch.boneWeights = bound.ToArray();
+            patch.bindposes = mesh.bindposes;
+            patch.SetTriangles(indices, 0);
+
+            var renderer = new GameObject("Рана").AddComponent<SkinnedMeshRenderer>();
+            renderer.transform.SetParent(source.transform, false);
+            renderer.sharedMaterial = material;
+            renderer.bones = source.bones;
+            renderer.rootBone = source.rootBone;
+            renderer.sharedMesh = patch;
+            renderer.localBounds = source.localBounds;
+            renderer.updateWhenOffscreen = true;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return renderer;
+        }
+
+        static void Discard(UnityEngine.Object item)
+        {
+            if (Application.isPlaying) UnityEngine.Object.Destroy(item);
+            else UnityEngine.Object.DestroyImmediate(item);
         }
     }
 }

@@ -42,6 +42,30 @@ namespace Kvartal.DemoCompare.ActorView.Tests
         }
 
         [Test]
+        public void WoundPatchSitsOnTheStruckSkin()
+        {
+            var chest = Bone("Chest");
+            Assert.True(view.TrySkin(new Vector3(chest.x, chest.y, -3f), Vector3.forward, 6f, out var hit));
+            var material = WoundArt.Material(WoundArt.Texture());
+            var patch = view.Patch(hit, hit.Normal, .08f, material);
+            Assert.NotNull(patch);
+            var baked = new Mesh();
+            try
+            {
+                patch.BakeMesh(baked, true);
+                float nearest = baked.vertices.Min(v => Vector3.Distance(patch.transform.TransformPoint(v), hit.Point));
+                Assert.That(nearest, Is.LessThan(.08f));
+                Assert.That(baked.vertices.All(v => Vector3.Distance(patch.transform.TransformPoint(v), hit.Point) < .35f), Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(baked);
+                Object.DestroyImmediate(patch.sharedMesh);
+                Object.DestroyImmediate(material);
+            }
+        }
+
+        [Test]
         public void ShotRegistersAtTheVisibleEdgeAndMissesBesideIt()
         {
             var baked = new Mesh();

@@ -320,7 +320,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 actor.ShowHit(skin.Point, skin.Normal, plate);
                 // Damage follows the visible hit, not the engine's thinner volumes, so no part has gaps.
                 // Plate, vest and helmet leave no wound for now.
-                int wounds = armored ? 0 : actor.Wound(skin.Part, skin.Point, skin.Normal);
+                int wounds = armored ? 0 : actor.Wound(skin, (to - from).normalized, !blade);
                 NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, skin.Part, out var slot);
                 var zone = skin.Zone == HitZone.Plate ? "бронеплита" : armored ? "мягкая броня" : "открытая часть";
                 Describe(actor.Name + " · " + zone + " · " + slot + (armored ? " · без раны" : " · ран: " + wounds));
