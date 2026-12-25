@@ -42,13 +42,13 @@ jobs:
           buildMethod: Kvartal.VisualDemo.Editor.DemoBuild.Win64
           versioning: None
           allowDirtyBuild: true
-      - name: Проверить файлы плеера
+      - name: Check player files
         run: |
           cd unity/Kvartal01/Build/VisualDemo
           test -s Courtyard.exe
           test -s UnityPlayer.dll
           test -s Courtyard_Data/globalgamemanagers
-      - name: Передать плеер на Windows
+      - name: Transfer the player to Windows
         if: github.event_name == 'workflow_dispatch' && inputs.capture
         uses: actions/upload-artifact@v4
         with:
@@ -68,7 +68,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Courtyard-Win64-${{ github.sha }}
-      - name: Снять два ракурса в плеере Unity
+      - name: Capture two views in the Unity player
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path Captures -Force

@@ -35,9 +35,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Подготовить изолированный проект демки
+      - name: Prepare the isolated demo project
         run: python3 tools/courtyard-release/stage.py --commit "$GITHUB_SHA" --out courtyard-project
-      - name: Собрать отдельную демку для Win64
+      - name: Build the standalone Win64 demo
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env:
@@ -53,7 +53,7 @@ jobs:
           buildMethod: Kvartal.VisualDemo.Editor.DemoBuild.Win64
           versioning: None
           allowDirtyBuild: true
-      - name: Проверить и упаковать плеер
+      - name: Check and package the player
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         shell: bash
         run: |
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: courtyard-release-candidate
-      - name: Прогнать демку на Windows
+      - name: Run the demo on Windows
         shell: pwsh
         run: |
           Expand-Archive Kvartal01-Courtyard-Win64.zip -DestinationPath Player
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: courtyard-release-candidate
-      - name: Опубликовать отдельный предварительный релиз
+      - name: Publish a separate prerelease
         shell: bash
         run: |
           zip=Kvartal01-Courtyard-Win64.zip
@@ -132,4 +132,4 @@ jobs:
           sha256sum "$zip" > "$zip.sha256"
           gh release create "$tag" "$zip" "$zip.sha256" --prerelease --latest=false --target "$GITHUB_SHA" \
             --title "Unity Courtyard Win64 ($GITHUB_SHA)" \
-            --notes "Отдельная демка двора, не полная игра. Win64 запущен с программным D3D11. [Запуск CI]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"
+            --notes "Standalone courtyard demo only. Win64 ran with software D3D11. [CI run]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID)"

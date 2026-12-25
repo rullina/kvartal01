@@ -40,5 +40,5 @@ jobs:
         run: |
           git add snapshot.json
           if git diff --cached --quiet; then exit 0; fi
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'atlas: обновить снимок Live'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'atlas: refresh the Live snapshot'
           git push origin HEAD:atlas-live-data

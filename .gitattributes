@@ -1,13 +1,13 @@
-# Текст — всегда LF (Windows-клиенты не должны ломать диффы)
+# Use LF for text to avoid Windows-only diffs.
 * text=auto eol=lf
 
-# Исходники
+# Source files
 *.cfg text eol=lf
 *.md text eol=lf
 *.sh text eol=lf
 *.cjs text eol=lf
 
-# Бинарные ассеты — не трогать и не показывать в диффах
+# Preserve binary assets and omit their diffs.
 *.png binary
 *.jpg binary
 *.jpeg binary
@@ -22,7 +22,7 @@
 *.ogg binary
 *.exe binary
 
-# Unity (unity/Kvartal01): текстовые YAML-ассеты сливает UnityYAMLMerge (First-Run.ps1 настраивает драйвер)
+# UnityYAMLMerge merges text YAML assets in unity/Kvartal01. First-Run.ps1 configures the driver.
 *.unity merge=unityyamlmerge eol=lf
 *.prefab merge=unityyamlmerge eol=lf
 *.asset merge=unityyamlmerge eol=lf
