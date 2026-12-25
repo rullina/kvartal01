@@ -5,15 +5,15 @@ using Kvartal.Contracts;
 namespace Kvartal.Fx
 {
     /// <summary>
-    /// Обломок (<c>scripts/fx/debris.gd</c>): физические параметры тела и ход жизни. Масса по объёму,
-    /// коробка не тоньше 6 см, слой 5 сталкивается с миром и машинами, горит burn секунд, через life
-    /// сжимается за 1,5 с и удаляется.
+    /// Debris physics and lifetime (<c>scripts/fx/debris.gd</c>). Mass depends on volume.
+    /// Box thickness is at least 6 cm. Layer 5 collides with world and vehicles. Burn for the configured duration (burn seconds).
+    /// When life expires, shrink over 1.5 s and remove.
     /// </summary>
     public static class DebrisModel
     {
         public const double Bounce = 0.25, Friction = 0.8;
         public const double ShrinkTime = 1.5, MinScale = 0.01;
-        public const double FireFreeDelay = 3.0;      // после гашения огонь живёт ещё 3 с (шлейф)
+        public const double FireFreeDelay = 3.0;      // Keep the fire trail for 3 s after extinction.
         public static readonly int CollisionLayer = CollisionLayers.Bit(CollisionLayers.Debris);
         public static readonly int CollisionMask = LayerMasks.WorldAndVehicle;
 
@@ -31,7 +31,7 @@ namespace Kvartal.Fx
             return new Vector3(Math.Max(size.X, 0.06f), Math.Max(size.Y, 0.06f), Math.Max(size.Z, 0.06f));
         }
 
-        /// <summary>Огонь на горящем обломке: 14 частиц, жизнь 0,45 с, квад 0,6.</summary>
+        /// <summary>Burning debris uses 14 particles with a 0.45 s lifetime and 0.6 quad size.</summary>
         public static EmitterSpec FireEmitter()
         {
             return new EmitterSpec
@@ -44,14 +44,14 @@ namespace Kvartal.Fx
         }
     }
 
-    /// <summary>Состояние обломка во времени (<c>VehDebris._physics_process</c>).</summary>
+    /// <summary>Debris state over time (<c>VehDebris._physics_process</c>).</summary>
     public sealed class DebrisState
     {
         public readonly double Life, Burn;
         public double T;
         public double Scale = 1.0;
         public bool HasFire, FireEmitting, Freed;
-        /// <summary>Момент (по T), когда погасший огонь удаляется; -1, пока не назначен.</summary>
+        /// <summary>Time T to remove the extinguished fire. -1 until scheduled.</summary>
         public double FireFreeAt = -1.0;
 
         public DebrisState(double life, double burn)

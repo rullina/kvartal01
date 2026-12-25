@@ -59,7 +59,7 @@ Requires the U-00 Unity project and U-01 world.
 
 ```powershell
 .\tools\unity-parity\Run-Parity.ps1 -GodotProject ..\kvartal01-godot  # room_203, corridor_night, yard_morning
-.\tools\unity-parity\Run-Parity.ps1 -Only beams_night -GodotShots C:\путь\к\кадрам-CI
+.\tools\unity-parity\Run-Parity.ps1 -Only beams_night -GodotShots C:\path\to\CI-frames
 ```
 
 `Run-Parity.ps1` supplies the same file to the runner and `compare.py`.

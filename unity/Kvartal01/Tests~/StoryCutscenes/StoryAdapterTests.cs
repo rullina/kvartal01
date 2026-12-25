@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kvartal.Story.Cutscenes.Tests
 {
-    /// <summary>Тесты Unity-адаптера U-80 / U-13 против минимальных заглушек UnityEngine / uGUI / InputSystem.</summary>
+    /// <summary>Test U-80 / U-13 Unity adapters against minimal UnityEngine / uGUI / InputSystem stubs.</summary>
     [Collection("story-unity-statics")]
     public class StoryAdapterTests
     {
@@ -117,7 +117,7 @@ namespace Kvartal.Story.Cutscenes.Tests
         [Fact]
         public void Voice_missing_clip_returns_null_without_synthesis_and_subtitles_still_show()
         {
-            // Правило владельца: без записи голоса синтетики нет, но субтитры обязательны.
+            // Owner rule — without a voice recording, never synthesize speech. Subtitles remain mandatory.
             float len = _speech.Say("roll_1", "Погнали, не тормози.", 0f);
 
             Assert.Equal(0, _voiceSource.PlayCount);
@@ -215,7 +215,7 @@ namespace Kvartal.Story.Cutscenes.Tests
             Assert.True(poller.Poll(_kb));
             Assert.Equal(1, interacted);
 
-            // Удерживаем Пробел 0,85 с -> пропуск
+            // Hold Space for 0.85 s to skip.
             _kb.allKeys.Clear();
             AddKey(Key.Space, pressed: true);
             Assert.True(poller.Poll(_kb));
@@ -258,7 +258,7 @@ namespace Kvartal.Story.Cutscenes.Tests
                 subtitleText = new Text(),
             };
 
-            // Вне катсцены: цель видна, полосы и пропуск скрыты, субтитр виден.
+            // Outside cutscenes, show objectives and subtitles. Hide bars and skip.
             _timeline.Overlay.Objective = "Войти в школу";
             _speech.Say("missing_clip", "Держи темп.", 3f);
 
@@ -271,7 +271,7 @@ namespace Kvartal.Story.Cutscenes.Tests
             Assert.Equal("ЯРИК", view.speakerText.text);
             Assert.Equal("Держи темп.", view.subtitleText.text);
 
-            // Во время катсцены: полосы и пропуск видны, цель скрыта, подсказка видна.
+            // During cutscenes, show bars, skip and prompt. Hide objectives.
             _timeline.At(0f, () => _timeline.Prompt("E — люк", () => { }));
             _timeline.Play("cutscene", 5f, () => { });
             _timeline.HandleKey(StoryKey.Space, true, false);
@@ -312,15 +312,15 @@ namespace Kvartal.Story.Cutscenes.Tests
             Assert.Equal("УБИТЬ ИХ ВСЕХ", choiceView.optionLabel.text);
             Assert.True(choiceView.panelRoot.activeSelf);
 
-            // Пользователь кликнул по Toggle в uGUI
+            // User clicked a uGUI Toggle.
             choiceView.confirmToggle.isOn = true;
             Assert.True(choice.PendingConfirm);
 
-            // Через 0,20 с ещё не подтверждено
+            // Still unconfirmed after 0.20 s.
             director.StepFrame(0.20f, _kb, 1280f, 900f);
             Assert.Equal(0, confirmed);
 
-            // Ещё 0,08 с -> подтверждено и скрыто
+            // Confirm and hide after another 0.08 s.
             director.StepFrame(0.08f, _kb, 1280f, 900f);
             Assert.Equal(1, confirmed);
             Assert.False(choiceView.panelRoot.activeSelf);

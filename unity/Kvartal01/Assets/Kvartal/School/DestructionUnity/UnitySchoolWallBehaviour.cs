@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Kvartal.School.Destruction.UnityAdapters
 {
-    /// <summary>Данные одной живой ячейки стены для инстансинга/шейдера в Unity.</summary>
+    /// <summary>One intact wall cell's data for Unity instancing and shaders.</summary>
     public readonly struct WallCellInstance
     {
         public readonly int Index;
@@ -24,10 +24,10 @@ namespace Kvartal.School.Destruction.UnityAdapters
     }
 
     /// <summary>
-    /// Unity-адаптер разрушаемой стены <see cref="SchoolWall"/> (U-23):
-    /// перестраивает <see cref="BoxCollider"/> по <see cref="SchoolWall.CollisionRects"/>,
-    /// принимает пули через <see cref="IBulletTarget"/> и при подключённом <see cref="IFractureProvider"/>
-    /// пробрасывает стадии/события (сколы, пыль, звуки) в <see cref="IDestructionEffectsSink"/>.
+    /// Unity adapter for the U-23 destructible wall <see cref="SchoolWall"/>.
+    /// Rebuilds <see cref="BoxCollider"/> geometry from <see cref="SchoolWall.CollisionRects"/>,
+    /// receives bullets via <see cref="IBulletTarget"/> and, with <see cref="IFractureProvider"/>,
+    /// forwards stages and events (chips, dust, sounds) to <see cref="IDestructionEffectsSink"/>.
     /// </summary>
     public sealed class UnitySchoolWallBehaviour : MonoBehaviour, IBulletTarget, ISurface
     {
@@ -75,8 +75,8 @@ namespace Kvartal.School.Destruction.UnityAdapters
             Vec3 pos = info.Position;
             Vec3 vel = info.Velocity;
 
-            // Если подключён IFractureProvider, прогоняем стадийный запрос для ячейки под точкой попадания
-            // (для звуков/пыли на промежуточных стадиях скола) до мутации SchoolWall.Bullet.
+            // If IFractureProvider is connected, query the hit cell's damage stage for intermediate
+            // chipping sounds and dust before SchoolWall.Bullet changes the cell.
             if (FractureProvider != null && FractureProvider.Supports(MaterialId))
             {
                 Vec3 local = Wall.ToLocal(pos);

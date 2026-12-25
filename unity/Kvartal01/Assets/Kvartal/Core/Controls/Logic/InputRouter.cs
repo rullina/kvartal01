@@ -4,9 +4,9 @@ using Kvartal.Core.State;
 namespace Kvartal.Core.Controls
 {
     /// <summary>
-    /// Порядок обработки клавиши как в Godot: сначала меню (<see cref="MenuFlow.HandleKey"/>: Esc, B, захват клавиши
-    /// в настройках), и только непоглощённое попадает в игровые действия. Пока меню или настройки открыты,
-    /// новые нажатия в игру не идут; отпускание проходит всегда, чтобы действие не «залипло».
+    /// Godot key handling runs the menu first (<see cref="MenuFlow.HandleKey"/> for Esc, B and settings key capture).
+    /// Only unconsumed events reach game actions. Block new presses while menus or settings are open.
+    /// Always pass releases through to prevent stuck actions.
     /// </summary>
     public sealed class InputRouter
     {
@@ -19,7 +19,7 @@ namespace Kvartal.Core.Controls
             _actions = actions ?? throw new ArgumentNullException(nameof(actions));
         }
 
-        /// <summary>Одно событие клавиатуры. physicalKey — код из <see cref="PhysicalKeys"/>; 0 игнорируется.</summary>
+        /// <summary>Single keyboard event. physicalKey uses <see cref="PhysicalKeys"/> codes. Ignore 0.</summary>
         public void Feed(int physicalKey, bool pressed, bool echo = false)
         {
             if (physicalKey == 0) return;
@@ -29,10 +29,10 @@ namespace Kvartal.Core.Controls
             _actions.OnKey(physicalKey, pressed);
         }
 
-        /// <summary>Левая кнопка мыши (отменяет захват клавиши в настройках, как в панели Godot).</summary>
+        /// <summary>Left click cancels key capture in settings as in the Godot panel.</summary>
         public void MouseClick() => _menu.MouseClick();
 
-        /// <summary>Окно потеряло фокус: отпустить всё, иначе клавиша «залипнет», пока окно не вернётся.</summary>
+        /// <summary>Release all keys on focus loss to prevent stuck input until focus returns.</summary>
         public void FocusLost() => _actions.ReleaseAll();
 
         public void EndFrame() => _actions.EndFrame();

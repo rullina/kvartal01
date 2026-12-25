@@ -4,30 +4,30 @@ using System.Numerics;
 namespace Kvartal.Vehicles.Drive
 {
     /// <summary>
-    /// Паспорт машины (порт spec.gd). СИ. Оси от проекции середины базы на дорогу, нос -Z.
-    /// Значения по умолчанию — Нива (niva.tres); <see cref="Uaz"/> — тестовая тяжёлая машина (uaz.tres).
+    /// Vehicle specifications (port of spec.gd). SI units. Origin at the wheelbase midpoint projected onto the road, nose -Z.
+    /// Defaults to the Niva (niva.tres). <see cref="Uaz"/> is the heavy test vehicle (uaz.tres).
     /// </summary>
     public sealed class DriveSpec
     {
-        // Кузов
+        // Body
         public double Kg = 1210.0;
         public Vector3 Size = new Vector3(1.68f, 1.64f, 3.74f);
         public double Wheelbase = 2.20;
-        /// <summary>Колея: [0] — левая сторона (ЛП, ЛЗ), [1] — правая, как индексы i%2 в оригинале.</summary>
+        /// <summary>Track width. [0] is left (front left, rear left), [1] right, as indexed by i%2 in the original.</summary>
         public Vector2 Tracks = new Vector2(1.43f, 1.40f);
         public double Radius = 0.346;
         public double HalfWidth = 0.095;
         public Vector3 Com = new Vector3(0f, 0.68f, -0.10f);
         public double MaxSteerDeg = 28.0;
 
-        // Трансмиссия
+        // Drivetrain
         public double FrontShare = 0.5;
         public double[] Gears = { 3.67, 2.10, 1.36, 1.0, 0.82 };
         public double Reverse = 3.53;
         public double Transfer = 1.2;
         public double FinalDrive = 3.9;
         public double Efficiency = 0.83;
-        /// <summary>Кривая момента: (обороты, Н·м).</summary>
+        /// <summary>Torque curve (rpm, N·m).</summary>
         public Vector2[] Torque =
         {
             new Vector2(850, 78), new Vector2(1800, 104), new Vector2(3200, 127),
@@ -35,7 +35,7 @@ namespace Kvartal.Vehicles.Drive
         };
         public double EngineBrake = 16.0;
 
-        // Подвеска: [0] — перед, [1] — зад
+        // Suspension [0] front, [1] rear
         public double Bump = 0.115;
         public double Droop = 0.15;
         public Vector2 Spring = new Vector2(25500f, 22300f);
@@ -44,17 +44,17 @@ namespace Kvartal.Vehicles.Drive
         public double BumpStop = 98000.0;
         public Vector2 Antiroll = new Vector2(7200f, 3300f);
 
-        // Тормоза и шины
+        // Brakes and tires
         public double Brakes = 12600.0;
         public double Bias = 0.67;
         public double Handbrake = 8400.0;
-        /// <summary>Сцепление по покрытию: сухо, мокро, газон, грунт.</summary>
+        /// <summary>Grip by surface in order of dry, wet, grass and dirt.</summary>
         public double[] Grip = { 1.0, 0.76, 0.52, 0.66 };
         public double[] Rolling = { 0.017, 0.021, 0.068, 0.046 };
         public double CornerStiffness = 9.5;
         public double Slide = 0.83;
 
-        // Схождение после удара
+        // Toe angle after impact
         public double ToeThreshold = 2.2;
         public double ToeSevere = 8.0;
         public double ToeLimitDeg = 8.0;
@@ -81,7 +81,7 @@ namespace Kvartal.Vehicles.Drive
             Brakes = 18100.0,
         };
 
-        /// <summary>Момент двигателя на оборотах: линейная интерполяция по кривой, 0 за краем.</summary>
+        /// <summary>Engine torque at a given rpm, linearly interpolated along the curve and zero outside it.</summary>
         public double Nm(double rpm)
         {
             for (int i = 1; i < Torque.Length; i++)

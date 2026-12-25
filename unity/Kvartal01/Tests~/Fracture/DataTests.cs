@@ -37,13 +37,13 @@ namespace Kvartal.School.Fracture.Tests
                 t.Check(s.stages[s.stages.Length - 1].collision == "none" || s.stages.Length == 1, s.id + ": last stage drops collision");
             }
 
-            // стадии стены по документу: 0,66 трещины, 0,33 скол, 0 выбита
+            // Documented wall stages are cracked at 0.66, chipped at 0.33 and broken at 0.
             var wall = c.StageSet("wall_cells");
             t.Near(wall.stages[1].enter_hp, 0.66, 1e-12, "wall_cells: cracks at 0.66");
             t.Near(wall.stages[2].enter_hp, 0.33, 1e-12, "wall_cells: chip at 0.33");
             t.Check(wall.stages.Length == 4 && wall.stages[3].id == "gone", "wall_cells: four stages");
 
-            // плотность обломков, массы и размеры согласованы
+            // Debris density, mass and dimensions agree.
             foreach (var i in c.Furniture.items)
             {
                 double vol = 0;
@@ -55,7 +55,7 @@ namespace Kvartal.School.Fracture.Tests
                 t.Check(c.Material(i.material).kind == "furniture", i.id + ": furniture material");
             }
 
-            // формат читается JsonUtility: только публичные поля примитивов, строк, массивов и Serializable-классов
+            // JsonUtility supports only public fields of primitive types, strings, arrays and Serializable classes here.
             foreach (var type in typeof(MaterialsFile).Assembly.GetTypes())
             {
                 if (type.Namespace != "Kvartal.School.Fracture" || type.GetCustomAttribute<SerializableAttribute>() == null) continue;

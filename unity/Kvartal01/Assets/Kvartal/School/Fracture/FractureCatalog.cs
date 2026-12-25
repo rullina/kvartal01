@@ -5,8 +5,8 @@ using Kvartal.Contracts;
 namespace Kvartal.School.Fracture
 {
     /// <summary>
-    /// Свод данных разрушаемости: материалы, наборы стадий, таблицы урона, мебель и предметы мира из трёх JSON.
-    /// Разбор JSON делает вызывающий (JsonUtility в Unity, System.Text.Json в тестах); здесь поиск и проверка.
+    /// Combines materials, stage sets, damage tables, furniture and world props from three JSON files.
+    /// The caller parses with JsonUtility in Unity or System.Text.Json in tests. This catalog handles lookup and validation.
     /// </summary>
     public sealed class FractureCatalog
     {
@@ -58,7 +58,7 @@ namespace Kvartal.School.Fracture
         public FurnitureDef Item(string id) { FurnitureDef i; return id != null && _items.TryGetValue(id, out i) ? i : null; }
         public PropDef Prop(string id) { PropDef p; return id != null && _props.TryGetValue(id, out p) ? p : null; }
 
-        /// <summary>Стадия для hp: первая с enter_hp ≥ hp, ближайшая снизу (hp ≤ enter_hp, самая глубокая подходящая).</summary>
+        /// <summary>Deepest stage satisfying hp ≤ enter_hp (lowest qualifying threshold).</summary>
         public static int StageIndex(StageSetDef set, double hp)
         {
             int idx = 0;
@@ -67,7 +67,7 @@ namespace Kvartal.School.Fracture
             return idx;
         }
 
-        /// <summary>Список ошибок данных; пустой, если всё согласовано.</summary>
+        /// <summary>Data errors. Empty if consistent.</summary>
         public List<string> Validate()
         {
             var errors = new List<string>();

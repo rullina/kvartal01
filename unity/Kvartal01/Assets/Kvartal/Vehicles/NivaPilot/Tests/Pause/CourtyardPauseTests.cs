@@ -169,7 +169,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             var area = slider.GetComponent<Image>();
             Assert.IsTrue(area.raycastTarget, slider.name);
             Assert.IsTrue(RectTransformUtility.RectangleContainsScreenPoint(area.rectTransform, screenPoint), slider.name);
-            // Пакетный редактор тестирует обработчик без вывода Canvas на экран.
+            // The batch editor tests the handler without displaying the Canvas.
             var hit = new RaycastResult
             {
                 gameObject = slider.gameObject,

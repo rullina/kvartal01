@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace Kvartal.School.Fire.Tests
 {
-    /// <summary>Порт tests/fire_sim.gd один в один.</summary>
+    /// <summary>Direct port of tests/fire_sim.gd.</summary>
     public static class GridTests
     {
         public static void Run(TestContext t)

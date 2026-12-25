@@ -456,7 +456,7 @@ namespace Kvartal.Story.Yarik
         /// <summary>Run ahead of the player to lead them along the waypoints. Requires an attached Leader.</summary>
         public void Lead(IEnumerable<Vec3> route)
         {
-            if (Leader == null) throw new InvalidOperationException("Lead: Leader не подключён (YarikCombat.setup)");
+            if (Leader == null) throw new InvalidOperationException("Lead: Leader not connected (YarikCombat.setup)");
             Interrupt();
             Busy = "lead";
             Leader.SetPath(route);

@@ -29,7 +29,7 @@ namespace Kvartal.Vehicles.Niva.Tests
 
         public void Near(double actual, double expected, double tolerance, string label)
         {
-            Check(Math.Abs(actual - expected) <= tolerance, label + " (" + actual.ToString("R") + " против " + expected.ToString("R") + ")");
+            Check(Math.Abs(actual - expected) <= tolerance, label + " (" + actual.ToString("R") + " vs " + expected.ToString("R") + ")");
         }
     }
 }

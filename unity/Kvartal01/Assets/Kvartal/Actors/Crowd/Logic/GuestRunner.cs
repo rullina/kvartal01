@@ -6,11 +6,11 @@ namespace Kvartal.Crowd
     public enum GuestState { Seated, Rising, Fleeing, Crouched }
 
     /// <summary>
-    /// Движение гостя после тревоги (guest.gd: _physics_process, _stand, _move; actor.gd: крик беглеца).
-    /// Чистая логика без движка: сидит, пока не выйдет задержка тревоги, встаёт 0,43 с, потом идёт по маршруту
-    /// (шаг 1 и 2 — медленнее, дальше быстрее), на конце маршрута приседает. Без столкновений: упор в мебель и
-    /// других людей, падения и выбивание стульев делает слой физики Unity.
-    /// Числа движения перенесены из GDScript, но по эталону Godot не сверялись (там это CharacterBody3D).
+    /// Guest movement after the alarm (guest.gd _physics_process, _stand, _move and actor.gd fleeing scream).
+    /// Engine-independent logic. Stay seated through the alarm delay, stand up over 0.43 s and follow the route.
+    /// Move slowly on steps 1 and 2, then faster. Crouch at the end. Unity physics handles
+    /// collisions with furniture and people, falls and knocking chairs away.
+    /// Movement values come from GDScript but remain unverified against Godot's CharacterBody3D.
     /// </summary>
     public sealed class GuestRunner
     {
@@ -21,7 +21,7 @@ namespace Kvartal.Crowd
         public GuestState State { get; private set; } = GuestState.Seated;
         public Vec3 Position;
         public Vec3 Velocity;
-        /// <summary>Поворот вокруг Y в осях Godot (направление «вперёд» = −Z при yaw 0).</summary>
+        /// <summary>Rotation about Y in Godot axes (forward = −Z at yaw 0).</summary>
         public double Yaw;
         public Vec3[] Path = new Vec3[0];
         public int Waypoint;
@@ -30,7 +30,7 @@ namespace Kvartal.Crowd
         public double Limp;
         public double Stalled;
         public bool Alive = true;
-        /// <summary>Пока true, гость бежит (Actor.fleeing): включает таймер крика.</summary>
+        /// <summary>While true, the guest flees (Actor.fleeing) and the scream timer runs.</summary>
         public bool Fleeing { get; private set; }
         public bool CrouchWanted { get; private set; }
         public int Pace { get; private set; } = 1;
@@ -49,7 +49,7 @@ namespace Kvartal.Crowd
 
         public bool Seated { get { return State == GuestState.Seated; } }
 
-        /// <summary>guest.alert(wait): берём меньшую из задержек.</summary>
+        /// <summary>guest.alert(wait) keeps the shorter delay.</summary>
         public void Alert(double wait)
         {
             if (!Alive || !Seated)
@@ -57,7 +57,7 @@ namespace Kvartal.Crowd
             Delay = Delay < 0.0 ? wait : Math.Min(Delay, wait);
         }
 
-        /// <summary>Шаг физики. random — GDScript randf() (0..1), нужен для крика при вставании. Возвращает true, если пора крикнуть.</summary>
+        /// <summary>Physics step. Use random (GDScript randf(), 0..1) for the scream on standing. Return true when it is time to scream.</summary>
         public bool Step(double dt, Func<double> random)
         {
             if (!Alive)
@@ -116,7 +116,7 @@ namespace Kvartal.Crowd
             }
             else
             {
-                // присел: скорость гаснет
+                // Slow to a stop while crouching.
                 Velocity = Lerp(Velocity, Vec3.Zero, 1.0 - Math.Exp(-dt * 10.0));
             }
             return scream;
@@ -178,7 +178,7 @@ namespace Kvartal.Crowd
             return new Vec3(a.X + (b.X - a.X) * k, a.Y + (b.Y - a.Y) * k, a.Z + (b.Z - a.Z) * k);
         }
 
-        /// <summary>lerp_angle из Godot: короткая дуга.</summary>
+        /// <summary>Godot lerp_angle takes the shorter arc.</summary>
         public static double LerpAngle(double from, double to, double weight)
         {
             double diff = (to - from) % (2.0 * Math.PI);

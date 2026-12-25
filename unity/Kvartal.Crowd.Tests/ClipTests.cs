@@ -103,13 +103,13 @@ namespace Kvartal.Crowd.Tests
                     m.AimWeight = aim; m.HorizontalSpeed = (double)(float)sp; m.ShotT = shot; m.RiseT = rise; m.ReactT = react;
                     ClipChoice c = ClipSelector.Choose(m);
                     string want = names["abcdefghijklmnopqrstuvwxyz".IndexOf(grid[i])];
-                    Assert.True(want == c.Clip, loco.Name + " ячейка " + i + " (" + st + " flee=" + flee + " crouch=" + crouch + " cover=" + cover + " aim=" + aim + " v=" + sp + "): Godot " + want + ", C# " + c.Clip);
+                    Assert.True(want == c.Clip, loco.Name + " cell " + i + " (" + st + " flee=" + flee + " crouch=" + crouch + " cover=" + cover + " aim=" + aim + " v=" + sp + "): Godot " + want + ", C# " + c.Clip);
                     if (st != "rising" && react == 0.0 && shot == 0.0)
                     {
                         string key = want + "@" + sp.ToString("0.0###", CultureInfo.InvariantCulture);
                         double wantRate;
                         if (rates.TryGetValue(key, out wantRate) && !kneel)
-                            V.Near(wantRate, c.Rate, loco.Name + " темп " + key, 1e-6);
+                            V.Near(wantRate, c.Rate, loco.Name + " rate " + key, 1e-6);
                     }
                     i++;
                     cells++;
@@ -118,7 +118,7 @@ namespace Kvartal.Crowd.Tests
                 models++;
             }
             Assert.Equal(21, models);
-            Assert.True(cells > 30000, "ячеек: " + cells);
+            Assert.True(cells > 30000, "cells: " + cells);
         }
 
         [Fact]
@@ -138,8 +138,8 @@ namespace Kvartal.Crowd.Tests
                 double rad = deg * Math.PI / 180.0;
                 var v = GdMath.Vec(Math.Sin(rad) * sp, 0.0, -Math.Cos(rad) * sp);
                 ClipChoice c = ClipSelector.BodyPick(v, crouch, prone, onFloor, cur);
-                Assert.True(cells[i][0].GetString() == c.Clip, "тело " + i + " (" + deg + "°, v=" + sp + "): Godot " + cells[i][0].GetString() + ", C# " + c.Clip);
-                V.Near(cells[i][1].GetDouble(), c.Rate, "темп тела " + i, 1e-6);
+                Assert.True(cells[i][0].GetString() == c.Clip, "body " + i + " (" + deg + "°, v=" + sp + "): Godot " + cells[i][0].GetString() + ", C# " + c.Clip);
+                V.Near(cells[i][1].GetDouble(), c.Rate, "body rate " + i, 1e-6);
                 i++;
             }
             Assert.Equal(cells.GetArrayLength(), i);
@@ -158,12 +158,12 @@ namespace Kvartal.Crowd.Tests
                 double yawTo;
                 string clip = ClipSelector.PickDeath(d[1].GetDouble(), d[2][0].GetDouble(), d[2][2].GetDouble(), () => GdRandf(rng), out yawTo);
                 Assert.Equal(d[3].GetString(), clip);
-                V.Near(d[4].GetDouble(), yawTo, "поворот к падению", 1e-5);
+                V.Near(d[4].GetDouble(), yawTo, "turn toward fall", 1e-5);
                 n++;
             }
             Assert.Equal(32, n);
             var seen = V.Clips.GetProperty("deaths").EnumerateArray().Select(d => d[3].GetString()).Distinct().Count();
-            Assert.True(seen >= 3, "клипы смерти разнообразны");
+            Assert.True(seen >= 3, "death clips vary");
             foreach (var r in V.Clips.GetProperty("react").EnumerateArray())
             {
                 var rng = new GodotRandom((ulong)r[1].GetInt64());

@@ -70,7 +70,7 @@ namespace Kvartal.Core.Player.Tests
                 }
             }
             Assert.True(frameCount > 0);
-            output.WriteLine($"{scenario}: {frameCount} кадров, максимальная абсолютная ошибка {maxError:E3}");
+            output.WriteLine($"{scenario}: {frameCount} frames, max absolute error {maxError:E3}");
         }
 
         [Fact]

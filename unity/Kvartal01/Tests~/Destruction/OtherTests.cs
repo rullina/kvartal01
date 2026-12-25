@@ -32,7 +32,7 @@ namespace Kvartal.School.Destruction.Tests
             Assert.Empty(frozen);
             b.Tick(0.2f, speed);
             Assert.Equal(new[] { slow }, frozen);
-            b.Tick(30f, id => 0.0f);                    // позже скорость уже не проверяется
+            b.Tick(30f, id => 0.0f);                    // No further speed checks.
             Assert.Equal(new[] { slow }, frozen);
             Assert.NotEqual(gone, fast);
         }
@@ -54,8 +54,8 @@ namespace Kvartal.School.Destruction.Tests
             for (int i = 0; i < n; i++)
             {
                 var d = DebrisFactory.Make(new Vec3(1, 2, 3), new Vec3(0.1f, 0.1f, 0.1f), new Vec3(0, 2, 3), 6f, true, rnd);
-                Assert.True(d.Mass >= 2f);                                 // пол массы 2 кг
-                Assert.Contains(d.MaterialIndex, new[] { 1, 2 });          // наружный: основной или кирпичный
+                Assert.True(d.Mass >= 2f);                                 // floor mass 2 kg
+                Assert.Contains(d.MaterialIndex, new[] { 1, 2 });          // exterior, standard or brick
                 if (d.MaterialIndex == 1) mats1++;
                 Assert.InRange(d.Rotation.X, 0f, 0.6f);
                 Assert.InRange(d.AngularVelocity.X, -4f, 4f);
@@ -69,7 +69,7 @@ namespace Kvartal.School.Destruction.Tests
         [Fact]
         public void Stress_blast_all_walls_three_times_keeps_budget_and_destroys_cells()
         {
-            // аналог tests/stress.gd: подряд подрываем все стены, число тел не выше 260
+            // As in tests/stress.gd, blast every wall in turn and keep the body count at or below 260.
             var budget = new DebrisBudget();
             var host = new BudgetHost(budget);
             var walls = new List<SchoolWall>();
@@ -136,8 +136,8 @@ namespace Kvartal.School.Destruction.Tests
             Assert.Equal(0.6f, s.Particles[0].VelMin, 3);
             Assert.Equal(18, s.DustAmount);
             Assert.Equal(34 * 3, s.FloorTriangles.Count);
-            Assert.All(s.FloorTriangles, v => Assert.InRange(v.Y, 0.5f + 0.012f - 1e-3f, 0.5f + 0.012f + 1e-3f));   // на полу
-            Assert.All(s.FloorTriangles, v => Assert.InRange(v.Z, 4f - 2.2f, 4f + 0.1f));                             // внутрь здания до ~2 м
+            Assert.All(s.FloorTriangles, v => Assert.InRange(v.Y, 0.5f + 0.012f - 1e-3f, 0.5f + 0.012f + 1e-3f));   // on the floor
+            Assert.All(s.FloorTriangles, v => Assert.InRange(v.Z, 4f - 2.2f, 4f + 0.1f));                             // up to about 2 m into the building
         }
 
         [Fact]
@@ -166,7 +166,7 @@ namespace Kvartal.School.Destruction.Tests
             Assert.False(d.IsCover);
             Assert.All(last.Boards, b => Assert.InRange(b.Position.Y, 0.5f, 0.9f));
             Assert.All(last.Boards, b => Assert.InRange(b.LinearVelocity.Y, 1f, 3f));
-            Assert.False(d.BulletHit(Vec3.Zero, Vec3.Zero).Handled);       // сломанная больше не принимает пули
+            Assert.False(d.BulletHit(Vec3.Zero, Vec3.Zero).Handled);       // broken object ignores bullets
         }
 
         [Fact]
@@ -204,13 +204,13 @@ namespace Kvartal.School.Destruction.Tests
             var res = BlastField.Blast(new Vec3(0, 1.5f, 5), 1.4f, 10f, new[] { near, far }, new[] { win1, win2, win3 },
                 new[] { propNear, propFar }, new SeededRandom(1));
             Assert.True(res.Removed > 0 && res.Dust);
-            Assert.True(near.Nu * near.Nv - near.AliveCount() >= res.Removed);   // кроме выбитых могли упасть и неопёртые куски
+            Assert.True(near.Nu * near.Nv - near.AliveCount() >= res.Removed);   // unsupported pieces may fall alongside those knocked out
             Assert.Equal(far.Nu * far.Nv, far.AliveCount());
-            Assert.True(win1.Glass.Broken && win2.Glass.Broken && !win3.Glass.Broken);   // радиус окон 1,4 · 3 + 1 = 5,2 м
+            Assert.True(win1.Glass.Broken && win2.Glass.Broken && !win3.Glass.Broken);   // window radius = 1.4 · 3 + 1 = 5.2 m
             Assert.Single(res.Kicks);
             Assert.False(propNear.Frozen); Assert.True(propFar.Frozen);
-            // импульс предмета: направление от взрыва с подбросом, величина power · масса · 0,6 / d
-            Assert.True(res.Kicks[0].Impulse.X > 0 && res.Kicks[0].Impulse.Y < 0);   // от взрыва; подброс +0,3 не перекрывает перепад высоты
+            // Object impulse points away from the blast and upward, magnitude power · mass · 0.6 / d.
+            Assert.True(res.Kicks[0].Impulse.X > 0 && res.Kicks[0].Impulse.Y < 0);   // Away from the blast. The +0.3 lift cannot offset the height difference.
             float d = propNear.Position.DistanceTo(new Vec3(0, 1.5f, 5));
             Assert.Equal(10f * 10f * 0.6f / d, res.Kicks[0].Impulse.Length, 2);
         }
@@ -227,12 +227,12 @@ namespace Kvartal.School.Destruction.Tests
         public void ApplyBlast_maps_power_to_radius_and_waves_break_far_windows()
         {
             var (w, host) = Wall(0);
-            var win = new WindowRef { Position = new Vec3(0, 2, 5 + 8.5f), Glass = new GlassPane() };   // 8,5 м: < 7 · 1 + 2 = 9
+            var win = new WindowRef { Position = new Vec3(0, 2, 5 + 8.5f), Glass = new GlassPane() };   // 8.5 m < 7 · 1 + 2 = 9
             var out1 = new WindowRef { Position = new Vec3(0, 2, 5 + 9.5f), Glass = new GlassPane() };
             var res = BlastField.ApplyBlast(new Vec3(0, 1.5f, 5), 1.0f, new[] { w }, new[] { win, out1 }, new PropRef[0], new SeededRandom(3));
             Assert.True(res.Removed > 0);
             Assert.True(win.Glass.Broken); Assert.False(out1.Glass.Broken);
-            // power 1 → радиус clamp(1,4; 0,8; 2,2) = 1,4; сила 10: выбиты ячейки не дальше ~1,4·1,15 по высоте
+            // Power 1 gives radius clamp(1.4, 0.8, 2.2) = 1.4 and force 10. Remove cells within about 1.4·1.15 vertically.
             var removedRows = Enumerable.Range(0, w.Nv).Where(j => Enumerable.Range(0, w.Nu).Any(i => w.Alive[j * w.Nu + i] == 0)).ToList();
             Assert.NotEmpty(removedRows);
             var hi = BlastField.ApplyBlast(new Vec3(0, 1.5f, 5), 5.0f, new SchoolWall[0], new WindowRef[0], new PropRef[0], new SeededRandom(3));
@@ -267,7 +267,7 @@ namespace Kvartal.School.Destruction.Tests
             int rifle = 0;
             BreakEvent e = null;
             while (e == null && rifle < 100) { e = wb.OnBulletTarget(crate, "rifle", new Vec3(0, 0, 1), new Vec3(0, 0, -10)); rifle++; }
-            Assert.Equal(4, rifle);                                          // прочность 4 попадания винтовки
+            Assert.Equal(4, rifle);                                          // withstands up to 4 rifle hits
             Assert.True(crate.Broken);
             Assert.Equal("stone", e.Sound); Assert.Equal(15f, e.Mass);
             Assert.True(e.Impulse.Y > 0);
@@ -277,7 +277,7 @@ namespace Kvartal.School.Destruction.Tests
             var bench = wb.AddTarget("Bench", Box(9, 0, 0, new Vec3(1.1f, .5f, .3f)));
             int mg = 0; BreakEvent be = null;
             while (be == null && mg < 100) { be = wb.OnBulletTarget(bench, "mg", Vec3.Zero, new Vec3(1, 0, 0)); mg++; }
-            Assert.Equal(24, mg);                                            // 14 / 0,6 → 24 попадания пулемёта
+            Assert.Equal(24, mg);                                            // 14 / 0.6 → 24 machine gun hits
             Assert.Equal("metal", be.Sound);
         }
 
@@ -299,7 +299,7 @@ namespace Kvartal.School.Destruction.Tests
             Assert.Equal(new Vec3(0.6f, 0.3f, 0.3f), split.BlockPieceHalf);
             Assert.Equal(4, split.BlockPieceImpulses.Count);
             Assert.All(split.BlockPieceImpulses, i => Assert.True(i.Y > 0));
-            Assert.Empty(wb.ApplyBlast(new Vec3(0, 0.6f, 0), 1.0f).Targets);   // повторно ничего
+            Assert.Empty(wb.ApplyBlast(new Vec3(0, 0.6f, 0), 1.0f).Targets);   // repeating does nothing
         }
 
         [Fact]
@@ -310,12 +310,12 @@ namespace Kvartal.School.Destruction.Tests
             FenceBreakEvent ev = null;
             int n = 0;
             while (ev == null && n < 100) { ev = wb.OnBulletFence("rifle", new Vec3(0.5f, 1, 0.05f), new Vec3(0, 0, -100)); n++; }
-            Assert.Equal(6, n);                                              // FENCE_HP = 6 попаданий винтовки
+            Assert.Equal(6, n);                                              // FENCE_HP = 6 rifle hits
             Assert.Equal(new[] { (-10f, -1.6f), (1.6f, 10f) }, ev.Pieces);
-            Assert.Equal((-1.6f, 1.6f), ev.Gap);                            // секция key·3,2 = 0, пролом ±1,6 вокруг неё
+            Assert.Equal((-1.6f, 1.6f), ev.Gap);                            // section at key·3.2 = 0 with a breach extending ±1.6
             Assert.Equal(new Vec3(0, 0, -2), ev.Push);                       // velocity · 0,02
-            Assert.Null(wb.OnBulletFence("rifle", new Vec3(0.5f, 1, 0.05f), Vec3.Zero));   // уже сломано
-            // пуля мимо забора (дальше 0,6 м) не засчитывается
+            Assert.Null(wb.OnBulletFence("rifle", new Vec3(0.5f, 1, 0.05f), Vec3.Zero));   // already broken
+            // Ignore bullets missing the fence by more than 0.6 m.
             Assert.Null(wb.OnBulletFence("rifle", new Vec3(0, 1, 5), Vec3.Zero));
         }
 
@@ -324,21 +324,21 @@ namespace Kvartal.School.Destruction.Tests
         {
             var wb = new WorldBreaker(new SeededRandom(1));
             var f = wb.AddFence(Box(0, 1, 0, new Vec3(10, 1, 0.1f)));
-            var (_, fs) = wb.ApplyBlast(new Vec3(-3, 1, 0.5f), 0.5f);      // r = 4: в радиусе, lx = −3
+            var (_, fs) = wb.ApplyBlast(new Vec3(-3, 1, 0.5f), 0.5f);      // within r = 4, lx = −3
             Assert.Single(fs);
             Assert.Equal(-3f, fs[0].Lx);
-            var (_, fs2) = wb.ApplyBlast(new Vec3(-3.5f, 1, 0.5f), 0.5f);  // перекрывает уже сломанное
+            var (_, fs2) = wb.ApplyBlast(new Vec3(-3.5f, 1, 0.5f), 0.5f);  // overlaps existing damage
             Assert.Empty(fs2);
             var (_, fs3) = wb.ApplyBlast(new Vec3(3, 1, 0.5f), 0.5f);
             Assert.Single(fs3);
-            Assert.Equal(3, fs3[0].Pieces.Count);                           // три куска между двумя проломами
+            Assert.Equal(3, fs3[0].Pieces.Count);                           // three pieces between two breaches
             Assert.Equal(new Vec3(0, 2, 0), fs3[0].Push);
         }
 
         [Fact]
         public void Distance_to_rotated_box_uses_local_axes()
         {
-            var b = Box(0, 0, 0, new Vec3(2, 1, 0.5f), (float)(Math.PI / 2));   // повернут на 90°: длинная сторона вдоль z
+            var b = Box(0, 0, 0, new Vec3(2, 1, 0.5f), (float)(Math.PI / 2));   // rotated 90° with long side along z
             Assert.Equal(0f, b.DistanceTo(new Vec3(0, 0, 1.5f)), 3);
             Assert.True(b.DistanceTo(new Vec3(1.5f, 0, 0)) > 0.9f);
             Assert.Equal(1f, b.DistanceTo(new Vec3(0, 2f, 0)), 3);

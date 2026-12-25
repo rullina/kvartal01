@@ -1,6 +1,6 @@
-// Маленький разборщик JSON без зависимостей (чистый C#, без UnityEngine): world.json нужен и в dotnet-тестах,
-// и в редакторе Unity, а JsonUtility не умеет произвольные словари. Дерево: Dictionary<string,object>,
-// List<object>, double, string, bool, null. Числа Godot `inf`/`nan` (не JSON) тоже принимаются.
+// Dependency-free C# JSON parser for world.json in .NET tests and the Unity editor.
+// JsonUtility cannot read arbitrary dictionaries. Tree values include Dictionary<string,object>,
+// List<object>, double, string, bool and null. Also accepts Godot's non-JSON numbers `inf`/`nan`.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -16,11 +16,11 @@ namespace Kvartal.World
             p.SkipWs();
             object v = p.Value();
             p.SkipWs();
-            if (!p.End) throw p.Fail("лишние символы после значения");
+            if (!p.End) throw p.Fail("trailing characters after value");
             return v;
         }
 
-        /// <summary>Компактная запись значения (для meta и instParams): ключи в порядке словаря, числа в инвариантной форме.</summary>
+        /// <summary>Compact output for meta and instParams preserves dictionary key order and uses invariant number formatting.</summary>
         public static string Write(object v)
         {
             var sb = new StringBuilder();
@@ -94,7 +94,7 @@ namespace Kvartal.World
 
             public Exception Fail(string msg)
             {
-                return new FormatException("JSON: " + msg + " (позиция " + i + ")");
+                return new FormatException("JSON: " + msg + " (position " + i + ")");
             }
 
             public void SkipWs()
@@ -104,7 +104,7 @@ namespace Kvartal.World
 
             public object Value()
             {
-                if (End) throw Fail("неожиданный конец");
+                if (End) throw Fail("unexpected end");
                 char c = s[i];
                 if (c == '{') return Obj();
                 if (c == '[') return Arr();
@@ -131,18 +131,18 @@ namespace Kvartal.World
                 while (true)
                 {
                     SkipWs();
-                    if (End || s[i] != '"') throw Fail("ожидался ключ");
+                    if (End || s[i] != '"') throw Fail("expected a key");
                     string k = Str();
                     SkipWs();
-                    if (End || s[i] != ':') throw Fail("ожидалось ':'");
+                    if (End || s[i] != ':') throw Fail("expected ':'");
                     i++;
                     SkipWs();
                     d[k] = Value();
                     SkipWs();
-                    if (End) throw Fail("объект не закрыт");
+                    if (End) throw Fail("unclosed object");
                     if (s[i] == ',') { i++; continue; }
                     if (s[i] == '}') { i++; return d; }
-                    throw Fail("ожидалось ',' или '}'");
+                    throw Fail("expected ',' or '}'");
                 }
             }
 
@@ -157,10 +157,10 @@ namespace Kvartal.World
                     SkipWs();
                     l.Add(Value());
                     SkipWs();
-                    if (End) throw Fail("массив не закрыт");
+                    if (End) throw Fail("unclosed array");
                     if (s[i] == ',') { i++; continue; }
                     if (s[i] == ']') { i++; return l; }
-                    throw Fail("ожидалось ',' или ']'");
+                    throw Fail("expected ',' or ']'");
                 }
             }
 
@@ -170,11 +170,11 @@ namespace Kvartal.World
                 var sb = new StringBuilder();
                 while (true)
                 {
-                    if (End) throw Fail("строка не закрыта");
+                    if (End) throw Fail("unterminated string");
                     char c = s[i++];
                     if (c == '"') return sb.ToString();
                     if (c != '\\') { sb.Append(c); continue; }
-                    if (End) throw Fail("обрыв экранирования");
+                    if (End) throw Fail("incomplete escape sequence");
                     char e = s[i++];
                     switch (e)
                     {
@@ -187,11 +187,11 @@ namespace Kvartal.World
                         case 'r': sb.Append('\r'); break;
                         case 't': sb.Append('\t'); break;
                         case 'u':
-                            if (i + 4 > s.Length) throw Fail("обрыв \\u");
+                            if (i + 4 > s.Length) throw Fail("incomplete \\u escape");
                             sb.Append((char)int.Parse(s.Substring(i, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture));
                             i += 4;
                             break;
-                        default: throw Fail("неизвестное экранирование");
+                        default: throw Fail("unknown escape sequence");
                     }
                 }
             }
@@ -203,16 +203,16 @@ namespace Kvartal.World
                 if (Match("nan") || Match("NaN")) return double.NaN;
                 int st = i;
                 while (i < s.Length && "+-0123456789.eE".IndexOf(s[i]) >= 0) i++;
-                if (i == st) throw Fail("неожиданный символ '" + s[i] + "'");
+                if (i == st) throw Fail("unexpected character '" + s[i] + "'");
                 double v;
                 if (!double.TryParse(s.Substring(st, i - st), NumberStyles.Float, CultureInfo.InvariantCulture, out v))
-                    throw Fail("плохое число");
+                    throw Fail("invalid number");
                 return v;
             }
         }
     }
 
-    /// <summary>Безопасные чтения из дерева MiniJson: нет ключа или другой тип — значение по умолчанию.</summary>
+    /// <summary>Safe MiniJson lookups return defaults for missing keys or type mismatches.</summary>
     public static class J
     {
         public static Dictionary<string, object> Obj(object o) { return o as Dictionary<string, object>; }

@@ -157,11 +157,11 @@ function createWorkshop({ info, planNodes, edges, status, labels, open, escapeTe
     'feel-pc': 'screen',
   };
   const short = {
-    'yard-hud': 'Подсказки в салоне',
-    'phys-t-duel': 'Поединок',
-    'yard-pc': 'Приёмка двора',
-    'phys-pc': 'Выбор движка',
-    'next-combat': 'Оружие и полиция',
+    'yard-hud': 'In-car hints',
+    'phys-t-duel': 'Duel',
+    'yard-pc': 'Courtyard review',
+    'phys-pc': 'Engine choice',
+    'next-combat': 'Weapons and police',
   };
   // Pins use local coordinates within a row. Extra steps need no geometry.
   const rows = [
@@ -321,18 +321,20 @@ function createWorkshop({ info, planNodes, edges, status, labels, open, escapeTe
   }
   function result(i, id, x, y, kind) {
     const { badge, title, sub } = info[id];
-    const st = badge === 'От вас' ? 'owner' : badge === 'В коде' ? 'code' : 'future';
+    // Archived worlds can still use the original badge labels.
+    const st = ['Your input', 'От вас'].includes(badge) ? 'owner' :
+      ['In code', 'В коде'].includes(badge) ? 'code' : 'future';
     const caption = st === 'owner' ? labels.owner[0] : badge;
     const cap = '<span class="cap">' + icons[st] + escapeText(caption) + '</span>';
     at(kind, x, y, cap + escapeText(short[id] || title) + '<small>' + escapeText(sub) + '</small>', 0, id, i);
   }
   function layout() {
     for (const [x, t] of [
-      [143, 'Проект'],
-      [537, 'Направления'],
-      [1002, 'Задачи и сцены'],
-      [1387, 'Проверки на ПК'],
-      [1743, 'Следующие этапы'],
+      [143, 'Project'],
+      [537, 'Tracks'],
+      [1002, 'Tasks and scenes'],
+      [1387, 'PC checks'],
+      [1743, 'Next steps'],
     ])
       at('axis', x, 31, t);
     const positions = new Map();
@@ -500,7 +502,7 @@ function createWorkshop({ info, planNodes, edges, status, labels, open, escapeTe
       paint();
       root.dataset.ready = 'true';
     } catch (error) {
-      console.warn('Статичные сцены', error);
+      console.warn('Static scenes', error);
       fallback();
     }
   }

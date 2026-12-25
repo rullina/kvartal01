@@ -6,7 +6,7 @@ namespace Kvartal.Vehicles.Police
 {
     public enum HeliMode { Idle, Route, Hover, Orbit, Attack, Crash, Wreck }
 
-    /// <summary>Параметры вида вертолёта (CFG из heli.gd и размеры из heli_models.gd).</summary>
+    /// <summary>Helicopter parameters from heli.gd CFG and heli_models.gd dimensions.</summary>
     public sealed class HeliSpec
     {
         public string Kind;
@@ -39,7 +39,7 @@ namespace Kvartal.Vehicles.Police
         public static HeliSpec For(string kind) => kind == "gunship" ? Gunship() : Police();
     }
 
-    /// <summary>Идущая очередь (burst из heli.gd).</summary>
+    /// <summary>Current burst (burst in heli.gd).</summary>
     public sealed class HeliBurst
     {
         public int Left;
@@ -58,27 +58,27 @@ namespace Kvartal.Vehicles.Police
     }
 
     /// <summary>
-    /// Вертолёт: "police" (сбиваемый: ~10 попаданий из винтовки или ~50 пуль пулемёта) или "gunship"
-    /// (тяжёлый ударный, неуязвимый, миниган по игроку). Чистая модель heli.gd и heli_hitbox.gd без узлов.
-    /// Вперёд = −Z узла; Yaw — курс в системе three.js (0 = нос в +Z мира), в узле поворот (−Tilt, Yaw + π, −Bank).
-    /// Модель, лучи на землю, наводка пушки и дуло приходят через IHeliEnvironment, эффекты — событиями.
+    /// The "police" helicopter falls after ~10 rifle hits or ~50 machine gun hits. The "gunship"
+    /// is invulnerable and fires a minigun at the player. Node-free port of heli.gd and heli_hitbox.gd.
+    /// Node forward is −Z. Yaw uses three.js heading (0 faces world +Z). Node rotation is (−Tilt, Yaw + π, −Bank).
+    /// IHeliEnvironment supplies the model, ground rays, gun aim and muzzle. Events drive effects.
     /// </summary>
     public sealed class PoliceHeli
     {
         public const double Grav = 9.8;
 
-        /// <summary>Множитель урона по зоне (ZONE).</summary>
+        /// <summary>Damage multiplier by zone (ZONE).</summary>
         public static double ZoneWeight(string zone)
         {
             switch (zone)
             {
                 case "engine": return 1.5;
                 case "tail": return 2.0;
-                default: return 1.0;   // body, boom, wing и неизвестные зоны
+                default: return 1.0;   // body, boom, wing and unknown zones
             }
         }
 
-        /// <summary>Вес попадания по источнику (WEIGHT): винтовка 1, пуля пулемёта 0.2 (≈50 пуль на 10 HP).</summary>
+        /// <summary>Hit weight by source (WEIGHT). Rifle 1, machine gun bullet 0.2 (≈50 bullets for 10 HP).</summary>
         public static double HitWeight(string source)
         {
             switch (source)
@@ -139,25 +139,25 @@ namespace Kvartal.Vehicles.Police
         public double ArmorMsgT = -100.0;
         public bool SearchOn = true;
         public Vec3 SearchAim;
-        /// <summary>Куда светит прожектор в режиме hover (сцена школы); null — по умолчанию.</summary>
+        /// <summary>Searchlight target while hovering in the school scene. Null uses the default.</summary>
         public Vec3? SearchOverride;
-        /// <summary>Ручной огонь (сцена школы): собственный ИИ вертолёта не стреляет.</summary>
+        /// <summary>Manual fire in the school scene disables the helicopter AI's firing.</summary>
         public bool ManualFire;
 
-        /// <summary>Сбит (начал падать).</summary>
+        /// <summary>Shot down and starting to fall.</summary>
         public event Action<PoliceHeli> Destroyed;
-        /// <summary>Упал и взорвался.</summary>
+        /// <summary>Crashed and exploded.</summary>
         public event Action<PoliceHeli> Crashed;
-        /// <summary>Долетел до конца fly_path.</summary>
+        /// <summary>Reached the end of fly_path.</summary>
         public event Action Arrived;
-        /// <summary>Попадание (в том числе в броню).</summary>
+        /// <summary>Hit, including armor hits.</summary>
         public event Action<PoliceHeli, BulletHitInfo> Damaged;
-        /// <summary>Подсказка игроку (hud.message): текст, секунды.</summary>
+        /// <summary>Player hint (hud.message) with text and duration in seconds.</summary>
         public event Action<string, double> Message;
         public event Action<HeliFx, Vec3> Effect;
-        /// <summary>Каждый выстрел: для трассера и звука.</summary>
+        /// <summary>Each shot triggers tracer and sound.</summary>
         public event Action<HeliShot> Shot;
-        /// <summary>Тряска камеры от потока винта (VehFx.shake).</summary>
+        /// <summary>Camera shake from rotor wash (VehFx.shake).</summary>
         public event Action<double> Shake;
 
         public PoliceHeli(HeliSpec spec, IRandom random, IHeliEnvironment environment)
@@ -189,9 +189,9 @@ namespace Kvartal.Vehicles.Police
             }
         }
 
-        // ---------- Команды ----------
+        // ---------- Commands ----------
 
-        /// <summary>Пролёт по точкам со скоростью speed (на последней точке 0.6 от неё), в конце зависает и шлёт Arrived.</summary>
+        /// <summary>Follows waypoints at speed (0.6 times speed at the last), then hovers and emits Arrived.</summary>
         public void FlyPath(IReadOnlyList<Vec3> points, double speed = 26.0)
         {
             if (!Alive || points.Count == 0) return;
@@ -209,7 +209,7 @@ namespace Kvartal.Vehicles.Police
             SetMode(HeliMode.Hover);
         }
 
-        /// <summary>Бой: орбита вокруг центра и заходы на атаку.</summary>
+        /// <summary>Combat orbit around the center with attack runs.</summary>
         public void Engage(Vec3? center = null)
         {
             if (!Alive) return;
@@ -219,7 +219,7 @@ namespace Kvartal.Vehicles.Police
             SetMode(HeliMode.Orbit);
         }
 
-        /// <summary>Подлёт как в kvartal-12: из-за домов, низко над крышей игрока, потом бой.</summary>
+        /// <summary>Approaches as in kvartal-12 from behind buildings, flies low over the player's roof, then engages.</summary>
         public void Approach(Vec3? fromDir = null)
         {
             Vec3 roof = Eye() - new Vec3(0f, 1.45f, 0f);
@@ -243,7 +243,7 @@ namespace Kvartal.Vehicles.Police
 
         public void SetMode(HeliMode m) { Mode = m; ModeT = 0.0; }
 
-        // ---------- Цель ----------
+        // ---------- Target ----------
 
         bool HasTarget => env != null && env.HasTarget;
 
@@ -251,10 +251,10 @@ namespace Kvartal.Vehicles.Police
 
         static double YawTo(Vec3 a, Vec3 b) => Math.Atan2((double)b.X - a.X, (double)b.Z - a.Z);
 
-        /// <summary>Курс, при котором правый борт модели (+X, дверь стрелка) смотрит на цель.</summary>
+        /// <summary>Heading that points the model's right side (+X, gunner door) at the target.</summary>
         static double YawSideTo(Vec3 a, Vec3 b) => Math.Atan2(-((double)b.Z - a.Z), (double)b.X - a.X);
 
-        // ---------- Полёт ----------
+        // ---------- Flight ----------
 
         double Fly(double dt, Vec3 tgt, Vec3 tvel, double face, double vmax, double amax = 7.0)
         {
@@ -287,7 +287,7 @@ namespace Kvartal.Vehicles.Police
             return dist;
         }
 
-        /// <summary>Поворот узла вертолёта в радианах (X, Y, Z) как в Godot: (−Tilt, Yaw + π, −Bank).</summary>
+        /// <summary>Godot helicopter node rotation in radians (X, Y, Z) = (−Tilt, Yaw + π, −Bank).</summary>
         public (double X, double Y, double Z) Rotation => (-Tilt, Yaw + Math.PI, -Bank);
 
         public void Step(double dt)
@@ -412,7 +412,7 @@ namespace Kvartal.Vehicles.Police
             Vec3 dir = new Vec3((float)((double)Position.X - eye.X), 0f, (float)((double)Position.Z - eye.Z));
             if (dir.LengthSquared < 1.0) dir = new Vec3(0f, 0f, -1f);
             dir = dir.Normalized();
-            // не висим за спиной у дома: держимся над стадионом (как в оригинале)
+            // Stay over the stadium instead of hovering behind a building, as in the original.
             if (dir.Z > 0.35) { dir = new Vec3(dir.X, dir.Y, 0.35f); dir = dir.Normalized(); }
             double dist = gun ? 52.0 : 31.0;
             AttackPoint = eye + PMath.Mul(dir, dist);
@@ -423,9 +423,9 @@ namespace Kvartal.Vehicles.Police
             SetMode(HeliMode.Attack);
         }
 
-        // ---------- Стрельба ----------
+        // ---------- Shooting ----------
 
-        /// <summary>Одна пуля в точку aim с разбросом (для сценариев). dmg &lt; 0 — урон по умолчанию.</summary>
+        /// <summary>Fires one scripted bullet toward aim with spread. dmg &lt; 0 uses default damage.</summary>
         public void FireManual(Vec3 aim, double dmg = -1.0, string source = "")
         {
             env.AimGun(aim);
@@ -500,7 +500,7 @@ namespace Kvartal.Vehicles.Police
             double az = aim.Z + (rnd.Next() + rnd.Next() - 1.0) * Spec.Spread * 2.0;
             double ay = (double)eye.Y - 1.45 + rnd.Range(-0.2, 0.4);
             aim = new Vec3((float)ax, (float)ay, (float)az);
-            // редкие «прицельные» пули — только они реально могут задеть (не больше BurstCap HP за очередь)
+            // Only occasional aimed rounds can hit, capped at BurstCap HP per burst.
             if (rnd.Next() < Spec.HitChance && Burst.Aimed + Spec.Damage <= Spec.BurstCap)
             {
                 Burst.Aimed += Spec.Damage;
@@ -520,11 +520,11 @@ namespace Kvartal.Vehicles.Police
             Shot?.Invoke(new HeliShot(o, vel, src, d, Kind == "police" || ShotN % 3 == 0, ShotN % (Kind == "police" ? 3 : 8) == 0));
         }
 
-        // ---------- Попадания ----------
+        // ---------- Hits ----------
 
         /// <summary>
-        /// Вызывается хитбоксами (heli_hitbox.gd): info.Zone уже записана хитбоксом, зона по умолчанию body.
-        /// Всегда возвращает false: дырку в корпусе рисует баллистика.
+        /// Hitboxes (heli_hitbox.gd) set info.Zone before calling. The default zone is body.
+        /// Always returns false so ballistics draws the hull bullet hole.
         /// </summary>
         public bool OnBullet(BulletHitInfo info)
         {
@@ -561,7 +561,7 @@ namespace Kvartal.Vehicles.Police
             return false;
         }
 
-        // ---------- Падение и остов ----------
+        // ---------- Fall and wreck ----------
 
         void StartCrash()
         {
@@ -604,7 +604,7 @@ namespace Kvartal.Vehicles.Police
             Crashed?.Invoke(this);
         }
 
-        // ---------- Поток от винта ----------
+        // ---------- Rotor wash ----------
 
         void Downwash(double dt)
         {

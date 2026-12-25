@@ -129,7 +129,7 @@ async function checkDetailCard(page){
   assert(box&&box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,"card fits in viewport");
   const dx=Math.max(box.x-x,x-box.x-box.width,0),dy=Math.max(box.y-y,y-box.y-box.height,0);
   assert(dx>0&&Math.hypot(dx,dy)<100,"card opens beside click");
-  assert.equal(await panel.locator("h2").textContent(),"Сборка на ПК");
+  assert.equal(await panel.locator("h2").textContent(),"PC build");
  };
  await aim(page,{x:390,y:-86,k:.5});
  const tasks=await page.locator("#Llab .lbl:not(.coll)").evaluateAll(labels=>
@@ -200,7 +200,7 @@ async function checkAtlasInput(page){
  assert.equal(await tip.getAttribute("data-id"),"c-pc","keyboard focus has a tooltip");
  for(const key of ["Enter","Space"]){
   await checkStaticCamera(page,()=>page.keyboard.press(key));
-  assert.equal(await panel.locator("h2").textContent(),"Сборка на ПК");
+  assert.equal(await panel.locator("h2").textContent(),"PC build");
   await page.keyboard.press("Escape");
  }
  await checkHover(page,"c-pc",width/2,height/2);
@@ -210,12 +210,12 @@ async function checkAtlasInput(page){
  await page.waitForFunction(()=>document.querySelector("#tip").dataset.id==="c-pc");
  await page.locator("#bSearch").click();
  assert.equal(await tip.getAttribute("data-id"),null,"opening a modal clears the tooltip");
- await page.locator("#sinp").fill("горизонт");
+ await page.locator("#sinp").fill("horizon");
  await page.waitForFunction(()=>window.__map.cam.k<.94);
  const searchZoom=(await camera(page)).k;
  await page.locator("#sres .sitem").first().click();
  await page.waitForFunction(k=>window.__map.cam.k>k+.1,searchZoom);
- assert.equal(await panel.locator("h2").textContent(),"М4 · Приёмка Win64");
+ assert.equal(await panel.locator("h2").textContent(),"М4 · Win64 acceptance");
  await page.keyboard.press("Escape");
  await aim(page,{x:175,y:-125,k:.88});
  assert.equal(await page.locator("#compass.on").count(),0,"parallel work has no single compass target");
@@ -358,7 +358,7 @@ async function checkLive(browser,errors){
   assert.equal(await dialog.locator(".live-row").count(),0);
   await page.keyboard.press("Escape");
   assert.match(await row("hz-m2").innerText(),/Можно начать/);
-  assert.match(await row("i13-capture").innerText(),/Команда I-13/);
+  assert.match(await row("i13-capture").innerText(),/I-13 team/);
   await row("hz-m2").click();
   await page.evaluate(()=>Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async()=>{throw Error()}}}));
   await detail.locator(".dev-copy").click();
@@ -385,7 +385,7 @@ async function checkLive(browser,errors){
   assert.match(await dialog.innerText(),/GPT-Рано · не выполнены условия старта/);
   await page.locator("#live-dismiss").click();
   await page.locator("#live-job-hz-m3").click();
-  await detail.getByRole("heading",{name:/М3 · Повреждения/}).waitFor();
+  await detail.getByRole("heading",{name:/М3 · Niva damage/}).waitFor();
   add("АТЛАС М3 БЛОКЕР Claude-Удар — <b>Нужна сборка</b>");
   ci="failure";
   await refresh();
@@ -902,8 +902,8 @@ async function checkLive(browser,errors){
   await page.goto(direct+"#development?teamwork=1");
   await page.locator("#brief-tasks").getByText("Не хватает кадров").waitFor();
   assert.match(await page.locator(".brief-task").first().innerText(),/Блокер.*Новый ведущий/s);
-  const fonts=page.locator(".brief-task").filter({hasText:"Надписи в машине"});
-  assert.match(await fonts.innerText(),/В работе.*Проверяющий.*прямоугольники.*→.*шрифта/s);
+  const fonts=page.locator(".brief-task").filter({hasText:"In-car text"});
+  assert.match(await fonts.innerText(),/В работе.*Проверяющий.*rectangles.*→.*font/s);
   assert.equal(await fonts.locator('a[href$="/issues/278"]').count(),1);
   assert.doesNotMatch(await fonts.innerText(),/Сверяю журнал сборки/);
   await fonts.locator("summary").click();
@@ -985,7 +985,7 @@ async function checkReaders(browser,errors){
    await $("#workshop[data-ready]").waitFor();
    const nodes=$(".ws-node");
    assert.equal(await nodes.count(),21);
-   assert.equal(await $('[data-task="plan-root"]').textContent(),"Квартал 01");
+   assert.equal(await $('[data-task="plan-root"]').textContent(),"Kvartal 01");
    const boxes=await nodes.evaluateAll(els=>els.map(e=>e.getBoundingClientRect().toJSON()));
    const area=await $(".ws-stage").boundingBox();
    for(const [i,r] of boxes.entries()){
@@ -1003,20 +1003,20 @@ async function checkReaders(browser,errors){
    assert.equal(await $(".ws-plane.focusOnly .task.active").count(),6);
    await $(".ws-focus").click();
    await $('[data-task="phys-overview"]').click();
-   assert.equal(await $("#insTitle").innerText(),"Физика персонажей");
+   assert.equal(await $("#insTitle").innerText(),"Character physics");
    await page.keyboard.press("Escape");
    await $('[data-task="next-combat"]').click();
-   assert.equal(await $("#insTitle").innerText(),"Оружие, огонь и полиция");
+   assert.equal(await $("#insTitle").innerText(),"Weapons, fire and police");
    await page.keyboard.press("Escape");
    await $('[data-task="feel-steps"]').click();
-   assert.equal(await $("#insTitle").innerText(),"Шаги и фокус окна");
+   assert.equal(await $("#insTitle").innerText(),"Steps and window focus");
    await page.keyboard.press("Escape");
    await $('[data-scale="1.2"]').click();
    await page.waitForFunction(()=>document.querySelector("#workshop output").textContent==="120%");
    await $('[data-scale="reset"]').click();
    const wheel=$('.hit[data-ws-id="t-key"]');
    await wheel.click();
-   assert.equal(await $("#insTitle").innerText(),"Вождение «Нивы»");
+   assert.equal(await $("#insTitle").innerText(),"Driving the Niva");
    await page.keyboard.press("Escape");
    await $(".ws-footer a").click();
    await $("#viewPlan").waitFor();
@@ -1054,7 +1054,7 @@ async function checkReaders(browser,errors){
     await page.keyboard.press("Escape");
     assert.equal(await $("#districtNav,#viewDistrict").count(),0);
     assert.equal(await $("#planNodes .mm-node").count(),20);
-    for(const [key,title] of [["yard","Приёмка двора на ПК"],["phys","Выбор движка на ПК"],["feel","Проверка ощущений"]]){
+    for(const [key,title] of [["yard","Courtyard PC review"],["phys","Choose engine on PC"],["feel","Gameplay feel"]]){
      assert.equal(await $("#overview").getAttribute("data-route"),key);
      assert.equal(await $(".route-row.selected").getAttribute("data-route"),key);
      await $("#reviewObject").evaluate(img=>img.decode());
@@ -1070,7 +1070,7 @@ async function checkReaders(browser,errors){
     assert.equal(await $("#overview").getAttribute("data-route"),"feel");
     await $('.route-row[data-route=phys] .route-select').click();
     await $("#artOpen").click();
-    assert.equal(await $("#insTitle").textContent(),"Физика персонажей");
+    assert.equal(await $("#insTitle").textContent(),"Character physics");
     assert.equal(await $("#reviewGuide").isVisible(),false);
     await page.keyboard.press("Escape");
     await go("#district");
@@ -1099,7 +1099,7 @@ async function checkReaders(browser,errors){
     await page.mouse.move(1,1);
     const lab=$("#labModal");
     await $('[data-pid="phys-overview"] .btn-lab').click();
-    assert.match(await lab.innerText(),/Выбор открыт.*ARSA Standalone.*Open Delirium\+\+/s);
+    assert.match(await lab.innerText(),/Choice pending.*ARSA Standalone.*Open Delirium\+\+/s);
     assert.equal(await $(".t-tab").count(),4);
     assert.equal(await lab.locator("details[open]").count(),0);
     assert.equal(await $(".metric-ghost").count(),2);
@@ -1112,7 +1112,7 @@ async function checkReaders(browser,errors){
        Math.abs(el.getBoundingClientRect().width/el.parentNode.getBoundingClientRect().width-expected[j])<.001);
      });
     }));
-    for(const [i,name] of ["Выстрел","Поединок","Наезд «Нивы»","Падение и подъём"].entries()){
+    for(const [i,name] of ["Shot","Duel","Niva impact","Fall and recovery"].entries()){
      const tab=$(".t-tab").nth(i);
      assert.equal(await tab.innerText(),"0"+(i+1)+" "+name);
      await tab.click();
@@ -1222,7 +1222,7 @@ async function checkDevelopment(browser,errors){
   assert.equal(await page.getByRole("button",{name:"В пару"}).count(),0);
   await shot("atlas-choice");
   await page.locator("#brief-toggle").click();
-  await overview.getByText("Двор, школа и «Нива»",{exact:true}).first().waitFor();
+  await overview.getByText("Courtyard, school and Niva",{exact:true}).first().waitFor();
   await page.locator("#brief-toggle").click();
   await overview.locator("#planNodes .mm-node").first().waitFor();
   await page.locator("#brief-team").click();
@@ -1329,7 +1329,7 @@ async function checkDevelopment(browser,errors){
   assert.match(brief,/https:\/\/github\.com\/rullina\/kvartal01.*hz-m2.*Не меняй файлы.*SHA/s);
   await clear();
   await pick("hz-m1").click();await pick("hz-m2").click();
-  assert.match(await verdict.innerText(),/пересекаются.*Интерьер и реквизит/s);
+  assert.match(await verdict.innerText(),/пересекаются.*Interior and props/s);
   assert.equal(await verdict.locator(".dev-copy").count(),0);
   await clear();
   await dev.locator("#dev-reset").click();
@@ -1349,7 +1349,7 @@ async function checkDevelopment(browser,errors){
   await search.fill("#115");
   await search.press("Enter");
   await task("props-115").click();
-  assert.match(await detail.innerText(),/Интеграция уже в main/);
+  assert.match(await detail.innerText(),/Integration is in main/);
   assert.equal(await detail.locator(".dev-copy").count(),0);
   await dev.locator("#dev-close").click();
   assert.equal(await search.inputValue(),"#115");
@@ -1447,9 +1447,9 @@ async function checkDevelopment(browser,errors){
   assert.match(await detail.innerText(),/Рядом на карте/);
   assert.equal(await detail.locator('.dev-dependency [data-node-id="hz-m1"]').count(),0);
   await detail.getByRole("link",{name:"Открыть на карте"}).click();
-  await page.locator("#panel.open").getByRole("heading",{name:/М3 · Повреждения Нивы/}).waitFor();
+  await page.locator("#panel.open").getByRole("heading",{name:/М3 · Niva damage/}).waitFor();
   await page.locator("#panel").getByRole("link",{name:/Условия старта/}).click();
-  await detail.getByRole("heading",{name:/М3 · Повреждения Нивы/}).waitFor();
+  await detail.getByRole("heading",{name:/М3 · Niva damage/}).waitFor();
   await page.evaluate(()=>{
    const key="atlas-chats-v1/rullina/kvartal01/kvartal01";
    const saved=JSON.parse(localStorage.getItem(key));
@@ -1515,31 +1515,46 @@ async function checkDevelopment(browser,errors){
  if(process.env.MAP_UI_PREVIEW_LOG==="true"){
   const preview=await page.screenshot({type:"jpeg",quality:42});console.log("::group::Document screenshot preview (JPEG base64)");console.log("ATLAS_PREVIEW_JPEG:"+preview.toString("base64"));console.log("::endgroup::");
  }
- await design.locator("#search").fill("нива");assert((await design.locator(".card").count())>0 && (await design.locator(".card").count())<catalogue.ideas.length);
+ // The translated note is a gloss, never an edit or a replacement for the owner's text.
+ const mapIdea=catalogue.ideas.find(item=>item.id==="I-01");
+ const mapCard=design.locator('.card[data-id="I-01"]');
+ const mapNote=mapCard.locator("[data-note]"),gloss=mapCard.locator("[data-note-translation]");
+ assert.equal(await mapNote.inputValue(),mapIdea.owner_note);
+ assert((await gloss.textContent()).includes(mapIdea.owner_note_en));
+ await mapNote.fill("Local map change");
+ assert.equal(await gloss.isVisible(),false);
+ await design.locator("#search").fill(mapIdea.owner_note_en);
+ assert.equal(await mapCard.count(),0,"the old translation must not match edited notes");
+ await design.locator("#search").fill("");
+ await mapNote.fill(mapIdea.owner_note);
+ assert.equal(await gloss.isVisible(),true);
+ await design.locator("#search").fill(mapIdea.owner_note_en);
+ assert.equal(await mapCard.count(),1);
+ await design.locator("#search").fill("niva");assert((await design.locator(".card").count())>0 && (await design.locator(".card").count())<catalogue.ideas.length);
  await design.locator("#search").fill("");
  const i=design.locator('.card[data-id="I-13"]');
  await i.locator("[data-priority]").selectOption("P1");await i.locator('[data-pick="later"]').click();
- await i.locator("[data-note-toggle]").click();await i.locator("[data-note]").fill("Сначала проверить процедурную физику");
+ await i.locator("[data-note-toggle]").click();await i.locator("[data-note]").fill("Check procedural physics first");
  const driver=design.locator('.card[data-id="I-06"]');
  await driver.locator("[data-note-toggle]").click();
- await driver.locator("[data-note]").fill("Проверить обзор из салона");
+ await driver.locator("[data-note]").fill("Check the cabin view");
  await design.locator("#tab-constraints").click();assert.equal(await design.locator(".card").count(),catalogue.constraints.length);
- assert.match(await design.locator('.card[data-id="L-25"]').textContent(),/громкоговоритель|громкоговорителю/);
+ assert.match(await design.locator('.card[data-id="L-25"]').textContent(),/loudspeaker/);
  await page.screenshot({path:path.join(out,"zamysel-constraints.png")});
  await design.locator("#kind").selectOption("owner");assert.equal(await design.locator(".card").count(),catalogue.constraints.filter(item=>item.kind==="owner").length);
  await design.locator("#kind").selectOption("");await design.locator('.card[data-id="L-04"] [data-pick="later"]').click();
  await design.locator("#tab-references").click();assert.equal(await design.locator(".card").count(),catalogue.references.length);
  await page.screenshot({path:path.join(out,"zamysel-references.png")});
  await design.locator("#tab-wishes").click();await design.locator("#new-here").click();
- await design.locator("#add-title").fill("Тестовая хотелка");await design.locator("#add-intent").fill("Проверить добавление и экспорт");
+ await design.locator("#add-title").fill("Test wish");await design.locator("#add-intent").fill("Check adding and exporting");
  await design.locator("#add-form button[type=submit]").click();
  assert.equal(await design.locator(".card").count(),catalogue.wishes.length+1);
  await design.locator("#export").click();let t=await design.locator("#export-text").inputValue();
- for(const x of ["I-13","L-04","Тестовая хотелка","Сначала проверить процедурную физику","P1","Позже","Пересмотреть"])assert(t.includes(x),x+" missing");
+ for(const x of ["I-13","L-04","Test wish","Check procedural physics first","P1","Later","Reconsider"])assert(t.includes(x),x+" missing");
  assert(!t.includes("I-01 —"),"unchanged idea exported");
  const driverReview=t.split("\n\n").find(entry=>entry.includes("I-06 —"));
- assert.match(driverReview,/Комментарий: Проверить обзор из салона/);
- assert.doesNotMatch(driverReview,/^(Приоритет|Решение):/m,"a note must not export the catalog's decision or priority");
+ assert.match(driverReview,/Comment: Check the cabin view/);
+ assert.doesNotMatch(driverReview,/^(Priority|Decision):/m,"a note must not export the catalog's decision or priority");
  const [download]=await Promise.all([page.waitForEvent("download"),design.locator("#download").click()]);
  assert.equal(download.suggestedFilename(),"kvartal01-zamysel-review.txt");
  const downloaded=fs.readFileSync(await download.path(),"utf8");assert.equal(downloaded,t);
@@ -1547,9 +1562,9 @@ async function checkDevelopment(browser,errors){
  const backupPath=await backup.path();
  const backupData=JSON.parse(fs.readFileSync(backupPath,"utf8"));
  assert.equal(backupData.format,"kvartal-zamysel-v3");
- assert.deepEqual(backupData.overrides["I-06"],{note:"Проверить обзор из салона"});
- await design.locator("#copy").click();await page.waitForFunction(()=>/Скопировано|Текст выделен/.test(document.querySelector("#design-view").shadowRoot.querySelector("#toast").textContent));
- assert(/Скопировано|Текст выделен/.test(await design.locator("#toast").textContent()),"copy/fallback");
+ assert.deepEqual(backupData.overrides["I-06"],{note:"Check the cabin view"});
+ await design.locator("#copy").click();await page.waitForFunction(()=>/Copied|Text selected/.test(document.querySelector("#design-view").shadowRoot.querySelector("#toast").textContent));
+ assert(/Copied|Text selected/.test(await design.locator("#toast").textContent()),"copy/fallback");
 
  await design.locator('[data-close="export-dialog"]').click();
  await page.reload();await design.locator("#tab-wishes").click();assert.equal(await design.locator(".card").count(),catalogue.wishes.length+1);
@@ -1561,16 +1576,24 @@ async function checkDevelopment(browser,errors){
   const catalogue=JSON.parse(json);
   Object.assign(catalogue.ideas.find(idea=>idea.id==="I-06"),{decision:"later",priority:"P2"});
   Object.assign(catalogue.ideas.find(idea=>idea.id==="I-13"),{
-   decision:"later",priority:"P1",owner_note:"Сначала проверить процедурную физику"
+   decision:"later",priority:"P1",owner_note:"Check procedural physics first"
   });
   return open+JSON.stringify(catalogue).replaceAll("</","<\\/")+close;
  }));
  const updated=await b.newPage({offline:true});updated.on("pageerror",e=>errors.push(String(e)));
- await updated.addInitScript(()=>localStorage.setItem("kvartal-zamysel-review-v2",JSON.stringify({
-  overrides:{"I-05":{decision:"later",priority:"P0",note:"Старая заметка"}},drafts:[]
- })));
+ // Preserve a saved localized note and category, including the original category on export.
+ const oldDraft={id:"N-old",type:"ideas",group:"Мир и обстановка",title:"Legacy idea",intent:"Keep this draft",priority:"P1"};
+ await updated.addInitScript(draft=>localStorage.setItem("kvartal-zamysel-review-v2",JSON.stringify({
+  overrides:{"I-05":{decision:"later",priority:"P0",note:"Старая заметка"}},drafts:[draft]
+ })),oldDraft);
  await updated.goto(pathToFileURL(updatedFile).href+"#zamysel");
  const updatedDesign=updated.locator("#design-view");
+ await updatedDesign.locator('#groups [data-group="World and setting"]').click();
+ assert.equal(await updatedDesign.locator('.card[data-id="N-old"]').count(),1);
+ assert.equal(await updatedDesign.locator('.card[data-id="I-01"]').count(),1);
+ const savedDraft=await updated.evaluate(()=>JSON.parse(localStorage.getItem("kvartal-zamysel-review-v3")).drafts[0]);
+ for(const [key,value] of Object.entries(oldDraft))assert.equal(savedDraft[key],value);
+ await updatedDesign.locator('#groups [data-group=""]').click();
  const migrated=updatedDesign.locator('.card[data-id="I-05"]');
  assert.equal(await migrated.locator("[data-note]").inputValue(),"Старая заметка");
  assert.equal(await migrated.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true");
@@ -1578,18 +1601,18 @@ async function checkDevelopment(browser,errors){
  const updatedPhysics=updatedDesign.locator('.card[data-id="I-13"]');
  await updatedPhysics.locator('[data-pick="drop"]').click();
  await updatedPhysics.locator("[data-priority]").selectOption("P3");
- await updatedPhysics.locator("[data-note]").fill("Другая локальная заметка");
+ await updatedPhysics.locator("[data-note]").fill("Different local note");
  await updatedDesign.locator("#export").click();
  updated.once("dialog",dialog=>dialog.accept());
  await updatedDesign.locator("#restore-file").setInputFiles(backupPath);
- await updatedDesign.getByText("Копия загружена",{exact:true}).waitFor();
+ await updatedDesign.getByText("Backup restored",{exact:true}).waitFor();
  await updatedDesign.locator('[data-close="export-dialog"]').click();
- assert.equal(await updatedDriver.locator("[data-note]").inputValue(),"Проверить обзор из салона");
+ assert.equal(await updatedDriver.locator("[data-note]").inputValue(),"Check the cabin view");
  assert.equal(await updatedDriver.locator("[data-priority]").inputValue(),"P2","the new catalogue priority survives import");
  assert.equal(await updatedDriver.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the new catalogue decision survives import");
  assert.equal(await updatedPhysics.locator('[data-pick="later"]').getAttribute("aria-pressed"),"true","the backup decision takes precedence even when it matches the catalogue");
  assert.equal(await updatedPhysics.locator("[data-priority]").inputValue(),"P1");
- assert.equal(await updatedPhysics.locator("[data-note]").inputValue(),"Сначала проверить процедурную физику");
+ assert.equal(await updatedPhysics.locator("[data-note]").inputValue(),"Check procedural physics first");
  await updatedDriver.locator('[data-pick="drop"]').click();
  await updatedDesign.locator("#export").click();
  updated.once("dialog",dialog=>dialog.accept());
@@ -1610,6 +1633,19 @@ async function checkDevelopment(browser,errors){
  assert.equal(await migrated.locator("[data-priority]").inputValue(),"P3");
  await updated.close();
 
+ const legacyPage=await b.newPage({offline:true});
+ await legacyPage.addInitScript(({decision,priority,owner_note})=>localStorage.setItem("kvartal01-ideas-v1",JSON.stringify({
+  "I-01":{decision,priority,comment:owner_note},
+  "I-06":{decision:"later",priority:"P3",comment:"Legacy comment"}
+ })),mapIdea);
+ await legacyPage.goto(local("ideas.html")+"#zamysel/P0");
+ const legacyDesign=legacyPage.locator("#design-view");
+ assert.equal(await legacyDesign.locator("#priority").inputValue(),"P0");
+ const legacyEdits=await legacyPage.evaluate(()=>JSON.parse(localStorage.getItem("kvartal-zamysel-review-v3")).overrides);
+ assert.equal(legacyEdits["I-01"],undefined,"unchanged original note creates no override");
+ assert.deepEqual(legacyEdits["I-06"],{decision:"later",priority:"P3",note:"Legacy comment"});
+ await legacyPage.close();
+
  const backupPage=await b.newPage({viewport:{width:1440,height:1000},deviceScaleFactor:1,offline:true});
  backupPage.on("pageerror",e=>errors.push(String(e)));
  await backupPage.goto(local("ideas.html"));
@@ -1621,7 +1657,7 @@ async function checkDevelopment(browser,errors){
  await restoredDesign.locator("#restore-file").setInputFiles(backupPath);
  await restoredDesign.locator('[data-close="export-dialog"]').click();
  await restoredDesign.locator("#tab-wishes").click();
- await restoredDesign.getByText("Тестовая хотелка",{exact:true}).waitFor();
+ await restoredDesign.getByText("Test wish",{exact:true}).waitFor();
  await backupPage.goto(local("kvartal01-map.html")+"#atlas?archive=1");
  await backupPage.waitForSelector('body[data-ready="1"]');
  await backupPage.evaluate(()=>window.__map.flyTo({...window.__map.allView(),k:.22},{instant:true}));
@@ -1633,7 +1669,7 @@ async function checkDevelopment(browser,errors){
  assert.equal(await backupPage.locator('#Lnode .node[data-id="r-menu"] .tok use').isVisible(),false);
  await backupPage.screenshot({path:path.join(out,"atlas-desktop-overview.png")});
  await room.locator(".tok use").click();
- await backupPage.locator("#panel.open").getByRole("heading",{name:"Кабинет 203 в Unity"}).waitFor();
+ await backupPage.locator("#panel.open").getByRole("heading",{name:"Classroom 203 in Unity"}).waitFor();
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto(local("kvartal01-map.html")+"?nointro#atlas?archive=1");
  await page.waitForSelector('body[data-ready="1"]',{timeout:25000});await page.evaluate(()=>document.fonts.ready);

@@ -3,7 +3,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Входы позы сидящего гостя (поля person в audience.gd).</summary>
+    /// <summary>Seated pose inputs (person fields in audience.gd).</summary>
     public sealed class SeatedGuest
     {
         public double[][] Track;
@@ -12,12 +12,12 @@ namespace Kvartal.Crowd
         public Quat Base, Chest;
     }
 
-    /// <summary>Поза головы и спины сидящего в animate() audience.gd: дорожка покоя, поворот на посетителя, реакция на сигнал.</summary>
+    /// <summary>Seated head and back pose from audience.gd animate() combines idle motion, turning toward the visitor and cue reaction.</summary>
     public static class HeadPose
     {
-        /// <param name="cue">момент реакции (react), отрицательный — реакции не было</param>
-        /// <param name="observed">гость в комнате, где сейчас посетитель (только свободная игра)</param>
-        /// <param name="visitorLocal">позиция посетителя в системе скелета гостя (sk.to_local)</param>
+        /// <param name="cue">Reaction time (react), negative if no reaction yet.</param>
+        /// <param name="observed">Guest is in the visitor's room (free roam only).</param>
+        /// <param name="visitorLocal">Visitor position in guest skeleton space (sk.to_local).</param>
         public static void Compute(SeatedGuest g, double elapsed, double cue, bool observed, double enteredAt, Vec3 visitorLocal,
             out Quat head, out Quat spine)
         {

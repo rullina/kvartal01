@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Поза покоя кости модели (Skeleton3D.get_bone_global_rest): начало и поворот в пространстве скелета.</summary>
+    /// <summary>Bone rest pose (Skeleton3D.get_bone_global_rest) gives origin and rotation in skeleton space.</summary>
     public sealed class RestBone
     {
         public string Parent;
@@ -13,10 +13,10 @@ namespace Kvartal.Crowd
     }
 
     /// <summary>
-    /// Поза «сидит на стуле» (_fill в audience.gd): бёдра вперёд, голени вниз, руки на колени или на стол.
-    /// Каждая кость поворачивается так, чтобы её отрезок к потомку смотрел в заданную сторону: глобальный поворот
-    /// кости = (кратчайший поворот от отрезка покоя к цели) * (поворот покоя). Родитель при этом сокращается, поэтому
-    /// порядок обхода важен только для положения локтя в расчёте высоты стола.
+    /// Seated pose (_fill in audience.gd) points thighs forward, shins down and hands toward knees or desk.
+    /// Rotate each bone to aim its child segment in the desired direction. Global rotation equals
+    /// the shortest rotation from the rest segment to the target times the rest rotation. Parent rotation cancels,
+    /// so traversal order matters only for elbow position when calculating desk height.
     /// </summary>
     public static class SeatPose
     {
@@ -26,14 +26,14 @@ namespace Kvartal.Crowd
             "R Thigh", "R Calf", "R Foot", "R UpperArm", "R Forearm", "R Hand",
         };
 
-        /// <param name="rest">кости покоя по именам без префикса «Bip01 »: Pelvis, L/R Thigh, Calf, Foot, UpperArm, Forearm, Hand, Finger2</param>
-        /// <param name="n">номер гостя (разброс стоп)</param>
-        /// <param name="lean">наклон гостя (AudienceData.Lean)</param>
-        /// <param name="shortCast">свободная игра: кисти подводятся к столешнице</param>
-        /// <param name="chairY">высота стула (p.y)</param>
-        /// <param name="stature">масштаб модели</param>
-        /// <param name="skeletonOriginY">мировая высота начала скелета</param>
-        /// <returns>глобальные повороты костей в пространстве скелета (ключи как в Bones)</returns>
+        /// <param name="rest">Rest bones without the "Bip01 " prefix (Pelvis, L/R Thigh, Calf, Foot, UpperArm, Forearm, Hand, Finger2).</param>
+        /// <param name="n">Guest index for foot variation.</param>
+        /// <param name="lean">Guest lean (AudienceData.Lean).</param>
+        /// <param name="shortCast">Move hands to the desktop in free roam.</param>
+        /// <param name="chairY">Chair height (p.y).</param>
+        /// <param name="stature">Model scale.</param>
+        /// <param name="skeletonOriginY">World height of the skeleton origin.</param>
+        /// <returns>Global bone rotations in skeleton space, keyed as in Bones.</returns>
         public static Dictionary<string, Quat> Compute(IDictionary<string, RestBone> rest, int n, double lean, bool shortCast,
             double chairY, double stature, double skeletonOriginY)
         {
@@ -48,7 +48,7 @@ namespace Kvartal.Crowd
                 var forearm = GdMath.Vec(-sign * (0.32 + lean), 0.12, 0.95);
                 if (shortCast)
                 {
-                    // кисть у столешницы: высота локтя после поворота плеча, длина предплечья в мире
+                    // Place hand at desktop height using elbow height after upper arm rotation and world forearm length.
                     Vec3 elbow = PosedOrigin(rest, result, side + " UpperArm", side + " Forearm");
                     Vec3 hand = rest[side + " Hand"].Origin - rest[side + " Forearm"].Origin;
                     float reach = (float)(hand.Length * stature);
@@ -63,7 +63,7 @@ namespace Kvartal.Crowd
             return result;
         }
 
-        /// <summary>Начало скелета в мире: сиденье + смещение, таз ровно над сиденьем (model.global_position в _fill).</summary>
+        /// <summary>World skeleton origin = seat + offset, pelvis directly above the seat (model.global_position in _fill).</summary>
         public static Vec3 SkeletonOrigin(Vec3 chair, bool shortCast, double stature, double modelYaw, Vec3 hipRest)
         {
             double seatHeight = AudienceData.SeatHeight(stature);
@@ -82,7 +82,7 @@ namespace Kvartal.Crowd
             result[bone] = change * rest[bone].Rot;
         }
 
-        /// <summary>Начало дочерней кости после поворота родителя (родитель стоит на месте покоя).</summary>
+        /// <summary>Child bone origin after rotating the parent at its rest position.</summary>
         static Vec3 PosedOrigin(IDictionary<string, RestBone> rest, Dictionary<string, Quat> result, string parent, string child)
         {
             Vec3 local = rest[parent].Rot.Inverse().Rotate(rest[child].Origin - rest[parent].Origin);

@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kvartal.Core.Controls.Tests
 {
-    /// <summary>Unity-часть адаптера против заглушек. Заглушки статические, поэтому тесты идут по очереди.</summary>
+    /// <summary>Test the Unity adapter against static stubs. Run tests sequentially because they share state.</summary>
     [Collection("unity-statics")]
     public class UnityAdapterTests
     {
@@ -82,7 +82,7 @@ namespace Kvartal.Core.Controls.Tests
             Key(UnityEngine.InputSystem.Key.OEM1, pressed: true);
             _poller.Poll(_kb);
             Assert.Equal(0, _actions.HeldCount);
-            _poller.Poll(null, null);   // клавиатуры нет (например, только геймпад)
+            _poller.Poll(null, null);   // No keyboard (e.g. gamepad only).
         }
 
         [Fact]
@@ -126,7 +126,7 @@ namespace Kvartal.Core.Controls.Tests
         [Fact]
         public void Russian_layout_is_irrelevant_physical_key_drives_the_action()
         {
-            // Input System отдаёт Key.W для клавиши на месте W независимо от раскладки (на русской это «Ц»)
+            // Input System returns Key.W for the physical W key on every layout («Ц» in Russian).
             Key(UnityEngine.InputSystem.Key.W, pressed: true);
             _poller.Poll(_kb);
             Assert.True(_actions.IsDown(K.W));

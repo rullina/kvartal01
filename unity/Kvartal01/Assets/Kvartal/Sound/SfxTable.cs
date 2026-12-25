@@ -3,20 +3,20 @@ using System.Collections.Generic;
 
 namespace Kvartal.Sound
 {
-    // Данные Data/sfx_profiles.json. Классы совместимы с JsonUtility (публичные поля, имена как в JSON).
-    // Поля именованы по JSON, поэтому snake_case.
+    // Data/sfx_profiles.json uses JsonUtility-compatible classes with public fields matching JSON names.
+    // Field names use snake_case to match JSON.
 
     [Serializable]
     public class SfxProfile
     {
         public string name;
-        public string bus;       // шина Godot: World, Guns, FarShots, Booms, Heli, ...
-        public float unit;       // unit_size 3D-плеера, м
-        public float max;        // max_distance, м
+        public string bus;       // Godot bus (World, Guns, FarShots, Booms, Heli, etc.)
+        public float unit;       // 3D player unit_size in meters
+        public float max;        // max_distance in meters
         public float filter;     // attenuation_filter_db
-        public int limit;        // сколько голосов одного звука одновременно
-        public float pv;         // разброс высоты тона (±pv)
-        public bool tail;        // есть ли эхо-хвост
+        public int limit;        // maximum simultaneous voices for one sound
+        public float pv;         // pitch variation (±pv)
+        public bool tail;        // whether the sound has an echo tail
     }
 
     [Serializable]

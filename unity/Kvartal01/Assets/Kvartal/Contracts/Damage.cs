@@ -10,16 +10,16 @@ namespace Kvartal.Contracts
         Other,
     }
 
-    /// <summary>Урон, который получает живое существо. Godot: player.damage(amount, origin := Vector3.INF), actor.apply_fire(amount).</summary>
+    /// <summary>Damage to a living target (Godot player.damage(amount, origin := Vector3.INF), actor.apply_fire(amount)).</summary>
     public readonly struct DamageInfo
     {
         public readonly double Amount;
         public readonly DamageKind Kind;
-        /// <summary>Откуда пришёл удар (для стрелок на экране); Vec3.PositiveInfinity, если неизвестно.</summary>
+        /// <summary>Hit origin for on-screen arrows. Use Vec3.PositiveInfinity if unknown.</summary>
         public readonly Vec3 Origin;
-        /// <summary>Кто нанёс: "rifle", "mg", "police", "fire"...; null, если не важно.</summary>
+        /// <summary>Source ("rifle", "mg", "police", "fire", etc.) or null if irrelevant.</summary>
         public readonly string Source;
-        /// <summary>head, torso, arm, leg или null.</summary>
+        /// <summary>head, torso, arm, leg or null.</summary>
         public readonly string Zone;
 
         public DamageInfo(double amount, DamageKind kind = DamageKind.Other, Vec3? origin = null, string source = null, string zone = null)
@@ -30,28 +30,28 @@ namespace Kvartal.Contracts
         public bool HasOrigin => Origin.IsFinite;
     }
 
-    /// <summary>Всё, что можно ранить: игрок, бойцы, толпа, техника.</summary>
+    /// <summary>Any damageable target, including the player, officers, crowd and vehicles.</summary>
     public interface IDamageable
     {
         bool IsAlive { get; }
 
-        /// <summary>Применить урон. Смерть и падение объект объявляет событиями GameEvents (ActorDied, PlayerDowned).</summary>
+        /// <summary>Apply damage. The object reports death or knockdown via GameEvents (ActorDied, PlayerDowned).</summary>
         void TakeDamage(in DamageInfo damage);
     }
 
-    /// <summary>Реагирует на взрыв: apply_blast(pos, power) у игрока, бойцов, школы, ломаемых объектов.</summary>
+    /// <summary>Blast response for the player, officers, school and breakable objects (apply_blast(pos, power)).</summary>
     public interface IBlastable
     {
         void ApplyBlast(Vec3 position, double power);
     }
 
-    /// <summary>Горит: actor.apply_fire(amount). true, если от огня погиб.</summary>
+    /// <summary>Fire damage (actor.apply_fire(amount)). True on death from fire.</summary>
     public interface IFlammable
     {
         bool ApplyFire(double amount);
     }
 
-    /// <summary>Живой человек в мире: игрок не входит (у него свой контракт здоровья), бойцы и толпа входят.</summary>
+    /// <summary>Living officers and civilians. Excludes the player, who has a separate health contract.</summary>
     public interface IActor : IDamageable
     {
         /// <summary>"police", "swat", "civilian", "yarik"...</summary>
@@ -59,16 +59,16 @@ namespace Kvartal.Contracts
         Vec3 Position { get; }
     }
 
-    /// <summary>Укрытие: узел группы "cover" с метой cover_radius (в Godot по умолчанию 0,9).</summary>
+    /// <summary>Cover node in the "cover" group with cover_radius metadata (Godot default 0.9).</summary>
     public interface ICover
     {
         Vec3 Position { get; }
         float Radius { get; }
-        /// <summary>Узел жив, не помечен на удаление и всё ещё в группе "cover" (WorldBreaker убирает объект из группы сразу).</summary>
+        /// <summary>Node exists, is not marked for deletion and remains in "cover". WorldBreaker removes it from the group immediately.</summary>
         bool IsValid { get; }
     }
 
-    /// <summary>Источник положения, за которым что-то следует (узел-цель, кузов машины, маркер).</summary>
+    /// <summary>Position source to follow (target node, vehicle body, marker).</summary>
     public interface IPositionSource
     {
         Vec3 Position { get; }

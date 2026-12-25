@@ -14,14 +14,14 @@ namespace Kvartal.Story.Cutscenes
         }
     }
 
-    /// <summary>Измерение текста шрифтом движка (uGUI / TMP) для точного расчёта плашек OverlayLayout.</summary>
+    /// <summary>Measure text with the engine font (uGUI / TMP) for accurate OverlayLayout panel sizes.</summary>
     public interface ITextMeasurer
     {
         TextSize MeasureLine(string text, int fontSize);
         TextSize MeasureWrapped(string text, int fontSize, float maxWidth);
     }
 
-    /// <summary>Приближённый измеритель без шрифта (для тестов и фолбэка при отсутствии UI-текста).</summary>
+    /// <summary>Approximate without a font in tests or when UI text is unavailable.</summary>
     public sealed class FallbackTextMeasurer : ITextMeasurer
     {
         public static readonly FallbackTextMeasurer Instance = new FallbackTextMeasurer();
@@ -42,7 +42,7 @@ namespace Kvartal.Story.Cutscenes
         }
     }
 
-    /// <summary>Готовый кадр раскладки оверлея (субтитры, цель, подсказка, полосы, пропуск) для uGUI/TMP.</summary>
+    /// <summary>Complete uGUI/TMP overlay frame with subtitles, objective, hint, letterbox bars and skip control.</summary>
     public readonly struct OverlayRenderState
     {
         public readonly float ScreenWidth;
@@ -109,8 +109,8 @@ namespace Kvartal.Story.Cutscenes
     }
 
     /// <summary>
-    /// Переводит состояние <see cref="StoryOverlay"/> в прямоугольники и шрифты по правилам overlay.gd и skip_hold.gd.
-    /// Субтитры вычисляются всегда, независимо от скрытия основного HUD.
+    /// Convert <see cref="StoryOverlay"/> state to rectangles and fonts using overlay.gd and skip_hold.gd rules.
+    /// Always compute subtitles, even with the main HUD hidden.
     /// </summary>
     public static class StoryOverlayPresenter
     {
@@ -140,7 +140,7 @@ namespace Kvartal.Story.Cutscenes
                 skipRect = new Rect(w - promptW - 48f * unit, 18f * unit, promptW + 24f * unit, 37f * unit);
             }
 
-            // В overlay.gd цель показывается только когда пропуск скрыт (вне постановочного кадра).
+            // overlay.gd shows objectives only while skip is hidden (outside cutscenes).
             bool showObjective = !showSkip && !string.IsNullOrEmpty(overlay.Objective);
             string objectiveLabel = showObjective ? ObjectivePrefix + overlay.Objective : "";
             Rect objectiveRect = default;

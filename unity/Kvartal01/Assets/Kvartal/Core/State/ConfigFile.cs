@@ -8,7 +8,7 @@ namespace Kvartal.Core.State
 {
     static class FileUtil
     {
-        /// <summary>Подмена файла (netstandard2.1 не имеет File.Move с перезаписью).</summary>
+        /// <summary>Replace a file (netstandard2.1 lacks File.Move with overwrite).</summary>
         public static void Replace(string tmp, string path)
         {
             if (File.Exists(path)) File.Replace(tmp, path, null);
@@ -16,7 +16,7 @@ namespace Kvartal.Core.State
         }
     }
 
-    /// <summary>Значение, которое не удалось разобрать (в Godot это мог быть Vector3 и т. п.).</summary>
+    /// <summary>Unparsed value (e.g. a Godot Vector3).</summary>
     public sealed class RawValue
     {
         public readonly string Text;
@@ -24,8 +24,8 @@ namespace Kvartal.Core.State
     }
 
     /// <summary>
-    /// Подмножество формата ConfigFile из Godot (секции [name], строки key=value): bool, int (long),
-    /// float (double), "строки". Старый settings.cfg читается как есть.
+    /// Godot ConfigFile subset with [name] sections and key=value lines. Supports bool, int (long),
+    /// float (double) and "strings". Reads legacy settings.cfg unchanged.
     /// </summary>
     public sealed class ConfigFile
     {
@@ -127,7 +127,7 @@ namespace Kvartal.Core.State
             catch (Exception) { return null; }
         }
 
-        /// <summary>true, если записано. Запись через временный файл.</summary>
+        /// <summary>Write via a temporary file. Return true on success.</summary>
         public bool Save(string path)
         {
             try

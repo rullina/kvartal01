@@ -1,19 +1,19 @@
-// Модель выгрузки мира v2 (docs/unity/export-format.md). Чистый C# без UnityEngine.
-// Всё хранится в системе координат Godot; перевод в Unity делает Conv.
+// World export v2 model (docs/unity/export-format.md). Pure C# without UnityEngine.
+// Stores all data in Godot coordinates. Conv converts to Unity.
 using System;
 using System.Collections.Generic;
 using Kvartal.Contracts;
 
 namespace Kvartal.World
 {
-    /// <summary>Поза Godot: начало O и столбцы X, Y, Z базиса (12 чисел, как в файле).</summary>
+    /// <summary>Godot pose with origin O and basis columns X, Y, Z (12 values as stored).</summary>
     public struct Pose
     {
         public double Ox, Oy, Oz, Xx, Xy, Xz, Yx, Yy, Yz, Zx, Zy, Zz;
 
         public static readonly Pose Identity = new Pose { Xx = 1, Yy = 1, Zz = 1 };
 
-        /// <summary>Начало позы в осях ядра (Godot) как Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Pose origin in core (Godot) axes as Kvartal.Contracts.Vec3.</summary>
         public Vec3 OriginContract => new Vec3((float)Ox, (float)Oy, (float)Oz);
 
         public static Pose From(double[] a)
@@ -28,10 +28,10 @@ namespace Kvartal.World
             };
         }
 
-        /// <summary>this * b: сначала b, потом this.</summary>
+        /// <summary>this * b applies b first, then this.</summary>
         public Pose Mul(Pose b)
         {
-            // Базис: столбцы this * столбцы b. Строки базиса this: (Xx,Yx,Zx), (Xy,Yy,Zy), (Xz,Yz,Zz).
+            // Multiply the basis of this by the columns of b. Rows of this are (Xx,Yx,Zx), (Xy,Yy,Zy), (Xz,Yz,Zz).
             Pose r;
             r.Xx = Xx * b.Xx + Yx * b.Xy + Zx * b.Xz; r.Xy = Xy * b.Xx + Yy * b.Xy + Zy * b.Xz; r.Xz = Xz * b.Xx + Yz * b.Xy + Zz * b.Xz;
             r.Yx = Xx * b.Yx + Yx * b.Yy + Zx * b.Yz; r.Yy = Xy * b.Yx + Yy * b.Yy + Zy * b.Yz; r.Yz = Xz * b.Yx + Yz * b.Yy + Zz * b.Yz;
@@ -110,7 +110,7 @@ namespace Kvartal.World
         public bool Disabled;
         public float[] Size;                // box
         public float Radius, Height;        // sphere capsule cylinder
-        public float[] Points;              // convex: x,y,z подряд
+        public float[] Points;              // consecutive x,y,z for convex shapes
         public int Mesh = -1;               // trimesh
         public float[] Normal;              // plane
         public float D;

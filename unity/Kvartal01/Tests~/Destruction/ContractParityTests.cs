@@ -42,7 +42,7 @@ namespace Kvartal.School.Destruction.Tests
                 Velocity = new Vec3(0f, 0f, -1f),
                 Source = "rifle",
             };
-            // Стена оставляет стандартную дырку/искры/звук поверхности -> false
+            // Return false to keep the default wall hole, sparks and surface sound.
             Assert.False(target.BulletHit(hit));
         }
 

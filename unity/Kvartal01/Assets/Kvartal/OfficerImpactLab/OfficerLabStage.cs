@@ -108,7 +108,7 @@ namespace Kvartal.OfficerImpactLab
             observer = Marker("Цель ИИ", new Vector3(0, GoalHeight, 5));
             world.mask = 1 | (1 << 9);
             prefab = prefab != null ? prefab : Resources.Load<GameObject>("D2Officer");
-            if (prefab == null) throw new InvalidOperationException("Не импортировался D2Officer.");
+            if (prefab == null) throw new InvalidOperationException("Failed to import D2Officer.");
             Actor = UnityEngine.Object.Instantiate(prefab, room.transform).GetComponent<SwatActor>();
             Actor.Bind(start, cover, observer, bullets);
             parts = Actor.GetComponentsInChildren<SwatSegment>().Select(segment => segment.GetComponent<Rigidbody>()).ToArray();
@@ -192,7 +192,7 @@ namespace Kvartal.OfficerImpactLab
             {
                 // Reach an authored peek through the real AI before the recorded pre-roll.
                 for (int i = 0; i < 180 && Actor.Aim < .99f; ++i) GameStep();
-                if (Actor.Aim < .99f) throw new InvalidOperationException("D2 не вышел в прицел.");
+                if (Actor.Aim < .99f) throw new InvalidOperationException("D2 did not enter the aiming stance.");
             }
             else
             {
@@ -232,7 +232,7 @@ namespace Kvartal.OfficerImpactLab
 
         public Frame Advance()
         {
-            if (Complete) throw new InvalidOperationException("Дубль завершён.");
+            if (Complete) throw new InvalidOperationException("Take complete.");
             motion?.RestoreClipPose();
             leftContact.Clear();
             rightContact.Clear();

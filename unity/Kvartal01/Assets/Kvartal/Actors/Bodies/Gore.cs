@@ -6,9 +6,9 @@ using Kvartal.Contracts;
 namespace Kvartal.Actors.Bodies
 {
     /// <summary>
-    /// Кровь (логика gore.gd без текстур и частиц): лимиты декалей ран и луж, рост лужи, базис декали по нормали,
-    /// параметры брызг. Процедурные текстуры пятна и лужи рисует адаптер: шум и ГСЧ Godot не воспроизводятся.
-    /// Старейшие декали убираются первыми: в Forward+ кластер вмещает ограниченное число элементов, а гора тел даёт сотни ран.
+    /// Blood logic from gore.gd covers wound and pool decal limits, pool growth, decal orientation and splash settings.
+    /// The adapter draws procedural stains and pools. It does not reproduce Godot noise or RNG.
+    /// Remove oldest decals first. Forward+ clusters have limited capacity and piles of bodies produce hundreds of wounds.
     /// </summary>
     public static class Gore
     {
@@ -16,8 +16,8 @@ namespace Kvartal.Actors.Bodies
         public const int WoundMax = 160;
         public const int PoolMax = 40;
         /// <summary>
-        /// Слои видимости мешей для декалей (Godot visual cull_mask / URP Rendering Layer Mask, а не физические слои CollisionLayers):
-        /// декали ран (WoundLayer = 2) красят только меши людей, лужи (WorldLayer = 1) — только геометрию мира.
+        /// Decals use mesh visibility layers (Godot visual cull_mask / URP Rendering Layer Mask), separate from physics CollisionLayers.
+        /// Wounds (WoundLayer = 2) affect only human meshes. Pools (WorldLayer = 1) affect only world geometry.
         /// </summary>
         public const int WoundLayer = 2;
         public const int WorldLayer = 1;
@@ -28,14 +28,14 @@ namespace Kvartal.Actors.Bodies
         public const double PoolStart = 0.1;
         public const double PoolMaxSize = 1.1;
 
-        // Брызги: одноразовый выброс, 14 капель, жизнь 0,55 с, конус 22°.
+        // One splash emits 14 droplets in a 22° cone for 0.55 s.
         public const int SprayAmount = 14;
         public const double SprayLifetime = 0.55;
         public const double SpraySpread = 22.0;
         public const double SpraySpeedMin = 1.5;
         public const double SpraySpeedMax = 4.5;
 
-        /// <summary>Размер лужи через t секунд: кубическое замедление (TRANS_CUBIC, EASE_OUT) от 0,1 до <paramref name="max"/>.</summary>
+        /// <summary>Pool size after t seconds eases from 0.1 to <paramref name="max"/> (TRANS_CUBIC, EASE_OUT).</summary>
         public static double PoolGrowth(double elapsed, double max)
         {
             double x = Math.Min(1.0, Math.Max(0.0, elapsed / PoolGrowSeconds));
@@ -43,14 +43,14 @@ namespace Kvartal.Actors.Bodies
             return PoolStart + (max - PoolStart) * eased;
         }
 
-        /// <summary>Контрактная перегрузка BasisUp поверх Kvartal.Contracts.Vec3.</summary>
+        /// <summary>BasisUp overload for Kvartal.Contracts.Vec3.</summary>
         public static (Vec3 x, Vec3 y, Vec3 z) BasisUp(Vec3 normal)
         {
             var (x, y, z) = BasisUp(BodyManager.FromContract(normal));
             return (BodyManager.ToContract(x), BodyManager.ToContract(y), BodyManager.ToContract(z));
         }
 
-        /// <summary>Оси декали: Y по нормали, X и Z вокруг неё (_basis_up).</summary>
+        /// <summary>Decal axes (_basis_up). Y follows the normal, with X and Z around it.</summary>
         public static (Vector3 x, Vector3 y, Vector3 z) BasisUp(Vector3 normal)
         {
             Vector3 up = Geo.Normalized(normal);
@@ -61,7 +61,7 @@ namespace Kvartal.Actors.Bodies
         }
     }
 
-    /// <summary>Учёт декалей с лимитом (_track): при превышении убираются самые старые, невалидные забываются.</summary>
+    /// <summary>Track decals up to the limit (_track). Drop the oldest excess decals and forget invalid ones.</summary>
     public sealed class DecalLimiter<T> where T : class
     {
         private readonly int _cap;

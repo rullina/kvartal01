@@ -19,7 +19,7 @@ namespace Kvartal.Doors.Tests
                 double expected = c[2].GetDouble();
                 double got = Hatch.RoofHeight(c[0].GetDouble(), c[1].GetDouble());
                 if (double.IsInfinity(expected) || expected < -1e30)
-                    Assert.True(double.IsNegativeInfinity(got), "вне крыши: " + c[0] + ", " + c[1]);
+                    Assert.True(double.IsNegativeInfinity(got), "outside roof: " + c[0] + ", " + c[1]);
                 else
                     V.Near(expected, got, "roof_height(" + c[0] + ", " + c[1] + ")", 1e-9);
             }
@@ -66,7 +66,7 @@ namespace Kvartal.Doors.Tests
             {
                 hatch.Update(Dt);
                 frame++;
-                V.Near(e.GetDouble(), hatch.LidAngle, "открытие кадр " + i++, 1e-5);
+                V.Near(e.GetDouble(), hatch.LidAngle, "opening frame " + i++, 1e-5);
             }
             Assert.Equal(h.GetProperty("opened_frame").GetInt32(), openedAt);
             Assert.Contains("metal@-2", host.Sounds);
@@ -76,7 +76,7 @@ namespace Kvartal.Doors.Tests
             foreach (JsonElement e in h.GetProperty("close_frames").EnumerateArray())
             {
                 hatch.Update(Dt);
-                V.Near(e.GetDouble(), hatch.LidAngle, "закрытие кадр " + i++, 1e-5);
+                V.Near(e.GetDouble(), hatch.LidAngle, "closing frame " + i++, 1e-5);
             }
             Assert.Contains("metal@0", host.Sounds);
             // Open again, faster.
@@ -85,7 +85,7 @@ namespace Kvartal.Doors.Tests
             foreach (JsonElement e in h.GetProperty("open_fast_frames").EnumerateArray())
             {
                 hatch.Update(Dt);
-                V.Near(e.GetDouble(), hatch.LidAngle, "быстрое открытие кадр " + i++, 1e-5);
+                V.Near(e.GetDouble(), hatch.LidAngle, "fast opening frame " + i++, 1e-5);
             }
         }
 
@@ -97,7 +97,7 @@ namespace Kvartal.Doors.Tests
             hatch.Open(host);
             double max = 0.0;
             for (int i = 0; i < 100; i++) { hatch.Update(Dt); max = Math.Max(max, hatch.LidAngle); }
-            Assert.True(max > Hatch.LidOpenAngle, "перелёт TRANS_BACK");
+            Assert.True(max > Hatch.LidOpenAngle, "TRANS_BACK overshoot");
             hatch.Open(host);   // Already open, so nothing happens.
             Assert.Equal(Hatch.LidOpenAngle, hatch.LidAngle, 6);
             hatch.Close(host);
@@ -121,7 +121,7 @@ namespace Kvartal.Doors.Tests
             Assert.Equal(r[0].GetBoolean(), hatch.IsOpen);
             Assert.Equal(r[1].GetInt32(), hatch.LidCollisionLayer);
             Assert.Equal(r[2].GetBoolean(), hatch.LidVisible);
-            V.Near(r[3].GetDouble(), hatch.LidAngle, "угол после reset", 1e-6);
+            V.Near(r[3].GetDouble(), hatch.LidAngle, "angle after reset", 1e-6);
             hatch.ResetLid(false, false);
             r = h.GetProperty("after_reset2");
             Assert.Equal(r[0].GetBoolean(), hatch.IsOpen);
@@ -141,12 +141,12 @@ namespace Kvartal.Doors.Tests
             {
                 shield.Hit(angle);
                 Assert.Equal(sh[i][0].GetInt32(), shield.Hits);
-                V.Near(sh[i][1].GetDouble(), shield.Kick, "kick после попадания " + i, 1e-9);
+                V.Near(sh[i][1].GetDouble(), shield.Kick, "kick after hit " + i, 1e-9);
             }
             for (; i < sh.GetArrayLength(); i++)
             {
                 shield.Update(Dt, 0.0);
-                V.Near(sh[i][1].GetDouble(), shield.Kick, "kick затухание " + i, 1e-9);
+                V.Near(sh[i][1].GetDouble(), shield.Kick, "kick decay " + i, 1e-9);
             }
             // Oscillation angle = base + 0.025·kick·sin(t·0.06). Return null when still.
             var s2 = new LidShield();
@@ -155,7 +155,7 @@ namespace Kvartal.Doors.Tests
             double? a = s2.Update(Dt, 1000.0);
             Assert.NotNull(a);
             double kick = 0.9 - Dt * 5.0;
-            V.Near(1.0 + 0.025 * kick * Math.Sin(1000.0 * 0.06), a.Value, "угол крышки при колебании", 1e-12);
+            V.Near(1.0 + 0.025 * kick * Math.Sin(1000.0 * 0.06), a.Value, "lid angle during oscillation", 1e-12);
         }
 
         [Fact]

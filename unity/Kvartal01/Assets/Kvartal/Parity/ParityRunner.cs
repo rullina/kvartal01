@@ -11,18 +11,18 @@ using Debug = UnityEngine.Debug;
 namespace Kvartal.Parity
 {
     /// <summary>
-    /// Паритетный раннер: по points.json ставит камеру в каждую точку, ждёт, снимает кадр 1024×576 в PNG и пишет
-    /// metrics.json в формате Godot (tools/unity-parity/compare.py читает оба).
-    /// Запуск: собранный плеер с ключами
-    ///   -parity-out ПАПКА -parity-points ФАЙЛ.json [-parity-only id1,id2] -screen-width 1024 -screen-height 576 -screen-fullscreen 0
-    /// Ключ -parity-out включает раннер сам (RuntimeInitializeOnLoadMethod), в обычной игре его нет.
-    /// Не проверено: код написан без запуска Unity, имена счётчиков профайлера и работа ScreenCapture в URP не проверены.
-    /// Счётчики отрисовки доступны только в Development Build и в редакторе.
+    /// Set up the camera at each points.json position, wait, capture a 1024×576 PNG and write
+    /// Godot-compatible metrics.json (tools/unity-parity/compare.py reads both).
+    /// Launch the built Player with these flags
+    ///   -parity-out FOLDER -parity-points FILE.json [-parity-only id1,id2] -screen-width 1024 -screen-height 576 -screen-fullscreen 0
+    /// -parity-out activates the runner automatically (RuntimeInitializeOnLoadMethod). Inactive during normal play.
+    /// Unverified. Unity was unavailable. Profiler counter names and URP ScreenCapture remain unchecked.
+    /// Rendering counters require a Development Build or the Editor.
     /// </summary>
     public class ParityRunner : MonoBehaviour
     {
-        const int Measure = 6;          // кадров для среднего времени кадра (как MEASURE в tests/shots.gd)
-        const int DefaultSettle = 40;   // как SETTLE у точек без своего значения (в Godot 30 у базы, 40 у AGENTS.md; берём из points.json)
+        const int Measure = 6;          // frames for mean frame time (MEASURE in tests/shots.gd)
+        const int DefaultSettle = 40;   // SETTLE fallback for points without an override (Godot base 30, AGENTS.md 40, use points.json)
 
         string _outDir;
         string _pointsPath;
@@ -66,7 +66,7 @@ namespace Kvartal.Parity
             try
             {
                 if (string.IsNullOrEmpty(_pointsPath))
-                    throw new FormatException("нужен ключ -parity-points ФАЙЛ.json");
+                    throw new FormatException("-parity-points FILE.json required");
                 file = ParityPointsFile.Parse(File.ReadAllText(_pointsPath));
                 Directory.CreateDirectory(_outDir);
             }
@@ -77,7 +77,7 @@ namespace Kvartal.Parity
                 yield break;
             }
 
-            // как --fixed-fps 60 в Godot: время идёт по шагам, повторяемость от запуска к запуску
+            // Like Godot --fixed-fps 60, advance in fixed steps for repeatable runs.
             Time.captureFramerate = 60;
             Time.fixedDeltaTime = 1f / 60f;
             if (Screen.width != file.Width || Screen.height != file.Height)
@@ -89,7 +89,7 @@ namespace Kvartal.Parity
 
             var hooks = FindHooks();
             if (hooks == null)
-                Debug.LogWarning("[parity] в сцене нет IParityHooks: время суток и подготовка точек не повторяются");
+                Debug.LogWarning("[parity] no IParityHooks in scene. Skipping time of day and point setup");
 
             var camObj = new GameObject("ParityCamera");
             var cam = camObj.AddComponent<Camera>();
@@ -98,7 +98,7 @@ namespace Kvartal.Parity
             cam.farClipPlane = 1500f;
             cam.depth = 1000f;
 
-            // снимать должна только наша камера
+            // Only our camera should capture.
             var others = new List<Camera>();
             foreach (var c in Camera.allCameras)
                 if (c != cam && c.enabled)

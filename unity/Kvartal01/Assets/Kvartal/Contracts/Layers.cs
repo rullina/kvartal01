@@ -4,32 +4,32 @@ using System.Collections.Generic;
 namespace Kvartal.Contracts
 {
     /// <summary>
-    /// Слои коллизий. Номера Godot (1-based, как в Инспекторе) и их место в Unity.
-    /// Правило: слой Unity = слой Godot + 7 (игровые слои Unity начинаются с 8, встроенные 0..7 не трогаем).
-    /// Битовая маска Godot сдвигается влево на 8. Полная карта и источники: docs/unity/layers.md.
+    /// Collision layers with 1-based Godot Inspector numbers and Unity equivalents.
+    /// Unity layer = Godot layer + 7. Game layers start at 8. Leave built-in layers 0..7 untouched.
+    /// Shift the Godot bitmask left by 8. See docs/unity/layers.md for the full mapping and sources.
     /// </summary>
     public static class CollisionLayers
     {
-        // Номера слоёв Godot, как в коде (collision_layer = 1 << (N-1)).
-        public const int World = 1;            // мир: стены, пол, мебель, двери (layer 1)
-        public const int Hitbox = 2;           // хитбоксы живых (PhysicalBone3D), только для лучей (layer 2)
-        public const int Vehicle = 3;          // техника (layer 4 в битах, FX.LAYER_VEHICLE)
-        public const int Player = 4;           // игрок, он же щит спецназа (layer 8 в битах)
-        public const int Debris = 5;           // труп/рэгдолл/обломки (layer 16 в битах)
-        public const int DoorGhost = 10;       // распахнутая створка: ничего не толкает, но луч F её находит (1 << 9)
-        public const int MovementCapsule = 21; // капсулы движения толпы (1 << 20), пулей не берутся
+        // Godot layer numbers as used in code (collision_layer = 1 << (N-1)).
+        public const int World = 1;            // world including walls, floor, furniture and doors (layer 1)
+        public const int Hitbox = 2;           // living hitboxes (PhysicalBone3D), raycasts only (layer 2)
+        public const int Vehicle = 3;          // vehicles (bit value 4, FX.LAYER_VEHICLE)
+        public const int Player = 4;           // player and SWAT shield (bit value 8)
+        public const int Debris = 5;           // corpse, ragdoll or debris (bit value 16)
+        public const int DoorGhost = 10;       // open door leaf with no push response, detectable by the F ray (1 << 9)
+        public const int MovementCapsule = 21; // crowd movement capsules (1 << 20), ignored by bullets
 
         public const int UnityOffset = 7;
-        public const int MaxGodotLayer = 24;   // выше слоёв не используем: в Unity 7 + 24 = 31
+        public const int MaxGodotLayer = 24;   // highest supported layer because Unity ends at 7 + 24 = 31
 
-        /// <summary>Битовое значение слоя Godot: layer 3 → 4.</summary>
+        /// <summary>Godot layer bit value (layer 3 → 4).</summary>
         public static int Bit(int godotLayer)
         {
             CheckRange(godotLayer);
             return 1 << (godotLayer - 1);
         }
 
-        /// <summary>Номер слоя Unity по номеру слоя Godot.</summary>
+        /// <summary>Unity layer number for a Godot layer number.</summary>
         public static int ToUnityLayer(int godotLayer)
         {
             CheckRange(godotLayer);
@@ -44,8 +44,8 @@ namespace Kvartal.Contracts
         }
 
         /// <summary>
-        /// Маска Godot → маска Unity. Старшие биты (слои 25..32), которых игра не использует, отбрасываются:
-        /// маска «всё, кроме капсул движения» (~(1 &lt;&lt; 20)) превращается в «все слои игры, кроме капсул».
+        /// Convert a Godot mask to Unity, dropping unused high bits (layers 25..32).
+        /// "All except movement capsules" (~(1 &lt;&lt; 20)) becomes "all game layers except capsules".
         /// </summary>
         public static int ToUnityMask(int godotMask)
         {
@@ -58,10 +58,10 @@ namespace Kvartal.Contracts
         static void CheckRange(int godotLayer)
         {
             if (godotLayer < 1 || godotLayer > MaxGodotLayer)
-                throw new ArgumentOutOfRangeException(nameof(godotLayer), godotLayer, "слой Godot вне 1.." + MaxGodotLayer);
+                throw new ArgumentOutOfRangeException(nameof(godotLayer), godotLayer, "Godot layer outside 1.." + MaxGodotLayer);
         }
 
-        /// <summary>Имя слоя в TagManager Unity.</summary>
+        /// <summary>Layer name in Unity TagManager.</summary>
         public static readonly IReadOnlyDictionary<int, string> Names = new Dictionary<int, string>
         {
             { World, "Kvartal.World" },
@@ -75,41 +75,41 @@ namespace Kvartal.Contracts
     }
 
     /// <summary>
-    /// Именованные маски, как они задаются в коде Godot (битовые значения Godot).
-    /// В Unity переводятся через CollisionLayers.ToUnityMask.
+    /// Named masks from Godot code using Godot bit values.
+    /// Use CollisionLayers.ToUnityMask in Unity.
     /// </summary>
     public static class LayerMasks
     {
         public static readonly int WorldOnly = CollisionLayers.Bit(CollisionLayers.World);
         public static readonly int WorldAndVehicle = WorldOnly | CollisionLayers.Bit(CollisionLayers.Vehicle);
-        /// <summary>Пуля: все слои, кроме капсул движения (ballistics.gd: mask &amp;= ~(1 &lt;&lt; 20)).</summary>
+        /// <summary>Bullets hit all layers except movement capsules (ballistics.gd: mask &amp;= ~(1 &lt;&lt; 20)).</summary>
         public static readonly int Bullet = ~CollisionLayers.Bit(CollisionLayers.MovementCapsule);
-        /// <summary>Толпа ходит по миру и технике, друг друга обходит (guest.gd WALK_MASK).</summary>
+        /// <summary>Crowds walk on the world and vehicles and avoid each other (guest.gd WALK_MASK).</summary>
         public static readonly int CrowdWalk = WorldAndVehicle | CollisionLayers.Bit(CollisionLayers.MovementCapsule);
-        /// <summary>Игрок в движении: мир и техника (player.gd), в свободной прогулке вступления ещё и толпа.</summary>
+        /// <summary>Moving player collides with world and vehicles (player.gd), plus crowds during intro free roam.</summary>
         public static readonly int PlayerMove = WorldAndVehicle;
         public static readonly int PlayerMoveWithCrowd = PlayerMove | CollisionLayers.Bit(CollisionLayers.MovementCapsule);
-        /// <summary>Падающий рэгдолл и труп сталкиваются с миром и техникой (body_manager.gd WORLD_MASK).</summary>
+        /// <summary>Falling ragdolls and corpses collide with the world and vehicles (body_manager.gd WORLD_MASK).</summary>
         public static readonly int Ragdoll = WorldAndVehicle;
-        /// <summary>Обломки мебели и школы сталкиваются с миром и между собой (school.gd).</summary>
+        /// <summary>Furniture and school debris collide with the world and each other (school.gd).</summary>
         public static readonly int SchoolDebris = WorldOnly | CollisionLayers.Bit(CollisionLayers.Debris);
-        /// <summary>Эффекты разбитой техники: мир и техника (fx/debris.gd).</summary>
+        /// <summary>Damaged vehicle effects collide with the world and vehicles (fx/debris.gd).</summary>
         public static readonly int VehicleDebris = WorldAndVehicle;
-        /// <summary>Только навигация и взгляд на мир (navmesh, лучи звука).</summary>
+        /// <summary>World only for navigation and queries (navmesh, audio rays).</summary>
         public static readonly int Navigation = WorldOnly;
     }
 
     /// <summary>
-    /// Пары слоёв, которые сталкиваются физически. В Godot столкновение есть, если маска одного содержит слой
-    /// другого; матрица Unity симметрична, поэтому пары берутся как объединение обоих направлений.
-    /// Хитбоксы (2) в покое и створка-призрак (10) нужны лучам; из физических столкновений у хитбоксов только удар
-    /// шасси (chassis.gd). Створка-призрак ни с кем не сталкивается.
+    /// Physical collision pairs. Godot collides if either mask contains the other layer.
+    /// Unity's matrix is symmetric, so combine both directions.
+    /// At rest, hitboxes (2) and the ghost door leaf (10) support raycasts. Hitboxes physically collide
+    /// only with the chassis (chassis.gd). The ghost door leaf has no physical collisions.
     /// </summary>
     public static class LayerMatrix
     {
         public static readonly IReadOnlyList<(int A, int B)> CollidingPairs = new[]
         {
-            (CollisionLayers.World, CollisionLayers.World),               // мебель и обломки о мир
+            (CollisionLayers.World, CollisionLayers.World),               // furniture and debris against the world
             (CollisionLayers.Player, CollisionLayers.World),
             (CollisionLayers.Player, CollisionLayers.Vehicle),
             (CollisionLayers.Player, CollisionLayers.MovementCapsule),    // free_roam.gd
@@ -119,7 +119,7 @@ namespace Kvartal.Contracts
             (CollisionLayers.MovementCapsule, CollisionLayers.World),
             (CollisionLayers.MovementCapsule, CollisionLayers.Vehicle),
             (CollisionLayers.MovementCapsule, CollisionLayers.MovementCapsule),
-            // Шасси chassis.gd: layer 4 (слой 3), mask 1|2|4|16 = мир, хитбоксы, техника, обломки.
+            // Chassis (chassis.gd) uses bit value 4 (layer 3), mask 1|2|4|16 for world, hitboxes, vehicles and debris.
             (CollisionLayers.Vehicle, CollisionLayers.World),
             (CollisionLayers.Vehicle, CollisionLayers.Hitbox),
             (CollisionLayers.Vehicle, CollisionLayers.Vehicle),

@@ -1,6 +1,6 @@
-// Земля квартала (перенос assets/env/ground.gdshader, U-22a): 0 трава, 1 асфальт, 2 грунт, 3 резина/корт, 4 плитка;
-// PBR-текстуры ambientCG (альбедо + шероховатость в альфе, нормаль), цвет участка, лужи, мокрый блеск, круги от капель.
-// Параметры: свойства = "_" + имя uniform Godot. instance uniform tint и kind задаёт импортёр через MaterialPropertyBlock
+// District ground from assets/env/ground.gdshader (U-22a). Types are 0 grass, 1 asphalt, 2 dirt, 3 rubber/court, 4 paving.
+// Use ambientCG PBR textures (albedo with roughness in alpha, normal), patch color, puddles, wet highlights and ripples.
+// Prefix Godot uniform names with "_". The importer sets instance tint and kind via MaterialPropertyBlock
 // (WorldTag.instanceParam*).
 Shader "Kvartal/Env/Ground"
 {
@@ -49,7 +49,7 @@ Shader "Kvartal/Env/Ground"
             float _wet, _rain, _tex_on;
         CBUFFER_END
 
-        // texture(tex, uv) Godot, uv = p / sc: производные берём от p (в ветках по виду поверхности).
+        // For Godot texture(tex, uv) with uv = p / sc, take derivatives of p inside surface-type branches.
         #define GT(tex, uvexpr, sc) k_tex(TEXTURE2D_ARGS(tex, sampler##tex), (uvexpr), dPx / (sc), dPy / (sc))
 
         void KSurface(Varyings IN, bool front, inout KSurfaceOut o)
@@ -58,8 +58,8 @@ Shader "Kvartal/Env/Ground"
             float2 p = wp.xz;
             float2 dPx = ddx(p), dPy = ddy(p);
             int k = (int)(UNITY_ACCESS_INSTANCED_PROP(KGround, _kind) + 0.5);
-            // instance uniform tint (source_color): Godot линеаризует его при передаче, затем шейдер ещё раз применяет k_srgb.
-            // Импортёр отдаёт tint как Vector (сырые значения), поэтому линеаризация здесь.
+            // Godot linearizes instance uniform tint (source_color) on input, then the shader applies k_srgb again.
+            // The importer sends raw tint as a Vector, so linearize it here.
             float3 tcol = k_srgb(SRGBToLinear(UNITY_ACCESS_INSTANCED_PROP(KGround, _tint).rgb));
             float n = k_fbm(p * 0.33);
             float macro = k_fbm(p * 0.045 + 7.0);
@@ -125,7 +125,7 @@ Shader "Kvartal/Env/Ground"
             rough = lerp(rough, 0.1, puddle);
             float2 rip = k_ripples(p, _Time.y) * puddle * _rain;
             float3 nm = normalize(float3(tn.xy * (1.0 - puddle) + rip, tn.z));
-            // Касательный базис плоской земли в осях Godot: T = +x, B = +z (направление роста v), N = нормаль меша.
+            // Flat ground tangent basis in Godot axes uses T = +x, B = +z (increasing v) and N = mesh normal.
             float3 Ng = KNormalGodot(IN, front);
             float3 ng = normalize(Ng * nm.z + float3(1, 0, 0) * nm.x + float3(0, 0, 1) * nm.y);
             o.albedo = base;
@@ -149,7 +149,7 @@ Shader "Kvartal/Env/Ground"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            // Имя ключевого слова Forward+ меняется между версиями URP (_FORWARD_PLUS, в новых _CLUSTER_LIGHT_LOOP): держим оба.
+            // Keep both URP Forward+ keywords for version compatibility (_FORWARD_PLUS, newer _CLUSTER_LIGHT_LOOP).
             #pragma multi_compile _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_instancing

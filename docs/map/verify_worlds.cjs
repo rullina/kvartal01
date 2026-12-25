@@ -68,14 +68,14 @@ function setupFixture(){
  assert.equal(rebuilt.worlds[1].data,"current","current data isn't duplicated");
  assert.equal(block(pageData(),"map-data").nodes[1].ok,active.nodes[1].ok);
  for(const [change,error] of [
-  [c=>c.currentWorldId="absent",/currentWorldId/],
-  [c=>c.worlds.push({...c.worlds[0]}),/повторяется id/],
-  [c=>c.worlds[0].data="../worlds.json",/путь вне worlds/],
-  [c=>c.worlds[0].startedAt="2025-02-31",/дата ГГГГ-ММ-ДД/],
-  [c=>c.worlds[0].x="12",/конечные x и y/],
-  [c=>c.transitions[0].fromNode="unknown",/неверный узел/],
-  [c=>c.transitions[0].toWorld="a",/тот же мир/],
-  [c=>c.transitions.push({fromWorld:"c",toWorld:"a",kind:"continuation"}),/цикл переходов/],
+  [c=>c.currentWorldId="absent",/currentWorldId: current world missing/],
+  [c=>c.worlds.push({...c.worlds[0]}),/worlds: duplicate id 'a'/],
+  [c=>c.worlds[0].data="../worlds.json",/a: expected a JSON path inside worlds/],
+  [c=>c.worlds[0].startedAt="2025-02-31",/a\.startedAt: expected a date in YYYY-MM-DD format/],
+  [c=>c.worlds[0].x="12",/a: expected finite x and y/],
+  [c=>c.transitions[0].fromNode="unknown",/a: invalid transition node 'unknown'/],
+  [c=>c.transitions[0].toWorld="a",/a: transition to the same world/],
+  [c=>c.transitions.push({fromWorld:"c",toWorld:"a",kind:"continuation"}),/world transition cycle/],
  ]){
   const bad=structuredClone(complete);change(bad);write("worlds.json",bad);build(error);
  }
@@ -83,12 +83,12 @@ function setupFixture(){
  for(const link of ["http://github.com/example/world-a/pull/1","https://github.com.example.com/example/world-a/pull/1",
   "https://github.com/example/world-ab/pull/1","https://github.com/example/world-a/../world-b/pull/1"]){
   const invalid=structuredClone(sliceA);invalid.data.nodes[1].pr[0][1]=link;
-  write("worlds/a.json",invalid);build(/ссылка должна вести/);
+  write("worlds/a.json",invalid);build(/shared: link must point to https:\/\/github\.com\/example\/world-a/);
  }
  const broken=structuredClone(sliceA);broken.data.nodes[2].from=["start"];
- write("worlds/a.json",broken);build(/route: нет связи/);
+ write("worlds/a.json",broken);build(/route: missing link shared → finish/);
  fs.writeFileSync(path.join(fixture,"worlds/a.json"),archivedBytes);
- for(const [needs,error] of [[["missing"],/неизвестная предпосылка/],[["finish"],/Цикл обязательных/],[["shared","shared"],/неверное needs/]]){
+ for(const [needs,error] of [[["missing"],/finish: unknown prerequisite/],[["finish"],/Dependency cycle: .*finish/],[["shared","shared"],/finish: invalid needs/]]){
   write("test-current.json",{...active,developmentPlan:{acceptance:"finish",work:{
    shared:{action:"Шаг",needs:[]},finish:{action:"Принять",needs}
   }}});

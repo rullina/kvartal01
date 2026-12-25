@@ -1,6 +1,6 @@
-// Минимальные заглушки ровно тех членов UnityEngine, UnityEngine.Audio и UnityEngine.UI,
-// которые использует адаптер U-10 (Core/State).
-// Это НЕ настоящий UnityEngine: сигнатуры набраны по документации Unity 6 / uGUI 2.0 и в редакторе не сверялись.
+// Stub only the UnityEngine, UnityEngine.Audio and UnityEngine.UI members
+// used by the U-10 adapter (Core/State).
+// These are NOT real UnityEngine types. Signatures from Unity 6 / uGUI 2.0 docs remain unverified in the editor.
 using System;
 using System.Collections.Generic;
 

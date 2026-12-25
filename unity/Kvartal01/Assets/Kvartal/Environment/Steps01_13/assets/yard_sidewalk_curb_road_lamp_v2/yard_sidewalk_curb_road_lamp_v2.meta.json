@@ -52,7 +52,7 @@
   ],
   "zone": "yard_facade",
   "role": "modular_road_curb_and_utility_pole",
-  "district_ref": "u20-district-data (столбы, дороги)",
+  "district_ref": "u20-district-data (lamp posts, roads)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "module_length_m": 4.0,

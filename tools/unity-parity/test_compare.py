@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Test compare.py on synthetic frames with python3 tools/unity-parity/test_compare.py
 Requires ImageMagick. Runs without launching either game."""
+from check_parity import map_rows
+
 import json
 import os
 import subprocess
@@ -40,23 +42,33 @@ class CompareTest(unittest.TestCase):
             md = f.read()
         return rep[0], md, out
 
+    def test_legacy_and_english_smoke_markers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "map.md")
+            with open(path, "w", encoding="utf-8") as f:
+                for i, marker in enumerate(("да", "yes", "—")):
+                    f.write(f"| R{i} | {marker} | ok | cmd | test | task | mode | note | state |\n")
+            self.assertEqual([row["smoke"] for row in map_rows(path)], [True, True, False])
+
     def test_identical(self):
         item, md, out = self.run_compare("gray50", "gray50")
         self.assertEqual(item["diff_pct"], 0.0)
         self.assertEqual(item["status"], "в пороге")
         self.assertTrue(os.path.isfile(os.path.join(out, "room_203_pair.jpg")))
         self.assertIn("<!-- kvartal-parity -->", md)
+        self.assertIn("Within limits", md)
         self.assertIn("draws 100 → 120 (+20%)", md)
 
     def test_half_changed_and_dark(self):
-        item, _, _ = self.run_compare("gray50", "gray50", "black")
+        item, md, _ = self.run_compare("gray50", "gray50", "black")
+        self.assertIn("Outside limits", md)
         self.assertAlmostEqual(item["diff_pct"], 50.0, delta=1.0)
         self.assertEqual(item["status"], "расходится")
 
     def test_missing_unity(self):
         item, md, _ = self.run_compare("gray50", "gray50", missing=True)
         self.assertIn("нет Unity-кадра", item["status"])
-        self.assertIn("нет пары", md)
+        self.assertIn("Missing Unity frame", md)
 
 
 if __name__ == "__main__":

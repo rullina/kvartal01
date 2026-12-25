@@ -1,4 +1,4 @@
-// Та же кубическая карта, что и у отражений двора. Сжимаем яркость облаков для вывода без тонмаппера.
+// Use the courtyard reflection cubemap. Compress cloud brightness for output without tone mapping.
 Shader "Kvartal/DemoYard/DaylightSky"
 {
     Properties

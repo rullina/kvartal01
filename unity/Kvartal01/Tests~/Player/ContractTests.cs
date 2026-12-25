@@ -42,24 +42,24 @@ namespace Kvartal.Core.Player.Tests
             var shakeOff = new FakeSettings { Shake = false, Fov = 90 };
             var shakeOn = new FakeSettings { Shake = true, Fov = 94 };
 
-            // Shake=false блокирует Hurt и BlastShake
+            // Shake=false blocks Hurt and BlastShake
             view.Hurt(new DamageInfo(25.0, DamageKind.Bullet, new Vec3(0, 0, -5), "police"), shakeOff);
             Assert.Equal(0.0, view.HurtKick);
             view.BlastShake(3.0, 10.0, shakeOff);
             Assert.Equal(0.0, view.HurtKick);
 
-            // Shake=true применяет kick от DamageInfo и взрыва
+            // Shake=true applies kick from DamageInfo and blasts
             view.Hurt(new DamageInfo(25.0, DamageKind.Bullet, new Vec3(0, 0, -5), "police"), shakeOn);
             Assert.True(view.HurtKick > 0.0);
             double afterHurt = view.HurtKick;
             view.BlastShake(3.0, 10.0, shakeOn);
             Assert.True(view.HurtKick >= afterHurt);
 
-            // VerticalFov через ISettingsService.Fov
+            // VerticalFov via ISettingsService.Fov
             Assert.Equal(view.VerticalFov(94, 16.0 / 9.0), view.VerticalFov(16.0 / 9.0, shakeOn), 12);
             Assert.Equal(view.VerticalFov(90, 16.0 / 9.0), view.VerticalFov(16.0 / 9.0, shakeOff), 12);
 
-            // LookAt(Vec3) совпадает с LookAt(Vector3)
+            // LookAt(Vec3) matches LookAt(Vector3)
             var vA = new PlayerView();
             var vB = new PlayerView();
             vA.LookAt(new Vector3(3f, 1.5f, -4f));
@@ -67,7 +67,7 @@ namespace Kvartal.Core.Player.Tests
             Assert.Equal(vA.Yaw, vB.Yaw, 12);
             Assert.Equal(vA.Pitch, vB.Pitch, 12);
 
-            // CameraRotationContract совпадает с CameraRotation
+            // CameraRotationContract matches CameraRotation
             var rA = vA.CameraRotation(0.016, true, new Vector2(0.01f, -0.02f));
             var rB = vB.CameraRotationContract(0.016, true, new Vector2(0.01f, -0.02f));
             Assert.Equal(PlayerLocomotion.ToContract(rA), rB);

@@ -25,22 +25,22 @@ except ImportError:  # Skip texture dimensions without Pillow.
 
 # Extension -> (kind, Unity import method)
 KINDS = {
-    ".glb": ("model", "glTFast (ScriptedImporter), см. glb_report.py"),
-    ".gltf": ("model", "glTFast; .bin и текстуры рядом"),
-    ".fbx": ("model", "ModelImporter, Humanoid (Rocketbox), см. rocketbox.py"),
+    ".glb": ("model", "glTFast (ScriptedImporter), see glb_report.py"),
+    ".gltf": ("model", "glTFast with adjacent .bin and textures"),
+    ".fbx": ("model", "ModelImporter, Humanoid (Rocketbox), see rocketbox.py"),
     ".png": ("texture", "TextureImporter"),
     ".jpg": ("texture", "TextureImporter"),
     ".jpeg": ("texture", "TextureImporter"),
     ".tga": ("texture", "TextureImporter"),
-    ".hdr": ("hdri", "TextureImporter (Cube/Panorama) или HDRI Sky"),
+    ".hdr": ("hdri", "TextureImporter (Cube/Panorama) or HDRI Sky"),
     ".wav": ("audio", "AudioImporter"),
     ".mp3": ("audio", "AudioImporter"),
     ".ogg": ("audio", "AudioImporter"),
-    ".bin": ("buffer", "часть .gltf, импортируется вместе с ним"),
-    ".res": ("godot-only", "бинарный ресурс Godot: клипы выгружает godot/export_clips.gd"),
-    ".tres": ("godot-only", "ресурс Godot (навмеш): не переносится, пересобирается в Unity"),
-    ".gdshader": ("godot-only", "шейдер Godot: переписывается вручную (Shader Graph/HLSL)"),
-    ".gdshaderinc": ("godot-only", "шейдер Godot: переписывается вручную (Shader Graph/HLSL)"),
+    ".bin": ("buffer", "part of .gltf, imported with it"),
+    ".res": ("godot-only", "Godot binary resource, export clips with godot/export_clips.gd"),
+    ".tres": ("godot-only", "Godot navigation mesh, rebuild in Unity instead of importing"),
+    ".gdshader": ("godot-only", "Godot shader, rewrite manually in Shader Graph/HLSL"),
+    ".gdshaderinc": ("godot-only", "Godot shader, rewrite manually in Shader Graph/HLSL"),
 }
 # These non-texture files need no manual Unity import. Classify other unrecognized formats as unknown.
 
@@ -61,7 +61,7 @@ def wav_info(path):
         with wave.open(os.path.join(REPO, path), "rb") as w:
             return {"rate": w.getframerate(), "ch": w.getnchannels(), "bits": w.getsampwidth() * 8}
     except Exception as e:  # Flag float WAVs and similar formats even when Unity can read them.
-        return {"note": "wave не прочёл: " + str(e)[:60]}
+        return {"note": "wave read failed: " + str(e)[:60]}
 
 
 def pow2(n):
@@ -74,7 +74,7 @@ def gltf_missing(path):
     try:
         data = json.load(open(full, encoding="utf-8"))
     except Exception as e:
-        return ["не разобран: " + str(e)[:60]]
+        return ["parse failed: " + str(e)[:60]]
     base = os.path.dirname(full)
     uris = [b.get("uri") for b in data.get("buffers", [])] + [i.get("uri") for i in data.get("images", [])]
     return [u for u in uris if u and not u.startswith("data:") and not os.path.exists(os.path.join(base, u))]
@@ -84,20 +84,20 @@ def build():
     files = []
     for path, size in walk():
         ext = os.path.splitext(path)[1].lower()
-        kind, how = KINDS.get(ext, ("unknown", "не распознано"))
+        kind, how = KINDS.get(ext, ("unknown", "unrecognized"))
         f = {"path": path, "size": size, "ext": ext, "kind": kind, "unity": how, "notes": []}
         if size > LIMIT_BYTES:
-            f["notes"].append("больше 50 МБ")
+            f["notes"].append("over 50 MB")
         if kind in ("texture", "hdri") and ext != ".hdr":
             info = texture_info(path)
             f.update(info)
             if "w" in info:
                 if not (pow2(info["w"]) and pow2(info["h"])):
-                    f["notes"].append("не степень двойки (%dx%d): без сжатия/мипов по умолчанию" % (info["w"], info["h"]))
+                    f["notes"].append("non-power-of-two (%dx%d), no compression or mipmaps by default" % (info["w"], info["h"]))
                 if max(info["w"], info["h"]) > 4096:
-                    f["notes"].append("больше 4096: потребуется Max Size")
+                    f["notes"].append("over 4096, adjust Max Size")
             if "error" in info:
-                f["notes"].append("не открылся: " + info["error"])
+                f["notes"].append("failed to open: " + info["error"])
         if ext == ".wav":
             info = wav_info(path)
             f.update(info)
@@ -106,11 +106,11 @@ def build():
         if ext == ".gltf":
             miss = gltf_missing(path)
             if miss:
-                f["notes"].append("нет файлов: " + ", ".join(miss))
+                f["notes"].append("missing files: " + ", ".join(miss))
         if kind == "unknown":
-            f["notes"].append("формат не распознан")
+            f["notes"].append("unknown format")
         if kind == "godot-only":
-            f["notes"].append("не импортируется в Unity как есть")
+            f["notes"].append("Unity cannot import directly")
         files.append(f)
     return files
 
@@ -136,42 +136,42 @@ def render(files, by_dir, by_kind):
     noted = [f for f in files if f["notes"] and f["kind"] not in ("godot-only", "unknown") and f["size"] <= LIMIT_BYTES]
     top = sorted(files, key=lambda f: -f["size"])[:10]
     total = sum(f["size"] for f in files)
-    L = ["# Отчёт по ассетам для Unity", "",
-         "Репозиторий: rullina/kvartal01. Создан `tools/unity-assets/report.py` (U-02). Служебные `.import` и `.uid` не считаются.", "",
-         "Всего файлов: %d, %s МБ. Больше 50 МБ: %d." % (len(files), mb(total), len(big)), "",
-         "## По папкам", "", "| Папка | Файлов | МБ |", "|---|---|---|"]
+    L = ["# Unity asset report", "",
+         "Generated for rullina/kvartal01 by `tools/unity-assets/report.py` (U-02). Counts exclude `.import` and `.uid` files.", "",
+         "Files: %d, %s MB. Over 50 MB: %d." % (len(files), mb(total), len(big)), "",
+         "## By folder", "", "| Folder | Files | MB |", "|---|---|---|"]
     for k, v in sorted(by_dir.items()):
         L.append("| `%s` | %d | %s |" % (k, v["files"], mb(v["bytes"])))
-    L += ["", "## По видам", "", "| Вид | Файлов | МБ |", "|---|---|---|"]
+    L += ["", "## By type", "", "| Type | Files | MB |", "|---|---|---|"]
     for k, v in sorted(by_kind.items()):
         L.append("| %s | %d | %s |" % (k, v["files"], mb(v["bytes"])))
-    L += ["", "## Самые большие файлы", "", "| Файл | МБ |", "|---|---|"]
+    L += ["", "## Largest files", "", "| File | MB |", "|---|---|"]
     for f in top:
         L.append("| `%s` | %s |" % (f["path"], mb(f["size"])))
-    L += ["", "## Файлы больше 50 МБ", ""]
-    L += ["- `%s` (%s МБ)" % (f["path"], mb(f["size"])) for f in big] or ["Нет."]
-    L += ["", "## Не импортируются в Unity как есть", ""]
-    L += ["- `%s`: %s" % (f["path"], f["unity"]) for f in godot_only] or ["Нет."]
-    L += ["", "## Не распознано", ""]
-    L += ["- `%s`" % f["path"] for f in unknown] or ["Нет."]
-    L += ["", "## Замечания по файлам", ""]
-    L += ["- `%s`: %s" % (f["path"], "; ".join(f["notes"])) for f in noted] or ["Нет."]
+    L += ["", "## Files over 50 MB", ""]
+    L += ["- `%s` (%s MB)" % (f["path"], mb(f["size"])) for f in big] or ["None."]
+    L += ["", "## Files Unity cannot import directly", ""]
+    L += ["- `%s`: %s" % (f["path"], f["unity"]) for f in godot_only] or ["None."]
+    L += ["", "## Unknown formats", ""]
+    L += ["- `%s`" % f["path"] for f in unknown] or ["None."]
+    L += ["", "## File notes", ""]
+    L += ["- `%s`: %s" % (f["path"], "; ".join(f["notes"])) for f in noted] or ["None."]
     L.append("")
     return "\n".join(L)
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", help="папка результата (по умолчанию tools/unity-assets/out)")
-    ap.add_argument("--strict", action="store_true", help="код 1 при файле > 50 МБ или ссылке на отсутствующий файл")
+    ap.add_argument("--out", help="output directory (default tools/unity-assets/out)")
+    ap.add_argument("--strict", action="store_true", help="exit 1 for any file over 50 MB or reference to a missing file")
     args = ap.parse_args()
     files = build()
     by_dir, by_kind = summarize(files)
     out = out_dir(args.out)
     write_json(os.path.join(out, "report.json"), {"by_dir": by_dir, "by_kind": by_kind, "files": files})
     write_text(os.path.join(out, "report.md"), render(files, by_dir, by_kind))
-    bad = [f for f in files if f["size"] > LIMIT_BYTES or any(n.startswith("нет файлов") for n in f["notes"])]
-    print("файлов: %d, больше 50 МБ или битые ссылки: %d, отчёт: %s" % (len(files), len(bad), out))
+    bad = [f for f in files if f["size"] > LIMIT_BYTES or any(n.startswith("missing files") for n in f["notes"])]
+    print("files: %d, over 50 MB or broken links: %d, report: %s" % (len(files), len(bad), out))
     return 1 if (args.strict and bad) else 0
 
 

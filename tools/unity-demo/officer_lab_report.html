@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>I-13 · Боец после попадания</title>
+<title>I-13 · Fighter after impact</title>
 <style>
 :root{color-scheme:dark;--page:#10161b;--panel:#192228;--panel2:#1d292f;--line:#34444c;--text:#eef3f1;--muted:#aebdc1;--teal:#9ce3d3;--orange:#ffd19b;--dark:#10221d}
 *{box-sizing:border-box}
@@ -68,113 +68,113 @@ footer{color:var(--muted);font-size:.86rem;border-top:1px solid var(--line);padd
 </style>
 </head>
 <body>
-<header class="site"><strong>Квартал 01</strong><a href="https://github.com/rullina/kvartal01/issues/218">I-13 · Задача #218</a></header>
+<header class="site"><strong>Kvartal 01</strong><a href="https://github.com/rullina/kvartal01/issues/218">I-13 · Issue #218</a></header>
 <main>
 <section class="hero" aria-labelledby="headline">
-<h1 id="headline">Боец после попадания</h1>
+<h1 id="headline">Fighter after impact</h1>
 <p>{{LEDE}}</p>
-<h2>Одна стойка, один боковой импульс</h2>
-<div class="controls" aria-label="Синхронное воспроизведение">
-<button type="button" class="primary" id="pair-play" disabled>Смотреть пару</button>
-<button type="button" id="show-fall">Показать падение</button>
-<button type="button" id="pair-impact" disabled>К воздействию</button>
-<span class="control-label">Скорость</span>
-<button type="button" data-speed="1" aria-pressed="true" aria-label="Обычная скорость">1×</button>
-<button type="button" data-speed=".33" aria-pressed="false" aria-label="Замедление">0,33×</button>
-<span class="control-label">Камера</span>
-<button type="button" data-view="side" aria-pressed="true">Сбоку</button>
-<button type="button" data-view="player" aria-pressed="false">От игрока</button>
-<button type="button" id="blind" aria-pressed="false">Скрыть названия</button>
+<h2>One stance, one lateral impulse</h2>
+<div class="controls" aria-label="Synchronized playback">
+<button type="button" class="primary" id="pair-play" disabled>Play pair</button>
+<button type="button" id="show-fall">Show fall</button>
+<button type="button" id="pair-impact" disabled>Go to impact</button>
+<span class="control-label">Speed</span>
+<button type="button" data-speed="1" aria-pressed="true" aria-label="Normal speed">1×</button>
+<button type="button" data-speed=".33" aria-pressed="false" aria-label="Slow motion">0.33×</button>
+<span class="control-label">Camera</span>
+<button type="button" data-view="side" aria-pressed="true">Side</button>
+<button type="button" data-view="player" aria-pressed="false">Player</button>
+<button type="button" id="blind" aria-pressed="false">Hide labels</button>
 </div>
 <div class="pair">
 <figure class="card">
-<figcaption id="name-a">D2 · свободный шаг</figcaption><video id="pair-a" muted playsinline aria-label="Дубль A"></video>
+<figcaption id="name-a">D2 · free step</figcaption><video id="pair-a" muted playsinline aria-label="Take A"></video>
 <dl class="monitor" id="telemetry-a"></dl>
 </figure>
 <figure class="card">
-<figcaption id="name-b">D2 · низкая тумба</figcaption><video id="pair-b" muted playsinline aria-label="Дубль B"></video>
+<figcaption id="name-b">D2 · low block</figcaption><video id="pair-b" muted playsinline aria-label="Take B"></video>
 <dl class="monitor" id="telemetry-b"></dl>
 </figure>
 </div>
 <div class="timeline">
-<input id="timeline" type="range" min="0" max="1" step=".001" value="0" aria-label="Время пары относительно воздействия" disabled>
-<span id="clock">0,00 с</span>
+<input id="timeline" type="range" min="0" max="1" step=".001" value="0" aria-label="Pair time relative to impact" disabled>
+<span id="clock">0.00 s</span>
 </div>
 <p class="caption" id="capture-status" aria-live="polite">{{CAPTURE_STATUS}}</p>
-<div class="legend" aria-label="Обозначения">
-<span><i class="key" style="background:#55d5e0"></i>таз и ось ствола</span>
-<span><i class="key" style="background:#f75c37"></i>точка входа и зазор кисти</span>
-<span><i class="key" style="background:#69da7c"></i>стопа у пола</span>
-<span><i class="key" style="background:#e8a447"></i>стопа у тумбы</span>
+<div class="legend" aria-label="Legend">
+<span><i class="key" style="background:#55d5e0"></i>pelvis and barrel axis</span>
+<span><i class="key" style="background:#f75c37"></i>entry point and grip gap</span>
+<span><i class="key" style="background:#69da7c"></i>foot near floor</span>
+<span><i class="key" style="background:#e8a447"></i>foot near block</span>
 </div>
-<noscript><p>Для управления встроенными роликами нужен JavaScript.</p></noscript>
+<noscript><p>Enable JavaScript to control the embedded videos.</p></noscript>
 </section>
 <section id="gameplay">
-<div class="section-head"><h2>Игровое попадание</h2><a href="#trials">Все дубли</a></div>
+<div class="section-head"><h2>In-game hit</h2><a href="#trials">All takes</a></div>
 <div class="extras">
 <article class="card">
-<div class="extra-copy"><h3>Удачный дубль · ниже порога</h3><p>{{BEST}}</p></div>
+<div class="extra-copy"><h3>Successful take · below threshold</h3><p>{{BEST}}</p></div>
 {{BEST_VIDEO}}
 </article>
 <article class="card">
-<div class="extra-copy"><h3>Проблемный дубль · повтор при подъёме</h3><p>{{PROBLEM}}</p></div>
+<div class="extra-copy"><h3>Problem take · repeat input while rising</h3><p>{{PROBLEM}}</p></div>
 {{PROBLEM_VIDEO}}
 </article>
 </div>
 <p>{{GAMEPLAY}}</p>
 <details>
-<summary>Урон, команды падения и импульсы</summary>
+<summary>Damage, fall commands and impulses</summary>
 <div class="data">
 <table>
-<thead><tr><th>Дубль</th><th>Тик</th><th>Время, мс</th><th>Событие</th><th>Урон / импульс</th><th>HP</th></tr></thead>
+<thead><tr><th>Take</th><th>Tick</th><th>Time, ms</th><th>Event</th><th>Damage / impulse</th><th>HP</th></tr></thead>
 <tbody>{{GAME_EVENTS}}</tbody>
 </table>
 </div>
 </details>
 </section>
 <section>
-<div class="section-head"><h2>Что показали варианты</h2></div>
+<div class="section-head"><h2>Variant results</h2></div>
 <div class="variants">
-<article class="variant"><h3>D2 · штатный риг</h3>
-<p><strong>Плюс.</strong> {{D2_PLUS}}</p>
-<p><strong>Ограничение.</strong> Активного равновесия и физической опоры левой руки нет. Винтовка прикреплена к правой кисти, левая доводится аналитическим IK в анимационной позе.</p>
+<article class="variant"><h3>D2 · stock rig</h3>
+<p><strong>Strength.</strong> {{D2_PLUS}}</p>
+<p><strong>Limitation.</strong> No active balance or physical left-hand support. The right hand holds the rifle while analytical IK aligns the left hand in the animated pose.</p>
 <p>{{D2_CONCLUSION}}</p></article>
 <article class="variant"><h3>Active Ragdoll Creator 3.0.0</h3>
-<p class="unavailable">Архив не найден, импорт не выполнялся.</p>
-<p><strong>Плюс по описанию.</strong> Направленное пошатывание, хват и подъём в одном пакете.</p>
-<p><strong>Зависимость.</strong> Настроенный Humanoid и сопоставление физических костей. Штатный D2 собран из Transform и клипов. Совместимость с ним после ретаргета открыта.</p>
-<p>Следующий кандидат для прогона на копии рига. <a href="https://assetstore.unity.com/packages/tools/physics/active-ragdoll-creator-universal-character-242757">Пакет</a></p></article>
+<p class="unavailable">Archive missing. Import skipped.</p>
+<p><strong>Advertised strength.</strong> Directional stagger, grip and recovery in one package.</p>
+<p><strong>Requirements.</strong> Configure a Humanoid and map physical bones. Stock D2 uses Transforms and clips. Compatibility after retargeting remains open.</p>
+<p>Next candidate to test on a rig copy. <a href="https://assetstore.unity.com/packages/tools/physics/active-ragdoll-creator-universal-character-242757">Package</a></p></article>
 <article class="variant"><h3>PuppetMaster 1.5 + Final IK 2.5</h3>
-<p class="unavailable">В банке есть записи о пакетах, архивы не найдены.</p>
-<p><strong>Плюс по описанию.</strong> Физический риг и возврат управления можно связать с решателем хвата.</p>
-<p><strong>Зависимость.</strong> Два пакета, физический и целевой риги, порядок решения IK. Визуальную доводку кисти после физики надо сверять с замером до неё.</p>
-<p>Сравнение с ARC открыто. <a href="https://www.root-motion.com/puppetmasterdox/html/page7.html">Схема RootMotion</a></p></article>
+<p class="unavailable">The catalog lists the packages, but the archives were missing.</p>
+<p><strong>Advertised strength.</strong> The grip solver can work with the physical rig and control recovery.</p>
+<p><strong>Requirements.</strong> Two packages, physical and target rigs, and the correct IK solve order. Compare post-physics hand alignment with measurements before visual correction.</p>
+<p>Comparison with ARC remains open. <a href="https://www.root-motion.com/puppetmasterdox/html/page7.html">RootMotion diagram</a></p></article>
 </div>
 <p>{{VERDICT}}</p>
 </section>
 <section id="trials">
-<div class="section-head"><h2>Входы и результаты</h2><a id="download" download="i13-officer-trials.csv" href="{{CSV_URL}}">Скачать CSV</a></div>
-<p class="caption">Время отсчитывается от тика входа. Пропуск в таблице означает, что событие не произошло или метрика неприменима. Столбец хвата учитывает только требуемый хват. Полные траектории и события сохранены в данных прогона.</p>
+<div class="section-head"><h2>Inputs and results</h2><a id="download" download="i13-officer-trials.csv" href="{{CSV_URL}}">Download CSV</a></div>
+<p class="caption">Time starts at the input tick. Blanks indicate missing events or inapplicable metrics. Grip only covers intervals requiring a grip. Run data includes full trajectories and events.</p>
 <div class="data">
 <table>
-<thead><tr><th>Дубль</th><th>Старт и вход</th><th>Исход</th><th>Шаг, мс</th><th>Скольжение Л / П, см</th><th>Хват, см</th><th>Ствол, ° / мс</th><th>Управление, мс</th><th>Попадания / выстрелы</th></tr></thead>
+<thead><tr><th>Take</th><th>Start and input</th><th>Outcome</th><th>Step, ms</th><th>L / R slip, cm</th><th>Grip, cm</th><th>Barrel, ° / ms</th><th>Control, ms</th><th>Hits / shots</th></tr></thead>
 <tbody>{{ROWS}}</tbody>
 </table>
 </div>
 </section>
 <section>
-<h2>Настройки и проверка</h2>
+<h2>Settings and checks</h2>
 <dl class="settings">{{SETTINGS}}</dl>
 <p>{{PERF}}</p>
 <p>{{CHECKS}}</p>
-<details><summary>Как считались шаг, хват и отклонение</summary>
-<p>Корректирующий шаг фиксируется при новой опоре со смещением стопы от той же фазы контроля на 6 см или больше. Геометрическая близость к полу определяется по зазору подошвы до 1,8 см. Контакт решателя и пересечение тумбы записываются отдельно. При требуемом хвате порог отрыва левой кисти — 3 см.</p>
-<p>Ось ствола сравнивается с тем же тиком контрольного дубля. В игровом опыте общий максимум учитывает расхождение фаз ИИ после попадания. Для дубля 49 ед. отдельно указан максимум до возврата управления. Возврат оси требует шести тиков подряд в пределах 3°. Угол выстрела вычисляется по направлению фактического снаряда.</p>
+<details><summary>How we measured steps, grip and deviation</summary>
+<p>A corrective step requires new support with at least 6 cm foot displacement from the same phase of the control take. A sole within 1.8 cm of the floor counts as near it. Record solver contact and block overlap separately. When grip is required, the left hand detaches at a 3 cm gap.</p>
+<p>Compare barrel axes at matching ticks. The overall in-game maximum includes AI phase drift after impact. The 49-damage take also reports the peak before control returns. Recovery requires six consecutive ticks within 3°. Shot angle uses actual projectile direction.</p>
 </details>
-<details><summary>Скелет и клипы D2</summary><p>{{RIG}}</p></details>
-<p>Работа относилась к одному вооружённому NPC. В Windows нативно, на видеокарте владельца, прогон не проводился. {{CI_LINK}}</p>
+<details><summary>D2 skeleton and clips</summary><p>{{RIG}}</p></details>
+<p>Tests covered one armed NPC. Native Windows and the owner’s GPU remain untested. {{CI_LINK}}</p>
 </section>
-<footer>GPTChrome · <a href="https://github.com/rullina/kvartal01/blob/main/docs/unity/officer-impact-lab.md">Запуск и методика</a> · <a href="https://github.com/rullina/kvartal01/blob/main/credits/officer-impact-lab.md">Источники и авторство</a></footer>
+<footer>GPTChrome · <a href="https://github.com/rullina/kvartal01/blob/main/docs/unity/officer-impact-lab.md">Setup and method</a> · <a href="https://github.com/rullina/kvartal01/blob/main/credits/officer-impact-lab.md">Sources and credits</a></footer>
 </main>
 <script type="application/json" id="recordings">{{VIDEO_JSON}}</script>
 <script>
@@ -187,18 +187,18 @@ const clock = document.getElementById("clock"), timeline = document.getElementBy
 const status = document.getElementById("capture-status");
 const start = data.before;
 let angle = "side", rate = 1, revision = 0;
-const fmt = (n, digits) => Number(n).toLocaleString("ru-RU", {
+const fmt = (n, digits) => Number(n).toLocaleString("en-US", {
   minimumFractionDigits: digits, maximumFractionDigits: digits
 });
 function readings(time) {
-  clock.textContent = fmt(time - start, 2) + " с";
+  clock.textContent = fmt(time - start, 2) + " s";
   timeline.value = time;
   for (const [i, id] of names.entries()) {
     const trace = data.traces[id];
     if (!trace || !trace.length) continue;
     const frame = trace[Math.max(0, Math.min(trace.length - 1, Math.round(time * 60)))];
-    const fields = [["Таз по X", fmt(frame[0], 1) + " см"], ["Кисть", fmt(frame[1], 1) + " см"],
-      ["Ствол", fmt(frame[2], 1) + "°"], ["Стопы Л / П", frame[3] + " / " + frame[4]]];
+    const fields = [["Pelvis X", fmt(frame[0], 1) + " cm"], ["Hand", fmt(frame[1], 1) + " cm"],
+      ["Barrel", fmt(frame[2], 1) + "°"], ["Feet L / R", frame[3] + " / " + frame[4]]];
     document.getElementById(i === 0 ? "telemetry-a" : "telemetry-b").replaceChildren(...fields.map(([label, value]) => {
       const col = document.createElement("div");
       const term = document.createElement("dt"), description = document.createElement("dd");
@@ -211,17 +211,17 @@ function readings(time) {
 }
 function pause() {
   player.forEach(video => video.pause());
-  play.textContent = "Смотреть пару";
+  play.textContent = "Play pair";
 }
 async function resume() {
   const end = Number(timeline.max);
   if (player[0].currentTime >= end - .05) seek(start);
   try {
     await Promise.all(player.map(video => video.play()));
-    play.textContent = "Пауза";
+    play.textContent = "Pause";
   } catch {
     pause();
-    status.textContent = "Браузер не смог запустить пару.";
+    status.textContent = "The browser could not start both videos.";
   }
 }
 function seek(time) {
@@ -250,7 +250,7 @@ async function load(view, time, resumeAfter) {
     play.disabled = impact.disabled = timeline.disabled = false;
     if (resumeAfter) await resume();
   } catch {
-    if (revision === current) status.textContent = "Встроенные записи не удалось открыть.";
+    if (revision === current) status.textContent = "Could not open the embedded recordings.";
   }
 }
 play.onclick = () => player[0].paused ? resume() : pause();
@@ -283,9 +283,9 @@ document.getElementById("blind").onclick = event => {
   const button = event.currentTarget;
   const hide = button.getAttribute("aria-pressed") !== "true";
   button.setAttribute("aria-pressed", hide);
-  button.textContent = hide ? "Показать названия" : "Скрыть названия";
-  document.getElementById("name-a").textContent = hide ? "Дубль A" : "D2 · свободный шаг";
-  document.getElementById("name-b").textContent = hide ? "Дубль B" : "D2 · низкая тумба";
+  button.textContent = hide ? "Show labels" : "Hide labels";
+  document.getElementById("name-a").textContent = hide ? "Take A" : "D2 · free step";
+  document.getElementById("name-b").textContent = hide ? "Take B" : "D2 · low block";
 };
 function sync() {
   if (!player[0].paused && player[0].readyState && player[1].readyState) {

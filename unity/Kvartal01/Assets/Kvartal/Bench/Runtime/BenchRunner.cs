@@ -1,9 +1,9 @@
-// Замер кадра для сравнения URP и HDRP (задача U-00c, docs/unity/render-bench.md).
-// Запускается только по флагу командной строки -kvBench, в обычной игре ничего не делает.
+// Frame benchmark for URP vs HDRP (U-00c, docs/unity/render-bench.md).
+// Runs only with the -kvBench command-line flag. Inactive during normal play.
 //
 //   Kvartal01.exe -kvBench -kvVariant urp63 -kvScenes Bench_A_Room,Bench_B_Night -kvOut C:\out -kvSeconds 60 -kvWarmup 5
 //
-// На каждую сцену пишет <kvOut>/<variant>__<сцена>.json и три снимка .png. По окончании закрывает игру.
+// Write <kvOut>/<variant>__<scene>.json and three .png screenshots per scene, then quit the game.
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -74,7 +74,7 @@ namespace Kvartal.Bench
                 {
                     if (!Application.CanStreamedLevelBeLoaded(sceneName))
                     {
-                        Debug.LogError("KVARTAL-BENCH: сцены нет в сборке: " + sceneName);
+                        Debug.LogError("KVARTAL-BENCH: scene missing from build: " + sceneName);
                         failed = true;
                         continue;
                     }
@@ -87,7 +87,7 @@ namespace Kvartal.Bench
                 summary.AppendLine(sceneName);
             }
             File.WriteAllText(Path.Combine(outDir, variant + "__done.txt"), summary.ToString());
-            Debug.Log("KVARTAL-BENCH: готово, сцен: " + scenes.Length);
+            Debug.Log("KVARTAL-BENCH: finished, scenes: " + scenes.Length);
             if (quitWhenDone) Application.Quit(failed ? 1 : 0);
         }
 
@@ -97,7 +97,7 @@ namespace Kvartal.Bench
             if (cam == null) cam = FindFirstObjectByType<Camera>();
             if (cam == null)
             {
-                Debug.LogError("KVARTAL-BENCH: в сцене " + sceneName + " нет камеры");
+                Debug.LogError("KVARTAL-BENCH: scene " + sceneName + " has no camera");
                 yield break;
             }
             var path = new BenchPath(sceneName);
@@ -149,7 +149,7 @@ namespace Kvartal.Bench
             }
             bool countersOk = draw.Valid;
             draw.Dispose(); setPass.Dispose(); tris.Dispose(); mem.Dispose();
-            yield return null; // дать дописаться снимкам
+            yield return null; // Let screenshots finish writing.
 
             var sb = new StringBuilder(2048);
             sb.Append("{\n");
@@ -179,10 +179,10 @@ namespace Kvartal.Bench
             Num(sb, "usedMemoryMB", memMax / 1048576.0, true);
             sb.Append("}\n");
             File.WriteAllText(Path.Combine(outDir, variant + "__" + sceneName + ".json"), sb.ToString());
-            Debug.Log("KVARTAL-BENCH: " + sceneName + " кадров " + wall.Count + ", медиана " + Percentile(wall, 50).ToString("F2", CultureInfo.InvariantCulture) + " мс");
+            Debug.Log("KVARTAL-BENCH: " + sceneName + " frames: " + wall.Count + ", median: " + Percentile(wall, 50).ToString("F2", CultureInfo.InvariantCulture) + " ms");
         }
 
-        // ----- статистика и JSON без зависимостей -----
+        // ----- Dependency-free statistics and JSON -----
 
         static void Stats(StringBuilder sb, string key, List<float> v)
         {
@@ -225,8 +225,8 @@ namespace Kvartal.Bench
     }
 
     /// <summary>
-    /// Путь камеры: дочерние объекты "BenchPath" по порядку имён (позиция и поворот), замкнутый круг.
-    /// Если пути в сцене нет, камера обходит начало координат по кругу.
+    /// Loop through the positions and rotations of "BenchPath" children in name order.
+    /// Without a scene path, orbit the origin.
     /// </summary>
     public sealed class BenchPath
     {
@@ -242,7 +242,7 @@ namespace Kvartal.Bench
             if (points.Count < 2) points.Clear();
         }
 
-        /// <summary>Ставит камеру на путь за время t (секунды); полный круг за loopSeconds.</summary>
+        /// <summary>Place the camera on the path at t seconds. One lap takes loopSeconds.</summary>
         public void Apply(Transform cam, float t, float loopSeconds)
         {
             if (points.Count == 0)

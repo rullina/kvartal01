@@ -33,13 +33,13 @@ namespace Kvartal.School.Destruction
         public float DustRadius;
     }
 
-    /// <summary>Порт School.blast и School.apply_blast: выбитые ячейки стен, стёкла и мебель.</summary>
+    /// <summary>Port of School.blast and School.apply_blast for wall cells, glass and furniture.</summary>
     public static class BlastField
     {
         public const float WindowFactor = 3f;
         public const float PropFactor = 3f;
 
-        /// <summary>Взрыв: ячейки стен в радиусе, стёкла в radius*3+1, предметы в radius*3.</summary>
+        /// <summary>Blast ranges are radius for wall cells, radius*3+1 for glass and radius*3 for props.</summary>
         public static BlastResult Blast(Vec3 pos, float radius, float power, IEnumerable<SchoolWall> walls,
             IEnumerable<WindowRef> windows, IEnumerable<PropRef> props, IRandom rnd)
         {
@@ -66,7 +66,7 @@ namespace Kvartal.School.Destruction
             return res;
         }
 
-        /// <summary>apply_blast: взрыв силы power; затем взрывная волна бьёт окна дальше (7·power + 2 м).</summary>
+        /// <summary>apply_blast triggers a blast of strength power, then a shock wave that reaches windows up to 7·power + 2 m away.</summary>
         public static BlastResult ApplyBlast(Vec3 pos, float power, IEnumerable<SchoolWall> walls,
             IEnumerable<WindowRef> windows, IEnumerable<PropRef> props, IRandom rnd)
         {

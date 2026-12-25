@@ -1,20 +1,20 @@
 namespace Kvartal.Contracts
 {
     /// <summary>
-    /// Поверхность для звука и эффектов. В Godot: meta "surface" у коллайдера или его родителя
-    /// (ballistics.gd, weather.gd) и группа "vehicle". В Unity метку ставит компонент на объекте
-    /// (BulletSurface), адаптер отдаёт её как ISurface.
+    /// Surface for audio and effects. Godot uses "surface" metadata on the collider or its parent
+    /// (ballistics.gd, weather.gd) and the "vehicle" group. In Unity a BulletSurface component
+    /// tags the object and the adapter exposes it as ISurface.
     /// </summary>
     public interface ISurface
     {
-        /// <summary>Метка (wood, metal, glass, stone...) или null: поверхность не задана.</summary>
+        /// <summary>Tag (wood, metal, glass, stone, etc.) or null for an unspecified surface.</summary>
         string SurfaceMeta { get; }
 
-        /// <summary>Сам коллайдер или его родитель входит в группу vehicle: звук металла.</summary>
+        /// <summary>Collider or parent belongs to the vehicle group. Use metal audio.</summary>
         bool IsVehicle { get; }
     }
 
-    /// <summary>Имена поверхностей, которые знает Sfx.impact (scripts/sound/sound.gd) и погода (weather.gd).</summary>
+    /// <summary>Surface names recognized by Sfx.impact (scripts/sound/sound.gd) and weather (weather.gd).</summary>
     public static class SurfaceKinds
     {
         public const string Stone = "stone", Concrete = "concrete", Brick = "brick", Wall = "wall";
@@ -22,7 +22,7 @@ namespace Kvartal.Contracts
         public const string Glass = "glass", Flesh = "flesh", Water = "water";
         public const string Asphalt = "asphalt", Grass = "grass", Leaves = "leaves", Roof = "roof", Gravel = "gravel";
 
-        /// <summary>Поверхность для звука попадания: метка, иначе металл у техники, иначе камень (ballistics.gd._impact).</summary>
+        /// <summary>Impact sound uses the tag first, then metal for vehicles, otherwise stone (ballistics.gd._impact).</summary>
         public static string ForImpact(ISurface s)
         {
             if (s != null)

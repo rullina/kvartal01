@@ -4,11 +4,11 @@ using System.Collections.Generic;
 namespace Kvartal.Contracts
 {
     /// <summary>
-    /// Типизированная шина событий вместо сигналов Godot, которые пересекали границы модулей.
-    /// Подписчики вызываются в порядке подписки. Подписка и отписка во время Publish действуют со следующей публикации.
-    /// Исключение подписчика не мешает остальным: после обхода все исключения пробрасываются одним AggregateException
-    /// (в Godot ошибка в одном обработчике сигнала тоже не останавливает остальные).
-    /// Внутренние события модуля остаются обычными C# event: в шину идёт только то, что слушают чужие модули.
+    /// Typed event bus for Godot signals that crossed module boundaries.
+    /// Notify subscribers in subscription order. Changes during Publish take effect on the next publish.
+    /// If a subscriber throws, keep notifying the rest and throw one AggregateException after dispatch.
+    /// Godot also continues dispatching signals after handler errors.
+    /// Use ordinary C# events inside modules. Only events with listeners in other modules go on the bus.
     /// </summary>
     public sealed class EventBus
     {
@@ -35,7 +35,7 @@ namespace Kvartal.Contracts
                 try { ((Action<T>)h)(evt); }
                 catch (Exception e) { (errors ??= new List<Exception>()).Add(e); }
             }
-            if (errors != null) throw new AggregateException("Ошибка в подписчике " + typeof(T).Name, errors);
+            if (errors != null) throw new AggregateException("Subscriber failed for " + typeof(T).Name, errors);
         }
 
         public int SubscriberCount<T>() => handlers.TryGetValue(typeof(T), out var l) ? l.Length : 0;
@@ -63,8 +63,8 @@ namespace Kvartal.Contracts
     }
 
     /// <summary>
-    /// Общая шина игры. В тестах и при смене сцены Reset() даёт чистую шину.
-    /// Unity-адаптеры публикуют сюда то, что в Godot было сигналами автозагрузок и актёров.
+    /// Shared game bus. Reset() gives tests and new scenes a clean bus.
+    /// Unity adapters publish equivalents of Godot autoload and actor signals here.
     /// </summary>
     public static class GameEvents
     {
@@ -76,154 +76,154 @@ namespace Kvartal.Contracts
         public static void Reset() => bus = new EventBus();
     }
 
-    // ---- Каталог событий. Источник — сигнал Godot, имя в комментарии. Новые события добавляйте мелкими PR. ----
+    // ---- Event catalog. Comments identify Godot source signals. Add new events in small PRs. ----
 
-    /// <summary>Выстрел (ballistics.gd: discharged).</summary>
+    /// <summary>Shot fired (ballistics.gd: discharged).</summary>
     public readonly struct ShotFired
     {
         public readonly Vec3 Origin; public readonly string Source;
         public ShotFired(Vec3 origin, string source) { Origin = origin; Source = source; }
     }
 
-    /// <summary>Попадание пули (ballistics.gd: hit_landed). Zone, IsTarget, Killed уже заполнены целью.</summary>
+    /// <summary>Bullet hit (ballistics.gd: hit_landed). The target has set Zone, IsTarget and Killed.</summary>
     public readonly struct HitLanded
     {
         public readonly BulletHitInfo Info;
         public HitLanded(BulletHitInfo info) { Info = info; }
     }
 
-    /// <summary>Игрок получил урон (player.gd: damaged).</summary>
+    /// <summary>Player took damage (player.gd: damaged).</summary>
     public readonly struct PlayerDamaged
     {
         public readonly double Amount;
         public PlayerDamaged(double amount) { Amount = amount; }
     }
 
-    /// <summary>Игрок упал (player.gd: downed).</summary>
+    /// <summary>Player went down (player.gd: downed).</summary>
     public readonly struct PlayerDowned { }
 
-    /// <summary>Игрок сменил оружие (player.gd: weapon_changed).</summary>
+    /// <summary>Player changed weapons (player.gd: weapon_changed).</summary>
     public readonly struct WeaponChanged
     {
         public readonly string Id;
         public WeaponChanged(string id) { Id = id; }
     }
 
-    /// <summary>Боец или гражданский погиб (actor.gd: died).</summary>
+    /// <summary>Officer or civilian died (actor.gd: died).</summary>
     public readonly struct ActorDied
     {
         public readonly IActor Actor;
         public ActorDied(IActor actor) { Actor = actor; }
     }
 
-    /// <summary>Сбит с ног (actor.gd: knocked_down).</summary>
+    /// <summary>Actor knocked down (actor.gd: knocked_down).</summary>
     public readonly struct ActorKnockedDown
     {
         public readonly IActor Actor;
         public ActorKnockedDown(IActor actor) { Actor = actor; }
     }
 
-    /// <summary>Поднялся после падения (actor.gd: got_up).</summary>
+    /// <summary>Actor got up (actor.gd: got_up).</summary>
     public readonly struct ActorGotUp
     {
         public readonly IActor Actor;
         public ActorGotUp(IActor actor) { Actor = actor; }
     }
 
-    /// <summary>В бойца попали (actor.gd: hit).</summary>
+    /// <summary>Officer hit (actor.gd: hit).</summary>
     public readonly struct ActorHit
     {
         public readonly IActor Actor; public readonly BulletHitInfo Info;
         public ActorHit(IActor actor, BulletHitInfo info) { Actor = actor; Info = info; }
     }
 
-    /// <summary>Взрыв разрушил часть школы (school.gd: blasted).</summary>
+    /// <summary>Blast destroyed part of the school (school.gd: blasted).</summary>
     public readonly struct Blasted
     {
         public readonly Vec3 Position; public readonly float Radius; public readonly int Cells;
         public Blasted(Vec3 position, float radius, int cells) { Position = position; Radius = radius; Cells = cells; }
     }
 
-    /// <summary>Стекло разбито (glass.gd: shattered).</summary>
+    /// <summary>Glass shattered (glass.gd: shattered).</summary>
     public readonly struct GlassShattered
     {
         public readonly Vec3 Position;
         public GlassShattered(Vec3 position) { Position = position; }
     }
 
-    /// <summary>Толпа запаниковала (crowd.gd: panic_started).</summary>
+    /// <summary>Crowd panicked (crowd.gd: panic_started).</summary>
     public readonly struct PanicStarted { }
 
-    /// <summary>Гражданский сбежал (crowd.gd: escaped).</summary>
+    /// <summary>Civilian escaped (crowd.gd: escaped).</summary>
     public readonly struct ActorEscaped
     {
         public readonly IActor Actor;
         public ActorEscaped(IActor actor) { Actor = actor; }
     }
 
-    /// <summary>Новая волна полиции или защиты школы (police_ai.gd: wave_spawned, defense.gd/episode.gd: wave_started).</summary>
+    /// <summary>New police or school defense wave (police_ai.gd: wave_spawned, defense.gd/episode.gd: wave_started).</summary>
     public readonly struct WaveStarted
     {
         public readonly int Wave;
         public WaveStarted(int wave) { Wave = wave; }
     }
 
-    /// <summary>Сменилась стадия эпизода школы (episode.gd: stage_changed).</summary>
+    /// <summary>School episode stage changed (episode.gd: stage_changed).</summary>
     public readonly struct StageChanged
     {
         public readonly string Stage;
         public StageChanged(string stage) { Stage = stage; }
     }
 
-    /// <summary>Сменилась фаза сюжета (story.gd: phase_changed).</summary>
+    /// <summary>Story phase changed (story.gd: phase_changed).</summary>
     public readonly struct PhaseChanged
     {
         public readonly string Phase;
         public PhaseChanged(string phase) { Phase = phase; }
     }
 
-    /// <summary>Игрок дошёл до точки маршрута (route.gd: reached).</summary>
+    /// <summary>Player reached a waypoint (route.gd: reached).</summary>
     public readonly struct RouteReached
     {
         public readonly string Id; public readonly int Wave;
         public RouteReached(string id, int wave) { Id = id; Wave = wave; }
     }
 
-    /// <summary>Кто-то говорит реплику: для субтитров (yarik.gd: spoken).</summary>
+    /// <summary>Spoken line for subtitles (yarik.gd: spoken).</summary>
     public readonly struct Spoken
     {
         public readonly string Speaker; public readonly string Text; public readonly float Seconds;
         public Spoken(string speaker, string text, float seconds) { Speaker = speaker; Text = text; Seconds = seconds; }
     }
 
-    /// <summary>Сцена закончилась или пропущена (timeline.gd: finished).</summary>
+    /// <summary>Cutscene finished or skipped (timeline.gd: finished).</summary>
     public readonly struct TimelineFinished
     {
         public readonly string Id; public readonly bool Skipped;
         public TimelineFinished(string id, bool skipped) { Id = id; Skipped = skipped; }
     }
 
-    /// <summary>Вертолёт уничтожен (heli.gd: destroyed) или упал (crashed).</summary>
+    /// <summary>Helicopter destroyed (heli.gd: destroyed) or crashed (crashed).</summary>
     public readonly struct HeliDown
     {
         public readonly Vec3 Position; public readonly bool Crashed;
         public HeliDown(Vec3 position, bool crashed) { Position = position; Crashed = crashed; }
     }
 
-    /// <summary>Пролом в заборе открылся (district.gd: breach_opened).</summary>
+    /// <summary>Fence breach opened (district.gd: breach_opened).</summary>
     public readonly struct BreachOpened { }
 
-    /// <summary>Изменилась цель на экране (objectives.gd: changed).</summary>
+    /// <summary>On-screen objective changed (objectives.gd: changed).</summary>
     public readonly struct ObjectiveChanged
     {
         public readonly string Text;
         public ObjectiveChanged(string text) { Text = text; }
     }
 
-    /// <summary>Изменились настройки (settings.gd: changed).</summary>
+    /// <summary>Settings changed (settings.gd: changed).</summary>
     public readonly struct SettingsChanged { }
 
-    /// <summary>Изменился уровень качества (quality.gd: level_changed).</summary>
+    /// <summary>Quality level changed (quality.gd: level_changed).</summary>
     public readonly struct QualityLevelChanged
     {
         public readonly int Level;

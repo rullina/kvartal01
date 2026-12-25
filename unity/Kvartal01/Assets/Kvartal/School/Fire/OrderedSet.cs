@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace Kvartal.School.Fire
 {
     /// <summary>
-    /// Множество с порядком вставки, как у Dictionary в GDScript: удаление не меняет порядок остальных.
-    /// Порядок важен для паритета: от него зависит, какие ячейки успеют загореться до лимитов.
+    /// Insertion-ordered set like GDScript's Dictionary. Removal preserves the order of other elements.
+    /// Order determines which cells ignite before reaching the limits, so parity depends on it.
     /// </summary>
     public sealed class OrderedSet<T> : IEnumerable<T>
     {
@@ -34,7 +34,7 @@ namespace Kvartal.School.Fire
 
         public T First => _list.First.Value;
 
-        /// <summary>Снимок: можно менять множество во время обхода.</summary>
+        /// <summary>A snapshot allows changes to the set during iteration.</summary>
         public T[] ToArray()
         {
             var result = new T[_index.Count];

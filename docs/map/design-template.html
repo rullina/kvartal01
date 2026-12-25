@@ -66,20 +66,20 @@ footer{display:flex;justify-content:space-between;gap:20px;margin-top:28px;paddi
 </defs></svg>
 <div class="wrap">
 <header class="hero">
-<div><h1>Замысел</h1><p>Идеи, пожелания и решения для «Квартала 01».</p></div>
+<div><h1>Design</h1><p>Ideas, wishes and decisions for Kvartal 01.</p></div>
 <div class="top-actions">
-<button type="button" class="btn orange" id="new-here"><svg class="ico"><use href="#i-plus"/></svg> Добавить</button>
-<button type="button" class="btn primary" id="export"><svg class="ico"><use href="#i-copy"/></svg> Мои решения <span id="change-count"></span></button>
+<button type="button" class="btn orange" id="new-here"><svg class="ico"><use href="#i-plus"/></svg> Add</button>
+<button type="button" class="btn primary" id="export"><svg class="ico"><use href="#i-copy"/></svg> My decisions <span id="change-count"></span></button>
 </div>
 </header>
-<div class="constellation" id="tabs" role="tablist" aria-label="Разделы каталога"></div>
+<div class="constellation" id="tabs" role="tablist" aria-label="Catalog sections"></div>
 <div class="workspace">
-<aside class="sidebar" aria-label="Навигация по каталогу"><section><div class="section-title"><span>Твоя проверка</span><svg class="ico"><use href="#i-check"/></svg></div><div class="progress-num" id="progress"></div><div class="scale" id="scale"></div><p class="side-note" id="progress-note"></p></section><div class="divide"></div><section class="group-section"><div class="section-title">Направления</div><div class="group-list" id="groups"></div></section><div class="divide"></div><section class="legend-section"><div class="section-title">Приоритеты</div><div class="keyline" style="--accent:var(--orange)"><b>P0</b> Первая демка</div><div class="keyline" style="--accent:var(--violet)"><b>P1</b> Лицо игры</div><div class="keyline" style="--accent:var(--cyan)"><b>P2</b> Расширение</div><div class="keyline" style="--accent:#8391ae"><b>P3</b> Резерв</div></section></aside>
-<main class="content" id="panel" role="tabpanel" aria-labelledby="tab-ideas"><div class="content-header"><div><h2 id="heading" tabindex="-1">Идеи</h2><p id="description"></p></div></div><div class="filters"><label class="search-wrap"><svg class="ico"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Поиск по названиям и смыслу" aria-label="Поиск по каталогу"></label><select id="priority" aria-label="Фильтр приоритета"><option value="">Все приоритеты</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><select id="kind" aria-label="Тип ограничения" hidden></select><select id="decision" aria-label="Фильтр решений"><option value="">Все решения</option><option value="pending">Не просмотрено</option><option value="keep">Оставить</option><option value="later">Позже / пересмотреть</option><option value="drop">Убрать / отменить</option></select></div><div class="filter-result"><span id="result-count" aria-live="polite"></span><span id="save-status"></span></div><div id="cards" class="cards"></div><div class="empty" id="empty" hidden><strong>Ничего не найдено</strong>Измени поиск или сбрось фильтры.<br><button class="btn small" id="clear" style="margin-top:12px">Сбросить фильтры</button></div></main>
-</div><footer><span>Каталог обновлён @@ASOF@@</span><a href="https://github.com/rullina/kvartal01/issues/118">Обсуждение на GitHub</a></footer>
+<aside class="sidebar" aria-label="Catalog navigation"><section><div class="section-title"><span>Your review</span><svg class="ico"><use href="#i-check"/></svg></div><div class="progress-num" id="progress"></div><div class="scale" id="scale"></div><p class="side-note" id="progress-note"></p></section><div class="divide"></div><section class="group-section"><div class="section-title">Categories</div><div class="group-list" id="groups"></div></section><div class="divide"></div><section class="legend-section"><div class="section-title">Priorities</div><div class="keyline" style="--accent:var(--orange)"><b>P0</b> First demo</div><div class="keyline" style="--accent:var(--violet)"><b>P1</b> Core identity</div><div class="keyline" style="--accent:var(--cyan)"><b>P2</b> Expansion</div><div class="keyline" style="--accent:#8391ae"><b>P3</b> Reserve</div></section></aside>
+<main class="content" id="panel" role="tabpanel" aria-labelledby="tab-ideas"><div class="content-header"><div><h2 id="heading" tabindex="-1">Ideas</h2><p id="description"></p></div></div><div class="filters"><label class="search-wrap"><svg class="ico"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Search titles and descriptions" aria-label="Search catalog"></label><select id="priority" aria-label="Filter by priority"><option value="">All priorities</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><select id="kind" aria-label="Constraint type" hidden></select><select id="decision" aria-label="Filter by decision"><option value="">All decisions</option><option value="pending">Unreviewed</option><option value="keep">Keep</option><option value="later">Later / reconsider</option><option value="drop">Remove / revoke</option></select></div><div class="filter-result"><span id="result-count" aria-live="polite"></span><span id="save-status"></span></div><div id="cards" class="cards"></div><div class="empty" id="empty" hidden><strong>No matches</strong>Change the search or clear the filters.<br><button class="btn small" id="clear" style="margin-top:12px">Clear filters</button></div></main>
+</div><footer><span>Catalog updated @@ASOF@@</span><a href="https://github.com/rullina/kvartal01/issues/118">Discuss on GitHub</a></footer>
 </div><div id="toast" class="toast" role="status" hidden></div>
-<dialog class="sheet" id="add-dialog"><div class="sheet-head"><h2>Добавить в Замысел</h2><button class="closebtn" type="button" data-close="add-dialog" aria-label="Закрыть">×</button></div><form id="add-form"><div class="two"><label>Раздел<select id="add-type"><option value="wishes">Хотелка</option><option value="ideas">Идея</option><option value="constraints">Ограничение</option><option value="references">Референс</option></select></label><label>Направление<input id="add-group" placeholder="Например, машины"></label></div><label>Название<input id="add-title" required maxlength="120" placeholder="Коротко, своими словами"></label><label>Что именно<textarea id="add-intent" required rows="4" maxlength="4000" placeholder="Что тебе нравится, мешает или чего хочется?"></textarea></label><label id="add-extra-label">Дополнение<textarea id="add-extra" rows="2" maxlength="2000" placeholder="Например, что не нравится в референсе"></textarea></label><label id="add-priority-row">Приоритет<select id="add-priority"><option>P0</option><option selected>P1</option><option>P2</option><option>P3</option></select></label><p>Запись сохранится локально. Нажми «Мои решения» и отправь её в чат для внесения в репозиторий.</p><div class="sheet-actions"><button class="btn" type="button" data-close="add-dialog">Отмена</button><button class="btn primary" type="submit">Добавить</button></div></form></dialog>
-<dialog class="sheet" id="export-dialog"><div class="sheet-head"><h2>Мои решения</h2><button class="closebtn" type="button" data-close="export-dialog" aria-label="Закрыть">×</button></div><div class="sheetbody"><p id="export-summary"></p><textarea class="export-box" id="export-text" aria-label="Текст для отправки" readonly></textarea><p>Скопируй этот текст и вставь в чат. Изменения попадут в общий каталог только после обновления GitHub.</p><div class="sheet-actions"><button class="btn" id="download"><svg class="ico"><use href="#i-download"/></svg> Скачать TXT</button><button class="btn primary" id="copy"><svg class="ico"><use href="#i-copy"/></svg> Скопировать</button></div><div class="backup-actions"><button class="btn" id="backup"><svg class="ico"><use href="#i-save"/></svg> Резервная копия решений</button><button class="btn" id="restore"><svg class="ico"><use href="#i-download"/></svg> Загрузить копию</button><input id="restore-file" type="file" accept=".json,application/json" hidden></div></div></dialog>
+<dialog class="sheet" id="add-dialog"><div class="sheet-head"><h2>Add to Design</h2><button class="closebtn" type="button" data-close="add-dialog" aria-label="Close">×</button></div><form id="add-form"><div class="two"><label>Section<select id="add-type"><option value="wishes">Wish</option><option value="ideas">Idea</option><option value="constraints">Constraint</option><option value="references">Reference</option></select></label><label>Category<input id="add-group" placeholder="For example, vehicles"></label></div><label>Title<input id="add-title" required maxlength="120" placeholder="A short title in your own words"></label><label>Details<textarea id="add-intent" required rows="4" maxlength="4000" placeholder="What do you like, dislike or want?"></textarea></label><label id="add-extra-label">Additional details<textarea id="add-extra" rows="2" maxlength="2000" placeholder="For example, what you dislike about the reference"></textarea></label><label id="add-priority-row">Priority<select id="add-priority"><option>P0</option><option selected>P1</option><option>P2</option><option>P3</option></select></label><p>This entry stays local. Use “My decisions” and send it in chat to update the repository.</p><div class="sheet-actions"><button class="btn" type="button" data-close="add-dialog">Cancel</button><button class="btn primary" type="submit">Add</button></div></form></dialog>
+<dialog class="sheet" id="export-dialog"><div class="sheet-head"><h2>My decisions</h2><button class="closebtn" type="button" data-close="export-dialog" aria-label="Close">×</button></div><div class="sheetbody"><p id="export-summary"></p><textarea class="export-box" id="export-text" aria-label="Text to send" readonly></textarea><p>Copy this text into chat. The shared catalog changes only after an update on GitHub.</p><div class="sheet-actions"><button class="btn" id="download"><svg class="ico"><use href="#i-download"/></svg> Download TXT</button><button class="btn primary" id="copy"><svg class="ico"><use href="#i-copy"/></svg> Copy</button></div><div class="backup-actions"><button class="btn" id="backup"><svg class="ico"><use href="#i-save"/></svg> Back up decisions</button><button class="btn" id="restore"><svg class="ico"><use href="#i-download"/></svg> Restore backup</button><input id="restore-file" type="file" accept=".json,application/json" hidden></div></div></dialog>
 <script type="application/json" id="design-data">@@DATA@@</script>
 <script type="text/plain" id="design-script">
 (()=>{
@@ -87,20 +87,24 @@ footer{display:flex;justify-content:space-between;gap:20px;margin-top:28px;paddi
 const root=document.getElementById("design-view").shadowRoot;
 const DATA=JSON.parse(root.getElementById("design-data").textContent);
 const SECTIONS={
- ideas:{title:"Идеи",icon:"ideas",accent:"#a894ff",description:"Игровые системы и способы переноса в Unity."},
- wishes:{title:"Хотелки",icon:"wish",accent:"#ffa040",description:"Пожелания и уточнения владельца."},
- constraints:{title:"Ограничения",icon:"lock",accent:"#5ec8d8",description:"Правила проекта, технические ограничения и вопросы на пересмотр."},
- references:{title:"Референсы",icon:"reference",accent:"#b0a1f2",description:"Игры и технологии, на которые опирается проект."}};
-const KIND={owner:"Правило владельца",deferred:"Владелец отложил",technical:"Лимит старого кода",agent:"Решение / совет разработчика",proposal:"Рекомендация свода",blocker:"Блокер / исторический факт",conflict:"Противоречие",draft:"Новая запись владельца"};
-const APPROACH={reuse:"Переиспользовать контент",native:"Реализовать нативно",review:"Сначала согласовать"};
-const ORIGINS={evidence:"След в исходниках",owner:"От владельца","owner+evidence":"Владелец + код",draft:"Твоя новая запись"};
-const PRIO=["P0","P1","P2","P3"],STATUS={pending:"Не просмотрено",keep:"Оставить",later:"Отложить",drop:"Убрать"};
+ ideas:{title:"Ideas",icon:"ideas",accent:"#a894ff",description:"Game systems and how to port them to Unity."},
+ wishes:{title:"Wishes",icon:"wish",accent:"#ffa040",description:"Owner requests and clarifications."},
+ constraints:{title:"Constraints",icon:"lock",accent:"#5ec8d8",description:"Project rules, technical limits and items for reconsideration."},
+ references:{title:"References",icon:"reference",accent:"#b0a1f2",description:"Games and technologies that inform the project."}};
+const KIND={owner:"Owner rule",deferred:"Deferred by owner",technical:"Legacy code limit",agent:"Developer decision or advice",proposal:"Catalog recommendation",blocker:"Blocker or historical fact",conflict:"Conflict",draft:"New owner entry"};
+const APPROACH={reuse:"Reuse content",native:"Build natively",review:"Get approval first"};
+const ORIGINS={evidence:"Source evidence",owner:"From the owner","owner+evidence":"Owner + code",draft:"Your new entry"};
+const PRIO=["P0","P1","P2","P3"],STATUS={pending:"Unreviewed",keep:"Keep",later:"Defer",drop:"Remove"};
 const ALLOWED=new Set(Object.keys(SECTIONS)),KEY="kvartal-zamysel-review-v3";
 const BACKUP_FORMAT="kvartal-zamysel-v3";
 const $=s=>root.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ico=name=>'<svg class="ico" aria-hidden="true" viewBox="0 0 24 24"><use href="#i-'+esc(name)+'"/></svg>';
 const hex=(name)=>'<svg class="hex" viewBox="0 0 64 64" aria-hidden="true"><path class="body" d="M32 7 54 19.5v25L32 57 10 44.5v-25Z"/><g class="glyph" transform="translate(20 20)"><use href="#i-'+esc(name)+'" width="24" height="24"/></g></svg>';
-const groupIcon=g=>/мир|обстанов/i.test(g)?"world":/автом|машин|взаимодейств/i.test(g)?"car":/персонаж/i.test(g)?"person":/физик|эффект/i.test(g)?"physics":/звук|постанов/i.test(g)?"sound":/производ|качество/i.test(g)?"gear":"list";
+// Preserve the original text of legacy drafts in storage and exports.
+const legacyGroups=new Map([["Мир и обстановка", "World and setting"], ["Взаимодействие", "Interaction"], ["Физика окружения", "Environmental physics"], ["Качество и производство", "Quality and production"], ["Персонажи и физика", "Characters and physics"], ["Звук и постановка", "Sound and staging"], ["Сюжет и постановка", "Story and staging"], ["Персонажи", "Characters"], ["Мир", "World"], ["Геймплей", "Gameplay"], ["Качество", "Quality"], ["Производство", "Production"], ["Новое", "New"]]);
+const groupName=i=>legacyGroups.get(i.group)??i.group;
+const noteTranslation=(i,s)=>s.note===i.owner_note?i.owner_note_en:"";
+const groupIcon=g=>/world|setting/i.test(g)?"world":/automotive|vehicle|car|interaction/i.test(g)?"car":/character/i.test(g)?"person":/physics|effect/i.test(g)?"physics":/sound|staging/i.test(g)?"sound":/production|quality/i.test(g)?"gear":"list";
 const idIcon={"I-01":"world","I-02":"wall","I-03":"car","I-04":"eye","I-05":"person","I-06":"car","I-07":"wall","I-08":"glass","I-09":"physics","I-10":"check","I-11":"target","I-12":"target","I-13":"person","I-14":"target","I-15":"physics","I-16":"physics","I-17":"car","I-18":"flame","I-19":"door","I-20":"sound","I-21":"person","I-22":"reference","I-23":"sound","I-24":"save","I-25":"search","I-26":"person"};
 const original=Object.entries(SECTIONS).flatMap(([type])=>DATA[type].map(item=>({...item,type})));
 let state={overrides:{},drafts:[]},storageOK=true;
@@ -118,7 +122,7 @@ function changedReview(item,value,keepCatalogueValues=false){
 }
 function validDraft(o){return o&&typeof o.id==="string"&&/^N-[a-z0-9-]+$/.test(o.id)&&ALLOWED.has(o.type)&&typeof o.title==="string"&&o.title.trim()&&typeof o.intent==="string"&&typeof o.group==="string"&&(!o.priority||PRIO.includes(o.priority))}
 function sanitize(raw,keepCatalogueValues=false){
- let drafts=Array.isArray(raw?.drafts)?raw.drafts.filter(validDraft).map(d=>({id:d.id,type:d.type,title:d.title.slice(0,120),intent:d.intent.slice(0,4000),group:d.group.slice(0,100),priority:d.priority,extra:String(d.extra??"").slice(0,2000),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Локальная запись владельца",url:null}]})):[];
+ let drafts=Array.isArray(raw?.drafts)?raw.drafts.filter(validDraft).map(d=>({id:d.id,type:d.type,title:d.title.slice(0,120),intent:d.intent.slice(0,4000),group:d.group.slice(0,100),priority:d.priority,extra:String(d.extra??"").slice(0,2000),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Local owner entry",url:null}]})):[];
  drafts=[...new Map(drafts.map(d=>[d.id,d])).values()];
  const items=new Map([...original,...drafts].map(i=>[i.id,i])),overrides={};
  for(const [id,value] of Object.entries(raw?.overrides??{})){
@@ -149,7 +153,7 @@ const isChanged=i=>i.id.startsWith("N-")||Object.hasOwn(state.overrides,i.id);
 let section="ideas",group="",q="",priority="",decision="",kind="";const expanded=new Set(),notesOpen=new Set();let timer;
 let shortcutPriority="";
 function toast(message){$("#toast").textContent=message;$("#toast").hidden=false;clearTimeout(timer);timer=setTimeout(()=>$("#toast").hidden=true,3300)}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch{storageOK=false}$("#save-status").textContent=storageOK?"Сохранено в этом браузере":"Хранилище недоступно · экспортируй";updateCounts()}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true}catch{storageOK=false}$("#save-status").textContent=storageOK?"Saved in this browser":"Storage unavailable · export your edits";updateCounts()}
 function setReview(id,patch){
  const item=all().find(i=>i.id===id);
  if(!item)return;
@@ -167,7 +171,7 @@ function updateCounts(){
   if(item.type==="ideas"&&Object.hasOwn(priorities,review.priority))priorities[review.priority]++;
  }
  const reviewed=items.length-counts.pending,changed=items.filter(isChanged).length;
- $("#progress").innerHTML=reviewed+' <small>/ '+items.length+'</small>';$("#progress-note").textContent=reviewed===0?"Выбери решение в карточке. Ни один пункт не отклоняется автоматически.":counts.keep+" оставить · "+counts.later+" позже · "+counts.drop+" убрать";
+ $("#progress").innerHTML=reviewed+' <small>/ '+items.length+'</small>';$("#progress-note").textContent=reviewed===0?"Choose a decision on a card. Nothing is rejected automatically.":counts.keep+" keep · "+counts.later+" later · "+counts.drop+" remove";
  $("#scale").innerHTML=["keep","later","drop","pending"].map((key,j)=>'<i style="width:'+(items.length?100*counts[key]/items.length:0)+'%;background:'+["#73d4b0","#ffa040","#e48c9f","#35435e"][j]+'"></i>').join("");
  $("#change-count").textContent=changed?"("+changed+")":"";for(const [type] of Object.entries(SECTIONS)){const t=$("#count-"+type);if(t)t.textContent=items.filter(i=>i.type===type).length}
  root.host.dispatchEvent(new CustomEvent("design-idea-counts",{detail:priorities}));
@@ -186,28 +190,29 @@ root.host.addEventListener("design-open",({detail})=>{
  shortcutPriority=detail;
  switchSection("ideas",detail);
 });
-function groups(){const current=all().filter(i=>i.type===section),counts=new Map();current.forEach(i=>counts.set(i.group,(counts.get(i.group)||0)+1));
- $("#groups").innerHTML=[["",current.length],...counts.entries()].map(([g,n])=>'<button class="groupbtn '+(g===group?"active":"")+'" type="button" data-group="'+esc(g)+'">'+ico(g?groupIcon(g):"list")+'<span>'+esc(g||"Все направления")+'</span><span class="count">'+n+'</span></button>').join("")}
+function groups(){const current=all().filter(i=>i.type===section),counts=new Map();current.forEach(i=>counts.set(groupName(i),(counts.get(groupName(i))||0)+1));
+ $("#groups").innerHTML=[["",current.length],...counts.entries()].map(([g,n])=>'<button class="groupbtn '+(g===group?"active":"")+'" type="button" data-group="'+esc(g)+'">'+ico(g?groupIcon(g):"list")+'<span>'+esc(g||"All categories")+'</span><span class="count">'+n+'</span></button>').join("")}
 function sourceBlock(i){return (i.sources||[]).map(s=>s.url&&/^https:\/\/github\.com\/rullina\/kvartal01\//.test(s.url)?'<a class="src" target="_blank" rel="noopener" href="'+esc(s.url)+'">'+esc(s.label)+'</a>':'<span class="src">'+esc(s.label||s)+'</span>').join("")}
 function details(i){let h="";const pair=(title,value)=>value?'<h4>'+title+'</h4><p>'+esc(value)+'</p>':"";
- if(i.type==="ideas")h+=pair("Как перенесём",i.unity)+pair("Что увидим при приёмке",i.acceptance);
- if(i.type==="wishes")h+=pair("Связанные идеи",(i.related||[]).join(", "));
- if(i.type==="constraints")h+=pair("Что предлагается",i.proposal);
- if(i.type==="references")h+=pair("Что не нравится / что проверить",i.negative);
- if(i.extra)h+=pair("Дополнение",i.extra);
- const sources=sourceBlock(i);if(sources)h+='<h4>Источники</h4><div class="sources">'+sources+'</div>';return h}
-function labels(type){return type==="constraints"?{keep:"Оставить",later:"Пересмотреть",drop:"Отменить",pending:"×"}:type==="references"?{keep:"Берём",later:"Позже",drop:"Не берём",pending:"×"}:{keep:"Оставить",later:"Позже",drop:"Убрать",pending:"×"}}
-function decisionLabel(type,status){return status==="pending"?"Не просмотрено":labels(type)[status]}
-function card(i){const s=status(i),icon=i.type==="ideas"?(idIcon[i.id]||groupIcon(i.group)):i.type==="constraints"?(i.kind==="conflict"||i.kind==="blocker"?"alert":i.kind==="technical"?"gear":"lock"):i.type==="references"?"reference":"wish";
- const sub=i.type==="ideas"?(APPROACH[i.approach]||"Новая идея")+" · "+(ORIGINS[i.origin]||"Твоя запись"):i.type==="constraints"?(KIND[i.kind]||"Новая запись"):i.type==="references"?"Ориентир, не копирование":"Пожелание владельца";
- const p=s.priority?'<select class="priority-select" data-priority aria-label="Приоритет '+esc(i.id)+'">'+PRIO.map(k=>'<option '+(k===s.priority?"selected":"")+'>'+k+'</option>').join("")+'</select>':"";
- const compare=i.type==="references"&&(i.take||i.avoid)?'<div class="pair"><div><strong>Берём</strong>'+esc(i.take)+'</div><div><strong>Не переносим</strong>'+esc(i.avoid)+'</div></div>':"";
- return '<article class="card" data-id="'+esc(i.id)+'" data-type="'+i.type+'" data-priority="'+esc(s.priority||"")+'" data-kind="'+esc(i.kind||"")+'" data-decision="'+s.decision+'"><div class="card-top">'+hex(icon)+'<div><div class="meta"><span class="meta-id">'+esc(i.id)+'</span><span>·</span><span>'+esc(i.group)+'</span></div><h3>'+esc(i.title)+'</h3></div>'+p+'</div><div class="subline">'+esc(sub)+'</div><p class="intent">'+esc(i.intent)+'</p>'+compare+'<details class="details" '+(expanded.has(i.id)?"open":"")+'><summary>'+ (i.type==="constraints"?"Что меняем · источник":i.type==="references"?"Оценка · источник":i.type==="wishes"?"Связанные идеи · источник":"Как перенесём · проверка · источник")+'</summary><div class="detailbody">'+details(i)+'</div></details><div class="decisionbar" aria-label="Решение '+esc(i.id)+'">'+["keep","later","drop","pending"].map(k=>'<button type="button" data-pick="'+k+'" class="'+(k===s.decision?"chosen":"")+'" aria-pressed="'+(k===s.decision)+'" '+(k==="pending"?'aria-label="Сбросить решение" title="Сбросить решение"':"")+'>'+labels(i.type)[k]+'</button>').join("")+'</div><div class="tail"><span data-state>'+decisionLabel(i.type,s.decision)+'</span><button class="textbtn" type="button" data-note-toggle>'+((s.note||notesOpen.has(i.id))?"Заметка":"＋ Заметка")+'</button></div><textarea class="note" data-note maxlength="4000" aria-label="Заметка '+esc(i.id)+'" placeholder="Своими словами: что поменять?" '+((s.note||notesOpen.has(i.id))?"":"hidden")+ '>'+esc(s.note)+'</textarea>'+(i.id.startsWith("N-")?'<button type="button" class="textbtn" data-remove style="margin-top:6px">Удалить локальную запись</button>':"")+'</article>'}
+ if(i.type==="ideas")h+=pair("Porting plan",i.unity)+pair("Acceptance checks",i.acceptance);
+ if(i.type==="wishes")h+=pair("Related ideas",(i.related||[]).join(", "));
+ if(i.type==="constraints")h+=pair("Proposal",i.proposal);
+ if(i.type==="references")h+=pair("Drawbacks or open questions",i.negative);
+ if(i.extra)h+=pair("Additional details",i.extra);
+ const sources=sourceBlock(i);if(sources)h+='<h4>Sources</h4><div class="sources">'+sources+'</div>';return h}
+function labels(type){return type==="constraints"?{keep:"Keep",later:"Reconsider",drop:"Revoke",pending:"×"}:type==="references"?{keep:"Use",later:"Later",drop:"Skip",pending:"×"}:{keep:"Keep",later:"Later",drop:"Remove",pending:"×"}}
+function decisionLabel(type,status){return status==="pending"?"Unreviewed":labels(type)[status]}
+function card(i){const s=status(i),icon=i.type==="ideas"?(idIcon[i.id]||groupIcon(groupName(i))):i.type==="constraints"?(i.kind==="conflict"||i.kind==="blocker"?"alert":i.kind==="technical"?"gear":"lock"):i.type==="references"?"reference":"wish";
+ const sub=i.type==="ideas"?(APPROACH[i.approach]||"New idea")+" · "+(ORIGINS[i.origin]||"Your entry"):i.type==="constraints"?(KIND[i.kind]||"New entry"):i.type==="references"?"Use as inspiration only":"Owner request";
+ const p=s.priority?'<select class="priority-select" data-priority aria-label="Priority '+esc(i.id)+'">'+PRIO.map(k=>'<option '+(k===s.priority?"selected":"")+'>'+k+'</option>').join("")+'</select>':"";
+ const translation=i.owner_note_en?'<p class="intent" data-note-translation '+(noteTranslation(i,s)?"":"hidden")+'><strong>Owner note (translation)</strong><br>'+esc(i.owner_note_en)+'</p>':"";
+ const compare=i.type==="references"&&(i.take||i.avoid)?'<div class="pair"><div><strong>Use</strong>'+esc(i.take)+'</div><div><strong>Exclude</strong>'+esc(i.avoid)+'</div></div>':"";
+ return '<article class="card" data-id="'+esc(i.id)+'" data-type="'+i.type+'" data-priority="'+esc(s.priority||"")+'" data-kind="'+esc(i.kind||"")+'" data-decision="'+s.decision+'"><div class="card-top">'+hex(icon)+'<div><div class="meta"><span class="meta-id">'+esc(i.id)+'</span><span>·</span><span>'+esc(groupName(i))+'</span></div><h3>'+esc(i.title)+'</h3></div>'+p+'</div><div class="subline">'+esc(sub)+'</div><p class="intent">'+esc(i.intent)+'</p>'+compare+'<details class="details" '+(expanded.has(i.id)?"open":"")+'><summary>'+ (i.type==="constraints"?"Change · source":i.type==="references"?"Assessment · source":i.type==="wishes"?"Related ideas · source":"Plan · checks · source")+'</summary><div class="detailbody">'+details(i)+'</div></details><div class="decisionbar" aria-label="Decision '+esc(i.id)+'">'+["keep","later","drop","pending"].map(k=>'<button type="button" data-pick="'+k+'" class="'+(k===s.decision?"chosen":"")+'" aria-pressed="'+(k===s.decision)+'" '+(k==="pending"?'aria-label="Clear decision" title="Clear decision"':"")+'>'+labels(i.type)[k]+'</button>').join("")+'</div><div class="tail"><span data-state>'+decisionLabel(i.type,s.decision)+'</span><button class="textbtn" type="button" data-note-toggle>'+((s.note||notesOpen.has(i.id))?"Note":"＋ Note")+'</button></div>'+translation+'<textarea class="note" data-note maxlength="4000" aria-label="Note '+esc(i.id)+'" placeholder="What would you change?" '+((s.note||notesOpen.has(i.id))?"":"hidden")+ '>'+esc(s.note)+'</textarea>'+(i.id.startsWith("N-")?'<button type="button" class="textbtn" data-remove style="margin-top:6px">Delete local entry</button>':"")+'</article>'}
 function render(){const c=SECTIONS[section];$("#heading").textContent=c.title;$("#description").textContent=c.description;$("#priority").hidden=!(section==="ideas"||section==="wishes");$("#kind").hidden=section!=="constraints";
- if(section==="constraints"){$("#kind").innerHTML='<option value="">Все типы</option>'+Object.entries(KIND).map(([k,v])=>'<option value="'+k+'" '+(kind===k?"selected":"")+'>'+v+'</option>').join("")}
- groups();const current=all().filter(i=>i.type===section);const found=current.filter(i=>{const s=status(i);return(!group||i.group===group)&&(!priority||s.priority===priority)&&(!decision||s.decision===decision)&&(!kind||i.kind===kind)&&(!q||[i.title,i.intent,i.group,i.id,i.proposal,i.take,i.avoid,i.negative,s.note,...(i.sources||[]).map(s=>s.label)].filter(Boolean).join(" ").toLowerCase().includes(q))});found.sort((a,b)=>(PRIO.indexOf(status(a).priority)-PRIO.indexOf(status(b).priority))||original.indexOf(a)-original.indexOf(b)||a.id.localeCompare(b.id));
- $("#cards").innerHTML=found.map(card).join("");$("#empty").hidden=!!found.length;$("#result-count").textContent=found.length+" из "+current.length+" · "+current.filter(i=>status(i).decision!=="pending").length+" просмотрено";$("#save-status").textContent=storageOK?"Локальные решения":"Хранилище недоступно · экспортируй";updateCounts()}
-function refreshCard(el,i){const s=status(i);el.dataset.decision=s.decision;el.dataset.priority=s.priority||"";el.querySelectorAll("[data-pick]").forEach(b=>{b.classList.toggle("chosen",b.dataset.pick===s.decision);b.setAttribute("aria-pressed",String(b.dataset.pick===s.decision))});el.querySelector("[data-state]").textContent=decisionLabel(i.type,s.decision);const total=all().filter(i=>i.type===section);$("#result-count").textContent=$("#cards").children.length+" из "+total.length+" · "+total.filter(i=>status(i).decision!=="pending").length+" просмотрено"}
+ if(section==="constraints"){$("#kind").innerHTML='<option value="">All types</option>'+Object.entries(KIND).map(([k,v])=>'<option value="'+k+'" '+(kind===k?"selected":"")+'>'+v+'</option>').join("")}
+ groups();const current=all().filter(i=>i.type===section);const found=current.filter(i=>{const s=status(i);return(!group||groupName(i)===group)&&(!priority||s.priority===priority)&&(!decision||s.decision===decision)&&(!kind||i.kind===kind)&&(!q||[i.title,i.intent,i.group,groupName(i),i.id,i.proposal,i.take,i.avoid,i.negative,s.note,noteTranslation(i,s),...(i.sources||[]).map(s=>s.label)].filter(Boolean).join(" ").toLowerCase().includes(q))});found.sort((a,b)=>(PRIO.indexOf(status(a).priority)-PRIO.indexOf(status(b).priority))||original.indexOf(a)-original.indexOf(b)||a.id.localeCompare(b.id));
+ $("#cards").innerHTML=found.map(card).join("");$("#empty").hidden=!!found.length;$("#result-count").textContent=found.length+" of "+current.length+" · "+current.filter(i=>status(i).decision!=="pending").length+" reviewed";$("#save-status").textContent=storageOK?"Local decisions":"Storage unavailable · export your edits";updateCounts()}
+function refreshCard(el,i){const s=status(i);el.dataset.decision=s.decision;el.dataset.priority=s.priority||"";el.querySelectorAll("[data-pick]").forEach(b=>{b.classList.toggle("chosen",b.dataset.pick===s.decision);b.setAttribute("aria-pressed",String(b.dataset.pick===s.decision))});el.querySelector("[data-state]").textContent=decisionLabel(i.type,s.decision);const total=all().filter(i=>i.type===section);$("#result-count").textContent=$("#cards").children.length+" of "+total.length+" · "+total.filter(i=>status(i).decision!=="pending").length+" reviewed"}
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)switchSection(b.dataset.tab)});
 $("#tabs").addEventListener("keydown",e=>{const keys=["ArrowLeft","ArrowRight","Home","End"];if(!keys.includes(e.key))return;e.preventDefault();const types=Object.keys(SECTIONS);let ix=types.indexOf(section);ix=e.key==="Home"?0:e.key==="End"?types.length-1:(ix+(e.key==="ArrowLeft"?-1:1)+types.length)%types.length;switchSection(types[ix]);$("#tab-"+types[ix]).focus()});
 $("#groups").addEventListener("click",e=>{const b=e.target.closest("[data-group]");if(b){group=b.dataset.group;render()}});
@@ -216,40 +221,43 @@ $("#priority").addEventListener("change",e=>{priority=e.target.value;syncShortcu
 $("#decision").addEventListener("change",e=>{decision=e.target.value;render()});
 $("#kind").addEventListener("change",e=>{kind=e.target.value;render()});
 $("#clear").onclick=()=>{resetFilters();syncShortcut();render()};
-$("#cards").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;const i=all().find(x=>x.id===el.dataset.id);const b=e.target.closest("[data-pick]");if(b){setReview(i.id,{decision:b.dataset.pick});if(decision&&decision!==b.dataset.pick)render();else refreshCard(el,i);return}if(e.target.closest("[data-note-toggle]")){const n=el.querySelector("[data-note]");n.hidden=!n.hidden;if(n.hidden)notesOpen.delete(i.id);else{notesOpen.add(i.id);n.focus()}}if(e.target.closest("[data-remove]")&&i.id.startsWith("N-")&&confirm("Удалить только эту локальную запись?")){state.drafts=state.drafts.filter(d=>d.id!==i.id);delete state.overrides[i.id];persist();render()}});
+$("#cards").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;const i=all().find(x=>x.id===el.dataset.id);const b=e.target.closest("[data-pick]");if(b){setReview(i.id,{decision:b.dataset.pick});if(decision&&decision!==b.dataset.pick)render();else refreshCard(el,i);return}if(e.target.closest("[data-note-toggle]")){const n=el.querySelector("[data-note]");n.hidden=!n.hidden;if(n.hidden)notesOpen.delete(i.id);else{notesOpen.add(i.id);n.focus()}}if(e.target.closest("[data-remove]")&&i.id.startsWith("N-")&&confirm("Delete only this local entry?")){state.drafts=state.drafts.filter(d=>d.id!==i.id);delete state.overrides[i.id];persist();render()}});
 $("#cards").addEventListener("change",e=>{const el=e.target.closest(".card");if(el&&e.target.matches("[data-priority]")){setReview(el.dataset.id,{priority:e.target.value});if(priority&&priority!==e.target.value)render();else refreshCard(el,all().find(i=>i.id===el.dataset.id))}});
-$("#cards").addEventListener("input",e=>{if(e.target.matches("[data-note]")){const el=e.target.closest(".card");setReview(el.dataset.id,{note:e.target.value})}});
+$("#cards").addEventListener("input",e=>{if(e.target.matches("[data-note]")){const el=e.target.closest(".card");setReview(el.dataset.id,{note:e.target.value});
+ const translation=el.querySelector("[data-note-translation]");
+ if(translation)translation.hidden=e.target.value!==original.find(item=>item.id===el.dataset.id).owner_note;
+}});
 $("#cards").addEventListener("toggle",e=>{if(e.target.matches("details")){const id=e.target.closest(".card")?.dataset.id;if(id)e.target.open?expanded.add(id):expanded.delete(id)}},true);
 function addOpen(type){$("#add-type").value=type;$("#add-group").value=group;$("#add-intent").value="";$("#add-title").value="";$("#add-extra").value="";$("#add-priority").value="P1";addFields();$("#add-dialog").showModal();$("#add-title").focus()}
-function addFields(){const type=$("#add-type").value;$("#add-priority-row").hidden=!(type==="ideas"||type==="wishes");$("#add-extra-label").firstChild.textContent=type==="references"?"Чего не хотим / что не нравится":type==="constraints"?"Почему это ограничение":"Дополнение"}
+function addFields(){const type=$("#add-type").value;$("#add-priority-row").hidden=!(type==="ideas"||type==="wishes");$("#add-extra-label").firstChild.textContent=type==="references"?"What to avoid or improve":type==="constraints"?"Reason for this constraint":"Additional details"}
 $("#add-type").onchange=addFields;$("#new-here").onclick=()=>addOpen(section);
 $("#add-form").onsubmit=e=>{e.preventDefault();const type=$("#add-type").value,title=$("#add-title").value.trim(),intent=$("#add-intent").value.trim();if(!title||!intent)return;
  let id="N-"+Date.now().toString(36);while(all().some(i=>i.id===id))id+="-x";
- let item={id,type,title,intent,group:$("#add-group").value.trim()||"Новое",extra:$("#add-extra").value.trim(),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Локальная запись владельца",url:null}]};if(type==="ideas"||type==="wishes")item.priority=$("#add-priority").value;state.drafts.push(item);persist();$("#add-dialog").close();switchSection(type);toast("Запись добавлена")};
+ let item={id,type,title,intent,group:$("#add-group").value.trim()||"New",extra:$("#add-extra").value.trim(),kind:"draft",origin:"draft",decision:"pending",sources:[{label:"Local owner entry",url:null}]};if(type==="ideas"||type==="wishes")item.priority=$("#add-priority").value;state.drafts.push(item);persist();$("#add-dialog").close();switchSection(type);toast("Entry added")};
 root.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$("#"+b.dataset.close).close());
 function exportText(){
- const items=all().filter(isChanged),lines=["Квартал 01 — Замысел: мои решения", "Внести указанные изменения в каталог проекта. Сохранить текущие значения остальных полей.",""];
+ const items=all().filter(isChanged),lines=["Kvartal 01 Design — My decisions", "Apply these changes to the project catalog. Keep all other fields unchanged.",""];
  for(const item of items){
   const draft=item.id.startsWith("N-"),review=draft?status(item):state.overrides[item.id];
   lines.push("["+SECTIONS[item.type].title+"] "+item.id+" — "+item.title);
   if(draft){
-   lines.push("НОВАЯ ЗАПИСЬ · "+item.group,item.intent);
-   if(item.extra)lines.push("Дополнение: "+item.extra);
+   lines.push("NEW ENTRY · "+item.group,item.intent);
+   if(item.extra)lines.push("Additional details: "+item.extra);
   }
-  if(review.priority)lines.push("Приоритет: "+review.priority);
-  if(review.decision)lines.push("Решение: "+(review.decision==="pending"?"пока не принято":labels(item.type)[review.decision]));
-  if(Object.hasOwn(review,"note")&&(!draft||review.note.trim()))lines.push("Комментарий: "+(review.note.trim()?review.note:"(удалить прежнюю заметку)"));
+  if(review.priority)lines.push("Priority: "+review.priority);
+  if(review.decision)lines.push("Decision: "+(review.decision==="pending"?"undecided":labels(item.type)[review.decision]));
+  if(Object.hasOwn(review,"note")&&(!draft||review.note.trim()))lines.push("Comment: "+(review.note.trim()?review.note:"(delete previous note)"));
   lines.push("");
  }
  return {count:items.length,text:lines.join("\n")};
 }
 function refreshExport(){
  const r=exportText();
- $("#export-summary").textContent=r.count?r.count+" изменённых записей. Остальные не затронуты.":"Пока нет изменений. Выбери решение, приоритет, добавь запись или заметку.";
+ $("#export-summary").textContent=r.count?r.count+(r.count===1?" entry changed.":" entries changed.")+" Other entries are unchanged.":"No changes yet. Choose a decision or priority, add an entry or write a note.";
  $("#export-text").value=r.text;
 }
 $("#export").onclick=()=>{refreshExport();$("#export-dialog").showModal()};
-$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#export-text").value);toast("Скопировано в буфер обмена")}catch{$("#export-text").focus();$("#export-text").select();if(document.execCommand?.("copy"))toast("Скопировано");else toast("Текст выделен — нажми Ctrl+C")}};
+$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#export-text").value);toast("Copied to clipboard")}catch{$("#export-text").focus();$("#export-text").select();if(document.execCommand?.("copy"))toast("Copied");else toast("Text selected — press Ctrl+C")}};
 function download(name,text,mime){const url=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1200)}
 $("#download").onclick=()=>download("kvartal01-zamysel-review.txt",$("#export-text").value,"text/plain;charset=utf-8");
 $("#backup").onclick=()=>download("kvartal01-zamysel-backup.json",JSON.stringify({format:BACKUP_FORMAT,...state},null,2),"application/json");
@@ -260,15 +268,15 @@ restoreFile.onchange=async()=>{
  if(!file)return;
  try{
   const raw=JSON.parse(await file.text());
-  if(raw?.format!==BACKUP_FORMAT&&raw?.format!=="kvartal-zamysel-v2")throw Error("Не тот формат");
+  if(raw?.format!==BACKUP_FORMAT&&raw?.format!=="kvartal-zamysel-v2")throw Error("Invalid format");
   // A v3 copy contains edits, even when their values match the new catalogue.
   const restored=sanitize(raw,raw.format===BACKUP_FORMAT);
-  if(!confirm("Объединить копию с текущими решениями? Совпадающие правки возьмутся из копии."))return;
+  if(!confirm("Merge this backup with current decisions? The backup takes precedence for matching edits."))return;
   const overrides={...state.overrides};
   for(const [id,review] of Object.entries(restored.overrides))overrides[id]={...overrides[id],...review};
   state=sanitize({drafts:[...state.drafts,...restored.drafts],overrides});
-  persist();render();refreshExport();toast("Копия загружена");
- }catch{toast("Не удалось прочитать копию")}
+  persist();render();refreshExport();toast("Backup restored");
+ }catch{toast("Could not read the backup")}
  finally{restoreFile.value=""}
 };
 document.addEventListener("keydown",e=>{if(!root.host.hidden&&e.key==="/"&&!["INPUT","TEXTAREA","SELECT"].includes(e.composedPath()[0].tagName)&&!root.querySelector("dialog[open]")){e.preventDefault();$("#search").focus()}});

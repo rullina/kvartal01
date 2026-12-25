@@ -6,8 +6,8 @@ using Xunit;
 namespace Kvartal.World.District.Tests
 {
     /// <summary>
-    /// Случайные числа района: арифметика генератора, порядок этапов, расход чисел на каждый дом. Эталон (JSON)
-    /// записал настоящий district.gd в Godot: состояние rnd() после каждого этапа и после выбора цвета каждого дома.
+    /// Check district RNG arithmetic, stage order and draws per house. The real district.gd in Godot recorded
+    /// the JSON reference with rnd() state after each stage and each house color selection.
     /// </summary>
     public class RngTests
     {
@@ -38,7 +38,7 @@ namespace Kvartal.World.District.Tests
         [Fact]
         public void Lcg_does_not_overflow_near_the_top_of_the_range()
         {
-            // 0xffffffff * 1664525 + 1013904223 не помещается в 32 бита: должно отсекаться маской, как в GDScript.
+            // 0xffffffff * 1664525 + 1013904223 overflows 32 bits. Mask it as in GDScript.
             uint next = DistrictRng.Advance(0xffffffffu, 1);
             Assert.Equal((uint)((0xffffffffUL * 1664525UL + 1013904223UL) & 0xffffffffUL), next);
         }
@@ -67,8 +67,8 @@ namespace Kvartal.World.District.Tests
         [Fact]
         public void Only_known_stages_consume_random_numbers()
         {
-            // Какие этапы района тратят rnd(), сейчас: окна школы, участок Б, двор, дома, столбы, машины, деревья.
-            // Новый вызов rnd() в другом этапе (или пропажа старого) сдвинет всё, что строится после него.
+            // Stages currently using rnd() include school windows, lot B, yard, houses, poles, cars and trees.
+            // Adding or removing a draw in any stage shifts everything built afterward.
             var consuming = new List<string>();
             uint prev = Mark("start");
             foreach (var s in DistrictStages.Order.Skip(1))
@@ -93,8 +93,8 @@ namespace Kvartal.World.District.Tests
             {
                 var g = gold[i];
                 Assert.Equal(i, g.GetProperty("i").GetInt32());
-                Assert.True(Rgb8.Parse(g.GetProperty("wall").GetString()).Equals(plan[i].Wall), "дом " + i + ": цвет стены");
-                Assert.True(Rgb8.Parse(g.GetProperty("roof").GetString()).Equals(plan[i].Roof), "дом " + i + ": цвет крыши");
+                Assert.True(Rgb8.Parse(g.GetProperty("wall").GetString()).Equals(plan[i].Wall), "house " + i + ": wall color");
+                Assert.True(Rgb8.Parse(g.GetProperty("roof").GetString()).Equals(plan[i].Roof), "house " + i + ": roof color");
                 Assert.Equal(g.GetProperty("state").GetUInt32(), plan[i].StateAfterSeed);
                 Assert.Equal(g.GetProperty("seed").GetDouble(), plan[i].Seed, 9);
             }
@@ -109,7 +109,7 @@ namespace Kvartal.World.District.Tests
             HousePlanner.PlanAll(rng, Blocks);
             long expected = Blocks.Sum(b => (long)HousePlanner.ExpectedDraws(b));
             Assert.Equal(expected, rng.Draws);
-            // Независимая проверка: столько шагов арифметики от входного состояния дают выходное состояние Godot.
+            // Independently verify that this many steps from the initial state yield Godot's final state.
             Assert.Equal(Mark(DistrictStages.AfterHouses), DistrictRng.Advance(start, expected));
         }
 
@@ -136,9 +136,9 @@ namespace Kvartal.World.District.Tests
         {
             var blocks = new[]
             {
-                new HouseBlock(0, 0, 10, 10, 0, 1, "#112233", ""),         // низкий, крыша пустая: своя
-                new HouseBlock(0, 0, 10, 10, 0, 1, "#112233", "#445566"),  // низкий, крыша задана
-                new HouseBlock(0, 0, 10, 10, 0, 5, "#112233", "#445566"),  // панельный: крыша не красится
+                new HouseBlock(0, 0, 10, 10, 0, 1, "#112233", ""),         // low-rise, empty roof retains its color
+                new HouseBlock(0, 0, 10, 10, 0, 1, "#112233", "#445566"),  // low-rise with specified roof
+                new HouseBlock(0, 0, 10, 10, 0, 5, "#112233", "#445566"),  // panel building, roof stays unpainted
             };
             var p = HousePlanner.PlanAll(new DistrictRng(), blocks);
             var raw = HousePlanner.PlanAll(new DistrictRng(), blocks, colorsMatch: false);
@@ -157,7 +157,7 @@ namespace Kvartal.World.District.Tests
             Assert.Equal(2, HousePlanner.BalconyColumns(7.0));
             Assert.Equal(3, HousePlanner.BalconyColumns(9.9));
             Assert.Equal(3, HousePlanner.ExpectedDraws(new HouseBlock(0, 0, 20, 8, 0, 1, "", "")));
-            // Панельный 7 м, 5 этажей: 2 колонки, из них чётная одна; 2 стороны × 1 × 4 этажа = 8 балконов + 4.
+            // 7 m panel building, 5 floors and 2 columns, one even. 2 sides × 1 × 4 floors = 8 balconies + 4.
             var b = new HouseBlock(0, 0, 7, 8, 0, 5, "", "");
             Assert.Equal(12, HousePlanner.ExpectedDraws(b));
             var rng = new DistrictRng();
@@ -169,7 +169,7 @@ namespace Kvartal.World.District.Tests
         [Fact]
         public void Changing_the_order_of_houses_changes_the_result()
         {
-            // Если порядок BLOCKS изменится, цвета и конечное состояние сдвинутся: тест фиксирует эту чувствительность.
+            // Test how reordering BLOCKS shifts colors and RNG states.
             var swapped = (HouseBlock[])Blocks.Clone();
             int a = Array.FindIndex(Blocks, b => b.Panel);
             int c = Array.FindIndex(Blocks, a + 1, b => !b.Panel);
@@ -178,7 +178,7 @@ namespace Kvartal.World.District.Tests
             var r2 = new DistrictRng(Mark(DistrictStages.BeforeHouses));
             var p1 = HousePlanner.PlanAll(r1, Blocks);
             var p2 = HousePlanner.PlanAll(r2, swapped);
-            // Всего вызовов поровну, поэтому конец ряда тот же; сдвигается середина.
+            // Equal total calls leave the final state unchanged while intermediate states shift.
             Assert.Equal(r1.State, r2.State);
             Assert.Equal(r1.Draws, r2.Draws);
             Assert.NotEqual(p1[a].StateAfterSeed, p2[a].StateAfterSeed);

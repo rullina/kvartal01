@@ -4,14 +4,14 @@ namespace Kvartal.World.District
 {
     public sealed partial class DistrictBuilder
     {
-        // ------------------------------------------------------------ земля и дороги: _ground_and_roads()
+        // ------------------------------------------------------------ Ground and roads (_ground_and_roads())
 
-        /// <summary>Этап «ground»: земля 2400×2400, дороги, тропинки, разметка перехода. Ряд rnd() не трогает.</summary>
+        /// <summary>The "ground" stage adds 2400×2400 ground, roads, paths and crosswalk markings without advancing rnd().</summary>
         public void GroundAndRoads()
         {
             sink.BeginStage("ground");
             Ground(0, 0, 2400, 2400, C("#7f9b52"), 0.0, 0.0, 0);
-            // Плита коллизии земли 850×0.5×850 с центром (0, −0.25, 0) создаётся адаптером: в Godot это CollisionShape3D у тела «ground», не solid().
+            // The adapter adds an 850×0.5×850 collision slab centered at (0, −0.25, 0). Godot uses CollisionShape3D on "ground" outside solid().
             Rgba dirt = C("#b9a991"), asphalt = C("#5f6466"), path = C("#a9adac");
             Road(new[] { P(-370, 33), P(-102, 44.4), P(58.6, 47.7), P(310, 58.5) }, 8.8, asphalt, 0.017, 1);
             Road(new[] { P(-91, -315), P(-98.6, -74), P(-101.5, 44.4), P(-110, 238) }, 9, asphalt, 0.025, 1);

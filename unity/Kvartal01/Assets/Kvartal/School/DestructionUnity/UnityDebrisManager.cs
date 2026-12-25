@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Kvartal.School.Destruction.UnityAdapters
 {
-    /// <summary>Приёмник визуальных и звуковых эффектов разрушения (пыль, осколки стекла, щепки, звуки из FractureEvent).</summary>
+    /// <summary>Receives destruction effects (dust, glass shards, splinters and FractureEvent sounds).</summary>
     public interface IDestructionEffectsSink
     {
         void SpawnDust(Vector3 unityPosition, float radius);
@@ -17,10 +17,10 @@ namespace Kvartal.School.Destruction.UnityAdapters
     }
 
     /// <summary>
-    /// Менеджер обломков школы для Unity: реализует <see cref="ISchoolHost"/>,
-    /// ведёт лимит <see cref="DebrisBudget"/> (260 тел, заморозка через 9 с при скорости &lt; 0,3 м/с),
-    /// таймеры удаления временных обломков (например, доски баррикады через <see cref="BoardSpec.Lifetime"/> = 20 с)
-    /// и умеет спавнить куски из <see cref="IFractureProvider"/> (<see cref="FracturePiece"/>) и осколки бетонных блоков.
+    /// Unity school debris manager. Implements <see cref="ISchoolHost"/>,
+    /// enforces <see cref="DebrisBudget"/> (260 bodies, freeze after 9 s at speeds &lt; 0.3 m/s),
+    /// schedules debris removal (e.g. barricade boards after <see cref="BoardSpec.Lifetime"/> = 20 s)
+    /// and spawns <see cref="IFractureProvider"/> fragments (<see cref="FracturePiece"/>) and concrete block debris.
     /// </summary>
     public sealed class UnityDebrisManager : MonoBehaviour, ISchoolHost
     {
@@ -66,7 +66,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
         {
             if (spec == null) return;
             var go = new GameObject("SchoolWallChunk");
-            // Крупные куски (Area >= 0.45 м²) остаются препятствием на слое World, мелкие — на Debris.
+            // Large chunks (Area >= 0.45 m²) remain obstacles on the World layer. Smaller ones use Debris.
             go.layer = spec.Big ? DestructionAxes.WorldLayer : DestructionAxes.DebrisLayer;
             go.transform.position = DestructionAxes.ToUnity(spec.Center);
             go.transform.rotation = DestructionAxes.BasisToUnity(spec.Basis);
@@ -108,7 +108,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             RegisterBody(rb, BoardSpec.Lifetime);
         }
 
-        /// <summary>Спавнит 4 осколка расколотого бетонного блока из <see cref="WorldBreaker"/> (<see cref="BreakEvent.BlockPieceOffsets"/>).</summary>
+        /// <summary>Spawns 4 concrete block fragments from <see cref="WorldBreaker"/> (<see cref="BreakEvent.BlockPieceOffsets"/>).</summary>
         public void SpawnBlockPieces(BreakEvent ev)
         {
             if (ev == null || ev.Target == null || ev.BlockPieceOffsets.Count == 0) return;

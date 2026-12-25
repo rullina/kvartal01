@@ -65,11 +65,11 @@ def main():
                     r = compile_stage(code, ents[stage], flag, defs)
                     ok = r.returncode == 0
                     label = name + vtag
-                    print("%-34s %-18s %-8s %s" % (rel, label, stage, "OK" if ok else "ОШИБКА"))
+                    print("%-34s %-18s %-8s %s" % (rel, label, stage, "OK" if ok else "ERROR"))
                     if not ok:
                         bad += 1
                         print("\n".join(("    " + l) for l in (r.stdout + r.stderr).splitlines()[:25]))
-    print("итого ошибок: %d" % bad)
+    print("total errors: %d" % bad)
     sys.exit(1 if bad else 0)
 
 main()

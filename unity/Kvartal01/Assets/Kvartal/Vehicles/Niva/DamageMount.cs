@@ -5,8 +5,8 @@ using System.Numerics;
 namespace Kvartal.Vehicles.Niva
 {
     /// <summary>
-    /// Крепление детали к вмятине панели (DamageMount из niva_visual.gd): фара, фонарь и номер едут вместе с ближайшими вершинами.
-    /// Четыре ближайшие вершины панели, веса обратно пропорциональны квадрату расстояния до якоря.
+    /// DamageMount from niva_visual.gd makes lights and license plates follow panel dents.
+    /// Weights for the four closest panel vertices vary inversely with squared distance to the anchor.
     /// </summary>
     public sealed class DamageMount
     {
@@ -21,7 +21,7 @@ namespace Kvartal.Vehicles.Niva
         public Vector3[] OriginalPositions;
         public Basis PanelToParent;
 
-        /// <summary>Поверхность исходного меша панели для привязки: индекс, имя материала и вершины.</summary>
+        /// <summary>Original panel mesh surface index, material name and vertices for binding.</summary>
         public sealed class BindSurface
         {
             public int Index;
@@ -30,8 +30,8 @@ namespace Kvartal.Vehicles.Niva
         }
 
         /// <summary>
-        /// _bind_damage_mount: якорь — положение первой детали в осях панели. Для всех панелей, кроме FrontBumper, берутся
-        /// только поверхности с «bodyshell» в имени материала. Возвращает null, если подходящих вершин нет.
+        /// _bind_damage_mount anchors at the first part's position in panel space. Except on FrontBumper,
+        /// only surfaces with "bodyshell" in the material name qualify. Returns null if no vertices qualify.
         /// panelToParent — parent.global_basis.inverse() * panel.global_basis.
         /// </summary>
         public static DamageMount Bind(string panelName, Vector3 anchor, IList<BindSurface> surfaces, IMountPart[] parts, Basis panelToParent)
@@ -91,7 +91,7 @@ namespace Kvartal.Vehicles.Niva
             return mount;
         }
 
-        /// <summary>update_damage_mounts для одной привязки: сдвиг деталей по смещению четырёх вершин.</summary>
+        /// <summary>update_damage_mounts for one binding moves parts with the four vertices.</summary>
         public void Update(Vector3[] vertices)
         {
             Vector3 offset = Vector3.Zero;
@@ -107,7 +107,7 @@ namespace Kvartal.Vehicles.Niva
         }
     }
 
-    /// <summary>Набор креплений: то, что у Godot делает visual_rig.update_damage_mounts и reset_damage_mounts.</summary>
+    /// <summary>Mounts managed by Godot's visual_rig.update_damage_mounts and reset_damage_mounts.</summary>
     public sealed class MountSet : IMountSink
     {
         public readonly List<DamageMount> Mounts = new List<DamageMount>();

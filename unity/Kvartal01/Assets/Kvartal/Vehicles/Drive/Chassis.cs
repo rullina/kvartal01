@@ -14,7 +14,7 @@ namespace Kvartal.Vehicles.Drive
         public Vector3 Normal = Vector3.UnitY;
         public Vector3 Heading = -Vector3.UnitZ;
         public double Angle;
-        /// <summary>Постоянное отклонение колеса после удара, рад.</summary>
+        /// <summary>Permanent wheel deflection after impact, rad.</summary>
         public double Toe;
         public double Spin;
         public double Travel;
@@ -28,11 +28,11 @@ namespace Kvartal.Vehicles.Drive
     }
 
     /// <summary>
-    /// Численная модель шасси (порт scripts/vehicles/drive/chassis.gd без движка).
-    /// Водитель и сценарий передают педали и руль одному и тому же телу. Модель читает мир через
-    /// <see cref="IGroundProbe"/> и прикладывает силы через <see cref="IChassisBody"/>: лучи по дуге шины
-    /// (7 проб на колесо), подвеска с ограничителем, стабилизатор, сила шины с кругом сцепления.
-    /// Шаг <see cref="Step"/> зовут перед физическим шагом движка, как _physics_process в Godot.
+    /// Engine-independent chassis model ported from scripts/vehicles/drive/chassis.gd.
+    /// Driver and script send pedal and steering inputs to the same body. The model probes the world via
+    /// <see cref="IGroundProbe"/> and applies forces via <see cref="IChassisBody"/>. It models tire profile rays
+    /// (7 probes per wheel), suspension with bump stops, an anti-roll bar and tire forces with a friction circle.
+    /// Call <see cref="Step"/> before the engine's physics step, like Godot's _physics_process.
     /// </summary>
     public sealed class Chassis : ISurface
     {
@@ -54,22 +54,22 @@ namespace Kvartal.Vehicles.Drive
         public bool Hand;
         public int Gear = 1;
         public double Rpm = 850.0;
-        /// <summary>Скорость вдоль носа, м/с (назад отрицательная).</summary>
+        /// <summary>Forward speed in m/s (negative in reverse).</summary>
         public double Speed;
         public double Shift;
         public int Contacts;
-        /// <summary>false, пока шасси на стоянке заморожено: расчёт выключен.</summary>
+        /// <summary>False while parked and frozen. Simulation stops.</summary>
         public bool Active { get; private set; } = true;
 
-        /// <summary>Удар кузова: точка, нормаль, импульс, скольжение (для звука и камеры).</summary>
+        /// <summary>Body impact point, normal, impulse and slip for sound and camera.</summary>
         public event Action<Vector3, Vector3, double, double> Impact;
-        /// <summary>Пробой подвески: точка, скорость хода.</summary>
+        /// <summary>Suspension bottoming point and travel speed.</summary>
         public event Action<Vector3, double> Bottomed;
 
         private double _rest;
         private double _hitDelay;
         private double _reverseDelay;
-        // x — газ, y — тормоз, z — руль
+        // x = throttle, y = brake, z = steering
         private Vector3 _pedals = Vector3.Zero;
         private double _spinInput;
 
@@ -80,7 +80,7 @@ namespace Kvartal.Vehicles.Drive
             Ground = ground;
             for (int i = 0; i < 4; i++)
             {
-                // Порядок модели: ЛП, ЛЗ, ПП, ПЗ
+                // Model order is front left, rear left, front right, rear right.
                 float track = i % 2 == 0 ? spec.Tracks.X : spec.Tracks.Y;
                 Wheels[i] = new Wheel
                 {
@@ -130,7 +130,7 @@ namespace Kvartal.Vehicles.Drive
             double rate = Math.Abs(target) < Math.Abs(Steer) || target * Steer < 0 ? 2.1 : 1.33;
             Steer = Mathf.MoveToward(Steer, target, rate * dt / (1.0 + 0.055 * v));
             Shift = Math.Max(Shift - dt, 0);
-            // Переключение направления только через остановку.
+            // Stop before reversing direction.
             double opposite = Gear > 0 ? _pedals.Y : _pedals.X;
             _reverseDelay = opposite > 0.12 && v < 0.16 && !Hand ? _reverseDelay + dt : 0.0;
             if (_reverseDelay > 0.36)
@@ -178,8 +178,8 @@ namespace Kvartal.Vehicles.Drive
             double best = -spec.Droop;
             double r = spec.Radius;
             w.Touching = false;
-            // Огибающая профиля шины. Впереди и сзади вычитаем высоту дуги,
-            // на плечах учитываем скругление боковины.
+            // Tire profile envelope. Subtract arc height at the front and rear.
+            // Account for rounded sidewalls at the shoulders.
             for (int i = 0; i < 7; i++)
             {
                 double t = ProbeT[i];
@@ -200,7 +200,7 @@ namespace Kvartal.Vehicles.Drive
                 w.Normal = hit.Normal;
                 w.Point = hit.Position;
             }
-            // Вертикальная стенка у боковины, в т.ч. низкий бордюр.
+            // Vertical obstacle beside the sidewall, including low curbs.
             Vector3 shoulder = center + up * (float)(w.Travel - r * 0.72);
             Vector3 outward = side * (float)Mathf.Sign(w.Hub.X);
             if (Ground.Raycast(shoulder, shoulder + outward * (float)spec.HalfWidth, out var edge)
@@ -255,7 +255,7 @@ namespace Kvartal.Vehicles.Drive
             if (hold && Math.Abs(Speed) < 0.28) stopping = Math.Max(stopping, mass * 1.6);
             double limit = Math.Max(1, w.LoadN * spec.Grip[w.Surface]);
             double rolling = spec.Rolling[w.Surface] * w.LoadN;
-            // Вблизи нуля ограничиваем силу импульсом остановки, компенсируем уклон.
+            // Near zero speed, cap force by the stopping impulse and compensate for slope.
             double normalMass = mass / Math.Max(Contacts, 1);
             double gravityF = -9.8 * normalMass * f.Y;       // gravity.dot(f), gravity = DOWN * 9.8 * m
             double gravityS = -9.8 * normalMass * side.Y;    // gravity.dot(side)
@@ -277,7 +277,7 @@ namespace Kvartal.Vehicles.Drive
             w.Spin = Mathf.Wrap(w.Spin - w.Speed * dt / spec.Radius, -Math.PI, Math.PI);
         }
 
-        /// <summary>Один физический шаг (порт _physics_process). Вызывать перед шагом движка.</summary>
+        /// <summary>One physics step (port of _physics_process). Call before the engine step.</summary>
         public void Step(double dt)
         {
             if (!Active) return;
@@ -326,8 +326,8 @@ namespace Kvartal.Vehicles.Drive
         }
 
         /// <summary>
-        /// Контакты кузова за шаг (порт _integrate_forces). Собирает импульсы отдельно для левой и правой
-        /// передней ступицы (схождение) и испускает <see cref="Impact"/> с паузой 0,16 с.
+        /// Processes body contacts per step (port of _integrate_forces). Accumulates impulses separately for each
+        /// front hub (toe angle) and emits <see cref="Impact"/> at least 0.16 s apart.
         /// </summary>
         public void OnBodyContacts(IReadOnlyList<BodyContact> contacts)
         {
@@ -346,7 +346,7 @@ namespace Kvartal.Vehicles.Drive
                     d0 += delta.X;
                     d1 += delta.Y;
                 }
-                // Пауза между звуками не должна скрывать следующий физический удар.
+                // The audio cooldown must never suppress the next physical impact.
                 if (_hitDelay > 0) continue;
                 double sliding = Mathf.Length(Mathf.Slide(c.RelativeVelocity, c.Normal));
                 if (Mathf.Length(c.Impulse) < 30 && sliding < 1.5) continue;
@@ -364,8 +364,8 @@ namespace Kvartal.Vehicles.Drive
         }
 
         /// <summary>
-        /// Удар в угол бампера или в крыло передаётся ближайшей ступице. Центральный контакт, крыша и
-        /// вертикальная нагрузка не гнут тягу. point и normal в осях машины.
+        /// A bumper corner or fender hit loads the nearest hub. Center hits, roof hits and
+        /// vertical loads do not bend the tie rod. Both point and normal use vehicle axes.
         /// </summary>
         public Vector2 FrontImpact(Vector3 point, Vector3 normal, double normalDv)
         {

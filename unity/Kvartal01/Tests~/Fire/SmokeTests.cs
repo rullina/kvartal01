@@ -13,7 +13,7 @@ namespace Kvartal.School.Fire.Tests
 
         public static void Run(TestContext t)
         {
-            // Дым накапливается только от горящих ячеек и не выше предела комнаты.
+            // Only burning cells produce smoke. Cap it at the room limit.
             var rooms = new[] { Room("203", 0, 0, 4, 3), Room("Коридор", 4, 0, 20, 3) };
             var sim = new FireSim(rooms, new[] { Door("203", "Коридор", 1.0) });
             t.Check(sim.Smoke.Depth.Count == 0, "smoke: none without fire");
@@ -25,7 +25,7 @@ namespace Kvartal.School.Fire.Tests
             t.Near(SmokeModel.Cap(rooms[0]), 3.8 - 0.9, 1e-9, "smoke: cap leaves the clear zone");
             t.Check(sim.Smoke.Density("203") == 0.0 || sim.Smoke.Density("203") <= 1.15, "smoke: density bounded");
 
-            // Через открытый проём дым уходит в коридор; через закрытый нет.
+            // Smoke reaches the corridor only through an open doorway.
             var open = Flow(1.0);
             var shut = Flow(0.0);
             t.Check(open.TryGetValue("Коридор", out double cor) && cor > 0.0, "smoke: open door lets smoke through");
@@ -34,7 +34,7 @@ namespace Kvartal.School.Fire.Tests
             t.Near(SmokeOpening.LeafAperture(-3.0, false), 1.0, 1e-12, "smoke: leaf aperture clamps to 90 deg");
             t.Near(SmokeOpening.LeafAperture(0.1, true), 1.0, 1e-12, "smoke: knocked leaf is fully open");
 
-            // Закон сохранения объёма при обмене, пока ничего не упёрлось в предел.
+            // Exchange conserves volume until a limit is reached.
             var a = Room("A", 0, 0, 5, 5);
             var b = Room("B", 5, 0, 5, 5);
             var rm = new Dictionary<string, FireRoom> { { "A", a }, { "B", b } };
@@ -46,7 +46,7 @@ namespace Kvartal.School.Fire.Tests
             t.Near(after, before, 1e-9, "smoke: exchange conserves volume");
             t.Check(smoke["A"] < 2.0 && smoke["B"] > 0.0, "smoke: flows from deeper layer to shallower");
 
-            // Сквозняк от разбитого окна тянет дым быстрее.
+            // Draft from a broken window draws smoke faster.
             var calm = new SmokeModel(rooms, new SmokeOpening[0]);
             var windy = new SmokeModel(rooms, new SmokeOpening[0]);
             calm.Depth["203"] = 1.5;
@@ -59,7 +59,7 @@ namespace Kvartal.School.Fire.Tests
                 windy.Update(grid, drafts);
             }
             t.Check(windy.Depth["203"] < calm.Depth["203"], "smoke: window draft clears faster");
-            // Без источника слой угасает до нуля и удаляется.
+            // Without a source, the layer decays to zero and disappears.
             for (int i = 0; i < 2000; i++) calm.Update(grid, null);
             t.Check(!calm.Depth.ContainsKey("203"), "smoke: layer fades away");
         }

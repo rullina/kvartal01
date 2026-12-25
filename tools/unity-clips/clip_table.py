@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Таблица клипов Rocketbox → Humanoid (U-30) и проверка, что ни одна ссылка на клип не потеряна.
+"""Map Rocketbox clips to Humanoid (U-30) and detect broken clip references.
 
-  python3 tools/unity-clips/clip_table.py build   # перезаписать docs/unity/clip-table.csv и .md
-  python3 tools/unity-clips/clip_table.py check   # проверить без записи (код 1 при расхождении)
+  python3 tools/unity-clips/clip_table.py build   # Rewrite docs/unity/clip-table.csv and .md
+  python3 tools/unity-clips/clip_table.py check   # Read only. Exit 1 for mismatches.
 
-Источники:
-  tests/vectors/clips.json  выгрузка из Godot (tools/unity-clips/export_clips.sh): клипы обеих библиотек
-                            и то, какие клипы реально выбирают actor.gd, body.gd и толпа;
-  scripts/**/*.gd           статический обход: каждая строка "rb/…", "cb/…", "crowd/…" и имена клипов
-                            в трёх потребителях (actor.gd, weapons/body.gd, arrival/audience.gd);
-  tools/unity-assets/rocketbox.py  карта Humanoid (какие кости клипа Unity перенесёт, а какие нет).
+Sources
+  tests/vectors/clips.json  Godot export (tools/unity-clips/export_clips.sh) of both libraries
+                            and the clips selected by actor.gd, body.gd and the crowd.
+  scripts/**/*.gd           Scan all rb/, cb/ and crowd/ strings plus bare clip names in
+                            actor.gd, weapons/body.gd and arrival/audience.gd.
+  tools/unity-assets/rocketbox.py  Humanoid mapping of bones Unity can and cannot retarget.
 
-check падает, если: ссылка на клип указывает на несуществующий клип; в проекте появился новый скрипт,
-который подключает библиотеки клипов; в коде появилось новое место, где имя клипа собирается из частей,
-или оно перестало выдавать ожидаемые клипы; клип с кривым именем для Unity; таблица в Git устарела.
-Зависит только от Python 3, Godot не нужен."""
+Fail for missing clips, new scripts attaching clip libraries, new dynamic names,
+changes to the expected set of generated names, invalid Unity clip names
+or stale tracked tables.
+Requires only Python 3. Runs without Godot."""
 import csv
 import glob
 import io
@@ -29,30 +29,30 @@ VECTORS = os.path.join(ROOT, "tests", "vectors", "clips.json")
 CSV_OUT = os.path.join(ROOT, "docs", "unity", "clip-table.csv")
 MD_OUT = os.path.join(ROOT, "docs", "unity", "clip-table.md")
 
-# Скрипты, которые подключают библиотеки клипов Rocketbox. Любой другой с add_animation_library / rocketbox_*.res — ошибка.
+# Reject add_animation_library or rocketbox_*.res in scripts outside this list.
 CONSUMERS = {
     "scripts/actors/actor.gd": ("rb", "cb"),
     "scripts/weapons/body.gd": ("cb",),
-    "scripts/arrival/audience.gd": ("rb",),   # внутри толпы библиотека rb называется "crowd"
+    "scripts/arrival/audience.gd": ("rb",),   # The crowd calls rb "crowd".
 }
 REFERENCE = os.path.join(ROOT, "tests", "reference")
-# Для каждого потребителя: как читать голое имя клипа без префикса библиотеки.
+# Resolve bare clip names in each consumer.
 BARE_LIB = {"scripts/actors/actor.gd": "cb", "scripts/weapons/body.gd": "cb", "scripts/arrival/audience.gd": "crowd"}
 
-# Места, где имя клипа собирается из частей (их имена выдаёт Godot, см. clips.json). Ожидаемое множество задано явно:
-# новая сборка имени или потерянный клип ломают проверку.
+# Dynamic clip names come from Godot (clips.json). Check each construction site
+# against its explicit set so new sites and missing clips fail validation.
 DYNAMIC = [
-    {"file": "scripts/actors/actor.gd", "literal": "cb/%s_%s", "what": "стойка с автоматом: ar/crouch/kneel × aim/shoot",
+    {"file": "scripts/actors/actor.gd", "literal": "cb/%s_%s", "what": "rifle stance: ar/crouch/kneel × aim/shoot",
      "expect": ["cb/%s_%s" % (a, b) for a in ("ar", "crouch", "kneel") for b in ("aim", "shoot")]},
-    {"file": "scripts/actors/actor.gd", "literal": "cb/", "what": "смерть (death_a…d) и реакция на попадание (hit_*)",
+    {"file": "scripts/actors/actor.gd", "literal": "cb/", "what": "death (death_a…d) and hit reaction (hit_*)",
      "expect": ["cb/death_a", "cb/death_b", "cb/death_c", "cb/death_d", "cb/hit_a", "cb/hit_b", "cb/hit_chest", "cb/hit_head"]},
-    {"file": "scripts/weapons/body.gd", "literal": "cb/", "what": "тело игрока: клип по скорости и направлению",
+    {"file": "scripts/weapons/body.gd", "literal": "cb/", "what": "player body clip by speed and direction",
      "expect": ["cb/crouch_idle", "cb/crouch_walk", "cb/idle", "cb/sprint"]
      + ["cb/run_" + d for d in ("forward", "backward", "left", "right", "forwardleft", "forwardright", "backwardleft", "backwardright")]
      + ["cb/walk_" + d for d in ("forward", "backward", "left", "right", "forwardleft", "forwardright", "backwardleft", "backwardright")]},
-    {"file": "scripts/arrival/audience.gd", "literal": "crowd/f_", "what": "толпа: женский префикс (клипы rb с f_)",
+    {"file": "scripts/arrival/audience.gd", "literal": "crowd/f_", "what": "female crowd prefix (rb clips with f_)",
      "expect": ["crowd/f_idle_nervous_01", "crowd/f_run_neutral"]},
-    {"file": "scripts/arrival/audience.gd", "literal": "crowd/m_", "what": "толпа: мужской префикс (клипы rb с m_)",
+    {"file": "scripts/arrival/audience.gd", "literal": "crowd/m_", "what": "male crowd prefix (rb clips with m_)",
      "expect": ["crowd/m_idle_nervous_01", "crowd/m_run_neutral"]},
 ]
 ACTOR_RB_LITERAL_LIB = "rb"
@@ -65,7 +65,7 @@ def read(path):
 
 
 def gd_strings(text):
-    """(номер строки, текст литерала) для всех строковых литералов GDScript вне комментариев."""
+    """Yield (line number, literal text) for GDScript string literals outside comments."""
     out = []
     for no, line in enumerate(text.split("\n"), 1):
         i, n = 0, len(line)
@@ -89,7 +89,7 @@ def gd_strings(text):
 
 
 def scan_consumers():
-    """Сверка снимков потребителей клипов с таблицей игровых анимаций."""
+    """Check clip consumer snapshots against the animation table."""
     problems, found = [], []
     for path in sorted(glob.glob(os.path.join(REFERENCE, "**", "*.gd.txt"), recursive=True)):
         rel = os.path.relpath(path, REFERENCE).replace(os.sep, "/")[:-4]
@@ -98,15 +98,15 @@ def scan_consumers():
         if re.search(r"add_animation_library|rocketbox_(anims|combat)\.res|AnimationPlayer", text):
             found.append(rel)
             if rel not in CONSUMERS:
-                problems.append("новый скрипт работает с анимациями, его нет в таблице: %s" % rel)
+                problems.append("new animation script missing from the table: %s" % rel)
     for rel in CONSUMERS:
         if rel not in found:
-            problems.append("в списке потребителей клипов нет такого файла (переименован?): %s" % rel)
+            problems.append("missing clip consumer file (renamed?): %s" % rel)
     return problems
 
 
 def scan_refs():
-    """Ссылки на клипы из кода: литералы с префиксом библиотеки и имена клипов без префикса."""
+    """Collect library-prefixed and bare clip references from code."""
     refs, sites = [], []
     for rel in CONSUMERS:
         for no, lit in gd_strings(read(rel)):
@@ -128,12 +128,12 @@ def lib_clips(vec):
 
 
 def humanoid_bones():
-    import rocketbox  # tools/unity-assets/rocketbox.py: карта Humanoid → Bip01
+    import rocketbox  # tools/unity-assets/rocketbox.py maps Humanoid to Bip01.
     return set(rocketbox.build_map().values())
 
 
 def observed(vec):
-    """Какие клипы реально выбирает код (по выгрузке Godot): {имя с префиксом: множество моделей/потребителей}."""
+    """Map each prefixed clip name selected in the Godot export to its models and consumers."""
     names = vec["names"]
     letters = "abcdefghijklmnopqrstuvwxyz"
     users = {}
@@ -161,14 +161,14 @@ def observed(vec):
 
 
 def resolve(ref, clips):
-    """'rb/m_walk_neutral' → (lib, имя в файле); crowd/ читает библиотеку rb. None, если такого клипа нет."""
+    """Resolve rb/m_walk_neutral to (library, file name). crowd/ uses rb. Return None if absent."""
     lib, name = ref.split("/", 1)
     real = "rb" if lib == "crowd" else lib
     return (real, name) if name in clips[real] else None
 
 
 def build(vec):
-    """Строки таблицы и список проблем."""
+    """Return table rows and problems."""
     problems = scan_consumers()
     clips = lib_clips(vec)
     hum = humanoid_bones()
@@ -179,40 +179,40 @@ def build(vec):
     def slot(key):
         return usage.setdefault(key, {"users": set(), "refs": set()})
 
-    # 1. все прямые литералы должны указывать на существующие клипы
+    # 1. Check direct references.
     for r in refs:
         hit = resolve(r["ref"], clips)
         if hit is None:
-            problems.append("%s:%d ссылается на несуществующий клип %s" % (r["file"], r["line"], r["ref"]))
+            problems.append("%s:%d references missing clip %s" % (r["file"], r["line"], r["ref"]))
             continue
         slot(hit)["refs"].add("%s:%d" % (r["file"], r["line"]))
-    # 2. места со сборкой имени из частей: найдены ровно те, что ожидаются, и выдают ожидаемое множество
+    # 2. Require exactly the expected dynamic sites and generated names.
     seen = {(s["file"], s["literal"]): s["line"] for s in sites}
     declared = {(d["file"], d["literal"]) for d in DYNAMIC}
     for key in sorted(set(seen) - declared):
-        problems.append("%s:%d новое место, где имя клипа собирается из частей (%r): добавьте в DYNAMIC и в выгрузку клипов" % (key[0], seen[key], key[1]))
+        problems.append("%s:%d new dynamic clip name (%r). Update DYNAMIC and the clip export" % (key[0], seen[key], key[1]))
     for d in DYNAMIC:
         key = (d["file"], d["literal"])
         if key not in seen:
-            problems.append("%s: пропало место сборки имени клипа %r (переписано?): обновите DYNAMIC" % key)
+            problems.append("%s: dynamic clip site %r disappeared (rewritten?). Update DYNAMIC" % key)
             continue
         got = sorted(c for c in users if resolve(c, clips) and _site_matches(d, c))
         if got != sorted(d["expect"]):
-            problems.append("%s:%d (%s): код выбирает %s, ожидалось %s" % (d["file"], seen[key], d["what"], got, sorted(d["expect"])))
+            problems.append("%s:%d (%s): code selects %s, expected %s" % (d["file"], seen[key], d["what"], got, sorted(d["expect"])))
         for c in d["expect"]:
             hit = resolve(c, clips)
             if hit is None:
-                problems.append("%s:%d (%s): клипа %s нет в библиотеке" % (d["file"], seen[key], d["what"], c))
+                problems.append("%s:%d (%s): clip %s missing from library" % (d["file"], seen[key], d["what"], c))
             else:
                 slot(hit)["refs"].add("%s:%d" % (d["file"], seen[key]))
-    # 3. всё, что выбирает код во время работы, существует; кто использует
+    # 3. Check every runtime selection and identify its consumers.
     for clip, who in sorted(users.items()):
         hit = resolve(clip, clips)
         if hit is None:
-            problems.append("код выбирает несуществующий клип %s (%s)" % (clip, sorted(who)))
+            problems.append("code selects missing clip %s (%s)" % (clip, sorted(who)))
             continue
         slot(hit)["users"] |= who
-    # 4. строки таблицы
+    # 4. Build table rows.
     rows = []
     for lib in ("rb", "cb"):
         for name in sorted(clips[lib]):
@@ -222,7 +222,7 @@ def build(vec):
             extra = sorted(bones - hum)
             unity = "%s_%s" % (lib, name)
             if not UNITY_NAME_OK.match(unity):
-                problems.append("имя клипа %s не годится для Unity: %s" % (name, unity))
+                problems.append("invalid Unity name for clip %s: %s" % (name, unity))
             meta = c["meta"]
             rows.append({
                 "library": lib, "godot_name": name, "unity_name": unity, "length_s": "%.4f" % c["length"],
@@ -238,7 +238,7 @@ def build(vec):
 
 
 def _site_matches(d, clip):
-    """Какие выбранные клипы принадлежат месту сборки (по префиксу и файлу-потребителю)."""
+    """Match selected clips to construction sites by prefix and consumer file."""
     lit = d["literal"]
     if d["file"].endswith("body.gd"):
         return clip.startswith("cb/") and clip in set(d["expect"])
@@ -331,7 +331,7 @@ def main(argv):
             f.write(text_csv)
         with open(MD_OUT, "w", encoding="utf-8", newline="\n") as f:
             f.write(text_md)
-        print("clip_table: записано %d строк в docs/unity/clip-table.csv и .md" % len(rows))
+        print("clip_table: wrote %d rows to docs/unity/clip-table.csv и .md" % len(rows))
         return 0
     for path, text in ((CSV_OUT, text_csv), (MD_OUT, text_md)):
         old = None
@@ -339,12 +339,12 @@ def main(argv):
             with open(path, encoding="utf-8") as f:
                 old = f.read()
         if old != text:
-            problems.append("%s устарел: запустите python3 tools/unity-clips/clip_table.py build" % os.path.relpath(path, ROOT))
+            problems.append("%s is stale. Run python3 tools/unity-clips/clip_table.py build" % os.path.relpath(path, ROOT))
     if problems:
-        print("clip_table: расхождения:")
+        print("clip_table: mismatches:")
         print("\n".join("  - " + p for p in problems))
         return 1
-    print("clip_table: OK — %d клипов, потерянных ссылок нет" % len(rows))
+    print("clip_table: OK — %d clips, no broken references" % len(rows))
     return 0
 
 

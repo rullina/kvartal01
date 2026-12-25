@@ -6,9 +6,9 @@ using Kvartal.Contracts;
 namespace Kvartal.School.Fire
 {
     /// <summary>
-    /// Чистая симуляция пожара школы (логика school_fire.gd без узлов и физики).
-    /// Хост (Unity-обёртка) строит ячейки, поставляет проверки видимости и подписывается на
-    /// <see cref="CellStepped"/>, чтобы применять урон поверхностям. Мировые координаты как у School.
+    /// School fire simulation (school_fire.gd logic without nodes or physics).
+    /// The host (Unity wrapper) builds cells, provides visibility checks and subscribes to
+    /// <see cref="CellStepped"/> to damage surfaces. Uses School world coordinates.
     /// </summary>
     public sealed class FireSim : IBlastable
     {
@@ -20,18 +20,18 @@ namespace Kvartal.School.Fire
 
         public readonly FireGrid Grid = new FireGrid();
         public readonly SmokeModel Smoke;
-        /// <summary>Потолочная отделка по помещениям. Нагрев идёт по тепловой струе.</summary>
+        /// <summary>Ceiling finish by room, heated by the rising plume.</summary>
         public readonly Dictionary<string, List<FireCell>> Ceilings = new Dictionary<string, List<FireCell>>();
-        /// <summary>Сквозняк по помещениям: разбитое окно тянет воздух внутрь.</summary>
+        /// <summary>Draft per room. A broken window draws air inward.</summary>
         public readonly Dictionary<string, Vector3> Drafts = new Dictionary<string, Vector3>();
 
-        /// <summary>Что сделать перед шагом (синхронизировать мебель, тела).</summary>
+        /// <summary>Pre-step work such as synchronizing furniture and bodies.</summary>
         public Action BeforeStep;
-        /// <summary>Видна ли ячейка из точки взрыва (луч до ячейки, сама поверхность не мешает).</summary>
+        /// <summary>Whether a ray from the blast reaches the cell. The surface itself does not obstruct it.</summary>
         public Func<Vector3, FireCell, bool> BlastVisible;
-        /// <summary>Свободен ли путь тепла между ячейками разных помещений (луч). null — всегда свободен.</summary>
+        /// <summary>Whether heat can pass between cells in different rooms (ray test). Null means always clear.</summary>
         public Func<FireCell, FireCell, bool> CrossRoomClear;
-        /// <summary>Вызывается для каждой ячейки, что горела в начале шага: применить повреждения.</summary>
+        /// <summary>Called to apply damage for each cell burning at the start of the step.</summary>
         public Action<FireCell> CellStepped;
 
         private readonly List<Vector4> _blasts = new List<Vector4>();
@@ -51,13 +51,13 @@ namespace Kvartal.School.Fire
             return cell;
         }
 
-        /// <summary>Потолочная отделка помещения (ячейки уже добавлены через <see cref="AddCell"/>).</summary>
+        /// <summary>Room ceiling finish. Cells must already be registered via <see cref="AddCell"/>.</summary>
         public void SetCeiling(string room, List<FireCell> cells)
         {
             if (cells.Count > 0) Ceilings[room] = cells;
         }
 
-        /// <summary>Над провалившимся участком плиты нижний потолок отсутствует вместе с огнём.</summary>
+        /// <summary>A slab collapse removes the ceiling beneath that section and any fire on it.</summary>
         public void DropCeiling(Rect2 rect, double y, Action<FireCell> onRemoved = null)
         {
             var area = rect.Grow(0.2f);
@@ -76,15 +76,15 @@ namespace Kvartal.School.Fire
             }
         }
 
-        /// <summary>Разбитое окно: тянет воздух внутрь комнаты (out — наружная нормаль окна).</summary>
+        /// <summary>A broken window draws air into the room (out is the window's outward normal).</summary>
         public void BreakWindow(string room, Vector3 outward)
         {
             Drafts.TryGetValue(room, out Vector3 old);
             Drafts[room] = old - outward * (float)DraftPerWindow;
         }
 
-        /// <summary>Взрыв: радиус в метрах. Принимается, если рядом есть что греть (не более 16 за шаг).</summary>
-        /// <summary>Контракт Kvartal.Contracts.IBlastable: принимает взрыв в осях Godot.</summary>
+        /// <summary>Blast radius in meters. Accept only if something nearby can heat up, up to 16 blasts per step.</summary>
+        /// <summary>Kvartal.Contracts.IBlastable accepts a blast in Godot coordinates.</summary>
         public void ApplyBlast(Vec3 position, double power) => OnBlast(Geo.FromContract(position), Geo.Clamp(power * 1.4, 0.8, 2.2));
 
         public bool OnBlast(Vector3 pos, double radius)
@@ -97,10 +97,10 @@ namespace Kvartal.School.Fire
             return false;
         }
 
-        /// <summary>Попадание пули в баллон/склянку с горючим.</summary>
+        /// <summary>Bullet hit on a fuel cylinder or bottle.</summary>
         public void OnBottleHit(FireCell cell) => Grid.Heat(cell, BottleHeat);
 
-        /// <summary>Горячие газы идут вверх и на много метров выше слоя соседних ячеек.</summary>
+        /// <summary>Hot gases rise many meters beyond the neighboring cell layer.</summary>
         private void Lift()
         {
             foreach (var source in Grid.Burning)
@@ -121,12 +121,12 @@ namespace Kvartal.School.Fire
 
         private bool Clear(FireCell a, FireCell b)
         {
-            // Помещения School выпуклые. Мебель внутри не перекрывает конвекцию.
+            // School rooms are convex. Furniture inside does not block convection.
             if (a.Room.Length > 0 && a.Room == b.Room) return true;
             return CrossRoomClear == null || CrossRoomClear(a, b);
         }
 
-        /// <summary>Один шаг в 0,2 с. Порядок как в school_fire._step.</summary>
+        /// <summary>One 0.2 s step in school_fire._step order.</summary>
         public void Step()
         {
             BeforeStep?.Invoke();
@@ -156,7 +156,7 @@ namespace Kvartal.School.Fire
             Smoke.Update(Grid, Drafts);
         }
 
-        /// <summary>Для физического кадра: шаги по 0,2 с с ограничением накопления.</summary>
+        /// <summary>Runs 0.2 s steps per physics frame with a capped accumulator.</summary>
         public void Advance(double delta) => Grid.Advance(delta, Step);
     }
 }

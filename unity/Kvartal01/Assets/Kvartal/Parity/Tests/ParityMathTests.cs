@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Kvartal.Parity.Tests
 {
-    /// <summary>EditMode. Не запускалось: Unity в облаке нет. Ожидания выведены вручную из Godot-соглашений (forward = -Z).</summary>
+    /// <summary>EditMode tests unrun because Unity was unavailable in the cloud. Expectations derived manually from Godot forward = -Z.</summary>
     public class ParityMathTests
     {
         const float Eps = 1e-4f;
@@ -19,7 +19,7 @@ namespace Kvartal.Parity.Tests
         [Test]
         public void PlayerYawZeroLooksAlongPlusZ()
         {
-            // Godot: взгляд -Z, после S = +Z
+            // Godot look direction -Z becomes +Z after S.
             Vector3 f = ParityMath.PlayerRotation(0f, 0f) * Vector3.forward;
             Assert.AreEqual(0f, f.x, Eps);
             Assert.AreEqual(0f, f.y, Eps);
@@ -29,7 +29,7 @@ namespace Kvartal.Parity.Tests
         [Test]
         public void PlayerYawHalfPiLooksAlongMinusX()
         {
-            // Godot: yaw=+π/2 поворачивает взгляд (0,0,-1) в (-1,0,0); S не меняет X
+            // Godot yaw=+π/2 rotates (0,0,-1) to (-1,0,0). S preserves X.
             Vector3 f = ParityMath.PlayerRotation(Mathf.PI / 2f, 0f) * Vector3.forward;
             Assert.AreEqual(-1f, f.x, Eps);
             Assert.AreEqual(0f, f.z, Eps);

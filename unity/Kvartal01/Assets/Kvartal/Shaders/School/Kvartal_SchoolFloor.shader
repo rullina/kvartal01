@@ -1,7 +1,7 @@
-// Полы школы (перенос scripts/school/floor.gdshader, U-22a).
-// kind: 0 — плитка коридора, 1 — линолеум, 2 — спортзал (доска + разметка относительно center в осях Godot XZ),
-// 3 — кафель, 4 — паркет. Литералы цветов разметки/затирки заданы в линейном пространстве фрагмента (как в Godot).
-// НЕ ПРОВЕРЕНО в Unity.
+// School floors from scripts/school/floor.gdshader (U-22a).
+// kind selects 0 corridor tile, 1 linoleum, 2 gym (boards and markings relative to center in Godot XZ),
+// 3 ceramic tile or 4 parquet. Marking and grout color literals use linear fragment space as in Godot.
+// Unverified in Unity.
 Shader "Kvartal/School/Floor"
 {
     Properties

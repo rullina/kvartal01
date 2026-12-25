@@ -1,4 +1,4 @@
-// world.json → WorldDoc. Чистый C# без UnityEngine.
+// world.json → WorldDoc in pure C# without UnityEngine.
 using System;
 using System.Collections.Generic;
 
@@ -9,7 +9,7 @@ namespace Kvartal.World
         public static WorldDoc Parse(string json)
         {
             var root = J.Obj(MiniJson.Parse(json));
-            if (root == null) throw new FormatException("world.json: корень не объект");
+            if (root == null) throw new FormatException("world.json: expected a root object");
             var d = new WorldDoc
             {
                 Version = J.Int(root, "version"),
@@ -20,7 +20,7 @@ namespace Kvartal.World
                 SkyK = J.Num(root, "skyK"),
                 Unsupported = J.Obj(J.Get(root, "unsupported")) ?? new Dictionary<string, object>()
             };
-            if (d.Version != 2) throw new FormatException("world.json: версия " + d.Version + ", нужна 2");
+            if (d.Version != 2) throw new FormatException("world.json: version " + d.Version + ", expected 2");
             d.PartsMesh = Map(root, "partsMesh", Part);
             d.PartsInst = Map(root, "partsInst", Part);
             d.Materials = Map(root, "materials", Material);

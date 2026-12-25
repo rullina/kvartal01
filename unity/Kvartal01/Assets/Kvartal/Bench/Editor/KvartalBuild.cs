@@ -1,6 +1,6 @@
-// Сборка Windows 64 из командной строки (First-Run.ps1, замер конвейеров):
-//   Unity -batchmode -nographics -quit -projectPath <проект> -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut <каталог> [-kvName Kvartal01] [-kvDev]
-// Сцены берутся из Build Settings. Итог пишется в <kvOut>/build.txt, код выхода 0 при успехе.
+// Windows 64-bit command-line build for pipeline benchmarks (First-Run.ps1).
+//   Unity -batchmode -nographics -quit -projectPath <project> -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut <directory> [-kvName Kvartal01] [-kvDev]
+// Use scenes from Build Settings. Write results to <kvOut>/build.txt and exit with code 0 on success.
 using System;
 using System.IO;
 using System.Linq;
@@ -35,7 +35,7 @@ namespace Kvartal.BenchTools
         static bool Build(string outDir, string name, bool development)
         {
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
-            if (scenes.Length == 0) throw new InvalidOperationException("В Build Settings нет включённых сцен.");
+            if (scenes.Length == 0) throw new InvalidOperationException("No scenes enabled in Build Settings.");
             Directory.CreateDirectory(outDir);
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
@@ -47,9 +47,9 @@ namespace Kvartal.BenchTools
             });
             BuildSummary s = report.summary;
             File.WriteAllText(Path.Combine(outDir, "build.txt"),
-                Application.unityVersion + " Win64 " + s.result + ", " + s.totalErrors + " ошибок, " + s.totalWarnings + " предупреждений, " +
-                (s.totalSize / 1048576) + " МБ, " + scenes.Length + " сцен(ы)\n");
-            Debug.Log("KVARTAL-BUILD: " + s.result + ", " + (s.totalSize / 1048576) + " МБ");
+                Application.unityVersion + " Win64 " + s.result + ", " + s.totalErrors + " errors, " + s.totalWarnings + " warnings, " +
+                (s.totalSize / 1048576) + " MB, " + scenes.Length + " scene(s)\n");
+            Debug.Log("KVARTAL-BUILD: " + s.result + ", " + (s.totalSize / 1048576) + " MB");
             return s.result == BuildResult.Succeeded;
         }
 

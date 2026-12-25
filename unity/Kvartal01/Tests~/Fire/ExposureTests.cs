@@ -24,7 +24,7 @@ namespace Kvartal.School.Fire.Tests
             t.Near(FireExposure<object>.PlayerDamage(1.0), 22.0 * 0.6, 1e-9, "exposure: player damage per check");
             t.Near(FireExposure<object>.ActorDamage(1.0), 30.0 * 0.6, 1e-9, "exposure: actor damage per check");
 
-            // Горящее тело: забывается, когда выгорело, и не загорается снова.
+            // Forget a burned-out body and never reignite it.
             var body = new object();
             var cell = exposure.AddBody(body, new Vector3(5, 1, 5), "203");
             t.Check(cell != null && exposure.Bodies.ContainsKey(body), "exposure: dead actor becomes a body");
@@ -40,7 +40,7 @@ namespace Kvartal.School.Fire.Tests
             exposure.FollowBodies(a => (true, true, new Vector3(9, 1, 9), "203"));
             t.Check(!exposure.Bodies.ContainsKey(alive), "exposure: revived actor leaves the grid");
 
-            // Дымная завеса: у пола ничего, у потолка плотная.
+            // Smoke screen is dense at the ceiling and absent at the floor.
             t.Near(FireExposure<object>.VeilAlpha(1.7, 7.8, 0.5), 0.0, 1e-12, "veil: clear below layer");
             t.Near(FireExposure<object>.VeilAlpha(7.7, 7.8, 2.0), 0.74, 1e-12, "veil: full inside layer");
         }

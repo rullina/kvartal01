@@ -8,11 +8,11 @@ using UnityEngine;
 namespace Kvartal.Core.Player.Adapter
 {
     /// <summary>
-    /// Шаги, посадка и перекладины игрока (scripts/player.gd + scripts/sound/footsteps.gd).
-    /// Ядро сообщает момент (PlayerLocomotion.FootstepDue/LandedHard/RungDue), покрытие определяется лучом вниз
-    /// от точки на 0,3 м выше ног на 1,2 м (как Footsteps.ground), клип и громкость берутся из FootstepsMix (U-72).
-    /// Звук играет Services.Sfx. Покрытие читается с метки BulletSurface коллайдера или родителей (до трёх уровней),
-    /// иначе по имени объекта (SurfaceTables.SurfaceOf). Не проверено в Unity: слух и реальные клипы.
+    /// Player footsteps, landings and ladder rungs (scripts/player.gd + scripts/sound/footsteps.gd).
+    /// The core signals timing (PlayerLocomotion.FootstepDue/LandedHard/RungDue). Detect the surface with a
+    /// 1.2 m downward ray from 0.3 m above the feet (Footsteps.ground). FootstepsMix (U-72) sets clip and volume.
+    /// Services.Sfx plays the sound. Read BulletSurface from the collider or parents (up to three levels),
+    /// then fall back to object name (SurfaceTables.SurfaceOf). Listening and real clips remain unverified in Unity.
     /// </summary>
     public sealed class PlayerFootsteps : MonoBehaviour
     {
@@ -50,7 +50,7 @@ namespace Kvartal.Core.Player.Adapter
             player.Rung -= OnRung;
         }
 
-        /// <summary>Для тестов: повторяемый выбор записей.</summary>
+        /// <summary>Repeatable clip selection for tests.</summary>
         public void Seed(ulong seed) => random = new GodotRandom(seed);
 
         private void OnFootstep(bool running)
@@ -65,7 +65,7 @@ namespace Kvartal.Core.Player.Adapter
 
         private void OnRung() => Services.Sfx.Play("rung" + (random.Randi() % 2), RungVolumeDb);
 
-        /// <summary>Покрытие под ногами: grass, metal, water, wood, glass, gravel или tile (всё, что озвучено записями boot).</summary>
+        /// <summary>Ground materials with boot recordings include grass, metal, water, wood, glass, gravel and tile.</summary>
         public string GroundKind()
         {
             Vector3 from = player.transform.position + Vector3.up * RayStart;
@@ -75,7 +75,7 @@ namespace Kvartal.Core.Player.Adapter
             return FootstepsMix.KindOf(SurfaceTables.SurfaceOf(new TransformSurfaceNode(hit.collider.transform)));
         }
 
-        /// <summary>Узел для SurfaceTables.SurfaceOf поверх Transform. Групп в Unity нет: покрытие даёт BulletSurface.</summary>
+        /// <summary>Transform wrapper for SurfaceTables.SurfaceOf. Unity lacks groups, so BulletSurface supplies the material.</summary>
         private sealed class TransformSurfaceNode : ISurfaceNode
         {
             private readonly Transform node;

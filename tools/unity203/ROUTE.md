@@ -31,23 +31,23 @@ For an optional compilation check with Unity 6000.3.30f1 managed assemblies, set
 bash tools/unity203/route-check/compile.sh "$UNITY_MANAGED"
 ```
 
-### Результаты 17 декабря 2026 года
+### Results on 17 December 2026
 
-Обе поездки проверены с каждым пешим путём. В таблице приведены горизонтальные расстояния от передачи управления до остановки в 203. В Godot тест проходит до Z = 6,40 за порогом и до Z = 5,60 при заходе в 103. В C# тест идёт глубже, до Z = 7,24 и Z = 6,24 соответственно. Знак Z в отчётах совпадает с Godot.
+Both rides ran with each walking route. The table shows horizontal distance from control handoff to the stop in 203. The Godot test reaches Z = 6.40 beyond the threshold and Z = 5.60 when entering 103. C# goes deeper, to Z = 7.24 and Z = 6.24 respectively. Reports use Godot’s Z sign.
 
-| Поездка | К лестнице | Godot 4.6.2 | C# с PhysX 5 | Шаги PhysX | Перестановки капсулы по пути |
+| Ride | Route to stairs | Godot 4.6.2 | C# with PhysX 5 | PhysX steps | Capsule repositionings en route |
 |---|---|---:|---:|---:|---:|
-| Полная | Напрямую | 47,418 м | 48,311 м | 1 269 | 0 |
-| Полная | С заходом в 103 | 68,472 м | 70,641 м | 1 807 | 0 |
-| Пропуск | Напрямую | 47,418 м | 48,311 м | 1 269 | 0 |
-| Пропуск | С заходом в 103 | 68,472 м | 70,641 м | 1 807 | 0 |
+| Full | Direct | 47.418 m | 48.311 m | 1,269 | 0 |
+| Full | Via 103 | 68.472 m | 70.641 m | 1,807 | 0 |
+| Skipped | Direct | 47.418 m | 48.311 m | 1,269 | 0 |
+| Skipped | Via 103 | 68.472 m | 70.641 m | 1,807 | 0 |
 
-- В Godot тест открывал меню, подавал события клавиатуры, поворачивал игрока, проверял активную камеру и фактическое имя помещения. После входа в 203 проверены пауза, B, возврат в меню и загрузка лестницы. Максимальный шаг по горизонтали 0,0582 м и по высоте 0,0305 м.
-- В Linux проверены общие для Unity и тестового приложения классы C# `RouteRun`, `RoutePlan`, `RouteSave`, `RouteWalk` с нативным контроллером капсулы PhysX 5. Участвуют 164 коллайдера маршрута, два корпуса машины и 350 препятствий из 356 боксов №6. Исключены пять плакатов и открытая дверь. Стулья в тесте неподвижны. Максимальный шаг 0,0580 м по горизонтали и 0,0290 м по высоте. До явного повтора нет повторной установки координат.
-- Проверены 273 условия в тесте движения и сохранения. В том числе ранний ввод на тиках 0 и 53, второй пропуск на 54-м, автоматическая высадка на 99-м, заморозка поездки, стоянки и ходьбы, повтор и чтение обеих точек новым сеансом, путь из 203 обратно во двор, упор в стену, повреждение файла и ошибка записи. Расхождение с эталоном при сохранении на лестнице меньше 1 см на обоих путях.
-- Проверены геометрия №6 и две проекции с максимальной ошибкой 0,106 пикселя по данным камер. Входные файлы прошли проверку 32 хешей. Модель «Нивы» содержит 33 узла, 46 поверхностей и 74 933 треугольника. Roslyn с модулями Unity 6000.3.30f1 скомпилировал три сборки C# с профилем .NET Standard 2.1.
-- Повторная проверка в чистой копии с пробелом в пути прошла для входных файлов, Roslyn и PhysX. Логи двух запусков PhysX совпали побайтно. Быстрые тесты Godot (12) и регрессия (45) завершились с кодом 0. При импорте не было SCRIPT ERROR или Parse Error. На первом импорте были сообщения о TGA из FBX и дублировании анимации. При завершении части тестов остались сообщения об ObjectDB, занятых ресурсах и PagedAllocator.
-- Кабинет импортируется через `SliceImport.Create` вместе с расстановкой, створкой, материалами, камерой и перемещаемыми стульями. В сцене маршрута единственный контроллер принадлежит `RouteScene`. Компонент `Room203` с возвратом при падении удалён только из этой сцены. Двор, коридоры, 103 и лестница воспроизведены для прохода. Остальной район, массовка, инвентарь, управление машиной и сюжет после 203 не входят в этот срез.
+- The Godot test opened the menu, sent keyboard events, turned the player and checked the active camera and actual room name. After entering 203 it checked pause, B, return to menu and loading the stairs checkpoint. Maximum steps were 0.0582 m horizontally and 0.0305 m vertically.
+- Linux tests exercised the C# classes shared by Unity and the test app (`RouteRun`, `RoutePlan`, `RouteSave`, `RouteWalk`) with the native PhysX 5 capsule controller. They used 164 route colliders, two car bodies and 350 obstacles from the 356 boxes in #6, excluding five posters and the open door. Chairs stayed fixed. Maximum steps were 0.0580 m horizontally and 0.0290 m vertically. No coordinate resets occurred before explicit retry.
+- Movement and save tests checked 273 conditions, including early input at ticks 0 and 53, a second skip at 54, automatic exit at 99, freezing during the ride, parking and walking, retry, loading both checkpoints in a fresh session, returning from 203 to the courtyard, wall contact, file corruption and write failure. Stairs saves differed from the reference by less than 1 cm on both routes.
+- Geometry from #6 and two camera projections passed with a maximum projection error of 0.106 pixels. All 32 input hashes passed. The Niva model contains 33 nodes, 46 surfaces and 74,933 triangles. Roslyn compiled three C# assemblies with Unity 6000.3.30f1 modules targeting .NET Standard 2.1.
+- Input, Roslyn and PhysX checks passed again in a clean copy with a space in its path. Two PhysX runs produced byte-identical logs. Godot smoke (12) and regression (45) tests exited with code 0. Import produced no SCRIPT ERROR or Parse Error. The first import reported TGA files from FBX and a duplicate animation. Some tests logged ObjectDB, resources still in use and PagedAllocator on exit.
+- `SliceImport.Create` imports the classroom with its layout, door leaf, materials, camera and movable chairs. Only `RouteScene` controls the route scene. Only this scene omits `Room203`, which resets the player after a fall. The slice reproduces the courtyard, corridors, 103 and stairs for traversal. It excludes the rest of the district, crowds, inventory, driving controls and the story after 203.
 
 ## Windows verification
 

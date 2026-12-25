@@ -38,7 +38,7 @@
   },
   "zone": "stadium",
   "role": "modular_stadium_bleacher_24_seats",
-  "scenario_ref": "SCENARIO.md (Люди с первых парт сидят на трибуне в том же порядке)",
+  "scenario_ref": "SCENARIO.md (The people from the front desks sit in the stands in the same order.)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "section_width_m": 4.2,

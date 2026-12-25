@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Kvartal.Story.Yarik.UnityAdapters
 {
-    /// <summary>Ось крышки люка (<see cref="ILidPivot"/>) поверх <see cref="Transform.localEulerAngles"/>.</summary>
+    /// <summary>Hatch lid pivot (<see cref="ILidPivot"/>) backed by <see cref="Transform.localEulerAngles"/>.</summary>
     public sealed class UnityLidPivot : ILidPivot
     {
         readonly Transform _pivot;
@@ -27,7 +27,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
     }
 
     /// <summary>
-    /// Адаптер люка с крыши (<see cref="IHatch"/>) поверх Unity-трансформов и <see cref="UnityLidShieldBehaviour"/>.
+    /// Roof hatch adapter (<see cref="IHatch"/>) using Unity transforms and <see cref="UnityLidShieldBehaviour"/>.
     /// </summary>
     public sealed class UnityHatchAdapter : IHatch
     {

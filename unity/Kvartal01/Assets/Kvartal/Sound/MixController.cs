@@ -2,18 +2,18 @@ using System;
 
 namespace Kvartal.Sound
 {
-    /// <summary>Выход микшера для шины Mix: громкость и ФНЧ (Buses.apply_mix).</summary>
+    /// <summary>Mix bus output volume and low-pass filter (Buses.apply_mix).</summary>
     public struct MixOutput
     {
         public double VolumeDb;
         public bool LowpassEnabled;
-        /// <summary>Частота среза ФНЧ. Пока фильтр выключен: 20000 (в Godot остаётся старое значение, оно не слышно).</summary>
+        /// <summary>Low-pass cutoff. Use 20000 when disabled (Godot keeps the previous value, which is inaudible).</summary>
         public double CutoffHz;
     }
 
     /// <summary>
-    /// Приглушение мира голосом (duck) и контузия со звоном в ушах (muffle, ring), как в sound.gd и buses.gd.
-    /// Чистая логика: адаптер раз в кадр зовёт Update и пишет результат в exposed-параметры AudioMixer.
+    /// Voice ducking (duck) and concussion with ringing ears (muffle, ring) from sound.gd and buses.gd.
+    /// The adapter calls Update once per frame and writes results to exposed AudioMixer parameters.
     /// </summary>
     public sealed class MixController
     {
@@ -30,22 +30,22 @@ namespace Kvartal.Sound
         double ringStrength;
         double ringLeft;
 
-        /// <summary>0..1 приглушение мира под голос.</summary>
+        /// <summary>World audio ducking during speech, 0..1.</summary>
         public double Duck { get; private set; }
 
-        /// <summary>0..1 контузия (только мир).</summary>
+        /// <summary>Concussion intensity, 0..1 (world only).</summary>
         public double Muffle { get; private set; }
 
-        /// <summary>Идёт звон: адаптер держит петлю "tinnitus" на шине UI.</summary>
+        /// <summary>While ringing, the adapter loops "tinnitus" on the UI bus.</summary>
         public bool RingActive { get { return ringLeft > 0.0; } }
 
-        /// <summary>Громкость петли звона, дБ. Имеет смысл, пока RingActive.</summary>
+        /// <summary>Ringing loop volume in dB. Valid only while RingActive.</summary>
         public double RingVolumeDb
         {
             get { return LinearToDb(Math.Max(0.0001, Muffle)) - 16.0 - 8.0 * Duck; }
         }
 
-        /// <summary>Контузия силой k. Меньше 0.05 игнорируется. Возвращает true, если звон надо (пере)запустить.</summary>
+        /// <summary>Apply concussion of strength k. Ignore values below 0.05. Return true to start or restart ringing.</summary>
         public bool Concussion(double k)
         {
             if (k < MinConcussion) return false;
@@ -55,15 +55,15 @@ namespace Kvartal.Sound
             return true;
         }
 
-        /// <summary>Сбросить состояние (новая попытка).</summary>
+        /// <summary>Reset state for a new attempt.</summary>
         public void Reset()
         {
             Duck = 0.0; Muffle = 0.0; ringStrength = 0.0; ringLeft = 0.0;
         }
 
-        /// <param name="dt">секунды кадра игры (с учётом time_scale)</param>
-        /// <param name="timeScale">масштаб времени игры; звук идёт в реальном времени</param>
-        /// <param name="talking">сейчас звучит голос Ярика</param>
+        /// <param name="dt">Game frame duration in seconds, scaled by time_scale.</param>
+        /// <param name="timeScale">Game time scale. Audio runs in real time.</param>
+        /// <param name="talking">Yarik's voice is playing.</param>
         public MixOutput Update(double dt, double timeScale, bool talking)
         {
             double seconds = dt / Math.Max(timeScale, 0.001);
@@ -72,7 +72,7 @@ namespace Kvartal.Sound
             return Apply(Duck, Muffle);
         }
 
-        /// <summary>Buses.apply_mix: громкость Mix = −16·duck − 12·muffle; ФНЧ включён при muffle > 0.01.</summary>
+        /// <summary>Buses.apply_mix sets Mix volume to −16·duck − 12·muffle and enables the low-pass filter when muffle > 0.01.</summary>
         public static MixOutput Apply(double duck, double muffle)
         {
             bool on = muffle > LowpassThreshold;
