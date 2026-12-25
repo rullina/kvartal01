@@ -1,77 +1,77 @@
-# URP или HDRP для Unity 6000.3 · исследование от 17.12.2026
+# URP or HDRP for Unity 6000.3 · 17 December 2026 study
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Закрывает шаг 2 этапа 1 из [ROADMAP.md](../ROADMAP.md). Это предложение, решает владелец. Метки: **[док]** сверено с документацией Unity, **[форум]** сообщение на форуме Unity (слабый источник), **[моё]** вывод или знание без ссылки, проверять. Unity, Windows и RTX 3060 здесь не запускались: ни одной цифры FPS на нашем железе нет.
+[rullina/kvartal01](https://github.com/rullina/kvartal01), [ROADMAP.md](../ROADMAP.md) stage 1 step 2. **Proposal only. The owner decides.** [Docs] means checked against Unity documentation, [Forum] a Unity forum post (weak evidence), [Assessment] an inference or uncited claim requiring verification. No Unity, Windows or RTX 3060 runs here. No FPS figures from our hardware.
 
-## Главное
+## Findings
 
-1. **Текущий срез 203 сидит на Built-in, а не на URP/HDRP** [моё, по `tools/unity203` в ветке `origin/unity/room203`]: `Room.shader` и `Glass.shader` написаны как CGPROGRAM и `surface surf Standard`, в `Packages/manifest.json` нет ни одного пакета SRP. Built-in в 6.5 помечен устаревшим и уйдёт в Unity 7, поэтому мигрировать придётся в любом случае, а замеры 203 на Built-in не отвечают на вопрос «URP или HDRP».
-2. **HDRP в режиме поддержки** [док]: Unity пишет, что новых функций для HDRP не планируется, только стабильность и критические ошибки. В Unity 7 HDRP объявят устаревшим, держать будут до конца первого LTS Unity 7 (оценка конец 2027), потом удалят. Поддержка до конца 2029 (2030 с Enterprise). Развитие идёт только в URP.
-3. **Рекомендация: URP, Forward+, Unity 6.7 LTS** (вышла 9.12.2026), если эксперимент ниже не покажет, что HDRP выигрывает по картинке явно и держит бюджет. Это расходится с предложением «HDRP» в ROADMAP, там оно было сделано до сверки со стратегией Unity на 2026. Версию редактора стоит поднять с 6000.3.30f1 на 6.7 LTS: в 6.3 у URP нет SSR, GTAO и динамической GI (см. таблицу), они появились в 6.7. Проект ещё мал, переход сейчас дешёвый.
-4. HDRP остаётся честным кандидатом именно по картинке «из коробки»: объёмный туман, SSR, SSGI, контактные тени, SSS для кожи, ткань и волосы, вода. Но это путь с известным концом, а перенос HDRP→URP Unity обещает упростить лишь к концу 2027.
+1. **Room 203 currently uses Built-in.** [Assessment based on `tools/unity203` in `origin/unity/room203`.] `Room.shader` and `Glass.shader` use CGPROGRAM and `surface surf Standard`. `Packages/manifest.json` includes no SRP package. Built-in is deprecated in 6.5 and slated for removal in Unity 7. Migration is necessary. Built-in room 203 measurements cannot settle URP vs HDRP.
+2. **HDRP is in maintenance.** [Docs] Unity plans stability and critical fixes only. It plans to deprecate HDRP in Unity 7, retain it through the first Unity 7 LTS (estimated late 2027), then remove it. Support through late 2029 (2030 with Enterprise). New development focuses on URP.
+3. **Recommend URP, Forward+, Unity 6.7 LTS** (released 9 December 2026) unless the experiment below shows a clear visual win for HDRP within budget. The earlier ROADMAP recommendation for HDRP predates review of Unity's 2026 strategy. Consider upgrading Editor from 6000.3.30f1 to 6.7 LTS. URP 6.3 lacks SSR, GTAO and dynamic GI, added in 6.7. The project is still small enough for a low-cost upgrade.
+4. HDRP remains competitive for built-in visuals including volumetric fog, SSR, SSGI, contact shadows, skin SSS, cloth, hair and water. Its retirement is planned. Unity promises easier HDRP→URP migration only by late 2027.
 
-## Сравнение
+## Comparison
 
-| Критерий | URP | HDRP |
+| Criterion | URP | HDRP |
 |---|---|---|
-| Статус | Главная инвестиция Unity, единственный конвейер Unity 7 [док: [стратегия](https://unity.com/topics/render-pipelines-strategy-for-2026), [путь к единому конвейеру](https://discussions.unity.com/t/the-path-to-a-single-render-pipeline-in-unity-7/1737908)] | Поддержка без новых функций, удаление после первого LTS Unity 7 |
-| Освещение | 6.3: базовый PBR, запечённый свет и пробы. Динамической GI нет (Enlighten прекращён после Unity 6). 6.7: Surface Cache GI без запекания, SSR, GTAO, DLSS 4.5 [док: [Unity 6.7 LTS](https://unity.com/blog/unity-6.7-lts-is-now-available), [80.lv](https://80.lv/articles/unity-6-7-lts-is-out-now-with-real-time-bounce-lighting-without-baking), [путь](https://discussions.unity.com/t/the-path-to-a-single-render-pipeline-in-unity-7/1737908)]. Зрелость 6.7-функций не проверена | Физические единицы света, SSGI, APV, IES, прямоугольные и трубчатые лампы [док: [HDRP 17.3](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.3/manual/HDRP-Features.html)] |
-| Тени | Каскады, мягкие края. Нет контактных теней и смешивания каскадов | PCF/PCSS, контактные и микротени, смешивание каскадов, кэш теней, тени от прямоугольных ламп [док: [сравнение 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/feature-comparison)] |
-| Отражения | Пробы. SSR нет (6.3), есть в 6.7. Планарных нет | SSR, планарные пробы, SSR-преломление [док: сравнение 6.3] |
-| Объёмный туман | Только экспоненциальный и линейный. Объёмный (volumetric) обещан в 7.x (2027) [док: путь]. До этого: Fullscreen Pass своими руками или пакет с Asset Store [моё] | Объёмный туман, локальные объёмы, объёмные облака [док: сравнение 6.3] |
-| Кожа, ткань, волосы, глаза | Только базовый PBR и clear coat | SSS, анизотропия, ткань, волосы, глаза [док: сравнение 6.3] |
-| Декали | Только на непрозрачных | На непрозрачных и прозрачных [док: сравнение 6.3] |
-| Огни в кадре | Forward+: 256 на камеру, без лимита на объект. Forward: 1 направленный + до 8 на объект | Без лимита на объект, 63 на тайл/кластер [док: сравнение 6.3] |
-| Апскейл | STP, FSR 1; DLSS в 6.7 | DLSS, STP, FSR 1 и 2 |
-| Стоимость на RTX 3060 | Измерений нет. Форум: пустая сцена 2080 Ti, около 0,5 мс против 2 мс у HDRP [форум: [тема](https://discussions.unity.com/t/fps-comparison-for-built-in-urp-hdrp/944587)]. HDRP имеет более высокую базовую цену, на реальной сцене разница нужна из замера | Отчёт о росте нагрузки render thread в HDRP при переходе 6.2→6.3 (3,3→6,0 мс), без ответа Unity [форум: [тема](https://discussions.unity.com/t/hdrp-performance-regression-after-upgrading-from-unity-6-2-to-6-3/1691742)] |
-| GPU Resident Drawer | Есть, требует Forward+, SRP Batcher, compute shaders, Mesh Renderer [док: [GRD 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/graphics-performance-profiling/in-urp/reduce-draw-calls-urp/reduce-rendering-work-on-cpu/gpu-resident-drawer)] | В найденной документации 6.3 описан только для URP, для HDRP не подтверждено |
-| Shader Graph | Да, шаблоны, свой свет через Unlit, Terrain | Да, Lit/StackLit/Fabric и др. [док: [Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/whats-new/unity63.md)] |
-| Платформы | Все | Windows/консоли. Нам хватает |
-| Исходники | C#, GitHub, расширяемый | C#, GitHub, сложнее расширять [док: [выбор конвейера](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/pipeline)] |
+| Status | Unity's main investment and sole target pipeline for Unity 7 [Docs · [strategy](https://unity.com/topics/render-pipelines-strategy-for-2026), [single pipeline path](https://discussions.unity.com/t/the-path-to-a-single-render-pipeline-in-unity-7/1737908)] | Maintenance without new features. Removal after first Unity 7 LTS |
+| Lighting | 6.3 has basic PBR, baked lighting and probes. No dynamic GI (Enlighten discontinued after Unity 6). 6.7 adds bake-free Surface Cache GI, SSR, GTAO and DLSS 4.5 [Docs · [Unity 6.7 LTS](https://unity.com/blog/unity-6.7-lts-is-now-available), [80.lv](https://80.lv/articles/unity-6-7-lts-is-out-now-with-real-time-bounce-lighting-without-baking), [path](https://discussions.unity.com/t/the-path-to-a-single-render-pipeline-in-unity-7/1737908)]. 6.7 feature maturity unverified | Physical light units, SSGI, APV, IES, rectangle and tube lights [Docs · [HDRP 17.3](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.3/manual/HDRP-Features.html)] |
+| Shadows | Cascades, soft edges. No contact shadows or cascade blending | PCF/PCSS, contact and micro shadows, cascade blending, shadow cache, rectangle light shadows [Docs · [6.3 comparison](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/feature-comparison)] |
+| Reflections | Probes. SSR absent in 6.3, available in 6.7. No planar reflections | SSR, planar probes, SSR refraction [Docs · 6.3 comparison] |
+| Volumetric fog | Exponential and linear only. Volumetrics promised in 7.x (2027) [Docs · path]. Until then use custom Fullscreen Pass or Asset Store package [Assessment] | Volumetric fog, local volumes and volumetric clouds [Docs · 6.3 comparison] |
+| Skin, cloth, hair, eyes | Basic PBR and clear coat only | SSS, anisotropy, fabric, hair, eyes [Docs · 6.3 comparison] |
+| Decals | Opaque only | Opaque and transparent [Docs · 6.3 comparison] |
+| Lights in frame | Forward+ allows 256 per camera, no per-object limit. Forward allows 1 directional + up to 8 per object | No per-object limit, 63 per tile/cluster [Docs · 6.3 comparison] |
+| Upscaling | STP, FSR 1, DLSS in 6.7 | DLSS, STP, FSR 1 and 2 |
+| RTX 3060 cost | No measurements. Empty scene on 2080 Ti around 0.5 ms vs 2 ms HDRP [Forum · [thread](https://discussions.unity.com/t/fps-comparison-for-built-in-urp-hdrp/944587)]. HDRP baseline appears higher. Measure the difference in a real scene | Reported HDRP render thread increase on 6.2→6.3 (3.3→6.0 ms), no Unity reply [Forum · [thread](https://discussions.unity.com/t/hdrp-performance-regression-after-upgrading-from-unity-6-2-to-6-3/1691742)] |
+| GPU Resident Drawer | Requires Forward+, SRP Batcher, compute shaders and Mesh Renderer [Docs · [GRD 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/graphics-performance-profiling/in-urp/reduce-draw-calls-urp/reduce-rendering-work-on-cpu/gpu-resident-drawer)] | Located 6.3 documentation covers URP only. HDRP unconfirmed |
+| Shader Graph | Yes, templates, custom lighting via Unlit, Terrain | Yes, including Lit/StackLit/Fabric [Docs · [Unity 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/whats-new/unity63.md)] |
+| Platforms | All | Windows/consoles, sufficient here |
+| Source | C#, GitHub, extensible | C#, GitHub, harder to extend [Docs · [pipeline choice](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/pipeline)] |
 
-## Cloth и PhysX
+## Cloth and PhysX
 
-Компонент Cloth работает только вместе с Skinned Mesh Renderer, одностороннее взаимодействие, коллайдеры только сфера и капсула, самоколлизия по вершинам [док: [Cloth](https://docs.unity.com/en-us/engine/6000.6/manual/physics-section/physics-overview/class-cloth.md)]. В описании нет привязки к конвейеру, поэтому он одинаков в URP и HDRP [моё, подтвердить пилотом]. Разница в ткани только во внешнем виде: HDRP имеет шейдер Fabric, в URP делается через Shader Graph. PhysX-инструменты (WheelCollider, ragdoll, физматериалы) к рендеру не привязаны. Сторонние пакеты ткани (Obi и др.) перед покупкой проверить на поддержку выбранного конвейера [моё].
+Cloth requires Skinned Mesh Renderer, supports one-way interaction, sphere and capsule colliders only, and vertex-based self-collision [Docs · [Cloth](https://docs.unity.com/en-us/engine/6000.6/manual/physics-section/physics-overview/class-cloth.md)]. Documentation lists no pipeline dependency. Expect equivalent behavior in URP and HDRP [Assessment, confirm in pilot]. Fabric appearance differs. HDRP has a Fabric shader, URP uses Shader Graph. PhysX tools (WheelCollider, ragdoll, physics materials) are independent of rendering. Verify pipeline support for third-party cloth packages such as Obi before purchase [Assessment].
 
-## Перенос из Godot
+## Port from Godot
 
-- **Материалы StandardMaterial3D** [моё]: albedo, roughness, metallic, normal, emission ложятся и в URP Lit, и в HDRP Lit. Различие в упаковке: Unity использует гладкость (1 − roughness), в HDRP отдельная Mask Map (R металл, G AO, B маска деталей, A гладкость), в URP гладкость в альфе металл-карты или альфе альбедо. Нужен один скрипт-упаковщик. Наши текстуры `assets/env/tex/*_albedo_rough.png` хранят roughness в альфе, её придётся инвертировать. Отдельно: `Room.shader` в 203 переключает режимы материала (штукатурка, плитка, штора) по `_Mode`, его придётся переписать в Shader Graph целиком.
-- **`assets/env/*.gdshader`** (445 строк в 9 файлах, всё переписывается руками, автоконвертера нет):
-  - `ground`, `stadium`, `city_body.gdshaderinc`: мировая проекция PBR-текстур, лужи, круги от капель (`k_ripples` в `common.gdshaderinc`), мокрый блеск, `INSTANCE_CUSTOM` для окон. Shader Graph + MaterialPropertyBlock или GPU-инстансинг. Работает в обоих конвейерах.
-  - `foliage`, `leafcard`: ветер в вершинах, backlight, alpha cut. Shader Graph, у HDRP есть «транслюцентность», в URP приблизительно.
-  - `glass`: металличность 0,7, свечение окон ночью. Тривиально.
-  - `beam`: аддитивные «запечённые» лучи света по глубине, `fog_disabled`. Нужна Depth Texture, работает в обоих. Это наш обходной путь вместо объёмного тумана, в URP до 2027 он остаётся основным.
-  - `sky`: процедурное небо + два HDRI по времени суток. В URP это свой Skybox-материал; в HDRP стандартные HDRI/физическое небо проще, но свой цикл суток всё равно писать [моё, не проверено].
-- **Свет**: в Godot у нас точечные лампы с энергией (в 203 их две плюс окна). В HDRP придётся пересчитать в люмены и настроить экспозицию, в URP интенсивность ближе к Godot. Это одно из главных скрытых трудозатрат HDRP [моё].
-- **Дождь и ночь**: частицы дождя через VFX Graph или Particle System в обоих [моё]. В HDRP ночь и туман проще (экспозиция, объёмный туман), в URP ночь держится на запечённом свете, эмиссии окон, лучах `beam` и Bloom.
-- **GPU Resident Drawer** нужен для кварталов с тысячами одинаковых коробок (`city`, деревья MultiMesh). Для 203 мало что даст.
+- **StandardMaterial3D materials** [Assessment]. Albedo, roughness, metallic, normal and emission map to both URP Lit and HDRP Lit. Unity uses smoothness (1 − roughness). HDRP uses a Mask Map (R metallic, G AO, B detail mask, A smoothness). URP stores smoothness in metallic or albedo alpha. Use one packing script. Invert roughness in the alpha of `assets/env/tex/*_albedo_rough.png`. Room 203 `Room.shader` selects plaster, tile and curtain via `_Mode` and needs a full Shader Graph rewrite.
+- **`assets/env/*.gdshader`** spans 445 lines in 9 files. Rewrite manually. No automatic converter.
+  - `ground`, `stadium`, `city_body.gdshaderinc` use world-projected PBR textures, puddles, rain ripples (`k_ripples` in `common.gdshaderinc`), wet sheen and `INSTANCE_CUSTOM` for windows. Shader Graph with MaterialPropertyBlock or GPU instancing works in both pipelines.
+  - `foliage`, `leafcard` use vertex wind, backlight and alpha cut. Shader Graph supports HDRP translucency and an approximation in URP.
+  - `glass` uses metallic 0.7 and nighttime window glow. Straightforward port.
+  - `beam` uses additive depth-based baked light beams and `fog_disabled`. Requires Depth Texture. Works in both. Main URP workaround for volumetric fog until 2027.
+  - `sky` combines procedural sky with two time-dependent HDRIs. URP needs a custom Skybox material. HDRP simplifies HDRI/physical sky but still needs custom day/night logic [Assessment, unverified].
+- **Lighting.** Godot uses point lights with energy (two in room 203 plus windows). HDRP requires conversion to lumens and exposure tuning, a major hidden cost. URP intensity is closer to Godot [Assessment].
+- **Rain and night.** Both support rain via VFX Graph or Particle System [Assessment]. HDRP simplifies night and fog with exposure and volumetrics. URP relies on baked light, window emission, `beam` and Bloom.
+- **GPU Resident Drawer** matters for districts with thousands of repeating boxes (`city`, MultiMesh trees). Little benefit expected in room 203.
 
-## Зависимости и риск последующей миграции
+## Dependencies and migration risks
 
-- Пакеты: URP: `com.unity.render-pipelines.universal` + Shader Graph + core; HDRP: `…high-definition` + core + config. Оба в одном проекте использовать нельзя [док: выбор конвейера].
-- Материалы, свет и Volume-профили между URP и HDRP несовместимы, шейдеры Shader Graph переносятся частично, кастомные HLSL нет. Чем больше своих шейдеров и настроек освещения, тем дороже смена. Поэтому решать сейчас, пока шейдеров ещё нет.
-- Риск URP: нужные картинке функции (SSR, GTAO, GI) появились только в 6.7 и могут оказаться сырыми; объёмный туман ещё не вышел.
-- Риск HDRP: конец жизни в Unity 7 и выход игры из «горячего» пути обновлений; проверенный переход HDRP→URP обещан к концу 2027 [док: путь].
-- Наш горизонт: игра личная и ей достаточно версии, которая работает. Удалять HDRP начнут не раньше конца 2027 + поддержка до 2029. Если проект ближайшие 1–2 года живёт на одной версии редактора, риск HDRP умеренный.
+- URP needs `com.unity.render-pipelines.universal` + Shader Graph + core. HDRP needs `…high-definition` + core + config. The two cannot run together in one project [Docs · pipeline choice].
+- Materials, lighting and Volume profiles are incompatible across URP and HDRP. Shader Graph transfers partially. Custom HLSL requires rewriting. Decide before adding custom shaders and lighting setups, which raise switching costs.
+- URP risk. SSR, GTAO and GI arrived only in 6.7 and may be immature. Volumetric fog remains unreleased.
+- HDRP risk. Retirement in Unity 7 takes the game off the main update path. Verified HDRP→URP migration promised by late 2027 [Docs · path].
+- A working version suffices for this personal game. HDRP removal starts no earlier than late 2027 with support through 2029. Risk is moderate if the project stays on one Editor version for 1–2 years.
 
-## Эксперимент на кабинете 203 (1–2 дня на вариант)
+## Room 203 experiment (1–2 days per variant)
 
-Основа: `tools/unity203` из `origin/unity/room203` (импорт `slice.json`/`mesh.bin`, Run203.ps1, камеры из `reference/`). Ветки `unity/room203-urp`, `unity/room203-hdrp`.
+Start from `tools/unity203` on `origin/unity/room203` (import `slice.json`/`mesh.bin`, Run203.ps1, cameras from `reference/`). Branches `unity/room203-urp` and `unity/room203-hdrp`.
 
-1. **Варианты**: B) URP на 6000.3.30f1 (Forward+, GRD); C) URP на 6.7 LTS (GTAO, SSR, Surface Cache GI); D) HDRP на 6000.3.30f1. A) Built-in оставить только как точку отсчёта.
-2. **Порт**: заменить в `SliceImport.cs` `Shader.Find("Kvartal/Room"/"Kvartal/Glass")` на материалы из Shader Graph (режимы штукатурка, плитка с `Finishes203`, штора, стекло, подпись доски); пакет конвертера материалов не годится для `Kvartal/Room`, только для Standard. Свет: 2 точечных лампы + эмиссия окон, HDRP в люменах.
-3. **Сцены** (одни и те же камеры 62,205° из `reference`): (а) штатный ракурс и обзор двери; (б) ночь: свет выключен в классе, горит коридор, туман, дождь за окном; (в) нагрузка: 30 сидячих персонажей с Skinned Mesh, шторы на Cloth, вид через коридор. Разрешения 1920×1080 и 2560×1440, нативно и с апскейлом.
-4. **Метрики** (60 с по фиксированному пути, Release-сборка Win64, RTX 3060, DX12 и DX11/Vulkan):
-   - медиана и 99-й процентиль кадра в мс (CPU и GPU раздельно: Frame Timing Manager, Unity Profiler, PresentMon); VRAM; draw calls и SetPass;
-   - время импорта и сборки, размер сборки, число вариантов шейдеров;
-   - трудозатраты порта в часах и число правок вне шейдеров;
-   - картинка: пары с Godot-кадрами `reference/room_203*.png`; слепая оценка владельца 1–5 по пунктам: мягкие и контактные тени, отражение на линолеуме и стекле, свет в коридоре через дверь, ночное окно, читаемость материалов.
-5. **Правило решения**:
-   - Бюджет: 99-й процентиль не больше 16,6 мс при 1440p в сцене (в), и медиана не выше 10 мс при 1080p в сцене (а): запас на всю школу и 74 человека.
-   - HDRP выбираем, только если в слепой оценке выигрывает минимум на 1 балл по большинству пунктов, укладывается в бюджет и добавляет не больше 3–4 мс к лучшему URP.
-   - Если URP на 6.7 держит бюджет и отстаёт по картинке не больше чем на 0,5 балла: URP.
-   - Если URP 6.7 нестабилен (SSR/GTAO/GI дают артефакты на стене, стекле, двери): URP 6.3 с запечённым светом и пробами как запасной путь, туман через `beam` и Fullscreen Pass.
-6. **Что записать**: результаты в `tools/unity203/RESULTS.md`, статус в `docs/unity-board.html` (`kvartal-board-state`), как велит AGENTS.md. Не проверено без ПК владельца: всё из пп. 3–5.
+1. **Variants.** B) URP 6000.3.30f1 (Forward+, GRD). C) URP 6.7 LTS (GTAO, SSR, Surface Cache GI). D) HDRP 6000.3.30f1. A) Keep Built-in only as baseline.
+2. **Port.** In `SliceImport.cs` replace `Shader.Find("Kvartal/Room"/"Kvartal/Glass")` with Shader Graph materials (plaster, tile with `Finishes203`, curtain, glass and board lettering). Material converter supports Standard only, excluding `Kvartal/Room`. Use 2 point lights and emissive windows. Use lumens in HDRP.
+3. **Scenes.** Use identical 62.205° cameras from `reference`. (a) Standard angle and door view. (b) Night with classroom lights off, corridor lit, fog and rain outside. (c) Stress test with 30 seated Skinned Mesh characters, Cloth curtains and view through corridor. Test 1920×1080 and 2560×1440, native and upscaled.
+4. **Metrics.** Run a fixed 60 s path on Win64 Release, RTX 3060, DX12 and DX11/Vulkan.
+   - Median and 99th percentile frame time in ms, CPU and GPU separately via Frame Timing Manager, Unity Profiler and PresentMon. Track VRAM, draw calls and SetPass.
+   - Import and build times, build size and shader variant count.
+   - Port hours and count of changes outside shaders.
+   - Pair visuals with Godot frames `reference/room_203*.png`. Owner rates blind from 1–5 for soft/contact shadows, linoleum and glass reflections, corridor light through door, night window and material readability.
+5. **Decision rule**
+   - Budget p99 ≤16.6 ms at 1440p in scene (c) and median ≤10 ms at 1080p in scene (a), reserving capacity for the school and 74 people.
+   - Choose HDRP only if blind scores win by at least 1 point on most criteria, it meets budget and adds at most 3–4 ms over the best URP.
+   - Choose URP if 6.7 meets budget and trails by at most 0.5 visual points.
+   - If URP 6.7 is unstable (SSR/GTAO/GI artifacts on wall, glass or door), fall back to URP 6.3 with baked light and probes, plus `beam` and Fullscreen Pass for fog.
+6. **Record** results in `tools/unity203/RESULTS.md` and status in `docs/unity-board.html` (`kvartal-board-state`) per AGENTS.md. Steps 3–5 remain unverified without the owner's PC.
 
-## Источники
+## Sources
 
-[Стратегия конвейеров на 2026](https://unity.com/topics/render-pipelines-strategy-for-2026) · [Путь к единому конвейеру в Unity 7](https://discussions.unity.com/t/the-path-to-a-single-render-pipeline-in-unity-7/1737908) · [Сравнение конвейеров, 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/feature-comparison) · [Выбор конвейера, 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/pipeline) · [Что нового в 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/whats-new/unity63.md) · [GPU Resident Drawer, 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/graphics-performance-profiling/in-urp/reduce-draw-calls-urp/reduce-rendering-work-on-cpu/gpu-resident-drawer) · [HDRP 17.3 функции](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.3/manual/HDRP-Features.html) · [URP SSR (превью)](https://discussions.unity.com/t/preview-of-screen-space-reflections-for-urp/1721494) · [URP GTAO (превью)](https://discussions.unity.com/t/preview-of-urp-ground-truth-ambient-occlusion-gtao/1724061/1) · [Unity 6.7 LTS](https://unity.com/blog/unity-6.7-lts-is-now-available) · [Cloth](https://docs.unity.com/en-us/engine/6000.6/manual/physics-section/physics-overview/class-cloth.md)
+[2026 pipeline strategy](https://unity.com/topics/render-pipelines-strategy-for-2026) · [Path to one Unity 7 pipeline](https://discussions.unity.com/t/the-path-to-a-single-render-pipeline-in-unity-7/1737908) · [6.3 comparison](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/feature-comparison) · [6.3 pipeline choice](https://docs.unity.com/en-us/engine/6000.3/manual/render-pipelines/choose-a-render-pipeline/pipeline) · [What's new in 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/whats-new/unity63.md) · [GPU Resident Drawer 6.3](https://docs.unity.com/en-us/engine/6000.3/manual/analysis/graphics-performance-profiling/in-urp/reduce-draw-calls-urp/reduce-rendering-work-on-cpu/gpu-resident-drawer) · [HDRP 17.3 features](https://docs.unity3d.com/Packages/com.unity.render-pipelines.high-definition@17.3/manual/HDRP-Features.html) · [URP SSR preview](https://discussions.unity.com/t/preview-of-screen-space-reflections-for-urp/1721494) · [URP GTAO preview](https://discussions.unity.com/t/preview-of-urp-ground-truth-ambient-occlusion-gtao/1724061/1) · [Unity 6.7 LTS](https://unity.com/blog/unity-6.7-lts-is-now-available) · [Cloth](https://docs.unity.com/en-us/engine/6000.6/manual/physics-section/physics-overview/class-cloth.md)

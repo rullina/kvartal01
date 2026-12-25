@@ -1,43 +1,43 @@
-# Шейдеры квартала на URP (U-22a)
+# Kvartal URP shaders (U-22a)
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Перенос всех 15 шейдеров репозитория (`assets/env/*.gdshader`, `scripts/school/**/*.gdshader`, `scripts/core/*.gdshader`) в HLSL для URP, добавление прохода `DepthNormals` + `_SCREEN_SPACE_OCCLUSION` для SSAO и подключение в импортёр мира ([world-importer.md](world-importer.md), PR #39). Базовый PR #68, поток Gemini 2 в issue #79. URP выбран по умолчанию для текущего проекта ([render-pipeline.md](render-pipeline.md)).
+[rullina/kvartal01](https://github.com/rullina/kvartal01) ports 15 repository shaders (`assets/env/*.gdshader`, `scripts/school/**/*.gdshader`, `scripts/core/*.gdshader`) to HLSL for URP, adds `DepthNormals` + `_SCREEN_SPACE_OCCLUSION` for SSAO and integrates them into the world importer ([world-importer.md](world-importer.md), PR #39). Base PR #68, Gemini 2 in issue #79. URP is the project default ([render-pipeline.md](render-pipeline.md)).
 
-**Статус: все 15/15 `.gdshader` (включая все 30/30 шейдерных материалов выгрузки мира U-20…U-22) перенесены в HLSL; 107 стадий проходят проверку синтаксиса и типов компилятором glslang с заглушкой URP (`check_hlsl.py`); таблица параметров, диапазонов `hint_range` и значений по умолчанию сверяется скриптом `check_parity.py` и тестами `ShaderTableTests` с настоящими `.gdshader`. В Unity и URP шейдеры не запускались (в облаке редактора нет), по картинке ничего не подгонялось: переносились формулы.**
+**Status.** Ported 15/15 `.gdshader` files including 30/30 shader materials from U-20…U-22 world exports. All 107 stages pass glslang syntax and type checks with a URP stub (`check_hlsl.py`). Parameter table, `hint_range` ranges and defaults are checked by `check_parity.py` and `ShaderTableTests` against actual `.gdshader` files. **No Unity/URP execution or visual tuning.** Cloud environment lacked the Editor. The port follows formulas.
 
-## Где что лежит
+## File map
 
-| Путь | Что |
+| Path | Contents |
 |---|---|
-| `unity/Kvartal01/Assets/Kvartal/Shaders/Env/Kvartal_*.shader` | 9 шейдеров окружения: `Ground`, `City`, `CityRoof`, `Foliage`, `LeafCard`, `Glass`, `Stadium` (освещаемые, URP Forward/Forward+, `DepthNormals` + SSAO), `Beam` (аддитивный), `Sky` (Skybox) |
-| `unity/Kvartal01/Assets/Kvartal/Shaders/School/Kvartal_School*.shader` | 5 шейдеров школы: `SchoolWall`, `SchoolProps`, `SchoolFloor`, `SchoolCurtain` (освещаемые, URP Forward/Forward+, `DepthNormals` + SSAO), `SchoolFlame` (динамический билборд огня, аддитивный) |
-| `unity/Kvartal01/Assets/Kvartal/Shaders/Core/Kvartal_DamageOverlay.shader` | 1 экранный шейдер урона (`damage.gdshader` → `Kvartal/Core/DamageOverlay`, прозрачный оверлей, `SampleSceneColor`) |
-| `…/Env/KvartalEnvCommon.hlsl` | шум, fbm, лужи и круги от капель (`common.gdshaderinc`), `k_tex` (выборка с явными производными), `k_srgb` с защитой от NaN (`max(c, 0.0)`) |
-| `…/Env/KvartalEnvLitCore.hlsl`, `KvartalEnvLitPasses.hlsl` | общий каркас: проходы `UniversalForward`, `ShadowCaster`, `DepthOnly`, `DepthNormals` (`_GBUFFER_NORMALS_OCT`); `UniversalFragmentPBR`, `_SCREEN_SPACE_OCCLUSION`, specular workflow (Godot `SPECULAR` → F0), ветер, `K_VERTEX_MOD_EX` (смещение вершин во всех проходах), `K_DEPTHNORMALS_GEO` (быстрая ветка `DepthNormals` по геометрической нормали без `KSurface`), альфа-отсечение (`K_ALPHACLIP`), `BACKLIGHT`, `nointerpolation` на `Varyings.custom` |
-| `…/Env/KvartalCityBody.hlsl` | тело города (`city_body.gdshaderinc`): проекция текстур по оси, окна, швы, мокрота |
-| `unity/Kvartal01/Assets/Kvartal/World/GodotShaders.cs` | таблица всех 15 Godot-шейдеров → шейдер Unity → параметры, типы, флаг `Instance` и диапазоны `HasRange`/`Min`/`Max` (`R(...)`) |
-| `unity/Kvartal01/Tests~/World/WorldTests.cs` (`ShaderTableTests`) | сверка таблицы с настоящими `.gdshader` (`assets/env`, `scripts/school`, `scripts/core`), свойства `.shader`, диапазоны `hint_range`, наличие `DepthNormals` и `_SCREEN_SPACE_OCCLUSION`, планы `MaterialMapper` и `PlanInstanceParam` |
-| `tools/unity-shaders/check_hlsl.py`, `urp_shim.hlsl` | рекурсивная компиляция каждого прохода `Shaders/**/*.shader` glslang'ом, включая `DepthNormals` и `DepthNormals[OCT]` (`apt-get install glslang-tools`; `python3 tools/unity-shaders/check_hlsl.py`) |
-| `tools/unity-shaders/check_parity.py` | автопроверка 100% покрытия `**/*.gdshader`, имён/типов/флагов `instance`/диапазонов `hint_range`/дефолтов между `.gdshader`, `GodotShaders.cs` и `.shader`, а также прохода `DepthNormals` + `_SCREEN_SPACE_OCCLUSION` (`python3 tools/unity-shaders/check_parity.py`) |
+| `unity/Kvartal01/Assets/Kvartal/Shaders/Env/Kvartal_*.shader` | 9 environment shaders — `Ground`, `City`, `CityRoof`, `Foliage`, `LeafCard`, `Glass`, `Stadium` (lit, URP Forward/Forward+, `DepthNormals` + SSAO), `Beam` (additive), `Sky` (Skybox) |
+| `unity/Kvartal01/Assets/Kvartal/Shaders/School/Kvartal_School*.shader` | 5 school shaders — `SchoolWall`, `SchoolProps`, `SchoolFloor`, `SchoolCurtain` (lit, URP Forward/Forward+, `DepthNormals` + SSAO), `SchoolFlame` (dynamic additive flame billboard) |
+| `unity/Kvartal01/Assets/Kvartal/Shaders/Core/Kvartal_DamageOverlay.shader` | 1 screen damage shader (`damage.gdshader` → `Kvartal/Core/DamageOverlay`, transparent overlay, `SampleSceneColor`) |
+| `…/Env/KvartalEnvCommon.hlsl` | Noise, fbm, puddles and rain ripples (`common.gdshaderinc`), `k_tex` (explicit gradients), `k_srgb` with NaN guard (`max(c, 0.0)`) |
+| `…/Env/KvartalEnvLitCore.hlsl`, `KvartalEnvLitPasses.hlsl` | Shared passes `UniversalForward`, `ShadowCaster`, `DepthOnly`, `DepthNormals` (`_GBUFFER_NORMALS_OCT`). `UniversalFragmentPBR`, `_SCREEN_SPACE_OCCLUSION`, specular workflow (Godot `SPECULAR` → F0), wind, `K_VERTEX_MOD_EX` (vertex offsets in every pass), `K_DEPTHNORMALS_GEO` (fast geometric normal branch for `DepthNormals` without `KSurface`), alpha clipping (`K_ALPHACLIP`), `BACKLIGHT`, `nointerpolation` on `Varyings.custom` |
+| `…/Env/KvartalCityBody.hlsl` | City body (`city_body.gdshaderinc`) with axis projection, windows, seams and wetness |
+| `unity/Kvartal01/Assets/Kvartal/World/GodotShaders.cs` | Maps 15 Godot shaders to Unity shaders, parameters, types, `Instance` flag and `HasRange`/`Min`/`Max` ranges (`R(...)`) |
+| `unity/Kvartal01/Tests~/World/WorldTests.cs` (`ShaderTableTests`) | Checks table against actual `.gdshader` files (`assets/env`, `scripts/school`, `scripts/core`), `.shader` properties, `hint_range` ranges, presence of `DepthNormals` and `_SCREEN_SPACE_OCCLUSION`, plans from `MaterialMapper` and `PlanInstanceParam` |
+| `tools/unity-shaders/check_hlsl.py`, `urp_shim.hlsl` | Recursively compiles every `Shaders/**/*.shader` pass with glslang including `DepthNormals` and `DepthNormals[OCT]` (install with `apt-get install glslang-tools`, run `python3 tools/unity-shaders/check_hlsl.py`) |
+| `tools/unity-shaders/check_parity.py` | Checks 100% `**/*.gdshader` coverage, names, types, `instance` flags, `hint_range` ranges and defaults across `.gdshader`, `GodotShaders.cs` and `.shader`, plus `DepthNormals` + `_SCREEN_SPACE_OCCLUSION` (`python3 tools/unity-shaders/check_parity.py`) |
 
-## Соглашения переноса
+## Port conventions
 
-- **Имена:** свойство Unity = `"_" + имя uniform Godot` (`wet` → `_wet`). Цвет `source_color` — `Color` (Material.SetColor сам переводит в линейное пространство, как Godot), остальные векторы — `Vector`. Целые `uniform int` (например, `kind` у `floor.gdshader`) хранятся как `Float`/`Int` и читаются через `(int)round(_kind)`.
-- **Ось Z зеркалена импортёром**, поэтому шейдеры считают узоры (шум, лужи, проекции) в осях Godot: `KToGodot(v) = (x, y, -z)`. Узор совпадает с Godot в числах; нормаль на выходе переводится обратно.
-- **UV:** импортёр переворачивает V. Текстуры, проецируемые по миру (`k_tex`), берутся с `(u, -v)`, чтобы изображение и карта нормалей лежали относительно осей так же, как в Godot. `stadium` возвращает Godot-UV (`1 - v`), `beam` берёт `vt = 1 - uv.y`, `sky` переворачивает V у HDRI, `curtain` и `flame` приводят V к осям Godot.
-- **Данные экземпляра MultiMesh** (`COLOR`, `INSTANCE_CUSTOM`): свойства `_InstColor`, `_InstCustom`, `InstancedMeshGroup` отдаёт их пачками по 1023. `COLOR` = цвет вершины × цвет экземпляра, как в Godot. Поле `Varyings.custom` помечено `nointerpolation`.
-- **instance uniform** (`tint`, `kind` у земли; `charring` у школьных пропов): значения лежат в `WorldTag.instanceParam*` (JSON); `InstanceUniformApplier` и `InstancedMeshGroup` кладут их в `MaterialPropertyBlock` (число → Float, массив → Vector, без пересчёта). `tint` земли получает сырое значение; шейдер сам линеаризует его (`SRGBToLinear`) перед `k_srgb`, как Godot.
-- **Текстуры из `params`:** импортёр копирует их из репозитория (`repoRoot`), нормали получают тип «Normal map», альфа остаётся данными (шероховатость в `*_ar`), повтор Repeat, анизотропия 8.
-- **Проход `DepthNormals` и SSAO:** все 11 освещаемых шейдеров (`Ground`, `City`, `CityRoof`, `Foliage`, `LeafCard`, `Glass`, `Stadium`, `SchoolWall`, `SchoolProps`, `SchoolFloor`, `SchoolCurtain`) включают `#pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION` и проход `DepthNormals` (`KDepthNormalsVert`/`KDepthNormalsFrag` с поддержкой `_GBUFFER_NORMALS_OCT`). Шейдеры с картами нормалей (`Ground`, `City`, `CityRoof`, `Foliage`, `Stadium`) вычисляют нормаль через `KSurface`; шейдеры без карт нормалей (`LeafCard`, `Glass`, `SchoolWall`, `SchoolProps`, `SchoolFloor`, `SchoolCurtain`) используют облегчённую ветку `#define K_DEPTHNORMALS_GEO` (геометрическая нормаль в мировом пространстве, при `Cull Off` с учётом `FRONT_FACE_SEMANTIC`). Прозрачные/неосвещаемые шейдеры (`Beam`, `Sky`, `SchoolFlame`, `DamageOverlay`) `DepthNormals` не используют.
-- **Деформация вершин (`K_VERTEX_MOD_EX`):** `Kvartal_SchoolCurtain.shader` определяет `#define K_VERTEX_MOD_EX`, чтобы смещение складок штор выполнялось согласованно во всех четырёх проходах (`UniversalForward`, `ShadowCaster`, `DepthOnly`, `DepthNormals`).
-- **Где нет точного аналога URP:** `BACKLIGHT` (листва) — приближение через главный свет и обратную нормаль; `NORMAL_MAP` без тангентов в мешах (земля, стадион) считается по мировому базису осей Godot, листва — по произвольному базису от нормали; `blend_add` + `depth_texture` у луча требуют включённого Depth Texture в URP-ассете; `fog_disabled` у луча выполнено (туман не применяется); `hint_screen_texture` у `Kvartal/Core/DamageOverlay` опирается на `SampleSceneColor` и требует включённого Opaque Texture в URP-ассете; линейные цветовые константы в школьных шейдерах записаны напрямую в линейном пространстве.
+- **Names.** Unity property = `"_" + Godot uniform name` (`wet` → `_wet`). Map `source_color` to `Color` (Material.SetColor converts to linear as in Godot), other vectors to `Vector`. Store `uniform int` (e.g. `kind` in `floor.gdshader`) as `Float`/`Int` and read via `(int)round(_kind)`.
+- **Importer mirrors Z.** Compute patterns (noise, puddles, projections) on Godot axes with `KToGodot(v) = (x, y, -z)`. Numeric patterns match Godot. Convert output normals back.
+- **UV.** Importer flips V. World-projected textures (`k_tex`) use `(u, -v)` to orient image and normal map as in Godot. `stadium` restores Godot UV (`1 - v`), `beam` uses `vt = 1 - uv.y`, `sky` flips HDRI V, `curtain` and `flame` align V with Godot axes.
+- **MultiMesh instance data** (`COLOR`, `INSTANCE_CUSTOM`) use properties `_InstColor`, `_InstCustom`. `InstancedMeshGroup` sends batches of 1023. `COLOR` = vertex color × instance color, as in Godot. `Varyings.custom` uses `nointerpolation`.
+- **Instance uniforms** (`tint`, `kind` for ground, `charring` for school props) reside in `WorldTag.instanceParam*` (JSON). `InstanceUniformApplier` and `InstancedMeshGroup` write them to `MaterialPropertyBlock` unchanged (number → Float, array → Vector). Ground `tint` receives raw input. Shader converts it to linear (`SRGBToLinear`) before `k_srgb` as in Godot.
+- **Textures from `params`.** Importer copies from repository (`repoRoot`). Set normals to Normal map, keep alpha as data (roughness in `*_ar`), wrap Repeat, anisotropy 8.
+- **`DepthNormals` and SSAO.** All 11 lit shaders (`Ground`, `City`, `CityRoof`, `Foliage`, `LeafCard`, `Glass`, `Stadium`, `SchoolWall`, `SchoolProps`, `SchoolFloor`, `SchoolCurtain`) include `#pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION` and a `DepthNormals` pass (`KDepthNormalsVert`/`KDepthNormalsFrag` supporting `_GBUFFER_NORMALS_OCT`). Shaders with normal maps (`Ground`, `City`, `CityRoof`, `Foliage`, `Stadium`) compute normals via `KSurface`. Those without normal maps (`LeafCard`, `Glass`, `SchoolWall`, `SchoolProps`, `SchoolFloor`, `SchoolCurtain`) use fast branch `#define K_DEPTHNORMALS_GEO` (world-space geometric normal, honoring `Cull Off` with `FRONT_FACE_SEMANTIC`). Transparent/unlit shaders (`Beam`, `Sky`, `SchoolFlame`, `DamageOverlay`) omit `DepthNormals`.
+- **Vertex deformation (`K_VERTEX_MOD_EX`).** `Kvartal_SchoolCurtain.shader` defines `#define K_VERTEX_MOD_EX` for consistent curtain fold displacement across all four passes (`UniversalForward`, `ShadowCaster`, `DepthOnly`, `DepthNormals`).
+- **URP differences.** Approximate foliage `BACKLIGHT` with main light and reversed normal. For `NORMAL_MAP` without mesh tangents use Godot world basis for ground/stadium and an arbitrary normal-based basis for foliage. Beam `blend_add` + `depth_texture` require Depth Texture enabled in the URP asset. Beam honors `fog_disabled` by omitting fog. `hint_screen_texture` in `Kvartal/Core/DamageOverlay` uses `SampleSceneColor` and requires Opaque Texture enabled in the URP asset. School shaders store linear color constants directly.
 
-## Параметры (Godot uniform → свойство Unity)
+## Parameters (Godot uniform → Unity property)
 
-Таблица ниже получена разбором `.gdshader` (включая `#include`); тест `TableMatchesGodotShaders` и скрипт `check_parity.py` следят, чтобы она не разошлась с файлами.
+Tables parsed from `.gdshader` including `#include`. Test `TableMatchesGodotShaders` and script `check_parity.py` check for drift.
 
 ### `ground.gdshader` → `Kvartal/Env/Ground` (`Kvartal_Ground.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `tint` (instance) | vec4 | vec4(0.5, 0.5, 0.5, 1.0) | source_color | `_tint` |
 | `kind` (instance) | float | 1.0 |  | `_kind` |
@@ -57,7 +57,7 @@
 
 ### `city.gdshader` → `Kvartal/Env/City` (`Kvartal_City.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `wet` | float | 1.0 | hint_range(0.0, 1.0) | `_wet` |
 | `lit_windows` | float | 0.35 | hint_range(0.0, 1.0) | `_lit_windows` |
@@ -74,7 +74,7 @@
 
 ### `city_roof.gdshader` → `Kvartal/Env/CityRoof` (`Kvartal_CityRoof.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `wet` | float | 1.0 | hint_range(0.0, 1.0) | `_wet` |
 | `lit_windows` | float | 0.35 | hint_range(0.0, 1.0) | `_lit_windows` |
@@ -91,14 +91,14 @@
 
 ### `foliage.gdshader` → `Kvartal/Env/Foliage` (`Kvartal_Foliage.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `wet` | float | 1.0 | hint_range(0.0, 1.0) | `_wet` |
 | `wind` | float | 1.0 |  | `_wind` |
 
 ### `leafcard.gdshader` → `Kvartal/Env/LeafCard` (`Kvartal_LeafCard.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `leaf_tex` | sampler2D |  | source_color, filter_linear_mipmap_anisotropic | `_leaf_tex` |
 | `wet` | float | 1.0 | hint_range(0.0, 1.0) | `_wet` |
@@ -107,14 +107,14 @@
 
 ### `glass.gdshader` → `Kvartal/Env/Glass` (`Kvartal_Glass.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `night` | float | 1.0 | hint_range(0.0, 1.0) | `_night` |
 | `wet` | float | 1.0 | hint_range(0.0, 1.0) | `_wet` |
 
 ### `stadium.gdshader` → `Kvartal/Env/Stadium` (`Kvartal_Stadium.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `wet` | float | 1.0 | hint_range(0.0, 1.0) | `_wet` |
 | `rain` | float | 1.0 | hint_range(0.0, 1.0) | `_rain` |
@@ -125,7 +125,7 @@
 
 ### `beam.gdshader` → `Kvartal/Env/Beam` (`Kvartal_Beam.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `tint` | vec4 | vec4(0.8, 0.9, 1.0, 1.0) | source_color | `_tint` |
 | `power` | float | 1.0 |  | `_power` |
@@ -137,11 +137,11 @@
 | `len_pow` | float | 1.6 |  | `_len_pow` |
 | `soft_dist` | float | 2.4 |  | `_soft_dist` |
 | `near_fade` | vec2 | vec2(1.0, 3.6) |  | `_near_fade` |
-| `depth_tex` | sampler2D | | hint_depth_texture, repeat_disable, filter_nearest | встроено: Depth Texture URP |
+| `depth_tex` | sampler2D | | hint_depth_texture, repeat_disable, filter_nearest | Built-in URP Depth Texture |
 
 ### `sky.gdshader` → `Kvartal/Env/Sky` (`Kvartal_Sky.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `dawn_s` | vec4 | vec4(0.0, 1.0, 0.0, 0.0) |  | `_dawn_s` |
 | `sun_dir` | vec3 | vec3(0.8, -0.1, -0.5) |  | `_sun_dir` |
@@ -157,7 +157,7 @@
 
 ### `scripts/school/wall.gdshader` → `Kvartal/School/Wall` (`Kvartal_SchoolWall.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `paint_col` | vec3 | vec3(0.33, 0.52, 0.50) | source_color | `_paint_col` |
 | `white_col` | vec3 | vec3(0.86, 0.85, 0.80) | source_color | `_white_col` |
@@ -168,14 +168,14 @@
 
 ### `scripts/school/props.gdshader` → `Kvartal/School/Props` (`Kvartal_SchoolProps.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `charring` (instance) | float | 0.0 | hint_range(0.0, 1.0) | `_charring` |
 | `grain` | float | 0.12 |  | `_grain` |
 
 ### `scripts/school/floor.gdshader` → `Kvartal/School/Floor` (`Kvartal_SchoolFloor.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `kind` | int | 0 |  | `_kind` |
 | `c1` | vec3 | vec3(0.55, 0.52, 0.47) | source_color | `_c1` |
@@ -184,7 +184,7 @@
 
 ### `scripts/school/curtain.gdshader` → `Kvartal/School/Curtain` (`Kvartal_SchoolCurtain.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `tint` | vec3 | vec3(0.75, 0.62, 0.42) | source_color | `_tint` |
 | `pleats` | float | 26.0 |  | `_pleats` |
@@ -193,35 +193,35 @@
 
 ### `scripts/school/fire/flame.gdshader` → `Kvartal/School/Flame` (`Kvartal_SchoolFlame.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
 | `flow` | sampler2D |  | repeat_enable, filter_linear | `_flow` |
 
 ### `scripts/core/damage.gdshader` → `Kvartal/Core/DamageOverlay` (`Kvartal_DamageOverlay.shader`)
 
-| uniform Godot | тип | по умолчанию | подсказка | свойство Unity |
+| Godot uniform | Type | Default | Hint | Unity property |
 |---|---|---|---|---|
-| `view` | sampler2D |  | hint_screen_texture, repeat_disable, filter_nearest | встроено: Opaque Texture URP (`SampleSceneColor`) |
+| `view` | sampler2D |  | hint_screen_texture, repeat_disable, filter_nearest | Built-in URP Opaque Texture (`SampleSceneColor`) |
 | `hit` | float | 0.0 |  | `_hit` |
 | `critical` | float | 0.0 |  | `_critical` |
 | `pulse` | float | 0.0 |  | `_pulse` |
 | `tint_dark` | vec3 | vec3(0.37, 0.018, 0.024) |  | `_tint_dark` |
 | `tint_bright` | vec3 | vec3(0.84, 0.063, 0.053) |  | `_tint_bright` |
 
-## Подключение в импортёре
+## Importer integration
 
-`MaterialMapper.Plan` для материала `type: shader` с известным шейдером возвращает план `MatKind.Custom` (`UnityShader`, `ShaderParams`); `WorldImporter` создаёт материал, выставляет параметры и загружает текстуры. Неизвестный шейдер остаётся заглушкой с замечанием в `import-report.txt`. В таблице `GodotShaders.All` зарегистрированы все 15 `.gdshader` репозитория, включая все 30 шейдерных материалов выгрузки мира (окружение + школа).
+`MaterialMapper.Plan` maps a `type: shader` material with known shader to `MatKind.Custom` (`UnityShader`, `ShaderParams`). `WorldImporter` creates the material, sets parameters and loads textures. Unknown shaders remain placeholders with a note in `import-report.txt`. `GodotShaders.All` registers all 15 repository `.gdshader` files covering all 30 shader materials in the world export (environment and school).
 
-## Не проверено и риски
+## Open checks and risks
 
-- Реальный Unity 6 и URP, компиляция в редакторе, Forward+ (имя ключевого слова `_FORWARD_PLUS` / `_CLUSTER_LIGHT_LOOP` меняется по версиям; в `#pragma` стоят оба), `ApplyShadowClamping` и `UniversalFragmentPBR` в версии URP проекта.
-- Проход `DepthNormals` с SSAO и Opaque Texture (`SampleSceneColor` в `Kvartal/Core/DamageOverlay`) в реальном URP Renderer. Для экранного эффекта нужен полноэкранный вызов от HUD или Renderer Feature.
-- Совпадение с картинкой Godot: не проверялось, подгонки не было. Вероятные расхождения: яркость света URP против Godot, цвет `COLOR` экземпляров (не сравнивался на кадрах), `SPECULAR` через specular workflow, ориентация билборда `Kvartal/School/Flame` и глубина складок `Kvartal/School/Curtain`.
-- Windows, видеокарта, FPS и нагрузка `InstancedMeshGroup` с `SetVectorArray` для 40 тысяч экземпляров не мерились.
-- Небо: `sun_dir` и `moon_dir` в осях Godot; кто пишет их из `SkyCycleModel` (U-21), должен отдавать Godot-оси.
+- Actual Unity 6 and URP, Editor compilation, Forward+ (keyword `_FORWARD_PLUS` / `_CLUSTER_LIGHT_LOOP` varies by version, `#pragma` includes both), `ApplyShadowClamping` and `UniversalFragmentPBR` in the project's URP version.
+- Verify `DepthNormals` pass with SSAO and Opaque Texture (`SampleSceneColor` in `Kvartal/Core/DamageOverlay`) in actual URP Renderer. Screen effect needs a fullscreen call from HUD or Renderer Feature.
+- No Godot image comparison or visual tuning. Likely differences include URP/Godot light brightness, instance `COLOR` (no frame comparison), `SPECULAR` via specular workflow, `Kvartal/School/Flame` billboard orientation and `Kvartal/School/Curtain` fold depth.
+- No Windows, GPU, FPS or `InstancedMeshGroup` load measurements with `SetVectorArray` for 40,000 instances.
+- Sky `sun_dir` and `moon_dir` use Godot axes. Writers using `SkyCycleModel` (U-21) must supply those axes.
 
-## Дальше
+## Next
 
-1. U-00 / Windows: открыть проект Unity 6 (URP), импортировать полную выгрузку мира и проверить `import-report.txt` (0 неизвестных шейдеров).
-2. Включить Depth Texture, Opaque Texture и SSAO (DepthNormals) в URP Renderer, проверить визуально все 15 шейдеров на видеокарте и замерить FPS.
-3. Кадры `tests/shots` против Unity-кадров (U-03): сравнить районы с землёй, городом, школой, огнём и ночью; подключить лучи-призмы (`beam`) и цикл суток у неба (U-21).
+1. U-00 / Windows. Open Unity 6 (URP), import the full world export and check `import-report.txt` for 0 unknown shaders.
+2. Enable Depth Texture, Opaque Texture and SSAO (DepthNormals) in URP Renderer. Visually check all 15 shaders on GPU and measure FPS.
+3. Compare `tests/shots` with Unity frames (U-03) for ground, city, school, fire and night districts. Connect prism beams (`beam`) and sky day/night cycle (U-21).

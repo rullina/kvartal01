@@ -1,61 +1,61 @@
-# Скамейка во дворе · I-02 и I-04
+# Courtyard bench · I-02 and I-04
 
-[rullina/kvartal01 · #121](https://github.com/rullina/kvartal01/issues/121) · [Отбор ассетов #124](https://github.com/rullina/kvartal01/issues/124) · [Замысел](https://github.com/rullina/kvartal01/blob/f955f47/docs/map/ideas.md)
+[rullina/kvartal01 · #121](https://github.com/rullina/kvartal01/issues/121) · [Asset selection #124](https://github.com/rullina/kvartal01/issues/124) · [Concept](https://github.com/rullina/kvartal01/blob/f955f47/docs/map/ideas.md)
 
-[Скачать Win64](https://github.com/rullina/kvartal01/actions/runs/50214891248/artifacts/17190269036) · [Кадры и полный журнал](https://github.com/rullina/kvartal01/actions/runs/50214891248/artifacts/17190684066) · [Сборка и запуск](https://github.com/rullina/kvartal01/actions/runs/50214891248)
+[Download Win64](https://github.com/rullina/kvartal01/actions/runs/50214891248/artifacts/17190269036) · [Frames and full log](https://github.com/rullina/kvartal01/actions/runs/50214891248/artifacts/17190684066) · [Build and run](https://github.com/rullina/kvartal01/actions/runs/50214891248)
 
-Два ракурса с одной камеры. Слева показан исходный вариант этого же участка с палитрой двора #113. Справа — материалы URP с картами нормалей, дневным светом и отражением неба. Снимки получены в плеере Windows на [`f834822`](https://github.com/rullina/kvartal01/commit/f8348228254f807c1be8c6aa93f1c867bae4c8fa). Нажмите на снимок для просмотра в полном размере.
+Two views from one camera. Left shows the same area in its original #113 courtyard palette. Right shows URP materials with normal maps, daylight and sky reflections. Captured in Windows Player at [`f834822`](https://github.com/rullina/kvartal01/commit/f8348228254f807c1be8c6aa93f1c867bae4c8fa). Click a frame for full size.
 
-| План | До | После |
+| View | Before | After |
 |---|---|---|
-| Средний | [![Скамейки у фасада до настройки](visual-demo/medium-before.png)](visual-demo/medium-before.png) | [![Кирпичная кладка и тени деревьев](visual-demo/medium-after.png)](visual-demo/medium-after.png) |
-| Крупный | [![Поверхность сиденья до настройки](visual-demo/close-before.png)](visual-demo/close-before.png) | [![Потёртая кромка, дерево и рельеф брусчатки](visual-demo/close-after.png)](visual-demo/close-after.png) |
+| Medium | [![Facade benches before tuning](visual-demo/medium-before.png)](visual-demo/medium-before.png) | [![Brickwork and tree shadows](visual-demo/medium-after.png)](visual-demo/medium-after.png) |
+| Close | [![Seat before tuning](visual-demo/close-before.png)](visual-demo/close-before.png) | [![Worn edge, wood and textured paving](visual-demo/close-after.png)](visual-demo/close-after.png) |
 
-## Как посмотреть
+## View the demo
 
-В [сцене Courtyard](../../unity/Kvartal01/Assets/Kvartal/VisualDemo/Courtyard.unity) клавиша **1** возвращает средний план, **2** показывает потёртости вблизи. **Пробел** переключает исходный и итоговый вид на месте. При запуске виден итоговый средний план. Никакие ассеты из других веток и файлы карты не нужны.
+In the [Courtyard scene](../../unity/Kvartal01/Assets/Kvartal/VisualDemo/Courtyard.unity) press **1** to return to medium view and **2** for a close look at wear. **Space** toggles original and final looks in place. Starts with final medium view. No assets from other branches or map files needed.
 
-- **В редакторе** откройте `unity/Kvartal01` в Unity 6000.3.30f1. Выберите **Kvartal → Visual Demo → Открыть двор (URP)** и нажмите Play. Меню проверяет активный URP и не меняет настройки Player или Quality. Если у текущего уровня качества другой конвейер, выберите уровень с URP. На свежем проекте без URP сначала отдельно выполните **Kvartal → Подготовить проект (URP, настройки игрока)**, затем откройте двор.
-- **В Windows** распакуйте весь архив Courtyard-Win64 и откройте `Courtyard.exe`. Для повторной съёмки в папке с EXE выполните `.\Courtyard.exe -force-d3d11 -kvVisualCapture -logFile player.log`. Плеер запишет четыре PNG в `Captures` рядом с EXE и закроется.
-- **Для отдельной сборки** выберите **Kvartal → Visual Demo → Собрать отдельный Win64** с установленным модулем Windows Build Support (Mono). Либо запустите команду ниже из корня rullina/kvartal01 в PowerShell с путём к редактору в `$env:UNITY`. Результат — `unity/Kvartal01/Build/VisualDemo/Courtyard.exe`. Порядок сцен в общих Build Settings сохраняется.
+- **Editor.** Open `unity/Kvartal01` in Unity 6000.3.30f1. Choose **Kvartal → Visual Demo → Открыть двор (URP)** and press Play. The menu checks active URP and leaves Player and Quality settings unchanged. If the current quality level uses another pipeline choose one with URP. On a fresh project without URP run **Kvartal → Подготовить проект (URP, настройки игрока)** separately first, then open the courtyard.
+- **Windows.** Extract the complete Courtyard-Win64 archive and open `Courtyard.exe`. To recapture run `.\Courtyard.exe -force-d3d11 -kvVisualCapture -logFile player.log` from the EXE directory. Player writes four PNGs to `Captures` beside the EXE and closes.
+- **Standalone build.** With Windows Build Support (Mono) installed choose **Kvartal → Visual Demo → Собрать отдельный Win64**. Alternatively run the PowerShell command below from rullina/kvartal01 root with Editor path in `$env:UNITY`. Output is `unity/Kvartal01/Build/VisualDemo/Courtyard.exe`. Shared Build Settings scene order stays unchanged.
 
 ```powershell
 & $env:UNITY -batchmode -quit -projectPath "$PWD/unity/Kvartal01" -buildTarget Win64 -executeMethod Kvartal.VisualDemo.Editor.DemoBuild.Win64 -logFile "$PWD/courtyard-build.log"
 ```
 
-## Материалы и свет
+## Materials and lighting
 
-| Элемент | Решение и причина |
+| Element | Choice and rationale |
 |---|---|
-| Камера | В обеих парах одна Camera, вертикаль 62,2° и горизонталь около 94° при 16:9. Средний план с высоты глаз 1,59 м, детальный с 1,09 м. Позиции в метрах (−1,02 / 1,59 / −2,24) и (0,96 / 1,09 / −0,81). Дальняя плоскость 10 м ограничивает объём теней этим двором |
-| Исходный вид | Для поверхностей — URP Lit с ровными цветами на основе #113, гладкость 0,22. У направленного света поворот (50°, −30°, 0°), интенсивность 1. Равномерное заполнение. Листья сохраняют маску для честного сравнения силуэтов |
-| Свет двора | Один Directional Light под 35° к горизонту, азимут 46°, интенсивность 1,75, цвет #FFF4E4. Просветы в листве дают и свет, и тень на дереве. Три цвета окружения задают холодный свет сверху и тёплый рефлекс снизу. Статичный день без смены времени и автоэкспозиции |
-| Скамейки | Две копии одной сетки с исходной развёрткой. Цвет sRGB, гладкость в альфе из 1 − ARM.G. Из ARM.R получена линейная карта затенения. Нормали OpenGL, сила 0,88, металличность 0 |
-| Камень | Повтор брусчатки 2,2 м, кладки 1,6 м, бетона 2,5 м. Координаты по размеру граней. В альфе цвета 1 − шероховатость, как в [конвертере проекта](../../tools/unity-assets/channels.py). Гладкость умножена на 0,84 для мощения и на 0,80 для кирпича, чтобы камень оставался матовым. Нормали в режиме Normal Map, трилинейная фильтрация, анизотропия 8 |
-| Фон | Цоколь и борта клумб используют разные оттенки одного бетона. Рамы и решётки — простые материалы. Стёкла непрозрачные, за ними нет интерьера. Кроны и кусты — двусторонние плоскости с отсечением альфы 0,4. Участок спроектирован под два ракурса |
-| Окна и контуры | Для бликов используется кубическая карта Kloofendal Overcast с интенсивностью 0,46. Сглаживание MSAA ×4 применяется на копии URP в этой сцене, чтобы уменьшить ступеньки на решётках |
+| Camera | Both pairs use one Camera, 62.2° vertical and about 94° horizontal at 16:9. Medium eye height 1.59 m, close 1.09 m. Positions in meters (−1.02 / 1.59 / −2.24) and (0.96 / 1.09 / −0.81). Far plane at 10 m confines shadow volume to the courtyard |
+| Original look | URP Lit surfaces with uniform #113 colors, smoothness 0.22. Directional light rotation (50°, −30°, 0°), intensity 1. Uniform fill. Leaves retain mask for comparable silhouettes |
+| Courtyard lighting | One Directional Light 35° above horizon, azimuth 46°, intensity 1.75, color #FFF4E4. Leaf gaps cast light and shadow on wood. Three ambient colors give cool overhead light and warm bounce below. Static daylight without time changes or auto-exposure |
+| Benches | Two instances of one mesh with original UVs. sRGB color, alpha smoothness from 1 − ARM.G. Linear occlusion from ARM.R. OpenGL normals, strength 0.88, metallic 0 |
+| Stone | Paving tiles every 2.2 m, brick 1.6 m and concrete 2.5 m. Coordinates follow face size. Color alpha stores 1 − roughness as in [project converter](../../tools/unity-assets/channels.py). Smoothness scaled by 0.84 for paving and 0.80 for brick to keep stone matte. Normal Map mode, trilinear filtering, anisotropy 8 |
+| Background | Plinth and planter edges use different shades of the same concrete. Frames and grilles use simple materials. Opaque windows without interiors. Canopies and shrubs use two-sided planes with alpha cutoff 0.4. Area designed for two angles |
+| Windows and edges | Kloofendal Overcast cubemap at intensity 0.46 for highlights. MSAA ×4 on a scene-local URP copy reduces jagged grille edges |
 
-## Выбор участка и ассетов
+## Area and asset selection
 
-Основа — `main` на `306f887`. Ориентир — западная скамейка в [PlayableSandbox, #113](https://github.com/rullina/kvartal01/blob/5ea7a79/unity/Kvartal01/Assets/Kvartal/Scenes/PlayableSandbox.unity) у x = −5,70 м, z = −1 м. Берём длину места, высоту глаз и палитру простых материалов. Переносим начало координат к скамейке. Для проверки нужны краска на дереве, швы кладки и рельеф камня под косым светом. Один статичный фрагмент без привязки к карте, рига, звука и игровой физики. В кадре с нескольких метров достаточно исходной сетки без смены LOD.
+Base `main` at `306f887`. Reference is the west bench in [PlayableSandbox, #113](https://github.com/rullina/kvartal01/blob/5ea7a79/unity/Kvartal01/Assets/Kvartal/Scenes/PlayableSandbox.unity) at x = −5.70 m, z = −1 m. Reuse the space length, eye height and plain material palette. Move origin to the bench. Inspect painted wood, masonry joints and stone relief in grazing light. One static slice without map binding, rig, audio or game physics. At a few meters the original mesh needs no LOD switch.
 
-| Вариант | Проверка исходника | Решение |
+| Candidate | Source check | Decision |
 |---|---|---|
-| Bench seat и две опоры из #113 | Три бокса, 2,34 × 0,50 × 0,48 м. URP Lit Wood и Concrete с ровным цветом | Палитра для сравнения. Вблизи нет фактуры |
-| [yard_bench_concrete_planter_v2](../../unity/Kvartal01/Assets/Kvartal/Environment/Steps01_13/assets/yard_bench_concrete_planter_v2) | OBJ 107 КиБ, 532 треугольника, семь материалов. С клумбой 3,40 × 1,02 × 1,32 м. Дерево 256² без карты нормалей | Запасной модуль для среднего плана, [превью №31](environment-assets-preview.jpg) |
-| [Painted Wooden Bench](../../assets/env/props/bench) | glTF, сетка 25 КиБ, 677 вершин, 630 треугольников, 1,165 × 0,889 × 0,497 м. Атлас UV внутри 0…1, три JPEG 1024² около 1,9 МиБ | Основной вариант. Два экземпляра со сдвигом ±0,60 м, как в [district.gd, bench](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/district/district.gd#L678). Красная краска с потёртостями и исходная нормаль GL |
+| Bench seat and two supports from #113 | Three boxes, 2.34 × 0.50 × 0.48 m. URP Lit Wood and Concrete with solid colors | Comparison palette. Lacks close detail |
+| [yard_bench_concrete_planter_v2](../../unity/Kvartal01/Assets/Kvartal/Environment/Steps01_13/assets/yard_bench_concrete_planter_v2) | OBJ 107 KiB, 532 triangles, seven materials. With planter 3.40 × 1.02 × 1.32 m. Wood 256² without normal map | Medium view fallback, [preview #31](environment-assets-preview.jpg) |
+| [Painted Wooden Bench](../../assets/env/props/bench) | glTF, 25 KiB mesh, 677 vertices, 630 triangles, 1.165 × 0.889 × 0.497 m. UV atlas within 0…1, three 1024² JPEGs about 1.9 MiB | Primary choice. Two instances offset ±0.60 m as in [district.gd, bench](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/district/district.gd#L678). Worn red paint and original GL normal map |
 
-Все три варианта уже есть в проекте. Доплат и новых разрешений для выбранных файлов не нужно. Платные пакеты в эту проверку не загружались. [Авторы и условия](../../credits/visual-demo.md).
+All three already exist in the project. Selected files need no extra payment or permissions. No paid packs downloaded for this check. [Authors and terms](../../credits/visual-demo.md).
 
-Брусчатка PavingStones138 даёт видимые швы и мох у ножек. Asphalt024C оставляет только мелкую зернистость, его стоит использовать на проезде. Для стены выбран Bricks105 с читаемыми рядами, для обрамления — более спокойный Concrete034. Периоды взяты из [ground.gdshader](https://github.com/rullina/kvartal01/blob/archive/godot/assets/env/ground.gdshader#L61) и [district.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/district/district.gd#L234). Высота солнца и цвет света выбраны по [day_evening_cycle.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/light/day_evening_cycle.gd#L12).
+PavingStones138 shows joints and moss near bench legs. Asphalt024C gives only fine grain and suits the drive. Bricks105 provides clear wall courses, subtler Concrete034 frames them. Tiling periods from [ground.gdshader](https://github.com/rullina/kvartal01/blob/archive/godot/assets/env/ground.gdshader#L61) and [district.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/district/district.gd#L234). Sun elevation and light color from [day_evening_cycle.gd](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/light/day_evening_cycle.gd#L12).
 
-Исходный вид пилота — те же модели и ракурсы, упрощённые материалы двора и его свет. Он нужен для проверки вклада материалов и освещения. Саму сцену #113 не меняем.
+Pilot baseline uses the same models and angles with simplified courtyard materials and lighting to isolate their contribution. Scene #113 stays unchanged.
 
-## Проверка 18 декабря 2026
+## Verification on 18 December 2026
 
-Редактор Unity 6000.3.30f1 в GameCI на Ubuntu собрал отдельный Win64 Mono из `Assets/Kvartal/VisualDemo/Courtyard.unity`. В сборке только эта сцена. [Проверка импорта](../../unity/Kvartal01/Assets/Kvartal/VisualDemo/Editor/DemoBuild.cs) открывает её, проверяет 13 объектов с сетками, ссылки на URP Lit, габарит скамеек, нормали и тангенты. Статическая геометрия содержит 9 248 треугольников с учётом обеих скамеек.
+Unity 6000.3.30f1 in GameCI on Ubuntu built standalone Win64 Mono with `Assets/Kvartal/VisualDemo/Courtyard.unity` as the only scene. [Import check](../../unity/Kvartal01/Assets/Kvartal/VisualDemo/Editor/DemoBuild.cs) opens it and checks 13 mesh objects, URP Lit references, bench dimensions, normals and tangents. Static geometry totals 9,248 triangles including both benches.
 
-[Windows Server 2022 в Actions](https://github.com/rullina/kvartal01/actions/runs/50214891248) запустил `Courtyard.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -kvVisualCapture -logFile Captures/player.log`. Камера снимала в RenderTexture 1600 × 900. Из журнала плеера на `f8348228254f807c1be8c6aa93f1c867bae4c8fa` приведены все строки проверки.
+[Windows Server 2022 in Actions](https://github.com/rullina/kvartal01/actions/runs/50214891248) ran `Courtyard.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 960 -screen-height 540 -noaudio -kvVisualCapture -logFile Captures/player.log`. Camera captured to a 1600 × 900 RenderTexture. All check lines from Player log at `f8348228254f807c1be8c6aa93f1c867bae4c8fa` follow.
 
 ```text
 KV-VISUAL Unity 6000.3.30f1 WindowsPlayer Microsoft Basic Render Driver Direct3D11 Kvartal_URP(Clone) (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset) Linear
@@ -71,6 +71,6 @@ KV-VISUAL mean=78.6 sigma=39.7 pink=0
 KV-VISUAL PASS 4/4
 ```
 
-В каждой паре совпадают положение, поворот и угол обзора. На среднем плане видны швы между камнями, ряды кирпича и пятна света от кроны. На крупном читаются волокна и потёртая кромка. Проверка отклоняет слишком тёмные, светлые или однородные кадры и кадры с долей ярко-розовых пикселей от 0,1% (R и B выше 200, G ниже 45). Во всех четырёх PNG таких пикселей 0. В демонстрации нет заглушек Unity. Вспомогательный просмотр геометрии в Blender в сравнение не входит.
+Position, rotation and field of view match within each pair. Medium view reveals paving joints, brick courses and canopy light patches. Close view shows wood grain and worn edges. Check rejects overly dark, bright or uniform frames and frames with ≥0.1% bright pink pixels (R and B above 200, G below 45). All four PNGs contain 0 such pixels. No Unity placeholders in demo. Comparison excludes auxiliary Blender geometry preview.
 
-Рендер программный. Раннер сообщил об отсутствии звукового устройства и аппаратного декодирования видео. В пилоте нет аудио и видео. FPS на видеокарте и нажатия физических клавиш не проверялись. Срок хранения архивов Actions — 14 дней с момента запуска. PNG оставлены рядом с этой страницей.
+Software rendering. Runner reported no audio device or hardware video decoding. Pilot has no audio or video. GPU FPS and physical key presses untested. Actions archives expire 14 days after run. PNGs remain beside this page.
