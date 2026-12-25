@@ -1,34 +1,34 @@
-# 05‑E · Нейтральный звуковой профиль Win64
+# 05‑E · Neutral Win64 audio profile
 
-Рабочая база: [#152](https://github.com/rullina/kvartal01/pull/152), `dcea78f7c23b6d6810468b856177e8fc9b949691`; upstream: #151, #149 и A3 #144. Для #152 на этой базе [Unity CI](https://github.com/rullina/kvartal01/actions/runs/50370133095) прошёл 20/20 EditMode, сборку и маршрут Wine. Это не проверка данного нового профиля.
+Base [#152](https://github.com/rullina/kvartal01/pull/152), `dcea78f7c23b6d6810468b856177e8fc9b949691`. Upstream #151, #149 and A3 #144. For #152 at this base [Unity CI](https://github.com/rullina/kvartal01/actions/runs/50370133095) passed 20/20 EditMode, build and Wine route. The new profile remains unverified by that run.
 
-Обычный Win64 с `CourtyardNiva` получает только шесть одобренных записей, если их хэши совпадают с ранее проверенными оригиналами. Unity добавляет их в `StreamingAssets/Kvartal05E/` при сборке, не копируя в Assets. Местный профиль Editor в Player не подхватывается. К каждой поставке записей прилагается [NOTICE](../../../../credits/demo-audio-05-win64-NOTICE.txt). Ветка содержит код, доказательства и атрибуцию, а не WAV или архивы игровых сборок.
+Standard Win64 with `CourtyardNiva` receives only six approved recordings whose hashes match verified originals. Unity adds them to `StreamingAssets/Kvartal05E/` at build time without copying into Assets. Player ignores local Editor profile. Ship [NOTICE](../../../../credits/demo-audio-05-win64-NOTICE.txt) with every recording delivery. Branch contains code, evidence and attribution only. No WAVs or build archives.
 
-| Событие / значение | Запись / подстановка | Шина и предельное усиление источника |
+| Event / input | Recording / fallback | Bus and source gain cap |
 | --- | --- | --- |
-| Двор, при старте | Процедурная петля | Ambience, 0,14 |
-| Шаг по твёрдому покрытию | Процедурный короткий звук | Footsteps, 0,20 |
-| Метка Grass / Gravel при движении пешком по земле | `step_grass0.wav` / `step_gravel0.wav` | Footsteps, 0,20 |
-| Водитель, скорость, передача | `idle.wav`, тон меняется по состоянию машины | Vehicle, 0,22 |
-| Контакт и скорость; покрытие Paved / Loose | `asphalt.wav` / `gravel.wav` | Vehicle, 0,16 |
-| Торможение; ручник только при опоре задней оси | `pads.wav` одним запуском с затуханием | Vehicle, 0,11 |
+| Courtyard at startup | Procedural loop | Ambience, 0.14 |
+| Hard surface step | Short procedural sound | Footsteps, 0.20 |
+| Grass / Gravel tag while walking grounded | `step_grass0.wav` / `step_gravel0.wav` | Footsteps, 0.20 |
+| Driver, speed, gear | `idle.wav`, pitch follows vehicle state | Vehicle, 0.22 |
+| Contact and speed, Paved / Loose | `asphalt.wav` / `gravel.wav` | Vehicle, 0.16 |
+| Braking, handbrake only with rear axle support | `pads.wav` once with fade | Vehicle, 0.11 |
 
-Если запись недоступна, штатная синтетическая подстановка остаётся в соответствующем слоте. При отсутствии подключённого водителя двигатель и шины молчат; шаги не звучат на месте, в воздухе или в машине. У камеры остаётся штатный AudioListener. Нейтральный профиль не устанавливает глобальный аудиосервис. Другие события не входят в этот этап.
+Unavailable recordings retain the default synthetic fallback in their slots. Engine and tires are silent without a connected driver. Footsteps are silent when stationary, airborne or in the vehicle. Camera keeps the standard AudioListener. Neutral profile installs no global audio service. Other events excluded.
 
-## Доработка после CI
+## After CI
 
-[Нативный результат упаковки, две проверки упаковщика и локальная приёмка](win64-handoff.md).
+[Native packaging result, two packager checks and local acceptance](win64-handoff.md).
 
-## Проверка и подключение для 06/07
+## Checks and integration for 06/07
 
-1. Использовать Unity 6000.3.30f1 и обычную сборку CourtyardNiva на StandaloneWindows64, как в инструкции [двора и Нивы](../../courtyard-niva-demo.md). Не менять общие генератор, сцену или пакеты. В полученном Win64 искать `StreamingAssets/Kvartal05E` внутри папки данных Player. Ожидаются шесть WAV и `NOTICE.txt` с атрибуцией. Файлов локального профиля Editor там не должно быть.
-2. Сверить фактический список сборки и предупреждения. Убрать в отдельной тестовой копии один из комплектных файлов — отсутствующий слот должен перейти на синтез, остальные записи сохраниться. В штатной сцене ходовая поверхность асфальтовая; для проверки шагов по Grass/Gravel нужна отдельная нейтральная помеченная поверхность.
-3. Проверить отдельно без аудиовыхода: профиль, один слушатель, пять источников, один запуск тормоза за интервал, пространственную привязку двигателя и шин, повторную привязку и два сброса. Нативное прослушивание: в Win64 с рабочим устройством вывода сравнить двор и салон, торможение и выключение источников при выходе. Не считать зелёную сборку доказательством слышимости.
-4. [Хэши, формат и пики шести оригиналов](win64-source-lock.txt): все совпали с зафиксированным списком, моно PCM16/44,1 кГц. Оценка суммы исходных отсчётов до DSP: не выше 0,727 FS для проверенных записей при единичных пиках двух синтетических слотов. Номинальный верхний предел всех настроенных усилений — 0,83. Это не замер мастер-выхода Unity, фильтров, пространственного микса или реального устройства.
+1. Use Unity 6000.3.30f1 and standard StandaloneWindows64 CourtyardNiva build per [courtyard and Niva](../../courtyard-niva-demo.md). Leave shared generator, scene and packages unchanged. In Win64 Player data folder find `StreamingAssets/Kvartal05E` with six WAVs and attribution `NOTICE.txt`. No local Editor profile files.
+2. Check actual build list and warnings. In a separate test copy remove one bundled file. Expect synthesis for the missing slot only. Standard scene walking surface is asphalt. Grass/Gravel footsteps need a separate neutral tagged surface.
+3. Without audio output check profile, one listener, five sources, one brake start per interval, engine and tire spatial anchors, rebinding and two resets. On Win64 with working output compare courtyard and cabin, braking and source shutdown on exit. Passing build alone cannot establish audibility.
+4. [Hashes, formats and peaks for six originals](win64-source-lock.txt) all match the pinned list, mono PCM16/44.1 kHz. Estimated pre-DSP sample sum ≤0.727 FS for checked recordings with unit peaks on two synthetic slots. Nominal sum of gain caps is 0.83. No measurement of Unity master output, filters, spatial mix or physical device.
 
-## Проверки реализации
+## Implementation checks
 
-- [Упаковщик: 13 хост-проверок](win64-packager-checks.txt) с подставным Unity API, включая целевой Win64, недостающие/изменённые/повреждённые записи, конфликт каталога и требование NOTICE. Системный путь `Assets/StreamingAssets/Kvartal05E` зарезервирован: если он уже существует, сборка останавливается, а файлы не удаляются и не включаются скрытно.
-- [Загрузчик: 12 хост-проверок](win64-decoder-checks.txt): декодирование шести исходников, знаковость PCM, ограничения формата и длины. Windows-only ветка скомпилирована против подставного Unity API; отдельный EditMode-тест декодера добавлен в проект.
-- При штатной проверке `05E_WIN64 packed=…` показывает зарегистрированные для упаковки файлы, `05E_WIN64_PLAYER loaded=…` показывает созданные Player клипы, а `fallback=…` — подстановки. Эти две строки и прослушивание относятся к проверке конкретной сборки, не заменяются хост-тестами.
+- [13 packager host checks](win64-packager-checks.txt) with Unity API stubs cover target Win64, missing/changed/corrupt recordings, directory conflict and NOTICE requirement. Reserved system path `Assets/StreamingAssets/Kvartal05E` must be absent. If present stop build without deleting or silently including files.
+- [12 loader host checks](win64-decoder-checks.txt) cover six original decodes, PCM signedness, format and length limits. Windows-only branch compiled against Unity API stubs. Separate decoder EditMode test added.
+- In standard checks `05E_WIN64 packed=…` lists registered files, `05E_WIN64_PLAYER loaded=…` lists clips created by Player and `fallback=…` lists substitutions. Check both lines and listen on the specific build. Host tests cannot replace these checks.
 - API: [Unity 6000.3, PrepareForBuild](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/build/buildplayerprocessor/prepareforbuild), [AddAdditionalPathToStreamingAssets](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityeditor/build/buildplayercontext/addadditionalpathtostreamingassets).

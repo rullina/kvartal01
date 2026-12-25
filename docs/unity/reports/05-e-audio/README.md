@@ -1,53 +1,53 @@
-# 05-E · Звук двора, шагов и Нивы
+# 05-E · Courtyard, footsteps and Niva audio
 
-Отчёт от 18 декабря 2026 года. Сборки, исходные записи и приватный пробный микс в Git не входят.
+18 December 2026. Git excludes builds, source recordings and the private preview mix.
 
-| Этап | Результат |
+| Stage | Result |
 | --- | --- |
-| [#149](https://github.com/rullina/kvartal01/pull/149) | Отдельный профиль и AudioMixer, фон двора, шаги по покрытию, двигатель, шины и торможение. |
-| [#151](https://github.com/rullina/kvartal01/pull/151) | Автоподключение только в CourtyardNiva, один штатный слушатель и пять источников. Шаги по фактическому движению, торможение по состоянию шасси, салон тише внешней камеры. Общие сцена, генератор, пакеты и управление не менялись. |
-| [#148](https://github.com/rullina/kvartal01/pull/148) | На 4dfd09c проверено трёхстороннее сопоставление с #151: общие файлы машины без текстовых конфликтов. Ничего не сливалось. |
+| [#149](https://github.com/rullina/kvartal01/pull/149) | Separate profile and AudioMixer, courtyard ambience, surface footsteps, engine, tires and braking. |
+| [#151](https://github.com/rullina/kvartal01/pull/151) | Automatic binding only in CourtyardNiva. One existing listener and five sources. Actual movement drives steps, chassis state drives braking, cabin quieter than exterior. Shared scene, generator, packages and controls unchanged. |
+| [#148](https://github.com/rullina/kvartal01/pull/148) | Three-way comparison at 4dfd09c against #151 found no text conflicts in shared vehicle files. Nothing merged. |
 
-## Ревизии
+## Revisions
 
-- Снимок main: `2caee74f9fd645c3d754fa27bd94f9633ff8b0b5`. Рабочая база: [#144](https://github.com/rullina/kvartal01/pull/144), `610c445122d4c872122ee41a1b73efd75d447bba`.
-- #149: код `8c0a88a40a1c20b95491c0827180ab347036f824`, итог `534c63356101133c9fd0686e852d5e8a12d71deb`. [Изменения](https://github.com/rullina/kvartal01/compare/610c445122d4c872122ee41a1b73efd75d447bba...534c63356101133c9fd0686e852d5e8a12d71deb).
-- #151: код `7183de27ef719135002abcec12df348e8ce4d1bf`, итог `539f97dd1a4a076ff39d6a96970e8a002d96928e`. [Изменения](https://github.com/rullina/kvartal01/compare/534c63356101133c9fd0686e852d5e8a12d71deb...539f97dd1a4a076ff39d6a96970e8a002d96928e).
+- Main snapshot `2caee74f9fd645c3d754fa27bd94f9633ff8b0b5`. Working base [#144](https://github.com/rullina/kvartal01/pull/144), `610c445122d4c872122ee41a1b73efd75d447bba`.
+- #149 code `8c0a88a40a1c20b95491c0827180ab347036f824`, final `534c63356101133c9fd0686e852d5e8a12d71deb`. [Changes](https://github.com/rullina/kvartal01/compare/610c445122d4c872122ee41a1b73efd75d447bba...534c63356101133c9fd0686e852d5e8a12d71deb).
+- #151 code `7183de27ef719135002abcec12df348e8ce4d1bf`, final `539f97dd1a4a076ff39d6a96970e8a002d96928e`. [Changes](https://github.com/rullina/kvartal01/compare/534c63356101133c9fd0686e852d5e8a12d71deb...539f97dd1a4a076ff39d6a96970e8a002d96928e).
 
-## Проверки
+## Checks
 
-- Linux x86_64, .NET SDK 8.0.408: 24/24 для [модуля](host-checks-module.txt) и [подключения](host-checks-scene.txt). В том числе 27 200 вариантов состояния машины и восемь оригинальных процедурных сигналов.
-- [Проверка структуры Git и Unity](repository-checks.txt): ноль ошибок; предупреждения вне diff 05-E.
-- [Unity CI #149](https://github.com/rullina/kvartal01/actions/runs/50358507834): 18/18 EditMode, включая загрузку профиля и три шины; сборка Win64 и автоматический маршрут прошли в Wine. PlayMode только компилировался, доступного устройства вывода звука в Wine не было.
-- [Unity CI #151](https://github.com/rullina/kvartal01/actions/runs/50362831813): по EditMode XML (артефакт 17256676155) 18 пройдено, 0 ошибок, 1 пропущен. `CourtyardAudioStartup.StandardPlayInstallsTheScopedPreset` пропущен, потому что в открытой сцене уже был AudioListener. Автопривязка этим прогоном не подтверждена.
-- [Первый исправленный прогон #152](https://github.com/rullina/kvartal01/actions/runs/50363937205) на `0fa573c`: [19 passed, 1 failed](unity-editmode-152-first.txt). Выбор локального профиля прошёл. Тест подключения остановился до проверок: Unity отклонила создание аддитивной сцены поверх несохранённой.
-- Новый `RuntimeBindingWiresTheScopedPreset` не сохраняет и не закрывает сцены редактора. Он создаёт временную сцену уже в Play Mode и явно вызывает подключение: это проверка повторного использования слушателя, пяти источников, шины, сброса и выгрузки. Это не проверка автоматического события загрузки и не проверка аудиовыхода. Для автоматического события остаётся отдельный PlayMode-тест на сгенерированной CourtyardNiva.
-- [Пики исходников](source-peaks.txt) измерены FFmpeg на зафиксированной базе. [Уровни офлайн-микса](offline-preview-levels.txt) относятся к отдельному прослушиванию, не к мастер-выходу Unity.
+- Linux x86_64, .NET SDK 8.0.408. 24/24 for [module](host-checks-module.txt) and [binding](host-checks-scene.txt), including 27,200 vehicle states and eight original procedural signals.
+- [Git and Unity structure](repository-checks.txt) had zero errors. Warnings outside 05-E diff.
+- [Unity CI #149](https://github.com/rullina/kvartal01/actions/runs/50358507834) passed 18/18 EditMode including profile loading and three buses. Win64 build and automated Wine route passed. PlayMode compiled only. Wine had no audio device.
+- [Unity CI #151](https://github.com/rullina/kvartal01/actions/runs/50362831813) EditMode XML (artifact 17256676155) reported 18 passed, 0 errors, 1 skipped. `CourtyardAudioStartup.StandardPlayInstallsTheScopedPreset` skipped because the open scene already had an AudioListener. Automatic binding remains unverified by this run.
+- [First corrected run #152](https://github.com/rullina/kvartal01/actions/runs/50363937205) at `0fa573c` had [19 passed, 1 failed](unity-editmode-152-first.txt). Local profile selection passed. Binding stopped before assertions because Unity rejected adding a scene over an unsaved one.
+- New `RuntimeBindingWiresTheScopedPreset` leaves editor scenes open and unsaved. It creates a temporary scene in Play Mode and explicitly binds to check listener reuse, five sources, bus, reset and unload. Automatic load events and audio output remain outside this test. A separate PlayMode test covers automatic loading in generated CourtyardNiva.
+- FFmpeg measured [source peaks](source-peaks.txt) at the pinned base. [Offline mix levels](offline-preview-levels.txt) cover a separate listening preview only, excluding Unity master output.
 
-## Локальные записи
+## Local recordings
 
-В Unity вне Play: **Kvartal → Звук 05-E → Подключить локальные WAV**. Команда проверяет и назначает шесть имеющихся WAV только для Play Mode в редакторе. Штатный профиль, сборки, фон и шаг по асфальту не меняются. Игнорируются клипы, локальный профиль и их .meta. Папка не находится в Resources и не подхватывается штатной сборкой Player.
+Outside Unity Play Mode use **Kvartal → Звук 05-E → Подключить локальные WAV**. This validates and assigns six existing WAVs only for Editor Play Mode. Default profile, builds, ambience and asphalt steps stay unchanged. Git ignores clips, local profile and their .meta files. The folder sits outside Resources and standard Player builds exclude it.
 
-[34 проверки C#](host-checks-local-wav.txt) включают формат каждого из шести исходников и отказы на неполном WAV, неправильной разметке и каналах. [Хэши и параметры исходников](local-wav-sources.tsv) относятся к точной базе. Реальный вызов меню, нативный импорт Unity и прослушивание перехода тормоза с имеющимся коротким клипом ещё не проверены.
+[34 C# checks](host-checks-local-wav.txt) cover all six formats and reject incomplete WAVs, malformed layouts and bad channels. [Hashes and source parameters](local-wav-sources.tsv) apply to this exact base. Menu invocation, native Unity import and listening to the short brake clip transition remain unchecked.
 
-## Исправления по ревью
+## Review fixes
 
-[Правки, логи и сценарии проверки](review-fixes.md).
+[Changes, logs and test cases](review-fixes.md).
 
-## Профиль Win64
+## Win64 profile
 
-[Установка и приёмка нейтрального профиля Win64](win64-profile.md).
+[Neutral Win64 profile setup and acceptance](win64-profile.md).
 
-## Нейтральная приёмка Win64
+## Neutral Win64 acceptance
 
-[Журнал загрузки, совместимость и тест двойного сброса](neutral-ci-events.md).
+[Load log, compatibility and double reset test](neutral-ci-events.md).
 
-## Воспроизведение
+## Reproduce
 
 ```sh
 dotnet run -c Release --project "unity/Kvartal01/Assets/Kvartal/DemoAudio/Tests~/HostChecks/Run.csproj"
 ```
 
-[Подключение, события и команды Unity](../../../../unity/Kvartal01/Assets/Kvartal/DemoAudio/README.md) · [Атрибуция исходников](../../../../credits/demo-audio-05.md).
+[Unity setup, events and commands](../../../../unity/Kvartal01/Assets/Kvartal/DemoAudio/README.md) · [Source credits](../../../../credits/demo-audio-05.md).
 
-Финальная проверка требует Unity 6000.3.30f1 и рабочего аудиовыхода Windows: запустить PlayMode, пройти пешком, сесть, переключить камеру, затормозить, выйти и дважды перезапустить сцену. Проверить, что фон не удваивается, шаги молчат в машине и звук слышен без перегруза. Проверки звука стрельбы и боевого разрушения стекла не входят.
+Final verification requires Unity 6000.3.30f1 and working Windows audio output. Run PlayMode, walk, enter, switch camera, brake, exit and restart the scene twice. Confirm single ambience, silent footsteps in the car and audible output without clipping. Excludes gunfire and combat glass breakage.

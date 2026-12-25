@@ -1,24 +1,24 @@
-# 05-E · Исправления по ревью #152
+# 05-E · Review fixes for #152
 
-Рабочий вход: `e71f831ed8db8e305388e6097e2e6aa8316c60f2`. [Ревью](https://github.com/rullina/kvartal01/pull/152#pullrequestreview-6416634450). Отдельные задачи импортёра, воспроизведения и сигнала шасси подготовлены на Astra 6.2 Ultra. Сборки и звукозаписи в diff не добавлены.
+Base `e71f831ed8db8e305388e6097e2e6aa8316c60f2`. [Review](https://github.com/rullina/kvartal01/pull/152#pullrequestreview-6416634450). Astra 6.2 Ultra handled separate importer, playback and chassis signal tasks. Diff excludes builds and recordings.
 
-| Замечание | Исправление |
+| Finding | Fix |
 | --- | --- |
-| Меню показывало «готово» после исчезновения WAV | Шесть слотов проверяются повторно. Импортёр сообщает о пропаже, изменённой копии или простом no-op; по согласию заполняет только пустые слоты. Уже назначенные пользователем клипы не заменяются. |
-| На стыке повторяющегося `pads.wav` был скачок | На одном источнике тормоза — один запуск за интервал торможения, плавное начало и затухание вместо зацикливания. Сброс обрывает только старое состояние сцены, не переносит звук. |
-| Ручник звучал при опоре только на передние колёса | Ручник возбуждает звук только при контакте заднего колеса; штатный тормоз остаётся пропорциональным своей команде. Отключённая машина не считается источником актуальной телеметрии. Физика и ввод не менялись. |
+| Menu reported ready after WAV disappeared | Recheck six slots. Importer reports missing files, modified copies or no-op. With consent fill empty slots only. Preserve user assignments. |
+| Repeating `pads.wav` jumped at loop boundary | One brake source plays once per braking interval with smooth attack and fade, no loop. Reset clears old scene state without carrying audio over. |
+| Handbrake sounded with only front wheels grounded | Require rear wheel contact for handbrake sound. Service brake remains proportional to its command. Disabled vehicles supply no current telemetry. Physics and input unchanged. |
 
-## Доказательства
+## Evidence
 
-- [34 хост-проверки](host-checks-review-fix.txt) на Linux x86_64/.NET 8.0.408, включая шесть исходных WAV. Это проверки чистого C#, не реального Unity-импорта.
-- [14 проверок восстановления](host-checks-import-recovery.txt) с реальными временными файлами и подставными Unity API: обычный повтор, отказ, восстановление пропавшего WAV, чужие назначения, отличающиеся копии, повреждённый и отсутствующий источник. Не нативный Unity Editor.
-- [9 проверок точного SampleBrake](host-checks-brake-envelope.txt) с подстановкой AudioSource и времени: тишина на старте, размягчение атаки/отпускания и хвоста, отсутствие повторов, сохранение потолка и пауза. Добавлен Unity PlayMode-тест на одну запись за интервал, затухание и немедленный reset; он требует аудиовыхода.
-- [8 проверок точного геттера ручника](host-checks-handbrake-contact.txt) с подстановкой данных шасси: передняя ось, задняя ось, ручник и штатный тормоз раздельно, отсутствие контакта, Park, отключённый объект, отсутствие шасси.
-- [Последний CI до этих правок](https://github.com/rullina/kvartal01/actions/runs/50365612553) — 20/20 EditMode, сборка Win64 и автоматический маршрут в Wine. Из-за отсутствующего аудиовыхода в Wine результат не подтверждает слышимость.
-- Новый CI и Unity PlayMode проверить на SHA этих правок. Итоговый звук, включая короткую запись тормоза, требует прослушивания на Windows.
+- [34 host checks](host-checks-review-fix.txt) on Linux x86_64/.NET 8.0.408 include six original WAVs. Pure C# only, no Unity import.
+- [14 recovery checks](host-checks-import-recovery.txt) with real temporary files and Unity API stubs cover normal repeat, refusal, missing WAV recovery, user assignments, differing copies, corrupt and missing sources. No native Unity Editor.
+- [9 checks of actual SampleBrake](host-checks-brake-envelope.txt) with stubbed AudioSource and time cover silent start, softened attack/release and tail, no repeats, gain cap and pause. Added Unity PlayMode test for one recording per interval, fade and immediate reset. Requires audio output.
+- [8 checks of actual handbrake getter](host-checks-handbrake-contact.txt) with stubbed chassis data cover front axle, rear axle, separate handbrake and service brake, no contact, Park, disabled object and missing chassis.
+- [Last CI before fixes](https://github.com/rullina/kvartal01/actions/runs/50365612553) passed 20/20 EditMode, Win64 build and automated Wine route. Wine lacked audio output, leaving audibility unverified.
+- Verify new CI and Unity PlayMode at the patch SHA. Listen to final audio including the short brake recording on Windows.
 
-## Ручная приёмка в Unity 6000.3.30f1
+## Manual acceptance in Unity 6000.3.30f1
 
-1. В отдельной локальной копии подключить WAV. Убрать резервируемую копию одного импортированного WAV, дождаться импорта Unity. Повтор команды должен показать пропавший слот; при выборе восстановления возвращается только он. При отмене или отличающейся существующей копии профиль и пользовательские записи не меняются.
-2. В нейтральной сцене CourtyardNiva проверить краткое, длительное и повторное торможение. Не должно быть повторного стыка семпла на длительном удержании и резкого обрыва при отпускании. Дважды перезапустить сцену и убедиться, что старый хвост не остаётся.
-3. В нейтральном тесте контакта оставить переднюю ось на земле и поднять заднюю: один ручник должен молчать, штатный тормоз — оставаться слышимым. Проверить отдельно салон и внешнюю камеру на устройстве с аудиовыходом.
+1. Connect WAVs in a separate local copy. Back up and remove one imported WAV copy. Wait for Unity import. Repeat command and confirm the missing slot appears. Recovery must restore only that slot. Canceling or encountering a different existing copy must preserve profile and user recordings.
+2. In neutral CourtyardNiva test short, sustained and repeated braking. Expect no loop seam on long holds or abrupt cutoff on release. Restart twice and check no old tail remains.
+3. In the neutral contact test keep front axle grounded and lift rear. Handbrake alone must be silent, service brake audible. Check cabin and exterior camera separately with working audio output.

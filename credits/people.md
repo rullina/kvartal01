@@ -1,18 +1,18 @@
-# Ассеты потока «Люди»
+# People assets
 
-| Что | Автор | Лицензия | Ссылка |
+| Asset | Author | License | Link |
 |---|---|---|---|
-| Модели людей: Male_Adult_01/03/04/06/07/08/09/10/12/13/18, Female_Adult_01/02/04/07/13/17, Police_Male_01/02/03, Security_Male_01 (FBX + текстуры, уменьшены до 1024 px) | Microsoft (Microsoft Rocketbox Avatar Library) | MIT | https://github.com/microsoft/Microsoft-Rocketbox |
-| Анимации: m/f idle, walk, run, run_fast, crouch_idle, idle_nervous и др. (запечены в rocketbox_anims.res, корневое движение вырезано) | Microsoft (Microsoft Rocketbox) | MIT | https://github.com/microsoft/Microsoft-Rocketbox |
+| Human models Male_Adult_01/03/04/06/07/08/09/10/12/13/18, Female_Adult_01/02/04/07/13/17, Police_Male_01/02/03, Security_Male_01 (FBX and textures downscaled to 1024 px) | Microsoft (Microsoft Rocketbox Avatar Library) | MIT | https://github.com/microsoft/Microsoft-Rocketbox |
+| Animations including m/f idle, walk, run, run_fast, crouch_idle, idle_nervous (baked into rocketbox_anims.res with root motion removed) | Microsoft (Microsoft Rocketbox) | MIT | https://github.com/microsoft/Microsoft-Rocketbox |
 
-Для I-21 взяты `Male_Adult_01`, его карты цвета и нормалей, а также `m_idle_neutral_01` и `m_walk_neutral` из `rocketbox_anims.res` проекта rullina/kvartal01 на `f10b434`. Godot 4.6.2 и Blender 4.3.2 собрали один FBX с двумя клипами. [Версия Microsoft Rocketbox и MIT](https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md) · [Текст уведомления Microsoft](demo-reactions.md#уведомление-microsoft)
+I-21 uses `Male_Adult_01`, its color and normal maps, plus `m_idle_neutral_01` and `m_walk_neutral` from `rocketbox_anims.res` in rullina/kvartal01 at `f10b434`. Godot 4.6.2 and Blender 4.3.2 produced one FBX with two clips. [Microsoft Rocketbox version and MIT](https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md) · [Microsoft notice](demo-reactions.md#microsoft-notice)
 
-Кровь, вспышки выстрела, автоматы (АКС-74У для ППС, AR-винтовка с коллиматором для SWAT) — процедурные (код).
-С сдачи 3 используются внешние модели (процедурные остаются запасным вариантом, если файла нет):
-- assets/characters/weapons/pps_aks74u.glb — «AKS-74U», jeandiz, Sketchfab uid f290460c6a3649e985dc9460d31d5490 (скачал поток «Техника»; берётся только собранный экземпляр, без ПБС и патронов)
-- assets/characters/weapons/swat_rifle.glb — «HK 416 A7», r4m, Sketchfab uid a16768f0ffa24737a4fe324a411cfbd9 (патроны на подставке вырезаются при загрузке)
-Звуки — общие из `res://audio/sfx/` (scream0..7, panic, far, metal, hit).
+Code generates blood, muzzle flashes and rifles (AKS-74U for PPS, AR rifle with red dot for SWAT).
+Since delivery 3, external models take priority with procedural fallback for missing files.
+- assets/characters/weapons/pps_aks74u.glb — “AKS-74U”, jeandiz, Sketchfab uid f290460c6a3649e985dc9460d31d5490 (downloaded by the Vehicles team. Uses only the assembled model without suppressor or cartridges)
+- assets/characters/weapons/swat_rifle.glb — “HK 416 A7”, r4m, Sketchfab uid a16768f0ffa24737a4fe324a411cfbd9 (cartridges on stand removed at load)
+Shared sounds from `res://audio/sfx/` (scream0..7, panic, far, metal, hit).
 
-## Манекен #122
+## Mannequin #122
 
-[rullina/kvartal01](https://github.com/rullina/kvartal01) · [сравнение и условия](../docs/unity/character-reaction.md). Геометрия, цвета, анимация и рисунок следов созданы процедурно для проекта. Массы и профили взяты из собственной таблицы `Actors/Bodies/rocketbox-joint-map.json`. Файлы Microsoft Rocketbox, PuppetMaster и Active Ragdolls в сцену не импортированы.
+[rullina/kvartal01](https://github.com/rullina/kvartal01) · [comparison and terms](../docs/unity/character-reaction.md). Project code generates geometry, colors, animation and mark patterns. Masses and profiles come from the project's `Actors/Bodies/rocketbox-joint-map.json` table. No Microsoft Rocketbox, PuppetMaster or Active Ragdolls files imported into the scene.

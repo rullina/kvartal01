@@ -1,29 +1,29 @@
-# 05‑E · Проверки Win64 после ревью #154
+# 05‑E · Win64 checks after review #154
 
-**Рабочий вход:** [#154](https://github.com/rullina/kvartal01/pull/154), `ce2e06b7d76d19e0c88aeace0d4b2b90c82e759e`. Предыдущий профиль и шесть одобренных записей сохранены. Доработка состоит из усиления проверок упаковщика и инструмента локальной приёмки, не правок сцены или управления. Боевые события в эту работу не входят.
+**Input** [#154](https://github.com/rullina/kvartal01/pull/154), `ce2e06b7d76d19e0c88aeace0d4b2b90c82e759e`. Prior profile and six approved recordings preserved. Strengthened packager checks and local acceptance tooling. Scene and controls unchanged. Combat events excluded.
 
-## Что подтверждено до доработки
+## Verified before revision
 
-[Нативный CI исходной ревизии](https://github.com/rullina/kvartal01/actions/runs/50372964399/job/155404607841): **21/21 EditMode**, успешная сборка Win64. Журнал сборки: `05E_WIN64 packed=6/6 [idle.wav, asphalt.wav, gravel.wav, pads.wav, step_grass0.wav, step_gravel0.wav] fallback=0 []`. Автоматический проход CourtyardNiva в Wine завершился успешно (SHA слияния CI `5ca31651b4091f9f01627ba788defefeeeb654d6`). В retained-логе нет `05E_WIN64_PLAYER`: workflow выводит из Player.log строки `KV-`, ALSA на раннере без default PCM. Загрузка звуков в Player и слышимость не следуют из этих результатов. Win64-архив не опубликован; доступен только EditMode XML.
+[Native CI on base revision](https://github.com/rullina/kvartal01/actions/runs/50372964399/job/155404607841) passed **21/21 EditMode** and Win64 build. Build log recorded `05E_WIN64 packed=6/6 [idle.wav, asphalt.wav, gravel.wav, pads.wav, step_grass0.wav, step_gravel0.wav] fallback=0 []`. Automated CourtyardNiva route passed in Wine (CI merge SHA `5ca31651b4091f9f01627ba788defefeeeb654d6`). Retained log lacks `05E_WIN64_PLAYER` because workflow prints `KV-` lines from Player.log. Runner ALSA lacked default PCM. Player loading and audibility remain unverified. Win64 archive unpublished. Only EditMode XML available.
 
-## Что изменено
+## Changes
 
-- NOTICE блокирует регистрацию WAV, если отсутствует или не совпадает с утверждённым UTF‑8. SHA‑256 после единственной нормализации CRLF → LF: `cd069882f656bb4ad04c137444413efad6bc3523909ad4535327fa47e16e3476`. Заглушки, изменённый текст и неверная кодировка отклоняются.
-- Зарезервированное имя `Kvartal05E` проверяется среди прямых элементов `Assets/StreamingAssets` без учёта регистра и для файла, и для папки. Конфликт останавливает сборку и оставляет файлы как есть.
-- Явная сцена либо активная сцена при пустом списке должна совпасть с каноническим путём, заданным генератором: `Assets/Kvartal/Vehicles/NivaPilot/Generated/CourtyardNiva.unity`. Одна только фамилия файла не запускает упаковку.
-- [Локальный проверяющий скрипт](../../../../unity/Kvartal01/Assets/Kvartal/DemoAudio/Tests~/HostChecks/verify_win64_player_log.py) сверяет один маркер Player с шестью известными именами, выявляет дубли, пропуски, лишние записи и неожиданные подстановки.
+- Missing NOTICE or mismatch with approved UTF‑8 blocks WAV registration. SHA‑256 after CRLF → LF only is `cd069882f656bb4ad04c137444413efad6bc3523909ad4535327fa47e16e3476`. Reject placeholders, changed text and invalid encoding.
+- Check reserved name `Kvartal05E` case-insensitively among direct children of `Assets/StreamingAssets`, both files and directories. Conflict stops build and preserves files.
+- Explicit scene or active scene with an empty list must match canonical generator path `Assets/Kvartal/Vehicles/NivaPilot/Generated/CourtyardNiva.unity`. Filename alone cannot trigger packaging.
+- [Local verifier](../../../../unity/Kvartal01/Assets/Kvartal/DemoAudio/Tests~/HostChecks/verify_win64_player_log.py) checks one Player marker against six known names and detects duplicates, omissions, extras and unexpected fallbacks.
 
-## Проверка этого изменения
+## Revision checks
 
-- [24 проверки объединённого упаковщика](win64-harden-build-checks.txt) на Linux / .NET 8.0.408 с подставным Unity API: LF/CRLF, заглушка/отсутствующий/испорченный NOTICE, другой путь сцены, конфликт файла и каталога независимо от регистра, исходные WAV и отсутствие личного Editor-профиля в зарегистрированных путях.
-- [10 синтетических проверок анализатора журнала](win64-log-checker-checks.txt). Нативные тесты EditMode для утверждённого NOTICE, конфликта и канонического пути добавлены; их результат проверять на SHA этих правок.
+- [24 combined packager checks](win64-harden-build-checks.txt) on Linux / .NET 8.0.408 with Unity API stubs cover LF/CRLF, placeholder/missing/corrupt NOTICE, different scene path, case-insensitive file and directory conflicts, original WAVs and absence of private Editor profile from registered paths.
+- [10 synthetic log parser checks](win64-log-checker-checks.txt). Native EditMode tests added for approved NOTICE, conflict and canonical path. Verify at patch SHA.
 
-## Приёмка 06/07
+## Acceptance 06/07
 
-В рабочей локальной копии собрать штатную CourtyardNiva на Win64, в обычную локальную папку. Для каждого испытания запустить **новый процесс** плеера с `-logFile <новый-файл>` и войти в двор, затем закрыть процесс. Из корня репозитория:
+Build standard CourtyardNiva for Win64 from a local working copy into a normal local folder. For each trial start a **new Player process** with `-logFile <new-file>`, enter the courtyard, then close the process. Run from repository root.
 
 ```powershell
-py -3 "unity/Kvartal01/Assets/Kvartal/DemoAudio/Tests~/HostChecks/verify_win64_player_log.py" "<новый-файл>"
+py -3 "unity/Kvartal01/Assets/Kvartal/DemoAudio/Tests~/HostChecks/verify_win64_player_log.py" "<new-file>"
 ```
 
-В чистой сборке ожидаются шесть загруженных WAV и пустой fallback. Чтобы проверить подстановку в отдельной копии сборки, временно убрать один WAV и повторить с новым процессом и, например, `--expect-fallback pads.wav`. Это проверка выбора/загрузки клипов, **не слышимости**. Отдельно на рабочем Windows-аудиовыходе прослушать двор, шаги, поездку, тормоз и салон, дважды сбросить маршрут и убедиться, что источники не накапливаются. Ничего не сливать и не публиковать сборку или WAV по этому отчёту.
+Expect six loaded WAVs and empty fallback in a clean build. In a separate build copy temporarily remove one WAV and repeat in a fresh process with e.g. `--expect-fallback pads.wav`. This checks clip selection/loading. **Audibility requires separate testing.** On working Windows output listen to courtyard, footsteps, driving, braking and cabin, reset twice and verify sources never accumulate. This report authorizes no merge or publication of builds or WAVs.

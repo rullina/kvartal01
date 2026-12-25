@@ -1,93 +1,93 @@
-# D1 · ПМ, изолированный стенд и игровой режим
+# D1 · PM, isolated range and gameplay
 
-Вход: `610c445122d4c872122ee41a1b73efd75d447bba` (#144); целевой main на старте: `2caee74f9fd645c3d754fa27bd94f9633ff8b0b5`. Из #132 сверена схема сессии, ветка не влита. Общий двор и его сборщик не изменены. На отдельном полигоне есть только мишень. Игровой режим подключается явно при наличии модуля 04. За маршрут отвечает 06.
+Input `610c445122d4c872122ee41a1b73efd75d447bba` (#144). Initial target main `2caee74f9fd645c3d754fa27bd94f9633ff8b0b5`. Checked #132 session design without merging its branch. Shared courtyard and builder unchanged. Separate range has only a target. Gameplay requires explicit binding with module 04. 06 owns the route.
 
-## Запуск
+## Start
 
-Полная рабочая копия, Unity **6000.3.30f1**, URP 17.3.0, Input System 1.14.2, glTFast 6.16.0. В редакторе откройте проект `unity/Kvartal01`, выберите **Kvartal → D1 → Open neutral range → Play**. ПКМ удерживает прицеливание, ЛКМ делает один выстрел за нажатие, R начинает перезарядку. A/D переключают два направления на стенде, Tab убирает/возвращает руки, F5 полностью сбрасывает стенд. HUD отсутствует.
+Use a full checkout, Unity **6000.3.30f1**, URP 17.3.0, Input System 1.14.2, glTFast 6.16.0. Open `unity/Kvartal01` in Editor and choose **Kvartal → D1 → Open neutral range → Play**. Hold right mouse to aim. Left-click fires once per press. R starts reload. A/D switch between two range directions, Tab toggles hands, F5 fully resets the range. No HUD.
 
-Меню извлекает игровые модели из рабочего дерева (см. [учёт моделей](../../../../../credits/weapons.md) и [учёт ПМ](../../../../../credits/yarik.md)). Свои импортированные копии, материалы и префаб рук создаёт в локальном `Assets/Kvartal/DemoPistol/LocalArt`, сцену и префаб мишени — в `Assets/Kvartal/DemoPistol/Generated/{NeutralRange.unity,PracticePlate.prefab}`. Эти выходы не предназначены для коммита, публикации или редактирования вручную. Исходные GLB и общие файлы не меняются.
+The menu extracts game models from the working tree (see [model credits](../../../../../credits/weapons.md) and [PM credits](../../../../../credits/yarik.md)). Imported copies, materials and hands prefab go to local `Assets/Kvartal/DemoPistol/LocalArt`, scene and target prefab to `Assets/Kvartal/DemoPistol/Generated/{NeutralRange.unity,PracticePlate.prefab}`. Never commit, publish or hand-edit these outputs. Source GLBs and shared files stay unchanged.
 
-Для другой игровой сцены подготовьте модели через **Kvartal → Проверки → D1: подготовить модели** в редакторе, затем назначьте сгенерированный `LocalArt/D1ViewArt.prefab` в поле `artPrefab` компонента `D1View` на том же объекте, что `D1Session`. Префаб не в `Resources` и не включается в чужую сборку только по факту его наличия. Старый локальный префаб из `Resources` переносится с сохранением GUID. Если в редакторе уже открыт старый сгенерированный полигон, закройте его и откройте заново через меню D1. Исходный XD скрывается в префабе, поверх рук ставится отдельная модель. Все привязки имён художественных узлов находятся в импортёре, а не в игровой логике. Маркеры и простые звуковые отклики стенда создаются кодом; обычной сцене нужен её штатный сервис звука.
+For another gameplay scene prepare models via **Kvartal → Проверки → D1: подготовить модели** in Editor. Assign generated `LocalArt/D1ViewArt.prefab` to `artPrefab` on `D1View` on the same object as `D1Session`. The prefab sits outside `Resources`. Its presence alone cannot include it in other builds. Migration preserves the GUID of an old local prefab from `Resources`. Close any old generated range and reopen via D1 menu. Prefab hides original XD and places a separate model over the hands. Importer owns all art node name bindings. Code generates range markers and basic audio feedback. Normal scenes require their regular audio service.
 
-## Игровое подключение для 06
+## Gameplay integration for 06
 
-В [rullina/kvartal01](https://github.com/rullina/kvartal01) используйте актуальный DemoPistol из #150 и только DemoReactions с метафайлами из [#157 на 9fa4ebc](https://github.com/rullina/kvartal01/tree/9fa4ebc62aeb7e16ca494ec8bfee56b99c01c305/unity/Kvartal01/Assets/Kvartal/DemoReactions). В истории #157 остался ранний D1. Сборка интегратора использует `Kvartal.DemoPistol`, `Kvartal.DemoReactions`, `Kvartal.Core.Ballistics` и `Kvartal.Contracts`. Сам D1 не зависит от 04.
+In [rullina/kvartal01](https://github.com/rullina/kvartal01) use current DemoPistol from #150. Take only DemoReactions and its metadata from [#157 at 9fa4ebc](https://github.com/rullina/kvartal01/tree/9fa4ebc62aeb7e16ca494ec8bfee56b99c01c305/unity/Kvartal01/Assets/Kvartal/DemoReactions) since #157 history contains an early D1. Integrator assembly references `Kvartal.DemoPistol`, `Kvartal.DemoReactions`, `Kvartal.Core.Ballistics` and `Kvartal.Contracts`. D1 itself has no dependency on 04.
 
-Выберите режим при первой привязке. Для полигона оставьте `Bind(camera, root, mask)`. Для общей сцены сразу вызовите `BindGameplay`. Повторная привязка поддерживает тот же режим и экземпляр здоровья. Переход между режимами требует другой сессии, чтобы летящие пули и подписки не попадали с полигона в игру. Вход в машину и выход из неё режим привязки не меняют.
+Choose mode at first bind. Keep `Bind(camera, root, mask)` for the range. For the shared scene call `BindGameplay` immediately. Rebinding requires the same mode and health instance. To switch modes use another session so in-flight bullets and subscriptions cannot leak into gameplay. Vehicle entry and exit preserve binding mode.
 
 ```csharp
-// Один раз при установке. playerRoot содержит все коллайдеры игрока.
-// feet — точка ног. Если у владельца уже есть PlayerHealth, используйте его.
+// Once at setup. playerRoot contains all player colliders.
+// feet is the foot position. Reuse the owner's existing PlayerHealth if present.
 var health = new PlayerHealth { Position = UnityAxes.ToCore(feet.position) };
 var sim = session.BindGameplay(existingCamera, playerRoot, D2Encounter.BulletMask, health);
 
-// playerHitbox — отдельный коллайдер игрока на слое 11 под playerRoot.
-// Если уже есть IBulletTarget, он должен передавать контакт в тот же health.
+// playerHitbox is a separate player collider on layer 11 under playerRoot.
+// Any existing IBulletTarget must forward contact to the same health.
 var handler = playerHitbox.GetComponentInParent<IBulletTarget>();
 if (handler == null) handler = playerHitbox.gameObject.AddComponent<D2HealthReceiver>();
 if (handler is D2HealthReceiver receiver) receiver.Health = health;
 
-// У yard должны быть прямые дочерние SwatStart, Cover и Pane.
-// Первый Install запоминает зависимости. Повторный возвращает прежний объект.
+// yard needs direct children SwatStart, Cover and Pane.
+// First Install stores dependencies. Repeated calls return the existing object.
 var encounter = D2Encounter.Install(yard, existingCamera.transform, sim, health);
 
-// При каждой высадке
+// On each vehicle exit
 encounter.AfterExit();
 
-// Владелец движения поддерживает положение ног и стойку до шага физики.
+// Movement owner updates feet and stance before the physics step.
 health.Position = UnityAxes.ToCore(feet.position);
 health.Crouch = crouch01;
 health.Prone = prone01;
 
-// Один раз в конце каждого кадра после установки камеры, в том числе в машине
+// Once at each frame end after camera setup, including while driving
 session.TickAfterView(onFoot && !paused);
 
-// При полном сбросе, между физическими шагами, до следующей высадки
+// On full reset, between physics steps, before next exit
 session.ResetSession();
-target.ClearMarks(); // для каждой имеющейся D1Target
+target.ClearMarks(); // for each existing D1Target
 health.Revive();
 encounter.ResetEncounter();
 ```
 
-- Маска 04 включает 0, 8, 9, 10, 11. Осколки на 12 исключены. На пути к стеклу нужен свободный проём. Пули игрока исключают потомков `playerRoot`. Ответ `police` должен видеть приёмник. Мировые препятствия для обзора находятся на 0, 8 или 10.
-- В игровом режиме сохраняется исходный `UnityBulletCollider`. Ближайший `IBulletTarget` в иерархии сам обрабатывает 25 игровых единиц с учётом зоны. У `D1Target` остаётся 75 из 100. `true` исключает общий `SurfaceImpact`. Не вызывайте `BulletHit` из `HitLanded`. Это уведомление после контакта.
-- Только `D1Session.FixedUpdate` продвигает общий симулятор. SWAT сам добавляет в него ответ. Не добавляйте `BulletSystem` и не вызывайте `Step` или `Officer.Tick` вручную. При `IsDowned` сессия блокирует ввод, а 04 перестаёт считать игрока доступной целью.
-- Слух 04 уже подписан на `sim.Discharged`. Для ПМ источник `rifle`, для звука один `Services.Sfx.Shot(..., "pistol")`. Не публикуйте дополнительно `GameEvents.ShotFired`, не подключайте `BallisticsService` к этому симулятору и не вызывайте `HearShot` отдельно. При сбросе владелец возвращает позицию и стойку, а также снимает свои временные подписки.
-- Для интеграционной проверки используйте `D1D2GameplayTests.TwoPassesWithSharedSession` из временной ветки [unity/check-03-04-ad81002-9fa4ebc](https://github.com/rullina/kvartal01/tree/unity/check-03-04-ad81002-9fa4ebc). Только там сборка тестов 03 ссылается на 04. Следующая команда запускает тесты 03 из корня этой ветки без сборки плеера.
+- Mask 04 includes 0, 8, 9, 10, 11 and excludes shards on 12. Keep the opening to the glass clear. Player bullets exclude descendants of `playerRoot`. Return fire from `police` must see the receiver. World sight blockers use 0, 8 or 10.
+- Gameplay keeps the original `UnityBulletCollider`. The nearest `IBulletTarget` in the hierarchy handles 25 game units with zone adjustment. `D1Target` retains 75 of 100. `true` suppresses generic `SurfaceImpact`. Never call `BulletHit` from `HitLanded`, a post-contact notification.
+- Only `D1Session.FixedUpdate` advances the shared simulator. SWAT adds its own reply. Never add `BulletSystem` or manually call `Step` or `Officer.Tick`. On `IsDowned` the session blocks input and 04 excludes the player as a target.
+- Hearing in 04 already subscribes to `sim.Discharged`. PM uses source `rifle` and one `Services.Sfx.Shot(..., "pistol")` for audio. Never also publish `GameEvents.ShotFired`, attach `BallisticsService` to this simulator or separately call `HearShot`. On reset the owner restores position and stance and removes its temporary subscriptions.
+- For integration use `D1D2GameplayTests.TwoPassesWithSharedSession` from temporary branch [unity/check-03-04-ad81002-9fa4ebc](https://github.com/rullina/kvartal01/tree/unity/check-03-04-ad81002-9fa4ebc). Only that branch's 03 test assembly references 04. Run 03 tests from that branch root without building Player.
 
 ```sh
 "$UNITY" -batchmode -projectPath "$PWD/unity/Kvartal01" -runTests -testPlatform EditMode \
   -testFilter 'Kvartal.DemoPistol.Editor.Tests' -testResults "$PWD/d1-d2.xml" -logFile "$PWD/d1-d2.log"
 ```
 
-## Камера и управление
+## Camera and controls
 
-1. Один постоянный `D1Session` на отдельном объекте; не отключать его компонент при смене режима. После конфигурации NivaPilot используйте привязку выбранного режима. Не добавлять камеру, компонент движения, BulletSystem или вторую обработку физики. При необходимости добавить ссылку на сборку `Kvartal.DemoPistol` в сборке интегратора.
-2. Вызывать `session.TickAfterView(onFoot && !paused)` из владельца камеры после установки её позиции и ориентации, в каждом режиме. У NivaPilot несколько ранних выходов из LateUpdate: поставить общий вызов после выбора **любого** режима, а не только в пешей ветке. Перед движением камеры следующего кадра применять смещение от `CameraKick` к хранимому смещению/углу владельца, **не** просто вращать Transform: `v.x` — градусы по локальной X, `v.y` — по Y. Стенд показывает способ затухания.
-3. Посадка/пауза передают false: D1 снимает свою поправку FOV, но не перезаписывает новый FOV, уже выставленный владельцем камеры, руки скрываются, перезарядка отменяется, остаток сохраняется. На выходе надо снова нажать кнопку. При полном сбросе вызвать `session.ResetSession()` и `ClearMarks()` на принадлежащих сцене D1Target. Пересоздавать сессию при посадке нельзя.
+1. Keep one persistent `D1Session` on a separate object. Leave its component enabled across mode changes. Bind the selected mode after NivaPilot setup. Avoid extra camera, movement component, BulletSystem or second physics pass. Reference `Kvartal.DemoPistol` from the integrator assembly if needed.
+2. Camera owner calls `session.TickAfterView(onFoot && !paused)` after setting camera position and orientation in every mode. NivaPilot has several LateUpdate early exits. Place a common call after **every** mode selection, including driving. Before moving the camera next frame apply `CameraKick` to the owner's stored offset/angle. Rotating Transform alone is **insufficient**. `v.x` is degrees about local X and `v.y` about Y. See range for decay.
+3. Seating/pause pass false. D1 removes its FOV correction while preserving any new camera-owner FOV, hides hands, cancels reload and preserves remaining ammunition. Require a new press on exit. Full reset calls `session.ResetSession()` and `ClearMarks()` on scene-owned D1Targets. Never recreate the session on entry.
 
-## Изолированный стенд с Bind
+## Isolated range with Bind
 
-Цель на стенде: слой Default (0), маска `1 << 0`; `Practice plate` с BoxCollider, D1Target и D1Surface. Компонент D1Target допустим на родителе коллайдера. Любая одиночная материальная поверхность без D1Target обрабатывается через SurfaceImpact. Для дерева передать `D1Surface.kind = "wood"`, металла — `"metal"`, бетона — `"concrete"`. D1 один раз продвигает симуляцию на FixedUpdate; каждый отрезок обрабатывается через UnityBulletWorld, без отдельного луча при вводе. Запуск изнутри чужого коллайдера блокируется проверкой пересечения в начале. Отмеченные коллайдеры наблюдателя должны находиться под переданным корнем.
+Range target uses Default layer (0), mask `1 << 0`, `Practice plate` with BoxCollider, D1Target and D1Surface. D1Target may sit on the collider parent. Single material surfaces without D1Target use SurfaceImpact. Pass `D1Surface.kind = "wood"` for wood, `"metal"` for metal, `"concrete"` for concrete. D1 advances simulation once per FixedUpdate. UnityBulletWorld handles each segment without an extra input ray. Initial overlap check blocks launching inside another collider. Marked observer colliders must sit under the supplied root.
 
-`HitLanded(BulletHitInfo)` — событие после решения о контакте, не второй вызов мишени. `info.Position` и `info.Normal` — в осях ядра, для Unity используйте `UnityAxes.ToUnity` (например, (1, 2, −3) → (1, 2, 3)). Для диагностики: `D1Target.Hits`, `HitLandedCount`, `SegmentCount`; `DiagnosticTrace=true` включает координаты сегментов. Обычный режим их не отображает. Источник существующих игровых правил остаётся `rifle`, звук — `pistol`; D1 применяет 25 условных HP только к неодушевлённой `D1Target` с базовыми 100 HP, без модели реального урона. Внешние `IBulletTarget` не вызываются; прочие объекты дают эффект поверхности. В проверке отдельный графический жетон с 0 HP оставляет состояние пластины без изменений. Цвет материала и звуковой сигнал выбираются один раз на контакт. Этот режим проверяет изоляцию от внешних целей.
+`HitLanded(BulletHitInfo)` reports the contact decision. Never invoke the target twice. `info.Position` and `info.Normal` use core axes. Convert with `UnityAxes.ToUnity` (e.g. (1, 2, −3) → (1, 2, 3)). Diagnostics include `D1Target.Hits`, `HitLandedCount` and `SegmentCount`. `DiagnosticTrace=true` enables segment coordinates hidden in normal mode. Existing gameplay rules use `rifle`, sound uses `pistol`. D1 applies 25 abstract HP only to an inanimate `D1Target` starting at 100 HP. No real damage model. External `IBulletTarget` receive no calls. Other objects show surface effects. In tests a separate visual token with 0 HP leaves plate state unchanged. Material color and sound are selected once per contact. This mode tests isolation from external targets.
 
-## Воспроизведение
+## Reproduce
 
-Из корня репозитория (UNITY — полный путь к редактору), без выгрузки сборки:
+Run from repository root with UNITY set to full Editor path. No build upload.
 
 ```sh
 dotnet run --project unity/Kvartal01/Assets/Kvartal/DemoPistol/Tests~/D1LoopCheck.csproj
 "$UNITY" -batchmode -projectPath "$PWD/unity/Kvartal01" -executeMethod Kvartal.DemoPistol.Editor.D1BenchMenu.RunAcceptance -logFile "$PWD/d1-editor.log"
-# Приёмкой владеет Play Mode: для этой команды НЕ указывать -quit.
+# Play Mode owns acceptance. Omit -quit for this command.
 "$UNITY" -batchmode -quit -buildTarget StandaloneWindows64 -projectPath "$PWD/unity/Kvartal01" -executeMethod Kvartal.DemoPistol.Editor.D1BenchMenu.BuildLocalWindows -logFile "$PWD/d1-build.log"
 ```
 
-В Windows запустить локальный изолированный плеер:
+On Windows launch the local isolated Player.
 
 ```powershell
-# Старт с новой рабочей копии нужного SHA, не поверх старой папки Build/D1Range.
+# Start from a fresh checkout at the required SHA, without reusing Build/D1Range.
 $exe = (Resolve-Path '.\unity\Kvartal01\Build\D1Range\D1Range.exe').Path
 $dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString()))
 $log = Join-Path $dir.FullName 'd1-player.log'
@@ -96,12 +96,12 @@ if (-not $p.WaitForExit(150000)) { Stop-Process -Id $p.Id; throw 'D1 timed out' 
 if ($p.ExitCode -ne 0 -or -not (Test-Path $log) -or -not (Select-String -Path $log -Pattern '^KV-D1 PASS$' -Quiet)) { throw "D1 not accepted: $log" }
 ```
 
-Сценарий ставит события виртуальной мыши/клавиатуры в Input System, не вызывает метод мишени. Проверяет 8/40, смену режима/новое нажатие, промах, попадание, ближайшую преграду, препятствие возле камеры, несколько шагов, расход/пустой магазин/R, HP пластины при попадании, промахе, обеих преградах, отдельном нулевом контакте и полном сбросе, а также сохранение нового FOV владельца камеры. Успех требует `KV-D1 PASS`; в EditMode доступен тест `D1RangeTest.InputThroughCollider`. Это не проверка физического устройства.
+The script queues virtual mouse/keyboard events in Input System without calling target methods. Checks include 8/40, mode switch/new press, miss, hit, nearest blocker, camera-adjacent obstruction, multiple steps, consumption/empty magazine/R, plate HP for hit, miss, both blockers, separate zero contact and full reset, plus preservation of the camera owner's new FOV. Success requires `KV-D1 PASS`. EditMode includes `D1RangeTest.InputThroughCollider`. Physical devices remain untested.
 
-Для локального просмотра: **Kvartal → D1 → Play acceptance and capture**. PNG рук, прицеливания, контакта, перезарядки и последовательность перезарядки сохраняются в `unity/Kvartal01/BenchOut/D1Evidence/`, у отдельного плеера — в D1Evidence рядом с EXE. Внутри создаётся новая поддиректория запуска; точный путь виден в KV-D1 LOCAL EVIDENCE. Проверьте читаемость силуэта, положение рук, скрытый XD, отсутствие пересечения ближней плоскости, направление движения деталей, смену магазина, направление/возврат камеры. Кадры и записи не выкладывать. Кадры `shot-*.png` и `reload-*.png` записываются с фактическими метками времени. Из каталога кадров: `ffmpeg -f concat -safe 1 -i shot.ffconcat -fps_mode vfr -c:v libx264 -pix_fmt yuv420p shot.mp4`; для перезарядки заменить shot на reload. В batch-режиме PNG остаются только во временном каталоге отдельного запуска; в логе есть контрольная сумма и число изменившихся пикселей при выключении рук и модели по отдельности. Полные PNG не выводятся в лог и не публикуются. Эти метрики не заменяют просмотр композиции или прослушивание. Проверка не меняет Input Settings проекта: виртуальные устройства живут на временной копии настроек только на стенде.
+For local review use **Kvartal → D1 → Play acceptance and capture**. Hands, aiming, contact and reload PNGs and reload sequence go to `unity/Kvartal01/BenchOut/D1Evidence/`, or D1Evidence beside the EXE for standalone Player. Each run gets a new subdirectory listed in KV-D1 LOCAL EVIDENCE. Check silhouette clarity, hand placement, hidden XD, near-plane clearance, part motion, magazine swap and camera direction/return. Keep frames and recordings private. `shot-*.png` and `reload-*.png` use actual timestamps. From the frames directory run `ffmpeg -f concat -safe 1 -i shot.ffconcat -fps_mode vfr -c:v libx264 -pix_fmt yuv420p shot.mp4`. Replace shot with reload for the reload sequence. Batch PNGs stay only in a temporary run directory. Log records checksum and changed pixel count with hands and model hidden separately. Never log or publish full PNGs. Review composition and listen separately. Project Input Settings remain unchanged. Virtual devices use a temporary settings copy only on the range.
 
-**Локальный ролик без публикации.** В batch-проверке D1 сохраняет `shot.mkv` и `reload.mkv` (видео без аудиодорожки, MJPEG, по 16 кадров с реальными временными метками). Плеер/редактор с графическим окном сохраняет последовательности; меню **Kvartal → D1 → Encode local evidence (no upload)** соберёт ролики из выбранной папки. Проверка заново открывает каждый MKV, сверяет таймкоды и разрешение и декодирует все 16 кадров; если уже установлен /usr/bin/ffprobe, сверяет с ним длительность и количество кадров. В отчёт идут только числа и SHA. Условия и авторы исходных материалов — в [CREDITS.txt](CREDITS.txt).
+**Local video only.** D1 batch checks save `shot.mkv` and `reload.mkv` (silent MJPEG, 16 frames each with real timestamps). Windowed Player/Editor save sequences. **Kvartal → D1 → Encode local evidence (no upload)** encodes the selected folder. Verification reopens each MKV, checks timecodes and resolution and decodes all 16 frames. If /usr/bin/ffprobe is installed, cross-check duration and frame count. Report numbers and SHA only. See [CREDITS.txt](CREDITS.txt) for terms and authors.
 
-**Изоляция редактора.** Play acceptance и сборщик создают сцены во временной аддитивной сцене; они не заменяют открытые пользовательские сцены. При запуске пробы D1 временно выбирает свою стартовую сцену и восстанавливает прежнюю. Меню acceptance автоматически выходит из Play при PASS/FAIL; успех, сбой и отключение освобождают добавленные устройства и настройки ввода. Обычный ручной **Open neutral range → Play** не создаёт виртуальных устройств.
+**Editor isolation.** Play acceptance and builder use temporary additive scenes, preserving open user scenes. D1 temporarily selects its own start scene for the probe and restores the previous one. Acceptance menu exits Play automatically on PASS/FAIL. Success, failure and disable release added devices and input settings. Manual **Open neutral range → Play** creates no virtual devices.
 
-Если до запуска открыт Untitled, Unity предлагает сохранить его; отмена оставляет сцены нетронутыми. Batch может назвать только чистую стартовую сцену во временном Generated, не сохраняя пользовательский dirty Untitled.
+If Untitled is open Unity prompts to save before starting. Cancel leaves scenes intact. Batch may name only a clean start scene under temporary Generated. Never save a user's dirty Untitled.

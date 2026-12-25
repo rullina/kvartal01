@@ -1,28 +1,28 @@
-# Приёмка разрушаемой стены · I-07 / #109
+# Destructible wall acceptance · I-07 / #109
 
-Приёмка стены RayFire в rullina/kvartal01 пройдена на свежей Win64-сборке `b456f2dd31692b2a695a1b7cb01d1aae9fa448de`. Пробный кузов использует сцену и импорт RayFire из стенда S1. Проверка штатной нарезки `own` проведена отдельно на `19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1`. Между этими SHA менялись только доска и сводка. [Запись приёмки в #109](https://github.com/rullina/kvartal01/issues/109#issuecomment-7839241515) · [Стенд #111](https://github.com/rullina/kvartal01/pull/111) · [Заезд #116](https://github.com/rullina/kvartal01/pull/116) · [Сравнение коммитов](https://github.com/rullina/kvartal01/compare/b456f2dd31692b2a695a1b7cb01d1aae9fa448de...19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1)
+RayFire wall passed acceptance in rullina/kvartal01 on fresh Win64 build `b456f2dd31692b2a695a1b7cb01d1aae9fa448de`. The test body uses S1 lab scene and RayFire import. Built-in fracture `own` tested separately at `19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1`. Only board and summary changed between SHAs. [Acceptance record in #109](https://github.com/rullina/kvartal01/issues/109#issuecomment-7839241515) · [Lab #111](https://github.com/rullina/kvartal01/pull/111) · [Drive #116](https://github.com/rullina/kvartal01/pull/116) · [Compare commits](https://github.com/rullina/kvartal01/compare/b456f2dd31692b2a695a1b7cb01d1aae9fa448de...19912647dbee4e34e05dbf0d25c3e5c54bd3f7f1)
 
-## Заезд RayFire
+## RayFire drive
 
-### Приёмка свежей сборки на Windows
+### Fresh Windows build acceptance
 
-18 декабря 2026, Windows 11, RTX 3060, Direct3D 11, PhysX 4.1.2. В отдельной рабочей копии на `b456f2dd31692b2a695a1b7cb01d1aae9fa448de` выполнена свежая сборка `FirstRun-Unity.cmd -CarDemo -Editor "<Unity 6000.3.30f1\Editor\Unity.exe>" -RayFire "<локальный пакет RayFire 2.13.unitypackage>"`. Журнал сборки подтвердил сцену `RayFireCar.unity`, материалы URP и `KVARTAL-BUILD: Succeeded`. SHA из `rayfire-car.txt` совпал с HEAD.
+18 December 2026, Windows 11, RTX 3060, Direct3D 11, PhysX 4.1.2. Fresh build from a separate checkout at `b456f2dd31692b2a695a1b7cb01d1aae9fa448de` using `FirstRun-Unity.cmd -CarDemo -Editor "<Unity 6000.3.30f1\Editor\Unity.exe>" -RayFire "<local RayFire 2.13.unitypackage>"`. Build log confirmed scene `RayFireCar.unity`, URP materials and `KVARTAL-BUILD: Succeeded`. SHA in `rayfire-car.txt` matched HEAD.
 
-Автозаезд запущен из той же рабочей копии.
+Automated drive ran from the same checkout.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-CarPlayer.ps1
 ```
 
-Скрипт завершился с кодом 0. Лёгкое касание при 2,00 м/с сохранило стену (`run=1 check=light_ok`). Четыре сильных удара при 14,30 / 16,80 / 16,80 / 16,80 м/с дали по 60 динамических обломков. Журнал содержит четыре пары кадров и три сброса. Итог — `run=4 check=passed`. По записи приёмки стартовые кадры заездов 2–4 подтвердили восстановление стены. Ниже сохранены три кадра первого удара и первого сброса.
+Script exited 0. Light contact at 2.00 m/s preserved wall (`run=1 check=light_ok`). Four hard impacts at 14.30 / 16.80 / 16.80 / 16.80 m/s each produced 60 dynamic fragments. Log contains four frame pairs and three resets. Final result `run=4 check=passed`. Acceptance record reports starting frames of runs 2–4 confirmed wall restoration. Three frames from first impact and reset follow.
 
-[Журнал заезда](evidence/i07-rayfire-win64-b456f2d/runs.log) · [До удара](evidence/i07-rayfire-win64-b456f2d/1-start.png) · [После удара](evidence/i07-rayfire-win64-b456f2d/1-impact.png) · [После первого сброса](evidence/i07-rayfire-win64-b456f2d/2-start.png)
+[Drive log](evidence/i07-rayfire-win64-b456f2d/runs.log) · [Before impact](evidence/i07-rayfire-win64-b456f2d/1-start.png) · [After impact](evidence/i07-rayfire-win64-b456f2d/1-impact.png) · [After first reset](evidence/i07-rayfire-win64-b456f2d/2-start.png)
 
-### Предыдущие проверки
+### Previous checks
 
-Ручной запуск с `build_local=true` прошёл 26 тестов и проверил упаковку в Windows PowerShell. Задание `RayFireCar.exe` в том запуске пропущено при пустом `LOCAL_MODE`. Свежая Win64-приёмка прошла позднее на ПК. [Запуск Actions](https://github.com/rullina/kvartal01/actions/runs/50212514460)
+Manual run with `build_local=true` passed 26 tests and checked packaging in Windows PowerShell. Job `RayFireCar.exe` skipped because `LOCAL_MODE` was empty. Fresh Win64 acceptance passed later on PC. [Actions run](https://github.com/rullina/kvartal01/actions/runs/50212514460)
 
-Чёрный экран возникал при запуске Win64 на `b604866`. Журнал того запуска фиксирует Unity 6000.3.30f1, инициализацию D3D11 и PhysX и штатное завершение до строки запуска сцены RayFireCar. Свежая сборка `b456f2d` с материалами URP и RayFire 2.13 подтвердила загрузку сцены, контакты и сбросы. [История запусков в PR #116](https://github.com/rullina/kvartal01/pull/116)
+Win64 launch at `b604866` showed a black screen. Log recorded Unity 6000.3.30f1, D3D11 and PhysX initialization and normal exit before the RayFireCar scene startup line. Fresh build `b456f2d` with URP materials and RayFire 2.13 confirmed scene load, contacts and resets. [Run history in PR #116](https://github.com/rullina/kvartal01/pull/116)
 
 ### Replay the packaged reference
 
@@ -57,9 +57,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\unity-project\Test-Car
 
 Import and build logs are under `unity/Kvartal01.RayFireSpike/Logs/car-*/rayfire/` in that worktree. Find the replay results, `player.log` and frames in `unity/Kvartal01.RayFireSpike/Build/RayFireCar/check-*`. Compare start frames 2–4 and impact frames 1–4.
 
-## Штатная нарезка в Unity
+## Built-in Unity fracture
 
-GameCI собрал Win64 из `1991264` в Unity 6000.3.30f1 с нулём ошибок и предупреждений сборки. Плеер запускался в Linux под Wine 10.0, с D3D11, программным рендером Mesa и экраном Xvfb 960 × 540. Данные для `-kvSpikeData` взяты из `unity/Kvartal01/Assets/Kvartal/School/Fracture/Data` того же коммита. [Сборка GameCI](https://github.com/rullina/kvartal01/actions/runs/50212807080) · [Архив Win64](https://github.com/rullina/kvartal01/actions/runs/50212807080/artifacts/17190004337)
+GameCI built Win64 from `1991264` in Unity 6000.3.30f1 with zero build errors or warnings. Player ran on Linux under Wine 10.0, D3D11, Mesa software rendering and Xvfb 960 × 540. `-kvSpikeData` data came from `unity/Kvartal01/Assets/Kvartal/School/Fracture/Data` at the same commit. [GameCI build](https://github.com/rullina/kvartal01/actions/runs/50212807080) · [Win64 archive](https://github.com/rullina/kvartal01/actions/runs/50212807080/artifacts/17190004337)
 
 ```sh
 /usr/lib/wine/wine64 /bench/player/Kvartal01.exe \
@@ -69,21 +69,21 @@ GameCI собрал Win64 из `1991264` в Unity 6000.3.30f1 с нулём ош
   -logFile 'Z:\bench\results\player-r2.log'
 ```
 
-Плеер с PhysX 4.1.2 выполнил все сценарии в трёх повторах (`r2`–`r4`). Число тел и фрагментов совпало во всех повторах. Первый запуск `r1` исключён из таблицы из-за предупреждения о нехватке места.
+PhysX 4.1.2 Player completed all scenarios three times (`r2`–`r4`). Body and fragment counts matched across runs. Excluded first run `r1` due to low disk space warning.
 
-| Сценарий `own` | Тел до | Пик тел | Фрагментов в конце | Медиана p95 кадра, мс |
+| `own` scenario | Initial bodies | Peak bodies | Final fragments | Median p95 frame time, ms |
 |---|---:|---:|---:|---:|
-| Стена, импульс (`wall_blast`) | 0 | 29 | 29 | 35,61 |
-| Стена, серия попаданий (`wall_shots`) | 0 | 1 | 1 | 34,35 |
-| Окно, попадание (`window_shot`) | 0 | 0 | 34 | 34,58 |
+| Wall impulse (`wall_blast`) | 0 | 29 | 29 | 35.61 |
+| Wall repeated shots (`wall_shots`) | 0 | 1 | 1 | 34.35 |
+| Window shot (`window_shot`) | 0 | 0 | 34 | 34.58 |
 
-У окна считаются треугольники осколков, физических тел нет. Время кадра относится к программному рендеру в этом окружении. Для сравнения с RayFire требуется повторить замер обоих поставщиков в одном окружении. [Журнал плеера](evidence/i07-own-1991264/own-player.log) · [Данные девяти прогонов сценариев](evidence/i07-own-1991264/own-results.json)
+Window counts shard triangles with zero physics bodies. Frame times reflect software rendering in this environment. Rerun both providers in one environment for comparison with RayFire. [Player log](evidence/i07-own-1991264/own-player.log) · [Nine scenario runs](evidence/i07-own-1991264/own-results.json)
 
-Для кадров та же сборка запускалась с `-kvSpikeWatch -kvSpikeScenarios wall_blast -kvSpikeFrames 170`. Кадры в начале и конце просмотра показывают розовую площадку и пустую панель. В журнале просмотра зафиксирована ошибка загрузки шрифта `LegacyRuntime`. `UnitySchoolWallBehaviour` хранит геометрию ячеек и коллайдеры, а `UnityDebrisManager` создаёт физические тела без рендереров. Приёмка видимых обломков остаётся открытой. [Начало сцены](evidence/i07-own-1991264/own-start.png) · [Конец сцены](evidence/i07-own-1991264/own-end.png)
+The same build captured frames with `-kvSpikeWatch -kvSpikeScenarios wall_blast -kvSpikeFrames 170`. Start and end show a pink platform and empty panel. Log recorded a `LegacyRuntime` font load error. `UnitySchoolWallBehaviour` stores cell geometry and colliders. `UnityDebrisManager` creates physics bodies without renderers. Visible debris acceptance remains open. [Scene start](evidence/i07-own-1991264/own-start.png) · [Scene end](evidence/i07-own-1991264/own-end.png)
 
-## Проверки кода стенда
+## Lab code checks
 
-Linux, .NET SDK 8.0.428, тот же SHA.
+Linux, .NET SDK 8.0.428, same SHA.
 
 ```sh
 dotnet test 'unity/Kvartal01/Tests~/FractureSpike'
@@ -92,4 +92,4 @@ dotnet test 'unity/Kvartal01/Tests~/DestructionUnity'
 dotnet run --project 'unity/Kvartal01/Tests~/Fracture'
 ```
 
-Прошли 26, 38 и 9 тестов соответственно. Дополнительно прошли 525 проверок `Fracture`. [Задача #109](https://github.com/rullina/kvartal01/issues/109)
+Passed 26, 38 and 9 tests respectively, plus 525 `Fracture` checks. [Issue #109](https://github.com/rullina/kvartal01/issues/109)
