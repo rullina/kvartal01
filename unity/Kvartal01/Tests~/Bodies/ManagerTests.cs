@@ -5,14 +5,14 @@ using System.Numerics;
 
 namespace Kvartal.Actors.Bodies.Tests
 {
-    /// <summary>Мини-стенд: тела затухают по скорости, менеджер идёт тем же шагом, снимок позы приходит на следующем кадре.</summary>
+    /// <summary>Test rig with decaying body velocities, a shared manager time step and pose snapshots on the next frame.</summary>
     public sealed class Harness
     {
         public const double Dt = 1.0 / 60.0;
         public readonly FakeWorld World = new FakeWorld();
         public readonly BodyManager Manager;
         public readonly List<FakeActor> Actors = new List<FakeActor>();
-        /// <summary>Вязкость: во сколько раз за секунду падает скорость (меньше — дольше ползёт).</summary>
+        /// <summary>Drag controls how fast velocity decays per second. Lower values prolong sliding.</summary>
         public double Decay = 3.0;
 
         public Harness(BodySettings settings = null)
@@ -49,7 +49,7 @@ namespace Kvartal.Actors.Bodies.Tests
                 }
             }
             Manager.Tick(Dt);
-            // Скелет обновился после симулятора: тем, кто ждёт заморозки, отдаём позу.
+            // After the simulator updates the skeleton, send the pose to bodies awaiting freeze.
             foreach (var a in Actors)
                 if (Manager.Entries.TryGetValue(a, out var e) && e.Freezer.Armed) Manager.OnSkeletonUpdated(a, "pose:" + a.Name);
         }
@@ -74,7 +74,7 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void Calm(TestContext t)
         {
-            // Тело, лежавшее спокойно, замирает не раньше 0,9 с и скоро после: поза применена, кости кинематические.
+            // A resting body freezes at or shortly after 0.9 s. Apply the pose and make the bones kinematic.
             var h = new Harness();
             var a = h.Die("calm", Vector3.Zero, Vector3.Zero);
             a.Set(Vector3.Zero, true);
@@ -87,7 +87,7 @@ namespace Kvartal.Actors.Bodies.Tests
             var s = h.Manager.Stats();
             t.Check(s.active == 0 && s.frozen == 1 && s.freezeDevMm < 1.0, "calm: counters and pose accuracy");
 
-            // Ползущее тело ждёт спокойствия: 1 м/с затухает, потом замирает.
+            // A sliding body waits for its 1 m/s speed to decay before freezing.
             var h2 = new Harness { Decay = 0.5 };
             var b = h2.Die("slide", Vector3.Zero, new Vector3(0, 0, -2));
             h2.Run(2.0);
@@ -98,7 +98,7 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void Pressure(TestContext t)
         {
-            // Лавина смертей: сверх лимита активных самые старые замораживаются раньше, чем успокоились бы сами.
+            // When many die at once, freeze the oldest bodies above the active limit before they settle.
             var h = new Harness { Decay = 0.05 };
             var actors = new List<FakeActor>();
             for (int i = 0; i < 30; i++) actors.Add(h.Die("p" + i, new Vector3(i, 0, 0), new Vector3(0, 0, -1.2f)));
@@ -114,7 +114,7 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void Pile(TestContext t)
         {
-            // Аналог tests/bodies: 60 тел, 6 в секунду; активных всегда немного, в конце все заморожены, точность позы.
+            // Like tests/bodies, spawn 60 bodies at 6 per second. Check low active counts, final freeze and pose accuracy.
             var h = new Harness { Decay = 1.4 };
             int spawned = 0;
             double acc = 0;
@@ -140,7 +140,7 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void MidAir(TestContext t)
         {
-            // В воздухе (нет опоры под тазом) не замораживаем, но не дольше 12 с.
+            // Defer freezing while airborne (no pelvis support) for at most 12 s.
             var h = new Harness();
             h.World.Support = false;
             var a = h.Die("fall", new Vector3(0, 7, 0), Vector3.Zero);
@@ -163,21 +163,21 @@ namespace Kvartal.Actors.Bodies.Tests
             a.Set(Vector3.Zero, true);
             h.Run(2.0);
             t.Check(a.Frozen, "wake: precondition frozen");
-            // Попадание будит, импульс уходит на кость, тело снова активно.
+            // A hit wakes the body, applies impulse to a bone and reactivates the body.
             var bone = a.BoneList[2];
             bool ok = h.Manager.Wake(a, bone, new Vector3(0, 0, -50), bone.Position + new Vector3(0, 0.05f, 0));
             t.Check(ok && !a.Frozen && a.Simulating && !a.SkeletonManual && a.PoseEffects, "wake: bullet wakes a frozen corpse");
             t.Check(bone.Impulses.Count == 1 && bone.Impulses[0].impulse == new Vector3(0, 0, -50), "wake: impulse goes to the hit bone");
             t.Check(a.BoneList.All(b => b.Mask == (BodyManager.WorldMask | BodyManager.Layer) && b.LinearDamp == 0.15 && b.AngularDamp == 2.0), "wake: bones back to full collisions and damping");
             t.Check(h.Manager.WokeN == 1 && h.Manager.ActiveN == 1 && h.Manager.FrozenN == 0, "wake: counters");
-            // Уже активного будить не нужно, но толчок получает.
+            // An active body still receives the impulse without waking.
             bool again = h.Manager.Wake(a, bone, new Vector3(1, 0, 0), bone.Position);
             t.Check(again && bone.Impulses.Count == 2 && h.Manager.WokeN == 1, "wake: active body just gets the push");
             t.Check(!h.Manager.Wake(new FakeActor("x", Vector3.Zero)), "wake: unknown actor refused");
             h.Run(8.0);
             t.Check(a.Frozen, "wake: sleeps again after the hit");
 
-            // Лимит одновременно пробуждённых: 6, сверх только по force.
+            // Allow at most 6 awake at once unless force is set.
             var h2 = new Harness();
             var corpses = new List<FakeActor>();
             for (int i = 0; i < 10; i++)
@@ -212,7 +212,7 @@ namespace Kvartal.Actors.Bodies.Tests
             t.Check(!near.Frozen && far.Frozen, "blast: wakes only corpses in radius");
             var imp = near.BoneList[0].Central;
             t.Check(imp.Count == 1 && far.BoneList[0].Central.Count == 0, "blast: pushes only those in radius");
-            // d = √(1²+0,2²) из 4, масса 5: |импульс| = 10·(1−d/4)·5·0,6, направление от центра и вверх.
+            // d = √(1²+0.2²), radius 4, mass 5. Impulse magnitude = 10·(1−d/4)·5·0.6, directed outward and up.
             double dd = Math.Sqrt(1.0 + 0.04);
             t.Near(imp[0].Length(), 10.0 * (1.0 - dd / 4.0) * 5.0 * 0.6, 1e-3, "blast: impulse strength falls linearly");
             t.Check(imp[0].X > 0 && imp[0].Y > 0 && Math.Abs(imp[0].Z) < 1e-4, "blast: pushes away and up");
@@ -220,10 +220,10 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void Culling(TestContext t)
         {
-            // Больше max_corpses: самые старые замороженные вне поля зрения уходят; видимые вблизи остаются.
+            // Above max_corpses, remove the oldest frozen bodies out of view. Keep nearby visible ones.
             var settings = new BodySettings { MaxCorpses = 24 };
             var h = new Harness(settings);
-            var cam = new FakeCamera { Eye = new Vector3(0, 5, 0), Forward = new Vector3(0, 0, 1) }; // смотрит от кучи
+            var cam = new FakeCamera { Eye = new Vector3(0, 5, 0), Forward = new Vector3(0, 0, 1) }; // Facing away from the pile.
             h.World.Camera = cam;
             for (int i = 0; i < 40; i++)
             {
@@ -233,7 +233,7 @@ namespace Kvartal.Actors.Bodies.Tests
             h.Run(3.0);
             t.Check(h.Manager.Order.Count <= 24 && h.Manager.RemovedN >= 16, "cull: corpse cap " + h.Manager.Order.Count + " kept, " + h.Manager.RemovedN + " removed");
             t.Check(h.Actors[0].Removed && !h.Actors[39].Removed, "cull: oldest go first");
-            // Те же тела в поле зрения вблизи не удаляются.
+            // Keep the same bodies nearby in view.
             var h2 = new Harness(new BodySettings { MaxCorpses = 24 });
             h2.World.Camera = new FakeCamera { Eye = new Vector3(0, 5, 0), Forward = new Vector3(0, 0, -1) };
             for (int i = 0; i < 40; i++)
@@ -243,7 +243,7 @@ namespace Kvartal.Actors.Bodies.Tests
             }
             h2.Run(3.0);
             t.Check(h2.Manager.RemovedN == 0 && h2.Manager.Order.Count == 40, "cull: visible nearby corpses stay");
-            // Нет камеры — убирать можно любых замороженных.
+            // Without a camera, any frozen body can go.
             var h3 = new Harness(new BodySettings { MaxCorpses = 24 });
             for (int i = 0; i < 40; i++) h3.Die("n" + i, new Vector3(i, 0, 0), Vector3.Zero).Set(Vector3.Zero, true);
             h3.Run(3.0);
@@ -252,7 +252,7 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void Room(TestContext t)
         {
-            // make_room: рэгдолл начался на куче: поднимаем над самым высоким трупом, не выше 2,5 м, стоящего на полу не трогаем.
+            // make_room raises a ragdoll starting on a pile above the highest corpse, up to 2.5 m. Leave bodies standing on the floor alone.
             var h = new Harness();
             var a = new FakeActor("on-pile", new Vector3(0, 0, 0));
             h.World.Top = (p, self) => p.Y < 0.5f ? 0.4 : (double?)null;
@@ -275,7 +275,7 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void Clamp(TestContext t)
         {
-            // Молодые тела не вылетают: 45 м/с и 80 рад/с в первые 4 с, потом ограничение снимается.
+            // Cap speed at 45 m/s and 80 rad/s for the first 4 s only to prevent new bodies from flying off.
             var h = new Harness { Decay = 0.0 };
             var a = h.Die("fast", Vector3.Zero, new Vector3(300, 0, 0));
             a.BoneList[0].AngularVelocity = new Vector3(0, 500, 0);
@@ -293,7 +293,7 @@ namespace Kvartal.Actors.Bodies.Tests
 
         static void Debris(TestContext t)
         {
-            // Обломок падает на замороженное тело со скоростью вниз больше 0,5 м/с: будит; сбоку или медленно нет.
+            // Falling debris wakes a frozen body only above 0.5 m/s downward, never on a slow or sideways impact.
             var h = new Harness();
             var a = h.Die("d", Vector3.Zero, Vector3.Zero);
             a.Set(Vector3.Zero, true);
@@ -308,7 +308,7 @@ namespace Kvartal.Actors.Bodies.Tests
             t.Check(a.Frozen, "debris: wake is deferred until the next step");
             h.Manager.Tick(Harness.Dt);
             t.Check(!a.Frozen && h.Manager.WokeN == 1, "debris: falling chunk wakes the body");
-            // Лимит wake_max=1: второй не просыпается (аналог bodies_school).
+            // With wake_max=1, the second body stays asleep (as in bodies_school).
             var h2 = new Harness(new BodySettings { WakeMax = 1 });
             var x = h2.Die("x", Vector3.Zero, Vector3.Zero);
             var y = h2.Die("y", new Vector3(3, 0, 0), Vector3.Zero);

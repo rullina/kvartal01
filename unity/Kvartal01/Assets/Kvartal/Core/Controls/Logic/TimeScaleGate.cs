@@ -1,15 +1,15 @@
 namespace Kvartal.Core.Controls
 {
-    /// <summary>Масштаб времени игры (Unity: Time.timeScale).</summary>
+    /// <summary>Game time scale (Unity Time.timeScale).</summary>
     public interface ITimeScale
     {
         float Scale { get; set; }
     }
 
     /// <summary>
-    /// Пауза через масштаб времени. Хранит «игровой» масштаб (например, замедление Q), пока мир заморожен:
-    /// пауза не затирает замедление, а замедление, запрошенное во время паузы, не снимает паузу.
-    /// В Godot пауза дерева (get_tree().paused); в Unity мир стоит при Time.timeScale = 0, а Update и uGUI работают.
+    /// Pause by freezing the world and saving the gameplay time scale (e.g. Q slow motion).
+    /// Pausing preserves slow motion and requesting slow motion during pause keeps the world frozen.
+    /// Godot pauses the tree (get_tree().paused). Unity Time.timeScale = 0 stops the world while Update and uGUI run.
     /// </summary>
     public sealed class TimeScaleGate
     {
@@ -24,14 +24,14 @@ namespace Kvartal.Core.Controls
 
         public bool Frozen { get; private set; }
 
-        /// <summary>Масштаб, который вернётся после паузы.</summary>
+        /// <summary>Time scale to restore on resume.</summary>
         public float GameScale => _game;
 
         public void Freeze()
         {
             if (Frozen) return;
             Frozen = true;
-            if (_time.Scale > 0f) _game = _time.Scale;   // подхватить замедление, выставленное кем-то помимо шлюза
+            if (_time.Scale > 0f) _game = _time.Scale;   // Pick up slow motion set outside the gate.
             _time.Scale = 0f;
         }
 
@@ -42,7 +42,7 @@ namespace Kvartal.Core.Controls
             _time.Scale = _game;
         }
 
-        /// <summary>Игровой масштаб (замедление Q). Во время паузы только запоминается.</summary>
+        /// <summary>Gameplay scale (Q slow motion). While paused, only store the value.</summary>
         public void SetGameScale(float scale)
         {
             if (scale < 0f) scale = 0f;

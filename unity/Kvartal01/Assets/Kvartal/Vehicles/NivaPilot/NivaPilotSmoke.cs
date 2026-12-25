@@ -355,7 +355,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 if ((x - cx) * (x - cx) + (y - cy) * (y - cy) > radius * radius) continue;
                 Color32 color = pixels[y * width + x];
-                // На обеих шкалах метки светло-жёлтые. Нейтральные блики и красный указатель сюда не входят.
+                // Both dials have pale yellow marks. Exclude neutral highlights and the red pointer.
                 if (color.r >= 146 && color.g >= 153 && color.r > color.b + 14) bright++;
             }
             return bright;

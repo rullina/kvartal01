@@ -43,8 +43,8 @@ namespace Kvartal.Crowd.Tests
                 var p = people[i];
                 var plan = sim.Plans[i];
                 Assert.Equal(p.GetProperty("model").GetString(), plan.Variant);
-                V.Near(p.GetProperty("stature").GetDouble(), plan.Stature, "рост " + i, 1e-12);
-                V.Near(p.GetProperty("lean").GetDouble(), plan.Lean, "наклон " + i, 1e-12);
+                V.Near(p.GetProperty("stature").GetDouble(), plan.Stature, "stature " + i, 1e-12);
+                V.Near(p.GetProperty("lean").GetDouble(), plan.Lean, "lean " + i, 1e-12);
                 Assert.Equal(p.GetProperty("escape").GetArrayLength(), plan.Escape.Length);
             }
         }
@@ -107,8 +107,8 @@ namespace Kvartal.Crowd.Tests
             g.Step(0.04, Half);
             Assert.Equal(GuestState.Fleeing, g.State);
             for (int i = 0; i < 60; i++) g.Step(1.0 / 60.0, Half);
-            Assert.True(g.Position.Z < -1.0f, "побежал к цели");
-            Assert.True(Math.Abs(g.Velocity.Length) <= 3.1 + 1e-3, "первые два шага медленнее");
+            Assert.True(g.Position.Z < -1.0f, "runs toward the target");
+            Assert.True(Math.Abs(g.Velocity.Length) <= 3.1 + 1e-3, "first two steps are slower");
         }
 
         [Fact]

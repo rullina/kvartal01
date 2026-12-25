@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><meta charset="utf-8"><title>Квартал 01 · I-13 · Парные дубли</title>
+<html lang="en"><meta charset="utf-8"><title>Kvartal 01 · I-13 · Paired takes</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#0e141b;color:#eaf0f6;font:16px/1.45 system-ui,sans-serif}
@@ -28,43 +28,43 @@ footer{border-top:1px solid #2f3c48;padding-top:14px;font-size:14px}
 p{margin:1vh 0 2vh}
 </style>
 <main>
-<header><div><small>КВАРТАЛ 01 &nbsp; / &nbsp; I-13 &nbsp; / &nbsp; @SHA@</small>
-<h1>Прицел, шаг и падение</h1></div><div>Win64 · Wine &nbsp; / &nbsp; PuppetMaster 1.5 + Final IK 2.5</div></header>
-<nav><div class="controls" id="cases"><button>01 &nbsp; Прицел</button><button>02 &nbsp; Толчок</button><button>03 &nbsp; Падение</button></div>
-<div class="controls" id="views"><button>Сбоку</button><button>Спереди</button></div></nav>
+<header><div><small>KVARTAL 01 &nbsp; / &nbsp; I-13 &nbsp; / &nbsp; @SHA@</small>
+<h1>Aim, step and fall</h1></div><div>Win64 · Wine &nbsp; / &nbsp; PuppetMaster 1.5 + Final IK 2.5</div></header>
+<nav><div class="controls" id="cases"><button>01 &nbsp; Aim</button><button>02 &nbsp; Push</button><button>03 &nbsp; Fall</button></div>
+<div class="controls" id="views"><button>Side</button><button>Front</button></div></nav>
 <div class="views">
-<section><b>ДО</b><img alt="Исходное управление"><div class="line"></div></section>
-<section><b>ПОСЛЕ</b><img alt="Новое управление"><div class="line"></div></section>
+<section><b>BEFORE</b><img alt="Original controls"><div class="line"></div></section>
+<section><b>AFTER</b><img alt="New controls"><div class="line"></div></section>
 </div>
-<div class="bar"><button id="play">Пуск</button><button id="prev" title="Кадр назад">←</button><button id="next" title="Кадр вперёд">→</button>
-<input type="range" min="0" max="84" step="1" aria-label="Номер кадра"><output></output>
-<select aria-label="Скорость"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
-<button id="zero">К тику 0</button></div><p></p>
-<footer><span>Пробел — пуск и пауза &nbsp; · &nbsp; ← → — по кадру &nbsp; · &nbsp; C — камера</span>
-<span>D2Swat &nbsp; / &nbsp; 73,2 кг &nbsp; / &nbsp; контроллер 60 Гц &nbsp; / &nbsp; запись 30 кадров/с</span></footer>
+<div class="bar"><button id="play">Play</button><button id="prev" title="Previous frame">←</button><button id="next" title="Next frame">→</button>
+<input type="range" min="0" max="84" step="1" aria-label="Frame number"><output></output>
+<select aria-label="Speed"><option value="1">1×</option><option value=".5">0.5×</option><option value=".25">0.25×</option></select>
+<button id="zero">Go to tick 0</button></div><p></p>
+<footer><span>Space — play/pause &nbsp; · &nbsp; ← → — step one frame &nbsp; · &nbsp; C — camera</span>
+<span>D2Swat &nbsp; / &nbsp; 73.2 kg &nbsp; / &nbsp; 60 Hz controller &nbsp; / &nbsp; 30 fps capture</span></footer>
 </main>
 <script>
 const data=@DATA@;
 const q=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
 const notes=[
-'Цель в 5 м от старта на высоте 1,40 м. Показаны угол между стволом и направлением на цель и расстояние от левого запястья до места хвата.',
-'В момент 0,00 с грудь получает 28 Н·с вправо от бойца. Смещение правой стопы отсчитывается от последнего кадра перед толчком.',
-'В 0,00 с попадание B50 запускает падение. Слева демпфер остаётся на 25 при нулевой силе возврата в позу. Справа боец выпускает винтовку, демпфер снижается до 0,38.']
-const metrics=[['Ошибка прицела','°'],['Зазор кисти',' см'],['Смещение стопы',' см'],['Стопа над полом',' см'],['Высота таза',' см'],['Вес мышц',' %']]
+'The target is 5 m from the start and 1.40 m high. Compare the angle between the barrel and target direction and the distance from the left wrist to the grip.',
+'At 0.00 s the chest receives a 28 N·s impulse to the fighter’s right. Right foot displacement starts at the last frame before the push.',
+'At 0.00 s a B50 hit triggers a fall. On the left, damping stays at 25 with zero force restoring the pose. On the right, the fighter drops the rifle and damping falls to 0.38.']
+const metrics=[['Aim error','°'],['Grip gap',' cm'],['Foot drift',' cm'],['Foot clearance',' cm'],['Pelvis height',' cm'],['Muscle weight',' %']]
 let mode=2,cam=0,i=8,running=false,last=0,remainder=0,raf=0
 function draw(){
  for(const [j,el] of all('section').entries()){
   const f=data[j][mode][i]
   el.querySelector('img').src='data:image/jpeg;base64,'+f[6+cam]
-  el.querySelector('.line').innerHTML=[2*mode,2*mode+1].map(n=>'<span>'+metrics[n][0]+'<strong>'+f[n].toFixed(n===5?0:1).replace('.',',')+metrics[n][1]+'</strong></span>').join('')
+  el.querySelector('.line').innerHTML=[2*mode,2*mode+1].map(n=>'<span>'+metrics[n][0]+'<strong>'+f[n].toFixed(n===5?0:1)+metrics[n][1]+'</strong></span>').join('')
  }
  q('input').value=i
- q('output').textContent=((i-12)/30).toFixed(2).replace('.',',')+' с  /  тик '+(i*2-24)
+ q('output').textContent=((i-12)/30).toFixed(2)+' s  /  tick '+(i*2-24)
  q('p').textContent=notes[mode]
  for(const [key,active] of [['cases',mode],['views',cam]])
   all('#'+key+' button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===active)))
 }
-function seek(n){cancelAnimationFrame(raf);running=false;q('#play').textContent='Пуск';i=Math.max(0,Math.min(84,n));draw()}
+function seek(n){cancelAnimationFrame(raf);running=false;q('#play').textContent='Play';i=Math.max(0,Math.min(84,n));draw()}
 function step(now){
  if(!running)return
  remainder+=(now-last)*.03*Number(q('select').value);last=now
@@ -73,7 +73,7 @@ function step(now){
 }
 function toggle(){
  if(running){seek(i);return}
- running=true;last=performance.now();remainder=0;q('#play').textContent='Пауза';raf=requestAnimationFrame(step)
+ running=true;last=performance.now();remainder=0;q('#play').textContent='Pause';raf=requestAnimationFrame(step)
 }
 q('#play').onclick=toggle;q('#prev').onclick=()=>seek(i-1);q('#next').onclick=()=>seek(i+1)
 q('input').oninput=e=>seek(+e.target.value);q('#zero').onclick=()=>seek(12)

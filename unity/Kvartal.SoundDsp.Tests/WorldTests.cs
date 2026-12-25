@@ -28,7 +28,7 @@ namespace Kvartal.SoundDsp.Tests
             var g = new GodotRandom(99UL);
             i = 0;
             foreach (JsonElement e in rng.GetProperty("global_seed99_range").EnumerateArray())
-                Vectors.Near(e.GetDouble(), g.RandfRangeGlobal(0.08, 0.3), "глобальный randf_range #" + i++, 1e-12);
+                Vectors.Near(e.GetDouble(), g.RandfRangeGlobal(0.08, 0.3), "global randf_range #" + i++, 1e-12);
         }
 
         [Fact]
@@ -43,7 +43,7 @@ namespace Kvartal.SoundDsp.Tests
                     h.Rpm = s.GetProperty("rpm").GetDouble();
                     h.Damage = s.GetProperty("damage").GetDouble();
                     h.Process(s.GetProperty("dt").GetDouble());
-                    string ctx = h.Kind + " шаг " + n++;
+                    string ctx = h.Kind + " step " + n++;
                     Vectors.Near(s.GetProperty("rotor_pitch").GetDouble(), h.RotorPitch, ctx + " rotor_pitch", 1e-6);
                     Vectors.Near(s.GetProperty("rotor_db").GetDouble(), h.RotorDb, ctx + " rotor_db", 1e-6);
                     Vectors.Near(s.GetProperty("turbine_pitch").GetDouble(), h.TurbinePitch, ctx + " turbine_pitch", 1e-6);
@@ -114,7 +114,7 @@ namespace Kvartal.SoundDsp.Tests
             foreach (JsonElement s in w.GetProperty("steps").EnumerateArray())
             {
                 mix.Process(s.GetProperty("dt").GetDouble(), (float)s.GetProperty("listener_y").GetDouble(), s.GetProperty("covered").GetBoolean(), rng);
-                string ctx = "погода шаг " + n++;
+                string ctx = "weather step " + n++;
                 Vectors.Near(s.GetProperty("rain_db").GetDouble(), mix.BedRainDb, ctx + " rain_db", 1e-5);
                 Vectors.Near(s.GetProperty("rain_pitch").GetDouble(), mix.BedRainPitch, ctx + " rain_pitch", 1e-6);
                 Assert.Equal(s.GetProperty("rain_bus").GetString(), mix.BedRainBus);
@@ -158,7 +158,7 @@ namespace Kvartal.SoundDsp.Tests
             var rng = new GodotRandom((ulong)f.GetProperty("clips_seed").GetInt64());
             int n = 0;
             foreach (JsonElement c in f.GetProperty("clips").EnumerateArray())
-                Assert.True(c[1].GetString() == steps.Clip(c[0].GetString(), rng), "клип шага #" + n++);
+                Assert.True(c[1].GetString() == steps.Clip(c[0].GetString(), rng), "footstep clip #" + n++);
         }
 
         [Fact]
@@ -203,7 +203,7 @@ namespace Kvartal.SoundDsp.Tests
                     prev = clip;
                     seen.Add(clip);
                 }
-                Assert.True(seen.Count >= 3, kind + ": должно чередоваться несколько вариантов");
+                Assert.True(seen.Count >= 3, kind + ": several variants must alternate");
             }
         }
 
@@ -228,7 +228,7 @@ namespace Kvartal.SoundDsp.Tests
                     if (d > maxDiff)
                         maxDiff = d;
                 }
-                Assert.True(maxDiff <= 1, p.Name + ": расхождение до " + maxDiff + " LSB, отличается " + off + " выборок");
+                Assert.True(maxDiff <= 1, p.Name + ": max difference " + maxDiff + " LSB, differing samples: " + off + " total");
             }
         }
 

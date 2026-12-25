@@ -1,16 +1,16 @@
 # I-13 · DemoCompare C3 · Visual events
 
-Create one `ImpactView` per standalone Unity demo session. It consumes accepted events without reading input, raycasting, moving actors or inferring physics from visuals. Each accepted event produces one cue with a short amber pulse, a turquoise surface ring or both. These procedural elements use no external Phoria, ARSA or Open textures, models, sounds or materials. The URP shader ships through Resources without Shader.Find.
+Use one `ImpactView` per standalone Unity lab session. It never reads input, raycasts, moves the dummy or infers physics from visuals. Each accepted event produces a single visual response with a short amber pulse, a turquoise surface ring or both. Both elements are procedural. They use no Phoria/ARSA/Open textures, models, audio or materials. The URP shader ships in Resources without Shader.Find.
 
-## Host integration
+## Lead integration
 
-1. Add one `ImpactView` to a separate object in the actor's scene. Share the instance and profile across ARSA and Open. Keep it independent of backend names and types.
-2. Submit B1 results via `TryPresent(eventId, confirmed, surface, worldPoint, worldNormal, actorAnchor, out cue)`. Use the original stable ID (ordinal comparison, 256 characters maximum). Wait for confirmation before rendering. A true return means a new cue was presented.
-3. For `Actor` pass the current C2 transform for the confirmed part. Use unit scale, +Y up and +Z forward. Store local position and rotation. Offset the ring 2 mm along the world normal. Reject unknown or inactive anchors. Never substitute the root or environment. C2 deactivates obsolete anchors permanently. For `Environment` leave the mark unparented so actor and presenter motion cannot move it.
-4. Set `Profile` to `None`, `Pulse`, `Decal` or `All`. Disabling a cue removes it immediately. Re-enabling never replays it. Misses consume no ID. Valid confirmed events consume their ID even with all effects off.
-5. Call `ResetPresentation()` on reset and before session or backend changes. Disabling the component also resets it. Deduplication survives mark expiry and eviction. Retain up to 65,536 IDs per run, then reject new IDs until reset. Default capacity is 48 simultaneous groups with oldest-first eviction. Use unscaled lifetimes of 0.22 s for pulses and 6 s for decals.
+1. Create one `ImpactView` on a separate object **in the dummy's scene**. Share the instance and profile between ARSA and Open. The code is independent of backend names and types.
+2. Call `TryPresent(eventId, confirmed, surface, worldPoint, worldNormal, actorAnchor, out cue)` for a B1 result. Reuse its real stable ID (up to 256 characters, ordinal) across presentation attempts. Wait for confirmation before rendering any input response. A `true` return indicates a **new visual response** only. Physics is decided upstream.
+3. For `Actor`, pass C2's current Transform for the backend-confirmed part. C2 requires unit anchor scale, +Y up, +Z forward. Store local point and rotation. Offset the ring 2 mm along the world normal. Never substitute the root or environment for an unknown or inactive anchor. C2 permanently deactivates the old anchor on part removal or replacement. `Environment` marks have no parent and stay fixed when the dummy scene or host component moves.
+4. Set `Profile` to `None`, `Pulse`, `Decal` or `All`. Disabling immediately removes existing elements. Re-enabling replays nothing. A miss consumes no ID. A valid confirmed event consumes its ID even with the profile fully disabled, displaying nothing.
+5. Call `ResetPresentation()` on reset and before changing backends or sessions. Disabling the component also resets it. Deduplication survives mark expiry and eviction. After 65,536 IDs per run, retain old IDs and reject new ones until reset. Default capacity is 48 concurrent groups with oldest-first eviction. Lifetimes ignore timeScale (0.22 s for pulses, 6 s for decals).
 
-## Verification
+## Checks
 
 In Unity 6000.3.30f1 select Test Runner → EditMode → `Kvartal.DemoCompare.ImpactView.Tests` or run the command below.
 
@@ -18,4 +18,4 @@ In Unity 6000.3.30f1 select Test Runner → EditMode → `Kvartal.DemoCompare.Im
 Unity -batchmode -nographics -projectPath unity/Kvartal01 -runTests -testPlatform EditMode -testFilter Kvartal.DemoCompare.ImpactView.Tests -testResults /tmp/c3-results.xml -logFile /tmp/c3.log
 ```
 
-Checks cover confirmation, duplicates after expiry, C2 motion and rotation, fixed environment marks, incomplete data, visibility profiles, independent lifetimes, limits, cleanup and new runs. After B1/C2/D3 integration replay the same confirmed event on ARSA and Open in Play Mode and Win64. Inspect local mark motion, misses, reset and profiles. Verify any Phoria preset match separately against A1. This module uses no A3 external assets.
+Tests cover confirmation and duplicates after expiry, C2 motion and rotation, fixed environment marks, incomplete data, profile visibility, independent lifetimes, limits, cleanup and a fresh run. Desktop graphics require separate acceptance. After B1/C2/D3 integration replay the same confirmed episode on ARSA and Open. Compare local mark motion, misses, resets and profiles in both Play Mode and Win64. These are demo effects. Check the specific Phoria preset separately against A1. No external A3 materials were used.

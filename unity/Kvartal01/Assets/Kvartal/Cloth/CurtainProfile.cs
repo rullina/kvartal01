@@ -27,25 +27,25 @@ namespace Kvartal.Cloth
         public float phase01;
         public float windStrength;
 
-        /// <summary>Центр окна в осях ядра (Godot, м).</summary>
+        /// <summary>Window center in core coordinates (Godot, m).</summary>
         public Vec3 WindowCenterContract => ToVec3(windowCenterGodotMeters);
 
-        /// <summary>Центр полотна шторы в осях ядра (Godot, м).</summary>
+        /// <summary>Curtain panel center in core coordinates (Godot, m).</summary>
         public Vec3 PanelCenterContract => ToVec3(panelCenterGodotMeters);
 
-        /// <summary>Цвет ткани RGB (0..1) в виде Vec3.</summary>
+        /// <summary>Fabric RGB color as a Vec3 (0..1).</summary>
         public Vec3 TintContract => ToVec3(tintRgb);
 
-        /// <summary>Центр окна в осях Unity (смена знака Z, как в Kvartal.Contracts.UnityAxes).</summary>
+        /// <summary>Window center in Unity coordinates (negate Z as in Kvartal.Contracts.UnityAxes).</summary>
         public Vec3 WindowCenterUnityAxes => FlipZ(WindowCenterContract);
 
-        /// <summary>Центр полотна шторы в осях Unity (смена знака Z, как в Kvartal.Contracts.UnityAxes).</summary>
+        /// <summary>Curtain panel center in Unity coordinates (negate Z as in Kvartal.Contracts.UnityAxes).</summary>
         public Vec3 PanelCenterUnityAxes => FlipZ(PanelCenterContract);
 
         Vec3 IPositionSource.Position => PanelCenterContract;
         bool IPositionSource.IsValid => panelCenterGodotMeters != null && panelCenterGodotMeters.Length == 3;
 
-        /// <summary>Проверка корректности профиля; пустой список означает валидные данные.</summary>
+        /// <summary>Validate the profile. An empty list means valid data.</summary>
         public List<string> Validate()
         {
             var errors = new List<string>();

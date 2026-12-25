@@ -15,17 +15,19 @@ namespace Kvartal.DemoCompare.RoomRuntime
         string shotsFolder;
         int smokeFailures;
 
-        void StartSmoke()
+        bool StartSmoke()
         {
             var args = Environment.GetCommandLineArgs();
             int flag = Array.IndexOf(args, "-kvRoomShots");
-            if (flag < 0 || flag + 1 >= args.Length) return;
+            if (flag < 0 || flag + 1 >= args.Length) return false;
             shotsFolder = args[flag + 1];
             Directory.CreateDirectory(shotsFolder);
             Application.runInBackground = true;
             // Game time advances by a fixed step, however slowly the frames render.
             Time.captureFramerate = 30;
-            StartCoroutine(Smoke(Array.IndexOf(args, "-kvRoomOpen") >= 0));
+            StartCoroutine(Array.IndexOf(args, "-kvRoomArena") >= 0
+                ? ArenaSmoke() : Smoke(Array.IndexOf(args, "-kvRoomOpen") >= 0));
+            return true;
         }
 
         IEnumerator Smoke(bool useOpen)
@@ -210,7 +212,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public void Select(RoomWeapon weapon) => firstPerson.Select(weapon);
             public Vector3 Part(int actor, int part) => actors[actor].Anchor(part).position;
             public Vector3 Chest(int actor) => Part(actor, actors[actor].PlatePart);
-            public float Height(int actor) => Part(actor, UsesArsa ? 4 : 12).y;
+            public float Height(int actor) => Part(actor, actors[actor].Arsa ? 4 : 12).y;
             public int Wounds(int actor) => actors[actor].WoundCount;
         }
     }

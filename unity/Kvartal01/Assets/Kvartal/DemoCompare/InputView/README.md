@@ -1,25 +1,15 @@
 # DemoCompare · Camera and input (C1)
 
-D3 adds this standalone presenter only at DemoCompare entry. Normal game startup creates nothing. Leave the game controller, courtyard, `-kvDuo`, physics and effects untouched. The code and simple HUD icon geometry are original.
+Only the DemoCompare entry (D3) adds this standalone lab component. It leaves the game controller intact and creates nothing at game startup. It invokes neither the standard courtyard nor `-kvDuo`, physics or effects. Code and simple screen icon geometry are original to this task. No external assets are used.
 
-## Integration
+**Integration.** Create `InputViewPresenter` on an active mode object and explicitly call `Begin(dedicatedCamera, onIntent, verticalFov, moveSpeed, degreesPerPixel)`. Use a dedicated session-owned perspective camera. Never pass the game camera. Restore identical camera position, orientation and settings before both runs. The parent must leave the camera unchanged throughout. The session controls horizontal movement only, without walls, physics or character simulation.
 
-Create `InputViewPresenter` on an active mode object and call `Begin(dedicatedCamera, onIntent, verticalFov, moveSpeed, degreesPerPixel)`. Use a session-owned perspective camera separate from the game camera. Restore identical starting transforms and settings for both runs. Keep the parent stationary. The session controls horizontal movement without simulating walls, physics or characters.
+Default FOV is 55° as in [A1-GRAB Phoria 3.8.2](https://github.com/rullina/kvartal01/blob/b427fa8d01035410dfda509486aef6d1f7887dbf/docs/unity/demo-compare/phoria/README.md). Speed 3.5 units/s and sensitivity 0.12°/pixel are configurable C1 inputs. A1 did not measure them. A1 used an orbit camera. C1 supplies a free camera without simulating Grab response. Icons stay independent of rotation and backend response. Changing the view alone never repeats a command. Cap movement steps at 0.1 s and pitch at ±85°. Keep roll at zero.
 
-Default vertical FOV is 55° per [A1-GRAB Phoria 3.8.2](https://github.com/rullina/kvartal01/blob/b427fa8d01035410dfda509486aef6d1f7887dbf/docs/unity/demo-compare/phoria/README.md). C1 defaults to 3.5 units/s and 0.12°/pixel. Both values are configurable and were not measured in Phoria. A1 recorded an orbit camera. C1 provides a free camera without simulating grab response. The icon stays independent of camera rotation and backend replies. Changing the view never repeats a command. Limit movement steps to 0.1 s, pitch to ±85° and roll to zero.
+**Desktop controls.** WASD moves, mouse turns, 1/2 select the marker or probe and left-click sends one request. The lower-right silhouettes show selection only. On menu open or user pause call `SetMenuOrPause(true)`, on return `SetMenuOrPause(false)` and on exit `End()`. Focus loss and zero timeScale block actions. Observe button release after any block or new session before accepting input. Allow at most one discrete action per input frame.
 
-## PC input
+**Contract.** `InputViewMode.Sample` emits zero or one local `ViewIntent` per frame with selected item, world camera pose and sequence number within the session. Identical device frames and timing produce identical sequences regardless of consumer. The intent leaves IDemoBackend and B1 format unchanged. The integration adapter and final commandId assignment must strictly follow agreed #315. Pass the same command to both backends. Never infer contact from a click or substitute a fallback controller or backend.
 
-Move with WASD and rotate with the mouse. Keys 1 and 2 select Marker and Probe. LMB submits one request. The lower-right silhouette indicates the selected item only. Call `SetMenuOrPause(true)` for menu or pause, `SetMenuOrPause(false)` on return and `End()` on exit. Focus loss and zero timeScale block actions. Require button release after a block or session start. Allow at most one discrete action per input frame.
+**Checks.** In Unity Test Runner → EditMode, `InputViewModeTests` covers both sequences, movement, button edges, pause and menus. Once D3 is available, launch only its mode. Replay identical recorded input on both implementations. Check camera behavior, commandId ordering and cursor restoration on exit. EditMode alone cannot verify live behavior or A1 parity.
 
-## Contract
-
-`InputViewMode.Sample` returns zero or one local `ViewIntent` per frame with the selected item, world camera pose and session sequence number. Identical timed device frames yield identical sequence numbers regardless of consumer. Use the agreed #315 adapter for `IDemoBackend` and final commandId assignment. Submit the same command to both backends. Never infer a hit from a click or substitute another controller or backend.
-
-## Verification
-
-Run Unity Test Runner → EditMode → `InputViewModeTests` to cover both sequences, movement, button transitions, pause and menu. In D3 replay identical input on both backends. Check camera motion, commandId order, cursor restoration on exit and correspondence with A1 in the live demo.
-
-## Offline checks
-
-Run `python3 Check~/verify.py` with Python 3 and .NET SDK 8 for six editor-free C1 tests. Adjacent B1 sources or `--contracts /absolute/path/to/Contracts` add two independent B1 test sessions. The probe was checked against [B1 fb99902](https://github.com/rullina/kvartal01/tree/fb99902fd78eff9e05699d178c06c6a9767074d2/unity/Kvartal01/Assets/Kvartal/DemoCompare/Contracts). Feed identical frames to C1 and compare B1 `(Epoch,Tick,Sequence)`, the game segment, two independent outcomes and duplicate rejection. Unity ignores the test doubles and conversion in the `~` folder. Test UI and native plugins separately.
+**Standalone run.** `python3 Check~/verify.py` uses Python 3 and .NET SDK 8 to run six C1 tests without the editor. Adjacent B1 sources or `--contracts /absolute/path/to/Contracts` add a check with two separate B1 test sessions. The probe was checked against [B1 fb99902](https://github.com/rullina/kvartal01/tree/fb99902fd78eff9e05699d178c06c6a9767074d2/unity/Kvartal01/Assets/Kvartal/DemoCompare/Contracts). Feed C1 identical frames. At B1 compare `(Epoch,Tick,Sequence)`, the game segment and two independent outcomes, and verify duplicate submission rejection. Test doubles and conversion live under a `~`-suffixed directory excluded from Unity imports. This checks B1 candidate compatibility only. UI and native plugins remain separate.

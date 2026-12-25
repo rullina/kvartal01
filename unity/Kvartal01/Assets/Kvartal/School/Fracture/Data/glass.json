@@ -16,7 +16,7 @@
   "stage_sets": [
     {
       "id": "glass_parity",
-      "name": "Стекло: целое или разбито (решение Boo: с одного выстрела)",
+      "name": "Glass, intact or shattered in one shot per Boo's decision",
       "stages": [
         {
           "id": "intact",
@@ -46,7 +46,7 @@
               "vel_max": 7.0,
               "spread": 40.0,
               "alpha": 0.4,
-              "note": "godot: крупные пластины веером внутрь"
+              "note": "godot: large shards fan inward"
             },
             {
               "name": "glass_shards_small",
@@ -58,7 +58,7 @@
               "vel_max": 9.0,
               "spread": 55.0,
               "alpha": 0.8,
-              "note": "godot: мелкие осколки"
+              "note": "godot: small shards"
             },
             {
               "name": "glass_dust",
@@ -70,7 +70,7 @@
               "vel_max": 1.6,
               "spread": 60.0,
               "alpha": 0.3,
-              "note": "godot: облачко пыли в проёме"
+              "note": "godot: small dust cloud in the opening"
             },
             {
               "name": "glass_floor_shards",
@@ -82,7 +82,7 @@
               "vel_max": 0.0,
               "spread": 0.0,
               "alpha": 0.55,
-              "note": "godot: треугольники на полу под окном, один меш"
+              "note": "godot: triangles on the floor under the window in a single mesh"
             }
           ],
           "source": "godot:scripts/school/glass.gd _particles, _floor_shards"
@@ -95,8 +95,8 @@
       "id": "bullet_glass_parity",
       "default_damage": 1.0,
       "entries": [],
-      "source": "godot:scripts/school/glass.gd bullet_hit: любое попадание разбивает"
+      "source": "godot:scripts/school/glass.gd bullet_hit: any hit shatters glass"
     }
   ],
-  "decision": "Boo, 2026-12-17: стекло ломается с одного выстрела, стадий трещин нет. Набор glass_staged из предложения снят."
+  "decision": "Boo, 2026-12-17: glass shatters in one shot with no crack stages. Removed glass_staged from the proposal."
 }

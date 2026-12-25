@@ -1,5 +1,5 @@
-// Стёкла окон (MultiMesh), перенос assets/env/glass.gdshader (U-22a): цвет экземпляра, INSTANCE_CUSTOM.x = 1 — окно
-// светится ночью. В Godot стекло непрозрачное (ALPHA не задаётся), здесь так же.
+// Window glass (MultiMesh) from assets/env/glass.gdshader (U-22a) uses instance color. INSTANCE_CUSTOM.x = 1
+// lights the window at night. Glass stays opaque as in Godot (ALPHA unset).
 Shader "Kvartal/Env/Glass"
 {
     Properties
@@ -48,7 +48,7 @@ Shader "Kvartal/Env/Glass"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            // Имя ключевого слова Forward+ меняется между версиями URP (_FORWARD_PLUS, в новых _CLUSTER_LIGHT_LOOP): держим оба.
+            // Keep both URP Forward+ keywords for version compatibility (_FORWARD_PLUS, newer _CLUSTER_LIGHT_LOOP).
             #pragma multi_compile _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_instancing

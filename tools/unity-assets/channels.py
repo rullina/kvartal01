@@ -38,10 +38,10 @@ def sources():
 def load_rgba(path):
     im = Image.open(path)
     if im.mode != "RGBA":
-        raise ValueError("%s: ожидался RGBA, а режим %s" % (rel(path), im.mode))
+        raise ValueError("%s: expected RGBA, got %s" % (rel(path), im.mode))
     a = np.asarray(im, dtype=np.uint8)
     if a.ndim != 3 or a.shape[2] != 4:
-        raise ValueError("%s: ожидалось 4 канала" % rel(path))
+        raise ValueError("%s: expected 4 channels" % rel(path))
     return a
 
 
@@ -79,7 +79,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--target", choices=["urp", "hdrp", "both"], default="both")
     ap.add_argument("--out")
-    ap.add_argument("--metallic", action="append", default=[], metavar="ИМЯ=0..1")
+    ap.add_argument("--metallic", action="append", default=[], metavar="NAME=0..1")
     args = ap.parse_args()
     metal = {}
     for item in args.metallic:
@@ -99,7 +99,7 @@ def main():
             "files": {os.path.relpath(p, out).replace(os.sep, "/"): sha(p) for p in files},
         }
     write_json(os.path.join(out, "textures", "manifest.json"), manifest)
-    print("текстур: %d, цель: %s, результат: %s" % (len(manifest), args.target, os.path.join(out, "textures")))
+    print("textures: %d, target: %s, output: %s" % (len(manifest), args.target, os.path.join(out, "textures")))
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ $# != 2 || ! "$2" =~ ^[0-9a-f]{40}$ ]]; then
-    printf '%s\n' 'Использование: run-win64.sh /путь/к/Win64 SHA_сборки' >&2
+    printf '%s\n' 'Usage: run-win64.sh /path/to/Win64 BUILD_SHA' >&2
     exit 2
 fi
 tools=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)

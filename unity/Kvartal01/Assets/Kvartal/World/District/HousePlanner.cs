@@ -3,39 +3,39 @@ using System.Collections.Generic;
 
 namespace Kvartal.World.District
 {
-    /// <summary>Какой материал стены выбирает <c>house()</c>.</summary>
+    /// <summary>Wall material selected by <c>house()</c>.</summary>
     public enum WallKind { Facade, Brick, Panel }
 
-    /// <summary>Итог выбора <c>house()</c> для одного дома (цвета и материал). Геометрию строит адаптер Unity.</summary>
+    /// <summary>Colors and material chosen by <c>house()</c> for one house. The Unity adapter builds geometry.</summary>
     public sealed class HouseStyle
     {
         public int Index;
         public Rgb8 Wall;
-        /// <summary>Цвет крыши. У панельного дома крыши-«шалаша» нет, но цвет всё равно выбирается (и тратит число).</summary>
+        /// <summary>Roof color. Even a panel block without a pitched roof consumes a draw for this color.</summary>
         public Rgb8 Roof;
-        /// <summary><c>rnd() · 100</c>: в шейдер фасада и выбор кирпича (меньше 30).</summary>
+        /// <summary><c>rnd() · 100</c> feeds the facade shader and selects brick below 30.</summary>
         public double Seed;
         public WallKind Material;
-        /// <summary>Состояние генератора сразу после выбора seed (сверяется с Godot по каждому дому).</summary>
+        /// <summary>Generator state immediately after seed selection, checked against Godot per house.</summary>
         public uint StateAfterSeed;
-        /// <summary>Цвета перил балконов в порядке построения: сторона −1, потом +1; по колонкам через одну; по этажам снизу вверх.</summary>
+        /// <summary>Balcony railing colors in build order, side −1 then +1, alternate columns, floors from bottom to top.</summary>
         public Rgb8[] BalconyRails = Array.Empty<Rgb8>();
     }
 
     /// <summary>
-    /// Порт выбора цветов и расхода случайных чисел из <c>district.gd house()</c> и <c>_houses()</c>.
-    /// Порядок вызовов <c>rnd()</c> на дом: цвет стены, цвет крыши, у панельного ещё цвет стены из панельной палитры,
-    /// seed, затем у панельного по одному вызову на перила каждого балкона.
+    /// Ports color selection and random draws from <c>district.gd house()</c> and <c>_houses()</c>.
+    /// Per house, <c>rnd()</c> picks wall color, roof color, an extra panel palette wall color for panel blocks,
+    /// then the seed and, for panel blocks, one draw per balcony railing.
     /// </summary>
     public static class HousePlanner
     {
-        // Палитры из house(); порядок важен: выбирается индекс floor(rnd · размер).
+        // Keep house() palette order because selection uses floor(rnd · size).
         static readonly Rgb8[] WallPalette = Parse("d8b78d", "bbae99", "a88464", "d9c8a8", "91adba", "93b6ad", "cab39e", "b7845e", "d6d4be");
         static readonly Rgb8[] RoofPalette = Parse("8b9191", "8b9293", "705d52", "903f36", "53779b", "69757c");
         static readonly Rgb8[] PanelPalette = Parse("c9c6bb", "b9bdb9", "d3cbb8", "aeb7bb");
         static readonly Rgb8[] RailPalette = Parse("a7a59d", "8e9a92", "b5a58d");
 
-        /// <summary>Ширина колонки балконов и отступ по ширине дома в <c>house()</c>.</summary>
+        /// <summary>Balcony column width and inset across the house width in <c>house()</c>.</summary>
         const double BalconyStep = 2.7;
         const double BalconyMargin = 1.2;
 
@@ -46,10 +46,10 @@ namespace Kvartal.World.District
             return r;
         }
 
-        /// <summary>Сколько колонок балконов на длинной стороне панельного дома: <c>maxi(1, floori((w − 1,2) / 2,7))</c>.</summary>
+        /// <summary>Balcony columns on a panel block's long side = <c>maxi(1, floori((w − 1.2) / 2.7))</c>.</summary>
         public static int BalconyColumns(double width) => Math.Max(1, (int)Math.Floor((width - BalconyMargin) / BalconyStep));
 
-        /// <summary>Сколько вызовов <c>rnd()</c> тратит дом: 3 у обычного; у панельного 4 и по одному на каждый балкон.</summary>
+        /// <summary>Regular houses use 3 <c>rnd()</c> draws. Panel blocks use 4 plus one per balcony.</summary>
         public static int ExpectedDraws(HouseBlock b)
         {
             if (!b.Panel) return 3;
@@ -58,14 +58,14 @@ namespace Kvartal.World.District
             return 4 + 2 * evenCols * (b.Floors - 1);
         }
 
-        /// <summary>Выбор для одного дома. <paramref name="paint"/>: применить краску дома (<c>paint.size() == 2</c> в Godot).</summary>
+        /// <summary>Plans one house. <paramref name="paint"/> applies house paint (Godot <c>paint.size() == 2</c>).</summary>
         public static HouseStyle Plan(DistrictRng rng, HouseBlock b, int index, bool paint)
         {
             var st = new HouseStyle { Index = index };
             Rgb8 wall = WallPalette[rng.PickIndex(WallPalette.Length)];
             Rgb8 roof = RoofPalette[rng.PickIndex(RoofPalette.Length)];
             if (b.Panel) wall = PanelPalette[rng.PickIndex(PanelPalette.Length)];
-            // Цвета из house_colors.gd применяются после выбора палитр: так ряд rnd() не зависит от краски.
+            // Apply house_colors.gd overrides after palette selection so paint never changes the rnd() sequence.
             if (paint)
             {
                 wall = Rgb8.Parse(b.Wall);
@@ -92,8 +92,8 @@ namespace Kvartal.World.District
         }
 
         /// <summary>
-        /// Все дома района подряд, как <c>_houses()</c>. Краска применяется только если цветов ровно столько же, сколько домов
-        /// (<paramref name="colorsMatch"/>), иначе ни к одному: как <c>use_colors</c> в Godot.
+        /// Plan all houses in order as in <c>_houses()</c>. Apply paint only when the color and house counts match exactly
+        /// (<paramref name="colorsMatch"/>). Otherwise skip all overrides as in Godot's <c>use_colors</c>.
         /// </summary>
         public static HouseStyle[] PlanAll(DistrictRng rng, IReadOnlyList<HouseBlock> blocks, bool colorsMatch = true)
         {

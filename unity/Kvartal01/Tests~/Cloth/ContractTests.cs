@@ -49,7 +49,7 @@ internal static class ContractTests
         Near(tint.Y, profile.tintRgb[1], "TintContract.Y");
         Near(tint.Z, profile.tintRgb[2], "TintContract.Z");
 
-        // Оси Unity: смена знака Z (как в Kvartal.Contracts.UnityAxes)
+        // Unity axes flip Z as in Kvartal.Contracts.UnityAxes
         Vec3 winUnity = profile.WindowCenterUnityAxes;
         Vec3 panelUnity = profile.PanelCenterUnityAxes;
         Near(winUnity.X, win.X, "WindowCenterUnityAxes.X");
@@ -88,7 +88,7 @@ internal static class ContractTests
         Require(CurtainStylePreset.TryGet("drape", out var drape), "TryGet drape");
         Require(!CurtainStylePreset.TryGet("unknown", out _), "TryGet rejects unknown style");
 
-        // curtain-203.json — это тюль (tulle)
+        // curtain-203.json represents tulle
         Near(profile.TintContract.X, tulle.TintRgb.X, "tulle tint R matches curtain-203");
         Near(profile.TintContract.Y, tulle.TintRgb.Y, "tulle tint G matches curtain-203");
         Near(profile.TintContract.Z, tulle.TintRgb.Z, "tulle tint B matches curtain-203");

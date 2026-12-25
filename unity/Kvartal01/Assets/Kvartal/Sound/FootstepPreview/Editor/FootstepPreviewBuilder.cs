@@ -32,7 +32,7 @@ namespace Kvartal.Sound.FootstepPreview
             var original = names.Select(name => Path.Combine(root, "audio", "sfx", name + ".wav")).ToArray();
             var missing = original.Where(path => !File.Exists(path)).ToArray();
             if (missing.Length > 0)
-                throw new FileNotFoundException("Из полного клона нужны исходные WAV: " + string.Join(", ", missing));
+                throw new FileNotFoundException("Source WAV files required from a full clone: " + string.Join(", ", missing));
 
             string clipsPath = Generated + "/Clips";
             var outputClips = Path.GetFullPath(Path.Combine(Application.dataPath, "..", clipsPath));
@@ -43,12 +43,12 @@ namespace Kvartal.Sound.FootstepPreview
 
             var bank = names.Select(name => AssetDatabase.LoadAssetAtPath<AudioClip>(clipsPath + "/" + name + ".wav")).ToArray();
             for (int i = 0; i < bank.Length; i++)
-                if (bank[i] == null) throw new InvalidOperationException("Unity не импортировала " + names[i]);
+                if (bank[i] == null) throw new InvalidOperationException("Unity failed to import " + names[i]);
 
             string shaderName = GraphicsSettings.currentRenderPipeline == null
                 ? "Unlit/Color" : "Universal Render Pipeline/Unlit";
             var shader = Shader.Find(shaderName);
-            if (shader == null) throw new InvalidOperationException("Для полигона не найден шейдер " + shaderName);
+            if (shader == null) throw new InvalidOperationException("Missing test scene shader: " + shaderName);
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var world = new GameObject("Footstep track").transform;
@@ -89,7 +89,7 @@ namespace Kvartal.Sound.FootstepPreview
 
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Generated + "/FootstepPreview.unity"))
-                throw new InvalidOperationException("Не удалось сохранить локальную сцену шагов.");
+                throw new InvalidOperationException("Failed to save the local footstep scene.");
         }
 
         static GameObject Box(string name, Transform parent, Vector3 center, Vector3 size, int layer)

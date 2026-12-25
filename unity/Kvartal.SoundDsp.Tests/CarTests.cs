@@ -21,7 +21,7 @@ namespace Kvartal.SoundDsp.Tests
                 {
                     e.Mix(rec, kind, s.GetProperty("dt").GetDouble(), s.GetProperty("target").GetDouble(), s.GetProperty("gas").GetDouble(),
                         s.GetProperty("shift").GetDouble(), s.GetProperty("gain").GetDouble());
-                    string ctx = kind + " шаг " + n++;
+                    string ctx = kind + " step " + n++;
                     Vectors.Near(s.GetProperty("rpm").GetDouble(), e.Rpm, ctx + " rpm");
                     Vectors.Near(s.GetProperty("load").GetDouble(), e.LoadFactor, ctx + " load");
                     Vectors.Near(s.GetProperty("cut_time").GetDouble(), e.CutTime, ctx + " cut_time");
@@ -40,7 +40,7 @@ namespace Kvartal.SoundDsp.Tests
             {
                 b.Mix(rec, s.GetProperty("dt").GetDouble(), s.GetProperty("speed").GetDouble(), s.GetProperty("pressure").GetDouble(),
                     s.GetProperty("side").GetDouble(), s.GetProperty("lock").GetDouble());
-                string ctx = "тормоза шаг " + n++;
+                string ctx = "brake step " + n++;
                 Vectors.Near(s.GetProperty("pads").GetDouble(), b.Pads, ctx + " pads");
                 Vectors.Near(s.GetProperty("corner").GetDouble(), b.Corner, ctx + " corner");
                 Vectors.Near(s.GetProperty("skid").GetDouble(), b.Skid, ctx + " skid");
@@ -59,7 +59,7 @@ namespace Kvartal.SoundDsp.Tests
                 var w = s.GetProperty("weights");
                 r.Mix(rec, s.GetProperty("dt").GetDouble(), s.GetProperty("speed").GetDouble(),
                     new Vec4((float)w[0].GetDouble(), (float)w[1].GetDouble(), (float)w[2].GetDouble(), (float)w[3].GetDouble()));
-                string ctx = "дорога шаг " + n++;
+                string ctx = "road step " + n++;
                 var g = s.GetProperty("gain");
                 for (int i = 0; i < 4; i++)
                     Vectors.Near(g[i].GetDouble(), r.Gain[i], ctx + " gain " + i);
@@ -79,7 +79,7 @@ namespace Kvartal.SoundDsp.Tests
                 foreach (JsonElement s in run.GetProperty("steps").EnumerateArray())
                 {
                     car.Route(rec, s.GetProperty("speed").GetDouble(), s.GetProperty("dt").GetDouble(), s.GetProperty("level").GetDouble(), s.GetProperty("gain").GetDouble());
-                    rec.CompareWith(s.GetProperty("calls"), car.Kind + " route шаг " + n++);
+                    rec.CompareWith(s.GetProperty("calls"), car.Kind + " route step " + n++);
                 }
             }
         }
@@ -94,7 +94,7 @@ namespace Kvartal.SoundDsp.Tests
             foreach (JsonElement s in Vectors.Doc.GetProperty("arrival").EnumerateArray())
             {
                 car.Arrival(rec, s.GetProperty("u").GetDouble(), s.GetProperty("dt").GetDouble(), s.GetProperty("pressure").GetDouble());
-                rec.CompareWith(s.GetProperty("calls"), "arrival шаг " + n++);
+                rec.CompareWith(s.GetProperty("calls"), "arrival step " + n++);
             }
         }
 
@@ -115,7 +115,7 @@ namespace Kvartal.SoundDsp.Tests
             {
                 c.Hit(rec, V3(h.GetProperty("at")), V3(h.GetProperty("normal")), h.GetProperty("dv").GetDouble(),
                     h.GetProperty("slide").GetDouble(), h.GetProperty("inside").GetBoolean());
-                string ctx = "удар " + n++;
+                string ctx = "impact " + n++;
                 Vectors.Near(h.GetProperty("hold").GetDouble(), c.Hold, ctx + " hold");
                 Vectors.Near(h.GetProperty("speed").GetDouble(), c.Speed, ctx + " speed");
                 Assert.Equal(h.GetProperty("broken").GetInt32(), c.Broken);
@@ -135,7 +135,7 @@ namespace Kvartal.SoundDsp.Tests
             foreach (JsonElement s in Vectors.Doc.GetProperty("contact").GetProperty("update").EnumerateArray())
             {
                 c.Update(rec, s.GetProperty("dt").GetDouble());
-                string ctx = "скрежет шаг " + n++;
+                string ctx = "scrape step " + n++;
                 Vectors.Near(s.GetProperty("gain").GetDouble(), c.Gain, ctx + " gain");
                 Vectors.Near(s.GetProperty("hold").GetDouble(), c.Hold, ctx + " hold");
                 rec.CompareWith(s.GetProperty("calls"), ctx);
@@ -152,7 +152,7 @@ namespace Kvartal.SoundDsp.Tests
             foreach (JsonElement s in all[0].EnumerateArray())
             {
                 double gain = m.Drive(rec, s.GetProperty("gear").GetInt32(), s.GetProperty("dt").GetDouble());
-                string ctx = "передача шаг " + n++;
+                string ctx = "gear step " + n++;
                 Vectors.Near(s.GetProperty("gain").GetDouble(), gain, ctx + " gain");
                 Assert.Equal(s.GetProperty("state_gear").GetInt32(), m.Gear);
                 rec.CompareWith(s.GetProperty("calls"), ctx);
@@ -161,8 +161,8 @@ namespace Kvartal.SoundDsp.Tests
             foreach (JsonElement s in all[1].EnumerateArray())
             {
                 double gain = m.Drive(rec, 1, s.GetProperty("dt").GetDouble());
-                Vectors.Near(s.GetProperty("gain").GetDouble(), gain, "стартёр gain");
-                Vectors.Near(s.GetProperty("crank").GetDouble(), m.Crank, "стартёр crank");
+                Vectors.Near(s.GetProperty("gain").GetDouble(), gain, "starter gain");
+                Vectors.Near(s.GetProperty("crank").GetDouble(), m.Crank, "starter crank");
             }
         }
 
@@ -208,7 +208,7 @@ namespace Kvartal.SoundDsp.Tests
                         Hub = new Vec3((float)w[6].GetDouble(), (float)w[7].GetDouble(), (float)w[8].GetDouble()), Travel = w[9].GetDouble(),
                     });
                 audio.Drive(rec, car, s.GetProperty("inside").GetBoolean(), s.GetProperty("dt").GetDouble());
-                string ctx = "drive шаг " + n++;
+                string ctx = "drive step " + n++;
                 Vectors.Near(s.GetProperty("cabin").GetDouble(), audio.Cabin, ctx + " cabin");
                 rec.CompareWith(s.GetProperty("calls"), ctx);
             }
@@ -227,7 +227,7 @@ namespace Kvartal.SoundDsp.Tests
             Vectors.Near(-2.0, inside.ImpactsVolumeDb, "volume CarImpacts");
             Assert.True(inside.Enabled);
             var outside = new CabinMix(0.0);
-            Vectors.Near(20000.0, outside.CarsCutoffHz, "cutoff снаружи");
+            Vectors.Near(20000.0, outside.CarsCutoffHz, "outside cutoff");
             Assert.False(outside.Enabled);
         }
 

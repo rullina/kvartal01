@@ -7,10 +7,10 @@ using Kvartal.Contracts;
 namespace Kvartal.Actors.AI.Tests
 {
     /// <summary>
-    /// Золотая сверка с Godot. golden/ai_trace.json выгружает tools/unity-ai/godot/export_trace.gd: настоящие
-    /// police_ai.gd и crowd.gd с подменой только генератора, создания бойцов, луча видимости, таймеров и звука.
-    /// Здесь те же сценарии идут по C#-порту на том же xorshift32; сравниваются положения (допуск 0,01 м),
-    /// состояния, выстрелы и счётчики на каждом снимке.
+    /// Godot golden comparison. tools/unity-ai/godot/export_trace.gd exports golden/ai_trace.json from the real
+    /// police_ai.gd and crowd.gd, replacing only the RNG, fighter spawning, sight ray, timers and audio.
+    /// Run the same scenarios in C# with the same xorshift32 generator. Compare positions (0.01 m tolerance),
+    /// states, shots and counters at each snapshot.
     /// </summary>
     public static class GoldenTests
     {
@@ -26,25 +26,25 @@ namespace Kvartal.Actors.AI.Tests
 
             public void Num(int frame, string field, double actual, JsonElement golden)
             {
-                if (golden.ValueKind == JsonValueKind.Null) { Fail(frame, field, "эталон null"); return; }
+                if (golden.ValueKind == JsonValueKind.Null) { Fail(frame, field, "null reference"); return; }
                 double e = golden.GetDouble();
-                if (Math.Abs(actual - e) > Tol) Fail(frame, field, actual.ToString("R") + " против " + e.ToString("R"));
+                if (Math.Abs(actual - e) > Tol) Fail(frame, field, actual.ToString("R") + " vs " + e.ToString("R"));
             }
 
             public void Bool(int frame, string field, bool actual, JsonElement golden)
             {
-                if (golden.GetBoolean() != actual) Fail(frame, field, actual + " против " + golden.GetBoolean());
+                if (golden.GetBoolean() != actual) Fail(frame, field, actual + " vs " + golden.GetBoolean());
             }
 
             public void Str(int frame, string field, string actual, JsonElement golden)
             {
-                if (golden.GetString() != actual) Fail(frame, field, actual + " против " + golden.GetString());
+                if (golden.GetString() != actual) Fail(frame, field, actual + " vs " + golden.GetString());
             }
 
             void Fail(int frame, string field, string what)
             {
-                // Печатаем только первые расхождения сценария: дальше они следствие первого.
-                if (Reported++ < 3) t.Check(false, "golden " + scenario + " кадр " + frame + " " + field + ": " + what);
+                // Print only the first mismatches per scenario. Later ones follow from the first.
+                if (Reported++ < 3) t.Check(false, "golden " + scenario + " frame " + frame + " " + field + ": " + what);
                 else t.Failures++;
             }
         }
@@ -53,7 +53,7 @@ namespace Kvartal.Actors.AI.Tests
         {
             string path = Path.Combine(AppContext.BaseDirectory, "golden", "ai_trace.json");
             if (!File.Exists(path)) path = Path.Combine("golden", "ai_trace.json");
-            if (!File.Exists(path)) { t.Check(false, "нет golden/ai_trace.json"); return; }
+            if (!File.Exists(path)) { t.Check(false, "missing golden/ai_trace.json"); return; }
             using (var doc = JsonDocument.Parse(File.ReadAllText(path)))
             {
                 PoliceCover(t, doc.RootElement.GetProperty("police_cover"));
@@ -78,7 +78,7 @@ namespace Kvartal.Actors.AI.Tests
             {
                 var g = units[i];
                 var a = actors[i];
-                string p = "боец" + i + ".";
+                string p = "fighter" + i + ".";
                 c.Num(f, p + "x", a.Position.X, g.GetProperty("x"));
                 c.Num(f, p + "z", a.Position.Z, g.GetProperty("z"));
                 c.Bool(f, p + "goal", a.Goal, g.GetProperty("goal"));
@@ -124,11 +124,11 @@ namespace Kvartal.Actors.AI.Tests
                 cmp.Num(f, "n_units", ai.Units.Count, g.GetProperty("n_units"));
                 var states = g.GetProperty("states");
                 for (int i = 0; i < ai.Units.Count && i < states.GetArrayLength(); i++)
-                    cmp.Str(f, "состояние" + i, StateName(ai.Units[i].State), states[i]);
+                    cmp.Str(f, "state" + i, StateName(ai.Units[i].State), states[i]);
                 CompareUnits(cmp, f, actors, g.GetProperty("units"));
             }
-            t.Check(idx == frames.GetArrayLength(), "police_cover: число снимков " + idx + " против " + frames.GetArrayLength());
-            t.Check(cmp.Reported == 0, "police_cover: расхождений " + cmp.Reported);
+            t.Check(idx == frames.GetArrayLength(), "police_cover: snapshot count " + idx + " vs " + frames.GetArrayLength());
+            t.Check(cmp.Reported == 0, "police_cover: mismatches " + cmp.Reported);
         }
 
         static void PoliceWave(TestContext t, JsonElement scenario)
@@ -163,11 +163,11 @@ namespace Kvartal.Actors.AI.Tests
                 int cov = 0;
                 foreach (var u in ai.Units) if (u.State == PoliceAI.UnitState.Cover) cov++;
                 cmp.Num(f, "in_cover", cov, g.GetProperty("in_cover"));
-                cmp.Num(f, "число бойцов", all.Count, JsonDocument.Parse(g.GetProperty("units").GetArrayLength().ToString()).RootElement);
+                cmp.Num(f, "fighter count", all.Count, JsonDocument.Parse(g.GetProperty("units").GetArrayLength().ToString()).RootElement);
                 CompareUnits(cmp, f, all, g.GetProperty("units"));
             }
-            t.Check(idx == frames.GetArrayLength(), "police_wave: число снимков");
-            t.Check(cmp.Reported == 0, "police_wave: расхождений " + cmp.Reported);
+            t.Check(idx == frames.GetArrayLength(), "police_wave: snapshot count");
+            t.Check(cmp.Reported == 0, "police_wave: mismatches " + cmp.Reported);
         }
 
         static void CrowdScenario(TestContext t, JsonElement scenario)
@@ -211,7 +211,7 @@ namespace Kvartal.Actors.AI.Tests
                 cmp.Num(f, "escaped", escaped, g.GetProperty("escaped"));
                 cmp.Num(f, "panics", panics, g.GetProperty("panics"));
                 cmp.Num(f, "bed_db", crowd.BedDb, g.GetProperty("bed_db"));
-                // суммы по десяткам людей копят ошибку float, допуск шире
+                // Allow more rounding error when summing floats across dozens of people.
                 if (Math.Abs(sx - g.GetProperty("sum_x").GetDouble()) > 0.5 || Math.Abs(sz - g.GetProperty("sum_z").GetDouble()) > 0.5)
                     cmp.Num(f, "sum", sx, g.GetProperty("sum_x"));
                 var head = g.GetProperty("head");
@@ -219,7 +219,7 @@ namespace Kvartal.Actors.AI.Tests
                 {
                     bool gone = head[i].ValueKind == JsonValueKind.Null;
                     var a = (FakeCivilian)first[i];
-                    cmp.Bool(f, "head" + i + " удалён", !a.IsValid, JsonDocument.Parse(gone ? "true" : "false").RootElement);
+                    cmp.Bool(f, "head" + i + " removed", !a.IsValid, JsonDocument.Parse(gone ? "true" : "false").RootElement);
                     if (!gone && a.IsValid)
                     {
                         cmp.Num(f, "head" + i + ".x", a.Position.X, head[i].GetProperty("x"));
@@ -227,8 +227,8 @@ namespace Kvartal.Actors.AI.Tests
                     }
                 }
             }
-            t.Check(idx == frames.GetArrayLength(), "crowd: число снимков");
-            t.Check(cmp.Reported == 0, "crowd: расхождений " + cmp.Reported);
+            t.Check(idx == frames.GetArrayLength(), "crowd: snapshot count");
+            t.Check(cmp.Reported == 0, "crowd: mismatches " + cmp.Reported);
         }
     }
 }

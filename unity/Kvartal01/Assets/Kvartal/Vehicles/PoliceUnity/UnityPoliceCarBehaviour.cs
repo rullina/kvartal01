@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Kvartal.Vehicles.Police.UnityAdapters
 {
     /// <summary>
-    /// Unity-адаптер полицейской машины (УАЗ «uaz» и броневик «swat», U-53):
-    /// оборачивает <see cref="PoliceCar"/>, реализует <see cref="IBulletTarget"/> и <see cref="ISurface"/>,
-    /// обновляет <see cref="Transform"/> корпуса, вращение колёс, двери и мигалки.
+    /// Unity adapter for the U-53 patrol UAZ ("uaz") and armored vehicle ("swat").
+    /// Wraps <see cref="PoliceCar"/>, implements <see cref="IBulletTarget"/> and <see cref="ISurface"/>,
+    /// and updates body <see cref="Transform"/>, wheel rotation, doors and flashing lights.
     /// </summary>
     public sealed class UnityPoliceCarBehaviour : MonoBehaviour, IBulletTarget, ISurface
     {
@@ -29,7 +29,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
         public string SurfaceMeta => SurfaceKinds.Metal;
         public bool IsVehicle => true;
 
-        /// <summary>Создаёт и связывает <see cref="PoliceCar"/>, выставляет слой <see cref="PoliceAxes.VehicleLayer"/>.</summary>
+        /// <summary>Creates and binds <see cref="PoliceCar"/> and sets <see cref="PoliceAxes.VehicleLayer"/>.</summary>
         public void Initialize(
             string kind = null,
             ICarEnvironment environment = null,
@@ -84,7 +84,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
             return handled;
         }
 
-        /// <summary>Удобный вход из Unity-лучей: переводит позицию/нормаль/скорость в оси ядра.</summary>
+        /// <summary>Converts Unity ray hit position, normal and velocity to core axes.</summary>
         public bool BulletHitUnity(
             Vector3 unityPos,
             Vector3 unityNormal,

@@ -4,21 +4,21 @@ namespace Kvartal.Core.State
 {
     public enum RouteMode
     {
-        /// <summary>Свободный выход из «Нивы» пешком (FreeRoam).</summary>
+        /// <summary>Leave the Niva on foot in FreeRoam.</summary>
         FreeRoam,
-        /// <summary>Постановочное вступление (Prologue): цели по шагам BEATS.</summary>
+        /// <summary>Scripted intro (Prologue) follows BEATS objectives.</summary>
         Prologue,
-        /// <summary>Вступления нет: цели идут от сюжета и эпизода.</summary>
+        /// <summary>Without an intro, story and episode supply objectives.</summary>
         Scenario,
     }
 
-    /// <summary>Всё, что маршрут читает из мира за кадр (значения, а не узлы).</summary>
+    /// <summary>World values read by the route each frame. No node references.</summary>
     public sealed class RouteInput
     {
         public RouteMode Mode = RouteMode.Scenario;
         public bool Paused, Loading, Changing;
 
-        // игрок
+        // player
         public Vec3 PlayerPos;
         public bool OnFloor, InHatch, ControlsEnabled = true, Downed;
 
@@ -30,21 +30,21 @@ namespace Kvartal.Core.State
         public bool PrologueRunning;
         public int BeatState;
 
-        // сюжет
+        // story
         public string StoryPhase = "";
         public string CrateState = "none";
         public object RifleItem, Crate, Heli1;
         public Vec3 RoofSpawn, YarikDrop, HatchTop;
 
-        // эпизод школы
+        // school episode
         public string Stage = "none";
         public bool HasDefense;
         public int DefenseWave, DefenseWaves = 3;
     }
 
     /// <summary>
-    /// Порт scripts/core/route.gd (без узлов и ввода): навигационные цели и точки сохранения.
-    /// Сюжетом по-прежнему управляют сцены; маршрут только выбирает подпись цели и сообщает «достигнуто».
+    /// Navigation goals and checkpoints from scripts/core/route.gd without nodes or input.
+    /// Scenes still control the story. The route only chooses objective text and reports arrivals.
     /// </summary>
     public sealed class Route
     {
@@ -69,15 +69,15 @@ namespace Kvartal.Core.State
         public bool Passed103;
         bool _nearStairs;
 
-        /// <summary>Идёт восстановление из контрольной точки: новые точки не пишем.</summary>
+        /// <summary>Skip new checkpoint writes during checkpoint restoration.</summary>
         public Func<bool> Restoring = () => false;
 
-        /// <summary>id точки и номер волны (для «defense»).</summary>
+        /// <summary>Checkpoint id and wave number (for "defense").</summary>
         public event Action<string, int> Reached;
 
         public Route(Objectives goals) { _goals = goals ?? throw new ArgumentNullException(nameof(goals)); }
 
-        // ---------- события мира ----------
+        // ---------- World events ----------
 
         public void OnFoot() => Reached?.Invoke("yard", 0);
         public void RoofReady() => Reached?.Invoke("roof", 0);
@@ -93,7 +93,7 @@ namespace Kvartal.Core.State
             }
         }
 
-        /// <summary>stage == "run": вызывающий откладывает на кадр, затем зовёт ConfirmRun (дверям нужно расставиться).</summary>
+        /// <summary>For stage == "run", defer ConfirmRun one frame to let doors move into place.</summary>
         public bool OnStage(string stage) => !Restoring() && stage == "run";
 
         public void ConfirmRun(string currentStage)
@@ -107,7 +107,7 @@ namespace Kvartal.Core.State
             Reached?.Invoke("defense", wave);
         }
 
-        /// <summary>Проход к лестнице и кабинету 103 восстанавливается по id точки.</summary>
+        /// <summary>Restore progress toward the stairs and room 103 from the checkpoint id.</summary>
         public bool RestoreWalk(string pointId)
         {
             Passed103 = pointId == "stairs";
@@ -115,14 +115,14 @@ namespace Kvartal.Core.State
             return Passed103; // opening.entered
         }
 
-        /// <summary>Можно начать «Перекличку»: на ногах, не в машине, управление есть, не лежим и не в люке, в кабинете 203.</summary>
+        /// <summary>Roll Call requires stable free roam in room 203, on foot with controls enabled, outside the vehicle and hatch, and not downed.</summary>
         public static bool CanStartRollcall(RouteInput s) =>
             !s.Changing && s.Mode == RouteMode.FreeRoam && s.Walking && !s.Driving && s.ControlsEnabled && !s.Downed &&
             !s.InHatch && s.Room.StartsWith("203", StringComparison.Ordinal);
 
-        // ---------- цели ----------
+        // ---------- Objectives ----------
 
-        /// <summary>Как _goal в Godot: та же подпись и та же точка ничего не меняют (флаг cinematic не сравнивается).</summary>
+        /// <summary>Like Godot _goal, ignore an unchanged label and point even if cinematic changes.</summary>
         void SetGoal(string text, object point = null, bool cinematic = false)
         {
             var next = new Goal(text, point, cinematic);
@@ -131,7 +131,7 @@ namespace Kvartal.Core.State
             _goals.Set(next);
         }
 
-        /// <summary>Один шаг маршрута за кадр (аналог _process).</summary>
+        /// <summary>Advance the route once per frame (_process).</summary>
         public void Tick(RouteInput s)
         {
             if (s.Changing || s.Paused || s.Loading) return;
@@ -218,7 +218,7 @@ namespace Kvartal.Core.State
             }
         }
 
-        /// <summary>Выход из сцены снимает цель (_exit_tree).</summary>
+        /// <summary>Clear the goal on scene exit (_exit_tree).</summary>
         public void Dispose() => _goals.Clear();
     }
 }

@@ -4,16 +4,16 @@ using UnityEngine;
 
 namespace Kvartal.Story.Yarik.UnityAdapters
 {
-    /// <summary>Приёмник параметров позы/движения Ярика для Animator или процедурного рига.</summary>
+    /// <summary>Yarik pose and movement parameters for an Animator or procedural rig.</summary>
     public interface IYarikAnimatorSink
     {
         void ApplyPose(float extSpeed, float crouch, bool flying, Vec3 poseL, float poseLK, Vec3 poseR, float poseRK, float talking);
     }
 
     /// <summary>
-    /// Реализация <see cref="IYarikBody"/> поверх <see cref="Transform"/> Ярика и <see cref="SpeechService"/>.
-    /// Правило владельца: синтетического голоса нет; <see cref="Say"/> отдаёт ключ записи и обязательный субтитр
-    /// напрямую в <see cref="SpeechService"/> без смягчения и изменения текста.
+    /// Implement <see cref="IYarikBody"/> over Yarik's <see cref="Transform"/> and <see cref="SpeechService"/>.
+    /// The owner prohibits synthetic speech. <see cref="Say"/> passes the recording key and mandatory subtitle
+    /// directly to <see cref="SpeechService"/> without softening or changing the text.
     /// </summary>
     public sealed class UnityYarikBody : IYarikBody
     {
@@ -60,7 +60,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
             LookTarget = null;
         }
 
-        /// <summary>Плавный доворот корня Ярика к <see cref="TargetYaw"/> и передача позы в <see cref="IYarikAnimatorSink"/>.</summary>
+        /// <summary>Ease Yarik's root toward <see cref="TargetYaw"/> and send the pose to <see cref="IYarikAnimatorSink"/>.</summary>
         public void ApplyYawRotation(float dt, float turnSpeedDegPerSec = 540f)
         {
             float targetDeg = YarikAxes.YawToUnityDegrees(TargetYaw);
@@ -71,7 +71,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         }
     }
 
-    /// <summary>Ссылка на игрока (<see cref="IPlayerRef"/>) по Transform тела и камеры.</summary>
+    /// <summary>Player reference (<see cref="IPlayerRef"/>) from body and camera Transforms.</summary>
     public sealed class UnityPlayerRef : IPlayerRef
     {
         readonly Transform _body;
@@ -87,7 +87,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         public Vec3 CameraPosition => YarikAxes.ToStory(_camera.position);
     }
 
-    /// <summary>Детерминированный генератор случайных чисел <see cref="IRandom"/> поверх System.Random.</summary>
+    /// <summary>Deterministic <see cref="IRandom"/> backed by System.Random.</summary>
     public sealed class SystemYarikRandom : IRandom
     {
         readonly System.Random _rng;

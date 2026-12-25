@@ -41,7 +41,7 @@
   },
   "zone": "district_residential",
   "role": "modular_5storey_panel_facade",
-  "district_ref": "u20-district-data (дома)",
+  "district_ref": "u20-district-data (buildings)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "bay_width_m": 4.2,

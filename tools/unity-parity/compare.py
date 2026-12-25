@@ -81,7 +81,7 @@ def metric_cell(g, u, key, fmt="{:.0f}"):
 def load_cell(g, u):
     """Combine draw calls, triangles and milliseconds in one cell. Omit missing metrics."""
     parts = []
-    for label, key, fmt in (("draws", "draws", "{:.0f}"), ("тр.", "prims", "{:.0f}"), ("мс", "ms", "{:.1f}")):
+    for label, key, fmt in (("draws", "draws", "{:.0f}"), ("tris", "prims", "{:.0f}"), ("ms", "ms", "{:.1f}")):
         c = metric_cell(g, u, key, fmt)
         if c != "—":
             parts.append("%s %s" % (label, c))
@@ -96,7 +96,7 @@ def main():
     ap.add_argument("--points", default=os.path.join(os.path.dirname(__file__), "points.json"))
     ap.add_argument("--max-diff", type=float, default=40.0)
     ap.add_argument("--max-luma", type=float, default=15.0)
-    ap.add_argument("--title", default="Паритет Godot ↔ Unity: снимки")
+    ap.add_argument("--title", default="Godot ↔ Unity screenshot parity")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
 
@@ -106,6 +106,7 @@ def main():
         order = [p["id"] for p in json.load(f)["points"]]
     ids = [i for i in order if os.path.isfile(os.path.join(a.godot, i + ".png")) or os.path.isfile(os.path.join(a.unity, i + ".png"))]
 
+    # Localize Markdown only. Keep report.json status values stable for downstream readers.
     rows, report = [], []
     for i in ids:
         gp, up = os.path.join(a.godot, i + ".png"), os.path.join(a.unity, i + ".png")
@@ -113,12 +114,13 @@ def main():
         if not (os.path.isfile(gp) and os.path.isfile(up)):
             item["status"] = "нет пары (%s)" % ("нет Unity-кадра" if os.path.isfile(gp) else "нет Godot-кадра")
             report.append(item)
-            rows.append("| `%s` | — | — | — | — | %s |" % (i, item["status"]))
+            missing = "Unity" if os.path.isfile(gp) else "Godot"
+            rows.append("| `%s` | — | — | — | — | Missing %s frame |" % (i, missing))
             continue
         if size_of(gp) != size_of(up):
             item["status"] = "размеры разные: %s и %s" % (size_of(gp), size_of(up))
             report.append(item)
-            rows.append("| `%s` | — | — | — | — | %s |" % (i, item["status"]))
+            rows.append("| `%s` | — | — | — | — | Size mismatch (%s vs %s) |" % (i, size_of(gp), size_of(up)))
             continue
         d = diff_percent(gp, up)
         lg, lu = luma(gp), luma(up)
@@ -133,20 +135,20 @@ def main():
         rows.append("| `%s` | ![](%s_pair.jpg) | %.1f %% | %.3f → %.3f (%+.0f %%) | %s | %s |" % (
             i, i, d, lg, lu, dl,
             load_cell(g, u),
-            status))
+            "Within limits" if ok else "Outside limits"))
     bad = [r for r in report if r.get("status") not in ("в пороге",)]
     lines = [MARK, "## " + a.title, ""]
-    lines.append("Слева направо: Godot, Unity, разница (красное — пиксели, отличающиеся больше чем на 10 %%). Пороги: доля изменённых ≤ %.0f %%, яркость ±%.0f %%; пороги предложены мной, не согласованы." % (a.max_diff, a.max_luma))
-    lines.append("Движки: Godot %s, Unity %s. Рендер без видеокарты или на неизвестной: мс и FPS годятся только для грубого сравнения, о Windows и RTX 3060 не говорят." % (
+    lines.append("Left to right — Godot, Unity, difference. Red marks pixels differing by more than 10 %%. Proposed limits (unapproved) are ≤ %.0f %% changed pixels and ±%.0f %% luminance." % (a.max_diff, a.max_luma))
+    lines.append("Godot %s, Unity %s. With no GPU or an unknown GPU, use ms and FPS only for rough comparison. They cannot establish Windows or RTX 3060 performance." % (
         gdoc.get("godot", "—") if gdoc else "—", udoc.get("unity", "—") if udoc else "—"))
-    lines += ["", "| Точка | Кадры | Изменено | Яркость (Godot → Unity) | Нагрузка (Godot → Unity) | Итог |", "|---|---|---|---|---|---|"]
+    lines += ["", "| Point | Frames | Changed | Luminance (Godot → Unity) | Load (Godot → Unity) | Result |", "|---|---|---|---|---|---|"]
     lines += rows
-    lines += ["", "Точек в отчёте: %d, из них вне порога или без пары: %d." % (len(report), len(bad))]
+    lines += ["", "Of %d points, %d exceed limits or lack a matching frame." % (len(report), len(bad))]
     with open(os.path.join(a.out, "comment.md"), "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
     with open(os.path.join(a.out, "report.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=1)
-    print("compare: %d точек, вне порога или без пары: %d → %s" % (len(report), len(bad), a.out))
+    print("compare: %d points, outside limits or unmatched: %d → %s" % (len(report), len(bad), a.out))
     return 0
 
 

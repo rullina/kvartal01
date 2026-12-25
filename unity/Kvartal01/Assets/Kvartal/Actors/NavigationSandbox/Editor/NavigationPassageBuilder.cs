@@ -56,7 +56,7 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
             Populate(scene).buildRevision = source;
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
-                throw new IOException("Не удалось сохранить " + ScenePath);
+                throw new IOException("Failed to save " + ScenePath);
         }
 
         public static NavigationPassage Populate(Scene scene)
@@ -174,7 +174,7 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
         {
             string path = $"{Generated}/{name}.mat";
             var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (!shader) throw new BuildFailedException("Для навигационной пробы нужен шейдер URP Lit");
+            if (!shader) throw new BuildFailedException("The navigation test requires the URP Lit shader");
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (!material)
             {

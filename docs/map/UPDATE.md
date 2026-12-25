@@ -202,7 +202,7 @@ When the missing materials arrive, verify versions and post a new entry. Use thi
 <a id="для-зрителя"></a>
 ### For viewers
 
-The [plan](kvartal01-map.html#development) opens in full. Read left to right from Kvartal 01 through three scenes and their tasks to PC checks and next steps. Color and a semicircle mark ongoing work. «Выделить активные» dims other tasks.
+The [plan](kvartal01-map.html#development) opens in full. Read left to right from Kvartal 01 through three scenes and their tasks to PC checks and next steps. Color and a semicircle mark ongoing work. **Highlight active tasks** dims other tasks.
 
 Click a model, marker or caption. For example, the steering wheel and the wheel marker open the Niva driving card (`t-key`). Rotate the model inside the card. Drag the background to pan and use the wheel to zoom. Keyboard controls include Tab, Enter, Esc, arrows, plus, minus and 0. Without WebGL, fixed views of the same scenes remain clickable.
 
@@ -253,11 +253,11 @@ From Team open the [migration map](kvartal01-map.html#atlas?archive=1) with worl
 
 Build [Design](ideas.html) separately from [ideas.json](ideas.json) and [design-template.html](design-template.html). Atlas contains no catalog page, node or data. [GitHub edition](ideas.md) · [P0 ideas](ideas.html#zamysel/P0)
 
-For existing cards TXT includes only changed fields. To move local edits to the standalone catalog download JSON via «Мои решения → Резервная копия решений» and open it via «Загрузить копию» in the new file. Matching edits come from the backup. Other values come from current edits and the new catalog. v2 backups still load.
+For existing cards TXT includes only changed fields. To move local edits to the standalone catalog download JSON via **My decisions → Back up decisions** and open it via **Restore backup** in the new file. Matching edits come from the backup. Other values come from current edits and the new catalog. v2 backups still load.
 
 Atlas links to selection and test stands in `rullina/assets` and terrain geometry and checks in `rullina/map`. Use the source repository’s task ID for selection, e.g. `kvartal01/W-03`. After testing the asset in game, record the result and revision in the game’s Atlas. [Assets](https://github.com/rullina/assets/blob/main/README.md) · [Tavda Atlas](https://github.com/rullina/map#open-atlas)
 
-Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources. Assign permanent IDs to new entries. P0–P3 indicate importance. Atlas shows implementation status. Cite each constraint’s origin. Record reference assessments only as stated by the owner or clearly marked as project proposals. On a confirmed «Отменить» decision, remove the constraint card and its mentions from project documents. Preserve historical nodes and statuses.
+Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources. Assign permanent IDs to new entries. P0–P3 indicate importance. Atlas shows implementation status. Cite each constraint’s origin. Record reference assessments only as stated by the owner or clearly marked as project proposals. On a confirmed **Revoke** decision, remove the constraint card and its mentions from project documents. Preserve historical nodes and statuses.
 
 <a id="файлы"></a>
 ## Files
@@ -294,11 +294,11 @@ Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources.
 
 | `st` | Map label | Use |
 |---|---|---|
-| `done` | Готово | Verified at the required level. Unity work must have run in Unity and received acceptance. Godot references and documents also qualify. |
-| `next` | Следующий шаг | Awaits the owner’s acceptance, secret or decision. Limit to two or three nodes. |
-| `wip` | Этап не закрыт | Intermediate result available. Check the journal separately for worker activity. |
-| `after` | Слито, ждёт Unity | In `main`. Record passed checks and pending Unity checks. |
-| `future` | Впереди | Unstarted. |
+| `done` | Done | Verified at the required level. Unity work must have run in Unity and received acceptance. Godot references and documents also qualify. |
+| `next` | Next step | Awaits the owner’s acceptance, secret or decision. Limit to two or three nodes. |
+| `wip` | In progress | Intermediate result available. Check the journal separately for worker activity. |
+| `after` | Merged | In `main`. Record passed checks and pending Unity checks. |
+| `future` | Planned | Unstarted. |
 
 Report honestly. Never mark Unity work `done` without running it in Unity. Assume Windows, GPU, FPS and headphone audio are untested unless verified. The owner decides the story. Dialogue in `SCENARIO.md` remains draft.
 
@@ -401,4 +401,4 @@ node docs/map/studio/stills.cjs
 
 To save the editable scene append `-- /path/Studio.blend` to the first command. Keep it outside Git. The second command captures stills via Playwright. Set `CHROME_BIN` to select the browser.
 
-Run `python3 docs/map/build.py`, then `python3 docs/map/build.py --check`. The build embeds models and stills in the offline HTML. From disk verify hover labels, card opening and navigation to «Подробная схема» and back.
+Run `python3 docs/map/build.py`, then `python3 docs/map/build.py --check`. The build embeds models and stills in the offline HTML. From disk verify hover labels, card opening and navigation to **Detailed diagram** and back.

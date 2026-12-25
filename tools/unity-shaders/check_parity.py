@@ -185,13 +185,13 @@ def main():
         gd_u = parse_gd_uniforms(gd_src)
 
         if ushader not in unity_idx:
-            errors.append(f"[{ushader}] не найден .shader файл")
+            errors.append(f"[{ushader}] .shader file not found")
             continue
         upath, utxt = unity_idx[ushader]
         uprops = parse_unity_properties(utxt)
 
         if set(gd_u.keys()) != set(cs_params.keys()):
-            errors.append(f"[{ushader}] расхождение списка uniform: gd={sorted(gd_u)} vs cs={sorted(cs_params)}")
+            errors.append(f"[{ushader}] uniform list mismatch: gd={sorted(gd_u)} vs cs={sorted(cs_params)}")
         for nm, gu in gd_u.items():
             if nm not in cs_params:
                 continue
@@ -200,23 +200,23 @@ def main():
                 errors.append(f"[{ushader}] {nm}: gd=({gu['kind']}, inst={gu['instance']}) vs cs=({cp['kind']}, inst={cp['instance']})")
             prop = "_" + nm
             if prop not in uprops:
-                errors.append(f"[{ushader}] отсутствует свойство {prop} в {os.path.basename(upath)}")
+                errors.append(f"[{ushader}] missing property {prop} in {os.path.basename(upath)}")
                 continue
             if gu["range"] is not None:
                 if uprops[prop]["range"] != gu["range"]:
-                    errors.append(f"[{ushader}] {prop}: диапазон gd={gu['range']} vs unity={uprops[prop]['range']}")
+                    errors.append(f"[{ushader}] {prop}: range gd={gu['range']} vs unity={uprops[prop]['range']}")
                 if cp["range"] != gu["range"]:
-                    errors.append(f"[{ushader}] {nm}: диапазон gd={gu['range']} не зафиксирован в GodotShaders.cs ({cp['range']})")
+                    errors.append(f"[{ushader}] {nm}: range gd={gu['range']} missing from GodotShaders.cs ({cp['range']})")
             if not defaults_match(gu["default"], uprops[prop]["default"]):
-                errors.append(f"[{ushader}] {prop}: дефолт gd={gu['default']} vs unity={uprops[prop]['default']}")
+                errors.append(f"[{ushader}] {prop}: default gd={gu['default']} vs unity={uprops[prop]['default']}")
 
         has_dn = bool(re.search(r'LightMode"\s*=\s*"DepthNormals"', utxt))
         has_ssao = "_SCREEN_SPACE_OCCLUSION" in utxt
         if ushader in SSAO_REQUIRED:
             if not has_dn:
-                errors.append(f"[{ushader}] отсутствует проход DepthNormals")
+                errors.append(f"[{ushader}] missing DepthNormals pass")
             if not has_ssao:
-                errors.append(f"[{ushader}] отсутствует #pragma _SCREEN_SPACE_OCCLUSION в ForwardLit")
+                errors.append(f"[{ushader}] missing #pragma _SCREEN_SPACE_OCCLUSION in ForwardLit")
 
         dn_tag = "DepthNormals+SSAO" if (has_dn and has_ssao) else ("special/no-DN" if ushader not in SSAO_REQUIRED else "MISSING-DN")
         print(f"{ushader:<24} params={len(gd_u):<2}  {dn_tag:<20} OK")
@@ -229,14 +229,14 @@ def main():
     in_table = {gpath for gpath, _, _ in infos}
     for g in all_gd:
         if g not in in_table:
-            errors.append(f"[coverage] {g} отсутствует в GodotShaders.cs")
+            errors.append(f"[coverage] {g} missing from GodotShaders.cs")
 
     if errors:
-        print("\nОШИБКИ СВЕРКИ:")
+        print("\nPARITY ERRORS:")
         for e in errors:
             print("  -", e)
         sys.exit(1)
-    print(f"\nСверка пройдена: {len(infos)} шейдеров в таблице, 0 ошибок.")
+    print(f"\nParity passed: {len(infos)} shaders in table, 0 errors.")
     sys.exit(0)
 
 main()

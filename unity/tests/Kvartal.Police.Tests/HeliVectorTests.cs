@@ -35,7 +35,7 @@ namespace Kvartal.Vehicles.Police.Tests
             for (int k = 0; k < Fields.Length; k++)
             {
                 double w = want[k].GetDouble();
-                Assert.True(Math.Abs(got[k] - w) <= Tol, $"{where} поле {Fields[k]}: {got[k]} != {w}");
+                Assert.True(Math.Abs(got[k] - w) <= Tol, $"{where} field {Fields[k]}: {got[k]} != {w}");
             }
         }
 
@@ -61,7 +61,7 @@ namespace Kvartal.Vehicles.Police.Tests
                 if ((i + 1) % stride == 0 || i == ticks - 1)
                 {
                     Assert.Equal(modes[ri], h.ModeName);
-                    CheckRow($"{id}/{name} такт {i + 1}", Row(h), rows[ri]);
+                    CheckRow($"{id}/{name} tick {i + 1}", Row(h), rows[ri]);
                     ri++;
                 }
             }
@@ -186,7 +186,7 @@ namespace Kvartal.Vehicles.Police.Tests
                 if ((i + 1) % stride == 0)
                 {
                     Assert.Equal(modes[ri], h.ModeName);
-                    CheckRow($"{id}/crash такт {i + 1}", Row(h), rows[ri]);
+                    CheckRow($"{id}/crash tick {i + 1}", Row(h), rows[ri]);
                     ri++;
                 }
             }

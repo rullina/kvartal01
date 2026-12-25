@@ -6,7 +6,7 @@ using UnityEngine.AI;
 
 namespace Kvartal.Actors.Navigation
 {
-    /// <summary>Актёр для PoliceAI или Crowd. Тип агента (район или школа) задаёт префаб.</summary>
+    /// <summary>Actor for PoliceAI or Crowd. The prefab sets the agent type (district or school).</summary>
     public sealed class NavMeshActor : IPoliceActor, ICrowdActor
     {
         const float RunSpeed = 3.3f, SprintSpeed = 5.4f; // actor.gd
@@ -25,7 +25,7 @@ namespace Kvartal.Actors.Navigation
             (agent.hasPath && agent.pathStatus != NavMeshPathStatus.PathInvalid &&
              agent.remainingDistance > agent.stoppingDistance));
 
-        // Анимация, огонь, звук паники и возврат в пул остаются на стороне префаба.
+        // The prefab handles animation, firing, panic audio and return to the pool.
         public event Action GotUp;
         public event Action<IAimTarget, bool> Aiming;
         public event Action<IAimTarget> Shooting;
@@ -47,7 +47,7 @@ namespace Kvartal.Actors.Navigation
             set
             {
                 if (!IsValid || !value.IsFinite || !agent.Warp(UnityAxes.ToUnity(value)))
-                    throw new InvalidOperationException("Не удалось разместить актёра на NavMesh");
+                    throw new InvalidOperationException("Failed to place actor on NavMesh");
                 agent.ResetPath();
                 agent.isStopped = IsDown || IsRising;
             }

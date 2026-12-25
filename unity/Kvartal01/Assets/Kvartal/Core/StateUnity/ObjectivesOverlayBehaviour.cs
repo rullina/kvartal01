@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace Kvartal.Core.State.UnityAdapters
 {
-    /// <summary>uGUI-отображение текущей цели и маркера расстояния.</summary>
+    /// <summary>Display the current objective and distance marker in uGUI.</summary>
     public sealed class ObjectivesOverlayBehaviour : MonoBehaviour
     {
         public GameObject panelRoot;

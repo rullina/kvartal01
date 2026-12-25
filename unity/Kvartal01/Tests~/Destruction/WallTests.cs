@@ -17,14 +17,14 @@ namespace Kvartal.School.Destruction.Tests
         public void Dust(Vec3 p, float r) => Dusts.Add((p, r));
     }
 
-    /// <summary>Аналог tests/destruction.gd (логическая часть: без капсулы игрока и физики Jolt).</summary>
+    /// <summary>Covers tests/destruction.gd logic without the player capsule or Jolt physics.</summary>
     public class WallTests
     {
         static SchoolWall Make(Vec2 a, Vec2 b, float y0, float y1, float t, FakeHost host = null, ulong seed = 123, Rect[] holes = null,
             Vec3? ext = null) =>
             SchoolWall.Make(a, b, y0, y1, t, holes ?? new Rect[0], ext, host, new SeededRandom(seed));
 
-        /// <summary>true, если коллизия стены перекрывает вертикальную линию в локальных (u, v).</summary>
+        /// <summary>True if wall collision covers the vertical line at local (u, v).</summary>
         static bool Blocked(SchoolWall w, float u0, float u1, float v0, float v1)
         {
             foreach (var r in w.CollisionRects)
@@ -40,16 +40,16 @@ namespace Kvartal.School.Destruction.Tests
         public void Grid_is_half_metre_cells_split_at_openings()
         {
             var w = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f);
-            Assert.Equal(20, w.Nu); Assert.Equal(6, w.Nv);                    // ceil(10/0,5 − 0,15) = 20; 3 м → 6
+            Assert.Equal(20, w.Nu); Assert.Equal(6, w.Nv);                    // ceil(10/0.5 − 0.15) = 20, 3 m → 6
             Assert.Equal(120, w.AliveCount());
-            Assert.Single(w.CollisionRects);                                  // целая стена: один бокс
+            Assert.Single(w.CollisionRects);                                  // one box for an intact wall
 
-            // проём 1,2 × 2,3 с u = 4..5,2 и y = 0..2,3: границы на линиях проёма
+            // 1.2 × 2.3 opening at u = 4..5.2 and y = 0..2.3 with boundaries on its edges
             var door = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f, holes: new[] { new Rect(4f, 0f, 1.2f, 2.3f) });
             Assert.Contains(4f, door.Us); Assert.Contains(5.2f, door.Us);
             Assert.Contains(2.3f, door.Vs);
-            Assert.Equal(door.Nu * door.Nv - 15, door.AliveCount());   // 3 колонки × 5 рядов выкинуты проёмом
-            Assert.False(door.SupportsPoint(door.ToGlobal(new Vec3(4.6f, 1.0f, 0))));   // в проёме нет опоры
+            Assert.Equal(door.Nu * door.Nv - 15, door.AliveCount());   // opening removes 3 columns × 5 rows
+            Assert.False(door.SupportsPoint(door.ToGlobal(new Vec3(4.6f, 1.0f, 0))));   // no support in the opening
             Assert.True(door.SupportsPoint(door.ToGlobal(new Vec3(2.0f, 1.0f, 0))));
         }
 
@@ -59,9 +59,9 @@ namespace Kvartal.School.Destruction.Tests
             var w = Make(new Vec2(1, 2), new Vec2(1, 10), 0f, 4f, 0.16f);
             Assert.Equal(8f, w.Length, 4);
             Assert.Equal(new Vec3(1, 0, 2), w.Origin);
-            Assert.Equal(new Vec3(0, 0, 1), w.Basis.X);                       // вдоль +z мира
-            Assert.Equal(new Vec3(-1, 0, 0), w.Basis.Z);                      // нормаль dir × up
-            Assert.Equal(new Vec3(-1, 0, 0), w.Outward);                      // внутренняя перегородка: наружу = нормаль
+            Assert.Equal(new Vec3(0, 0, 1), w.Basis.X);                       // along world +z
+            Assert.Equal(new Vec3(-1, 0, 0), w.Basis.Z);                      // normal = dir × up
+            Assert.Equal(new Vec3(-1, 0, 0), w.Outward);                      // interior partition, outward direction = normal
             Assert.Equal(new Vec3(1, 1, 6), w.ToGlobal(w.ToLocal(new Vec3(1, 1, 6))));
             var f = Make(new Vec2(0, 0), new Vec2(4, 0), 0f, 3f, 0.3f, ext: new Vec3(0, 0, 1));
             Assert.True(f.Exterior); Assert.Equal(new Vec3(0, 0, 1), f.Outward);
@@ -74,7 +74,7 @@ namespace Kvartal.School.Destruction.Tests
             int notices = 0; w.CellsChanged += () => notices++;
             var point = new Vec3(1, 1, 6);
             Assert.True(w.SupportsPoint(point));                              // «mount supported»
-            Assert.True(Blocked(w, 4f - 0.29f, 4f + 0.29f, 0.05f, 1.79f));    // «solid wall» (игрок на z = 6 → u = 4)
+            Assert.True(Blocked(w, 4f - 0.29f, 4f + 0.29f, 0.05f, 1.79f));    // solid wall (player z = 6 → u = 4)
             int n = w.Blast(point, 1.8f, 3.0f);
             Assert.True(n > 0);
             Assert.False(Blocked(w, 4f - 0.29f, 4f + 0.29f, 0.05f, 1.79f));   // «capsule through breach»
@@ -90,14 +90,14 @@ namespace Kvartal.School.Destruction.Tests
             Assert.Equal(40, panel.Nu); Assert.Equal(10, panel.Nv);
             Array.Clear(panel.Alive, 0, panel.Alive.Length);
             foreach (var c in new[] { (1, 4), (2, 4), (2, 5), (6, 3), (7, 3) }) panel.Alive[c.Item2 * panel.Nu + c.Item1] = 1;
-            for (int i = 10; i < 38; i++) panel.Alive[6 * panel.Nu + i] = 1;     // полоса длиннее лимита
+            for (int i = 10; i < 38; i++) panel.Alive[6 * panel.Nu + i] = 1;     // strip exceeds length limit
             panel.DropUnsupported(new Vec3(0, 1, -4), 5.0f);
 
             Assert.Equal(8, host.Chunks.Count);                                  // «separate islands and bounded chunk size»
             Assert.Equal(9, host.Chunks.Sum(c => c.Boxes.Count));                // «compound shape rectangles»
-            Assert.All(host.Chunks, c => Assert.True(c.Big));                    // layer 17: крупные куски твёрдые
+            Assert.All(host.Chunks, c => Assert.True(c.Big));                    // layer 17 makes large pieces solid
             Assert.All(host.Chunks, c => Assert.InRange(c.Cells, 1, SchoolWall.ChunkCells));
-            Assert.Equal(0, panel.AliveCount());                                 // всё отпущено
+            Assert.Equal(0, panel.AliveCount());                                 // all released
             Assert.Equal(3 + 2 + 28, host.Chunks.Sum(c => c.Cells));
         }
 
@@ -107,13 +107,13 @@ namespace Kvartal.School.Destruction.Tests
             var host = new FakeHost();
             var w = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f, host);
             Array.Clear(w.Alive, 0, w.Alive.Length);
-            w.Alive[2 * w.Nu + 5] = 1; w.Alive[2 * w.Nu + 6] = 1;                // два соседних элемента посередине
+            w.Alive[2 * w.Nu + 5] = 1; w.Alive[2 * w.Nu + 6] = 1;                // two adjacent middle elements
             w.DropUnsupported(new Vec3(5.5f, 1.25f, 3.0f), 10f);
             var c = Assert.Single(host.Chunks);
             Assert.False(c.Boxes.Count > 1);
             Assert.Equal(0.25f * 0.5f * 2 * 0.2f * 0 + 0.5f * 0.5f * 0.2f * 2f * 1600f, c.Mass, 3);
             Assert.True(c.Mass >= 5f);
-            // нормаль развёрнута от точки взрыва: взрыв с +z стены → толчок к −z (Basis.Z = dir × up = (0,0,−1)·... ), скорость не ноль
+            // Normal points away from the blast. A blast on the +z side pushes toward −z (Basis.Z = dir × up = (0,0,−1)·...), with nonzero speed.
             Assert.True(c.LinearVelocity.Length > 0f);
             Assert.Equal(1.2f * 0 + Math.Min(10f * 0.095f, 1.2f), c.AngularVelocity.Length, 3);
             Assert.Equal(ChunkSpec.AngularDamp, 1.1f);
@@ -124,7 +124,7 @@ namespace Kvartal.School.Destruction.Tests
         {
             var host = new FakeHost();
             var w = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f, host);
-            // вырезаем кольцо ячеек вокруг одной: центр повисает и падает, остальная стена держится
+            // Remove a ring of cells. The unsupported center falls while the rest stays up.
             int cu = 10, cv = 3;
             for (int dj = -1; dj <= 1; dj++)
                 for (int di = -1; di <= 1; di++)
@@ -152,8 +152,8 @@ namespace Kvartal.School.Destruction.Tests
                         float cx = (w.Us[i] + w.Us[i + 1]) * 0.5f, cy = (w.Vs[j] + w.Vs[j + 1]) * 0.5f;
                         float d = (float)Math.Sqrt((cx - 5f) * (cx - 5f) + (cy - 2f) * (cy - 2f));
                         int k = j * w.Nu + i;
-                        if (d < r * 0.8f) Assert.Equal(0, w.Alive[k]);                  // внутри 0,8 R выбито всегда
-                        if (d >= r * 1.15f && before[k] == 1 && w.CutMark[k] == 0) { /* может упасть только как неопёртый кусок */ }
+                        if (d < r * 0.8f) Assert.Equal(0, w.Alive[k]);                  // always remove cells within 0.8 R
+                        if (d >= r * 1.15f && before[k] == 1 && w.CutMark[k] == 0) { /* can fall only if unsupported */ }
                     }
             }
         }
@@ -176,7 +176,7 @@ namespace Kvartal.School.Destruction.Tests
         {
             var w = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f, new FakeHost());
             int notices = 0; w.CellsChanged += () => notices++;
-            Assert.Equal(0, w.Blast(new Vec3(5, 1, 5), 1.0f, 3f));              // далеко по нормали
+            Assert.Equal(0, w.Blast(new Vec3(5, 1, 5), 1.0f, 3f));              // far along the normal
             Assert.Equal(0, notices);
             Assert.Equal(120, w.AliveCount());
         }
@@ -190,10 +190,10 @@ namespace Kvartal.School.Destruction.Tests
             Assert.True(n > 0);
             Assert.Contains((byte)1, w.CutMark);
             Assert.NotEmpty(host.Debris);
-            Assert.True(host.Debris.Count < n);                                    // ~55 % ячеек
+            Assert.True(host.Debris.Count < n);                                    // about 55% of cells
             Assert.All(host.Debris, d => Assert.True(d.Mass >= 2f));
 
-            var bare = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 4f, 0.2f, null, 9);   // без хозяина
+            var bare = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 4f, 0.2f, null, 9);   // no owner
             Assert.Equal(n, bare.Blast(new Vec3(5, 2, 0), 1.2f, 6f));
         }
 
@@ -224,7 +224,7 @@ namespace Kvartal.School.Destruction.Tests
             var w = Make(new Vec2(0, 0), new Vec2(10, 0), 0f, 3f, 0.2f, new FakeHost());
             int notices = 0; w.CellsChanged += () => notices++;
             w.Bullet(new BulletHitInfo { Position = new Vec3(50, 1, 0), Source = "rifle" });
-            w.Bullet(new BulletHitInfo { Position = w.ToGlobal(new Vec3(0f, 1.25f, 0)), Source = "rifle" });   // ровно на u = 0: индекс −1, как в Godot
+            w.Bullet(new BulletHitInfo { Position = w.ToGlobal(new Vec3(0f, 1.25f, 0)), Source = "rifle" });   // exactly u = 0 gives index −1 as in Godot
             Assert.Equal(0, notices);
         }
 
@@ -278,8 +278,8 @@ namespace Kvartal.School.Destruction.Tests
             {
                 var w = Make(new Vec2(0, 0), new Vec2(9, 0), 0f, 3.5f, 0.2f, null, holes: new[] { new Rect(3f, 0f, 1.2f, 2.3f) });
                 for (int k = 0; k < w.Alive.Length; k++) if (rnd.Next() < 0.3f) w.Alive[k] = 0;
-                w.Blast(new Vec3(100, 100, 100), 0.1f, 0f);            // ничего не выбивает: ради Refresh нужен вызов снизу
-                w.DropScorched(Vec3.Zero);                             // пересобрать коллизию
+                w.Blast(new Vec3(100, 100, 100), 0.1f, 0f);            // No damage. The call below triggers Refresh.
+                w.DropScorched(Vec3.Zero);                             // rebuild collision
                 double rectArea = 0, cellArea = 0;
                 var covered = new int[w.Nu * w.Nv];
                 foreach (var r in w.CollisionRects)
@@ -291,7 +291,7 @@ namespace Kvartal.School.Destruction.Tests
                     for (int i = 0; i < w.Nu; i++)
                     {
                         int k = j * w.Nu + i;
-                        Assert.Equal((int)w.Alive[k], covered[k]);       // каждая живая ячейка покрыта ровно одним боксом
+                        Assert.Equal((int)w.Alive[k], covered[k]);       // exactly one box covers each remaining cell
                         if (w.Alive[k] == 1) cellArea += (w.Us[i + 1] - w.Us[i]) * (w.Vs[j + 1] - w.Vs[j]);
                     }
                 Assert.Equal(cellArea, rectArea, 3);
@@ -301,7 +301,7 @@ namespace Kvartal.School.Destruction.Tests
         [Fact]
         public void Breach_in_partition_leaves_passable_lines_and_stays_inside()
         {
-            // аналог breach_walk: взрыв в перегородке, затем линии прохода шириной капсулы 0,58 м через 0,25 м
+            // As in breach_walk, blast a partition and sample 0.58 m capsule-width passages every 0.25 m.
             var host = new FakeHost();
             var w = Make(new Vec2(-8, 6), new Vec2(2, 6), 4.42f, 7.2f, 0.16f, host, 4);
             var spot = new Vec3(-4.35f, 5.25f, 6.0f);
@@ -313,7 +313,7 @@ namespace Kvartal.School.Destruction.Tests
                 if (!Blocked(w, u - 0.29f, u + 0.29f, 4.42f + 0.05f, 4.42f + 1.79f)) clear++;
             }
             Assert.True(clear >= 3, "passable breach (" + clear + " lines)");
-            Assert.All(host.Chunks, c => Assert.True(c.Center.DistanceTo(spot) < 12f));   // куски не улетают за здание на старте
+            Assert.All(host.Chunks, c => Assert.True(c.Center.DistanceTo(spot) < 12f));   // pieces stay inside the building at spawn
         }
 
         [Fact]

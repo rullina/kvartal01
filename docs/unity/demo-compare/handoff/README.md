@@ -1,72 +1,74 @@
-# E3 / #326 · Приёмка нативного Win64-плеера
+# E3 / #326 · Native Win64 player acceptance
 
-**Повторная проверка: Win64 не проверен.** Нет объединённой ревизии D3/E1/E2 с готовым плеером и нет подключённого Windows-ПК. Это комплект для воспроизводимой проверки, а не результат игрового прогона.
+**Win64 remained unverified on recheck.** The combined D3/E1/E2 revision with a ready player and a connected Windows PC were unavailable. This kit documents how to reproduce the checks. No gameplay run was completed.
 
-| Проверка на 23.12.2026 UTC | Статус | Фактическое свидетельство |
+| Check on 23 December 2026 UTC | Status | Evidence |
 |---|---|---|
-| База и версия проекта | Проверено | `git ls-remote https://github.com/rullina/kvartal01.git refs/heads/main` → `3dba573f66248702ad6878c142d40527a71366a7` (первая проверка: `c60710c44b98a9d5df371f9f7b6f242bfd406fd1`). ProjectVersion.txt: 6000.3.30f1 (2fdaaa454674). |
-| Готовая интеграция | Блокер | На этой базе отсутствуют DemoCompare/Host, tools/demo-compare/replay и docs/unity/demo-compare/acceptance. У [D3 PR #333](https://github.com/rullina/kvartal01/pull/333) на `e669d0d7c342ef53467485c691ee775f331247b2` есть отдельная сцена и флаг, но не подключены два нативных адаптера и E1. Это черновик, не интеграция. SHA базы **не** SHA итогового плеера. |
-| План, изолирование копий, контроль хешей, метка сборки, отказ при битой ленте/перемешанных запусках | Проверено на фикстурах | Linux x86_64; Python 3.12.16. Команда ниже: 19 успешных тестов, 1 тест Windows Job пропущен. Фикстуры не являются SDK. |
-| Защита от запуска на другой ОС | Проверено | `run` на Linux завершился кодом 1 до чтения плеера: `BLOCKED: native Windows x64 and a 64-bit x64 Python are required`. План дал 12 строк NOT_RUN. |
-| ARSA и Open: работа, отдельные повторы, отказ без каждого SDK | Не проверено | 0/8 нативных запусков; нет доступного Win64-плеера с подтверждёнными версиями реальных SDK. Исторические прогоны старых режимов не использовались как результат. |
-| Двор / `-kvDuo`, отсутствие объектов нового режима и восстановление после выхода | Не проверено | 0/4 запусков. Не запускали и не меняли старые режимы. |
-| Физический ввод, звук, FPS, отсутствие остаточных процессов на Windows | Не проверено | Нет настольной Windows-сессии, оборудования или журналов реального прогона. |
+| Base and project version | Verified | `git ls-remote https://github.com/rullina/kvartal01.git refs/heads/main` → `3dba573f66248702ad6878c142d40527a71366a7` (first check `c60710c44b98a9d5df371f9f7b6f242bfd406fd1`). ProjectVersion.txt showed 6000.3.30f1 (2fdaaa454674). |
+| Integrated build | Blocked | This base lacked DemoCompare/Host, tools/demo-compare/replay and docs/unity/demo-compare/acceptance. Draft [D3 PR #333](https://github.com/rullina/kvartal01/pull/333) at `e669d0d7c342ef53467485c691ee775f331247b2` had a separate scene and flag but lacked both native adapters and E1. **Never use this base SHA as the final player SHA.** |
+| Plan, copy isolation, hashes, build stamp, rejection of corrupt tapes and mixed runs | Fixture checks passed | Linux x86_64, Python 3.12.16. The command below passed 19 tests and skipped one Windows Job test. Fixtures contain no SDKs. |
+| Wrong OS guard | Verified | Linux `run` exited 1 before reading the player with `BLOCKED: native Windows x64 and a 64-bit x64 Python are required`. Plan returned 12 NOT_RUN rows. |
+| ARSA and Open execution, separate repeats and missing SDK rejection | Unverified | 0/8 native runs. No Win64 player with verified real SDK versions. Historical mode runs excluded. |
+| Courtyard / `-kvDuo`, absence of new objects and recovery after exit | Unverified | 0/4 runs. Legacy modes remained unrun and unchanged. |
+| Physical input, sound, FPS and orphan processes on Windows | Unverified | No desktop Windows session, hardware or real run logs. |
 
-## Условия перед запуском
+## Prerequisites
 
-1. Координатор интегрирует [D3](https://github.com/rullina/kvartal01/issues/324), [E1](https://github.com/rullina/kvartal01/issues/323), [E2](https://github.com/rullina/kvartal01/issues/325) и их зависимости. Записать **полный** SHA итогового проверяемого коммита (не SHA текущего патча). Сверить документ E2 `docs/unity/demo-compare/acceptance/README.md` на этом SHA; его наблюдения за оригиналами не заменяют запуск плеера.
-2. Отдельная чистая копия репозитория на этом SHA, доверенная локальная Win64-сборка Unity с разрешёнными настоящими ARSA/Open. На стадии сборки создать в выходном каталоге текстовую метку **из HEAD этой самой сборки**, строка ASCII с полным SHA. Сохранить оригинальный журнал сборки, точную команду, Unity/revision, версии/коммиты SDK и их список файлов. Не приписывать SHA стороннему плееру и не создавать метку задним числом. Сверить реальный `-kvDemoCompare` на этой ревизии: если используется другой вход/сцена, сначала адаптировать матрицу, не считать игнорируемый флаг запуском. Старый Courtyard release workflow для отдельной демки не подходит.
-3. Отдельный тестовый профиль Windows, десктоп с физическими устройствами. Не использовать Wine, WARP, `-batchmode`, `-noaudio` или старый плеер как замену. Проверить отсутствие внешних копий SDK/переменных поиска, убрать из тестового окружения, не затрагивая систему. Временные копии не очищают Unity PlayerPrefs: начать каждый опыт с одинаковых игровых настроек через штатный reset или снимок тестового профиля. Не удалять данные пользователя. Убедиться, что между опытами не запущены копии игры/диагностик.
-4. **Одна** реальная лента E1 с `.sha256` рядом, разрешённые файлы каждого SDK по отдельности. Если SDK вшит статически и нельзя удалить только его в копии, данный отрицательный тест неприменим: явно отметить блокер, не подменять SDK фиктивным файлом. Если DLL нет, `seal` не зафиксирует положительный тест. Не использовать непроверенные DLL, лицензии или ассеты.
+1. The coordinator integrates [D3](https://github.com/rullina/kvartal01/issues/324), [E1](https://github.com/rullina/kvartal01/issues/323), [E2](https://github.com/rullina/kvartal01/issues/325) and their dependencies. Record the **full** integrated test commit SHA separately from this patch SHA. Check E2 `docs/unity/demo-compare/acceptance/README.md` at that revision. Its observations of the originals cannot replace player runs.
+2. Use a separate clean checkout at that SHA and a trusted local Unity Win64 build with authorized real ARSA/Open SDKs. At build time write one ASCII line with the full SHA **from that build's HEAD** to a stamp in the output directory. Retain the original build log, exact command, Unity version and revision, SDK versions or commits and file lists. Never stamp retroactively or assign a SHA to another player. Verify the actual `-kvDemoCompare` entry at this revision. If it uses another entry or scene, adapt the matrix first. An ignored flag cannot count as a run. The old Courtyard release workflow is unsuitable for the standalone demo.
+3. Use a dedicated Windows test profile on desktop with physical devices. Exclude Wine, WARP, `-batchmode`, `-noaudio` and previous players. Check for external SDK copies and search variables. Remove them from the test environment only, leaving the system unchanged. Temporary copies retain Unity PlayerPrefs. Restore identical game settings before each case via the built-in reset or a test profile snapshot. Never delete user data. Check for running game or diagnostic processes between cases.
+4. Use **one** real E1 tape with an adjacent `.sha256` and separate authorized file lists for each SDK. If static linking prevents removal of just one SDK in a copy, mark that negative test blocked. Never substitute a dummy file. Without DLLs, `seal` cannot record a positive test. Exclude unverified DLLs, licenses and assets.
 
-## Команды
+## Commands
 
-Пути в примере — значения оператора **на Windows**, а не предположения о CLI D3 или именах SDK. Runner E3: стандартная библиотека Python 3.10+. Для всей цепочки E1/E2 взять Python 3.11+, .NET 8 и git. В PowerShell из корня чистого checkout:
+Replace example paths with actual **Windows** operator values. Derive D3 CLI details and SDK names from the build. Runner E3 uses only the Python 3.10+ standard library. The full E1/E2 chain needs Python 3.11+, .NET 8 and Git. Run PowerShell from the clean checkout root.
 
 ```powershell
 $tool = 'tools/demo-compare/win64/verify.py'
 py -3 -B -m unittest discover -s tools/demo-compare/win64 -v
 py -3 -B $tool plan
-$sha = git rev-parse HEAD                                 # уже интегрированный, проверенный SHA
-$build = 'D:\private-e3\trusted-player'                   # папка только с файлами сборки
-$tape  = 'D:\private-e3\input\tape.xml'                   # плюс tape.xml.sha256
-$lock  = 'D:\private-e3\locked-build.json'                # новый файл, вне сборки
-$out   = 'D:\private-e3\run-set-01'                       # отдельный новый каталог вне сборки
-# Следующие значения задаёт координатор по фактическому build manifest.
-$exe = Read-Host 'Относительный путь к плееру (слеш /)'
-$stamp = Read-Host 'Относительный путь к существующей метке build-time SHA'
-$arsa = Read-Host 'Относительный путь к файлу SDK ARSA'
-$open = Read-Host 'Относительный путь к файлу SDK Open'
-$arsaVersion = Read-Host 'Проверенная upstream-версия/SHA ARSA'
-$openVersion = Read-Host 'Проверенная upstream-версия/SHA Open'
+$sha = git rev-parse HEAD                                 # verified integrated SHA
+$build = 'D:\private-e3\trusted-player'                   # build files only
+$tape  = 'D:\private-e3\input\tape.xml'                   # plus tape.xml.sha256
+$lock  = 'D:\private-e3\locked-build.json'                # new file outside the build
+$out   = 'D:\private-e3\run-set-01'                       # new directory outside the build
+# The coordinator supplies these values from the actual build manifest.
+$exe = Read-Host 'Relative player path (use /)'
+$stamp = Read-Host 'Relative path to existing build-time SHA stamp'
+$arsa = Read-Host 'Relative path to ARSA SDK file'
+$open = Read-Host 'Relative path to Open SDK file'
+$arsaVersion = Read-Host 'Verified ARSA upstream version/SHA'
+$openVersion = Read-Host 'Verified Open upstream version/SHA'
 dotnet run --project tools/demo-compare/replay -- verify $tape
-if ($LASTEXITCODE -ne 0) { throw 'Лента не прошла штатную проверку E1' }
-# Для каждого дополнительного файла конкретного SDK повторить --arsa или --open.
+if ($LASTEXITCODE -ne 0) { throw 'E1 tape verification failed' }
+# Repeat --arsa or --open for each additional file belonging to that SDK.
 py -3 -B $tool seal --repo . --source $sha --source-stamp $stamp --build $build --exe $exe --arsa $arsa --arsa-version $arsaVersion --open $open --open-version $openVersion --tape $tape --out $lock
-if ($LASTEXITCODE -ne 0) { throw 'Сборка не зафиксирована' }
+if ($LASTEXITCODE -ne 0) { throw 'Build was not sealed' }
 foreach ($round in 1,2) {
     foreach ($case in 'arsa','open','no-arsa','no-open','yard','duo') {
         py -3 -B $tool run --lock $lock --build $build --tape $tape --out $out --case $case --round $round --timeout 900
-        if ($LASTEXITCODE -ne 0) { Write-Warning "Проверьте case.json: $case / $round (не засчитан)" }
+        if ($LASTEXITCODE -ne 0) { Write-Warning "Check case.json for $case / $round (not counted)" }
     }
 }
 py -3 -B $tool inventory --lock $lock --out $out
 ```
 
-`seal` проверяет чистоту checkout, наличие зон D3/E1/E2 и build-time SHA, считает SHA-256 **каждого** файла сборки и ленты. Это проверка согласованности, не аттестация происхождения/прав/исполнения SDK. Не выдавать хеш файла DLL за доказательство загрузки. Рабочая папка создаётся заново для каждой строки; очищается только временная копия. Плеер запускается GUI-процессом в Windows Job, не через shell. На timeout дочернее дерево завершается с worker'ом. При невозможности создать/назначить Job игра не стартует. Проверить факт выхода/отсутствие сирот на настоящем ПК, особенно если средство диагностики запускалось отдельно. Для оборванного/неуспешного опыта использовать новый каталог; не менять старые `case.json`.
+`seal` checks checkout cleanliness, D3/E1/E2 paths and the build-time SHA. It computes SHA-256 for **every** build file and the tape. This establishes consistency only. Verify SDK origin, rights and execution separately. A DLL hash cannot prove loading.
 
-## Что именно проверять в окне игры
+Each row gets a fresh working directory. Cleanup removes only the temporary copy. The player runs directly as a GUI process in a Windows Job without a shell. On timeout, the worker and child tree terminate together. If Job creation or assignment fails, the game never starts. Verify exit and absence of orphans on a real PC, especially after launching separate diagnostics. Retry interrupted or failed attempts in a new directory. Preserve old `case.json` files unchanged.
 
-| Случай (по 2 раза) | Флаг / файлы | Действие и положительный критерий; иначе НЕ ЗАСЧИТАНО |
+## In-game checks
+
+| Case (twice each) | Flags and files | Required actions and pass criteria. Otherwise do not count the run. |
 |---|---|---|
-| arsa / open | `-kvDemoCompare`, оба SDK в копии | Для этого отдельного процесса вручную выбрать заданный backend; записать его реальный ID, version/SHA и список доступных возможностей в UI **и** свежих нативных ответах. Сбросить, восстановить тот же профиль/seed/ракурс, проиграть один и тот же путь ленты из вывода runner. Сохранить свежие RUN и sidecar вне временной копии (в каталог случая). Не загружать сохранённые позы вместо исполнения. |
-| no-arsa / no-open | `-kvDemoCompare`, исключены только собственные файлы запрошенного SDK | Попытаться выбрать отсутствующий. Записать точный явный отказ и статус из UI/событий, отсутствие нативного успеха и переключения на другой backend вместо отказа. Проверить, что другой SDK всё ещё присутствует и выбирается отдельно; выход/рестарт, восстановление здоровой копии. Тихое отсутствие действия, краш, ошибка загрузки самой игры или случайная замена не являются корректным отказом. |
-| yard | без флага режима | Открыть обычный двор, проверить привычные управление/камеру/взаимодействие/выход. Сверить ожидаемые объекты и режим с базовым двором; в диагностике/снимке объектов нет хоста, манекена и UI DemoCompare. Отсутствие строки в логе само по себе не доказывает отсутствие объектов. |
-| duo | только `-kvDuo` | Сверить запуск именно старого Duo и привычные действия с [маршрутом двора](../../duo-yard.md); нет объектов или событий DemoCompare; штатный выход. Не принимать обычный двор за Duo. |
+| arsa / open | `-kvDemoCompare`, both SDKs present | In each separate process manually select the requested backend. Record its actual ID, version/SHA and capabilities in both UI **and** fresh native responses. Reset, restore the same profile, seed and view, and replay the same tape path printed by the runner. Save fresh RUN and sidecar in the case directory outside the temporary copy. Never load saved poses in place of execution. |
+| no-arsa / no-open | `-kvDemoCompare`, omit only files exclusive to the requested SDK | Select the missing SDK. Record the exact explicit rejection and status from UI/events. Verify no native success or automatic backend switch. Check the other SDK remains present and separately selectable. Exit, restart and restore a healthy copy. Silence, crashes, game load failures and accidental substitution all fail. |
+| yard | No mode flag | Open the normal courtyard. Check familiar controls, camera, interaction and exit. Compare objects and mode with the baseline courtyard. Diagnostics or an object snapshot must show no DemoCompare host, dummy or UI. Missing log entries alone prove nothing about object absence. |
+| duo | Only `-kvDuo` | Verify legacy Duo launch and normal actions against the [courtyard route](../../duo-yard.md). Check for no DemoCompare objects or events and a clean exit. The ordinary courtyard cannot count as Duo. |
 
-В каждом случае фиксировать PID из case.json, нормальный выход и чистый следующий запуск. Во втором круге повторять с нуля, хранить оба результата, не присуждать «победителя» и не требовать сходства физик. Протокол отдельной ручной проверки: клавиатура/мышь и отклик, слышал ли оператор ожидаемый звук, длительность и метод замера FPS/frame time, разрешение, настройки и профиль железа без личных данных; сверить с предыдущей сборкой в тех же условиях. Нет устройства/измерения — «не проверено». Проверки в окне, лог и нативные данные подписывать раздельно.
+For every case record the PID from case.json, normal exit and a clean next launch. Begin round two from scratch. Retain both results without ranking engines or requiring matching physics. Separately record physical keyboard and mouse response, whether the operator heard the expected sound, FPS/frame time measurement duration and method, resolution, settings and hardware profile without personal data. Compare to the previous build under identical conditions. Mark unavailable devices or measurements “unverified”. Label window observations, log evidence and native data separately.
 
-Для реальных выходов, сохранённых как `run.xml` + `.sha256` в каждом положительном случае:
+For real outputs saved as `run.xml` plus `.sha256` in each positive case, run these checks.
 
 ```powershell
 dotnet run --project tools/demo-compare/replay -- verify $tape "$out/arsa-1/run.xml" "$out/open-1/run.xml" "$out/arsa-2/run.xml" "$out/open-2/run.xml"
@@ -75,8 +77,8 @@ dotnet run --project tools/demo-compare/replay -- spread $tape "$out/open-1/run.
 py -3 tools/demo-compare/compare/pair_evidence.py $tape "$out/arsa-1/run.xml" "$out/open-1/run.xml"
 ```
 
-`inventory` сверяет привязку 12 результатов к lock и хешу ленты, команды входа, список исключённых файлов SDK, непустые логи и выходы. Даже 12 EXITED не получают статус «совпало» автоматически. Если D3 не умеет загружать ленту/экспортировать RUN через свой реальный игровой вход, это блокер интеграции; не запускать вместо него selftest E1.
+`inventory` checks all 12 results against the lock and tape digest, entry commands, excluded SDK files, nonempty logs and exits. Even 12 EXITED results cannot establish a match automatically. If D3 cannot load the tape or export RUN through its actual game entry, report an integration blocker. Never substitute the E1 selftest.
 
-## Форма фактической сдачи
+## Delivery
 
-Скопировать [таблицу](RESULTS.tsv) вне checkout. На строку — статус «успешно / неуспешно / не проверено», причина, SHA-256 соответствующих case.json, лога и/или RUN, нативные/визуальные выводы **раздельно**. В шапке записать merged SHA, версии Unity/SDK, build lock ID, общую tape SHA и точные команды. Контрольные суммы локальных материалов — `Get-FileHash -Algorithm SHA256 <путь>`. Передать только обезличенный текст, контрольные суммы, [BOARD-UPDATE](BOARD-UPDATE.md) и SHA патча. Сырые логи, PlayerPrefs, плеер, дампы, DLL, медиа и ассеты не публиковать. Коммиты объединяет ведущий; решение о приёмке за владельцем.
+Copy the [table](RESULTS.tsv) outside the checkout. For each row enter “passed”, “failed” or “unverified”, the reason, SHA-256 values for the corresponding case.json, log and/or RUN, and **separate** native and visual findings. In the header record merged SHA, Unity and SDK versions, build lock ID, shared tape SHA and exact commands. Hash local materials with `Get-FileHash -Algorithm SHA256 <path>`. Send only anonymized text, checksums, [BOARD-UPDATE](BOARD-UPDATE.md) and patch SHA. Never publish raw logs, PlayerPrefs, player, dumps, DLLs, media or assets. The lead merges commits. The owner decides acceptance.

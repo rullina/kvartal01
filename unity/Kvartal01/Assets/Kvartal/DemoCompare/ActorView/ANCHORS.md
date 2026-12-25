@@ -1,21 +1,21 @@
-# DemoCompare C2 · Local anchor contract for C3
+# DemoCompare C2 · Local anchors for C3
 
-Create one `MannequinView` per actor instance and session. C2 renders snapshots. It neither controls physics nor connects to a scene or SDK automatically. Apply the complete snapshot before passing an anchor to C3. The caller must match the confirmed result to the actor, session generation, backend and tick. A local numeric ID alone is ambiguous.
+Each `MannequinView` belongs to **one** actor instance in a session. It presents physics results without supplying them. C2 never connects itself to a scene or SDK. The integration layer applies a full snapshot before passing C3 a `Transform` for a confirmed result. The caller must match actor, session generation, backend and tick. A local numeric ID alone is ambiguous.
 
 ```csharp
-// Run only after validating the event for this actor.
+// Inside a verified single-actor route, outside input handling.
 if (view.ApplySnapshot(source, parts) &&
     view.TryAnchor(source, confirmedNativePartId, out var anchor))
 {
     Vector3 localPoint = anchor.InverseTransformPoint(worldPoint);
     Vector3 localNormal = anchor.InverseTransformDirection(worldUnitNormal).normalized;
-    // Pass anchor, localPoint and localNormal to C3. Never resolve body parts by mesh name.
+    // Pass anchor, localPoint and localNormal to C3. Never look up parts by mesh name.
 }
 ```
 
-* Resolve `PoseSource.Arsa/Open` and a native ID to a live `UnityEngine.Transform`. Keep the two ID namespaces separate. Pass the transform directly so C3 needs no reference to C2.
-* Use Unity world coordinates in meters. X points right, Y up and Z forward for a neutral +Z view. Actors can face any direction. Convert SDK orientations to Unity axes once in the adapter. Keep unit scale throughout the anchor hierarchy. Reject negative and nonuniform scales.
-* Bind the anchor to the native part frame. Keep it independent of joints, the actor root and scaled meshes. Measure `ShellLocalCenter/Rotation` from an authorized bind pose to correct pivot and axis differences without moving the anchor. Use `offset = inverse(nativeRot) * (shellCenter-nativeCenter)` and `qOffset = inverse(nativeRot) * shellRot`. These offsets calibrate geometry only. Mark uncalibrated adapters unsupported.
-* Submit complete snapshots with finite positions and unit quaternions. Empty snapshots remove all anchors. Reject the entire frame and immediately deactivate old anchors on corrupt data, unknown IDs or duplicate IDs. Never substitute a nearby part or the root. Only create extra Open anchors present in the snapshot.
-* Switching backend, disabling or destroying the view, losing a part or calling `ResetView()` deactivates the old node and destroys it at the end of the Play Mode frame. Never pool or rebind old transforms. Call `ResetView()` before the first frame of a new actor or generation and on upstream errors. Never keep stale poses or queue bare IDs across resets.
-* C3 parents the mark to the anchor and retains its local point and normal. Invalidate it on `!anchor || !anchor.gameObject.activeInHierarchy`. Ignore misses, unsupported results, stale generations and unknown IDs. Static background surfaces lie outside C2.
+* `PoseSource.Arsa/Open` and the real native ID resolve a live `UnityEngine.Transform`. IDs belong to separate namespaces. Never compare them across backends. C3 has no assembly dependency on C2. The coordinator can pass the Transform directly.
+* Use meters in **Unity world space** (X right, Y up, Z forward for a neutral +Z view). Actor facing remains independent. Pass the converted **orientation**. Raw SDK quaternion components in other axes are invalid. The adapter converts SDK → Unity exactly once. Require unit scale on the anchor and every ancestor. Reject negative or nonuniform scale.
+* Anchor at the **native part frame**. Never substitute a joint, character root or scaled mesh. For different SDK pivots or axes, `ShellLocalCenter/Rotation` map the native frame to the shell using measurements from an authorized starting stance. They leave the anchor fixed. Bind-frame formulas are `offset = inverse(nativeRot) * (shellCenter-nativeCenter)` and `qOffset = inverse(nativeRot) * shellRot`. This calibrates geometry only. It performs no IK, pose calculation or contact response. Mark incomplete adapters unsupported. Never invent bind frames.
+* Send complete frames, never deltas. Require finite positions and rotations and unit quaternions. Empty frames remove all anchors. Unknown or duplicate IDs and corrupt data invalidate the whole frame and immediately disable stale anchors. Never substitute the nearest part or root. An Open extra ID gets an anchor **only when present in the snapshot**.
+* Switching backends, destroying or disabling the view, losing a part or calling `ResetView()` deactivates and destroys the old node (at frame end in Play Mode). Never pool or rebind old Transforms. For a new actor or generation on the same backend, call `ResetView()` before the first frame. Never carry bare IDs across resets in asynchronous queues. On upstream failure call `ResetView()` instead of holding a resting frame.
+* C3 parents the mark to the anchor and stores its local point and normal. The mark expires when `!anchor || !anchor.gameObject.activeInHierarchy`. Apply no effect on a miss, unsupported result, generation change or unknown ID. Static background surfaces are outside C2.

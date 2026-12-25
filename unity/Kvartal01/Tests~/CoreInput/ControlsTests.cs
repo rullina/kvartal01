@@ -38,7 +38,7 @@ namespace Kvartal.Core.Controls.Tests
             Assert.Equal(0, PhysicalKeys.FromName("IMESelected"));
             Assert.Equal(0, PhysicalKeys.FromName("ContextMenu"));
             Assert.Equal(0, PhysicalKeys.FromName(null));
-            Assert.Equal(0, PhysicalKeys.FromName("w"));   // регистр важен: имена элементов Key
+            Assert.Equal(0, PhysicalKeys.FromName("w"));   // Key enum names are case-sensitive
         }
 
         [Fact]
@@ -46,7 +46,7 @@ namespace Kvartal.Core.Controls.Tests
         {
             var reachable = new HashSet<int>(PhysicalKeys.Names.Select(PhysicalKeys.FromName));
             foreach (var action in Settings.Actions)
-                Assert.True(reachable.Contains(action.Key), "нет клавиши для действия «" + action.Value + "»");
+                Assert.True(reachable.Contains(action.Key), "no key for action «" + action.Value + "»");
         }
 
         [Fact]
@@ -58,14 +58,14 @@ namespace Kvartal.Core.Controls.Tests
             {
                 string joined = string.Join(",", g);
                 Assert.True(aliases.Any(a => g.All(n => n.Contains(a) || n == "AltGr" || n.Contains("Windows") ||
-                    n.Contains("Apple") || n.Contains("Command"))), "коллизия: " + joined);
+                    n.Contains("Apple") || n.Contains("Command"))), "collision: " + joined);
             }
         }
 
         [Fact]
         public void Every_mapped_code_is_known_to_the_rest_of_core_or_is_a_plain_key()
         {
-            // Привязываемыми остаются только клавиши с именем в K.Name: цифровая клавиатура не привязывается
+            // Only keys named in K.Name can be bound. The numeric keypad cannot.
             Assert.Equal("", K.Name(PhysicalKeys.FromName("Numpad1")));
             Assert.Equal("W", K.Name(PhysicalKeys.FromName("W")));
         }
@@ -105,9 +105,9 @@ namespace Kvartal.Core.Controls.Tests
             a.OnKey(K.X, true);
             Assert.False(a.IsDown(K.W));
             Assert.True(_s.BindKey(K.W, K.X));
-            Assert.True(a.IsDown(K.W));        // X теперь «Вперёд»
-            a.OnKey(K.W, true);          // физическая W больше не «Вперёд»
-            Assert.True(a.IsDown(K.W));  // X всё ещё зажата
+            Assert.True(a.IsDown(K.W));        // X now moves forward
+            a.OnKey(K.W, true);          // physical W no longer moves forward
+            Assert.True(a.IsDown(K.W));  // X still held
             a.OnKey(K.X, false);
             Assert.False(a.IsDown(K.W));
         }
@@ -116,7 +116,7 @@ namespace Kvartal.Core.Controls.Tests
         public void Swapped_keys_follow_the_swap()
         {
             var a = new ActionState(_s);
-            Assert.True(_s.BindKey(K.W, K.S));   // W и S меняются местами
+            Assert.True(_s.BindKey(K.W, K.S));   // W and S swap
             a.OnKey(K.S, true);
             Assert.True(a.IsDown(K.W)); Assert.False(a.IsDown(K.S));
             Assert.Equal(1, a.Axis(K.S, K.W));
@@ -205,7 +205,7 @@ namespace Kvartal.Core.Controls.Tests
             g.Freeze(); g.Freeze();
             Assert.Equal(0f, t.Scale);
             g.Resume();
-            Assert.Equal(1f, t.Scale);   // не 0: второй Freeze не затирает сохранённый масштаб
+            Assert.Equal(1f, t.Scale);   // Nonzero. A second Freeze preserves the saved time scale.
         }
 
         [Fact]
@@ -226,7 +226,7 @@ namespace Kvartal.Core.Controls.Tests
         }
     }
 
-    /// <summary>Клавиша → меню → пауза и действия, как это собирает Bootstrap.</summary>
+    /// <summary>Key → menu → pause and actions as wired by Bootstrap.</summary>
     public class RouterPauseTests
     {
         sealed class FakeTime : ITimeScale { public float Scale { get; set; } = 1f; }
@@ -278,7 +278,7 @@ namespace Kvartal.Core.Controls.Tests
             Assert.Equal(0f, _time.Scale);
             Assert.False(_cursor.Captured);
             Assert.Equal(new[] { "hide", "screen:Pause" }, _ui.Log);
-            Assert.False(_actions.IsDown(K.Escape));   // Esc не попадает в игру
+            Assert.False(_actions.IsDown(K.Escape));   // Esc never reaches gameplay
         }
 
         [Fact]
@@ -299,7 +299,7 @@ namespace Kvartal.Core.Controls.Tests
             _router.Feed(K.W, true); _router.Feed(K.Shift, true);
             _router.Feed(K.Escape, true);
             Assert.False(_actions.IsDown(K.W)); Assert.False(_actions.IsDown(K.Shift));
-            _router.Feed(K.W, false);                   // отпустили во время паузы
+            _router.Feed(K.W, false);                   // released while paused
             _router.Feed(K.Escape, false); _router.Feed(K.Escape, true);
             Assert.False(_actions.IsDown(K.W));
         }
@@ -355,13 +355,13 @@ namespace Kvartal.Core.Controls.Tests
         [Fact]
         public void Key_capture_in_options_rebinds_a_russian_layout_friendly_physical_key()
         {
-            _router.Feed(K.Escape, true);        // пауза
+            _router.Feed(K.Escape, true);        // pause
             _menu.OpenOptions();
             _menu.BeginBind(K.W);
-            _router.Feed(K.X, true);             // физическая X, на русской раскладке это «Ч»
+            _router.Feed(K.X, true);             // physical X, labeled «Ч» on the Russian layout
             Assert.Equal(K.X, _settings.Keys[K.W]);
             Assert.Equal(0, _menu.Capture);
-            Assert.False(_actions.IsDown(K.X));  // захват поглотил нажатие
+            Assert.False(_actions.IsDown(K.X));  // capture consumed the keypress
         }
 
         [Fact]

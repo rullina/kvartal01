@@ -5,20 +5,20 @@ using System.Numerics;
 namespace Kvartal.Actors.Bodies
 {
     /// <summary>
-    /// Снимок позы рэгдолла (порт ragdoll_freezer.gd). Хост вызывает <see cref="OnSkeletonUpdated"/> на обновлении скелета
-    /// после симулятора: тогда позы костей отдаёт физика, а не анимация. Снимок происходит один раз после <see cref="Arm"/>.
+    /// Ragdoll pose snapshot from ragdoll_freezer.gd. The host calls <see cref="OnSkeletonUpdated"/> on skeleton update
+    /// after simulation, when physics controls the bones. Capture once after <see cref="Arm"/>.
     /// </summary>
     public sealed class RagdollFreezer
     {
         public bool Active = true;
         public bool Armed { get; private set; }
         public bool Ready { get; private set; }
-        /// <summary>Поза скелета: непрозрачный для логики объект хоста (набор трансформаций костей).</summary>
+        /// <summary>Skeleton pose as an opaque host object containing bone transforms.</summary>
         public object Pose { get; private set; }
         public IReadOnlyList<IBodyBone> Watch = new IBodyBone[0];
         public readonly List<Vector3> WatchPos = new List<Vector3>();
 
-        /// <summary>Поза снята.</summary>
+        /// <summary>Pose captured.</summary>
         public event Action Captured;
 
         public void Arm()
@@ -27,7 +27,7 @@ namespace Kvartal.Actors.Bodies
             Ready = false;
         }
 
-        /// <param name="pose">Поза скелета, снятая хостом на этом обновлении.</param>
+        /// <param name="pose">Skeleton pose captured by the host during this update.</param>
         public void OnSkeletonUpdated(object pose)
         {
             if (!Armed || !Active) return;

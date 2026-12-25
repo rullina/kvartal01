@@ -3,7 +3,7 @@ using Kvartal.DemoCompare.Contracts;
 
 namespace Kvartal.DemoCompare.BackendOpen
 {
-    public sealed class OpenBackend : IRoomBackend
+    public sealed partial class OpenBackend : IRoomBackend
     {
         public const int PartCount = 21;
         public const string Flat = "flat-lab", Lead = "open-own-lead";
@@ -182,10 +182,11 @@ namespace Kvartal.DemoCompare.BackendOpen
             if (!Live || !used || epoch == int.MaxValue) return Invalid("Run a new command or simulation step before resetting.");
             try
             {
-                sdk.CreatePair(out var nextWorld, out var nextAgent);
+                sdk.CreatePair(out var nextWorld, out var nextAgent, tuning);
                 sdk.DestroyPair(world, agent);
                 world = nextWorld;
                 agent = nextAgent;
+                Revive();
             }
             catch (InvalidOperationException e) { return Failed(e.Message); }
             grabbed = -1;

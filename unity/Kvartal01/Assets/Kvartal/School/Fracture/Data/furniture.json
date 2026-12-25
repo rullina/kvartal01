@@ -2,26 +2,26 @@
   "version": 1,
   "stage_sets": [
     {
-      "id": "barricade_desk", "name": "Парта-баррикада: цела или рассыпана в доски",
+      "id": "barricade_desk", "name": "Barricade desk, intact or broken into boards",
       "stages": [
         { "id": "intact", "enter_hp": 1.0, "visual": "intact", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "godot:scripts/school/barricade_desk.gd" },
-        { "id": "splintered", "enter_hp": 0.5, "visual": "splinters", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "proposed: промежуточный вид после половины прочности" },
+        { "id": "splintered", "enter_hp": 0.5, "visual": "splinters", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "proposed: intermediate appearance at half health" },
         { "id": "broken", "enter_hp": 0.0, "visual": "none", "collision": "none", "sound": "stone", "sound_db": -2.0,
-          "effects": [ { "name": "wood_splinters", "amount": 40, "lifetime": 0.9, "size_a": 0.09, "size_b": 0.03, "vel_min": 1.5, "vel_max": 4.5, "spread": 80.0, "alpha": 1.0, "note": "godot: _splinters при поломке" } ],
+          "effects": [ { "name": "wood_splinters", "amount": 40, "lifetime": 0.9, "size_a": 0.09, "size_b": 0.03, "vel_min": 1.5, "vel_max": 4.5, "spread": 80.0, "alpha": 1.0, "note": "godot: _splinters on breakage" } ],
           "source": "godot:scripts/school/barricade_desk.gd _break" }
       ]
     },
     {
-      "id": "furniture_unbreakable", "name": "Обычная мебель: не ломается (как в Godot)",
+      "id": "furniture_unbreakable", "name": "Regular furniture stays intact as in Godot",
       "stages": [ { "id": "intact", "enter_hp": 1.0, "visual": "intact", "collision": "full", "sound": "", "sound_db": 0.0, "effects": [], "source": "godot:scripts/school/furnish.gd, furniture_physics.gd" } ]
     }
   ],
   "damage_tables": [
-    { "id": "bullet_furniture", "default_damage": 30.0, "entries": [], "source": "godot:scripts/school/barricade_desk.gd bullet_hit: info.damage, по умолчанию 30 (абсолютные hp, max_hp 330)" }
+    { "id": "bullet_furniture", "default_damage": 30.0, "entries": [], "source": "godot:scripts/school/barricade_desk.gd bullet_hit: info.damage defaults to 30 (absolute hp, max_hp 330)" }
   ],
   "items": [
     {
-      "id": "school_desk", "name": "Школьная парта", "material": "wood_furniture", "stage_set": "furniture_unbreakable",
+      "id": "school_desk", "name": "School desk", "material": "wood_furniture", "stage_set": "furniture_unbreakable",
       "mass": 14.0, "max_hp": 0.0, "center_of_mass": [0.0, 0.46, 0.0], "cover_radius": 0.0,
       "parts": [
         { "name": "top", "c": [0.0, 0.735, 0.0], "s": [0.52, 0.045, 1.22] },
@@ -34,10 +34,10 @@
       ],
       "breakup": { "pieces": 0, "piece_size": [0.0, 0.0, 0.0], "piece_mass": 0.0, "piece_lifetime": 0.0, "hit_splinters": 0, "break_splinters": 0, "hit_sound": "", "hit_sound_db": 0.0, "impulse_factor": 0.0, "impulse_cap": 0.0 },
       "source": "godot:scripts/school/furnish.gd body(…, 14.0), furniture_physics.gd configure(desk=true)",
-      "proposed": "breakup и max_hp не заданы: обычные парты не ломаются; решение за владельцем"
+      "proposed": "breakup and max_hp unset. Regular desks stay intact pending owner decision."
     },
     {
-      "id": "school_chair", "name": "Школьный стул", "material": "wood_furniture", "stage_set": "furniture_unbreakable",
+      "id": "school_chair", "name": "School chair", "material": "wood_furniture", "stage_set": "furniture_unbreakable",
       "mass": 4.0, "max_hp": 0.0, "center_of_mass": [0.03, 0.35, 0.0], "cover_radius": 0.0,
       "parts": [
         { "name": "seat", "c": [0.0, 0.45, 0.0], "s": [0.4, 0.035, 0.4] },
@@ -51,10 +51,10 @@
       ],
       "breakup": { "pieces": 0, "piece_size": [0.0, 0.0, 0.0], "piece_mass": 0.0, "piece_lifetime": 0.0, "hit_splinters": 0, "break_splinters": 0, "hit_sound": "", "hit_sound_db": 0.0, "impulse_factor": 0.0, "impulse_cap": 0.0 },
       "source": "godot:scripts/school/furnish.gd body(…, 4.0), furniture_physics.gd configure(desk=false)",
-      "proposed": "breakup и max_hp не заданы"
+      "proposed": "breakup and max_hp unset"
     },
     {
-      "id": "barricade_desk", "name": "Парта-баррикада", "material": "wood_furniture", "stage_set": "barricade_desk",
+      "id": "barricade_desk", "name": "Barricade desk", "material": "wood_furniture", "stage_set": "barricade_desk",
       "mass": 16.0, "max_hp": 330.0, "center_of_mass": [0.0, 0.46, 0.0], "cover_radius": 0.65,
       "parts": [
         { "name": "top", "c": [0.0, 0.735, 0.0], "s": [0.52, 0.045, 1.22] },
@@ -70,14 +70,14 @@
     }
   ],
   "props": [
-    { "id": "door_leaf", "name": "Выбитая створка двери", "mass": 14.0, "source": "godot:scripts/school/door_leaf.gd knock_out" },
-    { "id": "picture_frame_per_m2", "name": "Рамка с картиной, кг на м²", "mass": 1.8, "source": "godot:scripts/school/furnish.gd framed (1,8·w·h)" },
-    { "id": "swat_shield", "name": "Щит спецназа", "mass": 8.0, "source": "godot:scripts/school/swat_shield.gd" },
-    { "id": "bench", "name": "Лавка", "mass": 30.0, "source": "godot:scripts/school/world_breaker.gd" },
-    { "id": "roof_crate", "name": "Ящик на крыше", "mass": 15.0, "source": "godot:scripts/school/world_breaker.gd" },
-    { "id": "roof_felt", "name": "Рубероид на крыше", "mass": 25.0, "source": "godot:scripts/school/world_breaker.gd" },
-    { "id": "roof_pallet", "name": "Поддон на крыше", "mass": 120.0, "source": "godot:scripts/school/world_breaker.gd" },
-    { "id": "dugout", "name": "Блиндаж (Dugout)", "mass": 80.0, "source": "godot:scripts/school/world_breaker.gd" },
-    { "id": "blocks", "name": "Бетонные блоки (раскалываются на 4)", "mass": 600.0, "source": "godot:scripts/school/world_breaker.gd" }
+    { "id": "door_leaf", "name": "Dislodged door leaf", "mass": 14.0, "source": "godot:scripts/school/door_leaf.gd knock_out" },
+    { "id": "picture_frame_per_m2", "name": "Framed picture, kg per m²", "mass": 1.8, "source": "godot:scripts/school/furnish.gd framed (1,8·w·h)" },
+    { "id": "swat_shield", "name": "SWAT shield", "mass": 8.0, "source": "godot:scripts/school/swat_shield.gd" },
+    { "id": "bench", "name": "Bench", "mass": 30.0, "source": "godot:scripts/school/world_breaker.gd" },
+    { "id": "roof_crate", "name": "Roof crate", "mass": 15.0, "source": "godot:scripts/school/world_breaker.gd" },
+    { "id": "roof_felt", "name": "Roofing felt", "mass": 25.0, "source": "godot:scripts/school/world_breaker.gd" },
+    { "id": "roof_pallet", "name": "Roof pallet", "mass": 120.0, "source": "godot:scripts/school/world_breaker.gd" },
+    { "id": "dugout", "name": "Dugout", "mass": 80.0, "source": "godot:scripts/school/world_breaker.gd" },
+    { "id": "blocks", "name": "Concrete blocks (split into 4 pieces)", "mass": 600.0, "source": "godot:scripts/school/world_breaker.gd" }
   ]
 }

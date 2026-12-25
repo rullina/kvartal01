@@ -113,12 +113,12 @@ def describe(fbx):
         color = find_tex(folder, base + "_color")
         normal = find_tex(folder, base + "_normal")
         if not color:
-            problems.append("нет текстуры цвета для материала " + name)
+            problems.append("missing color texture for material " + name)
         entry = {"name": name, "albedo": color or "", "normal": normal or ""}  # Use an empty string in place of null for JsonUtility.
         entry.update(material_rules(base))
         mats.append(entry)
     for b in missing_bones:
-        problems.append("нет кости " + b)
+        problems.append("missing bone " + b)
     return {
         "model": model,
         "fbx": rel(fbx),
@@ -130,15 +130,15 @@ def describe(fbx):
 
 
 def render(models, hmap):
-    L = ["# Rocketbox для Unity", "",
-         "Репозиторий: rullina/kvartal01. Создан `tools/unity-assets/rocketbox.py` (U-02). Читает FBX напрямую, Unity не запускался.", "",
-         "Моделей: %d, с проблемами: %d." % (len(models), sum(1 for m in models if m["problems"])), "",
-         "## Модели и материалы", "", "| Модель | Костей Bip01 | Материалы | Проблемы |", "|---|---|---|---|"]
+    L = ["# Rocketbox for Unity", "",
+         "Generated for rullina/kvartal01 by `tools/unity-assets/rocketbox.py` (U-02). Reads FBX directly without running Unity.", "",
+         "Models: %d, with issues: %d." % (len(models), sum(1 for m in models if m["problems"])), "",
+         "## Models and materials", "", "| Model | Bip01 bones | Materials | Issues |", "|---|---|---|---|"]
     for m in models:
         L.append("| %s | %d | %s | %s |" % (m["model"], m["bones_total"],
-                                           ", ".join(x["name"] + (" (вырез)" if x["cutout"] else "") for x in m["materials"]),
+                                           ", ".join(x["name"] + (" (cutout)" if x["cutout"] else "") for x in m["materials"]),
                                            "; ".join(m["problems"]) or "—"))
-    L += ["", "## Карта Humanoid (Unity → Rocketbox)", "", "| Unity | Rocketbox |", "|---|---|"]
+    L += ["", "## Humanoid mapping (Unity → Rocketbox)", "", "| Unity | Rocketbox |", "|---|---|"]
     L += ["| %s | `%s` |" % (k, v) for k, v in sorted(hmap.items())]
     L.append("")
     return "\n".join(L)
@@ -156,7 +156,7 @@ def main():
     write_json(os.path.join(out, "rocketbox.json"), {"humanoid": hmap, "humanoid_list": humanoid_list, "models": models})
     write_text(os.path.join(out, "rocketbox.md"), render(models, hmap))
     bad = [m for m in models if m["problems"]]
-    print("моделей: %d, с проблемами: %d, результат: %s" % (len(models), len(bad), out))
+    print("models: %d, with issues: %d, output: %s" % (len(models), len(bad), out))
     for m in bad:
         print(" ", m["model"], "; ".join(m["problems"]))
     return 1 if bad else 0

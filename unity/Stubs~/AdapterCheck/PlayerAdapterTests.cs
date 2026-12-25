@@ -70,9 +70,9 @@ namespace Kvartal.AdapterCheck
             player.World.SetGrounded(true);
             for (int i = 0; i < 60; i++)
                 Fixed(player);
-            Assert.Greater(player.transform.position.z, 2f, "вперёд в Unity — +Z");
+            Assert.Greater(player.transform.position.z, 2f, "Unity forward is +Z");
             Assert.AreEqual(0f, player.transform.position.x, 1e-4);
-            Assert.That(player.Locomotion.Velocity.Z, Is.LessThan(-3f), "в осях ядра вперёд — −Z");
+            Assert.That(player.Locomotion.Velocity.Z, Is.LessThan(-3f), "core forward is −Z");
         }
 
         [Test]
@@ -102,8 +102,8 @@ namespace Kvartal.AdapterCheck
             player.InputSource = new Keys { Forward = true };
             player.World.SetGrounded(true);
             Fixed(player);
-            Assert.AreEqual(4, calls, "четыре пробных хода: вперёд, вверх, вперёд над уступом, вниз");
-            Assert.AreEqual(0.12f + 0.004f, player.transform.position.y, 0.03f, "поднят на 0,3 − 0,18 + 0,004 за один подъём");
+            Assert.AreEqual(4, calls, "four test moves, forward, up, forward over ledge and down");
+            Assert.AreEqual(0.12f + 0.004f, player.transform.position.y, 0.03f, "one step raises position by 0.3 − 0.18 + 0.004");
             Assert.Less(player.Locomotion.StepEase, -0.1);
         }
 
@@ -115,8 +115,8 @@ namespace Kvartal.AdapterCheck
             player.View.Pitch = 0.5;            // up
             Upd(player);
             Vector3 look = player.head.localRotation * (cam.transform.localRotation * Vector3.forward);
-            Assert.AreEqual(-Mathf.Cos(0.5f), look.x, 1e-4, "yaw 90° в Godot — влево (−X в обоих мирах)");
-            Assert.Greater(look.y, 0.3f, "pitch > 0 — вверх");
+            Assert.AreEqual(-Mathf.Cos(0.5f), look.x, 1e-4, "Godot yaw 90° faces left (−X in both worlds)");
+            Assert.Greater(look.y, 0.3f, "pitch > 0 looks up");
             Assert.AreEqual(62.2f, cam.fieldOfView, 0.2f);
             Assert.AreEqual(1.59f, player.head.localPosition.y, 1e-4);
         }
@@ -128,7 +128,7 @@ namespace Kvartal.AdapterCheck
             player.InputSource = keys;
             Upd(player);
             double mouseYaw = -100 * PlayerView.MouseSens * 1.5;
-            Assert.AreEqual(mouseYaw, player.View.Yaw, 1e-9, "вправо — yaw уменьшается");
+            Assert.AreEqual(mouseYaw, player.View.Yaw, 1e-9, "turning right decreases yaw");
             keys.Mx = 0;
             keys.LookLeft = true;
             Fixed(player);
@@ -153,10 +153,10 @@ namespace Kvartal.AdapterCheck
             player.World.SetGrounded(true);
             for (int i = 0; i < 30; i++)
                 Fixed(player);
-            Assert.IsTrue(player.Locomotion.Climbing, "смотрит на лестницу (+Z в Unity) и жмёт W");
+            Assert.IsTrue(player.Locomotion.Climbing, "faces ladder (Unity +Z) and presses W");
             Assert.Greater(player.transform.position.y, 0.5f);
             var zone = ladder.ToCore();
-            Assert.AreEqual(-0.5f, zone.Bottom.Z, 1e-5, "ядро получает ось Z с обратным знаком");
+            Assert.AreEqual(-0.5f, zone.Bottom.Z, 1e-5, "core receives inverted Z axis");
             PlayerLadder.All.Clear();
         }
 

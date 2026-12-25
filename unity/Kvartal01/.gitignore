@@ -1,4 +1,4 @@
-# Unity: создаётся самим редактором, в Git не нужно
+# Unity generates these files locally. Keep them out of Git.
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
@@ -10,7 +10,7 @@
 /[Rr]ecordings/
 /Reports/
 /BenchOut/
-# файлы IDE, которые Unity пересоздаёт (в корне проекта; Tests~/*.csproj нужны, их не трогаем)
+# Unity regenerates IDE files at the project root. Keep Tests~/*.csproj.
 /*.csproj
 /*.sln
 /*.slnx
@@ -23,18 +23,18 @@
 /.vscode/
 /.idea/
 /.utmp/
-# сборки и крэш-дампы
+# Builds and crash dumps
 *.apk
 *.aab
 *.unitypackage
 *.app
 crashlytics-build.properties
 /Assets/AssetStoreTools*
-# RayFire 2 импортируется из пакета владельца и хранится локально.
+# Import RayFire 2 from the owner's package and keep it local.
 /Assets/RayFire/
 /Assets/RayFire.meta
 sysinfo.txt
-# Packages/packages-lock.json нужен: фиксирует версии. Его коммитит первый запуск на ПК.
+# Commit Packages/packages-lock.json after the first PC launch to pin versions.
 /Assets/Kvartal/Bench/Generated/
 /Assets/Kvartal/Bench/Generated.meta
 /Assets/Kvartal/Vehicles/NivaPilot/Generated/

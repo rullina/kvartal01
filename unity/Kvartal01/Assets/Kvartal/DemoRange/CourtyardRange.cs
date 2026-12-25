@@ -28,6 +28,8 @@ namespace Kvartal.DemoRange
         [SerializeField] D2HealthReceiver receiver;
         [SerializeField] D1Target target;
         [SerializeField] CivilianVisual civilianPrefab;
+        [SerializeField] Material yarikMaterial;
+        [SerializeField] GameObject yarikPistolArt;
 
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
@@ -56,6 +58,13 @@ namespace Kvartal.DemoRange
             receiver = healthReceiver;
             target = practiceTarget;
             civilianPrefab = civilian;
+        }
+
+        /// <summary>Material template for Yarik's body and the view art holding the Makarov model.</summary>
+        public void ConfigureYarik(Material material, GameObject viewArt)
+        {
+            yarikMaterial = material;
+            yarikPistolArt = viewArt;
         }
 
         void Start()
@@ -89,7 +98,12 @@ namespace Kvartal.DemoRange
                 duo = gameObject.AddComponent<DuoSession>();
                 duo.Install(yard.parent, view, session, pilot);
             }
-            else pilot.Exited += encounter.AfterExit;
+            else
+            {
+                pilot.Exited += encounter.AfterExit;
+                if (yarikMaterial)
+                    YarikCompanion.Install(yard, yarikMaterial, yarikPistolArt, feet, pilot, encounter.Officer, simulation);
+            }
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
         }

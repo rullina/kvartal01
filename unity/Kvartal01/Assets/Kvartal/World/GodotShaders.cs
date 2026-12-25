@@ -1,6 +1,6 @@
-// Таблица шейдеров Godot (assets/env/*.gdshader, scripts/school/**/*.gdshader, scripts/core/*.gdshader) → шейдеры URP (Assets/Kvartal/Shaders, U-22a).
-// Имя свойства Unity = "_" + имя uniform Godot. Таблицу сверяет с настоящими .gdshader и .shader тест
-// ShaderTableTests и скрипт tools/unity-shaders/check_parity.py. Чистый C# без UnityEngine.
+// Maps Godot shaders (assets/env/*.gdshader, scripts/school/**/*.gdshader, scripts/core/*.gdshader) to URP (Assets/Kvartal/Shaders, U-22a).
+// Unity property name = "_" + Godot uniform name. ShaderTableTests and tools/unity-shaders/check_parity.py
+// verify the table against actual .gdshader and .shader files. Pure C# without UnityEngine.
 using System.Collections.Generic;
 
 namespace Kvartal.World
@@ -9,10 +9,10 @@ namespace Kvartal.World
 
     public sealed class ShaderParam
     {
-        public readonly string Name;        // имя uniform в Godot
+        public readonly string Name;        // Godot uniform name
         public readonly ParamKind Kind;
-        public readonly bool Instance;      // instance uniform: значение на узел (WorldTag.instanceParam*), не на материал
-        public readonly bool HasRange;      // задан ли hint_range(min, max) в .gdshader
+        public readonly bool Instance;      // instance uniform per node (WorldTag.instanceParam*) rather than per material
+        public readonly bool HasRange;      // whether .gdshader specifies hint_range(min, max)
         public readonly float Min;
         public readonly float Max;
 
@@ -30,7 +30,7 @@ namespace Kvartal.World
     public sealed class ShaderInfo
     {
         public readonly string GodotPath;   // res://assets/env/ground.gdshader
-        public readonly string UnityShader; // имя в Shader.Find
+        public readonly string UnityShader; // name passed to Shader.Find
         public readonly ShaderParam[] Params;
         public ShaderInfo(string godotPath, string unityShader, ShaderParam[] ps) { GodotPath = godotPath; UnityShader = unityShader; Params = ps; }
 
@@ -50,7 +50,7 @@ namespace Kvartal.World
         static ShaderParam T(string n) { return new ShaderParam(n, ParamKind.Texture, false); }
         static ShaderParam N(string n) { return new ShaderParam(n, ParamKind.NormalTexture, false); }
 
-        // Параметры тела города общие для city и city_roof (city_body.gdshaderinc).
+        // city and city_roof share city body parameters from city_body.gdshaderinc.
         static ShaderParam[] CityParams()
         {
             return new[] { R("wet", 0f, 1f), R("lit_windows", 0f, 1f), R("night", 0f, 1f), F("base_rough"), F("metal"), F("tex_on"), T("tex_ar"), N("tex_n"),
@@ -115,13 +115,13 @@ namespace Kvartal.World
         }
     }
 
-    /// <summary>Значение параметра шейдерного материала, готовое к записи в Material (импортёр Unity).</summary>
+    /// <summary>Shader parameter ready for the Unity importer to write to a Material.</summary>
     public sealed class ShaderParamPlan
     {
         public string Property;
         public ParamKind Kind;
         public float Float;
-        public float[] Vector;          // Vector и Color: до 4 чисел (RGBA или XYZW)
-        public string Texture;          // ссылка из выгрузки: res://…, embedded:…, gradient:N
+        public float[] Vector;          // Vector and Color hold up to 4 values (RGBA or XYZW)
+        public string Texture;          // export reference (res://…, embedded:…, gradient:N)
     }
 }

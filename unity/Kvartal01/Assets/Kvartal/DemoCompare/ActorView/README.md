@@ -1,12 +1,12 @@
-# I-13 · C2 · One dummy with two independent mappings
+# I‑13 · C2 · One dummy with two independent mappings
 
-[Issue #319](https://github.com/rullina/kvartal01/issues/319) · [C2 to C3 contract](ANCHORS.md)
+[Task #319](https://github.com/rullina/kvartal01/issues/319) · [C2 → C3 contract](ANCHORS.md).
 
-Both backends use 17 procedural shells built from faceted rings with a matte two-tone finish. Left hands and feet are cyan. Right ones are ochre. Only observed transforms and the ID map vary. Open has four extra native frames for markers without extra visible shells. Omit missing parts and their anchors. The geometry, in-memory material, shader source and test pose are original. This module includes no external models, poses, images, DLLs or SDKs. See the [A3 register](https://github.com/rullina/kvartal01/blob/778e6d53718f927c895c985768f7b95fc8572c4c/credits/demo-compare/README.md).
+Both backends share 17 procedural shells made from faceted rings with a matte two-tone finish. Left hand and foot are light blue, right ones ochre. Only observed transforms and ID mapping vary. Open's four extra native frames support marks without adding a separate visual outfit. Omit both shell and anchor for any part missing from the SDK snapshot. Geometry, in-memory material, shader source and test pose are original to this module. It excludes third-party models, poses, images, DLLs and SDKs, following the [A3 register](https://github.com/rullina/kvartal01/blob/778e6d53718f927c895c985768f7b95fc8572c4c/credits/demo-compare/README.md) proposal.
 
 ## Verified native IDs
 
-Map native part IDs independently of snapshot row order. Select the projection explicitly. Matching shell roles imply no equivalence between joints or physics.
+Use native part IDs, never snapshot row numbers. C2 selects the mapping explicitly. Shared shell roles imply neither common joints nor identical physics.
 
 | Shell | ARSA | Open |
 |---|---:|---:|
@@ -18,23 +18,23 @@ Map native part IDs independently of snapshot row order. Select the projection e
 | Right upper arm / forearm / hand | 8 / 9 / 10 | 18 / 19 / 20 |
 | Left thigh / shin / foot | 11 / 12 / 13 | 1 / 2 / 3 |
 | Right thigh / shin / foot | 14 / 15 / 16 | 4 / 5 / 6 |
-| Anchor only | None | 8, 9 (Spine1/2), 13, 17 (clavicles) |
+| Native anchor only, no shell | none | 8, 9 (Spine1/2), 13, 17 (clavicles) |
 
-Check [ARSA BoneId, f93b0d8](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/skeleton.rs#L80-L98) and [Open nm_part_name, 2ff3653](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-sdk/src/lib.rs#L195-L200) against the [part order](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-data/src/nm_asset.rs#L383-L385). These references identify interfaces. The module copies no SDK code, game assets or data. Recheck on revision or order changes. Never truncate unknown IDs or infer them from names.
+See numeric IDs in [ARSA BoneId, f93b0d8](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/skeleton.rs#L80-L98). [Open 2ff3653 nm_part_name](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-sdk/src/lib.rs#L195-L200) refers to [part order](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-data/src/nm_asset.rs#L383-L385). These links document interfaces. No SDK code, game assets or data were copied. Recheck the map after any version or ordering change. Never truncate unknown IDs or infer them from text.
 
 ## Integration
 
-Use assembly and namespace `Kvartal.DemoCompare.ActorView`. The coordinator owns a neutral, unit-scale `MannequinView` per visible actor. Select the active backend map, convert the snapshot into Unity axes and meters, apply measured pivot and bind offsets, then call `ApplySnapshot` with all parts after the physics step. Share camera, lighting, dimensions and styling. Leave the courtyard, legacy launch, adapters, startup scene and autorun unchanged.
+Use the `Kvartal.DemoCompare.ActorView` assembly and matching namespace. For **each** visible instance, the calling coordinator creates and owns a neutral object at scale 1 with `MannequinView`. Select the actual backend's map. Convert snapshot positions and rotations to Unity meters and axes, accounting for measured pivot/bind offsets. Pass the full set through `ApplySnapshot` after the physics step. Share size, style, camera and lighting across both backends. This folder leaves the standard courtyard, legacy startup, physics adapters, initial scene and automatic launch unchanged.
 
-Confirm the [B1](https://github.com/rullina/kvartal01/issues/315) schema before integration. C2 defines no B1 types. Validate native IDs, actor, generation and tick. Handle unsupported results and verify calibration on both backends. A stale pose after an error cannot represent current physics.
+Integrate with [B1](https://github.com/rullina/kvartal01/issues/315) **only after schema agreement**. This module neither approves the B1 contract nor adds types to it. Once ready, the coordinator must check actual native IDs, actor, generation and tick, handle unsupported results and verify calibration on both real backends. A pose held after failure cannot serve as a physics result.
 
 ## Reproduce
 
-Run Unity Editor 6000.3.30f1 from the repository root.
+Run Editor 6000.3.30f1 from the repository root.
 
 ```sh
 "$UNITY" -batchmode -projectPath "$PWD/unity/Kvartal01" -runTests -testPlatform EditMode \
   -testFilter Kvartal.DemoCompare.ActorView.Tests -testResults /tmp/C2-tests.xml -logFile /tmp/C2-editor.log
 ```
 
-On Windows use Test Runner → EditMode → `PresentationTests`. The image test skips Null graphics and devices without render request support. Geometry checks cover ID maps, axes, independent shell pivots and anchors, marker motion and rejection of fabricated IDs. The graphics test verifies that both frames contain a rendered model and compares every pixel of an original asymmetric pose from a shared camera. Test real native reactions separately in the standalone PC demo. Check both backends and reset with a visible mark. See the PR for recorded results.
+On Windows use Test Runner → EditMode → `PresentationTests`. Rendering requires a graphics device. The image test skips on Null graphics or unsupported render requests. Geometry tests cover maps, axes, shell pivot independence from anchors, marker motion and absence of fabricated IDs. The graphics test verifies that the model renders and compares every pixel of two nonempty frames showing the same original asymmetric pose through one camera. It checks presentation only. For final acceptance after B1, launch standalone DemoCompare on desktop and verify both real backends and reset with a visible mark. See the PR description for actual run results.

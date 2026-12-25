@@ -16,7 +16,12 @@ namespace Kvartal.DemoCompare.Host
         const string Preset = "Flat / Default";
         [SerializeField] Shader roomShader = null;
         [SerializeField] Material concrete = null;
+        public const float ArenaHalf = 30f;
+        // Kvartal.World: what the car's wheels may stand on.
+        const int WorldLayer = 8;
         readonly List<BoxCollider> surfaces = new List<BoxCollider>(6);
+        readonly List<GameObject> roomTiles = new List<GameObject>(6), arenaTiles = new List<GameObject>(5);
+        Material arenaSurface;
         HostSelection selection;
         Func<BackendChoice, ulong, Transform, RoomLease> provider;
         Material surface;
@@ -85,11 +90,33 @@ namespace Kvartal.DemoCompare.Host
             return node;
         }
 
-        void Surface(string label, Vector3 position, Vector3 scale)
+        // The closed two-fighter room, or the open arena with low walls.
+        public void UseArena(bool arena)
+        {
+            if (arena && arenaTiles.Count == 0)
+            {
+                float side = ArenaHalf * 2f;
+                arenaSurface = new Material(surface) { mainTextureScale = new Vector2(8f, 8f) };
+                var room = surface;
+                surface = arenaSurface;
+                Surface("Floor", new Vector3(0, -.1f, 0), new Vector3(side, .2f, side), arenaTiles);
+                Surface("Back", new Vector3(0, 1f, -ArenaHalf), new Vector3(side, 2, .2f), arenaTiles);
+                Surface("Left", new Vector3(-ArenaHalf, 1f, 0), new Vector3(.2f, 2, side), arenaTiles);
+                Surface("Right", new Vector3(ArenaHalf, 1f, 0), new Vector3(.2f, 2, side), arenaTiles);
+                Surface("Front", new Vector3(0, 1f, ArenaHalf), new Vector3(side, 2, .2f), arenaTiles);
+                surface = room;
+            }
+            foreach (var tile in roomTiles) tile.SetActive(!arena);
+            foreach (var tile in arenaTiles) tile.SetActive(arena);
+        }
+
+        void Surface(string label, Vector3 position, Vector3 scale, List<GameObject> set = null)
         {
             var tile = GameObject.CreatePrimitive(PrimitiveType.Cube);
             // Room geometry receives projectile traces. Both character solvers still own their floors.
             surfaces.Add(tile.GetComponent<BoxCollider>());
+            (set ?? roomTiles).Add(tile);
+            tile.layer = WorldLayer;
             tile.name = label;
             tile.transform.SetParent(transform, false);
             tile.transform.localPosition = position;
@@ -105,7 +132,7 @@ namespace Kvartal.DemoCompare.Host
             bool found = false;
             foreach (var shape in surfaces)
             {
-                if (!shape.Raycast(ray, out var hit, limit)) continue;
+                if (!shape.gameObject.activeSelf || !shape.Raycast(ray, out var hit, limit)) continue;
                 limit = hit.distance;
                 nearest = hit;
                 found = true;
@@ -150,17 +177,32 @@ namespace Kvartal.DemoCompare.Host
             throw new NotSupportedException(dependency + ": No adapter is connected. The SDK was not loaded.");
         }
 
+        static Font uiFont;
+
+        // The built-in font takes its glyphs from the system; this one ships with the player.
+        // It lacks the middle dot and dashes, so UI strings here stay with ASCII punctuation.
+        public static void UseUiFont()
+        {
+            if (!uiFont) uiFont = Resources.Load<Font>("KvartalPauseFont");
+            if (!uiFont) return;
+            GUI.skin.font = uiFont;
+            GUI.skin.label.fontSize = GUI.skin.button.fontSize = GUI.skin.box.fontSize = GUI.skin.toggle.fontSize = 13;
+        }
+
         void OnGUI()
         {
             if (selection == null || !MenuVisible) return;
-            GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(440, Screen.width - 32), Mathf.Min(238, Screen.height - 32)), GUI.skin.box);
-            GUILayout.Label("DemoCompare • Test room");
-            GUILayout.Label("Backend: " + (selection.Selected == BackendChoice.Arsa ? "ARSA" : "Open Delirium++"));
+            UseUiFont();
+            GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(390, Screen.width - 32), 236), GUI.skin.box);
+            GUILayout.Label("DemoCompare - Test room");
+            GUILayout.Label("Backend: " + (selection.Selected == BackendChoice.Arsa ? "ARSA"
+                : selection.Selected == BackendChoice.Open ? "Open Delirium++" : "Arena: ARSA + Open Delirium++"));
             GUILayout.Label("SDK SHA: " + (selection.SdkSha ?? "unverified"));
             GUILayout.Label("Preset: " + Preset);
             GUILayout.Label("Controls: " + (selection.Capabilities ?? "unavailable"));
             if (!selection.Available) GUILayout.Label("Error: " + selection.Reason);
             GUILayout.BeginHorizontal();
+            if (GUILayout.Button("Arena")) selection.Select(BackendChoice.Arena);
             if (GUILayout.Button("ARSA")) selection.Select(BackendChoice.Arsa);
             if (GUILayout.Button("Open Delirium++")) selection.Select(BackendChoice.Open);
             if (GUILayout.Button("Reset")) selection.Restart();
@@ -172,6 +214,7 @@ namespace Kvartal.DemoCompare.Host
         {
             selection?.Dispose();
             if (surface) Destroy(surface);
+            if (arenaSurface) Destroy(arenaSurface);
         }
     }
 }

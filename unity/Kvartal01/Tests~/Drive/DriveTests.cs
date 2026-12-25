@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace Kvartal.Vehicles.Drive.Tests
 {
-    /// <summary>Порт ключевых сценариев tests/drive_physics.gd на стенде без движка.</summary>
+    /// <summary>Key tests/drive_physics.gd scenarios on an engine-free rig.</summary>
     public static class DriveTests
     {
         public static void Run(TestContext t)
@@ -17,7 +17,7 @@ namespace Kvartal.Vehicles.Drive.Tests
 
         private static void Hill(TestContext t)
         {
-            // Стояночный тормоз держит машину на уклоне 0,14 рад; без него она катится вниз.
+            // The parking brake holds on a 0.14 rad slope. Without it, the car rolls downhill.
             double slope = 0.14;
             var q = Quaternion.CreateFromAxisAngle(Vector3.UnitX, (float)slope);
             Vector3 up = Vector3.Transform(Vector3.UnitY, q);
@@ -38,7 +38,7 @@ namespace Kvartal.Vehicles.Drive.Tests
 
         private static void Handling(TestContext t)
         {
-            // Змейка на 8 м/с, затем торможение: крен и клевок в границах tests/drive_physics.gd.
+            // Slalom at 8 m/s, then brake. Check roll and dive against tests/drive_physics.gd limits.
             var a = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero);
             a.Run(30);
             a.Body.LinearVelocity = new Vector3(0, 0, -8);
@@ -58,13 +58,13 @@ namespace Kvartal.Vehicles.Drive.Tests
             t.Check(Math.Abs(end.Z) < 0.01 && Math.Abs(a.Body.AngularVelocity.Y) < 0.03, "recovery");
         }
 
-        /// <summary>Углы Эйлера (порядок YXZ, как rotation в Godot): x — тангаж, z — крен.</summary>
+        /// <summary>Euler angles in YXZ order as in Godot rotation, with x for pitch and z for roll.</summary>
         private static Vector3 Euler(Quaternion q)
         {
             Vector3 x = Vector3.Transform(Vector3.UnitX, q);
             Vector3 y = Vector3.Transform(Vector3.UnitY, q);
             Vector3 z = Vector3.Transform(Vector3.UnitZ, q);
-            // Матрица столбцами x, y, z: m[row][col]
+            // Matrix columns x, y, z indexed by m[row][col]
             double m12 = z.Y, m10 = x.Y, m11 = y.Y;
             double ex = Math.Asin(Mathf.Clamp(-m12, -1, 1));
             double ez = Math.Atan2(m10, m11);
@@ -74,20 +74,20 @@ namespace Kvartal.Vehicles.Drive.Tests
         private static void Toe(TestContext t)
         {
             var a = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero);
-            var front = a.Car.Wheels[0].Hub; // левое переднее колесо
-            // Центральный удар в бампер не гнёт тягу.
+            var front = a.Car.Wheels[0].Hub; // front left wheel
+            // A central bumper hit leaves the tie rod straight.
             a.Car.OnBodyContacts(new[] { Contact(new Vector3(0, 0.5f, -1.87f), Vector3.UnitZ, 9000, a) });
             t.Check(a.Car.Wheels[0].Toe == 0 && a.Car.Wheels[2].Toe == 0, "toe: central hit leaves tie rod");
-            // Удар в левое переднее крыло.
+            // Impact on front left fender.
             a.Car.OnBodyContacts(new[] { Contact(new Vector3(front.X, front.Y + 0.1f, front.Z - 0.1f), new Vector3(0.7f, 0, 0.7f), 14000, a) });
             double limit = a.Spec.ToeLimitDeg * Math.PI / 180.0;
             t.Check(a.Car.Wheels[0].Toe != 0 && Math.Abs(a.Car.Wheels[0].Toe) <= limit + 1e-12, "toe: corner hit bends left tie rod within limit");
             t.Check(a.Car.Wheels[2].Toe == 0 && a.Car.Wheels[1].Toe == 0 && a.Car.Wheels[3].Toe == 0, "toe: other wheels intact");
-            // Слабый удар порога не достигает.
+            // A light impact stays below the threshold.
             var weak = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero);
             weak.Car.OnBodyContacts(new[] { Contact(new Vector3(front.X, front.Y + 0.1f, front.Z - 0.1f), new Vector3(0.7f, 0, 0.7f), 900, weak) });
             t.Check(weak.Car.Wheels[0].Toe == 0, "toe: light hit below threshold");
-            // Звук удара: пауза 0,16 с между событиями.
+            // Impact sound events have a 0.16 s cooldown.
             var b = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero);
             int hits = 0;
             b.Car.Impact += (p, n, impulse, slide) => hits++;
@@ -110,7 +110,7 @@ namespace Kvartal.Vehicles.Drive.Tests
 
         private static void Parking(TestContext t)
         {
-            // Парковка замораживает шасси; повторное вождение будит его с сохранением схождения.
+            // Parking freezes the chassis. Driving again wakes it with toe preserved.
             var a = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero, 1.0 / 60.0, true);
             t.Check(a.Car.Mode == DriveMode.Park && a.Body.Frozen && !a.Car.Active, "park: new parked car is frozen");
             a.Car.ChangeMode(DriveMode.Driver);

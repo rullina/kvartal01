@@ -4,8 +4,8 @@ using System.Collections.Generic;
 namespace Kvartal.World.District
 {
     /// <summary>
-    /// Листовая карта кроны (<c>_make_card_mesh</c>): три вертикальные плоскости через центр под 0°, 60°, 120° и горизонтальная.
-    /// Нормали «сферические»: (v · (1, 0,8, 1) + (0, 0,35, 0)) нормализованное. 4 четырёхугольника по 6 вершин.
+    /// Canopy leaf card (<c>_make_card_mesh</c>) with three vertical planes through the center at 0°, 60°, 120° and one horizontal plane.
+    /// Spherical normals use normalized (v · (1, 0.8, 1) + (0, 0.35, 0)). Four quads with 6 vertices each.
     /// </summary>
     public static class CardMesh
     {

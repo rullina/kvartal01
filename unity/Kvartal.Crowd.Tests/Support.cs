@@ -20,14 +20,14 @@ namespace Kvartal.Crowd.Tests
 
         public static void Near(double expected, double actual, string what, double tol)
         {
-            Assert.True(Math.Abs(expected - actual) <= tol, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
+            Assert.True(Math.Abs(expected - actual) <= tol, what + ": expected " + expected.ToString("R") + ", got " + actual.ToString("R"));
         }
 
         /// <summary>Compare angles modulo 2π. Godot normalizes rotation.y to (−π, π].</summary>
         public static void NearAngle(double expected, double actual, string what, double tol)
         {
             double d = Math.IEEERemainder(expected - actual, 2 * Math.PI);
-            Assert.True(Math.Abs(d) <= tol, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
+            Assert.True(Math.Abs(d) <= tol, what + ": expected " + expected.ToString("R") + ", got " + actual.ToString("R"));
         }
 
         public static Vec3 Vec(JsonElement e) { return new Vec3((float)e[0].GetDouble(), (float)e[1].GetDouble(), (float)e[2].GetDouble()); }

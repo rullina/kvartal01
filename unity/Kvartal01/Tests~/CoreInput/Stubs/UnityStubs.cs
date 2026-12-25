@@ -1,6 +1,6 @@
-// Минимальные заглушки ровно тех членов UnityEngine и UnityEngine.InputSystem, которые использует адаптер.
-// Это НЕ настоящие типы: сигнатуры набраны по документации Unity 6 / Input System 1.x и в редакторе не сверялись.
-// Имена элементов Key совпадают с настоящим перечислением (так проверяется таблица PhysicalKeys).
+// Stub only the UnityEngine and UnityEngine.InputSystem members the adapter uses.
+// These are NOT the real types. Signatures come from Unity 6 / Input System 1.x docs and remain unverified in the editor.
+// Key member names match the real enum to test the PhysicalKeys table.
 using System.Collections.Generic;
 
 namespace UnityEngine

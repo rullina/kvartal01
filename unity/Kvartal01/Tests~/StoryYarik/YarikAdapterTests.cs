@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Kvartal.Story.Yarik.Tests
 {
-    /// <summary>Тесты Unity-адаптера U-82 (действия, ведущий, крышка-щит) против минимальных заглушек UnityEngine.</summary>
+    /// <summary>Test the U-82 adapter (actions, leader, lid shield) against minimal UnityEngine stubs.</summary>
     [Collection("yarik-unity-statics")]
     public class YarikAdapterTests
     {
@@ -69,7 +69,7 @@ namespace Kvartal.Story.Yarik.Tests
             Assert.Equal(1 << 8, capturedGroundMask);
             Assert.Equal(-9f, capturedOrigin.z);
 
-            // Стекло + лёгкий обломок (< 6 кг) не блокируют путь ведущего
+            // Glass and light debris (< 6 kg) leave the leader's path clear.
             var glassCol = new Collider();
             glassCol.AttachComponent(new UnityGlassAdapter());
             var lightDebrisCol = new Collider { attachedRigidbody = new Rigidbody { mass = 3.5f } };
@@ -85,7 +85,7 @@ namespace Kvartal.Story.Yarik.Tests
             };
             Assert.False(world.Blocked(new Vec3(0, 1, 0), new Vec3(0, 0, -1), 1.5f));
 
-            // Тяжёлый обломок (>= 6 кг) блокирует
+            // Heavy debris (>= 6 kg) blocks the path.
             var heavyCol = new Collider { attachedRigidbody = new Rigidbody { mass = 14f } };
             Physics.RaycastAllHandler = (_, _, _, _) => new[] { new RaycastHit { collider = heavyCol } };
             Assert.True(world.Blocked(new Vec3(0, 1, 0), new Vec3(0, 0, -1), 1.5f));
@@ -184,7 +184,7 @@ namespace Kvartal.Story.Yarik.Tests
             behaviour.Bind(pivot, sfx);
 
             bool consumed = behaviour.OnBulletHit(new Vector3(1f, 8f, -4f));
-            Assert.False(consumed); // Ballistics рисует дырку и искры
+            Assert.False(consumed); // Ballistics draws the hole and sparks.
             Assert.Equal(1, behaviour.Shield.Hits);
             var sound = Assert.Single(sfx.Calls);
             Assert.Equal("metal", sound.clip);
@@ -193,7 +193,7 @@ namespace Kvartal.Story.Yarik.Tests
             behaviour.Step(0.05f, 100.0);
             Assert.NotEqual(15f, pivot.localEulerAngles.z);
 
-            // Затухание обратно к базовому углу 15°
+            // Decay to the 15° base angle.
             for (int i = 0; i < 30; i++) behaviour.Step(0.05f, 100.0 + i * 50.0);
             Assert.InRange(pivot.localEulerAngles.z, 14.99f, 15.01f);
         }
@@ -250,7 +250,7 @@ namespace Kvartal.Story.Yarik.Tests
             Assert.False(handled);
             Assert.Equal(1, lid.Shield.Hits);
 
-            // Сквозная проверка ведущего с остановкой у окна и разбитием UnityGlassAdapter
+            // Test the leader end to end, stopping at a window and breaking UnityGlassAdapter.
             Physics.RaycastHandler = (origin, _, _, _) => (true, new RaycastHit { point = new Vector3(origin.x, 0f, origin.z) });
             var yarikTf = new Transform { position = new Vector3(0f, 0f, 0f) };
             var playerTf = new Transform { position = new Vector3(0f, 0f, 1f) };

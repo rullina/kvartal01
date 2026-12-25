@@ -2,7 +2,8 @@ using System;
 
 namespace Kvartal.DemoCompare.Host
 {
-    public enum BackendChoice { Arsa, Open }
+    // Arena: both engines at once, side by side.
+    public enum BackendChoice { Arsa, Open, Arena }
 
     // Host-owned resource lifetime only. Command, pose, event and capability semantics belong to B1.
     // The future composition root wraps an already initialized, independently owned B1 session.
@@ -54,7 +55,7 @@ namespace Kvartal.DemoCompare.Host
 
         public bool Select(BackendChoice choice)
         {
-            if (choice != BackendChoice.Arsa && choice != BackendChoice.Open)
+            if (choice != BackendChoice.Arsa && choice != BackendChoice.Open && choice != BackendChoice.Arena)
                 throw new ArgumentOutOfRangeException(nameof(choice));
             if (closed || unsafeToOpen || busy) return false;
             busy = true;
@@ -68,7 +69,7 @@ namespace Kvartal.DemoCompare.Host
                 if (closed) throw new ObjectDisposedException(nameof(HostSelection));
                 if (current == null) throw new InvalidOperationException("The adapter returned no session.");
                 if (current.Backend != choice)
-                    throw new InvalidOperationException("The adapter returned the wrong backend. Switching is disabled.");
+                    throw new InvalidOperationException("The adapter returned the wrong backend. Substitution is forbidden.");
                 Reason = null;
                 return true;
             }

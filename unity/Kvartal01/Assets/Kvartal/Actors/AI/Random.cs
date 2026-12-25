@@ -2,10 +2,10 @@ using System;
 
 namespace Kvartal.Actors.AI
 {
-    /// <summary>Источник случайных чисел. Godot: randf() и randf_range(a, b) на double.</summary>
+    /// <summary>Random source equivalent to Godot randf() and randf_range(a, b) with doubles.</summary>
     public interface IRandom
     {
-        /// <summary>Равномерное число в [0, 1).</summary>
+        /// <summary>Uniform sample in [0, 1).</summary>
         double Randf();
     }
 
@@ -16,8 +16,8 @@ namespace Kvartal.Actors.AI
     }
 
     /// <summary>
-    /// Детерминированный xorshift32. Те же шаги стоят в тестовой выгрузке Godot (tools/unity-ai/), поэтому
-    /// золотая сверка идёт по одному и тому же потоку чисел. 24 бита дают точное double без округления.
+    /// Deterministic xorshift32. The Godot test export (tools/unity-ai/) uses the same steps,
+    /// so golden tests share one random stream. A double represents all 24 bits exactly.
     /// </summary>
     public sealed class XorShiftRandom : IRandom
     {
@@ -36,7 +36,7 @@ namespace Kvartal.Actors.AI
         }
     }
 
-    /// <summary>Обёртка над System.Random для игры (в Unity можно подставить UnityEngine.Random).</summary>
+    /// <summary>Game wrapper for System.Random. Unity can substitute UnityEngine.Random.</summary>
     public sealed class SystemRandom : IRandom
     {
         readonly Random rng;

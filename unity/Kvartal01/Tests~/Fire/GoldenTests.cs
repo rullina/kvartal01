@@ -7,9 +7,9 @@ using System.Text.Json;
 namespace Kvartal.School.Fire.Tests
 {
     /// <summary>
-    /// Сверка с Godot. Файлы в tests/golden/ снимает tests/fire_trace.gd на настоящей школе:
-    /// те же ячейки, комнаты и проёмы, затем 225 шагов (45 с) после взрыва в 203.
-    /// Целые числа (сколько горит, порядок загорания) совпадают точно, суммы и дым — до 1e-6.
+    /// Godot comparison. tests/fire_trace.gd records tests/golden/ on the real school with
+    /// the same cells, rooms and openings, then 225 steps (45 s) after a blast in 203.
+    /// Match integers (burn count, ignition order) exactly and sums and smoke within 1e-6.
     /// </summary>
     public static class GoldenTests
     {
@@ -20,7 +20,7 @@ namespace Kvartal.School.Fire.Tests
             string dir = FindGolden(args);
             if (dir == null)
             {
-                t.Check(false, "golden: tests/golden/fire_fixture.json not found (снять: godot tests/fire_trace.tscn)");
+                t.Check(false, "golden: tests/golden/fire_fixture.json not found (capture with godot tests/fire_trace.tscn)");
                 return;
             }
             using (var fixtureDoc = JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "fire_fixture.json"))))
@@ -91,7 +91,7 @@ namespace Kvartal.School.Fire.Tests
                 foreach (var i in entry.Value.EnumerateArray()) list.Add(cells[i.GetInt32()]);
                 sim.SetCeiling(entry.Name, list);
             }
-            sim.CrossRoomClear = (a, b) => false; // как в Godot-трассе: тепло ходит внутри комнаты
+            sim.CrossRoomClear = (a, b) => false; // Heat stays within the room as in the Godot trace.
             return sim;
         }
 

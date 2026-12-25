@@ -83,6 +83,7 @@ namespace Kvartal.DemoCompare.Host.Tests
             Assert.NotNull(room);
             var s = room.Selection;
             Assert.IsTrue(DemoCompareRoom.LaunchIfRequested(new[] { RoomLaunch.Flag })); // already active
+            s.Select(BackendChoice.Arsa); // the room opens in the arena; this check follows ARSA
             room.Bind(TestFactory.Unavailable);
             Assert.False(s.Available);
             StringAssert.Contains("ARSA", s.Reason);

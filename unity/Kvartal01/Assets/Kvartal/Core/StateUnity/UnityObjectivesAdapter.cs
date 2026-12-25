@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Kvartal.Core.State.UnityAdapters
 {
-    /// <summary>Подвижная цель (<see cref="IGoalTarget"/>) поверх Unity <see cref="Transform"/>.</summary>
+    /// <summary>Moving target (<see cref="IGoalTarget"/>) backed by a Unity <see cref="Transform"/>.</summary>
     public sealed class UnityGoalTarget : IGoalTarget
     {
         readonly Transform _transform;
@@ -18,8 +18,8 @@ namespace Kvartal.Core.State.UnityAdapters
     }
 
     /// <summary>
-    /// Камера маркера цели (<see cref="IMarkerCamera"/>) поверх Unity <see cref="Camera"/>.
-    /// Переводит экранную координату Y из системы Unity (снизу вверх) в систему <see cref="ObjectiveMarker"/> (сверху вниз).
+    /// Objective marker camera (<see cref="IMarkerCamera"/>) backed by a Unity <see cref="Camera"/>.
+    /// Convert screen Y from Unity (bottom up) to <see cref="ObjectiveMarker"/> (top down).
     /// </summary>
     public sealed class UnityMarkerCamera : IMarkerCamera
     {

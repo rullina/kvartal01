@@ -1,7 +1,7 @@
-// «Запечённый» луч света, перенос assets/env/beam.gdshader (U-22a): статичная сетка (конус или призма) с аддитивным
-// мягким свечением. UV.y сетки = путь от источника (0) до конца луча (1); в Unity V перевёрнут импортёром, поэтому vt = 1 - uv.y.
-// Нужна текстура глубины: в URP-ассете включить «Depth Texture» (иначе луч не стыкуется с геометрией).
-// Туман не применяется (fog_disabled в Godot); DepthNormals не нужен (аддитивная прозрачная сетка, ZWrite Off). НЕ ПРОВЕРЕНО в Unity.
+// Baked light beam from assets/env/beam.gdshader (U-22a). A static cone or prism mesh has a soft additive glow.
+// Mesh UV.y runs from source (0) to beam end (1). Unity's importer flips V, so vt = 1 - uv.y.
+// Enable Depth Texture in the URP asset so the beam meets scene geometry correctly.
+// No fog (Godot fog_disabled). Additive transparency with ZWrite Off needs no DepthNormals. Unverified in Unity.
 Shader "Kvartal/Env/Beam"
 {
     Properties

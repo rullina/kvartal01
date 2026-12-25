@@ -3,10 +3,10 @@ using System;
 namespace Kvartal.World.District
 {
     /// <summary>
-    /// Генератор случайных чисел района: <c>rnd()</c> из <c>scripts/district/district.gd</c>.
-    /// Линейный конгруэнтный, 32 бита: <c>s = (s * 1664525 + 1013904223) &amp; 0xffffffff</c>, значение <c>s / 2^32</c>.
-    /// Это не встроенный генератор Godot, поэтому ряд воспроизводится точно. Порядок вызовов и есть содержимое района:
-    /// любой лишний или пропущенный вызов сдвигает цвета всех следующих объектов.
+    /// District generator <c>rnd()</c> from <c>scripts/district/district.gd</c>.
+    /// The 32-bit linear congruential generator updates <c>s = (s * 1664525 + 1013904223) &amp; 0xffffffff</c> and returns <c>s / 2^32</c>.
+    /// This custom generator reproduces the sequence exactly. Call order determines district content.
+    /// Any extra or missing call shifts all subsequent object colors.
     /// </summary>
     public sealed class DistrictRng
     {
@@ -19,13 +19,13 @@ namespace Kvartal.World.District
 
         public DistrictRng(uint seed = DefaultSeed) { state = seed; }
 
-        /// <summary>Текущее состояние (в Godot <c>rng_seed</c>).</summary>
+        /// <summary>Current state (Godot <c>rng_seed</c>).</summary>
         public uint State => (uint)state;
 
-        /// <summary>Сколько раз генератор сделал шаг.</summary>
+        /// <summary>Number of generator steps.</summary>
         public long Draws { get; private set; }
 
-        /// <summary>Один шаг: <c>rnd()</c>, число от 0 (включая) до 1 (не включая).</summary>
+        /// <summary>One <c>rnd()</c> step returns a value in [0, 1).</summary>
         public double Next()
         {
             state = (state * Multiplier + Increment) & 0xffffffffUL;
@@ -33,17 +33,17 @@ namespace Kvartal.World.District
             return state / Range;
         }
 
-        /// <summary><c>range_f(a, b)</c>: a + (b − a) · rnd(), один шаг.</summary>
+        /// <summary><c>range_f(a, b)</c> computes a + (b − a) · rnd() in one step.</summary>
         public double RangeF(double a, double b) => a + (b - a) * Next();
 
-        /// <summary><c>pick(a)</c>: индекс <c>floor(rnd() · n)</c>, один шаг.</summary>
+        /// <summary><c>pick(a)</c> selects index <c>floor(rnd() · n)</c> in one step.</summary>
         public int PickIndex(int count)
         {
             if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
             return (int)Math.Floor(Next() * count);
         }
 
-        /// <summary>Состояние после <paramref name="steps"/> шагов от <paramref name="from"/>, не создавая генератор.</summary>
+        /// <summary>State after <paramref name="steps"/> steps from <paramref name="from"/> without creating a generator.</summary>
         public static uint Advance(uint from, long steps)
         {
             ulong s = from;
@@ -53,8 +53,8 @@ namespace Kvartal.World.District
     }
 
     /// <summary>
-    /// Этапы построения района в порядке вызова из <c>district.gd _ready()</c>. После каждого Godot записывает
-    /// состояние <c>rnd()</c> (<c>_mark</c>). Порядок этапов — часть контракта: от него зависят все цвета и сдвиги.
+    /// District stages follow <c>district.gd _ready()</c> order. After each stage Godot records
+    /// <c>rnd()</c> state via <c>_mark</c>. Order is contractual because it determines every color and offset.
     /// </summary>
     public static class DistrictStages
     {
@@ -64,7 +64,7 @@ namespace Kvartal.World.District
             "poles", "cars", "trees", "fire_escape", "cover_props", "roof_props", "lamps",
         };
 
-        /// <summary>Этап, после которого начинаются дома: состояние на его метке — вход для <see cref="HousePlanner"/>.</summary>
+        /// <summary>Stage immediately before houses. Its marker initializes <see cref="HousePlanner"/>.</summary>
         public const string BeforeHouses = "yard";
         public const string AfterHouses = "houses";
     }

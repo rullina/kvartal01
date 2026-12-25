@@ -27,7 +27,7 @@ namespace Kvartal.Ci
                 string name = Arg(args, "-kvName") ?? "Kvartal01";
                 var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
                 if (scenes.Length == 0)
-                    throw new InvalidOperationException("В Build Settings нет включённых сцен.");
+                    throw new InvalidOperationException("No scenes enabled in Build Settings.");
                 Directory.CreateDirectory(outDir);
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -39,8 +39,8 @@ namespace Kvartal.Ci
                 });
                 var s = report.summary;
                 File.WriteAllText(Path.Combine(outDir, "build.txt"),
-                    Application.unityVersion + " Win64 " + s.result + ", " + s.totalErrors + " ошибок, " +
-                    s.totalWarnings + " предупреждений, " + (s.totalSize / 1048576) + " МБ, " + scenes.Length + " сцен(ы)\n");
+                    Application.unityVersion + " Win64 " + s.result + ", " + s.totalErrors + " errors, " +
+                    s.totalWarnings + " warnings, " + (s.totalSize / 1048576) + " MB, " + scenes.Length + " scenes\n");
                 EditorApplication.Exit(s.result == BuildResult.Succeeded ? 0 : 1);
             }
             catch (Exception e)

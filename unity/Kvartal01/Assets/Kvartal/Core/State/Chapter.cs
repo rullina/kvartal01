@@ -3,25 +3,25 @@ using System.Collections.Generic;
 
 namespace Kvartal.Core.State
 {
-    /// <summary>Что Chapter просит у мира (в Godot: game.snapshot, hud, menu, route). Реализуется адаптером Unity.</summary>
+    /// <summary>Unity adapter for Chapter world requests (Godot game.snapshot, hud, menu, route).</summary>
     public interface IChapterWorld
     {
-        /// <summary>Снять состояние мира в слот (аналог Snapshot.capture).</summary>
+        /// <summary>Capture world state in a slot (Snapshot.capture).</summary>
         CheckpointData Capture(string id, int wave, ChapterStats stats);
-        /// <summary>Вернуть мир к слоту. cold: продолжение после выхода из игры, иначе повтор в той же сессии.</summary>
+        /// <summary>Restore the world from a slot. cold resumes after quitting. Otherwise retry in the same session.</summary>
         void Restore(CheckpointData point, bool cold);
-        /// <summary>Отложить действие на кадр: нельзя удалять слушателей ввода внутри их же обработчиков.</summary>
+        /// <summary>Defer one frame. Input listeners cannot be removed inside their own handlers.</summary>
         void Defer(Action action);
         void NotifyCheckpoint(string caption, bool error);
         void HideDownedLabel();
         void ShowResult(bool finished);
-        /// <summary>Идёт вступление, которое не позволяет повторить (любое, кроме свободного выхода).</summary>
+        /// <summary>An intro that blocks retries is running (all except free roam).</summary>
         bool OpeningBlocksRetry { get; }
     }
 
     /// <summary>
-    /// Порт scripts/core/chapter.gd: жизненный цикл главы. Последняя точка остаётся в памяти даже при ошибке диска.
-    /// Слот пишется на диск только при запуске главы из меню (persistent); технические запуски (CI) слот не занимают.
+    /// Chapter lifecycle from scripts/core/chapter.gd. Keep the latest checkpoint in memory even on disk failure.
+    /// Write the slot only for menu launches (persistent). Technical launches such as CI leave the slot free.
     /// </summary>
     public sealed class Chapter
     {
@@ -33,14 +33,14 @@ namespace Kvartal.Core.State
         public ChapterStats Stats = new ChapterStats();
         public bool Persistent, Restoring, Finished;
 
-        /// <param name="write">Запись слота; по умолчанию CheckpointStore.Write.</param>
+        /// <param name="write">Slot writer. Defaults to CheckpointStore.Write.</param>
         public Chapter(IChapterWorld world, Func<CheckpointData, StoreResult> write = null)
         {
             _world = world ?? throw new ArgumentNullException(nameof(world));
             _write = write ?? (d => CheckpointStore.Write(d));
         }
 
-        /// <param name="chapterLaunch">Запуск из меню (метаданные chapter_launch); иначе слот не пишем.</param>
+        /// <param name="chapterLaunch">Menu launch (chapter_launch metadata). Otherwise skip slot writes.</param>
         public void Setup(CheckpointData saved, bool chapterLaunch)
         {
             Persistent = chapterLaunch;
@@ -54,12 +54,12 @@ namespace Kvartal.Core.State
 
         public bool HasPoint => Point != null;
 
-        /// <summary>Игра дошла до точки маршрута (Route.Reached).</summary>
+        /// <summary>Reached a waypoint (Route.Reached).</summary>
         public void Checkpoint(string id, int wave, bool playerDowned)
         {
             if (Restoring || Finished || playerDowned) return;
             CheckpointData data = _world.Capture(id, wave, Stats);
-            if (!CheckpointStore.Valid(data)) return;   // в Godot: предупреждение «Не удалось сохранить точку»
+            if (!CheckpointStore.Valid(data)) return;   // Godot warns when saving a checkpoint fails.
             Point = data;
             _previous = data.Position;
             if (Persist()) _world.NotifyCheckpoint(CheckpointStore.Names[id], false);
@@ -74,7 +74,7 @@ namespace Kvartal.Core.State
             return false;
         }
 
-        /// <summary>Часы главы. Время считается по реальному времени, не по замедлению игры.</summary>
+        /// <summary>Chapter clock uses real time even during slow motion.</summary>
         public void Tick(double dt, double timeScale, bool loading, bool controlsEnabled, bool downed, Vec3 playerPos)
         {
             if (Finished || Restoring || Point == null || loading) return;
@@ -88,7 +88,7 @@ namespace Kvartal.Core.State
             {
                 double dx = playerPos.X - _previous.Value.X, dz = playerPos.Z - _previous.Value.Z;
                 double d = Math.Sqrt(dx * dx + dz * dz);
-                if (d < 2.0) Stats.Distance += d;   // телепортация и езда в учёт пути не входят
+                if (d < 2.0) Stats.Distance += d;   // Exclude teleportation and driving from distance traveled.
             }
             _previous = playerPos;
         }
@@ -143,7 +143,7 @@ namespace Kvartal.Core.State
 
         public void ContinueGame() => RestoreNow(true);
 
-        /// <summary>Мир восстанавливает адаптер; после него позиция для подсчёта пути берётся заново.</summary>
+        /// <summary>After the adapter restores the world, reread the position for distance tracking.</summary>
         void RestoreNow(bool cold)
         {
             _world.Restore(Point, cold);
@@ -152,7 +152,7 @@ namespace Kvartal.Core.State
             _world.NotifyCheckpoint(CheckpointStore.Names[Point.Id], false);
         }
 
-        /// <summary>Выход из игры или в меню: записать последнюю точку и статистику.</summary>
+        /// <summary>Save the latest checkpoint and statistics on quit or return to menu.</summary>
         public void OnLeave(bool playerDowned)
         {
             if (!Finished && !Restoring && !playerDowned) Persist();

@@ -14,7 +14,7 @@ def main():
     mesh_blob = open(os.path.join(src, doc["partsMesh"][0]["file"]), "rb").read()
     inst_blob = open(os.path.join(src, doc["partsInst"][0]["file"]), "rb").read()
     if len(doc["partsMesh"]) != 1 or len(doc["partsInst"]) != 1:
-        sys.exit("ожидалась выгрузка из одной части")
+        sys.exit("expected a single-part export")
     meshes, nodes = doc["meshes"], doc["nodes"]
 
     # Take the first 3 ordinary nodes, the mesh with the most surfaces and 3 MultiMesh nodes including colour and custom data.
@@ -112,7 +112,7 @@ def main():
                 "partsInst": [{"file": "inst_000.bin", "bytes": len(new_inst), "sha256": sha(bytes(new_inst))}],
                 "effects": doc["effects"][:2], "environments": doc["environments"][:1]})
     json.dump(res, open(os.path.join(out, "world.json"), "w", encoding="utf-8"), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    print("образец: меши %d, материалы %d, узлы %d, тела %d, свет %d, mesh.bin %d Б, inst.bin %d Б" % (
+    print("sample: meshes %d, materials %d, nodes %d, bodies %d, lights %d, mesh.bin %d B, inst.bin %d B" % (
         len(new_meshes), len(new_mats), len(new_nodes), len(new_bodies), len(lights), len(new_mesh_blob), len(new_inst)))
 
 main()

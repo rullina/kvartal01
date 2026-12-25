@@ -1,0 +1,13 @@
+{
+    "name": "Kvartal.DemoRange.Tests",
+    "includePlatforms": ["Editor"],
+    "references": [
+        "Kvartal.Contracts", "Kvartal.DemoRange", "Kvartal.DemoYard.Editor", "Kvartal.Vehicles.NivaPilot.Editor",
+        "Kvartal.Story", "Kvartal.Story.Yarik.Unity", "Kvartal.Story.Yarik.Bird",
+        "UnityEngine.TestRunner", "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": ["nunit.framework.dll"],
+    "autoReferenced": false,
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

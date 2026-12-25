@@ -24,7 +24,7 @@
       0.095
     ],
     "ghost_layer_when_open": true,
-    "note": "Совместимо с door_leaf.gd knock_out и слоем-призраком для открытой створки"
+    "note": "Compatible with door_leaf.gd knock_out and the ghost layer for an open door leaf"
   },
   "colliders": [
     {

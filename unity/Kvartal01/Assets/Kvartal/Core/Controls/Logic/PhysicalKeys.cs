@@ -4,11 +4,11 @@ using Kvartal.Core.State;
 namespace Kvartal.Core.Controls
 {
     /// <summary>
-    /// Физическая клавиша Input System (UnityEngine.InputSystem.Key) → код Godot 4 из <see cref="K"/>.
-    /// Key в Input System задаёт место клавиши на клавиатуре, а не символ: W остаётся W на русской раскладке
-    /// (как physical_keycode в Godot), поэтому привязки из settings.cfg работают в любой раскладке.
-    /// Ключ — имя элемента Key (его знает чистая логика без UnityEngine); Unity-часть строит из него таблицу по Enum.GetNames.
-    /// Коды Godot 4 набраны по документации, в самом Godot не сверялись (как и K).
+    /// Input System physical key (UnityEngine.InputSystem.Key) → Godot 4 code from <see cref="K"/>.
+    /// Input System Key identifies a physical position. W stays W on a Russian layout
+    /// (like Godot physical_keycode), so settings.cfg bindings work across layouts.
+    /// Use Key member names to keep logic independent of UnityEngine. Unity builds the table via Enum.GetNames.
+    /// Like K, codes come from Godot 4 documentation and remain unverified in Godot.
     /// </summary>
     public static class PhysicalKeys
     {
@@ -16,7 +16,7 @@ namespace Kvartal.Core.Controls
 
         static readonly Dictionary<string, int> Table = Build();
 
-        /// <summary>Код Godot по имени Key; 0 — клавиша не поддерживается (OEM, IME, ContextMenu и т. п.).</summary>
+        /// <summary>Godot code for a Key name. Return 0 for unsupported keys (OEM, IME, ContextMenu, etc.).</summary>
         public static int FromName(string keyName) =>
             keyName != null && Table.TryGetValue(keyName, out int code) ? code : 0;
 
@@ -52,15 +52,15 @@ namespace Kvartal.Core.Controls
             t["NumLock"] = Special | 0x1A;
             t["ScrollLock"] = Special | 0x1B;
 
-            // Левая и правая клавиши модификаторов в Godot (physical_keycode) не различаются
+            // Godot physical_keycode treats left and right modifiers alike.
             foreach (string n in new[] { "LeftShift", "RightShift" }) t[n] = K.Shift;
             foreach (string n in new[] { "LeftCtrl", "RightCtrl" }) t[n] = K.Ctrl;
-            // AltGr — псевдоним RightAlt; Windows/Apple/Command — псевдонимы Meta
+            // AltGr aliases RightAlt. Windows/Apple/Command alias Meta.
             foreach (string n in new[] { "LeftAlt", "RightAlt", "AltGr" }) t[n] = K.Alt;
             foreach (string n in new[] { "LeftMeta", "RightMeta", "LeftWindows", "RightWindows", "LeftApple", "RightApple",
                 "LeftCommand", "RightCommand" }) t[n] = K.Meta;
 
-            // Знаки: ASCII по месту клавиши на US-раскладке
+            // Punctuation uses ASCII at the corresponding US key position.
             t["Quote"] = '\'';
             t["Comma"] = ',';
             t["Minus"] = '-';

@@ -39,13 +39,13 @@ namespace Kvartal.Core.Controls.Tests
             actions.OnKey(K.W, true);
             Assert.True(svc.Held(K.W));
 
-            // Перепривязка на лету отражается в ISettingsService.Held
+            // ISettingsService.Held reflects live rebinding
             Assert.True(settings.BindKey(K.W, K.X));
             Assert.False(svc.Held(K.W));
             actions.OnKey(K.X, true);
             Assert.True(svc.Held(K.W));
 
-            // Пауза / ReleaseAll сбрасывает Held
+            // Pause / ReleaseAll clears Held
             actions.ReleaseAll();
             Assert.False(svc.Held(K.W));
 
@@ -69,11 +69,11 @@ namespace Kvartal.Core.Controls.Tests
                 router.Feed(K.W, true);
                 Assert.True(Services.Settings.Held(K.W));
 
-                router.Feed(K.Escape, true); // пауза отпускает все действия
+                router.Feed(K.Escape, true); // pause releases all actions
                 Assert.False(Services.Settings.Held(K.W));
 
                 router.Feed(K.Escape, false);
-                router.Feed(K.Escape, true); // снятие паузы
+                router.Feed(K.Escape, true); // resume
                 router.Feed(K.Shift, true);
                 Assert.True(Services.Settings.Held(K.Shift));
 

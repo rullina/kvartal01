@@ -3,9 +3,9 @@ using Kvartal.Contracts;
 
 namespace Kvartal.School.Fracture
 {
-    // Классы данных для JSON из папки Data/. Публичные поля в snake_case, массивы вместо словарей:
-    // так файлы читает и UnityEngine.JsonUtility, и System.Text.Json (JsonSerializerOptions.IncludeFields).
-    // Поле source называет код Godot, откуда взято число, или "proposed", если число предложено.
+    // JSON types for Data/. Public snake_case fields and arrays instead of dictionaries allow both
+    // UnityEngine.JsonUtility and System.Text.Json (JsonSerializerOptions.IncludeFields) to read the files.
+    // The source field cites the Godot code behind a value or marks it "proposed".
 
     [Serializable]
     public class PhysxDef
@@ -27,7 +27,7 @@ namespace Kvartal.School.Fracture
     public class StageDef
     {
         public string id;
-        /// <summary>Стадия включается, когда hp ≤ enter_hp. Стадии идут от 1,0 вниз до 0,0.</summary>
+        /// <summary>A stage starts at hp ≤ enter_hp. Thresholds descend from 1.0 to 0.0.</summary>
         public double enter_hp;
         public string visual;
         public string collision;        // full | none
@@ -79,7 +79,7 @@ namespace Kvartal.School.Fracture
         public PhysxDef physx;
         public string source, proposed;
 
-        // Явная реализация ISurface не добавляет публичных свойств и сохраняет совместимость с UnityEngine.JsonUtility.
+        // Explicit ISurface implementation avoids new public properties and preserves UnityEngine.JsonUtility compatibility.
         string ISurface.SurfaceMeta => string.IsNullOrEmpty(impact_surface) ? null : impact_surface;
         bool ISurface.IsVehicle => false;
     }
@@ -116,8 +116,8 @@ namespace Kvartal.School.Fracture
     public class PartDef
     {
         public string name;
-        public double[] c;              // центр в локальных осях, м
-        public double[] s;              // размер коробки коллизии, м
+        public double[] c;              // local center, m
+        public double[] s;              // collision box size, m
     }
 
     [Serializable]

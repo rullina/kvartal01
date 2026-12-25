@@ -25,12 +25,12 @@ def check(cond, msg):
 
 
 files = report.build()
-check(len(files) > 500, "в отчёте слишком мало файлов: %d" % len(files))
-check(not [f for f in files if f["size"] > report.LIMIT_BYTES], "есть файл больше 50 МБ")
-check(not [f for f in files if f["kind"] == "unknown"], "есть нераспознанный формат")
+check(len(files) > 500, "too few files in report: %d" % len(files))
+check(not [f for f in files if f["size"] > report.LIMIT_BYTES], "file over 50 MB")
+check(not [f for f in files if f["kind"] == "unknown"], "unknown format")
 
 srcs = channels.sources()
-check(len(srcs) == 12, "ожидалось 12 текстур albedo_rough, найдено %d" % len(srcs))
+check(len(srcs) == 12, "expected 12 albedo_rough textures, found %d" % len(srcs))
 with tempfile.TemporaryDirectory() as tmp:
     for f in srcs:
         name = f[: -len(channels.SUFFIX)]
@@ -38,19 +38,19 @@ with tempfile.TemporaryDirectory() as tmp:
         channels.convert(name, arr, "both", 0.0, tmp)
         urp = np.asarray(Image.open(os.path.join(tmp, "textures", "urp", name + "_albedo_smooth.png")))
         mask = np.asarray(Image.open(os.path.join(tmp, "textures", "hdrp", name + "_mask.png")))
-        check((urp[..., :3] == arr[..., :3]).all(), name + ": цвет изменился")
-        check((urp[..., 3] == 255 - arr[..., 3]).all(), name + ": гладкость не равна 1 - шероховатость")
-        check((mask[..., 3] == urp[..., 3]).all() and (mask[..., 1] == 255).all(), name + ": неверная Mask Map")
+        check((urp[..., :3] == arr[..., :3]).all(), name + ": color changed")
+        check((urp[..., 3] == 255 - arr[..., 3]).all(), name + ": smoothness differs from 1 - roughness")
+        check((mask[..., 3] == urp[..., 3]).all() and (mask[..., 1] == 255).all(), name + ": invalid Mask Map")
 
 items = [glb_report.describe(p) for p, _ in __import__("common").walk() if p.endswith((".glb", ".gltf"))]
-check(len(items) == 21, "ожидалось 21 glb/gltf, найдено %d" % len(items))
-check(all(e in glb_report.NOTES for i in items for e in i["extensionsRequired"]), "required-расширение без заметки о поддержке")
+check(len(items) == 21, "expected 21 GLB/glTF files, found %d" % len(items))
+check(all(e in glb_report.NOTES for i in items for e in i["extensionsRequired"]), "required extension lacks support note")
 
 hmap = rocketbox.build_map()
-check(len(hmap) == 55, "карта Humanoid: %d костей вместо 55" % len(hmap))
-check(len(set(hmap.values())) == len(hmap), "карта Humanoid: одна кость Rocketbox назначена дважды")
+check(len(hmap) == 55, "Humanoid map: %d bones instead of 55" % len(hmap))
+check(len(set(hmap.values())) == len(hmap), "Humanoid map: duplicate Rocketbox bone assignment")
 models = [rocketbox.describe(f) for f in sorted(__import__("glob").glob(os.path.join(rocketbox.CHAR_DIR, "*", "*.fbx")))]
-check(len(models) == 21, "ожидалось 21 модель Rocketbox, найдено %d" % len(models))
+check(len(models) == 21, "expected 21 Rocketbox models, found %d" % len(models))
 for m in models:
     check(not m["problems"], "%s: %s" % (m["model"], "; ".join(m["problems"])))
 

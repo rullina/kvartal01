@@ -4,10 +4,10 @@ using UnityEngine.UI;
 namespace Kvartal.Story.Cutscenes.UnityAdapters
 {
     /// <summary>
-    /// uGUI-обёртка карточки выбора (<see cref="ChoicePanelState"/>, порт choice_panel.gd, U-13).
-    /// Подключает Toggle и обновляет таймер 0,28 с по Time.deltaTime (стоит на паузе при Time.timeScale == 0).
-    /// Если карточкой управляет <see cref="StoryDirectorBehaviour"/>, тот выставляет <see cref="tickInUpdate"/> = false,
-    /// чтобы таймер не тикал дважды за кадр.
+    /// uGUI choice panel wrapper (<see cref="ChoicePanelState"/> from choice_panel.gd, U-13).
+    /// Bind Toggle and advance the 0.28 s timer via Time.deltaTime (paused when Time.timeScale == 0).
+    /// When <see cref="StoryDirectorBehaviour"/> controls the panel, it sets <see cref="tickInUpdate"/> = false
+    /// to avoid ticking the timer twice per frame.
     /// </summary>
     public sealed class ChoicePanelBehaviour : MonoBehaviour
     {

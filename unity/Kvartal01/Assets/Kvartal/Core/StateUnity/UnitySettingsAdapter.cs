@@ -7,9 +7,9 @@ using UnityEngine.Audio;
 namespace Kvartal.Core.State.UnityAdapters
 {
     /// <summary>
-    /// Реализация <see cref="IAudioMixer"/> поверх Unity <see cref="AudioMixer"/>.
-    /// Управляет exposed-параметрами громкости шин (по умолчанию "<bus>Volume" или по явному словарю);
-    /// при mute выставляет −80 дБ. Без микшера или exposed-параметра Master использует <see cref="AudioListener.volume"/>.
+    /// Implement <see cref="IAudioMixer"/> using Unity <see cref="AudioMixer"/>.
+    /// Control exposed bus volumes (bus name + "Volume" by default or an explicit mapping).
+    /// Mute at −80 dB. Master falls back to <see cref="AudioListener.volume"/> if the mixer or exposed parameter is missing.
     /// </summary>
     public sealed class UnityAudioMixerAdapter : IAudioMixer
     {
@@ -23,7 +23,7 @@ namespace Kvartal.Core.State.UnityAdapters
         public int MissingParamCount { get; private set; }
         public event Action<string, string> MissingParameter;
 
-        /// <summary>Общая громкость через слушателя для сцены с несколькими путями вывода звука.</summary>
+        /// <summary>Control overall volume via the listener in scenes with multiple audio output paths.</summary>
         public UnityAudioMixerAdapter() { }
 
         public UnityAudioMixerAdapter(AudioMixer mixer, Func<string, string> paramName = null)
@@ -55,7 +55,7 @@ namespace Kvartal.Core.State.UnityAdapters
     }
 
     /// <summary>
-    /// Пути хранения settings.cfg, устаревшего quality.cfg и checkpoint.save в <see cref="Application.persistentDataPath"/>.
+    /// Paths to settings.cfg, legacy quality.cfg and checkpoint.save under <see cref="Application.persistentDataPath"/>.
     /// </summary>
     public static class UnityCorePaths
     {
@@ -70,7 +70,7 @@ namespace Kvartal.Core.State.UnityAdapters
         public static string CheckpointPath(string rootDir = null) =>
             Path.Combine(ResolveRoot(rootDir), CheckpointStore.DefaultFile);
 
-        /// <summary>Настраивает пути Settings и CheckpointStore и загружает настройки с миграцией quality.cfg.</summary>
+        /// <summary>Set Settings and CheckpointStore paths and load settings, migrating quality.cfg.</summary>
         public static void ConfigureAndLoad(Settings settings, string rootDir = null)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
@@ -81,7 +81,7 @@ namespace Kvartal.Core.State.UnityAdapters
             LoadSettings(settings, root);
         }
 
-        /// <summary>Загружает настройки для сцены, использующей собственный жизненный цикл сохранений.</summary>
+        /// <summary>Load settings for a scene that manages its own save lifecycle.</summary>
         public static void LoadSettings(Settings settings, string rootDir = null)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
@@ -96,7 +96,7 @@ namespace Kvartal.Core.State.UnityAdapters
             !string.IsNullOrEmpty(rootDir) ? rootDir : Application.persistentDataPath;
     }
 
-    /// <summary>Синхронизирует вертикальный FOV камеры Unity по <see cref="Settings.VerticalFov"/>.</summary>
+    /// <summary>Sync the Unity camera's vertical FOV with <see cref="Settings.VerticalFov"/>.</summary>
     public sealed class UnityCameraFovSync
     {
         readonly Settings _settings;

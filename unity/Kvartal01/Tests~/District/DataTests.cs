@@ -8,8 +8,8 @@ using Xunit;
 namespace Kvartal.World.District.Tests
 {
     /// <summary>
-    /// Данные района: C#-таблица, JSON из Godot и исходные blocks_data.gd / house_colors.gd обязаны совпадать
-    /// по числу домов, порядку, значениям и цветам.
+    /// District data in the C# table, Godot JSON and original blocks_data.gd / house_colors.gd must match
+    /// in house count, order, values and colors.
     /// </summary>
     public class DataTests
     {
@@ -46,8 +46,8 @@ namespace Kvartal.World.District.Tests
                 var b = DistrictBlocksData.All[i];
                 var g = gd[i];
                 Assert.True(b.X == g[0] && b.Z == g[1] && b.Width == g[2] && b.Depth == g[3] && b.Angle == g[4] && b.Floors == (int)g[5],
-                    "дом " + i + ": данные C# не совпали с blocks_data.gd");
-                Assert.True(g[5] == Math.Floor(g[5]), "дом " + i + ": число этажей не целое");
+                    "house " + i + ": C# data differs from blocks_data.gd");
+                Assert.True(g[5] == Math.Floor(g[5]), "house " + i + ": non-integer floor count");
                 Assert.Equal(col[i][0], b.Wall);
                 Assert.Equal(col[i][1], b.Roof);
             }
@@ -64,7 +64,7 @@ namespace Kvartal.World.District.Tests
                 Assert.Equal(i, e.GetProperty("i").GetInt32());
                 Assert.True(b.X == e.GetProperty("x").GetDouble() && b.Z == e.GetProperty("z").GetDouble()
                     && b.Width == e.GetProperty("w").GetDouble() && b.Depth == e.GetProperty("d").GetDouble()
-                    && b.Angle == e.GetProperty("a").GetDouble() && b.Floors == e.GetProperty("f").GetInt32(), "дом " + i + ": JSON и C# разошлись");
+                    && b.Angle == e.GetProperty("a").GetDouble() && b.Floors == e.GetProperty("f").GetInt32(), "house " + i + ": JSON and C# differ");
                 Assert.Equal(b.Wall, e.GetProperty("wall").GetString());
                 Assert.Equal(b.Roof, e.GetProperty("roof").GetString());
                 i++;
@@ -97,7 +97,7 @@ namespace Kvartal.World.District.Tests
                 Rgb8.Parse(b.Wall);
                 if (b.Roof.Length == 0) emptyRoofs++; else Rgb8.Parse(b.Roof);
             }
-            Assert.True(emptyRoofs > 0, "пустая крыша («оставить как есть») встречается в данных");
+            Assert.True(emptyRoofs > 0, "data includes empty roof values (leave unchanged)");
         }
 
         [Fact]

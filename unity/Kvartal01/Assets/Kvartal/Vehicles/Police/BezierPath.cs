@@ -5,10 +5,10 @@ using Kvartal.Contracts;
 namespace Kvartal.Vehicles.Police
 {
     /// <summary>
-    /// Путь машины: сглаженная кривая Безье через точки (Curve3D из Godot) и выборка по пройденному расстоянию.
-    /// Повторяет запекание Curve3D 4.x: каждый сегмент делится пополам, пока хорда длиннее bakeInterval
-    /// (не более 10 уровней), длина — сумма хорд, sample_baked с кубической интерполяцией (Catmull-Rom).
-    /// Касательные те же, что в vehicle.gd: (следующая − предыдущая) × 0.25, на концах вдвое короче.
+    /// Vehicle path along a smooth Bézier curve through waypoints (Godot Curve3D), sampled by distance.
+    /// Matches Curve3D 4.x baking. Bisect segments while their chord exceeds bakeInterval,
+    /// up to 10 levels. Sum chord lengths and use cubic sample_baked interpolation (Catmull-Rom).
+    /// Tangents match vehicle.gd, (next − previous) × 0.25, halved at the endpoints.
     /// </summary>
     public sealed class BezierPath
     {
@@ -25,7 +25,7 @@ namespace Kvartal.Vehicles.Police
         public BezierPath(IReadOnlyList<Vec3> points, double bakeInterval = 0.5)
         {
             int n = points.Count;
-            if (n < 2) throw new ArgumentException("нужно минимум две точки");
+            if (n < 2) throw new ArgumentException("at least two points required");
             var pos = new Vec3[n];
             var tin = new Vec3[n];
             var tout = new Vec3[n];
@@ -78,7 +78,7 @@ namespace Kvartal.Vehicles.Police
             }
         }
 
-        /// <summary>sample_baked(offset, cubic=true): точка на расстоянии offset вдоль пути.</summary>
+        /// <summary>sample_baked(offset, cubic=true) returns the point at distance offset along the path.</summary>
         public Vec3 Sample(double offset)
         {
             int bpc = baked.Length;

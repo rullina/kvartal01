@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Ballistics
 {
-    /// <summary>Накопитель красной вспышки HUD (hurt в hud.gd): +0.25+урон/48, не больше 1, спадает 1.4 в секунду.</summary>
+    /// <summary>HUD red flash accumulator (hurt in hud.gd). Add 0.25 + damage/48, cap at 1 and decay by 1.4 per second.</summary>
     public sealed class HurtMeter
     {
         public double Value { get; private set; }
@@ -17,9 +17,9 @@ namespace Kvartal.Core.Ballistics
     }
 
     /// <summary>
-    /// Логика красного края и стрелок урона (scripts/core/damage.gd). Рисует и играет uGUI-слой в Unity (U-13):
-    /// отсюда он берёт, какие стрелки показать, насколько красный край и когда ударить пульс.
-    /// Шейдер damage.gdshader и сам синтез звука сердца в этот порт не входят.
+    /// Red vignette and damage arrows from scripts/core/damage.gd. Unity uGUI (U-13) handles rendering and audio
+    /// using this logic for arrow visibility, edge redness and heartbeat timing.
+    /// This port excludes damage.gdshader and heartbeat synthesis.
     /// </summary>
     public sealed class DamageOverlay
     {
@@ -43,7 +43,7 @@ namespace Kvartal.Core.Ballistics
         public bool EdgeVisible { get; private set; }
         public bool ArrowsVisible { get; private set; }
 
-        /// <summary>Пора сыграть удар сердца: громкость в дБ. Подписчик запускает звук.</summary>
+        /// <summary>Signal a heartbeat with volume in dB. The subscriber plays it.</summary>
         public event Action<double> Heartbeat;
 
         public void Reset()
@@ -59,7 +59,7 @@ namespace Kvartal.Core.Ballistics
             Critical = 0.0; BeatTime = 0.0; Pulse = 0.0;
         }
 
-        /// <summary>Игрок получил урон amount с направлением from (PlayerHealth.HitDirection).</summary>
+        /// <summary>Record damage amount and incoming direction (from) for PlayerHealth.HitDirection.</summary>
         public void OnHit(double amount, Vec3 from)
         {
             if (!from.IsFinite || from.LengthSquared < 0.0001f) return;
@@ -70,8 +70,8 @@ namespace Kvartal.Core.Ballistics
         }
 
         /// <summary>
-        /// Кадр интерфейса. dt в секундах реального времени (при замедлении делится на timeScale),
-        /// hurt — HurtMeter.Value, hp — здоровье игрока, visible — виден ли игрок и слой в дереве.
+        /// UI frame. dt uses real seconds (divide by timeScale during slow motion).
+        /// hurt = HurtMeter.Value, hp = player health, visible = player and layer visible in the tree.
         /// </summary>
         public void Update(double dt, double hurt, double hp, bool isDowned, bool visible = true, double timeScale = 1.0)
         {
@@ -109,8 +109,8 @@ namespace Kvartal.Core.Ballistics
         }
 
         /// <summary>
-        /// Направление удара на экране: мировой вектор, повёрнутый на -yaw, берётся по осям (x, z) и нормируется.
-        /// Результат (x вправо, y вниз) в экранных осях Godot: вперёд = (0, -1).
+        /// Rotate the world hit direction by -yaw and normalize its (x, z) projection.
+        /// Return Godot screen coordinates (x right, y down) with forward = (0, -1).
         /// </summary>
         public static (float X, float Y) ScreenDirection(Vec3 world, double yaw)
         {
@@ -119,7 +119,7 @@ namespace Kvartal.Core.Ballistics
             return len == 0f ? (0f, 0f) : (v.X / len, v.Z / len);
         }
 
-        /// <summary>Геометрия одной стрелки (_draw_arrows) для слоя размера size пикселей.</summary>
+        /// <summary>Geometry of one arrow (_draw_arrows) for a layer with the given pixel dimensions.</summary>
         public static bool TryArrow(Impact impact, double yaw, float width, float height, out Arrow arrow)
         {
             arrow = default;
@@ -128,7 +128,7 @@ namespace Kvartal.Core.Ballistics
             float hx = width * 0.5f, hy = height * 0.5f;
             float radius = Math.Min((hx - 84f) / Math.Max(0.001f, Math.Abs(dx)), (hy - 95f) / Math.Max(0.001f, Math.Abs(dy)));
             float tipX = hx + dx * radius, tipY = hy + dy * radius;
-            float sx = dy, sy = -dx; // orthogonal() в Godot: (y, -x)
+            float sx = dy, sy = -dx; // Godot orthogonal() gives (y, -x).
             float k = (float)(0.76 + 0.35 * impact.Strength);
             float fade = (float)Smoothstep(0.0, 0.48, impact.Time);
             arrow = new Arrow

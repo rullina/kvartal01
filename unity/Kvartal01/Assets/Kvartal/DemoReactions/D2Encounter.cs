@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Kvartal.DemoReactions
 {
-    /// <summary>Одна встреча на корень двора. Никаких изменений сцены до вызова Install в игровом режиме.</summary>
+    /// <summary>One encounter per courtyard root. Leave the scene unchanged until Install runs in Play Mode.</summary>
     [DisallowMultipleComponent]
     public sealed class D2Encounter : MonoBehaviour
     {

@@ -8,13 +8,13 @@ using Kvartal.Contracts;
 namespace Kvartal.Sound.Tests
 {
     /// <summary>
-    /// Контракт <see cref="ISfxService"/> (из Kvartal.Contracts) вместе с расширением банка клипов
-    /// <see cref="ISfxClipBank"/> покрывает все реальные вызовы Sfx.* из игры на Godot (Data/sfx_usage.json).
+    /// The Kvartal.Contracts <see cref="ISfxService"/> contract and clip bank extension
+    /// <see cref="ISfxClipBank"/> cover every Sfx.* call in the Godot game (Data/sfx_usage.json).
     /// </summary>
     static class ContractTests
     {
-        // Сигнал узла и «приватный» метод: обращения не к API звука.
-        // _echo_tail вызывает вертолёт — он есть в ISfxService как EchoTail.
+        // Exclude the node signal and private method from the sound API.
+        // Helicopters call _echo_tail, exposed as EchoTail in ISfxService.
         static readonly Dictionary<string, string> Special = new Dictionary<string, string>
         {
             { "get_stream", "GetClip" },
@@ -22,7 +22,7 @@ namespace Kvartal.Sound.Tests
             { "_echo_tail", "EchoTail" },
         };
         static readonly HashSet<string> NotApi = new HashSet<string> { "child_entered_tree" };
-        // Методы банка клипов, живущие в ISfxClipBank : ISfxService (не в базовом ISfxService).
+        // Only ISfxClipBank : ISfxService adds these clip bank methods.
         static readonly HashSet<string> BankOnly = new HashSet<string> { "GetClip", "ClipNames" };
 
         static string Pascal(string snake)
@@ -49,7 +49,7 @@ namespace Kvartal.Sound.Tests
             var serviceMembers = MemberNames(typeof(ISfxService));
             var bankMembers = MemberNames(typeof(ISfxClipBank));
 
-            t.Check(typeof(ISfxService).IsAssignableFrom(typeof(ISfxClipBank)), "ISfxClipBank наследует ISfxService");
+            t.Check(typeof(ISfxService).IsAssignableFrom(typeof(ISfxClipBank)), "ISfxClipBank inherits ISfxService");
 
             using (var doc = Data.Doc("data/sfx_usage.json"))
             {
@@ -60,30 +60,30 @@ namespace Kvartal.Sound.Tests
                     if (NotApi.Contains(gd)) continue;
                     string cs = Special.ContainsKey(gd) ? Special[gd] : Pascal(gd);
                     if (BankOnly.Contains(cs))
-                        t.Check(bankMembers.Contains(cs), "ISfxClipBank не содержит " + cs + " (Godot: Sfx." + gd + ")");
+                        t.Check(bankMembers.Contains(cs), "ISfxClipBank lacks " + cs + " (Godot: Sfx." + gd + ")");
                     else
-                        t.Check(serviceMembers.Contains(cs), "ISfxService не содержит " + cs + " (Godot: Sfx." + gd + ")");
+                        t.Check(serviceMembers.Contains(cs), "ISfxService lacks " + cs + " (Godot: Sfx." + gd + ")");
                     checkedCount++;
                 }
-                t.Check(checkedCount >= 20, "проверено вызовов API: " + checkedCount);
+                t.Check(checkedCount >= 20, "API calls checked: " + checkedCount);
             }
-            // Явно перечисленные, но не найденные сканом: play_ui вызывается внутри sound.gd
-            t.Check(serviceMembers.Contains("PlayUi"), "PlayUi в ISfxService");
-            t.Check(serviceMembers.Contains("HasClip"), "HasClip в ISfxService");
-            t.Check(serviceMembers.Contains("Calm"), "Calm в ISfxService");
+            // Explicit entries the scan missed include play_ui called inside sound.gd.
+            t.Check(serviceMembers.Contains("PlayUi"), "PlayUi in ISfxService");
+            t.Check(serviceMembers.Contains("HasClip"), "HasClip in ISfxService");
+            t.Check(serviceMembers.Contains("Calm"), "Calm in ISfxService");
 
-            // Типы параметров и возвращаемых значений — из Kvartal.Contracts (без дублей V3/ISoundAnchor/ISoundHandle)
-            t.Check(typeof(ISfxService).GetMethod("Play").ReturnType == typeof(ISoundHandle), "Play возвращает Contracts.ISoundHandle");
-            t.Check(typeof(ISfxService).GetMethod("PlayAt").GetParameters()[1].ParameterType == typeof(Vec3), "PlayAt принимает Contracts.Vec3");
-            t.Check(typeof(ISfxService).GetMethod("Attach").GetParameters()[1].ParameterType == typeof(IPositionSource), "Attach принимает Contracts.IPositionSource");
+            // Use Kvartal.Contracts parameter and return types without duplicating V3/ISoundAnchor/ISoundHandle.
+            t.Check(typeof(ISfxService).GetMethod("Play").ReturnType == typeof(ISoundHandle), "Play returns Contracts.ISoundHandle");
+            t.Check(typeof(ISfxService).GetMethod("PlayAt").GetParameters()[1].ParameterType == typeof(Vec3), "PlayAt takes Contracts.Vec3");
+            t.Check(typeof(ISfxService).GetMethod("Attach").GetParameters()[1].ParameterType == typeof(IPositionSource), "Attach takes Contracts.IPositionSource");
             t.Check(typeof(ISfxService).GetMethod("Attach").GetParameters()[3].ParameterType == typeof(Vec3), "Attach offset — Contracts.Vec3");
-            t.Check(typeof(ISfxService).GetMethod("Vehicle").GetParameters()[0].ParameterType == typeof(IPositionSource), "Vehicle принимает Contracts.IPositionSource");
-            t.Check(typeof(ISfxService).GetMethod("Heli").GetParameters()[0].ParameterType == typeof(IPositionSource), "Heli принимает Contracts.IPositionSource");
+            t.Check(typeof(ISfxService).GetMethod("Vehicle").GetParameters()[0].ParameterType == typeof(IPositionSource), "Vehicle takes Contracts.IPositionSource");
+            t.Check(typeof(ISfxService).GetMethod("Heli").GetParameters()[0].ParameterType == typeof(IPositionSource), "Heli takes Contracts.IPositionSource");
 
-            // Значения по умолчанию совпадают с sound.gd
+            // Defaults match sound.gd.
             Defaults(t, "Play", new object[] { "x", 0f, false }, 1, 2);
             var shot = typeof(ISfxService).GetMethod("Shot").GetParameters();
-            t.Check((string)shot[1].DefaultValue == "rifle", "Shot kind по умолчанию rifle");
+            t.Check((string)shot[1].DefaultValue == "rifle", "Shot kind defaults to rifle");
             var expl = typeof(ISfxService).GetMethod("Explosion").GetParameters();
             t.Check((float)expl[1].DefaultValue == 1f, "Explosion power 1");
             var imp = typeof(ISfxService).GetMethod("Impact").GetParameters();
@@ -93,38 +93,38 @@ namespace Kvartal.Sound.Tests
             var hit = typeof(ISfxService).GetMethod("HitConfirm").GetParameters();
             t.Check((string)hit[0].DefaultValue == "hit", "HitConfirm hit");
             var cp = typeof(ISfxService).GetMethod("CrowdPanic").GetParameters();
-            t.Check((float)cp[1].DefaultValue == 12f && (float)cp[2].DefaultValue == 20f, "CrowdPanic 12 м, 20 с");
+            t.Check((float)cp[1].DefaultValue == 12f && (float)cp[2].DefaultValue == 20f, "CrowdPanic 12 m, 20 s");
             var veh = typeof(ISfxService).GetMethod("Vehicle").GetParameters();
             t.Check((string)veh[1].DefaultValue == "car", "Vehicle car");
             var heli = typeof(ISfxService).GetMethod("Heli").GetParameters();
             t.Check((string)heli[1].DefaultValue == "police", "Heli police");
 
-            // В Kvartal.Sound больше нет дублей V3, ISoundHandle, ISoundAnchor, ISfx
+            // Kvartal.Sound no longer duplicates V3, ISoundHandle, ISoundAnchor or ISfx.
             var soundTypes = typeof(SfxRouting).Assembly.GetTypes()
                 .Where(x => x.Namespace == "Kvartal.Sound")
                 .Select(x => x.Name)
                 .ToHashSet();
-            t.Check(!soundTypes.Contains("V3"), "дубль Kvartal.Sound.V3 удалён");
-            t.Check(!soundTypes.Contains("ISfx"), "дубль Kvartal.Sound.ISfx удалён");
-            t.Check(!soundTypes.Contains("ISoundHandle"), "дубль Kvartal.Sound.ISoundHandle удалён");
-            t.Check(!soundTypes.Contains("ISoundAnchor"), "дубль Kvartal.Sound.ISoundAnchor удалён");
+            t.Check(!soundTypes.Contains("V3"), "duplicate Kvartal.Sound.V3 removed");
+            t.Check(!soundTypes.Contains("ISfx"), "duplicate Kvartal.Sound.ISfx removed");
+            t.Check(!soundTypes.Contains("ISoundHandle"), "duplicate Kvartal.Sound.ISoundHandle removed");
+            t.Check(!soundTypes.Contains("ISoundAnchor"), "duplicate Kvartal.Sound.ISoundAnchor removed");
 
-            // Интеграция с Services.Sfx и правило владельца: NullSfx.Voice возвращает null (без синтеза)
+            // Services.Sfx integration and owner rule — NullSfx.Voice returns null without synthesizing speech.
             Services.Reset();
-            t.Check(Services.Sfx == NullSfx.Instance, "Services.Sfx по умолчанию NullSfx");
-            t.Check(Services.Sfx.Voice("intro_01") == null, "NullSfx.Voice возвращает null (без синтетического голоса)");
+            t.Check(Services.Sfx == NullSfx.Instance, "Services.Sfx defaults to NullSfx");
+            t.Check(Services.Sfx.Voice("intro_01") == null, "NullSfx.Voice returns null without synthetic speech");
             t.Check(Services.Sfx.VoiceCount == 0, "NullSfx.VoiceCount == 0");
 
-            // Ядро контракта не зависит от UnityEngine
+            // Core contract has no UnityEngine dependency.
             var refs = typeof(ISfxService).Assembly.GetReferencedAssemblies().Select(a => a.Name);
-            t.Check(!refs.Any(n => n.StartsWith("UnityEngine")), "контракт без UnityEngine");
+            t.Check(!refs.Any(n => n.StartsWith("UnityEngine")), "contract independent of UnityEngine");
         }
 
         static void Defaults(TestContext t, string method, object[] expected, params int[] indexes)
         {
             var ps = typeof(ISfxService).GetMethod(method).GetParameters();
             foreach (int i in indexes)
-                t.Check(ps[i].HasDefaultValue && ps[i].DefaultValue.Equals(expected[i]), method + " параметр " + i + " по умолчанию " + expected[i]);
+                t.Check(ps[i].HasDefaultValue && ps[i].DefaultValue.Equals(expected[i]), method + " parameter " + i + " defaults to " + expected[i]);
         }
     }
 }

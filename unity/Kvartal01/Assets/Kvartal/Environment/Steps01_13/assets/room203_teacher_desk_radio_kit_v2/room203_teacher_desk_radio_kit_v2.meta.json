@@ -43,7 +43,7 @@
   },
   "zone": "room_203",
   "role": "story_focal_prop_radio_broadcast",
-  "scenario_ref": "SCENARIO.md (два кофра выездной редакции, микрофон «Раз, два…»)",
+  "scenario_ref": "SCENARIO.md (Two broadcast cases and a microphone. “One, two…”)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "desk_height_m": 0.761,

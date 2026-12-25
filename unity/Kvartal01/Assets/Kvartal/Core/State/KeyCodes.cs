@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace Kvartal.Core.State
 {
     /// <summary>
-    /// Коды клавиш совпадают с Godot 4 (@GlobalScope.Key): так файл settings.cfg и привязки из Godot
-    /// остаются совместимы. Буквы и цифры: ASCII (W = 87), специальные: 1 &lt;&lt; 22 плюс номер.
-    /// Значения набраны по документации Godot 4; в самом Godot не сверялись.
+    /// Key codes match Godot 4 (@GlobalScope.Key) to preserve settings.cfg and Godot binding compatibility.
+    /// Letters and digits use ASCII (W = 87). Special keys use 1 &lt;&lt; 22 plus the key number.
+    /// Values come from Godot 4 documentation and remain unverified in Godot.
     /// </summary>
     public static class K
     {
@@ -48,7 +48,7 @@ namespace Kvartal.Core.State
             { Ctrl, "Ctrl" }, { Meta, "Meta" }, { Alt, "Alt" }, { CapsLock, "CapsLock" }, { Space, "Space" },
         };
 
-        /// <summary>Имя клавиши (аналог OS.get_keycode_string); пустая строка, если клавиши нет.</summary>
+        /// <summary>Key name (OS.get_keycode_string) or an empty string if the key is missing.</summary>
         public static string Name(int key)
         {
             if (Names.TryGetValue(key, out string name)) return name;

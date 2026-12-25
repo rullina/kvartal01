@@ -3,37 +3,37 @@ using System.Numerics;
 
 namespace Kvartal.Fx
 {
-    /// <summary>Настройки горелки (<c>VehBurner</c>): плотность дыма, сила огня, чернота дыма, размер.</summary>
+    /// <summary>Burner settings (<c>VehBurner</c>) control smoke density, flame intensity, smoke darkness and size.</summary>
     public sealed class BurnerSettings
     {
-        public double Smoke = 0.5;          // 0..1 густота
-        public double Fire = 0.0;           // 0..1 сила огня
-        public double Dark = 0.5;           // светлый → чёрный
+        public double Smoke = 0.5;          // density 0..1
+        public double Fire = 0.0;           // flame intensity 0..1
+        public double Dark = 0.5;           // light → black
         public double Size = 1.0;
-        public double Duration = 0.0;       // > 0: гаснет за последние FadeS секунд и удаляется
+        public double Duration = 0.0;       // If > 0, fade over the last FadeS seconds and remove.
         public double FadeS = 12.0;
         public bool WithLight;
         public double SpreadRadius = 0.3;
     }
 
     /// <summary>
-    /// Непрерывный источник дыма и огня без рендера. Постоянные настройки двух излучателей и света
-    /// даёт Build*, а меняющиеся от уровней и времени значения считает Step: так же, как
-    /// <c>_apply</c> и <c>_process</c> в GDScript (пересчёт при затухании четыре раза в секунду).
+    /// Continuous smoke and fire source without rendering. Build* supplies fixed settings for two emitters and a light.
+    /// Step computes values that vary with intensity and time, matching GDScript
+    /// <c>_apply</c> and <c>_process</c> (recalculate four times per second while fading).
     /// </summary>
     public sealed class BurnerModel
     {
         public const double ReplayStep = 0.25;
-        public const double LightThreshold = 0.02;     // ниже этого дым, огонь и свет выключены
+        public const double LightThreshold = 0.02;     // Disable smoke, fire and light below this threshold.
 
         public readonly BurnerSettings S;
         public double T;
 
-        // Текущее состояние излучателей и света (то, что пишет _apply и _process).
+        // Current emitter and light state written by _apply and _process.
         public bool SmokeEmitting, FireEmitting, LightVisible;
         public double SmokeScaleMin, SmokeScaleMax, FireScaleMin, FireScaleMax;
         public ColorRamp SmokeRamp;
-        public double LightEnergy = 1.0;               // у свежего OmniLight3D энергия 1
+        public double LightEnergy = 1.0;               // New OmniLight3D starts at energy 1.
         public bool Freed;
 
         public BurnerModel(BurnerSettings settings)
@@ -82,7 +82,7 @@ namespace Kvartal.Fx
             if (S.Duration > 0.0 && T > S.Duration + 6.0) Freed = true;
         }
 
-        // ---- постоянные настройки ----
+        // ---- Fixed settings ----
 
         public EmitterSpec BuildSmoke()
         {

@@ -2,7 +2,7 @@
   "asset_id": "stadium_football_goal_net",
   "zone": "stadium",
   "role": "stadium_field_goal_landmark",
-  "scenario_ref": "SCENARIO.md (стадион)",
+  "scenario_ref": "SCENARIO.md (stadium)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "goal_width_m": 3.0,

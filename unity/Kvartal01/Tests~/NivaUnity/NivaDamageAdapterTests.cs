@@ -7,7 +7,7 @@ using NumVec3 = System.Numerics.Vector3;
 
 namespace Kvartal.Vehicles.Niva.Tests
 {
-    /// <summary>Тесты Unity-адаптера повреждений Нивы (U-52) против минимальных заглушек UnityEngine.</summary>
+    /// <summary>Test the U-52 Niva damage adapter against minimal UnityEngine stubs.</summary>
     public class NivaDamageAdapterTests
     {
         sealed class RecordingEffects : INivaEffectsSink
@@ -46,7 +46,7 @@ namespace Kvartal.Vehicles.Niva.Tests
                 chassisBody = body,
             };
 
-            // Панель кузова с передними вершинами (Godot z = -1.7 -> Unity z = +1.7)
+            // Body panel with front vertices (Godot z = -1.7 → Unity z = +1.7)
             var shellPart = new UnityNivaPanelPart(new GameObject("ShellFrame").transform);
             var shellMesh = new Mesh
             {
@@ -61,7 +61,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             PanelSetup shellSetup = UnityNivaRigHelper.BuildPanelSetup(
                 "ShellFrame", shellPart, host.ShellGlobal, (0, "niva_bodyshell", shellMesh));
 
-            // Передний бампер: один и тот же объект в Panels и Movables!
+            // The front bumper is the same object in Panels and Movables.
             var bumperGo = new GameObject("FrontBumper");
             bumperGo.transform.position = new Vector3(0f, 0.45f, 1.85f); // Godot z = -1.85
             bumperGo.transform.localPosition = new Vector3(0f, 0.45f, 1.85f);
@@ -101,7 +101,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             rig.Glass["WindowFront"] = frontGlass;
             rig.Glass["WindowDoorL"] = sideGlass;
 
-            // Крепление номерного знака к носу ShellFrame
+            // License plate mounted on the ShellFrame nose
             var plateGo = new GameObject("PlateFront");
             plateGo.transform.localPosition = new Vector3(0f, 0.7f, 1.7f);
             var platePart = new UnityNivaMountPart("PlateFront", plateGo.transform);
@@ -124,18 +124,18 @@ namespace Kvartal.Vehicles.Niva.Tests
             var (host, shellPart, shellMesh, _, _, _, plate, fx) = CreateFixture();
             Vector3 plateBefore = plate.Transform.localPosition;
 
-            // Сильный фронтальный удар (dv = 10000 / 1210 ≈ 8.26 м/с) в точку носа Unity (0, 0.7, 1.7)
+            // Hard frontal impact (dv = 10000 / 1210 ≈ 8.26 m/s) at the Unity nose point (0, 0.7, 1.7)
             var (dmg, fxInfo) = host.ApplyImpactUnity(new Vector3(0f, 0.7f, 1.7f), new Vector3(0f, 0f, -1f), impulse: 10000.0, sliding: 2.0);
 
             Assert.True(dmg.DeformedMeshes >= 1);
             Assert.True(dmg.MaxDent > 0.05);
             Assert.True(shellPart.UploadCount >= 1);
             Assert.True(shellMesh.RecalculateNormalsCount >= 1);
-            // Краска потёрлась (RGB ушёл от 255 к серому грунту)
+            // Paint scuffed (RGB shifts from 255 toward gray primer).
             Assert.True(shellMesh.colors32[1].r < 255);
-            // Крепление номера сдвинулось вместе с вмятиной
+            // Plate mount moved with the dent.
             Assert.NotEqual(plateBefore.z, plate.Transform.localPosition.z);
-            // Мотор получил урон и искры сработали
+            // Engine damaged and sparks triggered.
             Assert.True(fxInfo.EngineDamage > 0.0);
             Assert.True(fxInfo.Sparks);
             Assert.NotEmpty(fx.Sparks);
@@ -146,7 +146,7 @@ namespace Kvartal.Vehicles.Niva.Tests
         {
             var (host, _, _, _, frontGlass, sideGlass, _, fx) = CreateFixture();
 
-            // Два удара по зоне лобового стекла -> трещины, потом триплекс (не исчезает!)
+            // Two windshield hits cause cracks, then laminated glass. The pane stays visible.
             host.ApplyImpactUnity(new Vector3(0f, 1.25f, 0.7f), new Vector3(0f, 0f, -1f), impulse: 9000.0);
             Assert.Equal(GlassLook.Cracked, frontGlass.CurrentLook);
             Assert.Equal("GlassCracked", frontGlass.Renderer.sharedMaterial.name);
@@ -157,7 +157,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             Assert.Equal("GlassLaminated", frontGlass.Renderer.sharedMaterial.name);
             Assert.True(frontGlass.Visible);
 
-            // Сильный удар по боковому стеклу -> выбито, скрыто, осколки заспавнены
+            // Hard side-window hit shatters and hides the pane and spawns shards.
             host.ApplyImpactUnity(new Vector3(-0.75f, 1.2f, 0f), new Vector3(1f, 0f, 0f), impulse: 16000.0);
             Assert.False(sideGlass.Visible);
             Assert.Single(fx.Shards);
@@ -168,7 +168,7 @@ namespace Kvartal.Vehicles.Niva.Tests
         {
             var (host, _, _, bumper, _, _, _, _) = CreateFixture();
 
-            // Двумя сильными ударами отрываем передний бампер
+            // Tear off the front bumper with two hard hits.
             host.ApplyImpactUnity(new Vector3(0f, 0.45f, 1.85f), new Vector3(0f, 0f, -1f), impulse: 14000.0);
             host.ApplyImpactUnity(new Vector3(0f, 0.45f, 1.85f), new Vector3(0f, 0f, -1f), impulse: 14000.0);
 
@@ -177,7 +177,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             Assert.Equal(1, host.ActiveDebrisCount);
             Assert.Equal(1, host.SpawnedDebrisTotal);
 
-            // Через 6 секунд обломок освобождается
+            // Free the fragment after 6 seconds.
             host.StepPhysics(NivaDamage.DebrisTtl + 0.1, speed: 5.0);
             Assert.Equal(0, host.ActiveDebrisCount);
             Assert.Equal(1, host.FreedDebrisTotal);
@@ -188,12 +188,12 @@ namespace Kvartal.Vehicles.Niva.Tests
         {
             var (host, _, _, _, _, _, _, fx) = CreateFixture();
 
-            // Два фронтальных удара -> перегрев двигателя >= 0.28 -> дым включён
+            // Two frontal hits cause engine heat >= 0.28 and enable smoke.
             host.ApplyImpactUnity(new Vector3(0f, 0.7f, 1.7f), new Vector3(0f, 0f, -1f), impulse: 14000.0);
             host.ApplyImpactUnity(new Vector3(0f, 0.7f, 1.7f), new Vector3(0f, 0f, -1f), impulse: 14000.0);
             Assert.True(fx.SmokeEmitting);
 
-            // Разгон сносит струю дыма назад (в Unity назад = -Z)
+            // Acceleration pushes smoke backward (Unity -Z).
             host.StepPhysics(0.1, speed: 16.0);
             Assert.True(fx.SmokeDir.z < -0.5f);
 
@@ -294,13 +294,13 @@ namespace Kvartal.Vehicles.Niva.Tests
             host.OnDebrisSpawned += (part, go) => { hookedPart = part; hookedGo = go; };
             host.Bind(rig);
 
-            // Повреждаем петли DoorL и Tailgate
+            // Damage the DoorL and Tailgate hinges.
             host.ApplyImpactUnity(new Vector3(-0.8f, 0.9f, 0.1f), new Vector3(1f, 0f, 0f), impulse: 16000.0);
             host.ApplyImpactUnity(new Vector3(0f, 1.0f, -1.7f), new Vector3(0f, 0f, 1f), impulse: 16000.0);
             Assert.True(host.Damage.HingeDamage("DoorL") > 0.15);
             Assert.True(host.Damage.HingeDamage("Tailgate") > 0.15);
 
-            // Открываем багажник (> 0.25 рад ≈ 30°): адаптер не должен затирать открытую дверь дребезгом
+            // Open the trunk about 30° (above 0.25 rad). The adapter must preserve the open position during rattle.
             tailGo.transform.localEulerAngles = new Vector3(30f, 0f, 0f);
             Quaternion tailRotBefore = tailGo.transform.localRotation;
 
@@ -308,7 +308,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             Assert.NotEqual(Quaternion.identity, doorLGo.transform.localRotation);
             Assert.Equal(tailRotBefore, tailGo.transform.localRotation);
 
-            // Отрываем бампер и проверяем хук OnDebrisSpawned + габарит коллайдера по Renderer.bounds.size
+            // Detach the bumper and check OnDebrisSpawned and collider size against Renderer.bounds.size.
             host.ApplyImpactUnity(new Vector3(0f, 0.45f, 1.85f), new Vector3(0f, 0f, -1f), impulse: 16000.0);
             host.ApplyImpactUnity(new Vector3(0f, 0.45f, 1.85f), new Vector3(0f, 0f, -1f), impulse: 16000.0);
             Assert.Equal("FrontBumper", hookedPart);

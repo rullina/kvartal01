@@ -42,7 +42,7 @@
   },
   "zone": "school_roof",
   "role": "story_roof_broadcast_antenna",
-  "scenario_ref": "SCENARIO.md (Крыша — прямой эфир «Раз, два…» — «Три»)",
+  "scenario_ref": "SCENARIO.md (Roof. Live broadcast. “One, two…” “Three”)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "mast_height_m": 4.62,

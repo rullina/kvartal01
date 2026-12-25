@@ -4,22 +4,22 @@ using System.Numerics;
 
 namespace Kvartal.Actors.Bodies
 {
-    /// <summary>Как хост собирает и выдаёт людей. Сборка актёра стоит 8–10 мс, пул прячет её от кадра высадки.</summary>
+    /// <summary>Host API for building and spawning actors. Pooling saves 8–10 ms per actor on the deployment frame.</summary>
     public interface IActorFactory<T> where T : class
     {
-        /// <summary>Собрать актёра в запасе: скрыт, без обработки, далеко под картой, вне групп «actor» и вида.</summary>
+        /// <summary>Build a hidden, inactive reserve actor far below the map, outside the "actor" and kind groups.</summary>
         T BuildSpare(string kind, string model);
-        /// <summary>Собрать на месте (промах пула): добавлен в родителя, на позиции.</summary>
+        /// <summary>On a pool miss, build under the parent at the requested position.</summary>
         T BuildNow(string kind, string model, Vector3 position);
-        /// <summary>Достать из запаса: перенести к родителю, вернуть в группы, включить обработку, показать, на позицию, скорость 0.</summary>
+        /// <summary>Reparent a reserve actor, restore its groups and processing, show and position it, and set velocity to 0.</summary>
         void Activate(T actor, string kind, Vector3 position);
-        /// <summary>Вариант модели актёра («» — неизвестен).</summary>
+        /// <summary>Actor model variant (empty string if unknown).</summary>
         string Variant(T actor);
     }
 
     /// <summary>
-    /// Пул заготовленных людей (порт actor_pool.gd): <see cref="Warm"/> ставит заказ, <see cref="Update"/> собирает по одному
-    /// за кадр, <see cref="Take"/> выдаёт готового или собирает на месте. Живого в пул вернуть нельзя (намеренно).
+    /// Actor pool from actor_pool.gd. <see cref="Warm"/> queues requests and <see cref="Update"/> builds one actor
+    /// per frame. <see cref="Take"/> returns a ready actor or builds one on demand. Live actors cannot return to the pool.
     /// </summary>
     public sealed class ActorPool<T> where T : class
     {
@@ -27,10 +27,10 @@ namespace Kvartal.Actors.Bodies
         private readonly Dictionary<string, List<T>> _spare = new Dictionary<string, List<T>>();
         private readonly Queue<(string kind, string model)> _queue = new Queue<(string, string)>();
 
-        /// <summary>Собрано заготовок за всё время.</summary>
+        /// <summary>Total reserve actors built.</summary>
         public int Built { get; private set; }
         public int Taken { get; private set; }
-        /// <summary>take() без заготовки: собрали на месте.</summary>
+        /// <summary>Calls to take() that had to build an actor on demand.</summary>
         public int Missed { get; private set; }
 
         public ActorPool(IActorFactory<T> factory)
@@ -43,7 +43,7 @@ namespace Kvartal.Actors.Bodies
             for (int i = 0; i < n; i++) _queue.Enqueue((kind, model));
         }
 
-        /// <summary>Заготовки данного вида: готовые плюс ещё в очереди.</summary>
+        /// <summary>Ready and queued actors of this kind.</summary>
         public int Count(string kind)
         {
             int ready = _spare.TryGetValue(kind, out var list) ? list.Count : 0;
@@ -81,7 +81,7 @@ namespace Kvartal.Actors.Bodies
             return actor;
         }
 
-        /// <summary>Кадр: собрать одну заготовку из очереди (_process).</summary>
+        /// <summary>Build one queued actor per frame (_process).</summary>
         public void Update()
         {
             if (_queue.Count == 0) return;

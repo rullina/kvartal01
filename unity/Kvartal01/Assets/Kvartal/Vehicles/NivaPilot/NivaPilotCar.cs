@@ -18,7 +18,7 @@ namespace Kvartal.Vehicles.Pilot
     {
         public static readonly int RoadMask = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
 
-        // Порядок ступиц тот же, что в Chassis: ЛП, ЛЗ, ПП, ПЗ.
+        // Chassis hub order is front left, rear left, front right, rear right.
         static readonly string[] WheelNames = { "WheelFL", "WheelRL", "WheelFR", "WheelRR" };
 
         [SerializeField] Transform model;
@@ -72,7 +72,7 @@ namespace Kvartal.Vehicles.Pilot
             // A clone of an initialized car already has its wheel pivots under the chassis.
             var nodes = (ExternalClock ? transform : model).GetComponentsInChildren<Transform>(true);
             Transform Part(string name) => Array.Find(nodes, node => node.name == name)
-                ?? throw new InvalidOperationException($"Niva GLB: отсутствует узел {name}.");
+                ?? throw new InvalidOperationException($"Niva GLB: missing node {name}.");
 
             for (int index = 0; index < wheels.Length; index++)
             {
@@ -83,7 +83,7 @@ namespace Kvartal.Vehicles.Pilot
                 wheelRest[index] = wheel.localRotation;
             }
 
-            // Оси ротации из cabin.gd преобразованы как псевдовекторы при отражении Z.
+            // Convert rotation axes from cabin.gd as pseudovectors under Z reflection.
             steering = new Pivot(Part("SteeringWheel"), transform, new Vector3(0f, -.573f, .819f));
             tachometer = new Pivot(Part("GaugeNeedle1"), transform, new Vector3(0f, -.342f, .940f));
             speedometer = new Pivot(Part("GaugeNeedle2"), transform, new Vector3(0f, -.342f, .940f));
@@ -136,7 +136,7 @@ namespace Kvartal.Vehicles.Pilot
                 if (frame) BindLampMounts(parts, part, surface, mountVertices, mounts);
             }
             if (rig.Panels.Count != NivaDamage.DeformableNames.Length)
-                throw new InvalidOperationException("Niva GLB: отсутствуют доступные для деформации панели.");
+                throw new InvalidOperationException("Niva GLB: no deformable panels available.");
 
             damage.Bind(rig, mounts);
             damage.OnDebrisSpawned += (partName, debris) =>
@@ -179,7 +179,7 @@ namespace Kvartal.Vehicles.Pilot
         (int Index, string MaterialName, Mesh Mesh)[] WritableSurface(string name, Transform part)
         {
             if (!part.TryGetComponent(out MeshFilter filter) || !filter.sharedMesh || !filter.sharedMesh.isReadable)
-                throw new InvalidOperationException($"Niva GLB: нет читаемой сетки панели {name}.");
+                throw new InvalidOperationException($"Niva GLB: no readable mesh for panel {name}.");
             Mesh rest = filter.sharedMesh;
             Mesh mesh = filter.mesh;
             mesh.MarkDynamic();
@@ -427,7 +427,7 @@ namespace Kvartal.Vehicles.Pilot
                 return false;
             }
 
-            public int Surface(NumVector point) => 0; // Сухой полигон.
+            public int Surface(NumVector point) => 0; // Dry test track.
         }
     }
 }

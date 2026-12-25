@@ -8,9 +8,9 @@ using Kvartal.Contracts;
 namespace Kvartal.School.Fracture.Tests
 {
     /// <summary>
-    /// Проверка интеграции Kvartal.School.Fracture с Kvartal.Contracts: ISurface / SurfaceKinds,
-    /// CollisionLayers / LayerMasks (сверка с GDScript), фабрики из BulletHitInfo / Blast / Fire,
-    /// преобразование Vec3 и маршрутизация звуков через ISfxService.
+    /// Check Kvartal.School.Fracture integration with Kvartal.Contracts, including ISurface / SurfaceKinds,
+    /// CollisionLayers / LayerMasks (GDScript parity), factories from BulletHitInfo / Blast / Fire,
+    /// Vec3 conversion and audio routing via ISfxService.
     /// </summary>
     public static class ContractTests
     {
@@ -97,7 +97,7 @@ namespace Kvartal.School.Fracture.Tests
         {
             var prov = new DataFractureProvider(c, DataFractureProvider.ParityProfile);
 
-            // 1. BulletHitInfo -> FractureRequest (перегородка: урон по таблице rifle = 0.12 × 2 = 0.24)
+            // 1. BulletHitInfo → FractureRequest (partition damage from rifle table = 0.12 × 2 = 0.24).
             var wallHit = new BulletHitInfo
             {
                 Position = new Vec3(2f, 1.5f, 3.1f),
@@ -118,7 +118,7 @@ namespace Kvartal.School.Fracture.Tests
             t.Check(cell.CenterContract.Equals(new Vec3(2f, 1.5f, 3f)), "factory: cell debris CenterContract matches");
             t.Check(cell.VelocityContract.Z < 0f, "factory: cell debris flies along bullet velocity");
 
-            // 2. BulletHitInfo -> FractureRequest (баррикада: явный урон из info.Damage)
+            // 2. BulletHitInfo → FractureRequest (explicit barricade damage from info.Damage).
             var deskHit = new BulletHitInfo
             {
                 Position = new Vec3(5f, 0.8f, 5f),

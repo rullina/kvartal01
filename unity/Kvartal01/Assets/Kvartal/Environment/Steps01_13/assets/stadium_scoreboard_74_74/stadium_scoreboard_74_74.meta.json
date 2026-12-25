@@ -2,7 +2,7 @@
   "asset_id": "stadium_scoreboard_74_74",
   "zone": "stadium",
   "role": "story_finale_scoreboard_landmark",
-  "scenario_ref": "SCENARIO.md (На табло вместо счёта горит «74 / 74»)",
+  "scenario_ref": "SCENARIO.md (The scoreboard reads “74 / 74” instead of a score.)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "screen_height_range_m": [

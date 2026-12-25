@@ -1,5 +1,5 @@
-// Минимальные заглушки ровно тех членов UnityEngine, которые использует адаптер U-82 (действия и ведущий Ярика).
-// Это НЕ настоящий UnityEngine / PhysX: сигнатуры набраны по документации Unity 6 и в редакторе не сверялись.
+// Stub only UnityEngine members used by the U-82 adapter (Yarik's actions and leadership).
+// These are NOT real UnityEngine / PhysX types. Signatures from Unity 6 docs remain unverified in the editor.
 using System;
 using System.Collections.Generic;
 

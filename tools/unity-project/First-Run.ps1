@@ -47,7 +47,7 @@ $RayFireDirectory = Join-Path $Project 'Assets\RayFire'
 $localRayFire = ($RayFirePackage -or (Test-Path -LiteralPath $RayFireDirectory) -or
     (Test-Path -LiteralPath ($RayFireDirectory + '.meta')))
 if ($Publish -and -not $CheckOnly -and $localRayFire) {
-    throw 'Для -Publish используйте отдельную рабочую копию Unity без локального RayFire.'
+    throw 'Use a separate Unity working copy without local RayFire for -Publish.'
 }
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $Out = Join-Path $Project ("Reports\first-run-" + $Stamp)
@@ -84,7 +84,7 @@ function Invoke-Unity([string]$UnityExe, [string]$Arguments, [string]$Log, [int]
 
 # Unity log lines that identify the cause of failure.
 function Get-UnityProblems([string]$Log, [int]$Max = 40) {
-    if (-not (Test-Path -LiteralPath $Log)) { return @('лог не создан: ' + $Log) }
+    if (-not (Test-Path -LiteralPath $Log)) { return @('log not created: ' + $Log) }
     $pat = 'error CS\d+|Aborting batchmode|Scripts have compiler errors|resolving packages|No valid Unity Editor license|license is invalid|KVARTAL-[A-Z]+: (сбой|нет|не |пакет)|Exception:|Cannot resolve|Unable to resolve'
     $lines = Select-String -LiteralPath $Log -Pattern $pat -Encoding UTF8 | ForEach-Object { $_.Line.Trim() } | Select-Object -Unique
     return @($lines | Select-Object -First $Max)
@@ -117,23 +117,23 @@ function Find-Editor([string]$Version) {
 }
 
 # ---------------------------------------------------------------- 1. System details
-Say "== Квартал 01: первый запуск Unity-проекта ==" 'Cyan'
-Say ("Репозиторий: " + $RepoRoot)
-if (-not $CheckOnly) { Say ("Отчёт:       " + $Out) }
+Say "== Kvartal 01 first Unity launch ==" 'Cyan'
+Say ("Repository: " + $RepoRoot)
+if (-not $CheckOnly) { Say ("Report:       " + $Out) }
 
 $sys = New-Object System.Text.StringBuilder
 try {
     $os = Get-CimInstance Win32_OperatingSystem
     $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-    $gpus = Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name + ' (драйвер ' + $_.DriverVersion + ')' }
+    $gpus = Get-CimInstance Win32_VideoController | ForEach-Object { $_.Name + ' (driver ' + $_.DriverVersion + ')' }
     [void]$sys.AppendLine('- Windows: ' + $os.Caption + ' ' + $os.Version)
-    [void]$sys.AppendLine('- Процессор: ' + $cpu.Name)
-    [void]$sys.AppendLine('- ОЗУ: ' + [math]::Round($os.TotalVisibleMemorySize / 1MB, 1) + ' ГБ')
-    [void]$sys.AppendLine('- Видеокарты: ' + ($gpus -join '; '))
-} catch { [void]$sys.AppendLine('- не удалось прочитать сведения о ПК: ' + $_.Exception.Message) }
+    [void]$sys.AppendLine('- CPU: ' + $cpu.Name)
+    [void]$sys.AppendLine('- RAM: ' + [math]::Round($os.TotalVisibleMemorySize / 1MB, 1) + ' GB')
+    [void]$sys.AppendLine('- GPUs: ' + ($gpus -join '; '))
+} catch { [void]$sys.AppendLine('- Could not read PC details: ' + $_.Exception.Message) }
 
 $git = Get-Command git -ErrorAction SilentlyContinue
-$gitInfo = 'git не найден'
+$gitInfo = 'git not found'
 if ($git) {
     $sha = (& git -C $RepoRoot rev-parse --short HEAD 2>$null)
     $br = (& git -C $RepoRoot rev-parse --abbrev-ref HEAD 2>$null)
@@ -142,22 +142,22 @@ if ($git) {
 [void]$sys.AppendLine('- Git: ' + $gitInfo)
 
 $version = Get-EditorVersion
-[void]$sys.AppendLine('- Версия Unity по проекту: ' + $version)
+[void]$sys.AppendLine('- Project Unity version: ' + $version)
 if (-not $Editor) { $Editor = Find-Editor $version }
 if (-not $Editor -or -not (Test-Path -LiteralPath $Editor -PathType Leaf)) {
-    Add-Step 'Редактор Unity' 'FAIL' ("не найден Unity $version. Установите через Unity Hub (Installs > Install Editor > Archive: $version, модуль Windows Build Support (Mono)) или передайте -Editor 'путь\Unity.exe'.")
+    Add-Step 'Unity Editor' 'FAIL' ("Unity $version not found. Use Unity Hub (Installs > Install Editor > Archive, $version, Windows Build Support (Mono)) or pass -Editor 'path\Unity.exe'.")
     $Editor = ''
 } else {
-    Add-Step 'Редактор Unity' 'OK' $Editor
+    Add-Step 'Unity Editor' 'OK' $Editor
 }
 
 if ($CheckOnly) {
     Say ''
-    Say 'Режим -CheckOnly: план шагов' 'Cyan'
-    Say '  1) dotnet-тесты  2) импорт + настройка  3) EditMode-тесты  4) сборка Win64  5) (-Bench) замер URP/HDRP  6) отчёт'
-    Say ("Проект:  " + $Project)
-    Say ("Редактор: " + $(if ($Editor) { $Editor } else { 'НЕ НАЙДЕН' }))
-    if ($RayFirePackage) { Say 'Перед настройкой проекта будет импортирован RayFire 2.' }
+    Say '-CheckOnly plan' 'Cyan'
+    Say '  1) dotnet tests  2) import and setup  3) EditMode tests  4) Win64 build  5) URP/HDRP benchmark (-Bench)  6) report'
+    Say ("Project:  " + $Project)
+    Say ("Editor: " + $(if ($Editor) { $Editor } else { 'NOT FOUND' }))
+    if ($RayFirePackage) { Say 'RayFire 2 will be imported before project setup.' }
     return
 }
 
@@ -168,18 +168,18 @@ if ($git -and $Editor) {
         & git -C $RepoRoot config merge.unityyamlmerge.name 'Unity SmartMerge (UnityYAMLMerge)' | Out-Null
         $driver = '"' + ($merge -replace '\\', '/') + '" merge -p %O %B %A %P'
         & git -C $RepoRoot config merge.unityyamlmerge.driver $driver | Out-Null
-        Add-Step 'Драйвер слияния Git' 'OK' 'UnityYAMLMerge подключён (.unity, .prefab, .asset, .mat)'
+        Add-Step 'Git merge driver' 'OK' 'UnityYAMLMerge enabled (.unity, .prefab, .asset, .mat)'
     } else {
-        Add-Step 'Драйвер слияния Git' 'WARN' 'UnityYAMLMerge.exe не найден рядом с редактором'
+        Add-Step 'Git merge driver' 'WARN' 'UnityYAMLMerge.exe missing beside the editor'
     }
 }
 
 # ---------------------------------------------------------------- 3. dotnet
 $dotnetLog = New-Object System.Text.StringBuilder
 if ($SkipDotnet) {
-    Add-Step 'dotnet-тесты логики' 'SKIP' 'ключ -SkipDotnet'
+    Add-Step 'dotnet logic tests' 'SKIP' '-SkipDotnet flag'
 } elseif (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
-    Add-Step 'dotnet-тесты логики' 'SKIP' 'dotnet не установлен (нужен .NET SDK 8, https://dotnet.microsoft.com/download)'
+    Add-Step 'dotnet logic tests' 'SKIP' 'dotnet missing (requires .NET SDK 8, https://dotnet.microsoft.com/download)'
 } else {
     $projs = Get-ChildItem -Path (Join-Path $RepoRoot 'unity') -Recurse -Filter *.csproj -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -notmatch '\\\.dotnet-obj\\' -and $_.FullName -notmatch '\\Library\\' }
@@ -199,9 +199,9 @@ if ($SkipDotnet) {
         [void]$dotnetLog.AppendLine('| ' + $pr.BaseName + ' | ' + $mode + ' | ' + $(if ($code -eq 0) { 'OK' } else { 'FAIL (' + $code + ')' }) + ' | ' + ($tail -replace '\|', '/') + ' |')
         if ($code -ne 0) { [void]$bad.Add($pr.BaseName) }
     }
-    if ($ran -eq 0) { Add-Step 'dotnet-тесты логики' 'WARN' 'тестовые проекты не найдены' }
-    elseif ($bad.Count -eq 0) { Add-Step 'dotnet-тесты логики' 'OK' ("проектов: $ran, все зелёные") }
-    else { Add-Step 'dotnet-тесты логики' 'FAIL' ('упали: ' + ($bad -join ', ')) }
+    if ($ran -eq 0) { Add-Step 'dotnet logic tests' 'WARN' 'no test projects found' }
+    elseif ($bad.Count -eq 0) { Add-Step 'dotnet logic tests' 'OK' ("$ran projects, all passed") }
+    else { Add-Step 'dotnet logic tests' 'FAIL' ('failed: ' + ($bad -join ', ')) }
 }
 
 # ---------------------------------------------------------------- 4. Import and setup
@@ -210,9 +210,9 @@ if ($RayFirePackage) {
     $packageFile = Get-Item -LiteralPath $RayFirePackage -ErrorAction SilentlyContinue
     $rayFireReady = $false
     if (-not $packageFile -or $packageFile.PSIsContainer -or $packageFile.Extension -ne '.unitypackage') {
-        Add-Step 'Импорт RayFire 2' 'FAIL' 'Укажите существующий файл .unitypackage.'
+        Add-Step 'RayFire 2 import' 'FAIL' 'Specify an existing .unitypackage file.'
     } elseif (-not $Editor) {
-        Add-Step 'Импорт RayFire 2' 'FAIL' 'Редактор Unity не найден.'
+        Add-Step 'RayFire 2 import' 'FAIL' 'Unity Editor not found.'
     } else {
         $rayFireLog = Join-Path $Out 'unity-rayfire.log'
         $packageArgs = '-batchmode -nographics -quit -projectPath "' + $Project + '" -importPackage "' + $packageFile.FullName + '"'
@@ -220,9 +220,9 @@ if ($RayFirePackage) {
         $assembly = Join-Path $RayFireDirectory 'Scripts\RayFireAssembly.asmdef'
         $rayFireReady = $packageCode -eq 0 -and (Test-Path -LiteralPath $assembly -PathType Leaf)
         if ($rayFireReady) {
-            Add-Step 'Импорт RayFire 2' 'OK' 'Файлы плагина в Assets/RayFire. Компиляция проверяется следующим шагом.'
+            Add-Step 'RayFire 2 import' 'OK' 'Plugin files in Assets/RayFire. The next step checks compilation.'
         } else {
-            Add-Step 'Импорт RayFire 2' 'FAIL' "Пакет не импортирован. Код Unity $packageCode, подробности в unity-rayfire.log."
+            Add-Step 'RayFire 2 import' 'FAIL' "Package import failed. Unity exit code $packageCode. See unity-rayfire.log."
         }
     }
 }
@@ -230,11 +230,11 @@ if ($RayFirePackage) {
 $unityOk = $false
 $importLog = Join-Path $Out 'unity-import.log'
 if (-not $Editor) {
-    Add-Step 'Импорт и настройка Unity' 'SKIP' 'нет редактора'
+    Add-Step 'Unity import and setup' 'SKIP' 'no editor'
 } elseif (-not $rayFireReady) {
-    Add-Step 'Импорт и настройка Unity' 'SKIP' 'импорт RayFire завершился ошибкой'
+    Add-Step 'Unity import and setup' 'SKIP' 'RayFire import failed'
 } else {
-    Say 'Импорт проекта: первый раз долго (пакеты, шейдеры), 10-40 минут. Окно Unity не показывается.' 'Yellow'
+    Say 'Initial project import takes 10-40 minutes for packages and shaders. Unity runs in the background.' 'Yellow'
     $args1 = '-batchmode -nographics -quit -projectPath "' + $Project + '" -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run -kvPipeline urp'
     $code = Invoke-Unity $Editor $args1 $importLog 120
     $problems = Get-UnityProblems $importLog
@@ -242,21 +242,21 @@ if (-not $Editor) {
     $compileErrors = @($problems | Where-Object { $_ -match 'error CS\d+' })
     if ($code -eq 0 -and $boot.Count -gt 0) {
         $unityOk = $true
-        if ($compileErrors.Count -gt 0) { Add-Step 'Импорт и настройка Unity' 'WARN' ('метод выполнился, но в логе есть error CS: ' + $compileErrors.Count) }
-        else { Add-Step 'Импорт и настройка Unity' 'OK' 'компиляция без ошибок, URP назначен, настройки игрока применены' }
+        if ($compileErrors.Count -gt 0) { Add-Step 'Unity import and setup' 'WARN' ('method completed but the log contains error CS entries: ' + $compileErrors.Count) }
+        else { Add-Step 'Unity import and setup' 'OK' 'compiled without errors, URP assigned, player settings applied' }
     } elseif ($compileErrors.Count -gt 0) {
-        Add-Step 'Импорт и настройка Unity' 'FAIL' ("ошибок компиляции: " + $compileErrors.Count + " (первые в отчёте)")
+        Add-Step 'Unity import and setup' 'FAIL' ("compile errors: " + $compileErrors.Count + " (first entries in report)")
     } else {
-        Add-Step 'Импорт и настройка Unity' 'FAIL' ("код выхода $code; см. unity-import.log (лицензия, пакеты, версия редактора)")
+        Add-Step 'Unity import and setup' 'FAIL' ("exit code $code. Check unity-import.log for license, package or editor version issues.")
     }
 }
 
 # ---------------------------------------------------------------- 5. EditMode tests
 $testSummary = ''
 if ($SkipUnityTests) {
-    Add-Step 'EditMode-тесты Unity' 'SKIP' 'ключ -SkipUnityTests'
+    Add-Step 'Unity EditMode tests' 'SKIP' '-SkipUnityTests flag'
 } elseif (-not $unityOk) {
-    Add-Step 'EditMode-тесты Unity' 'SKIP' 'импорт не прошёл'
+    Add-Step 'Unity EditMode tests' 'SKIP' 'import failed'
 } else {
     $xml = Join-Path $Out 'editmode-results.xml'
     $tlog = Join-Path $Out 'unity-tests.log'
@@ -266,22 +266,22 @@ if ($SkipUnityTests) {
         try {
             [xml]$doc = Get-Content -Raw -LiteralPath $xml -Encoding UTF8
             $run = $doc.'test-run'
-            $testSummary = "код Unity $code, всего $($run.total), прошло $($run.passed), упало $($run.failed), пропущено $($run.skipped)"
+            $testSummary = "Unity exit code $code, total $($run.total), passed $($run.passed), failed $($run.failed), skipped $($run.skipped)"
             $fails = @($doc.SelectNodes('//test-case[@result="Failed"]') | ForEach-Object { $_.fullname })
-            if ($code -eq 0 -and [int]$run.failed -eq 0 -and [int]$run.passed -gt 0) { Add-Step 'EditMode-тесты Unity' 'OK' $testSummary }
-            else { Add-Step 'EditMode-тесты Unity' 'FAIL' ($testSummary + '; ' + (($fails | Select-Object -First 10) -join '; ')) }
-        } catch { Add-Step 'EditMode-тесты Unity' 'FAIL' ('не разобрать XML: ' + $_.Exception.Message) }
+            if ($code -eq 0 -and [int]$run.failed -eq 0 -and [int]$run.passed -gt 0) { Add-Step 'Unity EditMode tests' 'OK' $testSummary }
+            else { Add-Step 'Unity EditMode tests' 'FAIL' ($testSummary + '; ' + (($fails | Select-Object -First 10) -join '; ')) }
+        } catch { Add-Step 'Unity EditMode tests' 'FAIL' ('XML parse failed: ' + $_.Exception.Message) }
     } else {
-        Add-Step 'EditMode-тесты Unity' 'FAIL' ("нет файла результатов, код $code; см. unity-tests.log")
+        Add-Step 'Unity EditMode tests' 'FAIL' ("missing results file, exit code $code. See unity-tests.log")
     }
 }
 
 # ---------------------------------------------------------------- 6. Win64 build
 $buildDir = Join-Path $Project 'Build\Win64'
 if ($SkipBuild) {
-    Add-Step 'Сборка Windows 64' 'SKIP' 'ключ -SkipBuild'
+    Add-Step 'Windows 64 build' 'SKIP' '-SkipBuild flag'
 } elseif (-not $unityOk) {
-    Add-Step 'Сборка Windows 64' 'SKIP' 'импорт не прошёл'
+    Add-Step 'Windows 64 build' 'SKIP' 'import failed'
 } else {
     $blog = Join-Path $Out 'unity-build.log'
     $a = '-batchmode -nographics -quit -projectPath "' + $Project + '" -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut "' + $buildDir + '" -kvName Kvartal01'
@@ -291,9 +291,9 @@ if ($SkipBuild) {
         $txt = ''
         $bt = Join-Path $buildDir 'build.txt'
         if (Test-Path -LiteralPath $bt) { $txt = (Get-Content -LiteralPath $bt -Encoding UTF8 | Select-Object -First 1) }
-        Add-Step 'Сборка Windows 64' 'OK' ($exe + '  ' + $txt)
+        Add-Step 'Windows 64 build' 'OK' ($exe + '  ' + $txt)
     } else {
-        Add-Step 'Сборка Windows 64' 'FAIL' ("код $code; см. unity-build.log")
+        Add-Step 'Windows 64 build' 'FAIL' ("exit code $code. See unity-build.log")
     }
 }
 
@@ -307,13 +307,13 @@ if ($Bench) {
     [void]$variants.Add(@{ Name = 'hdrp63'; Pipe = 'hdrp'; Manifest = (Join-Path $RepoRoot 'tools\unity-project\manifests\manifest.hdrp.json'); Exe = $Editor })
     if ($Editor67) {
         if (Test-Path -LiteralPath $Editor67) { [void]$variants.Add(@{ Name = 'urp67'; Pipe = 'urp'; Manifest = (Join-Path $RepoRoot 'tools\unity-project\manifests\manifest.urp67.json'); Exe = $Editor67; Version = '6.7' }) }
-        else { Add-Step 'Замер: вариант urp67' 'SKIP' "нет файла $Editor67" }
+        else { Add-Step 'Benchmark urp67' 'SKIP' "missing file $Editor67" }
     }
     $sceneList = 'Bench_A_Room,Bench_B_Night,Bench_C_Load'
     foreach ($v in $variants) {
         $name = $v.Name
-        if (-not $v.Exe -or -not (Test-Path -LiteralPath $v.Exe)) { Add-Step ("Замер $name") 'SKIP' 'нет редактора'; continue }
-        if (-not (Test-Path -LiteralPath $v.Manifest)) { Add-Step ("Замер $name") 'SKIP' ('нет файла ' + $v.Manifest); continue }
+        if (-not $v.Exe -or -not (Test-Path -LiteralPath $v.Exe)) { Add-Step ("Benchmark $name") 'SKIP' 'no editor'; continue }
+        if (-not (Test-Path -LiteralPath $v.Manifest)) { Add-Step ("Benchmark $name") 'SKIP' ('missing file ' + $v.Manifest); continue }
         $vdir = Join-Path $benchRoot $name
         $proj = Join-Path $vdir 'proj'
         New-Item -ItemType Directory -Force -Path (Join-Path $proj 'Packages') | Out-Null
@@ -330,20 +330,20 @@ if ($Bench) {
         $json = (@{ dependencies = $deps } | ConvertTo-Json -Depth 5)
         [System.IO.File]::WriteAllText((Join-Path $proj 'Packages\manifest.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
 
-        Say ("Замер $name : импорт и сцены замера...") 'Yellow'
+        Say ("Benchmark $name - importing and setting up scenes...") 'Yellow'
         $l1 = Join-Path $vdir 'import.log'
         $c1 = Invoke-Unity $v.Exe ('-batchmode -nographics -quit -projectPath "' + $proj + '" -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run -kvPipeline ' + $v.Pipe + ' -kvBenchScenes') $l1 120
         $ok1 = [bool](Select-String -LiteralPath $l1 -Pattern 'KVARTAL-BOOT: OK' -Encoding UTF8 -ErrorAction SilentlyContinue)
         if ($c1 -ne 0 -or -not $ok1) {
             $pp = (Get-UnityProblems $l1 3) -join ' | '
-            Add-Step ("Замер $name : подготовка") 'FAIL' ('код ' + $c1 + '; ' + $pp)
+            Add-Step ("Benchmark $name - setup") 'FAIL' ('exit code ' + $c1 + '; ' + $pp)
             continue
         }
         $l2 = Join-Path $vdir 'build.log'
         $player = Join-Path $vdir 'player'
         $c2 = Invoke-Unity $v.Exe ('-batchmode -nographics -quit -projectPath "' + $proj + '" -buildTarget Win64 -executeMethod Kvartal.BenchTools.KvartalBuild.BuildWin64 -kvOut "' + $player + '" -kvName bench') $l2 90
         $exe = Join-Path $player 'bench.exe'
-        if ($c2 -ne 0 -or -not (Test-Path -LiteralPath $exe)) { Add-Step ("Замер $name : сборка") 'FAIL' ('код ' + $c2 + '; см. ' + $l2); continue }
+        if ($c2 -ne 0 -or -not (Test-Path -LiteralPath $exe)) { Add-Step ("Benchmark $name - build") 'FAIL' ('exit code ' + $c2 + '. See ' + $l2); continue }
         $nRuns = 0
         foreach ($api in $BenchApis) {
             foreach ($res in $BenchRes) {
@@ -353,12 +353,12 @@ if ($Bench) {
                 New-Item -ItemType Directory -Force -Path $resultDir | Out-Null
                 $pa = '-screen-width ' + $wh[0] + ' -screen-height ' + $wh[1] + ' -screen-fullscreen 0 -force-' + $api +
                       ' -kvBench -kvVariant ' + $tag + ' -kvScenes ' + $sceneList + ' -kvOut "' + $resultDir + '" -kvSeconds ' + $BenchSeconds + ' -kvWarmup 5 -logFile "' + (Join-Path $resultDir 'player.log') + '"'
-                Say ("  прогон $tag (" + ($BenchSeconds + 5) + ' с на сцену, 3 сцены)') 'Gray'
+                Say ("  run $tag (" + ($BenchSeconds + 5) + ' s per scene, 3 scenes)') 'Gray'
                 $c3 = Invoke-Proc $exe $pa '' '' (3 * ($BenchSeconds + 40) / 60 + 5)
-                if ($c3 -eq 0) { $nRuns++ } else { Say ("  прогон $tag завершился с кодом $c3") 'Yellow' }
+                if ($c3 -eq 0) { $nRuns++ } else { Say ("  run $tag exited with code $c3") 'Yellow' }
             }
         }
-        if ($nRuns -gt 0) { Add-Step ("Замер $name") 'OK' ("прогонов: $nRuns") } else { Add-Step ("Замер $name") 'FAIL' 'ни один прогон не завершился' }
+        if ($nRuns -gt 0) { Add-Step ("Benchmark $name") 'OK' ("runs: $nRuns") } else { Add-Step ("Benchmark $name") 'FAIL' 'no runs completed' }
     }
 
     # ---- Summary table
@@ -371,20 +371,20 @@ if ($Bench) {
     }
     if ($rows.Count -gt 0) {
         $sb = New-Object System.Text.StringBuilder
-        [void]$sb.AppendLine('| Вариант | Сцена | Экран | Кадр, мс: медиана / p95 / p99 / макс | GPU, мс (медиана) | CPU поток, мс (медиана) | Draw calls | Треугольники |')
+        [void]$sb.AppendLine('| Variant | Scene | Screen | Frame ms (median / p95 / p99 / max) | GPU ms (median) | CPU thread ms (median) | Draw calls | Triangles |')
         [void]$sb.AppendLine('|---|---|---|---|---|---|---|---|')
         foreach ($r in ($rows | Sort-Object variant, scene)) {
             $w = $r.wallMs
             $g = '-'; if ($r.gpuMs) { $g = $r.gpuMs.p50 }
             $c = '-'; if ($r.cpuMainMs) { $c = $r.cpuMainMs.p50 }
-            $d = 'нет'; if ($r.countersAvailable -eq 1) { $d = [math]::Round($r.drawCallsAvg) }
-            $t = 'нет'; if ($r.countersAvailable -eq 1) { $t = [math]::Round($r.trianglesAvg) }
+            $d = 'n/a'; if ($r.countersAvailable -eq 1) { $d = [math]::Round($r.drawCallsAvg) }
+            $t = 'n/a'; if ($r.countersAvailable -eq 1) { $t = [math]::Round($r.trianglesAvg) }
             [void]$sb.AppendLine(('| {0} | {1} | {2}x{3} | {4} / {5} / {6} / {7} | {8} | {9} | {10} | {11} |' -f $r.variant, $r.scene, $r.width, $r.height, $w.p50, $w.p95, $w.p99, $w.max, $g, $c, $d, $t))
         }
         $benchMd = $sb.ToString()
         Set-Content -LiteralPath (Join-Path $Out 'BENCH.md') -Value $benchMd -Encoding UTF8
     } else {
-        $benchMd = '(результатов замера нет: ни один JSON не создан)'
+        $benchMd = '(no benchmark results because no JSON was generated)'
     }
 }
 
@@ -393,30 +393,30 @@ $gitStatus = ''
 if ($git) { $gitStatus = (& git -C $RepoRoot status --short -- unity 2>$null | Select-Object -First 60) -join "`n" }
 
 $rep = New-Object System.Text.StringBuilder
-[void]$rep.AppendLine('# Отчёт первого запуска Unity-проекта Kvartal01')
+[void]$rep.AppendLine('# Kvartal01 first Unity launch report')
 [void]$rep.AppendLine('')
-[void]$rep.AppendLine('Репозиторий: rullina/kvartal01. Задача U-00c. Дата: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + ', заняло ' + [math]::Round(((Get-Date) - $started).TotalMinutes, 1) + ' мин.')
+[void]$rep.AppendLine('rullina/kvartal01, task U-00c. Date: ' + (Get-Date -Format 'yyyy-MM-dd HH:mm') + ', duration ' + [math]::Round(((Get-Date) - $started).TotalMinutes, 1) + ' min.')
 [void]$rep.AppendLine('')
-[void]$rep.AppendLine('## Итог по шагам')
+[void]$rep.AppendLine('## Step results')
 [void]$rep.AppendLine('')
-[void]$rep.AppendLine('| Шаг | Статус | Подробности |')
+[void]$rep.AppendLine('| Step | Status | Details |')
 [void]$rep.AppendLine('|---|---|---|')
 foreach ($s in $script:Steps) { [void]$rep.AppendLine('| ' + $s.Step + ' | ' + $s.Status + ' | ' + ($s.Detail -replace '\|', '/') + ' |') }
 [void]$rep.AppendLine('')
-[void]$rep.AppendLine('## ПК')
+[void]$rep.AppendLine('## PC')
 [void]$rep.AppendLine('')
 [void]$rep.AppendLine($sys.ToString())
 if ($dotnetLog.Length -gt 0) {
-    [void]$rep.AppendLine('## dotnet-проекты')
+    [void]$rep.AppendLine('## dotnet projects')
     [void]$rep.AppendLine('')
-    [void]$rep.AppendLine('| Проект | Режим | Итог | Последняя строка |')
+    [void]$rep.AppendLine('| Project | Mode | Result | Last line |')
     [void]$rep.AppendLine('|---|---|---|---|')
     [void]$rep.AppendLine($dotnetLog.ToString())
 }
 if ($Editor -and (Test-Path -LiteralPath $importLog)) {
     $pr = Get-UnityProblems $importLog 40
     if ($pr.Count -gt 0) {
-        [void]$rep.AppendLine('## Что нашлось в логе импорта (первые строки)')
+        [void]$rep.AppendLine('## Import log findings (first lines)')
         [void]$rep.AppendLine('')
         [void]$rep.AppendLine('```')
         foreach ($l in $pr) { [void]$rep.AppendLine($l) }
@@ -424,37 +424,37 @@ if ($Editor -and (Test-Path -LiteralPath $importLog)) {
         [void]$rep.AppendLine('')
     }
 }
-if ($testSummary) { [void]$rep.AppendLine('## EditMode-тесты Unity'); [void]$rep.AppendLine(''); [void]$rep.AppendLine($testSummary); [void]$rep.AppendLine('') }
+if ($testSummary) { [void]$rep.AppendLine('## Unity EditMode tests'); [void]$rep.AppendLine(''); [void]$rep.AppendLine($testSummary); [void]$rep.AppendLine('') }
 if ($benchMd) {
-    [void]$rep.AppendLine('## Замер URP против HDRP')
+    [void]$rep.AppendLine('## URP vs HDRP benchmark')
     [void]$rep.AppendLine('')
-    [void]$rep.AppendLine('Правило решения из docs/unity/render-pipeline.md: бюджет — p99 не больше 16,6 мс в сцене C на 2560x1440 и медиана не выше 10 мс в сцене A на 1920x1080. Картинку сравнивает владелец вживую: сцены замера упрощённые, свет в HDRP не подгонялся.')
+    [void]$rep.AppendLine('Per docs/unity/render-pipeline.md, p99 must be at most 16.6 ms in scene C at 2560x1440 and the median at most 10 ms in scene A at 1920x1080. The owner compares visuals in person. Benchmark scenes are simplified and HDRP lighting is untuned.')
     [void]$rep.AppendLine('')
     [void]$rep.AppendLine($benchMd)
 }
-[void]$rep.AppendLine('## Изменения в unity/ после запуска (git status)')
+[void]$rep.AppendLine('## Changes under unity/ after launch (git status)')
 [void]$rep.AppendLine('')
-[void]$rep.AppendLine('Unity создаёт и нормализует файлы (.meta, packages-lock.json, ассеты URP в Assets/Kvartal/Rendering, ProjectSettings). Их стоит закоммитить: ключ -Publish сделает это в отдельную ветку.')
+[void]$rep.AppendLine('Unity creates and normalizes .meta files, packages-lock.json, URP assets in Assets/Kvartal/Rendering and ProjectSettings. Commit them with -Publish on a separate branch.')
 [void]$rep.AppendLine('')
 [void]$rep.AppendLine('```')
 [void]$rep.AppendLine($gitStatus)
 [void]$rep.AppendLine('```')
 [void]$rep.AppendLine('')
-[void]$rep.AppendLine('## Честно о проверке')
+[void]$rep.AppendLine('## Verification limits')
 [void]$rep.AppendLine('')
-[void]$rep.AppendLine('Проверено этим запуском только то, что в таблице выше со статусом OK. Скорость кадров и картинка на реальной видеокарте, звук в наушниках и поведение игры вручную не проверялись.')
+[void]$rep.AppendLine('This run verified only steps marked OK above. Manual checks did not cover FPS and visuals on a real GPU, headphone audio or gameplay.')
 Set-Content -LiteralPath (Join-Path $Out 'REPORT.md') -Value $rep.ToString() -Encoding UTF8
 
 $zip = $Out + '.zip'
 try {
     Compress-Archive -Path (Join-Path $Out '*') -DestinationPath $zip -Force
-    Say ("Архив для передачи: " + $zip) 'Cyan'
-} catch { Say ('Архив не создан: ' + $_.Exception.Message) 'Yellow' }
+    Say ("Archive for transfer: " + $zip) 'Cyan'
+} catch { Say ('Could not create archive: ' + $_.Exception.Message) 'Yellow' }
 
 # ---------------------------------------------------------------- 9. Publish
 if ($Publish) {
     if (-not $git) {
-        Say 'Публикация невозможна: git не найден.' 'Red'
+        Say 'Cannot publish. Git not found.' 'Red'
     } else {
         $branch = 'unity/first-run-' + $Stamp
         $dest = Join-Path $RepoRoot ('docs\unity\reports\first-run-' + $Stamp)
@@ -468,17 +468,17 @@ if ($Publish) {
         }
         & git -C $RepoRoot checkout -b $branch 2>&1 | Out-Null
         & git -C $RepoRoot add -- 'docs/unity/reports' 'unity/Kvartal01/Assets' 'unity/Kvartal01/ProjectSettings' 'unity/Kvartal01/Packages' 'unity/Kvartal.Story' 'unity/Kvartal.Doors' 'unity/Kvartal.SoundDsp' 2>&1 | Out-Null
-        & git -C $RepoRoot commit -m "unity: отчёт первого запуска на ПК и файлы, созданные Unity ($Stamp)" 2>&1 | Out-Null
+        & git -C $RepoRoot commit -m "unity: add first PC launch report and Unity-generated files ($Stamp)" 2>&1 | Out-Null
         & git -C $RepoRoot push -u origin $branch 2>&1 | ForEach-Object { Say $_ 'Gray' }
-        Say ("Ветка отправлена: $branch. Откройте PR: https://github.com/rullina/kvartal01/pull/new/$branch") 'Cyan'
+        Say ("Pushed branch $branch. Open a PR at https://github.com/rullina/kvartal01/pull/new/$branch") 'Cyan'
     }
 }
 
 Say ''
-Say '== Итог ==' 'Cyan'
+Say '== Summary ==' 'Cyan'
 foreach ($s in $script:Steps) { Say ("[{0}] {1}" -f $s.Status, $s.Step) }
-Say ("Отчёт: " + (Join-Path $Out 'REPORT.md')) 'Cyan'
+Say ("Report: " + (Join-Path $Out 'REPORT.md')) 'Cyan'
 if (-not $Publish -and -not $localRayFire) {
-    Say 'Чтобы отправить отчёт и файлы Unity в GitHub, запустите ещё раз с ключом -Publish (импорт пройдёт быстро).' 'Gray'
+    Say 'Rerun with -Publish to push the report and Unity files to GitHub. Import should be quick.' 'Gray'
 }
 if ($script:Steps.Status -contains 'FAIL') { exit 1 }

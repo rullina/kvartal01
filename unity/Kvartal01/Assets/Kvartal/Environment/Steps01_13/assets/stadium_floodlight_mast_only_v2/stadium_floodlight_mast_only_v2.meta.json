@@ -36,7 +36,7 @@
   },
   "zone": "stadium",
   "role": "story_finale_podium_and_floodlight",
-  "scenario_ref": "SCENARIO.md («Раз, два…» — Весь стадион отвечает «ТРИ!»; красная лампочка)",
+  "scenario_ref": "SCENARIO.md (“One, two…” The whole stadium answers “THREE!” Red light.)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "platform_height_m": 0.24,

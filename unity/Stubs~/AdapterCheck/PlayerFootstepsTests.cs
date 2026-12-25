@@ -88,23 +88,23 @@ namespace Kvartal.AdapterCheck
         [Test]
         public void GroundKindFollowsSurfaceTagAndNames()
         {
-            Assert.AreEqual("tile", steps.GroundKind(), "луча нет — плитка");
+            Assert.AreEqual("tile", steps.GroundKind(), "no ray defaults to tile");
             Floor("pavement");
             Assert.AreEqual("tile", steps.GroundKind());
             Floor("lawn", surface: "grass");
             Assert.AreEqual("grass", steps.GroundKind());
             Floor("RoofSlab");
-            Assert.AreEqual("metal", steps.GroundKind(), "по имени: крыша — металл");
+            Assert.AreEqual("metal", steps.GroundKind(), "roof name maps to metal");
             Floor("floor", surface: "water", parentName: "puddle_area");
-            Assert.AreEqual("water", steps.GroundKind(), "метка берётся у родителя");
+            Assert.AreEqual("water", steps.GroundKind(), "use parent tag");
             Floor("x", surface: "leaves");
-            Assert.AreEqual("grass", steps.GroundKind(), "листва озвучена как трава");
+            Assert.AreEqual("grass", steps.GroundKind(), "foliage sounds like grass");
             Floor("floor", surface: "parquet");
-            Assert.AreEqual("wood", steps.GroundKind(), "паркет озвучен как дерево");
+            Assert.AreEqual("wood", steps.GroundKind(), "parquet sounds like wood");
             Floor("broken_glass");
-            Assert.AreEqual("glass", steps.GroundKind(), "по имени: стекло — glass");
+            Assert.AreEqual("glass", steps.GroundKind(), "glass name maps to glass");
             Floor("floor", surface: "dirt", parentName: "yard");
-            Assert.AreEqual("gravel", steps.GroundKind(), "земля у родителя — гравий");
+            Assert.AreEqual("gravel", steps.GroundKind(), "ground on parent maps to gravel");
         }
 
         [Test]
@@ -120,7 +120,7 @@ namespace Kvartal.AdapterCheck
                 Assert.AreEqual(2, sfx.Played.Count);
                 StringAssert.StartsWith(pair.Item3, sfx.Played[0].clip);
                 StringAssert.StartsWith(pair.Item3, sfx.Played[1].clip);
-                Assert.AreNotEqual(sfx.Played[0].clip, sfx.Played[1].clip, pair.Item2 + ": два одинаковых подряд не выдаём");
+                Assert.AreNotEqual(sfx.Played[0].clip, sfx.Played[1].clip, pair.Item2 + ": no consecutive repeats");
             }
         }
 
@@ -134,8 +134,8 @@ namespace Kvartal.AdapterCheck
             Assert.AreEqual(2, sfx.Played.Count);
             StringAssert.StartsWith("step_grass", sfx.Played[0].clip);
             StringAssert.StartsWith("step_grass", sfx.Played[1].clip);
-            Assert.AreNotEqual(sfx.Played[0].clip, sfx.Played[1].clip, "два одинаковых подряд не выдаём");
-            Assert.AreEqual(-7f, sfx.Played[0].db, 1e-4, "бег −10 + 3 дБ");
+            Assert.AreNotEqual(sfx.Played[0].clip, sfx.Played[1].clip, "no consecutive repeats");
+            Assert.AreEqual(-7f, sfx.Played[0].db, 1e-4, "running −10 + 3 dB");
             Assert.AreEqual(-10f, sfx.Played[1].db, 1e-4);
 
             Floor("pavement");

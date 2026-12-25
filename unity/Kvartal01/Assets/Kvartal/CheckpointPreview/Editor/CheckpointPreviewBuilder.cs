@@ -20,7 +20,7 @@ namespace Kvartal.CheckpointPreview
 
             var shader = Shader.Find(GraphicsSettings.currentRenderPipeline == null
                 ? "Unlit/Color" : "Universal Render Pipeline/Unlit");
-            if (shader == null) throw new InvalidOperationException("Не найден Unlit-шейдер полигона.");
+            if (shader == null) throw new InvalidOperationException("Test scene Unlit shader not found.");
             Directory.CreateDirectory(Path.GetFullPath(Path.Combine(Application.dataPath, "..", Generated)));
             AssetDatabase.Refresh();
 
@@ -36,7 +36,7 @@ namespace Kvartal.CheckpointPreview
 
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, Generated + "/CheckpointPreview.unity"))
-                throw new InvalidOperationException("Локальная сцена контрольной точки не сохранена.");
+                throw new InvalidOperationException("Failed to save the local checkpoint scene.");
         }
 
         static void Marker(string name, Shader shader, Color color, Vector3 position, Vector3 scale)
