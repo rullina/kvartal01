@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kvartal.Vehicles.Police.Tests
 {
-    /// <summary>Вертолёт против tests/vectors/police.json: настоящий heli.gd из Godot.</summary>
+    /// <summary>Compare the helicopter with tests/vectors/police.json captured from Godot's actual heli.gd.</summary>
     public class HeliVectorTests
     {
         const double Tol = 2e-5;
@@ -114,7 +114,7 @@ namespace Kvartal.Vehicles.Police.Tests
             h.GunCool = 0.0;
             RunPhase(h, env, phases[3], "police_flight");
             Assert.Equal(15, env.Rounds.Count);
-            // после очереди пауза берётся из диапазона gap [0.9, 1.8] и отсчитана до конца фазы
+            // choose the post-burst pause from gap [0.9, 1.8] and count it down through the end of the phase
             Assert.InRange(h.GunCool, 0.9 - 1.0, 1.8);
             h.HoverAt(new Vec3(10f, 18f, -30f));
             RunPhase(h, env, phases[4], "police_flight");
@@ -155,12 +155,12 @@ namespace Kvartal.Vehicles.Police.Tests
             int tick = 0;
             foreach (var s in v.GetProperty("steps").EnumerateArray())
             {
-                // паузы между попаданиями в векторах не записаны, их видно по sim_time
+                // the vectors omit pauses between hits, but sim_time reveals them
                 int want = (int)Math.Round(s.GetProperty("sim_time").GetDouble() / Vectors.Dt);
                 while (tick < want) { h.Step(Vectors.Dt); tick++; }
                 var info = Info(s.GetProperty("source").GetString(), s.GetProperty("zone").GetString());
                 bool ret = h.OnBullet(info);
-                h.Bank = 0.0; h.YawRate = 0.0; h.SpinRate = 0.0;   // случайный крен и рыскание в векторах не участвуют
+                h.Bank = 0.0; h.YawRate = 0.0; h.SpinRate = 0.0;   // the vectors exclude random roll and yaw
                 Assert.Equal(s.GetProperty("returns").GetBoolean(), ret);
                 Assert.Equal(s.GetProperty("is_target").GetBoolean(), info.IsTarget);
                 Assert.Equal(s.GetProperty("health").GetDouble(), double.IsInfinity(h.Health) ? -1.0 : h.Health, 6);
@@ -191,7 +191,7 @@ namespace Kvartal.Vehicles.Police.Tests
                 }
             }
             Assert.Equal(rows.Count, ri);
-            // Crashed сработал внутри Step до инкремента счётчика: как в векторе
+            // Crashed fired inside Step before the counter increment, as in the vector
             Assert.Equal(crash.GetProperty("crashed_tick").GetInt32(), crashedAt);
             Assert.Equal(v.GetProperty("final_y").GetDouble(), h.Position.Y, 6);
         }

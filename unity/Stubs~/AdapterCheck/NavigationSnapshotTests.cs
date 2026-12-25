@@ -41,7 +41,7 @@ namespace Kvartal.AdapterCheck
         [Test]
         public void SchoolRoutesShareEdgesFromEntranceToBothStairsAndRooms()
         {
-            // Точки tests/school_nav.gd в осях Unity. Общего угла для прохода недостаточно.
+            // Points from tests/school_nav.gd in Unity coordinates. A shared corner alone does not permit passage.
             var mesh = Load("school_nav").CreateMesh();
             var v = mesh.vertices;
             var t = mesh.triangles;

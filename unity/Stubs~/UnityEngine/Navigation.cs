@@ -11,7 +11,7 @@ namespace UnityEngine.AI
 {
     public enum NavMeshPathStatus { PathComplete, PathPartial, PathInvalid }
 
-    // Тест задаёт результат поиска пути. Реальной карты и движения в этой сборке нет.
+    // Tests supply the pathfinding result. This assembly has no real map or movement.
     public sealed class NavMeshAgent : Behaviour
     {
         public float speed { get; set; }

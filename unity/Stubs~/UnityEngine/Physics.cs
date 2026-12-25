@@ -13,8 +13,8 @@ namespace UnityEngine
     }
 
     /// <summary>
-    /// Физики нет. Raycast и RaycastNonAlloc отдают то, что положил тест через Physics.Handler
-    /// (заглушка не знает ни форм коллайдеров, ни слоёв). Без обработчика лучи ничего не находят.
+    /// No physics simulation. Raycast and RaycastNonAlloc return results supplied by the test through Physics.Handler.
+    /// The stub knows neither collider shapes nor layers. Without a handler, rays find nothing.
     /// </summary>
     public static class Physics
     {
@@ -23,7 +23,7 @@ namespace UnityEngine
         public static RayHandler Handler;
 
         public delegate bool CapsuleHandlerFn(Vector3 point1, Vector3 point2, float radius, Vector3 direction, out RaycastHit hit, float maxDistance, int layerMask, QueryTriggerInteraction triggers);
-        /// <summary>Тест подкладывает ответ на CapsuleCast; без обработчика преград нет.</summary>
+        /// <summary>Tests supply the CapsuleCast result. Without a handler there are no obstacles.</summary>
         public static CapsuleHandlerFn CapsuleHandler;
 
         public static bool CapsuleCast(Vector3 point1, Vector3 point2, float radius, Vector3 direction, out RaycastHit hitInfo,

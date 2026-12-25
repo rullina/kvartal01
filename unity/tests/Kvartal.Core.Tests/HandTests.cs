@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kvartal.Core.Tests
 {
-    /// <summary>Проверки, посчитанные вручную по формулам оригинала (векторов Godot для них нет).</summary>
+    /// <summary>Expected values calculated by hand from the original formulas. No Godot vectors cover these cases.</summary>
     public class HandTests
     {
         [Fact]
@@ -13,7 +13,7 @@ namespace Kvartal.Core.Tests
         {
             Assert.Equal(5f, new Vec3(3, 4, 0).Length);
             Assert.Equal(Vec3.Zero, Vec3.Zero.Normalized());
-            Vec3 r = new Vec3(0, 0, -1).RotatedAroundY(Math.PI / 2); // Godot: -Z, повернутый на +90° вокруг Y, смотрит в -X
+            Vec3 r = new Vec3(0, 0, -1).RotatedAroundY(Math.PI / 2); // in Godot, rotating −Z by +90° about Y points toward −X
             Assert.True(r.DistanceTo(new Vec3(-1, 0, 0)) < 1e-6);
             Assert.False(Vec3.PositiveInfinity.IsFinite);
         }
@@ -60,9 +60,9 @@ namespace Kvartal.Core.Tests
             Assert.Equal(0f, a.Direction.X, 4);
             Assert.Equal(-1f, a.Direction.Y, 4);
             Assert.Equal(800f, a.Tip.X, 3);
-            Assert.Equal(450f - (450f - 95f), a.Tip.Y, 3);   // радиус упирается в (h/2 − 95)
+            Assert.Equal(450f - (450f - 95f), a.Tip.Y, 3);   // radius capped at (h/2 − 95)
             Assert.Equal(0.76f + 0.35f * 0.5f, a.Scale, 5);
-            Assert.Equal(1f, a.Fade, 5);                       // время ≥ 0.48: полностью виден
+            Assert.Equal(1f, a.Fade, 5);                       // fully visible at time ≥ 0.48
             Assert.Equal(a.Fade, a.InnerAlpha, 5);
             Assert.Equal(a.Fade * 0.86f, a.OuterAlpha, 5);
         }
@@ -72,13 +72,13 @@ namespace Kvartal.Core.Tests
         {
             var o = new DamageOverlay();
             o.OnHit(10, new Vec3(0, 0, -1));
-            o.OnHit(10, new Vec3(0.1f, 0, -1).Normalized()); // dot > 0.93: заменяет
+            o.OnHit(10, new Vec3(0.1f, 0, -1).Normalized()); // replace when dot > 0.93
             Assert.Single(o.Impacts);
             o.OnHit(10, new Vec3(1, 0, 0)); o.OnHit(10, new Vec3(0, 0, 1)); o.OnHit(10, new Vec3(-1, 0, 0));
             Assert.Equal(4, o.Impacts.Count);
             o.OnHit(10, new Vec3(0, 1, 0));
             Assert.Equal(4, o.Impacts.Count);
-            o.OnHit(10, Vec3.Zero); // без направления: игнорируется
+            o.OnHit(10, Vec3.Zero); // ignore hits with no direction
             Assert.Equal(4, o.Impacts.Count);
         }
 
@@ -86,10 +86,10 @@ namespace Kvartal.Core.Tests
         public void Player_blast_formula()
         {
             var p = new PlayerHealth { Position = Vec3.Zero };
-            p.ApplyBlast(new Vec3(0, 1, 0), 1.0); // в центре: 35
+            p.ApplyBlast(new Vec3(0, 1, 0), 1.0); // 35 at the center
             Assert.Equal(65.0, p.Hp);
             var far = new PlayerHealth { Position = Vec3.Zero };
-            far.ApplyBlast(new Vec3(20, 1, 0), 1.0); // за радиусом 9.5
+            far.ApplyBlast(new Vec3(20, 1, 0), 1.0); // outside the 9.5 radius
             Assert.Equal(100.0, far.Hp);
         }
     }

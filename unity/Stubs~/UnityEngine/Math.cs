@@ -2,7 +2,7 @@ using System;
 
 namespace UnityEngine
 {
-    /// <summary>Формулы как в Unity (float, Mathf.* поверх System.Math).</summary>
+    /// <summary>Match Unity formulas using float and Mathf.* over System.Math.</summary>
     public static class Mathf
     {
         public const float PI = (float)Math.PI;
@@ -75,7 +75,7 @@ namespace UnityEngine
             return new Vector3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
         }
 
-        /// <summary>Угол между векторами в градусах, как в Unity (с зажимом).</summary>
+        /// <summary>Angle between vectors in degrees, clamped as in Unity.</summary>
         public static float Angle(Vector3 from, Vector3 to)
         {
             float d = (float)Math.Sqrt(from.sqrMagnitude * to.sqrMagnitude);
@@ -91,7 +91,7 @@ namespace UnityEngine
         public static Vector3 operator *(float d, Vector3 a) => a * d;
         public static Vector3 operator /(Vector3 a, float d) => new Vector3(a.x / d, a.y / d, a.z / d);
 
-        /// <summary>В Unity == сравнивает с допуском 1e-5 по квадрату расстояния.</summary>
+        /// <summary>Unity's == checks a distance tolerance of 1e-5 by comparing squared distances.</summary>
         public static bool operator ==(Vector3 a, Vector3 b) => (a - b).sqrMagnitude < 9.99999944E-11f;
         public static bool operator !=(Vector3 a, Vector3 b) => !(a == b);
 
@@ -109,7 +109,7 @@ namespace UnityEngine
 
         public static Quaternion identity => new Quaternion(0f, 0f, 0f, 1f);
 
-        /// <summary>Углы в градусах; порядок поворотов Unity: Z, затем X, затем Y (q = Y * X * Z).</summary>
+        /// <summary>Angles in degrees. Unity rotates around Z, then X, then Y (q = Y * X * Z).</summary>
         public static Quaternion Euler(float xDeg, float yDeg, float zDeg)
         {
             var qx = AxisAngle(1f, 0f, 0f, xDeg * Mathf.Deg2Rad);
@@ -126,7 +126,7 @@ namespace UnityEngine
             return new Quaternion(ax * s, ay * s, az * s, (float)Math.Cos(rad * 0.5f));
         }
 
-        /// <summary>Поворот, у которого forward смотрит вдоль forward, а up по возможности вдоль upwards (левая система Unity).</summary>
+        /// <summary>Align forward with forward and up as closely as possible with upwards in Unity's left-handed system.</summary>
         public static Quaternion LookRotation(Vector3 forward, Vector3 upwards)
         {
             Vector3 f = forward.normalized;
@@ -134,7 +134,7 @@ namespace UnityEngine
             Vector3 r = Vector3.Cross(upwards, f);
             if (r.sqrMagnitude < 1E-12f)
             {
-                // вверх параллелен взгляду: берём любую перпендикулярную ось
+                // up is parallel to the viewing direction, so choose any perpendicular axis
                 r = Vector3.Cross(Math.Abs(f.y) < 0.99f ? Vector3.up : Vector3.right, f);
             }
             r = r.normalized;
@@ -144,7 +144,7 @@ namespace UnityEngine
 
         public static Quaternion LookRotation(Vector3 forward) => LookRotation(forward, Vector3.up);
 
-        // столбцы матрицы поворота: right, up, forward
+        // rotation matrix columns are right, up and forward
         static Quaternion FromBasis(Vector3 r, Vector3 u, Vector3 f)
         {
             float m00 = r.x, m01 = u.x, m02 = f.x;

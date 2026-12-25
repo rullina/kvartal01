@@ -5,9 +5,9 @@ using System.Linq;
 
 namespace UnityEngine
 {
-    // Мини-модель объектов сцены: GameObject, компоненты, иерархия Transform. Достаточно для GetComponentInParent,
-    // IsChildOf, AddComponent, FindObjectsByType. Жизненный цикл (Awake, Start, Update) не запускается:
-    // тест вызывает нужные методы сам (методы MonoBehaviour в Unity закрыты, поэтому через рефлексию: StubScene.Invoke).
+    // Minimal scene model for GameObjects, components and the Transform hierarchy. Supports GetComponentInParent,
+    // IsChildOf, AddComponent and FindObjectsByType. Lifecycle methods (Awake, Start, Update) never run automatically.
+    // Tests call the required private MonoBehaviour methods through reflection with StubScene.Invoke.
 
     public class Object
     {
@@ -21,7 +21,7 @@ namespace UnityEngine
         public static T[] FindObjectsByType<T>(FindObjectsSortMode sortMode) where T : Object =>
             StubScene.All().SelectMany(g => g.GetComponents<Component>()).OfType<T>().ToArray();
 
-        /// <summary>Как в Unity: уничтоженный объект равен null.</summary>
+        /// <summary>Destroyed objects compare equal to null, as in Unity.</summary>
         public static implicit operator bool(Object exists) => !ReferenceEquals(exists, null) && !exists.destroyed;
         public static bool operator ==(Object a, Object b)
         {
@@ -36,7 +36,7 @@ namespace UnityEngine
 
     public enum FindObjectsSortMode { None, InstanceID }
 
-    /// <summary>Реестр объектов для FindObjectsByType. Тесты вызывают Clear().</summary>
+    /// <summary>Object registry for FindObjectsByType. Tests call Clear().</summary>
     public static class StubScene
     {
         static readonly List<GameObject> objects = new List<GameObject>();
@@ -45,7 +45,7 @@ namespace UnityEngine
         internal static IEnumerable<GameObject> All() => objects.ToList();
         public static void Clear() => objects.Clear();
 
-        /// <summary>Вызвать закрытый метод жизненного цикла (FixedUpdate, Start...), как это делает Unity.</summary>
+        /// <summary>Invoke a private lifecycle method such as FixedUpdate or Start as Unity would.</summary>
         public static object Invoke(object target, string method, params object[] args)
         {
             var m = target.GetType().GetMethod(method,
@@ -161,7 +161,7 @@ namespace UnityEngine
     {
         public bool isTrigger { get; set; }
         public bool enabled { get; set; } = true;
-        /// <summary>Тест задаёт границы через BoundsOverride; для CharacterController границы считаются по капсуле.</summary>
+        /// <summary>Tests set bounds via BoundsOverride. CharacterController bounds come from the capsule.</summary>
         public virtual Bounds bounds => BoundsOverride;
         public Bounds BoundsOverride;
     }

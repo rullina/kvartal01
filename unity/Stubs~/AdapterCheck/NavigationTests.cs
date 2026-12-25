@@ -68,7 +68,7 @@ namespace Kvartal.AdapterCheck
                 Center = Vec3.Zero, HasBreach = true, Breach = new Vec3(0, 0, -10), Panicking = true
             };
             var actor = new NavMeshActor(agent, "civilian");
-            agent.isStopped = true; // Переиспользованный агент из пула.
+            agent.isStopped = true; // Agent reused from the pool.
             actor.Place(new Vec3(0, 0, -4), Mathf.PI / 2);
             Assert.That(agent.isStopped, Is.False);
             Assert.That(agent.transform.forward.x, Is.EqualTo(-1f).Within(0.001));
