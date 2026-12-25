@@ -1,41 +1,43 @@
-# Данные разрушаемости и IFractureProvider (подготовка PhysX)
+# Fracture data and IFractureProvider for PhysX
 
-Репозиторий: rullina/kvartal01. Код и данные: `unity/Kvartal01/Assets/Kvartal/School/Fracture/` (asmdef `Kvartal.School.Fracture`, без ссылок на движок). Тесты: `unity/Kvartal01/Tests~/Fracture` (`dotnet run -c Release`, шаг в `.github/workflows/dotnet.yml`). Не меняет `School/Destruction` (U-23): это отдельный слой данных под фазу PhysX и этапы 2–3 из [docs/destruction-spec.md](../destruction-spec.md).
+In rullina/kvartal01, `unity/Kvartal01/Assets/Kvartal/School/Fracture/` contains the engine-independent `Kvartal.School.Fracture` assembly and its data. This separate layer prepares for PhysX and stages 2–3 of [docs/destruction-spec.md](../destruction-spec.md). It leaves `School/Destruction` (U-23) unchanged.
 
-## Что внутри
+Run `dotnet run -c Release` in `unity/Kvartal01/Tests~/Fracture`. See the step in `.github/workflows/dotnet.yml`.
 
-| Файл | Содержимое |
+## Files
+
+| File | Contents |
 |---|---|
-| `Data/materials.json` | 6 материалов (наружная стена, перегородка, плита перекрытия, стекло, мебель, доска): плотность, прочность, масштаб урона пуль и огня, минимальные массы кусков, размер ячейки, поверхность и звук разлома, трение, демпфирование, значения для PhysX; набор стадий ячейки стены; таблица урона пуль по оружию |
-| `Data/glass.json` | Размер окна, очистка частиц, осколки на полу; набор стадий `glass_parity`: целое или разбито (решение Boo 17.12.2026: стекло с одного выстрела, трещин нет); таблица урона |
-| `Data/furniture.json` | Парта, стул, парта-баррикада: масса, центр масс, коробки коллизии; поломка баррикады (6 досок, щепки, звуки); массы предметов мира (дверь, рамка, щит, лавка, ящики, блоки) |
-| `DataModel.cs` | `[Serializable]`-классы с публичными полями snake_case, без словарей и свойств: читаются и `JsonUtility`, и System.Text.Json (`IncludeFields`) |
-| `FractureCatalog.cs` | Поиск по id, `StageIndex(set, hp)`, `Validate()` (id, порядок стадий 1,0 → 0,0, ссылки, положительные массы) |
-| `IFractureProvider.cs` | `Apply(FractureRequest) → FractureResult`. Без состояния: hp цели (доля 0..1) приходит в запросе, новое hp, стадия, куски и события (звук, эффект) возвращаются в ответе. Результат зависит только от запроса и seed |
-| `DataFractureProvider.cs` | Базовая реализация на данных. Профиль `staged` (по умолчанию, принят Boo): ячейка у края радиуса взрыва только повреждается, у центра выбивается. Профиль `parity` повторяет Godot (взрыв выбивает всё в радиусе). Стекло в обоих профилях ломается сразу |
+| `Data/materials.json` | 6 materials (exterior wall, partition, slab, glass, furniture, board). Each defines density, strength, bullet and fire damage scales, minimum piece masses, cell size, fracture surface and sound, friction, damping and PhysX values. Also defines wall cell stages and bullet damage by weapon. |
+| `Data/glass.json` | Window size, particle cleanup, floor shards, damage table and `glass_parity` stages (intact or shattered in one shot, no cracks per Boo, 17.12.2026). |
+| `Data/furniture.json` | Mass, center of mass and collision boxes for a desk, chair and barricade desk. Barricade breakup (6 boards, splinters, sounds) and prop masses (door, frame, shield, bench, crates, blocks). |
+| `DataModel.cs` | `[Serializable]` classes with public snake_case fields, no dictionaries or properties. Readable by `JsonUtility` and System.Text.Json (`IncludeFields`). |
+| `FractureCatalog.cs` | ID lookup, `StageIndex(set, hp)` and `Validate()` for IDs, descending stage order (1.0 → 0.0), references and positive masses. |
+| `IFractureProvider.cs` | Stateless `Apply(FractureRequest) → FractureResult`. Pass current target hp as a fraction (0..1). The request and seed alone determine the new hp, stage, pieces and events (sound, effect). |
+| `DataFractureProvider.cs` | Data-driven implementation. In `staged` (default, approved by Boo), a blast damages cells near the edge and removes them near the center. In `parity` it removes all cells within range as in Godot. Glass breaks immediately in both profiles. |
 
-## Правила, перенесённые из Godot (профиль parity)
+## Godot parity rules
 
-- Пуля: урон по таблице оружия (винтовка 0,12; пулемёт 0,2; вертолёт 0,16; ганшип 0,34; полиция 0,04; прочее 0,08) × масштаб материала (наружная стена ×1, перегородка ×2). Выбитая ячейка даёт обломок: размер ячейки ×0,45…0,85, масса `объём × 1600`, не меньше 2 кг.
-- Огонь: доза × 0,23 (наружная) или × 1,12 (перегородка).
-- Взрыв: всё в радиусе выбито.
-- Стекло: любое попадание разбивает; звук `glass` −4 дБ; частицы 130 + 90, пыль 18, осколки на полу 34.
-- Парта-баррикада: 330 hp, урон 30 по умолчанию (11 попаданий), щепки 8 на попадание и 40 при поломке, 6 досок по 1,5 кг размером 0,08×0,04×0,38 м на 20 с, звуки `fence` −10 дБ и `stone` −2 дБ. Обычные парты и стулья не ломаются.
+- Bullet damage is 0.12 for rifle, 0.2 for machine gun, 0.16 for helicopter, 0.34 for gunship, 0.04 for police and 0.08 otherwise. Multiply by 1 for exterior walls or 2 for partitions. A destroyed cell yields a fragment 0.45–0.85 times its size. Mass is `volume × 1600` with a minimum of 2 kg.
+- Multiply fire dose by 0.23 for exterior walls or 1.12 for partitions.
+- A blast removes every cell within its radius.
+- Any hit shatters glass. Play `glass` at −4 dB and emit 130 + 90 particles, 18 dust particles and 34 floor shards.
+- The barricade desk has 330 hp. Default damage is 30 (11 hits). Emit 8 splinters per hit and 40 on breakup. Spawn 6 boards for 20 s, each 1.5 kg and 0.08×0.04×0.38 m. Sounds are `fence` at −10 dB and `stone` at −2 dB. Ordinary desks and chairs never break.
 
-## Решения владельца (Boo, 17.12.2026)
+## Owner decisions (Boo, 17.12.2026)
 
-- Стадии ячейки стены 0,66 / 0,33 / 0 из docs/destruction-spec.md (этап 1) приняты как есть, вместе с пылью на стадии скола и градуированным взрывом.
-- Стекло ломается с одного выстрела, как в Godot. Предложенный набор «по стадиям» (3 попадания винтовки, звук `glass_crack`) снят.
-- Остаётся предложенным мной, без отдельного решения: промежуточная стадия баррикады при 50 %, прочность плиты (×0,5 к урону пуль), плотность стекла 2500, значения `physx` (одно трение Godot копируется в статическое и динамическое, отскок 0), `bounce`.
+- Accepted stage 1 of docs/destruction-spec.md as written, with wall cell thresholds 0.66 / 0.33 / 0, dust at the chipped stage and blast damage falloff.
+- Keep Godot’s one-shot glass. The proposed progressive damage scheme (3 rifle hits, `glass_crack` sound) was withdrawn.
+- My proposals still awaiting a separate decision include a 50% intermediate barricade stage, slab strength (×0.5 bullet damage), glass density 2500, `physx` settings (copy Godot friction to both static and dynamic friction, restitution 0) and `bounce`.
 
-## Проверки
+## Recorded checks
 
-525 проверок, 0 ошибок. Тесты читают исходники `scripts/school/*.gd` из этого репозитория и сравнивают с данными литералы: `BULLET`, масштабы ×1/×2 и 0,23/1,12, плотность 1600 и минимальные массы, частицы стекла (число, время жизни, размеры, скорости, разброс, прозрачность), осколки на полу, звук и время очистки, коллайдеры парты и стула, центры масс, демпфирование, трение, массы 14 / 4 / 1,8 на м², параметры баррикады, массы предметов мира. Если число правят в Godot, а данные нет, тест упадёт.
+525 checks, 0 errors. Tests compare data against literals from `scripts/school/*.gd` (saved under `tests/reference/` on main). Changing a reference value alone fails the test. Coverage includes `BULLET`, scales ×1/×2 and 0.23/1.12, density 1600 and minimum masses, glass particles (counts, lifetimes, sizes, speeds, spread, opacity), floor shards, sound and cleanup time, desk and chair colliders, centers of mass, damping, friction, masses of 14 kg and 4 kg and frame density of 1.8 kg/m², barricade settings and prop masses.
 
-Остальное: стадии идут вниз без пропусков и все заканчиваются нулём, ссылки между файлами целы, у каждой записи есть источник, поставщик детерминирован по seed, масса кусков положительна во всех сочетаниях материал × причина × профиль, стекло ломается с одного выстрела и от взрыва в любом профиле.
+Tests also require uninterrupted descending stages ending at zero, valid cross-file references, a source per record, reproducible results by seed, positive piece mass for every material × cause × profile combination, and glass shattering from one shot or a blast in either profile.
 
-## Не сделано и не проверено
+## Outstanding at this stage
 
-- Нет префрактурных кусков (этап 2 спеки), графа несущих участков (этап 3) и сборки меша: это следующий шаг для адаптера PhysX, поставщик вставляется через `IFractureProvider`.
-- Не проверено в Unity: `JsonUtility` на этих файлах (по правилам формата должно читаться, запуска не было), PhysX, Windows, FPS.
-- Не перенесены `world_breaker` (лавки, заборы, блоки на 4 куска) и двери (U-23 уже портировал логику): здесь только их массы.
+- The PhysX adapter still needed prefractured pieces (stage 2), a structural support graph (stage 3) and mesh assembly. Plug in the provider via `IFractureProvider`.
+- The format should work with `JsonUtility`, but loading these files in Unity, PhysX, Windows and FPS were untested.
+- This layer includes only masses for `world_breaker` (benches, fences, blocks splitting into 4 pieces) and doors. U-23 had already ported the logic.

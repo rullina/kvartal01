@@ -1,96 +1,93 @@
-# ТЗ: разрушаемость школы v2
+# School destruction v2 specification
 
-**Статус:** предложено (черновик), решение по подходу за владельцем. Направление `school`. Документ написан так, чтобы его можно целиком вставить ИИ-агенту как задачу (готовый промпт в конце).
+**Draft for the `school` team.** The owner decides the approach and approved only stage 1 (section 7). This Godot proposal can serve as a complete agent task. See section 8 for the prompt scope.
 
-## 1. Что есть сейчас (проверено по коду)
+## 1. Godot baseline verified in code
 
-- Стена `SchoolWall` (`scripts/school/dwall.gd`) — плоская сетка ячеек ~0,5 м (`CELL`), по линиям проёмов. Рисуется одним `MultiMesh`, коллизия — склеенные боксы рядов.
-- Урон двух видов: `blast(p, r, power)` просто удаляет ячейки в радиусе (с шумом `0.8..1.15`), и `bullet()` снимает долю `hp` ячейки (`BULLET`: винтовка 0,12, пулемёт 0,2, вертолёт 0,16; перегородка ×2).
-- После удаления `_drop_unsupported()` ищет связность с опорой (низ, верх, торцы стены) и всё несвязанное режет на куски до 24 ячеек и 5×5 (`CHUNK_CELLS`, `CHUNK_SPAN`), каждый кусок — один `RigidBody3D` из боксов (`spawn_chunk`). Одиночные обломки — боксы `spawn_debris`. Лимит тел `DEBRIS_MAX = 260`, через 9 с медленные замораживаются.
-- Пожар (`scripts/school/fire/`) расходует `hp` ячеек и может прожечь плиту перекрытия небольшим отверстием (до 0,8×0,8 м, 16 на здание). Перекрытия на взрыв не реагируют.
-- Фасад и внутренние стены — один и тот же класс, различаются только `exterior`, прочностью и шейдером (`wall.gdshader`: боковая грань выбитой ячейки показывает кирпич).
-- Вне школы: `world_breaker.gd` ломает лавки, ящики, заборы целиком.
+- `SchoolWall` (`scripts/school/dwall.gd`) uses a flat grid of roughly 0.5 m cells (`CELL`) aligned to opening edges. One `MultiMesh` renders the wall. Merged rows of boxes handle collision.
+- `blast(p, r, power)` removes cells within a radius varied by noise (`0.8..1.15`). `bullet()` subtracts a fraction of cell `hp` (`BULLET` values of 0.12 for rifle, 0.2 for machine gun and 0.16 for helicopter, doubled for partitions).
+- After removal, `_drop_unsupported()` checks for connections to the bottom, top or either end of the wall. It splits unsupported areas into chunks of at most 24 cells spanning at most 5×5 (`CHUNK_CELLS`, `CHUNK_SPAN`). `spawn_chunk` builds one `RigidBody3D` from boxes per chunk. `spawn_debris` makes individual box fragments. The cap is `DEBRIS_MAX = 260` bodies. Slow bodies freeze after 9 s.
+- Fire (`scripts/school/fire/`) consumes cell `hp` and can burn holes through floor slabs, up to 0.8×0.8 m each, 16 per building. Blasts leave slabs intact.
+- Exterior and interior walls share a class. Only `exterior`, strength and shading differ. `wall.gdshader` shows brick on the side exposed by removing a cell.
+- Outside school, `world_breaker.gd` breaks whole benches, crates and fences.
 
-**Чего не хватает.** Дыра всегда «круг из квадратиков». Нет стадий повреждения (трещины, облом штукатурки, оголённая арматура). Нет несущих элементов: можно вынести стену под перекрытием, и ничего не обвалится. Перекрытия, колонны, лестницы, потолки на взрыв не реагируют. Обломки — одинаковые прямоугольные ящики без внутренней текстуры слома. Нет «участков»: игра не знает, что кабинет 203 — отдельный отсек со своими стенами, а школа — каркас.
+Every hole looks like a circle of squares. There are no cracks, chipped plaster or exposed rebar. Removing an entire wall leaves the slab above in place. Floors, columns, stairs and ceilings ignore blasts. Debris consists of identical boxes with no fracture texture. The game models neither room 203 as a separate section with its own walls nor the school as a structural frame.
 
-## 2. Цель
+## 2. Goal
 
-Школа должна ломаться правдоподобно и читаемо в бою (ориентир — Battlefield, Rainbow Six Siege, Red Faction: Guerrilla, Call of Duty в сценарных обвалах): пробоины неправильной формы, видимые стадии урона, несущие элементы и обрушение отсеков, пыль и крошка, всё в бюджете кадра. Игра остаётся приватной и только на ПК владельца (AGENTS.md), так что платные паки и любые лицензии допустимы, но источник записывается в `credits/school.md`.
+Make damage believable and easy to read in combat. Show irregular holes, progressive damage, load-bearing structures, collapsing sections, dust and chips within the frame budget. References include Battlefield, Rainbow Six Siege, Red Faction: Guerrilla and scripted collapses in Call of Duty. The game stays private on the owner’s PC only (AGENTS.md). The proposal allows paid packs and any license type. Record sources in `credits/school.md`.
 
-## 3. Как это делают в играх и варианты для нас
+## 3. Options and precedents
 
-**A. Доработать текущую сетку (ячейки → мелкие + стадии).**
-Мельче ячейка (0,25 м) у фасада и перегородок, у каждой ячейки 3–4 стадии (целая → трещины → скол → выбита) через канал `INSTANCE_CUSTOM`, которым шейдер уже пользуется; неровный край за счёт шума и «полуячеек». Плюс: самый дешёвый путь, работает с навигацией, огнём и тестами. Минус: всё равно квадратики; 4× ячеек — 4× память и пересчёт коллизии.
+**A. Refine the grid and add damage stages.** Use 0.25 m cells for exterior walls and partitions, with 3–4 stages per cell (intact → cracked → chipped → missing). Use the existing `INSTANCE_CUSTOM` shader channel, noise and partial cells for rough edges. This costs the least and works with navigation, fire and tests. The grid still looks square. Four times as many cells means four times the memory and collision rebuild work.
 
-**B. Префрактурные куски (Voronoi / слэбы), «участки» стены.**
-Каждая стена на этапе постройки режется на 20–60 неправильных кусков (Вороной в плоскости стены, толщина — экструзия, внутренние грани «излом бетона/кирпича»). Куски — `StaticBody` внутри одного `MultiMesh`/склеенного меша; при уроне ломаются по hp куска, соседей и опору считает граф связей. Так сделаны стены Siege (панели и рёбра), обломки в Battlefield (Frostbite — заранее нарезанные ассеты на каждый материал), балки в Red Faction. Плюс: разные по размеру, выглядят как настоящий слом, дёшево в рантайме (нарезка один раз). Минус: нужен генератор кусков и новое хранилище коллизии; дыры от пуль всё равно лучше решать мелкими ячейками (пробоина 20 см не должна выбивать кусок 1 м).
+**B. Prefracture wall sections into Voronoi pieces or slabs.** At construction, divide each wall into 20–60 irregular pieces. Extrude planar Voronoi cells to wall thickness and texture interior faces as broken concrete or brick. Give each piece a `StaticBody` and render them together in a `MultiMesh` or merged mesh. Break pieces by individual hp and track neighbors and support in a graph. Examples include Siege wall panels and ribs, Battlefield debris (Frostbite assets prefractured by material) and Red Faction beams. Varying sizes look natural and one-time cutting keeps runtime costs low. This requires a generator and new collision storage. Keep small cells for bullet holes so a 20 cm hole leaves the rest of a 1 m piece intact.
 
-**C. Рантайм-разлом (booleans/CSG по месту попадания).**
-Резать меш в момент взрыва. Выглядит лучше всех, но дорого, ломает навигацию и физику, нестабильно в Godot без GDExtension. Не рекомендую.
+**C. Fracture at runtime with Boolean operations or CSG.** Cutting the mesh at the impact point during a blast looks best but costs too much, disrupts navigation and physics and is unstable in Godot without GDExtension. I advise against it.
 
-**D. Структурная модель «участков» (graph of sections).**
-Школа — граф: колонны, несущие стены, перекрытия, перегородки, лестницы, потолки. Каждому узлу — прочность и опора. Снятие опоры → обрушение зависимого узла (как в Red Faction и Battlefield 3+, где «уровень разрушаемости» привязан к конструкции). Это не вариант вместо A/B, а слой над ними.
+**D. Model structural sections as a graph.** Give columns, load-bearing walls, slabs, partitions, stairs and ceilings strength and support. Loss of support collapses dependent nodes, as in Red Faction and Battlefield 3+, where the structure determines what can break. Layer this over A or B.
 
-### Рекомендация (предложено мной)
+### My recommendation
 
-**Гибрид D + B + A по этапам.**
-1. Граф участков (D) — даёт «игровое» обрушение и сюжетные моменты.
-2. Префрактурные куски для крупных стен и перекрытий (B) — вместо квадратных «связок ячеек».
-3. Мелкая ячейка и стадии (A) оставляем для пуль и мелких пробоин, чтобы не терять то, что уже работает.
+Combine D for gameplay and story collapses, B for large walls and slabs in place of square cell clusters, and A to retain existing bullet and small-hole behavior. Exclude C.
 
-Рантайм-разлом (C) не делаем.
+## 4. Stages
 
-## 4. Этапы (каждый — отдельный небольшой PR, ветка `school/destruction-<этап>`)
+Use a separate small PR per stage on `school/destruction-<stage>`.
 
-### Этап 1. Стадии повреждения и крошка (A)
-- Стадии ячейки: `hp` → 0,66 трещины, 0,33 скол штукатурки/оголённый кирпич, 0 выбита. Хранить в `INSTANCE_CUSTOM` рядом с копотью; шейдер `wall.gdshader` рисует трещины (процедурно), скол и кирпич. Обязательно не терять существующие каналы (направление наружу, `exterior`, `cut`, `soot`).
-- Пробоина от взрыва: край неровный (шум по радиусу, не `randf()` на ячейку, а непрерывное поле, чтобы дыра была связной), внутри пробоины радиально убывающий урон: центр выбит, кольцо в стадии скола.
-- Крошка: вместо 55 % ящиков — смесь: мелкие кирпичи/штукатурка частицами (без физики, `GPUParticles3D` из пула), крупные — физические. Пыль привязана к размеру пробоины.
-- Не трогать `DEBRIS_MAX` вверх без замеров: цель — больше визуального мусора при том же числе тел.
-- Тесты: `tests/destruction.gd` расширить стадиями, связностью дыры, отсутствием осиротевших ячеек.
+### Stage 1. Damage stages and chips (A)
 
-### Этап 2. Префрактурные куски (B)
-- Утилита (`scripts/school/fracture.gd`) строит по прямоугольнику стены с проёмами набор неправильных кусков: Вороной по точкам с шумом (seed от позиции стены, чтобы мир повторялся, см. «Снимки и замеры» в AGENTS.md), кирпич — более мелкие и вытянутые, бетон — крупнее. Куски не пересекают проёмы.
-- Куски — единицы разрушения для взрыва и падения; ячейки остаются для пуль/огня, но внутри куска. Решить в ТЗ этапа: либо куски накрывают ячейки (ячейка помнит id куска), либо куски заменяют ячейки у крупных стен. Предпочтительно первое: меньше переделок огня и навигации.
-- Физический обломок — настоящий меш куска (выпуклая оболочка для коллизии, не бокс). Внутренняя грань слома — отдельный материал.
-- Бюджет: не больше 60 кусков на стену, не больше 12 одновременно летящих крупных тел в кадре поверх `DEBRIS_MAX`.
+- At `hp` 0.66 show cracks, at 0.33 chipped plaster and exposed brick, at 0 remove the cell. Store the stage alongside soot in `INSTANCE_CUSTOM`. Preserve outward direction, `exterior`, `cut` and `soot`. Draw procedural cracks, chips and brick in `wall.gdshader`.
+- Vary blast radius with a continuous noise field to keep the irregular hole connected. Avoid per-cell `randf()`. Reduce damage with distance so the center breaks away and a chipped ring remains.
+- Replace the 55% box debris approach with pooled `GPUParticles3D` for small brick and plaster chips without physics and physical bodies for large pieces. Scale dust to hole size.
+- Increase visible debris at the same body count. Never raise `DEBRIS_MAX` without measurements.
+- Extend `tests/destruction.gd` to check stages, connected holes and absence of orphan cells.
 
-### Этап 3. Граф участков и обрушение (D)
-- Построить при создании школы граф: узлы — колонны фасада, несущие стены, перекрытия (плиты), лестничные марши, перегородки. Рёбра — «A держит B». Источник данных — те же планы, что строят `school.gd` и `fire_floor` (не заводить второй источник геометрии).
-- Правило: узел падает, если опорные рёбра потеряли суммарную прочность ниже порога; падает со всеми зависимыми. Падение — каскад с задержкой 0,1–0,4 с по узлам (читается как цепочка).
-- Перекрытие реагирует на взрыв (сейчас нет): локальный пролом по радиусу, как у стены. Пол не должен рушиться под ногами игрока без предупреждения: сначала стадия «трещины + пыль» 1–2 с (на согласовании с `docs/fps-rules.md`).
-- Огонь (`fire_floor`, `fire_damage`) подключается к тому же графу вместо отдельной логики прогара, но порог и защищённые участки (периметр, путь к проёму) сохраняются.
-- Сюжетные точки (обвал коридора и т. п.) — только после решения владельца, см. раздел 7.
+### Stage 2. Prefractured pieces (B)
 
-### Этап 4. Подача
-- Звук: бетон/кирпич/кусок перекрытия (источники в `credits/sound.md`/`credits/school.md`), эхо в коридоре. Звук делает направление `sound`, сюда — только хуки.
-- Камера: небольшая тряска и удар по пыли при обрушении отсека (в `fps-rules` проверить допустимую силу).
-- Навигация: после обрушения `request_rebake()` как сейчас; AI не должен заходить в обвал; обломки до 0,3 м проходимы (core #77).
-- Арматура в бетонных перекрытиях (меш-прутья в изломе).
+- Build `scripts/school/fracture.gd` to subdivide a rectangular wall around openings. Use jittered Voronoi sites and seed from wall position for repeatability (see the AGENTS.md guidance on screenshots and measurements). Make brick pieces smaller and longer, concrete pieces larger. Never cross openings.
+- Use pieces for blasts and falls. Keep cells inside pieces for bullets and fire. Decide in the stage specification whether pieces overlay cells (each cell stores its piece ID) or replace cells on large walls. I prefer the overlay to minimize fire and navigation changes.
+- Use the actual piece mesh with a convex hull for collision instead of a box. Give fracture faces a separate material.
+- Limit each wall to 60 pieces. Allow at most 12 large airborne bodies in frame at once in addition to `DEBRIS_MAX`.
 
-## 5. Ограничения и совместимость
+### Stage 3. Section graph and collapse (D)
 
-- Не ломать: навмеш (`school_nav.gd`), пожар (`fire/`), двери (`door_leaf.gd`), оборону 203 (`defense.gd`), штурм (`assault/`), катсцены. Публичные сигналы `cells_changed`, `blasted`, методы `blast()`, `bullet()`, `scorch()`, `drop_scorched()`, `supports_point()` остаются как есть или получают совместимые обёртки.
-- Лимит тел и память: стартовая цель — не хуже текущего `DEBRIS_MAX = 260`, нагрузка по `tools/shots.sh` не растёт заметно (вызовы отрисовки, треугольники, видеопамять — смотри комментарий CI).
-- Размеры (проёмы 1,2×2,3 м, проходы 0,8 м, обломки ≤ 0,3 м проходимы) не менять. Правила владельца: в школе нет детей-жертв; обрушение на толпу как сцену не добавлять без решения владельца.
-- Детерминизм: `seed` от позиции, не от времени, иначе ломаются «до/после» снимки CI.
-- Общие файлы (`school.gd`, `game.gd`) — минимально; основная логика в новых файлах `scripts/school/destruction/`.
-- Направление `school` сейчас правят PR #79 (штурм 203) и #80 (катсцены): они не трогают `dwall.gd`, но меняют `defense.gd`, `strafe.gd`, `hatch_scene.gd`, `docs/streams/school.md`. Этап 1 их файлов не касается (см. раздел 8), но начинать лучше от свежего `main`.
+- Build the graph when creating the school. Connect facade columns, load-bearing walls, floor slabs, flights of stairs and partitions with directed support edges (A supports B). Reuse the plans behind `school.gd` and `fire_floor` as the sole geometry source.
+- When combined support strength falls below threshold, collapse the node and all dependents. Stagger nodes by 0.1–0.4 s so players can follow the cascade.
+- Let blasts breach slabs locally by radius as for walls. Before the floor can collapse under the player, show cracks and dust for 1–2 s. Check this warning against `docs/fps-rules.md`. Apply the nonlethal rule in section 7.
+- Connect fire (`fire_floor`, `fire_damage`) to this graph in place of separate burn-through logic. Keep the threshold and protect the perimeter and route to the opening.
+- Story events such as a corridor collapse require an owner decision (section 7).
 
-## 6. Проверки и приёмка
+### Stage 4. Presentation
 
-- Каждый этап: импорт без `SCRIPT ERROR` и `Parse Error`; `tests/destruction.tscn`, `stress`, `school_nav`, `defense`, `school_fire`, `furniture_gaps`; `sh tools/ci-smoke.sh`; крупные правки — `sh tools/regression.sh`.
-- Новые тесты: связность пробоины, нет «висящих» ячеек/кусков, обрушение при потере опоры, нет обрушения защищённых участков (периметр, путь к проёму), воспроизводимость по seed.
-- Снимки (`tests/shots/school.gd`, в конец алфавита, чтобы разрушенный мир не попал в чужие кадры): стена до/после взрыва, стадии трещин, обрушенный отсек, пыль. 8–12 точек на всё направление, не плодить близнецов.
-- Честный отчёт в PR: Windows, видеокарта, FPS и звук не проверены, если не проверены. Время кадра с lavapipe годится только для сравнения «до/после».
+- Provide hooks for concrete, brick, slab fragments and corridor echoes. The `sound` team handles audio. Record sources in `credits/sound.md`/`credits/school.md`.
+- Add slight camera shake and a burst of dust when a section collapses. Check allowed intensity in `fps-rules`.
+- Keep calling `request_rebake()` after collapse. AI must avoid collapsed areas. Debris up to 0.3 m remains traversable (core #77).
+- Show mesh rods of exposed rebar in broken concrete slabs.
 
-## 7. Решения владельца (Boo, 2026-12-16)
+## 5. Constraints and compatibility
 
-1. **Объём:** делаем поэтапно, сейчас только этап 1 (стадии повреждения и крошка). Этапы 2–4 — позже отдельным решением.
-2. **Перекрытие не может убить игрока.** При обрушении плиты (этап 3) только предупреждение, пыль и отброс, без смертельного урона.
-3. **Сюжетные обвалы пока не нужны.** Добавим позже, если понадобятся.
-4. **Фасад ломается так же, как внутренние стены:** одинаковые стадии и пробоины. Разницу в прочности (`exterior`, `BULLET`, `scorch`) оставляем только числовой; визуально и по механике фасад не особый.
+- Preserve the navmesh (`school_nav.gd`), fire (`fire/`), doors (`door_leaf.gd`), defense of room 203 (`defense.gd`), assault (`assault/`) and cutscenes. Retain public signals `cells_changed` and `blasted` and methods `blast()`, `bullet()`, `scorch()`, `drop_scorched()` and `supports_point()` or provide compatible wrappers.
+- Initially keep body and memory costs at least as good as the `DEBRIS_MAX = 260` baseline. Avoid noticeable increases in draw calls, triangles and video memory measured by `tools/shots.sh`. See the CI comment.
+- Keep openings at 1.2×2.3 m, passages at 0.8 m and debris ≤0.3 m traversable. No child victims at school. A scripted collapse onto a crowd requires the owner’s decision.
+- Derive `seed` from position. Time-based seeds break before/after CI screenshots.
+- Minimize changes to shared `school.gd` and `game.gd`. Put most logic in new files under `scripts/school/destruction/`.
+- At drafting, `school` PRs #79 (assault on 203) and #80 (cutscenes) changed `defense.gd`, `strafe.gd`, `hatch_scene.gd` and `docs/streams/school.md`, leaving `dwall.gd` untouched. Stage 1 excludes their files (section 8). Prefer fresh `main`.
 
-## 8. Промпт для ChatGPT (только этап 1)
+## 6. Checks and acceptance
 
-Готовый текст — в описании PR и в сообщении треда. Коротко: этап 1, ветка `school/destruction-stages`, файлы `scripts/school/dwall.gd`, `wall.gdshader`, `school.gd` (только `spawn_debris`/пыль), новые `scripts/school/destruction/`, `tests/destruction.gd`, `tests/shots/zz_school_destruction.gd`. Не трогать файлы открытых PR #79, #80, #85 (`defense.gd`, `strafe.gd`, `hatch_scene.gd`, `assault/`, `docs/streams/school.md`, `hud.gd`, `core/`).
+- At every stage import without `SCRIPT ERROR` or `Parse Error`. Run `tests/destruction.tscn`, `stress`, `school_nav`, `defense`, `school_fire`, `furniture_gaps` and `sh tools/ci-smoke.sh`. For major changes also run `sh tools/regression.sh`.
+- Add tests for connected holes, no floating cells or pieces, collapse on support loss, intact protected areas (perimeter and route to the opening) and seed reproducibility.
+- Capture a wall before and after a blast, crack stages, a collapsed section and dust. Place school shots (`tests/shots/school.gd`) last alphabetically to keep destruction out of other shots. Use 8–12 distinct viewpoints across the team.
+- State in the PR which Windows, GPU, FPS and sound checks were skipped. Use lavapipe frame times only for before/after comparisons.
+
+## 7. Owner decisions (Boo, 2026-12-16)
+
+1. **Only stage 1 now** (damage stages and chips). Stages 2–4 require a separate decision later.
+2. **A slab cannot kill the player.** A stage 3 collapse allows only a warning, dust and knockback. No lethal damage.
+3. **No scripted story collapses for now.** Add them later if needed.
+4. **Exterior walls break like interior walls.** Use identical stages and holes. Strength differences (`exterior`, `BULLET`, `scorch`) are numerical only. Keep visuals and mechanics the same.
+
+## 8. ChatGPT prompt scope (stage 1 only)
+
+The full prompt is in the PR description and thread. Use `school/destruction-stages`. Limit edits to `scripts/school/dwall.gd`, `wall.gdshader`, `school.gd` (only `spawn_debris` and dust), new files in `scripts/school/destruction/`, `tests/destruction.gd` and `tests/shots/zz_school_destruction.gd`. Leave the files of then-open PRs #79, #80 and #85 untouched (`defense.gd`, `strafe.gd`, `hatch_scene.gd`, `assault/`, `docs/streams/school.md`, `hud.gd` and `core/`).
