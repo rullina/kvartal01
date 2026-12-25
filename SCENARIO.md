@@ -1,27 +1,27 @@
-# Квартал 01 · Перекличка
+# Kvartal 01 · Roll Call
 
-## До первого кадра
+## Before the first frame
 
-Ярик вёл вечернюю программу районного радио. Год назад каждую передачу он начинал с двух стуков по микрофону и слов «Раз, два…». Дежурный на стадионе неизменно отвечал «Три». Сегодня районное радио замолчало. Из администрации пришёл отчёт об эвакуации 74 человек, а сторож всё ещё просит приехать и наладить связь. Ярик и герой везут выездной комплект. Они рассчитывают забрать одного сторожа.
+Yarik used to host the evening show on district radio. A year ago, he opened every broadcast with two taps on the mic and “One, two…” The dispatcher on duty at the stadium always answered “Three.” Today the station went silent. The administration says it evacuated 74 people, but the watchman is still calling for someone to come fix the link. Yarik and the player are bringing the outside broadcast kit. They expect to pick up one watchman.
 
-## Как играется глава 32
+## Playing chapter 32
 
-**Двор.** Дождь. Старая трёхдверная «Нива» подъезжает к знакомому корпусу «Квартала 01». Он выглядит как школа. Внутри сейчас сборный пункт для взрослых. Ярик стучит два раза, говорит «Раз, два…». За диспетчера по привычке отвечает сидящий рядом напарник. Ярик огрызается. В багажнике два кофра выездной редакции. Ярик прыгает на бампер, цепляет ручку маленького. Под тяжестью коробки приседает. Игрок забирает второй.
+**Courtyard.** Rain. An old three-door Niva pulls up to a familiar building in Kvartal 01. It looks like a school. Today it’s an assembly point for adults. Yarik taps twice. “One, two…” Out of habit, his partner in the next seat answers for the dispatcher. Yarik snaps at him. The trunk holds two broadcast cases. Yarik hops onto the bumper, hooks the handle of the little one and buckles under its weight. The player takes the other one.
 
-**Кабинет 203.** Пауза на общий план. За партами взрослые. Диктор голосом Ярика сообщает, что в здании никого нет. Женщина с первой парты поднимает руку и спрашивает, можно ли домой. Ярик вдруг предельно вежлив. Просит секунду, чтобы послушать самого себя. На повторе кашель попадает ровно в ту же паузу. Он узнаёт кусок своего новогоднего эфира.
+**Room 203.** Hold the wide shot. Adults sit at the desks. Over the PA, Yarik’s voice announces the building is empty. A woman in the front row raises her hand and asks if they can go home. Suddenly all manners, Yarik asks for a second to listen to himself. When the announcement repeats, a cough falls in exactly the same pause. He recognizes a clip from his New Year’s show.
 
-**Свет.** Щелчок, темнота, кто-то вскрикивает. Встают люди. Первые голоса теряются в скрипе стульев и топоте. Кто-то придерживает дверь. Ярик пропускает всех вперёд. В коридоре остаются последние шаги. В трёх кабинетах было ровно 74 человека. Кто-то заранее закрыл их эвакуацию в отчёте и прикрылся знакомым голосом.
+**Lights.** Click. Blackout. Somebody cries out. People get up. Chairs scrape and feet pound, drowning out the first voices. Someone holds the door. Yarik lets everyone through ahead of him. The last footsteps fade in the corridor. There were exactly 74 people in three rooms. Someone had already marked them as evacuated and used a familiar voice to cover it up.
 
-**Крыша.** Туда идём ради прямого эфира. Ярик вспархивает к люку, по привычке зовёт героя за собой и на полуслове вспоминает, что у напарника нет крыльев. Ветер. Два стука, «Раз, два…». На этот раз герой молчит. Со стадиона наконец приходит одинокое «Три». Диспетчер жив и готов принять людей.
+**Roof.** We’re going up to broadcast live. Yarik flutters up to the hatch and calls for his partner to follow, then remembers halfway through that his partner has no wings. Wind. Two taps. “One, two…” This time the player says nothing. At last, a lone “Three” comes through from the stadium. The dispatcher is alive and ready to take everyone in.
 
-**Вторая половина.** Начинается прежняя игровая ветка на крыше. Сохраняется старая озвучка Ярика. Игрок принимает входящий вызов. После ответа район заполняют сирены, эфир слышал кто-то ещё. Спуск, коридор и оборона ведут к новой текстовой концовке. Диспетчер подтверждает, что все 74 на стадионе. «А вы двое где?» Ответ Ярика обрывает главу. Причастность конкретных лиц пока не раскрыта.
+**Second half.** Resume the original rooftop branch. Keep Yarik’s existing voice track. The player takes an incoming call. After the answer, sirens fill the district. Someone else heard the broadcast. The descent, corridor and defense lead to a new text ending. The dispatcher confirms all 74 are at the stadium. “Where are you two?” Yarik’s reply ends the chapter. Who was involved remains undisclosed.
 
-## Продолжение для следующей версии · пока только сценарий
+## Next version · Script only
 
-На стадионе идёт церемония. Люди с первых парт сидят на трибуне в том же порядке. На табло вместо счёта горит «74 / 74». Диспетчер держит микрофон, но смотрит на Ярика. Впервые появляется Вихорьков. Под вспышки камер вручает Ярику благодарность «За своевременное завершение эвакуации». Игрок поворачивает лист. Дата вчерашняя.
+A ceremony at the stadium. The people from the front desks sit in the stands in the same order. The scoreboard reads “74 / 74.” The dispatcher holds the mic but looks at Yarik. Vikhorkov makes his first appearance. Cameras flash as he hands Yarik a commendation “For the timely completion of the evacuation.” The player turns the sheet over. It’s dated yesterday.
 
-Вихорьков наклоняется к Ярику. «А на хрена ты их всех сюда привёз? Мы ж вчера уже отчитались». На трибуне смешок. Вихорьков замечает красную лампочку. Ярик отвечает очень тихо. «Игорь, ты ж сам просил погромче».
+Vikhorkov leans in. “Why the hell did you bring them all here? We filed the report yesterday.” A snicker from the stands. Vikhorkov notices the red light. Very quietly, Yarik says, “Igor, you’re the one who asked me to turn it up.”
 
-Игрок касается микрофона. Два стука. «Раз, два…» Весь стадион отвечает «ТРИ!» Чёрный экран. Снова скрип дворников. Никакого объяснения после титра.
+The player touches the mic. Two taps. “One, two…” The whole stadium answers “THREE!” Cut to black. The windshield wipers squeak again. No explanation after the title card.
 
-Это черновик вымышленной сатиры. Никаких новых голосовых записей или сцен с реальными людьми в сборку не добавляли.
+This is a draft of a fictional satire. The build includes no new voice recordings or scenes featuring real people.
