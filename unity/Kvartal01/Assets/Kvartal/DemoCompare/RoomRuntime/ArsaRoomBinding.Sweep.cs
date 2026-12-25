@@ -37,12 +37,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     s.Look(Eye(s, actor, side.Way), s.Chest(actor));
                     yield return Edges(s, name, actor, side.Name);
 
-                    // How far the fighter drifts in a third of a second when nothing hits.
+                    // Where an unhit fighter stands a third of a second later, measured twice:
+                    // a hit reacts only if it ends up somewhere else than both.
                     s.ResetActor(actor);
-                    yield return Ticks(s, 8);
-                    var start = s.Pose(actor);
-                    yield return Ticks(s, 20);
-                    float drift = s.Moved(actor, start);
+                    yield return Ticks(s, 28);
+                    var calm = s.Pose(actor);
+                    s.ResetActor(actor);
+                    yield return Ticks(s, 28);
+                    var again = s.Pose(actor);
+                    float noise = s.Moved(actor, calm);
 
                     var report = new List<string>();
                     int struck = 0, silent = 0, broken = 0, parts = 0;
@@ -55,18 +58,17 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         var eye = Eye(s, actor, side.Way);
                         if (!s.FacingPoint(actor, part, eye, out var point)) continue;
                         parts++;
-                        start = s.Pose(actor);
                         var result = s.Shoot(actor, eye, point);
                         if (result == null) { report.Add(slot + ": missed"); continue; }
                         if (result.StartsWith("error", StringComparison.Ordinal)) broken++;
                         struck++;
                         yield return Ticks(s, 20);
-                        float moved = s.Moved(actor, start);
-                        if (moved < drift + .004f) silent++;
-                        report.Add($"{slot}: {result}, moved {moved:F3}");
+                        float pushed = Mathf.Min(s.Moved(actor, calm), s.Moved(actor, again));
+                        if (pushed < noise + .004f) silent++;
+                        report.Add($"{slot}: {result}, pushed {pushed:F3}");
                     }
                     room.Camera.enabled = true;
-                    Debug.Log($"KV-SWEEP {name} {who} {side.Name} drift {drift:F3} | " + string.Join(" | ", report));
+                    Debug.Log($"KV-SWEEP {name} {who} {side.Name} unhit noise {noise:F3} | " + string.Join(" | ", report));
                     Verdict($"{who} from the {side.Name}: every part takes the hit and reacts",
                         parts > 0 && struck == parts && silent == 0 && broken == 0,
                         $"{struck}/{parts} struck, {silent} without reaction, {broken} errors");
@@ -94,6 +96,22 @@ namespace Kvartal.DemoCompare.RoomRuntime
             yield return new WaitForEndOfFrame();
             var with = ScreenCapture.CaptureScreenshotAsTexture();
             var own = s.Renderers(actor);
+            // The same frame again in one flat colour, to read the outline without lighting.
+            var flat = new Material(Resources.Load<Shader>("DemoCompareActor319/Mask"));
+            var materials = new List<Material[]>();
+            foreach (var renderer in own)
+            {
+                var worn = renderer.sharedMaterials;
+                materials.Add(worn);
+                var mask = new Material[worn.Length];
+                for (int i = 0; i < mask.Length; i++) mask[i] = flat;
+                renderer.sharedMaterials = mask;
+            }
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            var shape = ScreenCapture.CaptureScreenshotAsTexture();
+            for (int i = 0; i < own.Length; i++) own[i].sharedMaterials = materials[i];
+            Destroy(flat);
             foreach (var renderer in own) renderer.enabled = false;
             yield return null;
             yield return new WaitForEndOfFrame();
@@ -103,10 +121,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             int width = with.width, height = with.height;
             var a = with.GetPixels32();
+            var m = shape.GetPixels32();
             var b = without.GetPixels32();
             var drawn = new bool[width * height];
             for (int i = 0; i < drawn.Length; i++)
-                drawn[i] = Math.Abs(a[i].r - b[i].r) + Math.Abs(a[i].g - b[i].g) + Math.Abs(a[i].b - b[i].b) > 18;
+                drawn[i] = Math.Abs(m[i].r - b[i].r) + Math.Abs(m[i].g - b[i].g) + Math.Abs(m[i].b - b[i].b) > 60;
 
             var area = s.ScreenArea(actor, width, height);
             int inside = 0, insideMissed = 0, outside = 0, outsideStruck = 0;
@@ -149,6 +168,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             with.Apply();
             File.WriteAllBytes(Path.Combine(shotsFolder, $"{name}-10-edges-{who}-{view}.png"), with.EncodeToPNG());
             Destroy(with);
+            Destroy(shape);
             Destroy(without);
             foreach (var (renderer, mode) in shadows) renderer.shadowCastingMode = mode;
             s.HideWeapon(false);
@@ -226,7 +246,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 try
                 {
                     Strike(target, eye, eye + direction * 6f, skin, false);
-                    return skin.Zone.ToString();
+                    NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, skin.Part, out var reached);
+                    return skin.Zone + " on " + reached;
                 }
                 catch (Exception error) { return "error " + error.Message; }
             }
@@ -234,7 +255,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public bool Strikes(int actor, int x, int y)
             {
                 var ray = room.Camera.ScreenPointToRay(new Vector3(x + .5f, y + .5f, 0f));
-                return actors[actor].TrySkin(ray.origin, ray.direction, 8f, out _);
+                // As a bullet does: a wall or the floor in front of the body stops it first.
+                float range = room.RaycastSurface(ray, 8f, out var wall) ? wall.distance : 8f;
+                return actors[actor].TrySkin(ray.origin, ray.direction, range, out _);
             }
 
             public RectInt ScreenArea(int actor, int width, int height)

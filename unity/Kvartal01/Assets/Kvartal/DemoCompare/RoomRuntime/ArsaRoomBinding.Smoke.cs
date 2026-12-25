@@ -59,7 +59,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
             int[] targets = useOpen ? new[] { 10, 15, 1, 12 } : new[] { 2, 6, 11, 4 };
             foreach (var part in targets)
             {
-                s.Look(Near(s, Civilian, 1.7f), s.Part(Civilian, part));
+                // Aim at the part's visible skin, as a player does; its physics anchor can lie beside it.
+                var eye = Near(s, Civilian, 1.7f);
+                s.Look(eye, s.FacingPoint(Civilian, part, eye, out var aim) ? aim : s.Part(Civilian, part));
                 yield return Ticks(s, 6);
                 // Whether the crosshair is on visible skin at the moment of the trigger pull.
                 Debug.Log($"KV-ROOM sight part {part}: {s.Sight()}");
