@@ -225,13 +225,16 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 firstPerson = new RoomFirstPerson(camera, views);
                 firstPerson.Stab += Stab;
                 input = views.gameObject.AddComponent<InputViewPresenter>();
-                input.Begin(camera, intent => contact(this, intent), moveSpeed: Arena ? 5f : 3.5f,
-                    initialItem: ViewItem.Shot, roomLimit: Arena ? DemoCompareRoom.ArenaHalf - 1f : 3.38f,
-                    showToolMarker: false);
+                BeginInput(camera, intent => contact(this, intent));
                 input.SetMenuOrPause(Menu);
                 Grab = new RoomGrabTool(camera, views, input);
                 if (Arena) StartArena();
             }
+
+            void BeginInput(Camera camera, Action<ViewIntent> intent) =>
+                input.Begin(camera, intent, moveSpeed: Arena ? 5f : 3.5f,
+                    initialItem: ViewItem.Shot, roomLimit: Arena ? DemoCompareRoom.ArenaHalf - 1f : 3.38f,
+                    showToolMarker: false);
 
             void SpawnActors()
             {

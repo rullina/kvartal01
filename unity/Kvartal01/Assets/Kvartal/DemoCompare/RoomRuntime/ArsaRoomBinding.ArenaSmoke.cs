@@ -100,11 +100,16 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
 
             s.Car.Repair();
+            // The player's view runs again here: it must leave the camera to the car.
+            s.Look(eye, at);
+            s.PlayerView(true);
             s.ToggleCar();
             yield return Ticks(s, 30);
             Verdict("the car can be taken", s.Driving, s.Driving ? "driving" : "not driving");
+            Verdict("the camera follows the car", s.CameraGap < .5f, $"{s.CameraGap:F2} m from the chase point");
             yield return Save("arena-05-driving");
             s.LeaveCar();
+            s.PlayerView(false);
 
             s.Settings.armoredMass = 150f;
             s.Respawn();
@@ -134,6 +139,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
         sealed partial class Session
         {
             public void ShowTab(int tab) => panel.Show(tab);
+
+            public float CameraGap => car.ChaseGap(room.Camera.transform);
+
+            // Automate() switches the player's view off; the driving check needs it.
+            public void PlayerView(bool on)
+            {
+                input.enabled = on;
+                if (on) BeginInput(room.Camera, intent => { });
+            }
 
             public string SkinSize(int actor)
             {

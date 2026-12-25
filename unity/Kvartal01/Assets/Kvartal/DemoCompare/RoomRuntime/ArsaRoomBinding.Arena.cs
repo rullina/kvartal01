@@ -14,8 +14,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
     {
         sealed partial class Session
         {
-            static readonly Vector3 ArenaEye = new Vector3(0f, 2.3f, 8.8f);
-            static readonly Quaternion ArenaLook = Quaternion.Euler(11f, 180f, 0f);
+            static readonly Vector3 ArenaEye = new Vector3(0f, 1.66f, 8.8f); // fighters are 1.78 m
+            static readonly Quaternion ArenaLook = Quaternion.Euler(6f, 180f, 0f);
             // The lane a ram takes, between the two nearest columns of a side.
             const float RamLane = 2.85f;
 

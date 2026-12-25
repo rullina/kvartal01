@@ -118,6 +118,7 @@ namespace Kvartal.DemoCompare.InputView
 
         private void ApplyPose()
         {
+            if (Paused) return; // whoever paused the view moves the camera
             var p = mode.Pose;
             view.fieldOfView = p.VerticalFov;
             view.transform.SetPositionAndRotation(new Vector3(p.X, p.Y, p.Z), Quaternion.Euler(p.Pitch, p.Yaw, 0f));
