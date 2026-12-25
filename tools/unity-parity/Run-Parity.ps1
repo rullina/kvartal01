@@ -1,15 +1,15 @@
 <#
-Паритетный стенд Godot ↔ Unity одной командой (Windows). Задача U-03, репозиторий rullina/kvartal01.
+Run the Godot ↔ Unity parity check on Windows with one command (U-03, rullina/kvartal01).
 
   .\tools\unity-parity\Run-Parity.ps1 [-Only room_203,corridor_night,yard_morning] [-Godot godot.exe]
-        [-Unity 'C:\...\Unity.exe'] [-Out .\parity-out] [-GodotShots <папка готовых Godot-кадров>]
-        [-Scene Assets/.../Game.unity] [-Points <файл.json>]
+        [-Unity 'C:\...\Unity.exe'] [-Out .\parity-out] [-GodotShots <existing-Godot-frames-directory>]
+        [-Scene Assets/.../Game.unity] [-Points <file.json>]
 
-1. Godot: tests/shots.tscn снимает точки (или берём готовые -GodotShots, например из артефакта CI «Снимки»).
-2. Unity: сборка плеера (Kvartal.Parity.Editor.ParityBatch.Build), запуск с ключами -parity-*.
-3. python tools/unity-parity/compare.py: отчёт comment.md и пары *_pair.jpg в <Out>\report.
-По умолчанию -Only = три точки приёмки U-03: room_203, corridor_night, yard_morning.
-Файл точек: явно заданный -Points, совместимый points.exported.json, затем points.json.
+1. Capture Godot views with tests/shots.tscn or pass existing frames via -GodotShots, e.g. from the «Снимки» CI artifact.
+2. Build the Unity player with Kvartal.Parity.Editor.ParityBatch.Build and run it with -parity-* flags.
+3. python tools/unity-parity/compare.py writes comment.md and *_pair.jpg pairs in <Out>\report.
+-Only defaults to the three U-03 acceptance points room_203, corridor_night and yard_morning.
+Use explicit -Points first, then a compatible points.exported.json, then points.json.
 #>
 param(
     [string[]]$Only = @('room_203', 'corridor_night', 'yard_morning'),
@@ -102,7 +102,7 @@ if ($GodotShots) {
     if ($LASTEXITCODE -ne 0) { throw "Godot завершился с кодом $LASTEXITCODE" }
 }
 
-# 2. Unity: сборка и запуск (нужна видеокарта: без -nographics)
+# 2. Build and run Unity with a GPU. Omit -nographics.
 $project = Join-Path $root 'unity\Kvartal01'
 if (-not (Test-Path (Join-Path $project 'ProjectSettings'))) { throw "Нет Unity-проекта $project (задача U-00 не слита)" }
 $unityArgs = @('-batchmode', '-quit', '-projectPath', $project, '-buildTarget', 'Win64',
@@ -115,7 +115,7 @@ if ($LASTEXITCODE -ne 0) { throw "Сборка Unity завершилась с �
     -parity-out $unityOut -parity-points $Points -parity-only $only -logFile (Join-Path $Out 'unity-player.log')
 if ($LASTEXITCODE -ne 0) { Write-Warning "Плеер вернул код $LASTEXITCODE (часть точек пропущена), см. unity-player.log" }
 
-# 3. Сравнение
+# 3. Compare frames.
 python (Join-Path $PSScriptRoot 'compare.py') --godot $godotOut --unity $unityOut --out (Join-Path $Out 'report') --points $Points
 if ($LASTEXITCODE -ne 0) { throw "compare.py завершился с кодом $LASTEXITCODE" }
 Write-Host "Готово: $(Join-Path $Out 'report\comment.md')"

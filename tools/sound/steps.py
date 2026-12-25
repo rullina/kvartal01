@@ -1,7 +1,7 @@
-"""Синтез шагов по покрытиям для игрока (свод 9.4): трава, металл, вода, паркет/дерево, битое стекло, гравий/земля.
-python3 tools/sound/steps.py audio/sfx   (нужен только numpy)
-Результат step_grass0..3, step_metal0..3, step_water0..2, step_wood0..3, step_glass0..3, step_gravel0..3: моно 44,1 кГц, фиксированные seed.
-Плитка и асфальт остаются на записях boot0/1. Слух не проверен: тембры подобраны по спектру, послушать в наушниках."""
+"""Synthesize player footsteps for grass, metal, water, parquet/wood, broken glass and gravel/dirt (rules §9.4).
+python3 tools/sound/steps.py audio/sfx   (requires only NumPy)
+Fixed seeds produce mono 44.1 kHz step_grass0..3, step_metal0..3, step_water0..2, step_wood0..3, step_glass0..3 and step_gravel0..3.
+Tile and asphalt still use boot0/1 recordings. Timbres were chosen by spectrum without listening tests. Check with headphones."""
 import sys, wave, numpy as np
 SR = 44100; TAU = 2 * np.pi
 out = sys.argv[1] if len(sys.argv) > 1 else "."

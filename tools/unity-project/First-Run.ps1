@@ -1,20 +1,20 @@
 ﻿<#
 .SYNOPSIS
-  Первый запуск Unity-проекта Kvartal01 на ПК одной командой (задача U-00c).
+  Run the Kvartal01 Unity project on a PC for the first time with one command (U-00c).
 
 .DESCRIPTION
-  Что делает по порядку (каждый шаг пишет статус в отчёт, сбой одного шага не прячет остальные):
-    1. сведения о ПК, версия Git, поиск редактора Unity нужной версии;
-    2. драйвер слияния UnityYAMLMerge для Git (один раз);
-    3. тесты логики на dotnet (если dotnet установлен);
-    4. импорт проекта и первичная настройка (пакеты, компиляция, URP, настройки игрока);
-    5. EditMode-тесты Unity;
-    6. сборка Windows 64 (Build\Win64\Kvartal01.exe);
-    7. по ключу -Bench: замер URP против HDRP (сборка плеера на каждый вариант, прогон сцен, таблица BENCH.md);
-    8. отчёт REPORT.md и архив для передачи; по ключу -Publish: ветка с отчётом и изменениями проекта в GitHub.
+  The report records each step in order, even when another step fails.
+    1. Collect PC details, check the Git version and find the required Unity Editor version.
+    2. Configure the UnityYAMLMerge driver for Git once.
+    3. Run logic tests if dotnet is installed.
+    4. Import and configure the project (packages, compilation, URP and player settings).
+    5. Run Unity EditMode tests.
+    6. Build for Windows 64-bit (Build\Win64\Kvartal01.exe).
+    7. With -Bench, compare URP and HDRP. Build each player, run the scenes and write BENCH.md.
+    8. Write REPORT.md and a handoff archive. With -Publish, push a branch with the report and project changes to GitHub.
 
-  Не проверялось: ни одна строка этого скрипта на настоящем Windows с Unity не запускалась (писался в облаке без Windows и Unity).
-  Если что-то упало, отчёт всё равно создаётся и показывает, на каком шаге и с какой ошибкой.
+  The script was written in the cloud without Windows or Unity. None of it was tested on Windows with Unity.
+  On failure the report still identifies the failed step and error.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1
@@ -22,18 +22,18 @@
   powershell -ExecutionPolicy Bypass -File tools\unity-project\First-Run.ps1 -CheckOnly
 #>
 param(
-    [string]$Editor = '',            # путь к Unity.exe; по умолчанию ищется версия из ProjectVersion.txt
-    [string]$Editor67 = '',          # путь к Unity.exe версии 6.7 LTS для варианта urp67 (по желанию, только с -Bench)
-    [string]$RayFirePackage = '',     # локальный .unitypackage RayFire 2
-    [switch]$CheckOnly,              # только проверить окружение и показать план
+    [string]$Editor = '',            # Path to Unity.exe. Defaults to the version in ProjectVersion.txt.
+    [string]$Editor67 = '',          # Optional Unity 6.7 LTS Unity.exe path for urp67 with -Bench only.
+    [string]$RayFirePackage = '',     # Local RayFire 2 .unitypackage
+    [switch]$CheckOnly,              # Only check the environment and show the plan.
     [switch]$SkipDotnet,
     [switch]$SkipUnityTests,
     [switch]$SkipBuild,
-    [switch]$Bench,                  # замер URP против HDRP
-    [int]$BenchSeconds = 60,         # длительность замера на сцену
+    [switch]$Bench,                  # Benchmark URP against HDRP.
+    [int]$BenchSeconds = 60,         # Benchmark duration per scene
     [string[]]$BenchRes = @('1920x1080', '2560x1440'),
     [string[]]$BenchApis = @('d3d12'),   # d3d12, d3d11
-    [switch]$Publish                 # закоммитить отчёт и изменения проекта в новую ветку и отправить в GitHub
+    [switch]$Publish                 # Commit the report and project changes to a new branch and push it to GitHub.
 )
 
 $ErrorActionPreference = 'Continue'
@@ -64,12 +64,12 @@ function Add-Step([string]$name, [string]$status, [string]$detail = '') {
 
 function Invoke-Proc([string]$File, [string]$Arguments, [string]$StdOut, [string]$StdErr, [int]$TimeoutMin, [string]$WorkDir = '') {
     $params = @{ FilePath = $File; ArgumentList = $Arguments; PassThru = $true }
-    if ($IsWindows -ne $false) { $params['WindowStyle'] = 'Hidden' }   # в Windows PowerShell 5.1 переменной $IsWindows нет, это тоже «Windows»
+    if ($IsWindows -ne $false) { $params['WindowStyle'] = 'Hidden' }   # Windows PowerShell 5.1 lacks $IsWindows and also runs on Windows.
     if ($StdOut) { $params['RedirectStandardOutput'] = $StdOut }
     if ($StdErr) { $params['RedirectStandardError'] = $StdErr }
     if ($WorkDir) { $params['WorkingDirectory'] = $WorkDir }
     $p = Start-Process @params
-    $null = $p.Handle   # без этого в Windows PowerShell 5.1 ExitCode остаётся пустым
+    $null = $p.Handle   # Without this, ExitCode stays empty in Windows PowerShell 5.1.
     if (-not $p.WaitForExit($TimeoutMin * 60 * 1000)) {
         try { $p.Kill() } catch { }
         return -999
@@ -82,7 +82,7 @@ function Invoke-Unity([string]$UnityExe, [string]$Arguments, [string]$Log, [int]
     return Invoke-Proc $UnityExe $a '' '' $TimeoutMin
 }
 
-# Строки лога Unity, по которым видно причину сбоя.
+# Unity log lines that identify the cause of failure.
 function Get-UnityProblems([string]$Log, [int]$Max = 40) {
     if (-not (Test-Path -LiteralPath $Log)) { return @('лог не создан: ' + $Log) }
     $pat = 'error CS\d+|Aborting batchmode|Scripts have compiler errors|resolving packages|No valid Unity Editor license|license is invalid|KVARTAL-[A-Z]+: (сбой|нет|не |пакет)|Exception:|Cannot resolve|Unable to resolve'
@@ -116,7 +116,7 @@ function Find-Editor([string]$Version) {
     return ''
 }
 
-# ---------------------------------------------------------------- 1. сведения
+# ---------------------------------------------------------------- 1. System details
 Say "== Квартал 01: первый запуск Unity-проекта ==" 'Cyan'
 Say ("Репозиторий: " + $RepoRoot)
 if (-not $CheckOnly) { Say ("Отчёт:       " + $Out) }
@@ -204,7 +204,7 @@ if ($SkipDotnet) {
     else { Add-Step 'dotnet-тесты логики' 'FAIL' ('упали: ' + ($bad -join ', ')) }
 }
 
-# ---------------------------------------------------------------- 4. импорт и настройка
+# ---------------------------------------------------------------- 4. Import and setup
 $rayFireReady = $true
 if ($RayFirePackage) {
     $packageFile = Get-Item -LiteralPath $RayFirePackage -ErrorAction SilentlyContinue
@@ -251,7 +251,7 @@ if (-not $Editor) {
     }
 }
 
-# ---------------------------------------------------------------- 5. EditMode-тесты
+# ---------------------------------------------------------------- 5. EditMode tests
 $testSummary = ''
 if ($SkipUnityTests) {
     Add-Step 'EditMode-тесты Unity' 'SKIP' 'ключ -SkipUnityTests'
@@ -276,7 +276,7 @@ if ($SkipUnityTests) {
     }
 }
 
-# ---------------------------------------------------------------- 6. сборка Win64
+# ---------------------------------------------------------------- 6. Win64 build
 $buildDir = Join-Path $Project 'Build\Win64'
 if ($SkipBuild) {
     Add-Step 'Сборка Windows 64' 'SKIP' 'ключ -SkipBuild'
@@ -297,7 +297,7 @@ if ($SkipBuild) {
     }
 }
 
-# ---------------------------------------------------------------- 7. замер URP против HDRP
+# ---------------------------------------------------------------- 7. URP and HDRP benchmark
 $benchMd = ''
 if ($Bench) {
     $benchRoot = Join-Path $Out 'bench'
@@ -317,13 +317,13 @@ if ($Bench) {
         $vdir = Join-Path $benchRoot $name
         $proj = Join-Path $vdir 'proj'
         New-Item -ItemType Directory -Force -Path (Join-Path $proj 'Packages') | Out-Null
-        # копия проекта: ассеты и настройки; сгенерированное и кэш не берём
+        # Copy assets and settings only. Exclude generated files and caches.
         & robocopy (Join-Path $Project 'Assets') (Join-Path $proj 'Assets') /MIR /XD Generated Library Temp /NFL /NDL /NJH /NJS /NP | Out-Null
         & robocopy (Join-Path $Project 'ProjectSettings') (Join-Path $proj 'ProjectSettings') /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
         Remove-Item -LiteralPath (Join-Path $proj 'Assets\Kvartal\Rendering') -Recurse -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $proj 'Assets\Kvartal\Rendering.meta') -Force -ErrorAction SilentlyContinue
         Remove-Item -LiteralPath (Join-Path $proj 'Assets\Kvartal\Bench\Generated.meta') -Force -ErrorAction SilentlyContinue
-        # манифест варианта без локальных пакетов Kvartal (для замера не нужны)
+        # Omit local Kvartal packages from the variant manifest. Benchmarks do not need them.
         $m = Get-Content -Raw -Encoding UTF8 -LiteralPath $v.Manifest | ConvertFrom-Json
         $deps = [ordered]@{}
         foreach ($prop in $m.dependencies.PSObject.Properties) { if ($prop.Name -notlike 'com.kvartal.*') { $deps[$prop.Name] = $prop.Value } }
@@ -361,7 +361,7 @@ if ($Bench) {
         if ($nRuns -gt 0) { Add-Step ("Замер $name") 'OK' ("прогонов: $nRuns") } else { Add-Step ("Замер $name") 'FAIL' 'ни один прогон не завершился' }
     }
 
-    # ---- сводная таблица
+    # ---- Summary table
     $rows = New-Object System.Collections.ArrayList
     foreach ($f in (Get-ChildItem -Path $benchRoot -Recurse -Filter '*__Bench_*.json' -ErrorAction SilentlyContinue)) {
         try {
@@ -388,7 +388,7 @@ if ($Bench) {
     }
 }
 
-# ---------------------------------------------------------------- 8. отчёт
+# ---------------------------------------------------------------- 8. Report
 $gitStatus = ''
 if ($git) { $gitStatus = (& git -C $RepoRoot status --short -- unity 2>$null | Select-Object -First 60) -join "`n" }
 
@@ -451,7 +451,7 @@ try {
     Say ("Архив для передачи: " + $zip) 'Cyan'
 } catch { Say ('Архив не создан: ' + $_.Exception.Message) 'Yellow' }
 
-# ---------------------------------------------------------------- 9. публикация
+# ---------------------------------------------------------------- 9. Publish
 if ($Publish) {
     if (-not $git) {
         Say 'Публикация невозможна: git не найден.' 'Red'
@@ -462,7 +462,7 @@ if ($Publish) {
         Copy-Item -LiteralPath (Join-Path $Out 'REPORT.md') -Destination $dest
         if (Test-Path -LiteralPath (Join-Path $Out 'BENCH.md')) { Copy-Item -LiteralPath (Join-Path $Out 'BENCH.md') -Destination $dest }
         foreach ($f in (Get-ChildItem -Path $Out -Recurse -Filter '*__Bench_*.json' -ErrorAction SilentlyContinue)) { Copy-Item -LiteralPath $f.FullName -Destination $dest }
-        # урезанные логи: только строки с проблемами
+        # Trim logs to lines that show problems.
         foreach ($lg in (Get-ChildItem -Path $Out -Filter 'unity-*.log')) {
             Get-UnityProblems $lg.FullName 200 | Set-Content -LiteralPath (Join-Path $dest ($lg.BaseName + '.problems.txt')) -Encoding UTF8
         }

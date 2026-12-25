@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Автотест сверки параметров Godot (.gdshader) <-> C# (GodotShaders.cs) <-> Unity (.shader).
-Зеркалит ShaderTableTests из WorldTests.cs и дополнительно проверяет:
-  1. Совпадение имён, типов (ParamKind) и флага instance между .gdshader (+ #include) и GodotShaders.cs
-     (служебные hint_depth_texture / hint_screen_texture пропускаются, как в WorldTests.cs).
-  2. Наличие всех свойств "_" + name в блоке Properties каждого .shader.
-  3. Совпадение hint_range(min, max) из .gdshader с Range(min, max) в .shader и R(name, min, max) в GodotShaders.cs для ВСЕХ шейдеров таблицы.
-  4. Совпадение числовых и векторных значений по умолчанию (= 0.86, vec2/vec3/vec4) между .gdshader и Properties в .shader.
-  5. Наличие прохода DepthNormals и директивы _SCREEN_SPACE_OCCLUSION у всех освещаемых шейдеров (SSAO_REQUIRED).
-Использование: python3 tools/unity-shaders/check_parity.py
-Код возврата 0 — все проверки пройдены."""
+"""Compare shader parameters across Godot (.gdshader), C# (GodotShaders.cs) and Unity (.shader).
+Mirror ShaderTableTests in WorldTests.cs and also check that
+  1. Names, types (ParamKind) and instance flags match between each .gdshader (including #include) and GodotShaders.cs.
+     Skip hint_depth_texture and hint_screen_texture as in WorldTests.cs.
+  2. Each .shader lists every "_" + name in Properties.
+  3. For every shader in the table, hint_range(min, max) in .gdshader matches Range(min, max) in .shader and R(name, min, max) in GodotShaders.cs.
+  4. Numeric and vector defaults (= 0.86, vec2/vec3/vec4) match between .gdshader and Properties in .shader.
+  5. All lit shaders (SSAO_REQUIRED) have a DepthNormals pass and the _SCREEN_SPACE_OCCLUSION directive.
+Run python3 tools/unity-shaders/check_parity.py
+Exit 0 if all checks pass."""
 import glob, math, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,7 +17,7 @@ REFERENCE = os.path.join(REPO, "tests", "reference")
 SHADERS_ROOT = os.path.join(REPO, "unity", "Kvartal01", "Assets", "Kvartal", "Shaders")
 GODOT_SHADERS_CS = os.path.join(REPO, "unity", "Kvartal01", "Assets", "Kvartal", "World", "GodotShaders.cs")
 
-# Освещаемые шейдеры, для которых проход DepthNormals и _SCREEN_SPACE_OCCLUSION обязательны
+# Lit shaders requiring both the DepthNormals pass and _SCREEN_SPACE_OCCLUSION.
 SSAO_REQUIRED = {
     "Kvartal/Env/Ground",
     "Kvartal/Env/City",
@@ -221,7 +221,7 @@ def main():
         dn_tag = "DepthNormals+SSAO" if (has_dn and has_ssao) else ("special/no-DN" if ushader not in SSAO_REQUIRED else "MISSING-DN")
         print(f"{ushader:<24} params={len(gd_u):<2}  {dn_tag:<20} OK")
 
-    # Проверяем, что все .gdshader в репозитории внесены в GodotShaders.cs
+    # Check that GodotShaders.cs lists every .gdshader in the repository.
     all_gd = sorted(
         "res://" + os.path.relpath(p, REFERENCE)[:-4].replace(os.sep, "/")
         for p in glob.glob(os.path.join(REFERENCE, "**", "*.gdshader.txt"), recursive=True)

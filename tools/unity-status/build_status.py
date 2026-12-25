@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""U-90: таблица «задача → Godot → Unity → проверено / не проверено» для переноса на Unity.
+"""Build the U-90 Unity migration table by task, Godot source, Unity implementation and verification status.
 
-Источники (всё читается из репозитория, сети не нужно):
-  docs/unity-board.html          блок kvartal-board-state: статус, сделано, проверено, дальше
-  docs/unity/parity-table.md     раздел 7: список задач U-xx, их вход (файлы Godot)
-  tools/unity-status/prs.json    снимок PR (обновляется: --refresh-prs, нужен gh)
-  дерево репозитория             есть ли в main указанные на доске пути unity/...
+Read local sources without network access
+  docs/unity-board.html          kvartal-board-state block with status, work completed, verification and next steps
+  docs/unity/parity-table.md     section 7 with U-xx tasks and their input Godot files
+  tools/unity-status/prs.json    PR snapshot (--refresh-prs requires gh)
+  Repository tree               check whether unity/... paths on the board exist on main
 
-Результат: docs/unity/status.md (руками не править).
+Generate docs/unity/status.md. Never edit it by hand.
 
-  python3 tools/unity-status/build_status.py            записать docs/unity/status.md
-  python3 tools/unity-status/build_status.py --check    код 1, если status.md устарел
-  python3 tools/unity-status/build_status.py --refresh-prs   обновить снимок PR через gh api
+  python3 tools/unity-status/build_status.py            Write docs/unity/status.md
+  python3 tools/unity-status/build_status.py --check    Exit 1 if status.md is stale
+  python3 tools/unity-status/build_status.py --refresh-prs   Refresh the PR snapshot via gh api
 """
 import argparse
 import json
@@ -35,7 +35,7 @@ UNITY_PATH_RE = re.compile(r"(?<!docs/)unity/Kvartal[A-Za-z0-9_.~/\-]*")
 DOC_RE = re.compile(r"docs/unity/[A-Za-z0-9_\-]+\.md")
 
 
-# ----------------------------------------------------------------------------- разбор
+# ----------------------------------------------------------------------------- Parsing
 
 def parse_board(html):
     m = re.search(r'<script type="application/json" id="kvartal-board-state">(.*?)</script>', html, re.S)
@@ -45,7 +45,7 @@ def parse_board(html):
 
 
 def parse_tasks(md):
-    """Строки таблиц раздела 7: | U-xx | Название | Вход | Выход | Критерий | Зависит от |."""
+    """Section 7 rows use | U-xx | Name | Input | Output | Criterion | Depends on |."""
     tasks = {}
     wave = ""
     for line in md.splitlines():
@@ -73,13 +73,13 @@ def task_numbers(text):
 
 
 def entry_tasks(entry):
-    """Номера из подписи и id карточки (u01b-importer или u-01b-importer)."""
+    """Extract task numbers from the card label and ID (u01b-importer or u-01b-importer)."""
     card_id = re.sub(r"^u(?=\d{2})", "U-", entry["id"], flags=re.I)
     return task_numbers(entry.get("label", "") + " " + card_id)
 
 
 def table_tasks(numbers, tasks):
-    """Подэтап с собственной строкой использует её. Остальные относятся к известному родителю."""
+    """Use a subtask’s own row when present. Otherwise use its parent if known."""
     resolved = []
     for number in numbers:
         parent = number[:-1]
@@ -91,7 +91,7 @@ def table_tasks(numbers, tasks):
 
 
 def split_verified(text):
-    """Делит поле verified на «проверено» и «не проверено» по предложениям."""
+    """Split verified into checked and unchecked statements at sentence boundaries."""
     ok, no = [], []
     for s in re.split(r"(?<=[.;])\s+(?=[А-ЯA-Z])", (text or "").strip()):
         s = s.strip().rstrip(";")
@@ -106,7 +106,7 @@ def unity_paths(entry):
     paths = []
     for p in UNITY_PATH_RE.findall(text) + DOC_RE.findall(text):
         p = p.rstrip(".,:;")
-        # путь из ссылки на ветку (…/tree/<ветка>/unity/…) тоже годится
+        # Also accept paths from branch links (…/tree/<branch>/unity/…).
         if p not in paths:
             paths.append(p)
     return paths
@@ -159,7 +159,7 @@ def refresh_prs():
     print(f"снимок PR: {len(out)} шт., {fetched}")
 
 
-# ----------------------------------------------------------------------------- сборка
+# ----------------------------------------------------------------------------- Assembly
 
 def esc(s):
     return (s or "").replace("|", "\\|").replace("\n", " ").strip()
@@ -171,7 +171,7 @@ def short(s, n=300):
 
 
 def collect(board, tasks, prs, repo_root=ROOT):
-    """Возвращает строки по задачам и список замечаний."""
+    """Return task rows and a list of notes."""
     by_task = {t: [] for t in tasks}
     orphans, unknown = [], []
     for e in board:

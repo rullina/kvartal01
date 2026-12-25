@@ -1,8 +1,8 @@
 #!/bin/sh
-# Выполняется ВНУТРИ контейнера unityci/editor (его зовёт run.sh): лицензия, затем импорт, тесты или сборка.
-# Использование: container.sh <import|test|build> <каталог-проекта> <каталог-результатов>
-# Секреты приходят переменными окружения: UNITY_LICENSE (текст .ulf) либо UNITY_SERIAL + UNITY_EMAIL + UNITY_PASSWORD.
-# Код возврата: 0 успех, 1 ошибка проекта (компиляция, тесты, сборка), 3 нет лицензии, 4 не вышла активация.
+# run.sh calls this inside unityci/editor to set up licensing before import, tests or a build.
+# container.sh <import|test|build> <project-directory> <output-directory>
+# Pass secrets via the environment. Set UNITY_LICENSE (.ulf contents) or all of UNITY_SERIAL, UNITY_EMAIL and UNITY_PASSWORD.
+# Exit codes are 0 for success, 1 for project errors (compilation, tests, build), 3 for missing license and 4 for failed activation.
 set -u
 mode=${1:?режим}; project=${2:?проект}; out=${3:?каталог результатов}
 mkdir -p "$out"
@@ -18,7 +18,7 @@ elif [ -n "${UNITY_SERIAL:-}" ] && [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PA
     lic_serial=1
     "$UNITY" -quit -batchmode -nographics -serial "$UNITY_SERIAL" -username "$UNITY_EMAIL" -password "$UNITY_PASSWORD" \
         -logFile "$out/activate.log" >/dev/null 2>&1
-    # Код возврата активации ненадёжен: ориентируемся на строку в логе
+    # Check the log marker because the activation exit code is unreliable.
     if ! grep -q "Next license update check is after" "$out/activate.log"; then
         echo "Активация лицензии не удалась, лог: $out/activate.log"
         tail -n 20 "$out/activate.log" | sed 's/'"$UNITY_EMAIL"'/<email>/g'
@@ -41,7 +41,7 @@ cleanup() {
 trap cleanup EXIT
 
 log="$out/$mode.log"
-# Старые результаты не должны маскировать провал при повторном запуске
+# Clear stale results so they cannot mask a failed rerun.
 rm -f "$log" "$out/editmode.xml"; [ "$mode" = build ] && rm -rf "$out/win64"
 common="-batchmode -nographics -projectPath $project -logFile $log"
 rc=0
@@ -51,7 +51,7 @@ import)
     "$UNITY" -quit $common >/dev/null 2>&1; rc=$?
     ;;
 test)
-    # -quit с -runTests нельзя: редактор сам выходит по окончании прогона
+    # Never combine -quit with -runTests. The editor exits when tests finish.
     # shellcheck disable=SC2086
     "$UNITY" -runTests -testPlatform EditMode -testResults "$out/editmode.xml" $common >/dev/null 2>&1; rc=$?
     ;;
@@ -67,7 +67,7 @@ build)
     echo "Неизвестный режим: $mode"; exit 2 ;;
 esac
 
-# Ошибки компиляции и лицензии ловим по логу: код возврата Unity в batchmode не всегда ненулевой
+# Check the log for compiler and license errors. Unity can return zero in batch mode even on failure.
 bad=0
 if [ -f "$log" ]; then
     if grep -qE "error CS[0-9]+|Scripts have compiler errors|Compilation failed|Aborting batchmode due to failure" "$log"; then

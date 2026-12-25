@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Список glb/gltf с расширениями KHR и рекомендациями для импорта в Unity (glTFast).
+"""List GLB/glTF files, KHR extensions and Unity import recommendations for glTFast.
 
-Читает только JSON-часть файла (без Pillow, без Godot): расширения (used/required),
-какие материалы их используют, число мешей, скинов, анимаций, текстур, встроенные изображения.
+Read only the JSON section without Pillow or Godot. Report used and required extensions, materials that use them,
+counts of meshes, skins, animations and textures, and embedded images.
 
   python3 tools/unity-assets/glb_report.py [--out DIR] [--strict]
 
-Пишет DIR/glb.md и DIR/glb.json. --strict: код 1, если есть required-расширение без заметки о поддержке.
-Поддержка расширений в glTFast здесь описана по документации и не проверена в Unity (в облаке его нет):
-проверка на реальных моделях остаётся за задачами U-30, U-40, U-50.
+Write DIR/glb.md and DIR/glb.json. With --strict, exit 1 if a required extension lacks a support note.
+glTFast support notes come from documentation. Unity was unavailable in the cloud for verification.
+U-30, U-40 and U-50 still need to test real models.
 """
 import argparse
 import json
@@ -35,7 +35,7 @@ NOTES = {
 
 
 def read_gltf(path):
-    """JSON glTF, размеры бинарных чанков (для .glb), встроенные изображения."""
+    """Return glTF JSON, binary chunk sizes for .glb and embedded images."""
     full = os.path.join(REPO, path)
     with open(full, "rb") as f:
         head = f.read(12)

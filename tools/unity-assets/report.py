@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Отчёт по файлам assets/ и audio/ для переноса в Unity.
+"""Report on assets/ and audio/ files for the Unity migration.
 
-Что считает: размеры по папкам и форматам, файлы > 50 МБ (правило AGENTS.md),
-файлы, которые Unity не прочтёт (.res, .gdshader, .tres), текстуры не степени двойки
-или больше 4096, WAV (частота, каналы), ссылки .gltf на отсутствующие файлы.
+List sizes by directory and format, files over 50 MB (AGENTS.md), formats Unity cannot read
+(.res, .gdshader, .tres), textures with non-power-of-two dimensions or dimensions over 4096,
+WAV sample rates and channels, and missing files referenced by .gltf.
 
   python3 tools/unity-assets/report.py [--out DIR] [--strict]
 
-Пишет DIR/report.md и DIR/report.json (по умолчанию tools/unity-assets/out/).
---strict: код выхода 1, если есть файл > 50 МБ или ссылка на отсутствующий файл.
+Write DIR/report.md and DIR/report.json. DIR defaults to tools/unity-assets/out/.
+With --strict, exit 1 for any file over 50 MB or any reference to a missing file.
 """
 import argparse
 import collections
@@ -20,10 +20,10 @@ from common import LIMIT_BYTES, REPO, mb, out_dir, walk, write_json, write_text
 
 try:
     from PIL import Image
-except ImportError:  # без Pillow размеры текстур не считаем
+except ImportError:  # Skip texture dimensions without Pillow.
     Image = None
 
-# расширение -> (вид, как попадёт в Unity)
+# Extension -> (kind, Unity import method)
 KINDS = {
     ".glb": ("model", "glTFast (ScriptedImporter), см. glb_report.py"),
     ".gltf": ("model", "glTFast; .bin и текстуры рядом"),
@@ -42,7 +42,7 @@ KINDS = {
     ".gdshader": ("godot-only", "шейдер Godot: переписывается вручную (Shader Graph/HLSL)"),
     ".gdshaderinc": ("godot-only", "шейдер Godot: переписывается вручную (Shader Graph/HLSL)"),
 }
-# Эти нетекстуры в Unity вручную не нужны; остальное «не распознано» попадёт в unknown.
+# These non-texture files need no manual Unity import. Classify other unrecognized formats as unknown.
 
 
 def texture_info(path):
@@ -52,7 +52,7 @@ def texture_info(path):
         with Image.open(os.path.join(REPO, path)) as im:
             w, h = im.size
             return {"w": w, "h": h, "mode": im.mode}
-    except Exception as e:  # битый файл тоже находка
+    except Exception as e:  # Report corrupt files too.
         return {"error": str(e)[:80]}
 
 
@@ -60,7 +60,7 @@ def wav_info(path):
     try:
         with wave.open(os.path.join(REPO, path), "rb") as w:
             return {"rate": w.getframerate(), "ch": w.getnchannels(), "bits": w.getsampwidth() * 8}
-    except Exception as e:  # float-WAV и прочее: Unity их читает, но отметим
+    except Exception as e:  # Flag float WAVs and similar formats even when Unity can read them.
         return {"note": "wave не прочёл: " + str(e)[:60]}
 
 
@@ -69,7 +69,7 @@ def pow2(n):
 
 
 def gltf_missing(path):
-    """Файлы, на которые ссылается .gltf, но которых нет на диске."""
+    """Find files referenced by .gltf but missing on disk."""
     full = os.path.join(REPO, path)
     try:
         data = json.load(open(full, encoding="utf-8"))

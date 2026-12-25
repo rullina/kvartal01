@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Проверка compare.py на синтетических кадрах: python3 tools/unity-parity/test_compare.py
-Нужен ImageMagick. Игры не запускает."""
+"""Test compare.py on synthetic frames with python3 tools/unity-parity/test_compare.py
+Requires ImageMagick. Runs without launching either game."""
 import json
 import os
 import subprocess

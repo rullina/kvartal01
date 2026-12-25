@@ -1,11 +1,11 @@
-// U-02: сборка AnimationClip из JSON, который выгружает godot/export_clips.gd (clips_*.json, skeleton.json).
-// Не проверено в Unity (в облаке его нет). Что здесь допущено и надо проверить на ПК:
-//  - Godot и Unity имеют разную «ручность» осей; по умолчанию применяется зеркало по X:
-//    позиция (x,y,z) -> (-x,y,z), поворот (x,y,z,w) -> (x,-y,-z,w). Проверка «Проверить покой скелета»
-//    сравнивает позу покоя из Godot с реальной костью модели в Unity и печатает максимальную ошибку;
-//    если она большая — переключить MirrorX / PositionScale.
-//  - Клипы получаются Generic (кривые по именам костей). Humanoid-ретаргет (общие клипы на 21 модель) делает U-30:
-//    либо запечь мышечные кривые через HumanPoseHandler, либо импортировать исходные FBX/glTF анимации с Humanoid.
+// U-02 builds AnimationClip objects from godot/export_clips.gd output (clips_*.json, skeleton.json).
+// Untested in Unity because the cloud environment lacks it. Verify these assumptions on a PC.
+//  - Godot and Unity use opposite handedness. The default mirrors X, mapping
+//    position (x,y,z) -> (-x,y,z) and rotation (x,y,z,w) -> (x,-y,-z,w). The «Проверить покой скелета» check
+//    compares the Godot rest pose with the actual model bone in Unity and prints the maximum error.
+//    If the error is large, adjust MirrorX / PositionScale.
+//  - Clips are Generic with curves keyed by bone name. U-30 handles Humanoid retargeting across 21 models.
+//    Either bake muscle curves with HumanPoseHandler or import the original FBX/glTF animations as Humanoid.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -51,7 +51,7 @@ namespace Kvartal.Assets.Editor
 
         static Quaternion Rot(float[] v, int i) => MirrorX ? new Quaternion(v[i], -v[i + 1], -v[i + 2], v[i + 3]) : new Quaternion(v[i], v[i + 1], v[i + 2], v[i + 3]);
 
-        // Путь кости от корня модели: "Bip01/Bip01 Pelvis/Bip01 Spine/...". Корень модели — сам объект с Animator.
+        // Bone paths such as "Bip01/Bip01 Pelvis/Bip01 Spine/..." start at the model root, the object with the Animator.
         public static Dictionary<string, string> BonePaths(SkeletonJson sk)
         {
             var parent = new Dictionary<string, string>();
@@ -84,7 +84,7 @@ namespace Kvartal.Assets.Editor
                     for (int i = 0; i < n; i++)
                     {
                         var q = Rot(t.values, i * 4);
-                        if (i > 0 && Quaternion.Dot(prev, q) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w); // одна полусфера: без кручения
+                        if (i > 0 && Quaternion.Dot(prev, q) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w); // Stay in one hemisphere to prevent twisting.
                         prev = q;
                         c[0].AddKey(t.times[i], q.x); c[1].AddKey(t.times[i], q.y); c[2].AddKey(t.times[i], q.z); c[3].AddKey(t.times[i], q.w);
                     }
@@ -106,14 +106,14 @@ namespace Kvartal.Assets.Editor
                     clip.SetCurve(path, typeof(Transform), pre + "z", c[2]);
                 }
             }
-            // loop_mode Godot: 0 нет, 1 линейный цикл, 2 пинг-понг
+            // Godot loop_mode uses 0 for no loop, 1 for linear and 2 for ping-pong.
             var settings = AnimationUtility.GetAnimationClipSettings(clip);
             settings.loopTime = src.loop_mode == 1;
             AnimationUtility.SetAnimationClipSettings(clip, settings);
             return clip;
         }
 
-        // Командная строка: -executeMethod Kvartal.Assets.Editor.ClipImporter.BatchImport -clipsDir <папка JSON> -outDir Assets/Kvartal/Assets/Characters/Clips
+        // Command line — -executeMethod Kvartal.Assets.Editor.ClipImporter.BatchImport -clipsDir <JSON-directory> -outDir Assets/Kvartal/Assets/Characters/Clips
         public static void BatchImport()
         {
             var dir = RocketboxTools.CommandLineArg("-clipsDir");
