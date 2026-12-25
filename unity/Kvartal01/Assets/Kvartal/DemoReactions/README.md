@@ -1,41 +1,41 @@
-# 04-D2 · Боец и окно
+# 04-D2 · Officer and window
 
-[rullina/kvartal01 · черновик #157](https://github.com/rullina/kvartal01/pull/157) · [Только D2](https://github.com/rullina/kvartal01/compare/d60e5f3919ed865e3a801f09f0c7582e3c8d4e74...unity/demo-04-reactions) · [Материалы и уведомления](../../../../../credits/demo-reactions.md)
+[rullina/kvartal01 · draft #157](https://github.com/rullina/kvartal01/pull/157) · [D2 only](https://github.com/rullina/kvartal01/compare/d60e5f3919ed865e3a801f09f0c7582e3c8d4e74...unity/demo-04-reactions) · [Assets and notices](../../../../../credits/demo-reactions.md)
 
-Вход [#144](https://github.com/rullina/kvartal01/pull/144) `610c445122d4c872122ee41a1b73efd75d447bba`, [D1](../DemoPistol/README.md) `d60e5f3919ed865e3a801f09f0c7582e3c8d4e74`. В этой версии D1 проверяется контакт при нулевом уроне. Префабы создаются только по явному вызову. Общая сцена двора, генератор, слои и пакеты остаются в ведении 06.
+Input [#144](https://github.com/rullina/kvartal01/pull/144) `610c445122d4c872122ee41a1b73efd75d447bba`, [D1](../DemoPistol/README.md) `d60e5f3919ed865e3a801f09f0c7582e3c8d4e74`. This D1 version tests contact with zero damage. Only explicit calls generate prefabs. 06 owns shared courtyard scene, generator, layers and packages.
 
-## Подключение для 06 и 03
+## Integration for 06 and 03
 
-В Play Mode после установки двора передайте корень с тремя дочерними точками и существующую камеру. Единицы в [раскладке #156](https://github.com/rullina/kvartal01/blob/669a45f4acf726f5244f97158c6f9c26592df172/docs/unity/demo-yard.md) — метры, поворот вокруг Y в градусах.
+After courtyard setup in Play Mode pass the root with three child points and the existing camera. [Layout #156](https://github.com/rullina/kvartal01/blob/669a45f4acf726f5244f97158c6f9c26592df172/docs/unity/demo-yard.md) uses meters and degrees around Y.
 
-| Точка | X, Y, Z | Yaw | Назначение |
+| Point | X, Y, Z | Yaw | Purpose |
 |---|---|---|---|
-| SwatStart | 6.90, 0, 10.15 | −97 | Ноги при выходе |
-| Cover | 6.78, 0, 6.86 | −76 | Конец прямого пути |
-| Pane | 7.55, 0.90, 4 | −90 | Низ рамы, центр стекла на высоте 1.80 |
+| SwatStart | 6.90, 0, 10.15 | −97 | Feet at exit |
+| Cover | 6.78, 0, 6.86 | −76 | End of straight path |
+| Pane | 7.55, 0.90, 4 | −90 | Frame bottom, glass center at height 1.80 |
 
 ```csharp
-// Один раз при сборке. Владелец D1 продолжает вызывать TickAfterView.
+// Once during setup. D1 owner keeps calling TickAfterView.
 session.Bind(camera, walker.transform, D2Encounter.BulletMask);
 var encounter = D2Encounter.Install(yard, camera.transform);
 
-// После каждой высадки.
+// After each vehicle exit.
 encounter.AfterExit();
 
-// При полном сбросе и до следующей поездки.
+// On full reset before the next drive.
 session.ResetSession();
-target.ClearMarks(); // если в сцене есть стендовая мишень D1Target
+target.ClearMarks(); // if the scene includes a D1Target practice target
 encounter.ResetEncounter();
 ```
 
-- Маска D1 включает 0, 8, 9, 10, 11. Осколки на слое 12 исключены. Для окна оставьте проём свободным. На стекле уже есть UnityGlassPaneBehaviour, на каждом теле свой SwatSegment. D1Target нужен только отдельной мишени. HitLanded служит уведомлением.
-- Одна сессия владеет физическим шагом пуль. Для согласованного игрового режима 03 может передать в Install корень, камеру, свой BulletSimulator и PlayerHealth. Приёмник D2HealthReceiver подходит для коллайдера без своего IBulletTarget. Координаты здоровья и состояние игрока обновляет владелец. Согласовать игровой путь к произвольному IBulletTarget и симулятору до подключения F1.
-- На стенде D1Session не публикует событие выстрела наружу. Для слуха передайте ShotFired в GameEvents или подключите общий симулятор с Discharged. Зрение и контакт работают отдельно. Для 05 доступны GameEvents.Subscribe<SwatSound>, позиция через UnityAxes, поля Cue и Surface. В момент разрушения окна звучит один glass_break и публикуется GlassShattered.
-- Используются Resources/D2Officer, D2Window и D2Swat. Для замены модели назначьте другой SwatProfile на префабе. В slots сохраните ключи карты суставов, в names укажите реальные имена. Профиль задаёт клипы, длину шага, привязки оружия, поверхности частей меша и прямоугольники UV с уточнённым откликом.
+- D1 mask includes 0, 8, 9, 10, 11 and excludes shards on layer 12. Keep window opening clear. Glass already has UnityGlassPaneBehaviour and each body has its own SwatSegment. Only a separate target needs D1Target. HitLanded is a notification.
+- One session owns bullet physics stepping. For agreed gameplay mode 03 may pass root, camera, its BulletSimulator and PlayerHealth to Install. Use D2HealthReceiver for a collider lacking IBulletTarget. The owner updates health coordinates and player state. Agree the gameplay path to arbitrary IBulletTarget and simulator before F1 integration.
+- Range D1Session publishes no external shot event. For hearing pass ShotFired to GameEvents or connect the shared simulator with Discharged. Sight and contact work independently. 05 can use GameEvents.Subscribe<SwatSound>, position via UnityAxes, Cue and Surface fields. Breaking a window plays one glass_break and publishes GlassShattered.
+- Uses Resources/D2Officer, D2Window and D2Swat. To replace the model assign another SwatProfile on the prefab. Preserve joint map keys in slots and supply actual names in names. Profile defines clips, stride length, weapon bindings, mesh part surfaces and UV rectangles with refined responses.
 
-## Что проверяется
+## Checks
 
-Из корня полной копии, Unity 6000.3.30f1, URP 17.3.0, Input System 1.14.2, glTFast 6.16.0. Для графических проверок нужен дисплей. В Linux подойдёт Xvfb.
+Run from a full checkout root with Unity 6000.3.30f1, URP 17.3.0, Input System 1.14.2 and glTFast 6.16.0. Graphics checks need a display. Xvfb works on Linux.
 
 ```sh
 dotnet run -c Release --project unity/Kvartal01/Assets/Kvartal/DemoReactions/Tests~/D2Logic.csproj
@@ -44,25 +44,25 @@ python3 tools/unity-clips/clip_table.py check
   -testFilter Kvartal.DemoReactions.Tests -testResults "$PWD/d2.xml" -logFile "$PWD/d2.log"
 ```
 
-В Test Runner выберите EditMode → Kvartal.DemoReactions.Tests. Сначала сохраните открытые сцены. Тест окна с ручным шагом PhysX выполняется только в batch-редакторе. D2RangeTests открывает сгенерированный стенд D1 и входит в Play Mode. В нём используются исходные точки двора, виртуальная мышь и один D1Session. Для каждого кадра в журнале указаны этап, номер, счётчики и SHA-256. Записи KV-D2 PIXELS показывают, сколько пикселей меняется при скрытии модели и винтовки по отдельности. Игнорируются нестабильные пиксели контрольного кадра. Учитываются и тени, поэтому это проверка вклада в изображение. KV-D2 HEIGHT сравнивает высоту таза у пола и после подъёма. Путь выводится как `KV-D2 LOCAL EVIDENCE`. В редакторе кадры остаются в BenchOut, в batch-режиме — во временной папке запуска. Штатный CI сохраняет XML без изображений. Свежий проверенный SHA и ссылки на проверки указаны в [PR #157](https://github.com/rullina/kvartal01/pull/157).
+Save open scenes first. In Test Runner select EditMode → Kvartal.DemoReactions.Tests. Manual PhysX stepping window test runs only in batch Editor. D2RangeTests opens generated D1 range and enters Play Mode with original courtyard points, virtual mouse and one D1Session. Each frame logs stage, number, counters and SHA-256. KV-D2 PIXELS counts changes with model and rifle hidden separately, ignoring unstable control-frame pixels. Includes shadows, so measures image contribution. KV-D2 HEIGHT compares pelvis height near ground and after rising. Path logged as `KV-D2 LOCAL EVIDENCE`. Editor keeps frames in BenchOut, batch in temporary run folder. Standard CI retains XML without images. [PR #157](https://github.com/rullina/kvartal01/pull/157) lists latest checked SHA and test links.
 
-| Маркер | Граница проверки |
+| Marker | Coverage |
 |---|---|
-| KV-D2 RIG PASS | Реальный профиль, скелет, карты материалов, клипы, приседание, хват и направление ствола |
-| KV-D2 SKIN PASS | Две точки по краям спины и одна между ними, смена позы, передняя панель, шлем, лицо, ткань, привязка к полу |
-| KV-D2 PANE PASS | Три цикла, один звук и событие за разбитие, 24 осколка, общий предел 32 и очистка |
-| KV-D2 RANGE PASS | Промах, мишень, два разбития окна с повторным проходом через пустую раму, шесть контактов, подъём и сброс во втором падении |
-| KV-D2 VISIBILITY PASS | Отдельная проверка приёмника и прерывания очереди стеной. Приёмка общего игрового режима остаётся за F1 |
+| KV-D2 RIG PASS | Actual profile, skeleton, material maps, clips, crouch, grip and barrel direction |
+| KV-D2 SKIN PASS | Two back-edge points and one between, pose change, front panel, helmet, face, fabric and grounding |
+| KV-D2 PANE PASS | Three cycles, one sound and event per break, 24 shards, total cap 32 and cleanup |
+| KV-D2 RANGE PASS | Miss, target, two window breaks with repeat pass through empty frame, six contacts, recovery and reset during second fall |
+| KV-D2 VISIBILITY PASS | Separate receiver and wall-interrupted burst check. F1 retains shared gameplay acceptance |
 
-## Ограничения
+## Limits
 
-Реакция определяется в точке на деформированном меше. На атласе тела центральная часть жилета использует отклик экипировки, края и остальные участки сохраняют базовый отклик ткани. Отдельно различаются кожа головы, шлем, снаряжение и кобура. Винтовка и вырезаемые по альфа-каналу детали исключены. Для касательного контакта поиск ограничен 7 см от коллайдера. По направлению луча окно поиска от −14 до +16 см. Вне этих пределов возможна реакция без следа. Отдельные контрольные точки не гарантируют точности по всей поверхности.
+Response uses a point on the deformed mesh. On the body atlas vest center uses gear response. Edges and other areas retain base fabric response. Scalp, helmet, gear and holster are distinct. Rifle and alpha-cutout details excluded. Grazing contacts search within 7 cm of the collider. Along the ray the window is −14 to +16 cm. Beyond these limits a reaction may leave no mark. Sample points cannot guarantee full-surface accuracy.
 
-Три контакта за две секунды дают обратимое падение без потери здоровья на D1. Путь рассчитан на ровный участок и заданную точку укрытия. Скольжение стоп, пересечения при подъёме, силуэт на фоне фасада, звук, частоту кадров и повтор на реальной Windows проверяют в интегрированной сцене. Общая проверка Win64 через Wine сама по себе не запускает D2.
+Three contacts within two seconds trigger a reversible fall without health loss on D1. Route assumes level ground and a fixed cover point. Check foot sliding, intersections on recovery, silhouette against facade, audio, frame rate and repeat on actual Windows in the integrated scene. Generic Win64 Wine checks alone do not launch D2.
 
-## Повтор экспорта
+## Re-export
 
-Для обычного импорта Unity достаточно файла D2Swat.d2swat и исходных текстур в assets/characters. После изменения внешних карт выполните Reimport для D2Swat.d2swat. Для повторного экспорта используйте импортированную копию с Police_Male_02, swat_rifle.glb и обеими библиотеками Rocketbox. Из корня rullina/kvartal01 с Godot 4.7.2 можно получить файл для сравнения без перезаписи исходника.
+Standard Unity import needs only D2Swat.d2swat and original textures in assets/characters. Reimport D2Swat.d2swat after external map changes. For re-export use an imported copy with Police_Male_02, swat_rifle.glb and both Rocketbox libraries. From rullina/kvartal01 root with Godot 4.7.2 generate a comparison file without overwriting the original.
 
 ```sh
 rig=unity/Kvartal01/Assets/Kvartal/DemoReactions/Rig
