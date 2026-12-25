@@ -110,6 +110,47 @@ foreach (var engine in sdk == null ? new[] { "arsa" } : new[] { "arsa", "open" }
     }
     Check(grabbed, "grab starts" + (grabbed ? "" : ": " + grab.Reason));
     s.Dispose();
+
+    // The room's torso impulse for plate and vest: one hit, then a 15-round burst at 10 shots a second.
+    int chestPart = engine == "arsa" ? 2 : 10;
+    Console.WriteLine("torso strength | single: lowest top | burst: hits landed before the fall");
+    foreach (var strength in new[] { 44f, 50f, 62f, 70f, 80f, 100f })
+    {
+        var line = $"{strength,14} |";
+        foreach (var shots in new[] { 1, 15 })
+        {
+            var session = New(out var backend);
+            var arsa = backend as ArsaBackend;
+            var open = backend as OpenBackend;
+            float lowest = float.MaxValue;
+            int landed = 0, fellAfter = 0, fired = 0;
+            Run(session, 60);
+            for (int i = 0; i < 600; i++)
+            {
+                if (fired < shots && i % 6 == 0)
+                {
+                    var c = Read(session)[chestPart];
+                    Vec3 from = new(c.X, c.Y, c.Z + 3), to = new(c.X, c.Y, c.Z - 3);
+                    var probe = backend.Probe(from, to);
+                    fired++;
+                    if (probe.Ok)
+                    {
+                        var command = new ContactCommand(session.Epoch, session.Tick, fired, from, to, strength);
+                        var at = probe.Event.Value.Point.Value;
+                        var hit = arsa != null ? arsa.Strike(command, chestPart, at) : open.Strike(command, chestPart, at);
+                        if (hit.Ok) landed++;
+                    }
+                }
+                Run(session, 1);
+                var top = Top(Read(session));
+                lowest = Math.Min(lowest, top);
+                if (top < 1f && fellAfter == 0) fellAfter = landed;
+            }
+            line += shots == 1 ? $" {lowest,18:F2} |" : $" {(fellAfter == 0 ? "stays up" : fellAfter.ToString())} of {landed}";
+            session.Dispose();
+        }
+        Console.WriteLine(line);
+    }
 }
 sdk?.Dispose();
 Console.WriteLine(Failures.Count == 0 ? "\nPASS" : "\nFAIL " + Failures.Count);
