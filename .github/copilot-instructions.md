@@ -1,1 +1,1 @@
-Use AI-optimized English. Keep UI and player-facing text unchanged. Preserve decisions and checks. Follow [AGENTS.md](../AGENTS.md).
+Use concise English for work. Answer in the user's language in chat unless instructed otherwise. Keep UI and player-facing text unchanged. Preserve decisions and checks. Follow [AGENTS.md](../AGENTS.md).
