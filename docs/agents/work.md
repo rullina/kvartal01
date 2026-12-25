@@ -10,7 +10,7 @@
 
 Every worker independently maintains [journal #203](https://github.com/rullina/kvartal01/issues/203). Take the task URL from the prompt and the [exact worker name](../../AGENTS.md#chat-identity) from this chat.
 
-1. Read the task and [Atlas protocol](../map/UPDATE.md). The English descriptions below identify actions. Use the protocol for exact marker, field, and message identifiers. Keep prose in English. Report incompatible requirements or missing write access explicitly. Never report an unrecorded update as posted.
+1. Read the task. For claims and status records read only [Atlas Live](../map/UPDATE.md#atlas-live) in UPDATE.md, including its subsections. Use exact markers, fields and message IDs with English prose. Report conflicts or missing write access. Never claim an unposted update.
 2. Process the full journal programmatically; show only relevant events and active overlaps. Check task and area availability. Before work post a claim using the issue number or protocol code for work without an issue. Put worker name, task, model, current step, and assigned node if any on following lines. Confirm first active claim. Stop on conflict.
 3. Add a comment for each change. Keep code and worker name in every record. Log the specific action at each stage. Before waiting for the owner, state what to do and where to reply. Record external blockers with reasons. On reply or resolution immediately resume with the new step.
 4. Link the open PR by number. Before ending log completion with result or withdrawal if canceled. Include an owner action on completion only if one remains. Never record owner acceptance.
@@ -57,7 +57,7 @@ For [map](../map/kvartal01-map.html) updates follow [UPDATE.md](../map/UPDATE.md
 
 ## Git
 
-Follow [branch and merge rules](../../AGENTS.md#git). Keep one direction per PR. With write access create, commit, push to your branch, and open a PR into main. Prefer small, frequent PRs. Standing owner authorization applies across chats and branch updates. Squash your PR after CI passes on the latest commit and GitHub confirms no conflicts. Recheck each new SHA. Never auto-merge others’ PRs or [new Unity direction PRs](../unity/MASTER-PROMPT.md).
+Follow [branch and merge rules](../../AGENTS.md#git). Keep one direction per PR. With write access create, commit, push to your branch, and open a PR into main. Prefer small, frequent PRs. Standing owner authorization applies across chats and branch updates. Squash your PR after CI passes on the latest commit and GitHub confirms no conflicts. Check the current base, diff, required reviews and task-specific evidence. Green unrelated checks cannot satisfy a required test. Stop on missing evidence, conflicts or unresolved blockers. Recheck every head or base change, pin the verified head SHA and confirm the merge on main. Never auto-merge others’ PRs or [new Unity direction PRs](../unity/MASTER-PROMPT.md).
 
 - Use `area/task`, e.g. `school/door-physics`. Prefix short English commits with the area. Never push directly to main, rewrite shared history, or force-push another worker’s branch.
 - Keep Unity `.meta` with resources. Avoid unnecessary large files. Maximum 50 MB each. Keep engine and generated caches and raw paid FBX outside Git.

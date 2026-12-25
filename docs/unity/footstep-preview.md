@@ -9,7 +9,7 @@ This standalone [I-20 preview](https://github.com/rullina/kvartal01/blob/map/uni
 3. Listen through headphones at a comfortable volume. Expect distinct steps on each surface, a change at each boundary and silence while stationary. Compare walking, running and crouching on the same surface. The overlay shows the last clip and level sent to AudioSource. It cannot confirm audibility or mix approval.
 4. Record the SHA and results for all three surfaces. Note sharp peaks, silence or sounds you cannot distinguish. Leave I-20 open. The scene excludes engine and brake sounds, room acoustics and separate voice volume control.
 
-The generator uses 12 existing WAVs at `audio/sfx/step_{grass,metal,gravel}[0–3].wav`. See [provenance and license](../../credits/sound.md#шаги-игрока-по-покрытиям). It imports local copies, materials and the scene only under the ignored `Assets/Kvartal/Sound/FootstepPreview/Generated/` directory. No WAVs were added to Git. It skips the older `boot`, `land` and `rung` samples. A missing WAV stops generation before the open scene changes. No global AudioMixer is required.
+The generator uses 12 existing WAVs at `audio/sfx/step_{grass,metal,gravel}[0–3].wav`. See [provenance and license](../../credits/sound.md#player-footsteps-by-surface). It imports local copies, materials and the scene only under the ignored `Assets/Kvartal/Sound/FootstepPreview/Generated/` directory. No WAVs were added to Git. It skips the older `boot`, `land` and `rung` samples. A missing WAV stops generation before the open scene changes. No global AudioMixer is required.
 
 ## Recorded evidence
 
