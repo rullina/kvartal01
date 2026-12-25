@@ -29,7 +29,7 @@ namespace Kvartal.BenchTools
             bool bench = Array.IndexOf(args, "-kvBenchScenes") >= 0;
             int code = 0;
             try { Apply(pipeline, bench); }
-            catch (Exception e) { Debug.LogError("KVARTAL-BOOT: failed: " + e); code = 1; }
+            catch (Exception e) { Debug.LogError("KVARTAL-BOOT: сбой: " + e); code = 1; }
             EditorApplication.Exit(code);
         }
 
@@ -74,7 +74,7 @@ namespace Kvartal.BenchTools
         static void SetPipeline(string assetType, string rendererType, string name)
         {
             Type asset = Type.GetType(assetType);
-            if (asset == null) throw new InvalidOperationException("KVARTAL-BOOT: missing render pipeline package (type not found: " + assetType + ")");
+            if (asset == null) throw new InvalidOperationException("KVARTAL-BOOT: пакет конвейера не подключён (нет типа " + assetType + ")");
             Directory.CreateDirectory(RenderingDir);
             string assetPath = RenderingDir + "/" + name + ".asset";
             var existing = AssetDatabase.LoadAssetAtPath<RenderPipelineAsset>(assetPath);
@@ -84,7 +84,7 @@ namespace Kvartal.BenchTools
                 if (rendererType != null)
                 {
                     Type rt = Type.GetType(rendererType);
-                    if (rt == null) throw new InvalidOperationException("KVARTAL-BOOT: missing renderer type " + rendererType);
+                    if (rt == null) throw new InvalidOperationException("KVARTAL-BOOT: нет типа " + rendererType);
                     ScriptableObject renderer = ScriptableObject.CreateInstance(rt);
                     TrySetEnum(renderer, "renderingMode", "ForwardPlus");
                     AssetDatabase.CreateAsset(renderer, RenderingDir + "/" + name + "_Renderer.asset");
@@ -96,7 +96,7 @@ namespace Kvartal.BenchTools
                 {
                     rp = ScriptableObject.CreateInstance(asset) as RenderPipelineAsset;
                 }
-                if (rp == null) throw new InvalidOperationException("KVARTAL-BOOT: failed to create " + assetType);
+                if (rp == null) throw new InvalidOperationException("KVARTAL-BOOT: не удалось создать " + assetType);
                 AssetDatabase.CreateAsset(rp, assetPath);
             }
             GraphicsSettings.defaultRenderPipeline = rp;
@@ -112,7 +112,7 @@ namespace Kvartal.BenchTools
         static void TrySetEnum(object target, string property, string value)
         {
             PropertyInfo p = target.GetType().GetProperty(property, BindingFlags.Public | BindingFlags.Instance);
-            if (p == null || !p.PropertyType.IsEnum || !p.CanWrite) { Debug.LogWarning("KVARTAL-BOOT: missing writable enum property " + property); return; }
+            if (p == null || !p.PropertyType.IsEnum || !p.CanWrite) { Debug.LogWarning("KVARTAL-BOOT: нет свойства " + property); return; }
             try { p.SetValue(target, Enum.Parse(p.PropertyType, value)); }
             catch (Exception e) { Debug.LogWarning("KVARTAL-BOOT: " + property + " = " + value + " could not be set: " + e.Message); }
         }
