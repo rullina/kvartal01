@@ -37,7 +37,11 @@ jobs:
           python tools/demo-compare/stage_kit.py "$RUNNER_TEMP/kit/DemoCompare-Win64-Kit.zip"
           out=tools/demo-compare/probe/bin/Release/net8.0
           dotnet build tools/demo-compare/probe/Probe.csproj -c Release
-          cp unity/Kvartal01/Assets/Plugins/x86_64/kv_dc_arsa.dll "$out/"
+          # The kit's ARSA bridge predates the arena settings: build it from the pinned source.
+          crate=tools/demo-compare/arsa/native
+          cargo test --locked --release --manifest-path $crate/Cargo.toml
+          cargo build --locked --release --manifest-path $crate/Cargo.toml
+          cp $crate/target/release/kv_dc_arsa.dll "$out/"
           curl -sSfL -o "$out/delirium_physics.dll" \
             https://raw.githubusercontent.com/lucsss86/Open-Delirium-PlusPlus/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/SDK/bin/windows/delirium_physics.dll
       - name: Run both engines

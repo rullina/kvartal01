@@ -1,5 +1,6 @@
 {
     "name": "Kvartal.DemoCompare.Host.Editor",
-    "references": ["Kvartal.DemoCompare.Host", "Kvartal.DemoPistol.Editor", "Kvartal.FpsViewmodelLab.Editor"],
+    "references": ["Kvartal.DemoCompare.Host", "Kvartal.DemoPistol.Editor", "Kvartal.FpsViewmodelLab.Editor",
+        "Kvartal.Contracts", "Kvartal.Vehicles.NivaPilot", "Kvartal.Vehicles.NivaPilot.Editor"],
     "includePlatforms": ["Editor"]
 }

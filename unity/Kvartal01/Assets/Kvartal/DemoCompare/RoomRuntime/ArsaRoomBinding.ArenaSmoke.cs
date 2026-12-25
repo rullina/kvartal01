@@ -1,0 +1,131 @@
+using System.Collections;
+using Kvartal.DemoCompare.Contracts;
+using Kvartal.DemoCompare.Host;
+using UnityEngine;
+
+namespace Kvartal.DemoCompare.RoomRuntime
+{
+    // -kvRoomShots <folder> -kvRoomArena: the unattended check of the arena.
+    public sealed partial class ArsaRoomBinding
+    {
+        IEnumerator ArenaSmoke()
+        {
+            yield return null;
+            room.Selection.Select(BackendChoice.Arena);
+            yield return null;
+            var s = active;
+            if (s == null || !s.Arena)
+            {
+                Debug.LogError("KV-ROOM FAIL arena did not open: " + room.Selection.Reason);
+                Application.Quit(1);
+                yield break;
+            }
+            s.Automate();
+            var eye = new Vector3(0f, 3.4f, 9.5f);
+            var at = new Vector3(0f, .7f, -1f);
+            s.Look(eye, at);
+            yield return Ticks(s, 120);
+            yield return Save("arena-01-stand");
+            int fighters = s.Actors.Count;
+            Verdict("both squads stand", fighters == 16 && s.Standing(true) == 8 && s.Standing(false) == 8,
+                $"{s.Standing(true)} ARSA and {s.Standing(false)} Open of {fighters}");
+            Verdict("the car is there", s.Car != null, s.Car == null ? "no prefab" : "parked");
+            if (s.Car == null)
+            {
+                Finish();
+                yield break;
+            }
+
+            // Fighter order: each side lists its two armored first.
+            foreach (bool arsa in new[] { true, false })
+            {
+                var side = arsa ? "ARSA" : "Open";
+                int heavy = arsa ? 0 : 8, light = heavy + 2;
+                foreach (var target in new[] { heavy, light })
+                {
+                    float before = s.Actors[target].Health;
+                    var chest = s.Chest(target);
+                    var from = chest + new Vector3(0f, .1f, 1.6f);
+                    var result = s.Shoot(target, from, chest);
+                    yield return Ticks(s, 6);
+                    float lost = before - s.Actors[target].Health;
+                    Verdict($"a shot damages the {side} {(target == heavy ? "armored" : "civilian")}",
+                        result != null && lost > 0f, $"{result}, lost {lost:F0}");
+                }
+            }
+
+            foreach (bool arsa in new[] { true, false })
+            {
+                var side = arsa ? "ARSA" : "Open";
+                s.Respawn();
+                s.Car.Repair();
+                yield return Ticks(s, 60);
+                s.Look(eye, at);
+                s.Ram(arsa);
+                yield return Ticks(s, 90);
+                yield return Save($"arena-02-ram-{side}");
+                yield return Ticks(s, 150);
+                Verdict($"the car hurts the {side} side", s.Hurt(arsa) >= 2, $"{s.Hurt(arsa)} hurt, {s.Car.LastHit}");
+                Verdict($"the {side} ram leaves the other side alone", s.Hurt(!arsa) == 0, s.Hurt(!arsa) + " hurt");
+                Verdict($"the car dents on the {side} side", s.Car.Dents >= 1, s.Car.Dents + " dents");
+                yield return Save($"arena-03-after-{side}");
+                var car = s.Car.Position;
+                s.Look(car + new Vector3(2.6f, 1.6f, 3.6f), car + Vector3.up * .7f);
+                yield return Ticks(s, 2);
+                yield return Save($"arena-04-car-{side}");
+            }
+
+            s.Car.Repair();
+            s.ToggleCar();
+            yield return Ticks(s, 30);
+            Verdict("the car can be taken", s.Driving, s.Driving ? "driving" : "not driving");
+            yield return Save("arena-05-driving");
+            s.LeaveCar();
+
+            s.Settings.armoredMass = 150f;
+            s.Respawn();
+            s.Look(eye, at);
+            yield return Ticks(s, 120);
+            Verdict("a rebuild with heavier armor stands up with full health",
+                s.Actors.Count == 16 && s.Standing(true) == 8 && s.Standing(false) == 8 && s.Hurt(true) + s.Hurt(false) == 0
+                    && s.Actors[0].Mass == 150f,
+                $"{s.Standing(true)}+{s.Standing(false)} standing, mass {s.Actors[0].Mass:F0}");
+
+            s.SetMenu(true);
+            for (int tab = 0; tab < 5; tab++)
+            {
+                s.ShowTab(tab);
+                yield return null;
+                yield return Save("arena-06-panel-" + tab);
+            }
+            Finish();
+
+            void Finish()
+            {
+                Debug.Log(smokeFailures == 0 ? "KV-ROOM PASS arena" : $"KV-ROOM FAIL {smokeFailures} arena");
+                Application.Quit(smokeFailures == 0 ? 0 : 1);
+            }
+        }
+
+        sealed partial class Session
+        {
+            public void ShowTab(int tab) => panel.Show(tab);
+
+            public int Standing(bool arsa)
+            {
+                int count = 0;
+                foreach (var actor in actors)
+                    if (actor.Arsa == arsa && !actor.Down && actor.PartPosition(arsa ? 4 : 12).y > 1.2f) count++;
+                return count;
+            }
+
+            public int Hurt(bool arsa)
+            {
+                int count = 0;
+                foreach (var actor in actors)
+                    if (actor.Arsa == arsa && actor.Health < SandboxRules.FullHealth) count++;
+                return count;
+            }
+        }
+    }
+}

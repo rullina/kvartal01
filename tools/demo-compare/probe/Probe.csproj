@@ -8,8 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="Sandbox.cs" />
     <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/DemoCompare/Contracts/*.cs" />
-    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/DemoCompare/BackendArsa/ArsaBackend.cs" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/DemoCompare/BackendArsa/*.cs" />
     <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/DemoCompare/BackendOpen/*.cs" />
   </ItemGroup>
 </Project>

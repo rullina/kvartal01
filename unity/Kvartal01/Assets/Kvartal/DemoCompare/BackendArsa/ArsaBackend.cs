@@ -5,7 +5,7 @@ using Kvartal.DemoCompare.Contracts;
 namespace Kvartal.DemoCompare.BackendArsa
 {
     /// <summary>One native game world per DemoSession. No Unity physics, cached pose or other engine fallback.</summary>
-    public sealed class ArsaBackend : IRoomBackend
+    public sealed partial class ArsaBackend : IRoomBackend
     {
         public const string SdkRevision = "f93b0d864304123d0ca2f792dc8d5a20e5de368a";
         public const string Flat = "flat-lab", Trip = "trip-test";
@@ -188,6 +188,9 @@ namespace Kvartal.DemoCompare.BackendArsa
             try {
                 IntPtr fresh=Native.kda_new(scene,auto);
                 if(fresh==IntPtr.Zero) return Reject(Status.Failed,"Reset could not recreate world.");
+                var tuned=Apply(fresh);
+                if(!tuned.Ok) { Native.kda_free(fresh); return tuned; }
+                carHere=false;
                 var old=world; world=fresh; Native.kda_free(old);
             } catch(Exception e) when(LoadError(e)) {return Unavailable(e);}
             epoch++; tick=0; sequence=0; used=false; return Reply.Accept();

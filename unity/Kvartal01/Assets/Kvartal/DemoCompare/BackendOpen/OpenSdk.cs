@@ -4,11 +4,12 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using Kvartal.DemoCompare.Contracts;
 
 namespace Kvartal.DemoCompare.BackendOpen
 {
     // A room owns the loaded SDK. Its actors must release their agents and worlds before it closes.
-    public sealed class OpenSdk : IDisposable
+    public sealed partial class OpenSdk : IDisposable
     {
         public const string Revision = "2ff3653bf97b6edf44e1572fbdea45a8fd4b871c";
         const string WindowsSha = "3e17d200afa3a0ea03639ec098af95b1a139d6de2e20cd2567ee06382498ee15";
@@ -55,6 +56,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         internal readonly Leash Grab;
         internal readonly Unleash Release;
         IntPtr build;
+        byte[] character;
         int liveActors;
         readonly Destroy destroyBuild;
 
@@ -112,7 +114,7 @@ namespace Kvartal.DemoCompare.BackendOpen
                 Check(Export<UnlockOwn>("nm_unlock_own")(IntPtr.Zero));
                 if (Export<ReadInt>("nm_numbers_are_provisional")() != 1)
                     throw new InvalidOperationException("Open Delirium++: ожидается профиль own-data.");
-                var character = new byte[131072];
+                character = new byte[131072];
                 int length = Check(Export<BufferCall>("nm_own_character")(character, character.Length));
                 if (length <= 0 || length >= character.Length)
                     throw new InvalidOperationException("Open Delirium++: неполное описание персонажа.");
@@ -128,21 +130,30 @@ namespace Kvartal.DemoCompare.BackendOpen
             }
         }
 
-        internal void CreatePair(out IntPtr world, out IntPtr agent)
+        // tuning null: the SDK's own fighter.
+        internal void CreatePair(out IntPtr world, out IntPtr agent, BodyTuning tuning = null)
         {
             if (library == IntPtr.Zero || build == IntPtr.Zero)
                 throw new InvalidOperationException("Open Delirium++: SDK закрыт.");
-            world = newWorld();
-            agent = IntPtr.Zero;
+            var own = build;
+            world = agent = IntPtr.Zero;
             try
             {
+                if (tuning != null)
+                {
+                    own = BuildFor(tuning);
+                    Surface(tuning.open);
+                }
+                world = newWorld();
                 if (world == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: мир не создан.");
-                Check(addFloor(world, 0f, 0f, 0f, 4f));
+                Check(addFloor(world, 0f, 0f, 0f, FloorHalf));
                 // Rotate the default build to face Unity +Z and use the same fixed seed after reset.
-                agent = newAgent(build, IntPtr.Zero, (float)Math.PI, .5f);
+                agent = newAgent(own, IntPtr.Zero, (float)Math.PI, .5f);
                 if (agent == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: манекен не создан.");
                 Check(setMode(agent, 0)); // LEAD
+                if (tuning != null) Override(agent, tuning.open);
                 Check(balance(agent, world, IntPtr.Zero, IntPtr.Zero));
+                if (tuning != null) Hold(agent, tuning.open);
                 for (int i = 0; i < 45; i++) Check(Step(agent, world, 1f / 60));
                 liveActors++;
             }
@@ -151,6 +162,11 @@ namespace Kvartal.DemoCompare.BackendOpen
                 DestroyHandles(world, agent);
                 world = agent = IntPtr.Zero;
                 throw;
+            }
+            finally
+            {
+                // The agent copies its build.
+                if (own != build && own != IntPtr.Zero) destroyBuild(own);
             }
         }
 
