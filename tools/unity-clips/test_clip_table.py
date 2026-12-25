@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Тесты проверки таблицы клипов (без Godot): python3 tools/unity-clips/test_clip_table.py"""
+"""Run clip table tests without Godot using python3 tools/unity-clips/test_clip_table.py"""
 import copy
 import json
 import os
@@ -35,7 +35,7 @@ class ClipTableTests(unittest.TestCase):
 
     def test_lost_dynamic_clip_is_reported(self):
         vec = load()
-        # код перестал выбирать смерть d: в выгрузке нет такого клипа
+        # Simulate dropping death_d from selection by removing it from the exported list.
         vec["deaths"] = [d for d in vec["deaths"] if d[3] != "death_d"]
         _, problems = ct.build(vec)
         self.assertTrue(any("death_d" in p for p in problems), problems)

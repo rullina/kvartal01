@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Генерирует C#-данные из выгрузок Godot (U-33, U-30): жесты и таблицу клипов.
+"""Generate C# gesture data and the clip table from Godot exports (U-33, U-30).
 
-  python3 tools/unity-clips/gen_cs.py          # записать unity/Kvartal.Crowd/Generated/*.g.cs
-  python3 tools/unity-clips/gen_cs.py --check  # проверить, что файлы в Git совпадают с выгрузкой (код 1 при расхождении)
+  python3 tools/unity-clips/gen_cs.py          # Write unity/Kvartal01/Assets/Kvartal/Actors/Crowd/Logic/Generated/*.g.cs
+  python3 tools/unity-clips/gen_cs.py --check  # Exit 1 if tracked files differ from the export.
 
-Источники: tests/vectors/crowd.json (gestures.gd TRACKS) и tests/vectors/clips.json (библиотеки клипов).
-Числа пишутся кратчайшей записью, которая читается обратно в то же double."""
+Inputs are tests/vectors/crowd.json (gestures.gd TRACKS) and tests/vectors/clips.json (clip libraries).
+Use the shortest representation that round-trips to the same double."""
 import json
 import os
 import sys

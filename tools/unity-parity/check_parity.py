@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Сверка паритетного стенда с эталонами из archive/godot (без Godot и Unity, только Python 3).
+"""Check parity tooling against archive/godot references using Python 3 alone, without Godot or Unity.
 
   python3 tools/unity-parity/check_parity.py [--points tools/unity-parity/points.json]
 
-Проверяет:
-  1. Каждая строка run_case из tools/regression.sh и tools/ci-smoke.sh есть в docs/unity/test-map.md
-     (по паре «ожидаемая строка + аргументы»), и наоборот: лишних строк в таблице нет.
-  2. Столбец «Smoke» в таблице совпадает с реальным составом ci-smoke.sh.
-  3. points.json содержит ровно те "id", что объявлены в tests/shots/*.gd, у каждой точки есть
-     позиция (pos или resolve.pos), у точки без look_at — mode=player.
-Код возврата 0 — всё сходится, 1 — расхождения (печатаются списком)."""
+Checks
+  1. Every run_case from tools/regression.sh and tools/ci-smoke.sh appears in docs/unity/test-map.md
+     as an expected string and arguments pair. The table must have no extra rows.
+  2. The Smoke column matches membership in ci-smoke.sh.
+  3. points.json has exactly the IDs declared in tests/shots/*.gd. Each point needs a position
+     (pos or resolve.pos). A point without look_at must use mode=player.
+Exit 0 on success. List mismatches and exit 1 on failure."""
 import argparse
 import json
 import os
@@ -26,7 +26,7 @@ def run_cases(path):
 
 
 def map_rows(path):
-    """Строки таблицы: | № | Smoke | `ожидание` | `аргументы` | ... """
+    """Table rows follow | № | Smoke | `expected` | `arguments` | ... """
     rows = []
     with open(os.path.join(ROOT, path), encoding="utf-8") as f:
         for line in f:
@@ -63,7 +63,7 @@ def main():
         if k not in all_cases:
             errors.append("лишняя строка в %s: %s %s" % (a.map, k[0], k[1]))
     if len(set(table_keys)) != len(table_keys):
-        # две строки bodies с разными аргументами различаются аргументами, полные дубли — ошибка
+        # Two bodies rows can differ by arguments. Reject exact duplicates.
         errors.append("в таблице есть полностью повторяющиеся строки")
     for r in table:
         key = (r["expected"], r["args"])

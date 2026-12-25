@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Сравнение кадров Godot и Unity в один отчёт (задача U-03).
+"""Compare Godot and Unity frames in one report (U-03).
 
   python3 tools/unity-parity/compare.py --godot DIR --unity DIR --out DIR [--points points.json]
-         [--max-diff 40] [--max-luma 15] [--title "Заголовок"]
+         [--max-diff 40] [--max-luma 15] [--title "Title"]
 
-В DIR лежат <id>.png (1024x576) и metrics.json. Godot делает tools/shots.sh, Unity — Kvartal.Parity
-(tools/unity-parity/README.md). В --out пишет: <id>_pair.jpg (Godot | Unity | разница), comment.md
-(таблица для комментария к PR) и report.json (числа). Нужен ImageMagick (convert, compare, identify).
+Each input DIR contains <id>.png (1024x576) and metrics.json. tools/shots.sh captures Godot frames and
+Kvartal.Parity captures Unity frames (tools/unity-parity/README.md). --out receives <id>_pair.jpg (Godot | Unity | difference),
+comment.md (PR comment table) and report.json (metrics). Requires ImageMagick (convert, compare, identify).
 
-Пороги (предложены мной, уточняются по первой реальной паре кадров, решает владелец):
-  --max-diff  доля пикселей, отличающихся больше чем на 10 %, в процентах: выше — «расходится»;
-  --max-luma  разница средней яркости в процентах от яркости Godot-кадра.
-Это сравнение между разными движками: нулевой разницы не будет, число показывает грубое расхождение
-(не тот свет, не тот ракурс), а не «пиксель в пиксель». Решает человек, глядя на картинки."""
+I propose these thresholds for review on the first real frame pair. The owner decides.
+  --max-diff  Maximum percentage of pixels differing by more than 10%. Exceeding it flags a mismatch.
+  --max-luma  Maximum absolute change in mean luminance as a percentage of the Godot frame’s mean luminance.
+Expect some differences between engines. The metrics flag large discrepancies such as incorrect lighting
+or camera angles. A person reviews the images and makes the final judgment."""
 import argparse
 import json
 import os
@@ -42,13 +42,13 @@ def size_of(path):
 
 
 def luma(path):
-    """Средняя яркость кадра 0..1."""
+    """Mean frame luminance from 0 to 1."""
     r = run(["convert", path, "-colorspace", "Gray", "-format", "%[fx:mean]", "info:"])
     return float(r.stdout.strip())
 
 
 def diff_percent(a, b, fuzz="10%"):
-    """Процент пикселей, отличающихся больше чем на fuzz."""
+    """Percentage of pixels that differ by more than fuzz."""
     r = run(["compare", "-metric", "AE", "-fuzz", fuzz, a, b, "null:"])
     try:
         n = float(r.stderr.strip().split()[0])
@@ -59,7 +59,7 @@ def diff_percent(a, b, fuzz="10%"):
 
 
 def pair_image(a, b, dst):
-    """Godot | Unity | разница, JPEG, по 512 px в ширину каждый."""
+    """Combine Godot | Unity | difference into one JPEG with each panel 512 px wide."""
     tmp = dst + ".diff.png"
     run(["compare", "-fuzz", "10%", "-highlight-color", "red", "-lowlight-color", "gray20", a, b, tmp])
     run(["convert", a, "-resize", "512x", b, "-resize", "512x", tmp, "-resize", "512x", "+append",
@@ -79,7 +79,7 @@ def metric_cell(g, u, key, fmt="{:.0f}"):
 
 
 def load_cell(g, u):
-    """Нагрузка одной ячейкой: вызовы отрисовки, треугольники, мс; пустые показатели пропускаем."""
+    """Combine draw calls, triangles and milliseconds in one cell. Omit missing metrics."""
     parts = []
     for label, key, fmt in (("draws", "draws", "{:.0f}"), ("тр.", "prims", "{:.0f}"), ("мс", "ms", "{:.1f}")):
         c = metric_cell(g, u, key, fmt)

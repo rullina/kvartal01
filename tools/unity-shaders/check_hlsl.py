@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Проверка шейдеров квартала (unity/Kvartal01/Assets/Kvartal/Shaders/**/*.shader) компилятором glslangValidator без Unity.
-Для каждого .shader берёт HLSLINCLUDE и HLSLPROGRAM каждого прохода, подставляет заглушку URP (urp_shim.hlsl) вместо
-пакетов Unity, собирает единый файл и компилирует точку входа (#pragma vertex / fragment) в SPIR-V.
-Для прохода DepthNormals дополнительно проверяет вариант с _GBUFFER_NORMALS_OCT.
-Ловит ошибки синтаксиса и типов, но НЕ заменяет компиляцию в Unity: настоящие функции URP здесь заглушки.
-Использование: python3 tools/unity-shaders/check_hlsl.py   (нужен glslangValidator: apt-get install glslang-tools)
-Код возврата 0 — все проходы собрались."""
+"""Check unity/Kvartal01/Assets/Kvartal/Shaders/**/*.shader with glslangValidator outside Unity.
+For each pass, combine HLSLINCLUDE and HLSLPROGRAM in one file, replacing Unity packages with
+the URP stub (urp_shim.hlsl). Compile the #pragma vertex / fragment entry points to SPIR-V.
+For DepthNormals also check the _GBUFFER_NORMALS_OCT variant.
+This catches syntax and type errors. Still compile in Unity because the URP functions here are stubs.
+Run python3 tools/unity-shaders/check_hlsl.py   (requires glslangValidator, available via apt-get install glslang-tools)
+Exit 0 if all passes compile."""
 import glob, os, re, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SHADERS_ROOT = os.path.join(HERE, "..", "..", "unity", "Kvartal01", "Assets", "Kvartal", "Shaders")
 
 def inline(text, base):
-    """Раскрывает #include: пакеты Unity → заглушка (один раз), локальные файлы → их текст."""
+    """Expand #include with the stub once for Unity packages and with file contents for local includes."""
     seen = set()
     def rec(t, b):
         def sub(m):
