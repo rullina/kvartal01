@@ -3,13 +3,13 @@ using Kvartal.Core.State;
 
 namespace Kvartal.Core.Controls
 {
-    /// <summary>Курсор мыши: захвачен (спрятан и заперт в окне) в игре, свободен в меню.</summary>
+    /// <summary>Hide and lock the cursor in the game window during play. Free it in menus.</summary>
     public interface ICursor
     {
         bool Captured { get; set; }
     }
 
-    /// <summary>Что меню спрашивает у остальной игры и что рисует (в Unity: uGUI и игровые системы).</summary>
+    /// <summary>Menu queries and rendering (Unity uGUI and game systems).</summary>
     public interface IMenuUi
     {
         bool InGame { get; }
@@ -23,8 +23,8 @@ namespace Kvartal.Core.Controls
     }
 
     /// <summary>
-    /// <see cref="IMenuHost"/> для Unity: пауза = Time.timeScale 0 (через <see cref="TimeScaleGate"/>), курсор свободен,
-    /// все удержанные действия отпущены. Всё остальное делегирует <see cref="IMenuUi"/>.
+    /// Unity <see cref="IMenuHost"/> pauses by setting Time.timeScale to 0 via <see cref="TimeScaleGate"/>,
+    /// freeing the cursor and releasing held actions. Delegate the rest to <see cref="IMenuUi"/>.
     /// </summary>
     public sealed class PauseHost : IMenuHost
     {
@@ -46,11 +46,11 @@ namespace Kvartal.Core.Controls
         public bool DemoPanelOpen => _ui.DemoPanelOpen;
         public bool CanRetry => _ui.CanRetry;
 
-        /// <summary>Нужно ли показывать панель цели после снятия паузы (menu.gd: Objectives.visible = not Objectives.goal.is_empty()).</summary>
+        /// <summary>Whether to show the objective panel on resume (menu.gd: Objectives.visible = not Objectives.goal.is_empty()).</summary>
         public static bool ShouldShowObjectives(IObjectivesService objectives)
             => objectives != null && objectives.Current != null && !objectives.Current.IsEmpty;
 
-        /// <summary>То же через установленный <see cref="Services.Objectives"/>.</summary>
+        /// <summary>Same check via the installed <see cref="Services.Objectives"/>.</summary>
         public static bool ShouldShowObjectives() => ShouldShowObjectives(Services.Objectives);
 
         public void FreezeWorld()

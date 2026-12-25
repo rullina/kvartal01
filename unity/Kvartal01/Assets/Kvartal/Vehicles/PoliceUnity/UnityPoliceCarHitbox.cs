@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Kvartal.Vehicles.Police.UnityAdapters
 {
     /// <summary>
-    /// Дочерний хитбокс полицейской машины (U-53): пробрасывает <see cref="shapeIndex"/>
-    /// (<c>0 = engine</c>, <c>1 = body</c>, <c>2..3 = wheel</c>) в <see cref="UnityPoliceCarBehaviour.BulletHit"/>.
-    /// Позволяет разбивать составной коллайдер машины на отдельные дочерние GameObject в Unity.
+    /// U-53 police car child hitbox. Forwards <see cref="shapeIndex"/>
+    /// (<c>0 = engine</c>, <c>1 = body</c>, <c>2..3 = wheel</c>) to <see cref="UnityPoliceCarBehaviour.BulletHit"/>.
+    /// Allows separate child GameObjects for the car's compound collider in Unity.
     /// </summary>
     public sealed class UnityPoliceCarHitbox : MonoBehaviour, IBulletTarget, ISurface
     {

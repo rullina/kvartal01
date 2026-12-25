@@ -15,7 +15,7 @@ namespace Kvartal.School.Fire.Tests
             t.Near(FireDamage.FloorMarkAlpha(0.0), 0.0, 1e-12, "damage: no mark on whole floor");
             t.Near(FireDamage.FloorMarkAlpha(0.75), 1.0, 1e-12, "damage: full mark at 0.75");
 
-            // Школа в миниатюре: класс на втором этаже с дверью, коридор рядом.
+            // Miniature school with a second-floor classroom, door and adjacent corridor.
             double f2 = 4.43, c1 = 4.0;
             var classroom = new FireRoom { Name = "203", Rect = new Rect2(0, 0, 12, 14), Y0 = f2, Y1 = 7.9, Floor = 1 };
             var corridor = new FireRoom { Name = "Коридор 2 этажа", Rect = new Rect2(12, 0, 20, 3), Y0 = f2, Y1 = 7.9, Floor = 2 };
@@ -32,7 +32,7 @@ namespace Kvartal.School.Fire.Tests
             var damage = new FireDamage(info, floor);
             var grid = new FireGrid();
 
-            // Плитка у стены защищена, плитка в середине стороны класса, дальней от двери, нет.
+            // Protect the tile by the wall but leave the middle tile on the side opposite the door exposed.
             var edge = grid.Add(new Vector3(0.6f, (float)f2 + 0.07f, 7f), FireKind.Parquet);
             edge.Room = "203";
             var inner = grid.Add(new Vector3(6.5f, (float)f2 + 0.07f, 2.5f), FireKind.Parquet);
@@ -48,7 +48,7 @@ namespace Kvartal.School.Fire.Tests
             t.Check(damage.Protected(corridorTile, new Rect2(19, 0.9f, 1.25f, 1.25f)), "damage: corridor is protected");
 
             bool innerProtected = damage.Protected(inner, innerTile);
-            // Провал: плита не рушится раньше 29 с и не позже 29 с + шаг.
+            // Slab must collapse between 29 s and 29 s + one step, inclusive.
             double firstHole = -1.0;
             var tile = innerProtected ? edgeTile : innerTile;
             var cell = innerProtected ? edge : inner;
@@ -76,7 +76,7 @@ namespace Kvartal.School.Fire.Tests
                 t.Check(false, "damage: test tile should be unprotected");
             }
 
-            // Бюджет: вне опоры и при «соседнем провале» рушиться нельзя.
+            // Budget forbids collapse outside support or next to another collapse.
             var floor2 = new FireFloor();
             floor2.Track(new Rect2(0, 0, 10, 10), null, true);
             t.Check(floor2.Collapse(new Rect2(1, 1, 0.8f, 0.8f), "A", null, null), "floor: first hole accepted");

@@ -75,7 +75,7 @@ namespace Kvartal.Vehicles.Police.Tests
                     {
                         double d = Math.Abs(got[k] - r[k].GetDouble());
                         worst = Math.Max(worst, d);
-                        Assert.True(d <= Tol, $"{id} тик {tick} поле {k}: {got[k]} != {r[k].GetDouble()}");
+                        Assert.True(d <= Tol, $"{id} tick {tick} field {k}: {got[k]} != {r[k].GetDouble()}");
                     }
                 }
                 if (car.Stopped) after++;

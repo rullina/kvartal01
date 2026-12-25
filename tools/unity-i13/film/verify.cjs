@@ -14,7 +14,7 @@ assert(report && runs && (recorded || scratch),
 
 function generate(input, output, revision, expectedStatus = 0, extra = []) {
   const proc = spawnSync("python3", [path.join(__dirname, "report.py"), input, output,
-    "--revision", revision, "--source", "Тестовый комплект браузера", ...extra], {encoding: "utf-8"});
+    "--revision", revision, "--source", "Browser test fixture", ...extra], {encoding: "utf-8"});
   assert.equal(proc.status, expectedStatus, proc.stderr);
   return proc.stderr;
 }
@@ -45,13 +45,13 @@ async function control(browser, file) {
   const payload = await page.locator("#report-data").textContent().then(JSON.parse);
   assert.equal(payload.pairs.length, 42);
   assert.equal(payload.logs.pairs, 84);
-  assert.match(await value(page, "#availability"), /Кадров нет.*обмена отсутствует.*carStudy отсутствуют/);
-  assert.match(await value(page, "#lane-a .placeholder"), /Пропуск/);
-  assert.match(await value(page, "#lane-b .placeholder"), /Пропуск/);
-  assert.match(await value(page, "#lane-a .frame"), /Шаг 0 · кадр 1/);
+  assert.match(await value(page, "#availability"), /No frames.*exchange recording missing.*carStudy data missing/);
+  assert.match(await value(page, "#lane-a .placeholder"), /Gap/);
+  assert.match(await value(page, "#lane-b .placeholder"), /Gap/);
+  assert.match(await value(page, "#lane-a .frame"), /Step 0 · frame 1/);
 
   await page.locator("#next").click();
-  assert.match(await value(page, "#lane-b .frame"), /Шаг 1 · кадр 2/);
+  assert.match(await value(page, "#lane-b .frame"), /Step 1 · frame 2/);
   await page.locator("#prev").click();
   assert.equal(await page.locator("#timeline").inputValue(), "0");
   const aContact = payload.pairs[0].lanes.A.contact;
@@ -62,11 +62,11 @@ async function control(browser, file) {
 
   await page.locator("#sync").selectOption("contact");
   assert.equal(await page.locator("#timeline").inputValue(), "0");
-  assert.match(await value(page, "#lane-a .frame"), new RegExp("Шаг " + aContact));
-  assert.match(await value(page, "#lane-b .frame"), new RegExp("Шаг " + bContact));
+  assert.match(await value(page, "#lane-a .frame"), new RegExp("Step " + aContact));
+  assert.match(await value(page, "#lane-b .frame"), new RegExp("Step " + bContact));
   await page.locator("#start").click();
   assert.equal(Number(await page.locator("#timeline").inputValue()), -Math.max(aContact, bContact));
-  assert.equal((await page.locator(".placeholder").allTextContents()).filter(t => /За диапазоном/.test(t)).length, 1);
+  assert.equal((await page.locator(".placeholder").allTextContents()).filter(t => /Outside track range/.test(t)).length, 1);
   await page.locator("#end").click();
   assert.equal(Number(await page.locator("#timeline").inputValue()), 269 - Math.min(aContact, bContact));
 
@@ -74,13 +74,13 @@ async function control(browser, file) {
   await page.locator("#case").selectOption(String(miss));
   await page.locator("#jump").click();
   assert.equal(await page.locator("#timeline").inputValue(), "0");
-  assert.match(await value(page, "#lane-a .frame"), new RegExp("Шаг " + payload.pairs[miss].lanes.A.action));
+  assert.match(await value(page, "#lane-a .frame"), new RegExp("Step " + payload.pairs[miss].lanes.A.action));
 
   await page.locator("#speed").selectOption("2");
   await page.locator("#play").click();
   await page.waitForFunction(() => Number(document.querySelector("#timeline").value) >= 3);
   await page.locator("#play").click();
-  assert.equal(await value(page, "#play"), "Пуск");
+  assert.equal(await value(page, "#play"), "Play");
   await page.locator("#angle").selectOption("oblique");
 
   const downloadEvent = page.waitForEvent("download");
@@ -159,7 +159,7 @@ async function fixture(browser, {payload, pictures}) {
   assert.notEqual(await page.locator("#lane-a img").getAttribute("src"), await page.locator("#lane-b img").getAttribute("src"));
   await page.locator("#next").click();
   assert(await page.locator("#lane-a img").isHidden());
-  assert.match(await value(page, "#lane-a .placeholder"), /между плановыми/);
+  assert.match(await value(page, "#lane-a .placeholder"), /between scheduled/);
 
   await page.locator("#sync").selectOption("contact");
   await visible(page.locator("#lane-a img"));
@@ -167,23 +167,23 @@ async function fixture(browser, {payload, pictures}) {
   await page.locator("#angle").selectOption("oblique");
   await visible(page.locator("#lane-a img"));
   assert(await page.locator("#lane-b img").isHidden());
-  assert.match(await value(page, "#lane-b .placeholder"), /Пропуск/);
+  assert.match(await value(page, "#lane-b .placeholder"), /Gap/);
 
   const car = payload.pairs.findIndex(p => p.case === "direct80" && p.pair === 1);
   await page.locator("#case").selectOption(String(car));
   const study = await value(page, "#study-body");
-  assert.match(study, /12 см · шаг 724\/4 · слот 17/);
-  assert.match(study, /8 см · шаг 724\/4 · часть 20/);
-  assert.doesNotMatch(study, /99 см|98 см/);
+  assert.match(study, /12 cm · step 724\/4 · slot 17/);
+  assert.match(study, /8 cm · step 724\/4 · part 20/);
+  assert.doesNotMatch(study, /99 cm|98 cm/);
   await page.close();
 
   const manifest = manifests[0];
   const original = fs.readFileSync(manifest, "utf-8");
   fs.writeFileSync(manifest, original.replace(payload.revision, "0".repeat(40)));
-  assert.match(generate(directory, html, payload.revision, 1), /ревизия кадров/);
+  assert.match(generate(directory, html, payload.revision, 1), /frame revision/);
   fs.writeFileSync(manifest, original);
   fs.appendFileSync(path.join(directory, "pairs.log"), "\nI13 ARSA,bad\n");
-  assert.match(generate(directory, html, payload.revision, 1), /расходятся с CSV/);
+  assert.match(generate(directory, html, payload.revision, 1), /differ from CSV/);
   fs.copyFileSync(path.join(runs, "pairs.log"), path.join(directory, "pairs.log"));
 }
 
@@ -224,7 +224,7 @@ async function recordedReport(browser) {
   assert.deepEqual(fs.readFileSync(await download.path()), fs.readFileSync(path.join(runs, "segments.csv")));
   assert.deepEqual(errors, []);
   await page.close();
-  console.log("Chromium offline: обе дорожки и ракурса девяти записей, диапазоны и CSV.");
+  console.log("Chromium offline: both tracks and views in nine recordings, ranges and CSV.");
 }
 
 (async () => {
@@ -238,7 +238,7 @@ async function recordedReport(browser) {
     else {
       const sample = await control(browser, report);
       await fixture(browser, sample);
-      console.log("Chromium offline: A/B, обе синхронизации и ракурса, шаг, пуск, диапазон, CSV, пропуск и пики D2/LEAD.");
+      console.log("Chromium offline: A/B, both sync modes and views, stepping, playback, range, CSV, gaps and D2/LEAD peaks.");
     }
   } finally {
     await browser.close();

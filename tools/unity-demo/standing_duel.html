@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; media-src data: blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'">
-<title>Поединок в стойке · Квартал 01</title>
+<title>Standing duel · Kvartal 01</title>
 <style>
 :root{color-scheme:dark;--ink:#f2f2ed;--muted:#a5acaf;--line:#33383c;--accent:#d8f752;--panel:#181b1e;--blue:#77c6ff;--red:#ff926a;--mono:Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
@@ -149,123 +149,123 @@ dd{margin:0}
 <symbol id="stop" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zM14 5h4v14h-4z"/></symbol>
 </defs></svg>
 <header>
-<div class="brand"><svg viewBox="0 0 41 28"><path d="M0 2h9v24H0zM13 13 23 2h11L23 14l12 12H23zM37 2h4v24h-4z"/></svg>КВАРТАЛ 01</div>
-<span class="eyebrow">I-13 &nbsp; / &nbsp; СТЕНД 02</span>
-<button id="help"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Управление</button>
-<a id="csv" download="standing-duel.csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Журнал CSV</a>
+<div class="brand"><svg viewBox="0 0 41 28"><path d="M0 2h9v24H0zM13 13 23 2h11L23 14l12 12H23zM37 2h4v24h-4z"/></svg>KVARTAL 01</div>
+<span class="eyebrow">I-13 &nbsp; / &nbsp; TEST 02</span>
+<button id="help"><svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h1m3 0h1m3 0h1m3 0h1M5 12h1m3 0h1m3 0h1m3 0h1M8 15h8"/></svg>Controls</button>
+<a id="csv" download="standing-duel.csv"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>CSV log</a>
 </header>
 <main>
-<section class="intro"><div><h1>Поединок в стойке</h1>
-<p>Игрок против NPC &nbsp;·&nbsp; Два ракурса одного боя в Unity &nbsp;·&nbsp; 37 записей</p></div>
-<button id="round"><svg viewBox="0 0 24 24"><use href="#start"/></svg>Свободный раунд <span>15 с</span></button>
+<section class="intro"><div><h1>Standing duel</h1>
+<p>Player vs NPC &nbsp;·&nbsp; Two views of one Unity fight &nbsp;·&nbsp; 37 recordings</p></div>
+<button id="round"><svg viewBox="0 0 24 24"><use href="#start"/></svg>Free round <span>15 s</span></button>
 </section>
 <section class="deck" id="deck">
 <div class="bar">
 <div class="row">
-<button id="back" class="ico" title="Предыдущий опыт" aria-label="Предыдущий опыт"><svg viewBox="0 0 24 24"><use href="#prev"/></svg></button>
-<button id="forward" class="ico" title="Следующий опыт" aria-label="Следующий опыт"><svg viewBox="0 0 24 24"><use href="#next"/></svg></button>
+<button id="back" class="ico" title="Previous trial" aria-label="Previous trial"><svg viewBox="0 0 24 24"><use href="#prev"/></svg></button>
+<button id="forward" class="ico" title="Next trial" aria-label="Next trial"><svg viewBox="0 0 24 24"><use href="#next"/></svg></button>
 </div>
 <button id="picker" aria-expanded="false" aria-controls="list"><span id="ordinal"></span><span id="title"></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
 <div id="list" hidden></div>
-<div class="toggle" id="actors"><button id="a" aria-pressed="true">Начинает синий</button><button id="b" aria-pressed="false">Начинает красный</button></div>
+<div class="toggle" id="actors"><button id="a" aria-pressed="true">Blue starts</button><button id="b" aria-pressed="false">Red starts</button></div>
 </div>
 <div id="screen">
-<video id="film" playsinline muted loop preload="auto" aria-label="Запись Win64. Вид игрока слева, неподвижная камера справа"></video>
-<div class="angle"><b>01</b> От первого лица</div><div class="angle two"><b>02</b> Сбоку</div>
+<video id="film" playsinline muted loop preload="auto" aria-label="Win64 capture. Player view on the left, fixed camera on the right"></video>
+<div class="angle"><b>01</b> First person</div><div class="angle two"><b>02</b> Side</div>
 </div>
 <div class="transport">
-<button id="play" aria-label="Пауза" title="Пробел"><svg viewBox="0 0 24 24"><use href="#stop"/></svg></button>
-<div class="row"><button class="ico" id="rew" title="Назад на кадр (←)" aria-label="Кадр назад"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></svg></button><button class="ico" id="fwd" title="Вперёд на кадр (→)" aria-label="Кадр вперёд"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7z"/></svg></button></div>
-<div class="time"><span id="time">0,00</span><span id="duration"></span> с</div>
-<div id="track"><div id="marks"></div><input id="seek" type="range" step="0.001" min="0" max="1" value="0" aria-label="Момент записи"></div>
+<button id="play" aria-label="Pause" title="Space"><svg viewBox="0 0 24 24"><use href="#stop"/></svg></button>
+<div class="row"><button class="ico" id="rew" title="Previous frame (←)" aria-label="Previous frame"><svg viewBox="0 0 24 24"><path d="M5 5v14m13-14L8 12l10 7z"/></svg></button><button class="ico" id="fwd" title="Next frame (→)" aria-label="Next frame"><svg viewBox="0 0 24 24"><path d="M19 5v14M6 5l10 7-10 7z"/></svg></button></div>
+<div class="time"><span id="time">0.00</span><span id="duration"></span> s</div>
+<div id="track"><div id="marks"></div><input id="seek" type="range" step="0.001" min="0" max="1" value="0" aria-label="Playback position"></div>
 <div class="rates"><button data-rate=".25" aria-pressed="false">¼×</button><button data-rate=".5" aria-pressed="false">½×</button><button data-rate="1" aria-pressed="true">1×</button></div>
-<button id="sound" class="ico" title="Звук" aria-label="Включить звук"><svg viewBox="0 0 24 24"><use href="#silent"/></svg></button>
-<button id="full" class="ico" title="На весь экран" aria-label="На весь экран"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></svg></button>
+<button id="sound" class="ico" title="Sound" aria-label="Unmute"><svg viewBox="0 0 24 24"><use href="#silent"/></svg></button>
+<button id="full" class="ico" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M8 20H4v-4m12 4h4v-4"/></svg></button>
 </div>
 </section>
 <section class="analysis"><div><div class="eyebrow" id="mode"></div><h2 id="headline"></h2><p id="comment"></p><div id="related"></div></div>
 <div id="moment">
 <div class="eyebrow"><span id="momentlabel"></span><span class="mono" id="timestamp"></span></div>
-<div class="stat"><strong id="distance"></strong><small>дистанция, м</small></div>
-<div class="stat"><strong id="speed"></strong><small>сближение, м/с</small></div>
-<div class="stat"><strong id="damage"></strong><small>урон</small></div>
+<div class="stat"><strong id="distance"></strong><small>Distance, m</small></div>
+<div class="stat"><strong id="speed"></strong><small>Closing speed, m/s</small></div>
+<div class="stat"><strong id="damage"></strong><small>Damage</small></div>
 </div></section>
-<section><div class="trace"><h2>Ход обмена</h2><span>Выберите событие для остановки на кадре</span></div><div id="events"></div></section>
-<details id="contrast"><summary>Опыт 01 · Как блок меняет движение перчатки</summary>
+<section><div class="trace"><h2>Exchange timeline</h2><span>Select an event to pause on its frame</span></div><div id="events"></div></section>
+<details id="contrast"><summary>Trial 01 · How a block changes glove movement</summary>
 <div class="ab-wrap">
 <div>
-<div class="eyebrow">Джеб · Смещение кулака от исходной стойки, см</div>
-<svg role="img" id="ab-chart" aria-label="Траектории передней руки расходятся в момент встречи с защитой на 0,491 с" viewBox="0 0 640 252">
+<div class="eyebrow">Jab · Fist displacement from starting stance, cm</div>
+<svg role="img" id="ab-chart" aria-label="Lead hand paths diverge at guard contact at 0.491 s" viewBox="0 0 640 252">
 <g stroke="#454c50" stroke-width="1"><path d="M36 28H623M36 88H623M36 148H623M36 208H623"/></g>
 <g fill="#bbc1c7" font-family="monospace" font-size="13" text-anchor="end">
 <text x="24" y="32">60</text><text x="24" y="92">40</text><text x="24" y="152">20</text><text x="24" y="212">0</text></g>
 <g fill="#bbc1c7" font-family="monospace" font-size="13" text-anchor="middle">
-<text x="36" y="234">0,30</text><text x="199" y="234">0,40</text><text x="362" y="234">0,50</text><text x="525" y="234">0,60</text><text x="610" y="234">0,66 с</text></g>
+<text x="36" y="234">0.30</text><text x="199" y="234">0.40</text><text x="362" y="234">0.50</text><text x="525" y="234">0.60</text><text x="610" y="234">0.66 s</text></g>
 <path d="M347.26 40V208" stroke="#d9f557" stroke-dasharray="3 4"/>
-<text x="338" y="57" fill="#d9f557" text-anchor="end" font-size="14">Блок на 0,491 с</text>
+<text x="338" y="57" fill="#d9f557" text-anchor="end" font-size="14">Block at 0.491 s</text>
 <g fill="none" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
 <polyline id="ab-line-0" stroke="#b6bbbf" stroke-dasharray="6 5"/>
 <polyline id="ab-line-1" stroke="#65c1ff"/></g>
 <line id="ab-cursor" x1="0" x2="0" y1="28" y2="208" stroke="#ffffffa6"/>
 <circle id="ab-dot-0" r="5" fill="#eaeef0"/><circle id="ab-dot-1" r="5" fill="#65c1ff"/>
 </svg>
-<div class="ab-range"><input id="ab-seek" aria-label="Момент сравнения в сотых секунды" type="range" min="30" max="66" step="1" value="56"></div>
+<div class="ab-range"><input id="ab-seek" aria-label="Comparison time in hundredths of a second" type="range" min="30" max="66" step="1" value="56"></div>
 <div class="ab-controls"><output id="ab-now"></output>
-<button id="ab-pre">До блока</button><button id="ab-hit">Первый отклик</button><button id="ab-end">Разгибание</button></div>
+<button id="ab-pre">Before block</button><button id="ab-hit">First response</button><button id="ab-end">Extension</button></div>
 </div>
-<div><h3>Одни команды, две траектории</h3>
-<p>В контрольном прогоне та же рука D2 выполняет движение целиком. В основном прогоне первое касание останавливает удар. До 0,49 с траектории совпадают. На следующем шаге защищающаяся кисть смещается к груди на 8,7 см.</p>
+<div><h3>Same inputs, two paths</h3>
+<p>The same D2 arm completes its motion in the control run. In the main run, first contact stops the punch. The paths match through 0.49 s. On the next step the defending hand moves 8.7 cm toward the chest.</p>
 <div class="ab-values">
-<span>Без реакции на контакт</span><strong id="ab-open"></strong>
-<span class="blue">С работающим блоком</span><strong id="ab-live" class="blue"></strong>
-<span>Просадка защиты</span><strong id="ab-hand"></strong>
+<span>No contact response</span><strong id="ab-open"></strong>
+<span class="blue">Active block</span><strong id="ab-live" class="blue"></strong>
+<span>Guard displacement</span><strong id="ab-hand"></strong>
 </div>
-<p class="ab-note">Шаг модели 10 мс. По горизонтали измерено время, по вертикали — ход кулака вдоль атаки. Просадка измерена относительно груди. При смене сторон результат тот же. Внешние пакеты здесь не запускались.</p>
-<a id="ab-csv" download="exchange-comparison.csv" href="data:text/csv;charset=utf-8;base64,%%ABCSV%%">Скачать замеры сравнения ↓</a>
+<p class="ab-note">The model steps every 10 ms. The chart plots time horizontally and fist travel along the attack vertically. Guard displacement is relative to the chest. Switching sides gives the same result. No external packages ran here.</p>
+<a id="ab-csv" download="exchange-comparison.csv" href="data:text/csv;charset=utf-8;base64,%%ABCSV%%">Download comparison data ↓</a>
 </div></div></details>
-<details><summary>Условия проверки и ограничения</summary>
+<details><summary>Test conditions and limits</summary>
 <div class="copy">
-<div><h3>Две камеры, одни и те же тела</h3>
-<p>Оба ракурса сняты в плеере Unity Win64 под Wine. Модель делает шаг каждые 10 мс. Раз в четыре шага обе камеры записываются в один кадр. У каждой 640 × 360 точек. Звук собран из игровых сигналов по времени контакта. Секундомер показывает время боя. При замедлении звук может меняться.</p></div>
-<div><h3>Свободный раунд и парные опыты</h3>
-<p>В раунде я подавал команды вручную через консоль модели с замедленным ходом времени, ориентируясь по дистанции и положению конечностей. В Unity эти же команды воспроизведены с автономным NPC. В остальных опытах начальные условия и команды заданы. В опытах с ИИ его ответ вычисляется заново. Смена стороны меняет и роль ИИ, камера слева всегда остаётся у синего.</p></div>
-<div><h3>Как читается контакт</h3>
-<p>Сферы перчатки или голеностопа движутся относительно зон головы, корпуса и предплечий. Побеждает самое раннее пересечение. Урон зависит от угла встречи, относительной скорости и опоры. Сближение — проекция относительной скорости на нормаль в точке встречи. В CSV есть направление, положение, причина, начальное состояние и изменения ввода. Нулевой урон у блока совместим с просадкой опоры.</p></div>
-<div><h3>Что ещё требует проверки</h3>
-<p>Опорная нога, наклон и падение задаются процедурной позой. Карманы, шлем и носок ботинка не имеют отдельных зон. На очень короткой дистанции возможны пересечения сеток. Один тип взрослого соперника. Захватов и борьбы на полу нет. Ощущение управления, звук в наушниках и время кадра на игровом ПК под Windows ещё предстоит оценить.</p></div>
-<div><h3>Почему выбран риг D2</h3>
-<p>В <a href="https://github.com/rullina/kvartal01/issues/218">стенде с винтовкой</a> грудной сегмент D2 в стойке отклонил импульсы 8, 28 и 72 Н·с. У рига нет Humanoid Avatar. Здесь плечо, локоть и кисть используют его размеры, а разгибание останавливается при первой встрече. У фиксированного клипа пришлось бы отдельно поправлять момент остановки и положение руки.</p></div>
-<div><h3>Другие варианты</h3>
-<p><a href="https://github.com/rullina/assets/blob/e5f0f2208e25d0a22240a76348192c76e76f37b8/credits/unity-assets-bank-all-in-one.md">В каталоге rullina/assets</a> есть Universal Fighting Engine 2, PuppetMaster и Final IK. Первый пригоден как основа файтинга. Вторую связку стоит проверить на такой же паре с ранним блоком и переносом веса. В <a href="https://github.com/rullina/kvartal01/actions/runs/50599800022">отдельной проверке импорта</a> Unity загрузила компоненты PuppetMaster и LimbIK. Данных о перехвате удара этой связкой на D2 пока нет.</p></div>
-<div><h3>Замер времени кадра</h3>
-<p>Одна камера, без записи. После 50 кадров прогрева измерены 250 кадров, по четыре шага модели на каждый. Рендер программный. Название видеокарты возвращает Wine, оно не определяет физическое оборудование.</p>
+<div><h3>Two cameras, same bodies</h3>
+<p>Both views come from the Unity Win64 player under Wine. The model steps every 10 ms. Every fourth step, both 640 × 360 camera views share a frame. In-game signals provide audio timed to contact. The clock shows fight time. Slow motion may affect sound.</p></div>
+<div><h3>Free round and paired trials</h3>
+<p>In the free round I entered commands manually in the model console at reduced speed, watching distance and limb positions. Unity replayed those inputs against an autonomous NPC. Other trials use preset initial conditions and commands. The AI recalculates its response each time. Switching sides changes the AI role. The left camera always follows blue.</p></div>
+<div><h3>How contact works</h3>
+<p>Glove or ankle spheres move relative to head, torso and forearm zones. The earliest intersection wins. Damage depends on impact angle, relative speed and support. Closing speed is relative velocity projected onto the contact normal. The CSV records direction, position, cause, initial state and input changes. A block can yield without taking damage.</p></div>
+<div><h3>What remains to test</h3>
+<p>Procedural poses control the supporting leg, lean and fall. Pockets, helmet and boot toes lack individual zones. Meshes may overlap at very close range. There is one adult opponent type, with no grappling or ground fighting. Controls, headphone audio and frame times on a Windows gaming PC remain untested.</p></div>
+<div><h3>Why D2</h3>
+<p>In the <a href="https://github.com/rullina/kvartal01/issues/218">rifle test</a> the standing D2 chest rejected impulses of 8, 28 and 72 N·s. The rig lacks a Humanoid Avatar. Here the shoulder, elbow and wrist follow its dimensions and extension stops at first contact. A fixed clip would require separate corrections for stop timing and hand position.</p></div>
+<div><h3>Alternatives</h3>
+<p><a href="https://github.com/rullina/assets/blob/e5f0f2208e25d0a22240a76348192c76e76f37b8/credits/unity-assets-bank-all-in-one.md">The rullina/assets catalog</a> lists Universal Fighting Engine 2, PuppetMaster and Final IK. The first can underpin a fighting game. Test the latter two together on the same pair with an early block and weight transfer. In a <a href="https://github.com/rullina/kvartal01/actions/runs/50599800022">separate import test</a> Unity loaded PuppetMaster and LimbIK components. Whether they can intercept a strike on D2 remains unverified.</p></div>
+<div><h3>Frame timing</h3>
+<p>One camera, no recording. After 50 warm-up frames we sampled 250 frames, each with four model steps. Rendering used software. The GPU name comes from Wine and cannot identify the physical hardware.</p>
 <p id="bench">%%RESULT%%</p></div>
-<div><h3>Проверки логики</h3>
-<p>В .NET 8 все 37 прогонов повторены при 24, 60 и 144 Гц подачи времени. Для пар с двумя заданными потоками команд проверен обратный порядок обновления. Отдельно проверены проход сквозь зону за один шаг, перехват, прерывание атаки и два сброса. Частота клипов на странице — 25 кадров/с.</p></div>
+<div><h3>Logic checks</h3>
+<p>All 37 trials ran again in .NET 8 at 24, 60 and 144 Hz time updates. Pairs with two preset input streams also ran in reverse update order. Separate tests covered crossing a zone in one step, interception, attack interruption and two resets. Page clips run at 25 fps.</p></div>
 </div></details>
-<footer><span>Квартал 01 &nbsp; / &nbsp; <a href="https://github.com/rullina/kvartal01/pull/221">PR #221</a> &nbsp; / &nbsp; %%SOURCE%%</span>
-<span>Риг Microsoft Rocketbox · <a href="https://github.com/rullina/kvartal01/blob/main/credits/demo-reactions.md">Авторы и лицензии</a></span>
+<footer><span>Kvartal 01 &nbsp; / &nbsp; <a href="https://github.com/rullina/kvartal01/pull/221">PR #221</a> &nbsp; / &nbsp; %%SOURCE%%</span>
+<span>Microsoft Rocketbox rig · <a href="https://github.com/rullina/kvartal01/blob/main/credits/demo-reactions.md">Credits and licenses</a></span>
 <span>ЛЕВЫЙ БРАУЗЕР</span></footer>
 </main>
 <dialog id="dialog">
-<button class="ico" id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
-<div class="eyebrow">Стенд 02 &nbsp; / &nbsp; управление</div>
-<h2>Запуск на ПК</h2>
-<p>В собранной версии откройте <code>Kvartal01.exe -kvDuel</code>. В редакторе Unity выберите сцену StandingDuel и нажмите Play. Вы в синих перчатках.</p>
+<button class="ico" id="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+<div class="eyebrow">Test 02 &nbsp; / &nbsp; Controls</div>
+<h2>Run on PC</h2>
+<p>In the build, run <code>Kvartal01.exe -kvDuel</code>. In the Unity Editor, select StandingDuel and press Play. You wear the blue gloves.</p>
 <dl>
-<dt><kbd>WASD · мышь</kbd></dt><dd>Ход и поворот, высота прямого</dd>
-<dt><kbd>ЛКМ · ПКМ</kbd></dt><dd>Удар передней или задней рукой</dd>
-<dt><kbd>E · Q</kbd></dt><dd>Удар ногой в корпус · отмена замаха</dd>
-<dt><kbd>F · C</kbd></dt><dd>Удерживать для защиты головы или корпуса</dd>
-<dt><kbd>Пробел</kbd></dt><dd>Шаг по направлению хода, по умолчанию назад</dd>
-<dt><kbd>R · T · V</kbd></dt><dd>Сброс · повтор · другая камера</dd>
-<dt><kbd>Shift</kbd></dt><dd>Замедлить повтор в четыре раза</dd>
-<dt><kbd>F3 · F4 · F9</kbd></dt><dd>Контакты · решения NPC · сохранить CSV</dd>
-<dt><kbd>Esc · Enter</kbd></dt><dd>Пауза с настройками · продолжить</dd>
-<dt><kbd>Backspace</kbd></dt><dd>На паузе вернуться в заново загруженный двор</dd>
+<dt><kbd>WASD · mouse</kbd></dt><dd>Move, turn and set straight punch height</dd>
+<dt><kbd>LMB · RMB</kbd></dt><dd>Punch with lead or rear hand</dd>
+<dt><kbd>E · Q</kbd></dt><dd>Kick to body · cancel windup</dd>
+<dt><kbd>F · C</kbd></dt><dd>Hold to guard head or body</dd>
+<dt><kbd>Space</kbd></dt><dd>Step in the direction of movement, backward by default</dd>
+<dt><kbd>R · T · V</kbd></dt><dd>Reset · replay · switch camera</dd>
+<dt><kbd>Shift</kbd></dt><dd>Replay at quarter speed</dd>
+<dt><kbd>F3 · F4 · F9</kbd></dt><dd>Contacts · NPC decisions · save CSV</dd>
+<dt><kbd>Esc · Enter</kbd></dt><dd>Pause and settings · resume</dd>
+<dt><kbd>Backspace</kbd></dt><dd>While paused, reload and return to the courtyard</dd>
 </dl>
-<h3>На этой странице</h3>
-<p>Пробел останавливает видео. Стрелки ← и → двигают на кадр. На паузе ссылки под разбором помогают сравнить одинаковый момент парных опытов. Цветная отметка над шкалой переносит к моменту встречи или промаха.</p>
+<h3>On this page</h3>
+<p>Space pauses video. Use ← and → to step one frame. While paused, use links below the analysis to compare the same moment in paired trials. Colored timeline markers jump to contact or a miss.</p>
 </dialog>
 <script type="application/json" id="clips">%%DATA%%</script>
 <script>
@@ -273,27 +273,27 @@ dd{margin:0}
 const clips=JSON.parse(document.getElementById("clips").textContent);
 const byId=id=>document.getElementById(id), film=byId("film"), seek=byId("seek");
 const write=(id,value)=>byId(id).textContent=value;
-const num=(v,d=2)=>Number(v).toFixed(d).replace(".",",");
+const num=(v,d=2)=>Number(v).toFixed(d);
 const cases=[
-["Exchange","Удар, блок и ответ","Оба удара остановлены","На 0,49 с перчатка встречает предплечье. Пока рука возвращается в стойку, второй боец раскрывает защиту. Ответный прямой на 0,95 с тоже попадает в блок."],
-["Reach","В пределах досягаемости","Кулак достаёт голову","В начале между стойками 1,10 м. Передняя рука успевает встретить голову на разгоне. Сравните с тем же движением с полушага дальше."],
-["Far","На полшага дальше","До цели не хватает длины руки","Сдвинута только исходная дистанция, с 1,10 до 1,54 м. На полном разгибании нет пересечения. Рука возвращается медленнее, звука контакта и урона нет."],
-["Early","Ранняя защита","Первым движется предплечье","Защита начинает подниматься до удара и уже стоит на пути кулака. Контакт отжимает руки к корпусу. Защитившийся сохраняет здоровье."],
-["Late","Запоздалая защита","Блок начат после встречи","Попадание уже произошло к моменту команды. Поднять руки удаётся после короткой потери контроля. Сравните урон с открытой стойкой в опыте 02."],
-["Wrong","Высокий блок против ноги","Голова закрыта, корпус открыт","Стопа проходит под предплечьями. При той же дистанции и той же траектории в следующем опыте защитник опустит локти."],
-["Ribs","Защита корпуса","Руки перекрыли траекторию","Начало удара и расстояние такие же, как в опыте 06. Изменилось положение предплечий. Контакт происходит раньше, до встречи с животом."],
-["Continue","Замах с продолжением","Шаг начался слишком поздно","NPC уже уходит, но рука успевает достать его. Сравните с отменой замаха. Команды до развилки и начальное состояние генератора совпадают."],
-["Feint","Ложное начало","Соперник поверил замаху","На 0,12 с поступает отмена. На 0,18 с NPC ещё реагирует на прежнее движение, как в опыте 08. После отхода он отвечает с лишней дистанции и промахивается."],
-["Counter","Промах и ответ NPC","Остаться на месте оказалось ошибкой","После промаха соперник видит возврат кисти и сокращает дистанцию. К моменту ответного удара нога достигает корпуса. В следующем опыте меняется только шаг защищающегося."],
-["Escape","Уход от ответа","Один шаг меняет исход","После той же ошибки атакующий видит начало ответа и уходит назад. Удар ногой заканчивается вне досягаемости. Оба соперника остаются без урона."],
-["Trade","Встречные прямые","У обеих рук есть контакт","Две проверки пути выполняются до реакции тел. При совпадении времени обе стороны принимают часть воздействия. Обратный порядок расчёта даёт тот же исход."],
-["Return","Удар на возврате","Кисть ещё не вернулась","Первый прямой проходит выше цели. Обратный удар встречает возвращающуюся руку. Защитная позиция ещё не восстановлена, часть воздействия проходит."],
-["Glance","Касание по касательной","Смещение линии уменьшает урон","Разворот в начале смещает траекторию к краю зоны головы. Скорость сохраняется, но её составляющая по нормали к поверхности уменьшается."],
-["Fresh","Свежая рука","Возврат за 0,28 секунды","Одиночный джеб с дальней дистанции. Считаем от завершения промаха до возврата контроля. В опытах 16 и 17 сравнивайте последний удар."],
-["Series","После серии","Возврат за 0,40 секунды","Четыре предыдущих промаха накопили усталость. Последний удар выполняется с той же точки. Рука возвращается на 0,12 с дольше, чем в начале."],
-["Rested","После отдыха","Скорость возврата восстановилась","Серия та же. Перед пятым ударом добавлена пауза. Последний возврат в стойку снова занимает 0,28 с."],
-["Collapse","Потеря опоры","Здоровье ещё есть, опора потеряна","Несколько ударов в корпус приходятся до восстановления равновесия. Последний выводит стойку за предел устойчивости. Номер удара в условии падения не используется."],
-["Round","Свободный раунд","Дважды оставил корпус открытым","Я закрыл голову и пропустил удары ногой на 1,29 и 6,20 с. На 7,30 с низкая защита уже остановила удар. На 12,83 с высокий блок встретил прямой. Это непрерывный повтор ручных команд из консоли модели с автономным соперником."]
+["Exchange","Punch, block and counter","Both punches stop","At 0.49 s the glove meets the forearm. As the hand returns to guard, the other fighter opens up. The straight counter at 0.95 s also hits a block."],
+["Reach","Within reach","The fist reaches the head","The fighters start 1.10 m apart. The lead hand reaches the head while accelerating. Compare the same motion half a step farther back."],
+["Far","Half a step farther","The punch falls short","Only the starting distance changes, from 1.10 to 1.54 m. Even full extension misses. Recovery slows, with no impact sound or damage."],
+["Early","Early guard","The forearm moves first","The guard starts rising before the punch and already blocks its path. Contact pushes the hands toward the torso. The defender loses no health."],
+["Late","Late guard","The block starts after impact","The hit lands before the command arrives. The hands rise after a brief loss of control. Compare damage with the open stance in trial 02."],
+["Wrong","High guard against a kick","Head covered, body exposed","The foot passes beneath the forearms. In the next trial the defender lowers the elbows at the same distance and on the same kick path."],
+["Ribs","Body guard","Arms block the path","The kick starts at the same time and distance as in trial 06. Only forearm position changes. Contact comes earlier, before the foot reaches the abdomen."],
+["Continue","Following through","The step starts too late","The NPC is moving away but the hand still reaches it. Compare canceling the windup. Both runs share the initial RNG state and inputs up to that point."],
+["Feint","Feint","The opponent takes the bait","The cancel command arrives at 0.12 s. At 0.18 s the NPC still reacts to the original motion as in trial 08. After backing away it counters from too far out and misses."],
+["Counter","Miss and NPC counter","Standing still was a mistake","After the miss the opponent sees the hand retract and closes in. The counter kick reaches the body. Only the defender’s step changes next."],
+["Escape","Evading the counter","One step changes the outcome","After the same mistake the attacker sees the counter start and steps back. The kick falls short. Neither fighter takes damage."],
+["Trade","Simultaneous straights","Both hands connect","Both paths are checked before either body reacts. If the timings coincide, each side absorbs part of the impact. Reversing calculation order gives the same result."],
+["Return","Hit on recovery","The hand is still returning","The first straight misses high. The counter meets the returning arm before the guard is back in place. Some force gets through."],
+["Glance","Glancing contact","An off-center hit does less damage","An initial turn shifts the path toward the edge of the head zone. Speed stays the same, but its component along the surface normal falls."],
+["Fresh","Fresh arm","Control returns in 0.28 s","A single long-range jab. Time runs from the end of the miss until control returns. Compare the final punch in trials 16 and 17."],
+["Series","After a series","Control returns in 0.40 s","Four misses have built up fatigue. The last punch starts from the same point. Recovery takes 0.12 s longer than at the start."],
+["Rested","After resting","Recovery speed returns","Same series with a pause before punch five. The final return to stance again takes 0.28 s."],
+["Collapse","Loss of balance","Health remains but balance fails","Several body hits land before balance returns. The last pushes the stance past its stability limit. The fall condition ignores hit count."],
+["Round","Free round","I left my body open twice","I guarded my head and took kicks at 1.29 and 6.20 s. At 7.30 s a low guard stopped the kick. At 12.83 s a high guard caught a straight. This is a continuous replay of manual model console commands against an autonomous opponent."]
 ];
 const pairs=[[2,3,4,5],[6,7],[8,9],[10,11],[12,13],[15,16,17]];
 function compare(){
@@ -318,10 +318,10 @@ function compare(){
   region.append(b);
  }
 }
-const names={Jab:"Джеб",Cross:"Задний прямой",Kick:"Удар ногой",None:""};
-const outcomes={Clean:"Чистое попадание",Glance:"По касательной",Block:"Блок",Partial:"Частично прошёл",Miss:"Промах",None:""};
-const zones={Head:"голова",Chest:"грудь",Abdomen:"живот",LeftArm:"левая рука",RightArm:"правая рука",None:""};
-const labels={Start:"Начало замаха",Cancel:"Отмена",Raise:"Подъём защиты",Ready:"Защита готова",Lower:"Опускание рук",Open:"Защита снята",Control:"Возврат контроля",Step:"Шаг",Stagger:"Потеря устойчивости",Fall:"Падение",Interrupted:"Атака прервана",Reaction:"Реакция NPC",Prediction:"Прогноз NPC",Initiative:"Инициатива NPC",Counter:"Контратака NPC",Miss:"Промах"};
+const names={Jab:"Jab",Cross:"Cross",Kick:"Kick",None:""};
+const outcomes={Clean:"Clean hit",Glance:"Glancing hit",Block:"Block",Partial:"Partial hit",Miss:"Miss",None:""};
+const zones={Head:"head",Chest:"chest",Abdomen:"abdomen",LeftArm:"left arm",RightArm:"right arm",None:""};
+const labels={Start:"Windup",Cancel:"Cancel",Raise:"Raise guard",Ready:"Guard ready",Lower:"Lower hands",Open:"Guard down",Control:"Control restored",Step:"Step",Stagger:"Stagger",Fall:"Fall",Interrupted:"Attack interrupted",Reaction:"NPC reaction",Prediction:"NPC prediction",Initiative:"NPC initiative",Counter:"NPC counter",Miss:"Miss"};
 let active=0,side=0,rate=1,clip,rows=[],lastMark=null,span=1;
 function jump(t){
  film.pause();
@@ -334,10 +334,10 @@ function label(e){
 }
 function info(e){
  switch(e.event){
- case "Contact":return names[e.attack]+" · урон "+num(e.damage,1);
- case "Fall":return e.reason==="support"?"Потеря опоры":"Остановка по здоровью";
- case "Ready":return +e.high>.5?"Голова":"Корпус";
- case "Control":return "Силы "+num((1-e.fatigue)*100,0)+"%";
+ case "Contact":return names[e.attack]+" · damage "+num(e.damage,1);
+ case "Fall":return e.reason==="support"?"Loss of balance":"Health stoppage";
+ case "Ready":return +e.high>.5?"Head":"Body";
+ case "Control":return "Stamina "+num((1-e.fatigue)*100,0)+"%";
  case "Raise":return "";
  case "Miss":return names[e.attack];
  default:return e.reason||names[e.attack]||"";
@@ -350,7 +350,7 @@ function animate(t){
  lastMark=e;
  write("momentlabel",label(e));
  byId("momentlabel").className=e.actor==="0"?"blue":"red";
- write("timestamp",num(e.time_s,3)+" с");
+ write("timestamp",num(e.time_s,3)+" s");
  write("distance",num(e.range_m));write("speed",e.event==="Miss"?"—":num(e.closing_m_s||(+e.speed_m_s * +e.alignment)));write("damage",num(e.damage,1));
 }
 function paint(){
@@ -368,10 +368,10 @@ function icon(id,name,desc){
  byId(id).setAttribute("aria-label",desc);
 }
 function onplay(){
- icon("play","stop","Пауза");
+ icon("play","stop","Pause");
  function frame(){paint();if(!film.paused)requestAnimationFrame(frame)}frame();
 }
-function play(){film.play().catch(e=>{if(e.name!=="AbortError")icon("play","start","Воспроизвести")})}
+function play(){film.play().catch(e=>{if(e.name!=="AbortError")icon("play","start","Play")})}
 function toggle(){film.paused?play():film.pause()}
 function menu(open){byId("list").hidden=!open;byId("picker").setAttribute("aria-expanded",String(open))}
 function load(i,mirror=side){
@@ -382,7 +382,7 @@ function load(i,mirror=side){
  menu(false);
  write("title",title);write("ordinal",String(active+1).padStart(2,"0")+" / 19");
  write("headline",headline);write("comment",text);compare();
- write("mode",live?"Ручной ввод · автономный NPC":(["Counter","Escape","Continue","Feint"].includes(key)?"Опыт с автономным NPC":"Заданные команды · парный опыт"));
+ write("mode",live?"Manual input · autonomous NPC":(["Counter","Escape","Continue","Feint"].includes(key)?"Autonomous NPC trial":"Preset inputs · paired trial"));
  byId("actors").hidden=live;
  byId("a").setAttribute("aria-pressed",String(!side));
  byId("b").setAttribute("aria-pressed",String(!!side));
@@ -395,7 +395,7 @@ function load(i,mirror=side){
  write("duration"," / "+num(span));
  for(const e of rows){
   const b=document.createElement("button");
-  const content=[num(e.time_s,3),e.actor==="0"?"Синий":"Красный",label(e),info(e),num(e.range_m)+" м"];
+  const content=[num(e.time_s,3),e.actor==="0"?"Blue":"Red",label(e),info(e),num(e.range_m)+" m"];
   for(const word of content){
    const cell=document.createElement("span");cell.textContent=word;b.appendChild(cell)
   }
@@ -425,7 +425,7 @@ byId("back").onclick=()=>load(active-1);byId("forward").onclick=()=>load(active+
 byId("round").onclick=()=>load(18);
 byId("a").onclick=()=>load(active,0);byId("b").onclick=()=>load(active,1);
 byId("play").onclick=film.onclick=toggle;
-film.onplay=onplay;film.onpause=()=>{icon("play","start","Воспроизвести");paint()};
+film.onplay=onplay;film.onpause=()=>{icon("play","start","Play");paint()};
 film.onseeked=paint;
 film.onloadedmetadata=()=>{film.playbackRate=rate;paint()};
 byId("rew").onclick=()=>jump(film.currentTime-.04);
@@ -438,7 +438,7 @@ document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=()=>{
 });
 byId("sound").onclick=()=>{
  film.muted=!film.muted;
- icon("sound",film.muted?"silent":"vol",film.muted?"Включить звук":"Выключить звук");
+ icon("sound",film.muted?"silent":"vol",film.muted?"Unmute":"Mute");
 };
 byId("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():byId("deck").requestFullscreen();
 byId("help").onclick=()=>{film.pause();byId("dialog").showModal()};
@@ -464,11 +464,11 @@ load(0);
    const dot=byId('ab-dot-'+j);dot.setAttribute('cx',pos(i));dot.setAttribute('cy',ht(d[j]));
   }
   for(let n of ['x1','x2'])byId('ab-cursor').setAttribute(n,pos(i));
-  write('ab-now',num(+ctl.value/100)+' с');
-  write('ab-open',num(d[0],1)+' см');write('ab-live',num(d[1],1)+' см');
-  write('ab-hand',num(d[2]-d[3],1)+' см');
+  write('ab-now',num(+ctl.value/100)+' s');
+  write('ab-open',num(d[0],1)+' cm');write('ab-live',num(d[1],1)+' cm');
+  write('ab-hand',num(d[2]-d[3],1)+' cm');
   ctl.style.setProperty('--fill',100*i/36+'%');
-  ctl.setAttribute('aria-valuetext',num(+ctl.value/100)+' с');
+  ctl.setAttribute('aria-valuetext',num(+ctl.value/100)+' s');
  }
  for(let [id,t] of [['ab-pre',49],['ab-hit',50],['ab-end',56]])byId(id).onclick=()=>{ctl.value=t;mark()};
  ctl.oninput=mark;ctl.onkeydown=e=>e.stopPropagation();mark();

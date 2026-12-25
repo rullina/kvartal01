@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Kvartal.Story.Cutscenes.UnityAdapters
 {
     /// <summary>
-    /// Проигрыватель записей голоса Ярика для <see cref="SpeechService"/>.
-    /// Правило владельца: синтетическим голосом НЕ заменяем — если записи по ключу нет,
-    /// <see cref="Play"/> возвращает null, а субтитры остаются видны через SpeechService / StoryOverlay.
+    /// Play recorded Yarik voice clips for <see cref="SpeechService"/>.
+    /// The owner prohibits synthetic voice substitutes. If the key has no recording,
+    /// <see cref="Play"/> returns null and SpeechService / StoryOverlay keep subtitles visible.
     /// </summary>
     public sealed class UnityVoiceOutput : IVoiceOutput
     {
@@ -77,8 +77,8 @@ namespace Kvartal.Story.Cutscenes.UnityAdapters
     }
 
     /// <summary>
-    /// Адаптер <see cref="ISfxService"/> для клипов таймлайна. Записи голоса обслуживает <see cref="UnityVoiceOutput"/>.
-    /// Timeline вызывает Stop() только при пропуске или отмене, естественное завершение звук не обрывает.
+    /// Timeline clip adapter for <see cref="ISfxService"/>. <see cref="UnityVoiceOutput"/> handles recorded speech.
+    /// Timeline calls Stop() only on skip or cancellation. Natural completion lets audio finish.
     /// </summary>
     public sealed class UnityStorySfx : ISfxService
     {

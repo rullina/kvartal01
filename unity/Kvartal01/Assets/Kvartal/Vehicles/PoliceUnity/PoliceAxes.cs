@@ -5,15 +5,15 @@ using UnityEngine;
 namespace Kvartal.Vehicles.Police.UnityAdapters
 {
     /// <summary>
-    /// Перевод координат, углов и слоёв коллизии между ядром <see cref="Kvartal.Vehicles.Police"/> (оси Godot, −Z вперёд)
-    /// и Unity (левая система, +Z вперёд).
+    /// Converts coordinates, angles and collision layers between <see cref="Kvartal.Vehicles.Police"/> (Godot axes, −Z forward)
+    /// and Unity (left-handed, +Z forward).
     /// </summary>
     public static class PoliceAxes
     {
         public const float Rad2Deg = (float)(180.0 / Math.PI);
         public const float Deg2Rad = (float)(Math.PI / 180.0);
 
-        /// <summary>Слои Unity из Kvartal.Contracts.CollisionLayers (слой Unity = слой Godot + 7).</summary>
+        /// <summary>Maps Kvartal.Contracts.CollisionLayers to Unity layers (Godot layer + 7).</summary>
         public static int WorldLayer => CollisionLayers.World;
         public static int HitboxLayer => CollisionLayers.Hitbox;
         public static int VehicleLayer => CollisionLayers.Vehicle;
@@ -24,13 +24,13 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
         public static Vec3 ToGodot(Vector3 u) => new Vec3(u.x, u.y, -u.z);
 
         /// <summary>
-        /// Перевод углов Эйлера Godot (YXZ, радианы) в углы Эйлера Unity (градусы):
-        /// отражение оси Z инвертирует знаки вращения вокруг X и Y и сохраняет знак вокруг Z.
+        /// Converts Godot Euler angles (YXZ, radians) to Unity Euler angles (degrees).
+        /// Reflecting Z reverses rotations about X and Y and preserves rotation about Z.
         /// </summary>
         public static Vector3 GodotEulerRadToUnityDeg(double rx, double ry, double rz) =>
             new Vector3((float)(-rx * Rad2Deg), (float)(-ry * Rad2Deg), (float)(rz * Rad2Deg));
 
-        /// <summary>Поворот полицейской машины в Unity по Yaw, Pitch, WreckPitch и WreckRoll ядра.</summary>
+        /// <summary>Unity police car rotation from the core model's Yaw, Pitch, WreckPitch and WreckRoll.</summary>
         public static Quaternion CarRotationUnity(PoliceCar car)
         {
             if (car == null) return Quaternion.identity;
@@ -38,7 +38,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
             return Quaternion.Euler(deg.x, deg.y, deg.z);
         }
 
-        /// <summary>Поворот вертолёта в Unity по <see cref="PoliceHeli.Rotation"/> (в радианах Godot).</summary>
+        /// <summary>Unity helicopter rotation from <see cref="PoliceHeli.Rotation"/> in Godot radians.</summary>
         public static Quaternion HeliRotationUnity(PoliceHeli heli)
         {
             if (heli == null) return Quaternion.identity;
@@ -47,10 +47,10 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
             return Quaternion.Euler(deg.x, deg.y, deg.z);
         }
 
-        /// <summary>Угол курса (yaw) из градусов Unity в радианы Godot (0 = вперёд).</summary>
+        /// <summary>Heading (yaw) from Unity degrees to Godot radians (0 = forward).</summary>
         public static double UnityYawDegToGodotRad(float unityYawDeg) => -unityYawDeg * Deg2Rad;
 
-        /// <summary>Собирает <see cref="BulletHitInfo"/> в осях ядра из попадания в координатах Unity.</summary>
+        /// <summary>Builds <see cref="BulletHitInfo"/> in core axes from a Unity hit.</summary>
         public static BulletHitInfo MakeBulletHit(
             Vector3 unityPos,
             Vector3 unityNormal,

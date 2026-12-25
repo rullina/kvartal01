@@ -4,40 +4,40 @@ using System.Collections.Generic;
 
 namespace Kvartal.School.Destruction
 {
-    /// <summary>Одиночный обломок (School.spawn_debris): коробка с телом, скоростью и вращением.</summary>
+    /// <summary>One box fragment with a body, velocity and spin (School.spawn_debris).</summary>
     public sealed class DebrisSpec
     {
         public Vec3 Position, Size, Rotation, LinearVelocity, AngularVelocity;
-        /// <summary>0 — штукатурка внутренняя, 1 — основной обломок, 2 — наружный.</summary>
+        /// <summary>0 = interior plaster, 1 = main fragment, 2 = exterior fragment.</summary>
         public int MaterialIndex;
         public float Mass;
         public bool Exterior;
     }
 
-    /// <summary>Кусок стены без опоры (School.spawn_chunk + хвост SchoolWall._release_island): одно тело из нескольких боксов.</summary>
+    /// <summary>Unsupported wall chunk with multiple boxes in one body (School.spawn_chunk and the end of SchoolWall._release_island).</summary>
     public sealed class ChunkSpec
     {
         public const float AngularDamp = 1.1f;
         public const float LinearDamp = 0.15f;
-        public const float VisualScale = 0.98f;      // меш бокса
-        public const float CollisionScale = 0.96f;   // форма бокса
-        public const float BigArea = 0.45f;          // крупный кусок остаётся препятствием для игрока
+        public const float VisualScale = 0.98f;      // box mesh
+        public const float CollisionScale = 0.96f;   // box collider
+        public const float BigArea = 0.45f;          // large chunks still block the player
 
-        /// <summary>Центры боксов в мире и их размеры.</summary>
+        /// <summary>World-space box centers and dimensions.</summary>
         public List<(Vec3 Center, Vec3 Size)> Boxes = new List<(Vec3, Vec3)>();
         public Basis3 Basis;
-        /// <summary>Среднее центров боксов (не по площади).</summary>
+        /// <summary>Mean box center, unweighted by area.</summary>
         public Vec3 Center;
         public float Mass;
         public float Area;
         public bool Big => Area >= BigArea;
         public Vec3 LinearVelocity, AngularVelocity;
         public bool Exterior;
-        /// <summary>Ячеек в куске (≤ 24).</summary>
+        /// <summary>Cells per chunk (≤ 24).</summary>
         public int Cells;
     }
 
-    /// <summary>Что стене нужно от школы (в Godot: свойство school). Если хозяина нет, обломки не создаются.</summary>
+    /// <summary>Wall dependencies on the school (Godot's school property). No host means no debris.</summary>
     public interface ISchoolHost
     {
         void SpawnDebris(DebrisSpec spec);
@@ -49,7 +49,7 @@ namespace Kvartal.School.Destruction
     {
         public const float DensityConcrete = 1600f;
 
-        /// <summary>School.spawn_debris. Порядок вызовов случайного числа повторяет GDScript.</summary>
+        /// <summary>School.spawn_debris preserves the GDScript random draw order.</summary>
         public static DebrisSpec Make(Vec3 at, Vec3 size, Vec3 from, float power, bool exterior, IRandom rnd)
         {
             var d = new DebrisSpec { Position = at, Size = size, Exterior = exterior };
@@ -67,8 +67,8 @@ namespace Kvartal.School.Destruction
     }
 
     /// <summary>
-    /// Лимит обломков School._track: не больше 260 тел, старые удаляются первыми; медленные (< 0,3 м/с)
-    /// замораживаются через 9 с после появления.
+    /// School._track keeps at most 260 bodies, evicting the oldest first. Bodies moving slower than 0.3 m/s
+    /// freeze 9 s after spawning.
     /// </summary>
     public sealed class DebrisBudget
     {
@@ -85,7 +85,7 @@ namespace Kvartal.School.Destruction
         public event Action<int> Evicted;
         public event Action<int> Frozen;
 
-        /// <summary>Добавить тело. Возвращает его id; вытесненные старые приходят в Evicted.</summary>
+        /// <summary>Adds a body and returns its ID. Evicted reports displaced bodies.</summary>
         public int Track()
         {
             var e = new Entry { Id = _next++ };
@@ -99,17 +99,17 @@ namespace Kvartal.School.Destruction
             return e.Id;
         }
 
-        /// <summary>Тело исчезло само (удалено миром).</summary>
+        /// <summary>The world removed the body independently.</summary>
         public void Forget(int id) => _list.RemoveAll(e => e.Id == id);
 
-        /// <param name="speed">Скорость тела по id; null — тела уже нет.</param>
+        /// <param name="speed">Speed by body ID, or null if the body is gone.</param>
         public void Tick(float dt, Func<int, float?> speed)
         {
             foreach (var e in _list.ToArray())
             {
                 e.Age += dt;
                 if (e.Checked || e.Age < FreezeAfter) continue;
-                e.Checked = true;   // проверка один раз: быстрое тело потом не замораживается
+                e.Checked = true;   // Check once. Fast bodies never freeze later.
                 float? v = speed(e.Id);
                 if (v.HasValue && v.Value < FreezeSpeed) Frozen?.Invoke(e.Id);
             }

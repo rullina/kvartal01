@@ -4,43 +4,43 @@ using System.Collections.Generic;
 
 namespace Kvartal.World.Light
 {
-    /// <summary>Параметры вида из sky_cycle.gd (look): значения при k = 0, к вечеру смешиваются с ключевыми кадрами.</summary>
+    /// <summary>Look parameters from sky_cycle.gd at k = 0. Blend with keyframes toward evening.</summary>
     public sealed class LookParams
     {
         public double FogMul = 1.0, Vfog = 0.0014, VfogAlbedoLift = 0.2, FogSky = 0.12, Contrast = 1.20, Saturation = 1.06;
         public double AmbientMul = 1.0, SunMul = 1.0, ExposureDay = 1.0, White = 4.0, SunShadow = 1.0;
-        /// <summary>0 лин., 1 Reinhard, 2 Filmic, 3 ACES, 4 AgX (в Unity — своё соответствие в адаптере).</summary>
+        /// <summary>0 Linear, 1 Reinhard, 2 Filmic, 3 ACES, 4 AgX. The Unity adapter uses its own mapping.</summary>
         public int Tonemap = 2;
     }
 
-    /// <summary>Что sky_cycle.gd::_apply выставляет окружению, свету и шейдеру неба. Адаптер Unity переносит это в Volume, Light и материал неба.</summary>
+    /// <summary>Values sky_cycle.gd::_apply sets on environment, light and sky shader. The Unity adapter maps them to Volume, Light and sky material.</summary>
     public sealed class SkyFrame
     {
         public double K, Evening;
-        // Directional light (солнце/луна): направление ИЗ которого светит; Unity-вращение = LookRotation(-LightDir)
+        // Direction toward the directional light source (sun/moon). Unity rotation = LookRotation(-LightDir).
         public Vec3 LightDir; public Rgba LightColor; public double LightEnergy;
-        /// <summary>Направление, которое реально выставлено свету: меняется только если сдвиг больше 0,005 (как в Godot, чтобы не дёргать тени).</summary>
+        /// <summary>Applied light direction. Update only when the change exceeds 0.005 to avoid shadow jitter, as in Godot.</summary>
         public Vec3 AppliedLightDir;
         public Rgba AmbientColor; public double AmbientEnergy;
         public Rgba FogColor; public double FogDensity, FogSkyAffect;
         public double VfogDensity; public Rgba VfogAlbedo;
         public int TonemapMode; public double TonemapWhite, TonemapExposure, Contrast, Saturation;
-        // Параметры шейдера неба
+        // Sky shader parameters
         public double SkyDay, SkyMoon, SkyGlow, SkySun; // dawn_s
         public Vec3 SunDir, MoonDir; public Rgba FogTint;
         public double SkyBrightness, HdriMix, HdriDayW;
-        // Дождь, мокрость, ночь
+        // Rain, wetness and night
         public double Rain, Wet, Night, LitWindows;
     }
 
     /// <summary>
-    /// Порт математики scripts/district/sky_cycle.gd: время суток, k, расчёт кадра окружения, пороги и яркость фонарей.
-    /// Окружение, частицы дождя, шейдеры и HDRI остаются за адаптером Unity.
+    /// Ports time of day, k, environment frame calculations and lamp thresholds and intensity from scripts/district/sky_cycle.gd.
+    /// The Unity adapter handles the environment, rain particles, shaders and HDRI.
     /// </summary>
     public sealed class SkyCycleModel
     {
         public const double DawnMinutes = 6.0;
-        public const double DawnRainEnd = 0.35;   // сила дождя днём (к вечеру до 0,75)
+        public const double DawnRainEnd = 0.35;   // daytime rain intensity (up to 0.75 by evening)
         public static readonly Vec3 MoonAz = new Vec3(-0.43f, 0f, -1.0f);
 
         public DayEveningProfile Cycle = new DayEveningProfile();
@@ -50,7 +50,7 @@ namespace Kvartal.World.Light
         public double Time;
         public double K;
         public bool Freeze;
-        /// <summary>Загружены ли HDRI неба: иначе hdri_mix принудительно 0.</summary>
+        /// <summary>Whether sky HDRIs are loaded. Otherwise force hdri_mix to 0.</summary>
         public bool HdriOk;
         public SkyFrame Frame { get; private set; }
         Vec3 lastDir = new Vec3(0f, 0f, 0f);
@@ -61,19 +61,19 @@ namespace Kvartal.World.Light
         public double[] LampGain = new double[0];
         public bool[] LampPowered = new bool[0];
 
-        /// <summary>Аналог _ready: минуты и стартовое время берутся из профиля.</summary>
+        /// <summary>Like _ready, reads minutes and start time from the profile.</summary>
         public void Start()
         {
             Minutes = Math.Max(Cycle.TransitionMinutes, 0.1);
             SetTime(Cycle.StartTime);
         }
 
-        /// <summary>HDRI-энергия: яркость приводится к процедурному небу (среднее верхней полусферы ≈ 0,55).</summary>
+        /// <summary>HDRI energy normalizes brightness to the procedural sky (upper hemisphere mean ≈ 0.55).</summary>
         public static double HdriEnergy(double meanLuminance) => 0.55 / Math.Max(meanLuminance, 0.01);
 
         /// <summary>
-        /// Пороги включения уличных фонарей: линейный конгруэнтный генератор с seed 7, прожекторы (flood) не гаснут (-1).
-        /// Порядок фонарей и сами числа совпадают с Godot, поэтому каскад включения идёт в том же порядке.
+        /// Streetlight activation thresholds use a linear congruential generator seeded with 7. Floodlights (flood) stay on (-1).
+        /// Lamp order and values match Godot, preserving the activation sequence.
         /// </summary>
         public void RegisterLamps(IList<bool> isFlood)
         {
@@ -97,7 +97,7 @@ namespace Kvartal.World.Light
             Apply();
         }
 
-        /// <summary>Шаг игрового времени (dt в секундах, с учётом time scale). С Freeze время стоит.</summary>
+        /// <summary>Advances game time by dt in seconds with time scale applied. Freeze stops time.</summary>
         public void Tick(double dt)
         {
             if (Freeze) return;

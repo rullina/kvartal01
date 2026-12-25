@@ -45,7 +45,7 @@ namespace Kvartal.Vehicles.Pilot
                 var profile = DemoAudioProfile.LoadCourtyard();
                 if (!profile)
                 {
-                    Debug.LogWarning("05-E: профиль CourtyardPreview не найден; звук двора не подключён.", p);
+                    Debug.LogWarning("05-E: CourtyardPreview profile missing. Courtyard audio disabled.", p);
                     return null;
                 }
 

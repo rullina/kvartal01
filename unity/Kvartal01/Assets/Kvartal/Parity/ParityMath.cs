@@ -3,8 +3,8 @@ using UnityEngine;
 namespace Kvartal.Parity
 {
     /// <summary>
-    /// Перевод поз камеры из Godot в Unity. Соглашения те же, что в tools/unity203/FORMAT.md (#9):
-    /// S = diag(1, 1, -1); для игрока Quaternion.Euler(-pitch°, -yaw°, 0); вертикальный FOV.
+    /// Convert Godot camera poses to Unity using tools/unity203/FORMAT.md (#9) conventions.
+    /// S = diag(1, 1, -1), player Quaternion.Euler(-pitch°, -yaw°, 0), vertical FOV.
     /// </summary>
     public static class ParityMath
     {
@@ -23,7 +23,7 @@ namespace Kvartal.Parity
             return Quaternion.Euler(-pitchRad * Mathf.Rad2Deg, -yawRad * Mathf.Rad2Deg, 0f);
         }
 
-        /// <summary>Положение и поворот камеры точки; false, если у точки нет позиции (нужен экспорт из Godot).</summary>
+        /// <summary>Point camera position and rotation. False for points without a position (requires Godot export).</summary>
         public static bool TryCameraPose(ParityPoint p, ParityPointsFile file, out Vector3 position, out Quaternion rotation, out float fov)
         {
             position = Vector3.zero;

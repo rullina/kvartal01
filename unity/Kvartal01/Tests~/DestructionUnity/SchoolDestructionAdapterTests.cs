@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kvartal.School.Destruction.Tests
 {
-    /// <summary>Тесты Unity-адаптера U-23 (стены, стекло, баррикада, бюджет обломков, взрывы, IFractureProvider).</summary>
+    /// <summary>U-23 Unity adapter tests for walls, glass, barricades, debris limits, blasts and IFractureProvider.</summary>
     public class SchoolDestructionAdapterTests
     {
         sealed class RecordingEffects : IDestructionEffectsSink
@@ -36,7 +36,7 @@ namespace Kvartal.School.Destruction.Tests
                 "Kvartal01", "Assets", "Kvartal", "School", "Fracture", "Data"));
             if (!Directory.Exists(dir))
             {
-                // Резервный поиск вверх до Assets/Kvartal/School/Fracture/Data
+                // Fallback search up the tree for Assets/Kvartal/School/Fracture/Data
                 string cur = AppContext.BaseDirectory;
                 for (int i = 0; i < 8 && !Directory.Exists(dir); i++)
                 {
@@ -60,7 +60,7 @@ namespace Kvartal.School.Destruction.Tests
             var fx = new RecordingEffects();
             var debris = new UnityDebrisManager { Effects = fx };
 
-            // Внутренняя перегородка 2x2 м: пуля gunship (0.34 * 2 = 0.68), за 2 выстрела ячейка выбивается.
+            // Two gunship hits (0.34 * 2 = 0.68 each) knock out a cell in a 2×2 m interior partition.
             var wall = SchoolWall.Make(new Vec2(0f, 0f), new Vec2(2f, 0f), 0f, 2f, 0.2f, null, null, debris, new SeededRandom(7));
             var behaviour = new UnitySchoolWallBehaviour();
             behaviour.Bind(wall, provider, fx, debris);
@@ -83,7 +83,7 @@ namespace Kvartal.School.Destruction.Tests
             Assert.True(behaviour.BulletHit(hit));
             Assert.NotNull(behaviour.LastFractureResult);
             Assert.False(behaviour.LastFractureResult.Destroyed);
-            Assert.True(behaviour.LastFractureResult.StageChanged); // переход на стадию скола
+            Assert.True(behaviour.LastFractureResult.StageChanged); // advance to chipped stage
             Assert.Equal(initialAlive, wall.AliveCount());
 
             Assert.True(behaviour.BulletHit(hit));
@@ -160,7 +160,7 @@ namespace Kvartal.School.Destruction.Tests
                 Source = "rifle",
             };
 
-            // Решение Boo (PR #91): стекло в профиле staged ломается с одного выстрела
+            // Boo's decision (PR #91) — one shot breaks glass in the staged profile.
             glass.BulletHit(rifleHit);
             Assert.True(glass.Broken);
             Assert.False(glass.paneVisual.activeSelf);
@@ -221,7 +221,7 @@ namespace Kvartal.School.Destruction.Tests
                 Source = "rifle",
             };
 
-            // 10 попаданий по 30 hp = 300 < 330: ещё держится, импульсы прикладываются
+            // 10 hits at 30 HP = 300 < 330. Barricade still stands and receives impulses.
             for (int i = 0; i < 10; i++)
             {
                 Assert.True(desk.BulletHit(hit));
@@ -230,7 +230,7 @@ namespace Kvartal.School.Destruction.Tests
             Assert.Equal(10, rb.ForceCalls);
             Assert.Equal(0, debris.ActiveBodyCount);
 
-            // 11-е попадание ломает баррикаду -> 6 досок, укрытие снято
+            // Hit 11 breaks the barricade into 6 boards and removes cover.
             Assert.True(desk.BulletHit(hit));
             Assert.True(desk.Broken);
             Assert.False(desk.IsCover);
@@ -245,7 +245,7 @@ namespace Kvartal.School.Destruction.Tests
         {
             var debris = new UnityDebrisManager();
 
-            // 1-е тело медленное (заморозится), 2-е быстрое (не заморозится)
+            // The first body is slow and freezes. The fast second body stays active.
             debris.SpawnDebris(new DebrisSpec
             {
                 Position = Vec3.Zero,
@@ -264,7 +264,7 @@ namespace Kvartal.School.Destruction.Tests
             debris.StepBudget(DebrisBudget.FreezeAfter + 0.1f);
             Assert.Equal(1, debris.FrozenCount);
 
-            // Превышаем лимит 260 тел -> старые вытесняются
+            // Exceed 260 bodies to evict older ones.
             for (int i = 0; i < DebrisBudget.Max + 3; i++)
             {
                 debris.SpawnDebris(new DebrisSpec
@@ -341,7 +341,7 @@ namespace Kvartal.School.Destruction.Tests
             Assert.Equal(0, debris.ActiveBodyCount);
             Assert.Equal(1, debris.ExpiredCount);
 
-            // Взрыв по бетонному блоку должен породить 4 осколка через SpawnBlockPieces
+            // Blasting a concrete block must spawn 4 fragments via SpawnBlockPieces.
             var wb = new WorldBreaker(new SeededRandom(12));
             wb.AddTarget("Blocks", new OrientedBox(new Vec3(0f, 0.6f, 0f), Basis3.Identity, new Vec3(1.2f, 0.6f, 0.3f)));
             var coord = new UnitySchoolDestructionCoordinator { DebrisManager = debris, WorldBreaker = wb };

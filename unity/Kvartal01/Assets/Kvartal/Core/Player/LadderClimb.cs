@@ -3,13 +3,13 @@ using System.Numerics;
 
 namespace Kvartal.Core.Player
 {
-    /// <summary>Зона пожарной лестницы (группа "ladder", метаданные bottom/top/exit/facing).</summary>
+    /// <summary>Fire escape zone ("ladder" group, bottom/top/exit/facing metadata).</summary>
     public readonly struct LadderZone
     {
         public Vector3 Bottom { get; }
         public Vector3 Top { get; }
         public Vector3 Exit { get; }
-        /// <summary>Куда смотрит лестница; по умолчанию Godot Vector3.FORWARD = (0, 0, -1).</summary>
+        /// <summary>Ladder facing defaults to Godot Vector3.FORWARD = (0, 0, -1).</summary>
         public Vector3 Facing { get; }
 
         public LadderZone(Vector3 bottom, Vector3 top, Vector3 exit, Vector3? facing = null)
@@ -23,7 +23,7 @@ namespace Kvartal.Core.Player
 
     public readonly struct LadderStepResult
     {
-        /// <summary>true — лестница забрала управление, обычное движение в этом такте пропускается.</summary>
+        /// <summary>True means the ladder took control. Skip normal movement this tick.</summary>
         public bool Handled { get; }
         public Vector3 Position { get; }
         public bool RungSound { get; }
@@ -36,7 +36,7 @@ namespace Kvartal.Core.Player
         }
     }
 
-    /// <summary>Лазание (scripts/player.gd::_ladder_step): W вверх, S вниз, наверху — плавный выход на крышу.</summary>
+    /// <summary>Climbing (scripts/player.gd::_ladder_step) uses W up, S down and a smooth exit onto the roof.</summary>
     public sealed class LadderClimb
     {
         public const double ClimbSpeed = 2.3;
@@ -50,11 +50,11 @@ namespace Kvartal.Core.Player
         public bool Climbing { get; private set; }
         public bool Exiting => exitTime >= 0;
         public LadderZone? Zone => zone;
-        /// <summary>Накопленный «шаг» покачивания (в Godot — общее поле steps игрока).</summary>
+        /// <summary>Accumulated bob step (Godot player's shared steps field).</summary>
         public double Steps { get; set; }
-        /// <summary>Накопитель шагов (walk_acc).</summary>
+        /// <summary>Step accumulator (walk_acc).</summary>
         public double WalkAcc { get; set; }
-        /// <summary>Скорость игрока после этого такта лестницы: ноль (в Godot velocity = ZERO).</summary>
+        /// <summary>Player velocity after this ladder tick is zero (Godot velocity = ZERO).</summary>
         public bool ZeroVelocity { get; private set; }
 
         public void Reset()

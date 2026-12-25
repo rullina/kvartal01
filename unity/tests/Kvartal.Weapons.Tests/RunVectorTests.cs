@@ -26,10 +26,10 @@ namespace Kvartal.Weapons.Tests
             {
                 JsonElement want = shots[i];
                 RecordedShot got = rp.Sink.Shots[i];
-                string at = $"{id}: выстрел {i}";
-                Assert.True(want.GetProperty("tick").GetInt32() == rp.ShotTicks[i], at + ": такт");
-                Assert.True(got.Origin.DistanceTo(Vectors.V(want.GetProperty("origin"))) < Vectors.Tol, at + ": точка вылета");
-                Assert.True(Math.Abs(got.Velocity.Length - want.GetProperty("speed").GetDouble()) < 0.02, at + ": скорость");
+                string at = $"{id}: shot {i}";
+                Assert.True(want.GetProperty("tick").GetInt32() == rp.ShotTicks[i], at + ": tick");
+                Assert.True(got.Origin.DistanceTo(Vectors.V(want.GetProperty("origin"))) < Vectors.Tol, at + ": launch point");
+                Assert.True(Math.Abs(got.Velocity.Length - want.GetProperty("speed").GetDouble()) < 0.02, at + ": velocity");
                 Assert.Equal(want.GetProperty("gravity").GetDouble(), got.Gravity);
                 Assert.Equal(want.GetProperty("drag").GetDouble(), got.Drag);
                 Assert.Equal(want.GetProperty("damage").GetDouble(), got.Damage);
@@ -52,21 +52,21 @@ namespace Kvartal.Weapons.Tests
                 case "ak":
                     Assert.InRange(pitch, AkWeapon.RecoilPitch * k * 0.7 - 1e-6, AkWeapon.RecoilPitch * k * 1.3 + 1e-6);
                     Assert.InRange(Math.Abs(yaw), 0.0, 0.0014 + 1e-6);
-                    Assert.True(dev <= Math.Atan(AkWeapon.BaseSpread + AkWeapon.MaxSpread) + 1e-5, at + ": разброс");
+                    Assert.True(dev <= Math.Atan(AkWeapon.BaseSpread + AkWeapon.MaxSpread) + 1e-5, at + ": spread");
                     break;
                 case "mg":
                     Assert.InRange(pitch, MachineGun.RecoilPitch * k * 0.7 - 1e-6, MachineGun.RecoilPitch * k * 1.3 + 1e-6);
                     Assert.InRange(Math.Abs(yaw), 0.0, 0.0018 + 1e-6);
-                    Assert.True(dev <= Math.Atan(MachineGun.BaseSpread + MachineGun.MaxSpread) + 1e-5, at + ": разброс");
+                    Assert.True(dev <= Math.Atan(MachineGun.BaseSpread + MachineGun.MaxSpread) + 1e-5, at + ": spread");
                     break;
                 case "pm":
                     Assert.Equal(0.006, pitch, 5);
                     Assert.Equal(0.0, yaw, 6);
-                    Assert.True(dev <= Math.Atan(PmWeapon.SpreadRadius) + 1e-5, at + ": разброс");
+                    Assert.True(dev <= Math.Atan(PmWeapon.SpreadRadius) + 1e-5, at + ": spread");
                     break;
                 case "rifle":
                     Assert.Equal(0.012, pitch, 5);
-                    Assert.True(dev < 1e-5, at + ": у винтовки нет разброса");
+                    Assert.True(dev < 1e-5, at + ": rifle has no spread");
                     break;
             }
         }

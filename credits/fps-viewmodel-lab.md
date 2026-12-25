@@ -1,6 +1,6 @@
-# FPS-стенд
+# FPS test stand
 
-- KINEMATION, FPS Animation Pro 1.3.0. Руки, перчатки, рукава, модели, анимации и звуки M1911 и AKX200 берутся из экземпляра пакета владельца проекта. [Unity Asset Store](https://assetstore.unity.com/packages/package/308611)
-- Артём Дубинин, Knife FPS Animations. Модель клинка, текстуры, анимации ножа и скрытый риг берутся из экземпляра пакета владельца проекта. [Fab](https://www.fab.com/listings/ccff0d84-8219-4daf-9859-348b393b3d83)
+- KINEMATION, FPS Animation Pro 1.3.0. The project owner’s package supplies the arms, gloves, sleeves and the M1911 and AKX200 models, animations and sounds. [Unity Asset Store](https://assetstore.unity.com/packages/package/308611)
+- Артём Дубинин, Knife FPS Animations. The project owner’s package supplies the blade model, textures, knife animations and hidden rig. [Fab](https://www.fab.com/listings/ccff0d84-8219-4daf-9859-348b393b3d83)
 
-Стенд требует локального доступа к обоим исходным пакетам. Демонстрационные звуки ножа в стенде отсутствуют.
+The stand requires local access to both source packages. It excludes the knife demo sounds.

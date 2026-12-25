@@ -13,11 +13,11 @@ namespace Kvartal.Vehicles.Pilot
         const float StandingEye = 1.62f;
         const float DoorReach = 2.1f;
         const float ExitSpeed = .15f;
-        const float ViewFov = 62f; // При 16:9 это 94° по горизонтали.
+        const float ViewFov = 62f; // Horizontal FOV is 94° at 16:9.
         const float CabinPitch = 12f;
         const float CabinYawLimit = 135f;
         const float ExitViewSeconds = .22f;
-        const float ExitViewRadius = .08f; // Запас вокруг ближней плоскости камеры.
+        const float ExitViewRadius = .08f; // Clearance around the camera's near plane.
         static readonly Vector3 DriverEye = new Vector3(-.411f, 1.28f, -.065f);
         static readonly Vector3 ChaseOffset = new Vector3(2.8f, 2.2f, -4.8f);
         static readonly int ExitMask = CollisionLayers.ToUnityMask(LayerMasks.PlayerMove);
@@ -43,7 +43,7 @@ namespace Kvartal.Vehicles.Pilot
         GUIStyle label;
         CourtyardPauseMenu pauseMenu;
 
-        // Публичный стык: один игрок, одна камера. Слушатель не задаёт её позу.
+        // Public interface for one player and one camera. Listeners do not set the camera pose.
         public event Action<bool> ViewReady;
         public event Action Exited;
         public bool CanUseWeapon
@@ -60,19 +60,19 @@ namespace Kvartal.Vehicles.Pilot
         public bool MenuPaused => pauseMenu != null && pauseMenu.Paused;
         public Vector3 PlayerPosition => Seated && car != null ? car.transform.TransformPoint(DriverEye) :
             (walker != null ? WalkerFeet : transform.position);
-        // Реальное горизонтальное смещение в метрах за Update; без телепорта высадки и движения машины.
+        // Actual horizontal displacement in meters per Update, excluding exit teleport and vehicle motion.
         public Vector3 GroundDisplacement { get; private set; }
-        public float VehicleSpeed => car != null ? car.Speed : 0f; // м/с
+        public float VehicleSpeed => car != null ? car.Speed : 0f; // m/s
         public int VehicleGear => car != null ? car.Gear : 0;
-        public float BaseFieldOfView => ViewFov; // вертикальные градусы
+        public float BaseFieldOfView => ViewFov; // vertical degrees
 
         bool AllowsFootAction(bool focused, bool locked, float timeScale, int frame) =>
             !Seated && isActiveAndEnabled && walker != null && walker.enabled && walker.gameObject.activeInHierarchy &&
             view != null && view.isActiveAndEnabled && !appPaused && focused && locked && timeScale > 0f &&
             frame != blockedFrame && exitBlendRemaining <= 0f;
 
-        // Градусы: +X вправо, +Y вверх. Из ViewReady поправка войдёт в следующую позу;
-        // не поворачивайте независимо Transform камеры после события.
+        // Degrees, +X right and +Y up. Corrections from ViewReady apply to the next pose.
+        // Never rotate the camera Transform independently after the event.
         public void AddLookOffset(Vector2 degrees)
         {
             if (!CanUseWeapon) return;
@@ -91,10 +91,10 @@ namespace Kvartal.Vehicles.Pilot
         internal CourtyardPauseMenu PauseMenu => pauseMenu;
         internal bool DrivingCheck { get; set; }
         internal PilotInput CheckInput { get; set; }
-        // Подмена только внешнего состояния окна и номера кадра для EditMode.
+        // Substitute only external window state and frame number in EditMode.
         internal Func<(int Frame, bool Focused, bool Locked)> CheckControlContext { get; set; }
 #if !ENABLE_INPUT_SYSTEM
-        // Подмена только сырых осей мыши: старый Input Manager не принимает виртуальные устройства.
+        // Substitute only raw mouse axes. The legacy Input Manager rejects virtual devices.
         internal Func<string, float> CheckLegacyMouseAxis { get; set; }
 
         float ReadLegacyMouseAxis(string name) => CheckLegacyMouseAxis?.Invoke(name) ?? Input.GetAxisRaw(name);
@@ -200,9 +200,9 @@ namespace Kvartal.Vehicles.Pilot
             ObserveControlState(focused, locked);
             bool paused = appPaused || Time.timeScale <= 0f;
             if (paused) input = PilotInput.Paused;
-            // В кадре захвата или возврата фокуса мышь может вернуть смещение из предыдущего состояния.
+            // On capture or focus regain, the mouse may report a delta from the previous state.
             Vector2 look = !DrivingCheck && frame == blockedFrame ? Vector2.zero : input.Look;
-            // Импульсные команды поглощаются в Update, удерживаемые живут до следующего ввода.
+            // Update consumes one-shot commands. Held commands persist until the next input.
             if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false);
             if (!Seated && (!walker.enabled || !walker.gameObject.activeInHierarchy)) return;
             if (input.Interact) Interact();
@@ -222,7 +222,7 @@ namespace Kvartal.Vehicles.Pilot
                 return;
             }
 
-            // Позднее восстановление timeScale не делает пропущенный ввод принятым.
+            // Restoring timeScale later cannot recover skipped input.
             if (controlsAccepted && !paused && focused && locked) inputFrame = frame;
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
@@ -325,7 +325,7 @@ namespace Kvartal.Vehicles.Pilot
             var (frame, focused, locked) = ControlContext();
             if (pauseMenu != null && pauseMenu.BlocksInput(frame))
             {
-                // Учитываем захват курсора после кнопки UI. Подписчики ViewReady обрабатывают в том числе B.
+                // Account for cursor capture after a UI button click. ViewReady subscribers also handle B.
                 ObserveControlState(focused, locked);
                 return;
             }
@@ -343,16 +343,16 @@ namespace Kvartal.Vehicles.Pilot
                 Quaternion footRotation = Quaternion.Euler(pitch, yaw, 0f);
                 if (exitBlendRemaining > 0f)
                 {
-                    // Проверяем актуальную точку глаз, а не позицию в начале высадки.
-                    // Если преграда накрыла цель позднее, сохраняем позу и не открываем действие.
+                    // Check the current eye position instead of the one at the start of the exit.
+                    // If an obstacle later covers the target, keep the pose and leave the action disabled.
                     if (!ExitEyeClear(footEye)) return;
 
                     float remaining = blockedFrame == frame ? exitBlendRemaining :
                         Mathf.Max(0f, exitBlendRemaining - Mathf.Max(0f, deltaSeconds));
                     float t = Mathf.SmoothStep(0f, 1f, 1f - remaining / ExitViewSeconds);
                     Vector3 candidate = Vector3.Lerp(exitEye, footEye, t);
-                    // Препятствие между позами: монтажный переход сразу к свободному пешему виду.
-                    // Не проверяем коллайдер самой Нивы: цельный прокси кузова включает место водителя.
+                    // If an obstacle separates the poses, cut directly to the clear on-foot view.
+                    // Skip the Niva's own collider. Its solid body proxy includes the driver's seat.
                     if (ExitViewPathClear(view.transform.position, candidate))
                     {
                         footEye = candidate;
@@ -394,7 +394,7 @@ namespace Kvartal.Vehicles.Pilot
 
         bool ExitViewPathClear(Vector3 from, Vector3 to)
         {
-            // SphereCast не обнаруживает препятствие, если сфера уже внутри него.
+            // SphereCast misses obstacles that already contain the sphere.
             if (!ExitEyeClear(from) || !ExitEyeClear(to)) return false;
             Vector3 segment = to - from;
             float distance = segment.magnitude;

@@ -15,7 +15,7 @@ namespace Kvartal.School.Destruction
     public sealed class BarricadeHit
     {
         public bool Handled;
-        /// <summary>Щепки при попадании: 8 штук, при поломке 40.</summary>
+        /// <summary>Splinters per hit (8) and on breakage (40).</summary>
         public int Splinters;
         public Vec3 SplinterAt;
         public Vec3 Impulse, ImpulseAt;
@@ -24,8 +24,8 @@ namespace Kvartal.School.Destruction
     }
 
     /// <summary>
-    /// Порт scripts/school/barricade_desk.gd: парта-баррикада держит несколько очередей, потом рассыпается в доски.
-    /// Пока цела, входит в группу «cover» (укрытие для ИИ, радиус 0,65 м).
+    /// Port of scripts/school/barricade_desk.gd. A barricade desk withstands several bursts before breaking into boards.
+    /// While intact, it belongs to the "cover" group (AI cover, 0.65 m radius).
     /// </summary>
     public sealed class BarricadeDesk : ICover, ISurface, IBulletTarget
     {
@@ -49,7 +49,7 @@ namespace Kvartal.School.Destruction
         readonly IRandom _rnd;
         public BarricadeDesk(Vec3 position, IRandom random) { Position = position; _rnd = random; }
 
-        /// <param name="damage">info.damage; по умолчанию 30.</param>
+        /// <param name="damage">info.damage, default 30.</param>
         public bool BulletHit(BulletHitInfo info)
         {
             if (info == null) return false;

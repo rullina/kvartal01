@@ -104,7 +104,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 Debug.LogWarning(error.Message);
             }
-            Debug.LogWarning("KV-SETTINGS: не удалось записать " + settings.ConfigPath);
+            Debug.LogWarning("KV-SETTINGS: failed to write " + settings.ConfigPath);
             return false;
         }
 
@@ -113,7 +113,7 @@ namespace Kvartal.Vehicles.Pilot
             var root = new GameObject("Пауза двора", typeof(RectTransform), typeof(Canvas),
                 typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(Image), typeof(UnityMenuUiBehaviour));
             root.SetActive(false);
-            // Screen Space Overlay живёт в корне игровой сцены.
+            // Keep the Screen Space Overlay at the gameplay scene root.
             if (root.scene != scene) SceneManager.MoveGameObjectToScene(root, scene);
             var canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -175,7 +175,7 @@ namespace Kvartal.Vehicles.Pilot
             control.name = title;
             control.transform.SetParent(panel, false);
             Place((RectTransform)control.transform, y + 26f, 396f, 24f);
-            // Весь прямоугольник принимает клик, включая поля над дорожкой и под ней.
+            // The whole rectangle accepts clicks, including margins above and below the track.
             control.AddComponent<Image>().color = PanelColor;
             var slider = control.GetComponent<Slider>();
             slider.minValue = min;

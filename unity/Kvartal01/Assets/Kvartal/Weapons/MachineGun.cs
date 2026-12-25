@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Weapons
 {
-    /// <summary>ПКМ (scripts/weapons/mg.gd): 12,5 выстр/с, 235 м/с, перегрев вместо перезарядки.</summary>
+    /// <summary>PKM (scripts/weapons/mg.gd) fires 12.5 rounds/s at 235 m/s and overheats instead of reloading.</summary>
     public sealed class MachineGun : WeaponBase
     {
         public const double Rate = 12.5;
@@ -28,14 +28,14 @@ namespace Kvartal.Weapons
         public double Cooldown { get; private set; }
         public int Shots { get; private set; }
 
-        /// <summary>Свечение ствола (emission_energy_multiplier): начинается с нагрева 0,45.</summary>
+        /// <summary>Barrel glow (emission_energy_multiplier) starts at heat 0.45.</summary>
         public double BarrelGlow => Math.Max(0.0, Heat - 0.45) * 5.0;
-        /// <summary>Прозрачность тёплой подсветки поверх корпуса.</summary>
+        /// <summary>Opacity of the warm glow over the weapon body.</summary>
         public double HeatOverlayAlpha => Clamp((Heat - 0.45) * 0.5, 0.0, 0.3);
-        /// <summary>Пар над стволом: нагрев выше 0,6.</summary>
+        /// <summary>Steam rises from the barrel above heat 0.6.</summary>
         public bool Steaming => Heat > 0.6;
 
-        /// <summary>Пулемёт перегрелся (signal overheated).</summary>
+        /// <summary>Machine gun overheated (overheated signal).</summary>
         public event Action Overheated;
 
         public MachineGun(IWeaponUser player, IBulletSink bullets, IRandom random, WeaponOptions options = null)
@@ -46,7 +46,7 @@ namespace Kvartal.Weapons
 
         public override double ViewAngle(double z) => 62.0 - 14.0 * z;
 
-        public override void Trigger() { }   // очередь идёт в Hold()
+        public override void Trigger() { }   // Hold() handles bursts.
 
         public override void Hold()
         {

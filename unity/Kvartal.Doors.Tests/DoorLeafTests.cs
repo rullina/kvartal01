@@ -33,7 +33,7 @@ namespace Kvartal.Doors.Tests
         static void CheckFrame(JsonElement f, DoorLeaf l, string ctx)
         {
             V.Near(f[0].GetDouble(), l.Angle, ctx + " angle", 1e-9);
-            Assert.True(f[1].GetInt32() == l.CollisionLayer, ctx + " слой: ждали " + f[1].GetInt32() + ", получили " + l.CollisionLayer);
+            Assert.True(f[1].GetInt32() == l.CollisionLayer, ctx + " layer: expected " + f[1].GetInt32() + ", got " + l.CollisionLayer);
             Assert.True(f[2].GetBoolean() == l.IsOpen, ctx + " is_open");
             Assert.True(f[3].GetBoolean() == l.IsMoving, ctx + " is_moving");
             V.Near(f[4].GetDouble(), l.Progress, ctx + " t", 1e-9);
@@ -67,7 +67,7 @@ namespace Kvartal.Doors.Tests
                 for (int i = 0; i < n; i++)
                 {
                     l.PhysicsStep(Dt, players, host);
-                    CheckFrame(frames[idx], l, "кадр " + idx);
+                    CheckFrame(frames[idx], l, "frame " + idx);
                     idx++;
                 }
             }
@@ -75,7 +75,7 @@ namespace Kvartal.Doors.Tests
             JsonElement of = run.GetProperty("open_for");
             for (int i = 0; i < results.Count; i++)
                 Assert.Equal(of[i].GetBoolean(), results[i]);
-            V.NearXf(run.GetProperty("final"), l.GlobalTransform, "итоговое положение");
+            V.NearXf(run.GetProperty("final"), l.GlobalTransform, "final transform");
         }
 
         [Fact]
@@ -90,10 +90,10 @@ namespace Kvartal.Doors.Tests
             JsonElement frames = sw.GetProperty("frames");
             l.Toggle(from, host);
             int idx = 0;
-            for (int i = 0; i < 20; i++) { l.PhysicsStep(Dt, none, host); CheckFrame(frames[idx], l, "качание кадр " + idx); idx++; }
+            for (int i = 0; i < 20; i++) { l.PhysicsStep(Dt, none, host); CheckFrame(frames[idx], l, "swing frame " + idx); idx++; }
             l.Toggle(from, host);
-            V.Near(sw.GetProperty("durs")[0].GetDouble(), l.Duration, "время закрытия с середины", 1e-9);
-            for (int i = 0; i < 60; i++) { l.PhysicsStep(Dt, none, host); CheckFrame(frames[idx], l, "качание кадр " + idx); idx++; }
+            V.Near(sw.GetProperty("durs")[0].GetDouble(), l.Duration, "time to close from halfway open", 1e-9);
+            for (int i = 0; i < 60; i++) { l.PhysicsStep(Dt, none, host); CheckFrame(frames[idx], l, "swing frame " + idx); idx++; }
 
             JsonElement now = all[1].GetProperty("frames");
             l.OpenNow(from);
@@ -103,7 +103,7 @@ namespace Kvartal.Doors.Tests
             CheckFrame(now[2], l, "close_now");
             V.NearXf(now[3][0], l.GlobalTransform, "close_now transform");
             l.OpenNow(new Vec3(1f, 5f, -2f));
-            CheckFrame(now[4], l, "open_now с другой стороны");
+            CheckFrame(now[4], l, "open_now from the other side");
             V.NearXf(now[5][0], l.GlobalTransform, "open_now 2 transform");
         }
 
@@ -119,11 +119,11 @@ namespace Kvartal.Doors.Tests
                 DoorLeaf l = c[0].GetBoolean() ? opened : closed;
                 Vec3 pos = new Vec3((float)c[1].GetDouble(), (float)c[2].GetDouble(), (float)c[3].GetDouble());
                 bool got = l.WalkerAhead(pos, V.Vec(c[4]), 1.15);
-                Assert.True(c[5].GetBoolean() == got, "walker_ahead #" + n + " (открыта " + c[0].GetBoolean() + ", " + pos.X + "," + pos.Y + "," + pos.Z + ")");
+                Assert.True(c[5].GetBoolean() == got, "walker_ahead #" + n + " (open " + c[0].GetBoolean() + ", " + pos.X + "," + pos.Y + "," + pos.Z + ")");
                 if (got) trues++;
                 n++;
             }
-            Assert.True(trues > 50 && trues < n - 50, "в сетке есть и да, и нет: " + trues + " из " + n);
+            Assert.True(trues > 50 && trues < n - 50, "grid contains both true and false: " + trues + " of " + n);
         }
 
         [Fact]
@@ -139,14 +139,14 @@ namespace Kvartal.Doors.Tests
             foreach (JsonElement s in all[0].GetProperty("steps").EnumerateArray())
             {
                 Assert.False(l.BulletHit(30.0, new Vec3(1f, 1f, 1f), vel, host, rng, out knock));
-                V.Near(s[0].GetDouble(), l.Hp, "hp после попадания " + i, 1e-12);
+                V.Near(s[0].GetDouble(), l.Hp, "HP after hit " + i, 1e-12);
                 Assert.Equal(s[1].GetBoolean(), l.Knocked);
                 i++;
             }
             Assert.True(l.Knocked);
-            V.NearVec(all[0].GetProperty("linear"), knock.LinearVelocity, "скорость выбитой двери");
-            V.NearVec(all[0].GetProperty("angular"), knock.AngularVelocity, "вращение выбитой двери");
-            Assert.True(host.ChipCount >= 6 * 6 + 24, "щепки на каждое попадание и на выбивание");
+            V.NearVec(all[0].GetProperty("linear"), knock.LinearVelocity, "linear velocity of detached door");
+            V.NearVec(all[0].GetProperty("angular"), knock.AngularVelocity, "angular velocity of detached door");
+            Assert.True(host.ChipCount >= 6 * 6 + 24, "splinters on every hit and on detachment");
             Assert.Contains("fence@2", host.Sounds);
             // Ignore bullets once the door is off its hinges.
             double hp = l.Hp;
@@ -156,8 +156,8 @@ namespace Kvartal.Doors.Tests
             var rng2 = new GdRandom(5UL);
             var l2 = DoorLeaf.Make(Vec3.Zero, Basis3.AroundY(1.1), 1.0, 2.15);
             KnockResult k2 = l2.KnockOut(Vec3.Zero, host, rng2);
-            V.NearVec(all[1].GetProperty("linear"), k2.LinearVelocity, "скорость по нормали");
-            V.NearVec(all[1].GetProperty("angular"), k2.AngularVelocity, "вращение по нормали");
+            V.NearVec(all[1].GetProperty("linear"), k2.LinearVelocity, "linear velocity for a normal impact");
+            V.NearVec(all[1].GetProperty("angular"), k2.AngularVelocity, "angular velocity for a normal impact");
             Assert.True(l2.Knocked);
             // A detached door cannot open.
             l2.Toggle(new Vec3(0f, 1f, 2f), host);
@@ -195,7 +195,7 @@ namespace Kvartal.Doors.Tests
                     if (DoorUse.IsWalking(true, a.State, a.Frozen))
                         walkers.Add(new Walker { Id = a.Id, Position = a.Pos });
                 use.Scan(0.12, walkers, leaves, host);
-                string ctx = "проверка " + i++;
+                string ctx = "check " + i++;
                 V.Near(s.GetProperty("mover_z").GetDouble(), mover.Pos.Z, ctx + " z", 1e-6);
                 Assert.True(s.GetProperty("opened").GetInt32() == use.OpenedByNpc, ctx + " opened_by_npc");
                 Assert.True(s.GetProperty("leaf1")[0].GetBoolean() == leaf1.IsOpen, ctx + " leaf1");

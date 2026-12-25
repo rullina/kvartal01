@@ -4,15 +4,15 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Niva
 {
-    /// <summary>Хост искр: Unity-частицы. Модель только решает, когда и с какой силой.</summary>
+    /// <summary>The host renders sparks with Unity particles. The model sets timing and intensity.</summary>
     public interface ISparkSink
     {
         void SpawnSparks(Vector3 world, Vector3 normal, double intensity);
     }
 
     /// <summary>
-    /// Пар, дым и искры при повреждениях Нивы: порт scripts/vehicles/niva/effects.gd.
-    /// Модель хранит числа (износ мотора, счётчик искр, вид дыма из-под капота), частицы рисует хост.
+    /// Niva damage steam, smoke and sparks ported from scripts/vehicles/niva/effects.gd.
+    /// The model tracks engine wear, spark count and underhood smoke type. The host renders particles.
     /// </summary>
     public sealed class NivaEffects
     {
@@ -23,7 +23,7 @@ namespace Kvartal.Vehicles.Niva
         public double EngineDamage { get; private set; }
         public int SparkBursts { get; private set; }
 
-        /// <summary>Дым из-под капота: включён ли, число частиц, цвет RGBA, направление струи.</summary>
+        /// <summary>Underhood smoke settings include activation, particle count, RGBA color and plume direction.</summary>
         public bool SmokeEmitting { get; private set; }
         public int SmokeAmount { get; private set; } = 22;
         public float[] SmokeColor { get; private set; } = { 0.86f, 0.88f, 0.90f, 0.32f };
@@ -36,7 +36,7 @@ namespace Kvartal.Vehicles.Niva
             _sparks = sparks;
         }
 
-        /// <summary>Включает эффекты. Как и повреждения, только для настоящей модели.</summary>
+        /// <summary>Enables effects only for the actual model, as with damage.</summary>
         public void Setup() { Enabled = true; }
 
         public sealed class ImpactInfo
@@ -45,7 +45,7 @@ namespace Kvartal.Vehicles.Niva
             public bool Sparks;
         }
 
-        /// <summary>Контрактная перегрузка OnImpact поверх Kvartal.Contracts.Vec3.</summary>
+        /// <summary>OnImpact overload for Kvartal.Contracts.Vec3.</summary>
         public ImpactInfo OnImpact(Vec3 worldPoint, Vec3 worldNormal, double impulse, double sliding = 0.0) =>
             OnImpact(G.FromContract(worldPoint), G.FromContract(worldNormal), impulse, sliding);
 
@@ -61,7 +61,7 @@ namespace Kvartal.Vehicles.Niva
             double severity = G.Clamp((dv - 1.15) / 13.5, 0.0, 1.0);
             Vector3 localPt = _host.ShellGlobal.AffineInverse().Xform(worldPoint);
 
-            // 1. Фронтальный удар (моторный отсек Z < -0.85) наращивает перегрев и дым из-под капота.
+            // 1. Frontal hits (engine bay Z < -0.85) increase overheating and smoke under the hood.
             if (localPt.Z < -0.85 && dv >= 1.8)
             {
                 double frontK = G.Clamp((-(double)localPt.Z - 0.85) / 0.95, 0.25, 1.0);
@@ -69,7 +69,7 @@ namespace Kvartal.Vehicles.Niva
                 RefreshHoodSmoke();
             }
 
-            // 2. Искры при сильном ударе или скольжении металла.
+            // 2. Hard impacts and sliding metal produce sparks.
             if (dv >= 2.0 || sliding >= 1.5)
             {
                 _sparks?.SpawnSparks(worldPoint, worldNormal, G.Clamp(severity + sliding * 0.15, 0.2, 1.0));
@@ -81,8 +81,8 @@ namespace Kvartal.Vehicles.Niva
             return info;
         }
 
-        /// <summary>Сигнал шасси bottomed: пробой подвески искрит от 1,2 м/с.</summary>
-        /// <summary>Контрактная перегрузка OnBottomed поверх Kvartal.Contracts.Vec3.</summary>
+        /// <summary>The chassis bottomed signal triggers sparks at 1.2 m/s or higher.</summary>
+        /// <summary>OnBottomed overload for Kvartal.Contracts.Vec3.</summary>
         public void OnBottomed(Vec3 point, double speed) => OnBottomed(G.FromContract(point), speed);
 
         public void OnBottomed(Vector3 point, double speed)
@@ -102,19 +102,19 @@ namespace Kvartal.Vehicles.Niva
             SmokeEmitting = true;
             if (EngineDamage < 0.62)
             {
-                // Светлый пар из радиатора.
+                // Pale radiator steam.
                 SmokeColor = new[] { 0.86f, 0.88f, 0.90f, (float)G.Lerp(0.20, 0.36, (EngineDamage - 0.28) / 0.34) };
                 SmokeAmount = 18;
             }
             else
             {
-                // Густой тёмный дым потрёпанного двигателя.
+                // Thick dark smoke from a damaged engine.
                 SmokeColor = new[] { 0.24f, 0.24f, 0.25f, (float)G.Lerp(0.36, 0.52, (EngineDamage - 0.62) / 0.38) };
                 SmokeAmount = 28;
             }
         }
 
-        /// <summary>Снос струи пара назад встречным потоком при езде.</summary>
+        /// <summary>Oncoming airflow pushes steam backward while driving.</summary>
         public void Update(double dt, double speed)
         {
             if (!Enabled) return;

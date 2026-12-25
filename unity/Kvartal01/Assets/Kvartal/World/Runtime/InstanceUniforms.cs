@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Kvartal.World.Runtime
 {
     /// <summary>
-    /// instance uniform Godot (tint и kind у земли и т.п.) в MaterialPropertyBlock. Значения лежат в WorldTag
-    /// (JSON-строки), потому что блок свойств рендерера в префаб не сохраняется. Число → SetFloat, массив → SetVector
-    /// (сырые значения: нужные пересчёты цвета делает шейдер, см. docs/unity/env-shaders.md).
+    /// Map Godot instance uniforms (e.g. ground tint and kind) to MaterialPropertyBlock. WorldTag stores values
+    /// as JSON strings because prefabs omit renderer property blocks. Numbers use SetFloat and arrays use SetVector.
+    /// Pass raw values for the shader to convert colors (docs/unity/env-shaders.md).
     /// </summary>
     public static class InstanceUniforms
     {
@@ -28,7 +28,7 @@ namespace Kvartal.World.Runtime
         static float At(double[] a, int i) { return i < a.Length ? (float)a[i] : 0f; }
     }
 
-    /// <summary>Применяет instance uniform из WorldTag к MeshRenderer при включении (у MultiMesh это делает InstancedMeshGroup).</summary>
+    /// <summary>On enable, applies WorldTag instance uniforms to MeshRenderer. InstancedMeshGroup handles MultiMesh.</summary>
     [DisallowMultipleComponent, RequireComponent(typeof(WorldTag))]
     public sealed class InstanceUniformApplier : MonoBehaviour
     {

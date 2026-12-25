@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Kvartal.Parity
 {
-    /// <summary>Подготовка сцены перед снимком (поле prep из points.json): что повторить руками в Unity.</summary>
+    /// <summary>Manual Unity scene setup before capture (prep field in points.json).</summary>
     [Serializable]
     public class ParityPrep
     {
@@ -11,7 +11,7 @@ namespace Kvartal.Parity
         public string note;
     }
 
-    /// <summary>Одна точка снимка. Поля называются как в points.json (JsonUtility читает их по имени).</summary>
+    /// <summary>One capture point. Match points.json field names for JsonUtility.</summary>
     [Serializable]
     public class ParityPoint
     {
@@ -20,15 +20,15 @@ namespace Kvartal.Parity
         public string title;
         public int order;
         public float k;
-        public string mode;        // "player": ноги в pos, камера выше на eye_height; "free": камера в pos, смотрит на look_at
-        public float[] pos;        // Godot-координаты (x, y, z); null у точек, которые резолвит только экспорт из Godot
+        public string mode;        // "player" places feet at pos and camera eye_height above. "free" looks from pos at look_at.
+        public float[] pos;        // Godot coordinates (x, y, z) or null for points resolved only by Godot export
         public float yaw;
         public float pitch;
         public float[] look_at;
-        public float fov;          // вертикальный, градусы; 0 — по умолчанию
-        public int settle;         // физических кадров ожидания перед снимком
-        public bool has_prep;      // точки из export_points.gd
-        public ParityPrep prep;    // точки из points.json
+        public float fov;          // vertical degrees, 0 for default
+        public int settle;         // physics frames to wait before capture
+        public bool has_prep;      // points from export_points.gd
+        public ParityPrep prep;    // points from points.json
 
         public bool IsFree { get { return mode == "free"; } }
         public bool HasPos { get { return pos != null && pos.Length == 3; } }
@@ -47,7 +47,7 @@ namespace Kvartal.Parity
         public float far;
     }
 
-    /// <summary>points.json (ручной) или points.exported.json (из Godot): у второго параметры лежат на верхнем уровне.</summary>
+    /// <summary>Manual points.json or Godot points.exported.json. The latter stores parameters at top level.</summary>
     [Serializable]
     public class ParityPointsFile
     {
@@ -61,7 +61,7 @@ namespace Kvartal.Parity
         public ParityPoint[] points;
 
         public const float DefaultEye = 1.59f;
-        public const float DefaultPlayerFov = 62.205299f;   // измерено в tools/unity203/FORMAT.md
+        public const float DefaultPlayerFov = 62.205299f;   // measured in tools/unity203/FORMAT.md
         public const float DefaultFreeFov = 70.0f;
 
         public float EyeHeight { get { return First(godot != null ? godot.eye_height : 0f, eye_height, DefaultEye); } }
@@ -79,12 +79,12 @@ namespace Kvartal.Parity
         {
             var file = JsonUtility.FromJson<ParityPointsFile>(json);
             if (file == null || file.points == null)
-                throw new FormatException("points.json: нет массива points");
+                throw new FormatException("points.json: missing points array");
             return file;
         }
     }
 
-    /// <summary>Строка metrics.json: те же ключи, что у Godot (tests/shots.gd), чтобы compare.py читал оба.</summary>
+    /// <summary>One metrics.json row. Match Godot keys (tests/shots.gd) so compare.py reads both.</summary>
     [Serializable]
     public class ParityResult
     {
@@ -95,8 +95,8 @@ namespace Kvartal.Parity
         public long draws = -1;
         public long prims = -1;
         public float mem_mb = -1f;
-        public string status;     // "ok" или причина пропуска
-        public string note;       // что не повторено (prep, время суток)
+        public string status;     // "ok" or reason skipped
+        public string note;       // omissions (prep, time of day)
     }
 
     [Serializable]

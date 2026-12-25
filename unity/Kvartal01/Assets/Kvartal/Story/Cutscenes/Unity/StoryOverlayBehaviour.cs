@@ -4,10 +4,10 @@ using UnityEngine.UI;
 namespace Kvartal.Story.Cutscenes.UnityAdapters
 {
     /// <summary>
-    /// Отображение <see cref="StoryOverlay"/> в uGUI: чёрные полосы, полоска удержания Пробела,
-    /// плашка цели, подсказка взаимодействия и субтитры (живут отдельно от основного HUD).
-    /// При наличии <see cref="RectTransform"/> плашек выставляет их размеры и позиции из <see cref="OverlayRenderState"/>
-    /// (в системе координат верхнего левого угла Canvas, аналогично Godot).
+    /// Display <see cref="StoryOverlay"/> in uGUI with letterbox bars, Space hold progress,
+    /// objective panel, interaction hint and subtitles independent of the main HUD.
+    /// Size and position available panel <see cref="RectTransform"/> components from <see cref="OverlayRenderState"/>
+    /// using the top-left Canvas origin as in Godot.
     /// </summary>
     public sealed class StoryOverlayBehaviour : MonoBehaviour
     {
@@ -114,7 +114,7 @@ namespace Kvartal.Story.Cutscenes.UnityAdapters
             }
         }
 
-        /// <summary>Применяет прямоугольник из координат верхнего левого угла Godot (Y вниз) к RectTransform с якорем Top-Left.</summary>
+        /// <summary>Apply a Godot rectangle (top-left origin, Y down) to a RectTransform anchored Top-Left.</summary>
         static void ApplyTopLeftRect(RectTransform rt, Rect r)
         {
             if (rt == null) return;

@@ -7,13 +7,13 @@ using UnityEngine.Rendering.Universal;
 
 namespace Kvartal.Bootstrap.Tests
 {
-    /// <summary>Проверка каркаса проекта (U-00c): слои из TagManager, матрица, Input Actions, список пакетов.</summary>
+    /// <summary>Check project setup (U-00c) including TagManager layers, matrix, Input Actions and package list.</summary>
     public class ProjectSetupTests
     {
         [Test]
         public void GameLayersHaveNumbersFromLayersDoc()
         {
-            // docs/unity/layers.md: слой Unity = слой Godot + 7.
+            // Unity layer = Godot layer + 7 (docs/unity/layers.md).
             Assert.AreEqual(8, LayerMask.NameToLayer(PhysicsSetup.World));
             Assert.AreEqual(9, LayerMask.NameToLayer(PhysicsSetup.Hitbox));
             Assert.AreEqual(10, LayerMask.NameToLayer(PhysicsSetup.Vehicle));
@@ -31,9 +31,9 @@ namespace Kvartal.Bootstrap.Tests
             int vehicle = LayerMask.NameToLayer(PhysicsSetup.Vehicle);
             int hitbox = LayerMask.NameToLayer(PhysicsSetup.Hitbox);
             int player = LayerMask.NameToLayer(PhysicsSetup.Player);
-            Assert.IsFalse(Physics.GetIgnoreLayerCollision(world, player), "мир и игрок сталкиваются");
-            Assert.IsFalse(Physics.GetIgnoreLayerCollision(vehicle, hitbox), "техника и хитбоксы сталкиваются");
-            Assert.IsTrue(Physics.GetIgnoreLayerCollision(world, hitbox), "хитбоксы с миром не сталкиваются, только лучи");
+            Assert.IsFalse(Physics.GetIgnoreLayerCollision(world, player), "The world and player must collide");
+            Assert.IsFalse(Physics.GetIgnoreLayerCollision(vehicle, hitbox), "Vehicles and hitboxes must collide");
+            Assert.IsTrue(Physics.GetIgnoreLayerCollision(world, hitbox), "Hitboxes must ignore physical world collisions and remain raycast targets");
             Assert.IsTrue(Physics.GetIgnoreLayerCollision(hitbox, hitbox));
         }
 
@@ -45,7 +45,7 @@ namespace Kvartal.Bootstrap.Tests
             string text = File.ReadAllText(path);
             StringAssert.Contains("\"name\": \"Move\"", text);
             StringAssert.Contains("<Keyboard>/w", text);
-            StringAssert.DoesNotContain("#(", text, "клавиши по положению, а не по букве раскладки");
+            StringAssert.DoesNotContain("#(", text, "Bind keys by physical position, independent of keyboard layout");
         }
 
         [Test]

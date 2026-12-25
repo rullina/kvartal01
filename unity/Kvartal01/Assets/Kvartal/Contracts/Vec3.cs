@@ -3,9 +3,9 @@ using System;
 namespace Kvartal.Contracts
 {
     /// <summary>
-    /// Общий вектор из трёх float, как Vector3 в Godot (float32), в осях Godot (правая система, вперёд −Z).
-    /// Нужен, чтобы логика портов не зависела от UnityEngine и проверялась обычным dotnet.
-    /// В Unity-адаптере переводится в UnityEngine.Vector3 сменой знака Z (см. UnityAxes в Kvartal.Contracts).
+    /// Shared three-float vector using Godot Vector3 precision (float32) and axes (right-handed, −Z forward).
+    /// Keeps ported logic independent of UnityEngine for plain dotnet tests.
+    /// The Unity adapter negates Z to convert to UnityEngine.Vector3 (see UnityAxes in Kvartal.Contracts).
     /// </summary>
     public readonly struct Vec3 : IEquatable<Vec3>
     {
@@ -17,12 +17,12 @@ namespace Kvartal.Contracts
         public static readonly Vec3 One = new Vec3(1f, 1f, 1f);
         public static readonly Vec3 Up = new Vec3(0f, 1f, 0f);
         public static readonly Vec3 Right = new Vec3(1f, 0f, 0f);
-        public static readonly Vec3 Forward = new Vec3(0f, 0f, -1f); // в Godot вперёд -Z; перевод осей делает адаптер
+        public static readonly Vec3 Forward = new Vec3(0f, 0f, -1f); // Godot forward is -Z. The adapter converts axes.
         /// <summary>Godot Vector3.BACK (0, 0, 1).</summary>
         public static readonly Vec3 Back = new Vec3(0f, 0f, 1f);
         public static readonly Vec3 PositiveInfinity = new Vec3(float.PositiveInfinity, float.PositiveInfinity, float.PositiveInfinity);
 
-        /// <summary>Линейная интерполяция (Vector3.lerp в Godot).</summary>
+        /// <summary>Linear interpolation (Godot Vector3.lerp).</summary>
         public static Vec3 Lerp(Vec3 a, Vec3 b, float t) =>
             new Vec3(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t, a.Z + (b.Z - a.Z) * t);
 
@@ -45,7 +45,7 @@ namespace Kvartal.Contracts
 
         public float DistanceTo(Vec3 o) => (o - this).Length;
 
-        /// <summary>Как normalized() в Godot: нулевой вектор остаётся нулевым.</summary>
+        /// <summary>As in Godot normalized(), a zero vector stays zero.</summary>
         public Vec3 Normalized()
         {
             float l2 = LengthSquared;
@@ -56,7 +56,7 @@ namespace Kvartal.Contracts
 
         public bool IsFinite => float.IsFinite(X) && float.IsFinite(Y) && float.IsFinite(Z);
 
-        /// <summary>Поворот вокруг оси Y на angle радиан (как rotated(Vector3.UP, angle) в Godot).</summary>
+        /// <summary>Rotate about Y by angle radians (Godot rotated(Vector3.UP, angle)).</summary>
         public Vec3 RotatedAroundY(double angle)
         {
             float s = (float)Math.Sin(angle), c = (float)Math.Cos(angle);
@@ -65,10 +65,10 @@ namespace Kvartal.Contracts
 
         public Vec3 WithY(float y) => new Vec3(X, y, Z);
 
-        /// <summary>Векторное произведение с Vector3.UP: (-z, 0, x).</summary>
+        /// <summary>Cross product with Vector3.UP gives (-z, 0, x).</summary>
         public Vec3 CrossUp() => new Vec3(-Z, 0f, X);
 
-        /// <summary>Длина проекции на плоскость XZ (Vector2(x, z).length() в Godot).</summary>
+        /// <summary>Length projected onto XZ (Godot Vector2(x, z).length()).</summary>
         public static float Flat(float dx, float dz) => (float)Math.Sqrt(dx * dx + dz * dz);
 
         public bool Equals(Vec3 o) => X == o.X && Y == o.Y && Z == o.Z;

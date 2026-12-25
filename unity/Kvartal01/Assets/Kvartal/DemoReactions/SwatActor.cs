@@ -7,7 +7,7 @@ namespace Kvartal.DemoReactions
 {
     public enum SwatCue { Alert, Step, SprintStep, Cover, Peek, Hit, Fall, Rise, Reply }
 
-    /// <summary>05 слушает через GameEvents. Позиция в осях Contracts.</summary>
+    /// <summary>05 listens via GameEvents. Position uses Contracts axes.</summary>
     public readonly struct SwatSound
     {
         public readonly SwatCue Cue;

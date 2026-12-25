@@ -9,13 +9,13 @@ namespace Kvartal.Vehicles.Niva.Tests
     {
         public static void Run(TestContext t)
         {
-            // 1. Round-trip преобразования System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3
+            // 1. Round-trip conversion between System.Numerics.Vector3 and Kvartal.Contracts.Vec3.
             var orig = new Vector3(-1.25f, 0.78f, -1.9f);
             Vec3 c = G.ToContract(orig);
             Vector3 back = G.FromContract(c);
             t.Check(orig == back, "G.ToContract/FromContract round-trip");
 
-            // 2. NivaDamage реализует ISurface и использует константы слоёв/поверхностей Kvartal.Contracts
+            // 2. NivaDamage implements ISurface and uses Kvartal.Contracts layer and surface constants.
             t.Check(typeof(ISurface).IsAssignableFrom(typeof(NivaDamage)), "NivaDamage implements ISurface");
             t.Check(NivaDamage.BodyCollisionLayer == CollisionLayers.Vehicle, "NivaDamage.BodyCollisionLayer == CollisionLayers.Vehicle");
             t.Check(NivaDamage.DebrisCollisionMask == LayerMasks.WorldOnly, "NivaDamage.DebrisCollisionMask == LayerMasks.WorldOnly");
@@ -24,7 +24,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             t.Check(NivaDamage.SurfaceForPart("ShellFrame") == SurfaceKinds.Car, "SurfaceForPart(ShellFrame) == car");
             t.Check(NivaDamage.SurfaceForPart("FrontBumper") == SurfaceKinds.Car, "SurfaceForPart(FrontBumper) == car");
 
-            // 3. Паритет ApplyImpact(Vec3, Vec3, ...) с ApplyImpact(Vector3, Vector3, ...)
+            // 3. ApplyImpact(Vec3, Vec3, ...) matches ApplyImpact(Vector3, Vector3, ...).
             var hostA = new FakeHost();
             var hostB = new FakeHost();
             var dmgA = BuildDamage(hostA);
@@ -46,7 +46,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             t.Check(resB.Detached.Count == resA.Detached.Count, "ApplyImpact(Vec3) Detached count parity");
             t.Check(dmgB.ImpactCount == dmgA.ImpactCount && dmgB.ImpactCount == 1, "ApplyImpact(Vec3) ImpactCount parity");
 
-            // 4. Паритет NivaEffects.OnImpact(Vec3, Vec3, ...) и OnBottomed(Vec3, ...) + SmokeDirectionContract
+            // 4. Check NivaEffects.OnImpact(Vec3, Vec3, ...), OnBottomed(Vec3, ...) and SmokeDirectionContract parity.
             var sparksA = new FakeSparks();
             var sparksB = new FakeSparks();
             var fxA = new NivaEffects(hostA, sparksA);
@@ -68,7 +68,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             fxB.Update(0.1, 10.0);
             t.Check(G.FromContract(fxB.SmokeDirectionContract) == fxA.SmokeDirection, "NivaEffects.SmokeDirectionContract parity");
 
-            // 5. GlassStateChanged передаёт локальную точку как Kvartal.Contracts.Vec3
+            // 5. GlassStateChanged passes the local point as Kvartal.Contracts.Vec3.
             var glassHost = new FakeHost();
             var glassRig = new NivaRig();
             glassRig.Panels.Add(BuildPanel());

@@ -42,7 +42,7 @@
   },
   "zone": "yard_entries",
   "role": "school_main_entrance_porch",
-  "scenario_ref": "SCENARIO.md (Двор. Дождь. Корпус «Квартала 01» — сборный пункт для взрослых)",
+  "scenario_ref": "SCENARIO.md (Courtyard. Rain. The Kvartal 01 building serves as an assembly point for adults.)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "main_entrance_clear_width_m": 2.2,

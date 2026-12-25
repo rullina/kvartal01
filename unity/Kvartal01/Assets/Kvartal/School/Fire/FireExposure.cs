@@ -6,8 +6,8 @@ using Kvartal.Contracts;
 namespace Kvartal.School.Fire
 {
     /// <summary>
-    /// Контакт с пламенем (порт exposure.gd). В точке действует самый горячий источник,
-    /// без сложения урона от каждой соседней ячейки. Преграды проверяет хост через <c>visible</c>.
+    /// Flame contact (port of exposure.gd). Only the hottest source at a point contributes damage.
+    /// Nearby cells do not stack. The host checks obstructions via <c>visible</c>.
     /// </summary>
     public sealed class FireExposure<TActor> where TActor : class
     {
@@ -16,7 +16,7 @@ namespace Kvartal.School.Fire
         public const double ContactRadius = 1.55;
         public const double PlayerDps = 22.0;
         public const double ActorDps = 30.0;
-        /// <summary>Секунд игрового времени между проверками контакта.</summary>
+        /// <summary>Game seconds between contact checks.</summary>
         public const double CheckSeconds = FireGrid.Step * Interval;
 
         public readonly Dictionary<TActor, FireCell> Bodies = new Dictionary<TActor, FireCell>();
@@ -33,7 +33,7 @@ namespace Kvartal.School.Fire
 
         public bool IsBurned(TActor actor) => _burned.Contains(actor);
 
-        /// <summary>Сила огня в точке: 0..1,35, учтены загораживающие преграды.</summary>
+        /// <summary>Fire intensity at a point (0..1.35), accounting for obstructions.</summary>
         public double Strength(Vector3 p)
         {
             double peak = 0.0;
@@ -51,15 +51,15 @@ namespace Kvartal.School.Fire
         public static double PlayerDamage(double strength) => PlayerDps * CheckSeconds * strength;
         public static double ActorDamage(double strength) => ActorDps * CheckSeconds * strength;
 
-        /// <summary>Урон огнём по игроку в формате Kvartal.Contracts.DamageInfo.</summary>
+        /// <summary>Fire damage to the player as Kvartal.Contracts.DamageInfo.</summary>
         public static DamageInfo PlayerDamageInfo(double strength, Vec3? origin = null) =>
             new DamageInfo(PlayerDamage(strength), DamageKind.Fire, origin, "fire");
 
-        /// <summary>Применить урон огнём к цели Kvartal.Contracts.IFlammable.</summary>
+        /// <summary>Applies fire damage to a Kvartal.Contracts.IFlammable target.</summary>
         public static bool ApplyActorFire(IFlammable target, double strength) =>
             target != null && target.ApplyFire(ActorDamage(strength));
 
-        /// <summary>Погибший от огня актёр становится горящим телом (не более 12).</summary>
+        /// <summary>An actor killed by fire becomes a burning body (up to 12).</summary>
         public FireCell AddBody(TActor actor, Vector3 p, string room)
         {
             if (_burned.Contains(actor) || Bodies.Count >= MaxBodies) return null;
@@ -79,7 +79,7 @@ namespace Kvartal.School.Fire
             }
         }
 
-        /// <summary>Тела следуют за хитбоксами; выгоревшее тело помечается и забывается.</summary>
+        /// <summary>Bodies follow hitboxes. Mark and stop tracking each body after burnout.</summary>
         public void FollowBodies(Func<TActor, (bool exists, bool alive, Vector3 pos, string room)> probe)
         {
             foreach (var actor in new List<TActor>(Bodies.Keys))
@@ -103,7 +103,7 @@ namespace Kvartal.School.Fire
             }
         }
 
-        /// <summary>Непрозрачность дымной завесы перед камерой: 0..0,74.</summary>
+        /// <summary>Camera smoke opacity (0..0.74).</summary>
         public static double VeilAlpha(double eyeY, double roomTop, double smokeDepth)
         {
             double baseLevel = roomTop - smokeDepth;

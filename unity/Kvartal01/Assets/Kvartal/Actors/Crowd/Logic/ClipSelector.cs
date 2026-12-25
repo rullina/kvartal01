@@ -3,14 +3,14 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Ввод выбора клипа актёром (поля actor.gd, которые читает _process).</summary>
+    /// <summary>Actor clip selection inputs (actor.gd fields read by _process).</summary>
     public sealed class ActorMotion
     {
         public string Kind = "civilian";     // civilian | police | swat
         public string Variant = "Male_Adult_01";
         public string State = "idle";        // idle | move | rising | dying | down | knocked
         public bool Fleeing, CrouchWanted, Cover, KneelPref, HasWeapon;
-        public bool Combat = true;           // библиотека cb подключена
+        public bool Combat = true;           // cb library loaded
         public double AimWeight, ShotT, RiseT, ReactT, HorizontalSpeed;
         public string ReactAnim = "";
         public bool Female { get { return AudienceData.IsFemale(Variant); } }
@@ -18,15 +18,15 @@ namespace Kvartal.Crowd
 
     public readonly struct ClipChoice
     {
-        public readonly string Clip;   // "rb/…" или "cb/…"; null — клип не меняется
+        public readonly string Clip;   // "rb/…" or "cb/…". Null keeps the current clip.
         public readonly double Rate;   // anim.speed_scale
         public ClipChoice(string clip, double rate) { Clip = clip; Rate = rate; }
     }
 
-    /// <summary>Выбор клипа: актёр (actor.gd), тело игрока (weapons/body.gd), смерть и реакция на попадание, толпа вступления.</summary>
+    /// <summary>Clip selection for actors (actor.gd), player body (weapons/body.gd), deaths, hit reactions and the intro crowd.</summary>
     public static class ClipSelector
     {
-        /// <summary>_idle_anim: стоячая поза по типу, полу и тому, убегает ли актёр.</summary>
+        /// <summary>_idle_anim selects a standing pose by kind, sex and whether the actor is fleeing.</summary>
         public static string Idle(ActorMotion m)
         {
             if (m.Fleeing)
@@ -36,7 +36,7 @@ namespace Kvartal.Crowd
             return "rb/m_idle_neutral_01";
         }
 
-        /// <summary>_process: какой клип играть сейчас и с какой скоростью (по скорости мета "speed" клипа).</summary>
+        /// <summary>_process selects the current clip and playback rate using clip "speed" metadata.</summary>
         public static ClipChoice Choose(ActorMotion m)
         {
             if (m.State == "dying" || m.State == "down" || m.State == "knocked")
@@ -72,7 +72,7 @@ namespace Kvartal.Crowd
             return new ClipChoice(a, rate);
         }
 
-        /// <summary>Body.pick: клип тела игрока и масштаб скорости по локальной скорости, приседу и лежанию. cur — текущий клип.</summary>
+        /// <summary>Body.pick selects player body clip and speed scale from local velocity, crouch and prone state. cur is the current clip.</summary>
         public static ClipChoice BodyPick(Vec3 localV, double crouch, double prone, bool onFloor, string cur)
         {
             float sp = new V2(localV.X, localV.Z).Length();
@@ -104,7 +104,7 @@ namespace Kvartal.Crowd
             return new ClipChoice("walk_" + d, GdMath.Clampf(sp / 1.5, 0.5, 1.7));
         }
 
-        /// <summary>Реакция на несмертельное попадание (_react): "hit_head", "hit_chest", "hit_a" или "hit_b" (по броску randf &lt; 0,5).</summary>
+        /// <summary>Nonfatal hit reaction (_react) uses "hit_head", "hit_chest", "hit_a" or "hit_b" (randf &lt; 0.5).</summary>
         public static string ReactClip(string zone, Func<float> randf)
         {
             if (zone == "head")
@@ -114,7 +114,7 @@ namespace Kvartal.Crowd
             return randf() < 0.5f ? "hit_a" : "hit_b";
         }
 
-        /// <summary>_pick_death: клип смерти по направлению пули. Возвращает имя клипа в cb и поворот, до которого доворачивается актёр.</summary>
+        /// <summary>_pick_death selects by bullet direction and returns the cb clip name and final actor rotation.</summary>
         public static string PickDeath(double yaw, double dirX, double dirZ, Func<float> randf, out double deathYawTo)
         {
             var d = new V2((float)dirX, (float)dirZ);
@@ -128,7 +128,7 @@ namespace Kvartal.Crowd
             {
                 ClipInfo clip = Find("cb/" + n);
                 var fall = new V2((float)clip.FallX, (float)clip.FallY);
-                // падение в пространстве актёра, затем в мир: Vector2(-fall).rotated(-yaw)
+                // Convert fall direction from actor to world space with Vector2(-fall).rotated(-yaw).
                 var neg = new V2(-fall.X, -fall.Y);
                 float ang = MathF.Atan2(neg.Y, neg.X) + (float)(-yaw);
                 float flen = neg.Length();
@@ -146,7 +146,7 @@ namespace Kvartal.Crowd
             return best;
         }
 
-        /// <summary>Клип толпы вступления: префикс по полу и имя без префикса (idle_nervous_01, run_neutral).</summary>
+        /// <summary>Intro crowd clip combines a sex prefix and base name (idle_nervous_01, run_neutral).</summary>
         public static string Crowd(string variant, string tail)
         {
             return "rb/" + (AudienceData.IsFemale(variant) ? "f_" : "m_") + tail;
@@ -154,7 +154,7 @@ namespace Kvartal.Crowd
 
         static System.Collections.Generic.Dictionary<string, ClipInfo> _index;
 
-        /// <summary>Клип по имени с префиксом библиотеки ("rb/m_idle_neutral_01", "cb/ar_aim"); null, если нет.</summary>
+        /// <summary>Look up a library-prefixed clip ("rb/m_idle_neutral_01", "cb/ar_aim"). Return null if missing.</summary>
         public static ClipInfo Find(string full)
         {
             if (_index == null)

@@ -6,19 +6,19 @@ using UnityEngine;
 namespace Kvartal.Core.Ballistics
 {
     /// <summary>
-    /// Метка на объекте: поверхность для звука попадания и признак техники
-    /// (в Godot: meta "surface" и группа "vehicle", у родителя тоже).
+    /// Object tag for impact sound surface and vehicle status
+    /// (Godot "surface" metadata and "vehicle" group, including the parent).
     /// </summary>
     public sealed class BulletSurface : MonoBehaviour
     {
-        public string surface;      // wood, metal, glass...; пусто — камень
+        public string surface;      // wood, metal, glass, etc. Empty defaults to stone.
         public bool vehicle;
     }
 
-    /// <summary>Игровой мир для BulletSimulator: луч через Physics, слои задаёт LayerMask.</summary>
+    /// <summary>BulletSimulator world adapter uses Physics raycasts with LayerMask.</summary>
     public sealed class UnityBulletWorld : IBulletWorld
     {
-        /// <summary>Слои, которые видит пуля. Капсулы движения (слой 21 в Godot) в маску не входят.</summary>
+        /// <summary>Bullet mask excludes movement capsules (Godot layer 21).</summary>
         public LayerMask mask = ~0;
         public Transform playerRoot;
 
@@ -53,7 +53,7 @@ namespace Kvartal.Core.Ballistics
         }
     }
 
-    /// <summary>Что пуля знает о коллайдере Unity: обработчик попадания, поверхность, техника.</summary>
+    /// <summary>Unity collider data for bullets includes hit handler, surface and vehicle status.</summary>
     public sealed class UnityBulletCollider : IBulletCollider
     {
         public readonly Collider Collider;
@@ -81,7 +81,7 @@ namespace Kvartal.Core.Ballistics
         }
     }
 
-    /// <summary>Крутит BulletSimulator в FixedUpdate. Project Settings → Time → Fixed Timestep = 1/60, как в Godot.</summary>
+    /// <summary>Run BulletSimulator in FixedUpdate. Set Project Settings → Time → Fixed Timestep = 1/60 to match Godot.</summary>
     public sealed class BulletSystem : MonoBehaviour
     {
         public readonly BulletSimulator simulator = new BulletSimulator();

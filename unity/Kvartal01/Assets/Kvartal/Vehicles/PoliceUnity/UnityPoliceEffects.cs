@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Kvartal.Vehicles.Police.UnityAdapters
 {
-    /// <summary>Приёмник визуальных и звуковых событий полицейской машины (УАЗ / SWAT).</summary>
+    /// <summary>Receives police car visuals and sounds (UAZ / SWAT).</summary>
     public interface IPoliceCarEffectsSink
     {
         void OnCarEffect(CarFx fx, Vector3 unityPos, Vector3 unityNormal, string source);
@@ -13,7 +13,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
         void OnCarArrived(Vector3 unityPos);
     }
 
-    /// <summary>Приёмник визуальных, звуковых и HUD-событий вертолёта (EC135 / Ми-35).</summary>
+    /// <summary>Receives helicopter visuals, sounds and HUD events (EC135 / Mi-35).</summary>
     public interface IPoliceHeliEffectsSink
     {
         void OnHeliEffect(HeliFx fx, Vector3 unityPos);
@@ -25,7 +25,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
         void OnHeliCrashed(Vector3 unityPos);
     }
 
-    /// <summary>Приёмник выстрелов пушки/пулемёта вертолёта (подключается к баллистике и трассерам Unity).</summary>
+    /// <summary>Receives helicopter cannon and machine gun shots for Unity ballistics and tracers.</summary>
     public interface IPoliceBallisticsSink
     {
         void FireHeliShot(
@@ -39,8 +39,8 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
     }
 
     /// <summary>
-    /// Реализация <see cref="ICarEnvironment"/> для Unity: опрашивает землю лучом <see cref="Physics.Raycast"/>
-    /// по слою <see cref="PoliceAxes.WorldMask"/> или через пользовательский делегат <see cref="GroundSampler"/>.
+    /// Unity implementation of <see cref="ICarEnvironment"/>. Samples ground via <see cref="Physics.Raycast"/>
+    /// on <see cref="PoliceAxes.WorldMask"/> or a custom <see cref="GroundSampler"/> delegate.
     /// </summary>
     public sealed class UnityPoliceGroundProbe : ICarEnvironment
     {

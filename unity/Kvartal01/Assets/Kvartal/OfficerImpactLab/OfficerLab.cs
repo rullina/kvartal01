@@ -49,7 +49,7 @@ namespace Kvartal.OfficerImpactLab
             if (Application.CanStreamedLevelBeLoaded(SceneName)) SceneManager.LoadScene(SceneName);
             else
             {
-                Debug.LogError("I-13: плеер собран без OfficerImpactLab.");
+                Debug.LogError("I-13: Player built without OfficerImpactLab.");
                 Application.Quit(2);
             }
         }
@@ -436,7 +436,7 @@ namespace Kvartal.OfficerImpactLab
         void SelectCase(string id)
         {
             int index = OfficerTrial.All.ToList().FindIndex(t => t.Id == id);
-            if (index < 0) throw new InvalidOperationException("Не найден сценарий стенда " + id);
+            if (index < 0) throw new InvalidOperationException("Unknown test scenario " + id);
             selectedVariant = 0;
             obstacle = false;
             offset = 0;

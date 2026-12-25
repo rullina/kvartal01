@@ -26,7 +26,7 @@ namespace Kvartal.Contracts.Tests
             foreach (var kv in CollisionLayers.Names)
             {
                 int u = CollisionLayers.ToUnityLayer(kv.Key);
-                Assert.InRange(u, 8, 31);                 // 0..7 — встроенные слои Unity
+                Assert.InRange(u, 8, 31);                 // Unity reserves layers 0–7
                 Assert.True(seen.Add(u));
                 Assert.Equal(kv.Key, CollisionLayers.ToGodotLayer(u));
             }

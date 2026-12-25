@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Kvartal.Bench
 {
-    /// <summary>Качает кость вверх-вниз: заставляет SkinnedMeshRenderer и ткань работать как в сцене с людьми.</summary>
+    /// <summary>Move the bone up and down to exercise SkinnedMeshRenderer and cloth as in a populated scene.</summary>
     public sealed class BenchMotion : MonoBehaviour
     {
         public float amplitude = 0.03f;

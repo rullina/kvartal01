@@ -28,14 +28,14 @@ namespace Kvartal.Story.Tests
                 string probe = Path.Combine(dir.FullName, "tests", "golden", "yarik_golden.json");
                 if (File.Exists(probe)) return JsonDocument.Parse(File.ReadAllText(probe)).RootElement.Clone();
             }
-            throw new FileNotFoundException("tests/golden/yarik_golden.json (снять: godot --headless --fixed-fps 60 res://tests/yarik_trace.tscn)");
+            throw new FileNotFoundException("tests/golden/yarik_golden.json (capture with godot --headless --fixed-fps 60 res://tests/yarik_trace.tscn)");
         }
 
         static float F(JsonElement e) => (float)e.GetDouble();
         static Vec3 V(JsonElement e) => new Vec3(F(e[0]), F(e[1]), F(e[2]));
         static void Near(Vec3 expected, Vec3 actual, float eps, string what) =>
             Assert.True(Math.Abs(expected.X - actual.X) <= eps && Math.Abs(expected.Y - actual.Y) <= eps && Math.Abs(expected.Z - actual.Z) <= eps,
-                what + ": ожидали " + expected + ", получили " + actual);
+                what + ": expected " + expected + ", got " + actual);
 
         [Fact]
         public void Carry_transform_matches_godot()
@@ -117,9 +117,9 @@ namespace Kvartal.Story.Tests
                 var route = YarikLeader.CorridorPath(f2, hb, toX);
                 var pts = r.GetProperty("points").EnumerateArray().Select(V).ToList();
                 Assert.Equal(pts.Count, route.Count);
-                for (int i = 0; i < pts.Count; i++) Near(pts[i], route[i], Eps, "route " + toX + " точка " + i);
+                for (int i = 0; i < pts.Count; i++) Near(pts[i], route[i], Eps, "route " + toX + " point " + i);
                 leader.SetPath(route);
-                Assert.True(Math.Abs(F(r.GetProperty("length")) - leader.Length) < 1e-3f, "длина " + toX);
+                Assert.True(Math.Abs(F(r.GetProperty("length")) - leader.Length) < 1e-3f, "length " + toX);
                 foreach (var s in r.GetProperty("samples").EnumerateArray()) Near(V(s[1]), leader.Sample(F(s[0])), 1e-3f, "sample " + F(s[0]));
                 foreach (var s in r.GetProperty("tangents").EnumerateArray()) Near(V(s[1]), leader.Tangent(F(s[0])), 1e-3f, "tangent " + F(s[0]));
                 int n = leader.FindWindows(windows);
@@ -127,9 +127,9 @@ namespace Kvartal.Story.Tests
                 Assert.Equal(stops.Count, n);
                 for (int i = 0; i < n; i++)
                 {
-                    Assert.True(Math.Abs(F(stops[i].GetProperty("s")) - leader.Stops[i].S) < 1e-3f, "s остановки " + i);
-                    Near(V(stops[i].GetProperty("pos")), leader.Stops[i].Pos, Eps, "pos остановки " + i);
-                    Near(V(stops[i].GetProperty("out")), leader.Stops[i].Out, Eps, "out остановки " + i);
+                    Assert.True(Math.Abs(F(stops[i].GetProperty("s")) - leader.Stops[i].S) < 1e-3f, "stop s " + i);
+                    Near(V(stops[i].GetProperty("pos")), leader.Stops[i].Pos, Eps, "stop pos " + i);
+                    Near(V(stops[i].GetProperty("out")), leader.Stops[i].Out, Eps, "stop out " + i);
                 }
             }
         }
@@ -239,15 +239,15 @@ namespace Kvartal.Story.Tests
                 var r = rows[i]; var m = run.Rows[i];
                 Assert.Equal(r[0].GetInt32(), m.n);
                 Assert.Equal(r[1].GetString(), m.state);
-                string at = " (шаг " + m.n + ")";
+                string at = " (step " + m.n + ")";
                 Assert.True(Math.Abs(r[2].GetDouble() - m.s) < 2e-3, "s" + at + ": " + F(r[2]) + " != " + m.s);
                 Assert.True(Math.Abs(r[3].GetDouble() - m.ps) < 2e-3, "player_s" + at);
-                Near(new Vec3(F(r[4]), F(r[5]), F(r[6])), m.pos, 2e-3f, "позиция" + at);
+                Near(new Vec3(F(r[4]), F(r[5]), F(r[6])), m.pos, 2e-3f, "position" + at);
                 Assert.True(Math.Abs(F(r[7]) - m.ext) < 2e-3f, "ext_speed" + at);
                 Assert.True(Math.Abs(F(r[8]) - m.crouch) < 2e-3f, "crouch" + at);
                 Assert.True(Math.Abs(r[10].GetDouble() - m.lat) < 2e-3, "lateral" + at);
             }
-            Near(V(g.GetProperty("final")), run.Yarik.Position, 2e-3f, "финиш");
+            Near(V(g.GetProperty("final")), run.Yarik.Position, 2e-3f, "finish");
             // the same windows break at the same steps
             var shattered = g.GetProperty("shattered").EnumerateArray().Select(e => (e[0].GetInt32(), e[1].GetInt32())).ToList();
             var gotShattered = run.Glass.Select((gl, i) => (i, gl.ShatterStep)).Where(t => t.ShatterStep >= 0).ToList();

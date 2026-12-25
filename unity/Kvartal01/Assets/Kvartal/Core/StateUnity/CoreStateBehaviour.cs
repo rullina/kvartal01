@@ -4,13 +4,13 @@ using UnityEngine;
 namespace Kvartal.Core.State.UnityAdapters
 {
     /// <summary>
-    /// Тонкая обвязка ядра состояния (<see cref="Settings"/>, <see cref="Objectives"/>, <see cref="Route"/>,
-    /// <see cref="Chapter"/>, <see cref="MenuFlow"/>) в Unity:
-    /// - Update исполняет отложенные действия <see cref="UnityChapterWorld.FlushDeferred"/>;
-    /// - часы главы <see cref="Chapter.Tick"/> идут по реальному времени при замедлении Q (dt / timeScale)
-    ///   и стоят на паузе при MenuFlow.Paused или Time.timeScale == 0;
-    /// - связывает Route.Reached → Chapter.Checkpoint и Settings.Changed → FOV камеры;
-    /// - OnApplicationQuit вызывает Chapter.OnLeave.
+    /// Unity wrapper for the state core (<see cref="Settings"/>, <see cref="Objectives"/>, <see cref="Route"/>,
+    /// <see cref="Chapter"/> and <see cref="MenuFlow"/>).
+    /// - Update runs deferred actions via <see cref="UnityChapterWorld.FlushDeferred"/>.
+    /// - <see cref="Chapter.Tick"/> tracks real time during Q slow motion (dt / timeScale)
+    ///   and stops when MenuFlow.Paused or Time.timeScale == 0.
+    /// - Connect Route.Reached → Chapter.Checkpoint and Settings.Changed → camera FOV.
+    /// - OnApplicationQuit calls Chapter.OnLeave.
     /// </summary>
     public sealed class CoreStateBehaviour : MonoBehaviour
     {

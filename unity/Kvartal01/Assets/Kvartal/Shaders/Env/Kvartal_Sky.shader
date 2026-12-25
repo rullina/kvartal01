@@ -1,8 +1,8 @@
-// Небо квартала: ночь → рассвет → пасмурное утро, перенос assets/env/sky.gdshader (U-22a). Skybox-материал для
-// RenderSettings.skybox; параметры меняет цикл суток (U-21: SkyCycleModel). Направления sun_dir, moon_dir задаются
-// в осях GODOT (z зеркален относительно Unity): шейдер переводит направление взгляда в оси Godot сам.
-// Два HDRI Poly Haven (CC0): рассвет (kloppenheim_01_puresky) и пасмурное утро (kloofendal_overcast_puresky);
-// импортировать как HDR-текстуры (без mip-карт и сжатия не требуется). НЕ ПРОВЕРЕНО в Unity.
+// District sky from assets/env/sky.gdshader (U-22a) moves from night through dawn to overcast morning.
+// Use as RenderSettings.skybox. SkyCycleModel (U-21) updates parameters. Supply sun_dir and moon_dir
+// in Godot axes (z mirrored from Unity). The shader converts view direction to Godot axes.
+// Use two Poly Haven HDRIs (CC0) for dawn (kloppenheim_01_puresky) and overcast morning (kloofendal_overcast_puresky).
+// Import as HDR textures. Mipmaps and compression are optional. Unverified in Unity.
 Shader "Kvartal/Env/Sky"
 {
     Properties
@@ -65,7 +65,7 @@ Shader "Kvartal/Env/Sky"
 
             half4 frag(Varyings IN) : SV_Target
             {
-                float3 n = normalize(KToGodot(IN.dir));   // EYEDIR в осях Godot
+                float3 n = normalize(KToGodot(IN.dir));   // EYEDIR in Godot axes
                 float t = _Time.y;
                 float day = _dawn_s.x;
                 float h = max(n.y, 0.0);
@@ -84,10 +84,10 @@ Shader "Kvartal/Env/Sky"
                 float rim = k_smooth(0.55, 0.75, a) - k_smooth(0.75, 0.95, a);
                 float3 cloud = lerp(lerp(float3(0.037, 0.063, 0.107), float3(0.44, 0.47, 0.51), day), lerp(float3(0.21, 0.31, 0.425), float3(0.80, 0.81, 0.82), day), shade);
                 float3 col = lerp(air, cloud, cover);
-                // луна
+                // moon
                 float md = max(0.0, dot(n, normalize(_moon_dir.xyz)));
                 col += float3(0.86, 0.94, 1.0) * _dawn_s.y * (k_smooth(0.9993, 0.9996, md) * (1.0 - 0.85 * cover) * 3.0 + pow(md, 60.0) * 0.25 * (1.0 - 0.5 * cover));
-                // солнце за тучами
+                // sun behind clouds
                 float sd = max(0.0, dot(n, normalize(_sun_dir.xyz)));
                 float3 warm = float3(1.0, 0.56, 0.32);
                 float halo = pow(sd, 5.0) * 0.45 + pow(sd, 40.0) * 0.8;
@@ -101,7 +101,7 @@ Shader "Kvartal/Env/Sky"
                 {
                     float az = atan2(n.x, -n.z) + _hdri_yaw;
                     float2 huv = float2(frac(az / 6.2831853 + 0.5), acos(clamp(n.y, -1.0, 1.0)) / 3.14159265);
-                    float2 tuv = float2(huv.x, 1.0 - huv.y);   // строки изображения Godot идут сверху вниз, у Unity снизу вверх
+                    float2 tuv = float2(huv.x, 1.0 - huv.y);   // Image rows run top to bottom in Godot and bottom to top in Unity.
                     float3 hd = min(lerp(SAMPLE_TEXTURE2D_LOD(_hdri_dawn, sampler_hdri_dawn, tuv, 0).rgb, SAMPLE_TEXTURE2D_LOD(_hdri_day, sampler_hdri_day, tuv, 0).rgb, _hdri_day_w) * _hdri_energy, float3(6.0, 6.0, 6.0));
                     hd = lerp(hd, lin(mist), 1.0 - k_smooth(-0.02, 0.1, n.y));
                     outc = lerp(outc, hd, _hdri_mix);

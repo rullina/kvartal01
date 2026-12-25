@@ -71,7 +71,7 @@ function Test-ExportedPoints([string]$Path, [string]$DefaultPath) {
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $Out) { $Out = Join-Path $root ("parity-out\Run-" + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
 if ($PSBoundParameters.ContainsKey('Points')) {
-    if (-not $Points -or -not (Test-Path -LiteralPath $Points -PathType Leaf)) { throw "Файл -Points не найден: $Points" }
+    if (-not $Points -or -not (Test-Path -LiteralPath $Points -PathType Leaf)) { throw "Missing -Points file: $Points" }
     $Points = (Resolve-Path -LiteralPath $Points).Path
 } else {
     $Points = Join-Path $PSScriptRoot 'points.json'
@@ -80,11 +80,11 @@ if ($PSBoundParameters.ContainsKey('Points')) {
         if (Test-ExportedPoints $exportedPoints $Points) {
             $Points = $exportedPoints
         } else {
-            Write-Warning "Несовместимый $exportedPoints. Используется $Points."
+            Write-Warning "Incompatible $exportedPoints. Using $Points."
         }
     }
 }
-Write-Host "Точки: $Points"
+Write-Host "Points: $Points"
 $godotOut = Join-Path $Out 'godot'
 $unityOut = Join-Path $Out 'unity'
 $build = Join-Path $Out 'build'
@@ -99,23 +99,23 @@ if ($GodotShots) {
         throw 'Specify -GodotShots or -GodotProject pointing to a checkout of archive/godot.'
     }
     & $Godot --path $GodotProject --resolution 1024x576 --fixed-fps 60 --audio-driver Dummy tests/shots.tscn -- "--shots=$godotOut" --quality=3 --nomouse "--only=$only"
-    if ($LASTEXITCODE -ne 0) { throw "Godot завершился с кодом $LASTEXITCODE" }
+    if ($LASTEXITCODE -ne 0) { throw "Godot exited with code $LASTEXITCODE" }
 }
 
 # 2. Build and run Unity with a GPU. Omit -nographics.
 $project = Join-Path $root 'unity\Kvartal01'
-if (-not (Test-Path (Join-Path $project 'ProjectSettings'))) { throw "Нет Unity-проекта $project (задача U-00 не слита)" }
+if (-not (Test-Path (Join-Path $project 'ProjectSettings'))) { throw "Missing Unity project $project (U-00 has not merged)" }
 $unityArgs = @('-batchmode', '-quit', '-projectPath', $project, '-buildTarget', 'Win64',
           '-executeMethod', 'Kvartal.Parity.Editor.ParityBatch.Build', '-parity-build', $build,
           '-logFile', (Join-Path $Out 'unity-build.log'))
 if ($Scene) { $unityArgs += @('-parity-scene', $Scene) }
 & $Unity @unityArgs
-if ($LASTEXITCODE -ne 0) { throw "Сборка Unity завершилась с кодом $LASTEXITCODE, см. unity-build.log" }
+if ($LASTEXITCODE -ne 0) { throw "Unity build exited with code $LASTEXITCODE. See unity-build.log" }
 & (Join-Path $build 'KvartalParity.exe') -screen-width 1024 -screen-height 576 -screen-fullscreen 0 `
     -parity-out $unityOut -parity-points $Points -parity-only $only -logFile (Join-Path $Out 'unity-player.log')
-if ($LASTEXITCODE -ne 0) { Write-Warning "Плеер вернул код $LASTEXITCODE (часть точек пропущена), см. unity-player.log" }
+if ($LASTEXITCODE -ne 0) { Write-Warning "Player returned $LASTEXITCODE (some points skipped). See unity-player.log" }
 
 # 3. Compare frames.
 python (Join-Path $PSScriptRoot 'compare.py') --godot $godotOut --unity $unityOut --out (Join-Path $Out 'report') --points $Points
-if ($LASTEXITCODE -ne 0) { throw "compare.py завершился с кодом $LASTEXITCODE" }
-Write-Host "Готово: $(Join-Path $Out 'report\comment.md')"
+if ($LASTEXITCODE -ne 0) { throw "compare.py exited with code $LASTEXITCODE" }
+Write-Host "Done: $(Join-Path $Out 'report\comment.md')"

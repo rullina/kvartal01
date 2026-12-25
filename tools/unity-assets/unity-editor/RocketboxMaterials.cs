@@ -16,7 +16,7 @@ namespace Kvartal.Assets.Editor
         {
             var table = RocketboxTools.LoadTable();
             var shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null) { Debug.LogError("[Rocketbox] нет шейдера URP/Lit"); return; }
+            if (shader == null) { Debug.LogError("[Rocketbox] URP/Lit shader missing"); return; }
             Directory.CreateDirectory(OutDir);
             int made = 0;
             foreach (var model in table.models)
@@ -48,7 +48,7 @@ namespace Kvartal.Assets.Editor
                 }
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("[Rocketbox] материалов: " + made);
+            Debug.Log("[Rocketbox] materials: " + made);
         }
 
         // Table paths start at the repository root (assets/characters/...). In Unity, update one constant

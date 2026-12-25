@@ -9,8 +9,8 @@ namespace Kvartal.Core.State
     public enum StoreResult { Ok, InvalidData, TooLarge, IoError, Corrupt }
 
     /// <summary>
-    /// Порт scripts/core/checkpoint_store.gd: проверка слота, SHA-256 перед данными, запись через временный
-    /// файл с обратной проверкой. Формат байтов свой (в Godot var_to_bytes): старые сохранения Godot не читаются.
+    /// Port of scripts/core/checkpoint_store.gd. Validate the slot, prefix data with SHA-256,
+    /// write via a temporary file and verify by reading back. The custom format cannot read old Godot var_to_bytes saves.
     /// </summary>
     public static class CheckpointStore
     {
@@ -36,7 +36,7 @@ namespace Kvartal.Core.State
 
         public static string SlotPath = DefaultFile;
 
-        // ---------- проверка ----------
+        // ---------- Validation ----------
 
         public static bool Valid(CheckpointData d)
         {
@@ -67,7 +67,7 @@ namespace Kvartal.Core.State
             return d.Selected != null && (d.Selected == "" || d.Inventory.ContainsKey(d.Selected));
         }
 
-        // ---------- байты ----------
+        // ---------- Bytes ----------
 
         static byte[] Hash(byte[] data, int offset, int count)
         {
@@ -103,7 +103,7 @@ namespace Kvartal.Core.State
             return result;
         }
 
-        /// <summary>null, если байты не прошли длину, хэш, разбор или проверку.</summary>
+        /// <summary>Null on length, hash, parsing or validation failure.</summary>
         public static CheckpointData Decode(byte[] bytes)
         {
             if (bytes == null || bytes.Length < 40 || bytes.Length > Limit) return null;
@@ -149,9 +149,9 @@ namespace Kvartal.Core.State
             return new Xform(b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7], b[8], GetVec3(r));
         }
 
-        // ---------- файл ----------
+        // ---------- File ----------
 
-        /// <summary>null, если слота нет, он повреждён или не проходит проверку.</summary>
+        /// <summary>Null for missing, corrupt or invalid slots.</summary>
         public static CheckpointData Read(string path = null)
         {
             path = path ?? SlotPath;

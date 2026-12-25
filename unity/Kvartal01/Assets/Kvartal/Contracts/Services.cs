@@ -2,10 +2,10 @@ using System;
 
 namespace Kvartal.Contracts
 {
-    // Автозагрузки Godot (Sfx, Ballistics, Settings, Objectives из project.godot) вызывались откуда угодно по имени.
-    // В C# их место занимают контракты ниже; реализацию ставит Bootstrap (U-10), тесты ставят подделки.
+    // Godot autoloads (Sfx, Ballistics, Settings, Objectives in project.godot) were globally accessible by name.
+    // C# uses the contracts below. Bootstrap (U-10) installs implementations and tests install fakes.
 
-    /// <summary>Звук, которым можно управлять после запуска (AudioStreamPlayer в Godot).</summary>
+    /// <summary>Sound controllable after playback starts (Godot AudioStreamPlayer).</summary>
     public interface ISoundHandle
     {
         bool IsPlaying { get; }
@@ -14,24 +14,24 @@ namespace Kvartal.Contracts
     }
 
     /// <summary>
-    /// Фасад звука. Godot: scripts/sound/sound.gd (автозагрузка Sfx). Имена клипов и шины как в Godot.
-    /// Список реальных вызовов игры лежит в Sound/Data/sfx_usage.json (U-70); модуль Kvartal.Sound
-    /// переключён на этот интерфейс (расширение банка клипов ISfxClipBank наследует ISfxService).
+    /// Audio facade from scripts/sound/sound.gd (Godot Sfx autoload). Keep Godot clip and bus names.
+    /// Sound/Data/sfx_usage.json lists actual game calls (U-70). Kvartal.Sound uses this interface
+    /// through the ISfxClipBank extension of ISfxService.
     /// </summary>
     public interface ISfxService
     {
         bool HasClip(string clip);
-        /// <summary>Сколько голосов Ярика играет сейчас (Sfx.voice_count).</summary>
+        /// <summary>Number of Yarik voice clips currently playing (Sfx.voice_count).</summary>
         int VoiceCount { get; }
-        /// <summary>Sfx.play(name, db, loop). null — клипа нет.</summary>
+        /// <summary>Sfx.play(name, db, loop). Null if the clip is missing.</summary>
         ISoundHandle Play(string clip, float volumeDb = 0f, bool loop = false);
         /// <summary>Sfx.play_at.</summary>
         ISoundHandle PlayAt(string clip, Vec3 position, float volumeDb = 0f);
-        /// <summary>Sfx.play_ui: звук интерфейса без позиции.</summary>
+        /// <summary>Play nonspatial UI audio (Sfx.play_ui).</summary>
         ISoundHandle PlayUi(string clip, float volumeDb = 0f);
-        /// <summary>Запись голоса. Синтетика запрещена правилом владельца: нет записи — null, остаются субтитры.</summary>
+        /// <summary>Recorded voice only. The owner prohibits synthetic speech. If missing, return null and keep subtitles.</summary>
         ISoundHandle Voice(string clip);
-        /// <summary>Крепит звук к движущемуся объекту (Sfx.attach).</summary>
+        /// <summary>Attach sound to a moving object (Sfx.attach).</summary>
         ISoundHandle Attach(string clip, IPositionSource source, float volumeDb = 0f, Vec3 offset = default);
 
         void HitConfirm(string kind = "hit");
@@ -41,60 +41,60 @@ namespace Kvartal.Contracts
         void Concussion(float strength);
         void Impact(Vec3 position, string surface = SurfaceKinds.Stone, float volumeDb = 0f);
         void Whiz(Vec3 position);
-        /// <summary>Эхо от стен (Sfx._echo_tail): его зовёт вертолёт для очереди пулемёта.</summary>
+        /// <summary>Wall echo (Sfx._echo_tail) used for helicopter machine gun bursts.</summary>
         void EchoTail(Vec3 source, float volumeDb, float pitch, string tailName = "far");
         ISoundHandle ScreamAt(Vec3 position, float volumeDb = 0f);
         void CrowdPanic(Vec3 center, float radius = 12f, float seconds = 20f);
 
-        /// <summary>Звук машины на кузове (Sfx.vehicle); возвращает управляющий объект адаптера или null.</summary>
+        /// <summary>Vehicle audio on the body (Sfx.vehicle). Return the adapter's control object or null.</summary>
         object Vehicle(IPositionSource body, string kind = "car");
-        /// <summary>Звук вертолёта (Sfx.heli).</summary>
+        /// <summary>Helicopter audio (Sfx.heli).</summary>
         object Heli(IPositionSource body, string kind = "police");
         void SetRain(float k);
         void SetWind(float k);
-        /// <summary>Сброс звуков сцены при смене главы (Sfx.reset_scene).</summary>
+        /// <summary>Reset scene audio on chapter change (Sfx.reset_scene).</summary>
         void ResetScene();
-        /// <summary>Тишина после боя (Sfx.calm).</summary>
+        /// <summary>Silence after combat (Sfx.calm).</summary>
         void Calm();
     }
 
-    /// <summary>Фасад пуль. Godot: scripts/ballistics.gd (автозагрузка Ballistics).</summary>
+    /// <summary>Bullet facade from scripts/ballistics.gd (Godot Ballistics autoload).</summary>
     public interface IBallisticsService
     {
-        /// <summary>Ballistics.fire: пуля с сопротивлением и гравитацией; source: "rifle", "mg", "yarik", "police"...</summary>
+        /// <summary>Ballistics.fire simulates drag and gravity. Sources include "rifle", "mg", "yarik" and "police".</summary>
         void Fire(Vec3 origin, Vec3 velocity, double gravity, double drag, double damage, string source, bool tracer = false);
-        /// <summary>Убрать все летящие пули (Ballistics.clear).</summary>
+        /// <summary>Remove all bullets in flight (Ballistics.clear).</summary>
         void Clear();
     }
 
-    /// <summary>Что остальной игре видно из настроек. Godot: scripts/core/settings.gd.</summary>
+    /// <summary>Settings exposed to the game (Godot scripts/core/settings.gd).</summary>
     public interface ISettingsService
     {
         int Fov { get; }
         double Sensitivity { get; }
         bool InvertY { get; }
-        /// <summary>Субтитры включены по умолчанию (правило владельца).</summary>
+        /// <summary>Subtitles default to on by owner requirement.</summary>
         bool Subtitles { get; }
         bool Bob { get; }
         bool Shake { get; }
         bool Marker { get; }
         int Quality { get; }
         int AutoLevel { get; }
-        /// <summary>Громкость канала в процентах 0..100, как в settings.cfg; неизвестный канал даёт 100.</summary>
+        /// <summary>Channel volume as a percentage (0..100) from settings.cfg. Unknown channels return 100.</summary>
         double Volume(string channel);
-        /// <summary>Нажата ли клавиша действия (физическая, не зависит от раскладки).</summary>
+        /// <summary>Check the physical action key regardless of keyboard layout.</summary>
         bool Held(int action);
         string KeyName(int action);
         event Action Changed;
     }
 
-    /// <summary>Цель на экране. Godot: Objectives.goal = {"text", "target", "cinematic"}.</summary>
+    /// <summary>On-screen objective (Godot Objectives.goal = {"text", "target", "cinematic"}).</summary>
     public sealed class ObjectiveGoal
     {
         public static readonly ObjectiveGoal None = new ObjectiveGoal("");
 
         public readonly string Text;
-        /// <summary>Точка или движущийся объект; null — маркера нет.</summary>
+        /// <summary>Point or moving object. Null means no marker.</summary>
         public readonly IPositionSource Target;
         public readonly Vec3? Point;
         public readonly bool Cinematic;
@@ -112,7 +112,7 @@ namespace Kvartal.Contracts
         public bool IsEmpty => Text.Length == 0 && Target == null && !Point.HasValue && !Cinematic;
     }
 
-    /// <summary>Цель на экране. Godot: scripts/core/objectives.gd (автозагрузка Objectives).</summary>
+    /// <summary>On-screen objective from scripts/core/objectives.gd (Godot Objectives autoload).</summary>
     public interface IObjectivesService
     {
         ObjectiveGoal Current { get; }
@@ -122,8 +122,8 @@ namespace Kvartal.Contracts
     }
 
     /// <summary>
-    /// Точка доступа к автозагрузкам. До установки реализации стоят пустые: звук молчит, пули не летят,
-    /// настройки по умолчанию. Install ставит реализацию, Reset возвращает пустые (для тестов и смены сцены).
+    /// Autoload access. Until Install supplies implementations, audio is silent, bullets cannot fire
+    /// and settings use defaults. Reset restores these stubs for tests and scene changes.
     /// </summary>
     public static class Services
     {
@@ -181,7 +181,7 @@ namespace Kvartal.Contracts
         public void Clear() { }
     }
 
-    /// <summary>Значения settings.gd по умолчанию.</summary>
+    /// <summary>Defaults from settings.gd.</summary>
     public sealed class DefaultSettings : ISettingsService
     {
         public static readonly DefaultSettings Instance = new DefaultSettings();

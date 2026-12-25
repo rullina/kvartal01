@@ -39,7 +39,7 @@
   },
   "zone": "stairwell_roof",
   "role": "story_roof_access_ladder_hatch",
-  "scenario_ref": "SCENARIO.md (Крыша — люк, прямой эфир «Раз, два…»)",
+  "scenario_ref": "SCENARIO.md (Roof. Hatch and live broadcast. “One, two…”)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "hatch_clear_opening_m": [

@@ -2,7 +2,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Ballistics
 {
-    /// <summary>Летящая пуля (class Bullet в ballistics.gd). Числа настроек double, как float в GDScript.</summary>
+    /// <summary>Bullet in flight (class Bullet in ballistics.gd). Settings use doubles like GDScript floats.</summary>
     public sealed class Bullet
     {
         public Vec3 Pos;
@@ -17,7 +17,7 @@ namespace Kvartal.Core.Ballistics
         public bool Whizzed;
     }
 
-    /// <summary>Положение трассера на отрезке (_place_tracer): центр, направление, длина.</summary>
+    /// <summary>Tracer center, direction and length on the segment (_place_tracer).</summary>
     public readonly struct TracerPlacement
     {
         public readonly Vec3 Center;
@@ -29,7 +29,7 @@ namespace Kvartal.Core.Ballistics
             Center = center; Direction = direction; Length = length;
         }
 
-        /// <summary>Длина max(0.3, min(6, |ab|·1.4)), центр сдвинут от b назад на полдлины. Толщина 0.025 м.</summary>
+        /// <summary>Length max(0.3, min(6, |ab|·1.4)), center half a length back from b, thickness 0.025 m.</summary>
         public static TracerPlacement Between(Vec3 a, Vec3 b)
         {
             float length = System.Math.Max(0.3f, System.Math.Min(6.0f, a.DistanceTo(b) * 1.4f));

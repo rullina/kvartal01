@@ -3,9 +3,9 @@ using System.Collections.Generic;
 
 namespace Kvartal.Sound
 {
-    // Данные Data/audio_buses.json: шины Godot (scripts/sound/buses.gd) как данные.
-    // Классы совместимы с JsonUtility: публичные поля, имена как в JSON.
-    // Имена @params и @base — служебные слова C#; в JSON и в JsonUtility они «params» и «base».
+    // Data/audio_buses.json describes Godot buses from scripts/sound/buses.gd.
+    // JsonUtility-compatible classes use public fields matching JSON names.
+    // C# escapes reserved words as @params and @base. JSON and JsonUtility use "params" and "base".
 
     [Serializable]
     public class EffectParam
@@ -35,7 +35,7 @@ namespace Kvartal.Sound
     {
         public int index;
         public string name;
-        public string send;         // шина-приёмник; пусто у Master (и у Music: в Godot пусто = Master)
+        public string send;         // destination bus, blank for Master and Music (Godot defaults blank sends to Master)
         public float volume_db;
         public List<BusEffect> effects = new List<BusEffect>();
     }
@@ -43,8 +43,8 @@ namespace Kvartal.Sound
     [Serializable]
     public class OccludedPair
     {
-        public string @base;        // исходная шина
-        public string bus;          // шина «за стеной» (−7 дБ и ФНЧ)
+        public string @base;        // source bus
+        public string bus;          // occluded bus (−7 dB and low-pass filter)
     }
 
     [Serializable]
@@ -61,7 +61,7 @@ namespace Kvartal.Sound
             return null;
         }
 
-        /// <summary>Родитель в дереве групп: у Master нет, пустая отправка у остальных означает Master.</summary>
+        /// <summary>Parent group. Master has none. Empty sends on other buses default to Master.</summary>
         public string ParentOf(string name)
         {
             var b = Find(name);
@@ -69,7 +69,7 @@ namespace Kvartal.Sound
             return string.IsNullOrEmpty(b.send) ? "Master" : b.send;
         }
 
-        /// <summary>Путь группы в AudioMixer: «Master/Mix/World/Cars». Шины Godot образуют дерево (у каждой одна отправка), как группы Unity.</summary>
+        /// <summary>AudioMixer group path, e.g. "Master/Mix/World/Cars". Godot buses form a tree like Unity groups, with one send per bus.</summary>
         public string GroupPath(string name)
         {
             var parts = new List<string>();
@@ -90,7 +90,7 @@ namespace Kvartal.Sound
             return null;
         }
 
-        /// <summary>Проверка целостности. Пустой список — таблица годна для сборки групп.</summary>
+        /// <summary>Validate integrity. An empty list means the table is ready for group creation.</summary>
         public List<string> Validate()
         {
             var errors = new List<string>();
@@ -131,12 +131,12 @@ namespace Kvartal.Sound
         }
     }
 
-    /// <summary>Как эффект Godot выразить в Unity AudioMixer. Это таблица соответствия, а не настройка на слух.</summary>
+    /// <summary>Map Godot effects to Unity AudioMixer equivalents. Values have not been tuned by ear.</summary>
     public sealed class EffectMappingEntry
     {
         public string GodotType;
         public string UnityEffect;
-        public bool Exact;       // true: прямой аналог; false: приближение или нужен собственный фильтр
+        public bool Exact;       // true for a direct equivalent, false for an approximation or custom filter requirement
         public string Notes;
     }
 
@@ -145,23 +145,23 @@ namespace Kvartal.Sound
         public static readonly EffectMappingEntry[] All =
         {
             new EffectMappingEntry { GodotType = "AudioEffectLowPassFilter", UnityEffect = "Lowpass", Exact = true,
-                Notes = "cutoff_hz → Cutoff freq, resonance → Lowpass Resonance. Параметр db в Godot у фильтра — крутизна, в Unity у «Lowpass» нет аналога." },
+                Notes = "cutoff_hz → Cutoff freq, resonance → Lowpass Resonance. Godot db controls filter slope. Unity Lowpass has no equivalent." },
             new EffectMappingEntry { GodotType = "AudioEffectHighPassFilter", UnityEffect = "Highpass", Exact = true,
                 Notes = "cutoff_hz → Cutoff freq, resonance → Highpass Resonance." },
             new EffectMappingEntry { GodotType = "AudioEffectBandPassFilter", UnityEffect = "Highpass + Lowpass", Exact = false,
-                Notes = "В Unity нет полосового фильтра. Цепочка из двух вокруг cutoff_hz; ширина по resonance подбирается позже." },
+                Notes = "Unity lacks a band-pass filter. Chain two filters around cutoff_hz and tune bandwidth from resonance later." },
             new EffectMappingEntry { GodotType = "AudioEffectReverb", UnityEffect = "SFX Reverb", Exact = false,
-                Notes = "room_size, damping, predelay, dry, wet переносятся по смыслу, шкалы разные; настройка на слух отложена." },
+                Notes = "Map room_size, damping, predelay, dry and wet by function. Scales differ. Tune by ear later." },
             new EffectMappingEntry { GodotType = "AudioEffectDelay", UnityEffect = "Echo", Exact = false,
-                Notes = "Три отвода Godot (tap1, tap2, feedback) в Unity сводятся к одному Echo (Delay, Decay); для точности нужен собственный фильтр." },
+                Notes = "Map three Godot taps (tap1, tap2, feedback) to one Unity Echo (Delay, Decay). Exact reproduction requires a custom filter." },
             new EffectMappingEntry { GodotType = "AudioEffectEQ6", UnityEffect = "ParamEQ ×6", Exact = false,
-                Notes = "Шесть полос 32, 100, 320, 1000, 3200, 10000 Гц; ParamEQ в Unity одна полоса, поэтому цепочка из нескольких. Имена параметров band_db/<гц>_hz." },
+                Notes = "Chain single-band Unity ParamEQ effects for 32, 100, 320, 1000, 3200 and 10000 Hz. Parameter names use band_db/<frequency>_hz." },
             new EffectMappingEntry { GodotType = "AudioEffectCompressor", UnityEffect = "Compressor", Exact = true,
-                Notes = "threshold, ratio, attack_us → Attack (мс), release_ms → Release, gain → Make-up gain, mix → Wet mix." },
-            new EffectMappingEntry { GodotType = "AudioEffectHardLimiter", UnityEffect = "Compressor (высокий ratio) или собственный фильтр", Exact = false,
-                Notes = "В Unity нет лимитера в микшере. ceiling_db −0.5 дБ; нужен OnAudioFilterRead-фильтр или Compressor с большим ratio." },
+                Notes = "threshold, ratio, attack_us → Attack (ms), release_ms → Release, gain → Make-up gain, mix → Wet mix." },
+            new EffectMappingEntry { GodotType = "AudioEffectHardLimiter", UnityEffect = "High-ratio Compressor or custom filter", Exact = false,
+                Notes = "Unity mixer lacks a limiter. For ceiling_db −0.5 dB, use an OnAudioFilterRead filter or a high-ratio Compressor." },
             new EffectMappingEntry { GodotType = "AudioEffectDistortion", UnityEffect = "Distortion", Exact = false,
-                Notes = "В Godot режим, pre_gain, drive, post_gain; в Unity один параметр Level. Соответствие приблизительное." },
+                Notes = "Godot mode, pre_gain, drive and post_gain map approximately to one Unity Level parameter." },
         };
 
         public static EffectMappingEntry Find(string godotType)

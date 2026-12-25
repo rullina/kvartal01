@@ -13,21 +13,21 @@ from tempfile import NamedTemporaryFile
 
 
 CASES = {
-    "clean": ("Поединок", "Чистый прямой"),
-    "step": ("Поединок", "Шаг назад"),
-    "guard": ("Поединок", "Блок"),
-    "counter": ("Поединок", "Блок и ответ"),
-    "free": ("Поединок", "Свободный обмен"),
-    "torso": ("ПМ", "Корпус"),
-    "arm": ("ПМ", "Рука"),
-    "leg": ("ПМ", "Нога"),
-    "series": ("ПМ", "Серия выстрелов"),
-    "miss": ("ПМ", "Промах"),
-    "wall": ("ПМ", "Преграда"),
-    "direct80": ("Нива", "Прямой наезд · 80 км/ч"),
-    "edge80": ("Нива", "Косой наезд · 80 км/ч"),
-    "direct30": ("Нива", "Прямой наезд · 30 км/ч"),
-    "pass": ("Нива", "Проезд рядом"),
+    "clean": ("Duel", "Clean straight"),
+    "step": ("Duel", "Step back"),
+    "guard": ("Duel", "Block"),
+    "counter": ("Duel", "Block and counter"),
+    "free": ("Duel", "Free exchange"),
+    "torso": ("PM", "Torso"),
+    "arm": ("PM", "Arm"),
+    "leg": ("PM", "Leg"),
+    "series": ("PM", "Burst of shots"),
+    "miss": ("PM", "Miss"),
+    "wall": ("PM", "Obstacle"),
+    "direct80": ("Niva", "Direct impact · 80 km/h"),
+    "edge80": ("Niva", "Glancing impact · 80 km/h"),
+    "direct30": ("Niva", "Direct impact · 30 km/h"),
+    "pass": ("Niva", "Near miss"),
 }
 FEATURED = ("clean", "counter", "free", "series", "miss", "direct80", "edge80", "direct30", "pass")
 ENGINES = {"ARSA": "A", "Open Delirium++": "B"}
@@ -43,7 +43,7 @@ def read_csv(path):
         raw = stream.read()
     rows = list(csv.DictReader(io.StringIO(raw.removeprefix("\ufeff"), newline="")))
     if any(None in row or None in row.values() for row in rows):
-        raise ValueError(f"{path}: неверное количество столбцов")
+        raise ValueError(f"{path}: invalid column count")
     return raw, rows
 
 
@@ -56,7 +56,7 @@ def check_log(path, raw):
         logged = list(csv.reader(match[1] for match in matches if match))
     expected = list(csv.reader(io.StringIO(raw)))[1:]
     if logged != expected:
-        raise ValueError(f"{path}: строки I13 ({len(logged)}) расходятся с CSV ({len(expected)})")
+        raise ValueError(f"{path}: I13 rows ({len(logged)}) differ from CSV ({len(expected)})")
     return len(logged)
 
 
@@ -75,7 +75,7 @@ def lane_data(runs, source, row, revision):
     action, contact = int(row["action"]), int(row["contact"])
     rate = float(row["step"])
     if not math.isfinite(rate) or rate <= 0 or min(action, contact) < -1:
-        raise ValueError(f"{case}/{pair}/{engine}: неверный шаг или событие")
+        raise ValueError(f"{case}/{pair}/{engine}: invalid step or event")
 
     folder = runs / "film" / source / case / f"p{pair}-s{seed}" / engine
     _, samples = read_csv(folder / "capture.csv")
@@ -85,15 +85,15 @@ def lane_data(runs, source, row, revision):
     for sample in samples:
         seen_revision = sample["revision"]
         if seen_revision and seen_revision.lower() != revision:
-            raise ValueError(f"{folder}: ревизия кадров {seen_revision} вместо {revision}")
+            raise ValueError(f"{folder}: frame revision {seen_revision} instead of {revision}")
         revision_verified = revision_verified and bool(seen_revision)
         frame = int(sample["frame"])
         step = int(sample["step"])
         if frame <= 0 or step != frame - 1 or step in frames or sample["last"] not in ("0", "1"):
-            raise ValueError(f"{folder}: неверный манифест на кадре {frame}")
+            raise ValueError(f"{folder}: invalid manifest at frame {frame}")
         if sample["last"] == "1":
             if end is not None:
-                raise ValueError(f"{folder}: несколько конечных кадров")
+                raise ValueError(f"{folder}: multiple final frames")
             end = step
         frames[step] = {}
         for angle in ANGLES:
@@ -101,7 +101,7 @@ def lane_data(runs, source, row, revision):
             if not name:
                 continue
             if name != f"{angle}-{frame:04d}.jpg":
-                raise ValueError(f"{folder}: имя {name} не соответствует кадру")
+                raise ValueError(f"{folder}: filename {name} does not match frame")
             image = frame_image(folder / name)
             if image is not None:
                 frames[step][angle] = image
@@ -109,16 +109,16 @@ def lane_data(runs, source, row, revision):
     expected_end = None
     if source == "exchange":
         expected_end = 239
-    elif CASES[case][0] != "Нива":
+    elif CASES[case][0] != "Niva":
         expected_end = 269
     elif contact >= 0:
         expected_end = contact + 239
     if end is not None and (end != max(frames) or (expected_end is not None and end != expected_end)):
-        raise ValueError(f"{folder}: конечный кадр расходится со сценарием")
+        raise ValueError(f"{folder}: final frame differs from scenario")
     limit = end if end is not None else expected_end
     limit = 1499 if limit is None else limit
     if max(frames, default=-1) > limit or max(action, contact) > limit:
-        raise ValueError(f"{folder}: событие или кадр за концом сцены")
+        raise ValueError(f"{folder}: event or frame after scene end")
 
     expected = set(range(4, limit + 1, 5))
     if source == "pairs":
@@ -140,20 +140,20 @@ def pairs_data(runs, sources, revision):
         for row in sources[source][1]:
             case, seed, pair = row["case"], int(row["seed"]), int(row["pair"])
             if case not in CASES or (case == "free") != (source == "exchange") or seed < 0 or pair < 1:
-                raise ValueError(f"{source}: неверный дубль {case}/{pair}/{seed}")
+                raise ValueError(f"{source}: invalid take {case}/{pair}/{seed}")
             scene, title = CASES[case]
             key = (case, pair, seed)
             group = groups.setdefault(key, {
                 "case": case, "pair": pair, "seed": seed, "scene": scene, "title": title,
-                "input": "Лента свободного обмена" if source == "exchange" else "Общий сценарный ввод",
+                "input": "Free exchange recording" if source == "exchange" else "Shared scripted input",
                 "lanes": {},
             })
             engine = ENGINES[row["engine"]]
             if engine in group["lanes"]:
-                raise ValueError(f"{key}: повтор дорожки {engine}")
+                raise ValueError(f"{key}: duplicate track {engine}")
             lane = lane_data(runs, source, row, revision)
             if any(abs(other["rate"] - lane["rate"]) > 1e-9 for other in group["lanes"].values()):
-                raise ValueError(f"{key}: шаги A и B различаются")
+                raise ValueError(f"{key}: A and B step sizes differ")
             group["lanes"][engine] = lane
     ordered = {case: i for i, case in enumerate(CASES)}
     featured = {case: i for i, case in enumerate(FEATURED)}
@@ -166,21 +166,21 @@ def study_data(sources):
     cars = sources["cars"][1]
     keys = {(row["case"], row["engine"], row["variant"]) for row in cars}
     if len(keys) != len(cars):
-        raise ValueError("cars.csv: повтор автомобильного опыта")
+        raise ValueError("cars.csv: duplicate car trial")
     for row in sources["segments"][1]:
         if row["hip_changed"] not in ("True", "False"):
-            raise ValueError("segments.csv: неверный флаг hip_changed")
+            raise ValueError("segments.csv: invalid hip_changed flag")
         key = row["case"], row["engine"], row["variant"]
         if key not in keys:
-            raise ValueError(f"segments.csv: нет соответствующего опыта {key}")
+            raise ValueError(f"segments.csv: no matching trial {key}")
         if row["engine"] == "ARSA" or row["sub"] == row["steps"]:
             samples[key].append(row)
 
     results = defaultdict(list)
     for row in cars:
         case, engine, variant = row["case"], row["engine"], row["variant"]
-        if case not in CASES or CASES[case][0] != "Нива" or variant not in VARIANTS:
-            raise ValueError(f"cars.csv: неизвестный опыт {case}/{variant}")
+        if case not in CASES or CASES[case][0] != "Niva" or variant not in VARIANTS:
+            raise ValueError(f"cars.csv: unknown trial {case}/{variant}")
         rows = samples[case, engine, variant]
         study = {k: row[k] for k in ("engine", "variant", "seed", "depth_m", "contact", "slot", "native")}
 
@@ -197,30 +197,30 @@ def assert_complete(pairs, csvs, logs):
     counts = {name: len(rows) for name, (_, rows) in csvs.items()}
     for name, expected in (("pairs", 84), ("exchange", 2), ("cars", 24)):
         if counts[name] != expected or logs[name] != expected:
-            raise ValueError(f"{name}: нужны {expected} строк и совпадающий журнал")
+            raise ValueError(f"{name}: expected {expected} rows and a matching log")
     if not counts["segments"]:
-        raise ValueError("segments.csv: нет проб")
+        raise ValueError("segments.csv: no samples")
     for case in FEATURED:
         group = next((g for g in pairs if g["case"] == case and g["pair"] == 1 and g["seed"] == 1301), None)
         if group is None or set(group["lanes"]) != {"A", "B"}:
-            raise ValueError(f"{case}: нет обеих дорожек seed 1301")
+            raise ValueError(f"{case}: expected both tracks for seed 1301")
         for engine, lane in group["lanes"].items():
             counts = lane["counts"]
             planned = len(lane["scheduled"])
             if not lane["revisionVerified"] or not lane["endRecorded"] or any(n != planned for n in counts.values()):
-                raise ValueError(f"{case}/{engine}: ревизия, конец или снимки не подтверждены ({counts}, план {planned})")
+                raise ValueError(f"{case}/{engine}: revision, final frame or captures unverified ({counts}, planned {planned})")
 
 
 def build(runs, output, revision, source, require_complete=False):
     revision = revision.lower()
     if not re.fullmatch(r"[a-f0-9]{40}", revision):
-        raise ValueError("Укажите полный SHA коммита сборки (40 символов)")
+        raise ValueError("Supply the full build commit SHA (40 characters)")
     csvs = {name: read_csv(runs / (name + ".csv")) for name in CSV_NAMES}
     logs = {name: check_log(runs / (name + ".log"), csvs[name][0])
             for name in ("pairs", "exchange", "cars")}
     pairs = pairs_data(runs, csvs, revision)
     if not pairs:
-        raise ValueError("Нужен хотя бы один непустой pairs.csv или exchange.csv")
+        raise ValueError("Provide at least one nonempty pairs.csv or exchange.csv")
     study = study_data(csvs)
     if require_complete:
         assert_complete(pairs, csvs, logs)
@@ -247,14 +247,14 @@ def main():
     parser.add_argument("runs", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--revision", required=True, help="Full commit SHA of the exact player build")
-    parser.add_argument("--source", default="Отдельный прогон Win64", help="Visible provenance note")
+    parser.add_argument("--source", default="Separate Win64 run", help="Visible provenance note")
     parser.add_argument("--require-complete", action="store_true", help="Require logs and all planned frames")
     args = parser.parse_args()
     try:
         pairs, logs = build(args.runs, args.output, args.revision, args.source, args.require_complete)
     except (OSError, ValueError, KeyError) as error:
-        parser.exit(1, f"Отчёт: {error}\n")
-    print(f"{args.output} • дублей {len(pairs)} • строки, сверенные с логами: {logs}")
+        parser.exit(1, f"Report: {error}\n")
+    print(f"{args.output} • takes: {len(pairs)} • rows checked against logs: {logs}")
 
 
 if __name__ == "__main__":

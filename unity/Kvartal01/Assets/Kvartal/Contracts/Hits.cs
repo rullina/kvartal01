@@ -1,25 +1,25 @@
 namespace Kvartal.Contracts
 {
-    // Контракты, которые в Godot были утиной типизацией: has_method("bullet_hit"), has_meta("surface"),
-    // группы "vehicle" и "player".
+    // Contracts for Godot duck typing via has_method("bullet_hit"), has_meta("surface")
+    // and the "vehicle" and "player" groups.
 
-    /// <summary>Цель, которой пуля сообщает о попадании (bullet_hit(info) -> bool).</summary>
+    /// <summary>Target notified of a bullet hit (bullet_hit(info) -> bool).</summary>
     public interface IBulletTarget
     {
-        /// <summary>true — цель обработала попадание сама, дырка, искры и звук поверхности не нужны.</summary>
+        /// <summary>True means the target handled the hit. Skip bullet holes, sparks and surface audio.</summary>
         bool BulletHit(BulletHitInfo info);
     }
 
-    /// <summary>Что пуля знает о том, во что попала.</summary>
+    /// <summary>What the bullet knows about the object it hit.</summary>
     public interface IBulletCollider : ISurface
     {
-        /// <summary>Цель с обработчиком попадания или null (у стены его нет).</summary>
+        /// <summary>Target with a hit handler, or null for objects such as walls.</summary>
         IBulletTarget Target { get; }
     }
 
     /// <summary>
-    /// Словарь info из Godot. Первые семь полей заполняет Ballistics, Zone, IsTarget и Killed дописывают хитбоксы
-    /// и актёры (как info["zone"], info["is_target"], info["killed"]), HUD читает их в hit_landed.
+    /// Godot info dictionary. Ballistics sets the first seven fields. Hitboxes and actors add Zone, IsTarget
+    /// and Killed (info["zone"], info["is_target"], info["killed"]). The HUD reads them on hit_landed.
     /// </summary>
     public sealed class BulletHitInfo
     {
@@ -31,9 +31,9 @@ namespace Kvartal.Contracts
         public IBulletCollider Collider;
         public int ShapeIndex;
 
-        public string Zone;      // head, torso, arm, leg; null, если цель зон не знает
-        public bool IsTarget;    // попали по живой цели (метка на HUD)
-        public bool Killed;      // попадание убило цель
+        public string Zone;      // head, torso, arm, leg or null if the target has no zones
+        public bool IsTarget;    // hit a living target (HUD marker)
+        public bool Killed;      // hit killed the target
     }
 
     public readonly struct RayHit

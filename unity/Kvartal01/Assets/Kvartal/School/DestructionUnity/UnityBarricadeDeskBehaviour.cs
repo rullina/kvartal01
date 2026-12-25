@@ -6,10 +6,10 @@ using UnityEngine;
 namespace Kvartal.School.Destruction.UnityAdapters
 {
     /// <summary>
-    /// Unity-адаптер парты-баррикады <see cref="BarricadeDesk"/> (U-23):
-    /// принимает пули через <see cref="IBulletTarget"/>, передаёт импульс в <see cref="Rigidbody"/>,
-    /// спавнит щепки и 6 досок при поломке, а при подключённом <see cref="IFractureProvider"/>
-    /// пробрасывает промежуточные стадии/звуки мебели (<c>barricade_desk</c>).
+    /// Unity adapter for the U-23 barricade desk <see cref="BarricadeDesk"/>.
+    /// Receives bullets via <see cref="IBulletTarget"/>, applies impulse to <see cref="Rigidbody"/>,
+    /// and spawns splinters and 6 boards on breakage. With <see cref="IFractureProvider"/>,
+    /// it also forwards intermediate damage stages and sounds for <c>barricade_desk</c>.
     /// </summary>
     public sealed class UnityBarricadeDeskBehaviour : MonoBehaviour, IBulletTarget, ISurface
     {

@@ -5,12 +5,12 @@ using Kvartal.Contracts;
 namespace Kvartal.School.Fire
 {
     /// <summary>
-    /// Мелкая математика в духе Godot: нужна, чтобы числа совпадали с GDScript.
-    /// Мир в координатах Godot (Y вверх), единицы — метры и секунды.
+    /// Godot-style math for numeric parity with GDScript.
+    /// Godot world coordinates (Y up), meters and seconds.
     /// </summary>
     public static class Geo
     {
-        /// <summary>Граница System.Numerics.Vector3 ↔ Kvartal.Contracts.Vec3 (оси Godot).</summary>
+        /// <summary>Converts between System.Numerics.Vector3 and Kvartal.Contracts.Vec3 in Godot axes.</summary>
         public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
         public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
@@ -24,7 +24,7 @@ namespace Kvartal.School.Fire
 
         public static float Dot(Vector3 a, Vector3 b) => a.X * b.X + a.Y * b.Y + a.Z * b.Z;
 
-        /// <summary>Как Vector3.normalized() в Godot: нулевой вектор остаётся нулевым.</summary>
+        /// <summary>Keeps zero vectors at zero like Godot's Vector3.normalized().</summary>
         public static Vector3 Normalized(Vector3 v)
         {
             float l = LengthSquared(v);
@@ -33,7 +33,7 @@ namespace Kvartal.School.Fire
             return new Vector3(v.X / s, v.Y / s, v.Z / s);
         }
 
-        /// <summary>Как Vector3.limit_length(1.0) в Godot.</summary>
+        /// <summary>Equivalent to Godot's Vector3.limit_length(1.0).</summary>
         public static Vector3 LimitLength(Vector3 v, float limit = 1f)
         {
             float l = (float)Math.Sqrt(LengthSquared(v));
@@ -56,7 +56,7 @@ namespace Kvartal.School.Fire
             return s * s * (3.0 - 2.0 * s);
         }
 
-        /// <summary>Как Geometry2D.get_closest_point_to_segment.</summary>
+        /// <summary>Equivalent to Geometry2D.get_closest_point_to_segment.</summary>
         public static Vector2 ClosestPointOnSegment(Vector2 p, Vector2 a, Vector2 b)
         {
             Vector2 d = p - a;
@@ -70,7 +70,7 @@ namespace Kvartal.School.Fire
         }
     }
 
-    /// <summary>Прямоугольник на плане (X, Z мира), как Rect2 в Godot.</summary>
+    /// <summary>Plan rectangle (world X, Z), like Godot's Rect2.</summary>
     public readonly struct Rect2
     {
         public readonly Vector2 Position;
@@ -111,7 +111,7 @@ namespace Kvartal.School.Fire
         public Rect2 Grow(float by) =>
             new Rect2(Position.X - by, Position.Y - by, Size.X + by * 2f, Size.Y + by * 2f);
 
-        /// <summary>Как School._rect_minus: что остаётся от r после вычитания дыр.</summary>
+        /// <summary>Remainder of r after subtracting holes, like School._rect_minus.</summary>
         public static System.Collections.Generic.List<Rect2> Minus(Rect2 r, System.Collections.Generic.IEnumerable<Rect2> holes)
         {
             var current = new System.Collections.Generic.List<Rect2> { r };

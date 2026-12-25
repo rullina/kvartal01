@@ -57,11 +57,11 @@ namespace Kvartal.DemoAudio.Editor
                     CheckOriginal(source, item.Sha256);
                     approved.Add((source, fileName));
                 }
-                catch (FileNotFoundException) { Fallback("исходник отсутствует"); }
-                catch (DirectoryNotFoundException) { Fallback("исходник отсутствует"); }
+                catch (FileNotFoundException) { Fallback("source missing"); }
+                catch (DirectoryNotFoundException) { Fallback("source missing"); }
                 catch (InvalidDataException e) { Fallback(e.Message); }
-                catch (UnauthorizedAccessException) { Fallback("нет доступа к исходнику"); }
-                catch (IOException) { Fallback("не удалось прочитать исходник"); }
+                catch (UnauthorizedAccessException) { Fallback("source access denied"); }
+                catch (IOException) { Fallback("could not read source"); }
 
                 void Fallback(string reason) { fallback.Add(fileName + ": " + reason); }
             }
@@ -77,11 +77,11 @@ namespace Kvartal.DemoAudio.Editor
                 }
                 catch (IOException)
                 {
-                    fallback.Add(item.Name + ": исходник недоступен перед упаковкой");
+                    fallback.Add(item.Name + ": source unavailable before packaging");
                 }
                 catch (ArgumentException)
                 {
-                    throw new BuildFailedException(Tag + ": конфликт назначения StreamingAssets/" +
+                    throw new BuildFailedException(Tag + ": destination conflict at StreamingAssets/" +
                         PackageFolder + "/" + item.Name + ".");
                 }
             }
@@ -101,18 +101,18 @@ namespace Kvartal.DemoAudio.Editor
             }
             catch (ArgumentException)
             {
-                throw new BuildFailedException(Tag + ": конфликт назначения StreamingAssets/" +
+                throw new BuildFailedException(Tag + ": destination conflict at StreamingAssets/" +
                     PackageFolder + "/NOTICE.txt.");
             }
             catch (InvalidDataException e)
             {
-                throw new BuildFailedException(Tag + ": " + e.Message + " Восстановите " + Notice +
-                    " из репозитория. Записи без атрибуции не добавлены.");
+                throw new BuildFailedException(Tag + ": " + e.Message + " Restore " + Notice +
+                    " from the repository. Recordings without attribution were excluded.");
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
-                throw new BuildFailedException(Tag + ": отсутствует или недоступна атрибуция " + Notice +
-                    ". Записи без атрибуции не добавлены.");
+                throw new BuildFailedException(Tag + ": missing or inaccessible attribution file " + Notice +
+                    ". Recordings without attribution were excluded.");
             }
         }
 
@@ -121,23 +121,23 @@ namespace Kvartal.DemoAudio.Editor
             // Do not trim, accept a different encoding, or normalize any other text differences.
             var attributes = File.GetAttributes(path);
             if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
-                throw new InvalidDataException("атрибуция должна быть обычным текстовым файлом.");
+                throw new InvalidDataException("Attribution must be a regular text file.");
 
             byte[] bytes;
             using (var stream = File.OpenRead(path))
             {
                 long size = stream.Length;
                 if (size <= 0 || size > 16 * 1024)
-                    throw new InvalidDataException("неверный размер файла атрибуции.");
+                    throw new InvalidDataException("Invalid attribution file size.");
                 bytes = new byte[(int)size];
                 int offset = 0;
                 while (offset < bytes.Length)
                 {
                     int count = stream.Read(bytes, offset, bytes.Length - offset);
-                    if (count == 0) throw new InvalidDataException("файл атрибуции изменился во время чтения.");
+                    if (count == 0) throw new InvalidDataException("Attribution file changed during reading.");
                     offset += count;
                 }
-                if (stream.ReadByte() != -1) throw new InvalidDataException("файл атрибуции изменился во время чтения.");
+                if (stream.ReadByte() != -1) throw new InvalidDataException("Attribution file changed during reading.");
             }
 
             var utf8 = new System.Text.UTF8Encoding(false, true);
@@ -145,13 +145,13 @@ namespace Kvartal.DemoAudio.Editor
             try { normalized = utf8.GetString(bytes).Replace("\r\n", "\n"); }
             catch (System.Text.DecoderFallbackException e)
             {
-                throw new InvalidDataException("атрибуция должна быть в UTF-8.", e);
+                throw new InvalidDataException("Attribution must use UTF-8.", e);
             }
             using (var sha = SHA256.Create())
             {
                 string actual = BitConverter.ToString(sha.ComputeHash(utf8.GetBytes(normalized))).Replace("-", "");
                 if (!string.Equals(actual, approvedSha256, StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException("текст атрибуции отличается от утверждённого (SHA-256).");
+                    throw new InvalidDataException("Attribution text differs from the approved version (SHA-256).");
             }
         }
 
@@ -175,22 +175,22 @@ namespace Kvartal.DemoAudio.Editor
 
                 if ((parent & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != FileAttributes.Directory)
                     throw new BuildFailedException(Tag +
-                        ": Assets/StreamingAssets должен быть обычной папкой для проверки пути упаковки.");
+                        ": Assets/StreamingAssets must be a regular directory to verify the package path.");
 
                 foreach (var path in Directory.EnumerateFileSystemEntries(streamingAssets))
                 {
                     string name = Path.GetFileName(path);
                     if (!string.Equals(name, packageFolder, StringComparison.OrdinalIgnoreCase)) continue;
                     throw new BuildFailedException(Tag + ": Assets/StreamingAssets/" + name +
-                        " конфликтует с зарезервированным путём " + packageFolder +
-                        ". Переместите этот файл или папку и повторите сборку.");
+                        " conflicts with the reserved path " + packageFolder +
+                        ". Move this file or directory and rebuild.");
                 }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||
                                       e is System.Security.SecurityException)
             {
                 throw new BuildFailedException(Tag +
-                    ": не удалось проверить Assets/StreamingAssets (" + e.GetType().Name + ").");
+                    ": failed to check Assets/StreamingAssets (" + e.GetType().Name + ").");
             }
         }
 
@@ -198,7 +198,7 @@ namespace Kvartal.DemoAudio.Editor
         {
             var attributes = File.GetAttributes(source);
             if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
-                throw new InvalidDataException("ожидался обычный локальный WAV-файл");
+                throw new InvalidDataException("expected a regular local WAV file");
             using (var wav = File.OpenRead(source))
             {
                 LocalWave.RequireMonoPcm16(wav);
@@ -207,7 +207,7 @@ namespace Kvartal.DemoAudio.Editor
                 {
                     string actual = BitConverter.ToString(sha.ComputeHash(wav)).Replace("-", "");
                     if (!string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("отличается от проверенной записи (SHA-256)");
+                        throw new InvalidDataException("differs from the verified recording (SHA-256)");
                 }
             }
         }

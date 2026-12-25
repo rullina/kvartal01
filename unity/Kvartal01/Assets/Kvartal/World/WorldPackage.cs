@@ -1,4 +1,4 @@
-// Открытая выгрузка мира v2: world.json + части mesh_NNN.bin / inst_NNN.bin. Чистый C# без UnityEngine.
+// Open world export v2 with world.json and mesh_NNN.bin / inst_NNN.bin parts. Pure C# without UnityEngine.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -7,7 +7,7 @@ using System.Text;
 
 namespace Kvartal.World
 {
-    /// <summary>Поверхность меша, уже переведённая в систему Unity.</summary>
+    /// <summary>Mesh surface converted to Unity coordinates.</summary>
     public sealed class SurfaceData
     {
         public float[] Pos, Nrm, Uv, Col;   // 3n, 3n, 2n, 4n
@@ -15,7 +15,7 @@ namespace Kvartal.World
         public int VertexCount { get { return Pos.Length / 3; } }
     }
 
-    /// <summary>Меш одним куском: общие массивы вершин и по списку индексов на подмеш (со смещением).</summary>
+    /// <summary>Combined mesh with shared vertex arrays and one offset index list per submesh.</summary>
     public sealed class CombinedMesh
     {
         public float[] Pos, Nrm, Uv, Col;
@@ -26,9 +26,9 @@ namespace Kvartal.World
     public sealed class InstanceSet
     {
         public int Count;
-        public float[] Matrices;    // 16 на экземпляр, столбцами (Matrix4x4), локально к позе узла, в системе Unity
-        public float[] Colors;      // RGBA, пусто если нет useColor
-        public float[] Custom;      // RGBA, пусто если нет useCustom
+        public float[] Matrices;    // 16 values per instance in column order (Matrix4x4), relative to the node pose in Unity coordinates
+        public float[] Colors;      // RGBA, empty without useColor
+        public float[] Custom;      // RGBA, empty without useCustom
     }
 
     public sealed class WorldPackage
@@ -70,11 +70,11 @@ namespace Kvartal.World
             int stride = Doc.VertexStride, n = s.Vertices;
             var r = new SurfaceData { Pos = new float[n * 3], Nrm = new float[n * 3], Uv = new float[n * 2], Col = new float[n * 4], Indices = new int[s.Indices] };
             long o = s.Offset;
-            if (o + (long)n * stride + (long)s.Indices * 4 > data.Length) throw new InvalidDataException("mesh " + mesh.Id + ": поверхность выходит за часть");
+            if (o + (long)n * stride + (long)s.Indices * 4 > data.Length) throw new InvalidDataException("mesh " + mesh.Id + ": surface exceeds part bounds");
             for (int i = 0; i < n; i++, o += stride)
             {
                 int b = (int)o;
-                // 12 float32: позиция, нормаль, UV, RGBA. Z зеркалится, V переворачивается.
+                // 12 float32 values for position, normal, UV and RGBA. Mirror Z and flip V.
                 r.Pos[i * 3] = F(data, b); r.Pos[i * 3 + 1] = F(data, b + 4); r.Pos[i * 3 + 2] = -F(data, b + 8);
                 r.Nrm[i * 3] = F(data, b + 12); r.Nrm[i * 3 + 1] = F(data, b + 16); r.Nrm[i * 3 + 2] = -F(data, b + 20);
                 r.Uv[i * 2] = F(data, b + 24); r.Uv[i * 2 + 1] = 1f - F(data, b + 28);
@@ -84,7 +84,7 @@ namespace Kvartal.World
             for (int i = 0; i < s.Indices; i++)
             {
                 uint v = BitConverter.ToUInt32(data, ib + i * 4);
-                if (v >= (uint)n) throw new InvalidDataException("mesh " + mesh.Id + ": индекс " + v + " >= " + n);
+                if (v >= (uint)n) throw new InvalidDataException("mesh " + mesh.Id + ": index " + v + " >= " + n);
                 r.Indices[i] = (int)v;
             }
             return r;
@@ -116,10 +116,10 @@ namespace Kvartal.World
 
         public InstanceSet ReadInstances(NodeRec node)
         {
-            if (node.Kind != "multimesh") throw new ArgumentException("узел не multimesh: " + node.Path);
+            if (node.Kind != "multimesh") throw new ArgumentException("expected a multimesh node: " + node.Path);
             int fl = Doc.InstFloats, n = node.Count;
             byte[] data = Blob(Doc.PartsInst[node.InstPart].File);
-            if (node.InstOffset + (long)n * fl * 4 > data.Length) throw new InvalidDataException("node " + node.Path + ": экземпляры выходят за часть");
+            if (node.InstOffset + (long)n * fl * 4 > data.Length) throw new InvalidDataException("node " + node.Path + ": instances exceed part bounds");
             var r = new InstanceSet { Count = n, Matrices = new float[n * 16], Colors = new float[node.UseColor ? n * 4 : 0], Custom = new float[node.UseCustom ? n * 4 : 0] };
             var rec = new double[fl];
             for (int i = 0; i < n; i++)
@@ -135,21 +135,21 @@ namespace Kvartal.World
 
         public byte[] ReadFile(string rel) { return read(rel); }
 
-        /// <summary>Проверка как в verify_export.py: размеры и sha256 частей (меньше 50 МиБ), границы мешей и экземпляров, ссылки на материалы и меши. Возвращает список ошибок (пусто — всё в порядке).</summary>
+        /// <summary>As in verify_export.py, checks part sizes (under 50 MiB), SHA-256, mesh and instance bounds and material and mesh references. Returns an empty error list on success.</summary>
         public List<string> Validate()
         {
             var errs = new List<string>();
             const long Limit = 50L * 1024 * 1024;
             Action<string> err = m => { if (errs.Count < 50) errs.Add(m); };
-            if (Doc.VertexStride != 48 || Doc.InstFloats != 20) err("неожиданный stride/instFloats");
+            if (Doc.VertexStride != 48 || Doc.InstFloats != 20) err("unexpected stride/instFloats");
             Action<PartInfo[], string> parts = (arr, kind) =>
             {
                 foreach (var p in arr)
                 {
                     byte[] d;
                     try { d = Blob(p.File); } catch (Exception e) { err(p.File + ": " + e.Message); continue; }
-                    if (d.LongLength != p.Bytes) err(p.File + ": размер " + d.LongLength + " != " + p.Bytes);
-                    if (d.LongLength >= Limit) err(p.File + ": больше 50 МиБ");
+                    if (d.LongLength != p.Bytes) err(p.File + ": size " + d.LongLength + " != " + p.Bytes);
+                    if (d.LongLength >= Limit) err(p.File + ": must be under 50 MiB");
                     if (Sha(d) != p.Sha256) err(p.File + ": sha256");
                 }
             };
@@ -158,13 +158,13 @@ namespace Kvartal.World
             foreach (var m in Doc.Meshes)
             {
                 if (m.Mats.Length != m.Surfaces.Length) err("mesh " + m.Id + ": mats/surfaces");
-                foreach (int mid in m.Mats) if (mid >= nmat) err("mesh " + m.Id + ": материал " + mid);
-                if (m.Part < 0 || m.Part >= Doc.PartsMesh.Length) { err("mesh " + m.Id + ": часть"); continue; }
+                foreach (int mid in m.Mats) if (mid >= nmat) err("mesh " + m.Id + ": material " + mid);
+                if (m.Part < 0 || m.Part >= Doc.PartsMesh.Length) { err("mesh " + m.Id + ": invalid part"); continue; }
                 int len = Blob(Doc.PartsMesh[m.Part].File).Length;
                 foreach (var s in m.Surfaces)
                 {
-                    if (s.Indices % 3 != 0) err("mesh " + m.Id + ": индексов не кратно 3");
-                    if (s.Offset + (long)s.Vertices * Doc.VertexStride + (long)s.Indices * 4 > len) err("mesh " + m.Id + ": выход за часть");
+                    if (s.Indices % 3 != 0) err("mesh " + m.Id + ": index count must be a multiple of 3");
+                    if (s.Offset + (long)s.Vertices * Doc.VertexStride + (long)s.Indices * 4 > len) err("mesh " + m.Id + ": outside part bounds");
                 }
             }
             foreach (var n in Doc.Nodes)
@@ -174,7 +174,7 @@ namespace Kvartal.World
                 if (n.Kind == "multimesh")
                 {
                     if (n.InstPart < 0 || n.InstPart >= Doc.PartsInst.Length) { err("node " + n.Path + ": instPart"); continue; }
-                    if (n.InstOffset + (long)n.Count * Doc.InstFloats * 4 > Blob(Doc.PartsInst[n.InstPart].File).Length) err("node " + n.Path + ": экземпляры за частью");
+                    if (n.InstOffset + (long)n.Count * Doc.InstFloats * 4 > Blob(Doc.PartsInst[n.InstPart].File).Length) err("node " + n.Path + ": instances exceed part bounds");
                 }
             }
             foreach (var b in Doc.Bodies)

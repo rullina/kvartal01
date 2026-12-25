@@ -102,19 +102,19 @@ namespace Kvartal.Vehicles.Pilot.Editor
             int index = Array.IndexOf(args, "-kvRouteSource");
             if (index < 0) return "local";
             if (index + 1 >= args.Length || !Regex.IsMatch(args[index + 1], @"\A[0-9a-f]{40}\z"))
-                throw new BuildFailedException("-kvRouteSource ожидает полный SHA из git rev-parse HEAD.");
+                throw new BuildFailedException("-kvRouteSource requires the full SHA from git rev-parse HEAD.");
             return args[index + 1];
         }
 
         static void CreateScene(string source, bool courtyard = false, string revision = "local")
         {
-            if (!File.Exists(source)) throw new FileNotFoundException("Нужен GLB из корня rullina/kvartal01.", source);
+            if (!File.Exists(source)) throw new FileNotFoundException("The GLB from the rullina/kvartal01 root is required.", source);
             Directory.CreateDirectory(DirectoryPath);
             File.Copy(source, GlbPath, true);
             AssetDatabase.ImportAsset(GlbPath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
             AssetDatabase.Refresh();
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(GlbPath);
-            if (model == null) throw new BuildFailedException("niva_v2.glb: glTFast не создал модель.");
+            if (model == null) throw new BuildFailedException("niva_v2.glb: glTFast failed to create the model.");
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var course = new GameObject(courtyard ? "Дневной двор" : "Полигон");
@@ -135,7 +135,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var car = carObject.AddComponent<NivaPilotCar>();
 
             var imported = (GameObject)PrefabUtility.InstantiatePrefab(model, carObject.transform);
-            // glTFast отражает X. Поворот на 180° даёт в кузове исходный X и перед по +Z.
+            // glTFast mirrors X. Rotating 180° restores the original body X and points the nose along +Z.
             imported.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             car.SetModel(imported.transform);
             Material glass = SetVehicleMaterials(imported.transform);
@@ -172,7 +172,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 DemoRangeBuilder.Install(yard, pilot, walker, view, DirectoryPath);
             }
             string path = courtyard ? CourtyardPath : ScenePath;
-            if (!EditorSceneManager.SaveScene(scene, path)) throw new BuildFailedException($"Не записалась {path}.");
+            if (!EditorSceneManager.SaveScene(scene, path)) throw new BuildFailedException($"Failed to save {path}.");
             AssetDatabase.SaveAssets();
             Debug.Log($"KV-NIVA SCENE {path}");
         }
@@ -181,7 +181,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         {
             const string shaderPath = "Packages/com.unity.cloud.gltfast/Runtime/Shader/glTF-pbrMetallicRoughness.shadergraph";
             Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(shaderPath);
-            if (shader == null) throw new BuildFailedException("niva_v2.glb: недоступен glTFast PBR Shader Graph.");
+            if (shader == null) throw new BuildFailedException("niva_v2.glb: glTFast PBR Shader Graph unavailable.");
 
             var remapped = new Dictionary<Material, Material>();
             Renderer[] renderers = imported.GetComponentsInChildren<Renderer>(true);
@@ -193,7 +193,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 {
                     Material source = materials[index];
                     if (source == null || !source.HasProperty("baseColorTexture") || source.GetTexture("baseColorTexture") == null)
-                        throw new BuildFailedException($"niva_v2.glb: не импортирована текстура {renderer.name}.");
+                        throw new BuildFailedException($"niva_v2.glb: failed to import texture for {renderer.name}.");
                     if (!remapped.TryGetValue(source, out Material material))
                     {
                         material = MakeVehicleMaterial(source, shader);
@@ -204,7 +204,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 }
                 renderer.sharedMaterials = materials;
             }
-            if (!glass) throw new BuildFailedException("niva_v2.glb: не импортировано стекло.");
+            if (!glass) throw new BuildFailedException("niva_v2.glb: failed to import glass.");
             Debug.Log($"KV-NIVA MODEL renderers={renderers.Length} materials={remapped.Count} shader={shader.name}");
             return glass;
         }
@@ -259,8 +259,8 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
         static Material MakeVehicleMaterial(Material source, Shader shader)
         {
-            // Импортёр может выбрать Built-in в пакетном редакторе. У обоих шейдеров glTFast
-            // общие свойства PBR. Копируем текстуры и факторы и явно задаём состояния URP.
+            // In batch mode the importer may choose Built-in. Both glTFast shaders share PBR properties.
+            // Copy textures and factors and set URP states explicitly.
             const string baseColor = "baseColorFactor";
             Material material = MaterialAsset(source.name, shader, Color.white);
             material.CopyMatchingPropertiesFromMaterial(source);
@@ -303,10 +303,10 @@ namespace Kvartal.Vehicles.Pilot.Editor
         {
             Transform[] nodes = imported.GetComponentsInChildren<Transform>(true);
             foreach (string detail in new[] { "WheelFL", "WheelRL", "WheelFR", "WheelRR", "SteeringWheel" })
-                if (Array.Find(nodes, node => node.name == detail) == null) throw new BuildFailedException($"niva_v2.glb: нет {detail}.");
+                if (Array.Find(nodes, node => node.name == detail) == null) throw new BuildFailedException($"niva_v2.glb: missing {detail}.");
 
             Shader dialShader = AssetDatabase.LoadAssetAtPath<Shader>(PilotPath + "/NivaInstruments.shader");
-            if (dialShader == null) throw new BuildFailedException("Недоступен шейдер приборов Нивы.");
+            if (dialShader == null) throw new BuildFailedException("Niva instrument shader unavailable.");
             Material pointer = MaterialAsset("Стрелка", dialShader, new Color(1f, .25f, .10f));
             Vector3 normal = imported.parent.TransformDirection(new Vector3(0f, .342f, -.94f).normalized);
             AddDial("DialRpm", "GaugeNeedle1", nodes, pointer, normal);
@@ -316,19 +316,19 @@ namespace Kvartal.Vehicles.Pilot.Editor
         static void AddDial(string name, string pivotName, Transform[] nodes, Material pointer, Vector3 faceNormal)
         {
             Transform pivot = Array.Find(nodes, node => node.name == pivotName);
-            if (pivot == null) throw new BuildFailedException($"Не найдена ось прибора {name}.");
+            if (pivot == null) throw new BuildFailedException($"Instrument pivot {name} not found.");
 
             Material plate = MaterialAsset(name, pointer.shader, new Color(.94f, .98f, .68f));
             plate.SetTexture("_BaseMap", DialMask(name));
             EditorUtility.SetDirty(plate);
 
-            // Перед исходной осью есть ещё слой штатной панели (~2,3 мм).
-            // Шкала и стрелка должны лежать перед ним в порядке от панели к глазам.
+            // Another dashboard layer sits ~2.3 mm in front of the original pivot.
+            // Place the dial and then the needle in front of that layer, in order toward the viewer.
             Vector3 center = pivot.position;
             Quaternion rotation = Quaternion.LookRotation(-faceNormal, Vector3.up);
             pivot.position = center + faceNormal * .008f;
             InstrumentQuad(name, pivot.parent, plate, center + faceNormal * .0055f, rotation, new Vector2(.074f, .074f));
-            // В исходной альфа-текстуре только круг у оси. Продлеваем его указателем.
+            // The original alpha texture has only the pivot circle. Extend it with a pointer.
             Vector3 needleCenter = pivot.position + rotation * Vector3.up * .014f;
             InstrumentQuad(name + " · стрелка", pivot, pointer, needleCenter, rotation, new Vector2(.0026f, .029f));
         }
@@ -340,7 +340,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             bool create = mask == null;
             if (create) mask = new Texture2D(2, 2, TextureFormat.RGBA32, true, true) { name = name };
             if (!ImageConversion.LoadImage(mask, File.ReadAllBytes($"{PilotPath}/Textures/{name}.png")))
-                throw new BuildFailedException($"Не загружен рисунок прибора {name}.");
+                throw new BuildFailedException($"Failed to load dial artwork for {name}.");
 
             Color32[] pixels = mask.GetPixels32();
             int marks = 0;
@@ -352,7 +352,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 byte alpha = pixel.a < 128 ? (byte)0 : (byte)Mathf.RoundToInt(Mathf.Lerp(64f, 255f, ink));
                 pixels[index] = new Color32(255, 255, 255, alpha);
             }
-            if (marks < 100) throw new BuildFailedException($"Маска прибора {name} лишилась делений.");
+            if (marks < 100) throw new BuildFailedException($"Instrument mask for {name} lost its tick marks.");
 
             mask.SetPixels32(pixels);
             mask.wrapMode = TextureWrapMode.Clamp;
@@ -380,7 +380,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         static void BuildCourse(Transform root)
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (lit == null) throw new BuildFailedException("Полигон: недоступен URP Lit.");
+            if (lit == null) throw new BuildFailedException("Test track: URP Lit unavailable.");
             Material asphalt = MaterialAsset("Асфальт", lit, new Color(.23f, .24f, .25f));
             Material grass = MaterialAsset("Трава", lit, new Color(.34f, .43f, .29f));
             Material markings = MaterialAsset("Разметка", lit, new Color(.89f, .87f, .73f));
@@ -413,14 +413,14 @@ namespace Kvartal.Vehicles.Pilot.Editor
         static void BuildCourtyard(Transform root)
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit");
-            if (lit == null) throw new BuildFailedException("Двор: недоступен URP/Lit.");
+            if (lit == null) throw new BuildFailedException("Courtyard: URP/Lit unavailable.");
             Material asphalt = MaterialAsset("Двор — асфальт", lit, new Color(.26f, .27f, .26f));
             Material lawn = MaterialAsset("Двор — газон", lit, new Color(.30f, .40f, .23f));
             Material border = AssetDatabase.LoadAssetAtPath<Material>(CourtyardMaterials + "Cement.mat");
             Material markings = MaterialAsset("Двор — парковка", lit, new Color(.82f, .80f, .65f));
-            if (border == null) throw new BuildFailedException("Двор: не найден материал бордюра.");
+            if (border == null) throw new BuildFailedException("Courtyard: curb material not found.");
 
-            // Размеры двора из #136. Борта и клумбы оставляют свободную полосу и место для высадки.
+            // Yard dimensions from #136. Barriers and flower beds leave a clear lane and room to exit.
             Box("Двор", root, asphalt, new Vector3(0f, -.1f, 0f), new Vector3(16.8f, .20f, 24.8f), true);
             Box("Газон вокруг двора", root, lawn, new Vector3(0f, -.18f, 0f), new Vector3(50f, .24f, 46f), false);
             Box("Борт двора", root, border, new Vector3(8.3f, .32f, 0f), new Vector3(.2f, .64f, 24.8f), true);
@@ -450,7 +450,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 {
                     if (!source.TryGetComponent<MeshFilter>(out var mesh) || !mesh.sharedMesh ||
                         !source.TryGetComponent<MeshRenderer>(out var renderer)) continue;
-                    // Переносим только сетки и материалы. Камера, скрипты и освещение исходной сцены не копируются.
+                    // Copy only meshes and materials. Exclude the source scene's camera, scripts and lighting.
                     CopyMesh(source.name, frontage.transform, source.transform.localPosition, source.transform.localRotation,
                         source.transform.localScale, mesh.sharedMesh, renderer.sharedMaterials);
                     if (source.name == "Bench L")
@@ -462,7 +462,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
                     }
                     count++;
                 }
-                if (count != 13) throw new BuildFailedException($"Двор: ожидалось 13 сеток демодвора, получено {count}.");
+                if (count != 13) throw new BuildFailedException($"Courtyard: expected 13 demo yard meshes, got {count}.");
             }
             finally { EditorSceneManager.ClosePreviewScene(reference); }
         }
@@ -482,7 +482,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         static void LightCourse(Transform root, bool courtyard = false)
         {
             Shader skyShader = Shader.Find("Skybox/Procedural");
-            if (skyShader == null) throw new BuildFailedException("Полигон: недоступен Skybox/Procedural.");
+            if (skyShader == null) throw new BuildFailedException("Test track: Skybox/Procedural unavailable.");
             Material sky = MaterialAsset("Небо", skyShader, Color.white);
             sky.SetColor("_SkyTint", new Color(.53f, .66f, .78f));
             sky.SetColor("_GroundColor", new Color(.49f, .51f, .43f));

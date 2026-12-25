@@ -4,10 +4,10 @@ using Kvartal.Contracts;
 namespace Kvartal.Sound
 {
     /// <summary>
-    /// Расширение общего контракта <see cref="ISfxService"/> для звукового банка (адаптера AudioMixer):
-    /// доступ к списку загруженных клипов и к сырому ресурсу клипа (Godot: <c>Sfx.streams</c> и <c>Sfx.get_stream</c>).
-    /// Остальные модули игры работают через <see cref="ISfxService"/> и <see cref="Services.Sfx"/>;
-    /// дубли <c>V3</c>, <c>ISoundHandle</c>, <c>ISoundAnchor</c> и <c>ISfx</c> удалены в пользу <c>Kvartal.Contracts</c>.
+    /// Extend <see cref="ISfxService"/> for the sound bank (AudioMixer adapter) to expose
+    /// loaded clips and raw clip assets (Godot <c>Sfx.streams</c> and <c>Sfx.get_stream</c>).
+    /// Other game modules use <see cref="ISfxService"/> and <see cref="Services.Sfx"/>.
+    /// <c>Kvartal.Contracts</c> replaces duplicate <c>V3</c>, <c>ISoundHandle</c>, <c>ISoundAnchor</c> and <c>ISfx</c> types.
     /// </summary>
     public interface ISfxClipBank : ISfxService
     {

@@ -3,11 +3,11 @@ using System;
 namespace Kvartal.Story.Cutscenes
 {
     /// <summary>
-    /// Чистая логика карточки выбора (порт scripts/story/choice_panel.gd, U-13).
-    /// Режим по умолчанию: «ЯРИК / [ ] УБИТЬ ИХ ВСЕХ».
-    /// Режим переклички (rollcall): «СТАДИОН   /   ВХОДЯЩИЙ / [ ] ПРИНЯТЬ ВЫЗОВ».
-    /// Подтверждение: галочка, Пробел, Enter или NumpadEnter → задержка 0,28 с (с учётом паузы) → Confirmed и закрытие.
-    /// Тексты перенесены дословно из choice_panel.gd без смягчения и отсебятины.
+    /// Engine-independent choice panel logic from scripts/story/choice_panel.gd (U-13).
+    /// Default mode shows DefaultTitle and the DefaultOption checkbox.
+    /// Roll call mode (rollcall) shows RollcallTitle and the RollcallOption checkbox.
+    /// Check the box or press Space, Enter or NumpadEnter. Wait 0.28 s excluding pauses, raise Confirmed and close.
+    /// Keep all text verbatim from choice_panel.gd without softening or embellishment.
     /// </summary>
     public sealed class ChoicePanelState
     {
@@ -46,7 +46,7 @@ namespace Kvartal.Story.Cutscenes
             ConfirmTimer = 0f;
         }
 
-        /// <summary>Переключение галочки (от UI Toggle или клавиатуры). Повторное включение безопасно игнорируется.</summary>
+        /// <summary>Toggle the checkbox via UI Toggle or keyboard. Ignore repeated checks.</summary>
         public void SetChecked(bool on)
         {
             if (!Visible || Closed) return;
@@ -59,8 +59,8 @@ namespace Kvartal.Story.Cutscenes
         }
 
         /// <summary>
-        /// Нажатие клавиши подтверждения (Пробел, Enter, NumpadEnter).
-        /// Возвращает true, если событие поглощено видимой карточкой.
+        /// Handle a confirmation key (Space, Enter, NumpadEnter).
+        /// Return true if the visible panel consumed the event.
         /// </summary>
         public bool HandleConfirmKey(bool pressed, bool echo)
         {
@@ -71,8 +71,8 @@ namespace Kvartal.Story.Cutscenes
         }
 
         /// <summary>
-        /// Шаг таймера подтверждения (в Unity передавать Time.deltaTime: в Godot create_timer(0.28, false)
-        /// стоит на паузе вместе с деревом).
+        /// Advance the confirmation timer with Unity Time.deltaTime to match Godot create_timer(0.28, false),
+        /// which pauses with the scene tree.
         /// </summary>
         public void Tick(float dt)
         {

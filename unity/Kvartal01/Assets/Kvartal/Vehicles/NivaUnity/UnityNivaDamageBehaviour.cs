@@ -5,7 +5,7 @@ using NumVec3 = System.Numerics.Vector3;
 
 namespace Kvartal.Vehicles.Niva.UnityAdapters
 {
-    /// <summary>Приёмник визуальных эффектов повреждений Нивы (осколки стекла, искры, дым из-под капота).</summary>
+    /// <summary>Receives Niva damage effects (glass shards, sparks and underhood smoke).</summary>
     public interface INivaEffectsSink
     {
         void SpawnGlassShards(Vector3 unityWorldPosition);
@@ -14,9 +14,9 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
     }
 
     /// <summary>
-    /// Главный MonoBehaviour адаптера повреждений ВАЗ-21214 (U-52):
-    /// реализует <see cref="INivaHost"/> и <see cref="ISparkSink"/>, связывает <see cref="NivaDamage"/>,
-    /// <see cref="NivaEffects"/> и <see cref="MountSet"/> с Unity <see cref="Rigidbody"/> и <see cref="Transform"/>.
+    /// Main MonoBehaviour for the U-52 VAZ-21214 damage adapter.
+    /// Implements <see cref="INivaHost"/> and <see cref="ISparkSink"/>. Connects <see cref="NivaDamage"/>,
+    /// <see cref="NivaEffects"/> and <see cref="MountSet"/> to Unity <see cref="Rigidbody"/> and <see cref="Transform"/>.
     /// </summary>
     public sealed class UnityNivaDamageBehaviour : MonoBehaviour, INivaHost, ISparkSink
     {
@@ -29,8 +29,8 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
         public float fallbackMass = 1210f;
 
         /// <summary>
-        /// Вызывается после создания физического обломка детали (имя детали, GameObject обломка):
-        /// сцена может скопировать реальный MeshFilter/MeshRenderer или перенести номерной знак с оторванным бампером.
+        /// Called with the part name and debris GameObject after spawning physical debris.
+        /// The scene can copy the actual MeshFilter/MeshRenderer or move the license plate with a detached bumper.
         /// </summary>
         public event Action<string, GameObject> OnDebrisSpawned;
 
@@ -63,7 +63,7 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
             PushSmokeState();
         }
 
-        /// <summary>Принимает контакт удара в координатах Unity (например из Collision или IChassisBody).</summary>
+        /// <summary>Receives impact contact data in Unity coordinates, e.g. from Collision or IChassisBody.</summary>
         public (ImpactResult DamageResult, NivaEffects.ImpactInfo EffectsInfo) ApplyImpactUnity(
             Vector3 unityWorldPoint, Vector3 unityWorldNormal, double impulse,
             double sliding = 0.0, bool chassisContact = false)
@@ -76,13 +76,13 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
             return (dmg, fx);
         }
 
-        /// <summary>Пробой подвески в точке Unity (аналог сигнала bottomed шасси).</summary>
+        /// <summary>Suspension bottoming at a Unity point, equivalent to the chassis bottomed signal.</summary>
         public void OnBottomedUnity(Vector3 unityWorldPoint, double speed)
         {
             Effects?.OnBottomed(NivaAxes.ToGodot(unityWorldPoint), speed);
         }
 
-        /// <summary>Физический шаг: дребезг петель, старение обломков (6 с), снос дыма встречным потоком.</summary>
+        /// <summary>Each physics step rattles hinges, ages debris (6 s) and deflects smoke in the oncoming airflow.</summary>
         public void StepPhysics(double dt, double speed)
         {
             Damage?.Update(dt, speed);

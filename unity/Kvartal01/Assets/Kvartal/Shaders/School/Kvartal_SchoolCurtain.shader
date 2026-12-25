@@ -1,6 +1,6 @@
-// Штора школы (перенос scripts/school/curtain.gdshader, U-22a): складки и покачивание от сквозняка,
-// разрывы и прогары через INSTANCE_CUSTOM (_InstCustom: x фаза, y сила ветра, z tear, w burned).
-// Двусторонняя (Cull Off), альфа-отсечение в ForwardLit/ShadowCaster/DepthOnly/DepthNormals. НЕ ПРОВЕРЕНО в Unity.
+// School curtain from scripts/school/curtain.gdshader (U-22a) folds, sways in drafts, tears and burns
+// using INSTANCE_CUSTOM (_InstCustom x phase, y wind strength, z tear, w burned).
+// Double-sided (Cull Off) with alpha clipping in ForwardLit/ShadowCaster/DepthOnly/DepthNormals. Unverified in Unity.
 Shader "Kvartal/School/Curtain"
 {
     Properties
@@ -35,7 +35,7 @@ Shader "Kvartal/School/Curtain"
             float ph = cust.x * 6.283;
             float tear = cust.z;
             float wind = 0.3 + cust.y + tear * 3.0;
-            float hang = 1.0 - uvG.y;           // 0 — верх, 1 — низ (в осях Godot UV)
+            float hang = 1.0 - uvG.y;           // 0 top, 1 bottom in Godot UVs
             float hang2 = hang * hang;
             float s = sin(uvG.x * _pleats + ph);
             float dz = s * _depth * (0.6 + 0.4 * hang)
@@ -44,7 +44,7 @@ Shader "Kvartal/School/Curtain"
             float dx = hang2 * wind * 0.03 * sin(_Time.y * 0.7 + ph * 1.7)
                      + tear * hang2 * 0.12 * sin(_Time.y * 5.0 + uvG.y * 9.0 + ph);
             float dy = tear * hang2 * 0.18;
-            // Ось Z в Unity зеркальна Godot (KToGodot): смещение по Z инвертируется
+            // Unity mirrors Godot Z (KToGodot), so reverse the Z offset.
             positionOS.x += dx;
             positionOS.y += dy;
             positionOS.z -= dz;

@@ -74,7 +74,7 @@ namespace Kvartal.Assets.Editor
             {
                 if (t.times == null || t.times.Length == 0) continue;
                 string path;
-                if (!paths.TryGetValue(t.bone, out path)) { Debug.LogWarning("[Clips] нет кости " + t.bone + " в скелете, клип " + src.name); continue; }
+                if (!paths.TryGetValue(t.bone, out path)) { Debug.LogWarning("[Clips] missing skeleton bone " + t.bone + " in clip " + src.name); continue; }
                 int n = t.times.Length;
                 if (t.type == "rotation")
                 {
@@ -146,7 +146,7 @@ namespace Kvartal.Assets.Editor
                 }
             }
             AssetDatabase.SaveAssets();
-            Debug.Log("[Clips] клипов создано: " + made);
+            Debug.Log("[Clips] clips created: " + made);
             return made > 0 ? 0 : 1;
         }
 
@@ -168,7 +168,7 @@ namespace Kvartal.Assets.Editor
                 maxPos = Mathf.Max(maxPos, Vector3.Distance(t.localPosition, Pos(b.rest_position, 0)));
                 maxAng = Mathf.Max(maxAng, Quaternion.Angle(t.localRotation, Rot(b.rest_rotation, 0)));
             }
-            Debug.Log("[Clips] костей без пары: " + missing + ", макс. ошибка позиции (м): " + maxPos + ", поворота (град): " + maxAng);
+            Debug.Log("[Clips] unmatched bones: " + missing + ", max position error (m): " + maxPos + ", rotation (deg): " + maxAng);
         }
     }
 }

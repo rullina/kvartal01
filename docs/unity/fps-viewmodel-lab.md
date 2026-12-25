@@ -1,52 +1,52 @@
-# FPS-стенд Квартала 01
+# Kvartal 01 FPS lab
 
-Стенд открывается отдельной сценой в Unity 6000.3.30f1 с URP 17.3.0. У M1911, AKX200 и ножа Дубинина одна камера и одна модель рук KINEMATION. Скрытый риг ножа задаёт анимацию и поворот клинка через `weapon_r`, а центр кольца привязан к указательному пальцу правой перчатки.
+Open the standalone scene in Unity 6000.3.30f1 with URP 17.3.0. The M1911, AKX200 and Dubinin knife share one camera and one KINEMATION arm model. A hidden knife rig drives blade animation and rotation through `weapon_r`. The ring center follows the right glove's index finger.
 
-## Подготовка
+## Setup
 
-Скачайте два файла из [релиза FPS Animation Pro 1.3.0](https://github.com/rullina/assets/releases/tag/fps-animation-pro-1.3.0) в каталог с лицензированными ассетами. Из корня репозитория запустите Python 3.11 или новее.
+Download both [FPS Animation Pro 1.3.0 release files](https://github.com/rullina/assets/releases/tag/fps-animation-pro-1.3.0) to your licensed asset directory. Run from the repository root with Python 3.11 or later.
 
 ```sh
-python tools/fps-viewmodel-lab/stage.py <каталог-с-пакетами>
+python tools/fps-viewmodel-lab/stage.py <package-directory>
 ```
 
-Скрипт сверяет SHA-256 исходников, извлекает нужные модели, клипы, текстуры, материалы и звуки KINEMATION с оригинальными GUID. Unity создаёт сцену и материал ножа внутри локального `Assets/FpsViewmodelLabLocal/`. Этот каталог исключён из Git. Если в проекте уже есть полные пакеты с теми же GUID, используйте чистую рабочую копию.
+The script checks source SHA-256 values and extracts the required models, clips, textures, materials and KINEMATION sounds with original GUIDs. Unity creates the scene and knife material under the Git-ignored `Assets/FpsViewmodelLabLocal/`. Use a clean checkout if full packages with those GUIDs already exist.
 
-В Unity выберите **Квартал 01 → FPS-стенд → Проверить импорт**, затем **Собрать и открыть сцену**. Стенд запускается кнопкой Play. Автоматическую проверку можно запустить из EditMode в Test Runner, выбрав `Kvartal.FpsViewmodelLab.EditMode`. Ручной режим `fps_viewmodel_lab=true` в Unity CI выполняет ту же проверку в GameCI. Для загрузки исходников в этом режиме используется секрет репозитория `FPS_LAB_ASSETS_READ_TOKEN` с разрешением Contents: read на `rullina/assets`.
+In Unity select **Квартал 01 → FPS-стенд → Проверить импорт** to verify imports, then **Собрать и открыть сцену** to build and open the scene. Press Play. For automated checks, select `Kvartal.FpsViewmodelLab.EditMode` in the Test Runner's EditMode tab. Manual Unity CI with `fps_viewmodel_lab=true` runs the same check in GameCI. It downloads sources using the repository secret `FPS_LAB_ASSETS_READ_TOKEN` with `Contents: read` on `rullina/assets`.
 
-| Управление | Оружие | Нож |
+| Control | Firearm | Knife |
 |---|---|---|
-| 1 / 2 / 3 | M1911 / AKX200 / нож | |
-| ЛКМ | Выстрел. Удержание у AKX200 даёт очередь | Достать |
-| R | Обычная перезарядка | |
-| T | Пустая перезарядка | |
+| 1 / 2 / 3 | M1911 / AKX200 / knife | |
+| Left click | Fire. Hold for an AKX200 burst. | Draw |
+| R | Tactical reload | |
+| T | Empty reload | |
 
-При обычной перезарядке (R) в патроннике уже есть патрон. После смены магазина можно продолжить стрельбу. При пустой перезарядке (T) отстреляли все патроны. После смены магазина анимация включает досыл первого патрона. На стенде обе анимации запускаются сразу по своим клавишам.
+R assumes a chambered round. Firing can resume after the magazine swap. T assumes an empty chamber, so the animation also chambers the first round after the swap. Each key triggers its animation immediately.
 
-## Приёмка на одном экране
+## Single-screen acceptance
 
-1. Пройдите `1 → 2 → 3 → 1` и сохраните по кадру из Game View с каждым предметом. Сверьте перчатки, рукава и отсутствие других активных моделей.
-2. На каждом огнестрельном предмете пройдите обычную и пустую перезарядку. Сверьте положение магазина, рук и возврат в ожидание. Проверьте синхронность звука и движения.
-3. Для ножа проверьте положение клинка в руке после выбора предмета и доставания по ЛКМ.
-4. Проверьте одиночные выстрелы M1911 и очередь AKX200 с отпусканием ЛКМ. Оцените отдачу рук, движение деталей и звук. Для лаборатории звук M1911 взят из ссылки на штатный клип KINEMATION, который лежит в папке X18. В ножевых клипах звук отключён.
+1. Run `1 → 2 → 3 → 1` and save a Game View frame per item. Check gloves and sleeves and confirm no other models remain active.
+2. Run both reloads on each firearm. Check magazine and hand positions, return to idle and audio synchronization.
+3. Check blade placement in the hand after selecting the knife and again after drawing it with a left click.
+4. Fire single M1911 shots and an AKX200 burst, then release the mouse button. Check arm recoil, moving parts and sound. The lab uses the M1911's referenced KINEMATION shot clip from the X18 folder. Knife clips are muted.
 
-Источники и условия использования указаны в [credits/fps-viewmodel-lab.md](../../credits/fps-viewmodel-lab.md). [Первоначальный хэндофф](fps-viewmodel-handoff.md).
+See [sources and terms](../../credits/fps-viewmodel-lab.md) and the [original handoff](fps-viewmodel-handoff.md).
 
-Для трёх автоматических кадров запустите EditMode с графикой и передайте `-kvFpsCapture <папка>`. Например, в редакторе из командной строки используйте аргументы ниже и укажите абсолютные пути. Папка с кадрами должна оставаться вне Git.
+To capture three frames automatically, run EditMode with graphics enabled and pass `-kvFpsCapture <directory>`. Use absolute paths and keep captures outside Git.
 
 ```sh
-Unity -batchmode -projectPath <путь-к-unity/Kvartal01> -runTests -testPlatform EditMode \
-  -assemblyNames Kvartal.FpsViewmodelLab.EditMode -testResults <путь-к-xml> \
-  -kvFpsCapture <папка-для-кадров>
+Unity -batchmode -projectPath <path-to-unity/Kvartal01> -runTests -testPlatform EditMode \
+  -assemblyNames Kvartal.FpsViewmodelLab.EditMode -testResults <xml-path> \
+  -kvFpsCapture <capture-directory>
 ```
 
-## Сборка Win64
+## Win64 build
 
-Подготовьте оба пакета и выполните в Unity 6000.3.30f1 с модулем Windows Build Support (Mono).
+Stage both packages and run Unity 6000.3.30f1 with Windows Build Support (Mono).
 
 ```sh
-Unity -batchmode -quit -projectPath <путь-к-unity/Kvartal01> -buildTarget Win64 \
+Unity -batchmode -quit -projectPath <path-to-unity/Kvartal01> -buildTarget Win64 \
   -executeMethod Kvartal.FpsViewmodelLab.FpsViewmodelLabScene.BuildWin64
 ```
 
-Плеер `Kvartal01FpsLab.exe` появится в `Build/FpsViewmodelLab/Win64/` внутри проекта. Переносите всю папку Win64 вместе с EXE. Плеер сразу открывает сцену стенда.
+Unity writes `Kvartal01FpsLab.exe` under `Build/FpsViewmodelLab/Win64/` in the project. Transfer the entire Win64 folder with the EXE. The player opens directly in the lab scene.

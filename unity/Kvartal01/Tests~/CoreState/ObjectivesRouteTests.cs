@@ -32,14 +32,14 @@ namespace Kvartal.Core.State.Tests
             o.Changed += texts.Add;
             Assert.False(o.Visible);
             o.Set(new Goal("Найдите вход", Route.Stairs));
-            o.Set(new Goal("Найдите вход", Route.Stairs));           // та же цель: события нет
+            o.Set(new Goal("Найдите вход", Route.Stairs));           // unchanged objective emits no event
             Assert.Equal(new[] { "Найдите вход" }, texts);
             Assert.True(o.Visible); Assert.Equal("Найдите вход", o.Caption); Assert.Equal(30, o.PanelTop);
             o.Set(new Goal("Кадр", null, true));
             Assert.Equal(78, o.PanelTop);
             o.Clear();
             Assert.False(o.Visible);
-            o.Clear();                                                // пустая цель повторно: ничего
+            o.Clear();                                                // clearing an empty objective does nothing
             Assert.Equal(3, texts.Count);
         }
 
@@ -49,9 +49,9 @@ namespace Kvartal.Core.State.Tests
             var o = new Objectives();
             o.Set(new Goal("Цель"));
             o.Hide();
-            Assert.False(o.Visible);                                  // «пауза прячет маркер»
+            Assert.False(o.Visible);                                  // pause hides the marker
             o.Show();
-            Assert.True(o.Visible);                                   // «цель после паузы»
+            Assert.True(o.Visible);                                   // objective returns after pause
             o.Clear(); o.Hide(); o.Show();
             Assert.False(o.Visible);
         }
@@ -77,7 +77,7 @@ namespace Kvartal.Core.State.Tests
             Assert.False(m.OnEdge);
             Assert.Equal(new Vec2(800, 400), m.Point);
             Assert.Equal(5, m.Outline.Length);
-            Assert.Equal(new Vec2(800, 388), m.Outline[0]);          // вершина ромба: вверх на 12
+            Assert.Equal(new Vec2(800, 388), m.Outline[0]);          // diamond tip, 12 up
             Assert.Equal("10 м", m.Label);
         }
 
@@ -88,8 +88,8 @@ namespace Kvartal.Core.State.Tests
             var m = ObjectiveMarker.Compute(new Goal("x", new Vec3(100, 0, 0)), cam, Area, true);
             Assert.True(m.OnEdge);
             Assert.Equal(1f, m.Direction.X, 3);
-            Assert.Equal(1600 - 62f, m.Point.X, 2);                   // правый край безопасной области
-            Assert.Equal(Area.Y * 0.5f - 15f, m.Point.Y, 2);          // центр безопасной по высоте: (116 + 900-146)/2 ... (116+ (900-262)/2) = 435
+            Assert.Equal(1600 - 62f, m.Point.X, 2);                   // right edge of safe area
+            Assert.Equal(Area.Y * 0.5f - 15f, m.Point.Y, 2);          // vertical center of safe area = 116 + (900 - 262)/2 = 435
         }
 
         [Fact]
@@ -98,8 +98,8 @@ namespace Kvartal.Core.State.Tests
             var cam = new FakeCamera { Position = Vec3.Zero, Behind = true, Local = new Vec3(-3f, 40f, 5f) };
             var m = ObjectiveMarker.Compute(new Goal("x", new Vec3(0, 0, -10)), cam, Area, true);
             Assert.True(m.OnEdge);
-            Assert.True(m.Direction.X < 0);                           // цель слева-сзади
-            Assert.True(m.Direction.Y < 0);                           // вверх на экране (y вверх в камере -> минус по экрану)
+            Assert.True(m.Direction.X < 0);                           // target behind and to the left
+            Assert.True(m.Direction.Y < 0);                           // up on screen (positive camera y maps to negative screen y)
             Assert.Equal(1f, m.Direction.Length, 3);
         }
 
@@ -147,14 +147,14 @@ namespace Kvartal.Core.State.Tests
             _route.Tick(Free(new Vec3(14, 1, 12), room: ""));
             Assert.Equal("Войдите в блок А", _goals.Caption);
 
-            _route.Tick(Free(new Vec3(1.5f, 0.9f, 5.6f), "103 кабинет"));       // как step_to в chapter_flow
+            _route.Tick(Free(new Vec3(1.5f, 0.9f, 5.6f), "103 кабинет"));       // as in chapter_flow step_to
             Assert.True(_route.Passed103);
             Assert.Equal(Route.Stairs, _goals.Current.Target);
             Assert.Empty(_reached);
 
             _route.Tick(Free(new Vec3(10.05f, 0.9f, 5.7f), "лестница"));
             _route.Tick(Free(new Vec3(10.05f, 0.9f, 5.7f), "лестница"));
-            Assert.Equal(new[] { "stairs:0" }, _reached);                        // точка один раз
+            Assert.Equal(new[] { "stairs:0" }, _reached);                        // checkpoint fires once
 
             _route.Tick(Free(new Vec3(9, 1.5f, 11), "лестница"));
             Assert.Equal("Поднимитесь на площадку", _goals.Caption);
@@ -209,7 +209,7 @@ namespace Kvartal.Core.State.Tests
             Assert.Equal(78, _goals.PanelTop);
             Assert.Equal(12, Route.Beats.Length);
             _route.Tick(new RouteInput { Mode = RouteMode.Prologue, PrologueRunning = false, BeatState = 4 });
-            Assert.Equal("Отнесите кофры в кабинет 203", _goals.Caption);   // не бежит: цель не меняется
+            Assert.Equal("Отнесите кофры в кабинет 203", _goals.Caption);   // objective stays unchanged while idle
         }
 
         [Fact]
@@ -234,7 +234,7 @@ namespace Kvartal.Core.State.Tests
             s.CrateState = "landed"; _route.Tick(s); Assert.Equal("Заберите снаряжение Ярика", _goals.Caption);
             s.CrateState = "taken"; _route.Tick(s); Assert.Equal("Остановите вертолёт", _goals.Caption);
             s.StoryPhase = "school"; _route.Tick(s);
-            Assert.False(_goals.Visible);                                    // у школьной фазы цель снимается
+            Assert.False(_goals.Visible);                                    // school phase clears the objective
         }
 
         [Fact]
@@ -277,7 +277,7 @@ namespace Kvartal.Core.State.Tests
             Assert.False(_route.RestoreWalk("yard")); Assert.False(_route.Passed103);
             _route.RestoreWalk("stairs");
             _route.Tick(Free(new Vec3(10, 1.9f, 6.5f), "лестница"));
-            Assert.Empty(_reached);                                          // лестница уже была: повторно не пишется
+            Assert.Empty(_reached);                                          // stairs already reached, no duplicate record
         }
 
         [Fact]

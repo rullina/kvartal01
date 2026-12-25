@@ -53,7 +53,7 @@ namespace Kvartal.DemoAudio.Editor
                 catch (Exception e) when (e is IOException || e is InvalidDataException ||
                     e is UnauthorizedAccessException || e is System.Security.SecurityException || e is ArgumentException)
                 {
-                    throw new BuildFailedException($"05E2_WIN64: проверьте {Notice} и StreamingAssets/{Folder} ({e.GetType().Name}).");
+                    throw new BuildFailedException($"05E2_WIN64: check {Notice} and StreamingAssets/{Folder} ({e.GetType().Name}).");
                 }
             }
             Debug.Log($"05E2_WIN64 packed={approved.Count}/{CombatRecordingBank.Sources.Length}");

@@ -1,6 +1,6 @@
-// Пламя пожара в школе (перенос scripts/school/fire/flame.gdshader, U-22a): цилиндрический billboard по оси Y,
-// аддитивное смешивание (Blend SrcAlpha One, ZWrite Off, Cull Off). DepthNormals не нужен (аддитивная прозрачность).
-// НЕ ПРОВЕРЕНО в Unity.
+// School fire from scripts/school/fire/flame.gdshader (U-22a) uses a Y-axis cylindrical billboard
+// and additive blending (Blend SrcAlpha One, ZWrite Off, Cull Off). Additive transparency needs no DepthNormals.
+// Unverified in Unity.
 Shader "Kvartal/School/Flame"
 {
     Properties

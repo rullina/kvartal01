@@ -4,7 +4,7 @@ namespace Kvartal.World.District
 {
     public sealed partial class DistrictBuilder
     {
-        // ------------------------------------------------------------ стадион: marking/rect/circle, _stadium()
+        // ------------------------------------------------------------ Stadium (marking/rect/circle, _stadium())
 
         void Marking(double x, double z, double X, double Z) => Line(x, z, X, Z, 0.117, C("#fffbea"), 0.069);
 
@@ -27,14 +27,14 @@ namespace Kvartal.World.District
             }
         }
 
-        /// <summary>Этап «stadium»: беговая дорожка, поле, разметка, ворота с сеткой, угловые флажки, турники. Ряд rnd() не трогает.</summary>
+        /// <summary>The "stadium" stage adds the track, field, markings, goals with nets, corner flags and pull-up bars without advancing rnd().</summary>
         public void Stadium()
         {
             sink.BeginStage("stadium");
             Rgba white = C("#fffbea"), steel = C("#35474a");
             Ground(-33, -30, 82, 51, C("#6e7471"), 0.019, 0, 1);
             Ground(-52, 7, 43, 20, C("#a49c86"), 0.018, 0, 4);
-            // Дорожка «Track»: PlaneMesh 80×40 с шейдером стадиона на (−33, 0,044, −30).
+            // "Track" uses an 80×40 PlaneMesh with the stadium shader at (−33, 0.044, −30).
             sink.GroundPlane("Track", 80, 40, Xf.At(-33, 0.044, -30), Rgba.Clear, -1);
             double fx = -33.0, fz = -30.0, hl = 28.0, hw = 14.0;
             Ground(-52, 7, 39, 15, C("#b4604d"), 0.032, 0, 3);
@@ -52,7 +52,7 @@ namespace Kvartal.World.District
                     if (Math.Abs(Math.Cos(a0)) * 4.0 > 1.9)
                         Marking(cx - s * Math.Cos(a0) * 4.0, fz + Math.Sin(a0) * 4.0, cx - s * Math.Cos(a1) * 4.0, fz + Math.Sin(a1) * 4.0);
                 }
-                // ворота 5 × 2.2 м, сетка назад от линии
+                // 5 × 2.2 m goals with nets behind the line
                 double gw = 2.5, gh = 2.2, dp = 1.6;
                 foreach (double z in new[] { fz - gw, fz + gw })
                 {
@@ -66,14 +66,14 @@ namespace Kvartal.World.District
                     Beam(new V3(gx, gh, fz - gw + j * gw * 2.0 / 26.0), new V3(gx + s * dp, 0.13, fz - gw + j * gw * 2.0 / 26.0), 0.022, white, false);
                 Beam(new V3(gx, gh, fz - gw), new V3(gx, gh, fz + gw), 0.127, white, true, MatKind.Metal);
                 Beam(new V3(gx + s * dp, 0.13, fz - gw), new V3(gx + s * dp, 0.13, fz + gw), 0.05, white, false, MatKind.Metal);
-                // угловые флажки
+                // corner flags
                 foreach (double z in new[] { fz - hw, fz + hw })
                 {
                     Beam(new V3(gx, 0, z), new V3(gx, 1.5, z), 0.035, C("#e9e4d0"), false, MatKind.Metal);
                     Box(gx + s * 0.18, 1.36, z, 0.34, 0.24, 0.01, C("#e0b52a"), 0, MatKind.City, false);
                 }
             }
-            // турники
+            // pull-up bars
             foreach (double a in new[] { -67.0, -58.0, -49.0, -41.0 })
             {
                 Solid(a + 2.55, 6, 5.2, 0.11, 0, 2.56, "bars"); Solid(a + 1.3, 9.34, 2.7, 0.82, 0, 1.32, "bars");

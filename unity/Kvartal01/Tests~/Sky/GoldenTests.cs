@@ -6,9 +6,9 @@ using System.Text.Json;
 namespace Kvartal.World.Light.Tests
 {
     /// <summary>
-    /// Сверка с Godot. golden/sky_golden.json выгружает tools/unity-sky/godot/export_sky.gd из настоящих
-    /// day_evening_cycle.gd и sky_cycle.gd (без правок): профиль sample(k), street_lamp_gain, затем set_time(k) и
-    /// чтение Environment, DirectionalLight3D и параметров шейдера неба. Допуск 2e-5 (Godot хранит float32).
+    /// Godot comparison. tools/unity-sky/godot/export_sky.gd exports golden/sky_golden.json from unmodified
+    /// day_evening_cycle.gd and sky_cycle.gd. Record sample(k) and street_lamp_gain, then call set_time(k) and
+    /// read Environment, DirectionalLight3D and sky shader parameters. Tolerance 2e-5 (Godot float32).
     /// </summary>
     public static class GoldenTests
     {
@@ -33,7 +33,7 @@ namespace Kvartal.World.Light.Tests
             {
                 t.Checks++;
                 double e = g.GetDouble();
-                if (Math.Abs(actual - e) > Tol * Math.Max(1.0, Math.Abs(e))) Fail(field, actual.ToString("R") + " против " + e.ToString("R"));
+                if (Math.Abs(actual - e) > Tol * Math.Max(1.0, Math.Abs(e))) Fail(field, actual.ToString("R") + " vs " + e.ToString("R"));
             }
 
             public void Color(string field, Rgba c, JsonElement g)
@@ -51,7 +51,7 @@ namespace Kvartal.World.Light.Tests
         {
             string path = Path.Combine(AppContext.BaseDirectory, "golden", "sky_golden.json");
             if (!File.Exists(path)) path = Path.Combine("golden", "sky_golden.json");
-            if (!File.Exists(path)) { t.Check(false, "нет golden/sky_golden.json"); return; }
+            if (!File.Exists(path)) { t.Check(false, "missing golden/sky_golden.json"); return; }
             using (var doc = JsonDocument.Parse(File.ReadAllText(path)))
             {
                 var root = doc.RootElement;
@@ -94,19 +94,19 @@ namespace Kvartal.World.Light.Tests
                 c.Num("gain", p.StreetLampGain(row.GetProperty("k").GetDouble(), row.GetProperty("thr").GetDouble()), row.GetProperty("gain"));
                 n++;
             }
-            t.Check(n == 50, "50 значений яркости фонаря в эталоне, найдено " + n);
+            t.Check(n == 50, "expected 50 reference lamp brightness values, found " + n);
         }
 
         static void SkyRun(TestContext t, string name, JsonElement run, LookParams look, double brightness)
         {
             var m = new SkyCycleModel { Look = look, Brightness = brightness, HdriOk = run.GetProperty("hdri_ok").GetBoolean() };
             m.Start();
-            t.Near(m.Minutes, run.GetProperty("minutes").GetDouble(), 1e-9, name + " минут цикла");
+            t.Near(m.Minutes, run.GetProperty("minutes").GetDouble(), 1e-9, name + " cycle minutes");
             var flood = new bool[12];
             for (int i = 10; i < 12; i++) flood[i] = true;
             m.RegisterLamps(flood);
             var thr = run.GetProperty("thresholds");
-            for (int i = 0; i < 12; i++) new Cmp(t, name + " порог фонаря " + i).Num("thr", m.LampThresholds[i], thr[i]);
+            for (int i = 0; i < 12; i++) new Cmp(t, name + " lamp threshold " + i).Num("thr", m.LampThresholds[i], thr[i]);
             foreach (var row in run.GetProperty("rows").EnumerateArray())
             {
                 double k = row.GetProperty("set_k").GetDouble();
@@ -117,7 +117,7 @@ namespace Kvartal.World.Light.Tests
                 c.Num("k", m.K, g.GetProperty("k")); c.Num("time", m.Time, g.GetProperty("time"));
                 c.Num("rain", f.Rain, g.GetProperty("rain_k"));
                 c.Color("light_color", f.LightColor, g.GetProperty("light_color")); c.Num("light_energy", f.LightEnergy, g.GetProperty("light_energy"));
-                // луч света идёт из LightDir: узел смотрит в -LightDir (с гистерезисом 0,005, как в Godot)
+                // Light comes from LightDir. Face the node toward -LightDir with 0.005 hysteresis as in Godot.
                 var fw = g.GetProperty("light_forward");
                 c.Num("light_forward.x", -f.AppliedLightDir.X, fw[0]); c.Num("light_forward.y", -f.AppliedLightDir.Y, fw[1]); c.Num("light_forward.z", -f.AppliedLightDir.Z, fw[2]);
                 c.Color("ambient_color", f.AmbientColor, g.GetProperty("ambient_color")); c.Num("ambient_energy", f.AmbientEnergy, g.GetProperty("ambient_energy"));
@@ -139,20 +139,20 @@ namespace Kvartal.World.Light.Tests
                 for (int i = 0; i < 12; i++)
                 {
                     var gl = lamps[i];
-                    t.Check(m.LampPowered[i] == gl.GetProperty("powered").GetBoolean(), name + " k=" + k + " фонарь " + i + " включён");
+                    t.Check(m.LampPowered[i] == gl.GetProperty("powered").GetBoolean(), name + " k=" + k + " lamp " + i + " on");
                     var en = i < 10 ? energies[0] : energies[1];
                     var ge = gl.GetProperty("energies");
                     for (int j = 0; j < en.Length; j++)
                     {
-                        // фонарь не горит: Godot энергию не трогает (остаётся исходной), поэтому сравниваем только горящие
+                        // Godot leaves unlit lamp energy unchanged. Compare only lit lamps.
                         if (!m.LampPowered[i]) continue;
-                        c.Num("энергия фонаря " + i + "/" + j, en[j] * m.LampGain[i], ge[j]);
+                        c.Num("lamp energy " + i + "/" + j, en[j] * m.LampGain[i], ge[j]);
                     }
                 }
                 t.Checks++;
-                if (c.Bad > 0) t.Check(false, name + " k=" + k + ": расхождений " + c.Bad);
+                if (c.Bad > 0) t.Check(false, name + " k=" + k + ": mismatches " + c.Bad);
             }
-            // ход времени: 100 шагов по 1 с, заморозка, потолок
+            // Advance 100 steps of 1 s each, then test freezing and the upper limit.
             var st = run.GetProperty("stepping");
             m.SetTime(0.0);
             for (int i = 0; i < 100; i++)
@@ -163,18 +163,18 @@ namespace Kvartal.World.Light.Tests
                     var e = st[s];
                     if (e.GetProperty("step").GetInt32() == i + 1)
                     {
-                        t.Near(m.K, e.GetProperty("k").GetDouble(), 1e-9, name + " шаг " + (i + 1) + " k");
-                        t.Near(m.Time, e.GetProperty("time").GetDouble(), 1e-9, name + " шаг " + (i + 1) + " время");
+                        t.Near(m.K, e.GetProperty("k").GetDouble(), 1e-9, name + " step " + (i + 1) + " k");
+                        t.Near(m.Time, e.GetProperty("time").GetDouble(), 1e-9, name + " step " + (i + 1) + " time");
                     }
                 }
             }
             m.Freeze = true;
             m.Tick(5.0);
-            t.Near(m.K, st[4].GetProperty("frozen_k").GetDouble(), 1e-9, name + " заморозка держит k");
+            t.Near(m.K, st[4].GetProperty("frozen_k").GetDouble(), 1e-9, name + " freeze holds k");
             m.Freeze = false;
             for (int i = 0; i < 300; i++) m.Tick(1.0);
-            t.Near(m.K, st[5].GetProperty("clamped_k").GetDouble(), 1e-9, name + " потолок k = 1");
-            t.Near(m.Time, st[5].GetProperty("time").GetDouble(), 1e-9, name + " потолок времени 360 с");
+            t.Near(m.K, st[5].GetProperty("clamped_k").GetDouble(), 1e-9, name + " k capped at 1");
+            t.Near(m.Time, st[5].GetProperty("time").GetDouble(), 1e-9, name + " time capped at 360 s");
         }
     }
 }

@@ -4,10 +4,10 @@ using Kvartal.Contracts;
 namespace Kvartal.Fx
 {
     /// <summary>
-    /// Тряска активной камеры (<c>scripts/fx/cam_shake.gd</c>): накопленный уровень (не больше 1,2)
-    /// даёт смещения h_offset и v_offset двух гармоник и затухает e^(−3,2·t). Выключенная настройка
-    /// «тряска» и уровень ниже 0,002 обнуляют смещения и уровень. Если камеры нет, время идёт,
-    /// а смещения и уровень не меняются. При смене камеры адаптер сбрасывает смещения прежней.
+    /// Active camera shake (<c>scripts/fx/cam_shake.gd</c>) accumulates up to 1.2,
+    /// drives h_offset and v_offset with two harmonics and decays as e^(−3.2·t). Disabling shake
+    /// or dropping below 0.002 clears offsets and intensity. Without a camera, time advances
+    /// but offsets and intensity stay fixed. On camera change, the adapter clears the previous camera's offsets.
     /// </summary>
     public sealed class CamShake
     {
@@ -21,13 +21,13 @@ namespace Kvartal.Fx
 
         public void Add(double a) { Level = Math.Min(MaxLevel, Level + a); }
 
-        /// <summary>Шаг с чтением настройки тряски из ISettingsService (по умолчанию Services.Settings).</summary>
+        /// <summary>Step using the shake setting from ISettingsService (default Services.Settings).</summary>
         public bool Step(double dt, ISettingsService settings, bool hasCamera) =>
             Step(dt, settings == null || settings.Shake, hasCamera);
 
         public bool Step(double dt, bool hasCamera) => Step(dt, Services.Settings, hasCamera);
 
-        /// <summary>Возвращает false, если камеры нет и смещения не менялись.</summary>
+        /// <summary>Return false if no camera exists and offsets stayed unchanged.</summary>
         public bool Step(double dt, bool shakeEnabled, bool hasCamera)
         {
             T += dt;

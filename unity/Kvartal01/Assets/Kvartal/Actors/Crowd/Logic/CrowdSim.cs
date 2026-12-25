@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Стул, на котором сидит гость: номер в порядке заполнения, комната, позиция и поворот стула.</summary>
+    /// <summary>Guest chair number in fill order, room, position and rotation.</summary>
     public sealed class SeatSpot
     {
         public int N;
@@ -13,7 +13,7 @@ namespace Kvartal.Crowd
         public double ChairYaw;
     }
 
-    /// <summary>Всё, что известно о госте до начала игры: внешность, рост, походка головы, маршрут бегства (свободная игра, short_cast).</summary>
+    /// <summary>Pre-game guest data covers appearance, height, head motion and escape route (free roam, short_cast).</summary>
     public sealed class GuestPlan
     {
         public int N;
@@ -59,16 +59,16 @@ namespace Kvartal.Crowd
         }
     }
 
-    /// <summary>Что слышит массовка: где комната точки (building.room_at). Пустая строка — снаружи.</summary>
+    /// <summary>Map sounds to rooms via building.room_at. An empty string means outdoors.</summary>
     public interface ICrowdWorld
     {
         string RoomAt(Vec3 point);
     }
 
     /// <summary>
-    /// Свободная игра: гости сидят, пока их комнату не поднимет тревога, потом бегут по маршруту (audience.gd с short_cast).
-    /// Тревога идёт волной по комнатам от выстрела (WaveScheduler), прямое попадание в комнату поднимает её сразу.
-    /// Тик — из FixedUpdate. Сверено с Godot: план гостей (CrowdPlan) и волна тревоги; бег гостя по эталону не сверялся.
+    /// Free-roam guests stay seated until their room alarm, then flee along their routes (audience.gd with short_cast).
+    /// Gunshot alarms spread between rooms (WaveScheduler). A direct hit alerts the room immediately.
+    /// Call Tick from FixedUpdate. CrowdPlan and alarm propagation match Godot. Guest running remains unverified.
     /// </summary>
     public sealed class CrowdSim
     {
@@ -78,11 +78,11 @@ namespace Kvartal.Crowd
         readonly ICrowdWorld _world;
         public double Elapsed { get; private set; }
 
-        /// <summary>Комната поднята тревогой: (код комнаты, сколько гостей).</summary>
+        /// <summary>Room alarm (room code, guest count).</summary>
         public event Action<string, int> RoomAlerted;
-        /// <summary>Гость вскочил (guest.startled / _stand).</summary>
+        /// <summary>Guest jumped up (guest.startled / _stand).</summary>
         public event Action<GuestRunner> Stood;
-        /// <summary>Гость кричит на бегу.</summary>
+        /// <summary>Guest screams while running.</summary>
         public event Action<GuestRunner> Screamed;
 
         public CrowdSim(GuestPlan[] plans, IDictionary<string, RectXZ> rooms, IDictionary<string, double> floors, ICrowdWorld world)
@@ -101,14 +101,14 @@ namespace Kvartal.Crowd
             }
         }
 
-        /// <summary>hear_shot: выстрел услышан; повторные сигналы очередь не сбивают.</summary>
+        /// <summary>hear_shot signals a gunshot. Repeats preserve the queue.</summary>
         public void HearShot(Vec3 origin)
         {
             foreach (string code in Wave.HearShot(origin.X, origin.Y, origin.Z, _world.RoomAt(origin), Elapsed))
                 Raise(code);
         }
 
-        /// <summary>hear_impact: попадание пули слышно в комнате точки, чуть позади удара по ходу пули.</summary>
+        /// <summary>hear_impact alerts the room just beyond the impact along the bullet path.</summary>
         public void HearImpact(Vec3 point, Vec3 velocity)
         {
             Vec3 back = point - velocity.Normalized() * 0.25f;

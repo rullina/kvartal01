@@ -16,7 +16,7 @@ namespace Kvartal.Core.State
         public override int GetHashCode() => (Seconds, Distance, Damage, Deaths).GetHashCode();
     }
 
-    /// <summary>Слот главы: только значения, без ссылок на узлы и ресурсы (аналог словаря из snapshot.gd).</summary>
+    /// <summary>Chapter slot stores values only, with no node or resource references (snapshot.gd dictionary).</summary>
     public sealed class CheckpointData
     {
         public int Version = CheckpointStore.Version;
@@ -30,10 +30,10 @@ namespace Kvartal.Core.State
         public Vec3 Position;
         public double Yaw, Pitch, Hp = 100, Crouch, Prone;
         public bool ProneWanted;
-        /// <summary>Оружие → (магазин, запас).</summary>
+        /// <summary>Weapon → (magazine, reserve).</summary>
         public Dictionary<string, Vec2i> Inventory = new Dictionary<string, Vec2i>();
         public string Selected = "";
-        /// <summary>Исходное положение створки → (цель, прочность).</summary>
+        /// <summary>Initial door leaf position → (target, durability).</summary>
         public Dictionary<Vec3, Vec2> Doors = new Dictionary<Vec3, Vec2>();
         public bool Hatch, Lid;
         public Xform Yarik = Xform.Identity, Car = Xform.Identity;

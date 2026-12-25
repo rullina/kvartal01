@@ -3,19 +3,19 @@ using System.Collections.Generic;
 
 namespace Kvartal.School.Fire
 {
-    /// <summary>Прямоугольный участок плиты или покрытия перекрытия (порт записи в fire_floor.pieces).</summary>
+    /// <summary>Rectangular slab or floor finish section (port of a fire_floor.pieces entry).</summary>
     public sealed class FloorPiece
     {
         public Rect2 Rect;
-        /// <summary>true — несущая плита с коллизией; false — только покрытие.</summary>
+        /// <summary>True for a structural slab with collision, false for finish only.</summary>
         public bool HasShape;
-        /// <summary>Объект хоста (меш и коллизия), логика его не читает.</summary>
+        /// <summary>Host object (mesh and collision). The simulation never reads it.</summary>
         public object Handle;
     }
 
     /// <summary>
-    /// Провалы перекрытия (порт fire_floor.gd): режем только затронутые прямоугольники.
-    /// Лестницы, фундамент и крыша не участвуют. Создание мешей и обломка — на стороне хоста.
+    /// Floor collapse (port of fire_floor.gd). Cut only affected rectangles.
+    /// Exclude stairs, foundation and roof. The host creates meshes and debris.
     /// </summary>
     public sealed class FireFloor
     {
@@ -33,9 +33,9 @@ namespace Kvartal.School.Fire
         }
 
         /// <summary>
-        /// Пробует прорезать rect. removePiece — убрать меш и коллизию старого участка;
-        /// createPart — создать меш (и коллизию, если несущий) остатка и вернуть его handle.
-        /// Возвращает false, если лимит, комната уже провалена, рядом провал или нет опоры.
+        /// Attempts to cut out rect. removePiece removes the original mesh and collision.
+        /// createPart builds a remaining section's mesh and, if structural, collision, then returns its handle.
+        /// Returns false at the limit, after collapse in that room, near another collapse or without support.
         /// </summary>
         public bool Collapse(Rect2 rect, string room, Action<FloorPiece> removePiece, Func<FloorPiece, Rect2, object> createPart)
         {

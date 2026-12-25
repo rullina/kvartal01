@@ -4,10 +4,10 @@ using UnityEngine.InputSystem;
 namespace Kvartal.Story.Cutscenes.UnityAdapters
 {
     /// <summary>
-    /// Тонкая обвязка режиссёра катсцен в Unity:
-    /// FixedUpdate шагает <see cref="Timeline.Tick"/> (аналог _physics_process в Godot),
-    /// Update опрашивает Input System, шагает карточку выбора и обновляет <see cref="StoryOverlayBehaviour"/>,
-    /// потеря фокуса сбрасывает удержание Пробела.
+    /// Unity wrapper for the cutscene director.
+    /// FixedUpdate advances <see cref="Timeline.Tick"/> (Godot _physics_process).
+    /// Update polls the Input System, advances the choice panel and updates <see cref="StoryOverlayBehaviour"/>.
+    /// Focus loss clears the Space hold.
     /// </summary>
     public sealed class StoryDirectorBehaviour : MonoBehaviour
     {
@@ -58,7 +58,7 @@ namespace Kvartal.Story.Cutscenes.UnityAdapters
 
             if (_timeline != null && !_timeline.Active)
             {
-                // Вне катсцены субтитры речи Ярика всё равно должны тикать и гаснуть по таймеру.
+                // Yarik's speech subtitles must keep updating and time out even outside cutscenes.
                 _timeline.Overlay.Tick(deltaTime);
             }
 

@@ -5,7 +5,7 @@ using CoreVec3 = Kvartal.Core.State.Vec3;
 
 namespace Kvartal.Core.State.Tests
 {
-    /// <summary>Settings и Objectives как ISettingsService и IObjectivesService (Kvartal.Contracts).</summary>
+    /// <summary>Settings and Objectives as ISettingsService and IObjectivesService (Kvartal.Contracts).</summary>
     public class ContractsTests
     {
         sealed class Mover : IPositionSource
@@ -20,10 +20,10 @@ namespace Kvartal.Core.State.Tests
             var settings = new Settings();
             ISettingsService s = settings;
             Assert.Equal(94, s.Fov);
-            Assert.True(s.Subtitles);                      // правило владельца
+            Assert.True(s.Subtitles);                      // owner rule
             settings.Fov = 80;
             Assert.Equal(80, s.Fov);
-            Assert.Equal(100.0, s.Volume("Music"));       // нет записи: полная громкость
+            Assert.Equal(100.0, s.Volume("Music"));       // missing entry defaults to full volume
             settings.SetVolume("Music", 30);
             Assert.Equal(30.0, s.Volume("Music"));
             int fired = 0;
@@ -37,12 +37,12 @@ namespace Kvartal.Core.State.Tests
         {
             var settings = new Settings();
             ISettingsService s = settings;
-            Assert.False(s.Held(K.W));                     // ввод не подключён
+            Assert.False(s.Held(K.W));                     // input disconnected
             int asked = 0;
             settings.IsKeyDown = k => { asked = k; return true; };
-            Assert.True(settings.BindKey(K.W, K.F));  // F свободна (в Godot K.F не действие)
+            Assert.True(settings.BindKey(K.W, K.F));  // F is free (K.F has no Godot action)
             Assert.True(s.Held(K.W));
-            Assert.Equal(K.F, asked);                      // спросили физическую клавишу привязки, не исходную
+            Assert.Equal(K.F, asked);                      // queried the bound physical key instead of the original
         }
 
         [Fact]

@@ -175,7 +175,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal(new[] { "grant", "handed:rifle", "done:hand_over" }, order);
             Assert.Equal(0f, r.Y.PoseLK);                        // wing lowered
             // player received the item in reasonable time (handover.gd waits up to 15 s)
-            Assert.True(r.Frames < 60 * 12, "заняло кадров: " + r.Frames);
+            Assert.True(r.Frames < 60 * 12, "frames elapsed: " + r.Frames);
             // exactly one «Держи!» line with the original Godot text and no voice recording
             Assert.Single(r.Y.Says);
             Assert.Equal(("", "Держи!", 1.0f), (r.Y.Says[0].voice, r.Y.Says[0].text, r.Y.Says[0].sec));
@@ -223,7 +223,7 @@ namespace Kvartal.Story.Tests
             Assert.True(hatch.IsOpen);
             Assert.Equal(new[] { 0.6f }, hatch.Opens);            // first opens the lid if closed
             r.Run(2.0f);
-            Assert.True(r.Y.Crouch > 0.5f, "присел за крышкой: " + r.Y.Crouch);
+            Assert.True(r.Y.Crouch > 0.5f, "crouch behind lid: " + r.Y.Crouch);
             Assert.Equal(YarikActions.LidCoverPoint(hatch).X, r.Y.Position.X, 1);
             Assert.True(r.RunUntilIdle(6));
             Assert.Equal(0f, r.Y.Crouch);
@@ -256,7 +256,7 @@ namespace Kvartal.Story.Tests
             r.A.PushDesk(desk, dir, 1.0f);
             Assert.True(r.RunUntilIdle(12, () => desk.Step(Dt)));
             float moved = (desk.Position - start).Dot(dir);
-            Assert.True(moved > 0.6f, "сдвинули на " + moved);
+            Assert.True(moved > 0.6f, "distance moved: " + moved);
             Assert.False(desk.Frozen);                            // unfrozen
             Assert.Equal(Vec3.Zero, desk.LinearVelocity);
             Assert.Equal(new[] { "push_desk" }, r.Done);
@@ -271,7 +271,7 @@ namespace Kvartal.Story.Tests
             r.Y.Position = desk.Position + new Vec3(0, 0, 1.6f);
             r.A.PushDesk(desk, new Vec3(0, 0, -1), 1.5f);
             Assert.True(r.RunUntilIdle(12, () => desk.Step(Dt)));
-            Assert.True(r.Frames < 60 * 8, "упёрлась и ушла за " + r.Frames);   // each stall lasts 1.5 s instead of 10 s
+            Assert.True(r.Frames < 60 * 8, "frames to stall and leave: " + r.Frames);   // each stall lasts 1.5 s instead of 10 s
             Assert.Equal(new[] { "push_desk" }, r.Done);
         }
 

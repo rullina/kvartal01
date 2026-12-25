@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "source": "static-from-source",
- "note": "Составлено вручную по tests/shots/*.gd. Для точной выгрузки (в том числе resolve) запустите tools/unity-parity/export_points.sh. Run-Parity.ps1 предпочитает совместимый points.exported.json при отсутствии -Points. Для пустых значений используйте [], 0.0 и {}.",
+ "note": "Compiled manually from tests/shots/*.gd. Run tools/unity-parity/export_points.sh for an exact export including resolve. Without -Points, Run-Parity.ps1 prefers a compatible points.exported.json. Use [], 0.0 and {} for empty values.",
  "godot_ref": "main bbea9fd",
  "size": [
   1024,
@@ -13,19 +13,19 @@
   "free_fov_default": 70.0,
   "near": 0.05,
   "far": 1500,
-  "k": "время суток: sky.set_time(k) в sky_cycle.gd, небо заморожено на время снимка"
+  "k": "Time of day via sky.set_time(k) in sky_cycle.gd. Freeze the sky during capture."
  },
  "unity": {
-  "axis": "S = diag(1, 1, -1): позиции (x, y, -z)",
-  "player_rotation": "Quaternion.Euler(-pitch°, -yaw°, 0) (формат 1 из tools/unity203/FORMAT.md)",
+  "axis": "S = diag(1, 1, -1) maps positions to (x, y, -z)",
+  "player_rotation": "Quaternion.Euler(-pitch°, -yaw°, 0) (format 1 in tools/unity203/FORMAT.md)",
   "free_rotation": "Quaternion.LookRotation(S·(look_at − pos))",
-  "player_eye": "pos — ноги; камера на pos + (0, 1.59, 0)"
+  "player_eye": "pos is at the feet. Place the camera at pos + (0, 1.59, 0)"
  },
  "points": [
   {
    "id": "beams_night",
    "src": "light",
-   "title": "Окна класса, ночь",
+   "title": "Classroom windows at night",
    "k": 0.0,
    "mode": "player",
    "pos": [
@@ -44,7 +44,7 @@
   {
    "id": "beams_morning",
    "src": "light",
-   "title": "Окна класса, утро",
+   "title": "Classroom windows in the morning",
    "k": 0.85,
    "mode": "player",
    "pos": [
@@ -63,7 +63,7 @@
   {
    "id": "roof_night",
    "src": "map",
-   "title": "Крыша, ночь",
+   "title": "Roof at night",
    "k": 0.0,
    "mode": "player",
    "pos": [],
@@ -82,7 +82,7 @@
   {
    "id": "stadium_night",
    "src": "map",
-   "title": "Стадион, ночь",
+   "title": "Stadium at night",
    "k": 0.0,
    "mode": "free",
    "pos": [
@@ -105,7 +105,7 @@
   {
    "id": "stadium_top_morning",
    "src": "map",
-   "title": "Стадион сверху, утро",
+   "title": "Stadium from above in the morning",
    "k": 1.0,
    "mode": "free",
    "pos": [
@@ -128,7 +128,7 @@
   {
    "id": "yard_morning",
    "src": "map",
-   "title": "Двор, утро",
+   "title": "Courtyard in the morning",
    "k": 1.0,
    "mode": "free",
    "pos": [
@@ -151,7 +151,7 @@
   {
    "id": "corridor_night",
    "src": "school",
-   "title": "Коридор 2 этажа, ночь",
+   "title": "Second-floor corridor at night",
    "k": 0.0,
    "mode": "player",
    "pos": [
@@ -170,7 +170,7 @@
   {
    "id": "corridor_morning",
    "src": "school",
-   "title": "Коридор 2 этажа, утро",
+   "title": "Second-floor corridor in the morning",
    "k": 1.0,
    "mode": "player",
    "pos": [
@@ -189,7 +189,7 @@
   {
    "id": "room_203",
    "src": "school",
-   "title": "Кабинет 203",
+   "title": "Room 203",
    "k": 0.0,
    "mode": "player",
    "pos": [
@@ -204,14 +204,14 @@
    "settle": 40,
    "prep": {
     "id": "school_lights_on",
-    "note": "school.set_lights(1.0): свет в школе включён"
+    "note": "school.set_lights(1.0) turns the school lights on"
    },
    "order": 8
   },
   {
    "id": "entrance_closed",
    "src": "school",
-   "title": "Главный вход, двери закрыты",
+   "title": "Main entrance with doors closed",
    "k": 1.0,
    "mode": "free",
    "pos": [
@@ -237,7 +237,7 @@
   {
    "id": "entrance_open",
    "src": "school",
-   "title": "Главный вход, двери открыты",
+   "title": "Main entrance with doors open",
    "k": 1.0,
    "mode": "free",
    "pos": [
@@ -256,14 +256,14 @@
    "settle": 40,
    "prep": {
     "id": "entrance_leaves_open",
-    "note": "school.set_lights(1.0); обе створки у (15, 1.95, 13.9) открыты мгновенно (open_now от точки (15, 1, 18))"
+    "note": "school.set_lights(1.0). Open both door leaves at (15, 1.95, 13.9) instantly with open_now from (15, 1, 18)"
    },
    "order": 10
   },
   {
    "id": "yard_heli",
    "src": "vehicles",
-   "title": "Двор с вертолётом, ночь",
+   "title": "Courtyard with helicopter at night",
    "k": 0.0,
    "mode": "free",
    "pos": [
@@ -282,14 +282,14 @@
    "settle": 60,
    "prep": {
     "id": "police_heli_hover",
-    "note": "вертолёт полиции в (-5, 12, 14), неуязвим, без стрельбы, скорость 0, висит на месте"
+    "note": "Police helicopter hovering at (-5, 12, 14), invulnerable, no firing, speed 0"
    },
    "order": 11
   },
   {
    "id": "fire_203_floor",
    "src": "zz_school_fire",
-   "title": "Пожар 203, 8 с: пол и мебель",
+   "title": "Room 203 fire at 8 s — floor and furniture",
    "k": 0.0,
    "mode": "free",
    "pos": [
@@ -310,14 +310,14 @@
     "id": "fire_burn",
     "steps": 40,
     "start_fire": true,
-    "note": "огонь в 203: 40 шагов симуляции по 0,2 с; поджог у центра комнаты (пол+0,6 м), радиус 0,6"
+    "note": "Fire in 203. Simulate 40 steps of 0.2 s. Ignite near the room center (floor + 0.6 m), radius 0.6"
    },
    "order": 12
   },
   {
    "id": "fire_203_ceiling",
    "src": "zz_school_fire",
-   "title": "Пожар 203, 20 с: потолок",
+   "title": "Room 203 fire at 20 s — ceiling",
    "k": 0.0,
    "mode": "free",
    "pos": [
@@ -338,14 +338,14 @@
     "id": "fire_burn",
     "steps": 60,
     "start_fire": false,
-    "note": "огонь в 203: 60 шагов симуляции по 0,2 с"
+    "note": "Fire in 203. Simulate 60 steps of 0.2 s"
    },
    "order": 13
   },
   {
    "id": "fire_203_door",
    "src": "zz_school_fire",
-   "title": "Пожар 203 из коридора",
+   "title": "Room 203 fire from the corridor",
    "k": 0.0,
    "mode": "free",
    "pos": [
@@ -366,14 +366,14 @@
     "id": "fire_burn",
     "steps": 5,
     "start_fire": false,
-    "note": "огонь в 203: 5 шагов симуляции по 0,2 с"
+    "note": "Fire in 203. Simulate 5 steps of 0.2 s"
    },
    "order": 14
   },
   {
    "id": "fire_window_out",
    "src": "zz_school_fire",
-   "title": "Пожар 203, язык из окна снаружи, вечер",
+   "title": "Room 203 fire at dusk — exterior view of flames through the window",
    "k": 0.0,
    "mode": "free",
    "pos": [
@@ -394,14 +394,14 @@
     "id": "fire_burn",
     "steps": 40,
     "start_fire": false,
-    "note": "огонь в 203: 40 шагов симуляции по 0,2 с; первое окно 203 разбито"
+    "note": "Fire in 203. Simulate 40 steps of 0.2 s. The first window in 203 is broken"
    },
    "order": 15
   },
   {
    "id": "fire_203_collapse",
    "src": "zz_school_fire",
-   "title": "Пожар 203, 45 с: провал пола",
+   "title": "Room 203 fire at 45 s — floor collapse",
    "k": 0.0,
    "mode": "free",
    "pos": [
@@ -422,10 +422,10 @@
     "id": "fire_burn",
     "steps": 80,
     "start_fire": false,
-    "note": "огонь в 203: 80 шагов симуляции по 0,2 с"
+    "note": "Fire in 203. Simulate 80 steps of 0.2 s"
    },
    "resolve": {
-    "look_at": "(центр отверстия room_holes[203*].x, 4.4, центр отверстия .y); значение выше — заглушка до прогона prep"
+    "look_at": "(center of opening room_holes[203*].x, 4.4, center of opening .y). The value above is a placeholder until prep runs"
    },
    "order": 16
   }

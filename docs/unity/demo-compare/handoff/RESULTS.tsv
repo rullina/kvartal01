@@ -1,13 +1,13 @@
 round	case	status	native_or_refusal	visual_or_route	exit_restart	physical_input	sound	fps_method_and_measurement	evidence_sha256
-1	arsa	не проверено	—	—	—	—	—	—	—
-1	open	не проверено	—	—	—	—	—	—	—
-1	no-arsa	не проверено	—	—	—	—	—	—	—
-1	no-open	не проверено	—	—	—	—	—	—	—
-1	yard	не проверено	—	—	—	—	—	—	—
-1	duo	не проверено	—	—	—	—	—	—	—
-2	arsa	не проверено	—	—	—	—	—	—	—
-2	open	не проверено	—	—	—	—	—	—	—
-2	no-arsa	не проверено	—	—	—	—	—	—	—
-2	no-open	не проверено	—	—	—	—	—	—	—
-2	yard	не проверено	—	—	—	—	—	—	—
-2	duo	не проверено	—	—	—	—	—	—	—
+1	arsa	unverified	—	—	—	—	—	—	—
+1	open	unverified	—	—	—	—	—	—	—
+1	no-arsa	unverified	—	—	—	—	—	—	—
+1	no-open	unverified	—	—	—	—	—	—	—
+1	yard	unverified	—	—	—	—	—	—	—
+1	duo	unverified	—	—	—	—	—	—	—
+2	arsa	unverified	—	—	—	—	—	—	—
+2	open	unverified	—	—	—	—	—	—	—
+2	no-arsa	unverified	—	—	—	—	—	—	—
+2	no-open	unverified	—	—	—	—	—	—	—
+2	yard	unverified	—	—	—	—	—	—	—
+2	duo	unverified	—	—	—	—	—	—	—

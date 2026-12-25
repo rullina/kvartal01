@@ -1,11 +1,11 @@
-// Проходы освещаемых шейдеров квартала: UniversalForward, ShadowCaster, DepthOnly, DepthNormals (для SSAO).
-// Подключается внутри HLSLPROGRAM после KvartalEnvLitCore.hlsl и после определения в шейдере функции
+// District lit shader passes include UniversalForward, ShadowCaster, DepthOnly and DepthNormals (for SSAO).
+// Include in HLSLPROGRAM after KvartalEnvLitCore.hlsl and the shader's definition of
 // KSurface(Varyings, bool, out KSurfaceOut).
-// Необязательные хуки шейдера: K_VERTEX_MOD + void KModifyVertex(inout float3 positionOS) (ветер),
-// K_VERTEX_MOD_EX + void KModifyVertexEx(inout float3 positionOS, float2 uv, float4 custom) (шторы),
-// K_ALPHACLIP + float KAlphaClipValue(float2 uv) (альфа-отсечение в проходах тени, глубины и DepthNormals),
-// K_BACKLIGHT, K_DEPTHNORMALS_GEO (быстрый путь DepthNormals по геометрической нормали без расчёта KSurface).
-// НЕ ПРОВЕРЕНО в Unity.
+// Optional hooks include K_VERTEX_MOD + void KModifyVertex(inout float3 positionOS) for wind,
+// K_VERTEX_MOD_EX + void KModifyVertexEx(inout float3 positionOS, float2 uv, float4 custom) for curtains,
+// K_ALPHACLIP + float KAlphaClipValue(float2 uv) for shadow, depth and DepthNormals alpha clipping,
+// K_BACKLIGHT and K_DEPTHNORMALS_GEO (fast DepthNormals using geometry normals without KSurface).
+// Unverified in Unity.
 #ifndef KVARTAL_ENV_LIT_PASSES_INCLUDED
 #define KVARTAL_ENV_LIT_PASSES_INCLUDED
 
@@ -59,7 +59,7 @@ half4 KFrag(Varyings IN, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
     inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(IN.positionCS);
     inputData.shadowMask = half4(1, 1, 1, 1);
 
-    // Godot: F0 = mix(0.08 * SPECULAR, ALBEDO, METALLIC); диффузная часть металла нулевая.
+    // Godot uses F0 = mix(0.08 * SPECULAR, ALBEDO, METALLIC) with zero diffuse contribution from metal.
     SurfaceData sd = (SurfaceData)0;
     sd.albedo = s.albedo * (1.0 - s.metallic);
     sd.specular = lerp(float3(1, 1, 1) * 0.08 * s.specular, s.albedo, s.metallic);
@@ -72,7 +72,7 @@ half4 KFrag(Varyings IN, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
 
     half4 col = UniversalFragmentPBR(inputData, sd);
 #ifdef K_BACKLIGHT
-    // Godot BACKLIGHT: свет, проходящий сквозь лист/ткань (диффузия с обратной нормалью). Приблизительно, только главный свет.
+    // Approximate Godot BACKLIGHT through leaves or fabric using reversed-normal diffuse from the main light only.
     Light ml = GetMainLight(inputData.shadowCoord);
     col.rgb += s.backlight * ml.color * (ml.distanceAttenuation * ml.shadowAttenuation) * saturate(dot(-N, ml.direction));
 #endif
@@ -153,7 +153,7 @@ half4 KDepthFrag(ShadowVaryings IN) : SV_Target
     return 0;
 }
 
-// ---- DepthNormals (для SSAO и экранных эффектов URP)
+// ---- DepthNormals for SSAO and URP screen effects
 Varyings KDepthNormalsVert(Attributes IN)
 {
     return KVert(IN);

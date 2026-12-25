@@ -27,7 +27,7 @@ namespace Kvartal.Crowd.Tests
                 Assert.Equal(0.0, mine[0][0]); Assert.Equal(0.0, mine[0][1]); Assert.Equal(6.0, mine[0][2]);
                 Assert.Equal(0.0, mine[6][1]); Assert.Equal(6.0, mine[6][2]);
                 for (int k = 1; k < mine.Length; k++)
-                    Assert.True(mine[k][0] > mine[k - 1][0], "время дорожки " + i + " растёт");
+                    Assert.True(mine[k][0] > mine[k - 1][0], "track " + i + " time increases");
                 i++;
             }
         }
@@ -41,8 +41,8 @@ namespace Kvartal.Crowd.Tests
                 int ti = s[0].GetInt32();
                 double t = s[1].GetDouble();
                 V2 v = Gestures.Sample(GestureTracks.Tracks[ti], t);
-                V.Near(s[2][0].GetDouble(), v.X, "рыскание дорожки " + ti + " в " + t, 1e-6);
-                V.Near(s[2][1].GetDouble(), v.Y, "тангаж дорожки " + ti + " в " + t, 1e-6);
+                V.Near(s[2][0].GetDouble(), v.X, "track yaw " + ti + " at " + t, 1e-6);
+                V.Near(s[2][1].GetDouble(), v.Y, "track pitch " + ti + " at " + t, 1e-6);
                 count++;
             }
             Assert.True(count > 80);
@@ -50,8 +50,8 @@ namespace Kvartal.Crowd.Tests
             double[][] tr = GestureTracks.Tracks[3];
             double end = tr[tr.Length - 1][0];
             V2 a = Gestures.Sample(tr, 1.7), b = Gestures.Sample(tr, 1.7 + end);
-            V.Near(a.X, b.X, "цикл по рысканию", 1e-5);
-            V.Near(a.Y, b.Y, "цикл по тангажу", 1e-5);
+            V.Near(a.X, b.X, "yaw loop", 1e-5);
+            V.Near(a.Y, b.Y, "pitch loop", 1e-5);
         }
 
         [Fact]
@@ -80,7 +80,7 @@ namespace Kvartal.Crowd.Tests
             {
                 int i = s[0].GetInt32();
                 Assert.Equal(s[1].GetInt32(), AudienceData.ShorterIndex(i));
-                V.Near(s[2].GetDouble(), AudienceData.GuestScale(i), "рост " + i, 1e-12);
+                V.Near(s[2].GetDouble(), AudienceData.GuestScale(i), "stature " + i, 1e-12);
             }
         }
 
@@ -109,12 +109,12 @@ namespace Kvartal.Crowd.Tests
                 Assert.Equal(AudienceData.IsFemale(p.GetProperty("model").GetString()), p.GetProperty("female").GetBoolean());
                 Assert.Equal(1.0, p.GetProperty("stature").GetDouble());
                 Assert.Equal(n % Gestures.TrackCount, p.GetProperty("track").GetInt32());
-                V.Near(p.GetProperty("delay").GetDouble(), AudienceData.Delay(n), "задержка " + n, 1e-12);
-                V.Near(p.GetProperty("phase").GetDouble(), AudienceData.Phase(n), "фаза " + n, 1e-12);
-                V.Near(p.GetProperty("lean").GetDouble(), AudienceData.Lean(n), "наклон " + n, 1e-12);
+                V.Near(p.GetProperty("delay").GetDouble(), AudienceData.Delay(n), "delay " + n, 1e-12);
+                V.Near(p.GetProperty("phase").GetDouble(), AudienceData.Phase(n), "phase " + n, 1e-12);
+                V.Near(p.GetProperty("lean").GetDouble(), AudienceData.Lean(n), "lean " + n, 1e-12);
                 var chair = V.Vec(p.GetProperty("chair"));
                 RectXZ rect = V.Rect(V.Crowd.GetProperty("rooms").GetProperty(room));
-                V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
+                V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "yaw " + n, 1e-6);
                 counts[room] = counts.GetValueOrDefault(room) + 1;
                 if (!byRoom.ContainsKey(room)) byRoom[room] = new List<System.Text.Json.JsonElement>();
                 byRoom[room].Add(p);
@@ -131,8 +131,8 @@ namespace Kvartal.Crowd.Tests
                 EvacTime[] times = AudienceData.Schedule(int.Parse(kv.Key), ns, toDoor);
                 for (int i = 0; i < times.Length; i++)
                 {
-                    V.Near(kv.Value[i].GetProperty("leave").GetDouble(), times[i].Leave, "выход " + ns[i], 1e-9);
-                    V.Near(kv.Value[i].GetProperty("rise").GetDouble(), times[i].Rise, "подъём " + ns[i], 1e-9);
+                    V.Near(kv.Value[i].GetProperty("leave").GetDouble(), times[i].Leave, "exit " + ns[i], 1e-9);
+                    V.Near(kv.Value[i].GetProperty("rise").GetDouble(), times[i].Rise, "rise " + ns[i], 1e-9);
                 }
             }
         }
@@ -153,24 +153,24 @@ namespace Kvartal.Crowd.Tests
                 string model = p.GetProperty("model").GetString();
                 Assert.Equal(AudienceData.VariantFor(n, true), model);
                 double stature = AudienceData.GuestScale(n);
-                V.Near(p.GetProperty("stature").GetDouble(), stature, "рост " + n, 1e-12);
+                V.Near(p.GetProperty("stature").GetDouble(), stature, "stature " + n, 1e-12);
                 if (stature < 1.0) shorter++;
-                V.Near(p.GetProperty("model_scale")[0].GetDouble(), stature, "масштаб " + n, 1e-6);
+                V.Near(p.GetProperty("model_scale")[0].GetDouble(), stature, "scale " + n, 1e-6);
                 Assert.Equal(n % Gestures.TrackCount, p.GetProperty("track").GetInt32());
-                V.Near(p.GetProperty("delay").GetDouble(), AudienceData.Delay(n), "задержка " + n, 1e-12);
+                V.Near(p.GetProperty("delay").GetDouble(), AudienceData.Delay(n), "delay " + n, 1e-12);
                 var chair = V.Vec(p.GetProperty("chair"));
                 RectXZ rect = V.Rect(rooms.GetProperty(room));
                 // In free roam, the model lives in Guest and uses the same rotation calculation.
-                V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
+                V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "yaw " + n, 1e-6);
                 Vec3[] escape = AudienceData.Escape(room, rect, chair, n);
                 var want = p.GetProperty("escape");
                 Assert.Equal(want.GetArrayLength(), escape.Length);
                 for (int i = 0; i < escape.Length; i++)
-                    V.NearVec(want[i], escape[i], "маршрут " + n + "[" + i + "]", 1e-5);
+                    V.NearVec(want[i], escape[i], "route " + n + "[" + i + "]", 1e-5);
                 counts[room] = counts.GetValueOrDefault(room) + 1;
             }
             Assert.Equal(172, total);
-            Assert.True(shorter > 100, "большинство гостей ниже обычного роста");
+            Assert.True(shorter > 100, "most guests are shorter than average");
             foreach (var kv in V.Crowd.GetProperty("free").GetProperty("counts").EnumerateObject())
                 Assert.Equal(kv.Value.GetInt32(), counts[kv.Name]);
             Assert.Equal(AudienceData.FillOrder("203", true), new[] { "203", "201", "202", "101", "102", "103", "204", "Учительская" });
@@ -199,7 +199,7 @@ namespace Kvartal.Crowd.Tests
                 var sched = new WaveScheduler(rooms);
                 double elapsed = 0.0;
                 sched.HearShot(o.X, o.Y, o.Z, w.GetProperty("room").GetString(), elapsed);
-                V.Near(w.GetProperty("floor").GetDouble(), sched.OriginFloor, "этаж выстрела", 1e-12);
+                V.Near(w.GetProperty("floor").GetDouble(), sched.OriginFloor, "floor where the shot originated", 1e-12);
                 int steps = 0;
                 while (sched.Active && steps < 2000)
                 {
@@ -211,7 +211,7 @@ namespace Kvartal.Crowd.Tests
                 var order = w.GetProperty("order").EnumerateArray().Select(e => e.GetString()).ToArray();
                 Assert.Equal(order, sched.Alerted.Select(kv => kv.Key).ToArray());
                 foreach (var kv in sched.Alerted)
-                    V.Near(w.GetProperty("at").GetProperty(kv.Key).GetDouble(), kv.Value, "время тревоги " + kv.Key, 1e-9);
+                    V.Near(w.GetProperty("at").GetProperty(kv.Key).GetDouble(), kv.Value, "alarm time " + kv.Key, 1e-9);
                 Assert.True(sched.AllAlerted);
                 // Another shot leaves the queue intact.
                 Assert.Empty(sched.HearShot(o.X, o.Y, o.Z, w.GetProperty("room").GetString(), elapsed));
@@ -238,20 +238,20 @@ namespace Kvartal.Crowd.Tests
                     };
                     string number = rec.GetProperty("number").GetString();
                     int n = rec.GetProperty("n").GetInt32();
-                    V.Near(g.Delay, AudienceData.Delay(n), "задержка", 1e-12);
+                    V.Near(g.Delay, AudienceData.Delay(n), "delay", 1e-12);
                     foreach (var s in rec.GetProperty("steps").EnumerateArray())
                     {
                         bool observed = free && s.GetProperty("observed").GetString().StartsWith(number, StringComparison.Ordinal);
                         Quat head, spine;
                         HeadPose.Compute(g, s.GetProperty("elapsed").GetDouble(), s.GetProperty("cue").GetDouble(), observed,
                             s.GetProperty("entered_at").GetDouble(), V.Vec(s.GetProperty("local")), out head, out spine);
-                        V.NearQ(s.GetProperty("head"), head, "голова " + n + " t=" + s.GetProperty("elapsed").GetDouble(), 2e-5);
-                        V.NearQ(s.GetProperty("spine"), spine, "спина " + n + " t=" + s.GetProperty("elapsed").GetDouble(), 2e-5);
+                        V.NearQ(s.GetProperty("head"), head, "head " + n + " t=" + s.GetProperty("elapsed").GetDouble(), 2e-5);
+                        V.NearQ(s.GetProperty("spine"), spine, "spine " + n + " t=" + s.GetProperty("elapsed").GetDouble(), 2e-5);
                         checkedSteps++;
                     }
                 }
             }
-            Assert.True(checkedSteps >= 60, "проверено шагов: " + checkedSteps);
+            Assert.True(checkedSteps >= 60, "steps checked: " + checkedSteps);
         }
 
         [Fact]

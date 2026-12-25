@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Weapons
 {
-    /// <summary>АК-74М (scripts/weapons/ak.gd): 10 выстр/с, 240 м/с, разброс растёт с очередью, отдача уводит ствол вверх.</summary>
+    /// <summary>AK-74M (scripts/weapons/ak.gd) fires 10 rounds/s at 240 m/s. Spread grows during bursts and recoil raises the barrel.</summary>
     public sealed class AkWeapon : MagazineWeapon
     {
         public const double Rate = 10.0;
@@ -45,7 +45,7 @@ namespace Kvartal.Weapons
             if (!player.Held) Spread = Math.Max(0.0, Spread - dt * 0.1);
         }
 
-        /// <summary>Выстрел можно делать; пустой магазин сам запускает перезарядку, без запаса щёлкает.</summary>
+        /// <summary>Ready to fire. An empty magazine triggers automatic reload or a click if reserves are empty.</summary>
         bool HasRound()
         {
             if (Ammo.Reloading) return false;
@@ -78,7 +78,7 @@ namespace Kvartal.Weapons
             double sp = (BaseSpread + Spread) * (1.0 - 0.35 * cr) * (1.0 - 0.45 * player.Zoom);
             Vec3 dir = SpreadDirection(player.CamForward, sp);
             Shots++;
-            // источник "rifle": так пули игрока принимают урон по людям, постройкам и технике
+            // Use source "rifle" so player bullets damage people, structures and vehicles.
             bullets.Fire(Muzzle(-0.05), dir * (float)Speed, Gravity, Drag, Damage, "rifle", Shots % 4 == 0);
             Spread = Math.Min(MaxSpread, Spread + SpreadPerShot);
             PitchKick(RecoilPitch * (1.0 - 0.35 * cr) * random.Range(0.7, 1.3));
@@ -91,7 +91,7 @@ namespace Kvartal.Weapons
         }
     }
 
-    /// <summary>ПМ (scripts/weapons/pm.gd): один выстрел на нажатие, пауза 0,17 с, 330 м/с.</summary>
+    /// <summary>PM (scripts/weapons/pm.gd) fires once per press with a 0.17 s delay at 330 m/s.</summary>
     public sealed class PmWeapon : MagazineWeapon
     {
         public const double Speed = 330.0;
@@ -154,7 +154,7 @@ namespace Kvartal.Weapons
         }
     }
 
-    /// <summary>Снайперская винтовка (scripts/weapons/rifle.gd): без магазина, пауза 0,225 с, оптика до ~7,3×.</summary>
+    /// <summary>Sniper rifle (scripts/weapons/rifle.gd) has no magazine, a 0.225 s delay and up to ~7.3× zoom.</summary>
     public sealed class RifleWeapon : WeaponBase
     {
         public const double Speed = 245.0;
@@ -173,7 +173,7 @@ namespace Kvartal.Weapons
             Id = "rifle";
         }
 
-        /// <summary>Увеличение оптики (lensZoom из kvartal-12): 1× от бедра, ~1,3× у приклада, до ~8× в прицеле.</summary>
+        /// <summary>Magnification (lensZoom from kvartal-12) is 1× at the hip, ~1.3× at the shoulder and up to ~8× scoped.</summary>
         public static double LensZoom(double a)
         {
             double t = Clamp((a - 0.36) / 0.64, 0.0, 1.0);
@@ -186,7 +186,7 @@ namespace Kvartal.Weapons
 
         public override double ViewScale(double z) => 1.0 / LensZoom(z);
 
-        /// <summary>Игрок смотрит в оптику: модель прячется.</summary>
+        /// <summary>Hide the model while looking through the scope.</summary>
         public override bool Scoped => player != null && player.Zoom > 0.48;
 
         public override void Trigger() => TryFire();
@@ -204,7 +204,7 @@ namespace Kvartal.Weapons
             PitchKick(0.012);
             RecoilView(0.006, 0.012);
             RaiseFlash();
-            // затвор передёргивается, гильза вылетает на середине хода (с анимированными руками позже)
+            // Cycle the bolt and eject the casing halfway through. Animated hands come later.
             RaiseShell(options.HasViewModel ? ViewModelShellPort : ShellPort, 0.054f, 0.0063f, options.HasViewModel ? 0.3 : DelaySeconds * 0.4);
             RaiseShot("rifle");
         }

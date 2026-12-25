@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Kvartal.School.Destruction.UnityAdapters
 {
-    /// <summary>Связка физического предмета школы (<see cref="PropRef"/>) с его Unity <see cref="Rigidbody"/>.</summary>
+    /// <summary>Maps a school physics prop (<see cref="PropRef"/>) to its Unity <see cref="Rigidbody"/>.</summary>
     public sealed class UnitySchoolPropBinding
     {
         public PropRef Prop { get; }
@@ -26,9 +26,9 @@ namespace Kvartal.School.Destruction.UnityAdapters
     }
 
     /// <summary>
-    /// Координатор разрушения школы (аналог <c>School.apply_blast</c> + <c>WorldBreaker</c>):
-    /// объединяет стены (<see cref="UnitySchoolWallBehaviour"/>), окна (<see cref="UnityGlassPaneBehaviour"/>),
-    /// физическую мебель (<see cref="UnitySchoolPropBinding"/>) и опциональный <see cref="WorldBreaker"/>.
+    /// Coordinates school destruction like <c>School.apply_blast</c> and <c>WorldBreaker</c>.
+    /// Combines walls (<see cref="UnitySchoolWallBehaviour"/>), windows (<see cref="UnityGlassPaneBehaviour"/>),
+    /// furniture physics (<see cref="UnitySchoolPropBinding"/>) and an optional <see cref="WorldBreaker"/>.
     /// </summary>
     public sealed class UnitySchoolDestructionCoordinator : MonoBehaviour
     {
@@ -59,7 +59,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             if (binding != null && !_props.Contains(binding)) _props.Add(binding);
         }
 
-        /// <summary>Взрыв силы <paramref name="power"/> в мировой точке Unity: стены, окна, мебель и WorldBreaker.</summary>
+        /// <summary>Applies a blast of strength <paramref name="power"/> at a Unity world point to walls, windows, furniture and WorldBreaker.</summary>
         public BlastResult ApplyBlast(Vector3 unityPosition, float power)
         {
             Vec3 pos = DestructionAxes.ToGodot(unityPosition);

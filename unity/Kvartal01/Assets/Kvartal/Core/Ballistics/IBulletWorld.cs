@@ -2,18 +2,18 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Ballistics
 {
-    /// <summary>Физика мира для пули: луч и положение игрока.</summary>
+    /// <summary>Bullet world physics provides raycasts and player position.</summary>
     public interface IBulletWorld
     {
         /// <summary>
-        /// Первый коллайдер на отрезке from→to. Участвуют все слои, кроме капсул движения
-        /// (CollisionLayers.MovementCapsule, слой 21 в Godot; маска LayerMasks.Bullet), триггеры тоже
-        /// (в Godot collide_with_areas). При excludePlayer тело игрока в расчёт не берётся
-        /// (свои пули его не задевают). Старт внутри коллайдера попадания не даёт.
+        /// Find the first collider on from→to across all layers except movement capsules
+        /// (CollisionLayers.MovementCapsule, Godot layer 21, LayerMasks.Bullet). Include triggers
+        /// (Godot collide_with_areas). With excludePlayer, ignore the player's body
+        /// to prevent self-hits. Starting inside a collider yields no hit.
         /// </summary>
         bool Raycast(Vec3 from, Vec3 to, bool excludePlayer, out RayHit hit);
 
-        /// <summary>Положение ног игрока; false, если игрока в мире нет.</summary>
+        /// <summary>Player foot position. Return false when no player is present.</summary>
         bool TryGetPlayerPosition(out Vec3 position);
     }
 }

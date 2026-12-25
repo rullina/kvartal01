@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Проверки репозитория и план Unity-CI (задача U-91). Нужен только Python 3 и git.
+"""Repository checks and Unity CI plan (U-91). Requires only Python 3 and Git.
 
-  check_repo.py guard [--root .] [--strict-meta]   файлы больше 50 МБ, запрещённое в Git, .meta у Unity-проектов
+  check_repo.py guard [--root .] [--strict-meta]   Check files over 50 MB, forbidden Git paths and Unity metadata.
   check_repo.py plan  [--root .] [--changed-file F] [--github-output F] [--main-only]
-                                                   какие Unity-проекты есть и что с ними делать в CI
+                                                   List Unity projects and plan CI actions.
 
-Unity-проект — любой каталог, где в Git лежит ProjectSettings/ProjectVersion.txt (папки с `~` и скрытые не считаются).
-Без Unity-проектов `plan` выдаёт пустой список, и Unity-задачи в CI пропускаются.
+Unity projects have a tracked ProjectSettings/ProjectVersion.txt. Exclude hidden directories and those with `~`.
+With no Unity projects, `plan` returns an empty list and CI skips Unity jobs.
 """
 import argparse
 import json
@@ -15,14 +15,14 @@ import re
 import subprocess
 import sys
 
-MAX_BYTES = 50 * 1024 * 1024  # правило AGENTS.md: максимум 50 МБ на файл
+MAX_BYTES = 50 * 1024 * 1024  # AGENTS.md limits files to 50 MB.
 WARN_BYTES = 25 * 1024 * 1024
 
-# Каталоги, которые Unity и dotnet создают сами: в Git им не место (внутри unity/ и Unity-проектов)
+# Keep Unity and dotnet output out of Git under unity/ and in Unity projects.
 GENERATED_DIRS = {"Library", "Temp", "Logs", "UserSettings", "obj", "bin", "Build", "Builds", "MemoryCaptures"}
-GENERATED_EXT = (".csproj", ".sln", ".slnx")  # только в Unity-проектах: Unity пересоздаёт их сам
+GENERATED_EXT = (".csproj", ".sln", ".slnx")  # Unity regenerates these files in Unity projects only.
 
-# Пути, изменение которых требует проверок Unity (для PR)
+# PR changes in these paths require Unity checks.
 RELEVANT = re.compile(r"^(unity/|tools/unity|\.github/workflows/unity\.yml)")
 
 
@@ -32,7 +32,7 @@ def tracked_files(root):
 
 
 def visible(path):
-    """Файл виден Unity: нет скрытых сегментов и сегментов с `~`."""
+    """Unity ignores hidden path components and those with `~`."""
     return not any(seg.startswith(".") or seg.endswith("~") for seg in path.split("/"))
 
 
@@ -58,7 +58,7 @@ def project_info(root, files, proj):
     m = re.search(r"m_EditorVersion:\s*(\S+)", ver_text)
     version = m.group(1) if m else ""
     settings = read(root, prefix + "ProjectSettings/EditorBuildSettings.asset")
-    # Включённые сцены сборки: «- enabled: 1» и следом «path: Assets/…unity»
+    # Enabled build scenes have “- enabled: 1” followed by “path: Assets/…unity”.
     scenes = re.findall(r"enabled:\s*1\s*\n\s*path:\s*(\S+\.unity)", settings)
     has_tests = False
     for p in files:
@@ -67,7 +67,7 @@ def project_info(root, files, proj):
                 has_tests = True
                 break
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", proj.strip("./")).strip("-").lower() or "root"
-    # Тег pre-release: основной проект без суффикса, остальные с именем (unity-<имя>-main-latest)
+    # Prerelease tags omit the main project name and include others (unity-<name>-main-latest).
     tag_prefix = "unity" if proj == "unity/Kvartal01" else "unity-" + slug
     return {
         "path": proj,
@@ -95,19 +95,19 @@ def guard(root, strict_meta=False):
             continue
         size = os.path.getsize(full)
         if size > MAX_BYTES:
-            errors.append((p, "файл %.1f МБ, больше 50 МБ (лимит размера файла в AGENTS.md)" % (size / 1048576)))
+            errors.append((p, "file %.1f MB, over 50 MB (AGENTS.md file size limit)" % (size / 1048576)))
         elif size > WARN_BYTES:
-            warnings.append((p, "файл %.1f МБ, больше 25 МБ: нужен ли он в Git?" % (size / 1048576)))
+            warnings.append((p, "file %.1f MB, over 25 MB. Does it belong in Git?" % (size / 1048576)))
         low = p.lower()
         if p.startswith(".godot/"):
-            errors.append((p, "кэш импорта Godot не коммитим"))
+            errors.append((p, "keep the Godot import cache out of Git"))
         segs = p.split("/")
         in_unity_tree = segs[0] == "unity" or any(under(p, pr) for pr in projects if pr != ".")
         if in_unity_tree and any(s in GENERATED_DIRS for s in segs[:-1]):
-            # Tests~/…/bin и obj — это тоже мусор dotnet; Library/Temp и т. п. — мусор Unity
-            errors.append((p, "создаётся Unity или dotnet при сборке, в Git не нужен"))
+            # Exclude dotnet output in Tests~/…/bin and obj, plus Unity Library/Temp and similar directories.
+            errors.append((p, "keep Unity and dotnet build output out of Git"))
         elif low.endswith(GENERATED_EXT) and any(under(p, pr) for pr in projects) and "Tests~" not in p:
-            errors.append((p, "проект .csproj/.sln создаёт Unity сам, в Git не нужен"))
+            errors.append((p, "Unity generates .csproj/.sln files. Keep them out of Git."))
 
     meta_msgs = []
     fileset = set(files)
@@ -121,20 +121,20 @@ def guard(root, strict_meta=False):
                 for i in range(len(parts) - 1, len(assets.split("/")) - 1, -1):
                     dirs_with_files.add("/".join(parts[:i]))
                 if p + ".meta" not in fileset:
-                    meta_msgs.append((p, "нет .meta: Unity создаст новый GUID, ссылки разойдутся (коммить .meta вместе с ассетом)"))
+                    meta_msgs.append((p, "missing .meta: commit it with the asset or Unity will generate a new GUID and break references"))
         for p in files:
             if p.startswith(assets) and visible(p) and p.endswith(".meta"):
                 asset = p[: -len(".meta")]
                 if asset not in fileset and asset not in dirs_with_files:
-                    meta_msgs.append((p, ".meta без ассета: удали его вместе с ассетом"))
+                    meta_msgs.append((p, "orphaned .meta: delete it with the asset"))
     (errors if strict_meta else warnings).extend(meta_msgs)
 
     for p, msg in warnings:
         print("::warning file=%s::%s" % (p, msg))
     for p, msg in errors:
         print("::error file=%s::%s" % (p, msg))
-    print("Проверено файлов: %d, Unity-проектов: %d (%s)" % (len(files), len(projects), ", ".join(projects) or "нет"))
-    print("Ошибок: %d, предупреждений: %d" % (len(errors), len(warnings)))
+    print("Files checked: %d, Unity projects: %d (%s)" % (len(files), len(projects), ", ".join(projects) or "none"))
+    print("Errors: %d, warnings: %d" % (len(errors), len(warnings)))
     return 1 if errors else 0
 
 
@@ -150,9 +150,9 @@ def plan(root, changed_file=None, github_output=None, main_only=False):
     if main_only:
         include = [p for p in include if p["path"] == "unity/Kvartal01"]
         if not include or not include[0]["build"]:
-            print("::error::Нет основного проекта или включённых сцен для сборки Win64")
+            print("::error::Missing main project or enabled scenes for Win64 build")
             return 1
-    # Основной проект получает лицензию первым.
+    # The main project gets the license first.
     include = sorted(include, key=lambda p: p["path"] != "unity/Kvartal01")
     data = {"include": include}
     print(json.dumps({"relevant": relevant, "projects": infos}, ensure_ascii=False, indent=2))
@@ -170,12 +170,12 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("guard")
     g.add_argument("--root", default=".")
-    g.add_argument("--strict-meta", action="store_true", help="отсутствие .meta считать ошибкой, а не предупреждением")
+    g.add_argument("--strict-meta", action="store_true", help="treat missing .meta files as errors instead of warnings")
     p = sub.add_parser("plan")
     p.add_argument("--root", default=".")
-    p.add_argument("--changed-file", help="файл со списком изменённых путей PR (по строке); без него проверять всё")
+    p.add_argument("--changed-file", help="PR changed paths, one per line. Check all paths if omitted")
     p.add_argument("--github-output")
-    p.add_argument("--main-only", action="store_true", help="собрать только основной проект Win64")
+    p.add_argument("--main-only", action="store_true", help="build only the main project for Win64")
     a = ap.parse_args(argv)
     if a.cmd == "guard":
         return guard(a.root, a.strict_meta)

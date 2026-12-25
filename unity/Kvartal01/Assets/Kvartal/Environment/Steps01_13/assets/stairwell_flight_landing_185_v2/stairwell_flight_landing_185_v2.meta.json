@@ -76,7 +76,7 @@
         0.0,
         0.0
       ],
-      "note": "Гладкий наклонный коллайдер без пилы (docs/fps-rules.md 5.4)"
+      "note": "Smooth ramp collider without stair edges (docs/fps-rules.md 5.4)"
     },
     {
       "type": "BoxCollider",

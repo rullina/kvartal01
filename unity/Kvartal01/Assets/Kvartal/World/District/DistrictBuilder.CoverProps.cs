@@ -4,16 +4,16 @@ namespace Kvartal.World.District
 {
     public sealed partial class DistrictBuilder
     {
-        // ------------------------------------------------------------ укрытия у стадиона: _cover_props(), _grandstand(), sign_text()
+        // ------------------------------------------------------------ Stadium cover (_cover_props(), _grandstand(), sign_text())
 
-        /// <summary><c>sign_text()</c>: подложка-коробка и надпись.</summary>
+        /// <summary><c>sign_text()</c> creates a backing box and label.</summary>
         void SignText(string text, double x, double y, double z, double w, double h, Rgba bg, Rgba fg)
         {
             Box(x, y, z - 0.03, w, h, 0.04, bg, 0.0, MatKind.City, false);
             sink.Sign(text, new V3(x, y, z), fg, h / 110.0);
         }
 
-        /// <summary><c>_grandstand()</c>: пять рядов бетонных ступеней лицом на север, сиденья, задняя стенка со стойками и поручнем, боковые стенки.</summary>
+        /// <summary><c>_grandstand()</c> builds five north-facing concrete steps, seats, a back wall with posts and handrail, and side walls.</summary>
         void Grandstand(double cx, double w)
         {
             Rgba conc = C("#9b9c96");
@@ -35,15 +35,15 @@ namespace Kvartal.World.District
                 Beam(new V3(x, 3.0, back), new V3(x, 4.0, back), 0.05, C("#35474a"), true, MatKind.Metal);
             }
             Beam(new V3(cx - w * 0.5, 4.0, back), new V3(cx + w * 0.5, 4.0, back), 0.05, C("#35474a"), true, MatKind.Metal);
-            // лестницы-проходы по краям
+            // stair aisles at both ends
             foreach (double s in new[] { -1.0, 1.0 })
                 Box(cx + s * (w * 0.5 + 0.05), 1.5, (front + back) * 0.5, 0.1, 3.0, front - back, conc.Darkened(0.05f));
             Cover(cx, (front + back) * 0.5 - 0.1, w, 1.0, 0.2, 0, "Stand");
             sink.CoverMovedZ("Stand", front - 0.1);
-            // Тело «StandSteps» (ступени и задняя стенка) строит адаптер из тех же чисел: StandSteps().
+            // The adapter builds the StandSteps body (steps and back wall) from the same values via StandSteps().
         }
 
-        /// <summary>Коллизия трибуны («StandSteps»): пять ступеней и задняя стенка, локально по центру cx.</summary>
+        /// <summary>Grandstand collision (StandSteps) includes five steps and a back wall centered locally at cx.</summary>
         public static (V3 center, V3 size)[] StandSteps(double cx, double w)
         {
             double front = -51.0, back = front - 0.45 - 4 * 0.85 - 0.5;
@@ -57,12 +57,12 @@ namespace Kvartal.World.District
             return res;
         }
 
-        /// <summary>Этап «cover_props»: скамейки запасных, две трибуны, табло, два контейнера. Ряд rnd() не трогает.</summary>
+        /// <summary>The "cover_props" stage adds team benches, two stands, a scoreboard and two dumpsters without advancing rnd().</summary>
         public void CoverProps()
         {
             sink.BeginStage("cover_props");
             Rgba green = C("#3f5f4a"), steel = C("#35474a");
-            // скамейки запасных у южной бровки: без навеса, бетонное основание и стальная спинка 1.1 м (укрытие полиции)
+            // Uncovered team benches along the south sideline have concrete bases and 1.1 m steel backs for police cover.
             foreach (double x in new[] { -40.0, -21.0 })
             {
                 Cover(x, -45.2, 5.0, 1.15, 0.7, 0, "TeamBench");
@@ -72,10 +72,10 @@ namespace Kvartal.World.District
                 Box(x, 0.5, -45.12, 4.8, 0.06, 0.42, C("#a8693a"));
                 for (int u = 0; u < 6; u++) Box(x - 2.2 + u * 0.88, 0.37, -45.12, 0.06, 0.26, 0.36, steel, 0, MatKind.Metal);
             }
-            // трибуны за южной прямой
+            // stands beyond the south straight
             Grandstand(-51.5, 23.0);
             Grandstand(-6.0, 10.0);
-            // табло над западной трибуной, смотрит на поле
+            // scoreboard above the west stand facing the field
             double tx = -51.5, tz = -56.3;
             foreach (double u in new[] { -2.6, 2.6 })
             {
@@ -85,7 +85,7 @@ namespace Kvartal.World.District
             Box(tx, 5.6, tz, 6.6, 2.4, 0.3, C("#1d2328"), 0, MatKind.Metal);
             SignText("ШКОЛА  0 : 0  ГОСТИ", tx, 5.9, tz + 0.2, 6.2, 0.7, C("#14181b"), C("#ffb640"));
             SignText("СТАДИОН", tx, 5.0, tz + 0.2, 3.0, 0.5, C("#14181b"), C("#e8f0f2"));
-            // мусорные контейнеры у задней двери и у стадиона
+            // dumpsters by the back door and stadium
             foreach (double[] p in new[] { new[] { -30.0, -12.6, 0.0 }, new[] { -33.0, -12.6, 0.0 } })
             {
                 double x = p[0], z = p[1], a = p[2];

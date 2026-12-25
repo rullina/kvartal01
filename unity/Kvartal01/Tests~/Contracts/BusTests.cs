@@ -38,7 +38,7 @@ namespace Kvartal.Contracts.Tests
             var sub = bus.Subscribe<PlayerDowned>(_ => n++);
             bus.Publish(new PlayerDowned());
             sub.Dispose();
-            sub.Dispose();                                   // повторная отписка безвредна
+            sub.Dispose();                                   // unsubscribing twice is harmless
             bus.Publish(new PlayerDowned());
             Assert.Equal(1, n);
             Assert.Equal(0, bus.SubscriberCount<PlayerDowned>());

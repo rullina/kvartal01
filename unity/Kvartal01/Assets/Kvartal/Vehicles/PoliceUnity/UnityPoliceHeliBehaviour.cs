@@ -6,10 +6,10 @@ using UnityEngine;
 namespace Kvartal.Vehicles.Police.UnityAdapters
 {
     /// <summary>
-    /// Unity-адаптер вертолётов полиции и штурмового Ми-35 («police» EC135 / «gunship» Ми-35, U-53):
-    /// реализует <see cref="IHeliEnvironment"/>, оборачивает <see cref="PoliceHeli"/>,
-    /// вращает винты, наводит прожектор и турель (с опциональными поправочными углами осей модели),
-    /// пробрасывает выстрелы и события в Unity.
+    /// Unity adapter for U-53 helicopters ("police" EC135 / "gunship" Mi-35).
+    /// Implements <see cref="IHeliEnvironment"/>, wraps <see cref="PoliceHeli"/>,
+    /// spins rotors, aims the searchlight and turret with optional model-axis corrections,
+    /// and forwards shots and events to Unity.
     /// </summary>
     public sealed class UnityPoliceHeliBehaviour : MonoBehaviour, IHeliEnvironment
     {

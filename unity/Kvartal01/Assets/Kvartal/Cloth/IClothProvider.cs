@@ -10,14 +10,14 @@ namespace Kvartal.Cloth
         ClothBackend Backend { get; }
 
         /// <summary>
-        /// Пытается создать симуляцию по профилю. При успехе вызывающий освобождает instance.
-        /// False и null означают, что поставщик недоступен или не поддерживает профиль.
+        /// Try to create a simulation from the profile. On success the caller disposes of instance.
+        /// False and null mean the provider is unavailable or does not support the profile.
         /// </summary>
         bool TryCreate(CurtainProfile profile, out IDisposable instance);
     }
 
     /// <summary>
-    /// Пресеты стилей штор из эталонного scripts/school/furnish.gd и scripts/school/school.gd (CURTAIN_TINT).
+    /// Curtain presets from reference scripts/school/furnish.gd and scripts/school/school.gd (CURTAIN_TINT).
     /// </summary>
     public readonly struct CurtainStylePreset
     {
@@ -64,7 +64,7 @@ namespace Kvartal.Cloth
     }
 
     /// <summary>
-    /// Параметры разрыва штор при разбитии окна (scripts/school/school.gd: tear_curtains) в осях Kvartal.Contracts.Vec3.
+    /// Curtain tear settings for broken windows (scripts/school/school.gd tear_curtains) in Kvartal.Contracts.Vec3 coordinates.
     /// </summary>
     public static class CurtainTearSpec
     {
@@ -81,13 +81,13 @@ namespace Kvartal.Cloth
         public const float QuadHeight = 0.17f;
         public const float InwardOffsetMeters = 0.4f;
 
-        /// <summary>Точка выброса лоскутов (win.pos - win.out * 0.4).</summary>
+        /// <summary>Scrap emission point (win.pos - win.out * 0.4).</summary>
         public static Vec3 EmitOrigin(Vec3 windowPos, Vec3 windowOut) => windowPos - windowOut * InwardOffsetMeters;
 
-        /// <summary>Направление сквозняка внутрь класса (win.out * -1.0).</summary>
+        /// <summary>Draft direction into the classroom (win.out * -1.0).</summary>
         public static Vec3 TearDirection(Vec3 windowOut) => -windowOut;
 
-        /// <summary>Полуразмеры области выброса лоскутов (win.size.x * 0.4, win.size.y * 0.45, 0.1).</summary>
+        /// <summary>Scrap emission half-extents (win.size.x * 0.4, win.size.y * 0.45, 0.1).</summary>
         public static Vec3 EmissionExtents(float windowWidth, float windowHeight)
             => new Vec3(windowWidth * 0.4f, windowHeight * 0.45f, 0.1f);
     }

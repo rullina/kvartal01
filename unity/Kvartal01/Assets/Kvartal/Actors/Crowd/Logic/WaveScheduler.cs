@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Комната, как её видит волна тревоги: этаж (y0) и z передней стены (rect.position.y в Godot).</summary>
+    /// <summary>Room data for alarm propagation includes floor (y0) and front wall z (Godot rect.position.y).</summary>
     public readonly struct WaveRoom
     {
         public readonly double Y0, FrontZ;
@@ -12,9 +12,9 @@ namespace Kvartal.Crowd
     }
 
     /// <summary>
-    /// Тревога по комнатам после выстрела (hear_shot, _physics_process, _next_room из audience.gd):
-    /// сначала комната выстрела, потом остальные на этаже выстрела по расстоянию до двери, потом другой этаж;
-    /// интервал 0,78 с, +1,45 с при смене этажа.
+    /// Gunshot alarm order from audience.gd (hear_shot, _physics_process, _next_room).
+    /// Start with the shooter's room, then others on that floor by distance to the door, then the other floor.
+    /// Allow 0.78 s between rooms plus 1.45 s when changing floors.
     /// </summary>
     public sealed class WaveScheduler
     {
@@ -36,10 +36,10 @@ namespace Kvartal.Crowd
             return false;
         }
 
-        /// <summary>Перегрузка для контракта Kvartal.Contracts.ShotFired (точка выстрела Vec3).</summary>
+        /// <summary>Overload for Kvartal.Contracts.ShotFired (Vec3 shot origin).</summary>
         public List<string> HearShot(Vec3 origin, string roomName, double elapsed) { return HearShot(origin.X, origin.Y, origin.Z, roomName, elapsed); }
 
-        /// <summary>Выстрел услышан в точке (x, y, z) в комнате с названием roomName (room_at). Возвращает комнаты, поднятые прямо сейчас.</summary>
+        /// <summary>A shot was heard at (x, y, z) in roomName (room_at). Return rooms alerted immediately.</summary>
         public List<string> HearShot(float x, float y, float z, string roomName, double elapsed)
         {
             var now = new List<string>();
@@ -67,7 +67,7 @@ namespace Kvartal.Crowd
             return now;
         }
 
-        /// <summary>Шаг физики: возвращает комнаты, у которых вышло время ожидания.</summary>
+        /// <summary>Return rooms whose delay expired this physics step.</summary>
         public List<string> Step(double dt, double elapsed)
         {
             var now = new List<string>();
@@ -79,7 +79,7 @@ namespace Kvartal.Crowd
             return now;
         }
 
-        /// <summary>Тревога из прямого попадания в комнату (_alarm): повтор по той же комнате игнорируется.</summary>
+        /// <summary>Alert a room on direct impact (_alarm). Ignore repeats for the same room.</summary>
         public bool Alarm(string code, double elapsed)
         {
             if (IsAlerted(code))

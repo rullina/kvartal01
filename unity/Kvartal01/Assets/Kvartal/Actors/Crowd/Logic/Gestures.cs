@@ -2,15 +2,15 @@ using System;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Покачивание головы сидящего: порт _sample из audience.gd по дорожкам gestures.gd.</summary>
+    /// <summary>Seated head sway from audience.gd _sample using gestures.gd tracks.</summary>
     public static class Gestures
     {
         public static int TrackCount { get { return GestureTracks.Tracks.Length; } }
 
-        /// <summary>Дорожка гостя с номером n: Motions.TRACKS[n % размер].</summary>
+        /// <summary>Guest n uses Motions.TRACKS[n % size].</summary>
         public static double[][] TrackFor(int n) { return GestureTracks.Tracks[n % GestureTracks.Tracks.Length]; }
 
-        /// <summary>Рыскание и тангаж головы в радианах в момент elapsed (дорожка идёт по кругу).</summary>
+        /// <summary>Head yaw and pitch in radians at elapsed time on the looping track.</summary>
         public static V2 Sample(double[][] track, double elapsed)
         {
             double now = elapsed % track[track.Length - 1][0];

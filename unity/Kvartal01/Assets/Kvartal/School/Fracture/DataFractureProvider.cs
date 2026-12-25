@@ -5,10 +5,10 @@ using Kvartal.Contracts;
 namespace Kvartal.School.Fracture
 {
     /// <summary>
-    /// Базовый поставщик на данных: hp → стадия по набору материала, урон по таблицам, куски (ячейки стены,
-    /// доски баррикады). Правила Godot: пуля по таблице × bullet_scale, огонь × fire_scale.
-    /// Профиль "parity": взрыв выбивает всё в радиусе, как в Godot. Профиль "staged" (по умолчанию, принят Boo):
-    /// ячейки стены у края радиуса только повреждаются, у центра выбиваются; стекло и в нём ломается с одного выстрела.
+    /// Data-driven provider for material stages by hp, damage tables and fragments (wall cells and barricade boards).
+    /// Godot multiplies bullet damage from the table by bullet_scale and fire damage by fire_scale.
+    /// In "parity", blasts destroy everything in range as in Godot. In "staged" (default, approved by Boo),
+    /// blasts damage wall cells at the edge and remove those near the center. Glass still breaks in one shot.
     /// </summary>
     public sealed class DataFractureProvider : IFractureProvider
     {
@@ -66,7 +66,7 @@ namespace Kvartal.School.Fracture
                 case FractureCause.Blast:
                     if (r.Distance <= r.Radius)
                     {
-                        // стекло разбивается взрывом целиком (решение Boo: ломается сразу)
+                        // Blasts shatter the entire pane immediately, per Boo's decision.
                         dmg = _profile == StagedProfile && m.kind != "glass"
                             ? Math.Min(1.0, 1.2 * (1.0 - r.Distance / Math.Max(r.Radius, 1e-6)))
                             : 1.0;
@@ -79,7 +79,7 @@ namespace Kvartal.School.Fracture
                     break;
             }
             double after = Math.Max(0.0, before - dmg);
-            if (after < 1e-9) after = 0.0;            // 330 − 11·30 в долях даёт 1e-16, а в Godot ровно 0
+            if (after < 1e-9) after = 0.0;            // 330 − 11·30 leaves 1e-16 in fractional hp, but exactly 0 in Godot.
             res.Hp = after;
             int stageAfter = set == null ? 0 : FractureCatalog.StageIndex(set, after);
             Fill(res, set, stageBefore, stageAfter, r, m, item);
@@ -97,7 +97,7 @@ namespace Kvartal.School.Fracture
             res.Destroyed = res.Hp <= 0.0;
             res.Collision = set == null || set.stages[after].collision == "full";
             if (!res.StageChanged || set == null) return;
-            // события тех стадий, в которые вошли (при скачке через несколько стадий — все)
+            // Emit events for every stage entered, even when crossing several at once.
             for (int i = before + 1; i <= after; i++)
             {
                 var st = set.stages[i];
@@ -135,7 +135,7 @@ namespace Kvartal.School.Fracture
             }
         }
 
-        /// <summary>Выбитая ячейка: обломок по spawn_debris (размер ячейки ×0,45..0,85, масса не меньше min_piece_mass).</summary>
+        /// <summary>Ejected cell per spawn_debris (cell size ×0.45..0.85, mass at least min_piece_mass).</summary>
         private static void CellPiece(FractureResult res, FractureRequest r, MaterialDef m)
         {
             var rng = new FractureRandom(r.Seed);
@@ -155,7 +155,7 @@ namespace Kvartal.School.Fracture
         }
     }
 
-    /// <summary>Малый детерминированный генератор (SplitMix64) для кусков: результат зависит только от seed запроса.</summary>
+    /// <summary>Deterministic fragment generator (SplitMix64) driven solely by the request seed.</summary>
     public sealed class FractureRandom
     {
         private ulong _s;

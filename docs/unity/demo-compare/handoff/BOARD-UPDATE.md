@@ -1,8 +1,8 @@
 # BOARD-UPDATE · I-13 / E3 / #326
 
-Исполнитель: 326. Подготовлен изолированный Win64 runner и текстовый протокол сдачи.
-Актуальный main при повторной проверке: `3dba573f66248702ad6878c142d40527a71366a7`, Unity проекта `6000.3.30f1 (2fdaaa454674)`.
-На Linux проверены 19 тестов подготовки/изоляции/учёта и отказ при попытке запуска Win64. Один Windows-тест пропущен.
-**Статус: блокер нативной приёмки, 0 из 12 процессов подтверждено.** Итогового SHA интеграции, Win64-плеера с двумя проверенными SDK, физического ввода, звука и замеров FPS нет.
-После интеграции ведущий запускает 2 × (ARSA, Open, без ARSA, без Open, обычный двор, старый Duo) на отдельном Windows-ПК и заполняет RESULTS.tsv.
-Ни один режим не принят и не отклонён по результатам фикстур. Итоговое решение — за владельцем.
+Worker 326 prepared an isolated Win64 runner and a text delivery protocol.
+Rechecked main at `3dba573f66248702ad6878c142d40527a71366a7` with project Unity `6000.3.30f1 (2fdaaa454674)`.
+Linux passed 19 preparation, isolation and tracking tests and rejected a Win64 launch. One Windows test was skipped.
+**Native acceptance blocked. Confirmed processes 0/12.** Missing final integration SHA, Win64 player with both verified SDKs, physical input, sound and FPS measurements.
+After integration the lead runs two rounds of ARSA, Open, no ARSA, no Open, standard courtyard and legacy Duo on a dedicated Windows PC and fills in RESULTS.tsv.
+Fixtures established neither acceptance nor rejection for any mode. The owner makes the final decision.

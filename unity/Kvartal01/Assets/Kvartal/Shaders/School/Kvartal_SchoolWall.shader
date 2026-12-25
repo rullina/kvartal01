@@ -1,7 +1,7 @@
-// Стены школы из ячеек (MultiMesh), перенос scripts/school/wall.gdshader (U-22a).
-// INSTANCE_CUSTOM (_InstCustom): x,z — нормаль наружу (в осях Godot), y — 1 если наружная стена,
-// w — >= 0.5 если соседняя ячейка выбита (боковые грани показывают кирпич), frac(w) — копоть.
-// Литералы цветов плинтуса/раствора/копоти заданы в линейном пространстве фрагмента (как в wall.gdshader). НЕ ПРОВЕРЕНО в Unity.
+// Cell-based school walls (MultiMesh) from scripts/school/wall.gdshader (U-22a).
+// INSTANCE_CUSTOM (_InstCustom) stores the outward normal in x,z (Godot axes). y = 1 marks an exterior wall.
+// w >= 0.5 marks a missing neighbor (expose brick on sides). frac(w) gives soot.
+// Baseboard, mortar and soot colors use linear fragment space as in wall.gdshader. Unverified in Unity.
 Shader "Kvartal/School/Wall"
 {
     Properties
@@ -55,25 +55,25 @@ Shader "Kvartal/School/Wall"
             float rough = 0.9;
             if (facing > 0.5 && cd.y > 0.5)
             {
-                // фасад
+                // facade
                 col = _facade_col.rgb * (0.92 + 0.12 * g);
                 if (wpos.y < 0.58) col = _plinth_col.rgb * (0.85 + 0.2 * g);
-                // потёки под окнами и грязь снизу
+                // streaks below windows and grime near the ground
                 col *= 1.0 - 0.18 * k_smooth(1.2, 0.0, wpos.y) * k_noise(uvw * float2(6.0, 0.6));
             }
             else if (abs(facing) > 0.5)
             {
-                // интерьер: панель масляной краской снизу, побелка сверху
+                // interior with oil paint below and whitewash above
                 bool panel = ly > -0.05 && ly < _panel_h;
                 col = panel ? _paint_col.rgb * (0.94 + 0.1 * g) : _white_col.rgb * (0.93 + 0.1 * g);
                 rough = panel ? 0.45 : 0.95;
-                if (abs(ly - _panel_h) < 0.018) col = _paint_col.rgb * 0.55;   // полоска по краю панели
-                if (ly > -0.05 && ly < 0.1) col = float3(0.24, 0.17, 0.12);   // плинтус
+                if (abs(ly - _panel_h) < 0.018) col = _paint_col.rgb * 0.55;   // stripe along panel edge
+                if (ly > -0.05 && ly < 0.1) col = float3(0.24, 0.17, 0.12);   // baseboard
                 col *= 1.0 - 0.12 * k_smooth(0.5, 0.0, ly) * g;
             }
             else
             {
-                // торцы ячеек: штукатурка у проёмов, кирпич у пробоин
+                // cell ends show plaster around openings and brick at breaches
                 col = cd.w > 0.5 ? k_school_brick(float2(uvw.x + wpos.z * 0.37, wpos.y)) : _white_col.rgb * 0.9;
                 if (along > 0.5 && cd.w < 0.5) col = _white_col.rgb * 0.92;
             }

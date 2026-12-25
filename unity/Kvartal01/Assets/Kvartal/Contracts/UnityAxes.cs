@@ -5,9 +5,9 @@ using UnityEngine;
 namespace Kvartal.Contracts
 {
     /// <summary>
-    /// Перевод осей между Unity и ядром. Ядро считает в осях Godot (правая система, вперёд −Z), потому что
-    /// тестовые векторы сняты там. Unity: левая система, вперёд +Z. Перевод — смена знака Z.
-    /// Рыскание игрока: yawGodot = −(Euler Y в радианах), потому что направление вращения противоположное.
+    /// Convert between Unity and core axes. The core uses the Godot test vectors' right-handed system
+    /// with −Z forward. Unity is left-handed with +Z forward. Negate Z to convert.
+    /// Player rotation runs in opposite directions, so yawGodot = −(Euler Y in radians).
     /// </summary>
     public static class UnityAxes
     {

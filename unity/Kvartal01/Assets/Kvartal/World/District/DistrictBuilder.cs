@@ -4,11 +4,11 @@ using System.Collections.Generic;
 namespace Kvartal.World.District
 {
     /// <summary>
-    /// Построитель геометрии района: порт участков <c>scripts/district/district.gd</c> без движка. Вызывается этап за этапом в том же порядке,
-    /// что и <c>_ready()</c>; ряд <c>rnd()</c> общий (<see cref="DistrictRng"/>), его состояние на входе в этап берут из меток
+    /// Engine-independent district geometry builder ported from parts of <c>scripts/district/district.gd</c>. Run stages in the same order as
+    /// <c>_ready()</c>. Each stage starts the shared <c>rnd()</c> sequence (<see cref="DistrictRng"/>) at its marker
     /// (<c>Data/district_data.json</c>, <see cref="DistrictStages"/>).
-    /// Портировано: земля и дороги, разметка, стадион, газон и клумбы, деревья и кусты, укрытия стадиона, фонари.
-    /// Не портировано: школа, блок Б, заборы, дома (<see cref="HousePlanner"/> выбирает только цвета), столбы, машины, пожарная лестница.
+    /// Ported ground, roads, markings, stadium, lawn, flower beds, trees, shrubs, stadium cover and lamps.
+    /// Excludes school, Block B, fences, houses (<see cref="HousePlanner"/> only picks colors), poles, cars and fire escape.
     /// </summary>
     public sealed partial class DistrictBuilder
     {
@@ -18,7 +18,7 @@ namespace Kvartal.World.District
         bool leafCard;
         MatKind curLeaf;
 
-        /// <param name="assetsOk">Есть ли текстуры и модели (<c>assets_ok</c> в Godot): листовые карты крон, скамейки и контейнеры моделями.</param>
+        /// <param name="assetsOk">Whether textures and models are available (Godot <c>assets_ok</c>) for canopy leaf cards, benches and dumpsters.</param>
         public DistrictBuilder(DistrictRng rng, IDistrictSink sink, bool assetsOk = true)
         {
             this.rng = rng;
@@ -28,22 +28,22 @@ namespace Kvartal.World.District
 
         public DistrictRng Rng => rng;
 
-        // ------------------------------------------------------------ палитры
+        // ------------------------------------------------------------ Palettes
 
         static Rgba C(string hex) => Rgba.Hex(hex);
 
         static readonly string[] Forest = { "#477c38", "#619339", "#779e39", "#92af43", "#54832f", "#739930", "#87a839" };
         static readonly string[] Lime = { "#8eaa3d", "#a7bc46", "#a2b742", "#c8c851", "#86a639" };
 
-        // ------------------------------------------------------------ случайные числа (rnd, range_f, pick)
+        // ------------------------------------------------------------ Random numbers (rnd, range_f, pick)
 
         double Rnd() => rng.Next();
         double RangeF(double a, double b) => rng.RangeF(a, b);
         string Pick(string[] a) => a[rng.PickIndex(a.Length)];
 
-        // ------------------------------------------------------------ примитивы
+        // ------------------------------------------------------------ Primitives
 
-        /// <summary><c>box()</c>: единичный куб, повёрнутый Euler(rx, −a, rz) и растянутый до (w, h, d).</summary>
+        /// <summary><c>box()</c> rotates a unit cube by Euler(rx, −a, rz) and scales it to (w, h, d).</summary>
         void Box(double x, double y, double z, double w, double h, double d, Rgba c, double a = 0.0, MatKind mat = MatKind.City,
             bool shadow = true, double rx = 0.0, double rz = 0.0)
         {
@@ -51,7 +51,7 @@ namespace Kvartal.World.District
             sink.Instance(MeshKind.Box, mat, new Xf(bas, new V3(x, y, z)), c, shadow, Rgba.Clear);
         }
 
-        /// <summary><c>beam()</c>: цилиндр между двумя точками радиуса r (диаметр 2r у единичного меша: масштаб (r, длина, r)).</summary>
+        /// <summary><c>beam()</c> joins two points with a cylinder of radius r (diameter 2r, unit mesh scale (r, length, r)).</summary>
         void Beam(V3 p, V3 q, double r, Rgba c, bool shadow = true, MatKind mat = MatKind.City)
         {
             V3 v = q - p;
@@ -67,11 +67,11 @@ namespace Kvartal.World.District
         void Cover(double x, double z, double w, double h, double d, double a, string name) =>
             sink.Cover(name, x, z, w, h, d, a);
 
-        /// <summary><c>ground()</c>: плоскость земли w × d, поворот −a, высота y.</summary>
+        /// <summary><c>ground()</c> creates a w × d ground plane with rotation −a at height y.</summary>
         void Ground(double x, double z, double w, double d, Rgba col, double y = 0.02, double a = 0.0, int kind = 1) =>
             sink.GroundPlane("plane", w, d, new Xf(Basis3.RotY(-a), new V3(x, y, z)), col, kind);
 
-        /// <summary><c>road()</c>: ломаная из прямоугольников; широкие (больше 4 м) получают обочину.</summary>
+        /// <summary><c>road()</c> builds a polyline of rectangles, adding shoulders above 4 m width.</summary>
         void Road(double[][] p, double w, Rgba col, double lev = 0.017, int kind = 2)
         {
             for (int i = 1; i < p.Length; i++)
@@ -85,7 +85,7 @@ namespace Kvartal.World.District
             }
         }
 
-        /// <summary>Длина <c>Vector2</c> в Godot считается во float: повторяем, чтобы пороговые сравнения совпадали.</summary>
+        /// <summary>Match Godot's float precision for <c>Vector2</c> lengths to preserve threshold comparisons.</summary>
         static double Len2(double x, double y)
         {
             float fx = (float)x, fy = (float)y;

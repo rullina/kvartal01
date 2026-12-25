@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Kvartal.World.District.UnityAdapters
 {
-    /// <summary>Ключ пакета инстансинга для <see cref="UnityDistrictSink"/> (аналог Batcher в Godot).</summary>
+    /// <summary>Instancing batch key for <see cref="UnityDistrictSink"/> (Godot Batcher equivalent).</summary>
     public readonly struct DistrictBatchKey : IEquatable<DistrictBatchKey>
     {
         public readonly MeshKind Mesh;
@@ -24,7 +24,7 @@ namespace Kvartal.World.District.UnityAdapters
         public override string ToString() => Mesh + "/" + Mat + (Shadow ? "/shadow" : "/noshadow");
     }
 
-    /// <summary>Чанк экземпляров для обычного вызова Graphics.RenderMeshInstanced.</summary>
+    /// <summary>Instance chunk for a standard Graphics.RenderMeshInstanced call.</summary>
     public sealed class DistrictDrawChunk
     {
         public readonly Matrix4x4[] Matrices;
@@ -40,10 +40,10 @@ namespace Kvartal.World.District.UnityAdapters
         }
     }
 
-    /// <summary>Пакет экземпляров одного меша/материала для передачи в RenderMeshInstanced / MaterialPropertyBlock.</summary>
+    /// <summary>One mesh/material batch for RenderMeshInstanced / MaterialPropertyBlock.</summary>
     public sealed class DistrictInstanceBatch
     {
-        // При неравномерном масштабе в Unity 6 нужен worldToObject для каждого экземпляра.
+        // Nonuniform scaling in Unity 6 requires worldToObject per instance.
         public const int MaxInstancesPerDrawCall = 511;
 
         public readonly DistrictBatchKey Key;
@@ -65,7 +65,7 @@ namespace Kvartal.World.District.UnityAdapters
             CustomData.Add(DistrictAxes.ToVector4(custom));
         }
 
-        /// <summary>Разбивает пакет на группы до 511 экземпляров для одного вызова отрисовки.</summary>
+        /// <summary>Splits the batch into draw calls of up to 511 instances.</summary>
         public List<DistrictDrawChunk> BuildDrawChunks()
         {
             var chunks = new List<DistrictDrawChunk>();
@@ -85,7 +85,7 @@ namespace Kvartal.World.District.UnityAdapters
         }
     }
 
-    /// <summary>Сводка по размещённой готовой модели укрытия (скамейка, контейнер) или надписи.</summary>
+    /// <summary>Placement summary for a cover model (bench or dumpster) or label.</summary>
     public readonly struct PlacedCoverModel
     {
         public readonly string CoverName;
@@ -118,7 +118,7 @@ namespace Kvartal.World.District.UnityAdapters
         }
     }
 
-    /// <summary>Фабрика префабов для готовых моделей укрытий и 3D-надписей (если не задана — создаются узлы-плейсхолдеры).</summary>
+    /// <summary>Prefab factory for cover models and 3D labels. Creates placeholder nodes if absent.</summary>
     public interface IDistrictPrefabFactory
     {
         GameObject InstantiateCoverModel(GameObject coverParent, PlacedCoverModel model);
@@ -126,10 +126,10 @@ namespace Kvartal.World.District.UnityAdapters
     }
 
     /// <summary>
-    /// Реализация <see cref="IDistrictSink"/> для Unity 6 (URP):
-    /// группирует экземпляры в <see cref="DistrictInstanceBatch"/> (с нарезкой по 511), создаёт плоскости земли,
-    /// статические коллайдеры <c>Solid</c>, укрытия <c>Cover</c> с применением <c>CoverMovedZ</c>,
-    /// фонари (<see cref="Light"/> Spot/Point + лампочки + коллизия) и узлы для <c>CoverModel</c>/<c>Sign</c>.
+    /// Unity 6 URP implementation of <see cref="IDistrictSink"/>.
+    /// Groups instances in <see cref="DistrictInstanceBatch"/> chunks of 511. Creates ground planes,
+    /// static <c>Solid</c> colliders, <c>Cover</c> objects adjusted by <c>CoverMovedZ</c>,
+    /// lamps (<see cref="Light"/> Spot/Point, bulbs and collision) and <c>CoverModel</c>/<c>Sign</c> nodes.
     /// </summary>
     public sealed class UnityDistrictSink : IDistrictSink
     {

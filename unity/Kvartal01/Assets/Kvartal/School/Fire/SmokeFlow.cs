@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.School.Fire
 {
-    /// <summary>Внутренний проём между двумя помещениями (порт SmokeFlow.Opening).</summary>
+    /// <summary>Interior opening between two rooms (port of SmokeFlow.Opening).</summary>
     public sealed class SmokeOpening
     {
         public string A = "";
@@ -11,10 +11,10 @@ namespace Kvartal.School.Fire
         public double Top;
         public double Height;
         public double Width;
-        /// <summary>Доля открытия 0..1. null — проём без створки, всегда открыт.</summary>
+        /// <summary>Open fraction (0..1). Null means no door leaf and always open.</summary>
         public Func<double> Aperture;
 
-        /// <summary>sin(|угол|), угол ограничен 90°; выбитая или отсутствующая створка — полностью открыто.</summary>
+        /// <summary>sin(|angle|), capped at 90°. A missing or dislodged door leaf counts as fully open.</summary>
         public static double LeafAperture(double angle, bool knocked)
         {
             if (knocked) return 1.0;
@@ -24,10 +24,10 @@ namespace Kvartal.School.Fire
         public double CurrentAperture() => Aperture == null ? 1.0 : Aperture();
     }
 
-    /// <summary>Обмен дымом через штатные внутренние проёмы. Глубина слоя в метрах от потолка (порт smoke_flow.gd).</summary>
+    /// <summary>Smoke transfer through standard interior openings. Layer depth in meters from the ceiling (port of smoke_flow.gd).</summary>
     public sealed class SmokeFlow
     {
-        /// <summary>Игровая скорость потока при перепаде в один метр.</summary>
+        /// <summary>In-game flow rate for a one-meter difference.</summary>
         public const double FlowSpeed = 8.0;
 
         private readonly List<SmokeOpening> _openings;
@@ -39,7 +39,7 @@ namespace Kvartal.School.Fire
             _openings = new List<SmokeOpening>();
             foreach (var link in openings)
             {
-                // Как в оригинале: проём в одну и ту же или в неизвестную комнату не считается.
+                // As in the original, ignore openings into the same room or an unknown room.
                 if (link.A == link.B || link.A.Length == 0 || link.B.Length == 0) continue;
                 _openings.Add(link);
             }
@@ -56,7 +56,7 @@ namespace Kvartal.School.Fire
 
         public void Exchange(Dictionary<string, double> smoke)
         {
-            // Считаем по одному снимку, чтобы за шаг дым не проходил цепочку комнат.
+            // Use one snapshot so smoke cannot cross a chain of rooms in a single step.
             var volumes = new Dictionary<string, double>();
             var order = new List<string>();
             foreach (var link in _openings)
@@ -64,7 +64,7 @@ namespace Kvartal.School.Fire
                 if (!smoke.ContainsKey(link.A) && !smoke.ContainsKey(link.B)) continue;
                 double diff = Head(link.A, link, smoke) - Head(link.B, link, smoke);
                 double volume = diff * Math.Sqrt(Math.Abs(diff)) * FlowSpeed * link.Width * link.CurrentAperture() * FireGrid.Step;
-                if (Math.Abs(volume) < 1e-5) continue; // is_zero_approx в Godot
+                if (Math.Abs(volume) < 1e-5) continue; // Godot's is_zero_approx
                 Add(volumes, order, link.A, -volume);
                 Add(volumes, order, link.B, volume);
             }

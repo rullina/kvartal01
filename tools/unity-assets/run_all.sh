@@ -14,5 +14,5 @@ if [ -n "${GODOT:-}" ]; then
     test -f "$archive/project.godot" || { echo "No project.godot in $archive" >&2; exit 1; }
     (cd ../.. && timeout 600 "$GODOT" --headless --path "$archive" -s res://tools/unity-assets/godot/export_clips.gd -- --out="$OUT/clips")
 else
-    echo "GODOT не задан: клипы не выгружены"
+    echo "GODOT unset, clips not exported"
 fi

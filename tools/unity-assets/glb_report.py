@@ -19,17 +19,17 @@ from common import REPO, mb, out_dir, rel, walk, write_json, write_text
 
 NOTES = {
     "KHR_materials_specular": (
-        "Блик диэлектрика (specularFactor/Color). Влияние малое; если glTFast в выбранной версии игнорирует "
-        "расширение, материал останется корректным по базовому цвету и шероховатости. Проверить на модели."
+        "Dielectric highlights (specularFactor/Color) have little effect. If this glTFast version ignores "
+        "the extension, base color and roughness still work. Check on the model."
     ),
     "KHR_materials_transmission": (
-        "Стекло/прозрачность без альфы (УАЗ). В URP нужен Opaque Texture, в HDRP — Refraction. "
-        "Если вид неудачен, заменить стёкла материалом Transparent вручную."
+        "Glass/transparency without alpha (UAZ). Enable Opaque Texture in URP or Refraction in HDRP. "
+        "If the result looks wrong, manually assign a Transparent material to the glass."
     ),
     "KHR_materials_pbrSpecularGlossiness": (
-        "Устаревшее расширение (pkm, fp_pistol). Рекомендация: переэкспортировать в metallic-roughness "
-        "(Blender: glTF 2.0 экспорт) либо проверить, что glTFast в выбранной версии читает его; "
-        "иначе цвет и гладкость будут потеряны."
+        "Legacy extension (pkm, fp_pistol). Re-export as metallic-roughness "
+        "with Blender glTF 2.0 or verify support in your glTFast version "
+        "to avoid losing color and smoothness."
     ),
 }
 
@@ -42,7 +42,7 @@ def read_gltf(path):
         if head[:4] == b"glTF":
             clen, ctype = struct.unpack("<II", f.read(8))
             if ctype != 0x4E4F534A:
-                raise ValueError("первый чанк не JSON")
+                raise ValueError("first chunk is not JSON")
             return json.loads(f.read(clen)), True
     return json.load(open(full, encoding="utf-8")), False
 
@@ -83,27 +83,27 @@ def render(items):
     for it in items:
         for e in it["extensionsUsed"]:
             exts.setdefault(e, []).append(it["path"])
-    L = ["# glb/gltf: расширения и состав", "",
-         "Репозиторий: rullina/kvartal01. Создан `tools/unity-assets/glb_report.py` (U-02). Поддержка в glTFast не проверена в Unity.", "",
-         "Файлов: %d, с расширениями: %d." % (len(items), sum(1 for i in items if i["extensionsUsed"])), "",
-         "## Расширения", ""]
+    L = ["# GLB/glTF extensions and contents", "",
+         "Generated for rullina/kvartal01 by `tools/unity-assets/glb_report.py` (U-02). glTFast support remains unverified in Unity.", "",
+         "Files: %d, using extensions: %d." % (len(items), sum(1 for i in items if i["extensionsUsed"])), "",
+         "## Extensions", ""]
     if not exts:
-        L.append("Нет.")
+        L.append("None.")
     for e in sorted(exts):
-        L.append("### `%s` (%d файл.)" % (e, len(exts[e])))
+        L.append("### `%s` (%d files)" % (e, len(exts[e])))
         L.append("")
-        L.append(NOTES.get(e, "Заметки нет: проверить вручную."))
+        L.append(NOTES.get(e, "No support note. Check manually."))
         L.append("")
         L += ["- `%s`" % p for p in exts[e]]
         L.append("")
     req = [(i["path"], e) for i in items for e in i["extensionsRequired"]]
     if req:
-        L += ["## Обязательные расширения (required)", "",
-              "Загрузчик без поддержки такого расширения отказывается открыть файл целиком, поэтому эти модели проверять в Unity первыми.", ""]
+        L += ["## Required extensions", "",
+              "Test these models in Unity first. Loaders reject the entire file if they lack a required extension.", ""]
         L += ["- `%s`: `%s`" % r for r in req]
         L.append("")
-    L += ["## Файлы", "",
-          "| Файл | МБ | Расширения | required | Мешей | Материалов | Скинов | Анимаций | Встроенных картинок |",
+    L += ["## Files", "",
+          "| File | MB | Extensions | required | Meshes | Materials | Skins | Animations | Embedded images |",
           "|---|---|---|---|---|---|---|---|---|"]
     for it in items:
         c = it["counts"]
@@ -113,11 +113,11 @@ def render(items):
             ", ".join(it["extensionsRequired"]) or "—",
             c["meshes"], c["materials"], c["skins"], c["animations"], c["embedded_images"]))
     anim = [i for i in items if i["counts"]["animations"]]
-    L += ["", "## Анимации внутри glb (в Unity станут клипами)", ""]
+    L += ["", "## Embedded GLB animations (clips in Unity)", ""]
     for it in anim:
         L.append("- `%s`: %s" % (it["path"], ", ".join(it["counts"]["animation_names"])))
     if not anim:
-        L.append("Нет.")
+        L.append("None.")
     L.append("")
     return "\n".join(L)
 
@@ -137,9 +137,9 @@ def main():
                 errors.append("%s: %s" % (path, e))
     out = out_dir(args.out)
     write_json(os.path.join(out, "glb.json"), {"files": items, "errors": errors})
-    write_text(os.path.join(out, "glb.md"), render(items) + ("\n## Ошибки чтения\n\n" + "\n".join("- " + e for e in errors) + "\n" if errors else ""))
+    write_text(os.path.join(out, "glb.md"), render(items) + ("\n## Read errors\n\n" + "\n".join("- " + e for e in errors) + "\n" if errors else ""))
     unknown_required = [(i["path"], e) for i in items for e in i["extensionsRequired"] if e not in NOTES]
-    print("файлов: %d, ошибок чтения: %d, required без заметки: %d, результат: %s" % (len(items), len(errors), len(unknown_required), out))
+    print("files: %d, read errors: %d, required extensions without notes: %d, output: %s" % (len(items), len(errors), len(unknown_required), out))
     return 1 if (errors or (args.strict and unknown_required)) else 0
 
 
