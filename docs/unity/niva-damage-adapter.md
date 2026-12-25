@@ -1,26 +1,24 @@
-# Unity-адаптер повреждений «Нивы» (U-52)
+# Niva damage adapter for Unity (U-52)
 
-Репозиторий: https://github.com/rullina/kvartal01.
-Код адаптера: `unity/Kvartal01/Assets/Kvartal/Vehicles/NivaUnity/` (`Kvartal.Vehicles.Niva.Unity.asmdef`).
-Тесты на заглушках `UnityEngine`: `unity/Kvartal01/Tests~/NivaUnity/`.
+In https://github.com/rullina/kvartal01, the adapter lives in `unity/Kvartal01/Assets/Kvartal/Vehicles/NivaUnity/` (`Kvartal.Vehicles.Niva.Unity.asmdef`). Tests in `unity/Kvartal01/Tests~/NivaUnity/` use `UnityEngine` stubs.
 
-Папка `NivaUnity` вынесена рядом с `Niva` (без конфликта с глобом `Vehicles/Niva/**/*.cs` в `Tests~/Niva`).
+`NivaUnity` sits alongside `Niva` to stay outside the `Vehicles/Niva/**/*.cs` glob in `Tests~/Niva`.
 
-## Состав адаптера
+## Components
 
-- **`NivaAxes.cs`** — перевод координат Godot (`-Z` нос) ↔ Unity (`+Z` нос), базисов `Basis`/`Xf` ↔ `Transform`, `RotationXRad` (чтобы не трогать открытый багажник) и слоёв `Kvartal.Vehicle` (10) / `Kvartal.Debris` (12).
-- **`UnityNivaParts.cs`**:
-  - `UnityNivaPart` (`INivaPart`), `UnityNivaPanelPart` (единая реализация `IPanelPart`, `IMovablePart`, `IHingePart` — один и тот же объект кладётся в `Panels` и `Movables` для бамперов, как требует `docs/unity/niva-damage-port.md`), `UnityNivaGlassPart` (`IGlassPart` с переключением `Original` / `Cracked` / `Laminated`), `UnityNivaMountPart` (`IMountPart` для фар/фонарей/номеров);
-  - `UnityNivaRigHelper.BuildPanelSetup`: читает `Mesh.vertices` и `Mesh.colors32` (заполняя белым, если цветов нет), строит `PanelSurface` и регистрирует `Mesh` для обратной заливки в `IPanelPart.Upload` (`SetVertices`, `SetColors`, `RecalculateNormals`, `RecalculateBounds`).
-  - `UnityNivaRigHelper.AutoBindFromMap` связывает детали по именам в `NivaRig`. Передайте через `surfaceProvider` читаемые экземпляры мешей для деформируемых панелей.
-- **`UnityNivaDamageBehaviour.cs`** — `MonoBehaviour`, реализующий `INivaHost` и `ISparkSink`:
-  - связывает `NivaDamage`, `NivaEffects`, `MountSet` и `INivaEffectsSink`;
-  - принимает удары в координатах Unity (`ApplyImpactUnity`), пробой подвески (`OnBottomedUnity`), физический шаг (`StepPhysics` / `FixedUpdate`), сброс (`ResetAll`);
-  - создаёт и освобождает физические обломки (`Rigidbody` + `BoxCollider` на слое `Kvartal.Debris`, лимит 8 шт., TTL 6 с). Подпишитесь на `OnDebrisSpawned`, чтобы добавить к обломку модель и перенести номер. Повторный `Bind` сбрасывает состояние прежней машины, уничтожение компонента освобождает оставшиеся обломки.
+- **`NivaAxes.cs`** converts between Godot (`-Z` forward) and Unity (`+Z` forward), maps `Basis`/`Xf` to and from `Transform`, uses `RotationXRad` to leave an open tailgate alone and maps layers `Kvartal.Vehicle` (10) and `Kvartal.Debris` (12).
+- **`UnityNivaParts.cs`** wraps and binds parts.
+  - `UnityNivaPart` implements `INivaPart`. `UnityNivaPanelPart` combines `IPanelPart`, `IMovablePart` and `IHingePart`. For each bumper, put the same object in `Panels` and `Movables` as required by `docs/unity/niva-damage-port.md`. `UnityNivaGlassPart` implements `IGlassPart` and switches between `Original`, `Cracked` and `Laminated`. `UnityNivaMountPart` implements `IMountPart` for headlights, taillights and plates.
+  - `UnityNivaRigHelper.BuildPanelSetup` reads `Mesh.vertices` and `Mesh.colors32`, filling missing colors with white. It builds `PanelSurface` and registers the `Mesh` for writeback in `IPanelPart.Upload` (`SetVertices`, `SetColors`, `RecalculateNormals`, `RecalculateBounds`).
+  - `UnityNivaRigHelper.AutoBindFromMap` binds parts by name in `NivaRig`. Supply readable mesh instances for deformable panels via `surfaceProvider`.
+- **`UnityNivaDamageBehaviour.cs`** defines a `MonoBehaviour` implementing `INivaHost` and `ISparkSink`.
+  - It connects `NivaDamage`, `NivaEffects`, `MountSet` and `INivaEffectsSink`.
+  - It handles impacts in Unity coordinates (`ApplyImpactUnity`), suspension bottoming (`OnBottomedUnity`), physics steps (`StepPhysics` / `FixedUpdate`) and reset (`ResetAll`).
+  - It creates and releases physical debris (`Rigidbody` + `BoxCollider` on `Kvartal.Debris`, up to 8 pieces, 6 s lifetime). Subscribe to `OnDebrisSpawned` to add a model to the debris and transfer the plate. Calling `Bind` again resets the previous car's state. Destroying the component frees remaining debris.
 
-В префабе свяжите события контактов шасси с `ApplyImpactUnity`, подключите `INivaEffectsSink` и проверьте размеры коллайдеров оторванных деталей в разных ориентациях. Размер `BoxCollider` берётся из габаритов `Renderer.bounds`, заданных в мировых осях.
+In the prefab, route chassis contact events to `ApplyImpactUnity` and connect `INivaEffectsSink`. Check detached part colliders at different orientations because `BoxCollider` takes its size from world-aligned `Renderer.bounds`.
 
-## Ограничения проверки
+## Verification limits
 
-- Локально проверены компиляция и тесты `dotnet test` на Linux (.NET 8) против минимальных заглушек `UnityEngine` + регрессия эталонных тестов `Tests~/Niva` (19 439 проверок), а также `gen_meta.py --check`.
-- **НЕ проверено:** Windows, реальный редактор Unity 6 (компиляция `.asmdef`, реальный `Mesh` из `niva_v2.glb`, материалы трещин и триплекса, PhysX `Collision`, частицы искр/дыма/осколков), видеокарта, FPS, звук в наушниках.
+- Local checks covered compilation and `dotnet test` on Linux (.NET 8) with minimal `UnityEngine` stubs, the `Tests~/Niva` reference suite (19,439 checks) and `gen_meta.py --check`.
+- **Untested** areas include Windows, the Unity 6 Editor (`.asmdef` compilation, real `Mesh` from `niva_v2.glb`, cracked and laminated glass materials, PhysX `Collision`, spark, smoke and shard particles), GPU, FPS and headphone audio.

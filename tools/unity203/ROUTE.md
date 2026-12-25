@@ -1,35 +1,31 @@
-# Из меню в кабинет 203
+# From the menu to Room 203
 
-[rullina/kvartal01](https://github.com/rullina/kvartal01) · [задача №7](https://github.com/rullina/kvartal01/issues/7) · [PR №9](https://github.com/rullina/kvartal01/pull/9) · ветка `unity/first-route`
+[rullina/kvartal01](https://github.com/rullina/kvartal01) · [Issue #7](https://github.com/rullina/kvartal01/issues/7) · [PR #9](https://github.com/rullina/kvartal01/pull/9) · Branch `unity/first-route`
 
-Владелец принял кабинет 203 и коридор на Win64. [PR №6](https://github.com/rullina/kvartal01/pull/6) слит в `main` коммитом [`05f2f8a`](https://github.com/rullina/kvartal01/commit/05f2f8a9ff18ba42bdc2fac5c7ef134b60234c4f). Маршрут использует те же [данные кабинета](reference/slice.json) и [расстановку мебели](Unity/Assets/Layout203.json). Приёмка маршрута на Windows остаётся открытой. Проект находится в `tools/unity203/Unity`. [Отдельный запуск кабинета](README.md) сохранён. Логика в `unity/` на основной ветке развивается отдельно.
+The owner accepted the classroom and corridor on Win64. [PR #6](https://github.com/rullina/kvartal01/pull/6) merged into `main` at [`05f2f8a`](https://github.com/rullina/kvartal01/commit/05f2f8a9ff18ba42bdc2fac5c7ef134b60234c4f). The route reuses the [room data](reference/slice.json) and [furniture layout](Unity/Assets/Layout203.json). **Windows acceptance for the route remains open.** The project lives in `tools/unity203/Unity`. The [standalone classroom test](README.md) remains available. Work under `unity/` on main proceeds separately.
 
-## Как пройти
+## Walk the route
 
-1. Выберите «Новая игра». После загрузки проедьте 17 м за 6,4 с и дождитесь открытия багажника. Через 1,65 с игрок получит управление во дворе.
-2. Для пропуска нажмите **Пробел**, **E** или **Enter**. Первое нажатие паркует машину. Спустя 0,9 с можно нажать ещё раз для высадки. Раннее повторное нажатие отбрасывается, удержание не считается новым нажатием. Без второго нажатия срабатывает обычная высадка.
-3. Идите по пандусу в блок А, прямо до коридора, затем налево. К лестнице можно повернуть сразу. Для обхода пройдите дальше до 103, войдите, выйдите обратно в коридор и вернитесь к лестнице.
-4. Поднимитесь по двум маршам с поворотом на площадке. На втором этаже поверните налево и войдите в 203. Сообщение «Маршрут пройден» появится за порогом. По комнате можно ходить.
+1. Choose **Новая игра** (New Game). After loading, ride 17 m in 6.4 s and wait for the trunk to open. Control passes to the player in the courtyard after 1.65 s.
+2. To skip, press **Space**, **E** or **Enter**. The first press parks the car. After 0.9 s, press again to exit. The game discards early presses. Holding a key never counts as another press. Without a second press, the normal exit sequence runs.
+3. Follow the ramp into Block A, go straight to the corridor and turn left. Turn toward the stairs immediately for the direct route. For the detour, continue to 103, enter, return to the corridor and walk back to the stairs.
+4. Climb both flights, turning on the landing. Turn left on the second floor and enter 203. Look for “Маршрут пройден” (Route complete) past the threshold. You can keep walking around the room.
 
-**Управление.** WASD и мышь, Shift для бега, E для двери под прицелом. Esc открывает паузу и настройки. B повторяет с последней точки во время ходьбы или из паузы. В меню работают мышь, стрелки и Enter. Поле зрения по умолчанию 94° по горизонтали, около 62° по вертикали при 16:9. Можно изменить чувствительность, инверсию Y, громкость и видимость указателя.
+**Controls.** Use WASD and the mouse, Shift to run and E for the door under the crosshair. Esc opens pause and settings. Press B while walking or paused to retry from the last checkpoint. Menus support the mouse, arrows and Enter. Default FOV is 94° horizontal, about 62° vertical at 16:9. Adjust sensitivity, Y inversion, volume and pointer visibility in settings.
 
-**Сохранение.** Один локальный файл `kvartal-01-route.slot` в `Application.persistentDataPath`. Первая точка ставится при высадке, вторая на подходе к лестнице после 103 или на первом марше при прямом пути. Сохраняются позиция, взгляд, факт входа в 103 и состояния дверей. При повторе стулья возвращаются на исходные места. После выхода в меню «Продолжить» читает файл и сразу передаёт управление пешком. Повреждённый слот отключает продолжение. При ошибке записи повтор работает до выхода из текущей игры. Слот этого маршрута не связан с сохранениями Godot.
+**Saving.** The route uses one local file, `kvartal-01-route.slot`, under `Application.persistentDataPath`, independent of Godot saves. The first checkpoint records the exit from the car. The second triggers on approach to the stairs after 103 or on the first flight on the direct route. Save position, view, entry into 103 and door states. Retry restores chairs to their original positions. From the menu, **Продолжить** (Continue) reads the file and gives immediate control on foot. A corrupt slot disables Continue. If writing fails, retry still works until the current game ends.
 
-## Проверки в облаке
+## Cloud checks
 
-Команды выполняются из корня ветки. Для эталона нужен Godot 4.6.2. Для теста PhysX нужны Linux x86-64, .NET SDK 8, curl и sha256sum. При первом запуске загружаются пакет MagicPhysX 1.0.0 и соответствующая нативная библиотека с проверкой SHA-256. В Unity они не используются.
+Run from the branch root. To regenerate the reference, follow the [archive instructions](https://github.com/rullina/kvartal01/blob/archive/godot/tools/unity203/ROUTE.md). The PhysX test requires Linux x86-64, .NET SDK 8, curl and sha256sum. First run downloads MagicPhysX 1.0.0 and its matching native library and checks SHA-256. Unity uses neither dependency.
 
 ```sh
 python3 tools/unity203/verify.py tools/unity203/reference
 pwsh -NoProfile -File tools/unity203/RunRoute.ps1 -CheckOnly
 sh tools/unity203/route-check/check.sh
-timeout 2400 godot --headless --path . --import
-sh tools/unity203/route-check/reference.sh
-sh tools/ci-smoke.sh
-sh tools/regression.sh
 ```
 
-Если доступны управляемые библиотеки редактора Unity 6000.3.30f1, можно отдельно проверить компиляцию. Укажите в `UNITY_MANAGED` путь к `Editor/Data/Managed` или каталогу с извлечёнными модулями UnityEngine и UnityEditor.
+For an optional compilation check with Unity 6000.3.30f1 managed assemblies, set `UNITY_MANAGED` to `Editor/Data/Managed` or the directory containing extracted UnityEngine and UnityEditor modules.
 
 ```sh
 bash tools/unity203/route-check/compile.sh "$UNITY_MANAGED"
@@ -53,36 +49,38 @@ bash tools/unity203/route-check/compile.sh "$UNITY_MANAGED"
 - Повторная проверка в чистой копии с пробелом в пути прошла для входных файлов, Roslyn и PhysX. Логи двух запусков PhysX совпали побайтно. Быстрые тесты Godot (12) и регрессия (45) завершились с кодом 0. При импорте не было SCRIPT ERROR или Parse Error. На первом импорте были сообщения о TGA из FBX и дублировании анимации. При завершении части тестов остались сообщения об ObjectDB, занятых ресурсах и PagedAllocator.
 - Кабинет импортируется через `SliceImport.Create` вместе с расстановкой, створкой, материалами, камерой и перемещаемыми стульями. В сцене маршрута единственный контроллер принадлежит `RouteScene`. Компонент `Room203` с возвратом при падении удалён только из этой сцены. Двор, коридоры, 103 и лестница воспроизведены для прохода. Остальной район, массовка, инвентарь, управление машиной и сюжет после 203 не входят в этот срез.
 
-## Отдельно на Windows
+## Windows verification
 
-Первый запуск на `108041d` остановился с ошибкой `Menu scene`. На `55fb3dd` обе сцены импортировались, Win64 EXE собрался и запустился. На `daca219` прошли RT-05 и первый сценарий напрямую до 203, включая повтор и загрузку точки на лестнице. Сценарий с заходом в 103 остановился при закрытии двери из зоны поворота створки. Для повтора нужны активированный Unity 6000.3.30f1 с поддержкой Windows x64 Mono и графический вывод. Закройте проект в редакторе и из корня ветки выполните
+The first run at `108041d` stopped with `Menu scene`. At `55fb3dd`, both scenes imported and the Win64 EXE built and launched. At `daca219`, RT-05 and the first direct run to 203 passed, including retry and loading the stair checkpoint. The 103 detour stopped when the player tried closing the door from within its swing.
+
+To repeat, use activated Unity 6000.3.30f1 with Windows x64 Mono and graphics output. Close the project in the Editor and run from the branch root.
 
 ```powershell
 powershell -NoProfile -File tools\unity203\RunRoute.ps1
 ```
 
-При нестандартном пути добавьте `-Editor 'путь\к\Unity.exe'`. Можно запустить `tools\unity203\RunRoute.cmd`. Сценарий проверяет входные файлы, создаёт сцены, собирает Win64 и дважды запускает плеер. Папка `Unity/Assets/GeneratedRoute` перезаписывается при импорте. Исходные ассеты читаются из рабочего дерева. Сцены, плеер, тестовый слот, логи и снимки остаются локальными. Загрузка на сервер не предусмотрена.
+For a custom Editor location add `-Editor 'path\to\Unity.exe'`. You can also start `tools\unity203\RunRoute.cmd`. The script verifies inputs, creates scenes, builds Win64 and launches the Player twice. Import overwrites `Unity/Assets/GeneratedRoute`. Source assets come from the worktree. Scenes, Player, test slot, logs and captures stay local. The script has no upload step.
 
-После batchmode проверьте в `editor.log` строку `Imported first route` и наличие обеих сцен в `Assets/GeneratedRoute`. Затем откройте проект в редакторе и запустите **Kvartal → Import first route**. После импорта откройте сохранённые сцены по одной и проверьте Hierarchy и **Window → Rendering → Lighting → Environment**.
+After batchmode, check for `Imported first route` in `editor.log` and both scenes in `Assets/GeneratedRoute`. Open the project in the Editor and run **Kvartal → Import first route**. Open each saved scene separately. Inspect Hierarchy and **Window → Rendering → Lighting → Environment**.
 
-| Сцена | Единственный корень | Освещение |
+| Scene | Only root | Lighting |
 |---|---|---|
-| `RouteMenu.unity` | `FirstRoute` с `RouteGame`, под ним `TitleView` с геометрией задника и камерой | `Evening.mat`, солнце `Evening`, плоское окружающее освещение, туман выключен |
-| `RoutePlay.unity` | `Block A` с `RouteScene` | `Overcast.mat`, солнце `Morning`, трёхцветное окружающее освещение, линейный туман |
+| `RouteMenu.unity` | `FirstRoute` with `RouteGame`, child `TitleView` containing the backdrop geometry and camera | `Evening.mat`, `Evening` sun, flat ambient light, fog off |
+| `RoutePlay.unity` | `Block A` with `RouteScene` | `Overcast.mat`, `Morning` sun, three-color ambient light, linear fog |
 
-В списке сцен сборки первой должна быть `RouteMenu`, второй — `RoutePlay`.
+Build scenes in order, `RouteMenu` first and `RoutePlay` second.
 
-| Проверка | Что должно произойти |
+| Check | Expected behavior |
 |---|---|
-| RT-01…05 | Главное меню, загрузка, обе поездки, задержка и переход к камере игрока |
-| RT-06…07 | Пауза в трёх фазах, четыре непрерывных прохода через настоящий CharacterController |
-| RT-08…11 | Повтор, выход в меню, чтение обеих точек, открытие и закрытие обеих дверей, путь от точки во дворе до 203 |
-| RT-12 | Второй процесс плеера читает тестовый слот лестницы, доходит до 203 и спускается во двор |
+| RT-01…05 | Main menu, loading, both ride variants, delay and handoff to player camera |
+| RT-06…07 | Pause in three phases and four uninterrupted walks using the real CharacterController |
+| RT-08…11 | Retry, exit to menu, read both checkpoints, open and close both doors and walk from the courtyard checkpoint to 203 |
+| RT-12 | A second Player process reads the test stair slot, reaches 203 and descends to the courtyard. |
 
-В новой папке `tools/unity203/Run-Route-*` проверьте `editor.log`, `player.log`, `cold.log`, отчёты `route.txt` и `cold.txt`, 13 локальных кадров. Успех требует нулевого кода выхода и подтверждения отдельных сценариев. Тестовые запуски работают через те же команды меню и движения, в отдельном файле `verify-route.slot`.
+In the new `tools/unity203/Run-Route-*` directory inspect `editor.log`, `player.log`, `cold.log`, reports `route.txt` and `cold.txt` and 13 local frames. Require both a zero exit code and confirmation of individual scenarios. Tests use the same menu and movement commands with a separate `verify-route.slot` file.
 
-Перед итогом RT-05 в `route.txt` идут три строки. `eye` показывает высоту камеры относительно ног (ожидается 1,59 м), `lid` — локальную ориентацию крышки и её угловое отклонение от открытой позы 100,554°, `engine` — состояние источника звука двигателя (ожидается `isPlaying=False`).
+Check the three lines before the RT-05 result in `route.txt`. Expect `eye` at 1.59 m above the feet. The `lid` line reports local trunk lid orientation and angular deviation from the 100.554° open pose. The engine audio source on the `engine` line should report `isPlaying=False`.
 
-В RT-10 автоплеер подходит к двери 103 с коридора и останавливается в точке `outside103` (X=1,50 м, Z=3,35 м в координатах маршрута). Из этой точки он наводится на створку, закрывает и снова открывает её, затем идёт в кабинет обычным шагом. Строки `Door 103 after close/open` показывают координаты в Unity, направление, движение и слой створки. Ожидается `direction=0 moving=False layer=0` после закрытия и ненулевое направление с `moving=False layer=9` после открытия.
+In RT-10 the automated player approaches door 103 from the corridor and stops at `outside103` (X=1.50 m, Z=3.35 m in route coordinates). From there it aims at the door leaf, closes and reopens it, then walks into the room at normal speed. Check Unity coordinates, direction, movement and door layer on the `Door 103 after close/open` lines. Expect `direction=0 moving=False layer=0` when closed and a nonzero direction with `moving=False layer=9` when open.
 
-Для ручной проверки откройте `KvartalRoute.exe` без ключей. Проверьте ввод мышью и клавиатурой, удержание пропуска, Alt+Tab и паузу, оба лестничных марша с поворотом на площадке, проёмы и стулья, повтор B, затем «Продолжить» после закрытия игры. Оцените читаемость кириллицы и табличек, освещение, стыки, звук двигателя и шагов в наушниках, FPS на реальной видеокарте. Результаты отдельного Win64-теста кабинета №6 относятся только к кабинету.
+For manual verification, run `KvartalRoute.exe` without flags. Check mouse and keyboard input, holding skip, Alt+Tab, pause, both flights and the landing turn, openings and chairs, B retry and **Продолжить** after closing and restarting the game. Assess Cyrillic and sign legibility, lighting, seams, engine and footstep sounds through headphones and FPS on a real GPU. The standalone Win64 results from #6 apply only to the classroom.

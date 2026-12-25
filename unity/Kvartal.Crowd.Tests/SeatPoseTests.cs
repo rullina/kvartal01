@@ -53,7 +53,7 @@ namespace Kvartal.Crowd.Tests
                 {
                     int n = p.GetProperty("n").GetInt32();
                     var rest = Rest(p.GetProperty("model").GetString());
-                    // поворот модели из матрицы скелета: ось X = (cos, 0, −sin) · масштаб
+                    // Model rotation from the skeleton matrix, with X axis = (cos, 0, −sin) · scale.
                     var sx = p.GetProperty("sk_x");
                     double yaw = Math.Atan2(-sx[2].GetDouble(), sx[0].GetDouble());
                     Vec3 origin = SeatPose.SkeletonOrigin(V.Vec(p.GetProperty("chair")), free, p.GetProperty("stature").GetDouble(), yaw, rest["Pelvis"].Origin);
@@ -65,14 +65,14 @@ namespace Kvartal.Crowd.Tests
         [Fact]
         public void FreeRoamHandsFollowTableHeight()
         {
-            // выше стол — выше кисть: sin подъёма предплечья растёт с высотой стула
+            // A higher table raises the hand. The sine of the forearm elevation angle increases with chair height.
             var rest = Rest("Male_Adult_01");
             var low = SeatPose.Compute(rest, 1, 0.08, true, 4.35, 0.73, 4.2);
             var high = SeatPose.Compute(rest, 1, 0.08, true, 4.95, 0.73, 4.2);
             Assert.NotEqual(low["L Forearm"].Y, high["L Forearm"].Y);
             var flat = SeatPose.Compute(rest, 1, 0.08, false, 4.35, 1.0, 4.2);
             var flat2 = SeatPose.Compute(rest, 1, 0.08, false, 4.95, 1.0, 4.2);
-            Assert.Equal(flat["L Forearm"].Y, flat2["L Forearm"].Y);   // в режиме «Нива» высота стола не влияет
+            Assert.Equal(flat["L Forearm"].Y, flat2["L Forearm"].Y);   // Table height has no effect in Niva mode.
         }
     }
 }

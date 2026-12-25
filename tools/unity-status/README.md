@@ -1,21 +1,22 @@
 # tools/unity-status (U-90)
 
-Собирает `docs/unity/status.md`: таблицу «задача → Godot → Unity → проверено / не проверено» для переноса на Unity.
+Generate `docs/unity/status.md` to map migration tasks from Godot to Unity and separate recorded checks from gaps.
 
 ```
-python3 tools/unity-status/build_status.py               # пересобрать docs/unity/status.md
-python3 tools/unity-status/build_status.py --refresh-prs # сперва обновить снимок PR (нужен gh)
-python3 tools/unity-status/build_status.py --check       # код 1, если status.md устарел
-python3 tools/unity-status/test_status.py                # проверки скрипта
+python3 tools/unity-status/build_status.py               # Rebuild docs/unity/status.md
+python3 tools/unity-status/build_status.py --refresh-prs # Refresh the PR snapshot first (requires gh)
+python3 tools/unity-status/build_status.py --check       # Exit 1 if status.md is stale
+python3 tools/unity-status/test_status.py                # Test the generator
 ```
 
-Источники: блок `kvartal-board-state` в `docs/unity-board.html`, таблицы задач в `docs/unity/parity-table.md` (раздел 7), снимок PR `prs.json`, дерево репозитория. Сети скрипт не использует (кроме `--refresh-prs`).
+The generator reads `kvartal-board-state` in `docs/unity-board.html`, the task tables in section 7 of `docs/unity/parity-table.md`, the `prs.json` snapshot and the repository tree. Only `--refresh-prs` uses the network.
 
-Что делает скрипт и чего не делает:
-- Задачу с доски находит по `U-xx` в подписи записи; PR к задаче относит по `U-xx` в названии PR и по номерам PR в записи.
-- Если в таблице есть отдельная строка подэтапа (например, `U-01b`), его карточка и PR попадают туда. Иначе они попадают в строку родителя (`U-01`). Для карточек без обеих строк отчёт показывает неизвестный номер.
-- «Проверено» и «не проверено» делит по предложениям поля `verified`: предложение со словами «не проверено / не запускался / не проверялось» уходит во второй столбец. Сам ничего не проверяет.
-- Показывает расхождения: PR слит, а запись на доске ещё «черновик» или «на проверке».
-- В CI (`dotnet.yml`) шаг гоняет тесты скрипта, кладёт таблицу в сводку запуска и предупреждает (не падает), если `status.md` устарел: доска и PR меняются параллельно, и красный CI из-за чужой записи мешал бы всем.
+## How the report assigns evidence
 
-Как добавить задачу: строка в таблице раздела 7 `parity-table.md` и запись на доске с `U-xx` в подписи (`label`). Запись без номера попадает в отдельную таблицу.
+- Match board entries by `U-xx` in their label or task ID. Associate PRs by task number in the title and PR numbers in the entry.
+- Use a subtask row such as `U-01b` for its card and PRs when present. Otherwise use the parent row (`U-01`). If neither exists, report the unknown number.
+- Split `verified` by sentence. The parser puts phrases such as “не проверено”, “не запускался” and “не проверялось” in the unchecked column. It performs no verification itself. English negatives alone do not match the current parser.
+- Flag discrepancies such as a merged PR whose card still says draft or in review.
+- In `dotnet.yml`, CI tests the script and adds the table to the run summary. A stale `status.md` produces a warning without failing the run because board and PR updates can overlap.
+
+To add a task, create a row in section 7 of `parity-table.md` and a board entry with `U-xx` in `label`. Entries without task numbers appear in a separate table.

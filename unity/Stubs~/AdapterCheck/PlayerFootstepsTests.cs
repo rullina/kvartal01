@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Kvartal.AdapterCheck
 {
-    /// <summary>Шаги игрока: события ядра → локальный выход или Services.Sfx.Play. Слуха и настоящих клипов здесь нет.</summary>
+    /// <summary>Route core footstep events to local output or Services.Sfx.Play. Excludes hearing and actual clips.</summary>
     public class PlayerFootstepsTests
     {
         sealed class RecordingSfx : ISfxService
@@ -151,7 +151,7 @@ namespace Kvartal.AdapterCheck
             var surfaces = new[] { "grass", "metal", "gravel" };
             foreach (string surface in surfaces)
             {
-                Floor(surface); // Имена объектов совпадают с дорожкой полигона.
+                Floor(surface); // Object names match the test track.
                 StubScene.Invoke(steps, "OnFootstep", false);
             }
 
@@ -176,7 +176,7 @@ namespace Kvartal.AdapterCheck
         public void LandingAndRungsUseGodotNamesAndLevels()
         {
             CharacterController.MoveHandler = (c, m) => (Vector3.zero, true);
-            // посадка: событие ядра приходит через PlayerAdapter.Landed
+            // on landing, the core event arrives through PlayerAdapter.Landed
             var landed = typeof(PlayerFootsteps).GetMethod("OnLanded", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             var rung = typeof(PlayerFootsteps).GetMethod("OnRung", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
             landed.Invoke(steps, null);

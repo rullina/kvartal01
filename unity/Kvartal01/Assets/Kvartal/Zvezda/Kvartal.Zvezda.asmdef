@@ -1,0 +1,12 @@
+{
+    "name": "Kvartal.Zvezda",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.DemoAudio",
+        "Kvartal.DemoPistol",
+        "Kvartal.DemoReactions",
+        "Kvartal.Vehicles.NivaPilot",
+        "Unity.InputSystem"
+    ]
+}

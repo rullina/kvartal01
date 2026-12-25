@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Текстовые сверки шага по дереву, стеклу и гравию в Godot и Unity.
+"""Compare Godot and Unity footstep definitions for wood, glass and gravel.
 
-Проверяет исходники, настройки проектов и известные конфликты с векторами.
-Сборка C# и выполнение тестов проверяются отдельными командами dotnet.
+Check source text, project settings and known conflicts with test vectors.
+Use separate dotnet commands to build C# and run tests.
 """
 
 from __future__ import annotations

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Воспроизводимый Blender 4.x Python-скрипт для этапа V2 («Квартал 01», ВАЗ-21214 «Нива»).
+Reproducible Blender 4.x Python script for Kvartal 01 stage V2 (VAZ-21214 Niva).
 
-Назначение:
-1. Повторная сборка/переупаковка niva_v2.glb с заменой 2K-текстур кузова/салона (если переданы).
-2. Генерация облегчённого LOD1 (niva_v2_lod.glb, <= 20 000 треугольников) через Decimate.
-3. Опциональный GPU-рендер 5 контрольных ракурсов (1600x900) в EEVEE/Cycles.
+Tasks
+1. Rebuild or repack niva_v2.glb, replacing 2K body and interior textures if supplied.
+2. Use Decimate to create a lighter LOD1 (niva_v2_lod.glb, <= 20,000 triangles).
+3. Optionally render five reference views (1600x900) on the GPU with EEVEE/Cycles.
 
-Пример запуска:
+Example invocation
   blender --background --python tools/niva_v2_blender.py -- \
     --input assets/vehicles/niva/niva_v2.glb \
     --out-lod assets/vehicles/niva/niva_v2_lod.glb \
@@ -51,7 +51,7 @@ def replace_material_albedo(mat_keyword: str, image_path: str):
             continue
         for node in mat.node_tree.nodes:
             if node.type == "TEX_IMAGE":
-                # Ищем ноду, подключённую к Base Color
+                # Find the node connected to Base Color.
                 for out in node.outputs:
                     for link in out.links:
                         if link.to_socket.name == "Base Color":
@@ -75,7 +75,7 @@ def count_scene_tris() -> int:
 
 
 def build_lod1(target_tris: int):
-    # Удаляем мелкую внутреннюю анимационную фурнитуру на дальнем LOD1
+    # Remove small animated interior parts from the distant LOD1.
     for obj in list(bpy.data.objects):
         if any(k in obj.name for k in ("GaugeNeedle", "Pedals", "HandbrakeLever", "GearLever")):
             bpy.data.objects.remove(obj, do_unlink=True)
@@ -103,7 +103,7 @@ def render_views(render_dir: str):
     scene.render.resolution_y = 900
     scene.render.image_settings.file_format = "PNG"
 
-    # Свет
+    # Lighting
     sun_data = bpy.data.lights.new("Sun", type="SUN")
     sun_data.energy = 3.0
     sun_obj = bpy.data.objects.new("Sun", sun_data)
@@ -115,8 +115,8 @@ def render_views(render_dir: str):
     scene.collection.objects.link(cam_obj)
     scene.camera = cam_obj
 
-    # В Blender glTF-импорт использует Z-up (+Y перед -> в нашем GLB -Z перед => в Blender +Y перед)
-    # Используем общие ракурсы вокруг (0,0,0.8)
+    # Blender imports glTF with Z up. Forward in our GLB (-Z) becomes +Y in Blender.
+    # Use common views centred on (0,0,0.8).
     shots = [
         ("01_front_34.png", (-3.2, -3.5, 1.75), (0.0, 0.0, 0.8), 46.0),
         ("02_rear_34.png", (3.2, 3.5, 1.75), (0.0, 0.0, 0.8), 46.0),

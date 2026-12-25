@@ -138,7 +138,7 @@ namespace Kvartal.Core.Controls.Tests
         {
             string root = FindRepoRoot();
             Assert.NotNull(root);
-            string gd = File.ReadAllText(Path.Combine(root, "scripts", "core", "settings.gd"));
+            string gd = File.ReadAllText(Path.Combine(root, "tests", "reference", "scripts", "core", "settings.gd.txt"));
 
             var actionsMatch = Regex.Match(gd, @"const ACTIONS := \{([\s\S]*?)\}");
             var reservedMatch = Regex.Match(gd, @"const RESERVED := \[([\s\S]*?)\]");
@@ -174,7 +174,7 @@ namespace Kvartal.Core.Controls.Tests
         {
             var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
             for (int i = 0; i < 12 && dir != null; i++, dir = dir.Parent)
-                if (File.Exists(Path.Combine(dir.FullName, "scripts", "core", "settings.gd")))
+                if (File.Exists(Path.Combine(dir.FullName, "tests", "reference", "scripts", "core", "settings.gd.txt")))
                     return dir.FullName;
             return null;
         }

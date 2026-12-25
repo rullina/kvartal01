@@ -1,0 +1,5 @@
+{
+  "name": "Kvartal.Duel",
+  "rootNamespace": "Kvartal.Duel",
+  "references": ["Kvartal.DemoReactions", "Kvartal.Core.Player", "Unity.InputSystem"]
+}

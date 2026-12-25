@@ -1,9 +1,11 @@
-# Первое сообщение для следующего чата
+# Kvartal 01 on PC
 
-Продолжаем мой личный проект «Квартал 01» на Godot. Отвечай по-русски и коротко. База — сборка 32 «Перекличка». Сначала прочитай HANDOFF.md, SCENARIO.md, верхние разделы STATE.md и TESTS.md. Для озвучки открой Yarik-32.md. Не публикуй проект и не отправляй материалы наружу. Сохрани версию 32 без изменений, следующую делай отдельно.
+## Play the demo
 
-У нас одна старая карта. Подъезжаем на «Ниве» к корпусу, который похож на школу, но по сюжету ею не является. В аудиториях взрослые. Крыша должна быть ближе к середине. Ярик — говорящая птица в синей олимпийке, кепке и с цепью. Он грубый, смешной, умеет замолчать в нужный момент. Голос у него уже есть. Я пришлю записи позже. Не заменяй их синтетическим голосом. Сохрани возможность играть с субтитрами.
+Download the matching [Win64 build from GitHub Actions](docs/unity/ci.md). Extract the entire ZIP. Run `Kvartal01.exe` without arguments. In the courtyard demo approach the driver’s door of the Niva. Press **E** to enter, **W** to drive, **Space** to stop, then **E** to exit.
 
-Первая задача без новых записей — посмотри в графическом режиме на движение персонажей в 203, выход трёх групп в коридор, контакт крыла и перчатки с ручками кофров, выход через люк и передачу управления обоим героям на крыше. Если рендер недоступен, прямо укажи это. Проверь громкость голосов, шагов и дождя в самой игре. Учитывай мою обратную связь по ощущениям от сборки. Если есть мои записи, сначала сверь фактические длительности с таблицей и синхронизируй реплики. Новое продолжение на стадионе пока на уровне сценария.
+## Edit the project
 
-После изменений прогони подходящие тесты, обнови STATE.md и TESTS.md. Для нового чата ChatGPT собери полный проект с ресурсами без ограничения в 100 МБ. Игру для Windows отдай отдельно. Для рутинных задач Gemini Pro можно готовить отдельные архивы до 100 МБ. Нужные решения принимай самостоятельно, обозначай, что сделано, а что осталось идеей.
+1. Read [project rules](AGENTS.md). Pick a [source and test route](PROJECT.md) or resume from the [Unity handoff](docs/HANDOFF.md).
+2. If you need the editor, use a short checkout path including `assets/characters`. In Unity Hub open [unity/Kvartal01](unity/Kvartal01/) with the editor in [ProjectVersion.txt](unity/Kvartal01/ProjectSettings/ProjectVersion.txt). Wait for import.
+3. For agent commands check [Pipeline](docs/agents/skills.md#unity). For a local build and route test see the [demo guide](docs/unity/courtyard-niva-demo.md).

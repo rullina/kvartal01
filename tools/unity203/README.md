@@ -1,65 +1,50 @@
-# Квартал 01 • кабинет 203
+# Kvartal 01 · Room 203
 
-[Исходная школа](https://github.com/rullina/kvartal01/tree/9ecc86c7140791e254ae2bcfbd655150d6579f03) · [Формат 1](FORMAT.md) · [Измерения](RESULTS.md)
+[Original school](https://github.com/rullina/kvartal01/tree/9ecc86c7140791e254ae2bcfbd655150d6579f03) · [Format 1](FORMAT.md) · [Measurements](RESULTS.md)
 
-**Для маршрута из меню через двор и лестницу см. [проверки и управление](ROUTE.md).** Его запускает `RunRoute.cmd`. Ниже описан отдельный тест кабинета.
+**For the route from the menu through the courtyard and stairs, run `RunRoute.cmd` and follow the [controls and checks](ROUTE.md).** The following test covers the classroom separately.
 
-Срез охватывает кабинет и три метра коридора перед дверью. Ветка основана на main из rullina/kvartal01, правила прочитаны на 00f7145. Экспорт, проверки Jolt и снимки выполняются на отдельном дереве 9ecc86c. Общие игровые файлы не изменены.
+The slice includes the classroom and three meters of corridor outside the door. The branch started from rullina/kvartal01 main with rules read at 00f7145. Export, Jolt checks and screenshots use a separate worktree at 9ecc86c. Shared game files stayed unchanged.
 
-## Один сеанс на Windows
+## Run on Windows
 
-1. В ветке `unity/room203` откройте `tools\unity203`. Нужен активированный Unity 6.3 LTS с поддержкой Windows x64 Mono и графическим выводом. Целевая версия проекта — `6000.3.30f1`. Закройте этот проект в редакторе.
-2. Запустите `Run203.cmd`. Он подготовит данные сцены и обе камеры из `reference`, сверит SHA-256 трёх PNG из `assets/satire` и запустит сборку и проверки. Если локальные файлы отличаются от эталона, скрипт остановится. Сохраните изменённые файлы за пределами `StreamingAssets/203` и повторите запуск. На ПК не нужны Godot и Python.
-3. В папке `Run-<дата-время>` откройте `tests.txt`. Сравните `room_203.png` и `room_203_overview.png` с одноимёнными кадрами в `reference`. На обзоре карта слева от двери. На дополнительном кадре `room_203_board.png` проверьте, что текст умещается на доске и портреты не перекрыты. Кадр room_203_curtain.png снят у окна с позиции капсулы после упора в южную стену. Проверьте проход вручную в `Room203.exe`. `results.zip` содержит доступные логи и кадры. При сбое начать с `editor.log` или `player.log`. Наличие EXE само по себе не означает успех тестов.
+1. On branch `unity/room203`, open `tools\unity203`. Use activated Unity 6.3 LTS with Windows x64 Mono support and graphics output. The project targets `6000.3.30f1`. Close this project in the Editor.
+2. Run `Run203.cmd`. It stages scene data and both cameras from `reference`, checks the SHA-256 hashes of three PNGs from `assets/satire`, then builds and tests. Local differences stop the script. Save modified files outside `StreamingAssets/203` and retry. The PC needs neither Godot nor Python.
+3. Open `tests.txt` in `Run-<date-time>`. Compare `room_203.png` and `room_203_overview.png` with their namesakes in `reference`. The overview should show the map left of the door. In `room_203_board.png`, check that the text fits the board and the portraits remain visible. The room_203_curtain.png shot uses the capsule position near the window after it reaches the south wall. Test the passage manually in `Room203.exe`. Find available logs and frames in `results.zip`. On failure, start with `editor.log` or `player.log`. An EXE alone cannot establish success.
 
-При нестандартном пути к редактору укажите -Editor. Если Windows PowerShell блокирует запуск из CMD, выполните сценарий в текущем PowerShell.
+Supply -Editor for a nonstandard Editor path. If Windows PowerShell blocks launch from CMD, run the script in your current PowerShell session.
 
 ```powershell
 .\Run203.ps1 -Editor 'D:\Unity\Editors\6000.3.30f1\Editor\Unity.exe'
 ```
 
-Для проверки комплектности без запуска Unity служит `.\Run203.ps1 -CheckOnly`. Без этого ключа скрипт запускает редактор с `-batchmode -buildTarget Win64 -executeMethod Build203.Run`, затем собранный плеер с `--verify203`. Режим `-nographics` не используется. При ошибке возврат ненулевой. Сборка и результаты каждого сеанса идут в новую папку. Генерируемая сцена и ресурсы в `Unity/Assets/Generated203` заменяются при повторном импорте. Для ручного импорта в редакторе есть меню **Kvartal → Import 203**. Сцена появляется в `Assets/Generated203/Room203.unity`.
+Use `.\Run203.ps1 -CheckOnly` to verify inputs without launching Unity. Otherwise the script starts the Editor with `-batchmode -buildTarget Win64 -executeMethod Build203.Run`, then runs the built Player with `--verify203`. It omits `-nographics` and exits with a nonzero code on error. Each run creates a fresh build and results directory. Reimport replaces the generated scene and resources in `Unity/Assets/Generated203`. For manual import, select **Kvartal → Import 203** in the Editor. Find the scene at `Assets/Generated203/Room203.unity`.
 
-### Управление и проверки
+### Controls and checks
 
-- WASD и мышь управляют капсулой. E переключает дверь вблизи проёма. Esc освобождает мышь, левая кнопка возвращает захват. За пределами короткого коридора сцена обрывается. При падении игрок возвращается в коридор.
-- TS-01 измеряет меши и боксы, края проёмов, количество мебели, загруженные PNG и ориентацию UV. TS-02 снимает четыре кадра в 1024×576, сверяет проекции ориентиров и отбрасывает пустой кадр. Вывод о сходстве света требует просмотра.
-- TS-03 проверяет падение с высоты 10 см за 60 тиков. TS-04 проверяет порог, три прямых маршрута до Z=12,8 и обратно, затем прямой проход до Z=7,2 и обратно без смещения стульев. TS-05 требует контакта с конкретным препятствием и зазора 0,29 ± 0,03 м.
-- Знак Z в логах движения соответствует Godot. В Unity коридорный старт имеет Z=−5, порог −6, комната −7,2.
+- Move the capsule with WASD and the mouse. E toggles the door near the opening. Esc releases the mouse and left click recaptures it. The scene ends beyond the short corridor. Falling returns the player to the corridor.
+- TS-01 checks meshes, boxes, opening edges, furniture counts, PNG loading and UV orientation. TS-02 captures four 1024×576 frames, checks projected landmarks and rejects blank images. Judge lighting similarity visually.
+- TS-03 tests a 10 cm drop over 60 ticks. TS-04 checks the threshold, three straight round trips to Z=12.8 and a straight round trip to Z=7.2 without moving chairs. TS-05 requires contact with a specific obstacle and clearance of 0.29 ± 0.03 m.
+- Movement logs use Godot’s Z sign. In Unity the corridor start is at Z=−5, the threshold at −6 and the room at −7.2.
 
-## Проверить данные или передать на ПК
+## Verify data or transfer to a PC
 
-Из корня rullina/kvartal01 в ветке `unity/room203` можно проверить сохранённые данные без запуска движков и собрать небольшой архив для переноса. Распакуйте архив целиком, сохранив взаимное расположение папок `assets` и `tools`.
+From the rullina/kvartal01 root on `main`, check the saved data without either engine and package a small transfer archive. Extract the entire archive, keeping `assets` and `tools` in the same relative locations.
 
 ```sh
 python3 tools/unity203/verify.py tools/unity203/reference
 git archive -o ../Room203.zip HEAD tools/unity203 credits/school.md assets/satire/banner.png assets/satire/map.png assets/satire/portrait.png
 ```
 
-## Повторить экспорт
+## Re-export
 
-Из корня rullina/kvartal01 с Git, Python 3.9+ и Godot 4.6.2. Для кадров нужен дисплей с Vulkan, под Linux подходит Xvfb и Mesa lavapipe. В рабочем дереве эталона не должно быть других изменений. Временные файлы сцены и инструмента создаются рядом с project.godot и убираются после прогона.
+The archive contains the [exporter and commands](https://github.com/rullina/kvartal01/blob/archive/godot/tools/unity203/README.md#повторить-экспорт). The verification command above suffices for the saved reference on main.
 
-```sh
-git worktree add --detach ../kv203-ref 9ecc86c7140791e254ae2bcfbd655150d6579f03
-timeout 2400 godot --headless --path ../kv203-ref --import
-python3 tools/unity203/transfer.py ../kv203-ref export source test
-python3 tools/unity203/transfer.py ../kv203-ref shot review
-python3 tools/unity203/transfer.py ../kv203-ref doors layout
-python3 tools/unity203/verify.py
-```
+## Implementation
 
-Команда `doors` проверяет все внутренние проёмы исходной школы. Команда `layout` применяет параметры Unity к копии коллайдеров перед тестом в Jolt. Обе команды можно выполнить после импорта без повторного экспорта, добавив `--out tools/unity203/reference`.
-
-Отдельные команды `python3 tools/unity203/transfer.py ../kv203-ref source-straight` и `python3 tools/unity203/transfer.py ../kv203-ref straight` проверяют движение без коррекции направления. В зафиксированной расстановке они возвращают ошибку на стуле. Сохранять этот результат отдельно от проверки свободного порога.
-
-`transfer.py` по умолчанию пишет в `Unity/Assets/StreamingAssets/203`. `--out` меняет папку. Запуск `verify.py ПАПКА --geometry` проверяет геометрию до съёмки. В `godot/` лежат вставки GDScript для построения школы, чтения камеры, физики и отдельной отрисовки из бинарного потока. Файлы `replay_*.png` — техническая проверка данных средствами Godot. Они не являются результатом Unity.
-
-## Реализация
-
-| Файл в Unity/Assets | Назначение |
+| File under Unity/Assets | Purpose |
 |---|---|
-| SliceData.cs, SliceImport.cs | Чтение и преобразование данных, построение сцены, примитивы, ссылки на текстуры |
-| Editor/Build203.cs | Сохранение материалов, мешей и сцены, сборка Win64 |
-| Room203.cs, ChairPush.cs | Управление, перемещение стула, тесты и снимки |
-| Room.shader, Glass.shader | Приближение материалов в Built-in Render Pipeline |
+| SliceData.cs, SliceImport.cs | Read and convert data, construct the scene and primitives, resolve texture references |
+| Editor/Build203.cs | Save materials, meshes and scene, build Win64 |
+| Room203.cs, ChairPush.cs | Controls, chair movement, tests and captures |
+| Room.shader, Glass.shader | Approximate materials in the Built-in Render Pipeline |

@@ -7,10 +7,10 @@ using Xunit;
 
 namespace Kvartal.Vehicles.Police.Tests
 {
-    /// <summary>Машина против tests/vectors/police.json: настоящий vehicle.gd из Godot.</summary>
+    /// <summary>Compare the car with tests/vectors/police.json captured from Godot's actual vehicle.gd.</summary>
     public class CarVectorTests
     {
-        // path_len, позиции и курс идут по запечённой кривой; допуск проверяется ниже по тестам
+        // path_len, positions and heading follow the baked curve. The tests below check tolerances.
         const double Tol = 2e-5;
 
         sealed class Seq : IRandom
@@ -110,7 +110,7 @@ namespace Kvartal.Vehicles.Police.Tests
                 bool ret = car.BulletHit(info);
                 Assert.Equal(s.GetProperty("returns").GetBoolean(), ret);
                 if (s.GetProperty("was_exploded").GetBoolean())
-                    Assert.Null(info.Zone);   // взорванная машина зону не пишет
+                    Assert.Null(info.Zone);   // an exploded vehicle records no zone
                 else
                     Assert.Equal(s.GetProperty("zone_out").GetString(), info.Zone);
                 Assert.Equal(s.GetProperty("is_target").GetBoolean(), info.IsTarget);

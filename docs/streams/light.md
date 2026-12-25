@@ -1,25 +1,15 @@
-# Свет
+# Lighting
 
-**Статус:** в работе
+## URP materials (U-20…U-22)
 
-- **Цикл теперь «день → вечер»** (k = 0 день, 0.68 золотой час, 1 вечерние сумерки), а не «ночь → утро». Профиль — ресурс `scripts/light/day_evening_cycle.gd` (ключевые кадры, старт `start_time`, длительность `transition_minutes` = 6 мин, пороги фонарей). `sky_cycle.gd` берёт из него солнце, небо, туман, ambient, экспозицию; уличные фонари днём выключены, к вечеру включаются каскадно (`lamp_on_min..lamp_on_max`) и разгораются плавно; прожекторы стадиона днём на 25%, к вечеру на 100%. Дождь днём слабый (0.35), к вечеру 0.75; `sky.rain_k` читает звук дождя в `game.gd`.
-- `look` в `sky_cycle.gd` теперь задаёт дневные значения (fog_mul, vfog, contrast…), к вечеру они смешиваются с ключевыми кадрами. Флаг `--old` в `look.tscn` больше не даёт кадры «до сборки 21».
-- Запечённые лучи: `scripts/light/beams.gd` + `assets/env/beam.gdshader`. Лучи сделаны прозрачными и мягкими по краям: в шейдере `alpha`, `density`, `edge_fade`, `edge_pow` ≥ 2.4, `ALPHA` выводится отдельно. `LightBeams` — `Resource` с `@export`-параметрами (`beam_alpha`, `beam_density`, пиковые мощности по типам).
-- Тест-стенд: `tests/look.tscn` (`--ks --views --old --school --nobeams --set=key:val`).
-- Не проверено: реальная видеокарта и Windows.
+- The Gemini 2 package for steps 1–6 includes 15 shaders for the environment, school and screen effect, a material table and a DepthNormals pass for SSAO. [Package commit](https://github.com/rullina/kvartal01/commit/036558a08a717276f896150780476f2dee912f85) · [Parameter table](../unity/env-shaders.md).
+- Linux checks covered 107 glslang stages with a URP stub, 15 of 15 Godot ↔ URP comparisons and, on .NET 8, 49 World tests in the standard run and 40 AdapterCheck tests. A fresh export matched 30 of 30 shader materials. FullExportTests expects 168 meshes but finds 169 and fails the same way on main.
+- Next, import the full export into Unity 6 URP on a PC. Check Forward+, SSAO, Opaque Texture, visual parity and FPS.
 
-**Следующий шаг:** сравнить класс и коридор до и после (`--school --views=9,10 --ks=0,1`), проверить засветку у окон.
+## I-02 and I-04 · Courtyard benches
 
-## Материалы URP (U-20…U-22)
+[PR #129](https://github.com/rullina/kvartal01/pull/129) · [Screenshots and settings](../unity/visual-demo.md) · [Sources](../../credits/visual-demo.md)
 
-- Пакет Gemini 2 за шаги 1–6 включает 15 шейдеров для окружения, школы и экранного эффекта, таблицу материалов и проход DepthNormals для SSAO. [Коммит пакета](https://github.com/rullina/kvartal01/commit/036558a08a717276f896150780476f2dee912f85) · [Таблица параметров](../unity/env-shaders.md).
-- Linux: glslang с заглушкой URP — 107 стадий, сверка Godot ↔ URP — 15 из 15, .NET 8 — 49 тестов World в обычном прогоне и 40 AdapterCheck. На свежей выгрузке сопоставлены 30 из 30 шейдерных материалов. FullExportTests ждёт 168 мешей при фактических 169 и падает так же на main.
-- Следующий шаг на ПК — импорт полной выгрузки в Unity 6 URP, проверка Forward+, SSAO, Opaque Texture, визуального паритета и FPS.
+Use `unity/Kvartal01/Assets/Kvartal/VisualDemo/Courtyard.unity` to compare materials and daylight from the same camera. At `f834822`, Unity 6000.3.30f1 built Win64. Software D3D11 on Windows Server 2022 produced four frames without pink pixels. The owner still needs to check on a GPU and decide whether to transfer the materials to the playable courtyard.
 
-## I-02 и I-04 · Скамейки во дворе
-
-[PR #129](https://github.com/rullina/kvartal01/pull/129) · [Снимки и настройки](../unity/visual-demo.md) · [Источники](../../credits/visual-demo.md)
-
-В `unity/Kvartal01/Assets/Kvartal/VisualDemo/Courtyard.unity` можно сравнить материалы и дневной свет с одной камеры. На `f834822` Unity 6000.3.30f1 собрала Win64, на Windows Server 2022 с программным D3D11 получены четыре кадра без розовых пикселей. Проверка на видеокарте и решение о переносе материалов в игровой двор остаются за владельцем.
-
-Открытие двора в редакторе проверяет активный URP и не переписывает настройки проекта. Подготовка свежего проекта остаётся отдельной командой.
+Opening the courtyard in the editor checks that URP is active and leaves project settings unchanged. A separate command prepares a fresh project.

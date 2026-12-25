@@ -1,31 +1,13 @@
-# Сюжет
+# Story
 
-**В работе — свободное вступление.** При запуске через loading.tscn Нива подъезжает к блоку А, открывается багажник. После короткого показа снаряжения игрок свободно идёт внутрь. Восемь помещений занимают 172 взрослых. Ближайший кабинет реагирует первым, затем тревога распространяется по этажу и переходит на другой этаж. Нет обязательных диалогов и перехода на крышу.
+**Owner decision (2026-12-15) — The prologue takes place in daylight.** The prologue sets the time of day to `k=0.11` (`sky.set_time(0.11)`). The day-to-evening cycle starts at that daylight setting. Do not change the lighting.
 
-Из 172 взрослых в здании 17 сохраняют исходный рост, у 155 масштаб от 70 до 80%. Высота посадки привязана к сиденью, кисти к столешнице. Коллизии следуют за костями.
+**Owner decision (2026-12-15) — The player starts with an AK-74M and a PM. The starting loadout excludes the PKM.** See [weapons.md](https://github.com/rullina/kvartal01/blob/archive/godot/docs/streams/weapons.md).
 
-В `scripts/arrival/free_roam.gd` сигналы `parked`, `on_foot` и `entered_building` отмечают остановку, передачу управления и первый вход. Постановка следующих сцен и путь на крышу пока открыты.
+## Unity migration
 
-Проверка — `godot --headless --fixed-fps 30 -s res://tests/free_roam.gd -- --arrival --nomouse --noload --skip-check`.
+[rullina/kvartal01 #50](https://github.com/rullina/kvartal01/pull/50) added [free-roam arrival and exit](../unity/free-roam-arrival.md) to the shared project. Both ride branches were checked against 21 Godot frames and 389 C# checks passed. Connecting the host to the shared scene, running EditMode and Windows acceptance remain open. The scripted prologue stays a separate mode.
 
-**Решение владельца (2026-12-15): пролог идёт днём.** Пролог ставит время суток `k=0.11` (`sky.set_time(0.11)`), это день, цикл день → вечер начинается с него. Свет не менять.
+## U-80 and U-13 · Unity cutscenes and subtitles
 
-**Решение владельца (2026-12-15): в начале игры игрок получает АК-74М и ПМ, ПКМ в начале нет** (см. [weapons.md](weapons.md)).
-
-С R8.4 свободный старт пропускает тестовые сцены прогрева. Параметр `-- --full-warmup` возвращает полный прогрев. С `-- --skip-drive` игра начинается у припаркованной машины. В журнале этапы помечены `[startup]`. Настройки толпы описаны в [people.md](people.md).
-
-## Перенос в Unity
-
-В [rullina/kvartal01 №50](https://github.com/rullina/kvartal01/pull/50) добавлены [свободный въезд и высадка](../unity/free-roam-arrival.md) для общего проекта. Две ветки поездки сверены по 21 кадру Godot, пройдены 389 проверок C#. Открыто подключение хоста к общей сцене, запуск EditMode и приёмка на Windows. Постановочный пролог остаётся отдельным режимом.
-
-## Архив сборки 32
-
-Старый пролог доступен с `--arrival --rollcall`. [Сценарий](../../SCENARIO.md) и [текст озвучки](../../Yarik-32.md) относятся к этой версии.
-
-## Фоновая анимация ожидания
-
-Массив TRACKS в scripts/arrival/gestures.gd расширен с 27 до 172 циклов (145 новых, Gemini). Исходные 27 сохранены. Новые ключи проверены на уникальность, диапазоны, плавность по времени и замыкание цикла. Изменено только содержимое массива.
-
-## U-80 и U-13 · Катсцены и субтитры Unity
-
-Адаптер шага 1 подключает таймлайн, сюжетный оверлей, карточку выбора и вывод записанного голоса. В Bootstrap остаётся связать `IStorySceneBridge`, управление и переключение камер. [Документация адаптера](../unity/story-cutscenes-adapter.md).
+The step 1 adapter connects the timeline, story overlay, choice card and recorded voice playback. Bootstrap still needs to connect `IStorySceneBridge`, controls and camera switching. [Adapter guide](../unity/story-cutscenes-adapter.md).

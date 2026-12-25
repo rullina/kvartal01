@@ -1,6 +1,6 @@
-// U-02: материалы Rocketbox из таблицы rocketbox.json (правила scripts/actors/actor.gd::_apply_materials).
-// Не проверено в Unity. Пайплайн: URP/Lit по умолчанию (решение U-00 об URP/HDRP ещё не принято владельцем,
-// для HDRP заменить имя шейдера и свойства на _BaseColorMap/_NormalMap/_Smoothness).
+// U-02 builds Rocketbox materials from rocketbox.json using scripts/actors/actor.gd::_apply_materials rules.
+// Untested in Unity. URP/Lit is the default pending the owner’s U-00 decision on URP or HDRP.
+// For HDRP change the shader name and use _BaseColorMap/_NormalMap/_Smoothness.
 using System.IO;
 using UnityEditor;
 using UnityEngine;
@@ -40,7 +40,7 @@ namespace Kvartal.Assets.Editor
                     {
                         mat.SetFloat("_AlphaClip", 1f);
                         mat.SetFloat("_Cutoff", m.alpha_cutoff);
-                        mat.SetFloat("_Cull", 0f); // двусторонний
+                        mat.SetFloat("_Cull", 0f); // Double-sided
                         mat.EnableKeyword("_ALPHATEST_ON");
                     }
                     EditorUtility.SetDirty(mat);
@@ -51,8 +51,8 @@ namespace Kvartal.Assets.Editor
             Debug.Log("[Rocketbox] материалов: " + made);
         }
 
-        // Пути в таблице считаются от корня репозитория (assets/characters/...): в Unity их надо привязать к тому месту,
-        // куда U-00 положит ассеты. Меняется одной константой.
+        // Table paths start at the repository root (assets/characters/...). In Unity, update one constant
+        // to map them to the asset location chosen in U-00.
         public static string AssetRoot = "Assets/Kvartal/Assets/";
 
         static Texture2D Load(string repoPath)

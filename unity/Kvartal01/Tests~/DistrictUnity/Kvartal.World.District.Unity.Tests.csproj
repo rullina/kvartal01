@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты Unity-адаптера района (U-20: данные и геометрия). Запуск: dotnet test.
-       Unity-часть компилируется против МИНИМАЛЬНЫХ заглушек из Stubs/ (не настоящий UnityEngine / URP). -->
+  <!-- Run dotnet test in this directory to check the district data and geometry adapter (U-20).
+       These tests compile Unity code against minimal UnityEngine and URP stubs in Stubs/. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>

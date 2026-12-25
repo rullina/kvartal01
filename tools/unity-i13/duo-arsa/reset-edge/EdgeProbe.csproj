@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+ <PropertyGroup>
+   <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+   <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+   <InvariantGlobalization>true</InvariantGlobalization>
+   <Z>$(GameRepo)/unity/Kvartal01/Assets/Kvartal/Zvezda</Z>
+ </PropertyGroup>
+ <ItemGroup>
+   <Compile Include="EdgeProbe.cs;$(GameRepo)/tools/unity-i13/duo-arsa/Standalone.cs;$(Z)/NativeBody.cs;$(Z)/NativeBody.Arsa.cs;$(Z)/NativeBody.DuoArsa.cs"/>
+ </ItemGroup>
+</Project>

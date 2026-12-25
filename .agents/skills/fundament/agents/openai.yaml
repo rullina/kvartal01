@@ -1,0 +1,4 @@
+interface:
+  display_name: "Foundation"
+  short_description: "Turn an idea into a decision or test"
+  default_prompt: "Use $fundament to choose my next step."

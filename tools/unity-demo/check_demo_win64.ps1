@@ -53,7 +53,7 @@ public static class KvartalRouteDesktop
     struct InputData
     {
         [FieldOffset(0)] public KeyboardInput Keyboard;
-        // MOUSEINPUT задаёт размер объединения Win32 даже при отправке клавиш.
+        // MOUSEINPUT determines the Win32 union size even for keyboard input.
         [FieldOffset(0)] MouseInput mouse;
     }
 
@@ -91,7 +91,7 @@ public static class KvartalRouteDesktop
 }
 '@
 [void][KvartalRouteDesktop]::SetProcessDPIAware()
-# Физические позиции клавиш одинаковы при смене раскладки.
+# Physical key positions stay the same across keyboard layouts.
 $scan = @{ Forward = 0x11; Backward = 0x1F; Interact = 0x12; Camera = 0x2E; Brake = 0x39 }
 
 function Note([string]$Message) { Add-Content -LiteralPath $report -Value $Message }

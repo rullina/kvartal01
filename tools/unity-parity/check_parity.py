@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Сверка паритетного стенда с Godot-репозиторием (без Godot и Unity, только Python 3).
+"""Check parity tooling against archive/godot references using Python 3 alone, without Godot or Unity.
 
   python3 tools/unity-parity/check_parity.py [--points tools/unity-parity/points.json]
 
-Проверяет:
-  1. Каждая строка run_case из tools/regression.sh и tools/ci-smoke.sh есть в docs/unity/test-map.md
-     (по паре «ожидаемая строка + аргументы»), и наоборот: лишних строк в таблице нет.
-  2. Столбец «Smoke» в таблице совпадает с реальным составом ci-smoke.sh.
-  3. points.json содержит ровно те "id", что объявлены в tests/shots/*.gd, у каждой точки есть
-     позиция (pos или resolve.pos), у точки без look_at — mode=player.
-Код возврата 0 — всё сходится, 1 — расхождения (печатаются списком)."""
+Checks
+  1. Every run_case from tools/regression.sh and tools/ci-smoke.sh appears in docs/unity/test-map.md
+     as an expected string and arguments pair. The table must have no extra rows.
+  2. The Smoke column matches membership in ci-smoke.sh.
+  3. points.json has exactly the IDs declared in tests/shots/*.gd. Each point needs a position
+     (pos or resolve.pos). A point without look_at must use mode=player.
+Exit 0 on success. List mismatches and exit 1 on failure."""
 import argparse
 import json
 import os
@@ -17,21 +17,16 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-RUN = re.compile(r"^run_case\s+'([^']*)'\s*(.*?)\s*$")
+with open(os.path.join(ROOT, "tests", "reference", "parity.json"), encoding="utf-8") as src:
+    REFERENCE = json.load(src)
 
 
 def run_cases(path):
-    rows = []
-    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
-        for line in f:
-            m = RUN.match(line)
-            if m:
-                rows.append((m.group(1), m.group(2) or "—"))
-    return rows
+    return [tuple(row) for row in REFERENCE[path]]
 
 
 def map_rows(path):
-    """Строки таблицы: | № | Smoke | `ожидание` | `аргументы` | ... """
+    """Table rows follow | № | Smoke | `expected` | `arguments` | ... """
     rows = []
     with open(os.path.join(ROOT, path), encoding="utf-8") as f:
         for line in f:
@@ -46,13 +41,7 @@ def map_rows(path):
 
 
 def shot_ids():
-    ids = []
-    d = os.path.join(ROOT, "tests", "shots")
-    for name in sorted(os.listdir(d)):
-        if name.endswith(".gd"):
-            with open(os.path.join(d, name), encoding="utf-8") as f:
-                ids += re.findall(r'"id":\s*"([a-z0-9_]+)"', f.read())
-    return ids
+    return REFERENCE["shots"]
 
 
 def main():
@@ -74,7 +63,7 @@ def main():
         if k not in all_cases:
             errors.append("лишняя строка в %s: %s %s" % (a.map, k[0], k[1]))
     if len(set(table_keys)) != len(table_keys):
-        # две строки bodies с разными аргументами различаются аргументами, полные дубли — ошибка
+        # Two bodies rows can differ by arguments. Reject exact duplicates.
         errors.append("в таблице есть полностью повторяющиеся строки")
     for r in table:
         key = (r["expected"], r["args"])

@@ -85,7 +85,7 @@ namespace Kvartal.Story.Tests
         public void Calm() { }
     }
 
-    /// <summary>Записи голоса: ключ → длина. Пусто = записей нет (текущее состояние проекта).</summary>
+    /// <summary>Voice recordings map keys to durations. An empty map means no recordings, as in the current project.</summary>
     public sealed class FakeVoice : IVoiceOutput
     {
         public Dictionary<string, float> Recordings = new Dictionary<string, float>();

@@ -1,8 +1,8 @@
 namespace Kvartal.Story
 {
     /// <summary>
-    /// Порт состояния overlay.gd: субтитр, цель, подсказка и кнопка пропуска.
-    /// Рисование остаётся за Unity (uGUI/TMP), раскладку считает OverlayLayout.
+    /// State from overlay.gd covers the subtitle, objective, prompt and skip button.
+    /// Unity draws via uGUI/TMP. OverlayLayout computes the layout.
     /// </summary>
     public sealed class StoryOverlay
     {

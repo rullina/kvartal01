@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.SoundDsp
 {
-    /// <summary>scripts/sound/footsteps.gd: тип шага по покрытию, имя записи без повторов подряд, громкость.</summary>
+    /// <summary>Surface-dependent step type, clip name without consecutive repeats, and volume from scripts/sound/footsteps.gd.</summary>
     public sealed class FootstepsMix
     {
         static readonly Dictionary<string, int> Variants = new Dictionary<string, int>
@@ -20,7 +20,7 @@ namespace Kvartal.SoundDsp
 
         readonly Dictionary<string, int> _last = new Dictionary<string, int>();
 
-        /// <summary>Соответствие покрытия погоды звуку шага: grass, metal, water, wood, glass, gravel или tile.</summary>
+        /// <summary>Map the weather surface to grass, metal, water, wood, glass, gravel or tile for footsteps.</summary>
         public static string KindOf(string surface)
         {
             switch (surface)
@@ -41,7 +41,7 @@ namespace Kvartal.SoundDsp
             return "tile";
         }
 
-        /// <summary>Имя записи шага (step_grass0, boot1, …); два одинаковых подряд для типа не выдаём.</summary>
+        /// <summary>Footstep clip name (step_grass0, boot1, …). Never repeat a clip consecutively for a given type.</summary>
         public string Clip(string kind, GodotRandom random)
         {
             int n;
@@ -58,7 +58,7 @@ namespace Kvartal.SoundDsp
             return baseName + i;
         }
 
-        /// <summary>Громкость шага, дБ: бег громче ходьбы, присед и лёжа тише; ориентир — прежние -10 дБ.</summary>
+        /// <summary>Footstep volume in dB relative to the old −10 dB baseline. Running is louder than walking. Crouching and crawling are quieter.</summary>
         public static double VolumeDb(bool run, double crouch, double prone)
         {
             return -10.0 + (run ? 3.0 : 0.0) - 5.0 * GdMath.Clamp(crouch, 0.0, 1.0) - 6.0 * GdMath.Clamp(prone, 0.0, 1.0);

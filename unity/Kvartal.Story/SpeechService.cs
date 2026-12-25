@@ -4,8 +4,8 @@ using Kvartal.Contracts;
 namespace Kvartal.Story
 {
     /// <summary>
-    /// Порт Yarik.say / stop_speech: проигрывает запись, если она есть, и всегда показывает субтитр.
-    /// Субтитры обязательны: без записи голоса реплика видна текстом (правило владельца).
+    /// Port of Yarik.say and stop_speech. Play the recording when available and always show the subtitle.
+    /// The owner requires subtitles even when the voice recording is missing.
     /// </summary>
     public sealed class SpeechService
     {
@@ -14,18 +14,18 @@ namespace Kvartal.Story
 
         readonly IVoiceOutput _voice;
 
-        /// <summary>Подписчик (StoryOverlay) получает имя, текст и длительность.</summary>
+        /// <summary>The subscriber (StoryOverlay) receives the speaker's name, text and duration.</summary>
         public event Action<string, string, float> Spoken;
 
-        /// <summary>Если Spoken никто не слушает, текст уходит сюда (в Godot: hud.subtitle("Ярик: ...")).</summary>
+        /// <summary>Text goes here if Spoken has no subscribers (Godot uses hud.subtitle("Ярик: ...")).</summary>
         public Action<string, float> Fallback;
 
-        /// <summary>Сколько ещё секунд «говорит» (клюв двигается).</summary>
+        /// <summary>Seconds of speech remaining for beak movement.</summary>
         public float Talking { get; private set; }
 
         public SpeechService(IVoiceOutput voice) { _voice = voice; }
 
-        /// <summary>Обновляет оставшееся время реплики, не прерывая запись или субтитры.</summary>
+        /// <summary>Update the remaining speech time without interrupting playback or subtitles.</summary>
         public void Tick(float deltaTime)
         {
             if (deltaTime > 0f) Talking = Math.Max(0f, Talking - deltaTime);
@@ -37,7 +37,7 @@ namespace Kvartal.Story
             _voice?.Stop();
         }
 
-        /// <summary>Возвращает длину реплики: максимум из заданной и длины записи; без обеих 1 + 0,06 с на символ.</summary>
+        /// <summary>Return the longer of the requested and recorded durations. If neither is available, use 1 s plus 0.06 s per character.</summary>
         public float Say(string voiceName, string subtitle = "", float duration = 0f)
         {
             Stop();

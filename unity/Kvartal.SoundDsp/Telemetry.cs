@@ -6,7 +6,7 @@ namespace Kvartal.SoundDsp
     public struct WheelState
     {
         public bool Touching;
-        public int Surface;       // 0 асфальт, 1 мокрое, 2 трава, 3 гравий (drive/surfaces.gd)
+        public int Surface;       // 0 asphalt, 1 wet, 2 grass, 3 gravel (drive/surfaces.gd)
         public double LoadN;
         public double SlipAngle;
         public double Slip;
@@ -15,7 +15,7 @@ namespace Kvartal.SoundDsp
         public double Travel;
     }
 
-    /// <summary>Что звук читает у машины (в Godot — поля `car` в `audio.gd.drive`).</summary>
+    /// <summary>Vehicle data used by audio (the `car` fields in Godot's `audio.gd.drive`).</summary>
     public interface ICarTelemetry
     {
         int Gear { get; }
@@ -26,7 +26,7 @@ namespace Kvartal.SoundDsp
         double Brake { get; }
         bool Contacts { get; }
         double Mass { get; }
-        /// <summary>linear_velocity.slide(basis.y).length(): скорость вдоль поверхности, м/с.</summary>
+        /// <summary>Speed along the surface in m/s from linear_velocity.slide(basis.y).length().</summary>
         double GroundSpeed { get; }
         IReadOnlyList<WheelState> Wheels { get; }
     }

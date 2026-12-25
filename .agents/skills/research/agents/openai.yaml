@@ -1,0 +1,4 @@
+interface:
+  display_name: "Research"
+  short_description: "Check precedents and limits"
+  default_prompt: "Use $research to identify what to reuse or adapt."

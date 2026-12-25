@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game Asset Search"
+  short_description: "Compare assets by gameplay effect"
+  default_prompt: "Use $asset-search to compare assets for my gameplay goal."

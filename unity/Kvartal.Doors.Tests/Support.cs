@@ -56,14 +56,14 @@ namespace Kvartal.Doors.Tests
         public readonly List<string> Sounds = new List<string>();
         public int ChipCount;
         public double ShakeTotal;
-        /// <summary>В Godot каждый CPUParticles3D берёт одно 32-битное число из глобального генератора; здесь воспроизводим это.</summary>
+        /// <summary>Reproduce the single 32-bit draw each Godot CPUParticles3D makes from the global generator.</summary>
         public GdRandom Burner;
         public void Play(string sound, Vec3 at, double db) { Sounds.Add(sound + "@" + db.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)); }
         public void Chips(Vec3 at, int count) { ChipCount += count; if (Burner != null) Burner.Burn(); }
         public void Shake(double amount) { ShakeTotal += amount; }
     }
 
-    /// <summary>Глобальный randf_range GDScript (double) через PCG Godot из Kvartal.SoundDsp.</summary>
+    /// <summary>GDScript's global randf_range (double) using the Godot PCG from Kvartal.SoundDsp.</summary>
     public sealed class GdRandom : IRandom
     {
         readonly Kvartal.SoundDsp.GodotRandom _r;

@@ -29,8 +29,8 @@ namespace Kvartal.School.Fracture.Tests
 
         public static string RepoRoot(string[] args)
         {
-            string p = FindUp(args, Path.Combine("scripts", "school", "dwall.gd"), "--repo=");
-            return p == null ? null : (p.EndsWith("dwall.gd") ? Path.GetFullPath(Path.Combine(p, "..", "..", "..")) : p);
+            string p = FindUp(args, Path.Combine("tests", "reference", "scripts", "school", "dwall.gd.txt"), "--repo=");
+            return p == null ? null : (p.EndsWith("dwall.gd.txt") ? Path.GetFullPath(Path.Combine(p, "..", "..", "..", "..", "..")) : p);
         }
 
         public static T Read<T>(string dir, string name) { return JsonSerializer.Deserialize<T>(File.ReadAllText(Path.Combine(dir, name)), Options); }

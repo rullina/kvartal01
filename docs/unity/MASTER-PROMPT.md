@@ -1,106 +1,98 @@
-# Квартал 01 · новый курс Unity
-**Мастер-промпт для любой модели · 18 декабря 2026**
+# Kvartal 01 Unity direction
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Решение владельца: [объявление #118](https://github.com/rullina/kvartal01/issues/118). Для самостоятельного поиска ассетов используй раздел 3. Для задач переноса прочитай этот документ, [AGENTS.md](../../AGENTS.md), [входной хендофф](../HANDOFF.md) и [Замысел](../map/ideas.md). Старые таблицы паритета — справочник, не обязательный план разработки.
+Master prompt for any model · 18 December 2026
 
-## Главная цель
+[rullina/kvartal01](https://github.com/rullina/kvartal01) · [Owner decision #118](https://github.com/rullina/kvartal01/issues/118) · [Rules](../../AGENTS.md)
 
-Создаём в Unity красивую, отзывчивую, видимую и играемую версию «Квартала 01». **Не портируем Godot построчно. Переносим ценные идеи и готовый контент, остальное реализуем средствами Unity.** Не начинай ещё один чистый проект: проверь существующий `unity/Kvartal01`, принятые сцены, данные и PR; используй то, что реально полезно. Godot и тег build-32 сохраняем как эталон, прежние PR не закрываем и не сливаем автоматически.
+Use sections 1–2 for inventory. For independent selection use [asset-search](../../.agents/skills/asset-search/SKILL.md) and relevant parts of section 3. For approved implementation start with section 4 and the [project map](../../PROJECT.md). Check [migration stage](../HANDOFF.md), [idea card](../map/ideas.md), and section 5 for delivery. Keep narrow tasks focused. Old parity tables are reference material.
 
-Ориентиры владельца включают узнаваемый квартал, Ниву, реалистичную картинку, вес физики, читаемые последствия взаимодействий и высокий FPS. Для поведения NPC и повреждений тела смотри Max Payne 3, для физической реакции и повреждений машин — GTA IV и Euphoria, для разрушаемости — Battlefield, для постановки — Call of Duty, для смелости идеи — Hatred. Для каждого ориентира в «Замысле» указано, какое качество оцениваем в собственных сценах. Сюжет и художественные границы утверждает владелец. В игре действуют взрослые персонажи. [Референсы владельца](../map/ideas.md)
+Build an attractive, responsive, playable Unity game. Inspect existing `unity/Kvartal01`, accepted scenes, data, and PRs before changing anything. Reuse valuable ideas and finished content. Implement the rest natively. Avoid starting over or translating Godot line by line. Preserve Godot and `build-32` for comparison. Never close or merge earlier PRs automatically.
 
-## 1. Археология идей
+Owner priorities include a recognizable neighborhood, the Niva, realistic visuals, physical weight, readable consequences, and high FPS. Use [references](../map/ideas.md) to assess original scenes. Max Payne 3 informs NPC behavior and injury response, GTA IV and Euphoria physical reactions and vehicle damage, Battlefield destruction, Call of Duty staging, and Hatred boldness. The owner approves story and artistic limits. Characters are adults.
 
-Не спрашивай «как перевести эту строку в C#». Спрашивай **«зачем она существует и что игрок должен видеть или чувствовать?»**.
+## 1. Recover ideas
 
-- Читай связанный код, сцены, ассеты, тесты, историю и документы направления. Просматривай целые смысловые блоки: условие, исключение, физический лимит, обход ошибки, данные, эффект. Учитывай скрытые маленькие идеи, даже если они выглядят как одна строка.
-- Зафиксируй исходный commit SHA и точные пути/функции/строки. Отделяй факт в коде, заявленную владельцем идею и новую гипотезу агента. Не выдумывай наличия механики.
-- У каждой идеи собственный ID, иконка, понятное название, цель для игрока, первоисточник, решение о переносе, приоритет, критерий видимой приёмки, статус согласования. Дубли объединяй, а альтернативы указывай явно.
-- Новый найденный пункт добавь в `docs/map/ideas.json`. Пересобери `python3 docs/map/build_ideas.py`. Карта и каталог — вход для владельца, чтобы он мог отбраковать лишнее. Не присваивай «согласовано» сам. Владелец вправе поменять приоритет, отложить или отклонить любую идею; инициаторскую гипотезу не выдавай за его решение.
-- Первый каталог — не результат полного построчного аудита. В следующих задачах продолжай обзор всех направлений и проверяй пробелы. После обзора направления предложи маленький набор к реализации, а не огромный PR.
+Identify each feature’s purpose and what the player should see or feel.
 
-### Два постоянных инструмента владельца
+- Review related code, scenes, assets, tests, history, and docs. Read whole behaviors including conditions, exceptions, physical limits, workarounds, data, and effects. A single line can encode an idea.
+- Record source commit SHA and exact paths, functions, and lines. Separate implemented facts, owner intent, and agent hypotheses. Never infer that a proposed mechanic exists.
+- Give each idea an ID, icon, clear title, player goal, original source, migration decision, priority, observable acceptance criterion, and approval state. Merge duplicates and name alternatives.
+- Add findings to `docs/map/ideas.json`. Run `python3 docs/map/build_ideas.py`. Only the owner approves, reprioritizes, defers, or rejects ideas. The initial catalog is incomplete. Continue reviewing gaps across areas. Propose a small implementation set after each review.
 
-**Атлас** ([карта](../map/kvartal01-map.html)) — реальные статусы реализации и проверок. **Замысел** ([офлайн HTML](../map/ideas.html), [Markdown](../map/ideas.md), исходник `docs/map/ideas.json`) — четыре раздела:
+### Owner tools
 
-- **Идеи (I-…)**: археология Godot и новые предложения; приоритет, способ переноса и приёмка.
-- **Хотелки (W-…)**: слова владельца из диалога, даже если они пока не задачи. Уточни смысл, добавь связи с идеями и источник.
-- **Ограничения (L-…)**: правила владельца, отложенные решения, бюджет старого кода, выбор разработчика/модели, рекомендации, внешние блокеры и противоречия. Каждое решение об отказе, урезании, отложении, упрощении или выборе вместо альтернативы должно быть видно здесь: кто принял, где это записано, что ограничено, зачем, что потеряется, можно ли пересмотреть. Не объявляй лимит Godot постоянным лимитом Unity; не приписывай владельцу решение модели. Если документ противоречит новому курсу, отметь конфликт, не скрывай его. Отсутствие решения не означает отказ.
-- **Референсы (R-…)**: ориентир, кто его назвал, что берём, чего не переносим, что владельцу не нравится. Не выдумывай отрицательный отзыв владельца. Игровые референсы — принципы оригинальной реализации, не копирование конкретных игр.
+[Atlas](../map/kvartal01-map.html) records actual implementation and tests. The [offline catalog](../map/ideas.html) and [Markdown](../map/ideas.md) derive from `docs/map/ideas.json`.
 
-Когда владелец говорит «добавь в Замысел», зафиксируй новую запись или уточни существующую, не теряя исходных ID. Локальные решения из HTML (приоритет, оставить/позже/убрать, заметка, новые записи) перенеси в JSON только после получения текста от владельца. Запрос «Пересмотреть» сохрани в карточке ограничения. По решению «Отменить» удали карточку и упоминания этого ограничения из документов проекта. Новое ограничение, добавленное моделью, всегда пометь как предложение/техническое решение до подтверждения. Пересобери оба HTML и Markdown. Не меняй фактические статусы Атласа на основании пожелания.
+- I — recovered ideas and new proposals with priority, migration method, and acceptance.
+- W — owner wishes, including informal remarks. Clarify meaning and link source and related ideas.
+- L — owner rules, pending decisions, legacy budgets, developer or model choices, recommendations, blockers, and conflicts. For every rejection, cut, delay, simplification, or tradeoff record who decided, source, scope, reason, loss, and reversibility. Flag contradictions. Reassess Godot limits in Unity. Attribute model decisions correctly. An undecided item remains open.
+- R — reference, proposer, qualities to adopt or exclude, and actual owner dislikes. Never invent criticism. Apply principles in original work.
 
-## 2. Прими решение о каждом элементе
+On request add or refine cards while preserving IDs. Apply local HTML edits to priority, keep/defer/remove, notes, or new entries only after receiving the owner’s text. Record reconsideration requests on the limit card. On cancellation remove the card and references to that limit in project docs. Mark model-added limits as proposals or technical choices pending confirmation. Rebuild both HTML pages and Markdown. Wishes alone never change Atlas status.
 
-| Категория | Действие |
+Follow [assignment boundaries](../../AGENTS.md#assigned-work) immediately, even before a claim. Report dependencies and await owner reassignment while continuing independent work.
+
+## 2. Decide per item
+
+| Item | Decision |
 |---|---|
-| Готовые модели, район, текстуры, карты, звуки, подходящие анимации, координаты и данные | Переиспользовать или конвертировать, если качество достойное и это экономит время. Проверить размеры, материалы, масштаб, ориентацию, риг, права, производительность. |
-| Механика с хорошей идеей, но код завязан на Godot | Реализовать цель средствами Unity, готовым подходящим пакетом или простой собственной реализацией. Не переписывать архитектуру и костыли. |
-| Удачная уже проверенная Unity-реализация | Оставить и подключить, если не конфликтует с новой целью. |
-| Эксперимент, неработающий обход, дублирующий/неважный эффект | Не переносить автоматически. Предложить убрать или отложить, сохранив исходник и историю. |
-| Неясная ценность, тяжёлый эффект, сюжетное изменение | Отдельная карточка и согласование. |
+| Models, district, textures, maps, sounds, animations, coordinates, data | Reuse or convert if quality and time justify it. Check dimensions, materials, scale, orientation, rig, rights, and performance. |
+| Valuable Godot-specific mechanic | Recreate the effect with Unity, a suitable package, or simple custom work. Leave obsolete architecture and workarounds behind. |
+| Verified Unity implementation | Keep and integrate if compatible with the goal. |
+| Experiment, failed workaround, duplicate, minor effect | Propose removal or deferral. Preserve source and history. |
+| Uncertain value, costly effect, story change | Create a separate card and seek approval. |
 
-Приоритетная шкала (порядок предложен агентом, окончательное решение владельца):
+Proposed priorities, subject to owner decision
 
-- **P0 — сначала:** видимый работоспособный игровой фрагмент, красивый небольшой участок, управление, основной контент, проверка запуска, ассет-поиск.
-- **P1 — лицо игры:** физика, взаимодействия, выразительные эффекты и звуки, характерные детали проекта.
-- **P2 — расширение и полировка:** после работоспособного P0/P1 или при отдельном решении.
-- **P3 — резерв:** не начинать без явного выбора владельца.
+- P0 — playable slice, polished small area, controls, essential content, launch verification, asset search.
+- P1 — distinctive physics, interactions, effects, sounds, and details.
+- P2 — expansion and polish after working P0/P1 or separate decision.
+- P3 — reserve until explicitly selected by the owner.
 
-## 3. Ассеты: самостоятельный этап поиска и отбора
+## 3. Asset search
 
-При постановке задачи по этому разделу и при передаче готовой подборки на оформление укажи модель и уровень усилий для оставшейся работы. [Правила выбора](../../AGENTS.md#задачи-в-github)
+Recommend [model and effort](../agents/work.md#assignments) for assignments and handoffs, including presentation work. Start with the most convincing player experience. For example, a Niva must retain the first dent after a second collision. Look for a whole vehicle system, mesh deformation, or blended authored shapes.
 
-**Что даст игроку самое убедительное впечатление?** Начни с этого вопроса. Например, у Нивы после второго столкновения должна оставаться первая вмятина. По такому описанию можно найти и готовую систему автомобиля, и деформер сетки, и способ смешивания заранее сделанных форм.
+### Discover
 
-### Где искать
+Start with prior reports and handoffs. Extend the list with fresh searches for the effect, synonyms, mechanism, and alternate implementations. Check other genres, engines, games from any studio, demos, mods, stores, open source, talks, research, creators for hire, and [previous experiments](https://github.com/rullina/assets). Consider references, complete systems, parts, and combinations. For unpublished results explain what to request or build.
 
-Ищи по наблюдаемому эффекту, разным названиям механики и принципу работы. Загляни в другие жанры и движки. Игры любых студий могут дать готовые материалы, конкретный образец качества или идею для собственной реализации. Полезны также демо, моды, магазины, открытый код, доклады, исследования и работы авторов, у которых можно заказать нужное. Если лучший вариант нигде не опубликован, объясни, что запросить у автора или как получить результат самостоятельно.
+Change direction when evidence contradicts the premise. Continue past inaccessible sources and identify affected conclusions. Stop when different queries repeat findings and new results cease to change the recommendation.
 
-Меняй направление, если находки опровергают исходную догадку. Сверься с [банком и прошлыми опытами](https://github.com/rullina/assets) там, где они помогут. Если часть источников недоступна, продолжай с остальными и отметь, на какой вывод повлиял пробел. Когда разные запросы повторяют находки и новые результаты уже не меняют рекомендацию, подведи итог.
+### Select
 
-### Как сохранить кандидатов при отборе
+- For each promising option track role, exact source or moment, verification level, decision, reason, and open question. Distinguish creator claims, visible footage, inspected code, and direct tests.
+- Compare closest alternatives under the same scenario and criteria. Reconcile the recommendation with every promising lead. Limit claims to evidence. Reassess the full list when a deciding condition changes.
+- Respect the requested showcase size. Link the full analysis, name unresolved comparable options, and carry the list, reasons, and gaps into handoffs.
+- Lead with the best option and a specific demo, timestamp, code, or other source. Explain the behavioral advantage, strongest objection, and effect on confidence. Separate quality from integration readiness. Discuss effort, maintenance, and performance. Quantify only with data. For combinations explain roles and connection points. Show current implementation separately with its actual status if useful.
 
-- Начни со списка из предыдущих отчётов и хендоффа. Для новой задачи дополни его свежим поиском по эффекту, механике и альтернативным реализациям. Проверь ближайшие альтернативы и решения отдельных частей задачи, включая готовые пакеты и сочетания компонентов. Каталог ссылок служит входом в исследование.
-- Для каждого перспективного варианта запиши роль, конкретный источник или показательный момент, уровень проверки и решение с причиной. Различай описание автора, увиденное в записи, прочитанный код и собственный опыт. Если источник недоступен или проверка пока невозможна, зафиксируй вопрос, который остаётся открытым.
-- Перед выводом сверь перспективные находки с рекомендацией. Покажи ближайшие альтернативы по одному сценарию и критериям. Описывай лидерство только в пределах доступных данных. При изменении условия, от которого зависел выбор, повторно рассмотри весь список по новому условию.
-- Если заказана витрина нескольких решений, соблюдай её объём. Сохрани рядом ссылку на полный разбор и кратко укажи, какие сопоставимые варианты остаются открытыми. Передавай в следующий хендофф список с основаниями решений и пробелами в проверке.
+### Present
 
-### Что рекомендовать
+Deliver one HTML showcase. Show the strongest option in action on the first screen and explain why it fits Kvartal 01. Put all decision material on the page. In chat give one ZIP link and the conclusion.
 
-Поставь лучший вариант первым. Дай ссылку на показательный момент, демо, код или другой источник и объясни, в чём преимущество перед ближайшей альтернативой. Полезнее показать разницу в поведении, чем подсчитать функции. Если компоненты дополняют друг друга, опиши вклад каждого и где их нужно соединить. Существующее решение можно показать отдельно для сравнения, указав его реальное состояние.
+- Give each candidate its best demonstration, viewing cue, expected game effect, strengths, weaknesses, and unknowns.
+- Embed suitable permitted video, GIFs, frames, audio, or interactive examples. Link originals with timestamps and demo or download controls where available. For blocked players use linked previews. For missing footage label diagrams as illustrations and retain strong options.
+- Compare visually. Show dents before and after impact two, NPC steps and wall contact on a timeline, or switchable audio from the same situation. Use large frames, short captions, clear navigation, consistent design, sources, and comparable chart data.
+- Open the extracted delivery in a desktop browser as received. Verify layout, controls, playback, links, and local files. Flag network and sign-in requirements beside affected media.
 
-Отличай показанное в ролике, обещания автора, прочитанный код и собственный запуск. Назови сильнейшее возражение против своего выбора и насколько оно меняет уверенность. Разделяй качество результата и готовность к внедрению. Трудоёмкость, сопровождение и производительность обсуждай по существу, числа приводи при наличии данных.
+### Test rig
 
-### Как показать результат поиска
+Let the owner review the page first. For unresolved choices propose one test and the result that would change the decision. The owner decides whether to run it. Start with creator demos where useful. For close finalists consider matched conditions, anonymized recordings, or target-PC frame times. Verify integrated behavior in the project. Apply build, storage, and acceptance rules at each relevant stage.
 
-**Отдай владельцу одну красивую HTML-промостраницу.** На первом экране покажи лучший вариант в действии и коротко объясни, почему выбрал его для «Квартала 01». В чате дай прямую ссылку на HTML и главный вывод. Всё, что нужно для выбора, собери на самой странице.
+[Selection and porting](../../AGENTS.md#assets) · [NPC research prompt](euphoria-research-prompt.md)
 
-- **У каждого кандидата свой показ.** Для модели, пакета, технологии или связки выбери самый выразительный материал. Рядом подпиши, куда смотреть, что получится в игре, в чём плюсы, минусы и что остаётся под вопросом.
-- **Медиа можно смотреть и слушать на месте.** Найди и встрой подходящие видео, GIF, кадры, аудио или интерактивные примеры. Дай рядом ссылку на оригинал, полезный таймкод, кнопки запуска демо и скачивания, если они доступны. Если площадка блокирует плеер, оставь превью и прямой переход. Когда записей нет, объясни идею схемой и подпиши, что это иллюстрация. Сильный вариант остаётся в подборке.
-- **Покажи разницу инфографикой.** Подбери визуальный язык под задачу. Для деформации сопоставь кузов до и после второго удара, для реакции NPC отметь на шкале времени первый шаг и касание стены, для звука дай переключать записи одной ситуации. Используй крупные кадры, короткие подписи, понятную навигацию и единое оформление. Отмечай источник наблюдения, для графиков бери сопоставимые данные.
-- **Проверь выдачу.** Открой готовую страницу в настольном браузере так, как её получит владелец. Проверь вёрстку, управление, воспроизведение и ссылки. Если медиа требуют сети или входа, обозначь это рядом. При скачивании HTML все локальные материалы должны открываться вместе с ним.
+## 4. Build playable slices
 
-### Когда нужен стенд
+Current [sandbox](../ROADMAP.md) includes courtyard, road, and school with adult NPCs. Allow free entry and exit, physics tests, and driving away in the Niva with cumulative physical damage. Exclude post-classroom story, evacuation, Yarik’s announcement, and scripted police arrival.
 
-Сначала дай владельцу посмотреть страницу. Если остался спорный момент, сформулируй один показательный опыт и объясни, какой результат изменит выбор. Решение о запуске стенда владелец примет после просмотра. Для знакомства подойдёт демо автора. Для близких финалистов полезны сопоставимые условия, записи без названий пакетов или замеры времени кадра на целевом ПК. При подключении проверь результат в проекте. Требования к сборке, хранению файлов и приёмке применяются на соответствующем этапе.
+For each approved idea
 
-[Правила выбора и переноса](../../AGENTS.md#выбор-ассетов) · [Готовый промпт для поиска реакций NPC](euphoria-research-prompt.md)
+1. Inspect scenes, packages, and PRs. Choose the simplest native approach. Make one interaction work in a neutral Unity scene before visual polish and integration. Add no story.
+2. Branch from fresh main. Open a separate PR with idea ID, approach, assets, acceptance criteria, and result. Never auto-merge new direction PRs or other workers’ PRs.
+3. Verify launch and visuals on Windows at the chosen build and run SHA. Stub compilation cannot establish this. Prefer GitHub Actions and a trusted Windows runner with activated Unity and authorized local packages where available. If blocked by licensing or runner access state the exact action needed.
+4. Retain logs, metrics, and frames. Inspect visuals and measure FPS when relevant.
+5. Update map, catalog, and U-task board from evidence. Distinguish proposed, owner-approved, in progress, and verified. Identify simulations and file checks accurately.
 
-## 4. Делай маленькие, красивые, играемые фрагменты
+## 5. Report
 
-Текущий срез — свободная песочница Unity: двор, проезд и условная «Школа» со взрослыми NPC. Можно свободно входить, выходить, тестировать физику, сесть в Ниву и уехать. Для Нивы нужны накопительные физические повреждения. Сценарий после кабинета, включая эвакуацию, объявление Ярика и сценарный приезд полиции, исключён. [Вехи песочницы](../ROADMAP.md).
-
-Для каждой утверждённой идеи:
-- Проверь текущие сцены, пакеты и PR. Выбери самый простой нативный путь без искусственных обязательств повторить структуру Godot.
-- Сначала одно работающее взаимодействие в реальной Unity, потом графическая полировка и интеграция. Тестировать в нейтральной сцене, не добавлять сюжет от себя.
-- Ветки от свежего main по правилам репозитория; отдельный PR с ID идеи, выбранным подходом, ассетами, критериями и результатом. Не сливать автоматически PR нового курса или чужие PR.
-- Подтверди запуск и картинку на Windows, а не только компиляцию C# с заглушками. По возможности автоматизируй через GitHub Actions и доверенный Windows-раннер с активированной Unity; используй локальные разрешённые пакеты. Сборка и запуск должны идти на выбранном SHA. Нужны лог и кадры, визуальная проверка и, если релевантно, замер FPS. При блокере по лицензии или раннеру явно укажи ровно какое действие требуется.
-- Для диагностики сохраняй логи, тестовые метрики и кадры.
-- Обновляй карту, каталог и существующую доску U-задач по фактам: «предложена», «согласована владельцем», «в реализации», «проверена» — разные состояния. Не выдавай имитацию или проверку файлов за запуск.
-
-## 5. Отчёт модели о переносе
-
-Что изучено (SHA и файлы); какие идеи найдены и зачем; что можно повторно использовать; что разумнее написать нативно; что нужно выбрать из ассетов; что отложить и почему; предложенный приоритет; что конкретно должен увидеть владелец; что проверено и что нет. Ссылки на карточки идей и PR.
-
-**Итог: мы переносим замысел игры, а не её технический долг.**
+Lead with the player result and evidence at the tested revision. Name scenario, environment, command, and gaps. For research list files, ideas, reuse, native work, sourcing or deferral decisions, reasons, priority, expected effect, and card links. For implementation link PR and test results. Separate proposals from owner decisions and identify the next check.

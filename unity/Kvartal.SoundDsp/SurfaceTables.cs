@@ -4,8 +4,8 @@ using Kvartal.Contracts;
 namespace Kvartal.SoundDsp
 {
     /// <summary>
-    /// Узел сцены для определения покрытия (в Unity — адаптер над Transform/Collider, в тестах — заглушка).
-    /// Наследует общий контракт <see cref="ISurface"/> из Kvartal.Contracts.
+    /// Scene node for surface detection. Unity wraps a Transform/Collider, and tests use a stub.
+    /// Inherits the shared <see cref="ISurface"/> contract from Kvartal.Contracts.
     /// </summary>
     public interface ISurfaceNode : ISurface
     {
@@ -14,7 +14,7 @@ namespace Kvartal.SoundDsp
         ISurfaceNode Parent { get; }
     }
 
-    /// <summary>Таблицы покрытий из scripts/sound/weather.gd и footsteps.gd.</summary>
+    /// <summary>Surface tables from scripts/sound/weather.gd and footsteps.gd.</summary>
     public static class SurfaceTables
     {
         public static readonly IReadOnlyDictionary<string, double> SurfDb = new Dictionary<string, double>
@@ -59,7 +59,7 @@ namespace Kvartal.SoundDsp
             "dirt",
         };
 
-        /// <summary>Weather.surface_of: метка, группа surface_*, имя узла (до трёх уровней вверх), иначе асфальт.</summary>
+        /// <summary>Weather.surface_of checks metadata, surface_* groups and node names across up to three levels, then defaults to asphalt.</summary>
         public static string SurfaceOf(ISurfaceNode node)
         {
             ISurfaceNode n = node;
@@ -97,7 +97,7 @@ namespace Kvartal.SoundDsp
             return SurfaceKinds.Asphalt;
         }
 
-        /// <summary>Имя шины дождя для покрытия: Rain_Asphalt, Rain_Metal, …</summary>
+        /// <summary>Rain bus for the surface (Rain_Asphalt, Rain_Metal, …).</summary>
         public static string RainBus(string surface)
         {
             switch (surface)

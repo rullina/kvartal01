@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.Story.Arrival
 {
-    /// <summary>Реплика вступления (строка CUES в lines.gd): окно, id записи, персонаж, текст, подача.</summary>
+    /// <summary>Prologue line (a CUES row in lines.gd) with time window, recording ID, speaker, text and delivery.</summary>
     public sealed class Cue
     {
         public readonly float Start;
@@ -24,15 +24,15 @@ namespace Kvartal.Story.Arrival
 
         public bool IsYarik => Speaker == "Ярик";
 
-        /// <summary>Ключ записи голоса. Записи делает владелец, синтез не подставляется: нет записи — только субтитр.</summary>
+        /// <summary>Voice recording key. Only the owner records the voice. If a recording is missing, show subtitles alone. Never synthesize a replacement.</summary>
         public string VoiceKey => "roll_" + Id;
 
         public bool Covers(float t) => t >= Start && t < End;
     }
 
     /// <summary>
-    /// Реплики вступления из scripts/arrival/lines.gd без изменений текста.
-    /// Резкость и мат Ярика сохранены как есть (правило владельца). Сверка с Godot: tests/golden/prologue_lines.json.
+    /// Prologue dialogue from scripts/arrival/lines.gd with the original wording.
+    /// The owner requires Yarik's sharp tone and profanity to stay intact. Compare with Godot using tests/golden/prologue_lines.json.
     /// </summary>
     public static class ArrivalLines
     {
@@ -72,7 +72,7 @@ namespace Kvartal.Story.Arrival
 
         public static IReadOnlyList<Cue> For(Beat beat) => Table.TryGetValue(beat, out var list) ? list : None;
 
-        /// <summary>Такты, у которых есть реплики, в порядке вступления.</summary>
+        /// <summary>Beats with dialogue in prologue order.</summary>
         public static IEnumerable<Beat> Beats()
         {
             foreach (Beat beat in System.Enum.GetValues(typeof(Beat)))

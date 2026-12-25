@@ -1,34 +1,13 @@
-# Люди
+# People
 
-**Статус:** в работе
+- In Unity the [NavMeshActor adapter and navigation references](../unity/navigation.md) connect police and crowd commands to NavMeshAgent. Unity route checks on a PC remain open.
+- For M2 / I-21, rullina/kvartal01 now has an adult `CivilianHumanoid` with a Rocketbox model and two U-30 clips. [Sandbox NPC integration and PlayMode](../unity/civilian-humanoid.md)
+- In `CourtyardNiva`, the civilian mesh stays visible during hit reactions, falls and recovery. SWAT turns toward the target when aiming and maintains that heading in cover. [Issue #196](https://github.com/rullina/kvartal01/issues/196)
 
-- Модели Microsoft Rocketbox (MIT), 17 моделей толпы и полиция (ППС = Police_Male_01/03 + Security_Male_01). Текстуры сконвертированы в jpg/png до 1024.
-- В Rocketbox есть только idle/walk/run/crouch. Прицеливание — `pose_fx.gd` + TwoBoneIK3D, вставание — смешение со снимком регдолла. Анимации запечены в `assets/characters/anims/rocketbox_anims.res` скриптом `scripts/actors/tools/bake_anims.gd`.
-- Хитбоксы — PhysicalBone3D (слой 2 живой, 5 регдолл).
-- Ошибки FBX про отсутствующие .tga при импорте ожидаемы, материалы задаются в `actor.gd`.
-- Известная проблема: `Ballistics` исключает игрока из всех лучей, поэтому пули полиции и вертолёта не попадают в игрока.
-- Тест: `scenes/actors/test_actors.tscn` (`-- --auto --shots=dir`, без окна `-- --perf`). 58 актёров ≈ 15 мс CPU на кадр.
+## Reactions and marks in Unity
 
-- `actor.use_nav_map(map)`: актёр ходит по своей карте навигации (школа, `scripts/school/school_nav.gd`), иначе по карте мира. Пока так ходят только бойцы обороны школы.
+[Demo #122](../unity/character-reaction.md) uses one neutral mannequin with the Actors/Bodies joint map. The turn and response checks cover a region weighted to two bones. Use `-kvReactionDemo` for an isolated Win64 run and `-kvReactionCheck` to record frames and measurements. [PR #126](https://github.com/rullina/kvartal01/pull/126). Porting to clothed models and crowds remains a separate task.
 
-- В Unity [адаптер NavMeshActor и эталоны навигации](../unity/navigation.md) связывают команды полиции и толпы с NavMeshAgent. Проверка маршрутов в Unity на ПК остаётся открытой.
-- Для М2 / I-21 в rullina/kvartal01 собран взрослый `CivilianHumanoid` с моделью Rocketbox и двумя клипами U-30. [Подключение к NPC песочницы и PlayMode](../unity/civilian-humanoid.md)
-- В `CourtyardNiva` гражданский меш сохраняется во время реакции на попадание, падения и подъёма. SWAT поворачивается к цели при прицеливании и держит направление в укрытии. [Задача #196](https://github.com/rullina/kvartal01/issues/196)
+## Neutral passage · I-26
 
-## Реакция и следы в Unity
-
-В [стенде #122](../unity/character-reaction.md) один нейтральный манекен использует карту суставов Actors/Bodies. Поворот и отклик проверяются на участке с двумя костными весами. Для изолированного прогона Win64 есть ключ `-kvReactionDemo`, для записи кадров и измерений — `-kvReactionCheck`. [PR #126](https://github.com/rullina/kvartal01/pull/126). Перенос на одетые модели и массовку остаётся отдельной задачей.
-
-## Свободное вступление
-
-В R8.5 заняты все подходящие стулья. На текущей карте 172 взрослых. В 101–103 сидят 22, 29 и 28 человек, в 201–204 сидят 18, 29, 27 и 11, в учительской ещё 8. Исходный рост у 17 человек. Остальные 155 — взрослые 18 лет с масштабом 70–80% и десятью вариантами Rocketbox. Распределение не касается уличных персонажей и полиции.
-
-Первый сигнал поднимает ближайшую группу на этаже источника. Остальные помещения идут в порядке расстояния до дверей с интервалом 0,78 с. При смене этажа добавляется 1,45 с. Повтор не перезапускает очередь. Прямое попадание в помещение может ускорить его реакцию. Внутри группы есть небольшой разброс времени подъёма.
-
-Только у Guest первое попадание включает физические кости. Слой 21 разделяет бегущих. Слой 5 служит опорой для других рэгдоллов, капсула бегущего его пропускает. Луч под ногами корректирует высоту модели. При беге быстрее 2 м/с шанс споткнуться 12% при входе на участок. Новый шанс появляется после 0,28 с без контакта. После подъёма есть защита на 3,5 с. На высокой скорости сохраняется отдельный риск столкновения с другим бегущим. BodyManager сохраняет опору при заморозке. Высота стопки зависит от поз и движения.
-
-Проверка — `godot --headless --fixed-fps 30 -s res://tests/free_roam.gd -- --arrival --nomouse --noload --skip-check`. В журнале `[wave]` показывает время тревоги, `[escape]` считает вышедших из кабинетов, `[stack]` и `[crossing]` проверяют физику на отдельной площадке. Тест проверяет выход хотя бы одного человека из каждого помещения. При плотном потоке часть персонажей задерживается у мебели и дверей.
-
-## Нейтральный проход · I-26
-
-`NavigationPassage` проверяет двух агентов на нативном NavMesh. В открытом зале оба идут слева от стенда. При перекрытии прохода на ходу они получают путь от текущих позиций через правый проход. Отдельный Win64-плеер под Wine подтвердил оба маршрута и прибытие агентов на ревизии `40fa27c`. [Сцена и команды](../unity/navigation-passage.md) · [Лог плеера](https://github.com/rullina/kvartal01/actions/runs/50474462639/job/155742640361)
+`NavigationPassage` tests two agents on a native NavMesh. In the open hall both pass to the left of the stand. If the passage closes while they move, they reroute from their current positions through the right passage. A standalone Win64 player under Wine confirmed both routes and both arrivals at revision `40fa27c`. [Scene and commands](../unity/navigation-passage.md) · [Player log](https://github.com/rullina/kvartal01/actions/runs/50474462639/job/155742640361)

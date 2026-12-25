@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI-Optimized English"
+  short_description: "Preserve decisions while reducing tokens"
+  default_prompt: "Use $ai-optimized-english to shorten this text without changing its meaning, permissions, or checks."

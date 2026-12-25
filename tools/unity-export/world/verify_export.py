@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Проверка выгрузки мира v2 без Godot и Unity (U-01).
-Использование: python3 tools/unity-export/world/verify_export.py ПАПКА [КОРЕНЬ_РЕПО]
-Проверяет: версию, размеры и sha256 частей (< 50 МиБ), границы мешей и индексов, ссылки на материалы,
-границы инстансов, существование ассетов из `assets` в репозитории. Код возврата 0 — всё в порядке."""
+"""Validate a v2 world export without Godot or Unity (U-01).
+Run python3 tools/unity-export/world/verify_export.py DIRECTORY [REPO_ROOT]
+Check version, part sizes (< 50 MiB) and SHA-256 hashes, mesh and index bounds, material references,
+instance bounds and the presence of files listed in `assets` in the repository. Exit 0 on success."""
 import hashlib, json, os, struct, sys
 
 LIMIT = 50 * 1024 * 1024

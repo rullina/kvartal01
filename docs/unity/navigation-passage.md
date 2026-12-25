@@ -1,9 +1,13 @@
-# Проверка прохода в Unity · I-26
+# Unity passage test (I-26)
 
-В нейтральном выставочном зале два агента идут к своим отметкам по нативному NavMesh. Сначала они проходят слева от стенда. Во второй попытке передвижная стойка перекрывает этот путь уже после начала движения. Агенты ждут обновления сетки, получают маршрут от текущего положения и достигают тех же целей через правый проход.
+Two agents walk to their markers on a native NavMesh in a neutral exhibition hall. In the first run they pass to the left of the display. In the second, a trolley blocks that route after they start moving. They wait for the mesh to update, replan from their current positions and reach the same goals through the right passage.
 
-Сцена использует существующий `NavMeshActor`, штатные коллайдеры и вырезание динамического препятствия через `NavMeshObstacle`. Цветные капсулы обозначают агентов. Префаб гражданского персонажа подключается отдельным этапом I‑21. [Навигация U‑32](navigation.md) · [Замысел rullina/kvartal01](../map/ideas.md)
+The scene uses the existing `NavMeshActor`, standard colliders and dynamic obstacle carving via `NavMeshObstacle`. Colored capsules represent the agents. The civilian prefab is a separate I‑21 step. See [U‑32 navigation](navigation.md) and [rullina/kvartal01 ideas](../map/ideas.md).
 
-В Unity 6000.3.30f1 с URP выберите **Kvartal → Навигация → Открыть проверку прохода**, затем Play. Клавиша **R** повторяет обе попытки. Отдельная команда **Собрать проверку прохода Win64** создаёт `Build/NavigationPassage/NavigationPassage.exe` в проекте Unity.
+In Unity 6000.3.30f1 with URP, select **Kvartal → Навигация → Открыть проверку прохода**, then Play. **R** repeats both runs. Select **Kvartal → Навигация → Собрать проверку прохода Win64** to create `Build/NavigationPassage/NavigationPassage.exe` in the Unity project.
 
-`NavigationPassageTests` в EditMode запекает сетку из тех же коллайдеров и проверяет, что открытые маршруты проходят слева от стенда. Для Win64-приёмки соберите сцену методом `Kvartal.Actors.Navigation.Sandbox.Editor.NavigationPassageBuilder.BuildWin64` с `-kvNavigationSource <SHA>` и запустите плеер с `-kvNavigationCheck -kvNavigationRevision <SHA>`. Плеер проверяет реальные пересечения обоих проходов, прибытие обоих агентов и сохранение их позиций в момент перестроения. Результат и точную ревизию он пишет в строки `KV-NAV-SANDBOX`.
+## Checks
+
+In EditMode, `NavigationPassageTests` bakes the mesh from the same colliders and checks that unobstructed routes pass to the left of the display.
+
+For Win64 acceptance, build with `Kvartal.Actors.Navigation.Sandbox.Editor.NavigationPassageBuilder.BuildWin64` and `-kvNavigationSource <SHA>`. Run the player with `-kvNavigationCheck -kvNavigationRevision <SHA>` using the same SHA. It checks actual crossings of both passages, arrival of both agents and preservation of their positions during replanning. It logs the result and exact revision on `KV-NAV-SANDBOX` lines.

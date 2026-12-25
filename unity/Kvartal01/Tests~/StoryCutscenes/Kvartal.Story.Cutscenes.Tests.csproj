@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты адаптера катсцен, субтитров и выбора (U-80 / U-13). Запуск: dotnet test в этой папке.
-       Unity-часть компилируется против МИНИМАЛЬНЫХ заглушек из Stubs/ (не настоящий UnityEngine / uGUI / Input System). -->
+  <!-- Run dotnet test in this directory to check the cutscene, subtitle and choice adapter (U-80 / U-13).
+       These tests compile Unity code against minimal UnityEngine, uGUI and Input System stubs in Stubs/. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>

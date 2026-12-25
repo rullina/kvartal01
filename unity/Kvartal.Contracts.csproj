@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Сборка общих контрактов Kvartal.Contracts (U-00a) для dotnet-проектов локальных пакетов
-    (Kvartal.Story, Kvartal.SoundDsp, Kvartal.Doors, Kvartal.Crowd). Лежит вне Assets/, чтобы Unity
-    не создавала дубль проекта; в Unity те же исходники собираются через Kvartal.Contracts.asmdef.
+    Build shared Kvartal.Contracts (U-00a) for the local .NET projects Kvartal.Story, Kvartal.SoundDsp, Kvartal.Doors and Kvartal.Crowd.
+    Keep this project outside Assets/ to avoid duplicate Unity projects.
+    Unity builds the same sources through Kvartal.Contracts.asmdef.
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>

@@ -1,14 +1,14 @@
 #!/bin/sh
-# Запускает Unity в Docker (образ game-ci unityci/editor): sh tools/unity-ci/run.sh <import|test|build> <проект> [каталог-результатов]
-# Запускать из корня репозитория. Нужны docker и одна из лицензий в окружении (см. container.sh). Образ: UNITY_DOCKER_IMAGE, иначе по версии из ProjectVersion.txt.
-# Пример (локально, Linux): UNITY_LICENSE="$(cat Unity_lic.ulf)" sh tools/unity-ci/run.sh import unity/Kvartal01
+# Run Unity in Docker (game-ci unityci/editor) with sh tools/unity-ci/run.sh <import|test|build> <project> [output-directory]
+# Run at the repository root with Docker and license variables set (see container.sh). UNITY_DOCKER_IMAGE overrides the default based on ProjectVersion.txt.
+# Local Linux example — UNITY_LICENSE="$(cat Unity_lic.ulf)" sh tools/unity-ci/run.sh import unity/Kvartal01
 set -eu
 mode=${1:?import|test|build}; project=${2:?каталог проекта}; out=${3:-unity-out/$(basename "$project")}
-root=${KV_ROOT:-$PWD}   # запускать из корня репозитория
+root=${KV_ROOT:-$PWD}   # Run at the repository root.
 if [ -z "${UNITY_DOCKER_IMAGE:-}" ]; then
     ver=$(sed -n 's/^m_EditorVersion: *//p' "$root/$project/ProjectSettings/ProjectVersion.txt" | head -n 1)
     [ -n "$ver" ] || { echo "Нет версии Unity в $project/ProjectSettings/ProjectVersion.txt"; exit 2; }
-    # Формат тега у game-ci: ubuntu-<версия>-<компонент>-<версия образа>; windows-mono умеет и импорт, и тесты, и Win64
+    # game-ci tags use ubuntu-<version>-<component>-<image-version>. windows-mono supports import, tests and Win64 builds.
     UNITY_DOCKER_IMAGE="unityci/editor:ubuntu-$ver-windows-mono-4.0.0"
 fi
 echo "Образ: $UNITY_DOCKER_IMAGE"

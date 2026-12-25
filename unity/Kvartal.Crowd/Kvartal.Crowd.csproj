@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Данные и правила массовки, жестов и выбора клипов без UnityEngine: подключается в Unity как исходники или DLL (netstandard2.1, C# 9). -->
+  <!-- Crowd data, gesture rules and clip selection run without UnityEngine. Use source or a DLL in Unity (netstandard2.1, C# 9). -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>
@@ -11,7 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Kvartal.Contracts.csproj" />
-    <!-- Исходники лежат в Assets (их видит Unity через Kvartal.Crowd.asmdef), здесь они только собираются и проверяются dotnet test -->
+    <!-- Unity compiles the sources in Assets via Kvartal.Crowd.asmdef. This project builds them for dotnet test. -->
     <Compile Include="../Kvartal01/Assets/Kvartal/Actors/Crowd/Logic/**/*.cs" />
   </ItemGroup>
 </Project>

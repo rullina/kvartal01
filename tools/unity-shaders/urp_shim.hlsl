@@ -1,5 +1,5 @@
-// Заглушка URP для проверки синтаксиса и типов шейдеров квартала компилятором glslang без Unity (check_hlsl.py).
-// Повторяет только то, что используют наши файлы; настоящие определения лежат в пакете URP. Это не рабочий код.
+// URP stub for syntax and type checks with glslang outside Unity (check_hlsl.py).
+// Only covers the symbols our shaders use. Never use at runtime. The URP package contains the real definitions.
 #define half float
 #define half2 float2
 #define half3 float3

@@ -1,41 +1,41 @@
-# U-12: порт баллистики и урона (Kvartal.Core/Ballistics)
+# U-12 · Ballistics and damage port (Kvartal.Core/Ballistics)
 
-Репозиторий: rullina/kvartal01. PR #21. Статус: логика готова и проверена по векторам Godot, Unity-часть не запускалась.
+In rullina/kvartal01 PR #21, the logic was complete and checked against Godot vectors. Unity was untested.
 
-## Что где
+## Files
 
-| Файл | Что делает | Откуда |
+| File | Behavior | Source |
 |---|---|---|
-| `unity/Kvartal01/Assets/Kvartal/Core/Ballistics/BulletSimulator.cs`, `Bullet.cs` | пули: скорость, гравитация, сопротивление, луч за кадр, свист, разбор попадания, выбор поверхности | `scripts/ballistics.gd` |
-| `ActorHealth.cs` | hp человека: зоны ×4/×1/×0,45/×0,6, плита SWAT ×0,75, огонь | `actor.gd` (`on_bullet`, `apply_fire`), `hitbox.gd` |
-| `PlayerHealth.cs` | урон игроку, пули выше головы в приседе и лёжа, взрыв, тряска | `player.gd` (`damage`, `bullet_hit`, `apply_blast`) |
-| `DamageOverlay.cs` | красный край, стрелки (слияние, максимум 4, затухание), пульс при hp ≤ 30, `HurtMeter` | `core/damage.gd`, `hud.gd` (`hurt`) |
-| `Contracts.cs` | `IBulletTarget`, `IBulletCollider`, `IBulletWorld`, `BulletHitInfo` | утиная типизация `bullet_hit`, meta `surface`, группа `vehicle` |
-| `UnityBulletWorld.cs` | адаптер Unity (`#if UNITY_5_3_OR_NEWER`): `Physics.RaycastNonAlloc`, `BulletSurface`, `BulletSystem` | Unity |
-| `unity/tests/Kvartal.Core.Tests` | xUnit, 31 тест | — |
-| `tests/ballistics_vectors.gd/.tscn`, `tests/vectors/ballistics.json` | снимает и проверяет векторы в настоящей игре | Godot |
+| `unity/Kvartal01/Assets/Kvartal/Core/Ballistics/BulletSimulator.cs`, `Bullet.cs` | Bullet velocity, gravity, drag, per-frame ray, flyby whiz, hit resolution and surface selection | `scripts/ballistics.gd` |
+| `ActorHealth.cs` | Human HP, hit multipliers for head ×4, torso ×1, arm ×0.45 and leg ×0.6, SWAT plate ×0.75 and fire damage | `actor.gd` (`on_bullet`, `apply_fire`), `hitbox.gd` |
+| `PlayerHealth.cs` | Player damage, bullets passing overhead while crouched or prone, blasts and shake | `player.gd` (`damage`, `bullet_hit`, `apply_blast`) |
+| `DamageOverlay.cs` | Red vignette, merging and fading arrows (up to 4), pulse at HP ≤ 30, `HurtMeter` | `core/damage.gd`, `hud.gd` (`hurt`) |
+| `Contracts.cs` | `IBulletTarget`, `IBulletCollider`, `IBulletWorld`, `BulletHitInfo` | Duck-typed `bullet_hit`, `surface` metadata, `vehicle` group |
+| `UnityBulletWorld.cs` | Unity adapter (`#if UNITY_5_3_OR_NEWER`) with `Physics.RaycastNonAlloc`, `BulletSurface` and `BulletSystem` | Unity |
+| `unity/tests/Kvartal.Core.Tests` | 31 xUnit tests | — |
+| `tests/ballistics_vectors.gd/.tscn`, `tests/vectors/ballistics.json` | Capture and check vectors in the actual game | Godot |
 
-## Как проверить
+## Checks
 
-- Godot: `godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn` (сверка с файлом; `-- --write` пересняет векторы после намеренной правки `ballistics.gd`, `actor.gd`, `player.gd`, `damage.gd`).
-- C#: `dotnet test unity/tests/Kvartal.Core.Tests` (нужен .NET 8; CI `.github/workflows/dotnet.yml`).
+- In the Godot archive, run `godot --headless --fixed-fps 60 --path . tests/ballistics_vectors.tscn` to compare against the file. Append `-- --write` to recapture vectors after intentional changes to `ballistics.gd`, `actor.gd`, `player.gd` or `damage.gd`.
+- With .NET 8, run `dotnet test unity/tests/Kvartal.Core.Tests`. CI uses `.github/workflows/dotnet.yml`.
 
-## Допуск (по просьбе в таблице U-12)
+## Tolerances requested in the U-12 table
 
-Траектории пуль покадрово: расстояние до точки Godot меньше 2e-5 м (порядок float32/double из GDScript повторён; проверено и на 5e-6). Нормаль и скорость попадания: 1e-3 и 1e-4. Число кадров до попадания, кадр свиста, причина конца (попадание, 4 с, ниже −50 м), вызванные цели совпадают точно. hp актёров и игрока: 1e-4.
+Per-frame bullet positions must be less than 2e-5 m from Godot. The port preserves GDScript’s float32/double operation order and was also checked at 5e-6. Impact normal and speed tolerances are 1e-3 and 1e-4 respectively. Frames to impact, whiz frame, termination reason (hit, 4 s or below −50 m) and targets called must match exactly. Actor and player HP tolerance is 1e-4.
 
-## Решения, которые принял исполнитель (проверь, если не согласен)
+## Port author’s decisions for review
 
-1. Ядро считает в осях Godot (правая система, вперёд −Z), потому что векторы сняты там. `UnityAxes` меняет знак Z на границе; рыскание для оверлея `yawGodot = −(Euler Y в радианах)`.
-2. Контракты (`IBulletTarget` и др.) лежат рядом с кодом; когда U-00 заведёт `Kvartal.Contracts`, их надо перенести туда одним коммитом. `.asmdef` не добавлялся (его определяет U-00).
-3. Баг оригинала сохранён: свои пули (`rifle`, `mg`, `yarik`) не задевают игрока, а пули полиции не исключают его. Перенесён и выбор поверхности: meta `surface` сильнее техники.
-4. Мир теста (пол, стены, цели) повторён в `TestWorld.cs` по ящикам; Jolt и Unity PhysX по лучу могут разойтись на стыках, это проверяется только в Unity.
+1. The core uses the vectors’ right-handed Godot axes with −Z forward. `UnityAxes` flips Z at the boundary. For the overlay, use `yawGodot = −(Euler Y in radians)`.
+2. The port kept contracts such as `IBulletTarget` alongside the code. Once U-00 creates `Kvartal.Contracts`, move them there in one commit. U-00 defines the `.asmdef`, so this port added none.
+3. The port preserves the original bug. Friendly rounds (`rifle`, `mg`, `yarik`) exclude the player. Police rounds can hit the player. Explicit `surface` metadata takes priority over vehicle classification.
+4. `TestWorld.cs` reproduces the floor, walls and targets with boxes. Jolt and Unity PhysX rays may disagree at seams. Only Unity can verify this.
 
-## Не сделано (следующим исполнителям)
+## Outstanding at this stage
 
-- Эффекты по событию `SurfaceImpact`: дырка (декаль), искры, пыль, звук поверхности; трассер из `TracerPlacement`.
-- Шейдер красного края `damage.gdshader` и синтез звука сердца; отрисовка стрелок (`DamageOverlay.TryArrow` отдаёт геометрию).
-- Слои коллизий Godot → Unity (маска пули без капсул движения, слой 21), `BulletSurface` на префабах, `IBulletTarget` у хитбоксов (U-31), машин и стен (U-23).
-- Тест-аналог `hit_feedback` для звуков и отметки HUD (это U-13 и звук).
-- Взрыв по актёрам (`Actor.apply_blast`) оставлен модулю актёров.
-- Адаптер собирался только против заглушки `UnityEngine`; в самом Unity не компилировался.
+- Handle `SurfaceImpact` with a bullet-hole decal, sparks, dust and surface audio. Use `TracerPlacement` for the tracer.
+- Port the red vignette shader `damage.gdshader` and synthesize the heartbeat. Draw arrows using geometry from `DamageOverlay.TryArrow`.
+- Map Godot collision layers to Unity. Exclude movement capsules (layer 21) from the bullet mask. Add `BulletSurface` to prefabs and `IBulletTarget` to hitboxes (U-31), vehicles and walls (U-23).
+- Port `hit_feedback` coverage for audio and the HUD indicator (U-13 and audio).
+- The actors module owns blast damage to actors (`Actor.apply_blast`).
+- The adapter compiled only against a `UnityEngine` stub. Compilation in Unity remained unverified.

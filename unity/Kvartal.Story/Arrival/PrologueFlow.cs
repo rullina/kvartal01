@@ -6,16 +6,16 @@ namespace Kvartal.Story.Arrival
     public enum PrologueKey { E, Space, Enter, R, F2, Escape }
 
     /// <summary>
-    /// Последовательность вступления «Нива» (порт prologue.gd без узлов): такты DRIVE → PARK → BOOT → LIFT → ROOM →
-    /// REPLY → EVAC → HATCH → CLIMB → RADIO → LIVE → LATER, окна реплик, субтитры, разовые звуки и тексты подсказок.
-    /// Камеры, свет, модели, звук и сцена остаются у адаптера: он слушает события и читает состояние.
-    /// Часы Tick(dt) вызывать из физического шага (в Godot это _process, но тест идёт фиксированным шагом).
-    /// Резкость реплик не смягчается, голос Ярика не синтезируется: <see cref="VoiceRequested"/> просит запись,
-    /// а субтитр показывается всегда, когда <see cref="SubtitlesEnabled"/>.
+    /// Niva prologue from prologue.gd without nodes. Beat order is DRIVE → PARK → BOOT → LIFT → ROOM →
+    /// REPLY → EVAC → HATCH → CLIMB → RADIO → LIVE → LATER. Handles dialogue windows, subtitles, one-shot sounds and prompts.
+    /// The adapter handles cameras, lighting, models, audio and the scene by listening for events and reading state.
+    /// Call Tick(dt) during the physics step. Godot uses _process, but the test uses a fixed step.
+    /// Keep the dialogue's edge. Never synthesize Yarik's voice. <see cref="VoiceRequested"/> requests a recording.
+    /// Always show the subtitle when <see cref="SubtitlesEnabled"/> is true.
     /// </summary>
     public sealed class PrologueFlow
     {
-        // Времена автоперехода и ручного разрешения (секунды в такте).
+        // Times for automatic transitions and enabling manual input, in seconds since the beat began.
         public const float DriveSeconds = 6.4f;
         public const float BootReady = 1.05f;
         public const float LiftEnds = 4.99f;
@@ -29,30 +29,30 @@ namespace Kvartal.Story.Arrival
         public Beat State { get; private set; } = Beat.Drive;
         public float T { get; private set; }
         public bool Running { get; private set; }
-        /// <summary>Вступление отдало управление крыше (LATER дошёл до 1,68 с).</summary>
+        /// <summary>The prologue returned control to the rooftop sequence when LATER reached 1.68 s.</summary>
         public bool RoofResumed { get; private set; }
         public bool SubtitlesEnabled = true;
         public bool SpeakerStarted { get; private set; }
 
-        // Что видно игроку в этом кадре.
+        // What the player sees this frame.
         public string Caption { get; private set; } = "";
         public string Action { get; private set; } = "";
         public string Subtitle { get; private set; } = "";
         public string Skip { get; private set; } = "";
         public float ShadeAlpha { get; private set; }
 
-        // Обозначения клавиш для подсказок (в Godot Settings.key_name).
+        // Key labels for prompts (Settings.key_name in Godot).
         public string KeyE = "E";
         public string KeySpace = "Пробел";
 
-        // Состояние мира, которое такты выставляют разом.
+        // World state set in one operation by a beat.
         public bool BirdVisible, AudienceVisible, CasesVisible, ReceiverVisible, RainVisible = true;
         public float Rain = 0.84f, Wind = 0.52f, SchoolLights = 1f, LampEnergy;
         public string StationText = "";
         public bool HatchOpen;
         public float HatchAngle;
 
-        // Езда (DRIVE): 0..1 по времени, путь и скорости.
+        // DRIVE uses normalized time (0..1), path progress and speeds.
         public float DriveU { get; private set; }
         public float DriveProgress { get; private set; }
         public float Brake { get; private set; }
@@ -61,19 +61,19 @@ namespace Kvartal.Story.Arrival
 
         public readonly CaseLift Cases = new CaseLift();
 
-        /// <summary>Вошли в такт (после настройки мира).</summary>
+        /// <summary>Entered a beat after setting up the world.</summary>
         public event Action<Beat> BeatEntered;
-        /// <summary>Звуковой эффект: имя и дБ (stuk, лязг, ступени).</summary>
+        /// <summary>Sound effect name and level in dB (stuk, clank, steps).</summary>
         public event Action<string, float> Sound;
-        /// <summary>Постукивание по микрофону (тап).</summary>
+        /// <summary>Tap on the microphone.</summary>
         public event Action Tap;
-        /// <summary>Началась реплика: адаптер показывает субтитр, если записи нет.</summary>
+        /// <summary>A line started. The adapter displays a subtitle if no recording is available.</summary>
         public event Action<Cue> CueStarted;
-        /// <summary>Просьба проиграть запись «roll_&lt;id&gt;»; если записи нет, не играть ничего.</summary>
+        /// <summary>Request playback of "roll_&lt;id&gt;". Play nothing if the recording is missing.</summary>
         public event Action<string> VoiceRequested;
-        /// <summary>Ярик говорит (секунд до конца реплики) — анимация рта.</summary>
+        /// <summary>Seconds remaining in Yarik's line for mouth animation.</summary>
         public event Action<float> YarikSpeaks;
-        /// <summary>Разовое сценическое событие: «ask» (вопрос зала), «speaker» и «turn» (поворот Ярика), «rx».</summary>
+        /// <summary>One-shot stage event. Values are "ask" (audience question), "speaker", "turn" (Yarik turns) and "rx" (radio reception).</summary>
         public event Action<string> StageEvent;
         public event Action RoofRequested;
 
@@ -86,21 +86,21 @@ namespace Kvartal.Story.Arrival
             Cases.Sound += (name, db) => Sound?.Invoke(name, db);
         }
 
-        /// <summary>start(): вступление пошло с начала (машина, дождь).</summary>
+        /// <summary>start() begins the prologue from the start with the car and rain.</summary>
         public void Start()
         {
             Running = true;
             Restart();
         }
 
-        /// <summary>start_in_room(): сразу в кабинет 203 после подъезда.</summary>
+        /// <summary>start_in_room() goes straight to room 203 after arrival.</summary>
         public void StartInRoom()
         {
             Running = true;
             EnterBeat(Beat.Room);
         }
 
-        /// <summary>Клавиша R: заново с поездки.</summary>
+        /// <summary>R restarts the drive.</summary>
         public void Restart()
         {
             SpeakerStarted = false;
@@ -134,7 +134,7 @@ namespace Kvartal.Story.Arrival
             }
         }
 
-        /// <summary>Ручной переход (E, пробел, ввод): не везде и не всегда.</summary>
+        /// <summary>Advance manually with E, Space or Enter only when the current beat and timing allow.</summary>
         public void Advance()
         {
             switch (State)
