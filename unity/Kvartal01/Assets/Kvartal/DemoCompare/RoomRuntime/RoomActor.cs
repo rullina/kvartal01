@@ -217,13 +217,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
         {
             Require(simulation.Snapshot(out var snapshot));
             if (snapshot.Parts.Count != parts.Length)
-                throw new InvalidOperationException("DemoCompare: неполный снимок манекена.");
+                throw new InvalidOperationException("DemoCompare: Incomplete dummy snapshot.");
             for (int i = 0; i < parts.Length; i++)
             {
                 var part = snapshot.Parts[i];
                 var p = part.Position;
                 if (part.PartId != i || !part.Orientation.HasValue)
-                    throw new InvalidOperationException("DemoCompare: отсутствует поза части манекена.");
+                    throw new InvalidOperationException("DemoCompare: Missing pose for a dummy body part.");
                 var r = part.Orientation.Value;
                 parts[i] = new DisplayPose(part.PartId, World(p), new Quaternion(r.X, r.Y, r.Z, r.W));
             }

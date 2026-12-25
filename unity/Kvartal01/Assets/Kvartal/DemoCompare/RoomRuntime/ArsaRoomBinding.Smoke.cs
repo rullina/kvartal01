@@ -58,6 +58,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
             Verdict("one plate hit leaves the fighter standing", s.Height(Armored) > standing - .35f,
                 $"head {s.Height(Armored):F2} m, {s.LastContact}");
 
+            bool requireVbf = Array.IndexOf(Environment.GetCommandLineArgs(), "-kvRequireVbf") >= 0;
+            if (requireVbf)
+                Verdict("plate produces no volumetric effect", !GameObject.Find("DemoCompareVBF"), s.LastContact);
+            bool sawVolume = false;
             int[] targets = useOpen ? new[] { 10, 15, 1, 12 } : new[] { 2, 6, 11, 4 };
             foreach (var part in targets)
             {
@@ -69,10 +73,18 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 Debug.Log($"KV-ROOM sight part {part}: {s.Sight()}");
                 s.Fire();
                 yield return Ticks(s, 7);
+                if (requireVbf && !sawVolume)
+                {
+                    var volume = GameObject.Find("DemoCompareVBF");
+                    var mesh = volume ? volume.GetComponentInChildren<MeshRenderer>() : null;
+                    sawVolume = mesh && mesh.enabled && mesh.sharedMaterial && mesh.sharedMaterial.shader &&
+                        mesh.sharedMaterial.shader.isSupported && mesh.sharedMaterial.shader.name == "KriptoFX/BFX/BFX_Blood";
+                }
                 if (part == targets[0]) yield return Save(name + "-02b-blood");
                 yield return Ticks(s, 23);
                 Debug.Log("KV-ROOM civilian " + s.LastContact);
             }
+            if (requireVbf) Verdict("KriptoFX mesh and shader active", sawVolume, name);
             Verdict("unprotected hits leave wounds", s.Wounds(Civilian) >= 3, s.Wounds(Civilian) + " wounds");
             yield return Ticks(s, 90);
             s.Look(Near(s, Civilian, 1.3f), s.Chest(Civilian));

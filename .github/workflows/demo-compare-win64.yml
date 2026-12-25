@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: demo-compare-win64-${{ github.head_ref || github.ref_name }}
+  group: demo-compare-win64-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -50,10 +50,29 @@ jobs:
             --pattern FPS.Animation.Pro.1.3.0.zip --pattern knife_fps_animations.unitypackage \
             --dir "$RUNNER_TEMP/fps"
           python3 tools/fps-viewmodel-lab/stage.py "$RUNNER_TEMP/fps"
+          gh release download volumetric-blood-fluids-1.0.11 --repo rullina/assets \
+            --pattern Volumetric_Blood_Fluids.zip --dir "$RUNNER_TEMP/vbf"
+          python3 tools/demo-compare/stage_vbf.py "$RUNNER_TEMP/vbf/Volumetric_Blood_Fluids.zip"
           library="$PROJECT/Assets/Plugins/x86_64/delirium_physics.dll"
           curl -sSfL -o "$library" \
             https://raw.githubusercontent.com/lucsss86/Open-Delirium-PlusPlus/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/SDK/bin/windows/delirium_physics.dll
           echo "3e17d200afa3a0ea03639ec098af95b1a139d6de2e20cd2567ee06382498ee15  $library" | sha256sum -c -
+
+      - name: Reclaim space for the Unity Windows image
+        shell: bash
+        run: |
+          set -euo pipefail
+          df -h /
+          # Keep staged Unity files. These downloads are used only in the previous step.
+          rm -f -- "$RUNNER_TEMP/kit/DemoCompare-Win64-Kit.zip" \
+            "$RUNNER_TEMP/fps/FPS.Animation.Pro.1.3.0.zip" \
+            "$RUNNER_TEMP/fps/knife_fps_animations.unitypackage" \
+            "$RUNNER_TEMP/vbf/Volumetric_Blood_Fluids.zip"
+          # This disposable hosted Win64 runner does not build Android players.
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$RUNNER_OS" == Linux ]]; then
+            sudo rm -rf -- /usr/local/lib/android/sdk
+          fi
+          df -h /
 
       # The kit's ARSA bridge predates the arena settings: build it from the pinned source instead.
       - name: Build the ARSA bridge
@@ -83,6 +102,39 @@ jobs:
           allowDirtyBuild: true
           versioning: None
 
+      - name: Save the Win64 player to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          short=${SOURCE_SHA:0:7}
+          player="$PROJECT/Build/DemoCompare/Standalone"
+          archive="$RUNNER_TEMP/Kvartal01-CombatDemo-Win64-$short.zip"
+          notes="$RUNNER_TEMP/notes"
+          mkdir -p "$notes"
+          cat > "$notes/README.txt" <<'README'
+          Kvartal 01 combat demo for Windows 64-bit.
+
+          Extract the whole ZIP into one folder and run DemoCompare.exe.
+          It opens in the arena: ARSA fighters on the left, Open Delirium++ on the right, a car between them.
+          The settings panel is open at start. Tab hides or shows it.
+          WASD: move. 1: grab. 2: push. 3: M1911. 4: AKX200. 5: knife.
+          LMB: use. RMB: steadier rifle fire, no zoom yet. E: new magazine. R: rebuild the room.
+          F: drive the car (WASD, Space handbrake) and F again to leave it. F1/F2: stand the ARSA/Open side up.
+          The ARSA and Open buttons in the top-left menu open the earlier two-fighter room.
+          README
+          cp credits/volumetric-blood-fluids.md credits/demo-compare-models.md credits/fps-viewmodel-lab.md credits/niva-pilot.txt "$notes/"
+          (cd "$player" && zip -q -r "$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*')
+          zip -j -q "$archive" "$notes"/*
+          unzip -tq "$archive"
+          sha256sum "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+          # Keep the draft on the default branch. GitHub restricts release targets that change workflows.
+          # Name the tested commit explicitly in the notes, ZIP and title. Never publish this draft.
+          gh release create "demo-compare-$short-$GITHUB_RUN_ID" --draft --prerelease \
+            --title "Combat demo $short" --notes "Player source $SOURCE_SHA. Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Licensed content. Keep this draft private." \
+            "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Install Wine and Xvfb
         run: |
           sudo apt-get update -qq
@@ -105,14 +157,15 @@ jobs:
           # Wine has no Arial, so on-screen text would be missing from the frames.
           xvfb-run -a wine reg add 'HKCU\Software\Wine\Fonts\Replacements' /v Arial /d 'Liberation Sans' /f || true
           cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
+          # Reduce software rendering cost while preserving 16:9 and full gameplay checks.
           result=0
           for engine in arsa open arena; do
             flag=""
             if [ "$engine" = open ]; then flag=-kvRoomOpen; fi
             if [ "$engine" = arena ]; then flag=-kvRoomArena; fi
-            timeout 1500s xvfb-run -a -s '-screen 0 1280x720x24' \
-              wine "$player" -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 \
-              -kvRoomShots "$win" $flag -logFile "$win\\$engine.log" || result=1
+            timeout 1500s xvfb-run -a -s '-screen 0 960x540x24' \
+              wine "$player" -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 \
+              -kvRoomShots "$win" -kvRequireVbf $flag -logFile "$win\\$engine.log" || result=1
             {
               echo "### $engine"
               echo '```'
@@ -122,37 +175,16 @@ jobs:
           done
           exit $result
 
-      - name: Save the player and frames to a draft release
+      - name: Attach player logs and frames to the private draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           short=${SOURCE_SHA:0:7}
-          player="$PROJECT/Build/DemoCompare/Standalone"
-          archive="$RUNNER_TEMP/Kvartal01-CombatDemo-Win64-$short.zip"
-          notes="$RUNNER_TEMP/notes"
-          mkdir -p "$notes"
-          cat > "$notes/README.txt" <<'README'
-          Kvartal 01 combat demo for Windows 64-bit.
-
-          Extract the whole ZIP into one folder and run DemoCompare.exe.
-          It opens in the arena: ARSA fighters on the left, Open Delirium++ on the right, a car between them.
-          The settings panel is open at start. Tab hides or shows it.
-          WASD: move. 1: grab. 2: push. 3: M1911. 4: AKX200. 5: knife.
-          LMB: use. RMB: steadier rifle fire, no zoom yet. E: new magazine. R: rebuild the room.
-          F: drive the car (WASD, Space handbrake) and F again to leave it. F1/F2: stand the ARSA/Open side up.
-          The ARSA and Open buttons in the top-left menu open the earlier two-fighter room.
-          README
-          cp credits/demo-compare-models.md credits/fps-viewmodel-lab.md credits/niva-pilot.txt "$notes/"
-          (cd "$player" && zip -q -r "$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*')
-          zip -j -q "$archive" "$notes"/*
-          unzip -tq "$archive"
-          zip -j -q "$RUNNER_TEMP/frames-$short.zip" "$RUNNER_TEMP"/shots/*
-          sha256sum "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release create "demo-compare-$short-$GITHUB_RUN_ID" --draft --prerelease --target "$SOURCE_SHA" \
-            --title "Combat demo $short" --notes "Draft from run $GITHUB_RUN_ID. Licensed content: keep private." \
-            "$archive" "$RUNNER_TEMP/frames-$short.zip"
+          archive="$RUNNER_TEMP/frames-$short.zip"
+          zip -j -q "$archive" "$RUNNER_TEMP"/shots/*
+          gh release upload "demo-compare-$short-$GITHUB_RUN_ID" "$archive"
 
       - name: Fail when the unattended check failed
         if: steps.play.outcome == 'failure'

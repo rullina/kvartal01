@@ -331,7 +331,7 @@ def main(argv):
             f.write(text_csv)
         with open(MD_OUT, "w", encoding="utf-8", newline="\n") as f:
             f.write(text_md)
-        print("clip_table: wrote %d rows to docs/unity/clip-table.csv и .md" % len(rows))
+        print("clip_table: wrote %d rows to docs/unity/clip-table.csv and .md" % len(rows))
         return 0
     for path, text in ((CSV_OUT, text_csv), (MD_OUT, text_md)):
         old = None

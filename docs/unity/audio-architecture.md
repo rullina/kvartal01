@@ -22,7 +22,7 @@ Build the Unity adapter from the exported routing table and C# rules. Values com
 Run in the [archive worktree](../../tests/reference/README.md). Replace the output placeholder with an absolute directory.
 
 ```
-godot --headless --path . -s res://tools/unity-sound/godot/export_buses.gd -- --out=/абсолютная/папка
+godot --headless --path . -s res://tools/unity-sound/godot/export_buses.gd -- --out=/absolute/output/directory
 python3 tools/unity-sound/sfx_usage.py > unity/Kvartal01/Assets/Kvartal/Sound/Data/sfx_usage.json
 ```
 

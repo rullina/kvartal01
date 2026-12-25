@@ -41,6 +41,6 @@ namespace Kvartal.DemoAudio.Editor
             }
         }
 
-        static InvalidDataException Invalid() => new InvalidDataException("ожидается неповреждённый моно WAV PCM 16 бит до 16 МБ");
+        static InvalidDataException Invalid() => new InvalidDataException("Expected a valid mono 16-bit PCM WAV file no larger than 16 MiB.");
     }
 }

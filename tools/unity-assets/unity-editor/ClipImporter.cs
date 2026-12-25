@@ -125,7 +125,7 @@ namespace Kvartal.Assets.Editor
         [MenuItem("Kvartal/Assets/Импортировать клипы из JSON")]
         public static void MenuImport()
         {
-            var dir = EditorUtility.OpenFolderPanel("Папка с clips_*.json и skeleton.json", "", "");
+            var dir = EditorUtility.OpenFolderPanel("Folder containing clips_*.json and skeleton.json", "", "");
             if (!string.IsNullOrEmpty(dir)) Import(dir, "Assets/Kvartal/Assets/Characters/Clips");
         }
 
@@ -154,7 +154,7 @@ namespace Kvartal.Assets.Editor
         public static void CheckRest()
         {
             var jsonPath = EditorUtility.OpenFilePanel("skeleton.json", "", "json");
-            var modelPath = EditorUtility.OpenFilePanel("FBX той же модели", "Assets", "fbx");
+            var modelPath = EditorUtility.OpenFilePanel("FBX file for the same model", "Assets", "fbx");
             if (string.IsNullOrEmpty(jsonPath) || string.IsNullOrEmpty(modelPath)) return;
             var sk = JsonUtility.FromJson<SkeletonJson>(File.ReadAllText(jsonPath));
             var model = AssetDatabase.LoadAssetAtPath<GameObject>("Assets" + modelPath.Substring(Application.dataPath.Length));

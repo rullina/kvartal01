@@ -56,7 +56,7 @@ namespace Kvartal.DemoCompare.ActorView
         public static Material Material(Texture2D texture)
         {
             var shader = Resources.Load<Shader>("DemoCompareActor319/Wound");
-            if (!shader) throw new InvalidOperationException("DemoCompare: отсутствует шейдер раны.");
+            if (!shader) throw new InvalidOperationException("DemoCompare: Missing wound shader.");
             var material = new Material(shader);
             material.SetTexture("_BaseMap", texture);
             return material;

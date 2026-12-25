@@ -181,7 +181,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public bool Menu { get; private set; } = true;
             public bool WantsGrab => !Menu && input.isActiveAndEnabled && input.SelectedItem == ViewItem.Marker;
             public bool WeaponSelected => automated || (input != null && input.SelectedItem == ViewItem.Shot);
-            public string WeaponStatus => !firstPerson.Ready ? "Оружие: подготовьте модели через меню Kvartal"
+            public string WeaponStatus => !firstPerson.Ready ? "Prepare weapon models in the Kvartal menu"
                 : firstPerson.Status;
             public RoomGrabTool Grab { get; private set; }
             public bool Arena => choice == BackendChoice.Arena;
@@ -189,10 +189,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 ? "ARSA " + ArsaBackend.SdkRevision.Substring(0, 7) + " + Open " + OpenSdk.Revision.Substring(0, 7)
                 : actors[0].Revision;
             public string Capabilities => Arena
-                ? "Tab - настройки арены | WASD - движение | F - машина" +
-                  "\nЛКМ: 1 - захват | 2 - толчок | 3/4/5 - оружие\nF1/F2 - поднять ARSA/Open | R - пересобрать"
-                : "Tab - камера/меню | WASD - движение\nЛКМ: 1 - захват | 2 - толчок" +
-                " | 3/4/5 - M1911, AKX200, нож\nПКМ - прицел | E - магазин\nR - сброс | F1/F2 - по одному";
+                ? "Tab - arena settings | WASD - move | F - drive" +
+                  "\nLMB: 1 - grab | 2 - push | 3/4/5 - weapons\nF1/F2 - stand up ARSA/Open | R - rebuild"
+                : "Tab - camera/menu | WASD - move\nLMB: 1 - grab | 2 - push" +
+                " | 3/4/5 - M1911, AKX200, knife\nRMB - aim | E - reload\nR - reset | F1/F2 - reset one actor";
             public string LastContact { get; private set; }
             public float FeedbackUntil { get; private set; }
 
@@ -248,8 +248,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (Arena) return OpenArenaActor(places[index]);
                 var engine = choice == BackendChoice.Open ? open : null;
                 return index == 0
-                    ? new RoomActor(views, "Спецназ", tacticalModel, new Vector3(.78f, 0f, 0f), true, TickRate, engine)
-                    : new RoomActor(views, "Гражданский", civilianModel, new Vector3(-.78f, 0f, 0f), false, TickRate, engine);
+                    ? new RoomActor(views, "Tactical", tacticalModel, new Vector3(.78f, 0f, 0f), true, TickRate, engine)
+                    : new RoomActor(views, "Civilian", civilianModel, new Vector3(-.78f, 0f, 0f), false, TickRate, engine);
             }
 
             public void ResetActor(int index)
@@ -343,7 +343,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
                 if (!surface) return false;
                 hit = new BallisticHit(UnityAxes.ToCore(wall.point), UnityAxes.ToCore(wall.normal), null, -1);
-                Describe(wall.collider.name == "Floor" ? "Пол" : "Поверхность");
+                Describe(wall.collider.name == "Floor" ? "Floor" : "Surface");
                 return true;
             }
 
@@ -392,8 +392,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 // Plate, vest and helmet leave no wound for now.
                 int wounds = armored ? 0 : actor.Wound(skin, (to - from).normalized, !blade);
                 var slot = actor.Slot(skin.Part);
-                var zone = skin.Zone == HitZone.Plate ? "бронеплита" : armored ? "мягкая броня" : "открытая часть";
-                Describe(actor.Name + " | " + zone + " | " + slot + (armored ? " | без раны" : " | ран: " + wounds));
+                var zone = skin.Zone == HitZone.Plate ? "armor plate" : armored ? "soft armor" : "exposed";
+                Describe(actor.Name + " | " + zone + " | " + slot + (armored ? " | no wound" : " | wounds: " + wounds));
             }
 
             sealed class ContactTarget : IBulletCollider, IBulletTarget

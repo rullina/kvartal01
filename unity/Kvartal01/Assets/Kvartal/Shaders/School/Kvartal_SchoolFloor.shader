@@ -6,12 +6,12 @@ Shader "Kvartal/School/Floor"
 {
     Properties
     {
-        _kind ("kind (0 плитка, 1 линолеум, 2 спортзал, 3 кафель, 4 паркет)", Float) = 0
+        _kind ("kind (0 corridor tile, 1 linoleum, 2 gym floor, 3 ceramic tile, 4 parquet)", Float) = 0
         _c1 ("c1", Color) = (0.55, 0.52, 0.47, 1)
         _c2 ("c2", Color) = (0.36, 0.30, 0.26, 1)
         _center ("center (Godot XZ)", Vector) = (0, 0, 0, 0)
-        _InstColor ("(служебное) цвет экземпляра", Color) = (1, 1, 1, 1)
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0, 0, 0)
+        _InstColor ("Instance color (internal)", Color) = (1, 1, 1, 1)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {

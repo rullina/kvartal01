@@ -35,16 +35,16 @@ namespace Kvartal.Vehicles.Pilot.Editor
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
             {
-                EditorUtility.DisplayDialog("Полигону Нивы нужен URP",
-                    "Выберите уровень качества с URP или отдельно выполните " +
-                    "Kvartal → Подготовить проект (URP, настройки игрока), затем снова откройте полигон.", "OK");
+                EditorUtility.DisplayDialog("The Niva test track requires URP",
+                    "Select a quality level with URP or run " +
+                    "Kvartal → Подготовить проект (URP, настройки игрока). Then reopen the test track.", "OK");
                 return;
             }
             string source = SourceGlbPath();
             if (!File.Exists(source))
             {
-                EditorUtility.DisplayDialog("Не найден GLB Нивы",
-                    "Откройте Unity-проект из полного клона rullina/kvartal01 с файлом assets/vehicles/niva/niva_v2.glb.", "OK");
+                EditorUtility.DisplayDialog("Niva GLB missing",
+                    "Open the Unity project from a full clone of rullina/kvartal01 that includes assets/vehicles/niva/niva_v2.glb.", "OK");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

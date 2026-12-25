@@ -7,8 +7,8 @@ Shader "Kvartal/School/Props"
     {
         _charring ("charring (instance)", Range(0, 1)) = 0
         _grain ("grain", Float) = 0.12
-        _InstColor ("(служебное) цвет экземпляра", Color) = (1, 1, 1, 1)
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0, 0, 0)
+        _InstColor ("Instance color (internal)", Color) = (1, 1, 1, 1)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {

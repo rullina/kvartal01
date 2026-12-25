@@ -26,7 +26,7 @@ To run without the wrapper, use `powershell -ExecutionPolicy Bypass -File tools\
 Close the editor if it has `unity/Kvartal01` open. To install the owner's package and check the import without building, run this example from the repository root with your local package path.
 
 ```bat
-FirstRun-Unity.cmd -RayFirePackage "C:\путь\RayFire.2.v2.13.14.Sep.2026.unitypackage" -SkipDotnet -SkipBuild
+FirstRun-Unity.cmd -RayFirePackage "C:\path\to\RayFire.2.v2.13.14.Sep.2026.unitypackage" -SkipDotnet -SkipBuild
 ```
 
 The script imports into `Assets/RayFire`, checks compilation and runs EditMode tests. See `unity-rayfire.log` in the local report directory. Git ignores `Assets/RayFire/` and `Assets/RayFire.meta`. **Use a separate checkout without local RayFire for `-Publish`.**

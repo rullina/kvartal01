@@ -14,14 +14,14 @@ In PowerShell at the repository root on the experiment branch, run the following
 git worktree add --detach ..\I13-run 1d48db2670d27228ac4c76c701aa9944cdc21296
 Set-Location ..\I13-run
 py -3 tools\unity-demo\stage_i13_rootmotion.py D:\I13-packages unity\Kvartal01
-if ($LASTEXITCODE) { throw "Проверьте импорт пакетов" }
+if ($LASTEXITCODE) { throw "Check the package import." }
 $unity = "C:\Program Files\Unity\Hub\Editor\6000.3.30f1\Editor\Unity.exe"
 $build = Start-Process -Wait -PassThru -FilePath $unity -ArgumentList @(
   "-batchmode", "-quit", "-projectPath", "`"$PWD\unity\Kvartal01`"",
   "-executeMethod", "Kvartal.OfficerImpactLab.Editor.OfficerLabBuild.BuildWin64",
   "-logFile", "`"$PWD\officer-build.log`""
 )
-if ($build.ExitCode) { throw "См. officer-build.log" }
+if ($build.ExitCode) { throw "See officer-build.log for details." }
 $player = "$PWD\unity\Kvartal01\Build\OfficerImpactLab\Win64\OfficerImpactLab.exe"
 & $player -kvOfficerRootMotion -kvOfficerPairs
 ```
@@ -48,7 +48,7 @@ foreach ($v in "before","after") {
     "-kvOfficerSource", (git rev-parse HEAD))
   if ($v -eq "before") { $options += "-kvOfficerLegacy" }
   $take = Start-Process -Wait -PassThru -FilePath $player -ArgumentList $options
-  if ($take.ExitCode) { throw "Обрыв прогона $v" }
+  if ($take.ExitCode) { throw "The $v run stopped early." }
 }
 py -3 tools\unity-demo\i13-rootmotion\verify_comparison.py "$run\i13-before" "$run\i13-after"
 ```
