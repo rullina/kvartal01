@@ -1,32 +1,32 @@
-# 05‑E · Нейтральная приёмка журнала и звука Win64
+# 05‑E · Neutral Win64 log and audio acceptance
 
-**Вход:** [#154](https://github.com/rullina/kvartal01/pull/154) `fb9c97998724360ec5fdb969d0c127884cb91a06`; рабочая ветка `unity/demo-05-audio-events`. Сверено с [обновлённым заданием 05‑E](https://github.com/rullina/assets/blob/9a12c9a11b750e7005c83a4fd10970abd57a186c/docs/demo-prompts/05-E-audio.md). Профиль, упаковщик Win64 и клипы предыдущего этапа сохранены. Общий генератор, сцена, пакеты, управление, физика и глобальная регистрация ISfxService не изменены. Боевые аудиособытия в этот пакет не входят.
+**Input** [#154](https://github.com/rullina/kvartal01/pull/154) `fb9c97998724360ec5fdb969d0c127884cb91a06`, branch `unity/demo-05-audio-events`. Checked against [updated 05‑E brief](https://github.com/rullina/assets/blob/9a12c9a11b750e7005c83a4fd10970abd57a186c/docs/demo-prompts/05-E-audio.md). Previous profile, Win64 packager and clips retained. Shared generator, scene, packages, controls, physics and global ISfxService registration unchanged. Combat audio events excluded.
 
-## Что сделано
+## Changes
 
-- Все три исхода загрузчика пишут `KV-AUDIO 05E_WIN64_PLAYER loaded=[…] fallback=[…]`. Схема списка не менялась; прежние логи по-прежнему читаются проверяющим скриптом. Штатный workflow уже выводит строки с префиксом `KV-`; менять его не понадобилось.
-- У проверяющего скрипта есть опциональный `--expect-sha`: при его использовании в том же полном файле нужна одна строка `KV-PLAYABLE START` для CourtyardNiva с указанной ревизией. В CI это SHA сборки (может быть SHA временного merge-коммита, не SHA ветки PR). Возраст файла скрипт не проверяет.
-- Свой нейтральный EditMode-тест входит в Play Mode, создаёт временную сцену и явно вызывает привязку. Проверяет один исходный слушатель, те же пять объектов AudioSource и ссылки на реальные группы микшера после двух циклов Bind + Install + ResetPlayback. Отдельно проверяет тишину шагов на месте, координату внешних источников и меньшую пространственность в салоне. Выгрузка сцены должна удалить все пять источников. Это не проверка слышимости либо автоматического события загрузки штатной сцены.
+- All three loader outcomes log `KV-AUDIO 05E_WIN64_PLAYER loaded=[…] fallback=[…]`. List format unchanged. Verifier still accepts old logs. The existing workflow already prints `KV-` lines.
+- Optional `--expect-sha` requires one CourtyardNiva `KV-PLAYABLE START` line with that revision in the same full log. CI uses the build SHA, possibly a temporary merge commit distinct from PR branch head. The verifier does not check file age.
+- A dedicated neutral EditMode test enters Play Mode, creates a temporary scene and explicitly binds. After two Bind + Install + ResetPlayback cycles it checks one original listener, the same five AudioSources and actual mixer group references. It separately checks silent stationary steps, exterior source positions and reduced cabin spatial blend. Unload must remove all five sources. Audibility and automatic standard scene load events remain outside coverage.
 
-## Границы доказательств
+## Evidence limits
 
-- Предыдущий успешный [Unity CI](https://github.com/rullina/kvartal01/actions/runs/50372964399/job/155404607841) на `ce2e06b7`: 21/21 EditMode, регистрация 6/6 проверенных WAV к упаковке, сборка Win64 и проход CourtyardNiva в Wine. Порядок `05E_WIN64 packed=6/6` означает регистрацию к упаковке; в старом сохранённом журнале нет события загрузчика. ALSA был без устройства вывода.
-- На `fb9c979` [Unity](https://github.com/rullina/kvartal01/actions/runs/50376967175/job/155420301059) и [.NET](https://github.com/rullina/kvartal01/actions/runs/50376967173/job/155419482147) остановились при checkout PR merge snapshot после повторов. Тесты и сборка для этой ревизии не запускались.
-- Совместимость по общей базе `610c445`: актуальные [#150](https://github.com/rullina/kvartal01/pull/150) `b33ffc06` и [#157](https://github.com/rullina/kvartal01/pull/157) `e74af2d4` не меняют три файла нейтральной правки. На всех трёх входах один и тот же blob Unity workflow `3cb73f7c94c846c5a579e51abc9e58e77e3be525` и сохранены сигнатуры нейтрального `NivaPilot.Configure` и `DrivingCheck`. Доска и сводка статуса пересекаются по истории; объединённую сборку трёх веток не выполняли.
+- Previous [Unity CI](https://github.com/rullina/kvartal01/actions/runs/50372964399/job/155404607841) at `ce2e06b7` passed 21/21 EditMode, registered 6/6 verified WAVs for packaging, built Win64 and ran CourtyardNiva in Wine. `05E_WIN64 packed=6/6` means registration only. The old retained log lacks the loader event. ALSA had no output device.
+- At `fb9c979` both [Unity](https://github.com/rullina/kvartal01/actions/runs/50376967175/job/155420301059) and [.NET](https://github.com/rullina/kvartal01/actions/runs/50376967173/job/155419482147) stopped after repeated PR merge snapshot checkout failures. No tests or build ran for that revision.
+- Compatibility from common base `610c445`. Current [#150](https://github.com/rullina/kvartal01/pull/150) `b33ffc06` and [#157](https://github.com/rullina/kvartal01/pull/157) `e74af2d4` leave the three neutral patch files untouched. All three inputs share Unity workflow blob `3cb73f7c94c846c5a579e51abc9e58e77e3be525` and retain neutral `NivaPilot.Configure` and `DrivingCheck` signatures. Board and status summary histories overlap. No combined three-branch build ran.
 
-## Локальная проверка этой ветки
+## Local branch checks
 
-- [20 сценариев парсера журналов](neutral-kv-audio-checks.txt): старый и новый префикс, все и часть записей, повтор строки, несовпадающий SHA; синтетический прогон фильтра `grep '^KV-'` пропускает новый маркер.
-- [12 проверок декодера](neutral-kv-audio-decoder.txt) на Linux, .NET SDK 8.0.408: все шесть закреплённых WAV, битые/лишние поля и Windows-ветка с подставными Unity API. Это не прогон Unity или звукового устройства.
-- Unity 6000.3.30f1: новый тест проверяется в native CI на итоговом SHA; локально Unity Editor и Windows-аудиовыход недоступны.
+- [20 log parser cases](neutral-kv-audio-checks.txt) cover old and new prefixes, full and partial recordings, duplicate line and SHA mismatch. Synthetic `grep '^KV-'` filter passes the new marker.
+- [12 decoder checks](neutral-kv-audio-decoder.txt) on Linux, .NET SDK 8.0.408 cover six pinned WAVs, corrupt/extra fields and the Windows branch with Unity API stubs. No Unity or audio device run.
+- Unity 6000.3.30f1. Verify new test in native CI at final SHA. Local Unity Editor and Windows audio output unavailable.
 
-## Приёмка 06 / 07
+## Acceptance 06 / 07
 
-1. Для 06: на свежей сборке штатного CourtyardNiva проверить `05E_WIN64 packed=6/6` и отдельную строку `KV-AUDIO 05E_WIN64_PLAYER loaded=[…] fallback=[]`. Полный Player.log должен принадлежать одному свежему запуску. В CI сверить SHA из `KV-PLAYABLE START` с `SOURCE_SHA` сборки, а успешный маршрут — по `KV-PLAYABLE PASS`.
-2. Проверка полного локального журнала с известным SHA:
+1. For 06 use a fresh standard CourtyardNiva build. Check `05E_WIN64 packed=6/6` and a separate `KV-AUDIO 05E_WIN64_PLAYER loaded=[…] fallback=[]` line. Full Player.log must cover one fresh launch. In CI match `KV-PLAYABLE START` SHA against build `SOURCE_SHA` and verify route success via `KV-PLAYABLE PASS`.
+2. Check the full local log with a known SHA.
 
 ```sh
 python3 "unity/Kvartal01/Assets/Kvartal/DemoAudio/Tests~/HostChecks/verify_win64_player_log.py" --expect-sha "$SOURCE_SHA" "$report/player.log"
 ```
 
-3. Для 07: запустить нейтральный маршрут на реальном аудиовыходе Windows, проверить двор, шаги, двигатель, шины, тормоз, салон/внешнюю камеру и два сброса. Собрать замер пиков на Master. Даже шесть загруженных AudioClip доказывают выбор записей, но не слышимость. [Матрица клипов и уровней](win64-profile.md), [проверки упаковщика и пути](win64-handoff.md). Сборки, записи и полный Player.log с локальными данными наружу не публиковать.
+3. For 07 run the neutral route on real Windows audio output. Check courtyard, footsteps, engine, tires, brake, cabin/exterior cameras and two resets. Measure Master peaks. Six loaded AudioClips prove selection only. Audibility needs listening. [Clip and level matrix](win64-profile.md), [packager and path checks](win64-handoff.md). Never publish builds, recordings or full Player.log with local data externally.
