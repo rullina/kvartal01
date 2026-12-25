@@ -1,62 +1,62 @@
-# I-13 · Поединок D2 · #234
+# I-13 · D2 duel · #234
 
-Арс · Sol · High · база `2f5afcf122c81cd8ba0ade37b064d163acdf466e`. [Задача rullina/kvartal01](https://github.com/rullina/kvartal01/issues/234) · [методика Win64](i13-zvezda.md) · [источники](../../credits/i13-zvezda.md).
+Sol · High · base `2f5afcf122c81cd8ba0ade37b064d163acdf466e`. [rullina/kvartal01 task](https://github.com/rullina/kvartal01/issues/234) · [Win64 method](i13-zvezda.md) · [sources](../../credits/i13-zvezda.md).
 
-## Контакт в сцене 1
+## Contact in scene 1
 
-Прямой и ответ учитывают смещение обеих сторон за один тик 1/60 с. Для прямого используются центры и радиусы сфер мишеней D2. Из всех пересечений выбирается первое по времени. Импульс 11 для прямого и 3 для заблокированного удара передаётся нативному телу после расчёта позы данного тика. Следующий шаг тела рассчитывает реакцию. В свободном обмене первый отсчёт реакции сдвинулся с 0,017 до 0,033 с у ARSA и с 0,050 до 0,067 с у Open++.
+Straight punches and counters account for both fighters’ displacement over one 1/60 s tick. A straight punch uses D2 target sphere centers and radii. The earliest intersection wins. The native body receives impulse 11 for a straight punch or 3 for a blocked strike after that tick’s pose calculation. The next body step computes the reaction. In free exchanges the first reaction sample shifted from 0.017 to 0.033 s in ARSA and from 0.050 to 0.067 s in Open++.
 
-Ответ NPC сравнивает траекторию левой кисти с траекторией головы игрока и двух видимых перчаток при поднятом блоке. Для головы сохранён прежний суммарный радиус 23,5 см. Для перчатки суммарный радиус 16,3 см. Зачёт получает первый контакт. При подъёме перчаток мгновенная смена позы сама по себе касание не создаёт. Для прямого засчитывается максимум одно воздействие на номер, для ответа — один `reply@` или `parry@` на `attack@`. В CSV `swing@` хранит номер прямого, `attack@` — шаг начала и slot#native кисти NPC, `block@` — шаг и номер заблокированного прямого.
+An NPC counter compares the left hand trajectory with the player’s head trajectory and, when guarding, both visible glove trajectories. Combined radii are still 23.5 cm for the head and 16.3 cm for a glove. The first contact counts. Raising the gloves cannot create contact through an instantaneous pose change alone. Count at most one impact per straight punch ID and one `reply@` or `parry@` per `attack@`. In CSV, `swing@` stores the straight punch ID, `attack@` the start step and NPC hand slot#native, and `block@` the step and ID of the blocked straight punch.
 
-## Парный Win64
+## Paired Win64 runs
 
-Проверено на автономном Win64 Mono Unity 6000.3.30f1 из Courtyard `76927f3`, Wine 11.0, D3D11 с программным рендером. Использованы две копии плеера, общий исходный ZIP с проверкой SHA-256 и те же DLL обоих движков. Результаты одинаковы для seed 1301–1303. Запись `шаг:slot#native` относится к контакту игрока.
+Verified on standalone Win64 Mono Unity 6000.3.30f1 from Courtyard `76927f3` under Wine 11.0 with D3D11 software rendering. Two player copies shared a SHA-256-verified source ZIP and identical DLLs for both engines. Seeds 1301–1303 produced identical results. The notation `step:slot#native` identifies player contact.
 
-| Опыт | Контакты / очки до → после на каждом движке | ARSA до и после | Open++ до и после |
+| Trial | Contacts / points before → after per engine | ARSA before and after | Open++ before and after |
 |---|---|---|---|
 | clean | 1/12 → 1/12 | `40:11#3` | `37:12#12` |
-| step | 0/0 → 0/0 | промах | промах |
+| step | 0/0 → 0/0 | miss | miss |
 | guard | 1/0 → 1/0 | `35:19#9` | `33:19#19` |
 | counter | 2/12 → 2/12 | `35:19#9`, `101:11#3` | `33:19#19`, `98:12#12` |
 
-`clean` попал в зону `head` на обоих движках. У ARSA это шея (slot 11), у Open++ — голова (slot 12). В `counter` первый прямой заблокирован, второй даёт 12 очков. Первый ответ NPC начинается на шаге 51. ARSA ловит его перчаткой на 59 до и после. Open++ ловит на 60 вместо 59. Следующие старты на 114, 177 и 240 прошли без зачёта на обоих движках.
+`clean` hit the `head` zone on both engines, at the neck for ARSA (slot 11) and the head for Open++ (slot 12). In `counter` the guard stopped the first straight punch and the second scored 12 points. The first NPC counter starts at step 51. ARSA intercepts it with a glove at 59 both before and after. Open++ now intercepts at 60 instead of 59. Neither engine counted the subsequent attempts starting at 114, 177 and 240.
 
-## Свободный обмен, seed 1301
+## Free exchange, seed 1301
 
-Начала ответа на обеих версиях и обоих движках — 22, 85, 156 и 219. Полный список для базы получен временным диагностическим выводом позы и шага, а контакты взяты из штатного `exchange.csv`. На 22 и 85 обе версии промахиваются.
+Counters began at 22, 85, 156 and 219 on both versions and engines. Temporary pose and step diagnostics supplied the full baseline list. Contacts came from standard `exchange.csv`. Both versions miss at 22 and 85.
 
-| Движок | Кисть NPC slot#native | Начало → контакт до | Начало → контакт после |
+| Engine | NPC hand slot#native | Start → contact before | Start → contact after |
 |---|---|---|---|
 | ARSA | `16#7` | `156 → parry@166`, `219 → reply@229` | `156 → reply@166`, `219 → reply@229` |
-| Open++ | `16#16` | `156 → промах`, `219 → reply@229` | `156 → reply@166`, `219 → reply@229` |
+| Open++ | `16#16` | `156 → miss`, `219 → reply@229` | `156 → reply@166`, `219 → reply@229` |
 
-На шаге 166 ARSA подошла к старой условной точке блока на 19,46 см. До ближайшей видимой перчатки оставалось около 17,3 см при суммарном радиусе 16,3 см. До головы было около 21,4 см. У Open++ на том же шаге старая точка блока осталась в 24,72 см, голова была в 22,4 см. Обе перчатки были вне контакта. Поэтому обе атаки теперь считаются попаданием в голову. `received` включает попадания и блоки. У ARSA осталось 2, у Open++ стало 2 вместо 1.
+At step 166 ARSA came within 19.46 cm of the old nominal guard point. The nearest visible glove was about 17.3 cm away against a combined radius of 16.3 cm. The head was about 21.4 cm away. On that step Open++ was 24.72 cm from the old guard point and 22.4 cm from the head. Neither glove made contact. Both attacks therefore now count as head hits. `received` includes hits and blocks. ARSA stayed at 2 and Open++ rose from 1 to 2.
 
-Прямые игрока в свободном обмене стартуют на 49, 99 и 184. На обеих версиях 3 контакта и 24 очка у каждого движка. ARSA сохраняет `56:12#4`, `102:19#9` (блок), `188:12#4`. Open++ сохраняет `53:12#12`, `101:20#20` (блок), `185:12#12`. В проверенных парах и свободном обмене повторных зачётов на одну атаку нет.
+Player straight punches start at 49, 99 and 184 in free exchange. Both versions produce 3 contacts and 24 points per engine. ARSA retains `56:12#4`, `102:19#9` (blocked), `188:12#4`. Open++ retains `53:12#12`, `101:20#20` (blocked), `185:12#12`. No attack scored twice in the tested pairs or free exchange.
 
-## Ввод и вид от первого лица
+## Input and first-person view
 
-Интерактивная проверка Арсом в окне Win64 под Wine, отдельно от CSV. Проверены WASD, обе оси мыши, прямой ЛКМ, поднятие блока F и ПКМ, опускание перчаток при отпускании и повтор после B. ARSA и Open++ засчитали прямой после сближения. В замедленном Open++ при отходе перчатка вытянулась перед соперником, счётчик остался 0/0. По поднятым перчаткам различим сам блок. У промаха отдельного индикатора нет, а счётчик входящих показывает вместе попадания и блоки.
+Interactive checks ran in a Win64 window under Wine, separately from CSV checks. Coverage included WASD, both mouse axes, left-click straight punches, guarding with F and the right mouse button, lowering gloves on release and repeating after B. ARSA and Open++ counted a straight punch after closing distance. In slow-motion Open++ while retreating, the glove extended short of the opponent and the counter stayed at 0/0. Raised gloves show the guard. Misses have no dedicated indicator and the incoming counter combines hits and blocks.
 
-Человеческого прогона на нативной Windows не было. Полная сборка GameCI, штатный запуск без `-kvI13`, импорт EditMode в редакторе, звук и FPS на ПК остались открыты.
+No human ran the test on native Windows. The full GameCI build, standard launch without `-kvI13`, EditMode import in the editor, PC sound and FPS remain open.
 
-## Повтор проверок
+## Repeat the checks
 
-Для каждой версии подготовить Win64 по методике. Автономная копия использует `Courtyard.exe`, полная — `Kvartal01.exe`. Ниже команды для автономной копии, работающей под Wine с дисплеем.
+Prepare Win64 for each version using the documented method. The standalone copy uses `Courtyard.exe` and the full build uses `Kvartal01.exe`. These commands target the standalone copy under Wine with a display.
 
 ```bash
-# Из корня выбранной версии rullina/kvartal01
+# From the root of the selected rullina/kvartal01 revision
 python3 tools/unity-i13/native.py "$WIN64" "$NATIVE_SRC"
 python3 tools/unity-i13/pack.py "$WIN64"
 python3 tools/unity-i13/compile.py "$WIN64" "$NATIVE_SRC/ARSA" "$NATIVE_SRC/Open-Delirium-PlusPlus"
 
-# Из каталога каждого плеера, для before и after отдельно
+# From each player directory, separately for before and after
 for mode in probe pairs carStudy exchange; do
   xvfb-run -a wine Courtyard.exe -force-d3d11 -screen-fullscreen 0 \
     -screen-width 640 -screen-height 360 -kvI13 "-$mode" -logFile "$mode.log"
 done
 
-# Из корня версии с исправлением
+# From the root of the corrected revision
 for RUNS in "$BEFORE_RUNS" "$AFTER_RUNS"; do
   python3 tools/unity-i13/check.py "$RUNS/pairs.csv"
   python3 tools/unity-i13/check_cars.py "$RUNS"
@@ -68,4 +68,4 @@ python3 tools/unity-ci/check_repo.py guard
 python3 tools/unity-status/build_status.py --check
 ```
 
-Обе версии прошли `-probe`, 84 прогона `-pairs`, 24 опыта `-carStudy` и 2 прогона `-exchange`. 60 строк `pairs.csv` за пределами поединка совпали. `cars.csv` и `segments.csv` совпали побайтно. Пять геометрических тестов прошли в .NET 8 с NUnit и модулем UnityEngine из плеера. Репозиторный guard и проверка статуса прошли.
+Both versions passed `-probe`, 84 `-pairs` runs, 24 `-carStudy` trials and 2 `-exchange` runs. All 60 non-duel rows in `pairs.csv` matched. `cars.csv` and `segments.csv` matched byte for byte. Five geometry tests passed on .NET 8 with NUnit and the player’s UnityEngine module. The repository guard and status check passed.

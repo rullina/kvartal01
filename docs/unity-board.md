@@ -1,17 +1,17 @@
-# Перенос «Квартала 01» на Unity
+# Kvartal 01 migration to Unity
 
-[Открыть файл интерактивной доски](unity-board.html) → **Download raw file** → открыть скачанный HTML в браузере. Доску можно двигать за фон, менять масштаб и нажимать на блоки. HTML содержит актуальное состояние этапов.
+[Open the interactive board](unity-board.html), choose **Download raw file** and open the HTML in a browser. Drag the background to pan, zoom and click a card for current stage details.
 
-## Как идёт работа
+## Workflow
 
 ```mermaid
 flowchart LR
-    Godot[Исходная игра в Godot] --> Gemini[Gemini разбирает исходники]
-    Gemini --> Check[Gemini проверяет и исправляет выводы]
-    Check -. При необходимости .-> Gemini
-    Check --> Packet[Три файла с результатом]
-    Packet --> Room[Codex переносит кабинет 203]
-    Room --> Route[Игровой маршрут от меню до 203]
-    Start[Параллельно Codex проверяет облачный Unity] --> Cloud[Сборка в облаке]
-    Start --> PC[При необходимости один сеанс на ПК]
+    Godot[Original Godot game] --> Gemini[Gemini analyzes the source]
+    Gemini --> Check[Gemini checks and corrects its findings]
+    Check -. If needed .-> Gemini
+    Check --> Packet[Three result files]
+    Packet --> Room[Codex ports room 203]
+    Room --> Route[Playable route from menu to 203]
+    Start[Codex checks cloud Unity in parallel] --> Cloud[Cloud build]
+    Start --> PC[One PC session if needed]
 ```

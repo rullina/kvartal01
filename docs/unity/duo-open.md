@@ -1,38 +1,38 @@
-# I-13 · Два бойца · Open Delirium++ · #287
+# I-13 · Two Fighters · Open Delirium++ · #287
 
-Модуль для [rullina/kvartal01 #287](https://github.com/rullina/kvartal01/issues/287), база `18677ba2370f1c256646716164fa2c7f77b18440`. Вызов только из режима координатора. Старт, сцена, общие файлы и сборка остались прежними.
+Module for [rullina/kvartal01 #287](https://github.com/rullina/kvartal01/issues/287), base `18677ba2370f1c256646716164fa2c7f77b18440`. Call only from the coordinator’s mode. Startup, scene, shared files and build are unchanged.
 
-## Подключение
+## Integration
 
-На экземпляре `new NativeBody(true, seed)` один раз перед очередным `Step` вызови ровно один метод для подтверждённого контакта.
+For a confirmed contact, call exactly one method once on `new NativeBody(true, seed)` before the next `Step`.
 
 ```csharp
 public bool DuoOpenShot(int slot, Vector3 from, Vector3 at, Vector3 dir, out string status)
 public bool DuoOpenPunch(int slot, Vector3 from, Vector3 at, Vector3 dir, out string status)
 ```
 
-* Индекс Officer 0…20. Точки в метрах Unity относительно ног при старте. Для удара `from` задаёт позицию головы атакующего. `at` — реальная точка контакта, `dir` направлен в цель, |dir² − 1| < 0,001. Модуль меняет Y и Z. Дальность, выбор цели и устранение повторов остаются у ведущего. В ClickToFight для удара предел 3 м. При промахе пропусти вызов.
-* `true` означает успешную нативную команду. Пиши `status` в журнал. В нём есть фактический part, код и для выстрела входное здоровье. Оба толчка SDK выбирают ближайшую капсулу. При несовпадении с `slot` вернётся `false` до воздействия. Для seed 1301 после прогрева центры ключиц 13 и 17 относятся к 10, остальные 19 центров совпали. Это свойство конкретной позы. Не подставляй центр другой кости.
-* При отказе не повторяй контакт и не вызывай Hit. В последовательности SDK толчок предшествует задаче. Если задача откажет после успешного толчка, статус содержит `push=0` либо `pushed=True`. Для чистого повтора пересоздай тело. Чужой режим, освобождённое тело, плохие входные данные, ошибка ABI или отсутствующий экспорт дают явный отказ.
-* Используются уже созданные `a` и `w`. Конструктор включает own, проверяет provisional, создаёт пол и 21 часть, выбирает LEAD, запускает баланс и 45 шагов. Дополнительный запуск баланса сбил бы реакцию. Оба метода оставляют шаг координатору.
+* Use Officer indices 0…20. Points use Unity meters relative to the initial foot position. For a punch `from` is the attacker’s head position. `at` is the actual contact point and `dir` points into the target, |dir² − 1| < 0.001. The module swaps Y and Z. The lead handles range, target selection and deduplication. ClickToFight limits punches to 3 m. Skip the call on a miss.
+* `true` means the native command succeeded. Log `status` for the actual part, code and, for a shot, input health. Both SDK pushes select the nearest capsule. A mismatch with `slot` returns `false` before impact. After warmup with seed 1301, clavicle centers 13 and 17 mapped to 10. The other 19 centers matched. This depends on the specific pose. Never substitute another bone’s center.
+* On rejection, never repeat the contact or call Hit. In the SDK sequence the push precedes the task. If the task fails after a successful push, status contains `push=0` or `pushed=True`. Recreate the body for a clean repeat. Wrong mode, disposed body, invalid inputs, ABI error or missing export cause explicit rejection.
+* Use the existing `a` and `w`. The constructor enables own, checks provisional, creates the floor and 21 parts, selects LEAD, starts balance and runs 45 steps. Restarting balance would disrupt the reaction. Both methods leave stepping to the coordinator.
 
-## Параметры примера
+## Sample parameters
 
-Проверены [SDK 2ff3653](https://github.com/lucsss86/Open-Delirium-PlusPlus/tree/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c), в `crates/delirium-sdk` файлы `bindings/unity/Samples~/ClickToFight/ClickToFight.cs`, `bindings/unity/Runtime/DeliriumRagdolls.cs`, `include/delirium_physics.h` и `src/lib.rs`. Для ближайшей части см. `crates/delirium/src/ragdoll.rs`. Ограничения материалов в [credits](../../credits/i13-zvezda.md). Сохраняй LICENSE и CREDITS.md вместе с локальным SDK. Посторонние игровые данные не загружались.
+Reviewed [SDK 2ff3653](https://github.com/lucsss86/Open-Delirium-PlusPlus/tree/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c), specifically `bindings/unity/Samples~/ClickToFight/ClickToFight.cs`, `bindings/unity/Runtime/DeliriumRagdolls.cs`, `include/delirium_physics.h` and `src/lib.rs` under `crates/delirium-sdk`. For nearest-part selection see `crates/delirium/src/ragdoll.rs`. See [credits](../../credits/i13-zvezda.md) for material restrictions. Keep LICENSE and CREDITS.md with the local SDK. No third-party game data was loaded.
 
-| Что передаётся | Единицы и границы | Значение и применение |
+| Input | Units and bounds | Value and use |
 |---|---|---|
-| Выстрел | Импульс в Н·с, диапазон регулятора не задан | 40 вдоль dir, множитель 1. Один nm_agent_apply_push, затем nm_agent_task_shot с POWERFUL_WEAPON |
-| Скорость в задаче | м/с | 400 по умолчанию у task_shot, отдельно от импульса |
-| Здоровье примера | очки 0…200, обычный диапазон SDK 100…200 | Старт 200, −40 за принятый выстрел, минимум 0. Второй выстрел даёт 120. Новый экземпляр сбрасывает счётчик. При <50 SDK помечает гибель. Для головы 12 SDK по умолчанию подставляет 0 внутри задачи |
-| Ближний удар | Н·с, диапазон регулятора не задан | 30 вдоль dir, множитель 1. nm_agent_task_melee_hit сам прикладывает импульс |
-| passive | 0 либо 1 | 0, обычная реакция. 1 соответствует timid в SDK, отдельно не проверено |
+| Shot | Impulse in N·s, no slider range specified | 40 along dir, multiplier 1. One nm_agent_apply_push followed by nm_agent_task_shot with POWERFUL_WEAPON |
+| Task speed | m/s | task_shot defaults to 400, independent of impulse |
+| Sample health | Points 0…200, typical SDK range 100…200 | Start at 200, subtract 40 per accepted shot, floor 0. The second shot leaves 120. A new instance resets the counter. Below 50 the SDK marks death. For head part 12 the SDK defaults to 0 inside the task |
+| Melee | N·s, no slider range specified | 30 along dir, multiplier 1. nm_agent_task_melee_hit applies the impulse itself |
+| passive | 0 or 1 | 0 for normal reaction. 1 maps to timid in the SDK and was not tested separately |
 
-Входы задач действуют на текущий контакт без сброса. Это фиксированные значения ClickToFight. Отдельной настройки панели нет. Реальный выбор другого набора taskparams, диапазоны силы и эффекты переопределений не подтверждены. Не выдавать имя POWERFUL_WEAPON за доказательство загрузки внешней таблицы оружия. Прочитанные после выстрела `shot.maxSteps=6` и `shot.bodyStiffness=10.5` относятся к данному профилю.
+Task inputs apply to current contact without reset. These fixed ClickToFight values have no separate panel control. Selection of other taskparams sets, force ranges and override effects remain unconfirmed. The POWERFUL_WEAPON name alone cannot establish that an external weapon table loaded. Post-shot readings `shot.maxSteps=6` and `shot.bodyStiffness=10.5` apply to this profile.
 
-## Изолированный прогон
+## Isolated run
 
-Из корня репозитория, PowerShell x64, .NET 8 SDK. Переменная OD указывает на checkout SDK с указанным SHA. Путь вывода должен быть вне Assets.
+Run from the repository root in x64 PowerShell with .NET 8 SDK. Set OD to the SDK checkout at the specified SHA. Write output outside Assets.
 
 ```powershell
 $out = Join-Path $env:TEMP ("duo-open-" + [guid]::NewGuid())
@@ -46,21 +46,21 @@ try {
 } finally { Pop-Location }
 ```
 
-Probe до загрузки сверяет SHA-256 из `tools/unity-i13/native.py` и загружает DLL по абсолютному пути. Целевой результат — PASS и steps.csv. Компилируются исходные части NativeBody, для типов Unity используются локальные структуры UnityTypes.cs. Расчёт выполняет Win64 DLL. Плагин в Assets не копировать. Тесты DuoOpenTests помечены Explicit, так как штатный BenchTests проверяет отсутствие плагинов в редакторе.
+Before loading, Probe checks the SHA-256 from `tools/unity-i13/native.py` and loads the DLL by absolute path. Expect PASS and steps.csv. The build compiles original NativeBody parts with local UnityTypes.cs structs for Unity types. The Win64 DLL performs the calculation. Do not copy the plugin into Assets. DuoOpenTests are Explicit because standard BenchTests verifies that plugins are absent from the editor.
 
-### Полученный результат
+### Recorded results
 
-Linux, Wine 10.0, .NET 8.0.20 win-x64, SDK .NET 8.0.414. DLL `3e17d200afa3a0ea03639ec098af95b1a139d6de2e20cd2567ee06382498ee15`. Два запуска по 19 созданий и освобождений, CSV совпали побайтно. В каждом случае seed 1301, шаг 1/60 с, 120 шагов после команды. В CSV шаг 0 — момент после команды до шага. Векторы CSV в Unity, ответ nm_agent_get_param в журнале в SDK. Для dir (0,36, −0,48, 0,8) прочитана скорость SDK (144, 320, −192) м/с. Совпали part и точка, включая дополнительный контакт со смещением (1, 2, −3) см.
+Linux, Wine 10.0, .NET 8.0.20 win-x64, .NET SDK 8.0.414. DLL `3e17d200afa3a0ea03639ec098af95b1a139d6de2e20cd2567ee06382498ee15`. Two runs with 19 create/dispose cycles each produced byte-identical CSV files. Each case used seed 1301, a 1/60 s step and 120 steps after the command. CSV step 0 is immediately after the command and before stepping. CSV vectors use Unity coordinates. Logged nm_agent_get_param responses use SDK coordinates. For dir (0.36, −0.48, 0.8) the SDK returned velocity (144, 320, −192) m/s. Part and point matched, including the extra contact offset by (1, 2, −3) cm.
 
-Максимальное расстояние между положениями одной и той же части в двух прогонах, метры. В первом сравнении старый Hit получает 7,5 Н·с для ПМ и 11 Н·с для удара без блока из Bench.Pistol и Bench.Duel. Во втором сравнении оставлен только штатный толчок той же силы, что в новой команде.
+The table gives maximum distance in meters between positions of the same part in two runs. The first comparison uses legacy Hit with 7.5 N·s for the PM and 11 N·s for an unblocked punch from Bench.Pistol and Bench.Duel. The second uses only the standard push at the same strength as the new command.
 
-| Контакт | С Hit | С одним толчком | Первое расхождение >1 мм |
+| Contact | Versus Hit | Versus push alone | First divergence >1 mm |
 |---|---:|---:|---:|
-| Грудь 10, выстрел | 0,2660 | 0,4603 | шаг 2 |
-| Левое предплечье 15, выстрел | 0,4884 | 0,5096 | шаг 2 |
-| Грудь 10, удар с переводом взгляда | 0,1307 | 0,0238 | шаг 2 |
-| Грудь 10, удар со вздрагиванием | 0,2480 | 0,1675 | шаг 2 |
+| Chest 10, shot | 0.2660 | 0.4603 | Step 2 |
+| Left forearm 15, shot | 0.4884 | 0.5096 | Step 2 |
+| Chest 10, punch with gaze shift | 0.1307 | 0.0238 | Step 2 |
+| Chest 10, punch with flinch | 0.2480 | 0.1675 | Step 2 |
 
-* Коды push, shot, melee и прямых контрольных apply_impulse равны 0. Старый Hit возвращает void, его траектория совпала с прямым вызовом ABI. Промах моделировался пропуском команды. Промах и отказ 15→10 совпали с покоем, пик разницы 0.
-* В hybrid работает задача выстрела, `task_running=1` до конца наблюдения. На четырёх ударах один раз прочитана позиция атакующего в `bodyBalance.headLookPos`, трижды в `upperBodyFlinch.pos`. У melee `task_running=0` ожидаем по реализации SDK. Это не оценка вероятностей. Генератор выбора реакций общий для процесса. Сразу после выстрела на шаге 0 флаг balancing равен 0. На шагах 1…120 он равен 1. При ударе он оставался равен 1. Падений не было.
-* NUnitLite 3.13.3 отдельно выполнил 4/4 теста вне редактора. Windows без Wine, Unity Editor, визуальная проверка D2, парный запуск -kvDuo, CourtyardNiva и -kvI13 не проверялись. Общая проверка остаётся у координатора.
+* Codes for push, shot, melee and direct control apply_impulse calls were 0. Legacy Hit returns void and its trajectory matched the direct ABI call. Omitting the command simulated a miss. Both the miss and a rejected 15→10 contact matched rest with peak difference 0.
+* The hybrid shot task remained active with `task_running=1` through the observation window. Across four punches, the attacker’s position appeared once in `bodyBalance.headLookPos` and three times in `upperBodyFlinch.pos`. For melee, `task_running=0` matches the SDK implementation. These counts cannot estimate probabilities. The reaction generator is process-wide. Immediately after firing at step 0 the balancing flag was 0. At steps 1…120 it was 1. It stayed 1 for punches. No falls occurred.
+* NUnitLite 3.13.3 separately ran 4/4 tests outside the editor. Native Windows, Unity Editor, D2 visuals, paired -kvDuo, CourtyardNiva and -kvI13 were untested. The coordinator owns combined verification.

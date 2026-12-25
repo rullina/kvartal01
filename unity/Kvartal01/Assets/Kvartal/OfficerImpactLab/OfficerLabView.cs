@@ -22,8 +22,8 @@ namespace Kvartal.OfficerImpactLab
         };
         public Shot SideCamera => stage.Trial != null && stage.Trial.Id.StartsWith("B50", StringComparison.Ordinal)
             ? new Shot { position = new Vector3(3.75f, 1.58f, 1.05f), target = new Vector3(.18f, .82f, .43f), verticalFov = 43 }
-            : StandardCamera;
-        static readonly Shot StandardCamera = new Shot
+            : defaultSideCamera;
+        readonly Shot defaultSideCamera = new Shot
         {
             position = new Vector3(3.13f, 1.6f, .83f),
             target = new Vector3(.02f, .94f, .1f),
@@ -56,7 +56,7 @@ namespace Kvartal.OfficerImpactLab
             Camera.farClipPlane = 35;
             if (OfficerLab.Pairs)
             {
-                SideCamera = new Shot { position = new Vector3(3.65f, 1.38f, .62f),
+                defaultSideCamera = new Shot { position = new Vector3(3.65f, 1.38f, .62f),
                     target = new Vector3(.18f, .82f, .62f), verticalFov = 43 };
                 PlayerCamera = new Shot { position = new Vector3(.08f, 1.46f, 4.45f),
                     target = new Vector3(.18f, .84f, .55f), verticalFov = 45 };

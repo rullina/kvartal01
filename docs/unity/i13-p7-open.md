@@ -1,46 +1,46 @@
-# I-13 · Open++ · наезд на D2
+# I-13 · Open++ · Vehicle impact on D2
 
-[Задача #232](https://github.com/rullina/kvartal01/issues/232) · Шваб → Тейт · Astra · High · rullina/kvartal01, база `2f5afcf` · [методика](i13-zvezda.md) · [версии и условия](../../credits/i13-zvezda.md).
+[Task #232](https://github.com/rullina/kvartal01/issues/232) · Astra · High · rullina/kvartal01, base `2f5afcf` · [method](i13-zvezda.md) · [versions and terms](../../credits/i13-zvezda.md).
 
-## Результат
+## Result
 
-В прямом наезде 79,97 км/ч у Open Delirium++ hybrid в режиме LEAD эксперимент `sweep` устранил вход центра правой стопы в нижнюю коробку на измеренных шагах. Пики по всем частям снизились на 71,8% и 73,8%. Максимальное смещение таза выросло на 0,9071 м. Режим оставлен под отдельным ключом.
+In the straight 79.97 km/h impact with Open Delirium++ hybrid in LEAD mode, experimental `sweep` eliminated right foot center penetration into the lower box at the sampled steps. Peaks across all parts fell by 71.8% and 73.8%. Maximum pelvis displacement increased by 0.9071 m. The mode remains behind a separate flag.
 
-| direct80 · seed 1301 | D2, см | Нативный центр, см | Правая стопа, см | Таз, м | Таз ниже 0,5 м | Земля |
+| direct80 · seed 1301 | D2, cm | Native center, cm | Right foot, cm | Pelvis, m | Pelvis below 0.5 m | Ground |
 |---|---:|---:|---:|---:|---:|---:|
-| baseline | 17,7102 | 17,7102 | 17,7102 | 28,1522 | 760 | 765 |
-| split | 17,7102 | 17,7102 | 17,7102 | 28,1522 | 760 | 765 |
-| moving | 17,6366 | 17,6366 | 17,6366 | 30,9901 | 761 | 766 |
-| sweep | 4,9784 | 4,6158 | 0 | 31,8972 | 779 | 783 |
+| baseline | 17.7102 | 17.7102 | 17.7102 | 28.1522 | 760 | 765 |
+| split | 17.7102 | 17.7102 | 17.7102 | 28.1522 | 760 | 765 |
+| moving | 17.6366 | 17.6366 | 17.6366 | 30.9901 | 761 | 766 |
+| sweep | 4.9784 | 4.6158 | 0 | 31.8972 | 779 | 783 |
 
-После изменения пик D2 относится к голове (728), нативный — к левой стопе (725). Измеряются центры относительно реальной конечной позы шасси. Площадь контакта сетки и глубина между решениями неизвестны. Условия падения и восстановления взяты из Runs.Tick. «Земля» означает первый кадр по порогам высоты. В direct80 за 240 шагов подъёма не было. В sweep через 1, 2 и 3 с от первой пробы высота таза составила 0,279 / 0,170 / 0,163 м, смещение от старта — 19,754 / 29,921 / 31,892 м. На последнем шаге таз на высоте 0,150 м. Сохранился флаг slide.
+After the change the D2 peak occurs at the head (728) and the native peak at the left foot (725). Centers are measured against the chassis’s actual final pose. Mesh contact area and depth between solves remain unknown. Fall and recovery criteria come from Runs.Tick. Ground means the first frame meeting the height thresholds. No recovery occurred within 240 steps on direct80. In sweep at 1, 2 and 3 s after the first sample, pelvis heights were 0.279 / 0.170 / 0.163 m and displacements from the start were 19.754 / 29.921 / 31.892 m. Final pelvis height was 0.150 m. The slide flag persisted.
 
-## Почему четыре вызова не решили проблему
+## Why four calls were insufficient
 
-[step_agent](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-sdk/src/lib.rs#L1251-L1262) копит dt при масштабе 1 до 1/60 − 0,00001 с. LEAD забирает всё накопленное время. В moving на кадрах 722–961 ровно 240 изменений таза на 960 вызовов, всегда на четвёртом. После Physics.Simulate стенд передаёт каждую позу в nm_world_set_boxes до вызова агента. SDK создаёт препятствия с last=None и frame_end=false. В решении участвует последняя поза, первые три пробы сравнивают старое тело с уже продвинувшимся кузовом.
+At scale 1, [step_agent](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-sdk/src/lib.rs#L1251-L1262) accumulates dt up to 1/60 − 0.00001 s. LEAD consumes all accumulated time. In moving, frames 722–961 show exactly 240 pelvis changes over 960 calls, always on the fourth call. After Physics.Simulate, the lab sends each pose to nm_world_set_boxes before calling the agent. The SDK creates obstacles with last=None and frame_end=false. The solve uses the last pose. The first three samples compare the old body with the advancing car.
 
-В кадре 724 у слота 6 и коробки 0 последовательность глубин в moving равна 0,788 / 10,053 / 19,319 / 17,637 см. Только последняя вошла в максимум. Высота центра 0,647049 м, нижняя граница зазора до земли 0,499193 м по охватывающей сфере формы SDK. Центр внутри нижней коробки, глубина равна расстоянию до передней грани. На 723 и 725 центр снаружи, хотя flags_sdk на всех трёх шагах равен 36. Это геометрическая диагностика, ID конкретного контакта решатель через этот флаг не выдаёт.
+In moving at frame 724, slot 6 and box 0 show depths of 0.788 / 10.053 / 19.319 / 17.637 cm. Only the last contributes to the peak. Center height is 0.647049 m. The SDK shape’s bounding sphere gives a lower ground clearance bound of 0.499193 m. The center lies inside the lower box at a depth equal to the distance to its front face. At 723 and 725 the center is outside, although flags_sdk is 36 on all three steps. This is a geometric diagnostic. The solver flag supplies no specific contact ID.
 
-Оси проверены по формуле S(x,y,z) = (x,z,y). Позиция и линейная скорость переходят через S, угловая скорость — через −S, кватернион — (−x,−z,−y,w). Тогда (−Sω) × (Sr) = S(ω × r). Исходные знаки верны.
+Axes were checked using S(x,y,z) = (x,z,y). Position and linear velocity transform by S, angular velocity by −S and quaternion by (−x,−z,−y,w). Then (−Sω) × (Sr) = S(ω × r). The original signs are correct.
 
-## Как работает sweep
+## How sweep works
 
-Для летящего тела без опоры при высоте таза от 0,5 м оцениваем, пересекает ли передняя грань нижней коробки последнюю позицию одной из стоп за 1/60 с. Сохраняем конечную позу при уже находящемся внутри центре в оценке начала шага. Иначе выбираем более раннее пересечение и передаём обе коробки со сдвигом назад вдоль скорости нижней коробки до зазора 2 см от центра стопы. Запас выбран экспериментально. Угол в этой оценке постоянен. В кадре 724 сдвиг соответствует 15,38 мс, зазор правой стопы до реального кузова после решения 11,02 см. Изменение применено на четырёх шагах direct80.
+For an airborne unsupported body with pelvis height at least 0.5 m, estimate whether the lower box’s front face crosses either foot’s last position within 1/60 s. Keep the final pose if the center is already inside at the estimated step start. Otherwise select the earlier crossing and shift both boxes backward along the lower box’s velocity until the foot center has 2 cm clearance. The margin is empirical. The estimate holds orientation constant. At frame 724 the shift corresponds to 15.38 ms and the right foot clears the actual bodywork by 11.02 cm after solving. The change applied on four direct80 steps.
 
-Ввод, BoxCast, скорость, размеры, вращение, период LEAD и число вызовов сохранены. Дополнительного Hit, подстановки позы бойца или интерполяции результата нет. Это приближённый выбор момента контакта. Для полноценной непрерывной проверки SDK нужны обе позы кузова и относительное движение частей в решателе.
+Input, BoxCast, speed, dimensions, rotation, LEAD period and call count stay fixed. There is no extra Hit, fighter pose substitution or output interpolation. This approximates contact timing. Continuous checking in the SDK would require both car poses and relative part motion inside the solver.
 
-## Повтор
+## Reproduce
 
-Собрать отдельную копию по [инструкции стенда](i13-zvezda.md). Использован локальный Courtyard 76927f3, Unity 6000.3.30f1 Mono, Wine 10 и Xvfb. В свободной поездке использовать `-kvI13 -movingCar -openSweep` и выбрать Open++. Штатные режимы без нового ключа сохраняют прежнюю логику.
+Build a separate copy using the [lab instructions](i13-zvezda.md). The run used local Courtyard 76927f3, Unity 6000.3.30f1 Mono, Wine 10 and Xvfb. For free driving use `-kvI13 -movingCar -openSweep` and select Open++. Standard modes retain their behavior without the new flag.
 
 ```sh
-# Из папки плеера, для GameCI заменить имя на Kvartal01.exe
+# From the player directory. For GameCI use Kvartal01.exe.
 export RUNS="$PWD/Runs"
 for mode in probe pairs carStudy openStudy
 do
   wine64 Courtyard.exe -batchmode -nographics -kvI13 "-$mode" -logFile "$mode.log" || exit 1
 done
-# Из корня rullina/kvartal01
+# From the rullina/kvartal01 root
 python3 tools/unity-i13/check.py "$RUNS/pairs.csv"
 python3 tools/unity-i13/check_cars.py "$RUNS"
 python3 tools/unity-i13/open/check_open.py "$RUNS"
@@ -48,27 +48,27 @@ python3 tools/unity-ci/check_repo.py guard
 python3 tools/unity-status/build_status.py --check
 ```
 
-В open.csv строки по варианту и seed, в open-path.csv по решённому шагу. X и Z таза относительно старта, Y от пола. foot_m и front_m знаковые, back_s — сдвиг по времени. Сценарии left/right задают X = −0,88/+0,88 м. right80 повторяет геометрию edge80. В yaw−/yaw+ дорога и машина повёрнуты на −10°/+10° вокруг старта бойца без бокового смещения. Скорости при ударе 30,04 и 79,97 км/ч. В pass заезд заканчивается при Z > 15 м на шаге 769.
+In open.csv each row represents a variant and seed. In open-path.csv each row represents a solved step. Pelvis X and Z are relative to the start and Y to the floor. foot_m and front_m are signed. back_s is the time offset. Scenarios left/right set X = −0.88/+0.88 m. right80 repeats edge80 geometry. In yaw−/yaw+ the road and car rotate −10°/+10° around the fighter’s start without lateral offset. Impact speeds are 30.04 and 79.97 km/h. In pass the run ends at Z > 15 m on step 769.
 
-## Все заезды
+## All runs
 
-В ячейках указаны максимумы D2 / нативного центра в сантиметрах. Для каждой постановки результаты seed 1301, 1302 и 1303 совпали с точностью записи. baseline и split сгруппированы по равенству обоих пиков.
+Cells give D2 / native center peaks in centimeters. For each setup seeds 1301, 1302 and 1303 matched to the recorded precision. Both peaks match between baseline and split, so they share a column.
 
-| Заезд | baseline и split | moving | sweep | Таз sweep, м |
+| Run | baseline and split | moving | sweep | Pelvis in sweep, m |
 |---|---:|---:|---:|---:|
-| direct80 | 17,710 / 17,710 | 17,637 / 17,637 | 4,978 / 4,616 | 31,8972 |
-| edge80 | 0,000 / 0,000 | 0,000 / 0,000 | 0,000 / 0,000 | 2,2315 |
-| direct30 | 6,212 / 0,000 | 6,470 / 0,000 | 6,470 / 0,000 | 16,7936 |
-| pass | 0,000 / 0,000 | 0,000 / 0,000 | 0,000 / 0,000 | 0,0935 |
-| left30 | 0,000 / 0,000 | 0,000 / 0,000 | 0,000 / 0,000 | 2,9222 |
-| right30 | 0,000 / 0,000 | 0,000 / 0,000 | 0,000 / 0,000 | 3,4786 |
-| yaw-30 | 9,861 / 0,000 | 7,934 / 0,000 | 7,934 / 0,000 | 14,2677 |
-| yaw+30 | 1,839 / 0,000 | 1,837 / 0,000 | 1,837 / 0,000 | 16,7138 |
-| left80 | 0,000 / 0,000 | 0,000 / 0,000 | 0,000 / 0,000 | 14,1511 |
-| right80 | 0,000 / 0,000 | 0,000 / 0,000 | 0,000 / 0,000 | 2,2315 |
-| yaw-80 | 11,636 / 11,574 | 17,881 / 17,881 | 17,881 / 17,881 | 6,9913 |
-| yaw+80 | 29,719 / 30,141 | 26,599 / 28,528 | 16,334 / 16,334 | 28,0305 |
+| direct80 | 17.710 / 17.710 | 17.637 / 17.637 | 4.978 / 4.616 | 31.8972 |
+| edge80 | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 | 2.2315 |
+| direct30 | 6.212 / 0.000 | 6.470 / 0.000 | 6.470 / 0.000 | 16.7936 |
+| pass | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 | 0.0935 |
+| left30 | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 | 2.9222 |
+| right30 | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 | 3.4786 |
+| yaw-30 | 9.861 / 0.000 | 7.934 / 0.000 | 7.934 / 0.000 | 14.2677 |
+| yaw+30 | 1.839 / 0.000 | 1.837 / 0.000 | 1.837 / 0.000 | 16.7138 |
+| left80 | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 | 14.1511 |
+| right80 | 0.000 / 0.000 | 0.000 / 0.000 | 0.000 / 0.000 | 2.2315 |
+| yaw-80 | 11.636 / 11.574 | 17.881 / 17.881 | 17.881 / 17.881 | 6.9913 |
+| yaw+80 | 29.719 / 30.141 | 26.599 / 28.528 | 16.334 / 16.334 | 28.0305 |
 
-В 132 наездах зарегистрировано по одному событию, в 12 проездах pass — ноль. Восстановление за четыре секунды после наезда не наблюдалось. На −10° при 80 км/ч сохраняется пересечение левой стопы (кадр 730) и флаг jump. На +10° при той же скорости остаточный пик превышает 8 см. В ранней версии выбор позы при сохранённой опоре привёл на косых курсах к уходу таза под землю. Она отклонена. Текущая проверка сверяет опору до сдвига и отклоняет рост любого из трёх пиков относительно moving.
+Each of 132 collisions logged one event. The 12 pass runs logged none. No recovery occurred within four seconds of impact. At −10° and 80 km/h the left foot still penetrates (frame 730) and the jump flag persists. At +10° and the same speed the remaining peak exceeds 8 cm. An earlier version selected poses while support remained and drove the pelvis underground on oblique approaches. That version was rejected. The current check verifies support before shifting and rejects any increase in the three peaks relative to moving.
 
-Win64 под Wine прошёл probe, 84 прогона pairs, 24 опыта carStudy и 144 заезда openStudy. Штатные pairs.csv, cars.csv и segments.csv побайтно совпали с базой. 11 проверок геометрии пройдены через NUnitLite на .NET 8 со сборкой стенда. Остаются общая сборка координатора, Unity EditMode и ручная проверка на Windows, включая внешний вид D2, звук и производительность. Пакет с CSV и графиками передаётся владельцу отдельно от Git.
+Win64 under Wine passed probe, 84 pairs runs, 24 carStudy trials and 144 openStudy drives. Standard pairs.csv, cars.csv and segments.csv matched the base byte for byte. All 11 geometry checks passed via NUnitLite on .NET 8 with the lab assembly. The coordinator’s combined build, Unity EditMode and manual Windows checks of D2 appearance, sound and performance remain open. Deliver CSV and graphs to the owner separately from Git.

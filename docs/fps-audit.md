@@ -1,91 +1,91 @@
-# Аудит игры по своду правил шутера
+# First-person shooter audit
 
-Исходный аудит от 16 декабря 2026 года опирается на `f5568a0`. Пакет шага 9 от 17 декабря подготовлен на `aa8af01`. [Свод правил](fps-rules.md)
+The December 16, 2026 audit used `f5568a0`. The December 17 step 9 package used `aa8af01`. See the [FPS rules](fps-rules.md).
 
-По коду закрыты 20 из 21 пункта P0–P3. Решение о лечении (№4) отложено владельцем. Ручная приёмка остаётся в разделе 3.
+Code addressed 20 of 21 P0–P3 findings. The owner deferred healing (#4). Section 3 still requires playtesting.
 
-**P0** мешает играть или ломает основные механики. **P1** заметно влияет на впечатление. **P2** касается доводки. **P3** охватывает небольшие исправления.
+**P0** blocks play or breaks core mechanics. **P1** noticeably affects the experience. **P2** covers polish. **P3** covers small fixes.
 
-## 1. Уже хорошо (трогать не надо)
+## 1. Keep these features
 
-| Что | Где | Почему хорошо |
+| Feature | Source | Why it works |
 |---|---|---|
-| FOV 62° по вертикали ≈ 94° по горизонтали при 16:9 | `player.gd` | В пределах 90–100° для ПК |
-| Скорости, прыжок, гравитация | `player.gd` | Ходьба 3,48, бег 6,0 м/с, прыжок 0,89 м: в обычных границах |
-| Присед и лёжа с проверкой места над головой | `player.gd` | Нет застревания при вставании |
-| Подсказка «E» у двери, дверь распахнута в коридор, слой-призрак створки | `door_leaf.gd`, `door_use.gd` | Игрок не цепляется за створку |
-| Враги выглядывают из-за укрытия очередями с паузами, SWAT-щитовик | `police_ai.gd`, `swat_shield.gd` | Тот самый читаемый цикл «укрытие, выглянул, очередь» |
-| Отметка попадания, счётчик патронов, красный при малом магазине | `hud.gd`, `ammo.gd` | Базовая обратная связь есть |
-| Богатая схема звуковых шин: лимитер, внутри/снаружи, хвосты, голос в обход глушения | `buses.gd` | Основа для правила «важное слышно» |
-| Шаги по дистанции, присед и лёжа реже | `player.gd` | Темп шагов соответствует движению |
-| Качество с авто-понижением и F11 | `quality.gd` | Страховка на слабом железе |
-| Анимированные руки, перезарядка, гильзы, дым ствола | `weapons/` | Оружие ощущается физичным |
-| Регдоллы, вес тел, разрушаемые стены | `bodies`, `school` | Ощущение GTA 4 и Hatred по материальности |
-| Контрольная точка в обороне 203 (волна сначала) | `defense.gd` | Образец для остальных сцен |
+| FOV of 62° vertical ≈ 94° horizontal at 16:9 | `player.gd` | Within the 90–100° desktop range |
+| Speed, jump and gravity | `player.gd` | Walking at 3.48 m/s, running at 6.0 m/s and jumping 0.89 m are within typical ranges |
+| Crouch and prone with a headroom check | `player.gd` | Standing up never traps the player |
+| Door prompt “E”, leaf opening into the corridor and a ghost layer for the leaf | `door_leaf.gd`, `door_use.gd` | The player clears the door |
+| Enemies peek from cover, fire bursts and pause. SWAT includes a shield carrier | `police_ai.gd`, `swat_shield.gd` | Players can read the cover, peek and burst cycle |
+| Hit marker, ammo count and red low-ammo warning | `hud.gd`, `ammo.gd` | Basic feedback is in place |
+| Audio buses with a limiter, indoor and outdoor mixes, tails and a voice path that bypasses muffling | `buses.gd` | A basis for keeping important cues audible |
+| Footsteps by distance, less frequent when crouching or prone | `player.gd` | Cadence follows movement |
+| Automatic quality reduction and F11 | `quality.gd` | Fallback on slower hardware |
+| Animated arms, reloads, casings and muzzle smoke | `weapons/` | Weapons feel tangible |
+| Ragdolls, body weight and destructible walls | `bodies`, `school` | Physical presence reminiscent of GTA 4 and Hatred |
+| Room 203 defense checkpoint that restarts the wave | `defense.gd` | A model for other scenes |
 
-## 2. Нарушено по коду (в порядке важности)
+## 2. Code findings in priority order
 
-| № | Приоритет | Что не так | Правило | Где | Что делать | Направление |
+| ID | Priority and status | Finding and change | Rule | Source | Action or target | Area |
 |---|---|---|---|---|---|---|
-| 1 | P0 → **сделано** | (в `school.gd` внутренние двери `DOOR_W := 1.2`, `DOOR_H := 2.3`, `0,9` только у туалетов; в Шаге 1 высота задней наружной двери доведена с `2,25` до `2,30` м (`F1 + DOOR_H`) с синхронным наличником и створкой `_entry_door`; статпроверка `tools/check_fps_audit_p0.py`) Двери 1,0×2,15 (часть 0,9) при капсуле 0,58 | Свод 2, 3 | `school.gd` (`D1/D2` в `_partitions`, `_ext`, `_door_frames`) | Навмеш школы обновлён. На ПК проверить проход через новые проёмы с оружием и движение группы | school |
-| 2 | P0 → **сделано** | (`scripts/core/settings.gd`, `settings_panel.gd`, `user://settings.cfg`: FOV 70–110, чувствительность, инверсия Y, покачивание, тряска, субтитры, метка цели, качество, 7 шин звука, перенос клавиш; тест `tests/preferences.tscn`; в Шаге 1 `hud.gd` `downed_label` синхронизирован с `Settings.key_name(KEY_B)`) Нет настроек и переноса клавиш | Свод 12.3 | `scripts/core/settings.gd`, `settings_panel.gd`, `hud.gd`, `player.gd` | Экран настроек в паузе, значения в `user://settings.cfg` | core |
-| 3 | P0 → **сделано** | (`scripts/core/menu.gd`: пауза по `KEY_ESCAPE` через `get_tree().paused`, снятие зажатых действий, меню «Продолжить / Настройки / Заново / Выход»; тест `tests/pause.tscn`) Нет паузы по Esc | Свод 12.4 | `scripts/core/menu.gd` | Пауза по Esc (`get_tree().paused`), меню «Продолжить, настройки, заново, выход» | core |
-| 4 | P0→отложено | Здоровье только убывает: нет ни регенерации, ни аптечек, ни добивания. После боя игрок остаётся при 20 hp до конца главы | Свод 12.6 | `player.gd` (поиск `heal`, `regen` не нашёл ничего) | **Отложено владельцем 16.12.2026 и подтверждено 17.12.2026: аптечки пока не нужны, вернёмся позже.** Идея на потом (шутка): Аптечка — кукурузные палочки «Кузя Лакомкин» (это название продукта, не персонаж). Тиммейт говорит, где лечиться («хилься»), и кидает кучу пачек; игрок подбирает и ест, здоровье растёт. Реплики и вид пачки предложены мной, не утверждены. Нужны: предмет-подбор (E или касание), модель пачки, звук поедания, хук `player.heal(amount)`, бросок тиммейта (кто именно, решает владелец), запас не бесконечный | core, yarik, story |
-| 5 | P0 → **сделано** | (`scripts/core/damage.gd`, `damage.gdshader`, `player.damage(amount, origin)`: 2D-стрелки направления на краях, виньетка и обесцвечивание при `hp ≤ 30`, пульс-звук на шине `UI`; тест `tests/feedback.tscn`) Урон показывался только рамкой и числом `♥` | Свод 12.5 | `scripts/core/damage.gd`, `damage.gdshader`, `player.gd`, `hud.gd` | Стрелки направления на краях, виньетка и обесцвечивание при hp ≤ 30, пульс-звук | core |
-| 6 | P1 → **сделано** | (`scripts/core/checkpoint_store.gd`, `chapter.gd`, `snapshot.gd`: 8 контрольных точек от двора до обороны 203, SHA-256 слот `user://checkpoint.save`, тест `tests/checkpoint.tscn`; сверено в Шаге 2) Смерть раньше перезагружала всю сцену | Свод 12.7 | `scripts/core/checkpoint_store.gd`, `chapter.gd`, `snapshot.gd` | Контрольные точки в забеге по коридору, на лестнице, в классе; возврат за 5–10 с | core, school |
-| 7 | P1 → **сделано** | (`scripts/core/objectives.gd`: плашка «ЦЕЛЬ» и отключаемая в настройках 3D-метка с проекцией/стрелкой у края экрана; сверено в Шаге 2) Не было постоянной строки цели | Свод 8.1, 8.8 | `scripts/core/objectives.gd`, `scripts/core/settings.gd` | Строка «Цель: …» и необязательная метка ориентира | story, core |
-| 8 | P1 → **сделано** | (постоянная плашка `info.text` убрана из `scripts/hud.gd`, схема управления перенесена в паузу → «Настройки → Управление» в `settings_panel.gd`; сверено в Шаге 2) Была постоянная плашка справки в бою | Свод 12.1 | `scripts/hud.gd`, `scripts/core/settings_panel.gd` | Показывать в паузе или первые 30 секунд | core |
-| 9 | P1 → **сделано** | (`project.godot`: `window/stretch/mode="canvas_items"`, `aspect="expand"`, `1600×900` + динамический `_scale_ui()` в `settings.gd`; на ПК проверить 1440p/4K; сверено в Шаге 2) Размеры HUD были без масштабирования | Свод 12.2 | `project.godot`, `scripts/core/settings.gd` | Включить `canvas_items` и проверить на 1440p и 4K | core |
-| 10 | P1 → **сделано** | (Шаг 2: `FPS_FLOOR := 50.0` и настраиваемый `Settings.fps_floor` `30..60` с шагом 5 в `settings.gd`/`settings_panel.gd` + CLI `--fps-floor=30..60` в `quality.gd`; окончательное значение уточнить после замера FPS на Windows) Порог авто-качества был жёстко 38 FPS | Свод 10.1 | `scripts/quality.gd`, `scripts/core/settings.gd`, `settings_panel.gd` | Настраиваемый порог 50–55 FPS, замерить на Windows | core |
-| 11 | P1 → **сделано** | (Шаг 2: к `grass/metal/water` добавлены поверхности `wood` (паркет/дерево), `glass` (стекло/осколки) и `gravel` (гравий/земля) по 4 варианта в `tools/sound/steps.py` + `audio/sfx/step_*.wav`, распознавание в `weather.gd`/`footsteps.gd`, тесты в `tests/footsteps.gd`; асфальт/базовый пол остаются на `boot0/1`; в Шаге 8 перенесены в Unity: `FootstepsMix.cs`, `SurfaceTables.cs`, `PlayerFootsteps.cs` + тесты; послушать в наушниках на ПК) Шаги по поверхностям и громкость бега/приседа | Свод 9.4 | `scripts/sound/footsteps.gd`, `weather.gd`, `tools/sound/steps.py`, `audio/sfx/step_*.wav` | Минимум 3–4 варианта на поверхность, бег громче, проверить на слух в наушниках | sound |
-| 12 | P1 → **сделано** | (синтезированные сигналы `hit_cues.gd`: щелчок, голова, убийство; удар по игроку отдельно) Звук попадания по врагу и урон по игроку использовали один и тот же сэмпл `hit` (`player.damage` и «flesh»). Игрок плохо различает «я попал» и «в меня попали» | Свод 6.5, 12.9 | `player.gd:damage`, `sound.gd:237` | Разные сэмплы, звук подтверждения попадания и убийства, у отметки попадания свой звук | sound, weapons |
-| 13 | P2 → **сделано** | (`Player._step_up`: пороги и кромки до 0,3 м проходятся сами, выше нет; камера плавно догоняет подъём; тест `tests/step_up.tscn`) У игрока нет автоподъёма на порог. Есть `floor_snap_length 0.3` и `floor_max_angle 50°`, а у NPC есть `_step_up`. Игрок может цеплять обломки, плинтусы и пороги выше нескольких сантиметров | Свод 5.3 | `player.gd` | Проверить игрой: порог 0,15, 0,25, 0,35; при необходимости добавить `_step_up` как у актёров | core |
-| 14 | P2 → **сделано** | Чувствительность в прицеле у АК, ПМ, ПКМ не уменьшалась пропорционально FOV (`view_scale` = 1,0), у винтовки уменьшалась. Исправлено: базовый `view_scale` считает отношение тангенсов, тест `tests/ads_sens.gd` | Свод 4.6 | `weapon.gd:69`, `ak.gd`, `pm.gd`, `mg.gd` | `view_scale(z)` = отношение тангенсов FOV; сохранять, чтобы прицел не «ускорялся» | weapons |
-| 15 | P2 → **сделано** | (отметка: диагонали, звезда для головы, крупный белый крест и звук для убийства) Не было различия попадания, убийства и попадания в голову (одна отметка, один цвет) | Свод 6.5, 12.9 | `hud.gd:_on_hit` | Отдельная отметка и звук на убийство; форма, не только красный | weapons, core |
-| 16 | P2 → **сделано** | (замер `tests/furniture_gaps.tscn`: капсула игрока по сетке 0,1 м в каждой комнате; исправлено — столовая была разрезана рядами столов на 7 областей, учительская пополам столом со стульями, в раздевалках был глухой проход между скамьями; стулья придвинуты к столам, скамья и стол уже) Проход между партами и размер мебели не измерены. Школьные парты — подвижные тела по 14 кг; если расстановка узкая, игрок и враги будут застревать | Свод 2, 3.3 | `furnish.gd` | Измерить проходы тестом (луч или капсула по комнатам), результат в `tests/` | school |
-| 17 | P2 → **сделано** | (Шаг 8 по решению владельца: подоконники на обоих этажах подняты до `SILL_H := 0.95` м от пола — `ROWS := [2.52, 6.27]`, окно над задней дверью привязано к `ROWS[1]`, в `strafe.gd` синхронизирован `WIN_Y := 6.27`; размер окон `WIN = 1,62×1,94` не изменён, зазор до потолка `0,56 / 0,96` м, в приседе `EYE = 1,01` м даёт `+0,06` м обзора над подоконником; эталон `tests/golden/yarik_golden.json` переэкспортирован. Проверка вида и коллизий в игре впереди) Подоконники были на 0,6 м (1 этаж) и 0,8 м (2 этаж) | Свод 2 | `school.gd:WIN`, `ROWS`, `strafe.gd:WIN_Y` | Проверить вид и коллизии у окон в двух стойках на ПК | school |
-| 18 | P2 → **сделано** | (Шаг 3: главная лестница расширена с 1,5 до 1,8 м в свободное пространство влево `x 7.0..10.8` с синхронным сдвигом проёма `stair_main`, площадки и перил; чёрная лестница расширена с 1,4 до 1,8 м внутрь просвета без сдвига стен; маршруты `assault/plan.gd` внутри маршей; снимок `school_nav` обновлён, проход вдвоём проверить на ПК) Лестница была шириной 1,5 м | Свод 2 | `school.gd:_stairs`, `stair_main` | Проверить проход вдвоём и движение группы на ПК | school |
-| 19 | P2 → **сделано** | (Шаг 3: в `settings.gd` / `settings_panel.gd` добавлен переключатель «Палитра для дальтоников» `Settings.colorblind` + `feedback_palette()`; `hud.gd`, `damage.gd` и `damage.gdshader` переключают отметки попаданий, критический HP/патроны, стрелки и виньетку урона на высококонтрастную циан/янтарную палитру при сохранении различия форм и звуков) Цвет красный был единственным сигналом | Свод 12.9 | `scripts/core/settings.gd`, `settings_panel.gd`, `hud.gd`, `damage.gd`, `damage.gdshader` | Форма, звук и переключаемый режим под дальтонизм | core |
-| 20 | P3 → **сделано** | (покачивание `Settings.bob` уже было в `main`; Шаг 4: добавлен выбор прицела `Settings.crosshair` — «Крест / Точка / Скрыть» в `settings.gd`, `settings_panel.gd`, `hud.gd`, а также кэширование палитры и перевод шкалы перегрева ПКМ/точки оптики на `feedback_palette()`) Не было выбора и скрытия прицела | Свод 4.2, 12.3 | `scripts/core/settings.gd`, `settings_panel.gd`, `hud.gd` | Настройки прицела и покачивания камеры | core |
-| 21 | P3 → **сделано** | (Шаг 4: замедление по `KEY_Q` в `scripts/player.gd` ограничено проверкой `OS.is_debug_build()`, а в `settings_panel.gd` строка `KEY_Q` скрыта в релизной сборке) Q замедляло время всегда, включая релиз | Свод 5.7 | `scripts/player.gd`, `scripts/core/settings_panel.gd` | Оставить как отладку, выключить в релизе | core |
+| 1 | P0 → **done** | Openings were 1.0×2.15 m, some 0.9 m wide, for a 0.58 m capsule. Interior doors in `school.gd` now use `DOOR_W := 1.2` and `DOOR_H := 2.3`. Only restroom doors remain 0.9 m wide. Step 1 raised the rear exterior door from 2.25 to 2.30 m (`F1 + DOOR_H`) and matched the trim and `_entry_door` leaf. Static check in `tools/check_fps_audit_p0.py`. | 2, 3 | `school.gd` (`D1/D2` in `_partitions`, `_ext`, `_door_frames`) | School navmesh updated. Test armed traversal and group movement through the new openings on PC. | school |
+| 2 | P0 → **done** | No settings or rebinding. Added FOV 70–110, sensitivity, Y inversion, bob, shake, subtitles, objective marker, quality, 7 audio buses and key rebinding. Test in `tests/preferences.tscn`. Step 1 aligned `downed_label` in `hud.gd` with `Settings.key_name(KEY_B)`. | 12.3 | `scripts/core/settings.gd`, `settings_panel.gd`, `hud.gd`, `player.gd` | Open settings from pause. Save values in `user://settings.cfg`. | core |
+| 3 | P0 → **done** | Esc did not pause. `KEY_ESCAPE` now sets `get_tree().paused` and clears held actions. Test in `tests/pause.tscn`. | 12.4 | `scripts/core/menu.gd` | Esc opens Resume, Settings, Restart and Exit («Продолжить / Настройки / Заново / Выход»). | core |
+| 4 | P0 → **deferred** | Health only drops. No regeneration, medkits or finishing move. A player left at 20 HP stays there for the rest of the chapter. | 12.6 | `player.gd` (no matches for `heal` or `regen`) | **The owner deferred medkits on December 16, 2026 and confirmed on December 17, 2026. Revisit later.** Joke proposal only. A teammate calls out where to heal (“хилься”) and throws a pile of “Кузя Лакомкин” corn puff bags (a product name, not a character). The player picks them up and eats to regain health. The author proposed the lines and packaging. Neither is approved. Needs pickup by E or contact, a bag model, eating sound, `player.heal(amount)`, a teammate throw and limited stock. The owner chooses the teammate. | core, yarik, story |
+| 5 | P0 → **done** | Only a border and a number by `♥` indicated damage. Added `player.damage(amount, origin)` and `tests/feedback.tscn`. | 12.5 | `scripts/core/damage.gd`, `damage.gdshader`, `player.gd`, `hud.gd` | Show 2D direction arrows at screen edges, vignette and desaturation at `hp ≤ 30`, and a pulse on the `UI` bus. | core |
+| 6 | P1 → **done** | Death used to reload the scene. Added 8 checkpoints from the courtyard through the defense of 203, a SHA-256 slot at `user://checkpoint.save` and `tests/checkpoint.tscn`. Checked in step 2. | 12.7 | `scripts/core/checkpoint_store.gd`, `chapter.gd`, `snapshot.gd` | Checkpoint the corridor run, stairs and classroom. Resume in 5–10 s. | core, school |
+| 7 | P1 → **done** | No persistent objective. Added the «ЦЕЛЬ» banner and a projected 3D marker with an edge arrow. Settings can disable the marker. Checked in step 2. | 8.1, 8.8 | `scripts/core/objectives.gd`, `scripts/core/settings.gd` | Show the objective («Цель: …») and optional waypoint. | story, core |
+| 8 | P1 → **done** | Help stayed on screen in combat. Removed the persistent `info.text` banner. Moved bindings to Pause → Settings → Controls («Настройки → Управление»). Checked in step 2. | 12.1 | `scripts/hud.gd`, `scripts/core/settings_panel.gd` | Show help in pause or for the first 30 seconds. | core |
+| 9 | P1 → **done** | HUD sizes were fixed. Set `window/stretch/mode="canvas_items"`, `aspect="expand"`, `1600×900` and dynamic `_scale_ui()` in `settings.gd`. Checked in step 2. | 12.2 | `project.godot`, `scripts/core/settings.gd` | Check `canvas_items` scaling at 1440p and 4K on PC. | core |
+| 10 | P1 → **done** | Automatic quality used a fixed 38 FPS threshold. Step 2 added `FPS_FLOOR := 50.0`, `Settings.fps_floor` from `30..60` in steps of 5 and `--fps-floor=30..60`. | 10.1 | `scripts/quality.gd`, `scripts/core/settings.gd`, `settings_panel.gd` | Target 50–55 FPS. Measure on Windows before choosing the final value. | core |
+| 11 | P1 → **done** | Surface sounds and run/crouch volume. Step 2 extended `grass/metal/water` with `wood` (including parquet), `glass` (including shards) and `gravel` (including dirt), 4 variants each. Asphalt and default floors keep `boot0/1`. Detection lives in `weather.gd` and `footsteps.gd`. Test in `tests/footsteps.gd`. Step 8 ported the logic and tests to Unity in `FootstepsMix.cs`, `SurfaceTables.cs` and `PlayerFootsteps.cs`. | 9.4 | `scripts/sound/footsteps.gd`, `weather.gd`, `tools/sound/steps.py`, `audio/sfx/step_*.wav` | At least 3–4 variants per surface. Running should be louder. Listen with headphones on PC. | sound |
+| 12 | P1 → **done** | Hitting an enemy and taking damage shared the `hit` sample (`player.damage` and “flesh”). `hit_cues.gd` synthesizes a click, headshot and kill cues. Incoming hits sound different. | 6.5, 12.9 | `player.gd:damage`, `sound.gd:237` | Distinguish incoming damage, hit marker and kill confirmation by sound. | sound, weapons |
+| 13 | P2 → **done** | Despite `floor_snap_length 0.3` and `floor_max_angle 50°`, the player could snag on debris, trim or thresholds a few centimeters high. NPCs had `_step_up`. Now `Player._step_up` clears edges up to 0.3 m, never higher. The camera follows smoothly. Test in `tests/step_up.tscn`. | 5.3 | `player.gd` | Try 0.15, 0.25 and 0.35 m thresholds in play. Match the actors’ step behavior if needed. | core |
+| 14 | P2 → **done** | The rifle scaled aim sensitivity with FOV. The AK, PM and PKM kept `view_scale` at 1.0. The base method now uses the tangent ratio. Test in `tests/ads_sens.gd`. | 4.6 | `weapon.gd:69`, `ak.gd`, `pm.gd`, `mg.gd` | Keep the FOV tangent ratio in `view_scale(z)` so aiming never feels faster. | weapons |
+| 15 | P2 → **done** | Hits, kills and headshots shared one shape and color. Hits now use diagonals, headshots a star, kills a large white cross and sound. | 6.5, 12.9 | `hud.gd:_on_hit` | Give kills their own marker and sound. Use shape as well as color. | weapons, core |
+| 16 | P2 → **done** | Gaps and furniture dimensions were unmeasured. Movable 14 kg desks could trap players and enemies. `tests/furniture_gaps.tscn` swept the player capsule on a 0.1 m grid in every room. Tables split the cafeteria into 7 regions. A table and chairs bisected the staff room. Benches left a dead end in the changing rooms. Tucked chairs in and narrowed a bench and table. | 2, 3.3 | `furnish.gd` | Measure gaps by ray or capsule in each room. Keep results in `tests/`. | school |
+| 17 | P2 → **done** | Sills were 0.6 m on floor 1 and 0.8 m on floor 2. In step 8 the owner chose `SILL_H := 0.95` m on both floors. Set `ROWS := [2.52, 6.27]`, tied the window above the rear door to `ROWS[1]` and matched `WIN_Y := 6.27` in `strafe.gd`. Kept `WIN = 1.62×1.94` m. Ceiling gaps are 0.56 / 0.96 m. Crouched `EYE = 1.01` m gives +0.06 m above the sill. Re-exported `tests/golden/yarik_golden.json`. | 2 | `school.gd:WIN`, `ROWS`, `strafe.gd:WIN_Y` | Check sightlines and collisions in both stances on PC. | school |
+| 18 | P2 → **done** | Step 3 widened the main stairs from 1.5 to 1.8 m into free space on the left (`x 7.0..10.8`). Moved the `stair_main` opening, landing and rails together. Widened the rear stairs from 1.4 to 1.8 m into the stairwell without moving walls. Routes in `assault/plan.gd` stay on the flights. Updated the `school_nav` snapshot. | 2 | `school.gd:_stairs`, `stair_main` | Test two abreast and group movement on PC. | school |
+| 19 | P2 → **done** | Red was the only cue. Step 3 added «Палитра для дальтоников», `Settings.colorblind` and `feedback_palette()`. Hit markers, critical HP and ammo, damage arrows and vignette switch to high-contrast cyan and amber. Shapes and sounds remain distinct. | 12.9 | `scripts/core/settings.gd`, `settings_panel.gd`, `hud.gd`, `damage.gd`, `damage.gdshader` | Combine shape, sound and a selectable colorblind mode. | core |
+| 20 | P3 → **done** | No crosshair choice or hide option. `Settings.bob` was already on `main`. Step 4 added `Settings.crosshair` («Крест / Точка / Скрыть»), cached the palette and moved the PKM heat gauge and scope dot to `feedback_palette()`. | 4.2, 12.3 | `scripts/core/settings.gd`, `settings_panel.gd`, `hud.gd` | Offer cross, dot or hidden crosshair and camera bob settings. | core |
+| 21 | P3 → **done** | Q slowed time even in release builds. Step 4 gated `KEY_Q` on `OS.is_debug_build()` and hid its `KEY_Q` settings row in release builds. | 5.7 | `scripts/player.gd`, `scripts/core/settings_panel.gd` | Keep slow motion debug-only. | core |
 
-## 3. Надо проверить игрой (из кода не понять)
+## 3. Checks that require play
 
-Результаты ручного прогона записываются в PR и в `docs/streams/<метка>.md`.
+Record manual results in the PR and in `docs/streams/<label>.md`. Keep the original check IDs.
 
-| № | Что проверить | Правило | Как |
+| ID | Check | Rule | Method |
 |---|---|---|---|
-| А | Проходит ли игрок с оружием и «проходит ли» Ярик с бойцами через все двери, лестницы и перегородки школы без застревания | Свод 3 | Пройти все двери 1 и 2 этажей, затем с телами и мебелью в проёме |
-| Б | Видно ли врага на фоне: SWAT в чёрном и офицеры в тёмных коридорах, при дыме и без света | Свод 7.1 | Снимки `tools/shots.sh` в самых тёмных точках, плюс игра |
-| В | Не стреляют ли бойцы сквозь друг друга и не загораживают ли линию огня Ярик и защитники | Свод 7.10 | Оборона 203, смотреть с позиции игрока |
-| Г | Справедливость волн обороны: откуда приходят, нет ли спавна за спиной, достаточно ли звука с чёрной лестницы | Свод 7.4 | Оборона: три волны 4/5/6, смотреть направление и сигнал |
-| Д | Цель понятна за 10 секунд на каждом отрезке: дорога, подъём, коридор, люк, оборона | Свод 8.1 | Дать поиграть постороннему, молча смотреть |
-| Е | Баланс урона: игрок умирает за 7–9 попаданий (hp 100, урон 15 у полиции и 12 у SWAT). Время смерти в стычке | Свод 6.8 | Игра на нескольких заходах; в коридоре забега и в обороне |
-| Ж | Громкость: голос поверх боя, выстрелы не оглушают, взрывы и вертолёт не перекрывают реплики | Свод 9 | Наушники и колонки; в [журнале сборки 32](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/STATE-32.md) микс измерен программно, не слухом |
-| З | FPS в коридоре, где одновременно бегут десятки персонажей, на Windows с видеокартой | Свод 10.1 | Из `HANDOFF.md` очередь 1 |
-| И | Тошнота и комфорт: покачивание камеры, FOV 94°, отдача, тряска от вертолёта, дым | Свод 4 | Минимум 20 минут подряд; спросить второго игрока |
-| К | Удобство прицеливания и перезарядки на АК и ПМ: вес, темп, время перезарядки, звук | Свод 6 | Игра с обоими оружиями, сравнить с CoD по темпу |
-| Л | Курсор и Esc, пауза и возвращение в игру, повторный запуск без утечек | Свод 12.4 | Ручной тест |
-| М | Субтитры: всегда ли видны, читаемы ли на светлом и тёмном фоне, не перекрывают ли прицел | Свод 12.8 | Все сцены с репликами Ярика |
+| А | Can the armed player, Yarik and the fighters clear every school door, staircase and partition without getting stuck? | 3 | Traverse every door on floors 1 and 2. Repeat with bodies and furniture in the opening. |
+| Б | Can players spot black-clad SWAT and officers in dark corridors, smoke and blackouts? | 7.1 | Use `tools/shots.sh` at the darkest points and play through them. |
+| В | Do fighters shoot through one another? Do Yarik or defenders block the line of fire? | 7.10 | Watch the Room 203 defense from the player’s position. |
+| Г | Are waves fair? Check where enemies enter, whether they spawn behind the player and whether the rear stairs give enough audible warning. | 7.4 | Watch direction and listen for cues across three defense waves of 4/5/6. |
+| Д | Can a player identify the objective within 10 seconds on the road, climb, corridor, hatch and defense segments? | 8.1 | Watch a newcomer play without prompting. |
+| Е | Check time to death and the 7–9 hit estimate at 100 HP, 15 damage from police and 12 from SWAT. | 6.8 | Repeat the corridor run and defense several times. |
+| Ж | Check voice clarity over combat. Shots must stay tolerable and explosions and helicopters must leave dialogue audible. | 9 | Use headphones and speakers. The [build 32 log](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/STATE-32.md) records software measurements only. |
+| З | Measure corridor FPS on Windows with a GPU and dozens of characters running together. | 10.1 | See queue 1 in `HANDOFF.md`. |
+| И | Assess nausea and comfort with camera bob, 94° FOV, recoil, helicopter shake and smoke. | 4 | Play at least 20 minutes straight. Ask a second player. |
+| К | Check AK and PM aiming and reload feel, weight, pace, reload duration and sound. | 6 | Play with both weapons. Compare pacing with CoD. |
+| Л | Check cursor behavior, Esc, pause, resume and restart without leaks. | 12.4 | Test manually. |
+| М | Are subtitles always visible and readable on light and dark backgrounds without covering the crosshair? | 12.8 | Check every scene with Yarik’s lines. |
 
-## 4. Приёмка на ПК
+## 4. PC acceptance
 
-- В Godot 4.6.2 проверьте двери, лестницы, вид из приседа и коллизии у подоконников на обоих этажах. Снимок школьной навигации и эталонная трасса Ярика обновлены в PR школы.
-- В Windows проверьте HUD в 1440p и 4K, настройки прицела, палитру для дальтоников, отключение замедления по Q в релизе и FPS в коридоре на видеокарте владельца.
-- Прослушайте новые шаги в наушниках. В Unity Editor проверьте подключение клипов для трёх новых покрытий, настройку `PlayerFootsteps` и экранный эффект урона.
+- In Godot 4.6.2, check doors, stairs, crouched sightlines and sill collisions on both floors. The school PR updated the school navigation snapshot and Yarik’s reference trace.
+- On Windows, check the HUD at 1440p and 4K, crosshair settings, the colorblind palette, disabled Q slow motion in release builds and corridor FPS on the owner’s GPU.
+- Listen to the new footsteps on headphones. In Unity Editor, check clip assignments for the three new surfaces, `PlayerFootsteps` configuration and the on-screen damage effect.
 
-## 5. Отложенное решение владельца
+## 5. Deferred owner decision
 
-Вопрос о лечении остаётся отложенным (№4). Идея с кукурузными палочками «Кузя Лакомкин» ждёт решения владельца о репликах, внешнем виде и механике.
+Healing (#4) remains deferred. The owner still needs to decide on dialogue, appearance and mechanics for the “Кузя Лакомкин” corn puff idea.
 
-## 6. Проверки шага 9
+## 6. Step 9 checks
 
-| Часть пакета | Проверено под Linux |
+| Package | Verified on Linux |
 |---|---|
-| Школа | Импорт и быстрые тесты Godot 4.6.2, сверка снимка навигации, два побайтово совпавших экспорта трассы Ярика, 93 теста `Kvartal.Story.Tests`. [PR #94](https://github.com/rullina/kvartal01/pull/94) |
-| Ядро | Импорт и быстрые тесты Godot 4.6.2. После согласования свойств экранного эффекта с URP прошли статическая сверка 15 шейдеров и компиляция 107 HLSL-стадий с заглушкой URP. [PR #95](https://github.com/rullina/kvartal01/pull/95) |
-| Звук | Побайтовое воспроизведение 12 WAV, `footsteps.tscn` в Godot, 25 тестов SoundDsp, включая три сверки параметров дождя с Godot, и 41 AdapterCheck с заглушками Unity. [PR #96](https://github.com/rullina/kvartal01/pull/96) |
+| School | Godot 4.6.2 import and smoke tests, navigation snapshot comparison, two byte-identical Yarik trace exports and 93 `Kvartal.Story.Tests` tests. [PR #94](https://github.com/rullina/kvartal01/pull/94) |
+| Core | Godot 4.6.2 import and smoke tests. After aligning screen effect properties with URP, static checks passed for 15 shaders and 107 HLSL stages compiled with a URP stub. [PR #95](https://github.com/rullina/kvartal01/pull/95) |
+| Sound | Byte-for-byte reproduction of 12 WAV files, `footsteps.tscn` in Godot, 25 SoundDsp tests including three rain parameter comparisons with Godot, and 41 AdapterCheck tests with Unity stubs. [PR #96](https://github.com/rullina/kvartal01/pull/96) |
 
-На совмещённом дереве школы, ядра и звука чистый импорт и полная регрессия Godot 4.6.2 прошли. Завершился 51 сценарий с кодом 0.
+The combined school, core and sound tree passed a clean import and full Godot 4.6.2 regression. All 51 scenarios exited with code 0.
 
-Команда `python3 tools/check_fps_audit_all.py` запускает шесть статических сверок по исходникам, WAV и тестовым данным. В совмещённом дереве шага 9 все шесть завершились без ошибок. Компиляцию, поведение игры и звук проверяют отдельные прогоны Godot, .NET и Unity. Сверка Unity в этом пакете касается шагов и их классификации. Громкость и высота тона дождя для новых поверхностей проверяются отдельно.
+`python3 tools/check_fps_audit_all.py` runs six static comparisons across sources, WAV files and test data. All six passed on the combined step 9 tree. Compilation, gameplay and audio require separate Godot, .NET and Unity runs. The Unity check in this package covers footsteps and their classification. Rain volume and pitch for new surfaces are checked separately.

@@ -1,71 +1,73 @@
-# Перекличка · Лист записи
+# Roll Call · Recording sheet
 
-**Ярик** говорит коротко и почти всегда негромко. Один настоящий крик нужен, когда в темноте встают люди. Запиши 14 живых реплик Ярика и одно объявление его голосом. Остальные пять реплик принадлежат другим персонажам.
+**Yarik** speaks in short bursts, usually quietly. He only really shouts once, when people get up in the dark. The owner records Yarik’s 14 live lines and one PA announcement in his voice. Five lines belong to other characters.
 
-Цифры показывают время на реплику, включая паузу. Можно прислать один длинный файл с паузами между дублями. Для раздельных записей подойдут имена из таблиц. Объявление записать один раз, с коротким кашлем перед «В здании». Именно по этому кашлю Ярик узнаёт повтор. Слова «Раз, два…» записать дважды с разной интонацией.
+Times include pauses. Send one long file with gaps between takes or use the filenames below for separate recordings. Record the announcement once. Cough briefly just before the second sentence. That cough gives away the replay. Record “One, two…” twice with different inflections.
 
-## Поездка
+The recording column preserves the original script. Use the English column for meaning and delivery.
 
-| Файл | Секунды | Кто говорит | Текст | Подача |
-|---|---:|---|---|---|
-| roll_ya01.ogg | 1.18 | Ярик | Раз, два… | Проверка связи, буднично |
-| roll_me01.ogg | 0.57 | Ты | Три. | На автомате |
-| roll_ya02.ogg | 3.46 | Ярик | Да я знаю, что ты тут. Я район вызываю. | Вполголоса, на слове «район» чуть громче |
+## Drive
 
-## Багажник
+| File | Seconds | Speaker | Recording | English | Delivery |
+|---|---:|---|---|---|---|
+| roll_ya01.ogg | 1.18 | Yarik | Раз, два… | One, two… | Routine radio check |
+| roll_me01.ogg | 0.57 | You | Три. | Three. | By reflex |
+| roll_ya02.ogg | 3.46 | Yarik | Да я знаю, что ты тут. Я район вызываю. | Yeah, I know you’re here. I’m calling the district. | Under his breath, a little louder on “district” |
 
-| Файл | Секунды | Кто говорит | Текст | Подача |
-|---|---:|---|---|---|
-| roll_ya03.ogg | 2.01 | Ярик | Бери большой. Там эфир. | Деловито, на ходу |
-| roll_ya04.ogg | 2.04 | Ярик | Бля… А маленький-то тяжелее. | Дыхание сбилось при приземлении |
+## Trunk
 
-## Кабинет 203
+| File | Seconds | Speaker | Recording | English | Delivery |
+|---|---:|---|---|---|---|
+| roll_ya03.ogg | 2.01 | Yarik | Бери большой. Там эфир. | Take the big one. That’s the broadcast gear. | Brisk, on the move |
+| roll_ya04.ogg | 2.04 | Yarik | Бля… А маленький-то тяжелее. | Fuck… The little one’s heavier. | Landing knocks the wind out of him |
 
-| Файл | Секунды | Кто говорит | Текст | Подача |
-|---|---:|---|---|---|
-| roll_ya05.ogg | 3.11 | Ярик | А мне сказали, тут один сторож остался. | Тихо, разглядывает дальние парты |
+## Room 203
 
-## Перекличка
+| File | Seconds | Speaker | Recording | English | Delivery |
+|---|---:|---|---|---|---|
+| roll_ya05.ogg | 3.11 | Yarik | А мне сказали, тут один сторож остался. | They told me there was just one watchman left. | Quietly, looking at the desks in the back |
 
-| Файл | Секунды | Кто говорит | Текст | Подача |
-|---|---:|---|---|---|
-| roll_pa01.ogg | 3.46 | Громкая связь | Эвакуация завершена. В здании никого нет. | Голос Ярика, короткий кашель перед второй фразой |
-| roll_guest01.ogg | 2.02 | Женщина | А нам теперь домой можно? | Совершенно серьёзно |
-| roll_ya06.ogg | 2.65 | Ярик | Секунду, пожалуйста. Я тут сам себя слушаю. | Непривычно вежливо, взгляд на динамик |
-| roll_pa01.ogg (повтор) | 3.46 | Громкая связь | Эвакуация завершена. В здании никого нет. | Тот же файл, включая кашель |
-| roll_ya07.ogg | 2.56 | Ярик | Слышал? Кашляю в одном и том же месте. | Почти шёпот |
-| roll_ya08.ogg | 2.73 | Ярик | Сука. Это ж мой новогодний эфир. | Узнал себя, зло, без крика |
+## Roll call
 
-## Коридор
+| File | Seconds | Speaker | Recording | English | Delivery |
+|---|---:|---|---|---|---|
+| roll_pa01.ogg | 3.46 | PA | Эвакуация завершена. В здании никого нет. | Evacuation complete. The building is empty. | Yarik’s voice. Cough briefly before the second sentence |
+| roll_guest01.ogg | 2.02 | Woman | А нам теперь домой можно? | Can we go home now? | Dead serious |
+| roll_ya06.ogg | 2.65 | Yarik | Секунду, пожалуйста. Я тут сам себя слушаю. | One moment, please. I’m listening to myself. | Unusually polite, eyes on the speaker |
+| roll_pa01.ogg (replay) | 3.46 | PA | Эвакуация завершена. В здании никого нет. | Evacuation complete. The building is empty. | Replay the same file, cough and all |
+| roll_ya07.ogg | 2.56 | Yarik | Слышал? Кашляю в одном и том же месте. | Hear that? I cough in the exact same spot. | Almost a whisper |
+| roll_ya08.ogg | 2.73 | Yarik | Сука. Это ж мой новогодний эфир. | Fuck. That’s my New Year’s show. | He recognizes his voice. Angry, no shouting |
 
-| Файл | Секунды | Кто говорит | Текст | Подача |
-|---|---:|---|---|---|
-| roll_ya09.ogg | 2.53 | Ярик | Эй! Не дави, блядь! Дай ей встать! | Резко и громко, через шум |
-| roll_guest02.ogg | 2.27 | Голос в коридоре | Из двести первого все вышли? | Прокричать на ходу |
-| roll_guest03.ogg | 1.93 | Издалека | Здесь мы! Держи дверь! | С другого конца коридора |
-| roll_ya10.ogg | 3.18 | Ярик | Семьдесят четыре человека. Вот тебе и «никого». | Оглянулся и перевёл дыхание |
-| roll_ya11.ogg | 3.53 | Ярик | На крышу. Сейчас весь район услышит, что я живой. | Спокойно, решительно |
+## Corridor
 
-## Подъём
+| File | Seconds | Speaker | Recording | English | Delivery |
+|---|---:|---|---|---|---|
+| roll_ya09.ogg | 2.53 | Yarik | Эй! Не дави, блядь! Дай ей встать! | Hey! Quit fucking pushing! Let her up! | Sharp and loud over the noise |
+| roll_guest02.ogg | 2.27 | Voice in the corridor | Из двести первого все вышли? | Everybody out of 201? | Shout on the move |
+| roll_guest03.ogg | 1.93 | Distant voice | Здесь мы! Держи дверь! | We’re here! Hold the door! | From the far end of the corridor |
+| roll_ya10.ogg | 3.18 | Yarik | Семьдесят четыре человека. Вот тебе и «никого». | Seventy-four people. So much for “empty.” | Looks back and catches his breath |
+| roll_ya11.ogg | 3.53 | Yarik | На крышу. Сейчас весь район услышит, что я живой. | Roof. Time the whole district heard I’m alive. | Calm and firm |
 
-| Файл | Секунды | Кто говорит | Текст | Подача |
-|---|---:|---|---|---|
-| roll_ya12.ogg | 3.37 | Ярик | Ты давай за мной. Ой, бля… У тебя ж крыльев нет. | Серьёзно, короткая заминка перед шуткой |
+## Climb
 
-## Прямой эфир
+| File | Seconds | Speaker | Recording | English | Delivery |
+|---|---:|---|---|---|---|
+| roll_ya12.ogg | 3.37 | Yarik | Ты давай за мной. Ой, бля… У тебя ж крыльев нет. | Follow me. Oh, shit… You don’t have wings. | Serious, short beat before the joke |
 
-| Файл | Секунды | Кто говорит | Текст | Подача |
-|---|---:|---|---|---|
-| roll_ya13.ogg | 1.32 | Ярик | Раз, два… | После двух стуков. Ждёт ответа |
-| roll_radio01.ogg | 0.73 | Стадион | Три. | Один уставший голос, очень далеко |
-| roll_ya14.ogg | 2.81 | Ярик | Живой, зараза… Я уж думал, один остался. | Сначала выдох, затем улыбка |
+## Live broadcast
 
-## Ещё три фразы для следующего прохода
+| File | Seconds | Speaker | Recording | English | Delivery |
+|---|---:|---|---|---|---|
+| roll_ya13.ogg | 1.32 | Yarik | Раз, два… | One, two… | Two taps first. Wait for an answer |
+| roll_radio01.ogg | 0.73 | Stadium | Три. | Three. | One tired voice, very far away |
+| roll_ya14.ogg | 2.81 | Yarik | Живой, зараза… Я уж думал, один остался. | You’re alive, you bastard… Thought I was the last one. | Exhale, then smile |
 
-Эти строки звучат только текстом после пролога. Они не входят в двадцать записей выше.
+## Three more lines for the next pass
 
-- Диспетчер, после соединения со стадионом. «Слышу вас. Всем семидесяти четырём найдём место».
-- Ярик, сквозь сирены. «Слышишь сирены? Вот кто ещё нас слушал».
-- Ярик, после ответа диспетчера в конце главы. «Да застряли мы, блядь. Начинайте без нас».
+These appear only as text after the prologue. They are separate from the 20 recordings above.
 
-Старую запись вступления на крыше оставили в игре. Новые реплики отсюда пока идут субтитрами. Если длительность записи отличается, сдвинуть паузы в scripts/arrival/lines.gd и соседние события в prologue.gd по реальному звуку. Не ускорять живую речь ради попадания в таблицу.
+- Dispatcher, once the stadium link is up. “I hear you. We’ve got room for all seventy-four.” («Слышу вас. Всем семидесяти четырём найдём место».)
+- Yarik, over the sirens. “Hear those sirens? That’s who else was listening.” («Слышишь сирены? Вот кто ещё нас слушал».)
+- Yarik, after the dispatcher’s reply at the end of the chapter. “We’re fucking stuck. Start without us.” («Да застряли мы, блядь. Начинайте без нас».)
+
+The game still uses the original recording for the rooftop intro. For now, the new lines here appear as subtitles. If the recording runs longer or shorter, adjust the pauses in `scripts/arrival/lines.gd` and nearby events in `prologue.gd` to the actual audio. Never speed up live speech to fit the table.

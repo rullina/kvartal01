@@ -1,51 +1,51 @@
-# I-13 · Управление ПМ
+# I-13 · PM controls
 
-[Задача #233](https://github.com/rullina/kvartal01/issues/233) · [Атлас Live](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [база 2f5afcf](https://github.com/rullina/kvartal01/commit/2f5afcf122c81cd8ba0ade37b064d163acdf466e)
+[Task #233](https://github.com/rullina/kvartal01/issues/233) · [Atlas Live](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [base 2f5afcf](https://github.com/rullina/kvartal01/commit/2f5afcf122c81cd8ba0ade37b064d163acdf466e)
 
-В сцене 2 удержание ПКМ при сбросе B замедляло шаг и поворот камеры, пока D1 ждал нового нажатия и показывал состояние без прицела. Теперь после сброса или входа в сцену ПМ сначала ждёт отпускания ПКМ. Пока кнопка удерживается, движение и обзор используют параметры свободного режима. Новое нажатие включает прицел и его параметры. Фильтр применяется перед записью команды свободной игры в повтор.
+In scene 2, holding the right mouse button through a B reset slowed walking and camera rotation while D1 waited for a fresh press and showed aim off. After reset or scene entry the PM now waits for release. While the button stays held, movement and view use free-mode settings. A fresh press enables aiming and its settings. Filtering precedes recording free-play commands for replay.
 
-## Контрольный прогон
+## Control run
 
-Использована автономная сборка Courtyard Win64 Mono 6000.3.30f1 от `76927f3` с проверенной SHA-256 архива, DLL ARSA и Open Delirium++ по [методике I-13](i13-zvezda.md). Каждый вариант запускался со своим каталогом `Runs` под Wine 10.0 с Xvfb.
+The standalone Courtyard Win64 Mono 6000.3.30f1 build from `76927f3` used a verified archive SHA-256 and ARSA and Open Delirium++ DLLs per the [I-13 method](i13-zvezda.md). Each variant had its own `Runs` directory under Wine 10.0 with Xvfb.
 
-| Проверка | ARSA Standalone | Open Delirium++ LEAD |
+| Check | ARSA Standalone | Open Delirium++ LEAD |
 |---|---|---|
-| `-probe`, шаг 13 | 8 патронов, 0 выстрелов. Подсказка активна перед шагом | То же |
-| `-probe`, шаг 14 | Новое нажатие, прицел, 7/40, 1 активная пуля | То же |
-| Сброс сразу после шага 14 | Сразу и спустя 90 шагов 8/40, 0 пуль, выстрелов и попаданий | То же |
-| Новый выстрел и R | 7/40 и одна новая пуля, затем 8/39 | То же |
-| Аудиоисточники с клипом | 3 после выстрела, 0 после B и ожидания, 3 после нового выстрела, 4 после R | То же |
-| `-pairs` | Торс, рука и нога по 25, серия 75, промах и преграда 0 | То же |
+| `-probe`, step 13 | 8 rounds, 0 shots. Prompt active before the step | Same |
+| `-probe`, step 14 | Fresh press, aim on, 7/40, 1 active bullet | Same |
+| Reset immediately after step 14 | Immediately and after 90 steps, 8/40, 0 bullets, shots or hits | Same |
+| New shot and R | 7/40 and one new bullet, then 8/39 | Same |
+| Audio sources with a clip | 3 after firing, 0 after B and waiting, 3 after firing again, 4 after R | Same |
+| `-pairs` | Torso, arm and leg each score 25, burst 75, miss and obstacle 0 | Same |
 
-`I13 INPUT` фиксирует раннее нажатие как `drawing`, новое нажатие как `fired`, а после сброса показывает чистую позицию и полный магазин. Число аудиоисточников характеризует постановку клипов в очередь. В Wine Unity использовала эмулированный аудиовыход.
+`I13 INPUT` logs the early press as `drawing`, the fresh press as `fired` and a clean position and full magazine after reset. The audio source count reflects queued clips. Unity used emulated audio output under Wine.
 
-`pairs.csv` (84 прогона), `cars.csv` (24 опыта) и `segments.csv` совпали побайтно с базой. Обе проверки CSV прошли. `guard`, `build_status.py --check` и `D1LoopCheck` прошли.
+`pairs.csv` (84 runs), `cars.csv` (24 trials) and `segments.csv` matched the base byte for byte. Both CSV checks passed, as did `guard`, `build_status.py --check` and `D1LoopCheck`.
 
-### Свободный ввод под Wine
+### Free input under Wine
 
-Трасса `-p7PmInput` записывает сырой ввод обоих источников, дельту команды, положение игрока и камеры, yaw и pitch до выстрела, отдачу и состояние ПМ. Wine подавал движение через Legacy Input. При дельте оси ±1,8 поворот в свободном режиме составил ±2,52°, с активным прицелом ±1,8144°. Влево и вправо менялся только yaw, вверх и вниз только pitch. Скрипт сверяет угол с суммой принятых дельт и направлением камеры. В этих пробах положение камеры и игрока оставалось постоянным, отдача и число выстрелов были нулевыми.
+The `-p7PmInput` trace records raw input from both sources, command delta, player and camera positions, pre-shot yaw and pitch, recoil and PM state. Wine delivered movement through Legacy Input. An axis delta of ±1.8 produced ±2.52° rotation in free mode and ±1.8144° while aiming. Horizontal movement changed only yaw and vertical movement only pitch. The script compares the angle with summed accepted deltas and camera direction. Camera and player positions stayed fixed in these probes, with zero recoil and shots.
 
-На исправленном Win64 обход бойца после B завершился на обоих движках. В таблице указаны контрольные позиции по X/Z в метрах.
+On the corrected Win64 build both engines completed a circuit around the fighter after B. Checkpoint positions below are X/Z in meters.
 
-| Движок | Старт | A | W | D | S | A |
+| Engine | Start | A | W | D | S | A |
 |---|---|---|---|---|---|---|
-| ARSA | 0 / −5 | −2,088 / −5 | −2,088 / 1,786 | 3,654 / 1,786 | 3,654 / −5,058 | 0 / −5,058 |
-| Open Delirium++ | 0 / −5 | −2,088 / −5 | −2,088 / 1,786 | 3,828 / 1,786 | 3,828 / −5 | −0,348 / −5 |
+| ARSA | 0 / −5 | −2.088 / −5 | −2.088 / 1.786 | 3.654 / 1.786 | 3.654 / −5.058 | 0 / −5.058 |
+| Open Delirium++ | 0 / −5 | −2.088 / −5 | −2.088 / 1.786 | 3.828 / 1.786 | 3.828 / −5 | −0.348 / −5 |
 
-После сброса с удерживаемой ПКМ на базе `hold=True` и `aim=False`. На исправленной версии `hold=False` и `aim=False` до отпускания кнопки. На одном X11-дисплее с тем же профилем Wine у обоих движков скорость шага выросла с 2,15 до 3,48 м/с, а поворот при входной дельте +1,8 вырос с 1,8144° до 2,52°. Новое нажатие ПКМ снова включает прицел.
+After reset with the right mouse button held, the base showed `hold=True` and `aim=False`. The fix keeps `hold=False` and `aim=False` until release. On the same X11 display and Wine profile, both engines increased walking speed from 2.15 to 3.48 m/s and rotation for a +1.8 input delta from 1.8144° to 2.52°. A fresh right click restores aim.
 
-Для повторения синтетического ввода нужен отдельный X11-дисплей с оконным менеджером и `xdotool`.
+Replaying synthetic input requires a dedicated X11 display with a window manager and `xdotool`.
 
 ```sh
 (cd "$WIN64" && wine Courtyard.exe -kvI13 -p7PmInput -logFile pm-input.log) &
-# После появления меню
+# Once the menu appears
 window=$(xdotool search --onlyvisible --name '^Kvartal01$' | tail -1)
 python3 tools/unity-i13/pm/check_input.py "$WIN64/pm-input.log" "$window"
 ```
 
-### Команды из корня репозитория rullina/kvartal01
+### Commands from the rullina/kvartal01 root
 
-Подготовка отдельного автономного Win64 через `native.py`, `pack.py` и `compile.py` описана в [методике I-13](i13-zvezda.md). Для запусков под Wine требуется графический вывод.
+Follow the [I-13 method](i13-zvezda.md) to prepare a standalone Win64 copy with `native.py`, `pack.py` and `compile.py`. Wine runs require graphics output.
 
 ```sh
 (cd "$WIN64" && wine Courtyard.exe -kvI13 -probe -logFile probe.log)
@@ -59,12 +59,12 @@ python3 tools/unity-status/build_status.py --check
 dotnet run --project unity/Kvartal01/Assets/Kvartal/DemoPistol/Tests~/D1LoopCheck.csproj
 ```
 
-## Ручная проверка на Windows
+## Manual Windows checks
 
-| Проверка | ARSA Standalone | Open Delirium++ LEAD |
+| Check | ARSA Standalone | Open Delirium++ LEAD |
 |---|---|---|
-| WASD, обе оси мыши из свободного режима и с ПКМ | Не проверено | Не проверено |
-| Видимость «Достаю ПМ», прицела и перезарядки | Не проверено | Не проверено |
-| Выстрел, перезарядка и отсутствие запоздалого звука после B на слух | Не проверено | Не проверено |
+| WASD and both mouse axes in free mode and with the right button held | Untested | Untested |
+| Visibility of “Достаю ПМ”, aim and reload | Untested | Untested |
+| Listen for shots, reloads and any delayed sound after B | Untested | Untested |
 
-Человек проверяет в сцене 2. С чистого B обходит бойца, ведёт мышью по каждой оси отдельно, повторяет с ПКМ. Затем держит ПКМ через B, делает шаг и двигает мышью, отпускает и нажимает ПКМ снова. После готовности стреляет, сразу сбрасывает B, ждёт готовности, снова стреляет и перезаряжает R. Tab переключает движок. Следует отдельно записать звук выстрела и перезарядки и отметить, был ли поздний звук после B.
+In scene 2, start with a clean B reset, walk around the fighter and move the mouse along each axis separately. Repeat with the right button held. Hold it through B, take a step, move the mouse, release and press again. Once ready, fire and immediately reset with B. Wait until ready, fire again and reload with R. Switch engines with Tab. Record shot and reload sounds separately and note whether any late sound followed B.

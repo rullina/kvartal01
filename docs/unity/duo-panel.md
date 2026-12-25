@@ -1,10 +1,10 @@
-# I-13 · Панель «Два бойца»
+# I-13 · Two Fighters panel
 
-Модуль для [задачи #290](https://github.com/rullina/kvartal01/issues/290) в rullina/kvartal01. Исходная версия `18677ba2370f1c256646716164fa2c7f77b18440`, Unity 6000.3.30f1 URP.
+Module for [task #290](https://github.com/rullina/kvartal01/issues/290) in rullina/kvartal01. Base `18677ba2370f1c256646716164fa2c7f77b18440`, Unity 6000.3.30f1 URP.
 
-## Подключение к координатору
+## Connect to the coordinator
 
-Добавьте компонент на объект, который живёт вместе с режимом `-kvDuo`. Передайте активную игровую камеру и точки на макушках бойцов. Порядок аргументов соответствует движкам. После перестановки или пересоздания бойцов повторите `Bind` с актуальными точками и обработчиком.
+Add the component to an object with the same lifetime as `-kvDuo` mode. Pass the active gameplay camera and points at the tops of the fighters’ heads in engine order. After swapping or recreating fighters, call `Bind` again with current points and handler.
 
 ```csharp
 using Kvartal.I13;
@@ -13,27 +13,27 @@ var panel = coordinatorObject.AddComponent<DuoPanel>();
 panel.Bind(playerCamera, arsaCrown, openCrown, HandlePanelCommand);
 panel.SetPaused(gamePaused);
 
-// Вызывать для каждой доступной настройки из фактического SDK.
+// Call once for each setting available in the actual SDK.
 panel.SetSlider(settingId, displayName, minimum, maximum, currentValue);
 ```
 
-| Ключ | Значение и действие координатора |
+| Key | Value and coordinator action |
 | --- | --- |
-| `shot`, `punch` | `1`, применить одинаковое сравниваемое воздействие к обоим бойцам. |
-| `drive` | `1`, повторить проезд. |
-| `swap` | `1`, сменить стороны и перепривязать точки. |
-| `reset` | `1`, сбросить опыт. Если меняется текущая конфигурация, передать актуальные значения через `SetSlider`. |
-| `defaults` | `1`, восстановить авторские настройки движков и передать фактически применённые значения через `SetSlider`. |
-| `speed` | Общая скорость от `0.25` до `1`. Начальное значение панели `1`. Сохраняйте скорость при повторном `Bind` и сбросе опыта с тем же компонентом. |
-| `arsa.*`, `open.*` | Новое значение конкретной настройки. Если SDK округлил или отклонил изменение, передайте фактическое значение тем же ID. |
+| `shot`, `punch` | `1`, apply the same test impact to both fighters. |
+| `drive` | `1`, replay the drive. |
+| `swap` | `1`, swap sides and rebind the points. |
+| `reset` | `1`, reset the experiment. If the current configuration changes, pass updated values through `SetSlider`. |
+| `defaults` | `1`, restore the engine authors’ defaults and pass the values actually applied through `SetSlider`. |
+| `speed` | Shared speed from `0.25` to `1`. The panel starts at `1`. Preserve speed across repeated `Bind` calls and experiment resets on the same component. |
+| `arsa.*`, `open.*` | New value for a specific setting. If the SDK rounds or rejects a change, return the actual value under the same ID. |
 
-`SetSlider` добавляет или обновляет до трёх строк на движок в порядке регистрации. Идентификатор чувствителен к регистру. Чтобы снять настройку при смене возможностей движка, вызовите `SetSlider(id, null, 0f, 0f, 0f)`. Пустые группы и кнопка авторских значений при пустом наборе скрываются. `SetSlider`, `Bind` и `SetPaused` выполняются без команды в обратную сторону.
+`SetSlider` adds or updates up to three rows per engine in registration order. IDs are case-sensitive. To remove a setting when engine capabilities change, call `SetSlider(id, null, 0f, 0f, 0f)`. Hide empty groups and, if no settings remain, the defaults button. `SetSlider`, `Bind` and `SetPaused` emit no command back to the coordinator.
 
-F2 открывает и закрывает панель, Esc закрывает её. Координатор обрабатывает Esc в `Update` с порядком раньше `100`. Если в этот момент `IsOpen` истинно, Esc принадлежит панели. После `DuoPanel.Update`, например в `LateUpdate`, координатор читает `IsOpen` для курсора. На время работы с панелью координатор блокирует игровую обработку мыши. При общей паузе `SetPaused(true)` скрывает подписи и закрывает панель. После выхода из паузы панель снова доступна по F2. Вызовите `SetPaused` также при начальном подключении.
+F2 toggles the panel. Esc closes it. The coordinator processes Esc in `Update` with execution order below `100`. If `IsOpen` is true then, the panel owns Esc. After `DuoPanel.Update`, for example in `LateUpdate`, the coordinator reads `IsOpen` to manage the cursor. Block gameplay mouse input while the panel is in use. On global pause, `SetPaused(true)` hides labels and closes the panel. F2 can reopen it after resuming. Also call `SetPaused` on initial connection.
 
-## Проверка в изоляции
+## Isolated checks
 
-В Unity Test Runner выберите **EditMode → Kvartal.I13.Tests.DuoPanelTests**. Из корня rullina/kvartal01 можно запустить тесты командой с путём к установленному редактору.
+In Unity Test Runner select **EditMode → Kvartal.I13.Tests.DuoPanelTests**. Alternatively run the following from the rullina/kvartal01 root with the installed editor path.
 
 ```sh
 "$UNITY_EDITOR" -batchmode -nographics \
@@ -42,11 +42,11 @@ F2 открывает и закрывает панель, Esc закрывает
   -testResults "$PWD/duo-panel-results.xml" -logFile "$PWD/duo-panel-unity.log"
 ```
 
-Для просмотра откройте пустую сцену и нажмите Play. Пункт **Kvartal → I-13 → Проверка DuoPanel** создаёт две точки и метку в центре кадра. Обработчик пишет `DUO-PANEL ключ=значение` в Console. Три синтетических параметра на движок существуют только в этой проверке.
+For a preview, open an empty scene and press Play. **Kvartal → I-13 → Проверка DuoPanel** creates two points and a center marker. The handler writes `DUO-PANEL key=value` to Console. Three synthetic settings per engine exist only in this check.
 
-1. В Game View задайте **1280×720**, затем **1920×1080**. Проверьте надписи, цвета, кириллицу, положение панели и свободный центр кадра. Сведите точки в одну через Inspector и проверьте разнесение подписей, затем перенесите одну точку за камеру.
-2. С фокусом Game View нажмите F2 дважды, снова откройте панель и закройте её Esc. Через **Пауза DuoPanel** спрячьте панель и подписи, попробуйте открыть их на паузе. После второго вызова пункта подписи появляются, панель открывается по F2.
-3. Нажмите каждую командную кнопку один раз. Сверьте пять ключей действий и `defaults` со значением `1`. Проверьте перестановку подписей и возврат начальных позиций через «Сброс». Повторите после остановки и запуска Play. Сброс и повторный `Bind` дают только запись исходной кнопки.
-4. Проверьте значения общей скорости и двух групп, затем нажмите «Авторские значения». Должна появиться одна запись `defaults=1`, а значения тестовых ползунков должны вернуться к `0,5`, `0,25`, `0,75`. Выберите **Настройки DuoPanel**, чтобы проверить панель без параметров движков.
+1. In Game View select **1280×720**, then **1920×1080**. Check labels, colors, Cyrillic glyphs, panel placement and a clear frame center. Use Inspector to place the points together and check label separation. Move one point behind the camera.
+2. With Game View focused, press F2 twice, reopen the panel and close it with Esc. Use **Пауза DuoPanel** to hide the panel and labels, then try opening them while paused. Calling the menu item again restores the labels and enables F2.
+3. Click each command button once. Check the five action keys and `defaults` for value `1`. Verify that labels swap and “Сброс” restores initial positions. Stop and restart Play, then repeat. Reset and a repeated `Bind` should log only the original button.
+4. Check shared speed and both groups, then click “Авторские значения”. Expect one `defaults=1` record and test slider values of `0,5`, `0,25` and `0,75`. Choose **Настройки DuoPanel** to check the panel without engine settings.
 
-Замеры производительности и визуальная проверка требуют запущенного Unity. Геометрические тесты проверяют координаты и зазоры, чтение шрифта проверяет наличие знаков.
+Performance measurements and visual review require running Unity. Geometry tests check coordinates and gaps. Reading the font checks glyph availability.

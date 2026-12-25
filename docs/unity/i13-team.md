@@ -1,21 +1,21 @@
-# I-13 · Общая база пяти чатов
+# I-13 · Shared base for five chats
 
-[Схема в Атласе Live](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [Журнал #203](https://github.com/rullina/kvartal01/issues/203) · [Исходный PR #230](https://github.com/rullina/kvartal01/pull/230) · [Сборка и контрольные замеры](i13-zvezda.md).
+[Atlas Live diagram](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [Journal #203](https://github.com/rullina/kvartal01/issues/203) · [Original PR #230](https://github.com/rullina/kvartal01/pull/230) · [Build and baseline measurements](i13-zvezda.md).
 
-Координатор — профиль 7, Astra · High. Для этой серии у каждого исполнителя своя ветка от **bodies/i13-p7-base**. Общая точка построена поверх 4fd8104. Код пяти направлений вынесен в отдельные части классов без изменения контрольных результатов. Владелец передаёт каждому чату его имя и одно задание. Связь с PR #230 ведёт только профиль 7.
+The coordinator uses Astra · High. Each worker branches from **bodies/i13-p7-base**, built on 4fd8104. Splitting the five workstreams into partial classes preserved baseline results. The owner gives each chat one task. Only the coordinator liaises with PR #230.
 
-| Направление | Модель | Рабочая ветка | Основной файл в unity/Kvartal01/Assets/Kvartal/Zvezda |
+| Workstream | Model | Branch | Primary file in unity/Kvartal01/Assets/Kvartal/Zvezda |
 |---|---|---|---|
-| ARSA | Astra · High | bodies/i13-p7-arsa | NativeBody.Arsa.cs и tools/unity-i13/impulse.rs |
+| ARSA | Astra · High | bodies/i13-p7-arsa | NativeBody.Arsa.cs and tools/unity-i13/impulse.rs |
 | Open Delirium++ | Astra · High | bodies/i13-p7-open | NativeBody.Open.cs |
-| ПМ | Sol · High | bodies/i13-p7-pm | Bench.Pistol.cs |
-| Поединок | Sol · High | bodies/i13-p7-duel | Bench.Duel.cs |
-| Записи и отчёт | Sol · High | bodies/i13-p7-film | Bench.Capture.cs |
+| PM | Sol · High | bodies/i13-p7-pm | Bench.Pistol.cs |
+| Duel | Sol · High | bodies/i13-p7-duel | Bench.Duel.cs |
+| Capture and report | Sol · High | bodies/i13-p7-film | Bench.Capture.cs |
 
-Каждый чат ведёт свою запись issue-НОМЕР в #203. Узел I-13 не указывать в команде назначения. Все пять задач могут стартовать сразу. Результаты не зависят от наличия чужих веток. Отчёт сначала собирается на контрольной базе, затем повторно на сборке координатора.
+Each chat maintains its own issue-NUMBER record in #203. Omit node I-13 from the assignment command. All five tasks can start immediately and produce results without the other branches. Generate the report on the baseline first, then repeat on the coordinator’s build.
 
-Работайте в своих файлах. Новые файлы частичных классов размещайте в корне Zvezda с уникальным префиксом своей задачи и .meta. Редакторские тесты — в Zvezda/Tests/Editor, утилиты — в tools/unity-i13/СУФФИКС, где суффикс совпадает с окончанием ветки. Новые материалы и отчёты храните в отдельном рабочем каталоге. В Git идут только исходники, тесты и краткая записка docs/unity/i13-p7-СУФФИКС.md. Для новых источников используйте credits/i13-p7-СУФФИКС.md.
+Work in your own files. Place new partial class files in the Zvezda root with a unique task prefix and .meta files. Put editor tests in Zvezda/Tests/Editor and utilities in tools/unity-i13/SUFFIX, where SUFFIX matches your branch ending. Keep new materials and reports in a separate working directory. Commit only source, tests and a short docs/unity/i13-p7-SUFFIX.md note. For new sources use credits/i13-p7-SUFFIX.md.
 
-Для этой параллельной работы общие файлы Bench.cs, Runs.cs, NativeBody.cs, Officer.cs, CarStudy.cs, .asmdef, сценарии, общие адаптеры, сборочные скрипты, доску, статус, карту и интеграционную ветку ведёт координатор. Если требуется общий интерфейс, передайте предложение с точной сигнатурой и проверкой отдельным файлом. Готовьте свою часть независимо. Итоги для общей доски приложите в BOARD-UPDATE.md отдельно от патча.
+During parallel work, the coordinator owns Bench.cs, Runs.cs, NativeBody.cs, Officer.cs, CarStudy.cs, .asmdef files, scenarios, shared adapters, build scripts, board, status, map and integration branch. If you need a shared interface, send a separate file with the proposed exact signature and check. Prepare your part independently. Supply board results in BOARD-UPDATE.md separately from the patch.
 
-У каждого своя копия Win64, свой вывод Runs и отдельный каталог DLL. Базовая сборка запускается с -kvI13. Без ключа должен остаться CourtyardNiva. Ввод, скорость шасси, seed и шаг для контрольных прогонов остаются общими. Расширения включайте отдельными ключами. Включение в общую сборку и её итоговую проверку выполняет профиль 7. Результат чата — отдельный коммит и патч от базы с измерениями. Не сливайте по отдельности в main и не изменяйте исходный PR #230. Ручную проверку владельца отмечайте отдельно.
+Use separate Win64 copies, Runs outputs and DLL directories. Start the baseline build with -kvI13. Without this flag CourtyardNiva must still open. Keep input, chassis speed, seed and step identical across control runs. Enable extensions with separate flags. The coordinator integrates and verifies the combined build. Each chat delivers a separate commit, a patch against the base and measurements. Do not merge individually into main or change original PR #230. Report the owner’s manual checks separately.

@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   test:
-    name: Тесты чистой C#-логики
+    name: Pure C# logic tests
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -22,83 +22,83 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - name: Сверка эталонов Unity без старого движка
+      - name: Check Unity references without the old engine
         run: |
           python3 tools/unity-parity/check_parity.py
           python3 tools/unity-shaders/check_parity.py
           python3 tools/unity203/verify.py tools/unity203/reference
           dotnet run -c Release --project "unity/Kvartal01/Tests~/Scenarios"
-      - name: Общие контракты (U-00a)
+      - name: Shared contracts (U-00a)
         run: dotnet test unity/Kvartal01/Tests~/Contracts
-      - name: Сборка Unity-адаптеров против заглушек UnityEngine (U-00b)
+      - name: Build Unity adapters against UnityEngine stubs (U-00b)
         run: dotnet test unity/Stubs~/AdapterCheck
       - run: dotnet test unity/Kvartal.Story.Tests
-      - name: Свободный въезд и высадка (U-81), сверка с Godot
+      - name: Compare free driving and exit with Godot (U-81)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/FreeRoam"
-      - name: Ядро (настройки, слот, цели, маршрут, глава, меню)
+      - name: Core settings, save slot, objectives, route, chapter and menu
         run: dotnet test unity/Kvartal01/Tests~/CoreState
-      - name: Холодное восстановление пробной контрольной точки (I-24)
+      - name: Restore the trial checkpoint on cold start (I-24)
         run: sh 'unity/Kvartal01/Tests~/CheckpointPreview/check.sh'
-      - name: Движение, стойки и камера игрока (U-11), сверка с Godot
+      - name: Compare player movement, stances and camera with Godot (U-11)
         run: dotnet test "unity/Kvartal01/Tests~/Player"
-      - name: Баллистика и урон (U-12), сверка с Godot
+      - name: Compare ballistics and damage with Godot (U-12)
         run: dotnet test unity/tests/Kvartal.Core.Tests
-      - name: Логика оружия (U-40), сверка с Godot
+      - name: Compare weapon logic with Godot (U-40)
         run: dotnet test unity/tests/Kvartal.Weapons.Tests
-      - name: Логика полиции и вертолётов (U-53), сверка с Godot
+      - name: Compare police and helicopter logic with Godot (U-53)
         run: dotnet test unity/tests/Kvartal.Police.Tests
-      - name: Пожар и дым (U-24), сверка с Godot
+      - name: Compare fire and smoke with Godot (U-24)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
-      - name: ИИ полиции и толпы (U-32), сверка с Godot
+      - name: Compare police and crowd AI with Godot (U-32)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/AI"
-      - name: Шасси машины (U-51), цели drive_physics
+      - name: Check chassis targets from drive_physics (U-51)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
-      - name: Поединок в стойке (I-13), контакты, восприятие и повтор
+      - name: Standing duel contacts, perception and replay (I-13)
         run: dotnet run -c Release --project "unity/Kvartal01/Assets/Kvartal/StandingDuel/Tests~"
-      - name: Тела, пул и кровь (U-31), правила tests/bodies
+      - name: Bodies, pooling and blood against tests/bodies (U-31)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
-      - name: Эффекты взрывов, горелки, обломков и тряски (U-60), сверка с Godot
+      - name: Compare explosions, torch, debris and shake with Godot (U-60)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fx"
-      - name: Данные разрушаемости и IFractureProvider (подготовка PhysX), сверка с GDScript
+      - name: Compare fracture data and IFractureProvider with GDScript before PhysX
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fracture"
-      - name: Данные шторы 203 и контракт IClothProvider
+      - name: Room 203 curtain data and IClothProvider contract
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Cloth"
-      - name: Звук машин, вертолёта, погоды и шагов (U-71, U-72), сверка с Godot
+      - name: Compare vehicle, helicopter, weather and footstep audio with Godot (U-71, U-72)
         run: dotnet test unity/Kvartal.SoundDsp.Tests
-      - name: Двери, люк и взаимодействие (U-25), сверка с Godot
+      - name: Compare doors, hatch and interaction with Godot (U-25)
         run: dotnet test unity/Kvartal.Doors.Tests
-      - name: Массовка, жесты и выбор клипов (U-33, U-30), сверка с Godot
+      - name: Compare crowds, gestures and clip selection with Godot (U-33, U-30)
         run: dotnet test unity/Kvartal.Crowd.Tests
-      - name: Таблица клипов Rocketbox и потерянные ссылки (U-30)
+      - name: Check Rocketbox clips and missing references (U-30)
         run: |
           python3 tools/unity-clips/test_clip_table.py
           python3 tools/unity-clips/clip_table.py check
           python3 tools/unity-clips/gen_cs.py --check
-      - name: Небо и цикл суток (U-21), сверка с Godot
+      - name: Compare sky and time of day with Godot (U-21)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
-      - name: Шины и правила звука (U-70), сверка с Godot
+      - name: Compare audio buses and rules with Godot (U-70)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sound"
-      - name: Таблица статуса переноса (U-90), тесты скрипта
+      - name: Test the migration table generator (U-90)
         run: python3 tools/unity-status/test_status.py
-      - name: Таблица статуса переноса (U-90), свежесть и сводка
+      - name: Check migration table freshness and summarize (U-90)
         run: |
           python3 tools/unity-status/build_status.py --out "$RUNNER_TEMP/status.md"
           cat "$RUNNER_TEMP/status.md" >> "$GITHUB_STEP_SUMMARY"
-          python3 tools/unity-status/build_status.py --check || echo "::warning::docs/unity/status.md устарел, пересоберите: python3 tools/unity-status/build_status.py"
-      - name: "Разрушение школы (U-23), стена, обломки, стекло, взрыв"
+          python3 tools/unity-status/build_status.py --check || echo "::warning::docs/unity/status.md is stale. Run python3 tools/unity-status/build_status.py"
+      - name: "School destruction (U-23), walls, debris, glass and explosions"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
-      - name: Повреждения Нивы (U-52), сверка с Godot
+      - name: Compare Niva damage with Godot (U-52)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Niva"
-      - name: Импортёр мира (U-01b), разбор выгрузки v2 на образце из настоящей выгрузки
+      - name: Parse a real v2 export sample with the world importer (U-01b)
         run: dotnet test unity/Kvartal01/Tests~/World
-      - name: "Данные района (U-20), 132 дома, цвета, порядок случайных чисел"
+      - name: "District data (U-20), 132 houses, colors and random draw order"
         run: dotnet test unity/Kvartal01/Tests~/District
-      - name: "Управление: клавиши и пауза (адаптер ядра к Input System, U-10)"
+      - name: "Controls, keys and pause in the Input System adapter (U-10)"
         run: dotnet test "unity/Kvartal01/Tests~/CoreInput"
-      - name: Шейдеры квартала (U-22a), HLSL компилируется glslang с заглушкой URP
+      - name: Compile district HLSL with glslang and the URP stub (U-22a)
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y glslang-tools
           python3 tools/unity-shaders/check_hlsl.py
-      - name: Карта проекта (docs/map), данные и актуальность HTML
-        run: python3 docs/map/build.py --check || echo "::warning::карта docs/map устарела или данные неверны, см. docs/map/UPDATE.md"
+      - name: Check project map data and generated HTML (docs/map)
+        run: python3 docs/map/build.py --check || echo "::warning::Stale map or invalid data in docs/map. See docs/map/UPDATE.md"

@@ -1,45 +1,45 @@
-# I-13 · ARSA для «Двух бойцов» · #286
+# I-13 · ARSA for Two Fighters · #286
 
-База [rullina/kvartal01](https://github.com/rullina/kvartal01/tree/18677ba2370f1c256646716164fa2c7f77b18440), ветка `duo/arsa`. [ARSA f93b0d8](https://github.com/thecapibara/ARSA/tree/f93b0d864304123d0ca2f792dc8d5a20e5de368a), [авторство и условия](../../credits/i13-zvezda.md). Сохранять LICENSE и NOTICE рядом с библиотекой.
+Base [rullina/kvartal01](https://github.com/rullina/kvartal01/tree/18677ba2370f1c256646716164fa2c7f77b18440), branch `duo/arsa`. [ARSA f93b0d8](https://github.com/thecapibara/ARSA/tree/f93b0d864304123d0ca2f792dc8d5a20e5de368a), [attribution and terms](../../credits/i13-zvezda.md). Keep LICENSE and NOTICE alongside the library.
 
-## Подключение для Тони
+## Coordinator integration
 
-1. Применить патч. Для сборки Duo в `tools/unity-i13/native.py` внутри `lib.write_bytes(...)` сразу после `(here/'impulse.rs').read_bytes()` дописать **`+ (here/'duo-arsa/contact.rs').read_bytes()`**. Один раз на чистый исходник C ABI. Альтернатива без изменения общего скрипта — после обычной подготовки использовать команду `build.py --win64` ниже и взять оттуда ARSA с уведомлениями. Проверить, что в плеер попала именно эта DLL. При старой DLL оба метода вернут false с сообщением об отсутствующем экспорте.
-2. У экземпляра `new NativeBody(false, seed)` вызвать **один** из `DuoArsaShot(slot, from, at, dir, out status)` и `DuoArsaPunch(slot, from, at, dir, out status)` на потоке симуляции до обычного Step. Координатор отвечает за одиночный контакт, дистанцию кулака и препятствия двора. При отказе сохранить status, без повторного воздействия. Сцены, точки запуска, общие скрипты и решатель патч не меняет.
-3. `from` — начало луча, `at` — подтверждённая точка на прокси D2. Оба в метрах относительно исходной точки ног. `dir` — единичное направление в осях Unity. После смещения бойца начало координат остаётся прежним. Проверяется конечность проекции контакта и положение впереди или в начале луча. Нативная геометрия сама находит точку на поверхности. Перенацеливания в центр кости нет.
+1. Apply the patch. For the Duo build, in `tools/unity-i13/native.py` inside `lib.write_bytes(...)` append **`+ (here/'duo-arsa/contact.rs').read_bytes()`** immediately after `(here/'impulse.rs').read_bytes()`. Apply once to clean C ABI source. To leave the shared script unchanged, run `build.py --win64` below after normal preparation and use its ARSA build with the notices. Verify the player received this DLL. With an old DLL both methods return false and report a missing export.
+2. On `new NativeBody(false, seed)` call **one** of `DuoArsaShot(slot, from, at, dir, out status)` and `DuoArsaPunch(slot, from, at, dir, out status)` on the simulation thread before the normal Step. The coordinator handles single contact, fist reach and courtyard obstacles. On rejection record status without repeating the impact. The patch leaves scenes, entry points, shared scripts and solver unchanged.
+3. `from` is the ray origin and `at` the confirmed D2 proxy point, both in meters relative to the initial foot location. `dir` is a unit direction in Unity axes. The origin stays fixed when the fighter moves. The contact projection must be finite and on or ahead of the ray origin. Native geometry finds the surface point without retargeting the bone center.
 
-### Почему нужна дополнительная функция
+### Why an extra function is necessary
 
-В [C ABI](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/bindings/c-abi/src/lib.rs#L605-L656) `arsa_world_fire_weapon` возвращает **число** попаданий (для пистолета 0 или 1), `arsa_world_apply_punch` — индекс тела либо −1. Оба уже меняют мир при попадании. Номер региона из телеметрии не различает предплечье и плечо.
+In the [C ABI](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/bindings/c-abi/src/lib.rs#L605-L656), `arsa_world_fire_weapon` returns a hit **count** (0 or 1 for a pistol). `arsa_world_apply_punch` returns a body index or −1. Both already modify the world on a hit. The telemetry region number cannot distinguish forearm from upper arm.
 
-`kv_duo_arsa_part` только читает существующий мир w через `ArsaWorld::raycast` с тем же пределом 100 м и той же нормализацией, что в каждой команде. При промахе, перекрытии или несовпадении с `MapA[slot]` команда не посылается. При совпадении штатная команда сама повторяет луч и однократно применяет воздействие. Между запросами мир неизменен, параллельные изменения и меняющиеся от запроса к запросу внешние обработчики луча недопустимы. Для пистолета true требует ровно одно попадание, для удара — тот же индекс. В status поле part означает нативный индекс тела. При несовпадении там также есть expected. Никаких вызовов Hit или Step внутри этих методов.
+`kv_duo_arsa_part` only reads existing world w through `ArsaWorld::raycast` using the same 100 m limit and normalization as each command. A miss, obstruction or mismatch with `MapA[slot]` suppresses the command. On a match, the standard command repeats the ray and applies one impact. The world must stay unchanged between queries. Prohibit concurrent changes and external ray handlers that vary between queries. For a pistol, true requires exactly one hit. For a punch it requires the same index. In status, part is the native body index. Mismatches also include expected. Neither method calls Hit or Step.
 
-Этот мир содержит одного бойца с индексами тел 0…16 в порядке BoneId. Индексы Officer 0…20 отображаются в `0,11,12,13,14,15,16,1,1,2,2,3,4,2,5,6,7,2,8,9,10`. Слоты 9, 10, 13, 17 делят Chest. Прокси Officer применяет интерполяцию и IK, поэтому принятый Unity контакт может дать честный промах на капсуле ARSA. В частности, вынесенные вперёд руки D2 не двигают коллайдеры ARSA. Это нужно измерить в общей сцене.
+The world contains one fighter with body indices 0…16 in BoneId order. Officer indices 0…20 map to `0,11,12,13,14,15,16,1,1,2,2,3,4,2,5,6,7,2,8,9,10`. Slots 9, 10, 13 and 17 share Chest. Because the Officer proxy uses interpolation and IK, a confirmed Unity contact may genuinely miss the ARSA capsule. In particular, extending D2 arms leaves ARSA colliders in place. Measure this in the combined scene.
 
-## Сверка со штатным поведением
+## Comparison with standard behavior
 
-* [Playground](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L1043-L1087) стреляет от ray.origin, дульная точка нужна трассеру. WASM дополнительно отдаёт точку и индекс. 32 м в описании пистолета используются при отрисовке промаха. [Удар](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L2105-L2128) использует 140 Н·с. Ветки совместимости старого WASM здесь отключены.
-* [ArsaRagdollAgent](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/bindings/unity/Runtime/ArsaRagdollAgent.cs#L118-L183) переводит мировые координаты в локальные и через ArsaNative отражает X, сила удара по умолчанию 150 Н·с. У нашего стенда боец смотрит вдоль −Z, левая сторона +X. Обратное преобразование к NativeBody.RawPoint отражает только Z у начала и направления. Проверено по стороне раны и попаданию слева. Шаг обоих стендов 1/60 с.
-* [Пистолет](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L1757-L1840) использует kind 0, один луч, 38 Н·с, тяжесть 0,58, урон 22. После импульса вызывает [register_hit_with_dir](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/reflex.rs#L172-L241). Сразу появляются active_wound и повреждение кости 0,493. На шаге apply_procedural_reflexes меняет damage_scale и [обрабатывает рану](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/reflex.rs#L933-L1044). Поза защиты зависит от состояния, свободных рук и других рефлексов. Движение кисти к ране визуально не подтверждено.
-* [Удар](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L1671-L1687) не регистрирует рану. Свыше 12 Н·с прерывает восстановление. Пределы изменения скорости и угловой скорости для удара — 10 м/с и 22 рад/с, для пистолета — 11 м/с и 22 рад/с. В грудь при попадании в другую часть передаётся 65% или 35% избытка соответственно. Старый kv_impulse прикладывает импульс напрямую.
+* [Playground](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L1043-L1087) fires from ray.origin and uses the muzzle point for the tracer. WASM also returns point and index. The pistol’s documented 32 m value controls miss rendering. A [punch](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L2105-L2128) uses 140 N·s. Legacy WASM compatibility paths are disabled here.
+* [ArsaRagdollAgent](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/bindings/unity/Runtime/ArsaRagdollAgent.cs#L118-L183) converts world coordinates to local and reflects X through ArsaNative. Its default punch is 150 N·s. In this lab the fighter faces −Z with +X on the left. The inverse of NativeBody.RawPoint reflects only Z for origin and direction. Wound side and a left-side hit confirmed the mapping. Both labs step at 1/60 s.
+* The [pistol](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L1757-L1840) uses kind 0, one ray, 38 N·s, severity 0.58 and damage 22. After the impulse it calls [register_hit_with_dir](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/reflex.rs#L172-L241). This immediately sets active_wound and bone damage of 0.493. On the next step apply_procedural_reflexes changes damage_scale and [processes the wound](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/reflex.rs#L933-L1044). Guard pose depends on state, free hands and other reflexes. Hand motion toward the wound lacks visual confirmation.
+* A [punch](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L1671-L1687) registers no wound. Above 12 N·s it interrupts recovery. Linear and angular velocity changes are capped at 10 m/s and 22 rad/s for a punch and 11 m/s and 22 rad/s for a pistol. When another part is hit, the chest receives 65% or 35% of the excess respectively. Legacy kv_impulse applies impulse directly.
 
-## Настройки
+## Settings
 
-В [BodyProfile](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/skeleton.rs#L12-L52) действуют следующие границы. Для сравнения указаны пределы ползунков playground/index.html.
+[BodyProfile](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/skeleton.rs#L12-L52) enforces the core bounds below. Compare the sliders in playground/index.html.
 
-| Параметр | Ядро | Playground | ARSA по умолчанию | NativeBody(false, 1301) |
+| Parameter | Core | Playground | ARSA default | NativeBody(false, 1301) |
 |---|---|---|---|---|
-| Рост, м | 1,40–2,40 | 145–230 см | 1,78 | 1,78 |
-| Масса, кг | 40–180 | 45–160 | 75 | 77,69 |
-| Мышечная сила, множитель | 0,25–2 | 0,30–1,80 | 1 | 1 |
+| Height, m | 1.40–2.40 | 145–230 cm | 1.78 | 1.78 |
+| Mass, kg | 40–180 | 45–160 | 75 | 77.69 |
+| Muscle strength multiplier | 0.25–2 | 0.30–1.80 | 1 | 1 |
 
-`arsa_world_update_all_profiles(w, height_m, mass_kg, muscle_ratio)` меняет профиль без сброса. Обновление границ проверено отдельным тестом. `arsa_world_set_active` и `arsa_world_set_auto_get_up` принимают bool, обе настройки включены по умолчанию, применяются без сброса. Для чистого повтора создать новый NativeBody. Параметр конструктора baseline=true даёт 75 кг. Для основных замеров использован штатный профиль проекта без baseline.
+`arsa_world_update_all_profiles(w, height_m, mass_kg, muscle_ratio)` updates the profile without reset. A separate test verified boundary updates. `arsa_world_set_active` and `arsa_world_set_auto_get_up` take bool, default to enabled and apply without reset. Create a new NativeBody for a clean repeat. Constructor parameter baseline=true gives 75 kg. Main measurements used the standard project profile without baseline.
 
-У пистолета сила и урон фиксированы. Тип оружия задаётся на вызов (0 пистолет, 1 дробовик, 2 винтовка), здесь всегда 0. Удар принимает конечный float в Н·с при каждом вызове, штатный диапазон ползунка не задан. Дополнительные настройки патч не выставляет. Оставить панель ARSA пустой до подключения и проверки отдельных сеттеров координатором, особенно при смене роста относительно D2.
+Pistol impulse and damage are fixed. Each call specifies weapon type (0 pistol, 1 shotgun, 2 rifle), always 0 here. A punch takes a finite float in N·s per call with no standard slider range. The patch exposes no additional settings. Keep the ARSA panel empty until the coordinator connects and verifies individual setters, especially when changing height relative to D2.
 
-## Повтор из корня rullina/kvartal01
+## Reproduce from the rullina/kvartal01 root
 
-Linux x64, Python 3, Cargo и Rust, .NET SDK 8. Каталог work вне Unity. build.py берёт временную копию закреплённой ревизии и добавляет только два файла к C ABI. Потребуется доступ к зависимостям Cargo и для проверки API к NuGet.
+Use Linux x64, Python 3, Cargo and Rust, and .NET SDK 8. Keep the work directory outside Unity. build.py uses a temporary copy of the pinned revision and adds only two files to the C ABI. Cargo dependency access is required, plus NuGet for API checks.
 
 ```bash
 set -eu
@@ -53,27 +53,27 @@ dotnet build "$t/Probe.csproj" -c Release -p:CheckUnityApi=true --disable-build-
 dotnet build "$t/Probe.csproj" -c Release --disable-build-servers
 LD_LIBRARY_PATH="$work/linux" dotnet "$t/bin/Release/net8.0/Probe.dll" > "$work/measurements.csv" 2> "$work/calls.log"
 tail -1 "$work/calls.log"
-# Для Win64 нужен x86_64-w64-mingw32-gcc в PATH
+# Win64 requires x86_64-w64-mingw32-gcc in PATH
 rustup target add x86_64-pc-windows-gnu
 python3 "$t/build.py" "$work/ARSA" "$work/win64" --win64
 objdump -p "$work/win64/arsa_c_abi.dll" | grep -E 'kv_duo_arsa_part|arsa_world_(fire_weapon|apply_punch)'
 ```
 
-## Результат изолированной проверки
+## Isolated results
 
-13 нативных тестов прошли. Rust проверяет в том числе возраст раны 0 → 0,016666668 с и в отдельной диагностике принудительное начальное состояние Recovering → Falling от удара до шага. Статическое препятствие отсекает оба воздействия. В C# использованы настоящие NativeBody, NativeBody.Arsa, NativeBody.DuoArsa и Linux C ABI. Standalone.cs предоставляет типы значений вместо редактора. Отдельная компиляция с UnityEngine.Modules 2021.3.33 и NUnit 3.13.3 проверяет API и сборку тестов. Два предупреждения CS0649 относятся к полям P7 старого стенда. Тесты Editor в Unity не запускались.
+All 13 native tests passed. Rust checks include wound age 0 → 0.016666668 s and, in separate diagnostics, a forced initial Recovering state transitioning to Falling after a punch before stepping. A static obstacle blocks both impacts. C# used the actual NativeBody, NativeBody.Arsa, NativeBody.DuoArsa and Linux C ABI. Standalone.cs supplies value types in place of the editor. A separate build with UnityEngine.Modules 2021.3.33 and NUnit 3.13.3 checks API compatibility and test compilation. Two CS0649 warnings concern P7 fields in the old lab. Unity Editor tests were not run.
 
-19 сценариев, каждый с новым миром, seed 1301 (конструктор не передаёт seed в ARSA), 45 шагов прогрева. Луч вдоль +Z из 3 м для выстрела и 0,7 м для удара. Шаг 0 сразу после команды, 1 — после первого внешнего Step, далее до 60. В таблице ΔZ относится к выбранной части на первом шаге. Старый Hit использует 7,5 Н·с из Bench.Pistol или 11 Н·с без блока из Bench.Duel.
+Each of 19 scenarios used a new world, seed 1301 (the constructor does not forward it to ARSA) and 45 warmup steps. Rays point along +Z from 3 m for shots and 0.7 m for punches. Step 0 is immediately after the command and 1 follows the first external Step. Sampling continues through 60. ΔZ refers to the selected part at the first step. Legacy Hit uses 7.5 N·s from Bench.Pistol or 11 N·s for an unblocked punch from Bench.Duel.
 
-| Случай | Officer → ARSA | HP и регион сразу | damage_scale на шаге 1 | ΔZ, мм | ΔZ старого Hit, мм |
+| Case | Officer → ARSA | Immediate HP and region | damage_scale at step 1 | ΔZ, mm | Legacy Hit ΔZ, mm |
 |---|---|---|---|---:|---:|
-| ПМ, грудь | 10 → 2 | 78, Torso (3) | 0,64504 | 24,43 | 4,68 |
-| ПМ, левое предплечье | 15 → 6 | 78, LeftArm (1) | 0,64504 | 103,39 | 55,74 |
-| Удар, грудь | 10 → 2 | 100, нет | 1 | 82,43 | 6,84 |
-| Удар, левое предплечье | 15 → 6 | 100, нет | 1 | 94,26 | 80,28 |
+| PM, chest | 10 → 2 | 78, Torso (3) | 0.64504 | 24.43 | 4.68 |
+| PM, left forearm | 15 → 6 | 78, LeftArm (1) | 0.64504 | 103.39 | 55.74 |
+| Punch, chest | 10 → 2 | 100, none | 1 | 82.43 | 6.84 |
+| Punch, left forearm | 15 → 6 | 100, none | 1 | 94.26 | 80.28 |
 
-При равном импульсе старый Hit в грудь 38 Н·с дал 23,93 мм, HP 100, без раны и снижения damage_scale. При 140 Н·с в грудь оба пути дали одинаковое ΔZ на шаге 1. На предплечье старый Hit 140 Н·с дал 715,76 мм. Подмена удара прямым импульсом недопустима.
+At equal impulse, legacy Hit to the chest at 38 N·s gave 23.93 mm, HP 100, no wound and no reduction in damage_scale. At 140 N·s to the chest both paths gave identical ΔZ at step 1. On the forearm, legacy Hit at 140 N·s gave 715.76 mm. Never substitute a direct impulse for a punch.
 
-Промахи и несовпадения (фактическая 2 при ожидаемой 1 и 6 при ожидаемой 5) дали на шаге 60 те же трансформы, телеметрию и параметры суставов, что и прогон без воздействия. Перезапуск воспроизвёл выстрел в грудь. Два полных прогона дали идентичные CSV и журналы вызовов. Колонки CSV содержат шаг после команды, ожидаемую часть, здоровье, регион и точку раны, коэффициент повреждённого сустава, состояние, смещение выбранного слота и координаты обеих кистей в метрах Unity. Фактический индекс либо причина отказа есть в calls.log.
+At step 60, misses and mismatches (actual 2 versus expected 1 and 6 versus 5) matched the no-impact run’s transforms, telemetry and joint parameters. Restart reproduced the chest shot. Two full runs yielded identical CSV files and call logs. CSV columns cover step after command, expected part, health, wound region and point, damaged joint coefficient, state, selected slot displacement and both hands’ coordinates in Unity meters. See calls.log for actual index or rejection reason.
 
-Проверены сборка DLL Win64 и её экспорты. Запуск на Windows, Unity 6000.3.30f1, визуальная реакция, сцены CourtyardNiva, -kvI13 и общий -kvDuo остаются для интеграции. Сверка Playground проведена по исходникам.
+The Win64 DLL build and exports were verified. Windows execution, Unity 6000.3.30f1, visual response, CourtyardNiva, -kvI13 and combined -kvDuo remain open for integration. Playground was checked against source.
