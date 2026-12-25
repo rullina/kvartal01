@@ -15,7 +15,7 @@ using Kvartal.Contracts;
 namespace Kvartal.DemoCompare.RoomRuntime
 {
     [DisallowMultipleComponent, RequireComponent(typeof(DemoCompareRoom)), DefaultExecutionOrder(-20)]
-    public sealed class ArsaRoomBinding : MonoBehaviour
+    public sealed partial class ArsaRoomBinding : MonoBehaviour
     {
         const int TickRate = 60;
         const double TickSeconds = 1.0 / TickRate;
@@ -41,6 +41,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         {
             room = GetComponent<DemoCompareRoom>();
             room.Bind(OpenRoom);
+            StartSmoke();
         }
 
         RoomLease OpenRoom(BackendChoice choice, ulong generation, Transform views)
@@ -138,7 +139,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 GUI.Label(new Rect(16, Screen.height - 42, Screen.width - 32, 28), active.LastContact);
         }
 
-        sealed class Session : IDisposable, IBulletWorld
+        sealed partial class Session : IDisposable, IBulletWorld
         {
             readonly RoomActor[] actors = new RoomActor[2];
             readonly BackendChoice choice;
@@ -157,7 +158,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public ulong Generation { get; }
             public bool Menu { get; private set; } = true;
             public bool WantsGrab => !Menu && input.isActiveAndEnabled && input.SelectedItem == ViewItem.Marker;
-            public bool WeaponSelected => input != null && input.SelectedItem == ViewItem.Shot;
+            public bool WeaponSelected => automated || (input != null && input.SelectedItem == ViewItem.Shot);
             public string WeaponStatus => !firstPerson.Ready ? "Оружие: подготовьте модели через меню Kvartal"
                 : firstPerson.Status;
             public RoomGrabTool Grab { get; private set; }
@@ -248,7 +249,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             public void PresentWeapon(Mouse mouse, Keyboard keyboard, float dt)
             {
-                bool usable = !Menu && WeaponSelected && mouse != null && Application.isFocused && Time.timeScale > 0f;
+                bool usable = automated || (!Menu && WeaponSelected && mouse != null && Application.isFocused && Time.timeScale > 0f);
                 if (usable && keyboard != null)
                 {
                     if (keyboard.digit3Key.wasPressedThisFrame) firstPerson.Select(RoomWeapon.Pistol);
@@ -258,8 +259,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var muzzle = firstPerson.Muzzle - room.Camera.transform.position;
                 bool blocked = fireQueued && room.RaycastSurface(new Ray(room.Camera.transform.position, muzzle.normalized),
                     muzzle.magnitude, out _);
-                firstPerson.Frame(usable, mouse != null && mouse.leftButton.isPressed,
-                    mouse != null && mouse.rightButton.isPressed, keyboard != null && keyboard.eKey.isPressed,
+                firstPerson.Frame(usable, automated ? autoHold : mouse != null && mouse.leftButton.isPressed,
+                    !automated && mouse != null && mouse.rightButton.isPressed, keyboard != null && keyboard.eKey.isPressed,
                     fireQueued, keyboard != null && keyboard.eKey.wasPressedThisFrame, !blocked, dt);
                 fireQueued = false;
             }
@@ -388,6 +389,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 accumulatedTime -= steps * TickSeconds;
                 for (int i = 0; i < steps; i++)
                 {
+                    Ticks++;
                     foreach (var actor in actors)
                     {
                         actor.Step();

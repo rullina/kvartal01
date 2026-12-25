@@ -147,6 +147,16 @@ namespace Kvartal.DemoCompare.RoomRuntime
             return ++wounds[part];
         }
 
+        public int WoundCount
+        {
+            get
+            {
+                int total = 0;
+                foreach (var count in wounds) total += count;
+                return total;
+            }
+        }
+
         public void UpdateFeedback() => feedback?.Draw();
 
         ContactCommand Command(long serial, Vector3 from, Vector3 to, float strength) =>
