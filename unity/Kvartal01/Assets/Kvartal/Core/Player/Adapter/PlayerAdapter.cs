@@ -7,10 +7,10 @@ using CoreVector2 = System.Numerics.Vector2;
 namespace Kvartal.Core.Player.Adapter
 {
     /// <summary>
-    /// Игрок в Unity: движение, стойки, автоподъём, лестница, обзор и камера поверх чистого ядра Kvartal.Core.Player.
-    /// Состав на объекте: CharacterController, дочерний head (глаза), в нём Camera.
-    /// Замедление времени: Time.timeScale и Time.fixedDeltaTime ставить вместе (SetTimeScale), иначе шаг не равен Godot.
-    /// Не проверено в редакторе Unity и на Windows: сверка идёт на заглушках (unity/Stubs~/AdapterCheck).
+    /// Unity player movement, stances, stepping, climbing, look and camera over Kvartal.Core.Player logic.
+    /// Requires a CharacterController and a child head (eyes) containing a Camera.
+    /// For slow motion, set Time.timeScale and Time.fixedDeltaTime together (SetTimeScale) to match Godot physics steps.
+    /// Checked against stubs (unity/Stubs~/AdapterCheck). Unverified in Unity Editor and on Windows.
     /// </summary>
     public sealed class PlayerAdapter : MonoBehaviour
     {
@@ -35,10 +35,10 @@ namespace Kvartal.Core.Player.Adapter
         public IPlayerInputSource InputSource { get; set; } = new LegacyPlayerInput();
         public UnityPlayerWorld World { get; private set; }
 
-        /// <summary>Отдача оружия на камеру (view_kick: x — наклон, y — крен, радианы). По умолчанию нет.</summary>
+        /// <summary>Weapon camera recoil (view_kick in radians, x pitch, y roll). Defaults to none.</summary>
         public Func<CoreVector2> WeaponKick { get; set; }
 
-        /// <summary>Звуковые события такта (шаг, посадка, перекладина): клип выбирает звуковая подсистема.</summary>
+        /// <summary>Sound events for this tick (step, landing, rung). The audio system chooses clips.</summary>
         public event Action<bool> Footstep;
         public event Action Landed;
         public event Action Rung;
@@ -51,14 +51,14 @@ namespace Kvartal.Core.Player.Adapter
             Locomotion.Ladders = World;
         }
 
-        /// <summary>Как Engine.time_scale в Godot: игровое время замедляется, физический шаг остаётся 60 Гц по реальному времени.</summary>
+        /// <summary>Like Godot Engine.time_scale, slow game time while physics stays at 60 Hz in real time.</summary>
         public static void SetTimeScale(float scale)
         {
             Time.timeScale = scale;
             Time.fixedDeltaTime = scale / 60f;
         }
 
-        /// <summary>reset_to: поставить игрока (ноги) и взгляд, сбросить скорость и лестницу.</summary>
+        /// <summary>reset_to sets feet and view, clears velocity and leaves the ladder.</summary>
         public void ResetTo(Vector3 feetUnity, double yaw, double pitch)
         {
             controller.enabled = false;
@@ -70,7 +70,7 @@ namespace Kvartal.Core.Player.Adapter
             World.SetGrounded(false);
         }
 
-        /// <summary>block_held_jump: пробел, которым пропустили катсцену, не должен стать прыжком.</summary>
+        /// <summary>block_held_jump prevents a Space press that skipped a cutscene from triggering a jump.</summary>
         public void BlockHeldJump() => Locomotion.BlockHeldJump(InputSource.Jump);
 
         private void Update()
@@ -101,7 +101,7 @@ namespace Kvartal.Core.Player.Adapter
             if (Locomotion.RungDue) Rung?.Invoke();
         }
 
-        /// <summary>run_cap: 1 — бег как обычно, 0 — бега нет (сцена школы).</summary>
+        /// <summary>run_cap allows normal running at 1 and disables it at 0 (school scene).</summary>
         public float RunCap { get; set; } = 1f;
 
         private void ApplyCamera(double realDelta, double processDelta)
@@ -110,7 +110,7 @@ namespace Kvartal.Core.Player.Adapter
             CoreVector2 kick = WeaponKick != null ? WeaponKick() : CoreVector2.Zero;
             System.Numerics.Vector3 rot = View.CameraRotation(realDelta, shake, kick);
             head.localPosition = new Vector3(0f, (float)Locomotion.EyeHeight(bob), 0f);
-            // Godot: поворот головы вокруг +Y на yaw, камера — pitch вокруг X и крен вокруг Z. Отражение Z меняет знак yaw и pitch.
+            // Godot rotates the head about +Y (yaw) and camera about X (pitch) and Z (roll). Reflecting Z reverses yaw and pitch.
             head.localRotation = Quaternion.Euler(0f, (float)(-View.Yaw * Mathf.Rad2Deg), 0f);
             cam.transform.localRotation = Quaternion.Euler(-rot.X * Mathf.Rad2Deg, 0f, rot.Z * Mathf.Rad2Deg);
             cam.fieldOfView = (float)View.VerticalFov(horizontalFov, cam.aspect);

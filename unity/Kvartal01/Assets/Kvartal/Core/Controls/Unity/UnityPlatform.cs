@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 namespace Kvartal.Core.Controls.UnityAdapters
 {
-    /// <summary>Time.timeScale как <see cref="ITimeScale"/>. Update, uGUI и ввод при нуле работают, FixedUpdate и физика стоят.</summary>
+    /// <summary>Time.timeScale as <see cref="ITimeScale"/>. At zero, Update, uGUI and input run while FixedUpdate and physics stop.</summary>
     public sealed class UnityTimeScale : ITimeScale
     {
         public float Scale
@@ -15,7 +15,7 @@ namespace Kvartal.Core.Controls.UnityAdapters
         }
     }
 
-    /// <summary>Курсор: в игре заперт и спрятан, в меню свободен.</summary>
+    /// <summary>Lock and hide the cursor during play. Free it in menus.</summary>
     public sealed class UnityCursor : ICursor
     {
         public bool Captured
@@ -29,7 +29,7 @@ namespace Kvartal.Core.Controls.UnityAdapters
         }
     }
 
-    /// <summary>Таблица Key Input System → код Godot. Строится один раз по именам элементов Key (без выделений в кадре).</summary>
+    /// <summary>Build the Input System Key → Godot code table once from Key names to avoid per-frame allocations.</summary>
     public static class UnityKeyTable
     {
         public static Dictionary<Key, int> Build()
@@ -46,9 +46,9 @@ namespace Kvartal.Core.Controls.UnityAdapters
     }
 
     /// <summary>
-    /// Опрос клавиатуры: события нажатия и отпускания этого кадра уходят в <see cref="InputRouter"/>.
-    /// Опрос по кадрам не даёт автоповтора, поэтому echo всегда false (меню его и так игнорирует).
-    /// Класс не MonoBehaviour, чтобы проверяться без сцены.
+    /// Poll the keyboard and send this frame's presses and releases to <see cref="InputRouter"/>.
+    /// Frame polling has no auto-repeat, so echo is always false. The menu ignores it anyway.
+    /// A plain class allows testing without a scene.
     /// </summary>
     public sealed class KeyboardPoller
     {
@@ -65,7 +65,7 @@ namespace Kvartal.Core.Controls.UnityAdapters
         {
             if (keyboard != null)
             {
-                // Отпускания раньше нажатий: быстрый «отпустил и нажал заново» не потеряет нажатие
+                // Process releases before presses to keep rapid re-presses.
                 foreach (var key in keyboard.allKeys)
                     if (key.wasReleasedThisFrame && _table.TryGetValue(key.keyCode, out int up)) _router.Feed(up, false);
                 foreach (var key in keyboard.allKeys)
@@ -76,8 +76,8 @@ namespace Kvartal.Core.Controls.UnityAdapters
     }
 
     /// <summary>
-    /// Тонкая обвязка: Update опрашивает клавиатуру, LateUpdate закрывает кадр, потеря фокуса отпускает всё.
-    /// Создаёт Bootstrap: <c>gameObject.AddComponent&lt;ControlsBehaviour&gt;().Bind(router)</c>.
+    /// Update polls the keyboard, LateUpdate ends the frame and focus loss releases all keys.
+    /// Bootstrap creates it with <c>gameObject.AddComponent&lt;ControlsBehaviour&gt;().Bind(router)</c>.
     /// </summary>
     public sealed class ControlsBehaviour : MonoBehaviour
     {

@@ -36,7 +36,7 @@ def map_rows(path):
             if len(cells) < 9:
                 continue
             strip = lambda s: s.strip("`")
-            rows.append({"no": cells[0], "smoke": cells[1] == "да", "expected": strip(cells[2]), "args": strip(cells[3])})
+            rows.append({"no": cells[0], "smoke": cells[1] in ("yes", "да"), "expected": strip(cells[2]), "args": strip(cells[3])})
     return rows
 
 
@@ -58,17 +58,17 @@ def main():
     all_cases = list(reg) + [c for c in smoke if c not in reg]
     for c in all_cases:
         if c not in table_keys:
-            errors.append("нет в %s: %s %s" % (a.map, c[0], c[1]))
+            errors.append("missing from %s: %s %s" % (a.map, c[0], c[1]))
     for k in table_keys:
         if k not in all_cases:
-            errors.append("лишняя строка в %s: %s %s" % (a.map, k[0], k[1]))
+            errors.append("extra row in %s: %s %s" % (a.map, k[0], k[1]))
     if len(set(table_keys)) != len(table_keys):
         # Two bodies rows can differ by arguments. Reject exact duplicates.
-        errors.append("в таблице есть полностью повторяющиеся строки")
+        errors.append("duplicate table rows")
     for r in table:
         key = (r["expected"], r["args"])
         if r["smoke"] != (key in smoke):
-            errors.append("%s: столбец Smoke не совпадает с ci-smoke.sh" % r["no"])
+            errors.append("%s: Smoke column differs from ci-smoke.sh" % r["no"])
 
     with open(a.points, encoding="utf-8") as f:
         doc = json.load(f)
@@ -77,27 +77,27 @@ def main():
     got = [p["id"] for p in pts]
     for i in want:
         if i not in got:
-            errors.append("точки %s нет в points.json" % i)
+            errors.append("point %s missing from points.json" % i)
     for i in got:
         if i not in want:
-            errors.append("точка %s есть в points.json, но не в tests/shots/*.gd" % i)
+            errors.append("point %s in points.json is missing from tests/shots/*.gd" % i)
     if len(set(got)) != len(got):
-        errors.append("повторяются id точек в points.json")
+        errors.append("duplicate point IDs in points.json")
     for p in pts:
         has_pos = bool(p.get("pos")) or (p.get("resolve") or {}).get("pos")
         if not has_pos:
-            errors.append("точка %s без позиции" % p["id"])
+            errors.append("point %s has no position" % p["id"])
         if p.get("mode") not in ("player", "free"):
-            errors.append("точка %s: mode должен быть player или free" % p["id"])
+            errors.append("point %s: mode must be player or free" % p["id"])
         if p.get("mode") == "free" and not p.get("look_at"):
-            errors.append("точка %s: mode=free требует look_at" % p["id"])
+            errors.append("point %s: mode=free requires look_at" % p["id"])
 
     if errors:
-        print("check_parity: %d расхождений" % len(errors))
+        print("check_parity: %d mismatches" % len(errors))
         for e in errors:
             print("  -", e)
         return 1
-    print("check_parity: OK — %d строк тестов (smoke %d), %d точек снимков" % (len(all_cases), len(smoke), len(pts)))
+    print("check_parity: OK — %d test rows (smoke %d), %d camera points" % (len(all_cases), len(smoke), len(pts)))
     return 0
 
 

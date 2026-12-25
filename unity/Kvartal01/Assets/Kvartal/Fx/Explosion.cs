@@ -7,14 +7,14 @@ namespace Kvartal.Fx
 {
     public enum BlastLayerKind { Flare, Sphere, Ring }
 
-    /// <summary>Слой вспышки: билборд свечения, сфера или ударное кольцо по земле. Растёт от R0 до R1 за Life.</summary>
+    /// <summary>Flash layer (glow billboard, sphere or ground shock ring) grows from R0 to R1 over Life.</summary>
     public sealed class BlastLayer
     {
         public BlastLayerKind Kind;
         public Rgba Color;
         public double R0, R1, Life, A0;
-        public double Y;                  // над центром взрыва; у кольца не используется
-        public bool OnGround;             // кольцо: земля + 0,15
+        public double Y;                  // height above blast center, unused for rings
+        public bool OnGround;             // ring at ground + 0.15
 
         public double WorldY(double centerY, double groundY) { return OnGround ? groundY + 0.15 : centerY + Y; }
     }
@@ -28,7 +28,7 @@ namespace Kvartal.Fx
         public double FogEnergy;
     }
 
-    /// <summary>Один обломок взрыва: размер, смещение, скорости, время жизни, горит ли, угли или железо.</summary>
+    /// <summary>One fragment's size, offset, velocities, lifetime, burning state and material (embers or iron).</summary>
     public sealed class DebrisSpawn
     {
         public Vector3 Size, Offset, Velocity, AngularVelocity, Rotation;
@@ -37,15 +37,15 @@ namespace Kvartal.Fx
     }
 
     /// <summary>
-    /// Взрыв (<c>scripts/fx/explosion.gd</c>) как данные: огни, слои вспышки, пять выбросов частиц,
-    /// число обломков и их разброс, пятно гари, тряска, радиусы ударной волны. Рендера нет.
-    /// power 1 ≈ УАЗ; УАЗ 1,35, вертолёт 2,6.
+    /// Explosion data (<c>scripts/fx/explosion.gd</c>) includes lights, flash layers, five particle bursts,
+    /// debris count and spread, scorch mark, shake and shockwave radii. No rendering.
+    /// Power 1 is roughly a UAZ. Actual values are 1.35 for a UAZ, 2.6 for a helicopter.
     /// </summary>
     public sealed class ExplosionSpec
     {
-        public const double BlastRadiusBase = 14.5;     // радиус ударной волны при power 1
+        public const double BlastRadiusBase = 14.5;     // shockwave radius at power 1
         public const double LampRadiusBase = 21.5;
-        public const double Lifetime = 12.0;            // после этого узел удаляется
+        public const double Lifetime = 12.0;            // remove the node after this time
 
         public double Power;
         public LightSpec Flash, Core;
@@ -54,9 +54,9 @@ namespace Kvartal.Fx
         public int DebrisCount;
         public double ScorchSize;
 
-        /// <summary>Радиус, в котором вызывается apply_blast у актёров и игрока.</summary>
+        /// <summary>Radius for calling apply_blast on actors and the player.</summary>
         public double BlastRadius { get { return BlastRadiusBase * Power + 2.0; } }
-        /// <summary>Радиус разбития ламп (breakable_lamp).</summary>
+        /// <summary>Lamp break radius (breakable_lamp).</summary>
         public double LampRadius { get { return LampRadiusBase * Power; } }
 
         public double ShakeAmount(double cameraDistance) { return FxLib.ExplosionShake(Power, cameraDistance); }
@@ -64,7 +64,7 @@ namespace Kvartal.Fx
         public bool InBlastRadius(Vec3 center, Vec3 targetPosition) => (targetPosition - center).Length <= BlastRadius;
         public bool InLampRadius(Vec3 center, Vec3 lampPosition) => (lampPosition - center).Length <= LampRadius;
 
-        /// <summary>Ударная волна по контракту IBlastable (scripts/fx/explosion.gd._shockwave).</summary>
+        /// <summary>Shockwave via IBlastable (scripts/fx/explosion.gd._shockwave).</summary>
         public bool ApplyBlastIfInRange(Vec3 center, Vec3 targetPosition, IBlastable target)
         {
             if (target == null || !InBlastRadius(center, targetPosition)) return false;
@@ -72,10 +72,10 @@ namespace Kvartal.Fx
             return true;
         }
 
-        /// <summary>Звук взрыва через ISfxService (scripts/fx/explosion.gd: Sfx.explosion(pos, power)).</summary>
+        /// <summary>Explosion audio via ISfxService (scripts/fx/explosion.gd: Sfx.explosion(pos, power)).</summary>
         public void PlaySound(Vec3 center, ISfxService sfx = null) => (sfx ?? Services.Sfx).Explosion(center, (float)Power);
 
-        /// <summary>Звук разбитых фонарей от ударной волны (scripts/fx/explosion.gd: Sfx.play_at("glass", pos, -4.0)).</summary>
+        /// <summary>Lamps shattered by the shockwave (scripts/fx/explosion.gd: Sfx.play_at("glass", pos, -4.0)).</summary>
         public void PlayBrokenLampSound(Vec3 center, ISfxService sfx = null) => (sfx ?? Services.Sfx).PlayAt(SurfaceKinds.Glass, center, -4f);
 
         private static Rgba C(float r, float g, float b, float a = 1f) { return new Rgba(r, g, b, a); }
@@ -154,16 +154,16 @@ namespace Kvartal.Fx
                     Gravity = new Vector3(0, -9.8f, 0), DampMin = 0.5, DampMax = 1.5, Ramp = spark, Box = 0.6, ScaleMin = 0.4,
                 },
             });
-            // GDScript round(): половинки от нуля
+            // GDScript round() rounds halves away from zero.
             s.DebrisCount = (int)Math.Round(14 + 8 * P, MidpointRounding.AwayFromZero);
             s.ScorchSize = 9.5 * sq;
             return s;
         }
 
         /// <summary>
-        /// Раскладка обломков. Порядок вызовов rng как в GDScript: размер (3), смещение (3), скорость
-        /// по направлению, подброс, вращение (3), время жизни, затем случайный поворот (3, доли от TAU).
-        /// Каждый четвёртый обломок — угли (светятся), каждый пятый горит 1,6 с.
+        /// Debris layout follows GDScript rng call order. Sample size (3), offset (3), directional speed,
+        /// upward boost, spin (3), lifetime, then random rotation (3 fractions of TAU).
+        /// Every fourth fragment glows as embers. Every fifth burns for 1.6 s.
         /// </summary>
         public List<DebrisSpawn> PlanDebris(IFxRandom rng)
         {
@@ -187,11 +187,11 @@ namespace Kvartal.Fx
             return list;
         }
 
-        /// <summary>Поворот пятна гари вокруг вертикали, рад.</summary>
+        /// <summary>Scorch rotation about the vertical axis in radians.</summary>
         public static double ScorchYaw(IFxRandom rng) { return rng.Next() * 2 * Math.PI; }
     }
 
-    /// <summary>Состояние слоя вспышки по времени.</summary>
+    /// <summary>Flash layer state over time.</summary>
     public struct LayerState
     {
         public bool Visible;
@@ -200,9 +200,9 @@ namespace Kvartal.Fx
     }
 
     /// <summary>
-    /// Ход взрыва во времени (<c>Explosion._process</c>): свет гаснет экспонентой, слои растут по
-    /// кривой 1-(1-u)², прозрачность падает как (1-u)². Через 12 с узел удаляется.
-    /// До первого Step значения как у свежесозданных узлов движка (энергия света 1, масштаб 1).
+    /// Explosion timeline (<c>Explosion._process</c>). Light fades exponentially. Layers grow as
+    /// 1-(1-u)² and alpha falls as (1-u)². Remove the node after 12 s.
+    /// Before the first Step, use new engine node defaults (light energy 1, scale 1).
     /// </summary>
     public sealed class ExplosionPlayback
     {

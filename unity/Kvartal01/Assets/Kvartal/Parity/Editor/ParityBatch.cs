@@ -7,11 +7,11 @@ using UnityEngine;
 namespace Kvartal.Parity.Editor
 {
     /// <summary>
-    /// Сборка плеера для паритетного стенда в batchmode (без -nographics: плееру нужна видеокарта):
+    /// Build the parity harness Player in batchmode. Omit -nographics because the Player needs a GPU.
     ///   Unity.exe -batchmode -quit -projectPath unity/Kvartal01 -buildTarget Win64
-    ///       -executeMethod Kvartal.Parity.Editor.ParityBatch.Build -parity-build ПАПКА [-parity-scene Assets/…/Game.unity]
-    /// Дальше плеер запускают ключами из ParityRunner (см. tools/unity-parity/Run-Parity.ps1).
-    /// Не проверено: Unity в облаке не запускался.
+    ///       -executeMethod Kvartal.Parity.Editor.ParityBatch.Build -parity-build FOLDER [-parity-scene Assets/…/Game.unity]
+    /// Then run the Player with ParityRunner flags (see tools/unity-parity/Run-Parity.ps1).
+    /// Unverified. Unity was not run in the cloud.
     /// </summary>
     public static class ParityBatch
     {
@@ -29,7 +29,7 @@ namespace Kvartal.Parity.Editor
             string dir = Arg("-parity-build");
             if (string.IsNullOrEmpty(dir))
             {
-                Debug.LogError("[parity] нужен -parity-build ПАПКА");
+                Debug.LogError("[parity] -parity-build FOLDER required");
                 EditorApplication.Exit(2);
                 return;
             }
@@ -39,7 +39,7 @@ namespace Kvartal.Parity.Editor
                 : EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
             {
-                Debug.LogError("[parity] нет сцены: задать -parity-scene или включить сцену в Build Settings");
+                Debug.LogError("[parity] no scene. Set -parity-scene or enable a scene in Build Settings");
                 EditorApplication.Exit(2);
                 return;
             }
@@ -48,10 +48,10 @@ namespace Kvartal.Parity.Editor
                 scenes = scenes,
                 locationPathName = System.IO.Path.Combine(dir, "KvartalParity.exe"),
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.Development,   // счётчики отрисовки есть только в Development Build
+                options = BuildOptions.Development,   // Rendering counters require a Development Build.
             };
             BuildReport report = BuildPipeline.BuildPlayer(options);
-            Debug.Log("[parity] сборка: " + report.summary.result);
+            Debug.Log("[parity] build: " + report.summary.result);
             EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
     }

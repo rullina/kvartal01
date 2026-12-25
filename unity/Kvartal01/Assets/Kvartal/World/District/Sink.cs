@@ -3,7 +3,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.World.District
 {
-    /// <summary>Слои и радиус укрытий района по scripts/district/district.gd и police_ai.gd.</summary>
+    /// <summary>District cover layers and radius per scripts/district/district.gd and police_ai.gd.</summary>
     public static class DistrictCollision
     {
         public const int WorldLayer = CollisionLayers.World;
@@ -25,46 +25,46 @@ namespace Kvartal.World.District
         }
     }
 
-    /// <summary>Какой общий меш использует экземпляр (в Godot — поля <c>*_mesh</c> района).</summary>
+    /// <summary>Shared mesh for an instance (Godot district <c>*_mesh</c> fields).</summary>
     public enum MeshKind { Box, Cyl, Orb, Ball, Card }
 
-    /// <summary>Какой материал (в Godot — поля <c>mat_*</c> района). Листва: <c>Leaf</c> шарики, <c>LeafBroad</c>/<c>LeafBirch</c> листовые карты.</summary>
+    /// <summary>Material (Godot district <c>mat_*</c> fields). Foliage uses <c>Leaf</c> spheres or <c>LeafBroad</c>/<c>LeafBirch</c> cards.</summary>
     public enum MatKind { City, Metal, Leaf, LeafBroad, LeafBirch, Bark }
 
-    /// <summary>Что кладёт в Unity-мир построитель района. В Unity его реализует адаптер (MultiMesh, коллайдеры, префабы).</summary>
+    /// <summary>District builder output. The Unity adapter implements this with MultiMesh, colliders and prefabs.</summary>
     public interface IDistrictSink
     {
-        /// <summary>Начало этапа: имя из <see cref="DistrictStages.Order"/>.</summary>
+        /// <summary>Starts a stage named in <see cref="DistrictStages.Order"/>.</summary>
         void BeginStage(string stage);
 
-        /// <summary>Один экземпляр в пакет (<c>Batcher.add</c>): единичный меш, материал, трансформ, цвет, тень, custom data шейдера.</summary>
+        /// <summary>Adds one instance to a batch (<c>Batcher.add</c>) with unit mesh, material, transform, color, shadow and custom shader data.</summary>
         void Instance(MeshKind mesh, MatKind mat, Xf xf, Rgba color, bool shadow, Rgba custom);
 
-        /// <summary>Плоскость земли (<c>PlaneMesh</c> размером в метрах). <paramref name="kind"/>: тип покрытия в шейдере земли; −1 для дорожки стадиона.</summary>
+        /// <summary>Ground plane (<c>PlaneMesh</c> in meters). <paramref name="kind"/> selects the ground shader surface type, −1 for the stadium track.</summary>
         void GroundPlane(string name, double sizeX, double sizeZ, Xf xf, Rgba tint, int kind);
 
-        /// <summary>Коробка коллизии (<c>solid</c>): центр по высоте y0 + h/2, поворот −a вокруг Y.</summary>
+        /// <summary>Collision box (<c>solid</c>) centered at height y0 + h/2 and rotated −a around Y.</summary>
         void Solid(string kind, double x, double z, double w, double d, double a, double h, double y0);
 
-        /// <summary>Укрытие (<c>cover_body</c>): ширина w, высота h, глубина d; позиция по земле, поворот −a.</summary>
+        /// <summary>Cover (<c>cover_body</c>) with width w, height h, depth d, ground position and rotation −a.</summary>
         void Cover(string name, double x, double z, double w, double h, double d, double a);
 
-        /// <summary>Укрытие сдвинули по Z после создания (<c>cb.position.z = …</c>).</summary>
+        /// <summary>Cover shifted along Z after creation (<c>cb.position.z = …</c>).</summary>
         void CoverMovedZ(string name, double z);
 
-        /// <summary>Готовая модель внутри укрытия: скамейка Poly Haven или контейнер, который адаптер масштабирует под габарит.</summary>
+        /// <summary>Model inside cover, a Poly Haven bench or dumpster scaled to fit by the adapter.</summary>
         void CoverModel(string cover, ModelKind model, V3 localPos, double yaw);
 
-        /// <summary>Надпись (<c>Label3D</c>): шрифт 64, размер пикселя h/110.</summary>
+        /// <summary>Label (<c>Label3D</c>) with font size 64 and pixel size h/110.</summary>
         void Sign(string text, V3 pos, Rgba color, double pixelSize);
 
-        /// <summary>Фонарь с огнями и лампочками.</summary>
+        /// <summary>Fixture with lights and bulbs.</summary>
         void Lamp(LampSpec lamp);
     }
 
     public enum ModelKind { Bench, Container }
 
-    /// <summary>Источник света фонаря. Координаты локальные, относительно фонаря.</summary>
+    /// <summary>Fixture light source in fixture-local coordinates.</summary>
     public sealed class LampLight
     {
         public bool Spot;
@@ -74,7 +74,7 @@ namespace Kvartal.World.District
         public bool Shadow;
     }
 
-    /// <summary>Светящийся ящик фонаря (<c>_bulb</c>).</summary>
+    /// <summary>Emissive bulb box (<c>_bulb</c>).</summary>
     public sealed class LampBulb
     {
         public V3 Size;
@@ -83,7 +83,7 @@ namespace Kvartal.World.District
         public double Energy;
     }
 
-    /// <summary>Фонарь: уличный, настенный или прожектор. Порядок детей как в Godot: огни, лампочки, коллизия.</summary>
+    /// <summary>Street lamp, wall lamp or floodlight. Child order matches Godot (lights, bulbs, collision).</summary>
     public sealed class LampSpec
     {
         public string Name, Kind;
@@ -94,7 +94,7 @@ namespace Kvartal.World.District
         public V3 ColliderSize;
     }
 
-    /// <summary>Запоминает всё, что построил район: для тестов и для адаптера, которому проще перебрать готовые списки.</summary>
+    /// <summary>Records all district output for tests and adapters that iterate over completed lists.</summary>
     public sealed class RecordingSink : IDistrictSink
     {
         public sealed class Item
@@ -129,7 +129,7 @@ namespace Kvartal.World.District
         public readonly List<Plane> Planes = new List<Plane>();
         public readonly List<SolidItem> Solids = new List<SolidItem>();
         public readonly List<CoverItem> Covers = new List<CoverItem>();
-        /// <summary>Сдвиги укрытий по Z после создания, в порядке вызова (<see cref="Covers"/> хранит исходные аргументы).</summary>
+        /// <summary>Post-creation Z shifts in call order. <see cref="Covers"/> retains original arguments.</summary>
         public readonly List<KeyValuePair<string, double>> Moves = new List<KeyValuePair<string, double>>();
         public readonly List<ModelItem> Models = new List<ModelItem>();
         public readonly List<SignItem> Signs = new List<SignItem>();
@@ -151,7 +151,7 @@ namespace Kvartal.World.District
             Signs.Add(new SignItem { Text = text, Pos = pos, Color = color, PixelSize = pixelSize });
         public void Lamp(LampSpec lamp) => Lamps.Add(lamp);
 
-        /// <summary>Эффективная позиция укрытия с учётом последних сдвигов CoverMovedZ (например, Stand).</summary>
+        /// <summary>Cover position after the latest CoverMovedZ shifts (e.g. Stand).</summary>
         public Vec3 EffectiveCoverPosition(CoverItem cover)
         {
             double z = cover.Z;

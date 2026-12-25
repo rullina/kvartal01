@@ -84,10 +84,10 @@ namespace Kvartal.Crowd.Tests
                 var start = new Vec3(rect.CenterX, code.StartsWith("1", StringComparison.Ordinal) ? 0.6f : 4.35f, rect.CenterZ + 0.5f);
                 Vec3[] path = AudienceData.Escape(code, rect, start, 3);
 
-                Assert.True(path.Length >= 5, "слишком короткий маршрут для " + code);
+                Assert.True(path.Length >= 5, "route too short for " + code);
                 foreach (Vec3 wp in path)
                 {
-                    Assert.True(wp.IsFinite, "некорректная точка маршрута для " + code);
+                    Assert.True(wp.IsFinite, "invalid waypoint for " + code);
                     Assert.Equal(start.Y, wp.Y);
                 }
             }
@@ -112,8 +112,8 @@ namespace Kvartal.Crowd.Tests
             HeadPose.Compute(guest, 2.5, -1.0, true, 1.0, new Vec3(2.0f, 0f, 2.0f), out Quat head, out Quat spine);
             double headNorm = Math.Sqrt(head.X * head.X + head.Y * head.Y + head.Z * head.Z + head.W * head.W);
             double spineNorm = Math.Sqrt(spine.X * spine.X + spine.Y * spine.Y + spine.Z * spine.Z + spine.W * spine.W);
-            V.Near(1.0, headNorm, "единичная длина head", 1e-5);
-            V.Near(1.0, spineNorm, "единичная длина spine", 1e-5);
+            V.Near(1.0, headNorm, "unit head length", 1e-5);
+            V.Near(1.0, spineNorm, "unit spine length", 1e-5);
 
             ClipChoice sprint = ClipSelector.BodyPick(Vec3.Forward * 6.0f, 0.0, 0.0, true, "");
             Assert.Equal("sprint", sprint.Clip);

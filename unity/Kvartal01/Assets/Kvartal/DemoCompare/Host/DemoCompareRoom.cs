@@ -37,7 +37,7 @@ namespace Kvartal.DemoCompare.Host
             int index = SceneUtility.GetBuildIndexByScenePath(ScenePath);
             if (index < 0 || !Application.CanStreamedLevelBeLoaded(index))
             {
-                Debug.LogError("DemoCompare: сцена не включена. Соберите отдельный Win64 через меню Kvartal/DemoCompare.");
+                Debug.LogError("DemoCompare: scene missing from build. Build standalone Win64 via Kvartal/DemoCompare.");
                 return false;
             }
             SceneManager.LoadScene(index, LoadSceneMode.Single);
@@ -47,7 +47,7 @@ namespace Kvartal.DemoCompare.Host
         void Awake()
         {
             // The serialized scene owns this component; no bootstrap GameObject in other modes.
-            if (!roomShader) throw new InvalidOperationException("Не назначен шейдер тестовой комнаты.");
+            if (!roomShader) throw new InvalidOperationException("No test room shader assigned.");
             surface = concrete ? new Material(concrete) : new Material(roomShader);
             surface.color = new Color(.46f, .48f, .49f);
             Surface("Floor", new Vector3(0, -.1f, 0), new Vector3(8, .2f, 8));

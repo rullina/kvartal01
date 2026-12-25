@@ -80,7 +80,7 @@ namespace Kvartal.School.FirePreview.Editor
             Populate(scene).buildRevision = source;
             AssetDatabase.SaveAssets();
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
-                throw new IOException("Не удалось сохранить сцену " + ScenePath);
+                throw new IOException("Failed to save scene " + ScenePath);
         }
 
         public static FireRoomPreview Populate(Scene scene)
@@ -293,7 +293,7 @@ namespace Kvartal.School.FirePreview.Editor
         {
             string path = $"{Assets}/{name}.mat";
             var shader = Shader.Find(shaderName);
-            if (!shader) throw new BuildFailedException("Не найден шейдер " + shaderName);
+            if (!shader) throw new BuildFailedException("Shader not found: " + shaderName);
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material) return material;
 

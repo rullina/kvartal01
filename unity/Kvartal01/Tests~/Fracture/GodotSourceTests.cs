@@ -7,8 +7,8 @@ using System.Text.RegularExpressions;
 namespace Kvartal.School.Fracture.Tests
 {
     /// <summary>
-    /// Сверка данных с исходниками GDScript в этом же репозитории: числа с пометкой godot: в JSON должны
-    /// совпадать с литералами в scripts/school/*.gd. Если кто-то поправит число в Godot, тест напомнит поправить данные.
+    /// Check data against GDScript in this repository. JSON numbers tagged godot: must
+    /// match literals in scripts/school/*.gd. The test flags data updates needed after Godot changes.
     /// </summary>
     public static class GodotSourceTests
     {

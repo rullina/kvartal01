@@ -27,13 +27,13 @@ from mathutils import Vector
 def parse_args():
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     p = argparse.ArgumentParser(description="Niva V2 Blender LOD / 2K Texture / Render pipeline")
-    p.add_argument("--input", required=True, help="Путь к входному niva_v2.glb")
-    p.add_argument("--out-glb", default="", help="Если указан — пересохранить обновлённый LOD0 GLB")
-    p.add_argument("--out-lod", default="", help="Путь для сохранения LOD1 GLB (<= 20k tris)")
-    p.add_argument("--lod-target-tris", type=int, default=18000, help="Целевой бюджет треугольников LOD1")
-    p.add_argument("--tex-body", default="", help="Путь к 2K текстуре кузова (albedo)")
-    p.add_argument("--tex-interior", default="", help="Путь к 2K текстуре салона (albedo)")
-    p.add_argument("--render-dir", default="", help="Каталог для 5 рендеров 1600x900")
+    p.add_argument("--input", required=True, help="Input niva_v2.glb path")
+    p.add_argument("--out-glb", default="", help="Save the updated LOD0 GLB here if specified")
+    p.add_argument("--out-lod", default="", help="LOD1 GLB output path (<= 20k triangles)")
+    p.add_argument("--lod-target-tris", type=int, default=18000, help="Target LOD1 triangle budget")
+    p.add_argument("--tex-body", default="", help="Path to 2K body albedo texture")
+    p.add_argument("--tex-interior", default="", help="Path to 2K interior albedo texture")
+    p.add_argument("--render-dir", default="", help="Output directory for 5 renders at 1600x900")
     return p.parse_args(argv)
 
 

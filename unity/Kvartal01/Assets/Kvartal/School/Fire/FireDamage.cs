@@ -4,26 +4,26 @@ using System.Numerics;
 
 namespace Kvartal.School.Fire
 {
-    /// <summary>Что FireDamage знает о школе: уровни перекрытий, поиск комнаты и проёмы дверей.</summary>
+    /// <summary>School data for FireDamage, including slab elevations, room lookup and doorways.</summary>
     public sealed class FireSchoolInfo
     {
-        /// <summary>Уровень пола второго этажа (School.F2).</summary>
+        /// <summary>Second-floor elevation (School.F2).</summary>
         public double F2;
-        /// <summary>Уровень потолка первого этажа (School.C1).</summary>
+        /// <summary>First-floor ceiling elevation (School.C1).</summary>
         public double C1;
-        /// <summary>School.room(name): совпадение по началу имени, null если нет.</summary>
+        /// <summary>School.room(name) matches a name prefix or returns null.</summary>
         public Func<string, FireRoom> FindRoom;
-        /// <summary>Позиции дверей (pos двери в мировых координатах).</summary>
+        /// <summary>World-space door positions (pos).</summary>
         public List<Vector3> Doors = new List<Vector3>();
     }
 
     /// <summary>
-    /// Повреждения от огня (логика fire_damage.gd без узлов): выгорание, обугливание, прогрев плиты и провалы.
-    /// Хост рисует следы гари, меняет шейдер обугливания и роняет обломки.
+    /// Node-free fire_damage.gd logic for burnout, charring, slab heating and collapse.
+    /// The host draws scorch marks, updates the charring shader and drops debris.
     /// </summary>
     public sealed class FireDamage
     {
-        /// <summary>Сколько секунд нагрева плита держит до провала.</summary>
+        /// <summary>Seconds of heating before the slab collapses.</summary>
         public const double SlabHeatSeconds = 29.0;
         public const float HoleSize = 0.8f;
         public const int CeilingMarks = 80;
@@ -31,11 +31,11 @@ namespace Kvartal.School.Fire
 
         public readonly FireSchoolInfo School;
         public readonly FireFloor Floor;
-        /// <summary>Плитки покрытия: ячейка → прямоугольник плана.</summary>
+        /// <summary>Maps floor covering cells to plan rectangles.</summary>
         public readonly Dictionary<FireCell, Rect2> FloorTiles = new Dictionary<FireCell, Rect2>();
         public readonly Dictionary<FireCell, double> SlabHeat = new Dictionary<FireCell, double>();
         public readonly Dictionary<FireCell, bool> ProtectedTiles = new Dictionary<FireCell, bool>();
-        /// <summary>Вызывается при провале: (вырезанный прямоугольник, уровень низа плиты).</summary>
+        /// <summary>Called on collapse with the cutout rectangle and slab underside elevation.</summary>
         public Action<Rect2, double> OnHole;
 
         public FireDamage(FireSchoolInfo school, FireFloor floor)
@@ -44,13 +44,13 @@ namespace Kvartal.School.Fire
             Floor = floor;
         }
 
-        /// <summary>Доля потери горючего: 0 цел … 1 выгорел (для шейдера обугливания и гари).</summary>
+        /// <summary>Fraction of fuel lost, from 0 (intact) to 1 (burned out), for charring and soot shaders.</summary>
         public static double Loss(FireCell cell) => 1.0 - cell.Fraction;
 
-        /// <summary>Доля прочности стены, снимаемая одним шагом горения.</summary>
+        /// <summary>Fraction of wall health lost per burning step.</summary>
         public static double ScorchPerStep(FireCell cell) => cell.Material.Rate * FireGrid.Step / cell.Material.Capacity;
 
-        /// <summary>Размер пятна гари на плитке покрытия при данной потере.</summary>
+        /// <summary>Scorch mark size on a tile for the given loss.</summary>
         public static Vector2 MarkExtent(Vector2 tileSize, double loss) =>
             tileSize * (float)(0.6 + 1.05 * Math.Sqrt(loss));
 
@@ -58,9 +58,9 @@ namespace Kvartal.School.Fire
         public static double CeilingMarkAlpha(double loss) => Geo.Smoothstep(0.0, 0.6, loss);
 
         /// <summary>
-        /// Прогрев плиты под горящей плиткой. Отделка и несущая плита имеют независимые запасы прочности.
-        /// collapse(вырез, комната) — попытка провала через <see cref="FireFloor.Collapse"/> на стороне хоста.
-        /// Возвращает true, если провал случился.
+        /// Heats the slab under a burning tile. The finish and structural slab have independent health.
+        /// The host calls collapse(cutout, room) to attempt <see cref="FireFloor.Collapse"/>.
+        /// Returns true if the slab collapsed.
         /// </summary>
         public bool UpdateSlab(FireCell cell, Rect2 tile, Func<Rect2, string, bool> collapse)
         {
@@ -93,7 +93,7 @@ namespace Kvartal.School.Fire
             var room = School.FindRoom(cell.Room);
             if (room == null || room.Y0 != School.F2 || room.Floor == 0 || room.Floor == 3) return true;
             var bounds = room.Rect;
-            // По периметру и поперёк середины комнаты остаётся непрерывная опора.
+            // Keep continuous support around the perimeter and across the room center.
             var cut = Cut(tile);
             if (!bounds.Encloses(cut.Grow(SupportMargin))) return true;
             var center = bounds.Center;
@@ -107,7 +107,7 @@ namespace Kvartal.School.Fire
                 var nearest = Geo.ClosestPointOnSegment(cut.Center, entry, center);
                 if (Vector2.Distance(nearest, cut.Center) < SupportMargin + HoleSize * 0.71f) return true;
             }
-            // Неизвестную геометрию выхода считаем защищённой.
+            // Protect exits with unknown geometry.
             return !hasDoor;
         }
     }

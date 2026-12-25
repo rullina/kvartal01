@@ -3,7 +3,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.School.Destruction
 {
-    /// <summary>Векторы без движка (float, как Vector2/Vector3/Vector2i в Godot).</summary>
+    /// <summary>Engine-independent float vectors modeled on Godot's Vector2, Vector3 and Vector2i.</summary>
     public readonly struct Vec2 : IEquatable<Vec2>
     {
         public readonly float X, Y;
@@ -29,7 +29,7 @@ namespace Kvartal.School.Destruction
     }
 
 
-    /// <summary>Ортонормированный базис: столбцы X, Y, Z (как Basis в Godot).</summary>
+    /// <summary>Orthonormal basis with columns X, Y, Z as in Godot's Basis.</summary>
     public readonly struct Basis3
     {
         public readonly Vec3 X, Y, Z;
@@ -37,7 +37,7 @@ namespace Kvartal.School.Destruction
         public static readonly Basis3 Identity = new Basis3(new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1));
 
         public Vec3 Xform(Vec3 v) => X * v.X + Y * v.Y + Z * v.Z;
-        /// <summary>Для ортонормированного базиса обратная матрица равна транспонированной.</summary>
+        /// <summary>The inverse of an orthonormal basis is its transpose.</summary>
         public Vec3 XformInv(Vec3 v) => new Vec3(v.Dot(X), v.Dot(Y), v.Dot(Z));
 
         public static Basis3 RotationY(float yaw)
@@ -47,7 +47,7 @@ namespace Kvartal.School.Destruction
         }
     }
 
-    /// <summary>Параллелепипед с поворотом: центр, базис и половинные размеры (как Transform3D + BoxShape3D).</summary>
+    /// <summary>Oriented box with center, basis and half-extents (Transform3D + BoxShape3D).</summary>
     public readonly struct OrientedBox
     {
         public readonly Vec3 Center;
@@ -57,7 +57,7 @@ namespace Kvartal.School.Destruction
 
         public Vec3 ToLocal(Vec3 world) => Basis.XformInv(world - Center);
 
-        /// <summary>Расстояние от точки до бокса (0 внутри).</summary>
+        /// <summary>Distance from point to box (0 inside).</summary>
         public float DistanceTo(Vec3 world)
         {
             Vec3 l = ToLocal(world);
@@ -76,14 +76,14 @@ namespace Kvartal.School.Destruction
             p.X >= Position.X && p.Y >= Position.Y && p.Z >= Position.Z &&
             p.X < Position.X + Size.X && p.Y < Position.Y + Size.Y && p.Z < Position.Z + Size.Z;
 
-        /// <summary>Как AABB.intersects в Godot: касание гранью не считается.</summary>
+        /// <summary>Face contact alone does not count, as in Godot's AABB.intersects.</summary>
         public bool Intersects(Aabb o) =>
             Position.X < o.Position.X + o.Size.X && Position.X + Size.X > o.Position.X &&
             Position.Y < o.Position.Y + o.Size.Y && Position.Y + Size.Y > o.Position.Y &&
             Position.Z < o.Position.Z + o.Size.Z && Position.Z + Size.Z > o.Position.Z;
     }
 
-    /// <summary>Прямоугольник проёма (u вдоль стены, y мировой). has_point не включает правую и верхнюю границы.</summary>
+    /// <summary>Opening rectangle (u along the wall, world y). has_point excludes the right and top edges.</summary>
     public readonly struct Rect
     {
         public readonly float X, Y, W, H;
@@ -93,7 +93,7 @@ namespace Kvartal.School.Destruction
         public bool HasPoint(Vec2 p) => p.X >= X && p.Y >= Y && p.X < X + W && p.Y < Y + H;
     }
 
-    /// <summary>Генератор случайных чисел. В Godot randf(); здесь подмена, чтобы тесты были повторяемы.</summary>
+    /// <summary>Replaceable random number generator for repeatable tests. Godot uses randf().</summary>
     public interface IRandom
     {
         /// <summary>[0, 1)</summary>
@@ -105,7 +105,7 @@ namespace Kvartal.School.Destruction
         public static float Range(this IRandom r, float a, float b) => a + (b - a) * r.Next();
     }
 
-    /// <summary>Небольшой детерминированный генератор (xorshift). Не совпадает с RNG Godot: числа сверяются по границам, не по значениям.</summary>
+    /// <summary>Deterministic xorshift generator. Its sequence differs from Godot's, so tests check bounds only.</summary>
     public sealed class SeededRandom : IRandom
     {
         ulong _s;
@@ -121,7 +121,7 @@ namespace Kvartal.School.Destruction
     {
         public static float Clamp(float v, float lo, float hi) => v < lo ? lo : (v > hi ? hi : v);
 
-        /// <summary>smoothstep(from, to, x) как в Godot.</summary>
+        /// <summary>Godot's smoothstep(from, to, x).</summary>
         public static float Smoothstep(float from, float to, float x)
         {
             if (from == to) return x < from ? 0f : 1f;
@@ -129,7 +129,7 @@ namespace Kvartal.School.Destruction
             return t * t * (3f - 2f * t);
         }
 
-        /// <summary>PackedFloat32Array.bsearch(value, before): индекс вставки; before=true — перед равными (lower_bound), false — после (upper_bound).</summary>
+        /// <summary>PackedFloat32Array.bsearch(value, before) returns the insertion index before equal values if true (lower_bound), after if false (upper_bound).</summary>
         public static int BSearch(float[] a, float value, bool before = true)
         {
             int lo = 0, hi = a.Length;

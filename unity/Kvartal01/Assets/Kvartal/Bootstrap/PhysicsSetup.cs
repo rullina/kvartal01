@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Kvartal.Bootstrap
 {
     /// <summary>
-    /// Матрица столкновений слоёв игры (docs/unity/layers.md). Применяется при старте программно:
-    /// так она не зависит от того, сохранил ли редактор DynamicsManager.asset.
-    /// Когда Kvartal.Contracts будет в main, пары берутся из LayerMatrix.CollidingPairs (задача U-00a), а не из этого списка.
+    /// Apply the game layer collision matrix (docs/unity/layers.md) in code at startup
+    /// so it works even if the Editor did not save DynamicsManager.asset.
+    /// Once Kvartal.Contracts reaches main, replace this list with LayerMatrix.CollidingPairs (U-00a).
     /// </summary>
     public static class PhysicsSetup
     {
@@ -20,7 +20,7 @@ namespace Kvartal.Bootstrap
 
         public static readonly string[] GameLayers = { World, Hitbox, Vehicle, Player, Debris, DoorGhost, MovementCapsule };
 
-        /// <summary>Пары слоёв, которые сталкиваются. Остальные пары слоёв игры выключаются.</summary>
+        /// <summary>Enable collisions for these game layer pairs only.</summary>
         public static readonly string[][] CollidingPairs =
         {
             new[] { World, World }, new[] { World, Vehicle }, new[] { World, Player }, new[] { World, Debris }, new[] { World, MovementCapsule },

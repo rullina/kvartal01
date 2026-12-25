@@ -4,14 +4,14 @@ using Kvartal.Contracts;
 namespace Kvartal.Core.Ballistics
 {
     /// <summary>
-    /// Здоровье игрока и приём урона (scripts/player.gd: damage, bullet_hit, apply_blast).
-    /// Звук боли, дрожь камеры и экран подписываются на события. Управление и движение сюда не входят (U-11).
+    /// Player health and damage from scripts/player.gd (damage, bullet_hit, apply_blast).
+    /// Pain audio, camera shake and screen effects subscribe to events. Controls and movement are separate (U-11).
     /// </summary>
     public sealed class PlayerHealth
     {
         public const double MaxHp = 100.0;
         public const double CrouchDrop = 0.58;
-        /// <summary>Высота головы лёжа: на 1.25 м ниже стоячей (глаза лёжа на 0.41 м).</summary>
+        /// <summary>Prone head height is 1.25 m below standing (eyes at 0.41 m).</summary>
         public const double ProneHeadDrop = 1.75 - 0.5;
         public const double StandingHeadHeight = 1.75;
         public const double MaxHurtKick = 0.048;
@@ -19,22 +19,22 @@ namespace Kvartal.Core.Ballistics
         public double Hp { get; set; } = MaxHp;
         public bool IsDowned { get; private set; }
         public bool Invulnerable { get; set; }
-        /// <summary>Настройка «тряска камеры» (Settings.shake).</summary>
+        /// <summary>Camera shake setting (Settings.shake).</summary>
         public bool Shake { get; set; }
         public double HurtKick { get; set; }
-        /// <summary>Единичный вектор от игрока к источнику удара; ноль, если источник неизвестен.</summary>
+        /// <summary>Unit vector from player to hit source, or zero if unknown.</summary>
         public Vec3 HitDirection { get; private set; } = Vec3.Zero;
 
-        /// <summary>Положение ног. Crouch и Prone от 0 (стоя) до 1 (присед до конца, лёжа), как поля игрока.</summary>
+        /// <summary>Foot position. Crouch and Prone range from 0 (standing) to 1 (fully crouched or prone).</summary>
         public Vec3 Position { get; set; }
         public double Crouch { get; set; }
         public double Prone { get; set; }
 
-        /// <summary>Игрок получил урон (signal damaged), параметр — сколько hp снято.</summary>
+        /// <summary>Player damage event (damaged signal) reports hp lost.</summary>
         public event Action<double> Damaged;
-        /// <summary>Игрок упал (signal downed).</summary>
+        /// <summary>Player went down (downed signal).</summary>
         public event Action Downed;
-        /// <summary>Звук боли: Sfx.hurt(amount).</summary>
+        /// <summary>Pain audio via Sfx.hurt(amount).</summary>
         public event Action<double> Hurt;
 
         public void Revive()
@@ -42,7 +42,7 @@ namespace Kvartal.Core.Ballistics
             Hp = MaxHp; IsDowned = false; HitDirection = Vec3.Zero;
         }
 
-        /// <summary>Урон игроку; origin — откуда пришёл удар (Vec3.PositiveInfinity, если неизвестно).</summary>
+        /// <summary>Damage the player. origin is the hit source (Vec3.PositiveInfinity if unknown).</summary>
         public void Damage(double amount, Vec3 origin)
         {
             if (Invulnerable || IsDowned || amount <= 0.0) return;
@@ -59,12 +59,12 @@ namespace Kvartal.Core.Ballistics
             }
         }
 
-        /// <summary>Высота головы над землёй: стоя 1.75 м, в приседе ниже на 0.58, лёжа ещё ниже.</summary>
+        /// <summary>Head height is 1.75 m standing, 0.58 m lower crouching and lower still when prone.</summary>
         public double HeadY => Position.Y + StandingHeadHeight - CrouchDrop * Crouch - ProneHeadDrop * Prone;
 
         /// <summary>
-        /// Пуля противника. Свои пули игрока не ранят; в приседе и лёжа пули выше головы пролетают мимо (как в оригинале).
-        /// Всегда true: пуля поглощена.
+        /// Enemy bullet. Own shots cause no damage. Shots above a crouched or prone player's head miss as in the original.
+        /// Always return true (bullet absorbed).
         /// </summary>
         public bool BulletHit(BulletHitInfo info)
         {
@@ -74,7 +74,7 @@ namespace Kvartal.Core.Ballistics
             return true;
         }
 
-        /// <summary>Ударная волна: 35·power·(1−d/r), радиус 9.5·power (не меньше 0.95 м), расстояние от точки на 1 м выше ног.</summary>
+        /// <summary>Blast damage = 35·power·(1−d/r), radius = 9.5·power (minimum 0.95 m). Measure from 1 m above the feet.</summary>
         public void ApplyBlast(Vec3 pos, double power)
         {
             double r = 9.5 * Math.Max(power, 0.1);

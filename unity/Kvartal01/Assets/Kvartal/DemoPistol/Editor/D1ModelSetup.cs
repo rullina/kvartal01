@@ -29,7 +29,7 @@ namespace Kvartal.DemoPistol
             var repo = Path.GetFullPath(Path.Combine(project, "..", ".."));
             var source = Path.Combine(repo, "assets", "weapons", "pistol");
             if (!File.Exists(Path.Combine(source, "fp_pistol.glb")) || !File.Exists(Path.Combine(source, "pm.glb")))
-                throw new FileNotFoundException("D1: обе исходные GLB должны быть в " + source);
+                throw new FileNotFoundException("D1: both source GLBs must be in " + source);
             Directory.CreateDirectory(Local);
             Directory.CreateDirectory(Path.GetDirectoryName(resultPath));
             AssetDatabase.Refresh(ImportAssetOptions.ForceSynchronousImport);
@@ -38,7 +38,7 @@ namespace Kvartal.DemoPistol
             {
                 string migration = AssetDatabase.MoveAsset(Legacy, Result);
                 if (!string.IsNullOrEmpty(migration))
-                    throw new InvalidOperationException("D1: локальный Resources-префаб не перенесён: " + migration);
+                    throw new InvalidOperationException("D1: failed to migrate the local Resources prefab: " + migration);
             }
             var handsAsset = Import(source, "fp_pistol.glb");
             var pistolAsset = Import(source, "pm.glb");
@@ -55,13 +55,13 @@ namespace Kvartal.DemoPistol
                 view.flashClip = Clip("FPS_Pistol_Fire");
                 view.reloadClip = Clip("FPS_Pistol_Reload_easy");
                 if (view.idleClip == null || view.flashClip == null || view.reloadClip == null)
-                    throw new InvalidOperationException("D1: импорт рук не вернул все три требуемых клипа.");
+                    throw new InvalidOperationException("D1: the imported hands lack one or more of the three required clips.");
                 view.idleClip.SampleAnimation(view.hands, 0f);
                 // glTFast 6.x negates X and preserves +Z forward, matching Unity's camera.
                 handsHolder.localRotation = Quaternion.identity;
                 var grip = Find(bones, "PBody_058");
                 if (origin == null || grip == null)
-                    throw new InvalidOperationException("D1: не найдены художественные привязки rif_0/PBody_058 в модели рук.");
+                    throw new InvalidOperationException("D1: rif_0/PBody_058 art bindings missing from the hands model.");
                 handsHolder.localPosition -= stage.transform.InverseTransformPoint(origin.position);
                 // glTFast names the skinned GameObjects Object_9/91/93/95, whereas
                 // the source mesh names distinguish the arms from the three XD meshes.
@@ -77,12 +77,12 @@ namespace Kvartal.DemoPistol
                     bool xd = meshName.Contains("xd_frame") || PathTo(renderer.transform, handsHolder).Contains("xd_frame") ||
                         renderer.name == "Object_91" || renderer.name == "Object_93" || renderer.name == "Object_95";
                     if (arms == xd)
-                        throw new InvalidOperationException($"D1: неизвестный рендерер пакета рук: {renderer.name}, mesh={meshName}");
+                        throw new InvalidOperationException($"D1: unknown renderer in the hands pack: {renderer.name}, mesh={meshName}");
                     renderer.enabled = arms;
                     if (xd) hidden++; else retained++;
                 }
                 if (hidden != 3 || retained != 1)
-                    throw new InvalidOperationException($"D1: ожидаются три скрытые сетки XD и одни руки, получено {hidden}/{retained}.");
+                    throw new InvalidOperationException($"D1: expected three hidden XD meshes and one pair of hands, got {hidden}/{retained}.");
 
                 // Align PM frame/slide/trigger to the native pistol pose authored under PBody_058.
                 var mount = Child(grip, "D1ArtMount");
@@ -95,7 +95,7 @@ namespace Kvartal.DemoPistol
                 var slideBody = Find(parts, "head_base_low.002");
                 var magazine = Find(parts, "oboima_low.003");
                 if (slideBody == null || magazine == null)
-                    throw new InvalidOperationException("D1: отсутствуют подвижные детали художественной модели.");
+                    throw new InvalidOperationException("D1: art model lacks moving parts.");
                 var slideGroup = Child(slideBody.parent, "D1SlideGroup");
                 foreach (var slidePart in new[] { "head_base_low.002", "head_base_hols_low.002", "mark_front_low.002", "mark_back_low.002", "tubm_low.002" })
                 {
@@ -112,7 +112,7 @@ namespace Kvartal.DemoPistol
                         renderer.enabled = false;
                 }
                 if (!pistol.GetComponentsInChildren<Renderer>(true).Any(r => r.enabled))
-                    throw new InvalidOperationException("D1: отдельная модель не содержит видимой геометрии.");
+                    throw new InvalidOperationException("D1: separate model contains no visible geometry.");
                 view.flash = Effect(stage.transform, "ArtFlash", PrimitiveType.Sphere,
                     new Vector3(0.006f, 0.008f, 0.185f), new Vector3(0.045f, 0.045f, 0.10f), new Color(1f, 0.66f, 0.16f));
                 view.fleck = Effect(stage.transform, "ArtFleck", PrimitiveType.Cube,
@@ -123,7 +123,7 @@ namespace Kvartal.DemoPistol
                 foreach (var legacy in stage.GetComponentsInChildren<Animation>(true)) legacy.enabled = false;
                 var prefab = PrefabUtility.SaveAsPrefabAsset(stage, resultPath);
                 if (prefab == null)
-                    throw new InvalidOperationException("D1: не удалось записать локальный префаб.");
+                    throw new InvalidOperationException("D1: failed to save the local prefab.");
                 Debug.Log($"D1: glTFast imported both models, suppressed {hidden} original renderers, staged {resultPath}.");
                 return prefab;
             }
@@ -140,16 +140,16 @@ namespace Kvartal.DemoPistol
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);
             var importer = AssetImporter.GetAtPath(path);
             if (importer == null || importer.GetType().FullName.IndexOf("GLTFast", StringComparison.OrdinalIgnoreCase) < 0)
-                throw new InvalidOperationException("D1: glTFast не назначен для " + path);
+                throw new InvalidOperationException("D1: glTFast is not assigned to " + path);
             return path;
         }
 
         static GameObject Attach(string path, Transform parent)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (asset == null) throw new InvalidOperationException("D1: GLB без импортированного GameObject: " + path);
+            if (asset == null) throw new InvalidOperationException("D1: GLB has no imported GameObject: " + path);
             var art = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
-            if (art == null) throw new InvalidOperationException("D1: не удалось создать экземпляр " + path);
+            if (art == null) throw new InvalidOperationException("D1: failed to instantiate " + path);
             PrefabUtility.UnpackPrefabInstance(art, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             return art;
         }
@@ -189,7 +189,7 @@ namespace Kvartal.DemoPistol
             if (mat == null)
             {
                 var shader = Shader.Find("Universal Render Pipeline/Unlit");
-                if (shader == null) throw new InvalidOperationException("D1: отсутствует URP Unlit.");
+                if (shader == null) throw new InvalidOperationException("D1: URP Unlit is missing.");
                 mat = new Material(shader);
                 mat.SetColor("_BaseColor", color);
                 AssetDatabase.CreateAsset(mat, materialPath);

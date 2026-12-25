@@ -18,8 +18,8 @@ using ContractVec3 = Kvartal.Contracts.Vec3;
 namespace Kvartal.Scenarios.Tests
 {
     /// <summary>
-    /// Сценарий #1: Пролог / Приезд и свободная прогулка (build-32: scripts/arrival/free_roam.gd, prologue.gd, lines.gd).
-    /// Сквозная проверка связки Story + FreeRoam + Core/State + Core/Controls + Core/Player + Sound + World/Light через Kvartal.Contracts.
+    /// Scenario #1. Prologue / Arrival and free roam (build-32, scripts/arrival/free_roam.gd, prologue.gd, lines.gd).
+    /// Test Story + FreeRoam + Core/State + Core/Controls + Core/Player + Sound + World/Light end to end via Kvartal.Contracts.
     /// </summary>
     internal static class PrologueScenarioTests
     {
@@ -55,7 +55,7 @@ namespace Kvartal.Scenarios.Tests
 
             try
             {
-                // 1. Базовые координаты и тайминги из scripts/arrival/free_roam.gd (build-32)
+                // 1. Base coordinates and timings from scripts/arrival/free_roam.gd (build-32)
                 Program.Near(FreeRoamArrival.DriveSeconds, 6.4, 1e-9, "DRIVE_TIME == 6.4");
                 Program.Near(FreeRoamArrival.RevealSeconds, 1.65, 1e-9, "REVEAL == 1.65");
                 Program.Near(FreeRoamArrival.SkipDelay, 0.9, 1e-9, "skip delay == 0.9");
@@ -67,7 +67,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Near(ArrivalFrame.Feet.Z, 20.55, 1e-5, "Feet.z == PARK.z - 0.3");
                 Program.Check(Services.Settings.Subtitles, "Subtitles enabled by default");
 
-                // 2. Полный цикл Drive -> Parked -> Walking -> EnteredBuilding
+                // 2. Full Drive → Parked → Walking → EnteredBuilding cycle
                 var route = new Route(objectives);
                 var world = new RouteInput();
                 var arrival = new FreeRoamArrival(route, world);
@@ -82,7 +82,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(arrival.ShowHint, "Hint visible during Driving");
                 Program.Check(!world.ControlsEnabled && !world.Walking, "Player locked during Driving");
 
-                // Проверка паузы через InputRouter + PauseHost + TimeScaleGate во время подъезда
+                // Check pause via InputRouter + PauseHost + TimeScaleGate during approach.
                 router.Feed(K.W, true);
                 Program.Check(Services.Settings.Held(K.W), "ISettingsService.Held sees W through ActionState");
 
@@ -99,7 +99,7 @@ namespace Kvartal.Scenarios.Tests
                 arrival.Tick(1.0);
                 Program.Near(arrival.Elapsed, elapsedBeforePause, 1e-9, "FreeRoamArrival does not advance while paused");
 
-                // Снятие паузы через Esc
+                // Resume with Esc.
                 router.Feed(K.Escape, true);
                 router.EndFrame();
                 Program.Check(!menu.Visible, "Second Esc closes pause menu");
@@ -108,7 +108,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(cursor.Captured, "Resume recaptures cursor");
                 world.Paused = false;
 
-                // Пропуск поездки по Space (через ActionState -> Settings.Code)
+                // Skip the drive with Space via ActionState → Settings.Code.
                 router.Feed(K.Space, true);
                 Program.Check(Services.Settings.Held(K.Space), "Space held in ISettingsService");
                 Program.Check(arrival.Key(settings.Code(K.Space), true, false), "Space skips Drive -> Parked");
@@ -117,25 +117,25 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(arrival.Phase == ArrivalPhase.Parked && parkedCount == 1, "Transitioned to Parked once");
                 Program.Check(!arrival.ShowHint, "Hint hidden after parking");
 
-                // До истечения 0.9 с повторное нажатие поглощается, но не переводит в Walking
+                // Before 0.9 s, consume repeat presses without entering Walking.
                 arrival.Tick(0.5);
                 Program.Check(arrival.Key(settings.Code(K.Space), true, false), "Early skip key consumed");
                 Program.Check(arrival.Phase == ArrivalPhase.Parked, "Still Parked before 0.9s delay");
 
-                // После 0.9 с перевод в Walking
+                // Enter Walking after 0.9 s.
                 arrival.Tick(0.45);
                 Program.Check(arrival.Key(settings.Code(K.Enter), true, false), "Enter advances Parked -> Walking after 0.9s");
                 Program.Check(arrival.Phase == ArrivalPhase.Walking && onFootCount == 1, "Entered Walking once");
                 Program.Check(world.Walking && world.ControlsEnabled, "Player walking and controls enabled");
 
-                // Вход в здание (комната не пустая и не за рулём)
+                // Enter the building with a nonempty room while out of the driver's seat.
                 world.Room = "corridor";
                 arrival.Tick(0.016);
                 Program.Check(arrival.Entered && enteredCount == 1, "EnteredBuilding fired on first room entry");
                 arrival.Tick(0.016);
                 Program.Check(enteredCount == 1, "EnteredBuilding does not double-fire");
 
-                // Проверка цели через IObjectivesService и PauseHost.ShouldShowObjectives
+                // Check objectives via IObjectivesService and PauseHost.ShouldShowObjectives.
                 ((IObjectivesService)objectives).Set(new ObjectiveGoal("Пройти в кабинет 203", new ContractVec3(-1.4f, 5.59f, 9.79f)));
                 Program.Check(PauseHost.ShouldShowObjectives(), "PauseHost.ShouldShowObjectives true when goal is set");
                 ((IObjectivesService)objectives).Clear();
@@ -179,7 +179,7 @@ namespace Kvartal.Scenarios.Tests
                 flow.VoiceRequested += v =>
                 {
                     voicesRequested.Add(v);
-                    // Правило владельца: без записи Voice возвращает null, синтетика запрещена.
+                    // Owner rule — Voice returns null without a recording. Never synthesize speech.
                     var handle = Services.Sfx.Voice(v);
                     Program.Check(handle == null, $"ISfxService.Voice({v}) must return null without real recording");
                 };
@@ -197,7 +197,7 @@ namespace Kvartal.Scenarios.Tests
                 flow.Start();
                 Program.Check(flow.State == Beat.Drive, "Prologue starts at Beat.Drive");
 
-                // Шагаем по всем 12 тактам с ручными переходами там, где они требуются (Park, Boot, Room, Hatch, Radio)
+                // Step through all 12 beats with manual transitions where required (Park, Boot, Room, Hatch, Radio).
                 const float dt = 0.05f;
                 int guard = 0;
                 while (flow.Running && guard++ < 4000)
@@ -222,7 +222,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(spokenEvents.Count == yarikCues.Count, "Every Yarik cue published Spoken event via GameEvents");
                 Program.Check(sfx.VoiceQueries.Count == 21 + yarikCues.Count, "All voice lookups went through ISfxService.Voice");
 
-                // Проверка не смягчённых реплик Ярика в опубликованных событиях
+                // Check that published events preserve Yarik's uncensored lines.
                 Program.Check(spokenEvents.Exists(s => s.Text.Contains("Бля… А маленький-то тяжелее.")), "Unsoftened Yarik lift cue preserved");
                 Program.Check(spokenEvents.Exists(s => s.Text.Contains("Сука. Это ж мой новогодний эфир.")), "Unsoftened Yarik evac cue preserved");
                 Program.Check(spokenEvents.Exists(s => s.Text.Contains("Эй! Не дави, блядь! Дай ей встать!")), "Unsoftened Yarik crowd cue preserved");
@@ -298,13 +298,13 @@ namespace Kvartal.Scenarios.Tests
                     "SkyFrame.LightDir (Kvartal.Contracts.Vec3) is finite");
                 Program.Check(sky.Frame.SkyDay > 0.0, "Morning time 0.11 has positive SkyDay");
 
-                // 2. PlayerLocomotion: маска столкновений с толпой (free_roam.gd:153: collision_mask |= 1 << 20)
+                // 2. PlayerLocomotion crowd collision mask (free_roam.gd:153, collision_mask |= 1 << 20)
                 Program.Check(PlayerLocomotion.CollisionLayer == CollisionLayers.Player, "Player layer == CollisionLayers.Player");
                 Program.Check(PlayerLocomotion.MoveWithCrowdMask == LayerMasks.PlayerMoveWithCrowd, "MoveWithCrowdMask matches contract");
                 Program.Check((PlayerLocomotion.MoveWithCrowdMask & CollisionLayers.Bit(CollisionLayers.MovementCapsule)) != 0,
                     "Free-roam player mask includes Crowd layer");
 
-                // 3. Связка ActionState.MoveInputContract() -> PlayerLocomotion.Tick()
+                // 3. Connect ActionState.MoveInputContract() → PlayerLocomotion.Tick().
                 actions.OnKey(K.W, true);
                 ContractVec3 move = actions.MoveInputContract();
                 Program.Near(move.X, 0.0, 1e-6, "W move X == 0");
@@ -327,7 +327,7 @@ namespace Kvartal.Scenarios.Tests
 
         private static void FreeRoam_DriveNiva_And_LadderClimb_Integration()
         {
-            // Закрытие самокритики Шага 20: связка FreeRoamArrival(DriveNiva) с DriveSpec + LadderClimb на подъёме в люк (Beat.Climb)
+            // Address Step 20 review by connecting FreeRoamArrival(DriveNiva) to DriveSpec and using LadderClimb at the hatch (Beat.Climb).
             var world = new RouteInput();
             var arrival = new FreeRoamArrival(new Route(new Objectives()), world);
             string seq = "";
@@ -344,7 +344,7 @@ namespace Kvartal.Scenarios.Tests
             Program.Near(spec.Wheelbase, 2.20, 1e-5, "Niva DriveSpec.Wheelbase == 2.20");
             Program.Check(spec.Gears.Length == 5, "Niva DriveSpec has 5 forward gears");
 
-            // Подъём по лестнице к люку на крышу (PlayerLocomotion + ILadderEnvironment)
+            // Climb the ladder to the roof hatch (PlayerLocomotion + ILadderEnvironment).
             var ladder = new HatchLadderEnvironment(new Vector3(0f, 3.6f, 0f), new Vector3(0f, 6.8f, 0f));
             var loco = new PlayerLocomotion { Ladders = ladder };
             var env = new FlatYardEnvironment();

@@ -38,7 +38,7 @@
   },
   "zone": "yard_facade",
   "role": "exterior_fire_escape_ladder",
-  "district_ref": "u20-district-data (пожарная лестница)",
+  "district_ref": "u20-district-data (fire escape ladder)",
   "unity_units": "meters_y_up_floor_pivot",
   "fps_metrics_check": {
     "ladder_width_m": 0.6,

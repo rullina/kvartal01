@@ -1,62 +1,32 @@
-# D1 · Состояние тестового манекена
+# D1 · Test dummy state
 
-D1 отвечает только за вид и память одного вымышленного манекена в одной сессии DemoCompare.
-В сборке нет сторонних материалов, коллайдеров, расчёта отделения и автозапуска.
-Материалы/геометрию двух визуальных вариантов предоставляет D3 из собственных или проверенных источников.
+D1 tracks only the appearance and state of one fictional dummy in one DemoCompare session.
+The assembly excludes third-party materials, colliders, detachment calculations and automatic startup.
+D3 supplies materials and geometry for both visual variants from original or verified sources.
 
-## Подключение хоста
+## Host integration
 
-1. Добавить `ActorIntegrityView` к корню манекена. Для каждой заменяемой панели вызвать
-   `BindVisual(partId, intact, variant)`: это два отдельных дочерних Renderer одной панели.
-   Исходный включён, альтернативный выключен. Не использовать эти Renderer для другой панели.
-2. Передать явно выбранный профиль через `ConfigureOptions(visualVariant, nativeDetachment)`.
-   По умолчанию обе опции выключены. Смена профиля управляет будущими событиями;
-   ранее подтверждённые следы остаются до reset.
-3. Вызвать `Apply(eventId, partId, accepted, requested, sdkSupportsDetachment, sdkConfirmedDetachment)`
-   **после** результата активного backend, не после нажатия, движения или столкновения Unity.
-   Не создавать eventId при отказе: для причины unsupported передать
-   `accepted: false, backendReportedUnsupported: true` последним необязательным аргументом.
-   ID непустые, регистрозависимые, без нормализации. Один eventId описывает не более одного исхода.
-4. `VisualOnly` меняет только два Renderer на уже заданном манекене. `NativeDetachment` только
-   записывает **два** факта: SDK поддерживает отделение и подтвердил его именно для данного
-   события/части. Возможность без подтверждения даёт `NotConfirmed`; отсутствие возможности
-   даёт `Unsupported`. В обоих случаях нет автоперехода на визуальный вариант.
-5. Хост может показать результат `Apply` / `LastResult` в UI и прочесть идентификаторы первого
-   визуального и нативного событий через `GetPartState(partId)`. Для `Unsupported`,
-   `NotConfirmed` и `UnavailableVisual` компонент сам пишет диагностическую строку в журнал Unity.
-6. На reset или переключении сначала отключить доставку событий **старой** сессии, затем
-   `ResetState()`. Метод возвращает исходный вид, очищает ID и не включает выключенные опции.
-   Новая сессия может повторно использовать ID; поздние события старой сессии нельзя передавать
-   новому манекену. Обычное движение не требует вызова D1.
+1. Attach `ActorIntegrityView` to the dummy root. Call `BindVisual(partId, intact, variant)` per replaceable panel. Give each panel two dedicated child Renderers, original enabled and variant disabled.
+2. Pass the explicitly selected profile to `ConfigureOptions(visualVariant, nativeDetachment)`. Both options default to off. Profile changes affect future events. Confirmed marks persist until reset.
+3. Call `Apply(eventId, partId, accepted, requested, sdkSupportsDetachment, sdkConfirmedDetachment)` **after** the active backend returns a result. Input, movement and Unity collisions alone never qualify. Never create an eventId for a rejection. For unsupported requests pass `accepted: false, backendReportedUnsupported: true` using the final optional parameter. IDs are nonempty, case-sensitive and unnormalized. Each eventId describes at most one outcome.
+4. `VisualOnly` changes only the two bound Renderers. `NativeDetachment` records **both** SDK support and confirmation for that specific event and part. Support without confirmation returns `NotConfirmed`. Missing support returns `Unsupported`. Neither triggers visual fallback.
+5. The host may display `Apply` / `LastResult` in the UI and read the first visual and native event IDs via `GetPartState(partId)`. The component logs `Unsupported`, `NotConfirmed` and `UnavailableVisual` to Unity.
+6. On reset or switch, stop **old** session events before calling `ResetState()`. It restores the original visuals and clears IDs without enabling disabled options. New sessions may reuse IDs. Never deliver late events from a previous session to the new dummy. Normal movement requires no D1 calls.
 
-Это вход игрового слоя, не замена `IDemoBackend`. Сопоставление настоящих B1/B2/B3 и запуск
-в комнате D3 проверяются отдельно после появления зависимостей. Доступность отделения у
-реального ARSA/Open не заявляется. Fallback-поза, физический импульс и копии материалов не создаются.
+This game-layer entry leaves `IDemoBackend` intact. Verify real B1/B2/B3 mapping and D3 room startup separately when dependencies arrive. Native ARSA/Open detachment support remains unconfirmed. D1 creates no fallback pose, impulse or material copies.
 
-## Проверка
+## Checks
 
-Из этой папки: `dotnet run --project Tests~/StateChecks.csproj` (SDK 8).
-В Unity Test Runner → EditMode: `Kvartal.DemoCompare.ActorState.Tests.ActorIntegrityViewTests`.
-Проверяются выключенный пресет, отказ, повтор ID, различие нативного и визуального исходов,
-движение манекена с активным вариантом и reset. EditMode не заменяет нативный Win64-прогон.
+From this directory run `dotnet run --project Tests~/StateChecks.csproj` (SDK 8).
+In Unity Test Runner → EditMode select `Kvartal.DemoCompare.ActorState.Tests.ActorIntegrityViewTests`.
+Checks cover disabled presets, rejection, duplicate IDs, native versus visual outcomes, movement with an active variant and reset. Native Win64 still requires a separate run.
 
-`dotnet build Tests~/UnityApiCheck.csproj` проверяет оба runtime-класса по
-UnityEngine.Modules 2021.3.33, как в существующей проверке репозитория. Это не запуск Editor 6000.3.30f1.
-[Карточка A1](https://github.com/rullina/kvartal01/blob/b427fa8d01035410dfda509486aef6d1f7887dbf/docs/unity/demo-compare/phoria/README.md)
-наблюдала промах и удержание при повороте, а не нативное отделение.
-[Реестр A3](https://github.com/rullina/kvartal01/blob/778e6d53718f927c895c985768f7b95fc8572c4c/credits/demo-compare/README.md):
-модели, шейдеры, текстуры и клипы из внешнего демо не используются.
+`dotnet build Tests~/UnityApiCheck.csproj` checks both runtime classes against UnityEngine.Modules 2021.3.33 using the repository's existing approach. It does not launch Editor 6000.3.30f1.
+[A1](https://github.com/rullina/kvartal01/blob/b427fa8d01035410dfda509486aef6d1f7887dbf/docs/unity/demo-compare/phoria/README.md) observed a miss and a sustained grab during rotation. Native detachment was untested.
+Per [A3](https://github.com/rullina/kvartal01/blob/778e6d53718f927c895c985768f7b95fc8572c4c/credits/demo-compare/README.md), no external demo models, shaders, textures or clips are used.
 
-### Офлайн-проверка B1
+### Offline B1 check
 
-Кандидат B1 1.0 (`fb99902f`) не заморожен. У `Reply.Event` только нативный PartId и
-необязательная точка. Успешный контакт **не** доказывает отделение. Без отдельного
-свидетельства B2/B3 режим NativeDetachment остаётся unsupported. Для VisualOnly хост берёт
-общий с E1 eventId после принятого контакта: ни позиция, ни номер части его не заменяют.
-Событие доставляется только в живую сессию своего манекена. На промахе не присваивается ID.
-В runtime-сборке нет ссылки на незамороженный B1.
+B1 1.0 candidate (`fb99902f`) remains provisional. `Reply.Event` carries only native PartId and an optional point. A successful contact **cannot establish detachment**. NativeDetachment stays unsupported without separate B2/B3 evidence. For VisualOnly, take the shared E1 eventId after an accepted contact. Neither position nor part number can replace it. Deliver only to the dummy's own live session. Assign no ID on a miss. The runtime assembly excludes the provisional B1 reference.
 
-`dotnet run --project Tests~/B1ContactChecks.csproj -p:ContractsSource=/путь/к/Contracts`
-компилирует реальные файлы B1 из указанной рабочей копии и прогоняет D1 через DemoSession
-на тестовом backend. Если B1 уже есть рядом с ActorState, опустить параметр.
-Это проверка совместимости, не подключение настоящего адаптера.
+`dotnet run --project Tests~/B1ContactChecks.csproj -p:ContractsSource=/path/to/Contracts` compiles actual B1 files from that checkout and exercises D1 via DemoSession with a test backend. Omit the parameter if B1 sits beside ActorState. This checks compatibility only. Real adapters remain separate.

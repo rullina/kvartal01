@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Kvartal.Story.Yarik.UnityAdapters
 {
-    /// <summary>Предмет в руке Ярика (<see cref="ICarryProp"/>): винтовка или ящик.</summary>
+    /// <summary>Yarik's carried rifle or crate (<see cref="ICarryProp"/>).</summary>
     public sealed class UnityCarryProp : ICarryProp
     {
         readonly Transform _transform;
@@ -40,7 +40,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         }
     }
 
-    /// <summary>Толкаемая парта (<see cref="IDesk"/>) поверх Unity <see cref="Rigidbody"/>.</summary>
+    /// <summary>Pushable desk (<see cref="IDesk"/>) backed by a Unity <see cref="Rigidbody"/>.</summary>
     public sealed class UnityDesk : IDesk
     {
         readonly Rigidbody _body;
@@ -64,7 +64,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         }
     }
 
-    /// <summary>Объект укрытия (<see cref="ICoverObject"/>) поверх <see cref="Transform"/>.</summary>
+    /// <summary>Cover object (<see cref="ICoverObject"/>) backed by a <see cref="Transform"/>.</summary>
     public sealed class UnityCoverObject : ICoverObject
     {
         readonly Transform _transform;
@@ -77,7 +77,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         public Vec3 Position => YarikAxes.ToStory(_transform.position);
     }
 
-    /// <summary>Угроза снаружи для ведущего у окон (<see cref="IThreat"/>).</summary>
+    /// <summary>Outside threat to the leader at the windows (<see cref="IThreat"/>).</summary>
     public sealed class UnityThreatRef : IThreat
     {
         readonly Transform _transform;
@@ -93,7 +93,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
         public bool Alive => _transform != null && _transform.gameObject.activeInHierarchy && _isAlive();
     }
 
-    /// <summary>Реестр угроз по группам ("swat", "police", "heli") для <see cref="YarikLeader"/>.</summary>
+    /// <summary>Threat registry by group ("swat", "police", "heli") for <see cref="YarikLeader"/>.</summary>
     public sealed class UnityThreatRegistry : IThreatSource
     {
         readonly Dictionary<string, List<IThreat>> _groups = new Dictionary<string, List<IThreat>>(StringComparer.Ordinal);

@@ -4,7 +4,7 @@
 # Pass secrets via the environment. Set UNITY_LICENSE (.ulf contents) or all of UNITY_SERIAL, UNITY_EMAIL and UNITY_PASSWORD.
 # Exit codes are 0 for success, 1 for project errors (compilation, tests, build), 3 for missing license and 4 for failed activation.
 set -u
-mode=${1:?режим}; project=${2:?проект}; out=${3:?каталог результатов}
+mode=${1:?mode}; project=${2:?project}; out=${3:?output directory}
 mkdir -p "$out"
 here=$(cd "$(dirname "$0")" && pwd)
 UNITY=${UNITY_BIN:-unity-editor}
@@ -20,12 +20,12 @@ elif [ -n "${UNITY_SERIAL:-}" ] && [ -n "${UNITY_EMAIL:-}" ] && [ -n "${UNITY_PA
         -logFile "$out/activate.log" >/dev/null 2>&1
     # Check the log marker because the activation exit code is unreliable.
     if ! grep -q "Next license update check is after" "$out/activate.log"; then
-        echo "Активация лицензии не удалась, лог: $out/activate.log"
+        echo "License activation failed. See $out/activate.log"
         tail -n 20 "$out/activate.log" | sed 's/'"$UNITY_EMAIL"'/<email>/g'
         exit 4
     fi
 else
-    echo "Нет лицензии Unity (UNITY_LICENSE или UNITY_SERIAL+UNITY_EMAIL+UNITY_PASSWORD)."
+    echo "Missing Unity license (UNITY_LICENSE or UNITY_SERIAL+UNITY_EMAIL+UNITY_PASSWORD)."
     exit 3
 fi
 
@@ -64,31 +64,31 @@ build)
         -kvOut "$out/win64" -kvName "${KV_NAME:-Kvartal01}" >/dev/null 2>&1; rc=$?
     ;;
 *)
-    echo "Неизвестный режим: $mode"; exit 2 ;;
+    echo "Unknown mode: $mode"; exit 2 ;;
 esac
 
 # Check the log for compiler and license errors. Unity can return zero in batch mode even on failure.
 bad=0
 if [ -f "$log" ]; then
     if grep -qE "error CS[0-9]+|Scripts have compiler errors|Compilation failed|Aborting batchmode due to failure" "$log"; then
-        echo "В логе ошибки компиляции:"; grep -E "error CS[0-9]+" "$log" | sort -u | head -n 30; bad=1
+        echo "Compilation errors in log:"; grep -E "error CS[0-9]+" "$log" | sort -u | head -n 30; bad=1
     fi
     if grep -qiE "No valid Unity Editor license found|License activation failed|not licensed" "$log"; then
-        echo "Unity не принял лицензию (см. $log)"; bad=1
+        echo "Unity rejected the license (see $log)"; bad=1
     fi
 else
-    echo "Лога нет: Unity не запустился"; bad=1
+    echo "No log. Unity did not start."; bad=1
 fi
 if [ "$mode" = test ] && [ -f "$out/editmode.xml" ]; then
     grep -m1 -o '<test-run [^>]*>' "$out/editmode.xml" | grep -oE '(result|total|passed|failed|skipped)="[^"]*"' | tr '\n' ' '; echo
 elif [ "$mode" = test ]; then
-    echo "Нет editmode.xml: тесты не запустились"; bad=1
+    echo "Missing editmode.xml. Tests did not run."; bad=1
 fi
 if [ "$mode" = build ] && [ ! -f "$out/win64/${KV_NAME:-Kvartal01}.exe" ]; then
-    echo "Нет exe в $out/win64"; bad=1
+    echo "No executable in $out/win64"; bad=1
 fi
 if [ "$rc" -ne 0 ] || [ "$bad" -ne 0 ]; then
-    echo "Режим $mode: код Unity $rc. Хвост лога:"; tail -n 40 "$log" 2>/dev/null
+    echo "Mode $mode: Unity exit code $rc. Last log lines:"; tail -n 40 "$log" 2>/dev/null
     exit 1
 fi
-echo "Режим $mode: успех"
+echo "Mode $mode succeeded"

@@ -26,7 +26,7 @@ namespace Kvartal.Core.State.Tests
         public void RunDeferred() { while (Deferred.Count > 0) Deferred.Dequeue()(); }
     }
 
-    /// <summary>Логика chapter_flow без мира: точки, статистика, повтор и продолжение.</summary>
+    /// <summary>Test chapter_flow without a world, including checkpoints, stats, replay and resume.</summary>
     public class ChapterTests
     {
         readonly FakeWorld _w = new FakeWorld();
@@ -75,7 +75,7 @@ namespace Kvartal.Core.State.Tests
             var c = Make();
             c.Checkpoint("yard", 0, true);
             Assert.False(c.HasPoint);
-            _w.NextCapture = CheckpointTests.Sample(); _w.NextCapture.Hp = 0;       // не прошёл проверку
+            _w.NextCapture = CheckpointTests.Sample(); _w.NextCapture.Hp = 0;       // fails validation
             c.Checkpoint("yard", 0, false);
             Assert.False(c.HasPoint);
             _w.NextCapture = null;
@@ -91,18 +91,18 @@ namespace Kvartal.Core.State.Tests
         public void Stats_count_time_distance_damage_and_deaths()
         {
             var c = Make();
-            c.Tick(1.0, 1.0, false, true, false, Vec3.Zero);                         // до первой точки: ничего
+            c.Tick(1.0, 1.0, false, true, false, Vec3.Zero);                         // nothing before first checkpoint
             Assert.Equal(0.0, c.Stats.Seconds);
             c.Checkpoint("yard", 0, false);
-            c.Tick(1.0, 1.0, false, true, false, new Vec3(3, 0, 4));                 // старт на позиции точки (10,1.85,6.5)
-            c.Tick(1.0, 0.5, false, true, false, new Vec3(3, 0, 4));                 // замедление: время реальное
+            c.Tick(1.0, 1.0, false, true, false, new Vec3(3, 0, 4));                 // start at checkpoint (10,1.85,6.5)
+            c.Tick(1.0, 0.5, false, true, false, new Vec3(3, 0, 4));                 // slow motion uses real time
             Assert.Equal(1.0 + 2.0, c.Stats.Seconds, 6);
             c.Tick(1.0, 1.0, false, true, false, new Vec3(10, 0, 6.5f)); c.Tick(1.0, 1.0, false, true, false, new Vec3(10.6f, 0, 6.5f));
-            Assert.Equal(0.6, c.Stats.Distance, 3);                                  // прыжок > 2 м не считается
-            c.Tick(1.0, 1.0, false, false, false, new Vec3(30, 0, 6.5f));            // управление отнято: сброс
+            Assert.Equal(0.6, c.Stats.Distance, 3);                                  // ignore jumps over 2 m
+            c.Tick(1.0, 1.0, false, false, false, new Vec3(30, 0, 6.5f));            // reset when control is lost
             c.Tick(1.0, 1.0, false, true, false, new Vec3(11, 0, 6.5f));
             Assert.Equal(0.6, c.Stats.Distance, 3);
-            c.Tick(1.0, 1.0, true, true, false, Vec3.Zero);                          // загрузка: время стоит
+            c.Tick(1.0, 1.0, true, true, false, Vec3.Zero);                          // time stops during loading
             double sec = c.Stats.Seconds;
             c.Tick(1.0, 1.0, true, true, false, Vec3.Zero);
             Assert.Equal(sec, c.Stats.Seconds);
@@ -123,7 +123,7 @@ namespace Kvartal.Core.State.Tests
             Assert.Single(_w.Log.FindAll(l => l == "result:True"));
             Assert.Equal(125.4, _written[_written.Count - 1].Stats.Seconds);
             Assert.False(c.CanRetry());
-            c.Damaged(50); c.Downed();                                               // после конца ничего не копится
+            c.Damaged(50); c.Downed();                                               // nothing accumulates after the end
             Assert.Equal(0.0, c.Stats.Damage); Assert.Equal(0, c.Stats.Deaths);
         }
 
@@ -155,14 +155,14 @@ namespace Kvartal.Core.State.Tests
         public void Retry_restores_warm_once_after_defer_and_blocks_during_restore()
         {
             var c = Make();
-            Assert.False(c.CanRetry());                                               // точки нет
+            Assert.False(c.CanRetry());                                               // no checkpoint
             c.Checkpoint("heli", 0, false);
             Assert.True(c.CanRetry());
             _w.OpeningBlocksRetry = true; Assert.False(c.CanRetry()); _w.OpeningBlocksRetry = false;
             _w.Log.Clear();
-            c.Retry(); c.Retry();                                                     // второй вызов сразу после первого пуст
+            c.Retry(); c.Retry();                                                     // immediate second call returns nothing
             Assert.True(c.Restoring); Assert.False(c.CanRetry());
-            Assert.Empty(_w.Log);                                                     // пока отложено
+            Assert.Empty(_w.Log);                                                     // still deferred
             _w.RunDeferred();
             Assert.Equal(new[] { "restore:heli:warm", "notify:Над кварталом" }, _w.Log);
             Assert.False(c.Restoring);
@@ -178,12 +178,12 @@ namespace Kvartal.Core.State.Tests
             var c = Make(saved: saved);
             Assert.True(c.Restoring); Assert.Equal(3, c.Stats.Deaths);
             Assert.False(c.Restoring ? false : true);
-            c.Checkpoint("roof", 0, false);                                           // восстановление: новые точки не пишем
+            c.Checkpoint("roof", 0, false);                                           // never save new checkpoints during restore
             Assert.Equal("stairs", c.Point.Id);
             c.ContinueGame();
             Assert.Contains("restore:stairs:cold", _w.Log);
             Assert.False(c.Restoring);
-            Assert.NotSame(saved.Stats, c.Stats);                                     // статистика копия, не слот
+            Assert.NotSame(saved.Stats, c.Stats);                                     // stats are a copy, independent of the slot
         }
 
         [Fact]
@@ -212,7 +212,7 @@ namespace Kvartal.Core.State.Tests
         public void Retry() => Log.Add("retry");
     }
 
-    /// <summary>Аналог tests/pause.gd и клавиш меню из chapter_flow.</summary>
+    /// <summary>Covers tests/pause.gd and menu keys from chapter_flow.</summary>
     public class MenuFlowTests
     {
         readonly FakeHost _h = new FakeHost();
@@ -232,17 +232,17 @@ namespace Kvartal.Core.State.Tests
 
             _m.OpenOptions();
             _m.BeginBind(K.E);
-            Assert.True(Tap(K.Escape));                                               // Esc отменяет привязку
+            Assert.True(Tap(K.Escape));                                               // Esc cancels rebinding
             Assert.True(_m.OptionsOpen && _m.Capture == 0 && _m.Paused);
 
             string cfg = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "kv-menu-" + System.IO.Path.GetRandomFileName());
             _s.ConfigPath = cfg;
-            Assert.True(Tap(K.Escape));                                               // настройки закрываются, пауза остаётся
+            Assert.True(Tap(K.Escape));                                               // settings close, game stays paused
             Assert.True(!_m.OptionsOpen && _m.Paused && _m.Screen == MenuScreen.Pause);
             System.IO.File.Delete(cfg);
 
             Assert.True(Tap(K.Escape));
-            Assert.True(!_m.Paused && !_m.Visible);                                   // Esc продолжает игру
+            Assert.True(!_m.Paused && !_m.Visible);                                   // Esc resumes play
             Assert.Equal("show_goal", _h.Log[_h.Log.Count - 2]);
             Assert.Equal("resume", _h.Log[_h.Log.Count - 1]);
         }
@@ -273,7 +273,7 @@ namespace Kvartal.Core.State.Tests
             Assert.True(m.Visible); Assert.Equal(MenuScreen.Title, m.Screen);
             Assert.False(m.HandleKey(K.Escape, true, false));
             m.ShowConfirm();
-            Assert.True(m.HandleKey(K.Escape, true, false));                          // Esc в подтверждении возвращает в заглавное
+            Assert.True(m.HandleKey(K.Escape, true, false));                          // Esc at confirmation returns to title
             Assert.Equal(MenuScreen.Title, m.Screen);
         }
 
@@ -284,10 +284,10 @@ namespace Kvartal.Core.State.Tests
             _h.CanRetry = true; Assert.True(Tap(K.B));
             Assert.Equal("retry", _h.Log[_h.Log.Count - 1]);
 
-            _m.ShowResult(true);                                                      // конец главы: повтор недоступен
+            _m.ShowResult(true);                                                      // chapter complete, retry unavailable
             Assert.Equal(MenuScreen.End, _m.Screen);
             Assert.False(Tap(K.B));
-            Assert.False(Tap(K.Escape));                                              // на экране конца Esc не закрывает
+            Assert.False(Tap(K.Escape));                                              // Esc does not close the end screen
         }
 
         [Fact]
@@ -303,7 +303,7 @@ namespace Kvartal.Core.State.Tests
             _m.ShowResult(false);
             Assert.Equal(MenuScreen.Death, _m.Screen); Assert.True(_m.Paused);
             _h.Log.Clear();
-            _m.ShowResult(false);                                                     // уже на паузе: повторно мир не замораживается
+            _m.ShowResult(false);                                                     // already paused, no second freeze
             Assert.DoesNotContain("freeze", _h.Log);
         }
 
@@ -314,7 +314,7 @@ namespace Kvartal.Core.State.Tests
             _m.BeginBind(K.E);
             Assert.True(Tap(K.Escape) && _m.Capture == 0);
             _m.BeginBind(K.E);
-            Assert.True(Tap(K.Enter));                                                // зарезервирована
+            Assert.True(Tap(K.Enter));                                                // reserved
             Assert.Equal(K.E, _m.Capture);
             Assert.Contains("зарезервирована", _m.Status);
             Assert.True(Tap(K.F));
@@ -344,7 +344,7 @@ namespace Kvartal.Core.State.Tests
             Assert.True(_m.Paused);
             _m.Resume();
             _h.CanRetry = true;
-            Assert.True(_m.HandleKey(K.B, true, false));                              // физическая B, не буква раскладки
+            Assert.True(_m.HandleKey(K.B, true, false));                              // physical B regardless of layout
         }
     }
 }

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.School.Destruction
 {
-    /// <summary>Прямоугольник склеенной коллизии в индексах ячеек: колонки [I0, I1), ряды [J0, J1).</summary>
+    /// <summary>Merged collision rectangle in cell indices, columns [I0, I1), rows [J0, J1).</summary>
     public readonly struct CollisionRect
     {
         public readonly int I0, I1, J0, J1;
@@ -12,19 +12,19 @@ namespace Kvartal.School.Destruction
     }
 
     /// <summary>
-    /// Порт scripts/school/dwall.gd: разрушаемая стена, прямоугольник из ячеек ~0,5 м по линиям проёмов.
-    /// blast() выбивает ячейки в радиусе, оставшиеся без опоры куски падают целиком. Без рендера и физики:
-    /// видимость и коллизию строит Unity-адаптер по Alive и CollisionRects.
+    /// Port of scripts/school/dwall.gd. The destructible wall is a rectangular grid of ~0.5 m cells aligned to openings.
+    /// blast() removes cells within its radius. Unsupported chunks fall intact.
+    /// The Unity adapter handles rendering and physics using Alive and CollisionRects for visibility and collision.
     /// </summary>
     public sealed class SchoolWall : ISurface, IBulletTarget
     {
         public const float Cell = 0.5f;
         public const int ChunkCells = 24;
-        public const int ChunkSpan = 5;   // не оставлять длинную полосу из 24 ячеек одной балкой
+        public const int ChunkSpan = 5;   // Avoid treating a 24-cell strip as one beam.
 
         static readonly Vec2i[] Neighbours = { new Vec2i(-1, 0), new Vec2i(1, 0), new Vec2i(0, -1), new Vec2i(0, 1) };
 
-        /// <summary>Урон за одно попадание в долях ячейки (наружная кирпичная стена крепче перегородки).</summary>
+        /// <summary>Damage per hit as a fraction of cell health. Exterior brick walls resist more than partitions.</summary>
         public static readonly IReadOnlyDictionary<string, float> BulletDamage = new Dictionary<string, float>
         {
             { "gunship", 0.34f }, { "mg", 0.2f }, { "heli", 0.16f }, { "rifle", 0.12f }, { "police", 0.04f },
@@ -41,12 +41,12 @@ namespace Kvartal.School.Destruction
 
         public float[] Us, Vs;
         public int Nu, Nv;
-        public byte[] Alive;      // 0 — нет (проём или выбито), 1 — есть
-        public byte[] CutMark;    // 1 — рядом пробоина
-        public float[] Hp;        // прочность ячеек от пуль (1 — целая)
+        public byte[] Alive;      // 0 = absent (opening or destroyed), 1 = present
+        public byte[] CutMark;    // 1 = next to a breach
+        public float[] Hp;        // cell health against bullets (1 = intact)
         public float[] Soot;
 
-        /// <summary>Положение стены в мире: начало p0, оси dir, вверх, нормаль.</summary>
+        /// <summary>World-space wall frame with origin p0 and axes dir, up, normal.</summary>
         public Vec3 Origin { get; private set; }
         public Basis3 Basis { get; private set; } = Basis3.Identity;
 
@@ -54,7 +54,7 @@ namespace Kvartal.School.Destruction
         public IRandom Random;
         public List<CollisionRect> CollisionRects { get; private set; } = new List<CollisionRect>();
 
-        /// <summary>Сменился набор ячеек (после blast, пули, огня). Не вызывается при первом построении.</summary>
+        /// <summary>Fired when cells change after a blast, bullet hit or fire. Skips initial construction.</summary>
         public event Action CellsChanged;
 
         public SchoolWall(IRandom random = null) { Random = random ?? new SeededRandom(1); }
@@ -78,9 +78,9 @@ namespace Kvartal.School.Destruction
             return w;
         }
 
-        // ---------- построение ----------
+        // ---------- Construction ----------
 
-        /// <summary>Аналог _ready: сетка ячеек и первая сборка коллизии.</summary>
+        /// <summary>Like _ready, builds the grid and initial collision geometry.</summary>
         public void Build()
         {
             Us = Breaks(0f, Length, true);
@@ -123,7 +123,7 @@ namespace Kvartal.School.Destruction
             return outp.ToArray();
         }
 
-        // ---------- системы координат ----------
+        // ---------- Coordinate systems ----------
 
         public Vec3 ToGlobal(Vec3 local) => Origin + Basis.Xform(local);
         public Vec3 ToLocal(Vec3 world) => Basis.XformInv(world - Origin);
@@ -133,7 +133,7 @@ namespace Kvartal.School.Destruction
 
         public Vec3 CellSize(int i, int j) => new Vec3(Us[i + 1] - Us[i], Vs[j + 1] - Vs[j], Thick);
 
-        /// <summary>Мировой AABB (охватывающий для повёрнутой стены), как world_aabb().</summary>
+        /// <summary>World AABB enclosing even a rotated wall, as in world_aabb().</summary>
         public Aabb WorldAabb()
         {
             var lo = new Vec3(float.MaxValue, float.MaxValue, float.MaxValue);
@@ -154,7 +154,7 @@ namespace Kvartal.School.Destruction
             return n;
         }
 
-        /// <summary>Данные одной ячейки для шейдера: (наружу x, признак фасада, наружу z, скол + копоть * 0,4).</summary>
+        /// <summary>Cell shader data (outward x, facade flag, outward z, chip + soot * 0.4).</summary>
         public (float R, float G, float B, float A) CustomData(int k) =>
             (Outward.X, Exterior ? 1f : 0f, Outward.Z, CutMark[k] + Soot[k] * 0.4f);
 
@@ -169,9 +169,9 @@ namespace Kvartal.School.Destruction
             }
         }
 
-        // ---------- коллизия ----------
+        // ---------- Collision ----------
 
-        /// <summary>Проверка подвеса настенных предметов: ячейка под точкой жива.</summary>
+        /// <summary>Checks whether the cell under a wall attachment point is intact.</summary>
         public bool SupportsPoint(Vec3 world)
         {
             Vec3 p = ToLocal(world);
@@ -180,7 +180,7 @@ namespace Kvartal.School.Destruction
             return i >= 0 && j >= 0 && i < Nu && j < Nv && Alive[j * Nu + i] != 0;
         }
 
-        /// <summary>Склейка живых ячеек в прямоугольники: ряды → прогоны → объединение по вертикали.</summary>
+        /// <summary>Merges intact cells into horizontal runs per row, then joins runs vertically into rectangles.</summary>
         void RebuildCollision()
         {
             var open = new List<(int I0, int I1, int J0, int J1)>();
@@ -220,7 +220,7 @@ namespace Kvartal.School.Destruction
             CollisionRects = rects;
         }
 
-        /// <summary>Центр и размер бокса коллизии в координатах стены.</summary>
+        /// <summary>Collision box center and size in wall coordinates.</summary>
         public (Vec3 Center, Vec3 Size) RectBox(CollisionRect r)
         {
             float u0 = Us[r.I0], u1 = Us[r.I1], v0 = Vs[r.J0], v1 = Vs[r.J1];
@@ -233,9 +233,9 @@ namespace Kvartal.School.Destruction
             if (!all) CellsChanged?.Invoke();
         }
 
-        // ---------- взрыв ----------
+        // ---------- Blast ----------
 
-        /// <summary>Взрыв: p — мировая точка, r — радиус выбивания (м). Возвращает число выбитых ячеек.</summary>
+        /// <summary>Blasts at world point p within radius r (m). Returns the number of cells removed.</summary>
         public int Blast(Vec3 p, float r, float power)
         {
             Vec3 l = ToLocal(p);
@@ -271,9 +271,9 @@ namespace Kvartal.School.Destruction
             return removed.Count;
         }
 
-        // ---------- пули и огонь ----------
+        // ---------- Bullets and fire ----------
 
-        /// <summary>Попадание пули: ячейка под точкой теряет прочность, разрушенная вылетает обломком.</summary>
+        /// <summary>A bullet damages the cell under the impact point and ejects it as debris if destroyed.</summary>
         public bool BulletHit(BulletHitInfo info)
         {
             if (info == null) return false;
@@ -281,7 +281,7 @@ namespace Kvartal.School.Destruction
             return false;
         }
 
-        /// <summary>Попадание пули (Kvartal.Contracts.BulletHitInfo): ячейка под точкой теряет прочность, разрушенная вылетает обломком.</summary>
+        /// <summary>A bullet (Kvartal.Contracts.BulletHitInfo) damages the struck cell and ejects it as debris if destroyed.</summary>
         public void Bullet(BulletHitInfo info)
         {
             Vec3 l = ToLocal(info.Position);
@@ -305,7 +305,7 @@ namespace Kvartal.School.Destruction
             Refresh(false);
         }
 
-        /// <summary>Копоть и прогар от огня. true, если хотя бы одна ячейка прогорела. Затем зовите DropScorched.</summary>
+        /// <summary>Applies soot and burn-through. Returns true if any cell burned through. Call DropScorched afterward.</summary>
         public bool Scorch(Vec3 point, float loss)
         {
             Vec3 p = ToLocal(point);
@@ -338,9 +338,9 @@ namespace Kvartal.School.Destruction
             Refresh(false);
         }
 
-        // ---------- опора и куски ----------
+        // ---------- Support and chunks ----------
 
-        /// <summary>Опора: низ, верх (перекрытие) и торцы стены держат. Всё, что не связано с опорой, падает куском.</summary>
+        /// <summary>The wall rests on its base, top slab and ends. Anything disconnected from all supports falls as a chunk.</summary>
         public void DropUnsupported(Vec3 p, float power)
         {
             var seen = new byte[Nu * Nv];
@@ -363,7 +363,7 @@ namespace Kvartal.School.Destruction
                     if (Alive[kk] == 1 && seen[kk] == 0) { seen[kk] = 1; stack.Push(kk); }
                 }
             }
-            // Островки берём только по общей грани: куски по разные стороны двери не склеиваются.
+            // Only shared faces connect islands, keeping chunks on opposite sides of a door separate.
             for (int k = 0; k < Nu * Nv; k++)
             {
                 if (Alive[k] == 0 || seen[k] != 0) continue;
@@ -392,7 +392,7 @@ namespace Kvartal.School.Destruction
             }
         }
 
-        /// <summary>Склеивает смежные прямоугольники острова (вогнутые края и проёмы сохраняются): одно тело на кусок.</summary>
+        /// <summary>Merges adjacent island rectangles into one body per chunk, preserving concave edges and openings.</summary>
         void ReleaseIsland(List<Vec2i> island, Vec3 p, float power)
         {
             var pending = new HashSet<Vec2i>(island);

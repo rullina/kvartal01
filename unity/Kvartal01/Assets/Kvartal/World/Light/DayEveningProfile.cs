@@ -4,8 +4,8 @@ using Kvartal.Contracts;
 namespace Kvartal.World.Light
 {
     /// <summary>
-    /// Порт scripts/light/day_evening_cycle.gd: профиль перехода от дня (k = 0) к вечеру (k = 1).
-    /// Ключевые кадры и формулы взяты как есть; числа сверены с Godot (tests Tests~/Sky).
+    /// Port of scripts/light/day_evening_cycle.gd for the transition from day (k = 0) to evening (k = 1).
+    /// Original keyframes and formulas, with values checked against Godot in Tests~/Sky.
     /// </summary>
     public sealed class DayEveningProfile
     {
@@ -17,23 +17,23 @@ namespace Kvartal.World.Light
             public double SkyDay, SkyMoon, SkyGlow, SkySun, SkyBright, HdriMix, HdriDayW;
         }
 
-        // Время цикла
+        // Cycle timing
         public double StartTime = 0.0;
         public double TransitionMinutes = 6.0;
-        // Солнце и направление
+        // Sun and direction
         public Vec3 SunAzDay = new Vec3(0.72f, 0f, -0.68f);
         public Vec3 SunAzEvening = new Vec3(0.92f, 0f, -0.38f);
         public double SunElevDay = 0.62;
         public double SunElevEvening = -0.03;
         public double MinLightElev = 0.22;
-        // Фонари к вечеру
+        // Evening lamps
         public double LampOnMin = 0.50;
         public double LampOnMax = 0.72;
         public double FloodDayEnergy = 0.25;
         public double StreetMinEnergy = 0.0;
         public double LampRamp = 0.18;
 
-        /// <summary>0 — день, 0,35 — вторая половина дня, 0,68 — золотой час, 1,0 — вечерние сумерки.</summary>
+        /// <summary>0 = day, 0.35 = afternoon, 0.68 = golden hour, 1.0 = evening twilight.</summary>
         public static readonly Key[] Keys =
         {
             new Key { K = 0.0, Sun = Rgba.Html("fff4e4"), SunE = 1.75, Ambient = Rgba.Html("dce6f0"), AmbientE = 0.68,
@@ -54,7 +54,7 @@ namespace Kvartal.World.Light
                 SkyBright = 1.10, HdriMix = 0.12, HdriDayW = 0.00 },
         };
 
-        /// <summary>Направление из азимута и высоты: горизонталь нормализуется, затем (h.x·cos, sin, h.z·cos).</summary>
+        /// <summary>Direction from azimuth and elevation. Normalize the horizontal vector, then use (h.x·cos, sin, h.z·cos).</summary>
         public static Vec3 DirAt(Vec3 az, double elev)
         {
             Vec3 h = new Vec3(az.X, 0f, az.Z).Normalized();
@@ -62,7 +62,7 @@ namespace Kvartal.World.Light
             return new Vec3(h.X * c, (float)Math.Sin(elev), h.Z * c).Normalized();
         }
 
-        /// <summary>Состояние света, неба, тумана и фонарей для k в [0, 1].</summary>
+        /// <summary>Lighting, sky, fog and lamp state for k in [0, 1].</summary>
         public sealed class State
         {
             public double K, Evening, FloodGain;
@@ -75,7 +75,7 @@ namespace Kvartal.World.Light
         public State Sample(double kk)
         {
             double k = Mathd.Clamp(kk, 0.0, 1.0);
-            // индекс отрезка и сглаженный вес — один раз на все поля (как _sample_field: результат не зависит от поля)
+            // Compute segment index and smoothed weight once for all fields. As in _sample_field, neither depends on the field.
             int i = 0;
             while (i < Keys.Length - 2 && k > Keys[i + 1].K) i++;
             Key a = Keys[i], b = Keys[i + 1];
@@ -113,7 +113,7 @@ namespace Kvartal.World.Light
             };
         }
 
-        /// <summary>Яркость уличного фонаря [0..1] (0 — выключен): с порога threshold разгорается за LampRamp.</summary>
+        /// <summary>Streetlight intensity [0..1] (0 off). Ramps up over LampRamp starting at threshold.</summary>
         public double StreetLampGain(double kk, double threshold)
         {
             if (kk < threshold) return 0.0;

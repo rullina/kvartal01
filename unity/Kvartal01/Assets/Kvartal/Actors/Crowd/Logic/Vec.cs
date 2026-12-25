@@ -16,7 +16,7 @@ namespace Kvartal.Crowd
         }
     }
 
-    /// <summary>Прямоугольник Rect2 в плоскости XZ школы: X, Z — угол, W, D — размеры (float32).</summary>
+    /// <summary>School Rect2 in the XZ plane with corner X, Z and dimensions W, D (float32).</summary>
     public readonly struct RectXZ
     {
         public readonly float X, Z, W, D;
@@ -47,10 +47,10 @@ namespace Kvartal.Crowd
 
         public static readonly Quat Identity = new Quat(0f, 0f, 0f, 1f);
 
-        /// <summary>Обратный поворот единичного кватерниона.</summary>
+        /// <summary>Inverse rotation of a unit quaternion.</summary>
         public Quat Inverse() { return new Quat(-X, -Y, -Z, W); }
 
-        /// <summary>Поворот вектора: q * v (как Basis * Vector3 в Godot).</summary>
+        /// <summary>Rotate a vector with q * v (Godot Basis * Vector3).</summary>
         public Vec3 Rotate(Vec3 v)
         {
             var qv = new Vec3(X, Y, Z);
@@ -58,7 +58,7 @@ namespace Kvartal.Crowd
             return v + t * W + qv.Cross(t);
         }
 
-        /// <summary>Кратчайший поворот от направления a к направлению b (оба единичные): Quaternion(v0, v1) в Godot.</summary>
+        /// <summary>Shortest rotation between unit directions a and b (Godot Quaternion(v0, v1)).</summary>
         public static Quat FromTo(Vec3 a, Vec3 b)
         {
             Vec3 c = a.Cross(b);
@@ -80,10 +80,10 @@ namespace Kvartal.Crowd
         }
     }
 
-    /// <summary>Функции Godot, которые встречаются в скриптах массовки (GDScript считает в double).</summary>
+    /// <summary>Godot functions used by crowd scripts (GDScript uses doubles).</summary>
     public static class GdMath
     {
-        /// <summary>Как Vector3(a, b, c) в GDScript: double сужается до float32.</summary>
+        /// <summary>Narrow doubles to float32 as in GDScript Vector3(a, b, c).</summary>
         public static Vec3 Vec(double x, double y, double z) { return new Vec3((float)x, (float)y, (float)z); }
 
         public static double Smoothstep(double from, double to, double x)
@@ -120,7 +120,7 @@ namespace Kvartal.Crowd
             return result;
         }
 
-        /// <summary>hash(String) в GDScript: djb2 по символам, 32 бита.</summary>
+        /// <summary>GDScript hash(String) uses 32-bit djb2 over characters.</summary>
         public static long Hash(string s)
         {
             uint h = 5381;

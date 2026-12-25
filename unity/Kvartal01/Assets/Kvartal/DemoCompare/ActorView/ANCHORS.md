@@ -1,21 +1,21 @@
-# DemoCompare C2 · протокол локальных якорей для C3
+# DemoCompare C2 · Local anchors for C3
 
-Один `MannequinView` принадлежит **одному** экземпляру актёра в сессии. Это представление, не источник физики. C2 не подключается к сцене/SDK сам. Слой интеграции применяет полный снимок, затем отдаёт C3 `Transform` только для подтверждённого результата с тем же актёром, поколением сессии, backend и tick. Убедиться в совпадении этих полей обязан вызывающий код: локальный числовой ID без них неоднозначен.
+Each `MannequinView` belongs to **one** actor instance in a session. It presents physics results without supplying them. C2 never connects itself to a scene or SDK. The integration layer applies a full snapshot before passing C3 a `Transform` for a confirmed result. The caller must match actor, session generation, backend and tick. A local numeric ID alone is ambiguous.
 
 ```csharp
-// Пример внутри уже проверенного маршрута одного актёра; не обработчик ввода.
+// Inside a verified single-actor route, outside input handling.
 if (view.ApplySnapshot(source, parts) &&
     view.TryAnchor(source, confirmedNativePartId, out var anchor))
 {
     Vector3 localPoint = anchor.InverseTransformPoint(worldPoint);
     Vector3 localNormal = anchor.InverseTransformDirection(worldUnitNormal).normalized;
-    // Передать C3 anchor, localPoint и localNormal. Не искать часть по имени меша.
+    // Pass anchor, localPoint and localNormal to C3. Never look up parts by mesh name.
 }
 ```
 
-* `PoseSource.Arsa/Open` и настоящий native ID → живой `UnityEngine.Transform`; это не общий ID физики. Значения из разных пространств имён не сравниваются. C3 не зависит от сборки C2: координатор может передать сам Transform.
-* Вход: метры, координаты **мира Unity** (X вправо, Y вверх, Z вперёд при нейтральном взгляде +Z). Это не предписание, куда должен смотреть актёр. Передавать **ориентацию**, а не сырые компоненты кватерниона SDK в другой системе осей. SDK→Unity преобразует адаптер ровно один раз. Масштаб якоря и всей родительской цепи равен единице, отрицательный/неравномерный масштаб не допускается.
-* Якорь соответствует **рамке нативной части**, не условному joint, корню персонажа или отмасштабированному мешу. Если pivot и оси двух SDK отличаются, `ShellLocalCenter/Rotation` задают измеренный на разрешённой исходной стойке переход от нативной рамки к визуальной оболочке; они не сдвигают якорь. Для bind-кадра: `offset = inverse(nativeRot) * (shellCenter-nativeCenter)`, `qOffset = inverse(nativeRot) * shellRot`. Это калибровка геометрии, не IK, не расчёт позы и не реакция на контакт. Не придумывать bind-рамки: неготовый адаптер пометить неподдерживаемым.
-* Передавать полные кадры, не дельты. Координаты/повороты должны быть конечными, кватернионы единичными. Пустой кадр убирает все якоря. Неизвестный, повторный ID или повреждённый кадр отклоняет весь кадр и немедленно гасит старые якоря. Не брать «ближайшую часть» или корень. Открытый extra-ID получает якорь **только если присутствует в снимке**.
-* При смене backend, уничтожении/отключении view, выпадении части или `ResetView()` прежний узел деактивируется и уничтожается (в Play Mode в конце кадра). Никакого пула/перепривязки старого Transform. При той же системе, но новом актёре/поколении обязательно вызвать `ResetView()` до первого кадра. Для асинхронной очереди не сохранять один голый ID между сбросами. На ошибке upstream не удерживать кадр «в покое»: вызвать `ResetView()`.
-* C3 оставляет метку дочерним узлом якоря и хранит локальную точку/нормаль. На `!anchor || !anchor.gameObject.activeInHierarchy` метка недействительна. Не наносить эффект при промахе, unsupported, смене поколения или неизвестном ID. Фоновые статические поверхности не принадлежат C2.
+* `PoseSource.Arsa/Open` and the real native ID resolve a live `UnityEngine.Transform`. IDs belong to separate namespaces. Never compare them across backends. C3 has no assembly dependency on C2. The coordinator can pass the Transform directly.
+* Use meters in **Unity world space** (X right, Y up, Z forward for a neutral +Z view). Actor facing remains independent. Pass the converted **orientation**. Raw SDK quaternion components in other axes are invalid. The adapter converts SDK → Unity exactly once. Require unit scale on the anchor and every ancestor. Reject negative or nonuniform scale.
+* Anchor at the **native part frame**. Never substitute a joint, character root or scaled mesh. For different SDK pivots or axes, `ShellLocalCenter/Rotation` map the native frame to the shell using measurements from an authorized starting stance. They leave the anchor fixed. Bind-frame formulas are `offset = inverse(nativeRot) * (shellCenter-nativeCenter)` and `qOffset = inverse(nativeRot) * shellRot`. This calibrates geometry only. It performs no IK, pose calculation or contact response. Mark incomplete adapters unsupported. Never invent bind frames.
+* Send complete frames, never deltas. Require finite positions and rotations and unit quaternions. Empty frames remove all anchors. Unknown or duplicate IDs and corrupt data invalidate the whole frame and immediately disable stale anchors. Never substitute the nearest part or root. An Open extra ID gets an anchor **only when present in the snapshot**.
+* Switching backends, destroying or disabling the view, losing a part or calling `ResetView()` deactivates and destroys the old node (at frame end in Play Mode). Never pool or rebind old Transforms. For a new actor or generation on the same backend, call `ResetView()` before the first frame. Never carry bare IDs across resets in asynchronous queues. On upstream failure call `ResetView()` instead of holding a resting frame.
+* C3 parents the mark to the anchor and stores its local point and normal. The mark expires when `!anchor || !anchor.gameObject.activeInHierarchy`. Apply no effect on a miss, unsupported result, generation change or unknown ID. Static background surfaces are outside C2.

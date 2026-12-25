@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Тесты check_repo.py на временном git-репозитории: python3 tools/unity-ci/test_check_repo.py"""
+"""Test check_repo.py in a temporary Git repository with python3 tools/unity-ci/test_check_repo.py."""
 import contextlib
 import io
 import json
@@ -13,7 +13,7 @@ import warnings
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import check_repo  # noqa: E402
 
-warnings.simplefilter("ignore", ResourceWarning)  # временные каталоги чистятся при выходе
+warnings.simplefilter("ignore", ResourceWarning)  # Temporary directories are cleaned up on exit.
 
 SETTINGS = """EditorBuildSettings:
   m_Scenes:
@@ -73,14 +73,14 @@ class GuardTests(unittest.TestCase):
         r.put("assets/big.bin", b"\0" * (check_repo.MAX_BYTES + 1))
         rc, out = r.run(check_repo.guard)
         self.assertEqual(rc, 1)
-        self.assertIn("больше 50 МБ", out)
+        self.assertIn("over 50 MB", out)
 
     def test_exactly_limit_passes(self):
         r = Repo()
         r.put("assets/edge.bin", b"\0" * check_repo.MAX_BYTES)
         rc, out = r.run(check_repo.guard)
         self.assertEqual(rc, 0, out)
-        self.assertIn("больше 25 МБ", out)  # предупреждение
+        self.assertIn("over 25 MB", out)  # warning
 
     def test_build_formats_are_allowed(self):
         r = Repo()
@@ -118,7 +118,7 @@ class GuardTests(unittest.TestCase):
         r.put("unity/Kvartal01/Assets/B.cs", "class B {}")
         rc, out = r.run(check_repo.guard)
         self.assertEqual(rc, 0)
-        self.assertIn("::warning file=unity/Kvartal01/Assets/B.cs::нет .meta", out)
+        self.assertIn("::warning file=unity/Kvartal01/Assets/B.cs::missing .meta", out)
         rc, out = r.run(check_repo.guard, strict_meta=True)
         self.assertEqual(rc, 1)
 
@@ -128,8 +128,8 @@ class GuardTests(unittest.TestCase):
         r.put("unity/Kvartal01/Assets/Gone.cs.meta", "guid: 9")
         rc, out = r.run(check_repo.guard, strict_meta=True)
         self.assertEqual(rc, 1)
-        self.assertIn("Gone.cs.meta::.meta без ассета", out)
-        self.assertNotIn("Tests.meta", out)  # метафайл папки с файлами внутри допустим
+        self.assertIn("Gone.cs.meta::orphaned .meta", out)
+        self.assertNotIn("Tests.meta", out)  # A .meta file for a nonempty directory is valid.
 
     def test_hidden_and_tilde_folders_ignored_for_meta(self):
         r = Repo()

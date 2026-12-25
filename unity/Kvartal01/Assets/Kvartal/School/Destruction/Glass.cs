@@ -15,30 +15,30 @@ namespace Kvartal.School.Destruction
 
     public sealed class GlassShatter
     {
-        /// <summary>Направление разлёта осколков (мировое).</summary>
+        /// <summary>World-space direction of flying shards.</summary>
         public Vec3 Direction;
         public GlassParticleSpec[] Particles;
-        /// <summary>Облако пыли: количество 18, время жизни 2,2 с.</summary>
+        /// <summary>Dust cloud with 18 particles lasting 2.2 s.</summary>
         public int DustAmount = 18;
         public float DustLifetime = 2.2f;
-        /// <summary>Осколки на полу: треугольники в мировых координатах (3 вершины на треугольник).</summary>
+        /// <summary>Floor shards as world-space triangles (3 vertices each).</summary>
         public List<Vec3> FloorTriangles = new List<Vec3>();
     }
 
     /// <summary>
-    /// Порт scripts/school/glass.gd: стекло окна бьётся от пули или взрыва, один раз.
-    /// Вся «мелкая» работа (частицы, осколки на полу) описана данными для Unity-адаптера.
+    /// Port of scripts/school/glass.gd. A bullet or blast breaks a window only once.
+    /// The Unity adapter uses the data here to render particles and floor shards.
     /// </summary>
     public sealed class GlassPane : ISurface, IBulletTarget
     {
-        /// <summary>Частицы удаляются через 3 с после разбития.</summary>
+        /// <summary>Remove particles 3 s after the glass breaks.</summary>
         public const float ParticleCleanup = 3.0f;
 
         public bool Broken { get; private set; }
         public string SurfaceMeta => SurfaceKinds.Glass;
         public bool IsVehicle => false;
         public Vec2 Size = new Vec2(1.5f, 1.8f);
-        /// <summary>Внутрь здания (ставит School); нулевой — не задан.</summary>
+        /// <summary>Inward direction set by School. Zero means unspecified.</summary>
         public Vec3 Inward = Vec3.Zero;
         public float FloorY;
         public Vec3 Position;
@@ -48,11 +48,11 @@ namespace Kvartal.School.Destruction
 
         static readonly GlassParticleSpec[] Specs =
         {
-            new GlassParticleSpec(130, 2.4f, 0.075f, 0.05f, 1.5f, 7.0f, 40.0f, 0.4f),   // крупные
-            new GlassParticleSpec(90, 1.8f, 0.035f, 0.025f, 2.0f, 9.0f, 55.0f, 0.8f),   // мелкие
+            new GlassParticleSpec(130, 2.4f, 0.075f, 0.05f, 1.5f, 7.0f, 40.0f, 0.4f),   // large
+            new GlassParticleSpec(90, 1.8f, 0.035f, 0.025f, 2.0f, 9.0f, 55.0f, 0.8f),   // small
         };
 
-        /// <summary>Пуля бьёт стекло: true (попадание обработано), разлёт по скорости пули.</summary>
+        /// <summary>A bullet hit returns true (handled). Shards follow bullet velocity.</summary>
         public bool BulletHit(BulletHitInfo info)
         {
             if (info == null) return false;
@@ -65,7 +65,7 @@ namespace Kvartal.School.Destruction
             return true;
         }
 
-        /// <summary>null, если уже разбито.</summary>
+        /// <summary>Null if already broken.</summary>
         public GlassShatter Shatter(Vec3 push)
         {
             if (Broken) return null;
@@ -77,8 +77,8 @@ namespace Kvartal.School.Destruction
             return result;
         }
 
-        /// <summary>Осколки остаются лежать на полу под окном. Раскладка зависит только от позиции окна (seed), как в Godot,
-        /// но числа свои: RNG Godot здесь не воспроизводится.</summary>
+        /// <summary>Shards stay on the floor under the window. As in Godot, only window position seeds the layout.
+        /// The values differ because this port uses a different RNG.</summary>
         void FloorShards(List<Vec3> output)
         {
             if (Inward == Vec3.Zero) return;

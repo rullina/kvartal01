@@ -69,7 +69,7 @@ namespace UnityEngine
                 (float)(cy * cx * cz + sy * sx * sz));
         }
 
-        /// <summary>Левосторонний LookRotation (совпадает с UnityEngine.Quaternion.LookRotation).</summary>
+        /// <summary>Left-handed LookRotation matching UnityEngine.Quaternion.LookRotation.</summary>
         public static Quaternion LookRotation(Vector3 forward, Vector3 upwards)
         {
             Vector3 f = forward.normalized;

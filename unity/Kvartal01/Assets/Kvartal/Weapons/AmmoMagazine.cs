@@ -2,13 +2,13 @@ using System;
 
 namespace Kvartal.Weapons
 {
-    /// <summary>Магазин и запас патронов (scripts/weapons/ammo.gd). Перезарядку запускает оружие, здесь счёт и таймер.</summary>
+    /// <summary>Magazine and reserve ammo (scripts/weapons/ammo.gd). The weapon starts reloads. Track counts and timing here.</summary>
     public sealed class AmmoMagazine
     {
         public int MagSize { get; }
         public int Mag { get; set; }
         public int Reserve { get; set; }
-        /// <summary>Сколько идёт перезарядка; −1, если не идёт.</summary>
+        /// <summary>Elapsed reload time or −1 when idle.</summary>
         public double T { get; private set; } = -1.0;
         public double Length { get; private set; }
 
@@ -28,7 +28,7 @@ namespace Kvartal.Weapons
 
         public void Cancel() => T = -1.0;
 
-        /// <summary>Идёт время перезарядки; true — магазин сменён именно на этом шаге.</summary>
+        /// <summary>Advance the reload timer. True only on the step that swaps the magazine.</summary>
         public bool Step(double dt)
         {
             if (T < 0.0) return false;
@@ -40,7 +40,7 @@ namespace Kvartal.Weapons
             return true;
         }
 
-        /// <summary>Забрать один патрон; false — магазин пуст или идёт перезарядка.</summary>
+        /// <summary>Use one round. False if empty or reloading.</summary>
         public bool Take()
         {
             if (Mag <= 0 || Reloading) return false;
@@ -48,10 +48,10 @@ namespace Kvartal.Weapons
             return true;
         }
 
-        /// <summary>Мало патронов: не больше четверти магазина (но минимум один).</summary>
+        /// <summary>Low ammo threshold is a quarter magazine or less, minimum one round.</summary>
         public bool Low => Mag <= Math.Max(1, MagSize / 4);
 
-        /// <summary>Надпись для HUD: «30 / 240» или «ПЕРЕЗАРЯДКА».</summary>
+        /// <summary>HUD shows ammo counts such as "30 / 240" or the reload indicator.</summary>
         public string Text => Reloading ? "ПЕРЕЗАРЯДКА" : $"{Mag} / {Reserve}";
     }
 }

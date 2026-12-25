@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Weapons
 {
-    /// <summary>Случайные числа оружия: [0, 1], как randf() в Godot. В тестах подставляется заранее заданный ряд.</summary>
+    /// <summary>Weapon random values in [0, 1] like Godot randf(). Tests inject a fixed sequence.</summary>
     public interface IRandom
     {
         double Next();
@@ -23,13 +23,13 @@ namespace Kvartal.Weapons
         public double Next() => random.NextDouble();
     }
 
-    /// <summary>Куда оружие отправляет пули (BulletSimulator.Fire).</summary>
+    /// <summary>Weapon bullet destination (BulletSimulator.Fire).</summary>
     public interface IBulletSink
     {
         void Fire(Vec3 origin, Vec3 velocity, double gravity, double drag, double damage, string source, bool tracer);
     }
 
-    /// <summary>Подключает оружие к симулятору пуль из Kvartal.Core.Ballistics.</summary>
+    /// <summary>Connect weapons to the bullet simulator in Kvartal.Core.Ballistics.</summary>
     public sealed class SimulatorSink : IBulletSink
     {
         readonly BulletSimulator simulator;
@@ -40,8 +40,8 @@ namespace Kvartal.Weapons
     }
 
     /// <summary>
-    /// Что оружие знает об игроке (поля player.gd). Pitch и Yaw оружие меняет само (отдача).
-    /// Камера задаёт ось прицеливания: Forward, Right, Up — единичные векторы в осях Godot (вперёд −Z).
+    /// Player data exposed to weapons (player.gd fields). Recoil changes Pitch and Yaw directly.
+    /// The camera sets aim via Forward, Right and Up unit vectors in Godot axes (−Z forward).
     /// </summary>
     public interface IWeaponUser
     {

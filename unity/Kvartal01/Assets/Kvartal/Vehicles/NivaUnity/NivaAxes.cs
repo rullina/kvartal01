@@ -6,8 +6,8 @@ using NumVec3 = System.Numerics.Vector3;
 namespace Kvartal.Vehicles.Niva.UnityAdapters
 {
     /// <summary>
-    /// Перевод координат, базисов и слоёв между моделью повреждений Нивы U-52 (оси Godot, нос −Z)
-    /// и Unity (левосторонняя система, нос +Z).
+    /// Converts coordinates, bases and layers between the U-52 Niva damage model (Godot axes, nose −Z)
+    /// and Unity (left-handed, nose +Z).
     /// </summary>
     public static class NivaAxes
     {

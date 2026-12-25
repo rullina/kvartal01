@@ -4,20 +4,20 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.State
 {
-    /// <summary>Подвижная цель (в Godot: Node3D). IsValid ложно, если объект уничтожен или вне сцены.</summary>
+    /// <summary>Moving target (Godot Node3D). IsValid is false when destroyed or outside the scene.</summary>
     public interface IGoalTarget
     {
         bool IsValid { get; }
         Vec3 Position { get; }
     }
 
-    /// <summary>Цель: текст, необязательная точка (Vec3 или IGoalTarget) и признак «в постановочном кадре».</summary>
+    /// <summary>Objective text, optional point (Vec3 or IGoalTarget) and cinematic flag.</summary>
     public sealed class Goal
     {
         public static readonly Goal None = new Goal("", null, false);
 
         public readonly string Text;
-        /// <summary>null, boxed Vec3 или IGoalTarget.</summary>
+        /// <summary>null, boxed Vec3 or IGoalTarget.</summary>
         public readonly object Target;
         public readonly bool Cinematic;
 
@@ -42,8 +42,8 @@ namespace Kvartal.Core.State
     }
 
     /// <summary>
-    /// Порт scripts/core/objectives.gd (без рисования): текущая цель, подпись «ЦЕЛЬ», видимость и отступ плашки.
-    /// Автозагрузка Objectives в Godot. Пустая цель снимает плашку.
+    /// Rendering-independent port of scripts/core/objectives.gd for the current goal, objective label, visibility and panel inset.
+    /// Godot Objectives autoload. An empty goal clears the panel.
     /// </summary>
     public sealed class Objectives : IObjectivesService
     {
@@ -55,13 +55,13 @@ namespace Kvartal.Core.State
         public Goal Current => _goal;
         public string Caption => _goal.Text;
 
-        /// <summary>Плашка видна, когда есть подпись и меню не прячет её.</summary>
+        /// <summary>Show the panel when it has a label and the menu allows it.</summary>
         public bool Visible => !_hiddenByMenu && _goal.Text.Length > 0;
 
-        /// <summary>Верхний отступ плашки: ниже в постановочных кадрах (под чёрной полосой).</summary>
+        /// <summary>Increase the top inset during cutscenes to clear the black bar.</summary>
         public int PanelTop => _goal.Cinematic ? 78 : 30;
 
-        /// <summary>Устанавливает цель; такая же цель событие не вызывает.</summary>
+        /// <summary>Set the goal. Repeating the same goal raises no event.</summary>
         public void Set(Goal goal)
         {
             goal = goal ?? Goal.None;
@@ -72,13 +72,13 @@ namespace Kvartal.Core.State
 
         public void Clear() => Set(Goal.None);
 
-        // ---------- IObjectivesService (Kvartal.Contracts): цель общего вида ----------
+        // ---------- IObjectivesService (Kvartal.Contracts) shared goal ----------
 
         ObjectiveGoal IObjectivesService.Current => ToContract(_goal);
 
         void IObjectivesService.Set(ObjectiveGoal goal) => Set(FromContract(goal));
 
-        /// <summary>Цель ядра → общий контракт (точка и подвижная цель переводятся).</summary>
+        /// <summary>Convert a core goal to the shared contract, including fixed and moving targets.</summary>
         public static ObjectiveGoal ToContract(Goal goal)
         {
             if (goal == null) return ObjectiveGoal.None;
@@ -91,7 +91,7 @@ namespace Kvartal.Core.State
             }
         }
 
-        /// <summary>Общий контракт → цель ядра.</summary>
+        /// <summary>Convert a shared goal to a core goal.</summary>
         public static Goal FromContract(ObjectiveGoal goal)
         {
             if (goal == null) return Goal.None;
@@ -102,14 +102,14 @@ namespace Kvartal.Core.State
             return new Goal(goal.Text, target, goal.Cinematic);
         }
 
-        /// <summary>Меню паузы прячет цель и маркер.</summary>
+        /// <summary>The pause menu hides the goal and marker.</summary>
         public void Hide() => _hiddenByMenu = true;
 
-        /// <summary>После паузы видимость возвращается по наличию цели.</summary>
+        /// <summary>On resume, restore visibility if a goal exists.</summary>
         public void Show() => _hiddenByMenu = false;
     }
 
-    /// <summary>IPositionSource как IGoalTarget.</summary>
+    /// <summary>IPositionSource as IGoalTarget.</summary>
     internal sealed class PositionSourceTarget : IGoalTarget
     {
         public readonly IPositionSource Source;
@@ -118,7 +118,7 @@ namespace Kvartal.Core.State
         public Vec3 Position { get { var p = Source.Position; return new Vec3(p.X, p.Y, p.Z); } }
     }
 
-    /// <summary>IGoalTarget как IPositionSource.</summary>
+    /// <summary>IGoalTarget as IPositionSource.</summary>
     internal sealed class GoalTargetSource : IPositionSource
     {
         public readonly IGoalTarget Inner;
@@ -127,14 +127,14 @@ namespace Kvartal.Core.State
         public Kvartal.Contracts.Vec3 Position { get { var p = Inner.Position; return new Kvartal.Contracts.Vec3(p.X, p.Y, p.Z); } }
     }
 
-    /// <summary>Что нужно знать о камере для маркера (в Unity: Camera.WorldToScreenPoint и др.).</summary>
+    /// <summary>Camera data for the marker (Unity Camera.WorldToScreenPoint, etc.).</summary>
     public interface IMarkerCamera
     {
         Vec3 Position { get; }
         bool IsBehind(Vec3 world);
-        /// <summary>Экранная точка в пикселях области маркера.</summary>
+        /// <summary>Screen point in marker area pixels.</summary>
         Vec2 Unproject(Vec3 world);
-        /// <summary>Положение точки в осях камеры (x вправо, y вверх).</summary>
+        /// <summary>Point in camera coordinates (x right, y up).</summary>
         Vec3 ToLocal(Vec3 world);
     }
 
@@ -148,7 +148,7 @@ namespace Kvartal.Core.State
         public float Distance;
     }
 
-    /// <summary>Порт Objectives._draw_marker: ромб над целью или стрелка на краю безопасной области.</summary>
+    /// <summary>Port of Objectives._draw_marker. Draw a diamond above the target or an arrow at the safe area edge.</summary>
     public static class ObjectiveMarker
     {
         public static MarkerShape Compute(Goal goal, IMarkerCamera camera, Vec2 area, bool enabled)
@@ -166,7 +166,7 @@ namespace Kvartal.Core.State
             float safeX = 62f, safeY = 116f, safeW = area.X - 124f, safeH = area.Y - 262f;
             bool behind = camera.IsBehind(pos);
             Vec2 point = behind ? center : camera.Unproject(pos);
-            // Rect2.has_point: правая и нижняя границы не включены.
+            // Rect2.has_point excludes the right and bottom edges.
             bool inside = point.X >= safeX && point.Y >= safeY && point.X < safeX + safeW && point.Y < safeY + safeH;
             bool edge = behind || !inside;
             Vec2 direction = Vec2.Up;

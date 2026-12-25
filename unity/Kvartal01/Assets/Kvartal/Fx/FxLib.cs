@@ -4,14 +4,14 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Fx
 {
-    /// <summary>Материал частиц: что настроено в <c>VehFx.particle_mat</c>. Числа режимов совпадают с Godot.</summary>
+    /// <summary>Particle material settings from <c>VehFx.particle_mat</c>. Mode values match Godot.</summary>
     public readonly struct ParticleMaterialSpec
     {
         public readonly bool Additive;          // BLEND_MODE_ADD
-        public readonly bool Unshaded;          // все виды без освещения
-        public readonly int Billboard;          // 3 = BILLBOARD_PARTICLES, 1 = BILLBOARD_ENABLED (ореол)
+        public readonly bool Unshaded;          // all types unlit
+        public readonly int Billboard;          // 3 = BILLBOARD_PARTICLES, 1 = BILLBOARD_ENABLED (halo)
         public readonly Rgba Albedo;
-        public readonly bool GlowTexture;       // иначе текстура клуба (puff)
+        public readonly bool GlowTexture;       // otherwise use the puff texture
 
         public ParticleMaterialSpec(bool additive, int billboard, Rgba albedo, bool glowTexture)
         {
@@ -20,18 +20,18 @@ namespace Kvartal.Fx
     }
 
     /// <summary>
-    /// Общие ресурсы эффектов (<c>scripts/fx/fx_lib.gd</c>) без движка: слои столкновений, таблица
-    /// материалов частиц, формулы пикселей процедурных текстур, расчёт тряски.
-    /// Сами текстуры строит адаптер Unity. Шум FastNoiseLite (клуб дыма и гарь) не воспроизводится
-    /// побитно, поэтому для него здесь только формула пикселя при заданном значении шума.
+    /// Engine-independent effect resources from <c>scripts/fx/fx_lib.gd</c> include collision layers,
+    /// particle materials, procedural texture pixel formulas and shake calculations.
+    /// The Unity adapter builds textures. FastNoiseLite for smoke puffs and scorch marks
+    /// is not bit-exact here, so only the pixel formula for a given noise sample is provided.
     /// </summary>
     public static class FxLib
     {
         public static readonly int LayerWorld = CollisionLayers.Bit(CollisionLayers.World);
-        public static readonly int LayerVehicle = CollisionLayers.Bit(CollisionLayers.Vehicle);      // слой 3
-        public static readonly int LayerDebris = CollisionLayers.Bit(CollisionLayers.Debris);        // слой 5
+        public static readonly int LayerVehicle = CollisionLayers.Bit(CollisionLayers.Vehicle);      // layer 3
+        public static readonly int LayerDebris = CollisionLayers.Bit(CollisionLayers.Debris);        // layer 5
 
-        /// <summary>Мост на границе модуля: System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Convert between System.Numerics.Vector3 and Kvartal.Contracts.Vec3 at the module boundary.</summary>
         public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
         public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
@@ -58,14 +58,14 @@ namespace Kvartal.Fx
 
         private static double Clamp01(double v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
 
-        /// <summary>Альфа пикселя текстуры свечения (glow_tex, 64×64).</summary>
+        /// <summary>Glow pixel alpha (glow_tex, 64×64).</summary>
         public static double GlowAlpha(int x, int y)
         {
             double a = Clamp01(1.0 - Dist(x, y, GlowSize));
             return a * a * (0.4 + 0.6 * a);
         }
 
-        /// <summary>Альфа пикселя ударного кольца (ring_tex, 128×128).</summary>
+        /// <summary>Shock ring pixel alpha (ring_tex, 128×128).</summary>
         public static double RingAlpha(int x, int y)
         {
             double d = Dist(x, y, RingSize);
@@ -74,7 +74,7 @@ namespace Kvartal.Fx
             return Clamp01(a);
         }
 
-        /// <summary>Пиксель клуба дыма (puff_tex, 96×96); noise в [-1, 1] из шума с seed 11, частота 0,09, 4 октавы.</summary>
+        /// <summary>Smoke puff pixel (puff_tex, 96×96). noise in [-1, 1] with seed 11, frequency 0.09, 4 octaves.</summary>
         public static (double c, double a) PuffPixel(int x, int y, double noise)
         {
             double d = Dist(x, y, PuffSize);
@@ -85,7 +85,7 @@ namespace Kvartal.Fx
             return (0.75 + 0.25 * nv, a);
         }
 
-        /// <summary>Пиксель пятна гари (scorch_tex, 128×128); шум с seed 5, частота 0,05, 3 октавы.</summary>
+        /// <summary>Scorch pixel (scorch_tex, 128×128). Noise uses seed 5, frequency 0.05, 3 octaves.</summary>
         public static (double c, double a) ScorchPixel(int x, int y, double noise)
         {
             double d = Dist(x, y, ScorchSize);
@@ -94,18 +94,18 @@ namespace Kvartal.Fx
             return (0.02 + 0.05 * nv, a);
         }
 
-        /// <summary>Сила тряски камеры от взрыва: 1,4·power / (1 + расстояние·0,06), в 0..1.</summary>
+        /// <summary>Explosion camera shake = 1.4·power / (1 + distance·0.06), clamped to 0..1.</summary>
         public static double ExplosionShake(double power, double cameraDistance)
         {
             double v = 1.4 * power / (1.0 + cameraDistance * 0.06);
             return v < 0 ? 0 : (v > 1 ? 1 : v);
         }
 
-        /// <summary>Расстояние до камеры, если активной камеры нет (как в Explosion).</summary>
+        /// <summary>Fallback distance when no camera is active (as in Explosion).</summary>
         public const double NoCameraDistance = 30.0;
     }
 
-    /// <summary>Мягкая круглая текстура пыли и дыма (<c>SoftDust</c>): радиальный градиент 128×128.</summary>
+    /// <summary>Soft round dust and smoke texture (<c>SoftDust</c>) with a 128×128 radial gradient.</summary>
     public static class SoftDust
     {
         public const int Size = 128;
@@ -113,6 +113,6 @@ namespace Kvartal.Fx
             (0.0f, new Rgba(1, 1, 1, 1f)), (0.45f, new Rgba(1, 1, 1, 0.55f)), (1.0f, new Rgba(1, 1, 1, 0f)));
         public static readonly Vector2 FillFrom = new Vector2(0.5f, 0.5f);
         public static readonly Vector2 FillTo = new Vector2(1.0f, 0.5f);
-        public const int Billboard = 1;         // BILLBOARD_ENABLED; без освещения, альфа, без отсечения граней
+        public const int Billboard = 1;         // BILLBOARD_ENABLED, unlit, alpha, no face culling
     }
 }

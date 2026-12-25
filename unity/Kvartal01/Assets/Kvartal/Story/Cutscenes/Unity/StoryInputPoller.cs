@@ -4,9 +4,9 @@ using UnityEngine.InputSystem;
 namespace Kvartal.Story.Cutscenes.UnityAdapters
 {
     /// <summary>
-    /// Опрос физических клавиш Input System для катсцены (Пробел — пропуск/tap, E — подсказка)
-    /// и карточки выбора (Пробел / Enter / NumpadEnter).
-    /// Класс не MonoBehaviour, чтобы проверяться в тестах без сцены (как KeyboardPoller в Core/Controls).
+    /// Poll physical Input System keys for cutscenes (Space for skip/tap, E for hints)
+    /// and the choice panel (Space / Enter / NumpadEnter).
+    /// Use a plain class for tests without a scene, like KeyboardPoller in Core/Controls.
     /// </summary>
     public sealed class StoryInputPoller
     {
@@ -22,8 +22,8 @@ namespace Kvartal.Story.Cutscenes.UnityAdapters
         }
 
         /// <summary>
-        /// Возвращает true, если нажатие было поглощено карточкой выбора или активной катсценой.
-        /// Опрос по кадрам не даёт автоповтора (echo всегда false).
+        /// Return true if the choice panel or active cutscene consumed the key press.
+        /// Per-frame polling has no auto-repeat (echo always false).
         /// </summary>
         public bool Poll(Keyboard keyboard)
         {
@@ -46,7 +46,7 @@ namespace Kvartal.Story.Cutscenes.UnityAdapters
             if (!_timeline.Active) return false;
 
             bool consumed = false;
-            // Отпускания раньше нажатий: быстрый «отпустил и нажал заново» не потеряет нажатие.
+            // Process releases before presses to keep rapid re-presses.
             foreach (var key in keyboard.allKeys)
             {
                 if (!key.wasReleasedThisFrame) continue;

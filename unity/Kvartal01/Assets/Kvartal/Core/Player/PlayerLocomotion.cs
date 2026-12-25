@@ -15,7 +15,7 @@ namespace Kvartal.Core.Player
         public const double JumpSpeed = 4.65;
         public const double Gravity = 12.2;
 
-        /// <summary>Слой игрока и маски перемещения из Kvartal.Contracts.Layers.</summary>
+        /// <summary>Player layer and movement masks from Kvartal.Contracts.Layers.</summary>
         public const int CollisionLayer = CollisionLayers.Player;
         public static readonly int MoveMask = LayerMasks.PlayerMove;
         public static readonly int MoveWithCrowdMask = LayerMasks.PlayerMoveWithCrowd;
@@ -39,17 +39,17 @@ namespace Kvartal.Core.Player
         public Vector3 Velocity { get; private set; }
         public Vec3 VelocityContract => ToContract(Velocity);
 
-        /// <summary>Пробные ходы для автоподъёма; null — автоподъём выключен (тесты без геометрии).</summary>
+        /// <summary>Step-up probes. Null disables automatic stepping for tests without geometry.</summary>
         public IStepProbe StepProbe { get; set; }
-        /// <summary>Положение игрока и зоны лестниц; null — лестниц нет.</summary>
+        /// <summary>Player position and ladder zones. Null means no ladders.</summary>
         public ILadderEnvironment Ladders { get; set; }
-        /// <summary>Игрок в люке: движение полностью отдано сценарию люка.</summary>
+        /// <summary>The hatch script has full control of movement inside the hatch.</summary>
         public bool InHatch { get; set; }
         public bool Climbing => ladderClimb.Climbing;
-        /// <summary>Просадка камеры после автоподъёма (метры, ≤ 0), камера догоняет её со скоростью 2,6 м/с.</summary>
+        /// <summary>Camera offset after stepping up (meters, ≤ 0). The camera catches up at 2.6 m/s.</summary>
         public double StepEase { get; private set; }
 
-        /// <summary>События последнего такта для звука (адаптер сам выбирает клип).</summary>
+        /// <summary>Sound events from the latest tick. The adapter chooses clips.</summary>
         public bool FootstepDue { get; private set; }
         public bool FootstepRunning { get; private set; }
         public bool LandedHard { get; private set; }
@@ -59,24 +59,24 @@ namespace Kvartal.Core.Player
         public PlayerCapsule Capsule => new PlayerCapsule(
             (float)Lerp(StandingHeight - CrouchDrop * Crouch, ProneHeight, Prone));
 
-        /// <summary>Вызывается при возврате управления с текущим состоянием кнопки прыжка.</summary>
+        /// <summary>Call when control returns with the current jump button state.</summary>
         public void BlockHeldJump(bool jumpHeld) => waitForJumpRelease = jumpHeld;
 
-        /// <summary>reset_to: сбрасывает скорость, лестницу и просадку камеры; yaw/pitch держит PlayerView.</summary>
+        /// <summary>reset_to clears velocity, ladder state and camera offset. PlayerView owns yaw and pitch.</summary>
         public void ResetMotion()
         {
             Velocity = Vector3.Zero;
             ladderClimb.Reset();
         }
 
-        /// <summary>Кадр отрисовки (_process): камера догоняет просадку после автоподъёма. processDelta — шаг с учётом time_scale.</summary>
+        /// <summary>Render frame (_process). Ease out the step-up camera offset using processDelta scaled by time_scale.</summary>
         public void Process(double processDelta)
         {
             double step = StepUp.EaseSpeed * processDelta;
             StepEase = Math.Abs(StepEase) <= step ? 0.0 : StepEase - Math.Sign(StepEase) * step;
         }
 
-        /// <summary>Реальный шаг используется для стоек, игровой шаг — для скорости и покачивания.</summary>
+        /// <summary>Use real time for stances and game time for velocity and bob.</summary>
         public void Tick(PlayerInput input, double gameDelta, double realDelta, IPlayerEnvironment environment)
         {
             FootstepDue = false;
@@ -166,7 +166,7 @@ namespace Kvartal.Core.Player
             }
         }
 
-        /// <summary>Высота глаз с чтением настройки покачивания из ISettingsService (по умолчанию Services.Settings).</summary>
+        /// <summary>Eye height uses the bob setting from ISettingsService (default Services.Settings).</summary>
         public double EyeHeight(ISettingsService settings) => EyeHeight((settings ?? Services.Settings).Bob);
 
         public double EyeHeight(bool bobEnabled)
@@ -182,7 +182,7 @@ namespace Kvartal.Core.Player
                 return;
 
             double next = SmoothStance(Crouch, goal, realDelta, 12.0, 0.001);
-            // Godot проверяет весь оставшийся подъём из приседа.
+            // Godot tests the entire remaining rise from crouch.
             if (next < Crouch && environment.IsHeadBlocked(Capsule, (float)(CrouchDrop * Crouch)))
                 return;
             Crouch = next;
@@ -195,7 +195,7 @@ namespace Kvartal.Core.Player
                 return;
 
             double next = SmoothStance(Prone, goal, realDelta, 6.0, 0.002);
-            // Из положения лёжа Godot проверяет подъём этого такта с запасом 5 см.
+            // From prone, Godot tests this tick's rise plus 5 cm clearance.
             if (next < Prone && environment.IsHeadBlocked(Capsule, (float)((StandingHeight - ProneHeight) * (Prone - next) + 0.05)))
                 return;
             Prone = next;

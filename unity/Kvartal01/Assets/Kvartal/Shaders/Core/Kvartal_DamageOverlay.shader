@@ -1,6 +1,6 @@
-// Экранный эффект урона (перенос scripts/core/damage.gdshader, U-22a): обесцвечивание при критическом здоровье
-// и красная виньетка по краям. Использует Opaque Texture URP (SampleSceneColor; в URP-ассете включить «Opaque Texture»).
-// НЕ ПРОВЕРЕНО в Unity.
+// Damage overlay from scripts/core/damage.gdshader (U-22a). Desaturate at critical health
+// and add a red vignette. Enable Opaque Texture in the URP asset for SampleSceneColor.
+// Unverified in Unity.
 Shader "Kvartal/Core/DamageOverlay"
 {
     Properties

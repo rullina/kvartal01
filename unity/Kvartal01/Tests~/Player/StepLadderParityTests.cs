@@ -9,7 +9,7 @@ using Xunit.Abstractions;
 
 namespace Kvartal.Core.Player.Tests
 {
-    /// <summary>Сверка автоподъёма, лестницы, обзора и тряски с настоящим scripts/player.gd (tests/player_step_ladder_trace.gd).</summary>
+    /// <summary>Compare auto-step, ladder, view and shake with the real scripts/player.gd (tests/player_step_ladder_trace.gd).</summary>
     public sealed class StepLadderParityTests
     {
         private const double Tolerance = 2e-5;
@@ -32,17 +32,17 @@ namespace Kvartal.Core.Player.Tests
             {
                 var probe = new ReplayProbe(r.Calls);
                 float rise = StepUp.TryStep(r.Grounded, r.Velocity[1], r.Prone, V(r.Wish), probe);
-                Assert.True(probe.Exhausted, $"{name} [{i}]: C# сделал меньше пробных ходов, чем Godot");
+                Assert.True(probe.Exhausted, $"{name} [{i}]: C# made fewer test moves than Godot");
                 Assert.True(Math.Abs(rise - r.Rise) <= (r.Rise > 0 ? Tolerance + 0.004 : Tolerance),
                     $"{name} [{i}]: Godot rise={r.Rise:R}, C#={rise:R}");
                 if (rise > 0)
                 {
                     risen++;
                     Assert.True(Math.Abs(probe.Raised - (rise + 0.004f)) <= Tolerance);
-                    Assert.True(Math.Abs(r.Rise - (rise + 0.004f)) <= Tolerance, $"{name} [{i}]: подъём позиции");
+                    Assert.True(Math.Abs(r.Rise - (rise + 0.004f)) <= Tolerance, $"{name} [{i}]: position rise");
                 }
             }
-            output.WriteLine($"{name}: {records.Length} тактов, подъёмов {risen}");
+            output.WriteLine($"{name}: {records.Length} ticks, {risen} step-ups");
         }
 
         [Fact]
@@ -91,7 +91,7 @@ namespace Kvartal.Core.Player.Tests
                 Assert.True(Math.Abs(climb.Steps - r.StepsAfter) <= Tolerance, $"{name} [{i}] steps");
                 Assert.True(Math.Abs(climb.WalkAcc - r.WalkAccAfter) <= Tolerance, $"{name} [{i}] walk_acc");
             }
-            output.WriteLine($"{name}: {records.Length} тактов, максимальная ошибка {max:E3}");
+            output.WriteLine($"{name}: {records.Length} ticks, max error {max:E3}");
         }
 
         [Fact]
@@ -100,13 +100,13 @@ namespace Kvartal.Core.Player.Tests
             var up = Read<LadderRecord[]>("ladder_up_exit");
             Assert.Contains(up, r => r.Climbing);
             Assert.Contains(up, r => r.Exiting);
-            Assert.True(up.Last(r => r.Handled).After[1] > 5.0, "выход на крышу");
+            Assert.True(up.Last(r => r.Handled).After[1] > 5.0, "exit onto roof");
             var away = Read<LadderRecord[]>("ladder_facing_away");
             Assert.All(away, r => Assert.False(r.Handled));
             var off = Read<LadderRecord[]>("ladder_controls_off");
             Assert.Contains(off, r => !r.Controls && !r.Climbing);
             var down = Read<LadderRecord[]>("ladder_up_down");
-            Assert.True(down.Any(r => r.Climbing) && !down[^1].Climbing, "спустился и сошёл");
+            Assert.True(down.Any(r => r.Climbing) && !down[^1].Climbing, "descended and stepped off");
         }
 
         [Fact]
@@ -171,7 +171,7 @@ namespace Kvartal.Core.Player.Tests
                     Assert.True(e <= tol, $"view [{i}] {field}: Godot={expected:R}, C#={actual:R}");
                 }
             }
-            output.WriteLine($"view: {frames.Length} кадров, максимальная ошибка {max:E3}");
+            output.WriteLine($"view: {frames.Length} frames, max error {max:E3}");
             Assert.Contains(frames, f => Math.Abs(f.Pitch - 1.43) < 1e-6);
             Assert.Contains(frames, f => Math.Abs(f.Pitch + 1.46) < 1e-6);
             Assert.Contains(frames, f => f.Zoom > 0.9);
@@ -182,7 +182,7 @@ namespace Kvartal.Core.Player.Tests
         [Fact]
         public void MouseLookFollowsPlayerGdFormula()
         {
-            // В headless-Godot мышь не захватывается, эталонной трассы нет: проверка по формуле из player.gd,
+            // Headless Godot cannot capture the mouse, so no reference trace exists. Check the player.gd formula.
             // yaw -= x·sens·0,00212·view_scale, pitch = clamp(pitch − y·sens·0,00212·view_scale, −1,46, 1,43).
             var view = new PlayerView();
             view.MouseLook(new Vector2(30, 12), new Vector2(1, 1));
@@ -194,14 +194,14 @@ namespace Kvartal.Core.Player.Tests
             Assert.Equal(-1.46, view.Pitch, 12);
             view.MouseLook(new Vector2(0, 100), new Vector2(1, -1));       // invert_y
             Assert.True(view.Pitch > -1.46);
-            // зум уменьшает чувствительность на view_scale = tan(угол/2)/tan(31°)
+            // Zoom scales sensitivity by view_scale = tan(angle/2)/tan(31°).
             var zoomed = new PlayerView { WeaponViewAngle = _ => 31.0 };
             zoomed.MouseLook(new Vector2(100, 0), new Vector2(1, 1));
             double scale = Math.Tan(15.5 * Math.PI / 180) / Math.Tan(31 * Math.PI / 180);
             Assert.Equal(-100 * 0.00212 * scale, zoomed.Yaw, 12);
         }
 
-        // ---- чтение трассы ------------------------------------------------------------------------------------
+        // ---- trace input ------------------------------------------------------------------------------------
 
         private static T Read<T>(string name)
         {
@@ -234,10 +234,10 @@ namespace Kvartal.Core.Player.Tests
 
             public StepHit TestMove(Vector3 offset, Vector3 motion, int maxCollisions)
             {
-                Assert.True(next < calls.Length, "C# сделал лишний пробный ход");
+                Assert.True(next < calls.Length, "C# made an extra test move");
                 var c = calls[next++];
-                Assert.True(Vector3.Distance(offset, V(c.Offset)) <= Tolerance, $"ход {next}: смещение Godot={string.Join(",", c.Offset)} C#={offset}");
-                Assert.True(Vector3.Distance(motion, V(c.Motion)) <= Tolerance, $"ход {next}: движение Godot={string.Join(",", c.Motion)} C#={motion}");
+                Assert.True(Vector3.Distance(offset, V(c.Offset)) <= Tolerance, $"move {next}: offset Godot={string.Join(",", c.Offset)} C#={offset}");
+                Assert.True(Vector3.Distance(motion, V(c.Motion)) <= Tolerance, $"move {next}: motion Godot={string.Join(",", c.Motion)} C#={motion}");
                 Assert.Equal(c.Max, maxCollisions);
                 return c.Hit ? new StepHit(true, V(c.Normal), c.Travel) : StepHit.None;
             }

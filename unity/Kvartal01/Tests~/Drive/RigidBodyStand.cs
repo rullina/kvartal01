@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace Kvartal.Vehicles.Drive.Tests
 {
-    /// <summary>Плоскость-земля: точка и нормаль. Луч попадает, если начинается над плоскостью.</summary>
+    /// <summary>Ground plane defined by a point and normal. Rays must start above the plane to hit.</summary>
     public sealed class PlaneGround : IGroundProbe
     {
         public Vector3 Point = Vector3.Zero;
@@ -15,7 +15,7 @@ namespace Kvartal.Vehicles.Drive.Tests
             hit = default;
             float a = Mathf.Dot(from - Point, Normal);
             float b = Mathf.Dot(to - Point, Normal);
-            if (a < 0f || b > 0f || a == b) return false; // только сверху вниз, через плоскость
+            if (a < 0f || b > 0f || a == b) return false; // only downward crossings
             float t = a / (a - b);
             hit.Position = from + (to - from) * t;
             hit.Normal = Normal;
@@ -26,15 +26,15 @@ namespace Kvartal.Vehicles.Drive.Tests
     }
 
     /// <summary>
-    /// Простое твёрдое тело для стенда (замена RigidBody3D/Jolt): масса, полный тензор инерции из двух боксов
-    /// кузова, полунеявный Эйлер, гравитация 9,8, демпфирование вращения 0,22. Только колёсные силы держат машину.
+    /// Rigid body test double for RigidBody3D/Jolt with mass, full inertia tensor from two chassis boxes,
+    /// semi-implicit Euler, gravity 9.8 and angular damping 0.22. Only wheel forces support the car.
     /// </summary>
     public sealed class RigidBodyStand : IChassisBody
     {
         public double Mass { get; }
         public Quaternion Rotation { get; set; } = Quaternion.Identity;
         private Vector3 _linear;
-        /// <summary>Как в движке: задать скорость спящему телу значит разбудить его.</summary>
+        /// <summary>Setting a sleeping body's velocity wakes it as in the engine.</summary>
         public Vector3 LinearVelocity
         {
             get => _linear;
@@ -67,7 +67,7 @@ namespace Kvartal.Vehicles.Drive.Tests
         private void BuildInertia(DriveSpec spec)
         {
             var s = spec.Size;
-            // Те же два бокса, что у chassis.gd: нижний корпус и кабина.
+            // Same two boxes as chassis.gd, lower body and cabin.
             var boxes = new[]
             {
                 (size: new Vector3(s.X, 0.66f, s.Z), at: new Vector3(0, 0.62f, 0)),
@@ -113,7 +113,7 @@ namespace Kvartal.Vehicles.Drive.Tests
 
         public void ApplyForce(Vector3 force, Vector3 offset)
         {
-            // offset от начала тела; момент считается относительно центра масс.
+            // Measure offset from body origin and torque about the center of mass.
             Vector3 comOffset = Vector3.Transform(_com, Rotation);
             _force += force;
             _torque += Vector3.Cross(offset - comOffset, force);
@@ -121,7 +121,7 @@ namespace Kvartal.Vehicles.Drive.Tests
 
         public void ApplyCentralForce(Vector3 force) => _force += force;
 
-        /// <summary>Один шаг движка: гравитация, интегрирование, сброс сил.</summary>
+        /// <summary>One engine step applies gravity, integrates and clears forces.</summary>
         public void Integrate(double dt)
         {
             if (Frozen || Sleeping)
@@ -150,7 +150,7 @@ namespace Kvartal.Vehicles.Drive.Tests
         }
     }
 
-    /// <summary>Машина на стенде: шаг шасси, затем шаг тела, как порядок _physics_process и интегрирования в движке.</summary>
+    /// <summary>Step the chassis before the body, matching the engine's _physics_process and integration order.</summary>
     public sealed class Rig
     {
         public readonly DriveSpec Spec;

@@ -4,9 +4,9 @@ namespace Kvartal.World.District
 {
     public sealed partial class DistrictBuilder
     {
-        // ------------------------------------------------------------ фонари: _bulb(), _lamp(), _lamps()
+        // ------------------------------------------------------------ Lamps (_bulb(), _lamp(), _lamps())
 
-        /// <summary>Лестница нашей крыши (константы district.gd): от неё считаются два настенных фонаря.</summary>
+        /// <summary>Roof ladder location from district.gd constants, used to place two wall lamps.</summary>
         const double LadderX = -17.16, LadderZ = -4.5;
 
         int lampCount;
@@ -16,7 +16,7 @@ namespace Kvartal.World.District
             Size = size, Color = col, Energy = energy, Local = new Xf(Basis3.RotX(rotX), pos),
         };
 
-        /// <summary><c>_lamp()</c>: «Street» (прожектор вниз и лампочка) или «Wall» (всенаправленный свет, поворот rotY). Имя: вид + число фонарей до него.</summary>
+        /// <summary><c>_lamp()</c> creates "Street" (downward spotlight and bulb) or "Wall" (omnidirectional light, rotY). Name = type + preceding lamp count.</summary>
         void Lamp(V3 at, string kind, double radius, double rotY = 0.0)
         {
             var l = new LampSpec { Name = kind + lampCount, Kind = kind };
@@ -47,7 +47,7 @@ namespace Kvartal.World.District
             sink.Lamp(l);
         }
 
-        /// <summary>Этап «lamps»: 11 уличных (шаг 33,5 м), 5 настенных, 2 у лестницы, 4 мачты прожекторов по 2 лампы и 10 лампочек. Ряд rnd() не трогает.</summary>
+        /// <summary>The "lamps" stage adds 11 street lamps (33.5 m spacing), 5 wall lamps, 2 by the ladder, 4 floodlight masts with 2 lights each and 10 bulbs without advancing rnd().</summary>
         public void Lamps()
         {
             sink.BeginStage("lamps");
@@ -65,7 +65,7 @@ namespace Kvartal.World.District
                 var w = new Xf(Basis3.RotY(-Math.PI / 2), new V3(LadderX, 0, LadderZ)).Apply(new V3(-0.87, h - 0.086, 0.84 - 0.71));
                 Lamp(w, "Wall", 6.6, Math.PI / 2);
             }
-            // прожекторы стадиона (4 мачты по 2 лампы)
+            // stadium floodlights (4 masts with 2 lights each)
             int n = 0;
             foreach (double[] xz in new[] { new[] { -66.5, -53.0 }, new[] { 0.5, -53.0 }, new[] { -66.5, -7.5 }, new[] { 0.5, -7.5 } })
             {
@@ -80,7 +80,7 @@ namespace Kvartal.World.District
                 foreach (double i in new[] { -1.0, 1.0 })
                 {
                     V3 lp = new V3(i * 0.68, 0, 0);
-                    // look_at_from_position: смотрит из мировой точки (фонарь + лампа) на цель; базис без родительского поворота.
+                    // look_at_from_position aims from the world point (fixture + light) toward the target, excluding parent rotation.
                     V3 dir = (aim + new V3(i * 4, 0, 0)) - (l.Local.O + lp);
                     l.Lights.Add(new LampLight
                     {

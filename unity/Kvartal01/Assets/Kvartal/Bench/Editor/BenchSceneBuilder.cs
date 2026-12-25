@@ -1,7 +1,7 @@
-// Процедурные сцены замера URP против HDRP (U-00c, docs/unity/render-bench.md).
-// Не требуют ассетов из репозитория: коробки, лампы, эмиссия, туман, дождь, скиннинг-«люди», ткань-шторы.
-// Это НЕ кабинет 203 из Godot: форма и свет упрощены, цель сцен — нагрузка и поведение конвейера, а не сверка картинки.
-// Сверка картинки с Godot делается на настоящем кабинете 203 (tools/unity203, Run203.ps1) в каждом варианте отдельно.
+// Procedural URP vs HDRP benchmark scenes (U-00c, docs/unity/render-bench.md).
+// Boxes, lights, emission, fog, rain, skinned figures and cloth curtains require no repository assets.
+// Simplified geometry and lighting measure pipeline load and behavior. These scenes cannot verify Godot room 203 visuals.
+// Compare visuals against Godot separately for each variant using the real room 203 (tools/unity203, Run203.ps1).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -37,7 +37,7 @@ namespace Kvartal.BenchTools
             foreach (string p in paths) list.Add(new EditorBuildSettingsScene(p, true));
             EditorBuildSettings.scenes = list.ToArray();
             AssetDatabase.SaveAssets();
-            Debug.Log("KVARTAL-BOOT: сцены замера построены: " + string.Join(", ", paths));
+            Debug.Log("KVARTAL-BOOT: built benchmark scenes: " + string.Join(", ", paths));
         }
 
         static string Build(string name, Action<Transform> fill)
@@ -50,7 +50,7 @@ namespace Kvartal.BenchTools
             return path;
         }
 
-        // ---------- A: класс ----------
+        // ---------- A: classroom ----------
         static void RoomA(Transform root)
         {
             Material floor = Mat("floor", new Color(0.30f, 0.20f, 0.12f), 0.65f, 0f);
@@ -59,7 +59,7 @@ namespace Kvartal.BenchTools
             Material board = Mat("board", new Color(0.08f, 0.22f, 0.14f), 0.2f, 0f);
             Material win = Emissive("window", new Color(0.65f, 0.8f, 1f), 6f);
 
-            // комната 8 x 3.2 x 10 (x, y, z), коридор за дверью
+            // 8 x 3.2 x 10 room (x, y, z), corridor beyond the door
             Box("Floor", root, new Vector3(0, -0.05f, 0), new Vector3(8, 0.1f, 10), floor);
             Box("Ceiling", root, new Vector3(0, 3.25f, 0), new Vector3(8, 0.1f, 10), wall);
             Box("WallBack", root, new Vector3(0, 1.6f, 5.05f), new Vector3(8.2f, 3.2f, 0.1f), wall);
@@ -67,7 +67,7 @@ namespace Kvartal.BenchTools
             Box("WallFrontL", root, new Vector3(-2.5f, 1.6f, -5.05f), new Vector3(3f, 3.2f, 0.1f), wall);
             Box("WallFrontR", root, new Vector3(2.5f, 1.6f, -5.05f), new Vector3(3f, 3.2f, 0.1f), wall);
             Box("DoorHead", root, new Vector3(0, 2.7f, -5.05f), new Vector3(2f, 1f, 0.1f), wall);
-            // левая стена с тремя окнами
+            // left wall with three windows
             for (int i = 0; i < 4; i++)
             {
                 float z = -4.2f + i * 2.8f;
@@ -81,14 +81,14 @@ namespace Kvartal.BenchTools
                 Box("WindowGlow" + i, root, new Vector3(-4.2f, 1.75f, z), new Vector3(0.05f, 1.7f, 1.7f), win);
             }
             Box("Board", root, new Vector3(0, 1.6f, 4.95f), new Vector3(4f, 1.2f, 0.05f), board);
-            // коридор
+            // corridor
             Box("CorFloor", root, new Vector3(0, -0.05f, -10f), new Vector3(2.4f, 0.1f, 10), floor);
             Box("CorCeiling", root, new Vector3(0, 3.25f, -10f), new Vector3(2.4f, 0.1f, 10), wall);
             Box("CorL", root, new Vector3(-1.25f, 1.6f, -10f), new Vector3(0.1f, 3.2f, 10), wall);
             Box("CorR", root, new Vector3(1.25f, 1.6f, -10f), new Vector3(0.1f, 3.2f, 10), wall);
             Box("CorEnd", root, new Vector3(0, 1.6f, -15.05f), new Vector3(2.5f, 3.2f, 0.1f), wall);
             Box("CorLamp", root, new Vector3(0, 3.15f, -11f), new Vector3(0.3f, 0.05f, 1.6f), Emissive("lamp", new Color(1f, 0.95f, 0.8f), 8f));
-            // парты 3 x 4
+            // 3 x 4 desks
             for (int r = 0; r < 4; r++)
                 for (int c = -1; c <= 1; c++)
                 {
@@ -111,7 +111,7 @@ namespace Kvartal.BenchTools
             RenderSettings.ambientLight = new Color(0.12f, 0.13f, 0.15f);
         }
 
-        // ---------- B: ночной коридор, туман, дождь ----------
+        // ---------- B: night corridor, fog, rain ----------
         static void NightB(Transform root)
         {
             Material floor = Mat("floor", new Color(0.26f, 0.19f, 0.12f), 0.75f, 0f);
@@ -131,7 +131,7 @@ namespace Kvartal.BenchTools
                 if (i % 2 == 0) AddLight("PL" + i, root, LightType.Point, new Vector3(0, 2.9f, z), Quaternion.identity, new Color(0.85f, 0.95f, 1f), Point(), 6f, i % 4 == 0);
                 Box("Door" + i, root, new Vector3(1.48f, 1.1f, z + 1.5f), new Vector3(0.06f, 2.2f, 1.0f), Mat("door", new Color(0.35f, 0.25f, 0.18f), 0.3f, 0f));
             }
-            // «окна» слева: яркие пятна лунного света и дождь снаружи
+            // Left windows show bright patches of moonlight and rain outside.
             for (int i = 0; i < 5; i++)
                 Box("Moon" + i, root, new Vector3(-1.6f, 1.8f, -14f + i * 7f), new Vector3(0.04f, 1.4f, 1.6f), Emissive("moon", new Color(0.4f, 0.5f, 0.8f), 1.2f));
             Rain(root, new Vector3(-4f, 6f, 0f));
@@ -149,7 +149,7 @@ namespace Kvartal.BenchTools
             });
         }
 
-        // ---------- C: нагрузка — 30 «людей» со скиннингом, 6 штор на ткани, много света ----------
+        // ---------- C: stress test with 30 skinned figures, 6 cloth curtains and many lights ----------
         static void LoadC(Transform root)
         {
             Material floor = Mat("floor", new Color(0.30f, 0.20f, 0.12f), 0.65f, 0f);
@@ -185,7 +185,7 @@ namespace Kvartal.BenchTools
             RenderSettings.ambientLight = new Color(0.12f, 0.13f, 0.15f);
         }
 
-        // ---------- «человек»: капсульный меш со скиннингом по одной кости ----------
+        // ---------- Figure: capsule mesh skinned to one bone ----------
         static void Person(Transform root, Vector3 at, Material m, int index)
         {
             var go = new GameObject("Person" + index);
@@ -212,7 +212,7 @@ namespace Kvartal.BenchTools
             motion.phase = index * 0.7f;
         }
 
-        // ---------- штора: сетка 12 x 20 вершин с компонентом Cloth ----------
+        // ---------- Curtain: 12 x 20 vertex grid with a Cloth component ----------
         static void Curtain(Transform root, Vector3 top, Material m)
         {
             const int nx = 12, ny = 20;
@@ -256,7 +256,7 @@ namespace Kvartal.BenchTools
             var coef = cl.coefficients;
             for (int i = 0; i < coef.Length; i++)
             {
-                coef[i].maxDistance = i < nx ? 0f : float.MaxValue;   // верхний ряд закреплён
+                coef[i].maxDistance = i < nx ? 0f : float.MaxValue;   // Pin the top row.
                 coef[i].collisionSphereDistance = 0f;
             }
             cl.coefficients = coef;
@@ -266,7 +266,7 @@ namespace Kvartal.BenchTools
             cl.bendingStiffness = 0.3f;
         }
 
-        // ---------- дождь: ParticleSystem с растянутыми частицами ----------
+        // ---------- Rain: ParticleSystem with stretched particles ----------
         static void Rain(Transform root, Vector3 at)
         {
             var go = new GameObject("Rain");
@@ -309,7 +309,7 @@ namespace Kvartal.BenchTools
             return null;
         }
 
-        // ---------- материалы ----------
+        // ---------- Materials ----------
         static Shader LitShader()
         {
             string[] names = pipeline == "hdrp"
@@ -367,7 +367,7 @@ namespace Kvartal.BenchTools
             AssetDatabase.CreateAsset(m, Dir + "/" + (matCounter++).ToString("D3") + "_" + m.name + ".mat");
         }
 
-        // ---------- объекты ----------
+        // ---------- Objects ----------
         static GameObject Box(string name, Transform parent, Vector3 pos, Vector3 size, Material m)
         {
             GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -380,7 +380,7 @@ namespace Kvartal.BenchTools
             return go;
         }
 
-        // Единицы света различаются: в URP intensity условная, в HDRP люксы и люмены.
+        // URP uses arbitrary intensity units. HDRP uses lux and lumens.
         static float Sun() { return pipeline == "hdrp" ? 20000f : 1.2f; }
         static float Moon() { return pipeline == "hdrp" ? 0.4f : 0.15f; }
         static float Point() { return pipeline == "hdrp" ? 900f : 2.2f; }

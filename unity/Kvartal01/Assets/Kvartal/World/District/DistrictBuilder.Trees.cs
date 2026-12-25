@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.World.District
 {
-    /// <summary>Прямоугольник дома или крыла на плане: x, z, ширина, глубина, угол. Деревья не растут внутри них.</summary>
+    /// <summary>House or wing footprint (x, z, width, depth, angle). Excludes trees.</summary>
     public readonly struct PlanRect
     {
         public readonly double X, Z, W, D, A;
@@ -12,11 +12,11 @@ namespace Kvartal.World.District
 
     public sealed partial class DistrictBuilder
     {
-        // ------------------------------------------------------------ деревья и кусты: crown(), tree(), shrub(), _trees()
+        // ------------------------------------------------------------ Trees and shrubs (crown(), tree(), shrub(), _trees())
 
         /// <summary>
-        /// <c>crown()</c>: один комок листвы. Расход rnd(): цвет, три угла, ширина по глубине (5 чисел). С листовыми картами:
-        /// карта 1,35× и у крупных ещё тёмный шар 0,62× под ней.
+        /// <c>crown()</c> builds one foliage clump using 5 rnd() draws for color, three angles and depth scaling.
+        /// With leaf cards, use a 1.35× card and add a dark 0.62× sphere underneath for large clumps.
         /// </summary>
         void Crown(double x, double y, double z, double w, double h, string[] pal, bool large = false)
         {
@@ -27,7 +27,7 @@ namespace Kvartal.World.District
             var at = new V3(x, y, z);
             if (leafCard)
             {
-                if (large) // плотная тёмная сердцевина кроны, чтобы не просвечивало небо
+                if (large) // dense dark core to hide the sky
                     sink.Instance(MeshKind.Ball, MatKind.Leaf, new Xf(bas.ScaleColumns(0.62, 0.62, 0.62), at), col.Darkened(0.25f), true, Rgba.Clear);
                 sink.Instance(MeshKind.Card, curLeaf, new Xf(bas.ScaleColumns(1.35, 1.35, 1.35), at), col, true, Rgba.Clear);
                 return;
@@ -35,7 +35,7 @@ namespace Kvartal.World.District
             sink.Instance(large ? MeshKind.Ball : MeshKind.Orb, MatKind.Leaf, new Xf(bas, at), col, true, Rgba.Clear);
         }
 
-        /// <summary><c>tree()</c>: ствол из двух цилиндров, у берёзы метки коры, ветки, крона из 1 + 21 (+4 около дома) комков. detail 0 — одна большая крона.</summary>
+        /// <summary><c>tree()</c> builds a two-cylinder trunk, birch bark marks where applicable, branches and 1 + 21 canopy clumps (+4 near a house). At detail 0 use one large crown.</summary>
         void Tree(double x, double z, double h, bool birch = true, int detail = 1)
         {
             double w = h * RangeF(0.195, 0.31);
@@ -98,7 +98,7 @@ namespace Kvartal.World.District
             }
         }
 
-        /// <summary><c>shrub()</c>: куст из 7 комков листвы.</summary>
+        /// <summary><c>shrub()</c> builds a shrub from 7 foliage clumps.</summary>
         void Shrub(double x, double z, double s)
         {
             leafCard = assetsOk; curLeaf = assetsOk ? MatKind.LeafBroad : MatKind.Leaf;
@@ -126,9 +126,9 @@ namespace Kvartal.World.District
         static readonly double[] ShrubRow = { -69, -63, -57, -52, -45, -40, -36, -31, -27, -21, -17, -14, -10, -5, -2, 4, 9, 21, 24, 31, 35, 39, 45, 48 };
 
         /// <summary>
-        /// Этап «trees»: 27 деревьев у школы, 39 в роще, ряд вдоль южной дороги, 395 попыток по району (пропуск у дорог и внутри
-        /// <paramref name="plans"/>), кусты, два дерева у входа. <paramref name="plans"/>: прямоугольники школы, блока Б и всех домов
-        /// в порядке <c>plans</c> района (у домов, из BLOCKS: x, z, w, d, угол). Ряд rnd() берётся с метки «cars».
+        /// The "trees" stage adds 27 trees by the school, 39 in the grove, a row along the south road, 395 district attempts (skip roadsides
+        /// and <paramref name="plans"/> interiors), shrubs and two entrance trees. <paramref name="plans"/> contains school, Block B and house rectangles
+        /// in district <c>plans</c> order (houses use BLOCKS x, z, w, d, angle). Start rnd() at the "cars" marker.
         /// </summary>
         public void Trees(IReadOnlyList<PlanRect> plans, bool buildFar = true)
         {

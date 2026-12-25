@@ -40,17 +40,17 @@ namespace Kvartal.School.Fracture.Tests
         {
             var p = new DataFractureProvider(c, DataFractureProvider.ParityProfile);
             t.Check(p.Supports("partition") && !p.Supports("unobtainium"), "provider: supports known materials");
-            // как в Godot: hp 1, урон винтовки 0,12, наружная ×1, перегородка ×2
+            // As in Godot, HP 1, rifle damage 0.12, exterior ×1, partition ×2.
             t.Check(Shots(p, Hit("brick_exterior", "rifle", 1.0)) == 9, "wall: exterior takes 9 rifle hits");
             t.Check(Shots(p, Hit("partition", "rifle", 1.0)) == 5, "wall: partition takes 5 rifle hits");
             t.Check(Shots(p, Hit("partition", "mg", 1.0)) == 3, "wall: partition takes 3 machine-gun hits");
             t.Check(Shots(p, Hit("brick_exterior", "gunship", 1.0)) == 3, "wall: exterior takes 3 gunship hits");
             t.Check(Shots(p, Hit("partition", "police", 1.0)) == 13, "wall: partition takes 13 police hits");
             t.Check(Shots(p, Hit("partition", "unknown_weapon", 1.0)) == 7, "wall: unknown source uses default 0.08, 7 hits in partition");
-            // стадии стены по ходу обстрела
+            // Wall stages under fire.
             var r = p.Apply(Hit("brick_exterior", "rifle", 1.0));
             t.Check(r.StageId == "intact" && !r.StageChanged && r.Collision, "wall: one rifle hit keeps it intact");
-            // перегородка: 0,24 за попадание → hp 0,76 цела, 0,52 трещины, 0,28 скол, 0,04 скол, затем выбита
+            // Partition takes 0.24 per hit → 0.76 intact, 0.52 cracked, 0.28 chipped, 0.04 chipped, then broken.
             r = p.Apply(Hit("partition", "rifle", 1.0));
             t.Check(r.StageId == "intact" && !r.StageChanged, "wall: first partition hit leaves it intact (hp " + r.Hp.ToString("0.00") + ")");
             r = p.Apply(Hit("partition", "rifle", r.Hp));
@@ -67,27 +67,27 @@ namespace Kvartal.School.Fracture.Tests
             t.Check(piece.Mass >= 2.0 - 1e-9, "wall: debris mass not below minimum (" + piece.Mass.ToString("0.00") + ")");
             t.Near(piece.Mass, Math.Max(vol * 1600.0, 2.0), 1e-9, "wall: debris mass is volume × 1600");
             t.Check(piece.Size.X >= 0.5f * 0.45f - 1e-6 && piece.Size.X <= 0.5f * 0.85f + 1e-6, "wall: debris size 0.45..0.85 of the cell");
-            // после разрушения — игнор
+            // ignore hits after destruction
             var again = p.Apply(Hit("partition", "rifle", 0.0));
             t.Check(!again.Handled && again.Pieces.Count == 0 && again.Hp == 0.0, "wall: destroyed cell ignores hits");
-            // детерминизм по seed
+            // same seed yields the same result
             var a = p.Apply(Hit("partition", "rifle", 0.1, 5));
             var b = p.Apply(Hit("partition", "rifle", 0.1, 5));
             var d = p.Apply(Hit("partition", "rifle", 0.1, 6));
             t.Check(a.Pieces[0].Velocity == b.Pieces[0].Velocity && a.Pieces[0].Size == b.Pieces[0].Size, "wall: same seed, same piece");
             t.Check(a.Pieces[0].Velocity != d.Pieces[0].Velocity, "wall: other seed, other piece");
-            // огонь: доза 1 → 0,23 / 1,12
+            // fire dose 1 → 0.23 / 1.12
             var fire = new FractureRequest { MaterialId = "brick_exterior", Cause = FractureCause.Fire, Power = 1.0, Hp = 1.0, Size = new Vector3(0.5f, 0.5f, 0.3f) };
             t.Near(p.Apply(fire).Hp, 0.77, 1e-9, "fire: exterior loses 0.23 per unit dose");
             fire.MaterialId = "partition";
             t.Check(p.Apply(fire).Destroyed, "fire: partition burns through at dose 1 (1.12)");
-            // взрыв: всё в радиусе выбито, вне радиуса цело
+            // blast destroys everything within the radius and leaves the rest intact
             var blast = new FractureRequest { MaterialId = "partition", Cause = FractureCause.Blast, Power = 3.0, Distance = 2.0, Radius = 4.0, Hp = 1.0, Size = new Vector3(0.5f, 0.5f, 0.3f), Seed = 2 };
             var br = p.Apply(blast);
             t.Check(br.Destroyed && br.Pieces.Count == 1 && br.Pieces[0].Velocity.Length() > 0, "blast: cell inside the radius is removed and thrown");
             blast.Distance = 5.0;
             t.Check(!p.Apply(blast).Destroyed && p.Apply(blast).Hp == 1.0, "blast: cell outside the radius is untouched");
-            // предложенный профиль: градуированный взрыв
+            // proposed profile with graded blast damage
             var staged = new DataFractureProvider(c);
             t.Check(staged.Id == "data:staged", "provider: staged is the default profile");
             blast.Distance = 3.6;
@@ -99,7 +99,7 @@ namespace Kvartal.School.Fracture.Tests
 
         private static void Glass(TestContext t, FractureCatalog c)
         {
-            // решение Boo 2026-12-17: стекло ломается с одного выстрела в любом профиле
+            // Boo decided on 2026-12-17 that one shot breaks glass in all profiles.
             foreach (var profile in new[] { DataFractureProvider.ParityProfile, DataFractureProvider.StagedProfile })
             {
                 var prov = new DataFractureProvider(c, profile);
@@ -154,12 +154,12 @@ namespace Kvartal.School.Fracture.Tests
             t.Check(big.Impulse.Length() <= 80.0 * 0.12 + 1e-5, "barricade: impulse is capped at 80 × 0.12");
             var same1 = shot(0.05, 3); var same2 = shot(0.05, 3); var other = shot(0.05, 4);
             t.Check(same1.Pieces[0].Velocity == same2.Pieces[0].Velocity && same1.Pieces[0].Velocity != other.Pieces[0].Velocity, "barricade: boards are deterministic per seed");
-            // стадия «щепки» на половине (предложено)
+            // splinter stage at half health (proposed)
             var mid = shot(0.6, 1);
             t.Check(mid.StageId == "splintered" || mid.StageId == "intact", "barricade: middle stage reachable");
             t.Check(shot(0.55, 1).StageId == "splintered", "barricade: splintered stage after half the strength");
 
-            // обычная мебель не ломается, как в Godot
+            // ordinary furniture stays intact as in Godot
             var desk = p.Apply(new FractureRequest { MaterialId = "wood_furniture", ItemId = "school_desk", Cause = FractureCause.Bullet, Hp = 1.0, Damage = 30.0 });
             t.Check(!desk.Handled && desk.Hp == 1.0 && !desk.Destroyed && desk.Pieces.Count == 0, "school desk: not breakable");
         }
@@ -173,11 +173,11 @@ namespace Kvartal.School.Fracture.Tests
             t.Check(p.Id == "data:parity" && new DataFractureProvider(c).Id == "data:staged", "provider: ids");
             IFractureProvider asInterface = p;
             t.Check(asInterface.Supports("concrete_slab"), "interface: slab supported");
-            // плита: реагирует на взрыв
+            // slab responds to a blast
             var slab = p.Apply(new FractureRequest { MaterialId = "concrete_slab", Cause = FractureCause.Blast, Distance = 0.5, Radius = 3, Power = 4, Hp = 1.0, Size = new Vector3(0.5f, 0.5f, 0.3f), Seed = 1 });
             t.Check(slab.Destroyed && slab.Pieces.Count == 1, "slab: removed by a blast");
             t.Check(slab.Pieces.Count == 1 && slab.Pieces[0].Mass >= 5.0 - 1e-9, "slab: debris at least 5 kg (slab minimum)");
-            // масса кусков не может быть отрицательной или NaN ни в одном профиле
+            // no profile allows negative or NaN fragment mass
             foreach (var profile in new[] { "parity", "staged" })
             {
                 var prov = new DataFractureProvider(c, profile);

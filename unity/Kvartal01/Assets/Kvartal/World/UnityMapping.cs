@@ -1,5 +1,5 @@
-// Решения «как данные Godot ложатся на Unity» без UnityEngine: материалы URP, коллайдеры, свет, градиенты.
-// Unity-часть (Editor/WorldImporter.cs) только применяет эти планы, поэтому всё здесь проверяется dotnet-тестами.
+// Maps Godot data to Unity URP materials, colliders, lights and gradients without UnityEngine.
+// Editor/WorldImporter.cs only applies the plans, so .NET tests cover the mapping here.
 using System;
 using System.Collections.Generic;
 
@@ -12,16 +12,16 @@ namespace Kvartal.World
     {
         public MatKind Kind;
         public string Name;
-        public float[] BaseColor;           // RGBA, как в Godot (линейные)
+        public float[] BaseColor;           // linear RGBA as in Godot
         public float Smoothness, Metallic;
         public bool EmissionOn;
-        public float[] EmissionColor;       // RGB × энергия (HDR)
+        public float[] EmissionColor;       // RGB × energy (HDR)
         public SurfaceMode Surface;
-        public int Cull;                    // значения Unity _Cull: 0 Off, 1 Front, 2 Back
+        public int Cull;                    // Unity _Cull values (0 Off, 1 Front, 2 Back)
         public float TilingX, TilingY, OffsetX, OffsetY;
-        public string AlbedoTex, NormalTex, EmissionTex;   // как в выгрузке: res://…, embedded:…, gradient:N, пусто
-        public List<string> Notes = new List<string>();     // что не перенесено
-        public string UnityShader;                          // Custom: имя шейдера URP (GodotShaders), параметры в ShaderParams
+        public string AlbedoTex, NormalTex, EmissionTex;   // exported res://…, embedded:…, gradient:N or empty
+        public List<string> Notes = new List<string>();     // unmapped features
+        public string UnityShader;                          // Custom uses a URP shader name from GodotShaders and parameters in ShaderParams
         public List<ShaderParamPlan> ShaderParams = new List<ShaderParamPlan>();
         public int RenderPriority;
     }
@@ -41,9 +41,9 @@ namespace Kvartal.World
                     p.Name = "mat_" + m.Id + "_shader_" + ShaderName(m.Shader);
                     var info = GodotShaders.Find(m.Shader);
                     if (info != null) { PlanShader(m, info, p); return p; }
-                    p.Notes.Add("для шейдера Godot " + m.Shader + " нет перенесённого шейдера Unity, параметров " + m.Params.Count);
+                    p.Notes.Add("no Unity port for Godot shader " + m.Shader + " , parameter count " + m.Params.Count);
                 }
-                else p.Notes.Add("неизвестный материал " + m.Type);
+                else p.Notes.Add("unknown material " + m.Type);
                 return p;
             }
             p.Kind = m.Unshaded ? MatKind.Unlit : MatKind.Lit;
@@ -53,22 +53,22 @@ namespace Kvartal.World
             p.AlbedoTex = m.AlbedoTex; p.NormalTex = m.NormalTex; p.EmissionTex = m.EmissionTex;
             p.EmissionOn = m.EmissionOn;
             p.EmissionColor = new[] { m.Emission[0] * m.EmissionEnergy, m.Emission[1] * m.EmissionEnergy, m.Emission[2] * m.EmissionEnergy };
-            // Godot transparency: 0 выкл, 1 alpha, 2 alpha scissor, 3 alpha hash, 4 depth pre-pass
+            // Godot transparency modes (0 off, 1 alpha, 2 alpha scissor, 3 alpha hash, 4 depth pre-pass)
             p.Surface = m.Transparency == 0 ? SurfaceMode.Opaque : (m.Transparency == 2 || m.Transparency == 3) ? SurfaceMode.AlphaClip : SurfaceMode.AlphaBlend;
-            if (m.Transparency == 3) p.Notes.Add("alpha hash заменён порогом (alpha clip)");
+            if (m.Transparency == 3) p.Notes.Add("replaced alpha hash with alpha clip");
             // Godot cull: 0 back, 1 front, 2 disabled → Unity _Cull: 2 Back, 1 Front, 0 Off
             p.Cull = m.Cull == 0 ? 2 : m.Cull == 1 ? 1 : 0;
             p.TilingX = m.UvScale[0]; p.TilingY = m.UvScale[1];
             p.OffsetX = m.UvOffset[0];
-            // V переворачивается при импорте (v' = 1-v), поэтому offsetY' = 1 - scaleY - offsetY
+            // Import flips V (v' = 1-v), so offsetY' = 1 - scaleY - offsetY.
             p.OffsetY = 1f - m.UvScale[1] - m.UvOffset[1];
-            if (m.VertexColorAlbedo) p.Notes.Add("vertex color как albedo: URP Lit не умеет, нужен свой Shader Graph");
-            if (!string.IsNullOrEmpty(m.RoughTex)) p.Notes.Add("текстура шероховатости " + m.RoughTex + ": каналы пакует U-02 (channels.py), здесь только скаляр");
-            if (!string.IsNullOrEmpty(m.MetalTex)) p.Notes.Add("текстура металличности " + m.MetalTex + ": каналы пакует U-02");
+            if (m.VertexColorAlbedo) p.Notes.Add("URP Lit lacks vertex color as albedo support. Use a custom Shader Graph.");
+            if (!string.IsNullOrEmpty(m.RoughTex)) p.Notes.Add("roughness texture " + m.RoughTex + ": U-02 (channels.py) packs channels, only scalar used here");
+            if (!string.IsNullOrEmpty(m.MetalTex)) p.Notes.Add("metallic texture " + m.MetalTex + ": U-02 packs channels");
             return p;
         }
 
-        /// <summary>Материал-шейдер Godot → шейдер URP из GodotShaders: свойство "_имя" на каждый заданный uniform.</summary>
+        /// <summary>Maps Godot shader material to a URP shader from GodotShaders with one "_name" property per assigned uniform.</summary>
         static void PlanShader(MaterialRec m, ShaderInfo info, MaterialPlan p)
         {
             p.Kind = MatKind.Custom;
@@ -80,25 +80,25 @@ namespace Kvartal.World
             foreach (string name in names)
             {
                 var sp = info.Find(name);
-                if (sp == null) { p.Notes.Add("параметр " + name + " не найден в шейдере " + info.UnityShader); continue; }
+                if (sp == null) { p.Notes.Add("parameter " + name + " missing from shader " + info.UnityShader); continue; }
                 var plan = new ShaderParamPlan { Property = sp.Property, Kind = sp.Kind };
                 object v = m.Params[name];
                 if (sp.Kind == ParamKind.Texture || sp.Kind == ParamKind.NormalTexture)
                 {
                     var d = J.Obj(v);
                     plan.Texture = J.Str(d, "tex");
-                    if (string.IsNullOrEmpty(plan.Texture)) { p.Notes.Add("параметр " + name + ": нет текстуры"); continue; }
+                    if (string.IsNullOrEmpty(plan.Texture)) { p.Notes.Add("parameter " + name + ": missing texture"); continue; }
                 }
                 else if (sp.Kind == ParamKind.Float)
                 {
                     if (v is bool) plan.Float = (bool)v ? 1f : 0f;
                     else if (v is double) plan.Float = (float)(double)v;
-                    else { p.Notes.Add("параметр " + name + ": ожидалось число"); continue; }
+                    else { p.Notes.Add("parameter " + name + ": expected a number"); continue; }
                 }
                 else
                 {
                     var a = J.Doubles(v);
-                    if (a.Length < 2) { p.Notes.Add("параметр " + name + ": ожидался вектор"); continue; }
+                    if (a.Length < 2) { p.Notes.Add("parameter " + name + ": expected a vector"); continue; }
                     plan.Vector = new float[4];
                     for (int i = 0; i < 4; i++) plan.Vector[i] = i < a.Length ? (float)a[i] : (sp.Kind == ParamKind.Color && i == 3 ? 1f : 0f);
                 }
@@ -106,7 +106,7 @@ namespace Kvartal.World
             }
         }
 
-        /// <summary>Свойства-значения на узел (instance uniform Godot, WorldTag.instanceParam*): имя Unity и значение.</summary>
+        /// <summary>Per-node Unity property names and values for Godot instance uniforms (WorldTag.instanceParam*).</summary>
         public static ShaderParamPlan PlanInstanceParam(ShaderInfo info, string name, object value)
         {
             var sp = info == null ? null : info.Find(name);
@@ -133,15 +133,15 @@ namespace Kvartal.World
 
     public enum ColliderKind { Box, Sphere, Capsule, ConvexMesh, TriangleMesh }
 
-    /// <summary>Коллайдер одной формы Godot в системе Unity: положение и поворот относительно тела.</summary>
+    /// <summary>Unity collider for one Godot shape, positioned and rotated relative to its body.</summary>
     public sealed class ColliderPlan
     {
         public ColliderKind Kind;
-        public Trs Local;                   // масштаб всегда 1
-        public float[] Size;                // Box: полные размеры
-        public float Radius, Height;        // Sphere/Capsule (капсула по оси Y, высота с полусферами, как в Godot)
-        public float[] Points;              // ConvexMesh: вершины (Unity), x,y,z подряд
-        public int[] Triangles;             // ConvexMesh: индексы (для MeshCollider)
+        public Trs Local;                   // scale always 1
+        public float[] Size;                // full Box dimensions
+        public float Radius, Height;        // Sphere/Capsule (Y-axis capsule, height includes hemispheres as in Godot)
+        public float[] Points;              // ConvexMesh vertices in Unity coordinates, consecutive x,y,z
+        public int[] Triangles;             // ConvexMesh indices for MeshCollider
         public int MeshId = -1;             // TriangleMesh
         public bool Disabled;
         public string Note;
@@ -161,10 +161,10 @@ namespace Kvartal.World
                 case "sphere": c.Kind = ColliderKind.Sphere; c.Radius = s.Radius; break;
                 case "capsule": c.Kind = ColliderKind.Capsule; c.Radius = s.Radius; c.Height = s.Height; break;
                 case "cylinder":
-                    // В Unity нет цилиндрического коллайдера: выпуклый меш из 24 граней.
+                    // Unity lacks a cylinder collider. Use a convex mesh with 24 sides.
                     c.Kind = ColliderKind.ConvexMesh;
                     Primitives.Cylinder(s.Radius, s.Height, CylinderSegments, out c.Points, out c.Triangles);
-                    c.Note = "цилиндр → выпуклый меш";
+                    c.Note = "cylinder → convex mesh";
                     break;
                 case "convex":
                     c.Kind = ColliderKind.ConvexMesh;
@@ -174,25 +174,25 @@ namespace Kvartal.World
                     break;
                 case "trimesh": c.Kind = ColliderKind.TriangleMesh; c.MeshId = s.Mesh; break;
                 case "plane":
-                    // Плоскость n·x = d в системе формы → тонкий большой бокс, верхняя грань на плоскости.
+                    // Replace shape-space plane n·x = d with a large thin box whose top face lies on the plane.
                     c.Kind = ColliderKind.Box;
                     c.Size = new[] { PlaneExtent, PlaneThickness, PlaneExtent };
                     c.Local = Conv.ToUnityRigid(s.Local.Mul(PlaneFrame(s.Normal, s.D)));
-                    c.Note = "плоскость → бокс " + PlaneExtent + "×" + PlaneThickness + "×" + PlaneExtent;
+                    c.Note = "plane → box " + PlaneExtent + "×" + PlaneThickness + "×" + PlaneExtent;
                     break;
-                default: throw new ArgumentException("неизвестная форма " + s.Type);
+                default: throw new ArgumentException("unknown shape " + s.Type);
             }
             return c;
         }
 
-        /// <summary>Поза бокса (центр и ось Y по нормали) для плоскости; бокс лежит под плоскостью.</summary>
+        /// <summary>Box pose below the plane with center and Y axis aligned to the normal.</summary>
         public static Pose PlaneFrame(float[] normal, float d)
         {
             double nx = normal[0], ny = normal[1], nz = normal[2];
             double l = Math.Sqrt(nx * nx + ny * ny + nz * nz);
             if (l < 1e-9) { nx = 0; ny = 1; nz = 0; l = 1; }
             nx /= l; ny /= l; nz /= l;
-            // X ⟂ Y: берём ось, наименее параллельную нормали.
+            // For X ⟂ Y, choose the axis least parallel to the normal.
             double ax = 1, ay = 0, az = 0;
             if (Math.Abs(nx) > 0.9) { ax = 0; ay = 0; az = 1; }
             // X = a - n (a·n)
@@ -214,7 +214,7 @@ namespace Kvartal.World
 
     public static class Primitives
     {
-        /// <summary>Цилиндр с осью Y (как в Godot): вершины в системе Unity и треугольники.</summary>
+        /// <summary>Y-axis cylinder as in Godot, with Unity vertices and triangles.</summary>
         public static void Cylinder(float radius, float height, int segments, out float[] pts, out int[] tris)
         {
             pts = new float[(segments * 2 + 2) * 3];
@@ -241,7 +241,7 @@ namespace Kvartal.World
             tris = t.ToArray();
         }
 
-        /// <summary>Веер треугольников по набору точек: нужен только чтобы Unity взял вершины для выпуклой оболочки.</summary>
+        /// <summary>Triangle fan used only to supply Unity with vertices for the convex hull.</summary>
         public static int[] PointFan(int count)
         {
             if (count < 3) return new int[0];
@@ -260,12 +260,12 @@ namespace Kvartal.World
         public float[] Color;
         public float Intensity, Range, SpotAngle;
         public bool Shadows, Enabled;
-        public int Bake;                    // Godot: 0 выкл, 1 static, 2 dynamic
+        public int Bake;                    // Godot modes (0 off, 1 static, 2 dynamic)
     }
 
     public static class LightMapper
     {
-        /// <summary>energyScale — множитель Godot energy → intensity URP, настраивается в окне импорта (по умолчанию 1; финальные числа даёт паритетная сверка U-03).</summary>
+        /// <summary>energyScale converts Godot energy to URP intensity. Set it in the import window (default 1, final values from U-03 parity checks).</summary>
         public static LightPlan Plan(LightRec l, float energyScale)
         {
             var p = new LightPlan
@@ -274,7 +274,7 @@ namespace Kvartal.World
                 Intensity = l.Energy * energyScale, Range = l.Range, Shadows = l.Shadow, Enabled = l.Visible, Bake = l.Bake
             };
             if (l.Type == "omni") p.Type = UnityLightType.Point;
-            else if (l.Type == "spot") { p.Type = UnityLightType.Spot; p.SpotAngle = l.Angle * 2f; }   // spot_angle в Godot — половина раскрытия конуса
+            else if (l.Type == "spot") { p.Type = UnityLightType.Spot; p.SpotAngle = l.Angle * 2f; }   // Godot spot_angle is half the cone angle
             else p.Type = UnityLightType.Directional;
             return p;
         }
@@ -282,7 +282,7 @@ namespace Kvartal.World
 
     public static class GradientBaker
     {
-        /// <summary>Градиент Godot (GradientTexture2D) → RGBA float, строки сверху вниз как у изображения Godot; Unity-часть переворачивает при записи.</summary>
+        /// <summary>Converts Godot GradientTexture2D to float RGBA in Godot's top-to-bottom order. Unity flips rows on write.</summary>
         public static float[] Bake(GradientRec g)
         {
             int w = Math.Max(1, g.Width), h = Math.Max(1, g.Height);
@@ -301,7 +301,7 @@ namespace Kvartal.World
         static float Param(GradientRec g, float u, float v)
         {
             float fx = g.From[0], fy = g.From[1], tx = g.To[0], ty = g.To[1];
-            if (g.Fill == 1)            // радиальный: центр from, радиус |to-from|
+            if (g.Fill == 1)            // radial gradient centered at from with radius |to-from|
             {
                 float r = (float)Math.Sqrt((tx - fx) * (tx - fx) + (ty - fy) * (ty - fy));
                 if (r < 1e-6f) return 0;

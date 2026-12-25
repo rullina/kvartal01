@@ -4,10 +4,10 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Weapons
 {
-    /// <summary>Что произошло с ракетой за кадр.</summary>
+    /// <summary>Rocket outcome for this frame.</summary>
     public enum RocketOutcome { Flying, Detonated }
 
-    /// <summary>Попадание луча ракеты: точка и объект, который мог бы взорваться сам (техника).</summary>
+    /// <summary>Rocket ray hit point and any object that could itself explode (vehicle).</summary>
     public readonly struct RocketHit
     {
         public readonly Vec3 Position;
@@ -15,13 +15,13 @@ namespace Kvartal.Weapons
         public RocketHit(Vec3 position, object collider) { Position = position; Collider = collider; }
     }
 
-    /// <summary>Физика для ракеты: луч по всем слоям, только тела (areas не учитываются, как в Godot), игрок исключён.</summary>
+    /// <summary>Raycast against bodies on all layers. Ignore areas as in Godot and exclude the player.</summary>
     public interface IRocketWorld
     {
         bool Raycast(Vec3 from, Vec3 to, out RocketHit hit);
     }
 
-    /// <summary>Ракета РПГ (класс Rocket в rpg.gd): скорость 70 м/с, падает с ускорением 1,5, живёт до 6 с.</summary>
+    /// <summary>RPG rocket (class Rocket in rpg.gd) travels at 70 m/s with downward acceleration 1.5 and up to 6 s lifetime.</summary>
     public sealed class Rocket
     {
         public const double Gravity = 1.5;
@@ -32,7 +32,7 @@ namespace Kvartal.Weapons
         public Vec3 Velocity;
         public double LifeLeft = Life;
 
-        /// <summary>Взрыв: точка (сдвинута на 0,3 м назад по траектории), мощность 1; объект, по которому попали, если был.</summary>
+        /// <summary>Blast point 0.3 m back along the trajectory, power 1 and hit object if any.</summary>
         public event Action<Vec3, double, object> Detonated;
 
         public Rocket(Vec3 position, Vec3 velocity) { Position = position; Velocity = velocity; }
@@ -55,7 +55,7 @@ namespace Kvartal.Weapons
         }
     }
 
-    /// <summary>РПГ-7 (scripts/weapons/rpg.gd): один выстрел, пауза 1,1 с (2,6 с с анимацией перезаряжания гранаты).</summary>
+    /// <summary>RPG-7 (scripts/weapons/rpg.gd) fires one shot with a 1.1 s delay (2.6 s with grenade reload animation).</summary>
     public sealed class RpgWeapon : WeaponBase
     {
         public const double DelaySeconds = 1.1;
@@ -63,13 +63,13 @@ namespace Kvartal.Weapons
 
         public double Cooldown { get; private set; }
 
-        /// <summary>Пуск (signal launched): откуда и кто.</summary>
+        /// <summary>Launch origin and source (launched signal).</summary>
         public event Action<Vec3, string> Launched;
-        /// <summary>Создать ракету: положение и скорость (адаптер ведёт её через Rocket.Step).</summary>
+        /// <summary>Spawn a rocket with position and velocity. The adapter advances it via Rocket.Step.</summary>
         public event Action<Vec3, Vec3> RocketSpawned;
-        /// <summary>Звук взрыва пуска в точке (Sfx.play_at): имя, позиция, дБ.</summary>
+        /// <summary>Positional launch blast sound (Sfx.play_at) by name, position and dB.</summary>
         public event Action<string, Vec3, double> SfxAt;
-        /// <summary>Через сколько секунд проиграть клип заряжания следующей гранаты.</summary>
+        /// <summary>Delay in seconds before playing the next grenade loading clip.</summary>
         public event Action<double> ReloadClipDue;
 
         public RpgWeapon(IWeaponUser player, IBulletSink bullets, IRandom random, WeaponOptions options = null)

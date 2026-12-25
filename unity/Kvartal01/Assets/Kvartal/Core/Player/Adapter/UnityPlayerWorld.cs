@@ -5,12 +5,12 @@ using CoreVector3 = System.Numerics.Vector3;
 namespace Kvartal.Core.Player.Adapter
 {
     /// <summary>
-    /// Связь чистого ядра игрока с физикой Unity. Ядро считает в осях Godot (вперёд −Z), Unity — вперёд +Z:
-    /// перевод — смена знака Z (Contracts.UnityAxes). Не проверено в редакторе Unity: см. docs/unity/player-locomotion.md.
+    /// Connect player logic to Unity physics. Convert Godot forward −Z to Unity forward +Z
+    /// by negating Z (Contracts.UnityAxes). Unverified in Unity Editor. See docs/unity/player-locomotion.md.
     /// </summary>
     public sealed class UnityPlayerWorld : IPlayerEnvironment, IStepProbe, ILadderEnvironment
     {
-        /// <summary>floor_snap_length = 0,3 м.</summary>
+        /// <summary>floor_snap_length = 0.3 m.</summary>
         public const float FloorSnapLength = 0.3f;
         /// <summary>floor_max_angle = 50°.</summary>
         public const float FloorMaxAngle = 50f;
@@ -28,7 +28,7 @@ namespace Kvartal.Core.Player.Adapter
             mask = layerMaskUnity;
             controller.radius = Radius;
             controller.slopeLimit = FloorMaxAngle;
-            controller.stepOffset = 0f;   // подъём делает StepUp
+            controller.stepOffset = 0f;   // StepUp handles climbing steps.
             controller.skinWidth = 0.01f;
         }
 
@@ -39,7 +39,7 @@ namespace Kvartal.Core.Player.Adapter
 
         public void SetGrounded(bool value) => grounded = value;
 
-        /// <summary>Капсула в данный момент: от ног вверх; радиус — как у CharacterController.</summary>
+        /// <summary>Current capsule extends up from the feet with the CharacterController radius.</summary>
         private void CapsulePoints(Vector3 feet, float height, out Vector3 p1, out Vector3 p2)
         {
             p1 = feet + new Vector3(0, Radius, 0);
@@ -50,7 +50,7 @@ namespace Kvartal.Core.Player.Adapter
 
         public bool IsHeadBlocked(PlayerCapsule capsule, float upwardDistance)
         {
-            // Godot: test_move(капсула, UP * distance) и нормаль контакта смотрит вниз (потолок).
+            // Godot test_move(capsule, UP * distance) with a downward contact normal (ceiling).
             CapsulePoints(body.position, capsule.Height, out var p1, out var p2);
             return Physics.CapsuleCast(p1, p2, Radius * 0.99f, Vector3.up, out RaycastHit hit, upwardDistance, mask,
                 QueryTriggerInteraction.Ignore) && hit.normal.y < -0.01f;
@@ -68,13 +68,13 @@ namespace Kvartal.Core.Player.Adapter
                 onGround = SnapToFloor();
             grounded = onGround;
             Vector3 applied = dt > 0f ? (body.position - before) / dt : Vector3.zero;
-            // Вертикаль на земле: как у move_and_slide, скорость в пол обнуляется.
+            // On ground contact, zero velocity into the floor as in move_and_slide.
             if (onGround && applied.y < 0f)
                 applied.y = 0f;
             return new PlayerMotion(ToCore(applied), onGround);
         }
 
-        /// <summary>floor_snap_length: прижать к полу, если он ближе 0,3 м и не круче 50°.</summary>
+        /// <summary>floor_snap_length snaps to floors closer than 0.3 m and no steeper than 50°.</summary>
         private bool SnapToFloor()
         {
             CapsulePoints(body.position, controller.height, out var p1, out var p2);
@@ -127,7 +127,7 @@ namespace Kvartal.Core.Player.Adapter
             Bounds me = controller.bounds;
             foreach (PlayerLadder ladder in PlayerLadder.All)
                 if (ladder.zone != null && ladder.zone.bounds.Intersects(me))
-                    found = ladder.ToCore();   // как в Godot: побеждает последняя
+                    found = ladder.ToCore();   // Last match wins as in Godot.
             return found;
         }
     }

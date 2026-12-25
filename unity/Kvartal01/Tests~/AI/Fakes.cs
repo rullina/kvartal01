@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Actors.AI.Tests
 {
-    /// <summary>Генератор с постоянным значением (для проверки границ диапазонов).</summary>
+    /// <summary>Constant generator for range boundary tests.</summary>
     public sealed class ConstRandom : IRandom
     {
         readonly double v;
@@ -42,7 +42,7 @@ namespace Kvartal.Actors.AI.Tests
         public bool TryFind(string name, out Vec3 position) => Markers.TryGetValue(name, out position);
     }
 
-    /// <summary>Заглушка бойца. Движение и расход случайных чисел те же, что в tools/unity-ai/godot/stub_actor.gd.</summary>
+    /// <summary>Fighter stub matching movement and random draws in tools/unity-ai/godot/stub_actor.gd.</summary>
     public sealed class FakePolice : IPoliceActor
     {
         static readonly double[] Speed = { 1.4, 3.5, 6.0 };
@@ -130,7 +130,7 @@ namespace Kvartal.Actors.AI.Tests
         }
     }
 
-    /// <summary>Заглушка гражданского, как tools/unity-ai/godot/stub_actor.gd (kind = civilian).</summary>
+    /// <summary>Civilian stub matching tools/unity-ai/godot/stub_actor.gd (kind = civilian).</summary>
     public sealed class FakeCivilian : ICrowdActor
     {
         static readonly double[] Speed = { 1.4, 3.5, 6.0 };
@@ -175,7 +175,7 @@ namespace Kvartal.Actors.AI.Tests
             Go(pos + away * (float)rng.Range(14.0, 28.0), 2);
         }
 
-        /// <summary>Vector3.rotated(Vector3.UP, a) в Godot: против часовой стрелки при взгляде сверху вниз.</summary>
+        /// <summary>Godot Vector3.rotated(Vector3.UP, a) rotates counterclockwise as seen from above.</summary>
         static Vec3 RotateY(Vec3 v, float a)
         {
             float c = (float)Math.Cos(a), s = (float)Math.Sin(a);

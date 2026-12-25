@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kvartal.Core.State.Tests
 {
-    /// <summary>Аналог tests/preferences.gd и проверки формата settings.cfg.</summary>
+    /// <summary>Covers tests/preferences.gd and settings.cfg format checks.</summary>
     public class SettingsTests
     {
         sealed class Mixer : IAudioMixer
@@ -23,17 +23,17 @@ namespace Kvartal.Core.State.Tests
             var s = new Settings();
             s.Fov = 107; s.Sensitivity = 1.35; s.InvertY = true; s.Subtitles = false; s.Quality = 1;
             s.SetVolume("Voice", 35);
-            Assert.True(s.BindKey(K.E, K.F));                 // «Действие» на F
-            Assert.True(s.BindKey(K.W, K.S));                 // W и S меняются местами
-            Assert.False(s.BindKey(K.D, K.Escape));           // Esc зарезервирован
+            Assert.True(s.BindKey(K.E, K.F));                 // Use bound to F
+            Assert.True(s.BindKey(K.W, K.S));                 // W and S swap
+            Assert.False(s.BindKey(K.D, K.Escape));           // Esc is reserved
             Assert.True(s.Save(file));
 
             s.ResetKeys(); s.Fov = 94;
             s.Load(file);
             Assert.Equal(K.F, s.Keys[K.E]);
             Assert.Equal(K.W, s.Keys[K.S]);
-            Assert.Equal(0, s.Code(K.E));                     // старая привязка освобождена
-            Assert.Equal(K.E, s.Code(K.F));                   // новая доставляется
+            Assert.Equal(0, s.Code(K.E));                     // old binding released
+            Assert.Equal(K.E, s.Code(K.F));                   // new binding delivered
             var m = s.MouseFactor();
             Assert.True(s.InvertY && m.X == 1.35 && m.Y == -1.35);
             Assert.True(s.Quality == 1 && !s.Subtitles && s.Volumes["Voice"] == 35);
@@ -51,7 +51,7 @@ namespace Kvartal.Core.State.Tests
                 double horizontal = 2.0 * System.Math.Atan(System.Math.Tan(v / 2.0) * ratio) * 180.0 / System.Math.PI;
                 Assert.Equal(107.0, horizontal, 6);
             }
-            Assert.Equal(62.0, new Settings { Fov = 94 }.VerticalFov(16.0 / 9.0), 0);   // ≈ 62° (в Godot тоже приблизительно)
+            Assert.Equal(62.0, new Settings { Fov = 94 }.VerticalFov(16.0 / 9.0), 0);   // ≈ 62° (also approximate in Godot)
         }
 
         [Fact]
@@ -83,7 +83,7 @@ namespace Kvartal.Core.State.Tests
         {
             var cfg = new ConfigFile();
             cfg.SetValue("keys", K.W.ToString(), (long)K.S);
-            cfg.SetValue("keys", K.S.ToString(), (long)K.S);   // повтор
+            cfg.SetValue("keys", K.S.ToString(), (long)K.S);   // repeat
             var s = new Settings();
             s.BindKey(K.R, K.X);
             s.Load(cfg);
@@ -132,7 +132,7 @@ namespace Kvartal.Core.State.Tests
 
             var cfg = new ConfigFile();
             cfg.SetValue("view", "quality", 2L);
-            s.Load(cfg, old);                                  // в новых настройках качество есть: старый файл игнорируется
+            s.Load(cfg, old);                                  // quality exists in new settings, ignore old file
             Assert.Equal(2, s.Quality);
         }
 
@@ -143,14 +143,14 @@ namespace Kvartal.Core.State.Tests
             Assert.True(s.BindKey(K.N5, K.X));
             Assert.Equal(0, s.Code(K.N5));
             Assert.Equal(K.N5, s.Code(K.X));
-            Assert.True(s.BindKey(K.N4, K.X));                  // X занят слотом 5: меняются местами
+            Assert.True(s.BindKey(K.N4, K.X));                  // slot 5 owns X, swap keys
             Assert.Equal(K.N4, s.Code(K.X));
             Assert.Equal(K.X, s.Keys[K.N4]);
             Assert.Equal(K.N4, s.Keys[K.N5]);
             foreach (int bad in new[] { K.Escape, K.Enter, K.Tab, K.F1, K.F35, K.T, K.Up, 0, -1, K.Unknown })
                 Assert.False(s.BindKey(K.R, bad));
             Assert.False(s.BindKey(9999, K.X));
-            Assert.Equal(K.F, s.Code(K.F));                     // неназначенная клавиша передаётся как есть
+            Assert.Equal(K.F, s.Code(K.F));                     // pass unassigned key through unchanged
         }
 
         [Fact]
@@ -177,7 +177,7 @@ namespace Kvartal.Core.State.Tests
             s.SetVolume("Effects", 0);
             Assert.True(mixer.Buses["Near"].Mute && mixer.Buses["World"].Mute && mixer.Buses["Distant"].Mute);
             Assert.Equal(-80.0, mixer.Buses["Near"].Db, 3);
-            Assert.False(mixer.Buses.ContainsKey("Mix"));       // Mix не трогаем
+            Assert.False(mixer.Buses.ContainsKey("Mix"));       // leave Mix alone
             s.SetVolume("Ambience", 100);
             Assert.Equal(-1.0, mixer.Buses["Ambience"].Db, 6);
         }
@@ -187,14 +187,14 @@ namespace Kvartal.Core.State.Tests
         {
             Assert.Equal((1600, 900), Settings.DesignSize(1920, 1080).Value);
             var small = Settings.DesignSize(800, 450).Value;
-            Assert.Equal((1216, 800), small);                   // 0,76: 1600*0.76; высота не ниже 800
+            Assert.Equal((1216, 800), small);                   // 0.76 gives 1600*0.76, height at least 800
             Assert.Null(Settings.DesignSize(0, 0));
         }
 
         [Fact]
         public void Subtitles_are_on_by_default()
         {
-            Assert.True(new Settings().Subtitles);              // правило владельца: играть с субтитрами можно всегда
+            Assert.True(new Settings().Subtitles);              // Owner rule — subtitles must always be available.
         }
     }
 }

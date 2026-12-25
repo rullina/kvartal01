@@ -89,7 +89,7 @@ namespace Kvartal.Story
 
         public void Play(string id, float seconds, Action onEnd, Action onCancel = null)
         {
-            if (Active) throw new InvalidOperationException("Сцена уже идёт: " + SceneId);
+            if (Active) throw new InvalidOperationException("Scene already running: " + SceneId);
             if (!(seconds > 0f)) throw new ArgumentOutOfRangeException(nameof(seconds));
             Active = true;
             SceneId = id;

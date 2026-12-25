@@ -131,14 +131,14 @@ def main(argv):
     if prune and not check:
         for o in orphans:
             os.remove(o)
-        print("удалено .meta без файла:", len(orphans))
+        print("orphaned .meta files removed:", len(orphans))
     if check:
         for o in orphans:
-            print("лишний .meta:", o)
+            print("extra .meta:", o)
         for m in missing:
-            print("нет .meta:", m)
+            print("missing .meta:", m)
         return 1 if (missing or orphans) else 0
-    print("создано .meta:", len(made))
+    print("created .meta files:", len(made))
     return 0
 
 

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Kvartal.School.Fracture.Tests
 {
-    /// <summary>Находит папки данных и репозитория, разбирает JSON так же, как это сделает адаптер (поля, без свойств).</summary>
+    /// <summary>Locate data and repository directories. Parse JSON like the adapter, using fields only.</summary>
     public static class Loader
     {
         public static readonly JsonSerializerOptions Options = new JsonSerializerOptions { IncludeFields = true, ReadCommentHandling = JsonCommentHandling.Disallow };

@@ -4,21 +4,21 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Crowd
 {
-    /// <summary>Дверь/полоса комнаты вступления: x двери, z коридора перед ней, x лестницы (ROOMS в audience.gd).</summary>
+    /// <summary>Intro room door and lane (ROOMS in audience.gd). Door x, corridor z in front of it and stairs x.</summary>
     public readonly struct RoomLane
     {
         public readonly double DoorX, LaneZ, StairsX;
         public RoomLane(double doorX, double laneZ, double stairsX) { DoorX = doorX; LaneZ = laneZ; StairsX = stairsX; }
     }
 
-    /// <summary>Выход гостя по кривой в режиме «Нива» (без short_cast): когда встаёт и когда выходит.</summary>
+    /// <summary>Stand and exit times for a guest following a curve in Niva mode without short_cast.</summary>
     public readonly struct EvacTime
     {
         public readonly double Leave, Rise;
         public EvacTime(double leave, double rise) { Leave = leave; Rise = rise; }
     }
 
-    /// <summary>Правила и таблицы массовки из scripts/arrival/audience.gd: кто где сидит, какого роста, куда бежит.</summary>
+    /// <summary>Crowd rules and tables from scripts/arrival/audience.gd for seating, height and escape routes.</summary>
     public static class AudienceData
     {
         public const double Pace = 3.26;
@@ -41,7 +41,7 @@ namespace Kvartal.Crowd
             "Male_Adult_09", "Female_Adult_17",
         };
 
-        /// <summary>ROOMS: комнаты вступления «Нива».</summary>
+        /// <summary>ROOMS lists Niva intro rooms.</summary>
         public static readonly Dictionary<string, RoomLane> Lanes = new Dictionary<string, RoomLane>
         {
             { "201", new RoomLane(-19.6, 3.52, 8.70) },
@@ -49,7 +49,7 @@ namespace Kvartal.Crowd
             { "203", new RoomLane(1.5, 5.01, 7.93) },
         };
 
-        /// <summary>DOORS: x двери каждой комнаты в свободной игре, в порядке объявления.</summary>
+        /// <summary>DOORS lists door x coordinates for free-roam rooms in declaration order.</summary>
         public static readonly string[] DoorCodes = { "101", "102", "103", "201", "202", "203", "204", "Учительская" };
 
         public static double DoorX(string code)
@@ -65,10 +65,10 @@ namespace Kvartal.Crowd
                 case "204": return 12.4;
                 case "Учительская": return 4.3;
             }
-            throw new ArgumentException("нет двери для " + code);
+            throw new ArgumentException("No door for " + code);
         }
 
-        /// <summary>Заполнение комнат в порядке build(): сначала главная, потом остальные ROOMS, потом (свободная игра) остальные.</summary>
+        /// <summary>Follow build() order. Fill the main room, then the remaining ROOMS, then other rooms in free roam.</summary>
         public static string[] FillOrder(string principal, bool shortCast)
         {
             var list = new List<string> { principal };
@@ -82,7 +82,7 @@ namespace Kvartal.Crowd
 
         public static int ShorterIndex(int index) { return index - (int)Math.Floor((index + 4) / 10.0); }
 
-        /// <summary>Рост гостя: каждый десятый обычный, остальные от 0,70 до 0,80 по 11 значениям.</summary>
+        /// <summary>Every tenth guest has normal height. The rest use 11 values from 0.70 to 0.80.</summary>
         public static double GuestScale(int index)
         {
             if (index % 10 == 5)
@@ -91,7 +91,7 @@ namespace Kvartal.Crowd
             return (70 + (rank * 7 + 3) % 11) / 100.0;
         }
 
-        /// <summary>Имя модели гостя с номером n.</summary>
+        /// <summary>Model name for guest n.</summary>
         public static string VariantFor(int n, bool shortCast)
         {
             int variantIndex = n == 2 ? 4 : (n == 4 ? 2 : n);
@@ -107,14 +107,14 @@ namespace Kvartal.Crowd
         public static double Delay(int n) { return 0.11 + (0.61 * n) % 1.45; }
         public static double Phase(int n) { return n * 4.743; }
         public static double Lean(int n) { return 0.065 + 0.048 * Math.Sin(n * 3.81); }
-        /// <summary>Через сколько секунд после тревоги гость комнаты вскочит.</summary>
+        /// <summary>Seconds from the room alarm until the guest jumps up.</summary>
         public static double AlertDelay(int n) { return 0.03 + Delay(n) * 0.42; }
 
-        /// <summary>Высота таза над стулом: рост 1,0 — 0,554, ниже — ближе к SeatTop.</summary>
+        /// <summary>Pelvis height above the chair is 0.554 at scale 1.0 and closer to SeatTop for shorter guests.</summary>
         public static double SeatHeight(double stature) { return SeatTop + (0.554 - SeatTop) * stature; }
         public static double SeatOffsetX(bool shortCast) { return shortCast ? -0.022 : 0.017; }
 
-        /// <summary>Поворот модели на стуле (rotation.y): лицом к доске, отклонение от поворота стула; 204 и учительская по-своему.</summary>
+        /// <summary>Seated rotation.y faces the board with an offset from chair rotation. Room 204 and the staff room have special rules.</summary>
         public static float ModelYaw(string code, double chairYaw, float px, float pz, RectXZ rect)
         {
             double yaw = -Math.PI / 2 + chairYaw * 0.6;
@@ -125,7 +125,7 @@ namespace Kvartal.Crowd
             return (float)yaw;
         }
 
-        /// <summary>Маршрут гостя до лестницы в свободной игре (_escape): путь от стула через проход, дверь, коридор.</summary>
+        /// <summary>Free-roam escape route to the stairs (_escape) via the aisle, door and corridor.</summary>
         public static Vec3[] Escape(string code, RectXZ rect, Vec3 p, int index)
         {
             var path = new List<Vec3>();
@@ -179,8 +179,8 @@ namespace Kvartal.Crowd
         }
 
         /// <summary>
-        /// График выхода гостей комнаты в режиме «Нива»: по длине пути до двери (to_door) от ближних к дальним
-        /// занимаем слоты на выходе. Результат в порядке входного списка.
+        /// In Niva mode, assign exit slots by path length to the door (to_door), nearest first.
+        /// Return the schedule in input order.
         /// </summary>
         public static EvacTime[] Schedule(int roomNumber, IList<int> ns, IList<double> toDoor)
         {

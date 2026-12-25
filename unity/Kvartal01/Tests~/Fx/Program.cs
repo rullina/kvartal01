@@ -33,7 +33,7 @@ namespace Kvartal.Fx.Tests
             Check(Math.Abs(actual - expected) <= tolerance, label + " (" + actual.ToString("R") + " vs " + expected.ToString("R") + ")");
         }
 
-        /// <summary>Допуск относительный: числа из Godot хранятся во float32.</summary>
+        /// <summary>Use relative tolerance for Godot float32 values.</summary>
         public void Close(double actual, double expected, string label)
         {
             Near(actual, expected, 2e-5 * Math.Max(1.0, Math.Abs(expected)), label);

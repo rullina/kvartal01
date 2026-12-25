@@ -26,7 +26,7 @@ observe() {
     kill -0 "$pid"
     sleep 0.15
   done
-  echo "Нет события $1" >&2
+  echo "Missing event $1" >&2
   exit 1
 }
 press() {
@@ -50,7 +50,7 @@ reset_round() {
     if awk '/KV-DUEL RESET/{ready=0} /KV-DUEL LIVE/{ready=1} END{exit !ready}' "$log"; then return; fi
     sleep .1
   done
-  echo "Сцена не принимает ввод" >&2
+  echo "Scene does not accept input" >&2
   exit 1
 }
 # Focus the player while it is opening, before Unity registers its input devices.

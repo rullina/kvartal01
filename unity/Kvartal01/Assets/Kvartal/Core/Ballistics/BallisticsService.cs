@@ -3,9 +3,9 @@ using Kvartal.Contracts;
 namespace Kvartal.Core.Ballistics
 {
     /// <summary>
-    /// Фасад Ballistics (IBallisticsService) поверх BulletSimulator: пули летят в симуляторе,
-    /// выстрелы и попадания уходят в шину GameEvents (ShotFired, HitLanded) вместо сигналов discharged и hit_landed.
-    /// Ставится в Bootstrap: Services.Install((IBallisticsService)new BallisticsService(simulator)).
+    /// Ballistics facade (IBallisticsService) over BulletSimulator. The simulator handles flight.
+    /// GameEvents (ShotFired, HitLanded) replace the discharged and hit_landed signals.
+    /// Install in Bootstrap via Services.Install((IBallisticsService)new BallisticsService(simulator)).
     /// </summary>
     public sealed class BallisticsService : IBallisticsService
     {

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.Core.State.UnityAdapters
 {
-    /// <summary>Снимок и восстановление игрового мира для <see cref="UnityChapterWorld"/> (аналог Snapshot.capture/restore).</summary>
+    /// <summary>Capture and restore world state for <see cref="UnityChapterWorld"/> (Snapshot.capture/restore).</summary>
     public interface IWorldSnapshotBridge
     {
         bool OpeningBlocksRetry { get; }
@@ -12,7 +12,7 @@ namespace Kvartal.Core.State.UnityAdapters
         void HideDownedLabel();
     }
 
-    /// <summary>Асинхронный загрузчик сцен (в Unity-проекте оборачивает SceneManager.LoadSceneAsync).</summary>
+    /// <summary>Async scene loader wrapping SceneManager.LoadSceneAsync in Unity.</summary>
     public interface ISceneLoader
     {
         bool IsLoading { get; }
@@ -21,10 +21,10 @@ namespace Kvartal.Core.State.UnityAdapters
     }
 
     /// <summary>
-    /// Реализация <see cref="IChapterWorld"/> для Unity:
-    /// очередь отложенных действий <see cref="Defer"/> (аналог call_deferred в Godot, выполняется в начале следующего Update),
-    /// опциональная асинхронная загрузка сцен через <see cref="ISceneLoader"/>,
-    /// уведомления о контрольной точке и показ экрана результата через <see cref="MenuFlow"/>.
+    /// Unity implementation of <see cref="IChapterWorld"/>.
+    /// Run the <see cref="Defer"/> queue at the start of the next Update (Godot call_deferred).
+    /// Optionally load scenes asynchronously via <see cref="ISceneLoader"/>.
+    /// Report checkpoints and show results via <see cref="MenuFlow"/>.
     /// </summary>
     public sealed class UnityChapterWorld : IChapterWorld
     {
@@ -64,7 +64,7 @@ namespace Kvartal.Core.State.UnityAdapters
             if (action != null) _deferred.Enqueue(action);
         }
 
-        /// <summary>Запускает асинхронную загрузку сцены (если задан <see cref="SceneLoader"/>), иначе вызывает событие <see cref="SceneLoadRequested"/>.</summary>
+        /// <summary>Load the scene asynchronously if <see cref="SceneLoader"/> is set. Otherwise raise <see cref="SceneLoadRequested"/>.</summary>
         public void RequestSceneLoad(string sceneName, Action onCompleted = null)
         {
             if (string.IsNullOrEmpty(sceneName)) return;
@@ -79,7 +79,7 @@ namespace Kvartal.Core.State.UnityAdapters
             }
         }
 
-        /// <summary>Исполняет отложенные действия этого кадра (вызывается из <see cref="CoreStateBehaviour.Update"/>).</summary>
+        /// <summary>Run this frame's deferred actions from <see cref="CoreStateBehaviour.Update"/>.</summary>
         public void FlushDeferred()
         {
             int count = _deferred.Count;

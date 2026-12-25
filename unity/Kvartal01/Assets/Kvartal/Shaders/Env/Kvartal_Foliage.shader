@@ -1,5 +1,5 @@
-// Кроны деревьев и кусты (MultiMesh), перенос assets/env/foliage.gdshader (U-22a): цвет экземпляра, комки листвы,
-// ветер, мокрый блеск. BACKLIGHT Godot заменён приближением (главный свет, обратная нормаль), см. K_BACKLIGHT.
+// Tree crowns and bushes (MultiMesh) from assets/env/foliage.gdshader (U-22a) use instance color, foliage clumps,
+// wind and wet highlights. K_BACKLIGHT approximates Godot BACKLIGHT with the main light and reversed normal.
 Shader "Kvartal/Env/Foliage"
 {
     Properties
@@ -20,7 +20,7 @@ Shader "Kvartal/Env/Foliage"
             float _wet, _wind;
         CBUFFER_END
 
-        // vertex() Godot: смещение в мировых осях, переведённое в локальные через inverse(mat3(MODEL_MATRIX)).
+        // Godot vertex() converts world displacement to local axes with inverse(mat3(MODEL_MATRIX)).
         void KModifyVertex(inout float3 positionOS)
         {
             float4x4 M = GetObjectToWorldMatrix();
@@ -38,7 +38,7 @@ Shader "Kvartal/Env/Foliage"
             float clump = k_noise(wp.xz * 2.7 + wp.y * 1.9) * 0.6 + k_noise(wp.xy * 6.0) * 0.4;
             base *= lerp(0.62, 1.12, clump);
             base *= lerp(1.0, 0.7, _wet);
-            // NORMAL_MAP: возмущение нормали шумом; базис — произвольный, построенный от нормали меша.
+            // NORMAL_MAP perturbs normals with noise using an arbitrary basis built from the mesh normal.
             float3 N = KNormalGodot(IN, front);
             float3 T = normalize(cross(abs(N.y) < 0.99 ? float3(0, 1, 0) : float3(1, 0, 0), N));
             float3 B = cross(N, T);
@@ -66,7 +66,7 @@ Shader "Kvartal/Env/Foliage"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            // Имя ключевого слова Forward+ меняется между версиями URP (_FORWARD_PLUS, в новых _CLUSTER_LIGHT_LOOP): держим оба.
+            // Keep both URP Forward+ keywords for version compatibility (_FORWARD_PLUS, newer _CLUSTER_LIGHT_LOOP).
             #pragma multi_compile _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_instancing

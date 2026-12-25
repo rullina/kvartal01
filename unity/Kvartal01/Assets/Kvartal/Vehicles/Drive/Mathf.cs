@@ -4,10 +4,10 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Drive
 {
-    /// <summary>Математика как в Godot, чтобы числа совпадали с GDScript. Векторы float32, скаляры double.</summary>
+    /// <summary>Godot math for GDScript parity. Vectors use float32 and scalars use double.</summary>
     public static class Mathf
     {
-        /// <summary>Граница System.Numerics.Vector3 ↔ Kvartal.Contracts.Vec3 (оси Godot).</summary>
+        /// <summary>Converts between System.Numerics.Vector3 and Kvartal.Contracts.Vec3 in Godot axes.</summary>
         public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
         public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
@@ -25,7 +25,7 @@ namespace Kvartal.Vehicles.Drive
         public static double MoveToward(double from, double to, double delta) =>
             Math.Abs(to - from) <= delta ? to : from + Math.Sign(to - from) * delta;
 
-        /// <summary>signf из Godot: 0 даёт 0.</summary>
+        /// <summary>Godot's signf returns 0 for 0.</summary>
         public static double Sign(double v) => v > 0 ? 1.0 : (v < 0 ? -1.0 : 0.0);
 
         public static double Wrap(double v, double min, double max)
@@ -50,10 +50,10 @@ namespace Kvartal.Vehicles.Drive
             return new Vector3(v.X / s, v.Y / s, v.Z / s);
         }
 
-        /// <summary>Vector3.slide: убрать составляющую вдоль нормали.</summary>
+        /// <summary>Vector3.slide removes the component along the normal.</summary>
         public static Vector3 Slide(Vector3 v, Vector3 n) => v - n * Dot(v, n);
 
-        /// <summary>Поворот вектора вокруг оси (ось единичная) на угол в радианах.</summary>
+        /// <summary>Rotates a vector around a unit axis by an angle in radians.</summary>
         public static Vector3 Rotated(Vector3 v, Vector3 axis, double angle) =>
             Vector3.Transform(v, Quaternion.CreateFromAxisAngle(axis, (float)angle));
 

@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Kvartal.Core.Player.Adapter
 {
-    /// <summary>Ввод игрока в терминах Godot (scripts/player.gd). Реализация для Input System пишется отдельно.</summary>
+    /// <summary>Player input in Godot terms (scripts/player.gd). Input System implementation is separate.</summary>
     public interface IPlayerInputSource
     {
         bool Forward { get; }
@@ -19,13 +19,13 @@ namespace Kvartal.Core.Player.Adapter
         bool LookRight { get; }
         bool LookUp { get; }
         bool LookDown { get; }
-        /// <summary>Смещение мыши в пикселях за кадр, оси Godot: вправо +, вниз +.</summary>
+        /// <summary>Mouse movement in pixels per frame using Godot axes (right and down positive).</summary>
         void MouseDelta(out float x, out float y);
     }
 
     /// <summary>
-    /// Клавиши как в Godot: WASD, Shift, Ctrl или C, Пробел, Z, стрелки, правая кнопка мыши.
-    /// Старый Input Manager. Оси "Mouse X" и "Mouse Y" должны иметь чувствительность 1 (иначе значения масштабируются).
+    /// Godot controls use WASD, Shift, Ctrl or C, Space, Z, arrows and right mouse button.
+    /// Legacy Input Manager. Set "Mouse X" and "Mouse Y" sensitivity to 1 to avoid scaling.
     /// </summary>
     public sealed class LegacyPlayerInput : IPlayerInputSource
     {
@@ -46,7 +46,7 @@ namespace Kvartal.Core.Player.Adapter
         public void MouseDelta(out float x, out float y)
         {
             x = Input.GetAxisRaw("Mouse X");
-            y = -Input.GetAxisRaw("Mouse Y");   // в Unity вверх положительно, в Godot вниз
+            y = -Input.GetAxisRaw("Mouse Y");   // Unity uses positive up, Godot positive down.
         }
     }
 }

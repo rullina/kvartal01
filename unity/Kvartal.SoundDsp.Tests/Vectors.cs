@@ -20,7 +20,7 @@ namespace Kvartal.SoundDsp.Tests
                 if (_doc == null)
                 {
                     string path = Path.Combine(AppContext.BaseDirectory, "vectors.json");
-                    Assert.True(File.Exists(path), "нет vectors.json: sh tools/unity-sound/export_vectors.sh");
+                    Assert.True(File.Exists(path), "missing vectors.json: sh tools/unity-sound/export_vectors.sh");
                     _doc = JsonDocument.Parse(File.ReadAllText(path));
                 }
                 return _doc.RootElement;
@@ -30,7 +30,7 @@ namespace Kvartal.SoundDsp.Tests
         public static void Near(double expected, double actual, string what, double tol = 1e-9)
         {
             double limit = tol * Math.Max(1.0, Math.Abs(expected));
-            Assert.True(Math.Abs(expected - actual) <= limit, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
+            Assert.True(Math.Abs(expected - actual) <= limit, what + ": expected " + expected.ToString("R") + ", got " + actual.ToString("R"));
         }
 
         /// <summary>Record audio calls in the same format as tools/unity-sound/rec_audio.gd.</summary>
@@ -51,16 +51,16 @@ namespace Kvartal.SoundDsp.Tests
             public void CompareWith(JsonElement expected, string what, double tol = 1e-9)
             {
                 Assert.True(expected.GetArrayLength() == Calls.Count,
-                    what + ": число вызовов, ждали " + expected.GetArrayLength() + ", получили " + Calls.Count);
+                    what + ": call count, expected " + expected.GetArrayLength() + ", got " + Calls.Count);
                 int i = 0;
                 foreach (JsonElement e in expected.EnumerateArray())
                 {
                     object[] c = Calls[i];
-                    string ctx = what + " вызов " + i;
+                    string ctx = what + " call " + i;
                     Assert.Equal(e[0].GetString(), (string)c[0]);
                     Assert.Equal(e[1].GetString(), (string)c[1]);
                     for (int k = 2; k <= 6; k++)
-                        Near(e[k].GetDouble(), (double)c[k], ctx + " поле " + k, tol);
+                        Near(e[k].GetDouble(), (double)c[k], ctx + " field " + k, tol);
                     if (e.GetArrayLength() > 7)
                         Assert.Equal(e[7].GetString(), (string)c[7]);
                     i++;

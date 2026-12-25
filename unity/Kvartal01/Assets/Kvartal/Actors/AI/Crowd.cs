@@ -5,11 +5,11 @@ using Kvartal.Contracts;
 namespace Kvartal.Actors.AI
 {
     /// <summary>
-    /// Порт scripts/actors/crowd.gd: толпа во дворе. Стоят у CrowdCenter; при выстреле паника и разбег от стрелка;
-    /// когда открыт пролом — бегут к Breach и дальше за забор, там исчезают; после начала паники из BackDoor
-    /// выбегают «беглецы» каждые 1,1–2,6 с. Громкость гула паники растёт с числом бегущих.
-    /// Порядок обращений к генератору случайных чисел совпадает с GDScript (золотая сверка).
-    /// Тик вызывать из FixedUpdate (60 Гц).
+    /// Courtyard crowd from scripts/actors/crowd.gd. People wait at CrowdCenter and flee the shooter in panic.
+    /// Once the fence opens, they run to Breach, cross the fence and disappear. After panic starts,
+    /// runners emerge from BackDoor every 1.1–2.6 s. More runners make the panic loop louder.
+    /// RNG calls follow GDScript order for golden tests.
+    /// Call Tick from FixedUpdate (60 Hz).
     /// </summary>
     public sealed class Crowd
     {
@@ -23,9 +23,9 @@ namespace Kvartal.Actors.AI
 
         public IRandom Random;
         public ICrowdSpawner Spawner;
-        /// <summary>Игрок (если есть): от него разбегаются по сигналу сценария и по звуку выстрела.</summary>
+        /// <summary>The crowd flees the player (if present) on a script cue or gunshot.</summary>
         public Func<IAimTarget> FindPlayer = () => null;
-        /// <summary>Создаёт гул паники при первом тике паники (Sfx.play("panic", -60, true)); null — звука нет.</summary>
+        /// <summary>Start the panic loop on the first panic tick (Sfx.play("panic", -60, true)). Null means silence.</summary>
         public Func<IPanicBed> CreateBed = () => null;
 
         public event Action PanicStarted;
@@ -45,7 +45,7 @@ namespace Kvartal.Actors.AI
             Spawner = spawner;
         }
 
-        /// <summary>Для сценария: паника от выстрела игрока.</summary>
+        /// <summary>Script hook for panic triggered by the player's shot.</summary>
         public void Panic()
         {
             var pl = FindPlayer();
@@ -74,7 +74,7 @@ namespace Kvartal.Actors.AI
 
         public void Track(ICrowdActor a) { People.Add(a); }
 
-        /// <summary>Узел вышел из сцены (tree_exiting): убрать из списка. Безопасно вызывать повторно.</summary>
+        /// <summary>Remove the node from the list on scene exit (tree_exiting). Safe to repeat.</summary>
         public void Remove(ICrowdActor a)
         {
             People.Remove(a);
@@ -82,7 +82,7 @@ namespace Kvartal.Actors.AI
             lanes.Remove(a);
         }
 
-        /// <summary>Попадание пули (Ballistics.hit_landed): выстрел винтовки или пулемёта рядом с площадкой пугает толпу.</summary>
+        /// <summary>A rifle or machine gun hit near the yard (Ballistics.hit_landed) scares the crowd.</summary>
         public void OnShot(string source, Vec3 position, Vec3 velocity)
         {
             if (source != "rifle" && source != "mg") return;
@@ -110,7 +110,7 @@ namespace Kvartal.Actors.AI
             PanicStarted?.Invoke();
         }
 
-        /// <summary>Пролом в заборе открыт: все бегущие — туда.</summary>
+        /// <summary>Route all runners to the breach once it opens.</summary>
         public void OpenBreach()
         {
             BreachOpen = true;
@@ -120,7 +120,7 @@ namespace Kvartal.Actors.AI
 
         void Scatter(ICrowdActor a, double delay = 0.0)
         {
-            // Куда бежать: подальше от стрелка, но в пределах площадки (как pickScatter в kvartal-12)
+            // Scatter away from the shooter within the yard, as in kvartal-12 pickScatter.
             Vec3 best = Center;
             double score = -1e9;
             var ap = a.Position;
@@ -161,8 +161,8 @@ namespace Kvartal.Actors.AI
 
         void ToBreach(ICrowdActor a)
         {
-            // В GDScript значение по умолчанию get_meta("lane", randf_range(...)) считается всегда, даже если мета есть:
-            // поток случайных чисел тратится на каждый вызов.
+            // GDScript always evaluates the default in get_meta("lane", randf_range(...)),
+            // so each call advances the RNG even when the metadata exists.
             float fresh = (float)Random.Range(-1.6, 1.6);
             float lane;
             if (!lanes.TryGetValue(a, out lane)) lane = fresh;
@@ -185,10 +185,10 @@ namespace Kvartal.Actors.AI
             else Scatter(a);
         }
 
-        /// <summary>Один физический шаг (dt в секундах, 1/60).</summary>
+        /// <summary>One physics step (dt in seconds, 1/60).</summary>
         public void Step(double dt)
         {
-            // Отложенный разбег (аналог create_timer): срабатывает в начале шага, когда время вышло.
+            // Start delayed scattering at the beginning of the step when the timer expires (create_timer).
             if (timers.Count > 0)
             {
                 foreach (var t in timers.ToArray()) t.Left -= dt;
@@ -262,7 +262,7 @@ namespace Kvartal.Actors.AI
         static double MoveToward(double from, double to, double delta) =>
             Math.Abs(to - from) <= delta ? to : from + Math.Sign(to - from) * delta;
 
-        /// <summary>Конец сцены: гул паники убрать (в Godot queue_free() в _exit_tree).</summary>
+        /// <summary>Stop the panic loop on scene exit (Godot calls queue_free() in _exit_tree).</summary>
         public void Dispose() { bed = null; }
     }
 }

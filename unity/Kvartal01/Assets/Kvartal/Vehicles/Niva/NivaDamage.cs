@@ -6,10 +6,10 @@ using Kvartal.Contracts;
 namespace Kvartal.Vehicles.Niva
 {
     /// <summary>
-    /// Накопительные повреждения ВАЗ-21214: порт scripts/vehicles/niva/damage.gd без движка.
-    /// Вмятины панелей и потёртость краски, трещины и выбивание стёкол, линзы фар, провисание и отрыв зеркал и бамперов,
-    /// расшатывание дверей и багажника. Числа и порядок действий как в GDScript: векторы float32, скаляры double.
-    /// Всё, что видно (меш, материал, обломки), делает хост через интерфейсы из Parts.cs.
+    /// Cumulative VAZ-21214 damage, ported from scripts/vehicles/niva/damage.gd without engine dependencies.
+    /// Models panel dents, paint wear, cracked and shattered glass, lens damage, sagging or detached mirrors
+    /// and bumpers, and loose doors and tailgate. Uses GDScript operation order, float32 vectors and double scalars.
+    /// The host handles meshes, materials and debris via the Parts.cs interfaces.
     /// </summary>
     public sealed class NivaDamage : ISurface
     {
@@ -19,14 +19,14 @@ namespace Kvartal.Vehicles.Niva
         public const double FrontDentFullZ = -1.20;
         public const double FrontDentEndZ = -0.75;
 
-        /// <summary>Слой кузова техники и маска обломков (scripts/vehicles/niva/damage.gd: collision_mask = 1).</summary>
+        /// <summary>Vehicle body layer and debris mask (scripts/vehicles/niva/damage.gd, collision_mask = 1).</summary>
         public const int BodyCollisionLayer = CollisionLayers.Vehicle;
         public static readonly int DebrisCollisionMask = LayerMasks.WorldOnly;
 
         public string SurfaceMeta => SurfaceKinds.Car;
         public bool IsVehicle => true;
 
-        /// <summary>Поверхность детали Нивы по имени узла в контракте SurfaceKinds.</summary>
+        /// <summary>Maps a Niva part's node name to its SurfaceKinds surface.</summary>
         public static string SurfaceForPart(string partName)
         {
             if (Array.IndexOf(GlassNames, partName) >= 0 || Array.IndexOf(LensNames, partName) >= 0)
@@ -67,7 +67,7 @@ namespace Kvartal.Vehicles.Niva
             { "Tailgate", new HingeConfig(new Vector3(1, 0, 0), -1.0, 0.16) },
         };
 
-        // Зона безопасности камеры 1P (в координатах Shell): салон остаётся читаемым.
+        // Protect the first-person camera zone in Shell coordinates to keep the cabin visible.
         static readonly Vector3 CabinSafeMin = new Vector3(-0.62f, 1.02f, -0.48f);
         static readonly Vector3 CabinSafeMax = new Vector3(0.62f, 1.38f, 0.25f);
 
@@ -102,8 +102,8 @@ namespace Kvartal.Vehicles.Niva
         }
 
         /// <summary>
-        /// Индексирует панели, стёкла, навесные детали, петли и линзы. Зовётся только когда модель настоящая (GLB):
-        /// у процедурной запасной модели повреждения выключены, хост просто не создаёт NivaDamage.
+        /// Index panels, glass, attachments, hinges and lenses only for the GLB model.
+        /// The host disables damage for the procedural fallback by skipping NivaDamage creation.
         /// </summary>
         public void Setup(NivaRig rig)
         {
@@ -135,10 +135,10 @@ namespace Kvartal.Vehicles.Niva
             Enabled = _panels.Count > 0;
         }
 
-        // ------------------------------------------------------------------------------------------ удар
+        // ------------------------------------------------------------------------------------------ Impact
 
-        /// <summary>apply_impact: точка и нормаль в мире, импульс в Н·с, скольжение в м/с.</summary>
-        /// <summary>Контрактная перегрузка ApplyImpact поверх Kvartal.Contracts.Vec3.</summary>
+        /// <summary>apply_impact takes a world-space point and normal, impulse in N·s and slip in m/s.</summary>
+        /// <summary>ApplyImpact overload for Kvartal.Contracts.Vec3.</summary>
         public ImpactResult ApplyImpact(Vec3 worldPoint, Vec3 worldNormal, double impulse, double sliding = 0.0) =>
             ApplyImpact(G.FromContract(worldPoint), G.FromContract(worldNormal), impulse, sliding);
 
@@ -163,7 +163,7 @@ namespace Kvartal.Vehicles.Niva
 
             Xf shell = _host.ShellGlobal;
             Vector3 shellCenter = shell.Xform(new Vector3(0f, 0.78f, 0f));
-            // Контакт физики лежит на оболочке шасси. Металл у носа лежит глубже.
+            // Physics contacts lie on the chassis shell. The metal sits deeper at the nose.
             Vector3 dentCenter = worldPoint + G.Mul(G.Normalized(shellCenter - worldPoint), 0.15);
             Xf shellInverse = shell.AffineInverse();
             foreach (PanelState panel in _panels)
@@ -239,7 +239,7 @@ namespace Kvartal.Vehicles.Niva
                 vertices[i] = dented;
                 maxDentSq = Math.Max(maxDentSq, G.LengthSquared(offset));
                 double scuff = Math.Min(0.85, falloff * (0.45 + 0.55 * scrape)) * 0.65;
-                // Цвет хранится как RGBA8 вперемешку с UV. Меняем только RGB.
+                // Color is RGBA8 interleaved with UV. Change only RGB.
                 int color = i * stride + colorOffset;
                 attributes[color] = (byte)G.RoundI(G.Lerp(attributes[color], 97.0, scuff));
                 attributes[color + 1] = (byte)G.RoundI(G.Lerp(attributes[color + 1], 92.0, scuff));
@@ -363,12 +363,12 @@ namespace Kvartal.Vehicles.Niva
             }
         }
 
-        /// <summary>Сколько обломков сейчас живо (для тестов и отладки).</summary>
+        /// <summary>Live debris count for testing and debugging.</summary>
         public int DebrisCount => _debris.Count;
 
-        // ------------------------------------------------------------------------------------------ кадр и сброс
+        // ------------------------------------------------------------------------------------------ Frame and reset
 
-        /// <summary>update: дребезг расшатанных дверей и багажника на ходу; старит обломки (6 с).</summary>
+        /// <summary>update rattles loose doors and tailgate in motion and ages debris (6 s).</summary>
         public void Update(double dt, double speed)
         {
             if (!Enabled) return;
@@ -388,7 +388,7 @@ namespace Kvartal.Vehicles.Niva
                 RattleSt st = kv.Value;
                 double dmg = st.Damage;
                 if (dmg < 0.28) continue;
-                // Не мешаем открытому багажнику, если им управляет open_boot().
+                // Leave the open tailgate alone while open_boot() controls it.
                 if (kv.Key == "Tailgate" && Math.Abs(st.Node.RotationX) > 0.25) continue;
                 double ajar = (dmg - 0.25) * st.Cfg.MaxAjar;
                 double flutter = Math.Sin(_time * (14.0 + dmg * 10.0)) * 0.025 * dmg * vib;
@@ -439,7 +439,7 @@ namespace Kvartal.Vehicles.Niva
             _debris.Clear();
         }
 
-        // ------------------------------------------------------------------------------------------ чтение состояния
+        // ------------------------------------------------------------------------------------------ State queries
 
         public sealed class State
         {
@@ -465,7 +465,7 @@ namespace Kvartal.Vehicles.Niva
             return s;
         }
 
-        // Для сверки с Godot: состояние отдельных деталей.
+        // Individual part states for comparison with Godot.
         public GlassState GlassStateOf(string name) => _glass.Find(kv => kv.Key == name).Value.State;
         public double GlassHp(string name) => _glass.Find(kv => kv.Key == name).Value.Hp;
         public double DetachHp(string name) => _detach.Find(kv => kv.Key == name).Value.Hp;

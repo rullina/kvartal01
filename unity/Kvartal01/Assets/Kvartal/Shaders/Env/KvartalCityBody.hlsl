@@ -1,7 +1,7 @@
-// Тело материала коробок квартала (перенос assets/env/city_body.gdshaderinc, U-22a): общий код city и city_roof.
-// Цвет — из экземпляра (COLOR); PBR-текстура ambientCG проецируется по доминирующей оси мира и добавляет деталь,
-// сохраняя исходный цвет. INSTANCE_CUSTOM.x > 0 — фасад с окнами (шаг окон, высота этажа, зерно, флаги:
-// 1 швы панелей, 2 балконные ниши, 4 частный дом). Подключается после свойств шейдера внутри HLSLINCLUDE.
+// Building box material from assets/env/city_body.gdshaderinc (U-22a), shared by city and city_roof.
+// Project ambientCG PBR detail along the dominant world axis while preserving instance color (COLOR).
+// INSTANCE_CUSTOM.x > 0 marks a windowed facade. Parameters are window spacing, floor height, seed and flags
+// (1 panel seams, 2 balcony recesses, 4 private house). Include after shader properties in HLSLINCLUDE.
 #ifndef KVARTAL_CITY_BODY_INCLUDED
 #define KVARTAL_CITY_BODY_INCLUDED
 
@@ -32,7 +32,7 @@ void KSurface(Varyings IN, bool front, inout KSurfaceOut o)
     {
         float3 an = abs(nw);
         float2 uv; float3 T; float3 Bv;
-        float2 dwx, dwy;     // производные uv: берём от мировой позиции той же оси
+        float2 dwx, dwy;     // Take uv derivatives from world position along the same axis.
         float3 px = ddx(wp), py = ddy(wp);
         if (an.y > an.x && an.y > an.z) { uv = wp.xz; T = float3(1, 0, 0); Bv = float3(0, 0, 1); dwx = px.xz; dwy = py.xz; }
         else if (an.x > an.z) { float s = sign(nw.x); uv = float2(wp.z * s, -wp.y); T = float3(0, 0, s); Bv = float3(0, -1, 0); dwx = float2(px.z * s, -px.y); dwy = float2(py.z * s, -py.y); }

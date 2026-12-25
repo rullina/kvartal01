@@ -43,9 +43,9 @@ namespace Kvartal.School.Fire
     }
 
     /// <summary>
-    /// Разреженная сетка центров горючих поверхностей (порт fire_grid.gd).
-    /// Время в секундах, длина в метрах. Температуры и скорости условные, подобраны для игрового времени.
-    /// Без UnityEngine: годится и для тестов на dotnet, и для игры.
+    /// Sparse grid of combustible surface centers (port of fire_grid.gd).
+    /// Time in seconds, length in meters. Temperature and rates use relative units tuned for game time.
+    /// Independent of UnityEngine for both .NET tests and gameplay.
     /// </summary>
     public sealed class FireGrid
     {
@@ -53,7 +53,7 @@ namespace Kvartal.School.Fire
         public const double Ambient = 20.0;
         public const double Reach = 1.8;
         public const int MaxBurning = 40;
-        /// <summary>Потолочная отделка горит сверху и не вытесняет пол и мебель из общего лимита.</summary>
+        /// <summary>Ceiling finish burns overhead without displacing floors or furniture from the shared budget.</summary>
         public const int MaxCeiling = 14;
         public const int MaxWarm = 448;
 
@@ -169,8 +169,8 @@ namespace Kvartal.School.Fire
         }
 
         /// <summary>
-        /// Сначала все источники вносят тепло, затем разом меняются состояния.
-        /// Вновь загоревшиеся ячейки передают тепло лишь на следующем шаге.
+        /// Collect heat from every source before updating all states together.
+        /// Newly ignited cells transfer heat only on the next step.
         /// </summary>
         public void Tick(Func<FireCell, FireCell, bool> clearPath = null)
         {
@@ -206,7 +206,7 @@ namespace Kvartal.School.Fire
             }
         }
 
-        /// <summary>Длинный кадр не должен запустить десятки шагов подряд.</summary>
+        /// <summary>A long frame must not trigger dozens of consecutive steps.</summary>
         public void Advance(double delta, Action step)
         {
             _elapsed = Math.Min(_elapsed + delta, Step * 2.0);

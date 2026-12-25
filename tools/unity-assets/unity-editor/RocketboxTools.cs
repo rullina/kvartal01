@@ -91,7 +91,7 @@ namespace Kvartal.Assets.Editor
                 foreach (var o in AssetDatabase.LoadAllAssetsAtPath(path)) if (o is Avatar a) avatar = a;
                 if (avatar == null || !avatar.isValid || !avatar.isHuman)
                 {
-                    Debug.LogError("[Rocketbox] аватар не Humanoid: " + path);
+                    Debug.LogError("[Rocketbox] avatar is not Humanoid: " + path);
                     bad++;
                     continue;
                 }
@@ -105,12 +105,12 @@ namespace Kvartal.Assets.Editor
                         if (kv.Key.Replace(" ", "") == e.human) { found = kv.Value; break; }
                     if (found != null && found != e.bone)
                     {
-                        Debug.LogWarning("[Rocketbox] " + path + ": " + e.human + " -> " + found + ", ожидалось " + e.bone);
+                        Debug.LogWarning("[Rocketbox] " + path + ": " + e.human + " -> " + found + ", expected " + e.bone);
                         bad++;
                     }
                 }
             }
-            Debug.Log("[Rocketbox] проверено моделей: " + total + ", расхождений: " + bad);
+            Debug.Log("[Rocketbox] models checked: " + total + ", mismatches: " + bad);
             if (Application.isBatchMode) EditorApplication.Exit(bad == 0 && total > 0 ? 0 : 1);
         }
 

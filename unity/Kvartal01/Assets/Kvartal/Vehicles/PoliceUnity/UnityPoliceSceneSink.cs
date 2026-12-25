@@ -5,14 +5,14 @@ using UnityEngine;
 namespace Kvartal.Vehicles.Police.UnityAdapters
 {
     /// <summary>
-    /// Опциональный готовый приёмник событий полиции и вертолётов (U-53) для быстрой сборки префабов в Unity:
-    /// связывает <see cref="IPoliceCarEffectsSink"/>, <see cref="IPoliceHeliEffectsSink"/> и <see cref="IPoliceBallisticsSink"/>
-    /// со стандартными <see cref="ParticleSystem"/>, <see cref="AudioSource"/> и делегатами сцены (HUD, камера, баллистика).
-    /// Не навязывает конкретные ассеты — все поля опциональны.
+    /// Optional U-53 event receiver for building police vehicle and helicopter prefabs in Unity.
+    /// Connects <see cref="IPoliceCarEffectsSink"/>, <see cref="IPoliceHeliEffectsSink"/> and <see cref="IPoliceBallisticsSink"/>
+    /// to standard <see cref="ParticleSystem"/>, <see cref="AudioSource"/> and scene delegates (HUD, camera, ballistics).
+    /// All fields are optional. No specific assets required.
     /// </summary>
     public sealed class UnityPoliceSceneSink : MonoBehaviour, IPoliceCarEffectsSink, IPoliceHeliEffectsSink, IPoliceBallisticsSink
     {
-        // --- Машина (УАЗ / SWAT) ---
+        // --- Car (UAZ / SWAT) ---
         public ParticleSystem engineSmokeParticles;
         public ParticleSystem explosionParticles;
         public AudioSource carAudioSource;
@@ -21,7 +21,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
         public AudioClip bodyHitClip;
         public AudioClip explosionClip;
 
-        // --- Вертолёт (EC135 / Ми-35) ---
+        // --- Helicopter (EC135 / Mi-35) ---
         public ParticleSystem heliDamageSmokeParticles;
         public ParticleSystem heliDamageFireParticles;
         public ParticleSystem muzzleFlashParticles;
@@ -31,7 +31,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
         public AudioClip heliHitMetalClip;
         public AudioClip heliCrashClip;
 
-        // --- Хуки в внешние подсистемы сцены (HUD, камера, баллистика) ---
+        // --- External scene hooks (HUD, camera, ballistics) ---
         public event Action<string, double> OnHudMessage;
         public event Action<float> OnCameraShake;
         public event Action<Vector3, Vector3, float, float, float, string, bool> OnBallisticShot;

@@ -4,7 +4,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.School.Destruction
 {
-    /// <summary>Ломаемый предмет карты: лавка, ящик на крыше, рубероид, поддон, блиндаж или бетонный блок.</summary>
+    /// <summary>Breakable map prop such as a bench, roof crate, roofing felt, pallet, dugout or concrete block.</summary>
     public sealed class BreakTarget
     {
         public string Kind;
@@ -13,7 +13,7 @@ namespace Kvartal.School.Destruction
         public bool Broken;
     }
 
-    /// <summary>Пролёт забора: поворотный бокс, проломы (по оси вдоль забора) и счётчик попаданий по секциям.</summary>
+    /// <summary>Fence span with an oriented box, gaps along the fence and per-section hit counts.</summary>
     public sealed class FenceSpan
     {
         public OrientedBox Box;
@@ -27,11 +27,11 @@ namespace Kvartal.School.Destruction
         public Vec3 From;
         public float Power;
         public float Mass;
-        /// <summary>Блок раскалывается на 4 куска: центры (в локальных осях бокса), половинные размеры и масса куска.</summary>
+        /// <summary>A block splits into 4 pieces. Each has a box-local center, half-extents and mass.</summary>
         public List<Vec3> BlockPieceOffsets = new List<Vec3>();
         public Vec3 BlockPieceHalf;
         public float BlockPieceMass;
-        /// <summary>Импульс каждого куска: (центр куска − from).normalized·power·масса·0,3 + вверх·масса·2.</summary>
+        /// <summary>Impulse per piece = (piece center − from).normalized·power·mass·0.3 + up·mass·2.</summary>
         public List<Vec3> BlockPieceImpulses = new List<Vec3>();
         public Vec3 Impulse;
         public Vec3 TorqueImpulse;
@@ -43,18 +43,18 @@ namespace Kvartal.School.Destruction
         public FenceSpan Span;
         public float Lx;
         public (float Lo, float Hi) Gap;
-        /// <summary>Куски коллизии, оставшиеся между проломами (по оси вдоль забора).</summary>
+        /// <summary>Remaining collision segments between gaps along the fence.</summary>
         public List<(float Lo, float Hi)> Pieces = new List<(float, float)>();
         public Vec3 Push;
     }
 
     /// <summary>
-    /// Порт scripts/school/world_breaker.gd (решения без узлов): лавки, ящики, заборы и блоки квартала ломаются
-    /// от взрывов, лёгкие предметы ещё и от пуль. Видимые экземпляры карты и тела создаёт Unity-адаптер.
+    /// Node-free port of scripts/school/world_breaker.gd. Blasts destroy district benches, crates, fences and blocks.
+    /// Bullets can also destroy light props. The Unity adapter creates visible instances and physics bodies.
     /// </summary>
     public sealed class WorldBreaker
     {
-        /// <summary>Прочность от пуль в «попаданиях винтовки» (пулемёт ×0.6, вертолёт ×1.2). 0 — только взрыв.</summary>
+        /// <summary>Durability in rifle hits (machine gun ×0.6, helicopter ×1.2). Zero means blast damage only.</summary>
         public static readonly IReadOnlyDictionary<string, float> Kinds = new Dictionary<string, float>
         {
             { "Bench", 14f }, { "RoofCrate", 4f }, { "RoofFelt", 6f }, { "RoofPallet", 10f }, { "Dugout", 22f }, { "Blocks", 0f },
@@ -71,9 +71,9 @@ namespace Kvartal.School.Destruction
         };
 
         public const float DefaultSource = 0.5f;
-        public const float FenceHp = 6f;       // попаданий на пролёт забора
-        public const float FenceGap = 1.6f;    // полуширина пролома в заборе, м
-        public const float FenceSearch = 0.6f; // макс. расстояние до забора для пули
+        public const float FenceHp = 6f;       // hits per fence span
+        public const float FenceGap = 1.6f;    // half-width of a fence gap, m
+        public const float FenceSearch = 0.6f; // maximum bullet distance from the fence
 
         public readonly List<BreakTarget> Targets = new List<BreakTarget>();
         public readonly List<FenceSpan> Fences = new List<FenceSpan>();
@@ -81,7 +81,7 @@ namespace Kvartal.School.Destruction
 
         public WorldBreaker(IRandom random) { _rnd = random; }
 
-        /// <summary>Тип по имени узла, иначе по размеру укрытия (Godot переименовывает одноимённые узлы).</summary>
+        /// <summary>Determines type by node name, then cover size because Godot renames duplicate nodes.</summary>
         public static string KindOf(string name, Vec3 size)
         {
             string clean = name != null && name.StartsWith("@") ? name.Substring(1) : (name ?? "");
@@ -112,9 +112,9 @@ namespace Kvartal.School.Destruction
             return f;
         }
 
-        // ---------- пули ----------
+        // ---------- Bullets ----------
 
-        /// <summary>Пуля в предмет: прочность убывает, на нуле предмет ломается. null, если не сломался.</summary>
+        /// <summary>A bullet reduces prop health. The prop breaks at zero. Returns null if it survives.</summary>
         public BreakEvent OnBulletTarget(BreakTarget t, string source, Vec3 position, Vec3 velocity)
         {
             float dmg = source != null && Sources.TryGetValue(source, out float s) ? s : DefaultSource;
@@ -136,7 +136,7 @@ namespace Kvartal.School.Destruction
             return best;
         }
 
-        /// <summary>Пуля в забор: попадания копятся по секциям шириной 2·FENCE_GAP; на пороге секция выламывается.</summary>
+        /// <summary>Fence hits accumulate per section of width 2·FENCE_GAP. Each section breaks at the threshold.</summary>
         public FenceBreakEvent OnBulletFence(string source, Vec3 position, Vec3 velocity)
         {
             FenceSpan f = FenceAt(position);
@@ -150,9 +150,9 @@ namespace Kvartal.School.Destruction
             return null;
         }
 
-        // ---------- взрывы ----------
+        // ---------- Blasts ----------
 
-        /// <summary>Взрыв силы power: ломает всё в радиусе 5·power + 1,5 м (блоки только в 0,45 радиуса).</summary>
+        /// <summary>A blast of strength power destroys everything within 5·power + 1.5 m, but blocks only within 0.45 times that radius.</summary>
         public (List<BreakEvent> Targets, List<FenceBreakEvent> Fences) ApplyBlast(Vec3 pos, float power)
         {
             float r = 5f * power + 1.5f;
@@ -178,7 +178,7 @@ namespace Kvartal.School.Destruction
             return (ts, fs);
         }
 
-        // ---------- поломка ----------
+        // ---------- Breakage ----------
 
         BreakEvent Break(BreakTarget t, Vec3 from, float power)
         {
@@ -188,7 +188,7 @@ namespace Kvartal.School.Destruction
                 Sound = t.Kind == "Bench" || t.Kind == "Dugout" ? SurfaceKinds.Metal : SurfaceKinds.Stone };
             if (t.Kind == "Blocks")
             {
-                // бетонный блок раскалывается на 4 куска
+                // A concrete block splits into 4 pieces.
                 Vec3 h = new Vec3(t.Box.Half.X * 0.5f, t.Box.Half.Y * 0.5f, t.Box.Half.Z);
                 e.BlockPieceHalf = h;
                 e.BlockPieceMass = mass / 4f;
@@ -210,12 +210,12 @@ namespace Kvartal.School.Destruction
             return e;
         }
 
-        /// <summary>Пролом вокруг lx (вдоль забора). null, если эта часть уже сломана.</summary>
+        /// <summary>Opens a gap around lx along the fence. Returns null if already broken.</summary>
         public FenceBreakEvent BreakFence(FenceSpan f, float lx, Vec3 push)
         {
             var g = (Lo: lx - FenceGap, Hi: lx + FenceGap);
             foreach (var e in f.Gaps)
-                if (g.Lo < e.Hi && g.Hi > e.Lo) return null;   // уже сломано
+                if (g.Lo < e.Hi && g.Hi > e.Lo) return null;   // already broken
             f.Gaps.Add(g);
             var cuts = new List<(float Lo, float Hi)>(f.Gaps);
             cuts.Sort((a, b) => a.Lo.CompareTo(b.Lo));

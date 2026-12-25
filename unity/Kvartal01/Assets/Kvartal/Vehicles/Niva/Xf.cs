@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Niva
 {
-    /// <summary>Математика Godot 4 для чисел вершин и преобразований: float32 в векторах, double в скалярах, порядок действий как в движке.</summary>
+    /// <summary>Godot 4 vertex and transform math uses float32 vectors, double scalars and engine operation order.</summary>
     public static class G
     {
         public static double Clamp(double v, double lo, double hi) => v < lo ? lo : (v > hi ? hi : v);
@@ -23,7 +23,7 @@ namespace Kvartal.Vehicles.Niva
         public static float DistanceSquared(Vector3 a, Vector3 b) => LengthSquared(a - b);
         public static float Distance(Vector3 a, Vector3 b) => Length(a - b);
 
-        /// <summary>Vector3.normalized: нулевой вектор остаётся нулевым.</summary>
+        /// <summary>Vector3.normalized leaves zero vectors unchanged.</summary>
         public static Vector3 Normalized(Vector3 v)
         {
             float l = LengthSquared(v);
@@ -44,18 +44,18 @@ namespace Kvartal.Vehicles.Niva
             return v;
         }
 
-        /// <summary>Vector3 * float: скаляр сначала приводится к float32, как при вызове оператора из GDScript.</summary>
+        /// <summary>Vector3 * float casts the scalar to float32 first, as in GDScript.</summary>
         public static Vector3 Mul(Vector3 v, double s) { float f = (float)s; return new Vector3(v.X * f, v.Y * f, v.Z * f); }
 
-        /// <summary>roundi: от нуля при половинке.</summary>
+        /// <summary>roundi rounds ties away from zero.</summary>
         public static int RoundI(double v) => (int)Math.Round(v, MidpointRounding.AwayFromZero);
 
-        /// <summary>Мост на границе модуля: System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Module boundary conversion between System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3.</summary>
         public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
         public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
     }
 
-    /// <summary>Basis из Godot: хранит строки, умножение и обращение как в движке.</summary>
+    /// <summary>Godot Basis stores rows and follows engine multiplication and inversion rules.</summary>
     public readonly struct Basis
     {
         public readonly Vector3 R0, R1, R2;
@@ -63,7 +63,7 @@ namespace Kvartal.Vehicles.Niva
 
         public static readonly Basis Identity = new Basis(new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1));
 
-        /// <summary>Из столбцов x, y, z (как Basis.x, .y, .z в Godot).</summary>
+        /// <summary>From columns x, y, z like Godot's Basis.x, .y, .z.</summary>
         public static Basis FromColumns(Vector3 x, Vector3 y, Vector3 z) =>
             new Basis(new Vector3(x.X, y.X, z.X), new Vector3(x.Y, y.Y, z.Y), new Vector3(x.Z, y.Z, z.Z));
 
@@ -71,7 +71,7 @@ namespace Kvartal.Vehicles.Niva
         public Vector3 ColY => new Vector3(R0.Y, R1.Y, R2.Y);
         public Vector3 ColZ => new Vector3(R0.Z, R1.Z, R2.Z);
 
-        /// <summary>Basis(axis, angle): поворот вокруг нормированной оси.</summary>
+        /// <summary>Basis(axis, angle) rotates about a normalized axis.</summary>
         public static Basis Axis(Vector3 axis, double angle)
         {
             float x = axis.X, y = axis.Y, z = axis.Z;
@@ -117,7 +117,7 @@ namespace Kvartal.Vehicles.Niva
         }
     }
 
-    /// <summary>Transform3D: базис и начало.</summary>
+    /// <summary>Transform3D basis and origin.</summary>
     public readonly struct Xf
     {
         public readonly Basis Basis;
@@ -137,7 +137,7 @@ namespace Kvartal.Vehicles.Niva
         public static Xf operator *(Xf a, Xf b) => new Xf(a.Basis * b.Basis, a.Xform(b.Origin));
     }
 
-    /// <summary>AABB из Godot (начало и размер).</summary>
+    /// <summary>Godot AABB origin and size.</summary>
     public readonly struct Aabb
     {
         public readonly Vector3 Position, Size;

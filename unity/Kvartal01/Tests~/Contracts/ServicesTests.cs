@@ -26,7 +26,7 @@ namespace Kvartal.Contracts.Tests
             Services.Sfx.Explosion(Vec3.Zero);
             Services.Ballistics.Fire(Vec3.Zero, Vec3.Zero, 0, 0, 0, "rifle");
             Assert.Equal(94, Services.Settings.Fov);
-            Assert.True(Services.Settings.Subtitles);       // правило владельца: субтитры по умолчанию включены
+            Assert.True(Services.Settings.Subtitles);       // Owner rule — subtitles default to on.
             Assert.True(Services.Objectives.Current.IsEmpty);
         }
 

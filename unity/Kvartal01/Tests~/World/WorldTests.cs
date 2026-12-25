@@ -47,7 +47,7 @@ namespace Kvartal.World.Tests
         {
             double l = Math.Sqrt(ax * ax + ay * ay + az * az); ax /= l; ay /= l; az /= l;
             double c = Math.Cos(ang), s = Math.Sin(ang), t = 1 - c;
-            // Rodrigues, столбцы базиса с масштабом
+            // Rodrigues rotation with scaled basis columns
             double[,] r = {
                 { t * ax * ax + c, t * ax * ay - s * az, t * ax * az + s * ay },
                 { t * ax * ay + s * az, t * ay * ay + c, t * ay * az - s * ax },
@@ -69,7 +69,7 @@ namespace Kvartal.World.Tests
         {
             yield return new object[] { Rot(0, 1, 0, 1.1, 1, 1, 1, 3, 4, -5) };
             yield return new object[] { Rot(1, 2, 3, 0.7, 2, 0.5, 3, -1, 2, 8) };
-            yield return new object[] { Rot(0.3, -1, 0.2, 2.9, 1, 1, -1, 0, 0, 0) };     // зеркальная
+            yield return new object[] { Rot(0.3, -1, 0.2, 2.9, 1, 1, -1, 0, 0, 0) };     // mirrored
             yield return new object[] { Pose.Identity };
         }
 
@@ -77,7 +77,7 @@ namespace Kvartal.World.Tests
         [MemberData(nameof(Poses))]
         public void MatrixMapsMirroredVertexToMirroredWorld(Pose p)
         {
-            // Вершина после импорта уже зеркалена S·v; матрица Unity должна давать S·(Godot-мировая точка).
+            // Imported vertices already use S·v. The Unity matrix must give S·(Godot world point).
             double wx, wy, wz;
             Apply(p, 0.3, -1.2, 2.5, out wx, out wy, out wz);
             var m = Conv.ToUnityMatrix(p);
@@ -204,7 +204,7 @@ namespace Kvartal.World.Tests
                 for (int v = 0; v < total; v++)
                 {
                     float nl = c.Nrm[v * 3] * c.Nrm[v * 3] + c.Nrm[v * 3 + 1] * c.Nrm[v * 3 + 1] + c.Nrm[v * 3 + 2] * c.Nrm[v * 3 + 2];
-                    Assert.True(nl < 1e-6f || Math.Abs(nl - 1) < 1e-2f, "нормаль не единичная в mesh " + i);
+                    Assert.True(nl < 1e-6f || Math.Abs(nl - 1) < 1e-2f, "non-unit normal in mesh " + i);
                 }
             }
         }
@@ -215,7 +215,7 @@ namespace Kvartal.World.Tests
             var w = Open();
             int id = -1;
             for (int i = 0; i < w.Doc.Meshes.Length; i++) if (w.Doc.Meshes[i].Surfaces.Length > 1) id = i;
-            Assert.True(id >= 0, "в образце нет многоповерхностного меша");
+            Assert.True(id >= 0, "sample lacks a multi-surface mesh");
             var c = w.ReadMesh(id);
             int first = w.Doc.Meshes[id].Surfaces[0].Vertices;
             foreach (int v in c.Sub[1]) Assert.True(v >= first);
@@ -260,10 +260,10 @@ namespace Kvartal.World.Tests
                 {
                     shader = true;
                     var info = GodotShaders.Find(m.Shader);
-                    Assert.NotNull(info);                                   // в образце только перенесённые шейдеры
+                    Assert.NotNull(info);                                   // sample uses only ported shaders
                     Assert.Equal(MatKind.Custom, p.Kind);
                     Assert.Equal(info.UnityShader, p.UnityShader);
-                    Assert.Empty(p.Notes);                                  // все параметры узнаны
+                    Assert.Empty(p.Notes);                                  // all parameters recognized
                     Assert.Equal(m.Params.Count, p.ShaderParams.Count);
                     foreach (var sp in p.ShaderParams) Assert.StartsWith("_", sp.Property);
                 }
@@ -335,7 +335,7 @@ namespace Kvartal.World.Tests
             Assert.Equal(0.75f, p.Smoothness, 4);
             Assert.Equal(0, p.Cull);                            // Godot «disabled» → Unity _Cull Off
             Assert.Equal(SurfaceMode.AlphaBlend, p.Surface);
-            Assert.Equal(1f - 3f - 0.2f, p.OffsetY, 4);         // с учётом переворота V
+            Assert.Equal(1f - 3f - 0.2f, p.OffsetY, 4);         // account for flipped V
             Assert.Equal(0.1f, p.OffsetX, 4);
             Assert.Equal(new[] { 4f, 2f, 0f }, p.EmissionColor);
             Assert.True(p.Notes.Count >= 2);
@@ -351,9 +351,9 @@ namespace Kvartal.World.Tests
             var shape = new ShapeRec { Type = "plane", Normal = new float[] { 0, 1, 0 }, D = 2, Local = Pose.Identity };
             var c = ColliderMapper.Plan(shape);
             Assert.Equal(ColliderKind.Box, c.Kind);
-            Assert.Equal(2f - ColliderMapper.PlaneThickness / 2, c.Local.Py, 4);   // центр под плоскостью, верх на высоте d
+            Assert.Equal(2f - ColliderMapper.PlaneThickness / 2, c.Local.Py, 4);   // center below plane, top at height d
             Assert.Equal(ColliderMapper.PlaneExtent, c.Size[0]);
-            // Наклонная плоскость: ось Y бокса смотрит вдоль нормали, центр стоит на нормали
+            // Inclined plane with box Y axis along the normal and center on it.
             var f = ColliderMapper.PlaneFrame(new float[] { 1, 0, 0 }, 3);
             Assert.Equal(1.0, f.Yx, 6);
             Assert.Equal(3 - ColliderMapper.PlaneThickness / 2, f.Ox, 6);
@@ -398,14 +398,14 @@ namespace Kvartal.World.Tests
             var p = LightMapper.Plan(spot, 3f);
             Assert.Equal(UnityLightType.Spot, p.Type); Assert.Equal(60f, p.SpotAngle); Assert.Equal(6f, p.Intensity);
             Assert.Equal(UnityLightType.Directional, LightMapper.Plan(new LightRec { Type = "directional", Color = new float[] { 1, 1, 1, 1 }, Pose = Pose.Identity }, 1).Type);
-            // Godot светит вдоль -Z; после перевода должен светить вдоль +Z Unity (поворот единичный)
+            // Godot shines along -Z. Convert to Unity +Z with identity rotation.
             Assert.Equal(0f, p.Pose.Qx, 4); Assert.Equal(1f, p.Pose.Qw, 4);
         }
     }
 
     public class FullExportTests
     {
-        // Полная выгрузка (17 МБ) не лежит в Git: тест идёт, только если задана KVARTAL_WORLD_EXPORT.
+        // Full export (17 MB) is outside Git. Run only when KVARTAL_WORLD_EXPORT is set.
         [Fact]
         public void FullWorldExportDecodesCompletely()
         {
@@ -436,11 +436,11 @@ namespace Kvartal.World.Tests
         {
             string d = AppContext.BaseDirectory;
             while (d != null && !File.Exists(Path.Combine(d, "unity", "Kvartal01", "ProjectSettings", "ProjectVersion.txt"))) d = Path.GetDirectoryName(d);
-            Assert.True(d != null, "не найден корень репозитория (Unity ProjectVersion.txt)");
+            Assert.True(d != null, "repository root not found (Unity ProjectVersion.txt)");
             return d;
         }
 
-        // uniform из .gdshader с включёнными #include: имя → (тип GLSL, подсказки, instance)
+        // .gdshader uniforms with #include expanded, name → (GLSL type, hints, instance)
         static string ReferenceRoot() => Path.Combine(RepoRoot(), "tests", "reference");
 
         static Dictionary<string, string[]> Uniforms(string root, string file, HashSet<string> seen)
@@ -474,21 +474,21 @@ namespace Kvartal.World.Tests
                 var un = Uniforms(root, file, new HashSet<string>());
                 foreach (var kv in un)
                 {
-                    if (kv.Value[1].Contains("hint_depth_texture") || kv.Value[1].Contains("hint_screen_texture")) continue;      // глубина экрана: встроена в URP
+                    if (kv.Value[1].Contains("hint_depth_texture") || kv.Value[1].Contains("hint_screen_texture")) continue;      // screen depth built into URP
                     var p = info.Find(kv.Key);
-                    Assert.True(p != null, info.GodotPath + ": uniform " + kv.Key + " не внесён в таблицу");
+                    Assert.True(p != null, info.GodotPath + ": uniform " + kv.Key + " missing from table");
                     Assert.True(KindOf(kv.Value[0], kv.Value[1]) == p.Kind || (p.Kind == ParamKind.Vector && kv.Value[1].Contains("source_color") && kv.Value[2] == "instance"),
-                        info.GodotPath + ": тип uniform " + kv.Key);
+                        info.GodotPath + ": uniform type " + kv.Key);
                     Assert.Equal(kv.Value[2] == "instance", p.Instance);
                     if (p.HasRange)
                     {
                         var rm = System.Text.RegularExpressions.Regex.Match(kv.Value[1], @"hint_range\(\s*([-0-9.]+)\s*,\s*([-0-9.]+)");
-                        Assert.True(rm.Success, info.GodotPath + ": в таблице задан диапазон, но нет hint_range для " + kv.Key);
+                        Assert.True(rm.Success, info.GodotPath + ": table specifies range but hint_range missing for " + kv.Key);
                         Assert.Equal(float.Parse(rm.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture), p.Min, 4);
                         Assert.Equal(float.Parse(rm.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture), p.Max, 4);
                     }
                 }
-                foreach (var p in info.Params) Assert.True(un.ContainsKey(p.Name), info.GodotPath + ": в таблице лишний " + p.Name);
+                foreach (var p in info.Params) Assert.True(un.ContainsKey(p.Name), info.GodotPath + ": extra table entry " + p.Name);
             }
         }
 
@@ -542,14 +542,14 @@ namespace Kvartal.World.Tests
             }
             foreach (var info in GodotShaders.All)
             {
-                Assert.True(byName.ContainsKey(info.UnityShader), "нет .shader " + info.UnityShader);
+                Assert.True(byName.ContainsKey(info.UnityShader), "missing .shader " + info.UnityShader);
                 foreach (var p in info.Params)
                     Assert.True(System.Text.RegularExpressions.Regex.IsMatch(byName[info.UnityShader], "^\\s*(\\[[^\\]]*\\]\\s*)*" + p.Property + "\\s*\\(", System.Text.RegularExpressions.RegexOptions.Multiline),
-                        info.UnityShader + ": нет свойства " + p.Property);
+                        info.UnityShader + ": missing property " + p.Property);
                 if (fullByName[info.UnityShader].Contains("KvartalEnvLitPasses.hlsl"))
                 {
-                    Assert.True(fullByName[info.UnityShader].Contains("\"DepthNormals\""), info.UnityShader + ": нет прохода DepthNormals");
-                    Assert.True(fullByName[info.UnityShader].Contains("_SCREEN_SPACE_OCCLUSION"), info.UnityShader + ": нет _SCREEN_SPACE_OCCLUSION");
+                    Assert.True(fullByName[info.UnityShader].Contains("\"DepthNormals\""), info.UnityShader + ": missing DepthNormals pass");
+                    Assert.True(fullByName[info.UnityShader].Contains("_SCREEN_SPACE_OCCLUSION"), info.UnityShader + ": missing _SCREEN_SPACE_OCCLUSION");
                 }
             }
         }
@@ -568,7 +568,7 @@ namespace Kvartal.World.Tests
             Assert.Single(p.Notes);
             Assert.Contains(p.ShaderParams, x => x.Property == "_grass_ar" && x.Texture == "res://a.png" && x.Kind == ParamKind.Texture);
             Assert.Contains(p.ShaderParams, x => x.Property == "_rain" && x.Float == 1f);
-            // неизвестный шейдер остаётся заглушкой
+            // unknown shader remains a stub
             var q = MaterialMapper.Plan(new MaterialRec { Id = 2, Type = "shader", Shader = "res://x/foo.gdshader" });
             Assert.Equal(MatKind.Placeholder, q.Kind);
         }

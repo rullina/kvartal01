@@ -5,11 +5,11 @@ using UnityEngine.Rendering;
 namespace Kvartal.World.Runtime
 {
     /// <summary>
-    /// Замена MultiMeshInstance3D Godot: один меш, много матриц, отрисовка Graphics.RenderMeshInstanced.
-    /// Матрицы локальны к объекту (как в выгрузке). Экземпляры с нулевым масштабом (выбитые ячейки стен школы)
-    /// не рисуются, но остаются в массиве, чтобы индекс j*nu+i не сдвигался (нужно порту разрушения U-23).
-    /// Цвет и custom экземпляра лежат в массивах и уходят в шейдеры квартала (Assets/Kvartal/Shaders/Env) как
-    /// свойства _InstColor и _InstCustom пачками по 1023 экземпляра; стандартные материалы URP Lit их не читают.
+    /// Replaces Godot's MultiMeshInstance3D with one mesh, many matrices and Graphics.RenderMeshInstanced.
+    /// Matrices remain object-local as exported. Skip drawing zero-scale instances (destroyed school wall cells)
+    /// but keep their array slots to preserve index j*nu+i for the U-23 destruction port.
+    /// Instance color and custom arrays feed district shaders (Assets/Kvartal/Shaders/Env) through
+    /// _InstColor and _InstCustom in batches of 1023. Standard URP Lit materials ignore these properties.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class InstancedMeshGroup : MonoBehaviour
@@ -22,8 +22,8 @@ namespace Kvartal.World.Runtime
         public ShadowCastingMode shadows = ShadowCastingMode.On;
 
         const int BatchLimit = 1023;
-        Matrix4x4[] world;          // видимые экземпляры в мировых координатах
-        Vector4[] worldColors, worldCustom;   // то же для цвета и custom (по видимым)
+        Matrix4x4[] world;          // visible instances in world coordinates
+        Vector4[] worldColors, worldCustom;   // corresponding colors and custom data for visible instances
         Vector4[] chunkColors = new Vector4[BatchLimit], chunkCustom = new Vector4[BatchLimit];
         MaterialPropertyBlock block;
         int worldCount;
@@ -88,7 +88,7 @@ namespace Kvartal.World.Runtime
                 for (int start = 0; start < worldCount; start += BatchLimit)
                 {
                     int n = Mathf.Min(BatchLimit, worldCount - start);
-                    // Массивы свойств индексируются с нуля в каждой пачке: копируем кусок. Без цвета остаются значения шейдера.
+                    // Copy each slice because property arrays start at zero per batch. Missing colors retain shader defaults.
                     if (worldColors != null) { System.Array.Copy(worldColors, start, chunkColors, 0, n); block.SetVectorArray("_InstColor", chunkColors); }
                     if (worldCustom != null) { System.Array.Copy(worldCustom, start, chunkCustom, 0, n); block.SetVectorArray("_InstCustom", chunkCustom); }
                     Graphics.RenderMeshInstanced(rp, mesh, s, world, n, start);

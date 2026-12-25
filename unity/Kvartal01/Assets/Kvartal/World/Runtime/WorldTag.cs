@@ -4,24 +4,24 @@ using UnityEngine;
 namespace Kvartal.World.Runtime
 {
     /// <summary>
-    /// Метка импортированного узла мира: путь в сцене Godot, область, группы и простые значения meta.
-    /// Остальные порты (двери, ИИ, разрушение) ищут объекты по ней: «все Marker3D группы PoliceStop», «узел School/Gym/Door1».
-    /// Заполняется WorldImporter, руками не правится.
+    /// Imported world node metadata includes Godot scene path, scope, groups and simple meta values.
+    /// Door, AI and destruction ports use it to find objects like all PoliceStop Marker3D nodes or School/Gym/Door1.
+    /// WorldImporter populates this. Never edit by hand.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class WorldTag : MonoBehaviour, ISurface
     {
         public string kind;                 // mesh, multimesh, body, light, marker, label
         public string scope;                // district | school
-        public string path;                 // путь узла относительно корня сцены Godot («School/Hall/Wall3»)
+        public string path;                 // node path relative to the Godot scene root (School/Hall/Wall3)
         public string[] groups = new string[0];
         public string[] metaKeys = new string[0];
-        public string[] metaValues = new string[0];       // значения в JSON-записи
-        public string[] instanceParamKeys = new string[0];  // instance uniform шейдера (tint, kind…), JSON
+        public string[] metaValues = new string[0];       // JSON-encoded values
+        public string[] instanceParamKeys = new string[0];  // shader instance uniforms (tint, kind…) in JSON
         public string[] instanceParamValues = new string[0];
-        public int godotLayer;              // исходные битовые маски Godot (для тел)
+        public int godotLayer;              // original Godot body bitmasks
         public int godotMask;
-        public float visibleFrom, visibleTo;  // visibility_range_begin/end, 0 — без предела
+        public float visibleFrom, visibleTo;  // visibility_range_begin/end, 0 = unlimited
 
         public int UnityLayer => Conv.UnityLayer(godotLayer);
         public int UnityMask => Conv.UnityLayerMask(godotMask);
