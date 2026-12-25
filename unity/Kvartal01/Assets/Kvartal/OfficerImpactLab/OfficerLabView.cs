@@ -54,6 +54,13 @@ namespace Kvartal.OfficerImpactLab
             Camera.backgroundColor = new Color(.115f, .145f, .18f);
             Camera.nearClipPlane = .03f;
             Camera.farClipPlane = 35;
+            if (OfficerLab.Pairs)
+            {
+                SideCamera = new Shot { position = new Vector3(3.65f, 1.38f, .62f),
+                    target = new Vector3(.18f, .82f, .62f), verticalFov = 43 };
+                PlayerCamera = new Shot { position = new Vector3(.08f, 1.46f, 4.45f),
+                    target = new Vector3(.18f, .84f, .55f), verticalFov = 45 };
+            }
             SetView(false);
 
             sun = new GameObject("Свет стенда").AddComponent<Light>();
@@ -177,6 +184,7 @@ namespace Kvartal.OfficerImpactLab
         {
             RenderSettings.ambientMode = priorAmbientMode;
             RenderSettings.ambientLight = priorAmbient;
+            content.SetActive(false);
             OfficerLabStage.Release(content);
             foreach (var material in materials) OfficerLabStage.Release(material);
         }

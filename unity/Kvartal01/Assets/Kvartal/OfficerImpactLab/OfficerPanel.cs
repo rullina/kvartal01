@@ -44,7 +44,7 @@ namespace Kvartal.OfficerImpactLab
             var bg = Box("Panel", root, 0, 0, 0, 186);
             bg.anchorMax = Vector2.right;
             bg.gameObject.AddComponent<Image>().color = new Color(.064f,.09f,.125f);
-            buttons[0] = Button("1   D2", .012f, .14f, 142);
+            buttons[0] = Button("1   " + OfficerLab.Variant, .012f, .14f, 142);
             buttons[1] = Button("2   D2 / Баланс", .16f, .21f, 142);
             buttons[2] = Button("B", .38f, .28f, 142);
             buttons[3] = Button("C", .67f, .17f, 142);

@@ -1,0 +1,120 @@
+name: I-13 PuppetMaster paired takes
+on:
+  push:
+    paths:
+      - '.github/workflows/i13-rootmotion-editor.yml'
+      - 'tools/unity-demo/i13-rootmotion/RootMotionD2Balance.cs'
+      - 'unity/Kvartal01/**'
+    branches: [bodies/i13-puppet-aim]
+permissions:
+  contents: read
+
+jobs:
+  unity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create a per-run recipient certificate
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/i13-transfer"
+          openssl req -x509 -newkey rsa:3072 -nodes -days 1 -subj '/CN=I-13 asset input/' \
+            -keyout "$RUNNER_TEMP/i13-transfer/private.pem" -out "$RUNNER_TEMP/i13-transfer/recipient.pem" 2>/dev/null
+      - name: Publish the recipient certificate
+        uses: actions/upload-artifact@v4
+        with:
+          name: i13-recipient
+          path: ${{ runner.temp }}/i13-transfer/recipient.pem
+          retention-days: 1
+      - name: Verify the two release archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          transfer="$RUNNER_TEMP/i13-transfer"
+          trap 'rm -f "$transfer/private.pem" "$transfer/input.der"' EXIT
+          for i in $(seq 1 36); do
+            tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/i13-package-$GITHUB_RUN_ID" --jq .object.sha 2>/dev/null || true)
+            if [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then break; fi
+            sleep 7
+          done
+          [[ "$tag" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/git/tags/$tag" --jq .message | base64 --decode > "$transfer/input.der"
+          openssl cms -decrypt -inform DER -binary -in "$transfer/input.der" \
+            -recip "$transfer/recipient.pem" -inkey "$transfer/private.pem" 2>/dev/null |
+            python3 tools/unity-demo/fetch_i13_packages.py "$RUNNER_TEMP/i13-packages"
+      - name: Stage assets for Unity
+        run: python3 tools/unity-demo/stage_i13_rootmotion.py "$RUNNER_TEMP/i13-packages" unity/Kvartal01
+      - name: Check import and Generic D2 balance in Unity 6000.3.30f1
+        uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
+        env: &unity-credentials
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          customImage: unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0
+          testMode: EditMode
+          customParameters: -assemblyNames I13.RootMotion.EditMode
+          githubToken: ''
+          artifactsPath: test-results
+      - name: Save XML from the import check
+        if: always() && hashFiles('test-results/**/*.xml') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: i13-rootmotion-import-xml
+          path: test-results/**/*.xml
+          retention-days: 2
+      - name: Build the I-13 Win64 player inside the runner
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env: *unity-credentials
+        with:
+          cliVersion: v0.1.83
+          projectPath: unity/Kvartal01
+          targetPlatform: StandaloneWindows64
+          customImage: unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0
+          buildMethod: Kvartal.OfficerImpactLab.Editor.OfficerLabBuild.BuildWin64
+          allowDirtyBuild: true
+          versioning: None
+      - name: Record original and tuned RootMotion in the same Win64 player
+        env:
+          WINEPREFIX: ${{ runner.temp }}/kvartal-i13-wine
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth mesa-utils libgl1-mesa-dri
+          player="$GITHUB_WORKSPACE/unity/Kvartal01/Build/OfficerImpactLab/Win64/OfficerImpactLab.exe"
+          test -s "$player"
+          for variant in before after; do
+            report="$RUNNER_TEMP/i13-$variant"
+            mkdir -p "$report"
+            win_report="Z:${report//\//\\}"
+            extra=(-kvOfficerRootMotion -kvOfficerPairs)
+            if [ "$variant" = before ]; then extra+=(-kvOfficerLegacy); fi
+            timeout 420s xvfb-run -a -s '-screen 0 960x540x24' \
+              sh -c 'glxinfo -B > "$1/renderer.txt" && shift && exec "$@"' sh "$report" \
+              wine "$player" -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 \
+              -kvOfficerCheck "$win_report" -kvOfficerSource "$GITHUB_SHA" "${extra[@]}" \
+              -logFile "$win_report\\player.log"
+            grep -F "KV-I13 COMPLETE sha=$GITHUB_SHA" "$report/player.log"
+          done
+      - name: Compare inputs, shots, grip, step and fall
+        run: python3 -B tools/unity-demo/i13-rootmotion/verify_comparison.py "$RUNNER_TEMP/i13-before" "$RUNNER_TEMP/i13-after"
+      - name: Paired measurements and frames only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: i13-aim-pairs
+          path: |
+            ${{ runner.temp }}/i13-before/
+            ${{ runner.temp }}/i13-after/
+          if-no-files-found: ignore
+          retention-days: 4

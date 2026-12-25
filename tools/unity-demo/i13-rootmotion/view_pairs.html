@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Квартал 01 · I-13 · Парные дубли</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0e141b;color:#eaf0f6;font:16px/1.45 system-ui,sans-serif}
+main{width:96%;min-width:945px;max-width:1750px;margin:2.8vh auto}
+header,nav,.line,.controls,.bar,footer{display:flex;align-items:center;gap:10px}
+header,nav,footer,.line{justify-content:space-between}
+h1{font-size:clamp(24px,2vw,38px);font-weight:630;letter-spacing:-.035em;margin:2px 0}
+small,footer,p{color:#a3b4c5}
+small{letter-spacing:.12em;font-weight:600;font-size:13px}
+nav{margin:2.4vh 0 1.3vh}
+button,select{color:inherit;font:inherit;cursor:pointer;border:1px solid #36434e;background:#162029;border-radius:6px;padding:8px 15px}
+button:hover{border-color:#91b2bf}
+button[aria-pressed=true],#play{background:#9ae5d1;border-color:transparent;color:#081513;font-weight:600}
+.views{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+section{overflow:hidden;background:#1a2530;border-radius:8px;position:relative}
+img{width:100%;aspect-ratio:16/9;display:block}
+b{position:absolute;top:14px;left:18px;color:#ffcb8b;font-size:14px;letter-spacing:.1em}
+section+section b{color:#91ecd4}
+.line{padding:13px 17px;color:#c1cedb;font-variant-numeric:tabular-nums}
+.line strong{color:white;margin-left:10px}
+.bar{margin:2vh 0 1vh;gap:14px}
+#play{width:112px}
+input{flex:1;accent-color:#9ae5d1;cursor:pointer}
+output{font:16px ui-monospace,monospace;min-width:166px}
+footer{border-top:1px solid #2f3c48;padding-top:14px;font-size:14px}
+p{margin:1vh 0 2vh}
+</style>
+<main>
+<header><div><small>КВАРТАЛ 01 &nbsp; / &nbsp; I-13 &nbsp; / &nbsp; @SHA@</small>
+<h1>Прицел, шаг и падение</h1></div><div>Win64 · Wine &nbsp; / &nbsp; PuppetMaster 1.5 + Final IK 2.5</div></header>
+<nav><div class="controls" id="cases"><button>01 &nbsp; Прицел</button><button>02 &nbsp; Толчок</button><button>03 &nbsp; Падение</button></div>
+<div class="controls" id="views"><button>Сбоку</button><button>Спереди</button></div></nav>
+<div class="views">
+<section><b>ДО</b><img alt="Исходное управление"><div class="line"></div></section>
+<section><b>ПОСЛЕ</b><img alt="Новое управление"><div class="line"></div></section>
+</div>
+<div class="bar"><button id="play">Пуск</button><button id="prev" title="Кадр назад">←</button><button id="next" title="Кадр вперёд">→</button>
+<input type="range" min="0" max="84" step="1" aria-label="Номер кадра"><output></output>
+<select aria-label="Скорость"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option></select>
+<button id="zero">К тику 0</button></div><p></p>
+<footer><span>Пробел — пуск и пауза &nbsp; · &nbsp; ← → — по кадру &nbsp; · &nbsp; C — камера</span>
+<span>D2Swat &nbsp; / &nbsp; 73,2 кг &nbsp; / &nbsp; контроллер 60 Гц &nbsp; / &nbsp; запись 30 кадров/с</span></footer>
+</main>
+<script>
+const data=@DATA@;
+const q=s=>document.querySelector(s), all=s=>Array.from(document.querySelectorAll(s))
+const notes=[
+'Цель в 5 м от старта на высоте 1,40 м. Показаны угол между стволом и направлением на цель и расстояние от левого запястья до места хвата.',
+'В момент 0,00 с грудь получает 28 Н·с вправо от бойца. Смещение правой стопы отсчитывается от последнего кадра перед толчком.',
+'В 0,00 с попадание B50 запускает падение. Слева демпфер остаётся на 25 при нулевой силе возврата в позу. Справа боец выпускает винтовку, демпфер снижается до 0,38.']
+const metrics=[['Ошибка прицела','°'],['Зазор кисти',' см'],['Смещение стопы',' см'],['Стопа над полом',' см'],['Высота таза',' см'],['Вес мышц',' %']]
+let mode=2,cam=0,i=8,running=false,last=0,remainder=0,raf=0
+function draw(){
+ for(const [j,el] of all('section').entries()){
+  const f=data[j][mode][i]
+  el.querySelector('img').src='data:image/jpeg;base64,'+f[6+cam]
+  el.querySelector('.line').innerHTML=[2*mode,2*mode+1].map(n=>'<span>'+metrics[n][0]+'<strong>'+f[n].toFixed(n===5?0:1).replace('.',',')+metrics[n][1]+'</strong></span>').join('')
+ }
+ q('input').value=i
+ q('output').textContent=((i-12)/30).toFixed(2).replace('.',',')+' с  /  тик '+(i*2-24)
+ q('p').textContent=notes[mode]
+ for(const [key,active] of [['cases',mode],['views',cam]])
+  all('#'+key+' button').forEach((b,n)=>b.setAttribute('aria-pressed',String(n===active)))
+}
+function seek(n){cancelAnimationFrame(raf);running=false;q('#play').textContent='Пуск';i=Math.max(0,Math.min(84,n));draw()}
+function step(now){
+ if(!running)return
+ remainder+=(now-last)*.03*Number(q('select').value);last=now
+ if(remainder>=1){i=(i+Math.floor(remainder))%85;remainder%=1;draw()}
+ raf=requestAnimationFrame(step)
+}
+function toggle(){
+ if(running){seek(i);return}
+ running=true;last=performance.now();remainder=0;q('#play').textContent='Пауза';raf=requestAnimationFrame(step)
+}
+q('#play').onclick=toggle;q('#prev').onclick=()=>seek(i-1);q('#next').onclick=()=>seek(i+1)
+q('input').oninput=e=>seek(+e.target.value);q('#zero').onclick=()=>seek(12)
+all('#cases button').forEach((b,n)=>b.onclick=()=>{mode=n;cam=n===1?1:0;seek(n===0?12:0);toggle()})
+all('#views button').forEach((b,n)=>b.onclick=()=>{cam=n;draw()})
+document.addEventListener('keydown',e=>{
+ if(e.target.tagName==='SELECT')return
+ switch(e.code){
+ case 'ArrowLeft':seek(i-1);break
+ case 'ArrowRight':seek(i+1);break
+ case 'Space':if(!e.repeat)toggle();break
+ case 'KeyC':cam=1-cam;draw();break
+ default:return
+ }
+ e.preventDefault()
+})
+draw()
+</script></html>
