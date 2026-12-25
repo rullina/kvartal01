@@ -291,19 +291,19 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 bool armored = skin.Zone != HitZone.Open;
                 bool torso = armored && actor.TorsoReachable(from, skin.Point);
                 bool plate = torso && skin.Zone == HitZone.Plate;
-                Reply reply;
                 if (torso)
-                    reply = actor.Strike(++contactSerial, from, to,
-                        !plate ? VestStrength : UsesArsa ? PlateStrength : OpenPlateStrength, actor.PlatePart, skin.Point);
+                    RoomActor.Require(actor.Strike(++contactSerial, from, to,
+                        !plate ? VestStrength : UsesArsa ? PlateStrength : OpenPlateStrength, actor.PlatePart, skin.Point));
                 else if (actor.TryAim(from, to, skin.Point, skin.Part, out var aimFrom, out var aimTo, out var part))
-                    reply = actor.Strike(++contactSerial, aimFrom, aimTo, armored ? HelmetStrength : ExposedStrength,
-                        part, null);
-                else return;
-                RoomActor.Require(reply);
+                    RoomActor.Require(actor.Strike(++contactSerial, aimFrom, aimTo,
+                        armored ? HelmetStrength : ExposedStrength, part, null));
                 actor.ShowHit(skin.Point, skin.Normal, plate);
-                NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, reply.Event.Value.PartId, out var slot);
-                var zone = plate ? "бронеплита" : skin.Zone == HitZone.Open ? "открытая часть" : "мягкая броня";
-                Describe(actor.Name + " · " + zone + " · " + slot);
+                // Damage follows the visible hit, not the engine's thinner volumes, so no part has gaps.
+                // Plate, vest and helmet leave no wound for now.
+                int wounds = armored ? 0 : actor.Wound(skin.Part, skin.Point, skin.Normal);
+                NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, skin.Part, out var slot);
+                var zone = skin.Zone == HitZone.Plate ? "бронеплита" : armored ? "мягкая броня" : "открытая часть";
+                Describe(actor.Name + " · " + zone + " · " + slot + (armored ? " · без раны" : " · ран: " + wounds));
             }
 
             sealed class ContactTarget : IBulletCollider, IBulletTarget

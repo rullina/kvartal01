@@ -12,6 +12,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         readonly Material material;
         readonly AudioClip plateClip;
         readonly AudioClip exposedClip;
+        Material woundMaterial;
         Vector3 point, surfaceNormal, tangent, bitangent;
         float started = float.NegativeInfinity;
         bool plate;
@@ -41,6 +42,25 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 stroke.enabled = false;
                 strokes[i] = stroke;
             }
+        }
+
+        // A wound stays on the struck part and follows it until the actor is reset.
+        public void Mark(Transform part, Vector3 point, Vector3 normal)
+        {
+            if (!woundMaterial)
+            {
+                woundMaterial = new Material(material);
+                woundMaterial.SetColor("_BaseColor", new Color(.30f, .015f, .01f));
+            }
+            var mark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            mark.name = "Рана";
+            var collider = mark.GetComponent<Collider>();
+            collider.enabled = false;
+            UnityEngine.Object.Destroy(collider);
+            mark.GetComponent<MeshRenderer>().sharedMaterial = woundMaterial;
+            mark.transform.SetPositionAndRotation(point + normal * .002f, Quaternion.LookRotation(normal));
+            mark.transform.localScale = new Vector3(.028f, .028f, .008f);
+            mark.transform.SetParent(part, true);
         }
 
         public void Play(Vector3 hitPoint, Vector3 normal, bool armored)
@@ -107,6 +127,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             UnityEngine.Object.Destroy(material);
             UnityEngine.Object.Destroy(plateClip);
             UnityEngine.Object.Destroy(exposedClip);
+            if (woundMaterial) UnityEngine.Object.Destroy(woundMaterial);
         }
     }
 }

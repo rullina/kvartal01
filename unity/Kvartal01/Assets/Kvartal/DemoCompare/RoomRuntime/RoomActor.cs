@@ -20,6 +20,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         readonly Vector3 offset;
         readonly ArsaModelView model;
         readonly RoomHitFeedback feedback;
+        readonly int[] wounds;
 
         public string Revision { get; private set; }
         public string Name => root.name;
@@ -31,6 +32,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             else backend = delirium = new OpenBackend(open);
             source = arsa != null ? PoseSource.Arsa : PoseSource.Open;
             parts = new DisplayPose[NativePoseMap.Count(source)];
+            wounds = new int[parts.Length];
             offset = new Vector3(x, 0f, 0f);
             root = new GameObject(label).transform;
             root.SetParent(parent, false);
@@ -137,6 +139,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
         }
 
         public void ShowHit(Vector3 point, Vector3 normal, bool plate) => feedback.Play(point, normal, plate);
+
+        // Returns the number of wounds this part now carries.
+        public int Wound(int part, Vector3 point, Vector3 normal)
+        {
+            feedback.Mark(model.Anchor(part), point, normal);
+            return ++wounds[part];
+        }
 
         public void UpdateFeedback() => feedback?.Draw();
 
