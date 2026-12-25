@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты Unity-адаптера действий и ведущего Ярика (U-82). Запуск: dotnet test в этой папке.
-       Unity-часть компилируется против МИНИМАЛЬНЫХ заглушек из Stubs/ (не настоящий UnityEngine / PhysX). -->
+  <!-- Run dotnet test in this directory to check the adapter for Yarik’s actions and route guidance (U-82).
+       These tests compile Unity code against minimal UnityEngine and PhysX stubs in Stubs/. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>

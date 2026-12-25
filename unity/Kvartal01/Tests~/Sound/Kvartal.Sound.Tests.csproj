@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты аудио-архитектуры (шины, маршрутизация, микс) на dotnet без Unity. Запуск: dotnet run -c Release в этой папке. -->
+  <!-- Use dotnet run -c Release in this directory to test audio buses, routing and mixing without Unity. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
-    <!-- Unity 6 компилирует C# 9: не даём использовать более новое. -->
+    <!-- Limit language features to C# 9 for Unity 6 compatibility. -->
     <LangVersion>9.0</LangVersion>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>

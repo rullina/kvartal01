@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты Unity-адаптера Core/State (настройки, главы, слоты, цели, меню — U-10). Запуск: dotnet test.
-       Unity-часть компилируется против МИНИМАЛЬНЫХ заглушек из Stubs/ (не настоящий UnityEngine / AudioMixer / uGUI). -->
+  <!-- Run dotnet test in this directory to check the U-10 Core/State adapter for settings, chapters, slots, objectives and menus.
+       These tests compile Unity code against minimal UnityEngine, AudioMixer and uGUI stubs in Stubs/. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>

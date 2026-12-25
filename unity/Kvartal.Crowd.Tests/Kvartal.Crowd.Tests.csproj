@@ -12,11 +12,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Kvartal.Crowd\Kvartal.Crowd.csproj" />
-    <!-- Генератор случайных чисел Godot (PCG32) из Kvartal.SoundDsp: для сверки выбора клипа смерти и реакции -->
+    <!-- Use the Godot PCG32 generator from Kvartal.SoundDsp to verify death and reaction clip selection. -->
     <ProjectReference Include="..\Kvartal.SoundDsp\Kvartal.SoundDsp.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Эталон из Godot: tools/unity-clips/export_crowd.sh и export_clips.sh -->
+    <!-- The Godot archive exports reference data with tools/unity-clips/export_crowd.sh and export_clips.sh. -->
     <None Include="..\..\tests\vectors\crowd.json" Link="crowd.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\tests\vectors\clips.json" Link="clips.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

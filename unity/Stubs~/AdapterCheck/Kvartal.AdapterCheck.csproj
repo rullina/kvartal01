@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Сборка Unity-адаптеров против заглушек UnityEngine (U-00b) и тесты поверх них.
-    Проверяет: адаптеры компилируются (#if UNITY_5_3_OR_NEWER включён), перевод осей и слоёв верный,
-    раннер паритета и UnityBulletWorld ведут себя как задумано на подставных лучах.
-    Это не Unity: не проверяет реальную физику, видеокарту, сцены и редактор.
-    Запуск: dotnet test в этой папке. Новый адаптер: добавить его папку в Compile ниже.
+    Run dotnet test in this directory to build and test Unity adapters against UnityEngine stubs (U-00b).
+    The tests compile with #if UNITY_5_3_OR_NEWER enabled, verify axis and layer conversions,
+    and exercise the parity runner and UnityBulletWorld with simulated raycasts.
+    They cannot verify real physics, the GPU, scenes or the Unity Editor.
+    To add an adapter, include its directory in Compile below.
   -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -15,14 +15,14 @@
     <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <InvariantGlobalization>true</InvariantGlobalization>
     <DefineConstants>$(DefineConstants);UNITY_5_3_OR_NEWER;UNITY_INCLUDE_TESTS</DefineConstants>
-    <!-- В Unity методы жизненного цикла вызываются движком, поэтому «неиспользуемые» закрытые методы не предупреждения. -->
+    <!-- Unity invokes lifecycle methods. Suppress unused-member warnings for code the engine accesses. -->
     <NoWarn>$(NoWarn);CS0169;CS0649</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../UnityEngine/Kvartal.UnityStubs.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Адаптеры и чистые модули, которым нужен UnityEngine. Папки целиком, чтобы новые файлы подхватывались. -->
+    <!-- Include entire directories for adapters and logic modules that need UnityEngine so new files are picked up automatically. -->
     <Compile Include="../../Kvartal01/Assets/Kvartal/Contracts/**/*.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Actors/AI/**/*.cs" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Actors/Navigation/**/*.cs" />
