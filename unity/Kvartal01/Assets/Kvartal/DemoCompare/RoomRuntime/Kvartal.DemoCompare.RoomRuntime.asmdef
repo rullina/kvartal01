@@ -13,6 +13,7 @@
         "Kvartal.Weapons",
         "Kvartal.DemoPistol",
         "Kvartal.DemoAudio",
+        "Kvartal.FpsViewmodelLab",
         "Unity.InputSystem"
     ]
 }

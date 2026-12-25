@@ -64,6 +64,33 @@ namespace Kvartal.FpsViewmodelLab
                 $"Win64 Succeeded — {ScenePath} sha={revision} Unity={Application.unityVersion}\n");
         }
 
+        /// <summary>The same hands and weapons as a prefab for a host room: no camera, lights or HUD.</summary>
+        public static void SaveRoomRig(string prefabPath)
+        {
+            var assets = new LabAssets();
+            assets.Items[2].attacks = Enumerable.Range(0, 4).Select(assets.KnifeSwing).ToArray();
+            var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
+            var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            try
+            {
+                UnityEngine.SceneManagement.SceneManager.SetActiveScene(scratch);
+                var root = Build(assets);
+                var camera = root.GetComponentInChildren<Camera>();
+                root.GetComponent<FpsViewmodelLab>().ConfigureForRoom(camera.transform.localPosition);
+                foreach (var light in root.GetComponentsInChildren<Light>()) Object.DestroyImmediate(light.gameObject);
+                Object.DestroyImmediate(camera.gameObject);
+                Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
+                PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out var saved);
+                if (!saved) throw new IOException($"Не удалось сохранить {prefabPath}.");
+            }
+            finally
+            {
+                if (previous.IsValid() && previous.isLoaded)
+                    UnityEngine.SceneManagement.SceneManager.SetActiveScene(previous);
+                EditorSceneManager.CloseScene(scratch, true);
+            }
+        }
+
         [MenuItem("Квартал 01/FPS-стенд/Проверить импорт")]
         public static void ValidateImport()
         {
@@ -71,7 +98,7 @@ namespace Kvartal.FpsViewmodelLab
             Debug.Log("FPS-стенд: исходные модели, риги, клипы, материалы и звуки импортированы.");
         }
 
-        private static void Build(LabAssets assets)
+        private static GameObject Build(LabAssets assets)
         {
             if (!AssetDatabase.IsValidFolder(Generated))
                 AssetDatabase.CreateFolder(Local, "Generated");
@@ -118,6 +145,7 @@ namespace Kvartal.FpsViewmodelLab
             knife.SetActive(false);
             root.AddComponent<FpsViewmodelLab>().Configure(hands, source, socket, knifeMount,
                 camera, audio, assets.Items);
+            return root;
         }
 
         private static void ApplyCarbineMaterial(GameObject carbine)
@@ -340,6 +368,12 @@ namespace Kvartal.FpsViewmodelLab
                     emptyReload = Motion("Reload_Empty", emptyName, empty)
                 };
             }
+
+            public FpsViewmodelLab.Motion KnifeSwing(int index) => new FpsViewmodelLab.Motion
+            {
+                hands = Clip(KnifeHands + "swing_" + index + ".fbx", KnifeRig),
+                sound = Load<AudioClip>(Knife + "/Weapon/Audio/SW_Swing_" + index + ".WAV")
+            };
 
             private FpsViewmodelLab.Motion KnifeMotion(string action)
             {

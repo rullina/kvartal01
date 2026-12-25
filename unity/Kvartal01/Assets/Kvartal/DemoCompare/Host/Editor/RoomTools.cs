@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Linq;
 using Kvartal.DemoPistol;
+using Kvartal.FpsViewmodelLab;
 using UnityEngine.SceneManagement;
 using UnityEditor;
 using UnityEditor.Build;
@@ -31,6 +32,7 @@ namespace Kvartal.DemoCompare.Host.Editor
         {
             if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
                 throw new BuildFailedException("DemoCompare: подготовьте оружие до Play Mode.");
+            PrepareWeapons();
             const string prefab = "Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareFirstPerson/Pistol.prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(prefab) != null) return;
 
@@ -42,6 +44,19 @@ namespace Kvartal.DemoCompare.Host.Editor
                 EditorSceneManager.CloseScene(scratch, true);
                 if (previous.IsValid() && previous.isLoaded) SceneManager.SetActiveScene(previous);
             }
+        }
+
+        // M1911, AKX200 and knife need the licensed packages staged by tools/fps-viewmodel-lab/stage.py.
+        // Without them the room keeps the PM pistol.
+        static void PrepareWeapons()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/FpsViewmodelLabLocal"))
+            {
+                Debug.LogWarning("DemoCompare: FPS packages are not staged, the room keeps the PM pistol.");
+                return;
+            }
+            FpsViewmodelLabScene.SaveRoomRig(
+                "Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareFirstPerson/Weapons.prefab");
         }
 
         [MenuItem("Kvartal/DemoCompare/Собрать отдельный Win64")]

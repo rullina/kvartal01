@@ -10,12 +10,22 @@ using BallisticVec = Kvartal.Contracts.Vec3;
 
 namespace Kvartal.DemoCompare.RoomRuntime
 {
-    internal sealed class RoomFirstPerson : IWeaponUser, IDisposable
+    internal enum RoomWeapon { Pistol, Rifle, Knife }
+
+    // M1911, AKX200 and knife from the weapon stand. Without its staged packages: the PM pistol only.
+    internal sealed class RoomFirstPerson : IWeaponUser, IBulletSink, IDisposable
     {
         const string ArtPath = "DemoCompareFirstPerson/Pistol";
+        const string RigPath = "DemoCompareFirstPerson/Weapons";
+        const float BladeLandsAt = .35f; // share of the swing
         readonly Camera camera;
+        readonly FpsViewmodelLab.FpsViewmodelLab rig;
+        readonly Transform holder;
+        readonly float nearClip;
         readonly D1View view;
-        readonly D1Loop loop;
+        readonly BulletSimulator simulation = new BulletSimulator();
+        readonly PmWeapon pistol;
+        readonly AkWeapon rifle;
         readonly D1Impact marks;
         readonly AudioSource speaker, wallSpeaker;
         readonly AudioClip shot, reload, stone;
@@ -24,18 +34,43 @@ namespace Kvartal.DemoCompare.RoomRuntime
         readonly Dictionary<Bullet, LineRenderer> lines = new Dictionary<Bullet, LineRenderer>();
         readonly HashSet<Bullet> active = new HashSet<Bullet>();
         readonly List<Bullet> expired = new List<Bullet>();
+        RoomWeapon selected;
+        bool enabled, aiming, held, leftBlocked, rightBlocked, reloadBlocked;
+        float swingLeft, strikeIn = -1f;
 
-        public bool Ready => view && view.HasArt;
-        public int Magazine => loop.Weapon.Ammo.Mag;
-        public int Reserve => loop.Weapon.Ammo.Reserve;
-        public bool Reloading => loop.Weapon.Ammo.Reloading;
+        public event Action Stab;
+        public bool Ready => rig || (view && view.HasArt);
+        MagazineWeapon Gun => selected == RoomWeapon.Pistol ? pistol
+            : selected == RoomWeapon.Rifle ? (MagazineWeapon)rifle : null;
+        public string Status
+        {
+            get
+            {
+                if (!rig) return $"PM {pistol.Ammo.Text}   E — магазин";
+                var name = selected == RoomWeapon.Pistol ? "M1911" : selected == RoomWeapon.Rifle ? "AKX200" : "Нож";
+                var ammo = Gun == null ? "" : $" {Gun.Ammo.Text}   E — магазин";
+                return $"{name}{ammo}   3 M1911 · 4 AKX200 · 5 нож";
+            }
+        }
 
         public RoomFirstPerson(Camera camera, Transform owner)
         {
             this.camera = camera;
-            view = owner.gameObject.AddComponent<D1View>();
-            view.artPrefab = Resources.Load<GameObject>(ArtPath);
-            if (view.artPrefab) view.Bind(camera);
+            nearClip = camera.nearClipPlane;
+            var prefab = Resources.Load<GameObject>(RigPath);
+            if (prefab)
+            {
+                rig = UnityEngine.Object.Instantiate(prefab).GetComponent<FpsViewmodelLab.FpsViewmodelLab>();
+                holder = rig.Attach(camera);
+                holder.gameObject.SetActive(false);
+                camera.nearClipPlane = .015f;
+            }
+            else
+            {
+                view = owner.gameObject.AddComponent<D1View>();
+                view.artPrefab = Resources.Load<GameObject>(ArtPath);
+                if (view.artPrefab) view.Bind(camera);
+            }
             marks = owner.gameObject.AddComponent<D1Impact>();
             speaker = owner.gameObject.AddComponent<AudioSource>();
             speaker.playOnAwake = false;
@@ -56,14 +91,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
             traces = new GameObject("Трассеры").transform;
             traces.SetParent(owner, false);
 
-            loop = new D1Loop(this, new SystemRandomSource(121));
-            loop.Shot += _ =>
-            {
-                view.Flash();
-                speaker.PlayOneShot(shot, .48f);
-            };
-            loop.Reload += () => speaker.PlayOneShot(reload, .42f);
-            loop.Simulation.SurfaceImpact += (hit, surface) =>
+            pistol = new PmWeapon(this, this, new SystemRandomSource(121), Options(RoomWeapon.Pistol, 1.4, 1.6));
+            rifle = new AkWeapon(this, this, new SystemRandomSource(74), Options(RoomWeapon.Rifle, 2.3, 2.9));
+            Wire(pistol);
+            Wire(rifle);
+            simulation.SurfaceImpact += (hit, surface) =>
             {
                 marks.Show(hit, surface, false);
                 wallSpeaker.transform.position = UnityAxes.ToUnity(hit.Position);
@@ -71,20 +103,112 @@ namespace Kvartal.DemoCompare.RoomRuntime
             };
         }
 
+        WeaponOptions Options(RoomWeapon weapon, double tactical, double empty)
+        {
+            if (rig)
+            {
+                tactical = rig.Duration((int)weapon, FpsViewmodelLab.FpsViewmodelLab.Action.Secondary);
+                empty = rig.Duration((int)weapon, FpsViewmodelLab.FpsViewmodelLab.Action.EmptyReload);
+            }
+            return new WeaponOptions { HasViewModel = true, ReloadClipSeconds = tactical, ReloadFullClipSeconds = empty };
+        }
+
+        void Wire(MagazineWeapon weapon)
+        {
+            weapon.ShotSound += _ =>
+            {
+                if (rig) rig.Play(FpsViewmodelLab.FpsViewmodelLab.Action.Primary);
+                else
+                {
+                    view.Flash();
+                    speaker.PlayOneShot(shot, .48f);
+                }
+            };
+            weapon.ReloadStarted += (empty, _) =>
+            {
+                if (rig) rig.Play(empty ? FpsViewmodelLab.FpsViewmodelLab.Action.EmptyReload
+                    : FpsViewmodelLab.FpsViewmodelLab.Action.Secondary);
+                else speaker.PlayOneShot(reload, .42f);
+            };
+        }
+
+        public void Select(RoomWeapon weapon)
+        {
+            if (!rig || weapon == selected) return;
+            if (enabled) Gun?.OnHolster();
+            selected = weapon;
+            rig.SelectItem((int)weapon);
+            strikeIn = -1f;
+            swingLeft = 0f;
+            leftBlocked = true;
+            if (enabled) Gun?.OnDraw();
+        }
+
         public void Frame(bool usable, bool left, bool aim, bool reloadHeld, bool fire, bool reloadEdge,
             bool clear, float dt)
         {
-            loop.Frame(usable && Ready, left, aim, reloadHeld, fire, reloadEdge, clear, dt);
-            float reloadProgress = Reloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1f;
-            view.Present(usable, loop.Aiming, reloadProgress, dt);
+            usable &= Ready;
+            if (usable != enabled)
+            {
+                enabled = usable;
+                if (usable) Gun?.OnDraw(); else Gun?.OnHolster();
+                leftBlocked = left; rightBlocked = aim; reloadBlocked = reloadHeld;
+                strikeIn = -1f;
+            }
+            if (holder) holder.gameObject.SetActive(enabled);
+            if (!left) leftBlocked = false;
+            if (!aim) rightBlocked = false;
+            if (!reloadHeld) reloadBlocked = false;
+            aiming = enabled && aim && !rightBlocked;
+            held = enabled && left && !leftBlocked;
+            var gun = Gun;
+            if (enabled && gun == null)
+            {
+                if (fire && !leftBlocked && swingLeft <= 0f)
+                {
+                    swingLeft = rig.Swing();
+                    strikeIn = swingLeft * BladeLandsAt;
+                }
+            }
+            else if (enabled)
+            {
+                if (reloadEdge && !reloadBlocked) gun.Reload();
+                // An empty trigger is inert: only a fresh E starts a reload.
+                if (clear && gun.Ammo.Mag > 0)
+                {
+                    if (fire && !leftBlocked) gun.Trigger();
+                    else if (held && gun == rifle) gun.Hold();
+                }
+                gun.Process(dt);
+            }
+            if (view)
+            {
+                float progress = pistol.Ammo.Reloading ? (float)(pistol.Ammo.T / pistol.Ammo.Length) : -1f;
+                view.Present(enabled, aiming, progress, dt);
+            }
         }
 
-        public void Step(float seconds, IBulletWorld world) => loop.Step(seconds, world);
+        public void Step(float seconds, IBulletWorld world)
+        {
+            if (enabled) Gun?.PhysicsStep(seconds);
+            swingLeft = Mathf.Max(0f, swingLeft - seconds);
+            if (strikeIn >= 0f)
+            {
+                strikeIn -= seconds;
+                if (strikeIn < 0f && enabled) Stab?.Invoke();
+            }
+            simulation.Step(seconds, world);
+        }
+
+        // The room fires an abstract slow tracer, as the pistol bench does: no real ballistics.
+        void IBulletSink.Fire(BallisticVec origin, BallisticVec velocity, double gravity, double drag, double damage,
+            string source, bool tracer) =>
+            simulation.Fire(CamPosition, velocity.Normalized() * 32f, 1.4, 0.1, D1Loop.TargetDamage, source);
 
         public void PresentTraces()
         {
             active.Clear();
-            foreach (var bullet in loop.Simulation.Shots)
+            foreach (var bullet in simulation.Shots)
             {
                 active.Add(bullet);
                 if (!lines.TryGetValue(bullet, out var line))
@@ -119,7 +243,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public void Dispose()
         {
             marks.ClearMarks();
-            view.Bind(null);
+            if (view) view.Bind(null);
+            if (holder) UnityEngine.Object.Destroy(holder.gameObject);
+            if (camera) camera.nearClipPlane = nearClip;
             UnityEngine.Object.Destroy(tint);
             UnityEngine.Object.Destroy(shot);
             UnityEngine.Object.Destroy(reload);
@@ -129,8 +255,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
         // Match the authored D1 barrel and aim at the screen center several metres down the range.
         public Vector3 Muzzle => camera.transform.TransformPoint(new Vector3(.019f, -.062f, .57f));
         public double Crouch => 0;
-        public double Zoom => loop.Aiming ? 1d : 0d;
-        public bool Held => loop.Enabled;
+        public double Zoom => aiming ? 1d : 0d;
+        public bool Held => held;
         public double Pitch { get; set; }
         public double Yaw { get; set; }
         public BallisticVec CamPosition => UnityAxes.ToCore(Muzzle);
