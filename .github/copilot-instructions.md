@@ -1,5 +1,1 @@
-# GitHub Copilot
-
-Use AI-optimized English only. Preserve decisions and checks with fewer tokens.
-
-Follow [project rules](../AGENTS.md).
+Use AI-optimized English. Keep UI and player-facing text unchanged. Preserve decisions and checks. Follow [AGENTS.md](../AGENTS.md).
