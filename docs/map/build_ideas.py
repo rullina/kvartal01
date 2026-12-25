@@ -7,12 +7,19 @@ import re
 
 HERE = Path(__file__).resolve().parent
 R = "https://github.com/rullina/kvartal01"
-PRIORITIES = {"P0":"Сначала", "P1":"Лицо игры", "P2":"Расширение", "P3":"Резерв"}
-APPROACH = {"reuse":"Переиспользовать контент", "native":"Реализовать нативно", "review":"Отдельно согласовать"}
-DECISIONS = {"pending":"Решение не принято", "keep":"Оставить", "later":"Отложить/пересмотреть", "drop":"Убрать/отменить"}
-ORIGINS = {"evidence":"След в исходниках", "owner":"Правило владельца", "owner+evidence":"Ориентир владельца + исходники"}
-KINDS = {"owner":"Правило владельца","deferred":"Владелец отложил","technical":"Лимит старого кода","agent":"Решение / совет разработчика","proposal":"Рекомендация свода","blocker":"Блокер / исторический факт","conflict":"Противоречие"}
-SECTIONS = {"ideas":("I","Идеи"),"wishes":("W","Хотелки"),"constraints":("L","Ограничения"),"references":("R","Референсы")}
+PRIORITIES = {"P0":"First", "P1":"Core identity", "P2":"Expansion", "P3":"Reserve"}
+APPROACH = {"reuse":"Reuse content", "native":"Build natively", "review":"Get separate approval"}
+DECISIONS = {"pending":"Undecided", "keep":"Keep", "later":"Defer/reconsider", "drop":"Remove/revoke"}
+ORIGINS = {"evidence":"Source evidence", "owner":"Owner rule", "owner+evidence":"Owner guidance + source evidence"}
+KINDS = {"owner":"Owner rule","deferred":"Deferred by owner","technical":"Legacy code limit","agent":"Developer decision or advice","proposal":"Catalog recommendation","blocker":"Blocker or historical fact","conflict":"Conflict"}
+SECTIONS = {"ideas":("I","Ideas"),"wishes":("W","Wishes"),"constraints":("L","Constraints"),"references":("R","References")}
+
+# Preserve incoming links to localized headings.
+LEGACY_ANCHORS = {
+    "I-12": "i-12--декали-на-персонажах",
+    "I-20": "i-20--звук-машин-шагов-и-пространства",
+    "I-24": "i-24--меню-настройки-и-контрольные-точки",
+}
 
 def source_url(s, base):
     if s.startswith(R + "/"):
@@ -48,21 +55,25 @@ def source_md(s,base):
     return f"[{s}]({url})" if url else s
 
 def markdown(data):
-    rows=["# Замысел · Квартал 01", "", f"Идеи по [Godot-исходникам {data['base'][:7]}]({R}/tree/{data['base']}); аудит ограничений и ориентиров: [{data['audit_base'][:7]}]({R}/tree/{data['audit_base']}). Дата: {data['asof']}.", "",
-          data["note"], "", "[Мастер-промпт](../unity/MASTER-PROMPT.md) · [Интерактивный Замысел](ideas.html) · [Атлас](kvartal01-map.html) · [Объявление #118]("+R+"/issues/118)", "",
-          "Решения владельца: оставить / отложить / убрать. **Приоритет и решение владельца указаны отдельно.** Запрос на пересмотр ограничения сохраняется в карточке. После подтверждения отмены карточка удаляется из каталога. Для изменения отправь ID и решение в #118; локальные пожелания не попадают в репозиторий сами.",""]
+    rows=["# Design · Kvartal 01", "",
+          f"Ideas draw on [Godot source {data['base'][:7]}]({R}/tree/{data['base']}). The constraint and reference audit uses [{data['audit_base'][:7]}]({R}/tree/{data['audit_base']}). Updated {data['asof']}.", "",
+          data["note"], "", "[Master prompt](../unity/MASTER-PROMPT.md) · [Interactive Design](ideas.html) · [Atlas](kvartal01-map.html) · [Announcement #118]("+R+"/issues/118)", "",
+          "The owner can keep, defer or remove entries. **Priority and owner decisions are independent.** Keep requests to reconsider constraints on their cards. Remove a card only after the owner confirms revocation. Send the ID and decision to #118. Local wishes do not update the repository automatically.",""]
     for key,(_,title) in SECTIONS.items():
         rows += [f"## {title} ({len(data[key])})",""]
         for i in sorted(data[key],key=lambda i:(i.get("priority",""),i["id"])):
-            rows += [f"### {i['id']} · {i['title']}", f"**{i['group']} · {i.get('priority',KINDS.get(i.get('kind'),'Ориентир'))} · {DECISIONS[i['decision']]}**","",f"- Смысл: {i['intent']}"]
+            if i["id"] in LEGACY_ANCHORS:
+                rows.append(f'<a id="{LEGACY_ANCHORS[i["id"]]}"></a>')
+            rows += [f"### {i['id']} · {i['title']}", f"**{i['group']} · {i.get('priority',KINDS.get(i.get('kind'),'Reference'))} · {DECISIONS[i['decision']]}**","",f"- **Intent** — {i['intent'].replace('<','&lt;').replace('>','&gt;')}"]
             if key=="ideas":
-                rows += [f"- Подход: {APPROACH[i['approach']]} · {ORIGINS[i['origin']]}",f"- Unity: {i['unity']}",f"- Приёмка: {i['acceptance']}"]
-            elif key=="wishes": rows += ["- Связанные идеи: "+", ".join(i.get("related",[]))]
-            elif key=="constraints": rows += [f"- Предложение: {i['proposal']}"]
-            else: rows += [f"- Берём: {i['take']}",f"- Не переносим: {i['avoid']}",f"- Что не нравится / неизвестно: {i['negative']}"]
-            if i.get("owner_note"): rows += [f"- Заметка владельца: {i['owner_note']}"]
+                rows += [f"- **Approach** — {APPROACH[i['approach']]} · {ORIGINS[i['origin']]}",f"- **Unity** — {i['unity']}",f"- **Acceptance** — {i['acceptance']}"]
+            elif key=="wishes": rows += ["- **Related ideas** — " + (", ".join(i.get("related", [])) or "None")]
+            elif key=="constraints": rows += [f"- **Proposal** — {i['proposal']}"]
+            else: rows += [f"- **Use** — {i['take']}",f"- **Exclude** — {i['avoid']}",f"- **Drawbacks or unknowns** — {i['negative']}"]
+            if i.get("owner_note_en"): rows += [f"- **Owner note (English)** — {i['owner_note_en']}"]
+            if i.get("owner_note"): rows += [f"- **Owner note (original)** — {i['owner_note']}"]
             base=data["base"] if key=="ideas" else data["audit_base"]
-            rows += ["- Источники: "+", ".join(source_md(s,base) for s in i["sources"]),""]
+            rows += ["- **Sources** — "+", ".join(source_md(s,base) for s in i["sources"]),""]
     return "\n".join(rows)+"\n"
 
 def catalogue(data):
