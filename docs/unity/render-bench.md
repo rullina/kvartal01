@@ -1,44 +1,52 @@
-# Замер URP против HDRP (U-00c, шаг 2 этапа 1)
+# Benchmark URP against HDRP (U-00c, stage 1, step 2)
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Исследование и правило решения: [render-pipeline.md](render-pipeline.md), раздел «Эксперимент на кабинете 203». Здесь описан **инструмент**. Цифр пока нет: Unity и RTX 3060 в облаке не запускались.
+This guide covers the [rullina/kvartal01](https://github.com/rullina/kvartal01) benchmark tool. See the room 203 experiment in [render-pipeline.md](render-pipeline.md) for the research and full decision rule. The original cloud work included no Unity or RTX 3060 run and produced no measurements.
 
-## Запуск
+## Run after the standard first run
 
-```
-FirstRun-Unity.cmd -Bench                       (после обычного первого запуска; ~1 ч: импорт двух проектов, две сборки, 2 экрана x 3 сцены x 65 с)
+Allow about an hour for two project imports and builds, each with two resolutions, three scenes and 65 seconds per scene. The second example shortens sampling and skips the standard tests and build. The third specifies APIs and resolutions.
+
+```bat
+FirstRun-Unity.cmd -Bench
 FirstRun-Unity.cmd -Bench -SkipUnityTests -SkipBuild -BenchSeconds 30
 FirstRun-Unity.cmd -Bench -BenchApis d3d12,d3d11 -BenchRes 1920x1080,2560x1440
 ```
 
-Для каждого варианта скрипт копирует `Assets` и `ProjectSettings` в `Reports\first-run-<время>\bench\<вариант>\proj`, подставляет манифест варианта без пакетов `com.kvartal.*`, запускает `ProjectBootstrap.Run -kvBenchScenes` (создаёт ассет конвейера и три сцены в `Assets/Kvartal/Bench/Generated`), собирает `bench.exe` (Release, Mono) и запускает его на каждый экран и API. Результат: `BENCH.md` со сводной таблицей, JSON и три снимка на сцену.
+For each variant the script copies `Assets` and `ProjectSettings` into `Reports\first-run-<timestamp>\bench\<variant>\proj` and installs that variant's manifest without `com.kvartal.*` packages. `ProjectBootstrap.Run -kvBenchScenes` creates the pipeline asset and three scenes in `Assets/Kvartal/Bench/Generated`. The script builds `bench.exe` (Release, Mono) and runs it for each resolution and API. Look for the `BENCH.md` summary table, JSON and three screenshots per scene.
 
-| Вариант | Редактор | Пакет | Манифест |
+| Variant | Editor | Package | Manifest |
 |---|---|---|---|
 | `urp63` | 6000.3.30f1 | URP 17.3.0, Forward+ | `Packages/manifest.json` |
 | `hdrp63` | 6000.3.30f1 | HDRP 17.3.0 | `tools/unity-project/manifests/manifest.hdrp.json` |
-| `urp67` | 6.7 LTS (`-Editor67`) | URP | `manifests/manifest.urp67.json`: **файла нет**, версии пакетов 6.7 не подтверждены; создать после установки 6.7 и запуска `-Editor67` |
+| `urp67` | 6.7 LTS (`-Editor67`) | URP | `manifests/manifest.urp67.json` is missing. Package versions remain unconfirmed. After installing 6.7 and trying `-Editor67`, create the manifest with verified versions. The script skips a missing manifest. |
 
-## Сцены (`BenchSceneBuilder`, процедурные, без ассетов)
+## Procedural scenes
 
-- **A, класс:** комната 8x3,2x10 м, 12 парт, три окна с яркой эмиссией, дверь в коридор с лампой, солнце, две точечные лампы с тенями. Путь камеры по классу и коридору (FOV 62,2°, как в Godot).
-- **B, ночной коридор:** 40 м, 10 ламп-трубок (5 источников света, часть с тенями), лунный свет, экспоненциальный туман, дождь частицами (4000/с, растянутые).
-- **C, нагрузка:** зал 16x22 м, 30 парт, 30 «людей» (скиннинг-меш с костью, качается), 6 штор с компонентом `Cloth` (12x20 вершин), 6 ламп, солнце.
+`BenchSceneBuilder` builds these scenes without external assets.
 
-Камера идёт по `BenchPath` (дочерние точки), круг 20 с, сглаженно. Это **не кабинет 203 из Godot**: форма и свет упрощены. Замер показывает нагрузку и поведение конвейера (CPU/GPU время кадра, вызовы отрисовки), а картинку сравнивают на настоящем кабинете 203 (`tools/unity203`, Run203.ps1) в каждом варианте отдельно.
+- **A, classroom.** An 8 × 3.2 × 10 m room with 12 desks, three bright emissive windows, a door to a lit corridor, sunlight and two shadow-casting point lights. The camera travels through the room and corridor with a 62.2° field of view as in Godot.
+- **B, night corridor.** A 40 m corridor with ten fluorescent tubes (five light sources, some casting shadows), moonlight, exponential fog and rain at 4,000 stretched particles per second.
+- **C, load.** A 16 × 22 m hall with 30 desks, 30 swaying human stand-ins (skinned meshes with a bone), six `Cloth` curtains (12 × 20 vertices each), six lights and sunlight.
 
-## Что измеряется
+The camera follows the child waypoints of `BenchPath` in a smooth 20-second loop. These scenes simplify the geometry and lighting of Godot's room 203. Use them to measure pipeline load, CPU/GPU frame times and draw calls. Compare visuals separately in the actual room 203 for each variant using `tools/unity203` and `Run203.ps1`.
 
-`BenchRunner` (только по флагу `-kvBench`): 5 с прогрева, потом N секунд. Время кадра стенное (`unscaledDeltaTime`) и из `FrameTimingManager` (CPU главный поток, CPU поток отрисовки, GPU); VSync выключен. Считаются среднее, p50, p95, p99, максимум. Счётчики `Draw Calls`, `SetPass`, `Triangles`, память берутся из `ProfilerRecorder` и в сборке без Development могут быть недоступны (`countersAvailable: 0`; тогда в таблице «нет»). VRAM и PresentMon не замеряются: смотреть вручную. Параметры командной строки плеера: `-kvBench -kvVariant имя -kvScenes A,B -kvOut папка -kvSeconds 60 -kvWarmup 5 [-kvVsync] [-kvNoQuit]`; работает и в другой сцене проекта (например, в настоящем 203).
+## Measurements
 
-## Правило решения (из render-pipeline.md)
+`BenchRunner` runs only with `-kvBench`. By default it disables VSync, warms up for 5 seconds, then samples for the requested duration. It records elapsed frame time (`unscaledDeltaTime`) and main-thread CPU, render-thread CPU and GPU times from `FrameTimingManager`. Statistics include mean, p50, p95, p99 and maximum.
 
-- бюджет: p99 ≤ 16,6 мс в сцене C на 2560x1440 и медиана ≤ 10 мс в сцене A на 1920x1080;
-- HDRP выбираем, только если он выигрывает по картинке не меньше чем на 1 балл по большинству пунктов, укладывается в бюджет и добавляет не больше 3–4 мс к лучшему URP;
-- иначе URP.
+`ProfilerRecorder` supplies `Draw Calls`, `SetPass`, `Triangles` and memory. Non-Development builds may lack these counters (`countersAvailable: 0`). Treat missing values as unavailable. Check VRAM and PresentMon manually.
 
-## Известные ограничения
+Player arguments are `-kvBench -kvVariant <name> -kvScenes A,B -kvOut <directory> -kvSeconds 60 -kvWarmup 5 [-kvVsync] [-kvNoQuit]`. Substitute actual scene names for `A,B`. The runner also works in other project scenes, including room 203.
 
-- HDRP: свет в сценах задан грубо (люксы и люмены), экспозиция Volume не настраивалась, `HDAdditionalLightData` не добавляется. В HDRP кадр может выйти слишком тёмным или пересвеченным. **Для HDRP надёжно только время кадра; картинку сравнивать нельзя.** Объёмный туман HDRP, SSR и SSGI не включены.
-- В URP не включены SSR, GTAO и динамическая GI из 6.7, постобработка (Volume) пока не настроена.
-- Ассеты конвейера создаются через рефлексию (`UniversalRenderPipelineAsset.Create`, `HDRenderPipelineAsset`): если сигнатуры в 17.3 другие, в логе `KVARTAL-BOOT` будет ошибка, конвейер не назначится и замер пойдёт на встроенном. Строка `pipeline` в JSON показывает, что было на деле.
-- Редактор в облаке не запускался: код сцен и раннера не компилировался. Ожидайте правок после первого запуска.
+## Decision rule
+
+Both frame budgets must hold. Scene C at 2560x1440 needs p99 ≤ 16.6 ms. Scene A at 1920x1080 needs a median ≤ 10 ms.
+
+Choose HDRP only if it meets both budgets, wins by at least one point on most visual criteria in the owner's blind comparison and adds no more than 3–4 ms over the fastest URP. Otherwise choose URP.
+
+## Limitations
+
+- HDRP light levels in lux and lumens are approximate. Volume exposure is untuned and `HDAdditionalLightData` is absent. Frames may be too dark or overexposed. **Only frame timing is reliable for HDRP here. Do not judge visuals from these scenes.** Volumetric fog, SSR and SSGI are off.
+- URP omits the 6.7 SSR, GTAO and dynamic GI features. Volume post-processing is unconfigured.
+- The tool creates pipeline assets through reflection (`UniversalRenderPipelineAsset.Create`, `HDRenderPipelineAsset`). If the 17.3 signatures differ, check `KVARTAL-BOOT` for an error. Assignment can fail and leave the benchmark running on the built-in pipeline. Verify the actual `pipeline` field in JSON.
+- The original cloud environment did not run the editor or compile the scene and runner code. Expect possible fixes after the first run.
