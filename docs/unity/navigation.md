@@ -1,37 +1,44 @@
-# Навигация района и школы (U-32)
+# District and school navigation (U-32)
 
-[rullina/kvartal01](https://github.com/rullina/kvartal01) · [задача #60](https://github.com/rullina/kvartal01/issues/60) · [логика ИИ](ai-port.md)
+[rullina/kvartal01](https://github.com/rullina/kvartal01) · [Issue #60](https://github.com/rullina/kvartal01/issues/60) · [AI logic](ai-port.md)
 
-## Как получить сетки
+## Export reference meshes
 
-Из корня проекта в Godot 4.6.2 после `godot --headless --path . --import` запустите две команды. Первая обновит три JSON, вторая заново построит данные и сравнит каждый байт с файлом. Без флага действует проверка.
+From the project root in the Godot 4.6.2 archive, run `godot --headless --path . --import` first. The first command below updates three JSON files. The second rebuilds the data and compares it byte for byte with the files. Checking is the default without a flag.
 
 ```sh
 godot --headless --path . --script tools/unity-export/navigation/export_navigation.gd -- --write
 godot --headless --path . --script tools/unity-export/navigation/export_navigation.gd -- --check
 ```
 
-Результат лежит в `unity/Kvartal01/Assets/Kvartal/Actors/Navigation/Data/`. Каждый файл самодостаточен. При расхождении, отсутствии сетки или размере от 50 000 000 байт скрипт возвращает ошибку. Сверка входит в `tools/ci-smoke.sh` и `tools/regression.sh`.
+Each file in `unity/Kvartal01/Assets/Kvartal/Actors/Navigation/Data/` is self-contained. The script fails on a mismatch, a missing mesh or a file size of **50,000,000 bytes or more**. The archive’s `tools/ci-smoke.sh` and `tools/regression.sh` include this check.
 
-| JSON | Источник | Клетка | Радиус агента |
+| JSON | Source | Cell size | Agent radius |
 |---|---|---|---|
-| district_nav | assets/env/district_nav.tres, целый забор | 0,25 м | 0,5 м |
-| district_nav_open | assets/env/district_nav_open.tres, пролом открыт | 0,25 м | 0,5 м |
-| school_nav | School/Nav из scenes/school/school_interior.tscn сразу после SchoolNav.bake_from | 0,1 м | 0,3 м |
+| district_nav | assets/env/district_nav.tres, intact fence | 0.25 m | 0.5 m |
+| district_nav_open | assets/env/district_nav_open.tres, open breach | 0.25 m | 0.5 m |
+| school_nav | School/Nav from scenes/school/school_interior.tscn immediately after SchoolNav.bake_from | 0.1 m | 0.3 m |
 
-Версия 1 хранит координаты Godot в метрах. `vertices` содержит тройки X, Y, Z. Размер очередного выпуклого полигона в `sizes` задаёт, сколько следующих индексов из `indices` нужно взять. Нумерация с нуля. В файле также есть `id`, `cellSize`, `cellHeight`, `agentRadius`, `agentHeight`, `agentClimb` и `agentSlope` (градусы).
+Version 1 uses Godot coordinates in meters. `vertices` stores X, Y, Z triples. For each convex polygon, read the next count from `sizes` and consume that many zero-based indices from `indices`. Other fields are `id`, `cellSize`, `cellHeight`, `agentRadius`, `agentHeight`, `agentClimb` and `agentSlope` (degrees).
 
-## Как подключить в Unity
+## Integrate with Unity
 
-В сборке `Kvartal.Actors.Navigation` вызовите `NavigationSnapshot.Read(textAsset.text).CreateMesh()` для наложения эталона на уровень. Чтение проверяет версию и имя карты, создание Mesh проверяет вершины и индексы, переводит координаты через `UnityAxes` (Z меняет знак) и разбивает грани на треугольники. После сравнения освободите Mesh через `Object.Destroy`.
+In `Kvartal.Actors.Navigation`, call `NavigationSnapshot.Read(textAsset.text).CreateMesh()` to overlay the reference on the level. Reading checks the version and map name. Mesh creation validates vertices and indices, converts coordinates through `UnityAxes` (flips Z) and triangulates faces. Release the Mesh with `Object.Destroy` after comparison.
 
-Для движения нужен запечённый в Unity NavMesh. Запекайте по коллизиям уровня с двумя типами агентов для района и школы, как в [таблице переноса](parity-table.md). При повторном запекании по самому эталону радиус агента сузит проходы второй раз. Район до и после пролома использует один тип агента. Включайте только одно состояние района и меняйте его перед `Crowd.OpenBreach()`. Школьный снимок соответствует целому зданию. После разрушений карту нужно обновлять из текущей геометрии.
+For movement, bake a Unity NavMesh from level colliders. Baking from the reference would narrow passages by the agent radius a second time. Use separate district and school agent types per the [porting table](parity-table.md).
 
-- На префабе выберите нужный тип `NavMeshAgent`. Для каждой выдачи из `IPoliceSpawner.Take` или `ICrowdSpawner.CreateCivilian` создайте один `new NavMeshActor(agent, kind)`, где `kind` равен `police`, `swat` или `civilian`. Передайте его существующему `PoliceAI` или `Crowd`. Размещение через `Warp` требует активного агента и подходящей сетки. Ошибка размещения вызывает исключение.
-- `TakeCover` и `RunTo` передают цель в `SetDestination`. Бег со скоростью 3,3 м/с, при бегстве 5,4 м/с, остановка за 0,45 м взяты из `scripts/actors/actor.gd`. Пока Unity вычисляет путь, `HasGoal` остаётся истинным. По частичному маршруту агент идёт до доступной точки. Если карты нет или Unity сразу отклонила команду, срабатывает `RouteRejected`. Статус `PathInvalid` после расчёта снимает цель. Отсутствие цели само по себе не подтверждает достижение точки.
-- Передавайте падение и подъём через `SetPosture(down, rising)`. Подключите обработчики `Aiming`, `Shooting`, `Panicking` и `Released` к префабу. При удалении вызовите `Free()`. Адаптер работает с командами ИИ и не создаёт персонажа, оружие или звук.
+- Use one district agent type for both fence states. Enable only one state at a time and switch before `Crowd.OpenBreach()`.
+- The school snapshot represents the intact building. After destruction, rebuild from the current geometry.
 
-## Проверки
+### Actor lifecycle
+
+1. Select the appropriate `NavMeshAgent` type on the prefab. For each `IPoliceSpawner.Take` or `ICrowdSpawner.CreateCivilian` result, create one `new NavMeshActor(agent, kind)` with `kind` set to `police`, `swat` or `civilian`. Pass it to the existing `PoliceAI` or `Crowd`. `Warp` requires an active agent and matching mesh. Placement failure throws an exception.
+2. `TakeCover` and `RunTo` pass the target to `SetDestination`. Running speed is 3.3 m/s, fleeing speed 5.4 m/s and stopping distance 0.45 m, from `scripts/actors/actor.gd`. `HasGoal` stays true during path calculation. A partial path takes the agent as far as it can go. A missing map or immediate command rejection triggers `RouteRejected`. A computed `PathInvalid` clears the goal. **A cleared goal does not prove arrival.**
+3. Report falls and recovery with `SetPosture(down, rising)`. Connect `Aiming`, `Shooting`, `Panicking` and `Released` handlers to the prefab. Call `Free()` on removal. The adapter handles AI commands only. It creates no characters, weapons or sounds.
+
+## Checks
+
+Run the .NET commands on main and the Godot command in the archive.
 
 ```sh
 dotnet test unity/Stubs~/AdapterCheck
@@ -39,6 +46,6 @@ dotnet run -c Release --project unity/Kvartal01/Tests~/AI
 godot --headless --fixed-fps 60 --path . res://tests/school_nav.tscn
 ```
 
-В AdapterCheck заглушки подставляют результат поиска пути. Тесты читают все три файла и проверяют ориентацию граней после переноса. В школе обход по общим рёбрам треугольников связывает вход с семью точками из `tests/school_nav.gd` на двух этажах. Отдельные сценарии вызывают настоящий C#-код полиции и толпы. `school_nav.tscn` проверяет маршруты и пересборку после пробоины в Godot.
+AdapterCheck stubs supply pathfinding results. Tests read all three files and check face orientation after conversion. Traversal over shared triangle edges connects the school entrance to seven points on two floors from `tests/school_nav.gd`. Separate scenarios exercise the actual C# police and crowd code. `school_nav.tscn` checks routes and rebuilding after a breach in Godot.
 
-**Проверка на ПК ещё нужна.** В Unity 6 проверьте путь от входа через главную лестницу в 203, выход с чёрной лестницы и смену карты при проломе в заборе. Для школы используйте точки из `tests/school_nav.gd` со сменой знака Z. Убедитесь, что агент остаётся на нужном этаже и путь полный (`PathComplete`). Сверьте движение, узкие двери и обновление сетки после разрушений.
+**PC check still required.** In Unity 6 test the entrance → main stairs → room 203 route, the exit from the back stairs and the map switch when the fence breaks. Use the school points in `tests/school_nav.gd` with Z flipped. Verify the agent stays on the correct floor and the path is complete (`PathComplete`). Check movement, narrow doorways and mesh updates after destruction.

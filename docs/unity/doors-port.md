@@ -1,28 +1,32 @@
-# Двери, люк и взаимодействие на C# (U-25)
+# Doors, hatch and interaction in C# (U-25)
 
-Репозиторий: rullina/kvartal01. Код: `unity/Kvartal.Doors` (netstandard2.1, C# 9, без UnityEngine, предупреждения как ошибки). Тесты: `unity/Kvartal.Doors.Tests` (xunit, net8.0).
+rullina/kvartal01 · `unity/Kvartal.Doors` (netstandard2.1, C# 9, no UnityEngine, warnings as errors) · `unity/Kvartal.Doors.Tests` (xunit, net8.0)
 
-## Что перенесено
+## Ported behavior
 
-| C# | Godot | Что делает |
+| C# | Godot | Behavior |
 |---|---|---|
-| `DoorLeaf` | `scripts/school/door_leaf.gd` | Створка на петле: `Make` (размеры w−0,04 и h−0,03, петля на краю), `Toggle`, `OpenNow`, `CloseNow`, поворот на 105° за 0,8 с (открытие) и 0,65 с (закрытие), прерванный поворот считает длительность по остатку угла (не меньше 0,2 с), сглаживание smootherstep, слой «призрак» у открытой неподвижной створки, `Blocked` (не закрывается на игроке), `WalkerAhead`, `BulletHit` (30 урона, 6 щепок), `KnockOut` (скорость и вращение выбитой створки) |
-| `DoorUse` | `scripts/school/door_use.gd` | Подсказка и действие игрока в радиусе 2,2 м, опрос идущих (шаг 0,12 с, скорость 0,5–12 м/с, дистанция впереди 1,15 м), открытие дверей NPC |
-| `Hatch`, `LidShield`, `LidBurst` | `hatch.gd`, `yarik_lid.gd`, правила очереди из `hatch_scene.gd` | Люк на крыше: размеры, верхняя точка, путь спуска, ход крышки (tween BACK/EASE_OUT на открытие, QUAD на закрытие, звук металла в конце), снятие и возврат крышки; щит крышки (попадания, пинок); очередь по крышке (26 выстрелов, 26 в секунду) |
+| `DoorLeaf` | `scripts/school/door_leaf.gd` | `Make` creates an edge-hinged leaf of width w−0.04 and height h−0.03. `Toggle`, `OpenNow` and `CloseNow` control it. A full 105° swing takes 0.8 s to open and 0.65 s to close with smootherstep easing. After interruption, scale duration to the remaining angle with a 0.2 s minimum. The open stationary leaf uses the ghost layer. `Blocked` prevents closing on the player. Also ported `WalkerAhead`, `BulletHit` (30 damage, 6 splinters) and `KnockOut` (linear and angular velocity of the detached leaf). |
+| `DoorUse` | `scripts/school/door_use.gd` | Player prompt and action within 2.2 m. Scan walkers every 0.12 s at speeds of 0.5–12 m/s, looking 1.15 m ahead. NPCs can open doors. |
+| `Hatch`, `LidShield`, `LidBurst` | `hatch.gd`, `yarik_lid.gd`, burst rules from `hatch_scene.gd` | Roof hatch dimensions, top point, descent path, lid motion (BACK/EASE_OUT tween to open, QUAD to close, metallic sound at the end), removal and reset. The lid acts as a shield that responds to hits and a kick. The burst at the lid fires 26 shots at 26 per second. |
 
-Всё, что требует сцены Unity (коллайдеры, слои физики, меши, частицы, звук, дрожание камеры), вынесено в интерфейс `IDoorHost` (`Play`, `Chips`, `Shake`); адаптер пишет задача на стороне Unity. Случайность приходит через `IRandom`.
+The Unity adapter handles scene dependencies (colliders, physics layers, meshes, particles, sound and camera shake). `IDoorHost` provides `Play`, `Chips` and `Shake`. `IRandom` supplies randomness.
 
-## Как сверено с Godot
+## Godot comparison
 
-`sh tools/unity-doors/export_vectors.sh` запускает настоящие скрипты Godot 4.6.2 без окна и пишет `tests/vectors/doors.json` (две выгрузки подряд байт в байт совпадают). В тестах C# те же входы прогоняются заново и сравниваются: допуск 1e-9 для double, 1e-5 для float32-значений.
+In the Godot archive, `sh tools/unity-doors/export_vectors.sh` runs the actual Godot 4.6.2 scripts headlessly and writes `tests/vectors/doors.json`. Two consecutive exports matched byte for byte. C# tests replay the same inputs with tolerances of 1e-9 for double and 1e-5 for float32.
 
-Сверено: размеры и матрицы после `Make`; ход створки покадрово (~1030 кадров: угол, слои, `is_open`, `is_moving`, `t`); прерванный поворот; `open_now`/`close_now`; сетка из 2400 случаев `walker_ahead`; опрос `DoorUse` с идущим, стоящим, слишком быстрым и мёртвым; попадания, `hp`, скорость и вращение выбитой створки; размеры люка и путь спуска; кадры tween крышки; щит; снятие и возврат крышки.
+Checks covered the following cases.
 
-Тонкость: каждый `CPUParticles3D` в Godot берёт одно 32-битное число из глобального генератора, поэтому в Godot перед `randf_range` выбивания уже сделано шесть таких взятий. Тестовый `Host` воспроизводит это, на игру в Unity это не влияет.
+- Dimensions and matrices after `Make`, about 1,030 frames of swing (angle, layers, `is_open`, `is_moving`, `t`), an interrupted swing and `open_now`/`close_now`.
+- A grid of 2,400 `walker_ahead` cases and `DoorUse` scans with walking, stationary, excessively fast and dead actors.
+- Hits, `hp` and linear and angular velocities after the leaf breaks free.
+- Hatch dimensions and descent path, lid tween frames, shield, lid removal and reset.
 
-## Не проверено и не перенесено
+Each Godot `CPUParticles3D` consumes one 32-bit value from the global random generator. Six such draws precede the knockout call to `randf_range`. The test `Host` reproduces them. This has no effect on Unity gameplay.
 
-- Unity: сцена, коллайдеры, слои, меши, частицы, звук не запускались (облачная сессия без Unity).
-- Выстрелы `LidBurst` сверены только по правилам (число, темп, порядок случайных чисел), не по векторам Godot; колебание `LidShield` выведено вручную по скрипту.
-- Таймлайн `hatch_scene.gd` целиком не перенесён, только очередь.
-- Windows, видеокарта, FPS не проверялись.
+## Limits
+
+- Unity was unavailable in the cloud session. Scene, colliders, layers, meshes, particles, sound, Windows, GPU and FPS remained untested.
+- `LidBurst` checks covered count, rate and random draw order only. There were no Godot vectors for these shots. The `LidShield` oscillation was derived manually from the script.
+- Only the burst from the `hatch_scene.gd` timeline was ported.
