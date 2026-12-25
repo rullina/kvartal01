@@ -2,16 +2,16 @@ using Kvartal.Contracts;
 namespace Kvartal.SoundDsp
 {
     /// <summary>
-    /// То, что звук машины просит у воспроизведения. В Godot это узел `audio.gd` (`layer`, `shot`);
-    /// в Unity — адаптер над AudioSource (петли с голосом только пока слышны, `max_db` и пр. решает адаптер).
-    /// Имена клипов — базовые имена файлов из audio/cars (`idle`, `crush_cab`, …), см. Clips.
+    /// Vehicle audio playback interface. Godot uses the `audio.gd` node (`layer`, `shot`).
+    /// Unity uses an AudioSource adapter that assigns voices to loops only while audible and handles `max_db` and related settings.
+    /// Clip names are base filenames from audio/cars (`idle`, `crush_cab`, …). See Clips.
     /// </summary>
     public interface IAudioOut
     {
-        /// <summary>Петля: следует за кузовом, громкость линейная; шаг питча адаптер зажимает ClampLayerPitch.</summary>
+        /// <summary>A loop follows the body and uses linear volume. The adapter limits pitch with ClampLayerPitch.</summary>
         void Layer(string clip, Vec3 at, double gain, double pitch);
 
-        /// <summary>Однократный звук: громкость в дБ, шина Cars или CarImpacts.</summary>
+        /// <summary>A one-shot uses volume in dB and the Cars or CarImpacts bus.</summary>
         void Shot(string clip, Vec3 at, double db, double pitch, string bus);
     }
 

@@ -4,8 +4,8 @@ using System;
 namespace Kvartal.SoundDsp
 {
     /// <summary>
-    /// scripts/sound/car/contact.gd: удары кузова по порогам dv, стекло, скрежет при скольжении.
-    /// Записи Gemini из `user://car_audio_gemini/` не переносятся (в Godot они необязательны и вне Git): остаются штатные клипы.
+    /// Body impacts by dv threshold, glass and sliding scrapes from scripts/sound/car/contact.gd.
+    /// Keep the stock clips. Gemini recordings in `user://car_audio_gemini/` are optional in Godot, outside Git and excluded from the port.
     /// </summary>
     public sealed class ContactMix
     {
@@ -19,7 +19,7 @@ namespace Kvartal.SoundDsp
 
         public static double ImpactDb(double dv)
         {
-            // Касание остаётся тихим. Среднее и тяжёлое столкновения заметно выделяются.
+            // Keep light contact quiet so moderate and heavy collisions stand out.
             if (dv < 1.1)
                 return GdMath.Lerp(-22.0, -10.0, GdMath.Smoothstep(0.12, 1.1, dv));
             if (dv < 3.65)
@@ -32,7 +32,7 @@ namespace Kvartal.SoundDsp
             bool side = Math.Abs(normal.Y) < 0.72;
             if (side && slide > 1.5)
             {
-                // Шасси посылает не чаще раза за 0,16 с. Продлеваем одну и ту же петлю.
+                // The chassis sends events at most once every 0.16 s. Extend the same loop.
                 Hold = 0.22;
                 Speed = slide;
                 Point = at;
@@ -50,7 +50,7 @@ namespace Kvartal.SoundDsp
             if (dv >= 1.10)
                 Variant += 1;
             o.Shot(clip, at, db, pitch, Buses.CarImpacts);
-            // У процедурного кузова звук оценивается по стороне и силе удара.
+            // Estimate the sound for procedural bodywork from the impact side and force.
             if (!EstimateGlass || !side || dv < 5.2)
                 return;
             int pane = Math.Abs(normal.X) > Math.Abs(normal.Z) ? (at.X > 0 ? 1 : 2) : (at.Z < 0 ? 4 : 8);

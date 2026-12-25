@@ -3,8 +3,8 @@ using System;
 namespace Kvartal.SoundDsp
 {
     /// <summary>
-    /// Генератор Godot (PCG32): те же числа при том же seed. Нужен шуму в hit_cues (seed 7), порывам ветра
-    /// и выбору варианта шага. Проверяется векторами `rng` из Godot.
+    /// Godot's PCG32 generator reproduces the same numbers for the same seed. It drives hit_cues noise (seed 7),
+    /// wind gusts and footstep selection. Godot's `rng` vectors verify the sequence.
     /// </summary>
     public sealed class GodotRandom
     {
@@ -40,10 +40,10 @@ namespace Kvartal.SoundDsp
             return n;
         }
 
-        // ldexp: степени двойки точны, умножение даёт то же число, что C-шный ldexp (Math.ScaleB нет в netstandard2.1)
+        // Powers of two are exact, so multiplication matches C's ldexp. netstandard2.1 lacks Math.ScaleB.
         static double Ldexp(double x, int e) { return x * Math.Pow(2.0, e); }
 
-        /// <summary>RandomPCG::randf(): float в [0, 1].</summary>
+        /// <summary>RandomPCG::randf() returns a float in [0, 1].</summary>
         public float Randf()
         {
             uint exp = Next();
@@ -52,7 +52,7 @@ namespace Kvartal.SoundDsp
             return (float)Ldexp((double)(Next() | 0x80000001u), -32 - LeadingZeros(exp));
         }
 
-        /// <summary>RandomPCG::randd(): double в [0, 1] (его зовёт глобальный randf_range).</summary>
+        /// <summary>RandomPCG::randd() returns a double in [0, 1]. The global randf_range calls it.</summary>
         public double Randd()
         {
             uint exp = Next();
@@ -62,10 +62,10 @@ namespace Kvartal.SoundDsp
             return Ldexp((double)significand, -64 - LeadingZeros(exp));
         }
 
-        /// <summary>RandomNumberGenerator.randf_range: считается во float32.</summary>
+        /// <summary>RandomNumberGenerator.randf_range uses float32 arithmetic.</summary>
         public float RandfRange(float from, float to) { return Randf() * (to - from) + from; }
 
-        /// <summary>Глобальный randf_range GDScript: double.</summary>
+        /// <summary>GDScript's global randf_range uses double precision.</summary>
         public double RandfRangeGlobal(double from, double to) { return Randd() * (to - from) + from; }
 
         public uint Randi() { return Next(); }

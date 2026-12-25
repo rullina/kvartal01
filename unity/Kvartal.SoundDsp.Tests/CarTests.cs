@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kvartal.SoundDsp.Tests
 {
-    /// <summary>Сверка с Godot: engine.gd, brakes.gd, road.gd, mechanics.gd, contact.gd, audio.gd (route, arrival, drive).</summary>
+    /// <summary>Compare with Godot's engine.gd, brakes.gd, road.gd, mechanics.gd, contact.gd and audio.gd (route, arrival, drive).</summary>
     public class CarTests
     {
         [Fact]
@@ -219,7 +219,7 @@ namespace Kvartal.SoundDsp.Tests
         [Fact]
         public void CabinMixFormulas()
         {
-            // Эти числа не из Godot: формулы _cabin_mix считаются на шинах AudioServer; значения выведены вручную.
+            // Derived by hand because Godot evaluates _cabin_mix on AudioServer buses. These values were not exported from Godot.
             var inside = new CabinMix(1.0);
             Vectors.Near(1800.0, inside.CarsCutoffHz, "cutoff Cars");
             Vectors.Near(-5.5, inside.CarsVolumeDb, "volume Cars");
