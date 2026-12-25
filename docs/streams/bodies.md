@@ -11,3 +11,5 @@
 Профиль 7 продолжил I-13 от e979f90. В отдельном опыте с движущимися коробками ARSA остаётся пересечение у руки D2, Open++ — у стопы. Исходная физика оставлена режимом по умолчанию. [Методика и результаты 24 заездов](../unity/i13-zvezda.md#проверка-контактов--профиль-7)
 
 - I‑13 «Два бойца». В CourtyardNiva подключены оба движка, ПМ, ближний бой и общий повтор поездки. [Проверки и границы интеграции](../unity/duo-sol.md).
+
+- [StandingDuel controls](../unity/standing-duel.md) and [PR #221](https://github.com/rullina/kvartal01/pull/221) cover a separate `-kvDuel` run with one adult NPC, paired trials, replay and logging. Logic checks passed on .NET 8. Unity passed 108 EditMode tests at `36e892f`. All 37 Win64 trials under Wine recorded both views and matched the .NET command and event order. Review fixes account for loading at the start of the fight and return the leg after the opponent falls. Check controls, guard readability, sound and frame time on the gaming PC. Crowds, stairs and other NPC types are outside this test.

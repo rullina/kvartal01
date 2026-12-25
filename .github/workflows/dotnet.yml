@@ -53,6 +53,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/AI"
       - name: Шасси машины (U-51), цели drive_physics
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
+      - name: Поединок в стойке (I-13), контакты, восприятие и повтор
+        run: dotnet run -c Release --project "unity/Kvartal01/Assets/Kvartal/StandingDuel/Tests~"
       - name: Тела, пул и кровь (U-31), правила tests/bodies
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Bodies"
       - name: Эффекты взрывов, горелки, обломков и тряски (U-60), сверка с Godot
