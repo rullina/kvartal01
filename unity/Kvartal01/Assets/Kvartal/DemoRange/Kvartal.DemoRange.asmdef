@@ -10,6 +10,9 @@
         "Kvartal.DemoPistol",
         "Kvartal.Zvezda",
         "Kvartal.DemoReactions",
+        "Kvartal.Story",
+        "Kvartal.Story.Yarik.Unity",
+        "Kvartal.Story.Yarik.Bird",
         "Kvartal.Vehicles.NivaPilot",
         "Unity.InputSystem"
     ]

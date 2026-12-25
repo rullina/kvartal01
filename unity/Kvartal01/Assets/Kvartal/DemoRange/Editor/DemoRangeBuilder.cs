@@ -43,17 +43,20 @@ namespace Kvartal.DemoRange.Editor
             if (!prefab || !prefab.TryGetComponent(out CivilianVisual civilian))
                 throw new BuildFailedException($"DemoRange: missing {civilianPath}.");
             route.Configure(pilot, yard, player.transform, view, capsule, receiver, target, civilian);
+            route.ConfigureYarik(LitMaterial(generatedDirectory + "/Yarik.mat", Color.white), handArt);
             Debug.Log("KV-RANGE SCENE pistol, target, pane, SWAT, audio");
         }
 
-        static Material PlateMaterial(string directory)
+        static Material PlateMaterial(string directory) =>
+            LitMaterial(directory + "/RangeTarget.mat", new Color(.93f, .64f, .19f));
+
+        static Material LitMaterial(string path, Color color)
         {
-            string path = directory + "/RangeTarget.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material) return material;
             var shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader) throw new BuildFailedException("DemoRange: URP/Lit is unavailable.");
-            material = new Material(shader) { color = new Color(.93f, .64f, .19f) };
+            material = new Material(shader) { color = color };
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

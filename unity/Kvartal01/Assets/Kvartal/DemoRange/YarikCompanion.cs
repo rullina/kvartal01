@@ -1,0 +1,237 @@
+using System.Collections.Generic;
+using System.Linq;
+using Kvartal.Contracts;
+using Kvartal.Core.Ballistics;
+using Kvartal.DemoPistol;
+using Kvartal.DemoReactions;
+using Kvartal.Story;
+using Kvartal.Story.Yarik;
+using Kvartal.Story.Yarik.UnityAdapters;
+using Kvartal.Vehicles.Pilot;
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+namespace Kvartal.DemoRange
+{
+    /// <summary>
+    /// Yarik in the courtyard. G: he leads from the car into room 203 and back, waiting and calling when the player
+    /// falls behind. H: he covers the player with the Makarov once the officer is alerted; off by default so the
+    /// officer stays a reaction test. Lines are the owner's, subtitles only: no synthetic voice.
+    /// </summary>
+    public sealed partial class YarikCompanion : MonoBehaviour
+    {
+        /// <summary>Yard-local: beside the car, the gap in the west border, the school entrance, room 203.</summary>
+        public static readonly Vector3[] Route =
+        {
+            new Vector3(-3.6f, 0f, -7.4f), new Vector3(-6.2f, 0f, -5.3f), new Vector3(-8.8f, 0f, -5f),
+            new Vector3(-11f, 0f, -5f), new Vector3(-13.4f, 0f, -5f), new Vector3(-14.6f, 0f, -4.6f),
+        };
+
+        NivaPilot pilot;
+        Transform feet, player;
+        SwatActor officer;
+        BulletSimulator simulation;
+        YarikBird bird;
+        UnityYarikBody body;
+        SpeechService speech;
+        YarikLeader leader;
+        YarikGunLogic gun;
+        SystemYarikRandom random;
+        Transform yard;
+        bool toSchool = true, routed, covering;
+        string line;
+        float lineLeft;
+        GUIStyle subtitle, hint;
+
+        public YarikLeader Leader => leader;
+        public YarikBird Bird => bird;
+        public bool Covering => covering;
+        public int Shots { get; private set; }
+
+        /// <summary>Whether he is running a route or waiting on it for the player.</summary>
+        public bool Leading => leader.State == LeaderState.Run || leader.State == LeaderState.Wait;
+
+        public static YarikCompanion Install(Transform yard, Material material, GameObject viewArt,
+            Transform feet, NivaPilot pilot, SwatActor officer, BulletSimulator simulation)
+        {
+            var companion = new GameObject("Ярик (спутник)").AddComponent<YarikCompanion>();
+            companion.transform.SetParent(yard, false);
+            companion.yard = yard;
+            companion.pilot = pilot;
+            companion.feet = companion.player = feet;
+            companion.officer = officer;
+            companion.simulation = simulation;
+            companion.Build(material, viewArt);
+            return companion;
+        }
+
+        void Build(Material material, GameObject viewArt)
+        {
+            bird = YarikBird.Create(transform, material);
+            if (viewArt && viewArt.TryGetComponent(out D1View art) && art.pistol)
+                bird.Arm(art.pistol, viewArt.transform);
+            bird.transform.position = yard.TransformPoint(Route[0]);
+            speech = new SpeechService(null);
+            speech.Spoken += Show;
+            body = new UnityYarikBody(bird.transform, speech, bird);
+            random = new SystemYarikRandom(203);
+            gun = new YarikGunLogic(random);
+            NewLeader();
+            FacePlayer();
+            bird.transform.rotation = Quaternion.Euler(0f, YarikAxes.YawToUnityDegrees(body.TargetYaw), 0f);
+            Debug.Log($"KV-YARIK INSTALL pistol={(bird.HasPistol ? 1 : 0)}");
+            StartCheck();
+        }
+
+        void NewLeader()
+        {
+            leader = new YarikLeader(body, new UnityPlayerRef(player), new UnityYarikWorld(), random);
+            routed = false;
+        }
+
+        /// <summary>G: stop, go on, or lead back the other way.</summary>
+        public void ToggleLead()
+        {
+            if (Leading)
+            {
+                leader.Halt();
+                return;
+            }
+            if (leader.State == LeaderState.Done)
+            {
+                toSchool = !toSchool;
+                routed = false;
+            }
+            if (!routed)
+            {
+                IEnumerable<Vec3> points = Route.Select(point => YarikAxes.ToStory(yard.TransformPoint(point)));
+                leader.SetPath(toSchool ? points : points.Reverse());
+                routed = true;
+            }
+            leader.Go();
+            body.Say("", YarikLeader.Calls[1], 1.4f);
+        }
+
+        /// <summary>H: cover the player or hold fire.</summary>
+        public void ToggleCover() => covering = !covering;
+
+        void Show(string speaker, string text, float seconds)
+        {
+            line = speaker + ": " + text;
+            lineLeft = Mathf.Max(seconds, 1.4f);
+            Debug.Log($"KV-YARIK SAY {text}");
+        }
+
+        bool Driving => pilot && pilot.IsDriving;
+
+        void FixedUpdate()
+        {
+            float dt = Time.fixedDeltaTime;
+            // He waits by the car while the player drives.
+            if (Leading && !Driving) leader.Tick(dt);
+            else
+            {
+                body.ExtSpeed = 0f;
+                body.Crouch = Mathf.MoveTowards(body.Crouch, 0f, dt * 5f);
+            }
+            Aim(dt);
+        }
+
+        void Update()
+        {
+            speech.Tick(Time.deltaTime);
+            if (lineLeft > 0f) lineLeft -= Time.deltaTime;
+            bird.ArmAim = gun.ArmAim;
+            bird.ArmElevation = gun.ArmElevation;
+            bird.ArmYaw = gun.ArmYaw;
+            body.ApplyYawRotation(Time.deltaTime);
+            if (!Application.isFocused || (pilot && pilot.MenuPaused)) return;
+#if ENABLE_INPUT_SYSTEM
+            var keys = Keyboard.current;
+            if (keys == null) return;
+            if (keys.gKey.wasPressedThisFrame && !Driving) ToggleLead();
+            if (keys.hKey.wasPressedThisFrame) ToggleCover();
+#else
+            if (Input.GetKeyDown(KeyCode.G) && !Driving) ToggleLead();
+            if (Input.GetKeyDown(KeyCode.H)) ToggleCover();
+#endif
+        }
+
+        void FacePlayer()
+        {
+            Vector3 to = player.position - bird.transform.position;
+            Vec3 d = YarikAxes.ToStory(to);
+            body.TargetYaw = Mathf.Atan2(d.X, d.Z);
+        }
+
+        // yarik_gun.gd: target choice, line of sight and the shot. The trigger rules are in YarikGunLogic.
+        void Aim(float dt)
+        {
+            Vector3 muzzle = bird.Muzzle, chest = default, to = default;
+            bool target = covering && officer && officer.isActiveAndEnabled && officer.IsAlive && officer.Alert &&
+                !officer.Body.Down;
+            if (target)
+            {
+                chest = officer.transform.position + Vector3.up * 1.1f;
+                to = chest - muzzle;
+                target = to.magnitude < YarikGunLogic.Range && !Physics.Linecast(muzzle, chest,
+                    CollisionLayers.ToUnityMask(LayerMasks.WorldOnly), QueryTriggerInteraction.Ignore);
+            }
+            bool turns = !Leading || Driving;
+            float elevation = 0f, error = 0f;
+            if (target)
+            {
+                Vec3 d = YarikAxes.ToStory(chest - bird.transform.position);
+                float wanted = Mathf.Atan2(d.X, d.Z);
+                float facing = YarikAxes.YawToStoryRadians(bird.transform.eulerAngles.y);
+                error = Mathf.DeltaAngle(facing * Mathf.Rad2Deg, wanted * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                elevation = Mathf.Atan2(to.y, Mathf.Max(new Vector2(to.x, to.z).magnitude, .3f));
+                if (turns) body.TargetYaw = wanted;
+            }
+            else if (!Leading && (turns || gun.SinceTarget > 1.2f)) FacePlayer();
+            if (gun.Tick(dt, target, elevation, error, turns)) Fire(muzzle, chest);
+        }
+
+        void Fire(Vector3 muzzle, Vector3 chest)
+        {
+            if (simulation == null) return;
+            float distance = Vector3.Distance(muzzle, chest), sigma = gun.Sigma(distance);
+            Vector3 aim = (chest + Vector3.up * YarikGunLogic.Drop(distance) - muzzle).normalized;
+            Vector3 side = Vector3.Cross(aim, Vector3.up).normalized, up = Vector3.Cross(side, aim);
+            aim = (aim + side * gun.Gauss() * sigma + up * gun.Gauss() * sigma).normalized;
+            // Source "yarik": the shared simulation never hits the player with it.
+            simulation.Fire(UnityAxes.ToCore(muzzle), UnityAxes.ToCore(aim) * YarikGunLogic.BulletSpeed,
+                YarikGunLogic.BulletGravity, YarikGunLogic.BulletDrag, YarikGunLogic.Damage, "yarik", true);
+            Services.Sfx.Shot(UnityAxes.ToCore(muzzle), "pistol");
+            bird.Kick();
+            Shots++;
+        }
+
+        void OnGUI()
+        {
+            if (Event.current.type != EventType.Repaint || (pilot && pilot.MenuPaused)) return;
+            if (subtitle == null)
+            {
+                Font font = Resources.Load<Font>("KvartalPauseFont");
+                hint = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.UpperRight };
+                subtitle = new GUIStyle(GUI.skin.box)
+                    { fontSize = 22, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+                if (font) hint.font = subtitle.font = font;
+                subtitle.normal.textColor = Color.white;
+            }
+            string lead = Driving ? "" : Leading ? "G · Ярик, стой" : "G · Ярик, веди";
+            GUI.Label(new Rect(Screen.width - 330f, 12f, 318f, 48f),
+                lead + "\nH · " + (covering ? "Ярик, не стреляй" : "Ярик, прикрой"), hint);
+            if (lineLeft <= 0f || line == null) return;
+            float width = Mathf.Min(760f, Screen.width - 40f);
+            GUI.Box(new Rect((Screen.width - width) / 2f, Screen.height - 130f, width, 44f), line, subtitle);
+        }
+
+        void OnDestroy()
+        {
+            if (speech != null) speech.Spoken -= Show;
+        }
+    }
+}
