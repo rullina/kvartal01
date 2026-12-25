@@ -29,8 +29,18 @@ REPO = "rullina/kvartal01"
 REPO_URL = "https://github.com/" + REPO
 
 TASK_RE = re.compile(r"(?<![a-z0-9])U-\d{2}[a-z]?(?![a-z0-9])", re.I | re.ASCII)
-STALE_STATUS_RE = re.compile(r"[Чч]ерновик|на проверке|PR открыт|, PR$|PR\s*$")
-NOT_CHECKED_RE = re.compile(r"[Нн]е\s+(?:проверен\w*|проверял\w*|запускал\w*|запуска\w*|сверял\w*)")
+# Keep legacy cards readable while new cards use English.
+STALE_STATUS_RE = re.compile(
+    r"черновик|черновой PR|на проверке|PR открыт|\b(?:draft|in review|under review|open PR|PR (?:is )?open)\b|PR\s*$",
+    re.I,
+)
+NOT_CHECKED_RE = re.compile(
+    r"\bне\s+(?:проверен\w*|проверял\w*|запускал\w*|запуска\w*|сверял\w*|подтвержден\w*|зафиксирован\w*)"
+    r"|\b(?:unverified|unchecked|untested|unconfirmed|unrecorded|unrun|skipped)\b"
+    r"|\b(?:not|never|\w+n['’]t)\s+(?:yet\s+|been\s+)*(?:check(?:ed)?|test(?:ed)?|run|launch(?:ed)?|"
+    r"verif(?:y|ied)|compar(?:e|ed)|confirm(?:ed)?|record(?:ed)?|validat(?:e|ed)|compil(?:e|ed))\b",
+    re.I,
+)
 UNITY_PATH_RE = re.compile(r"(?<!docs/)unity/Kvartal[A-Za-z0-9_.~/\-]*")
 DOC_RE = re.compile(r"docs/unity/[A-Za-z0-9_\-]+\.md")
 
@@ -40,7 +50,7 @@ DOC_RE = re.compile(r"docs/unity/[A-Za-z0-9_\-]+\.md")
 def parse_board(html):
     m = re.search(r'<script type="application/json" id="kvartal-board-state">(.*?)</script>', html, re.S)
     if not m:
-        raise SystemExit("в docs/unity-board.html нет блока kvartal-board-state")
+        raise SystemExit("Missing kvartal-board-state in docs/unity-board.html")
     return json.loads(m.group(1))
 
 
@@ -93,7 +103,7 @@ def table_tasks(numbers, tasks):
 def split_verified(text):
     """Split verified into checked and unchecked statements at sentence boundaries."""
     ok, no = [], []
-    for s in re.split(r"(?<=[.;])\s+(?=[А-ЯA-Z])", (text or "").strip()):
+    for s in re.split(r"(?<=;)\s+|(?<=\.)\s+(?=[А-ЯЁA-Z]|not\b|unverified\b|untested\b|unchecked\b)", (text or "").strip()):
         s = s.strip().rstrip(";")
         if not s:
             continue
@@ -132,10 +142,10 @@ def load_prs():
 
 def pr_state(pr):
     if pr.get("merged"):
-        return "слит"
+        return "merged"
     if pr["state"] == "closed":
-        return "закрыт"
-    return "черновик" if pr.get("draft") else "открыт"
+        return "closed"
+    return "draft" if pr.get("draft") else "open"
 
 
 def refresh_prs():
@@ -144,7 +154,7 @@ def refresh_prs():
         r = subprocess.run(["gh", "api", f"repos/{REPO}/pulls?state=all&per_page=100&page={page}"],
                            capture_output=True, text=True)
         if r.returncode != 0:
-            raise SystemExit("gh api не сработал: " + r.stderr.strip())
+            raise SystemExit("gh api failed: " + r.stderr.strip())
         chunk = json.loads(r.stdout)
         for p in chunk:
             out.append({"number": p["number"], "title": p["title"], "state": p["state"],
@@ -156,7 +166,7 @@ def refresh_prs():
     out.sort(key=lambda p: p["number"])
     fetched = subprocess.run(["date", "-u", "+%Y-%m-%dT%H:%MZ"], capture_output=True, text=True).stdout.strip()
     PRS.write_text(json.dumps({"fetched": fetched, "prs": out}, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    print(f"снимок PR: {len(out)} шт., {fetched}")
+    print(f"Saved {len(out)} PRs at {fetched}")
 
 
 # ----------------------------------------------------------------------------- Assembly
@@ -227,27 +237,27 @@ def collect(board, tasks, prs, repo_root=ROOT):
 
 def derive_state(entries, plist):
     if any(p["merged"] for p in plist):
-        return "слит в main"
+        return "merged into main"
     if any(p["state"] == "open" for p in plist):
-        return "PR открыт"
+        return "open PR"
     if entries:
-        return "на доске, PR нет"
-    return "не начато"
+        return "on board, no PR"
+    return "not started"
 
 
 def pr_cell(plist):
-    return ", ".join(f"[#{p['number']}]({REPO_URL}/pull/{p['number']}) {pr_state(p)}" for p in plist) or "нет"
+    return ", ".join(f"[#{p['number']}]({REPO_URL}/pull/{p['number']}) {pr_state(p)}" for p in plist) or "none"
 
 
 def unity_cell(r):
     if not r["paths"]:
-        return "нет"
+        return "none"
     shown = []
     for p in r["paths"][:3]:
-        mark = "в main" if p in r["in_main"] else "не в main"
+        mark = "in main" if p in r["in_main"] else "missing from main"
         shown.append(f"`{p}` ({mark})")
     more = len(r["paths"]) - 3
-    return "<br>".join(shown) + (f"<br>и ещё {more}" if more > 0 else "")
+    return "<br>".join(shown) + (f"<br>{more} more" if more > 0 else "")
 
 
 def godot_cell(t):
@@ -255,7 +265,7 @@ def godot_cell(t):
     if not g:
         return "—"
     shown = [f"`{p}`" for p in g[:4]]
-    return "<br>".join(shown) + (f"<br>и ещё {len(g) - 4}" if len(g) > 4 else "")
+    return "<br>".join(shown) + (f"<br>{len(g) - 4} more" if len(g) > 4 else "")
 
 
 def render(board, tasks, prs, repo_root=ROOT):
@@ -265,25 +275,29 @@ def render(board, tasks, prs, repo_root=ROOT):
     for r in rows:
         states[r["state"]] = states.get(r["state"], 0) + 1
     L = []
-    L.append("# Статус переноса на Unity: задача → Godot → Unity → проверено / не проверено")
+    L.append("# Unity migration status")
     L.append("")
-    L.append(f"Репозиторий: [{REPO}]({REPO_URL}). **Файл собран скриптом, руками не править:** `python3 tools/unity-status/build_status.py`.")
+    L.append(f"[{REPO}]({REPO_URL}) · **Do not edit this generated file by hand.** Run `python3 tools/unity-status/build_status.py` to update it.")
     L.append("")
-    L.append("Источники: запись каждой задачи на доске [`docs/unity-board.html`](../unity-board.html) (блок `kvartal-board-state`), список задач и их вход из [`parity-table.md`](parity-table.md) (раздел 7), "
-             f"снимок PR `tools/unity-status/prs.json` (на {prs['fetched'] or 'дату не записана'}; обновляется `--refresh-prs`), наличие путей `unity/…` в дереве репозитория. "
-             f"Последнее обновление записей на доске: {last or 'нет данных'}.")
+    L.append(f"The [board](../unity-board.html) (`kvartal-board-state`, last update {last or 'unknown'}) supplies progress. "
+             "[Section 7 of the parity table](parity-table.md) supplies tasks and Godot inputs. "
+             "Path checks use the local repository tree. "
+             f"PR states come from `tools/unity-status/prs.json` ({prs['fetched'] or 'date unknown'}). "
+             "The snapshot may lag behind main. Use `--refresh-prs` to refresh it.")
     L.append("")
-    L.append("**Как читать.** «Проверено» и «не проверено» берутся из поля `verified` записи на доске: предложения со словами «не проверено / не запускался» идут во второй столбец, остальные в первый. Записал это исполнитель задачи, скрипт ничего не проверяет сам. "
-             "Windows, видеокарта, FPS и звук в наушниках по умолчанию не проверены нигде, пока владелец не скажет иное. Состояние «слит в main» берётся из снимка PR, он может отстать.")
+    L.append("**Reading the evidence.** The script separates explicit gaps such as “not tested” or “not run” "
+             "from other statements in each contributor’s `verified` field. It runs no checks itself. "
+             "Treat Windows, GPU, FPS and headphone audio as unverified unless the owner confirms them.")
     L.append("")
     total = len(rows)
-    L.append("## Сводка")
+    L.append("## Summary")
     L.append("")
-    L.append(f"Задач в `parity-table.md`: {total}. " + "; ".join(f"{k}: {v}" for k, v in sorted(states.items(), key=lambda kv: -kv[1])) + ".")
+    counts = ", ".join(f"{v} {k}" for k, v in sorted(states.items(), key=lambda kv: -kv[1]))
+    L.append(f"{total} tasks in `parity-table.md`. {counts}.")
     unity_checked = sum(1 for r in rows if any("Unity" in s for s in r["ok"]))
     L.append("")
-    L.append("В Unity не запускалась ни одна задача: в облаке Unity нет, все проверки идут на dotnet 8 и Godot 4.6.2 headless." if unity_checked == 0
-             else "Есть задачи, где в «проверено» упомянут Unity; проверьте их строки.")
+    L.append("No tasks report Unity checks. Cloud checks used dotnet 8 and headless Godot 4.6.2 without Unity." if unity_checked == 0
+             else "Some reported checks mention Unity. Read those rows to see what actually ran.")
     L.append("")
     cur = None
     for i, r in enumerate(rows):
@@ -292,51 +306,53 @@ def render(board, tasks, prs, repo_root=ROOT):
             cur = t["wave"]
             L.append(f"## {cur}")
             L.append("")
-            L.append("| Задача | Godot (вход) | Unity | Состояние | PR | Проверено | Не проверено | Дальше |")
+            L.append("| Task | Godot input | Unity | State | PR | Reported checks | Unverified | Next |")
             L.append("|---|---|---|---|---|---|---|---|")
         name = f"**{r['task']}** {esc(t['name'])}"
         L.append("| " + " | ".join([
             name, godot_cell(t), unity_cell(r),
-            r["state"] + (f"<br>доска: {short('; '.join(r['status']), 120)}" if r["status"] else ""),
+            r["state"] + (f"<br>Board · {short(' · '.join(r['status']), 120)}" if r["status"] else ""),
             pr_cell(r["prs"]),
             short(" ".join(r["ok"]), 420) or "—",
-            short(" ".join(r["no"]), 320) or ("всё, что не названо в «проверено»" if r["ok"] else "—"),
+            short(" ".join(r["no"]), 320) or ("Anything outside the reported checks" if r["ok"] else "—"),
             short(" ".join(r["next"]), 200) or "—",
         ]) + " |")
         if i == len(rows) - 1 or tasks[rows[i + 1]["task"]]["wave"] != cur:
             L.append("")
     if orphans:
-        L.append("## Записи на доске без номера задачи")
+        L.append("## Board entries without a task number")
         L.append("")
-        L.append("| Запись | Статус | Проверено | Не проверено |")
+        L.append("| Entry | Status | Reported checks | Unverified |")
         L.append("|---|---|---|---|")
         for e in orphans:
             o, n = split_verified(e.get("verified", ""))
             L.append(f"| {esc(e.get('label'))} (`{e['id']}`) | {esc(e.get('status'))} | {short(o, 200) or '—'} | {short(n, 200) or '—'} |")
         L.append("")
     if unknown:
-        L.append("## Номера задач на доске, которых нет в parity-table.md")
+        L.append("## Board tasks missing from parity-table.md")
         L.append("")
         for t, e in unknown:
-            L.append(f"- {t}: запись `{e['id']}` ({esc(e.get('label'))})")
+            L.append(f"- {t} · `{e['id']}` ({esc(e.get('label'))})")
         L.append("")
-    stale = [r for r in rows if r["state"] == "слит в main" and any(STALE_STATUS_RE.search(x) for x in r["status"])]
-    L.append("## Расхождения: PR слит, а на доске статус прежний")
+    stale = [r for r in rows if r["state"] == "merged into main" and any(STALE_STATUS_RE.search(x) for x in r["status"])]
+    L.append("## Merged PRs with stale board entries")
     L.append("")
     if stale:
         for r in stale:
-            L.append(f"- {r['task']}: на доске «{esc('; '.join(r['status']))}», а PR {', '.join('#%d' % p['number'] for p in r['prs'] if p['merged'])} слит. Нужно обновить запись.")
+            merged = ", ".join(f"#{p['number']}" for p in r["prs"] if p["merged"])
+            L.append(f"- {r['task']} · Update “{esc(' · '.join(r['status']))}” on the board. Merged PRs include {merged}.")
     else:
-        L.append("Нет.")
+        L.append("None.")
     L.append("")
     nostart = [r["task"] for r in rows if not r["has_entry"] and not r["prs"]]
-    L.append("## Не начато (нет ни записи на доске, ни PR)")
+    L.append("## Not started (no board entry or PR)")
     L.append("")
-    L.append(", ".join(f"{t} {esc(tasks[t]['name'])}" for t in nostart) if nostart else "Все задачи начаты.")
+    L.append(", ".join(f"{t} {esc(tasks[t]['name'])}" for t in nostart) if nostart else "All tasks have started.")
     L.append("")
-    L.append("## Что может проверить только владелец")
+    L.append("## Owner-only checks")
     L.append("")
-    L.append("Слух (шаги, шины, глушение, голос), ощущение движения и камеры, FPS на RTX 3060, сборка и поведение на Windows, художественное сходство кадров, отдача оружия. Подробнее: [`test-map.md`](test-map.md).")
+    L.append("Assess audio by ear (steps, buses, muffling, voice), movement and camera feel, FPS on the RTX 3060, "
+             "Windows build and behavior, visual fidelity and weapon recoil. See [`test-map.md`](test-map.md).")
     L.append("")
     return "\n".join(L)
 
@@ -351,9 +367,9 @@ def build(repo_root=ROOT):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--check", action="store_true", help="код 1, если docs/unity/status.md устарел")
-    ap.add_argument("--refresh-prs", action="store_true", help="обновить tools/unity-status/prs.json через gh api")
-    ap.add_argument("--out", help="записать в другой файл")
+    ap.add_argument("--check", action="store_true", help="exit 1 if docs/unity/status.md is stale")
+    ap.add_argument("--refresh-prs", action="store_true", help="refresh tools/unity-status/prs.json via gh api")
+    ap.add_argument("--out", help="write to another file")
     a = ap.parse_args()
     if a.refresh_prs:
         refresh_prs()
@@ -363,13 +379,13 @@ def main():
     if a.check:
         cur = OUT.read_text(encoding="utf-8") if OUT.exists() else ""
         if cur != text:
-            print("docs/unity/status.md устарел: python3 tools/unity-status/build_status.py")
+            print("Stale docs/unity/status.md. Run python3 tools/unity-status/build_status.py")
             return 1
-        print("docs/unity/status.md актуален")
+        print("docs/unity/status.md is current")
         return 0
     target = Path(a.out) if a.out else OUT
     target.write_text(text, encoding="utf-8")
-    print(f"записано {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}")
+    print(f"Wrote {target.relative_to(ROOT) if target.is_relative_to(ROOT) else target}")
     return 0
 
 
