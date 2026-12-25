@@ -1,0 +1,284 @@
+using System;
+using System.Collections.Generic;
+using Kvartal.DemoCompare.ActorView;
+using Kvartal.DemoCompare.Contracts;
+using Kvartal.DemoCompare.Host;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace Kvartal.DemoCompare.RoomRuntime
+{
+    // The arena: ARSA fighters on the screen's left, Open Delirium++ on its right, a car in the lane
+    // between them. Fighters live in separate engine worlds and do not collide with each other.
+    public sealed partial class ArsaRoomBinding
+    {
+        sealed partial class Session
+        {
+            static readonly Vector3 ArenaEye = new Vector3(0f, 2.3f, 8.8f);
+            static readonly Quaternion ArenaLook = Quaternion.Euler(11f, 180f, 0f);
+            // The lane a ram takes, between the two nearest columns of a side.
+            const float RamLane = 2.85f;
+
+            readonly struct Place
+            {
+                public readonly string Label;
+                public readonly Vector3 At;
+                public readonly bool Armored, Arsa;
+                public Place(string label, Vector3 at, bool armored, bool arsa)
+                { Label = label; At = at; Armored = armored; Arsa = arsa; }
+            }
+
+            List<Place> places;
+            ArenaCar car;
+            ArenaPanel panel;
+            GUIStyle centred;
+            string warning = "";
+            public bool Driving => car != null && car.Driving;
+            public ArenaCar Car => car;
+            public ArenaSettings Settings => settings;
+            public IReadOnlyList<RoomActor> Actors => actors;
+
+            List<Place> ArenaPlaces()
+            {
+                var list = new List<Place>();
+                Side(true, settings.arsaArmored, settings.arsaCivilians);
+                Side(false, settings.openArmored, settings.openCivilians);
+                return list;
+
+                void Side(bool arsa, int armored, int civilians)
+                {
+                    int total = armored + civilians, columns = total > 16 ? 6 : 4;
+                    var name = arsa ? "ARSA" : "Open";
+                    for (int i = 0; i < total; i++)
+                    {
+                        bool heavy = i < armored;
+                        // +X is on the left for the camera, which looks towards -Z.
+                        var at = new Vector3((arsa ? 1f : -1f) * (2f + i % columns * 1.7f), 0f, 1.5f - i / columns * 1.9f);
+                        var label = name + (heavy ? " armored " + (i + 1) : " civilian " + (i - armored + 1));
+                        list.Add(new Place(label, at, heavy, arsa));
+                    }
+                }
+            }
+
+            RoomActor OpenArenaActor(Place place)
+            {
+                RoomActor Make(BodyTuning body) => new RoomActor(views, place.Label,
+                    place.Armored ? tacticalModel : civilianModel, place.At, place.Armored, TickRate,
+                    place.Arsa ? null : open, body);
+                try { return Make(settings.Body(place.Armored)); }
+                catch (InvalidOperationException error)
+                {
+                    // An extreme setting must not close the arena: the panel is where to undo it.
+                    warning = "These body settings break the physics, so some fighters use the engine's own.";
+                    Debug.LogWarning($"DemoCompare: {place.Label}: {error.Message}");
+                    return Make(new BodyTuning());
+                }
+            }
+
+            void StartArena()
+            {
+                car = ArenaCar.Create(views);
+                if (car == null) Debug.LogWarning("DemoCompare: the arena car is not prepared, see RoomTools.PrepareCar.");
+                panel = new ArenaPanel(this);
+            }
+
+            void DisposeActors()
+            {
+                if (Grab != null && Grab.Active) Grab.Release();
+                Exception first = null;
+                foreach (var actor in actors)
+                {
+                    // One failure must not leave the other native worlds alive: the SDK cannot close then.
+                    try { actor.Dispose(); }
+                    catch (Exception error) { first ??= error; }
+                }
+                actors.Clear();
+                if (first != null) throw first;
+            }
+
+            // Rebuild every fighter from the current settings.
+            public void Respawn()
+            {
+                warning = "";
+                DisposeActors();
+                SpawnActors();
+                FeedbackUntil = 0f;
+            }
+
+            public void StandUp(bool arsa)
+            {
+                for (int i = 0; i < actors.Count; i++)
+                    if (actors[i].Arsa == arsa) ResetActor(i);
+            }
+
+            public void ArenaKeys(Keyboard keyboard)
+            {
+                if (keyboard.f1Key.wasPressedThisFrame) StandUp(true);
+                if (keyboard.f2Key.wasPressedThisFrame) StandUp(false);
+                if (keyboard.fKey.wasPressedThisFrame && !Menu) ToggleCar();
+            }
+
+            public void ToggleCar()
+            {
+                if (car == null) return;
+                if (Driving) LeaveCar();
+                else
+                {
+                    Grab.Release();
+                    car.SetDriving(true);
+                    input.Paused = true;
+                    car.Follow(room.Camera.transform, 1f);
+                }
+            }
+
+            public void LeaveCar()
+            {
+                if (!Driving) return;
+                car.SetDriving(false);
+                input.Paused = false;
+            }
+
+            public void Ram(bool arsa)
+            {
+                if (car == null) return;
+                LeaveCar();
+                car.Ram(arsa ? RamLane : -RamLane, settings.carRamSpeed);
+            }
+
+            public void ArenaUpdate()
+            {
+                if (panel != null && panel.TakeRebuild()) Respawn();
+                car?.SetMass(settings.carMass);
+            }
+
+            public void ArenaLate(Keyboard keyboard, float seconds)
+            {
+                if (!Driving) return;
+                car.Drive(keyboard);
+                car.Follow(room.Camera.transform, seconds);
+            }
+
+            void StepActor(RoomActor actor)
+            {
+                if (actor.Broken) return;
+                try
+                {
+                    // Damage first: Car() records the health that CarHit() keeps.
+                    car?.Collide(actor, settings, (float)TickSeconds);
+                    if (car != null) actor.Car(car.BoxFor(actor.PartPosition(0), actor.Offset));
+                    actor.Step();
+                    if (car != null) actor.CarHit();
+                    actor.Present();
+                }
+                catch (InvalidOperationException error) when (Arena)
+                {
+                    actor.Broken = true;
+                    warning = "The physics of " + actor.Name + " broke with these settings. Stand everyone up to retry.";
+                    Debug.LogWarning($"DemoCompare: {actor.Name}: {error.Message}");
+                }
+            }
+
+            bool RaycastSolid(Ray ray, float limit, out RaycastHit hit)
+            {
+                bool found = room.RaycastSurface(ray, limit, out hit);
+                if (car != null && car.Raycast(ray, found ? hit.distance : limit, out var body))
+                {
+                    hit = body;
+                    return true;
+                }
+                return found;
+            }
+
+            static HitKind Category(VisualSlot slot)
+            {
+                switch (slot)
+                {
+                    case VisualSlot.Head:
+                    case VisualSlot.Neck:
+                        return HitKind.Head;
+                    case VisualSlot.LeftUpperArm:
+                    case VisualSlot.LeftForearm:
+                    case VisualSlot.LeftHand:
+                    case VisualSlot.RightUpperArm:
+                    case VisualSlot.RightForearm:
+                    case VisualSlot.RightHand:
+                        return HitKind.Arm;
+                    case VisualSlot.LeftThigh:
+                    case VisualSlot.LeftShin:
+                    case VisualSlot.LeftFoot:
+                    case VisualSlot.RightThigh:
+                    case VisualSlot.RightShin:
+                    case VisualSlot.RightFoot:
+                        return HitKind.Leg;
+                    default:
+                        return HitKind.Torso;
+                }
+            }
+
+            // As in the two-fighter room, with the panel's push and damage for each surface.
+            void ArenaStrike(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin, bool blade)
+            {
+                bool armored = skin.Zone != HitZone.Open;
+                var part = Category(actor.Slot(skin.Part));
+                var kind = blade ? HitKind.Knife
+                    : skin.Zone == HitZone.Plate ? HitKind.Plate
+                    : armored ? (part == HitKind.Head ? HitKind.Helmet : HitKind.Vest)
+                    : part;
+                float push = settings.Push(kind);
+                bool torso = !blade && armored && actor.TorsoReachable(from, skin.Point);
+                bool plate = torso && skin.Zone == HitZone.Plate;
+                if (push > 0f)
+                {
+                    if (torso)
+                        RoomActor.Require(actor.Strike(++contactSerial, from, to, push, actor.PlatePart, skin.Point));
+                    else if (actor.TryAim(from, to, skin.Point, skin.Part, out var aimFrom, out var aimTo, out var aimed))
+                        RoomActor.Require(actor.Strike(++contactSerial, aimFrom, aimTo, push, aimed, null));
+                }
+                float hurt = settings.Damage(kind);
+                if (hurt > 0f && !actor.Down) actor.Damage(skin.Part, hurt, !armored);
+                actor.ShowHit(skin.Point, skin.Normal, plate);
+                if (!armored) actor.Wound(skin, (to - from).normalized, !blade);
+                Describe($"{actor.Name} | {kind} | push {push:F0} | damage {hurt:F0} | health {actor.Health:F0}" +
+                    (actor.Down ? " | down" : ""));
+            }
+
+            public void ArenaGUI()
+            {
+                if (warning.Length > 0)
+                    GUI.Box(new Rect(Screen.width * .5f - 330f, Screen.height - 74f, 660f, 24f), warning);
+                if (Menu)
+                {
+                    panel?.Draw();
+                    return;
+                }
+                if (centred == null)
+                    centred = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold };
+                var camera = room.Camera;
+                var colour = GUI.color;
+                int arsaUp = 0, arsaAll = 0, openUp = 0, openAll = 0;
+                foreach (var actor in actors)
+                {
+                    var head = actor.PartPosition(actor.Arsa ? 4 : 12);
+                    bool standing = !actor.Down && head.y > 1f;
+                    if (actor.Arsa) { arsaAll++; if (standing) arsaUp++; }
+                    else { openAll++; if (standing) openUp++; }
+                    var screen = camera.WorldToScreenPoint(head + Vector3.up * .32f);
+                    if (screen.z <= 0f || screen.z > 30f) continue;
+                    GUI.color = actor.Down ? Color.red
+                        : actor.Arsa ? new Color(.55f, .85f, 1f) : new Color(1f, .8f, .45f);
+                    var text = (actor.Arsa ? "ARSA " : "Open ") + (actor.Down ? "down" : actor.Health.ToString("F0"));
+                    GUI.Label(new Rect(screen.x - 50f, Screen.height - screen.y - 10f, 100f, 20f), text, centred);
+                }
+                GUI.color = colour;
+                GUI.Box(new Rect(Screen.width * .5f - 230f, 8f, 460f, 24f),
+                    $"ARSA standing {arsaUp}/{arsaAll}   |   Open Delirium++ standing {openUp}/{openAll}");
+                var keys = Driving
+                    ? $"WASD drive | Space handbrake | F leave the car | {car.SpeedKmh:F0} km/h | dents {car.Dents}"
+                    : "Tab settings | F drive the car | F1/F2 stand ARSA/Open up | R rebuild";
+                GUI.Label(new Rect(Screen.width * .5f - 300f, 34f, 600f, 22f), keys, centred);
+                if (car != null && car.LastHit.Length > 0)
+                    GUI.Label(new Rect(Screen.width * .5f - 300f, 54f, 600f, 22f), car.LastHit, centred);
+            }
+        }
+    }
+}

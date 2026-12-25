@@ -21,19 +21,36 @@ namespace Kvartal.DemoCompare.RoomRuntime
         readonly ArsaModelView model;
         readonly RoomHitFeedback feedback;
         readonly int[] wounds;
+        readonly ISandboxBody sandbox;
 
         public string Revision { get; private set; }
         public string Name => root.name;
         public int PlatePart => model.PlatePart;
+        public bool Armored { get; }
+        public bool Arsa => arsa != null;
+        public float Mass { get; }
+        public float Health => sandbox.Health;
+        public bool Down => sandbox.Down;
+        // The arena car's memory of this fighter.
+        public Vector3 LastPelvis;
+        public float CarCooldown;
+        public bool CarTracked;
+        // Set when the engine could not go on with these settings; the fighter stays where it was.
+        public bool Broken;
 
-        public RoomActor(Transform parent, string label, GameObject skin, float x, bool armored, int tickRate, OpenSdk open)
+        // tuning null: the engine's own fighter, as in the two-fighter room.
+        public RoomActor(Transform parent, string label, GameObject skin, Vector3 place, bool armored, int tickRate,
+            OpenSdk open, BodyTuning tuning = null)
         {
             if (open == null) backend = arsa = new ArsaBackend();
             else backend = delirium = new OpenBackend(open);
             source = arsa != null ? PoseSource.Arsa : PoseSource.Open;
             parts = new DisplayPose[NativePoseMap.Count(source)];
             wounds = new int[parts.Length];
-            offset = new Vector3(x, 0f, 0f);
+            sandbox = (ISandboxBody)backend;
+            Armored = armored;
+            Mass = tuning?.mass ?? 75f;
+            offset = place;
             root = new GameObject(label).transform;
             root.SetParent(parent, false);
             simulation = new DemoSession(backend);
@@ -49,6 +66,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 {
                     // Verify the ARSA bridge has the read-only query required for two actors.
                     Require(Probe(offset + new Vector3(0, 1.39f, 3), offset + new Vector3(0, 1.39f, 0)));
+                }
+                // Last: the model and the check above need the engine's own rest pose.
+                if (tuning != null)
+                {
+                    Require(sandbox.Tune(tuning));
+                    Present();
                 }
             }
             catch
@@ -67,6 +90,19 @@ namespace Kvartal.DemoCompare.RoomRuntime
         }
 
         public Reply Probe(Vector3 from, Vector3 to) => backend.Probe(Local(from), Local(to));
+
+        public Vector3 PartPosition(int id) => parts[id].Position;
+
+        public VisualSlot Slot(int id) =>
+            NativePoseMap.TrySlot(source, id, out var slot) ? slot : VisualSlot.AnchorOnly;
+
+        public void Damage(int part, float amount, bool wound) => Require(sandbox.Damage(part, amount, wound));
+
+        public void Car(CarBox? box) => Require(sandbox.Car(box));
+
+        public void CarHit() => Require(sandbox.CarHit());
+
+        public Vector3 Offset => offset;
 
         public Reply Shove(long serial, Vector3 from, Vector3 to, float strength) =>
             simulation.Contact(Command(serial, from, to, strength));

@@ -1,5 +1,6 @@
 //! Private game-mannequin bridge. No Unity poses, substitute physics or downloadable SDK.
 use arsa_core::{glam::Vec3, ArsaWorld, BodyProfile, RaycastHit};
+mod tuning;
 use std::ptr;
 
 const COUNT: usize = 17;
@@ -7,6 +8,7 @@ const STEP: f32 = 1. / 60.;
 pub struct Lab {
     world: ArsaWorld,
     actor: usize,
+    tuning: tuning::Base,
 }
 
 impl Lab {
@@ -31,7 +33,12 @@ impl Lab {
         }
         world.set_all_ragdolls_active(true);
         world.set_all_ragdolls_auto_get_up(auto_get_up);
-        Some(Self { world, actor })
+        let tuning = tuning::Base::new(&world, actor);
+        Some(Self {
+            world,
+            actor,
+            tuning,
+        })
     }
 
     fn snapshot(&self, out: &mut [f32]) -> bool {

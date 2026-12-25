@@ -47,10 +47,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
         {
             get
             {
-                if (!rig) return $"PM {pistol.Ammo.Text}   E — магазин";
+                if (!rig) return $"PM {pistol.Ammo.Text}   E - магазин";
                 var name = selected == RoomWeapon.Pistol ? "M1911" : selected == RoomWeapon.Rifle ? "AKX200" : "Нож";
-                var ammo = Gun == null ? "" : $" {Gun.Ammo.Text}   E — магазин";
-                return $"{name}{ammo}   3 M1911 · 4 AKX200 · 5 нож";
+                var ammo = Gun == null ? "" : $" {Gun.Ammo.Text}   E - магазин";
+                return $"{name}{ammo}   3 M1911 | 4 AKX200 | 5 нож";
             }
         }
 

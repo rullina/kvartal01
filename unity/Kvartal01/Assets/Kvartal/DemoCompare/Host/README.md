@@ -4,6 +4,18 @@ Flat Lab shows SpatialNeglect S.W.A.T. Operator and Rocketbox Male_Adult_01 in o
 Both skins follow native positions and rotations of 17 ARSA body parts. Each dummy has its own native world for independent physics and reset. Selecting Open Delirium++ connects native LEAD to the same models, camera and lighting. The room displays the reason for any load failure.
 See [model provenance](../../../../../../credits/demo-compare-models.md).
 
+## Arena (default at start)
+
+- Both engines at once: ARSA squad on screen left, Open Delirium++ on screen right, the courtyard Niva between them.
+  Armored 110 kg, civilians 75 kg. One native world per fighter: fighters do not collide with each other.
+- `Tab`: settings panel (squads, push and damage per surface, car, body physics per engine), saved to
+  `demo-arena-settings.json` in `Application.persistentDataPath`. Body and squad changes rebuild the fighters.
+- `F` drive, `F1`/`F2` stand ARSA/Open up, `R` rebuild. Menu buttons ARSA/Open still open the two-fighter room.
+- Health is per fighter, down at 10, same rule on both engines. Car damage is applied once per contact by the room.
+- Needs an ARSA bridge built from `tools/demo-compare/arsa/native` (the kit DLL lacks the settings exports; CI builds it)
+  and the car prefab (`RoomTools.PrepareCar`, run by the open and build menus).
+- Unattended check: `-kvRoomShots <dir> -kvRoomArena`.
+
 ## Desktop launch
 
 - In Unity 6000.3.30f1 select **Kvartal → DemoCompare → Открыть комнату** before Play Mode. This prepares the arms and weapon prefab from D1 sources in local Resources.

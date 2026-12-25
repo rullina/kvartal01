@@ -246,8 +246,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 try
                 {
                     Strike(target, eye, eye + direction * 6f, skin, false);
-                    NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, skin.Part, out var reached);
-                    return skin.Zone + " on " + reached;
+                    return skin.Zone + " on " + target.Slot(skin.Part);
                 }
                 catch (Exception error) { return "error " + error.Message; }
             }
@@ -256,7 +255,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 var ray = room.Camera.ScreenPointToRay(new Vector3(x + .5f, y + .5f, 0f));
                 // As a bullet does: a wall or the floor in front of the body stops it first.
-                float range = room.RaycastSurface(ray, 8f, out var wall) ? wall.distance : 8f;
+                float range = RaycastSolid(ray, 8f, out var wall) ? wall.distance : 8f;
                 return actors[actor].TrySkin(ray.origin, ray.direction, range, out _);
             }
 

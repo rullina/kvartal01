@@ -16,6 +16,8 @@ namespace Kvartal.DemoCompare.InputView
         private bool oldVisible;
         public ViewItem SelectedItem => mode?.Item ?? ViewItem.Marker;
         public bool MouseLookBlocked { get; set; }
+        // Keeps the cursor but ignores walking, looking and tools, while the owner drives something.
+        public bool Paused { get; set; }
 
         // D3 supplies its dedicated perspective camera and the session's command sink.
         // With either missing the mode cannot start. It does not search for a Camera/controller/backend.
@@ -58,6 +60,7 @@ namespace Kvartal.DemoCompare.InputView
         {
             ReleaseCursor();
             MouseLookBlocked = false;
+            Paused = false;
             mode = null;
             emit = null;
             view = null;
@@ -95,7 +98,7 @@ namespace Kvartal.DemoCompare.InputView
                 capturedCursor = true;
             }
 
-            var delta = !blocked && !MouseLookBlocked ? mouse.delta.ReadValue() : Vector2.zero;
+            var delta = !blocked && !MouseLookBlocked && !Paused ? mouse.delta.ReadValue() : Vector2.zero;
             var intent = mode.Sample(new ViewFrame {
                 Side = kb == null ? 0f : Axis(kb.dKey.isPressed, kb.aKey.isPressed),
                 Forward = kb == null ? 0f : Axis(kb.wKey.isPressed, kb.sKey.isPressed),
@@ -105,7 +108,7 @@ namespace Kvartal.DemoCompare.InputView
                          allowShot && kb != null && (kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame ||
                                                    kb.digit5Key.wasPressedThisFrame) ? (ViewItem?)ViewItem.Shot : null,
                 Pressed = mouse != null && mouse.leftButton.wasPressedThisFrame,
-                Held = mouse != null && mouse.leftButton.isPressed, Blocked = blocked
+                Held = mouse != null && mouse.leftButton.isPressed, Blocked = blocked || Paused
             });
             ApplyPose();
             if (intent.HasValue) emit(intent.Value);

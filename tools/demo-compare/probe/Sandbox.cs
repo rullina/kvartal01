@@ -1,0 +1,215 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Kvartal.DemoCompare.BackendArsa;
+using Kvartal.DemoCompare.BackendOpen;
+using Kvartal.DemoCompare.Contracts;
+
+// The room's sandbox settings, damage and car on both engines.
+static class Sandbox
+{
+    const float Speed = 11f, CarMass = 1210f;
+
+    sealed class Fighter : IDisposable
+    {
+        public DemoSession Session;
+        public IRoomBackend Backend;
+        public ISandboxBody Body => (ISandboxBody)Backend;
+        int sequence;
+
+        public Fighter(string engine, OpenSdk sdk, BodyTuning tuning)
+        {
+            Backend = engine == "arsa" ? new ArsaBackend() : (IRoomBackend)new OpenBackend(sdk);
+            Session = new DemoSession(Backend);
+            Must(Session.Init(new SessionConfig(60, 0, "flat-lab",
+                engine == "arsa" ? ArsaBackend.Standard : OpenBackend.Lead, "probe")));
+            if (tuning != null) Must(Body.Tune(tuning));
+        }
+
+        public static void Must(Reply reply)
+        {
+            if (!reply.Ok) throw new InvalidOperationException(reply.Status + " " + reply.Reason);
+        }
+
+        public Vec3[] Read()
+        {
+            Must(Session.Snapshot(out var snapshot));
+            return snapshot.Parts.Select(p => p.Position).ToArray();
+        }
+
+        public float Top() => Read().Max(v => v.Y);
+        public void Step() => Must(Session.Step(Session.Tick + 1));
+
+        public void Run(int ticks)
+        {
+            for (int i = 0; i < ticks; i++) Step();
+        }
+
+        public bool Shoot(int part, float strength)
+        {
+            var c = Read()[part];
+            Vec3 from = new(c.X, c.Y, c.Z + 3), to = new(c.X, c.Y, c.Z - 3);
+            var probe = Backend.Probe(from, to);
+            if (!probe.Ok) return false;
+            var command = new ContactCommand(Session.Epoch, Session.Tick, ++sequence, from, to, strength);
+            var at = probe.Event.Value.Point.Value;
+            return (Backend is ArsaBackend a ? a.Strike(command, part, at) : ((OpenBackend)Backend).Strike(command, part, at)).Ok;
+        }
+
+        public void Dispose() => Session.Dispose();
+    }
+
+    static float Distance(Vec3 a, Vec3 b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y) + (a.Z - b.Z) * (a.Z - b.Z));
+    static float Drift(Vec3[] a, Vec3[] b) => Enumerable.Range(0, a.Length).Max(i => Distance(a[i], b[i]));
+
+    public static void Run(OpenSdk sdk, List<string> failures)
+    {
+        void Check(bool ok, string what)
+        {
+            Console.WriteLine($"   {(ok ? "ok  " : "FAIL")} {what}");
+            if (!ok) failures.Add(what);
+        }
+
+        foreach (var engine in sdk == null ? new[] { "arsa" } : new[] { "arsa", "open" })
+        {
+            Console.WriteLine($"\n== {engine} sandbox");
+            int chest = engine == "arsa" ? 2 : 10, thigh = engine == "arsa" ? 11 : 1;
+            float push = engine == "arsa" ? 62f : 44f;
+
+            // A push replayed under one changed setting: how far any part ends from the default run.
+            Vec3[] Pushed(BodyTuning tuning)
+            {
+                using var f = new Fighter(engine, sdk, tuning);
+                f.Run(30);
+                f.Shoot(chest, push);
+                f.Run(90);
+                return f.Read();
+            }
+
+            var reference = Pushed(new BodyTuning());
+            Check(Drift(reference, Pushed(new BodyTuning())) < 1e-3f, "same settings replay the same push");
+            var changes = new List<(string, Action<BodyTuning>)> { ("mass 110 kg", t => t.mass = 110) };
+            if (engine == "arsa")
+            {
+                changes.Add(("gravity 3", t => t.arsa.gravity = 3));
+                changes.Add(("floor friction 0.1", t => t.arsa.floorFriction = .1f));
+                changes.Add(("substeps 4", t => t.arsa.substeps = 4));
+                changes.Add(("iterations 10", t => t.arsa.iterations = 10));
+                changes.Add(("height 2.0", t => t.arsa.height = 2));
+                changes.Add(("muscle 0.3", t => t.arsa.muscle = .3f));
+                changes.Add(("auto get-up off", t => t.arsa.autoGetUp = false));
+                changes.Add(("chest mass x4", t => t.arsa.partMass[chest] = 4));
+                changes.Add(("foot friction 0.05", t => t.arsa.partFriction[13] = t.arsa.partFriction[16] = .05f));
+                changes.Add(("all joint damping x8", t => Array.Fill(t.arsa.jointDamping, 8)));
+                changes.Add(("all joint swing x0.2", t => Array.Fill(t.arsa.jointSwing, .2f)));
+                changes.Add(("all joint twist x0.2", t => Array.Fill(t.arsa.jointTwist, .2f)));
+            }
+            else
+            {
+                changes.Add(("strength 0.3", t => t.open.strength = .3f));
+                changes.Add(("floor friction 0.1", t => t.open.floorFriction = .1f));
+                changes.Add(("body hold 30", t => t.open.holdStiffness = 30));
+                changes.Add(("chest radius x2", t => t.open.partRadius[chest] = 2));
+                changes.Add(("thigh length x1.4", t => t.open.partLength[thigh] = 1.4f));
+                foreach (var (p, i) in OpenTuning.Behaviour().Select((p, i) => (p, i)))
+                    changes.Add((p.label, t =>
+                    {
+                        var x = t.open.behaviour[i];
+                        x.set = true;
+                        x.value = x.toggle ? 1 : x.start == x.min ? x.max : x.min + (x.start - x.min) * .25f;
+                    }));
+            }
+            foreach (var (name, change) in changes)
+            {
+                var tuning = new BodyTuning();
+                change(tuning);
+                try { Console.WriteLine($"   {name,-28} differs {Drift(reference, Pushed(tuning)):F3} m"); }
+                catch (Exception e) { Check(false, name + ": " + e.Message); }
+            }
+
+            foreach (var mass in new[] { 75f, 110f, 150f })
+            {
+                var tuning = new BodyTuning { mass = mass };
+                using (var f = new Fighter(engine, sdk, tuning))
+                {
+                    var start = f.Read();
+                    f.Run(600);
+                    Check(f.Top() > 1.4f && !f.Body.Down, $"{mass} kg stands for 10 s (top {f.Top():F2} m, drift {Drift(start, f.Read()):F3} m)");
+                }
+                foreach (var strength in new[] { 62f, 70f, 80f, 100f })
+                {
+                    float single, lowest = 9;
+                    using (var f = new Fighter(engine, sdk, tuning))
+                    {
+                        f.Run(60);
+                        f.Shoot(chest, strength);
+                        single = 9;
+                        for (int i = 0; i < 300; i++) { f.Step(); single = Math.Min(single, f.Top()); }
+                    }
+                    int fellAt = 0;
+                    using (var f = new Fighter(engine, sdk, tuning))
+                    {
+                        f.Run(60);
+                        int landed = 0;
+                        for (int i = 0; i < 600; i++)
+                        {
+                            if (i < 180 && i % 6 == 0 && f.Shoot(chest, strength)) landed++;
+                            f.Step();
+                            lowest = Math.Min(lowest, f.Top());
+                            if (f.Top() < 1f && fellAt == 0) fellAt = landed;
+                        }
+                        Console.WriteLine($"   {mass,4} kg, push {strength,3}: one hit top {single:F2} m; burst of {landed} " +
+                            (fellAt == 0 ? $"stays up (lowest {lowest:F2})" : $"falls at hit {fellAt}"));
+                    }
+                }
+            }
+
+            using (var f = new Fighter(engine, sdk, new BodyTuning()))
+            {
+                f.Run(30);
+                Fighter.Must(f.Body.Damage(chest, 30, false));
+                Check(f.Body.Health == 70 && !f.Body.Down, $"plate damage 30 leaves {f.Body.Health}");
+                Fighter.Must(f.Body.Damage(thigh, 30, true));
+                Check(f.Body.Health == 40, $"leg wound 30 leaves {f.Body.Health}");
+                Fighter.Must(f.Body.Damage(chest, 35, true));
+                Check(f.Body.Down, $"health {f.Body.Health} is down");
+                f.Run(300);
+                Check(f.Top() < 1f, $"downed fighter lies (top {f.Top():F2} m)");
+                Fighter.Must(f.Session.Reset());
+                f.Run(120);
+                Check(f.Body.Health == 100 && !f.Body.Down && f.Top() > 1.4f, "reset stands up again with full health");
+            }
+
+            // A car drives through from behind the fighter's back (-Z to +Z).
+            foreach (var (mass, speed) in new[] { (75f, 3f), (75f, Speed), (110f, Speed), (150f, Speed), (75f, 22f) })
+            {
+                using var f = new Fighter(engine, sdk, new BodyTuning { mass = mass });
+                f.Run(30);
+                var start = f.Read()[0];
+                bool touched = false;
+                for (int i = 0; i < 360; i++)
+                {
+                    float z = -3.5f + speed * i / 60f;
+                    CarBox? box = null;
+                    if (z < 3.5f)
+                        box = new CarBox(new Vec3(0, .86f, z), new Rotation(0, 0, 0, 1), new Vec3(.79f, .59f, 1.77f),
+                            new Vec3(0, 0, speed), CarMass);
+                    Fighter.Must(f.Body.Car(box));
+                    f.Step();
+                    Fighter.Must(f.Body.CarHit());
+                    if (!touched && box.HasValue && f.Read().Any(v => Math.Abs(v.X) < .91f && Math.Abs(v.Z - z) < 1.89f))
+                    {
+                        touched = true;
+                        Fighter.Must(f.Body.Damage(chest, SandboxRules.CarDamage(speed, CarMass, 1f), true));
+                    }
+                }
+                var end = f.Read()[0];
+                Console.WriteLine($"   car at {speed * 3.6f,3:F0} km/h into {mass} kg: pelvis moved {Distance(start, end):F2} m " +
+                    $"({end.X - start.X:F2}, {end.Y - start.Y:F2}, {end.Z - start.Z:F2}), top {f.Top():F2} m, health {f.Body.Health:F0}, down {f.Body.Down}");
+                float expected = 100f - SandboxRules.CarDamage(speed, CarMass, 1f);
+                Check(touched && MathF.Abs(f.Body.Health - MathF.Max(0f, expected)) < .5f && Distance(start, end) > .5f,
+                    $"one contact, one damage (expected health {MathF.Max(0f, expected):F0}) and thrown");
+            }
+        }
+    }
+}
