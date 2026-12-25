@@ -1,19 +1,19 @@
-# I-20 · Полигон шагов в Unity
+# I-20 · Unity footstep preview
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Это самостоятельный срез [I-20 из Замысла](https://github.com/rullina/kvartal01/blob/map/unity-ideas-first/docs/map/ideas.md#i-20--звук-машин-шагов-и-пространства), не интеграция в общий двор. В [Атласе](https://github.com/rullina/kvartal01/blob/map/reaction-122/docs/map/kvartal01-map.html) логика звука уже есть; здесь добавлено воспроизведение реальных шагов выбранного игрока через AudioSource в нейтральной сцене. Основная сцена, сборки и глобальный Sfx не меняются.
+This standalone [I-20 preview](https://github.com/rullina/kvartal01/blob/map/unity-ideas-first/docs/map/ideas.md#i-20--звук-машин-шагов-и-пространства) in [rullina/kvartal01](https://github.com/rullina/kvartal01) adds AudioSource playback of real footstep samples for the selected player in a neutral scene. [Atlas](https://github.com/rullina/kvartal01/blob/map/reaction-122/docs/map/kvartal01-map.html) already tracks the sound logic. The courtyard, main scene, builds and global Sfx stay unchanged.
 
-## Запуск в редакторе
+## Run in the Editor
 
-1. Откройте `unity/Kvartal01` из полного клона в Unity 6000.3.30f1. Выберите **Kvartal → Звук → Открыть полигон шагов**. Редактор предложит сохранить открытые изменённые сцены. Кнопка отмены оставляет проект и открытую сцену без изменений.
-2. Нажмите Play. В окне Game пройдите вперёд на W/↑: зелёная трава, серый металл, охристый гравий. S/↓ возвращают назад, Shift ускоряет, Ctrl или C приглушают шаги в приседе. Камера смотрит вдоль дорожки, чтобы проверять только поверхность и уровень шага.
-3. Слушайте в наушниках на комфортной громкости: на каждом участке должны отличаться шаги, на месте шагов нет, звук меняется при переходе границы. Сравните ходьбу, бег и присед на одном участке. Оверлей называет последний переданный в AudioSource клип и его уровень; это не доказательство, что звук слышен или что сведение принято.
-4. Сохраните SHA и результаты по трём покрытиям. Зафиксируйте резкие пики, молчание или слуховые совпадения. Не отмечайте I-20 целиком: мотор, тормоза, помещение и отдельная регулировка голоса в эту сцену не входят.
+1. Open `unity/Kvartal01` from a full clone in Unity 6000.3.30f1. Select **Kvartal → Звук → Открыть полигон шагов**. Unity prompts you to save modified scenes. Cancel to leave the project and open scene unchanged.
+2. Press Play. In the Game window, use W/↑ to cross green grass, gray metal and ochre gravel. S/↓ moves back, Shift runs and left Ctrl or C quiets footsteps while crouching. The camera looks down the path to isolate surface and level changes.
+3. Listen through headphones at a comfortable volume. Expect distinct steps on each surface, a change at each boundary and silence while stationary. Compare walking, running and crouching on the same surface. The overlay shows the last clip and level sent to AudioSource. It cannot confirm audibility or mix approval.
+4. Record the SHA and results for all three surfaces. Note sharp peaks, silence or sounds you cannot distinguish. Leave I-20 open. The scene excludes engine and brake sounds, room acoustics and separate voice volume control.
 
-Генератор использует 12 существующих проектных WAV: `audio/sfx/step_{grass,metal,gravel}[0–3].wav`, [происхождение и лицензия](../../credits/sound.md#шаги-игрока-по-покрытиям). Он импортирует локальные копии, материалы и сцену только в игнорируемую папку `Assets/Kvartal/Sound/FootstepPreview/Generated/`. Новый WAV не добавлен в Git; старые записи `boot`, `land`, `rung` не импортируются. Недостающий WAV останавливает генерацию до замены открытой сцены. Глобальный AudioMixer не нужен.
+The generator uses 12 existing WAVs at `audio/sfx/step_{grass,metal,gravel}[0–3].wav`. See [provenance and license](../../credits/sound.md#шаги-игрока-по-покрытиям). It imports local copies, materials and the scene only under the ignored `Assets/Kvartal/Sound/FootstepPreview/Generated/` directory. No WAVs were added to Git. It skips the older `boot`, `land` and `rung` samples. A missing WAV stops generation before the open scene changes. No global AudioMixer is required.
 
-## Доказательства
+## Recorded evidence
 
-- `dotnet test unity/Kvartal.SoundDsp.Tests`: выбор четырёх вариантов для каждого покрытия связан с 12 WAV из клона, проверены заголовки файлов, различие содержимого и линейные уровни ходьбы, бега и приседа. Прошли 29 из 29 тестов.
-- Тесты Unity-адаптеров с заглушками: 41 из 41, включая прежний выбор покрытий и звуков шага.
-- Отдельный прогон `PlayerFootstepsTests` на заглушках: 5 из 5. Три покрытия направляют шаги только в локальный выход. При его отключении шаг снова идёт в глобальный Sfx, без дублирования.
-- В редакторе Unity и Win64 текущая ветка не запускалась. Различимость на слух, баланс, физическая клавиатура и FPS не подтверждены.
+- `dotnet test unity/Kvartal.SoundDsp.Tests` passed 29/29 tests. The checks tied four variants per surface to the 12 WAVs in the clone and verified headers, distinct contents and linear walking, running and crouching levels.
+- Unity adapter tests with stubs passed 41/41, including existing surface and sample selection checks.
+- A separate stub run of `PlayerFootstepsTests` passed 5/5. All three surfaces route steps exclusively to local output. Disabling it restores global Sfx without duplicate playback.
+- This branch had no Unity Editor or Win64 run at the time. Audible differences, balance, physical keyboard input and FPS remained unverified.
