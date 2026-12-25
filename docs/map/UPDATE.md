@@ -1,24 +1,27 @@
-# Как обновить карту проекта
+<a id="как-обновить-карту-проекта"></a>
+# Update the project map
 
-В чате Codex с выбранным репозиторием [rullina/kvartal01](https://github.com/rullina/kvartal01) напиши **«обнови Атлас» или «обнови карту проекта»**. Из другого чата используй **«Обнови карту проекта в rullina/kvartal01»**.
+In Codex, select [rullina/kvartal01](https://github.com/rullina/kvartal01) and ask “Update Atlas” or “Update the project map”. From another chat, ask “Update the project map in rullina/kvartal01”.
 
-## Атлас Live
+<a id="атлас-live"></a>
+## Atlas Live
 
-[Атлас](https://rullina.github.io/kvartal01/#atlas) · [План](https://rullina.github.io/kvartal01/#development) · [Команда](https://rullina.github.io/kvartal01/#development?teamwork=1) · [Atlas 2](https://rullina.github.io/kvartal01/?atlas=2#development?teamwork=1) · [Журнал #203](https://github.com/rullina/kvartal01/issues/203)
+[Atlas](https://rullina.github.io/kvartal01/#atlas) · [Plan](https://rullina.github.io/kvartal01/#development) · [Team](https://rullina.github.io/kvartal01/#development?teamwork=1) · [Atlas 2](https://rullina.github.io/kvartal01/?atlas=2#development?teamwork=1) · [Journal #203](https://github.com/rullina/kvartal01/issues/203)
 
-В разделе «Команда» внизу страницы открой **«От вас»**, чтобы увидеть конкретные вопросы, проверки и решения, которые ждут владельца. Если таких действий нет, Атлас сообщит об этом. В **«Журнале работ»** видны текущая работа агентов, переданные результаты и открытые PR с последними проверками.
+In Team, open «От вас» at the bottom for questions, checks and decisions awaiting the owner. Atlas also shows when none are pending. «Журнал работ» lists active work, deliveries and open PRs with their latest checks.
 
-В **«Командах»** показаны связи между реальными задачами. Прямая ссылка открывает нужную схему первой. Выбор модели для следующего чата в журнал не записывается.
+«Команды» shows links between actual tasks. A direct link opens its diagram first. Choosing a model for the next chat creates no journal record.
 
-**Как передать задачу.** Передай ссылку на GitHub Issue или хендофф с целью, материалами, рекомендуемой моделью и уровнем усилий. Имя сообщи отдельным сообщением в чате получателя. Исполнитель читает [AGENTS.md](../../AGENTS.md#github-tasks) и отмечает фактически начатую работу.
+**Assign work.** Share an issue link or a handoff with the goal, materials, recommended model and effort. Give the worker a name in a separate message in the receiving chat. The worker reads [AGENTS.md](../../AGENTS.md#github-tasks) and records work when it starts.
 
-**Когда нужен ответ.** Открой задачу из карточки в «От вас» или ответь в чате исполнителю. Карточка обновится, когда исполнитель запишет новый шаг. Метки «Результат передан», «Слито» и «CI ✓» описывают результат, PR и проверки. Слияние требуется для изменений, которые должны войти в целевую ветку. Отчёт, исследование или HTML можно передать ссылкой, и для них отдельный PR может не понадобиться.
+**Respond.** Open the task from «От вас» or reply in the worker’s chat. The card updates when the worker logs the next step. «Результат передан», «Слито» and «CI ✓» track delivery, merge and checks separately. Merge changes intended for the target branch. A linked report, study or HTML file may need no PR.
 
-**Маскоты.** Atlas Live показывает портрет SWARM IT при совпадении полного позывного или имени из [списка](live-mascots.json). Регистр, повторные пробелы и различие между «е» и «ё» при сравнении не учитываются. У остальных исполнителей отображается первая буква или цифра имени. SWARM IT может подставить в нижнюю панель свой портрет из локального профиля.
+**Mascots.** Atlas Live shows the SWARM IT portrait for a full callsign or name in the [list](live-mascots.json). Matching ignores case, repeated spaces and the difference between `е` and `ё`. Otherwise it shows the first letter or digit of the name. SWARM IT can supply its local profile portrait for the bottom bar.
 
-### Отметки агента
+<a id="отметки-агента"></a>
+### Worker records
 
-Для каждой смены состояния добавляй отдельный комментарий в [журнал #203](https://github.com/rullina/kvartal01/issues/203). Без кавычек и Markdown. Первая строка содержит код и событие. Каждое поле пиши с новой строки. Подставляй имя, которое дал владелец, и реальные данные задачи. Пример для условной задачи #350
+Post a separate plain-text comment in [journal #203](https://github.com/rullina/kvartal01/issues/203) for each state change. Omit quotes and Markdown. Put the code and event on line one, then one field per line. Use the exact protocol identifiers below, the owner-assigned name and real task data. These examples use a hypothetical #350.
 
 ```text
 АТЛАС issue-350 ВЗЯЛ
@@ -48,25 +51,25 @@
 От вас: Повторите маршрут на своём ПК и напишите в задаче, где возникла задержка.
 ```
 
-| Событие | Когда публиковать |
+| Event | When to post |
 |---|---|
-| ВЗЯЛ | Перед началом. Укажи название задачи, первый шаг и рекомендацию модели из Issue. |
-| ДЕЛАЮ | При смене этапа и после получения ответа. Опиши конкретное текущее действие. |
-| ЖДУ | Перед паузой до ответа владельца. В поле «От вас» укажи конкретное действие и куда ответить. Старые вопросы из поля «Сейчас» тоже отображаются. |
-| БЛОКЕР | При внешней помехе. Укажи причину и что нужно для продолжения. |
-| PR | После открытия PR. Добавь строку `PR: #351`. Привязка сохраняет текущую фазу и вопрос. |
-| ГОТОВО | После передачи результата. В поле «Сейчас» опиши итог. Для ZIP в GitHub Releases приложи ссылку в поле «Пакет». При передаче ZIP в чате укажи имя файла и причину в поле «Сейчас». Добавь «От вас», если владелец должен сам проверить, решить или подтвердить что-либо. |
-| ПАКЕТ | Владелец [добавляет ссылку](#сдача-результата-исполнителем) к уже сданной задаче. |
-| ПОЛУЧИЛ / ПОЛУЧИЛ ЧАСТЬ / НЕ ПОЛУЧИЛ | Ведущий [подтверждает комплектность](#получение-результатов) по каждой сдаче отдельно. |
-| ПЕРЕДАЮ | Передача работы. Укажи `Передача: Команда` для продолжения схемы или `Передача: Задача` для передачи оставшейся работы одному чату. |
-| СНЯЛ | При отмене работы и освобождении задачи. |
-| ПРИНЯТО | Только владелец после проверки отчёта. Используй тот же код и имя. |
+| ВЗЯЛ | Before work. Include the task title, first step and model recommended in the issue. |
+| ДЕЛАЮ | On a stage change or after receiving a reply. Describe the current action. |
+| ЖДУ | Before pausing for an owner reply. In `От вас`, state what to do and where to reply. Atlas also displays older questions from `Сейчас`. |
+| БЛОКЕР | For an external obstacle. Give the cause and what would unblock work. |
+| PR | After opening a PR. Add `PR: #351`. Linking preserves the phase and outstanding question. |
+| ГОТОВО | After delivery. Describe the result in `Сейчас`. For a release ZIP add its URL in `Пакет`. For a ZIP sent in chat put the filename and reason in `Сейчас`. Add `От вас` if the owner must check, decide or confirm anything. |
+| ПАКЕТ | The owner [adds a link](#worker-delivery) to an existing delivery. |
+| ПОЛУЧИЛ / ПОЛУЧИЛ ЧАСТЬ / НЕ ПОЛУЧИЛ | The lead [records completeness](#receive-results) separately for each delivery. |
+| ПЕРЕДАЮ | Use `Передача: Команда` to continue a diagram or `Передача: Задача` to transfer remaining work to a single chat. |
+| СНЯЛ | Cancel work and free the task. |
+| ПРИНЯТО | Owner only, after reviewing the report. Use the same code and name. |
 
-- **Имя исполнителя** обязательно при каждом событии. Сохраняй пробелы, цифры и регистр. Длина имени — до 64 символов. Используй только имя из прямого сообщения владельца в текущем чате. Если имени нет, открой [единое окно ввода](../../AGENTS.md#chat-identity) до старта. В поле «Модель» записывай рекомендацию из задачи. Она не определяет, кто фактически работает.
-- Для Issue используй `issue-НОМЕР` на всех этапах, даже после открытия PR. Для привязки Issue к узлу плана добавь при старте `Узел: М2` или стабильный ID. Номер идеи вроде I-13 оставь в названии. Для отметок со старым полем `Узел: I-13` Атлас сохраняет отдельную карточку по коду работы или номеру Issue. Без него работа видна на панели и в «Кто чем занят». Если Issue нет, используй ID узла, `pr-НОМЕР` для существующего PR или короткий код латиницей вида `work-map-update` для отдельного поручения. Не меняй код при смене статуса.
-- Повторяй код и имя в каждом комментарии. Заголовок, узел и рекомендация сохраняются после старта. Поле «Сейчас» обязательно для ДЕЛАЮ и БЛОКЕР. Пиши его одной строкой, до 1024 символов. Для отметок получения лимит поля «Сейчас» составляет 240 символов. Поле «От вас» занимает одну строку до 240 символов. Если запрос остаётся, повтори его в новой отметке ЖДУ или ГОТОВО. Запись PR сохраняет открытый запрос. Не публикуй содержимое чатов, личные ссылки или ключи.
-- Прочитай весь журнал перед началом и после записи. Учитываются роли OWNER, MEMBER и COLLABORATOR. Если задача или область занята, приостановись и сообщи владельцу. Первая допустимая заявка сохраняется. Журнал не блокирует правки файлов. При сбое записи сообщи владельцу, что статус не обновился.
-- Получение отчёта, прохождение CI и слияние не означают приёмку. Только после принятия М2 и М3 открывается М4. Для разбора неизвестных зависимостей после согласования используй СНЯЛ. При общем аккаунте GitHub не различает владельца и агента, поэтому агент никогда не ставит ПРИНЯТО за владельца.
+- Every event requires `Имя исполнителя`. Preserve spaces, digits and case. Limit names to 64 characters. Use only a name the owner gave directly in this chat. If missing, open the [required input field](../../AGENTS.md#chat-identity) before starting. `Модель` records the task recommendation, regardless of the actual worker.
+- Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. To link it to a plan node, include `Узел: М2` or a stable ID on the claim. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. Work without a node still appears on the panel and in «Кто чем занят». Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
+- Repeat the code and name in each comment. The title, node and recommendation persist from the claim. `Сейчас` is required for ДЕЛАЮ and БЛОКЕР. Use one line of up to 1024 characters, or 240 for receipts. Limit `От вас` to one line of 240 characters. Repeat outstanding requests on each new ЖДУ or ГОТОВО. A PR record retains the open request. Never publish chat contents, personal links or keys.
+- Read the entire journal before starting and after posting. Only OWNER, MEMBER and COLLABORATOR count. If the task or area is taken, pause and notify the owner. The first valid claim stands. The journal cannot lock files. If posting fails, tell the owner the status did not update.
+- Report receipt, CI success and merge do not grant acceptance. M4 opens only after acceptance of both M2 and M3. For an investigation of unknown dependencies, use СНЯЛ after agreement. GitHub cannot distinguish the owner from an agent sharing the account. Never post ПРИНЯТО for the owner.
 
 <a id="передача-работы-и-связанные-задачи"></a>
 ### Hand off work and link tasks
@@ -98,13 +101,14 @@ Send the short Atlas block. Keep full instructions, materials, versions and chec
 
 The block supplies links and instructions. Only a separate entry in journal #203 changes task state. If the owner has yet to name this chat, open the [required input field](../../AGENTS.md#chat-identity) and wait for an answer.
 
-### Сдача результата исполнителем
+<a id="сдача-результата-исполнителем"></a>
+### Worker delivery
 
-Этот порядок применяется при фактической сдаче файлов. **Основное место сдачи — GitHub Releases в `rullina/assets`.** Начни публикацию с этого канала. Возьми релиз команды или создай релиз для задачи. Собери все материалы сдачи в один ZIP с номером Issue в имени и загрузи этот архив одним файлом. Запиши SHA-256 самого ZIP текстом в отметке о сдаче. После загрузки скачай ZIP в отдельный каталог, сверь контрольную сумму с исходным архивом, распакуй ZIP и проверь комплект.
+For actual file deliveries, start with **GitHub Releases in `rullina/assets`**. Use the team release or create one for the task. Upload all deliverables as one ZIP named with the issue number. Record the ZIP’s SHA-256 as text in the delivery entry. Download the uploaded ZIP to a separate directory, compare its checksum with the original, extract it and check completeness.
 
-- Положи в архив исходные данные измерений и проверок, например CSV и логи до и после, а также команды, параметры запусков, статус проверок и список того, что осталось проверить. Если замеры неприменимы или недоступны, укажи это в отчёте.
-- Положи `BOARD-UPDATE.md` внутрь архива. Если менялся код, добавь SHA базы, SHA результата и патч от базы.
-- После передачи оставь `ГОТОВО` в [журнале #203](https://github.com/rullina/kvartal01/issues/203) и проверь запись. Если архив опубликован, укажи в поле «Пакет» постоянную ссылку `releases/download/…` на ZIP в `rullina/assets`. Запиши SHA-256 текстом в поле «Сейчас». При передаче в чате добавь в то же поле имя ZIP и причину сбоя загрузки.
+- Include raw measurements and checks such as before/after CSVs and logs, commands, run parameters, check status and outstanding tests. State in the report if measurements are unavailable or inapplicable.
+- Include `BOARD-UPDATE.md`. For code changes add the base SHA, result SHA and patch from the base.
+- After delivery post ГОТОВО in [journal #203](https://github.com/rullina/kvartal01/issues/203) and verify the entry. For a published ZIP put its permanent `releases/download/…` link in `rullina/assets` in `Пакет`. Put the SHA-256 in `Сейчас`. For chat delivery include the filename and upload failure reason in that same field.
 
 ```text
 АТЛАС issue-350 ГОТОВО
@@ -113,7 +117,7 @@ The block supplies links and instructions. Only a separate entry in journal #203
 Пакет: https://github.com/rullina/assets/releases/download/team-350/issue-350.zip
 ```
 
-Владелец может прикрепить архив к уже сданной задаче отдельной записью. Поле «Имя исполнителя» здесь указывает того, кто прикрепил файл. Исполнитель и статус задачи сохраняются. В поле «Сейчас» укажи SHA-256 текстом и происхождение архива, если замеры воспроизвёл другой чат.
+The owner can attach an archive to a completed delivery in a separate entry. Here `Имя исполнителя` identifies whoever attached the file. The task worker and status persist. Put the SHA-256 in `Сейчас` and identify the source if another chat reproduced the measurements.
 
 ```text
 АТЛАС issue-350 ПАКЕТ
@@ -122,11 +126,12 @@ The block supplies links and instructions. Only a separate entry in journal #203
 Пакет: https://github.com/rullina/assets/releases/download/team-350/issue-350.zip
 ```
 
-Ведущий открывает **«Архив результата»** в карточке задачи или нажимает **«Копировать сводку»**. Для открытых сдач и запросов Атлас копирует номера задач, статусы и ссылки. Если ZIP передан в чате, сводка включает ссылку на отметку о сдаче. Полностью полученные задания в список не входят.
+The lead opens «Архив результата» on the task card or clicks «Копировать сводку». For open deliveries and requests Atlas copies task numbers, statuses and links. For chat delivery the summary links to the delivery entry. Fully received tasks drop out of the list.
 
-#### Команды публикации
+<a id="команды-публикации"></a>
+#### Publish a package
 
-Выполни из каталога архива. Подставь тег релиза и имя ZIP.
+Run from the archive directory. Substitute the release tag and ZIP name.
 
 ```bash
 (
@@ -142,19 +147,20 @@ printf '%s\n' "$ZIP_SHA256"
 )
 ```
 
-Для нового тега вместо команды upload создай релиз командой `gh release create "$TAG" "$ZIP" -R rullina/assets --title "Пакет #350" --notes "Результаты проверки #350" --prerelease --latest=false`, затем выполни скачивание и сверку. Возьми ссылку на файл из `gh release view "$TAG" -R rullina/assets --json assets`.
+For a new tag replace the upload command with `gh release create "$TAG" "$ZIP" -R rullina/assets --title "Package #350" --notes "Verification results for #350" --prerelease --latest=false`, then download and verify. Get the asset link from `gh release view "$TAG" -R rullina/assets --json assets`.
 
-Для загрузки используй CLI или доступную интеграцию. Если они вернули ошибку доступа, отказ загрузки или другой блокер, сразу передай один ZIP в текущем чате и укажи его SHA-256 и причину текстом. Удалённый браузер пропусти. В журнале укажи факт передачи в поле «Сейчас». Поле «Пакет» заполняй после фактической публикации в Releases.
+Use the CLI or an available integration. If access, upload or another step blocks delivery, immediately send one ZIP in this chat with its SHA-256 and the reason in text. Skip the remote browser. Record the transfer in `Сейчас`. Fill `Пакет` only after publication in Releases.
 
-### Получение результатов
+<a id="получение-результатов"></a>
+### Receive results
 
-Для фактически переданных файлов проверь отметку о сдаче в [журнале #203](https://github.com/rullina/kvartal01/issues/203). Само предложение продолжить работу в другом чате не создаёт ожидаемую сдачу.
+For actual file transfers, check the delivery entry in [journal #203](https://github.com/rullina/kvartal01/issues/203). A suggestion to continue in another chat alone creates no expected delivery.
 
-При новой отметке `ГОТОВО` или `ПАКЕТ` открой ссылку из поля «Пакет», скачай ZIP и сверь его с SHA-256 из поля «Сейчас». Если прямое скачивание недоступно, используй `gh release download ТЕГ -R rullina/assets --pattern ИМЯ.zip` с доступом к репозиторию. Распакуй архив, проверь комплект и отметь получение в журнале. Если загрузка не удалась и ZIP остался в чате исполнителя, укажи владельцу имя архива и номер задачи для ручной передачи. Прекрати периодическую сверку, когда все ожидаемые сдачи разобраны или команда остановлена.
+For each new ГОТОВО or ПАКЕТ open the `Пакет` link, download the ZIP and compare its SHA-256 with `Сейчас`. If direct download fails, use `gh release download TAG -R rullina/assets --pattern NAME.zip` with repository access. Extract the archive, check completeness and record receipt. If upload failed and the ZIP remains in the worker’s chat, give the owner the archive name and task number for manual transfer. Stop polling once all expected deliveries have been processed or the team stops.
 
-В «Командах» на карточке задания видны имя исполнителя, его статус и ответ ведущего. «Результат передан» означает, что исполнитель написал ГОТОВО. До ответа координатора Атлас показывает «Получение не подтверждено». Сводка вверху считает полученные комплекты, внизу остаётся число сдач. Нажми на ответ о недостающих материалах, чтобы открыть запись в #203.
+In «Команды» each task card shows the worker, status and lead’s reply. «Результат передан» means the worker posted ГОТОВО. Until the coordinator responds, Atlas shows «Получение не подтверждено». The top summary counts received packages. The bottom count tracks deliveries. Click a response about missing materials to open its #203 entry.
 
-Ведущий после каждой сдачи проверяет доступ к коммиту, файлам и замерам по списку задания. Для каждого потока оставляет отдельный комментарий в #203. Первая строка содержит **код команды**. Поле «Результат» содержит **номер Issue исполнителя** из состава. Не повторяй роль, список потоков или PR.
+After each delivery the lead checks access to the commit, files and measurements against the assignment. Post one #203 comment per stream. Put the **team code** on line one and the **worker’s issue number** from the roster in `Результат`. Omit the role, stream list and PR.
 
 ```text
 АТЛАС work-demo ПОЛУЧИЛ ЧАСТЬ
@@ -164,9 +170,9 @@ printf '%s\n' "$ZIP_SHA256"
 От вас: Пришлите архив с CSV по #350 в чат Маяка.
 ```
 
-Если доступна только запись о сдаче, используй `НЕ ПОЛУЧИЛ` с теми же полями. Для обоих неполных состояний «От вас» обязательно. Перечисли недостающие файлы или права доступа и укажи получателя. Не размещай в журнале личные ссылки. Запрос появится и в разделе «От вас».
+If only the delivery entry is accessible, use НЕ ПОЛУЧИЛ with the same fields. Both incomplete states require `От вас`. List missing files or permissions and name the recipient. Keep personal links out of the journal. The request also appears in «От вас».
 
-После получения недостающих материалов проверь их версии и добавь новую запись. Если всё доступно, используй следующий формат.
+When the missing materials arrive, verify versions and post a new entry. Use this format once everything is accessible.
 
 ```text
 АТЛАС work-demo ПОЛУЧИЛ
@@ -175,164 +181,178 @@ printf '%s\n' "$ZIP_SHA256"
 Сейчас: Открыл коммит, отчёт и CSV. Сверил версии и контрольные суммы.
 ```
 
-- Последняя отметка ведущего заменяет прежнюю просьбу по этой сдаче. При неполном получении повтори в «От вас» все актуальные действия владельца.
-- **ПОЛУЧИЛ освобождает исполнителя.** Пиши эту отметку без поля «От вас». Проверь, что задание исчезло со схемы, из «От вас», «Журнала работ» и панели Атласа Live. На схеме останется общий счётчик. История доступна в #203. Оставшиеся ручные проверки и запросы веди под кодом основной задачи.
-- Учитывается ответ действующего ведущего после ГОТОВО по указанной в схеме задаче. Обычное обновление, привязка PR и передача сохраняют ответ с именем того, кто проверил пакет. При передаче команды преемник сверяет доступ и при изменении комплектности обновляет ответ.
-- Новая сдача, возобновление работы, смена базы или исключение потока из состава сбрасывают старое подтверждение. Замена ссылки на пакет после полного получения возвращает задачу на сверку. После снятия схемы её подтверждения больше не скрывают сдачи. У исполнителя сохраняются имя и статус. На плане полученный результат отмечен отдельно от принятого. Получение не подтверждает прохождение проверок, интеграцию или приёмку. Только владелец пишет ПРИНЯТО.
+- The lead’s latest receipt replaces the earlier request for that delivery. For partial receipt repeat all outstanding owner actions in `От вас`.
+- **ПОЛУЧИЛ frees the worker.** Omit `От вас`. Verify the task disappears from the diagram, «От вас», «Журнал работ» and the Atlas Live panel. The diagram retains the total. History stays in #203. Track remaining manual checks and requests under the main task code.
+- Only the current lead’s response after ГОТОВО for a task on the diagram counts. Routine updates, PR links and handoffs preserve the response and reviewer name. On team transfer the successor checks access and updates the response if completeness changes.
+- A new delivery, resumed work, base change or removal of a stream resets prior confirmation. Replacing a package link after full receipt reopens verification. Removing the diagram stops its confirmations from hiding deliveries. Worker name and status persist. The plan distinguishes receipt from acceptance. Receipt establishes neither passing checks, integration nor acceptance. Only the owner posts ПРИНЯТО.
 
-### Обновления и публикация
+<a id="обновления-и-публикация"></a>
+### Updates and publication
 
-- GitHub Pages отдаёт `index.html` из ветки `gh-pages`. Для обновления самой карты после проверки скопируй собранный `kvartal01-map.html` как `index.html` в рабочее дерево `gh-pages`, сохрани `.nojekyll`, сделай обычный коммит и push в эту ветку. Правки журнала и PR видны без новой публикации карты.
-- Основной **Атлас** читает готовый `snapshot.json` из ветки `atlas-live-data` без запросов к GitHub REST API из браузера. Пока страница открыта, Атлас проверяет снимок примерно раз в минуту. Ссылка **Atlas 2** в верхней панели раздела «Команда» переключает карту на прямое обновление. Ссылка **Основной Атлас** возвращает к снимку. Переключение сохраняет открытый раздел или карточку.
-- **Atlas 2** читает GitHub REST API без ключей и записи. Пока страница открыта, журнал проверяется примерно каждые 100 секунд, открытые PR и последние 100 запусков Actions по PR проверяются каждые 400 секунд. При многостраничных ответах интервал растёт. Кнопка «Обновить» запрашивает свежие данные. При ошибке показаны последние полученные сведения и предупреждение. При ограничении GitHub запросы приостанавливаются.
-- Workflow `Atlas Live snapshot` обновляет снимок по расписанию раз в 10 минут, при изменениях комментариев в #203 и по ручному запуску. Он использует встроенный `GITHUB_TOKEN` и публикует только изменившиеся данные. Время у статуса **«Снимок»** показывает время его сборки. Возможна задержка запуска Actions и доставки файла из кэша GitHub. Формат отметок в #203 общий для обоих режимов.
-- CI сверяется по ветке и SHA головы PR. Для старых PR без свежих запусков результат может быть неизвестен. Отметки GitHub не заменяют общую приёмку. Поле `livePR` в `data.py` связывает задачу с конкретным PR. Новые ветки и зависимости по-прежнему задаются в данных карты.
-- Файл, открытый с диска, работает автономно с локальными назначениями. Они не отправляются на GitHub. Для проверки прямого обновления на локальном HTTP-адресе добавь `?live`, для снимка добавь `?live&atlas=snapshot`. Архивные миры работают автономно.
+- GitHub Pages serves `index.html` from `gh-pages`. To publish a verified map, copy the built `kvartal01-map.html` to `index.html` in the `gh-pages` worktree. Keep `.nojekyll`, commit normally and push to that branch. Journal and PR updates need no map publication.
+- **Atlas** reads `snapshot.json` from `atlas-live-data` without browser calls to GitHub REST. While open it checks roughly once a minute. In the Team header choose **Atlas 2** for direct updates or «Основной Атлас» to return to snapshots. Switching preserves the open section or card.
+- **Atlas 2** uses read-only GitHub REST without keys. While open it checks the journal about every 100 seconds and open PRs and the latest 100 PR Actions runs every 400 seconds. Pagination extends the interval. «Обновить» requests fresh data. Errors show a warning and the last available data. Rate limits pause requests.
+- The `Atlas Live snapshot` workflow runs every 10 minutes, on changes to #203 comments and on manual dispatch. It uses the built-in `GITHUB_TOKEN` and publishes only changed data. «Снимок» shows build time. Actions scheduling and GitHub caching can delay delivery. Both modes use the same #203 format.
+- Match CI by branch and PR head SHA. Older PRs without recent runs may show an unknown result. GitHub status cannot replace overall acceptance. `livePR` in `data.py` links a task to a PR. Define new branches and dependencies in map data.
+- A file opened from disk works offline. Local assignments stay off GitHub. On local HTTP use `?live` for direct updates or `?live&atlas=snapshot` for snapshots. Archived worlds work offline.
 
-## План разработки
+<a id="план-разработки"></a>
+## Development plan
 
-### Для зрителя
+<a id="для-зрителя"></a>
+### For viewers
 
-[План разработки](kvartal01-map.html#development) открывается целиком. Читай слева направо от «Квартала 01» через три сцены и задачи к проверкам на ПК и следующим этапам. Цвет и значок полукруга выделяют работу в процессе. Кнопка «Выделить активные» приглушает остальные задачи.
+The [plan](kvartal01-map.html#development) opens in full. Read left to right from Kvartal 01 through three scenes and their tasks to PC checks and next steps. Color and a semicircle mark ongoing work. «Выделить активные» dims other tasks.
 
-Нажми на модель, метку или подпись. Например, руль и метка на колесе открывают карточку «Вождение „Нивы“» (`t-key`). Макет в карточке можно вращать. Тяни фон мышью для перемещения, крути колесо для масштаба. С клавиатуры работают Tab, Enter, Esc, стрелки, плюс, минус и 0. Без WebGL те же сцены видны в фиксированном ракурсе и остаются кликабельными.
+Click a model, marker or caption. For example, the steering wheel and the wheel marker open the Niva driving card (`t-key`). Rotate the model inside the card. Drag the background to pan and use the wheel to zoom. Keyboard controls include Tab, Enter, Esc, arrows, plus, minus and 0. Without WebGL, fixed views of the same scenes remain clickable.
 
-[«Подробная схема»](kvartal01-map.html#development?map=1) сохраняет фильтры и инструкции для приёмки. Там три линии связывают сцены, проверку на ПК и следующий этап. Выбери номер линии или переключи направление стрелками вверху. Кнопка «Как проверить» открывает порядок действий. Нажатие на иллюстрацию открывает описание направления и вращаемый макет. Старая ссылка на район тоже открывает план.
+The [detailed diagram](kvartal01-map.html#development?map=1) retains filters and acceptance instructions. Three tracks connect scenes, PC checks and next stages. Select a track number or use the top arrows. «Как проверить» shows the procedure. Click an illustration for a description and rotatable model. The old district link also opens the plan.
 
-Символы на линии показывают состояние сцен. Фильтры сверху учитывают давность обновления и приёмку. Наведи указатель на задачу или перейди к ней клавишей Tab, чтобы увидеть дату и связи, в том числе с другими линиями. Стрелки возле испытаний открывают разбор физики. Стрелки в последнем столбце ведут к связанным пунктам Атласа.
+Track symbols show scene status. Top filters use update age and acceptance. Hover or Tab to a task for dates and links across tracks. Trial arrows open the physics analysis. Last-column arrows open related Atlas entries.
 
-«От вас» открывает обращения команды из журнала. В автономной версии «Проверки» берутся из локального среза. Счётчик «Ждут ПК» относится к пунктам карты. У обращений команды и пунктов карты разные источники и самостоятельные статусы.
+«От вас» shows journal requests. Offline, «Проверки» uses the local snapshot. «Ждут ПК» counts map entries. Team requests and map items have separate sources and statuses.
 
-Тексты на обложке, короткие подписи и инструкции для ПК заданы в HTML в массивах и словарях `reviews`, `routeCopy`, `stationNames` и `instructions`. Сверяй их с `decision.plan` при смене этапа. После замены иллюстраций или шрифтов пересобери HTML. [Источники и лицензии](../../credits/atlas-live.md)
+The HTML collections `reviews`, `routeCopy`, `stationNames` and `instructions` hold cover text, short labels and PC instructions. Check against `decision.plan` at stage changes. Rebuild HTML after replacing illustrations or fonts. [Sources and licenses](../../credits/atlas-live.md)
 
-[Атлас](kvartal01-map.html#atlas) показывает всю игру. Чтобы увидеть, как рос проект, нажми «Показать рост». Нажатие на направление или маленький круг открывает описание и связанные шаги. Потяни за макет в инспекторе, чтобы повернуть его. В «Карте переноса и мирах» остаются прежняя схема, архив и экспорт. Прямые ссылки с `worldId` или `nodeId` открывают рабочую карту.
+[Atlas](kvartal01-map.html#atlas) covers the whole game. Click «Показать рост» for project growth. Click a track or small circle for its description and related steps. Drag the inspector model to rotate it. «Карта переноса и миры» retains the previous diagram, archive and export. Links with `worldId` or `nodeId` open the working map.
 
-[Схема](kvartal01-map.html#development?map=1) показывает путь от игры к направлениям, испытаниям, решениям и следующим шагам. Наведи указатель на шаг, чтобы увидеть его связи. Кнопка «Разбор физики» открывает четыре испытания. В светлой и тёмной темах страница работает с диска. В таком режиме панель внизу показывает дату локального среза и сведения из `decision.tasks`. [История](kvartal01-map.html#development?history=1) хранит результаты ранних этапов.
+The [diagram](kvartal01-map.html#development?map=1) connects the game to tracks, trials, decisions and next steps. Hover over a step to see links. «Разбор физики» opens four trials. Both themes work from disk. Offline, the bottom panel shows the local snapshot date and `decision.tasks`. [History](kvartal01-map.html#development?history=1) holds early results.
 
-В `data.py` обновляй зрительские названия и описания в `viewer_nodes` по ID рабочих узлов, описания направлений в `viewer_families`. Поле `viewerFamily` группирует задачи на зрительском экране, сохраняя рабочие зависимости. В дроби каждого направления числитель считает только `st == "done"`. Знаменатель включает все обычные задачи, в том числе скрытые критерии с ID. Исключаются варианты `fork`, ресурсы и демонстрационные записи с флагом `demo`. Семейство двора с ID `demo` содержит реальные задачи. Состояние `locked` попадает в фильтр «Впереди».
+In `data.py`, update viewer titles and descriptions in `viewer_nodes` by working node ID and track descriptions in `viewer_families`. `viewerFamily` groups tasks for viewers while retaining working dependencies. Each track counts only `st == "done"` in the numerator. The denominator includes ordinary tasks and hidden criteria with IDs. Exclude `fork` options, resources and entries flagged `demo`. The courtyard family with ID `demo` contains real tasks. The «Впереди» filter includes `locked`.
 
-В `decision.plan` для каждого шага укажи рабочий `node`, переход `atlasRef`, связанные шаги `links` и описание для игрока. Необязательные `decision.asofDate` и `decision.plan[id].updated` (ISO `ГГГГ-ММ-ДД`) задают дату последнего обновления для меток и фильтров давности («Сейчас», «Пауза», «Принято» с флагом `accepted: True`). На Плане и Атласе масштаб меняется колёсиком мыши вокруг курсора. В `decision.hubs` укажи название и обратный переход. Координаты и значки задаёт HTML. Новое направление требует места на схеме. Приёмку на Windows и выбор движка подтверждает владелец. Автоматический прогон сам по себе их не закрывает.
+For each `decision.plan` step set the working `node`, destination `atlasRef`, related `links` and player description. Optional `decision.asofDate` and `decision.plan[id].updated` (ISO `YYYY-MM-DD`) date the labels and age filters «Сейчас», «Пауза» and «Принято» (`accepted: True`). In Plan and Atlas the wheel zooms around the pointer. Give each `decision.hubs` entry a name and return link. HTML sets positions and icons. Reserve diagram space for new tracks. Only the owner confirms Windows acceptance and engine choice. An automated run alone cannot settle either.
 
-#### Лаборатория физики
+<a id="лаборатория-физики"></a>
+#### Physics lab
 
-Блок `decision.lab` необязателен. Старые снимки миров могут обходиться без него. В нём хранятся открытый статус выбора, проверенные факты, технический текст и подписанные ссылки `sources` из репозитория мира. В `metrics` идут две строки в порядке `candidates`. Для прямого наезда укажи `before` и `after` в сантиметрах на общей шкале `scale`. Отдельно укажи число сцен `inside` с пересечением на конце шага из `scenes`. В `trials` сохраняй порядок `pistol`, `duel`, `niva`, `fall`. Название, короткая подпись и результат видны игроку. Замеры, номера версий и ссылки помещай в раскрываемые подробности. Сборка проверяет ссылки, порядок испытаний и границы шкал.
+Older snapshots may omit `decision.lab`. This optional block stores the pending choice, verified facts, technical notes and labeled `sources` from the world’s repository. Give `metrics` two rows in `candidates` order. For a direct vehicle strike record `before` and `after` in centimeters on the same `scale`. Separately record the count `inside` of scenes with overlap at step end out of `scenes`. Keep `trials` in order — `pistol`, `duel`, `niva`, `fall`. Players see the title, short caption and result. Put measurements, versions and links in expandable details. The build checks links, trial order and scale limits.
 
-### Для разработчика
+<a id="для-разработчика"></a>
+### For developers
 
-[Команда](kvartal01-map.html#development?teamwork=1) показывает текущие поручения, журнал и переходы к рабочим инструментам. [Схема команды](kvartal01-map.html#development?tools=1) открывает рабочие зависимости, поиск и выбор пары. Прямые ссылки на узлы и команды сохраняют своё назначение.
+[Team](kvartal01-map.html#development?teamwork=1) shows current assignments, the journal and tool links. The [team diagram](kvartal01-map.html#development?tools=1) shows dependencies, search and pairing. Direct node and team links keep their destinations.
 
-В `data.py` обновляй `decision` по отчётам и журналу. Укажи дату сверки и разделяй сборку для повтора и версию исходных замеров. Для каждой работы нужны результат, следующий шаг и ссылки. Для «В работе» обязательны код `job` и ID подтверждающего комментария `comment`. Новые отметки из #203 обновляют соответствующие строки. Старая сдача не закрывает более поздний возврат автору. При изменении состава работ обнови срез вручную. Для узлов, которые уже ведёт команда, укажи `assigned=True` и её название в `team`.
+Update `decision` in `data.py` from reports and the journal. Date the review and distinguish the replay build from the original measurement version. Each task needs a result, next step and links. «В работе» requires a `job` code and confirming `comment` ID. New #203 entries update matching rows. An older delivery cannot close a later return to the author. Refresh the snapshot manually when the task set changes. For nodes a team already handles, set `assigned=True` and name the `team`.
 
-## Полная карта и локальные назначения
+<a id="полная-карта-и-локальные-назначения"></a>
+## Full map and local assignments
 
-На большом экране виден весь проект. На меньшем экране крупнее показаны текущие ветки. «Весь проект» и «Текущие ветки» меняют масштаб того же полотна. Колесо приближает участок под курсором. Чтобы сдвинуть схему, потяни фон. Поиск по названию, ID, PR, чату и заметке сочетается с фильтрами. Поиск и фильтры подсвечивают совпадения на месте. Enter в поиске переносит фокус и схему к первому совпадению.
+Large screens show the full project. Smaller screens zoom in on current branches. «Весь проект» and «Текущие ветки» scale the same canvas. Scroll to zoom at the pointer and drag the background to pan. Combine filters with title, ID, PR, chat or note searches. Matches highlight in place. Press Enter in search to focus and pan to the first match.
 
-Пунктир объединяет работы по теме. Стрелки ведут от обязательных результатов к следующей работе. Янтарная стрелка означает ожидание, голубая означает доступный результат. У [М4](kvartal01-map.html#development?worldId=kvartal01&nodeId=hz-m4) видны два входа от М2 и М3. При открытии, закрытии и переходах между карточками схема сохраняет масштаб и положение. «К схеме» или Esc закрывает карточку и сохраняет пару.
+Dotted lines group related work. Arrows lead from prerequisites to the next task. Amber means waiting and blue means available. [M4](kvartal01-map.html#development?worldId=kvartal01&nodeId=hz-m4) has incoming arrows from M2 and M3. Opening, switching or closing cards preserves zoom and position. «К схеме» or Esc closes the card and retains the pair.
 
-1. Нажми «В пару» у первой работы. На схеме подсветятся совместимые проверки. Выбери вторую для сравнения границ и зависимостей. Можно отдельно скопировать текст для каждого исполнителя.
-2. Выбери свободный чат под схемой и открой задачу или укажи чат в самой карточке. Добавь ссылку или заметку и нажми «Назначить». Занятый чат открывает свою задачу. Для уже переданной работы доступна привязка к существующему чату. Для неизвестных условий можно поручить только разбор без изменений.
-3. После отчёта нажми «Отчёт получен». Только «Принять результат» освобождает чат и учитывает результат в зависимостях. «Снять назначение» освобождает чат без приёмки. Локальные отметки не меняют статусы проекта в Git.
-4. Назначения хранятся в браузере отдельно для каждого мира. Сообщения в GPT, Claude и Gemini отправляешь сам. Кнопки «Сохранить» и «Загрузить» переносят назначения и отметки в JSON между браузерами и копиями файла. Экспорт включает заметки.
+1. Click «В пару» on the first task to highlight compatible checks. Pick another to compare scope and dependencies. Copy instructions separately for each worker.
+2. Select a free chat below the diagram and open a task or specify a chat on the card. Add a link or note and click «Назначить». Occupied chats open their task. Link previously delegated work to an existing chat. For unknown conditions, assign investigation only, without edits.
+3. After the report click «Отчёт получен». Only «Принять результат» both frees the chat and counts the result toward dependencies. «Снять назначение» frees it without acceptance. Local records leave Git project statuses unchanged.
+4. The browser stores assignments per world. Send GPT, Claude and Gemini messages yourself. «Сохранить» and «Загрузить» transfer assignments and records as JSON between browsers and file copies. Exports include notes.
 
-Из раздела «Команда» открой [карту переноса](kvartal01-map.html#atlas?archive=1) с архивами миров. На общем плане видны направления. При приближении от 46% появляются подписи задач, если для них хватает места. Нажми на значок или название, чтобы открыть карточку рядом с ним. Щелчок по фону или Esc закрывает карточку. На карте работают журнал J, поиск / и обзор F. Ссылка «Условия старта и связи» ведёт с карты на тот же узел плана.
+From Team open the [migration map](kvartal01-map.html#atlas?archive=1) with world archives. The overview shows tracks. At 46% zoom and above, task labels appear where space permits. Click an icon or title for a nearby card. Click the background or press Esc to close. Use J for the journal, / to search and F for the overview. «Условия старта и связи» opens the same plan node.
 
-## Отдельный каталог
+<a id="отдельный-каталог"></a>
+## Standalone catalog
 
-[Замысел](ideas.html) собирается отдельно из [ideas.json](ideas.json) и [design-template.html](design-template.html). В Атласе нет страницы, узла и данных каталога. [Версия для чтения на GitHub](ideas.md) · [Идеи P0](ideas.html#zamysel/P0).
+Build [Design](ideas.html) separately from [ideas.json](ideas.json) and [design-template.html](design-template.html). Atlas contains no catalog page, node or data. [GitHub edition](ideas.md) · [P0 ideas](ideas.html#zamysel/P0)
 
-Для существующих карточек TXT содержит только изменённые поля. Чтобы перенести локальные правки в отдельный каталог, скачай JSON через «Мои решения → Резервная копия решений» и открой его через «Загрузить копию» в новом файле. Совпадающие правки берутся из копии, остальные значения — из текущих правок и нового каталога. Копии v2 по-прежнему открываются.
+For existing cards TXT includes only changed fields. To move local edits to the standalone catalog download JSON via «Мои решения → Резервная копия решений» and open it via «Загрузить копию» in the new file. Matching edits come from the backup. Other values come from current edits and the new catalog. v2 backups still load.
 
-Из Атласа доступны переходы к подбору и стендам в `rullina/assets` и к геометрии и проверкам местности в `rullina/map`. В подборе используй ID задачи из её репозитория, например `kvartal01/W-03`. После проверки ассета в игре укажи результат и ревизию в Атласе игры. [Ассеты](https://github.com/rullina/assets/blob/main/README.md) · [Атлас Тавды](https://github.com/rullina/map#открыть-атлас)
+Atlas links to selection and test stands in `rullina/assets` and terrain geometry and checks in `rullina/map`. Use the source repository’s task ID for selection, e.g. `kvartal01/W-03`. After testing the asset in game, record the result and revision in the game’s Atlas. [Assets](https://github.com/rullina/assets/blob/main/README.md) · [Tavda Atlas](https://github.com/rullina/map#open-atlas)
 
-Вноси решения в JSON после подтверждения владельцем. Сохраняй стабильные ID, заметки и источники. Для новых записей назначай постоянные ID. P0–P3 задают важность. Состояние реализации видно в Атласе. У ограничений указывай происхождение и записывай оценку референса только со слов владельца или как явно обозначенное предложение проекта. По подтверждённому решению «Отменить» удали карточку ограничения и его упоминания из документов проекта. Исторические узлы и статусы сохраняются.
+Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources. Assign permanent IDs to new entries. P0–P3 indicate importance. Atlas shows implementation status. Cite each constraint’s origin. Record reference assessments only as stated by the owner or clearly marked as project proposals. On a confirmed «Отменить» decision, remove the constraint card and its mentions from project documents. Preserve historical nodes and statuses.
 
-## Файлы
+<a id="файлы"></a>
+## Files
 
-- [data.py](data.py) содержит направления, задачи, действия и зависимости.
-- [build.py](build.py) встраивает данные карты в один офлайн-HTML и обновляет отдельные файлы каталога. Код отрисовки Атласа живёт в HTML.
-- [live-mascots.webp](live-mascots.webp) содержит портреты SWARM IT в сетке 8 × 4. Строки [live-mascots.json](live-mascots.json) идут в том же порядке, слева направо и сверху вниз. Сборка встраивает оба файла в HTML. [Исходная ревизия SWARM IT](https://github.com/rullina/swarmitbrowser/tree/4dd3796143f08dcccec78a2eb51698b9e8090a6c/SwarmItBrowser)
-- Картинки: `kvartal01-map.png` (путь «меню → 203» с ближними направлениями) и `kvartal01-map-all.png` (все направления). Их снимает [`frame.js`](frame.js).
+- [data.py](data.py) defines tracks, tasks, actions and dependencies.
+- [build.py](build.py) embeds map data into one offline HTML file and updates the standalone catalog files. The Atlas renderer lives in HTML.
+- [live-mascots.webp](live-mascots.webp) stores SWARM IT portraits in an 8 × 4 grid. [live-mascots.json](live-mascots.json) follows the same order, left to right and top to bottom. The build embeds both. [SWARM IT revision](https://github.com/rullina/swarmitbrowser/tree/4dd3796143f08dcccec78a2eb51698b9e8090a6c/SwarmItBrowser)
+- [frame.js](frame.js) captures `kvartal01-map.png` (menu → 203 and nearby tracks) and `kvartal01-map-all.png` (all tracks).
 
-## Порядок действий
+<a id="порядок-действий"></a>
+## Update procedure
 
-1. `git pull`, новая ветка от свежего `main`: `map/update-<дата>`.
-2. Собери факты. Источники, в таком порядке:
-   - [`docs/unity/status.md`](../unity/status.md) (пересобери: `python3 tools/unity-status/build_status.py --refresh-prs`, нужен `gh`);
-   - список PR: `gh api -X GET 'repos/rullina/kvartal01/pulls?state=all&per_page=100'`: что слито, что открыто, что черновик;
-   - блок `kvartal-board-state` в [`docs/unity-board.html`](../unity-board.html) и issue №14 (записки исполнителей);
-   - описание самого PR: строки «Проверено» и «Не проверено».
-3. Поправь [`data.py`](data.py) (формат ниже).
-4. После правок карты или каталога запусти `python3 docs/map/build.py` и `python3 docs/map/build.py --check`.
-5. Обнови дату в `asof` («Состояние на … 2026») в конце `data.py`.
-6. Сними картинки (нужен node и playwright, в облачной среде они есть: `export NODE_PATH=$(npm root -g)`):
+1. Run `git pull`. Branch from fresh `main` as `map/update-<date>`.
+2. Collect evidence in this order.
+   - Rebuild [Unity status](../unity/status.md) with `python3 tools/unity-status/build_status.py --refresh-prs` (requires `gh`).
+   - Check merged, open and draft PRs with `gh api -X GET 'repos/rullina/kvartal01/pulls?state=all&per_page=100'`.
+   - Review `kvartal-board-state` in the [board](../unity-board.html) and worker notes in issue #14.
+   - Check tested and untested items in the PR description.
+3. Edit [data.py](data.py) using the format below.
+4. After map or catalog edits run `python3 docs/map/build.py` and `python3 docs/map/build.py --check`.
+5. Update the `asof` date (“As of … 2026”) at the end of `data.py`. Rebuild and recheck after changing it.
+6. Capture images with Node and Playwright. In Cloud use `export NODE_PATH=$(npm root -g)`.
    ```sh
    node docs/map/frame.js docs/map/kvartal01-map.png 220 -90 0.71
    node docs/map/frame.js docs/map/kvartal01-map-all.png 435 -95 0.30
    node docs/map/verify_design.cjs /tmp/atlas-preview
    node docs/map/verify_worlds.cjs /tmp/atlas-world-checks
    ```
-   Посмотри оба PNG. Карта размещает подписи по свободным сторонам узла. Если важная подпись скрылась, проверь свободное место у узла и при необходимости поправь его координаты.
-7. Коммит по правилам из [AGENTS.md](../../AGENTS.md): `map: обновлена карта на <дата>`. Один PR, направление «карта». Слить можно, когда CI зелёный.
+   Inspect both PNGs. The map places labels on free sides of nodes. For a missing key label, check space around its node and adjust coordinates if needed.
+7. Follow [AGENTS.md](../../AGENTS.md) and commit as `map: update map for <date>`. Open one map PR. Merge only after CI passes.
 
-## Статусы узлов
+<a id="статусы-узлов"></a>
+## Node statuses
 
-| `st` | Метка на карте | Когда ставить |
+| `st` | Map label | Use |
 |---|---|---|
-| `done` | Готово | Проверено на нужном уровне. Для Unity: запускалось в Unity и принято. Godot-эталон и документы тоже «готово». |
-| `next` | Следующий шаг | Ждёт владельца или упирается в него (приёмка, секрет, решение). Не больше двух-трёх узлов. |
-| `wip` | Этап не закрыт | Есть промежуточный результат. Активность исполнителя проверяй отдельно по журналу. |
-| `after` | Слито, ждёт Unity | Результат в `main`. Запиши, какие проверки уже прошли и что предстоит проверить в Unity. |
-| `future` | Впереди | Не начато. |
+| `done` | Готово | Verified at the required level. Unity work must have run in Unity and received acceptance. Godot references and documents also qualify. |
+| `next` | Следующий шаг | Awaits the owner’s acceptance, secret or decision. Limit to two or three nodes. |
+| `wip` | Этап не закрыт | Intermediate result available. Check the journal separately for worker activity. |
+| `after` | Слито, ждёт Unity | In `main`. Record passed checks and pending Unity checks. |
+| `future` | Впереди | Unstarted. |
 
-Главное правило проекта: **честность**. Не ставь `done`, если в Unity это не запускали. Windows, видеокарта, FPS и звук в наушниках по умолчанию не проверены. Сюжетные решения принимает владелец, реплики из `SCENARIO.md` пока черновики.
+Report honestly. Never mark Unity work `done` without running it in Unity. Assume Windows, GPU, FPS and headphone audio are untested unless verified. The owner decides the story. Dialogue in `SCENARIO.md` remains draft.
 
-## Формат данных
+<a id="формат-данных"></a>
+## Data format
 
-В `data.py` список `N` узлов. Узел добавляется вызовом `node(...)`:
+In `data.py`, append to node list `N` with `node(...)`.
 
 ```python
-node(id="u-new", fam="core", t="Короткое название", sub="U-12 · подпись", st="after", ico="gun",
-     size="key",            # key для главного узла семейства, у остальных не указывать
-     **{"from": ["c-player"]},   # откуда идёт связь на карте
-     a=-60, r=185,          # необязательно: угол и радиус вокруг главного узла
-     why="Зачем и что это.",
-     ok="Что реально проверено.", no="Что не проверено.",
-     pr=pr(48, 71))         # ссылки на PR
+node(id="u-new", fam="core", t="Short title", sub="U-12 · caption", st="after", ico="gun",
+     size="key",            # Omit except on the family hub
+     **{"from": ["c-player"]},   # Incoming map link
+     a=-60, r=185,          # Optional angle and radius around the hub
+     why="Purpose and scope.",
+     ok="Verified.", no="Unverified.",
+     pr=pr(48, 71))         # PR links
 ```
 
-- Семейства (`families`): направления. У каждого один главный узел (`size="key"`), остальные вокруг него. `rail: False` убирает семейство из верхней рейки.
-- Иконки (`ico`): `building folder door route systems check eye cloud pc car menu yard gun recoil reload sound sun person speech team wall glass chair spring gear film school lamp lock cube layers flame flag`.
-- Новую иконку добавь символом `<symbol id="i-имя" viewBox="0 0 40 40">` в блок `<defs id="icons">` внутри HTML.
-- Критерии главного узла: `crit=[["текст", 1, "id-скрытого-узла"], ...]`, второй элемент `1` значит «выполнено».
-- Не оставляй `from` на несуществующий узел: `build.py --check` это ловит.
-- На общем плане `short` у семейства задаёт короткую подпись. Для крупной пиктограммы можно добавить символ `i-hub-<id семейства>`. Если его нет, карта берёт значок главной задачи. В `DATA["route"]` перечислены узлы основного пути по порядку. Для каждого отрезка нужна связь `from`.
-- Каждое деление обода соответствует одной задаче и окрашено по её статусу. Дробь рядом с названием показывает, сколько задач направления получили `done`. В расчёт входят главный узел и скрытые критерии с отдельным ID. Варианты `fork` пропускаются. Зелёная заливка и галочка появляются только при полном завершении направления. Оранжевая заливка выделяет ближайший шаг. Статус самой главной задачи указан в её карточке.
+- Each track in `families` has one hub (`size="key"`) surrounded by other nodes. `rail: False` removes it from the top rail.
+- Available `ico` values are `building folder door route systems check eye cloud pc car menu yard gun recoil reload sound sun person speech team wall glass chair spring gear film school lamp lock cube layers flame flag`.
+- Add icons as `<symbol id="i-name" viewBox="0 0 40 40">` inside the HTML `<defs id="icons">` block.
+- For hub criteria use `crit=[["text", 1, "hidden-node-id"], ...]`. A second element of `1` means complete.
+- `build.py --check` rejects missing `from` targets.
+- In the overview, `short` labels a family. Optionally add a large `i-hub-<family ID>` symbol. Otherwise the map uses the hub’s icon. List the main path in order in `DATA["route"]`. Each segment needs a `from` link.
+- Each rim segment represents one task in its status color. The fraction counts `done` tasks, including the hub and hidden criteria with IDs. Skip `fork` options. Only a fully completed track gets green fill and a check mark. Orange marks the next step. The hub card shows its own status.
 
-## Условия старта и передача в чат
+<a id="условия-старта-и-передача-в-чат"></a>
+## Start conditions and chat handoff
 
-В `data.py` группировка `branches` задаёт основные развилки. В центре каждой ветки от одной до трёх работ. `label` задаёт надпись над веткой. `source` и `target` задают размещение узлов до и после развилки. Остальные узлы видны в деревьях направлений. Словарь `developmentPlan.work` содержит разбор по ID узлов. Любой обычный узел попадает в обзор, даже если разбора пока нет. Статус карты описывает ход проекта. Готовность начать относится только к действию из `action`.
+In `data.py`, `branches` defines major forks. Center one to three tasks on each branch. `label` names it above the branch. `source` and `target` position nodes before and after the fork. Other nodes appear in track trees. `developmentPlan.work` holds analysis by node ID. The overview includes ordinary nodes even without analysis. Map status tracks project progress. Readiness applies only to the specified `action`.
 
-- `needs` перечисляет обязательные результаты других задач. Пустой список означает, что проверка зависимостей проведена и внешние результаты для старта не нужны. Пропусти поле, если зависимости ещё не разобраны. Связи `from` дают контекст. По ним нельзя назначать порядок работ.
-- `result` называет уже доступный результат продолжающейся работы, например сборку F1. Для завершённого узла достаточно `st="done"`. В `acceptance` укажи ID общей приёмки. Её условия берутся из того же `needs`, что используется в карточках и сравнении пары.
-- `assigned=True` означает, что задача уже передана. В `wait` укажи внешнее условие, например согласование интеграции. В обоих случаях повторная выдача отключена.
-- `areas` содержит границы одного поручения. Используй одинаковые имена для одной области и пути с завершающим слешем для каталогов. Включай общие файлы, даже если это документация. Укажи общую сцену в `scene`. При неизвестных границах оставь `areas` пустым. Сравнение работает по этому снимку, без обращения к GitHub.
-- Вызов `check(...)` задаёт ручную проверку CourtyardNiva без правок. Два таких прогона с разными областями можно выполнять на отдельных копиях сборки. При редактировании одной сцены, совпадении областей, зависимости по результату или неполных данных разрешения на параллельную передачу нет.
+- `needs` lists mandatory results from other tasks. An empty list means dependencies were checked and no external results are needed to start. Omit the field for unknown dependencies. `from` links give context only. Never infer work order from them.
+- `result` identifies an available output of ongoing work, e.g. the F1 build. For completed nodes `st="done"` suffices. Set `acceptance` to the shared acceptance ID. Its requirements come from the same `needs` used for cards and pair comparisons.
+- `assigned=True` marks delegated work. Put external requirements such as integration approval in `wait`. Either disables reassignment.
+- `areas` defines assignment boundaries. Use consistent names and trailing slashes for directories. Include shared files, even documentation. Set `scene` for a shared scene. Leave `areas` empty if unknown. Comparison uses this snapshot without contacting GitHub.
+- `check(...)` specifies a manual CourtyardNiva check without edits. Two such runs with different areas can use separate build copies. Never authorize parallel handoff for edits to the same scene, overlapping areas, result dependencies or incomplete data.
 
-При смене задачи или получении отчёта обнови условия вместе с `ok`, `no` и ссылками на источники. Сборка проверяет ссылки на задачи, дубли и циклы обязательных зависимостей. Старые снимки с `gates` читаются без переноса их списка `parallel` в рекомендации.
+When a task changes or a report arrives, update its conditions, `ok`, `no` and source links. The build checks task references, duplicates and mandatory dependency cycles. Older snapshots with `gates` still load without turning their `parallel` list into recommendations.
 
-## История миров
+<a id="история-миров"></a>
+## World history
 
-[Каталог](worlds.json) хранит `schemaVersion`, один `currentWorldId`, список `worlds` и явные `transitions`. У каждого мира постоянный `id`, `title`, `repo` (`owner/repo`), `state`, координаты `x`, `y` и `data`. `data: "current"` берёт карту из `data.py`. Другие записи ссылаются на JSON-срезы в `worlds/`. Указывай `startedAt`, `endedAt` и `summary` по подтверждённым данным. Даты записывай в формате `ГГГГ-ММ-ДД`.
+The [catalog](worlds.json) holds `schemaVersion`, one `currentWorldId`, `worlds` and explicit `transitions`. Each world has a permanent `id`, `title`, `repo` (`owner/repo`), `state`, coordinates `x`, `y` and `data`. `data: "current"` uses `data.py`. Other entries reference JSON snapshots in `worlds/`. Use verified information for `startedAt`, `endedAt` and `summary`. Format dates as `YYYY-MM-DD`.
 
-### Смена проекта или продолжение ветки
+<a id="смена-проекта-или-продолжение-ветки"></a>
+### Change projects or continue a branch
 
-1. Возьми подтверждённый коммит прежней карты. Если у карты были статусы, которые менялись в браузерном предпросмотре, используй заново открытый HTML из коммита. Статусы и критерии бери из `map-data`. Запущенная раскладка нужна для фактических `x`, `y` узлов и направлений.
-2. Сохрани новый файл `worlds/<id>-<дата-среза>.json`. Его поля `capturedAt`, `sourceCommit` (полный SHA) и `data` содержат дату подтверждённого среза, исходный коммит и полную карту. Записывай с эксклюзивным созданием файла (`wx` в Node.js или `x` в Python). Срезы прошлых коммитов сохраняются побайтно.
-3. Переведи прежний мир в `archived` и укажи имя среза в `data`. Добавь новый мир с `state: "active"`, `data: "current"` и назначь его `currentWorldId`. Подставь утверждённые данные нового проекта в `data.py`. Если активных ветвей несколько, храни срез каждой дополнительной ветви. Для возобновления ещё раз добавь мир с новым ID, оставь прежний архив и зафиксируй связь. Перенос отдельных незакрытых задач требует отдельного решения.
-4. Укажи `fromWorld`, `toWorld`, `kind` (`continuation` или `branch`). При наличии подтверждённой точки перехода добавь `fromNode` и `toNode`. `date` и `note` поясняют переход. Ссылку сразу на задачу можно записать как `kvartal01-map.html#atlas?worldId=<id>&nodeId=<id-узла>`.
-5. Для независимой карты добавь отдельный мир со своим срезом и свободными `x`, `y`. Координаты существующих миров сохраняй. Сборка проверяет источники в пределах репозитория каждого мира, реальные рёбра маршрута, пути снимков и связи переходов.
+1. Use a confirmed commit of the previous map. If preview statuses changed in the browser, reopen the committed HTML. Read statuses and criteria from `map-data`. Use the running layout for actual node and track coordinates `x`, `y`.
+2. Create `worlds/<id>-<snapshot-date>.json` with `capturedAt`, `sourceCommit` (full SHA) and `data` for the confirmed snapshot date, source commit and complete map. Use exclusive creation (`wx` in Node.js or `x` in Python). Preserve earlier snapshots byte for byte.
+3. Set the previous world to `archived` and name its snapshot in `data`. Add a world with `state: "active"`, `data: "current"` and set `currentWorldId` to its ID. Put approved project data in `data.py`. Snapshot each additional active branch. To resume, add a world with a new ID, retain the archive and record the link. Moving unfinished tasks requires a separate decision.
+4. Specify `fromWorld`, `toWorld` and `kind` (`continuation` or `branch`). For confirmed transition points add `fromNode` and `toNode`. Explain with `date` and `note`. Link tasks as `kvartal01-map.html#atlas?worldId=<id>&nodeId=<node-id>`.
+5. For an independent map add a world with its own snapshot and unused `x`, `y`. Keep existing world coordinates. The build checks sources against each world’s repository, actual route edges, snapshot paths and transition links.
 
-Пример записи перехода для **тестовых данных**:
+Example transition for **test data**
 
 ```json
 {
@@ -344,7 +364,7 @@ node(id="u-new", fam="core", t="Короткое название", sub="U-12 ·
 }
 ```
 
-Чтобы снять фактическую раскладку, выгрузи `docs/map/kvartal01-map.html` командой `git show <полный-SHA>:docs/map/kvartal01-map.html` во временный файл, открой его с `?nointro#atlas?archive=1` в настольном Chromium и дождись появления карты. В консоли этого файла получи JSON для поля `data` командой ниже. Координаты семейства берутся по его главному узлу. В записях сохраняются и скрытые критерии.
+To capture the actual layout, save `git show <full-SHA>:docs/map/kvartal01-map.html` to a temporary file. Open it with `?nointro#atlas?archive=1` in desktop Chromium. Wait for the map and run the following in that file’s console to obtain JSON for `data`. Each family takes its hub’s coordinates. Retain hidden criteria.
 
 ```js
 const data = JSON.parse(document.querySelector('#map-data').textContent);
@@ -358,26 +378,27 @@ for (const family of data.families) {
 copy(JSON.stringify(data, null, 2));
 ```
 
-Сохрани в срез только JSON карты. Затем запусти `python3 docs/map/build.py`, `python3 docs/map/build.py --check` и `node docs/map/verify_worlds.cjs /tmp/atlas-world-checks`. Тест создаёт карты A, B и C во временной папке.
+Save only the map JSON in the snapshot. Run `python3 docs/map/build.py`, `python3 docs/map/build.py --check` and `node docs/map/verify_worlds.cjs /tmp/atlas-world-checks`. The test creates maps A, B and C in a temporary directory.
 
-В обзоре **Все миры → История** найди скрытый мир по имени или репозиторию и нажми **Вернуть на карту**. В этом браузере сохраняются видимость, раскрытие, камеры и выбранные узлы. Сам каталог и срезы хранятся в Git и внутри офлайн-HTML. Для локального импорта можно перетащить обычный JSON карты либо объект с `mapData` и встроенным `atlasWorlds`. Импортированные миры доступны в текущей вкладке, с переходом **К текущему** обратно в рабочую карту.
+In «Все миры → История» search by name or repository for a hidden world and click «Вернуть на карту». This browser retains visibility, expansion, cameras and selected nodes. Git and the offline HTML store the catalog and snapshots. Drag in plain map JSON or an object containing `mapData` and embedded `atlasWorlds` for local import. Imported worlds remain in the current tab. «К текущему» returns to the working map.
 
-## Что не трогать
+<a id="что-не-трогать"></a>
+## Protected renderer
 
-Код отрисовки в HTML (всё между `<script>` и `</script>`, кроме блока `map-data`). Если нужна новая возможность карты, делай её отдельным PR и пересними обе картинки.
+Leave the HTML renderer untouched (everything between `<script>` and `</script>` except `map-data`). For a new map feature open a separate PR and recapture both images.
 
+<a id="поддержка-3d-студии"></a>
+## Maintain the 3D studio
 
-## Поддержка 3D-студии
+The plan and cards use `data.py`. Rebuild HTML after editing status or text. A new `PLAN_LAYOUT` step prefixed `yard-`, `phys-` or `feel-` appears as a text label on its track. A model is optional. In `studio/scene.js`, `short` defines captions, `rows` positions labels relative to each row center and `portraits` selects card models. `PLAN_EDGES` connects checks to later stages.
 
-План и карточки берут содержание из `data.py`. После обновления статусов и текста пересобери HTML. Новый шаг `PLAN_LAYOUT` с префиксом `yard-`, `phys-` или `feel-` появится на соответствующей линии текстовой плашкой. Добавлять модель необязательно. В `studio/scene.js` объект `short` задаёт короткие подписи, `rows` хранит координаты меток относительно центра каждой строки, `portraits` выбирает модели для карточек. Связи проверок со следующими этапами берутся из `PLAN_EDGES`.
-
-Правь файлы `studio/scene.html`, `studio/scene.css` и `studio/scene.js`. После изменения геометрии и света выполни из корня проекта в Blender 4.3.2 и Chromium с WebGL:
+Edit `studio/scene.html`, `studio/scene.css` and `studio/scene.js`. After geometry and lighting changes run these commands from the repository root with Blender 4.3.2 and Chromium with WebGL.
 
 ```sh
 blender -b -t 2 --python-exit-code 1 -P docs/map/studio/models.py
 node docs/map/studio/stills.cjs
 ```
 
-Для сохранения редактируемой сцены добавь к первой команде `-- /путь/Студия.blend`. Оставь сцену вне Git. Вторая команда создаёт статичные виды через Playwright. Браузер можно указать в `CHROME_BIN`.
+To save the editable scene append `-- /path/Studio.blend` to the first command. Keep it outside Git. The second command captures stills via Playwright. Set `CHROME_BIN` to select the browser.
 
-Выполни `python3 docs/map/build.py`, затем `python3 docs/map/build.py --check`. Сборщик встраивает модели и статичные виды в автономный HTML. Проверь подписи при наведении, открытие карточек, переход в «Подробную схему» и обратно с диска.
+Run `python3 docs/map/build.py`, then `python3 docs/map/build.py --check`. The build embeds models and stills in the offline HTML. From disk verify hover labels, card opening and navigation to «Подробная схема» and back.
