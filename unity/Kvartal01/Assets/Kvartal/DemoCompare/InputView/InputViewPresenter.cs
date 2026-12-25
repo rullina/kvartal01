@@ -102,7 +102,8 @@ namespace Kvartal.DemoCompare.InputView
                 LookX = delta.x, LookY = delta.y, Seconds = Time.unscaledDeltaTime,
                 Select = kb != null && kb.digit1Key.wasPressedThisFrame ? (ViewItem?)ViewItem.Marker :
                          kb != null && kb.digit2Key.wasPressedThisFrame ? (ViewItem?)ViewItem.Probe :
-                         allowShot && kb != null && kb.digit3Key.wasPressedThisFrame ? (ViewItem?)ViewItem.Shot : null,
+                         allowShot && kb != null && (kb.digit3Key.wasPressedThisFrame || kb.digit4Key.wasPressedThisFrame ||
+                                                   kb.digit5Key.wasPressedThisFrame) ? (ViewItem?)ViewItem.Shot : null,
                 Pressed = mouse != null && mouse.leftButton.wasPressedThisFrame,
                 Held = mouse != null && mouse.leftButton.isPressed, Blocked = blocked
             });

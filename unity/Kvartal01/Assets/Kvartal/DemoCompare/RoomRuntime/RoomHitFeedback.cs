@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Kvartal.DemoCompare.ActorView;
 using UnityEngine;
 
 namespace Kvartal.DemoCompare.RoomRuntime
@@ -7,12 +9,26 @@ namespace Kvartal.DemoCompare.RoomRuntime
     internal sealed class RoomHitFeedback : IDisposable
     {
         const float Duration = .23f;
-        readonly LineRenderer[] strokes = new LineRenderer[4];
+        const float PuffTime = .3f;
+        readonly LineRenderer[] strokes = new LineRenderer[12];
+        // Blood thrown by a hit: flying drops under gravity and a short-lived red mist.
+        readonly LineRenderer[] drops = new LineRenderer[96];
+        readonly (Vector3 from, Vector3 velocity, float born, float life, float width)[] flights =
+            new (Vector3, Vector3, float, float, float)[96];
+        readonly (Transform node, Material material, float born, float size)[] puffs =
+            new (Transform, Material, float, float)[6];
+        readonly System.Random spread = new System.Random(11);
+        readonly Material bloodMaterial;
+        Texture2D mistTexture;
+        int nextDrop, nextPuff;
         readonly AudioSource source;
         readonly Material material;
         readonly AudioClip plateClip;
         readonly AudioClip exposedClip;
-        Material woundMaterial;
+        const int MaxMarks = 90;
+        readonly List<(GameObject node, Material material, Mesh mesh)> marks = new List<(GameObject, Material, Mesh)>();
+        readonly Transform root;
+        Texture2D woundTexture;
         Vector3 point, surfaceNormal, tangent, bitangent;
         float started = float.NegativeInfinity;
         bool plate;
@@ -24,6 +40,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             material = new Material(shader);
             var node = new GameObject("Контакт");
             node.transform.SetParent(parent, false);
+            root = parent;
             source = node.AddComponent<AudioSource>();
             source.playOnAwake = false;
             source.spatialBlend = .55f;
@@ -42,25 +59,146 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 stroke.enabled = false;
                 strokes[i] = stroke;
             }
+            bloodMaterial = new Material(shader);
+            bloodMaterial.SetColor("_BaseColor", new Color(.36f, .008f, .006f));
+            for (int i = 0; i < drops.Length; i++)
+            {
+                var drop = new GameObject("Брызги").AddComponent<LineRenderer>();
+                drop.transform.SetParent(node.transform, false);
+                drop.sharedMaterial = bloodMaterial;
+                drop.positionCount = 2;
+                drop.useWorldSpace = true;
+                drop.generateLightingData = true;
+                drop.numCapVertices = 2;
+                drop.enabled = false;
+                drops[i] = drop;
+            }
         }
 
-        // A wound stays on the struck part and follows it until the actor is reset.
-        public void Mark(Transform part, Vector3 point, Vector3 normal)
+        // Round wounds that follow the skin, drops on the floor, and a spray of blood.
+        public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through)
         {
-            if (!woundMaterial)
+            if (!woundTexture) woundTexture = WoundArt.Texture();
+            Stick(model, hit, hit.Normal, .085f);
+            Spray(hit.Point, hit.Normal, through ? 16 : 28, .5f, 2.2f);
+            Puff(hit.Point + hit.Normal * .03f, direction, .26f);
+            // A bullet leaves a wider wound on the far side of a limb or the trunk.
+            if (through && model.TrySkin(hit.Point + direction * .025f, direction, .34f, out var exit))
             {
-                woundMaterial = new Material(material);
-                woundMaterial.SetColor("_BaseColor", new Color(.30f, .015f, .01f));
+                Stick(model, exit, -exit.Normal, .11f);
+                Spray(exit.Point, direction, 30, 1.2f, 4.2f);
+                Puff(exit.Point + direction * .05f, direction, .36f);
             }
-            var mark = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            mark.name = "Рана";
-            var collider = mark.GetComponent<Collider>();
+            Drop(hit.Point + direction * .12f);
+        }
+
+        void Spray(Vector3 point, Vector3 outward, int count, float slowest, float fastest)
+        {
+            float Next(float from, float to) => from + (to - from) * (float)spread.NextDouble();
+            for (int i = 0; i < count; i++)
+            {
+                var jitter = new Vector3(Next(-.6f, .6f), Next(-.4f, .8f), Next(-.6f, .6f));
+                flights[nextDrop] = (point, (outward + jitter).normalized * Next(slowest, fastest),
+                    Time.time, Next(.3f, .75f), Next(.006f, .017f));
+                nextDrop = (nextDrop + 1) % flights.Length;
+            }
+        }
+
+        void Puff(Vector3 at, Vector3 direction, float size)
+        {
+            var puff = puffs[nextPuff];
+            if (!puff.node)
+            {
+                if (!mistTexture) mistTexture = WoundArt.Mist();
+                var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                quad.name = "Кровавая пыль";
+                var collider = quad.GetComponent<Collider>();
+                collider.enabled = false;
+                UnityEngine.Object.Destroy(collider);
+                quad.transform.SetParent(root, false);
+                puff.node = quad.transform;
+                puff.material = WoundArt.Material(mistTexture);
+                quad.GetComponent<MeshRenderer>().sharedMaterial = puff.material;
+            }
+            puff.born = Time.time;
+            puff.size = size;
+            puff.node.SetPositionAndRotation(at, Quaternion.LookRotation(direction));
+            puff.node.gameObject.SetActive(true);
+            puffs[nextPuff] = puff;
+            nextPuff = (nextPuff + 1) % puffs.Length;
+        }
+
+        void DrawBlood()
+        {
+            for (int i = 0; i < drops.Length; i++)
+            {
+                var flight = flights[i];
+                float age = Time.time - flight.born;
+                var drop = drops[i];
+                drop.enabled = flight.life > 0f && age < flight.life;
+                if (!drop.enabled) continue;
+                var fall = Vector3.down * 9.81f;
+                var at = flight.from + flight.velocity * age + .5f * age * age * fall;
+                at.y = Mathf.Max(at.y, .006f);
+                var velocity = flight.velocity + fall * age;
+                drop.widthMultiplier = flight.width * (1f - .6f * age / flight.life);
+                drop.SetPosition(0, at);
+                drop.SetPosition(1, at - velocity * .014f);
+            }
+            foreach (var puff in puffs)
+            {
+                if (!puff.node || !puff.node.gameObject.activeSelf) continue;
+                float progress = (Time.time - puff.born) / PuffTime;
+                if (progress >= 1f)
+                {
+                    puff.node.gameObject.SetActive(false);
+                    continue;
+                }
+                puff.node.localScale = Vector3.one * puff.size * (.35f + .65f * Mathf.Sqrt(progress));
+                puff.material.SetFloat("_Fade", 1f - progress * progress);
+            }
+        }
+
+        void Stick(ArsaModelView model, SkinHit hit, Vector3 outward, float radius)
+        {
+            var material = WoundArt.Material(woundTexture);
+            material.SetFloat("_Born", Time.timeSinceLevelLoad);
+            var patch = model.Patch(hit, outward, radius, material);
+            if (patch) Keep(patch.gameObject, material, patch.sharedMesh);
+            else UnityEngine.Object.Destroy(material);
+        }
+
+        void Drop(Vector3 above)
+        {
+            var drop = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            drop.name = "Капли крови";
+            var collider = drop.GetComponent<Collider>();
             collider.enabled = false;
             UnityEngine.Object.Destroy(collider);
-            mark.GetComponent<MeshRenderer>().sharedMaterial = woundMaterial;
-            mark.transform.SetPositionAndRotation(point + normal * .002f, Quaternion.LookRotation(normal));
-            mark.transform.localScale = new Vector3(.028f, .028f, .008f);
-            mark.transform.SetParent(part, true);
+            var material = WoundArt.Material(woundTexture);
+            material.SetFloat("_Born", Time.timeSinceLevelLoad + .35f);
+            drop.GetComponent<MeshRenderer>().sharedMaterial = material;
+            float turn = (marks.Count * 137.5f) % 360f;
+            drop.transform.SetPositionAndRotation(new Vector3(above.x, .003f + .00002f * marks.Count, above.z),
+                Quaternion.Euler(90f, turn, 0f));
+            drop.transform.localScale = Vector3.one * (.14f + .02f * (marks.Count % 5));
+            drop.transform.SetParent(root, true);
+            Keep(drop, material, null);
+        }
+
+        void Keep(GameObject node, Material material, Mesh mesh)
+        {
+            marks.Add((node, material, mesh));
+            if (marks.Count <= MaxMarks) return;
+            Release(marks[0]);
+            marks.RemoveAt(0);
+        }
+
+        static void Release((GameObject node, Material material, Mesh mesh) mark)
+        {
+            if (mark.node) UnityEngine.Object.Destroy(mark.node);
+            if (mark.material) UnityEngine.Object.Destroy(mark.material);
+            if (mark.mesh) UnityEngine.Object.Destroy(mark.mesh);
         }
 
         public void Play(Vector3 hitPoint, Vector3 normal, bool armored)
@@ -71,8 +209,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             tangent = Vector3.Cross(normal, axis).normalized;
             bitangent = Vector3.Cross(normal, tangent);
             plate = armored;
-            started = Time.unscaledTime;
-            material.SetColor("_BaseColor", plate ? new Color(1f, .66f, .20f) : new Color(.82f, .79f, .68f));
+            started = Time.time;
+            material.SetColor("_BaseColor", plate ? new Color(1f, .66f, .20f) : new Color(.45f, .02f, .012f));
             source.transform.position = point;
             source.PlayOneShot(plate ? plateClip : exposedClip, .67f);
             Draw();
@@ -80,16 +218,20 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public void Draw()
         {
-            float progress = (Time.unscaledTime - started) / Duration;
+            DrawBlood();
+            float progress = (Time.time - started) / Duration;
             for (int i = 0; i < strokes.Length; i++)
             {
                 var stroke = strokes[i];
-                stroke.enabled = progress < 1f && (plate || i < 3);
+                // Blood sprays in more drops than plate dust and starts to fall.
+                stroke.enabled = progress < 1f && (!plate || i < 4);
                 if (!stroke.enabled) continue;
                 float angle = i * 1.71f + .3f;
                 var outwards = tangent * Mathf.Cos(angle) + bitangent * Mathf.Sin(angle);
-                var travel = outwards * (plate ? .12f : .059f) + surfaceNormal * .055f;
-                var start = point + surfaceNormal * .02f + travel * progress;
+                float reach = plate ? 1f : .45f + .11f * (i % 6);
+                var travel = (outwards * (plate ? .12f : .10f) + surfaceNormal * (plate ? .055f : .09f)) * reach;
+                var fall = Vector3.down * (plate ? 0f : .09f * progress * progress);
+                var start = point + surfaceNormal * .02f + travel * progress + fall;
                 stroke.widthMultiplier = (plate ? .014f : .019f) * (1f - progress);
                 stroke.SetPosition(0, start);
                 stroke.SetPosition(1, start + travel * (plate ? .58f : .36f));
@@ -127,7 +269,16 @@ namespace Kvartal.DemoCompare.RoomRuntime
             UnityEngine.Object.Destroy(material);
             UnityEngine.Object.Destroy(plateClip);
             UnityEngine.Object.Destroy(exposedClip);
-            if (woundMaterial) UnityEngine.Object.Destroy(woundMaterial);
+            foreach (var mark in marks) Release(mark);
+            marks.Clear();
+            UnityEngine.Object.Destroy(bloodMaterial);
+            foreach (var puff in puffs)
+            {
+                if (puff.node) UnityEngine.Object.Destroy(puff.node.gameObject);
+                if (puff.material) UnityEngine.Object.Destroy(puff.material);
+            }
+            if (mistTexture) UnityEngine.Object.Destroy(mistTexture);
+            if (woundTexture) UnityEngine.Object.Destroy(woundTexture);
         }
     }
 }

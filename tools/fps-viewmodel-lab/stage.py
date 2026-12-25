@@ -49,6 +49,9 @@ KNIFE_FILES = {
 for action in ("idle", "draw"):
     KNIFE_FILES.add(f"Character/Animations/AS_Hands_{action}.fbx")
     KNIFE_FILES.add(f"Weapon/Animations/AS_Knife_{action}.fbx")
+for swing in range(4):
+    KNIFE_FILES.add(f"Character/Animations/AS_Hands_swing_{swing}.fbx")
+    KNIFE_FILES.add(f"Weapon/Audio/SW_Swing_{swing}.WAV")
 
 GUID = re.compile(r"[a-f0-9]{32}")
 REFERENCE = re.compile(rb"guid:\s*([a-f0-9]{32})")

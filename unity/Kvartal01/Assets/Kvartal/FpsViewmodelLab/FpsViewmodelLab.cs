@@ -35,6 +35,7 @@ namespace Kvartal.FpsViewmodelLab
             public Motion emptyReload;
             public bool usesKnifeRig;
             public bool automatic;
+            public Motion[] attacks;
         }
 
         [SerializeField] private GameObject hands;
@@ -44,6 +45,9 @@ namespace Kvartal.FpsViewmodelLab
         [SerializeField] private Camera previewCamera;
         [SerializeField] private AudioSource playback;
         [SerializeField] private Item[] items;
+        // A host room owns input, the camera and the HUD. eye is where the stand camera stood.
+        [SerializeField] private bool roomRig;
+        [SerializeField] private Vector3 eye;
 
         private BonePose[] handsRest;
         private BonePose[] knifeRest;
@@ -57,6 +61,12 @@ namespace Kvartal.FpsViewmodelLab
         private Motion motion;
         private double startedAt;
         private bool pendingShot;
+        private Transform holder;
+        private Vector3 holderScale = Vector3.one;
+        private int nextAttack;
+
+        // A host room animates in game time, so a pause holds the hands with everything else.
+        private double Clock => roomRig ? Time.timeAsDouble : Time.unscaledTimeAsDouble;
 
         public int SelectedIndex => selected;
         public bool IsPlaying => motion != null;
@@ -73,9 +83,63 @@ namespace Kvartal.FpsViewmodelLab
             items = choices;
         }
 
+        public void ConfigureForRoom(Vector3 cameraEye)
+        {
+            roomRig = true;
+            eye = cameraEye;
+            previewCamera = null;
+        }
+
+        /// <summary>Hang the viewmodel on a host camera. The art is framed for 80 degrees vertical,
+        /// so a holder narrows it sideways and upwards to keep the same size on screen.</summary>
+        public Transform Attach(Camera camera)
+        {
+            previewCamera = camera;
+            holder = new GameObject("Viewmodel").transform;
+            holder.SetParent(camera.transform, false);
+            var scale = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(40f * Mathf.Deg2Rad);
+            holderScale = new Vector3(scale, scale, 1f);
+            transform.SetParent(holder, false);
+            transform.SetLocalPositionAndRotation(-eye, Quaternion.identity);
+            holder.localScale = holderScale;
+            return holder;
+        }
+
+        public float Duration(int index, Action action)
+        {
+            var next = MotionOf(items[index], action);
+            return next == null ? 0f : next.Duration;
+        }
+
+        /// <summary>Start an action now, cutting the current one short. Automatic fire needs this.</summary>
+        public void Play(Action action)
+        {
+            motion = null;
+            TryPlay(action);
+        }
+
+        /// <summary>Play the next knife swing and return how long it lasts.</summary>
+        public float Swing()
+        {
+            var item = items[selected];
+            var next = item.attacks != null && item.attacks.Length > 0
+                ? item.attacks[nextAttack++ % item.attacks.Length]
+                : item.primary;
+            Begin(item, next, Action.Primary);
+            return next.Duration;
+        }
+
+        private static Motion MotionOf(Item item, Action action) => action switch
+        {
+            Action.Primary => item.primary,
+            Action.Secondary => item.secondary,
+            Action.EmptyReload => item.emptyReload,
+            _ => null
+        };
+
         private void Awake()
         {
-            if (!hands || !knifeRig || !knifeSocket || !knifeMount || !previewCamera || !playback ||
+            if (!hands || !knifeRig || !knifeSocket || !knifeMount || (!roomRig && !previewCamera) || !playback ||
                 items == null || items.Length != 3)
             {
                 Debug.LogError("The FPS viewmodel lab is missing scene references. Recreate it from the editor menu.", this);
@@ -115,7 +179,7 @@ namespace Kvartal.FpsViewmodelLab
             }
             handsRest = Capture(hands);
 
-            cameraRest = previewCamera.transform.localRotation;
+            if (previewCamera) cameraRest = previewCamera.transform.localRotation;
             SelectItem(0);
         }
 
@@ -133,7 +197,8 @@ namespace Kvartal.FpsViewmodelLab
 
         private void Update()
         {
-            FinishMotion(Time.unscaledTimeAsDouble);
+            FinishMotion(Clock);
+            if (roomRig) return;
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
@@ -156,7 +221,7 @@ namespace Kvartal.FpsViewmodelLab
 
         private void LateUpdate()
         {
-            var now = Time.unscaledTimeAsDouble;
+            var now = Clock;
             ApplyPose((float)(now - startedAt));
         }
 
@@ -176,7 +241,7 @@ namespace Kvartal.FpsViewmodelLab
             selected = index;
             motion = null;
             pendingShot = false;
-            startedAt = Time.unscaledTimeAsDouble;
+            startedAt = Clock;
             for (var i = 0; i < items.Length; i++)
                 items[i].weapon.SetActive(i == selected);
             ApplyPose(0f);
@@ -189,17 +254,16 @@ namespace Kvartal.FpsViewmodelLab
 
             var item = items[selected];
             if (item.usesKnifeRig && action != Action.Primary) return false;
-            var next = action switch
-            {
-                Action.Primary => item.primary,
-                Action.Secondary => item.secondary,
-                Action.EmptyReload => item.emptyReload,
-                _ => null
-            };
+            var next = MotionOf(item, action);
             if (next == null || next.Duration <= 0f) return false;
+            Begin(item, next, action);
+            return true;
+        }
 
+        private void Begin(Item item, Motion next, Action action)
+        {
             motion = next;
-            startedAt = Time.unscaledTimeAsDouble;
+            startedAt = Clock;
             if (action == Action.Primary && !item.usesKnifeRig)
             {
                 if (next.sound) playback.PlayOneShot(next.sound);
@@ -215,10 +279,17 @@ namespace Kvartal.FpsViewmodelLab
                 }
             }
             ApplyPose(0f);
-            return true;
         }
 
         private void ApplyPose(float time)
+        {
+            // Poses are computed in world space, so compute them unscaled and narrow the result.
+            if (holder) holder.localScale = Vector3.one;
+            Pose(time);
+            if (holder) holder.localScale = holderScale;
+        }
+
+        private void Pose(float time)
         {
             var item = items[selected];
             Restore(handsRest);
@@ -260,7 +331,7 @@ namespace Kvartal.FpsViewmodelLab
             }
 
             var kick = 0f;
-            if (motion != null && motion.recoilDegrees > 0f)
+            if (motion != null && motion.recoilDegrees > 0f && previewCamera)
             {
                 var remaining = 1f - Mathf.Clamp01(time / motion.Duration);
                 var recoil = remaining * remaining;
@@ -273,7 +344,7 @@ namespace Kvartal.FpsViewmodelLab
                     pivot + rotation * (handsTransform.position - pivot) - camera.forward * (0.025f * recoil),
                     rotation * handsTransform.rotation);
             }
-            previewCamera.transform.localRotation = cameraRest * Quaternion.Euler(-kick * 0.15f, 0f, 0f);
+            if (!roomRig) previewCamera.transform.localRotation = cameraRest * Quaternion.Euler(-kick * 0.15f, 0f, 0f);
         }
 
         private static void SampleLoop(AnimationClip clip, GameObject target, float time)
@@ -302,7 +373,7 @@ namespace Kvartal.FpsViewmodelLab
 
         private void OnGUI()
         {
-            if (selected < 0) return;
+            if (selected < 0 || roomRig) return;
 
             var item = items[selected];
             GUILayout.BeginArea(new Rect(18, 18, 370, item.usesKnifeRig ? 58 : 105), GUI.skin.box);

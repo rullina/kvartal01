@@ -15,7 +15,7 @@ using Kvartal.Contracts;
 namespace Kvartal.DemoCompare.RoomRuntime
 {
     [DisallowMultipleComponent, RequireComponent(typeof(DemoCompareRoom)), DefaultExecutionOrder(-20)]
-    public sealed class ArsaRoomBinding : MonoBehaviour
+    public sealed partial class ArsaRoomBinding : MonoBehaviour
     {
         const int TickRate = 60;
         const double TickSeconds = 1.0 / TickRate;
@@ -24,12 +24,14 @@ namespace Kvartal.DemoCompare.RoomRuntime
         const float ShoveStrength = 190f;
         const float OpenShoveStrength = 42f;
         const float ContactRange = 6f;
-        // ARSA: one plate hit pushes hard but never knocks down (falls from about 80); a burst does.
+        // One plate hit pushes hard without a knockdown on both engines (ARSA falls from about 80).
+        // A burst knocks down.
         const float PlateStrength = 70f;
-        const float OpenPlateStrength = 62f; // Not yet retuned: Open Delirium++ is unmeasured.
         // Proposed, not yet approved by the owner: vest and helmet push less than the plate, no wound.
         const float VestStrength = 50f;
         const float HelmetStrength = 35f;
+        const float KnifeStrength = 40f;
+        const float KnifeReach = 1.4f;
         const float ExposedStrength = 44f;
 
         DemoCompareRoom room;
@@ -39,6 +41,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         {
             room = GetComponent<DemoCompareRoom>();
             room.Bind(OpenRoom);
+            StartSmoke();
         }
 
         RoomLease OpenRoom(BackendChoice choice, ulong generation, Transform views)
@@ -136,7 +139,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 GUI.Label(new Rect(16, Screen.height - 42, Screen.width - 32, 28), active.LastContact);
         }
 
-        sealed class Session : IDisposable, IBulletWorld
+        sealed partial class Session : IDisposable, IBulletWorld
         {
             readonly RoomActor[] actors = new RoomActor[2];
             readonly BackendChoice choice;
@@ -155,15 +158,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public ulong Generation { get; }
             public bool Menu { get; private set; } = true;
             public bool WantsGrab => !Menu && input.isActiveAndEnabled && input.SelectedItem == ViewItem.Marker;
-            public bool WeaponSelected => input != null && input.SelectedItem == ViewItem.Shot;
+            public bool WeaponSelected => automated || (input != null && input.SelectedItem == ViewItem.Shot);
             public string WeaponStatus => !firstPerson.Ready ? "Оружие: подготовьте модели через меню Kvartal"
-                : firstPerson.Reloading ? "Перезарядка…" : $"{firstPerson.Magazine} / {firstPerson.Reserve}   E — магазин";
+                : firstPerson.Status;
             public RoomGrabTool Grab { get; private set; }
             public string Revision => actors[0].Revision;
             bool UsesArsa => choice == BackendChoice.Arsa;
             public string Capabilities =>
                 "Tab — камера/меню · WASD — движение\nЛКМ: 1 — захват · 2 — толчок" +
-                " · 3 — оружие\nПКМ — прицел · E — магазин\nR — сброс · F1/F2 — по одному";
+                " · 3/4/5 — M1911, AKX200, нож\nПКМ — прицел · E — магазин\nR — сброс · F1/F2 — по одному";
             public string LastContact { get; private set; }
             public float FeedbackUntil { get; private set; }
 
@@ -191,6 +194,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 actors[0] = OpenActor(0);
                 actors[1] = OpenActor(1);
                 firstPerson = new RoomFirstPerson(camera, views);
+                firstPerson.Stab += Stab;
                 input = views.gameObject.AddComponent<InputViewPresenter>();
                 input.Begin(camera, intent => contact(this, intent), initialItem: ViewItem.Shot, roomLimit: 3.38f, showToolMarker: false);
                 input.SetMenuOrPause(Menu);
@@ -245,12 +249,18 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             public void PresentWeapon(Mouse mouse, Keyboard keyboard, float dt)
             {
-                bool usable = !Menu && WeaponSelected && mouse != null && Application.isFocused && Time.timeScale > 0f;
+                bool usable = automated || (!Menu && WeaponSelected && mouse != null && Application.isFocused && Time.timeScale > 0f);
+                if (usable && keyboard != null)
+                {
+                    if (keyboard.digit3Key.wasPressedThisFrame) firstPerson.Select(RoomWeapon.Pistol);
+                    if (keyboard.digit4Key.wasPressedThisFrame) firstPerson.Select(RoomWeapon.Rifle);
+                    if (keyboard.digit5Key.wasPressedThisFrame) firstPerson.Select(RoomWeapon.Knife);
+                }
                 var muzzle = firstPerson.Muzzle - room.Camera.transform.position;
                 bool blocked = fireQueued && room.RaycastSurface(new Ray(room.Camera.transform.position, muzzle.normalized),
                     muzzle.magnitude, out _);
-                firstPerson.Frame(usable, mouse != null && mouse.leftButton.isPressed,
-                    mouse != null && mouse.rightButton.isPressed, keyboard != null && keyboard.eKey.isPressed,
+                firstPerson.Frame(usable, automated ? autoHold : mouse != null && mouse.leftButton.isPressed,
+                    !automated && mouse != null && mouse.rightButton.isPressed, keyboard != null && keyboard.eKey.isPressed,
                     fireQueued, keyboard != null && keyboard.eKey.wasPressedThisFrame, !blocked, dt);
                 fireQueued = false;
             }
@@ -269,7 +279,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var actor = FindShot(from, direction, limit, out var skin);
                 if (actor != null)
                 {
-                    var target = new ContactTarget(() => Strike(actor, from, from + direction * limit, skin));
+                    var target = new ContactTarget(() => Strike(actor, from, from + direction * limit, skin, false));
                     hit = new BallisticHit(UnityAxes.ToCore(skin.Point), UnityAxes.ToCore(skin.Normal), target, skin.Part);
                     return true;
                 }
@@ -279,28 +289,38 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 return true;
             }
 
+            void Stab()
+            {
+                var from = room.Camera.transform.position;
+                var direction = room.Camera.transform.forward;
+                float reach = room.RaycastSurface(new Ray(from, direction), KnifeReach, out var wall)
+                    ? wall.distance : KnifeReach;
+                var actor = FindShot(from, direction, reach, out var skin);
+                if (actor != null) Strike(actor, from, from + direction * KnifeReach, skin, true);
+            }
+
             public bool TryGetPlayerPosition(out BallisticVec position)
             {
                 position = default;
                 return false;
             }
 
-            void Strike(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin)
+            void Strike(RoomActor actor, Vector3 from, Vector3 to, SkinHit skin, bool blade)
             {
                 // Plate and vest hits shove the whole torso; other hits act on the struck part.
                 bool armored = skin.Zone != HitZone.Open;
-                bool torso = armored && actor.TorsoReachable(from, skin.Point);
+                bool torso = !blade && armored && actor.TorsoReachable(from, skin.Point);
                 bool plate = torso && skin.Zone == HitZone.Plate;
                 if (torso)
                     RoomActor.Require(actor.Strike(++contactSerial, from, to,
-                        !plate ? VestStrength : UsesArsa ? PlateStrength : OpenPlateStrength, actor.PlatePart, skin.Point));
+                        plate ? PlateStrength : VestStrength, actor.PlatePart, skin.Point));
                 else if (actor.TryAim(from, to, skin.Point, skin.Part, out var aimFrom, out var aimTo, out var part))
                     RoomActor.Require(actor.Strike(++contactSerial, aimFrom, aimTo,
-                        armored ? HelmetStrength : ExposedStrength, part, null));
+                        blade ? KnifeStrength : armored ? HelmetStrength : ExposedStrength, part, null));
                 actor.ShowHit(skin.Point, skin.Normal, plate);
                 // Damage follows the visible hit, not the engine's thinner volumes, so no part has gaps.
                 // Plate, vest and helmet leave no wound for now.
-                int wounds = armored ? 0 : actor.Wound(skin.Part, skin.Point, skin.Normal);
+                int wounds = armored ? 0 : actor.Wound(skin, (to - from).normalized, !blade);
                 NativePoseMap.TrySlot(UsesArsa ? PoseSource.Arsa : PoseSource.Open, skin.Part, out var slot);
                 var zone = skin.Zone == HitZone.Plate ? "бронеплита" : armored ? "мягкая броня" : "открытая часть";
                 Describe(actor.Name + " · " + zone + " · " + slot + (armored ? " · без раны" : " · ран: " + wounds));
@@ -364,11 +384,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             public void Advance(float seconds)
             {
+                if (frozen) { accumulatedTime = 0; return; }
                 accumulatedTime = Math.Min(accumulatedTime + seconds, MaxStepsPerFrame * TickSeconds);
                 int steps = (int)(accumulatedTime / TickSeconds);
                 accumulatedTime -= steps * TickSeconds;
                 for (int i = 0; i < steps; i++)
                 {
+                    Ticks++;
                     foreach (var actor in actors)
                     {
                         actor.Step();
