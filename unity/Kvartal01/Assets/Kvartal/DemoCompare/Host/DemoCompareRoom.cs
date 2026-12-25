@@ -193,7 +193,7 @@ namespace Kvartal.DemoCompare.Host
         {
             if (selection == null || !MenuVisible) return;
             UseUiFont();
-            GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(390, Screen.width - 32), 177), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(390, Screen.width - 32), 236), GUI.skin.box);
             GUILayout.Label("DemoCompare - тестовая комната");
             GUILayout.Label("Backend: " + (selection.Selected == BackendChoice.Arsa ? "ARSA"
                 : selection.Selected == BackendChoice.Open ? "Open Delirium++" : "Арена: ARSA + Open Delirium++"));

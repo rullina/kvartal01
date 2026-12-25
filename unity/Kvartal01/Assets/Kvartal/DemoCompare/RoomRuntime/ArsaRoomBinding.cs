@@ -153,7 +153,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             var pointer = active.Grab.Active ? active.Grab.Pointer : room.Camera.pixelRect.center;
             GUI.DrawTexture(new Rect(pointer.x - 1, Screen.height - pointer.y - 1, 3, 3), Texture2D.whiteTexture);
             if (active.WeaponSelected)
-                GUI.Label(new Rect(Screen.width - 260, Screen.height - 49, 244, 32), active.WeaponStatus);
+                GUI.Label(new Rect(Screen.width - 456, Screen.height - 49, 440, 32), active.WeaponStatus);
             if (Time.unscaledTime < active.FeedbackUntil)
                 GUI.Label(new Rect(16, Screen.height - 42, Screen.width - 32, 28), active.LastContact);
         }
