@@ -1,19 +1,18 @@
-# tools/unity-assets: конвейер конвертации ассетов для Unity (U-02)
+# Unity asset conversion pipeline (U-02)
 
-Репозиторий: rullina/kvartal01. Задача U-02 из плана переноса на Unity (заявка в issue #14).
-Скрипты читают `assets/` и `audio/` и готовят всё, что Unity не прочтёт как есть. Результаты по умолчанию идут в `tools/unity-assets/out/` (в Git не кладутся, пересоздаются). Нужны Python 3 с Pillow и NumPy (для `channels.py`) и Godot 4.6.2 (для клипов).
+In rullina/kvartal01, U-02 (issue #14) prepares files in `assets/` and `audio/` that Unity cannot consume directly. Regenerate output in `tools/unity-assets/out/` by default. Never commit it. Use Python 3 with Pillow and NumPy for `channels.py` and Godot 4.6.2 for clips.
 
-| Скрипт | Что делает | Проверено |
+| Script | Purpose | Recorded checks |
 |---|---|---|
-| `report.py` | Отчёт по файлам: размеры, файлы больше 50 МБ, что Unity не прочтёт (`.res`, `.tres`, `.gdshader*`), текстуры не степень двойки, WAV, битые ссылки `.gltf`. `--strict` для CI | запущен: 539 файлов, 402,9 МБ, больше 50 МБ нет |
-| `channels.py` | 12 текстур `*_albedo_rough.png` в URP (`*_albedo_smooth.png`: альфа = 1 − шероховатость) и HDRP (`*_albedo.png` + `*_mask.png`: R металл, G окклюзия, B деталь, A гладкость). Детерминированно | запущен, каналы сверены попиксельно с исходником |
-| `glb_report.py` | 21 glb/gltf: расширения KHR, какие материалы их используют, скины, анимации, заметки по поддержке в glTFast | запущен |
-| `rocketbox.py` | Карта Humanoid (55 костей Unity → `Bip01 …`), проверка 21 FBX, таблица материалов по правилам `actor.gd` | запущен: 21 модель без проблем |
-| `godot/export_clips.gd` | Клипы из `rocketbox_anims.res` и `rocketbox_combat.res` в JSON (кривые по костям) и скелет модели | запущен на Godot 4.6.2 headless: 14 + 43 клипа, скелет 81 кость, два запуска дают одинаковые файлы (~11,5 МБ JSON), все кости клипов есть в скелете и в карте Humanoid |
-| `run_all.sh`, `test_pipeline.py` | Все скрипты подряд (клипы при заданном `GODOT`); проверки `[unity_assets] failures=0` без Godot | запущены |
-| `unity-editor/*.cs` | Editor-скрипты Unity: импорт FBX как Humanoid, проверка аватаров, материалы Rocketbox, клипы из JSON, настройки текстур | **не компилировались**: Unity в облаке не запускается |
+| `report.py` | Report sizes, files over 50 MB, unsupported `.res`, `.tres` and `.gdshader*` files, non-power-of-two textures, WAVs and broken `.gltf` links. Use `--strict` in CI. | 539 files, 402.9 MB, none over 50 MB |
+| `channels.py` | Deterministically convert 12 `*_albedo_rough.png` textures. URP uses `*_albedo_smooth.png` with alpha = 1 − roughness. HDRP uses `*_albedo.png` and `*_mask.png` with R metallic, G occlusion, B detail and A smoothness. | Compared channels pixel by pixel with source |
+| `glb_report.py` | Check 21 glb/gltf files for KHR extensions and materials using them, skins and animations. Include glTFast support notes. | Ran |
+| `rocketbox.py` | Map 55 Unity Humanoid bones to `Bip01 …`, check 21 FBX files and tabulate materials following `actor.gd`. | All 21 models passed |
+| `godot/export_clips.gd` in the archive | Export `rocketbox_anims.res` and `rocketbox_combat.res` clips as per-bone JSON curves plus the model skeleton. | Headless Godot 4.6.2 exported 14 + 43 clips and an 81-bone skeleton. Two runs produced identical files (~11.5 MB JSON). All clip bones appeared in the skeleton and Humanoid map. |
+| `run_all.sh`, `test_pipeline.py` | Run the pipeline in sequence, exporting clips only with `GODOT` set. Run checks without Godot and expect `[unity_assets] failures=0`. | Both ran |
+| `unity-editor/*.cs` | Import FBX as Humanoid, validate avatars, create Rocketbox materials, import JSON clips and configure textures. | **Uncompiled** in the original cloud environment without Unity |
 
-## Запуск
+## Run
 
 ```sh
 python3 tools/unity-assets/report.py            # out/report.md, report.json
@@ -23,21 +22,21 @@ python3 tools/unity-assets/rocketbox.py         # out/rocketbox.json, rocketbox.
 python3 tools/unity-assets/test_pipeline.py
 ```
 
-Для повторной выгрузки клипов открой [экспортёр в архиве](https://github.com/rullina/kvartal01/tree/archive/godot/tools/unity-assets). Нужен импортированный проект (`godot --headless --import`, первый раз 7+ минут).
+For clip re-export, use the [archived exporter](https://github.com/rullina/kvartal01/tree/archive/godot/tools/unity-assets). Import the project first with `godot --headless --import` (7+ minutes initially). When using `run_all.sh` with `GODOT` set, point `KVARTAL_GODOT_ARCHIVE` at the archive checkout containing `project.godot`.
 
-## Как это встроится в Unity-проект (после U-00)
+## Integrate after U-00
 
-1. Скопировать `unity-editor/*.cs` в `Assets/Kvartal/**/Editor/` (отдельная сборка Editor).
-2. Положить рядом результаты: `rocketbox.json`, `textures/*`, `clips_*.json`, `skeleton.json`. Пути в таблице идут от корня репозитория (`assets/characters/...`), константа `RocketboxMaterials.AssetRoot` привязывает их к папке в Unity.
-3. Меню `Kvartal/Assets/…`: «Проверить аватары Rocketbox», «Создать материалы Rocketbox», «Импортировать клипы из JSON», «Проверить покой скелета».
-4. Batchmode: `-executeMethod Kvartal.Assets.Editor.ClipImporter.BatchImport -clipsDir <папка> -outDir <папка в Assets>`.
+1. Copy `unity-editor/*.cs` into `Assets/Kvartal/**/Editor/` in a separate Editor assembly.
+2. Place `rocketbox.json`, `textures/*`, `clips_*.json` and `skeleton.json` alongside. Paths in the table start at the repository root (`assets/characters/...`). `RocketboxMaterials.AssetRoot` maps them to a Unity folder.
+3. Under `Kvartal/Assets/…`, use **Проверить аватары Rocketbox** to check avatars, **Создать материалы Rocketbox** to create materials, **Импортировать клипы из JSON** to import clips and **Проверить покой скелета (Godot против Unity)** to compare rest poses.
+4. For batchmode use `-executeMethod Kvartal.Assets.Editor.ClipImporter.BatchImport -clipsDir <directory> -outDir <directory under Assets>`.
 
-## Что решено и что открыто
+## Decisions and open checks
 
-- **Шероховатость.** В Godot `*_albedo_rough.png` хранит шероховатость в альфе; Unity хочет гладкость, `smoothness = 1 − roughness`. Металличность в Godot задаёт код материала, а не текстура, поэтому по умолчанию 0 (`channels.py --metallic имя=значение` меняет).
-- **Нормали** (373 `.import` с `normal_map_invert_y=false`): формат OpenGL, как в Unity. Нужно только выставить Texture Type = Normal map (делает `TextureImportSettings.cs`).
-- **glb.** `KHR_materials_pbrSpecularGlossiness` (pkm, fp_pistol) устарел и объявлен **обязательным** (`extensionsRequired`), поэтому без поддержки в загрузчике файл не откроется целиком: лучше переэкспортировать в metallic-roughness. `KHR_materials_transmission` (УАЗ) в URP зависит от Opaque Texture. Поддержка в glTFast описана по документации, в Unity не проверена.
-- **Клипы.** Клипы выгружаются как Generic-кривые по костям. Humanoid-ретаргет (общие клипы на 21 модель) делает U-30: запечь мышечные кривые через `HumanPoseHandler` либо импортировать исходные FBX/glTF-анимации с Humanoid-рига. Сырьё Kevin Iglesias не в Git (лицензия), Quaternius CC0.
-- **Оси.** Godot правосторонний, Unity левосторонний; по умолчанию зеркало по X. Корректность проверяет «Проверить покой скелета» (в Unity).
-- **Шейдеры** (`*.gdshader`) и навмеши (`*.tres`) не переносятся: их переписывают задачи U-20, U-21, U-23.
-- **Правило 50 МБ.** Ни один исходный файл не превышает; результаты скриптов в `out/` не коммитятся.
+- **Roughness.** Godot packs roughness into the alpha of `*_albedo_rough.png`. Unity needs `smoothness = 1 − roughness`. Godot sets metallic in material code, so default to 0. Override with `channels.py --metallic name=value`.
+- **Normals.** The 373 `.import` files with `normal_map_invert_y=false` use OpenGL normals as Unity does. `TextureImportSettings.cs` only needs to set Texture Type to Normal map.
+- **GLB.** pkm and fp_pistol declare deprecated `KHR_materials_pbrSpecularGlossiness` in `extensionsRequired`. Loaders without support cannot fully open these files. Prefer re-exporting as metallic-roughness. URP transmission for the UAZ (`KHR_materials_transmission`) depends on Opaque Texture. glTFast support comes from documentation and remains unverified in Unity.
+- **Clips.** Export Generic curves per bone. U-30 handles Humanoid retargeting for all 21 models by baking muscle curves through `HumanPoseHandler` or importing original FBX/glTF animations from a Humanoid rig. Licensing keeps Kevin Iglesias source material outside Git. Quaternius uses CC0.
+- **Axes.** Godot is right-handed and Unity left-handed. This pipeline mirrors X by default. Verify the conversion in Unity with the rest-pose check.
+- **Excluded formats.** U-20, U-21 and U-23 rewrite shaders (`*.gdshader`) and navigation meshes (`*.tres`) separately.
+- **Size.** No source file exceeded 50 MB. Keep `out/` untracked.
