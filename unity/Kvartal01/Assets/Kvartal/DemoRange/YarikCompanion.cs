@@ -9,6 +9,7 @@ using Kvartal.Story.Yarik;
 using Kvartal.Story.Yarik.UnityAdapters;
 using Kvartal.Vehicles.Pilot;
 using UnityEngine;
+using Rect = UnityEngine.Rect;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
