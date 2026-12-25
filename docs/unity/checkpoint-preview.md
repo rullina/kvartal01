@@ -1,22 +1,22 @@
-# I-24 · Восстановление контрольной точки в Unity
+# I-24 · Restore a checkpoint in Unity
 
-В [Замысле rullina/kvartal01, I-24](../map/ideas.md#i-24--меню-настройки-и-контрольные-точки) предусмотрено продолжение после перезапуска. Стенд проверяет восстановление координат и направления взгляда в отдельном пробном слоте.
+[Design I-24 for rullina/kvartal01](../map/ideas.md#i-24--меню-настройки-и-контрольные-точки) calls for resuming after a restart. The preview tests position and view direction in a separate test slot.
 
-## Проверка в редакторе
+## Editor check
 
-1. Откройте `unity/Kvartal01` в Unity 6000.3.30f1. Выберите **Kvartal → Проверки → Открыть полигон контрольной точки**. Cancel в диалоге сохранения оставляет открытую сцену без изменений.
-2. Нажмите Play. На станции А виден голубой блок. Перейдите на **станцию Б**: в кадре охристый блок, координаты и углы меняются. Нажмите **Сохранить** и проверьте сообщение о записи.
-3. Выйдите из Play; для холодной проверки закройте и запустите редактор снова. Откройте полигон и нажмите Play. Начальная точка всегда А; нажмите **Восстановить**. Должны вернуться кадр Б и записанные координаты, поворот и наклон. Шаг можно повторить после записи точки А.
-4. При первом запуске без пробного файла кнопка **Восстановить** сообщает, что точки нет, и оставляет камеру на месте. Повреждённый или недоступный пробный файл тоже не перемещает камеру. Проверять повреждение вручную не нужно: локальный тест делает это только в своём временном каталоге.
+1. Open `unity/Kvartal01` in Unity 6000.3.30f1. Choose **Kvartal → Проверки → Открыть полигон контрольной точки**. Cancel in the save dialog leaves the open scene unchanged.
+2. Press Play. Station A shows a blue block. Switch to station B (**Станция Б**). Expect an ochre block and a change in coordinates and angles. Select Save (**Сохранить**) and check the write confirmation.
+3. Exit Play. For a cold test, close and restart the Editor. Reopen the preview and press Play. It always starts at A. Select Restore (**Восстановить**). Expect the view from B with the saved coordinates, yaw and pitch. Repeat after saving A if desired.
+4. On first launch without a preview file, Restore reports no checkpoint and leaves the camera in place. A corrupt or inaccessible file must also leave the camera in place. The local test checks corruption only in its own temporary directory. No manual corruption test is needed.
 
-Сцена и материалы генерируются в игнорируемой `Assets/Generated/CheckpointPreview/`, стартовая сцена и Build Settings не меняются. В режиме Play явная кнопка записи использует `Application.persistentDataPath/Kvartal.CheckpointPreview/view-v1.save`; чтение его не создаёт. Настоящий `checkpoint.save` и глобальный путь слота не меняются.
+The preview generates the scene and materials in the ignored `Assets/Generated/CheckpointPreview/` directory. The startup scene and Build Settings stay unchanged. In Play mode, only an explicit save writes `Application.persistentDataPath/Kvartal.CheckpointPreview/view-v1.save`. Reading never creates it. The real `checkpoint.save` and global slot path stay untouched.
 
-## Автопроверка
+## Automated check
 
 ```sh
 sh 'unity/Kvartal01/Tests~/CheckpointPreview/check.sh'
 ```
 
-Скрипт компилирует тот же C#-адаптер пробного слота и существующий `CheckpointStore`. Шесть отдельных процессов .NET проверяют отсутствие записи при чтении, сохранение, холодное чтение координат и углов, замену записи, холодное чтение новой записи и отказ от повреждённого файла. Проверяется, что соседний файл с именем штатного слота не меняется. Проверки прошли на Linux.
+The script compiles the same C# preview adapter and existing `CheckpointStore`. Six separate .NET processes check reading without writing, saving, cold reads of coordinates and angles, replacement, a cold read of the replacement and rejection of a corrupt file. They also check that a neighboring file named like the regular slot stays unchanged. These checks passed on Linux.
 
-В EditMode-тесте `CheckpointPreviewPanelTests` компонент переносит сохранённую позицию и направление на новую камеру. При пустом или повреждённом слоте камера остаётся на месте. Тест использует скрытую временную сцену и отдельную папку. На предыдущей базе [GameCI выполнил импорт, EditMode и сборку Win64](https://github.com/rullina/kvartal01/actions/runs/50337708837/job/155281927897). Ручной холодный перезапуск редактора и нативный запуск Windows предстоит проверить.
+The `CheckpointPreviewPanelTests` EditMode test uses a hidden temporary scene and separate directory. It applies the saved position and direction to a new camera. An empty or corrupt slot must leave the camera in place. On an earlier base, [GameCI ran import, EditMode and a Win64 build](https://github.com/rullina/kvartal01/actions/runs/50337708837/job/155281927897). A manual cold Editor restart and native Windows run remain outstanding.

@@ -1,27 +1,29 @@
-# Адаптер ядра состояния для Unity: настройки, главы, слоты, цели и меню (U-10)
+# U-10 Unity state adapter for settings, chapters, saves, objectives and menus
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Чистая логика `Settings`, `CheckpointStore`, `Objectives`, `Route`, `Chapter` и `MenuFlow` уже в `unity/Kvartal01/Assets/Kvartal/Core/State/` (не менялась), адаптер ввода и паузы `Core/Controls` — из PR #67. Здесь добавлен Unity-адаптер состояния: `unity/Kvartal01/Assets/Kvartal/Core/StateUnity/`, тесты: `unity/Kvartal01/Tests~/CoreStateUnity/` (`dotnet test`).
+[rullina/kvartal01](https://github.com/rullina/kvartal01) uses the input and pause adapter from PR #67 (`Core/Controls`). This stage left `Settings`, `CheckpointStore`, `Objectives`, `Route`, `Chapter` and `MenuFlow` unchanged in `unity/Kvartal01/Assets/Kvartal/Core/State/`. The adapter is in `unity/Kvartal01/Assets/Kvartal/Core/StateUnity/` and its tests in `unity/Kvartal01/Tests~/CoreStateUnity/`.
 
-**Честно о статусе.** Редактор Unity, Windows, видеокарта, FPS и звук в наушниках не проверялись. Адаптер проверен через `dotnet test` на Linux против **минимальных заглушек** (`Tests~/CoreStateUnity/Stubs/UnityStubs.cs`), набранных по документации Unity 6 / uGUI 2.0 / `AudioMixer`, а также прогнаны все 89 тестов чистой логики `Tests~/CoreState`.
+**Recorded checks.** Linux `dotnet test` exercised the adapter against minimal stubs (`Tests~/CoreStateUnity/Stubs/UnityStubs.cs`) based on Unity 6, uGUI 2.0 and `AudioMixer` documentation. All 89 logic tests in `Tests~/CoreState` also ran. See the outstanding checks below.
 
-## Состав
+## Components
 
-| Файл | Что делает |
+The table retains the file labels from this stage. Look up the basenames directly under `StateUnity/` in the current tree.
+
+| File | Behavior |
 |---|---|
-| `Unity/CoreStateAxes.cs` | Перевод координат Godot (`−Z`) ↔ Unity (`+Z`) |
-| `Unity/UnitySettingsAdapter.cs` | `UnityAudioMixerAdapter` (`IAudioMixer` поверх `AudioMixer.SetFloat` с mute = `−80 дБ`), `UnityCorePaths` (`Application.persistentDataPath` для `settings.cfg`, миграции `quality.cfg` и `checkpoint.save`), `UnityCameraFovSync` (`Settings.VerticalFov` → `Camera.fieldOfView`) |
-| `UnityObjectivesAdapter.cs` | `UnityGoalTarget` (`IGoalTarget`) и `UnityMarkerCamera` (`IMarkerCamera` с переворотом `Z` и переводом экранного `Y`) |
-| `ObjectivesOverlayBehaviour.cs` | Компонент uGUI для плашки цели и маркера расстояния |
-| `Unity/UnityChapterWorld.cs` | `UnityChapterWorld` (`IChapterWorld` с очередью отложенных действий `Defer`/`FlushDeferred`, уведомлениями контрольной точки и вызовом `MenuFlow.ShowResult`) и контракт снимка мира `IWorldSnapshotBridge` |
-| `Unity/UnityMenuUiBehaviour.cs` | Реализация `IMenuUi` (из `Core/Controls/Logic/PauseHost.cs`) на uGUI: экраны `Title`/`Confirm`/`Pause`/`Death`/`End`, панель настроек, сводка `Chapter.Summary()` и строка статуса `MenuFlow.Status` |
-| `Unity/CoreStateBehaviour.cs` | Тонкий `MonoBehaviour`: исполняет `FlushDeferred`, тикает `Chapter.Tick` по реальному времени при замедлении Q и останавливает при паузе (`Time.timeScale == 0`), тикает `Route`, связывает `Route.Reached` → `Chapter.Checkpoint` и `Settings.Changed` → FOV камеры, сохраняет слот при выходе (`OnApplicationQuit`) |
+| `Unity/CoreStateAxes.cs` | Converts between Godot (`−Z`) and Unity (`+Z`) coordinates. |
+| `Unity/UnitySettingsAdapter.cs` | `UnityAudioMixerAdapter` implements `IAudioMixer` via `AudioMixer.SetFloat` with mute at −80 dB. `UnityCorePaths` uses `Application.persistentDataPath` for `settings.cfg`, `quality.cfg` migration and `checkpoint.save`. `UnityCameraFovSync` applies `Settings.VerticalFov` to `Camera.fieldOfView`. |
+| `UnityObjectivesAdapter.cs` | Provides `UnityGoalTarget` (`IGoalTarget`) and `UnityMarkerCamera` (`IMarkerCamera` with `Z` inversion and screen `Y` conversion). |
+| `ObjectivesOverlayBehaviour.cs` | Displays the objective panel and distance marker in uGUI. |
+| `Unity/UnityChapterWorld.cs` | `UnityChapterWorld` implements `IChapterWorld` with a deferred queue (`Defer`/`FlushDeferred`), checkpoint notifications and a call to `MenuFlow.ShowResult`. `IWorldSnapshotBridge` defines the world snapshot contract. |
+| `Unity/UnityMenuUiBehaviour.cs` | Implements `IMenuUi` from `Core/Controls/Logic/PauseHost.cs` in uGUI. Provides `Title`/`Confirm`/`Pause`/`Death`/`End` screens, settings, `Chapter.Summary()` and the `MenuFlow.Status` line. |
+| `Unity/CoreStateBehaviour.cs` | A `MonoBehaviour` runs `FlushDeferred`, advances `Chapter.Tick` in real time during Q slow motion and stops it on pause (`Time.timeScale == 0`). It ticks `Route`, connects `Route.Reached` to `Chapter.Checkpoint` and `Settings.Changed` to camera FOV, and saves the slot on exit (`OnApplicationQuit`). |
 
-## Как подключить вместе с PR #67 (Bootstrap, U-00)
+## Bootstrap setup with PR #67 (U-00)
 
 ```csharp
 var mixer      = new UnityAudioMixerAdapter(audioMixer);
 var settings   = new Settings(mixer);
-UnityCorePaths.ConfigureAndLoad(settings); // settings.cfg + миграция quality.cfg + checkpoint.save
+UnityCorePaths.ConfigureAndLoad(settings); // settings.cfg + quality.cfg migration + checkpoint.save
 
 var objectives = new Objectives();
 var route      = new Route(objectives);
@@ -37,14 +39,14 @@ coreStateBehaviour.Bind(settings, objectives, route, chapter, chWorld, menu,
     objectivesOverlay, menuUi, ReadRouteInput);
 ```
 
-## Соблюдение правил владельца
+## Owner rules
 
-- `build-32` не тронут.
-- Субтитры (`Settings.Subtitles`) включены по умолчанию, голос Ярика не синтезируется.
-- Сюжетные решения и тексты контрольных точек не менялись.
+- `build-32` stayed untouched.
+- Subtitles (`Settings.Subtitles`) default to on. Never synthesize Yarik’s voice.
+- Story decisions and checkpoint text stayed unchanged.
 
-## Не сделано / не проверено
+## Outstanding at this stage
 
-- Сцена `Game.unity`, экран загрузки (`loading.gd`), динамическое качество (`quality.gd`) и префаб панели настроек uGUI остаются за интеграцией в редакторе Unity.
-- Параметры `fps_floor`, `colorblind` и `crosshair` из #95 ещё нужно перенести в C#-модель `Settings`.
-- Реальный редактор Unity 6 (URP), `AudioMixer` (exposed-параметры), Windows, видеокарта, FPS и звук в наушниках не проверялись.
+- Integrate `Game.unity`, the loading screen (`loading.gd`), dynamic quality (`quality.gd`) and the uGUI settings panel prefab in the Unity Editor.
+- Port `fps_floor`, `colorblind` and `crosshair` from #95 to the C# `Settings` model.
+- The Unity 6 Editor (URP), exposed `AudioMixer` parameters, Windows, GPU, FPS and headphone audio were untested.
