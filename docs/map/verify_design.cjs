@@ -416,7 +416,7 @@ async function checkLive(browser,errors){
   failing=false;await refresh();
   assert.equal(await detail.locator(".dev-copy").count(),1);
   await page.locator("#dev-close").click();
-  // Заявка по ссылке на Issue видна до открытия PR. Имя задаёт только владелец.
+  // Issue claims appear before a PR opens. Only the owner assigns worker names.
   const post=(n,event,name,fields="")=>add("АТЛАС issue-"+n+" "+event+"\nИмя исполнителя: "+name+"\n"+fields);
   add("АТЛАС issue-399 ВЗЯЛ\nЗадача: Пустая");
   post(398,"ВЗЯЛ","   ","Модель: Sol");
@@ -631,7 +631,7 @@ async function checkLive(browser,errors){
   post(360,"ПЕРЕДАЮ","Тейт","Преемник: Новый\nХендофф: "+handoff+"\nСейчас: Передаю схему");
   confirm("ПОЛУЧИЛ",363);
   post(360,"ВЗЯЛ","Тейт","Роль: Оркестратор");
-  // Обычная отметка ВЗЯЛ нового исполнителя проверяется после копирования передачи.
+  // After copying the handoff, check the new worker’s standard claim.
   await refresh();
   await page.locator("#live-teams").click();
   assert.match(await dialog.locator(".team-head").innerText(),/Идёт передача/);
@@ -852,7 +852,7 @@ async function checkLive(browser,errors){
   assert.equal(await page.locator("#live-job-issue-381").count(),0);
   await page.keyboard.press("Escape");
 
-  // Старые отметки не возобновляют закрытую группу без явного списка задач.
+  // Legacy records cannot reopen a closed team without an explicit task list.
   const lead=(phase,chat,fields)=>add("АТЛАС work-test "+phase+"\nИмя исполнителя: "+chat+"\n"+fields);
   const old=[401,402,403,404,405];
   lead("ВЗЯЛ","Первый","Роль: Оркестратор\nЗадача: Прошлая команда\n"+old.map(i=>"Поток: #"+i+" | Sol High | Задача "+i).join("\n"));
@@ -914,7 +914,7 @@ async function checkLive(browser,errors){
  }finally{await page.close()}
 }
 
-// Метрики экранного текста с учётом transform у схемы и viewBox у подписей SVG.
+// Measure on-screen text after applying diagram transforms and SVG label viewBox scaling.
 function readerMetrics(){
  const issues=[],rect=e=>e.getBoundingClientRect();
  const visible=e=>e.getClientRects().length&&rect(e).width&&rect(e).height;
