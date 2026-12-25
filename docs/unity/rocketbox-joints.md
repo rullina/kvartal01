@@ -1,6 +1,6 @@
 # Суставы Rocketbox для Unity
 
-Задача [U-31, фаза 2](https://github.com/rullina/kvartal01/issues/64) репозитория `rullina/kvartal01`. [JSON таблицы](../../unity/Kvartal01/Assets/Kvartal/Actors/Bodies/rocketbox-joint-map.json) переносит 14 физических костей и 8 профилей из [`actor.gd`](../../scripts/actors/actor.gd). Имена совпадают с FBX Rocketbox, включая пробелы. Для чтения через `JsonUtility` `bones` и `profiles` представлены списками.
+Задача [U-31, фаза 2](https://github.com/rullina/kvartal01/issues/64) репозитория `rullina/kvartal01`. [JSON таблицы](../../unity/Kvartal01/Assets/Kvartal/Actors/Bodies/rocketbox-joint-map.json) переносит 14 физических костей и 8 профилей из [`actor.gd`](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd). Имена совпадают с FBX Rocketbox, включая пробелы. Для чтения через `JsonUtility` `bones` и `profiles` представлены списками.
 
 ## Привязка в адаптере
 

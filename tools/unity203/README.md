@@ -29,7 +29,7 @@
 
 ## Проверить данные или передать на ПК
 
-Из корня rullina/kvartal01 в ветке `unity/room203` можно проверить сохранённые данные без запуска движков и собрать небольшой архив для переноса. Распакуйте архив целиком, сохранив взаимное расположение папок `assets` и `tools`.
+Из корня rullina/kvartal01 в ветке `main` можно проверить сохранённые данные без запуска движков и собрать небольшой архив для переноса. Распакуйте архив целиком, сохранив взаимное расположение папок `assets` и `tools`.
 
 ```sh
 python3 tools/unity203/verify.py tools/unity203/reference
@@ -38,22 +38,7 @@ git archive -o ../Room203.zip HEAD tools/unity203 credits/school.md assets/satir
 
 ## Повторить экспорт
 
-Из корня rullina/kvartal01 с Git, Python 3.9+ и Godot 4.6.2. Для кадров нужен дисплей с Vulkan, под Linux подходит Xvfb и Mesa lavapipe. В рабочем дереве эталона не должно быть других изменений. Временные файлы сцены и инструмента создаются рядом с project.godot и убираются после прогона.
-
-```sh
-git worktree add --detach ../kv203-ref 9ecc86c7140791e254ae2bcfbd655150d6579f03
-timeout 2400 godot --headless --path ../kv203-ref --import
-python3 tools/unity203/transfer.py ../kv203-ref export source test
-python3 tools/unity203/transfer.py ../kv203-ref shot review
-python3 tools/unity203/transfer.py ../kv203-ref doors layout
-python3 tools/unity203/verify.py
-```
-
-Команда `doors` проверяет все внутренние проёмы исходной школы. Команда `layout` применяет параметры Unity к копии коллайдеров перед тестом в Jolt. Обе команды можно выполнить после импорта без повторного экспорта, добавив `--out tools/unity203/reference`.
-
-Отдельные команды `python3 tools/unity203/transfer.py ../kv203-ref source-straight` и `python3 tools/unity203/transfer.py ../kv203-ref straight` проверяют движение без коррекции направления. В зафиксированной расстановке они возвращают ошибку на стуле. Сохранять этот результат отдельно от проверки свободного порога.
-
-`transfer.py` по умолчанию пишет в `Unity/Assets/StreamingAssets/203`. `--out` меняет папку. Запуск `verify.py ПАПКА --geometry` проверяет геометрию до съёмки. В `godot/` лежат вставки GDScript для построения школы, чтения камеры, физики и отдельной отрисовки из бинарного потока. Файлы `replay_*.png` — техническая проверка данных средствами Godot. Они не являются результатом Unity.
+[Экспортёр и пошаговые команды](https://github.com/rullina/kvartal01/blob/archive/godot/tools/unity203/README.md#повторить-экспорт) находятся в архиве. Для проверки готового эталона в основной ветке достаточно команды выше.
 
 ## Реализация
 

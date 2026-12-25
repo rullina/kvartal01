@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Квартал 01 · I-13 · Парные записи D2</title>
+<style>
+  :root { color-scheme: dark; --bg: #11151b; --panel: #1a2029; --edge: #36404d; --ink: #eef2f6;
+    --muted: #b5c0ce; --a: #ffc281; --b: #9bdfeb; --focus: #c0e9fb; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 1340px; padding: 30px 36px 44px; margin: auto; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(27px, 3vw, 38px); letter-spacing: -.025em; }
+  h2 { font-size: 18px; }
+  .muted { color: var(--muted); }
+  .numbers, code, output { font-variant-numeric: tabular-nums; }
+  header { margin-bottom: 22px; display: grid; gap: 5px; }
+  header .muted { max-width: 100ch; }
+  code { overflow-wrap: anywhere; }
+  .panel { border: 1px solid var(--edge); border-radius: 10px; background: var(--panel); }
+  .controls { display: grid; gap: 14px; padding: 16px; margin-bottom: 16px; }
+  .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+  label { display: grid; gap: 4px; color: var(--muted); font-size: 13px; }
+  button, select { border: 1px solid #536174; border-radius: 6px; padding: 8px 10px;
+    font: inherit; color: var(--ink); background: #252e3a; min-height: 38px; }
+  button { cursor: pointer; }
+  button:hover, select:hover { border-color: var(--focus); }
+  button:disabled, select:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  #play { min-width: 104px; background: #31455d; }
+  #case { max-width: 100%; }
+  #timeline { width: 100%; margin: 0; accent-color: var(--b); cursor: ew-resize; }
+  .axis { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .axis span { color: var(--muted); font-size: 13px; }
+  #position { font-weight: 620; text-align: center; }
+  .lanes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+  .lane { overflow: hidden; border-top: 3px solid var(--lane-color); }
+  #lane-a { --lane-color: var(--a); }
+  #lane-b { --lane-color: var(--b); }
+  .lane h2 { color: var(--lane-color); }
+  .lane-head, .lane-foot { padding: 11px 14px; }
+  .lane-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .image { aspect-ratio: 16/9; background: #101720; display: grid; place-items: center; position: relative; }
+  .image p { text-align: center; padding: 14px; color: #d4dce8; }
+  .image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .lane-foot { display: grid; gap: 5px; }
+  .lane-foot p { overflow-wrap: anywhere; }
+  .difference { margin: 12px 0 18px; color: var(--muted); }
+  .study { padding: 15px; margin-bottom: 16px; overflow: auto; }
+  .study p { margin: 4px 0 10px; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { border-bottom: 1px solid var(--edge); padding: 7px 10px 7px 0; vertical-align: top; }
+  th { color: var(--muted); font-size: 13px; font-weight: 620; }
+  tr:last-child td { border-bottom: 0; }
+  .downloads { padding: 15px; display: grid; gap: 8px; }
+  .download-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  @media (max-width: 900px) { main { padding: 24px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Квартал 01 · Парные записи D2</h1>
+    <p id="provenance" class="muted"></p>
+    <p id="revision" class="muted"></p>
+    <p id="availability" class="muted"></p>
+  </header>
+
+  <section class="panel controls" aria-label="Просмотр пары">
+    <div class="row">
+      <label>Сцена и дубль<select id="case"></select></label>
+      <label>Синхронизация<select id="sync">
+        <option value="input">По общему вводу</option>
+        <option value="contact">По контакту / действию</option>
+      </select></label>
+      <label>Ракурс<select id="angle">
+        <option value="side">Сбоку</option><option value="oblique">Под углом</option>
+      </select></label>
+      <label>Скорость<select id="speed">
+        <option value=".25">×0,25</option><option value=".5">×0,5</option>
+        <option value="1" selected>×1</option><option value="2">×2</option>
+      </select></label>
+    </div>
+    <div class="row">
+      <button id="start" title="Начало шкалы" aria-label="Начало шкалы">В начало</button>
+      <button id="prev" title="Предыдущий шаг" aria-label="Предыдущий шаг">−1</button>
+      <button id="play">Пуск</button>
+      <button id="next" title="Следующий шаг" aria-label="Следующий шаг">+1</button>
+      <button id="end" title="Конец шкалы" aria-label="Конец шкалы">В конец</button>
+      <button id="jump">К контакту / действию</button>
+    </div>
+    <label for="timeline">Общая шкала</label>
+    <input id="timeline" type="range" min="0" max="0" value="0" aria-label="Общая шкала">
+    <div class="axis numbers"><span id="low"></span><output id="position" for="timeline"></output><span id="high"></span></div>
+    <p id="play-note" class="muted">Кадр N показывает состояние после шага N−1. При воспроизведении между плановыми снимками виден последний снимок с его номером.</p>
+  </section>
+
+  <section class="lanes" aria-label="Парные дорожки">
+    <article id="lane-a" class="panel lane">
+      <div class="lane-head"><h2>A · ARSA</h2><span class="engine muted"></span></div>
+      <div class="image"><p class="placeholder"></p><img hidden alt="Снимок ARSA"></div>
+      <div class="lane-foot numbers"><p class="frame"></p><p class="events muted"></p><p class="metrics muted"></p></div>
+    </article>
+    <article id="lane-b" class="panel lane">
+      <div class="lane-head"><h2>B · Open Delirium++</h2><span class="engine muted"></span></div>
+      <div class="image"><p class="placeholder"></p><img hidden alt="Снимок Open Delirium++"></div>
+      <div class="lane-foot numbers"><p class="frame"></p><p class="events muted"></p><p class="metrics muted"></p></div>
+    </article>
+  </section>
+  <p id="difference" class="difference"></p>
+
+  <section id="study" class="study panel" hidden>
+    <h2>Замеры кузова · carStudy</h2>
+    <p id="study-note" class="muted"></p>
+    <table class="numbers" id="study-table" hidden>
+      <thead><tr><th scope="col">Движок / режим / seed</th><th scope="col">Точка D2 в конце шага</th>
+        <th scope="col">Пик точки D2</th><th scope="col">Пик центра движка</th></tr></thead>
+      <tbody id="study-body"></tbody>
+    </table>
+  </section>
+
+  <section class="downloads panel" aria-label="Выгрузка данных">
+    <h2>CSV</h2>
+    <p id="log-status" class="muted"></p>
+    <div id="downloads" class="download-list"></div>
+  </section>
+</main>
+
+<script id="report-data" type="application/json"><!-- REPORT_DATA --></script>
+<script>
+"use strict";
+const data = JSON.parse(document.getElementById("report-data").textContent);
+const byId = id => document.getElementById(id);
+const selectCase = byId("case");
+const sync = byId("sync");
+const angle = byId("angle");
+const speed = byId("speed");
+const timeline = byId("timeline");
+const tracks = {A: byId("lane-a"), B: byId("lane-b")};
+const fact = new Intl.NumberFormat("ru", {maximumFractionDigits: 3});
+const shown = n => n >= 0 ? n : "—";
+const cm = metres => fact.format(100 * Number(metres)) + " см";
+const reference = lane => lane.contact >= 0 ? lane.contact : lane.action;
+const selected = () => data.pairs[Number(selectCase.value)];
+const selectedLanes = () => Object.values(selected().lanes);
+const selectedRate = () => selectedLanes()[0].rate;
+const offset = lane => sync.value === "contact" ? reference(lane) : 0;
+let playing = false;
+let animation = 0;
+let lastTime;
+let progress;
+
+byId("provenance").textContent = data.source;
+byId("revision").textContent = "SHA сборки " + data.revision;
+const hasFrames = data.pairs.some(pair => Object.values(pair.lanes).some(lane =>
+  lane.counts.side + lane.counts.oblique > 0));
+const hasExchange = data.pairs.some(pair => pair.case === "free");
+byId("availability").textContent = (hasFrames ? "" : "Кадров нет. Доступен просмотр шагов и событий из CSV. ") +
+  (hasExchange ? "" : "Запись свободного обмена отсутствует. ") +
+  (Object.keys(data.study).length ? "" : "Данные carStudy отсутствуют.");
+byId("availability").hidden = !byId("availability").textContent;
+
+for (const [index, pair] of data.pairs.entries()) {
+  const label = [pair.scene, pair.title, "дубль " + pair.pair, "seed " + pair.seed].join(" · ");
+  selectCase.add(new Option(label, String(index)));
+}
+const tableNames = {pairs: "Пары", exchange: "Обмен", cars: "Автомобильные опыты", segments: "Пробы D2 и движка"};
+for (const [name, raw] of Object.entries(data.csvs)) {
+  const button = document.createElement("button");
+  button.textContent = tableNames[name] + " · " + name + ".csv";
+  button.onclick = () => {
+    const url = URL.createObjectURL(new Blob([raw], {type: "text/csv;charset=utf-8"}));
+    const link = Object.assign(document.createElement("a"), {href: url, download: name + ".csv"});
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  byId("downloads").append(button);
+}
+const checks = Object.entries(data.logs).map(([name, rows]) =>
+  name + ".csv — " + (rows === null ? "журнал отсутствует" : "сверено " + rows + " из " + rows));
+byId("log-status").textContent = "Сверка с журналом. " + checks.join(" · ");
+
+function timeLabel(step) {
+  return step + " · " + fact.format(step * selectedRate()) + " с";
+}
+
+function seek(value) {
+  timeline.value = String(Math.max(Number(timeline.min), Math.min(Number(timeline.max), value)));
+  draw();
+}
+
+function onPairChange() {
+  const lanes = selectedLanes();
+  const enabled = lanes.length === 2 && lanes.every(lane => reference(lane) >= 0);
+  sync.querySelector('option[value="contact"]').disabled = !enabled;
+  if (!enabled) sync.value = "input";
+  setRange();
+  const group = selected();
+  const a = group.lanes.A;
+  const b = group.lanes.B;
+  const prefix = group.input + " · " + group.case + " · seed " + group.seed + ". ";
+  let summary = "Сравнение слотов доступно при контакте на обеих дорожках.";
+  if (a?.contact >= 0 && b?.contact >= 0) {
+    const same = a.data.slot === b.data.slot && a.data.native === b.data.native;
+    summary = same ? "Номера слота D2 и нативной части совпали." :
+      "Номера контакта различаются. A · D2 " + a.data.slot + " / движок " + a.data.native +
+      " · B · D2 " + b.data.slot + " / движок " + b.data.native + ".";
+  }
+  byId("difference").textContent = prefix + summary;
+  drawStudy(group.case, group.scene);
+}
+
+function setRange() {
+  stop();
+  const lanes = selectedLanes();
+  timeline.min = Math.min(...lanes.map(lane => -offset(lane)));
+  timeline.max = Math.max(...lanes.map(lane => lane.end - offset(lane)));
+  byId("low").textContent = timeLabel(Number(timeline.min));
+  byId("high").textContent = timeLabel(Number(timeline.max));
+  byId("jump").disabled = lanes.every(lane => reference(lane) < 0);
+  seek(sync.value === "contact" ? 0 : Number(timeline.min));
+}
+
+function draw() {
+  const shared = Number(timeline.value);
+  byId("position").textContent = (sync.value === "input" ? "Ввод " : "От события ") + timeLabel(shared);
+  byId("timeline").setAttribute("aria-valuetext", timeLabel(shared));
+  byId("start").disabled = byId("prev").disabled = shared === Number(timeline.min);
+  byId("end").disabled = byId("next").disabled = shared === Number(timeline.max);
+  for (const [engine, element] of Object.entries(tracks)) {
+    const lane = selected().lanes[engine];
+    drawLane(element, lane, lane ? shared + offset(lane) : null);
+  }
+}
+
+function showImage(element, source, message) {
+  const image = element.querySelector("img");
+  const placeholder = element.querySelector(".placeholder");
+  if (image.getAttribute("src") === (source || null)) {
+    if (!source) placeholder.textContent = message;
+    return;
+  }
+  image.hidden = true;
+  placeholder.hidden = false;
+  if (!source) {
+    image.removeAttribute("src");
+    placeholder.textContent = message;
+    return;
+  }
+  image.src = source;
+  placeholder.textContent = "Загрузка кадра";
+  image.decode().then(() => {
+    if (image.getAttribute("src") !== source) return;
+    image.hidden = false;
+    placeholder.hidden = true;
+  }).catch(() => {
+    if (image.getAttribute("src") === source) placeholder.textContent = "Пропуск · кадр не читается";
+  });
+}
+
+function drawLane(element, lane, step) {
+  const engine = element.querySelector(".engine");
+  const frame = element.querySelector(".frame");
+  const events = element.querySelector(".events");
+  const metrics = element.querySelector(".metrics");
+  if (!lane) {
+    engine.textContent = "Прогон отсутствует";
+    frame.textContent = events.textContent = metrics.textContent = "";
+    showImage(element, null, "Нет строки в CSV");
+    return;
+  }
+  const row = lane.data;
+  const view = angle.value;
+  engine.textContent = row.version + " · " + row.mode;
+  const bound = lane.exactEnd ? "" : " · конец по доступным данным";
+  const unverified = lane.counts[view] && !lane.revisionVerified ? " · SHA кадров отсутствует" : "";
+  events.textContent = "Контакт " + shown(lane.contact) + " · action " + shown(lane.action) +
+    " · слот D2 " + shown(Number(row.slot)) + " · нативная часть " + shown(Number(row.native));
+  metrics.textContent = "Снимки " + lane.counts[view] + " / " + lane.scheduled.length +
+    unverified + (selected().scene === "Нива" ? " · depth_m точки D2 " + cm(row.depth_m) : "") +
+    " · " + (row.flags.trim() || row.reason);
+
+  if (step < 0 || step > lane.end) {
+    frame.textContent = "Шаг " + step + bound;
+    showImage(element, null, "За диапазоном дорожки");
+    return;
+  }
+  const planned = lane.scheduled.includes(step);
+  let sample = step;
+  if (playing && !planned) {
+    const next = lane.scheduled.findIndex(value => value > step);
+    if (next > 0) sample = lane.scheduled[next - 1];
+  }
+  const image = lane.frames[sample]?.[view];
+  frame.textContent = "Шаг " + step + " · кадр " + (step + 1) + bound +
+    (image && sample !== step ? " · показан кадр " + (sample + 1) + " (шаг " + sample + ")" : "");
+  let message = "Этот шаг между плановыми снимками";
+  if (planned || sample !== step) message = "Пропуск · кадр " + (sample + 1) + " отсутствует";
+  else if (!lane.counts[view]) message = "В этом ракурсе кадров нет";
+  showImage(element, image, message);
+}
+
+function peakLabel(peak, field, position) {
+  if (!peak) return "Нет проб";
+  const depth = Number(peak[field]);
+  if (depth <= 0) return "0 см входа";
+  return cm(depth) + " · шаг " + peak.frame + "/" + peak.sub + " · " + position +
+    " " + peak[position === "слот" ? "slot" : "part"] + " · бокс " + peak.box;
+}
+
+function drawStudy(caseId, scene) {
+  const rows = data.study[caseId] ?? [];
+  byId("study").hidden = scene !== "Нива";
+  byId("study-table").hidden = !rows.length;
+  byId("study-note").textContent = rows.length ?
+    "Пики D2 и нативной части могут быть на разных шагах. Для LEAD учтён только последний подшаг, поскольку на ранних подшагах SDK повторяет сохранённую позу. Пробы показывают центры точек внутри боксов." :
+    "Для этой сцены нет результатов cars.csv / segments.csv.";
+  const tbody = byId("study-body");
+  tbody.replaceChildren();
+  for (const row of rows) {
+    const tr = tbody.insertRow();
+    const values = [
+      row.engine + " · " + row.variant + " · " + row.seed,
+      cm(row.depth_m),
+      peakLabel(row.display_m, "display_m", "слот"),
+      peakLabel(row.raw_m, "raw_m", "часть"),
+    ];
+    for (const value of values) tr.insertCell().textContent = value;
+  }
+}
+
+function stop() {
+  playing = false;
+  cancelAnimationFrame(animation);
+  byId("play").textContent = "Пуск";
+}
+
+function tick(time) {
+  if (lastTime !== undefined) progress += (time - lastTime) / 1000 * Number(speed.value) / selectedRate();
+  lastTime = time;
+  const step = Math.floor(progress);
+  if (step >= Number(timeline.max)) stop();
+  if (step !== Number(timeline.value) || !playing) seek(step);
+  if (playing) animation = requestAnimationFrame(tick);
+}
+
+byId("play").onclick = () => {
+  if (playing) {
+    stop();
+    draw();
+    return;
+  }
+  progress = Number(timeline.value) === Number(timeline.max) ? Number(timeline.min) : Number(timeline.value);
+  playing = true;
+  lastTime = undefined;
+  byId("play").textContent = "Пауза";
+  seek(progress);
+  animation = requestAnimationFrame(tick);
+};
+byId("start").onclick = () => { stop(); seek(Number(timeline.min)); };
+byId("prev").onclick = () => { stop(); seek(Number(timeline.value) - 1); };
+byId("next").onclick = () => { stop(); seek(Number(timeline.value) + 1); };
+byId("end").onclick = () => { stop(); seek(Number(timeline.max)); };
+byId("jump").onclick = () => {
+  stop();
+  const lanes = selectedLanes();
+  const contacts = lanes.map(lane => lane.contact).filter(step => step >= 0);
+  const events = contacts.length ? contacts : lanes.map(reference).filter(step => step >= 0);
+  seek(sync.value === "contact" ? 0 : Math.min(...events));
+};
+timeline.oninput = () => { stop(); draw(); };
+selectCase.onchange = onPairChange;
+sync.onchange = setRange;
+angle.onchange = draw;
+onPairChange();
+</script>
+</body>
+</html>

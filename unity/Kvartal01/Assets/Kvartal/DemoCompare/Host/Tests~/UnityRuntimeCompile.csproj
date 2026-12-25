@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The repository's existing compile-only API reference, NOT Unity 6 Play Mode. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="UnityEngine.Modules" Version="2021.3.33" />
+    <Compile Include="../HostSelection.cs" />
+    <Compile Include="../DemoCompareRoom.cs" />
+  </ItemGroup>
+</Project>

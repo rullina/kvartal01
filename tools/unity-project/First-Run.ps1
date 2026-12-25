@@ -51,7 +51,7 @@ if ($Publish -and -not $CheckOnly -and $localRayFire) {
 }
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $Out = Join-Path $Project ("Reports\first-run-" + $Stamp)
-New-Item -ItemType Directory -Force -Path $Out | Out-Null
+if (-not $CheckOnly) { New-Item -ItemType Directory -Force -Path $Out | Out-Null }
 
 function Say([string]$text, [string]$color = 'Gray') { Write-Host $text -ForegroundColor $color }
 
@@ -119,7 +119,7 @@ function Find-Editor([string]$Version) {
 # ---------------------------------------------------------------- 1. сведения
 Say "== Квартал 01: первый запуск Unity-проекта ==" 'Cyan'
 Say ("Репозиторий: " + $RepoRoot)
-Say ("Отчёт:       " + $Out)
+if (-not $CheckOnly) { Say ("Отчёт:       " + $Out) }
 
 $sys = New-Object System.Text.StringBuilder
 try {

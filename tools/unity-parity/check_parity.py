@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Сверка паритетного стенда с Godot-репозиторием (без Godot и Unity, только Python 3).
+"""Сверка паритетного стенда с эталонами из archive/godot (без Godot и Unity, только Python 3).
 
   python3 tools/unity-parity/check_parity.py [--points tools/unity-parity/points.json]
 
@@ -17,17 +17,12 @@ import re
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-RUN = re.compile(r"^run_case\s+'([^']*)'\s*(.*?)\s*$")
+with open(os.path.join(ROOT, "tests", "reference", "parity.json"), encoding="utf-8") as src:
+    REFERENCE = json.load(src)
 
 
 def run_cases(path):
-    rows = []
-    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
-        for line in f:
-            m = RUN.match(line)
-            if m:
-                rows.append((m.group(1), m.group(2) or "—"))
-    return rows
+    return [tuple(row) for row in REFERENCE[path]]
 
 
 def map_rows(path):
@@ -46,13 +41,7 @@ def map_rows(path):
 
 
 def shot_ids():
-    ids = []
-    d = os.path.join(ROOT, "tests", "shots")
-    for name in sorted(os.listdir(d)):
-        if name.endswith(".gd"):
-            with open(os.path.join(d, name), encoding="utf-8") as f:
-                ids += re.findall(r'"id":\s*"([a-z0-9_]+)"', f.read())
-    return ids
+    return REFERENCE["shots"]
 
 
 def main():

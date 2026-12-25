@@ -1,43 +1,25 @@
-# Квартал 01
+# Kvartal 01
 
-Текущая цель «Квартала 01» — свободная песочница на Unity 6000.3.30f1 с URP. Игрок сможет зайти со двора в здание, пройти по его помещениям, вернуться к Ниве и свободно выехать со двора. Проект Unity находится в `unity/Kvartal01`. [Сборка демки и её приёмка](docs/unity/courtyard-niva-demo.md)
+Personal, non-commercial game development project based in Kazakhstan. Russian is my preferred working language. Real-world locations are used as references for fictional game environments. Agents must [work in English](AGENTS.md#ai-optimized-english).
 
-Игра, инструменты и документы проекта рассчитаны на компьютер. Проверки выполняются в настольной среде. [Правила проекта](AGENTS.md#правила-владельца-постоянные)
+This desktop game uses [Unity 6000.3.30f1](unity/Kvartal01/ProjectSettings/ProjectVersion.txt) with URP. In the demo, walk across the courtyard, get into the Niva, drive and get out again. The goal is to move freely between the courtyard, building and street.
 
-**Для команды:** [CONTRIBUTING.md](CONTRIBUTING.md) · [AGENTS.md](AGENTS.md) (правила для ИИ) · [направления](docs/streams/README.md) · [подключение аккаунта](docs/team/SETUP.md)
+**[Play or open the project](START-HERE.md)** · [Atlas Live](https://rullina.github.io/kvartal01/) · [Roadmap](docs/ROADMAP.md)
 
-Порядок работы и проверок Unity описан в инструкции передачи. Состояние этапов ведётся на доске. [Передача Unity](docs/HANDOFF.md) · [Доска](docs/unity-board.md) · [Атлас Live](https://rullina.github.io/kvartal01/) · [Офлайн-карта](docs/map/kvartal01-map.html) · [Замысел](docs/map/ideas.html)
+## Development
 
-## Готовые ассеты
+Start with the [project rules](AGENTS.md). Work in [unity/Kvartal01](unity/Kvartal01/). Go straight to the file if you know it.
 
-Ищем лучшие материалы и способы получить нужный игровой эффект в любых источниках, включая другие игры. В банке сверяем, что уже есть. Результат поиска — [HTML-промостраница с демонстрациями и сравнением](docs/unity/MASTER-PROMPT.md#как-показать-результат-поиска). Условия переноса проверяем перед использованием. [Правила выбора ассетов](AGENTS.md#выбор-ассетов)
+| Task | Start here |
+|---|---|
+| Find the code and checks for a change | [Project map](PROJECT.md) |
+| Build the demo or test the drive | [Courtyard and Niva](docs/unity/courtyard-niva-demo.md) |
+| Continue the migration | [Milestones](docs/unity-board.md) · [Unity handoff](docs/HANDOFF.md) |
+| Select assets or check terrain | [Selection rules](docs/agents/assets.md) · [Asset bank](https://github.com/rullina/assets) · [Tavda Atlas](https://github.com/rullina/map) |
+| Prepare changes for the team | [Pull requests](CONTRIBUTING.md) |
 
-В `rullina/assets` видны текущие кандидаты, стенды и каталоги. Геометрия и проверки местности по квадратам ведутся в отдельном Атласе Тавды. [Ассеты](https://github.com/rullina/assets/blob/main/README.md) · [Атлас Тавды](https://github.com/rullina/map#открыть-атлас)
+## Skills
 
-## Исходная версия Godot
+[Foundation 1.6.0](.agents/skills/fundament/SKILL.md) · [Research 1.0.0](.agents/skills/research/SKILL.md) · [Benchmark](.agents/skills/poligon/SKILL.md) · [All skills](.agents/skills/)
 
-Сборка 32 «Перекличка» (`build-32`) и её исходники служат справочником игрового опыта, сценария и ассетов для переноса. В этой версии F5 запускает свободное вступление.
-
-```sh
-godot --headless --path . --import   # один раз, 7+ минут
-godot --path .                       # запуск
-sh tools/ci-smoke.sh                 # быстрые тесты
-sh tools/regression.sh               # полная регрессия
-```
-
----
-
-Открой project.godot, дождись импорта и нажми F5. Главная сцена — scenes/loading.tscn. Если открыть scenes/game.tscn отдельно, пролог не запустится.
-
-- [START-HERE.md](START-HERE.md) — сообщение новой нейросети.
-- [HANDOFF.md](HANDOFF.md) — устройство проекта и ближайшие задачи.
-- [docs/HANDOFF.md](docs/HANDOFF.md) — вход для любой модели: перенос на Unity, состояние по направлениям, что ждёт владельца.
-- [docs/fps-rules.md](docs/fps-rules.md) — свод правил шутера от первого лица и метрики; [docs/fps-audit.md](docs/fps-audit.md) — что в игре нарушено.
-- [SCENARIO.md](SCENARIO.md) — сюжет и предложенный финал.
-- [Yarik-32.md](Yarik-32.md) — реплики к записи, длительности и подача.
-- [TESTS.md](TESTS.md) и [STATE.md](STATE.md) — тесты и изменения.
-- [ASSETS-CREDITS.md](ASSETS-CREDITS.md) и credits/ — происхождение материалов.
-
-После поездки Нива останавливается перед блоком А. Пробел пропускает дорогу. Багажник открывается автоматически, затем управление переходит игроку. WASD и мышь — движение и обзор, 1–3 — смена оружия, ЛКМ — огонь, ПКМ — прицел, B — заново. Взрослые персонажи сидят наверху в кабинетах 201–203. Автоматического перехода на крышу нет.
-
-Старое вступление и относящиеся к нему документы сохранены для сравнения. Запуск — `godot --path . -- --arrival --rollcall`.
+[Original game archive](https://github.com/rullina/kvartal01/tree/archive/godot) · [Reference data and re-export](tests/reference/README.md). The `main` branch is sufficient for Unity work.

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <UseAppHost>false</UseAppHost>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.cs" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.Open.cs" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.Arsa.cs" />
+    <Compile Include="../../../unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.DuoOpen.cs" />
+  </ItemGroup>
+</Project>

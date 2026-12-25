@@ -1,33 +1,42 @@
-# Порт математики неба и цикла суток (U-21, часть про числа)
+# Sky and time-of-day math (U-21)
 
-Репозиторий: rullina/kvartal01. Задача U-21 из [parity-table.md](parity-table.md). Здесь только числа; Volume-профили, Shader Graph неба и лучи (`beams`, `sky.gdshader`, `beam.gdshader`) не сделаны: нужен Unity и решение по URP (см. [render-pipeline.md](render-pipeline.md)).
+rullina/kvartal01 · U-21 in [parity-table.md](parity-table.md)
 
-## Что портировано
+This port covers numerical behavior only. Volume profiles, sky Shader Graph and beams (`beams`, `sky.gdshader`, `beam.gdshader`) required Unity and a URP decision. See [render-pipeline.md](render-pipeline.md).
 
-| C# (`unity/Kvartal01/Assets/Kvartal/World/Light/`) | Godot | Что |
+## Ported components
+
+| C# (`unity/Kvartal01/Assets/Kvartal/World/Light/`) | Godot | Behavior |
 |---|---|---|
-| `DayEveningProfile` | `scripts/light/day_evening_cycle.gd` | Четыре ключевых кадра (k = 0, 0,35, 0,68, 1), `Sample(k)` (цвета и энергии солнца, ambient, тумана, экспозиция, контраст, насыщенность, параметры неба и HDRI, направление солнца и света), яркость фонарей `StreetLampGain`, яркость прожекторов `FloodGain` |
-| `SkyCycleModel` | `scripts/district/sky_cycle.gd` | Время цикла (6 минут, `SetTime`, `Tick`, заморозка), `Frame`: что `_apply` выставляет свету, окружению и шейдеру неба (с множителями `look` и общей яркостью), луна, дождь, мокрость, «ночь» и яркость окон, пороги включения фонарей (ЛКГ с seed 7, прожекторы не гаснут), гистерезис поворота света 0,005, `HdriEnergy` |
-| `V3`, `Rgba`, `Mathd` | `Vector3`, `Color`, `lerpf`/`smooth` | Те же формулы в float и double, что в Godot |
+| `DayEveningProfile` | `scripts/light/day_evening_cycle.gd` | Four keyframes at k = 0, 0.35, 0.68 and 1. `Sample(k)` gives sun and ambient colors and energy, fog color and density, exposure, contrast, saturation, sky and HDRI parameters, sun and light directions. `StreetLampGain` and `FloodGain` control streetlight and floodlight brightness. |
+| `SkyCycleModel` | `scripts/district/sky_cycle.gd` | Six-minute cycle with `SetTime`, `Tick` and freeze. `Frame` captures what `_apply` sets on the light, environment and sky shader, including `look` multipliers and overall brightness. Also models the moon, rain, wetness, night, window brightness, lamp thresholds (linear congruential generator seeded with 7, floodlights stay on), light rotation hysteresis of 0.005 and `HdriEnergy`. |
+| `V3` (now `Kvartal.Contracts.Vec3`), `Rgba`, `Mathd` | `Vector3`, `Color`, `lerpf`/`smooth` | Same float and double formulas as Godot |
 
-## Как проверено
+## Recorded checks
 
-`tools/unity-sky/godot/export_sky.gd` запускает настоящие `day_evening_cycle.gd` и `sky_cycle.gd` без правок (двенадцать значений k от 0 до 1, среди них 0, 0,11, 0,35, 0,68, 1; два набора параметров вида; двенадцать заглушек-фонарей; ход времени и заморозка) и пишет эталон `Tests~/Sky/golden/sky_golden.json`. `dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"` воспроизводит его на C# с допуском 2·10⁻⁵ (Godot хранит float32) и добавляет проверки границ. Исправленное значение в таблице ключей обрушивает сверку (проверено).
+`tools/unity-sky/godot/export_sky.gd` runs the original `day_evening_cycle.gd` and `sky_cycle.gd` unmodified. It covers twelve k values from 0 to 1 (including 0, 0.11, 0.35, 0.68 and 1), two sets of look parameters, twelve stub lamps, time progression and freeze. It writes `Tests~/Sky/golden/sky_golden.json`.
 
-Обновить эталон:
+Run `dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"` to replay the reference in C# with tolerance 2·10⁻⁵ (Godot stores float32) and check boundaries. Changing a keyframe table value was confirmed to fail the comparison.
+
+To regenerate the reference in the Godot archive, run
 
 ```
 godot --headless --path . -s res://tools/unity-sky/godot/export_sky.gd -- --out=$PWD/unity/Kvartal01/Tests~/Sky/golden/sky_golden.json
 ```
 
-## Что должен сделать Unity-адаптер (не сделано)
+## Unity adapter work outstanding at this stage
 
-- Каждый физический или обычный кадр звать `SkyCycleModel.Tick(dt)` (с учётом time scale) и переносить `Frame` в Unity: `LightColor`/`LightEnergy` и поворот `LookRotation(-AppliedLightDir)` в Directional Light; `Ambient*`, `Fog*`, `Vfog*`, `Tonemap*`, `Contrast`, `Saturation` в Volume-профиль выбранного пайплайна (тонемаппер Godot Filmic/ACES и экспозиция в Unity подбираются сравнением кадров, соответствия 1:1 нет); `Sky*`, `SunDir`, `MoonDir`, `FogTint`, `Hdri*` в материал неба.
-- `HdriOk` = оба HDRI загружены; `HdriEnergy(средняя яркость верха 64×32, строки 0–13)` считает адаптер.
-- Фонари: `RegisterLamps` с флагами «прожектор», `LampGain`/`LampPowered` на лампы; энергия лампы = исходная энергия × `LampGain`, как в `_apply`.
-- Лучи (`beams.gd`) и `sky.set_time(k)` для них (`beams.set_k`) остаются за U-21 (вторая часть) после решения по URP.
-- Единицы света Godot и Unity разные: сравнивать по снимкам `k = 0`, `0,11`, `0,68`, `1` в четырёх точках (U-03), не по цифрам.
+Call `SkyCycleModel.Tick(dt)` each physics step or regular frame, accounting for time scale. Apply `Frame` as follows.
 
-## Что не проверено
+- Set Directional Light to `LightColor`, `LightEnergy` and rotation `LookRotation(-AppliedLightDir)`.
+- Pass `Ambient*`, `Fog*`, `Vfog*`, `Tonemap*`, `Contrast` and `Saturation` to the selected pipeline’s Volume profile. Match Godot Filmic/ACES and exposure in Unity by comparing frames. There is no 1:1 mapping.
+- Pass `Sky*`, `SunDir`, `MoonDir`, `FogTint` and `Hdri*` to the sky material.
+- Set `HdriOk` only when both HDRIs are loaded. Compute `HdriEnergy` in the adapter using mean luminance over the top of the 64×32 image (rows 0–13).
+- Call `RegisterLamps` with floodlight flags. Apply `LampGain` and `LampPowered` per lamp. As in `_apply`, multiply original energy by `LampGain`.
+- Leave beams (`beams.gd`) and their `sky.set_time(k)` integration (`beams.set_k`) for the second part of U-21 after the URP decision.
 
-Unity не запускался; рендер неба, туман, тонемаппинг и яркость кадра не сверялись; Windows, видеокарта, FPS не проверялись.
+Godot and Unity use different lighting units. Compare screenshots at four U-03 viewpoints for `k = 0`, `0.11`, `0.68` and `1` instead of comparing raw light values.
+
+## Limits
+
+Unity was never run for this check. Sky rendering, fog, tonemapping and frame brightness remained unverified, as did Windows, GPU and FPS.

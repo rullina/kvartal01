@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RepoRoot Condition="'$(RepoRoot)' == ''">$(MSBuildThisFileDirectory)../../..</RepoRoot>
+    <OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
+    <UseAppHost>false</UseAppHost><InvariantGlobalization>true</InvariantGlobalization><PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(RepoRoot)/tools/unity-i13/duo-open/UnityTypes.cs" />
+    <Compile Include="$(RepoRoot)/unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.cs" />
+    <Compile Include="$(RepoRoot)/unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.Open.cs" />
+    <Compile Include="$(RepoRoot)/unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.Arsa.cs" />
+    <Compile Include="$(RepoRoot)/unity/Kvartal01/Assets/Kvartal/Zvezda/NativeBody.DuoOpen.cs" />
+    <Compile Include="$(RepoRoot)/unity/Kvartal01/Assets/Kvartal/Zvezda/Tests/Editor/DuoOpenTests.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NUnitRoot)' == ''">
+    <PackageReference Include="NUnit" Version="[3.13.3]" /><PackageReference Include="NUnitLite" Version="[3.13.3]" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(NUnitRoot)' != ''">
+    <Reference Include="nunit.framework"><HintPath>$(NUnitRoot)/nunit/lib/netstandard2.0/nunit.framework.dll</HintPath></Reference>
+    <Reference Include="nunitlite"><HintPath>$(NUnitRoot)/nunitlite/lib/netstandard2.0/nunitlite.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

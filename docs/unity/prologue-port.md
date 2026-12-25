@@ -1,34 +1,34 @@
-# U-81. Вступление «Нива»: последовательность состояний
+# U-81 · Niva prologue state sequence
 
-Репозиторий: rullina/kvartal01. Задача U-81 из `docs/unity/parity-table.md`. Код: `unity/Kvartal.Story/Arrival/`, тесты: `unity/Kvartal.Story.Tests/PrologueFlowTests.cs`.
+See U-81 in `docs/unity/parity-table.md` in rullina/kvartal01. Code lives in `unity/Kvartal.Story/Arrival/` and tests in `unity/Kvartal.Story.Tests/PrologueFlowTests.cs`.
 
-## Что портировано
+## Ported logic
 
-Чистая логика `scripts/arrival/prologue.gd`, `lines.gd` и фаз `cases.gd`, без узлов, камер, моделей и звука.
+The port covers `scripts/arrival/prologue.gd`, `lines.gd` and the phases in `cases.gd`. Nodes, cameras, models and audio playback remain separate.
 
-- **Такты и порядок.** `Beat`: DRIVE, PARK, BOOT, LIFT, ROOM, REPLY, EVAC, HATCH, CLIMB, RADIO, LIVE, LATER.
-- **Переходы по часам:** DRIVE 6,4 с, LIFT 4,99, REPLY 18,47, EVAC 18,23, CLIMB 6,13, LIVE 7,83; LATER отдаёт крышу на 1,68 с.
-- **Переходы по клавише (E, пробел, ввод):** DRIVE, PARK, HATCH, RADIO сразу; BOOT после 1,05 с; ROOM после 3,7 с. R начинает заново, F2 ведёт в LATER из любого такта, кроме самого LATER.
-- **Реплики:** 21 запись (`ArrivalLines`): окно, id записи, персонаж, текст, подача. Текст и мат не менялись. Ключ записи `roll_<id>`.
-- **Субтитры:** `Persona + 4 пробела + текст` пока идёт окно, если `SubtitlesEnabled`. Голос Ярика не синтезируется: `VoiceRequested` просит запись, а есть ли она, решает адаптер.
-- **События:** тап по микрофону (DRIVE, LIVE), звуки (`fence`, `land`, `metal`, `boot1`, ступени `rung0/1`), сцена (`ask`, `speaker`, `turn`, `rx`), подписи и подсказки, затемнение, состояние мира (дождь, ветер, свет школы, видимость актёров, кофров, приёмника).
+- **Sequence.** `Beat` runs DRIVE → PARK → BOOT → LIFT → ROOM → REPLY → EVAC → HATCH → CLIMB → RADIO → LIVE → LATER.
+- **Timed transitions.** DRIVE lasts 6.4 s, LIFT 4.99 s, REPLY 18.47 s, EVAC 18.23 s, CLIMB 6.13 s and LIVE 7.83 s. LATER returns control to the roof at 1.68 s.
+- **Key transitions.** E, Space or Enter advances DRIVE, PARK, HATCH and RADIO immediately, BOOT from 1.05 s and ROOM from 3.7 s. R restarts. F2 jumps to LATER from every other beat.
+- **Dialogue.** The 21 `ArrivalLines` entries specify a time window, recording ID, character, text and delivery. Wording and profanity stayed intact. The recording key is `roll_<id>`.
+- **Subtitles.** While a cue is active and `SubtitlesEnabled` is true, show `Persona`, four spaces and the text. Never synthesize Yarik’s voice. `VoiceRequested` requests a recording. The adapter checks availability.
+- **Events.** Microphone taps (DRIVE, LIVE), sounds (`fence`, `land`, `metal`, `boot1` and ladder steps `rung0/1`), staging (`ask`, `speaker`, `turn`, `rx`), captions and hints, fades and world state (rain, wind, school lighting and visibility of actors, cases and receiver).
 
-## Как проверять
+## Checks
 
 ```
 cd unity && dotnet test Kvartal.Story.Tests
 ```
 
-Тесты: полный проход с нажатиями, автоход без нажатий, защита BOOT и ROOM от раннего E, F2 и R, окна реплик (упорядочены и заканчиваются раньше такта), субтитры и настройка, один запуск реплики на окно, дважды одна запись в REPLY, звуки и события по времени, подписи, состояние мира.
+Tests cover the full sequence with input, automatic progression without input, rejection of early E in BOOT and ROOM, F2 and R, ordered dialogue windows ending before their beat ends, subtitles and their setting, one playback per window, the same recording twice in REPLY, timed sounds and events, captions and world state.
 
-Сверка с Godot: `tests/golden/prologue_lines.json` снимает `tests/prologue_dump.gd` (реплики из `lines.gd`, имена тактов и пороги переходов, прочитанные из текста `prologue.gd`):
+In the Godot archive, `tests/prologue_dump.gd` writes `tests/golden/prologue_lines.json` from `lines.gd` and reads beat names and transition thresholds from the source of `prologue.gd`.
 
 ```
 godot --headless --path . --script tests/prologue_dump.gd -- --out=tests/golden/prologue_lines.json
 ```
 
-Если кто-то изменит реплику или порог в Godot и не обновит C#, тест упадёт.
+After refreshing the reference, a changed Godot line or threshold without the matching C# change fails the test.
 
-## Чего нет (адаптер Unity)
+## Outstanding Unity adapter work
 
-Камеры тактов (`_view` и ручное осмотр мышью), движение машины и багажника по `DriveProgress`/`BootOpen`, геометрия подъёма кофров (положения и повороты), аудитория, приёмник и люк, звук комнаты (17 с, U-70), мотор (U-51), запись голоса, возврат на крышу (`_resume_roof`, U-80/U-82), старые флаги `--skip-drive` и `--rollcall`. Unity и Windows не запускались; сверка идёт по данным и порядку, не по картинке.
+Beat cameras (`_view` and manual mouse look), car and trunk motion from `DriveProgress`/`BootOpen`, case lift positions and rotations, audience, receiver and hatch, room audio (17 s, U-70), engine (U-51), recorded voice, return to the roof (`_resume_roof`, U-80/U-82) and legacy `--skip-drive` and `--rollcall` flags. Unity and Windows were untested. The comparison covered data and order only, with no visual checks.

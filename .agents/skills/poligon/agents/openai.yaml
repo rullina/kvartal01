@@ -1,0 +1,4 @@
+interface:
+  display_name: "Benchmark"
+  short_description: "Compare quality and cost per success"
+  default_prompt: "Use $poligon to compare quality and total cost."

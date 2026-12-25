@@ -1,0 +1,4 @@
+interface:
+  display_name: "Task Handoff"
+  short_description: "Resume work in one new chat"
+  default_prompt: "Use $task-handoff to prepare one continuation prompt."

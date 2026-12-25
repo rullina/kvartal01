@@ -76,6 +76,7 @@ footer{color:var(--muted);font-size:.86rem;border-top:1px solid var(--line);padd
 <h2>Одна стойка, один боковой импульс</h2>
 <div class="controls" aria-label="Синхронное воспроизведение">
 <button type="button" class="primary" id="pair-play" disabled>Смотреть пару</button>
+<button type="button" id="show-fall">Показать падение</button>
 <button type="button" id="pair-impact" disabled>К воздействию</button>
 <span class="control-label">Скорость</span>
 <button type="button" data-speed="1" aria-pressed="true" aria-label="Обычная скорость">1×</button>
@@ -108,7 +109,7 @@ footer{color:var(--muted);font-size:.86rem;border-top:1px solid var(--line);padd
 </div>
 <noscript><p>Для управления встроенными роликами нужен JavaScript.</p></noscript>
 </section>
-<section>
+<section id="gameplay">
 <div class="section-head"><h2>Игровое попадание</h2><a href="#trials">Все дубли</a></div>
 <div class="extras">
 <article class="card">
@@ -253,6 +254,15 @@ async function load(view, time, resumeAfter) {
   }
 }
 play.onclick = () => player[0].paused ? resume() : pause();
+document.getElementById("show-fall").onclick = () => {
+  pause();
+  document.getElementById("gameplay").scrollIntoView();
+  const fall = document.getElementById("video-B-rise");
+  if (fall) {
+    fall.currentTime = start;
+    fall.play().catch(() => {});
+  }
+};
 impact.onclick = () => seek(start);
 timeline.oninput = () => seek(Number(timeline.value));
 for (const button of document.querySelectorAll("[data-view]")) {

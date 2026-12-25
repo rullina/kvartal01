@@ -11,6 +11,8 @@ namespace Kvartal.DemoPistol
     public sealed class D1Session : MonoBehaviour, IWeaponUser, IBulletWorld
     {
         public bool DiagnosticTrace;
+        // Opt in only for hosts using both Unity input backends.
+        public bool IncludeLegacyMouse { get; set; }
         public event Action<Vector2> CameraKick; // additive local Euler X,Y degrees; retained by the camera owner
         public event Action<BulletHitInfo> HitLanded;
         public int SegmentCount { get; private set; }
@@ -68,7 +70,7 @@ namespace Kvartal.DemoPistol
             {
                 art = GetComponent<D1View>() ?? gameObject.AddComponent<D1View>();
                 surfaceEffects = GetComponent<D1Impact>() ?? gameObject.AddComponent<D1Impact>();
-                loop = new D1Loop(this, new SystemRandomSource());
+                loop = new D1Loop(this, new SystemRandomSource(BenchSeed));
                 loop.Shot += OnShot;
                 loop.Reload += () => Services.Sfx.Play("metal", -18f);
                 loop.Simulation.SurfaceImpact += surfaceEffects.Show;
@@ -122,7 +124,16 @@ namespace Kvartal.DemoPistol
             bool fire = m != null && m.leftButton.wasPressedThisFrame;
             bool reload = key != null && key.wasPressedThisFrame;
             bool reloadHeld = key != null && key.isPressed;
-#if !ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM && ENABLE_LEGACY_INPUT_MANAGER
+            // Wine can report motion to Mouse.current but buttons only to the Input Manager.
+            // Combine the states before the single Frame call. Never mix in a physical fixture click.
+            if (IncludeLegacyMouse && fixtureMouse == null)
+            {
+                left |= Input.GetMouseButton(0);
+                right |= Input.GetMouseButton(1);
+                fire |= Input.GetMouseButtonDown(0);
+            }
+#elif !ENABLE_INPUT_SYSTEM
             // The clean GameCI project can use Legacy input. Fixture devices still take precedence.
             if (fixtureMouse == null)
             {
@@ -164,9 +175,27 @@ namespace Kvartal.DemoPistol
             return true;
         }
 
+        // Opt-in clock for deterministic paired runs. The courtyard keeps its own input and clock.
+        public int? BenchSeed { get; set; }
+        public bool BenchDrawn => loop != null && loop.Weapon.Drawn;
+        public string BenchStep(bool pressed, bool aim, bool reload, float dt)
+        {
+            if (!BenchSeed.HasValue) throw new InvalidOperationException("Set seed before BindGameplay");
+            bool clear = !pressed || OriginClear();
+            int previous = Shots;
+            string reason = !pressed ? "idle" : !BenchDrawn ? "drawing" : !clear ? "obstructed" :
+                IsReloading ? "reloading" : Magazine == 0 ? "empty" : loop.Weapon.Delay > 0 ? "cooldown" : "blocked";
+            loop.Frame(true, pressed, aim, reload, pressed, reload, clear, dt);
+            loop.Step(dt, this);
+            zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, dt * 7);
+            view.fieldOfView = baseFov - zoom * 10;
+            art.Present(true, IsAiming, IsReloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1, dt);
+            return Shots != previous ? "fired" : pressed && IsReloading ? "reloading" : reason;
+        }
+
         void FixedUpdate()
         {
-            if (loop != null) loop.Step(Time.fixedDeltaTime, this);
+            if (!BenchSeed.HasValue && loop != null) loop.Step(Time.fixedDeltaTime, this);
         }
 
         public void ResetSession()

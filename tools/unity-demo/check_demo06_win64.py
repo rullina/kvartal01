@@ -4,7 +4,8 @@
 Run with Python 3.10+, Pillow and an interactive Windows desktop. On Linux,
 run inside an isolated X11 desktop with Wine, xdotool and ImageMagick.
 The executable receives no command-line arguments. KVARTAL_ROUTE_TRACE=1
-enables just the position and gameplay diagnostic logs.
+enables position and gameplay diagnostics. --route m4 --frame-times also requests
+passive frame timings in this player process (KVARTAL_M4_FRAMES=1).
 """
 
 import argparse
@@ -21,6 +22,8 @@ import subprocess
 import sys
 import time
 import uuid
+
+from m4_frame_times import build_report
 
 
 SCAN = {"w": 0x11, "a": 0x1E, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
@@ -513,6 +516,7 @@ class SandboxTrace:
         self.source_sha = source_sha
         self.complete = ""
         self.scenes = []
+        self.first_frames = {}
         self.starts = 0
         self.resets = 0
         self.route = {}
@@ -559,6 +563,7 @@ class SandboxTrace:
             self.resets += 1
         elif prefix == ROUTE:
             require(row["frame"] > self.route.get("frame", -1), "Stale route frame.")
+            self.first_frames.setdefault(scene, row["frame"])
             self.route = row
             self.route_rows += 1
         elif prefix == RANGE:
@@ -594,6 +599,22 @@ class SandboxRoute(Route):
             self.trace.read(self.raw)
             self.route, self.range = self.trace.route, self.trace.range
             self.route_rows, self.range_rows = self.trace.route_rows, self.trace.range_rows
+
+    def frame_report(self, checkpoints, environment):
+        source = self.log.with_name(f"m4-{self.trace.run_id}.json")
+        require(source.is_file(), "Missing M4 frame capture. Check the Win64 build and the two B resets.")
+        raw = self.args.out / "frames.json"
+        shutil.move(source, raw)
+        report = build_report(json.loads(raw.read_text(encoding="utf-8-sig")), checkpoints,
+                              self.trace, environment, platform.platform())
+        path = self.args.out / "frame-times.json"
+        path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        self.note("M4 frame times: frame-times.json", frame_times=report)
+        print("pass segment         frames   p50 ms   p95 ms   p99 ms   max ms  peak frame  avg FPS")
+        for result in report["passes"]:
+            for name, s in result["segments"].items():
+                print(f"{result['pass']:4} {name:15} {s['frames']:6} {s['p50_ms']:8.2f} {s['p95_ms']:8.2f}"
+                      f" {s['p99_ms']:8.2f} {s['max_ms']:8.2f} {s['max_frame']:11} {s['avg_fps']:8.2f}")
 
     @contextmanager
     def at(self, name):
@@ -636,9 +657,11 @@ class SandboxRoute(Route):
             return ("w" if forward > 0 else "s"), abs(forward)
         return ("d" if right > 0 else "a"), abs(right)
 
-    def walk_to(self, point, tolerance=.60):
+    def walk_to(self, point, tolerance=.60, *, stop_when=None):
         for _ in range(24):
             r, g = self.fresh(range_state=False)
+            if stop_when is not None and stop_when(g):
+                return g
             if max(abs(point[0] - r["px"]), abs(point[1] - r["pz"])) <= tolerance:
                 self.note(f"Reached waypoint {point}", route=r)
                 return
@@ -646,8 +669,11 @@ class SandboxRoute(Route):
             start = (r["px"], r["pz"])
             step = min(1.45, max(.12, remaining - tolerance * .80))
             with self.held(key):
-                self.wait(f"walking toward {point} with {key}",
-                          lambda row, _: distance(start, row) >= step, 10, record=False)
+                _, g = self.wait(f"walking toward {point} with {key}",
+                                 lambda row, state: (stop_when is not None and stop_when(state))
+                                 or distance(start, row) >= step, 10, record=False)
+            if stop_when is not None and stop_when(g):
+                return g
         raise CheckError(f"Could not walk to waypoint {point}: {self.route}")
 
     def check_civilian_detour(self):
@@ -675,19 +701,32 @@ class SandboxRoute(Route):
                 "arrivals": arrived["npc_arrivals"] - arrivals}
 
     def push_box(self, origin):
+        generation = self.pass_number - 1
+
+        def displacement(box):
+            return distance(origin, box, ("boxx", "boxz"))
+
+        def pushed(box):
+            require(box["gen"] == generation, "Box telemetry is from a different pass.")
+            return box["boxpushes"] > 0 and displacement(box) > .08
+
         for _ in range(3):
             _, box = self.fresh()
+            if pushed(box):
+                return displacement(box)
             target = (box["boxx"], box["boxz"])
-            self.walk_to((target[0], target[1] + 1.1), .47)
+            moved = self.walk_to((target[0], target[1] + 1.1), .47, stop_when=pushed)
+            if moved is not None:
+                return displacement(moved)
             r, g = self.fresh(range_state=False)
+            if pushed(g):
+                return displacement(g)
             key, _ = self.walking_key(target, r, g)
             with self.held(key):
-                _, moved = self.wait("push the school box or pass its edge", lambda r, g:
-                                     (g["boxpushes"] > 0 and distance(origin, g, ("boxx", "boxz")) > .08)
+                _, moved = self.wait("push the school box or pass its edge", lambda r, g: pushed(g)
                                      or r["pz"] < target[1] - .35, 14, record=False)
-            displacement = distance(origin, moved, ("boxx", "boxz"))
-            if moved["boxpushes"] > 0 and displacement > .08:
-                return displacement
+            if pushed(moved):
+                return displacement(moved)
         raise CheckError(f"The school box did not retain a measurable displacement: {self.range}")
 
     def brake(self):
@@ -902,16 +941,26 @@ class SandboxRoute(Route):
         return origin
 
 
+def player_environment(route, frame_times):
+    require(not frame_times or route == "m4", "--frame-times requires --route m4.")
+    env = os.environ.copy()
+    env["KVARTAL_ROUTE_TRACE"] = "1"
+    env.pop("KVARTAL_M4_FRAMES", None)
+    run_id = uuid.uuid4().hex if route == "m4" else None
+    if run_id:
+        env["KVARTAL_ROUTE_RUN"] = run_id
+        if frame_times:
+            env["KVARTAL_M4_FRAMES"] = "1"
+    return env, run_id
+
+
 def run(args):
+    env, run_id = player_environment(args.route, args.frame_times)
     require(args.player.is_file() and args.player.name.lower() == "kvartal01.exe",
             "Select the extracted Kvartal01.exe.")
     args.out.mkdir(parents=True, exist_ok=True)
-    require(not (args.out / "route.jsonl").exists(), "Use a fresh output directory for each run.")
-    env = os.environ.copy()
-    env["KVARTAL_ROUTE_TRACE"] = "1"
-    run_id = uuid.uuid4().hex if args.route == "m4" else None
-    if run_id:
-        env["KVARTAL_ROUTE_RUN"] = run_id
+    require(not any((args.out / name).exists() for name in ("route.jsonl", "frames.json", "frame-times.json")),
+            "Use a fresh output directory for each run.")
     if sys.platform == "win32":
         from ctypes import windll
         require(not args.wine_prefix, "--wine-prefix is only available on Linux.")
@@ -975,7 +1024,10 @@ def run(args):
                 require(route.trace.starts == 3 and route.trace.resets == 2,
                         "Expected three scene loads and two B resets in this player process.")
                 with (args.out / "route.jsonl").open(encoding="utf-8") as report:
-                    verify_m4_checkpoints(json.loads(line) for line in report)
+                    checkpoints = [json.loads(line) for line in report]
+                verify_m4_checkpoints(checkpoints)
+                if args.frame_times:
+                    route.frame_report(checkpoints, environment)
                 route.pass_number = 3
                 route.check_windshield_on_road()
             else:
@@ -1029,6 +1081,8 @@ def main():
     parser.add_argument("--wine-prefix", type=lambda value: Path(value).resolve())
     parser.add_argument("--route", choices=("f1", "m4"), default="f1",
                         help="F1 courtyard smoke or the M4 school and road route")
+    parser.add_argument("--frame-times", action="store_true",
+                        help="Record both M4 passes in frames.json and summarize them in frame-times.json")
     args = parser.parse_args()
     if not re.fullmatch("[0-9a-f]{40}", args.source_sha):
         parser.error("--source-sha requires the full lowercase build SHA")
