@@ -1,7 +1,7 @@
-# Направления Unity
+# Unity workstreams
 
-Начни с [карты исходников](../../PROJECT.md). Подробности по отдельным работам собраны ниже.
+Start with the [source map](../../PROJECT.md). Follow the links below for individual workstreams.
 
-[Ядро](core.md) · [Карта](map.md) · [Свет](light.md) · [Школа](school.md) · [Люди](people.md) · [Тела](bodies.md) · [Техника](vehicles.md) · [Звук](sound.md) · [Сюжет](story.md) · [Ярик](yarik.md)
+[Core](core.md) · [Map](map.md) · [Lighting](light.md) · [School](school.md) · [People](people.md) · [Bodies](bodies.md) · [Vehicles](vehicles.md) · [Sound](sound.md) · [Story](story.md) · [Yarik](yarik.md)
 
-[История разработки старой игры](https://github.com/rullina/kvartal01/tree/archive/godot/docs/streams)
+[Development history of the original game](https://github.com/rullina/kvartal01/tree/archive/godot/docs/streams)

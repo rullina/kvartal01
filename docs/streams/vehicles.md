@@ -1,21 +1,21 @@
-# Техника
+# Vehicles
 
-## U-53 · Машины полиции и вертолёты
+## U-53 · Police cars and helicopters
 
-[PR №42](https://github.com/rullina/kvartal01/pull/42) переносит логику на C#. Векторы из Godot проверяет `tests/police_vectors.tscn`, сопоставление с C# — `dotnet test unity/tests/Kvartal.Police.Tests`. [Подробности и задачи для адаптера Unity](../unity/police-port.md).
+[PR #42](https://github.com/rullina/kvartal01/pull/42) ports the logic to C#. Use `tests/police_vectors.tscn` to check the Godot vectors and `dotnet test unity/tests/Kvartal.Police.Tests` to compare them with C#. [Details and Unity adapter tasks](../unity/police-port.md).
 
-Шаг 7 Gemini-Чата 1 добавляет компоненты Unity для машин и вертолётов и привязки к эффектам сцены. Под Linux на .NET 8 прошли 8 тестов адаптера с заглушками UnityEngine и 25 тестов исходной логики. В Unity на ПК остаётся собрать префабы и проверить коллайдеры, эффекты, звук и FPS. [Документация адаптера](../unity/police-adapter.md) · [Коммит пакета](https://github.com/rullina/kvartal01/commit/69187d1113f8c807770bec0e6bf4b7632b160cb4).
+Step 7 from Gemini Chat 1 adds Unity components for cars and helicopters and connects them to scene effects. On Linux with .NET 8, 8 adapter tests using UnityEngine stubs and 25 original logic tests passed. In Unity on a PC, build the prefabs and check colliders, effects, sound and FPS. [Adapter guide](../unity/police-adapter.md) · [Package commit](https://github.com/rullina/kvartal01/commit/69187d1113f8c807770bec0e6bf4b7632b160cb4).
 
-## U-52 · Адаптер повреждений Нивы
+## U-52 · Niva damage adapter
 
-Сводный пакет Gemini-Чата 1 добавляет Unity-компонент повреждений, автопривязку деталей и событие отрыва. На ПК нужно подключить читаемые меши, контакты шасси и эффекты, затем проверить вмятины, стёкла, крепления, петли, обломки PhysX и звук. [Документация адаптера](../unity/niva-damage-adapter.md) · [Журнал приёмки](https://github.com/rullina/kvartal01/issues/79).
+The combined package from Gemini Chat 1 adds a Unity damage component, automatic part binding and a detachment event. On a PC connect readable meshes, chassis contacts and effects, then check dents, glass, fasteners, hinges, PhysX debris and sound. [Adapter guide](../unity/niva-damage-adapter.md) · [Acceptance log](https://github.com/rullina/kvartal01/issues/79).
 
-### W-03 · Остекление в CourtyardNiva
+### W-03 · Glass in CourtyardNiva
 
-В обычном заезде лобовое стекло получает нагрузку от сильного фронтального контакта шасси. М4 дополняет базовую проверку материалов двумя заездами и проверяет трещины, триплекс и полный сброс из салона. [Порядок проверки](../unity/courtyard-niva-demo.md#остекление-нивы-в-заезде--w-03)
+During normal driving, a strong frontal chassis impact loads the windshield. M4 adds two drives to the basic material check and tests cracking, laminated glass and a full reset from inside the vehicle. [Test procedure](../unity/courtyard-niva-demo.md#остекление-нивы-в-заезде--w-03)
 
-Сборщик сцены создаёт материалы лёгких и густых трещин для UV-атласа `niva_v2.glb`. Повторное повреждение оставляет лобовое стекло на месте с материалом триплекса и скрывает разбитое боковое. Сброс возвращает исходные материалы и видимость. Встроенный Win64 smoke с `-nivaCheck` проверяет эти переходы в собранной сцене, подавая тестовые контакты в адаптер U-52.
+The scene builder creates light and heavy crack materials for the UV atlas in `niva_v2.glb`. Repeated damage leaves the windshield in place with the laminated glass material and hides the shattered side window. Reset restores the original materials and visibility. The built-in Win64 smoke test with `-nivaCheck` feeds test contacts to the U-52 adapter to verify these transitions in the built scene.
 
-### Issue #196 · Посадка, обзор и повреждения Нивы в Unity
+### Issue #196 · Niva seating, view and damage in Unity
 
-Высота глаз водителя в `NivaPilot` и `CourtyardNiva` поднята до 1,28 м. Наружный вид по C позволяет обойти машину мышью на 360°, из салона можно повернуться на 135° в каждую сторону. Во дворе фары и задние фонари следуют за ближайшими деформируемыми вершинами кузова, наружные детали кормы участвуют в смятии. Колёса без контакта перестают вращаться при опрокидывании. [Задача #196](https://github.com/rullina/kvartal01/issues/196)
+Driver eye height in `NivaPilot` and `CourtyardNiva` rose to 1.28 m. Press C for an exterior view with 360° mouse orbit. Inside, the driver can turn 135° each way. In the courtyard, headlights and taillights follow the nearest deforming body vertices. Exterior rear parts crumple with the body. Wheels without ground contact stop spinning during a rollover. [Issue #196](https://github.com/rullina/kvartal01/issues/196)

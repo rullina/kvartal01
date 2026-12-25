@@ -1,16 +1,15 @@
-# Карта
+# Map
 
-## Окружение Unity, шаги 1–13
+## Unity environment, steps 1–13
 
-Мастер-пакет Gemini 3 включает 39 комплексов и 41 модель OBJ для школы, дворов, жилых зданий и стадиона. Геометрия и ссылки на текстуры проверены, собран контактный лист. [Каталог и запуск в Unity](../unity/environment-assets-catalog.md).
+The Gemini 3 master package includes 39 assemblies and 41 OBJ models for the school, courtyards, residential buildings and stadium. Geometry and texture references were checked and a contact sheet was created. [Catalog and Unity setup](../unity/environment-assets-catalog.md).
 
-Следующий шаг на ПК — собрать URP-префабы, сверить положение коллайдеров и материалы, проверить FPS после размещения объектов.
+Next, build URP prefabs on a PC, check collider placement and materials, then measure FPS after placing the objects.
 
-## U-20 · Адаптер геометрии района в Unity
+## U-20 · District geometry adapter for Unity
 
-Адаптер шага 5 читает планы и RNG-метки и подготавливает шесть групп геометрии района для Unity. На ПК остаётся подключить отрисовку, материалы, коллайдеры и фабрики объектов. [Документация адаптера](../unity/district-adapter.md).
+The step 5 adapter reads plans and RNG markers and prepares six groups of district geometry for Unity. On a PC, connect rendering, materials, colliders and object factories. [Adapter guide](../unity/district-adapter.md).
 
+## Atlas Live · Development map
 
-## Атлас Live · карта разработки
-
-В [плане разработки](../map/kvartal01-map.html#development) выбери номер направления и нажми «Как проверить». На каждой линии видны сцены, проверка на ПК и следующий этап. В обзоре игры и плане доступны обращения команды. [Руководство](../map/UPDATE.md#для-зрителя) · [Источники иллюстраций](../../credits/atlas-live.md)
+In the [development plan](../map/kvartal01-map.html#development) select a workstream number and click «Как проверить». Each track shows its scenes, PC check and next stage. Team requests appear in both the game overview and the plan. [Viewer guide](../map/UPDATE.md#для-зрителя) · [Illustration sources](../../credits/atlas-live.md)

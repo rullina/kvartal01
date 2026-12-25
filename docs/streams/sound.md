@@ -1,4 +1,4 @@
-# Звук
+# Sound
 
-- [Проверка звуков шагов на разных покрытиях](../unity/footstep-preview.md)
-- Логика звука и тестовые данные проверяются командой `dotnet test unity/Kvartal.SoundDsp.Tests`. Для проверки подключения и звучания на ПК нужен запуск Unity.
+- [Check footsteps on different surfaces](../unity/footstep-preview.md).
+- Run `dotnet test unity/Kvartal.SoundDsp.Tests` to check sound logic and test data. Launch Unity on a PC to verify integration and listen to the result.

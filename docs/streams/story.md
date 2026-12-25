@@ -1,13 +1,13 @@
-# Сюжет
+# Story
 
-**Решение владельца (2026-12-15): пролог идёт днём.** Пролог ставит время суток `k=0.11` (`sky.set_time(0.11)`), это день, цикл день → вечер начинается с него. Свет не менять.
+**Owner decision (2026-12-15) — The prologue takes place in daylight.** The prologue sets the time of day to `k=0.11` (`sky.set_time(0.11)`). The day-to-evening cycle starts at that daylight setting. Do not change the lighting.
 
-**Решение владельца (2026-12-15): в начале игры игрок получает АК-74М и ПМ, ПКМ в начале нет** (см. [weapons.md](https://github.com/rullina/kvartal01/blob/archive/godot/docs/streams/weapons.md)).
+**Owner decision (2026-12-15) — The player starts with an AK-74M and a PM. The starting loadout excludes the PKM.** See [weapons.md](https://github.com/rullina/kvartal01/blob/archive/godot/docs/streams/weapons.md).
 
-## Перенос в Unity
+## Unity migration
 
-В [rullina/kvartal01 №50](https://github.com/rullina/kvartal01/pull/50) добавлены [свободный въезд и высадка](../unity/free-roam-arrival.md) для общего проекта. Две ветки поездки сверены по 21 кадру Godot, пройдены 389 проверок C#. Открыто подключение хоста к общей сцене, запуск EditMode и приёмка на Windows. Постановочный пролог остаётся отдельным режимом.
+[rullina/kvartal01 #50](https://github.com/rullina/kvartal01/pull/50) added [free-roam arrival and exit](../unity/free-roam-arrival.md) to the shared project. Both ride branches were checked against 21 Godot frames and 389 C# checks passed. Connecting the host to the shared scene, running EditMode and Windows acceptance remain open. The scripted prologue stays a separate mode.
 
-## U-80 и U-13 · Катсцены и субтитры Unity
+## U-80 and U-13 · Unity cutscenes and subtitles
 
-Адаптер шага 1 подключает таймлайн, сюжетный оверлей, карточку выбора и вывод записанного голоса. В Bootstrap остаётся связать `IStorySceneBridge`, управление и переключение камер. [Документация адаптера](../unity/story-cutscenes-adapter.md).
+The step 1 adapter connects the timeline, story overlay, choice card and recorded voice playback. Bootstrap still needs to connect `IStorySceneBridge`, controls and camera switching. [Adapter guide](../unity/story-cutscenes-adapter.md).
