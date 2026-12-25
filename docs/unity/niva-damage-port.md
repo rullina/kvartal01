@@ -1,45 +1,47 @@
-# U-52. Повреждения Нивы в C#
+# Niva damage in C# (U-52)
 
-Репозиторий: rullina/kvartal01. Порт `scripts/vehicles/niva/damage.gd` и `effects.gd`, плюс привязка фар и номеров к вмятинам из `niva_visual.gd` (`DamageMount`). Схождение колёс после удара уже сделано в U-51 (`Chassis.cs`), здесь не повторяется.
+The rullina/kvartal01 port covers `scripts/vehicles/niva/damage.gd` and `effects.gd`, plus the headlight and license plate mounts that follow dents in `niva_visual.gd` (`DamageMount`). U-51 already handles wheel toe after impact in `Chassis.cs`.
 
-## Что есть
+## Ported logic
 
-`unity/Kvartal01/Assets/Kvartal/Vehicles/Niva/` (C# 9, без UnityEngine, asmdef с `noEngineReferences`):
+`unity/Kvartal01/Assets/Kvartal/Vehicles/Niva/` uses C# 9 without UnityEngine. The asmdef sets `noEngineReferences`.
 
-| C# | Godot | Что делает |
+| C# | Godot | Behavior |
 |---|---|---|
-| `NivaDamage` | `damage.gd` | `ApplyImpact`, `Update`, `ResetDamage`, `GetState`: вмятины панелей и потёртость краски по вершинам, трещины и выбивание стёкол, линзы фар, провисание и отрыв зеркал и бамперов, расшатывание дверей и багажника, пул обломков (8 штук, 6 с) |
-| `NivaEffects` | `effects.gd` | износ мотора от фронтальных ударов, дым из-под капота (число частиц, цвет, снос ветром), счётчик искр, пробой подвески `OnBottomed` |
-| `DamageMount`, `MountSet` | `niva_visual.gd` (`_bind_damage_mount`, `update_damage_mounts`) | фара, фонарь и номер едут вместе с четырьмя ближайшими вершинами панели |
-| `PanelSurface.Build` | `_index_deformable_meshes` | какие поверхности мнутся (бамперы, `niva_bodyshell`, решётка и передок шасси) и вес по носу |
-| `Parts.cs` | — | интерфейсы хоста: `IPanelPart`, `IGlassPart`, `IMovablePart`, `IHingePart`, `INivaHost`, `IMountSink`, `ISparkSink` |
-| `Xf.cs` | — | `Basis`, `Xf`, `Aabb`, `G` с математикой Godot (float32 в векторах, double в скалярах, порядок действий как в движке) |
+| `NivaDamage` | `damage.gd` | `ApplyImpact`, `Update`, `ResetDamage` and `GetState` handle per-vertex dents and paint scuffs, cracked and broken windows, headlight lenses, sagging and detached mirrors and bumpers, loose doors and tailgate, and a debris pool (8 pieces, 6 s). |
+| `NivaEffects` | `effects.gd` | Engine wear from frontal impacts, smoke under the hood (particle count, color, wind drift), spark count and suspension bottoming via `OnBottomed` |
+| `DamageMount`, `MountSet` | `niva_visual.gd` (`_bind_damage_mount`, `update_damage_mounts`) | Headlights, taillights and plates follow the four nearest panel vertices. |
+| `PanelSurface.Build` | `_index_deformable_meshes` | Select deformable surfaces (bumpers, `niva_bodyshell`, grille and chassis front) and calculate front-end weights. |
+| `Parts.cs` | — | Host interfaces `IPanelPart`, `IGlassPart`, `IMovablePart`, `IHingePart`, `INivaHost`, `IMountSink` and `ISparkSink` |
+| `Xf.cs` | — | `Basis`, `Xf`, `Aabb` and `G` use Godot math, with float32 vectors, double scalars and the engine's order of operations. |
 
-Пороги и числа не менялись: порог 0,85 м/с по импульсу на единицу массы (масса не меньше 300 кг), предел смещения 0,43 м у кузова и бамперов и 0,29 м у дверей и багажника, зона салона не мнётся, лобовое стекло не вылетает, а переходит в триплекс.
+Thresholds are unchanged. Ignore impacts below 0.85 m/s of impulse per unit mass, using at least 300 kg. Limit displacement to 0.43 m for the body and bumpers and 0.29 m for doors and tailgate. The cabin resists deformation. The windshield stays in place and switches to the laminated glass state.
 
-## Как проверить
+## Verification
 
 ```
 cd unity/Kvartal01/Tests~/Niva && dotnet run -c Release
 ```
 
-Печатает `[niva_cs] checks=19439 failures=0`. Эталон из настоящих `damage.gd` и `effects.gd` на настоящей модели `niva_v2.glb` (без правок): `tests/niva_damage_trace.tscn` даёт им 60 шагов (удары со стенда F1–F4, швы носа, порог энергии, скольжение, салон, фара, лобовое стекло, боковые и заднее, бамперы и зеркала, двери и багажник с тиками и открытой крышкой, мотор и днище, сбросы) в двух прогонах: машина в нуле с массой 1210 кг и повёрнутая и сдвинутая с массой 1500 кг.
+Expected output is `[niva_cs] checks=19439 failures=0`. The reference uses the original `damage.gd` and `effects.gd` with the unmodified `niva_v2.glb` model. `tests/niva_damage_trace.tscn` runs 60 steps in two configurations, a 1210 kg car at the origin and a rotated, translated 1500 kg car. Cases cover rig impacts F1–F4, front-end seams, the energy threshold, sliding, cabin, headlight, windshield, side and rear windows, bumpers, mirrors, doors and tailgate (including ticks and an open tailgate), engine, underbody and resets.
 
 ```
 godot --headless --fixed-fps 60 --path . res://tests/niva_damage_trace.tscn -- --out=unity/Kvartal01/Tests~/Niva/golden
 ```
 
-Пишет `niva_golden.json` (0,5 МБ) и `niva_rig.bin` (0,5 МБ: исходные вершины, веса носа и цвета панелей), две выгрузки подряд совпадают побайтно. После каждого шага C# сверяется по: результату удара, сигналам стёкол и деталей, состоянию стёкол (состояние, прочность, видимость, материал), оторванных деталей и их перекосу, петлям, линзам, помятым вершинам (сколько сдвинуто, сумма, самые смещённые), цвету краски побайтно, положению креплений фар и номеров, износу мотора, дыму и искрам. Допуск 1e-4 на глубину вмятины и 1e-5 на вершины и преобразования. Привязку креплений C# считает сам и сверяет индексы и веса с Godot.
+The export writes `niva_golden.json` (0.5 MB) and `niva_rig.bin` (0.5 MB of original vertices, front-end weights and panel colors). Two successive exports matched byte for byte.
 
-## Что должен сделать Unity-адаптер (не сделано)
+After each step C# checks the impact result, window and part signals, glass state, strength, visibility and material, detached parts and their tilt, hinges, lenses, deformed vertices (count, sum and largest displacements), paint color byte for byte, headlight and plate mount positions, engine wear, smoke and sparks. Tolerances are 1e-4 for dent depth and 1e-5 for vertices and transforms. C# computes mount bindings independently and compares indices and weights with Godot.
 
-- Найти по именам `ShellFrame`, `FrontBumper`, `RearBumper`, `DoorL`, `DoorR`, `Tailgate`, стёкла `Window*`, зеркала, линзы `HeadlampLens*`, собрать `NivaRig`. Для панелей: исходные вершины и атрибуты меша (`Mesh.GetVertices`, цвета и UV одним буфером или отдельно, адаптер сам решает, как отдать `Attributes`/`Stride`/`ColorOffset`), `PanelSurface.Build` на каждую поверхность. Если у меша нет вершинных цветов, до вызова заполнить их белым и включить `vertexColors` в материале.
-- Бампер в модели один узел и панель, и навесная деталь: в `Panels` и `Movables` должен лежать один и тот же объект, иначе скрытый бампер продолжит мяться.
-- `IPanelPart.Upload`: залить вершины и цвета обратно в меш (`Mesh.SetVertices`, `SetColors` или `MeshData`).
-- Осевая система: модель считает в осях Godot (нос −Z). Поворот осей в Unity делает хост-обёртка, как у шасси (U-51).
-- `INivaHost.SpawnDebris`: Rigidbody с копией меша и коробкой столкновения, номер переезжает вместе с бампером; начальная скорость и вращение с `Random` в хосте (в модели случайности нет). `SpawnGlassShards`: частицы. `ISparkSink`: частицы искр. Материалы трещин (паутина и триплекс) создаёт хост, `SetLook` их переключает.
-- Подключить шасси: `NivaDamage.ApplyImpact` и `NivaEffects.OnImpact` вызывать по контактам кузова (`BodyContact` из `IChassisBody`), `Update(dt, speed)` каждый физический шаг.
+## Unity adapter requirements pending at this stage
 
-## Чего нет
+- Build `NivaRig` by name from `ShellFrame`, `FrontBumper`, `RearBumper`, `DoorL`, `DoorR`, `Tailgate`, `Window*` glass, mirrors and `HeadlampLens*` lenses. Read original panel vertices and mesh attributes with `Mesh.GetVertices` and color and UV buffers, combined or separate. The adapter chooses how to supply `Attributes`/`Stride`/`ColorOffset`. Call `PanelSurface.Build` per surface. If the mesh lacks vertex colors, fill them with white and enable `vertexColors` in the material before the call.
+- Each bumper is a single node serving as both panel and attachment. Put the **same object** in `Panels` and `Movables` or a hidden bumper will keep deforming.
+- In `IPanelPart.Upload`, write vertices and colors back to the mesh with `Mesh.SetVertices` and `SetColors` or `MeshData`.
+- Keep Godot axes (−Z forward) in the model. Convert axes in the Unity host wrapper as in U-51.
+- In `INivaHost.SpawnDebris`, create a Rigidbody with a mesh copy and box collider. Move the plate with the bumper. Use `Random` in the host for initial velocity and rotation. The model has no randomness. Use particles for `SpawnGlassShards` and `ISparkSink`. The host creates spiderweb crack and laminated glass materials. `SetLook` switches them.
+- On body contacts (`BodyContact` from `IChassisBody`), call `NivaDamage.ApplyImpact` and `NivaEffects.OnImpact`. Call `Update(dt, speed)` every physics step.
 
-Не портирована процедурная паутина трещин (`_build_cracked_glass_material`, картинка 256×256): это картинка, её делает хост. Не проверены Unity, Windows, видеокарта и FPS. Отсутствие эффектов в headless-режиме Godot (частицы искр и осколков) к числам модели отношения не имеет: счётчики и пороги сверены.
+## Limitations
+
+The host must generate the procedural spiderweb crack image (`_build_cracked_glass_material`, 256×256), which the port excludes. Unity, Windows, GPU and FPS were untested. Headless Godot omits spark and shard particles. The numerical comparison still verified counters and thresholds.
