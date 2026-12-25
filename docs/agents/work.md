@@ -11,7 +11,7 @@
 Every worker independently maintains [journal #203](https://github.com/rullina/kvartal01/issues/203). Take the task URL from the prompt and the [exact worker name](../../AGENTS.md#chat-identity) from this chat.
 
 1. Read the task and [Atlas protocol](../map/UPDATE.md). The English descriptions below identify actions. Use the protocol for exact marker, field, and message identifiers. Keep prose in English. Report incompatible requirements or missing write access explicitly. Never report an unrecorded update as posted.
-2. Process the full journal. Check task and area availability. Before work post a claim using the issue number or protocol code for work without an issue. Put worker name, task, model, current step, and assigned node if any on following lines. Confirm first active claim. Stop on conflict.
+2. Process the full journal programmatically; show only relevant events and active overlaps. Check task and area availability. Before work post a claim using the issue number or protocol code for work without an issue. Put worker name, task, model, current step, and assigned node if any on following lines. Confirm first active claim. Stop on conflict.
 3. Add a comment for each change. Keep code and worker name in every record. Log the specific action at each stage. Before waiting for the owner, state what to do and where to reply. Record external blockers with reasons. On reply or resolution immediately resume with the new step.
 4. Link the open PR by number. Before ending log completion with result or withdrawal if canceled. Include an owner action on completion only if one remains. Never record owner acceptance.
 5. Verify the Atlas entry. After handoff check worker, status, active streams, PR, and handoff. If the previous worker remains, review work log warnings and correct the claim. Put idea IDs like I-13 in the task title. Reserve the node field for plan IDs or M0–M4 on issue claims. Exclude personal links, keys, and correspondence.
@@ -26,9 +26,19 @@ Bundle each delivery in one ZIP, even a single file. Include reports, measuremen
 
 Use appropriate integrations. If a new MCP server would help, name it, explain the step and benefit, and suggest connection. Stay within granted access. Consider unused integrations too, such as Blender MCP for geometry and scene checks.
 
+## Checks
+
+- Logic: run relevant .NET tests.
+- Changed scenes and adapters: exercise them in their normal environment.
+- Imports and builds: [Unity or GameCI](../unity/ci.md).
+- Player experience: [FPS](../fps-rules.md) and [audit](../fps-audit.md).
+- After each migration stage update [your board entry](#unity-board).
+
 ## Assignments
 
 When asked to create a GitHub issue include goal, edit boundaries, inputs, acceptance criteria, checks, [rules](../../AGENTS.md), and node ID if known. Return the issue link. The owner names the recipient in their chat. Use [package delivery](../map/UPDATE.md) for actual files. A continuation prompt alone requires no ZIP.
+
+Prompts, issues, handoffs, archives and copyable blocks may name only the previous worker; in a transfer the agent field identifies the sender. Omit the next name, placeholders and name request: the recipient asks in their own chat.
 
 Specify recommended model and effort in every assignment and handoff, including the continuation prompt. Reassess by remaining work, including older handoffs without recommendations.
 
@@ -47,11 +57,12 @@ For [map](../map/kvartal01-map.html) updates follow [UPDATE.md](../map/UPDATE.md
 
 ## Git
 
-Follow [branch and merge rules](../../AGENTS.md#git). With write access create, commit, push to your branch, and open a PR into main. Prefer small, frequent PRs. Standing owner authorization applies across chats and branch updates. Squash your PR after CI passes on the latest commit and GitHub confirms no conflicts. Recheck each new SHA. Never auto-merge others’ PRs or [new Unity direction PRs](../unity/MASTER-PROMPT.md).
+Follow [branch and merge rules](../../AGENTS.md#git). Keep one direction per PR. With write access create, commit, push to your branch, and open a PR into main. Prefer small, frequent PRs. Standing owner authorization applies across chats and branch updates. Squash your PR after CI passes on the latest commit and GitHub confirms no conflicts. Recheck each new SHA. Never auto-merge others’ PRs or [new Unity direction PRs](../unity/MASTER-PROMPT.md).
 
 - Use `area/task`, e.g. `school/door-physics`. Prefix short English commits with the area. Never push directly to main, rewrite shared history, or force-push another worker’s branch.
-- Keep Unity `.meta` with resources. Avoid unnecessary large files. Maximum 50 MB each. Keep engine caches, `builds/`, executables, ZIP, PCK, raw paid FBX, videos, and recordings outside Git.
+- Keep Unity `.meta` with resources. Avoid unnecessary large files. Maximum 50 MB each. Keep engine and generated caches and raw paid FBX outside Git.
+- Builds may go to Git, GitHub Releases, CI artifacts or external storage. In the manual Unity workflow `save_zip=true` retains the ZIP and `release=true` publishes a prerelease.
 
 ## Windows builds
 
-Use `unity.yml` and the GameCI summary. See [CI](../unity/ci.md) and [local build and acceptance](../unity/courtyard-niva-demo.md). Keep game builds, ZIPs, and prereleases local or in controlled storage.
+Use `unity.yml` and the GameCI summary. See [CI](../unity/ci.md) and [local build and acceptance](../unity/courtyard-niva-demo.md). Storage: [Git](#git).
