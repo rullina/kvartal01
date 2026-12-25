@@ -23,7 +23,7 @@ namespace Kvartal.Crowd.Tests
                 for (int k = 0; k < mine.Length; k++)
                     for (int c = 0; c < 3; c++)
                         Assert.Equal(tr[k][c].GetDouble(), mine[k][c]);
-                // начало и конец покоя (0° и 6°), время растёт: _sample зациклен по последнему времени
+                // Rest angles at the start and end are 0° and 6°. Times increase, and _sample loops at the last timestamp.
                 Assert.Equal(0.0, mine[0][0]); Assert.Equal(0.0, mine[0][1]); Assert.Equal(6.0, mine[0][2]);
                 Assert.Equal(0.0, mine[6][1]); Assert.Equal(6.0, mine[6][2]);
                 for (int k = 1; k < mine.Length; k++)
@@ -46,7 +46,7 @@ namespace Kvartal.Crowd.Tests
                 count++;
             }
             Assert.True(count > 80);
-            // после конца дорожки идёт по кругу
+            // Wrap around at the end of the track.
             double[][] tr = GestureTracks.Tracks[3];
             double end = tr[tr.Length - 1][0];
             V2 a = Gestures.Sample(tr, 1.7), b = Gestures.Sample(tr, 1.7 + end);
@@ -122,12 +122,12 @@ namespace Kvartal.Crowd.Tests
             Assert.Equal(74, total);
             foreach (var kv in V.Crowd.GetProperty("prologue").GetProperty("counts").EnumerateObject())
                 Assert.Equal(kv.Value.GetInt32(), counts[kv.Name]);
-            // график выхода по длине пути до двери
+            // Schedule departures by path length to the door.
             foreach (var kv in byRoom)
             {
                 var ns = kv.Value.Select(p => p.GetProperty("n").GetInt32()).ToList();
                 var toDoor = kv.Value.Select(p => p.GetProperty("to_door").GetDouble()).ToList();
-                Assert.Equal(toDoor.Count, toDoor.Distinct().Count());   // нет равных путей: порядок слотов не зависит от неустойчивой сортировки
+                Assert.Equal(toDoor.Count, toDoor.Distinct().Count());   // Distinct path lengths keep slot order independent of sort stability.
                 EvacTime[] times = AudienceData.Schedule(int.Parse(kv.Key), ns, toDoor);
                 for (int i = 0; i < times.Length; i++)
                 {
@@ -160,7 +160,7 @@ namespace Kvartal.Crowd.Tests
                 V.Near(p.GetProperty("delay").GetDouble(), AudienceData.Delay(n), "задержка " + n, 1e-12);
                 var chair = V.Vec(p.GetProperty("chair"));
                 RectXZ rect = V.Rect(rooms.GetProperty(room));
-                // у свободной игры модель сидит в Guest, поворот считается так же
+                // In free roam, the model lives in Guest and uses the same rotation calculation.
                 V.NearAngle(p.GetProperty("model_yaw").GetDouble(), AudienceData.ModelYaw(room, p.GetProperty("chair_yaw").GetDouble(), chair.X, chair.Z, rect), "поворот " + n, 1e-6);
                 Vec3[] escape = AudienceData.Escape(room, rect, chair, n);
                 var want = p.GetProperty("escape");
@@ -175,7 +175,7 @@ namespace Kvartal.Crowd.Tests
                 Assert.Equal(kv.Value.GetInt32(), counts[kv.Name]);
             Assert.Equal(AudienceData.FillOrder("203", true), new[] { "203", "201", "202", "101", "102", "103", "204", "Учительская" });
             Assert.Equal(AudienceData.FillOrder("203", false), new[] { "203", "201", "202" });
-            // стартовые индексы первых комнат: в порядке заполнения гости получают подряд номера
+            // Starting indices for the first rooms. Guests get consecutive numbers in fill order.
             var firstOfRoom = new Dictionary<string, int>();
             foreach (var jp in People("free"))
             {
@@ -213,7 +213,7 @@ namespace Kvartal.Crowd.Tests
                 foreach (var kv in sched.Alerted)
                     V.Near(w.GetProperty("at").GetProperty(kv.Key).GetDouble(), kv.Value, "время тревоги " + kv.Key, 1e-9);
                 Assert.True(sched.AllAlerted);
-                // повторный выстрел очередь не сбивает
+                // Another shot leaves the queue intact.
                 Assert.Empty(sched.HearShot(o.X, o.Y, o.Z, w.GetProperty("room").GetString(), elapsed));
                 waves++;
             }

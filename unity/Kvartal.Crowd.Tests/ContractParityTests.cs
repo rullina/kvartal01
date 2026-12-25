@@ -25,12 +25,12 @@ namespace Kvartal.Crowd.Tests
         {
             int capsuleBit = CollisionLayers.Bit(CollisionLayers.MovementCapsule);
 
-            // guest.gd: WALK_MASK включает мир, технику и капсулы движения толпы
+            // guest.gd includes the world, vehicles and crowd movement capsules in WALK_MASK.
             Assert.NotEqual(0, LayerMasks.CrowdWalk & CollisionLayers.Bit(CollisionLayers.World));
             Assert.NotEqual(0, LayerMasks.CrowdWalk & CollisionLayers.Bit(CollisionLayers.Vehicle));
             Assert.NotEqual(0, LayerMasks.CrowdWalk & capsuleBit);
 
-            // free_roam.gd: игрок сталкивается с толпой в свободной прогулке, но пули игнорируют капсулы движения
+            // In free_roam.gd the player collides with the crowd, but bullets ignore movement capsules.
             Assert.NotEqual(0, LayerMasks.PlayerMoveWithCrowd & capsuleBit);
             Assert.Equal(0, LayerMasks.Bullet & capsuleBit);
             Assert.True(LayerMatrix.Collides(CollisionLayers.Player, CollisionLayers.MovementCapsule));
