@@ -6,7 +6,7 @@ Shader "Kvartal/Env/Ground"
 {
     Properties
     {
-        _tint ("tint (instance, сырой Vector)", Vector) = (0.5, 0.5, 0.5, 1)
+        _tint ("tint (per instance, raw Vector)", Vector) = (0.5, 0.5, 0.5, 1)
         _kind ("kind (instance)", Float) = 1
         _wet ("wet", Range(0, 1)) = 1
         _rain ("rain", Range(0, 1)) = 1
@@ -21,8 +21,8 @@ Shader "Kvartal/Env/Ground"
         [NoScaleOffset] _rubber_n ("rubber_n", 2D) = "bump" {}
         [NoScaleOffset] _paving_ar ("paving_ar", 2D) = "gray" {}
         [NoScaleOffset] _paving_n ("paving_n", 2D) = "bump" {}
-        _InstColor ("(служебное) цвет экземпляра", Color) = (1, 1, 1, 1)
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0, 0, 0)
+        _InstColor ("Instance color (internal)", Color) = (1, 1, 1, 1)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {

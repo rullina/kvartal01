@@ -6,8 +6,8 @@ Shader "Kvartal/Env/Foliage"
     {
         _wet ("wet", Range(0, 1)) = 1
         _wind ("wind", Float) = 1
-        _InstColor ("(служебное) цвет экземпляра", Color) = (1, 1, 1, 1)
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0, 0, 0)
+        _InstColor ("Instance color (internal)", Color) = (1, 1, 1, 1)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
