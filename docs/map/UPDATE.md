@@ -21,34 +21,34 @@ In Team, open «От вас» at the bottom for questions, checks and decisions 
 <a id="отметки-агента"></a>
 ### Worker records
 
-Post a separate plain-text comment in [journal #203](https://github.com/rullina/kvartal01/issues/203) for each state change. Omit quotes and Markdown. Put the code and event on line one, then one field per line. Use the exact protocol identifiers below, the owner-assigned name and real task data. These examples use a hypothetical #350.
+Post a separate plain-text comment in [journal #203](https://github.com/rullina/kvartal01/issues/203) for each state change. Omit quotes and Markdown. Put the code and event on line one, then one field per line. Use the exact protocol identifiers below, the owner-assigned name and real task data. Write task titles, updates and owner requests in English. These examples use a hypothetical #350.
 
 ```text
 АТЛАС issue-350 ВЗЯЛ
 Имя исполнителя: Гуслик 2
-Задача: Проверка физики NPC
+Задача: Check NPC physics
 Модель: Sol
 Узел: М2
-Сейчас: Проверяю реакцию NPC на попадание
+Сейчас: Checking how NPCs react to hits
 ```
 
 ```text
 АТЛАС issue-350 ЖДУ
 Имя исполнителя: Гуслик 2
-От вас: Выберите одну из двух сборок для повторного прогона и сообщите её номер в задаче #350.
+От вас: Choose one of the two builds for the rerun and post its number in issue #350.
 ```
 
 ```text
 АТЛАС issue-350 ДЕЛАЮ
 Имя исполнителя: Гуслик 2
-Сейчас: Повторяю проверку на выбранной сборке
+Сейчас: Repeating the check on the selected build
 ```
 
 ```text
 АТЛАС issue-350 ГОТОВО
 Имя исполнителя: Гуслик 2
-Сейчас: Маршрут проверен в CI, отчёт приложен к задаче.
-От вас: Повторите маршрут на своём ПК и напишите в задаче, где возникла задержка.
+Сейчас: CI verified the route. I attached the report to the issue.
+От вас: Repeat the route on your PC. In the issue, say where the delay occurred.
 ```
 
 | Event | When to post |
@@ -66,7 +66,7 @@ Post a separate plain-text comment in [journal #203](https://github.com/rullina/
 | ПРИНЯТО | Owner only, after reviewing the report. Use the same code and name. |
 
 - Every event requires `Имя исполнителя`. Preserve spaces, digits and case. Limit names to 64 characters. Use only a name the owner gave directly in this chat. If missing, open the [required input field](../../AGENTS.md#chat-identity) before starting. `Модель` records the task recommendation, regardless of the actual worker.
-- Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. To link it to a plan node, include `Узел: М2` or a stable ID on the claim. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. Work without a node still appears on the panel and in «Кто чем занят». Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
+- Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. To link it to a plan node, include `Узел: М2` or a stable ID on the claim. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. Work without a node still appears on the panel and in «Журнал работ». Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
 - Repeat the code and name in each comment. The title, node and recommendation persist from the claim. `Сейчас` is required for ДЕЛАЮ and БЛОКЕР. Use one line of up to 1024 characters, or 240 for receipts. Limit `От вас` to one line of 240 characters. Repeat outstanding requests on each new ЖДУ or ГОТОВО. A PR record retains the open request. Never publish chat contents, personal links or keys.
 - Read the entire journal before starting and after posting. Only OWNER, MEMBER and COLLABORATOR count. If the task or area is taken, pause and notify the owner. The first valid claim stands. The journal cannot lock files. If posting fails, tell the owner the status did not update.
 - Report receipt, CI success and merge do not grant acceptance. M4 opens only after acceptance of both M2 and M3. For an investigation of unknown dependencies, use СНЯЛ after agreement. GitHub cannot distinguish the owner from an agent sharing the account. Never post ПРИНЯТО for the owner.
@@ -113,7 +113,7 @@ For actual file deliveries, start with **GitHub Releases in `rullina/assets`**. 
 ```text
 АТЛАС issue-350 ГОТОВО
 Имя исполнителя: Маяк
-Сейчас: Сдал исходные замеры, отчёт, проверки и обновление доски. SHA-256 <хеш ZIP>
+Сейчас: Delivered raw measurements, the report, checks and a board update. SHA-256 <ZIP hash>
 Пакет: https://github.com/rullina/assets/releases/download/team-350/issue-350.zip
 ```
 
@@ -122,7 +122,7 @@ The owner can attach an archive to a completed delivery in a separate entry. Her
 ```text
 АТЛАС issue-350 ПАКЕТ
 Имя исполнителя: Ветер
-Сейчас: Прикреплён архив исходного прогона. SHA-256 <хеш ZIP>
+Сейчас: Attached the archive from the original run. SHA-256 <ZIP hash>
 Пакет: https://github.com/rullina/assets/releases/download/team-350/issue-350.zip
 ```
 
@@ -166,8 +166,8 @@ After each delivery the lead checks access to the commit, files and measurements
 АТЛАС work-demo ПОЛУЧИЛ ЧАСТЬ
 Имя исполнителя: Маяк
 Результат: #350
-Сейчас: Открыл коммит и отчёт. Исходные замеры отсутствуют.
-От вас: Пришлите архив с CSV по #350 в чат Маяка.
+Сейчас: I opened the commit and report. The raw measurements are missing.
+От вас: Send the CSV archive for #350 to the chat with Маяк.
 ```
 
 If only the delivery entry is accessible, use НЕ ПОЛУЧИЛ with the same fields. Both incomplete states require `От вас`. List missing files or permissions and name the recipient. Keep personal links out of the journal. The request also appears in «От вас».
@@ -178,7 +178,7 @@ When the missing materials arrive, verify versions and post a new entry. Use thi
 АТЛАС work-demo ПОЛУЧИЛ
 Имя исполнителя: Маяк
 Результат: #350
-Сейчас: Открыл коммит, отчёт и CSV. Сверил версии и контрольные суммы.
+Сейчас: I opened the commit, report and CSV. I verified the versions and checksums.
 ```
 
 - The lead’s latest receipt replaces the earlier request for that delivery. For partial receipt repeat all outstanding owner actions in `От вас`.
