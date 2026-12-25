@@ -1,16 +1,16 @@
-# Изолированный тест ARSA: край модели и два пересоздания
+# Isolated ARSA test at the model edge across two resets
 
-Тест не меняет поведение игры. Профиль из DuoFighter: 1,78 м, 75 кг, muscle=1, seed=1301; конструктор греет 45 фиксированных шагов. Тестируется исходный C# NativeBody.DuoArsa с реальным Linux ARSA. Файл D2.1 используется только локально.
+This test runs the original C# `NativeBody.DuoArsa` against native Linux ARSA without changing gameplay. Keep D2.1 local. The DuoFighter profile uses 1.78 m, 75 kg, `muscle=1` and `seed=1301`. The constructor warms up for 45 fixed steps.
 
 ## Linux
 
-Из корня Kvartal01, после сборки ARSA по docs/unity/duo-arsa.md. Нужны Python 3 c numpy/scipy, .NET 8, библиотека с экспортом kv_duo_arsa_part.
+Build ARSA as described in `docs/unity/duo-arsa.md`. Run from the Kvartal01 root with Python 3, NumPy, SciPy, .NET 8 and a library that exports `kv_duo_arsa_part`.
 
 ```sh
 set -eu
 repo=$PWD
 t=$repo/tools/unity-i13/duo-arsa/reset-edge
-# Укажите абсолютный путь к каталогу, созданному duo-arsa/build.py.
+# Set ARSA_LINUX to the absolute path of the directory created by duo-arsa/build.py.
 : "${ARSA_LINUX:?set ARSA_LINUX to the native library directory}"
 output=$(mktemp -d)
 python3 "$t/prepare.py" "$repo" "$ARSA_LINUX/libarsa_c_abi.so" "$output"
@@ -21,20 +21,38 @@ cmp "$output/adapter.csv" "$output/repeat.csv"
 sha256sum "$output/"{rays,adapter}.csv   # bash
 ```
 
-Поля rays: в метрах, оси Unity относительно начала бойца. `d2_margin` и `native_margin`: положительное значение означает заход внутрь проекции на XY; это не расстояние по лучу. Капсула радиусом 0,095 и половиной осевого отрезка 0,015 м относится только к указанному профилю. Ориентация и центры нативной капсулы непосредственно из ARSA; сфера D2 аналитически восстановлена по bind-иерархии и торсовой цепи Officer.Apply. PhysX здесь нет. Лучам, не пересекающим D2, подставляется контрольная точка на глубине центра; при обычной игре такой вызов до адаптера не дойдёт. В adapter одна строка на case/frame/reset. Состояние перед воздействием и на следующем шаге хешируется по всем 17×7 float. Предыдущее тело дополнительно выводится из покоя перед Dispose. На типичном результате промах не меняет HP. Здесь нет мира машины/двора, сцен Unity и ввода B.
+`rays.csv` uses Unity axes and metres relative to the fighter’s origin. Positive `d2_margin` and `native_margin` values measure how far inside the XY projection the point lies. They do not measure distance along the ray.
 
-## Реальная сцена Unity (отдельный, не исполненный здесь контроль)
+- The capsule radius of 0.095 m and axial half-length of 0.015 m apply only to this profile. ARSA supplies the native capsule’s orientation and centres. The test reconstructs the D2 sphere analytically from the bind hierarchy and the torso chain in `Officer.Apply`.
+- The test runs without PhysX. For rays that miss D2, it substitutes a control point at the centre’s depth. In normal gameplay such calls never reach the adapter.
+- `adapter.csv` has one row per case, frame and reset combination. The test hashes all 17 × 7 floats before contact and again one step later. It also disturbs the previous body before `Dispose`. A typical miss leaves HP unchanged.
 
-Только для **одноразовой тестовой копии**: скопировать UnityEdgeObserver.cs из этой папки в Assets/Kvartal/Zvezda/ проекта Unity. Пересобрать Win64, поставить нативные плагины штатным tools/unity-i13/native.py. Наблюдатель находится вне Assets в обычном проекте и не вносит изменений в release. При наличии файла в тестовом плеере он бездействует без указанного флага.
+This test excludes the vehicle and courtyard world, Unity scenes and B key input.
+
+## Separate Unity scene check (not run here)
+
+Use a **disposable test copy only**. Copy `UnityEdgeObserver.cs` from this directory into `Assets/Kvartal/Zvezda/` in the Unity project. Rebuild Win64 and install the native plugins with the standard `tools/unity-i13/native.py` script. In the regular project the observer stays outside Assets and leaves the release unchanged. In a test player it stays idle without `-duoEdgeAudit`.
 
 ```
 Kvartal01.exe -kvDuo -duoTrace -duoEdgeAudit -logFile edge.log
 ```
 
-Не добавлять -duoCheck. Оставить машину, камеру и бойцов нетронутыми. Дождаться кадров >=30 (0,5 с симуляции), нажать B, дождаться появления нового двора и снова >=30 кадров, затем ещё раз B. Во всех трёх сценах дать отработать минимум 30 fixed ticks. Не заменять B кнопкой «Сброс» панели F2. Наличие флага само по себе не доказывает запуск диагностики.
+Do not add `-duoCheck`. Leave the vehicle, camera and fighters untouched. Allow at least 30 fixed ticks in each of the three scenes.
+
+1. Wait at least 30 frames (0.5 s of simulation), then press B.
+2. Wait for the new courtyard and at least 30 more frames, then press B again.
+3. Allow the third scene to complete at least 30 fixed ticks. Do not substitute the F2 panel’s «Сброс» button for B. The flag alone does not prove that the diagnostic ran.
 
 ```sh
 python3 tools/unity-i13/duo-arsa/reset-edge/check_scene.py edge.log scene.csv
 ```
 
-Ожидаются ровно 2 события KV-RANGE RESET, 3 разных handle сцены, 63 строки (3 поколения × 3 тика × 7 лучей, мировой луч в поколениях идентичен). Выход 0: выбранные лучи не изменили результат, геометрия совпала до 0,01 мм; 2: измеренное расхождение, а не автоматическое доказательство бага; остальные ошибки: несостоятельный/неполный прогон. Поля сохраняют PhysX попадание именно в SphereCollider головы, ближайший среди бойцов, центры bounds и Transform, центр/поворот нативной головы и настоящий индекс ARSA. Коллизии двора, камера, путь выстрела D1, история конкретного пользовательского выстрела и общая ручная приёмка этим тестом не проверяются.
+Expect exactly two `KV-RANGE RESET` events, three distinct scene handles and 63 rows (3 generations × 3 ticks × 7 rays). Each world-space ray must stay identical across generations.
+
+| Exit code | Meaning |
+|---|---|
+| 0 | Results for the selected rays stayed unchanged and geometry matched within 0.01 mm. |
+| 2 | Measured drift. This alone does not establish a bug. |
+| Other errors | Invalid or incomplete run. |
+
+The fields record the PhysX hit on the head’s specific `SphereCollider`, whether it was the nearest hit among fighters, the bounds and Transform centres, the native head centre and rotation, and the actual ARSA index. This test excludes courtyard collisions, the camera, the D1 shot path, the history of a particular user shot and overall manual acceptance.
