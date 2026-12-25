@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       capture:
-        description: "Сохранить Win64 и снять кадры на Windows"
+        description: "Save Win64 and capture frames on Windows"
         type: boolean
         default: false
   push:

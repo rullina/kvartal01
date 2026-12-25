@@ -1,34 +1,40 @@
-# Эффекты: взрывы, горелка, обломки, тряска на C# (U-60)
+# Explosions, burner, debris and camera shake in C# (U-60)
 
-Репозиторий: rullina/kvartal01. Код: `unity/Kvartal01/Assets/Kvartal/Fx/` (asmdef `Kvartal.Fx`, без ссылок на движок). Тесты: `unity/Kvartal01/Tests~/Fx` (`dotnet run -c Release`, шаг в `.github/workflows/dotnet.yml`). Золотая трасса: `tests/fx_trace.gd` → `tests/golden/fx_trace.json`.
+rullina/kvartal01 · `unity/Kvartal01/Assets/Kvartal/Fx/` (engine-independent `Kvartal.Fx` assembly)
 
-## Что перенесено
+Run `dotnet run -c Release` in `unity/Kvartal01/Tests~/Fx`. See `.github/workflows/dotnet.yml`. The reference trace comes from `tests/fx_trace.gd` → `tests/golden/fx_trace.json`.
+
+## Ported components
 
 | GDScript | C# |
 |---|---|
-| `scripts/fx/explosion.gd` | `ExplosionSpec` (огни, 6 слоёв вспышки, 5 выбросов частиц, число и разброс обломков, пятно гари, радиусы волны и ламп), `ExplosionPlayback` (ход за 12 с) |
-| `VehFx.burst` (cfg частиц) | `BurstSpec`, `PlacedBurst` |
+| `scripts/fx/explosion.gd` | `ExplosionSpec` (lights, 6 flash layers, 5 particle bursts, debris count and spread, scorch mark, shockwave and lamp radii), `ExplosionPlayback` (12 s sequence) |
+| `VehFx.burst` (particle configuration) | `BurstSpec`, `PlacedBurst` |
 | `scripts/fx/burner.gd` | `BurnerModel`, `BurnerSettings`, `EmitterSpec` |
 | `scripts/fx/debris.gd` | `DebrisModel`, `DebrisState` |
 | `scripts/fx/cam_shake.gd` | `CamShake` |
 | `scripts/fx/soft_dust.gd` | `SoftDust` |
-| `scripts/fx/fx_lib.gd` | `FxLib` (слои, таблица материалов частиц, формулы текстур, сила тряски) |
+| `scripts/fx/fx_lib.gd` | `FxLib` (layers, particle material table, texture formulas and shake strength) |
 
-Общее: `Rgba`, `ColorRamp`, `FxCurve` (кривая Godot: кубический эрмит с нулевыми касательными, плюс запечённая на 100 отсчётов), `IFxRandom`.
+Shared types include `Rgba`, `ColorRamp`, `FxCurve` (Godot’s cubic Hermite curve with zero tangents and a version baked at 100 samples) and `IFxRandom`.
 
-## Как использовать в Unity
+## Unity adapter
 
-Адаптер читает спецификацию и создаёт узлы: `ExplosionSpec.Build(power)` даёт всё нужное для `ParticleSystem`, света и декали; каждый кадр `ExplosionPlayback.Step(dt)` выдаёт энергию света и масштаб и прозрачность слоёв. Для обломков `PlanDebris(rng)` возвращает список с размерами, скоростями, временем жизни, признаками «угли» и «горит». Тряска: `CamShake.Add(a)`, затем `Step(dt, настройка, есть_камера)` и смещения `HOffset`, `VOffset`. Порядок обращений к генератору совпадает с GDScript, сами числа у Unity свои.
+- Build nodes from `ExplosionSpec.Build(power)`, which supplies parameters for `ParticleSystem`, lights and the decal. Each frame, `ExplosionPlayback.Step(dt)` updates light energy, layer scale and opacity.
+- `PlanDebris(rng)` lists sizes, velocities, lifetimes, ember flags and burn durations.
+- For camera shake, call `CamShake.Add(a)`, then `Step(dt, settings, hasCamera)` and apply `HOffset` and `VOffset`. Random draws follow GDScript order. Unity supplies its own values.
 
-## Сверка с Godot
+## Recorded Godot comparison
 
-`tests/fx_trace.gd` создаёт настоящие `Explosion` (мощности 0,5 / 1 / 1,35 / 2,6), `VehBurner` (4 набора), `VehDebris` (5 тел), `CamShake`, `SoftDust` и читает свойства узлов: все параметры CPUParticles3D, огней, слоёв, материалов, коллизий, затем значения при ручных шагах 1/60 с. C# сверяется по всем (7 646 проверок), допуск 2e-5 относительный (в движке многие поля float32). Совпали: параметры 5 выбросов, кривые масштаба (обе версии), градиенты, ход света, слоёв и горелки, тушение и удаление, тряска, пиксели свечения и кольца (с отсечением до 8 бит), таблица материалов.
+`tests/fx_trace.gd` creates actual `Explosion` nodes (power 0.5 / 1 / 1.35 / 2.6), `VehBurner` (4 configurations), `VehDebris` (5 bodies), `CamShake` and `SoftDust`. It reads all CPUParticles3D, light, layer, material and collision parameters and records values during manual 1/60 s steps.
 
-Снять заново: `godot --headless --fixed-fps 60 tests/fx_trace.tscn -- --out=tests/golden` (проект должен быть импортирован).
+The C# comparison covered all values (7,646 checks), using relative tolerance 2e-5 because many engine fields use float32. Matches included parameters for all 5 bursts, both scale curve versions, gradients, light, layer and burner progression, extinguishing and removal, shake, glow and ring pixels clipped to 8 bits, and the material table.
 
-## Не перенесено и не проверено
+To regenerate, import the project in the Godot archive first, then run `godot --headless --fixed-fps 60 tests/fx_trace.tscn -- --out=tests/golden`.
 
-- Шум FastNoiseLite для текстур клуба дыма и гари не воспроизводится побитно: в `FxLib` только формула пикселя при заданном шуме.
-- Случайный разлёт обломков и угол пятна гари сверяются по диапазонам, а не по числам.
-- Звук (`Sfx.explosion`), удар по актёрам (`apply_blast`), разбитие ламп и луч земли остаются адаптеру; здесь радиусы и сила тряски.
-- Не проверено: Unity, `ParticleSystem`, реальные кадры взрыва «до/после», бюджет частиц, Windows, FPS.
+## Limits at this stage
+
+- `FxLib` computes pixel values for a given noise input. It does not reproduce FastNoiseLite noise bit for bit for smoke puff and scorch textures.
+- Random debris spread and scorch angle were checked by range only.
+- The adapter still had to handle sound (`Sfx.explosion`), actor impact (`apply_blast`), lamp breakage and a ground raycast. This port supplied radii and shake strength.
+- Unity, `ParticleSystem`, actual before/after explosion frames, particle budget, Windows and FPS remained untested.

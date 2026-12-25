@@ -1,19 +1,7 @@
-# Автоматический Win64-релиз демки двора
+# Automated Win64 release for the courtyard demo
 
-В rullina/kvartal01 отдельная демка Courtyard выпускается через
-[Unity Courtyard · Win64 release](../../.github/workflows/courtyard-release.yml).
-После изменений в демке или в самом процессе сборки workflow запускается на `main`.
-Есть и ручной запуск с `main`. Pull request ничего не публикует.
+In rullina/kvartal01, [Unity Courtyard · Win64 release](../../.github/workflows/courtyard-release.yml) runs on `main` after changes to the demo or its build process. It also supports manual runs from `main`. **Pull requests never publish.**
 
-Конвейер собирает отдельный проект: только сцена двора, ассеты из проверенного
-списка, собственные скрипты двора, URP и Input System. Ассеты полной игры,
-её сцены, Resources, пакеты, Godot и другие каналы выпуска не затрагиваются.
-При изменении контрольной суммы ассета публикация не должна продолжаться до
-проверки источника и обновления списка. Копия [кредитов](../../credits/visual-demo.md)
-и полный SHA исходного коммита входят в ZIP.
+The workflow stages a separate Unity project with only the courtyard scene, approved assets, courtyard scripts, URP and Input System. It leaves the full game's assets, scenes, Resources and packages, Godot and other release channels untouched. If an asset checksum changes, stop publication until the source is verified and the list updated. The ZIP contains the [credits](../../credits/visual-demo.md) and full source commit SHA.
 
-GitHub Releases получает предварительный релиз `unity-courtyard-<SHA>` с ZIP
-и SHA-256 только после запуска плеера на Windows Server 2022 и прохождения
-`KV-VISUAL PASS 4/4`. Проверка использует программный D3D11 без аудио: это
-не замер FPS, не проверка видеокарты, не проверка звука. Старые теги
-`main-latest` и `unity-main-latest` не обновляются этим workflow.
+The workflow publishes a GitHub prerelease tagged `unity-courtyard-<SHA>` with the ZIP and SHA-256 only after verifying the source SHA and running the Player on Windows Server 2022. The Player must exit successfully and log `KV-VISUAL PASS 4/4`. This smoke test uses software D3D11 without audio. It establishes nothing about FPS, physical GPU behavior or sound. The workflow leaves `main-latest` and `unity-main-latest` unchanged.

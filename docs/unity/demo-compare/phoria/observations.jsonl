@@ -1,0 +1,18 @@
+{"run":"R1","tick":0,"event":"start","abi":100,"actors":1,"blood":false,"depth":4.8,"fov":55.0,"fx":0.0,"map":"Room","mode":0,"model":"Fred","native":903,"pitch":0.18,"running":true,"style":"Euphoria Studio","tick_rate":60,"tool":"Grab","voxel":false,"yaw":0.35}
+{"run":"R1","tick":2,"event":"miss","holding":false,"id":-1,"processed":true}
+{"run":"R1","tick":10,"event":"grab","holding":true,"id":0,"part":0,"pixel":"(542.4579, 413.7992)","rect":"[P: (0.0, 0.0), S: (1280.0, 720.0)]","size":"(1280, 720)","vp":"(542.4579, 413.7992)"}
+{"run":"R1","tick":22,"event":"orbit","frames":147,"holding":true,"mesh_visible":true,"pose_delta":0.0322860293090343,"same_actor":true,"same_part":true,"yaw_delta":-0.166393352497835}
+{"run":"R1","tick":22,"event":"release","holding":false,"id":-1}
+{"run":"R1","tick":30,"event":"reset","actors":1,"holding":false,"replaced":true,"style":"Euphoria Studio"}
+{"run":"R2","tick":0,"event":"start","abi":100,"actors":1,"blood":false,"depth":4.8,"fov":55.0,"fx":0.0,"map":"Room","mode":0,"model":"Fred","native":903,"pitch":0.18,"running":true,"style":"Euphoria Studio","tick_rate":60,"tool":"Grab","voxel":false,"yaw":0.35}
+{"run":"R2","tick":2,"event":"miss","holding":false,"id":-1,"processed":true}
+{"run":"R2","tick":10,"event":"grab","holding":true,"id":0,"part":0,"pixel":"(542.4579, 413.7992)","rect":"[P: (0.0, 0.0), S: (1280.0, 720.0)]","size":"(1280, 720)","vp":"(542.4579, 413.7992)"}
+{"run":"R2","tick":22,"event":"orbit","frames":147,"holding":true,"mesh_visible":true,"pose_delta":0.0322860293090343,"same_actor":true,"same_part":true,"yaw_delta":-0.166393352497835}
+{"run":"R2","tick":22,"event":"release","holding":false,"id":-1}
+{"run":"R2","tick":30,"event":"reset","actors":1,"holding":false,"replaced":true,"style":"Euphoria Studio"}
+{"run":"R3","tick":0,"event":"start","abi":100,"actors":1,"blood":false,"depth":4.8,"fov":55.0,"fx":0.0,"map":"Room","mode":0,"model":"Fred","native":903,"pitch":0.18,"running":true,"style":"Euphoria Studio","tick_rate":60,"tool":"Grab","voxel":false,"yaw":0.35}
+{"run":"R3","tick":2,"event":"miss","holding":false,"id":-1,"processed":true}
+{"run":"R3","tick":10,"event":"grab","holding":true,"id":0,"part":0,"pixel":"(542.4579, 413.7992)","rect":"[P: (0.0, 0.0), S: (1280.0, 720.0)]","size":"(1280, 720)","vp":"(542.4579, 413.7992)"}
+{"run":"R3","tick":22,"event":"orbit","frames":147,"holding":true,"mesh_visible":true,"pose_delta":0.0322860293090343,"same_actor":true,"same_part":true,"yaw_delta":-0.166393352497835}
+{"run":"R3","tick":22,"event":"release","holding":false,"id":-1}
+{"run":"R3","tick":30,"event":"reset","actors":1,"holding":false,"replaced":true,"style":"Euphoria Studio"}

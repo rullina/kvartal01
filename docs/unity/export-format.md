@@ -1,90 +1,105 @@
-# Формат выгрузки мира v2 (U-01)
+# World export format v2 (U-01)
 
-Репозиторий: [rullina/kvartal01](https://github.com/rullina/kvartal01). Задача U-01 из [parity-table.md](parity-table.md) (заявка в issue #14, PR #15). Формат 1 (статический срез кабинета 203, `tools/unity203/FORMAT.md` в ветке `unity/room203`, PR #6) не менялся и не затронут: v2 записывает тот же набор данных по всему миру и хранит ту же раскладку вершины (48 байт) и поз (12 чисел), поэтому импортёр кабинета 203 можно переиспользовать.
+> Godot commands and source paths refer to the [archive branch](https://github.com/rullina/kvartal01/tree/archive/godot). See [Unity reference checks](../../tests/reference/README.md).
 
-**Статус: Godot-сторона сделана и проверена; импортёр Unity написан (PR #39, [world-importer.md](world-importer.md)): разбор проверен dotnet-тестами, Unity-часть в Unity не запускалась (в облаке редактора нет).** Согласовано владельцем только то, что в `docs/ROADMAP.md`; выбор URP и подробности формата — предложено мной.
+In [rullina/kvartal01](https://github.com/rullina/kvartal01), U-01 in the [parity table](parity-table.md) tracks issue #14 and PR #15. Format 1, the static room 203 slice (`tools/unity203/FORMAT.md` on `unity/room203`, PR #6), remains unchanged. Version 2 covers the whole world with the same 48-byte vertices and 12-number poses, so the room 203 importer can be reused.
 
-## Как выгрузить
+**Scope of the original checks.** The Godot exporter was implemented and tested. The [Unity importer](world-importer.md) in PR #39 passed .NET parsing tests. The cloud had no Unity editor to run the Unity code. The owner's approval covers only `docs/ROADMAP.md`. The choice of URP and the format details were the author's proposals.
 
-Нужны Godot 4.6.2 и импортированный проект (`godot --headless --path . --import`). Из корня репозитория:
+## Export
+
+Use Godot 4.6.2 with an imported project (`godot --headless --path . --import`). Run from the repository root on the archived Godot branch.
 
 ```sh
 timeout 1800 godot --headless --path . -s tools/unity-export/world/export_world.gd -- --out=/tmp/world
-python3 tools/unity-export/world/verify_export.py /tmp/world      # проверка файлов без Godot и Unity
-sh tools/unity-export/world/check_repro.sh world                  # две выгрузки подряд, diff -r
+python3 tools/unity-export/world/verify_export.py /tmp/world
+sh tools/unity-export/world/check_repro.sh world
 ```
 
-Аргументы после `--`: `--out=ПАПКА` (обязателен), `--scope=world|district|school` (по умолчанию `world`: район и школа, как в `scripts/game.gd`, школьная оболочка района скрыта через `hide_school_shell()`), `--k=0.0` (время суток для света района, 0 ночь … 1 утро; время неба заморожено), `--part-mib=32` (предел одной части, строго меньше 50). Скрипт строит район и школу теми же сценами, что игра, ждёт два физических кадра и обходит дерево узлов. Ничего не пересчитывает сам. Случайность при построении мира задана сидами (`rng_seed` у `district.gd`, `rng.seed = 1105` у школы), повторяемость подтверждена прогонами ниже.
+The Python check needs neither Godot nor Unity. The shell check exports twice and runs `diff -r`.
 
-Рендер не нужен: headless-режим отдаёт массивы мешей, ничего больше не требуется. Выгрузка мира занимает около 8 секунд после импорта.
+Pass these arguments after `--`.
 
-## Состав выгрузки
+- `--out=<directory>` is required.
+- `--scope=world|district|school` defaults to `world`. This combines district and school as in `scripts/game.gd` and hides the district's school shell via `hide_school_shell()`.
+- `--k=0.0` sets district lighting from 0 (night) to 1 (morning). Sky time stays frozen.
+- `--part-mib=32` sets the target part limit. Keep it strictly below 50 MiB.
 
-| Файл | Содержание |
+The exporter builds the same district and school scenes as the game, waits two physics frames and walks the node tree without recomputing geometry. Generation uses `rng_seed` in `district.gd` and `rng.seed = 1105` in the school. Headless mode supplies the mesh arrays without rendering. The measured export took about 8 seconds after import.
+
+## Files
+
+| File | Contents |
 |---|---|
-| `world.json` | UTF-8, ключи отсортированы, числа с полной точностью. Индекс: материалы, меши, узлы, тела, свет, маркеры, надписи, эффекты, окружение, ассеты. |
-| `mesh_NNN.bin` | Части с вершинами и индексами мешей. Меш целиком лежит в одной части. |
-| `inst_NNN.bin` | Части с экземплярами `MultiMesh` (по 80 байт). |
-| `tex/*.png` | Только текстуры без файла в репозитории (встроены в glb); имя — sha256 пикселей и размер. |
+| `world.json` | UTF-8 index with sorted keys and full-precision numbers for materials, meshes, nodes, bodies, lights, markers, labels, effects, environment and assets. |
+| `mesh_NNN.bin` | Mesh vertices and indices. Each mesh stays in one part. |
+| `inst_NNN.bin` | `MultiMesh` instances, 80 bytes each. |
+| `tex/*.png` | Only textures embedded in a glb without a repository file. Names use pixel SHA-256 and dimensions. |
 
-Все числа little-endian. Каждая часть строго меньше 50 МиБ; если один меш больше предела, он получает свою часть. Размеры и sha256 частей лежат в `partsMesh` и `partsInst`.
+Binary numbers are little-endian. A mesh larger than the configured target gets its own part. **Every part must still be smaller than 50 MiB.** `partsMesh` and `partsInst` contain part sizes and SHA-256 hashes.
 
-### Меши
+### Meshes
 
-`meshes[i] = {id, part, surfaces:[{vertices, indices, offset}], mats:[id…], aabb}`. С байта `offset` части `mesh_<part>.bin` идут `vertices` вершин по 48 байт (12 float32: позиция XYZ, нормаль XYZ, UV, RGBA; как в формате 1), затем `indices` индексов uint32. Тройки индексов задают треугольники. Нет нормали — нули, нет цвета — белый, нет индексов — подряд 0…n−1. `mats` — материал поверхности меша по умолчанию (−1 нет). Одинаковое содержимое — один `id` (сравнение по sha256).
+`meshes[i] = {id, part, surfaces:[{vertices, indices, offset}], mats:[id…], aabb}`
 
-### Материалы
+At byte `offset` in `mesh_<part>.bin`, read `vertices` records of 48 bytes each, then `indices` uint32 values. Each vertex contains 12 float32 values in format 1 order (position XYZ, normal XYZ, UV, RGBA). Index triples form triangles. Missing normals default to zero, colors to white and indices to 0…n−1 in sequence. `mats` gives the default material per surface (−1 for none). Identical contents share an `id` by SHA-256.
 
-`materials[id]`, одинаковые по содержимому склеены. Два вида:
+### Materials
 
-- `type: "standard"`: `albedo`, `albedoTex`, `normalTex`, `roughTex`, `metalTex`, `emissionTex`, `rough`, `metal`, `specular`, `emissionOn/emission/emissionEnergy`, `transparency`, `cull` (0 back, 1 front, 2 disabled — как в Godot `BaseMaterial3D.CullMode`; значения Godot записаны как есть), `shading`, `unshaded`, `vertexColorAlbedo`, `uvScale`, `uvOffset`.
-- `type: "shader"`: `shader` (путь `.gdshader`), `params` (все заданные параметры; текстуры в виде `{"tex": путь}`, цвета как `[r,g,b,a]`), `instanceUniforms` (имена `instance uniform` шейдера), `renderPriority`. Шейдеры переписываются в Shader Graph (задачи U-20…U-22), формат даёт им точные входные параметры.
+`materials[id]` deduplicates by content. There are two types.
 
-Текстура задана строкой: путь `res://…` (файл лежит в репозитории, перечислен в `assets` с размером и sha256), `embedded:tex/….png` (встроена, лежит в выгрузке) или `gradient:N` (запись в `gradients`: размер, заливка, точки и цвета `Gradient`).
+- `type: "standard"` carries `albedo`, `albedoTex`, `normalTex`, `roughTex`, `metalTex`, `emissionTex`, `rough`, `metal`, `specular`, `emissionOn/emission/emissionEnergy`, `transparency`, `cull`, `shading`, `unshaded`, `vertexColorAlbedo`, `uvScale` and `uvOffset`. Preserve Godot `BaseMaterial3D.CullMode` values (0 back, 1 front, 2 disabled).
+- `type: "shader"` carries `shader` (the `.gdshader` path), `params` (all assigned parameters, textures as `{"tex": path}` and colors as `[r,g,b,a]`), `instanceUniforms` (shader `instance uniform` names) and `renderPriority`. These are the exact inputs for the Shader Graph ports in U-20…U-22.
 
-### Узлы (`nodes`)
+Texture strings use `res://…` for a repository file recorded in `assets` with size and SHA-256, `embedded:tex/….png` for an exported texture or `gradient:N` for a `gradients` entry with size, fill, `Gradient` points and colors.
 
-- `kind: "mesh"` (`MeshInstance3D`): `mesh`, `mats` (материал на поверхность с учётом `material_override` и `surface_override`), `pose`, `shadow`, `visible`, `visBegin/visEnd` (дальность видимости, 0 — без предела), `layers`, `groups`, `meta` (простые значения), `instParams` (значения `instance uniform`, например `tint`, `kind` у земли).
-- `kind: "multimesh"` (`MultiMeshInstance3D`): то же, плюс `count`, `useColor`, `useCustom`, `instPart`, `instOffset`. В `inst_<instPart>.bin` с байта `instOffset` идут `count` записей по 20 float32: позиция O (3), столбцы базиса X, Y, Z (9), цвет RGBA (4), custom RGBA (4). Трансформ экземпляра локальный относительно `pose` узла. У разрушаемых стен школы выбитые и проёмные ячейки имеют нулевой масштаб и остаются в массиве, чтобы индекс ячейки `j*nu+i` не сдвигался; custom хранит `(outward.x, exterior, outward.z, cut+soot)`.
+### Nodes (`nodes`)
 
-`scope` в каждой записи — `district` или `school`. `path` — путь узла относительно корня сцены (`District`, `School`), служит ключом. Скрытые узлы (оболочка школы в `world`) выгружены с `visible:false`.
+- `kind: "mesh"` (`MeshInstance3D`) carries `mesh`, `mats` (per-surface materials after `material_override` and `surface_override`), `pose`, `shadow`, `visible`, `visBegin/visEnd` (visibility range, 0 unlimited), `layers`, `groups`, `meta` (simple values) and `instParams` (values of `instance uniform` such as ground `tint` and `kind`).
+- `kind: "multimesh"` (`MultiMeshInstance3D`) adds `count`, `useColor`, `useCustom`, `instPart` and `instOffset`. From byte `instOffset` in `inst_<instPart>.bin` read `count` records of 20 float32 values each. The order is origin O (3), basis columns X, Y, Z (9), color RGBA (4), custom RGBA (4). Instance transforms are local to the node's `pose`. Keep destroyed cells and openings in destructible school walls at zero scale to preserve cell index `j*nu+i`. Custom data stores `(outward.x, exterior, outward.z, cut+soot)`.
 
-### Физика (`bodies`)
+Each record has `scope` of `district` or `school`. Use `path` relative to the scene root (`District` or `School`) as the key. Hidden nodes, including the school shell in `world`, retain `visible:false`.
 
-Каждое тело: `path`, `type` (`static|rigid|character|animatable|area|bone`), `pose`, `layer`, `mask` (исходные битовые маски Godot), `enabled` (false у тел с `process_mode = disabled`), `visible`, `mass`, `frozen`, `groups`, `meta`, `shapes`. Форма: `pose` (мировой) и `local`, `disabled`, `type`: `box` (`size`, полный), `sphere`/`capsule`/`cylinder` (`radius`, `height`), `convex` (`points`), `trimesh` (`mesh` — id меша, одна поверхность, только позиции), `plane` (`normal`, `d`). Для составных тел используй `local` напрямую: пересчёт `inverse(bodyPose)·pose` в float сдвигает контакт (вывод из формата 1). Соответствие слоёв Godot и Unity — таблица «Физика» из формата 1; полная карта слоёв 1, 2, 3, 4, 5, 21 снимается задачей U-00.
+### Physics (`bodies`)
 
-### Остальное
+Bodies carry `path`, `type` (`static|rigid|character|animatable|area|bone`), `pose`, original Godot bitmasks `layer` and `mask`, `enabled` (false for `process_mode = disabled`), `visible`, `mass`, `frozen`, `groups`, `meta` and `shapes`.
 
-- `lights`: `omni|spot|directional`, `pose`, `color`, `energy`, `indirect`, `range`, `attenuation`, `angle`, `angleAttenuation`, `shadow`, `volFog`, `cullMask`, `bake`, `visible`, `meta` (у ламп школы есть `hall`). Свет зависит от `--k` и уровня света школы (`set_lights(0.3)` по умолчанию в игре).
-- `markers`: все `Marker3D` с `name`, `path`, `pose`, `groups` (`PlayerSpawn`, `RoofSpawn`, `RiflePickup`, маршруты `PoliceStop*/P*`, `HeliPath*`, маркеры школы `SchoolEntrance`, `HatchTop`, `GymCenter`…). Имена `P0…Pn` повторяются в разных путях; ключ — `path`.
-- `labels`: `Label3D` (текст, размер шрифта, `pixel`, цвет, `pose`).
-- `effects`: `fog_volume` (пыль школы), `GPUParticles3D` (дождь: `amount`, `lifetime`, `visibilityAabb`, `mesh`). Unity строит их сам.
-- `environments`: параметры `Environment` неба района (тонмаппинг, SSAO, glow, туман, объёмный туман, коррекция) и id материала неба. Для задачи U-21.
-- `assets`: все файлы `res://…`, на которые ссылаются материалы (размер, sha256). Файлы не копируются: импортёр берёт их из репозитория.
-- `unsupported`: что скрипт увидел, но не выгрузил (пусто для текущего мира).
-- `skyK`, `source` (SHA коммита, из которого сделана выгрузка), `version: 2`, `vertexStride: 48`, `instFloats: 20`.
+Each shape has a world `pose`, `local` transform, `disabled` and `type`. A `box` uses full `size`. `sphere`, `capsule` and `cylinder` use `radius` and applicable `height`. A `convex` shape uses `points`, a `trimesh` references a single-surface positions-only `mesh` by ID and a `plane` uses `normal` and `d`.
 
-## Координаты и преобразование в Unity
+Use `local` directly for compound bodies. Recomputing `inverse(bodyPose)·pose` in float shifts contacts, as observed with format 1. See the format 1 physics table for the Godot-to-Unity mapping. U-00 covers layers 1, 2, 3, 4, 5 and 21.
 
-В файлах всё так, как в Godot: метры, +Y вверх, вперёд −Z, трансформы мировые. Массив `pose` — 12 чисел: начало O, затем столбцы X, Y, Z базиса B. Для Unity по формату 1 используется `S = diag(1, 1, −1)`: позиции, вершины и нормали → `S·v`, базис → `S·B·S`, UV → `(u, 1−v)`, порядок индексов не менять (отражение Z и clockwise Godot даёт clockwise Unity). Вертикальный FOV 62,2053°, камеры в выгрузку не входят (см. `tests/shots/*.gd` и U-03).
+### Other records
 
-## Размеры и воспроизводимость (проверено)
+- `lights` include `omni|spot|directional`, `pose`, `color`, `energy`, `indirect`, `range`, `attenuation`, `angle`, `angleAttenuation`, `shadow`, `volFog`, `cullMask`, `bake`, `visible` and `meta` (`hall` for school lamps). Lighting depends on `--k` and the school light setting, normally `set_lights(0.3)`.
+- `markers` include every `Marker3D` with `name`, `path`, `pose` and `groups`. Examples include `PlayerSpawn`, `RoofSpawn`, `RiflePickup`, `PoliceStop*/P*`, `HeliPath*`, `SchoolEntrance`, `HatchTop` and `GymCenter`. Use `path` as the key because `P0…Pn` repeat on different routes.
+- `labels` store `Label3D` text, font size, `pixel`, color and `pose`.
+- `effects` describe `fog_volume` for school dust and `GPUParticles3D` rain (`amount`, `lifetime`, `visibilityAabb`, `mesh`). Unity must recreate them.
+- `environments` hold district sky `Environment` settings (tone mapping, SSAO, glow, fog, volumetric fog and adjustments) and the sky material ID for U-21.
+- `assets` list all material references to `res://…` files by size and SHA-256. The importer reads them from the repository. The export omits copies.
+- `unsupported` lists objects detected but omitted. It was empty in the measured world.
+- The index includes `skyK`, `source` (source commit SHA), `version: 2`, `vertexStride: 48` and `instFloats: 20`.
 
-Godot 4.6.2, линукс-контейнер без видеокарты, коммит с этим PR:
+## Coordinates in Unity
 
-| Объём | Меши | Треугольники | Узлы | Тела | Свет | Экземпляров MultiMesh | `mesh_*.bin` | `inst_*.bin` |
+Godot uses meters, +Y up, −Z forward and world transforms. A `pose` contains 12 numbers, origin O followed by columns X, Y, Z of basis B. As in format 1, apply `S = diag(1, 1, −1)`. Map positions, vertices and normals to `S·v`, the basis to `S·B·S` and UV to `(u, 1−v)`. Keep index order. Reflecting Z maps Godot clockwise winding to Unity clockwise winding. Vertical FOV is 62.2053°. Cameras are excluded (see `tests/shots/*.gd` and U-03).
+
+## Recorded sizes and reproducibility
+
+The original PR used Godot 4.6.2 in a Linux container without a GPU.
+
+| Scope | Meshes | Triangles | Nodes | Bodies | Lights | MultiMesh instances | `mesh_*.bin` | `inst_*.bin` |
 |---|---|---|---|---|---|---|---|---|
-| `world` | 168 | 114 998 | 1 674 | 536 | 49 | 39 974 | 11,25 МиБ (1 часть) | 3,05 МиБ (1 часть) |
-| `school` | 77 | 92 682 | 627 | 467 | 22 | 12 657 | 9,49 МиБ | 0,97 МиБ |
-| `district` (оболочка школы видна) | 92 | 22 328 | 1 049 | 70 | 27 | 27 317 | 1,76 МиБ | 2,08 МиБ |
+| `world` | 168 | 114,998 | 1,674 | 536 | 49 | 39,974 | 11.25 MiB (1 part) | 3.05 MiB (1 part) |
+| `school` | 77 | 92,682 | 627 | 467 | 22 | 12,657 | 9.49 MiB | 0.97 MiB |
+| `district` (school shell visible) | 92 | 22,328 | 1,049 | 70 | 27 | 27,317 | 1.76 MiB | 2.08 MiB |
 
-Всё вместе с `world.json` (около 2 МБ) выходит около 17 МБ (`world`): каждая часть много меньше 50 МиБ, поэтому в Git результат не кладём (файлы лежат в `/tmp`, генерируются за секунды; хранить как артефакт CI или генерировать на ПК). Деление на части проверено с `--part-mib=3`: получилось 2+2 части, `verify_export.py` сообщил OK.
+Including `world.json` (about 2 MB), `world` totaled about 17 MB. Every part was well under 50 MiB. Keep generated output out of Git. Generate it in seconds under `/tmp`, retain a CI artifact or regenerate on the PC. With `--part-mib=3` the split produced two mesh and two instance parts and `verify_export.py` returned OK.
 
-`check_repro.sh` для `world`, `district` и `school`: две выгрузки подряд совпали побайтно (`diff -r`). Расхождение, которое нашлось и убрано: время неба `k` менялось на последних битах от длительности кадров (теперь `sky.freeze` и `set_time`).
+For `world`, `district` and `school`, `check_repro.sh` found two consecutive exports byte-identical (`diff -r`). Frame duration previously affected the low bits of sky time `k`. The fix uses `sky.freeze` and `set_time`.
 
-## Что не проверено и что дальше
+## Limits and follow-up
 
-- Unity не запускался. Импортёр C# (`Kvartal.World/Editor/WorldImporter`) написан, но в Unity не запускался. Совпадение кабинета 203 с эталоном #6 надо проверить уже в Unity: данные кабинета лежат внутри `school`, но формат 1 обрезает коридор и комнату, а v2 выгружает всё здание.
-- Сравнение с срезом формата 1 по числам (треугольники комнаты 203, боксы) не делалось, так как `slice.json` из #6 в репозиторий не слит.
-- Не выгружаются: актёры, машины, вертолёты (они спавнятся скриптами в игре, а не входят в статический мир), навмеш (`district_nav*.tres` и `school_nav` пересобираются в Unity), звук, динамика пожара и разрушений.
-- Шейдеры `.gdshader` не конвертируются: формат даёт параметры, Shader Graph пишется в U-20…U-22.
+- The C# importer (`Kvartal.World/Editor/WorldImporter`) had no Unity run in this check. Compare room 203 in Unity against reference #6. Version 2 exports the whole building under `school`, while format 1 crops the corridor and room.
+- No numerical comparison of room 203 triangles or boxes was possible at the time because `slice.json` from #6 had not been merged.
+- The static export excludes actors, cars and helicopters spawned by game scripts, navigation meshes (`district_nav*.tres` and `school_nav` are rebuilt in Unity), sound and dynamic fire and destruction.
+- The exporter provides parameters without converting `.gdshader` files. Shader Graph work belongs to U-20…U-22.

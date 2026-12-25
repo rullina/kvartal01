@@ -1,41 +1,44 @@
-# U-24. Пожар и дым в C#
+# Fire and smoke in C# (U-24)
 
-Репозиторий: rullina/kvartal01. Задача U-24 из `docs/unity/parity-table.md`, PR #20.
+rullina/kvartal01 · U-24 in `docs/unity/parity-table.md` · PR #20
 
-## Что есть
+## Simulation
 
-Чистая симуляция без UnityEngine (C# 9, asmdef с `noEngineReferences`) в `unity/Kvartal01/Assets/Kvartal/School/Fire/`.
+`unity/Kvartal01/Assets/Kvartal/School/Fire/` uses C# 9 without UnityEngine (asmdef with `noEngineReferences`). Keep Godot coordinates (Y up) inside the simulation. Flip Z at the Unity host boundary.
 
-| C# | Godot | Что делает |
+| C# | Godot | Behavior |
 |---|---|---|
-| `FireGrid` | `fire_grid.gd` | сетка горючих ячеек, шаг 0,2 с, перенос огня, лимиты 40 / 14 потолок / 448 тёплых |
-| `SmokeFlow`, `SmokeModel` | `smoke_flow.gd`, дымовая часть `fire_fx.gd` | слой дыма по комнатам, обмен через проёмы, сквозняк, затухание |
-| `FireSim` | `school_fire.gd` | шаг в порядке оригинала: взрыв, сквозняк, подъём жара к потолку, тик, дым |
-| `FireExposure<T>` | `exposure.gd` | сила огня в точке, урон игроку и актёрам, горящие тела, дымная завеса |
-| `FireDamage`, `FireFloor` | `fire_damage.gd`, `fire_floor.gd` | обугливание, 29 с прогрева плиты, защищённые пути, провалы |
-| `OrderedSet`, `Geo`, `Rect2` | — | порядок вставки как у Dictionary Godot, математика как в Godot (float32 для векторов) |
+| `FireGrid` | `fire_grid.gd` | Combustible cells and fire spread in 0.2 s steps. Allow up to 40 burning non-ceiling cells and 14 burning ceiling cells. The 448-cell warm limit counts burning cells too. |
+| `SmokeFlow`, `SmokeModel` | `smoke_flow.gd`, smoke logic in `fire_fx.gd` | Smoke layer per room, exchange through openings, drafts and decay |
+| `FireSim` | `school_fire.gd` | Original step order of blast, draft, heat rising to ceiling, tick, smoke |
+| `FireExposure<T>` | `exposure.gd` | Fire intensity at a point, player and actor damage, burning bodies and smoke screen |
+| `FireDamage`, `FireFloor` | `fire_damage.gd`, `fire_floor.gd` | Charring, 29 s of slab heating, protected routes and floor collapse |
+| `OrderedSet`, `Geo`, `Rect2` | — | Godot Dictionary insertion order and Godot math (float32 vectors) |
 
-Мир в координатах Godot (Y вверх). При переносе сцены в Unity ось Z меняется на границе хоста, а не внутри симуляции.
+## Checks
 
-## Как проверить
+Requires the .NET 8 SDK.
 
 ```
-cd unity/Kvartal01/Tests~/Fire && dotnet run -c Release     # нужен .NET 8 SDK
+cd unity/Kvartal01/Tests~/Fire && dotnet run -c Release
 ```
 
-- Порт `tests/fire_sim.gd` (все проверки), тесты дыма, контакта с огнём, плиты и провалов.
-- Сверка с Godot: `tests/golden/*.json` снимает `tests/fire_trace.gd` на настоящей школе (12 502 ячейки, 23 комнаты). Пересъёмка: `godot --headless --fixed-fps 60 tests/fire_trace.tscn -- --out=tests/golden`. Два сценария по 225 шагов: взрыв в 203 и тот же взрыв при разбитом окне.
-  Совпадают точно: сколько горит, сколько потолочных и тёплых ячеек, порядок загорания. Дым и суммы топлива и температуры: до 1e-8 и 1e-4.
-- Допущение трассы: тепло ходит только внутри одной комнаты (в игре между комнатами идёт луч физики, его даёт хост).
+Tests cover every check from `tests/fire_sim.gd` plus smoke, fire exposure, slabs and holes.
 
-## Что должен дать хост (Unity-обёртка, ещё не написана)
+The original report describes a `tests/fire_trace.gd` capture of `tests/golden/*.json` in the actual Godot school (12,502 cells, 23 rooms). The checked-in `tests/golden/fire_fixture.json` contains 4,282 cells and 23 rooms. Regenerate in the Godot archive with `godot --headless --fixed-fps 60 tests/fire_trace.tscn -- --out=tests/golden`.
 
-- Построить ячейки как `school_fire._ready`: плитки пола (шаг 1,25 м, линолеум и паркет), потолочная отделка, грани стен (`FINISH`), верх мебели, ёмкости с горючим, шторы.
-- `FireSim.BlastVisible`, `CrossRoomClear`: лучи физики (слой 1, без самой поверхности ячейки).
-- `FireSim.CellStepped`: применять урон поверхностям (`FireDamage.Loss`, `ScorchPerStep`), роняя обломки; `FireDamage.UpdateSlab` + `FireFloor.Collapse` для провалов, затем `FireSim.DropCeiling`.
-- Эффекты по состоянию: слои тумана из `SmokeModel.Depth` и `Density`, 12 факелов с пулом, свет не более 4, языки из окон (`fire_windows.gd`, `fire_plume.gd`, `flame.gdshader` не портированы).
-- Задачи после: снимки `fire_203_floor/ceiling/door/collapse`, `fire_window_out`, замер кадра на реальной видеокарте.
+Both 225-step scenarios use a blast in room 203. The second adds a broken window. Counts of burning, ceiling and warm cells and ignition order matched exactly. Recorded differences were at most 1e-8 for smoke and 1e-4 for fuel and temperature sums. The tests require smoke error <1e-6 and fuel and temperature sum errors <1e-3. The trace confines heat transfer to each room. In play, the host supplies a physics ray between rooms.
 
-## Чего нет
+## Unity host requirements
 
-Unity в облаке не запускался. Эффекты, шейдер пламени, свет, туман, контакт с реальными узлами игрока и NPC не перенесены. Сверка идёт по числам, не по картинке.
+The wrapper was still pending at this stage.
+
+1. Build cells as in `school_fire._ready` for floor tiles (1.25 m spacing, linoleum and parquet), ceiling finish, wall faces (`FINISH`), furniture tops, fuel containers and curtains.
+2. Supply physics rays for `FireSim.BlastVisible` and `CrossRoomClear` on layer 1, excluding the cell’s own surface.
+3. On `FireSim.CellStepped`, damage surfaces (`FireDamage.Loss`, `ScorchPerStep`) and drop debris. For holes use `FireDamage.UpdateSlab` and `FireFloor.Collapse`, then `FireSim.DropCeiling`.
+4. Drive effects from simulation state. Use fog layers from `SmokeModel.Depth` and `Density`, 12 pooled flame sources, at most 4 lights and flames coming out of windows. `fire_windows.gd`, `fire_plume.gd` and `flame.gdshader` remained unported.
+5. Then capture `fire_203_floor/ceiling/door/collapse` and `fire_window_out` and measure frame time on a real GPU.
+
+## Limits
+
+The cloud session did not run Unity. Effects, flame shader, lights, fog and interaction with actual player and NPC nodes remained unported. The comparison covered numerical results only.

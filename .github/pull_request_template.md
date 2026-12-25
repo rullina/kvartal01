@@ -1,11 +1,11 @@
-## Что изменилось
+## Changes
 
-<!-- Укажи Issue или ID задачи, результат и затронутые общие файлы. -->
+<!-- Give the issue or task ID, result and shared files affected. -->
 
-## Проверки
+## Checks
 
-<!-- Укажи команды, результаты и проверенный SHA. Для Unity отметь отдельно импорт, сборку и запуск, если они нужны задаче. При запуске Win64 укажи Windows или Wine. Для правок Godot укажи импорт и подходящий smoke или regression. Для документации и Атласа укажи применимые проверки. -->
+<!-- List commands, results and the tested SHA. For Unity, report import, build and launch separately when applicable. Specify Windows or Wine for Win64 runs. Include relevant documentation and Atlas checks. -->
 
-## Что осталось проверить
+## Remaining checks
 
-<!-- Укажи только применимые проверки, которые ещё нужны. При сдаче оркестратору дай ссылку на пакет из журнала #203. -->
+<!-- List only checks still needed. If you delivered files to the owner, include the package link from journal #203 when available. -->

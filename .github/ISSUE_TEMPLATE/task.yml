@@ -1,52 +1,51 @@
-name: Задача
-description: Поручение исполнителю в игре или инструментах проекта
+name: Task
+description: Assign work on the game or project tools
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
-      value: "Исполнитель работает по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) и сам отмечается в [Атласе Live](https://rullina.github.io/kvartal01/)."
+      value: "The worker follows [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) and records their own progress in [Atlas Live](https://rullina.github.io/kvartal01/)."
   - type: dropdown
     id: stream
     attributes:
-      label: Направление
+      label: Workstream
       options: [people, anim, bodies, vehicles, school, light, map, yarik, story, sound, weapons, core]
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
-      label: Промпт исполнителю
+      label: Worker prompt
       value: |
-        Работай по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Перед началом отметься в [журнале Атласа](https://github.com/rullina/kvartal01/issues/203) под именем, которое дал владелец. Обновляй статус при смене этапа и перед ожиданием ответа.
-        Если сдаёшь задачу оркестратору, сначала загрузи ZIP с исходными замерами и BOARD-UPDATE.md и его SHA-256 в GitHub Releases rullina/assets. Проверь скачивание и укажи ссылку в поле «Пакет» отметки ГОТОВО. При ошибке загрузки сразу передай ZIP в чате с SHA-256 и причиной. [Порядок сдачи](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
+        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Before work, claim the task in the [Atlas journal](https://github.com/rullina/kvartal01/issues/203) under the name the owner gave you in this chat. If unnamed, open the [required input field](https://github.com/rullina/kvartal01/blob/main/AGENTS.md#chat-identity) and wait for an answer. Update your status at each stage change and before waiting for a reply.
+        Bundle all files, including raw measurements and BOARD-UPDATE.md, in one ZIP. Upload it to GitHub Releases in rullina/assets and verify the download. In the `ГОТОВО` event, put the link in `Пакет` and the SHA-256 as text in `Сейчас`. If upload fails, send the same ZIP in chat with its SHA-256 and the reason in text. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
 
-      description: Укажи цель, версию исходных данных или SHA для старта, доступные ссылки на нужные материалы, команду проверки и границы работы. Имя исполнитель получит в чате от владельца.
+      description: Give the goal, starting data version or SHA, accessible material links, verification command and scope. Omit the recipient’s name and any placeholder for it.
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
-      label: Как понять, что готово
-      description: Укажи критерии готовности и проверки.
+      label: Acceptance criteria
+      description: List acceptance criteria and checks.
     validations:
       required: true
   - type: input
     id: atlas_node
     attributes:
-      label: Узел Атласа
-      description: Если известен, укажи ID узла или М0–М4. Иначе работа появится в Атласе по номеру Issue.
-  - type: dropdown
+      label: Atlas node
+      description: Give the plan node ID or M0–M4. Keep idea IDs such as I-13 in the title. For multiple streams of one idea, leave this blank so each appears under its issue number.
+  - type: input
     id: chatgpt_model
     attributes:
-      label: Рекомендуемая модель ChatGPT
-      description: Sol для исполнения, Astra для оркестрации и особо сложных задач.
-      options: [Sol, Astra]
+      label: Recommended model
+      description: Specify an available model or class. Use an economical model for clear tasks and a strong one for difficult decisions or high risk.
     validations:
       required: true
   - type: input
     id: reasoning_effort
     attributes:
-      label: Рекомендуемый уровень усилий
-      description: Для обычного исполнения с Sol укажи Medium, для трудоёмкого исполнения с Sol или сложной задачи с Astra укажи High.
+      label: Recommended effort
+      description: Specify supported effort or review depth. Codex examples include Sol Medium, Sol High and Astra High.
     validations:
       required: true

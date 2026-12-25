@@ -1,61 +1,60 @@
-name: Баг
-description: Что-то сломано или выглядит неправильно
+name: Bug
+description: Report broken or incorrect behavior or visuals
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: "Исполнитель работает по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) и сам отмечается в [Атласе Live](https://rullina.github.io/kvartal01/)."
+      value: "The worker follows [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) and records their own progress in [Atlas Live](https://rullina.github.io/kvartal01/)."
   - type: dropdown
     id: stream
     attributes:
-      label: Направление
+      label: Workstream
       options: [people, anim, bodies, vehicles, school, light, map, yarik, story, sound, weapons, core]
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Как воспроизвести
-      description: Сборка, режим запуска (флаги `--arrival`, `--episode` и т.п.), что нажимать.
+      label: Steps to reproduce
+      description: Include the build or SHA, scene or mode, actions before the failure and how often it occurs.
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Что ожидалось и что получилось
+      label: Expected and actual results
   - type: input
     id: platform
     attributes:
-      label: Где видно
-      placeholder: Windows + видеокарта / Linux headless / редактор
+      label: Environment
+      placeholder: Win64 on PC, Unity Editor, Wine or CI rig
   - type: textarea
     id: prompt
     attributes:
-      label: Промпт исполнителю
+      label: Worker prompt
       value: |
-        Работай по [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Перед началом отметься в [журнале Атласа](https://github.com/rullina/kvartal01/issues/203) под именем, которое дал владелец. Обновляй статус при смене этапа и перед ожиданием ответа.
-        При сдаче оркестратору используй GitHub Releases. Если загрузка не прошла, передай ZIP в чате. [Порядок сдачи](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
+        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Before work, claim the task in the [Atlas journal](https://github.com/rullina/kvartal01/issues/203) under the name the owner gave you in this chat. Update your status at each stage change and before waiting for a reply.
+        Deliver files to the owner through GitHub Releases. If upload fails, send the ZIP in chat. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
 
-      description: Укажи границы исправления, критерии готовности и проверки.
+      description: Define the scope of the fix, acceptance criteria and checks.
     validations:
       required: true
   - type: input
     id: atlas_node
     attributes:
-      label: Узел Атласа
-      description: Если известен, укажи ID узла или М0–М4. Иначе работа появится в Атласе по номеру Issue.
-  - type: dropdown
+      label: Atlas node
+      description: If known, enter a node ID or M0–M4. Otherwise Atlas uses the issue number.
+  - type: input
     id: chatgpt_model
     attributes:
-      label: Рекомендуемая модель ChatGPT
-      description: Sol для исполнения, Astra для оркестрации и особо сложных задач.
-      options: [Sol, Astra]
+      label: Recommended model
+      description: Specify an available model or class. Use an economical model for clear tasks and a strong one for difficult decisions or high risk.
     validations:
       required: true
   - type: input
     id: reasoning_effort
     attributes:
-      label: Рекомендуемый уровень усилий
-      description: Для обычного исполнения с Sol укажи Medium, для трудоёмкого исполнения с Sol или сложной задачи с Astra укажи High.
+      label: Recommended effort
+      description: Specify supported effort or review depth. Codex examples include Sol Medium, Sol High and Astra High.
     validations:
       required: true

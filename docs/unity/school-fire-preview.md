@@ -1,14 +1,19 @@
-# Проба огня и дыма в Unity
+# Fire and smoke preview in Unity
 
-W‑05 / I‑18 в [«Замысле» rullina/kvartal01](../map/ideas.md). Сцена `FireRoom` показывает огонь, дым и частичное разрушение в вымышленном помещении с подходом со двора и открытым дверным проёмом.
+W‑05 / I‑18 in [rullina/kvartal01 ideas](../map/ideas.md). The `FireRoom` scene shows fire, smoke and partial destruction in a fictional room with a courtyard approach and an open doorway.
 
-В Unity 6000.3.30f1 с URP выберите **Kvartal → Школа → Открыть пробу огня и дыма**, затем запустите Play. Для отдельной сборки выберите **Kvartal → Школа → Собрать пробу огня и дыма Win64**. Генератор сохраняет сцену и материалы в `Assets/Kvartal/Bench/Generated/FireRoom`, а плеер в `Build/FireRoom/FireRoom.exe`.
+## Run the preview
 
-- **WASD и мышь** управляют обзором и движением. **R** восстанавливает стекло и отделку, очищает частицы, возвращает игрока во двор и повторяет пробу. **Esc** освобождает курсор. Щелчок снова захватывает его.
-- Откройте вид снаружи и из помещения. У пола огонь небольшой, затем усиливается у стены и потолка. В проёме окна появляются осколки, языки пламени и дым. Пройдите через дверь до и после выпадения стекла.
+In Unity 6000.3.30f1 with URP, select **Kvartal → Школа → Открыть пробу огня и дыма**, then Play. For a standalone build select **Kvartal → Школа → Собрать пробу огня и дыма Win64**. The generator saves the scene and materials in `Assets/Kvartal/Bench/Generated/FireRoom` and the player in `Build/FireRoom/FireRoom.exe`.
 
-`FireRoomPreview` задаёт последовательность эффектов. URP-материал, процедурные маски и штатные `ParticleSystem` отвечают за картинку, `PlayerAdapter` за движение. Сцена предназначена для настройки читаемости эффектов перед интеграцией в песочницу. [Логика U‑24](fire-port.md)
+- Use **WASD** to move and the **mouse** to look around. **Esc** releases the cursor. Click to capture it again.
+- Watch from the courtyard and inside. Fire starts low near the floor and grows along the wall and ceiling. Shards, flames and smoke appear at the window. Walk through the doorway before and after the glass falls out.
+- Press **R** to restore glass and finishes, clear particles, return to the courtyard and replay the preview.
 
-В EditMode набор `FireRoomTests` собирает ту же сцену, проверяет фазу у потолка и окна, затемнение, работу эмиттеров, проход капсулы в обе стороны и сброс. При доступном графическом устройстве Unity рендерит кадры из двора и из помещения и проверяет вклад видимых языков пламени и дыма.
+`FireRoomPreview` sequences the effects. A URP material, procedural masks and built-in `ParticleSystem` components handle visuals. `PlayerAdapter` handles movement. Use this scene to make effects easy to read before sandbox integration. See [U‑24 logic](fire-port.md).
 
-Для проверяемой сборки вызовите `Kvartal.School.FirePreview.Editor.FireRoomBuilder.BuildWin64` с параметром `-kvFireSource <SHA>`. Скрипт [check_fire_room_wine.sh](../../tools/unity-demo/check_fire_room_wine.sh) принимает путь к `FireRoom.exe`, тот же SHA и каталог отчёта. Запуск в Xvfb с Wine и `xdotool` дважды проходит через дверь штатными клавишами, дожидается выпадения стекла, проверяет кадр из двора и сбрасывает сцену клавишей R. Плеер пишет строки `KV-FIRE-WIN64` с результатами и ревизией сборки.
+## Checks
+
+In EditMode, `FireRoomTests` builds the same scene and checks the ceiling and window phases, darkening, emitters, capsule passage in both directions and reset. With a graphics device, Unity also renders frames from the courtyard and inside to check how much visible flames and smoke contribute.
+
+For a verifiable build, call `Kvartal.School.FirePreview.Editor.FireRoomBuilder.BuildWin64` with `-kvFireSource <SHA>`. Pass [check_fire_room_wine.sh](../../tools/unity-demo/check_fire_room_wine.sh) the path to `FireRoom.exe`, the same SHA and the report directory, in that order. Under Xvfb with Wine and `xdotool`, the check uses normal keys to walk through the door twice, waits for the glass to fall out, checks the courtyard view and resets with R. The player logs results and the build revision on `KV-FIRE-WIN64` lines.

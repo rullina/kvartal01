@@ -1,19 +1,19 @@
-# Кэш импорта Godot (создаётся заново командой godot --headless --import)
+# Import cache left by older branches
 .godot/
-# Локальные сборки по умолчанию пропускаем. Для осознанного добавления файла используйте git add -f.
+# Local builds are ignored by default. Use git add -f to include a file deliberately.
 builds/
 *.exe
 *.pck
 *.zip
 *.tpz
-# Мусор редакторов и систем
+# Editor and operating system files
 .DS_Store
 Thumbs.db
 *.tmp
 *.bak
 .vscode/
 .idea/
-# Локальные настройки и секреты
+# Local settings and secrets
 .env
 *.local
 override.cfg
