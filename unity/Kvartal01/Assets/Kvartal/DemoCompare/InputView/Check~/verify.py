@@ -14,11 +14,11 @@ contracts = (args.contracts or here.parent.parent / "Contracts").resolve()
 b1 = [contracts / "IDemoBackend.cs", contracts / "DemoSession.cs"]
 if all(p.is_file() for p in b1):
     sources.extend([here / "CandidateHandshakeTests.cs", *b1])
-    print("B1 found: 6 standalone tests plus the candidate handshake.", flush=True)
+    print("B1 found. Running the standalone C1 tests and the candidate handshake.", flush=True)
 elif args.contracts:
     parser.error("The specified Contracts directory is missing IDemoBackend.cs or DemoSession.cs")
 else:
-    print("No B1 checkout: running the six standalone C1 tests only.", flush=True)
+    print("No B1 checkout. Running only the standalone C1 tests.", flush=True)
 
 with tempfile.TemporaryDirectory(prefix="kvartal-c1-") as temp:
     project = Path(temp) / "C1.Check.csproj"
