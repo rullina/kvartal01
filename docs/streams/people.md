@@ -1,13 +1,13 @@
-# Люди
+# People
 
-- В Unity [адаптер NavMeshActor и эталоны навигации](../unity/navigation.md) связывают команды полиции и толпы с NavMeshAgent. Проверка маршрутов в Unity на ПК остаётся открытой.
-- Для М2 / I-21 в rullina/kvartal01 собран взрослый `CivilianHumanoid` с моделью Rocketbox и двумя клипами U-30. [Подключение к NPC песочницы и PlayMode](../unity/civilian-humanoid.md)
-- В `CourtyardNiva` гражданский меш сохраняется во время реакции на попадание, падения и подъёма. SWAT поворачивается к цели при прицеливании и держит направление в укрытии. [Задача #196](https://github.com/rullina/kvartal01/issues/196)
+- In Unity the [NavMeshActor adapter and navigation references](../unity/navigation.md) connect police and crowd commands to NavMeshAgent. Unity route checks on a PC remain open.
+- For M2 / I-21, rullina/kvartal01 now has an adult `CivilianHumanoid` with a Rocketbox model and two U-30 clips. [Sandbox NPC integration and PlayMode](../unity/civilian-humanoid.md)
+- In `CourtyardNiva`, the civilian mesh stays visible during hit reactions, falls and recovery. SWAT turns toward the target when aiming and maintains that heading in cover. [Issue #196](https://github.com/rullina/kvartal01/issues/196)
 
-## Реакция и следы в Unity
+## Reactions and marks in Unity
 
-В [стенде #122](../unity/character-reaction.md) один нейтральный манекен использует карту суставов Actors/Bodies. Поворот и отклик проверяются на участке с двумя костными весами. Для изолированного прогона Win64 есть ключ `-kvReactionDemo`, для записи кадров и измерений — `-kvReactionCheck`. [PR #126](https://github.com/rullina/kvartal01/pull/126). Перенос на одетые модели и массовку остаётся отдельной задачей.
+[Demo #122](../unity/character-reaction.md) uses one neutral mannequin with the Actors/Bodies joint map. The turn and response checks cover a region weighted to two bones. Use `-kvReactionDemo` for an isolated Win64 run and `-kvReactionCheck` to record frames and measurements. [PR #126](https://github.com/rullina/kvartal01/pull/126). Porting to clothed models and crowds remains a separate task.
 
-## Нейтральный проход · I-26
+## Neutral passage · I-26
 
-`NavigationPassage` проверяет двух агентов на нативном NavMesh. В открытом зале оба идут слева от стенда. При перекрытии прохода на ходу они получают путь от текущих позиций через правый проход. Отдельный Win64-плеер под Wine подтвердил оба маршрута и прибытие агентов на ревизии `40fa27c`. [Сцена и команды](../unity/navigation-passage.md) · [Лог плеера](https://github.com/rullina/kvartal01/actions/runs/50474462639/job/155742640361)
+`NavigationPassage` tests two agents on a native NavMesh. In the open hall both pass to the left of the stand. If the passage closes while they move, they reroute from their current positions through the right passage. A standalone Win64 player under Wine confirmed both routes and both arrivals at revision `40fa27c`. [Scene and commands](../unity/navigation-passage.md) · [Player log](https://github.com/rullina/kvartal01/actions/runs/50474462639/job/155742640361)
