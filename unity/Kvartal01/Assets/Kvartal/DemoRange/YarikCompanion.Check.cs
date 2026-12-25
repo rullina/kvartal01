@@ -12,7 +12,7 @@ namespace Kvartal.DemoRange
     public sealed partial class YarikCompanion
     {
         const string CheckFlag = "-kvYarikCheck";
-        Camera follow;
+        Camera shotCamera;
         string folder;
 
         void StartCheck()
@@ -29,10 +29,10 @@ namespace Kvartal.DemoRange
             Directory.CreateDirectory(folder);
             yield return new WaitForSecondsRealtime(3f);
             var main = Camera.main;
-            follow = new GameObject("Камера проверки Ярика").AddComponent<Camera>();
-            if (main) follow.CopyFrom(main);
-            follow.depth = 20f;
-            follow.fieldOfView = 55f;
+            shotCamera = new GameObject("Камера проверки Ярика").AddComponent<Camera>();
+            if (main) shotCamera.CopyFrom(main);
+            shotCamera.depth = 20f;
+            shotCamera.fieldOfView = 55f;
             var stand = new GameObject("Условный игрок").transform;
             stand.position = feet.position;
             player = stand;
@@ -134,7 +134,7 @@ namespace Kvartal.DemoRange
             if (Physics.Linecast(centre, eye, out RaycastHit wall,
                     CollisionLayers.ToUnityMask(LayerMasks.WorldOnly), QueryTriggerInteraction.Ignore))
                 eye = wall.point + (centre - wall.point).normalized * .15f;
-            follow.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(centre - eye));
+            shotCamera.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(centre - eye));
         }
 
         IEnumerator Frame(string name, float distance, float height, float angle)
