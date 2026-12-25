@@ -99,6 +99,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             s.Look(wide, new Vector3(0f, .8f, 0f));
             yield return Ticks(s, 2);
             yield return Save(name + "-05-after-burst");
+            yield return Edges(s, name, Armored, "fallen");
 
             s.ResetActor(Civilian);
             s.Select(RoomWeapon.Knife);
@@ -129,6 +130,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
             s.Reload();
             yield return Ticks(s, 45);
             yield return Save(name + "-09-reload");
+
+            yield return Sweep(s, name, useOpen);
+            yield return Restarts(name, useOpen);
 
             Debug.Log(smokeFailures == 0 ? "KV-ROOM PASS " + name : $"KV-ROOM FAIL {smokeFailures} {name}");
             Application.Quit(smokeFailures == 0 ? 0 : 1);
@@ -162,7 +166,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         sealed partial class Session
         {
-            bool automated, autoHold;
+            bool automated, autoHold, frozen;
             public long Ticks { get; private set; }
 
             public void Automate()

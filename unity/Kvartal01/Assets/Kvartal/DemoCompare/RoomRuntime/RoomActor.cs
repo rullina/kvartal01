@@ -86,6 +86,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public Transform Anchor(int id) => model.Anchor(id);
 
+        public int PartCount => parts.Length;
+        public Renderer[] Renderers => model.Renderers;
+        public bool TryFacingPoint(int part, Vector3 eye, out Vector3 point) => model.TryFacingPoint(part, eye, out point);
+
         public Vector3 World(Vec3 p) => new Vector3(p.X, p.Y, p.Z) + offset;
 
         public bool TrySkin(Vector3 from, Vector3 direction, float max, out SkinHit hit) =>

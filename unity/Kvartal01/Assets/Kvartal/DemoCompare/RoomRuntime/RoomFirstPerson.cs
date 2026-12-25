@@ -134,6 +134,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         }
 
         public void Reload() => Gun?.Reload();
+        public bool Hidden { get; set; } // the unattended edge check looks at the fighters alone
 
         // Where the knife hand is on screen, for the unattended check.
         public Vector3 RightHand
@@ -175,7 +176,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 leftBlocked = left; rightBlocked = aim; reloadBlocked = reloadHeld;
                 strikeIn = -1f;
             }
-            if (holder) holder.gameObject.SetActive(enabled);
+            if (holder) holder.gameObject.SetActive(enabled && !Hidden);
             if (!left) leftBlocked = false;
             if (!aim) rightBlocked = false;
             if (!reloadHeld) reloadBlocked = false;

@@ -32,7 +32,7 @@ namespace Kvartal.DemoCompare.ActorView
         readonly Transform[] bones, anchors;
         readonly Vector3[] bindCenter;
         readonly Quaternion[] bindRotation;
-        readonly Transform chest;
+        readonly Transform chest, figure;
         readonly Surface[] surfaces;
         readonly Vector3 plateForward;
 
@@ -56,6 +56,7 @@ namespace Kvartal.DemoCompare.ActorView
             if (!model || count == 0 || rest == null || rest.Length != count)
                 throw new InvalidOperationException("DemoCompare: отсутствует модель или опорная поза.");
             var root = UnityEngine.Object.Instantiate(model, parent).transform;
+            figure = root;
             var transforms = root.GetComponentsInChildren<Transform>(true);
             bones = new Transform[count];
             anchors = new Transform[count];
@@ -165,6 +166,41 @@ namespace Kvartal.DemoCompare.ActorView
         }
 
         public Transform Anchor(int id) => anchors[id];
+
+        // Everything drawn for this fighter, wounds included.
+        public Renderer[] Renderers => figure.GetComponentsInChildren<Renderer>();
+
+        // The middle of the triangle of this part's skin that comes nearest to the eye.
+        // Used by the unattended player check to aim at every part from every side.
+        public bool TryFacingPoint(int part, Vector3 eye, out Vector3 point)
+        {
+            point = default;
+            float nearest = float.PositiveInfinity;
+            var baked = new Mesh();
+            try
+            {
+                foreach (var surface in surfaces)
+                {
+                    surface.Renderer.BakeMesh(baked, true);
+                    var vertices = baked.vertices;
+                    var toWorld = surface.Renderer.transform.localToWorldMatrix;
+                    foreach (var triangles in surface.Triangles)
+                        for (int i = 0; i < triangles.Length; i += 3)
+                        {
+                            if (surface.VertexPart[triangles[i]] != part || surface.VertexPart[triangles[i + 1]] != part
+                                || surface.VertexPart[triangles[i + 2]] != part) continue;
+                            var centre = toWorld.MultiplyPoint3x4(
+                                (vertices[triangles[i]] + vertices[triangles[i + 1]] + vertices[triangles[i + 2]]) / 3f);
+                            float distance = (centre - eye).sqrMagnitude;
+                            if (distance >= nearest) continue;
+                            nearest = distance;
+                            point = centre;
+                        }
+                }
+            }
+            finally { Discard(baked); }
+            return nearest < float.PositiveInfinity;
+        }
 
         public void Present(PartPose[] frame)
         {

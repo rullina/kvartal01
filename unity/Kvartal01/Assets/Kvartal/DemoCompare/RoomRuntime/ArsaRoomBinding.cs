@@ -384,6 +384,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             public void Advance(float seconds)
             {
+                if (frozen) { accumulatedTime = 0; return; }
                 accumulatedTime = Math.Min(accumulatedTime + seconds, MaxStepsPerFrame * TickSeconds);
                 int steps = (int)(accumulatedTime / TickSeconds);
                 accumulatedTime -= steps * TickSeconds;

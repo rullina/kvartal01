@@ -26,7 +26,7 @@ jobs:
     name: Build and play the room
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 100
     env:
       PROJECT: unity/Kvartal01
       IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
@@ -79,7 +79,7 @@ jobs:
       - name: Play the room
         id: play
         continue-on-error: true
-        timeout-minutes: 25
+        timeout-minutes: 55
         env:
           WINEDLLOVERRIDES: "mscoree,mshtml="
           WINEDEBUG: "-all"
@@ -94,13 +94,13 @@ jobs:
           for engine in arsa open; do
             flag=""
             if [ "$engine" = open ]; then flag=-kvRoomOpen; fi
-            timeout 600s xvfb-run -a -s '-screen 0 1280x720x24' \
+            timeout 1500s xvfb-run -a -s '-screen 0 1280x720x24' \
               wine "$player" -force-d3d11 -screen-fullscreen 0 -screen-width 1280 -screen-height 720 \
               -kvRoomShots "$win" $flag -logFile "$win\\$engine.log" || result=1
             {
               echo "### $engine"
               echo '```'
-              grep -E 'KV-ROOM|Exception|DemoCompare:' "$shots/$engine.log" | head -60 || true
+              grep -E 'KV-ROOM|KV-SWEEP|Exception|DemoCompare:' "$shots/$engine.log" | head -120 || true
               echo '```'
             } | tee -a "$GITHUB_STEP_SUMMARY"
           done
@@ -123,7 +123,7 @@ jobs:
           Extract the whole ZIP into one folder and run DemoCompare.exe.
           Choose ARSA or Open Delirium++ in the menu, then press Tab to take control.
           WASD: move. 1: grab. 2: push. 3: M1911. 4: AKX200. 5: knife.
-          LMB: use. RMB: aim. E: new magazine. R: reset the room. F1/F2: reset one fighter.
+          LMB: use. RMB: steadier rifle fire, no zoom yet. E: new magazine. R: reset the room. F1/F2: reset one fighter.
           README
           cp credits/demo-compare-models.md credits/fps-viewmodel-lab.md "$notes/"
           (cd "$player" && zip -q -r "$archive" . -x '*_BurstDebugInformation_DoNotShip*' '*_BackUpThisFolder_ButDontShipItWithYourGame*')
