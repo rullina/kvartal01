@@ -19,7 +19,7 @@ Make damage believable and easy to read in combat. Show irregular holes, progres
 
 ## 3. Options and precedents
 
-**A. Refine the grid and add damage stages.** Use 0.25 m cells for exterior walls and partitions, with 3–4 stages per cell (intact → cracked → chipped → missing). Use the existing `INSTANCE_CUSTOM` shader channel, noise and partial cells for rough edges. This costs the least and works with navigation, fire and tests. The grid still looks square. Four times as many cells means four times the memory and collision rebuild work.
+**A. Refine the grid and add damage stages.** Use 0.25 m cells for exterior walls and partitions, with 3–4 stages per cell (intact → cracked → chipped → missing). Use the existing `INSTANCE_CUSTOM` shader channel, noise and partial cells for rough edges. This costs the least and works with navigation, fire and tests. The grid still looks square. A 4× cell count means 4× the memory and collision rebuild work.
 
 **B. Prefracture wall sections into Voronoi pieces or slabs.** At construction, divide each wall into 20–60 irregular pieces. Extrude planar Voronoi cells to wall thickness and texture interior faces as broken concrete or brick. Give each piece a `StaticBody` and render them together in a `MultiMesh` or merged mesh. Break pieces by individual hp and track neighbors and support in a graph. Examples include Siege wall panels and ribs, Battlefield debris (Frostbite assets prefractured by material) and Red Faction beams. Varying sizes look natural and one-time cutting keeps runtime costs low. This requires a generator and new collision storage. Keep small cells for bullet holes so a 20 cm hole leaves the rest of a 1 m piece intact.
 
@@ -39,7 +39,7 @@ Use a separate small PR per stage on `school/destruction-<stage>`.
 
 - At `hp` 0.66 show cracks, at 0.33 chipped plaster and exposed brick, at 0 remove the cell. Store the stage alongside soot in `INSTANCE_CUSTOM`. Preserve outward direction, `exterior`, `cut` and `soot`. Draw procedural cracks, chips and brick in `wall.gdshader`.
 - Vary blast radius with a continuous noise field to keep the irregular hole connected. Avoid per-cell `randf()`. Reduce damage with distance so the center breaks away and a chipped ring remains.
-- Replace the 55% box debris approach with pooled `GPUParticles3D` for small brick and plaster chips without physics and physical bodies for large pieces. Scale dust to hole size.
+- Replace the 55% chance of spawning a box with pooled `GPUParticles3D` for small brick and plaster chips without physics and physical bodies for large pieces. Scale dust to hole size.
 - Increase visible debris at the same body count. Never raise `DEBRIS_MAX` without measurements.
 - Extend `tests/destruction.gd` to check stages, connected holes and absence of orphan cells.
 

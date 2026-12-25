@@ -25,9 +25,9 @@ cd unity/Kvartal01/Tests~/Fire && dotnet run -c Release
 
 Tests cover every check from `tests/fire_sim.gd` plus smoke, fire exposure, slabs and holes.
 
-`tests/fire_trace.gd` recorded `tests/golden/*.json` in the actual Godot school (12,502 cells, 23 rooms). Regenerate in the Godot archive with `godot --headless --fixed-fps 60 tests/fire_trace.tscn -- --out=tests/golden`.
+The original report describes a `tests/fire_trace.gd` capture of `tests/golden/*.json` in the actual Godot school (12,502 cells, 23 rooms). The checked-in `tests/golden/fire_fixture.json` contains 4,282 cells and 23 rooms. Regenerate in the Godot archive with `godot --headless --fixed-fps 60 tests/fire_trace.tscn -- --out=tests/golden`.
 
-Both 225-step scenarios use a blast in room 203. The second adds a broken window. Counts of burning, ceiling and warm cells and ignition order matched exactly. Recorded differences were at most 1e-8 for smoke and 1e-4 for fuel and temperature sums. The trace confines heat transfer to each room. In play, the host supplies a physics ray between rooms.
+Both 225-step scenarios use a blast in room 203. The second adds a broken window. Counts of burning, ceiling and warm cells and ignition order matched exactly. Recorded differences were at most 1e-8 for smoke and 1e-4 for fuel and temperature sums. The tests require smoke error <1e-6 and fuel and temperature sum errors <1e-3. The trace confines heat transfer to each room. In play, the host supplies a physics ray between rooms.
 
 ## Unity host requirements
 
