@@ -1,6 +1,6 @@
-// Кроны из листовых карт (MultiMesh), перенос assets/env/leafcard.gdshader (U-22a): атлас «ветка с листьями»,
-// цвет экземпляра слегка подкрашивает, ветер, мокрый блеск, альфа-отсечение (в тени, глубине и DepthNormals).
-// Нормали «сферические» в Godot не меняются самим шейдером: берётся нормаль меша (K_DEPTHNORMALS_GEO).
+// Leaf card canopies (MultiMesh) from assets/env/leafcard.gdshader (U-22a) use a leafy branch atlas,
+// subtle instance tint, wind, wet highlights and alpha clipping in shadow, depth and DepthNormals passes.
+// Keep the mesh's spherical normals unchanged as in Godot (K_DEPTHNORMALS_GEO).
 Shader "Kvartal/Env/LeafCard"
 {
     Properties
@@ -40,7 +40,7 @@ Shader "Kvartal/Env/LeafCard"
 
         void KSurface(Varyings IN, bool front, inout KSurfaceOut o)
         {
-            float4 t = SAMPLE_TEXTURE2D(_leaf_tex, sampler_leaf_tex, IN.uv);   // UV уже в системе Unity (V перевёрнут импортёром)
+            float4 t = SAMPLE_TEXTURE2D(_leaf_tex, sampler_leaf_tex, IN.uv);   // Unity UV with V already flipped by the importer
             float3 tint = k_srgb(IN.color.rgb) / float3(0.14, 0.22, 0.05);
             float3 base = t.rgb * lerp(float3(1, 1, 1), clamp(tint, 0.5, 1.6), 0.55);
             base *= lerp(1.0, 0.72, _wet);
@@ -68,7 +68,7 @@ Shader "Kvartal/Env/LeafCard"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            // Имя ключевого слова Forward+ меняется между версиями URP (_FORWARD_PLUS, в новых _CLUSTER_LIGHT_LOOP): держим оба.
+            // Keep both URP Forward+ keywords for version compatibility (_FORWARD_PLUS, newer _CLUSTER_LIGHT_LOOP).
             #pragma multi_compile _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_instancing

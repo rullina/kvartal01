@@ -32,7 +32,7 @@ namespace Kvartal.AdapterCheck
             int guard = 0;
             while (stack.Count > 0)
             {
-                if (++guard > 100000) throw new InvalidOperationException("корутина не заканчивается");
+                if (++guard > 100000) throw new InvalidOperationException("coroutine never finishes");
                 var top = stack.Peek();
                 if (!top.MoveNext()) { stack.Pop(); continue; }
                 if (top.Current is IEnumerator inner) stack.Push(inner);

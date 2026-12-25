@@ -10,67 +10,67 @@ namespace Kvartal.Sound.Tests
             var table = Data.Load<BusTable>("data/audio_buses.json");
             var errors = table.Validate();
             foreach (var e in errors) t.Check(false, "validate: " + e);
-            t.Check(errors.Count == 0, "таблица шин целостна");
-            t.Check(table.buses.Count == 28 && table.bus_count == 28, "28 шин");
-            t.Check(table.buses[0].name == "Master", "Master первой");
+            t.Check(errors.Count == 0, "valid bus table");
+            t.Check(table.buses.Count == 28 && table.bus_count == 28, "28 buses");
+            t.Check(table.buses[0].name == "Master", "Master comes first");
 
-            // Дерево групп: пути
-            t.Check(table.GroupPath("Cars") == "Master/Mix/World/Cars", "путь Cars: " + table.GroupPath("Cars"));
-            t.Check(table.GroupPath("HiddenGuns") == "Master/Mix/Guns/HiddenGuns", "путь HiddenGuns");
-            t.Check(table.GroupPath("Rain_Metal") == "Master/Mix/Ambience/Rain_Metal", "путь Rain_Metal");
-            t.Check(table.GroupPath("Voice") == "Master/Voice", "Voice обходит Mix");
-            t.Check(table.GroupPath("UI") == "Master/UI", "UI обходит Mix");
-            t.Check(table.GroupPath("Music") == "Master/Music", "Music: пустая отправка = Master");
-            t.Check(table.GroupPath("HiddenHeli") == "Master/Mix/World/Heli/HiddenHeli", "путь HiddenHeli");
+            // Group tree paths
+            t.Check(table.GroupPath("Cars") == "Master/Mix/World/Cars", "Cars path: " + table.GroupPath("Cars"));
+            t.Check(table.GroupPath("HiddenGuns") == "Master/Mix/Guns/HiddenGuns", "HiddenGuns path");
+            t.Check(table.GroupPath("Rain_Metal") == "Master/Mix/Ambience/Rain_Metal", "Rain_Metal path");
+            t.Check(table.GroupPath("Voice") == "Master/Voice", "Voice bypasses Mix");
+            t.Check(table.GroupPath("UI") == "Master/UI", "UI bypasses Mix");
+            t.Check(table.GroupPath("Music") == "Master/Music", "Music defaults to Master for an empty send");
+            t.Check(table.GroupPath("HiddenHeli") == "Master/Mix/World/Heli/HiddenHeli", "HiddenHeli path");
 
-            // Шины «за стеной»
-            t.Check(table.occluded.Count == 4, "4 пары occluded");
+            // Occluded buses
+            t.Check(table.occluded.Count == 4, "4 occluded pairs");
             t.Check(table.OccludedBusFor("World") == "Occluded", "World → Occluded");
             t.Check(table.OccludedBusFor("Heli") == "HiddenHeli", "Heli → HiddenHeli");
-            t.Check(table.OccludedBusFor("Cars") == null, "у Cars нет occluded");
+            t.Check(table.OccludedBusFor("Cars") == null, "Cars has no occluded bus");
             foreach (var p in table.occluded)
             {
                 var b = table.Find(p.bus);
-                t.Near(b.volume_db, -7.0, 1e-6, p.bus + " −7 дБ");
-                t.Check(b.effects.Count == 1 && b.effects[0].type == "AudioEffectLowPassFilter", p.bus + " один ФНЧ");
+                t.Near(b.volume_db, -7.0, 1e-6, p.bus + " −7 dB");
+                t.Check(b.effects.Count == 1 && b.effects[0].type == "AudioEffectLowPassFilter", p.bus + " one low-pass filter");
                 float hz, res;
                 b.effects[0].TryGet("cutoff_hz", out hz); b.effects[0].TryGet("resonance", out res);
-                t.Near(hz, 900.0, 1e-6, p.bus + " срез 900 Гц");
-                t.Near(res, 0.5, 1e-6, p.bus + " резонанс 0.5");
+                t.Near(hz, 900.0, 1e-6, p.bus + " 900 Hz cutoff");
+                t.Near(res, 0.5, 1e-6, p.bus + " resonance 0.5");
             }
 
-            // Ключевые настройки
+            // Key settings
             var master = table.Find("Master");
-            t.Check(master.effects.Select(e => e.type).SequenceEqual(new[] { "AudioEffectCompressor", "AudioEffectHardLimiter" }), "Master: компрессор и лимитер");
+            t.Check(master.effects.Select(e => e.type).SequenceEqual(new[] { "AudioEffectCompressor", "AudioEffectHardLimiter" }), "Master compressor and limiter");
             float v;
-            master.effects[1].TryGet("ceiling_db", out v); t.Near(v, -0.5, 1e-6, "потолок лимитера −0.5 дБ");
+            master.effects[1].TryGet("ceiling_db", out v); t.Near(v, -0.5, 1e-6, "limiter ceiling −0.5 dB");
             var mix = table.Find("Mix");
-            t.Check(mix.effects.Count == 1 && !mix.effects[0].enabled, "Mix: ФНЧ контузии выключен в покое");
-            t.Near(table.Find("Ambience").volume_db, -1.0, 1e-6, "Ambience −1 дБ");
+            t.Check(mix.effects.Count == 1 && !mix.effects[0].enabled, "Mix concussion low-pass filter off at rest");
+            t.Near(table.Find("Ambience").volume_db, -1.0, 1e-6, "Ambience −1 dB");
             var eq = table.Find("Voice").effects.First(e => e.type == "AudioEffectEQ6");
-            t.Check(eq.TryGet("band_db/1000_hz", out v), "EQ6 именует полосы band_db/<гц>_hz");
+            t.Check(eq.TryGet("band_db/1000_hz", out v), "EQ6 band names use band_db/<hz>_hz");
 
-            // Все типы эффектов описаны в таблице соответствия
+            // Every effect type has a mapping.
             var types = new HashSet<string>(table.buses.SelectMany(b => b.effects).Select(e => e.type));
-            t.Check(types.Count == 9, "9 типов эффектов, найдено " + types.Count);
-            foreach (var ty in types) t.Check(EffectMapping.Find(ty) != null, "EffectMapping знает " + ty);
+            t.Check(types.Count == 9, "expected 9 effect types, found " + types.Count);
+            foreach (var ty in types) t.Check(EffectMapping.Find(ty) != null, "EffectMapping recognizes " + ty);
 
-            // Валидатор ловит порчу
+            // Validator detects corruption.
             var bad = Data.Load<BusTable>("data/audio_buses.json");
-            bad.Find("Cars").send = "Heli"; // Heli стоит правее Cars в AudioServer: нельзя
-            t.Check(bad.Validate().Any(e => e.Contains("левее")), "валидатор ловит приёмник правее");
+            bad.Find("Cars").send = "Heli"; // AudioServer forbids this because Heli is right of Cars.
+            t.Check(bad.Validate().Any(e => e.Contains("левее")), "validator detects a send target to the right");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.Find("Guns").send = "Нет";
-            t.Check(bad.Validate().Any(e => e.Contains("нет шины-приёмника")), "валидатор ловит отсутствующий приёмник");
+            t.Check(bad.Validate().Any(e => e.Contains("нет шины-приёмника")), "validator detects missing destination bus");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.buses[5].name = "Mix";
-            t.Check(bad.Validate().Any(e => e.Contains("повтор")), "валидатор ловит повтор имени");
+            t.Check(bad.Validate().Any(e => e.Contains("повтор")), "validator detects duplicate name");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.buses[3].effects[0].type = "AudioEffectFoo";
-            t.Check(bad.Validate().Any(e => e.Contains("AudioEffectFoo")), "валидатор ловит неизвестный эффект");
+            t.Check(bad.Validate().Any(e => e.Contains("AudioEffectFoo")), "validator detects unknown effect");
             bad = Data.Load<BusTable>("data/audio_buses.json");
-            bad.occluded[1].bus = "Cars"; // Cars отправляется в World, а база пары — Heli
-            t.Check(bad.Validate().Any(e => e.Contains("должна отправляться")), "валидатор ловит неверную occluded");
+            bad.occluded[1].bus = "Cars"; // Cars sends to World but the pair is based on Heli.
+            t.Check(bad.Validate().Any(e => e.Contains("должна отправляться")), "validator detects invalid occluded pair");
         }
     }
 }

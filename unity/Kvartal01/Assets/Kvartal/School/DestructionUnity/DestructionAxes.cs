@@ -6,8 +6,8 @@ using NumVec3 = System.Numerics.Vector3;
 namespace Kvartal.School.Destruction.UnityAdapters
 {
     /// <summary>
-    /// Перевод координат и слоёв между чистой логикой U-23 (правосторонняя система Godot, вперёд −Z),
-    /// слоем данных <see cref="Kvartal.School.Fracture"/> (<see cref="NumVec3"/>) и Unity (левосторонняя, вперёд +Z).
+    /// Converts coordinates and layers between U-23 logic (Godot, right-handed, forward −Z),
+    /// <see cref="Kvartal.School.Fracture"/> data (<see cref="NumVec3"/>) and Unity (left-handed, forward +Z).
     /// </summary>
     public static class DestructionAxes
     {
@@ -28,18 +28,18 @@ namespace Kvartal.School.Destruction.UnityAdapters
         public static Vector3 ToUnity(NumVec3 g) => new Vector3(g.X, g.Y, -g.Z);
         public static NumVec3 ToNum(Vec3 g) => new NumVec3(g.X, g.Y, g.Z);
 
-        /// <summary>Размеры (ширина/высота/толщина) всегда положительные и без смены знака Z.</summary>
+        /// <summary>Dimensions (width, height, thickness) stay positive. Never flip Z.</summary>
         public static Vector3 SizeToUnity(Vec3 size) => new Vector3(Math.Abs(size.X), Math.Abs(size.Y), Math.Abs(size.Z));
         public static Vector3 SizeToUnity(NumVec3 size) => new Vector3(Math.Abs(size.X), Math.Abs(size.Y), Math.Abs(size.Z));
 
-        /// <summary>Угловая скорость / углы Эйлера (рад) из Godot в градусы Unity (инверсия X и Y при смене знака Z).</summary>
+        /// <summary>Converts Godot angular velocity or Euler angles from radians to Unity degrees. Flipping Z negates X and Y.</summary>
         public static Quaternion EulerRadToUnity(Vec3 eulerRad) =>
             Quaternion.Euler(-eulerRad.X * Rad2Deg, -eulerRad.Y * Rad2Deg, eulerRad.Z * Rad2Deg);
 
         public static Vector3 AngularVelToUnity(Vec3 w) => new Vector3(-w.X, -w.Y, w.Z);
         public static Vector3 AngularVelToUnity(NumVec3 w) => new Vector3(-w.X, -w.Y, w.Z);
 
-        /// <summary>Ориентация стены/куска по базису Godot (X вдоль стены, Y вверх, Z нормаль).</summary>
+        /// <summary>Wall or chunk orientation in the Godot basis (X along wall, Y up, Z normal).</summary>
         public static Quaternion BasisToUnity(Basis3 basis)
         {
             Vector3 forward = ToUnity(basis.Z);

@@ -2,7 +2,7 @@ using System;
 
 namespace Kvartal.Core.State
 {
-    /// <summary>Векторы и преобразование без движка (как Vector2/Vector3/Vector2i/Transform3D в Godot).</summary>
+    /// <summary>Engine-independent equivalents of Godot Vector2/Vector3/Vector2i/Transform3D.</summary>
     public readonly struct Vec2 : IEquatable<Vec2>
     {
         public readonly float X, Y;
@@ -13,7 +13,7 @@ namespace Kvartal.Core.State
         public float Length => (float)Math.Sqrt(X * X + Y * Y);
         public float Angle => (float)Math.Atan2(Y, X);
 
-        /// <summary>Как normalized() в Godot: нулевой вектор остаётся нулевым.</summary>
+        /// <summary>As in Godot normalized(), a zero vector stays zero.</summary>
         public Vec2 Normalized()
         {
             float l = Length;
@@ -64,7 +64,7 @@ namespace Kvartal.Core.State
         public override string ToString() => "(" + X + ", " + Y + ")";
     }
 
-    /// <summary>Transform3D: девять чисел базиса (по строкам) и начало координат.</summary>
+    /// <summary>Transform3D has nine row-major basis values and an origin.</summary>
     public readonly struct Xform : IEquatable<Xform>
     {
         public readonly float M00, M01, M02, M10, M11, M12, M20, M21, M22;

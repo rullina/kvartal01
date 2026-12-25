@@ -36,7 +36,7 @@ namespace Kvartal.VisualDemo
 
         void OnEnable()
         {
-            // Сглаживаем тонкие решётки только здесь, не меняя ассет URP остальных сцен.
+            // Smooth thin grilles only here. Leave the URP asset for other scenes unchanged.
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)) return;
             previousPipeline = QualitySettings.renderPipeline;
             localPipeline = Instantiate(urp);
@@ -91,7 +91,7 @@ namespace Kvartal.VisualDemo
             else transform.SetPositionAndRotation(medium.position, medium.rotation);
         }
 
-        // Сравнение на той же геометрии. Альфа листьев нужна в обоих режимах для силуэта кроны.
+        // Compare the same geometry. Both modes need leaf alpha to preserve canopy silhouettes.
         void SetBefore(bool value)
         {
             before = value;
@@ -121,7 +121,7 @@ namespace Kvartal.VisualDemo
             var camera = GetComponent<Camera>();
             string directory = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Captures"));
             Directory.CreateDirectory(directory);
-            // Размер снимка не зависит от рабочего стола раннера.
+            // Capture size is independent of the runner's desktop.
             var target = new RenderTexture(1600, 900, 24, RenderTextureFormat.ARGB32);
             target.antiAliasing = 4;
             var resolved = new RenderTexture(target.width, target.height, 0, target.format);

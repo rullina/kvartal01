@@ -1,10 +1,10 @@
 {
   "version": 1,
-  "units": "kg, m, s; hp в долях 0..1",
+  "units": "kg, m, s; hp as a fraction 0..1",
   "materials": [
     {
       "id": "brick_exterior",
-      "name": "Наружная кирпичная стена",
+      "name": "Exterior brick wall",
       "kind": "wall",
       "fracture": "cells",
       "density": 1600,
@@ -30,11 +30,11 @@
         "bounce_combine": "Average"
       },
       "source": "godot:scripts/school/dwall.gd (BULLET, hp, scorch), scripts/school/school.gd (spawn_debris, spawn_chunk)",
-      "proposed": "stage_set, friction, bounce, physx. Стадии 0,66 / 0,33 / 0 приняты Boo 2026-12-17."
+      "proposed": "stage_set, friction, bounce, physx. Boo approved stages 0.66 / 0.33 / 0 on 2026-12-17."
     },
     {
       "id": "partition",
-      "name": "Перегородка",
+      "name": "Partition",
       "kind": "wall",
       "fracture": "cells",
       "density": 1600,
@@ -59,12 +59,12 @@
         "friction_combine": "Average",
         "bounce_combine": "Average"
       },
-      "source": "godot:scripts/school/dwall.gd (BULLET ×2 для не наружной, scorch ×1,12)",
-      "proposed": "stage_set, friction, bounce, physx. Стадии 0,66 / 0,33 / 0 приняты Boo 2026-12-17."
+      "source": "godot:scripts/school/dwall.gd (BULLET ×2 for interior walls, scorch ×1.12)",
+      "proposed": "stage_set, friction, bounce, physx. Boo approved stages 0.66 / 0.33 / 0 on 2026-12-17."
     },
     {
       "id": "concrete_slab",
-      "name": "Плита перекрытия",
+      "name": "Floor slab",
       "kind": "slab",
       "fracture": "cells",
       "density": 1600,
@@ -89,12 +89,12 @@
         "friction_combine": "Average",
         "bounce_combine": "Average"
       },
-      "source": "docs/destruction-spec.md этап 3 (перекрытие реагирует на взрыв); сейчас плита ломается только огнём (fire_floor)",
-      "proposed": "всё, кроме density (плотность обломков 1600 как у стен)"
+      "source": "docs/destruction-spec.md stage 3 (slabs respond to blasts). Currently only fire breaks slabs (fire_floor).",
+      "proposed": "All except density (debris density 1600 as for walls)"
     },
     {
       "id": "glass_window",
-      "name": "Оконное стекло",
+      "name": "Window glass",
       "kind": "glass",
       "fracture": "particles",
       "density": 2500,
@@ -119,12 +119,12 @@
         "friction_combine": "Average",
         "bounce_combine": "Average"
       },
-      "source": "godot:scripts/school/glass.gd (одно попадание разбивает, звук glass −4 дБ)",
-      "proposed": "density (обычное стекло 2500 кг/м³), friction, bounce, physx. Решение Boo 2026-12-17: стекло с одного выстрела."
+      "source": "godot:scripts/school/glass.gd (one hit shatters glass, glass sound −4 dB)",
+      "proposed": "density (ordinary glass 2500 kg/m³), friction, bounce, physx. Boo decided on 2026-12-17 that glass shatters in one shot."
     },
     {
       "id": "wood_furniture",
-      "name": "Школьная мебель (дерево и сталь)",
+      "name": "School furniture (wood and steel)",
       "kind": "furniture",
       "fracture": "parts",
       "density": 0,
@@ -149,12 +149,12 @@
         "friction_combine": "Average",
         "bounce_combine": "Average"
       },
-      "source": "godot:scripts/school/furniture_physics.gd (friction 0,52, демпфирование), scripts/school/barricade_desk.gd (330 hp, звук stone −2 дБ)",
-      "proposed": "bounce, physx (одно трение Godot копируется в статическое и динамическое), density (масса задана предметами, не плотностью)"
+      "source": "godot:scripts/school/furniture_physics.gd (friction 0.52, damping), scripts/school/barricade_desk.gd (330 hp, stone sound −2 dB)",
+      "proposed": "bounce, physx (copy Godot friction to both static and dynamic friction), density (mass set per item independently of density)"
     },
     {
       "id": "wood_board",
-      "name": "Доска обломка мебели",
+      "name": "Furniture debris board",
       "kind": "debris",
       "fracture": "none",
       "density": 0,
@@ -179,14 +179,14 @@
         "friction_combine": "Average",
         "bounce_combine": "Average"
       },
-      "source": "godot:scripts/school/barricade_desk.gd (_break: 6 досок по 1,5 кг, 0,08×0,04×0,38 м, 20 с)",
+      "source": "godot:scripts/school/barricade_desk.gd (_break: 6 boards at 1.5 kg each, 0.08×0.04×0.38 m, 20 s)",
       "proposed": "friction, bounce, physx"
     }
   ],
   "stage_sets": [
     {
       "id": "wall_cells",
-      "name": "Ячейка стены: целая, трещины, скол, выбита",
+      "name": "Wall cell, intact, cracked, chipped or destroyed",
       "stages": [
         {
           "id": "intact",
@@ -196,7 +196,7 @@
           "sound": "",
           "sound_db": 0.0,
           "effects": [],
-          "source": "принято Boo 2026-12-17: docs/destruction-spec.md этап 1"
+          "source": "Boo approved docs/destruction-spec.md stage 1 on 2026-12-17"
         },
         {
           "id": "cracked",
@@ -206,7 +206,7 @@
           "sound": "",
           "sound_db": 0.0,
           "effects": [],
-          "source": "принято Boo 2026-12-17: docs/destruction-spec.md этап 1"
+          "source": "Boo approved docs/destruction-spec.md stage 1 on 2026-12-17"
         },
         {
           "id": "chipped",
@@ -229,7 +229,7 @@
               "note": "proposed"
             }
           ],
-          "source": "принято Boo 2026-12-17: docs/destruction-spec.md этап 1"
+          "source": "Boo approved docs/destruction-spec.md stage 1 on 2026-12-17"
         },
         {
           "id": "gone",
@@ -249,10 +249,10 @@
               "vel_max": 1.0,
               "spread": 0.0,
               "alpha": 1.0,
-              "note": "godot: spawn_debris, размер ячейки ×0,45..0,85, замерзают через 9 с"
+              "note": "godot: spawn_debris, cell size ×0.45..0.85, freeze after 9 s"
             }
           ],
-          "source": "godot:scripts/school/dwall.gd bullet() и scorch()"
+          "source": "godot:scripts/school/dwall.gd bullet() and scorch()"
         }
       ]
     }
@@ -283,7 +283,7 @@
           "damage": 0.04
         }
       ],
-      "source": "godot:scripts/school/dwall.gd BULLET, перегородка ×2 (bullet_scale материала)"
+      "source": "godot:scripts/school/dwall.gd BULLET, partitions ×2 (material bullet_scale)"
     }
   ]
 }

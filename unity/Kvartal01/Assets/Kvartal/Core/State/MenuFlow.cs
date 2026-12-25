@@ -4,16 +4,16 @@ namespace Kvartal.Core.State
 {
     public enum MenuScreen { None, Title, Confirm, Pause, Death, End }
 
-    /// <summary>Что меню просит у игры.</summary>
+    /// <summary>Game services required by the menu.</summary>
     public interface IMenuHost
     {
         bool InGame { get; }
-        /// <summary>Идёт загрузка (get_meta("loader")).</summary>
+        /// <summary>Loading in progress (get_meta("loader")).</summary>
         bool Loading { get; }
-        /// <summary>Открыта панель демонстрации: пауза по Esc не открывается.</summary>
+        /// <summary>Demo panel open. Esc cannot open the pause menu.</summary>
         bool DemoPanelOpen { get; }
         bool CanRetry { get; }
-        /// <summary>Остановить мир: отпустить удержание и прицел, пауза дерева, курсор виден.</summary>
+        /// <summary>Freeze the world. Release held actions and aim, pause the tree and show the cursor.</summary>
         void FreezeWorld();
         void ResumeWorld();
         void HideObjectives();
@@ -23,8 +23,8 @@ namespace Kvartal.Core.State
     }
 
     /// <summary>
-    /// Порт логики scripts/core/menu.gd и захвата клавиши из settings_panel.gd: какие кнопки что делают,
-    /// как пауза замораживает мир. Меню работает при остановленном дереве: мир и таймеры главы на паузе.
+    /// Button and pause logic from scripts/core/menu.gd with key capture from settings_panel.gd.
+    /// The menu runs while the tree, world and chapter timers are paused.
     /// </summary>
     public sealed class MenuFlow
     {
@@ -37,7 +37,7 @@ namespace Kvartal.Core.State
         public bool Busy;
 
         public bool OptionsOpen { get; private set; }
-        /// <summary>Действие, ожидающее клавишу; 0 — захвата нет.</summary>
+        /// <summary>Action waiting for a key. 0 means no capture.</summary>
         public int Capture { get; private set; }
         public string Status { get; private set; } = "";
 
@@ -55,7 +55,7 @@ namespace Kvartal.Core.State
             _host.BuildScreen(screen);
         }
 
-        /// <summary>Нажатие клавиши (physicalKey из ввода). true — событие поглощено.</summary>
+        /// <summary>Key press (physicalKey from input). True means consumed.</summary>
         public bool HandleKey(int physicalKey, bool pressed, bool echo, int keycode = 0)
         {
             if (Busy || !pressed || echo) return false;
@@ -112,13 +112,13 @@ namespace Kvartal.Core.State
             _host.Retry();
         }
 
-        /// <summary>Глава закончена или игрок погиб.</summary>
+        /// <summary>Chapter finished or player died.</summary>
         public void ShowResult(bool finished) => Freeze(finished ? MenuScreen.End : MenuScreen.Death);
 
         public void ShowConfirm() => Build(MenuScreen.Confirm);
         public void ShowTitle() => Build(MenuScreen.Title);
 
-        // ---------- настройки ----------
+        // ---------- Settings ----------
 
         public void OpenOptions()
         {
@@ -129,7 +129,7 @@ namespace Kvartal.Core.State
 
         bool _saveFailed;
 
-        /// <summary>Закрыть настройки. Если запись не удалась, первый Esc предупреждает, второй выходит без сохранения.</summary>
+        /// <summary>Close settings. If saving fails, the first Esc warns and the second exits without saving.</summary>
         public void CloseOptions()
         {
             if (!_settings.Save() && !_saveFailed)
@@ -175,7 +175,7 @@ namespace Kvartal.Core.State
             return true;
         }
 
-        /// <summary>Клик мышью отменяет захват (как в панели настроек).</summary>
+        /// <summary>Mouse click cancels capture as in the settings panel.</summary>
         public void MouseClick()
         {
             if (Capture != 0) CancelBind();

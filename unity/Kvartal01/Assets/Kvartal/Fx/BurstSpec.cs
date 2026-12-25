@@ -5,8 +5,8 @@ using Kvartal.Contracts;
 namespace Kvartal.Fx
 {
     /// <summary>
-    /// Одноразовый выброс частиц (словарь cfg для <c>VehFx.burst</c>). Поля с теми же именами и значениями
-    /// по умолчанию, что у cfg.get(...) в GDScript. Из него выводятся настройки CPUParticles3D.
+    /// One-shot particle burst (cfg dictionary for <c>VehFx.burst</c>). Field names and defaults
+    /// match GDScript cfg.get(...). Derive CPUParticles3D settings from these fields.
     /// </summary>
     public sealed class BurstSpec
     {
@@ -31,13 +31,13 @@ namespace Kvartal.Fx
         public const double Randomness = 0.5;
         public const double ScaleMax = 1.0;
 
-        /// <summary>Число частиц: int(amount), но не меньше 1.</summary>
+        /// <summary>Particle count is int(amount), minimum 1.</summary>
         public int Amount { get { return Math.Max(1, (int)AmountF); } }
 
-        /// <summary>Размер квада: размер · наибольший рост (кривая масштаба нормирована на него).</summary>
+        /// <summary>Quad size = size × maximum growth. Normalize the scale curve to that maximum.</summary>
         public double QuadSize { get { return Size * Math.Max(GrowA, GrowB); } }
 
-        /// <summary>Кривая масштаба по жизни частицы: рост от GrowA к GrowB, точки 0 / 0,35 / 1.</summary>
+        /// <summary>Lifetime scale curve grows from GrowA to GrowB at points 0 / 0.35 / 1.</summary>
         public FxCurve ScaleCurve
         {
             get
@@ -53,19 +53,19 @@ namespace Kvartal.Fx
         public double RingInner { get { return (Ring ?? 0.0) * 0.6; } }
         public const double RingHeight = 0.2;
 
-        /// <summary>Сразу после создания излучает, если задержки нет; иначе включается по таймеру Delay.</summary>
+        /// <summary>Emit immediately unless the Delay timer defers emission.</summary>
         public bool StartsEmitting { get { return Delay <= 0.0; } }
 
-        /// <summary>Через сколько секунд после создания узел частиц удаляется.</summary>
+        /// <summary>Seconds from creation to particle node removal.</summary>
         public double FreeAfter { get { return Delay + Life * (1.0 + Rand) + 0.5; } }
     }
 
-    /// <summary>Выброс, привязанный к точке взрыва: смещение от центра или высота над землёй.</summary>
+    /// <summary>Burst position relative to the explosion center or ground height.</summary>
     public sealed class PlacedBurst
     {
         public BurstSpec Spec;
         public Vector3 Offset;
-        public bool OnGround;           // x и z от центра, y = земля + GroundLift
+        public bool OnGround;           // x and z relative to center, y = ground + GroundLift
         public double GroundLift;
 
         public Vec3 Position(Vec3 center, double groundY) =>
@@ -78,7 +78,7 @@ namespace Kvartal.Fx
         }
     }
 
-    /// <summary>Непрерывный источник частиц (дым и огонь горелки, огонь на обломке).</summary>
+    /// <summary>Continuous particle source (burner smoke and fire or burning debris).</summary>
     public sealed class EmitterSpec
     {
         public int Amount;

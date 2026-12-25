@@ -43,7 +43,7 @@ def check(cond: bool, msg: str) -> None:
 def read(rel: str) -> str:
     p = ROOT / rel
     if not p.exists():
-        check(False, f"{rel}: файл не найден")
+        check(False, f"{rel}: file not found")
         return ""
     return p.read_text(encoding="utf-8")
 
@@ -136,13 +136,13 @@ def check_cs_syntax() -> None:
     for rel in CS_FILES:
         p = ROOT / rel
         if not p.exists():
-            check(False, f"{rel}: файл не найден")
+            check(False, f"{rel}: file not found")
             continue
         raw = p.read_bytes()
-        check(b"\r" not in raw, f"{rel}: переводы строк LF")
+        check(b"\r" not in raw, f"{rel}: LF line endings")
         src = raw.decode("utf-8")
         ok, detail = scan_cs_brackets(src)
-        check(ok, f"{rel}: баланс скобок и кавычек C# ({detail})")
+        check(ok, f"{rel}: balanced C# brackets and quotes ({detail})")
 
 
 def normalize_surfaces(src: str, literals: dict[str, str]) -> str:
@@ -179,30 +179,30 @@ def check_parity() -> None:
     variants_body = variants[1] if variants else ""
     variant_counts = set(re.findall(rf"\{{\s*({CS_STRING})\s*,\s*(\d+)\s*\}}", variants_body))
     for kind, cnt in (("grass", 4), ("metal", 4), ("water", 3), ("wood", 4), ("glass", 4), ("gravel", 4)):
-        check((f'"{kind}"', str(cnt)) in variant_counts, f"FootstepsMix.cs: Variants содержит {kind}={cnt}")
+        check((f'"{kind}"', str(cnt)) in variant_counts, f"FootstepsMix.cs: Variants contains {kind}={cnt}")
 
     for alias in ('case "wood":', 'case "parquet": return "wood";', 'case "glass":', 'case "shards": return "glass";',
                   'case "gravel":', 'case "dirt":', 'case "soil": return "gravel";'):
-        check(alias in fmix, f"FootstepsMix.cs: KindOf содержит {alias}")
+        check(alias in fmix, f"FootstepsMix.cs: KindOf contains {alias}")
 
     groups = re.search(r"\bGroupNames\s*=\s*\{([^}]*)\}", st)
     group_names = set(re.findall(CS_STRING, groups[1])) if groups else set()
     for grp in ('"wood"', '"parquet"', '"glass"', '"gravel"', '"dirt"'):
-        check(grp in group_names, f"SurfaceTables.cs: GroupNames содержит {grp}")
+        check(grp in group_names, f"SurfaceTables.cs: GroupNames contains {grp}")
     name_tokens = set(re.findall(rf"\bnm\.Contains\(\s*({CS_STRING})\s*\)", st))
     for token in ('"parquet"', '"паркет"', '"wood"', '"plank"', '"доск"',
                   '"glass"', '"стекл"', '"оскол"',
                   '"gravel"', '"грави"', '"dirt"', '"земл"'):
-        check(token in name_tokens, f"SurfaceTables.cs: SurfaceOf проверяет подстроку {token}")
+        check(token in name_tokens, f"SurfaceTables.cs: SurfaceOf checks substring {token}")
 
     check("SurfDb.TryGetValue" in wmix and "SurfPitch.TryGetValue" in wmix,
-          "WeatherMix.cs: предусмотрен резервный путь для покрытия без параметров дождя")
+          "WeatherMix.cs: fallback for surfaces without rain settings")
     check("FootstepsMix.KindOf(SurfaceTables.SurfaceOf" in pf,
-          "PlayerFootsteps.cs: делегирует в SurfaceTables.SurfaceOf и FootstepsMix.KindOf")
+          "PlayerFootsteps.cs: delegates to SurfaceTables.SurfaceOf and FootstepsMix.KindOf")
     check("ExtendedSurfacesAndFootstepsMatchGodot" in wt,
-          "WorldTests.cs: добавлен тест ExtendedSurfacesAndFootstepsMatchGodot")
+          "WorldTests.cs: includes ExtendedSurfacesAndFootstepsMatchGodot")
     check("ExtendedSurfaceStepsPlayNewClips" in pft,
-          "PlayerFootstepsTests.cs: добавлен тест ExtendedSurfaceStepsPlayNewClips")
+          "PlayerFootstepsTests.cs: includes ExtendedSurfaceStepsPlayNewClips")
 
 
 def check_csproj_contract() -> None:
@@ -211,17 +211,17 @@ def check_csproj_contract() -> None:
     adapter_tests = read("unity/Stubs~/AdapterCheck/Kvartal.AdapterCheck.csproj")
     check("<LangVersion>9.0</LangVersion>" in dsp and "<TargetFramework>netstandard2.1</TargetFramework>" in dsp
           and "<TreatWarningsAsErrors>true</TreatWarningsAsErrors>" in dsp,
-          "Kvartal.SoundDsp.csproj: C# 9.0, netstandard2.1 и TreatWarningsAsErrors=true")
+          "Kvartal.SoundDsp.csproj: C# 9.0, netstandard2.1 and TreatWarningsAsErrors=true")
     check("<LangVersion>9.0</LangVersion>" in dsp_tests and "<TargetFramework>net8.0</TargetFramework>" in dsp_tests,
           "Kvartal.SoundDsp.Tests.csproj: C# 9.0 + net8.0")
     check("<LangVersion>9.0</LangVersion>" in adapter_tests and "<TargetFramework>net8.0</TargetFramework>" in adapter_tests,
-          "Kvartal.AdapterCheck.csproj: C# 9.0 + net8.0 (кортежи C# 7+ валидны)")
+          "Kvartal.AdapterCheck.csproj: C# 9.0 + net8.0 (C# 7+ tuples supported)")
 
 
 def check_vectors_no_regression() -> None:
     vec_path = ROOT / "tests/vectors/sound.json"
     if not vec_path.exists():
-        check(False, "tests/vectors/sound.json не найден")
+        check(False, "tests/vectors/sound.json not found")
         return
     data = json.loads(vec_path.read_text(encoding="utf-8"))
     substrings = {
@@ -237,13 +237,13 @@ def check_vectors_no_regression() -> None:
         for surface, tokens in substrings.items():
             if expected != surface and any(token in low for token in tokens):
                 collisions.append((name, surface, expected))
-    check(not collisions, f"tests/vectors/sound.json: нет коллизий новых подстрок с существующими векторами ({collisions})")
+    check(not collisions, f"tests/vectors/sound.json: new substrings do not collide with existing vectors ({collisions})")
 
     new_kinds = {"wood": "wood", "parquet": "wood", "glass": "glass", "shards": "glass",
                  "gravel": "gravel", "dirt": "gravel", "soil": "gravel"}
     conflicts = [kind for kind, expected in data["footsteps"]["kind_of"].items()
                  if kind in new_kinds and expected != new_kinds[kind]]
-    check(not conflicts, f"tests/vectors/sound.json: нет расходящихся ожиданий в footsteps.kind_of ({conflicts})")
+    check(not conflicts, f"tests/vectors/sound.json: consistent footsteps.kind_of expectations ({conflicts})")
 
 
 def main() -> int:

@@ -1,5 +1,5 @@
-// Беговая дорожка стадиона 80×40 (UV плоскости) с разметкой дорожек, перенос assets/env/stadium.gdshader (U-22a).
-// UV меша здесь Godot-овская (разметка считается по ней), поэтому V возвращается: uvG = (u, 1 - v).
+// 80×40 stadium track with lane markings in plane UVs from assets/env/stadium.gdshader (U-22a).
+// Markings use Godot mesh UVs. Restore V with uvG = (u, 1 - v).
 Shader "Kvartal/Env/Stadium"
 {
     Properties
@@ -93,7 +93,7 @@ Shader "Kvartal/Env/Stadium"
             #pragma multi_compile_fragment _ _ADDITIONAL_LIGHT_SHADOWS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SCREEN_SPACE_OCCLUSION
-            // Имя ключевого слова Forward+ меняется между версиями URP (_FORWARD_PLUS, в новых _CLUSTER_LIGHT_LOOP): держим оба.
+            // Keep both URP Forward+ keywords for version compatibility (_FORWARD_PLUS, newer _CLUSTER_LIGHT_LOOP).
             #pragma multi_compile _ _FORWARD_PLUS _CLUSTER_LIGHT_LOOP
             #pragma multi_compile_fog
             #pragma multi_compile_instancing

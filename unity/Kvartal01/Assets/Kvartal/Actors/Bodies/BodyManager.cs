@@ -5,10 +5,10 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Actors.Bodies
 {
-    /// <summary>Настройки менеджера тел (static var в body_manager.gd). Значения по умолчанию взяты оттуда.</summary>
+    /// <summary>Body manager settings and defaults from static variables in body_manager.gd.</summary>
     public sealed class BodySettings
     {
-        /// <summary>false — старое поведение: рэгдолл вечно, тела не сталкиваются.</summary>
+        /// <summary>False restores perpetual ragdolls without body-to-body collisions.</summary>
         public bool Enabled = true;
         public int MaxActive = 12;
         public int MaxCorpses = 140;
@@ -27,18 +27,18 @@ namespace Kvartal.Actors.Bodies
     }
 
     /// <summary>
-    /// Менеджер тел (порт body_manager.gd без движка): трупы сталкиваются между собой, успокоившийся труп замораживается
-    /// в позе, активных не больше MaxActive (самые старые сверх лимита замораживаются раньше), заморозку будят
-    /// попадание, взрыв или обломок, трупов не больше MaxCorpses (лишние вне поля зрения удаляются).
-    /// Хост зовёт <see cref="Tick"/> каждый физический шаг и <see cref="Track"/> при смерти.
+    /// Engine-independent port of body_manager.gd. Corpses collide and freeze in place when still.
+    /// Above MaxActive, freeze the oldest first. Hits, blasts and debris wake frozen bodies.
+    /// Above MaxCorpses, remove excess corpses outside the camera view.
+    /// The host calls <see cref="Tick"/> every physics step and <see cref="Track"/> on death.
     /// </summary>
     public sealed class BodyManager
     {
-        /// <summary>Слой «труп» и маска мира (1 | 4), как в Godot.</summary>
+        /// <summary>Godot corpse layer and world mask (1 | 4).</summary>
         public static readonly int Layer = CollisionLayers.Bit(CollisionLayers.Debris);
         public static readonly int WorldMask = LayerMasks.WorldAndVehicle;
 
-        /// <summary>Мост на границе модуля: System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Convert between System.Numerics.Vector3 and Kvartal.Contracts.Vec3 at the module boundary.</summary>
         public static Vec3 ToContract(Vector3 v) => new Vec3(v.X, v.Y, v.Z);
         public static Vector3 FromContract(Vec3 v) => new Vector3(v.X, v.Y, v.Z);
 
@@ -56,7 +56,7 @@ namespace Kvartal.Actors.Bodies
 
         public readonly BodySettings Settings;
         public readonly Dictionary<IRagdollActor, Entry> Entries = new Dictionary<IRagdollActor, Entry>();
-        /// <summary>Актёры по времени смерти (самый старый первым).</summary>
+        /// <summary>Actors by time of death, oldest first.</summary>
         public readonly List<IRagdollActor> Order = new List<IRagdollActor>();
         public int ActiveN { get; private set; }
         public int FrozenN { get; private set; }
@@ -64,7 +64,7 @@ namespace Kvartal.Actors.Bodies
         public int WokeN { get; private set; }
         public int MadeRoomN { get; private set; }
         public int PeakActive { get; private set; }
-        /// <summary>Макс. смещение кости при заморозке (м): контроль точности позы.</summary>
+        /// <summary>Maximum bone displacement on freezing (m) measures pose accuracy.</summary>
         public double FreezeDevMax { get; private set; }
 
         private readonly IBodyWorld _world;
@@ -82,8 +82,8 @@ namespace Kvartal.Actors.Bodies
         public double Now => _now;
 
         /// <summary>
-        /// Рэгдолл начался внутри лежащих тел: поднимаем все кости над самым высоким трупом под ними (не выше 2,5 м).
-        /// Вызывать сразу после старта симуляции, до первого шага физики.
+        /// If a ragdoll starts inside other bodies, lift all bones above the highest corpse below them by up to 2.5 m.
+        /// Call immediately after starting simulation, before the first physics step.
         /// </summary>
         public void MakeRoom(IRagdollActor a)
         {
@@ -103,13 +103,13 @@ namespace Kvartal.Actors.Bodies
             }
         }
 
-        /// <summary>Новый труп: включаем столкновения тело–тело и ставим на учёт.</summary>
+        /// <summary>Enable body-to-body collisions and track the new corpse.</summary>
         public void Track(IRagdollActor a)
         {
             if (Entries.ContainsKey(a)) return;
             var e = new Entry { Actor = a, T0 = _now, Freezer = new RagdollFreezer() };
             if (Settings.Enabled) SetupCollisions(a);
-            // Поза снимается в обновлении скелета, применяем её после него, до следующего шага физики.
+            // Apply the pose after the skeleton update that captured it, before the next physics step.
             e.Freezer.Captured += () => _deferred.Add(() => ApplyFreeze(e));
             Entries[a] = e;
             Order.Add(a);
@@ -127,7 +127,7 @@ namespace Kvartal.Actors.Bodies
             }
         }
 
-        /// <summary>Актёр ушёл из сцены (tree_exiting).</summary>
+        /// <summary>The actor left the scene (tree_exiting).</summary>
         public void OnActorGone(IRagdollActor a)
         {
             if (!Entries.TryGetValue(a, out var e)) return;
@@ -138,7 +138,7 @@ namespace Kvartal.Actors.Bodies
 
         public bool IsFrozen(IRagdollActor a) => Entries.TryGetValue(a, out var e) && e.Frozen;
 
-        /// <summary>Хост передаёт снимок позы при обновлении скелета (если труп ждёт заморозки).</summary>
+        /// <summary>The host supplies a pose snapshot on skeleton update if the corpse is waiting to freeze.</summary>
         public void OnSkeletonUpdated(IRagdollActor a, object pose)
         {
             if (Entries.TryGetValue(a, out var e)) e.Freezer.OnSkeletonUpdated(pose);
@@ -152,7 +152,7 @@ namespace Kvartal.Actors.Bodies
             foreach (var action in list) action();
         }
 
-        /// <summary>Один физический шаг (порт _physics_process).</summary>
+        /// <summary>One physics step (port of _physics_process).</summary>
         public void Tick(double dt)
         {
             RunDeferred();
@@ -168,7 +168,7 @@ namespace Kvartal.Actors.Bodies
             {
                 var e = Entries[a];
                 if (e.Frozen) continue;
-                int tier = 0; // давление лимита: 1 — самые старые сверх лимита, 2 — сверх двойного
+                int tier = 0; // Pressure 1 marks the oldest bodies above the limit, 2 those above twice the limit.
                 if (activeIdx < over) tier = over > Settings.MaxActive ? 2 : 1;
                 activeIdx++;
                 if (e.Freezing) continue;
@@ -185,7 +185,7 @@ namespace Kvartal.Actors.Bodies
             }
         }
 
-        /// <summary>Молодые тела: защита от выброса из кучи (скорости ограничены 45 м/с и 80 рад/с).</summary>
+        /// <summary>Cap new bodies at 45 m/s and 80 rad/s to prevent ejection from the pile.</summary>
         private void ClampYoung()
         {
             double v2 = Settings.VmaxLimit * Settings.VmaxLimit;
@@ -213,7 +213,7 @@ namespace Kvartal.Actors.Bodies
             if (pressured && e.PressureT < 0.0)
             {
                 e.PressureT = _now;
-                foreach (var bone in a.Bones) // успокоить: быстрее гасим движение
+                foreach (var bone in a.Bones) // Increase damping to settle faster.
                 {
                     bone.LinearDamp = 1.2;
                     bone.AngularDamp = 5.0;
@@ -231,7 +231,7 @@ namespace Kvartal.Actors.Bodies
             if (pressured)
             {
                 cs = 0.6; cw = 2.5; needT = 0.15; minA = Settings.PressureAge;
-                if (tier == 2) // лавина смертей: дольше ждать нельзя, замораживаем «на лету», но с опорой
+                if (tier == 2) // During mass deaths, freeze moving bodies as soon as they have support.
                 {
                     cs = 1.5; cw = 5.0; needT = 0.05; minA = 0.5;
                 }
@@ -245,7 +245,7 @@ namespace Kvartal.Actors.Bodies
             else if (pressured && _now - e.PressureT >= Settings.PressureHard
                      && (vmax < 2.0 || _now - e.PressureT >= Settings.PressureHard + 2.0)) go = true;
             if (!go) return;
-            // В воздухе не замораживаем (падает с лестницы, с люка), пока не упадёт, но недолго.
+            // Briefly delay freezing airborne bodies until they land (e.g. falls from stairs or a hatch).
             if (InAir(a) && e.MidAir < 12.0)
             {
                 e.MidAir += step;
@@ -274,9 +274,9 @@ namespace Kvartal.Actors.Bodies
             e.Freezer.Active = false;
             a.FreezeSkeleton();
             foreach (var bone in a.Bones)
-                bone.SetCollision(Layer, Layer); // кинематика: на неё ложатся новые тела, выпавшее оружие и обломки
+                bone.SetCollision(Layer, Layer); // New bodies, dropped weapons and debris can rest on the kinematic body.
             double dev = 0.0;
-            for (int i = 0; i < a.Bones.Count && i < e.Freezer.WatchPos.Count; i++) // кости должны встать туда, где их оставила физика
+            for (int i = 0; i < a.Bones.Count && i < e.Freezer.WatchPos.Count; i++) // Bones must stay where physics left them.
                 dev = Math.Max(dev, Geo.Length(a.Bones[i].Position - e.Freezer.WatchPos[i]));
             FreezeDevMax = Math.Max(FreezeDevMax, dev);
             e.Frozen = true;
@@ -287,8 +287,8 @@ namespace Kvartal.Actors.Bodies
         }
 
         /// <summary>
-        /// Обломок стены ударил по замороженному телу сверху: контакты (нормаль вверх, скорость точки вниз быстрее 0,5 м/с)
-        /// будят тело обычным <see cref="Wake"/> с лимитом WakeMax, после обработки контактов.
+        /// Wall debris hitting a frozen body from above (upward normal, contact point descending faster than 0.5 m/s)
+        /// triggers <see cref="Wake"/> after contact processing, subject to WakeMax.
         /// </summary>
         public void OnDebrisContact(IRagdollActor body, IEnumerable<(double normalY, double velocityY)> contacts)
         {
@@ -305,10 +305,10 @@ namespace Kvartal.Actors.Bodies
         }
 
         /// <summary>
-        /// Будит замороженное тело (попадание, взрыв, обломок). impulse приложен к кости at; возвращает false,
-        /// если будить нельзя (лимит): считайте тело «твёрдым».
+        /// Wake a frozen body on a hit, blast or debris impact. Apply the impulse at position atPos on the bone.
+        /// If the wake limit prevents this, return false and treat the body as solid.
         /// </summary>
-        /// <summary>Контрактная перегрузка Wake поверх Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Wake overload for Kvartal.Contracts.Vec3.</summary>
         public bool WakeAt(IRagdollActor a, IBodyBone bone, Vec3 impulse, Vec3 atPos, bool force = false) =>
             Wake(a, bone, FromContract(impulse), FromContract(atPos), force);
 
@@ -352,8 +352,8 @@ namespace Kvartal.Actors.Bodies
             return true;
         }
 
-        /// <summary>Взрыв: будит замороженных рядом и толкает всех в радиусе, даже спящих.</summary>
-        /// <summary>Контрактная перегрузка Blast поверх Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Wake nearby frozen bodies and push all bodies in the blast radius, including sleeping ones.</summary>
+        /// <summary>Blast overload for Kvartal.Contracts.Vec3.</summary>
         public void Blast(Vec3 pos, double radius, double strength) => Blast(FromContract(pos), radius, strength);
 
         public void Blast(Vector3 pos, double radius, double strength)
@@ -373,7 +373,7 @@ namespace Kvartal.Actors.Bodies
             }
         }
 
-        /// <summary>Старейшие замороженные трупы вне поля зрения камеры уходят, пока не сравняется с MaxCorpses.</summary>
+        /// <summary>Remove the oldest frozen corpses outside the camera view until the count drops to MaxCorpses.</summary>
         private void Cull()
         {
             var cam = _world.Camera;

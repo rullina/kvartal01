@@ -48,7 +48,7 @@ class ClipTableTests(unittest.TestCase):
         finally:
             ct.CONSUMERS.clear()
             ct.CONSUMERS.update(saved)
-        self.assertTrue(any("audience.gd" in p and "новый скрипт" in p for p in problems), problems)
+        self.assertTrue(any("audience.gd" in p and "new animation script" in p for p in problems), problems)
 
     def test_unexpected_name_assembly_is_reported(self):
         saved = list(ct.DYNAMIC)
@@ -57,7 +57,7 @@ class ClipTableTests(unittest.TestCase):
             _, problems = ct.build(load())
         finally:
             ct.DYNAMIC[:] = saved
-        self.assertTrue(any("собирается из частей" in p for p in problems), problems)
+        self.assertTrue(any("new dynamic clip name" in p for p in problems), problems)
 
     def test_unity_names_are_unique_and_valid(self):
         rows, _ = ct.build(load())

@@ -5,10 +5,10 @@ using Kvartal.Contracts;
 namespace Kvartal.Actors.AI
 {
     /// <summary>
-    /// Порт scripts/actors/police_ai.gd. Высадка, бег к укрытию и цикл
-    /// «сидит за укрытием → выглядывает → очередь по игроку → прячется», перебежки между укрытиями.
-    /// Порядок обращений к генератору случайных чисел совпадает с GDScript: на этом держится золотая сверка.
-    /// Тик вызывать из FixedUpdate (60 Гц).
+    /// Port of scripts/actors/police_ai.gd. Officers dismount, run to cover, then cycle
+    /// through crouching, peeking, firing a burst at the player and hiding. They also move between cover points.
+    /// Golden tests depend on matching the GDScript RNG call order.
+    /// Call Tick from FixedUpdate (60 Hz).
     /// </summary>
     public sealed class PoliceAI
     {
@@ -22,13 +22,13 @@ namespace Kvartal.Actors.AI
             public bool LostCover;
             public double T;
             public double Reloc;
-            /// <summary>Укрытия дальше этого от точки не рассматриваются (школа: бесконечность не подходит).</summary>
+            /// <summary>Ignore cover beyond this distance from the point. Infinity fails in the school.</summary>
             public double MaxCover = double.PositiveInfinity;
         }
 
         public struct Wave { public int Police, Swat; }
 
-        // Темп очередей: пара (мин, макс) секунд сидения за укрытием; время выглядывания; интервал перебежек.
+        // Burst timing includes min/max seconds behind cover, peek duration and time between cover changes.
         static readonly Dictionary<string, (double min, double max)> Cadence = new Dictionary<string, (double, double)>
         {
             { "police", (1.45, 2.25) },
@@ -37,7 +37,7 @@ namespace Kvartal.Actors.AI
         static readonly Dictionary<string, double> Peek = new Dictionary<string, double> { { "police", 0.95 }, { "swat", 1.25 } };
         const double RelocateMin = 9.0, RelocateMax = 17.0;
 
-        /// <summary>Волна 1: 4 ППС (2 УАЗа по 2). Волна 2: ещё 4 ППС и 8 SWAT (2 броневика по 4). Неизвестный номер — как волна 2.</summary>
+        /// <summary>Wave 1 brings 4 patrol officers (2 UAZs, 2 officers each). Wave 2 adds 4 patrol officers and 8 SWAT (2 armored vehicles, 4 each). Unknown waves use wave 2.</summary>
         public static readonly Dictionary<int, Wave> Waves = new Dictionary<int, Wave>
         {
             { 1, new Wave { Police = 4, Swat = 0 } },
@@ -47,10 +47,10 @@ namespace Kvartal.Actors.AI
         public readonly List<Unit> Units = new List<Unit>();
         public readonly List<ICover> Covers = new List<ICover>();
 
-        /// <summary>Цель ИИ (игрок). Если null или недействительна, берётся из FindPlayer.</summary>
+        /// <summary>AI target (player). Use FindPlayer if null or invalid.</summary>
         public IAimTarget Target;
         public Func<IAimTarget> FindPlayer = () => null;
-        /// <summary>Падала ли цель за время (is_instance_valid): адаптер ставит false, когда игрок удалён.</summary>
+        /// <summary>Target validity (is_instance_valid). The adapter sets this to false when the player is removed.</summary>
         public Func<IAimTarget, bool> TargetValid = t => t != null;
 
         public IMapMarkers Map;
@@ -70,14 +70,14 @@ namespace Kvartal.Actors.AI
             Map = map;
         }
 
-        /// <summary>Собрать список укрытий (аналог setup: группа "cover").</summary>
+        /// <summary>Collect cover points as in setup (group "cover").</summary>
         public void Setup(IEnumerable<ICover> covers)
         {
             Covers.Clear();
             Covers.AddRange(covers);
         }
 
-        /// <summary>Для сценария: волна n. Бойцы появляются у PoliceEntry/SwatEntry и тянутся к PoliceStop1..4/SwatStop1..4.</summary>
+        /// <summary>Script hook for wave n. Officers spawn at PoliceEntry/SwatEntry and head toward PoliceStop1..4/SwatStop1..4.</summary>
         public List<IPoliceActor> StartWave(int n)
         {
             Wave cfg;
@@ -110,7 +110,7 @@ namespace Kvartal.Actors.AI
             return Map != null && Map.TryFind(name, out pos);
         }
 
-        /// <summary>Высадить отряд: points — где появляются, stops — к каким точкам тянуться при выборе укрытий (можно пусто).</summary>
+        /// <summary>Deploy a squad at points. Optional stops bias cover selection toward those positions.</summary>
         public List<IPoliceActor> Deploy(string kind, IList<Vec3> points, IList<Vec3> stops = null)
         {
             var output = new List<IPoliceActor>();
@@ -125,7 +125,7 @@ namespace Kvartal.Actors.AI
             return output;
         }
 
-        /// <summary>Взять бойца под управление. hint — точка, около которой искать укрытие; maxCover — предел расстояния до укрытия.</summary>
+        /// <summary>Control an officer. Search for cover near hint within the maxCover distance limit.</summary>
         public Unit Add(IPoliceActor a, Vec3? hint = null, double maxCover = double.PositiveInfinity)
         {
             var u = new Unit { Actor = a, MaxCover = maxCover };
@@ -168,7 +168,7 @@ namespace Kvartal.Actors.AI
             u.Actor.TakeCover(Spot(best));
         }
 
-        /// <summary>Точка за укрытием: с противоположной от игрока стороны.</summary>
+        /// <summary>Take cover on the side away from the player.</summary>
         Vec3 Spot(ICover c)
         {
             var t = GetTarget();
@@ -181,7 +181,7 @@ namespace Kvartal.Actors.AI
             return c.Position + away * (r + 0.55f) + away.CrossUp() * (float)Random.Range(-0.4, 0.4);
         }
 
-        /// <summary>Адаптер вызывает, когда боец поднялся (сигнал got_up); подписка через IPoliceActor.GotUp делает это сама.</summary>
+        /// <summary>The adapter calls this when the officer gets up (got_up signal). Subscribing to IPoliceActor.GotUp handles it automatically.</summary>
         void OnGotUp(Unit u)
         {
             if (!u.Actor.IsValid || !u.Actor.Alive) return;
@@ -191,10 +191,10 @@ namespace Kvartal.Actors.AI
             Burst(u);
         }
 
-        /// <summary>Один физический шаг (dt в секундах, 1/60).</summary>
+        /// <summary>One physics step (dt in seconds, 1/60).</summary>
         public void Step(double dt)
         {
-            // WorldBreaker убирает объект из группы сразу, оставляя узел в дереве.
+            // WorldBreaker removes the object from the group immediately but leaves the node in the tree.
             for (int i = Covers.Count - 1; i >= 0; i--)
             {
                 var c = Covers[i];
@@ -237,7 +237,7 @@ namespace Kvartal.Actors.AI
                         if (u.Reloc <= 0.0 && Covers.Count > 1)
                         {
                             u.Reloc = Random.Range(RelocateMin, RelocateMax);
-                            // перебежка: к соседнему укрытию, чаще — ближе к игроку
+                            // Move to nearby cover, usually closer to the player.
                             Vec3 toward = a.Position;
                             if (tgt != null && Random.Randf() < 0.6)
                             {
@@ -278,7 +278,7 @@ namespace Kvartal.Actors.AI
             var tgt = GetTarget();
             if (tgt == null) return;
             if (Los.ClearShot(u.Actor, tgt)) u.Actor.ShootAt(tgt);
-            else u.Actor.AimAt(tgt, true); // выглянул, но цели не видно
+            else u.Actor.AimAt(tgt, true); // Peeked but cannot see the target.
         }
     }
 }

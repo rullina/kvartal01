@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace Kvartal.Fx
 {
-    /// <summary>Цвет с плавающей точкой, как Color в Godot (значения вне 0..1 допустимы: яркие искры).</summary>
+    /// <summary>Floating-point color like Godot Color. Values outside 0..1 allow bright sparks.</summary>
     public readonly struct Rgba
     {
         public readonly float R, G, B, A;
@@ -17,7 +17,7 @@ namespace Kvartal.Fx
         }
     }
 
-    /// <summary>Градиент по меткам (как Gradient в Godot): смещения по возрастанию, цвета линейно.</summary>
+    /// <summary>Gradient stops in ascending offset order with linear color interpolation (Godot Gradient).</summary>
     public sealed class ColorRamp
     {
         public readonly float[] Offsets;
@@ -54,9 +54,9 @@ namespace Kvartal.Fx
     }
 
     /// <summary>
-    /// Кривая Curve из Godot с точками без касательных: между точками кубический эрмит с нулевыми
-    /// касательными, то есть y = a + (b - a)(3t² - 2t³). Так её считает Curve.sample; запечённая версия
-    /// (sample_baked, 100 отсчётов, линейная между ними) нужна движку частиц.
+    /// Godot Curve points without tangents use cubic Hermite interpolation with zero tangents.
+    /// Curve.sample computes y = a + (b - a)(3t² - 2t³). The particle engine uses the baked curve
+    /// (sample_baked with 100 samples and linear interpolation).
     /// </summary>
     public sealed class FxCurve
     {
@@ -102,16 +102,16 @@ namespace Kvartal.Fx
         }
     }
 
-    /// <summary>Вид материала частиц (<c>VehFx.particle_mat</c>).</summary>
+    /// <summary>Particle material type (<c>VehFx.particle_mat</c>).</summary>
     public enum FxMat { Fire, Smoke, Dust, Spark, Glow }
 
-    /// <summary>Форма эмиссии. Числа совпадают с CPUParticles3D.EmissionShape в Godot.</summary>
+    /// <summary>Emission shape values match Godot CPUParticles3D.EmissionShape.</summary>
     public enum EmissionShape { Point = 0, Sphere = 1, Ring = 6 }
 
-    /// <summary>Источник случайных чисел. Порядок вызовов повторяет GDScript, сами числа у Unity свои.</summary>
+    /// <summary>Random source. Call order matches GDScript but Unity supplies its own values.</summary>
     public interface IFxRandom
     {
-        /// <summary>Число из [0, 1).</summary>
+        /// <summary>Number in [0, 1).</summary>
         double Next();
     }
 
@@ -120,7 +120,7 @@ namespace Kvartal.Fx
         public static double Range(this IFxRandom r, double a, double b) { return a + (b - a) * r.Next(); }
     }
 
-    /// <summary>Простой детерминированный генератор (SplitMix64) для тестов и повторяемых сборок.</summary>
+    /// <summary>Simple deterministic generator (SplitMix64) for tests and reproducible builds.</summary>
     public sealed class SeededRandom : IFxRandom
     {
         private ulong _s;

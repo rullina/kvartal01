@@ -1,45 +1,45 @@
-# A2 · ARSA Playground: от толчка до попытки встать
+# A2 · ARSA Playground from shove to recovery attempt
 
-**Проверено в работающей [официальной демке](https://thecapibara.github.io/ARSA/), настольный Chrome, 23 декабря 2026 UTC.** В Trip Test два одинаковых толчка с включённым Auto Get-Up дали на HUD попытку восстановления примерно через семь секунд. С выключенным переключателем манекен также упал, но за то же окно наблюдения попытки не было. Переход в `RECOVERING` не означает, что манекен уже стоит.
+**Observed in the live [official demo](https://thecapibara.github.io/ARSA/) on desktop Chrome, 23 December 2026 UTC.** With Auto Get-Up on, two identical Trip Test shoves each produced a recovery attempt on the HUD after about seven seconds. With it off, the dummy still fell but made no attempt in the same window. `RECOVERING` does not establish that the dummy is standing.
 
-**Версия.** HUD: v0.8 — ARSA Engine. [Последний успешный деплой Pages](https://github.com/thecapibara/ARSA/actions/runs/47703974090) на момент проверки привязан к `f93b0d864304123d0ca2f792dc8d5a20e5de368a`; [workflow](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/.github/workflows/pages.yml) собирает Playground и публикует его. Это связь через журнал деплоя и видимый интерфейс, не побайтовая аттестация JS/WASM. Локальный HTML не использовался. База «Квартала»: `c60710c44b98a9d5df371f9f7b6f242bfd406fd1`, [задание #313](https://github.com/rullina/kvartal01/issues/313).
+**Version.** The HUD showed v0.8 — ARSA Engine. The [latest successful Pages deployment](https://github.com/thecapibara/ARSA/actions/runs/47703974090) at the time pointed to `f93b0d864304123d0ca2f792dc8d5a20e5de368a`. Its [workflow](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/.github/workflows/pages.yml) builds and publishes Playground. The deployment log and UI support this link. JS/WASM bytes were unverified. No local HTML was used. Kvartal base `c60710c44b98a9d5df371f9f7b6f242bfd406fd1`, [task #313](https://github.com/rullina/kvartal01/issues/313).
 
-## Общие входные условия обеих карточек
+## Shared setup
 
-1. Открыть демку на ПК, дождаться живого HUD с ненулевым FPS. При входе: **Flat Lab**, один манекен, активен Grab. Оставить профиль **Standard**: 178 см, 75 кг, сила 1,00×; Stagger 0%, Earthquake Off, Walk выключен, обычная скорость 1,00×. **Active Muscle** включён, **Auto Get-Up** включён, если ниже не указано иначе. HUD и телеметрию оставить включёнными.
-2. Для каждого прогона выбрать сценарий в нижнем меню, нажать **Reset → Front → 2 Shove**. Камера Orbit, вид спереди. Проверить исходную стойку `BALANCED`, один манекен, HP 100%. Это одна и та же стартовая поза после сброса, но не побитовое сравнение внутренних координат.
-3. Один щелчок ЛКМ в центр верхней панели корпуса виртуального манекена. Камеру не двигать. В облачном окне во всех пяти прогонах использовалась одна точка (681, 345) в координатах viewport; при другом размере ориентироваться на панель, не на пиксели. Наблюдать название состояния в HUD. Не путать выбор кнопки инструмента с применением в окне сцены.
+1. Open the demo on desktop and wait for a live HUD with nonzero FPS. Start in **Flat Lab** with one dummy and Grab active. Keep **Standard** (178 cm, 75 kg, strength 1.00×), Stagger 0%, Earthquake Off, Walk off and normal speed 1.00×. Leave **Active Muscle**, HUD and telemetry on. Keep **Auto Get-Up** on unless specified below.
+2. For each run, select the scenario in the bottom menu and press **Reset → Front → 2 Shove**. Use Orbit camera, front view. Confirm `BALANCED`, one dummy and 100% HP. Reset restored the same apparent starting pose. Internal coordinates were not compared bitwise.
+3. Left-click once in the center of the dummy's upper torso panel in the scene. Selecting the tool alone does nothing to the dummy. Keep the camera still and watch the HUD state. All five cloud runs used viewport point (681, 345). Aim by panel at other resolutions.
 
-**Как читать время:** в таблицах стоят секунды реального времени от команды щелчка до **первого чтения HUD** с указанной надписью. Это верхние границы наблюдения, включающие задержку ввода и чтения, а не моменты перехода внутри движка. «—» = не наблюдали в указанном окне.
+Times are wall-clock seconds from the click command to the **first HUD reading** showing each state. They include input and reading delays and bound the observed time from above. Internal transition times are unknown. A dash means no observation within the window.
 
-## Карточка A2-F · Flat Lab
+## A2-F · Flat Lab
 
-**Что видно перед вводом:** плоская площадка без препятствия позади ног; на HUD 17 тел, 1 манекен. В обоих прогонах после одного Shove стоящий манекен потерял равновесие; HUD сменил `BALANCED` на `STUMBLING`, затем на `FALLING`.
+The flat surface had no obstacle behind the feet. The HUD showed 17 bodies and 1 dummy. In both runs, one Shove unbalanced the standing dummy. The HUD changed from `BALANCED` to `STUMBLING` and then `FALLING`.
 
-| Повтор | STUMBLING, с | FALLING, с | Последнее чтение, с | На последнем чтении |
+| Run | STUMBLING, s | FALLING, s | Last reading, s | Last observation |
 |---|---:|---:|---:|---|
-| F1 | 0,780 | 1,069 | 2,387 | FALLING, HP 100% |
-| F2 | 0,555 | 0,969 | 1,538 | FALLING, HP 100% |
+| F1 | 0.780 | 1.069 | 2.387 | FALLING, HP 100% |
+| F2 | 0.555 | 0.969 | 1.538 | FALLING, HP 100% |
 
-**Итог:** 2/2 повторили последовательность. Окна короткие: данные F1/F2 не говорят, поднялся ли манекен позже. Сброс перед вторым прогоном вернул исходную стойку и одного манекена.
+Both runs repeated the sequence (2/2). The short windows leave later recovery unknown. Reset before F2 restored the starting stance and one dummy.
 
-## Карточка A2-T · Trip Test и контрпроба
+## A2-T · Trip Test and control
 
-**Что меняется:** выбрать в меню **Trip Test**. С фронтального ракурса за ногами видна низкая перекладина; счётчик HUD показывает 18 тел вместо 17. Применить тот же одиночный Shove при тех же профиле и позе. Для T3 выключить только **Auto Get-Up** и повторить тот же Reset → Front → Shove. После сброса переключатель остаётся OFF; Active Muscle не выключать.
+Select **Trip Test**. From the front, a low bar is visible behind the legs. The HUD body count rises from 17 to 18. Apply the same single Shove with the same profile and pose. For T3 switch off only **Auto Get-Up**, then repeat Reset → Front → Shove. It remains OFF after reset. Leave Active Muscle on.
 
-| Повтор | Auto Get-Up | STUMBLING, с | FALLING, с | DOWNED, с | RECOVERING, с | Последнее чтение: с / состояние |
+| Run | Auto Get-Up | STUMBLING, s | FALLING, s | DOWNED, s | RECOVERING, s | Last reading, s / state |
 |---|---|---:|---:|---:|---:|---|
-| T1 | ON | 0,837 | 1,120 | 2,388 | 6,719 | 12,028 / RECOVERING |
-| T2 | ON | 0,905 | 1,511 | 2,687 | 6,993 | 12,118 / RECOVERING |
-| T3 | OFF | 0,652 | 1,100 | 2,343 | — | 12,066 / DOWNED |
+| T1 | ON | 0.837 | 1.120 | 2.388 | 6.719 | 12.028 / RECOVERING |
+| T2 | ON | 0.905 | 1.511 | 2.687 | 6.993 | 12.118 / RECOVERING |
+| T3 | OFF | 0.652 | 1.100 | 2.343 | — | 12.066 / DOWNED |
 
-**Итог:** 3/3 дошли до DOWNED. При ON в 2/2 началось восстановление, при OFF в 0/1 за 12 с; HP на конце всех трёх прогонов 100%. В T3 после **Reset** снова наблюдали BALANCED, 18 тел, 1 манекен и OFF. Затем вернули ON, повторили Reset и проверили BALANCED. Разница относится к этому сценарию и окну, не ко всем падениям и не к качеству SDK в целом.
+All three reached DOWNED and ended at 100% HP. Recovery began in 2/2 ON runs and 0/1 OFF runs within 12 s. After **Reset** in T3 the HUD again showed BALANCED, 18 bodies, 1 dummy and OFF. Restoring ON and resetting again confirmed BALANCED. This difference applies only to this scenario and observation window. It cannot characterize all falls or overall SDK quality.
 
-## Что измерено, а что прочитано
+## Observations and source review
 
-- **HUD и управление (наблюдение):** режим, состояние, здоровье и счётчики менялись в самой демке. Подпись PHYSICS оставалась **600 Hz**. FPS браузера — отдельное поле; это не частота симуляции и не замер производительности на целевом Windows-ПК.
-- **Шаг (чтение кода):** [параметры оболочки](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L120-L130) и [цикл](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L1535-L1554) при скорости 1× передают в движок шаг 1/60 с, до четырёх шагов за кадр. В [мире](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L164-L174) по умолчанию 10 подшагов, поэтому номинально 600 подшагов/с симуляции; [их число адаптивно](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L941-L955). Надпись 600 Hz не доказывает ровно 600 реально выполненных подшагов за каждую секунду реального времени.
-- **Граница:** выбор сценария, инструмент, камера и отрисовка HUD — Playground ([сброс](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L341-L372), [пресет Front](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/camera.ts#L12-L16)); WASM передаёт шаг физическому миру ([граница вызова](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/bindings/wasm/src/lib.rs#L436-L441)). Для DemoCompare переносим метод проверки, а не исходники, меши или эффекты.
-- **Отличие от Phoria:** здесь запускается браузерная лаборатория с явным профилем и автоматом состояний на HUD. [Официальная Phoria 3.8.2](https://github.com/lucsss86/PhoriaSandbox/releases/tag/v3.8.2) распространяется в том числе отдельной PC-сборкой; её release notes описывают отдельную настройку визуальных эффектов в Gameplay Settings с уровнем по умолчанию 0. При сравнении обозначать профиль, Auto Get-Up и FX раздельно: это разные настройки. В [соседней проверке A1](https://github.com/rullina/kvartal01/issues/312) использованы Playroom, Fred и удержание объекта инструментом Grab при повороте камеры; это проверка сохранения состояния объекта без окна, не визуальное сравнение двух движков. Здесь же реальный интерактивный HUD регистрировал свободное падение после Shove и попытку подняться. Эти эпизоды не измеряют силу одного движка относительно другого.
+- **Live HUD and controls.** Mode, state, health and counters changed in the demo. PHYSICS stayed at **600 Hz**. Browser FPS is separate from simulation frequency and provides no target Windows performance measurement.
+- **Timing from code.** At 1× speed the [wrapper settings](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L120-L130) and [loop](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L1535-L1554) send 1/60 s steps to the engine, up to four per frame. The [world](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L164-L174) defaults to 10 substeps, nominally 600 per simulated second. The [count adapts](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core/src/world.rs#L941-L955). The 600 Hz label cannot establish exactly 600 executed substeps each wall-clock second.
+- **Responsibilities.** Playground handles scenario and tool selection, camera and HUD ([reset](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/main.ts#L341-L372), [Front preset](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/playground/src/camera.ts#L12-L16)). WASM [passes the step](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/bindings/wasm/src/lib.rs#L436-L441) to the physics world. Transfer only the test method to DemoCompare. Exclude source code, meshes and effects.
+- **Phoria comparison.** ARSA runs in a browser lab with an explicit profile and HUD state machine. [Official Phoria 3.8.2](https://github.com/lucsss86/PhoriaSandbox/releases/tag/v3.8.2) also ships a standalone PC build. Its release notes describe a separate visual effects setting in Gameplay Settings, default level 0. Record profile, Auto Get-Up and FX separately. [A1](https://github.com/rullina/kvartal01/issues/312) tested Fred in Playroom with Grab held during camera rotation. That headless test measured object state retention. Here a live interactive HUD showed a free fall after Shove and a recovery attempt. Neither episode ranks the engines or visually compares both.
 
-**Воспроизведение и границы:** команды в этой проверке — действия в браузере из пунктов 1–3, не команды сборки. Прочитаны только опубликованные текстовые показания и перечисленные исходники; отдельно UX-сценарии реально выполнены. Не измерялись микротики, точные контакты, нативные Windows FPS или звук; за пределы двенадцатисекундного окна вывод об улучшении движения не распространяется. Ни код SDK, ни ассеты, ни скриншоты в сдачу не включены.
+Reproduce with browser actions 1–3 above. No build commands were involved. Review covered only the published text readings and linked code. The interactive scenarios were run separately. Microticks, exact contacts, native Windows FPS and audio were unmeasured. Draw no movement improvement conclusions beyond the twelve-second window. The delivery excluded SDK code, assets and screenshots.

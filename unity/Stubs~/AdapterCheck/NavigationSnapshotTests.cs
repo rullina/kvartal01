@@ -34,7 +34,7 @@ namespace Kvartal.AdapterCheck
                 var a = points[indices[i]];
                 var b = points[indices[i + 1]];
                 var c = points[indices[i + 2]];
-                Assert.That(Vector3.Cross(b - a, c - a).y, Is.GreaterThan(0), "Грань " + i / 3);
+                Assert.That(Vector3.Cross(b - a, c - a).y, Is.GreaterThan(0), "Face " + i / 3);
             }
         }
 
@@ -78,7 +78,7 @@ namespace Kvartal.AdapterCheck
                     float floor = (a.y * u + b.y * w + c.y * h) / (u + w + h);
                     if (Math.Abs(floor - y) < 0.6f) return i / 3;
                 }
-                throw new AssertionException("Нет пола у " + p);
+                throw new AssertionException("No floor at " + p);
             }
 
             var pending = new Queue<int>();

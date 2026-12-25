@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Квартал 01 · I-13 · Попадание B50</title>
+<title>Kvartal 01 · I-13 · B50 impact</title>
 <style>
 *{box-sizing:border-box}
 :root{--ink:#19252d;--muted:#52636a;--line:#d7deda;--a:#fbab62;--b:#65e5ce;--accent:#0c7167}
@@ -71,59 +71,59 @@ footer{margin-top:18px;color:#65767b;font-size:13px;flex-wrap:wrap}
 @media(max-width:1120px){.transport{justify-content:center}.tag{font-size:12px;top:6px}.readout{padding:10px 12px}.readout b{font-size:14px}.readout{font-size:12px}nav button{font-size:13px;padding:8px 9px}.note{gap:16px}}
 </style>
 <main>
-<header><div><div class="brand">КВАРТАЛ 01 &nbsp; / &nbsp; I-13 &nbsp; / &nbsp; B50</div>
-<h1>Хват и равновесие после попадания</h1></div>
-<div class="badge">Win64 · Wine &nbsp; / &nbsp; 60 кадров/с</div></header>
+<header><div><div class="brand">KVARTAL 01 &nbsp; / &nbsp; I-13 &nbsp; / &nbsp; B50</div>
+<h1>Grip and balance after a hit</h1></div>
+<div class="badge">Win64 · Wine &nbsp; / &nbsp; 60 fps</div></header>
 <nav>
-<div class="group" id="cases" aria-label="Сравнение">
-<button>Площадка</button><button>Тумба</button><button>С тумбой и без</button><button>Сдвиг на 45 см</button>
+<div class="group" id="cases" aria-label="Comparison">
+<button>Open floor</button><button>Block</button><button>With / without block</button><button>45 cm offset</button>
 </div>
 <div class="row">
-<div class="group" id="angles" aria-label="Камера"><button>Сбоку</button><button>От игрока</button></div>
-<button id="blind" aria-pressed="false">Скрыть названия</button>
+<div class="group" id="angles" aria-label="Camera"><button>Side</button><button>Player</button></div>
+<button id="blind" aria-pressed="false">Hide labels</button>
 </div></nav>
 <section class="viewer">
-<div class="stage"><video id="movie" muted playsinline preload="auto" aria-label="Синхронный повтор"></video>
+<div class="stage"><video id="movie" muted playsinline preload="auto" aria-label="Synchronized replay"></video>
 <div id="a" class="tag"></div><div id="b" class="tag b"></div></div>
-<p id="status" hidden>Браузер не смог воспроизвести MP4. Откройте файл в настольном Chrome или Edge.</p>
+<p id="status" hidden>MP4 playback failed. Open the file in desktop Chrome or Edge.</p>
 <div class="stats"><div id="va" class="readout"></div><div id="vb" class="readout"></div></div>
-<input id="scrub" type="range" aria-label="Тик симуляции" min="-24" max="360" step="1" value="0">
+<input id="scrub" type="range" aria-label="Simulation tick" min="-24" max="360" step="1" value="0">
 <div class="transport">
-<div class="row"><button id="play">▶︎ Пуск</button><button id="prev" aria-label="Назад на тик">−1</button>
-<button id="next" aria-label="Вперёд на тик">+1</button><span id="stamp"></span></div>
+<div class="row"><button id="play">▶︎ Play</button><button id="prev" aria-label="Previous tick">−1</button>
+<button id="next" aria-label="Next tick">+1</button><span id="stamp"></span></div>
 <div id="events"></div>
-<div class="row" id="rates" aria-label="Скорость"><button>¼×</button><button>½×</button><button>1×</button></div>
+<div class="row" id="rates" aria-label="Speed"><button>¼×</button><button>½×</button><button>1×</button></div>
 </div>
 </section>
 <div class="trace">
-<div class="title"><strong id="heading">Положение ствола</strong>
-<div class="row"><span id="peek"></span><select id="signal" aria-label="Показатель">
-<option>Угол ствола, °</option><option>Изменение угла за тик, °</option><option>Левая кисть, см</option>
-<option>Правая кисть, см</option><option>Высота таза, см</option><option>Левая кисть до IK, см</option>
+<div class="title"><strong id="heading">Barrel position</strong>
+<div class="row"><span id="peek"></span><select id="signal" aria-label="Metric">
+<option>Barrel angle, °</option><option>Angle change per tick, °</option><option>Left hand, cm</option>
+<option>Right hand, cm</option><option>Pelvis height, cm</option><option>Left hand before IK, cm</option>
 </select></div></div>
-<canvas id="chart" aria-label="График по тикам"></canvas></div>
-<section id="detail"><div class="title"><h2>Пять дублей, одно попадание</h2><a class="csv" download="B50-summary.csv" id="csv">Скачать CSV ↓</a></div>
-<div class="table"><table><thead><tr><th>Вариант</th><th>Угол за 1-й тик</th><th>Левая · 12 тиков</th>
-<th>Левая · падение</th><th>Подъём · до IK</th><th>Подъём · итог</th><th>Тумба · 1-й контакт</th><th>Управление</th></tr></thead>
+<canvas id="chart" aria-label="Chart by tick"></canvas></div>
+<section id="detail"><div class="title"><h2>Five takes, one hit</h2><a class="csv" download="B50-summary.csv" id="csv">Download CSV ↓</a></div>
+<div class="table"><table><thead><tr><th>Variant</th><th>Tick 1 angle change</th><th>Left · 12 ticks</th>
+<th>Left · fall</th><th>Rise · before IK</th><th>Rise · final</th><th>Block · first contact</th><th>Control</th></tr></thead>
 <tbody id="summary"></tbody></table></div>
-<div class="note"><div><b>Что изменилось</b><p id="result"></p><p id="recovery"></p><p id="feet"></p></div>
-<div><b>Как читать замеры</b><p>В обоих вариантах игра даёт команду упасть при 50 единицах урона. Импульс в грудь составляет 44 Н·с, в таз 13 Н·с. Самостоятельное решение о шаге этот опыт не проверяет.</p>
-<p>Угол отсчитан от горизонта. Отрицательное изменение означает клевок. Для кисти указан максимальный зазор от запястья до точки на винтовке. В D2 винтовка привязана к правой кисти. В активном варианте при падении работают два физических крепления. При подъёме анимация D2 смешивается с позой падения. Показатель до IK снят до визуальной доводки рук, которая не передаёт вес на оружие.</p></div></div>
+<div class="note"><div><b>What changed</b><p id="result"></p><p id="recovery"></p><p id="feet"></p></div>
+<div><b>How to read the measurements</b><p>In both variants the game orders a fall at 50 damage. Impulses are 44 N·s to the chest and 13 N·s to the pelvis. This test leaves autonomous stepping unverified.</p>
+<p>Angles are relative to the horizon. A negative change means the barrel dips. Hand values show the maximum wrist-to-grip gap. D2 anchors the rifle to the right hand. The active rig uses two physical attachments during the fall. Recovery blends the D2 animation with the fallen pose. Pre-IK values precede visual hand correction, which transfers no weight to the weapon.</p></div></div>
 </section>
-<footer><span id="build"></span><span>Пробел &nbsp; Пуск / пауза &nbsp; · &nbsp; ← → &nbsp; По одному тику</span></footer>
+<footer><span id="build"></span><span>Space &nbsp; Play / pause &nbsp; · &nbsp; ← → &nbsp; Step one tick</span></footer>
 </main>
 __MOVIES__
 <script>
 const data=__DATA__;
 const $=id=>document.getElementById(id), video=$('movie'), chart=$('chart');
-const names={'d2-open':'D2 · площадка','d2-block':'D2 · тумба','active-open':'Баланс · площадка',
- 'active-block':'Баланс · тумба','active-offset':'Баланс · тумба слева'};
-const parts={'I-13 Rifle':'винтовка','Spine2':'грудь','Pelvis':'таз','Spine':'спина','Head':'голова',
- 'L Forearm':'левое предплечье','R Forearm':'правое предплечье','R Foot':'правая стопа','L Foot':'левая стопа',
- 'R UpperArm':'правое плечо','L UpperArm':'левое плечо','R Thigh':'правое бедро','L Thigh':'левое бедро',
- 'R Calf':'правая голень','L Calf':'левая голень'};
-const modes={down:'Падение',rising:'Подъём',animated:'В стойке'};
-const fmt=(x,n=1)=>x.toFixed(n).replace('.',',').replace('-','−');
+const names={'d2-open':'D2 · open floor','d2-block':'D2 · block','active-open':'Balance · open floor',
+ 'active-block':'Balance · block','active-offset':'Balance · block on left'};
+const parts={'I-13 Rifle':'rifle','Spine2':'chest','Pelvis':'pelvis','Spine':'back','Head':'head',
+ 'L Forearm':'left forearm','R Forearm':'right forearm','R Foot':'right foot','L Foot':'left foot',
+ 'R UpperArm':'right upper arm','L UpperArm':'left upper arm','R Thigh':'right thigh','L Thigh':'left thigh',
+ 'R Calf':'right calf','L Calf':'left calf'};
+const modes={down:'Falling',rising:'Rising',animated:'Standing'};
+const fmt=(x,n=1)=>x.toFixed(n).replace('-','−');
 const signed=(x,n)=> (x>0?'+':'')+fmt(x,n);
 const all=data.takes, base=data.start, end=all['active-open'].samples.length-1+base;
 const when=(k,m)=>all[k].samples.findIndex((v,i)=>i>-base&&v[0]===m)+base;
@@ -137,10 +137,10 @@ function buttons(group,handler) {
  [...$(group).children].forEach((b,j)=>b.onclick=()=>handler(j));
 }
 function labels(){
- $('a').textContent=blind?'А':'А   /   '+names[pair()[0]];
- $('b').textContent=blind?'Б':'Б   /   '+names[pair()[1]];
+ $('a').textContent=blind?'A':'A   /   '+names[pair()[0]];
+ $('b').textContent=blind?'B':'B   /   '+names[pair()[1]];
  $('detail').hidden=blind;
- $('blind').textContent=blind?'Показать названия':'Скрыть названия';
+ $('blind').textContent=blind?'Show labels':'Hide labels';
  $('blind').setAttribute('aria-pressed',blind);
 }
 function plot(){
@@ -159,7 +159,7 @@ function plot(){
    ctx.fillText(fmt(v,0),39,y(v)+4);line(48,y(v),w-16,y(v),'#dce4e1');
  }
  ctx.textAlign='center';
- for(let i=0;i<=end;i+=60)ctx.fillText(i/60+' с',x(i),h-4);
+ for(let i=0;i<=end;i+=60)ctx.fillText(i/60+' s',x(i),h-4);
  ctx.setLineDash([3,4]);
  for(let i of [0,when(pair()[0],'rising'),when(pair()[0],'animated')])line(x(i),9,x(i),h-20,'#9ca9af');
  ctx.setLineDash([]);
@@ -170,15 +170,15 @@ function plot(){
    ctx.beginPath();ctx.arc(x(tick),y(arr[tick-base]),4,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();
  });
  line(x(tick),6,x(tick),h-18,'#304148',1.3);
- $('peek').innerHTML='<b class="warm">А &nbsp;'+fmt(values[0][tick-base],2)+'</b> &nbsp; <b class="cool">Б &nbsp;'+fmt(values[1][tick-base],2)+'</b>';
+ $('peek').innerHTML='<b class="warm">A &nbsp;'+fmt(values[0][tick-base],2)+'</b> &nbsp; <b class="cool">B &nbsp;'+fmt(values[1][tick-base],2)+'</b>';
 }
 function show(t){
  tick=Math.max(base,Math.min(end,Math.round(t)));$('scrub').value=tick;
- $('stamp').textContent='Тик '+tick+' / '+signed(tick/60,3)+' с';
+ $('stamp').textContent='Tick '+tick+' / '+signed(tick/60,3)+' s';
  series().forEach((take,i)=>{
    const [mode,pitch,delta,l,r,hip]=take.samples[tick-base];
-   const status=take.shots.includes(tick)?'Выстрел':(tick===0?'Попадание':modes[mode]);
-   const values=[['Ствол',fmt(pitch,1)+'°'],['За тик',signed(delta,2)+'°'],['Левая',fmt(l,2)+' см'],['Правая',fmt(r,2)+' см'],['Таз',fmt(hip,1)+' см']];
+   const status=take.shots.includes(tick)?'Shot':(tick===0?'Hit':modes[mode]);
+   const values=[['Barrel',fmt(pitch,1)+'°'],['Per tick',signed(delta,2)+'°'],['Left',fmt(l,2)+' cm'],['Right',fmt(r,2)+' cm'],['Pelvis',fmt(hip,1)+' cm']];
    $(i?'vb':'va').innerHTML='<span class="mode">'+status+'</span>'+values.map(([k,v])=>'<span>'+k+'<b>'+v+'</b></span>').join('');
  });plot();
 }
@@ -197,11 +197,11 @@ function switchPair(p,v){
  $('events').replaceChildren();
  function event(name,t){
    const button=document.createElement('button');button.textContent=name;
-   button.title='Тик '+t;button.onclick=()=>seek(t);$('events').append(button);
+   button.title='Tick '+t;button.onclick=()=>seek(t);$('events').append(button);
  }
- event('Начало',base);event('Удар',0);
- series().forEach((take,i)=>{if(take.contact!==null)event('Контакт '+(i?'Б':'А'),take.contact)});
- event('Подъём',when(pair()[0],'rising'));event('Встал',when(pair()[0],'animated'));show(tick);
+ event('Start',base);event('Impact',0);
+ series().forEach((take,i)=>{if(take.contact!==null)event('Contact '+(i?'B':'A'),take.contact)});
+ event('Rising',when(pair()[0],'rising'));event('Standing',when(pair()[0],'animated'));show(tick);
 }
 function play(){
  if(!ready)return;
@@ -214,8 +214,8 @@ function frame(_,info){
  video.requestVideoFrameCallback(frame);
 }
 video.onerror=()=>{$('status').hidden=false};
-video.onplay=()=>{$('play').textContent='Ⅱ Пауза'};
-video.onpause=()=>{$('play').textContent='▶︎ Пуск'};
+video.onplay=()=>{$('play').textContent='Ⅱ Pause'};
+video.onpause=()=>{$('play').textContent='▶︎ Play'};
 video.onended=()=>show(end);
 if(video.requestVideoFrameCallback)video.requestVideoFrameCallback(frame);
 else video.ontimeupdate=()=>{if(!video.paused)show(base+Math.floor(video.currentTime*60))};
@@ -234,29 +234,29 @@ window.addEventListener('keydown',e=>{
 });
 function rawGap(k){
  if(!k.startsWith('active')||all[k].samples[0][6]===null)return '—';
- return fmt(maximum(k,when(k,'rising'),when(k,'animated')-1,6),2)+' см';
+ return fmt(maximum(k,when(k,'rising'),when(k,'animated')-1,6),2)+' cm';
 }
 function report(){
  if(all['active-open'].samples[0][6]===null)$('signal').remove(5);
  for(let k of Object.keys(names)){
    const tr=$('summary').insertRow(),rise=when(k,'rising'),up=when(k,'animated'),take=all[k];
    const part=take.part.replace('D2 Bip01 ','');
-   const contact=take.contact===null?'—':(parts[part]||part)+' · тик '+take.contact;
-   const gap=(a,b)=>fmt(maximum(k,a,b,3),2)+' см';
-   for(let text of [names[k],signed(take.samples[1-base][2],2)+'°',gap(1,12),gap(0,rise-1),rawGap(k),gap(rise,up-1),contact,fmt(up/60,2)+' с'])tr.insertCell().textContent=text;
+   const contact=take.contact===null?'—':(parts[part]||part)+' · tick '+take.contact;
+   const gap=(a,b)=>fmt(maximum(k,a,b,3),2)+' cm';
+   for(let text of [names[k],signed(take.samples[1-base][2],2)+'°',gap(1,12),gap(0,rise-1),rawGap(k),gap(rise,up-1),contact,fmt(up/60,2)+' s'])tr.insertCell().textContent=text;
  }
  const open='active-open',first=k=>signed(all[k].samples[1-base][2],2)+'°';
- $('result').textContent='За первый тик после попадания на площадке угол ствола D2 изменился на '+first('d2-open')+
-   ', у активного бойца на '+first(open)+'. За первые 12 тиков (0,20 с) зазор левой кисти в активном варианте достиг '+
-   fmt(maximum(open,1,12,3),2)+' см.';
+ $('result').textContent='In the first tick after impact on open ground, the D2 barrel angle changed by '+first('d2-open')+
+   ', compared with '+first(open)+' for the active rig. Over the first 12 ticks (0.20 s), its left wrist gap reached '+
+   fmt(maximum(open,1,12,3),2)+' cm.';
  const rise=when(open,'rising'), control=when(open,'animated');
- const gap=fmt(maximum(open,rise,control-1,3),2)+' см';
- $('recovery').textContent='На подъёме с тика '+rise+' максимальный зазор левой кисти на площадке составил '+
-   (rawGap(open)==='—'?gap:rawGap(open)+' до коррекции и '+gap+' после неё')+
-   '. Возврат управления отмечен по выходу из подъёма. Это не гарантирует возврат прицела на цель.';
- const depth=k=>fmt(all[k].depthMm,2)+' мм';
- $('feet').textContent='Максимальная глубина пересечения стоп с тумбой с начала подъёма до конца дубля у «Баланса» составила '+
-   depth('active-block')+' по центру и '+depth('active-offset')+' при сдвиге на 45 см. Замер по коллайдерам обеих стоп.';
+ const gap=fmt(maximum(open,rise,control-1,3),2)+' cm';
+ $('recovery').textContent='During recovery from tick '+rise+', the peak left wrist gap on open ground was '+
+   (rawGap(open)==='—'?gap:rawGap(open)+' before correction and '+gap+' afterward')+
+   '. Control returns when recovery ends. Aim may still be off target.';
+ const depth=k=>fmt(all[k].depthMm,2)+' mm';
+ $('feet').textContent='From the start of recovery to the end of the Balance take, peak foot penetration into the block was '+
+   depth('active-block')+' when centered and '+depth('active-offset')+' with a 45 cm offset. Measurements cover both foot colliders.';
  $('csv').href=URL.createObjectURL(new Blob(['\ufeff',data.summary],{type:'text/csv;charset=utf-8'}));
  $('build').textContent='Unity '+data.unity+'   /   '+data.resolution+'   /   '+data.source.slice(0,12);
 }

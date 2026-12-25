@@ -5,7 +5,7 @@ using NumVec3 = System.Numerics.Vector3;
 
 namespace Kvartal.Vehicles.Niva.UnityAdapters
 {
-    /// <summary>Базовая обёртка узла модели Нивы (<see cref="INivaPart"/>) над Unity <see cref="Transform"/>/<see cref="GameObject"/>.</summary>
+    /// <summary>Base Niva node wrapper (<see cref="INivaPart"/>) for Unity <see cref="Transform"/>/<see cref="GameObject"/>.</summary>
     public class UnityNivaPart : INivaPart
     {
         public Transform Transform { get; }
@@ -31,9 +31,9 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
     }
 
     /// <summary>
-    /// Единая обёртка панели/навесной детали/двери: реализует <see cref="IPanelPart"/>, <see cref="IMovablePart"/> и <see cref="IHingePart"/>.
-    /// Один и тот же экземпляр кладётся в <see cref="NivaRig.Panels"/>, <see cref="NivaRig.Movables"/> и <see cref="NivaRig.Hinges"/>,
-    /// чтобы скрытый после отрыва бампер не продолжал мяться.
+    /// One wrapper for panels, attachments and doors implements <see cref="IPanelPart"/>, <see cref="IMovablePart"/> and <see cref="IHingePart"/>.
+    /// Share the instance across <see cref="NivaRig.Panels"/>, <see cref="NivaRig.Movables"/> and <see cref="NivaRig.Hinges"/>
+    /// so a hidden detached bumper stops deforming.
     /// </summary>
     public sealed class UnityNivaPanelPart : UnityNivaPart, IPanelPart, IMovablePart, IHingePart
     {
@@ -98,7 +98,7 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
         }
     }
 
-    /// <summary>Обёртка стекла Нивы (<see cref="IGlassPart"/>): переключение материалов Original / Cracked / Laminated.</summary>
+    /// <summary>Niva glass wrapper (<see cref="IGlassPart"/>) switches between Original, Cracked and Laminated materials.</summary>
     public sealed class UnityNivaGlassPart : UnityNivaPart, IGlassPart
     {
         public Material OriginalMaterial { get; }
@@ -137,7 +137,7 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
         }
     }
 
-    /// <summary>Обёртка детали, едущей вместе с вмятиной панели (фара, фонарь, номер).</summary>
+    /// <summary>Wraps a part that follows a panel dent (headlight, taillight or license plate).</summary>
     public sealed class UnityNivaMountPart : IMountPart
     {
         public string Name { get; }
@@ -156,7 +156,7 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
         }
     }
 
-    /// <summary>Помощник сборки <see cref="PanelSetup"/> и <see cref="NivaRig"/> из иерархии узлов Unity.</summary>
+    /// <summary>Builds <see cref="PanelSetup"/> and <see cref="NivaRig"/> from a Unity node hierarchy.</summary>
     public static class UnityNivaRigHelper
     {
         public static PanelSetup BuildPanelSetup(string name, UnityNivaPanelPart part, Xf shellGlobal, params (int Index, string MaterialName, Mesh Mesh)[] surfaces)
@@ -217,8 +217,8 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
         }
 
         /// <summary>
-        /// Автоматически собирает <see cref="NivaRig"/> из карты узлов по имени (например, обойденной иерархии niva_v2.glb):
-        /// деформируемые панели, отрывные детали, петли (с разделением общего <see cref="UnityNivaPanelPart"/>), стёкла и линзы фар.
+        /// Builds <see cref="NivaRig"/> from nodes indexed by name (e.g. the niva_v2.glb hierarchy).
+        /// Includes deformable panels, detachable parts and hinges sharing <see cref="UnityNivaPanelPart"/>, glass and headlight lenses.
         /// </summary>
         public static NivaRig AutoBindFromMap(
             IDictionary<string, Transform> nodesByName,

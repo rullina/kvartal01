@@ -25,9 +25,9 @@ using YarikLidShield = Kvartal.Story.Yarik.LidShield;
 namespace Kvartal.Scenarios.Tests
 {
     /// <summary>
-    /// Сценарий #2: Оборона 203 / Школа (build-32: scripts/school/defense.gd, barricade_desk.gd, door_leaf.gd, glass.gd, fire/*).
-    /// Сквозная проверка связки School/Destruction + School/Fracture + School/Fire + Cloth + Doors + Fx + Actors/Bodies + Yarik/LidShield
-    /// через общие контракты Kvartal.Contracts.
+    /// Scenario #2. Defend room 203 / School (build-32, scripts/school/defense.gd, barricade_desk.gd, door_leaf.gd, glass.gd, fire/*).
+    /// Test School/Destruction + School/Fracture + School/Fire + Cloth + Doors + Fx + Actors/Bodies + Yarik/LidShield end to end
+    /// through shared Kvartal.Contracts interfaces.
     /// </summary>
     internal static class Defense203ScenarioTests
     {
@@ -57,7 +57,7 @@ namespace Kvartal.Scenarios.Tests
 
             try
             {
-                // 1. BarricadeDesk: константы из scripts/school/barricade_desk.gd (build-32)
+                // 1. BarricadeDesk constants from scripts/school/barricade_desk.gd (build-32)
                 Program.Near(BarricadeDesk.MaxHp, 330.0, 1e-5, "BarricadeDesk.MaxHp == 330");
                 Program.Near(BarricadeDesk.Mass, 16.0, 1e-5, "BarricadeDesk.Mass == 16");
                 Program.Near(BarricadeDesk.CoverRadius, 0.65, 1e-5, "BarricadeDesk.CoverRadius == 0.65");
@@ -71,7 +71,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(deskCover.IsValid && desk.IsCover, "Intact BarricadeDesk provides valid ICover");
                 Program.Near(deskCover.Radius, 0.65, 1e-5, "ICover.Radius == 0.65");
 
-                // 10 попаданий по 30 урона -> HP = 30, ещё цела; 11-е ломает парту
+                // After 10 hits at 30 damage, the desk stands at 30 HP. Hit 11 breaks it.
                 var rifleHit = MakeHit(
                     new ContractVec3(1.5f, 4.1f, 6.2f),
                     new ContractVec3(0f, 0f, 1f),
@@ -83,7 +83,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(deskTarget.BulletHit(rifleHit), "11th hit accepted");
                 Program.Check(desk.Broken && !deskCover.IsValid, "BarricadeDesk broken at 0 HP and ICover.IsValid == false");
 
-                // 2. GlassPane: стекло кабинета 203 бьётся первым попаданием
+                // 2. GlassPane in room 203 breaks on first hit.
                 var pane = new GlassPane
                 {
                     Position = new ContractVec3(-1.4f, 4.8f, 11.4f),
@@ -98,7 +98,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(pane.Broken && shatteredCount == 1, "GlassPane shatters on first hit");
                 Program.Check(pane.Shatter(rifleHit.Velocity) == null && shatteredCount == 1, "Broken GlassPane does not shatter twice");
 
-                // 3. DoorLeaf: константы из scripts/school/door_leaf.gd (build-32)
+                // 3. DoorLeaf constants from scripts/school/door_leaf.gd (build-32)
                 Program.Near(DoorLeaf.OpenAngle, 105.0 * Math.PI / 180.0, 1e-6, "DoorLeaf.OpenAngle == 105 deg");
                 Program.Check(DoorLeaf.SolidLayer == CollisionLayers.Bit(CollisionLayers.World), "DoorLeaf.SolidLayer == World");
                 Program.Check(DoorLeaf.GhostLayer == CollisionLayers.Bit(CollisionLayers.DoorGhost), "DoorLeaf.GhostLayer == DoorGhost");
@@ -114,7 +114,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(door.IsOpen && door.CollisionLayer == DoorLeaf.GhostLayer, "Opened door switches to GhostLayer");
                 Program.Near(SmokeOpening.LeafAperture(door.Angle, door.Knocked), 1.0, 1e-5, "Wide-open door gives aperture 1.0 for SmokeFlow");
 
-                // Выбивание двери очередью (hp = 160 -> 6 попаданий по 30)
+                // Shoot the door off with a burst (160 HP, 6 hits at 30).
                 KnockResult knock = default;
                 for (int i = 0; i < 6; i++)
                     door.BulletHit(rifleHit, doorHost, new FixedDoorsRandom(), out knock);
@@ -122,7 +122,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(knock.LinearVelocity.LengthSquared > 0f, "Knocked door receives non-zero fly velocity");
                 Program.Near(SmokeOpening.LeafAperture(0.0, door.Knocked), 1.0, 1e-5, "Knocked door gives full smoke aperture");
 
-                // 4. LidShield: Ярик прикрыт металлической крышкой (IBulletTarget + ISurface + ISfxService)
+                // 4. LidShield protects Yarik with a metal lid (IBulletTarget + ISurface + ISfxService).
                 var pivot = new FakeLidPivot();
                 var shield = new YarikLidShield(pivot, Services.Sfx, new ContractVec3(0.24f, 4.4f, 8.1f));
                 Program.Check(((ISurface)shield).SurfaceMeta == SurfaceKinds.Metal, "LidShield surface is Metal");
@@ -156,14 +156,14 @@ namespace Kvartal.Scenarios.Tests
                 var errors = catalog.Validate();
                 Program.Check(errors.Count == 0, $"FractureCatalog.Validate() clean (errors={errors.Count})");
 
-                // Проверка слоёв разрушаемости через Kvartal.Contracts
+                // Check destruction layers via Kvartal.Contracts.
                 Program.Check(FractureLayers.WallCollisionLayer == CollisionLayers.Bit(CollisionLayers.World), "Wall layer == World");
                 Program.Check(FractureLayers.CellDebrisCollisionLayer == CollisionLayers.Bit(CollisionLayers.Debris), "Cell debris layer == Debris");
                 Program.Check(FractureLayers.BarricadeCollisionMask == LayerMasks.WorldAndVehicle, "Barricade mask == WorldAndVehicle");
 
                 var provider = new DataFractureProvider(catalog);
 
-                // Пуля в кирпичную стену кабинета 203
+                // Bullet hits the brick wall of room 203.
                 var hit = MakeHit(
                     new ContractVec3(-1.4f, 4.8f, 9.8f),
                     new ContractVec3(0f, 0f, -1f),
@@ -179,7 +179,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(bulletRes != null, "DataFractureProvider.Apply returned result for brick bullet hit");
                 bulletRes.DispatchSounds(Services.Sfx);
 
-                // Взрыв гранаты/РПГ рядом с деревянной целью в 203
+                // Grenade/RPG blast near a wooden target in 203.
                 var blastReq = FractureRequest.FromBlast(
                     "wood_furniture",
                     blastPosition: new ContractVec3(1.5f, 3.8f, 5.5f),
@@ -207,7 +207,7 @@ namespace Kvartal.Scenarios.Tests
 
             try
             {
-                // 1. Загрузка профиля шторы кабинета 203 (Cloth/Data/curtain-203.json)
+                // 1. Load room 203 curtain profile (Cloth/Data/curtain-203.json).
                 string curtainPath = Path.Combine(FindRepoDir("unity/Kvartal01/Assets/Kvartal/Cloth/Data"), "curtain-203.json");
                 Program.Check(File.Exists(curtainPath), "Found curtain-203.json");
                 var curtain = JsonSerializer.Deserialize<CurtainProfile>(
@@ -222,7 +222,7 @@ namespace Kvartal.Scenarios.Tests
                     "CurtainTearSpec.EmitOrigin produces finite coordinates");
                 Program.Near(CurtainTearSpec.TearTweenSeconds, 0.45, 1e-5, "CurtainTearSpec.TearTweenSeconds == 0.45");
 
-                // 2. Взрыв (Fx) + пожар/дым в кабинете 203 (School/Fire IBlastable + DoorLeaf aperture)
+                // 2. Blast (Fx), fire and smoke in room 203 (School/Fire IBlastable + DoorLeaf aperture)
                 Program.Near(ExplosionSpec.BlastRadiusBase, 14.5, 1e-6, "ExplosionSpec.BlastRadiusBase == 14.5");
                 var door = DoorLeaf.Make(new ContractVec3(1.5f, 3.6f, 5.0f), DoorsBasis3.Identity, 1.0, 2.15);
                 var rooms = new[]
@@ -254,14 +254,14 @@ namespace Kvartal.Scenarios.Tests
                 blastableFire.ApplyBlast(blastPos, 1.5);
                 Services.Sfx.Explosion(blastPos, 1.5f);
                 Program.Check(sfx.Explosions == 1, "Explosion routed through ISfxService");
-                // Выбиваем дверь, чтобы апертура SmokeOpening стала 1.0, и прогоняем многосекундный переток дыма в коридор
+                // Knock the door off to set SmokeOpening aperture to 1.0 and simulate smoke flowing into the corridor for several seconds.
                 door.Knocked = true;
                 for (int i = 0; i < 80; i++) fireSim.Advance(0.2);
                 Program.Check(deskCell.Heat > 0.0 || fireSim.Grid.Burning.Contains(deskCell), "IBlastable.ApplyBlast + FireSim.Advance heated or ignited wood cell in room 203");
                 Program.Check(fireSim.Smoke.Density("203") > 0.0, "Smoke builds up in burning room 203");
                 Program.Check(fireSim.Smoke.Density("corridor") > 0.0, "Smoke flows into corridor through knocked DoorLeaf aperture");
 
-                // 3. BodyManager (с костями IBodyBone + пробуждение от Blast) и Gore
+                // 3. BodyManager (IBodyBone bones and wake on Blast) and Gore
                 Program.Check(BodyManager.Layer == CollisionLayers.Bit(CollisionLayers.Debris), "BodyManager layer == Debris");
                 Program.Check(BodyManager.WorldMask == LayerMasks.WorldAndVehicle, "BodyManager mask == WorldAndVehicle");
                 Program.Check(Gore.SurfaceKind == SurfaceKinds.Flesh && Gore.WoundMax == 160 && Gore.PoolMax == 40,
@@ -272,7 +272,7 @@ namespace Kvartal.Scenarios.Tests
                 bodies.Track(soldier);
                 Program.Check(bodies.Stats().active == 1, "BodyManager tracks fallen assault unit with bones");
 
-                // Заморозка после успокоения костей, затем повторный взрыв будит тело
+                // Freeze after the bones settle, then wake the body with another blast.
                 for (int i = 0; i < 15; i++) { bodies.Tick(0.2); bodies.OnSkeletonUpdated(soldier, new object()); }
                 Program.Check(bodies.IsFrozen(soldier), "Calm ragdoll freezes after MinAge + CalmTime");
                 bodies.Blast(new ContractVec3(1.5f, 3.6f, 5.5f), radius: 6.0, strength: 25.0);
@@ -287,7 +287,7 @@ namespace Kvartal.Scenarios.Tests
 
         private static void SchoolGdScript_Constants_AutoParity()
         {
-            // Закрытие самокритики Шага 21: автоматический парсер констант из эталонных .gd (build-32)
+            // Address Step 21 review by automatically parsing constants from build-32 reference .gd files.
             string schoolDir = FindRepoDir("tests/reference/scripts/school");
             string deskSrc = File.ReadAllText(Path.Combine(schoolDir, "barricade_desk.gd.txt"));
             string doorSrc = File.ReadAllText(Path.Combine(schoolDir, "door_leaf.gd.txt"));

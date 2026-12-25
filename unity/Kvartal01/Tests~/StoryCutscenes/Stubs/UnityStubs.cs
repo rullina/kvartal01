@@ -1,7 +1,7 @@
-// Минимальные заглушки ровно тех членов UnityEngine, UnityEngine.UI и UnityEngine.InputSystem,
-// которые использует адаптер U-80 / U-13 (катсцены, субтитры, выбор).
-// Это НЕ настоящий UnityEngine: сигнатуры набраны по документации Unity 6 / uGUI 2.0 / Input System 1.x
-// и в реальном редакторе Unity не сверялись.
+// Stub only the UnityEngine, UnityEngine.UI and UnityEngine.InputSystem members
+// used by the U-80 / U-13 adapter (cutscenes, subtitles, choice).
+// These are NOT real UnityEngine types. Signatures come from Unity 6 / uGUI 2.0 / Input System 1.x docs
+// and remain unverified in the Unity editor.
 using System;
 using System.Collections.Generic;
 

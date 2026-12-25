@@ -1,13 +1,13 @@
-// Общие функции шейдеров квартала (перенос assets/env/common.gdshaderinc, U-22a). Формулы те же, что в Godot.
-// Соглашение: узоры (шум, лужи, проекция текстур) считаются в мировых координатах GODOT, то есть с z = -z Unity
-// (импортёр зеркалит ось Z: docs/unity/export-format.md). Поэтому шейдеры сначала переводят позицию и нормаль
-// через KToGodot и обратно, и узор совпадает с Godot в числах.
+// Shared district shader functions from assets/env/common.gdshaderinc (U-22a). Formulas match Godot.
+// Compute noise, puddles and texture projections in Godot world coordinates with z = -Unity z.
+// The importer mirrors Z (docs/unity/export-format.md). Convert position and normal with KToGodot
+// and back to reproduce Godot patterns numerically.
 #ifndef KVARTAL_ENV_COMMON_INCLUDED
 #define KVARTAL_ENV_COMMON_INCLUDED
 
-float3 KToGodot(float3 v) { return float3(v.x, v.y, -v.z); }   // зеркало Z: Unity <-> Godot (в обе стороны)
+float3 KToGodot(float3 v) { return float3(v.x, v.y, -v.z); }   // Mirror Z to convert either way between Unity and Godot.
 
-// smoothstep как в GLSL, но с формулой явно: у Godot встречаются перевёрнутые границы (smoothstep(0.45, 0.0, r)).
+// Explicit GLSL smoothstep formula handles reversed Godot edges such as smoothstep(0.45, 0.0, r).
 float k_smooth(float e0, float e1, float x)
 {
     float t = saturate((x - e0) / (e1 - e0));
@@ -39,7 +39,7 @@ float k_fbm(float2 p)
 
 float3 k_srgb(float3 c) { return pow(max(c, 0.0), float3(2.2, 2.2, 2.2)); }
 
-// Круги от капель на луже: наклон нормали (xy).
+// Raindrop ripples on puddles tilt the normal (xy).
 float2 k_ripples(float2 p, float t)
 {
     float2 acc = float2(0.0, 0.0);
@@ -58,9 +58,9 @@ float2 k_ripples(float2 p, float t)
     return acc * 0.35;
 }
 
-// Выборка с явными производными: у Godot текстуры берутся внутри ветвей по виду поверхности, а в HLSL выборка
-// с автоматическими производными внутри расходящегося ветвления запрещена. UV переворачивается по V
-// (u, -v): так картинка и карта нормалей лежат относительно мировых осей так же, как в Godot (v вниз).
+// Use explicit derivatives. Godot samples textures inside surface-type branches, where HLSL forbids
+// implicit derivatives if control flow diverges. Flip V in the UV pair
+// (u, -v) to match Godot world-axis orientation for images and normal maps (v down).
 float4 k_tex(TEXTURE2D_PARAM(t, s), float2 uv, float2 gx, float2 gy)
 {
     return SAMPLE_TEXTURE2D_GRAD(t, s, float2(uv.x, -uv.y), float2(gx.x, -gx.y), float2(gy.x, -gy.y));

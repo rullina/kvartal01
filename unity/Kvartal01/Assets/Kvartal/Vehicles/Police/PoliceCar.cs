@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Police
 {
-    /// <summary>Параметры вида машины, которые в Godot лежали в vehicle_models.gd.</summary>
+    /// <summary>Vehicle type parameters from Godot's vehicle_models.gd.</summary>
     public sealed class CarSpec
     {
         public string Kind;
@@ -13,9 +13,9 @@ namespace Kvartal.Vehicles.Police
         public double WheelRadius;
         public double DoorOpen;
         public bool Armored;
-        /// <summary>Сила взрыва (Explosion.spawn).</summary>
+        /// <summary>Blast strength (Explosion.spawn).</summary>
         public double ExplosionPower;
-        /// <summary>Зона каждой коллизионной формы по индексу (BulletHitInfo.ShapeIndex): engine, body, wheel.</summary>
+        /// <summary>Hit zone by collision shape index (BulletHitInfo.ShapeIndex), one of engine, body or wheel.</summary>
         public string[] ShapeZones;
 
         public static CarSpec Uaz() => new CarSpec
@@ -34,17 +34,17 @@ namespace Kvartal.Vehicles.Police
     }
 
     /// <summary>
-    /// Полицейская машина: УАЗ ППС ("uaz") или броневик SWAT ("swat"). Чистая модель vehicle.gd без узлов:
-    /// езда по пути с разгоном и торможением, клевок носом, двери на остановке, попадания по мотору
-    /// (дым, огонь, взрыв), подброс остова. Вперёд = −Z, позиция — точка на земле под центром.
-    /// Свет мигалок, звук и осколки делает адаптер по событиям.
+    /// Police patrol UAZ ("uaz") or SWAT armored vehicle ("swat"). Node-free vehicle.gd model.
+    /// Handles acceleration and braking along a path, nose dive, doors at stops, engine hits
+    /// (smoke, fire, explosion) and wreck lift. Forward is −Z. Position is the ground point below center.
+    /// The adapter drives flashing lights, sound and fragments from events.
     /// </summary>
     public sealed class PoliceCar
     {
         public const double Accel = 6.0;
         public const double Brake = 7.5;
 
-        /// <summary>Вес попадания по мотору от источника (HIT_WEIGHT). Прочие источники (NPC) машину не портят.</summary>
+        /// <summary>Engine hit weight by source (HIT_WEIGHT). Other sources (NPCs) cause no vehicle damage.</summary>
         public static double HitWeight(string source)
         {
             switch (source)
@@ -81,19 +81,19 @@ namespace Kvartal.Vehicles.Police
         public double WheelSpin;
         public Vec3 Position;
 
-        // остов
+        // wreck
         public double WreckVy;
         public double WreckHop;
         public double WreckPitch;
         public double WreckRoll;
 
-        /// <summary>Выход на конечную точку пути.</summary>
+        /// <summary>Reached the end of the path.</summary>
         public event Action Arrived;
-        /// <summary>Взрыв (один раз): огненный шар, капот, двери и два колеса летят, остов горит ~46 с.</summary>
+        /// <summary>One explosion launches a fireball, hood, doors and two wheels. The wreck burns for ~46 s.</summary>
         public event Action<PoliceCar> Exploded;
-        /// <summary>Попадание по мотору: накопленный вес попаданий.</summary>
+        /// <summary>Cumulative engine hit weight.</summary>
         public event Action<PoliceCar, double> EngineDamaged;
-        /// <summary>Эффект попадания (искры, звук, дым).</summary>
+        /// <summary>Hit effects (sparks, sound, smoke).</summary>
         public event Action<CarFx, BulletHitInfo> Effect;
 
         public PoliceCar(CarSpec spec, IRandom random, ICarEnvironment environment = null, int index = 0)
@@ -105,7 +105,7 @@ namespace Kvartal.Vehicles.Police
         public PoliceCar(string kind, IRandom random, ICarEnvironment environment = null, int index = 0)
             : this(CarSpec.For(kind), random, environment, index) { }
 
-        /// <summary>Ехать по точкам (мировые координаты, на земле). Последняя точка — место остановки.</summary>
+        /// <summary>Drives through ground-level world waypoints and stops at the last one.</summary>
         public void DrivePath(IReadOnlyList<Vec3> points, double cruiseSpeed = -1.0)
         {
             if (IsExploded || points.Count < 2) return;
@@ -121,20 +121,20 @@ namespace Kvartal.Vehicles.Police
             Yaw = Math.Atan2(-(double)d.X, -(double)d.Z);
         }
 
-        /// <summary>Поставить машину без движения (точка, курс в радианах: 0 = смотрит в −Z).</summary>
+        /// <summary>Parks at a point with heading in radians (0 faces −Z).</summary>
         public void Park(Vec3 at, double heading)
         {
             Position = at; Yaw = heading;
             Moving = false; Stopped = true; Speed = 0.0;
         }
 
-        /// <summary>Положение кузова по высоте при подбросе остова (sway.position.y).</summary>
+        /// <summary>Body height during wreck lift (sway.position.y).</summary>
         public double SwayY => WreckHop;
 
-        /// <summary>Мигалка: true — горит красная, false — синяя (_lights).</summary>
+        /// <summary>Active light in _lights (true red, false blue).</summary>
         public bool RedPhase => (int)Math.Floor((FlashClock + Index * 0.23) * 11.0) % 2 == 0;
 
-        /// <summary>Пульс яркости мигалок 0.35…1.</summary>
+        /// <summary>Flashing light intensity pulse (0.35…1).</summary>
         public double LightPulse => 0.35 + 0.65 * Math.Abs(Math.Sin((FlashClock + Index * 0.15) * 22.0));
 
         public void Step(double dt)
@@ -152,7 +152,7 @@ namespace Kvartal.Vehicles.Police
             double target = Math.Min(Cruise, vStop);
             if (Speed < target) Speed = Math.Min(target, Speed + Accel * dt);
             else Speed = Math.Max(target, Speed - Brake * 1.4 * dt);
-            // как в оригинале: prev_speed берётся после обновления скорости, поэтому decel всегда 0
+            // Like the original, prev_speed is read after updating speed, so decel is always 0.
             double prevSpeed = Speed;
             Dist = Math.Min(PathLength, Dist + Speed * dt);
             Vec3 p = curve.Sample(Dist);
@@ -167,7 +167,7 @@ namespace Kvartal.Vehicles.Police
             }
             Position = p;
             WheelSpin += Speed * dt / Spec.WheelRadius;
-            // клевок носом при торможении
+            // nose dive under braking
             double decel = (prevSpeed - Speed) / Math.Max(dt, 1e-4);
             PitchV += (-(PMath.Clamp(decel, -3, 8) * 0.004) - Pitch) * 40.0 * dt;
             PitchV *= Math.Exp(-dt * 6.0);
@@ -189,9 +189,9 @@ namespace Kvartal.Vehicles.Police
         }
 
         /// <summary>
-        /// Попадание пули (то, что вызывает Ballistics). Мотор: дым → огонь → взрыв.
-        /// true — машина обработала попадание сама (броня или взрыв), дырка не нужна.
-        /// Зона берётся по индексу формы столкновения и записывается в info.Zone.
+        /// Ballistics calls this on bullet impact. Engine damage progresses from smoke to fire to explosion.
+        /// True means the car handled the hit (armor or explosion). Skip the bullet hole.
+        /// Resolve the zone from the collision shape index and write it to info.Zone.
         /// </summary>
         public bool BulletHit(BulletHitInfo info)
         {
@@ -203,7 +203,7 @@ namespace Kvartal.Vehicles.Police
             info.Zone = zone;
             if (Spec.Armored)
             {
-                // броня: искры и рикошет, без урона (SWAT не взрывается)
+                // Armor sparks and deflects hits without damage. SWAT vehicles do not explode from hits.
                 Effect?.Invoke(CarFx.ArmorSpark, info);
                 return true;
             }
@@ -226,13 +226,13 @@ namespace Kvartal.Vehicles.Police
             return false;
         }
 
-        /// <summary>Взрыв машины (один раз). Бронированная взрывается только с force.</summary>
+        /// <summary>Explodes the car once. Armored vehicles require force.</summary>
         public void Explode(bool force = false)
         {
             if (IsExploded || (Spec.Armored && !force)) return;
             IsExploded = true;
             Moving = false; Stopped = true; Speed = 0.0;
-            // подброс остова
+            // wreck lift
             WreckVy = 3.4;
             WreckPitch = rnd.Range(-0.11, 0.11);
             WreckRoll = rnd.Range(-0.12, 0.12);

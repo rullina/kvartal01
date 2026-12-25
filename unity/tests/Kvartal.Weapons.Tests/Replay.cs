@@ -115,7 +115,7 @@ namespace Kvartal.Weapons.Tests
                 case MachineGun m when f == "since_shot": return m.SinceShot;
                 case MachineGun m when f == "shots": return m.Shots;
             }
-            throw new ArgumentException($"{Weapon.Id}: поле {f}");
+            throw new ArgumentException($"{Weapon.Id}: field {f}");
         }
 
         /// <summary>Run the full scenario and compare every tick with Godot.</summary>
@@ -141,7 +141,7 @@ namespace Kvartal.Weapons.Tests
                         double want = rows[row][f].GetDouble();
                         double got = rp.Field(fields[f]);
                         Assert.True(Math.Abs(want - got) <= Vectors.Tol,
-                            $"{id}: такт {row}, поле {fields[f]}: Godot {want}, C# {got}");
+                            $"{id}: tick {row}, field {fields[f]}: Godot {want}, C# {got}");
                     }
                     row++;
                 }

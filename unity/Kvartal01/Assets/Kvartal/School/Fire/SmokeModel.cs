@@ -5,13 +5,13 @@ using System.Numerics;
 namespace Kvartal.School.Fire
 {
     /// <summary>
-    /// Слой дыма по помещениям (логика fire_fx.gd без частиц и FogVolume).
-    /// Объём верхнего слоя определяет его нижнюю границу и плотность.
+    /// Room smoke layers (fire_fx.gd logic without particles or FogVolume).
+    /// Upper layer volume determines its lower boundary and density.
     /// </summary>
     public sealed class SmokeModel
     {
         public const double SmokePerBurn = 0.6;
-        /// <summary>Нижняя зона над полом остаётся без дыма, пока слой не заполнит комнату: по ней читается выход.</summary>
+        /// <summary>Clear air near the floor keeps exits visible until smoke fills the room.</summary>
         public const double ClearZone = 0.9;
 
         public readonly Dictionary<string, FireRoom> Rooms;
@@ -31,14 +31,14 @@ namespace Kvartal.School.Fire
             return height > 2.0 ? Math.Max(height - ClearZone, height * 0.5) : height;
         }
 
-        /// <summary>Плотность тумана для видимого слоя: 0, пока слой тоньше 5 см.</summary>
+        /// <summary>Visible fog density stays at zero while the layer is thinner than 5 cm.</summary>
         public double Density(string room)
         {
             if (!Depth.TryGetValue(room, out double d) || d <= 0.05) return 0.0;
             return Math.Min(1.15, d * 0.43);
         }
 
-        /// <summary>Один шаг: добавить дым от горящих ячеек, обменять через проёмы, вытянуть наружу.</summary>
+        /// <summary>One step adds smoke from burning cells, exchanges it through openings and vents it outside.</summary>
         public void Update(FireGrid grid, IReadOnlyDictionary<string, Vector3> drafts)
         {
             foreach (var cell in grid.Burning)

@@ -4,7 +4,7 @@ using System.Numerics;
 
 namespace Kvartal.Actors.Bodies.Tests
 {
-    /// <summary>Кость-заглушка: скорость затухает по заданному периоду, спит, когда стоит достаточно долго.</summary>
+    /// <summary>Stub bone with configurable velocity decay. Sleeps after enough time at rest.</summary>
     public sealed class FakeBone : IBodyBone
     {
         public Vector3 Position { get; set; }

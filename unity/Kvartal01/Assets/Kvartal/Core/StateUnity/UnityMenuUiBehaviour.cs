@@ -7,10 +7,10 @@ using UnityEngine.UI;
 namespace Kvartal.Core.State.UnityAdapters
 {
     /// <summary>
-    /// Реализация <see cref="IMenuUi"/> (из Core/Controls/Logic/PauseHost.cs) на uGUI:
-    /// переключает экраны Title / Confirm / Pause / Death / End и панель настроек,
-    /// заполняет сводку <see cref="Chapter.Summary"/> и строку статуса <see cref="MenuFlow.Status"/>,
-    /// скрывает/возвращает <see cref="Objectives"/> при паузе.
+    /// uGUI implementation of <see cref="IMenuUi"/> from Core/Controls/Logic/PauseHost.cs.
+    /// Switch Title / Confirm / Pause / Death / End screens and the settings panel,
+    /// populate <see cref="Chapter.Summary"/> and <see cref="MenuFlow.Status"/>,
+    /// hide <see cref="Objectives"/> on pause and restore on resume.
     /// </summary>
     public sealed class UnityMenuUiBehaviour : MonoBehaviour, IMenuUi
     {

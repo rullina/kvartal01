@@ -8,51 +8,51 @@ namespace Kvartal.School.Fracture
     public enum FractureCause { Bullet, Blast, Fire, Impact, Collapse }
 
     /// <summary>
-    /// Физические слои и маски разрушаемых объектов и обломков в терминах Kvartal.Contracts.CollisionLayers / LayerMasks.
-    /// Сверено с scripts/school/dwall.gd, school.gd и barricade_desk.gd.
+    /// Physics layers and masks for breakable objects and debris in Kvartal.Contracts.CollisionLayers / LayerMasks.
+    /// Checked against scripts/school/dwall.gd, school.gd and barricade_desk.gd.
     /// </summary>
     public static class FractureLayers
     {
-        /// <summary>Статичная ячейка стены (dwall.gd: collision_layer = 1, collision_mask = 0).</summary>
+        /// <summary>Static wall cell (dwall.gd, collision_layer = 1, collision_mask = 0).</summary>
         public static readonly int WallCollisionLayer = CollisionLayers.Bit(CollisionLayers.World);
         public const int WallCollisionMask = 0;
 
-        /// <summary>Оконное стекло (school.gd: collision_layer = 1, collision_mask = 0).</summary>
+        /// <summary>Window glass (school.gd, collision_layer = 1, collision_mask = 0).</summary>
         public static readonly int GlassCollisionLayer = CollisionLayers.Bit(CollisionLayers.World);
         public const int GlassCollisionMask = 0;
 
-        /// <summary>Выбитый обломок стены / плиты (school.gd spawn_debris/spawn_chunk: layer = 1 &lt;&lt; 4, mask = 1 | (1 &lt;&lt; 4)).</summary>
+        /// <summary>Wall or slab fragment (school.gd spawn_debris/spawn_chunk, layer = 1 &lt;&lt; 4, mask = 1 | (1 &lt;&lt; 4)).</summary>
         public static readonly int CellDebrisCollisionLayer = CollisionLayers.Bit(CollisionLayers.Debris);
         public static readonly int CellDebrisCollisionMask = LayerMasks.WorldOnly | CollisionLayers.Bit(CollisionLayers.Debris);
 
-        /// <summary>Парта-баррикада (barricade_desk.gd: collision_layer = 1, collision_mask = 1 | 4).</summary>
+        /// <summary>Barricade desk (barricade_desk.gd, collision_layer = 1, collision_mask = 1 | 4).</summary>
         public static readonly int BarricadeCollisionLayer = CollisionLayers.Bit(CollisionLayers.World);
         public static readonly int BarricadeCollisionMask = LayerMasks.WorldAndVehicle;
 
-        /// <summary>Доски разбитой баррикады (barricade_desk.gd: collision_layer = 1, collision_mask = 1).</summary>
+        /// <summary>Broken barricade boards (barricade_desk.gd, collision_layer = 1, collision_mask = 1).</summary>
         public static readonly int BoardDebrisCollisionLayer = CollisionLayers.Bit(CollisionLayers.World);
         public static readonly int BoardDebrisCollisionMask = LayerMasks.WorldOnly;
     }
 
     /// <summary>
-    /// Запрос к поставщику разрушения. Поставщик не хранит состояние: текущее hp цели (доля 0..1)
-    /// приходит в запросе, новое возвращается в результате. Так одну и ту же логику можно подставить
-    /// под ячейки стены, префрактурные куски или обломки на PhysX, а результат зависит только от запроса и seed.
+    /// Stateless fracture request. The caller supplies current target hp (fraction 0..1)
+    /// and receives the new hp. Wall cells, prefractured pieces and PhysX debris share this logic.
+    /// The result depends only on the request and its seed.
     /// </summary>
     public sealed class FractureRequest
     {
         public string MaterialId;
-        public string ItemId;                       // предмет мебели или null
+        public string ItemId;                       // furniture item or null
         public FractureCause Cause;
         public double Hp = 1.0;
         public string Source = "";                  // rifle, mg, heli, gunship, police
-        public double Damage = double.NaN;          // явный урон в абсолютных hp (info.damage), иначе по таблице
-        public double Power = 1.0;                  // взрыв: сила; огонь: доза
-        public double Distance, Radius;             // взрыв: расстояние до цели и радиус
-        public Vector3 Position;                    // центр цели в мире
-        public Vector3 Size;                        // размер цели (ячейки), м
+        public double Damage = double.NaN;          // explicit damage in absolute hp (info.damage), otherwise use the table
+        public double Power = 1.0;                  // blast strength or fire dose
+        public double Distance, Radius;             // blast distance to target and radius
+        public Vector3 Position;                    // world-space target center
+        public Vector3 Size;                        // target (cell) size, m
         public Vector3 HitPoint;
-        public Vector3 Direction = Vector3.UnitZ;   // куда летит пуля или откуда бьёт взрыв
+        public Vector3 Direction = Vector3.UnitZ;   // bullet direction or direction from which the blast strikes
         public bool Exterior;
         public int Seed;
 
@@ -61,7 +61,7 @@ namespace Kvartal.School.Fracture
         public Vec3 HitPointContract => DataFractureProvider.ToContract(HitPoint);
         public Vec3 DirectionContract => DataFractureProvider.ToContract(Direction);
 
-        /// <summary>Создать запрос по контрактному попаданию пули (IBulletTarget.BulletHit).</summary>
+        /// <summary>Builds a request from a bullet hit (IBulletTarget.BulletHit).</summary>
         public static FractureRequest FromBulletHit(
             string materialId, BulletHitInfo info, double hp, Vec3 targetPosition, Vec3 targetSize,
             string itemId = null, bool useHitDamage = false, bool exterior = false, int seed = 0)
@@ -85,7 +85,7 @@ namespace Kvartal.School.Fracture
             };
         }
 
-        /// <summary>Создать запрос по контрактному взрыву (IBlastable.ApplyBlast).</summary>
+        /// <summary>Builds a request from a blast (IBlastable.ApplyBlast).</summary>
         public static FractureRequest FromBlast(
             string materialId, Vec3 blastPosition, double power, double radius, double hp,
             Vec3 targetPosition, Vec3 targetSize, string itemId = null, bool exterior = false, int seed = 0)
@@ -111,7 +111,7 @@ namespace Kvartal.School.Fracture
             };
         }
 
-        /// <summary>Создать запрос по контрактной дозе огня (IFlammable.ApplyFire).</summary>
+        /// <summary>Builds a request from a fire dose (IFlammable.ApplyFire).</summary>
         public static FractureRequest FromFire(
             string materialId, double dose, double hp, Vec3 targetPosition, Vec3 targetSize,
             string itemId = null, bool exterior = false, int seed = 0)
@@ -139,7 +139,7 @@ namespace Kvartal.School.Fracture
         public string Name;
         public Vector3 Center, Size, Velocity, AngularVelocity;
         public double Mass;
-        public double Lifetime;                     // 0: до замораживания менеджером тел
+        public double Lifetime;                     // 0 means until the body manager freezes it
         public int CollisionLayer;
         public int CollisionMask;
 
@@ -160,7 +160,7 @@ namespace Kvartal.School.Fracture
 
         public Vec3 AtContract => DataFractureProvider.ToContract(At);
 
-        /// <summary>Если событие звуковое, проиграть его через контрактный ISfxService.PlayAt.</summary>
+        /// <summary>Plays a sound event via ISfxService.PlayAt if applicable.</summary>
         public bool PlayIfSound(ISfxService sfx)
         {
             if (sfx == null || Kind != "sound" || string.IsNullOrEmpty(Name)) return false;
@@ -178,13 +178,13 @@ namespace Kvartal.School.Fracture
         public bool Destroyed;
         public bool Handled;
         public bool Collision = true;
-        public Vector3 Impulse;                     // толчок по уцелевшему телу (мебель)
+        public Vector3 Impulse;                     // impulse on a surviving body (furniture)
         public List<FracturePiece> Pieces = new List<FracturePiece>();
         public List<FractureEvent> Events = new List<FractureEvent>();
 
         public Vec3 ImpulseContract => DataFractureProvider.ToContract(Impulse);
 
-        /// <summary>Проиграть все звуковые события результата через контрактный ISfxService.</summary>
+        /// <summary>Plays all sound events in the result via ISfxService.</summary>
         public int DispatchSounds(ISfxService sfx)
         {
             if (sfx == null) return 0;
@@ -194,11 +194,11 @@ namespace Kvartal.School.Fracture
             return played;
         }
 
-        /// <summary>Проиграть все звуковые события результата через установленный Services.Sfx.</summary>
+        /// <summary>Plays all sound events in the result via the registered Services.Sfx.</summary>
         public int DispatchSounds() => DispatchSounds(Services.Sfx);
     }
 
-    /// <summary>Поставщик разрушения (ячейки Godot, префрактурные куски, обломки PhysX).</summary>
+    /// <summary>Fracture provider for Godot cells, prefractured pieces and PhysX debris.</summary>
     public interface IFractureProvider
     {
         string Id { get; }

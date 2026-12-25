@@ -1,6 +1,6 @@
-// Мебель и детали школы (перенос scripts/school/props.gdshader, U-22a): цвет вершин, альфа вершины = шероховатость,
-// обугливание через instance uniform charring. Литерал цвета сажи (0.045, 0.025, 0.013) в Godot задан напрямую в линейном
-// пространстве фрагмента (без k_srgb), в URP Linear переносится 1:1. НЕ ПРОВЕРЕНО в Unity.
+// School furniture and details from scripts/school/props.gdshader (U-22a) use vertex color with roughness in alpha
+// and per-instance uniform charring. Godot defines soot color (0.045, 0.025, 0.013) directly in linear fragment space
+// without k_srgb. Transfer it 1:1 to URP Linear. Unverified in Unity.
 Shader "Kvartal/School/Props"
 {
     Properties

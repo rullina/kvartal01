@@ -47,13 +47,13 @@ namespace Kvartal.Weapons.Tests
                     RocketOutcome outcome = rocket.Step(1.0 / 60.0, world);
                     steps++;
                     if (outcome == RocketOutcome.Detonated) break;
-                    Assert.True(steps - 1 < path.GetArrayLength(), $"{id}: лишний шаг {steps}");
-                    Assert.True(rocket.Position.DistanceTo(Vectors.V(path[steps - 1])) < 1e-3, $"{id}: шаг {steps}: {rocket.Position}");
+                    Assert.True(steps - 1 < path.GetArrayLength(), $"{id}: extra step {steps}");
+                    Assert.True(rocket.Position.DistanceTo(Vectors.V(path[steps - 1])) < 1e-3, $"{id}: step {steps}: {rocket.Position}");
                     Assert.True(steps < 1000);
                 }
                 Assert.Equal(path.GetArrayLength(), steps - 1);
                 Assert.NotNull(boom);
-                Assert.True(boom.Value.DistanceTo(Vectors.V(r.GetProperty("explosion"))) < 1e-3, $"{id}: взрыв {boom}");
+                Assert.True(boom.Value.DistanceTo(Vectors.V(r.GetProperty("explosion"))) < 1e-3, $"{id}: explosion {boom}");
                 Assert.Equal(id == "wall" ? "wall" : null, hitObj);
             }
         }

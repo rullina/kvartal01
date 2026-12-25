@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Kvartal.Vehicles.Police.Tests
 {
-    /// <summary>Тесты Unity-адаптера полицейских машин (УАЗ / SWAT) и вертолётов (EC135 / Ми-35) (U-53).</summary>
+    /// <summary>U-53 Unity adapter tests for police vehicles (UAZ / SWAT) and helicopters (EC135 / Mi-35).</summary>
     public class PoliceAdapterTests
     {
         sealed class RecordingCarSink : IPoliceCarEffectsSink
@@ -88,7 +88,7 @@ namespace Kvartal.Vehicles.Police.Tests
                 new Vector3(0f, 0f, 30f),
             });
 
-            // Едем до финиша (60 Гц)
+            // Drive to the finish at 60 Hz.
             for (int i = 0; i < 400; i++)
                 car.StepPhysics(1.0 / 60.0);
 
@@ -99,7 +99,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.True(doorR.localEulerAngles.y > 20f);
             Assert.True(red.enabled && blue.enabled);
 
-            // 3 попадания в мотор (ShapeIndex = 0) -> взрыв, подброс остова, мигалки гаснут
+            // Three engine hits (ShapeIndex = 0) cause an explosion, toss the wreck and shut off the flashing lights.
             for (int hit = 0; hit < 3; hit++)
                 car.BulletHitUnity(go.transform.position, Vector3.up, new Vector3(0f, 0f, -100f), 1.0, "rifle", shapeIndex: 0);
 
@@ -109,7 +109,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.False(red.enabled);
             Assert.False(blue.enabled);
 
-            // На следующем шаге остов подпрыгивает (WreckHop > 0)
+            // The wreck hops on the next step (WreckHop > 0).
             car.StepPhysics(0.05);
             Assert.True(go.transform.position.y > 0.05f);
         }
@@ -123,13 +123,13 @@ namespace Kvartal.Vehicles.Police.Tests
             car.Initialize("swat", new UnityPoliceGroundProbe((_, __) => 0f), sink, new FixedRandom(0.5), index: 1);
             car.ParkUnity(new Vector3(10f, 0f, 20f), unityYawDeg: 90f);
 
-            // Попадание в броню (даже в зону мотора) -> ArmorSpark, не взрывается
+            // Armor hits trigger ArmorSpark without an explosion, even in the engine zone.
             bool handled = car.BulletHitUnity(go.transform.position, Vector3.up, new Vector3(0f, 0f, -100f), 1.0, "rifle", shapeIndex: 0);
             Assert.True(handled);
             Assert.Contains(sink.Effects, e => e.Fx == CarFx.ArmorSpark);
             Assert.False(car.Car.IsExploded);
 
-            // Обычный Explode(false) игнорируется броней, а Explode(force: true) (например РПГ) взрывает
+            // Armor ignores Explode(false) but Explode(force: true) still detonates it (e.g. RPG).
             car.Explode(force: false);
             Assert.False(car.Car.IsExploded);
             car.Explode(force: true);
@@ -166,14 +166,14 @@ namespace Kvartal.Vehicles.Police.Tests
             var engineHitbox = engineHitboxGo.AddComponent<UnityPoliceHeliHitbox>();
             engineHitbox.Bind(heli, "engine");
 
-            // Шаг полёта: винты крутятся, прожектор включён и наводится
+            // Flight step spins the rotors and activates and aims the searchlight.
             heli.StepPhysics(0.1);
             Assert.True(heli.MainRotorAngleDeg > 0f);
             Assert.True(heli.TailRotorAngleDeg > 0f);
             Assert.True(heli.searchLight.enabled);
             Assert.True(heli.searchLightPivot.LookAtCount >= 1);
 
-            // Попадания из винтовки по хвосту (×2.0 = 2.0 урона) и мотору (×1.5 = 1.5 урона)
+            // Rifle hits on tail (×2.0 = 2.0 damage) and engine (×1.5 = 1.5 damage)
             double hpStart = heli.Heli.Health;
             tailHitbox.BulletHitUnity(heliGo.transform.position, Vector3.up, Vector3.forward, 1.0, "rifle");
             Assert.Equal(hpStart - 2.0, heli.Heli.Health, precision: 5);
@@ -181,7 +181,7 @@ namespace Kvartal.Vehicles.Police.Tests
             engineHitbox.BulletHitUnity(heliGo.transform.position, Vector3.up, Vector3.forward, 1.0, "rifle");
             Assert.Equal(hpStart - 3.5, heli.Heli.Health, precision: 5);
 
-            // Добиваем до падения (Crash) и крушения (Wreck)
+            // Keep firing until Crash and Wreck.
             for (int i = 0; i < 5; i++)
                 tailHitbox.BulletHitUnity(heliGo.transform.position, Vector3.up, Vector3.forward, 1.0, "rifle");
 
@@ -189,7 +189,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.Equal(HeliMode.Crash, heli.Heli.Mode);
             Assert.False(heli.searchLight.enabled);
 
-            // Симулируем падение до земли -> Crashed + Wreck
+            // Simulate the fall until ground impact triggers Crashed and Wreck.
             for (int i = 0; i < 600 && sink.CrashedCount == 0; i++)
                 heli.StepPhysics(1.0 / 60.0);
 
@@ -218,20 +218,20 @@ namespace Kvartal.Vehicles.Police.Tests
             var bodyHitbox = new GameObject("BodyHitbox").AddComponent<UnityPoliceHeliHitbox>();
             bodyHitbox.Bind(heli, "body");
 
-            // Броня Ми-35 неуязвима -> подсказка игроку через Message и эффект HitMetal
+            // Invulnerable Mi-35 armor triggers a player hint via Message and the HitMetal effect.
             bodyHitbox.BulletHitUnity(heliGo.transform.position, Vector3.up, Vector3.forward, 1.0, "rifle");
             Assert.True(heli.Heli.Alive);
             Assert.NotEmpty(sink.Messages);
             Assert.Contains(sink.Effects, e => e.Fx == HeliFx.HitMetal);
 
-            // Ручной выстрел (как из сцены школы): наводит турель и отдаёт пулю в IPoliceBallisticsSink
+            // A manual shot as in the school scene aims the turret and passes the bullet to IPoliceBallisticsSink.
             heli.FireManualUnity(new Vector3(0f, 1.5f, 0f), damage: 1.2, source: "mi35_scene");
             Assert.Equal(1, heli.gunPivot.LookAtCount);
             Assert.Single(sink.Shots);
             Assert.Equal("mi35_scene", sink.Shots[0].Source);
             Assert.InRange(sink.Shots[0].Damage, 1.19f, 1.21f);
 
-            // Низкое зависание над игроком вызывает тряску камеры от потока винта (Shake)
+            // Rotor wash during a low hover over the player triggers camera shake (Shake).
             heli.StepPhysics(0.1);
             Assert.NotEmpty(sink.Shakes);
             Assert.True(sink.Shakes[0] > 0f);
@@ -250,7 +250,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.Equal(g.Y, back.Y);
             Assert.Equal(g.Z, back.Z);
 
-            // Godot Euler (rx, ry, rz) -> Unity (-rx, -ry, +rz) в градусах
+            // Godot Euler (rx, ry, rz) → Unity (-rx, -ry, +rz) in degrees
             Vector3 deg = PoliceAxes.GodotEulerRadToUnityDeg(Math.PI / 6.0, Math.PI / 2.0, Math.PI / 4.0);
             Assert.InRange(deg.x, -30.01f, -29.99f);
             Assert.InRange(deg.y, -90.01f, -89.99f);
@@ -259,7 +259,7 @@ namespace Kvartal.Vehicles.Police.Tests
         [Fact]
         public void Car_hitbox_heli_shot_event_and_look_offsets_work()
         {
-            // Дочерний хитбокс мотора (shapeIndex = 0) взрывает УАЗ с 3 попаданий из винтовки
+            // Three rifle hits on the engine child hitbox (shapeIndex = 0) blow up the UAZ.
             var carGo = new GameObject("UAZ_ChildHitbox");
             var car = carGo.AddComponent<UnityPoliceCarBehaviour>();
             var carSink = new RecordingCarSink();
@@ -276,7 +276,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.True(car.Car.IsExploded);
             Assert.Equal(1, carSink.ExplodedCount);
 
-            // Вертолёт: подписка на Heli.Shot -> OnHeliShot и поправочные углы осей турели/прожектора
+            // Helicopter Heli.Shot → OnHeliShot subscription and turret/searchlight axis corrections
             var heliGo = new GameObject("Mi35_Offsets");
             var heli = heliGo.AddComponent<UnityPoliceHeliBehaviour>();
             heli.gunPivot = new GameObject("GunPivot").transform;
@@ -306,7 +306,7 @@ namespace Kvartal.Vehicles.Police.Tests
             var heli = heliGo.AddComponent<UnityPoliceHeliBehaviour>();
             heli.gunPivot = new GameObject("GunPivot").transform;
             heli.gunPivot.position = new Vector3(0f, 10f, 0f);
-            heli.gunLookOffsetEuler = new Vector3(0f, 90f, 0f); // если у модели ствол смотрит вдоль -X/+X
+            heli.gunLookOffsetEuler = new Vector3(0f, 90f, 0f); // when the model barrel points along -X/+X
 
             heli.searchLightPivot = new GameObject("SearchPivot").transform;
             heli.searchLightPivot.position = new Vector3(0f, 10f, 0f);
@@ -317,14 +317,14 @@ namespace Kvartal.Vehicles.Police.Tests
             heli.Initialize("gunship", sink, sink, new FixedRandom(0.5));
             heli.HoverAtUnity(new Vector3(0f, 10f, 0f));
 
-            // Цель строго вдоль +Z на уровне y = 10 -> без поправки forward = (0, 0, 1); с поправкой +90° по Y -> forward = (1, 0, 0)
+            // Target directly along +Z at y = 10 gives forward = (0, 0, 1). A +90° Y correction gives forward = (1, 0, 0).
             heli.FireManualUnity(new Vector3(0f, 10f, 20f), damage: 1.0, source: "look_test");
             Vector3 gunForward = heli.gunPivot.localRotation * Vector3.forward;
             Assert.InRange(gunForward.x, 0.99f, 1.01f);
             Assert.InRange(gunForward.y, -0.01f, 0.01f);
             Assert.InRange(gunForward.z, -0.01f, 0.01f);
 
-            // Прожектор без поправки направлен на SearchAim (вниз к цели)
+            // Uncorrected searchlight points down at SearchAim.
             var targetGo = new GameObject("Target");
             targetGo.transform.position = new Vector3(0f, 0f, 10f);
             heli.targetTransform = targetGo.transform;
@@ -357,7 +357,7 @@ namespace Kvartal.Vehicles.Police.Tests
             sceneSink.OnCameraShake += _ => shakeCount++;
             sceneSink.OnBallisticShot += (_, __, ___, ____, _____, ______, _______) => shotCount++;
 
-            // Машина: попадание в мотор -> дым и звук, 3-е попадание -> взрыв и остановка дыма мотора
+            // Engine hits trigger smoke and sound. Hit 3 causes an explosion and stops engine smoke.
             var car = new GameObject("UAZ_Sink").AddComponent<UnityPoliceCarBehaviour>();
             car.Initialize("uaz", new UnityPoliceGroundProbe((_, __) => 0f), sceneSink, new FixedRandom(0.5));
             car.BulletHitUnity(Vector3.zero, Vector3.up, Vector3.forward, 1.0, "rifle", shapeIndex: 0);
@@ -370,7 +370,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.Equal(1, sceneSink.explosionParticles.PlayCount);
             Assert.Contains(sceneSink.explosionClip, sceneSink.carAudioSource.PlayedClips);
 
-            // Вертолёт Ми-35: броня -> HUD + звук металла, ручной выстрел -> вспышка + баллистика, низкое висение -> тряска
+            // Mi-35 armor triggers HUD and metal sound, manual fire triggers flash and ballistics, low hover triggers shake.
             var heli = new GameObject("Mi35_Sink").AddComponent<UnityPoliceHeliBehaviour>();
             var targetGo = new GameObject("Player");
             targetGo.transform.position = Vector3.zero;

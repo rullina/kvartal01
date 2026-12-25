@@ -1,32 +1,32 @@
-// Перевод Godot → Unity (docs/unity/export-format.md, раздел «Координаты»): S = diag(1, 1, -1).
-// Позиции, вершины, нормали: S·v. Базис: S·B·S. UV: (u, 1-v). Порядок индексов не меняется
-// (отражение Z и clockwise у Godot дают clockwise у Unity). Чистый C# без UnityEngine.
+// Godot → Unity (docs/unity/export-format.md, “Coordinates in Unity”). S = diag(1, 1, -1).
+// Use S·v for positions, vertices and normals, S·B·S for bases and (u, 1-v) for UVs. Keep index order.
+// Reflecting Z maps Godot's clockwise winding to Unity's clockwise winding. Pure C# without UnityEngine.
 using System;
 using Kvartal.Contracts;
 
 namespace Kvartal.World
 {
-    /// <summary>Положение, поворот (кватернион x,y,z,w) и масштаб в системе Unity.</summary>
+    /// <summary>Unity position, rotation (quaternion x,y,z,w) and scale.</summary>
     public struct Trs
     {
         public float Px, Py, Pz, Qx, Qy, Qz, Qw, Sx, Sy, Sz;
 
-        /// <summary>Положение в системе Unity как Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Unity position as Kvartal.Contracts.Vec3.</summary>
         public Vec3 PositionContract => new Vec3(Px, Py, Pz);
 
-        /// <summary>Масштаб как Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Scale as Kvartal.Contracts.Vec3.</summary>
         public Vec3 ScaleContract => new Vec3(Sx, Sy, Sz);
     }
 
     public static class Conv
     {
-        /// <summary>Положение позы в осях ядра (Godot) как Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Pose position in core (Godot) axes as Kvartal.Contracts.Vec3.</summary>
         public static Vec3 ToCorePosition(Pose p) => new Vec3((float)p.Ox, (float)p.Oy, (float)p.Oz);
 
-        /// <summary>Положение позы в осях Unity (смена знака Z) как Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Pose position in Unity axes (Z flipped) as Kvartal.Contracts.Vec3.</summary>
         public static Vec3 ToUnityPosition(Pose p) => new Vec3((float)p.Ox, (float)p.Oy, (float)-p.Oz);
 
-        /// <summary>Матрица 4x4 Unity по позе Godot, 16 чисел по столбцам (порядок m00,m10,m20,m30, m01…), как Matrix4x4(column0…3).</summary>
+        /// <summary>Godot pose as a Unity 4x4 matrix, 16 values in column order (m00,m10,m20,m30, m01…) like Matrix4x4(column0…3).</summary>
         public static float[] ToUnityMatrix(Pose p)
         {
             return new float[]
@@ -40,17 +40,17 @@ namespace Kvartal.World
 
         public static void ToUnityMatrix(double[] src, int o, float[] dst, int d)
         {
-            // src: O(3), X(3), Y(3), Z(3) подряд с индекса o; dst: 16 чисел с индекса d
+            // src holds consecutive O(3), X(3), Y(3), Z(3) from index o. dst holds 16 values from index d.
             dst[d + 0] = (float)src[o + 3]; dst[d + 1] = (float)src[o + 4]; dst[d + 2] = (float)-src[o + 5]; dst[d + 3] = 0;
             dst[d + 4] = (float)src[o + 6]; dst[d + 5] = (float)src[o + 7]; dst[d + 6] = (float)-src[o + 8]; dst[d + 7] = 0;
             dst[d + 8] = (float)-src[o + 9]; dst[d + 9] = (float)-src[o + 10]; dst[d + 10] = (float)src[o + 11]; dst[d + 11] = 0;
             dst[d + 12] = (float)src[o]; dst[d + 13] = (float)src[o + 1]; dst[d + 14] = (float)-src[o + 2]; dst[d + 15] = 1;
         }
 
-        /// <summary>Разложение позы на положение, поворот и масштаб (знак определителя уходит в масштаб X; сдвиг не поддержан).</summary>
+        /// <summary>Decomposes a pose into position, rotation and scale. X scale takes the determinant sign. Shear is unsupported.</summary>
         public static Trs ToUnityTrs(Pose p)
         {
-            double[] m = ToUnityBasis(p);                       // 3x3, строки: m[r*3+c]
+            double[] m = ToUnityBasis(p);                       // 3x3 rows m[r*3+c]
             double c0x = m[0], c0y = m[3], c0z = m[6], c1x = m[1], c1y = m[4], c1z = m[7], c2x = m[2], c2y = m[5], c2z = m[8];
             double sx = Math.Sqrt(c0x * c0x + c0y * c0y + c0z * c0z);
             double sy = Math.Sqrt(c1x * c1x + c1y * c1y + c1z * c1z);
@@ -66,12 +66,12 @@ namespace Kvartal.World
             return new Trs { Px = (float)p.Ox, Py = (float)p.Oy, Pz = (float)-p.Oz, Qx = (float)qx, Qy = (float)qy, Qz = (float)qz, Qw = (float)qw, Sx = (float)sx, Sy = (float)sy, Sz = (float)sz };
         }
 
-        /// <summary>Только положение и поворот (масштаб отброшен): для тел, форм и света, где Godot масштаб игнорирует.</summary>
+        /// <summary>Position and rotation only for bodies, shapes and lights where Godot ignores scale.</summary>
         public static Trs ToUnityRigid(Pose p)
         {
             var t = ToUnityTrs(p);
             t.Sx = t.Sy = t.Sz = 1;
-            if (Det(p) < 0) { /* зеркальная поза для тел не имеет смысла: поворот оставляем как есть */ }
+            if (Det(p) < 0) { /* Mirrored body poses are invalid. Keep the rotation unchanged. */ }
             return t;
         }
 
@@ -82,7 +82,7 @@ namespace Kvartal.World
 
         static double[] ToUnityBasis(Pose p)
         {
-            // B' = S B S; B[r][c]: столбцы X,Y,Z. Строки B' = s_r * s_c * B[r][c].
+            // B' = S B S with columns X,Y,Z in B[r][c]. Rows of B' = s_r * s_c * B[r][c].
             return new double[]
             {
                 p.Xx, p.Yx, -p.Zx,
@@ -93,7 +93,7 @@ namespace Kvartal.World
 
         static double[] Orthonormal(double[] m)
         {
-            // Для вырожденных масштабов: столбцы нулевой длины заменяем перпендикулярными, остальное оставляем.
+            // For degenerate scales, replace only zero-length columns with perpendicular vectors.
             double[] c0 = { m[0], m[3], m[6] }, c1 = { m[1], m[4], m[7] }, c2 = { m[2], m[5], m[8] };
             c0 = Norm(c0); c1 = Norm(c1);
             if (Len(c0) < 0.5 && Len(c1) < 0.5) { c0 = new double[] { 1, 0, 0 }; c1 = new double[] { 0, 1, 0 }; }
@@ -112,7 +112,7 @@ namespace Kvartal.World
         static double[] Sub(double[] a, double[] b) { return new[] { a[0] - b[0], a[1] - b[1], a[2] - b[2] }; }
         static double[] Cross(double[] a, double[] b) { return new[] { a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0] }; }
 
-        /// <summary>Матрица поворота (строки m[r*3+c]) → кватернион.</summary>
+        /// <summary>Converts a rotation matrix (rows m[r*3+c]) to a quaternion.</summary>
         public static void MatToQuat(double[] m, out double x, out double y, out double z, out double w)
         {
             double tr = m[0] + m[4] + m[8];
@@ -140,7 +140,7 @@ namespace Kvartal.World
             x /= n; y /= n; z /= n; w /= n;
         }
 
-        /// <summary>Поворот вектора кватернионом (для тестов).</summary>
+        /// <summary>Rotates a vector by a quaternion for tests.</summary>
         public static void Rotate(Trs t, float vx, float vy, float vz, out float ox, out float oy, out float oz)
         {
             // v' = v + 2w(q×v) + 2 q×(q×v)
@@ -149,7 +149,7 @@ namespace Kvartal.World
             ox = vx + 2 * (t.Qw * cx + dx); oy = vy + 2 * (t.Qw * cy + dy); oz = vz + 2 * (t.Qw * cz + dz);
         }
 
-        /// <summary>Номер слоя Unity для маски слоёв Godot через Kvartal.Contracts.CollisionLayers (младший бит k → слой 8+k ≤ 31; 0 → Default).</summary>
+        /// <summary>Unity layer for a Godot mask via Kvartal.Contracts.CollisionLayers (lowest set bit k → layer 8+k ≤ 31, 0 → Default).</summary>
         public static int UnityLayer(int godotMask)
         {
             if (godotMask == 0) return 0;
@@ -159,10 +159,10 @@ namespace Kvartal.World
             return CollisionLayers.ToUnityLayer(godotLayer);
         }
 
-        /// <summary>Битовая маска слоёв Godot → маска Unity через Kvartal.Contracts.CollisionLayers.ToUnityMask.</summary>
+        /// <summary>Converts a Godot layer mask via Kvartal.Contracts.CollisionLayers.ToUnityMask.</summary>
         public static int UnityLayerMask(int godotMask) => CollisionLayers.ToUnityMask(godotMask);
 
-        /// <summary>Извлечь имя поверхности ISurface.SurfaceMeta из JSON-значения WorldTag.metaValues.</summary>
+        /// <summary>Extracts ISurface.SurfaceMeta from a WorldTag.metaValues JSON value.</summary>
         public static string ParseSurfaceMeta(string json)
         {
             if (string.IsNullOrEmpty(json)) return null;

@@ -4,26 +4,26 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Weapons
 {
-    /// <summary>Что в Unity зависит от файлов с анимациями, а не от логики оружия.</summary>
+    /// <summary>Unity settings determined by animation files independently of weapon logic.</summary>
     public sealed class WeaponOptions
     {
-        /// <summary>Есть ли анимированные руки (vm в Godot). От этого зависят пауза РПГ и способ узнать длину перезарядки.</summary>
+        /// <summary>Animated hands (Godot vm) affect RPG delay and how reload duration is determined.</summary>
         public bool HasViewModel = true;
-        /// <summary>Длина клипа «перезарядка» в секундах (vm.play_once("reload")); 0 — клипа нет, берётся запасное время.</summary>
+        /// <summary>Reload clip length in seconds (vm.play_once("reload")). At 0, the clip is missing. Use fallback duration.</summary>
         public double ReloadClipSeconds;
-        /// <summary>Длина клипа «полная перезарядка при пустом магазине»; 0 — такого клипа нет.</summary>
+        /// <summary>Full reload clip length for an empty magazine. A missing clip returns 0.</summary>
         public double ReloadFullClipSeconds;
     }
 
     /// <summary>
-    /// Общая основа оружия игрока (scripts/weapons/weapon.gd, логика без модели, покачивания, частиц и звука).
-    /// Порядок тактов как в движке: ввод (Trigger, Reload), Hold у игрока, PhysicsStep, затем Process.
-    /// Все эффекты наружу идут событиями: вспышка, гильза, звуки; их рисует и играет адаптер Unity.
+    /// Player weapon logic from scripts/weapons/weapon.gd without model, bob, particles or audio.
+    /// Match engine order. Process input (Trigger, Reload), player Hold, PhysicsStep, then Process.
+    /// Emit events for muzzle flash, casings and sounds. The Unity adapter renders and plays them.
     /// </summary>
     public abstract class WeaponBase
     {
         public const double Tau = Math.PI * 2.0;
-        public const double ReloadFraction = 0.92;   // магазин встаёт за 92% клипа
+        public const double ReloadFraction = 0.92;   // Magazine seats at 92% of the clip.
 
         protected readonly IWeaponUser player;
         protected readonly IBulletSink bullets;
@@ -32,23 +32,23 @@ namespace Kvartal.Weapons
 
         public string Id { get; protected set; } = "";
 
-        /// <summary>0 — только достали, 1 — готово. Растёт за 1/2.6 с.</summary>
+        /// <summary>0 just drawn, 1 ready. Rises over 1/2.6 s.</summary>
         public double DrawT { get; set; }
-        /// <summary>Отдача модели (0..1.5), для адаптера.</summary>
+        /// <summary>Model recoil for the adapter (0..1.5).</summary>
         public double Kick { get; protected set; }
-        /// <summary>Подброс камеры вверх и боковой рывок; игрок прибавляет их к обзору.</summary>
+        /// <summary>Player adds upward kick and sideways jerk to the view.</summary>
         public double ViewPitchKick { get; protected set; }
         public double ViewRollKick { get; protected set; }
 
-        /// <summary>Вспышка выстрела.</summary>
+        /// <summary>Muzzle flash.</summary>
         public event Action Flashed;
-        /// <summary>Гильза: точка окна выброса в осях модели, длина, радиус, задержка вылета (с).</summary>
+        /// <summary>Casing ejection port in model coordinates, length, radius and ejection delay (s).</summary>
         public event Action<Vec3, float, float, double> ShellEjected;
-        /// <summary>Звук без привязки к месту (Sfx.play): имя, громкость дБ.</summary>
+        /// <summary>Nonspatial sound (Sfx.play) by name and volume in dB.</summary>
         public event Action<string, double> SfxPlayed;
-        /// <summary>Звук выстрела (Sfx.shot): "mg", "pistol", "rifle".</summary>
+        /// <summary>Gunshot (Sfx.shot) uses "mg", "pistol" or "rifle".</summary>
         public event Action<string> ShotSound;
-        /// <summary>Началась перезарядка: полная ли (пустой магазин) и сколько длится клип.</summary>
+        /// <summary>Reload started. Report whether full (empty magazine) and the clip duration.</summary>
         public event Action<bool, double> ReloadStarted;
 
         protected WeaponBase(IWeaponUser player, IBulletSink bullets, IRandom random, WeaponOptions options)
@@ -56,14 +56,14 @@ namespace Kvartal.Weapons
             this.player = player; this.bullets = bullets; this.random = random; this.options = options ?? new WeaponOptions();
         }
 
-        // --- переопределяется ---
+        // --- Overrides ---
         public virtual void Trigger() { }
         public virtual void Hold() { }
         public virtual double ViewAngle(double z) => 62.0 - 14.0 * z;
 
         /// <summary>
-        /// Множитель чувствительности мыши в прицеле: отношение тангенсов половин углов обзора,
-        /// чтобы градус на экране соответствовал одному сдвигу мыши при любом зуме (свод 4.6).
+        /// Scoped mouse sensitivity uses the ratio of half-FOV tangents to keep
+        /// mouse travel per screen degree constant at any zoom (rules 4.6).
         /// </summary>
         public virtual double ViewScale(double z) =>
             Math.Tan(DegToRad(ViewAngle(z) * 0.5)) / Math.Tan(DegToRad(ViewAngle(0.0) * 0.5));
@@ -71,14 +71,14 @@ namespace Kvartal.Weapons
         public virtual bool Scoped => false;
         public virtual bool HasAmmo => false;
 
-        /// <summary>Игрок взял оружие в руки.</summary>
+        /// <summary>Player equipped the weapon.</summary>
         public virtual void OnDraw() => DrawT = 0.0;
 
         public virtual void OnHolster() { }
 
         public virtual void PhysicsStep(double dt) { }
 
-        /// <summary>Кадр процесса: достаём оружие, затухает отдача. dt в секундах реального времени.</summary>
+        /// <summary>Process frame. Draw the weapon and decay recoil. dt in real seconds.</summary>
         public virtual void Process(double dt)
         {
             DrawT = Math.Min(1.0, DrawT + dt * 2.6);
@@ -87,18 +87,18 @@ namespace Kvartal.Weapons
             ViewRollKick = Lerp(ViewRollKick, 0.0, 1.0 - Math.Exp(-dt * 9.0));
         }
 
-        /// <summary>Множитель обзора игрока в прицеле (player.view_scale): тангенс относительно 31° (62° по вертикали).</summary>
+        /// <summary>Aiming view scale (player.view_scale) uses the tangent relative to 31° (62° vertical).</summary>
         public static double PlayerViewScale(WeaponBase current, double zoom) =>
             current == null ? 1.0 : Math.Tan(DegToRad(current.ViewAngle(zoom) * 0.5)) / Math.Tan(DegToRad(31.0));
 
-        // --- помощники ---
+        // --- Helpers ---
         public static double DegToRad(double d) => d * Math.PI / 180.0;
 
         protected static double Lerp(double a, double b, double t) => a + (b - a) * t;
 
         protected static double Clamp(double v, double lo, double hi) => v < lo ? lo : (v > hi ? hi : v);
 
-        /// <summary>Отдача камеры: подброс вверх и случайный крен в сторону.</summary>
+        /// <summary>Camera recoil adds upward kick and random sideways roll.</summary>
         protected void RecoilView(double pitch, double roll = 0.0)
         {
             ViewPitchKick += pitch;
@@ -106,7 +106,7 @@ namespace Kvartal.Weapons
             ViewRollKick += roll * sign * random.Range(0.5, 1.0);
         }
 
-        /// <summary>Разброс по кругу: направление прицеливания плюс случайный сдвиг в плоскости камеры радиусом до sp.</summary>
+        /// <summary>Circular spread adds a random camera-plane offset of radius up to sp to the aim direction.</summary>
         protected Vec3 SpreadDirection(Vec3 aim, double sp)
         {
             double a = random.Next() * Tau;
@@ -126,7 +126,7 @@ namespace Kvartal.Weapons
         protected void PitchKick(double amount) => player.Pitch = Clamp(player.Pitch + amount, -1.46, 1.43);
     }
 
-    /// <summary>Оружие с магазином и перезарядкой: общая часть АК и ПМ.</summary>
+    /// <summary>Shared magazine and reload logic for the AK and PM.</summary>
     public abstract class MagazineWeapon : WeaponBase
     {
         public AmmoMagazine Ammo { get; protected set; }
@@ -141,7 +141,7 @@ namespace Kvartal.Weapons
         public string AmmoText => Ammo.Text;
         public bool AmmoLow => Ammo.Low || Ammo.Reloading;
 
-        /// <summary>R: сменить магазин. Пустой — длинный клип (затвор), иначе короткий.</summary>
+        /// <summary>R swaps magazines. Use the long clip with bolt action when empty, otherwise the short clip.</summary>
         public void Reload()
         {
             if (!Ammo.CanReload || DrawT < ReadyThreshold) return;
@@ -162,7 +162,7 @@ namespace Kvartal.Weapons
         public override void Process(double dt)
         {
             base.Process(dt);
-            if (Ammo.Step(dt)) RaiseSfx("metal", -14.0);   // магазин встал
+            if (Ammo.Step(dt)) RaiseSfx("metal", -14.0);   // Magazine seated.
         }
     }
 }

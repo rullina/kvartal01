@@ -274,7 +274,7 @@ def csv_text(totals):
 def display(value):
     if value == "":
         return "—"
-    return html.escape(str(value).replace(".", ",") if isinstance(value, float) else str(value))
+    return html.escape(str(value))
 
 
 def video_url(settings, folder, staging, trial, view):
@@ -302,8 +302,8 @@ def media(settings, folder, output, frames):
 
     def foot_status(frame, foot):
         if yes(frame, foot + "_block") or float(frame[foot + "_depth_m"]) > .001:
-            return "тумба"
-        return "пол" if planted(frame, foot) else "воздух"
+            return "block"
+        return "floor" if planted(frame, foot) else "air"
 
     traces = {}
     for trial in ("A01-open", "A01-block"):
@@ -315,22 +315,22 @@ def media(settings, folder, output, frames):
 
 
 def row_html(row):
-    outcome = {"disabled": "Выведен из строя", "fell_recovered": "Падение и подъём",
-               "interrupted": "Прерывание", "stagger_recovered": "Устоял после пошатывания",
-               "held_mode": "Режим сохранён"}[row["outcome"]]
+    outcome = {"disabled": "Disabled", "fell_recovered": "Fall and recovery",
+               "interrupted": "Interrupted", "stagger_recovered": "Stayed upright after staggering",
+               "held_mode": "Mode retained"}[row["outcome"]]
     if row["method"] == "A":
-        start = "стойка" if row["pose"] == "aim" else f"ходьба {display(round(float(row['phase_actual']), 3))}"
-        side = "вправо" if row["side"] == "1" else "влево"
-        support = {"left": "Л", "right": "П", "both": "Л+П", "none": "без опоры"}[row["support_at_input"]]
-        start += f", {support}, {row['impulse_ns']} Н·с {side}"
+        start = "standing" if row["pose"] == "aim" else f"walking {display(round(float(row['phase_actual']), 3))}"
+        side = "right" if row["side"] == "1" else "left"
+        support = {"left": "L", "right": "R", "both": "L+R", "none": "unsupported"}[row["support_at_input"]]
+        start += f", {support}, {row['impulse_ns']} N·s {side}"
         if yes(row, "block"):
-            start += ", тумба"
+            start += ", block"
     else:
-        start = "без попадания" if row["damage"] == "0" else f"{row['damage']} ед."
+        start = "no hit" if row["damage"] == "0" else f"{row['damage']} damage"
         if row["hits"] > 1:
             start += f" × {row['hits']}"
     if row["screening_fault"]:
-        outcome += " · отклонение"
+        outcome += " · deviation"
     fields = [row["id"], start, outcome, row["corrective_step_ms"],
               f"{display(row['left_slide_cm_first_second'])} / {display(row['right_slide_cm_first_second'])}",
               row["max_grip_cm_required"], f"{display(row['max_aim_delta_deg'])} / {display(row['aim_return_ms'])}",
@@ -341,26 +341,26 @@ def row_html(row):
 
 def extra_player(trial, recordings):
     if trial not in recordings:
-        return "<p class='extra-copy'>Кадров этого дубля в выгрузке нет.</p>"
-    return (f'<video id="video-{trial}" controls muted playsinline aria-label="Запись {trial}"></video>'
-            f'<div class="extra-copy"><label>Ракурс <select class="extra-view" data-target="video-{trial}" '
-            f'data-trial="{trial}"><option value="side">Сбоку</option><option value="player">От игрока</option>'
+        return "<p class='extra-copy'>This export contains no frames for this take.</p>"
+    return (f'<video id="video-{trial}" controls muted playsinline aria-label="Take {trial}"></video>'
+            f'<div class="extra-copy"><label>View <select class="extra-view" data-target="video-{trial}" '
+            f'data-trial="{trial}"><option value="side">Side</option><option value="player">Player</option>'
             '</select></label></div>')
 
 
 def gameplay_rows(events):
-    decisions = {"fall": "Команда падения", "stagger": "Пошатывание", "already_down": "Тело уже на полу"}
+    decisions = {"fall": "Fall command", "stagger": "Stagger", "already_down": "Already down"}
     for trial in EXPECTED_B:
         for event in events.get(trial, ()):
             amount = ""
             if event["kind"] == "hit":
-                label = "Попадание" + (" · выведен из строя" if yes(event, "flag") else "")
-                amount = f"{event['damage']} ед."
+                label = "Hit" + (" · disabled" if yes(event, "flag") else "")
+                amount = f"{event['damage']} damage"
             elif event["kind"] == "decision":
                 label = decisions[event["detail"]]
             elif event["kind"] == "impulse":
-                label = "Импульс · " + event["part"]
-                amount = f"{display(round(math.hypot(*vector(event, 'vector')), 3))} Н·с"
+                label = "Impulse · " + event["part"]
+                amount = f"{display(round(math.hypot(*vector(event, 'vector')), 3))} N·s"
             else:
                 continue
             fields = (trial, event["tick"], ms(event["tick"]), label, amount, event["hp"])
@@ -381,67 +381,67 @@ def report(folder, output, ci_url, settings, totals, checks, perf, frames, event
     pairs = sum(yes(row, "block") for row in totals)
     captures = all(view in recordings.get(name, {}) for name in ("A01-open", "A01-block") for view in ("side", "player"))
     series_falls = [e for e in events["B-series"] if e["kind"] == "decision" and e["detail"] == "fall"]
-    series_time = f" на {display(ms(series_falls[0]['tick']))} мс" if series_falls else ""
-    note = (f"Пять стартов, один из них отложенный. В главной паре до воздействия динамических тел "
-            f"{free['dynamic_before']}. Решатель зарегистрировал контакт стоп с тумбой на "
-            f"{block['foot_block_solver_ticks']} тиках. Тиков с геометрическим пересечением "
+    series_time = f" at {display(ms(series_falls[0]['tick']))} ms" if series_falls else ""
+    note = (f"Five starts, one delayed. Dynamic bodies in the main pair before impact: "
+            f"{free['dynamic_before']}. The solver detected foot contact with the block over "
+            f"{block['foot_block_solver_ticks']} ticks. Ticks with geometric overlap: "
             f"{block['foot_block_overlap_ticks']}.")
     if not captures:
-        note = "Записи одного или обоих ракурсов отсутствуют. Замеры приведены по CSV стенда."
+        note = "One or both camera recordings are missing. Measurements come from the test CSV."
     summaries = {
-        "LEDE": f"В {pairs} парных опытах штатный D2 сохранил кинематический режим. "
-                "Самостоятельный шаг от импульса не появился. Игровое попадание проверено отдельной серией.",
+        "LEDE": f"Stock D2 stayed kinematic in {pairs} paired trials. "
+                "The impulse prompted no independent step. A separate series tested in-game hits.",
         "CAPTURE_STATUS": note,
-        "BEST": f"49 ед. по броне. HP {best['hp_before']} → {best['hp_after']}. Команд падения {best['fall_commands']}. "
-                f"Управление вернулось за {display(best['control_return_ms'])} мс. "
-                f"До этого ствол отклонялся на {display(best['max_aim_deviation_first_reaction_deg'])}°. "
-                f"Зазор при требуемом хвате до {display(best['max_grip_cm_required'])} см.",
-        "PROBLEM": f"Повторный ввод во время подъёма вызвал {problem['fall_commands']} команды падения за дубль. "
-                   f"Левая кисть уходила от опоры на {display(problem['max_grip_cm_all'])} см с учётом времени на полу. "
-                   f"Последний возврат управления — {display(problem['control_return_ms'])} мс от первого попадания.",
-        "GAMEPLAY": f"Одно попадание на 50 и третий выстрел серии 3 × 28 перевели тело в падение{series_time} в серии. "
-                    f"В смертельном дубле таз сместился за последнюю секунду на {display(dead['dead_last_second_pelvis_cm'])} см. "
-                    f"Фактических выстрелов NPC — {shots}, в запрещённом состоянии — {prohibited}. "
-                    f"Наибольший угол между стволом и выпущенным снарядом — {display(max_angle)}°.",
-        "D2_PLUS": "Исходный риг, штатное попадание, измеримый переход к физике и подъём из позы на полу.",
-        "D2_CONCLUSION": f"В паре запрошено {free['impulse_ns']} Н·с, в кинематическом режиме принято 0. "
-                         "Условия для сравнения реактивной постановки ноги ещё предстоит проверить с активным ригом.",
-        "VERDICT": f"Критические пороги превышены в {rejected} дублях. "
-                   "D2 остаётся исходной точкой. Выбор изменит воспроизводимый направленный шаг ARC с тем же входом, "
-                   "сохранением требуемого хвата и возвратом к прицеливанию без скачка модели.",
+        "BEST": f"Armor took 49 damage. HP {best['hp_before']} → {best['hp_after']}. Fall commands: {best['fall_commands']}. "
+                f"Control returned after {display(best['control_return_ms'])} ms. "
+                f"Barrel deviation reached {display(best['max_aim_deviation_first_reaction_deg'])}° before then. "
+                f"The required grip gap peaked at {display(best['max_grip_cm_required'])} cm.",
+        "PROBLEM": f"Repeat input while rising triggered {problem['fall_commands']} fall commands in one take. "
+                   f"The left hand moved {display(problem['max_grip_cm_all'])} cm from its support, including time on the floor. "
+                   f"Control last returned {display(problem['control_return_ms'])} ms after the first hit.",
+        "GAMEPLAY": f"A single 50-damage hit and the third shot in the 3 × 28 series both caused falls. The series triggered a fall{series_time}. "
+                    f"In the fatal take the pelvis moved {display(dead['dead_last_second_pelvis_cm'])} cm in the final second. "
+                    f"NPC shots: {shots}, including {prohibited} in prohibited states. "
+                    f"Peak barrel-to-projectile angle was {display(max_angle)}°.",
+        "D2_PLUS": "Stock rig and hit response, measurable transition to physics and recovery from the floor.",
+        "D2_CONCLUSION": f"The pair requested {free['impulse_ns']} N·s. The kinematic rig accepted 0. "
+                         "An active rig still needs to verify the conditions for comparing reactive foot placement.",
+        "VERDICT": f"Critical thresholds were exceeded in {rejected} takes. "
+                   "D2 remains the baseline. Switch if ARC reliably steps in the expected direction with the same input, "
+                   "maintains the required grip and resumes aiming without a sudden model jump.",
     }
     checked = [e["id"] for e in checks if yes(e, "passed")]
-    summaries["CHECKS"] = (f"Прошли {len(checked)} из {len(checks)} проверок сцены. "
-                           "Сюда входят перемещение камеры и два полных сброса. "
-                           f"Максимальный перенос корня за тик — {display(max(r['max_root_step_cm'] for r in totals))} см, "
-                           f"таза в мире — {display(max(r['max_pelvis_step_cm'] for r in totals))} см.")
+    summaries["CHECKS"] = (f"Passed {len(checked)} of {len(checks)} scene checks, "
+                           "including camera movement and two full resets. "
+                           f"Peak movement per tick was {display(max(r['max_root_step_cm'] for r in totals))} cm at the root and "
+                           f"{display(max(r['max_pelvis_step_cm'] for r in totals))} cm at the pelvis in world space.")
     if perf:
         f = perf[0]
         driver = folder / "renderer.txt"
         renderer = next((line.split(":", 1)[1].strip()
                          for line in driver.read_text().splitlines() if line.startswith("OpenGL renderer string:")),
-                        "программный режим Wine") if driver.exists() else "программный режим Wine"
-        summaries["PERF"] = (f"Отдельный прогон {f['scenario']}, {f['samples']} кадров без записи. "
-                             f"p50/p95/p99 — {f['p50_ms']} / {f['p95_ms']} / {f['p99_ms']} мс. "
+                        "Wine software rendering") if driver.exists() else "Wine software rendering"
+        summaries["PERF"] = (f"Separate {f['scenario']} run, {f['samples']} frames without capture. "
+                             f"p50/p95/p99 — {f['p50_ms']} / {f['p95_ms']} / {f['p99_ms']} ms. "
                              f"{settings['cpu']}, {renderer}, Wine {settings['graphics']}.")
     else:
-        summaries["PERF"] = "Выборка времени кадра отсутствует."
+        summaries["PERF"] = "No frame time samples."
     rig = ", ".join(settings["clips"])
-    summaries["RIG"] = (f"{settings['rig']}, {len(settings['bones'])} костей, {settings['skinBindPoses']} bind pose. "
+    summaries["RIG"] = (f"{settings['rig']}, {len(settings['bones'])} bones, {settings['skinBindPoses']} bind poses. "
                         f"Animator.avatar — {settings['avatar']}, isValid — {settings['avatarValidity']}, "
-                        f"isHuman — {settings['avatarHuman']}. Проиграны клипы {rig}. "
-                        f"Винтовка прикреплена к Bip01 R Hand. Привязки {', '.join(settings['slots'])}.")
+                        f"isHuman — {settings['avatarHuman']}. Clips played: {rig}. "
+                        f"Rifle attached to Bip01 R Hand. Bindings: {', '.join(settings['slots'])}.")
 
     def dt_dd(label, value):
         return f"<div><dt>{html.escape(label)}</dt><dd>{html.escape(str(value))}</dd></div>"
 
     settings_html = "".join(dt_dd(label, value) for label, value in [
-        ("Сцена и рендер", f"Unity {settings['unity']} · {settings['resolution']}"),
-        ("Шаг физики", "1/60 с"),
-        ("Физический риг", f"{settings['bodyMass']:g} кг · грудь {settings['chestMass']:g} кг"),
-        ("Решатель тел", f"{settings['solverPosition']} / {settings['solverVelocity']}"),
-        ("Трение пола и тумбы", f"{settings['floorDynamicFriction']:g} / {settings['floorStaticFriction']:g} · Average"),
-        ("Камеры", f"{settings['player']['verticalFov']:g}° игрок · {settings['side']['verticalFov']:g}° сбоку"),
+        ("Scene and renderer", f"Unity {settings['unity']} · {settings['resolution']}"),
+        ("Physics step", "1/60 s"),
+        ("Physical rig", f"{settings['bodyMass']:g} kg · chest {settings['chestMass']:g} kg"),
+        ("Body solver", f"{settings['solverPosition']} / {settings['solverVelocity']}"),
+        ("Floor and block friction", f"{settings['floorDynamicFriction']:g} / {settings['floorStaticFriction']:g} · Average"),
+        ("Cameras", f"{settings['player']['verticalFov']:g}° player · {settings['side']['verticalFov']:g}° side"),
     ])
     substitutions = {key: html.escape(text) for key, text in summaries.items()}
     substitutions.update({
@@ -450,8 +450,8 @@ def report(folder, output, ci_url, settings, totals, checks, perf, frames, event
         "GAME_EVENTS": "\n".join(gameplay_rows(events)),
         "VIDEO_JSON": json.dumps(playback, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"),
         "CSV_URL": "data:text/csv;charset=utf-8;base64," + base64.b64encode(csv_text(totals).encode()).decode("ascii"),
-        "CI_LINK": f'<a href="{html.escape(ci_url, quote=True)}">Прогон Unity · {html.escape(settings["source"][:12])}</a>'
-                   if ci_url else f'Ревизия <code>{html.escape(settings["source"])}</code>.',
+        "CI_LINK": f'<a href="{html.escape(ci_url, quote=True)}">Unity run · {html.escape(settings["source"][:12])}</a>'
+                   if ci_url else f'Revision <code>{html.escape(settings["source"])}</code>.',
     })
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
     for key, value in substitutions.items():

@@ -18,7 +18,7 @@ namespace Kvartal.Doors.Tests
                 if (_doc == null)
                 {
                     string path = Path.Combine(AppContext.BaseDirectory, "vectors.json");
-                    Assert.True(File.Exists(path), "нет vectors.json: sh tools/unity-doors/export_vectors.sh");
+                    Assert.True(File.Exists(path), "missing vectors.json: sh tools/unity-doors/export_vectors.sh");
                     _doc = JsonDocument.Parse(File.ReadAllText(path));
                 }
                 return _doc.RootElement;
@@ -28,7 +28,7 @@ namespace Kvartal.Doors.Tests
         public static void Near(double expected, double actual, string what, double tol = 1e-5)
         {
             double limit = tol * Math.Max(1.0, Math.Abs(expected));
-            Assert.True(Math.Abs(expected - actual) <= limit, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
+            Assert.True(Math.Abs(expected - actual) <= limit, what + ": expected " + expected.ToString("R") + ", got " + actual.ToString("R"));
         }
 
         public static Vec3 Vec(JsonElement a) { return new Vec3((float)a[0].GetDouble(), (float)a[1].GetDouble(), (float)a[2].GetDouble()); }

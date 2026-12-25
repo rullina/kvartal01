@@ -16,10 +16,10 @@ namespace Kvartal.World.Tests
                 int bit = CollisionLayers.Bit(godotLayer);
                 Assert.Equal(CollisionLayers.ToUnityLayer(godotLayer), Conv.UnityLayer(bit));
             }
-            // Маска с несколькими битами берёт младший установленный бит
+            // Use the lowest set bit in a multi-bit mask.
             Assert.Equal(CollisionLayers.ToUnityLayer(CollisionLayers.World), Conv.UnityLayer(LayerMasks.WorldAndVehicle));
             Assert.Equal(CollisionLayers.ToUnityLayer(CollisionLayers.Vehicle), Conv.UnityLayer(CollisionLayers.Bit(CollisionLayers.Vehicle) | CollisionLayers.Bit(CollisionLayers.Debris)));
-            // Слой выше MaxGodotLayer зажимается в 31
+            // Clamp layers above MaxGodotLayer to 31.
             Assert.Equal(31, Conv.UnityLayer(1 << 24));
         }
 

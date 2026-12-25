@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Kvartal.World.District.Tests
 {
-    /// <summary>Тесты Unity-адаптера U-20 (данные и геометрия района) против минимальных заглушек UnityEngine.</summary>
+    /// <summary>Test the U-20 Unity adapter (district data and geometry) against minimal UnityEngine stubs.</summary>
     public class DistrictAdapterTests
     {
         static string FindDataDir()

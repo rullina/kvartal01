@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kvartal.Core.State.Tests
 {
-    /// <summary>Аналог tests/checkpoint.gd: чтение, запись, повреждение и проверка слота.</summary>
+    /// <summary>Covers tests/checkpoint.gd for slot reads, writes, corruption and validation.</summary>
     public class CheckpointTests
     {
         public static CheckpointData Sample(string id = "stairs")
@@ -42,7 +42,7 @@ namespace Kvartal.Core.State.Tests
             var saved = CheckpointStore.Read(path);
             Assert.NotNull(saved);
             Assert.Equal(data, saved);
-            data.Stats.Deaths = 2;                              // статистика слота независима
+            data.Stats.Deaths = 2;                              // slot stats are independent
             Assert.Equal(1, saved.Stats.Deaths);
             File.Delete(path);
         }
@@ -54,14 +54,14 @@ namespace Kvartal.Core.State.Tests
             var good = Sample();
             Assert.Equal(StoreResult.Ok, CheckpointStore.Write(good, path));
             var broken = Sample(); broken.Doors.Clear(); broken.Lid = false;
-            Assert.Equal(StoreResult.Ok, CheckpointStore.Write(broken, path));   // замена слота
+            Assert.Equal(StoreResult.Ok, CheckpointStore.Write(broken, path));   // replace slot
             var invalid = Sample(); invalid.Hp = double.NaN;
             Assert.Equal(StoreResult.InvalidData, CheckpointStore.Write(invalid, path));
-            Assert.Equal(broken, CheckpointStore.Read(path));                    // плохое обновление не портит слот
+            Assert.Equal(broken, CheckpointStore.Read(path));                    // invalid update preserves slot
             Assert.False(File.Exists(path + ".tmp"));
 
             byte[] bytes = File.ReadAllBytes(path);
-            bytes[36] ^= 1;                                                       // как в Godot-тесте: бит в данных
+            bytes[36] ^= 1;                                                       // flip a data bit as in the Godot test
             File.WriteAllBytes(path, bytes);
             Assert.Null(CheckpointStore.Read(path));
             File.Delete(path);

@@ -1,6 +1,6 @@
-// Импортёр мира Kvartal (U-01b): читает выгрузку Godot v2 (docs/unity/export-format.md) и собирает префаб мира.
-// Вся логика разбора и перевода данных — в Kvartal.World (чистый C#, под dotnet-тестами); здесь только вызовы Unity.
-// НЕ ПРОВЕРЕНО в Unity: в облаке редактор не запускается, код ни разу не компилировался Unity.
+// Kvartal world importer (U-01b). Builds a world prefab from a Godot v2 export (docs/unity/export-format.md).
+// Kvartal.World handles parsing and conversion in pure C# with .NET tests. This file handles only Unity calls.
+// UNVERIFIED in Unity. The cloud editor cannot run here and Unity has never compiled this code.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -15,11 +15,11 @@ namespace Kvartal.World.Editor
     [Serializable]
     public sealed class WorldImportOptions
     {
-        public string exportDir = "";                    // папка с world.json (результат export_world.gd)
-        public string repoRoot = "";                     // корень репозитория: оттуда берутся res://-текстуры
-        public string outDir = "Assets/Generated/World"; // куда писать меши, материалы, префаб
-        public float lightEnergyScale = 1f;              // Godot energy → intensity URP (подбирается сверкой U-03)
-        public string scope = "";                        // "" — всё, district или school — только эта область
+        public string exportDir = "";                    // folder containing world.json from export_world.gd
+        public string repoRoot = "";                     // repository root for res:// textures
+        public string outDir = "Assets/Generated/World"; // output folder for meshes, materials and prefab
+        public float lightEnergyScale = 1f;              // Godot energy → URP intensity, calibrated in U-03
+        public string scope = "";                        // "" imports everything, district or school imports only that area
         public bool createColliders = true;
         public bool createLights = true;
         public bool instantiateInScene = true;
@@ -31,9 +31,9 @@ namespace Kvartal.World.Editor
         public List<string> Notes = new List<string>();
         public override string ToString()
         {
-            return "Мир импортирован: мешей " + Meshes + ", материалов " + Materials + ", текстур " + Textures + ", узлов " + Nodes +
-                   " (из них MultiMesh " + Groups + "), тел " + Bodies + ", коллайдеров " + Colliders + ", света " + Lights +
-                   ", маркеров " + Markers + ", надписей " + Labels + ", замечаний " + Notes.Count;
+            return "World imported: meshes " + Meshes + ", materials " + Materials + ", textures " + Textures + ", nodes " + Nodes +
+                   " (including MultiMesh " + Groups + "), bodies " + Bodies + ", colliders " + Colliders + ", lights " + Lights +
+                   ", markers " + Markers + ", labels " + Labels + ", notes " + Notes.Count;
         }
     }
 
@@ -42,11 +42,11 @@ namespace Kvartal.World.Editor
         [MenuItem("Kvartal/Мир/Импортировать выгрузку мира…")]
         static void OpenWindow() { EditorWindow.GetWindow<WorldImportWindow>("Импорт мира").Show(); }
 
-        /// <summary>Пакетный запуск: Unity -batchmode -quit -projectPath unity/Kvartal01 -executeMethod Kvartal.World.Editor.WorldImporter.ImportFromCommandLine -world-export ПАПКА [-repo-root КОРЕНЬ] [-world-scope district|school]</summary>
+        /// <summary>Batch command: Unity -batchmode -quit -projectPath unity/Kvartal01 -executeMethod Kvartal.World.Editor.WorldImporter.ImportFromCommandLine -world-export DIRECTORY [-repo-root ROOT] [-world-scope district|school]</summary>
         public static void ImportFromCommandLine()
         {
             var o = new WorldImportOptions { exportDir = Arg("-world-export"), repoRoot = Arg("-repo-root") ?? DefaultRepoRoot(), scope = Arg("-world-scope") ?? "", instantiateInScene = false };
-            if (string.IsNullOrEmpty(o.exportDir)) { Debug.LogError("[world] нужен -world-export ПАПКА"); EditorApplication.Exit(2); return; }
+            if (string.IsNullOrEmpty(o.exportDir)) { Debug.LogError("[world] -world-export DIRECTORY is required"); EditorApplication.Exit(2); return; }
             try { Debug.Log("[world] " + Import(o)); }
             catch (Exception e) { Debug.LogError("[world] " + e); EditorApplication.Exit(1); }
         }
@@ -58,7 +58,7 @@ namespace Kvartal.World.Editor
             return null;
         }
 
-        /// <summary>Проект лежит в репозитории по пути unity/Kvartal01: корень репозитория — на два уровня выше проекта.</summary>
+        /// <summary>The repository root is two levels above the unity/Kvartal01 project.</summary>
         public static string DefaultRepoRoot()
         {
             string project = Path.GetDirectoryName(Application.dataPath);
@@ -69,7 +69,7 @@ namespace Kvartal.World.Editor
         {
             var pkg = WorldPackage.Open(o.exportDir);
             var errors = pkg.Validate();
-            if (errors.Count > 0) throw new InvalidDataException("Выгрузка не прошла проверку:\n" + string.Join("\n", errors.ToArray()));
+            if (errors.Count > 0) throw new InvalidDataException("Export validation failed:\n" + string.Join("\n", errors.ToArray()));
             var report = new WorldImportReport();
             var ctx = new Ctx { O = o, Pkg = pkg, Doc = pkg.Doc, R = report };
             EnsureFolder(o.outDir);
@@ -100,7 +100,7 @@ namespace Kvartal.World.Editor
         sealed class Ctx
         {
             public WorldImportOptions O; public WorldPackage Pkg; public WorldDoc Doc; public WorldImportReport R;
-            public Dictionary<string, string> TexPaths = new Dictionary<string, string>();     // ссылка из выгрузки → путь ассета
+            public Dictionary<string, string> TexPaths = new Dictionary<string, string>();     // export reference → asset path
             public HashSet<string> NormalTex = new HashSet<string>(), AlphaTransp = new HashSet<string>();
             public Dictionary<string, Texture2D> Tex = new Dictionary<string, Texture2D>();
             public MaterialPlan[] Plans;
@@ -109,7 +109,7 @@ namespace Kvartal.World.Editor
             public Material Fallback;
         }
 
-        // ---------------------------------------------------------------- текстуры
+        // ---------------------------------------------------------------- Textures
 
         static void ImportTextures(Ctx c)
         {
@@ -119,7 +119,7 @@ namespace Kvartal.World.Editor
                 var plan = c.Plans[i];
                 if (plan.Kind == MatKind.Custom)
                 {
-                    // Текстуры шейдеров квартала несут данные в альфе (шероховатость): прозрачность из альфы не делаем.
+                    // District shaders store roughness in texture alpha. Never interpret it as transparency.
                     foreach (var sp in plan.ShaderParams)
                         if (sp.Kind == ParamKind.Texture || sp.Kind == ParamKind.NormalTexture) Want(c, sp.Texture, sp.Kind == ParamKind.NormalTexture, false);
                     continue;
@@ -137,7 +137,7 @@ namespace Kvartal.World.Editor
                 if (src.StartsWith("res://"))
                 {
                     string from = Path.Combine(c.O.repoRoot, src.Substring(6));
-                    if (!File.Exists(from)) { c.R.Notes.Add("нет файла текстуры " + src + " (проверь repoRoot)"); c.TexPaths.Remove(src); continue; }
+                    if (!File.Exists(from)) { c.R.Notes.Add("missing texture file " + src + " (check repoRoot)"); c.TexPaths.Remove(src); continue; }
                     File.Copy(from, dstFull, true);
                 }
                 else if (src.StartsWith("embedded:"))
@@ -169,7 +169,7 @@ namespace Kvartal.World.Editor
             float[] px = GradientBaker.Bake(g);
             var t = new Texture2D(g.Width, g.Height, TextureFormat.RGBA32, false);
             var cols = new Color[g.Width * g.Height];
-            for (int y = 0; y < g.Height; y++)                       // строки Godot идут сверху вниз, у Texture2D — снизу вверх
+            for (int y = 0; y < g.Height; y++)                       // Godot rows run top to bottom, Texture2D rows bottom to top.
                 for (int x = 0; x < g.Width; x++)
                 {
                     int s = (y * g.Width + x) * 4, d = (g.Height - 1 - y) * g.Width + x;
@@ -202,7 +202,7 @@ namespace Kvartal.World.Editor
             }
         }
 
-        // ---------------------------------------------------------------- материалы
+        // ---------------------------------------------------------------- Materials
 
         static void PlanMaterials(Ctx c)
         {
@@ -213,19 +213,19 @@ namespace Kvartal.World.Editor
         static void BuildMaterials(Ctx c)
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit"), unlit = Shader.Find("Universal Render Pipeline/Unlit");
-            if (lit == null) { lit = Shader.Find("Standard"); c.R.Notes.Add("URP/Lit не найден (URP не подключён?), взят Standard"); }
+            if (lit == null) { lit = Shader.Find("Standard"); c.R.Notes.Add("URP/Lit missing (is URP installed?), using Standard"); }
             if (unlit == null) unlit = Shader.Find("Unlit/Texture");
             c.Mats = new Material[c.Doc.Materials.Length];
             for (int i = 0; i < c.Mats.Length; i++)
             {
                 var p = c.Plans[i];
                 Shader custom = p.Kind == MatKind.Custom ? Shader.Find(p.UnityShader) : null;
-                if (p.Kind == MatKind.Custom && custom == null) c.R.Notes.Add("материал " + p.Name + ": шейдер " + p.UnityShader + " не найден (Assets/Kvartal/Shaders/Env), заглушка");
+                if (p.Kind == MatKind.Custom && custom == null) c.R.Notes.Add("material " + p.Name + ": shader " + p.UnityShader + " missing (Assets/Kvartal/Shaders/Env), using placeholder");
                 var m = new Material(custom != null ? custom : p.Kind == MatKind.Unlit ? unlit : lit) { name = p.Name, enableInstancing = true };
                 if (custom != null)
                 {
                     ApplyShaderParams(c, m, p);
-                    foreach (string n in p.Notes) c.R.Notes.Add("материал " + p.Name + ": " + n);
+                    foreach (string n in p.Notes) c.R.Notes.Add("material " + p.Name + ": " + n);
                     AssetDatabase.CreateAsset(m, c.O.outDir + "/Materials/" + SafeName(p.Name) + ".mat");
                     c.Mats[i] = m;
                     c.R.Materials++;
@@ -266,7 +266,7 @@ namespace Kvartal.World.Editor
                     m.EnableKeyword("_ALPHATEST_ON");
                     m.renderQueue = (int)RenderQueue.AlphaTest;
                 }
-                foreach (string n in p.Notes) c.R.Notes.Add("материал " + p.Name + ": " + n);
+                foreach (string n in p.Notes) c.R.Notes.Add("material " + p.Name + ": " + n);
                 AssetDatabase.CreateAsset(m, c.O.outDir + "/Materials/" + SafeName(p.Name) + ".mat");
                 c.Mats[i] = m;
                 c.R.Materials++;
@@ -280,17 +280,17 @@ namespace Kvartal.World.Editor
         {
             foreach (var sp in p.ShaderParams)
             {
-                if (!m.HasProperty(sp.Property)) { c.R.Notes.Add("материал " + p.Name + ": у шейдера нет свойства " + sp.Property); continue; }
+                if (!m.HasProperty(sp.Property)) { c.R.Notes.Add("material " + p.Name + ": shader lacks property " + sp.Property); continue; }
                 switch (sp.Kind)
                 {
                     case ParamKind.Float: m.SetFloat(sp.Property, sp.Float); break;
-                    // Color: Material.SetColor переводит значения в линейное пространство, как source_color в Godot.
+                    // Material.SetColor converts values to linear space like Godot's source_color.
                     case ParamKind.Color: m.SetColor(sp.Property, new Color(sp.Vector[0], sp.Vector[1], sp.Vector[2], sp.Vector[3])); break;
                     case ParamKind.Vector: m.SetVector(sp.Property, new Vector4(sp.Vector[0], sp.Vector[1], sp.Vector[2], sp.Vector[3])); break;
                     default:
                         Texture2D t;
                         if (c.Tex.TryGetValue(sp.Texture, out t)) m.SetTexture(sp.Property, t);
-                        else c.R.Notes.Add("материал " + p.Name + ": текстура " + sp.Texture + " не загружена");
+                        else c.R.Notes.Add("material " + p.Name + ": texture " + sp.Texture + " not loaded");
                         break;
                 }
             }
@@ -301,7 +301,7 @@ namespace Kvartal.World.Editor
         static void SetFloatIf(Material m, string prop, float v) { if (m.HasProperty(prop)) m.SetFloat(prop, v); }
         static void SetTexIf(Material m, string prop, Texture t) { if (m.HasProperty(prop)) m.SetTexture(prop, t); }
 
-        // ---------------------------------------------------------------- меши
+        // ---------------------------------------------------------------- Meshes
 
         static void BuildMeshes(Ctx c)
         {
@@ -352,7 +352,7 @@ namespace Kvartal.World.Editor
             return l;
         }
 
-        // ---------------------------------------------------------------- сцена
+        // ---------------------------------------------------------------- Scene
 
         static bool InScope(Ctx c, string scope) { return c.O.scope == "" || c.O.scope == scope; }
 
@@ -449,7 +449,7 @@ namespace Kvartal.World.Editor
                 var tm = go.AddComponent<TextMesh>();
                 tm.text = l.Text;
                 tm.fontSize = 64;
-                tm.characterSize = l.Font * l.Pixel / (64f * 0.1f);   // приблизительно: высота букв ≈ font_size × pixel_size метров
+                tm.characterSize = l.Font * l.Pixel / (64f * 0.1f);   // letter height ≈ font_size × pixel_size meters
                 tm.anchor = TextAnchor.MiddleCenter;
                 tm.color = new Color(l.Color[0], l.Color[1], l.Color[2], l.Color[3]);
                 var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -458,8 +458,8 @@ namespace Kvartal.World.Editor
                 c.R.Labels++;
             }
 
-            c.R.Notes.Add("не импортируются (по спецификации строит Unity сам или другие задачи): FogVolume " + c.Doc.FogVolumes + ", частицы " + c.Doc.ParticleEffects + ", Environment " + c.Doc.Environments + " (U-21)");
-            foreach (var kv in c.Doc.Unsupported) c.R.Notes.Add("выгрузка не содержит: " + kv.Key + " × " + MiniJson.Write(kv.Value));
+            c.R.Notes.Add("excluded from import per spec (handled by Unity or other tasks): FogVolume " + c.Doc.FogVolumes + ", particles " + c.Doc.ParticleEffects + ", Environment " + c.Doc.Environments + " (U-21)");
+            foreach (var kv in c.Doc.Unsupported) c.R.Notes.Add("missing from export: " + kv.Key + " × " + MiniJson.Write(kv.Value));
             return root;
         }
 
@@ -520,7 +520,7 @@ namespace Kvartal.World.Editor
             foreach (var kv in d) { keys[i] = kv.Key; values[i] = MiniJson.Write(kv.Value); i++; }
         }
 
-        // ---------------------------------------------------------------- физика
+        // ---------------------------------------------------------------- Physics
 
         static void BuildBody(Ctx c, Transform parent, BodyRec b, int index)
         {

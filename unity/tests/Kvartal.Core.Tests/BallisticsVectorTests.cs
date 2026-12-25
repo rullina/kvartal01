@@ -55,7 +55,7 @@ namespace Kvartal.Core.Tests
                 sim.Step(dt, world);
                 Vec3 expected = Vectors.V(path[step - 1]);
                 Assert.True(b.Pos.DistanceTo(expected) < Vectors.Pos,
-                    $"{id}: кадр {step}: ожидали {expected}, получили {b.Pos}");
+                    $"{id}: frame {step}: expected {expected}, got {b.Pos}");
             }
             Assert.DoesNotContain(b, sim.Shots);
 

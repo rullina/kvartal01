@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Kvartal.Core.Player.Tests
 {
-    /// <summary>Подключение автоподъёма, лестницы и звуковых событий к PlayerLocomotion без Godot.</summary>
+    /// <summary>Test auto-step, ladder and sound events with PlayerLocomotion without Godot.</summary>
     public sealed class IntegrationTests
     {
         private sealed class Env : IPlayerEnvironment, IStepProbe, ILadderEnvironment
@@ -25,12 +25,12 @@ namespace Kvartal.Core.Player.Tests
             {
                 Probes++;
                 if (offset == Vector3.Zero && motion.Y == 0)
-                    return Ahead;                       // вперёд — упор
+                    return Ahead;                       // blocked ahead
                 if (offset == Vector3.Zero)
-                    return StepHit.None;                // вверх свободно
+                    return StepHit.None;                // clear above
                 if (motion.Y == 0)
-                    return StepHit.None;                // над уступом свободно
-                return new StepHit(true, Vector3.UnitY, 0.12f); // сверху пол, до него 0,12 м
+                    return StepHit.None;                // clear over the ledge
+                return new StepHit(true, Vector3.UnitY, 0.12f); // floor 0.12 m below at the top
             }
         }
 
@@ -42,7 +42,7 @@ namespace Kvartal.Core.Player.Tests
             double eyeBefore = loco.EyeHeight(false);
             for (int i = 0; i < 5; i++)
                 loco.Tick(new PlayerInput(new Vector2(0, -1)), 1 / 60.0, 1 / 60.0, env);
-            Assert.True(env.RaisedBy > 0.18f);                        // 0,3 − 0,12 + 0,004 за такт, пока разгон не мешает
+            Assert.True(env.RaisedBy > 0.18f);                        // 0.3 − 0.12 + 0.004 per tick before acceleration interferes
             Assert.True(loco.StepEase < -0.15);
             Assert.Equal(eyeBefore + loco.StepEase, loco.EyeHeight(false), 6);
             for (int i = 0; i < 120; i++)
@@ -86,7 +86,7 @@ namespace Kvartal.Core.Player.Tests
                 rung = loco.RungDue;
             }
             Assert.True(rung);
-            // нельзя лечь на лестнице
+            // cannot go prone on a ladder
             loco.Tick(new PlayerInput(Vector2.Zero, toggleProne: true), 1 / 60.0, 1 / 60.0, env);
             Assert.False(loco.ProneWanted);
         }
@@ -116,9 +116,9 @@ namespace Kvartal.Core.Player.Tests
                     Assert.True(loco.FootstepRunning);
                 }
             }
-            Assert.InRange(steps, 6, 10);   // 3 с бега ≈ 17 м, шаг бега 1,8 м
+            Assert.InRange(steps, 6, 10);   // 3 s running ≈ 17 m at 1.8 m per stride
 
-            // падение: был в воздухе и скорость вниз больше 3 м/с → громкая посадка
+            // A fall from the air at over 3 m/s downward causes a loud landing.
             var air = new Env { IsGrounded = false, MoveGrounded = false };
             var l2 = new PlayerLocomotion();
             for (int i = 0; i < 30; i++)

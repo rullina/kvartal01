@@ -3,9 +3,9 @@ using UnityEngine;
 namespace Kvartal.Story.Yarik.UnityAdapters
 {
     /// <summary>
-    /// Тонкий MonoBehaviour-оркестратор действий и ведущего Ярика (U-82):
-    /// FixedUpdate шагает <see cref="YarikActions.Tick"/> и <see cref="YarikLeader.Tick"/>,
-    /// Update плавно доворачивает модель Ярика к <see cref="UnityYarikBody.TargetYaw"/>.
+    /// MonoBehaviour coordinating Yarik's actions and leadership (U-82).
+    /// FixedUpdate advances <see cref="YarikActions.Tick"/> and <see cref="YarikLeader.Tick"/>.
+    /// Update turns Yarik's model smoothly toward <see cref="UnityYarikBody.TargetYaw"/>.
     /// </summary>
     public sealed class YarikDirectorBehaviour : MonoBehaviour
     {

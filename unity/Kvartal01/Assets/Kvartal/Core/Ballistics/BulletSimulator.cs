@@ -5,34 +5,34 @@ using Kvartal.Contracts;
 namespace Kvartal.Core.Ballistics
 {
     /// <summary>
-    /// Пули как снаряды (порт scripts/ballistics.gd). Каждый физический кадр: скорость, гравитация, сопротивление,
-    /// луч от прошлой позиции к новой. Попадание: BulletHit у цели; если цель не взяла его на себя,
-    /// просит дырку, искры и звук поверхности (событие SurfaceImpact). Эффекты рисуют Fx и Sound, здесь только логика.
-    /// Пространство координат как в Godot (правая система, вперёд -Z): адаптер Unity переводит на границе.
+    /// Projectile simulation from scripts/ballistics.gd. Each physics frame, update velocity with gravity and drag
+    /// and raycast from the old position to the new one. Call BulletHit on the target. For unhandled hits,
+    /// request a hole, sparks and surface audio via SurfaceImpact. Fx and Sound handle the effects.
+    /// Use Godot coordinates (right-handed, -Z forward). The Unity adapter converts at the boundary.
     /// </summary>
     public sealed class BulletSimulator
     {
-        /// <summary>Пуля живёт не дольше 4 с.</summary>
+        /// <summary>Maximum bullet lifetime is 4 s.</summary>
         public const double MaxAge = 4.0;
-        /// <summary>Ниже этой высоты пуля пропадает.</summary>
+        /// <summary>Remove bullets below this height.</summary>
         public const float MinY = -50f;
-        /// <summary>Свист слышен, если пуля прошла ближе 3 м от головы (голова на 1.6 м над ногами).</summary>
+        /// <summary>A bullet passing within 3 m of the head (1.6 m above the feet) whistles.</summary>
         public const float WhizDistance = 3.0f;
         public const float PlayerHeadHeight = 1.6f;
-        /// <summary>Источники, чьи пули не задевают игрока и не свистят.</summary>
+        /// <summary>Bullets from these sources neither hit the player nor whistle.</summary>
         public static readonly string[] PlayerSources = { "rifle", "mg", "yarik" };
 
         readonly List<Bullet> shots = new List<Bullet>();
 
         public IReadOnlyList<Bullet> Shots => shots;
 
-        /// <summary>Выстрел: origin, источник (signal discharged).</summary>
+        /// <summary>Shot origin and source (discharged signal).</summary>
         public event Action<Vec3, string> Discharged;
-        /// <summary>Попадание уже разобрано (signal hit_landed): HUD, звук отметки.</summary>
+        /// <summary>Processed hit for HUD and hit marker sound (hit_landed signal).</summary>
         public event Action<BulletHitInfo> HitLanded;
-        /// <summary>Цель не обработала попадание: поставить дырку, искры и пыль, играть звук поверхности surface.</summary>
+        /// <summary>Unhandled hit. Add a hole, sparks and dust, then play the sound for surface.</summary>
         public event Action<BulletHitInfo, string> SurfaceImpact;
-        /// <summary>Пуля пролетела близко от головы игрока: позиция ближайшей точки.</summary>
+        /// <summary>Closest point of a near miss by the player's head.</summary>
         public event Action<Vec3> Whiz;
 
         public void Clear() => shots.Clear();
@@ -49,7 +49,7 @@ namespace Kvartal.Core.Ballistics
             return b;
         }
 
-        /// <summary>Один физический кадр. Пули обходятся с конца, как в оригинале: порядок событий совпадает.</summary>
+        /// <summary>One physics frame. Iterate bullets in reverse to preserve the original event order.</summary>
         public void Step(double dt, IBulletWorld world)
         {
             bool hasPlayer = world.TryGetPlayerPosition(out Vec3 playerPos);
@@ -58,7 +58,7 @@ namespace Kvartal.Core.Ballistics
             {
                 Bullet s = shots[i];
                 s.Age += dt;
-                // В GDScript скаляры double, компоненты Vector3 float32: порядок приведений тот же.
+                // Match GDScript cast order for double scalars and float32 Vector3 components.
                 s.Vel = new Vec3(s.Vel.X, (float)(s.Vel.Y - s.Gravity * dt), s.Vel.Z);
                 s.Vel = s.Vel * (float)(1.0 - s.Drag * dt);
                 Vec3 next = s.Pos + s.Vel * fdt;
@@ -79,7 +79,7 @@ namespace Kvartal.Core.Ballistics
         {
             Vec3 head = playerPos + new Vec3(0f, PlayerHeadHeight, 0f);
             Vec3 seg = next - s.Pos;
-            // t считается в double, как все скаляры GDScript.
+            // Compute t as a double like all GDScript scalars.
             double t = Math.Clamp((double)(head - s.Pos).Dot(seg) / Math.Max((double)seg.LengthSquared, 1e-6), 0.0, 1.0);
             Vec3 p = s.Pos + seg * (float)t;
             if (p.DistanceTo(head) < WhizDistance && t < 1.0)
@@ -101,7 +101,7 @@ namespace Kvartal.Core.Ballistics
             HitLanded?.Invoke(info);
         }
 
-        /// <summary>Поверхность для звука: метаданные surface, иначе металл у техники, иначе камень.</summary>
+        /// <summary>Choose audio by surface metadata, falling back to metal for vehicles or stone otherwise.</summary>
         public static string SurfaceOf(IBulletCollider c)
         {
             return SurfaceKinds.ForImpact(c);

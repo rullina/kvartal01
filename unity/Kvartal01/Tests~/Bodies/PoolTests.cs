@@ -60,7 +60,7 @@ namespace Kvartal.Actors.Bodies.Tests
             var miss = pool.Take("zombie", Vector3.Zero);
             t.Check(miss.Active && pool.Missed == 1 && pool.Taken == 2, "pool: miss builds on the spot");
 
-            // Выбор модели: берётся заготовка нужного варианта, остальные остаются.
+            // Take the prefab for the requested variant and leave the rest.
             var picky = new ActorPool<FakePerson>(new FakeFactory());
             picky.Warm("swat", 2, "boss");
             picky.Warm("swat", 1, "grunt");

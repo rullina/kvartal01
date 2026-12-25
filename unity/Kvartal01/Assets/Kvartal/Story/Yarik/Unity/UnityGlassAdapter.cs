@@ -5,9 +5,9 @@ using UnityEngine;
 namespace Kvartal.Story.Yarik.UnityAdapters
 {
     /// <summary>
-    /// Компонент-адаптер оконного стекла (<see cref="IGlass"/>).
-    /// Наличие этого компонента на коллайдере также сообщает <see cref="UnityYarikWorld.Blocked"/>,
-    /// что стекло не считается непроходимым препятствием на луче ведущего.
+    /// Window glass adapter (<see cref="IGlass"/>).
+    /// On a collider, this component also tells <see cref="UnityYarikWorld.Blocked"/>
+    /// to let the leader's ray pass through the glass.
     /// </summary>
     public sealed class UnityGlassAdapter : MonoBehaviour, IGlass
     {

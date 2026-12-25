@@ -106,11 +106,11 @@ namespace Kvartal.Fx.Tests
             t.Check(!p.Finished && p.FlashVisible && p.Layers[0].Visible, "playback: starts visible");
             p.Step(0.0166667);
             t.Check(p.FlashEnergy > 20 && p.FlashEnergy < 30, "playback: flash starts near 30");
-            for (int i = 0; i < 200; i++) p.Step(1.0 / 60.0);       // 3,3 с
+            for (int i = 0; i < 200; i++) p.Step(1.0 / 60.0);       // 3.3 s
             t.Check(!p.FlashVisible && !p.CoreVisible, "playback: lights off after 3 s");
             t.Check(!p.Layers[0].Visible && !p.Layers[5].Visible, "playback: layers off after their life");
             t.Check(!p.Finished, "playback: alive at 3,3 s");
-            for (int i = 0; i < 560; i++) p.Step(1.0 / 60.0);       // ~12,6 с
+            for (int i = 0; i < 560; i++) p.Step(1.0 / 60.0);       // about 12.6 s
             t.Check(p.Finished, "playback: freed after 12 s");
             var q = new ExplosionPlayback(ExplosionSpec.Build(2.0));
             q.Step(0.05);
@@ -189,7 +189,7 @@ namespace Kvartal.Fx.Tests
         private static T also<T>(this T x, Action<T> f) { f(x); return x; }
     }
 
-    /// <summary>Границы случайных величин обломка взрыва: одни и те же для Godot-трассы и для C#.</summary>
+    /// <summary>Apply the same random explosion debris bounds to Godot traces and C#.</summary>
     public static class DebrisBounds
     {
         public static string Check(int index, Vector3 size, Vector3 off, Vector3 vel, Vector3 ang, double life, double burn, bool ember)

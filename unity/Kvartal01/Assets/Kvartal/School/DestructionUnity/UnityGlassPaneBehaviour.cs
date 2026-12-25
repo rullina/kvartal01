@@ -6,9 +6,9 @@ using UnityEngine;
 namespace Kvartal.School.Destruction.UnityAdapters
 {
     /// <summary>
-    /// Unity-адаптер оконного стекла <see cref="GlassPane"/> (U-23):
-    /// реализует <see cref="IBulletTarget"/> и стыкуется с <see cref="IFractureProvider"/> (материал <c>glass_window</c>).
-    /// Разбивает стекло при первом попадании и запрашивает у провайдера эффекты разрушения.
+    /// Unity adapter for U-23 window glass <see cref="GlassPane"/>.
+    /// Implements <see cref="IBulletTarget"/> and connects to <see cref="IFractureProvider"/> (material <c>glass_window</c>).
+    /// Breaks glass on the first hit and requests effects from the provider.
     /// </summary>
     public sealed class UnityGlassPaneBehaviour : MonoBehaviour, IBulletTarget, ISurface
     {
@@ -85,7 +85,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             return shatter;
         }
 
-        /// <summary>Вызывается координатором <see cref="UnitySchoolDestructionCoordinator"/> после пакетного <see cref="BlastField"/>.</summary>
+        /// <summary>Called by <see cref="UnitySchoolDestructionCoordinator"/> after a <see cref="BlastField"/> batch.</summary>
         internal void ApplyExternalShatter(GlassShatter shatter)
             => ApplyShatter(shatter, playFallbackSound: true);
 

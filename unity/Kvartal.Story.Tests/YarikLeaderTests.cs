@@ -67,7 +67,7 @@ namespace Kvartal.Story.Tests
             r.Run(6);
             Assert.Equal(1, waiting);                                // yarik_school: «yarik waits when the player stays behind»
             double lead = r.L.S - r.L.PlayerS;
-            Assert.True(lead <= YarikLeader.LeadMax + 2.5 && lead > 2.0, "дистанция " + lead);
+            Assert.True(lead <= YarikLeader.LeadMax + 2.5 && lead > 2.0, "distance " + lead);
             Assert.NotEmpty(r.Y.Says);
             Assert.All(r.Y.Says, s => Assert.Contains(s.text, YarikLeader.Calls));
             Assert.All(r.Y.Says, s => Assert.Equal("", s.voice));    // no voice recording, so subtitles remain
@@ -89,7 +89,7 @@ namespace Kvartal.Story.Tests
             var r = new Rig();
             r.L.Go();
             r.Run(0.6);
-            Assert.True(r.L.CurrentSpeed > YarikLeader.Speed, "игрок рядом: быстрее обычного бега");
+            Assert.True(r.L.CurrentSpeed > YarikLeader.Speed, "runs faster than usual when the player is near");
             Assert.True(r.L.CurrentSpeed <= YarikLeader.SpeedFast + 1e-6);
             // when the player catches up, lead < LeadResume switches from waiting back to running
             r.Run(3);
@@ -109,7 +109,7 @@ namespace Kvartal.Story.Tests
             r.L.Duck(1.0f);
             double sBefore = r.L.S;
             r.Run(0.5);
-            Assert.True(r.Y.Crouch > 0.4f, "присел: " + r.Y.Crouch);
+            Assert.True(r.Y.Crouch > 0.4f, "crouch: " + r.Y.Crouch);
             r.Run(2.0);
             Assert.Equal(0f, r.Y.Crouch, 2);
         }
@@ -129,8 +129,8 @@ namespace Kvartal.Story.Tests
                 maxLat = Math.Max(maxLat, Math.Abs(r.L.Lateral));
                 if (r.L.S > 14) break;
             }
-            Assert.True(r.L.S > 14, "обошёл препятствие, s=" + r.L.S);
-            Assert.True(maxLat >= 0.29 && maxLat <= 1.1, "боковое смещение " + maxLat);
+            Assert.True(r.L.S > 14, "went around obstacle, s=" + r.L.S);
+            Assert.True(maxLat >= 0.29 && maxLat <= 1.1, "lateral offset " + maxLat);
         }
 
         [Fact]
@@ -148,7 +148,7 @@ namespace Kvartal.Story.Tests
                 if (stuckAt < 0 && r.L.S > 9.0 && r.L.CurrentSpeed > 0 && r.Y.Position.X > 9.0f) stuckAt = i;
                 if (r.L.S > 13) { after = i; break; }
             }
-            Assert.True(after > 0, "перепрыгнул препятствие, s=" + r.L.S);
+            Assert.True(after > 0, "jumped over obstacle, s=" + r.L.S);
         }
 
         [Fact]

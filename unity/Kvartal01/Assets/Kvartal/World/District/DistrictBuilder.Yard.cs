@@ -4,9 +4,9 @@ namespace Kvartal.World.District
 {
     public sealed partial class DistrictBuilder
     {
-        // ------------------------------------------------------------ двор: bench(), _yard()
+        // ------------------------------------------------------------ Yard (bench(), _yard())
 
-        /// <summary><c>bench()</c>: укрытие 2,24×1,04×0,62 и скамейка. С ассетами — две модели Poly Haven, иначе стальные стойки и доски.</summary>
+        /// <summary><c>bench()</c> adds 2.24×1.04×0.62 cover and a bench using two Poly Haven models if available, otherwise steel supports and boards.</summary>
         void Bench(double x, double z, double s = 1.0)
         {
             Rgba steel = C("#35474a");
@@ -33,14 +33,14 @@ namespace Kvartal.World.District
         static readonly string[] GrassColors = { "#699534", "#85a936", "#bed263", "#739432" };
         static readonly string[] WhiteBloom = { "#fff5cf", "#ffd043" };
 
-        /// <summary>Этап «yard»: скамейки, клумбы у входа (105 кустиков и цветов на клумбу), газон перед школой (травинки и цветы).</summary>
+        /// <summary>The "yard" stage adds benches, entrance beds (105 shrubs and flowers per bed) and a school lawn with grass blades and flowers.</summary>
         public void Yard()
         {
             sink.BeginStage("yard");
             foreach (double x in new[] { -23.0, 4.0, 29.0 }) Bench(x, 19, -1);
             foreach (double x in new[] { -40.0, -31.0, -21.0, -11.0 }) Bench(x, -5.5);
             leafCard = assetsOk; curLeaf = MatKind.LeafBroad;
-            // клумбы у входа
+            // entrance beds
             foreach (double x in new[] { 11.5, 18.5 })
             {
                 Solid(x, 22, 1.35, 5.8, 0, 0.32, "planter");
@@ -59,7 +59,7 @@ namespace Kvartal.World.District
                 }
             }
             leafCard = false;
-            // газон перед школой: трава и цветы
+            // school lawn with grass and flowers
             for (int i = 0; i < 2900; i++)
             {
                 double x = RangeF(-80, 52);

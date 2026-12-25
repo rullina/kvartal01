@@ -5,21 +5,21 @@ using UnityEngine;
 namespace Kvartal.Story.Cutscenes.UnityAdapters
 {
     /// <summary>
-    /// Хуки мира (игрок, HUD, Ярик), которые timeline.gd сохраняет в Begin и возвращает в End.
-    /// Позволяет подключить адаптер до готовности всех сцен и проверять его изолированно.
+    /// World hooks for the player, HUD and Yarik that timeline.gd saves on Begin and restores on End.
+    /// Allow early adapter integration before all scenes are ready and support isolated tests.
     /// </summary>
     public interface IStorySceneBridge
     {
-        /// <summary>Отменить действия Ярика, запереть и спрятать игрока, спрятать HUD; вернуть снимок мира.</summary>
+        /// <summary>Cancel Yarik's actions, lock and hide the player, hide the HUD and return a world snapshot.</summary>
         object CaptureAndLockWorld();
 
-        /// <summary>Вернуть состояние игрока, HUD и Ярика из снимка и заблокировать зажатый прыжок (block_held_jump).</summary>
+        /// <summary>Restore the player, HUD and Yarik from the snapshot and block held jump (block_held_jump).</summary>
         void RestoreWorld(object worldSnapshot);
     }
 
     /// <summary>
-    /// Реализация <see cref="ITimelineHost"/> для Unity: управляет камерой катсцены (<see cref="Camera"/>),
-    /// зеркалит координаты Godot → Unity (<see cref="StoryAxes"/>) и сохраняет/возвращает камеру игрока и мир.
+    /// Unity <see cref="ITimelineHost"/> controls the cutscene camera (<see cref="Camera"/>),
+    /// mirrors Godot coordinates via <see cref="StoryAxes"/> and saves and restores the player camera and world.
     /// </summary>
     public sealed class UnityTimelineHost : ITimelineHost
     {

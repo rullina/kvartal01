@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Kvartal.World.District.UnityAdapters
 {
     /// <summary>
-    /// Перевод координат, базисов, цветов и слоёв между чистым портом района U-20 (правосторонняя система Godot, вперёд −Z)
-    /// и Unity (левосторонняя система, вперёд +Z).
+    /// Converts coordinates, bases, colors and layers between the U-20 district model (Godot, right-handed, −Z forward)
+    /// and Unity (left-handed, +Z forward).
     /// </summary>
     public static class DistrictAxes
     {
@@ -18,11 +18,11 @@ namespace Kvartal.World.District.UnityAdapters
         public static Color ToUnity(Rgba c) => new Color(c.R, c.G, c.B, c.A);
         public static Vector4 ToVector4(Rgba c) => new Vector4(c.R, c.G, c.B, c.A);
 
-        /// <summary>Поворот вокруг Y: угол Godot (рад) → градусы Unity с учётом отражения оси Z.</summary>
+        /// <summary>Converts Y rotation from Godot radians to Unity degrees accounting for Z reflection.</summary>
         public static Quaternion YawRadToUnity(double godotYawRad) =>
             Quaternion.Euler(0f, (float)(-godotYawRad * Rad2Deg), 0f);
 
-        /// <summary>Разлагает <see cref="Xf"/> (базис с масштабом по столбцам + сдвиг) в TRS Unity.</summary>
+        /// <summary>Decomposes <see cref="Xf"/> (basis with scaled columns and translation) into Unity TRS.</summary>
         public static void DecomposeXf(Xf xf, out Vector3 position, out Quaternion rotation, out Vector3 scale)
         {
             position = ToUnity(xf.O);

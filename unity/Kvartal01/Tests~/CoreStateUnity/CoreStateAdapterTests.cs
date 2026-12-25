@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Kvartal.Core.State.Tests
 {
-    /// <summary>Тесты Unity-адаптера U-10 (Core/State: настройки, слоты, главы, цели, меню) против минимальных заглушек.</summary>
+    /// <summary>Test the U-10 Unity adapter (Core/State settings, slots, chapters, objectives and menus) against minimal stubs.</summary>
     [Collection("core-state-unity-statics")]
     public class CoreStateAdapterTests : IDisposable
     {
@@ -152,7 +152,7 @@ namespace Kvartal.Core.State.Tests
             var settings = new Settings();
             UnityCorePaths.ConfigureAndLoad(settings, _tempDir);
 
-            Assert.True(settings.Subtitles); // правило владельца: субтитры включены по умолчанию
+            Assert.True(settings.Subtitles); // Owner rule — subtitles default to on.
             Assert.Equal(1, settings.Quality);
             Assert.Equal(1, settings.AutoLevel);
             Assert.Equal(Path.Combine(_tempDir, Settings.DefaultFile), settings.ConfigPath);
@@ -308,15 +308,15 @@ namespace Kvartal.Core.State.Tests
             var behaviour = new CoreStateBehaviour();
             behaviour.Bind(settings, objectives, route, chapter, chWorld, menu, null, null, null, menuUi, () => input);
 
-            // Точка маршрута -> сохранение слота
+            // Route waypoint triggers a slot save.
             route.OnFoot();
             Assert.True(chapter.HasPoint);
 
-            // Замедление Q (timeScale = 0.25): 0.25 с игрового dt = 1.0 с реального времени главы
+            // Q slow motion (timeScale = 0.25) maps 0.25 s of game time to 1.0 s of real chapter time.
             behaviour.StepFrame(deltaTime: 0.25f, timeScale: 0.25f, 1600f, 900f);
             Assert.InRange(chapter.Stats.Seconds, 0.99, 1.01);
 
-            // Пауза по Esc: часы главы стоят, цель скрыта, экран паузы показан
+            // Esc pauses the chapter clock, hides the objective and opens the pause screen.
             Assert.True(menu.HandleKey(K.Escape, pressed: true, echo: false));
             Assert.True(menu.Paused);
             Assert.False(objectives.Visible);
@@ -325,7 +325,7 @@ namespace Kvartal.Core.State.Tests
             behaviour.StepFrame(deltaTime: 1.0f, timeScale: 0f, 1600f, 900f);
             Assert.InRange(chapter.Stats.Seconds, 0.99, 1.01);
 
-            // Повтор с контрольной точки откладывается до следующего кадра (Defer -> FlushDeferred)
+            // Defer checkpoint retry to the next frame (Defer → FlushDeferred).
             menu.Retry();
             Assert.Equal(0, bridge.RestoreCount);
             Assert.Equal(1, chWorld.PendingDeferredCount);
@@ -391,7 +391,7 @@ namespace Kvartal.Core.State.Tests
             var menu = new MenuFlow(new PauseHost(menuUi, gate, new FakeCursor(), actions), settings);
             menuUi.Bind(chapter, new Objectives(), menu);
 
-            // Повторный вход/выход в паузу по Esc
+            // Pause and resume again with Esc.
             Assert.True(menu.HandleKey(K.Escape, pressed: true, echo: false));
             Assert.True(menu.Paused);
             Assert.True(menuUi.pauseRoot.activeSelf);

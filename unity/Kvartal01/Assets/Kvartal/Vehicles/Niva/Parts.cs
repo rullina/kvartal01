@@ -6,18 +6,18 @@ namespace Kvartal.Vehicles.Niva
 {
     public enum GlassState { Good = 0, Cracked = 1, HeavilyCracked = 2, Broken = 3 }
 
-    /// <summary>Какой материал стоит на стекле: исходный, паутина трещин или триплекс лобового.</summary>
+    /// <summary>Glass material variant (original, spiderweb cracks or laminated windshield).</summary>
     public enum GlassLook { Original = 0, Cracked = 1, Laminated = 2 }
 
-    /// <summary>Узел модели, который читает и меняет повреждение. Хост (Unity) отдаёт настоящие Transform и Renderer.</summary>
+    /// <summary>Model node read and modified by damage logic. The Unity host provides the actual Transform and Renderer.</summary>
     public interface INivaPart
     {
-        /// <summary>Положение узла в мире (global_transform).</summary>
+        /// <summary>World-space node transform (global_transform).</summary>
         Xf GlobalTransform { get; }
         bool Visible { get; set; }
     }
 
-    /// <summary>Панель кузова с динамическим мешем. После изменения вершин хост заливает их в меш.</summary>
+    /// <summary>Body panel with a dynamic mesh. The host uploads changed vertices to the mesh.</summary>
     public interface IPanelPart : INivaPart
     {
         void Upload(PanelSurface surface);
@@ -25,49 +25,49 @@ namespace Kvartal.Vehicles.Niva
 
     public interface IGlassPart : INivaPart
     {
-        /// <summary>Центр бокса меша стекла в мире (global_transform * aabb.get_center()).</summary>
+        /// <summary>World-space center of the glass mesh bounds (global_transform * aabb.get_center()).</summary>
         Vector3 GlobalCenter { get; }
         void SetLook(GlassLook look);
     }
 
-    /// <summary>Навесная деталь: зеркало или бампер. LocalTransform — transform узла относительно родителя.</summary>
+    /// <summary>Mirror or bumper. LocalTransform is relative to the parent.</summary>
     public interface IMovablePart : INivaPart
     {
         Xf LocalTransform { get; set; }
     }
 
-    /// <summary>Дверь или крышка багажника на петлях.</summary>
+    /// <summary>Hinged door or tailgate.</summary>
     public interface IHingePart : INivaPart
     {
-        /// <summary>Локальный базис узла (node.basis).</summary>
+        /// <summary>Local node basis (node.basis).</summary>
         Basis LocalBasis { get; set; }
-        /// <summary>Поворот узла вокруг X (node.rotation.x): открытый багажник не трогаем.</summary>
+        /// <summary>Node rotation around X (node.rotation.x). Leave the open tailgate alone.</summary>
         double RotationX { get; }
     }
 
-    /// <summary>Деталь, которая едет вместе с вмятиной панели: фара, фонарь, номер.</summary>
+    /// <summary>A headlight, taillight or license plate that follows a panel dent.</summary>
     public interface IMountPart
     {
         string Name { get; }
-        /// <summary>Положение относительно родителя.</summary>
+        /// <summary>Position relative to the parent.</summary>
         Vector3 Position { get; set; }
     }
 
-    /// <summary>Что модели нужно от хоста: масса, положение кузова, выброс обломков и осколков.</summary>
+    /// <summary>Host supplies mass and body transform and ejects debris and glass shards.</summary>
     public interface INivaHost
     {
-        /// <summary>Масса шасси в кг.</summary>
+        /// <summary>Chassis mass in kg.</summary>
         double Mass { get; }
-        /// <summary>global_transform узла Shell.</summary>
+        /// <summary>Shell node's global_transform.</summary>
         Xf ShellGlobal { get; }
-        /// <summary>Создать обломок отлетевшей детали (RigidBody с копией меша, номер переезжает вместе с бампером). Возвращает ручку для освобождения или null.</summary>
+        /// <summary>Spawns a detached part as a rigid body with a mesh copy. Plates follow bumpers. Returns a release handle or null.</summary>
         object SpawnDebris(string part, Xf world, Vector3 normal, double severity, double mass);
         void FreeDebris(object handle);
-        /// <summary>Осколки выбитого стекла.</summary>
+        /// <summary>Shards from shattered glass.</summary>
         void SpawnGlassShards(Vector3 world);
     }
 
-    /// <summary>Приёмник для привязок креплений к вмятинам (у Godot это visual_rig).</summary>
+    /// <summary>Receives mount bindings for dents (visual_rig in Godot).</summary>
     public interface IMountSink
     {
         void UpdateMounts(string panel, int surface, Vector3[] vertices);
@@ -75,9 +75,9 @@ namespace Kvartal.Vehicles.Niva
     }
 
     /// <summary>
-    /// Одна металлическая поверхность панели. Rest — исходные вершины, Vertices — рабочие.
-    /// Attributes — буфер атрибутов меша: в нём подряд (Stride байт на вершину) идут цвет RGBA8 (со смещения ColorOffset) и UV.
-    /// Модель меняет только RGB цвета: потёртость краски.
+    /// One metal panel surface. Rest holds original vertices and Vertices holds working copies.
+    /// Attributes stores Stride bytes per vertex, with RGBA8 color at ColorOffset followed by UV.
+    /// The model changes only RGB to simulate paint wear.
     /// </summary>
     public sealed class PanelSurface
     {
@@ -85,7 +85,7 @@ namespace Kvartal.Vehicles.Niva
         public int Index;
         public Vector3[] Rest;
         public Vector3[] Vertices;
-        /// <summary>Вес по носу для решётки и передней части шасси; null — все вершины с весом 1.</summary>
+        /// <summary>Nose weighting for the grille and front chassis. Null gives every vertex weight 1.</summary>
         public float[] FrontWeights;
         public byte[] Attributes;
         public byte[] OriginalAttributes;
@@ -93,8 +93,8 @@ namespace Kvartal.Vehicles.Niva
         public int ColorOffset;
 
         /// <summary>
-        /// Собирает поверхность или возвращает null, если металл не деформируется (стекло, салон, шины).
-        /// toShell — Shell.global.affine_inverse() * panel.global. Если у меша не было цветов, хост сам заполняет их белым (255) до вызова.
+        /// Builds the surface or returns null for non-deformable materials (glass, interior, tires).
+        /// toShell = Shell.global.affine_inverse() * panel.global. If mesh colors are absent, the host fills them with white (255) before calling.
         /// </summary>
         public static PanelSurface Build(string panel, int index, string material, Vector3[] rest, byte[] attributes, int stride, int colorOffset, Xf toShell)
         {
@@ -126,7 +126,7 @@ namespace Kvartal.Vehicles.Niva
         }
     }
 
-    /// <summary>Панель кузова: узел, бокс меша и металлические поверхности.</summary>
+    /// <summary>Body panel node, mesh bounds and metal surfaces.</summary>
     public sealed class PanelSetup
     {
         public string Name;
@@ -135,7 +135,7 @@ namespace Kvartal.Vehicles.Niva
         public List<PanelSurface> Surfaces = new List<PanelSurface>();
     }
 
-    /// <summary>Всё, что хост нашёл на модели по именам. Отсутствующие детали просто не добавляются.</summary>
+    /// <summary>Parts the host found by name on the model. Missing parts are omitted.</summary>
     public sealed class NivaRig
     {
         public List<PanelSetup> Panels = new List<PanelSetup>();
@@ -145,7 +145,7 @@ namespace Kvartal.Vehicles.Niva
         public Dictionary<string, INivaPart> Lenses = new Dictionary<string, INivaPart>();
     }
 
-    /// <summary>Итог одного удара (то, что возвращает apply_impact).</summary>
+    /// <summary>Result of one impact, as returned by apply_impact.</summary>
     public sealed class ImpactResult
     {
         public int DeformedMeshes;

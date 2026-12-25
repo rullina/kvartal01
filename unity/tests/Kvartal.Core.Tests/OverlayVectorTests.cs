@@ -36,7 +36,7 @@ namespace Kvartal.Core.Tests
                 [20] = () => player.Hp = 25,
                 [60] = () => player.Hp = 5,
                 [120] = () => player.Hp = 80,
-                [200] = () => { player.Hp = 0; /* is_downed в Godot выставляется отдельно */ downed = true; },
+                [200] = () => { player.Hp = 0; /* Godot sets is_downed separately */ downed = true; },
             };
             int beats = 0;
             overlay.Heartbeat += _ => beats++;
@@ -48,7 +48,7 @@ namespace Kvartal.Core.Tests
                 // hurt decreases before _process in Godot and here
                 hurt.Tick(dt);
                 overlay.Update(dt, hurt.Value, player.Hp, downed);
-                string at = $"кадр {frame}";
+                string at = $"frame {frame}";
                 Assert.True(Math.Abs(hurt.Value - Vectors.D(f.GetProperty("hurt"))) < 1e-5, $"{at}: hurt {hurt.Value}");
                 Assert.True(Math.Abs(player.Hp - Vectors.D(f.GetProperty("hp"))) < 1e-5, $"{at}: hp");
                 Assert.True(Math.Abs(overlay.Critical - Vectors.D(f.GetProperty("critical"))) < 1e-5, $"{at}: critical {overlay.Critical}");
@@ -61,15 +61,15 @@ namespace Kvartal.Core.Tests
                 for (int i = 0; i < overlay.Impacts.Count; i++)
                 {
                     var it = overlay.Impacts[i];
-                    Assert.True(it.Direction.DistanceTo(Vectors.V(imp[i].GetProperty("direction"))) < 1e-5, $"{at}: направление {i}");
-                    Assert.True(Math.Abs(it.Time - Vectors.D(imp[i].GetProperty("time"))) < 1e-5, $"{at}: время {i}");
-                    Assert.True(Math.Abs(it.Strength - Vectors.D(imp[i].GetProperty("strength"))) < 1e-5, $"{at}: сила {i}");
+                    Assert.True(it.Direction.DistanceTo(Vectors.V(imp[i].GetProperty("direction"))) < 1e-5, $"{at}: direction {i}");
+                    Assert.True(Math.Abs(it.Time - Vectors.D(imp[i].GetProperty("time"))) < 1e-5, $"{at}: time {i}");
+                    Assert.True(Math.Abs(it.Strength - Vectors.D(imp[i].GetProperty("strength"))) < 1e-5, $"{at}: strength {i}");
                     var (sx, sy) = DamageOverlay.ScreenDirection(it.Direction, yaw);
-                    Assert.True(Math.Abs(sx - Vectors.D(imp[i].GetProperty("screen")[0])) < 1e-4, $"{at}: экран x {i}");
-                    Assert.True(Math.Abs(sy - Vectors.D(imp[i].GetProperty("screen")[1])) < 1e-4, $"{at}: экран y {i}");
+                    Assert.True(Math.Abs(sx - Vectors.D(imp[i].GetProperty("screen")[0])) < 1e-4, $"{at}: screen x {i}");
+                    Assert.True(Math.Abs(sy - Vectors.D(imp[i].GetProperty("screen")[1])) < 1e-4, $"{at}: screen y {i}");
                 }
             }
-            Assert.True(beats > 0, "пульс должен был ударить");
+            Assert.True(beats > 0, "expected a heartbeat");
         }
 
         bool downed;

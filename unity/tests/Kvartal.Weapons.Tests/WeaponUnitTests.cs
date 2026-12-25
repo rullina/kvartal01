@@ -22,8 +22,8 @@ namespace Kvartal.Weapons.Tests
                     double z = row[0].GetDouble();
                     p.Zoom = z;
                     string at = $"{id} z={z}";
-                    Assert.True(Math.Abs(weapon.ViewAngle(z) - row[1].GetDouble()) < 1e-4, at + ": угол");
-                    Assert.True(Math.Abs(weapon.ViewScale(z) - row[2].GetDouble()) < 1e-5, at + ": чувствительность");
+                    Assert.True(Math.Abs(weapon.ViewAngle(z) - row[1].GetDouble()) < 1e-4, at + ": angle");
+                    Assert.True(Math.Abs(weapon.ViewScale(z) - row[2].GetDouble()) < 1e-5, at + ": sensitivity");
                     Assert.Equal(row[3].GetInt32() == 1, weapon.Scoped);
                     Assert.True(Math.Abs(WeaponBase.PlayerViewScale(weapon, z) - row[4].GetDouble()) < 1e-5, at + ": player.view_scale");
                 }
@@ -49,7 +49,7 @@ namespace Kvartal.Weapons.Tests
                 foreach (double z in new[] { 0.25, 0.5, 0.75, 1.0 })
                 {
                     double k = w.ViewScale(z);
-                    Assert.True(k <= prev && k > 0.0, $"{id}: {k} не растёт с зумом");
+                    Assert.True(k <= prev && k > 0.0, $"{id}: {k} does not increase with zoom");
                     if (id != "rifle")
                         Assert.True(Math.Abs(k - Math.Tan(WeaponBase.DegToRad(w.ViewAngle(z) * 0.5)) / Math.Tan(WeaponBase.DegToRad(w.ViewAngle(0.0) * 0.5))) < 0.001);
                     prev = k;

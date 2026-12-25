@@ -5,8 +5,8 @@ using UnityEngine;
 namespace Kvartal.Core.Player.Adapter
 {
     /// <summary>
-    /// Зона пожарной лестницы (в Godot — Area3D в группе "ladder" с метаданными bottom/top/exit/facing).
-    /// Повесить на объект с Collider (триггер). Точки bottom/top/exit — пустые Transform в осях Unity.
+    /// Fire escape zone (Godot Area3D in "ladder" with bottom/top/exit/facing metadata).
+    /// Attach to a trigger Collider. Use empty Transforms in Unity coordinates for bottom/top/exit.
     /// </summary>
     public sealed class PlayerLadder : MonoBehaviour
     {
@@ -16,7 +16,7 @@ namespace Kvartal.Core.Player.Adapter
         public Transform bottom;
         public Transform top;
         public Transform exit;
-        /// <summary>Куда смотрит лестница в мире Unity. Умолчание Godot FORWARD (−Z) в осях Unity — +Z.</summary>
+        /// <summary>Ladder facing in Unity world space. Godot default FORWARD (−Z) becomes +Z.</summary>
         public Vector3 facing = new Vector3(0, 0, 1);
 
         private void OnEnable() => All.Add(this);

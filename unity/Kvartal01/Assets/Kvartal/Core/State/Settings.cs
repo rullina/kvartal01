@@ -4,21 +4,21 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.State
 {
-    /// <summary>Приёмник громкости (в Unity: AudioMixer). Аналог шин AudioServer из Godot.</summary>
+    /// <summary>Volume sink (Unity AudioMixer), equivalent to Godot AudioServer buses.</summary>
     public interface IAudioMixer
     {
         void SetBus(string bus, bool mute, double db);
     }
 
     /// <summary>
-    /// Порт scripts/core/settings.gd (чистая логика): настройки вида, громкости, привязка физических клавиш
-    /// (работают и в русской раскладке), чтение и запись settings.cfg. Автозагрузка Settings в Godot.
+    /// Engine-independent port of scripts/core/settings.gd for view settings, volume, physical key bindings
+    /// (including Russian layouts) and settings.cfg I/O. Godot Settings autoload.
     /// </summary>
     public sealed class Settings : ISettingsService
     {
         public const string DefaultFile = "settings.cfg";
 
-        /// <summary>Действия по исходным кодам клавиш: контракт сценария и тестов не меняем.</summary>
+        /// <summary>Keep original key codes as action IDs for script and test compatibility.</summary>
         public static readonly IReadOnlyList<KeyValuePair<int, string>> Actions = new[]
         {
             P(K.W, "Вперёд"), P(K.S, "Назад"), P(K.A, "Влево"), P(K.D, "Вправо"),
@@ -48,31 +48,31 @@ namespace Kvartal.Core.State
         public int Fov { get; set; } = 94;
         public double Sensitivity { get; set; } = 1.0;
         public bool InvertY { get; set; }
-        public bool Subtitles { get; set; } = true;       // субтитры включены по умолчанию (правило владельца)
+        public bool Subtitles { get; set; } = true;       // Subtitles default to on by owner requirement.
         public bool Bob { get; set; } = true;
         public bool Shake { get; set; } = true;
         public bool Marker { get; set; } = true;
         public int Quality { get; set; } = -1;
         public int AutoLevel { get; set; } = 3;
         public readonly Dictionary<string, double> Volumes = new Dictionary<string, double>();
-        public readonly Dictionary<int, int> Keys = new Dictionary<int, int>();   // действие → физическая клавиша
+        public readonly Dictionary<int, int> Keys = new Dictionary<int, int>();   // action → physical key
 
-        readonly Dictionary<int, int> _codes = new Dictionary<int, int>();         // клавиша → действие
+        readonly Dictionary<int, int> _codes = new Dictionary<int, int>();         // key → action
         readonly IAudioMixer _mixer;
         readonly Func<int, bool> _hasName;
 
         public event Action Changed;
 
-        /// <summary>Нажата ли физическая клавиша (в Unity: Input System). Пока не задана, Held всегда false.</summary>
+        /// <summary>Check the physical key (Unity Input System). Until assigned, Held always returns false.</summary>
         public Func<int, bool> IsKeyDown;
 
-        /// <summary>ISettingsService: громкость канала в процентах, неизвестный канал 100.</summary>
+        /// <summary>ISettingsService channel volume percentage. Unknown channels return 100.</summary>
         public double Volume(string channel) => Volumes.TryGetValue(channel, out double v) ? v : 100.0;
 
-        /// <summary>ISettingsService: клавиша действия нажата (settings.gd: held).</summary>
+        /// <summary>ISettingsService action key state (settings.gd held).</summary>
         public bool Held(int action) => IsKeyDown != null && IsKeyDown(Keys.TryGetValue(action, out int k) ? k : action);
 
-        /// <param name="hasName">Есть ли у клавиши имя (в Godot: OS.get_keycode_string). По умолчанию таблица K.Name.</param>
+        /// <param name="hasName">Check for a key name (Godot OS.get_keycode_string). Defaults to K.Name.</param>
         public Settings(IAudioMixer mixer = null, Func<int, bool> hasName = null)
         {
             _mixer = mixer;
@@ -86,10 +86,10 @@ namespace Kvartal.Core.State
             return false;
         }
 
-        // ---------- загрузка и сохранение ----------
+        // ---------- Load and save ----------
 
-        /// <summary>Читает файл; повреждённое или отсутствующее значение даёт значение по умолчанию.
-        /// legacyQuality: содержимое старого quality.cfg (раздел q: level, auto), только если в настройках качества ещё нет.</summary>
+        /// <summary>Read the file and use defaults for missing or corrupt values.
+        /// Use legacyQuality from old quality.cfg (section q, level and auto) only if quality settings are absent.</summary>
         public void Load(ConfigFile cfg, ConfigFile legacyQuality = null)
         {
             if (cfg == null) cfg = new ConfigFile();
@@ -168,7 +168,7 @@ namespace Kvartal.Core.State
             return cfg;
         }
 
-        /// <summary>true, если записано.</summary>
+        /// <summary>True on successful write.</summary>
         public bool Save(string path = null)
         {
             bool ok = ToConfig().Save(path ?? ConfigPath);
@@ -178,7 +178,7 @@ namespace Kvartal.Core.State
 
         public void RaiseChanged() => Changed?.Invoke();
 
-        // ---------- громкость ----------
+        // ---------- Volume ----------
 
         public static double LinearToDb(double linear) => 20.0 * Math.Log10(linear);
 
@@ -187,7 +187,7 @@ namespace Kvartal.Core.State
             double v = Math.Max(0.0, Math.Min(100.0, value));
             Volumes[channel] = v;
             if (_mixer == null) return;
-            // Mix управляет контузией и приглушением под речь: его шину не трогаем.
+            // Mix controls concussion and speech ducking. Leave its bus untouched.
             string[] buses = channel == "Effects" ? new[] { "Near", "World", "Distant" } : new[] { channel };
             foreach (string bus in buses)
             {
@@ -196,7 +196,7 @@ namespace Kvartal.Core.State
             }
         }
 
-        // ---------- клавиши ----------
+        // ---------- Keys ----------
 
         public void ResetKeys()
         {
@@ -219,7 +219,7 @@ namespace Kvartal.Core.State
             return _hasName(key);
         }
 
-        /// <summary>Привязать. Занятая клавиша меняется местами: потерять привязку нельзя.</summary>
+        /// <summary>Bind a key. Swap occupied bindings so no action loses its key.</summary>
         public bool BindKey(int action, int key)
         {
             if (!Keys.ContainsKey(action) || !Allowed(key)) return false;
@@ -229,7 +229,7 @@ namespace Kvartal.Core.State
             return true;
         }
 
-        /// <summary>Исходный код действия для физической клавиши. Освобождённая старая клавиша действия даёт 0.</summary>
+        /// <summary>Original action code for a physical key. A key freed by rebinding returns 0.</summary>
         public int Code(int physicalKey, int keycode = 0)
         {
             int key = physicalKey != 0 ? physicalKey : keycode;
@@ -243,11 +243,11 @@ namespace Kvartal.Core.State
             return key == K.Space ? "Пробел" : K.Name(key);
         }
 
-        // ---------- обзор и мышь ----------
+        // ---------- View and mouse ----------
 
         public (double X, double Y) MouseFactor() => (Sensitivity, InvertY ? -Sensitivity : Sensitivity);
 
-        /// <summary>Вертикальный FOV для горизонтального Fov. 94° при 16:9 ≈ 62° (KEEP_HEIGHT).</summary>
+        /// <summary>Vertical FOV for horizontal Fov. At 16:9, 94° gives ≈ 62° (KEEP_HEIGHT).</summary>
         public double VerticalFov(double aspect, double original = 62.0)
         {
             double scale = Math.Tan(Deg2Rad(original * 0.5)) / Math.Tan(Deg2Rad(31.0));
@@ -257,7 +257,7 @@ namespace Kvartal.Core.State
         static double Deg2Rad(double d) => d * Math.PI / 180.0;
         static double Rad2Deg(double r) => r * 180.0 / Math.PI;
 
-        /// <summary>Расчётный размер интерфейса при Canvas Items + Expand: (ширина, высота) или null для пустого окна.</summary>
+        /// <summary>Calculated UI size for Canvas Items + Expand as (width, height), or null for an empty window.</summary>
         public static (int Width, int Height)? DesignSize(int windowWidth, int windowHeight)
         {
             if (windowWidth <= 0 || windowHeight <= 0) return null;

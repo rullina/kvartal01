@@ -61,7 +61,7 @@ namespace Kvartal.Story.Yarik
                     _wait = w;
                     return;
                 }
-                throw new InvalidOperationException("Неизвестный yield: " + y.GetType().Name);
+                throw new InvalidOperationException("Unknown yield: " + y.GetType().Name);
             }
         }
     }

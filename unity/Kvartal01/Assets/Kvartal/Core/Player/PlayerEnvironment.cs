@@ -4,9 +4,9 @@ namespace Kvartal.Core.Player
 {
     public readonly struct PlayerInput
     {
-        /// <summary>Оси Godot: X вправо, компонент Y соответствует Z (вперёд — отрицательный).</summary>
+        /// <summary>Godot axes with X right and Y corresponding to Z (negative forward).</summary>
         public Vector2 Move { get; }
-        /// <summary>Поворот вокруг +Y в радианах в системе координат Godot.</summary>
+        /// <summary>Rotation about +Y in radians in Godot coordinates.</summary>
         public double Yaw { get; }
         public bool ControlsEnabled { get; }
         public bool Crouch { get; }
@@ -17,7 +17,7 @@ namespace Kvartal.Core.Player
         public bool ToggleProne { get; }
         private readonly bool? forwardHeld;
         private readonly bool? backHeld;
-        /// <summary>W для лестницы (клавиша, а не ось Move: W и S вместе дают Move.Y = 0).</summary>
+        /// <summary>Read W directly for ladders because W and S together give Move.Y = 0.</summary>
         public bool ForwardHeld => forwardHeld ?? Move.Y < 0;
         public bool BackHeld => backHeld ?? Move.Y > 0;
 
@@ -60,7 +60,7 @@ namespace Kvartal.Core.Player
         }
     }
 
-    /// <summary>Положение игрока и поиск зоны лестницы (группа "ladder", overlaps_body).</summary>
+    /// <summary>Player position and ladder zone lookup ("ladder" group, overlaps_body).</summary>
     public interface ILadderEnvironment
     {
         Vector3 Position { get; set; }
@@ -71,10 +71,10 @@ namespace Kvartal.Core.Player
     {
         bool IsGrounded { get; }
 
-        /// <summary>Проверяет ход переданной капсулы от уровня ног вверх и определяет контакт с потолком.</summary>
+        /// <summary>Test upward capsule travel from foot level for ceiling contact.</summary>
         bool IsHeadBlocked(PlayerCapsule capsule, float upwardDistance);
 
-        /// <summary>Меняет капсулу вокруг уровня ног, выполняет движение и возвращает скорость после столкновений и опору.</summary>
+        /// <summary>Resize the capsule around foot level, move and return post-collision velocity and ground contact.</summary>
         PlayerMotion Move(Vector3 velocity, PlayerCapsule capsule, double gameDelta);
     }
 }

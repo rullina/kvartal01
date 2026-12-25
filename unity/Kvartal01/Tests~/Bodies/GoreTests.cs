@@ -26,7 +26,7 @@ namespace Kvartal.Actors.Bodies.Tests
                 var d = new FakeDecal { Id = i };
                 list.Add(d);
                 pools.Track(d);
-                if (i == 10) list[3].Alive = false; // кто-то освободил сам
+                if (i == 10) list[3].Alive = false; // Freed elsewhere.
             }
             int alive = 0;
             foreach (var d in list) if (d.Alive) alive++;

@@ -8,25 +8,25 @@ namespace Kvartal.Fx.Tests
     {
         public static void Run(TestContext t)
         {
-            // 1. Round-trip преобразования System.Numerics.Vector3 <-> Kvartal.Contracts.Vec3
+            // 1. Round-trip conversion between System.Numerics.Vector3 and Kvartal.Contracts.Vec3.
             var orig = new Vector3(4.5f, 1.25f, -9.75f);
             Vec3 c = FxLib.ToContract(orig);
             Vector3 back = FxLib.FromContract(c);
             t.Check(orig == back, "FxLib.ToContract/FromContract round-trip");
 
-            // 2. Слои FxLib и DebrisModel совпадают с Kvartal.Contracts.CollisionLayers / LayerMasks
+            // 2. FxLib and DebrisModel layers match Kvartal.Contracts.CollisionLayers / LayerMasks.
             t.Check(FxLib.LayerWorld == CollisionLayers.Bit(CollisionLayers.World), "FxLib.LayerWorld == Bit(World)");
             t.Check(FxLib.LayerVehicle == CollisionLayers.Bit(CollisionLayers.Vehicle), "FxLib.LayerVehicle == Bit(Vehicle)");
             t.Check(FxLib.LayerDebris == CollisionLayers.Bit(CollisionLayers.Debris), "FxLib.LayerDebris == Bit(Debris)");
             t.Check(DebrisModel.CollisionLayer == CollisionLayers.Bit(CollisionLayers.Debris), "DebrisModel.CollisionLayer == Bit(Debris)");
             t.Check(DebrisModel.CollisionMask == LayerMasks.WorldAndVehicle, "DebrisModel.CollisionMask == LayerMasks.WorldAndVehicle");
 
-            // 3. Паритет перегрузок DebrisModel.Mass(Vec3) и ShapeSize(Vec3)
+            // 3. Check parity of DebrisModel.Mass(Vec3) and ShapeSize(Vec3) overloads.
             var sz = new Vector3(0.02f, 0.3f, 0.5f);
             t.Near(DebrisModel.Mass(FxLib.ToContract(sz)), DebrisModel.Mass(sz), 1e-12, "DebrisModel.Mass(Vec3) parity");
             t.Check(FxLib.FromContract(DebrisModel.ShapeSize(FxLib.ToContract(sz))) == DebrisModel.ShapeSize(sz), "DebrisModel.ShapeSize(Vec3) parity");
 
-            // 4. CamShake читает ISettingsService.Shake и Services.Settings
+            // 4. CamShake reads ISettingsService.Shake and Services.Settings.
             var shake = new CamShake();
             shake.Add(0.8);
             var settingsOff = new FakeSettings { Shake = false };
@@ -46,7 +46,7 @@ namespace Kvartal.Fx.Tests
                 Services.Reset();
             }
 
-            // 5. ExplosionSpec: IBlastable, радиус ударной волны и ламп, PlacedBurst(Vec3) и звук через ISfxService
+            // 5. ExplosionSpec covers IBlastable, shock and lamp radii, PlacedBurst(Vec3) and sound via ISfxService.
             var spec = ExplosionSpec.Build(1.35);
             var center = new Vec3(10f, 1f, -5f);
             var nearPos = new Vec3(10f + (float)(spec.BlastRadius - 0.5), 1f, -5f);
@@ -73,7 +73,7 @@ namespace Kvartal.Fx.Tests
             t.Check(sfx.PlayAtCalls == 1 && sfx.LastPlayAtKey == SurfaceKinds.Glass, "ExplosionSpec.PlayBrokenLampSound plays glass at -4 dB");
             t.Near(sfx.LastPlayAtDb, -4f, 1e-6, "ExplosionSpec.PlayBrokenLampSound db == -4");
 
-            // PlacedBurst.Position(Vec3, double) паритет
+            // PlacedBurst.Position(Vec3, double) parity
             foreach (PlacedBurst pb in spec.Bursts)
             {
                 Vec3 pContract = pb.Position(center, 0.25);

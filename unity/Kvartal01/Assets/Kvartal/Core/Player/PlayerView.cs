@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Player
 {
-    /// <summary>Обзор, зум, FOV и тряска камеры от урона (scripts/player.gd). Высоту глаз даёт PlayerLocomotion.</summary>
+    /// <summary>Look, zoom, FOV and damage shake (scripts/player.gd). PlayerLocomotion provides eye height.</summary>
     public sealed class PlayerView
     {
         public const double MouseSens = 0.00212;
@@ -21,16 +21,16 @@ namespace Kvartal.Core.Player
 
         public double Yaw { get; set; }
         public double Pitch { get; set; }
-        /// <summary>0 — от бедра, 1 — прицел.</summary>
+        /// <summary>0 for hip fire, 1 for aiming.</summary>
         public double Zoom { get; private set; }
         public double HurtKick => hurtKick;
 
         /// <summary>
-        /// Угол обзора текущего оружия по значению зума (view_angle(zoom)); null — оружия нет.
+        /// Weapon field of view at current zoom (view_angle(zoom)). Null means unarmed.
         /// </summary>
         public Func<double, double> WeaponViewAngle { get; set; }
 
-        /// <summary>Масштаб чувствительности и стрелок от текущего зума (view_scale).</summary>
+        /// <summary>Scale sensitivity and arrow key input by current zoom (view_scale).</summary>
         public double ViewScale()
         {
             if (WeaponViewAngle == null)
@@ -38,7 +38,7 @@ namespace Kvartal.Core.Player
             return Math.Tan(Deg2Rad(WeaponViewAngle(Zoom) * 0.5)) / Math.Tan(Deg2Rad(31.0));
         }
 
-        /// <summary>Мышь: screenRelative в пикселях, factor — Settings.MouseFactor (X, Y с инверсией).</summary>
+        /// <summary>Mouse screenRelative in pixels. factor is Settings.MouseFactor (X, Y with inversion).</summary>
         public void MouseLook(Vector2 screenRelative, Vector2 factor)
         {
             double scale = ViewScale();
@@ -49,8 +49,8 @@ namespace Kvartal.Core.Player
         }
 
         /// <summary>
-        /// Обзор стрелками и сглаживание зума. realDelta — реальный шаг; порядок как в Godot:
-        /// стрелки используют зум прошлого такта.
+        /// Arrow key look and zoom smoothing. realDelta uses real time. Follow Godot order,
+        /// using the previous tick's zoom for arrow keys.
         /// </summary>
         public void Tick(double realDelta, bool controlsEnabled, bool aimHeld, bool left, bool right, bool up, bool down)
         {
@@ -65,7 +65,7 @@ namespace Kvartal.Core.Player
         public void Hurt(double amount, ISettingsService settings) => Hurt(amount, (settings ?? Services.Settings).Shake);
         public void Hurt(in DamageInfo damage, ISettingsService settings = null) => Hurt(damage.Amount, (settings ?? Services.Settings).Shake);
 
-        /// <summary>Урон: kick камеры (здоровье и приём урона — Kvartal.Core.Ballistics.PlayerHealth, U-12) (только при включённой тряске).</summary>
+        /// <summary>Damage kick only when shake is enabled. Kvartal.Core.Ballistics.PlayerHealth handles health and damage (U-12).</summary>
         public void Hurt(double amount, bool shake)
         {
             if (!shake)
@@ -77,7 +77,7 @@ namespace Kvartal.Core.Player
         public void BlastShake(double distance, double radius, ISettingsService settings) =>
             BlastShake(distance, radius, (settings ?? Services.Settings).Shake);
 
-        /// <summary>Тряска от взрыва; Godot добавляет её без обнуления фазы. closeness = 1 − d/(2r), обрезается в 0…1.</summary>
+        /// <summary>Godot adds blast shake without resetting phase. Clamp closeness = 1 − d/(2r) to 0…1.</summary>
         public void BlastShake(double distance, double radius, bool shake)
         {
             if (!shake)
@@ -92,7 +92,7 @@ namespace Kvartal.Core.Player
         public Vec3 CameraRotationContract(double realDelta, bool shake, Vector2 weaponKick) =>
             PlayerLocomotion.ToContract(CameraRotation(realDelta, shake, weaponKick));
 
-        /// <summary>Кадровое обновление (_process): угасание тряски в реальном времени. Возвращает вращение камеры (pitch, yaw отдельно у головы).</summary>
+        /// <summary>Fade shake in real time each frame (_process). Return camera rotation with pitch. The head handles yaw separately.</summary>
         public Vector3 CameraRotation(double realDelta, bool shake, Vector2 weaponKick)
         {
             hurtTime += realDelta;
@@ -105,7 +105,7 @@ namespace Kvartal.Core.Player
         public double VerticalFov(double aspect, ISettingsService settings) =>
             VerticalFov((settings ?? Services.Settings).Fov, aspect);
 
-        /// <summary>Вертикальный FOV камеры в градусах; horizontalFov — настройка Fov (94°).</summary>
+        /// <summary>Vertical camera FOV in degrees. horizontalFov is the Fov setting (94°).</summary>
         public double VerticalFov(double horizontalFov, double aspect)
         {
             double original = WeaponViewAngle != null ? WeaponViewAngle(Zoom) : BaseVerticalFov - ZoomFovDrop * Zoom;
@@ -120,7 +120,7 @@ namespace Kvartal.Core.Player
 
         public void LookAt(Vec3 d) => LookAt(PlayerLocomotion.FromContract(d));
 
-        /// <summary>Поворот на точку (катсцены): d — вектор от камеры к точке.</summary>
+        /// <summary>Turn toward a cutscene target. d points from the camera to the target.</summary>
         public void LookAt(Vector3 d)
         {
             Yaw = Math.Atan2(-d.X, -d.Z);

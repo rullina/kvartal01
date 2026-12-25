@@ -4,10 +4,10 @@ using UnityEngine;
 namespace Kvartal.Story.Yarik.UnityAdapters
 {
     /// <summary>
-    /// Запросы к физике Unity (<see cref="IYarikWorld"/>) с точным переводом слоёв Godot → Unity
-    /// из <see cref="CollisionLayers"/> и <see cref="LayerMasks"/>:
-    /// GroundY: слой мира (Godot 1 → Unity 8).
-    /// Blocked: мир и обломки (Godot 1|16 → Unity 8|12); стекло (<see cref="IGlass"/>) и обломки легче 6 кг не блокируют.
+    /// Unity physics queries (<see cref="IYarikWorld"/>) use exact Godot → Unity layer mappings
+    /// from <see cref="CollisionLayers"/> and <see cref="LayerMasks"/>.
+    /// GroundY uses the world layer (Godot 1 → Unity 8).
+    /// Blocked tests world and debris (Godot 1|16 → Unity 8|12). Glass (<see cref="IGlass"/>) and debris under 6 kg do not block.
     /// </summary>
     public sealed class UnityYarikWorld : IYarikWorld
     {

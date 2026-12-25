@@ -3,20 +3,20 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Sound
 {
-    /// <summary>План выстрела (sound.gd: shot). Время в секундах, громкость в дБ.</summary>
+    /// <summary>Shot plan (sound.gd shot). Time in seconds, volume in dB.</summary>
     public struct ShotPlan
     {
-        public bool Far;           // дальше 180 м: только глухой хлопок "far"
-        public string Clip;        // "far" или "report"
+        public bool Far;           // beyond 180 m, only a muted "far" report
+        public string Clip;        // "far" or "report"
         public double DelaySeconds;
         public double VolumeDb;
         public double Pitch;
-        public bool HasTail;       // эхо-хвост на дворе (_shot_space)
+        public bool HasTail;       // courtyard echo tail (_shot_space)
         public double TailVolumeDb;
         public double TailPitch;
     }
 
-    /// <summary>План попадания в поверхность (sound.gd: impact).</summary>
+    /// <summary>Surface impact plan (sound.gd impact).</summary>
     public struct ImpactPlan
     {
         public string Clip;
@@ -27,7 +27,7 @@ namespace Kvartal.Sound
         public double RicochetMaxDb;
     }
 
-    /// <summary>Детерминированный план взрыва (sound.gd: explosion, без случайного разброса pitch/осыпи).</summary>
+    /// <summary>Deterministic explosion plan (sound.gd explosion) without random pitch or debris variation.</summary>
     public struct ExplosionPlan
     {
         public double DelaySeconds;
@@ -44,8 +44,8 @@ namespace Kvartal.Sound
     }
 
     /// <summary>
-    /// Чистые правила выбора звука из scripts/sound/sound.gd без движка. Числа берутся из SfxTable,
-    /// координаты и поверхности — из Kvartal.Contracts.
+    /// Engine-independent sound selection rules from scripts/sound/sound.gd. SfxTable supplies values.
+    /// Kvartal.Contracts supplies coordinates and surfaces.
     /// </summary>
     public sealed class SfxRouting
     {
@@ -73,7 +73,7 @@ namespace Kvartal.Sound
 
         public SfxTable Table { get { return table; } }
 
-        /// <summary>Профиль: точное имя, имя без цифр в конце, первое слово до «_», иначе профиль по умолчанию.</summary>
+        /// <summary>Try exact profile name, then strip trailing digits, then use the prefix before "_", then the default profile.</summary>
         public SfxProfile Profile(string name)
         {
             name = name ?? "";
@@ -90,7 +90,7 @@ namespace Kvartal.Sound
 
         public bool IsLoop(string name) { return table.loops.Contains(name); }
 
-        /// <summary>Шина для Play: UI для звуков интерфейса, World → Near, иначе шина профиля.</summary>
+        /// <summary>Play routes interface sounds to UI, remaps World to Near and otherwise uses the profile bus.</summary>
         public string PlayBus(string name)
         {
             if (IsUi(name)) return "UI";
@@ -99,7 +99,7 @@ namespace Kvartal.Sound
         }
 
         /// <summary>
-        /// Сила погоды 0..1 при вызове Sfx.play("rain"/"wind", volume_db, loop=true) (sound.gd:149-152).
+        /// Weather intensity 0..1 for Sfx.play("rain"/"wind", volume_db, loop=true) (sound.gd:149-152).
         /// </summary>
         public static double WeatherLoopLevel(string name, double volumeDb)
         {
@@ -108,7 +108,7 @@ namespace Kvartal.Sound
             return 0.0;
         }
 
-        /// <summary>Ключ клипа для подтверждения попадания: head → hit_head, kill → hit_kill, иначе hit_tick.</summary>
+        /// <summary>Hit confirmation clip key uses head → hit_head, kill → hit_kill, otherwise hit_tick.</summary>
         public static string HitConfirmClip(string kind)
         {
             if (kind == "head") return "hit_head";
@@ -118,7 +118,7 @@ namespace Kvartal.Sound
 
         public const double HitConfirmVolumeDb = -4.0;
 
-        /// <summary>Не слабее 40 мс друг от друга. Возвращает true, если звук можно играть, и запоминает время.</summary>
+        /// <summary>Allow at least 40 ms between sounds. If playback is allowed, record the time and return true.</summary>
         public bool HitConfirmGate(double nowMs, ref double lastMs)
         {
             if (nowMs - lastMs < HitConfirmMinMs) return false;
@@ -154,7 +154,7 @@ namespace Kvartal.Sound
             return plan;
         }
 
-        /// <summary>План взрыва по sound.gd:explosion (задержка, громкости, число осыпи, порог и сила контузии).</summary>
+        /// <summary>Explosion plan from sound.gd explosion includes delay, volumes, debris count, concussion threshold and strength.</summary>
         public ExplosionPlan Explosion(Vec3 pos, Vec3 listener, double power = 1.0)
         {
             double d = pos.DistanceTo(listener);
@@ -228,7 +228,7 @@ namespace Kvartal.Sound
                 || s == SurfaceKinds.Wall;
         }
 
-        /// <summary>Пуля пролетела у уха: свист и щелчок только ближе 6 м.</summary>
+        /// <summary>Bullets passing the ear whistle and crack only within 6 m.</summary>
         public static bool WhizAudible(Vec3 pos, Vec3 listener) { return pos.DistanceTo(listener) < WhizDistance; }
 
         static double DbToLinear(double db) { return Math.Pow(10.0, db / 20.0); }

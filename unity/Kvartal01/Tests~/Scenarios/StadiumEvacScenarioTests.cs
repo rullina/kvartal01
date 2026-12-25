@@ -16,9 +16,9 @@ using CrowdRectXZ = Kvartal.Crowd.RectXZ;
 namespace Kvartal.Scenarios.Tests
 {
     /// <summary>
-    /// Сценарий #3: Подготовка стадиона / Эвакуация толпы и уход (build-32: scripts/arrival/audience.gd, scripts/actors/crowd.gd,
+    /// Scenario #3. Stadium setup / Crowd evacuation and departure (build-32, scripts/arrival/audience.gd, scripts/actors/crowd.gd,
     /// scripts/district/district.gd, scripts/sound/car/audio.gd, scripts/vehicles/drive/*).
-    /// Строго по AGENTS.md: проверяется безопасная эвакуация гражданских и уход, без сцен расстрела толпы.
+    /// Follow AGENTS.md strictly. Test safe civilian evacuation and departure. Exclude scenes of firing into the crowd.
     /// </summary>
     internal static class StadiumEvacScenarioTests
     {
@@ -37,7 +37,7 @@ namespace Kvartal.Scenarios.Tests
 
             try
             {
-                // 1. Kvartal.Crowd.AudienceData: маршруты безопасного выхода из кабинета 203
+                // 1. Kvartal.Crowd.AudienceData safe exit routes from room 203
                 Program.Near(AudienceData.Pace, 3.26, 1e-6, "AudienceData.Pace == 3.26");
                 Program.Check(AudienceData.DoorCodes.Length == 8, "AudienceData covers all 8 school rooms");
                 Program.Check(AudienceData.DoorCodes.Contains("203"), "AudienceData includes room 203");
@@ -48,12 +48,12 @@ namespace Kvartal.Scenarios.Tests
                 foreach (var pt in escapePath)
                     Program.Check(float.IsFinite(pt.X) && float.IsFinite(pt.Y) && float.IsFinite(pt.Z), "Escape waypoint is finite");
 
-                // Проверка порядка заполнения и детерминированных задержек реакции
+                // Check fill order and deterministic reaction delays.
                 var order = AudienceData.FillOrder("203", shortCast: false);
                 Program.Check(order.Length > 0 && order[0] == "203", "FillOrder starts with principal room 203");
                 Program.Check(AudienceData.AlertDelay(0) > 0.0 && AudienceData.AlertDelay(5) > 0.0, "Positive civilian alert delays");
 
-                // 2. Kvartal.Actors.AI.Crowd: паника от тревоги и безопасный уход гражданских через выход/пролом (без потерь)
+                // 2. Kvartal.Actors.AI.Crowd alarm triggers panic and civilians escape safely through the exit/breach without casualties.
                 var spawner = new FakeCrowdSpawner();
                 var markers = new FakeMapMarkers(
                     center: new ContractVec3(0f, 0f, 0f),
@@ -79,7 +79,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(crowd.BreachOpen, "Evacuation breach opened");
                 Program.Check(sfx.CrowdPanicCalls == 1, "ISfxService.CrowdPanic routed cleanly");
 
-                // Симулируем бег гражданских к выходу до безопасного ухода
+                // Simulate civilians running to the exit until all are safe.
                 for (int i = 0; i < 60; i++)
                 {
                     foreach (var a in spawner.Actors)
@@ -129,7 +129,7 @@ namespace Kvartal.Scenarios.Tests
             var steps = DistrictBuilder.StandSteps(0.0, 20.0);
             Program.Check(steps.Length > 0, $"Stadium StandSteps generated ({steps.Length} rows)");
 
-            // Закрытие самокритики Шага 22: PoliceAI получает реальные укрытия ICover из DistrictBuilder.CoverProps()
+            // Address Step 22 review by supplying PoliceAI with real ICover from DistrictBuilder.CoverProps().
             var policeSpawner = new FakePoliceSpawner();
             var los = new ClearLineOfSight();
             var ai = new PoliceAI(new FixedAiRandom(), los, policeSpawner, new FakeMapMarkers(
@@ -158,7 +158,7 @@ namespace Kvartal.Scenarios.Tests
             audio.Start("niva");
             Program.Check(audio.Running && audio.Kind == "niva", "CarAudio started with niva profile");
 
-            // Поездка по маршруту ухода с ускорением и торможением
+            // Drive the escape route with acceleration and braking.
             for (int i = 0; i < 20; i++)
                 audio.Route(outRec, speed: 12.0 + i * 0.4, dt: 0.05);
 
@@ -174,7 +174,7 @@ namespace Kvartal.Scenarios.Tests
                     "Layer pitch clamps cleanly within [MinLayerPitch, MaxLayerPitch]");
             }
 
-            // Проверка фильтра салона CabinMix (внутри Нивы высокие частоты приглушаются)
+            // Check that CabinMix attenuates high frequencies inside the Niva.
             var cabinInside = new CabinMix(1.0);
             var cabinOutside = new CabinMix(0.0);
             Program.Check(cabinInside.Enabled, "CabinMix(1.0) enables cabin low-pass filter");
@@ -182,7 +182,7 @@ namespace Kvartal.Scenarios.Tests
             Program.Check(cabinInside.CarsCutoffHz > 0.0 && cabinInside.CarsCutoffHz < 2500.0,
                 $"CabinMix(1.0) muffles exterior cars cutoff ({cabinInside.CarsCutoffHz} Hz)");
 
-            // Закрытие самокритики Шага 22: живой цикл Chassis.Step -> ICarTelemetry -> CarAudio.Drive
+            // Address Step 22 review with a live Chassis.Step → ICarTelemetry → CarAudio.Drive loop.
             var body = new FlatChassisBody(spec.Kg);
             var ground = new FlatGroundProbe();
             var chassis = new Chassis(spec, body, ground);

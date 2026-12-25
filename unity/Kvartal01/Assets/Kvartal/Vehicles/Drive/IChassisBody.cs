@@ -3,7 +3,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Drive
 {
-    /// <summary>Результат луча по земле или препятствию (переименован из RayHit, чтобы не затенять Kvartal.Contracts.RayHit).</summary>
+    /// <summary>Ground or obstacle ray hit. Renamed from RayHit to avoid shadowing Kvartal.Contracts.RayHit.</summary>
     public struct GroundRayHit
     {
         public Vector3 Position;
@@ -13,45 +13,45 @@ namespace Kvartal.Vehicles.Drive
             new RayHit(Mathf.ToContract(Position), Mathf.ToContract(Normal), collider, shapeIndex);
     }
 
-    /// <summary>Мир для шасси: лучи и покрытие. Хост (Unity: Physics.Raycast, Godot: intersect_ray).</summary>
+    /// <summary>Chassis ray and surface queries. Hosts use Unity Physics.Raycast or Godot intersect_ray.</summary>
     public interface IGroundProbe
     {
-        /// <summary>Луч от from до to по слоям земли и машин; собственные коллайдеры машины исключены.</summary>
+        /// <summary>Casts a ray between the endpoints on ground and vehicle layers, excluding the vehicle's own colliders.</summary>
         bool Raycast(Vector3 from, Vector3 to, out GroundRayHit hit);
 
-        /// <summary>Покрытие под точкой: 0 сухо, 1 мокро, 2 газон, 3 грунт.</summary>
+        /// <summary>Surface below the point (0 dry, 1 wet, 2 grass, 3 dirt).</summary>
         int Surface(Vector3 point);
     }
 
     /// <summary>
-    /// Твёрдое тело шасси. Хост применяет силы к настоящему RigidBody (Unity) или к тестовому стенду.
-    /// Оси мировые, Y вверх, нос машины -Z (как в Godot; при переносе в Unity поворот делает хост).
+    /// Rigid chassis body. The host applies forces to a Unity Rigidbody or a test rig.
+    /// World axes use Y up and nose -Z as in Godot. The host rotates them for Unity.
     /// </summary>
     public interface IChassisBody
     {
         double Mass { get; }
-        /// <summary>Начало координат тела в мире.</summary>
+        /// <summary>World-space body origin.</summary>
         Vector3 Position { get; }
-        /// <summary>Ориентация тела (локальные оси в мир).</summary>
+        /// <summary>Body orientation from local to world axes.</summary>
         Quaternion Rotation { get; }
         Vector3 LinearVelocity { get; set; }
         Vector3 AngularVelocity { get; set; }
         bool Sleeping { get; set; }
         bool Frozen { get; set; }
 
-        /// <summary>Сила в точке: offset — от начала тела до точки в мировых осях (как apply_force в Godot).</summary>
+        /// <summary>Force at a point. offset runs from body origin to point in world axes, as in Godot's apply_force.</summary>
         void ApplyForce(Vector3 force, Vector3 offset);
         void ApplyCentralForce(Vector3 force);
     }
 
-    /// <summary>Контакт кузова с миром за шаг: данные движка (Jolt/PhysX) для урона схождению и звука.</summary>
+    /// <summary>Per-step body contact data from Jolt or PhysX for toe damage and sound.</summary>
     public struct BodyContact
     {
-        /// <summary>Точка и нормаль в мировых координатах.</summary>
+        /// <summary>World-space point and normal.</summary>
         public Vector3 Point;
         public Vector3 Normal;
         public Vector3 Impulse;
-        /// <summary>Скорость кузова в точке относительно коллайдера.</summary>
+        /// <summary>Body velocity at the contact point relative to the collider.</summary>
         public Vector3 RelativeVelocity;
     }
 }

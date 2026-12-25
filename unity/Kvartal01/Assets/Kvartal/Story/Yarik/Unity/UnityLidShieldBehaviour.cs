@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Kvartal.Story.Yarik.UnityAdapters
 {
     /// <summary>
-    /// MonoBehaviour крышки-щита люка (<see cref="LidShield"/>): реализует <see cref="IBulletTarget"/>
-    /// для прямой стыковки с UnityBulletWorld, передаёт попадания пуль в <see cref="LidShield.BulletHit"/>
-    /// (возвращает false, чтобы Ballistics рисовал дырки и искры) и дрожит в Update.
+    /// Hatch lid shield MonoBehaviour (<see cref="LidShield"/>) implements <see cref="IBulletTarget"/>
+    /// for UnityBulletWorld, forwards hits to <see cref="LidShield.BulletHit"/>
+    /// (returning false so Ballistics draws holes and sparks) and shakes in Update.
     /// </summary>
     public sealed class UnityLidShieldBehaviour : MonoBehaviour, IBulletTarget
     {
@@ -21,7 +21,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
             _shield = new LidShield(pivot, sfx, YarikAxes.ToStory(transform.position));
         }
 
-        /// <summary>Прямой контракт <see cref="IBulletTarget"/> (координаты в info уже в осях Godot/Contracts).</summary>
+        /// <summary>Direct <see cref="IBulletTarget"/> contract. Coordinates in info already use Godot/Contracts axes.</summary>
         public bool BulletHit(BulletHitInfo info)
         {
             if (_shield == null || info == null) return false;

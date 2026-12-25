@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Kvartal.Vehicles.Police.UnityAdapters
 {
     /// <summary>
-    /// Хитбокс зоны вертолёта (U-53): «body», «engine» (×1.5), «tail» (×2.0), «boom», «wing».
-    /// Проставляет <see cref="BulletHitInfo.Zone"/> и перенаправляет попадание в <see cref="UnityPoliceHeliBehaviour"/>.
+    /// U-53 helicopter zone hitbox for "body", "engine" (×1.5), "tail" (×2.0), "boom" or "wing".
+    /// Sets <see cref="BulletHitInfo.Zone"/> and forwards the hit to <see cref="UnityPoliceHeliBehaviour"/>.
     /// </summary>
     public sealed class UnityPoliceHeliHitbox : MonoBehaviour, IBulletTarget, ISurface
     {
@@ -34,7 +34,7 @@ namespace Kvartal.Vehicles.Police.UnityAdapters
             return heli.OnBullet(info);
         }
 
-        /// <summary>Удобный вход для Unity-тестов и лучей баллистики.</summary>
+        /// <summary>Entry point for Unity tests and ballistic rays.</summary>
         public bool BulletHitUnity(Vector3 unityPos, Vector3 unityNormal, Vector3 unityVelocity, double damage, string source)
         {
             return BulletHit(PoliceAxes.MakeBulletHit(unityPos, unityNormal, unityVelocity, damage, source, shapeIndex: 0, zone: zone));

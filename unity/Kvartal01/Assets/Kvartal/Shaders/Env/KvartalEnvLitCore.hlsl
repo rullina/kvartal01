@@ -1,19 +1,19 @@
-// Ядро освещаемых шейдеров квартала на URP (U-22a): структуры, данные экземпляра, выход поверхности.
-// Подключается внутри HLSLINCLUDE шейдера ПЕРЕД его свойствами и функцией KSurface; проходы (вершина, фрагмент,
-// тень, глубина, DepthNormals) лежат в KvartalEnvLitPasses.hlsl и подключаются в каждом Pass.
-// НЕ ПРОВЕРЕНО в Unity: в облаке редактора нет (см. docs/unity/env-shaders.md).
+// District URP lit shader core (U-22a) defines structures, instance data and surface output.
+// Include inside HLSLINCLUDE before shader properties and KSurface. Include KvartalEnvLitPasses.hlsl
+// in each Pass for vertex, fragment, shadow, depth and DepthNormals code.
+// Unverified in Unity. No cloud Editor available (see docs/unity/env-shaders.md).
 #ifndef KVARTAL_ENV_LIT_CORE_INCLUDED
 #define KVARTAL_ENV_LIT_CORE_INCLUDED
 
-// Godot SPECULAR (0..1, F0 = 0.08 * SPECULAR) задаётся в specular workflow URP; без этого ключа SPECULAR терялся бы.
+// Enable the URP specular workflow keyword to preserve Godot SPECULAR (0..1, F0 = 0.08 * SPECULAR).
 #define _SPECULAR_SETUP 1
 
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 #include "KvartalEnvCommon.hlsl"
 
-// Цвет и custom экземпляра MultiMesh Godot (COLOR, INSTANCE_CUSTOM). Заполняет Kvartal.World.Runtime.InstancedMeshGroup
-// через MaterialPropertyBlock.SetVectorArray по пачкам до 1023. Без блока свойств действуют значения из Properties (1,1,1,1) и (0,0,0,0).
+// Kvartal.World.Runtime.InstancedMeshGroup sets Godot MultiMesh COLOR and INSTANCE_CUSTOM
+// via MaterialPropertyBlock.SetVectorArray in batches of up to 1023. Without a block, Properties default to (1,1,1,1) and (0,0,0,0).
 UNITY_INSTANCING_BUFFER_START(KInst)
     UNITY_DEFINE_INSTANCED_PROP(float4, _InstColor)
     UNITY_DEFINE_INSTANCED_PROP(float4, _InstCustom)
@@ -33,17 +33,17 @@ struct Varyings
     float4 positionCS : SV_POSITION;
     float3 positionWS : TEXCOORD0;
     float3 normalWS : TEXCOORD1;
-    float2 uv : TEXCOORD2;                      // UV Unity (V уже перевёрнут импортёром); Godot-UV = (u, 1 - v)
-    float4 color : TEXCOORD3;                   // COLOR Godot: цвет вершины * цвет экземпляра
-    nointerpolation float4 custom : TEXCOORD4;  // INSTANCE_CUSTOM (без интерполяции, аналог flat в Godot)
-    float3 lp : TEXCOORD5;                      // VERTEX * масштаб модели, в локальных осях Godot (z зеркален)
-    float3 ln : TEXCOORD6;                      // локальная нормаль в осях Godot
-    float3 sc : TEXCOORD7;                      // масштаб модели по столбцам
+    float2 uv : TEXCOORD2;                      // Unity UV (importer already flipped V). Godot UV = (u, 1 - v).
+    float4 color : TEXCOORD3;                   // Godot COLOR = vertex color * instance color
+    nointerpolation float4 custom : TEXCOORD4;  // INSTANCE_CUSTOM without interpolation (Godot flat)
+    float3 lp : TEXCOORD5;                      // VERTEX * model scale in local Godot axes (mirrored z)
+    float3 ln : TEXCOORD6;                      // local normal in Godot axes
+    float3 sc : TEXCOORD7;                      // model scale by column
     half fog : TEXCOORD8;
     UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
-// Что считает шейдер (аналог выходов fragment() Godot). Нормаль уже в мировых осях Unity.
+// Shader outputs equivalent to Godot fragment(). The normal already uses Unity world axes.
 struct KSurfaceOut
 {
     float3 albedo;
@@ -54,7 +54,7 @@ struct KSurfaceOut
     float specular;      // Godot SPECULAR
     float3 emission;
     float3 backlight;    // Godot BACKLIGHT
-    float alphaClip;     // порог для clip(alpha - alphaClip), если у шейдера включён K_ALPHACLIP
+    float alphaClip;     // Threshold for clip(alpha - alphaClip) with K_ALPHACLIP enabled.
 };
 
 KSurfaceOut KDefaultSurface()
@@ -65,7 +65,7 @@ KSurfaceOut KDefaultSurface()
     return o;
 }
 
-// Мировая нормаль Godot (z зеркален) из варьинга.
+// Godot world normal from the varying (mirrored z).
 float3 KNormalGodot(Varyings IN, bool front)
 {
     float3 n = normalize(KToGodot(IN.normalWS));

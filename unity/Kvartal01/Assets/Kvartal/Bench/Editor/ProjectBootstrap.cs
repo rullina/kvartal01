@@ -1,7 +1,7 @@
-// Первичная настройка проекта (U-00c). Запускается из First-Run.ps1:
-//   Unity -batchmode -nographics -quit -projectPath <проект> -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run [-kvPipeline urp|hdrp|none] [-kvBenchScenes]
-// или из меню Kvartal > Подготовить проект. Всё идемпотентно: повторный запуск ничего не ломает.
-// Строки лога с префиксом KVARTAL-BOOT разбирает First-Run.ps1.
+// Initial project setup (U-00c). Run from First-Run.ps1
+//   Unity -batchmode -nographics -quit -projectPath <project> -executeMethod Kvartal.BenchTools.ProjectBootstrap.Run [-kvPipeline urp|hdrp|none] [-kvBenchScenes]
+// or via the project setup command in the Kvartal menu. Safe to rerun.
+// First-Run.ps1 parses log lines prefixed with KVARTAL-BOOT.
 using System;
 using System.IO;
 using System.Reflection;
@@ -54,15 +54,15 @@ namespace Kvartal.BenchTools
                 PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.StandaloneWindows64, false);
                 PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D12, GraphicsDeviceType.Direct3D11 });
                 PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.Mono2x);
-                Debug.Log("KVARTAL-BOOT: игрок: Linear, D3D12 затем D3D11, Mono, замер кадра включён");
+                Debug.Log("KVARTAL-BOOT: Player settings: Linear, D3D12 then D3D11, Mono, frame timing enabled");
             }
-            catch (Exception e) { Debug.LogWarning("KVARTAL-BOOT: настройки игрока частично не применены: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("KVARTAL-BOOT: some Player settings could not be applied: " + e.Message); }
 
             if (pipeline == "urp") SetPipeline("UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset, Unity.RenderPipelines.Universal.Runtime",
                 "UnityEngine.Rendering.Universal.UniversalRendererData, Unity.RenderPipelines.Universal.Runtime", "Kvartal_URP");
             else if (pipeline == "hdrp") SetPipeline("UnityEngine.Rendering.HighDefinition.HDRenderPipelineAsset, Unity.RenderPipelines.HighDefinition.Runtime",
                 null, "Kvartal_HDRP");
-            else Debug.Log("KVARTAL-BOOT: конвейер не меняю (" + pipeline + ")");
+            else Debug.Log("KVARTAL-BOOT: keeping current pipeline (" + pipeline + ")");
 
             if (benchScenes) BenchSceneBuilder.BuildAll(pipeline);
             AssetDatabase.SaveAssets();
@@ -70,7 +70,7 @@ namespace Kvartal.BenchTools
             Debug.Log("KVARTAL-BOOT: OK");
         }
 
-        // Ассеты конвейера создаются через рефлексию: код компилируется и при URP, и при HDRP, и без обоих.
+        // Create pipeline assets via reflection so the code compiles with URP, HDRP or neither.
         static void SetPipeline(string assetType, string rendererType, string name)
         {
             Type asset = Type.GetType(assetType);
@@ -106,7 +106,7 @@ namespace Kvartal.BenchTools
                 QualitySettings.renderPipeline = rp;
             }
             EditorUtility.SetDirty(rp);
-            Debug.Log("KVARTAL-BOOT: конвейер " + rp.GetType().Name + " назначен: " + assetPath);
+            Debug.Log("KVARTAL-BOOT: pipeline " + rp.GetType().Name + " assigned: " + assetPath);
         }
 
         static void TrySetEnum(object target, string property, string value)
@@ -114,7 +114,7 @@ namespace Kvartal.BenchTools
             PropertyInfo p = target.GetType().GetProperty(property, BindingFlags.Public | BindingFlags.Instance);
             if (p == null || !p.PropertyType.IsEnum || !p.CanWrite) { Debug.LogWarning("KVARTAL-BOOT: нет свойства " + property); return; }
             try { p.SetValue(target, Enum.Parse(p.PropertyType, value)); }
-            catch (Exception e) { Debug.LogWarning("KVARTAL-BOOT: " + property + " = " + value + " не задано: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("KVARTAL-BOOT: " + property + " = " + value + " could not be set: " + e.Message); }
         }
     }
 }

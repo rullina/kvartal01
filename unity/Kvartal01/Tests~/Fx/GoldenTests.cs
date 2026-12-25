@@ -7,20 +7,20 @@ using System.Text.Json;
 namespace Kvartal.Fx.Tests
 {
     /// <summary>
-    /// Сверка с Godot. tests/golden/fx_trace.json снимает tests/fx_trace.gd на настоящих Explosion, VehBurner,
-    /// VehDebris, CamShake, SoftDust и VehFx: параметры всех частиц, огней и слоёв и значения во времени
-    /// при ручных шагах 1/60 с. Допуск 2e-5 (относительный): в движке многие поля float32.
-    /// Случайные величины (разлёт обломков) сверяются по диапазонам.
+    /// Godot comparison. tests/fx_trace.gd records tests/golden/fx_trace.json using the real Explosion, VehBurner,
+    /// VehDebris, CamShake, SoftDust and VehFx. Record all particle, light and layer parameters and their evolution
+    /// at manual 1/60 s steps. Use 2e-5 relative tolerance for the engine's many float32 fields.
+    /// Check random debris trajectories against ranges.
     /// </summary>
     public static class GoldenTests
     {
         private static readonly Vector3 Center = new Vector3(2, 3, -4);
-        private const double Ground = 2.0;            // в пустом мире земля = y - 1
+        private const double Ground = 2.0;            // In an empty world the ground is at y - 1.
 
         public static void Run(TestContext t, string[] args)
         {
             string path = Find(args);
-            if (path == null) { t.Check(false, "golden: tests/golden/fx_trace.json not found (снять: godot tests/fx_trace.tscn)"); return; }
+            if (path == null) { t.Check(false, "golden: tests/golden/fx_trace.json not found (capture with godot tests/fx_trace.tscn)"); return; }
             using (var doc = JsonDocument.Parse(File.ReadAllText(path)))
             {
                 var root = doc.RootElement;
@@ -47,7 +47,7 @@ namespace Kvartal.Fx.Tests
             return null;
         }
 
-        // ---- чтение JSON ----
+        // ---- JSON input ----
         private static double D(JsonElement e, string k) { return e.GetProperty(k).GetDouble(); }
         private static bool B(JsonElement e, string k) { return e.GetProperty(k).GetBoolean(); }
         private static int I(JsonElement e, string k) { return e.GetProperty(k).GetInt32(); }
@@ -105,7 +105,7 @@ namespace Kvartal.Fx.Tests
             t.Close(l.FogEnergy, D(e, "fog"), label + " fog");
         }
 
-        /// <summary>Общие поля частиц; плюс взрывной выброс или непрерывный излучатель.</summary>
+        /// <summary>Shared particle fields plus a burst or continuous emitter.</summary>
         private static void Particles(TestContext t, JsonElement p, string label, int amount, double life, double rand,
             double explosiveness, double randomness, bool oneShot, Vector3 dir, double spread, double flatness,
             double velMin, double velMax, Vector3 gravity, double dampMin, double dampMax, double spin,
@@ -165,7 +165,7 @@ namespace Kvartal.Fx.Tests
             Vec(t, pb.Position(Center, Ground), p.GetProperty("global"), label + ": position");
         }
 
-        // ---- взрывы ----
+        // ---- explosions ----
         private static void Explosion(TestContext t, JsonElement e)
         {
             double P = D(e, "power");
@@ -195,7 +195,7 @@ namespace Kvartal.Fx.Tests
             t.Check(parts.GetArrayLength() == spec.Bursts.Count, L + ": burst count");
             for (int i = 0; i < Math.Min(parts.GetArrayLength(), spec.Bursts.Count); i++)
                 Burst(t, spec.Bursts[i], parts[i], L + " burst " + i);
-            // обломки
+            // debris
             var deb = e.GetProperty("debris");
             t.Check(deb.GetArrayLength() == spec.DebrisCount, L + ": debris count " + deb.GetArrayLength() + " vs " + spec.DebrisCount);
             int n = 0;
@@ -212,12 +212,12 @@ namespace Kvartal.Fx.Tests
                 t.Close(DebrisModel.Friction, D(d, "friction"), L + ": debris friction");
                 n++;
             }
-            // пятно гари и тряска
+            // scorch mark and shake
             var decal = e.GetProperty("decal");
             Vec(t, new Vector3((float)spec.ScorchSize, 3f, (float)spec.ScorchSize), decal.GetProperty("size"), L + " scorch size");
             Vec(t, new Vector3(Center.X, (float)Ground, Center.Z), decal.GetProperty("pos"), L + " scorch position");
             t.Close(spec.ShakeAmount(FxLib.NoCameraDistance), D(e, "shake"), L + ": camera shake");
-            // ход во времени, шаги по 1/60 как в трассе
+            // 1/60 s steps as in the trace
             var series = e.GetProperty("series");
             var pb = new ExplosionPlayback(spec);
             double tt = 0.0, dt = 1.0 / 60.0;
@@ -249,7 +249,7 @@ namespace Kvartal.Fx.Tests
             }
         }
 
-        // ---- горелка ----
+        // ---- burner ----
         private static void Burner(TestContext t, JsonElement b, int index)
         {
             string L = "burner " + index;
@@ -327,7 +327,7 @@ namespace Kvartal.Fx.Tests
 
         private static BurnerSettings Clone(BurnerSettings s, JsonElement cfg, JsonElement levels)
         {
-            // начальные настройки (до set_levels): берём заново из cfg
+            // Read initial settings from cfg again before set_levels.
             var c = new BurnerSettings();
             foreach (var p in cfg.EnumerateObject())
             {
@@ -351,7 +351,7 @@ namespace Kvartal.Fx.Tests
         {
             Particles(t, p, label, e.Amount, e.Lifetime, e.Rand, 0.0, 0.0, false, e.Direction, e.Spread, 0.0, e.VelMin, e.VelMax,
                 e.Gravity, e.DampMin, e.DampMax, double.NaN, e.Shape, e.SphereRadius, 0, 0, 0, e.Local, e.QuadSize, e.Mat, e.ScaleCurve, e.Ramp, false, 0, 0);
-            // у горелки угловая скорость задаётся диапазоном, не симметрией
+            // The burner specifies angular velocity as a range without assuming symmetry.
             t.Close(e.SpinMin, D(p, "spin_min"), label + ": spin min (range)");
             t.Close(e.SpinMax, D(p, "spin_max"), label + ": spin max (range)");
             t.Check(B(p, "emitting") == emitting, label + ": emitting");
@@ -360,7 +360,7 @@ namespace Kvartal.Fx.Tests
             if (dynamicRamp != null) Ramp(t, dynamicRamp, p.GetProperty("ramp"), label + " dynamic ramp");
         }
 
-        // ---- обломок ----
+        // ---- fragment ----
         private static void Debris(TestContext t, JsonElement d, int index)
         {
             string L = "debris " + index;
@@ -404,7 +404,7 @@ namespace Kvartal.Fx.Tests
             t.Check(next == series.GetArrayLength(), L + ": series length");
         }
 
-        // ---- тряска ----
+        // ---- shake ----
         private static void Shake(TestContext t, JsonElement j)
         {
             var rows = j.GetProperty("rows");
@@ -446,7 +446,7 @@ namespace Kvartal.Fx.Tests
             t.Near(s.VOffset, row[3].GetDouble(), 2e-6, "shake " + i + ": v offset");
         }
 
-        // ---- общие ресурсы ----
+        // ---- shared resources ----
         private static void Lib(TestContext t, JsonElement lib)
         {
             var mats = lib.GetProperty("mats");

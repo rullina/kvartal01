@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Kvartal.World.District.UnityAdapters
 {
-    /// <summary>Метки генератора случайных чисел на входе в этапы <see cref="DistrictBuilder"/> (из <c>district_data.json</c>).</summary>
+    /// <summary>RNG markers at the start of <see cref="DistrictBuilder"/> stages from <c>district_data.json</c>.</summary>
     public sealed class DistrictRngMarks
     {
         public uint Start;
@@ -15,7 +15,7 @@ namespace Kvartal.World.District.UnityAdapters
         public uint RoofProps;
     }
 
-    /// <summary>Сводный отчёт о сборке района в Unity.</summary>
+    /// <summary>Unity district build summary.</summary>
     public sealed class DistrictBuildSummary
     {
         public int StagesBuilt;
@@ -34,8 +34,8 @@ namespace Kvartal.World.District.UnityAdapters
     }
 
     /// <summary>
-    /// Компонент Unity для сборки портированных этапов района U-20 (<see cref="DistrictBuilder"/>)
-    /// и подключения данных домов (<see cref="DistrictBlocksData.All"/>) через <see cref="UnityDistrictSink"/>.
+    /// Unity component for building ported U-20 district stages (<see cref="DistrictBuilder"/>)
+    /// and connecting house data (<see cref="DistrictBlocksData.All"/>) via <see cref="UnityDistrictSink"/>.
     /// </summary>
     public sealed class UnityDistrictBuilderBehaviour : MonoBehaviour
     {
@@ -47,7 +47,7 @@ namespace Kvartal.World.District.UnityAdapters
 
         public event Action<DistrictBuildSummary> Built;
 
-        /// <summary>Собирает все 6 портированных этапов района с заданными метками RNG и планами домов.</summary>
+        /// <summary>Builds all 6 ported district stages with the supplied RNG markers and house plans.</summary>
         public DistrictBuildSummary BuildAll(DistrictRngMarks marks, IReadOnlyList<PlanRect> treeAvoidPlans, UnityDistrictSink sink = null)
         {
             if (marks == null) throw new ArgumentNullException(nameof(marks));
