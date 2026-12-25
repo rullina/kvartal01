@@ -1,36 +1,36 @@
-# I-13 · Бой игрока в «Двух бойцах»
+# I-13 · Player combat in Two Fighters
 
-ПМ работает через одну штатную пару `D1Session`/`D1View`. ЛКМ стреляет, ПКМ включает прицел, R перезаряжает. F пешком включает один взмах и на его время убирает ПМ. После взмаха ПМ проходит обычное доставание с тем же магазином и запасом. Если перезарядка уже началась, F её не прерывает. Для следующего взмаха нужен новый нажим F. Для удержанных во время доставания ЛКМ, ПКМ и R действует штатная блокировка до отпускания.
+The PM uses one standard `D1Session`/`D1View` pair. Left-click to fire, right-click to aim and press R to reload. On foot, F triggers one swing and hides the PM for its duration. Afterward the normal draw sequence restores the PM with the same magazine and reserve. F cannot interrupt a reload already in progress. Each new swing requires a fresh F press. Left click, right click and R held during the draw remain blocked until release as usual.
 
-## Подключение
+## Integration
 
-1. Координатор создаёт один `DuoCombat` только для `-kvDuo`. Привязывает к камере штатный `D1Session` через `BindGameplay(view, feet, D2Encounter.BulletMask, health)` с обычным `D1View.artPrefab`. Подключает `CameraKick` к механизму отдачи владельца камеры по образцу `CourtyardRange.Start` и `ApplyRecoil`.
-2. Передаёт те же `view` и `session` в `combat.Bind(view, session, OnPunch)`. В `OnPunch(Segment segment, Vector3 origin, Vector3 point, Vector3 direction)` приходят конкретный сегмент, положение центра перчатки в начале взмаха, точка на поверхности сегмента и единичное направление движения перчатки в мировой системе. Привязка `Segment` к бойцу и обработка воздействия принадлежат координатору.
-3. В обработчике кадра, где камера уже поставлена и сегменты обоих бойцов обновлены, вызывает `combat.Tick(ready)` один раз. Для этой сессии этот вызов занимает место прежнего `session.TickAfterView(ready)`, например в [`CourtyardRange.AfterView`](../../unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardRange.cs), если он используется как образец. `DuoCombat` сам выполняет единственный `TickAfterView`. `D1Session.FixedUpdate` остаётся владельцем шага пули.
-4. `ready` разрешён только пешком при активном вводе. Вызывать `Tick(false)` также в кадр перехода на паузу и при посадке. В исходном `NivaPilot.LateUpdate` есть ранний выход из-за `pauseMenu.BlocksInput(frame)` перед `ViewReady`; если координатор использует это событие, ему нужен вызов `Tick(false)` в этой ветке или эквивалентный вызов из владельца паузы. Если есть состояние `health.IsDowned`, включить его в общий флаг готовности. B остаётся у владельца сброса: в ветке B вызвать `combat.ResetDuo()` рядом с `session.ResetSession()` и пропустить разрешённый ввод на этот кадр. E остаётся входом и выходом из Нивы, C переключает вид. F занят блоком только в отдельной сцене поединка `-kvI13`.
+1. The coordinator creates one `DuoCombat` only for `-kvDuo`. Bind the standard `D1Session` to the camera through `BindGameplay(view, feet, D2Encounter.BulletMask, health)` with the usual `D1View.artPrefab`. Connect `CameraKick` to the camera owner’s recoil mechanism following `CourtyardRange.Start` and `ApplyRecoil`.
+2. Pass the same `view` and `session` to `combat.Bind(view, session, OnPunch)`. The callback `OnPunch(Segment segment, Vector3 origin, Vector3 point, Vector3 direction)` receives the specific segment, glove center at swing start, point on the segment surface and unit direction of glove movement in world space. The coordinator maps `Segment` to the fighter and handles the impact.
+3. Call `combat.Tick(ready)` once per frame after positioning the camera and updating both fighters’ segments. For this session it replaces `session.TickAfterView(ready)`, for example when following [`CourtyardRange.AfterView`](../../unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardRange.cs). `DuoCombat` makes the sole `TickAfterView` call. `D1Session.FixedUpdate` still owns the bullet step.
+4. Set `ready` only on foot with input active. Call `Tick(false)` on the frame that enters pause and on vehicle entry. The original `NivaPilot.LateUpdate` returns early at `pauseMenu.BlocksInput(frame)` before `ViewReady`. Coordinators relying on this event must call `Tick(false)` in that branch or obtain an equivalent call from the pause owner. Include `health.IsDowned` in the readiness check if available. The reset owner handles B. In that branch call `combat.ResetDuo()` beside `session.ResetSession()` and disable input for that frame. E still enters and exits the Niva, C switches views and F guards only in the separate `-kvI13` duel scene.
 
-### Слои и события
+### Layers and events
 
-Сегменты `Officer` уже создаются на слое 9 (`Kvartal.Hitbox`) с `SphereCollider.isTrigger = true`. Маска ПМ обычного двора `D2Encounter.BulletMask` включает слои `0, 8, 9, 10, 11` (`0xF01`). Для неё изменений не требуется. Если координатор копирует `Bench.Pistol.ResetPistol`, там маска узкого стенда содержит только `8, 9`. В дворе следует передать `D2Encounter.BulletMask`, добавив слои `0, 10, 11` и сохранив бит `1 << 9`. Если экземпляр сессии уже привязан правильной маской, достаточно сохранить эту привязку.
+`Officer` segments already use layer 9 (`Kvartal.Hitbox`) with `SphereCollider.isTrigger = true`. Keep the normal courtyard PM mask `D2Encounter.BulletMask`, which includes layers `0, 8, 9, 10, 11` (`0xF01`). If copying `Bench.Pistol.ResetPistol`, its lab mask includes only `8, 9`. For the courtyard pass `D2Encounter.BulletMask` to add layers `0, 10, 11` and preserve bit `1 << 9`. Retain any existing session binding with the correct mask.
 
-Для пули: на каждом `Segment` координатор задаёт `onHit` при создании `Officer` через его параметр `shot`, привязав обработчик к конкретному бойцу. Штатный путь идёт через `D1Session.BindGameplay` → `UnityBulletWorld` → `BulletSimulator` → `Segment.BulletHit` → `onHit`. `HitLanded` пригоден для диагностики. Дополнительный вызов реакции из него удвоит событие.
+For bullets, set `onHit` on each `Segment` through the `shot` parameter when creating `Officer`. Bind the handler to the specific fighter. The standard path is `D1Session.BindGameplay` → `UnityBulletWorld` → `BulletSimulator` → `Segment.BulletHit` → `onHit`. Use `HitLanded` for diagnostics only. Triggering another reaction there would duplicate the event.
 
-Для F: кандидаты только активные сферические `Segment` на слое 9. Доступность отсекают твёрдые препятствия на слоях 0, 8 и 10. Сфера перчатки проверяется от предыдущей до текущей точки вылета по `P7DuelSweep.ContactTime`; позы обеих точек берутся с камеры текущего кадра. Среди видимых кандидатов выбирается первый контакт. При совпадении с препятствием учитывается препятствие. Обратный ход перчатки контактов не даёт. Сферы бойцов читаются после обновления позы, по текущему состоянию PhysX. Межкадровое движение бойца отдельно не интерполируется.
+For F, consider only active spherical `Segment` targets on layer 9. Solid obstacles on layers 0, 8 and 10 block access. Sweep the glove sphere from its previous to its current extension point using `P7DuelSweep.ContactTime`, deriving both poses from the current frame’s camera. Choose the earliest visible contact. Obstacles win ties. Retraction produces no contact. Sample fighter spheres from current PhysX state after the pose update without separate interpolation of fighter motion between frames.
 
-### Вид от первого лица
+### First-person view
 
-В `assets/weapons/pistol/fp_pistol.glb` есть пять клипов `Idle`, `Walk`, `Fire`, `Reload_easy` и `Reload_full` семейства `FPS_Pistol`. `D1ModelSetup` использует `Idle`, `Fire` и `Reload_easy`. В метаданных FBX `Male_Adult_01` настроены `rb_m_idle_neutral_01` и `rb_m_walk_neutral`. Среди проверенных клипов удара нет. Используются пять деталей каждой перчатки из `Bench.Hand` (геометрия FighterSkin, StandingDuel #221) и движение `Bench.Duel`: левая перчатка выдвигается от `(-0.18, -0.16, 0.34)` до `(0, -0.02, 0.86)` за 10 тиков по 1/60 с и возвращается за 16 тиков. Правая остаётся в исходной позе. Это движение перчаток без скелетного клипа рук. Перчатки создаются при первом F и скрываются по окончании, при B, паузе или посадке.
+`assets/weapons/pistol/fp_pistol.glb` contains five `FPS_Pistol` clips, `Idle`, `Walk`, `Fire`, `Reload_easy` and `Reload_full`. `D1ModelSetup` uses `Idle`, `Fire` and `Reload_easy`. The `Male_Adult_01` FBX metadata configures `rb_m_idle_neutral_01` and `rb_m_walk_neutral`. None of the checked clips contains a punch. Use five parts per glove from `Bench.Hand` (FighterSkin geometry, StandingDuel #221) and `Bench.Duel` motion. The left glove moves from `(-0.18, -0.16, 0.34)` to `(0, -0.02, 0.86)` over 10 ticks of 1/60 s and retracts over 16 ticks. The right glove stays in its starting pose. This moves the gloves without a skeletal arm clip. The first F press creates them. They hide on completion, B, pause or vehicle entry.
 
-## Проверка без сборки координатора
+## Checks without the coordinator’s build
 
-Из корня репозитория, с .NET SDK 8:
+Run from the repository root with .NET SDK 8.
 
 ```sh
 dotnet run --project unity/Kvartal01/Assets/Kvartal/DemoPistol/Tests~/D1LoopCheck.csproj
 dotnet run --project tools/unity-i13/duo-combat/DuoCombatCheck.csproj
 ```
 
-В Unity 6000.3.30f1 запустите EditMode-тесты `DuoCombatContactTests` через Test Runner или командой ниже. Фикстура создаёт две цели из штатных `Segment` и стену, вызывает новый модуль с заданными кадрами ввода и проверяет реальный контакт Unity, положение перчатки и отмену. DLL бойцов ей не нужны.
+In Unity 6000.3.30f1 run `DuoCombatContactTests` in EditMode via Test Runner or the command below. The fixture creates two standard `Segment` targets and a wall, feeds scripted input frames to the new module and checks actual Unity contact, glove position and cancellation. Fighter DLLs are unnecessary.
 
 ```sh
 Unity -batchmode -nographics -projectPath "$PWD/unity/Kvartal01" \
@@ -38,9 +38,9 @@ Unity -batchmode -nographics -projectPath "$PWD/unity/Kvartal01" \
   -testResults "$PWD/duo-combat-editmode.xml" -logFile "$PWD/duo-combat-editmode.log"
 ```
 
-### Проверка в общем дворе
+### Combined courtyard checks
 
-1. `Kvartal01.exe -kvDuo`. Выстрелить по очереди в каждого из двух бойцов и промахнуться мимо обоих. На один клик ровно одна пуля. Попадание даёт одно событие нужному бойцу, промах даёт ноль. Сверить ПКМ, отдачу и R после выстрела.
-2. Подойти к обоим бойцам. Навести левую перчатку на ближайший доступный сегмент и нажать F. Проверить одну видимую анимацию и одно событие, повторить вне досягаемости и с препятствием между камерой и сегментом. В этих случаях событий ноль.
-3. Во время взмаха нажать B или поставить игру на паузу, отдельно сесть в Ниву на E. Убедиться, что незавершённый удар не засчитался. При выходе с удержанным F новый взмах не начинается. Отпустить и нажать заново, затем дождаться доставания ПМ и повторить выстрел и R.
-4. Отдельно запустить обычный CourtyardNiva и `-kvI13`, проверить их исходные клавиши и стрельбу.
+1. Start `Kvartal01.exe -kvDuo`. Shoot each fighter separately, then miss both. Expect exactly one bullet per click, one event for the correct fighter per hit and zero for a miss. Check right-button aim, recoil and R after firing.
+2. Approach each fighter. Aim the left glove at the nearest accessible segment and press F. Expect one visible animation and one event. Repeat out of reach and with an obstacle between camera and segment. Expect zero events in both cases.
+3. During a swing, press B or pause. Separately, enter the Niva with E. Confirm no unfinished strike counts. Exiting with F held must not start another swing. Release and press again, wait for the PM draw and repeat firing and R.
+4. Launch standard CourtyardNiva and `-kvI13` separately and verify their original controls and firing.

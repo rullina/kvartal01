@@ -43,7 +43,7 @@ Select `Kvartal.I13.Tests` in EditMode. Linux CI runs `tools/unity-i13/smoke.sh`
 * `reaction_s` measures when pelvis displacement or a point’s displacement relative to the pelvis exceeds 2.5 cm, including IK. `hip_max_m` includes the approach from the start. `ground_frame` uses pelvis, chest or head heights of 21, 22 or 14 cm respectively. `fall` requires the pelvis below 50 cm. Recovery requires 30 stable supported steps with the pelvis above 80 cm and the head 53 cm above the pelvis. `not_observed` means recovery fell outside the window. `slide` marks a support foot moving more than 4.5 cm in one step near the floor. `jitter` marks four abrupt reversals of pelvis displacement. Review these flags visually.
 
 <a id="проверка-контактов--профиль-7"></a>
-## Contact checks · Profile 7
+## Contact checks
 
 Start from [e979f90](https://github.com/rullina/kvartal01/commit/e979f90aab652494957972a5cf873d2214d2ed2b). Rebuild ARSA with `native.py` because older DLLs lack `kv_car_moving`. Car behavior stays unchanged in the main scene and normal test mode. With `-kvI13`, add `-movingCar` to enable the experiment only in free driving and its replay. F8 saves the control set.
 

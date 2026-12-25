@@ -1,35 +1,35 @@
-# I-13 · Двор для двух D2 (#288)
+# I-13 · Courtyard for two D2 fighters (#288)
 
-База — `18677ba2370f1c256646716164fa2c7f77b18440`, проверена по `origin/bodies/i13-camera-check`. Unity 6000.3.30f1, URP.
+Base `18677ba2370f1c256646716164fa2c7f77b18440` verified against `origin/bodies/i13-camera-check`. Unity 6000.3.30f1, URP.
 
-Координатор вызывает `Kvartal.I13.DuoYard.Install(courtyard, out left, out right)` после загрузки штатной сцены `CourtyardNiva` и до установки D2. Передаётся корень «Дневной двор» с прямым ребёнком «Двор». Возвращаются мировые позиции стоп. Поворот каждого D2 — лицом по −Z в штатной системе координат двора. Для этого совпадающие с выходами маркеры `DuoYard/D2 слева` и `DuoYard/D2 справа` уже повёрнуты на 180° вокруг Y. Повторный вызов на том же корне возвращает те же точки и использует уже установленную геометрию. Модуль подключает координатор в ветке запуска `-kvDuo`.
+The coordinator calls `Kvartal.I13.DuoYard.Install(courtyard, out left, out right)` after loading the standard `CourtyardNiva` scene and before placing D2. Pass the “Дневной двор” root with its direct child “Двор”. The method returns world-space foot positions. Both D2 fighters face −Z in standard courtyard coordinates. Markers `DuoYard/D2 слева` and `DuoYard/D2 справа` coincide with the returned points and already have 180° Y rotation. Calling again on the same root returns the same points and reuses installed geometry. The coordinator connects this module in the `-kvDuo` launch path.
 
-## Геометрия
+## Geometry
 
-Все координаты приведены для штатного корня, метры Unity. Асфальт вровень с двором, верх на Y = 0. Стык с исходным двором перекрыт на 2 мм.
+Coordinates use Unity meters relative to the standard root. Asphalt is flush with the courtyard at Y = 0. The joint overlaps the original courtyard by 2 mm.
 
-| Участок | База | После Install |
+| Section | Base | After Install |
 | --- | --- | --- |
-| Основной двор | 16,8 × 24,8 | 16,8 × 24,8 |
-| Просвет у южного торца | 4,8 | 7,0 |
-| Выезд | 5,0 × 16,0, Z от −28,3 до −12,3 | 7,0 × 26,002, Z от −38,4 до −12,398 |
-| Площадка | 11,0 × 6,0, Z от −34,3 до −28,3 | 32,0 × 22,0, Z от −60,4 до −38,4 |
-| Просвет между боковыми бортами площадки | Боковых бортов нет | 31,6 |
-| Внутренняя грань южного борта площадки | Z = −34,09 | Z = −60,20 |
-| Южный фасад по исходной точке привязки | Z = −36 | Z = −65 |
+| Main courtyard | 16.8 × 24.8 | 16.8 × 24.8 |
+| South end clearance | 4.8 | 7.0 |
+| Driveway | 5.0 × 16.0, Z from −28.3 to −12.3 | 7.0 × 26.002, Z from −38.4 to −12.398 |
+| Turning area | 11.0 × 6.0, Z from −34.3 to −28.3 | 32.0 × 22.0, Z from −60.4 to −38.4 |
+| Clearance between side barriers | No side barriers | 31.6 |
+| Inner face of south barrier | Z = −34.09 | Z = −60.20 |
+| South facade at original anchor | Z = −36 | Z = −65 |
 
-Нива использует штатный коллайдер 1,58 × 1,18 × 3,53 м. Габарит из паспорта шасси — 1,68 × 1,64 × 3,74 м. Для новых секций одинаковые размеры задают сетку и BoxCollider. Асфальт и бетон берутся из двора. За площадкой продолжен газон. Южный фасад, хозяйственный навес и деревья у стоянки сдвинуты, чтобы освободить выезд. Исходные треугольники и материал входной дорожки сохранены.
+The Niva uses its standard 1.58 × 1.18 × 3.53 m collider. Chassis specifications give overall dimensions of 1.68 × 1.64 × 3.74 m. New sections use identical dimensions for the mesh and BoxCollider. Asphalt and concrete come from the courtyard. The lawn extends beyond the turning area. The south facade, utility shelter and trees near the parking area moved to clear the driveway. The entrance path retains its original triangles and material.
 
-| Позиция | X | Y | Z | Направление |
+| Position | X | Y | Z | Facing |
 | --- | ---: | ---: | ---: | --- |
-| Слева, ARSA | −2,25 | 0 | −3,00 | −Z |
-| Справа, Open Delirium++ | +2,25 | 0 | −3,00 | −Z |
+| Left, ARSA | −2.25 | 0 | −3.00 | −Z |
+| Right, Open Delirium++ | +2.25 | 0 | −3.00 | −Z |
 
-Между точками 4,5 м. Ровное пространство для падения — по 2 м в четыре стороны от каждой отметки. Прямой разгон для каждой полосы идёт вдоль +Z от Z = −30 до Z = −3 по X соответствующего D2. Штатная Нива стоит по X = 0 и не занимает эти полосы. Ближняя точка отсчёта для подхода пешком — (0; 0; −8).
+The points are 4.5 m apart. Each has 2 m of flat fall space in all four directions. Each straight acceleration lane runs along +Z from Z = −30 to Z = −3 at the corresponding D2’s X. The standard Niva at X = 0 leaves both lanes clear. The nearby walking approach reference is (0, 0, −8).
 
-## Изолированная проверка
+## Isolated check
 
-Запустите в отдельном клоне с исходными ассетами и лицензированным редактором. Тест использует штатный генератор двора и создаёт его стандартные Generated-ассеты. Вход и выход проходят через тот же путь ввода NivaPilot, который использует штатный дымовой тест. Клавиши окна заменяет тестовый вход NivaPilot. Колёса, шасси, коллайдер кузова и PhysX работают на обычном фиксированном шаге. Пешая проверка выполняется штатным CharacterController.
+Run in a separate clone with source assets and a licensed editor. The test uses the standard courtyard generator and creates its usual Generated assets. Entry and exit use the same NivaPilot input path as the standard smoke test. NivaPilot test input replaces window keystrokes. Wheels, chassis, body collider and PhysX use the normal fixed step. The standard CharacterController handles the walking check.
 
 ```sh
 Unity -batchmode -projectPath "$PWD/unity/Kvartal01" \
@@ -37,23 +37,23 @@ Unity -batchmode -projectPath "$PWD/unity/Kvartal01" \
   -testResults "$PWD/duo-yard-results.xml" -logFile "$PWD/duo-yard-unity.log"
 ```
 
-Команда для запуска тех же EditMode-тестов в репозитории
+Run the same EditMode tests in the repository.
 
 ```sh
 gh workflow run unity.yml -R rullina/kvartal01 --ref duo/yard -f build=false
 ```
 
-На `18b34a8a7a825f410dbff93e080e0dd3f9c5f047` прошли 125 из 125 EditMode-тестов основного проекта. Отдельный тест двора прошёл посадку, движение задним ходом, разворот, остановку, высадку и пеший маршрут до обеих отметок. [Unity GameCI](https://github.com/rullina/kvartal01/actions/runs/50952711568/job/157295918523)
+At `18b34a8a7a825f410dbff93e080e0dd3f9c5f047`, 125 of 125 main project EditMode tests passed. The separate courtyard test passed entry, reversing, turning, stopping, exit and the walk to both markers. [Unity GameCI](https://github.com/rullina/kvartal01/actions/runs/50952711568/job/157295918523)
 
-На фиксированном шаге PhysX разворот составил 178,4° на задней передаче. Максимальная скорость на участке с рулением была 3,03 м/с. Радиус траектории корпуса в XZ — 4,37 м по трём точкам средней части дуги, снятым при изменении курса примерно на 35°, 90° и 145°. Начало руления — (0; 0; −42,030), остановка — (8,467; −0,005; −45,042), высадка — (9,978; 0,035; −44,942).
+At the fixed PhysX step the reverse turn reached 178.4°. Peak speed while steering was 3.03 m/s. The body path radius in XZ was 4.37 m from three points in the middle of the arc at heading changes of roughly 35°, 90° and 145°. Steering began at (0, 0, −42.030), the car stopped at (8.467, −0.005, −45.042) and the player exited at (9.978, 0.035, −44.942).
 
-## Повтор маршрута в общем плеере
+## Repeat the route in the combined player
 
-1. Запустите `Kvartal01.exe -kvDuo`. Пешком со старта у западной стороны пройдите к двери водителя у (−1,5; 0; −9). Нажмите **E**.
-2. Двигайтесь задним ходом по середине выезда по **S**, около 10–11 км/ч. На площадке пройдите примерно 3,6 м от конца узкого проезда, до Z ≈ −42.
-3. Держите **D** до разворота на 180° и дозируйте **S**, чтобы оставаться около 7 км/ч. Завершите одним непрерывным движением задним ходом. Нос машины к концу поворота направлен на −Z.
-4. Остановитесь **Пробелом**. Нажмите **E** и проверьте, что игрок вышел у остановившейся машины в той же сцене.
-5. От двери обойдите машину с северной стороны. На площадке выйдите на X ≈ 0, вернитесь через выезд к (0; 0; −8) и подойдите поочерёдно к обеим позициям.
-6. В обычном `Kvartal01.exe` повторите посадку и выезд на старую площадку. Для `-kvI13` используйте штатный порядок соответствующей сборки.
+1. Launch `Kvartal01.exe -kvDuo`. Walk from the west-side start to the driver’s door near (−1.5, 0, −9). Press **E**.
+2. Reverse down the middle of the driveway with **S** at about 10–11 km/h. Continue roughly 3.6 m past the narrow section into the turning area, to Z ≈ −42.
+3. Hold **D** through a 180° turn and modulate **S** to stay near 7 km/h. Complete the turn in one continuous reverse maneuver. The car’s nose should face −Z at the end.
+4. Stop with **Space**. Press **E** and verify the player exits beside the stopped car in the same scene.
+5. From the door, walk around the north side of the car. Reach X ≈ 0 in the turning area, return via the driveway to (0, 0, −8) and approach each position in turn.
+6. In standard `Kvartal01.exe` repeat entry and driving to the old turning area. For `-kvI13` follow the standard procedure for that build.
 
-В EditMode проверяются геометрия, штатная физика Нивы и свободный пеший проход. Визуальная оценка и ввод из окна Win64 требуют сборки координатора с `-kvDuo`.
+EditMode checks geometry, standard Niva physics and unobstructed walking. Visual review and Win64 window input require the coordinator’s `-kvDuo` build.

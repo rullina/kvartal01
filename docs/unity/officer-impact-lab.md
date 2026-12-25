@@ -1,18 +1,18 @@
-# I-13 · Удержание винтовки и равновесие
+# I-13 · Rifle grip and balance
 
-Сцена `Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity` проекта rullina/kvartal01. В Unity 6000.3.30f1 откройте её из Project или через **Kvartal → Стенды → I-13 · Открыть** и нажмите Play. Сцена использует URP 17.3.0. В сборке с обоими способами ввода используются события встроенного ввода Unity. При отключённом старом вводе работает Input System 1.14.2. Панель использует [шрифт Kvartal Pause Regular](../../credits/core.md). [Постановка #218](https://github.com/rullina/kvartal01/issues/218) · [Учёт ассетов](../../credits/officer-impact-lab.md)
+Open `Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity` in rullina/kvartal01 with Unity 6000.3.30f1. Use the Project window or **Kvartal → Стенды → I-13 · Открыть**, then press Play. The scene uses URP 17.3.0. With both input systems enabled, the build uses Unity’s built-in input events. With legacy input disabled it uses Input System 1.14.2. The panel uses [Kvartal Pause Regular](../../credits/core.md). [Task #218](https://github.com/rullina/kvartal01/issues/218) · [Asset credits](../../credits/officer-impact-lab.md)
 
-- Через секунду после открытия один раз проигрывается B50 в варианте **D2 / Баланс**. Автопоказ не записывает CSV. Смена дубля или сброс отменяет его.
-- **1** выбирает штатный D2, **2** включает физические приводы B50. **B** ставит или убирает тумбу, **Q** и **E** смещают её по X на 15 см до ±90 см. При смене варианта положение тумбы сохраняется. После отключения сдвиг обнуляется.
-- **T** переключает скорость 1× и ¼×. **P** ставит на паузу и продолжает. **Точка** на клавиатуре или кнопка «Шаг» продвигает текущий дубль на один тик и оставляет его на паузе. Шаг физики остаётся равным 1/60 с.
-- Стрелки перебирают исходную матрицу D2. «Импульс», «Импульс с тумбой» и «Контроль» открывают A01 без игрового урона.
-- Space запускает выбранный дубль. R повторяет его с теми же входами. Backspace очищает попадания, снаряды, позу, тактику, счётчики и возвращает бойца к началу выбранного дубля.
-- C переключает боковой вид и точку глаз игрока. Бирюзовые метки показывают таз и ось ствола, рыжие — попадание и зазор до хвата. Зелёная метка стопы означает контакт PhysX или геометрическую близость подошвы к полу, янтарная — контакт с тумбой или пересечение, серая — отсутствие опоры по этим критериям.
-- Панель под сценой показывает, что сделал боец и на каком тике. В опытах с импульсом кинематический D2 продолжает исходную позу или ходьбу. Для ручного дубля путь к CSV появится под управлением.
+- One second after launch, B50 plays once in **D2 / Баланс** (Balance). Autoplay writes no CSV. Changing takes or resetting cancels it.
+- **1** selects standard D2. **2** enables physical drives for B50. **B** toggles the block. **Q** and **E** move it along X in 15 cm increments up to ±90 cm. Switching variants preserves its position. Disabling the block clears the offset.
+- **T** switches between 1× and ¼× speed. **P** pauses or resumes. Press **period** or **Шаг** to advance one tick and stay paused. The physics step stays at 1/60 s.
+- Use the arrow keys to cycle through the original D2 matrix. “Импульс”, “Импульс с тумбой” and “Контроль” open A01 with game damage disabled.
+- Space starts the selected take. R repeats it with identical inputs. Backspace clears hits, projectiles, pose, tactics and counters and returns the fighter to the start of that take.
+- C switches between side and player-eye views. Turquoise markers show the pelvis and barrel axis. Orange markers show the hit and grip gap. A green foot marker indicates PhysX contact or a sole geometrically close to the floor. Amber indicates contact or overlap with the block. Gray means neither test found support.
+- The panel below the scene shows the fighter’s actions by tick. In impulse trials, kinematic D2 maintains its original pose or walk. For manual takes the CSV path appears below the controls.
 
 ## Win64
 
-Из корня клона в PowerShell выполните команду сборки.
+Build from the clone root in PowerShell.
 
 ```powershell
 $unity = "C:\Program Files\Unity\Hub\Editor\6000.3.30f1\Editor\Unity.exe"
@@ -23,15 +23,16 @@ Start-Process -Wait -FilePath $unity -ArgumentList @(
 )
 ```
 
-Команда ручного запуска одиночной сцены.
+Run the standalone scene manually.
 
 ```powershell
 & ".\unity\Kvartal01\Build\OfficerImpactLab\Win64\OfficerImpactLab.exe"
 ```
 
-### Сравнение B50
+<a id="сравнение-b50"></a>
+### B50 comparison
 
-Для записи пяти дублей до конца подъёма откройте PowerShell в корне проекта. Для HTML нужен FFmpeg с libx264.
+In PowerShell at the project root, record five takes through the end of recovery. HTML generation requires FFmpeg with libx264.
 
 ```powershell
 $dir = Join-Path $PWD ("B50-" + (Get-Date -Format yyyyMMdd-HHmmss))
@@ -43,39 +44,39 @@ Start-Process -Wait -FilePath $exe -ArgumentList @(
 py -3 tools\unity-demo\officer_b50_report.py "$dir" "$dir\B50.html"
 ```
 
-Флаг `-kvB50Full` дополняет `-kvB50`. На каждом тике от −24 до 360 снимаются вид сбоку и вид от игрока. На одну позицию камеры приходится 385 кадров. Для сравнения активного и обычного бойца первый ролик использует свободную площадку, второй — тумбу размером 0,84 × 0,65 × 0,42 м с центром (0, 0,325, 0,92). Ещё две пары показывают влияние геометрии на активного бойца. В пятом дубле `active-offset` тумба сдвинута по X на −45 см. HTML работает без сети. В нём можно скрыть подписи, замедлить запись, перейти к контакту или выбрать любой тик на графике.
+Add `-kvB50Full` to `-kvB50` to capture both views on every tick from −24 through 360, giving 385 frames per camera. The first two videos compare active and standard fighters on open ground and with a 0.84 × 0.65 × 0.42 m block centered at (0, 0.325, 0.92), respectively. Two more pairs show how geometry affects the active fighter. The fifth take, `active-offset`, shifts the block −45 cm along X. The offline HTML viewer lets you hide labels, slow playback, jump to contact or select any tick on the graph.
 
-Без `-kvB50Full` остаётся короткий режим из четырёх боковых записей по 168 кадров и замеров пятого дубля. С `-kvOfficerNoVideo` сохраняются только замеры. Их проверяет `py -3 tools\unity-demo\officer_b50.py "$dir"`. Для архива с CSV и настройками без исходных JPEG добавьте `--data-only`. Повторяйте захват в новом каталоге. Чтобы сверить все строки входов, кадров и событий с эталоном, выполните `py -3 tools/unity-demo/officer_b50.py "$repeat" --match "$dir"` из корня клона.
+Omit `-kvB50Full` for four short side recordings of 168 frames each plus measurements for the fifth take. Use `-kvOfficerNoVideo` for measurements alone. Check them with `py -3 tools\unity-demo\officer_b50.py "$dir"`. Add `--data-only` for an archive containing CSV and settings without the source JPEGs. Repeat capture in a new directory. From the clone root, run `py -3 tools/unity-demo/officer_b50.py "$repeat" --match "$dir"` to compare every input, frame and event row with the reference.
 
-В `events.csv` у события `contact` указаны сегмент, точка и нормаль со стороны тела. В `ticks.csv` положительное изменение угла возвышения означает движение вверх. Полный угол поворота оси учитывает уход в сторону. Зазоры обеих кистей измерены от запястий до точек на оружии. Видимый скелет D2 считывает позу до шага PhysX, физические тела снимаются после него. В `summary.csv` для каждого варианта раздельно приведены максимумы первых 12 тиков после попадания, всего падения и подъёма. Для первых 12 тиков активного варианта пороги составляют 5° на тик для оси, 3 см для каждой кисти и 4 см на тик для таза.
+In `events.csv`, `contact` records the segment, point and body-side normal. In `ticks.csv`, positive elevation change means upward movement. The full rotation angle includes lateral deviation. Both hand gaps measure wrist-to-weapon distances at the grip points. The visible D2 skeleton reads the pose before the PhysX step. Physical bodies are sampled afterward. For each variant, `summary.csv` lists separate maxima for the first 12 ticks after impact, the entire fall and recovery. For the active variant’s first 12 ticks, thresholds are 5° per tick for the axis, 3 cm for each hand and 4 cm per tick for the pelvis.
 
-**D2 / Баланс** действует только в B50. Оба варианта получают обычную команду падения, 44 Н·с в грудной сегмент и 13 Н·с в таз. На активном риге шарниры принимают исходную позу прицеливания, усилие уменьшается при потере опоры. Центр масс с прогнозом на 0,22 с и точки контакта управляют противодействием корпуса и попыткой подтянуть заднюю стопу. Точка контакта с тумбой попадает в расчёт опоры при направленной вверх нормали. Реакция, сила трения и скольжение рассчитываются PhysX. Запрограммированного исхода для тумбы нет.
+**D2 / Баланс** applies only to B50. Both variants receive the standard fall command, 44 N·s to the chest segment and 13 N·s to the pelvis. The active rig’s joints target the initial aiming pose and reduce effort as support fails. Contact points and a 0.22 s center-of-mass prediction drive the torso’s counterforce and the attempt to pull the rear foot forward. Block contacts count as support when their normals point upward. PhysX computes reaction, friction and sliding. The block has no scripted outcome.
 
-Винтовка получает физическое тело массой 3,2 кг с двумя креплениями к предплечьям и угловым приводом относительно груди. Визуальная модель остаётся в иерархии правой руки. Во время падения её мировую позу задаёт физическая винтовка. Поворачиваются ладони, позиции запястий не подтягиваются через IK. При подъёме физическая винтовка удаляется. В активном B50 после смешивания поз D2 локальный решатель IK поворачивает плечо, предплечье и кисть. Если цевьё за пределом досягаемости, правая рука сначала приближает винтовку. Направление ствола сохраняется. Это визуальная коррекция. Коллайдеры рук уже кинематические, нагрузка не измеряется. Поле `left_gap_before_ik_m` хранит зазор до коррекции, а `rise_ik` отмечает её применение. В остальных фазах и в обычном D2 коррекция выключена. Полноценная ходьба с восстановлением стойки после произвольных толчков в этот режим не входит.
+The 3.2 kg rifle body has two forearm attachments and an angular drive relative to the chest. The visual model stays under the right hand in the hierarchy. During the fall the physical rifle sets its world pose. The palms rotate without IK pulling the wrists into place. Recovery removes the physical rifle. In active B50, after D2 blends poses, a local IK solver rotates the upper arm, forearm and hand. If the fore-end is out of reach, the right arm first brings the rifle closer while preserving barrel direction. This correction is visual. Arm colliders are already kinematic and load is unmeasured. `left_gap_before_ik_m` stores the gap before correction. `rise_ik` records whether correction ran. It stays off in other phases and in standard D2. This mode excludes full walking with stance recovery after arbitrary pushes.
 
-В «Балансе» с тумбой стенд при переходе к подъёму проверяет, хватит ли места перед её ближней гранью. Для передней стопы в приседе он оставляет четверть длины цикла ходьбы и половину диагонали коллайдера стопы. Если места мало, стенд смещает цель подъёма назад вдоль оси Z. Поза на полу сохраняется. В `events.csv` событие `rise / block_clearance` содержит исходную цель и вектор сдвига. Это ограничение для прямой дорожки B50. Оно не управляет падением.
+With the block enabled, Balance checks clearance in front of its near face as recovery starts. For the crouched front foot it reserves a quarter of the walking cycle length plus half the foot collider diagonal. If space is insufficient, the lab moves the recovery target back along Z while preserving the pose on the floor. In `events.csv`, `rise / block_clearance` records the original target and offset vector. This constraint applies to the straight B50 path only and leaves the fall unchanged.
 
-В `summary.csv` поле `max_foot_depth_from_rise_cm` показывает наибольшую глубину пересечения любой стопы с тумбой от начала подъёма до конца записи. Для активных дублей с тумбой проверка требует меньше 1 мм на каждом тике. В исходной сборке [63c980f](https://github.com/rullina/kvartal01/actions/runs/50613385165) замер дал 25,93 см по центру и 18,43 см при смещении тумбы.
+In `summary.csv`, `max_foot_depth_from_rise_cm` gives the maximum penetration of either foot into the block from recovery onset to the final frame. Active takes with a block require **less than 1 mm on every tick**. The original build [63c980f](https://github.com/rullina/kvartal01/actions/runs/50613385165) measured 25.93 cm with the block centered and 18.43 cm with it offset.
 
-#### Замер B50 в Win64 до изменения точки подъёма
+#### B50 Win64 measurements before the recovery target changed
 
-[Исходники отдельной сборки](https://github.com/rullina/kvartal01/commit/e975587fda2ce88ed1dae76196a63b2c7dd560f2) · [GameCI](https://github.com/rullina/kvartal01/actions/runs/50605661695)
+[Standalone build source](https://github.com/rullina/kvartal01/commit/e975587fda2ce88ed1dae76196a63b2c7dd560f2) · [GameCI](https://github.com/rullina/kvartal01/actions/runs/50605661695)
 
-В Wine 10.0 при 960 × 540 на площадке угол возвышения за первый тик изменился на −29,41° у D2 и на +0,22° у «Баланса». В таблице приведены максимальные расстояния от левого запястья до цевья за каждую фазу. В D2 хват во время падения не обязателен.
+Under Wine 10.0 at 960 × 540 on open ground, first-tick elevation changed by −29.41° for D2 and +0.22° for Balance. The table gives maximum left wrist to fore-end distances by phase. D2 does not require a grip during the fall.
 
-| Дубль | Падение, см | Подъём до IK, см | Подъём после IK, см | Первый контакт с тумбой |
+| Take | Fall, cm | Recovery before IK, cm | Recovery after IK, cm | First block contact |
 | --- | ---: | ---: | ---: | --- |
-| D2, площадка | 76,40 | 81,15 | — | — |
-| D2, тумба | 107,71 | 81,31 | — | Грудь, тик 27 |
-| Баланс, площадка | 1,28 | 12,17 | 0,022 | — |
-| Баланс, тумба | 1,16 | 2,99 | 0,036 | Винтовка, тик 31 |
-| Баланс, тумба на 45 см левее | 1,28 | 10,58 | 0,020 | Левое бедро, тик 48 |
+| D2, open ground | 76.40 | 81.15 | — | — |
+| D2, block | 107.71 | 81.31 | — | Chest, tick 27 |
+| Balance, open ground | 1.28 | 12.17 | 0.022 | — |
+| Balance, block | 1.16 | 2.99 | 0.036 | Rifle, tick 31 |
+| Balance, block 45 cm left | 1.28 | 10.58 | 0.020 | Left thigh, tick 48 |
 
-Подъём начался на тике 145, управление вернулось на тике 214 (3,57 с). Этот результат относится к игровому падению B50. Проверка самостоятельного шага без команды падения остаётся отдельным опытом. Перед каждым дублем стенд ждёт кадр, чтобы Unity успела удалить старые физические компоненты. Тики внутри дубля идут без пропусков.
+Recovery began at tick 145. Control returned at tick 214 (3.57 s). This result covers the B50 game-triggered fall. Testing an autonomous step without a fall command remains a separate experiment. Before each take the lab waits one frame for Unity to remove old physics components. No ticks are skipped within a take.
 
-### Исходная матрица D2
+### Original D2 matrix
 
-Команда записи всей матрицы в окне 640 × 360.
+Record the entire matrix in a 640 × 360 window.
 
 ```powershell
 $officerRun = Join-Path $PWD ("officer-output-" + (Get-Date -Format yyyyMMdd-HHmmss))
@@ -87,53 +88,53 @@ Start-Process -Wait -FilePath $officerPlayer -ArgumentList @(
 py -3 tools\unity-demo\officer_lab_report.py "$officerRun" --check --csv "$officerRun\trials.csv" --html "$officerRun\report.html"
 ```
 
-Для встраивания роликов генератор HTML использует FFmpeg. Кнопка «Показать падение» открывает ролик реального игрового попадания. Для записи только замеров есть флаг `-kvOfficerNoVideo`.
+The HTML generator embeds clips using FFmpeg. “Показать падение” opens a clip of an actual gameplay hit. Use `-kvOfficerNoVideo` to record measurements alone.
 
-Из папки собранного общего плеера откройте I-13 командой ниже. Запуск без аргументов загружает `CourtyardNiva`. [Unity CI](ci.md)
+Run this command from the combined player’s build folder to open I-13. Launching without arguments loads `CourtyardNiva`. [Unity CI](ci.md)
 
 ```powershell
 & ".\Kvartal01.exe" -kvOfficerLab
 ```
 
-## Протокол
+## Protocol
 
-| Параметр | Значение |
+| Parameter | Value |
 | --- | --- |
-| Система координат | Unity, +Z вперёд, +X вправо, +Y вверх, метры |
-| Шаг | 1/60 с, вход на тике 0, 24 тика до воздействия |
-| Импульсы A | 8, 28 и 72 Н·с на пробе, 28 Н·с в паре. Точка (0; 0,08; 0,04) в координатах физического грудного сегмента |
-| Входы A | Стойка вправо и влево, ходьба 1,25 м/с на фазах 0,05 с левой опорой, 0,65 с правой и отложенной 0,30. Фаза квантована по шагу симуляции, реальное значение пишется в CSV |
-| Геометрия A | Плоский пол, тумба 0,35 × 0,18 × 0,76 м на смещении 0,56 м в сторону толчка. Проверка начального пересечения перед импульсом |
-| Входы B | Контроль без попадания, 49, 50, серия 3 × 28 с интервалом 0,5 с, повтор 50 через 18 тиков после начала подъёма, смертельные 700. Значения — единицы игры |
-| Контакты | На полу и тумбе трение 0,65, среднее по материалам пары. На телах штатный решатель D2 18/6. Реальные массы, гравитация и настройки двух камер записываются при старте |
-| Ракурсы | Два неподвижных положения, одинаковых между дублями. Высота игрока 1,62 м и вертикальное поле зрения 57°. Сбоку 43° |
+| Coordinates | Unity, +Z forward, +X right, +Y up, meters |
+| Step | 1/60 s, input at tick 0, 24 ticks before impact |
+| A impulses | 8, 28 and 72 N·s for probes, 28 N·s for the pair. Point (0, 0.08, 0.04) in physical chest segment coordinates |
+| A inputs | Right and left standing trials, walking at 1.25 m/s at phase 0.05 with left support, 0.65 with right support and held-out phase 0.30. Phase is quantized to the simulation step. CSV records the actual value |
+| A geometry | Flat floor, 0.35 × 0.18 × 0.76 m block offset 0.56 m in the push direction. Check for initial overlap before applying the impulse |
+| B inputs | No-hit control, 49, 50, 3 × 28 at 0.5 s intervals, another 50 at 18 ticks after recovery starts, lethal 700. Values in game units |
+| Contacts | Floor and block friction 0.65, averaged across paired materials. Standard D2 solver settings 18/6 on bodies. Record actual masses, gravity and both camera settings at startup |
+| Views | Two fixed positions shared across takes. Player height 1.62 m, vertical field of view 57°. Side view 43° |
 
-**А.** Для точной начальной фазы стенд даёт штатным `SwatRig.Pose` и `SwatBody.Tick` одинаковый вход стойки или ходьбы и фазу. Вариант D2 сохраняет кинематический режим. Если грудной сегмент кинематический, CSV фиксирует запрошенный, отклонённый вектор. Путь урона отключён.
+**A.** To set the exact starting phase, the lab sends the same standing or walking input and phase to standard `SwatRig.Pose` and `SwatBody.Tick`. D2 remains kinematic. For a kinematic chest segment the CSV records the requested vector as rejected. Damage is disabled.
 
-**Б.** Сначала штатный ИИ выходит на прицеливание. Входное попадание проходит через `BulletSimulator`, `UnityBulletWorld` и фактическую цель `SwatSegment`. Запись `decision` показывает результат игрового порога. Сразу после контакта стенд считывает накопленную силу Rigidbody до следующего шага PhysX и переводит её в суммарный импульс для каждого сегмента. Выстрел NPC берётся из события `Discharged` и списка снарядов в тот же момент.
+**B.** Standard AI first enters the aiming state. The incoming hit passes through `BulletSimulator`, `UnityBulletWorld` and the actual `SwatSegment` target. The `decision` record shows the game threshold outcome. Immediately after contact, before the next PhysX step, the lab reads accumulated Rigidbody force and converts it to total impulse per segment. NPC shots come from the `Discharged` event and the projectile list at that instant.
 
-Винтовка прикреплена к правой кисти по иерархии D2. Левая кисть доводится до опорной точки в анимационной позе. Физической опоры левой руки или её осознанного отпускания в D2 нет. Пока боец лежит или встаёт, зазор руки пишется отдельно от интервалов, когда требуется хват.
+The D2 hierarchy attaches the rifle to the right hand. The animated pose brings the left hand to its support point. D2 provides neither physical left-hand support nor deliberate release. While the fighter is down or recovering, the hand gap is logged separately from intervals requiring a grip.
 
-## Данные и сравнение
+## Data and comparison
 
-- `settings.json` содержит версию Unity, риг, привязки костей, клипы, камеры, физику и систему прогона.
-- `inputs.csv`, `frames.csv` и `events.csv` связывает ID дубля и номер тика. В `trials.csv` одна строка на дубль. В `checks.csv` видны проверка смены камеры и два полных сброса.
-- Первый корректирующий шаг считается только для пары с контролем при отрыве траектории опорной стопы от той же фазы контроля на 6 см или больше. Скольжение — горизонтальное перемещение при двух последовательных кадрах опоры, за первую секунду. Контакты решателя и геометрическое проникновение указаны отдельными полями.
-- Отклонение оси ствола сравнивается с тем же тиком контроля. В Б дополнительно пишется максимум до первого возврата управления, поскольку позже расходятся и фазы ИИ. Возврат оси — шесть тиков подряд в пределах 3°. Разрыв хвата зачитывается свыше 3 см во время требуемого хвата. Для возврата хвата нужны три тика подряд в пределах допуска.
-- В `frame-time.csv` p50/p95/p99 по кадрам отдельного прогона `B50` с выключенной записью, одними камерой и разрешением. Wine с программным рендером даёт характеристики раннера. Нативный замер на игровом ПК требует отдельного прогона.
+- `settings.json` records the Unity version, rig, bone bindings, clips, cameras, physics and run environment.
+- Join `inputs.csv`, `frames.csv` and `events.csv` by take ID and tick. `trials.csv` has one row per take. `checks.csv` records the camera switch test and two full resets.
+- Count the first corrective step only in a pair with a control, when the support foot trajectory diverges by at least 6 cm from the same control phase. Sliding measures horizontal movement across consecutive supported frames during the first second. Solver contacts and geometric penetration have separate fields.
+- Compare barrel axis deviation at the same control tick. B also logs the maximum before control first returns because AI phases subsequently diverge. Axis recovery requires six consecutive ticks within 3°. A grip break requires a gap over 3 cm while grip is required. Grip recovery requires three consecutive ticks within tolerance.
+- `frame-time.csv` gives frame p50/p95/p99 from a separate `B50` run with recording off, a fixed camera and fixed resolution. Wine with software rendering measures the runner. Native figures require a separate run on the gaming PC.
 
-## Сравнение с RootMotion
+## RootMotion comparison
 
-В Unity 6000.3.30f1 загрузились PuppetMaster 1.5 и Final IK 2.5 после подключения встроенного модуля Director 1.0.0. В экспериментальной ветке 24 дубля D2 и 24 дубля RootMotion записаны в одном плеере Win64 через Wine. Связка использовала Generic-клипы D2 и 14 физических сегментов. [Учёт ассетов](../../credits/officer-impact-lab.md) · [Записи Win64](https://github.com/rullina/kvartal01/actions/runs/50601559031) · [HTML, CSV и настройки](https://github.com/rullina/kvartal01/actions/runs/50602987231)
+Unity 6000.3.30f1 loaded PuppetMaster 1.5 and Final IK 2.5 after enabling the built-in Director 1.0.0 module. The experimental branch recorded 24 D2 and 24 RootMotion takes in the same Win64 player under Wine using D2 Generic clips and 14 physical segments. [Asset credits](../../credits/officer-impact-lab.md) · [Win64 recordings](https://github.com/rullina/kvartal01/actions/runs/50601559031) · [HTML, CSV and settings](https://github.com/rullina/kvartal01/actions/runs/50602987231)
 
-RootMotion принял 28 Н·с в главной паре. В четырёх сопоставимых по геометрии парах корректирующий шаг не зарегистрирован. В A02 точки приложения разошлись на 2,2 мм при допуске 1 мм. Эта пара сохранена в CSV. В A03 фаза клипа совпала, а опора перед импульсом у D2 была на левой стопе, у RootMotion на обеих. В спокойной стойке максимум зазора левой кисти снизился с 39,7 до 15,6 см после IK при допуске 3 см. В B50 игра вернула управление обоим вариантам за 3,57 с. Возврат оси ствола RootMotion за время дубля не зарегистрирован. p95 без записи составил 22,66 мс у D2 и 25,38 мс у RootMotion.
+RootMotion accepted 28 N·s in the main pair. No corrective step was detected in the four geometrically comparable pairs. A02 application points differed by 2.2 mm against a 1 mm tolerance. The CSV retains that pair. In A03 clip phases matched, but before the impulse D2 rested on the left foot and RootMotion on both. In quiet stance IK reduced the maximum left-hand gap from 39.7 to 15.6 cm against a 3 cm tolerance. In B50 both variants regained control in 3.57 s. RootMotion’s barrel axis did not register a return during the take. With recording off, p95 was 22.66 ms for D2 and 25.38 ms for RootMotion.
 
-D2 остаётся исходным вариантом. Проверка ARC 3.0.0 зависит от наличия пакета. Рекомендацию изменит повторяемая корректировка шага с тем же импульсом и геометрией при сохранении хвата и возврате прицела. Замеры на ПК владельца остаются открытыми.
+D2 remains the baseline. Testing ARC 3.0.0 depends on package availability. A repeatable corrective step with identical impulse and geometry, maintained grip and restored aim would change the recommendation. Measurements on the owner’s PC remain open.
 
-Экспериментальная проверка использует отдельную сборку с подготовленными пакетами RootMotion. [Коммит эксперимента](https://github.com/rullina/kvartal01/tree/4140c1a2708402937a65a4660a624b897b7d6807)
+The experiment requires a separate build with staged RootMotion packages. [Experimental commit](https://github.com/rullina/kvartal01/tree/4140c1a2708402937a65a4660a624b897b7d6807)
 
 ```powershell
 & ".\OfficerImpactLab.exe" -kvOfficerRootMotion
 ```
 
-Для записи матрицы добавьте `-kvOfficerCheck` и путь к папке замеров.
+To record the matrix, add `-kvOfficerCheck` followed by the measurements folder path.
