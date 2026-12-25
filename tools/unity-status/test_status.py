@@ -36,7 +36,7 @@ check(no == "" and "5,03 с" in ok, "decimal comma is not a sentence boundary")
 check(b.split_verified("") == ("", ""), "empty input")
 
 for gap in ("Not checked: Unity.", "FPS untested.", "Windows hasn't been tested.", "Unity did not run.",
-            "Graphics were not yet verified.", "Skipped Windows.", "Unity never launched.",
+            "Graphics were not yet verified.", "Comparison still pending.", "ZIP never arrived.", "Skipped Windows.", "Unity never launched.",
             "Unity не сверялась.", "Звук не проверен.", "Не запускалось в Unity."):
     check(b.split_verified("Linux passed. " + gap) == ("Linux passed.", gap), "gap: " + gap)
 check(b.split_verified("Linux passed; audio not checked.") == ("Linux passed", "audio not checked."),
@@ -90,6 +90,16 @@ check("U-10 · Update “Draft PR #1” on the board. Merged PRs include #1" in 
 check("Board entries without a task number" in text and "Mentor" in text, "separate table for entries without IDs")
 check("U-20 District" in text.split("## Not started")[1], "U-20 listed as not started")
 check(b.render(board, tasks, prs, Path(".")) == b.render(board, tasks, prs, Path(".")), "deterministic output")
+
+# Long cards must preserve PR numbers, observed failures and limits on verification.
+prefix = "Detail " * 65
+observed = prefix + "Timeout at 24 of 30 points."
+missing = prefix + "Comparison ZIP never arrived."
+long_card = dict(board[0], status=prefix + "PR #126", verified=observed + " " + missing, next=prefix + "Retry.")
+long_note = dict(board[1], verified=long_card["verified"])
+long_report = b.render([long_card, long_note], tasks, prs)
+check(long_report.count(f"| {observed} | {missing} |") == 2, "full evidence in both tables")
+check(prefix + "PR #126" in long_report and prefix + "Retry." in long_report, "full status and next action")
 
 # Legacy boards and English cards must associate the same tasks, gaps and stale PRs.
 for status, verified in [

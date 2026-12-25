@@ -36,7 +36,7 @@ STALE_STATUS_RE = re.compile(
 )
 NOT_CHECKED_RE = re.compile(
     r"\bне\s+(?:проверен\w*|проверял\w*|запускал\w*|запуска\w*|сверял\w*|подтвержден\w*|зафиксирован\w*)"
-    r"|\b(?:unverified|unchecked|untested|unconfirmed|unrecorded|unrun|skipped)\b"
+    r"|\b(?:unverified|unchecked|untested|unconfirmed|unrecorded|unrun|skipped|pending|never arrived)\b"
     r"|\b(?:not|never|\w+n['’]t)\s+(?:yet\s+|been\s+)*(?:check(?:ed)?|test(?:ed)?|run|launch(?:ed)?|"
     r"verif(?:y|ied)|compar(?:e|ed)|confirm(?:ed)?|record(?:ed)?|validat(?:e|ed)|compil(?:e|ed))\b",
     re.I,
@@ -175,11 +175,6 @@ def esc(s):
     return (s or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
-def short(s, n=300):
-    s = esc(s)
-    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
-
-
 def collect(board, tasks, prs, repo_root=ROOT):
     """Return task rows and a list of notes."""
     by_task = {t: [] for t in tasks}
@@ -311,11 +306,11 @@ def render(board, tasks, prs, repo_root=ROOT):
         name = f"**{r['task']}** {esc(t['name'])}"
         L.append("| " + " | ".join([
             name, godot_cell(t), unity_cell(r),
-            r["state"] + (f"<br>Board · {short(' · '.join(r['status']), 120)}" if r["status"] else ""),
+            r["state"] + (f"<br>Board · {esc(' · '.join(r['status']))}" if r["status"] else ""),
             pr_cell(r["prs"]),
-            short(" ".join(r["ok"]), 420) or "—",
-            short(" ".join(r["no"]), 320) or ("Anything outside the reported checks" if r["ok"] else "—"),
-            short(" ".join(r["next"]), 200) or "—",
+            esc(" ".join(r["ok"])) or "—",
+            esc(" ".join(r["no"])) or ("Anything outside the reported checks" if r["ok"] else "—"),
+            esc(" ".join(r["next"])) or "—",
         ]) + " |")
         if i == len(rows) - 1 or tasks[rows[i + 1]["task"]]["wave"] != cur:
             L.append("")
@@ -326,7 +321,7 @@ def render(board, tasks, prs, repo_root=ROOT):
         L.append("|---|---|---|---|")
         for e in orphans:
             o, n = split_verified(e.get("verified", ""))
-            L.append(f"| {esc(e.get('label'))} (`{e['id']}`) | {esc(e.get('status'))} | {short(o, 200) or '—'} | {short(n, 200) or '—'} |")
+            L.append(f"| {esc(e.get('label'))} (`{e['id']}`) | {esc(e.get('status'))} | {esc(o) or '—'} | {esc(n) or '—'} |")
         L.append("")
     if unknown:
         L.append("## Board tasks missing from parity-table.md")
