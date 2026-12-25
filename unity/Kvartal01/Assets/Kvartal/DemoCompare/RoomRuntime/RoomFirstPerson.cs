@@ -50,7 +50,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (!rig) return $"PM {pistol.Ammo.Text}   E reload";
                 var name = selected == RoomWeapon.Pistol ? "M1911" : selected == RoomWeapon.Rifle ? "AKX200" : "Knife";
                 var ammo = Gun == null ? "" : $" {Gun.Ammo.Text}   E reload";
-                return $"{name}{ammo}   3 M1911 · 4 AKX200 · 5 Knife";
+                return $"{name}{ammo}   3 M1911 | 4 AKX200 | 5 Knife";
             }
         }
 
