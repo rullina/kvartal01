@@ -22,9 +22,11 @@ Before work claim the task in [journal #203](https://github.com/rullina/kvartal0
 
 ## Start
 
-Unfamiliar path: one row in [PROJECT.md](PROJECT.md). Migration: [Unity handoff](docs/HANDOFF.md). Maps or ideas: [Atlas checks](docs/map/UPDATE.md). Unity parity: [references](tests/reference/README.md).
+Unfamiliar path: one row in [PROJECT.md](PROJECT.md). Next task or system state: [roadmap](docs/ROADMAP.md). Atlas or ideas: [Atlas checks](docs/map/UPDATE.md). Migration history: [Unity handoff](docs/HANDOFF.md). Unity parity: [references](tests/reference/README.md).
 
 ## Owner decisions
+
+Build one game. Put features into the game build; a test scene only answers a question, then its result moves into the game or the scene goes. Follow the [foundation rules](docs/ROADMAP.md#foundation).
 
 Personal desktop game. Respect licenses and attribution. Keep keys, correspondence and personal links internal. Refer to repositories by name or link; omit type and visibility. Give Gemini direct links.
 

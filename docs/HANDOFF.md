@@ -1,5 +1,7 @@
 # Kvartal 01 Unity handoff
 
+> Migration history. For current state and next tasks use the [roadmap](ROADMAP.md).
+
 > Godot commands and source paths refer to the [archive branch](https://github.com/rullina/kvartal01/tree/archive/godot). See [reference checks in Unity](../tests/reference/README.md).
 
 For an isolated fix, choose the affected area in the [project map](../PROJECT.md). Use this guide to continue the migration.
@@ -10,14 +12,14 @@ When handing over a team, preserve [all assignments](../AGENTS.md#assigned-work)
 
 ## Scope on 19 December
 
-The Unity sandbox combines the courtyard, driveway, placeholder school with adult test NPCs, Niva damage physics and free departure. The story after entering the classroom, evacuation, Yarik’s loudspeaker announcement and scripted police arrival belong to the old scenario. [Roadmap](ROADMAP.md) · [Atlas](map/kvartal01-map.html) · [Ideas](map/ideas.md)
+The Unity sandbox combines the courtyard, driveway, placeholder school with adult test NPCs, Niva damage physics and free departure. The story after entering the classroom, evacuation, Yarik’s loudspeaker announcement and scripted police arrival belong to the old scenario. [Roadmap](ROADMAP.md) · [Atlas](map/kvartal01-map.html) · [Ideas](map/ideas.md) · [19 December roadmap](https://github.com/rullina/kvartal01/blob/c6a9727/docs/ROADMAP.md)
 
 The owner ran F1 and saw the officer jump to another position after falling. [#161](https://github.com/rullina/kvartal01/pull/161) and [#162](https://github.com/rullina/kvartal01/pull/162) brought grip, D2 and U-30 fixes into [#160](https://github.com/rullina/kvartal01/pull/160).
 
 ## Where to start
 
 1. Follow [AGENTS.md](../AGENTS.md). Check the [roadmap](ROADMAP.md) when choosing the next stage.
-2. Check the [Unity board](unity-board.md) for the stage. For the map, follow the [update procedure](map/UPDATE.md).
+2. Check the [Unity board](unity-board.md) for the stage. For the Atlas, follow the [update procedure](map/UPDATE.md).
 3. Use the [migration table](unity/status.md) and [legacy task descriptions](unity/parity-table.md) only to compare with the original. Verify each feature against the branch code and tests. Run `python3 tools/unity-status/build_status.py` to generate the table. Add `--refresh-prs` to update the PR snapshot.
 4. Check availability and claim the work in [Atlas Live #203](https://github.com/rullina/kvartal01/issues/203). For earlier assignments, check relevant discussions in [Claude coordination #14](https://github.com/rullina/kvartal01/issues/14), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59) and [Gemini streams #79](https://github.com/rullina/kvartal01/issues/79).
 5. Start from the assigned base or, if unspecified, fresh `main`. Follow the [branch and PR rules](../AGENTS.md#git) and [update your board entry](agents/work.md#unity-board). If another worker manages the board, give them `BOARD-UPDATE.md`.

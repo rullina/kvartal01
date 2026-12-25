@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Atlas · Kvartal 01</title>
+<style>
+:root{--bg:#101217;--card:#181b22;--line:#2a2f3a;--text:#e9ebf0;--dim:#9aa3b2;--accent:#ff7a3d;
+ --game:#4fd1a1;--demo:#f2b84b;--code:#8ea2ff;--missing:#e56b6f}
+[data-theme=light]{--bg:#f4f4f1;--card:#fff;--line:#dcdcd5;--text:#191b20;--dim:#5d6471;--accent:#d9541a;
+ --game:#12805c;--demo:#9a6400;--code:#3d52c4;--missing:#b3353a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,"Segoe UI",sans-serif}
+a{color:var(--accent)}
+header{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{max-width:1200px;margin:0 auto;padding:0 32px;display:flex;align-items:center;gap:6px;height:60px}
+.brand{font-weight:800;letter-spacing:.06em;margin-right:24px}
+nav{display:flex;gap:2px;flex:1}
+nav a,.bar button{color:var(--dim);text-decoration:none;padding:8px 14px;border-radius:8px;border:0;background:none;font:inherit;cursor:pointer}
+nav a[aria-current=page]{color:var(--text);background:var(--card)}
+main{max-width:1200px;margin:0 auto;padding:32px}
+h1{font-size:34px;line-height:1.2;margin:0 0 10px}
+h2{font-size:20px;margin:36px 0 14px}
+h3{font-size:16px;margin:0 0 6px}
+p{margin:0 0 10px}
+.lead{font-size:18px;max-width:820px;color:var(--dim)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.dim{color:var(--dim)}
+.small{font-size:13px}
+ul{margin:6px 0 0;padding-left:18px}
+li{margin:3px 0}
+.chip{display:inline-block;font-size:12px;font-weight:600;border:1px solid currentColor;border-radius:99px;padding:1px 9px;white-space:nowrap}
+.game{color:var(--game)}.demo{color:var(--demo)}.code{color:var(--code)}.missing{color:var(--missing)}
+.active{color:var(--accent)}.next{color:var(--demo)}.later{color:var(--dim)}.done{color:var(--game)}
+.track{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:14px}
+.step{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--line);border-radius:10px;padding:12px}
+.step.on{border-top-color:var(--accent)}
+.step b{display:block;font-size:13px;color:var(--dim)}
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0 0}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:0 18px}
+summary{cursor:pointer;padding:16px 0;display:flex;gap:14px;align-items:baseline;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary .title{font-size:18px;font-weight:700;min-width:270px}
+summary .goal{color:var(--dim);flex:1}
+table{width:100%;border-collapse:collapse;margin:8px 0 16px}
+th,td{text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:9px 10px 9px 0}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim)}
+.exit{border-left:3px solid var(--accent);padding:6px 0 6px 14px;margin:0 0 14px}
+code{font-size:12px;color:var(--dim);word-break:break-all}
+.note{border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+</style>
+</head>
+<body>
+<header><div class="bar">
+ <span class="brand">KVARTAL 01</span>
+ <nav id="nav"></nav>
+ <button id="theme" type="button">Light</button>
+</div></header>
+<main id="main"></main>
+<script type="application/json" id="atlas-data">{{DATA}}</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("atlas-data").textContent);
+const REPO="https://github.com/rullina/kvartal01";
+const RAW="https://raw.githubusercontent.com/rullina/kvartal01/atlas-live-data/snapshot.json";
+const STATES={game:"Playable",demo:"Partly playable",code:"Code only",missing:"Missing"};
+const PHASE_STATES={done:"Done",active:"Now",next:"Next",later:"Later"};
+const TABS=[["start","Start here"],["roadmap","Roadmap"],["systems","Systems"],["rules","Rules and risks"],["work","Work now"]];
+
+// Text only reaches the page through text nodes, so journal comments cannot inject markup.
+function el(tag,attrs,...children){
+ const node=document.createElement(tag);
+ for(const [key,value] of Object.entries(attrs||{}))if(value!=null)node.setAttribute(key,value);
+ node.append(...children.flat().filter(c=>c!=null&&c!==false));
+ return node;
+}
+const chip=(cls,text)=>el("span",{class:"chip "+cls},text);
+const list=items=>el("ul",null,items.map(t=>el("li",null,t)));
+const tasks=D.phases.flatMap(p=>p.tasks);
+const phaseOf=id=>D.phases.find(p=>p.id===id);
+
+function start(){
+ const current=phaseOf(D.current);
+ const count=state=>D.systems.filter(s=>s.state===state).length;
+ return [
+  el("h1",null,"From separate demos to one game"),
+  el("p",{class:"lead"},D.goal),
+  el("p",null,D.today),
+  el("h2",null,"Roadmap"),
+  el("div",{class:"track"},D.phases.map(p=>el("a",{class:"step"+(p.status==="active"||p.id===D.current?" on":""),href:"#roadmap/"+p.id},
+    el("b",null,p.id+" · "+(p.id===D.current?"Next phase":PHASE_STATES[p.status])),p.name))),
+  el("h2",null,"Next development phase: "+current.name),
+  el("div",{class:"card"},el("p",null,current.goal),el("p",{class:"exit"},"Finished when: "+current.exit)),
+  el("h2",null,"Needed from you"),
+  el("div",{class:"grid"},D.asks.map(a=>el("div",{class:"card"},el("h3",null,a.text),el("p",{class:"dim"},a.why)))),
+  el("h2",null,"What you can play today"),
+  el("div",{class:"grid"},D.play.map(p=>el("div",{class:"card"},el("h3",null,p.name),el("p",null,p.what),
+    el("p",{class:"small dim"},p.controls),el("p",{class:"small"},p.how+" ",el("a",{href:p.link},"Open builds"))))),
+  el("h2",null,"State of the game"),
+  el("p",{class:"counts"},Object.entries(STATES).map(([k,v])=>count(k)?chip(k,v+": "+count(k)):null)),
+  el("p",null,el("a",{href:"#systems"},"See every system")," · ",el("a",{href:"ideas.html"},"Ideas and wishes")," · ",
+    el("a",{href:"archive/atlas-2026-12-22.html"},"Old Atlas (history)"))
+ ];
+}
+
+function roadmap(open){
+ const names=Object.fromEntries(tasks.map(t=>[t.id,t.name]));
+ return [
+  el("h1",null,"Roadmap"),
+  el("p",{class:"lead"},"Each phase ends in a build you can play. P2 and P3 can run side by side once P1 is in."),
+  D.phases.map(p=>el("details",{id:p.id,open:(open?open===p.id:p.id===D.current)?"":null},
+   el("summary",null,chip(p.status,p.id===D.current?"Next phase":PHASE_STATES[p.status]),
+     el("span",{class:"title"},p.id+" · "+p.name),el("span",{class:"goal"},p.goal)),
+   el("p",{class:"exit"},"Finished when: "+p.exit),
+   el("table",null,el("tr",null,["Task","Done when","After","Model"].map(h=>el("th",null,h))),
+    p.tasks.map(t=>el("tr",null,
+     el("td",null,el("b",null,t.id+" "),t.name,t.state?el("div",null,chip(t.state,PHASE_STATES[t.state])):null),
+     el("td",null,t.done),
+     el("td",{class:"dim small"},(t.needs||[]).map(n=>el("div",{title:names[n]},n))),
+     el("td",{class:"dim small"},t.model)))),
+   p.id==="P4"?el("div",{class:"note"},el("h3",null,D.handoff.title),list(D.handoff.items),el("p")):null))
+ ];
+}
+
+function systems(){
+ return [
+  el("h1",null,"Systems"),
+  el("p",{class:"lead"},"Read from the code on "+D.updated+" (main "+D.base+"). “Playable” means the courtyard build has it, not that you accepted it. “Partly playable” means only some of it, or only in a side demo."),
+  el("div",{class:"grid"},D.systems.map(s=>el("div",{class:"card",id:"sys-"+s.id},
+   el("h3",null,s.name+" ",chip(s.state,STATES[s.state])),
+   el("p",null,s.today),list(s.problems),
+   el("p",{class:"small"},el("a",{href:"#roadmap/"+s.phase},"Planned in "+s.phase+" · "+phaseOf(s.phase).name)),
+   s.code.map(path=>el("div",null,el("code",null,path))))))
+ ];
+}
+
+function rules(){
+ return [
+  el("h1",null,"Rules and risks"),
+  el("h2",null,"Foundation"),
+  el("div",{class:"grid"},D.foundation.map(f=>el("div",{class:"card"},el("h3",null,f.rule),el("p",null,f.text)))),
+  el("h2",null,"Licence risks to decide"),
+  el("div",{class:"grid"},D.risks.map(r=>el("div",{class:"card"},el("h3",null,r.title),el("p",null,r.text))))
+ ];
+}
+
+// Journal protocol: docs/map/UPDATE.md. This is a summary; the old Atlas keeps the full team view.
+const EVENT=/^АТЛАС ([\w-]+) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ)$/;
+function replay(entries){
+ const jobs=new Map();
+ for(const entry of entries){
+  const [head,...lines]=String(entry.body||"").trim().split(/\r?\n/);
+  const match=EVENT.exec(head.trim());
+  if(!match||!["OWNER","MEMBER","COLLABORATOR"].includes(entry.author_association))continue;
+  const [,code,event]=match,fields={};
+  for(const line of lines){const pair=/^(Имя исполнителя|Задача|Сейчас|От вас|PR):\s*(.*)$/.exec(line.trim());if(pair)fields[pair[1]]=pair[2]}
+  const name=fields["Имя исполнителя"],job=jobs.get(code);
+  if(!name)continue;
+  if(event==="ПРИНЯТО"){if(job&&entry.author_association==="OWNER"){job.ask="";job.event=event}continue}
+  if(event==="ВЗЯЛ"){
+   // The first valid claim stands until it is finished, withdrawn or handed over.
+   if(job&&!["ГОТОВО","ПРИНЯТО","СНЯЛ","ПЕРЕДАЮ"].includes(job.event)&&job.name!==name)continue;
+   jobs.set(code,{code,name,title:fields["Задача"]||code,event,note:fields["Сейчас"]||"",ask:"",at:entry.created_at,id:entry.id});
+   continue;
+  }
+  if(!job||job.name!==name)continue;
+  job.at=entry.created_at;job.id=entry.id;
+  if(fields["Сейчас"])job.note=fields["Сейчас"];
+  if(event!=="PR"){job.event=event;job.ask=fields["От вас"]||(event==="ЖДУ"?fields["Сейчас"]||"":"")}
+  if(fields.PR)job.pr=fields.PR.replace("#","");
+ }
+ return [...jobs.values()].sort((a,b)=>b.id-a.id);
+}
+const day=iso=>String(iso||"").slice(0,10);
+const jobCard=(job,text)=>el("div",{class:"card"},el("h3",null,job.title),
+ el("p",{class:"small dim"},job.name+" · "+day(job.at)+" · "+job.code),el("p",null,text),
+ el("a",{class:"small",href:REPO+"/issues/203#issuecomment-"+job.id},"Open record"));
+function board(snapshot){
+ const answered=new Set((D.answered||[]).map(a=>a.code));
+ const jobs=replay(snapshot.entries||[]);
+ // Older requests and claims are usually stale. They stay in the full team view.
+ const since=Date.parse(snapshot.updatedAt)-48*3600*1000;
+ const recent=j=>!(Date.parse(j.at)<since);
+ const asked=jobs.filter(j=>j.ask&&j.event!=="СНЯЛ"&&!answered.has(j.code));
+ const running=jobs.filter(j=>["ВЗЯЛ","ДЕЛАЮ","ЖДУ","БЛОКЕР"].includes(j.event));
+ const asks=asked.filter(recent),busy=running.filter(recent);
+ const older=asked.length-asks.length+running.length-busy.length;
+ const done=jobs.filter(j=>["ГОТОВО","ПРИНЯТО"].includes(j.event)).slice(0,9);
+ const open=(snapshot.pulls||[]).filter(p=>p.state==="open");
+ const section=(title,items,empty)=>[el("h2",null,title+" ("+items.length+")"),
+  items.length?el("div",{class:"grid"},items):el("p",{class:"dim"},empty)];
+ return [
+  el("p",{class:"small dim"},"Snapshot "+String(snapshot.updatedAt||"").replace("T"," ").slice(0,16)+" UTC"),
+  section("Asked of you",asks.map(j=>jobCard(j,j.ask)),"Nothing is waiting for you."),
+  section("In progress",busy.map(j=>jobCard(j,j.note)),"No active work."),
+  section("Open pull requests",open.map(p=>el("div",{class:"card"},el("h3",null,p.title),
+    el("a",{href:REPO+"/pull/"+p.number},"#"+p.number+(p.draft?" · draft":"")))),"None."),
+  section("Recently finished",done.map(j=>jobCard(j,j.note)),"None yet."),
+  older?el("p",{class:"dim"},older+" requests and claims older than two days are in the full team view."):null
+ ].filter(Boolean);
+}
+function work(){
+ const out=el("div",null,el("p",{class:"dim"},"Loading the journal…"));
+ fetch(RAW,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+  .then(s=>out.replaceChildren(...board(s).flat(2).filter(Boolean)))
+  .catch(()=>out.replaceChildren(el("p",null,"The live journal needs a network connection. ",
+    el("a",{href:REPO+"/issues/203"},"Open journal #203"),".")));
+ return [el("h1",null,"Work now"),
+  el("p",null,el("a",{href:REPO+"/issues/203"},"Journal #203")," · ",
+    el("a",{href:"archive/atlas-2026-12-22.html#development?teamwork=1"},"Full team view")),out];
+}
+
+const VIEWS={start,roadmap,systems,rules,work};
+function route(){
+ const [name,arg]=location.hash.slice(1).split("/");
+ const view=VIEWS[name]?name:"start";
+ document.getElementById("nav").replaceChildren(...TABS.map(([id,label])=>
+   el("a",{href:"#"+id,"aria-current":id===view?"page":null},label)));
+ document.getElementById("main").replaceChildren(...VIEWS[view](arg).flat(2));
+ const target=arg&&document.getElementById(arg);
+ if(target)target.scrollIntoView({block:"start"});else scrollTo(0,0);
+ document.body.dataset.view=view;
+}
+const themeButton=document.getElementById("theme");
+function theme(name){
+ document.documentElement.dataset.theme=name;
+ themeButton.textContent=name==="dark"?"Light":"Dark";
+}
+themeButton.addEventListener("click",()=>{
+ const name=document.documentElement.dataset.theme==="dark"?"light":"dark";
+ theme(name);
+ try{localStorage.setItem("kvartal-atlas-theme",name)}catch{}
+});
+try{theme(localStorage.getItem("kvartal-atlas-theme")==="light"?"light":"dark")}catch{}
+addEventListener("hashchange",route);
+route();
+</script>
+</body>
+</html>

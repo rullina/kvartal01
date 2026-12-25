@@ -1,6 +1,6 @@
 # Kvartal 01 project map
 
-[Rules and delivery](AGENTS.md) · [Migration board](docs/unity-board.html) · [Roadmap](docs/ROADMAP.md)
+[Rules and delivery](AGENTS.md) · [Roadmap and system states](docs/ROADMAP.md) · [Atlas](docs/map/kvartal01-map.html)
 
 Unity 6000.3.30f1, URP, desktop. Current loop includes the daylight courtyard, free roam, school with adult NPCs, and driving the Niva. Verify each feature against code and checks on the active branch.
 
@@ -22,8 +22,8 @@ Other commands — [.NET checks](.github/workflows/dotnet.yml). Logic tests cann
 
 ## Other work
 
-- [Atlas and ideas](docs/map/UPDATE.md) — edit [data](docs/map/data.py) or [ideas](docs/map/ideas.json). Run `python docs/map/build.py`, then `python docs/map/build.py --check`. Capture a PNG for map changes. Build generates HTML.
-- Migration — [history](docs/HANDOFF.md), [status](docs/unity-board.html), [idea requirements and auto-merge restrictions](docs/unity/MASTER-PROMPT.md).
+- [Atlas, roadmap and ideas](docs/map/UPDATE.md) — edit [data](docs/map/atlas.json) or [ideas](docs/map/ideas.json). Run `python docs/map/build.py`, then `python docs/map/build.py --check`. The build generates the Atlas, `docs/ROADMAP.md` and the catalog.
+- Migration history — [handoff](docs/HANDOFF.md), [status](docs/unity-board.html), [idea requirements and auto-merge restrictions](docs/unity/MASTER-PROMPT.md).
 - [Asset selection and porting](docs/agents/assets.md), [credits](credits/), [assets](https://github.com/rullina/assets), [story drafts](SCENARIO.md).
 - [Godot archive](https://github.com/rullina/kvartal01/tree/archive/godot) and [Unity test references](tests/reference/README.md).
 - [Standing rules](AGENTS.md) and [project audit on request](.agents/skills/project-audit/SKILL.md). Update affected paths and commands here with the code.

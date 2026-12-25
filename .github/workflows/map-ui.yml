@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'docs/map/**'
+      - 'docs/ROADMAP.md'
       - '.github/workflows/map-ui.yml'
   workflow_dispatch:
 permissions:
