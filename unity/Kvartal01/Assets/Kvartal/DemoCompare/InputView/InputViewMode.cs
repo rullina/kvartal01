@@ -3,7 +3,7 @@ using System;
 namespace Kvartal.DemoCompare.InputView
 {
     // View-local values, not the (separately versioned) backend schema.
-    public enum ViewItem { Marker, Probe }
+    public enum ViewItem { Marker, Probe, Shot }
 
     public struct ViewFrame
     {
@@ -35,25 +35,28 @@ namespace Kvartal.DemoCompare.InputView
     {
         // Vertical FOV recorded in the A1-GRAB reference run (Phoria PC 3.8.2, PR 329).
         public const float ReferenceVerticalFov = 55f;
-        private readonly float speed, degreesPerPixel;
+        private readonly float speed, degreesPerPixel, roomLimit;
         private bool needRelease = true;
         private ulong serial;
         public ViewPose Pose { get; private set; }
         public ViewItem Item { get; private set; }
 
-        public InputViewMode(ViewPose start, float speed, float degreesPerPixel)
+        public InputViewMode(ViewPose start, float speed, float degreesPerPixel,
+            ViewItem initialItem = ViewItem.Marker, float roomLimit = float.PositiveInfinity)
         {
             if (!Finite(start.X) || !Finite(start.Y) || !Finite(start.Z) ||
                 !Finite(start.Yaw) || !Finite(start.Pitch) || !Finite(start.VerticalFov) ||
                 !Finite(speed) || !Finite(degreesPerPixel) || start.VerticalFov < 1f ||
-                start.VerticalFov > 179f || speed < 0f || degreesPerPixel < 0f)
+                start.VerticalFov > 179f || speed < 0f || degreesPerPixel < 0f ||
+                !(roomLimit > 0f) || !Enum.IsDefined(typeof(ViewItem), initialItem))
                 throw new ArgumentOutOfRangeException(nameof(start), "Invalid camera or movement settings");
             this.speed = speed;
             this.degreesPerPixel = degreesPerPixel;
             start.Pitch = Clamp(start.Pitch, -85f, 85f);
             start.Yaw %= 360f;
             Pose = start;
-            Item = ViewItem.Marker;
+            Item = initialItem;
+            this.roomLimit = roomLimit;
         }
 
         // Suppress even a press delivered on the frame returning from menu/pause/focus loss.
@@ -77,9 +80,11 @@ namespace Kvartal.DemoCompare.InputView
             double yaw = pose.Yaw * Math.PI / 180d;
             pose.X += (float)((side * Math.Cos(yaw) + forward * Math.Sin(yaw)) * distance);
             pose.Z += (float)((forward * Math.Cos(yaw) - side * Math.Sin(yaw)) * distance);
+            pose.X = Clamp(pose.X, -roomLimit, roomLimit);
+            pose.Z = Clamp(pose.Z, -roomLimit, roomLimit);
             Pose = pose;
 
-            if (frame.Select.HasValue && (frame.Select.Value == ViewItem.Marker || frame.Select.Value == ViewItem.Probe))
+            if (frame.Select is ViewItem.Marker or ViewItem.Probe or ViewItem.Shot)
                 Item = frame.Select.Value;
 
             // Pressed is the device edge, not the held level: a down/up between frames still counts once.

@@ -1,0 +1,214 @@
+using System;
+using System.ComponentModel;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Kvartal.DemoCompare.BackendOpen
+{
+    // A room owns the loaded SDK. Its actors must release their agents and worlds before it closes.
+    public sealed class OpenSdk : IDisposable
+    {
+        public const string Revision = "2ff3653bf97b6edf44e1572fbdea45a8fd4b871c";
+        const string WindowsSha = "3e17d200afa3a0ea03639ec098af95b1a139d6de2e20cd2567ee06382498ee15";
+        const string LinuxSha = "f47f53e7645f243ef4d6be73a65a642dcc106317332bd70d34ae5ced6f47c75b";
+        static readonly bool Windows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+        static readonly bool Linux = RuntimeInformation.IsOSPlatform(OSPlatform.Linux);
+
+        IntPtr library;
+        public string LoadedPath { get; }
+        public string Sha256 { get; }
+        public int Version { get; }
+        public static string FileName => Windows ? "delirium_physics.dll" : "libdelirium_room.so";
+
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int ReadInt();
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int UnlockOwn(IntPtr profile);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int BufferCall([Out] byte[] data, int size);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int InitCharacter(byte[] data);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate IntPtr BuildCharacter(byte[] data);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate IntPtr NewWorld();
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate void Destroy(IntPtr handle);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int Count(IntPtr handle);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int AddFloor(IntPtr world, float x, float y, float z, float half);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate IntPtr NewAgent(IntPtr build, IntPtr position, float yaw, float seed);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetMode(IntPtr agent, int mode);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int Balance(IntPtr agent, IntPtr world, IntPtr set, IntPtr look);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Tick(IntPtr agent, IntPtr world, float seconds);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int ReadFrame(IntPtr agent, [Out] float[] frame, int parts);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Raycast(IntPtr agent, float[] from, float[] to, [Out] float[] point, [Out] float[] normal);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int ApplyImpulse(IntPtr agent, int part, float[] point, float[] impulse);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Leash(IntPtr agent, int part, float[] point, float[] target, float length);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Unleash(IntPtr agent, int part);
+
+        readonly BufferCall lastError;
+        readonly NewWorld newWorld;
+        readonly AddFloor addFloor;
+        readonly NewAgent newAgent;
+        readonly SetMode setMode;
+        readonly Balance balance;
+        internal readonly Destroy DestroyWorld, DestroyAgent;
+        internal readonly Tick Step;
+        internal readonly ReadFrame Snapshot;
+        internal readonly Raycast Probe;
+        internal readonly ApplyImpulse Impulse;
+        internal readonly Leash Grab;
+        internal readonly Unleash Release;
+        IntPtr build;
+        int liveActors;
+        readonly Destroy destroyBuild;
+
+        public OpenSdk(string path)
+        {
+            if (RuntimeInformation.ProcessArchitecture != Architecture.X64 || !(Windows || Linux))
+                throw new PlatformNotSupportedException("Open Delirium++: нужен Windows или Linux x64.");
+
+            LoadedPath = Path.GetFullPath(path);
+            if (!File.Exists(LoadedPath))
+                throw new FileNotFoundException("Open Delirium++: SDK не найден: " + LoadedPath);
+            using (var file = File.OpenRead(LoadedPath))
+            using (var sha = SHA256.Create())
+                Sha256 = BitConverter.ToString(sha.ComputeHash(file)).Replace("-", "").ToLowerInvariant();
+            if (Sha256 != (Windows ? WindowsSha : LinuxSha))
+                throw new InvalidDataException("Open Delirium++: SHA-256 библиотеки не совпадает с SDK " + Revision + ".");
+
+            library = Windows ? Native.LoadLibraryEx(LoadedPath, IntPtr.Zero, 0x1100) : Native.DlOpen(LoadedPath, 2);
+            if (library == IntPtr.Zero)
+            {
+                var message = Windows ? new Win32Exception().Message : Marshal.PtrToStringAnsi(Native.DlError());
+                throw new DllNotFoundException("Open Delirium++: " + LoadedPath + " · " + message);
+            }
+
+            try
+            {
+                if (Windows)
+                {
+                    var actual = new StringBuilder(32768);
+                    var pathLength = Native.GetModuleFileName(library, actual, actual.Capacity);
+                    if (pathLength == 0 || pathLength >= actual.Capacity ||
+                        !string.Equals(Path.GetFullPath(actual.ToString()), LoadedPath, StringComparison.OrdinalIgnoreCase))
+                        throw new InvalidOperationException("Open Delirium++: Windows загрузила библиотеку из другого пути.");
+                }
+
+                lastError = Export<BufferCall>("nm_last_error");
+                Version = Export<ReadInt>("nm_version")();
+                if (Version <= 0) throw new InvalidDataException("Open Delirium++: SDK не сообщил версию.");
+                newWorld = Export<NewWorld>("nm_world_create");
+                addFloor = Export<AddFloor>("nm_world_add_floor");
+                newAgent = Export<NewAgent>("nm_agent_create");
+                setMode = Export<SetMode>("nm_agent_set_mode");
+                balance = Export<Balance>("nm_agent_task_balance");
+                DestroyWorld = Export<Destroy>("nm_world_destroy");
+                DestroyAgent = Export<Destroy>("nm_agent_destroy");
+                destroyBuild = Export<Destroy>("nm_build_destroy");
+                Step = Export<Tick>("nm_agent_step");
+                Snapshot = Export<ReadFrame>("nm_agent_get_part_transforms");
+                Probe = Export<Raycast>("nm_agent_raycast");
+                Impulse = Export<ApplyImpulse>("nm_agent_apply_impulse");
+                Grab = Export<Leash>("nm_agent_leash");
+                Release = Export<Unleash>("nm_agent_unleash");
+
+                // SDK's supplied own-data profile, as in the local I-13 harness.
+                Check(Export<UnlockOwn>("nm_unlock_own")(IntPtr.Zero));
+                if (Export<ReadInt>("nm_numbers_are_provisional")() != 1)
+                    throw new InvalidOperationException("Open Delirium++: ожидается профиль own-data.");
+                var character = new byte[131072];
+                int length = Check(Export<BufferCall>("nm_own_character")(character, character.Length));
+                if (length <= 0 || length >= character.Length)
+                    throw new InvalidOperationException("Open Delirium++: неполное описание персонажа.");
+                Check(Export<InitCharacter>("nm_init_character")(character));
+                build = Export<BuildCharacter>("nm_build_from_character")(character);
+                if (build == IntPtr.Zero || Export<Count>("nm_build_part_count")(build) != OpenBackend.PartCount)
+                    throw new InvalidOperationException("Open Delirium++: ожидается нативный риг из 21 части.");
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        internal void CreatePair(out IntPtr world, out IntPtr agent)
+        {
+            if (library == IntPtr.Zero || build == IntPtr.Zero)
+                throw new InvalidOperationException("Open Delirium++: SDK закрыт.");
+            world = newWorld();
+            agent = IntPtr.Zero;
+            try
+            {
+                if (world == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: мир не создан.");
+                Check(addFloor(world, 0f, 0f, 0f, 4f));
+                // Rotate the default build to face Unity +Z and use the same fixed seed after reset.
+                agent = newAgent(build, IntPtr.Zero, (float)Math.PI, .5f);
+                if (agent == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: манекен не создан.");
+                Check(setMode(agent, 0)); // LEAD
+                Check(balance(agent, world, IntPtr.Zero, IntPtr.Zero));
+                for (int i = 0; i < 45; i++) Check(Step(agent, world, 1f / 60));
+                liveActors++;
+            }
+            catch
+            {
+                DestroyHandles(world, agent);
+                world = agent = IntPtr.Zero;
+                throw;
+            }
+        }
+
+        internal void DestroyPair(IntPtr world, IntPtr agent)
+        {
+            if (agent == IntPtr.Zero) return;
+            DestroyHandles(world, agent);
+            liveActors--;
+        }
+
+        void DestroyHandles(IntPtr world, IntPtr agent)
+        {
+            if (agent != IntPtr.Zero) DestroyAgent(agent);
+            if (world != IntPtr.Zero) DestroyWorld(world);
+        }
+
+        T Export<T>(string name) where T : Delegate
+        {
+            var address = Windows ? Native.GetProcAddress(library, name) : Native.DlSym(library, name);
+            if (address == IntPtr.Zero) throw new EntryPointNotFoundException("Open Delirium++: " + name);
+            return Marshal.GetDelegateForFunctionPointer<T>(address);
+        }
+
+        internal int Check(int code)
+        {
+            if (code >= 0) return code;
+            var message = new byte[1024];
+            lastError(message, message.Length);
+            var detail = Encoding.UTF8.GetString(message).TrimEnd('\0');
+            throw new InvalidOperationException("Open Delirium++: " + code + " " + detail);
+        }
+
+        public void Dispose()
+        {
+            if (library == IntPtr.Zero) return;
+            if (liveActors != 0) throw new InvalidOperationException("Open Delirium++: сначала освободите активные миры.");
+            if (build != IntPtr.Zero)
+            {
+                destroyBuild(build);
+                build = IntPtr.Zero;
+            }
+            if (Windows) Native.FreeLibrary(library);
+            else Native.DlClose(library);
+            library = IntPtr.Zero;
+        }
+
+        static class Native
+        {
+            [DllImport("kernel32.dll", EntryPoint = "LoadLibraryExW", CharSet = CharSet.Unicode, SetLastError = true)]
+            internal static extern IntPtr LoadLibraryEx(string file, IntPtr reserved, uint flags);
+            [DllImport("kernel32.dll", EntryPoint = "GetModuleFileNameW", CharSet = CharSet.Unicode, SetLastError = true)]
+            internal static extern uint GetModuleFileName(IntPtr handle, StringBuilder path, int capacity);
+            [DllImport("kernel32.dll", ExactSpelling = true)] internal static extern IntPtr GetProcAddress(IntPtr handle, string name);
+            [DllImport("kernel32.dll")] internal static extern bool FreeLibrary(IntPtr handle);
+            [DllImport("libdl.so.2", EntryPoint = "dlopen")] internal static extern IntPtr DlOpen(string file, int flags);
+            [DllImport("libdl.so.2", EntryPoint = "dlsym")] internal static extern IntPtr DlSym(IntPtr handle, string name);
+            [DllImport("libdl.so.2", EntryPoint = "dlclose")] internal static extern int DlClose(IntPtr handle);
+            [DllImport("libdl.so.2", EntryPoint = "dlerror")] internal static extern IntPtr DlError();
+        }
+    }
+}

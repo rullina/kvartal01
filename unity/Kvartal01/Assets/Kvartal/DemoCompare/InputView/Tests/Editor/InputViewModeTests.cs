@@ -33,6 +33,20 @@ namespace Kvartal.DemoCompare.InputView.Tests
         }
 
         [Test]
+        public void ShotStaysSelectedAndFiresOncePerPress()
+        {
+            var m = NewMode();
+            m.Sample(default);
+            var shot = m.Sample(new ViewFrame { Select = ViewItem.Shot, Pressed = true, Held = true });
+            Assert.That(shot.Value.Item, Is.EqualTo(ViewItem.Shot));
+            Assert.That(m.Sample(new ViewFrame { Held = true }), Is.Null);
+            Assert.That(m.Sample(default), Is.Null);
+            var second = m.Sample(new ViewFrame { Pressed = true });
+            Assert.That(second.Value.Item, Is.EqualTo(ViewItem.Shot));
+            Assert.That(second.Value.Serial, Is.EqualTo(shot.Value.Serial + 1));
+        }
+
+        [Test]
         public void BlockedInputCannotMoveSelectOrSubmitAndHeldAcrossResumeIsSuppressed()
         {
             var m = NewMode();

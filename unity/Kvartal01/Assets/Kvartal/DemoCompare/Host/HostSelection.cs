@@ -98,6 +98,14 @@ namespace Kvartal.DemoCompare.Host
 
         public bool Restart() => Select(Selected);
 
+        public void Fail(ulong session, string reason)
+        {
+            if (!Accepts(session)) return;
+            busy = true;
+            try { if (Retire()) Reason = reason; }
+            finally { busy = false; }
+        }
+
         public void Dispose()
         {
             if (closed) return;

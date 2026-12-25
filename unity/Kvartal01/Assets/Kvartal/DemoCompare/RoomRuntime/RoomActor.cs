@@ -1,0 +1,142 @@
+using System;
+using Kvartal.DemoCompare.ActorView;
+using Kvartal.DemoCompare.BackendArsa;
+using Kvartal.DemoCompare.BackendOpen;
+using Kvartal.DemoCompare.Contracts;
+using UnityEngine;
+using DisplayPose = Kvartal.DemoCompare.ActorView.PartPose;
+
+namespace Kvartal.DemoCompare.RoomRuntime
+{
+    internal sealed class RoomActor : IDisposable
+    {
+        readonly IRoomBackend backend;
+        readonly ArsaBackend arsa;
+        readonly OpenBackend delirium;
+        readonly PoseSource source;
+        readonly DemoSession simulation;
+        readonly DisplayPose[] parts;
+        readonly Transform root;
+        readonly Vector3 offset;
+        readonly ArsaModelView model;
+        readonly RoomHitFeedback feedback;
+
+        public string Revision { get; private set; }
+        public string Name => root.name;
+        public int PlatePart => model.PlatePart;
+
+        public RoomActor(Transform parent, string label, GameObject skin, float x, bool armored, int tickRate, OpenSdk open)
+        {
+            if (open == null) backend = arsa = new ArsaBackend();
+            else backend = delirium = new OpenBackend(open);
+            source = arsa != null ? PoseSource.Arsa : PoseSource.Open;
+            parts = new DisplayPose[NativePoseMap.Count(source)];
+            offset = new Vector3(x, 0f, 0f);
+            root = new GameObject(label).transform;
+            root.SetParent(parent, false);
+            simulation = new DemoSession(backend);
+            try
+            {
+                var scenario = arsa != null ? ArsaBackend.Flat : OpenBackend.Flat;
+                var profile = arsa != null ? ArsaBackend.Standard : OpenBackend.Lead;
+                Require(simulation.Init(new SessionConfig(tickRate, 0, scenario, profile, label)));
+                ReadPose();
+                model = new ArsaModelView(skin, root, source, parts, offset, armored);
+                feedback = new RoomHitFeedback(root);
+                if (arsa != null)
+                {
+                    // Verify the ARSA bridge has the read-only query required for two actors.
+                    Require(Probe(offset + new Vector3(0, 1.39f, 3), offset + new Vector3(0, 1.39f, 0)));
+                }
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        public void Step() => Require(simulation.Step(simulation.Tick + 1));
+
+        public void Present()
+        {
+            ReadPose();
+            model.Present(parts);
+        }
+
+        public Reply Probe(Vector3 from, Vector3 to) => backend.Probe(Local(from), Local(to));
+
+        public Reply Shove(long serial, Vector3 from, Vector3 to, float strength) =>
+            simulation.Contact(Command(serial, from, to, strength));
+
+        public Reply Strike(long serial, Vector3 from, Vector3 to, float strength, int part, Vector3? platePoint)
+        {
+            var command = Command(serial, from, to, strength);
+            Vec3? localPlate = platePoint.HasValue ? Local(platePoint.Value) : (Vec3?)null;
+            return arsa != null ? arsa.Strike(command, part, localPlate) : delirium.Strike(command, part, localPlate);
+        }
+
+        public Reply BeginGrab(Vector3 from, Vector3 to) => backend.BeginGrab(Local(from), Local(to));
+
+        public void MoveGrab(Vector3 target) => Require(backend.MoveGrab(Local(target)));
+
+        public void EndGrab() => Require(backend.EndGrab());
+
+        public Transform Anchor(int id) => model.Anchor(id);
+
+        public Vector3 World(Vec3 p) => new Vector3(p.X, p.Y, p.Z) + offset;
+
+        public bool TryPlate(Vector3 from, Vector3 direction, float max, out Vector3 point, out Vector3 normal) =>
+            model.TryPlate(from, direction, max, out point, out normal);
+
+        public void ShowHit(Vector3 point, Vector3 normal, bool plate) => feedback.Play(point, normal, plate);
+
+        public void UpdateFeedback() => feedback?.Draw();
+
+        ContactCommand Command(long serial, Vector3 from, Vector3 to, float strength) =>
+            new ContactCommand(simulation.Epoch, simulation.Tick, serial, Local(from), Local(to), strength);
+
+        Vec3 Local(Vector3 p)
+        {
+            p -= offset;
+            return new Vec3(p.x, p.y, p.z);
+        }
+
+        void ReadPose()
+        {
+            Require(simulation.Snapshot(out var snapshot));
+            if (snapshot.Parts.Count != parts.Length)
+                throw new InvalidOperationException("DemoCompare: неполный снимок манекена.");
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var part = snapshot.Parts[i];
+                var p = part.Position;
+                if (part.PartId != i || !part.Orientation.HasValue)
+                    throw new InvalidOperationException("DemoCompare: отсутствует поза части манекена.");
+                var r = part.Orientation.Value;
+                parts[i] = new DisplayPose(part.PartId, World(p), new Quaternion(r.X, r.Y, r.Z, r.W));
+            }
+            Revision = snapshot.Revision;
+        }
+
+        public void Dispose()
+        {
+            if (root)
+            {
+                root.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(root.gameObject);
+            }
+            try { feedback?.Dispose(); }
+            finally
+            {
+                var reply = simulation.Dispose();
+                if (reply.Status == Status.Failed || reply.Status == Status.Unavailable) Require(reply);
+            }
+        }
+
+        internal static void Require(Reply reply)
+        {
+            if (!reply.Ok) throw new InvalidOperationException(reply.Reason);
+        }
+    }
+}

@@ -21,3 +21,9 @@ override.cfg
 # Local licensed inputs and generated FPS comparison scene.
 /unity/Kvartal01/Assets/FpsViewmodelLabLocal/
 /unity/Kvartal01/Assets/FpsViewmodelLabLocal.meta
+# Licensed DemoCompare character models and native bridge, staged by tools/demo-compare/stage_kit.py.
+/unity/Kvartal01/Assets/Kvartal/DemoCompare/ActorView/Resources/DemoCompareModels/
+/unity/Kvartal01/Assets/Kvartal/DemoCompare/ActorView/Resources/DemoCompareModels.meta
+/unity/Kvartal01/Assets/Plugins/x86_64/kv_dc_arsa.dll*
+/unity/Kvartal01/Assets/Plugins.meta
+/unity/Kvartal01/Assets/Plugins/x86_64.meta

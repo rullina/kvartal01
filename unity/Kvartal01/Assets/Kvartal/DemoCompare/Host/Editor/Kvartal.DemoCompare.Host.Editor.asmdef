@@ -1,5 +1,5 @@
 {
     "name": "Kvartal.DemoCompare.Host.Editor",
-    "references": ["Kvartal.DemoCompare.Host"],
+    "references": ["Kvartal.DemoCompare.Host", "Kvartal.DemoPistol.Editor"],
     "includePlatforms": ["Editor"]
 }

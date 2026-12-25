@@ -1,0 +1,18 @@
+{
+    "name": "Kvartal.DemoCompare.RoomRuntime",
+    "rootNamespace": "Kvartal.DemoCompare.RoomRuntime",
+    "references": [
+        "Kvartal.DemoCompare.Host",
+        "Kvartal.DemoCompare.Contracts",
+        "Kvartal.DemoCompare.BackendArsa",
+        "Kvartal.DemoCompare.BackendOpen",
+        "Kvartal.DemoCompare.ActorView",
+        "Kvartal.DemoCompare.InputView",
+        "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.Weapons",
+        "Kvartal.DemoPistol",
+        "Kvartal.DemoAudio",
+        "Unity.InputSystem"
+    ]
+}
