@@ -1,21 +1,21 @@
-# I-13 · DemoCompare C3 · визуальные события
+# I-13 · DemoCompare C3 · Visual events
 
-Один `ImpactView` на сессию отдельно запускаемого Unity-стенда. Это не физический адаптер: компонент не читает ввод, не делает raycast, не двигает манекен и не выводит состояние физики из картинки. Принятое событие даёт один визуальный отклик: короткий янтарный импульс и/или бирюзовое кольцо на поверхности. Оба элемента процедурные, без текстур, моделей, звука и материалов из Phoria/ARSA/Open. Шейдер в Resources написан для URP и попадает в плеер без Shader.Find.
+Create one `ImpactView` per standalone Unity demo session. It consumes accepted events without reading input, raycasting, moving actors or inferring physics from visuals. Each accepted event produces one cue with a short amber pulse, a turquoise surface ring or both. These procedural elements use no external Phoria, ARSA or Open textures, models, sounds or materials. The URP shader ships through Resources without Shader.Find.
 
-## Подключение ведущим
+## Host integration
 
-1. На отдельном объекте **той же сцены**, что и манекен, создайте один `ImpactView`. Одинаковый экземпляр/профиль обслуживает ARSA и Open. Код не зависит от имён и типов backend.
-2. Вызовите `TryPresent(eventId, confirmed, surface, worldPoint, worldNormal, actorAnchor, out cue)` для результата B1. Передавайте настоящий стабильный ID (до 256 символов, ordinal), а не новый ID для каждой попытки показа. Не создавайте визуализацию по нажатию до подтверждения. Возврат `true` означает **новый визуальный отклик**, а не решение физики.
-3. Для `Actor` передайте актуальный Transform из C2 для части, подтверждённой backend. По договору C2 масштаб якоря единичный, +Y вверх, +Z вперёд. Сохранены локальная точка и поворот: кольцо отстоит от поверхности на 2 мм по мировой нормали. Неизвестный/неактивный якорь не заменяется корнем или окружением. При исчезновении/смене части C2 деактивирует прежний якорь и не возвращает его в работу. Для `Environment` родителя нет: движение сцены манекена или ведущего компонента не сдвигает метку.
-4. Изменяйте `Profile` (`None`, `Pulse`, `Decal`, `All`); выключение сразу убирает существующие элементы и не переигрывает события при включении. Промах не расходует ID. Подтверждённое валидное событие при полностью выключенном профиле расходует ID, но ничего не показывает.
-5. Вызовите `ResetPresentation()` при сбросе и до перехода между backend/сессиями; сбрасывается также при отключении компонента. Дедупликация переживает удаление метки по возрасту/лимиту и имеет границу 65 536 ID на проход: далее отклоняются все новые ID до reset, а не забываются старые. По умолчанию одновременно до 48 групп, старейшая вытесняется; время считается независимо от timeScale, 0,22 с для импульса и 6 с для декали.
+1. Add one `ImpactView` to a separate object in the actor's scene. Share the instance and profile across ARSA and Open. Keep it independent of backend names and types.
+2. Submit B1 results via `TryPresent(eventId, confirmed, surface, worldPoint, worldNormal, actorAnchor, out cue)`. Use the original stable ID (ordinal comparison, 256 characters maximum). Wait for confirmation before rendering. A true return means a new cue was presented.
+3. For `Actor` pass the current C2 transform for the confirmed part. Use unit scale, +Y up and +Z forward. Store local position and rotation. Offset the ring 2 mm along the world normal. Reject unknown or inactive anchors. Never substitute the root or environment. C2 deactivates obsolete anchors permanently. For `Environment` leave the mark unparented so actor and presenter motion cannot move it.
+4. Set `Profile` to `None`, `Pulse`, `Decal` or `All`. Disabling a cue removes it immediately. Re-enabling never replays it. Misses consume no ID. Valid confirmed events consume their ID even with all effects off.
+5. Call `ResetPresentation()` on reset and before session or backend changes. Disabling the component also resets it. Deduplication survives mark expiry and eviction. Retain up to 65,536 IDs per run, then reject new IDs until reset. Default capacity is 48 simultaneous groups with oldest-first eviction. Use unscaled lifetimes of 0.22 s for pulses and 6 s for decals.
 
-## Проверка
+## Verification
 
-В Unity 6000.3.30f1: Test Runner → EditMode → `Kvartal.DemoCompare.ImpactView.Tests`. Или:
+In Unity 6000.3.30f1 select Test Runner → EditMode → `Kvartal.DemoCompare.ImpactView.Tests` or run the command below.
 
 ```sh
 Unity -batchmode -nographics -projectPath unity/Kvartal01 -runTests -testPlatform EditMode -testFilter Kvartal.DemoCompare.ImpactView.Tests -testResults /tmp/c3-results.xml -logFile /tmp/c3.log
 ```
 
-Сценарии проверяют подтверждение и повтор после исчезновения, движение/поворот C2 и неподвижность окружения, неполные данные, видимость профилей, независимый срок жизни, лимит, очистку и новый проход. Это проверка контракта компонента, не приёмка графики на ПК. После интеграции B1/C2/D3 проиграйте один и тот же подтверждённый эпизод с ARSA и Open, сравните движение локальных меток, поведение при промахе/сбросе и профили в Play Mode и в Win64. Эффекты демонстрационные: соответствие конкретному пресету Phoria отдельно сверить по результату A1; внешние материалы (A3) не использовались.
+Checks cover confirmation, duplicates after expiry, C2 motion and rotation, fixed environment marks, incomplete data, visibility profiles, independent lifetimes, limits, cleanup and new runs. After B1/C2/D3 integration replay the same confirmed event on ARSA and Open in Play Mode and Win64. Inspect local mark motion, misses, reset and profiles. Verify any Phoria preset match separately against A1. This module uses no A3 external assets.

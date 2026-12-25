@@ -69,9 +69,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public RoomHitFeedback(Transform parent)
         {
             var shader = Resources.Load<Shader>("DemoCompareActor319/C2Surface");
-            if (!shader) throw new InvalidOperationException("DemoCompare: РѕС‚СЃСѓС‚СЃС‚РІСѓРµС‚ С€РµР№РґРµСЂ РєРѕРЅС‚Р°РєС‚Р°.");
+            if (!shader) throw new InvalidOperationException("DemoCompare: Missing contact shader.");
             material = new Material(shader);
-            var node = new GameObject("РљРѕРЅС‚Р°РєС‚");
+            var node = new GameObject("Contact");
             node.transform.SetParent(parent, false);
             root = parent;
             source = node.AddComponent<AudioSource>();
@@ -83,7 +83,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             exposedClip = MakeClip(false);
             for (int i = 0; i < strokes.Length; i++)
             {
-                var stroke = new GameObject("РЎР»РµРґ").AddComponent<LineRenderer>();
+                var stroke = new GameObject("Impact Streak").AddComponent<LineRenderer>();
                 stroke.transform.SetParent(node.transform, false);
                 stroke.sharedMaterial = material;
                 stroke.positionCount = 2;
@@ -97,7 +97,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             bloodMaterial.SetColor("_BaseColor", new Color(.36f, .008f, .006f));
             for (int i = 0; i < drops.Length; i++)
             {
-                var drop = new GameObject("Р‘СЂС‹Р·РіРё").AddComponent<LineRenderer>();
+                var drop = new GameObject("Blood Spray").AddComponent<LineRenderer>();
                 drop.transform.SetParent(node.transform, false);
                 drop.sharedMaterial = bloodMaterial;
                 drop.positionCount = 2;
@@ -152,7 +152,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 if (!mistTexture) mistTexture = WoundArt.Mist();
                 var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-                quad.name = "РљСЂРѕРІР°РІР°СЏ РїС‹Р»СЊ";
+                quad.name = "Blood Mist";
                 var collider = quad.GetComponent<Collider>();
                 collider.enabled = false;
                 UnityEngine.Object.Destroy(collider);
@@ -212,7 +212,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         void Drop(Vector3 above)
         {
             var drop = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            drop.name = "РљР°РїР»Рё РєСЂРѕРІРё";
+            drop.name = "Blood Drops";
             var collider = drop.GetComponent<Collider>();
             collider.enabled = false;
             UnityEngine.Object.Destroy(collider);
@@ -305,7 +305,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         + .56f * Mathf.Sin(t * 2f * Mathf.PI * 125f) * Mathf.Exp(-t * 47f);
                 samples[i] = attack * signal * Mathf.Min(1f, (samples.Length - i - 1) / 100f);
             }
-            var clip = AudioClip.Create(plate ? "РЈРґР°СЂ РІ РїР»РёС‚Сѓ" : "РЈРґР°СЂ РІ РѕС‚РєСЂС‹С‚СѓСЋ С‡Р°СЃС‚СЊ",
+            var clip = AudioClip.Create(plate ? "Plate Impact" : "Exposed Hit",
                 samples.Length, 1, rate, false);
             clip.SetData(samples, 0);
             return clip;

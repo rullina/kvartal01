@@ -51,8 +51,8 @@ namespace Kvartal.DemoCompare.Host.Tests
             Assert.That(first.gameObject.activeSelf, Is.False);
             var opened = room.SessionViews;
             Assert.That(opened.GetComponentsInChildren<SkinnedMeshRenderer>().Length, Is.EqualTo(2));
-            Assert.That(opened.Find("Спецназ/Open anchor 20"), Is.Not.Null);
-            Assert.That(opened.Find("Гражданский/Open anchor 20"), Is.Not.Null);
+            Assert.That(opened.Find("Tactical/Open anchor 20"), Is.Not.Null);
+            Assert.That(opened.Find("Civilian/Open anchor 20"), Is.Not.Null);
 
             Assert.That(selection.Restart(), Is.True, selection.Reason);
             Assert.That(opened.gameObject.activeSelf, Is.False);

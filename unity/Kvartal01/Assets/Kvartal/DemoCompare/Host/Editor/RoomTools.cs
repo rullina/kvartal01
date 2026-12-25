@@ -14,12 +14,12 @@ namespace Kvartal.DemoCompare.Host.Editor
 {
     public static class RoomTools
     {
-        [MenuItem("Kvartal/DemoCompare/Открыть комнату")]
+        [MenuItem("Kvartal/DemoCompare/Open Room")]
         public static void Open()
         {
             if (EditorApplication.isPlaying)
             {
-                Debug.LogWarning("DemoCompare: остановите Play Mode перед открытием комнаты.");
+                Debug.LogWarning("DemoCompare: Exit Play Mode before opening the room.");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -27,11 +27,11 @@ namespace Kvartal.DemoCompare.Host.Editor
             EditorSceneManager.OpenScene(DemoCompareRoom.ScenePath);
         }
 
-        [MenuItem("Kvartal/DemoCompare/Подготовить руки и оружие")]
+        [MenuItem("Kvartal/DemoCompare/Prepare Arms and Weapons")]
         public static void PrepareFirstPerson()
         {
             if (EditorApplication.isPlaying || EditorApplication.isPlayingOrWillChangePlaymode)
-                throw new BuildFailedException("DemoCompare: подготовьте оружие до Play Mode.");
+                throw new BuildFailedException("DemoCompare: Prepare weapons before entering Play Mode.");
             PrepareWeapons();
             const string prefab = "Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareFirstPerson/Pistol.prefab";
             if (AssetDatabase.LoadAssetAtPath<GameObject>(prefab) != null) return;
@@ -59,7 +59,7 @@ namespace Kvartal.DemoCompare.Host.Editor
                 "Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareFirstPerson/Weapons.prefab");
         }
 
-        [MenuItem("Kvartal/DemoCompare/Собрать отдельный Win64")]
+        [MenuItem("Kvartal/DemoCompare/Build Standalone Win64")]
         public static void BuildWin64()
         {
             PrepareFirstPerson();
@@ -67,7 +67,7 @@ namespace Kvartal.DemoCompare.Host.Editor
             var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path)
                 .Where(p => p != DemoCompareRoom.ScenePath).ToList();
             if (scenes.Count == 0)
-                throw new BuildFailedException("Не задана обычная стартовая сцена.");
+                throw new BuildFailedException("No default startup scene is configured.");
             scenes.Add(DemoCompareRoom.ScenePath);
             BuildWindows(scenes.ToArray(), "Build/DemoCompare/Win64/Kvartal01.exe");
         }
@@ -79,7 +79,7 @@ namespace Kvartal.DemoCompare.Host.Editor
             PrepareFirstPerson();
             const string pluginPath = "Assets/Plugins/x86_64/kv_dc_arsa.dll";
             if (!(AssetImporter.GetAtPath(pluginPath) is PluginImporter importer))
-                throw new BuildFailedException("DemoCompare: не найден Windows-мост ARSA в " + pluginPath);
+                throw new BuildFailedException("DemoCompare: ARSA Windows bridge missing at " + pluginPath);
             importer.SetCompatibleWithAnyPlatform(false);
             importer.SetCompatibleWithEditor(true);
             importer.SetEditorData("OS", "Windows");

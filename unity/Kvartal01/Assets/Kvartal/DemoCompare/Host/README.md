@@ -1,114 +1,59 @@
-# DemoCompare · игровая комната
+# DemoCompare · Combat room
 
-Flat Lab показывает SpatialNeglect S.W.A.T. Operator и Rocketbox Male_Adult_01 в одной комнате.
-Оба скина привязаны к родным позициям и поворотам 17 частей тела ARSA. Отдельный
-нативный мир на манекен изолирует его физику и сброс. Выбор Open Delirium++
-подключает нативный LEAD к тем же моделям, камере и свету. При ошибке загрузки
-в комнате отображается её причина.
-[Происхождение моделей](../../../../../../credits/demo-compare-models.md).
+Flat Lab displays the SpatialNeglect S.W.A.T. Operator and Rocketbox Male_Adult_01. Each actor has an independent native world and reset. ARSA drives both skins from 17 native body part poses. Open Delirium++ uses native LEAD with the same models, camera and lighting. The menu reports loading errors. See [model sources](../../../../../../credits/demo-compare-models.md).
 
-## Запуск на ПК
+## Run on PC
 
-- В Unity 6000.3.30f1 выберите **Kvartal → DemoCompare → Открыть комнату** до входа в Play Mode. Команда подготавливает префаб рук и оружия из исходных материалов D1 в локальном Resources.
-- Отдельный Win64 без изменения EditorBuildSettings: **Kvartal → DemoCompare → Собрать отдельный Win64**
-  (метод командной строки `Kvartal.DemoCompare.Host.Editor.RoomTools.BuildWin64`).
-  Запуск из каталога проекта: `Build\DemoCompare\Win64\Kvartal01.exe -kvDemoCompare`.
-- Без флага стенд не создаёт объектов; `-kvDuo` и `-kvI13` имеют приоритет.
-  В обычной сборке без отдельной сцены флаг только сообщает ошибку.
-- Кнопки выбирают ARSA или Open; «Сброс» открывает новую сессию того же выбора.
-  В UI показываются реально сообщённые SDK SHA и возможности или причина отказа.
-  Без подключённого адаптера SHA не подтверждён. Свет, стены и камера принадлежат
-  сцене и не пересоздаются при смене выбора. Камера возвращается к одной стартовой
-  позе и вертикальному FOV 55° (A1/C1).
+- For the cloud build, extract the whole ZIP and run `DemoCompare.exe`. CI uses `Kvartal.DemoCompare.Host.Editor.RoomTools.BuildRoomOnlyWin64`. The room opens directly.
+- In Unity 6000.3.30f1 select **Kvartal → DemoCompare → Open Room** before Play Mode. This prepares the arms and weapons prefab from local D1 resources.
+- For a separate Win64 build use **Kvartal → DemoCompare → Build Standalone Win64** or `Kvartal.DemoCompare.Host.Editor.RoomTools.BuildWin64`. This leaves EditorBuildSettings intact. From the project directory run `Build\DemoCompare\Win64\Kvartal01.exe -kvDemoCompare`.
+- In the multi-scene build the demo creates no objects without its flag. `-kvDuo` and `-kvI13` take priority. A build without the scene reports an error for the flag.
+- Select ARSA or Open Delirium++. Reset opens another session with the same backend. Check the reported SDK SHA, controls and any failure reason. An unbound adapter has an unverified SHA. Session changes preserve scene lights, walls and camera and restore the starting camera pose and 55° vertical FOV (A1/C1).
 
-### Подключение нативных модулей
+### Native dependencies
 
-Соберите мост на системе, где будете запускать Unity, по
-[инструкции Bookish 316](../../../../../../tools/demo-compare/arsa/README.md).
-Для Linux Editor на время запуска добавьте каталог `native/target/release` в
-`LD_LIBRARY_PATH`. На Windows положите локально собранный `kv_dc_arsa.dll` в
-`Assets/Plugins/x86_64` проекта Unity и включите платформу Windows x86_64 в
-настройках импорта плагина. Двоичные файлы остаются локальными.
-Для Open укажите `KV_DEMOCOMPARE_OPEN_LIBRARY` перед запуском Editor или Player.
-[Версия, хеши и проба Open](../../../../../../tools/demo-compare/open/README.md).
+Follow the [ARSA bridge instructions](../../../../../../tools/demo-compare/arsa/README.md) on the Unity host. For Linux Editor add `native/target/release` to `LD_LIBRARY_PATH` at launch. On Windows place the local `kv_dc_arsa.dll` in `Assets/Plugins/x86_64` and enable Windows x86_64 in the plugin importer. Keep binaries local. For Open set `KV_DEMOCOMPARE_OPEN_LIBRARY` before starting Editor or Player. See [Open SDK revision and platform hashes](../BackendOpen/OpenSdk.cs).
 
-После Play должны появиться два манекена. `Tab` переключает камеру и меню.
-Управляйте камерой через `WASD` и мышь. В центре экрана находится прицел.
+## Controls
 
-- `1` и удержание ЛКМ захватывают ближайшую часть. Отпустите ЛКМ либо откройте
-  меню через `Tab` или `Esc`, чтобы снять захват.
-- `2` и ЛКМ дают один нативный толчок.
-- `3` выбирает пистолет от первого лица, уже выбранный при входе. ЛКМ стреляет, ПКМ включает прицеливание, `E` перезаряжает. Боезапас виден на экране.
-- `F1` сбрасывает спецназовца, `F2` — гражданского. `R` сбрасывает обоих, камеру и оружие.
+Expect two actors and a centered crosshair. Press Tab to toggle camera control and the menu. Move with WASD and look with the mouse.
 
-В ARSA и Open полёт игрового снаряда считается после выстрела. Сегмент за тик
-проверяет ближайшую поверхность комнаты и нативные части обоих манекенов.
-Треугольники передней плиты проверяются вместе с закрывающими её частями тела.
-При контакте плита передаёт импульс корпусу с искрами и звуком экипировки.
-Для открытой части импульс начинается в нативно подтверждённой части, эффект
-состоит из пыли и более глухого звука. Стена и пол дают свой контакт без движения
-манекенов. Один снаряд обрабатывает один контакт.
+- Press 1 and hold LMB to grab the nearest part. Release LMB or open the menu with Tab or Esc to let go.
+- Press 2 and click LMB for one native shove.
+- Press 3 for the default M1911, 4 for the AKX200 or 5 for the knife. Use LMB to act, RMB to aim and E to reload. The HUD shows ammo.
+- F1 resets Tactical. F2 resets Civilian. R resets both actors, camera and weapons.
 
-Проверяйте одной командой выстрела со свежего `R` перед каждой попыткой. Снимите
-плиту в центре жилета, открытое предплечье, попадание только в гражданского и
-выстрел в промежуток. Сверьте нижнюю строку контакта, а также стойку и падение
-каждого манекена после независимых захватов и толчков. Повторите после ARSA →
-Open → ARSA. Импорт, вид рук и оружия с игровой камеры и звук проверяются в Unity.
-Для ARSA нужен новый локальный мост с экспортами `kda_probe`, `kda_strike` и
-`kda_plate_impact`.
+## Hit feedback
 
-## Стык для ведущего
+Both backends advance each projectile in tick segments. Test the nearest room surface and native parts of both actors. Check front plate triangles against occluding body parts. Each projectile resolves one contact. Plate hits transfer impulse to the torso and emit sparks and gear audio. Exposed hits apply impulse at the native hit part and play a muted impact. Staging [Volumetric Blood Fluids](../../../../../../credits/volumetric-blood-fluids.md) enables the Blood1 effect on exposed hits. Without the package the room uses procedural feedback. Floor and wall contacts leave actors stationary.
 
-`DemoCompareRoom.Bind` принимает фабрику, отвечающую **только за выбранный**
-backend. Это точка композиции, не новая версия контракта физики. Только
-после успешной инициализации B1/реального SDK фабрика возвращает `RoomLease`,
-владеющий освобождением сессии/подписок и фактическими метаданными адаптера.
-При ошибке инициализации фабрика освобождает частично полученные ресурсы и
-сообщает отказ. Не подставлять SHA исследовательского эталона вместо загруженного SDK.
-Вызовы выполняются в основном потоке Unity.
+Reset with R before each single-shot check. Test the center of the vest plate, exposed forearm, Civilian alone and the gap between actors. Compare the contact readout, stance and falls after separate grabs and shoves. Repeat after ARSA → Open → ARSA. Check import, first-person arms, weapons and sound in Unity. The local ARSA bridge must export `kda_probe`, `kda_strike` and `kda_plate_impact`.
 
-Общие C1–C3, D1/D2 ставятся под переданный корень сессии — один визуальный
-слой для обоих движков. Из очереди принимать события, только если
-`Selection.Accepts(захваченноеПоколение)`; не подставлять номер новой сессии
-в поздний callback. Идентификаторы команд/событий, их подтверждение, нативные
-снимки и E1 — по согласованной схеме B1. При смене старая сессия инвалидируется
-до Dispose, корень гасится до отложенного Destroy, затем открывается новый backend;
-ошибка очистки блокирует повторное открытие. Выбор недоступного движка не
-возвращает игрока молча в старый.
+## Host integration
 
-## Проверки
+Pass `DemoCompareRoom.Bind` a factory for the selected backend only. Keep the physics contract unchanged. Return a `RoomLease` after successful B1 and SDK initialization. The lease owns session disposal, subscriptions and actual adapter metadata. Release partially acquired resources and report initialization failures. Report the loaded SDK hash. Never substitute a reference hash. Run on the Unity main thread.
 
-Из этой папки, .NET 8:
+Mount C1–C3 and D1/D2 under the session root. Share one presentation layer across engines. Accept queued events only when `Selection.Accepts(capturedGeneration)` succeeds. Late callbacks retain their original generation. Follow B1 for command and event IDs, confirmation, native snapshots and E1. Invalidate the old session before Dispose. Deactivate its root before deferred Destroy, then open the selected backend. Cleanup failure blocks reopening. Never silently revert to the previous engine.
+
+## Verification
+
+Run from this directory with .NET 8.
 
     dotnet run --project Tests~/Check.csproj -c Release
     dotnet build Tests~/UnityRuntimeCompile.csproj -c Release
 
-Первая проверка использует только два тестовых владельца ресурсов, без физики.
-Вторая — проверка компиляции runtime-скриптов против того же ограниченного набора
-UnityEngine 2021.3, что и в штатном CompileCheck. Это **не импорт Unity 6**.
+The first check uses two test resource owners without physics. The second compiles runtime scripts against the UnityEngine 2021.3 subset used by CompileCheck. Verify Unity 6 import separately.
 
-EditMode Test Runner: `Kvartal.DemoCompare.Host.Tests.RoomEntryTests` заходит в Play
-Mode и открывает настоящую сцену, проверяет отказы, постоянство камеры/света, смену
-тестовых владельцев и изоляцию поколений. Отдельная проверка на Windows после
-интеграции: запуск без флага и с `-kvDuo`, затем `-kvDemoCompare`, переключение
-ARSA → Open → ARSA, две команды сброса, один заведомо отсутствующий адаптер и
-позднее событие. Сравнить одну последовательность ввода и реальные снимки,
-проверить вид и звук; журнал не заменяет эту проверку. DLL и сборки не публиковать.
+Run `Kvartal.DemoCompare.Host.Tests.RoomEntryTests` in the EditMode Test Runner. It enters Play Mode and opens the real scene to test failure handling, camera and light persistence, ownership changes and generation isolation. On Windows also test default startup, `-kvDuo` and `-kvDemoCompare`, switch ARSA → Open → ARSA, reset twice and test one missing adapter and a late event. Compare the same input sequence against real snapshots. Inspect visuals and listen to audio. Keep DLLs and builds private.
 
-### Отдельная регрессия совместимости кандидатов (только .NET)
+### Candidate compatibility regression (.NET only)
 
-В тесте нет отдельной копии кода B1, D1 или D2. Подставьте их каталоги Contracts,
-ActorState, AudioView из рабочей копии в `SourceRoot`. Проверенная комбинация:
+Set `SourceRoot` to the checkout containing Contracts, ActorState and AudioView. The test references the original B1, D1 and D2 sources. The recorded run used
 B1 `fb99902fd78eff9e05699d178c06c6a9767074d2`,
 D1 `c470da0d7291e82bbdf4c59171e72a274fe1adde`,
 D2 `ac094fdd86c3c53f3d8be5f2678c5f8513ca9e61`.
-После локальной сборки компонентов в одном дереве дополнительный параметр не нужен.
+Omit the property when all components share one source tree.
 
     dotnet run --project Tests~/Candidate/Candidate.csproj -c Release -p:SourceRoot=/path/to/DemoCompare
 
-19 проверок с настоящими типами этих исходников и двумя **тестовыми** backend.
-Один контакт передан дважды, промах и повтор команды не выдают эффект; поколение
-хоста и эпоха B1 отсекают опоздавшее событие; тот же ID допустим в новой сессии,
-одинаковая команда даёт разные тестовые снимки. Тестовый ID передан отдельным
-входом: B1 не сообщает eventId, материал, факт отделения или подтверждение действия.
-Пример не определяет протокол E1 и ничего не включает в runtime до согласования B1.
+The 19 checks use those types and two test backends. They cover duplicate contact delivery, no effect on misses or repeated commands, stale event rejection by host generation and B1 epoch, ID reuse across sessions and different snapshots for identical input. Supply the test ID separately. B1 reports no eventId, material, detachment or Action confirmation. The example defines no E1 protocol and enables no runtime feature before B1 approval.

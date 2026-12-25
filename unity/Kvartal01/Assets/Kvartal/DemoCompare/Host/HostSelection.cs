@@ -42,7 +42,7 @@ namespace Kvartal.DemoCompare.Host
         public bool Available => current != null && !busy && !closed;
         public string SdkSha => Available ? current.SdkSha : null;
         public string Capabilities => Available ? current.Capabilities : null;
-        public string Reason { get; private set; } = "Не запущен.";
+        public string Reason { get; private set; } = "Not started.";
 
         public HostSelection(Func<BackendChoice, ulong, RoomLease> open, Action clearPresentation)
         {
@@ -66,9 +66,9 @@ namespace Kvartal.DemoCompare.Host
                 // Factory owns any partially acquired resources until it returns successfully.
                 current = open(choice, generation);
                 if (closed) throw new ObjectDisposedException(nameof(HostSelection));
-                if (current == null) throw new InvalidOperationException("Адаптер не вернул сеанс.");
+                if (current == null) throw new InvalidOperationException("The adapter returned no session.");
                 if (current.Backend != choice)
-                    throw new InvalidOperationException("Адаптер вернул другой backend. Подмена запрещена.");
+                    throw new InvalidOperationException("The adapter returned the wrong backend. Switching is disabled.");
                 Reason = null;
                 return true;
             }
@@ -87,9 +87,9 @@ namespace Kvartal.DemoCompare.Host
             current = null; // Reject events before touching presentation or calling native disposal.
             string error = null;
             try { old?.Dispose(); }
-            catch (Exception ex) { error = "Не удалось освободить backend: " + ex.Message; }
+            catch (Exception ex) { error = "Failed to dispose the backend: " + ex.Message; }
             try { clearPresentation(); }
-            catch (Exception ex) { error = (error == null ? "" : error + " ") + "Не удалось сбросить представление: " + ex.Message; }
+            catch (Exception ex) { error = (error == null ? "" : error + " ") + "Failed to reset the view: " + ex.Message; }
             if (error == null) return true;
             Reason = error;
             unsafeToOpen = true;

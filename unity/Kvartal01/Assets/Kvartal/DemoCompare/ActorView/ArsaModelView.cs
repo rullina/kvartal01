@@ -54,7 +54,7 @@ namespace Kvartal.DemoCompare.ActorView
         {
             int count = NativePoseMap.Count(source);
             if (!model || count == 0 || rest == null || rest.Length != count)
-                throw new InvalidOperationException("DemoCompare: отсутствует модель или опорная поза.");
+                throw new InvalidOperationException("DemoCompare: Missing actor model or reference pose.");
             var root = UnityEngine.Object.Instantiate(model, parent).transform;
             figure = root;
             var transforms = root.GetComponentsInChildren<Transform>(true);
@@ -80,7 +80,7 @@ namespace Kvartal.DemoCompare.ActorView
             {
                 var id = part.NativeId;
                 if (!NativePoseMap.TrySlot(source, id, out var slot) || seen[id] || !NativePoseMap.Valid(part))
-                    throw new InvalidOperationException("DemoCompare: некорректная опорная рамка части.");
+                    throw new InvalidOperationException("DemoCompare: Invalid reference frame for a body part.");
                 seen[id] = true;
                 if (slot != VisualSlot.AnchorOnly) bones[id] = FindBone(slot);
                 if (slot == VisualSlot.Chest)
@@ -91,7 +91,7 @@ namespace Kvartal.DemoCompare.ActorView
                 if (source == PoseSource.Arsa)
                 {
                     if ((part.Position - bones[id].position).sqrMagnitude > .0001f)
-                        throw new InvalidOperationException("DemoCompare: FBX не совпадает с опорной позой ARSA.");
+                        throw new InvalidOperationException("DemoCompare: The FBX does not match the ARSA reference pose.");
                     anchors[id] = bones[id];
                 }
                 else
@@ -112,7 +112,7 @@ namespace Kvartal.DemoCompare.ActorView
             {
                 var name = "Arsa_" + slot;
                 var bone = Array.Find(transforms, t => t.name == name);
-                if (!bone) throw new InvalidOperationException("DemoCompare: отсутствует кость " + name);
+                if (!bone) throw new InvalidOperationException("DemoCompare: Missing bone " + name);
                 return bone;
             }
 
@@ -144,7 +144,7 @@ namespace Kvartal.DemoCompare.ActorView
             });
             plateForward = chest.InverseTransformDirection(Vector3.forward);
             if (hasPlate && !Array.Exists(surfaces, s => Array.IndexOf(s.Zones, HitZone.Plate) >= 0))
-                throw new InvalidOperationException("DemoCompare: в модели отсутствует поверхность бронеплиты.");
+                throw new InvalidOperationException("DemoCompare: The actor model has no armor plate surface.");
 
             int PartOf(Transform bone)
             {
@@ -363,7 +363,7 @@ namespace Kvartal.DemoCompare.ActorView
             patch.bindposes = mesh.bindposes;
             patch.SetTriangles(indices, 0);
 
-            var renderer = new GameObject("Рана").AddComponent<SkinnedMeshRenderer>();
+            var renderer = new GameObject("Wound").AddComponent<SkinnedMeshRenderer>();
             renderer.transform.SetParent(source.transform, false);
             renderer.sharedMaterial = material;
             renderer.bones = source.bones;

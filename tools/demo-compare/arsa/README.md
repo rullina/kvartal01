@@ -1,54 +1,46 @@
 # DemoCompare B2 · ARSA · Bookish 316
 
-Изолированный кандидат к [#316](https://github.com/rullina/kvartal01/issues/316), не подключён к игре. База c60710c44b98a9d5df371f9f7b6f242bfd406fd1. Применять после подтверждения B1; корневой объект/папку, UI, старые NativeBody и -kvDuo он не меняет. C# использует управляемый порт B1 через DemoSession, а не чужую DLL или снимки прежнего стенда.
+Original scope of [#316](https://github.com/rullina/kvartal01/issues/316) at `c60710c44b98a9d5df371f9f7b6f242bfd406fd1`. This isolated candidate depends on B1 confirmation. It leaves the root object and folder, UI, legacy NativeBody and `-kvDuo` unchanged. C# uses the B1 managed port through `DemoSession`. It requires neither a third-party DLL nor snapshots from the previous demo.
 
-## Что запускается
+## Runtime contract
 
-Собственный маленький мост kv_dc_arsa вызывает настоящий [arsa-core](https://github.com/thecapibara/ARSA/tree/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core); от официальной WASM-оболочки зависит только тест. Cargo.lock фиксирует версии. Не использовать arsa_c_abi.dll или плагин старого двора под новым именем: это другой ABI. Адаптер получает ревизию SDK и версию ABI из загруженного моста и сверяет их. Собирать из закреплённого дерева; идентификатор ABI не удостоверяет произвольную чужую DLL.
+The `kv_dc_arsa` bridge calls [arsa-core](https://github.com/thecapibara/ARSA/tree/f93b0d864304123d0ca2f792dc8d5a20e5de368a/core) directly. Only the test depends on the official WASM wrapper. Use `Cargo.lock` and build the pinned source tree. The adapter verifies the SDK revision and ABI version reported by the loaded bridge. An ABI identifier cannot authenticate an arbitrary DLL. `arsa_c_abi.dll` and the old courtyard plugin use a different ABI.
 
-- Сценарии `flat-lab`, `trip-test`; профиль `arsa-standard` (1,78 м, 75 кг, 1×; активные мышцы, автовставание) или `arsa-standard-no-get-up` (меняется только автовставание). Частота общего шага 60 Гц, нативные подшаги выбирает ARSA. Seed 0 означает отсутствие внешнего генератора/настройки seed; другие значения не поддерживаются. Профиль подачи управляется вызывающей стороной, не меняет физику. В Trip Test добавляется отдельный **динамический** брусок; это не 18-я часть манекена.
-- Локальные координаты ARSA переводятся в мировые оси порта отражением X; для XYZW меняют знак Y, Z. Для одного манекена снимок формируется по bone_id 0..16 и собственному массиву индексов тела. Без ретаргетинга, визуальных костей и запасных поз.
-- Виртуальная команда по сегменту: сила 1:1 в аргумент нативного shove (до 190 включительно); значение 190 соответствует кнопке Shove источника. Это не гарантия доставленного импульса и не междвижковая единица. Нативный запрос конечного сегмента проверяет попадание **до** мутации; длина свыше 100 м или сила свыше диапазона отклоняются. Брусок не превращается в часть манекена. Событие несёт действительный ID и точку из результата применения. На промахе/отказе нет эффекта и подмены физики.
-- Каждая сессия владеет отдельным миром. Reset пересоздаёт родной мир на том же профиле. Повторный Dispose/Reset, устаревший ввод и неподдерживаемые параметры отклоняются. При отсутствии/несовместимости библиотеки — Unavailable; нет запасного Open/ARSA или подставного кадра.
+- Use `flat-lab` or `trip-test` with `arsa-standard` (1.78 m, 75 kg, 1×, active muscles, automatic recovery) or `arsa-standard-no-get-up` (only recovery changes). Step at 60 Hz. ARSA chooses native substeps. Seed 0 selects no external generator or seed configuration. Reject other seeds. The caller controls presentation independently of physics. Trip Test adds a separate dynamic block. The dummy still has 17 parts.
+- Reflect X to convert local ARSA positions to world axes. Negate Y and Z for XYZW rotations. Read one dummy using `bone_id` 0–16 and its own body index array. Omit retargeting, visual bones and substitute poses.
+- Pass segment strength directly to native shove. The source Shove button uses the upper limit of 190. This value neither guarantees delivered impulse nor defines a common unit across engines. Before mutation, query the finite segment and reject lengths above 100 m or excessive strength. Exclude the block from dummy parts. Report the applied hit ID and point. Misses and rejections produce no effects or substitute physics.
+- Each session owns a world. Reset recreates it with the same profile. Reject repeated Dispose or Reset, stale input and unsupported parameters. Report `Unavailable` for a missing or incompatible library. Never switch engines or synthesize a frame.
 
-## Воспроизведение (Linux x64, из этой директории)
+## Reproduce on Linux x64 from this directory
 
 ```sh
 cargo build --manifest-path native/Cargo.toml --locked --release
 cargo test --manifest-path native/Cargo.toml --locked --release -- --nocapture
 dotnet build probe/Probe.csproj -c Release
-# 1. Новый процесс без установленного kv_dc_arsa:
+# 1. Start a fresh process without kv_dc_arsa installed.
 dotnet probe/bin/Release/net8.0/Probe.dll missing
-# 2. Новый процесс, только что собранный мост:
+# 2. Start a fresh process with the new bridge.
 LD_LIBRARY_PATH="$PWD/native/target/release" dotnet probe/bin/Release/net8.0/Probe.dll
 ```
 
-Для изолированной проверки без слияния B1 добавьте к dotnet build `-p:ContractsDir=/абсолютный/путь/к/Contracts`; исходник B1 в этот патч не входит. Проверена версия-кандидат B1 fb99902fd78eff9e05699d178c06c6a9767074d2: IDemoBackend.cs SHA-256 e36814a23a84243e5fbb06b8a6b5243ef988994f0e0b8a6ebae27431b994d982. Использованы .NET SDK 8.0.428, Rust 1.100.1, Linux x64. Из исходного стенда сборка B1, B2 и основного проекта отдельно не следует. Для будущего локального запуска на Windows x64 собрать тот же Cargo-проект на Windows, поместить **локальную** kv_dc_arsa.dll в согласованное интегратором место Unity-плагинов, затем вызвать DemoSession(new ArsaBackend()). В этом патче DLL нет.
+To test before merging B1, append `-p:ContractsDir=/absolute/path/to/Contracts` to `dotnet build`. The original patch excluded B1 sources. The candidate used B1 `fb99902fd78eff9e05699d178c06c6a9767074d2`, `IDemoBackend.cs` SHA-256 `e36814a23a84243e5fbb06b8a6b5243ef988994f0e0b8a6ebae27431b994d982`, .NET SDK 8.0.428 and Rust 1.100.1 on Linux x64. Verify B1, B2 and the main project separately. For Windows x64 build this Cargo project on Windows, install the local `kv_dc_arsa.dll` in the designated Unity plugin folder and call `DemoSession(new ArsaBackend())`. The original patch excluded the DLL.
 
-## Проверка и расхождения
+## Recorded results and limits
 
-Две нативные проверки прошли. В Rust сопоставлены все 17 поз на каждом из 750 шагов с официальными методами ArsaSim того же коммита, собранными для хоста; обе сцены, ON/OFF, по два повтора. На шаге 30 применялся один фиксированный фронтальный игровой сегмент (0,1.3,3)→(0,1.3,-3), сила 190, ID 2. Максимальная разность компонент поз равна 0 на этой машине; состояния совпали по всем шагам. Промах, неподдерживаемая длина/сила и нулевой сегмент не изменили последующий путь по сравнению с нетронутым вторым миром. C#-проверка через DemoSession и P/Invoke дала 1675 успешных проверок (нативный мир) и 6 (отдельный процесс без плагина). В неё входят оба сброса, повторы и запрет повторной доставки.
+Both native checks passed. Rust compared all 17 poses at each of 750 steps with host builds of the official ArsaSim methods at the same revision. Each scene ran twice per recovery setting. Step 30 applied one frontal segment (0,1.3,3) → (0,1.3,-3), strength 190, ID 2. Maximum component difference was zero on the test machine. All states matched. Misses, invalid lengths or strengths and zero-length segments left subsequent motion identical to an untouched control world. The `DemoSession` P/Invoke probe passed 1,675 native checks and six checks in a fresh process without the plugin, including both resets, repeats and duplicate delivery prevention.
 
-[Карточки A2 PR #328](https://github.com/rullina/kvartal01/pull/328): в обоих браузерных сценариях отмечены STUMBLING, затем FALLING. В Trip Test при ON наблюдалось RECOVERING, при OFF за двенадцать секунд его не видели. В нативном опыте Flat ON: первый STUMBLING/FALLING/DOWNED на шагах 1/13/37 после толчка. В Trip ON: 1/12/40; RECOVERING впервые на шаге 149 (~2,48 с); были последующие возвраты в DOWNED, а к концу окна вновь RECOVERING. При OFF в этом окне остался DOWNED. В A2 первое **чтение HUD** с RECOVERING было через 6,719 и 6,993 с. Это не время перехода внутри SDK: там клики в экран, браузерный FPS и внешнее время; здесь фиксированный луч и точные симуляционные тики. Разница не скрыта. Не утверждается равенство траекторий опубликованной браузерной демке или её времени перехода. Unity Editor/Player, нативные Windows, FPS, графика и звук не проверялись.
+[A2 observations in PR #328](https://github.com/rullina/kvartal01/pull/328) recorded STUMBLING then FALLING in both browser scenarios. Trip Test showed RECOVERING with recovery on and none over 12 seconds with it off. Native Flat ON first reached STUMBLING, FALLING and DOWNED at steps 1, 13 and 37 after shove. Trip ON reached them at 1, 12 and 40. RECOVERING first appeared at step 149 (~2.48 s), followed by returns to DOWNED and finally RECOVERING. OFF remained DOWNED in that window. The browser HUD first displayed RECOVERING at 6.719 and 6.993 s. Browser clicks, frame rate and wall time differ from fixed rays and simulation ticks. These observations establish neither matching trajectories nor matching transition times. The original probe did not test Unity Editor or Player, native Windows, FPS, graphics or audio.
 
-[Реестр A3 PR #327](https://github.com/rullina/kvartal01/pull/327): используем ARSA локально как зависимость; оригинал [Apache-2.0](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/LICENSE) и [NOTICE](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/NOTICE) относятся к Vitaly и участникам ARSA. Исходники SDK, его визуальные материалы, двоичные библиотеки и сборки не распространяются. Перед отдельной передачей сборки требуется учесть NOTICE/лицензии и зависимости. Готовую связку Unity или права на сторонние материалы патч не подтверждает.
+[A3 register in PR #327](https://github.com/rullina/kvartal01/pull/327) covers local ARSA dependency use. Preserve the [Apache-2.0 license](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/LICENSE) and [NOTICE](https://github.com/thecapibara/ARSA/blob/f93b0d864304123d0ca2f792dc8d5a20e5de368a/NOTICE) for Vitaly and ARSA contributors. The original patch distributed no SDK sources, visual assets, libraries or builds. Review dependency licenses and NOTICE before separate distribution. This probe establishes neither Unity readiness nor third-party asset rights.
 
-## Проба захвата
+## Grab probe
 
-Мост открывает штатные `start_grab`, `move_grab` и `end_grab` для частей
-манекена. Вход и точка захвата передаются в осях Unity, а удержание и отпускание
-рассчитывает ARSA. Предыдущая версия моста по-прежнему принимает толчок и
-возвращает `Unsupported` на захват. Сброс нативного мира сбрасывает захват.
+The bridge exposes native `start_grab`, `move_grab` and `end_grab` for dummy parts. Pass inputs and the grab point in Unity axes. ARSA solves holding and release. The earlier bridge still supports shove and returns `Unsupported` for grabs. World reset clears the grab.
 
-После сборки моста и .NET-пробы, из этой директории:
+After building the bridge and .NET probe, run from this directory.
 
 ```sh
 LD_LIBRARY_PATH="$PWD/native/target/release" dotnet probe/bin/Release/net8.0/Probe.dll grab
 ```
 
-Нативный тест сравнивает Flat Lab и Trip Test с `raycast_and_grab`, `move_grab`
-и `end_grab` из ARSA Playground того же коммита. Сравниваются 60 шагов
-перетаскивания и 60 после отпускания. Проверка C# отдельно подтверждает
-промах, подъём выбранной части, освобождение и сброс во время захвата.
-Управление курсором и видимая привязь подключены к сцене DemoCompare.
-Для проверки картинки нужен запуск в Unity.
+The native test compares Flat Lab and Trip Test with ARSA Playground's `raycast_and_grab`, `move_grab` and `end_grab` at the same revision. It checks 60 drag steps and 60 steps after release. C# also checks misses, lifting a selected part, release and reset during a grab. DemoCompare connects the cursor and visible tether. Run Unity to verify rendering.
