@@ -46,7 +46,6 @@ namespace Kvartal.DemoCompare.ActorView
             public Rest Rest;
             public Vector3[] World; // posed vertices, valid while Posed matches the view's pose
             public int Posed = -1;
-            public float Lift, Longest; // of the mesh's longest edge, once measured
         }
 
         // Mesh data that never changes; reading it copies the arrays, so each mesh is read once.
@@ -56,6 +55,8 @@ namespace Kvartal.DemoCompare.ActorView
             public BoneWeight[] Weights;
             public int[] Triangles;
             public Matrix4x4[] Bindposes;
+            // The wound's 1.5 mm in mesh units, and the longest posed edge in metres. 0 until measured.
+            public float Lift, Longest;
         }
 
         static readonly System.Collections.Generic.Dictionary<Mesh, Rest> rests =
@@ -163,6 +164,7 @@ namespace Kvartal.DemoCompare.ActorView
                 }
                 return surface;
             });
+            foreach (var surface in surfaces) Measure(surface);
             plateForward = chest.InverseTransformDirection(Vector3.forward);
             if (hasPlate && !Array.Exists(surfaces, s => Array.IndexOf(s.Zones, HitZone.Plate) >= 0))
                 throw new InvalidOperationException("DemoCompare: в модели отсутствует поверхность бронеплиты.");
@@ -213,6 +215,29 @@ namespace Kvartal.DemoCompare.ActorView
                     }
             }
             return nearest < float.PositiveInfinity;
+        }
+
+        // Mesh units need not be metres. Going over every triangle is slow enough to freeze a frame,
+        // so each mesh is measured once, when its first fighter is built.
+        void Measure(Surface surface)
+        {
+            var data = surface.Rest;
+            if (data.Lift != 0f) return;
+            var world = Posed(surface);
+            var triangles = data.Triangles;
+            float longest = 0f, widest = 0f;
+            data.Lift = .0015f;
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                float edge = (world[triangles[i + 1]] - world[triangles[i]]).magnitude;
+                float restEdge = (data.Vertices[triangles[i + 1]] - data.Vertices[triangles[i]]).magnitude;
+                widest = Mathf.Max(widest, edge);
+                widest = Mathf.Max(widest, (world[triangles[i + 2]] - world[triangles[i]]).magnitude);
+                if (edge <= longest || restEdge <= 1e-9f) continue;
+                longest = edge;
+                data.Lift = .0015f * restEdge / edge;
+            }
+            data.Longest = widest;
         }
 
         static Rest RestOf(Mesh mesh)
@@ -345,25 +370,9 @@ namespace Kvartal.DemoCompare.ActorView
             var bound = new System.Collections.Generic.List<BoneWeight>();
             var indices = new System.Collections.Generic.List<int>();
             var triangles = surface.Rest.Triangles;
-            // Mesh units need not be metres, so size the 1.5 mm lift from the longest edge.
-            if (surface.Lift == 0f)
-            {
-                float longest = 0f, widest = 0f;
-                surface.Lift = .0015f;
-                for (int i = 0; i < triangles.Length; i += 3)
-                {
-                    float edge = (world[triangles[i + 1]] - world[triangles[i]]).magnitude;
-                    float restEdge = (rest[triangles[i + 1]] - rest[triangles[i]]).magnitude;
-                    widest = Mathf.Max(widest, edge, (world[triangles[i + 2]] - world[triangles[i]]).magnitude);
-                    if (edge <= longest || restEdge <= 1e-9f) continue;
-                    longest = edge;
-                    surface.Lift = .0015f * restEdge / edge;
-                }
-                surface.Longest = widest;
-            }
-            float lift = surface.Lift;
+            float lift = surface.Rest.Lift;
             // Skinning stretches edges, hence the margin.
-            float far = radius + surface.Longest * 1.5f;
+            float far = radius + surface.Rest.Longest * 1.5f;
             far *= far;
             for (int i = 0; i < triangles.Length; i += 3)
             {
