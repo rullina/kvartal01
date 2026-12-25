@@ -96,6 +96,47 @@ namespace Kvartal.DemoRange.Tests
         }
 
         [Test]
+        public void FollowsThePlayerIntoRoom203AndOut()
+        {
+            var yarik = new GameObject("Yarik body").transform;
+            var player = new GameObject("Player").transform;
+            var body = new UnityYarikBody(yarik, new SpeechService(null));
+            try
+            {
+                var points = YarikCompanion.Route.Select(point => yard.TransformPoint(point)).ToList();
+                yarik.position = points[0];
+                player.position = points[0];
+                var follow = new YarikFollow(body, new UnityPlayerRef(player), new UnityYarikWorld());
+                foreach (var goal in points.Concat(Enumerable.Reverse(points)).ToList())
+                {
+                    for (int tick = 0; tick < 1000 && (goal - player.position).magnitude > .05f; tick++)
+                    {
+                        player.position = Vector3.MoveTowards(player.position, goal, .07f);
+                        Step(follow, yarik);
+                    }
+                    for (int tick = 0; tick < 100; tick++) Step(follow, yarik);
+                    Assert.Less(Vector3.ProjectOnPlane(player.position - yarik.position, Vector3.up).magnitude, 3f,
+                        $"fell behind at {yarik.position}");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(yarik.gameObject);
+                Object.DestroyImmediate(player.gameObject);
+            }
+        }
+
+        static void Step(YarikFollow follow, Transform yarik)
+        {
+            Vector3 before = yarik.position;
+            follow.Tick(.02f);
+            Vector3 at = yarik.position;
+            Assert.Less((at - before).magnitude, .5f, $"jumped from {before} to {at}");
+            Assert.False(Physics.CheckCapsule(at + Vector3.up * .5f, at + Vector3.up * .85f, .2f, Walls,
+                QueryTriggerInteraction.Ignore), $"inside a wall at {at}");
+        }
+
+        [Test]
         public void BirdIsAMetreTallAndAimsForward()
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit");

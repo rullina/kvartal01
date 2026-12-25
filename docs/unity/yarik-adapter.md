@@ -31,8 +31,9 @@ In [rullina/kvartal01](https://github.com/rullina/kvartal01), this stage left `Y
 `CourtyardNiva` installs `YarikCompanion` (`DemoRange/`), not during `-kvDuo`. Body and pose: `Story/Yarik/Bird/YarikBird.cs`. Trigger rules: `Kvartal.Story/Yarik/YarikGunLogic.cs`.
 
 - **G**: lead from the car into room 203, stop, resume, or lead back. He calls the owner's four lines when the player falls 8.5 m behind, and waits while the player drives.
+- **T**: walk behind the player (`Kvartal.Story/Yarik/YarikFollow.cs`, the player's own trail); again to wait. If left more than 6 m away behind a wall, he appears at the player.
 - **H**: cover the player with the PM once the officer is alerted. Off by default, so the officer stays a reaction test. Bullets use the shared simulation, source `yarik`, and never hit the player.
 - No voice: subtitles only. `yarik_intro.mp3` and `yarik_choice.mp3` are story lines and stay unused.
 - Not ported: window stops, hatch and carry actions, story scenes, Animator rig.
 
-Checks: `dotnet test unity/Kvartal.Story.Tests` (trigger rules), EditMode `Kvartal.DemoRange.Tests` (route clearance, model), Unity CI `-kvYarikCheck` (Win64 under Wine: leads both ways, covers, saves frames). Native Windows, GPU, FPS and headphone audio need the owner's PC.
+Checks: `dotnet test unity/Kvartal.Story.Tests` (trigger rules), EditMode `Kvartal.DemoRange.Tests` (route clearance, model), Unity CI `-kvYarikCheck` (Win64 under Wine: leads both ways, follows, covers, saves frames). Native Windows, GPU, FPS and headphone audio need the owner's PC.

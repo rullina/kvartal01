@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Kvartal.DemoRange
 {
     // Unattended player check for CI: "-kvYarikCheck <folder>". A stand-in follows Yarik into room 203 and back,
-    // then the officer is alerted and Yarik covers. Frames and result.txt go to the folder; the player quits.
+    // Yarik then follows it in, the officer is alerted and Yarik covers. Frames and result.txt go to the folder; the player quits.
     public sealed partial class YarikCompanion
     {
         const string CheckFlag = "-kvYarikCheck";
@@ -79,6 +79,31 @@ namespace Kvartal.DemoRange
                 yield return Frame(leg == 0 ? "05-room-203" : "06-back-at-car", 1.7f, 1.2f, 20f);
             }
 
+            // The stand-in walks the route and Yarik follows.
+            stand.position = yard.TransformPoint(Route[0]) + Vector3.right * 1.6f;
+            ToggleFollow();
+            bool pictured = false;
+            for (int i = 1; i < Route.Length; i++)
+            {
+                Vector3 goal = yard.TransformPoint(Route[i]);
+                float limit = Time.realtimeSinceStartup + 30f;
+                while ((goal - stand.position).magnitude > .1f && Time.realtimeSinceStartup < limit)
+                {
+                    stand.position = Vector3.MoveTowards(stand.position, goal, 3.5f * Time.deltaTime);
+                    if (!pictured && i >= 2)
+                    {
+                        pictured = true;
+                        yield return Frame("07-following", 3f, 1.5f, 60f);
+                    }
+                    yield return null;
+                }
+            }
+            yield return new WaitForSecondsRealtime(3f);
+            float apart = Vector3.ProjectOnPlane(bird.transform.position - stand.position, Vector3.up).magnitude;
+            bool followed = apart < 3f && yard.InverseTransformPoint(bird.transform.position).x < -10f;
+            yield return Frame("08-followed-inside", 1.7f, 1.2f, 20f);
+            ToggleFollow();
+
             // Cover from a spot with a clear view of the officer.
             bird.transform.position = yard.TransformPoint(new Vector3(2.2f, 0f, -1f));
             player = feet;
@@ -86,12 +111,13 @@ namespace Kvartal.DemoRange
             ToggleCover();
             float fire = Time.realtimeSinceStartup + 25f;
             while (Shots == 0 && Time.realtimeSinceStartup < fire) yield return null;
-            yield return Frame("07-cover", 2.2f, 1.3f, 110f);
+            yield return Frame("09-cover", 2.2f, 1.3f, 110f);
             yield return new WaitForSecondsRealtime(3f);
 
-            bool passed = bird.HasPistol && called && school && back && Shots > 0;
+            bool passed = bird.HasPistol && called && school && back && followed && Shots > 0;
             string result = $"KV-YARIK {(passed ? "PASS" : "FAIL")} pistol={bird.HasPistol} waited={called} " +
-                $"school={school} back={back} shots={Shots} officerAlert={officer.Alert} officerHp={officer.Hp}";
+                $"school={school} back={back} followed={followed} apart={apart:F2} shots={Shots} " +
+                $"officerAlert={officer.Alert} officerHp={officer.Hp}";
             Debug.Log(result);
             File.WriteAllText(Path.Combine(folder, "result.txt"), result + "\n");
             Application.Quit(passed ? 0 : 1);

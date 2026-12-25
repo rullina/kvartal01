@@ -17,7 +17,7 @@ namespace Kvartal.DemoRange
 {
     /// <summary>
     /// Yarik in the courtyard. G: he leads from the car into room 203 and back, waiting and calling when the player
-    /// falls behind. H: he covers the player with the Makarov once the officer is alerted; off by default so the
+    /// falls behind. T: he follows the player. H: he covers the player with the Makarov once the officer is alerted; off by default so the
     /// officer stays a reaction test. Lines are the owner's, subtitles only: no synthetic voice.
     /// </summary>
     public sealed partial class YarikCompanion : MonoBehaviour
@@ -37,10 +37,12 @@ namespace Kvartal.DemoRange
         UnityYarikBody body;
         SpeechService speech;
         YarikLeader leader;
+        YarikFollow follow;
+        readonly UnityYarikWorld world = new UnityYarikWorld();
         YarikGunLogic gun;
         SystemYarikRandom random;
         Transform yard;
-        bool toSchool = true, routed, covering;
+        bool toSchool = true, following, covering;
         string line;
         float lineLeft;
         GUIStyle subtitle, hint;
@@ -48,6 +50,7 @@ namespace Kvartal.DemoRange
         public YarikLeader Leader => leader;
         public YarikBird Bird => bird;
         public bool Covering => covering;
+        public bool Following => following;
         public int Shots { get; private set; }
 
         /// <summary>Whether he is running a route or waiting on it for the player.</summary>
@@ -87,29 +90,42 @@ namespace Kvartal.DemoRange
 
         void NewLeader()
         {
-            leader = new YarikLeader(body, new UnityPlayerRef(player), new UnityYarikWorld(), random);
-            routed = false;
+            leader = new YarikLeader(body, new UnityPlayerRef(player), world, random);
+            follow = new YarikFollow(body, new UnityPlayerRef(player), world);
+            following = false;
+        }
+
+        /// <summary>T: walk behind the player, or stay here.</summary>
+        public void ToggleFollow()
+        {
+            following = !following;
+            if (following) leader.Halt();
+            follow.Reset();
         }
 
         /// <summary>G: stop, go on, or lead back the other way.</summary>
         public void ToggleLead()
         {
+            if (following) ToggleFollow();
             if (Leading)
             {
                 leader.Halt();
                 return;
             }
-            if (leader.State == LeaderState.Done)
-            {
+            Vector3 here = bird.transform.position;
+            List<Vector3> points = Route.Select(point => yard.TransformPoint(point)).ToList();
+            Vector3 end = points[toSchool ? points.Count - 1 : 0];
+            if (leader.State == LeaderState.Done || Vector3.ProjectOnPlane(here - end, Vector3.up).magnitude < 1f)
                 toSchool = !toSchool;
-                routed = false;
-            }
-            if (!routed)
-            {
-                IEnumerable<Vec3> points = Route.Select(point => YarikAxes.ToStory(yard.TransformPoint(point)));
-                leader.SetPath(toSchool ? points : points.Reverse());
-                routed = true;
-            }
+            if (!toSchool) points.Reverse();
+            // From wherever he stands, join the route at the furthest point he can walk to directly.
+            Vec3 at = YarikAxes.ToStory(here);
+            int first = points.FindLastIndex(point => YarikFollow.Clear(world, at, YarikAxes.ToStory(point)));
+            if (first < 0)
+                first = points.IndexOf(points.OrderBy(point => (point - here).sqrMagnitude).First());
+            var path = new List<Vec3> { at };
+            path.AddRange(points.Skip(first).Select(YarikAxes.ToStory));
+            leader.SetPath(path);
             leader.Go();
             body.Say("", YarikLeader.Calls[1], 1.4f);
         }
@@ -131,8 +147,10 @@ namespace Kvartal.DemoRange
             float dt = Time.fixedDeltaTime;
             // He waits by the car while the player drives.
             if (Leading && !Driving) leader.Tick(dt);
+            else if (following && !Driving) follow.Tick(dt);
             else
             {
+                if (following) follow.Reset();
                 body.ExtSpeed = 0f;
                 body.Crouch = Mathf.MoveTowards(body.Crouch, 0f, dt * 5f);
             }
@@ -152,9 +170,11 @@ namespace Kvartal.DemoRange
             var keys = Keyboard.current;
             if (keys == null) return;
             if (keys.gKey.wasPressedThisFrame && !Driving) ToggleLead();
+            if (keys.tKey.wasPressedThisFrame && !Driving) ToggleFollow();
             if (keys.hKey.wasPressedThisFrame) ToggleCover();
 #else
             if (Input.GetKeyDown(KeyCode.G) && !Driving) ToggleLead();
+            if (Input.GetKeyDown(KeyCode.T) && !Driving) ToggleFollow();
             if (Input.GetKeyDown(KeyCode.H)) ToggleCover();
 #endif
         }
@@ -179,7 +199,8 @@ namespace Kvartal.DemoRange
                 target = to.magnitude < YarikGunLogic.Range && !Physics.Linecast(muzzle, chest,
                     CollisionLayers.ToUnityMask(LayerMasks.WorldOnly), QueryTriggerInteraction.Ignore);
             }
-            bool turns = !Leading || Driving;
+            bool walking = Leading || (following && follow.Moving);
+            bool turns = !walking || Driving;
             float elevation = 0f, error = 0f;
             if (target)
             {
@@ -190,7 +211,7 @@ namespace Kvartal.DemoRange
                 elevation = Mathf.Atan2(to.y, Mathf.Max(new Vector2(to.x, to.z).magnitude, .3f));
                 if (turns) body.TargetYaw = wanted;
             }
-            else if (!Leading && (turns || gun.SinceTarget > 1.2f)) FacePlayer();
+            else if (!walking) FacePlayer();
             if (gun.Tick(dt, target, elevation, error, turns)) Fire(muzzle, chest);
         }
 
@@ -222,8 +243,9 @@ namespace Kvartal.DemoRange
                 subtitle.normal.textColor = Color.white;
             }
             string lead = Driving ? "" : Leading ? "G · Ярик, стой" : "G · Ярик, веди";
-            GUI.Label(new Rect(Screen.width - 330f, 12f, 318f, 48f),
-                lead + "\nH · " + (covering ? "Ярик, не стреляй" : "Ярик, прикрой"), hint);
+            string walk = Driving ? "" : following ? "T · Ярик, жди здесь" : "T · Ярик, за мной";
+            GUI.Label(new Rect(Screen.width - 330f, 12f, 318f, 72f),
+                lead + "\n" + walk + "\nH · " + (covering ? "Ярик, не стреляй" : "Ярик, прикрой"), hint);
             if (lineLeft <= 0f || line == null) return;
             float width = Mathf.Min(760f, Screen.width - 40f);
             GUI.Box(new Rect((Screen.width - width) / 2f, Screen.height - 130f, width, 44f), line, subtitle);
