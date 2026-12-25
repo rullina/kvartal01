@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты Unity-адаптера разрушения школы (U-23 + IFractureProvider). Запуск: dotnet test.
-       Unity-часть компилируется против МИНИМАЛЬНЫХ заглушек из Stubs/ (не настоящий UnityEngine / PhysX). -->
+  <!-- Run dotnet test in this directory to check the school destruction adapter (U-23 and IFractureProvider).
+       These tests compile Unity code against minimal UnityEngine and PhysX stubs in Stubs/. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>

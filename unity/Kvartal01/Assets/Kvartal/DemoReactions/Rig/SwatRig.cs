@@ -174,6 +174,22 @@ namespace Kvartal.DemoReactions
             left.Solve(Rifle.position, Rifle.rotation, -transform.right * .55f - transform.up);
         }
 
+        // A second pass for a physical chest. The rifle always stays parented to
+        // the dominant wrist. Both arms use the same reach limits as the clip.
+        public void AimFromChest(Vector3 target)
+        {
+            Vector3 mount = chest.position + transform.rotation * Profile.shouldered;
+            Quaternion direction = Quaternion.LookRotation(target - mount, transform.up);
+            for (int i = 0; i < 3; i++)
+            {
+                mount = left.WithinReach(mount, direction);
+                mount = right.WithinReach(mount, direction);
+                direction = Quaternion.LookRotation(target - mount - direction * Profile.muzzle, transform.up);
+            }
+            right.Solve(mount, direction, transform.right * .55f - transform.up);
+            left.Solve(Rifle.position, Rifle.rotation, -transform.right * .55f - transform.up);
+        }
+
         float Sole(Transform foot)
         {
             var heel = foot.TransformPoint(.102f, -.06f, 0);

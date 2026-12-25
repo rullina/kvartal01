@@ -9,7 +9,7 @@ namespace Kvartal.Story.Yarik
 
     public enum WindowPhase { Approach, HopUp, Fire, HopDown }
 
-    /// <summary>Остановка у окна: s — длина маршрута до окна, остальное считается при начале остановки.</summary>
+    /// <summary>At a window stop, s is the route distance to the window. Compute the rest when the stop begins.</summary>
     public sealed class WindowStop
     {
         public double S;
@@ -23,10 +23,10 @@ namespace Kvartal.Story.Yarik
     }
 
     /// <summary>
-    /// Порт scripts/yarik/yarik_leader.gd: ИИ-ведущий. Бежит впереди игрока по маршруту, держит дистанцию
-    /// «вожака», ждёт и зовёт, если игрок отстал, у окон иногда запрыгивает на подоконник и отстреливается.
-    /// Вызывать <see cref="Tick"/> один раз за физический шаг. Реплики («За мной!» и другие) идут через
-    /// IYarikBody.Say тем же текстом, что в Godot: субтитры всегда, запись голоса если она есть.
+    /// AI leader from scripts/yarik/yarik_leader.gd. Yarik runs ahead of the player along the route, maintaining a lead.
+    /// He waits and calls if the player falls behind. At some windows he jumps onto the sill and fires back.
+    /// Call <see cref="Tick"/> once per physics step. Pass «За мной!» and the other original Godot lines through
+    /// IYarikBody.Say. Always show subtitles and play the voice recording if available.
     /// </summary>
     public sealed class YarikLeader
     {
@@ -36,7 +36,7 @@ namespace Kvartal.Story.Yarik
         public const float LeadMax = 8.5f;
         public const float LeadResume = 6.5f;
         public const float WindowMinGap = 9.0f;
-        /// <summary>Черновые реплики владельца-сценариста, текст не менять без его решения.</summary>
+        /// <summary>The owner wrote these draft lines. Only the owner can authorize wording changes.</summary>
         public static readonly string[] Calls = { "Сюда, быстрее!", "За мной!", "Не стой, давай!", "Бегом, бегом!" };
 
         public event Action<int> Waypoint;
@@ -53,7 +53,7 @@ namespace Kvartal.Story.Yarik
 
         public List<Vec3> Path = new List<Vec3>();
         public List<double> Cum = new List<double>();
-        // Скаляры в double, как float в GDScript: на порогах результат совпадает с Godot по шагам
+        // use double scalars like GDScript float to match Godot's threshold crossings step for step
         public double S;
         public double PlayerS;
         public LeaderState State = LeaderState.Idle;
@@ -73,7 +73,7 @@ namespace Kvartal.Story.Yarik
         double _blockedT;
         int _lastWp;
 
-        /// <summary>gun и threats можно не передавать: тогда у окон не останавливается (как без yarik.gun).</summary>
+        /// <summary>Omit gun and threats to skip window stops, as when yarik.gun is absent.</summary>
         public YarikLeader(IYarikBody yarik, IPlayerRef player, IYarikWorld world, IRandom rng,
             IYarikGun gun = null, IThreatSource threats = null)
         {
@@ -83,7 +83,7 @@ namespace Kvartal.Story.Yarik
         public string StateName => State.ToString().ToLowerInvariant();
         public int CurrentStop => _curStop;
 
-        // ---------------------------------------------------------------- маршрут
+        // ---------------------------------------------------------------- route
 
         public void SetPath(IEnumerable<Vec3> route)
         {
@@ -102,7 +102,7 @@ namespace Kvartal.Story.Yarik
 
         public double Length => Cum.Count > 0 ? Cum[Cum.Count - 1] : 0.0;
 
-        /// <summary>Точка маршрута на длине d.</summary>
+        /// <summary>Point at distance d along the route.</summary>
         public Vec3 Sample(double d)
         {
             d = Math.Min(Math.Max(d, 0.0), Length);
@@ -126,8 +126,8 @@ namespace Kvartal.Story.Yarik
         }
 
         /// <summary>
-        /// Маршрут по коридору 2 этажа от люка к x = toX (corridor_path). f2 — School.F2 (4,35),
-        /// hatchBottom — мировая позиция маркера HatchBottom.
+        /// Second-floor corridor route from the hatch to x = toX (corridor_path). f2 is School.F2 (4.35).
+        /// hatchBottom is the world position of the HatchBottom marker.
         /// </summary>
         public static List<Vec3> CorridorPath(float f2, Vec3 hatchBottom, float toX = 20.0f)
         {
@@ -147,7 +147,7 @@ namespace Kvartal.Story.Yarik
             return o;
         }
 
-        /// <summary>Окна рядом с маршрутом → точки остановок (только этаж маршрута). Возвращает число остановок.</summary>
+        /// <summary>Make stops from nearby windows on the route's floor only. Return the number of stops.</summary>
         public int FindWindows(IEnumerable<WindowInfo> windows, float maxDist = 5.0f)
         {
             Stops.Clear();
@@ -182,7 +182,7 @@ namespace Kvartal.Story.Yarik
             return Stops.Count;
         }
 
-        // ---------------------------------------------------------------- управление
+        // ---------------------------------------------------------------- controls
 
         public void Go()
         {
@@ -199,7 +199,7 @@ namespace Kvartal.Story.Yarik
             SetSpeed(0f);
         }
 
-        /// <summary>Пригнуться и замедлиться (вертолёт прошёл над головой, взрыв).</summary>
+        /// <summary>Crouch and slow down after a helicopter passes overhead or an explosion occurs.</summary>
         public void Duck(float sec = 1.2f) { _duckT = Math.Max(_duckT, (double)sec); }
 
         void SetSpeed(double v)
@@ -208,9 +208,9 @@ namespace Kvartal.Story.Yarik
             _yarik.ExtSpeed = (float)v;
         }
 
-        // ---------------------------------------------------------------- цикл
+        // ---------------------------------------------------------------- main loop
 
-        /// <summary>Один физический шаг (_physics_process).</summary>
+        /// <summary>One physics step (_physics_process).</summary>
         public void Tick(double dt)
         {
             if (State == LeaderState.Idle || State == LeaderState.Done || Path.Count < 2) return;
@@ -237,7 +237,7 @@ namespace Kvartal.Story.Yarik
                     if (!st.Used && S >= st.S - 0.4)
                     {
                         st.Used = true;
-                        // порядок как в Godot: сначала бросок кубика, потом проверка цели
+                        // match Godot's order by rolling before checking for a target
                         if (_rng.NextFloat() < WindowChance && WindowHasTarget(st))
                         {
                             BeginWindow(i);
@@ -290,7 +290,7 @@ namespace Kvartal.Story.Yarik
         {
             Vec3 ahead = Tangent(S);
             Vec3 from = Sample(S);
-            // препятствие впереди: пробуем обойти боком, иначе ждём
+            // obstacle ahead, so try sidestepping or wait if blocked
             Vec3 side = ahead.Cross(Vec3.Up).Normalized();
             double best = Lateral;
             double[] cands = { Lateral, Lateral + 0.7, Lateral - 0.7, 0.0 };
@@ -311,7 +311,7 @@ namespace Kvartal.Story.Yarik
                 _blockedT += dt;
                 if (_blockedT > 1.5)
                 {
-                    S += 1.2;   // застрял: перепрыгиваем препятствие по маршруту
+                    S += 1.2;   // if stuck, jump over the obstacle along the route
                     _blockedT = 0.0;
                 }
             }
@@ -340,7 +340,7 @@ namespace Kvartal.Story.Yarik
 
         void UpdatePlayerS()
         {
-            // ближайшая проекция игрока на маршрут, только вперёд от прежней (с запасом назад)
+            // project the player onto the nearest point ahead of the previous projection, allowing some backtracking
             Vec3 pp = _player.Position;
             float best = 1e9f; double bestS = PlayerS;
             double lo = Math.Max(PlayerS - 6.0, 0.0);
@@ -354,12 +354,12 @@ namespace Kvartal.Story.Yarik
                 d += 0.4;
             }
             PlayerS = Math.Max(PlayerS - 0.5, bestS);
-            if (best > 12.0f) PlayerS = bestS;   // игрок ушёл далеко от маршрута
+            if (best > 12.0f) PlayerS = bestS;   // player strayed far from the route
         }
 
         static float Hypot(float x, float z) => (float)Math.Sqrt(x * x + z * z);
 
-        // ---------------------------------------------------------------- окна
+        // ---------------------------------------------------------------- windows
 
         bool WindowHasTarget(WindowStop st)
         {
@@ -381,8 +381,8 @@ namespace Kvartal.Story.Yarik
             State = LeaderState.Window;
             _windowLeft = RandRange(WindowTimeMin, WindowTimeMax);
             var st = Stops[i];
-            // подоконник на 0,8 м выше пола, а Ярик ростом 1,1 м: подбегает сбоку, запрыгивает на подоконник,
-            // выбивает стекло и стреляет. Точки считаются один раз.
+            // The sill is 0.8 m above the floor and Yarik is 1.1 m tall. He runs up from the side, jumps onto the sill,
+            // breaks the glass and fires. Compute the points once.
             Vec3 outv = st.Out;
             Vec3 along = outv.Cross(Vec3.Up).Normalized();
             Vec3 floorPt = st.Pos - outv * 0.95f;
@@ -420,7 +420,7 @@ namespace Kvartal.Story.Yarik
                     else
                     {
                         st.Phase = WindowPhase.HopUp; st.T = 0.0; st.From = _yarik.Position;
-                        _yarik.TargetYaw = YMath.YawTo(st.Out.X, st.Out.Z);   // лицом наружу
+                        _yarik.TargetYaw = YMath.YawTo(st.Out.X, st.Out.Z);   // facing outward
                     }
                     break;
                 }
@@ -436,7 +436,7 @@ namespace Kvartal.Story.Yarik
                     {
                         st.Phase = WindowPhase.Fire;
                         var glass = st.Glass;
-                        if (glass != null && !glass.Broken) glass.Shatter(st.Out * 4.0f);   // выбил стекло
+                        if (glass != null && !glass.Broken) glass.Shatter(st.Out * 4.0f);   // broke the glass
                     }
                     break;
                 }

@@ -3,8 +3,8 @@ using System;
 namespace Kvartal.SoundDsp
 {
     /// <summary>
-    /// Громкости и питч дождя и ветра из scripts/sound/weather.gd (`_process`). Лучи (покрытие под точками, крыша над головой)
-    /// считает хост и передаёт: SpotSurface[i] и covered. Громкости и питч — float32, как свойства узлов Godot.
+    /// Rain and wind volume and pitch from scripts/sound/weather.gd (`_process`). The host raycasts for the surface under each point
+    /// and the roof overhead, supplying SpotSurface[i] and covered. Volume and pitch use float32 like Godot node properties.
     /// </summary>
     public sealed class WeatherMix
     {
@@ -30,8 +30,8 @@ namespace Kvartal.SoundDsp
 
         public void SetWind(double k) { Wind = GdMath.Clamp(k, 0.0, 1.0); }
 
-        /// <param name="listenerY">высота слушателя (float32, как Vector3.y)</param>
-        /// <param name="covered">над головой есть крыша (результат луча за последние 0,4 с)</param>
+        /// <param name="listenerY">Listener height (float32 like Vector3.y).</param>
+        /// <param name="covered">A roof is overhead according to a raycast within the last 0.4 s.</param>
         public void Process(double dt, float listenerY, bool covered, GodotRandom random)
         {
             _coverK = GdMath.MoveToward(_coverK, covered ? 1.0 : 0.0, dt * 2.5);
@@ -54,7 +54,7 @@ namespace Kvartal.SoundDsp
             }
             double puddleTarget = anyWater ? rainDb - 24.0 : -80.0;
             PuddleDb = (float)GdMath.Lerp(PuddleDb, puddleTarget, Math.Min(1.0, dt * 2.0));
-            // порывы: медленный случайный «ветер», на высоте сильнее
+            // Gusts vary slowly and randomly, growing stronger at higher elevations.
             if (Math.Abs(Gust - GustTarget) < 0.03)
                 GustTarget = random.RandfRangeGlobal(0.0, 1.0);
             Gust = GdMath.MoveToward(Gust, GustTarget, dt * random.RandfRangeGlobal(0.08, 0.3));

@@ -6,16 +6,16 @@ using System.Collections.Generic;
 namespace Kvartal.Story.Yarik
 {
     /// <summary>
-    /// Порт scripts/yarik/yarik_actions.gd: действия Ярика для катсцен. Каждое действие — корутина
-    /// (<see cref="Coroutine"/>), которую хост продвигает вызовом <see cref="Tick"/> раз за физический шаг.
-    /// Один вызов отменяет предыдущее действие; <see cref="Cancel"/> прерывает текущее.
-    /// Метод стартует действие и сразу выполняет его первый шаг, как вызов без await в Godot.
-    /// Завершение: <see cref="Busy"/> становится "" и приходит <see cref="ActionDone"/>.
-    /// Реплики: "Держи!" идёт через IYarikBody.Say, текст не менять.
+    /// Port of scripts/yarik/yarik_actions.gd for Yarik's cutscene actions. Each action runs as a coroutine
+    /// (<see cref="Coroutine"/>) that the host advances by calling <see cref="Tick"/> once per physics step.
+    /// Starting an action cancels the previous one. <see cref="Cancel"/> interrupts the current action.
+    /// The method starts the action and runs its first step immediately, like a Godot call without await.
+    /// On completion <see cref="Busy"/> becomes "" and <see cref="ActionDone"/> fires.
+    /// Pass "Держи!" through IYarikBody.Say. Preserve the exact line.
     /// </summary>
     public sealed class YarikActions
     {
-        /// <summary>Физический шаг по умолчанию, пока нет ни одного Tick (первый шаг действия).</summary>
+        /// <summary>Default physics step for the first action step before any Tick call.</summary>
         public const float DefaultDt = 1f / 60f;
 
         public event Action<string> ActionDone;
@@ -27,14 +27,14 @@ namespace Kvartal.Story.Yarik
         readonly ISfxService _sfx;
         readonly IYarikGun _gun;
 
-        /// <summary>ИИ-ведущий (YarikLeader), если подключён: действия его останавливают.</summary>
+        /// <summary>Actions stop the AI leader (YarikLeader) if connected.</summary>
         public YarikLeader Leader;
 
         Coroutine _current;
         readonly List<Coroutine> _background = new List<Coroutine>();
         float _dt = DefaultDt;
 
-        /// <summary>Имя текущего действия или "".</summary>
+        /// <summary>Name of the current action or "".</summary>
         public string Busy { get; private set; } = "";
 
         public YarikActions(IYarikBody yarik, IPlayerRef player, IYarikWorld world, ISfxService sfx = null, IYarikGun gun = null)
@@ -42,13 +42,13 @@ namespace Kvartal.Story.Yarik
             _y = yarik; _player = player; _world = world; _sfx = sfx; _gun = gun;
         }
 
-        /// <summary>Один физический шаг: продвинуть текущее действие и твины.</summary>
+        /// <summary>Advance the current action and tweens by one physics step.</summary>
         public void Tick(float dt)
         {
             _dt = dt;
             var cur = _current;
             cur?.Tick(dt);
-            // фоновые твины, начатые действием: их могут заменить внутри Tick, поэтому по копии
+            // iterate over a copy because Tick may replace background tweens started by the action
             for (int i = 0; i < _background.Count; i++)
             {
                 var b = _background[i];
@@ -57,7 +57,7 @@ namespace Kvartal.Story.Yarik
             _background.RemoveAll(b => b.Done);
         }
 
-        // ---------------------------------------------------------------- служебное
+        // ---------------------------------------------------------------- helpers
 
         void Interrupt()
         {
@@ -65,7 +65,7 @@ namespace Kvartal.Story.Yarik
             _background.Clear();
         }
 
-        /// <summary>Отменить текущее действие и сбросить позы (cancel в Godot).</summary>
+        /// <summary>Cancel the current action and reset poses (cancel in Godot).</summary>
         public void Cancel()
         {
             Interrupt();
@@ -84,7 +84,7 @@ namespace Kvartal.Story.Yarik
                 Leader.Halt();
             var co = new Coroutine(routine);
             _current = co;
-            co.Tick(_dt);   // первый шаг сразу, как у вызова без await
+            co.Tick(_dt);   // first step runs immediately, like a call without await
         }
 
         void End(string name)
@@ -94,7 +94,7 @@ namespace Kvartal.Story.Yarik
             ActionDone?.Invoke(name);
         }
 
-        /// <summary>Фоновый твин (tween_property без await): живёт, пока действие не прервано.</summary>
+        /// <summary>Background tween (tween_property without await). Interrupting the action stops the tween.</summary>
         void Bg(IEnumerator routine)
         {
             var co = new Coroutine(routine);
@@ -109,13 +109,13 @@ namespace Kvartal.Story.Yarik
         IEnumerator TweenPoseL(float to, float sec) => Tween(() => _y.PoseLK, v => _y.PoseLK = v, to, sec);
         IEnumerator TweenPoseR(float to, float sec) => Tween(() => _y.PoseRK, v => _y.PoseRK = v, to, sec);
 
-        /// <summary>Ждать, пока фоновая корутина не закончится (await tween.finished).</summary>
+        /// <summary>Wait for the background coroutine to finish (await tween.finished).</summary>
         static IEnumerator Until(Coroutine co)
         {
             while (!co.Done) yield return null;
         }
 
-        /// <summary>Подождать секунды физического времени.</summary>
+        /// <summary>Wait in seconds of physics time.</summary>
         IEnumerator Frames(float sec)
         {
             float t = 0f;
@@ -126,11 +126,11 @@ namespace Kvartal.Story.Yarik
             }
         }
 
-        // ---------------------------------------------------------------- движение
+        // ---------------------------------------------------------------- movement
 
         float Ground(Vec3 p) => _world.GroundY(p, 0.8f, 1.5f) ?? p.Y;
 
-        /// <summary>Бег по прямой с привязкой к полу, пока не окажется в stopDist от точки.</summary>
+        /// <summary>Run straight toward the point, following the floor, until within stopDist.</summary>
         IEnumerator Go(Vec3 pos, float speed, float stopDist = 0.12f)
         {
             while (true)
@@ -167,20 +167,20 @@ namespace Kvartal.Story.Yarik
             End("run_to");
         }
 
-        // ---------------------------------------------------------------- передать оружие
+        // ---------------------------------------------------------------- weapon handover
 
         /// <summary>
-        /// Локальный трансформ предмета на кисти (carry_transform): ствол вперёд вдоль вытянутого крыла.
-        /// 12 чисел: начало, затем столбцы X, Y, Z базиса (как pose в формате выгрузки). Базис — Euler(−π/2, 0, π)
-        /// порядка YXZ, начало = −(базис · grip).
+        /// Local item transform on the hand (carry_transform). The barrel points forward along the extended wing.
+        /// The 12 values are the origin followed by basis columns X, Y, Z as in the exported pose. The basis is Euler(−π/2, 0, π)
+        /// in YXZ order, with origin = −(basis · grip).
         /// </summary>
         public static float[] CarryTransform(Vec3? grip = null)
         {
             Vec3 g = grip ?? new Vec3(0f, -0.03f, -0.3f);
-            // Rx(−π/2) · Rz(π), Ry(0) = единичная
+            // Rx(−π/2) · Rz(π), with Ry(0) equal to the identity
             float cx = (float)Math.Cos(-Math.PI * 0.5), sx = (float)Math.Sin(-Math.PI * 0.5);
             float cz = (float)Math.Cos(Math.PI), sz = (float)Math.Sin(Math.PI);
-            // строки матриц
+            // matrix rows
             float[,] rx = { { 1, 0, 0 }, { 0, cx, -sx }, { 0, sx, cx } };
             float[,] rz = { { cz, -sz, 0 }, { sz, cz, 0 }, { 0, 0, 1 } };
             var b = new float[3, 3];
@@ -200,8 +200,8 @@ namespace Kvartal.Story.Yarik
         }
 
         /// <summary>
-        /// Ярик берёт prop, бежит к игроку, протягивает левое крыло, предмет «уходит» игроку.
-        /// grant выдаёт оружие (в игре story.take_rifle). Предмет скрывается.
+        /// Yarik picks up prop, runs to the player, extends his left wing and passes the item to the player.
+        /// grant gives the player the weapon (story.take_rifle in the game). Hide the prop.
         /// </summary>
         public void HandOver(ICarryProp prop, string itemName = "item", Action grant = null, float[] carryPose = null)
         {
@@ -216,14 +216,14 @@ namespace Kvartal.Story.Yarik
                 prop.AttachToLeftHand(carryPose ?? CarryTransform());
                 prop.Visible = true;
             }
-            // подбегает на 1,1 м к игроку и смотрит на него
+            // run to within 1.1 m of the player and face them
             Vec3 toP = (_player.Position - _y.Position).WithY(0f);
             Vec3 spot = _player.Position - toP.Normalized() * 1.1f;
             _y.YawLock = false;
             yield return Go(spot, 5.2f, 0.1f);
             Face(_player.Position);
             yield return Frames(0.25f);
-            // протянутое крыло: вперёд и чуть вверх, предмет к камере игрока
+            // extend the wing forward and slightly up, moving the item toward the player's camera
             _y.PoseL = new Vec3(-((float)Math.PI * 0.5f + 0.12f), -0.25f, -0.05f);
             var tw = new Coroutine(TweenPoseL(1.0f, 0.35f));
             _background.Add(tw);
@@ -260,9 +260,9 @@ namespace Kvartal.Story.Yarik
             prop.Position = to;
         }
 
-        // ---------------------------------------------------------------- люк
+        // ---------------------------------------------------------------- hatch
 
-        /// <summary>Подбегает к люку со стороны TopPoint, поднимает крышку, смотрит в проём.</summary>
+        /// <summary>Run up to the hatch from TopPoint, lift the lid and look into the opening.</summary>
         public void OpenHatch(IHatch hatch, float sec = 0.9f)
         {
             Begin("open_hatch", OpenHatchRoutine(hatch, sec));
@@ -273,7 +273,7 @@ namespace Kvartal.Story.Yarik
             GunDown();
             yield return Go(hatch.TopPoint, 5.6f, 0.15f);
             _y.TargetYaw = YMath.YawTo(hatch.Center.X - _y.Position.X, hatch.Center.Z - _y.Position.Z);
-            // обе лапы тянут крышку вверх
+            // pull the lid up with both wings
             _y.PoseL = new Vec3(-1.9f, 0f, -0.2f); _y.PoseR = new Vec3(-1.9f, 0f, 0.2f);
             var tw = new Coroutine(Tweens.Parallel(_dt, TweenPoseL(1.0f, 0.25f), TweenPoseR(1.0f, 0.25f)));
             _background.Add(tw);
@@ -284,7 +284,7 @@ namespace Kvartal.Story.Yarik
             End("open_hatch");
         }
 
-        /// <summary>Укрытие за поднятой крышкой: с западной стороны плоскости (петля у x0−0.1), в 0,5 м.</summary>
+        /// <summary>Take cover 0.5 m west of the raised lid's plane (hinge at x0−0.1).</summary>
         public static Vec3 LidCoverPoint(IHatch hatch)
         {
             Vec3 pivot = hatch.LidPivotPosition;
@@ -294,7 +294,7 @@ namespace Kvartal.Story.Yarik
             return p.WithY(y);
         }
 
-        /// <summary>Прячется за поднятой крышкой (щит), пригибается на seconds; threat — откуда стреляют.</summary>
+        /// <summary>Crouch behind the raised lid shield for seconds. threat is the source of incoming fire.</summary>
         public void CoverBehindHatch(IHatch hatch, Vec3 threat, float seconds = 3.0f)
         {
             Begin("cover_hatch", CoverBehindHatchRoutine(hatch, threat, seconds));
@@ -309,7 +309,7 @@ namespace Kvartal.Story.Yarik
             yield return Go(spot, 6.0f, 0.1f);
             Face(threat);
             Bg(TweenCrouch(0.9f, 0.25f));
-            // голова втянута, глаза на игрока
+            // head tucked in, eyes on the player
             yield return Frames(seconds);
             var tw2 = new Coroutine(TweenCrouch(0f, 0.3f));
             _background.Add(tw2);
@@ -317,7 +317,7 @@ namespace Kvartal.Story.Yarik
             End("cover_hatch");
         }
 
-        /// <summary>Спрыгнуть в люк вместе с игроком по пути DescendPath за dur секунд, приземление в коридоре.</summary>
+        /// <summary>Jump down the hatch with the player along DescendPath over dur seconds, landing in the corridor.</summary>
         public void DescendHatch(IHatch hatch, float dur = 2.1f)
         {
             Begin("descend", DescendHatchRoutine(hatch, dur));
@@ -356,9 +356,9 @@ namespace Kvartal.Story.Yarik
             End("descend");
         }
 
-        // ---------------------------------------------------------------- парта и укрытия
+        // ---------------------------------------------------------------- desk and cover
 
-        /// <summary>Встаёт с противоположной от dir стороны парты и толкает её на dist метров (крылья вперёд).</summary>
+        /// <summary>Stand on the side of the desk opposite dir and push it dist meters with wings extended forward.</summary>
         public void PushDesk(IDesk desk, Vec3 dir, float dist = 1.5f, float speed = 1.6f)
         {
             Begin("push_desk", PushDeskRoutine(desk, dir, dist, speed));
@@ -388,7 +388,7 @@ namespace Kvartal.Story.Yarik
                 if (moved - lastMoved < 0.02f * _dt * 60.0f * 0.2f) stall += _dt;
                 else stall = 0f;
                 lastMoved = Math.Max(lastMoved, moved);
-                if (stall > 1.5f || elapsed > 10.0f) break;   // упёрлась в стену или другую парту
+                if (stall > 1.5f || elapsed > 10.0f) break;   // blocked by a wall or another desk
                 desk.LinearVelocity = Vec3.Lerp(desk.LinearVelocity, dir * speed, 0.25f);
                 Vec3 p = desk.Position - dir * 0.85f;
                 p = p.WithY(Ground(p));
@@ -410,7 +410,7 @@ namespace Kvartal.Story.Yarik
             End("push_desk");
         }
 
-        /// <summary>Присесть за предметом в radius от центра на стороне от угрозы; shoot=true: иногда выглядывает и стреляет.</summary>
+        /// <summary>Crouch behind the object at radius from its center on the side away from the threat. If shoot=true, occasionally peek out and fire.</summary>
         public void CoverBehind(ICoverObject obj, Vec3 threat, float seconds = 4.0f, bool shoot = true, float radius = 0.7f)
         {
             Begin("cover", CoverBehindRoutine(obj, threat, seconds, shoot, radius));
@@ -433,7 +433,7 @@ namespace Kvartal.Story.Yarik
             {
                 yield return null;
                 t += _dt;
-                // пригнулся; когда есть цель, вскакивает на 1,1 с и стреляет
+                // crouch until a target appears, then pop up for 1.1 s and fire
                 bool up = _gun != null && shoot && _gun.HasTarget && YMath.FMod(t, 3.2f) < 1.1f;
                 _y.Crouch = YMath.MoveToward(_y.Crouch, up ? 0.25f : 0.85f, _dt * 5.0f);
             }
@@ -442,7 +442,7 @@ namespace Kvartal.Story.Yarik
             End("cover");
         }
 
-        // ---------------------------------------------------------------- прочее
+        // ---------------------------------------------------------------- other actions
 
         public void GunDown()
         {
@@ -453,7 +453,7 @@ namespace Kvartal.Story.Yarik
             }
         }
 
-        /// <summary>Повести игрока по точкам маршрута (бежит впереди). Нужен подключённый Leader.</summary>
+        /// <summary>Run ahead of the player to lead them along the waypoints. Requires an attached Leader.</summary>
         public void Lead(IEnumerable<Vec3> route)
         {
             if (Leader == null) throw new InvalidOperationException("Lead: Leader не подключён (YarikCombat.setup)");
@@ -464,7 +464,7 @@ namespace Kvartal.Story.Yarik
             Leader.Go();
         }
 
-        /// <summary>Ярик вздрагивает и приседает (очередь вертолёта над головой).</summary>
+        /// <summary>Yarik flinches and crouches as a helicopter burst passes overhead.</summary>
         public void Flinch(float sec = 0.8f)
         {
             Leader?.Duck(sec);

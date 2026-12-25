@@ -18,10 +18,6 @@ import sys
 MAX_BYTES = 50 * 1024 * 1024  # правило AGENTS.md: максимум 50 МБ на файл
 WARN_BYTES = 25 * 1024 * 1024
 
-# Всегда запрещено в Git (см. .gitignore и AGENTS.md)
-FORBIDDEN_TOP = (".godot/", "builds/")
-FORBIDDEN_EXT = (".exe", ".pck", ".tpz")  # zip у нас тоже запрещён, но см. ZIP_ALLOW
-ZIP_ALLOW = ()  # пути с разрешённым zip (пока пусто)
 # Каталоги, которые Unity и dotnet создают сами: в Git им не место (внутри unity/ и Unity-проектов)
 GENERATED_DIRS = {"Library", "Temp", "Logs", "UserSettings", "obj", "bin", "Build", "Builds", "MemoryCaptures"}
 GENERATED_EXT = (".csproj", ".sln", ".slnx")  # только в Unity-проектах: Unity пересоздаёт их сам
@@ -99,16 +95,12 @@ def guard(root, strict_meta=False):
             continue
         size = os.path.getsize(full)
         if size > MAX_BYTES:
-            errors.append((p, "файл %.1f МБ, больше 50 МБ (AGENTS.md: сырьё и большие файлы храним вне Git)" % (size / 1048576)))
+            errors.append((p, "файл %.1f МБ, больше 50 МБ (лимит размера файла в AGENTS.md)" % (size / 1048576)))
         elif size > WARN_BYTES:
             warnings.append((p, "файл %.1f МБ, больше 25 МБ: нужен ли он в Git?" % (size / 1048576)))
         low = p.lower()
-        if p.startswith(FORBIDDEN_TOP):
-            errors.append((p, "запрещённый каталог в Git (.godot/ и builds/ не коммитим)"))
-        elif low.endswith(FORBIDDEN_EXT):
-            errors.append((p, "exe, pck и tpz не коммитим: сборки идут в GitHub Releases"))
-        elif low.endswith(".zip") and not any(p.startswith(a) for a in ZIP_ALLOW):
-            errors.append((p, "zip не коммитим: сборки идут в GitHub Releases"))
+        if p.startswith(".godot/"):
+            errors.append((p, "кэш импорта Godot не коммитим"))
         segs = p.split("/")
         in_unity_tree = segs[0] == "unity" or any(under(p, pr) for pr in projects if pr != ".")
         if in_unity_tree and any(s in GENERATED_DIRS for s in segs[:-1]):

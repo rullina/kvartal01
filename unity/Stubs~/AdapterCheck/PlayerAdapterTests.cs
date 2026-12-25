@@ -8,7 +8,7 @@ using CoreVector2 = System.Numerics.Vector2;
 
 namespace Kvartal.AdapterCheck
 {
-    /// <summary>Адаптер игрока на заглушках: перевод осей, подъём, лестница, камера. Физики Unity здесь нет.</summary>
+    /// <summary>Test player adapter axis conversion, step-up, ladder and camera behavior with stubs, without Unity physics.</summary>
     public class PlayerAdapterTests
     {
         PlayerAdapter player;
@@ -63,7 +63,7 @@ namespace Kvartal.AdapterCheck
         [Test]
         public void ForwardWalkMovesAlongPlusZInUnity()
         {
-            // Пол: каждый такт ход принимается как есть и «стою на земле».
+            // Floor stub accepts the full move and reports grounded on every tick.
             CharacterController.MoveHandler = (c, m) => (new Vector3(m.x, 0f, m.z), true);
             var keys = new Keys { Forward = true };
             player.InputSource = keys;
@@ -87,12 +87,12 @@ namespace Kvartal.AdapterCheck
                 bool forward = Mathf.Abs(dir.z - 1f) < 1e-4f;
                 bool up = dir.y > 0.9f;
                 bool down = dir.y < -0.9f;
-                if (forward && p1.y < 0.5f)                       // упор в уступ с нормалью к игроку (−Z в Unity)
+                if (forward && p1.y < 0.5f)                       // ledge blocks movement with its normal facing the player (−Z in Unity)
                 {
                     hit = new RaycastHit { normal = new Vector3(0, 0, -1), distance = 0.01f };
                     return true;
                 }
-                if (down)                                         // верх уступа ниже на 0,12 м от подъёма
+                if (down)                                         // top of the ledge 0.12 m above the starting position
                 {
                     hit = new RaycastHit { normal = Vector3.up, distance = 0.18f };
                     return true;
@@ -111,8 +111,8 @@ namespace Kvartal.AdapterCheck
         public void CameraYawPitchAndFov()
         {
             player.InputSource = new Keys();
-            player.View.Yaw = Math.PI / 2;      // взгляд налево в осях Godot
-            player.View.Pitch = 0.5;            // вверх
+            player.View.Yaw = Math.PI / 2;      // look left in Godot coordinates
+            player.View.Pitch = 0.5;            // up
             Upd(player);
             Vector3 look = player.head.localRotation * (cam.transform.localRotation * Vector3.forward);
             Assert.AreEqual(-Mathf.Cos(0.5f), look.x, 1e-4, "yaw 90° в Godot — влево (−X в обоих мирах)");

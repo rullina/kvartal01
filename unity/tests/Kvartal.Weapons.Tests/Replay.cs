@@ -8,8 +8,8 @@ using Xunit;
 namespace Kvartal.Weapons.Tests
 {
     /// <summary>
-    /// Прокрутка сценария из weapons.json: те же действия по тем же тактам, что делал Godot
-    /// (ввод, hold() игрока, физика оружия, процесс). Сверяются состояния оружия и все выстрелы.
+    /// Replay weapons.json with the same actions at the same ticks as Godot
+    /// (input, player hold(), weapon physics, process). Compare weapon states and every shot.
     /// </summary>
     sealed class Replay
     {
@@ -29,7 +29,7 @@ namespace Kvartal.Weapons.Tests
             Weapon.SfxPlayed += (n, db) => Sfx.Add((n, db));
         }
 
-        /// <summary>Длины клипов перезарядки из векторов Godot: ammo.length = клип × 0,92.</summary>
+        /// <summary>Reload clip lengths from Godot vectors, where ammo.length = clip × 0.92.</summary>
         public static WeaponOptions OptionsFor(string weapon)
         {
             var o = new WeaponOptions { HasViewModel = true };
@@ -76,7 +76,7 @@ namespace Kvartal.Weapons.Tests
             }
         }
 
-        /// <summary>Один такт движка.</summary>
+        /// <summary>One engine tick.</summary>
         public void Step(bool held, JsonElement actions)
         {
             Apply(actions);
@@ -118,7 +118,7 @@ namespace Kvartal.Weapons.Tests
             throw new ArgumentException($"{Weapon.Id}: поле {f}");
         }
 
-        /// <summary>Выполнить сценарий целиком, сверяя каждый такт с Godot.</summary>
+        /// <summary>Run the full scenario and compare every tick with Godot.</summary>
         public static Replay Run(string id)
         {
             JsonElement run = Vectors.Run(id);

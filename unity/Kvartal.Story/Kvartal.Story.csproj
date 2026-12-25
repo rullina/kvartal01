@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Чистая логика без UnityEngine: подключается в Unity как исходники или DLL (netstandard2.1, C# 9). -->
+  <!-- Story logic has no UnityEngine dependency. Use source or a DLL in Unity (netstandard2.1, C# 9). -->
   <PropertyGroup>
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>9.0</LangVersion>

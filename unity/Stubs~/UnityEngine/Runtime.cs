@@ -43,8 +43,8 @@ namespace UnityEngine
     }
 
     /// <summary>
-    /// JsonUtility через System.Text.Json: читает публичные поля и массивы, лишние ключи игнорирует, как Unity.
-    /// Отличия: ToJson пишет и публичные свойства (в Unity их нет), prettyPrint не влияет на состав.
+    /// JsonUtility uses System.Text.Json to read public fields and arrays, ignoring extra keys as Unity does.
+    /// Unlike Unity, ToJson also writes public properties. prettyPrint leaves the set of fields and properties unchanged.
     /// </summary>
     public static class JsonUtility
     {
@@ -68,7 +68,7 @@ namespace UnityEngine
 
     public static class ScreenCapture
     {
-        /// <summary>Кадра нет: в заглушке ничего не рисуется. Тест может подложить свой.</summary>
+        /// <summary>The stub renders nothing, so there is no frame unless the test supplies one.</summary>
         public static Func<Texture2D> Provider;
         public static Texture2D CaptureScreenshotAsTexture() => Provider?.Invoke();
     }
@@ -112,7 +112,7 @@ namespace Unity.Profiling
     public struct ProfilerRecorder : IDisposable
     {
         public static ProfilerRecorder StartNew(ProfilerCategory category, string statName, int capacity = 1) => default;
-        /// <summary>Счётчиков нет: Valid всегда false.</summary>
+        /// <summary>No counters are available. Valid is always false.</summary>
         public bool Valid => false;
         public long LastValue => 0;
         public void Dispose() { }

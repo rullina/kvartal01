@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Kvartal.Story.Tests
 {
-    /// <summary>Поведение ведущего вне золотой трассы: обход препятствий, ускорение, ожидание, окна. Аналог частей tests/yarik_school.gd.</summary>
+    /// <summary>Leader behavior beyond the golden trace covers obstacle avoidance, acceleration, waiting and windows, as in parts of tests/yarik_school.gd.</summary>
     public class YarikLeaderTests
     {
         const double Dt = 1.0 / 60.0;
@@ -70,7 +70,7 @@ namespace Kvartal.Story.Tests
             Assert.True(lead <= YarikLeader.LeadMax + 2.5 && lead > 2.0, "дистанция " + lead);
             Assert.NotEmpty(r.Y.Says);
             Assert.All(r.Y.Says, s => Assert.Contains(s.text, YarikLeader.Calls));
-            Assert.All(r.Y.Says, s => Assert.Equal("", s.voice));    // записи голоса нет, остаются субтитры
+            Assert.All(r.Y.Says, s => Assert.Equal("", s.voice));    // no voice recording, so subtitles remain
         }
 
         [Fact]
@@ -91,7 +91,7 @@ namespace Kvartal.Story.Tests
             r.Run(0.6);
             Assert.True(r.L.CurrentSpeed > YarikLeader.Speed, "игрок рядом: быстрее обычного бега");
             Assert.True(r.L.CurrentSpeed <= YarikLeader.SpeedFast + 1e-6);
-            // игрок догоняет: в состоянии ожидания lead < LeadResume возвращает бег
+            // when the player catches up, lead < LeadResume switches from waiting back to running
             r.Run(3);
             Assert.Equal(LeaderState.Wait, r.L.State);
             r.P.Position = r.L.Sample(r.L.S - 4.0);
@@ -118,7 +118,7 @@ namespace Kvartal.Story.Tests
         public void Dodges_sideways_around_an_obstacle()
         {
             var r = new Rig();
-            // «опрокинутая парта» на оси маршрута: сплошная, если Z близка к оси
+            // overturned desk on the route axis blocks movement when Z is close to the axis
             r.W.BlockedFn = (from, dir) => from.X > 10f && from.X < 12f && Math.Abs(from.Z - 3.5f) < 0.3f;
             r.L.Go();
             double maxLat = 0;
@@ -137,7 +137,7 @@ namespace Kvartal.Story.Tests
         public void Skips_forward_when_completely_stuck()
         {
             var r = new Rig();
-            r.W.BlockedFn = (from, dir) => from.X > 10f && from.X < 11.5f;   // сплошная стена
+            r.W.BlockedFn = (from, dir) => from.X > 10f && from.X < 11.5f;   // solid wall
             r.L.Go();
             r.P.Position = r.L.Sample(4);
             double stuckAt = -1, after = -1;
@@ -164,10 +164,10 @@ namespace Kvartal.Story.Tests
             for (int i = 0; i < 60 * 10 && r.L.State != LeaderState.Done; i++) { r.L.Tick(Dt); r.P.Position = r.L.Sample(Math.Max(0, r.L.S - 4.0)); }
             Assert.Equal(LeaderState.Done, r.L.State);
             Assert.Equal(1, fin);
-            Assert.Equal(new[] { 1 }, wps);                          // финиш (s >= длина-0.05) наступает раньше, чем s >= последняя точка
+            Assert.Equal(new[] { 1 }, wps);                          // finish (s >= length−0.05) precedes s >= the final waypoint
             Assert.Equal(0f, r.Y.ExtSpeed);
             r.L.Tick(Dt);
-            Assert.Equal(1, fin);                                    // после «готово» не повторяет
+            Assert.Equal(1, fin);                                    // no repeat after "done"
         }
 
         [Fact]
@@ -184,7 +184,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal(pos, r.Y.Position);
         }
 
-        // ---------------------------------------------------------------- окна
+        // ---------------------------------------------------------------- windows
 
         static List<WindowInfo> OneWindow(FakeGlass glass) => new List<WindowInfo>
         {
@@ -198,10 +198,10 @@ namespace Kvartal.Story.Tests
             var wins = new List<WindowInfo>
             {
                 new WindowInfo { Pos = new Vec3(20f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 4.35f },
-                new WindowInfo { Pos = new Vec3(24f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 4.35f },   // ближе 9 м: отбросит
-                new WindowInfo { Pos = new Vec3(30f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 0.6f },    // другой этаж
-                new WindowInfo { Pos = new Vec3(2f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 4.35f },    // s ≤ 4: отбросит
-                new WindowInfo { Pos = new Vec3(36f, 6.12f, 20f), Out = new Vec3(0, 0, 1), FloorY = 4.35f },      // дальше 5 м от маршрута
+                new WindowInfo { Pos = new Vec3(24f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 4.35f },   // reject if closer than 9 m
+                new WindowInfo { Pos = new Vec3(30f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 0.6f },    // different floor
+                new WindowInfo { Pos = new Vec3(2f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 4.35f },    // reject if s ≤ 4
+                new WindowInfo { Pos = new Vec3(36f, 6.12f, 20f), Out = new Vec3(0, 0, 1), FloorY = 4.35f },      // more than 5 m from the route
                 new WindowInfo { Pos = new Vec3(32f, 6.12f, 2.19f), Out = new Vec3(0, 0, -1), FloorY = 4.35f },
             };
             Assert.Equal(2, r.L.FindWindows(wins));
@@ -221,9 +221,9 @@ namespace Kvartal.Story.Tests
 
             var noTarget = new Rig(new FakeRandom(0f));
             noTarget.L.WindowChance = 1f;
-            noTarget.Threats.All.Add(new FakeThreat { Position = new Vec3(20, 0, 10), Alive = true });      // не с той стороны
-            noTarget.Threats.All.Add(new FakeThreat { Position = new Vec3(20, 0, -10), Alive = false });    // мёртв
-            noTarget.Threats.All.Add(new FakeThreat { Position = new Vec3(20, 0, -100) });                  // дальше 80 м
+            noTarget.Threats.All.Add(new FakeThreat { Position = new Vec3(20, 0, 10), Alive = true });      // wrong side
+            noTarget.Threats.All.Add(new FakeThreat { Position = new Vec3(20, 0, -10), Alive = false });    // dead
+            noTarget.Threats.All.Add(new FakeThreat { Position = new Vec3(20, 0, -100) });                  // farther than 80 m
             noTarget.L.FindWindows(OneWindow(new FakeGlass()));
             noTarget.L.Go();
             int stops = 0;
@@ -267,18 +267,18 @@ namespace Kvartal.Story.Tests
             Assert.Equal(new[] { WindowPhase.Approach, WindowPhase.HopUp, WindowPhase.Fire, WindowPhase.HopDown }, phases);
             Assert.True(glass.Broken);
             Assert.Equal(new Vec3(0, 0, -4), glass.Impulse);          // out · 4
-            Assert.Equal(new[] { "swat", "police" }, r.Gun.Groups);   // после окна цели как раньше
+            Assert.Equal(new[] { "swat", "police" }, r.Gun.Groups);   // restore the original targets after leaving the window
             Assert.True(r.Gun.NeedsLos); Assert.Equal(1f, r.Gun.PauseScale); Assert.False(r.Gun.BodyTurn);
             Assert.True(r.Gun.Lowered > 0);
             Assert.Equal(LeaderState.Done, r.L.State);
-            // подоконник на 0,8 м выше пола: точка прыжка на высоте окна
+            // sill 0.8 m above the floor, so the jump point is at window height
             Assert.Equal(6.12f - 1.94f * 0.5f + 0.05f, stop.SillPt.Y, 3);
         }
 
         [Fact]
         public void Does_not_break_already_broken_glass_and_dice_come_first()
         {
-            // бросок кубика идёт до проверки цели: при выпавшем «нет» цель не проверяется и остановки нет
+            // roll before checking for a target. A failed roll skips both the check and the stop.
             var rng = new FakeRandom(0.9f);                           // 0,9 ≥ 0,55
             var r = new Rig(rng);
             r.Threats.All.Add(new FakeThreat { Position = new Vec3(20, 0, -10) });
@@ -286,10 +286,10 @@ namespace Kvartal.Story.Tests
             r.L.Go();
             for (int i = 0; i < 60 * 12; i++) { r.L.Tick(Dt); r.P.Position = r.L.Sample(Math.Max(0, r.L.S - 4)); }
             Assert.NotEqual(LeaderState.Window, r.L.State);
-            Assert.True(r.L.Stops[0].Used);                           // окно отмечено использованным
+            Assert.True(r.L.Stops[0].Used);                           // window marked as used
         }
 
-        // ---------------------------------------------------------------- маршрут
+        // ---------------------------------------------------------------- route
 
         [Fact]
         public void Corridor_path_points_in_both_directions()

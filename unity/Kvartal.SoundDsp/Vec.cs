@@ -1,8 +1,8 @@
 namespace Kvartal.SoundDsp
 {
-    // Дубль Vec3 удалён: модуль использует Kvartal.Contracts.Vec3.
+    // This module uses Kvartal.Contracts.Vec3 after removal of the duplicate Vec3.
 
-    /// <summary>Vector4 Godot (четыре покрытия дороги): индексатор и float32-хранение.</summary>
+    /// <summary>Godot Vector4 for four road surfaces, with an indexer and float32 storage.</summary>
     public struct Vec4
     {
         public float X, Y, Z, W;

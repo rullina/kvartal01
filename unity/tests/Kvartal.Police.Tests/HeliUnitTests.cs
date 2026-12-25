@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Kvartal.Vehicles.Police.Tests
 {
-    /// <summary>Проверки того, что в векторах Godot случайно: разброс очереди, пауза, поток от винта.</summary>
+    /// <summary>Test random elements in the Godot vectors, including burst spread, pause and rotor wash.</summary>
     public class HeliUnitTests
     {
         static PoliceHeli Make(string kind, IRandom rnd, FakeHeliEnv env, Vec3 at)
@@ -16,7 +16,7 @@ namespace Kvartal.Vehicles.Police.Tests
         [Fact]
         public void BurstRoundsAimAtFeetWithMiddleRandom()
         {
-            // randf() = 0.5 везде: разброс по X, Z нулевой, высота прицела = глаза − 1.45 + 0.1, прицельных пуль нет
+            // randf() always returns 0.5, giving zero X and Z spread, aim height = eyes − 1.45 + 0.1 and no aimed rounds
             var env = new FakeHeliEnv();
             var h = Make("police", new Seq(0.5), env, new Vec3(0f, 25f, -30f));
             h.Burst = new HeliBurst { Left = 4, Total = 4, Start = new Vec3(5f, 0f, -55f), End = new Vec3(-3f, 0f, -62f) };
@@ -29,13 +29,13 @@ namespace Kvartal.Vehicles.Police.Tests
                 Assert.Equal(1.0, r.Damage);
                 Assert.Equal(2.5, r.Gravity);
             });
-            // последняя пуля идёт к конечной точке очереди: u = 1 − 0/4
+            // last bullet goes to the burst endpoint at u = 1 − 0/4
             Vec3 aim = env.Rounds.Last().Aim;
             Assert.Equal(-3.0, aim.X, 3);
             Assert.Equal(-62.0, aim.Z, 3);
             Assert.Equal(0.1, aim.Y, 3);
             Assert.Null(h.Burst);
-            // пауза после очереди 0.9 + 0.9 × 0.5 = 1.35 с, дальше она убывает по тактам
+            // post-burst pause starts at 0.9 + 0.9 × 0.5 = 1.35 s and decreases each tick
             Assert.InRange(h.GunCool, 0.5, 1.35);
         }
 
@@ -49,13 +49,13 @@ namespace Kvartal.Vehicles.Police.Tests
             h.GunCool = 0.0;
             h.Step(1.0 / 60.0);
             Assert.NotNull(h.Burst);
-            Assert.Equal(10, h.Burst.Total);   // randf = 0 → нижняя граница серии police [10, 18]
+            Assert.Equal(10, h.Burst.Total);   // randf = 0 selects the lower bound of the police burst range [10, 18]
             var g = Make("gunship", new Seq(1.0), env, new Vec3(0f, 20f, 0f));
             g.HoverAt(new Vec3(0f, 20f, 0f));
             g.GunCool = 0.0;
             g.Step(1.0 / 60.0);
             Assert.NotNull(g.Burst);
-            Assert.Equal(70, g.Burst.Total);   // randf = 1 → верхняя граница серии gunship [40, 70]
+            Assert.Equal(70, g.Burst.Total);   // randf = 1 selects the upper bound of the gunship burst range [40, 70]
         }
 
         [Fact]
@@ -76,14 +76,14 @@ namespace Kvartal.Vehicles.Police.Tests
         public void DownwashShakeFollowsFormula()
         {
             var env = new FakeHeliEnv();
-            // над самой целью на высоте 10: k = (1 − 0) × (1 − (10 − 4)/26)
+            // directly above the target at height 10, k = (1 − 0) × (1 − (10 − 4)/26)
             var h = Make("police", new Seq(0.5), env, new Vec3(0f, 10f, -60f));
             double shake = 0;
             h.Shake += s => shake += s;
             h.Step(1.0 / 60.0);
             double k = 1.0 - (10.0 - 4.0) / 26.0;
             Assert.Equal(k * (1.0 / 60.0) * 0.8 * 1.2, shake, 6);
-            // далеко: потока нет
+            // no rotor wash at a distance
             shake = 0;
             h.Position = new Vec3(500f, 10f, -60f);
             h.Step(1.0 / 60.0);
@@ -100,7 +100,7 @@ namespace Kvartal.Vehicles.Police.Tests
             for (int i = 0; i < 5; i++) h.OnBullet(new BulletHitInfo { Source = "rifle", Zone = "body", Position = Vec3.Zero });
             Assert.Equal(1, msgs);
             Assert.True(double.IsInfinity(h.Health));
-            // не-цель (источник без веса) искры даёт, сообщения и урона нет
+            // a source with no weight produces sparks but no message or damage
             Assert.False(h.OnBullet(new BulletHitInfo { Source = "heli", Zone = "body" }));
             Assert.Equal(1, msgs);
         }
@@ -125,7 +125,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.Equal(5, h.Route.Count);
             Assert.Equal(HeliMode.Route, h.Mode);
             Assert.True(h.EngageAfterRoute);
-            // точка входа — на 260 м от крыши игрока и на 26 м выше
+            // entry point 260 m from the player's roof and 26 m higher
             Vec3 roof = env.TargetEye - new Vec3(0f, 1.45f, 0f);
             Assert.Equal(260.0, new Vec3(h.Position.X - roof.X, 0f, h.Position.Z - roof.Z).Length, 2);
             Assert.Equal(26.0, h.Position.Y - roof.Y, 3);
@@ -146,7 +146,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.Equal(HeliMode.Wreck, h.Mode);
             Assert.Equal(1, crashed);
             Assert.Equal(0.55, h.Position.Y, 5);
-            Assert.Equal(-1.05, h.Bank, 6);   // randf = 0.0 < 0.5 → крен в минус
+            Assert.Equal(-1.05, h.Bank, 6);   // randf = 0.0 < 0.5 gives negative roll
         }
     }
 }

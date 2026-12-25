@@ -1,5 +1,5 @@
-"""Синтез звуков потока «Звук» (винты, турбины, миниган, саб для взрыва). python3 synth.py <out_dir>
-Порт heli-audio.js (WebAudio) в WAV; петли со швом без щелчка (целое число периодов)."""
+"""Synthesize audio for rotors, turbines, minigun and explosion sub-bass with python3 synth.py <out_dir>
+This WAV port of heli-audio.js (WebAudio) loops over whole periods to avoid clicks at the seam."""
 import sys, wave, numpy as np
 SR = 44100; TAU = 2*np.pi
 out = sys.argv[1]
@@ -10,7 +10,7 @@ def lp(d, fc):
         y += a*(x-y); o[i] = y
     return o
 
-def lp_fast(d, fc):  # однополюсный ФНЧ векторно через scipy-free рекурсию по блокам
+def lp_fast(d, fc):  # Single-pole low-pass filter using recurrence without SciPy.
     return lp(d, fc)
 
 def save(name, d, peak=0.89):
@@ -35,7 +35,7 @@ def rotor(blades, rps, seed):
         slap[idx] += r.uniform(-1, 1, L)*np.exp(-t/.011)*amp
         thump[idx] += np.sin(TAU*52*t)*np.exp(-t/.035)*amp*(1-np.exp(-t/.002))
     slap = lp(slap, 1700)
-    # жёстче, чем в браузере: больше «хлопка» лопасти и низа
+    # Stronger blade slap and bass than in the browser.
     return slap*1.1 + thump*1.6 + rumble/np.abs(rumble).max()*0.35
 
 def turbine(f0, seed):
@@ -53,7 +53,7 @@ def brrt(rate, seed):
     return lp(d, 2600)
 
 def sub_boom(seed):
-    # низкий удар взрыва: падающий тон 70→28 Гц + шумовой рокот, 2.6 с
+    # Explosion thump with a falling 70→28 Hz tone and noise rumble over 2.6 s.
     n = int(SR*2.6); t = np.arange(n)/SR; r = rng(seed)
     f = 28+42*np.exp(-t/.25); ph = np.cumsum(TAU*f/SR)
     tone = np.sin(ph)*np.exp(-t/.7)*(1-np.exp(-t/.004))
@@ -61,10 +61,10 @@ def sub_boom(seed):
     return tone*1.0 + rum*.55
 
 def crack(seed):
-    # сверхзвуковой щелчок пули у уха (пролёт)
+    # Supersonic crack of a bullet passing the listener’s ear.
     n = int(SR*.12); t = np.arange(n)/SR; r = rng(seed)
     d = r.uniform(-1, 1, n)*np.exp(-t/.004)
-    d = d - lp(d, 1800)  # ФВЧ
+    d = d - lp(d, 1800)  # High-pass filter
     return d + np.sin(TAU*1900*t)*np.exp(-t/.003)*.4
 
 def tinnitus():

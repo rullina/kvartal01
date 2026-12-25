@@ -1,0 +1,6 @@
+{
+  "name": "Kvartal.Duel.EditMode",
+  "includePlatforms": ["Editor"],
+  "references": ["Kvartal.Duel", "Kvartal.DemoReactions", "Kvartal.Core.Player.Adapter"],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

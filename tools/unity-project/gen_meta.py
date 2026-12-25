@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Создаёт недостающие .meta для файлов Unity-проекта с постоянными GUID.
+"""Create missing Unity .meta files with stable GUIDs.
 
-Зачем: без .meta Unity выдумает случайные GUID при первом открытии, и любые ссылки между ассетами
-(сцены, префабы, Input Actions) рвутся при каждой новой выгрузке. GUID здесь = md5 от пути файла
-относительно корня репозитория, поэтому одинаков на всех машинах и при повторном запуске.
+Without .meta files Unity assigns random GUIDs on first open, breaking references between assets
+(scenes, prefabs, Input Actions) on each fresh checkout. Use the MD5 of each repository-relative path
+to keep the GUID stable across machines and runs.
 
-Что НЕ делает: не трогает существующие .meta; не создаёт .meta для типов, настройки импорта которых
-Unity подбирает сам (png, glb, wav и т. д.): их Unity создаст сам, и коммитит их тот, кто импортирует ассет.
+Leave existing .meta files unchanged. Skip types for which Unity selects import settings (png, glb, wav, etc.).
+Unity creates those .meta files. Whoever imports the asset commits them.
 
-Запуск из корня репозитория:
-    python3 tools/unity-project/gen_meta.py          # создать недостающие
-    python3 tools/unity-project/gen_meta.py --check  # только проверить, код 1 если чего-то не хватает
-    python3 tools/unity-project/gen_meta.py --prune  # заодно удалить .meta, у которых нет файла
+Run from the repository root
+    python3 tools/unity-project/gen_meta.py          # Create missing files.
+    python3 tools/unity-project/gen_meta.py --check  # Check only. Exit 1 for missing or orphaned files.
+    python3 tools/unity-project/gen_meta.py --prune  # Also remove orphaned .meta files.
 """
 import hashlib
 import os
@@ -23,7 +23,7 @@ ROOTS = [
     "unity/Kvartal.Doors",
     "unity/Kvartal.SoundDsp",
 ]
-# Корень пакета `file:` метафайла не имеет: Unity его не просит.
+# Unity does not require a .meta file for a `file:` package root.
 PACKAGE_ROOTS = {"unity/Kvartal.Story", "unity/Kvartal.Doors", "unity/Kvartal.SoundDsp"}
 SKIP_DIRS = {"bin", "obj", "TestResults", ".dotnet-obj"}
 
@@ -43,7 +43,7 @@ SHADER = (HEAD + "ShaderImporter:\n  externalObjects: {{}}\n  defaultTextures: [
 SHADER_INC = HEAD + "ShaderIncludeImporter:\n  externalObjects: {{}}\n" + TAIL
 PKG = HEAD + "PackageManifestImporter:\n  externalObjects: {{}}\n" + TAIL
 
-# InputActionImporter.cs.meta из com.unity.inputsystem 1.14.2
+# InputActionImporter.cs.meta from com.unity.inputsystem 1.14.2
 INPUT_ACTIONS = HEAD + """ScriptedImporter:
   internalIDToNameTable: []
   externalObjects: {{}}

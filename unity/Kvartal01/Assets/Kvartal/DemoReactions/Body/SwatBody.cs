@@ -28,6 +28,9 @@ namespace Kvartal.DemoReactions
 
         public bool Down { get; private set; }
         public bool Rising { get; private set; }
+        // The isolated I-13 candidate owns the active rigidbodies. The actor still
+        // decides damage, collapse, rising and fire through the usual game path.
+        public bool ExternalMotion { get; set; }
         public bool NeedsPose => !Down;
         public bool Staggered => staggerTime > 0;
         public float RiseCrouch => Rising ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / RiseTime)) : 0;
@@ -213,12 +216,15 @@ namespace Kvartal.DemoReactions
             Rising = false;
             ClearSprings();
             Physics.SyncTransforms();
-            for (int i = 0; i < parts.Length; ++i)
+            if (!ExternalMotion)
             {
-                var rb = parts[i];
-                rb.isKinematic = false;
-                rb.linearVelocity = velocity[i];
-                rb.angularVelocity = spin[i];
+                for (int i = 0; i < parts.Length; ++i)
+                {
+                    var rb = parts[i];
+                    rb.isKinematic = false;
+                    rb.linearVelocity = velocity[i];
+                    rb.angularVelocity = spin[i];
+                }
             }
             parts[Chest].AddForce(direction * 32, ForceMode.Impulse);
             parts[Pelvis].AddForce(direction * 13, ForceMode.Impulse);
@@ -238,7 +244,7 @@ namespace Kvartal.DemoReactions
             }
             if (Rising) BlendFromFloor();
             else Spring(dt);
-            Follow(dt);
+            if (!ExternalMotion) Follow(dt);
         }
 
         void Spring(float dt)
@@ -271,7 +277,7 @@ namespace Kvartal.DemoReactions
                 saved[i] = t == bones[Pelvis] ? new Pose(t.position, t.rotation)
                     : new Pose(t.localPosition, t.localRotation);
             }
-            Kinematic();
+            if (!ExternalMotion) Kinematic();
 
             // Resume locomotion where the physics body stopped. Preserve the floor pose
             // while moving its parent, so the first frame of the blend cannot jump.
@@ -282,7 +288,7 @@ namespace Kvartal.DemoReactions
             standing.z = floorPose.position.z;
             root.position = standing;
             pelvis.SetPositionAndRotation(floorPose.position, floorPose.rotation);
-            Follow(0);
+            if (!ExternalMotion) Follow(0);
         }
 
         void BlendFromFloor()

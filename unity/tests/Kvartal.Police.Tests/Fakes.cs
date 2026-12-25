@@ -3,7 +3,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Vehicles.Police.Tests
 {
-    /// <summary>Мир как в tests/police_vectors.gd: пол на нулевой высоте, игрок-ноги в (0, 0, −60), глаза выше на 1.45.</summary>
+    /// <summary>World from tests/police_vectors.gd with the floor at zero, player feet at (0, 0, −60) and eyes 1.45 higher.</summary>
     sealed class FakeHeliEnv : IHeliEnvironment
     {
         public bool HasTarget { get; set; } = true;
@@ -33,7 +33,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Rounds.Add(new Round { Tick = Tick, Aim = LastAim, Origin = origin, Velocity = velocity, Gravity = gravity, Drag = drag, Damage = damage, Source = source, Tracer = tracer });
     }
 
-    /// <summary>Случайный ряд: по кругу выдаёт заданные числа.</summary>
+    /// <summary>Cycle through a supplied sequence of random numbers.</summary>
     sealed class Seq : IRandom
     {
         readonly double[] values;

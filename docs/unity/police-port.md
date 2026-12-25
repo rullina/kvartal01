@@ -1,40 +1,42 @@
-# Перенос логики полиции и вертолётов (U-53)
+# Police vehicle and helicopter logic (U-53)
 
-Статус: код и тесты готовы, Unity-адаптера нет. Репозиторий: rullina/kvartal01, PR #42.
+PR #42 in rullina/kvartal01 completed the code and tests. The Unity adapter was still pending at that stage.
 
-## Что где
+## Source mapping
 
 | Godot | C# (`unity/Kvartal01/Assets/Kvartal/Vehicles/Police/`) |
 | --- | --- |
 | `scripts/vehicles/vehicle.gd` | `PoliceCar`, `CarSpec`, `BezierPath` |
 | `scripts/vehicles/heli.gd` | `PoliceHeli`, `HeliSpec`, `HeliBurst`, `RoutePoint` |
-| `scripts/vehicles/heli_hitbox.gd` | зона приходит в `BulletHitInfo.Zone`, дальше `PoliceHeli.OnBullet` |
-| `VehFx.ground_y`, группа `player`, `Ballistics.fire`, дуло и наводка пушки | `IHeliEnvironment`, `ICarEnvironment` (`Contracts.cs`) |
+| `scripts/vehicles/heli_hitbox.gd` | Pass the zone in `BulletHitInfo.Zone` to `PoliceHeli.OnBullet`. |
+| `VehFx.ground_y`, `player` group, `Ballistics.fire`, gun muzzle and aiming | `IHeliEnvironment`, `ICarEnvironment` (`Contracts.cs`) |
 
-Ядро в осях Godot (вперёд −Z). Z меняется на границе Unity (`UnityAxes` из Kvartal.Contracts). Курс вертолёта `Yaw` в системе three.js, поворот узла: `(−Tilt, Yaw + π, −Bank)` (свойство `Rotation`).
+The core uses Godot axes (−Z forward). Flip Z at the Unity boundary with `UnityAxes` from Kvartal.Contracts. Helicopter `Yaw` uses the three.js convention. The node's `Rotation` is `(−Tilt, Yaw + π, −Bank)`.
 
-## Как пользоваться
+## Integration
 
-- Шаг: `car.Step(dt)`, `heli.Step(dt)` из `FixedUpdate` (Godot считал в `_physics_process`, 60 Гц).
-- Машина: `new PoliceCar("uaz"|"swat", random, env)`, `DrivePath(points, cruise)`, `Park`, `BulletHit(info)` (подключить к `IBulletTarget`), события `Arrived`, `Exploded`, `EngineDamaged`, `Effect`.
-- Вертолёт: `new PoliceHeli("police"|"gunship", random, env)`, `FlyPath`, `HoverAt`, `Engage`, `Approach`, `FireManual`, `OnBullet(info)` из хитбокса (зона в `info.Zone`), события `Destroyed`, `Crashed`, `Arrived`, `Damaged`, `Message`, `Effect`, `Shot`, `Shake`.
-- Что должен дать адаптер: модели и хитбоксы (индекс формы машины → зона через `CarSpec.ShapeZones`; хитбокс вертолёта пишет `info.Zone` и зовёт `OnBullet`), луч на землю, цель и её глаза, наводку пушки и положение дула, `Fire` в `BulletSimulator`.
-- Свет мигалок, прожекторы, винты (`Rpm`, `TailSpin`), звук, осколки, огонь остова, трассеры: из состояния и событий (`RedPhase`, `LightPulse`, `SearchAim`, `MuzzleHeat`, `Shot`).
+- Call `car.Step(dt)` and `heli.Step(dt)` from `FixedUpdate`. Godot used `_physics_process` at 60 Hz.
+- For cars use `new PoliceCar("uaz"|"swat", random, env)`, `DrivePath(points, cruise)`, `Park` and `BulletHit(info)` (wire to `IBulletTarget`). Events are `Arrived`, `Exploded`, `EngineDamaged` and `Effect`.
+- For helicopters use `new PoliceHeli("police"|"gunship", random, env)`, `FlyPath`, `HoverAt`, `Engage`, `Approach` and `FireManual`. Call `OnBullet(info)` from the hitbox with the zone in `info.Zone`. Events are `Destroyed`, `Crashed`, `Arrived`, `Damaged`, `Message`, `Effect`, `Shot` and `Shake`.
+- The adapter must supply models, hitboxes, a ground ray, the target and its eye position, gun aim, muzzle position and `Fire` in `BulletSimulator`. Map car shape indices through `CarSpec.ShapeZones`. The helicopter hitbox sets `info.Zone` and calls `OnBullet`.
+- Drive flashing lights, searchlights, rotors (`Rpm`, `TailSpin`), sound, debris, wreck fires and tracers from state and events (`RedPhase`, `LightPulse`, `SearchAim`, `MuzzleHeat`, `Shot`).
 
-## Как проверено
+## Verification
 
-`godot --headless --fixed-fps 60 --path . tests/police_vectors.tscn [-- --write]` гонит настоящие `vehicle.gd` и `heli.gd` и пишет `tests/vectors/police.json` (каждый 5-й такт). `dotnet test unity/tests/Kvartal.Police.Tests` проходит все такты и сверяет выборку до 2e-5: запечённая кривая `Curve3D` (длина, точки), езда трёх путей, серии попаданий по УАЗу и SWAT, подброс остова, полёт по точкам, орбита, заход, очередь, висение, падение полицейского вертолёта, броня ударного. Всего 25 тестов.
+`godot --headless --fixed-fps 60 --path . tests/police_vectors.tscn [-- --write]` runs the original `vehicle.gd` and `heli.gd` and exports every fifth tick to `tests/vectors/police.json` in write mode. `dotnet test unity/tests/Kvartal.Police.Tests` replays every tick and compares samples within 2e-5.
 
-Случайное в векторах не участвует (ключи `rnd_*`): разброс очереди, паузы, сторона скольжения, знак крена при ударе. Тесты берут `IRandom` с заданным рядом и проверяют границы и формулы (в том числе поток от винта, которого в Godot не видно).
+The 25 tests cover baked `Curve3D` length and points, three driving routes, repeated hits on UAZ and SWAT vehicles, wreck bounce, waypoint flight, orbit, attack run, burst fire, hovering, the police helicopter's fall and gunship armor.
 
-## Что сохранено как в оригинале (не чинилось)
+The vectors exclude random outcomes (`rnd_*` keys) for burst spread, pauses, sideslip direction and the sign of roll on impact. Tests use a fixed `IRandom` sequence to check bounds and formulas, including rotor wash that is invisible in Godot.
 
-- `prev_speed` в `_drive` берётся после обновления скорости, поэтому клевок носом при торможении не работает (`decel` всегда 0).
-- У ударного вертолёта здоровье бесконечно; в векторах оно записано как −1.
+## Original behavior retained
 
-## Не сделано и не проверено
+- `_drive` reads `prev_speed` after updating speed. Since `decel` is always 0, the nose never dips under braking.
+- The gunship has infinite health, represented by −1 in the vectors.
 
-- Unity, Windows, вид, звук и время кадра не запускались.
-- `HeliShot` и `Effect` описывают, что показать, но трассер, искры и взрыв рисует адаптер.
-- `unload_points`, `engine_point`, обугливание материалов, осколки (`VehDebris`) и слежение прожектора (`_aim_search`) относятся к моделям и остаются адаптеру.
-- Подлёт `Approach` и ручной огонь `FireManual` портированы, но векторов на них нет (проверены формулами).
+## Outside PR #42
+
+- Unity, Windows, visuals, sound and frame time were untested.
+- `HeliShot` and `Effect` describe what to show. The adapter renders tracers, sparks and explosions.
+- Model-specific adapter work includes `unload_points`, `engine_point`, charred materials, debris (`VehDebris`) and searchlight tracking (`_aim_search`).
+- The port includes `Approach` and manual fire (`FireManual`). Only formulas were checked for these two methods. They have no reference vectors.

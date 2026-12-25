@@ -1,72 +1,72 @@
-# Реакция манекена и два следа
+# Mannequin reactions and marks on skin and floor
 
-[rullina/kvartal01 #122](https://github.com/rullina/kvartal01/issues/122) · [отбор #125](https://github.com/rullina/kvartal01/issues/125) · [I-12, I-13, I-14](https://github.com/rullina/kvartal01/blob/f955f47/docs/map/ideas.md#i-12--декали-на-персонажах)
+[rullina/kvartal01 #122](https://github.com/rullina/kvartal01/issues/122) · [Selection #125](https://github.com/rullina/kvartal01/issues/125) · [I-12, I-13, I-14](https://github.com/rullina/kvartal01/blob/f955f47/docs/map/ideas.md#i-12--декали-на-персонажах)
 
-## Девять моментов в Unity Player
+## Nine moments in Unity Player
 
-Манекен поворачивается и реагирует на два толчка. Третий импульс снимает опору. Пока манекен падает и встаёт, пятно на сгибе торса движется вместе с кожей. По делениям круга видно, что следы на полу остаются на месте.
+The mannequin turns and reacts to two pushes. A third impulse removes support. As the mannequin falls and gets up, the mark at the torso crease follows the skin. The ticks around the circle show that the floor marks stay in place.
 
-| Стойка · 0,50 с | Первый толчок · 1,34 с | Поворот · 2,14 с |
+| Standing · 0.50 s | First push · 1.34 s | Turn · 2.14 s |
 |---|---|---|
-| ![Стойка перед началом](evidence/reaction-0581e7d/00-idle-1.png) | ![Первый след на торсе и на полу](evidence/reaction-0581e7d/01-impact-1.png) | ![При повороте пигмент остаётся на сгибе](evidence/reaction-0581e7d/02-turn-2.png) |
-| **Повтор · 2,98 с** | **Падение · 4,70 с** | **На полу · 5,82 с** |
-| ![Второй толчок с другой стороны](evidence/reaction-0581e7d/03-repeat-1.png) | ![Три следа в момент падения](evidence/reaction-0581e7d/04-fall-2.png) | ![Положение после падения сверху](evidence/reaction-0581e7d/05-ground-3.png) |
-| **Подъём · 6,50 с** | **Стойка · 7,74 с** | **После сброса** |
-| ![Подъём через приседание](evidence/reaction-0581e7d/06-rise-2.png) | ![Манекен встал в стороне от следов на полу](evidence/reaction-0581e7d/07-standing-1.png) | ![Очищенные торс и пол, исходное положение](evidence/reaction-0581e7d/08-reset-1.png) |
+| ![Initial stance](evidence/reaction-0581e7d/00-idle-1.png) | ![First marks on the torso and floor](evidence/reaction-0581e7d/01-impact-1.png) | ![Pigment stays on the crease during the turn](evidence/reaction-0581e7d/02-turn-2.png) |
+| **Second push · 2.98 s** | **Fall · 4.70 s** | **On the floor · 5.82 s** |
+| ![Second push from the other side](evidence/reaction-0581e7d/03-repeat-1.png) | ![Three marks during the fall](evidence/reaction-0581e7d/04-fall-2.png) | ![Overhead view after the fall](evidence/reaction-0581e7d/05-ground-3.png) |
+| **Getting up · 6.50 s** | **Standing · 7.74 s** | **After reset** |
+| ![Rising through a crouch](evidence/reaction-0581e7d/06-rise-2.png) | ![Mannequin standing clear of the floor marks](evidence/reaction-0581e7d/07-standing-1.png) | ![Clean torso and floor, original pose](evidence/reaction-0581e7d/08-reset-1.png) |
 
-[Прогон Win64](https://github.com/rullina/kvartal01/actions/runs/50215743008/job/154875219175) на [0581e7d](evidence/reaction-0581e7d/source.txt) собран из того же дерева, что [cca5977](https://github.com/rullina/kvartal01/commit/cca5977b2272f4ac32156789cb37b0f26f586987). Unity 6000.3.30f1, Windows Server 2022, PhysX, Direct3D 11 WARP. Размер снимков на этой машине составил 1024 × 720 при запрошенных 1280 × 720. [Артефакт с 194 JPG, 27 PNG и Player.log](https://github.com/rullina/kvartal01/actions/runs/50215743008/artifacts/17191242301) хранится 14 дней. Здесь сохранены исходные PNG без обработки.
+The [Win64 run](https://github.com/rullina/kvartal01/actions/runs/50215743008/job/154875219175) at [0581e7d](evidence/reaction-0581e7d/source.txt) used the same source tree as [cca5977](https://github.com/rullina/kvartal01/commit/cca5977b2272f4ac32156789cb37b0f26f586987). It ran on Unity 6000.3.30f1, Windows Server 2022, PhysX and Direct3D 11 WARP. This machine captured 1024 × 720 despite a request for 1280 × 720. The [artifact with 194 JPGs, 27 PNGs and Player.log](https://github.com/rullina/kvartal01/actions/runs/50215743008/artifacts/17191242301) had a 14-day retention period. The PNGs here are unprocessed originals.
 
-- Первую пару меток видно на всех кадрах между толчком и сбросом — [21 из 21](evidence/reaction-0581e7d/samples.csv). До первого воздействия и после сброса счётчик равен нулю. Проверены три заранее выбранные точки на торсе. Произвольный контакт с одеждой в этот опыт не входит.
-- Первая точка торса сместилась от начального положения на 1,641 м. [Максимальное расхождение](evidence/reaction-0581e7d/result.txt) вершины BakeMesh с расчётом по двум костям составило 0,0001 мм, сдвиг первого следа на полу — 0,0000 мм с точностью отчёта. Высота сустава головы менялась с 1,499 до 0,114 м и вернулась к 1,499 м.
-- Для оценки плавности можно открыть последовательность JPG с частотой 25 кадров в секунду. Звук и производительность на видеокарте не проверялись.
+- The first pair of marks remained visible in [all 21 sampled frames](evidence/reaction-0581e7d/samples.csv) from impact until reset. The count was zero before the first impact and after reset. The test used three predefined torso points and excluded arbitrary clothing contacts.
+- The first torso point moved 1.641 m from its starting position. The [maximum difference](evidence/reaction-0581e7d/result.txt) between the BakeMesh vertex and the two-bone calculation was 0.0001 mm. The first floor mark drifted 0.0000 mm at the reported precision. Head joint height fell from 1.499 m to 0.114 m and returned to 1.499 m.
+- Play the JPG sequence at 25 fps to judge smoothness. Audio and GPU performance were untested.
 
-## Запуск
+## Run the demo
 
-В Unity 6000.3.30f1 откройте проект `unity/Kvartal01`, выберите **Kvartal → Подготовить проект (URP, настройки игрока)**, затем `Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity` → Play. Сцена создаёт манекен и освещение при запуске. Для запуска плеера соберите Win64 через `FirstRun-Unity.cmd` и выполните из папки с EXE
+Open `unity/Kvartal01` in Unity 6000.3.30f1. Select **Kvartal → Подготовить проект (URP, настройки игрока)** to prepare URP and player settings. Open `Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity` and press Play. The scene creates the mannequin and lights at startup. To use the Player, build Win64 with `FirstRun-Unity.cmd` and run this command in the executable's directory.
 
 ```powershell
 .\Kvartal01.exe -kvReactionDemo
 ```
 
-При обычном запуске эта сборка открывает Boot. В демо смотрите на изгиб торса и положение первого оранжевого следа относительно разметки пола. Два разнонаправленных толчка сменяются падением и подъёмом. При слабом воздействии опора сохраняется, при сильном участвуют все 14 тел. Повторный удар можно дать и во время восстановления.
+A normal launch opens Boot. In the demo, watch the torso bend and the first orange mark relative to the floor markings. Two pushes from different directions precede a fall and recovery. A weak push leaves support in place. A strong push engages all 14 bodies. Another hit can land during recovery.
 
-| Ввод | Действие |
+| Input | Action |
 |---|---|
-| 1, 2, 3 | Спереди, справа, сверху слева. Камеру можно менять в любой фазе |
-| Пробел / F | Ручной толчок / падение, автоматическая серия приостанавливается |
-| R | Очистить пигмент и вернуть стойку, оставить ручной режим |
-| Enter | Сбросить и заново выполнить автоматическую серию |
+| 1, 2, 3 | Switch to front, right or upper-left view at any stage. |
+| Space / F | Trigger a manual push / fall and pause the automatic sequence. |
+| R | Clear pigment, restore the stance and stay in manual mode. |
+| Enter | Reset and replay the automatic sequence. |
 
-## Воспроизводимая проверка
+## Reproduce the check
 
 ```powershell
 .\Kvartal01.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -kvReactionCheck -kvReactionOut capture -logFile Player.log
 ```
 
-На Windows можно убрать `-force-driver-type-warp` для аппаратного рендера. Нужен вывод графики. В [CI](ci.md) плеер проходит эту проверку через Wine с программным рендером. Сводка задания содержит SHA сборки, итог и количество проверенных кадров. Автоматический прогон выключает ручной ввод и завершается с ненулевым кодом при ошибках.
+On Windows omit `-force-driver-type-warp` for hardware rendering. Graphics output is required. [CI](ci.md) runs this Player check under Wine with software rendering. The job summary includes the build SHA, result and number of frames checked. The automated run disables manual input and exits with a nonzero code on failure.
 
-- `motion/*.jpg` — фронтальная серия с шагом игрового времени 1/25 с. Это не замер производительности.
-- `00-idle-1.png` … `08-reset-3.png` — девять моментов, каждый с трёх камер. Время физики остановлено на период смены ракурса.
-- `samples.csv` — фаза, высота сустава головы, расстояние от вершины BakeMesh до точки, рассчитанной по двум костям, сдвиг первого следа и наличие цвета около проекций. При перекрытии метки с некоторого ракурса цвет может пропасть в отдельном кадре.
-- `result.txt` и `Player.log` — сводка и журнал. Пороги автопроверки составляют 2 мм для кожи и 1 мм для пола. Маска 7 означает, что пигмент обнаружен со всех трёх сторон за серию. После очистки проверяются три участка UV, количество следов и отключение прежнего объекта.
+- `motion/*.jpg` contains front views at 1/25 s intervals of game time. This sequence does not measure performance.
+- `00-idle-1.png` … `08-reset-3.png` cover nine moments from three cameras each. Physics time pauses while the view changes.
+- `samples.csv` records phase, head joint height, distance from the BakeMesh vertex to the two-bone prediction, drift of the first floor mark and color near the projected points. Occlusion from a given angle may hide the color in one frame.
+- `result.txt` and `Player.log` hold the summary and log. Automated thresholds are 2 mm for skin and 1 mm for the floor. Mask 7 means all three views detected pigment over the sequence. After clearing, the check examines three UV areas, the mark count and whether the previous object is disabled.
 
-## Что уже есть на 306f887
+## Baseline at 306f887
 
-- В [actor.gd:473–483](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd#L473-L483) импульс приложен в точке удара, часть уходит тазу. [Подъём:547–558](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd#L547-L558) и [pose_fx.gd:129–144](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/pose_fx.gd#L129-L144) дают 1,15 с на смешение со снимком физической позы.
-- В [gore.gd:71–98](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/gore.gd#L71-L98) ранка сидит на кости, отдельное пятно растёт в мире. В [splatter.gd:68–101](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/splatter.gd#L68-L101) поверхность определяет луч. На границе костей жёсткая привязка может расходиться с кожей.
-- В [Actors/Bodies](../../unity/Kvartal01/Assets/Kvartal/Actors/Bodies/) есть карта 14 костей, масс и пределов, `Gore.WoundSize`, расчёт роста и лимиты. `BodyManager.Track` и `RagdollFreezer` управляют покоем тел. Для возвращения живого манекена в стойку эта заморозка не подходит. `NavMeshActor.SetPosture` меняет состояние навигации. В `Crowd/Logic` есть выбор клипа и расчёт поз. Готового перехода к PhysX и отрисовки следов в этих адаптерах нет.
-- База проверок на Linux с .NET 8.0.428 — `dotnet run -c Release --project unity/Kvartal01/Tests~/Bodies` (0 ошибок, подставные тела) и `dotnet test unity/Stubs~/AdapterCheck` (41/41, UnityEngine на заглушках, включая навигацию). Визуальный результат эти тесты не измеряют.
+- [actor.gd:473–483](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd#L473-L483) applies impulse at the hit point and sends a share to the pelvis. [Recovery at lines 547–558](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd#L547-L558) and [pose_fx.gd:129–144](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/pose_fx.gd#L129-L144) allow 1.15 s to blend with a snapshot of the physics pose.
+- [gore.gd:71–98](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/gore.gd#L71-L98) attaches a wound to a bone and grows a separate stain in world space. [splatter.gd:68–101](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/arrival/splatter.gd#L68-L101) uses a ray to find the surface. A rigid attachment can separate from the skin at bone boundaries.
+- [Actors/Bodies](../../unity/Kvartal01/Assets/Kvartal/Actors/Bodies/) provides the 14-bone map, masses, limits, `Gore.WoundSize`, growth calculation and caps. `BodyManager.Track` and `RagdollFreezer` manage rest. Freezing is unsuitable for returning a live mannequin to standing. `NavMeshActor.SetPosture` changes navigation state. `Crowd/Logic` selects clips and computes poses. These adapters lacked a PhysX handoff and mark rendering.
+- Linux checks with .NET 8.0.428 included `dotnet run -c Release --project unity/Kvartal01/Tests~/Bodies` (0 failures, fake bodies) and `dotnet test unity/Stubs~/AdapterCheck` (41/41, UnityEngine stubs, including navigation). Neither measured visual results.
 
-## Выбор для стенда
+## Test rig choice
 
-Требуется нейтральная фигура взрослого роста в метрах, один риг, деформация торса и читаемая вблизи метка. Целевая среда — Unity 6000.3.30f1, URP 17.3, Win64. Сторонние пакеты сравнивались по опубликованным материалам, без покупки и замеров в проекте.
+The test required a neutral adult-sized figure in meters, one rig, torso deformation and a mark visible up close. It targeted Unity 6000.3.30f1, URP 17.3 and Win64. The comparison used published information on third-party packages without purchasing them or measuring them in the project.
 
-| Вариант | Что проверено | Решение для #122 |
+| Option | Evidence at selection | Decision for #122 |
 |---|---|---|
-| [Microsoft Rocketbox](../../credits/people.md), MIT | В проекте Godot есть FBX с одеждой, текстуры, библиотека .res и таблица суставов. В Assets проекта Unity нет перенесённого FBX и контроллера | Взять ту же карту масс и ограничений. Одежда и детали лица мешают оценке маленькой метки, ретаргетинг оставить для интеграции с актёрами |
-| [PuppetMaster, RootMotion](https://assetstore.unity.com/packages/tools/physics/puppetmaster-48977) | Превью показывает манекены с физическими коллайдерами. На странице заявлена URP для 6000.0 и 6000.4, цена в данных магазина 90 USD за место, Standard Unity Asset Store EULA. Точная версия 6000.3.30f1 и доступ к пакету не подтверждены | Запасной вариант для активного балансирования и падений с готовыми клипами. Ни пакет, ни его материалы в Git не добавлены |
-| [Active Ragdolls, Sergio Abreu](https://github.com/sergioabreu-g/active-ragdolls), Apache-2.0 | В README и превью простой манекен, Unity 2020.1.9f1, два тела, Animator и копирование вращений в приводы | Полезен принцип управления суставами. Отдельная анимированная копия и перенос проекта из 2020 здесь избыточны |
-| [Decal Renderer Feature](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/renderer-feature-decal-reference.html), Unity | Штатная проекция URP требует настройки рендерера. Объём проектора сам по себе не хранит координаты деформируемой кожи | Для поверхности годится. Чтобы не менять общий рендерер, привязать геометрию следа к поверхности в точке луча |
-| [ConfigurableJoint](https://docs.unity3d.com/6000.0/Documentation/Manual/class-ConfigurableJoint.html), Unity, и собственная сетка | В составе движка есть угловые пределы, приводы, импульс в точке и скиннинг | **Выбран** один риг. Анимация задаёт локальные углы, PhysX принимает текущую позу. Цвет хранится в UV торса, включая участок с двумя ненулевыми весами |
+| [Microsoft Rocketbox](../../credits/people.md), MIT | The Godot project had a clothed FBX, textures, a .res library and a joint table. Unity Assets lacked the ported FBX and controller. | Reuse the mass and limit map. Clothing and facial details distract from a small mark. Leave retargeting for actor integration. |
+| [PuppetMaster, RootMotion](https://assetstore.unity.com/packages/tools/physics/puppetmaster-48977) | The preview showed mannequins with physics colliders. The listing advertised URP for 6000.0 and 6000.4, USD 90 per seat and the Standard Unity Asset Store EULA. Support for 6000.3.30f1 and package access were unconfirmed. | Fallback for active balance and falls using existing clips. The package and its assets stayed out of Git. |
+| [Active Ragdolls, Sergio Abreu](https://github.com/sergioabreu-g/active-ragdolls), Apache-2.0 | README and preview showed a simple mannequin, Unity 2020.1.9f1, two bodies, an Animator and rotations copied to joint drives. | The joint control principle is useful. This test needs neither a separate animated copy nor migration of the 2020 project. |
+| [Decal Renderer Feature](https://docs.unity3d.com/Packages/com.unity.render-pipelines.universal@17.0/manual/renderer-feature-decal-reference.html), Unity | Standard URP projection requires renderer setup. The projector volume alone cannot store deforming skin coordinates. | Suitable for surfaces. To keep the shared renderer unchanged, anchor mark geometry to the surface at the ray hit. |
+| [ConfigurableJoint](https://docs.unity3d.com/6000.0/Documentation/Manual/class-ConfigurableJoint.html), Unity, with a custom mesh | Built-in angular limits, drives, impulse at a point and skinning | **Selected.** Use one rig. Animation sets local angles and PhysX takes over the current pose. Store color in torso UV space, including a region with two nonzero weights. |
 
-Технические решения Codex для этого опыта можно пересмотреть. Процедурная стойка и возвращение из снимка позы не моделируют самостоятельное равновесие на неровном грунте. Контрастный пигмент показывает устойчивость следа. Поведение жидкостей, травмы и художественные решения для персонажей здесь не проверяются. Euphoria служит ориентиром плавности. Дополнительных решений владельца эта проба не предполагает.
+Codex's technical choices for this test remain open to revision. The procedural stance and recovery from a pose snapshot do not simulate independent balance on uneven ground. Contrasting pigment tests mark stability. The test excludes fluid behavior, injuries and character art decisions. Euphoria serves as a reference for smoothness. This trial requires no additional owner decisions.

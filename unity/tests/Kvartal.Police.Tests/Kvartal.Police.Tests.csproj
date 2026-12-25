@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Тесты логики полицейской техники без Unity: dotnet test unity/tests/Kvartal.Police.Tests -->
+  <!-- To test police vehicle logic without Unity, run dotnet test unity/tests/Kvartal.Police.Tests -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>disable</Nullable>
@@ -10,10 +10,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Vec3 и BulletHitInfo берутся из Kvartal.Contracts (U-00a) -->
+    <!-- Kvartal.Contracts (U-00a) supplies Vec3 and BulletHitInfo. -->
     <Compile Include="../../Kvartal01/Assets/Kvartal/Contracts/**/*.cs" Link="Contracts/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../Kvartal01/Assets/Kvartal/Vehicles/Police/**/*.cs" Link="Vehicles/Police/%(RecursiveDir)%(Filename)%(Extension)" />
-    <!-- Векторы снимает tests/police_vectors.gd из настоящей игры на Godot -->
+    <!-- In the Godot archive, tests/police_vectors.gd captures vectors from the running game. -->
     <None Include="../../../tests/vectors/police.json" Link="vectors/police.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

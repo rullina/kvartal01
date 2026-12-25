@@ -23,7 +23,7 @@ namespace Kvartal.Crowd.Tests
             Assert.True(Math.Abs(expected - actual) <= tol, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
         }
 
-        /// <summary>Углы равны с точностью до 2π (Godot нормализует rotation.y в (−π, π]).</summary>
+        /// <summary>Compare angles modulo 2π. Godot normalizes rotation.y to (−π, π].</summary>
         public static void NearAngle(double expected, double actual, string what, double tol)
         {
             double d = Math.IEEERemainder(expected - actual, 2 * Math.PI);
@@ -52,7 +52,7 @@ namespace Kvartal.Crowd.Tests
             Near(expected[3].GetDouble(), actual.W, what + ".w", tol);
         }
 
-        /// <summary>Кватернионы q и −q задают один поворот.</summary>
+        /// <summary>Quaternions q and −q represent the same rotation.</summary>
         public static void NearQSign(JsonElement expected, Quat actual, string what, double tol)
         {
             double dot = expected[0].GetDouble() * actual.X + expected[1].GetDouble() * actual.Y + expected[2].GetDouble() * actual.Z + expected[3].GetDouble() * actual.W;

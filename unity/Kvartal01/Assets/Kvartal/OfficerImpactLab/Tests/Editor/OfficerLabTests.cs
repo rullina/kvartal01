@@ -87,6 +87,7 @@ namespace Kvartal.OfficerImpactLab.Tests
             stage.Reset(Trial(id));
             while (!stage.Complete) stage.Advance();
             Assert.That(stage.Last.Hits, Is.EqualTo(hits));
+            Assert.That(stage.Last.RiseIK, Is.False);
             Assert.That(stage.Actor.IsAlive, Is.EqualTo(alive));
             Assert.That(stage.Events.Count(e => e.Kind == "decision" && e.Detail == "fall"), Is.EqualTo(falls));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
@@ -113,6 +114,108 @@ namespace Kvartal.OfficerImpactLab.Tests
                 Assert.That(Vector3.Distance(reset.Grip, reference.Grip), Is.LessThan(.001f));
                 Assert.That(stage.Actor.Rig.Skins[0].sharedMesh, Is.SameAs(mesh));
             }
+        }
+
+        [Test]
+        public void ActiveB50PreservesInputAndBothGripsAcrossTheFirstSteps()
+        {
+            var passive = AtImpact("B50");
+            var hit = stage.Events.Single(e => e.Kind == "hit");
+            var passiveNext = stage.Advance();
+            stage.Reset(Trial("B50"), true);
+            while (stage.Tick <= 0) stage.Advance();
+            var first = stage.Last;
+            Assert.That(first.Dynamic, Is.EqualTo(14));
+            Assert.That(first.Hp, Is.EqualTo(passive.Hp));
+            Assert.That(Vector3.Distance(stage.Events.Single(e => e.Kind == "hit").Point, hit.Point), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(first.Pelvis, passive.Pelvis), Is.LessThan(.001f));
+            var previous = first;
+            while (stage.Tick <= 12)
+            {
+                var next = stage.Advance();
+                Assert.That(Vector3.Angle(previous.Axis, next.Axis), Is.LessThan(5f));
+                Assert.That(Vector3.Distance(next.Wrist, next.Grip), Is.LessThan(.03f));
+                Assert.That(Vector3.Distance(next.RightWrist, next.RightGrip), Is.LessThan(.03f));
+                Assert.That(Vector3.Distance(previous.Pelvis, next.Pelvis), Is.LessThan(.04f));
+                Assert.That(next.Rounds, Is.EqualTo(first.Rounds));
+                previous = next;
+            }
+            // Reset in mid-flight. No active constraint or weapon offset may leak into D2.
+            AtImpact("B50");
+            Assert.That(Vector3.Angle(stage.Advance().Axis, passiveNext.Axis), Is.LessThan(1f));
+            Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
+        }
+
+        [TestCase(false, 0f)]
+        [TestCase(true, 0f)]
+        [TestCase(true, -.45f)]
+        public void ActiveB50ReturnsBothHandsAndReleasesTheRifleBody(bool blocked, float offset)
+        {
+            stage.Reset(blocked ? OfficerTrial.Obstacle : Trial("B50"), true, offset);
+            bool rising = false;
+            while (!stage.Complete)
+            {
+                var previous = stage.Last;
+                var frame = stage.Advance();
+                Assert.That(frame.RiseIK, Is.EqualTo(frame.Mode == "rising"));
+                if (frame.RiseIK)
+                {
+                    if (!rising)
+                    {
+                        Assert.That(Vector3.Distance(previous.PhysicalPelvis, frame.Pelvis), Is.LessThan(.001f));
+                        Assert.That(Vector3.Distance(frame.PhysicalPelvis, frame.Pelvis), Is.LessThan(.001f));
+                    }
+                    rising = true;
+                    Assert.That(frame.GripRequired, Is.True);
+                    Assert.That(Vector3.Distance(frame.Wrist, frame.Grip), Is.LessThan(.03f), $"tick {frame.Tick}");
+                    Assert.That(Vector3.Distance(frame.RightWrist, frame.RightGrip), Is.LessThan(.03f));
+                }
+                if (rising && blocked)
+                    Assert.That(Mathf.Max(frame.LeftDepth, frame.RightDepth), Is.LessThan(.001f),
+                        $"Foot inside the block on tick {frame.Tick}");
+                if (!rising || frame.Mode != "animated") continue;
+                Assert.That(frame.Dynamic, Is.Zero);
+                Assert.That(Vector3.Distance(frame.Wrist, frame.Grip), Is.LessThan(.03f));
+                Assert.That(Vector3.Distance(frame.RightWrist, frame.RightGrip), Is.LessThan(.03f));
+            }
+            Assert.That(rising, Is.True);
+            if (!blocked) Assert.That(stage.Events.Any(e => e.Detail == "block_clearance"), Is.False);
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
+            Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
+        }
+
+        [Test]
+        public void ObstacleRedirectsAnOtherwiseIdenticalActiveFall()
+        {
+            // Physics.Simulate in EditMode resolves contacts without dispatching
+            // OnCollisionEnter/Stay. Check the change in trajectory here. The Win64
+            // CSV check also requires the actual contact point and normal.
+            var open = new Vector3[121];
+            stage.Reset(Trial("B50"), true);
+            while (stage.Tick < 0) stage.Advance();
+            for (int i = 0; i < open.Length; i++) open[i] = stage.Advance().Pelvis;
+            stage.Reset(OfficerTrial.Obstacle, true);
+            while (stage.Tick < 0) stage.Advance();
+            Assert.That(stage.Block.enabled && stage.Block.gameObject.activeInHierarchy, Is.True);
+            var segments = stage.Actor.GetComponentsInChildren<Collider>();
+            bool NearBlock() => segments.Any(c => c.bounds.Intersects(stage.Block.bounds));
+            Assert.That(NearBlock(), Is.False);
+            float separation = 0;
+            bool reached = false;
+            for (int i = 0; i < open.Length; i++)
+            {
+                var sample = stage.Advance();
+                reached |= NearBlock();
+                float distance = Vector3.Distance(open[i], sample.Pelvis);
+                if (i == 0) Assert.That(distance, Is.LessThan(.001f));
+                separation = Mathf.Max(separation, distance);
+            }
+            Assert.That(reached, Is.True);
+            Assert.That(separation, Is.GreaterThan(.1f));
+            while (!stage.Complete) stage.Advance();
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
         }
 
         OfficerLabStage.Frame AtImpact(string id)

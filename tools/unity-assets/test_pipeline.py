@@ -1,6 +1,6 @@
-"""Проверки конвейера U-02: python3 -I tools/unity-assets/test_pipeline.py (из корня репозитория).
+"""Run U-02 pipeline checks from the repository root with python3 -I tools/unity-assets/test_pipeline.py
 
-Печатает [unity_assets] failures=N. Godot не нужен: клипы проверяются отдельно (README).
+Print [unity_assets] failures=N. Godot is optional for this check. Test clips separately as described in the README.
 """
 import os
 import sys

@@ -12,11 +12,11 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Kvartal.Doors\Kvartal.Doors.csproj" />
-    <!-- Генератор случайных чисел Godot (PCG32) берём из Kvartal.SoundDsp: для сверки бросков и очереди по люку -->
+    <!-- Use the Godot PCG32 generator from Kvartal.SoundDsp to verify door knockback and the burst fired at the hatch. -->
     <ProjectReference Include="..\Kvartal.SoundDsp\Kvartal.SoundDsp.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Эталонные векторы из Godot: tools/unity-doors/export_vectors.sh, результат tests/vectors/doors.json -->
+    <!-- In the Godot archive, tools/unity-doors/export_vectors.sh writes tests/vectors/doors.json. -->
     <None Include="..\..\tests\vectors\doors.json" Link="vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

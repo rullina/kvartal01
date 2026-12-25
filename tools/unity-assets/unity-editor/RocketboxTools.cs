@@ -1,13 +1,13 @@
-// U-02: настройка импорта Rocketbox в Unity и проверка Humanoid-аватаров.
-// Положить в Assets/Kvartal/**/Editor/ (папку Editor создаёт U-00). Не проверено в Unity: в облаке его нет.
+// U-02 configures Rocketbox imports in Unity and checks Humanoid avatars.
+// Place in Assets/Kvartal/**/Editor/ (U-00 creates Editor). Untested because Unity was unavailable in the cloud.
 //
-// Что делает:
-//  1. AssetPostprocessor: все .fbx в папках .../characters/... получают Humanoid, Avatar из этой модели,
-//     без импорта анимаций (клипы приходят из JSON, см. ClipImporter) и без автоматических материалов
-//     (материалы собирает MaterialsFromTable по rocketbox.json).
-//  2. Kvartal/Assets/Проверить аватары Rocketbox: сверяет, что Unity собрал валидный Humanoid и что кости
-//     совпадают с картой из rocketbox.json (tools/unity-assets/rocketbox.py).
-//  3. Kvartal/Assets/Применить явную карту Humanoid: запасной путь, если автосопоставление Unity ошиблось.
+// Import and validation steps
+//  1. AssetPostprocessor sets every .fbx under .../characters/... to Humanoid with an Avatar from that model.
+//     It skips animation import (ClipImporter reads clips from JSON) and automatic materials
+//     (MaterialsFromTable builds them from rocketbox.json).
+//  2. Kvartal/Assets/Проверить аватары Rocketbox checks that Unity built a valid Humanoid and that the bones
+//     match the map in rocketbox.json from tools/unity-assets/rocketbox.py.
+//  3. Use Kvartal/Assets/Применить явную карту Humanoid if Unity maps bones incorrectly.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -52,7 +52,7 @@ namespace Kvartal.Assets.Editor
 
     public static class RocketboxTools
     {
-        // Путь к rocketbox.json: результат tools/unity-assets/rocketbox.py. Положить в проект или передать -rocketbox <путь>.
+        // Place rocketbox.json from tools/unity-assets/rocketbox.py in the project or pass -rocketbox <path>.
         public static string TablePath = "Assets/Kvartal/Assets/rocketbox.json";
 
         public static RocketboxTable LoadTable()
@@ -99,7 +99,7 @@ namespace Kvartal.Assets.Editor
                 foreach (var hb in avatar.humanDescription.human) mapped[hb.humanName] = hb.boneName;
                 foreach (var e in table.humanoid_list)
                 {
-                    // Имена Unity в humanDescription пишутся с пробелами ("Left Upper Arm"): сравниваем без пробелов.
+                    // Unity humanDescription names contain spaces ("Left Upper Arm"). Ignore spaces when comparing.
                     string found = null;
                     foreach (var kv in mapped)
                         if (kv.Key.Replace(" ", "") == e.human) { found = kv.Value; break; }
@@ -138,7 +138,7 @@ namespace Kvartal.Assets.Editor
             }
         }
 
-        // "LeftUpperArm" -> "Left Upper Arm" (так называются кости в HumanTrait.BoneName).
+        // Convert "LeftUpperArm" to "Left Upper Arm" for HumanTrait.BoneName.
         static string HumanName(string pascal)
         {
             foreach (var n in HumanTrait.BoneName)

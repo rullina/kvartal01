@@ -8,7 +8,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Tests
 {
-    /// <summary>Каждый выстрел из tests/vectors/ballistics.json прокручивается по кадрам и сверяется с Godot.</summary>
+    /// <summary>Replay each shot in tests/vectors/ballistics.json frame by frame and compare it with Godot.</summary>
     public class BallisticsVectorTests
     {
         public static IEnumerable<object[]> Ids() =>
@@ -51,7 +51,7 @@ namespace Kvartal.Core.Tests
             Assert.Equal(path.GetArrayLength(), steps);
             for (step = 1; step <= steps; step++)
             {
-                Assert.Contains(b, sim.Shots); // пуля жива до последнего кадра
+                Assert.Contains(b, sim.Shots); // bullet stays alive until the last frame
                 sim.Step(dt, world);
                 Vec3 expected = Vectors.V(path[step - 1]);
                 Assert.True(b.Pos.DistanceTo(expected) < Vectors.Pos,
@@ -82,13 +82,13 @@ namespace Kvartal.Core.Tests
                 else Assert.True(b.Pos.Y < BulletSimulator.MinY);
             }
 
-            // Какие цели вызваны: те же, что в Godot, с теми же счётчиками
+            // the same targets receive the same number of calls as in Godot
             var expectedCalls = new Dictionary<string, int>();
             foreach (var p in j.GetProperty("target_calls").EnumerateObject()) expectedCalls[p.Name] = p.Value.GetInt32();
             var actualCalls = world.Boxes.Where(x => x.HasTarget && x.Calls > 0).ToDictionary(x => x.Name, x => x.Calls);
             Assert.Equal(expectedCalls.OrderBy(k => k.Key), actualCalls.OrderBy(k => k.Key));
 
-            // Цель не взяла попадание: просим дырку, искры и звук поверхности
+            // target declined the hit, so request a hole, sparks and a surface sound
             if (end == "impact")
             {
                 var box = (Box)hit.Collider;
@@ -105,7 +105,7 @@ namespace Kvartal.Core.Tests
             Assert.Equal("stone", BulletSimulator.SurfaceOf(null));
             Assert.Equal("wood", BulletSimulator.SurfaceOf(new Box { SurfaceMeta = "wood" }));
             Assert.Equal("metal", BulletSimulator.SurfaceOf(new Box { IsVehicle = true }));
-            // метаданные сильнее техники: проверка идёт первой, как в elif
+            // check metadata before vehicle status to preserve elif precedence
             Assert.Equal("glass", BulletSimulator.SurfaceOf(new Box { SurfaceMeta = "glass", IsVehicle = true }));
         }
     }

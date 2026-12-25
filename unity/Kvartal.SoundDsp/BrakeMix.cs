@@ -3,7 +3,7 @@ using System;
 
 namespace Kvartal.SoundDsp
 {
-    /// <summary>scripts/sound/car/brakes.gd: колодки от педали, визг и юз от срыва шины, ручник.</summary>
+    /// <summary>scripts/sound/car/brakes.gd models pedal-driven pad noise, tire squeal and skidding on loss of traction, and the handbrake.</summary>
     public sealed class BrakeMix
     {
         public static readonly Vec3 Front = new Vec3(0f, 0.32f, -1.1f);

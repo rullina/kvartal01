@@ -6,7 +6,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Weapons.Tests
 {
-    /// <summary>Игрок как в tests/weapons_vectors.gd: камера в (0, 1.59, 0), смотрит в −Z, мир без наклона.</summary>
+    /// <summary>Player from tests/weapons_vectors.gd with camera at (0, 1.59, 0) looking toward −Z in an untilted world.</summary>
     sealed class FakePlayer : IWeaponUser
     {
         public double Crouch { get; set; }
@@ -36,7 +36,7 @@ namespace Kvartal.Weapons.Tests
             Shots.Add(new RecordedShot { Origin = origin, Velocity = velocity, Gravity = gravity, Drag = drag, Damage = damage, Source = source, Tracer = tracer });
     }
 
-    /// <summary>Случайный ряд: по кругу выдаёт заданные числа.</summary>
+    /// <summary>Cycle through a supplied sequence of random numbers.</summary>
     sealed class SequenceRandom : IRandom
     {
         readonly double[] values;
@@ -45,7 +45,7 @@ namespace Kvartal.Weapons.Tests
         public double Next() => values[i++ % values.Length];
     }
 
-    /// <summary>Считает, сколько раз попросили случайное число (порядок и число обращений важны для повтора выстрела).</summary>
+    /// <summary>Count random draws. Both order and count matter when replaying a shot.</summary>
     sealed class CountingRandom : IRandom
     {
         readonly Random r = new Random(12345);

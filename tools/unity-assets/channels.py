@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Пересборка текстур `*_albedo_rough.png` в каналы Unity.
+"""Repack `*_albedo_rough.png` texture channels for Unity.
 
-В Godot у таких текстур в RGB цвет, в альфе шероховатость (assets/env/ground.gdshader: rough = ar.a).
-Unity ждёт гладкость: smoothness = 1 - roughness.
+Godot stores colour in RGB and roughness in alpha (rough = ar.a in assets/env/ground.gdshader).
+Unity expects smoothness = 1 - roughness.
 
-  urp   -> <имя>_albedo_smooth.png : RGB цвет, A = 255 - шероховатость.
-           В материале URP/Lit: Smoothness Source = Albedo Alpha. Импорт: sRGB вкл., Alpha Is Transparency выкл.
-  hdrp  -> <имя>_albedo.png (RGB, без альфы) и <имя>_mask.png (Mask Map HDRP):
-           R = металличность, G = окклюзия (255), B = маска детали (0), A = гладкость. Импорт: sRGB выкл.
+  urp   -> <name>_albedo_smooth.png with RGB colour and A = 255 - roughness.
+           Set URP/Lit Smoothness Source = Albedo Alpha. Import with sRGB on and Alpha Is Transparency off.
+  hdrp  -> <name>_albedo.png (RGB only) and <name>_mask.png (HDRP Mask Map).
+           R = metallic, G = occlusion (255), B = detail mask (0), A = smoothness. Import the mask with sRGB off.
 
-Нормали (`*_normal.jpg`) не трогаем: Godot хранит их в формате OpenGL (Y вверх, `normal_map_invert_y=false`
-во всех 373 .import), Unity ждёт то же. Нужно лишь выставить Texture Type = Normal map.
+Leave `*_normal.jpg` unchanged. Godot and Unity both use OpenGL normals (Y up, `normal_map_invert_y=false`
+in all 373 .import files). Just set Texture Type = Normal map.
 
   python3 tools/unity-assets/channels.py [--target urp|hdrp|both] [--out DIR] [--metallic metal=1.0 ...]
 
-Результат в DIR/textures/ (по умолчанию tools/unity-assets/out), в Git не кладём: файлы пересоздаются.
-Металличность в Godot задаётся кодом материала, а не текстурой, поэтому по умолчанию 0; --metallic меняет её для HDRP.
+Keep regenerated DIR/textures/ files out of Git. DIR defaults to tools/unity-assets/out.
+Godot sets metallic in material code, so it defaults to 0 here. Use --metallic to override it for HDRP.
 """
 import argparse
 import hashlib
@@ -47,7 +47,7 @@ def load_rgba(path):
 
 def save(arr, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    Image.fromarray(arr).save(path)  # без optimize: быстро, содержимое то же
+    Image.fromarray(arr).save(path)  # Skip optimize for speed without changing the image content.
 
 
 def sha(path):

@@ -35,7 +35,7 @@ namespace UnityEditor
 
     public static class BuildPipeline
     {
-        /// <summary>Сборки нет: возвращает отчёт с результатом Unknown.</summary>
+        /// <summary>Return a report with result Unknown without running a build.</summary>
         public static Build.Reporting.BuildReport BuildPlayer(BuildPlayerOptions options) => new Build.Reporting.BuildReport();
     }
 }

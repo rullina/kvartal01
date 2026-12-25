@@ -82,13 +82,19 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertIn("больше 25 МБ", out)  # предупреждение
 
-    def test_forbidden_files(self):
+    def test_build_formats_are_allowed(self):
         r = Repo()
-        for p in ("builds/windows/Kvartal01.exe", "x/game.pck", ".godot/imported/a", "dist/a.zip"):
+        for p in ("builds/windows/Kvartal01.exe", "x/game.pck", "dist/a.zip", "exports/a.tpz"):
             r.put(p, "x")
         rc, out = r.run(check_repo.guard)
-        self.assertEqual(rc, 1)
-        self.assertEqual(out.count("::error"), 4, out)
+        self.assertEqual(rc, 0, out)
+
+    def test_godot_import_cache_is_forbidden(self):
+        r = Repo()
+        r.put(".godot/imported/a", "x")
+        rc, out = r.run(check_repo.guard)
+        self.assertEqual(rc, 1, out)
+        self.assertIn(".godot/imported/a", out)
 
     def test_generated_dirs_in_unity_tree(self):
         r = Repo()

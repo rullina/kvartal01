@@ -751,12 +751,16 @@ async function checkLive(browser,errors){
   post(381,"ГОТОВО","Тейт","Сейчас: Стенд передан");
   post(380,"ПОЛУЧИЛ","Тони","Результат: #381\nСейчас: Стенд проверен");
   post(380,"ПЕРЕДАЮ","Тони","Преемник: Другой\nХендофф: "+handoff+"\nСейчас: Передаю общую сборку");
+  // The same GitHub account may transfer work, but the sender cannot reclaim it under the same name.
+  post(380,"ВЗЯЛ","Тони","Сейчас: Invalid self-assignment");
   await refresh();
   await page.locator("#live-teams").click();
   assert.equal(await dialog.locator(".team-board").count(),0);
   await page.locator("#live-history-view").click();
   const assembly=dialog.locator(".live-row").filter({hasText:"Сборка I-13"});
   assert.match(await assembly.innerText(),/Тони · Идёт передача/);
+  assert.doesNotMatch(await assembly.innerText(),/Invalid self-assignment/);
+  assert.match(await dialog.innerText(),/Тони · ожидается другой исполнитель/);
   await mockClipboard();
   await assembly.getByRole("button",{name:"Копировать передачу"}).click();
   const handoffPrompt=await page.evaluate(()=>window.copiedPrompt);

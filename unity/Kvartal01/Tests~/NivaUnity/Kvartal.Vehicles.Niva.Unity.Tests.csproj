@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Тесты Unity-адаптера повреждений Нивы (U-52). Запуск: dotnet test.
-       Unity-часть компилируется против МИНИМАЛЬНЫХ заглушек из Stubs/ (не настоящий UnityEngine / Mesh / PhysX). -->
+  <!-- Run dotnet test in this directory to check the Niva damage adapter (U-52).
+       These tests compile Unity code against minimal UnityEngine, Mesh and PhysX stubs in Stubs/. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>

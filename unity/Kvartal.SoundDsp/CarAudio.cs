@@ -3,7 +3,7 @@ using System;
 
 namespace Kvartal.SoundDsp
 {
-    /// <summary>Параметры шин после «салонного» глушения (CarAudio._cabin_mix): что выставить в AudioMixer.</summary>
+    /// <summary>AudioMixer bus settings after cabin attenuation (CarAudio._cabin_mix).</summary>
     public readonly struct CabinMix
     {
         public readonly double CarsCutoffHz, CarsVolumeDb, ImpactsCutoffHz, ImpactsVolumeDb;
@@ -20,7 +20,7 @@ namespace Kvartal.SoundDsp
     }
 
     /// <summary>
-    /// scripts/sound/car/audio.gd без узлов: состояние, `drive`, `route`, `arrival`. Петли и воспроизведение — на IAudioOut.
+    /// State, `drive`, `route` and `arrival` from scripts/sound/car/audio.gd without nodes. IAudioOut handles loops and playback.
     /// </summary>
     public sealed class CarAudio
     {
@@ -35,12 +35,12 @@ namespace Kvartal.SoundDsp
         public string Kind = "niva";
         public bool Running;
         public double Cabin;
-        /// <summary>Вызывается при смене «салонного» глушения; хост применяет CabinMix к AudioMixer.</summary>
+        /// <summary>Called when cabin attenuation changes. The host applies CabinMix to the AudioMixer.</summary>
         public Action<double> CabinChanged;
 
         double _lastSpeed;
 
-        /// <summary>Питч петли ограничивается так, чтобы не уходить за пределы записей.</summary>
+        /// <summary>Clamp loop pitch to the range of the recordings.</summary>
         public static double ClampLayerPitch(double pitch) { return GdMath.Clamp(pitch, MinLayerPitch, MaxLayerPitch); }
 
         public void Start(string profile = "niva")
@@ -54,7 +54,7 @@ namespace Kvartal.SoundDsp
             Engine.LoadFactor = 0.0;
         }
 
-        /// <summary>Остановить звук (петли гасит хост).</summary>
+        /// <summary>Stop audio. The host silences loops.</summary>
         public void Silence()
         {
             Running = false;
@@ -92,7 +92,7 @@ namespace Kvartal.SoundDsp
                 Road.Bump(o, localPoint, rate);
         }
 
-        /// <param name="massKg">масса кузова: dv = импульс / масса</param>
+        /// <param name="massKg">Body mass. dv = impulse / mass.</param>
         public void Impact(IAudioOut o, Vec3 localPoint, Vec3 localNormal, double impulse, double slide, double massKg)
         {
             if (!Running)
@@ -100,7 +100,7 @@ namespace Kvartal.SoundDsp
             Contact.Hit(o, localPoint, localNormal, impulse / massKg, slide, Cabin > 0.5);
         }
 
-        /// <summary>Машины на кривой не имеют трансмиссии. Используем скорость и её производную.</summary>
+        /// <summary>Cars following a curve have no transmission. Use speed and its derivative.</summary>
         public void Route(IAudioOut o, double speed, double dt, double level = -1.0, double gain = 1.0)
         {
             if (!Running)
@@ -114,7 +114,7 @@ namespace Kvartal.SoundDsp
             Road.Mix(o, dt, speed, new Vec4((float)(gain * gain), 0f, 0f, 0f));
         }
 
-        /// <summary>Подъезд «Нивы» к школе по параметру u 0…1.</summary>
+        /// <summary>Drive the Niva up to the school as u goes from 0 to 1.</summary>
         public void Arrival(IAudioOut o, double u, double dt, double pressure)
         {
             if (!Running)
@@ -126,7 +126,7 @@ namespace Kvartal.SoundDsp
             Road.Mix(o, dt, speed, new Vec4(0f, 1f, 0f, 0f));
         }
 
-        /// <summary>Заглушить и повернуть ключ в «выкл».</summary>
+        /// <summary>Shut down the engine and turn the key off.</summary>
         public ScheduledShot? Park(IAudioOut o)
         {
             if (!Running)

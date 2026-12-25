@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Вырезает из настоящей выгрузки мира v2 маленький образец для dotnet-тестов импортёра (U-01b).
-Использование: python3 tools/unity-export/world/slice_fixture.py ВЫГРУЗКА ВЫХОД_ПАПКА
-Образец остаётся корректной выгрузкой v2 (проходит verify_export.py): берутся реальные меши, материалы,
-узлы, тела всех встреченных видов форм, свет всех типов, маркеры, надписи; число экземпляров MultiMesh урезано до 40.
-Выбор детерминирован (порядок как в выгрузке), поэтому образец воспроизводится."""
+"""Extract a small sample from a real v2 world export for .NET importer tests (U-01b).
+Run python3 tools/unity-export/world/slice_fixture.py EXPORT OUTPUT_DIR
+The sample passes verify_export.py as a valid v2 export. It keeps real meshes, materials, nodes, bodies for every
+shape kind present, all light types, markers and labels. It caps each MultiMesh at 40 instances.
+Deterministic selection in export order makes the sample reproducible."""
 import hashlib, json, os, shutil, struct, sys
 
 def sha(b): return hashlib.sha256(b).hexdigest()
@@ -17,7 +17,7 @@ def main():
         sys.exit("ожидалась выгрузка из одной части")
     meshes, nodes = doc["meshes"], doc["nodes"]
 
-    # узлы: первые 3 обычных, самый «многоповерхностный», 3 MultiMesh (в т.ч. с цветом и custom)
+    # Take the first 3 ordinary nodes, the mesh with the most surfaces and 3 MultiMesh nodes including colour and custom data.
     pick = []
     def verts(i): return sum(s["vertices"] for s in meshes[i]["surfaces"])
     plain = [n for n in nodes if n["kind"] == "mesh" and verts(n["mesh"]) <= 3000]
@@ -31,7 +31,7 @@ def main():
         for n in mms:
             if pred(n) and n not in pick:
                 pick.append(n); break
-    # тела: по одному каждого вида формы и типа
+    # Keep one body per combination of body type and shape kinds.
     def body_cost(b):
         return sum(verts(s["mesh"]) for s in b["shapes"] if s["type"] == "trimesh") + sum(len(s.get("points", [])) for s in b["shapes"])
     bodies, seen = [], {}
@@ -47,7 +47,7 @@ def main():
     markers = [m for m in doc["markers"] if m["scope"] == "district"][:4] + [m for m in doc["markers"] if m["scope"] == "school"][:2]
     labels = doc["labels"][:2]
 
-    # какие меши нужны: узлы + trimesh тел
+    # Collect meshes referenced by nodes and body trimeshes.
     need_mesh = []
     def want(i):
         if i not in need_mesh: need_mesh.append(i)
@@ -56,7 +56,7 @@ def main():
         for s in b["shapes"]:
             if s["type"] == "trimesh": want(s["mesh"])
     mesh_map = {old: new for new, old in enumerate(need_mesh)}
-    # материалы: из мешей и узлов, плюс первый шейдерный, первый прозрачный и со встроенной текстурой
+    # Keep mesh and node materials plus the first shader, transparent and embedded-texture examples.
     need_mat = []
     def wantm(i):
         if i >= 0 and i not in need_mat: need_mat.append(i)

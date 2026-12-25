@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Kvartal.SoundDsp.Tests
 {
-    /// <summary>Эталонные векторы из Godot (tools/unity-sound/export_vectors.sh) и общие проверки.</summary>
+    /// <summary>Godot reference vectors (tools/unity-sound/export_vectors.sh) and shared checks.</summary>
     public static class Vectors
     {
         static JsonDocument _doc;
@@ -33,7 +33,7 @@ namespace Kvartal.SoundDsp.Tests
             Assert.True(Math.Abs(expected - actual) <= limit, what + ": ждали " + expected.ToString("R") + ", получили " + actual.ToString("R"));
         }
 
-        /// <summary>Записывает вызовы звука в том же виде, что tools/unity-sound/rec_audio.gd.</summary>
+        /// <summary>Record audio calls in the same format as tools/unity-sound/rec_audio.gd.</summary>
         public sealed class Rec : IAudioOut
         {
             public readonly List<object[]> Calls = new List<object[]>();

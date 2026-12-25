@@ -51,7 +51,7 @@ namespace Kvartal.Story.Tests
         public Vec3 CameraPosition { get; set; }
     }
 
-    /// <summary>Плоский пол на высоте Floor, препятствия задаются предикатом.</summary>
+    /// <summary>Flat floor at height Floor with obstacles defined by a predicate.</summary>
     public sealed class FakeWorld : IYarikWorld
     {
         public float Floor;
@@ -89,14 +89,14 @@ namespace Kvartal.Story.Tests
         public void AttachToLeftHand(float[] carryPose) { Carry = carryPose; Attached++; }
     }
 
-    /// <summary>Парта: сама двигается со скоростью, не дальше стены.</summary>
+    /// <summary>The desk moves at its velocity until it hits a wall.</summary>
     public sealed class FakeDesk : IDesk
     {
         public bool IsValid { get; set; } = true;
         public Vec3 Position { get; set; }
         public bool Frozen { get; set; } = true;
         public Vec3 LinearVelocity { get; set; }
-        public float? WallZ;   // дальше этой z парта не едет (движется к −Z)
+        public float? WallZ;   // desk stops at this z when moving toward −Z
 
         public void Step(float dt)
         {
@@ -133,7 +133,7 @@ namespace Kvartal.Story.Tests
         public void Shatter(Vec3 impulse) { Broken = true; Impulse = impulse; ShatterStep = Clock?.Step ?? -1; }
     }
 
-    /// <summary>Случайные числа по сценарию; когда сценарий кончился, повторяет последнее значение.</summary>
+    /// <summary>Scripted random values. Repeat the last value when the sequence runs out.</summary>
     public sealed class FakeRandom : IRandom
     {
         readonly Queue<float> _floats = new Queue<float>();

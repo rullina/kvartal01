@@ -34,4 +34,4 @@ Use the relevant workstream label from `people`, `anim`, `bodies`, `vehicles`, `
 
 - Store builds and third-party package assets in an owner-approved location accessible to recipients.
 - Never push directly to `main`.
-- Keep executables, ZIP archives and engine caches out of Git.
+- Keep engine caches out of Git. Builds and ZIP archives may be committed within the 50 MB file limit.

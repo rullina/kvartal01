@@ -77,23 +77,28 @@ def window(player, output, *game_args):
 
 def check(player, output):
     with window(player, output, "-kvOfficerLab") as (process, desktop, log):
-        def wait_record(record, after=0, timeout=30):
+        def wait_record(record, after=0, timeout=30, *, tick=False):
             def find():
                 wanted = MARKER + record
-                return next((i for i, line in enumerate(read_log(log).splitlines())
-                             if i >= after and line == wanted), None)
+                for i, line in enumerate(read_log(log).splitlines()[after:], start=after):
+                    if tick and line.startswith(wanted):
+                        return i, int(line[len(wanted):])
+                    if not tick and line == wanted:
+                        return i
+                return None
             return wait_for(process, find, record, timeout=timeout)
 
-        def key_until(name, record, after):
+        def key_until(name, record, after, *, tick=False):
             require(desktop.focused(), f"Win64 window lost focus before {name}.")
             desktop.key(name, True)
             try:
                 # Release on the first acknowledged frame, even with a slow renderer.
-                return wait_record(record, after, timeout=4)
+                return wait_record(record, after, timeout=4, tick=tick)
             finally:
                 desktop.key(name, False)
 
-        start = wait_record("start=auto trial=B50")
+        active = wait_record("config variant=active block_cm=off")
+        start = wait_record("start=auto trial=B50", active + 1)
         down = wait_record("state trial=B50 mode=down hits=1", start + 1)
         time.sleep(.5)
         desktop.frame(output / "i13-first-fall.png")
@@ -103,11 +108,26 @@ def check(player, output):
         end = wait_record("complete trial=B50 mode=animated hits=1", recovered + 1)
         replay = key_until("space", "start=input trial=B50", end + 1)
         replay_down = wait_record("state trial=B50 mode=down hits=1", replay + 1)
-        key_until("BackSpace", "reset trial=B50 mode=animated hits=0", replay_down + 1)
+        reset = key_until("BackSpace", "reset trial=B50 mode=animated hits=0", replay_down + 1)
         time.sleep(.2)
         desktop.frame(output / "i13-reset.png")
         check_panel(output / "i13-reset.png")
         print("KV-I13 ENTRY PASS auto-hit, fall, rise, keyboard replay, keyboard reset", flush=True)
+
+        center = key_until("b", "config variant=active block_cm=0", reset + 1)
+        moved = key_until("q", "config variant=active block_cm=-15", center + 1)
+        stock = key_until("1", "config variant=stock block_cm=-15", moved + 1)
+        balance = key_until("2", "config variant=active block_cm=-15", stock + 1)
+        blocked = key_until("r", "start=input trial=B50-block", balance + 1)
+        falling = wait_record("state trial=B50-block mode=down hits=1", blocked + 1)
+        paused, tick = key_until("p", "paused tick=", falling + 1, tick=True)
+        time.sleep(.2)
+        stepped = key_until("period", f"step tick={tick + 1}", paused + 1)
+        time.sleep(.2)
+        desktop.frame(output / "i13-step.png")
+        check_panel(output / "i13-step.png")
+        key_until("b", "config variant=active block_cm=off", stepped + 1)
+        print("KV-I13 B50 PASS active/stock, offset, pause, one tick, remove block", flush=True)
 
     with window(player, output / "courtyard") as (process, _, log):
         wait_for(process, lambda: COURTYARD in read_log(log), "the normal CourtyardNiva entry")

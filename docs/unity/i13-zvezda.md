@@ -1,10 +1,10 @@
-# I-13 · Звезда · два варианта D2
+# I-13 · Zvezda · Two D2 configurations
 
-[rullina/kvartal01, PR #230](https://github.com/rullina/kvartal01/pull/230) · [источники и условия](../../credits/i13-zvezda.md). Для личной проверки владельца. Не публиковать плеер, DLL, модели и кадры. На 525e908 StandingDuel из PR #221 отсутствовал. В стенде использованы размеры перчаток FighterSkin и отдельная логика обмена. Delirium-ARSA.html среди доступных материалов не найден.
+[rullina/kvartal01, PR #230](https://github.com/rullina/kvartal01/pull/230) · [Sources and terms](../../credits/i13-zvezda.md). The original test was for the owner alone and prohibited publishing the player, DLLs, models and frames. Check current sharing rules and licenses before distribution. At `525e908`, StandingDuel from PR #221 was absent. The test uses FighterSkin glove dimensions and separate exchange logic. The available materials did not include `Delirium-ARSA.html`.
 
-## Запуск
+## Launch
 
-Основная сборка из [GameCI](ci.md) без ключей открывает CourtyardNiva. В отдельную локальную копию Win64 положить две DLL. Для подготовки нужны Git, Cargo с целью x86_64-pc-windows-gnu и MinGW-w64.
+The standard [GameCI](ci.md) build opens CourtyardNiva without flags. Add both DLLs to a separate local copy of Win64. Install Git, Cargo with the x86_64-pc-windows-gnu target, and MinGW-w64.
 
 ```sh
 rustup target add x86_64-pc-windows-gnu
@@ -13,78 +13,79 @@ cd /path/to/Win64
 ./Kvartal01.exe -kvI13
 ```
 
-На Windows запустить из папки игры. Вариант для автономной проверки без редактора использует Courtyard.exe от 76927f3 и флаг -kvI13. Для него из корня проекта выполнить pack.py и compile.py из tools/unity-i13 на отдельной распакованной копии Courtyard. Понадобятся Python с NumPy и SciPy, а также DOTNET_ROOT для SDK 8. Аргумент pack.py — каталог плеера. Аргументы compile.py — каталог плеера и каталоги ARSA и Open-Delirium-PlusPlus после native.py. В этом варианте LocalArt читает ту же сетку и кости D2, GLB ПМ, рук и машины из подготовленных данных. Материалы упрощены, звук процедурный, повреждения кузова выключены. Без флага откроется прежний визуальный двор.
+On Windows, start in the game folder. The standalone check without the editor uses `Courtyard.exe` from `76927f3` with `-kvI13`. From the repository root, run `pack.py` and `compile.py` in `tools/unity-i13` against a separate extracted copy of Courtyard. Install Python with NumPy and SciPy and set `DOTNET_ROOT` for SDK 8. Pass the player directory to `pack.py`. Pass the player directory and the ARSA and Open-Delirium-PlusPlus directories prepared by `native.py` to `compile.py`. LocalArt reads the same D2 mesh and bones and the PM, hands and car GLBs from the prepared data. This version simplifies materials, generates audio procedurally and disables bodywork damage. Without the flag it opens the earlier visual courtyard.
 
-1. Цифра 1 включает поединок. WASD и мышь управляют шагом и взглядом, ЛКМ наносит прямой, ПКМ или F держит блок.
-2. Цифра 2 включает ПМ. WASD, мышь, ПКМ для прицела, ЛКМ для огня, R для перезарядки.
-3. Цифра 3 даёт «Ниву». Держать W примерно 12 игровых секунд, A/D для поворота, пробел для торможения. V переключает вид сбоку.
-4. Tab меняет движок и начинает заново. B сбрасывает опыт, T заново рассчитывает ввод текущей попытки с начала. P ставит на паузу, G переключает скорость ×1 и ×0,25. Esc открывает меню или выходит. F8 перезаписывает Runs/pairs.csv.
+1. Press **1** for the duel. Move with WASD, look with the mouse, left-click for a straight punch and hold the right button or F to guard.
+2. Press **2** for the PM. Move with WASD, look with the mouse, aim with the right button, fire with the left and reload with R.
+3. Press **3** for the Niva. Hold W for about 12 game seconds, steer with A/D and brake with Space. V toggles the side view.
+4. Tab switches engines and restarts. B resets the experiment. T replays the current input from the start by resimulating it. P pauses. G switches between 1× and 0.25×. Esc opens the menu or exits. F8 overwrites `Runs/pairs.csv`.
 
-## Проверка
+## Verify
 
 ```sh
-# В каталоге плеера, для автономного варианта заменить имя EXE на Courtyard.exe
+# In the player directory, use Courtyard.exe for the standalone version.
 wine Kvartal01.exe -kvI13 -probe -logFile probe.log
 wine Kvartal01.exe -kvI13 -pairs -film -logFile pairs.log
 wine Kvartal01.exe -kvI13 -exchange -logFile exchange.log
-# Из корня проекта
+# From the project root
 python3 tools/unity-i13/check.py /path/to/Win64/Runs/pairs.csv
 dotnet run --project unity/Kvartal01/Assets/Kvartal/DemoPistol/Tests~/D1LoopCheck.csproj
 ```
 
-В EditMode выбрать Kvartal.I13.Tests. В Linux CI tools/unity-i13/smoke.sh готовит DLL и запускает probe и pairs без кадров. Флаг -film сохраняет PNG первой пары выбранных опытов. Отдельно -exchange сохраняет свободный бой с записанной последовательностью команд и обычным ИИ. Обоим нужен графический вывод. При отсутствии DLL явная ошибка и код 2 в автоматическом режиме.
+Select `Kvartal.I13.Tests` in EditMode. Linux CI runs `tools/unity-i13/smoke.sh` to prepare DLLs and run probe and pairs without captures. Use `-film` to save PNGs of the first pair of selected trials. Separately, `-exchange` records free combat with a recorded command sequence and normal AI. Both require graphics output. Missing DLLs produce an explicit error and exit code 2 in automatic mode.
 
-## Условия
+## Test conditions
 
-* Одна площадка и D2, шаг 1/60 с, стабилизация 45 шагов, seed 1301–1303. Пары управляются из Runs.Script. Идентичный ввод не гарантирует попадания в одну кость. Сохранять номер шага, slot и native. Для просмотра кадр N содержит результат шага N−1. Для промаха отсчёт от action.
-* A использует нативный C ABI и собственную симуляцию. MapA повторно использует сегменты позвоночника и интерполирует ключицы. Исходный профиль 1,78 м, 75 кг, мышцы 1 сохранён в NativeBody через baseline. Рабочая масса 77,69 кг. B запускает SDK hybrid без файлов GTA, 21 сегмент, LEAD и баланс по умолчанию. У B ось вверх Z. Числа профиля предварительные. В обоих случаях сохраняются длины костей D2, две позиции позвоночника сводятся к Spine1. Направление предплечий при защите и ответе задаёт IK, подход задаётся общим смещением.
-* PhysX проверяет путь перчатки. Пуля идёт через D1Session.BindGameplay и IBulletTarget. Один номер действия даёт одну передачу воздействия. Импульс прямого 11, блока 3, ПМ 7,5. Очки 12, 0 и 25 учитываются отдельно. Принудительного падения и клипа подъёма нет.
-* NivaPilotCar сам разгоняется с 174 м или 40 м. Первый BoxCast включает две поверхности кузова. ARSA обновляет статические коробки, Open++ получает ещё и скорость. Повторных игровых толчков нет. Глубина в depth_m измеряется по центрам сегментов после шага, флаг penetration ставится от 8 см. Не исключены пересечения между выборками. Обратного воздействия бойца на машину нет.
-* reaction_s — превышение 2,5 см тазом или локальной точкой относительно таза. Включает движения IK. hip_max_m от старта включает подход. ground_frame оценивается по высоте таза, груди или головы 21/22/14 см. fall при тазе ниже 50 см. Для восстановления нужны 30 устойчивых шагов с опорой, тазом выше 80 см и головой на 53 см выше таза. not_observed означает, что восстановление не попало в окно. slide означает шаг опорной стопы длиннее 4,5 см у пола. jitter ставится при четырёх резких разворотах смещения таза. Эти признаки требуют просмотра.
+* Use one arena and D2, a 1/60 s step, 45 settling steps and seeds 1301–1303. `Runs.Script` controls the pairs. Identical inputs can hit different bones. Record the step, `slot` and `native`. Frame N shows the result of step N−1. For a miss, measure from `action`.
+* A uses the native C ABI and its own simulation. MapA reuses spine segments and interpolates clavicles. NativeBody retains the original 1.78 m, 75 kg, muscle 1 profile via `baseline`. Working mass is 77.69 kg. B uses the hybrid SDK without GTA files, 21 segments, LEAD, default balance and Z up. Profile values are preliminary. Both preserve D2 bone lengths and map two spine positions to Spine1. IK directs the forearms during guards and counters. A shared offset controls the approach.
+* PhysX checks the glove path. Bullets use `D1Session.BindGameplay` and `IBulletTarget`. Each action ID transfers one impact. Straight punches, blocks and PM shots apply impulses of 11, 3 and 7.5. Scores of 12, 0 and 25 are tracked separately. There is no forced fall or recovery clip.
+* NivaPilotCar accelerates automatically from 174 m or 40 m. The first BoxCast activates two bodywork surfaces. ARSA updates static boxes. Open++ also receives velocity. Gameplay applies no repeated pushes. `depth_m` samples segment centers after the step. The `penetration` flag starts at 8 cm. Intersections between samples are possible. The fighter exerts no reaction on the car.
+* `reaction_s` measures when pelvis displacement or a point’s displacement relative to the pelvis exceeds 2.5 cm, including IK. `hip_max_m` includes the approach from the start. `ground_frame` uses pelvis, chest or head heights of 21, 22 or 14 cm respectively. `fall` requires the pelvis below 50 cm. Recovery requires 30 stable supported steps with the pelvis above 80 cm and the head 53 cm above the pelvis. `not_observed` means recovery fell outside the window. `slide` marks a support foot moving more than 4.5 cm in one step near the floor. `jitter` marks four abrupt reversals of pelvis displacement. Review these flags visually.
 
-## Проверка контактов · профиль 7
+<a id="проверка-контактов--профиль-7"></a>
+## Contact checks · Profile 7
 
-Контрольная точка [e979f90](https://github.com/rullina/kvartal01/commit/e979f90aab652494957972a5cf873d2214d2ed2b). Для эксперимента пересобрать ARSA через native.py, в старой DLL отсутствует kv_car_moving. В основной сцене и обычном режиме стенда поведение машины сохранено. Ключ `-movingCar` при запуске с `-kvI13` включает опытный режим только в свободной поездке и её повторе. F8 сохраняет контрольный набор.
+Start from [e979f90](https://github.com/rullina/kvartal01/commit/e979f90aab652494957972a5cf873d2214d2ed2b). Rebuild ARSA with `native.py` because older DLLs lack `kv_car_moving`. Car behavior stays unchanged in the main scene and normal test mode. With `-kvI13`, add `-movingCar` to enable the experiment only in free driving and its replay. F8 saves the control set.
 
 ```sh
-# Из папки отдельной копии Win64. Для локального плеера имя EXE — Courtyard.exe.
+# In a separate Win64 copy. Use Courtyard.exe for the local player.
 wine Kvartal01.exe -kvI13 -probe -logFile probe.log
 wine Kvartal01.exe -kvI13 -pairs -logFile pairs.log
 wine Kvartal01.exe -kvI13 -carStudy -logFile carStudy.log
-# Из корня rullina/kvartal01
+# From the rullina/kvartal01 root
 python3 tools/unity-i13/check.py /path/to/Win64/Runs/pairs.csv
 python3 tools/unity-i13/check_cars.py /path/to/Win64/Runs
 ```
 
-В `Runs/cars.csv` 24 заезда. Четыре сценария, оба движка, один seed 1301 и три варианта. Счётчик pair здесь обозначает вариант. После первого BoxCast шасси по-прежнему движется с шагом 1/60 с. Тело рассчитывается ещё 240 шагов, включая контакт. Один игровой контакт не исключает последующих касаний.
+`Runs/cars.csv` contains 24 runs across four scenarios, both engines, seed 1301 and three variants. Here `pair` identifies the variant. After the first BoxCast the chassis continues at 1/60 s per step. Simulate the body for 240 steps including contact. A single gameplay contact can be followed by further touches.
 
-1. **baseline** повторяет исходную пару. У ARSA статические коробки, у Open++ коробки со скоростью шасси.
-2. **split** передаёт четыре промежуточных позы кузова с шагом 1/240 с от предыдущего положения до текущего. Это отдельный опыт. Патча I13-four-steps из предыдущей передачи в комплекте не было.
-3. **moving** сохраняет четыре вызова. ARSA получает два тела нулевой массы с заданными позами, скоростями центров и вращением. Open++ получает скорость каждой коробки и угловую скорость через nm_world_set_box_spins. Оба движка используют скорость центра масс плюс векторное произведение угловой скорости на радиус-вектор. Шасси не получает обратного импульса. В ARSA меняется также тип пары коллайдеров, поэтому вклад одной скорости не изолирован.
+1. **baseline** repeats the original pair. ARSA uses static boxes. Open++ uses boxes with chassis velocity.
+2. **split** supplies four intermediate body poses at 1/240 s intervals from the previous position to the current one. This is a separate experiment. The previous handoff’s I13-four-steps patch was absent.
+3. **moving** keeps four calls. ARSA receives two zero-mass bodies with prescribed poses, center velocities and rotation. Open++ receives each box’s velocity and angular velocity via `nm_world_set_box_spins`. Both engines add the cross product of angular velocity and the radius vector to center-of-mass velocity. The chassis receives no reaction impulse. ARSA also changes the collider pair type, so the test cannot isolate velocity alone.
 
-В `Runs/segments.csv` для каждого вызова сохраняется таз и все точки в пределах 18 см от боксов или внутри них. Номер шага frame с нуля, sub с единицы. Box 0 — нижняя часть кузова, 1 — кабина. `display_m` измеряет глубину центра мишени D2, `raw_m` — центра соответствующей части до интерполяции и IK. Положительное значение означает вход в коробку. Отрицательное — зазор по разделяющей оси. Одна часть ARSA может соответствовать нескольким мишеням. Это геометрические пробы, они не определяют площадь пересечения сетки. `flags_sdk` содержит биты контакта Open++ с любыми объектами, у ARSA записано −1. `hip_changed` сравнивает позицию таза до и после вызова.
+For every call, `Runs/segments.csv` records the pelvis and all points inside or within 18 cm of the boxes. `frame` starts at zero and `sub` at one. Box 0 is the lower bodywork and box 1 the cabin. `display_m` measures D2 target-center depth and `raw_m` the corresponding part center before interpolation and IK. Positive values indicate penetration, negative values a gap along a separating axis. One ARSA part can map to several targets. These geometric probes cannot determine mesh intersection area. `flags_sdk` contains Open++ contact bits for any object or −1 for ARSA. `hip_changed` compares pelvis positions before and after each call.
 
-[LEAD накапливает время](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-sdk/src/lib.rs#L1251-L1262). На 960 вызовах по 1/240 с положение таза обновилось 240 раз. Для Open++ проверка учитывает только последнюю пробу каждого шага. У ARSA учитываются все четыре пробы. В cars.csv поле depth_m по-прежнему измеряется в конце шага, поэтому пик внутри шага может оказаться выше.
+[LEAD accumulates time](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/crates/delirium-sdk/src/lib.rs#L1251-L1262). Across 960 calls at 1/240 s, the pelvis updated 240 times. Use only the final sample per step for Open++ and all four for ARSA. In `cars.csv`, `depth_m` still samples the end of the step, so the peak within the step may be higher.
 
-### Прямой заезд 79,97 км/ч в локальном Win64 под Wine
+### Straight run at 79.97 km/h in local Win64 under Wine
 
-| Движок и вариант | Макс. вход точки D2, см | Макс. вход центра движка, см | Макс. смещение таза, м |
+| Engine and variant | Peak D2 point depth, cm | Peak engine center depth, cm | Peak pelvis displacement, m |
 |---|---:|---:|---:|
-| ARSA baseline | 31,69 | 31,69 | 2,49 |
-| ARSA split | 10,98 | 2,14 | 24,36 |
-| ARSA moving | 2,90 | 0 | 15,68 |
-| Open++ baseline | 17,71 | 17,71 | 28,15 |
-| Open++ split | 17,71 | 17,71 | 28,15 |
-| Open++ moving | 17,64 | 17,64 | 30,99 |
+| ARSA baseline | 31.69 | 31.69 | 2.49 |
+| ARSA split | 10.98 | 2.14 | 24.36 |
+| ARSA moving | 2.90 | 0 | 15.68 |
+| Open++ baseline | 17.71 | 17.71 | 28.15 |
+| Open++ split | 17.71 | 17.71 | 28.15 |
+| Open++ moving | 17.64 | 17.64 | 30.99 |
 
-У ARSA исходный пик пришёлся на левую голень на шаге 725. С движущимися коробками осталась левая плечевая часть руки D2 на шаге 741, подшаге 3. Её нативный центр в этот момент находился снаружи. На конце шага максимум за весь заезд 2,37 см. В Open++ правая стопа входит в кузов на шаге 724. На 30 км/ч у обоих движков в коробки входят точки рук D2, центры движков остаются снаружи. Во всех шести проездах рядом контакт отсутствовал.
+ARSA’s baseline peak occurred at the left shin on step 725. With moving boxes the remaining penetration was at the D2 left upper arm on step 741, substep 3. Its native center was outside at that instant. The maximum measured at step ends was 2.37 cm across the run. In Open++ the right foot entered the bodywork at step 724. At 30 km/h both engines placed D2 hand points inside the boxes while engine centers stayed outside. All six near passes were contact-free.
 
-Режим moving остаётся экспериментальным. Следующая проверка — сравнить движение руки после IK с сеткой D2 и отдельно проверить контакт стопы Open++ с передней гранью. Одного начального состояния недостаточно для выбора движка.
+The moving mode remains experimental. Next compare post-IK arm motion with the D2 mesh and separately test the Open++ foot against the front face. One initial state cannot establish which engine to choose.
 
-### ПМ после сброса
+### PM after reset
 
-Подсказка «Достаю ПМ» видна до готовности. Нумерация шагов с нуля. В `-probe` на шаге 13 раннее нажатие оставляет 8, на 14 новое нажатие при прицеливании даёт 7. Сброс удаляет активную пулю и восстанавливает 8/40. В `I13 INPUT` сохраняются шаг, действительное прицеливание, результат попытки, магазин и запас. На Windows проверить с чистого сброса обе версии в сцене 2, обойти бойца, проверить движение мыши по обеим осям, прицел, выстрел, перезарядку, сброс и звук. Программный ввод Wine подтвердил движение, прицел, расход и пополнение магазина. Свободное прицеливание человеком и звук не проверены.
+The prompt “Достаю ПМ” stays visible until ready. Steps start at zero. In `-probe`, an early press at step 13 leaves 8 rounds. A new press while aiming at step 14 leaves 7. Reset clears the active bullet and restores 8/40. `I13 INPUT` logs the step, actual aim state, attempt result, magazine and reserve. On Windows, start each version from a clean reset in scene 2. Walk around the fighter and check both mouse axes, aim, fire, reload, reset and sound. Scripted Wine input confirmed movement, aiming, ammunition use and refilling. Human free aim and sound remain unverified.
 
-### Сверка с GameCI
+### GameCI comparison
 
-[Задание Unity для Kvartal01](https://github.com/rullina/kvartal01/actions/runs/50657253369/job/156312031172) завершилось успешно для PR с вершиной e979f90. В логе плеера указан тестовый коммит слияния 9e617da. Прошли EditMode, Win64, два прохода М4, CourtyardNiva с поездкой 16,07 м, обе проверки D2 и 84 опыта. В том числе проверены выстрелы по трём зонам, промах, преграда и перезарядка. Все 84 строки из лога совпали с локальными результатами до и после изменения. Дополнительные заезды, подсказка ПМ и расширенный probe проверены в локальном Win64 Mono под Wine. Этого кода в том запуске GameCI ещё не было.
+The [Kvartal01 Unity job](https://github.com/rullina/kvartal01/actions/runs/50657253369/job/156312031172) passed at PR head `e979f90`. The player log identifies test merge `9e617da`. EditMode, Win64, two M4 passes, a 16.07 m CourtyardNiva drive, both D2 checks and 84 trials passed. Cases included shots at three zones, a miss, an obstacle and reload. All 84 log rows matched local results before and after the change. The additional drives, PM prompt and extended probe ran in local Win64 Mono under Wine. That GameCI run predated those changes.

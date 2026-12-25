@@ -4,7 +4,7 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Doors
 {
-    /// <summary>Идущий мимо дверей: боец, толпа или Ярик (в Godot — узлы группы actor и yarik_leader).</summary>
+    /// <summary>A walker passing doors can be a fighter, crowd member or Yarik (Godot groups actor and yarik_leader).</summary>
     public struct Walker
     {
         public int Id;
@@ -12,18 +12,18 @@ namespace Kvartal.Doors
     }
 
     /// <summary>
-    /// scripts/school/door_use.gd: взаимодействие с дверями. Игрок: E открывает и закрывает створку, на которую смотрит
-    /// (луч и подсказка — на хосте). Бойцы и Ярик: закрытую створку на пути открывают сами (проверка раз в 0,12 с).
+    /// Door interaction from scripts/school/door_use.gd. E toggles the door the player faces. The host handles the ray and prompt.
+    /// Fighters and Yarik check every 0.12 s for closed doors in their path and open them automatically.
     /// </summary>
     public sealed class DoorUse
     {
         public const double Reach = 2.2;
         public const double ScanStep = 0.12;
         public const double WalkerMinSpeed = 0.5;
-        public const double WalkerMaxSpeed = 12.0;    // быстрее — телепортировали, а не шли
-        public const double Ahead = 1.15;             // за сколько метров до створки идущий начинает её открывать
+        public const double WalkerMaxSpeed = 12.0;    // higher speeds indicate teleportation
+        public const double Ahead = 1.15;             // distance in meters at which a walker starts opening a door
 
-        /// <summary>Сколько раз дверь открыл не игрок (для тестов).</summary>
+        /// <summary>Number of times NPCs opened doors, for tests.</summary>
         public int OpenedByNpc;
 
         double _scanT;
@@ -31,19 +31,19 @@ namespace Kvartal.Doors
 
         static readonly string[] DeadStates = { "down", "dying", "knocked", "rising" };
 
-        /// <summary>Идёт ли актёр: жив, не лежит, не заморожен.</summary>
+        /// <summary>A walking actor must be alive, upright and unfrozen.</summary>
         public static bool IsWalking(bool alive, string state, bool frozen)
         {
             return alive && Array.IndexOf(DeadStates, state) < 0 && !frozen;
         }
 
-        /// <summary>Подсказка у прицела: «E — открыть дверь» / «E — закрыть дверь». keyName — название клавиши из настроек.</summary>
+        /// <summary>Crosshair prompt, «E — открыть дверь» / «E — закрыть дверь». keyName comes from the key bindings.</summary>
         public static string Prompt(string keyName, bool isOpen)
         {
             return keyName + " — " + (isOpen ? "закрыть" : "открыть") + " дверь";
         }
 
-        /// <summary>_process: копит время и раз в ScanStep запускает Scan.</summary>
+        /// <summary>Accumulate time in _process and run Scan once per ScanStep.</summary>
         public void Tick(double dt, IEnumerable<Walker> walkers, IReadOnlyList<DoorLeaf> leaves, IDoorHost host)
         {
             _scanT += dt;
@@ -79,7 +79,7 @@ namespace Kvartal.Doors
             _prev = now;
         }
 
-        /// <summary>Нажатие E: створка, на которую смотрит игрок, переключается от позиции игрока. true — нажатие обработано.</summary>
+        /// <summary>Pressing E toggles the targeted leaf from the player's position. Return true if handled.</summary>
         public static bool Interact(DoorLeaf target, Vec3 playerPosition, IDoorHost host)
         {
             if (target == null)

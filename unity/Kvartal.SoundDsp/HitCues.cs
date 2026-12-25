@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Kvartal.SoundDsp
 {
-    /// <summary>16-битный моно PCM, как AudioStreamWAV из Godot.</summary>
+    /// <summary>16-bit mono PCM, as in Godot's AudioStreamWAV.</summary>
     public sealed class WavData
     {
         public int MixRate;
@@ -11,14 +11,14 @@ namespace Kvartal.SoundDsp
     }
 
     /// <summary>
-    /// scripts/sound/hit_cues.gd: синтезированные сигналы попадания и урона (свод 6.5, 12.9) без внешних файлов.
-    /// Результат сверяется с Godot по выборкам (допуск ±1 LSB: sin и pow считают разные libm).
+    /// Synthesize hit and damage cues from scripts/sound/hit_cues.gd (rules 6.5 and 12.9) without external files.
+    /// Compare each sample with Godot. Allow ±1 LSB for differences between libm implementations of sin and pow.
     /// </summary>
     public static class HitCues
     {
         public const int Rate = 44100;
 
-        /// <summary>Часть тона: частота начала и конца, длительность, громкость, задержка.</summary>
+        /// <summary>Tone component with start and end frequencies, duration, volume and delay.</summary>
         struct Part
         {
             public double F0, F1, Length, Volume, Delay;

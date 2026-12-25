@@ -3,8 +3,8 @@ using System;
 namespace Kvartal.SoundDsp
 {
     /// <summary>
-    /// scripts/sound/heli_audio.gd: винт «вуп-вуп» и турбина по оборотам и повреждению. Записи rotor_*, turbine_*, minigun
-    /// играет хост; здесь только питч и громкость. Свойства узла Godot (pitch_scale, volume_db) хранятся как float32.
+    /// Rotor thump and turbine sound depend on RPM and damage (scripts/sound/heli_audio.gd). The host plays rotor_*, turbine_* and minigun.
+    /// Only pitch and volume are computed here. Godot stores pitch_scale and volume_db as float32 node properties.
     /// </summary>
     public sealed class HeliAudio
     {
@@ -12,9 +12,9 @@ namespace Kvartal.SoundDsp
         public const float GunFiringDb = 2f;
 
         public string Kind = "police";
-        /// <summary>Целевые обороты 0…1,2 (set_rpm).</summary>
+        /// <summary>Target RPM in the range 0…1.2 (set_rpm).</summary>
         public double Rpm = 1.0;
-        /// <summary>Повреждение 0…1 (set_damage).</summary>
+        /// <summary>Damage in the range 0…1 (set_damage).</summary>
         public double Damage;
 
         public float RotorPitch = 1f, RotorDb = 0f;

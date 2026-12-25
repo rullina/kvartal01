@@ -40,7 +40,7 @@ namespace Kvartal.Weapons.Tests
         [Fact]
         public void Ads_sensitivity_is_tangent_ratio_like_ads_sens_test()
         {
-            // tests/ads_sens.gd: от бедра множитель 1, не растёт с зумом, у всех кроме винтовки равен отношению тангенсов
+            // tests/ads_sens.gd starts at 1 for hip fire. The multiplier never increases with zoom and equals the tangent ratio for all weapons except the rifle.
             foreach (string id in new[] { "ak", "pm", "mg", "rpg", "rifle" })
             {
                 var w = Replay.Make(id, new FakePlayer(), new Sink(), new CountingRandom());
@@ -63,38 +63,38 @@ namespace Kvartal.Weapons.Tests
         {
             var a = new AmmoMagazine(8, 5);
             Assert.Equal(8, a.Mag); Assert.Equal(40, a.Reserve);
-            Assert.False(a.CanReload);               // полный магазин
+            Assert.False(a.CanReload);               // full magazine
             for (int i = 0; i < 3; i++) Assert.True(a.Take());
             Assert.Equal(5, a.Mag);
             Assert.True(a.CanReload);
             a.Start(1.0);
             Assert.True(a.Reloading);
-            Assert.False(a.Take());                  // во время перезарядки не стреляет
+            Assert.False(a.Take());                  // cannot fire during reload
             Assert.Equal("ПЕРЕЗАРЯДКА", a.Text);
             Assert.False(a.Step(0.5));
             Assert.True(a.Step(0.6));
             Assert.Equal("8 / 37", a.Text);
             Assert.False(a.Low);
             a.Mag = 2;
-            Assert.True(a.Low);                      // не больше четверти магазина
+            Assert.True(a.Low);                      // at most a quarter of the magazine
             a.Reserve = 1; a.Mag = 0;
-            a.Start(0.0);                            // минимум 0.05 с
+            a.Start(0.0);                            // minimum 0.05 s
             Assert.Equal(0.05, a.Length, 6);
             Assert.True(a.Step(0.05));
             Assert.Equal(1, a.Mag); Assert.Equal(0, a.Reserve);
-            Assert.False(a.CanReload);               // запаса нет
+            Assert.False(a.CanReload);               // no reserve ammo
         }
 
         [Fact]
         public void Spread_direction_uses_camera_plane_and_random_order()
         {
-            // а = u1·2π, r = √u2·sp: u1 = 0 — сдвиг по Right, u1 = 0.25 — по Up
+            // a = u1·2π, r = √u2·sp. Offset along Right for u1 = 0 and Up for u1 = 0.25.
             var p = new FakePlayer(); var sink = new Sink();
             var pm = new PmWeapon(p, sink, new SequenceRandom(0.0, 1.0, 0.5, 0.5, 0.5), new WeaponOptions()) { DrawT = 1.0 };
             pm.Trigger();
             Vec3 v = sink.Shots[0].Velocity.Normalized();
             Assert.True(v.X > 0 && Math.Abs(v.Y) < 1e-6);
-            Assert.Equal(PmWeapon.SpreadRadius, v.X / -v.Z, 6);   // tan угла = sp при r = sp
+            Assert.Equal(PmWeapon.SpreadRadius, v.X / -v.Z, 6);   // tan(angle) = sp when r = sp
 
             var sink2 = new Sink();
             var pm2 = new PmWeapon(p, sink2, new SequenceRandom(0.25, 1.0, 0.5, 0.5, 0.5), new WeaponOptions()) { DrawT = 1.0 };
@@ -102,7 +102,7 @@ namespace Kvartal.Weapons.Tests
             Vec3 u = sink2.Shots[0].Velocity.Normalized();
             Assert.True(u.Y > 0 && Math.Abs(u.X) < 1e-5);
 
-            // прицел вполовину сужает разброс ПМ: ×(1 − 0.4·zoom)
+            // aiming multiplies PM spread by (1 − 0.4·zoom), leaving 0.6 at full zoom
             p.Zoom = 1.0;
             var sink3 = new Sink();
             var pm3 = new PmWeapon(p, sink3, new SequenceRandom(0.0, 1.0, 0.5, 0.5, 0.5), new WeaponOptions()) { DrawT = 1.0 };
@@ -114,7 +114,7 @@ namespace Kvartal.Weapons.Tests
         [Fact]
         public void Random_calls_per_shot_are_stable()
         {
-            // АК тратит 2 (разброс) + 1 (тангаж) + 1 (рыскание) + 2 (крен) = 6 чисел, ПМ 2 + 2 = 4, ПКМ 6, винтовка 2
+            // AK uses 2 (spread) + 1 (pitch) + 1 (yaw) + 2 (roll) = 6 random draws, PM 2 + 2 = 4, PKM 6 and rifle 2
             var p = new FakePlayer();
             var r = new CountingRandom();
             new AkWeapon(p, new Sink(), r, new WeaponOptions()) { DrawT = 1.0 }.Trigger();
@@ -143,7 +143,7 @@ namespace Kvartal.Weapons.Tests
             pm.Ammo.Mag = 3;
             pm.Reload();
             Assert.Equal(1.6 * 0.92, pm.Ammo.Length, 6);
-            // оружие ещё не готово: перезарядки нет
+            // weapon not ready yet, so no reload
             var ak2 = new AkWeapon(p, new Sink(), new CountingRandom(), new WeaponOptions { HasViewModel = false }) { DrawT = 0.7 };
             ak2.Ammo.Mag = 3;
             ak2.Reload();
@@ -159,7 +159,7 @@ namespace Kvartal.Weapons.Tests
             withVm.RocketSpawned += (o, v) => { spawned++; Assert.True(o.DistanceTo(new Vec3(0, 1.59f, -0.8f)) < 1e-6); Assert.Equal(70.0, v.Length, 3); };
             withVm.ReloadClipDue += s => due = s;
             withVm.Trigger();
-            withVm.Trigger();    // пауза: вторая ракета не уходит
+            withVm.Trigger();    // pause prevents the second rocket from firing
             Assert.Equal(1, spawned);
             Assert.Equal(2.6, withVm.Cooldown, 6);
             Assert.Equal(0.6, due, 6);
