@@ -23,6 +23,7 @@ The owner ran F1 and saw the officer jump to another position after falling. [#1
 5. Start from the assigned base or, if unspecified, fresh `main`. Follow the [branch and PR rules](../AGENTS.md#git) and [update your board entry](agents/work.md#unity-board). If another worker manages the board, give them `BOARD-UPDATE.md`.
 6. Recommend a [model and effort](../AGENTS.md#github-tasks) based on the remaining work. The handoff and ZIP may name the previous worker. The owner [names the recipient in the new chat](../AGENTS.md#chat-identity).
 
+<a id="ассеты-тестовые-стенды-и-сборки"></a>
 ## Assets, test rigs and builds
 
 The owner stores and tests assets in [rullina/assets](https://github.com/rullina/assets) and prepares experimental scenes, tests and builds there. Reuse existing materials and results for test rigs where appropriate. Look for builds in [Releases](https://github.com/rullina/assets/releases) and Actions artifacts. See [Physics Lab and its checks](https://github.com/rullina/assets/blob/main/docs/physics-lab.md).
