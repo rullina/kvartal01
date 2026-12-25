@@ -1,0 +1,49 @@
+---
+name: DemoCompare engines
+
+# Runs the room's ARSA and Open Delirium++ adapters against the Windows libraries, without Unity.
+on:
+  pull_request:
+    paths:
+      - unity/Kvartal01/Assets/Kvartal/DemoCompare/**
+      - tools/demo-compare/**
+      - .github/workflows/demo-compare-engines.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Windows engine probe
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Stage the owner's kit and the pinned Open Delirium++ library
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.FPS_LAB_ASSETS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download temp-democompare-safe-to-delete --repo rullina/assets \
+            --pattern DemoCompare-Win64-Kit.zip --dir "$RUNNER_TEMP/kit"
+          python tools/demo-compare/stage_kit.py "$RUNNER_TEMP/kit/DemoCompare-Win64-Kit.zip"
+          out=tools/demo-compare/probe/bin/Release/net8.0
+          dotnet build tools/demo-compare/probe/Probe.csproj -c Release
+          cp unity/Kvartal01/Assets/Plugins/x86_64/kv_dc_arsa.dll "$out/"
+          curl -sSfL -o "$out/delirium_physics.dll" \
+            https://raw.githubusercontent.com/lucsss86/Open-Delirium-PlusPlus/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/SDK/bin/windows/delirium_physics.dll
+      - name: Run both engines
+        shell: bash
+        run: |
+          set -o pipefail
+          out=tools/demo-compare/probe/bin/Release/net8.0
+          "$out/Probe.exe" "$out" | tee probe.log
+          { echo '```'; cat probe.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

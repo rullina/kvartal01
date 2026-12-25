@@ -216,6 +216,20 @@ jobs:
             --pattern FPS.Animation.Pro.1.3.0.zip --pattern knife_fps_animations.unitypackage --dir "$packages"
           python3 tools/fps-viewmodel-lab/stage.py "$packages"
 
+      - name: Stage licensed DemoCompare models
+        if: steps.lic.outputs.run == 'true' && matrix.path == 'unity/Kvartal01'
+        env:
+          GH_TOKEN: ${{ secrets.FPS_LAB_ASSETS_READ_TOKEN }}
+        run: |
+          if [ ! -f tools/demo-compare/stage_kit.py ]; then exit 0; fi
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::FPS_LAB_ASSETS_READ_TOKEN is missing. DemoCompare model tests will fail."
+            exit 0
+          fi
+          gh release download temp-democompare-safe-to-delete --repo rullina/assets \
+            --pattern DemoCompare-Win64-Kit.zip --dir "$RUNNER_TEMP/demo-kit"
+          python3 tools/demo-compare/stage_kit.py "$RUNNER_TEMP/demo-kit/DemoCompare-Win64-Kit.zip"
+
       - name: Import and run EditMode tests with GameCI
         if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci && !inputs.civilian_playmode && inputs.fps_lab_delivery_certificate == ''
         id: tests
