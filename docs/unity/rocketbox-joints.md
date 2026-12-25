@@ -1,16 +1,16 @@
-# Суставы Rocketbox для Unity
+# Rocketbox joints in Unity
 
-Задача [U-31, фаза 2](https://github.com/rullina/kvartal01/issues/64) репозитория `rullina/kvartal01`. [JSON таблицы](../../unity/Kvartal01/Assets/Kvartal/Actors/Bodies/rocketbox-joint-map.json) переносит 14 физических костей и 8 профилей из [`actor.gd`](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd). Имена совпадают с FBX Rocketbox, включая пробелы. Для чтения через `JsonUtility` `bones` и `profiles` представлены списками.
+For [U-31, phase 2](https://github.com/rullina/kvartal01/issues/64) in `rullina/kvartal01`, the [JSON table](../../unity/Kvartal01/Assets/Kvartal/Actors/Bodies/rocketbox-joint-map.json) maps 14 physical bones and 8 profiles from [`actor.gd`](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/actors/actor.gd). Names match the Rocketbox FBX exactly, including spaces. `bones` and `profiles` are lists for `JsonUtility`.
 
-## Привязка в адаптере
+## Adapter bindings
 
-- `bone` получает `Rigidbody.mass = massKg` в килограммах. `connectedBone` даёт `Rigidbody` ближайшего физического предка для `ConfigurableJoint.connectedBody`. Таз — корневое тело без сустава. Голова соединяется с `Spine2`, бёдра с `Spine`.
-- Якорь сустава находится в начале кости в позе покоя. При непустом `endBone` направление берётся от начала кости к указанному концу. Для головы исходный X направлен вверх. Формулы полного базиса и смещения тела находятся в `_build_ragdoll()` в Godot.
-- `godotPrimaryAxis` и `godotSecondaryAxis` указывают столбцы исходного базиса для `axis` и `secondaryAxis` в локальных координатах тела Unity. После преобразования координат нужно сохранить направление положительного угла вокруг первой оси. Если направление угла в адаптере развернулось, пределы переходят из пары `[low, high]` в `[-high, -low]`.
-- Три линейные оси блокируются. Профиль `hinge` переносит нижний и верхний пределы шарнира на угловую X и блокирует угловые Y и Z. Профиль `cone` переносит `twist_span` как `±twist_span` на X и `swing_span` как половину угла раскрытия на обе оси Y и Z. Поля `*LimitDeg` применяются к `SoftJointLimit.limit` в градусах.
+- On `bone`, set `Rigidbody.mass = massKg` in kilograms. Use the `Rigidbody` of the nearest physical ancestor (`connectedBone`) as `ConfigurableJoint.connectedBody`. The pelvis is the root body and has no joint. Connect the head to `Spine2` and the thighs to `Spine`.
+- Anchor the joint at the bone origin in the rest pose. If `endBone` is nonempty, take the direction from that origin to the specified endpoint. For the head, the original X axis points up. See Godot's `_build_ragdoll()` for the full basis and body offset formulas.
+- `godotPrimaryAxis` and `godotSecondaryAxis` identify the source basis columns for `axis` and `secondaryAxis` in Unity body-local coordinates. Preserve the positive rotation direction about the first axis after conversion. If the adapter reverses it, change `[low, high]` to `[-high, -low]`.
+- Lock all three linear axes. For `hinge`, apply the lower and upper hinge limits to angular X and lock angular Y and Z. For `cone`, set X to `±twist_span` from `twist_span` and use `swing_span` as the half-angle on both Y and Z. Apply `*LimitDeg` to `SoftJointLimit.limit` in degrees.
 
-## Проверка
+## Verification
 
-`godot --headless --path . tests/joints.tscn` после импорта проекта сверяет таблицу с `Actor.RAG`, иерархией 21 импортированного скелета и свойствами всех 294 созданных `PhysicalBone3D`. Тест проверяет полноту костей и профилей, массу, ближайшего физического родителя, кость конца, тип сустава и числовые пределы. Сцену запускает `tools/ci-smoke.sh`.
+After project import, `godot --headless --path . tests/joints.tscn` compares the table with `Actor.RAG`, the hierarchy of 21 imported skeletons and all 294 generated `PhysicalBone3D` instances. It checks bone and profile coverage, mass, nearest physical parent, end bone, joint type and numerical limits. `tools/ci-smoke.sh` runs the scene.
 
-Адаптер `ConfigurableJoint`, проверка направления сгиба на обеих сторонах и поведение регдолла на PhysX относятся к следующему этапу на ПК.
+The `ConfigurableJoint` adapter, checks of bend direction on both sides and PhysX ragdoll behavior await the next PC stage.
