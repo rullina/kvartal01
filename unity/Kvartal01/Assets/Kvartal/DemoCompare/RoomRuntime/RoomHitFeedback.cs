@@ -78,7 +78,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
         // Round wounds that follow the skin, drops on the floor, and a spray of blood.
         public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through)
         {
-            if (!woundTexture) woundTexture = WoundArt.Texture();
+            if (!woundTexture)
+            {
+                long began = HitProfile.Start();
+                woundTexture = WoundArt.Texture();
+                HitProfile.Add("wound art", began);
+            }
             Stick(model, hit, hit.Normal, .085f);
             Spray(hit.Point, hit.Normal, through ? 16 : 28, .5f, 2.2f);
             Puff(hit.Point + hit.Normal * .03f, direction, .26f);
@@ -109,7 +114,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
             var puff = puffs[nextPuff];
             if (!puff.node)
             {
-                if (!mistTexture) mistTexture = WoundArt.Mist();
+                if (!mistTexture)
+                {
+                    long began = HitProfile.Start();
+                    mistTexture = WoundArt.Mist();
+                    HitProfile.Add("mist art", began);
+                }
                 var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
                 quad.name = "Кровавая пыль";
                 var collider = quad.GetComponent<Collider>();
@@ -163,7 +173,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
         {
             var material = WoundArt.Material(woundTexture);
             material.SetFloat("_Born", Time.timeSinceLevelLoad);
+            long began = HitProfile.Start();
             var patch = model.Patch(hit, outward, radius, material);
+            HitProfile.Add("wound mesh", began);
             if (patch) Keep(patch.gameObject, material, patch.sharedMesh);
             else UnityEngine.Object.Destroy(material);
         }
