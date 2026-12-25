@@ -22,8 +22,8 @@ SYSTEM_STATES = {'game': 'Playable', 'demo': 'Partly playable', 'code': 'Code on
 
 # Phase pictures, the map centre and game frames, embedded so the page stays one file.
 MEDIA = {
-    'root': 'art-district.webp', 'base': 'art-base.svg', 'yard': 'art-yard.webp', 'fight': 'art-fight.webp',
-    'niva': 'art-niva.webp', 'map': 'art-map.svg', 'break': 'art-break.svg', 'story': 'art-story.svg',
+    'root': 'art-district.webp', 'base': 'art-base.svg',
+    **{name: f'scene-{name}.webp' for name in ('one', 'fight', 'cars', 'district', 'break', 'story')},
     'courtyard': 'courtyard.jpg', 'school': 'school-wall.jpg', 'combat': 'combat-room.jpg',
 }
 MIME = {'.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml'}
@@ -35,6 +35,7 @@ def require(condition, message):
 
 
 def validate(data, root=ROOT):
+    anchors = json.loads((HERE / 'media' / 'anchors.json').read_text(encoding='utf8'))
     phases = {p['id']: p for p in data['phases']}
     require(len(phases) == len(data['phases']), 'duplicate phase id')
     require(data['current'] in phases, 'current names no phase')
@@ -42,6 +43,12 @@ def validate(data, root=ROOT):
     for phase in data['phases']:
         require(phase['status'] in PHASE_STATES, f'{phase["id"]}: unknown status')
         require(phase.get('picture') in MEDIA, f'{phase["id"]}: unknown picture')
+        calls = phase.get('callouts')
+        if calls:
+            spots = anchors.get(phase['picture'], {})
+            require(all(c.get('label') and c.get('anchor') in spots for c in calls), f'{phase["id"]}: callout without label or anchor')
+            grouped = sorted(key for c in calls for key in c['tasks'])
+            require(grouped == sorted(t['id'] for t in phase['tasks']), f'{phase["id"]}: callouts must list each task once')
         for task in phase['tasks']:
             require(task['id'].startswith(phase['id'] + '.'), f'{task["id"]}: id must start with {phase["id"]}.')
             require(task['id'] not in tasks, f'{task["id"]}: duplicate')
@@ -73,7 +80,8 @@ def page(data):
     require(template.count('{{DATA}}') == 1, 'template needs one {{DATA}}')
     media = {name: f'data:{MIME[Path(file).suffix]};base64,' + base64.b64encode((HERE / 'media' / file).read_bytes()).decode()
              for name, file in MEDIA.items()}
-    payload = json.dumps({**data, 'media': media}, ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
+    anchors = json.loads((HERE / 'media' / 'anchors.json').read_text(encoding='utf8'))
+    payload = json.dumps({**data, 'media': media, 'anchors': anchors}, ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
     return template.replace('{{DATA}}', payload)
 
 

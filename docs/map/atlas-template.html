@@ -41,7 +41,8 @@ h1 em{font-style:normal;color:var(--lamp)}
 .view{position:relative;flex:1;overflow:hidden;cursor:grab;touch-action:none;user-select:none;background-image:radial-gradient(rgba(143,186,255,.13) 1px,transparent 1.5px);background-size:26px 26px}
 .view.moving{cursor:grabbing}
 .world{position:absolute;left:0;top:0;transform-origin:0 0}
-.world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2}
+.world .mnode,.world .head,.world .mroot{z-index:3}
 .world path{fill:none;stroke-width:2;transition:opacity .2s}
 .mnode{position:absolute;margin:0;font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:opacity .2s,border-color .2s}
 .mnode:hover{border-color:var(--lamp)!important}
@@ -73,6 +74,29 @@ h1 em{font-style:normal;color:var(--lamp)}
 .legend{position:absolute;left:16px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--dim);pointer-events:none}
 .legend b{color:var(--text);margin-right:5px;font-size:15px}
 .credit{font-size:12px;margin-top:6px}
+.scene{position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;transition:opacity .2s,filter .2s}
+.scene img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.scene:hover{filter:brightness(1.18)}
+.head{position:absolute;display:flex;align-items:center;gap:10px;margin:0;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;white-space:nowrap}
+.head b{font:800 17px var(--display)}
+.head small{font-size:12.5px;color:var(--dim)}
+.head.next small{color:var(--frost)}.head.active small{color:var(--lamp)}
+.head.next .plate{background:var(--lamp);color:#2b1b00}
+.mnode.call{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 11px;border-radius:11px;border:1px solid var(--edge);background:rgba(20,27,66,.94);box-shadow:0 10px 24px -12px #000}
+.call b{font-size:14px;font-weight:700;line-height:1.2;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.call small{font-size:11.5px;color:var(--dim);white-space:nowrap;display:flex;gap:5px;align-items:center}
+.call small i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:5px;padding:0 5px}
+.call .you{font-size:10.5px;background:var(--lamp);color:#2b1b00;border-radius:4px;padding:0 5px}
+.mnode.call.next{background:rgba(31,46,92,.96);border-color:#5c7fd0}
+.mnode.call.active{background:rgba(64,48,76,.96);border-color:#b98a45}
+.world circle{transition:opacity .2s}
+.world circle.pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.8);opacity:0}}
+.world circle.dim,.scene.dim,.head.dim{opacity:.2}
+.drawer ul{margin:0 0 12px;padding-left:18px;font-size:13.5px;color:#c3cbee;max-height:240px;overflow:auto}
+.drawer li{margin:6px 0}
+.switch{display:flex;gap:0;border:1px solid var(--edge);border-radius:99px;overflow:hidden}
+.toolbar .switch button{border:0;border-radius:0}
 
 section{padding:84px 0 0}
 .sub{color:var(--dim);max-width:64ch;margin:12px 0 0;font-size:17px}
@@ -190,9 +214,9 @@ function goTo(id){
  if(node.matches(".task")){node.classList.remove("flash");void node.offsetWidth;node.classList.add("flash")}
 }
 
-// One flat mind map of the whole plan: every phase, task, dependency, choice and owner action at once.
+// Two views of one plan. Scenes: a 3D diorama per phase with callouts. All tasks: a flat mind map of every phase, task, dependency, choice and owner action at once.
 const PICTURE_ALT="Illustration for this phase";
-function hero(){
+function listMap({world,svg,nodes,links,link,curve,place,tell,trace,untrace,at}){
  const ROW=38,FORK=58,PHASE_H=176,GAP=20,HALF=700;
  const rowH=t=>t.fork?FORK:ROW;
  const blockH=p=>Math.max(PHASE_H,p.tasks.reduce((n,t)=>n+rowH(t),0));
@@ -202,19 +226,8 @@ function hero(){
  for(let k=2;k<D.phases.length;k++)if(Math.max(columnH(D.phases.slice(0,k)),columnH(D.phases.slice(k)))<Math.max(columnH(D.phases.slice(0,split)),columnH(D.phases.slice(split))))split=k;
  const sides=[[D.phases.slice(split),-1],[D.phases.slice(0,split),1]];
  const W=HALF*2,H=Math.max(...sides.map(([list])=>columnH(list)))+56;
- const NS="http://www.w3.org/2000/svg";
- const svg=document.createElementNS(NS,"svg");svg.setAttribute("width",W);svg.setAttribute("height",H);
- const world=el("div",{class:"world",style:"width:"+W+"px;height:"+H+"px"});world.append(svg);
- const TONES={done:"#4fe3a9",active:"#ffc457",next:"#8fbaff",later:"#4a55a0"};
- const nodes=new Map(),links=[];
- const link=(d,tone,keys,width)=>{
-  const path=document.createElementNS(NS,"path");path.setAttribute("d",d);path.style.stroke=TONES[tone];
-  if(width)path.style.strokeWidth=width;
-  svg.append(path);links.push({path,keys});
- };
- const curve=(x1,y1,x2,y2)=>"M"+x1+" "+y1+"C"+(x1+x2)/2+" "+y1+" "+(x1+x2)/2+" "+y2+" "+x2+" "+y2;
- const place=(node,x,y,w,h)=>{node.style.cssText="left:"+x+"px;top:"+y+"px;width:"+w+"px;height:"+h+"px";world.append(node)};
- const at={};
+ world.style.width=W+"px";world.style.height=H+"px";svg.setAttribute("width",W);svg.setAttribute("height",H);
+ const TONES=MAP_TONES;
  const cx=HALF,cy=H/2;
  for(const [list,side] of sides){
   let y=(H-columnH(list))/2;
@@ -251,10 +264,101 @@ function hero(){
  const root=el("div",{class:"mroot",style:"left:"+(cx-105)+"px;top:"+(cy-105)+"px;width:210px"},el("img",{src:D.media.root,alt:"",draggable:"false"}),el("span",{class:"plate"},"КВАРТАЛ 01"));
  world.append(root);
 
- // Filters and hover tracing only dim what does not match; nothing moves or hides.
- let filter="all";
+ return [W,H];
+}
+
+const MAP_TONES={done:"#4fe3a9",active:"#ffc457",next:"#8fbaff",later:"#5d69bd"};
+// Six dioramas in two rows, read left to right. P0 sits in the band between them.
+function sceneMap({world,svg,nodes,links,link,place,tell}){
+ const CW=540,CH=400,BAND=78,W=CW*3,H=CH*2+BAND;
+ world.style.width=W+"px";world.style.height=H+"px";svg.setAttribute("width",W);svg.setAttribute("height",H);
+ const NS="http://www.w3.org/2000/svg";
+ const circle=(x,y,r,fill,keys,cls)=>{
+  const c=document.createElementNS(NS,"circle");for(const [k,v] of Object.entries({cx:x,cy:y,r}))c.setAttribute(k,v);
+  c.style.fill=fill;if(cls)c.setAttribute("class",cls);svg.append(c);links.push({path:c,keys});
+ };
+ const phases=D.phases.filter(p=>p.callouts);
+ phases.forEach((p,i)=>{
+  const ox=(i%3)*CW,oy=i<3?0:CH+BAND,tone=p.id===D.current?"next":p.status;
+  const IW=504,IH=378,ix=ox+(CW-IW)/2,iy=oy+22;
+  const done=p.tasks.filter(t=>t.state==="done").length;
+  const open=()=>tell(p.id+" · "+p.name,[p.goal,"Finished when: "+p.exit],p.tasks,p.id);
+  const scene=el("button",{type:"button",class:"scene","data-scene":p.id,"aria-label":p.id+" "+p.name},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
+  place(scene,ix,iy,IW,IH);nodes.set("scene-"+p.id,scene);
+  const head=el("button",{type:"button",class:"head "+tone,"data-phase":p.id},el("span",{class:"plate"},p.id),el("b",null,p.name),
+   el("small",null,(p.id===D.current?"next phase":PHASE_STATES[p.status].toLowerCase())+" · "+done+"/"+p.tasks.length));
+  world.append(head);head.style.cssText="left:"+(ox+16)+"px;top:"+(oy+8)+"px";nodes.set(p.id,head);
+  for(const n of [scene,head])n.addEventListener("click",open);
+  // Put each callout in the free corner or edge nearest to its part of the scene.
+  const LW=182,LH=48;
+  const slots=[[ox+8,oy+48],[ox+CW-LW-8,oy+48],[ox+8,oy+CH-LH-8],[ox+CW-LW-8,oy+CH-LH-8]];
+  const spots=p.callouts.map(c=>{const [x,y]=D.anchors[p.picture][c.anchor];return [ix+x*IW,iy+y*IH]});
+  let best=null,cost=Infinity;
+  const assign=(used,sum)=>{
+   if(used.length===spots.length){
+    // Leader lines that cross are hard to follow, so they cost far more than length.
+    const ends=used.map((k,n)=>[[slots[k][0]<ox+CW/2?slots[k][0]+LW+16:slots[k][0]-16,slots[k][1]+LH/2],spots[n]]);
+    const side=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
+    ends.forEach(([a,b],n)=>ends.slice(n+1).forEach(([c,d])=>{if(side(a,b,c)!==side(a,b,d)&&side(c,d,a)!==side(c,d,b))sum+=2000}));
+    if(sum<cost){cost=sum;best=used}return;
+   }
+   const [x,y]=spots[used.length];
+   slots.forEach(([sx,sy],k)=>{if(!used.includes(k))assign([...used,k],sum+Math.hypot(sx+LW/2-x,sy+LH/2-y))});
+  };
+  assign([],0);
+  p.callouts.forEach((c,k)=>{
+   const list=c.tasks.map(id=>tasks.find(t=>t.id===id));
+   const states=list.map(t=>stateOf(t,p)),state=["active","next","later","done"].find(v=>states.includes(v));
+   const fork=list.find(t=>t.fork),you=list.some(t=>t.you);
+   const key=p.id+":"+c.anchor,[sx,sy]=slots[best[k]],[ax,ay]=spots[k];
+   const label=el("button",{type:"button",class:"mnode call "+state,"data-call":key},
+    el("b",null,c.label,you?el("span",{class:"you"},"You"):null),
+    el("small",null,fork?fork.fork.options.map((o,n)=>[n?"or":null,el("i",null,o)]):plural(list.length,"task")+" · "+PHASE_STATES[state].toLowerCase()));
+   place(label,sx,sy,LW,LH);nodes.set(key,label);
+   label.addEventListener("click",()=>tell(p.id+" · "+c.label,[],list,list[0].id));
+   const left=sx<ox+CW/2,fromX=left?sx+LW:sx,fromY=sy+LH/2;
+   link("M"+fromX+" "+fromY+"L"+(fromX+(left?16:-16))+" "+fromY+"L"+ax+" "+ay,state,[key],1.6);
+   circle(ax,ay,5,MAP_TONES[state],[key],"pulse");
+   circle(ax,ay,6,"#0b1030",[key]);circle(ax,ay,3.5,MAP_TONES[state],[key]);
+  });
+ });
+ // The band between the rows: the district at the centre and the phase that runs now.
+ const base=D.phases.find(p=>!p.callouts),cy=CH+BAND/2;
+ const hub=el("div",{class:"mroot",style:"left:"+(W/2-90)+"px;top:"+(cy-20)+"px;width:180px"},el("span",{class:"plate"},"КВАРТАЛ 01"));
+ world.append(hub);
+ let x=16;
+ const head=el("button",{type:"button",class:"head active","data-phase":base.id},el("span",{class:"plate"},base.id),el("b",null,base.name),el("small",null,"now"));
+ head.style.cssText="left:"+x+"px;top:"+(cy-15)+"px";world.append(head);nodes.set(base.id,head);
+ head.addEventListener("click",()=>tell(base.id+" · "+base.name,[base.goal],base.tasks,base.id));
+ const short={"P0.1":"New Atlas","P0.2":"Open PRs","P0.3":"Arena camera","P0.4":"Model kit"};
+ base.tasks.forEach((t,i)=>{
+  const state=stateOf(t,base),key=base.id+":"+t.id;
+  const chip=el("button",{type:"button",class:"mnode call "+state,"data-call":key},el("b",null,short[t.id]||t.short||t.name,t.you?el("span",{class:"you"},"You"):null));
+  const bx=i<2?318+i*150:W/2+122+(i-2)*170;
+  place(chip,bx,cy-17,i<2?138:158,34);nodes.set(key,chip);
+  chip.addEventListener("click",()=>tell(base.id+" · "+base.name,[],[t],t.id));
+ });
+ return [W,H];
+}
+
+function hero(){
+ const NS="http://www.w3.org/2000/svg";
+ const world=el("div",{class:"world"});
+ const nodes=new Map(),links=[];
+ let svg,W=0,H=0,mode="scenes",filter="all",arcs=[],scale=1,x=0,y=0,fitted=true;
+ const curve=(x1,y1,x2,y2)=>"M"+x1+" "+y1+"C"+(x1+x2)/2+" "+y1+" "+(x1+x2)/2+" "+y2+" "+x2+" "+y2;
+ const link=(d,tone,keys,width)=>{
+  const path=document.createElementNS(NS,"path");path.setAttribute("d",d);path.style.stroke=MAP_TONES[tone];
+  if(width)path.style.strokeWidth=width;
+  svg.append(path);links.push({path,keys});
+ };
+ const place=(node,px,py,w,h)=>{node.style.cssText="left:"+px+"px;top:"+py+"px;width:"+w+"px;height:"+h+"px";world.append(node)};
+ const at={};
+ const byId=Object.fromEntries(tasks.map(t=>[t.id,t]));
  const FILTERS={all:["All",()=>true],active:["In progress",(t,p)=>stateOf(t,p)==="active"],next:["Next up",(t,p)=>stateOf(t,p)==="next"],
   you:["Needs you",t=>!!t.you],fork:["Choices",t=>!!t.fork]};
+
+ // Filters and hover tracing only dim what does not match; nothing moves or hides.
  function light(keep){
   nodes.forEach((n,key)=>n.classList.toggle("dim",!keep(key)));
   links.forEach(l=>l.path.classList.toggle("dim",!keep(l.keys.at(-1))));
@@ -262,11 +366,13 @@ function hero(){
  function apply(){
   if(filter==="all")return light(()=>true);
   const match=new Set();
-  for(const p of D.phases)for(const t of p.tasks)if(FILTERS[filter][1](t,p)){match.add(t.id);match.add(p.id)}
+  for(const p of D.phases)for(const t of p.tasks)if(FILTERS[filter][1](t,p)){
+   match.add(t.id);match.add(p.id);match.add("scene-"+p.id);
+   const call=(p.callouts||[]).find(c=>c.tasks.includes(t.id));
+   match.add(p.id+":"+(call?call.anchor:t.id));
+  }
   light(key=>match.has(key));
  }
- const byId=Object.fromEntries(tasks.map(t=>[t.id,t]));
- let arcs=[];
  function untrace(){arcs.forEach(a=>a.remove());arcs=[];apply()}
  // Shows what a task waits for and what waits for it.
  function trace(task){
@@ -285,46 +391,57 @@ function hero(){
  }
 
  const drawer=el("div",{class:"drawer","aria-live":"polite"});
- function tell(id,title,lines,target){
+ function open(title,lines,list,target){
   const close=el("button",{type:"button",class:"close","aria-label":"Close"},"×");
   close.addEventListener("click",()=>drawer.style.display="none");
-  const open=el("a",{class:"button",href:"#"+target},"Open in roadmap");
-  open.addEventListener("click",e=>{e.preventDefault();goTo(target)});
-  drawer.replaceChildren(close,el("h3",null,title),...lines.filter(Boolean).map(t=>el("p",null,t)),open);
+  const link=el("a",{class:"button",href:"#"+(target.includes(".")?"task-"+target:target)},"Open in roadmap");
+  link.addEventListener("click",e=>{e.preventDefault();goTo(target.includes(".")?"task-"+target:target)});
+  drawer.replaceChildren(close,el("h3",null,title),...lines.filter(Boolean).map(t=>el("p",null,t)),
+   list.length?el("ul",null,list.map(t=>el("li",null,el("b",null,t.id+" "+t.name+". "),t.done,
+    t.fork?" Choice: "+t.fork.options.join(" or ")+".":"",t.you?" From you: "+t.you:""))):"",link);
   drawer.style.display="block";
  }
+ const tell=(title,lines,list,target)=>open(title,lines,list,target);
+ // The flat view opens one task at a time.
+ const tellTask=(id,title,lines,target)=>open(title,lines,[],target.replace("task-",""));
+
  const view=el("div",{class:"view"},world);
- let scale=1,x=0,y=0,fitted=true;
  const paint=()=>world.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";
  function fit(){
-  const w=view.clientWidth,h=view.clientHeight;
-  scale=Math.min((w-24)/W,(h-30)/H,1.25);x=(w-W*scale)/2;y=(h-30-H*scale)/2+4;fitted=true;paint();
+  const w=view.clientWidth,h=view.clientHeight,foot=mode==="list"?30:8;
+  scale=Math.min((w-16)/W,(h-foot)/H,1.25);x=(w-W*scale)/2;y=Math.max(0,(h-foot-H*scale)/2)+2;fitted=true;paint();
+ }
+ function show(next){
+  mode=next;arcs=[];nodes.clear();links.length=0;drawer.style.display="none";
+  svg=document.createElementNS(NS,"svg");world.replaceChildren(svg);
+  [W,H]=mode==="list"?listMap({world,svg,nodes,links,link,curve,place,tell:tellTask,trace,untrace,at}):sceneMap({world,svg,nodes,links,link,place,tell});
+  view.dataset.mode=mode;apply();fit();
  }
  function zoom(by,px=view.clientWidth/2,py=view.clientHeight/2){
-  const next=Math.max(.4,Math.min(2.2,scale*by));
+  const next=Math.max(.4,Math.min(2.6,scale*by));
   x=px-(px-x)*next/scale;y=py-(py-y)*next/scale;scale=next;fitted=false;paint();
  }
  let drag=null;
- view.addEventListener("pointerdown",e=>{if(!e.target.closest(".mnode,.drawer"))drag={x:e.clientX-x,y:e.clientY-y}});
+ view.addEventListener("pointerdown",e=>{if(!e.target.closest(".mnode,.drawer,.scene,.head"))drag={x:e.clientX-x,y:e.clientY-y}});
  addEventListener("pointermove",e=>{if(!drag)return;x=e.clientX-drag.x;y=e.clientY-drag.y;fitted=false;view.classList.add("moving");paint()});
  addEventListener("pointerup",()=>{drag=null;view.classList.remove("moving")});
  view.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=view.getBoundingClientRect();zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top)},{passive:false});
  addEventListener("keydown",e=>{if(e.key==="Escape")drawer.style.display="none"});
- new ResizeObserver(()=>{if(fitted)fit()}).observe(view);
 
  const button=(label,attrs,action)=>{const b=el("button",{type:"button",...attrs},label);b.addEventListener("click",action);return b};
+ const views=[["scenes","3D map"],["list","All "+tasks.length+" tasks"]].map(([key,label])=>
+  button(label,{"aria-pressed":String(key===mode),"data-view":key},e=>{views.forEach(b=>b.setAttribute("aria-pressed",String(b===e.currentTarget)));show(key)}));
  const filters=Object.entries(FILTERS).map(([key,[label,test]])=>{
   const count=D.phases.reduce((n,p)=>n+p.tasks.filter(t=>test(t,p)).length,0);
-  const b=button(label+" "+count,{"aria-pressed":String(key===filter),"data-filter":key},()=>{
-   filter=key;filters.forEach(o=>o.setAttribute("aria-pressed",String(o===b)));apply();
+  return button(label+" "+count,{"aria-pressed":String(key===filter),"data-filter":key},e=>{
+   filter=key;filters.forEach(o=>o.setAttribute("aria-pressed",String(o===e.currentTarget)));apply();
   });
-  return b;
  });
- const legend=el("div",{class:"legend"},[["◐","in progress"],["●","next up"],["○","later"],["You","needs you"]].map(([mark,text])=>el("span",null,el("b",null,mark),text)),
-  el("span",null,"Point at a task to see what it waits for. Click it for details."));
- view.append(legend,drawer);
+ view.append(drawer);
+ new ResizeObserver(()=>{if(fitted&&W)fit()}).observe(view);
+ queueMicrotask(()=>show(mode));
  return el("div",{class:"board",id:"top"},
-  el("div",{class:"toolbar"},el("h1",null,"From separate demos to ",el("em",null,"one game")),el("div",{class:"filters"},filters),
+  el("div",{class:"toolbar"},el("h1",null,"From separate demos to ",el("em",null,"one game")),el("div",{class:"switch"},views),el("div",{class:"filters"},filters),
    el("div",{class:"zoom"},button("−",{"aria-label":"Zoom out"},()=>zoom(.85)),button("+",{"aria-label":"Zoom in"},()=>zoom(1.18)),button("Fit",{},fit))),
   view);
 }
@@ -465,7 +582,7 @@ function work(){
 document.getElementById("main").append(hero(),nextUp(),needed(),roadmap(),systems(),play(),rules(),work(),
  el("div",{class:"wrap"},el("p",{class:"end"},"Updated "+D.updated+" from main "+D.base+". ",
   el("a",{href:sibling("ideas.html")},"Ideas and wishes")," · ",el("a",{href:sibling("archive/atlas-2026-12-22.html")},"Old Atlas (history)")),
-  el("p",{class:"credit"},"Niva illustration adapts ",el("a",{href:"https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2"},"Lada Niva by Greg McKechnie"),", ",el("a",{href:"https://creativecommons.org/licenses/by/4.0/"},"CC BY 4.0"),", repainted and relit.")));
+  el("p",{class:"credit"},"3D scenes use ",el("a",{href:"https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2"},"Lada Niva by Greg McKechnie"),", ",el("a",{href:"https://creativecommons.org/licenses/by/4.0/"},"CC BY 4.0"),", repainted, and people from ",el("a",{href:"https://github.com/microsoft/Microsoft-Rocketbox"},"Microsoft Rocketbox")," (MIT). The scenes show planned work, not game footage.")));
 function route(){
  const id=location.hash.slice(1).split("/").pop();
  if(id)goTo(id);

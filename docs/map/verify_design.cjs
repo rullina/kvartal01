@@ -42,6 +42,24 @@ async function checkAtlas(browser,errors){
   assert(work.includes("Done task")&&work.includes("Open change")&&!work.includes("stolen")&&!work.includes("Outsider"));
   assert.equal(await page.locator("#work img").count(),0,"journal text stays text");
   const tasks=atlas.phases.flatMap(p=>p.tasks);
+  const scened=atlas.phases.filter(p=>p.callouts);
+  await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+  // Scene view: every callout is readable and inside the map, and no two labels cover each other.
+  const covered=()=>page.evaluate(()=>{
+   const view=document.querySelector(".view").getBoundingClientRect();
+   const boxes=[...document.querySelectorAll(".mnode,.head,.mroot")].map(n=>[n.dataset.call||n.dataset.task||n.dataset.phase||"root",n.getBoundingClientRect()]);
+   const out=boxes.filter(([,r])=>r.left<view.left||r.right>view.right||r.top<view.top||r.bottom>view.bottom).map(([k])=>"outside "+k);
+   boxes.forEach(([a,r],i)=>boxes.slice(i+1).forEach(([b,q])=>{if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push(a+"/"+b)}));
+   return out;
+  });
+  assert.equal(await page.locator(".scene").count(),scened.length,"one 3D scene per phase");
+  assert.equal(await page.locator(".mnode.call").count(),scened.reduce((n,p)=>n+p.callouts.length,0)+atlas.phases.filter(p=>!p.callouts).reduce((n,p)=>n+p.tasks.length,0),"callouts");
+  assert.deepEqual(await covered(),[],"scene layout at "+width);
+  await page.locator('[data-call="P3:suspension"]').click();
+  await page.locator(".drawer li").first().waitFor();
+  await page.screenshot({path:path.join(out,"atlas-call-"+width+".png")});
+  await page.locator(".drawer .close").click();
+  await page.locator('[data-view="list"]').click();
   assert.equal(await page.locator(".mnode.phase").count(),atlas.phases.length,"one map node per phase");
   assert.equal(await page.locator(".mnode.task").count(),tasks.length,"every task on the map");
   await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
