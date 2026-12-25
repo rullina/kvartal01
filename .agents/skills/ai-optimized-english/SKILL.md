@@ -1,13 +1,13 @@
 ---
 name: ai-optimized-english
-description: Define, write, translate, or audit English for agents. Use for reusable instructions, documentation, and handoffs. Apply the default rule inline for routine replies.
+description: Write, translate, or audit rules, skills, prompts, or long docs for agents. Open at most once per task. Routine text follows AGENTS.md without this skill.
 ---
 
 # AI-optimized English
 
 Same correct result, fewer tokens. Minimize total tokens per accepted outcome while preserving meaning, required evidence, and behavior. A shorter failure earns no savings.
 
-Use English for all agent-authored text, including replies, questions, tool requests, search queries, agent messages, prompts, skills, documentation, code comments, issues, commits, reviews, and PRs. This applies regardless of input language.
+`AGENTS.md` sets the language rule. This file covers writing technique.
 
 ## Write
 
