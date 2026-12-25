@@ -58,19 +58,19 @@ namespace Kvartal.Sound.Tests
             // Validator detects corruption.
             var bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.Find("Cars").send = "Heli"; // AudioServer forbids this because Heli is right of Cars.
-            t.Check(bad.Validate().Any(e => e.Contains("левее")), "validator detects a send target to the right");
+            t.Check(bad.Validate().Any(e => e.Contains("to the left of")), "validator detects a send target to the right");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.Find("Guns").send = "Нет";
-            t.Check(bad.Validate().Any(e => e.Contains("нет шины-приёмника")), "validator detects missing destination bus");
+            t.Check(bad.Validate().Any(e => e.Contains("missing send target")), "validator detects missing destination bus");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.buses[5].name = "Mix";
-            t.Check(bad.Validate().Any(e => e.Contains("повтор")), "validator detects duplicate name");
+            t.Check(bad.Validate().Any(e => e.Contains("Duplicate bus name")), "validator detects duplicate name");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.buses[3].effects[0].type = "AudioEffectFoo";
             t.Check(bad.Validate().Any(e => e.Contains("AudioEffectFoo")), "validator detects unknown effect");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.occluded[1].bus = "Cars"; // Cars sends to World but the pair is based on Heli.
-            t.Check(bad.Validate().Any(e => e.Contains("должна отправляться")), "validator detects invalid occluded pair");
+            t.Check(bad.Validate().Any(e => e.Contains("must send to")), "validator detects invalid occluded pair");
         }
     }
 }

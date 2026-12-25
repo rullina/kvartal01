@@ -40,7 +40,7 @@ namespace Kvartal.World.Editor
     public static class WorldImporter
     {
         [MenuItem("Kvartal/Мир/Импортировать выгрузку мира…")]
-        static void OpenWindow() { EditorWindow.GetWindow<WorldImportWindow>("Импорт мира").Show(); }
+        static void OpenWindow() { EditorWindow.GetWindow<WorldImportWindow>("World import").Show(); }
 
         /// <summary>Batch command: Unity -batchmode -quit -projectPath unity/Kvartal01 -executeMethod Kvartal.World.Editor.WorldImporter.ImportFromCommandLine -world-export DIRECTORY [-repo-root ROOT] [-world-scope district|school]</summary>
         public static void ImportFromCommandLine()
@@ -89,7 +89,7 @@ namespace Kvartal.World.Editor
             string prefabPath = o.outDir + "/KvartalWorld" + (o.scope == "" ? "" : "_" + o.scope) + ".prefab";
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             UnityEngine.Object.DestroyImmediate(root);
-            if (o.instantiateInScene) { var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab); Undo.RegisterCreatedObjectUndo(inst, "Импорт мира"); }
+            if (o.instantiateInScene) { var inst = (GameObject)PrefabUtility.InstantiatePrefab(prefab); Undo.RegisterCreatedObjectUndo(inst, "World import"); }
             File.WriteAllText(Path.Combine(Path.GetDirectoryName(Application.dataPath), o.outDir, "import-report.txt"),
                 report + "\n\n" + string.Join("\n", report.Notes.ToArray()) + "\n", Encoding.UTF8);
             AssetDatabase.SaveAssets();
@@ -607,24 +607,24 @@ namespace Kvartal.World.Editor
 
         void OnGUI()
         {
-            EditorGUILayout.HelpBox("Папка выгрузки: godot --headless --path . -s tools/unity-export/world/export_world.gd -- --out=ПАПКА. Подробности: docs/unity/export-format.md. Не проверено: Unity в облаке не запускался.", MessageType.Info);
-            o.exportDir = PathField("Выгрузка (world.json)", o.exportDir);
-            o.repoRoot = PathField("Корень репозитория (res://)", o.repoRoot);
-            o.outDir = EditorGUILayout.TextField("Куда писать (Assets/…)", o.outDir);
-            string[] scopes = { "всё", "district", "school" };
+            EditorGUILayout.HelpBox("Run this in the archived Godot project to export the world. godot --headless --path . -s tools/unity-export/world/export_world.gd -- --out=FOLDER. See docs/unity/export-format.md. Unity was not run in the cloud for this check.", MessageType.Info);
+            o.exportDir = PathField("Export folder (world.json)", o.exportDir);
+            o.repoRoot = PathField("Repository root (res://)", o.repoRoot);
+            o.outDir = EditorGUILayout.TextField("Output folder (Assets/…)", o.outDir);
+            string[] scopes = { "All", "district", "school" };
             int si = o.scope == "" ? 0 : o.scope == "district" ? 1 : 2;
-            si = EditorGUILayout.Popup("Область", si, scopes);
+            si = EditorGUILayout.Popup("Scope", si, scopes);
             o.scope = si == 0 ? "" : scopes[si];
-            o.lightEnergyScale = EditorGUILayout.FloatField("Множитель яркости света", o.lightEnergyScale);
-            o.createColliders = EditorGUILayout.Toggle("Коллайдеры", o.createColliders);
-            o.createLights = EditorGUILayout.Toggle("Свет", o.createLights);
-            o.instantiateInScene = EditorGUILayout.Toggle("Поставить в открытую сцену", o.instantiateInScene);
+            o.lightEnergyScale = EditorGUILayout.FloatField("Light intensity scale", o.lightEnergyScale);
+            o.createColliders = EditorGUILayout.Toggle("Create colliders", o.createColliders);
+            o.createLights = EditorGUILayout.Toggle("Create lights", o.createLights);
+            o.instantiateInScene = EditorGUILayout.Toggle("Add to the open scene", o.instantiateInScene);
             using (new EditorGUI.DisabledScope(string.IsNullOrEmpty(o.exportDir)))
-                if (GUILayout.Button("Импортировать"))
+                if (GUILayout.Button("Import"))
                 {
                     EditorPrefs.SetString("Kvartal.World.exportDir", o.exportDir);
                     try { status = WorldImporter.Import(o).ToString(); }
-                    catch (Exception e) { status = "Ошибка: " + e.Message; Debug.LogError(e); }
+                    catch (Exception e) { status = "Error: " + e.Message; Debug.LogError(e); }
                 }
             if (status != "") EditorGUILayout.HelpBox(status, MessageType.None);
         }

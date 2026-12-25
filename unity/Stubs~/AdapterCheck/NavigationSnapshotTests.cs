@@ -90,13 +90,13 @@ namespace Kvartal.AdapterCheck
                 if (!reached.Add(i)) continue;
                 foreach (int next in neighbours[i]) pending.Enqueue(next);
             }
-            Assert.That(reached, Does.Contain(Face(8.35f, 4.35f, -6.4f)), "Главная лестница");
-            Assert.That(reached, Does.Contain(Face(-19.4f, 4.35f, 9.4f)), "Чёрная лестница");
-            Assert.That(reached, Does.Contain(Face(-2, 4.35f, -4.2f)), "Главный коридор");
-            Assert.That(reached, Does.Contain(Face(1.5f, 4.35f, -4.4f)), "У двери 203");
-            Assert.That(reached, Does.Contain(Face(1.5f, 4.35f, -9)), "Кабинет 203");
-            Assert.That(reached, Does.Contain(Face(17.7f, 0.6f, 7.9f)), "Спортзал");
-            Assert.That(reached, Does.Contain(Face(-22, 0.6f, -9)), "Кабинет 101");
+            Assert.That(reached, Does.Contain(Face(8.35f, 4.35f, -6.4f)), "Main stairs");
+            Assert.That(reached, Does.Contain(Face(-19.4f, 4.35f, 9.4f)), "Back stairs");
+            Assert.That(reached, Does.Contain(Face(-2, 4.35f, -4.2f)), "Main corridor");
+            Assert.That(reached, Does.Contain(Face(1.5f, 4.35f, -4.4f)), "At the door to classroom 203");
+            Assert.That(reached, Does.Contain(Face(1.5f, 4.35f, -9)), "Classroom 203");
+            Assert.That(reached, Does.Contain(Face(17.7f, 0.6f, 7.9f)), "Gym");
+            Assert.That(reached, Does.Contain(Face(-22, 0.6f, -9)), "Classroom 101");
         }
 
         [Test]

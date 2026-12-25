@@ -32,8 +32,8 @@ namespace Kvartal.FpsViewmodelLab
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Build(assets);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
-                throw new IOException($"Не удалось сохранить {ScenePath}.");
-            Debug.Log($"FPS-стенд готов к Play Mode: {ScenePath}");
+                throw new IOException($"Could not save {ScenePath}.");
+            Debug.Log($"FPS lab ready for Play Mode: {ScenePath}");
         }
 
         public static void BuildWin64()
@@ -56,7 +56,7 @@ namespace Kvartal.FpsViewmodelLab
                 options = BuildOptions.StrictMode
             }).summary;
             if (summary.result != BuildResult.Succeeded)
-                throw new BuildFailedException($"FPS-стенд Win64: {summary.result}, ошибок {summary.totalErrors}.");
+                throw new BuildFailedException($"FPS lab Win64 build: {summary.result}, errors: {summary.totalErrors}.");
 
             var credits = Path.GetFullPath(Path.Combine(Application.dataPath, "../../..", "credits/fps-viewmodel-lab.md"));
             File.Copy(credits, Path.Combine(directory, "credits.md"), true);
@@ -82,7 +82,7 @@ namespace Kvartal.FpsViewmodelLab
                 Object.DestroyImmediate(camera.gameObject);
                 Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out var saved);
-                if (!saved) throw new IOException($"Не удалось сохранить {prefabPath}.");
+                if (!saved) throw new IOException($"Could not save {prefabPath}.");
             }
             finally
             {
@@ -132,7 +132,7 @@ namespace Kvartal.FpsViewmodelLab
         public static void ValidateImport()
         {
             _ = new LabAssets();
-            Debug.Log("FPS-стенд: исходные модели, риги, клипы, материалы и звуки импортированы.");
+            Debug.Log("FPS lab imported the source models, rigs, clips, materials and sounds.");
         }
 
         private static GameObject Build(LabAssets assets)
@@ -192,7 +192,7 @@ namespace Kvartal.FpsViewmodelLab
             // The supplied AK prefab replaces FBX Default Material 6 with M_Finish.
             const int finishSlot = 6;
             if (materials.Length != finishSlot + 1)
-                throw new InvalidDataException("AKX200: изменилась раскладка материалов.");
+                throw new InvalidDataException("AKX200: material layout changed.");
             materials[finishSlot] = Load<Material>(Pro + "/Animations/AK/Weapon/Materials_URP/M_Finish.mat");
             mesh.sharedMaterials = materials;
         }
@@ -210,7 +210,7 @@ namespace Kvartal.FpsViewmodelLab
                 if (!ImageConversion.LoadImage(mask, png))
                 {
                     Object.DestroyImmediate(mask);
-                    throw new InvalidDataException("Не удалось прочитать ORM-текстуру ножа.");
+                    throw new InvalidDataException("Could not read the knife ORM texture.");
                 }
 
                 var pixels = mask.GetPixels32();
@@ -275,7 +275,7 @@ namespace Kvartal.FpsViewmodelLab
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (!asset)
-                throw new InvalidDataException($"Не найден {path}. Подготовьте пакеты через tools/fps-viewmodel-lab/stage.py.");
+                throw new InvalidDataException($"Missing {path}. Stage the packages with tools/fps-viewmodel-lab/stage.py.");
             return asset;
         }
 
@@ -283,7 +283,7 @@ namespace Kvartal.FpsViewmodelLab
         {
             var matches = model.GetComponentsInChildren<Transform>(true).Where(t => t.name == name).ToArray();
             if (matches.Length != 1)
-                throw new InvalidDataException($"{model.name}: ожидалась одна кость {name}, найдено {matches.Length}.");
+                throw new InvalidDataException($"{model.name}: expected one {name} bone, found {matches.Length}.");
             return matches[0];
         }
 
@@ -292,7 +292,7 @@ namespace Kvartal.FpsViewmodelLab
             var clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
                 .Where(clip => !clip.name.StartsWith("__preview__", StringComparison.Ordinal)).ToArray();
             if (clips.Length != 1 || clips[0].length <= 0f)
-                throw new InvalidDataException($"{path}: ожидался один непустой клип.");
+                throw new InvalidDataException($"{path}: expected one nonempty clip.");
 
             var clip = clips[0];
             var bindings = AnimationUtility.GetCurveBindings(clip).Where(b => b.type == typeof(Transform)).ToArray();
@@ -301,7 +301,7 @@ namespace Kvartal.FpsViewmodelLab
             var missing = bindings.Select(b => b.path).Distinct()
                 .Where(p => p.Length != 0 && p != auxiliaryCameraPath && !model.transform.Find(p)).ToArray();
             if (bindings.Length == 0 || missing.Length != 0)
-                throw new InvalidDataException($"{clip.name} → {model.name}: несовместимые пути анимации {string.Join(", ", missing)}.");
+                throw new InvalidDataException($"{clip.name} → {model.name}: incompatible animation paths {string.Join(", ", missing)}.");
             return clip;
         }
 
@@ -312,7 +312,7 @@ namespace Kvartal.FpsViewmodelLab
             foreach (var name in expected)
             {
                 if (!materials.Any(m => m.name == name && m.shader && m.shader.name == "Universal Render Pipeline/Lit"))
-                    throw new InvalidDataException($"{model.name}: недоступен материал {name}.");
+                    throw new InvalidDataException($"{model.name}: missing material {name}.");
             }
         }
 
@@ -329,7 +329,7 @@ namespace Kvartal.FpsViewmodelLab
             {
                 if (GraphicsSettings.currentRenderPipeline is not UniversalRenderPipelineAsset ||
                     !Shader.Find("Universal Render Pipeline/Lit"))
-                    throw new InvalidOperationException("Для FPS-стенда нужен активный URP.");
+                    throw new InvalidOperationException("Enable URP to use the FPS lab.");
 
                 Hands = Load<GameObject>(Arms);
                 Pistol = Load<GameObject>(Pro + "/Animations/M1911/Weapon/M1911.FBX");
@@ -342,13 +342,13 @@ namespace Kvartal.FpsViewmodelLab
                 CheckMaterials(Pistol, "chromed", "finish", "wood");
                 CheckMaterials(Carbine, "M_Finish", "M_Polymer_Furniture");
                 if (KnifeModel.GetComponentsInChildren<Renderer>(true).Length == 0)
-                    throw new InvalidDataException("У ножа нет видимого меша.");
+                    throw new InvalidDataException("The knife has no visible mesh.");
 
                 Find(Hands, "ik_hand_gun");
                 Find(Hands, "index_01_r");
                 Find(KnifeRig, "weapon_r");
                 if (!KnifeModel.transform.Find("body/spin"))
-                    throw new InvalidDataException("У ножа не найден центр кольца body/spin.");
+                    throw new InvalidDataException("Could not find the center of the knife’s body/spin ring.");
                 foreach (var wrist in new[] { "hand_l", "hand_r" })
                 {
                     Find(Hands, wrist);

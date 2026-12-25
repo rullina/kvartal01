@@ -25,7 +25,7 @@ namespace Kvartal.School.FirePreview.Editor
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
             {
-                EditorUtility.DisplayDialog("Проба огня и дыма", "Включите URP через Kvartal → Подготовить проект.", "OK");
+                EditorUtility.DisplayDialog("Fire and smoke test", "Enable URP with Kvartal → Подготовить проект (URP, настройки игрока).", "OK");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
