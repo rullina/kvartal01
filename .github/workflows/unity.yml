@@ -159,22 +159,24 @@ jobs:
   unity:
     name: Unity ${{ matrix.path }}
     needs: plan
+    # Manual saves run in unity_draft, the only job here with write access.
     if: >-
       needs.plan.outputs.count != '0' &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) &&
+      !(github.event_name == 'workflow_dispatch' && (inputs.save_zip || inputs.release || inputs.f1_zip))
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     permissions:
-      contents: write      # Manual builds save the player to a draft release.
+      contents: read
       pull-requests: read
-    strategy:
+    strategy: &unity-strategy
       fail-fast: false
       max-parallel: 1
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
-    env:
+    env: &unity-env
       PROJECT: ${{ matrix.path }}
       IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || format('unityci/editor:ubuntu-{0}-windows-mono-4.0.0', matrix.version) }}
-    steps:
+    steps: &unity-steps
       - name: Check for a Unity license
         id: lic
         env: &unity-credentials
@@ -705,3 +707,19 @@ jobs:
           url=$(gh release create "$tag" "$ARCHIVE" --repo "$GITHUB_REPOSITORY" --draft --prerelease --target "$SHA" \
             --title "$tag" --notes "F1 Win64 $SHA. [Build]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)")
           echo "[F1 draft release, collaborators only]($url) · $SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  # Same build as `unity`. A manual dispatch only: saves the player to a draft release.
+  unity_draft:
+    name: Unity draft ${{ matrix.path }}
+    needs: plan
+    if: >-
+      needs.plan.outputs.count != '0' && github.event_name == 'workflow_dispatch' &&
+      (inputs.save_zip || inputs.release || inputs.f1_zip)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      pull-requests: read
+    strategy: *unity-strategy
+    env: *unity-env
+    steps: *unity-steps
