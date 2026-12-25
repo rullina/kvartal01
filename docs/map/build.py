@@ -7,6 +7,7 @@
 atlas.json is the only source for kvartal01-map.html and docs/ROADMAP.md.
 ideas.json is the only source for ideas.html and ideas.md.
 """
+import base64
 import json
 import sys
 from pathlib import Path
@@ -18,6 +19,8 @@ from build_ideas import catalogue, markdown, validate as validate_design  # noqa
 
 PHASE_STATES = {'done', 'active', 'next', 'later'}
 SYSTEM_STATES = {'game': 'Playable', 'demo': 'Partly playable', 'code': 'Code only', 'missing': 'Missing'}
+
+MEDIA = {'courtyard': 'courtyard.jpg', 'school': 'school-wall.jpg', 'combat': 'combat-room.jpg'}
 
 
 def require(condition, message):
@@ -59,7 +62,10 @@ def validate(data, root=ROOT):
 def page(data):
     template = (HERE / 'atlas-template.html').read_text(encoding='utf8')
     require(template.count('{{DATA}}') == 1, 'template needs one {{DATA}}')
-    payload = json.dumps(data, ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
+    # Game frames are embedded so the page stays one file.
+    media = {name: 'data:image/jpeg;base64,' + base64.b64encode((HERE / 'media' / file).read_bytes()).decode()
+             for name, file in MEDIA.items()}
+    payload = json.dumps({**data, 'media': media}, ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
     return template.replace('{{DATA}}', payload)
 
 

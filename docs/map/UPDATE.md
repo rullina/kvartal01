@@ -17,7 +17,7 @@ The [Atlas](kvartal01-map.html) and [roadmap](../ROADMAP.md) are generated from 
 <a id="атлас-live"></a>
 ## Atlas Live
 
-[Journal #203](https://github.com/rullina/kvartal01/issues/203) is the record of who works on what. The Atlas «Work now» tab summarizes the last two days from `snapshot.json` on `atlas-live-data`: owner requests, active work, open PRs, finished work. The [archived team view](archive/atlas-2026-12-22.html#development?teamwork=1) keeps diagrams, handoffs and receipts from the full journal.
+[Journal #203](https://github.com/rullina/kvartal01/issues/203) is the record of who works on what. The Atlas «Work now» section summarizes the last two days from `snapshot.json` on `atlas-live-data`: owner requests, active work, open PRs, finished work. The [archived team view](archive/atlas-2026-12-22.html#development?teamwork=1) keeps diagrams, handoffs and receipts from the full journal.
 
 **Assign work.** Share an issue link or a handoff with the goal, materials, recommended model and effort. Give the worker a name in a separate message in the receiving chat. The worker reads [AGENTS.md](../../AGENTS.md#github-tasks) and records work when it starts.
 
@@ -198,7 +198,7 @@ When the missing materials arrive, verify versions and post a new entry. Use thi
 
 - GitHub Pages serves `index.html` from `gh-pages`. To publish, copy the built `kvartal01-map.html` to `index.html` in that worktree, copy `ideas.html` and `archive/` beside it, keep `.nojekyll`, commit and push. Pages must be enabled in repository settings.
 - The `Atlas Live snapshot` workflow runs every 10 minutes, on #203 comment changes and on manual dispatch. It publishes only changed data. Journal and PR updates need no page publication.
-- The page opens from disk. Only «Work now» needs a network.
+- The page opens from disk. Only «Work now» needs a network; web fonts fall back to system fonts.
 
 <a id="отдельный-каталог"></a>
 ## Standalone catalog
@@ -216,6 +216,7 @@ Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources.
 
 - [atlas.json](atlas.json): goal, asks, playable demos, phases, systems, rules, risks, map handoff.
 - [atlas-template.html](atlas-template.html): page layout and journal summary.
+- [media](media): game frames embedded into the page.
 - [build.py](build.py): validates and generates the Atlas, [roadmap](../ROADMAP.md) and Design catalog.
 - [verify_design.cjs](verify_design.cjs): desktop browser checks.
 - [live_snapshot.py](live_snapshot.py): journal, PR and CI snapshot.

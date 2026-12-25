@@ -28,29 +28,33 @@ async function checkAtlas(browser,errors){
   page.on("pageerror",e=>errors.push(String(e)));
   page.on("dialog",d=>{errors.push("dialog "+d.message());d.dismiss()});
   await page.route(SNAPSHOT,route=>route.fulfill({json:snapshot,headers:{"access-control-allow-origin":"*"}}));
-  for(const view of ["start","roadmap","systems","rules","work"]){
-   await page.goto(local("kvartal01-map.html")+"#"+view);
-   await page.locator('body[data-view="'+view+'"] h1').waitFor();
-   if(view==="work")await page.getByText("Pick a build.").waitFor();
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,view+" overflows at "+width);
-   await page.screenshot({path:path.join(out,"atlas-"+view+"-"+width+".png")});
+  await page.goto(local("kvartal01-map.html"));
+  await page.getByText("Pick a build.").waitFor();
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"overflow at "+width);
+  await page.waitForTimeout(2800);
+  await page.screenshot({path:path.join(out,"atlas-top-"+width+".png")});
+  for(const id of ["next","asks","roadmap","systems","play","rules","work"]){
+   await page.evaluate(id=>document.getElementById(id).scrollIntoView({behavior:"instant"}),id);
+   await page.screenshot({path:path.join(out,"atlas-"+id+"-"+width+".png")});
   }
-  const work=await page.locator("#main").innerText();
+  const work=await page.locator("#work").innerText();
   assert(work.includes("Asked of you (1)")&&work.includes("In progress (1)"),"claims, requests and stale records");
   assert(work.includes("Done task")&&work.includes("Open change")&&!work.includes("stolen")&&!work.includes("Outsider"));
-  assert.equal(await page.locator("#main img").count(),0,"journal text stays text");
-  await page.goto(local("kvartal01-map.html")+"#roadmap/P3");
+  assert.equal(await page.locator("#work img").count(),0,"journal text stays text");
+  const tasks=atlas.phases.flatMap(p=>p.tasks);
+  assert.equal(await page.locator(".win").count(),tasks.length,"one window per task");
+  assert.equal(await page.locator("details.phase").count(),atlas.phases.length);
+  assert.equal(await page.locator("#systems .card").count(),atlas.systems.length);
+  assert.equal(await page.evaluate(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0)),true,"images");
+  await page.getByRole("button",{name:/^P3\.1 /}).click();
   await page.locator("#P3[open]").waitFor();
-  assert.equal(await page.locator("#main details").count(),atlas.phases.length);
-  await page.goto(local("kvartal01-map.html")+"#systems");
-  assert.equal(await page.locator("#main .card").count(),atlas.systems.length);
-  await page.locator("#theme").click();
-  assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
+  await page.goto(local("kvartal01-map.html")+"#P5");
+  await page.locator("#P5[open]").waitFor();
   await page.close();
  }
  const offline=await browser.newPage({offline:true});
- await offline.goto(local("kvartal01-map.html")+"#work");
- await offline.getByText("The live journal needs a network connection.").waitFor();
+ await offline.goto(local("kvartal01-map.html"));
+ await offline.getByText("The live journal can't load here.").waitFor();
  await offline.close();
 }
 
