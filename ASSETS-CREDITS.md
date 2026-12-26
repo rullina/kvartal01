@@ -63,7 +63,7 @@ Extract unchanged into these locations. The loader detects any .glb/.gltf filena
 
 ## Alternatives
 - UAZ — “Uaz-469”, Yo.Ri, ~12k — https://sketchfab.com/3d-models/uaz-469-70c8691c6fb64b859fbfc16babfa2c5f
-  (no livery, keep project ПОЛИЦИЯ/ППС markings), “uaz 469”, Okopchi, ~48k —
+  (no livery, keep the project’s police patrol markings ПОЛИЦИЯ/ППС), “uaz 469”, Okopchi, ~48k —
   https://sketchfab.com/3d-models/uaz-469-1f58a38deb854829bd1b1ba1c15555d0
 - Armored vehicle — “Armored Van Security Vehicle”, zainzafar, ~18k —
   https://sketchfab.com/3d-models/armored-van-security-vehicle-a1b3a0b5726c489eb8453b7805a59f42 ;

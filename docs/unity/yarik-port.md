@@ -1,6 +1,6 @@
 # U-82 · Yarik’s actions and route guidance in C# (rullina/kvartal01)
 
-`unity/Kvartal.Story/Yarik/` ports `scripts/yarik/yarik_actions.gd`, `yarik_leader.gd` and `yarik_lid.gd`. The logic receives the world via interfaces and has no `UnityEngine` dependency. The handover line «Держи!» and all four calls («Сюда, быстрее!», «За мной!», «Не стой, давай!», «Бегом, бегом!») match Godot verbatim.
+`unity/Kvartal.Story/Yarik/` ports `scripts/yarik/yarik_actions.gd`, `yarik_leader.gd` and `yarik_lid.gd`. The logic receives the world via interfaces and has no `UnityEngine` dependency. See the [English translations](yarik-adapter.md#owner-rules). The handover line «Держи!» and all four calls («Сюда, быстрее!», «За мной!», «Не стой, давай!», «Бегом, бегом!») match Godot verbatim.
 
 ## Owner rules
 

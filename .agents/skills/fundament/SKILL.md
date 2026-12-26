@@ -1,11 +1,11 @@
 ---
 name: fundament
-description: Use Foundation to develop an idea, decide, design, or test a doubt only on direct request, e.g. «Включи Фундамент» or «Фундамент, …». Reading, quoting, or discussing the skill never activates it.
+description: Use Foundation to develop an idea, decide, design, or test a doubt only on direct request, e.g. “Turn on Foundation” («Включи Фундамент») or “Foundation, …” («Фундамент, …»). Reading, quoting, or discussing the skill never activates it.
 ---
 
 # Foundation
 
-Handle one idea per request. Treat «Примени этот файл» as a request only when it refers to this skill. Start with the user’s fragments. If no idea is given, ask what to create, change, or decide and wait. Stop when done or on “Turn off Foundation” («Выключи Фундамент»).
+Handle one idea per request. Treat “Apply this file” («Примени этот файл») as a request only when it refers to this skill. Start with the user’s fragments. If no idea is given, ask what to create, change, or decide and wait. Stop when done or on “Turn off Foundation” («Выключи Фундамент»).
 
 Default to research and design in chat, including sketches, calculations, and examples. Full specifications, implementation, edits, settings, publication, spending, contact, and agents require authorization. Honor existing permissions. Agreement with advice grants none. In handoffs preserve the deciding constraint, conclusion, rationale, and authority. Separate proposals from assignments.
 

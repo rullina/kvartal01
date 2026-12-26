@@ -2,7 +2,7 @@
 
 Base `18677ba2370f1c256646716164fa2c7f77b18440` verified against `origin/bodies/i13-camera-check`. Unity 6000.3.30f1, URP.
 
-The coordinator calls `Kvartal.I13.DuoYard.Install(courtyard, out left, out right)` after loading the standard `CourtyardNiva` scene and before placing D2. Pass the “Дневной двор” root with its direct child “Двор”. The method returns world-space foot positions. Both D2 fighters face −Z in standard courtyard coordinates. Markers `DuoYard/D2 слева` and `DuoYard/D2 справа` coincide with the returned points and already have 180° Y rotation. Calling again on the same root returns the same points and reuses installed geometry. The coordinator connects this module in the `-kvDuo` launch path.
+The coordinator calls `Kvartal.I13.DuoYard.Install(courtyard, out left, out right)` after loading the standard `CourtyardNiva` scene and before placing D2. Pass the daytime courtyard (“Дневной двор”) root with its direct child courtyard (“Двор”). The method returns world-space foot positions. Both D2 fighters face −Z in standard courtyard coordinates. The left and right markers `DuoYard/D2 слева` and `DuoYard/D2 справа` coincide with the returned points and already have 180° Y rotation. Calling again on the same root returns the same points and reuses installed geometry. The coordinator connects this module in the `-kvDuo` launch path.
 
 ## Geometry
 
