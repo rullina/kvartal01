@@ -25,8 +25,7 @@ namespace Kvartal.DemoVehicle.Tests
         CourtyardRange range;
         CapsuleCollider hitbox;
         PlayerHealth health;
-        Transform witness;
-        PlayerHealth witnessHealth;
+        D1Target witness;
         D1Session session;
         BulletSimulator simulation;
 
@@ -72,21 +71,18 @@ namespace Kvartal.DemoVehicle.Tests
             var proneLow = Shoot(.30f);
             double proneFraction = health.Prone;
 
-            Assert.Multiple(() =>
-            {
-                Assert.That(standing, Is.EqualTo((88d, 100d)), "standing at 1.40 m");
-                Assert.That(ownShot, Is.EqualTo((100d, 88d)), "own shot at 1.40 m");
-                Assert.That(beginning, Is.EqualTo((88d, 100d)), "early crouch transition at 1.40 m");
-                Assert.That(during, Is.EqualTo((100d, 88d)), "later crouch transition at 1.40 m");
-                Assert.That(crouchHigh, Is.EqualTo((100d, 88d)), "crouch at 1.40 m");
-                Assert.That(crouchMid, Is.EqualTo((88d, 100d)), "crouch at 0.90 m");
-                Assert.That(blocked, Is.EqualTo((100d, 88d)), "ceiling blocks standing at 1.40 m");
-                Assert.That(proneHigh, Is.EqualTo((100d, 88d)), "prone at 1.40 m");
-                Assert.That(proneMid, Is.EqualTo((100d, 88d)), "prone at 0.90 m");
-                Assert.That(proneLow, Is.EqualTo((88d, 100d)), "prone at 0.30 m");
-                Assert.That(crouchFraction, Is.EqualTo(1d));
-                Assert.That(proneFraction, Is.EqualTo(1d));
-            });
+            Assert.That(standing, Is.EqualTo((88d, 100d)), "standing at 1.40 m");
+            Assert.That(ownShot, Is.EqualTo((100d, 88d)), "own shot at 1.40 m");
+            Assert.That(beginning, Is.EqualTo((88d, 100d)), "early crouch transition at 1.40 m");
+            Assert.That(during, Is.EqualTo((100d, 88d)), "later crouch transition at 1.40 m");
+            Assert.That(crouchHigh, Is.EqualTo((100d, 88d)), "crouch at 1.40 m");
+            Assert.That(crouchMid, Is.EqualTo((88d, 100d)), "crouch at 0.90 m");
+            Assert.That(blocked, Is.EqualTo((100d, 88d)), "ceiling blocks standing at 1.40 m");
+            Assert.That(proneHigh, Is.EqualTo((100d, 88d)), "prone at 1.40 m");
+            Assert.That(proneMid, Is.EqualTo((100d, 88d)), "prone at 0.90 m");
+            Assert.That(proneLow, Is.EqualTo((88d, 100d)), "prone at 0.30 m");
+            Assert.That(crouchFraction, Is.EqualTo(1d));
+            Assert.That(proneFraction, Is.EqualTo(1d));
         }
 
         [UnityTest]
@@ -121,6 +117,9 @@ namespace Kvartal.DemoVehicle.Tests
             Assert.That(pilot.IsDriving, Is.False);
             Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "standing after exit");
             Assert.That((health.Crouch, health.Prone), Is.EqualTo((0d, 0d)));
+
+            walker.transform.position += Vector3.right * .75f;
+            Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "receiver follows feet before the next simulation step");
         }
 
         [UnityTearDown]
@@ -157,9 +156,7 @@ namespace Kvartal.DemoVehicle.Tests
             var receiver = trigger.AddComponent<D2HealthReceiver>();
 
             var behind = Block("Witness", new Vector3(0f, .9f, 3f), new Vector3(2f, 1.8f, .2f));
-            witness = behind.transform;
-            witnessHealth = new PlayerHealth { Position = UnityAxes.ToCore(Origin) };
-            behind.gameObject.AddComponent<D2HealthReceiver>().Health = witnessHealth;
+            witness = behind.gameObject.AddComponent<D1Target>();
 
             range = fixture.AddComponent<CourtyardRange>();
             range.enabled = false;
@@ -175,20 +172,14 @@ namespace Kvartal.DemoVehicle.Tests
         (double Player, double Witness) Shoot(float height, string source = "police")
         {
             Vector3 feet = walker.transform.position;
-            var targetPosition = new Vector3(feet.x, Origin.y + .9f, feet.z + 3f);
-            if (witness.position != targetPosition)
-            {
-                witness.position = targetPosition;
-                Physics.SyncTransforms();
-            }
             health.Revive();
-            witnessHealth.Revive();
+            witness.ClearMarks();
             Call(range, "FixedUpdate");
             Vector3 origin = new Vector3(feet.x, feet.y + height, feet.z - 3f);
             simulation.Fire(UnityAxes.ToCore(origin), UnityAxes.ToCore(Vector3.forward * 600f), 0, 0, 12, source);
             Call(session, "FixedUpdate");
             Assert.That(simulation.Shots, Is.Empty);
-            var result = (health.Hp, witnessHealth.Hp);
+            var result = (health.Hp, (double)witness.Health);
             TestContext.WriteLine(System.FormattableString.Invariant(
                 $"source={source} height={height:F2} controller={walker.height:F3} receiver={hitbox.height:F3} player={result.Item1} witness={result.Item2}"));
             return result;
@@ -218,7 +209,7 @@ namespace Kvartal.DemoVehicle.Tests
             return box;
         }
 
-        static void Call(MonoBehaviour behaviour, string method) =>
+        static object Call(MonoBehaviour behaviour, string method) =>
             behaviour.GetType().GetMethod(method, Lifecycle).Invoke(behaviour, null);
     }
 }
