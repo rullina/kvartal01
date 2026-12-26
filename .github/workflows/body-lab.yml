@@ -1,0 +1,119 @@
+name: BodyLab Win64
+on:
+  pull_request:
+    paths:
+      - unity/Kvartal01/Assets/Kvartal/BodyLab/**
+      - tools/body-lab/**
+      - .github/workflows/body-lab.yml
+  workflow_dispatch:
+concurrency:
+  group: body-lab-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: write
+jobs:
+  build:
+    name: Build and measure P2.1
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'physics/p21-body-lab')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    env:
+      PROJECT: unity/Kvartal01
+      IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || 'unityci/editor:ubuntu-6000.3.30f1-windows-mono-4.0.0' }}
+      SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          lfs: true
+          persist-credentials: false
+
+      - name: Stage licensed assets and native libraries
+        env:
+          GH_TOKEN: ${{ secrets.FPS_LAB_ASSETS_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release download temp-democompare-safe-to-delete --repo rullina/assets \
+            --pattern DemoCompare-Win64-Kit.zip --dir "$RUNNER_TEMP/kit"
+          python3 tools/demo-compare/stage_kit.py "$RUNNER_TEMP/kit/DemoCompare-Win64-Kit.zip"
+
+          # Discard the old bridge. Only the staged skins are used.
+          rm "$PROJECT/Assets/Plugins/x86_64/kv_dc_arsa.dll"
+          unzip -j "$RUNNER_TEMP/kit/DemoCompare-Win64-Kit.zip" 'Notices/*' -d "$RUNNER_TEMP/notices"
+          curl -fsSL https://raw.githubusercontent.com/lucsss86/Open-Delirium-PlusPlus/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/LICENSE -o "$RUNNER_TEMP/notices/Delirium-LICENSE.txt"
+          library="$PROJECT/Assets/Plugins/x86_64/delirium_physics.dll"
+          curl -sSfL -o "$library" \
+            https://raw.githubusercontent.com/lucsss86/Open-Delirium-PlusPlus/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/SDK/bin/windows/delirium_physics.dll
+          echo "3e17d200afa3a0ea03639ec098af95b1a139d6de2e20cd2567ee06382498ee15  $library" | sha256sum -c -
+
+
+      - name: Prepare hosted runner
+        run: |
+          if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
+            sudo rm -rf -- /usr/local/lib/android/sdk
+          fi
+      - name: Build the ARSA bridge
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          rustup target add x86_64-pc-windows-gnu
+          crate=tools/body-lab/native
+          cargo test --locked --release --manifest-path $crate/Cargo.toml
+          cargo build --locked --release --target x86_64-pc-windows-gnu --manifest-path $crate/Cargo.toml
+          cp $crate/target/x86_64-pc-windows-gnu/release/kv_p21_arsa.dll "$PROJECT/Assets/Plugins/x86_64/kv_p21_arsa.dll"
+
+      - name: Build Win64
+        uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
+        env:
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_LICENSE: ${{ (secrets.UNITY_EMAIL == '' || secrets.UNITY_PASSWORD == '') && secrets.UNITY_LICENSE || '' }}
+        with:
+          cliVersion: v0.1.83
+          projectPath: ${{ env.PROJECT }}
+          targetPlatform: StandaloneWindows64
+          customImage: ${{ env.IMAGE }}
+          buildMethod: Kvartal.BodyLab.Editor.Player.Build
+          allowDirtyBuild: true
+          versioning: None
+
+      - name: Exercise all engines in Wine
+        id: smoke
+        continue-on-error: true
+        timeout-minutes: 30
+        env:
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: |
+          sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri fonts-liberation
+          cd "$PROJECT/Build/BodyLab"
+          xvfb-run -a wine reg add 'HKCU\Software\Wine\Fonts\Replacements' /v Arial /d 'Liberation Sans' /f || true
+          cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
+          result=0
+          for engine in ARSA Open PhysX; do
+            timeout 480 xvfb-run -a wine BodyLab.exe -force-glcore -screen-fullscreen 0 -screen-width 960 -screen-height 540 -logFile "$engine.log" -p21 "$engine" || result=1
+            grep -E '^P21|Exception|error' "$engine.log" | tail -40 || true
+            grep -q '^P21 COMPLETE' "$engine.log" || result=1
+          done
+          exit "$result"
+
+      - name: Keep player and raw results in an unpublished draft only
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="p21-${SOURCE_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          zipfile="$RUNNER_TEMP/$tag.zip"
+          cp credits/demo-compare-models.md credits/niva-pilot.txt "$RUNNER_TEMP/notices/"
+          cp tools/body-lab/README.md "$PROJECT/Build/BodyLab/"
+          cp -r "$RUNNER_TEMP/notices" "$PROJECT/Build/BodyLab/"
+          (cd "$PROJECT/Build/BodyLab" && zip -q -r "$zipfile" . -x '*DoNotShip*' '*DontShip*')
+          unzip -tq "$zipfile"
+          sha256sum "$zipfile"
+          gh release create "$tag" --draft --prerelease --title "P2.1 · $tag" --notes "Owner test only. Never publish. Source $SOURCE_SHA." "$zipfile"
+
+      - if: steps.smoke.outcome != 'success'
+        run: exit 1
