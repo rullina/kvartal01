@@ -66,10 +66,14 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             RoomActor OpenArenaActor(Place place)
             {
-                RoomActor Make(BodyTuning body) => new RoomActor(views, place.Label,
-                    place.Armored ? tacticalModel : civilianModel, place.At, place.Armored, TickRate,
-                    place.Arsa ? null : open, body, 4703 + place.Number * 1051 + (place.Arsa ? 0 : 71),
-                    place.Number % 7 * 4f - 12f, place.Armored ? place.Number % 3 : 0);
+                RoomActor Make(BodyTuning body)
+                {
+                    body.recoveryDelay = ((place.Number * 5 + (place.Arsa ? 0 : 2)) % 7) * .065f;
+                    return new RoomActor(views, place.Label,
+                        place.Armored ? tacticalModel : civilianModel, place.At, place.Armored, TickRate,
+                        place.Arsa ? null : open, body, 4703 + place.Number * 1051 + (place.Arsa ? 0 : 71),
+                        place.Number % 7 * 4f - 12f, place.Armored ? place.Number % 3 : 0);
+                }
                 try { return Make(settings.Body(place.Armored)); }
                 catch (InvalidOperationException error)
                 {

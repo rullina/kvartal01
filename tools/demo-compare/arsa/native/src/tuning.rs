@@ -1,6 +1,7 @@
 //! Sandbox settings, damage and the car box for the combat room. Additive exports only.
 use crate::{Lab, COUNT};
 use arsa_core::{
+    balance::BehaviorState,
     glam::{Quat, Vec3},
     ArsaWorld, BodyProfile, BoneId, JointKind,
 };
@@ -27,6 +28,8 @@ pub struct Base {
     /// The wounded part and the ticks since it was hit.
     flinch: Option<(usize, u32)>,
     collapse: u8,
+    auto_get_up: bool,
+    recovery_delay: f32,
 }
 
 impl Base {
@@ -43,6 +46,8 @@ impl Base {
             car: [None; CAR_BOXES],
             flinch: None,
             collapse: 0,
+            auto_get_up: ragdoll.auto_get_up,
+            recovery_delay: 0.0,
         }
     }
 }
@@ -87,7 +92,23 @@ impl Lab {
                 self.apply_mass(part);
             }
         }
+        self.tuning.auto_get_up = auto_get_up;
         self.world.set_all_ragdolls_auto_get_up(auto_get_up);
+    }
+
+    pub(crate) fn recovery(&mut self) {
+        if self.tuning.recovery_delay <= 0.0 || !self.tuning.auto_get_up {
+            return;
+        }
+        let ragdoll = &mut self.world.ragdolls[self.actor];
+        // Match the stillness thresholds in the pinned ARSA balance controller.
+        let base = if ragdoll.reflex.active_wound.is_some() || ragdoll.reflex.health < 75.0 {
+            2.8
+        } else {
+            1.5
+        };
+        ragdoll.auto_get_up = ragdoll.balance.state != BehaviorState::Downed
+            || ragdoll.balance.downed_still_time >= base + self.tuning.recovery_delay;
     }
 
     fn tune_joint(&mut self, joint: usize, damping: f32, swing: f32, twist: f32) {
@@ -334,6 +355,17 @@ pub unsafe extern "C" fn kda_assist(l: *mut Lab, part: i32, x: f32, y: f32, z: f
 }
 
 #[no_mangle]
+pub unsafe extern "C" fn kda_recovery_delay(l: *mut Lab, seconds: f32) -> i32 {
+    let Some(w) = l.as_mut() else { return 0 };
+    if !seconds.is_finite() || !(0.0..=1.0).contains(&seconds) {
+        return 0;
+    }
+    w.tuning.recovery_delay = seconds;
+    w.world.ragdolls[w.actor].auto_get_up = w.tuning.auto_get_up;
+    1
+}
+
+#[no_mangle]
 pub unsafe extern "C" fn kda_tune_world(
     l: *mut Lab,
     gravity: f32,
@@ -552,5 +584,23 @@ mod tests {
         run(&mut hit, 60);
         assert!(pelvis(&hit).distance(start) > 1.0, "{:?}", pelvis(&hit));
         assert!(hit.world.ragdolls[hit.actor].reflex.health < 100.0);
+    }
+
+    #[test]
+    fn recovery_delay_only_gates_the_configured_fighter() {
+        let mut delayed = Lab::new(0, true).unwrap();
+        let mut control = Lab::new(0, true).unwrap();
+        unsafe { assert_eq!(kda_recovery_delay(&mut delayed, 0.35), 1) };
+        for lab in [&mut delayed, &mut control] {
+            let state = &mut lab.world.ragdolls[lab.actor].balance;
+            state.state = BehaviorState::Downed;
+            state.downed_still_time = 1.60;
+            lab.recovery();
+        }
+        assert!(!delayed.world.ragdolls[delayed.actor].auto_get_up);
+        assert!(control.world.ragdolls[control.actor].auto_get_up);
+        delayed.world.ragdolls[delayed.actor].balance.downed_still_time = 1.90;
+        delayed.recovery();
+        assert!(delayed.world.ragdolls[delayed.actor].auto_get_up);
     }
 }

@@ -29,6 +29,7 @@ namespace Kvartal.DemoCompare.BackendArsa
                 float x, float y, float z);
             [DllImport(Lib, CallingConvention=C)] internal static extern int kda_assist(IntPtr world,
                 int part, float x, float y, float z);
+            [DllImport(Lib, CallingConvention=C)] internal static extern int kda_recovery_delay(IntPtr world, float seconds);
         }
 
         BodyTuning tuning;
@@ -69,6 +70,7 @@ namespace Kvartal.DemoCompare.BackendArsa
                 bool ok = Sandbox.kda_tune_world(target, a.gravity, a.floorFriction,
                     (int)Math.Round(a.substeps), (int)Math.Round(a.iterations)) == 1;
                 ok &= Sandbox.kda_tune_body(target, a.height, tuning.mass, a.muscle, (byte)(a.autoGetUp ? 1 : 0)) == 1;
+                ok &= Sandbox.kda_recovery_delay(target, tuning.recoveryDelay) == 1;
                 for (int i = 0; i < ArsaTuning.Parts; i++)
                     ok &= Sandbox.kda_tune_part(target, i, a.partMass[i], a.partFriction[i], a.partBounce[i]) == 1;
                 for (int i = 0; i < ArsaTuning.Joints; i++)

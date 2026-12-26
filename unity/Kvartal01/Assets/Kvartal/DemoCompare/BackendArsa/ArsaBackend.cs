@@ -59,7 +59,7 @@ namespace Kvartal.DemoCompare.BackendArsa
             if(c.NativeProfile!=Standard && c.NativeProfile!=NoGetUp) return Reject(Status.Unsupported,"Unsupported ARSA profile.");
             scene=c.Scenario==Flat?0:3; auto=(byte)(c.NativeProfile==Standard?1:0);
             try {
-                if(Native.kda_abi()!=0x3160003) return Reject(Status.Unavailable,"Wrong ARSA bridge ABI.");
+                if(Native.kda_abi()!=0x3160004) return Reject(Status.Unavailable,"Wrong ARSA bridge ABI.");
                 loadedRevision=Marshal.PtrToStringAnsi(Native.kda_revision());
                 if(loadedRevision!=SdkRevision) return Reject(Status.Unavailable,"Wrong native ARSA SDK revision.");
                 world=Native.kda_new(scene,auto);

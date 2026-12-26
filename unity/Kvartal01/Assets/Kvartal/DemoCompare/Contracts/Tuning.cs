@@ -109,6 +109,7 @@ namespace Kvartal.DemoCompare.Contracts
     public sealed class BodyTuning
     {
         public float mass = 75f;
+        public float recoveryDelay;
         public ArsaTuning arsa = new ArsaTuning();
         public OpenTuning open = new OpenTuning();
     }
