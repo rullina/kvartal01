@@ -134,7 +134,7 @@
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardWeapons.cs", "unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
     {"id": "damagemodel", "name": "Health and hits", "state": "demo", "phase": "P2",
       "today": "The player has 100 health. The officer and all three adults use 300 with the same hit-zone multipliers. Separate arena dummies have 100 and go down at 10.",
-      "problems": ["On foot, the player’s hit area stays at standing height even when crouching or prone. It switches off in the car. Draft #431 addresses stance.", "Directional hit feedback and a full death and restart loop need a game check."],
+      "problems": ["The pinned Windows build (6f4ed57) keeps a standing-height hit area when crouched or prone. Draft #431 syncs the receiver with stance and keeps it inactive while seated. Unity ray tests at 0.30, 0.90 and 1.40 m passed on the draft. Windows playtesting of the fix remains open.", "Directional hit feedback and a full death and restart loop need a game check."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Contracts", "unity/Kvartal01/Assets/Kvartal/DemoRange", "unity/Kvartal01/Assets/Kvartal/DemoReactions", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime"]},
     {"id": "ai", "name": "Enemy AI", "state": "demo", "phase": "P2",
       "today": "After the first successful Niva exit, a gunshot can alert the officer. He navigates around cars and walls to fixed cover, crouches, peeks and returns fire. Sight alone does not alert him.",
