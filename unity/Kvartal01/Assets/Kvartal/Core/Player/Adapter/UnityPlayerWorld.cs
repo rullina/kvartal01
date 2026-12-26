@@ -19,10 +19,15 @@ namespace Kvartal.Core.Player.Adapter
         private readonly CharacterController controller;
         private readonly Transform body;
         private readonly int mask;
+        private readonly PhysicsScene physics;
         private bool grounded;
 
         public UnityPlayerWorld(CharacterController controller, int layerMaskUnity)
+            : this(controller, layerMaskUnity, Physics.defaultPhysicsScene) { }
+
+        public UnityPlayerWorld(CharacterController controller, int layerMaskUnity, PhysicsScene scene)
         {
+            physics = scene;
             this.controller = controller;
             body = controller.transform;
             mask = layerMaskUnity;
@@ -52,7 +57,7 @@ namespace Kvartal.Core.Player.Adapter
         {
             // Godot test_move(capsule, UP * distance) with a downward contact normal (ceiling).
             CapsulePoints(body.position, capsule.Height, out var p1, out var p2);
-            return Physics.CapsuleCast(p1, p2, Radius * 0.99f, Vector3.up, out RaycastHit hit, upwardDistance, mask,
+            return physics.CapsuleCast(p1, p2, Radius * 0.99f, Vector3.up, out RaycastHit hit, upwardDistance, mask,
                 QueryTriggerInteraction.Ignore) && hit.normal.y < -0.01f;
         }
 
@@ -78,7 +83,7 @@ namespace Kvartal.Core.Player.Adapter
         private bool SnapToFloor()
         {
             CapsulePoints(body.position, controller.height, out var p1, out var p2);
-            if (!Physics.CapsuleCast(p1, p2, Radius * 0.99f, Vector3.down, out RaycastHit hit, FloorSnapLength, mask,
+            if (!physics.CapsuleCast(p1, p2, Radius * 0.99f, Vector3.down, out RaycastHit hit, FloorSnapLength, mask,
                     QueryTriggerInteraction.Ignore))
                 return false;
             if (Vector3.Angle(hit.normal, Vector3.up) > FloorMaxAngle)
@@ -97,7 +102,7 @@ namespace Kvartal.Core.Player.Adapter
             float distance = m.magnitude;
             if (distance < 1e-6f)
                 return StepHit.None;
-            if (!Physics.CapsuleCast(p1, p2, Radius * 0.99f, m / distance, out RaycastHit hit, distance, mask,
+            if (!physics.CapsuleCast(p1, p2, Radius * 0.99f, m / distance, out RaycastHit hit, distance, mask,
                     QueryTriggerInteraction.Ignore))
                 return StepHit.None;
             return new StepHit(true, ToCore(hit.normal), hit.distance);
