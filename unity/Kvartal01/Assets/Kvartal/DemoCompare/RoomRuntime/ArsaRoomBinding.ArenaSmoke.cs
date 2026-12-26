@@ -100,11 +100,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
             foreach (bool own in new[] { false, true })
             {
                 s.Settings.ownBlood = own;
-                var chest = s.Chest(own ? 3 : 2);
-                s.Look(chest + new Vector3(.35f, .15f, 1.3f), chest);
+                int target = own ? 3 : 2;
+                var chest = s.Chest(target);
+                var from = chest + new Vector3(.35f, .15f, 1.3f);
+                s.Look(from, chest);
                 yield return Ticks(s, 30);
-                s.Fire();
-                yield return Ticks(s, 6);
+                // The pistol is empty after the hit timings, and at this frame rate a spray is gone within
+                // a few frames: strike directly and take the next one.
+                Verdict($"a {(own ? "own" : "pack")} blood shot lands", s.Shoot(target, from, chest) != null, "chest");
+                yield return null;
                 yield return Save("arena-blood-" + (own ? "own" : "pack"));
             }
             s.Settings.ownBlood = false;
