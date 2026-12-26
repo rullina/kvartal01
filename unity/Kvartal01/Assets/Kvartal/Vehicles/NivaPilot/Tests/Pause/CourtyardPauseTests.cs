@@ -4,6 +4,7 @@ using System.IO;
 using Kvartal.Core.State;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -14,7 +15,10 @@ namespace Kvartal.Vehicles.Pilot.Tests
 {
     public sealed class CourtyardPauseTests
     {
+        const string SceneKey = "Kvartal.PauseTests.ScenePath";
         Scene fixture;
+        CursorLockMode originalLock;
+        bool originalVisible;
         string profile, originalProfile;
         float originalTimeScale, originalVolume;
         bool originalAudioPause;
@@ -37,39 +41,13 @@ namespace Kvartal.Vehicles.Pilot.Tests
                 (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0;
             yield return new EnterPlayMode(reload);
 
-            originalProfile = Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable);
-            originalTimeScale = Time.timeScale;
-            originalVolume = AudioListener.volume;
-            originalAudioPause = AudioListener.pause;
-            Time.timeScale = 1f;
-            profile = Path.Combine(Application.temporaryCachePath, "i24-" + Guid.NewGuid().ToString("N"));
-            Environment.SetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable, profile);
+            SetUpProfile();
             fixture = SceneManager.CreateScene("Pause fixture");
 
-            var floor = NewRoot("floor").AddComponent<BoxCollider>();
-            floor.center = Vector3.down * .5f;
-            floor.size = new Vector3(40f, 1f, 40f);
-            var vehicle = NewRoot("car");
-            vehicle.SetActive(false);
-            var car = vehicle.AddComponent<NivaPilotCar>();
-            var model = new GameObject("model").transform;
-            model.SetParent(vehicle.transform, false);
-            foreach (string part in new[] { "WheelFL", "WheelFR", "WheelRL", "WheelRR",
-                         "SteeringWheel", "GaugeNeedle1", "GaugeNeedle2" })
-                new GameObject(part).transform.SetParent(model, false);
-            car.SetModel(model);
+            var pilot = CreatePilot();
+            var camera = pilot.View;
+            var vehicle = pilot.Car.gameObject;
             var body = vehicle.GetComponent<Rigidbody>();
-            body.useGravity = false;
-            body.constraints = RigidbodyConstraints.FreezeAll;
-            vehicle.SetActive(true);
-
-            var walker = NewRoot("walker").AddComponent<CharacterController>();
-            walker.transform.position = new Vector3(-1.6f, .035f, .05f);
-            walker.center = Vector3.up;
-            walker.radius = .3f;
-            var camera = NewRoot("camera").AddComponent<Camera>();
-            var pilot = NewRoot("session").AddComponent<NivaPilot>();
-            pilot.Configure(car, walker, camera, true, "pause-test");
             // GameCI runs without a focused desktop. The pilot still samples its normal input path.
             pilot.CheckControlContext = () => (Time.frameCount, true, true);
 #if !ENABLE_INPUT_SYSTEM
@@ -100,10 +78,14 @@ namespace Kvartal.Vehicles.Pilot.Tests
             Assert.IsNotNull(font);
             Assert.IsTrue(font.HasCharacter('Ч') && font.HasCharacter('×'));
             var sliders = pilot.PauseMenu.Root.GetComponentsInChildren<Slider>();
-            Assert.AreEqual(2, sliders.Length);
+            Assert.AreEqual(3, sliders.Length);
+            Assert.AreEqual(94f, sliders[2].value);
+            Assert.AreEqual(CursorLockMode.None, Cursor.lockState);
+            Assert.IsTrue(Cursor.visible);
             Canvas.ForceUpdateCanvases();
             ClickSlider(sliders[0], 2.5f);
             ClickSlider(sliders[1], 25f);
+            ClickSlider(sliders[2], 103f);
             Assert.AreEqual(.25f, AudioListener.volume, .0001f);
             yield return null;
             yield return null;
@@ -120,21 +102,38 @@ namespace Kvartal.Vehicles.Pilot.Tests
             loaded.Load(Path.Combine(profile, Settings.DefaultFile));
             Assert.AreEqual(2.5, loaded.Sensitivity);
             Assert.AreEqual(25.0, loaded.Volume("Master"));
+            Assert.AreEqual(103, loaded.Fov);
+            AssertCaptured();
+            yield return null;
+            yield return null;
+            AssertFov(pilot, 103);
 #if !ENABLE_INPUT_SYSTEM
             mouseX = 1f;
             yield return null;
             yield return null;
             Assert.AreEqual(baseTurn * 2.5f, Mathf.DeltaAngle(pose.eulerAngles.y, camera.transform.eulerAngles.y), .02f);
 #endif
+            // A weapon applies its own zoom after the pilot. The next walking frame must keep it.
+            float aimed = pilot.BaseFieldOfView - 10f;
+            camera.fieldOfView = aimed;
+            yield return null;
+            yield return null;
+            Assert.AreEqual(aimed, camera.fieldOfView, .001f);
             // Inject one entry and camera switch into the pilot, independently of Windows key delivery.
             pilot.DrivingCheck = true;
             pilot.CheckInput = new NivaPilot.PilotInput(Vector2.zero, Vector2.zero, false, true, true);
             yield return null;
             yield return null;
             Assert.IsTrue(pilot.Seated && pilot.CabinView);
+            AssertFov(pilot, 103);
+            camera.aspect = 21f / 9f;
+            yield return null;
+            yield return null;
+            AssertFov(pilot, 103);
             body.constraints = RigidbodyConstraints.None;
             body.linearVelocity = Vector3.forward * 3f;
             var carPosition = vehicle.transform.position;
+            Time.timeScale = .5f;
 
             pilot.PauseMenu.Escape();
             pilot.CheckInput = new NivaPilot.PilotInput(Vector2.one, Vector2.one, false, true, true);
@@ -144,19 +143,172 @@ namespace Kvartal.Vehicles.Pilot.Tests
             Assert.AreEqual(carPosition, vehicle.transform.position);
             Assert.IsTrue(pilot.Seated && pilot.CabinView);
             pilot.CheckInput = default;
+            // The unsaved fixture has no scene path. A failed restart must leave Resume usable.
+            ClickButton(pilot.PauseMenu.Root.GetComponentsInChildren<Button>()[1]);
+            Assert.IsTrue(pilot.MenuPaused);
+            Assert.AreEqual(0f, Time.timeScale);
             ClickContinue(pilot);
-            Assert.AreEqual(1f, Time.timeScale);
+            Assert.AreEqual(.5f, Time.timeScale);
+            AssertCaptured();
             Assert.AreEqual(3f, car.Speed, .01f);
             Assert.IsTrue(pilot.Seated && pilot.CabinView);
+        }
+
+        void SetUpProfile()
+        {
+            originalLock = Cursor.lockState;
+            originalVisible = Cursor.visible;
+            originalProfile = Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable);
+            originalTimeScale = Time.timeScale;
+            originalVolume = AudioListener.volume;
+            originalAudioPause = AudioListener.pause;
+            Time.timeScale = 1f;
+            profile = Path.Combine(Application.temporaryCachePath, "i24-" + Guid.NewGuid().ToString("N"));
+            Environment.SetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable, profile);
+        }
+
+        NivaPilot CreatePilot()
+        {
+            var floor = NewRoot("floor").AddComponent<BoxCollider>();
+            floor.center = Vector3.down * .5f;
+            floor.size = new Vector3(40f, 1f, 40f);
+            var vehicle = NewRoot("car");
+            vehicle.SetActive(false);
+            var car = vehicle.AddComponent<NivaPilotCar>();
+            var model = new GameObject("model").transform;
+            model.SetParent(vehicle.transform, false);
+            foreach (string part in new[] { "WheelFL", "WheelFR", "WheelRL", "WheelRR",
+                         "SteeringWheel", "GaugeNeedle1", "GaugeNeedle2" })
+                new GameObject(part).transform.SetParent(model, false);
+            car.SetModel(model);
+            var body = vehicle.GetComponent<Rigidbody>();
+            body.useGravity = false;
+            body.constraints = RigidbodyConstraints.FreezeAll;
+            vehicle.SetActive(true);
+
+            var walker = NewRoot("walker").AddComponent<CharacterController>();
+            walker.transform.position = new Vector3(-1.6f, .035f, .05f);
+            walker.center = Vector3.up;
+            walker.radius = .3f;
+            var camera = NewRoot("camera").AddComponent<Camera>();
+            var pilot = NewRoot("session").AddComponent<NivaPilot>();
+            pilot.Configure(car, walker, camera, true, "pause-test");
+            return pilot;
+        }
+
+        [UnityTest]
+        public IEnumerator RestartRestoresPlayerAndCarFromFootAndCabin()
+        {
+            // The generated courtyard is outside Editor Build Settings. Exercise its reload path
+            // with a saved pilot fixture, without changing the project's scene list.
+            if (!EditorApplication.isPlaying)
+            {
+                var path = AssetDatabase.GenerateUniqueAssetPath("Assets/PauseRestartFixture.unity");
+                SessionState.SetString(SceneKey, path);
+                fixture = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                try
+                {
+                    CreatePilot();
+                    Assert.IsTrue(EditorSceneManager.SaveScene(fixture, path));
+                }
+                finally { EditorSceneManager.CloseScene(fixture, true); }
+            }
+            bool reload = !EditorSettings.enterPlayModeOptionsEnabled ||
+                (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0;
+            yield return new EnterPlayMode(reload);
+            SetUpProfile();
+            var scenePath = SessionState.GetString(SceneKey, "");
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(scenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            yield return null;
+            var pilot = GameObject.Find("session").GetComponent<NivaPilot>();
+            var spawn = pilot.PlayerPosition;
+            var parked = pilot.Car.transform.position;
+            foreach (bool driving in new[] { false, true })
+            {
+                pilot.CheckControlContext = () => (Time.frameCount, true, true);
+                pilot.DrivingCheck = true;
+                if (driving)
+                {
+                    pilot.CheckInput = new NivaPilot.PilotInput(Vector2.zero, Vector2.zero, false, true, true);
+                    yield return null;
+                    yield return null;
+                    Assert.IsTrue(pilot.Seated && pilot.CabinView);
+                    AssertFov(pilot, 100);
+                    var body = pilot.Car.GetComponent<Rigidbody>();
+                    body.constraints = RigidbodyConstraints.None;
+                    body.position += Vector3.forward * 4f;
+                    body.linearVelocity = Vector3.forward * 5f;
+                }
+                else
+                {
+                    pilot.AudioWalker.Move(Vector3.back * 3f);
+                    Assert.Greater(Vector3.Distance(spawn, pilot.PlayerPosition), 2f);
+                }
+
+                Time.timeScale = .25f;
+                pilot.PauseMenu.Escape();
+                var root = pilot.PauseMenu.Root;
+                var sliders = root.GetComponentsInChildren<Slider>();
+                sliders[0].value = driving ? 1.75f : 2f;
+                sliders[1].value = driving ? 0f : 35f;
+                sliders[2].value = driving ? 80f : 100f;
+                var restart = root.GetComponentsInChildren<Button>()[1];
+                ClickButton(restart);
+                ClickButton(restart);
+                pilot.PauseMenu.Escape();
+                Assert.IsTrue(pilot.MenuPaused);
+                Assert.AreEqual(0f, Time.timeScale);
+                Assert.IsTrue(AudioListener.pause);
+
+                float deadline = Time.realtimeSinceStartup + 15f;
+                while (pilot && Time.realtimeSinceStartup < deadline) yield return null;
+                Assert.IsTrue(pilot == null && root == null, "Previous scene was not unloaded");
+                yield return null;
+                yield return null;
+                Assert.AreEqual(scenePath, SceneManager.GetActiveScene().path);
+                pilot = GameObject.Find("session").GetComponent<NivaPilot>();
+                Assert.IsTrue(pilot.Walking && !pilot.Seated && !pilot.CabinView);
+                Assert.Less(Vector3.Distance(spawn, pilot.PlayerPosition), .1f);
+                Assert.AreEqual(parked, pilot.Car.transform.position);
+                Assert.AreEqual(0f, pilot.VehicleSpeed);
+                Assert.IsFalse(pilot.MenuPaused);
+                Assert.AreEqual(1f, Time.timeScale);
+                Assert.AreEqual(originalAudioPause, AudioListener.pause);
+                AssertCaptured();
+                Assert.AreEqual(driving ? 1.75 : 2.0, pilot.PauseMenu.MouseFactor.X);
+                Assert.AreEqual(driving ? 0f : .35f, AudioListener.volume, .0001f);
+                AssertFov(pilot, driving ? 80 : 100);
+            }
+        }
+
+        static void AssertCaptured()
+        {
+            Assert.IsFalse(Cursor.visible);
+            // A headless editor has no focused window to lock.
+            if (!Application.isBatchMode && Application.isFocused)
+                Assert.AreEqual(CursorLockMode.Locked, Cursor.lockState);
+        }
+
+        static void AssertFov(NivaPilot pilot, int horizontal)
+        {
+            float expected = Camera.HorizontalToVerticalFieldOfView(horizontal, pilot.View.aspect);
+            Assert.AreEqual(expected, pilot.BaseFieldOfView, .001f);
+            Assert.AreEqual(expected, pilot.View.fieldOfView, .001f);
         }
 
         static void ClickContinue(NivaPilot pilot)
         {
             var button = pilot.PauseMenu.Root.GetComponentInChildren<Button>();
-            var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
-            Assert.IsTrue(ExecuteEvents.Execute(button.gameObject, click, ExecuteEvents.pointerClickHandler));
+            ClickButton(button);
             Assert.IsFalse(pilot.PauseMenu.Paused);
             Assert.IsFalse(button.gameObject.activeInHierarchy);
+        }
+
+        static void ClickButton(Button button)
+        {
+            var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            Assert.IsTrue(ExecuteEvents.Execute(button.gameObject, click, ExecuteEvents.pointerClickHandler));
         }
 
         static void ClickSlider(Slider slider, float value)
@@ -204,11 +356,19 @@ namespace Kvartal.Vehicles.Pilot.Tests
             {
                 Environment.SetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable, originalProfile);
                 if (Directory.Exists(profile)) Directory.Delete(profile, true);
+                Cursor.lockState = originalLock;
+                Cursor.visible = originalVisible;
                 Time.timeScale = originalTimeScale;
                 AudioListener.pause = originalAudioPause;
                 AudioListener.volume = originalVolume;
             }
             if (EditorApplication.isPlaying) yield return new ExitPlayMode();
+            string path = SessionState.GetString(SceneKey, "");
+            if (path.Length > 0)
+            {
+                AssetDatabase.DeleteAsset(path);
+                SessionState.EraseString(SceneKey);
+            }
         }
     }
 }

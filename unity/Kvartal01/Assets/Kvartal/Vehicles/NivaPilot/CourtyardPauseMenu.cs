@@ -25,6 +25,10 @@ namespace Kvartal.Vehicles.Pilot
         readonly Settings settings = new Settings(new UnityAudioMixerAdapter());
         readonly MenuFlow menu;
         readonly Text status;
+        readonly TimeScaleGate clock = new TimeScaleGate(new UnityTimeScale());
+        bool restarting;
+        float cachedAspect, verticalFov;
+        int horizontalFov;
         bool dirty, saveFailed, audioWasPaused;
         int resumedFrame = -1;
 
@@ -34,8 +38,8 @@ namespace Kvartal.Vehicles.Pilot
             var ui = CreateUi(scene, out status);
             Root = ui.gameObject;
             ui.InGame = true;
-            menu = new MenuFlow(new PauseHost(ui, new TimeScaleGate(new UnityTimeScale()),
-                new UnityCursor(), new ActionState(settings)), settings);
+            var cursor = new UnityCursor { Captured = true };
+            menu = new MenuFlow(new PauseHost(ui, clock, cursor, new ActionState(settings)), settings);
             ui.Bind(null, null, menu);
         }
 
@@ -44,8 +48,22 @@ namespace Kvartal.Vehicles.Pilot
         internal bool BlocksInput(int frame) => Paused || frame == resumedFrame;
         internal (double X, double Y) MouseFactor => settings.MouseFactor();
 
+        // The profile stores horizontal degrees (94° is about 62° vertical at 16:9).
+        internal float VerticalFov(float aspect)
+        {
+            if (aspect <= 0f) aspect = 16f / 9f;
+            if (cachedAspect != aspect || horizontalFov != settings.Fov)
+            {
+                cachedAspect = aspect;
+                horizontalFov = settings.Fov;
+                verticalFov = (float)settings.VerticalFov(aspect);
+            }
+            return verticalFov;
+        }
+
         internal void Escape()
         {
+            if (restarting) return;
             if (Paused)
             {
                 Resume();
@@ -61,6 +79,7 @@ namespace Kvartal.Vehicles.Pilot
 
         void Resume()
         {
+            if (restarting || !Paused) return;
             if (!SaveSettings() && !saveFailed)
             {
                 saveFailed = true;
@@ -70,9 +89,43 @@ namespace Kvartal.Vehicles.Pilot
             Unpause();
         }
 
+        void Restart()
+        {
+            if (restarting || !Paused) return;
+            if (!SaveSettings())
+            {
+                status.text = "Save failed. Retry or resume without saving.";
+                return;
+            }
+
+            // Freeze the old player and block duplicate clicks until OnDisable releases the gate.
+            var scene = Root.scene;
+            restarting = true;
+            try
+            {
+                if (!string.IsNullOrEmpty(scene.path))
+                {
+#if UNITY_EDITOR
+                    if (UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                        scene.path, new LoadSceneParameters(LoadSceneMode.Single)) != null) return;
+#else
+                    if (scene.buildIndex >= 0 &&
+                        SceneManager.LoadSceneAsync(scene.buildIndex, LoadSceneMode.Single) != null) return;
+#endif
+                }
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("KV-RESTART: " + error.Message);
+            }
+            restarting = false;
+            status.text = "Cannot reload this scene. Resume to continue.";
+        }
+
         internal void Close()
         {
             SaveSettings();
+            if (restarting && Paused) clock.SetGameScale(1f);
             if (Paused) Unpause();
         }
 
@@ -140,7 +193,7 @@ namespace Kvartal.Vehicles.Pilot
             var panelRect = panel.GetComponent<RectTransform>();
             panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, .5f);
             panelRect.anchoredPosition = Vector2.zero;
-            panelRect.sizeDelta = new Vector2(460f, 278f);
+            panelRect.sizeDelta = new Vector2(460f, 390f);
             panel.GetComponent<Image>().color = PanelColor;
             var font = Resources.Load<Font>(FontResource) ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Label(panel.transform, font, "Пауза", 32f, 26, TextAnchor.MiddleCenter);
@@ -150,25 +203,34 @@ namespace Kvartal.Vehicles.Pilot
             AddSlider(panel.transform, font, "Общая громкость", 142f, 0f, 100f, settings.Volume(Master),
                 "0.#", "%", value => settings.SetVolume(Master, Math.Round(value, 1)));
 
-            var button = DefaultControls.CreateButton(new DefaultControls.Resources());
-            button.name = "Продолжить";
-            button.transform.SetParent(panel.transform, false);
-            Place((RectTransform)button.transform, 216f, 396f, 40f);
-            var caption = button.GetComponentInChildren<Text>();
-            caption.font = font;
-            caption.fontSize = 18;
-            caption.text = "Продолжить";
-            button.GetComponent<Button>().onClick.AddListener(Resume);
-            feedback = Label(panel.transform, font, "", 254f, 14, TextAnchor.MiddleCenter);
+            AddSlider(panel.transform, font, "Field of view", 206f, 70f, 110f, settings.Fov,
+                "0", "°", value => settings.Fov = (int)value, true);
+
+            AddButton("Продолжить", 280f, Resume);
+            AddButton("Restart courtyard", 328f, Restart);
+            feedback = Label(panel.transform, font, "", 366f, 14, TextAnchor.MiddleCenter);
             feedback.color = new Color(1f, .74f, .49f);
 
             var ui = root.GetComponent<UnityMenuUiBehaviour>();
             ui.pauseRoot = root;
             return ui;
+
+            void AddButton(string title, float y, UnityEngine.Events.UnityAction action)
+            {
+                var button = DefaultControls.CreateButton(new DefaultControls.Resources());
+                button.name = title;
+                button.transform.SetParent(panel.transform, false);
+                Place((RectTransform)button.transform, y, 396f, 40f);
+                var caption = button.GetComponentInChildren<Text>();
+                caption.font = font;
+                caption.fontSize = 18;
+                caption.text = title;
+                button.GetComponent<Button>().onClick.AddListener(action);
+            }
         }
 
         void AddSlider(Transform panel, Font font, string title, float y, float min, float max,
-            double initial, string format, string unit, Action<float> apply)
+            double initial, string format, string unit, Action<float> apply, bool wholeNumbers = false)
         {
             var caption = Label(panel, font, title, y, 18, TextAnchor.MiddleLeft);
             var control = DefaultControls.CreateSlider(new DefaultControls.Resources());
@@ -180,11 +242,13 @@ namespace Kvartal.Vehicles.Pilot
             var slider = control.GetComponent<Slider>();
             slider.minValue = min;
             slider.maxValue = max;
+            slider.wholeNumbers = wholeNumbers;
             slider.SetValueWithoutNotify((float)initial);
             LabelValue((float)initial);
             slider.fillRect.GetComponent<Image>().color = new Color(.40f, .75f, .71f);
             slider.onValueChanged.AddListener(value =>
             {
+                if (restarting) return;
                 apply(value);
                 LabelValue(value);
                 dirty = true;
