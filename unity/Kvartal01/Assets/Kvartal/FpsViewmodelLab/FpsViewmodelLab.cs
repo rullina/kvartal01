@@ -63,6 +63,7 @@ namespace Kvartal.FpsViewmodelLab
         private bool pendingShot;
         private Transform holder;
         private Vector3 holderScale = Vector3.one;
+        private float framedFov;
         private int nextAttack;
 
         // A host room animates in game time, so a pause holds the hands with everything else.
@@ -97,12 +98,21 @@ namespace Kvartal.FpsViewmodelLab
             previewCamera = camera;
             holder = new GameObject("Viewmodel").transform;
             holder.SetParent(camera.transform, false);
-            var scale = Mathf.Tan(camera.fieldOfView * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(40f * Mathf.Deg2Rad);
-            holderScale = new Vector3(scale, scale, 1f);
             transform.SetParent(holder, false);
             transform.SetLocalPositionAndRotation(-eye, Quaternion.identity);
-            holder.localScale = holderScale;
+            framedFov = 0f;
+            SetBaseFieldOfView(camera.fieldOfView);
             return holder;
+        }
+
+        // Match fresh attachment at the new vertical FOV, without compensating for aim zoom.
+        public void SetBaseFieldOfView(float verticalDegrees)
+        {
+            if (!holder || framedFov == verticalDegrees) return;
+            framedFov = verticalDegrees;
+            var scale = Mathf.Tan(verticalDegrees * 0.5f * Mathf.Deg2Rad) / Mathf.Tan(40f * Mathf.Deg2Rad);
+            holderScale = new Vector3(scale, scale, 1f);
+            holder.localScale = holderScale;
         }
 
         public float Duration(int index, Action action)

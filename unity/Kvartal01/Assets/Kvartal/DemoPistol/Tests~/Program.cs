@@ -135,6 +135,7 @@ sealed class Rig : IWeaponRig
     public void Reload(bool empty) { Reloads++; Empty = empty; }
     public float Swing() { Swings++; return 1; }
     public void Show(bool visible) => Visible = visible;
+    public void SetBaseFieldOfView(float verticalDegrees) { }
 }
 
 sealed class User : IWeaponUser {

@@ -120,7 +120,9 @@ namespace Kvartal.DemoPistol
         }
 
         // Call once, from the end of the camera owner's frame after it installs the view.
-        public void TickAfterView(bool canUseWeapon)
+        public void TickAfterView(bool canUseWeapon) => TickAfterView(canUseWeapon, null);
+
+        public void TickAfterView(bool canUseWeapon, float? verticalBaseFov)
         {
             if (!isActiveAndEnabled || loop == null || view == null || lastTick == Time.frameCount) return;
             lastTick = Time.frameCount;
@@ -155,12 +157,14 @@ namespace Kvartal.DemoPistol
                 reloadHeld = Input.GetKey(KeyCode.R);
             }
 #endif
-            if (canUseWeapon && (!loop.Enabled || !OwnsCurrentFov())) baseFov = view.fieldOfView;
+            if (verticalBaseFov.HasValue) baseFov = verticalBaseFov.Value;
+            else if (canUseWeapon && (!loop.Enabled || !OwnsCurrentFov())) baseFov = view.fieldOfView;
             var slot = rig != null && canUseWeapon ? ReadSlot() : null;
             bool attacking = fire || (left && Selected == WeaponSlot.AKX200);
             loop.Frame(canUseWeapon, left, right, reloadHeld, fire, reload,
                        !canUseWeapon || !attacking || OriginClear(), Time.deltaTime, slot);
             if (!canUseWeapon) { RestoreView(); return; }
+            rig?.SetBaseFieldOfView(baseFov);
             zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, Time.deltaTime * 7f);
             float reload01 = IsReloading ? (float)(loop.Gun.Ammo.T / loop.Gun.Ammo.Length) : -1f;
             if (zoom == 0f) RestoreFov();

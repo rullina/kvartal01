@@ -131,7 +131,7 @@ namespace Kvartal.DemoRange
                 return;
             }
             if (duo) duo.AfterView(ready && !health.IsDowned);
-            else session.TickAfterView(ready);
+            else session.TickAfterView(ready, pilot.BaseFieldOfView);
             if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 

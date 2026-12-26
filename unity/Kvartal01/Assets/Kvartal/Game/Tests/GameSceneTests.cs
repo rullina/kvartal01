@@ -14,6 +14,37 @@ namespace Kvartal.Game.Tests
 {
     public class GameSceneTests
     {
+        [TestCase(110f, 16f / 9f)]
+        [TestCase(94f, 4f / 3f)]
+        public void LiveWeaponFramingMatchesFreshAttachmentWithoutUndoingAim(float horizontal, float aspect)
+        {
+            var live = new GameObject("Live view").AddComponent<Camera>();
+            var fresh = new GameObject("Fresh view").AddComponent<Camera>();
+            try
+            {
+                live.fieldOfView = 62f;
+                var rig = new GameObject("Live hands").AddComponent<Rig>();
+                var holder = rig.Attach(live);
+                var before = holder.localScale;
+                float vertical = Camera.HorizontalToVerticalFieldOfView(horizontal, aspect);
+                live.aspect = fresh.aspect = aspect;
+                fresh.fieldOfView = vertical;
+                live.fieldOfView = vertical - 10f;
+                var reference = new GameObject("Fresh hands").AddComponent<Rig>().Attach(fresh);
+
+                rig.SetBaseFieldOfView(vertical);
+                Assert.AreNotEqual(before, holder.localScale);
+                Assert.Less(Vector3.Distance(reference.localScale, holder.localScale), 1e-5f);
+                Assert.AreEqual(vertical - 10f, live.fieldOfView, 1e-4f);
+                Assert.AreSame(live.transform, holder.parent);
+            }
+            finally
+            {
+                Object.DestroyImmediate(live.gameObject);
+                Object.DestroyImmediate(fresh.gameObject);
+            }
+        }
+
         [Test]
         public void GameSceneHasOneGameRootAndThePlayableCourtyard()
         {

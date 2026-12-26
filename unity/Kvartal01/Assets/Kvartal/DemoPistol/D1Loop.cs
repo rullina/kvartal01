@@ -15,6 +15,7 @@ namespace Kvartal.DemoPistol
         void Reload(bool empty);
         float Swing();
         void Show(bool visible);
+        void SetBaseFieldOfView(float verticalDegrees);
     }
 
     // One session per observer. This layer has no scene, model, input-device or sound dependencies.

@@ -36,6 +36,7 @@ namespace Kvartal.DemoRange
         public void Fire() => rig.Play(Rig.Action.Primary);
         public void Reload(bool empty) => rig.Play(empty ? Rig.Action.EmptyReload : Rig.Action.Secondary);
         public float Swing() => rig.Swing();
+        public void SetBaseFieldOfView(float verticalDegrees) => rig.SetBaseFieldOfView(verticalDegrees);
 
         public void Show(bool visible)
         {
