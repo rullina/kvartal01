@@ -24,7 +24,6 @@ namespace Kvartal.DemoCompare.BackendOpen
             float health, int agility, int playerDriver, out float damage, out int box);
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Ask(IntPtr agent);
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int DueUp(IntPtr agent, float after);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int CatchFall(IntPtr agent, IntPtr set);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int ShotTask(IntPtr agent, IntPtr world,
             [MarshalAs(UnmanagedType.LPStr)] string set, int part, float[] at, float[] direction, float health);
@@ -33,7 +32,6 @@ namespace Kvartal.DemoCompare.BackendOpen
         internal sealed class SandboxCalls
         {
             internal Ask StopTask;
-            internal DueUp ShouldGetUp;
             internal CatchFall Catch;
             internal ShotTask Shot;
             internal SetDead Dead;
@@ -52,7 +50,6 @@ namespace Kvartal.DemoCompare.BackendOpen
             return new SandboxCalls
             {
             StopTask = Export<Ask>("nm_agent_task_stop"),
-            ShouldGetUp = Export<DueUp>("nm_agent_should_get_up"),
             Catch = Export<CatchFall>("nm_agent_task_catch_fall"),
             Shot = Export<ShotTask>("nm_agent_task_shot"),
             Dead = Export<SetDead>("nm_agent_set_dead"),
