@@ -178,8 +178,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
             Action<int> simulate;
 
-            // Every fighter has its own world, so the engines' steps run side by side on the processor's cores.
-            // Everything that touches Unity or shares an SDK stays on this thread.
+            // Step independent native worlds in parallel. Keep scene work and SDK lifecycle
+            // operations on the Unity thread.
             void StepActors()
             {
                 long began = Stopwatch.GetTimestamp();
@@ -194,6 +194,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                             actor.Car(car.BoxesFor(actor));
                         }
                         actor.BraceStep((float)TickSeconds);
+                        actor.WoundReachStep((float)TickSeconds);
                     }
                     catch (InvalidOperationException error) when (Arena) { Break(actor, error); }
                 }
@@ -285,16 +286,27 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         RoomActor.Require(actor.Strike(++contactSerial, aimFrom, aimTo, push, aimed, null));
                 }
                 float hurt = settings.Damage(kind);
-                if (hurt > 0f && !actor.Down) actor.Damage(skin.Part, hurt, !armored);
+                bool wound = !armored && (part == HitKind.Head || WoundResponse(actor, part, hurt));
+                if (hurt > 0f && !actor.Down) actor.Damage(skin.Part, hurt, wound);
                 if (!blade) actor.Brace(from - to);
                 actor.ShowHit(skin.Point, skin.Normal, plate);
                 if (!armored)
                 {
-                    actor.React(skin.Part, hurt, (to - from).normalized);
+                    if (wound) actor.React(skin.Part, hurt, (to - from).normalized);
                     actor.Wound(skin, (to - from).normalized, !blade);
                 }
                 Describe($"{actor.Name} | {kind} | push {push:F0} | damage {hurt:F0} | health {actor.Health:F0}" +
                     (actor.Down ? " | down" : ""));
+            }
+
+            static bool WoundResponse(RoomActor actor, HitKind part, float damage)
+            {
+                if (damage <= 0f) return false;
+                if (damage >= 28f) return true;
+                float chance = (actor.Armored ? .25f : .53f) + .012f * damage;
+                if (part == HitKind.Leg) chance += .16f;
+                if (actor.Health < 55f) chance += .16f;
+                return actor.Reactions.NextDouble() < Mathf.Min(.95f, chance);
             }
 
             public void ArenaGUI()

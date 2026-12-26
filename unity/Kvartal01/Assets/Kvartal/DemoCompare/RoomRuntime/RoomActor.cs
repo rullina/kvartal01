@@ -26,6 +26,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
         Quaternion heading = Quaternion.identity, inverseHeading = Quaternion.identity;
         Vector3 braceAgainst;
         float braceTime;
+        int reachPart = -1, freeHand;
+        float reachTime;
         public readonly System.Random Reactions;
 
         public string Revision { get; private set; }
@@ -72,7 +74,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var profile = arsa != null ? ArsaBackend.Standard : OpenBackend.Lead;
                 Require(simulation.Init(new SessionConfig(tickRate, 0, scenario, profile, label)));
                 ReadPose();
-                model = new ArsaModelView(skin, root, source, parts, offset, armored);
+                model = new ArsaModelView(skin, root, source, parts, offset, armored, protectPose: true);
                 if (uniform != 0) model.TintUniform(uniform);
                 feedback = new RoomHitFeedback(root);
                 if (arsa != null)
@@ -137,8 +139,44 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public void Knock(Vector3 motion) => Require(sandbox.Knock(LocalDirection(motion)));
 
-        public void React(int part, float damage, Vector3 direction) =>
+        public void React(int part, float damage, Vector3 direction)
+        {
             Require(sandbox.React(part, damage, LocalDirection(direction)));
+            reachPart = -1;
+            bool lowerLeg = part == 2 || part == 3 || part == 5 || part == 6;
+            if (!Arsa && !Down && OnFeet && (part >= 13 || lowerLeg))
+            {
+                reachPart = part;
+                freeHand = lowerLeg ? (part < 4 ? LeftHand : RightHand)
+                    : (part <= LeftHand ? RightHand : LeftHand);
+                reachTime = .38f + .20f * (float)Reactions.NextDouble();
+            }
+        }
+
+        public void WoundReachStep(float seconds)
+        {
+            if (reachPart < 0) return;
+            reachTime -= seconds;
+            if (reachTime <= 0f || Down || !OnFeet || CarCooldown > 0f)
+            {
+                reachPart = -1;
+                return;
+            }
+            var shoulder = parts[freeHand - 2].Position;
+            var elbow = parts[freeHand - 1].Position;
+            var hand = parts[freeHand].Position;
+            var target = parts[reachPart].Position + Forward * .10f;
+            float reach = Vector3.Distance(shoulder, elbow) + Vector3.Distance(elbow, hand);
+            if (Vector3.Distance(shoulder, target) > reach + .045f)
+            {
+                reachPart = -1;
+                return;
+            }
+            var error = target - hand;
+            var relative = velocity[reachPart] - velocity[freeHand];
+            var force = Vector3.ClampMagnitude(error * 36f + relative * 4f, 53f);
+            Assist(freeHand, force * (seconds * Mathf.Clamp01(reachTime * 5f)));
+        }
 
         public void Assist(int part, Vector3 impulse)
         {

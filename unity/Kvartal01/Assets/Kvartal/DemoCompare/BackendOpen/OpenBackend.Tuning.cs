@@ -152,7 +152,12 @@ namespace Kvartal.DemoCompare.BackendOpen
                 // Let a light thigh/shin hit reach for the wound briefly, then return to balance.
                 // A car, a hard hit or a fall takes over from the short wound reaction.
                 bool lightLeg = part >= 1 && part <= 6 && damage < 23f && health > 45f;
-                float force = lightLeg ? 155f : 400f;
+                bool arm = part >= 13;
+                bool belowThigh = part == 2 || part == 3 || part == 5 || part == 6;
+                // The stock task will keep twisting an arm or the neck for an unreachable hit.
+                // Arena hands instead use a reach tested against the free arm's length.
+                sdk.TuneShot(agent, !arm && !belowThigh && part != 11 && part != 12);
+                float force = lightLeg || (arm && damage < 25f) ? 155f : 400f;
                 legReactionUntil = lightLeg ? tick + 40 : 0;
                 sdk.Check(sdk.Sandbox.Shot(agent, world, "*", part, at, Coordinates(direction), 100f + health, force));
                 used = true;

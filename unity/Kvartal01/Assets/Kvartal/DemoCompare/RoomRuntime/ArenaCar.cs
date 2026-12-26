@@ -138,6 +138,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
             if (Vector3.ProjectOnPlane(actor.PartPosition(0) - centre, Vector3.up).sqrMagnitude > Near * Near) return null;
             var turn = body.rotation;
             var speed = body.linearVelocity;
+            var from = Vector3.ProjectOnPlane(centre - actor.PartPosition(0), Vector3.up);
+            // ARSA treats every moving box as a visible threat. Behind a standing actor,
+            // supply the moving geometry without an incoming-velocity cue until contact.
+            if (actor.Arsa && actor.OnFeet && actor.CarCooldown <= 0f &&
+                Vector3.Dot(actor.Forward, from.normalized) < -.25f)
+                speed = Vector3.zero;
             for (int i = 0; i < boxes.Length; i++)
             {
                 var center = body.position + turn * Shape[i].centre;

@@ -35,8 +35,9 @@ namespace Kvartal.DemoCompare.ActorView
         readonly Transform chest, figure;
         readonly Surface[] surfaces;
         readonly Vector3 plateForward;
-        readonly bool openPose;
+        readonly bool protectOpenPose;
         readonly int[] boneOrder;
+        readonly Quaternion neckBind, headBind;
 
         sealed class Surface
         {
@@ -74,7 +75,7 @@ namespace Kvartal.DemoCompare.ActorView
             : this(model, parent, PoseSource.Arsa, rest, default, hasPlate) { }
 
         public ArsaModelView(GameObject model, Transform parent, PoseSource source, PartPose[] rest,
-            Vector3 placement, bool hasPlate)
+            Vector3 placement, bool hasPlate, bool protectPose = false)
         {
             int count = NativePoseMap.Count(source);
             if (!model || count == 0 || rest == null || rest.Length != count)
@@ -85,7 +86,7 @@ namespace Kvartal.DemoCompare.ActorView
             bones = new Transform[count];
             anchors = new Transform[count];
             boneOrder = new int[count];
-            openPose = source == PoseSource.Open;
+            protectOpenPose = protectPose && source == PoseSource.Open;
             bindCenter = new Vector3[count];
             bindRotation = new Quaternion[count];
             var pelvis = FindBone(VisualSlot.Pelvis);
@@ -135,6 +136,11 @@ namespace Kvartal.DemoCompare.ActorView
             }
             Array.Sort(boneOrder, (a, b) => Depth(bones[a]).CompareTo(Depth(bones[b])));
             plateForward = chest.InverseTransformDirection(Vector3.forward);
+            if (protectOpenPose)
+            {
+                neckBind = Quaternion.Inverse(chest.rotation) * bones[11].rotation;
+                headBind = Quaternion.Inverse(chest.rotation) * bones[12].rotation;
+            }
             Present(rest);
 
             Transform FindBone(VisualSlot slot)
@@ -315,9 +321,17 @@ namespace Kvartal.DemoCompare.ActorView
                 if (bone)
                 {
                     var position = part.Position + part.Rotation * bindCenter[id];
-                    if (openPose && (id == 15 || id == 16 || id == 19 || id == 20))
-                        position = ClearTorso(position, id == 16 || id == 20);
-                    bone.SetPositionAndRotation(position, part.Rotation * bindRotation[id]);
+                    var rotation = part.Rotation * bindRotation[id];
+                    if (protectOpenPose)
+                    {
+                        if (id == 15 || id == 16 || id == 19 || id == 20)
+                            position = ClearTorso(position, id == 16 || id == 20);
+                        else if (id == 11)
+                            rotation = Quaternion.RotateTowards(chest.rotation * neckBind, rotation, 40f);
+                        else if (id == 12)
+                            rotation = Quaternion.RotateTowards(chest.rotation * headBind, rotation, 63f);
+                    }
+                    bone.SetPositionAndRotation(position, rotation);
                 }
             }
         }
