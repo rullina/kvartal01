@@ -464,7 +464,7 @@ def main():
     parser.add_argument("folder", type=Path, help="directory written by -kvOfficerCheck")
     parser.add_argument("--check", action="store_true", help="validate the scene recording")
     parser.add_argument("--csv", type=Path, help="write the per-trial comparison")
-    parser.add_argument("--html", type=Path, help="write the standalone Russian report")
+    parser.add_argument("--html", type=Path, help="write the standalone English report")
     parser.add_argument("--ci-url", default="", help="source run link for the report")
     opts = parser.parse_args()
     settings, totals, checks, perf, frames, events = dataset(opts.folder, check=opts.check)

@@ -111,10 +111,14 @@ namespace Kvartal.DemoCompare.RoomRuntime
             if (throttleLeft <= 0f) car.SetControls(Vector2.zero, true);
         }
 
+        Vector3 ChaseEye => car.transform.position
+            - Vector3.ProjectOnPlane(car.transform.forward, Vector3.up).normalized * 7f + Vector3.up * 3f;
+
+        public float ChaseGap(Transform camera) => Vector3.Distance(camera.position, ChaseEye);
+
         public void Follow(Transform camera, float seconds)
         {
-            var forward = Vector3.ProjectOnPlane(car.transform.forward, Vector3.up).normalized;
-            var eye = car.transform.position - forward * 7f + Vector3.up * 3f;
+            var eye = ChaseEye;
             camera.position = Vector3.Lerp(camera.position, eye, 1f - Mathf.Exp(-8f * seconds));
             camera.LookAt(car.transform.position + Vector3.up);
         }

@@ -13,7 +13,7 @@ namespace Kvartal.DemoCompare.Host
         const float VerticalFov = 55f;
         static readonly Vector3 StartPosition = new Vector3(0, 1.38f, 2.95f);
         static readonly Quaternion StartRotation = Quaternion.Euler(9, 180, 0);
-        const string Preset = "Flat / базовый";
+        const string Preset = "Flat / Default";
         [SerializeField] Shader roomShader = null;
         [SerializeField] Material concrete = null;
         public const float ArenaHalf = 30f;
@@ -42,7 +42,7 @@ namespace Kvartal.DemoCompare.Host
             int index = SceneUtility.GetBuildIndexByScenePath(ScenePath);
             if (index < 0 || !Application.CanStreamedLevelBeLoaded(index))
             {
-                Debug.LogError("DemoCompare: scene missing from build. Build standalone Win64 via Kvartal/DemoCompare.");
+                Debug.LogError("DemoCompare: Scene missing from build. Use Kvartal/DemoCompare/Build Standalone Win64.");
                 return false;
             }
             SceneManager.LoadScene(index, LoadSceneMode.Single);
@@ -52,7 +52,7 @@ namespace Kvartal.DemoCompare.Host
         void Awake()
         {
             // The serialized scene owns this component; no bootstrap GameObject in other modes.
-            if (!roomShader) throw new InvalidOperationException("No test room shader assigned.");
+            if (!roomShader) throw new InvalidOperationException("Assign the test room shader.");
             surface = concrete ? new Material(concrete) : new Material(roomShader);
             surface.color = new Color(.46f, .48f, .49f);
             Surface("Floor", new Vector3(0, -.1f, 0), new Vector3(8, .2f, 8));
@@ -174,7 +174,7 @@ namespace Kvartal.DemoCompare.Host
                 return provider(backend, session, viewRoot);
             }
             var dependency = backend == BackendChoice.Arsa ? "ARSA (#316)" : "Open Delirium++ (#317)";
-            throw new NotSupportedException(dependency + ": адаптер ещё не подключён; SDK не загружен.");
+            throw new NotSupportedException(dependency + ": No adapter is connected. The SDK was not loaded.");
         }
 
         static Font uiFont;
@@ -194,18 +194,18 @@ namespace Kvartal.DemoCompare.Host
             if (selection == null || !MenuVisible) return;
             UseUiFont();
             GUILayout.BeginArea(new Rect(16, 16, Mathf.Min(390, Screen.width - 32), 236), GUI.skin.box);
-            GUILayout.Label("DemoCompare - тестовая комната");
+            GUILayout.Label("DemoCompare - Test room");
             GUILayout.Label("Backend: " + (selection.Selected == BackendChoice.Arsa ? "ARSA"
-                : selection.Selected == BackendChoice.Open ? "Open Delirium++" : "Арена: ARSA + Open Delirium++"));
-            GUILayout.Label("SDK SHA: " + (selection.SdkSha ?? "не подтверждён"));
-            GUILayout.Label("Пресет: " + Preset);
-            GUILayout.Label("Возможности: " + (selection.Capabilities ?? "недоступны"));
-            if (!selection.Available) GUILayout.Label("Отказ: " + selection.Reason);
+                : selection.Selected == BackendChoice.Open ? "Open Delirium++" : "Arena: ARSA + Open Delirium++"));
+            GUILayout.Label("SDK SHA: " + (selection.SdkSha ?? "unverified"));
+            GUILayout.Label("Preset: " + Preset);
+            GUILayout.Label("Controls: " + (selection.Capabilities ?? "unavailable"));
+            if (!selection.Available) GUILayout.Label("Error: " + selection.Reason);
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Арена")) selection.Select(BackendChoice.Arena);
+            if (GUILayout.Button("Arena")) selection.Select(BackendChoice.Arena);
             if (GUILayout.Button("ARSA")) selection.Select(BackendChoice.Arsa);
             if (GUILayout.Button("Open Delirium++")) selection.Select(BackendChoice.Open);
-            if (GUILayout.Button("Сброс")) selection.Restart();
+            if (GUILayout.Button("Reset")) selection.Restart();
             GUILayout.EndHorizontal();
             GUILayout.EndArea();
         }

@@ -16,8 +16,8 @@ Shader "Kvartal/Env/CityRoof"
         _tex_scale ("tex_scale", Float) = 2
         _use_color ("use_color", Float) = 1
         _normal_strength ("normal_strength", Float) = 1
-        _InstColor ("(служебное) цвет экземпляра", Color) = (1, 1, 1, 1)
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0, 0, 0)
+        _InstColor ("Instance color (internal)", Color) = (1, 1, 1, 1)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {

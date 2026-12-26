@@ -10,8 +10,8 @@ Shader "Kvartal/Env/Stadium"
         [NoScaleOffset] _grass_ar ("grass_ar", 2D) = "gray" {}
         [NoScaleOffset] _rubber_ar ("rubber_ar", 2D) = "gray" {}
         [NoScaleOffset] _rubber_n ("rubber_n", 2D) = "bump" {}
-        _InstColor ("(служебное) цвет экземпляра", Color) = (1, 1, 1, 1)
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0, 0, 0)
+        _InstColor ("Instance color (internal)", Color) = (1, 1, 1, 1)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {

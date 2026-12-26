@@ -36,6 +36,27 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 yield break;
             }
 
+            // Cost of a bullet landing, fired through the gun: a first and a second hit on a fighter.
+            foreach (var target in new[] { 0, 2, 8, 10 })
+            {
+                Debug.Log($"KV-HIT fighter {target} skin: {s.SkinSize(target)}");
+                for (int shot = 1; shot <= 2; shot++)
+                {
+                    var chest = s.Chest(target);
+                    s.Look(chest + new Vector3(0f, .1f, 1.6f), chest);
+                    yield return Ticks(s, 40);
+                    var idle = HitProfile.Take();
+                    int collections = System.GC.CollectionCount(0);
+                    s.Fire();
+                    yield return Ticks(s, 20);
+                    Debug.Log($"KV-HIT fighter {target} before shot {shot}: {idle}");
+                    Debug.Log($"KV-HIT fighter {target} shot {shot}: {HitProfile.Take()}" +
+                        $"collections {System.GC.CollectionCount(0) - collections}; {s.LastContact}");
+                }
+            }
+            s.Respawn();
+            yield return Ticks(s, 60);
+
             // Fighter order: each side lists its two armored first.
             foreach (bool arsa in new[] { true, false })
             {
@@ -79,11 +100,16 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
 
             s.Car.Repair();
+            // The player's view runs again here: it must leave the camera to the car.
+            s.Look(eye, at);
+            s.PlayerView(true);
             s.ToggleCar();
             yield return Ticks(s, 30);
             Verdict("the car can be taken", s.Driving, s.Driving ? "driving" : "not driving");
+            Verdict("the camera follows the car", s.CameraGap < .5f, $"{s.CameraGap:F2} m from the chase point");
             yield return Save("arena-05-driving");
             s.LeaveCar();
+            s.PlayerView(false);
 
             s.Settings.armoredMass = 150f;
             s.Respawn();
@@ -113,6 +139,24 @@ namespace Kvartal.DemoCompare.RoomRuntime
         sealed partial class Session
         {
             public void ShowTab(int tab) => panel.Show(tab);
+
+            public float CameraGap => car.ChaseGap(room.Camera.transform);
+
+            // Automate() switches the player's view off; the driving check needs it.
+            public void PlayerView(bool on)
+            {
+                input.enabled = on;
+                if (on) BeginInput(room.Camera, intent => { });
+            }
+
+            public string SkinSize(int actor)
+            {
+                var text = "";
+                foreach (var renderer in actors[actor].Renderers)
+                    if (renderer is SkinnedMeshRenderer skin && skin.sharedMesh.name != "Wound")
+                        text += $"{skin.sharedMesh.vertexCount}v ";
+                return text;
+            }
 
             public int Standing(bool arsa)
             {

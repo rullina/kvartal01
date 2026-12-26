@@ -6,7 +6,7 @@ Shader "Kvartal/School/Flame"
     Properties
     {
         [NoScaleOffset] _flow ("flow", 2D) = "gray" {}
-        _InstCustom ("(служебное) custom экземпляра", Vector) = (0, 0.25, 0, 0)
+        _InstCustom ("Custom instance data (internal)", Vector) = (0, 0.25, 0, 0)
     }
     SubShader
     {
