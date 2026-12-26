@@ -119,6 +119,23 @@ class SandboxTraceTests(unittest.TestCase):
         self.assertGreater(durations[0], 1.35)
         self.assertLess(durations[-1], 1)
 
+    def test_positioning_lengthens_presses_lost_inside_a_slow_frame(self):
+        route = SandboxRoute.__new__(SandboxRoute)
+        state = {"cz": -15.293, "impacts": 0}
+        durations = []
+        route.fresh = lambda **_: (state.copy(), {})
+        route.note = lambda *_, **__: None
+
+        def drive(key, seconds):
+            durations.append(seconds)
+            if seconds > .87:
+                state["cz"] -= .19
+
+        route.pulse = drive
+        route.brake = lambda: state.copy()
+        self.assertLessEqual(route.position_car(-15.3, "s", 0)["cz"], -15.3)
+        self.assertEqual(len(durations), 2)
+
     def test_brake_reapplies_input_when_telemetry_still_reports_reverse(self):
         route = SandboxRoute.__new__(SandboxRoute)
         route.route = {"frame": 330}
@@ -166,6 +183,7 @@ class BoxRouteTests(unittest.TestCase):
         self.log = start()
         self.keys = []
         self.commands = 0
+        self.crouched = False
         self.on_key_down = lambda: None
         self.on_key_up = lambda: None
         desktop = SimpleNamespace(focused=lambda: True, key=self.key)
@@ -176,6 +194,9 @@ class BoxRouteTests(unittest.TestCase):
         self.route.note = lambda *_, **__: None
 
     def key(self, name, down):
+        if name == "ctrl":
+            self.crouched = down
+            return
         self.keys.append((name, down))
         if down:
             self.commands += 1
@@ -202,6 +223,7 @@ class BoxRouteTests(unittest.TestCase):
         self.pushes = 2
 
     def assert_keys_released(self):
+        self.assertFalse(self.crouched)
         self.assertEqual(len(self.keys), 2 * self.commands)
         for down, up in zip(self.keys[::2], self.keys[1::2]):
             self.assertEqual((down, up), ((down[0], True), (down[0], False)))
@@ -210,6 +232,19 @@ class BoxRouteTests(unittest.TestCase):
         with self.assertRaisesRegex(CheckError, r"Could not walk to waypoint"):
             self.route.push_box(self.origin)
         self.assertEqual(self.commands, 24)
+        self.assert_keys_released()
+
+    def test_overshooting_slow_frames_switch_to_crouch_walk(self):
+        self.player = (-12.098, -4.92)
+
+        def take_frame():
+            x, z = self.player
+            metres = .64 if self.crouched else 1.16
+            self.player = (x + metres * {"w": 1, "s": -1}[self.keys[-1][0]], z)
+
+        self.on_key_down = take_frame
+        self.route.walk_to((-11.55, -5.0), .47)
+        self.assertEqual([name for name, down in self.keys if down], ["w", "s"])
         self.assert_keys_released()
 
     def test_box_moved_during_approach(self):

@@ -1,3 +1,4 @@
+<a id="update-the-project-map"></a>
 <a id="как-обновить-карту-проекта"></a>
 # Update the Atlas
 
@@ -17,11 +18,20 @@ The [Atlas](kvartal01-map.html) and [roadmap](../ROADMAP.md) are generated from 
 <a id="атлас-live"></a>
 ## Atlas Live
 
-[Journal #203](https://github.com/rullina/kvartal01/issues/203) is the record of who works on what. The Atlas «Work now» section summarizes the last two days from `snapshot.json` on `atlas-live-data`: owner requests, active work, open PRs, finished work. The [archived team view](archive/atlas-2026-12-22.html#development?teamwork=1) keeps diagrams, handoffs and receipts from the full journal.
+Use [journal #203](https://github.com/rullina/kvartal01/issues/203) to check who owns a task. [Work now](kvartal01-map.html#work) summarizes `snapshot.json` from `atlas-live-data`. Its UTC timestamp is the reference time for the 48-hour window.
+
+| Section | What appears |
+|---|---|
+| Asked of you | Outstanding owner requests updated within 48 hours, excluding withdrawn tasks and codes in `answered`. |
+| In progress | Claims, active work, waits and blockers updated within 48 hours. A task awaiting the owner can appear in both sections. |
+| Open pull requests | All open PRs in the snapshot, including drafts. |
+| Recently finished | Up to nine recent deliveries or accepted results, even if older than 48 hours. Only the owner can accept a result. |
+
+An older claim can disappear from this view while the worker still owns the task. Read the full journal before claiming work. For diagrams, handoffs and receipts, open the [archived team view](archive/atlas-2026-12-22.html#development?teamwork=1). The Russian labels in this guide identify its controls and the exact journal fields.
 
 **Assign work.** Share an issue link or a handoff with the goal, materials, recommended model and effort. Give the worker a name in a separate message in the receiving chat. The worker reads [AGENTS.md](../../AGENTS.md#github-tasks) and records work when it starts.
 
-**Respond.** Open the request or reply in the worker’s chat. The card updates when the worker logs the next step. Delivery, merge and CI are separate facts.
+**Respond.** Choose **Open record** to read the journal entry or reply in the worker’s chat. The card updates when the worker logs the next step. Delivery, merge and CI are separate facts.
 
 <a id="отметки-агента"></a>
 ### Worker records
@@ -70,7 +80,7 @@ Post a separate plain-text comment in [journal #203](https://github.com/rullina/
 | ПРИНЯТО | Owner only, after reviewing the report. Use the same code and name. |
 
 - Every event requires `Имя исполнителя`. Preserve spaces, digits and case. Limit names to 64 characters. Use only a name the owner gave directly in this chat. If missing, open the [required input field](../../AGENTS.md#chat-identity) before starting. `Модель` records the task recommendation, regardless of the actual worker.
-- Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. Name a roadmap task in the title (`Задача: P1.4 · …`). `Узел` is only for a node of the archived diagram: its team view drops a claim with a node it does not know. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. Work without a node still appears on the panel and in «Журнал работ». Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
+- Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. Name a roadmap task in the title (`Задача: P1.4 · …`). `Узел` is only for a node of the archived diagram: its team view drops a claim with a node it does not know. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. The archived panel and work log («Журнал работ») also show tasks without a node. Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
 - Repeat the code and name in each comment. The title, node and recommendation persist from the claim. `Сейчас` is required for ДЕЛАЮ and БЛОКЕР. Use one line of up to 1024 characters, or 240 for receipts. Limit `От вас` to one line of 240 characters. Repeat outstanding requests on each new ЖДУ or ГОТОВО. A PR record retains the open request. Never publish chat contents, personal links or keys.
 - Read the entire journal before starting and after posting. Only OWNER, MEMBER and COLLABORATOR count. If the task or area is taken, pause and notify the owner. The first valid claim stands. The journal cannot lock files. If posting fails, tell the owner the status did not update.
 - Report receipt, CI success and merge do not grant acceptance. A roadmap phase closes only after the owner accepts its exit check. For an investigation of unknown dependencies, use СНЯЛ after agreement. GitHub cannot distinguish the owner from an agent sharing the account. Never post ПРИНЯТО for the owner.
@@ -78,11 +88,18 @@ Post a separate plain-text comment in [journal #203](https://github.com/rullina/
 <a id="передача-работы-и-связанные-задачи"></a>
 ### Hand off work and link tasks
 
-Diagrams live in the [archived team view](archive/atlas-2026-12-22.html); link with `#development?team=CODE`.
+For a diagram, append `#development?team=CODE` to the [archived Atlas](archive/atlas-2026-12-22.html) URL. Replace `CODE` with the team code.
 
 **Handoff identity.** Transfer work only to another chat with a different owner-assigned name. Sharing a GitHub login is fine. Atlas can reject a repeated name, but only the participants can verify that the chat changed. To resume in the same chat after a pause, use `ДЕЛАЮ`.
 
-**Diagram controls.** Use «Открыть промпт» for the full issue, «Копировать задачу» or «Копировать передачу» for a short message to another chat, and «Открыть хендофф» for the handoff materials. «Прошлый исполнитель» identifies the sender. The owner gives the recipient a name in the receiving chat.
+**Diagram controls.** The owner names the recipient in the receiving chat.
+
+| Action | Archived label |
+|---|---|
+| Open the full issue | Открыть промпт |
+| Copy a short task or handoff message for another chat | Копировать задачу or Копировать передачу |
+| Open the handoff materials | Открыть хендофф |
+| Identify the sender | Прошлый исполнитель |
 
 **Files.** List each file's purpose, exact version and permanent accessible link in the issue or handoff. Include SHA-256 for archives and extraction order when relevant. Pin source to a Git commit. For restricted files, grant the recipient access through the storage service or explain how to request it. A local chat path alone cannot transfer a file. Verify links and access before handoff. Identify unavailable files and explain how to recover or obtain them.
 
@@ -90,12 +107,12 @@ Diagrams live in the [archived team view](archive/atlas-2026-12-22.html); link w
 
 **Team handoff.** To continue the whole diagram, post `ПЕРЕДАЮ` with `Передача: Команда`, an accessible URL in `Хендофф` and remaining work in `Сейчас`. The differently named recipient posts a normal `ВЗЯЛ` under the same code without a role. Links, PRs and previous receipts carry over. Before the recipient claims the work, the sender can cancel the transfer with `ДЕЛАЮ`.
 
-**Single-task handoff.** If one chat can finish the build, verification or other remaining work, use `ПЕРЕДАЮ` with `Передача: Задача` and a handoff URL. This closes the diagram. «Журнал работ» retains the code, PR and handoff link. The new worker posts `ВЗЯЛ` with the same code, their own name and the next step. Legacy `ПЕРЕДАЮ` records without `Передача` also close the diagram if all tasks already have a `ПОЛУЧИЛ` record.
+**Single-task handoff.** If one chat can finish the build, verification or other remaining work, use `ПЕРЕДАЮ` with `Передача: Задача` and a handoff URL. This closes the diagram. The archived work log («Журнал работ») retains the code, PR and handoff link. The new worker posts `ВЗЯЛ` with the same code, their own name and the next step. Legacy `ПЕРЕДАЮ` records without `Передача` also close the diagram if all tasks already have a `ПОЛУЧИЛ` record.
 
 <a id="короткие-сообщения-между-чатами"></a>
 ### Short messages between chats
 
-Send the short Atlas block. Keep full instructions, materials, versions and checks at its links. Explain the block to the owner on request. Put any required owner action in plain language in «От вас».
+Send the short Atlas block. Keep full instructions, materials, versions and checks at its links. Explain the block to the owner on request. Use the `От вас` field to tell the owner what to do in plain language.
 
 | Code | Recipient action |
 |---|---|
@@ -130,7 +147,7 @@ The owner can attach an archive to a completed delivery in a separate entry. Her
 Пакет: https://github.com/rullina/assets/releases/download/team-350/issue-350.zip
 ```
 
-The lead opens «Архив результата» on the task card or clicks «Копировать сводку». For open deliveries and requests Atlas copies task numbers, statuses and links. For chat delivery the summary links to the delivery entry. Fully received tasks drop out of the list.
+In the archived team view, the lead opens the result archive («Архив результата») on the task card or copies the summary («Копировать сводку»). For open deliveries and requests Atlas copies task numbers, statuses and links. For chat delivery the summary links to the delivery entry. Fully received tasks drop out of the list.
 
 <a id="команды-публикации"></a>
 #### Publish a package
@@ -164,7 +181,7 @@ For actual file transfers, check the delivery entry in [journal #203](https://gi
 
 For each new ГОТОВО or ПАКЕТ open the `Пакет` link, download the ZIP and compare its SHA-256 with `Сейчас`. If direct download fails, use `gh release download TAG -R rullina/assets --pattern NAME.zip` with repository access. Extract the archive, check completeness and record receipt. If upload failed and the ZIP remains in the worker’s chat, give the owner the archive name and task number for manual transfer. Stop polling once all expected deliveries have been processed or the team stops.
 
-In «Команды» each task card shows the worker, status and lead’s reply. «Результат передан» means the worker posted ГОТОВО. Until the coordinator responds, Atlas shows «Получение не подтверждено». The top summary counts received packages. The bottom count tracks deliveries. Click a response about missing materials to open its #203 entry.
+In Teams («Команды»), each task card shows the worker, status and lead’s reply. «Результат передан» means the worker posted ГОТОВО. Until the coordinator responds, receipt remains unconfirmed («Получение не подтверждено»). The top summary counts received packages. The bottom count tracks deliveries. Click a response about missing materials to open its #203 entry.
 
 After each delivery the lead checks access to the commit, files and measurements against the assignment. Post one #203 comment per stream. Put the **team code** on line one and the **worker’s issue number** from the roster in `Результат`. Omit the role, stream list and PR.
 
@@ -176,7 +193,7 @@ After each delivery the lead checks access to the commit, files and measurements
 От вас: Send the CSV archive for #350 to the chat with Маяк.
 ```
 
-If only the delivery entry is accessible, use НЕ ПОЛУЧИЛ with the same fields. Both incomplete states require `От вас`. List missing files or permissions and name the recipient. Keep personal links out of the journal. The request also appears in «От вас».
+If only the delivery entry is accessible, use НЕ ПОЛУЧИЛ with the same fields. Both incomplete states require `От вас`. List missing files or permissions and name the recipient. Keep personal links out of the journal. The archived owner request list («От вас») also shows the request.
 
 When the missing materials arrive, verify versions and post a new entry. Use this format once everything is accessible.
 
@@ -188,7 +205,7 @@ When the missing materials arrive, verify versions and post a new entry. Use thi
 ```
 
 - The lead’s latest receipt replaces the earlier request for that delivery. For partial receipt repeat all outstanding owner actions in `От вас`.
-- **ПОЛУЧИЛ frees the worker.** Omit `От вас`. Verify the task disappears from the diagram, «От вас», «Журнал работ» and the Atlas Live panel. The diagram retains the total. History stays in #203. Track remaining manual checks and requests under the main task code.
+- **ПОЛУЧИЛ frees the worker.** Omit `От вас`. Verify the task disappears from the diagram, «От вас», the work log («Журнал работ») and the archived Atlas Live panel. The diagram retains the total. History stays in #203. Track remaining manual checks and requests under the main task code.
 - Only the current lead’s response after ГОТОВО for a task on the diagram counts. Routine updates, PR links and handoffs preserve the response and reviewer name. On team transfer the successor checks access and updates the response if completeness changes.
 - A new delivery, resumed work, base change or removal of a stream resets prior confirmation. Replacing a package link after full receipt reopens verification. Removing the diagram stops its confirmations from hiding deliveries. Worker name and status persist. The plan distinguishes receipt from acceptance. Receipt establishes neither passing checks, integration nor acceptance. Only the owner posts ПРИНЯТО.
 
@@ -197,7 +214,7 @@ When the missing materials arrive, verify versions and post a new entry. Use thi
 
 - GitHub Pages serves `index.html` from `gh-pages`. To publish, copy the built `kvartal01-map.html` to `index.html` in that worktree, copy `ideas.html` and `archive/` beside it, keep `.nojekyll`, commit and push. Pages must be enabled in repository settings.
 - The `Atlas Live snapshot` workflow runs every 10 minutes, on #203 comment changes and on manual dispatch. It publishes only changed data. Journal and PR updates need no page publication.
-- The page opens from disk. Only «Work now» needs a network; web fonts fall back to system fonts.
+- Open the page from disk. **Work now** needs network access. Offline, the page uses system fonts if web fonts are unavailable.
 
 <a id="отдельный-каталог"></a>
 ## Standalone catalog
@@ -224,3 +241,20 @@ Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources.
 - [verify_design.cjs](verify_design.cjs): desktop browser checks.
 - [live_snapshot.py](live_snapshot.py): journal, PR and CI snapshot.
 - [archive/](archive/atlas-2026-12-22.html): previous Atlas, frozen. Never edit it.
+
+<a id="план-разработки"></a><a id="development-plan"></a>
+<a id="для-зрителя"></a><a id="for-viewers"></a>
+<a id="лаборатория-физики"></a><a id="physics-lab"></a>
+<a id="для-разработчика"></a><a id="for-developers"></a>
+<a id="полная-карта-и-локальные-назначения"></a><a id="full-map-and-local-assignments"></a>
+<a id="статусы-узлов"></a><a id="node-statuses"></a>
+<a id="формат-данных"></a><a id="data-format"></a>
+<a id="условия-старта-и-передача-в-чат"></a><a id="start-conditions-and-chat-handoff"></a>
+<a id="история-миров"></a><a id="world-history"></a>
+<a id="смена-проекта-или-продолжение-ветки"></a><a id="change-projects-or-continue-a-branch"></a>
+<a id="что-не-трогать"></a><a id="protected-renderer"></a>
+<a id="поддержка-3d-студии"></a><a id="maintain-the-3d-studio"></a>
+
+## Previous Atlas
+
+Older links to the development plan, local assignments, map data, world history and 3D studio refer to the [archived Atlas](archive/atlas-2026-12-22.html). Read the [previous guide](https://github.com/rullina/kvartal01/blob/4bad97cab37ccbb7d11bcb0deda142777e82e751/docs/map/UPDATE.md#development-plan) for historical context. Leave the archive unchanged. For current work follow the [update procedure](#update-procedure).
