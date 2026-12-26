@@ -113,15 +113,21 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
             go.transform.rotation = NivaAxes.BasisToUnity(world.Basis);
 
             var col = go.AddComponent<BoxCollider>();
-            Vector3 boundsSize = new Vector3(0.45f, 0.25f, 0.35f);
+            col.size = new Vector3(0.45f, 0.25f, 0.35f);
             if (_rig != null && part != null
                 && _rig.Movables.TryGetValue(part, out IMovablePart mov)
-                && mov is UnityNivaPart uPart && uPart.Renderer != null
-                && uPart.Renderer.bounds.size.magnitude > 0.01f)
+                && mov is UnityNivaPart uPart && uPart.Renderer != null)
             {
-                boundsSize = uPart.Renderer.bounds.size;
+                Bounds local = PartBounds(uPart.Transform, uPart.Renderer);
+                Vector3 scale = uPart.Transform.lossyScale;
+                if (Vector3.Scale(local.size, scale).magnitude > 0.01f)
+                {
+                    // The detached root has no parent. Its copied mesh and box share this scale.
+                    go.transform.localScale = scale;
+                    col.center = local.center;
+                    col.size = local.size;
+                }
             }
-            col.size = boundsSize;
 
             var rb = go.AddComponent<Rigidbody>();
             rb.mass = (float)Math.Max(mass, 0.5);
@@ -138,6 +144,25 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
             SpawnedDebrisTotal++;
             OnDebrisSpawned?.Invoke(part, go);
             return go;
+        }
+
+        static Bounds PartBounds(Transform part, Renderer renderer)
+        {
+            Bounds local = renderer.localBounds;
+            Transform source = renderer.transform;
+            if (source == part) return local;
+
+            // A custom renderer provider can return a child with a different pivot and axes.
+            Vector3 ToPart(Vector3 point) => part.InverseTransformPoint(source.TransformPoint(point));
+            var result = new Bounds(ToPart(local.center), Vector3.zero);
+            Vector3 lo = local.min, hi = local.max;
+            for (int i = 0; i < 8; i++)
+            {
+                var corner = new Vector3((i & 1) == 0 ? lo.x : hi.x,
+                    (i & 2) == 0 ? lo.y : hi.y, (i & 4) == 0 ? lo.z : hi.z);
+                result.Encapsulate(ToPart(corner));
+            }
+            return result;
         }
 
         public void FreeDebris(object handle)
