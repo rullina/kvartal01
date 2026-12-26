@@ -37,6 +37,12 @@ namespace Kvartal.Game.Editor
 
         static readonly string[] LabRoots = { "Assets/Kvartal/DemoCompare/", "Assets/Kvartal/Zvezda/" };
 
+        // Unity records MonoScript metadata even for excluded assemblies. Check executable
+        // code in the player DLLs and reject every other kind of packed lab content.
+        public static bool IsLabAsset(string path, Type type) =>
+            !string.IsNullOrEmpty(path) && LabRoots.Any(root => path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+            && !(type == typeof(MonoScript) && path.EndsWith(".cs", StringComparison.OrdinalIgnoreCase));
+
         internal static BuildReport Build(BuildPlayerOptions options)
         {
             // Unity includes Resources even when no scene or script references them. Rename just
@@ -65,7 +71,7 @@ namespace Kvartal.Game.Editor
                         if (IsLabModule(file)) throw new BuildFailedException($"Lab library in game: {file}");
                     foreach (var pack in report.packedAssets)
                     foreach (var asset in pack.contents)
-                        if (LabRoots.Any(root => asset.sourceAssetPath?.StartsWith(root, StringComparison.OrdinalIgnoreCase) == true))
+                        if (IsLabAsset(asset.sourceAssetPath, asset.type))
                             throw new BuildFailedException($"Lab asset in game: {asset.sourceAssetPath}");
                 }
                 return report;
