@@ -44,6 +44,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         s.Look(eye, chest);
                         yield return Ticks(s, 6);
                         int before = s.HiveHits;
+                        HitProfile.Take();
                         double last = Time.realtimeSinceStartupAsDouble;
                         string result = s.Shoot(target, eye, chest);
                         double strike = (Time.realtimeSinceStartupAsDouble - last) * 1000;
@@ -63,6 +64,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         }
                         Verdict("single " + tag, s.Wounds(target) == 1 && result != null && !result.StartsWith("error")
                             && s.HiveHits - before == (cfg.hivemind ? 1 : 0), result);
+                        if (cfg.hivemind) Debug.Log($"KV-HIT {tag} replay {take}: {HitProfile.Take()}");
                         if (take == 0) Report(tag, frames, strike, 1);
                     }
                 }
@@ -77,6 +79,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 s.Respawn();
                 yield return Ticks(s, 60);
                 int before = s.HiveHits;
+                HitProfile.Take();
                 s.Fire();
                 s.Hold(true);
                 double last = Time.realtimeSinceStartupAsDouble;
@@ -99,6 +102,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
                 Verdict("automatic " + options[option], s.Actors.Count == 40 && left > 0 && right > 0 &&
                     s.HiveHits - before == (cfg.hivemind ? left + right : 0), $"ARSA {left}, Open {right}");
+                if (cfg.hivemind) Debug.Log("KV-HIT automatic: " + HitProfile.Take());
                 Report(options[option] + "-40", samples.Length, 0, left + right);
                 if (option < 2)
                 {

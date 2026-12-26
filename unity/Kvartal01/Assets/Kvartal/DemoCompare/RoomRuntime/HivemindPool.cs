@@ -58,11 +58,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public void Play(Vector3 point, Vector3 direction)
         {
+            long began = HitProfile.Start();
             variant = (variant + random.Next(1, splashes.Length)) % splashes.Length;
             slots[cursor].Start(point, direction, viewer, splashes[variant], settings,
                 (float)random.NextDouble() * 360f, false);
             cursor = (cursor + 1) % slots.Length;
             Hits++;
+            HitProfile.Max("Hivemind spawn", began);
         }
 
         public void Draw()
@@ -155,7 +157,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var shape = particles.shape;
                 shape.radius = .025f * scale;
                 var emission = particles.emission;
-                int count = Mathf.Clamp(Mathf.RoundToInt(28f * scale * amount), 1, 128);
+                int count = prewarm ? 128 : Mathf.Clamp(Mathf.RoundToInt(28f * scale * amount), 1, 128);
                 emission.SetBurst(0, new ParticleSystem.Burst(0f, (short)count));
                 particles.Play(false);
                 Draw(viewer);
