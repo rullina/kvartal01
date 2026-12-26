@@ -92,6 +92,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             readonly MeshRenderer spray, haze;
             Vector3 origin, direction;
             float born, duration, scale, speed, amount, roll;
+            Quaternion fan;
             bool active;
 
             public Burst(Transform parent, GameObject prefab, Material drops, Material mist)
@@ -100,6 +101,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 particles = root.GetComponent<ParticleSystem>();
                 particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = drops;
                 var main = particles.main;
+                main.maxParticles = 128;
                 main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
                 var limit = particles.limitVelocityOverLifetime;
                 limit.enabled = false;
@@ -129,7 +131,6 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
                 active = true;
-
                 origin = point;
                 direction = along;
                 born = Time.time;
@@ -142,6 +143,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 // Vendor directional velocity is local +X. Scale distances by size and time by speed.
                 var rotation = Quaternion.AngleAxis(roll, along) * Quaternion.FromToRotation(Vector3.right, along);
                 particles.transform.SetPositionAndRotation(point, rotation);
+                // Open a fan around the trajectory. A coplanar quad is invisible from the gun.
+                fan = rotation * Quaternion.Euler(0f, 125f, 0f);
                 var main = particles.main;
                 main.startLifetime = new ParticleSystem.MinMaxCurve(.6f * duration, duration);
                 main.startSize = new ParticleSystem.MinMaxCurve(.018f * scale, .035f * scale);
@@ -165,12 +168,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (t >= 1f) { Stop(); return; }
                 // Expand from the entry point along the shot. A small near-side mist stays visible head-on.
                 float extent = scale * (.09f + .68f * (1f - Mathf.Exp(-age * speed * 17f)));
-                var rotation = Quaternion.AngleAxis(roll, direction) *
-                    Quaternion.FromToRotation(Vector3.left, direction);
-                var center = origin + direction * (extent * .39f) +
+                var center = origin + fan * Vector3.left * (extent * .36f) -
+                    direction * (.11f * scale) +
                     Physics.gravity * (.5f * scale * speed * speed * age * age);
                 float fade = Mathf.Clamp01(1.1f - t * 2.2f);
-                Show(spray, center, rotation, extent, fade * amount, -1f);
+                Show(spray, center, fan, extent, fade * amount, -1f);
                 Show(haze, origin - direction * (.06f * scale), viewer.rotation * Quaternion.Euler(0, 0, roll),
                     scale * (.32f + .62f * t * speed), .78f * amount * (1f - t), t * 63f);
             }
