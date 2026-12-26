@@ -4,7 +4,7 @@ Two agents walk to their markers on a native NavMesh in a neutral exhibition hal
 
 The scene uses the existing `NavMeshActor`, standard colliders and dynamic obstacle carving via `NavMeshObstacle`. Colored capsules represent the agents. The civilian prefab is a separate I‑21 step. See [U‑32 navigation](navigation.md) and [rullina/kvartal01 ideas](../map/ideas.md).
 
-In Unity 6000.3.30f1 with URP, open the passage test with **Kvartal → Навигация → Открыть проверку прохода** and press Play. **R** repeats both runs. To build for Win64, select **Kvartal → Навигация → Собрать проверку прохода Win64**. Unity writes `Build/NavigationPassage/NavigationPassage.exe` in the project.
+In Unity 6000.3.30f1 with URP, open the passage test with **Kvartal → Navigation → Open passage test** and press Play. **R** repeats both runs. To build for Win64, select **Kvartal → Navigation → Build passage test for Win64**. Unity writes `Build/NavigationPassage/NavigationPassage.exe` in the project.
 
 ## Checks
 

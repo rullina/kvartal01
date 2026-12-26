@@ -1,6 +1,6 @@
 # I-13 · Rifle grip and balance
 
-Open `Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity` in rullina/kvartal01 with Unity 6000.3.30f1. Use the Project window or **Kvartal → Стенды → I-13 · Открыть**, then press Play. The scene uses URP 17.3.0. With both input systems enabled, the build uses Unity’s built-in input events. With legacy input disabled it uses Input System 1.14.2. The panel uses [Kvartal Pause Regular](../../credits/core.md). [Task #218](https://github.com/rullina/kvartal01/issues/218) · [Asset credits](../../credits/officer-impact-lab.md)
+Open `Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity` in rullina/kvartal01 with Unity 6000.3.30f1. Use the Project window or **Kvartal → Labs → I-13 · Open**, then press Play. The scene uses URP 17.3.0. With both input systems enabled, the build uses Unity’s built-in input events. With legacy input disabled it uses Input System 1.14.2. The panel uses [Kvartal Pause Regular](../../credits/core.md). [Task #218](https://github.com/rullina/kvartal01/issues/218) · [Asset credits](../../credits/officer-impact-lab.md)
 
 - One second after launch, B50 plays once in **D2 / Баланс** (Balance). Autoplay writes no CSV. Changing takes or resetting cancels it.
 - **1** selects standard D2. **2** enables physical drives for B50. **B** toggles the block. **Q** and **E** move it along X in 15 cm increments up to ±90 cm. Switching variants preserves its position. Disabling the block clears the offset.

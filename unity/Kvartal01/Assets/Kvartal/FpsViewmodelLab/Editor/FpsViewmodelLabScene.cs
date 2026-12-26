@@ -87,7 +87,7 @@ namespace Kvartal.FpsViewmodelLab
             }
         }
 
-        [MenuItem("Kvartal 01/FPS Lab/Verify import")]
+        [MenuItem("Kvartal 01/FPS Lab/Verify imports")]
         // Sampling an imported FBX clip did nothing in the built player: the knife hands never moved.
         // Copy those curves into legacy clips, which a player can sample without an avatar.
         private static void MakePlayable(FpsViewmodelLab.Item[] items)
