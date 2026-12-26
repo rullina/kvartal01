@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "060dd6c",
+  "base": "2e9e1b4",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and use the PM pistol. The M1911, AKX200 and knife are still in the combat room. Enemy navigation and physics trials are progressing in parallel.",
   "current": "P1",
@@ -24,7 +24,7 @@
         {"id": "P0.1", "name": "New Atlas and roadmap", "done": "This page and ROADMAP.md come from one data file. You approved it on 2026-12-26.", "model": "Sol High", "state": "done"},
         {"id": "P0.2", "name": "Finish the open pull requests", "short": "Finish open pull requests", "done": "Hit freeze fix (#382), blood effect (#373) and translation PRs are merged or closed.", "model": "Sol Medium", "state": "active"},
         {"id": "P0.3", "name": "Fix the combat room camera and eye height", "short": "Arena camera and eye height", "done": "Merged in #382: driving keeps the camera behind the Niva; arena eye height is 1.66 m.", "model": "Sol Medium", "state": "done"},
-        {"id": "P0.4", "name": "Keep the model kit safe", "short": "Keep the model kit safe", "done": "The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them.", "model": "Sol Medium", "state": "active"}
+        {"id": "P0.4", "name": "Keep the model kit safe", "short": "Keep the model kit safe", "done": "Unity and DemoCompare stage the kit from democompare-model-kit-v1. If that copy is unavailable or fails SHA-256 verification, staging verifies and uses the original release.", "model": "Sol Medium", "state": "done"}
       ]
     },
     {
