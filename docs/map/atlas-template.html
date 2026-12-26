@@ -57,7 +57,7 @@ h1 em{font-style:normal;color:var(--lamp)}
 .task .num{font:700 9.5px var(--display);color:var(--dim);margin-right:4px}
 .task .mark{position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;border:2px solid #5a66a8;font:800 9px/10px var(--body)}
 .task .you{position:absolute;right:5px;top:5px;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:0 5px}
-.task .fork{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap}
+.task .fork{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 4px;font-size:11.5px;color:var(--dim);white-space:nowrap}
 .mnode.active{background:#3a3050;border-color:#b98a45}.mnode.active .mark{border-color:var(--lamp);background:linear-gradient(90deg,var(--lamp) 50%,transparent 50%)}
 .mnode.next{background:#1f2e5c;border-color:#4c6cb8}.mnode.next .mark{border-color:var(--frost);background:var(--frost)}
 .mnode.done .mark{border-color:var(--go);background:var(--go);color:#06301f}
@@ -214,7 +214,7 @@ function hero(){
   for(let i=0;i<p.tasks.length;i+=n)rows.push(p.tasks.slice(i,i+n));
   return rows;
  };
- const rowH=row=>TH+(row.some(t=>t.fork)?FORK:0);
+ const rowH=row=>TH+Math.max(0,...row.map(t=>!t.fork?0:t.fork.options.length>2?FORK*2:FORK));
  const gridH=p=>rowsOf(p).reduce((n,r)=>n+rowH(r)+TGAP,0);
  const blockH=p=>Math.max(gridH(p),TITLE+sizeOf(p)[1]);
  const columnH=list=>list.reduce((n,p)=>n+blockH(p),0)+GAP*(list.length-1);
