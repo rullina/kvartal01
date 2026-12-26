@@ -130,12 +130,14 @@ namespace Kvartal.DemoCompare.BackendOpen
             }
         }
 
-        // tuning null: the SDK's own fighter.
-        internal void CreatePair(out IntPtr world, out IntPtr agent, BodyTuning tuning = null)
+        // tuning null: the SDK's own fighter. x, y: where it stands, in the SDK's axes.
+        internal void CreatePair(out IntPtr world, out IntPtr agent, BodyTuning tuning = null,
+            float x = 0f, float y = 0f)
         {
             if (library == IntPtr.Zero || build == IntPtr.Zero)
                 throw new InvalidOperationException("Open Delirium++: The SDK is closed.");
             var own = build;
+            var place = IntPtr.Zero;
             world = agent = IntPtr.Zero;
             try
             {
@@ -148,7 +150,12 @@ namespace Kvartal.DemoCompare.BackendOpen
                 if (world == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: Failed to create the world.");
                 Check(addFloor(world, 0f, 0f, 0f, FloorHalf));
                 // Rotate the default build to face Unity +Z and use the same fixed seed after reset.
-                agent = newAgent(own, IntPtr.Zero, (float)Math.PI, .5f);
+                if (x != 0f || y != 0f)
+                {
+                    place = Marshal.AllocHGlobal(3 * sizeof(float));
+                    Marshal.Copy(new[] { x, y, 0f }, 0, place, 3);
+                }
+                agent = newAgent(own, place, (float)Math.PI, .5f);
                 if (agent == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: Failed to create the dummy.");
                 Check(setMode(agent, 0)); // LEAD
                 if (tuning != null) Override(agent, tuning.open);
@@ -165,6 +172,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             }
             finally
             {
+                if (place != IntPtr.Zero) Marshal.FreeHGlobal(place);
                 // The agent copies its build.
                 if (own != build && own != IntPtr.Zero) destroyBuild(own);
             }

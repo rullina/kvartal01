@@ -23,11 +23,15 @@ namespace Kvartal.DemoCompare.BackendArsa
                 int part, float amount, byte wound);
             [DllImport(Lib, CallingConvention=C)] internal static extern int kda_health(IntPtr world, out float health);
             [DllImport(Lib, CallingConvention=C)] internal static extern int kda_set_health(IntPtr world, float health);
-            [DllImport(Lib, CallingConvention=C)] internal static extern int kda_car(IntPtr world, float[] box13, float mass);
+            [DllImport(Lib, CallingConvention=C)] internal static extern int kda_car(IntPtr world,
+                float[] boxes, int count, float mass);
+            [DllImport(Lib, CallingConvention=C)] internal static extern int kda_knock(IntPtr world,
+                float x, float y, float z);
         }
 
         BodyTuning tuning;
-        readonly float[] carBox = new float[13];
+        const int CarBoxes = 2;
+        readonly float[] carBox = new float[13 * CarBoxes];
         float healthBeforeStep;
         bool carHere, downBeforeStep;
 
@@ -85,23 +89,29 @@ namespace Kvartal.DemoCompare.BackendArsa
             return Reply.Accept();
         }
 
-        public Reply Car(CarBox? box)
+        public Reply Car(CarBox[] boxes)
         {
             if (!Live) return Invalid("No active ARSA world.");
             try
             {
-                if (!box.HasValue)
+                if (boxes == null)
                 {
-                    if (carHere) Sandbox.kda_car(world, null, 0f);
+                    if (carHere) Sandbox.kda_car(world, null, 0, 0f);
                     carHere = false;
                     return Reply.Accept();
                 }
-                var b = box.Value;
-                carBox[0] = b.Center.X; carBox[1] = b.Center.Y; carBox[2] = b.Center.Z;
-                carBox[3] = b.Rotation.X; carBox[4] = b.Rotation.Y; carBox[5] = b.Rotation.Z; carBox[6] = b.Rotation.W;
-                carBox[7] = b.Half.X; carBox[8] = b.Half.Y; carBox[9] = b.Half.Z;
-                carBox[10] = b.Velocity.X; carBox[11] = b.Velocity.Y; carBox[12] = b.Velocity.Z;
-                if (Sandbox.kda_car(world, carBox, b.Mass) != 1) return Invalid("Invalid car box.");
+                if (boxes.Length < 1 || boxes.Length > CarBoxes) return Invalid("Invalid car boxes.");
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    var b = boxes[i];
+                    int at = i * 13;
+                    carBox[at] = b.Center.X; carBox[at + 1] = b.Center.Y; carBox[at + 2] = b.Center.Z;
+                    carBox[at + 3] = b.Rotation.X; carBox[at + 4] = b.Rotation.Y;
+                    carBox[at + 5] = b.Rotation.Z; carBox[at + 6] = b.Rotation.W;
+                    carBox[at + 7] = b.Half.X; carBox[at + 8] = b.Half.Y; carBox[at + 9] = b.Half.Z;
+                    carBox[at + 10] = b.Velocity.X; carBox[at + 11] = b.Velocity.Y; carBox[at + 12] = b.Velocity.Z;
+                }
+                if (Sandbox.kda_car(world, carBox, boxes.Length, boxes[0].Mass) != 1) return Invalid("Invalid car box.");
                 carHere = true;
                 healthBeforeStep = Health;
                 downBeforeStep = Down;
@@ -110,6 +120,25 @@ namespace Kvartal.DemoCompare.BackendArsa
             }
             catch (Exception e) when (LoadError(e)) { return Unavailable(e); }
         }
+
+        public Reply Knock(Vec3 velocity)
+        {
+            if (!Live || !velocity.IsFinite) return Invalid("No active ARSA world.");
+            try
+            {
+                if (Sandbox.kda_knock(world, velocity.X, velocity.Y, velocity.Z) != 1) return Invalid("Invalid knock.");
+            }
+            catch (Exception e) when (LoadError(e)) { return Unavailable(e); }
+            used = true;
+            return Reply.Accept();
+        }
+
+        // ARSA gets up by itself.
+        public Reply AfterStep() => Live ? Reply.Accept() : Invalid("No active ARSA world.");
+
+        // ARSA's own reflexes react to the wound that Damage registers: nothing more to start.
+        public Reply React(int part, Vec3 direction) =>
+            Live ? Reply.Accept() : Invalid("No active ARSA world.");
 
         // ARSA hurts on every contact tick above 2.5 m/s, which kills in a blink: give that health back.
         public Reply CarHit()

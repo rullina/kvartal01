@@ -19,6 +19,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public float[] damage = { 4f, 8f, 15f, 100f, 20f, 10f, 12f, 35f, 0f };
         public float handPushArsa = 190f, handPushOpen = 42f;
         public float carMass = 1210f, carDent = 2f, carRamSpeed = 40f, carDamage = 1f;
+        // Blood: the Volumetric Blood Fluids pack, smaller and faster than it ships, or the room's own effect.
+        public bool ownBlood;
+        public float bloodSize = BloodStyle.DefaultSize, bloodSpeed = 1.6f;
         public ArsaTuning arsa = new ArsaTuning();
         public OpenTuning open = new OpenTuning();
 

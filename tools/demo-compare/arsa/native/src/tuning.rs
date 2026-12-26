@@ -6,6 +6,14 @@ use arsa_core::{
 };
 
 const JOINTS: usize = 16;
+/// A car is at most a low front and a cabin.
+const CAR_BOXES: usize = 2;
+/// Slower than this (m/s) a car only pushes.
+const KNOCK_SPEED: f32 = 2.0;
+/// How long (ticks) a wounded body doubles over and holds the wound.
+const FLINCH_TICKS: u32 = 100;
+/// The car's boxes overlap and must not push each other.
+const CAR_GROUP: u32 = 1 << 1;
 /// ARSA itself knocks a ragdoll out at this health.
 const DOWN_HEALTH: f32 = 10.0;
 
@@ -14,7 +22,9 @@ pub struct Base {
     scales: [f32; COUNT],
     joints: [(f32, JointKind); JOINTS],
     profile: (f32, f32, f32),
-    car: Option<usize>,
+    car: [Option<usize>; CAR_BOXES],
+    /// The wounded part and the ticks since it was hit.
+    flinch: Option<(usize, u32)>,
 }
 
 impl Base {
@@ -28,7 +38,8 @@ impl Base {
                 (joint.damping, joint.kind)
             }),
             profile: (1.78, 75.0, 1.0),
-            car: None,
+            car: [None; CAR_BOXES],
+            flinch: None,
         }
     }
 }
@@ -123,8 +134,12 @@ impl Lab {
         }
         if wound {
             // Severity weakens the struck limb; a heavy head wound knocks out at once.
-            let severity = (amount / 50.0).min(1.0);
+            // A light wound still shows: ARSA reaches for it and favours the limb. A head wound
+            // keeps its own scale, since a severe one knocks out.
+            let floor = if matches!(bone, BoneId::Head | BoneId::Neck) { 0.0 } else { 0.6 };
+            let severity = (amount / 50.0).clamp(floor, 1.0);
             self.world.ragdolls[self.actor].register_hit(bone, Vec3::ZERO, severity, amount);
+            self.tuning.flinch = Some((part as usize, 0));
         } else {
             let health = self.world.ragdolls[self.actor].reflex.health - amount;
             self.set_health(health);
@@ -133,14 +148,14 @@ impl Lab {
         true
     }
 
-    /// The car is a heavy dynamic box, re-placed before every step: ARSA's own collisions and
+    /// The car is heavy dynamic boxes, re-placed before every step: ARSA's own collisions and
     /// heavy-impact reaction do the rest.
-    fn car(&mut self, center: Vec3, rotation: Quat, half: Vec3, velocity: Vec3, mass: f32) {
-        let index = match self.tuning.car {
+    fn car_box(&mut self, slot: usize, center: Vec3, rotation: Quat, half: Vec3, velocity: Vec3, mass: f32) {
+        let index = match self.tuning.car[slot] {
             Some(index) => index,
             None => {
                 let index = self.world.spawn_box(center, half, mass, velocity);
-                self.tuning.car = Some(index);
+                self.tuning.car[slot] = Some(index);
                 index
             }
         };
@@ -156,8 +171,8 @@ impl Lab {
         body.prev_orientation = rotation;
         body.linear_velocity = velocity;
         body.angular_velocity = Vec3::ZERO;
-        body.collision_group = 1;
-        body.collision_mask = u32::MAX;
+        body.collision_group = CAR_GROUP;
+        body.collision_mask = !CAR_GROUP;
         body.wake_up();
         body.update_world_inertia();
         if velocity.length_squared() > 0.25 {
@@ -165,20 +180,107 @@ impl Lab {
         }
     }
 
+    /// ARSA's own reach for a wound barely shows on a body that keeps its balance, so before each
+    /// step the free hand goes to the wound and the body dips over it, as a struck person does.
+    pub(crate) fn flinch(&mut self) {
+        let Some((wound, tick)) = self.tuning.flinch else {
+            return;
+        };
+        let ragdoll = &self.world.ragdolls[self.actor];
+        if tick >= FLINCH_TICKS || ragdoll.reflex.unconscious {
+            self.tuning.flinch = None;
+            return;
+        }
+        self.tuning.flinch = Some((wound, tick + 1));
+        let index = |bone: BoneId| ragdoll.body_indices[bone as usize];
+        let target = self.world.bodies[ragdoll.body_indices[wound]].position;
+        let forward = self.world.bodies[index(BoneId::Chest)].orientation * Vec3::Z;
+        let forward = Vec3::new(forward.x, 0.0, forward.z).normalize_or_zero();
+        let arm = |left: bool| {
+            if left {
+                [BoneId::LeftForearm, BoneId::LeftHand]
+            } else {
+                [BoneId::RightForearm, BoneId::RightHand]
+            }
+        };
+        // The other hand when an arm is hit, otherwise the nearer one.
+        let left = match BoneId::from_u8(wound as u8) {
+            Some(BoneId::LeftUpperArm | BoneId::LeftForearm | BoneId::LeftHand) => false,
+            Some(BoneId::RightUpperArm | BoneId::RightForearm | BoneId::RightHand) => true,
+            _ => {
+                let near = |b| self.world.bodies[index(b)].position.distance(target);
+                near(BoneId::LeftHand) <= near(BoneId::RightHand)
+            }
+        };
+        let [forearm, hand] = arm(left).map(index);
+        let (chest, head, pelvis) = (
+            index(BoneId::Chest),
+            index(BoneId::Head),
+            index(BoneId::Pelvis),
+        );
+        let ease = 1.0 - (tick as f32 / FLINCH_TICKS as f32).powi(3);
+        // The hand stops short of the wound, on the front of the body.
+        let goal = target + forward * 0.12;
+        for (body, pull) in [(hand, 0.45), (forearm, 0.2)] {
+            let body = &mut self.world.bodies[body];
+            let wanted = ((goal - body.position) * 9.0).clamp_length_max(3.0);
+            body.linear_velocity += (wanted - body.linear_velocity) * pull * ease;
+        }
+        if tick < 60 {
+            for (body, ahead, down) in [(head, 0.12, 0.06), (chest, 0.09, 0.05), (pelvis, -0.035, 0.06)] {
+                self.world.bodies[body].linear_velocity += forward * ahead - Vec3::Y * down;
+            }
+        }
+        self.world.wake_ragdoll(self.actor, 0.5);
+    }
+
+    /// A car's nose takes the legs from under a standing body, which then rolls back onto the hood.
+    /// ARSA's own heavy impact pushes pelvis and chest alike, so the body goes under the car.
+    fn knock(&mut self, velocity: Vec3) {
+        let flat = Vec3::new(velocity.x, 0.0, velocity.z);
+        let speed = flat.length();
+        if speed < KNOCK_SPEED {
+            return;
+        }
+        // A flinch would pull the body down off the hood.
+        self.tuning.flinch = None;
+        // Found by sweeping in a headless run: at 20 to 58 km/h the hips end up on the hood.
+        let lift = (speed * 0.45).min(5.0);
+        let parts = &self.world.ragdolls[self.actor].body_indices;
+
+        for (part, share, up) in [
+            // Planted feet would anchor a body that has stood for a while.
+            (BoneId::LeftFoot, 0.9, 1.0),
+            (BoneId::RightFoot, 0.9, 1.0),
+            (BoneId::LeftShin, 0.9, 1.0),
+            (BoneId::RightShin, 0.9, 1.0),
+            (BoneId::LeftThigh, 0.9, 1.0),
+            (BoneId::RightThigh, 0.9, 1.0),
+            (BoneId::Pelvis, 0.7, 1.0),
+            (BoneId::Chest, 0.2, 0.6),
+            (BoneId::Head, 0.2, 0.6),
+        ] {
+            let body = &mut self.world.bodies[parts[part as usize]];
+            body.linear_velocity += flat * share + Vec3::Y * lift * up;
+        }
+        self.world.wake_ragdoll(self.actor, 2.5);
+    }
+
     fn car_clear(&mut self) {
-        let Some(index) = self.tuning.car else { return };
-        let body = &mut self.world.bodies[index];
-        body.position = Vec3::new(0.0, -50.0, 0.0);
-        body.prev_position = body.position;
-        body.linear_velocity = Vec3::ZERO;
-        body.angular_velocity = Vec3::ZERO;
-        body.mass = 0.0;
-        body.inv_mass = 0.0;
-        body.local_inertia = Vec3::ZERO;
-        body.inv_local_inertia = Vec3::ZERO;
-        body.collision_group = 0;
-        body.collision_mask = 0;
-        body.update_world_inertia();
+        for index in self.tuning.car.into_iter().flatten() {
+            let body = &mut self.world.bodies[index];
+            body.position = Vec3::new(0.0, -50.0, 0.0);
+            body.prev_position = body.position;
+            body.linear_velocity = Vec3::ZERO;
+            body.angular_velocity = Vec3::ZERO;
+            body.mass = 0.0;
+            body.inv_mass = 0.0;
+            body.local_inertia = Vec3::ZERO;
+            body.inv_local_inertia = Vec3::ZERO;
+            body.collision_group = 0;
+            body.collision_mask = 0;
+            body.update_world_inertia();
+        }
     }
 }
 
@@ -287,26 +389,44 @@ pub unsafe extern "C" fn kda_set_health(l: *mut Lab, health: f32) -> i32 {
     1
 }
 
-/// `box13`: center, rotation (xyzw), half size, velocity, in Unity axes.
+/// `boxes`: `count` rows of 13 (center, rotation xyzw, half size, velocity) in Unity axes;
+/// null or 0 takes the car away.
 #[no_mangle]
-pub unsafe extern "C" fn kda_car(l: *mut Lab, box13: *const f32, mass: f32) -> i32 {
+pub unsafe extern "C" fn kda_car(l: *mut Lab, boxes: *const f32, count: i32, mass: f32) -> i32 {
     let Some(w) = l.as_mut() else { return 0 };
-    if box13.is_null() {
+    if boxes.is_null() || count == 0 {
         w.car_clear();
         return 1;
     }
-    let b = std::slice::from_raw_parts(box13, 13);
-    let rotation = Quat::from_xyzw(b[3], -b[4], -b[5], b[6]);
-    if !finite(b) || !mass.is_finite() || mass < 25.0 || rotation.length_squared() < 0.5 {
+    if !(1..=CAR_BOXES as i32).contains(&count) || !mass.is_finite() || mass < 25.0 {
         return 0;
     }
-    w.car(
-        Vec3::new(-b[0], b[1], b[2]),
-        rotation.normalize(),
-        Vec3::new(b[7], b[8], b[9]),
-        Vec3::new(-b[10], b[11], b[12]),
-        mass,
-    );
+    let rows = std::slice::from_raw_parts(boxes, 13 * count as usize);
+    for (slot, b) in rows.chunks_exact(13).enumerate() {
+        let rotation = Quat::from_xyzw(b[3], -b[4], -b[5], b[6]);
+        if !finite(b) || rotation.length_squared() < 0.5 {
+            return 0;
+        }
+        w.car_box(
+            slot,
+            Vec3::new(-b[0], b[1], b[2]),
+            rotation.normalize(),
+            Vec3::new(b[7], b[8], b[9]),
+            Vec3::new(-b[10], b[11], b[12]),
+            mass,
+        );
+    }
+    1
+}
+
+/// The car ran into the ragdoll at this velocity, in Unity axes.
+#[no_mangle]
+pub unsafe extern "C" fn kda_knock(l: *mut Lab, x: f32, y: f32, z: f32) -> i32 {
+    let Some(w) = l.as_mut() else { return 0 };
+    if !finite(&[x, y, z]) {
+        return 0;
+    }
+    w.knock(Vec3::new(-x, y, z));
     1
 }
 
@@ -361,7 +481,8 @@ mod tests {
         let start = pelvis(&hit);
         for tick in 0..60 {
             let z = -3.0 + 12.0 * crate::STEP * tick as f32;
-            hit.car(
+            hit.car_box(
+                0,
                 Vec3::new(0.0, 0.86, z),
                 Quat::IDENTITY,
                 Vec3::new(0.79, 0.59, 1.77),

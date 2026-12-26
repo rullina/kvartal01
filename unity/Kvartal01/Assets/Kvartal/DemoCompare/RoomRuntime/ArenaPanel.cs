@@ -149,6 +149,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     Slider(name + " | push", ref s.push[i], 0f, ArenaSettings.MaxPush, "F0");
                     Slider(name + " | damage", ref s.damage[i], 0f, 100f, "F0");
                 }
+                Title("Blood (B switches in the game)");
+                bool own = GUILayout.Toggle(s.ownBlood, " My own effect (off: your blood pack, edited)");
+                if (own != s.ownBlood)
+                {
+                    s.ownBlood = own;
+                    unsaved = true;
+                }
+                Slider("Blood size", ref s.bloodSize, .1f, 1.2f);
+                Slider("Pack playback speed", ref s.bloodSpeed, .5f, 3f);
                 Title("Hand push (key 2)");
                 Slider("ARSA", ref s.handPushArsa, 0f, ArenaSettings.MaxPush, "F0");
                 Slider("Open Delirium++", ref s.handPushOpen, 0f, ArenaSettings.MaxPush, "F0");

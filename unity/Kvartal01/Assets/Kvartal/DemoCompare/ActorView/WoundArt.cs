@@ -20,31 +20,35 @@ namespace Kvartal.DemoCompare.ActorView
         // A soft broken cloud of droplets for the moment of impact.
         public static Texture2D Mist() => mist ? mist : mist = PaintMist();
 
+        // A haze of fine specks, thin towards the rim; no blots with edges.
         static Texture2D PaintMist()
         {
             const int size = 128;
             var random = new System.Random(45);
-            var pixels = new Color32[size * size];
-            var blots = new Vector3[70];
-            for (int i = 0; i < blots.Length; i++)
+            var specks = new float[size * size];
+            for (int i = 0; i < 700; i++)
             {
                 float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-                float reach = .62f * (float)random.NextDouble();
-                blots[i] = new Vector3(Mathf.Cos(angle) * reach, Mathf.Sin(angle) * reach,
-                    .03f + .13f * (float)random.NextDouble() * (1f - reach));
+                float reach = (float)random.NextDouble() * .46f * size;
+                int x = (int)(size * .5f + Mathf.Cos(angle) * reach), y = (int)(size * .5f + Mathf.Sin(angle) * reach);
+                float strength = .25f + .6f * (float)random.NextDouble();
+                int wide = random.Next(3) == 0 ? 1 : 0;
+                for (int dy = -wide; dy <= wide; dy++)
+                    for (int dx = -wide; dx <= wide; dx++)
+                    {
+                        int at = Mathf.Clamp(y + dy, 1, size - 2) * size + Mathf.Clamp(x + dx, 1, size - 2);
+                        specks[at] = Mathf.Max(specks[at], strength * (dx == 0 && dy == 0 ? 1f : .5f));
+                    }
             }
+            var pixels = new Color32[size * size];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
                     var p = new Vector2((x + .5f) / size * 2f - 1f, (y + .5f) / size * 2f - 1f);
-                    float alpha = .45f * (1f - Smooth(.05f, .5f, p.magnitude));
-                    foreach (var blot in blots)
-                    {
-                        float d = (p - new Vector2(blot.x, blot.y)).magnitude;
-                        alpha = Mathf.Max(alpha, .85f * (1f - Smooth(blot.z * .5f, blot.z, d)));
-                    }
-                    var color = new Color(.38f, .01f, .008f);
-                    color.a = x == 0 || y == 0 || x == size - 1 || y == size - 1 ? 0f : alpha;
+                    float soft = .38f * (1f - Smooth(0f, .85f, p.magnitude));
+                    var color = new Color(.3f, .006f, .005f);
+                    color.a = x == 0 || y == 0 || x == size - 1 || y == size - 1 ? 0f
+                        : Mathf.Max(soft, specks[y * size + x] * (1f - Smooth(.5f, 1f, p.magnitude)));
                     pixels[y * size + x] = color;
                 }
             var texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };

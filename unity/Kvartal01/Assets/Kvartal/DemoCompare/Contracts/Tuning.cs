@@ -139,10 +139,16 @@ namespace Kvartal.DemoCompare.Contracts
         Reply Tune(BodyTuning tuning);
         // wound: an unarmored hit that the engine may react to as an injury.
         Reply Damage(int part, float amount, bool wound);
-        // Car before each step (null takes it away), CarHit after it. CarHit keeps the engine's own
-        // reaction but not its damage: the room hurts once per contact, the same on both engines.
-        Reply Car(CarBox? box);
+        // Car before each step: its boxes, or null to take it away. CarHit after the step keeps the
+        // engine's own reaction but not its damage: the room hurts once per contact, the same on both.
+        Reply Car(CarBox[] boxes);
         Reply CarHit();
+        // After each step, on the main thread: what the engine leaves to its host, such as getting up.
+        Reply AfterStep();
+        // The car ran into this fighter at this velocity (m/s, the car's against the body's).
+        Reply Knock(Vec3 velocity);
+        // A bullet or blade went into an unprotected part: flinch and hold it, beside Damage.
+        Reply React(int part, Vec3 direction);
     }
 
     public static class SandboxRules

@@ -7,7 +7,7 @@ namespace Kvartal.DemoCompare.BackendOpen
     // Per-fighter builds and the sandbox calls of the pinned SDK.
     public sealed partial class OpenSdk
     {
-        const float FloorHalf = 40f;
+        const float FloorHalf = 100f;
 
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetWeight(IntPtr build, float kg);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int EditPart(IntPtr build, int part,
@@ -23,8 +23,17 @@ namespace Kvartal.DemoCompare.BackendOpen
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int HitByCar(IntPtr agent, IntPtr world,
             float health, int agility, int playerDriver, out float damage, out int box);
 
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Ask(IntPtr agent);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int CatchFall(IntPtr agent, IntPtr set);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int ShotTask(IntPtr agent, IntPtr world,
+            [MarshalAs(UnmanagedType.LPStr)] string set, int part, float[] at, float[] direction, float health);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate void Switch(int on);
+
         internal sealed class SandboxCalls
         {
+            internal Ask StopTask;
+            internal CatchFall Catch;
+            internal ShotTask Shot;
             internal SetDead Dead;
             internal Relax Limp;
             internal SetBoxes Boxes;
@@ -32,13 +41,23 @@ namespace Kvartal.DemoCompare.BackendOpen
         }
 
         SandboxCalls sandbox;
-        internal SandboxCalls Sandbox => sandbox ?? (sandbox = new SandboxCalls
+        internal SandboxCalls Sandbox => sandbox ?? (sandbox = Calls());
+
+        SandboxCalls Calls()
         {
+            // The room decides who dies: a slider may make a head shot survivable.
+            Export<Switch>("nm_set_headshot_kills")(0);
+            return new SandboxCalls
+            {
+            StopTask = Export<Ask>("nm_agent_task_stop"),
+            Catch = Export<CatchFall>("nm_agent_task_catch_fall"),
+            Shot = Export<ShotTask>("nm_agent_task_shot"),
             Dead = Export<SetDead>("nm_agent_set_dead"),
             Limp = Export<Relax>("nm_agent_task_relax"),
             Boxes = Export<SetBoxes>("nm_world_set_boxes"),
             CarHit = Export<HitByCar>("nm_agent_car_hit")
-        });
+            };
+        }
 
         static float Within(float value, float min, float max) =>
             float.IsNaN(value) ? min : Math.Min(max, Math.Max(min, value));
