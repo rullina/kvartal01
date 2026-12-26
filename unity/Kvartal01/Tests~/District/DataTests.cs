@@ -114,6 +114,8 @@ namespace Kvartal.World.District.Tests
             Assert.Equal(new Rgb8(0xC9, 0xC8, 0xBC), Rgb8.Parse("#C9C8BC"));
             Assert.Equal(new Rgb8(0xc9, 0xc8, 0xbc), Rgb8.Parse("c9c8bc"));
             Assert.Equal(new Rgb8(0xff, 0x00, 0x88), Rgb8.Parse("#f08"));
+            Assert.Equal(new Rgb8(0xff, 0x00, 0x88), Rgb8.Parse("F08"));
+            Assert.Throws<ArgumentNullException>(() => Rgb8.Parse(null));
             Assert.Equal("c9c8bc", Rgb8.Parse("#C9C8BC").ToHtml());
             Assert.Throws<FormatException>(() => Rgb8.Parse("#12345"));
             Assert.Throws<FormatException>(() => Rgb8.Parse("#gg0000"));

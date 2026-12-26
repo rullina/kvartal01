@@ -33,6 +33,33 @@ class ClipTableTests(unittest.TestCase):
         _, problems = ct.build(vec)
         self.assertTrue(any("cb/ar_aim" in p for p in problems), problems)
 
+    def test_missing_runtime_clips_list_all_consumers_in_english(self):
+        vec = load()
+        missing = {
+            "cb/death_c": "actor (death)",
+            "cb/hit_chest": "actor (hit reaction)",
+            "cb/sprint": "Police_Male_02 (player body)",
+            "crowd/m_idle_nervous_01": "Male_Adult_01 (crowd)",
+        }
+        users = ct.observed(vec)
+        for ref in missing:
+            lib, name = ref.split("/")
+            clips = vec["libs"]["rb" if lib == "crowd" else lib]["clips"]
+            clips[:] = [c for c in clips if c["name"] != name]
+        _, problems = ct.build(vec)
+        for ref, role in missing.items():
+            with self.subTest(clip=ref):
+                prefix = "code selects missing clip " + ref + " "
+                message, = [p for p in problems if p.startswith(prefix)]
+                self.assertIn(role, message)
+                self.assertNotRegex(message, r"[А-Яа-яЁё]")
+                for user in users[ref]:
+                    self.assertIn(user.split(" (")[0], message)
+
+    def test_unknown_consumer_labels_survive_display(self):
+        for label in ("CustomModel", "CustomModel (new role)", "Model (v2) (unknown)"):
+            self.assertEqual(ct._display_user(label), label)
+
     def test_lost_dynamic_clip_is_reported(self):
         vec = load()
         # Simulate dropping death_d from selection by removing it from the exported list.

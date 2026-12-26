@@ -41,7 +41,7 @@ namespace Kvartal.World
                     p.Name = "mat_" + m.Id + "_shader_" + ShaderName(m.Shader);
                     var info = GodotShaders.Find(m.Shader);
                     if (info != null) { PlanShader(m, info, p); return p; }
-                    p.Notes.Add("no Unity port for Godot shader " + m.Shader + " , parameter count " + m.Params.Count);
+                    p.Notes.Add("No Unity mapping for Godot shader " + m.Shader + " (" + m.Params.Count + " parameters). Using a placeholder.");
                 }
                 else p.Notes.Add("unknown material " + m.Type);
                 return p;
@@ -93,7 +93,7 @@ namespace Kvartal.World
                 {
                     if (v is bool) plan.Float = (bool)v ? 1f : 0f;
                     else if (v is double) plan.Float = (float)(double)v;
-                    else { p.Notes.Add("parameter " + name + ": expected a number"); continue; }
+                    else { p.Notes.Add("parameter " + name + ": expected a number or Boolean"); continue; }
                 }
                 else
                 {

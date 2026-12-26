@@ -555,6 +555,16 @@ namespace Kvartal.World.Tests
         }
 
         [Fact]
+        public void InvalidFloatListsBothAcceptedInputTypes()
+        {
+            var m = new MaterialRec { Id = 1, Type = "shader", Shader = "res://assets/env/ground.gdshader" };
+            m.Params["rain"] = "true";
+            var plan = MaterialMapper.Plan(m);
+            Assert.Empty(plan.ShaderParams);
+            Assert.Contains("parameter rain: expected a number or Boolean", plan.Notes);
+        }
+
+        [Fact]
         public void ParamsBecomePlans()
         {
             var m = new MaterialRec { Id = 1, Type = "shader", Shader = "res://assets/env/ground.gdshader" };
