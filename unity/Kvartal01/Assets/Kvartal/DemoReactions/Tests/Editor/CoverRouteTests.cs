@@ -1,7 +1,9 @@
+using System.Collections;
 using Kvartal.Contracts;
 using Kvartal.Core.Ballistics;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Kvartal.DemoReactions.Tests
 {
@@ -9,7 +11,6 @@ namespace Kvartal.DemoReactions.Tests
     {
         const float Dt = 1f / 60;
         Transform yard, cover;
-        D2Encounter encounter;
         SwatActor officer;
 
         Transform Marker(string name, Vector3 local)
@@ -29,8 +30,9 @@ namespace Kvartal.DemoReactions.Tests
             return box;
         }
 
-        [SetUp]
-        public void SetUp()
+        // Create and dispose the physics rig in Play Mode, away from editor simulations.
+        // Run each case synchronously so FixedUpdate cannot interleave with manual ticks.
+        void StartEncounter()
         {
             yard = new GameObject("Officer navigation").transform;
             yard.position = new Vector3(132, 5, -95);
@@ -39,7 +41,7 @@ namespace Kvartal.DemoReactions.Tests
             Marker("Pane", new Vector3(10, 1, 0));
             var eye = Marker("Player", new Vector3(0, 1.6f, 12));
             Box(CollisionLayers.World, Vector3.down * .1f, new Vector3(30, .2f, 30));
-            encounter = D2Encounter.Install(yard, eye, new BulletSimulator());
+            var encounter = D2Encounter.Install(yard, eye, new BulletSimulator());
             encounter.AfterExit();
             officer = encounter.Officer;
             officer.AlertOnSight = false;
@@ -47,15 +49,10 @@ namespace Kvartal.DemoReactions.Tests
             Assert.IsTrue(officer.GoingToCover);
         }
 
-        [TearDown]
-        public void TearDown()
+        [UnityTearDown]
+        public IEnumerator LeaveYard()
         {
-            if (encounter)
-            {
-                encounter.ResetEncounter();
-                encounter.Officer.Body.Dispose();
-            }
-            Object.DestroyImmediate(yard.gameObject);
+            if (Application.isPlaying) yield return new ExitPlayMode();
         }
 
         Vector3 Step()
@@ -77,9 +74,11 @@ namespace Kvartal.DemoReactions.Tests
             Assert.That(Vector3.Distance(cover.position, officer.transform.position), Is.LessThan(.02f));
         }
 
-        [Test]
-        public void ParkedNivaRequiresAClearDetour()
+        [UnityTest]
+        public IEnumerator ParkedNivaRequiresAClearDetour()
         {
+            yield return new EnterPlayMode();
+            StartEncounter();
             // Same chassis box as NivaPilotBuild, parked across the route.
             var car = Box(CollisionLayers.Vehicle, new Vector3(0, .86f, 3), new Vector3(1.58f, 1.18f, 3.53f));
             car.transform.localRotation = Quaternion.Euler(0, 90, 0);
@@ -90,9 +89,11 @@ namespace Kvartal.DemoReactions.Tests
             AssertArrived();
         }
 
-        [Test]
-        public void BlockingTheChosenSideForcesAnOppositeDetour()
+        [UnityTest]
+        public IEnumerator BlockingTheChosenSideForcesAnOppositeDetour()
         {
+            yield return new EnterPlayMode();
+            StartEncounter();
             Box(CollisionLayers.World, new Vector3(0, 1, 3), new Vector3(3, 2, .2f));
             var gate = Box(CollisionLayers.World, new Vector3(10, 1, 1.8f), new Vector3(8, 2, .1f));
             Vector3 position = Vector3.zero;
@@ -110,9 +111,11 @@ namespace Kvartal.DemoReactions.Tests
             AssertArrived();
         }
 
-        [Test]
-        public void SealedRouteWaitsWithoutFalseCoverAndRecoversWhenOpened()
+        [UnityTest]
+        public IEnumerator SealedRouteWaitsWithoutFalseCoverAndRecoversWhenOpened()
         {
+            yield return new EnterPlayMode();
+            StartEncounter();
             var wall = Box(CollisionLayers.World, new Vector3(0, 1, 3), new Vector3(60, 2, .1f));
             for (int i = 0; i < 90; ++i)
             {
