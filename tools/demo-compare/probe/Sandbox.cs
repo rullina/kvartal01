@@ -50,7 +50,7 @@ static class Sandbox
             for (int i = 0; i < ticks; i++) Step();
         }
 
-        public bool Shoot(int part, float strength)
+        public bool Shoot(int part, float strength, bool broad = true)
         {
             var c = Read()[part];
             Vec3 from = new(c.X, c.Y, c.Z + 3), to = new(c.X, c.Y, c.Z - 3);
@@ -58,7 +58,8 @@ static class Sandbox
             if (!probe.Ok) return false;
             var command = new ContactCommand(Session.Epoch, Session.Tick, ++sequence, from, to, strength);
             var at = probe.Event.Value.Point.Value;
-            return (Backend is ArsaBackend a ? a.Strike(command, part, at) : ((OpenBackend)Backend).Strike(command, part, at)).Ok;
+            Vec3? plate = broad && part == (Backend is ArsaBackend ? 2 : 10) ? at : null;
+            return (Backend is ArsaBackend a ? a.Strike(command, part, plate) : ((OpenBackend)Backend).Strike(command, part, plate)).Ok;
         }
 
         public void Dispose() => Session.Dispose();
@@ -193,6 +194,42 @@ static class Sandbox
                 Check(f.Body.Health == 100 && !f.Body.Down && f.Top() > 1.4f, "reset stands up again with full health");
             }
 
+            using (var target = new Fighter(engine, sdk, new BodyTuning()))
+            using (var neighbor = new Fighter(engine, sdk, new BodyTuning()))
+            using (var control = new Fighter(engine, sdk, new BodyTuning()))
+            {
+                target.Run(60);
+                neighbor.Run(60);
+                control.Run(60);
+                bool struck = true;
+                for (int shot = 0; shot < 2; shot++)
+                {
+                    struck &= target.Shoot(chest, engine == "arsa" ? 44f * .48f : 44f, broad: false);
+                    Fighter.Must(target.Body.Damage(chest, 20f, true));
+                    Fighter.Must(target.Body.React(chest, 20f, new Vec3(0f, 0f, -1f)));
+                    target.Run(6);
+                    neighbor.Run(6);
+                    control.Run(6);
+                }
+                float lowest = 5f;
+                for (int tick = 0; tick < 180; tick++)
+                {
+                    target.Step();
+                    neighbor.Step();
+                    control.Step();
+                    lowest = Math.Min(lowest, target.Top());
+                }
+                Check(struck && target.Body.Health == 60f && neighbor.Body.Health == 100f &&
+                    Drift(neighbor.Read(), control.Read()) < .001f, "two hits affect only their target");
+                if (engine == "arsa")
+                    Check(lowest > 1.1f && !target.Body.Down, $"two arena-strength torso hits leave ARSA on its feet (top {lowest:F2} m)");
+                Fighter.Must(target.Session.Reset());
+                neighbor.Run(30);
+                control.Run(30);
+                Check(neighbor.Body.Health == 100f && Drift(neighbor.Read(), control.Read()) < .001f,
+                    "resetting the target does not disturb another world");
+            }
+
             // A car drives through from behind the fighter's back (-Z to +Z), in the arena's two boxes.
             foreach (var (mass, speed, wait) in new[] { (75f, 3f, 30), (75f, 5.5f, 600), (75f, Speed, 600), (110f, Speed, 30), (150f, Speed, 30), (75f, 22f, 30) })
             {
@@ -237,10 +274,10 @@ static class Sandbox
                 var rest = f.Read();
                 var hands = engine == "arsa" ? new[] { 7, 10 } : new[] { 16, 20 };
                 float Reach(Vec3[] p) => hands.Min(h => Distance(p[h], p[leg]));
-                f.Shoot(leg, 44f);
+                f.Shoot(leg, 44f * .48f);
                 Fighter.Must(f.Body.Damage(leg, 12f, true));
                 var at = f.Read()[leg];
-                Fighter.Must(f.Body.React(leg, new Vec3(0, 0, -1)));
+                Fighter.Must(f.Body.React(leg, 12f, new Vec3(0, 0, -1)));
                 int head = engine == "arsa" ? 4 : 12;
                 float nearest = 9f, hips = 9f, bowed = 9f;
                 for (int i = 0; i < 240; i++)

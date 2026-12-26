@@ -12,7 +12,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetWeight(IntPtr build, float kg);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int EditPart(IntPtr build, int part,
             float x, float y, float z, float radial, float axial);
-        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetOverride(IntPtr agent, string behaviour, string param, float value);
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int SetOverride(IntPtr agent, string behaviour, string param, float value);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetStrength(IntPtr agent, float strength);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate int SetHold(IntPtr agent, string mask,
             float stiffness, float damping, float opposeGravity);
@@ -26,7 +26,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Ask(IntPtr agent);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int CatchFall(IntPtr agent, IntPtr set);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int ShotTask(IntPtr agent, IntPtr world,
-            [MarshalAs(UnmanagedType.LPStr)] string set, int part, float[] at, float[] direction, float health);
+            [MarshalAs(UnmanagedType.LPStr)] string set, int part, float[] at, float[] direction, float health, float force);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate void Switch(int on);
 
         internal sealed class SandboxCalls
@@ -34,6 +34,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             internal Ask StopTask;
             internal CatchFall Catch;
             internal ShotTask Shot;
+            internal SetOverride Override;
             internal SetDead Dead;
             internal Relax Limp;
             internal SetBoxes Boxes;
@@ -51,12 +52,28 @@ namespace Kvartal.DemoCompare.BackendOpen
             {
             StopTask = Export<Ask>("nm_agent_task_stop"),
             Catch = Export<CatchFall>("nm_agent_task_catch_fall"),
-            Shot = Export<ShotTask>("nm_agent_task_shot"),
+            Shot = Export<ShotTask>("nm_agent_task_shot_force"),
+            Override = Export<SetOverride>("nm_agent_set_override"),
             Dead = Export<SetDead>("nm_agent_set_dead"),
             Limp = Export<Relax>("nm_agent_task_relax"),
             Boxes = Export<SetBoxes>("nm_world_set_boxes"),
             CarHit = Export<HitByCar>("nm_agent_car_hit")
             };
+        }
+
+        internal void ResumeBalance(IntPtr agent, IntPtr world)
+        {
+            Check(Sandbox.StopTask(agent));
+            Check(balance(agent, world, IntPtr.Zero, IntPtr.Zero));
+        }
+
+        internal void TuneShot(IntPtr agent, bool reach)
+        {
+            Check(Sandbox.Override(agent, "shot", "stableHandsAndNeck", 1f));
+            Check(Sandbox.Override(agent, "shot", "reachForWound", reach ? 1f : 0f));
+            Check(Sandbox.Override(agent, "shot", "spinePainTwistMultiplier", reach ? .65f : .32f));
+            Check(Sandbox.Override(agent, "shot", "headLookAtWoundMinTimer", reach ? .10f : .04f));
+            Check(Sandbox.Override(agent, "shot", "headLookAtWoundMaxTimer", reach ? .45f : .12f));
         }
 
         static float Within(float value, float min, float max) =>

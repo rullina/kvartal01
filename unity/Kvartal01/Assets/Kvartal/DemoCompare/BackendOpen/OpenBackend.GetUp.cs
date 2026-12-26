@@ -38,10 +38,16 @@ namespace Kvartal.DemoCompare.BackendOpen
                     if (sdk.Check(sdk.Snapshot(agent, lying, PartCount)) != PartCount)
                         return Failed("Open Delirium++: Incomplete native snapshot.");
                     var pelvis = At(lying, 0);
+                    if (legReactionUntil > 0 && tick >= legReactionUntil)
+                    {
+                        legReactionUntil = 0;
+                        if (pelvis.Y > .68f && !Covered(pelvis)) sdk.ResumeBalance(agent, world);
+                    }
                     float x = pelvis.X - lastPelvis.X, y = pelvis.Y - lastPelvis.Y, z = pelvis.Z - lastPelvis.Z;
                     lastPelvis = pelvis;
                     still = pelvis.Y < LyingPelvis && x * x + y * y + z * z < StillStep * StillStep ? still + 1 : 0;
-                    if (still >= LieTicks && !Covered(pelvis)) rising = 1;
+                    var delay = (int)(Math.Min(1f, Math.Max(0f, tuning?.recoveryDelay ?? 0f)) * 60f);
+                    if (still >= LieTicks + delay && !Covered(pelvis)) rising = 1;
                 }
                 return Reply.Accept();
             }

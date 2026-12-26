@@ -27,6 +27,9 @@ namespace Kvartal.DemoCompare.BackendArsa
                 float[] boxes, int count, float mass);
             [DllImport(Lib, CallingConvention=C)] internal static extern int kda_knock(IntPtr world,
                 float x, float y, float z);
+            [DllImport(Lib, CallingConvention=C)] internal static extern int kda_assist(IntPtr world,
+                int part, float x, float y, float z);
+            [DllImport(Lib, CallingConvention=C)] internal static extern int kda_recovery_delay(IntPtr world, float seconds);
         }
 
         BodyTuning tuning;
@@ -67,6 +70,7 @@ namespace Kvartal.DemoCompare.BackendArsa
                 bool ok = Sandbox.kda_tune_world(target, a.gravity, a.floorFriction,
                     (int)Math.Round(a.substeps), (int)Math.Round(a.iterations)) == 1;
                 ok &= Sandbox.kda_tune_body(target, a.height, tuning.mass, a.muscle, (byte)(a.autoGetUp ? 1 : 0)) == 1;
+                ok &= Sandbox.kda_recovery_delay(target, tuning.recoveryDelay) == 1;
                 for (int i = 0; i < ArsaTuning.Parts; i++)
                     ok &= Sandbox.kda_tune_part(target, i, a.partMass[i], a.partFriction[i], a.partBounce[i]) == 1;
                 for (int i = 0; i < ArsaTuning.Joints; i++)
@@ -137,8 +141,15 @@ namespace Kvartal.DemoCompare.BackendArsa
         public Reply AfterStep() => Live ? Reply.Accept() : Invalid("No active ARSA world.");
 
         // ARSA's own reflexes react to the wound that Damage registers: nothing more to start.
-        public Reply React(int part, Vec3 direction) =>
+        public Reply React(int part, float damage, Vec3 direction) =>
             Live ? Reply.Accept() : Invalid("No active ARSA world.");
+
+        public Reply Assist(int part, Vec3 center, Vec3 impulse)
+        {
+            if (!Live || !impulse.IsFinite) return Invalid("Invalid ARSA assistance.");
+            return Sandbox.kda_assist(world, part, impulse.X, impulse.Y, impulse.Z) == 1
+                ? Reply.Accept() : Invalid("Invalid ARSA assistance.");
+        }
 
         // ARSA hurts on every contact tick above 2.5 m/s, which kills in a blink: give that health back.
         public Reply CarHit()

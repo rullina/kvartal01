@@ -221,7 +221,7 @@ impl Lab {
 
 #[no_mangle]
 pub extern "C" fn kda_abi() -> u32 {
-    0x3160002
+    0x3160004
 }
 #[no_mangle]
 pub extern "C" fn kda_revision() -> *const std::ffi::c_char {
@@ -249,6 +249,7 @@ pub unsafe extern "C" fn kda_free(l: *mut Lab) {
 pub unsafe extern "C" fn kda_step(l: *mut Lab) -> i32 {
     if let Some(w) = l.as_mut() {
         w.flinch();
+        w.recovery();
         w.world.step(STEP);
         1
     } else {

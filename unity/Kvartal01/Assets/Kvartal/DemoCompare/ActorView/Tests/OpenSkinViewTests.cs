@@ -6,6 +6,37 @@ namespace Kvartal.DemoCompare.ActorView.Tests
 {
     public sealed class OpenSkinViewTests
     {
+        [Test]
+        public void ProtectedSkinLimitsExtremeRotationsWithoutMovingNativeAnchors()
+        {
+            var parent = new GameObject("Open neck fixture");
+            try
+            {
+                var prefab = Resources.Load<GameObject>("DemoCompareModels/Tactical");
+                var rest = Enumerable.Range(0, NativePoseMap.Count(PoseSource.Open))
+                    .Select(id => new PartPose(id, new Vector3(0f, .8f + .03f * id, 0f), Quaternion.identity))
+                    .ToArray();
+                var view = new ArsaModelView(prefab, parent.transform, PoseSource.Open, rest, default,
+                    hasPlate: true, protectPose: true);
+                var renderer = parent.GetComponentInChildren<SkinnedMeshRenderer>();
+                var neck = renderer.bones.Single(bone => bone.name == "Arsa_Neck");
+                var wrist = renderer.bones.Single(bone => bone.name == "Arsa_LeftHand");
+                var neckNeutral = neck.rotation;
+                var wristNeutral = wrist.rotation;
+                const int nativeNeck = 11, nativeWrist = 16;
+                var turn = Quaternion.Euler(150f, 0f, 0f);
+                rest[nativeNeck] = new PartPose(nativeNeck, rest[nativeNeck].Position, turn);
+                rest[nativeWrist] = new PartPose(nativeWrist, rest[nativeWrist].Position, turn);
+                view.Present(rest);
+
+                Assert.That(Quaternion.Angle(neck.rotation, neckNeutral), Is.InRange(38f, 41f));
+                Assert.That(Quaternion.Angle(wrist.rotation, wristNeutral), Is.InRange(53f, 56f));
+                Assert.That(Quaternion.Angle(view.Anchor(nativeNeck).rotation, turn), Is.LessThan(.01f));
+                Assert.That(Quaternion.Angle(view.Anchor(nativeWrist).rotation, turn), Is.LessThan(.01f));
+            }
+            finally { Object.DestroyImmediate(parent); }
+        }
+
         [TestCase("Tactical", 1)]
         [TestCase("Civilian", 1)]
         public void SharedSkinFollowsOpenBindOffsetsAndKeepsNativeAnchors(string modelName, int rendererCount)

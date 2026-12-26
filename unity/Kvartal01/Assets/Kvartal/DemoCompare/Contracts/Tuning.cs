@@ -109,6 +109,7 @@ namespace Kvartal.DemoCompare.Contracts
     public sealed class BodyTuning
     {
         public float mass = 75f;
+        public float recoveryDelay;
         public ArsaTuning arsa = new ArsaTuning();
         public OpenTuning open = new OpenTuning();
     }
@@ -148,7 +149,9 @@ namespace Kvartal.DemoCompare.Contracts
         // The car ran into this fighter at this velocity (m/s, the car's against the body's).
         Reply Knock(Vec3 velocity);
         // A bullet or blade went into an unprotected part: flinch and hold it, beside Damage.
-        Reply React(int part, Vec3 direction);
+        Reply React(int part, float damage, Vec3 direction);
+        // Bounded force at a part's center, shared by arena contact and balance assists.
+        Reply Assist(int part, Vec3 center, Vec3 impulse);
     }
 
     public static class SandboxRules
