@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "c3d02a4",
+  "base": "ae2ceea",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "Kvartal 01 is a set of separate test demos, not one game yet. Two are worth playing: the courtyard (walk, drive the Niva, shoot a pistol, one police officer) and the combat room (physics dummies, three weapons, a car). Both are rough.",
   "current": "P1",
@@ -13,7 +13,7 @@
   ],
   "play": [
     {"name": "Courtyard", "what": "Walk, get into the Niva, drive, get out. PM pistol, one police officer, three adults in a test school, Yarik.", "controls": "WASD move, mouse look, E enter or leave the car, C car camera, Space brake, G lead, T follow, H cover, Esc pause.", "how": "Unity workflow, manual run with build and save_zip. Run Kvartal01.exe.", "link": "https://github.com/rullina/kvartal01/actions/workflows/unity.yml"},
-    {"name": "Combat room", "what": "Two physics engines side by side, M1911, AKX200 and knife, a Niva, many dummies with settings sliders. Dummies do not fight back.", "controls": "WASD move, mouse look, 3 4 5 weapons, E reload, F drive, Tab settings, R rebuild.", "how": "DemoCompare Win64 workflow. The player is a private draft release.", "link": "https://github.com/rullina/kvartal01/actions/workflows/demo-compare-win64.yml"}
+    {"name": "Combat room", "what": "Two physics engines side by side, M1911, AKX200 and knife, a Niva, many dummies with settings sliders. Dummies do not fight back.", "controls": "WASD move, mouse look, 3 4 5 weapons, E reload, F drive, B cycles blood effects, Tab → Hits tunes Hivemind, Tab → Squads toggles FPS mode, R rebuild.", "how": "DemoCompare Win64 workflow. The player is a private draft release.", "link": "https://github.com/rullina/kvartal01/actions/workflows/demo-compare-win64.yml"}
   ],
   "phases": [
     {
@@ -123,7 +123,7 @@
       "problems": ["Two separate weapon setups.", "Gun sounds are generated, not recorded.", "Combat room bullets are slow tracers, not real ballistics."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
     {"id": "damagemodel", "name": "Health and hits", "state": "demo", "phase": "P1",
-      "today": "Both demos track health and hit reactions.",
+      "today": "Both demos track health and hit reactions. The combat arena compares three blood effects on both engines (#397). FPS mode disables dynamic shadows.",
       "problems": ["Two different rule sets (officer 300, combat room 100).", "Shared damage rules exist but only the officer uses them."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Contracts", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime"]},
     {"id": "ai", "name": "Enemy AI", "state": "demo", "phase": "P2",

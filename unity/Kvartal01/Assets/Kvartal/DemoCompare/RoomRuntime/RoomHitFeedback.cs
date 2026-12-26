@@ -32,6 +32,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         readonly GameObject[] volumes = new GameObject[MaxVolumes];
         readonly float[] expiry = new float[MaxVolumes];
         int nextVolume;
+        float nextExpiry = float.PositiveInfinity;
 
         bool SpawnVolume(Vector3 point, Vector3 outward)
         {
@@ -57,6 +58,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             Pace(instance);
             instance.SetActive(true);
             expiry[slot] = Time.time + 18f;
+            nextExpiry = Mathf.Min(nextExpiry, expiry[slot]);
             return true;
         }
 
@@ -86,7 +88,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         const float Duration = .23f;
         const float PuffTime = .26f;
-        readonly LineRenderer[] strokes = new LineRenderer[12];
+        readonly LineRenderer[] strokes = new LineRenderer[4];
         // Blood thrown by a hit: flying drops under gravity and a short-lived red mist.
         readonly LineRenderer[] drops = new LineRenderer[96];
         readonly (Vector3 from, Vector3 velocity, float born, float life, float width)[] flights =
@@ -94,26 +96,85 @@ namespace Kvartal.DemoCompare.RoomRuntime
         readonly (Transform node, Material material, float born, float size)[] puffs =
             new (Transform, Material, float, float)[6];
         readonly System.Random spread = new System.Random(11);
-        readonly Material bloodMaterial;
+        readonly Shared shared;
+        bool drawingSpray, drawingSparks;
         readonly Texture2D mistTexture;
         int nextDrop, nextPuff;
         readonly AudioSource source;
-        readonly Material material;
-        readonly AudioClip plateClip;
-        readonly AudioClip exposedClip;
+
         const int MaxMarks = 90;
         readonly List<(GameObject node, Material material, Mesh mesh)> marks = new List<(GameObject, Material, Mesh)>();
         readonly Transform root;
         readonly Texture2D woundTexture;
         Vector3 point, surfaceNormal, tangent, bitangent;
         float started = float.NegativeInfinity;
-        bool plate;
 
-        public RoomHitFeedback(Transform parent)
+        // One shooter per room. Rent lines only for live drops, keeping each fighter's
+        // original 96-flight limit and distribution. The room owns their GameObjects.
+        internal sealed class Shared : IDisposable
         {
-            var shader = Resources.Load<Shader>("DemoCompareActor319/C2Surface");
-            if (!shader) throw new InvalidOperationException("DemoCompare: Missing contact shader.");
-            material = new Material(shader);
+            readonly Stack<LineRenderer> free = new Stack<LineRenderer>();
+            readonly Transform parent;
+            readonly Material blood;
+            readonly AnimationCurve taper = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, .2f));
+            public readonly Material Sparks;
+            public readonly AudioClip Plate = MakeClip(true), Exposed = MakeClip(false);
+
+            public Shared(Transform parent, bool arena)
+            {
+                this.parent = parent;
+                var shader = Resources.Load<Shader>("DemoCompareActor319/C2Surface");
+                if (!shader) throw new InvalidOperationException("DemoCompare: Missing contact shader.");
+                Sparks = new Material(shader);
+                Sparks.SetColor("_BaseColor", new Color(1f, .66f, .20f));
+                blood = new Material(shader);
+                blood.SetColor("_BaseColor", new Color(.23f, .004f, .003f));
+                // Enough for a sustained rifle burst. Grow only for overlapping longer flights.
+                for (int i = 0; i < (arena ? 288 : 192); i++) free.Push(Create());
+            }
+
+            LineRenderer Create()
+            {
+                var drop = new GameObject("Blood Spray").AddComponent<LineRenderer>();
+                drop.transform.SetParent(parent, false);
+                drop.sharedMaterial = blood;
+                drop.positionCount = 2;
+                drop.useWorldSpace = true;
+                drop.generateLightingData = true;
+                drop.numCapVertices = 2;
+                drop.widthCurve = taper;
+                drop.enabled = false;
+                return drop;
+            }
+
+            public int Outstanding { get; private set; }
+
+            public LineRenderer Rent()
+            {
+                Outstanding++;
+                return free.Count > 0 ? free.Pop() : Create();
+            }
+
+            public void Return(LineRenderer line)
+            {
+                if (!line) return;
+                Outstanding--;
+                line.enabled = false;
+                free.Push(line);
+            }
+
+            public void Dispose()
+            {
+                UnityEngine.Object.Destroy(Sparks);
+                UnityEngine.Object.Destroy(blood);
+                UnityEngine.Object.Destroy(Plate);
+                UnityEngine.Object.Destroy(Exposed);
+            }
+        }
+
+        public RoomHitFeedback(Transform parent, Shared shared)
+        {
+            this.shared = shared;
             var node = new GameObject("Contact");
             node.transform.SetParent(parent, false);
             root = parent;
@@ -125,42 +186,25 @@ namespace Kvartal.DemoCompare.RoomRuntime
             // Painted now, not at the first hit.
             woundTexture = WoundArt.Texture();
             mistTexture = WoundArt.Mist();
-            plateClip = MakeClip(true);
-            exposedClip = MakeClip(false);
             for (int i = 0; i < strokes.Length; i++)
             {
                 var stroke = new GameObject("Impact Streak").AddComponent<LineRenderer>();
                 stroke.transform.SetParent(node.transform, false);
-                stroke.sharedMaterial = material;
+                stroke.sharedMaterial = shared.Sparks;
                 stroke.positionCount = 2;
                 stroke.useWorldSpace = true;
                 stroke.generateLightingData = true;
                 stroke.enabled = false;
                 strokes[i] = stroke;
             }
-            bloodMaterial = new Material(shader);
-            bloodMaterial.SetColor("_BaseColor", new Color(.23f, .004f, .003f));
-            for (int i = 0; i < drops.Length; i++)
-            {
-                var drop = new GameObject("Blood Spray").AddComponent<LineRenderer>();
-                drop.transform.SetParent(node.transform, false);
-                drop.sharedMaterial = bloodMaterial;
-                drop.positionCount = 2;
-                drop.useWorldSpace = true;
-                drop.generateLightingData = true;
-                drop.numCapVertices = 2;
-                // A heavy head and a thin tail.
-                drop.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, .2f));
-                drop.enabled = false;
-                drops[i] = drop;
-            }
         }
 
         // Round wounds that follow the skin, and blood: the pack's splash, or fine drops and a haze.
-        public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through)
+        public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through, HivemindPool hive)
         {
             Stick(model, hit, hit.Normal, .085f);
-            bool volumetric = !BloodStyle.Own && SpawnVolume(hit.Point, hit.Normal);
+            if (hive != null) hive.Play(hit.Point, direction);
+            bool volumetric = hive != null || (!BloodStyle.Own && SpawnVolume(hit.Point, hit.Normal));
             float scale = BloodStyle.Size / BloodStyle.DefaultSize;
             if (!volumetric)
             {
@@ -183,10 +227,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         void Spray(Vector3 point, Vector3 outward, int count, float slowest, float fastest, float scale)
         {
+            drawingSpray = true;
             float Next(float from, float to) => from + (to - from) * (float)spread.NextDouble();
             for (int i = 0; i < count; i++)
             {
                 var jitter = new Vector3(Next(-.45f, .45f), Next(-.3f, .55f), Next(-.45f, .45f));
+                drops[nextDrop] ??= shared.Rent();
                 flights[nextDrop] = (point, (outward + jitter).normalized * Next(slowest, fastest),
                     Time.time, Next(.22f, .55f), Next(.0025f, .0065f) * scale);
                 nextDrop = (nextDrop + 1) % flights.Length;
@@ -217,15 +263,23 @@ namespace Kvartal.DemoCompare.RoomRuntime
             nextPuff = (nextPuff + 1) % puffs.Length;
         }
 
-        void DrawBlood()
+        void DrawBlood(float now)
         {
+            drawingSpray = false;
             for (int i = 0; i < drops.Length; i++)
             {
-                var flight = flights[i];
-                float age = Time.time - flight.born;
                 var drop = drops[i];
-                drop.enabled = flight.life > 0f && age < flight.life;
-                if (!drop.enabled) continue;
+                if (ReferenceEquals(drop, null)) continue;
+                var flight = flights[i];
+                float age = now - flight.born;
+                if (age >= flight.life)
+                {
+                    shared.Return(drop);
+                    drops[i] = null;
+                    continue;
+                }
+                drawingSpray = true;
+                if (!drop.enabled) drop.enabled = true;
                 var fall = Vector3.down * 9.81f;
                 var at = flight.from + flight.velocity * age + .5f * age * age * fall;
                 at.y = Mathf.Max(at.y, .006f);
@@ -237,12 +291,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
             foreach (var puff in puffs)
             {
                 if (!puff.node || !puff.node.gameObject.activeSelf) continue;
-                float progress = (Time.time - puff.born) / PuffTime;
+                float progress = (now - puff.born) / PuffTime;
                 if (progress >= 1f)
                 {
                     puff.node.gameObject.SetActive(false);
                     continue;
                 }
+                drawingSpray = true;
                 puff.node.localScale = Vector3.one * puff.size * (.35f + .65f * Mathf.Sqrt(progress));
                 if (BloodStyle.Viewer)
                     puff.node.rotation = Quaternion.LookRotation(puff.node.position - BloodStyle.Viewer.position);
@@ -301,27 +356,40 @@ namespace Kvartal.DemoCompare.RoomRuntime
             var axis = Mathf.Abs(Vector3.Dot(normal, Vector3.up)) < .9f ? Vector3.up : Vector3.right;
             tangent = Vector3.Cross(normal, axis).normalized;
             bitangent = Vector3.Cross(normal, tangent);
-            plate = armored;
-            started = Time.time;
-            material.SetColor("_BaseColor", new Color(1f, .66f, .20f));
+            started = armored ? Time.time : float.NegativeInfinity;
+            drawingSparks |= armored;
             source.transform.position = point;
-            source.PlayOneShot(plate ? plateClip : exposedClip, .67f);
+            source.PlayOneShot(armored ? shared.Plate : shared.Exposed, .67f);
             Draw();
         }
 
         public void Draw()
         {
-            for (int i = 0; i < volumes.Length; i++)
-                if (volumes[i] && volumes[i].activeSelf && Time.time >= expiry[i])
-                    volumes[i].SetActive(false);
-            DrawBlood();
-            float progress = (Time.time - started) / Duration;
+            if (!drawingSpray && !drawingSparks && float.IsPositiveInfinity(nextExpiry)) return;
+            float now = Time.time;
+            if (now >= nextExpiry)
+            {
+                nextExpiry = float.PositiveInfinity;
+                for (int i = 0; i < volumes.Length; i++)
+                {
+                    if (expiry[i] <= 0f) continue;
+                    if (now < expiry[i]) nextExpiry = Mathf.Min(nextExpiry, expiry[i]);
+                    else
+                    {
+                        if (volumes[i]) volumes[i].SetActive(false);
+                        expiry[i] = 0f;
+                    }
+                }
+            }
+            if (drawingSpray) DrawBlood(now);
+            if (!drawingSparks) return;
+            float progress = (now - started) / Duration;
+            drawingSparks = progress < 1f;
             for (int i = 0; i < strokes.Length; i++)
             {
                 var stroke = strokes[i];
-                // Sparks off a plate. Blood is drawn by Bleed alone.
-                stroke.enabled = progress < 1f && plate && i < 4;
-                if (!stroke.enabled) continue;
+                stroke.enabled = drawingSparks;
+                if (!drawingSparks) continue;
                 float angle = i * 1.71f + .3f;
                 var outwards = tangent * Mathf.Cos(angle) + bitangent * Mathf.Sin(angle);
                 var travel = outwards * .12f + surfaceNormal * .055f;
@@ -374,13 +442,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public void Dispose()
         {
-            UnityEngine.Object.Destroy(material);
-            UnityEngine.Object.Destroy(plateClip);
-            UnityEngine.Object.Destroy(exposedClip);
+            foreach (var drop in drops)
+                if (!ReferenceEquals(drop, null)) shared.Return(drop);
             foreach (var mark in marks) Release(mark);
             marks.Clear();
-            // The actor root destroys all pooled instances on reset or backend switch.
-            UnityEngine.Object.Destroy(bloodMaterial);
             foreach (var puff in puffs)
             {
                 if (puff.node) UnityEngine.Object.Destroy(puff.node.gameObject);

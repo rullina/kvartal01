@@ -30,3 +30,7 @@ override.cfg
 /unity/Kvartal01/Assets/Plugins/x86_64/kv_dc_arsa.dll*
 /unity/Kvartal01/Assets/Plugins.meta
 /unity/Kvartal01/Assets/Plugins/x86_64.meta
+
+# Licensed Realistic Blood VFX, staged by tools/demo-compare/stage_hivemind.py.
+/unity/Kvartal01/Assets/HivemindArena/
+/unity/Kvartal01/Assets/HivemindArena.meta

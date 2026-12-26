@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Kvartal.DemoCompare.ActorView
@@ -17,15 +18,6 @@ namespace Kvartal.DemoCompare.ActorView
         { Point = point; Normal = normal; Distance = distance; Part = part; Zone = zone; Surface = surface; }
     }
 
-    static class BoundsGrow
-    {
-        public static Bounds Including(this Bounds box, Vector3 point)
-        {
-            box.Encapsulate(point);
-            return box;
-        }
-    }
-
     // A shared fitted skin. Open has additional physical anchors and its own measured bind offsets.
     public sealed class ArsaModelView
     {
@@ -39,7 +31,7 @@ namespace Kvartal.DemoCompare.ActorView
         sealed class Surface
         {
             public SkinnedMeshRenderer Renderer;
-            public int[][] Triangles;
+            public Transform[] Bones;
             public HitZone[] Zones;
             public bool[] Cover; // thin patches and goggles: the armour under them decides the zone
             public int[] VertexPart;
@@ -54,17 +46,19 @@ namespace Kvartal.DemoCompare.ActorView
             public Vector3[] Vertices, Normals;
             public BoneWeight[] Weights;
             public int[] Triangles;
+            public int[][] Submeshes;
             public Matrix4x4[] Bindposes;
             // The wound's 1.5 mm in mesh units, and the longest posed edge in metres. 0 until measured.
             public float Lift, Longest;
         }
 
-        static readonly System.Collections.Generic.Dictionary<Mesh, Rest> rests =
-            new System.Collections.Generic.Dictionary<Mesh, Rest>();
-        static readonly System.Collections.Generic.List<Vector3> bakedVertices =
-            new System.Collections.Generic.List<Vector3>();
+        static readonly Dictionary<Mesh, Rest> rests =
+            new Dictionary<Mesh, Rest>();
+        static readonly List<Vector3> bakedVertices =
+            new List<Vector3>();
         static Mesh bakeBuffer;
         int pose;
+        Bounds poseBounds;
         public int PlatePart { get; }
 
         public ArsaModelView(GameObject model, Transform parent, PartPose[] rest, bool hasPlate)
@@ -137,19 +131,19 @@ namespace Kvartal.DemoCompare.ActorView
                 return bone;
             }
 
-            // Keep deformation valid when a falling limb leaves the imported animation bounds.
-            foreach (var renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>())
-                renderer.updateWhenOffscreen = true;
-
             surfaces = Array.ConvertAll(root.GetComponentsInChildren<SkinnedMeshRenderer>(), renderer =>
             {
                 var mesh = renderer.sharedMesh;
                 var materials = renderer.sharedMaterials;
-                var partOfBone = Array.ConvertAll(renderer.bones, PartOf);
+                var skinBones = renderer.bones;
+                var partOfBone = Array.ConvertAll(skinBones, PartOf);
+                // The current pose supplies bounds even when the skin is culled.
+                renderer.updateWhenOffscreen = false;
+                renderer.bounds = poseBounds;
                 var surface = new Surface
                 {
                     Renderer = renderer,
-                    Triangles = new int[mesh.subMeshCount][],
+                    Bones = skinBones,
                     Zones = new HitZone[mesh.subMeshCount],
                     Cover = new bool[mesh.subMeshCount],
                     Rest = RestOf(mesh)
@@ -157,7 +151,6 @@ namespace Kvartal.DemoCompare.ActorView
                 surface.VertexPart = Array.ConvertAll(surface.Rest.Weights, w => partOfBone[w.boneIndex0]);
                 for (int i = 0; i < mesh.subMeshCount; i++)
                 {
-                    surface.Triangles[i] = mesh.GetTriangles(i);
                     var material = i < materials.Length && materials[i] ? materials[i].name : "";
                     surface.Zones[i] = hasPlate ? Zone(material) : HitZone.Open;
                     surface.Cover[i] = hasPlate && (material.Contains("_Decals") || material.Contains("_Glass"));
@@ -202,7 +195,7 @@ namespace Kvartal.DemoCompare.ActorView
             foreach (var surface in surfaces)
             {
                 var vertices = Posed(surface);
-                foreach (var triangles in surface.Triangles)
+                foreach (var triangles in surface.Rest.Submeshes)
                     for (int i = 0; i < triangles.Length; i += 3)
                     {
                         if (surface.VertexPart[triangles[i]] != part || surface.VertexPart[triangles[i + 1]] != part
@@ -243,11 +236,15 @@ namespace Kvartal.DemoCompare.ActorView
         static Rest RestOf(Mesh mesh)
         {
             if (!rests.TryGetValue(mesh, out var rest))
+            {
                 rests[mesh] = rest = new Rest
                 {
                     Vertices = mesh.vertices, Normals = mesh.normals, Weights = mesh.boneWeights,
-                    Triangles = mesh.triangles, Bindposes = mesh.bindposes
+                    Triangles = mesh.triangles, Bindposes = mesh.bindposes,
+                    Submeshes = new int[mesh.subMeshCount][]
                 };
+                for (int i = 0; i < rest.Submeshes.Length; i++) rest.Submeshes[i] = mesh.GetTriangles(i);
+            }
             return rest;
         }
 
@@ -270,14 +267,23 @@ namespace Kvartal.DemoCompare.ActorView
         public void Present(PartPose[] frame)
         {
             pose++;
+            bool first = true;
             foreach (var part in frame)
             {
                 int id = part.NativeId;
                 var bone = bones[id];
                 if (anchors[id] != bone) anchors[id].SetPositionAndRotation(part.Position, part.Rotation);
-                if (bone)
-                    bone.SetPositionAndRotation(part.Position + part.Rotation * bindCenter[id], part.Rotation * bindRotation[id]);
+                if (!bone) continue;
+                var center = part.Position + part.Rotation * bindCenter[id];
+                bone.SetPositionAndRotation(center, part.Rotation * bindRotation[id]);
+                if (first) poseBounds = new Bounds(center, Vector3.zero);
+                else poseBounds.Encapsulate(center);
+                first = false;
             }
+            // Same 40 cm padding as the skin ray broad phase. Always follow falling limbs.
+            poseBounds.Expand(.8f);
+            if (surfaces != null)
+                foreach (var surface in surfaces) surface.Renderer.bounds = poseBounds;
         }
 
         // Ray test the posed skin itself, so a shot registers up to the visible edge of the body.
@@ -298,9 +304,9 @@ namespace Kvartal.DemoCompare.ActorView
             {
                 var surface = surfaces[s];
                 var vertices = Posed(surface);
-                for (int sub = 0; sub < surface.Triangles.Length; sub++)
+                for (int sub = 0; sub < surface.Rest.Submeshes.Length; sub++)
                 {
-                    var triangles = surface.Triangles[sub];
+                    var triangles = surface.Rest.Submeshes[sub];
                     for (int i = 0; i < triangles.Length; i += 3)
                     {
                         var a = vertices[triangles[i]];
@@ -350,6 +356,22 @@ namespace Kvartal.DemoCompare.ActorView
             return found;
         }
 
+        // Patch builds run synchronously on the Unity thread. Mesh setters copy these buffers.
+        static readonly List<Vector3> positions = new List<Vector3>(512);
+        static readonly List<Vector3> patchNormals = new List<Vector3>(512);
+        static readonly List<Vector2> uv = new List<Vector2>(512);
+        static readonly List<BoneWeight> bound = new List<BoneWeight>(512);
+        static readonly List<int> indices = new List<int>(2048);
+        static readonly Dictionary<int, int> patchVertex = new Dictionary<int, int>(512);
+
+        // Distance from a point to one axis of the triangle's bounding box.
+        static float Gap(float p, float a, float b, float c)
+        {
+            if (p < a && p < b && p < c) return Mathf.Min(a, Mathf.Min(b, c)) - p;
+            if (p > a && p > b && p > c) return p - Mathf.Max(a, Mathf.Max(b, c));
+            return 0f;
+        }
+
         // A copy of the skin triangles around the hit, with their bone weights, so the wound
         // bends and falls with the body. radius is half the painted square, in metres.
         public SkinnedMeshRenderer Patch(SkinHit hit, Vector3 outward, float radius, Material material)
@@ -364,11 +386,12 @@ namespace Kvartal.DemoCompare.ActorView
             var up = Mathf.Abs(outward.y) > .9f ? Vector3.forward : Vector3.up;
             var across = Vector3.Cross(up, outward).normalized;
             var rise = Vector3.Cross(outward, across);
-            var positions = new System.Collections.Generic.List<Vector3>();
-            var patchNormals = new System.Collections.Generic.List<Vector3>();
-            var uv = new System.Collections.Generic.List<Vector2>();
-            var bound = new System.Collections.Generic.List<BoneWeight>();
-            var indices = new System.Collections.Generic.List<int>();
+            positions.Clear();
+            patchNormals.Clear();
+            uv.Clear();
+            bound.Clear();
+            indices.Clear();
+            patchVertex.Clear();
             var triangles = surface.Rest.Triangles;
             float lift = surface.Rest.Lift;
             // Skinning stretches edges, hence the margin.
@@ -380,7 +403,13 @@ namespace Kvartal.DemoCompare.ActorView
                 var a = world[triangles[i]];
                 var b = world[triangles[i + 1]];
                 var c = world[triangles[i + 2]];
-                if (new Bounds(a, Vector3.zero).Including(b).Including(c).SqrDistance(hit.Point) > radius * radius) continue;
+                // Reject distant triangles in managed code before normals and skin weights.
+                float y = Gap(hit.Point.y, a.y, b.y, c.y);
+                if (y > radius) continue;
+                float x = Gap(hit.Point.x, a.x, b.x, c.x);
+                if (x > radius) continue;
+                float z = Gap(hit.Point.z, a.z, b.z, c.z);
+                if (x * x + y * y + z * z > radius * radius) continue;
                 var face = Vector3.Cross(b - a, c - a).normalized;
                 if (Vector3.Dot(face, outward) < .25f) continue;
                 // Skip the far side of a thin limb or a layer behind the struck one.
@@ -388,6 +417,12 @@ namespace Kvartal.DemoCompare.ActorView
                 for (int k = 0; k < 3; k++)
                 {
                     int v = triangles[i + k];
+                    if (patchVertex.TryGetValue(v, out int index))
+                    {
+                        indices.Add(index);
+                        continue;
+                    }
+                    patchVertex.Add(v, positions.Count);
                     var offset = (world[v] - hit.Point) / (2f * radius);
                     indices.Add(positions.Count);
                     positions.Add(rest[v] + normals[v] * lift);
@@ -409,7 +444,7 @@ namespace Kvartal.DemoCompare.ActorView
             var renderer = new GameObject("Wound").AddComponent<SkinnedMeshRenderer>();
             renderer.transform.SetParent(source.transform, false);
             renderer.sharedMaterial = material;
-            renderer.bones = source.bones;
+            renderer.bones = surface.Bones;
             renderer.rootBone = source.rootBone;
             renderer.sharedMesh = patch;
             renderer.localBounds = source.localBounds;
