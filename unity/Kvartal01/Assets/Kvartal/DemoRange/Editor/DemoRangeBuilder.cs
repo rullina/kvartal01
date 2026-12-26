@@ -51,7 +51,7 @@ namespace Kvartal.DemoRange.Editor
             {
                 FpsViewmodelLabScene.SaveRoomRig(weaponPath);
             }
-            catch (System.Exception error)
+            catch (InvalidDataException error)
             {
                 throw new BuildFailedException("Courtyard weapons require FPS Animation Pro and Knife FPS Animations. " +
                     "Run tools/fps-viewmodel-lab/stage.py with both licensed packages. " + error.Message);
