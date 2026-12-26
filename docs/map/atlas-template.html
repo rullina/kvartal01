@@ -88,6 +88,15 @@ h1 em{font-style:normal;color:var(--lamp)}
 section{padding:84px 0 0}
 .sub{color:var(--dim);max-width:64ch;margin:12px 0 0;font-size:17px}
 .nextup{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.build-progress{display:flex;align-items:center;gap:12px;margin-top:18px;color:var(--go);font-weight:700}
+.build-progress progress{width:36%;height:14px;accent-color:var(--go)}
+.build-route{display:grid;gap:16px;list-style:none;padding:0;margin:22px 0}
+.build-route li{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.build-route .plate{min-width:76px;text-align:center}
+.build-route p,.evidence{color:var(--dim);line-height:1.5;margin-top:5px}
+.evidence{margin:16px 0}
+.exit-list{margin-top:20px}
+.exit-list summary{cursor:pointer;color:var(--frost);font-weight:700;margin-bottom:12px}
 .goal{font-size:23px;line-height:1.45;margin:18px 0 22px;color:#dbe1ff}
 .checks{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:10px}
 .checks li{display:flex;gap:14px;align-items:flex-start;background:var(--deep);border:1px solid var(--edge);border-radius:12px;padding:12px 16px}
@@ -393,7 +402,7 @@ function hero(){
   });
  });
  return el("div",{class:"board",id:"top"},
-  el("div",{class:"toolbar"},el("h1",null,"From separate demos to ",el("em",null,"one game")),el("div",{class:"filters"},filters),
+  el("div",{class:"toolbar"},el("h1",null,"From the courtyard to ",el("em",null,"one encounter")),el("div",{class:"filters"},filters),
    el("div",{class:"zoom"},button("−",{"aria-label":"Zoom out"},()=>zoom(.85)),button("+",{"aria-label":"Zoom in"},()=>zoom(1.18)),button("Fit",{},()=>fit(true)))),
   view);
 }
@@ -401,16 +410,25 @@ function hero(){
 const shot=(name,alt,caption)=>el("figure",null,el("img",{src:D.media[name],alt}),el("figcaption",null,caption));
 
 function nextUp(){
- const [head,rest]=current.exit.split(/:\s(.*)/);
+ const [,rest]=current.exit.split(/:\s(.*)/);
  const items=rest?rest.replace(/\.$/,"").split("; "):[current.exit];
+ const built=D.release,done=current.tasks.filter(t=>t.state==="done").length,total=current.tasks.length;
  return el("section",{id:"next"},el("div",{class:"wrap"},
   el("div",{class:"nextup"},
    el("div",null,el("h2",null,current.id+" · "+current.name),
-    el("p",{class:"goal"},current.goal),
-    rest?el("p",{class:"sub",style:"margin:0 0 14px"},"Finished when all of this works "+head[0].toLowerCase()+head.slice(1)+":"):null,
-    el("ul",{class:"checks"},items.map(t=>el("li",null,t[0].toUpperCase()+t.slice(1)))),
-    el("a",{class:"button",href:"#"+current.id},"See the "+plural(current.tasks.length,"task"))),
-   shot("courtyard","A game frame: the courtyard with the Niva and Yarik the bird","The Niva, the school and Yarik in the courtyard."))));
+    el("div",{class:"build-progress"},el("progress",{max:total,value:done,"aria-label":current.id+" tasks completed"}),done+" of "+total+" tasks complete"),
+    el("p",{class:"sub"},D.today),
+    el("ol",{class:"build-route"},built.steps.map(step=>el("li",null,
+     el("a",{class:"plate",href:"#task-"+step.task},step.task),
+     el("div",null,el("h3",null,step.title),el("p",null,step.text))))),
+    el("a",{class:"button",href:"#asks",style:"margin-right:18px"},"Your playtest"),
+    el("a",{href:"#play"},"Controls")),
+   el("div",null,
+    shot("courtyard","Yarik beside the Niva at the courtyard spawn, with the M1911 equipped","Windows · "+built.revision.slice(0,7)+" · Starting view"),
+    el("p",{class:"evidence"},built.proof," ",el("a",{href:REPO+"/actions/runs/"+built.run},"Build results")),
+    el("details",{class:"exit-list"},el("summary",null,current.id+" completion checklist"),
+     el("p",{class:"goal"},current.goal),el("ul",{class:"checks"},items.map(t=>el("li",null,t[0].toUpperCase()+t.slice(1)))),
+     el("a",{href:"#"+current.id},"See the "+plural(total,"task")))))));
 }
 
 function needed(){
@@ -424,7 +442,7 @@ function roadmap(){
   const tone=p.status;
   return el("details",{class:"phase"+(p.id===D.current?" on":""),id:p.id,open:p.id===D.current?"":null},
    el("summary",null,el("span",{class:"stop"},el("span",{class:"plate"},p.id)),el("img",{src:D.media[p.picture],alt:PICTURE_ALT}),el("h3",null,p.name),el("p",null,p.goal),
-     el("span",{class:"tag "+tone},label,el("small",null,plural(p.tasks.length,"task")))),
+     el("span",{class:"tag "+tone},label,el("small",null,p.tasks.filter(t=>t.state==="done").length+" of "+plural(p.tasks.length,"task")+" done"))),
    el("div",{class:"inside"},el("p",{class:"exit"},"Finished when: "+p.exit),
     el("div",{class:"tasks"},p.tasks.map(t=>el("article",{class:"task "+stateOf(t,p),id:"task-"+t.id},
      el("div",{class:"top"},el("span",{class:"id"},t.id),el("h3",null,t.name)),
@@ -441,7 +459,7 @@ function systems(){
  const count=state=>D.systems.filter(s=>s.state===state).length;
  const present=Object.keys(STATES).filter(count);
  return el("section",{id:"systems"},el("div",{class:"wrap"},el("h2",null,"State of the game"),
-  el("p",{class:"sub"},"Read from the code on "+D.updated+" (main "+D.base+"). Playable means the courtyard build has it, not that you accepted it."),
+  el("p",{class:"sub"},"Reviewed on "+D.updated+" (main "+D.base+"). Playable means the feature is in the courtyard. Your playtest is a separate check."),
   el("div",{class:"bar","aria-hidden":"true"},present.map(k=>el("i",{style:"flex:"+count(k)+";background:"+COLORS[k]}))),
   el("div",{class:"counts"},present.map(k=>el("span",{class:k},el("b",null,String(count(k))),el("span",{class:"state"},STATES[k][0])))),
   el("div",{class:"grid"},D.systems.map(s=>el("div",{class:"card "+s.state,id:"sys-"+s.id},

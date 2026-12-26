@@ -42,6 +42,14 @@ async function checkAtlas(browser,errors){
   await page.locator(".mnode.task").first().waitFor();
   const current=atlas.phases.find(p=>p.id===atlas.current);
   assert.equal(await page.locator("#next h2").innerText(),current.id+" · "+current.name);
+  const progress=page.locator("#next progress");
+  assert.equal(await progress.getAttribute("max"),String(current.tasks.length));
+  assert.equal(await progress.getAttribute("value"),String(current.tasks.filter(t=>t.state==="done").length));
+  assert.equal(await page.locator("#next .evidence a").getAttribute("href"),"https://github.com/rullina/kvartal01/actions/runs/"+atlas.release.run);
+  assert.deepEqual(await page.locator("#next .build-route a").allTextContents(),atlas.release.steps.map(s=>s.task));
+  for(const step of atlas.release.steps){
+   assert.equal(await page.locator('[id="task-'+step.task+'"]').count(),1);
+  }
   assert.match(await page.locator("#"+current.id+"[open] summary .tag").textContent(),/^Current phase/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"overflow at "+width);
   await page.waitForTimeout(600);
