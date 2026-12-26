@@ -80,8 +80,8 @@ Believable weight and suspension, and damage that changes how the car drives.
 
 | Task | Done when | After | Model |
 |---|---|---|---|
-| P3.1 Choose the vehicle physics | Tuning our own model is compared with a bought package (for example NWH Vehicle Physics 2 or Edy's); you decide. | P1.1 | Sol High |
-| P3.2 Handling | Progressive brake and steering, suspension, surfaces and rollover pass scripted slalom, brake and bump runs, then your drive. | P3.1, P1.6 | Astra High |
+| P3.1 Choose the vehicle physics (done) | Tuning our own model is compared with a bought package (for example NWH Vehicle Physics 2 or Edy's); you decide. | P1.1 | Sol High |
+| P3.2 Handling (active) | Progressive brake and steering, suspension, surfaces and rollover pass scripted slalom, brake and bump runs, then your drive. | P3.1, P1.6 | Astra High |
 | P3.3 Mechanical damage | A front-corner hit makes the car pull; tyres, engine and lights can fail; restart repairs. | P3.2 | Sol High |
 | P3.4 Cars against people and bullets | Run-overs, cars as cover, bullet damage. | P2.5, P3.2 | Sol High |
 | P3.5 Second car | A UAZ or police car drives with its own settings. | P3.2 | Sol Medium |
@@ -140,7 +140,7 @@ A first mission with cutscenes and saves.
 |---|---|---|---|---|
 | Player movement | Playable | The courtyard uses Core/Player for walking, running, crouching, jumping, going prone and climbing steps. Standing height is 1.74 m with eyes at 1.59 m. | Check movement feel on Windows. Verify scale across characters, cars and doorways in P1.5. | P1 |
 | Cameras | Playable | First person on foot. The Niva has a cabin view and a centred chase camera that smooths turns, pulls in near walls and returns after free look. | Drive past walls and around corners on Windows to judge the camera. | P1 |
-| Vehicle handling | Playable | One Niva with gears, springs, anti-roll bars and tyre grip (our own model). | Brake is instant and full. Every surface counts as dry road. A parked car stops reacting to hits. Likely to roll in sharp turns (estimate from the numbers, not measured). Police car and helicopter code is unused. | P3 |
+| Vehicle handling | Playable | One Niva with gears, springs, anti-roll bars and tyre grip (our own model). Brake builds up, full-key steering no longer rolls or spins it, tagged ground changes grip, a parked car can be pushed and R puts it back on its wheels. | Drive it on Windows to judge the feel. The courtyard ground is all paved, so wet, grass and gravel grip cannot be felt yet. Police car and helicopter code is unused. | P3 |
 | Vehicle damage | Playable | Dents, cracked glass, lamps follow the body. | Crashes do not change driving: the bent-wheel code is never called. No engine or tyre damage. | P3 |
 | Weapons | Playable | Courtyard and combat room share animated arms, M1911, AKX200 and knife. Courtyard attacks use one hit system. Game builds require both licensed packs. | Both scenes use slow projectiles. Courtyard firing, reloads and knife reach still need a PC playtest. | P1 |
 | Health and hits | Partly playable | Both demos track health and hit reactions. | Two different rule sets (officer 300, combat room 100). Shared damage rules exist but only the officer uses them. | P1 |
