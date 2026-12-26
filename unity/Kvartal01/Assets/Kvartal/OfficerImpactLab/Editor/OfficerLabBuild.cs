@@ -13,14 +13,14 @@ namespace Kvartal.OfficerImpactLab.Editor
     {
         const string Output = "Build/OfficerImpactLab/Win64/OfficerImpactLab.exe";
 
-        [MenuItem("Kvartal/Стенды/I-13 · Открыть")]
+        [MenuItem("Kvartal/Labs/I-13 · Open")]
         public static void Open()
         {
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 EditorSceneManager.OpenScene(OfficerLab.ScenePath);
         }
 
-        [MenuItem("Kvartal/Стенды/I-13 · Собрать Win64")]
+        [MenuItem("Kvartal/Labs/I-13 · Build Win64")]
         public static void BuildWin64()
         {
             ProjectBootstrap.Apply("urp", false);

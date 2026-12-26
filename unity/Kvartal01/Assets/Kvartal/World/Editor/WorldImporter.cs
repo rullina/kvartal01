@@ -39,7 +39,7 @@ namespace Kvartal.World.Editor
 
     public static class WorldImporter
     {
-        [MenuItem("Kvartal/Мир/Импортировать выгрузку мира…")]
+        [MenuItem("Kvartal/World/Import world export…")]
         static void OpenWindow() { EditorWindow.GetWindow<WorldImportWindow>("World import").Show(); }
 
         /// <summary>Batch command: Unity -batchmode -quit -projectPath unity/Kvartal01 -executeMethod Kvartal.World.Editor.WorldImporter.ImportFromCommandLine -world-export DIRECTORY [-repo-root ROOT] [-world-scope district|school]</summary>

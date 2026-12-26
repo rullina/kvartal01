@@ -23,7 +23,7 @@ namespace Kvartal.FpsViewmodelLab
         private const string KnifeHands = Knife + "/Character/Animations/AS_Hands_";
         private const string KnifeClips = Knife + "/Weapon/Animations/AS_Knife_";
 
-        [MenuItem("Квартал 01/FPS-стенд/Собрать и открыть сцену")]
+        [MenuItem("Kvartal 01/FPS Lab/Build and open scene")]
         public static void Create()
         {
             var assets = new LabAssets();
@@ -87,7 +87,7 @@ namespace Kvartal.FpsViewmodelLab
             }
         }
 
-        [MenuItem("Квартал 01/FPS-стенд/Проверить импорт")]
+        [MenuItem("Kvartal 01/FPS Lab/Verify import")]
         // Sampling an imported FBX clip did nothing in the built player: the knife hands never moved.
         // Copy those curves into legacy clips, which a player can sample without an avatar.
         private static void MakePlayable(FpsViewmodelLab.Item[] items)

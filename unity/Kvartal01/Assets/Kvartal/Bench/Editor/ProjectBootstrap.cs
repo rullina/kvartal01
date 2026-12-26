@@ -16,7 +16,7 @@ namespace Kvartal.BenchTools
     {
         public const string RenderingDir = "Assets/Kvartal/Rendering";
 
-        [MenuItem("Kvartal/Подготовить проект (URP, настройки игрока)")]
+        [MenuItem("Kvartal/Set up project (URP, Player settings)")]
         public static void RunFromMenu()
         {
             Apply("urp", false);

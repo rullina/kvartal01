@@ -18,19 +18,19 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
         const string Generated = "Assets/Kvartal/Bench/Generated/NavigationPassage";
         const string ScenePath = Generated + "/NavigationPassage.unity";
 
-        [MenuItem("Kvartal/Навигация/Открыть проверку прохода")]
+        [MenuItem("Kvartal/Navigation/Open passage test")]
         public static void Open()
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
             {
-                EditorUtility.DisplayDialog("Passage test", "Enable URP with Kvartal → Подготовить проект (URP, настройки игрока).", "OK");
+                EditorUtility.DisplayDialog("Passage test", "Enable URP via Kvartal → Set up project (URP, Player settings).", "OK");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             SaveNewScene("local");
         }
 
-        [MenuItem("Kvartal/Навигация/Собрать проверку прохода Win64")]
+        [MenuItem("Kvartal/Navigation/Build passage test for Win64")]
         public static void BuildWin64()
         {
             if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

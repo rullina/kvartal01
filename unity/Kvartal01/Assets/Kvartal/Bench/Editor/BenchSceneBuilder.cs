@@ -22,7 +22,7 @@ namespace Kvartal.BenchTools
         static string pipeline = "urp";
         static readonly Dictionary<string, Material> mats = new Dictionary<string, Material>();
 
-        [MenuItem("Kvartal/Замер/Построить сцены замера (URP)")]
+        [MenuItem("Kvartal/Benchmark/Create benchmark scenes (URP)")]
         public static void BuildFromMenu() { BuildAll("urp"); }
 
         public static void BuildAll(string kind)

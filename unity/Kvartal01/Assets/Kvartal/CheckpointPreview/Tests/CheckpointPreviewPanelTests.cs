@@ -26,7 +26,7 @@ namespace Kvartal.CheckpointPreview.Tests
                 "kvartal-i24-" + Guid.NewGuid().ToString("N")));
 
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            Assert.That(EditorApplication.ExecuteMenuItem("Kvartal/Проверки/Открыть полигон контрольной точки"), Is.True);
+            Assert.That(EditorApplication.ExecuteMenuItem("Kvartal/Checks/Open checkpoint test scene"), Is.True);
             Assert.That(SceneManager.GetActiveScene().path, Is.EqualTo(GeneratedScene));
             EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(GeneratedScene);
 

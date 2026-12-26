@@ -20,19 +20,19 @@ namespace Kvartal.School.FirePreview.Editor
         const string ScenePath = Assets + "/FireRoom.unity";
         static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
 
-        [MenuItem("Kvartal/Школа/Открыть пробу огня и дыма")]
+        [MenuItem("Kvartal/School/Open fire and smoke test")]
         public static void Open()
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
             {
-                EditorUtility.DisplayDialog("Fire and smoke test", "Enable URP with Kvartal → Подготовить проект (URP, настройки игрока).", "OK");
+                EditorUtility.DisplayDialog("Fire and smoke test", "Enable URP via Kvartal → Set up project (URP, Player settings).", "OK");
                 return;
             }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             Save(EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single));
         }
 
-        [MenuItem("Kvartal/Школа/Собрать пробу огня и дыма Win64")]
+        [MenuItem("Kvartal/School/Build fire and smoke test for Win64")]
         public static void BuildWin64()
         {
             bool interactive = !Application.isBatchMode;

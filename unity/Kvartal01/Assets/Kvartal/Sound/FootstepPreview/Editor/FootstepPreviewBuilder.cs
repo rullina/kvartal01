@@ -21,7 +21,7 @@ namespace Kvartal.Sound.FootstepPreview
             new Color(.23f, .52f, .30f), new Color(.43f, .55f, .67f), new Color(.68f, .49f, .29f)
         };
 
-        [MenuItem("Kvartal/Звук/Открыть полигон шагов")]
+        [MenuItem("Kvartal/Audio/Open footstep test scene")]
         public static void Open()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode ||
