@@ -95,7 +95,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             foreach (bool arsa in new[] { true, false })
             {
                 var side = arsa ? "ARSA" : "Open";
-                int target = arsa ? 3 : 11, head = arsa ? 4 : 12, leg = arsa ? 11 : 1;
+                // These independent arena seeds take the reach branch on their first leg hit.
+                int target = arsa ? 5 : 13, head = arsa ? 4 : 12, leg = arsa ? 11 : 1;
                 float before = s.Part(target, head).y;
                 // Aim at the drawn thigh: a part's anchor may sit at its joint, off the skin.
                 var from = s.Part(target, leg) + new Vector3(0f, .1f, 1.6f);

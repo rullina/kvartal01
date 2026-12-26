@@ -7,7 +7,7 @@ namespace Kvartal.DemoCompare.ActorView.Tests
     public sealed class OpenSkinViewTests
     {
         [Test]
-        public void ProtectedSkinLimitsAnExtremeNeckRotationWithoutMovingTheNativeAnchor()
+        public void ProtectedSkinLimitsExtremeRotationsWithoutMovingNativeAnchors()
         {
             var parent = new GameObject("Open neck fixture");
             try
@@ -20,14 +20,19 @@ namespace Kvartal.DemoCompare.ActorView.Tests
                     hasPlate: true, protectPose: true);
                 var renderer = parent.GetComponentInChildren<SkinnedMeshRenderer>();
                 var neck = renderer.bones.Single(bone => bone.name == "Arsa_Neck");
-                var neutral = neck.rotation;
-                const int nativeNeck = 11;
+                var wrist = renderer.bones.Single(bone => bone.name == "Arsa_LeftHand");
+                var neckNeutral = neck.rotation;
+                var wristNeutral = wrist.rotation;
+                const int nativeNeck = 11, nativeWrist = 16;
                 var turn = Quaternion.Euler(150f, 0f, 0f);
                 rest[nativeNeck] = new PartPose(nativeNeck, rest[nativeNeck].Position, turn);
+                rest[nativeWrist] = new PartPose(nativeWrist, rest[nativeWrist].Position, turn);
                 view.Present(rest);
 
-                Assert.That(Quaternion.Angle(neck.rotation, neutral), Is.InRange(38f, 41f));
+                Assert.That(Quaternion.Angle(neck.rotation, neckNeutral), Is.InRange(38f, 41f));
+                Assert.That(Quaternion.Angle(wrist.rotation, wristNeutral), Is.InRange(53f, 56f));
                 Assert.That(Quaternion.Angle(view.Anchor(nativeNeck).rotation, turn), Is.LessThan(.01f));
+                Assert.That(Quaternion.Angle(view.Anchor(nativeWrist).rotation, turn), Is.LessThan(.01f));
             }
             finally { Object.DestroyImmediate(parent); }
         }

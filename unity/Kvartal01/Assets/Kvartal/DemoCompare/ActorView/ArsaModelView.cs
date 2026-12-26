@@ -38,6 +38,7 @@ namespace Kvartal.DemoCompare.ActorView
         readonly bool protectOpenPose;
         readonly int[] boneOrder;
         readonly Quaternion neckBind, headBind;
+        readonly Quaternion leftWristBind, rightWristBind;
 
         sealed class Surface
         {
@@ -140,6 +141,8 @@ namespace Kvartal.DemoCompare.ActorView
             {
                 neckBind = Quaternion.Inverse(chest.rotation) * bones[11].rotation;
                 headBind = Quaternion.Inverse(chest.rotation) * bones[12].rotation;
+                leftWristBind = Quaternion.Inverse(bones[15].rotation) * bones[16].rotation;
+                rightWristBind = Quaternion.Inverse(bones[19].rotation) * bones[20].rotation;
             }
             Present(rest);
 
@@ -326,6 +329,10 @@ namespace Kvartal.DemoCompare.ActorView
                     {
                         if (id == 15 || id == 16 || id == 19 || id == 20)
                             position = ClearTorso(position, id == 16 || id == 20);
+                        if (id == 16)
+                            rotation = Quaternion.RotateTowards(bones[15].rotation * leftWristBind, rotation, 55f);
+                        else if (id == 20)
+                            rotation = Quaternion.RotateTowards(bones[19].rotation * rightWristBind, rotation, 55f);
                         else if (id == 11)
                             rotation = Quaternion.RotateTowards(chest.rotation * neckBind, rotation, 40f);
                         else if (id == 12)
