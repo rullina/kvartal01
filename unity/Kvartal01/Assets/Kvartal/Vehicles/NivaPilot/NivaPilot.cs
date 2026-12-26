@@ -327,7 +327,21 @@ namespace Kvartal.Vehicles.Pilot
             string mode = !Seated ? "walk" : (CabinView ? "cabin" : "exterior");
             int near = !Seated && AtDriverDoor() ? 1 : 0;
             Debug.Log(FormattableString.Invariant(
-                $"KV-ROUTE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} mode={mode} near={near} px={player.x:F3} py={player.y:F3} pz={player.z:F3} cx={vehicle.x:F3} cy={vehicle.y:F3} cz={vehicle.z:F3} cyaw={car.transform.eulerAngles.y:F3} speed={car.Speed:F3} gear={car.Gear} pedal={car.PedalInput:F2} handbrake={(car.HandbrakeInput ? 1 : 0)} damage_ready={(car.DamageReady ? 1 : 0)} impacts={car.DamageImpacts} damage={car.DamageScore:F6} mesh={car.MeshDent:F6}{car.TraceWindshield()}"));
+                $"KV-ROUTE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} mode={mode} near={near} px={player.x:F3} py={player.y:F3} pz={player.z:F3} cx={vehicle.x:F3} cy={vehicle.y:F3} cz={vehicle.z:F3} cyaw={car.transform.eulerAngles.y:F3} speed={car.Speed:F3} gear={car.Gear} pedal={car.PedalInput:F2} handbrake={(car.HandbrakeInput ? 1 : 0)} damage_ready={(car.DamageReady ? 1 : 0)} impacts={car.DamageImpacts} damage={car.DamageScore:F6} mesh={car.MeshDent:F6}{car.TraceWindshield()}{TraceInput()}"));
+        }
+
+        // Tells a key that Unity never saw from a key the pilot ignored: bits w=1, s=2, space=4.
+        string TraceInput()
+        {
+#if ENABLE_INPUT_SYSTEM
+            Keyboard keys = Keyboard.current;
+            int held = keys == null ? 0 : (keys.wKey.isPressed ? 1 : 0) | (keys.sKey.isPressed ? 2 : 0) | (keys.spaceKey.isPressed ? 4 : 0);
+#else
+            int held = (Input.GetKey(KeyCode.W) ? 1 : 0) | (Input.GetKey(KeyCode.S) ? 2 : 0) | (Input.GetKey(KeyCode.Space) ? 4 : 0);
+#endif
+            var (_, focused, locked) = ControlContext();
+            return FormattableString.Invariant(
+                $" dt={Time.unscaledDeltaTime:F3} keys={held} focus={(focused ? 1 : 0)} lock={(locked ? 1 : 0)} menu={(pauseMenu != null && pauseMenu.Paused ? 1 : 0)}");
         }
 
         void ShowNote(string value)
