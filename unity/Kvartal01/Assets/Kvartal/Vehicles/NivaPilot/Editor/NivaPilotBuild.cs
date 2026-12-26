@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text.RegularExpressions;
 using Kvartal.BenchTools;
 using Kvartal.Contracts;
 using Kvartal.DemoRange.Editor;
@@ -24,8 +22,6 @@ namespace Kvartal.Vehicles.Pilot.Editor
         const string GlbPath = DirectoryPath + "/niva_v2.glb";
         const string ScenePath = DirectoryPath + "/NivaPilot.unity";
         const string CourtyardPath = DirectoryPath + "/CourtyardNiva.unity";
-        const string ReactionPath = "Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity";
-        const string OfficerLabPath = "Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity";
         const string CourtyardReference = "Assets/Kvartal/VisualDemo/Courtyard.unity";
         const string CourtyardMaterials = "Assets/Kvartal/VisualDemo/Materials/";
         static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
@@ -51,60 +47,37 @@ namespace Kvartal.Vehicles.Pilot.Editor
             CreateScene(source);
         }
 
-        public static void BuildWin64() => Build(BuildTarget.StandaloneWindows64, "Build/NivaPilot/Win64/NivaPilot.exe");
-
-        // The shared EXE opens the courtyard itself; the standalone Niva entry remains separate.
-        public static void BuildCourtyardWin64() =>
-            Build(BuildTarget.StandaloneWindows64, "Build/Win64/Kvartal01.exe", courtyard: true);
-
-        static void Build(BuildTarget target, string output, bool courtyard = false)
+        public static void BuildWin64()
         {
-            string revision = courtyard ? ReadSourceRevision() : "local";
+            const string output = "Build/NivaPilot/Win64/NivaPilot.exe";
             ProjectBootstrap.Apply("urp", false);
-            if (courtyard) PlayerSettings.SetGraphicsAPIs(target, new[] { GraphicsDeviceType.Direct3D11 });
-            CreateScene(SourceGlbPath(), courtyard, revision);
-            string scene = courtyard ? CourtyardPath : ScenePath;
-            var scenes = new List<string> { scene };
-            string[] args = Environment.GetCommandLineArgs();
-            if (courtyard && Array.IndexOf(args, "-kvReactionBuild") >= 0) scenes.Add(ReactionPath);
-            if (courtyard) scenes.Add(OfficerLabPath);
-            if (courtyard) scenes.Add("Assets/Kvartal/StandingDuel/StandingDuel.unity");
-            var options = new BuildPlayerOptions
-            {
-                scenes = scenes.ToArray(),
-                locationPathName = output,
-                target = target,
-                options = BuildOptions.StrictMode
-            };
+            CreateScene(SourceGlbPath());
             string directory = Path.GetDirectoryName(output);
             Directory.CreateDirectory(directory);
-            var result = BuildPipeline.BuildPlayer(options).summary;
+            var result = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { ScenePath },
+                locationPathName = output,
+                target = BuildTarget.StandaloneWindows64,
+                options = BuildOptions.StrictMode
+            }).summary;
             if (result.result != BuildResult.Succeeded)
                 throw new BuildFailedException($"KV-NIVA BUILD {result.result}, errors={result.totalErrors}");
             File.Copy(RepositoryFile("credits/niva-pilot.txt"), Path.Combine(directory, "niva-pilot.txt"), true);
-            if (courtyard)
-            {
-                File.Copy(RepositoryFile("credits/visual-demo.md"), Path.Combine(directory, "courtyard-credits.md"), true);
-                DemoRangeBuilder.CopyNotices(directory);
-                File.WriteAllText(Path.Combine(directory, "build.txt"), $"Win64 Succeeded — {scene} sha={revision}\n");
-            }
-            Debug.Log($"KV-NIVA BUILD PASS {target} {result.totalSize} bytes: {output}");
+            Debug.Log($"KV-NIVA BUILD PASS {result.totalSize} bytes: {output}");
+        }
+
+        /// <summary>Courtyard content for the game build (Kvartal.Game.Editor.GameBuild). Leaves the scene open.</summary>
+        public static string CreateCourtyard(string revision)
+        {
+            CreateScene(SourceGlbPath(), true, revision);
+            return CourtyardPath;
         }
 
         static string RepositoryFile(string relativePath) =>
             Path.GetFullPath(Path.Combine(Application.dataPath, "../../..", relativePath));
 
         static string SourceGlbPath() => RepositoryFile("assets/vehicles/niva/niva_v2.glb");
-
-        static string ReadSourceRevision()
-        {
-            string[] args = Environment.GetCommandLineArgs();
-            int index = Array.IndexOf(args, "-kvRouteSource");
-            if (index < 0) return "local";
-            if (index + 1 >= args.Length || !Regex.IsMatch(args[index + 1], @"\A[0-9a-f]{40}\z"))
-                throw new BuildFailedException("-kvRouteSource requires the full SHA from git rev-parse HEAD.");
-            return args[index + 1];
-        }
 
         static void CreateScene(string source, bool courtyard = false, string revision = "local")
         {

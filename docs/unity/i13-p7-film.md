@@ -25,7 +25,7 @@ mkdir -p "$WIN64" "$DELIVERY"
 (
   cd "$REPO/unity/Kvartal01"
   "$UNITY" -batchmode -nographics -quit -projectPath "$PWD" -buildTarget Win64 \
-    -executeMethod Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64 \
+    -executeMethod Kvartal.Game.Editor.GameBuild.BuildWin64 \
     -kvRouteSource "$REVISION" -logFile "$DELIVERY/build.log"
   cp -a Build/Win64/. "$WIN64/"
 )

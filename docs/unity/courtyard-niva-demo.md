@@ -17,12 +17,12 @@ Run PowerShell from the root of a full clean rullina/kvartal01 clone. Install Un
 $sha = git rev-parse HEAD
 $unity = 'C:\Program Files\Unity\Hub\Editor\6000.3.30f1\Editor\Unity.exe'
 & $unity -batchmode -quit -projectPath "$PWD/unity/Kvartal01" -buildTarget Win64 `
-  -executeMethod Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64 `
+  -executeMethod Kvartal.Game.Editor.GameBuild.BuildWin64 `
   -kvRouteSource $sha -logFile "$PWD/courtyard-build.log" | Out-Host
 if ($LASTEXITCODE -ne 0) { throw 'Unity build failed. See courtyard-build.log.' }
 ```
 
-The build produces `unity/Kvartal01/Build/Win64/Kvartal01.exe` with the `CourtyardNiva` scene, plus `niva-pilot.txt`, `courtyard-credits.md` and `build.txt` with the SHA. The player logs its SHA on startup. Unity CI calls the same method and runs the EXE under Wine on the same runner. M4 sends normal input through the window. Enable `save_zip` on a manual Unity CI run to download the archive.
+The [Game module](../../unity/Kvartal01/Assets/Kvartal/Game/Editor/GameBuild.cs) builds `unity/Kvartal01/Build/Win64/Kvartal01.exe` with the `CourtyardNiva` scene, plus `niva-pilot.txt`, `courtyard-credits.md` and `build.txt` with the SHA. The player logs `KV-GAME START` with its SHA on startup. Unity CI calls the same method and runs the EXE under Wine on the same runner. M4 sends normal input through the window. Enable `save_zip` on a manual Unity CI run to download the archive.
 
 For full acceptance, run this check on an active Windows desktop. It launches the EXE without arguments, verifies the SHA, sends Windows keystrokes and saves four frames and a log to the output directory.
 
