@@ -2,7 +2,21 @@
 
 In [rullina/kvartal01](https://github.com/rullina/kvartal01), `FirstRun-Unity.cmd` builds `unity/Kvartal01` for Win64 with Unity 6000.3.30f1 and URP 17.3. It includes every enabled scene in Build Settings. `Boot` starts first, followed in the list by `CharacterReactionDemo`. For `CourtyardNiva`, follow the [courtyard and Niva build guide](courtyard-niva-demo.md#build-and-verify). The playable route to room 203 has a [separate project and verification command](../../tools/unity203/ROUTE.md).
 
-For manual setup, look up [Unity editor commands in English](editor-menus.md) by action or exact menu path.
+For setup, find [Unity editor commands](editor-menus.md) by action or exact path. For a playtest, search [English prompts and scene labels](game-text.csv). For prologue speech, use the [recording sheet](../../Yarik-32.md).
+
+## Read game text in English
+
+Look up a label by both file and original text. The same word can mean a fighter’s stance in `ReactionDemo.cs` and a ring post in `DuelStage.cs`. Use `RouteUI.cs` for the room 203 pilot, `Route.cs` for objectives, `NivaPilot.cs` for driving and `OfficerPanel.cs` for I-13.
+
+To list driving controls in PowerShell from the repository root, run
+
+```powershell
+Import-Csv docs/unity/game-text.csv | Where-Object file -eq 'NivaPilot.cs' | Select-Object en
+```
+
+The CSV is a reading aid. It leaves the game language, recordings and timing unchanged. Keep original values in scene paths, saves, fixtures and tests. For example, `DuoYard.cs` looks up objects by name and `Route.cs` matches room text. An English substitution can break those checks.
+
+When a label changes, update its row. Copy the exact source literal without enclosing quotes. For JSON, decode strings and write line breaks as `\n`. Preserve spaces at fragment boundaries, format expressions in braces, units and key bindings. Keep one row per file and source string.
 
 ## Run from the repository root
 
