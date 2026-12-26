@@ -75,10 +75,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
             body.position = at;
             body.rotation = Quaternion.identity;
             car.transform.SetPositionAndRotation(at, Quaternion.identity);
-            // A parked car is kinematic and takes no velocity.
-            if (body.isKinematic) return;
             body.linearVelocity = velocity;
             body.angularVelocity = Vector3.zero;
+            // A sleeping car would hang where it was put.
+            body.WakeUp();
         }
 
         // Down the lane at x, from behind the fighters, at the set speed.

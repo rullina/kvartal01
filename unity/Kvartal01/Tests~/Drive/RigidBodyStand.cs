@@ -42,7 +42,6 @@ namespace Kvartal.Vehicles.Drive.Tests
         }
         public Vector3 AngularVelocity { get; set; }
         public bool Sleeping { get; set; }
-        public bool Frozen { get; set; }
         public double AngularDamp = 0.22;
 
         private readonly Vector3 _com;
@@ -124,7 +123,7 @@ namespace Kvartal.Vehicles.Drive.Tests
         /// <summary>One engine step applies gravity, integrates and clears forces.</summary>
         public void Integrate(double dt)
         {
-            if (Frozen || Sleeping)
+            if (Sleeping)
             {
                 _force = Vector3.Zero;
                 _torque = Vector3.Zero;

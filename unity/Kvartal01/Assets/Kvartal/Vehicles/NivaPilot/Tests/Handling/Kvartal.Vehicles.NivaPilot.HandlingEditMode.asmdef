@@ -1,0 +1,8 @@
+{
+    "name": "Kvartal.Vehicles.NivaPilot.HandlingEditMode",
+    "includePlatforms": ["Editor"],
+    "references": ["Kvartal.Vehicles.NivaPilot", "Kvartal.Vehicles.Drive", "Kvartal.Contracts", "Kvartal.Core.Ballistics"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "defineConstraints": ["UNITY_INCLUDE_TESTS"],
+    "autoReferenced": false
+}
