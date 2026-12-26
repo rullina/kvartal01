@@ -1,0 +1,4 @@
+{
+  "name": "Kvartal.BodyLab",
+  "references": ["Kvartal.DemoCompare.ActorView"]
+}

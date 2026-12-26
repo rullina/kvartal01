@@ -94,7 +94,7 @@ jobs:
           cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
           result=0
           for engine in ARSA Open PhysX; do
-            timeout 480 xvfb-run -a wine BodyLab.exe -force-glcore -screen-fullscreen 0 -screen-width 960 -screen-height 540 -logFile "$engine.log" -p21 "$engine" || result=1
+            timeout 480 xvfb-run -a wine BodyLab.exe -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -logFile "$engine.log" -p21 "$engine" || result=1
             grep -E '^P21|Exception|error' "$engine.log" | tail -40 || true
             grep -q '^P21 COMPLETE' "$engine.log" || result=1
           done
