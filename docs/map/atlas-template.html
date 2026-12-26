@@ -161,7 +161,7 @@ code{display:block;font-size:11.5px;word-break:break-all;margin-top:6px}
 </head>
 <body>
 <header><div class="wrap"><a class="plate" href="#top">КВАРТАЛ 01</a>
- <nav><a href="#top" data-map>Map</a><a href="#next">Next phase</a><a href="#roadmap">Roadmap</a><a href="#systems">Systems</a><a href="#rules">Rules</a><a href="#work">Work now</a></nav>
+ <nav><a href="#top" data-map>Map</a><a href="#next">Current phase</a><a href="#roadmap">Roadmap</a><a href="#systems">Systems</a><a href="#rules">Rules</a><a href="#work">Work now</a></nav>
 </div></header>
 <main id="main"></main>
 <script type="application/json" id="atlas-data">{{DATA}}</script>
@@ -242,12 +242,12 @@ function hero(){
  for(const [list,side] of sides){
   let y=(H-columnH(list))/2;
   for(const p of list){
-   const h=blockH(p),tone=p.id===D.current?"next":p.status,[IW,IH]=sizeOf(p);
+   const h=blockH(p),tone=p.status,[IW,IH]=sizeOf(p);
    const column=cx+side*(CORE+SW/2),sx=column-IW/2,sy=y+(h-TITLE-IH)/2+TITLE,middle=sy+IH/2;
    const scene=el("button",{type:"button",class:"scene","data-scene":p.id,"aria-label":"Zoom to "+p.id+" "+p.name},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
    place(scene,sx,sy,IW,IH);nodes.set("scene-"+p.id,scene);
    const head=el("button",{type:"button",class:"head "+tone,"data-phase":p.id},el("span",{class:"plate"},p.id),el("b",null,p.name),
-    el("small",null,p.id===D.current?"next":PHASE_STATES[p.status].toLowerCase()));
+    el("small",null,p.id===D.current?"current":PHASE_STATES[p.status].toLowerCase()));
    place(head,column-SW/2,sy-TITLE,SW,TITLE);nodes.set(p.id,head);
    const gridW=COLS*(TW+6),gridIn=cx+side*(CORE+SW+REACH),gridX=side>0?gridIn:gridIn-gridW;
    blocks[p.id]={x:Math.min(column-side*SW/2,gridIn+side*gridW)-26,y,w:SW+REACH+gridW+52,h};
@@ -405,12 +405,12 @@ function nextUp(){
  const items=rest?rest.replace(/\.$/,"").split("; "):[current.exit];
  return el("section",{id:"next"},el("div",{class:"wrap"},
   el("div",{class:"nextup"},
-   el("div",null,el("h2",null,"Next: "+current.name.toLowerCase()),
+   el("div",null,el("h2",null,current.id+" · "+current.name),
     el("p",{class:"goal"},current.goal),
     rest?el("p",{class:"sub",style:"margin:0 0 14px"},"Finished when all of this works "+head[0].toLowerCase()+head.slice(1)+":"):null,
     el("ul",{class:"checks"},items.map(t=>el("li",null,t[0].toUpperCase()+t.slice(1)))),
     el("a",{class:"button",href:"#"+current.id},"See the "+plural(current.tasks.length,"task"))),
-   shot("courtyard","A game frame: the courtyard with the Niva and Yarik the bird","Today, in the courtyard demo: the Niva, the school and Yarik."))));
+   shot("courtyard","A game frame: the courtyard with the Niva and Yarik the bird","The Niva, the school and Yarik in the courtyard."))));
 }
 
 function needed(){
@@ -420,8 +420,8 @@ function needed(){
 
 function roadmap(){
  const phases=D.phases.map(p=>{
-  const label=p.id===D.current?"Next phase":PHASE_STATES[p.status];
-  const tone=p.id===D.current?"next":p.status;
+  const label=p.id===D.current?"Current phase":PHASE_STATES[p.status];
+  const tone=p.status;
   return el("details",{class:"phase"+(p.id===D.current?" on":""),id:p.id,open:p.id===D.current?"":null},
    el("summary",null,el("span",{class:"stop"},el("span",{class:"plate"},p.id)),el("img",{src:D.media[p.picture],alt:PICTURE_ALT}),el("h3",null,p.name),el("p",null,p.goal),
      el("span",{class:"tag "+tone},label,el("small",null,plural(p.tasks.length,"task")))),
