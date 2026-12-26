@@ -37,7 +37,7 @@ namespace Kvartal.Doors
             return alive && Array.IndexOf(DeadStates, state) < 0 && !frozen;
         }
 
-        /// <summary>Crosshair prompt, «E — открыть дверь» / «E — закрыть дверь». keyName comes from the key bindings.</summary>
+        /// <summary>Show the open or close door prompt at the crosshair. Use the bound key name (keyName).</summary>
         public static string Prompt(string keyName, bool isOpen)
         {
             return keyName + " — " + (isOpen ? "закрыть" : "открыть") + " дверь";

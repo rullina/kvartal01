@@ -1,7 +1,7 @@
 // U-02 builds AnimationClip objects from godot/export_clips.gd output (clips_*.json, skeleton.json).
 // Untested in Unity because the cloud environment lacks it. Verify these assumptions on a PC.
 //  - Godot and Unity use opposite handedness. The default mirrors X, mapping
-//    position (x,y,z) -> (-x,y,z) and rotation (x,y,z,w) -> (x,-y,-z,w). The «Проверить покой скелета» check
+//    position (x,y,z) -> (-x,y,z) and rotation (x,y,z,w) -> (x,-y,-z,w). The skeleton rest pose check
 //    compares the Godot rest pose with the actual model bone in Unity and prints the maximum error.
 //    If the error is large, adjust MirrorX / PositionScale.
 //  - Clips are Generic with curves keyed by bone name. U-30 handles Humanoid retargeting across 21 models.

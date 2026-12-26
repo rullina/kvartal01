@@ -154,18 +154,24 @@ namespace Kvartal.Route
             }
         }
 
+        string Label(string english, string original) => game.Label(english, original);
+
+        string CheckpointName(RouteSave point) => game.English
+            ? (point.Id == PointId.Yard ? "Block A" : "Main stairs")
+            : point.Name;
+
         string Caption(Choice item) => item switch
         {
-            Choice.New => "Новая игра", Choice.Continue => "Продолжить",
-            Choice.Options => "Настройки", Choice.Quit => "Выход",
-            Choice.Resume => "Продолжить", Choice.Retry => "С контрольной точки",
-            Choice.Title => "Главное меню", Choice.Confirm => "Начать заново",
-            Choice.Cancel => "Отмена", Choice.Back => "Назад",
-            Choice.Fov => $"Поле зрения   {Fov:0}°",
-            Choice.Look => $"Мышь   {Sensitivity:0.0}",
-            Choice.Marker => "Указатель цели       "+(marker?"Да":"Нет"),
-            Choice.Invert => "Инверсия по Y       "+(Invert?"Да":"Нет"),
-            Choice.Volume => $"Громкость   {AudioListener.volume*100:0}%",
+            Choice.New => Label("New game", "Новая игра"), Choice.Continue => Label("Continue", "Продолжить"),
+            Choice.Options => Label("Settings", "Настройки"), Choice.Quit => Label("Exit", "Выход"),
+            Choice.Resume => Label("Resume", "Продолжить"), Choice.Retry => Label("Retry from checkpoint", "С контрольной точки"),
+            Choice.Title => Label("Main menu", "Главное меню"), Choice.Confirm => Label("Restart", "Начать заново"),
+            Choice.Cancel => Label("Cancel", "Отмена"), Choice.Back => Label("Back", "Назад"),
+            Choice.Fov => (game.English ? $"Field of view   {Fov:0}°" : $"Поле зрения   {Fov:0}°"),
+            Choice.Look => (game.English ? $"Sensitivity   {Sensitivity:0.0}" : $"Мышь   {Sensitivity:0.0}"),
+            Choice.Marker => Label("Objective marker       ", "Указатель цели       ")+(marker?Label("Yes", "Да"):Label("No", "Нет")),
+            Choice.Invert => Label("Invert Y       ", "Инверсия по Y       ")+(Invert?Label("Yes", "Да"):Label("No", "Нет")),
+            Choice.Volume => (game.English ? $"Volume   {AudioListener.volume*100:0}%" : $"Громкость   {AudioListener.volume*100:0}%"),
             _ => ""
         };
 
@@ -209,8 +215,8 @@ namespace Kvartal.Route
         void Loading()
         {
             float x = width*.071f;
-            Text(x,height-195,600,32,"КВАРТАЛ  01     /     ПЕРЕКЛИЧКА",17,Accent,true);
-            string caption = game.Run.Stage==Phase.Loading ? "Загрузка блока А" : "Возврат в меню";
+            Text(x,height-195,600,32,Label("KVARTAL  01     /     ROLL CALL", "КВАРТАЛ  01     /     ПЕРЕКЛИЧКА"),17,Accent,true);
+            string caption = game.Run.Stage==Phase.Loading ? Label("Loading Block A", "Загрузка блока А") : Label("Returning to menu", "Возврат в меню");
             Text(x,height-159,670,54,caption,35,Paper,true);
             Text(width-x-170,height-148,170,40,$"{game.Progress*100:0} %",23,Paper,true,TextAnchor.MiddleRight);
             Fill(x,height-82,width-2*x,4,Panel);
@@ -221,18 +227,18 @@ namespace Kvartal.Route
         {
             float x = width*.071f, y = (height-556)*.5f;
             bool title = rows==Title;
-            Text(x,y,580,28,title?"ГЛАВА  01     /     ПЕРЕКЛИЧКА":"КВАРТАЛ  01     /     ПЕРЕКЛИЧКА",17,Accent,true);
+            Text(x,y,580,28,title?Label("CHAPTER  01     /     ROLL CALL", "ГЛАВА  01     /     ПЕРЕКЛИЧКА"):Label("KVARTAL  01     /     ROLL CALL", "КВАРТАЛ  01     /     ПЕРЕКЛИЧКА"),17,Accent,true);
             if (title)
             {
-                Text(x-3,y+33,500,95,"КВАРТАЛ",78,Paper,true);
-                float length = label.CalcSize(new GUIContent("КВАРТАЛ")).x/scale;
+                Text(x-3,y+33,500,95,Label("KVARTAL", "КВАРТАЛ"),78,Paper,true);
+                float length = label.CalcSize(new GUIContent(Label("KVARTAL", "КВАРТАЛ"))).x/scale;
                 Text(x+length+11,y+33,128,95,"01",78,Accent,true);
             }
             else
             {
-                string heading = rows==Pause ? "ПАУЗА" : rows==Options ? "НАСТРОЙКИ" : "НОВАЯ ИГРА";
+                string heading = rows==Pause ? Label("PAUSED", "ПАУЗА") : rows==Options ? Label("SETTINGS", "НАСТРОЙКИ") : Label("NEW GAME", "НОВАЯ ИГРА");
                 Text(x-2,y+32,580,78,heading,56,Paper,true);
-                if (rows==Confirm) Text(x,y+115,650,34,"Новая игра заменит текущее сохранение.",22,Paper);
+                if (rows==Confirm) Text(x,y+115,650,34,Label("Starting a new game will overwrite your save.", "Новая игра заменит текущее сохранение."),22,Paper);
             }
             y += rows==Options ? 135 : 175;
             for (int i=0; i<rows.Length; i++,y+=63)
@@ -241,10 +247,10 @@ namespace Kvartal.Route
                 if (item==Choice.Retry && !Enabled(item)) { y-=63; continue; }
                 if (Row(i,x,y)) return;
             }
-            string footer = title ? game.Error ?? (game.Run.Stored ? "Последняя точка   /   "+game.Run.Checkpoint.Name :
-                hasFile ? "Сохранение повреждено" : "Нет сохранения") :
-                rows==Options ? "WASD    идти      Shift    бежать      E    дверь      B    повтор" :
-                rows==Pause ? "Esc    вернуться в игру" : "";
+            string footer = title ? game.Error ?? (game.Run.Stored ? Label("Last checkpoint   /   ", "Последняя точка   /   ")+CheckpointName(game.Run.Checkpoint) :
+                hasFile ? Label("Save file corrupted", "Сохранение повреждено") : Label("No save file", "Нет сохранения")) :
+                rows==Options ? Label("WASD    Walk      Shift    Run      E    Door      B    Retry", "WASD    идти      Shift    бежать      E    дверь      B    повтор") :
+                rows==Pause ? Label("Esc    Resume", "Esc    вернуться в игру") : "";
             Text(x,y+16,725,30,footer,18,Muted);
         }
 
@@ -323,7 +329,7 @@ namespace Kvartal.Route
             Stroke(3,Accent);
             GUI.matrix = matrix;
             Fill(point.x-30,point.y+19,60,24,PanelDark);
-            Text(point.x-30,point.y+19,60,24,$"{Mathf.Max(1,Mathf.RoundToInt(distance))} м",16,Paper,true,TextAnchor.MiddleCenter);
+            Text(point.x-30,point.y+19,60,24,(game.English ? $"{Mathf.Max(1,Mathf.RoundToInt(distance))} m" : $"{Mathf.Max(1,Mathf.RoundToInt(distance))} м"),16,Paper,true,TextAnchor.MiddleCenter);
         }
 
         // Guide to the next turn, without moving or steering the capsule.
@@ -345,35 +351,35 @@ namespace Kvartal.Route
         void Hud()
         {
             var run = game.Run;
-            if (run.Stage==Phase.Driving) { Hint("Пробел     Пропустить поездку",366); return; }
+            if (run.Stage==Phase.Driving) { Hint(Label("Space     Skip ride", "Пробел     Пропустить поездку"),366); return; }
             if (run.Stage==Phase.Parked)
             {
-                if (run.Ticks>=RouteRun.UnlockTicks) Hint("Пробел     Выйти",222);
+                if (run.Ticks>=RouteRun.UnlockTicks) Hint(Label("Space     Get out", "Пробел     Выйти"),222);
                 return;
             }
             if (!run.Controlling) return;
             var p = run.At;
             if (marker && !run.Reached203 && game.Focus==null) Marker(Waypoint(p));
-            string goal = run.Reached203 ? "Кабинет 203 найден" :
-                p.Z>13.62f ? "Войдите в блок А" :
-                p.Y>=4.15f ? "Войдите в кабинет 203" :
-                p.Y>=2.3f ? "Поднимитесь на второй этаж" :
-                p.Y>.95f ? "Поднимитесь на площадку" :
-                run.Visited103 ? "Вернитесь к главной лестнице" : "К лестнице напрямую или через 103";
+            string goal = run.Reached203 ? Label("Room 203 found", "Кабинет 203 найден") :
+                p.Z>13.62f ? Label("Enter Block A", "Войдите в блок А") :
+                p.Y>=4.15f ? Label("Enter room 203", "Войдите в кабинет 203") :
+                p.Y>=2.3f ? Label("Go up to the second floor", "Поднимитесь на второй этаж") :
+                p.Y>.95f ? Label("Go up to the landing", "Поднимитесь на площадку") :
+                run.Visited103 ? Label("Return to the main stairs", "Вернитесь к главной лестнице") : Label("Go straight to the stairs or via 103", "К лестнице напрямую или через 103");
             Fill(30,29,445,68,PanelDark);
             Fill(30,29,4,68,Accent);
-            Text(51,37,407,19,run.Reached203 ? "МАРШРУТ ПРОЙДЕН" : "БЛОК  А     /     203",14,Accent,true);
+            Text(51,37,407,19,run.Reached203 ? Label("ROUTE COMPLETE", "МАРШРУТ ПРОЙДЕН") : Label("BLOCK  A     /     203", "БЛОК  А     /     203"),14,Accent,true);
             Text(51,56,407,33,goal,20,Paper,true);
-            if (game.Focus!=null) Hint(game.Focus.Direction==0 ? "E     Открыть дверь" : "E     Закрыть дверь",254);
-            else if (run.Ticks<270) Hint("WASD    идти      Shift    бежать      Esc    пауза",508);
+            if (game.Focus!=null) Hint(game.Focus.Direction==0 ? Label("E     Open door", "E     Открыть дверь") : Label("E     Close door", "E     Закрыть дверь"),254);
+            else if (run.Ticks<270) Hint(Label("WASD    Walk      Shift    Run      Esc    Pause", "WASD    идти      Shift    бежать      Esc    пауза"),508);
             Fill(width*.5f-2,height*.5f-2,4,4,Paper);
             if (run.Stored && run.Ticks-run.CheckpointTick<192)
             {
                 Fill(width-438,29,408,42,PanelDark);
-                Text(width-432,29,386,42,"Контрольная точка   /   "+run.Checkpoint.Name,17,Accent,true,TextAnchor.MiddleRight);
+                Text(width-432,29,386,42,Label("Checkpoint   /   ", "Контрольная точка   /   ")+CheckpointName(run.Checkpoint),17,Accent,true,TextAnchor.MiddleRight);
             }
             if (!run.Stored)
-                Text(31,106,630,32,"Ошибка записи. Точка доступна до выхода в меню.",18,Accent,true);
+                Text(31,106,630,32,Label("Save failed. Checkpoint lost on return to menu.", "Ошибка записи. Точка доступна до выхода в меню."),18,Accent,true);
         }
     }
 }

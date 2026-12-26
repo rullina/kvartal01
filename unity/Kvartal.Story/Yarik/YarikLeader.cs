@@ -25,7 +25,7 @@ namespace Kvartal.Story.Yarik
     /// <summary>
     /// AI leader from scripts/yarik/yarik_leader.gd. Yarik runs ahead of the player along the route, maintaining a lead.
     /// He waits and calls if the player falls behind. At some windows he jumps onto the sill and fires back.
-    /// Call <see cref="Tick"/> once per physics step. Pass «За мной!» and the other original Godot lines through
+    /// Call <see cref="Tick"/> once per physics step. Pass “Follow me!” («За мной!») and the other original Godot lines through
     /// IYarikBody.Say. Always show subtitles and play the voice recording if available.
     /// </summary>
     public sealed class YarikLeader

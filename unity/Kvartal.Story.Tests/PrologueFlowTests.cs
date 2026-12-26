@@ -229,7 +229,7 @@ namespace Kvartal.Story.Tests
             Run(flow, 3.0f);
             Assert.Equal(new[] { "ya01", "me01", "ya02" }, started);
             Assert.Equal(new[] { "roll_ya01", "roll_me01", "roll_ya02" }, voices);
-            Assert.Equal(2, talk.Count);                    // «Ты» does not move Yarik's mouth
+            Assert.Equal(2, talk.Count);                    // The player's lines do not animate Yarik's mouth.
             Assert.True(talk[0] > 1.1f && talk[0] < 1.2f);   // 1.73 − 0.55 − one frame
             Assert.True(flow.SpeakerStarted);
         }
@@ -294,7 +294,7 @@ namespace Kvartal.Story.Tests
             Run(flow, 0.1f);
             Assert.Equal("Мышь   Осмотреться      F   Прислушаться", flow.Action);
             flow.Advance();
-            Run(flow, 2.0f);                                // [кашель] at 1.86–2.59 s
+            Run(flow, 2.0f);                                // Cough cue at 1.86–2.59 s.
             Assert.Equal("ГРОМКАЯ СВЯЗЬ     /     [кашель]", flow.Caption);
             Run(flow, 1.0f);
             Assert.Equal("", flow.Caption);
