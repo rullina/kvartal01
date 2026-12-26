@@ -5,7 +5,7 @@ Run the Godot ↔ Unity parity check on Windows with one command (U-03, rullina/
         [-Unity 'C:\...\Unity.exe'] [-Out .\parity-out] [-GodotShots <existing-Godot-frames-directory>]
         [-Scene Assets/.../Game.unity] [-Points <file.json>]
 
-1. Capture Godot views with tests/shots.tscn or pass existing frames via -GodotShots, e.g. from the «Снимки» CI artifact.
+1. Capture Godot views with tests/shots.tscn or pass existing frames via -GodotShots, e.g. from the archived Screenshots («Снимки») CI artifact.
 2. Build the Unity player with Kvartal.Parity.Editor.ParityBatch.Build and run it with -parity-* flags.
 3. python tools/unity-parity/compare.py writes comment.md and *_pair.jpg pairs in <Out>\report.
 -Only defaults to the three U-03 acceptance points room_203, corridor_night and yard_morning.

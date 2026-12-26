@@ -106,21 +106,24 @@ def main():
         order = [p["id"] for p in json.load(f)["points"]]
     ids = [i for i in order if os.path.isfile(os.path.join(a.godot, i + ".png")) or os.path.isfile(os.path.join(a.unity, i + ".png"))]
 
-    # Localize Markdown only. Keep report.json status values stable for downstream readers.
+    # Keep status stable for existing readers. Share the English label with Markdown.
     rows, report = [], []
     for i in ids:
         gp, up = os.path.join(a.godot, i + ".png"), os.path.join(a.unity, i + ".png")
         item = {"id": i}
         if not (os.path.isfile(gp) and os.path.isfile(up)):
             item["status"] = "нет пары (%s)" % ("нет Unity-кадра" if os.path.isfile(gp) else "нет Godot-кадра")
-            report.append(item)
             missing = "Unity" if os.path.isfile(gp) else "Godot"
-            rows.append("| `%s` | — | — | — | — | Missing %s frame |" % (i, missing))
-            continue
-        if size_of(gp) != size_of(up):
-            item["status"] = "размеры разные: %s и %s" % (size_of(gp), size_of(up))
+            item["status_en"] = "Missing %s frame" % missing
             report.append(item)
-            rows.append("| `%s` | — | — | — | — | Size mismatch (%s vs %s) |" % (i, size_of(gp), size_of(up)))
+            rows.append("| `%s` | — | — | — | — | %s |" % (i, item["status_en"]))
+            continue
+        gs, us = size_of(gp), size_of(up)
+        if gs != us:
+            item["status"] = "размеры разные: %s и %s" % (gs, us)
+            item["status_en"] = "Size mismatch (%s vs %s)" % (gs, us)
+            report.append(item)
+            rows.append("| `%s` | — | — | — | — | %s |" % (i, item["status_en"]))
             continue
         d = diff_percent(gp, up)
         lg, lu = luma(gp), luma(up)
@@ -129,13 +132,13 @@ def main():
         ok = d <= a.max_diff and abs(dl) <= a.max_luma
         status = "в пороге" if ok else "расходится"
         item.update({"diff_pct": round(d, 2), "luma_godot": round(lg, 4), "luma_unity": round(lu, 4),
-                     "luma_delta_pct": round(dl, 1), "status": status})
+                     "luma_delta_pct": round(dl, 1), "status": status,
+                     "status_en": "Within limits" if ok else "Outside limits"})
         report.append(item)
         g, u = gm.get(i), um.get(i)
         rows.append("| `%s` | ![](%s_pair.jpg) | %.1f %% | %.3f → %.3f (%+.0f %%) | %s | %s |" % (
             i, i, d, lg, lu, dl,
-            load_cell(g, u),
-            "Within limits" if ok else "Outside limits"))
+            load_cell(g, u), item["status_en"]))
     bad = [r for r in report if r.get("status") not in ("в пороге",)]
     lines = [MARK, "## " + a.title, ""]
     lines.append("Left to right — Godot, Unity, difference. Red marks pixels differing by more than 10 %%. Proposed limits (unapproved) are ≤ %.0f %% changed pixels and ±%.0f %% luminance." % (a.max_diff, a.max_luma))

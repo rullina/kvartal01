@@ -70,6 +70,8 @@ Requires the U-00 Unity project and U-01 world.
 
 Find `comment.md` and `*_pair.jpg` (Godot, Unity, difference) in `parity-out\Run-<time>\report`. See `compare.py --help` for options and the threshold. Differences between engines are expected. Use the score to flag major lighting or viewpoint changes. A person decides from the images.
 
+In `report.json`, use `row.get("status_en", row["status"])` for display. New reports include the same English result as the Markdown table. Older reports have only `status`. Keep using `status` for existing comparisons. A missing frame or size mismatch counts as unmatched. A value exactly at either limit passes if the other value also passes.
+
 ## Unity metrics
 
 The runner writes the `tests/shots.gd` keys `ms`, `draws`, `prims` and `mem_mb` to `metrics.json`. `ProfilerRecorder` counters require a Development Build. The names “Draw Calls Count” and “Triangles Count” remain unverified. Exclude video memory because the engines measure it differently.
