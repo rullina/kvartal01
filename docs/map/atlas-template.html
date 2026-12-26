@@ -28,8 +28,11 @@ header .wrap{display:flex;align-items:center;gap:8px;height:64px}
 header nav{margin-left:auto;display:flex;gap:4px}
 header nav a{color:var(--dim);text-decoration:none;padding:8px 14px;border-radius:99px;font-weight:600;font-size:14px}
 header nav a:hover{color:var(--text);background:var(--slab)}
+header nav a.here{color:#2b1b00;background:var(--lamp)}
+body.map{overflow:hidden}
+body.map #main>:not(.board),body:not(.map) .board{display:none}
 
-.board{height:calc(100vh - 64px);min-height:640px;display:flex;flex-direction:column;background:linear-gradient(#0a0f26,#11173a)}
+.board{height:calc(100vh - 65px);display:flex;flex-direction:column;background:linear-gradient(#0a0f26,#11173a)}
 .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 24px;border-bottom:1px solid rgba(143,186,255,.14)}
 h1{font-size:19px;font-weight:800}
 h1 em{font-style:normal;color:var(--lamp)}
@@ -57,11 +60,11 @@ h1 em{font-style:normal;color:var(--lamp)}
 .task .num{font:700 9.5px var(--display);color:var(--dim);margin-right:4px}
 .task .mark{position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;border:2px solid #5a66a8;font:800 9px/10px var(--body)}
 .task .you{position:absolute;right:5px;top:5px;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:0 5px}
-.task .fork{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 4px;font-size:11.5px;color:var(--dim);white-space:nowrap}
+.task .fork{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 3px;font-size:11px;color:var(--dim);white-space:nowrap}
 .mnode.active{background:#3a3050;border-color:#b98a45}.mnode.active .mark{border-color:var(--lamp);background:linear-gradient(90deg,var(--lamp) 50%,transparent 50%)}
 .mnode.next{background:#1f2e5c;border-color:#4c6cb8}.mnode.next .mark{border-color:var(--frost);background:var(--frost)}
 .mnode.done .mark{border-color:var(--go);background:var(--go);color:#06301f}
-.fork i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:5px;padding:0 4px}
+.fork i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:5px;padding:0 3px}
 .scene{position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;transition:opacity .2s,filter .2s}
 .scene img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .scene:hover{filter:brightness(1.2)}
@@ -79,6 +82,8 @@ h1 em{font-style:normal;color:var(--lamp)}
 .drawer .close{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:8px;border:1px solid var(--edge);background:var(--deep);color:var(--text);cursor:pointer}
 .drawer ul{margin:0 0 12px;padding-left:18px;font-size:13.5px;color:#c3cbee;max-height:240px;overflow:auto}
 .credit{font-size:12px;margin-top:6px}
+.hint{position:absolute;left:14px;bottom:6px;font-size:11.5px;color:var(--dim);z-index:4}
+.hint a{color:inherit}
 
 section{padding:84px 0 0}
 .sub{color:var(--dim);max-width:64ch;margin:12px 0 0;font-size:17px}
@@ -143,7 +148,6 @@ li{margin:4px 0}
 .card details{font-size:14px;color:var(--dim);width:100%;margin-top:auto}
 .card details summary{cursor:pointer;color:var(--frost);font-weight:600}
 code{display:block;font-size:11.5px;word-break:break-all;margin-top:6px}
-.risk{border-top:4px solid var(--brick)}
 .plays{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:36px}
 .plays figure{display:flex;flex-direction:column}
 .plays img{aspect-ratio:16/9;object-fit:cover}
@@ -157,7 +161,7 @@ code{display:block;font-size:11.5px;word-break:break-all;margin-top:6px}
 </head>
 <body>
 <header><div class="wrap"><a class="plate" href="#top">КВАРТАЛ 01</a>
- <nav><a href="#next">Next phase</a><a href="#roadmap">Roadmap</a><a href="#systems">Systems</a><a href="#rules">Rules and risks</a><a href="#work">Work now</a></nav>
+ <nav><a href="#top" data-map>Map</a><a href="#next">Next phase</a><a href="#roadmap">Roadmap</a><a href="#systems">Systems</a><a href="#rules">Rules</a><a href="#work">Work now</a></nav>
 </div></header>
 <main id="main"></main>
 <script type="application/json" id="atlas-data">{{DATA}}</script>
@@ -335,32 +339,46 @@ function hero(){
   const close=el("button",{type:"button",class:"close","aria-label":"Close"},"×");
   close.addEventListener("click",()=>drawer.style.display="none");
   const more=el("a",{class:"button",href:"#"+target},"Open in roadmap");
-  more.addEventListener("click",e=>{e.preventDefault();goTo(target)});
   drawer.replaceChildren(close,el("h3",null,title),...lines.filter(Boolean).map(t=>el("p",null,t)),more);
   drawer.style.display="block";
  }
- const view=el("div",{class:"view"},world,drawer);
+ const view=el("div",{class:"view"},world,drawer,el("p",{class:"hint"},"Wheel zooms, drag moves. Planned work, not game footage. ",
+  el("a",{href:"https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2"},"Lada Niva by Greg McKechnie")," (",el("a",{href:"https://creativecommons.org/licenses/by/4.0/"},"CC BY 4.0"),"), Microsoft Rocketbox (MIT)."));
  let scale=1,x=0,y=0,fitted=true,zoomed=null;
  const paint=glide=>{world.classList.toggle("glide",!!glide);world.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")"};
  function frame(box,limit,glide){
   const w=view.clientWidth,h=view.clientHeight;
   scale=Math.min((w-16)/box.w,(h-12)/box.h,limit);x=(w-box.w*scale)/2-box.x*scale;y=(h-box.h*scale)/2-box.y*scale;paint(glide);
  }
- function fit(glide){zoomed=null;fitted=true;frame({x:0,y:0,w:W,h:H},1.25,glide)}
+ function fit(glide){if(!view.clientWidth)return;zoomed=null;fitted=true;frame({x:0,y:0,w:W,h:H},1.25,glide)}
  // A click on a scene moves the camera closer on the same map; a second click or Escape moves back.
  function focusOn(id){
   if(zoomed===id)return fit(true);
   zoomed=id;fitted=false;frame(blocks[id],1.8,true);
  }
  function zoom(by,px=view.clientWidth/2,py=view.clientHeight/2){
-  const next=Math.max(.4,Math.min(2.6,scale*by));
+  const next=Math.max(.3,Math.min(3,scale*by));
   x=px-(px-x)*next/scale;y=py-(py-y)*next/scale;scale=next;fitted=false;zoomed=null;paint();
  }
- let drag=null;
- view.addEventListener("pointerdown",e=>{if(!e.target.closest(".mnode,.drawer,.scene,.head"))drag={x:e.clientX-x,y:e.clientY-y}});
- addEventListener("pointermove",e=>{if(!drag)return;x=e.clientX-drag.x;y=e.clientY-drag.y;fitted=false;view.classList.add("moving");paint()});
- addEventListener("pointerup",()=>{drag=null;view.classList.remove("moving")});
- view.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=view.getBoundingClientRect();zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ // Drag from anywhere, cards included; a drag is not a click.
+ let drag=null,moved=false;
+ view.addEventListener("pointerdown",e=>{
+  moved=false;
+  if(e.button===0&&!e.target.closest(".drawer,.hint"))drag={x:e.clientX-x,y:e.clientY-y,from:[e.clientX,e.clientY]};
+ });
+ addEventListener("pointermove",e=>{
+  if(!drag||!moved&&Math.hypot(e.clientX-drag.from[0],e.clientY-drag.from[1])<5)return;
+  moved=true;x=e.clientX-drag.x;y=e.clientY-drag.y;fitted=false;zoomed=null;view.classList.add("moving");paint();
+ });
+ addEventListener("pointerup",()=>{drag=null;view.classList.remove("moving");setTimeout(()=>moved=false)});
+ view.addEventListener("click",e=>{if(moved){e.preventDefault();e.stopPropagation()}},true);
+ // The wheel zooms at the pointer. Pinching a trackpad arrives as a wheel event with ctrlKey.
+ view.addEventListener("wheel",e=>{
+  if(e.target.closest(".drawer"))return;
+  e.preventDefault();
+  const r=view.getBoundingClientRect(),delta=e.deltaMode===1?e.deltaY*33:e.deltaY;
+  zoom(Math.exp(-delta*(e.ctrlKey?.01:.0016)),e.clientX-r.left,e.clientY-r.top);
+ },{passive:false});
  addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
   if(drawer.style.display==="block")drawer.style.display="none";else fit(true);
@@ -443,9 +461,7 @@ function play(){
 
 function rules(){
  return el("section",{id:"rules"},el("div",{class:"wrap"},el("h2",null,"Rules we build by"),
-  el("div",{class:"grid"},D.foundation.map(f=>el("div",{class:"rule card"},el("h3",null,f.rule),el("p",null,f.text)))),
-  el("h2",{style:"margin-top:64px"},"Licence risks to decide"),
-  el("div",{class:"grid"},D.risks.map(r=>el("div",{class:"risk card"},el("h3",null,r.title),el("p",null,r.text))))));
+  el("div",{class:"grid"},D.foundation.map(f=>el("div",{class:"rule card"},el("h3",null,f.rule),el("p",null,f.text))))));
 }
 
 // Journal protocol: docs/map/UPDATE.md. This is a summary; the old Atlas keeps the full team view.
@@ -517,9 +533,13 @@ document.getElementById("main").append(hero(),nextUp(),needed(),roadmap(),system
  el("div",{class:"wrap"},el("p",{class:"end"},"Updated "+D.updated+" from main "+D.base+". ",
   el("a",{href:sibling("ideas.html")},"Ideas and wishes")," · ",el("a",{href:sibling("archive/atlas-2026-12-22.html")},"Old Atlas (history)")),
   el("p",{class:"credit"},"3D scenes use ",el("a",{href:"https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2"},"Lada Niva by Greg McKechnie"),", ",el("a",{href:"https://creativecommons.org/licenses/by/4.0/"},"CC BY 4.0"),", repainted, and people from ",el("a",{href:"https://github.com/microsoft/Microsoft-Rocketbox"},"Microsoft Rocketbox")," (MIT). The scenes show planned work, not game footage.")));
+// Two pages in one file: the full-screen map, and the text pages that any other link opens.
 function route(){
  const id=location.hash.slice(1).split("/").pop();
- if(id)goTo(id);
+ const map=!id||id==="top"||!document.getElementById(id);
+ document.body.classList.toggle("map",map);
+ document.querySelector("header [data-map]").classList.toggle("here",map);
+ if(map)scrollTo({top:0,behavior:"instant"});else goTo(id);
 }
 addEventListener("hashchange",route);
 route();

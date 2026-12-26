@@ -115,8 +115,6 @@ def roadmap(data):
     for s in data['systems']:
         lines.append(f'| {s["name"]} | {SYSTEM_STATES[s["state"]]} | {s["today"]} | '
                      f'{" ".join(s["problems"])} | {s["phase"]} |')
-    lines += ['', '## Licence risks', '']
-    lines += [f'- **{r["title"]}.** {r["text"]}' for r in data['risks']]
     lines += [
         '', '## Previous plan', '',
         'Sandbox milestones M0–M4 (19 December 2026) are folded into P1. M4, two Win64 runs accepted on the owner’s PC, '

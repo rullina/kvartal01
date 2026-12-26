@@ -29,12 +29,14 @@ async function checkAtlas(browser,errors){
   page.on("dialog",d=>{errors.push("dialog "+d.message());d.dismiss()});
   await page.route(SNAPSHOT,route=>route.fulfill({json:snapshot,headers:{"access-control-allow-origin":"*"}}));
   await page.goto(local("kvartal01-map.html"));
-  await page.getByText("Pick a build.").waitFor();
+  await page.locator(".mnode.task").first().waitFor();
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"overflow at "+width);
   await page.waitForTimeout(600);
   await page.screenshot({path:path.join(out,"atlas-top-"+width+".png")});
   for(const id of ["next","asks","roadmap","systems","play","rules","work"]){
-   await page.evaluate(id=>document.getElementById(id).scrollIntoView({behavior:"instant"}),id);
+   await page.evaluate(id=>location.hash=id,id);
+   await page.locator("#"+id).waitFor();
+   await page.waitForTimeout(500);
    await page.screenshot({path:path.join(out,"atlas-"+id+"-"+width+".png")});
   }
   const work=await page.locator("#work").innerText();
@@ -42,18 +44,31 @@ async function checkAtlas(browser,errors){
   assert(work.includes("Done task")&&work.includes("Open change")&&!work.includes("stolen")&&!work.includes("Outsider"));
   assert.equal(await page.locator("#work img").count(),0,"journal text stays text");
   const tasks=atlas.phases.flatMap(p=>p.tasks);
-  await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
+  await page.locator("header [data-map]").click();
+  await page.locator(".board").waitFor();
   assert.equal(await page.locator(".mnode.task").count(),tasks.length,"every task on the one map");
   assert.equal(await page.locator(".scene").count(),atlas.phases.length,"a picture per phase");
   // Readable at a glance: no label covers another and nothing falls outside the map.
   const clashes=await page.evaluate(()=>{
    const view=document.querySelector(".view").getBoundingClientRect();
-   const boxes=[...document.querySelectorAll(".mnode,.head,.mroot")].map(n=>[n.dataset.task||n.dataset.phase||"root",n.getBoundingClientRect()]);
+   const boxes=[...document.querySelectorAll(".mnode,.head,.mroot,.hint")].map(n=>[n.dataset.task||n.dataset.phase||n.className,n.getBoundingClientRect()]);
    const out=boxes.filter(([,r])=>r.left<view.left||r.right>view.right||r.top<view.top||r.bottom>view.bottom).map(([k])=>"outside "+k);
    boxes.forEach(([a,r],i)=>boxes.slice(i+1).forEach(([b,q])=>{if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push(a+"/"+b)}));
    return out;
   });
   assert.deepEqual(clashes,[],"map layout at "+width);
+  // The map is its own page: the wheel zooms it and nothing scrolls; a drag that starts on a card moves it.
+  const scaleNow=()=>page.evaluate(()=>new DOMMatrix(getComputedStyle(document.querySelector(".world")).transform));
+  const fitted=await scaleNow();
+  await page.mouse.move(width/2,500);await page.mouse.wheel(0,-400);await page.waitForTimeout(100);
+  assert((await scaleNow()).a>fitted.a*1.5,"wheel zooms in");
+  assert.equal(await page.evaluate(()=>scrollY),0,"map page does not scroll");
+  await page.getByRole("button",{name:"Fit",exact:true}).click();await page.waitForTimeout(600);
+  const card=await page.locator('.mnode[data-task="P1.4"]').boundingBox();
+  await page.mouse.move(card.x+20,card.y+20);await page.mouse.down();await page.mouse.move(card.x-60,card.y+60,{steps:4});await page.mouse.up();
+  assert(Math.abs((await scaleNow()).e-fitted.e+80)<2,"drag moves the map");
+  assert.equal(await page.locator(".drawer").isVisible(),false,"a drag is not a click");
+  await page.getByRole("button",{name:"Fit",exact:true}).click();await page.waitForTimeout(600);
   await page.locator('[data-filter="you"]').click();
   assert.equal(await page.locator(".mnode.task:not(.dim)").count(),tasks.filter(t=>t.you).length,"needs-you filter");
   await page.locator('[data-filter="all"]').click();
@@ -73,7 +88,7 @@ async function checkAtlas(browser,errors){
   await page.close();
  }
  const offline=await browser.newPage({offline:true});
- await offline.goto(local("kvartal01-map.html"));
+ await offline.goto(local("kvartal01-map.html")+"#work");
  await offline.getByText("The live journal can't load here.").waitFor();
  await offline.close();
 }

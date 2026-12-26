@@ -16,7 +16,7 @@ Updated 2026-12-25, read against main `c6a9727`. [Atlas](map/kvartal01-map.html)
 - **True scale.** 1 unit is 1 m. Player 1.74 m, eyes 1.59 m. Door openings at least 1.2 by 2.3 m.
 - **Speed budget.** Target 60 FPS on your PC. Each phase ends with a frame-time log.
 - **Done means played.** A task is done when it is in the game build and automated checks pass. It is accepted only after you play it.
-- **Licences.** Only licensed assets. Raw paid files stay out of the public repository. You choose purchases. The game is personal and will not be released.
+- **Purchases.** You choose what to buy.
 - **One plan.** This page and ROADMAP.md are built from docs/map/atlas.json. Change the data in the same pull request that changes the game.
 
 "You" means the owner.
@@ -25,8 +25,6 @@ Updated 2026-12-25, read against main `c6a9727`. [Atlas](map/kvartal01-map.html)
 
 - Play each new build on your PC and say what feels wrong. Only you can accept feel, frame rate and sound.
 - When your map is ready, send it as files in the format under P4. We do not access your map repository.
-- Confirm you bought Volumetric Blood Fluids before PR #373 is merged. The first copy shared in the project had no purchase record.
-- Decide about four licence risks listed under Risks. The code repository is public.
 
 ## P0 · Clean base (active)
 
@@ -37,9 +35,9 @@ One plan, no half-finished work, the big choices made.
 | Task | Done when | After | Model |
 |---|---|---|---|
 | P0.1 New Atlas and roadmap (active) | This page and ROADMAP.md come from one data file. |  | Sol High |
-| P0.2 Finish the open pull requests (active) | Hit freeze fix (#382), blood effect (#373, licence confirmed) and translation PRs are merged or closed. |  | Sol Medium |
+| P0.2 Finish the open pull requests (active) | Hit freeze fix (#382), blood effect (#373) and translation PRs are merged or closed. |  | Sol Medium |
 | P0.3 Fix the combat room camera and eye height (active) | Driving keeps the camera behind the Niva; eye height is 1.59 m. In progress in the combat demo work. |  | Sol Medium |
-| P0.4 Keep the licensed model kit safe (next) | The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them. |  | Sol Medium |
+| P0.4 Keep the model kit safe (next) | The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them. |  | Sol Medium |
 
 ## P1 · One game (Next phase)
 
@@ -111,7 +109,7 @@ Windows, props and some walls break; fire spreads.
 | Task | Done when | After | Model |
 |---|---|---|---|
 | P5.1 Glass and props everywhere | Any marked window breaks; marked props move. | P4.1 | Sol High |
-| P5.2 Breakable walls | Marked walls break in stages with a debris limit. A RayFire licence is confirmed before it is used. | P5.1 | Sol High |
+| P5.2 Breakable walls | Marked walls break in stages with a debris limit. | P5.1 | Sol High |
 | P5.3 Fire and smoke | The existing fire logic runs in the game with visible flames and smoke. | P5.1 | Sol High |
 
 ## P6 · Story, missions, cutscenes (later)
@@ -128,13 +126,13 @@ A first mission with cutscenes and saves.
 
 ## How to send your map
 
-- ZIP files through the chat or the private assets repository, never the public code repository.
+- ZIP files through the chat or the assets repository.
 - A Unity package, or FBX or GLB with textures.
 - Metres, Y up, and where the origin is.
 - Terrain as a 16-bit heightmap with width, length and height range.
 - One object per building, named BLD_, ROAD_, PROP_ or COL_ (simple collision).
 - Which buildings can be entered, and spawn and parking points.
-- Source and licence for anything made by others.
+- Source for anything made by others.
 
 ## Systems
 
@@ -155,13 +153,6 @@ A first mission with cutscenes and saves.
 | Sound | Playable | Courtyard footsteps, car and impact sounds. | Placeholder and generated sounds; real weapon recordings are missing. | P1 |
 | Menus and saves | Playable | Courtyard pause menu with mouse and volume settings. | Chapters, checkpoints and save slots are written but not hosted. | P1 |
 | Builds and speed | Partly playable | GitHub Actions builds each demo separately and checks it under Wine. | No single game build. Frame rate of the current builds has not been measured on your PC; cloud checks use software graphics. | P1 |
-
-## Licence risks
-
-- **Retargeted Asset Store animations in the public code.** D2Swat.d2swat holds walk, run and aim clips from Kevin Iglesias's free pack, which forbids separate redistribution.
-- **Pistol arms from a non-commercial source.** DemoPistol/CREDITS.txt says the arms derive from a CC BY-NC model and that builds are not published; credits/weapons.md lists CC BY.
-- **Models with no stated licence.** The VAZ-2107 and the trash bin have no licence on record (credits/district.md).
-- **Map data attribution.** The district layout comes from OpenStreetMap (ODbL), which needs credit in the game.
 
 ## Previous plan
 

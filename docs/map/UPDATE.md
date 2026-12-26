@@ -214,11 +214,12 @@ Add decisions to JSON after owner confirmation. Preserve IDs, notes and sources.
 <a id="файлы"></a>
 ## Files
 
-- [atlas.json](atlas.json): goal, asks, playable demos, phases, systems, rules, risks, map handoff.
+- [atlas.json](atlas.json): goal, asks, playable demos, phases, systems, rules, map handoff.
 - [atlas-template.html](atlas-template.html): page layout and journal summary.
 - [media](media): game frames and phase pictures embedded into the page. [Credits](../../credits/atlas-live.md).
 - Mind map fields in `atlas.json`: phase `picture`; task `short` (map label), `you` (owner action), `fork` (question and options).
 - Each scene splits into one small model per task: [media/icons](media/icons)`/TASK_ID.webp`, rendered by [icons.py](icons.py). A new task needs its model there.
+- The map is its own full-screen page: wheel zooms, drag moves. Other header links open the text pages.
 - One mind map, no nested views: every phase scene and task is on screen. Phase `callouts` (`anchor`, `tasks`; each task once) light the scene part a task comes from on hover. Anchors are dot positions in [media/anchors.json](media/anchors.json), written by [scenes.py](scenes.py), which renders the scenes.
 - [build.py](build.py): validates and generates the Atlas, [roadmap](../ROADMAP.md) and Design catalog.
 - [verify_design.cjs](verify_design.cjs): desktop browser checks.
