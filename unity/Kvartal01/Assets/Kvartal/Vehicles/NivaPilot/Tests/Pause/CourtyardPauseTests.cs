@@ -150,7 +150,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             ClickContinue(pilot);
             Assert.AreEqual(.5f, Time.timeScale);
             AssertCaptured();
-            Assert.AreEqual(3f, car.Speed, .01f);
+            Assert.AreEqual(3f, pilot.VehicleSpeed, .01f);
             Assert.IsTrue(pilot.Seated && pilot.CabinView);
         }
 
