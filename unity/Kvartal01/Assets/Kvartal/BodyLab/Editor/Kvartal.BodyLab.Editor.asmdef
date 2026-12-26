@@ -1,0 +1,5 @@
+{
+  "name": "Kvartal.BodyLab.Editor",
+  "includePlatforms": ["Editor"],
+  "references": ["Kvartal.BodyLab"]
+}
