@@ -1,5 +1,5 @@
-Исходные клипы на 610c445122d4c872122ee41a1b73efd75d447bba.
-FFmpeg volumedetect: уровни исходного файла, не Unity и не выход микшера.
+Source clips at 610c445122d4c872122ee41a1b73efd75d447bba.
+FFmpeg volumedetect measured the source files only. These levels exclude Unity and mixer output.
 
 audio/cars/idle.wav
 codec_name=pcm_s16le|sample_rate=44100|channels=1|duration=1.936531
