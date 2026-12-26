@@ -11,6 +11,7 @@ const SNAPSHOT="https://raw.githubusercontent.com/rullina/kvartal01/atlas-live-d
 
 async function checkAtlas(browser,errors){
  const stamp="2026-01-10T12:00:00Z";
+ const cutoff="2026-01-08T12:00:00Z",older="2026-01-08T11:59:59Z";
  const record=(id,head,fields,association="OWNER",at=stamp)=>({id,created_at:at,author_association:association,
   body:["АТЛАС "+head,...fields].join("\n")});
  const snapshot={version:1,updatedAt:stamp,
@@ -18,18 +19,20 @@ async function checkAtlas(browser,errors){
    record(1,"work-a ВЗЯЛ",["Имя исполнителя: A","Задача: <img src=x onerror=alert(1)>","Сейчас: start"]),
    record(2,"work-a ВЗЯЛ",["Имя исполнителя: B","Задача: stolen"]),
    record(3,"work-a ЖДУ",["Имя исполнителя: A","От вас: Pick a build."]),
-   record(4,"work-b ВЗЯЛ",["Имя исполнителя: C","Задача: Done task"]),
-   record(5,"work-b ГОТОВО",["Имя исполнителя: C","Сейчас: Delivered."]),
+   record(4,"work-b ВЗЯЛ",["Имя исполнителя: C","Задача: Done task"],"OWNER",older),
+   record(5,"work-b ГОТОВО",["Имя исполнителя: C","Сейчас: Delivered."],"OWNER",older),
    record(6,"work-c ВЗЯЛ",["Имя исполнителя: D","Задача: Outsider"],"NONE"),
-   record(7,"work-d ВЗЯЛ",["Имя исполнителя: E","Задача: Stale"],"OWNER","2026-01-01T00:00:00Z"),
+   record(7,"work-d ВЗЯЛ",["Имя исполнителя: E","Задача: Stale"],"OWNER",older),
    // Acceptance under a wrong name, or before delivery, changes nothing.
    record(8,"work-a ПРИНЯТО",["Имя исполнителя: B"]),
    record(9,"work-a ПРИНЯТО",["Имя исполнителя: A"]),
    record(10,"work-e ВЗЯЛ",["Имя исполнителя: L","Задача: Team"]),
    record(11,"work-e ПОЛУЧИЛ ЧАСТЬ",["Имя исполнителя: L","Результат: #350","Сейчас: CSV missing.","От вас: Send the CSV."]),
    record(12,"work-e НЕ ПОЛУЧИЛ",["Имя исполнителя: L","Результат: #351","Сейчас: Nothing yet.","От вас: Send the report."]),
-   record(13,"work-e ПОЛУЧИЛ",["Имя исполнителя: L","Результат: #351","Сейчас: Verified."])],
-  pulls:[{number:5,state:"open",title:"Open change",draft:true}],runs:[]};
+   record(13,"work-e ПОЛУЧИЛ",["Имя исполнителя: L","Результат: #351","Сейчас: Verified."]),
+   record(14,"work-f ВЗЯЛ",["Имя исполнителя: F","Задача: At cutoff"],"MEMBER",cutoff),
+   record(15,"work-f ЖДУ",["Имя исполнителя: F","От вас: Choose a route."],"MEMBER",cutoff)],
+  pulls:[{number:5,state:"open",title:"Open change",draft:true,updated_at:older}],runs:[]};
  for(const [width,height] of [[1024,768],[1440,900],[1920,1080]]){
   const page=await browser.newPage({viewport:{width,height}});
   page.on("pageerror",e=>errors.push(String(e)));
@@ -47,7 +50,10 @@ async function checkAtlas(browser,errors){
    await page.screenshot({path:path.join(out,"atlas-"+id+"-"+width+".png")});
   }
   const work=await page.locator("#work").innerText();
-  assert(work.includes("Asked of you (2)")&&work.includes("In progress (2)"),"claims, requests and stale records");
+  assert(work.includes("Asked of you (3)")&&work.includes("In progress (3)"),"a waiting task counts in both sections");
+  assert(work.includes("Choose a route.")&&work.includes("At cutoff")&&!work.includes("Stale"),"the snapshot window includes exactly 48 hours");
+  assert(work.includes("Recently finished (1)")&&work.includes("Open pull requests (1)")&&work.includes("#5 · draft"),
+   "the age filter does not hide older deliveries or open drafts");
   assert(work.includes("Send the CSV.")&&!work.includes("Send the report."),"partial receipts stay until a full one");
   assert(work.includes("Done task")&&work.includes("Open change")&&!work.includes("stolen")&&!work.includes("Outsider"));
   assert.equal(await page.locator("#work img").count(),0,"journal text stays text");
