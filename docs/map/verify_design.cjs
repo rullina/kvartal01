@@ -40,6 +40,9 @@ async function checkAtlas(browser,errors){
   await page.route(SNAPSHOT,route=>route.fulfill({json:snapshot,headers:{"access-control-allow-origin":"*"}}));
   await page.goto(local("kvartal01-map.html"));
   await page.locator(".mnode.task").first().waitFor();
+  const current=atlas.phases.find(p=>p.id===atlas.current);
+  assert.equal(await page.locator("#next h2").innerText(),current.id+" · "+current.name);
+  assert.match(await page.locator("#"+current.id+"[open] summary .tag").textContent(),/^Current phase/);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,"overflow at "+width);
   await page.waitForTimeout(600);
   await page.screenshot({path:path.join(out,"atlas-top-"+width+".png")});
