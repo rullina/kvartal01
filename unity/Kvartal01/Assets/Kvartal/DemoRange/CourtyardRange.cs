@@ -1,7 +1,9 @@
 using System;
 using Kvartal.Actors.Civilian;
 using Kvartal.Contracts;
+#if !KVARTAL_GAME
 using Kvartal.I13;
+#endif
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoAudio;
 using Kvartal.DemoPistol;
@@ -9,6 +11,7 @@ using Kvartal.DemoReactions;
 using Kvartal.Vehicles.Pilot;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using Rig = Kvartal.FpsViewmodelLab.FpsViewmodelLab;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -30,10 +33,16 @@ namespace Kvartal.DemoRange
         [SerializeField] CivilianVisual civilianPrefab;
         [SerializeField] Material yarikMaterial;
         [SerializeField] GameObject yarikPistolArt;
+        [SerializeField] Rig weaponPrefab;
+        CourtyardWeapons weapons;
+
+        public void ConfigureWeapons(Rig prefab) => weaponPrefab = prefab;
 
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
+#if !KVARTAL_GAME
         DuoSession duo;
+#endif
         GUIStyle ammo;
         D1View weaponView;
         D2Encounter encounter;
@@ -79,7 +88,13 @@ namespace Kvartal.DemoRange
             weaponView = GetComponent<D1View>();
             receiver.Health = health;
             FixedUpdate();
-            var simulation = session.BindGameplay(view, feet, D2Encounter.BulletMask, health);
+#if !KVARTAL_GAME
+            bool useDuo = DuoSession.Requested;
+#else
+            const bool useDuo = false;
+#endif
+            if (!useDuo) weapons = new CourtyardWeapons(weaponPrefab, view);
+            var simulation = session.BindGameplay(view, feet, D2Encounter.BulletMask, health, weapons);
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
@@ -92,13 +107,15 @@ namespace Kvartal.DemoRange
                 boxPush = feet.gameObject.AddComponent<CourtyardBoxPush>();
                 boxPush.Box = roomBox;
             }
-            if (DuoSession.Requested)
+#if !KVARTAL_GAME
+            if (useDuo)
             {
                 encounter.Officer.gameObject.SetActive(false);
                 duo = gameObject.AddComponent<DuoSession>();
                 duo.Install(yard.parent, view, session, pilot);
             }
             else
+#endif
             {
                 pilot.Exited += encounter.AfterExit;
                 if (yarikMaterial)
@@ -123,8 +140,11 @@ namespace Kvartal.DemoRange
                 ResetRun();
                 return;
             }
+#if !KVARTAL_GAME
             if (duo) duo.AfterView(ready && !health.IsDowned);
-            else session.TickAfterView(ready);
+            else
+#endif
+                session.TickAfterView(ready, pilot.BaseFieldOfView);
             if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 
@@ -142,7 +162,9 @@ namespace Kvartal.DemoRange
         void ResetRun()
         {
             resetting = true;
+#if !KVARTAL_GAME
             if (duo) duo.enabled = false;
+#endif
             session.ResetSession();
             target.ClearMarks();
             health.Revive();
@@ -155,7 +177,9 @@ namespace Kvartal.DemoRange
 
         void OnDisable()
         {
+#if !KVARTAL_GAME
             if (duo) duo.enabled = false;
+#endif
             if (pilot)
             {
                 pilot.ViewReady -= AfterView;
@@ -175,10 +199,20 @@ namespace Kvartal.DemoRange
             if (ammo == null)
             {
                 ammo = new GUIStyle(GUI.skin.label);
+#if !KVARTAL_GAME
                 if (duo) ammo.font = Resources.Load<Font>("KvartalPauseFont");
+#endif
             }
-            GUI.Label(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
-                $"{session.Magazine} / {session.Reserve}", ammo);
+            if (weapons == null)
+            {
+                GUI.Label(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
+                    $"{session.Magazine} / {session.Reserve}", ammo);
+                return;
+            }
+            string rounds = session.Selected == WeaponSlot.Knife ? "" :
+                session.IsReloading ? "   Reloading" : $"   {session.Magazine} / {session.Reserve}   R reload";
+            GUI.Label(new Rect(Screen.width - 270f, Screen.height - 60f, 260f, 50f),
+                $"{session.Selected}{rounds}\n1 M1911    2 AKX200    3 Knife", ammo);
         }
 
         void WriteTrace()
@@ -199,7 +233,7 @@ namespace Kvartal.DemoRange
                     $"{actors} boxx={box.x:F3} boxy={box.y:F3} boxz={box.z:F3} boxqx={rotation.x:F4} boxqy={rotation.y:F4} boxqz={rotation.z:F4} boxqw={rotation.w:F4} boxspeed={roomBox.linearVelocity.magnitude:F3} boxspin={roomBox.angularVelocity.magnitude:F3} boxpushes={boxPush.Pushes}");
             }
             Debug.Log(FormattableString.Invariant(
-                $"KV-RANGE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} gen={generation} yaw={angles.y:F3} pitch={pitch:F3} ex={eye.x:F3} ey={eye.y:F3} ez={eye.z:F3} shots={session.Shots} mag={session.Magazine} reserve={session.Reserve} target={target.Hits} targethp={target.Health} pane={(encounter.Window.Broken ? 1 : 0)} officer={(officer.gameObject.activeSelf ? 1 : 0)} alert={(officer.Alert ? 1 : 0)} reply={officer.Replies} body={officer.Body.HitCount} hp={health.Hp:F2} bullets={session.ActiveBullets} shards={encounter.Window.ActiveShards} ready={(pilot.CanUseWeapon && !health.IsDowned ? 1 : 0)} fx={(weaponView.HasVisibleArt ? 1 : 0)} swx={swat.x:F3} swy={swat.y:F3} swz={swat.z:F3}{sandbox}"));
+                $"KV-RANGE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} gen={generation} yaw={angles.y:F3} pitch={pitch:F3} ex={eye.x:F3} ey={eye.y:F3} ez={eye.z:F3} shots={session.Shots} mag={session.Magazine} reserve={session.Reserve} target={target.Hits} targethp={target.Health} pane={(encounter.Window.Broken ? 1 : 0)} officer={(officer.gameObject.activeSelf ? 1 : 0)} alert={(officer.Alert ? 1 : 0)} reply={officer.Replies} body={officer.Body.HitCount} hp={health.Hp:F2} bullets={session.ActiveBullets} shards={encounter.Window.ActiveShards} ready={(pilot.CanUseWeapon && !health.IsDowned ? 1 : 0)} fx={((weapons?.Visible ?? weaponView.HasVisibleArt) ? 1 : 0)} swx={swat.x:F3} swy={swat.y:F3} swz={swat.z:F3}{sandbox}"));
         }
     }
 }

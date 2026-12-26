@@ -252,7 +252,7 @@ namespace Kvartal.Story.Tests
             var shattered = g.GetProperty("shattered").EnumerateArray().Select(e => (e[0].GetInt32(), e[1].GetInt32())).ToList();
             var gotShattered = run.Glass.Select((gl, i) => (i, gl.ShatterStep)).Where(t => t.ShatterStep >= 0).ToList();
             Assert.Equal(shattered, gotShattered);
-            // «Сюда, быстрее!» and other lines occur on the same steps
+            // “Over here, hurry!” and the other lines must occur on the same steps.
             var wantSays = g.GetProperty("says").EnumerateArray().Select(e => e.GetInt32()).ToList();
             Assert.Equal(wantSays, run.Yarik.Says.Select(s => s.step).ToList());
             Assert.All(run.Yarik.Says, s => Assert.Contains(s.text, YarikLeader.Calls));
