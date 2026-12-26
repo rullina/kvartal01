@@ -119,6 +119,23 @@ class SandboxTraceTests(unittest.TestCase):
         self.assertGreater(durations[0], 1.35)
         self.assertLess(durations[-1], 1)
 
+    def test_positioning_lengthens_presses_lost_inside_a_slow_frame(self):
+        route = SandboxRoute.__new__(SandboxRoute)
+        state = {"cz": -15.293, "impacts": 0}
+        durations = []
+        route.fresh = lambda **_: (state.copy(), {})
+        route.note = lambda *_, **__: None
+
+        def drive(key, seconds):
+            durations.append(seconds)
+            if seconds > .87:
+                state["cz"] -= .19
+
+        route.pulse = drive
+        route.brake = lambda: state.copy()
+        self.assertLessEqual(route.position_car(-15.3, "s", 0)["cz"], -15.3)
+        self.assertEqual(len(durations), 2)
+
     def test_brake_reapplies_input_when_telemetry_still_reports_reverse(self):
         route = SandboxRoute.__new__(SandboxRoute)
         route.route = {"frame": 330}
