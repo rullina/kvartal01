@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "060dd6c",
+  "base": "2e9e1b4",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and use the PM pistol. The M1911, AKX200 and knife are still in the combat room. Enemy navigation and physics trials are progressing in parallel.",
   "current": "P1",
@@ -40,7 +40,7 @@
         {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
         {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"], "state": "active"},
         {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Astra High", "needs": ["P1.1"], "state": "active"},
-        {"id": "P1.9", "name": "Pause, restart, settings", "done": "Restart restores the start state; mouse, volume and field of view are saved.", "model": "Astra High", "needs": ["P1.1"], "state": "active"}
+        {"id": "P1.9", "name": "Pause, restart, settings", "done": "Restart from pause on foot or while driving. Restore the starting player and car and keep mouse sensitivity, volume and field of view.", "model": "Astra High", "needs": ["P1.1"], "state": "done"}
       ]
     },
     {
@@ -155,9 +155,9 @@
       "problems": ["Placeholder and generated sounds; real weapon recordings are missing."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoAudio", "unity/Kvartal01/Assets/Kvartal/Sound"]},
     {"id": "ui", "name": "Menus and saves", "state": "game", "phase": "P1",
-      "today": "Courtyard pause menu with mouse and volume settings.",
+      "today": "Esc pauses the courtyard. Resume or restart with saved mouse sensitivity, master volume and horizontal field of view (70–110°).",
       "problems": ["Chapters, checkpoints and save slots are written but not hosted."],
-      "code": ["unity/Kvartal01/Assets/Kvartal/Core/State", "unity/Kvartal01/Assets/Kvartal/Core/StateUnity"]},
+      "code": ["unity/Kvartal01/Assets/Kvartal/Core/State", "unity/Kvartal01/Assets/Kvartal/Core/StateUnity", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/CourtyardPauseMenu.cs"]},
     {"id": "build", "name": "Builds and speed", "state": "demo", "phase": "P1",
       "today": "GameBuild creates Kvartal01.exe. The Win64 build from run 51935443272 starts in the courtyard by default.",
       "problems": ["The build still includes lab scenes. Verify frame times on the target PC after P1.8."],
