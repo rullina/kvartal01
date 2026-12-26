@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.EnemyBrain.Lab",
+    "references": ["Kvartal.EnemyBrain", "Kvartal.Contracts"],
+    "autoReferenced": false
+}
