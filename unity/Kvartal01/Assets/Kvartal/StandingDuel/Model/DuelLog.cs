@@ -37,13 +37,13 @@ namespace Kvartal.Duel
         static string Cause(Notice e)
         {
             if (!string.IsNullOrEmpty(e.Reason)) return e.Reason;
-            if (e.Cue == Cue.Miss) return "активная фаза завершена без пересечения";
+            if (e.Cue == Cue.Miss) return "active phase ended without contact";
             if (e.Cue != Cue.Contact) return "";
             return e.Impact.Result switch {
-                Result.Block => "перчатка или предплечье закрывает траекторию",
-                Result.Partial => e.Impact.Alignment <= .34f ? "край защиты" : "неполная опора защиты",
-                Result.Glance => e.Impact.Alignment < .52f ? "касательная" : "малая скорость",
-                _ => "зона тела встречена первой"
+                Result.Block => "glove or forearm blocked the strike",
+                Result.Partial => e.Impact.Alignment <= .34f ? "edge of guard" : "guard not fully braced",
+                Result.Glance => e.Impact.Alignment < .52f ? "tangential contact" : "low speed",
+                _ => "strike reached the body first"
             };
         }
 
