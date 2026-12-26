@@ -42,6 +42,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
             drops = Mask("T_CellSpot_01");
             mist = Mask("T_SmokeBurst_01");
+            mist.EnableKeyword("HIVE_MIST");
             splashes[0] = Mask("T_BloodSplatter_Directional_04");
             splashes[1] = Mask("T_BloodSplatter_Directional_05");
             splashes[2] = Mask("T_BloodSplatter_Directional_S_01");
@@ -101,7 +102,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 var root = Object.Instantiate(prefab, parent, false);
                 particles = root.GetComponent<ParticleSystem>();
-                particles.GetComponent<ParticleSystemRenderer>().sharedMaterial = drops;
+                var dropRenderer = particles.GetComponent<ParticleSystemRenderer>();
+                dropRenderer.sharedMaterial = drops;
+                Unlit(dropRenderer);
                 var main = particles.main;
                 main.maxParticles = 128;
                 main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
@@ -122,10 +125,18 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     collider.enabled = false;
                     Object.Destroy(collider);
                     var renderer = node.GetComponent<MeshRenderer>();
-                    renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    renderer.receiveShadows = false;
+                    Unlit(renderer);
                     return renderer;
                 }
+            }
+
+            static void Unlit(Renderer renderer)
+            {
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                renderer.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+                renderer.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+                renderer.motionVectorGenerationMode = MotionVectorGenerationMode.ForceNoMotion;
             }
 
             public void Start(Vector3 point, Vector3 along, Transform viewer, Material liquid,
@@ -181,8 +192,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             void Show(MeshRenderer renderer, Vector3 position, Quaternion rotation, float size, float opacity, float frame)
             {
-                renderer.enabled = opacity > 0f;
-                if (!renderer.enabled) return;
+                if (opacity <= 0f)
+                {
+                    if (renderer.enabled) renderer.enabled = false;
+                    return;
+                }
+                if (!renderer.enabled) renderer.enabled = true;
                 renderer.transform.SetPositionAndRotation(position, rotation);
                 renderer.transform.localScale = Vector3.one * size;
                 block.SetFloat(Frame, frame);

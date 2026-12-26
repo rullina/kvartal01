@@ -20,6 +20,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public float handPushArsa = 190f, handPushOpen = 42f;
         public float carMass = 1210f, carDent = 2f, carRamSpeed = 40f, carDamage = 1f;
         // Keep the original toggle for existing saves.
+        public bool fpsMode;
         public bool hivemind;
         public float hiveSize = .5f, hiveAmount = 1f, hiveSpeed = 1f, hiveLifetime = 1f;
         public int BloodOption

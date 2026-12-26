@@ -122,6 +122,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
             void Squads()
             {
                 var s = Settings;
+                bool fast = GUILayout.Toggle(s.fpsMode, " FPS mode (disable dynamic shadows)");
+                if (fast != s.fpsMode)
+                {
+                    s.fpsMode = fast;
+                    unsaved = true;
+                }
                 Title("ARSA side (left)");
                 Count("Armored", ref s.arsaArmored);
                 Count("Civilians", ref s.arsaCivilians);

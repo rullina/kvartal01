@@ -40,7 +40,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         // tuning null: the engine's own fighter, as in the two-fighter room.
         public RoomActor(Transform parent, string label, GameObject skin, Vector3 place, bool armored, int tickRate,
-            OpenSdk open, BodyTuning tuning = null)
+            OpenSdk open, RoomHitFeedback.Shared effects, BodyTuning tuning = null)
         {
             if (open == null) backend = arsa = new ArsaBackend();
             else backend = delirium = new OpenBackend(open);
@@ -61,7 +61,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 Require(simulation.Init(new SessionConfig(tickRate, 0, scenario, profile, label)));
                 ReadPose();
                 model = new ArsaModelView(skin, root, source, parts, offset, armored);
-                feedback = new RoomHitFeedback(root);
+                feedback = new RoomHitFeedback(root, effects);
                 if (arsa != null)
                 {
                     // Verify the ARSA bridge has the read-only query required for two actors.

@@ -69,7 +69,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 RoomActor Make(BodyTuning body) => new RoomActor(views, place.Label,
                     place.Armored ? tacticalModel : civilianModel, place.At, place.Armored, TickRate,
-                    place.Arsa ? null : open, body);
+                    place.Arsa ? null : open, effects, body);
                 try { return Make(settings.Body(place.Armored)); }
                 catch (InvalidOperationException error)
                 {
@@ -84,6 +84,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 car = ArenaCar.Create(views);
                 if (car == null) Debug.LogWarning("DemoCompare: the arena car is not prepared, see RoomTools.PrepareCar.");
+                room.SetDynamicShadows(!settings.fpsMode);
                 hive = HivemindPool.Create(views, room.Camera.transform, settings);
                 panel = new ArenaPanel(this);
             }
@@ -164,6 +165,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (panel != null && panel.TakeRebuild()) Respawn();
                 car?.SetMass(settings.carMass);
                 BloodStyle.Use(settings);
+                if (Arena) room.SetDynamicShadows(!settings.fpsMode);
                 hive?.Draw();
             }
 

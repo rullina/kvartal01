@@ -195,6 +195,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             readonly GameObject tacticalModel, civilianModel;
             InputViewPresenter input;
             RoomFirstPerson firstPerson;
+            RoomHitFeedback.Shared effects;
             OpenSdk open;
             bool fireQueued;
             long contactSerial;
@@ -251,6 +252,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 Application.targetFrameRate = -1;
                 room.UseArena(Arena);
                 if (Arena) camera.transform.SetPositionAndRotation(ArenaEye, ArenaLook);
+                effects = new RoomHitFeedback.Shared(views, Arena);
                 SpawnActors();
                 BloodStyle.Viewer = camera.transform;
                 RoomHitFeedback.Prewarm(camera);
@@ -280,8 +282,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (Arena) return OpenArenaActor(places[index]);
                 var engine = choice == BackendChoice.Open ? open : null;
                 return index == 0
-                    ? new RoomActor(views, "Tactical", tacticalModel, new Vector3(.78f, 0f, 0f), true, TickRate, engine)
-                    : new RoomActor(views, "Civilian", civilianModel, new Vector3(-.78f, 0f, 0f), false, TickRate, engine);
+                    ? new RoomActor(views, "Tactical", tacticalModel, new Vector3(.78f, 0f, 0f), true, TickRate, engine, effects)
+                    : new RoomActor(views, "Civilian", civilianModel, new Vector3(-.78f, 0f, 0f), false, TickRate, engine, effects);
             }
 
             public void ResetActor(int index)
@@ -517,7 +519,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 finally
                 {
                     try { DisposeActors(); }
-                    finally { open?.Dispose(); }
+                    finally { effects?.Dispose(); open?.Dispose(); }
                 }
             }
         }
