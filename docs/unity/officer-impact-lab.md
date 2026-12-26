@@ -4,8 +4,8 @@ Open `Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity` in rullina/kvartal
 
 - One second after launch, B50 plays once in **D2 / Баланс** (Balance). Autoplay writes no CSV. Changing takes or resetting cancels it.
 - **1** selects standard D2. **2** enables physical drives for B50. **B** toggles the block. **Q** and **E** move it along X in 15 cm increments up to ±90 cm. Switching variants preserves its position. Disabling the block clears the offset.
-- **T** switches between 1× and ¼× speed. **P** pauses or resumes. Press **period** or **Шаг** to advance one tick and stay paused. The physics step stays at 1/60 s.
-- Use the arrow keys to cycle through the original D2 matrix. “Импульс”, “Импульс с тумбой” and “Контроль” open A01 with game damage disabled.
+- **T** switches between 1× and ¼× speed. **P** pauses or resumes. Press **period** or **Step** (**Шаг**) to advance one tick and stay paused. The physics step stays at 1/60 s.
+- Use the arrow keys to cycle through the original D2 matrix. **Impulse** (“Импульс”), **Impulse with block** (“Импульс с тумбой”) and **Control** (“Контроль”) open A01 with game damage disabled.
 - Space starts the selected take. R repeats it with identical inputs. Backspace clears hits, projectiles, pose, tactics and counters and returns the fighter to the start of that take.
 - C switches between side and player-eye views. Turquoise markers show the pelvis and barrel axis. Orange markers show the hit and grip gap. A green foot marker indicates PhysX contact or a sole geometrically close to the floor. Amber indicates contact or overlap with the block. Gray means neither test found support.
 - The panel below the scene shows the fighter’s actions by tick. In impulse trials, kinematic D2 maintains its original pose or walk. For manual takes the CSV path appears below the controls.
@@ -88,7 +88,7 @@ Start-Process -Wait -FilePath $officerPlayer -ArgumentList @(
 py -3 tools\unity-demo\officer_lab_report.py "$officerRun" --check --csv "$officerRun\trials.csv" --html "$officerRun\report.html"
 ```
 
-The HTML generator embeds clips using FFmpeg. “Показать падение” opens a clip of an actual gameplay hit. Use `-kvOfficerNoVideo` to record measurements alone.
+The HTML generator embeds clips using FFmpeg. **Show fall** opens a clip of an actual gameplay hit. Use `-kvOfficerNoVideo` to record measurements alone.
 
 Run this command from the combined player’s build folder to open I-13. Launching without arguments loads `CourtyardNiva`. [Unity CI](ci.md)
 

@@ -46,7 +46,7 @@ For a preview, open an empty scene and press Play. **Kvartal → I-13 → Про
 
 1. In Game View select **1280×720**, then **1920×1080**. Check labels, colors, Cyrillic glyphs, panel placement and a clear frame center. Use Inspector to place the points together and check label separation. Move one point behind the camera.
 2. With Game View focused, press F2 twice, reopen the panel and close it with Esc. Use **Пауза DuoPanel** to hide the panel and labels, then try opening them while paused. Calling the menu item again restores the labels and enables F2.
-3. Click each command button once. Check the five action keys and `defaults` for value `1`. Verify that labels swap and “Сброс” restores initial positions. Stop and restart Play, then repeat. Reset and a repeated `Bind` should log only the original button.
-4. Check shared speed and both groups, then click “Авторские значения”. Expect one `defaults=1` record and test slider values of `0,5`, `0,25` and `0,75`. Choose **Настройки DuoPanel** to check the panel without engine settings.
+3. Click each command button once. Check the five action keys and `defaults` for value `1`. Verify that labels swap and **Reset** (“Сброс”) restores initial positions. Stop and restart Play, then repeat. Reset and a repeated `Bind` should log only the original button.
+4. Check shared speed and both groups, then click **Author defaults** (“Авторские значения”). Expect one `defaults=1` record and test slider values of `0,5`, `0,25` and `0,75`. Choose **Настройки DuoPanel** to check the panel without engine settings.
 
 Performance measurements and visual review require running Unity. Geometry tests check coordinates and gaps. Reading the font checks glyph availability.

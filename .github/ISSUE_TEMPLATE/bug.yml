@@ -34,7 +34,7 @@ body:
       label: Worker prompt
       value: |
         Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Before work, claim the task in the [Atlas journal](https://github.com/rullina/kvartal01/issues/203) under the name the owner gave you in this chat. Update your status at each stage change and before waiting for a reply.
-        Deliver files to the owner through GitHub Releases. If upload fails, send the ZIP in chat. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
+        Deliver files to the owner through GitHub Releases. If upload fails, send the ZIP in chat. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#worker-delivery).
 
       description: Define the scope of the fix, acceptance criteria and checks.
     validations:

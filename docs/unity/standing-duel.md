@@ -4,7 +4,7 @@
 
 ## First exchange on PC
 
-Open `unity/Kvartal01` in Unity 6000.3.30f1, open `Assets/Kvartal/StandingDuel/StandingDuel.unity` and press Play. For Win64, [build the courtyard from source](courtyard-niva-demo.md#сборка-и-проверка) in a full clone of rullina/kvartal01 containing these changes. Run this in PowerShell from the game root.
+Open `unity/Kvartal01` in Unity 6000.3.30f1, open `Assets/Kvartal/StandingDuel/StandingDuel.unity` and press Play. For Win64, [build the courtyard from source](courtyard-niva-demo.md#build-and-verify) in a full clone of rullina/kvartal01 containing these changes. Run this in PowerShell from the game root.
 
 ```powershell
 .\unity\Kvartal01\Build\Win64\Kvartal01.exe -kvDuel

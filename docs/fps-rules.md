@@ -206,7 +206,7 @@ Three common studio practices [Practice] help here.
 - [Arma Reforger: Environment Metrics](https://community.bistudio.com/wiki/Arma_Reforger:Environment_Metrics) gives door, ceiling, stair and cover dimensions in centimeters.
 - [Left 4 Dead dimensions, Valve Developer Community](https://developer.valvesoftware.com/wiki/Dimensions/Left_4_Dead) covers Source player and door sizes (door height 1.4 times player height).
 - [Halo player stats (Bungie HEK)](https://nikon.bungie.org/misc/hek_tutorial/references/general/halo_player_stats.html) covers steps, jumps and Halo's 70° FOV.
-- [Game Developer: Level Design for Combat](https://gamedeveloper.com/design/level-design-for-combat) covers the main entrance rule (“главная дверь вдвое больше боковой”) and testing metrics in a gym (“в спортзале”).
+- [Game Developer: Level Design for Combat](https://gamedeveloper.com/design/level-design-for-combat) recommends making the main entrance twice the size of a side entrance (“главная дверь вдвое больше боковой”) and testing metrics in a gym (“в спортзале”).
 - [GamesRadar: Why are the doors so big in video games](https://www.gamesradar.com/why-are-the-doors-so-big-in-video-games-some-developers-explain) explains why real scale looks small.
 - [Game Accessibility Guidelines: FOV](https://gameaccessibilityguidelines.com/if-the-game-uses-field-of-view-3d-engine-only-allow-a-means-for-it-to-be-adjusted/) covers FOV controls and motion sickness.
 - [PC Gamer: FOV isn't everything](https://www.pcgamer.com/au/fov-isnt-everything-how-claustrophobia-makes-a-more-immersive-fps) discusses 90° on PC and 60° on consoles.

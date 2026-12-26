@@ -12,7 +12,7 @@ The combined package from Gemini Chat 1 adds a Unity damage component, automatic
 
 ### W-03 · Glass in CourtyardNiva
 
-During normal driving, a strong frontal chassis impact loads the windshield. M4 adds two drives to the basic material check and tests cracking, laminated glass and a full reset from inside the vehicle. [Test procedure](../unity/courtyard-niva-demo.md#остекление-нивы-в-заезде--w-03)
+During normal driving, a strong frontal chassis impact loads the windshield. M4 adds two drives to the basic material check and tests cracking, laminated glass and a full reset from inside the vehicle. [Test procedure](../unity/courtyard-niva-demo.md#niva-glazing-during-driving--w-03)
 
 The scene builder creates light and heavy crack materials for the UV atlas in `niva_v2.glb`. Repeated damage leaves the windshield in place with the laminated glass material and hides the shattered side window. Reset restores the original materials and visibility. The built-in Win64 smoke test with `-nivaCheck` feeds test contacts to the U-52 adapter to verify these transitions in the built scene.
 

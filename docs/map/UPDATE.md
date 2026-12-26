@@ -116,9 +116,9 @@ Send the short Atlas block. Keep full instructions, materials, versions and chec
 
 | Code | Recipient action |
 |---|---|
-| `АТЛАС/ЗАДАЧА` | Open the issue and diagram. Verify access and the base SHA. If free, claim with `ВЗЯЛ` under the name the owner gave you directly in this chat. [Deliver the package](#сдача-результата-исполнителем) and post `ГОТОВО`. |
+| `АТЛАС/ЗАДАЧА` | Open the issue and diagram. Verify access and the base SHA. If free, claim with `ВЗЯЛ` under the name the owner gave you directly in this chat. [Deliver the package](#worker-delivery) and post `ГОТОВО`. |
 | `АТЛАС/ПЕРЕДАЧА` | Read the handoff and latest journal. Verify access to the materials and get your name directly from the owner. If the handoff remains open, post a normal `ВЗЯЛ` under the same code. |
-| `АТЛАС/СВОДКА` | Open the diagram and relevant records. Check deliveries, archives and the base SHA. [Record completeness](#получение-результатов) for your team. |
+| `АТЛАС/СВОДКА` | Open the diagram and relevant records. Check deliveries, archives and the base SHA. [Record completeness](#receive-results) for your team. |
 
 The block supplies links and instructions. Only a separate entry in journal #203 changes task state. If the owner has yet to name this chat, open the [required input field](../../AGENTS.md#chat-identity) and wait for an answer.
 

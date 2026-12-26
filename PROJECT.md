@@ -10,7 +10,7 @@ Start at the named file if known. Otherwise choose one row. Paths are relative t
 
 | Area | Sources | First check |
 |---|---|---|
-| Game build (one Win64 player) and game-wide behaviour | `Game/` | [Build and verify](docs/unity/courtyard-niva-demo.md#сборка-и-проверка) |
+| Game build (one Win64 player) and game-wide behaviour | `Game/` | [Build and verify](docs/unity/courtyard-niva-demo.md#build-and-verify) |
 | Courtyard, entry, camera, exit | `VisualDemo/Courtyard.unity`, `Vehicles/NivaPilot/NivaPilot.cs`, `DemoVehicleTests/` | [Walk, drive, walk](docs/unity/courtyard-niva-demo.md). Free roam — `dotnet run -c Release --project unity/Kvartal01/Tests~/FreeRoam` |
 | Niva damage | `Vehicles/Niva/NivaDamage.cs`, [logic](docs/unity/niva-damage-port.md), [Unity adapter](docs/unity/niva-damage-adapter.md) | `dotnet run -c Release --project unity/Kvartal01/Tests~/Niva` |
 | Player and state | `Core/Player/`, `Core/State/`, `Core/StateUnity/` | `dotnet test unity/Kvartal01/Tests~/Player` or `dotnet test unity/Kvartal01/Tests~/CoreState` |

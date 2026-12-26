@@ -1,6 +1,6 @@
 # First Unity run on Windows (U-00c)
 
-In [rullina/kvartal01](https://github.com/rullina/kvartal01), `FirstRun-Unity.cmd` builds `unity/Kvartal01` for Win64 with Unity 6000.3.30f1 and URP 17.3. It includes every enabled scene in Build Settings. `Boot` starts first, followed in the list by `CharacterReactionDemo`. For `CourtyardNiva`, follow the [courtyard and Niva build guide](courtyard-niva-demo.md#сборка-и-проверка). The playable route to room 203 has a [separate project and verification command](../../tools/unity203/ROUTE.md).
+In [rullina/kvartal01](https://github.com/rullina/kvartal01), `FirstRun-Unity.cmd` builds `unity/Kvartal01` for Win64 with Unity 6000.3.30f1 and URP 17.3. It includes every enabled scene in Build Settings. `Boot` starts first, followed in the list by `CharacterReactionDemo`. For `CourtyardNiva`, follow the [courtyard and Niva build guide](courtyard-niva-demo.md#build-and-verify). The playable route to room 203 has a [separate project and verification command](../../tools/unity203/ROUTE.md).
 
 For manual setup, look up [Unity editor commands in English](editor-menus.md) by action or exact menu path.
 

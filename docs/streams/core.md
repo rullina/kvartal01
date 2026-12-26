@@ -1,10 +1,10 @@
 # Core
 
-- [W-11 · M4 measurements](../unity/courtyard-niva-demo.md#w-11--время-кадра) for [rullina/kvartal01 #214](https://github.com/rullina/kvartal01/issues/214) separate walking, driving and two impacts in each run. Synthetic data verified peak detection and rejection of incomplete measurements. Windows FPS still needs measurement on the owner’s PC.
+- [W-11 · M4 measurements](../unity/courtyard-niva-demo.md#w-11--frame-time) for [rullina/kvartal01 #214](https://github.com/rullina/kvartal01/issues/214) separate walking, driving and two impacts in each run. Synthetic data verified peak detection and rejection of incomplete measurements. Windows FPS still needs measurement on the owner’s PC.
 
 - Work on [rullina/kvartal01 #195](https://github.com/rullina/kvartal01/issues/195) saved the URP configuration and Player Settings, fixed opening the D1 test range in a clean clone and increased base look sensitivity by 50%.
 
-- The M4 recheck in rullina/kvartal01 covered two runs in one Win64 process under Wine 9.0 with llvmpipe. Each run checked for increases in impulse and body deformation and confirmed that B reset the player, Niva and crate. Native Windows, FPS and sound checks remain open on the owner’s PC. [PR #169](https://github.com/rullina/kvartal01/pull/169) · [Test matrix and commands](../unity/courtyard-niva-demo.md#м4--два-прохода-песочницы)
+- The M4 recheck in rullina/kvartal01 covered two runs in one Win64 process under Wine 9.0 with llvmpipe. Each run checked for increases in impulse and body deformation and confirmed that B reset the player, Niva and crate. Native Windows, FPS and sound checks remain open on the owner’s PC. [PR #169](https://github.com/rullina/kvartal01/pull/169) · [Test matrix and commands](../unity/courtyard-niva-demo.md#m4--two-sandbox-passes)
 
 - The [shared project in rullina/kvartal01 #52](https://github.com/rullina/kvartal01/pull/52) builds the Boot startup scene. [First run](../unity/first-run.md) covers .NET checks, Unity import, EditMode and Win64. Windows acceptance remains open. The route to room 203 is a separate project.
 
@@ -30,4 +30,4 @@ Godot 4.6.2 exported 17 points. Two `--with-prep` runs produced byte-identical o
 
 ## U-10 · Unity state, objectives and menus
 
-The step 3 adapter connects settings, chapters, save slots, objectives and uGUI menus to the C# core and pause support from #67. In `CourtyardNiva` (F1, I‑24), it binds Esc to pause and reads mouse sensitivity and master volume from `settings.cfg`. Bootstrap still needs chapters, objectives and the full set of settings. [U-10 adapter](../unity/core-state-adapter.md) · [Menu checks in F1](../unity/courtyard-niva-demo.md#пауза-и-настройки-i24)
+The step 3 adapter connects settings, chapters, save slots, objectives and uGUI menus to the C# core and pause support from #67. In `CourtyardNiva` (F1, I‑24), it binds Esc to pause and reads mouse sensitivity and master volume from `settings.cfg`. Bootstrap still needs chapters, objectives and the full set of settings. [U-10 adapter](../unity/core-state-adapter.md) · [Menu checks in F1](../unity/courtyard-niva-demo.md#pause-and-settings-i-24)
