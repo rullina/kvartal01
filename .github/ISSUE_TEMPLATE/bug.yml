@@ -43,7 +43,7 @@ body:
     id: atlas_node
     attributes:
       label: Atlas node
-      description: If known, enter a node ID or M0–M4. Otherwise Atlas uses the issue number.
+      description: If known, enter a roadmap task ID, e.g. P1.4. Otherwise Atlas uses the issue number.
   - type: input
     id: chatgpt_model
     attributes:

@@ -1,0 +1,11 @@
+{
+    "name": "Kvartal.Game.Editor",
+    "rootNamespace": "Kvartal.Game.Editor",
+    "includePlatforms": ["Editor"],
+    "references": [
+        "Kvartal.Bench.Editor",
+        "Kvartal.DemoRange.Editor",
+        "Kvartal.Game",
+        "Kvartal.Vehicles.NivaPilot.Editor"
+    ]
+}

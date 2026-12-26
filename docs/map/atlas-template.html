@@ -1,0 +1,564 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kvartal 01 development plan</title>
+<meta name="claude:search" content="The development plan for the game Kvartal 01, drawn as a district at night where each building is a phase and each window is a task. Read the roadmap, the state of every game system, the rules and what needs a decision. Also called the Atlas or roadmap.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap">
+<style>
+/* One visual world: a Russian district at night. Buildings are phases, windows are tasks. */
+:root{color-scheme:dark;
+ --night:#090d1f;--deep:#111734;--slab:#1a2147;--edge:#2d3770;--text:#eef1fb;--dim:#9ea8cf;
+ --lamp:#ffc457;--sign:#2d62e0;--frost:#8fbaff;--brick:#ff7a59;--go:#4fe3a9;--paper:#f3eee0;--ink:#1d2033;
+ --display:"Unbounded","Segoe UI",system-ui,sans-serif;--body:"Golos Text","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{margin:0;background:var(--night);color:var(--text);font:16px/1.6 var(--body)}
+a{color:var(--frost)}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:3px}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,3vw,40px);font-weight:800;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:700}
+p{margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+header{position:sticky;top:0;z-index:5;background:rgba(9,13,31,.82);backdrop-filter:blur(14px);border-bottom:1px solid rgba(143,186,255,.12)}
+header .wrap{display:flex;align-items:center;gap:8px;height:64px}
+.plate{display:inline-block;background:var(--sign);color:#fff;font:800 14px/1 var(--display);letter-spacing:.04em;padding:9px 14px;border-radius:9px;box-shadow:inset 0 0 0 2px var(--sign),inset 0 0 0 4px #fff;text-decoration:none;white-space:nowrap}
+header nav{margin-left:auto;display:flex;gap:4px}
+header nav a{color:var(--dim);text-decoration:none;padding:8px 14px;border-radius:99px;font-weight:600;font-size:14px}
+header nav a:hover{color:var(--text);background:var(--slab)}
+header nav a.here{color:#2b1b00;background:var(--lamp)}
+body.map{overflow:hidden}
+body.map #main>:not(.board),body:not(.map) .board{display:none}
+
+.board{height:calc(100vh - 65px);display:flex;flex-direction:column;background:linear-gradient(#0a0f26,#11173a)}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;padding:10px 24px;border-bottom:1px solid rgba(143,186,255,.14)}
+h1{font-size:19px;font-weight:800}
+h1 em{font-style:normal;color:var(--lamp)}
+.filters,.zoom{display:flex;gap:6px}
+.zoom{margin-left:auto}
+.toolbar button{font:600 13.5px var(--body);color:var(--text);background:var(--deep);border:1px solid var(--edge);border-radius:99px;padding:6px 13px;cursor:pointer}
+.toolbar button:hover{border-color:var(--frost)}
+.toolbar button[aria-pressed=true]{background:var(--lamp);border-color:var(--lamp);color:#2b1b00}
+.view{position:relative;flex:1;overflow:hidden;cursor:grab;touch-action:none;user-select:none;background-image:radial-gradient(rgba(143,186,255,.13) 1px,transparent 1.5px);background-size:26px 26px}
+.view.moving{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
+.world.glide{transition:transform .45s ease}
+.world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2}
+.world path{fill:none;stroke-width:2;transition:opacity .2s}
+.world circle{transition:opacity .2s}
+.world circle.spot{opacity:0}.world circle.spot.on{opacity:1}
+.world circle.pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}
+.mnode{position:absolute;margin:0;font:inherit;color:var(--text);cursor:pointer;transition:opacity .2s,border-color .2s,transform .2s;z-index:3}
+.mnode.dim,.world path.dim,.world circle.dim,.scene.dim,.head.dim{opacity:.16}
+.mnode.task{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 4px;border-radius:14px;border:1px solid var(--edge);background:var(--slab);text-align:center}
+.mnode.task:hover{border-color:var(--lamp);transform:translateY(-4px) scale(1.06);z-index:4}
+.task .art{flex:none;width:100%;height:70px;object-fit:contain;pointer-events:none}
+.task .name{font-size:13.5px;font-weight:600;line-height:1.18}
+.task .num{font:700 9.5px var(--display);color:var(--dim);margin-right:4px}
+.task .mark{position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;border:2px solid #5a66a8;font:800 9px/10px var(--body)}
+.task .you{position:absolute;right:5px;top:5px;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:0 5px}
+.task .fork{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 3px;font-size:11px;color:var(--dim);white-space:nowrap}
+.mnode.active{background:#3a3050;border-color:#b98a45}.mnode.active .mark{border-color:var(--lamp);background:linear-gradient(90deg,var(--lamp) 50%,transparent 50%)}
+.mnode.next{background:#1f2e5c;border-color:#4c6cb8}.mnode.next .mark{border-color:var(--frost);background:var(--frost)}
+.mnode.done .mark{border-color:var(--go);background:var(--go);color:#06301f}
+.fork i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:5px;padding:0 3px}
+.scene{position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;transition:opacity .2s,filter .2s}
+.scene img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.scene:hover{filter:brightness(1.2)}
+.head{position:absolute;display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;white-space:nowrap;z-index:3}
+.head b{font:800 15px var(--display)}
+.head small{font-size:12px;color:var(--dim)}
+.head.next small{color:var(--frost)}.head.active small{color:var(--lamp)}
+.head.next .plate{background:var(--lamp);color:#2b1b00}
+.mroot{position:absolute;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3}
+.mroot img{width:100%;pointer-events:none}
+.drawer{position:absolute;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));display:none;padding:18px;border-radius:14px;border:1px solid var(--frost);background:rgba(12,17,40,.97);box-shadow:0 24px 50px -20px #000;cursor:auto;user-select:text}
+.drawer h3{margin:0 34px 8px 0;font-size:16px}
+.drawer p{font-size:14px;color:#c3cbee;margin-bottom:10px}
+.drawer .button{padding:8px 14px;font-size:14px}
+.drawer .close{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:8px;border:1px solid var(--edge);background:var(--deep);color:var(--text);cursor:pointer}
+.drawer ul{margin:0 0 12px;padding-left:18px;font-size:13.5px;color:#c3cbee;max-height:240px;overflow:auto}
+.credit{font-size:12px;margin-top:6px}
+.hint{position:absolute;left:14px;bottom:6px;font-size:11.5px;color:var(--dim);z-index:4}
+.hint a{color:inherit}
+
+section{padding:84px 0 0}
+.sub{color:var(--dim);max-width:64ch;margin:12px 0 0;font-size:17px}
+.nextup{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+.goal{font-size:23px;line-height:1.45;margin:18px 0 22px;color:#dbe1ff}
+.checks{list-style:none;padding:0;margin:0 0 26px;display:grid;gap:10px}
+.checks li{display:flex;gap:14px;align-items:flex-start;background:var(--deep);border:1px solid var(--edge);border-radius:12px;padding:12px 16px}
+.checks li::before{content:"";flex:none;width:18px;height:18px;margin-top:3px;border-radius:5px;border:2px solid var(--frost)}
+.button{display:inline-block;background:var(--lamp);color:#2b1b00;font-weight:700;text-decoration:none;padding:13px 22px;border-radius:12px;box-shadow:0 10px 30px -10px rgba(255,196,87,.8)}
+figure{margin:0;border-radius:20px;overflow:hidden;border:1px solid var(--edge);background:var(--deep);box-shadow:0 30px 70px -30px #000}
+figure img{display:block;width:100%}
+figcaption{padding:12px 18px;font-size:14px;color:var(--dim)}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:26px;margin-top:36px}
+.note{position:relative;background:var(--paper);color:var(--ink);padding:28px 22px 22px;border-radius:3px;box-shadow:0 18px 34px -18px #000}
+.note::before{content:"";position:absolute;top:-10px;left:calc(50% - 36px);width:72px;height:22px;background:rgba(255,196,87,.78);transform:rotate(-2deg)}
+.note h3{font-family:var(--body);font-size:18px;line-height:1.35;margin-bottom:10px}
+.note p{color:#565a72;font-size:15px}
+
+.route{position:relative;margin-top:40px;padding-left:84px}
+.route::before{content:"";position:absolute;left:28px;top:12px;bottom:12px;width:6px;border-radius:3px;background:linear-gradient(var(--lamp) 0 12%,var(--frost) 26%,#2d3770 44%)}
+details.phase{position:relative;margin-bottom:18px;background:var(--deep);border:1px solid var(--edge);border-radius:18px}
+details.phase.on{border-color:var(--frost);box-shadow:0 0 60px -22px rgba(143,186,255,.7)}
+.phase>summary{list-style:none;cursor:pointer;padding:16px 26px 16px 16px;display:grid;grid-template-columns:150px 1fr auto;gap:6px 20px;align-items:center}
+.phase>summary img{grid-row:1 / span 2;width:150px;height:92px;object-fit:contain}
+.phase>summary::-webkit-details-marker{display:none}
+.phase>summary h3{font-size:22px;align-self:end}
+.phase>summary p{color:var(--dim);grid-column:2;align-self:start}
+.stop{position:absolute;left:-84px;top:18px;width:62px;text-align:center}
+.stop .plate{display:block;padding:14px 0;font-size:16px}
+.tag{grid-column:3;grid-row:1 / span 2;text-align:right;font-weight:700;font-size:14px;color:var(--dim)}
+.tag.active{color:var(--lamp)}.tag.next{color:var(--frost)}
+.tag small{display:block;font-weight:500;color:var(--dim)}
+.tag::after{content:"+";display:inline-block;margin-left:14px;font:500 24px var(--display);vertical-align:middle;color:var(--text)}
+details[open]>summary .tag::after{content:"−"}
+.inside{padding:0 26px 26px}
+.exit{border-radius:12px;padding:14px 18px;background:linear-gradient(90deg,rgba(255,196,87,.16),rgba(255,196,87,.03));border-left:4px solid var(--lamp);margin-bottom:18px}
+.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.task{background:var(--slab);border:1px solid var(--edge);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px}
+.task .top{display:flex;gap:10px;align-items:center}
+.id{font:800 12px var(--display);border-radius:5px;padding:4px 7px;background:#0d1230;color:var(--dim)}
+.task.active .id{background:var(--lamp);color:#3a2500}.task.next .id{background:var(--frost);color:#0d1b45}.task.done .id{background:var(--go);color:#06301f}
+.task p{font-size:14.5px;color:#c3cbee}
+.task footer{margin-top:auto;font-size:12.5px;color:var(--dim)}
+.task.flash{animation:flash 1.8s}
+@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--lamp);background:#38376b}}
+.handoff{margin-top:16px;border:1px dashed var(--edge);border-radius:12px;padding:18px 22px}
+ul{margin:8px 0 0;padding-left:20px}
+li{margin:4px 0}
+
+.bar{display:flex;height:18px;border-radius:99px;overflow:hidden;margin:28px 0 12px;gap:3px}
+.bar i{display:block}
+.counts{display:flex;flex-wrap:wrap;gap:8px 26px;color:var(--dim);font-size:14px}
+.counts b{font:800 20px var(--display);color:var(--text);margin-right:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-top:28px}
+.card{background:var(--deep);border:1px solid var(--edge);border-radius:16px;padding:20px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.meter{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:100%}
+.meter i{height:6px;border-radius:3px;background:#2a3263}
+.state{font-size:13px;font-weight:700;color:var(--c)}
+.meter i.on{background:var(--c);box-shadow:0 0 10px var(--c)}
+.game{--c:var(--go)}.demo{--c:var(--lamp)}.code{--c:var(--frost)}.missing{--c:var(--brick)}
+.card p{color:#c3cbee;font-size:14.5px}
+.card details{font-size:14px;color:var(--dim);width:100%;margin-top:auto}
+.card details summary{cursor:pointer;color:var(--frost);font-weight:600}
+code{display:block;font-size:11.5px;word-break:break-all;margin-top:6px}
+.plays{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:36px}
+.plays figure{display:flex;flex-direction:column}
+.plays img{aspect-ratio:16/9;object-fit:cover}
+.plays figcaption{padding:22px;color:var(--text);display:grid;gap:10px;font-size:15px}
+.plays figcaption small{color:var(--dim);font-size:13.5px}
+.empty{color:var(--dim)}
+.end{margin-top:100px;padding:34px 0 60px;border-top:1px solid var(--edge);color:var(--dim);font-size:14px}
+@media (max-width:980px){.nextup,.plays{grid-template-columns:1fr}.phase>summary{grid-template-columns:1fr auto}.phase>summary img{display:none}.phase>summary p{grid-column:1}.tag{grid-column:2}header nav a{padding:8px 8px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="plate" href="#top">КВАРТАЛ 01</a>
+ <nav><a href="#top" data-map>Map</a><a href="#next">Next phase</a><a href="#roadmap">Roadmap</a><a href="#systems">Systems</a><a href="#rules">Rules</a><a href="#work">Work now</a></nav>
+</div></header>
+<main id="main"></main>
+<script type="application/json" id="atlas-data">{{DATA}}</script>
+<script>
+"use strict";
+const D=JSON.parse(document.getElementById("atlas-data").textContent);
+const REPO="https://github.com/rullina/kvartal01";
+const RAW="https://raw.githubusercontent.com/rullina/kvartal01/atlas-live-data/snapshot.json";
+const STATES={game:["Playable",3],demo:["Partly playable",2],code:["Code only",1],missing:["Missing",0]};
+const PHASE_STATES={done:"Done",active:"Now",next:"Next",later:"Later"};
+const COLORS={game:"var(--go)",demo:"var(--lamp)",code:"var(--frost)",missing:"var(--brick)"};
+// Sibling pages ship beside this file on disk and on Pages. Elsewhere they open on GitHub.
+const LOCAL=location.protocol==="file:"||location.hostname.endsWith("github.io");
+const sibling=path=>LOCAL?path:REPO+"/blob/main/docs/map/"+path;
+
+// Text only reaches the page through text nodes, so journal comments cannot inject markup.
+function el(tag,attrs,...children){
+ const node=document.createElement(tag);
+ for(const [key,value] of Object.entries(attrs||{}))if(value!=null)node.setAttribute(key,value);
+ node.append(...children.flat(3).filter(c=>c!=null&&c!==false));
+ return node;
+}
+const list=items=>el("ul",null,items.map(t=>el("li",null,t)));
+const tasks=D.phases.flatMap(p=>p.tasks);
+const names=Object.fromEntries(tasks.map(t=>[t.id,t.name]));
+const current=D.phases.find(p=>p.id===D.current);
+const stateOf=(task,phase)=>task.state||(phase.id===D.current?"next":"later");
+const plural=(n,word)=>n+" "+word+(n===1?"":"s");
+
+function goTo(id){
+ const node=document.getElementById(id);
+ if(!node)return;
+ const phase=node.closest("details.phase");
+ if(phase)phase.open=true;
+ node.scrollIntoView({block:node.matches(".task")?"center":"start"});
+ if(node.matches(".task")){node.classList.remove("flash");void node.offsetWidth;node.classList.add("flash")}
+}
+
+// One mind map, nothing nested: every phase with its 3D scene, every task, choice and owner action.
+// Each scene splits into one small 3D model per task. Right side reads first, then the left side.
+const PICTURE_ALT="Illustration for this phase";
+const MAP_TONES={done:"#4fe3a9",active:"#ffc457",next:"#8fbaff",later:"#5d69bd"};
+function hero(){
+ const NS="http://www.w3.org/2000/svg";
+ const TW=144,TH=112,FORK=20,TGAP=10,COLS=3,GAP=20,TITLE=28,CORE=112,SW=300,REACH=34;
+ const HALF=CORE+SW+REACH+COLS*(TW+6)+6,W=HALF*2;
+ const sizeOf=p=>{
+  const w=!p.callouts?170:p.id===D.current?SW:260;
+  return [w,Math.round(w*(p.callouts?D.anchors[p.picture].aspect:.72))];
+ };
+ // Each phase scene splits into one small model per task, in rows of up to three.
+ const rowsOf=p=>{
+  const n=p.tasks.length===4?2:COLS,rows=[];
+  for(let i=0;i<p.tasks.length;i+=n)rows.push(p.tasks.slice(i,i+n));
+  return rows;
+ };
+ const rowH=row=>TH+Math.max(0,...row.map(t=>!t.fork?0:t.fork.options.length>2?FORK*2:FORK));
+ const gridH=p=>rowsOf(p).reduce((n,r)=>n+rowH(r)+TGAP,0);
+ const blockH=p=>Math.max(gridH(p),TITLE+sizeOf(p)[1]);
+ const columnH=list=>list.reduce((n,p)=>n+blockH(p),0)+GAP*(list.length-1);
+ let split=1;
+ for(let k=2;k<D.phases.length;k++)if(Math.max(columnH(D.phases.slice(0,k)),columnH(D.phases.slice(k)))<Math.max(columnH(D.phases.slice(0,split)),columnH(D.phases.slice(split))))split=k;
+ const sides=[[D.phases.slice(split),-1],[D.phases.slice(0,split),1]];
+ const H=Math.max(...sides.map(([list])=>columnH(list)))+16;
+
+ const svg=document.createElementNS(NS,"svg");svg.setAttribute("width",W);svg.setAttribute("height",H);
+ const world=el("div",{class:"world",style:"width:"+W+"px;height:"+H+"px"});world.append(svg);
+ const nodes=new Map(),links=[],at={},blocks={},spots={};
+ const shape=(tag,attrs,keys)=>{
+  const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+  svg.append(n);links.push({path:n,keys});return n;
+ };
+ const link=(d,tone,keys,width)=>{const n=shape("path",{d},keys);n.style.stroke=MAP_TONES[tone];if(width)n.style.strokeWidth=width};
+ const place=(node,px,py,w,h)=>{node.style.cssText="left:"+px+"px;top:"+py+"px;width:"+w+"px;height:"+h+"px";world.append(node)};
+ const strongest=list=>["active","next","later","done"].find(v=>list.includes(v));
+ const cx=HALF,cy=H/2;
+
+ for(const [list,side] of sides){
+  let y=(H-columnH(list))/2;
+  for(const p of list){
+   const h=blockH(p),tone=p.id===D.current?"next":p.status,[IW,IH]=sizeOf(p);
+   const column=cx+side*(CORE+SW/2),sx=column-IW/2,sy=y+(h-TITLE-IH)/2+TITLE,middle=sy+IH/2;
+   const scene=el("button",{type:"button",class:"scene","data-scene":p.id,"aria-label":"Zoom to "+p.id+" "+p.name},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
+   place(scene,sx,sy,IW,IH);nodes.set("scene-"+p.id,scene);
+   const head=el("button",{type:"button",class:"head "+tone,"data-phase":p.id},el("span",{class:"plate"},p.id),el("b",null,p.name),
+    el("small",null,p.id===D.current?"next":PHASE_STATES[p.status].toLowerCase()));
+   place(head,column-SW/2,sy-TITLE,SW,TITLE);nodes.set(p.id,head);
+   const gridW=COLS*(TW+6),gridIn=cx+side*(CORE+SW+REACH),gridX=side>0?gridIn:gridIn-gridW;
+   blocks[p.id]={x:Math.min(column-side*SW/2,gridIn+side*gridW)-26,y,w:SW+REACH+gridW+52,h};
+   head.addEventListener("click",()=>open(p.id+" · "+p.name,[p.goal,"Finished when: "+p.exit],p.id));
+   scene.addEventListener("click",()=>focusOn(p.id));
+   const inner=column-side*IW/2;
+   link("M"+(cx+side*78)+" "+cy+"C"+(cx+side*106)+" "+cy+" "+(inner-side*40)+" "+middle+" "+(inner+side*8)+" "+middle,tone,[p.id],tone==="later"?3:6);
+
+   // A spine beside the grid, a rail above each row and a short drop into every small model.
+   const spine=gridIn-side*13,rails=[];
+   let ty=y+(h-gridH(p))/2+TGAP;
+   for(const row of rowsOf(p)){
+    const rail=ty-TGAP/2,keys=row.map(t=>t.id),state=strongest(row.map(t=>stateOf(t,p)));
+    // Rows read left to right on both sides and hug the scene.
+    const first=side>0?gridX:gridX+gridW-row.length*(TW+6)+6;
+    rails.push({y:rail,state,keys});
+    const ends=[first+TW/2,first+(row.length-1)*(TW+6)+TW/2];
+    link("M"+spine+" "+rail+"H"+(side>0?ends[1]:ends[0]),state,keys);
+    row.forEach((t,i)=>{
+     const tx=first+i*(TW+6),th=rowH(row),ownState=stateOf(t,p);
+     const leaf=el("button",{type:"button",class:"mnode task "+ownState,"data-task":t.id,title:t.id+" "+t.name},
+      el("span",{class:"mark"},ownState==="done"?"✓":""),t.you?el("span",{class:"you"},"You"):null,
+      el("img",{class:"art",src:D.icons[t.id],alt:"",draggable:"false"}),
+      el("span",{class:"name"},el("span",{class:"num"},t.id.slice(1)),t.short||t.name),
+      t.fork?el("span",{class:"fork"},t.fork.options.map((o,n)=>[n?"or":null,el("i",null,o)])):null);
+     place(leaf,tx,ty,TW,th);nodes.set(t.id,leaf);
+     at[t.id]={x:tx+TW/2,y:ty+th/2,top:ty};
+     link("M"+(tx+TW/2)+" "+rail+"V"+ty,ownState,[t.id]);
+     leaf.addEventListener("click",()=>open(t.id+" · "+t.name,
+      [t.done,t.fork?"Choice: "+t.fork.options.join(" or ")+".":null,t.you?"From you: "+t.you:null,(t.needs||[]).length?"After "+t.needs.map(n=>n+" "+names[n]).join(", ")+".":null],"task-"+t.id));
+     for(const event of ["mouseenter","focus"])leaf.addEventListener(event,()=>trace(t));
+     for(const event of ["mouseleave","blur"])leaf.addEventListener(event,untrace);
+    });
+    ty+=rowH(row)+TGAP;
+   }
+   const outer=column+side*IW/2,top=rails[0].y,bottom=rails[rails.length-1].y,join=Math.max(top,Math.min(bottom,middle));
+   const all=p.tasks.map(t=>t.id),state=strongest(rails.map(r=>r.state));
+   link("M"+(outer-side*4)+" "+middle+"C"+(outer+side*26)+" "+middle+" "+(spine-side*26)+" "+join+" "+spine+" "+join,state,all);
+   if(bottom>top)link("M"+spine+" "+top+"V"+bottom,state,all);
+   // Hovering a small model lights the part of the big scene it comes from.
+   for(const c of p.callouts||[]){
+    const [fx,fy]=D.anchors[p.picture][c.anchor],ax=sx+fx*IW,ay=sy+fy*IH;
+    const marks=[["7","#0b1030"],["4.5","#fff"]].map(([r,fill])=>{
+     const n=document.createElementNS(NS,"circle");n.setAttribute("cx",ax);n.setAttribute("cy",ay);n.setAttribute("r",r);n.setAttribute("class","spot");n.style.fill=fill;svg.append(n);return n;
+    });
+    for(const id of c.tasks)spots[id]=marks;
+   }
+   y+=h+GAP;
+  }
+ }
+ const root=el("div",{class:"mroot",style:"left:"+(cx-80)+"px;top:"+(cy-84)+"px;width:160px"},el("img",{src:D.media.root,alt:"",draggable:"false"}),el("span",{class:"plate"},"КВАРТАЛ 01"));
+ world.append(root);
+
+ // Filters and hover tracing only dim what does not match; nothing moves or hides.
+ let filter="all",arcs=[];
+ const byId=Object.fromEntries(tasks.map(t=>[t.id,t]));
+ const FILTERS={all:["All",()=>true],active:["In progress",(t,p)=>stateOf(t,p)==="active"],next:["Next up",(t,p)=>stateOf(t,p)==="next"],
+  you:["Needs you",t=>!!t.you],fork:["Choices",t=>!!t.fork]};
+ function light(keep){
+  nodes.forEach((n,key)=>n.classList.toggle("dim",!keep(key)));
+  links.forEach(l=>l.path.classList.toggle("dim",!l.keys.some(keep)));
+ }
+ function apply(){
+  if(filter==="all")return light(()=>true);
+  const match=new Set();
+  for(const p of D.phases)for(const t of p.tasks)if(FILTERS[filter][1](t,p)){match.add(t.id);match.add(p.id);match.add("scene-"+p.id)}
+  light(key=>match.has(key));
+ }
+ function untrace(){arcs.forEach(a=>a.remove());arcs=[];svg.querySelectorAll(".spot.on").forEach(n=>n.classList.remove("on"));apply()}
+ // Shows the part of the scene a task comes from, what it waits for and what waits for it.
+ function trace(task){
+  untrace();
+  (spots[task.id]||[]).forEach(n=>{n.classList.add("on");svg.append(n)});
+  const chain=new Set([task.id]),edges=[];
+  const up=id=>(byId[id].needs||[]).forEach(n=>{edges.push([n,id]);if(!chain.has(n)){chain.add(n);up(n)}});
+  up(task.id);
+  for(const t of tasks)if((t.needs||[]).includes(task.id)){chain.add(t.id);edges.push([task.id,t.id])}
+  if(!edges.length)return;
+  light(key=>chain.has(key)||[...chain].some(id=>id.startsWith(key.replace("scene-","")+".")));
+  for(const [from,to] of edges){
+   const a=at[from],b=at[to],lift=Math.min(a.y,b.y)-90;
+   const path=document.createElementNS(NS,"path");path.setAttribute("d","M"+a.x+" "+a.y+"C"+a.x+" "+lift+" "+b.x+" "+lift+" "+b.x+" "+b.y);
+   path.style.stroke="#fff";path.style.strokeDasharray="5 5";svg.append(path);arcs.push(path);
+  }
+ }
+
+ const drawer=el("div",{class:"drawer","aria-live":"polite"});
+ function open(title,lines,target){
+  const close=el("button",{type:"button",class:"close","aria-label":"Close"},"×");
+  close.addEventListener("click",()=>drawer.style.display="none");
+  const more=el("a",{class:"button",href:"#"+target},"Open in roadmap");
+  drawer.replaceChildren(close,el("h3",null,title),...lines.filter(Boolean).map(t=>el("p",null,t)),more);
+  drawer.style.display="block";
+ }
+ const view=el("div",{class:"view"},world,drawer,el("p",{class:"hint"},"Wheel zooms, drag moves. Planned work, not game footage. ",
+  el("a",{href:"https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2"},"Lada Niva by Greg McKechnie")," (",el("a",{href:"https://creativecommons.org/licenses/by/4.0/"},"CC BY 4.0"),"), Microsoft Rocketbox (MIT)."));
+ let scale=1,x=0,y=0,fitted=true,zoomed=null;
+ const paint=glide=>{world.classList.toggle("glide",!!glide);world.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")"};
+ function frame(box,limit,glide){
+  const w=view.clientWidth,h=view.clientHeight;
+  scale=Math.min((w-16)/box.w,(h-12)/box.h,limit);x=(w-box.w*scale)/2-box.x*scale;y=(h-box.h*scale)/2-box.y*scale;paint(glide);
+ }
+ function fit(glide){if(!view.clientWidth)return;zoomed=null;fitted=true;frame({x:0,y:0,w:W,h:H},1.25,glide)}
+ // A click on a scene moves the camera closer on the same map; a second click or Escape moves back.
+ function focusOn(id){
+  if(zoomed===id)return fit(true);
+  zoomed=id;fitted=false;frame(blocks[id],1.8,true);
+ }
+ function zoom(by,px=view.clientWidth/2,py=view.clientHeight/2){
+  const next=Math.max(.3,Math.min(3,scale*by));
+  x=px-(px-x)*next/scale;y=py-(py-y)*next/scale;scale=next;fitted=false;zoomed=null;paint();
+ }
+ // Drag from anywhere, cards included; a drag is not a click.
+ let drag=null,moved=false;
+ view.addEventListener("pointerdown",e=>{
+  moved=false;
+  if(e.button===0&&!e.target.closest(".drawer,.hint"))drag={x:e.clientX-x,y:e.clientY-y,from:[e.clientX,e.clientY]};
+ });
+ addEventListener("pointermove",e=>{
+  if(!drag||!moved&&Math.hypot(e.clientX-drag.from[0],e.clientY-drag.from[1])<5)return;
+  moved=true;x=e.clientX-drag.x;y=e.clientY-drag.y;fitted=false;zoomed=null;view.classList.add("moving");paint();
+ });
+ addEventListener("pointerup",()=>{drag=null;view.classList.remove("moving");setTimeout(()=>moved=false)});
+ view.addEventListener("click",e=>{if(moved){e.preventDefault();e.stopPropagation()}},true);
+ // The wheel zooms at the pointer. Pinching a trackpad arrives as a wheel event with ctrlKey.
+ view.addEventListener("wheel",e=>{
+  if(e.target.closest(".drawer"))return;
+  e.preventDefault();
+  const r=view.getBoundingClientRect(),delta=e.deltaMode===1?e.deltaY*33:e.deltaY;
+  zoom(Math.exp(-delta*(e.ctrlKey?.01:.0016)),e.clientX-r.left,e.clientY-r.top);
+ },{passive:false});
+ addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  if(drawer.style.display==="block")drawer.style.display="none";else fit(true);
+ });
+ new ResizeObserver(()=>{if(fitted)fit()}).observe(view);
+
+ const button=(label,attrs,action)=>{const b=el("button",{type:"button",...attrs},label);b.addEventListener("click",action);return b};
+ const filters=Object.entries(FILTERS).map(([key,[label,test]])=>{
+  const count=D.phases.reduce((n,p)=>n+p.tasks.filter(t=>test(t,p)).length,0);
+  return button(label+" "+count,{"aria-pressed":String(key===filter),"data-filter":key},e=>{
+   filter=key;filters.forEach(o=>o.setAttribute("aria-pressed",String(o===e.currentTarget)));apply();
+  });
+ });
+ return el("div",{class:"board",id:"top"},
+  el("div",{class:"toolbar"},el("h1",null,"From separate demos to ",el("em",null,"one game")),el("div",{class:"filters"},filters),
+   el("div",{class:"zoom"},button("−",{"aria-label":"Zoom out"},()=>zoom(.85)),button("+",{"aria-label":"Zoom in"},()=>zoom(1.18)),button("Fit",{},()=>fit(true)))),
+  view);
+}
+
+const shot=(name,alt,caption)=>el("figure",null,el("img",{src:D.media[name],alt}),el("figcaption",null,caption));
+
+function nextUp(){
+ const [head,rest]=current.exit.split(/:\s(.*)/);
+ const items=rest?rest.replace(/\.$/,"").split("; "):[current.exit];
+ return el("section",{id:"next"},el("div",{class:"wrap"},
+  el("div",{class:"nextup"},
+   el("div",null,el("h2",null,"Next: "+current.name.toLowerCase()),
+    el("p",{class:"goal"},current.goal),
+    rest?el("p",{class:"sub",style:"margin:0 0 14px"},"Finished when all of this works "+head[0].toLowerCase()+head.slice(1)+":"):null,
+    el("ul",{class:"checks"},items.map(t=>el("li",null,t[0].toUpperCase()+t.slice(1)))),
+    el("a",{class:"button",href:"#"+current.id},"See the "+plural(current.tasks.length,"task"))),
+   shot("courtyard","A game frame: the courtyard with the Niva and Yarik the bird","Today, in the courtyard demo: the Niva, the school and Yarik."))));
+}
+
+function needed(){
+ return el("section",{id:"asks"},el("div",{class:"wrap"},el("h2",null,"Needed from you"),
+  el("div",{class:"notes"},D.asks.map(a=>el("div",{class:"note"},el("h3",null,a.text),el("p",null,a.why))))));
+}
+
+function roadmap(){
+ const phases=D.phases.map(p=>{
+  const label=p.id===D.current?"Next phase":PHASE_STATES[p.status];
+  const tone=p.id===D.current?"next":p.status;
+  return el("details",{class:"phase"+(p.id===D.current?" on":""),id:p.id,open:p.id===D.current?"":null},
+   el("summary",null,el("span",{class:"stop"},el("span",{class:"plate"},p.id)),el("img",{src:D.media[p.picture],alt:PICTURE_ALT}),el("h3",null,p.name),el("p",null,p.goal),
+     el("span",{class:"tag "+tone},label,el("small",null,plural(p.tasks.length,"task")))),
+   el("div",{class:"inside"},el("p",{class:"exit"},"Finished when: "+p.exit),
+    el("div",{class:"tasks"},p.tasks.map(t=>el("article",{class:"task "+stateOf(t,p),id:"task-"+t.id},
+     el("div",{class:"top"},el("span",{class:"id"},t.id),el("h3",null,t.name)),
+     el("p",null,t.done),
+     el("footer",null,(t.needs||[]).length?el("span",{title:t.needs.map(n=>n+" "+names[n]).join("\n")},"After "+t.needs.join(", ")+" · "):null,t.model)))),
+    p.id==="P4"?el("div",{class:"handoff"},el("h3",null,D.handoff.title),list(D.handoff.items)):null));
+ });
+ return el("section",{id:"roadmap"},el("div",{class:"wrap"},el("h2",null,"The road ahead"),
+  el("p",{class:"sub"},"Each phase ends in a build you can play. P2 and P3 can run side by side once P1 is in."),
+  el("div",{class:"route"},phases)));
+}
+
+function systems(){
+ const count=state=>D.systems.filter(s=>s.state===state).length;
+ const present=Object.keys(STATES).filter(count);
+ return el("section",{id:"systems"},el("div",{class:"wrap"},el("h2",null,"State of the game"),
+  el("p",{class:"sub"},"Read from the code on "+D.updated+" (main "+D.base+"). Playable means the courtyard build has it, not that you accepted it."),
+  el("div",{class:"bar","aria-hidden":"true"},present.map(k=>el("i",{style:"flex:"+count(k)+";background:"+COLORS[k]}))),
+  el("div",{class:"counts"},present.map(k=>el("span",{class:k},el("b",null,String(count(k))),el("span",{class:"state"},STATES[k][0])))),
+  el("div",{class:"grid"},D.systems.map(s=>el("div",{class:"card "+s.state,id:"sys-"+s.id},
+   el("h3",null,s.name),
+   el("div",{class:"meter","aria-hidden":"true"},[1,2,3].map(n=>el("i",{class:n<=STATES[s.state][1]?"on":null}))),
+   el("span",{class:"state"},STATES[s.state][0]),
+   el("p",null,s.today),
+   el("details",null,el("summary",null,plural(s.problems.length,"problem")+" · planned in "+s.phase),list(s.problems),s.code.map(path=>el("code",null,path))))))));
+}
+
+function play(){
+ const pictures=[["school","A game frame: benches and barred windows by the school wall"],["combat","A game frame: a pistol aimed at a test dummy in the combat room"]];
+ return el("section",{id:"play"},el("div",{class:"wrap"},el("h2",null,"Play it today"),
+  el("div",{class:"plays"},D.play.map((p,i)=>shot(pictures[i][0],pictures[i][1],[el("h3",null,p.name),el("span",null,p.what),
+    el("small",null,p.controls),el("small",null,p.how+" ",el("a",{href:p.link},"Open builds"))])))));
+}
+
+function rules(){
+ return el("section",{id:"rules"},el("div",{class:"wrap"},el("h2",null,"Rules we build by"),
+  el("div",{class:"grid"},D.foundation.map(f=>el("div",{class:"rule card"},el("h3",null,f.rule),el("p",null,f.text))))));
+}
+
+// Journal protocol: docs/map/UPDATE.md. This is a summary; the old Atlas keeps the full team view.
+const EVENT=/^АТЛАС ([\w-]+) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ|ПОЛУЧИЛ ЧАСТЬ|ПОЛУЧИЛ|НЕ ПОЛУЧИЛ)$/;
+function replay(entries){
+ // A lead's incomplete receipts keep their own request until a full one replaces it.
+ const jobs=new Map(),receipts=new Map();
+ for(const entry of entries){
+  const [head,...lines]=String(entry.body||"").trim().split(/\r?\n/);
+  const match=EVENT.exec(head.trim());
+  if(!match||!["OWNER","MEMBER","COLLABORATOR"].includes(entry.author_association))continue;
+  const [,code,event]=match,fields={};
+  for(const line of lines){const pair=/^(Имя исполнителя|Задача|Сейчас|От вас|PR|Результат):\s*(.*)$/.exec(line.trim());if(pair)fields[pair[1]]=pair[2]}
+  const name=fields["Имя исполнителя"],job=jobs.get(code);
+  if(!name)continue;
+  if(event==="ПРИНЯТО"){
+   // Only the owner accepts, and only that worker's delivered result.
+   if(job&&job.name===name&&job.event==="ГОТОВО"&&entry.author_association==="OWNER"){job.ask="";job.event=event}
+   continue;
+  }
+  if(event.includes("ПОЛУЧИЛ")){
+   const target=fields["Результат"],key=code+" "+target;
+   if(!job||job.name!==name||!target)continue;
+   if(event==="ПОЛУЧИЛ")receipts.delete(key);
+   else receipts.set(key,{code,name,target,title:job.title+" · delivery "+target,event,note:fields["Сейчас"]||"",ask:fields["От вас"]||"",at:entry.created_at,id:entry.id});
+   continue;
+  }
+  if(event==="ВЗЯЛ"){
+   // The first valid claim stands until it is finished, withdrawn or handed over.
+   if(job&&!["ГОТОВО","ПРИНЯТО","СНЯЛ","ПЕРЕДАЮ"].includes(job.event)&&job.name!==name)continue;
+   jobs.set(code,{code,name,title:fields["Задача"]||code,event,note:fields["Сейчас"]||"",ask:"",at:entry.created_at,id:entry.id});
+   continue;
+  }
+  if(!job||job.name!==name)continue;
+  job.at=entry.created_at;job.id=entry.id;
+  if(fields["Сейчас"])job.note=fields["Сейчас"];
+  // A new delivery needs a new receipt.
+  if(event==="ГОТОВО")for(const [key,r] of receipts)if("issue-"+r.target.slice(1)===code)receipts.delete(key);
+  if(event!=="PR"){job.event=event;job.ask=fields["От вас"]||(event==="ЖДУ"?fields["Сейчас"]||"":"")}
+  if(fields.PR)job.pr=fields.PR.replace("#","");
+ }
+ return [...jobs.values(),...receipts.values()].sort((a,b)=>b.id-a.id);
+}
+const day=iso=>String(iso||"").slice(0,10);
+const jobCard=(job,text)=>el("div",{class:"job card"},el("h3",null,job.title),
+ el("p",{class:"empty"},job.name+" · "+day(job.at)+" · "+job.code),el("p",null,text),
+ el("a",{href:REPO+"/issues/203#issuecomment-"+job.id},"Open record"));
+function board(snapshot){
+ const answered=new Set((D.answered||[]).map(a=>a.code));
+ const jobs=replay(snapshot.entries||[]);
+ // Older requests and claims are usually stale. They stay in the full team view.
+ const since=Date.parse(snapshot.updatedAt)-48*3600*1000;
+ const recent=j=>!(Date.parse(j.at)<since);
+ const asked=jobs.filter(j=>j.ask&&j.event!=="СНЯЛ"&&!answered.has(j.code));
+ const running=jobs.filter(j=>["ВЗЯЛ","ДЕЛАЮ","ЖДУ","БЛОКЕР"].includes(j.event));
+ const asks=asked.filter(recent),busy=running.filter(recent);
+ const older=asked.length-asks.length+running.length-busy.length;
+ const done=jobs.filter(j=>["ГОТОВО","ПРИНЯТО"].includes(j.event)).slice(0,9);
+ const open=(snapshot.pulls||[]).filter(p=>p.state==="open");
+ const section=(title,items,empty)=>[el("h3",{style:"margin-top:36px"},title+" ("+items.length+")"),
+  items.length?el("div",{class:"grid"},items):el("p",{class:"empty"},empty)];
+ return [
+  el("p",{class:"empty"},"Snapshot "+String(snapshot.updatedAt||"").replace("T"," ").slice(0,16)+" UTC"),
+  section("Asked of you",asks.map(j=>jobCard(j,j.ask)),"Nothing is waiting for you."),
+  section("In progress",busy.map(j=>jobCard(j,j.note)),"No active work."),
+  section("Open pull requests",open.map(p=>el("div",{class:"job card"},el("h3",null,p.title),
+    el("a",{href:REPO+"/pull/"+p.number},"#"+p.number+(p.draft?" · draft":"")))),"None."),
+  section("Recently finished",done.map(j=>jobCard(j,j.note)),"None yet."),
+  older?el("p",{class:"empty"},older+" requests and claims older than two days are in the full team view."):null
+ ].filter(Boolean);
+}
+function work(){
+ const out=el("div",null,el("p",{class:"empty"},"Loading the journal…"));
+ fetch(RAW,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})
+  .then(s=>out.replaceChildren(...board(s).flat(2).filter(Boolean)))
+  .catch(()=>out.replaceChildren(el("p",null,"The live journal can't load here. ",el("a",{href:REPO+"/issues/203"},"Open journal #203"),".")));
+ return el("section",{id:"work"},el("div",{class:"wrap"},el("h2",null,"Work now"),
+  el("p",{class:"sub"},el("a",{href:REPO+"/issues/203"},"Journal #203")," · ",
+    el("a",{href:sibling("archive/atlas-2026-12-22.html")+(LOCAL?"#development?teamwork=1":"")},"Full team view")),out));
+}
+
+document.getElementById("main").append(hero(),nextUp(),needed(),roadmap(),systems(),play(),rules(),work(),
+ el("div",{class:"wrap"},el("p",{class:"end"},"Updated "+D.updated+" from main "+D.base+". ",
+  el("a",{href:sibling("ideas.html")},"Ideas and wishes")," · ",el("a",{href:sibling("archive/atlas-2026-12-22.html")},"Old Atlas (history)")),
+  el("p",{class:"credit"},"3D scenes use ",el("a",{href:"https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2"},"Lada Niva by Greg McKechnie"),", ",el("a",{href:"https://creativecommons.org/licenses/by/4.0/"},"CC BY 4.0"),", repainted, and people from ",el("a",{href:"https://github.com/microsoft/Microsoft-Rocketbox"},"Microsoft Rocketbox")," (MIT). The scenes show planned work, not game footage.")));
+// Two pages in one file: the full-screen map, and the text pages that any other link opens.
+function route(){
+ // Links made for the previous Atlas keep working: they open its archived team view.
+ if(location.hash.startsWith("#development"))return location.replace(sibling("archive/atlas-2026-12-22.html")+location.hash);
+ const id=location.hash.slice(1).split("/").pop();
+ const map=!id||id==="top"||!document.getElementById(id);
+ document.body.classList.toggle("map",map);
+ document.querySelector("header [data-map]").classList.toggle("here",map);
+ if(map)scrollTo({top:0,behavior:"instant"});else goTo(id);
+}
+addEventListener("hashchange",route);
+route();
+</script>
+</body>
+</html>

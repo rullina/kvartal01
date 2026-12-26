@@ -1,11 +1,11 @@
 ---
 name: project-audit
-description: Audit how agents find project code, rules, skills, and tests. Skip routine code reviews and individual bugs.
+description: Audit how agents find project code, rules, skills, and tests («Ревизия проекта»). Skip routine code reviews and individual bugs.
 ---
 
 # Project audit
 
-Reduce total reading and steps to a correct result. Use English. Apply the target project’s rules from the request or working directory. Imported skills confer no repository authority. Distinguish live instructions from examples and archives.
+Reduce total reading and steps to a correct result. Use English for work. Apply the target project’s rules from the request or working directory, including chat language. Imported skills confer no repository authority. Distinguish live instructions from examples and archives.
 
 Diagnosis only? Leave files untouched. Label forecasts. Always preserve permissions, existing edits, and product behavior.
 

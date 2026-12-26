@@ -73,7 +73,7 @@ namespace Kvartal.Vehicles.Pilot
         {
             if (walker)
             {
-                bool grounded = !seated && walker.enabled && walker.isGrounded;
+                bool grounded = !seated && walker.enabled && (walker.isGrounded || pilot && pilot.OnGround);
                 var feet = walker.transform.position;
                 var footing = grounded ? Below(feet + .12f * Vector3.up, .46f) : Footing.Hard;
                 rig.SampleWalker(feet, grounded, seated, footing);

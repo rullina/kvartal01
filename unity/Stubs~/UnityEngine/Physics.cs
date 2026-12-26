@@ -34,6 +34,8 @@ namespace UnityEngine
             return CapsuleHandler(point1, point2, radius, direction, out hitInfo, maxDistance, layerMask, queryTriggerInteraction);
         }
 
+        public static PhysicsScene defaultPhysicsScene => default;
+
         public static void SyncTransforms() { }
 
         public static int RaycastNonAlloc(Vector3 origin, Vector3 direction, RaycastHit[] results, float maxDistance = float.PositiveInfinity,

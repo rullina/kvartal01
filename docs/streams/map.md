@@ -10,6 +10,6 @@ Next, build URP prefabs on a PC, check collider placement and materials, then me
 
 The step 5 adapter reads plans and RNG markers and prepares six groups of district geometry for Unity. On a PC, connect rendering, materials, colliders and object factories. [Adapter guide](../unity/district-adapter.md).
 
-## Atlas Live · Development map
+## Plan
 
-In the [development plan](../map/kvartal01-map.html#development) select a workstream number and click «Как проверить». Each track shows its scenes, PC check and next stage. Team requests appear in both the game overview and the plan. [Viewer guide](../map/UPDATE.md#для-зрителя) · [Illustration sources](../../credits/atlas-live.md)
+District, streaming and map import are phase P4 of the [roadmap](../ROADMAP.md).
