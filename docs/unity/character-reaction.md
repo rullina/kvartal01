@@ -22,7 +22,7 @@ The [Win64 run](https://github.com/rullina/kvartal01/actions/runs/50215743008/jo
 
 ## Run the demo
 
-Open `unity/Kvartal01` in Unity 6000.3.30f1. Select **Kvartal → Подготовить проект (URP, настройки игрока)** to prepare URP and player settings. Open `Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity` and press Play. The scene creates the mannequin and lights at startup. To use the Player, build Win64 with `FirstRun-Unity.cmd` and run this command in the executable's directory.
+Open `unity/Kvartal01` in Unity 6000.3.30f1. Select **Kvartal → Подготовить проект (URP, настройки игрока)** to prepare URP and player settings. Open `Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity` and press Play. The scene creates the mannequin and lights at startup. To use the Player, choose **Kvartal → Build labs (Win64)** and run this command in `Build/Labs/Win64`.
 
 ```powershell
 .\Kvartal01.exe -kvReactionDemo
@@ -43,7 +43,7 @@ A normal launch opens Boot. In the demo, watch the torso bend and the first oran
 .\Kvartal01.exe -force-d3d11 -force-driver-type-warp -screen-fullscreen 0 -screen-width 1280 -screen-height 720 -kvReactionCheck -kvReactionOut capture -logFile Player.log
 ```
 
-On Windows omit `-force-driver-type-warp` for hardware rendering. Graphics output is required. [CI](ci.md) runs this Player check under Wine with software rendering. The job summary includes the build SHA, result and number of frames checked. The automated run disables manual input and exits with a nonzero code on failure.
+On Windows omit `-force-driver-type-warp` for hardware rendering. Graphics output is required. [Manual CI](ci.md#manual-labs) with `labs=reaction` runs this Player check under Wine with software rendering. The job summary includes the build SHA, result and number of frames checked. The automated run disables manual input and exits with a nonzero code on failure.
 
 - `motion/*.jpg` contains front views at 1/25 s intervals of game time. This sequence does not measure performance.
 - `00-idle-1.png` … `08-reset-3.png` cover nine moments from three cameras each. Physics time pauses while the view changes.

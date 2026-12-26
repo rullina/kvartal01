@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "ae01882",
+  "base": "2301f2f",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and switch between the M1911, AKX200 and knife. Enemy navigation and physics trials are progressing in parallel.",
   "current": "P1",
@@ -33,7 +33,7 @@
       "exit": "On your PC from one ZIP: walk, run, crouch, jump, climb steps; enter and leave the Niva; the camera follows; fire and reload the M1911 and AKX200, then use the knife; restart; no crash; a frame-time log is saved.",
       "tasks": [
         {"id": "P1.1", "name": "Game assembly and one build", "short": "One game build", "done": "CI builds Kvartal01.exe from a new Game module with the courtyard content; it starts in the game with no flags.", "model": "Sol High", "needs": [], "state": "done"},
-        {"id": "P1.2", "name": "Move test labs out of the game build", "short": "Move test labs out", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Astra High", "needs": ["P1.1"], "state": "active"},
+        {"id": "P1.2", "name": "Move test labs out of the game build", "short": "Move test labs out", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Astra High", "needs": ["P1.1"], "state": "done"},
         {"id": "P1.3", "name": "Split the Niva pilot into walking, driving and camera parts", "short": "Split walk, drive, camera", "done": "No behaviour change; current tests and route check pass.", "model": "Sol High", "needs": ["P1.1"], "state": "done"},
         {"id": "P1.4", "name": "Real player controller", "done": "The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
         {"id": "P1.5", "name": "One scale standard", "done": "Player, people, doors and cars are true size; a CI check reports every character height within 3 cm.", "model": "Sol Medium", "needs": ["P1.1"], "state": "active"},
@@ -159,8 +159,8 @@
       "problems": ["Chapters, checkpoints and save slots are written but not hosted."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Core/State", "unity/Kvartal01/Assets/Kvartal/Core/StateUnity"]},
     {"id": "build", "name": "Builds and speed", "state": "demo", "phase": "P1",
-      "today": "GameBuild creates Kvartal01.exe. The Win64 build from run 51935443272 starts in the courtyard by default.",
-      "problems": ["The build still includes lab scenes. Verify frame times on the target PC after P1.8."],
+      "today": "GameBuild builds the courtyard alone. The manual Unity labs job builds a separate player for the mannequin, officer, duel and Zvezda checks.",
+      "problems": ["Verify frame times on the target PC after P1.8."],
       "code": [".github/workflows", "unity/Kvartal01/Assets/Kvartal/Game/Editor/GameBuild.cs", "unity/Kvartal01/Assets/Kvartal/Game/KvartalGame.cs"]}
   ],
   "foundation": [
