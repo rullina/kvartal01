@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "018b804",
+  "base": "7de711e",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and switch between the M1911, AKX200 and knife. Enemy navigation and physics trials are progressing in parallel.",
   "current": "P1",
@@ -39,7 +39,7 @@
         {"id": "P1.5", "name": "One scale standard", "done": "Player, people, doors and cars are true size; a CI check reports every character height within 3 cm.", "model": "Sol Medium", "needs": ["P1.1"], "state": "active"},
         {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
         {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"], "state": "done"},
-        {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Astra High", "needs": ["P1.1"], "state": "active"},
+        {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "The project saves the 20 ms physics step and game collision layers. F7 toggles frame times and CSV logging in the courtyard.", "model": "Astra High", "needs": ["P1.1"], "state": "done"},
         {"id": "P1.9", "name": "Pause, restart, settings", "done": "Restart from pause on foot or while driving. Restore the starting player and car and keep mouse sensitivity, volume and field of view.", "model": "Astra High", "needs": ["P1.1"], "state": "done"}
       ]
     },
@@ -158,10 +158,10 @@
       "today": "Esc pauses the courtyard. Resume or restart with saved mouse sensitivity, master volume and horizontal field of view (70–110°).",
       "problems": ["Chapters, checkpoints and save slots are written but not hosted."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Core/State", "unity/Kvartal01/Assets/Kvartal/Core/StateUnity", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/CourtyardPauseMenu.cs"]},
-    {"id": "build", "name": "Builds and speed", "state": "demo", "phase": "P1",
-      "today": "GameBuild builds the courtyard alone. The manual Unity labs job builds a separate player for the mannequin, officer, duel and Zvezda checks.",
-      "problems": ["Verify frame times on the target PC after P1.8."],
-      "code": [".github/workflows", "unity/Kvartal01/Assets/Kvartal/Game/Editor/GameBuild.cs", "unity/Kvartal01/Assets/Kvartal/Game/KvartalGame.cs"]}
+    {"id": "build", "name": "Builds and speed", "state": "game", "phase": "P1",
+      "today": "GameBuild builds the courtyard alone. The manual Unity labs job builds a separate player for the mannequin, officer, duel and Zvezda checks. F7 shows FPS and mean, p95 and peak frame times in milliseconds. It logs active gameplay to %USERPROFILE%/AppData/LocalLow/Kvartal/Kvartal01/FrameTimes.",
+      "problems": ["Verify frame times on the target PC."],
+      "code": [".github/workflows", "unity/Kvartal01/Assets/Kvartal/Game/Editor/GameBuild.cs", "unity/Kvartal01/Assets/Kvartal/Game/KvartalGame.cs", "unity/Kvartal01/Assets/Kvartal/Game/FrameTimeToggle.cs", "unity/Kvartal01/Assets/Kvartal/Game/FrameTimeCapture.cs"]}
   ],
   "foundation": [
     {"rule": "One game", "text": "Every feature goes into the one game build. A test scene exists only to answer a question; then its result moves into the game."},
