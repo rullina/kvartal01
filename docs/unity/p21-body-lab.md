@@ -20,17 +20,4 @@ Use Unity PhysX as the baseline. Farabi chooses after playing. Leave the PR in d
   and count. Use fixed steps and prevent jumps and tunneling at low frame rates.
 - Automate stairs, wall, impact, leg hit and recovery on every engine. Report failures,
   timings, recommendations and gaps in real Windows testing. Supply controls and
-  one private Win64 ZIP. Keep paid source assets and licensed binaries out of Git.
-  Never publish this test player or attach it to a public artifact.
-
-## Release terms
-
-The [pinned license](https://github.com/lucsss86/Open-Delirium-PlusPlus/blob/2ff3653bf97b6edf44e1572fbdea45a8fd4b871c/LICENSE)
-specifies GPL-3.0-only. Section 2 permits private use and modification without
-conveyance. Sections 5 and 6 govern conveying covered works and corresponding
-source. The additional permission covers free Unreal Engine combinations only.
-It excludes third-party game data. Use the SDK's own character.
-Check the actual distribution arrangement and applicable permissions before
-shipping a Unity combination. Engine selection alone does not determine release rights.
-See [physics](../../credits/demo-compare/README.md), [fighters](../../credits/demo-compare-models.md)
-and [Niva](../../credits/niva-pilot.txt).
+  one private Win64 ZIP.
