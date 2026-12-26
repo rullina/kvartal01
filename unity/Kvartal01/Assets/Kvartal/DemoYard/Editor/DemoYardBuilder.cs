@@ -108,8 +108,8 @@ namespace Kvartal.DemoYard.Editor
                 BuildBox(school, "Простенок у входа", new Vector3(3.4f, 1.5f, side * 1.9f),
                     new Vector3(.2f, 3, 2), art.Brick, SurfaceKinds.Brick);
             }
-            BuildBox(school, "Перемычка входа", new Vector3(3.4f, 2.6f, 0),
-                new Vector3(.2f, .8f, 1.8f), art.Cement, SurfaceKinds.Concrete);
+            BuildBox(school, "Перемычка входа", new Vector3(3.4f, 2.65f, 0),
+                new Vector3(.2f, .70f, 1.8f), art.Cement, SurfaceKinds.Concrete);
             const float partition = .48f;
             for (int side = -1; side <= 1; side += 2)
                 BuildBox(school, "Стена между коридором и кабинетом", new Vector3(partition, 1.5f, side * 1.86f),
