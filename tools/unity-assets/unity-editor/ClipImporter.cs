@@ -122,7 +122,7 @@ namespace Kvartal.Assets.Editor
             if (Application.isBatchMode) EditorApplication.Exit(code);
         }
 
-        [MenuItem("Kvartal/Assets/Импортировать клипы из JSON")]
+        [MenuItem("Kvartal/Assets/Import Clips from JSON")]
         public static void MenuImport()
         {
             var dir = EditorUtility.OpenFolderPanel("Folder containing clips_*.json and skeleton.json", "", "");
@@ -150,7 +150,7 @@ namespace Kvartal.Assets.Editor
             return made > 0 ? 0 : 1;
         }
 
-        [MenuItem("Kvartal/Assets/Проверить покой скелета (Godot против Unity)")]
+        [MenuItem("Kvartal/Assets/Compare Rest Poses (Godot vs Unity)")]
         public static void CheckRest()
         {
             var jsonPath = EditorUtility.OpenFilePanel("skeleton.json", "", "json");

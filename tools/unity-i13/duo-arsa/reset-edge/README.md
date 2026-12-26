@@ -41,7 +41,7 @@ Do not add `-duoCheck`. Leave the vehicle, camera and fighters untouched. Allow 
 
 1. Wait at least 30 frames (0.5 s of simulation), then press B.
 2. Wait for the new courtyard and at least 30 more frames, then press B again.
-3. Allow the third scene to complete at least 30 fixed ticks. Do not substitute the F2 panel’s «Сброс» button for B. The flag alone does not prove that the diagnostic ran.
+3. Allow the third scene to complete at least 30 fixed ticks. Use B for both resets. Do not use the F2 panel’s **Reset** button. The flag alone does not prove that the diagnostic ran.
 
 ```sh
 python3 tools/unity-i13/duo-arsa/reset-edge/check_scene.py edge.log scene.csv
