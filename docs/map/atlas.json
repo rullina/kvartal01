@@ -1,0 +1,188 @@
+{
+  "updated": "2026-12-26",
+  "base": "c3d02a4",
+  "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
+  "today": "Kvartal 01 is a set of separate test demos, not one game yet. Two are worth playing: the courtyard (walk, drive the Niva, shoot a pistol, one police officer) and the combat room (physics dummies, three weapons, a car). Both are rough.",
+  "current": "P1",
+  "answered": [
+    {"code": "work-english-rule-claude", "why": "The owner declined access to the map repository on 2026-12-25."}
+  ],
+  "asks": [
+    {"id": "play", "text": "Play each new build on your PC and say what feels wrong.", "why": "Only you can accept feel, frame rate and sound."},
+    {"id": "map", "text": "When your map is ready, send it as files in the format under P4.", "why": "We do not access your map repository."}
+  ],
+  "play": [
+    {"name": "Courtyard", "what": "Walk, get into the Niva, drive, get out. PM pistol, one police officer, three adults in a test school, Yarik.", "controls": "WASD move, mouse look, E enter or leave the car, C car camera, Space brake, G lead, T follow, H cover, Esc pause.", "how": "Unity workflow, manual run with build and save_zip. Run Kvartal01.exe.", "link": "https://github.com/rullina/kvartal01/actions/workflows/unity.yml"},
+    {"name": "Combat room", "what": "Two physics engines side by side, M1911, AKX200 and knife, a Niva, many dummies with settings sliders. Dummies do not fight back.", "controls": "WASD move, mouse look, 3 4 5 weapons, E reload, F drive, Tab settings, R rebuild.", "how": "DemoCompare Win64 workflow. The player is a private draft release.", "link": "https://github.com/rullina/kvartal01/actions/workflows/demo-compare-win64.yml"}
+  ],
+  "phases": [
+    {
+      "id": "P0", "name": "Clean base", "status": "active", "picture": "base",
+      "goal": "One plan, no half-finished work, the big choices made.",
+      "exit": "Atlas and roadmap are on main, open pull requests are merged or closed, and the enemy physics test is agreed.",
+      "tasks": [
+        {"id": "P0.1", "name": "New Atlas and roadmap", "done": "This page and ROADMAP.md come from one data file. You approved it on 2026-12-26.", "model": "Sol High", "state": "done"},
+        {"id": "P0.2", "name": "Finish the open pull requests", "short": "Finish open pull requests", "done": "Hit freeze fix (#382), blood effect (#373) and translation PRs are merged or closed.", "model": "Sol Medium", "state": "active"},
+        {"id": "P0.3", "name": "Fix the combat room camera and eye height", "short": "Arena camera and eye height", "done": "Merged in #382: driving keeps the camera behind the Niva; arena eye height is 1.66 m.", "model": "Sol Medium", "state": "done"},
+        {"id": "P0.4", "name": "Keep the model kit safe", "short": "Keep the model kit safe", "done": "The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them.", "model": "Sol Medium", "state": "next"}
+      ]
+    },
+    {
+      "id": "P1", "name": "One game", "status": "active", "picture": "one", "callouts": [{"anchor": "build", "tasks": ["P1.1", "P1.2", "P1.8", "P1.9"]}, {"anchor": "walk", "tasks": ["P1.3", "P1.4", "P1.5"]}, {"anchor": "camera", "tasks": ["P1.6"]}, {"anchor": "weapons", "tasks": ["P1.7"]}],
+      "goal": "Walk, run, drive and shoot in one build, from one download.",
+      "exit": "On your PC from one ZIP: walk, run, crouch, jump, climb steps; enter and leave the Niva; the camera follows; fire and reload three weapons; restart; no crash; a frame-time log is saved.",
+      "tasks": [
+        {"id": "P1.1", "name": "Game assembly and one build", "short": "One game build", "done": "CI builds Kvartal01.exe from a new Game module with the courtyard content; it starts in the game with no flags.", "model": "Sol High", "needs": [], "state": "done"},
+        {"id": "P1.2", "name": "Move test labs out of the game build", "short": "Move test labs out", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P1.3", "name": "Split the Niva pilot into walking, driving and camera parts", "short": "Split walk, drive, camera", "done": "No behaviour change; current tests and route check pass.", "model": "Sol High", "needs": ["P1.1"], "state": "done"},
+        {"id": "P1.4", "name": "Real player controller", "done": "The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
+        {"id": "P1.5", "name": "One scale standard", "done": "Player, people, doors and cars are true size; a CI check reports every character height within 3 cm.", "model": "Sol Medium", "needs": ["P1.1"]},
+        {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"]},
+        {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"]},
+        {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Sol Medium", "needs": ["P1.1"]},
+        {"id": "P1.9", "name": "Pause, restart, settings", "done": "Restart restores the start state; mouse, volume and field of view are saved.", "model": "Sol Medium", "needs": ["P1.1"]}
+      ]
+    },
+    {
+      "id": "P2", "name": "Enemies that fight", "status": "later", "picture": "fight", "callouts": [{"anchor": "senses", "tasks": ["P2.2", "P2.3"]}, {"anchor": "shoot", "tasks": ["P2.4", "P2.6"]}, {"anchor": "fall", "tasks": ["P2.5"]}, {"anchor": "bodies", "tasks": ["P2.1"]}],
+      "goal": "Enemies see, hear, decide, move, shoot back, keep balance and fall believably. All adults.",
+      "exit": "A fight against four enemies who move, use cover, shoot back, stagger, fall, get up and react to walls and stairs, at 60 FPS on your PC.",
+      "tasks": [
+        {"id": "P2.1", "name": "Physics test: PhysX, ARSA or Open Delirium++", "you": "Try all three and pick by feel.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA", "Open Delirium++"]}, "short": "Physics test", "done": "One build shows stairs, a wall and a car hit with all three; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. You added Open Delirium++ on 2026-12-26: the game is personal and will not be released.", "model": "Astra High", "needs": [], "state": "active"},
+        {"id": "P2.2", "name": "Walking on the map", "done": "Enemies path around cars and walls and pick another route when blocked.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P2.3", "name": "Senses and decisions", "done": "Patrol, hear, see, search, take cover, flank, retreat. A test log shows each change; an enemy never knows where you are without seeing or hearing you.", "model": "Astra High", "needs": ["P2.2"]},
+        {"id": "P2.4", "name": "Shooting, player health, restart", "short": "Shooting and player health", "done": "Hits show their direction, walls block shots, death restarts.", "model": "Sol High", "needs": ["P2.3"]},
+        {"id": "P2.5", "name": "Balance and reactions in the game", "short": "Balance and reactions", "done": "A light hit does not stop the fight; a heavy hit drops the enemy, who gets up on the floor, outside walls.", "model": "Astra High", "needs": ["P2.1", "P2.3"]},
+        {"id": "P2.6", "name": "Squad of four and fleeing civilians", "short": "Squad and civilians", "done": "Four enemies hold different cover; civilians move away from shots.", "model": "Astra High", "needs": ["P2.4"]}
+      ]
+    },
+    {
+      "id": "P3", "name": "Cars that drive and break", "status": "later", "picture": "cars", "callouts": [{"anchor": "suspension", "tasks": ["P3.2"]}, {"anchor": "damage", "tasks": ["P3.3", "P3.4"]}, {"anchor": "physics", "tasks": ["P3.1"]}, {"anchor": "second", "tasks": ["P3.5"]}],
+      "goal": "Believable weight and suspension, and damage that changes how the car drives.",
+      "exit": "Drive a test loop with bumps, hard braking and turns; a crash visibly and mechanically changes the car; restart repairs it.",
+      "tasks": [
+        {"id": "P3.1", "name": "Choose the vehicle physics", "you": "Decide after the comparison.", "fork": {"question": "Which way?", "options": ["Tune ours", "Buy one"]}, "short": "Vehicle physics", "done": "Tuning our own model is compared with a bought package (for example NWH Vehicle Physics 2 or Edy's); you decide.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P3.2", "name": "Handling", "done": "Progressive brake and steering, suspension, surfaces and rollover pass scripted slalom, brake and bump runs, then your drive.", "model": "Astra High", "needs": ["P3.1", "P1.6"]},
+        {"id": "P3.3", "name": "Mechanical damage", "done": "A front-corner hit makes the car pull; tyres, engine and lights can fail; restart repairs.", "model": "Sol High", "needs": ["P3.2"]},
+        {"id": "P3.4", "name": "Cars against people and bullets", "short": "Cars vs people and bullets", "done": "Run-overs, cars as cover, bullet damage.", "model": "Sol High", "needs": ["P2.5", "P3.2"]},
+        {"id": "P3.5", "name": "Second car", "done": "A UAZ or police car drives with its own settings.", "model": "Sol Medium", "needs": ["P3.2"]}
+      ]
+    },
+    {
+      "id": "P4", "name": "The district", "status": "later", "picture": "district", "callouts": [{"anchor": "blocks", "tasks": ["P4.1"]}, {"anchor": "yourmap", "tasks": ["P4.3"]}, {"anchor": "streaming", "tasks": ["P4.2"]}, {"anchor": "weather", "tasks": ["P4.4", "P4.5"]}],
+      "goal": "An open district you can cross without loading screens.",
+      "exit": "Drive from one end of the district to the other at 60 FPS, by day and in the evening.",
+      "tasks": [
+        {"id": "P4.1", "name": "Stand-in district", "done": "The existing district builder (132 blocks of data) runs in the game until your map arrives.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P4.2", "name": "Streaming and distance detail", "short": "Streaming and far detail", "done": "The world loads in cells with simpler far models and hidden-object culling.", "model": "Astra High", "needs": ["P4.1"]},
+        {"id": "P4.3", "name": "Your map", "you": "Send your map files.", "done": "Your files are imported with collision and you can walk and drive on them.", "model": "Sol High", "needs": ["P4.2"]},
+        {"id": "P4.4", "name": "Day, evening and weather", "done": "Lighting changes across the whole district.", "model": "Sol High", "needs": ["P4.1"]},
+        {"id": "P4.5", "name": "People and parked cars across the district", "short": "People and parked cars", "done": "Enemies and civilians appear near the player within a frame-time budget.", "model": "Sol High", "needs": ["P2.6", "P4.2"]}
+      ]
+    },
+    {
+      "id": "P5", "name": "Destruction and fire", "status": "later", "picture": "break", "callouts": [{"anchor": "glass", "tasks": ["P5.1"]}, {"anchor": "walls", "tasks": ["P5.2"]}, {"anchor": "fire", "tasks": ["P5.3"]}],
+      "goal": "Windows, props and some walls break; fire spreads.",
+      "exit": "Break windows and a wall and watch fire spread in the district without dropping below 60 FPS.",
+      "tasks": [
+        {"id": "P5.1", "name": "Glass and props everywhere", "done": "Any marked window breaks; marked props move.", "model": "Sol High", "needs": ["P4.1"]},
+        {"id": "P5.2", "name": "Breakable walls", "done": "Marked walls break in stages with a debris limit.", "model": "Sol High", "needs": ["P5.1"]},
+        {"id": "P5.3", "name": "Fire and smoke", "done": "The existing fire logic runs in the game with visible flames and smoke.", "model": "Sol High", "needs": ["P5.1"]}
+      ]
+    },
+    {
+      "id": "P6", "name": "Story, missions, cutscenes", "status": "later", "picture": "story", "callouts": [{"anchor": "missions", "tasks": ["P6.1"]}, {"anchor": "cutscenes", "tasks": ["P6.2"]}, {"anchor": "voice", "tasks": ["P6.3"]}],
+      "goal": "A first mission with cutscenes and saves.",
+      "exit": "Play one mission from start to end, save, quit and continue.",
+      "tasks": [
+        {"id": "P6.1", "name": "Objectives and saves", "done": "The written state code saves checkpoints and shows objectives.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P6.2", "name": "Cutscene tool", "done": "Camera moves, animation and subtitles play from a timeline and can be skipped.", "model": "Sol High", "needs": ["P1.1"]},
+        {"id": "P6.3", "name": "First mission", "you": "Approve the story and record Yarik.", "done": "Your approved story, with your Yarik recordings and subtitles. SCENARIO.md is only a draft.", "model": "Astra High", "needs": ["P2.6", "P4.1", "P6.1", "P6.2"]}
+      ]
+    }
+  ],
+  "systems": [
+    {"id": "player", "name": "Player movement", "state": "game", "phase": "P1",
+      "today": "Walk, look, get in and out of the Niva.",
+      "problems": ["No running, jumping or crouching.", "A full controller is written (Core/Player) but no playable build uses it.", "Eye height differs: 1.62 m courtyard, 1.38 m two-dummy room, 1.66 m combat arena."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot", "unity/Kvartal01/Assets/Kvartal/Core/Player"]},
+    {"id": "camera", "name": "Cameras", "state": "game", "phase": "P1",
+      "today": "First-person on foot; cabin and chase views in the car.",
+      "problems": ["Courtyard chase view sits off to one side, has no smoothing and does not swing back after you look around."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilot.cs", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/ArenaCar.cs"]},
+    {"id": "vehicles", "name": "Vehicle handling", "state": "game", "phase": "P3",
+      "today": "One Niva with gears, springs, anti-roll bars and tyre grip (our own model).",
+      "problems": ["Brake is instant and full.", "Every surface counts as dry road.", "A parked car stops reacting to hits.", "Likely to roll in sharp turns (estimate from the numbers, not measured).", "Police car and helicopter code is unused."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/Drive", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilotCar.cs"]},
+    {"id": "damage", "name": "Vehicle damage", "state": "game", "phase": "P3",
+      "today": "Dents, cracked glass, lamps follow the body.",
+      "problems": ["Crashes do not change driving: the bent-wheel code is never called.", "No engine or tyre damage."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/Niva", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaUnity"]},
+    {"id": "weapons", "name": "Weapons", "state": "demo", "phase": "P1",
+      "today": "Courtyard: PM pistol. Combat room: M1911, AKX200, knife.",
+      "problems": ["Two separate weapon setups.", "Gun sounds are generated, not recorded.", "Combat room bullets are slow tracers, not real ballistics."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
+    {"id": "damagemodel", "name": "Health and hits", "state": "demo", "phase": "P1",
+      "today": "Both demos track health and hit reactions.",
+      "problems": ["Two different rule sets (officer 300, combat room 100).", "Shared damage rules exist but only the officer uses them."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Contracts", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime"]},
+    {"id": "ai", "name": "Enemy AI", "state": "demo", "phase": "P2",
+      "today": "One courtyard officer: appears after your first drive, hears shots, runs to one fixed cover point, peeks and fires.",
+      "problems": ["Combat room dummies do not see, decide, walk or shoot.", "The officer walks in a straight line and can get stuck for good behind the parked car.", "No patrol, search, flank or retreat.", "Police and crowd logic is unused."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/DemoReactions", "unity/Kvartal01/Assets/Kvartal/Actors"]},
+    {"id": "physics", "name": "Body physics and balance", "state": "demo", "phase": "P2",
+      "today": "Combat room: ARSA and Open Delirium++ react to hits and pushes. Officer: PhysX ragdoll that gets up.",
+      "problems": ["Each dummy lives in its own world with a flat floor: no walls, stairs or each other.", "Dummies cannot walk.", "The officer can get up floating, sunk or inside a wall."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/DemoCompare", "tools/demo-compare", "unity/Kvartal01/Assets/Kvartal/DemoReactions/Body"]},
+    {"id": "civilians", "name": "Civilians", "state": "demo", "phase": "P2",
+      "today": "Three adults in the courtyard school; one walks back and forth.",
+      "problems": ["They never react to sounds or sight.", "They use the officer's health and armour."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/SchoolParticipants.cs", "unity/Kvartal01/Assets/Kvartal/Actors/Crowd"]},
+    {"id": "world", "name": "World and map", "state": "code", "phase": "P4",
+      "today": "Playable space is a small courtyard and a simple school.",
+      "problems": ["District builder, world importer and day-to-evening light are in no build.", "No streaming, distance detail or terrain pipeline."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/World", "unity/Kvartal01/Assets/Kvartal/Environment"]},
+    {"id": "destruction", "name": "Destruction and fire", "state": "demo", "phase": "P5",
+      "today": "A courtyard window breaks and a crate moves. Fire runs in its own test room.",
+      "problems": ["Wall destruction and fire are not in the game."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/School"]},
+    {"id": "story", "name": "Story, cutscenes, Yarik", "state": "demo", "phase": "P6",
+      "today": "Yarik can lead, follow and take cover in the courtyard.",
+      "problems": ["Cutscene, free-roam arrival and Yarik story code is not connected.", "No mission or objective system in the game."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Story"]},
+    {"id": "audio", "name": "Sound", "state": "game", "phase": "P1",
+      "today": "Courtyard footsteps, car and impact sounds.",
+      "problems": ["Placeholder and generated sounds; real weapon recordings are missing."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/DemoAudio", "unity/Kvartal01/Assets/Kvartal/Sound"]},
+    {"id": "ui", "name": "Menus and saves", "state": "game", "phase": "P1",
+      "today": "Courtyard pause menu with mouse and volume settings.",
+      "problems": ["Chapters, checkpoints and save slots are written but not hosted."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Core/State", "unity/Kvartal01/Assets/Kvartal/Core/StateUnity"]},
+    {"id": "build", "name": "Builds and speed", "state": "demo", "phase": "P1",
+      "today": "GitHub Actions builds each demo separately and checks it under Wine.",
+      "problems": ["No single game build.", "Frame rate of the current builds has not been measured on your PC; cloud checks use software graphics."],
+      "code": [".github/workflows", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/Editor/NivaPilotBuild.cs"]}
+  ],
+  "foundation": [
+    {"rule": "One game", "text": "Every feature goes into the one game build. A test scene exists only to answer a question; then its result moves into the game."},
+    {"rule": "One physics world", "text": "Anything that touches the environment lives in Unity PhysX, or in an engine that receives the same walls, ground and cars."},
+    {"rule": "One damage path", "text": "Bullets, knives, cars and explosions use the same damage rules and events (Contracts)."},
+    {"rule": "True scale", "text": "1 unit is 1 m. Player 1.74 m, eyes 1.59 m. Door openings at least 1.2 by 2.3 m."},
+    {"rule": "Speed budget", "text": "Target 60 FPS on your PC. Each phase ends with a frame-time log."},
+    {"rule": "Done means played", "text": "A task is done when it is in the game build and automated checks pass. It is accepted only after you play it."},
+    {"rule": "Purchases", "text": "You choose what to buy."},
+    {"rule": "One plan", "text": "This page and ROADMAP.md are built from docs/map/atlas.json. Change the data in the same pull request that changes the game."}
+  ],
+  "handoff": {
+    "title": "How to send your map",
+    "items": [
+      "ZIP files through the chat or the assets repository.",
+      "A Unity package, or FBX or GLB with textures.",
+      "Metres, Y up, and where the origin is.",
+      "Terrain as a 16-bit heightmap with width, length and height range.",
+      "One object per building, named BLD_, ROAD_, PROP_ or COL_ (simple collision).",
+      "Which buildings can be entered, and spawn and parking points.",
+      "Source for anything made by others."
+    ]
+  }
+}

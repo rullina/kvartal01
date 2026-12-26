@@ -22,13 +22,15 @@ Before work claim the task in [journal #203](https://github.com/rullina/kvartal0
 
 ## Start
 
-Unfamiliar path: one row in [PROJECT.md](PROJECT.md). Migration: [Unity handoff](docs/HANDOFF.md). Maps or ideas: [Atlas checks](docs/map/UPDATE.md). Unity parity: [references](tests/reference/README.md).
+Unfamiliar path: one row in [PROJECT.md](PROJECT.md). Next task or system state: [roadmap](docs/ROADMAP.md). Atlas or ideas: [Atlas checks](docs/map/UPDATE.md). Migration history: [Unity handoff](docs/HANDOFF.md). Unity parity: [references](tests/reference/README.md).
 
 ## Owner decisions
 
-Personal desktop game. Respect licenses and attribution. Keep keys, correspondence and personal links internal. Refer to repositories by name or link; omit type and visibility. Give Gemini direct links.
+Build one game. Put features into the game build; a test scene only answers a question, then its result moves into the game or the scene goes. Follow the [foundation rules](docs/ROADMAP.md#foundation).
 
-Only the owner approves story and voices Yarik. Preserve dialogue intensity and subtitles. No child victims at school. The crowd and machine gun scene requires an owner decision. Before publishing anything or working on story, voice or assets read [creative, sharing and licensing terms](docs/agents/assets.md).
+Personal desktop game. Keep keys, correspondence and personal links internal. Refer to repositories by name or link; omit type and visibility. Give Gemini direct links.
+
+Only the owner approves story and voices Yarik. Preserve dialogue intensity and subtitles. No child victims at school. The crowd and machine gun scene requires an owner decision. Before working on story, voice or assets read [creative and asset terms](docs/agents/assets.md).
 
 ## Git
 
@@ -54,7 +56,7 @@ Never take over or duplicate assigned work, even partly or before a claim, witho
 
 ## Assets
 
-Use [asset-search](.agents/skills/asset-search/SKILL.md) and [selection rules](docs/agents/assets.md#selection). Search authorizes neither purchases nor game edits. Before porting verify rights and record provenance in `credits/`.
+Use [asset-search](.agents/skills/asset-search/SKILL.md) and [selection rules](docs/agents/assets.md#selection). Search authorizes neither purchases nor game edits. Record the source of ported material in `credits/`.
 
 ## Desktop only
 

@@ -19,14 +19,14 @@ namespace Kvartal.Core.Player.Adapter
         public CharacterController controller;
         public Transform head;
         public Camera cam;
-        [Tooltip("Горизонтальный FOV настройки (Settings.fov), 94° при 16:9 ≈ 62° вертикальных")]
+        [Tooltip("Horizontal field of view (Settings.fov). At 16:9, 94° horizontal is about 62° vertical.")]
         public float horizontalFov = 94f;
         [Tooltip("Settings.sensitivity")]
         public float sensitivity = 1f;
         public bool invertY;
-        [Tooltip("Settings.bob: покачивание камеры при ходьбе")]
+        [Tooltip("Settings.bob controls camera bob while walking.")]
         public bool bob = true;
-        [Tooltip("Settings.shake: тряска при уроне")]
+        [Tooltip("Settings.shake controls camera shake when taking damage.")]
         public bool shake = true;
         public bool controlsEnabled = true;
 

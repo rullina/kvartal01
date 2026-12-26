@@ -21,9 +21,9 @@ namespace Kvartal.VisualDemo.Editor
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
             {
                 EditorUtility.DisplayDialog(
-                    "Двор требует URP",
-                    "Для текущего уровня качества не активен URP. Выберите уровень с URP или выполните " +
-                    "Kvartal → Подготовить проект (URP, настройки игрока), затем снова откройте двор.",
+                    "The courtyard requires URP",
+                    "The current quality level does not use URP. Select a level with URP or run " +
+                    "Kvartal → Подготовить проект (URP, настройки игрока). Then reopen the courtyard.",
                     "OK");
                 return;
             }

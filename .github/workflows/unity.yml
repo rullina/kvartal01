@@ -298,9 +298,17 @@ jobs:
             echo 'fps_lab_win64=true' >> "$GITHUB_OUTPUT"
           elif [ "$BUILD" = true ]; then
             if [ "$PROJECT" = unity/Kvartal01 ]; then
-              route="$PROJECT/Assets/Kvartal/Vehicles/NivaPilot/Editor/NivaPilotBuild.cs"
-              if [ -f "$route" ] && grep -q 'public static void BuildCourtyardWin64' "$route"; then
-                echo 'method=Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64' >> "$GITHUB_OUTPUT"
+              route="$PROJECT/Assets/Kvartal/Game/Editor/GameBuild.cs"
+              method=Kvartal.Game.Editor.GameBuild.BuildWin64
+              if [ -f "$route" ]; then
+                echo 'game=true' >> "$GITHUB_OUTPUT"
+              else
+                # Older branches built the game from the Niva pilot.
+                route="$PROJECT/Assets/Kvartal/Vehicles/NivaPilot/Editor/NivaPilotBuild.cs"
+                method=Kvartal.Vehicles.Pilot.Editor.NivaPilotBuild.BuildCourtyardWin64
+              fi
+              if [ -f "$route" ] && grep -q "public static void ${method##*.}" "$route"; then
+                echo "method=$method" >> "$GITHUB_OUTPUT"
                 echo 'route=true' >> "$GITHUB_OUTPUT"
                 if grep -q -- '-kvRouteSource' "$route"; then
                   echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
@@ -359,9 +367,11 @@ jobs:
         env:
           ROUTE: ${{ steps.prepare.outputs.route }}
           ROUTE_SMOKE: ${{ steps.prepare.outputs.route_smoke }}
+          GAME: ${{ steps.prepare.outputs.game }}
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
         run: |
           cd "$PROJECT/Build/Win64"
+          if [ "$GAME" = true ]; then test -s Kvartal01_Data/Managed/Kvartal.Game.dll; fi
           test -s Kvartal01.exe
           test -s UnityPlayer.dll
           test -s Kvartal01_Data/globalgamemanagers
@@ -553,6 +563,9 @@ jobs:
             exit "$result"
           fi
           grep -F "KV-PLAYABLE PASS sha=$SOURCE_SHA scene=CourtyardNiva" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+          if [ "${{ steps.prepare.outputs.game }}" = true ]; then
+            grep -F "KV-GAME START sha=$SOURCE_SHA" "$report/player.log" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: I-13 · Two libraries and 84 trials under Wine
         if: needs.plan.outputs.zvezda == 'true' && steps.prepare.outputs.route_smoke == 'true'

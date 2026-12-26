@@ -1,0 +1,21 @@
+{
+    "name": "Kvartal.Game.Tests",
+    "references": [
+        "Kvartal.Game",
+        "Kvartal.Game.Editor",
+        "Kvartal.Vehicles.NivaPilot",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}
