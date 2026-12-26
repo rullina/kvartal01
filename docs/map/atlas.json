@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "060dd6c",
+  "base": "2e9e1b4",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and use the PM pistol. The M1911, AKX200 and knife are still in the combat room. Enemy navigation and physics trials are progressing in parallel.",
   "current": "P1",
@@ -36,7 +36,7 @@
         {"id": "P1.2", "name": "Move test labs out of the game build", "short": "Move test labs out", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Astra High", "needs": ["P1.1"], "state": "active"},
         {"id": "P1.3", "name": "Split the Niva pilot into walking, driving and camera parts", "short": "Split walk, drive, camera", "done": "No behaviour change; current tests and route check pass.", "model": "Sol High", "needs": ["P1.1"], "state": "done"},
         {"id": "P1.4", "name": "Real player controller", "done": "The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
-        {"id": "P1.5", "name": "One scale standard", "done": "Player, people, doors and cars are true size; a CI check reports every character height within 3 cm.", "model": "Sol Medium", "needs": ["P1.1"], "state": "active"},
+        {"id": "P1.5", "name": "One scale standard", "done": "Character heights meet their design targets within 3 cm. School openings meet the 1.20 × 2.30 m minimum. Vehicle scale matches its reference. The courtyard EditMode report lists dimensions, mismatches and missing targets.", "model": "Sol Medium", "needs": ["P1.1"], "state": "active"},
         {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
         {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"], "state": "active"},
         {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Astra High", "needs": ["P1.1"], "state": "active"},
@@ -104,8 +104,8 @@
   "systems": [
     {"id": "player", "name": "Player movement", "state": "game", "phase": "P1",
       "today": "The courtyard uses Core/Player for walking, running, crouching, jumping, going prone and climbing steps. Standing height is 1.74 m with eyes at 1.59 m.",
-      "problems": ["Check movement feel on Windows. Verify scale across characters, cars and doorways in P1.5."],
-      "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot", "unity/Kvartal01/Assets/Kvartal/Core/Player"]},
+      "problems": ["Check movement feel on Windows. The P1.5 Editor report covers character heights, school openings and Niva wheelbase. Approve civilian and officer heights and resolve measured mismatches."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot", "unity/Kvartal01/Assets/Kvartal/Core/Player", "unity/Kvartal01/Assets/Kvartal/Game/Editor/GameScaleReport.cs"]},
     {"id": "camera", "name": "Cameras", "state": "game", "phase": "P1",
       "today": "First person on foot. The Niva has a cabin view and a centred chase camera that smooths turns, pulls in near walls and returns after free look.",
       "problems": ["Drive past walls and around corners on Windows to judge the camera."],
