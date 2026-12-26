@@ -7,7 +7,7 @@ namespace Kvartal.Story.Cutscenes
     /// Default mode shows DefaultTitle and the DefaultOption checkbox.
     /// Roll call mode (rollcall) shows RollcallTitle and the RollcallOption checkbox.
     /// Check the box or press Space, Enter or NumpadEnter. Wait 0.28 s excluding pauses, raise Confirmed and close.
-    /// Keep all text verbatim from choice_panel.gd without softening or embellishment.
+    /// Keep both English choices faithful to choice_panel.gd without softening or embellishment.
     /// </summary>
     public sealed class ChoicePanelState
     {

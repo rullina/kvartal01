@@ -14,7 +14,7 @@ List driving controls from the repository root in PowerShell. The current seated
 Import-Csv docs/unity/game-text.csv | Where-Object file -eq 'NivaPilot.cs' | Select-Object en
 ```
 
-The CSV is a reading aid. It leaves the game language, recordings and timing unchanged. Keep original values in scene paths, saves, fixtures and tests. For example, `DuoYard.cs` looks up objects by name and `Route.cs` matches room text. An English substitution can break those checks.
+The CSV documents labels. It does not control game language, recordings or timing. Preserve save keys and historical fixtures. Change scene paths together with their producers, lookups and tests. For example, `DuoYard.cs` finds objects by name and `Route.cs` recognizes both English and legacy stair labels.
 
 When a label changes, add the new file and source pair. Retain the old row for earlier builds. Copy the exact source literal without enclosing quotes. For JSON, decode strings and write line breaks as `\n`. Preserve spaces at fragment boundaries, format expressions in braces, units and key bindings. Keep one row per file and source string.
 
