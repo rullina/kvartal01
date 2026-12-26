@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "6f4ed57",
+  "base": "49b046a",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
   "today": "All eight changes in #413–420 are in the Windows build. You can switch weapons, drive the Niva, take Yarik to Room 203 and restart in the same courtyard. Character scale and your playtest remain open.",
   "current": "P1",
@@ -60,7 +60,7 @@
       "tasks": [
         {"id": "P2.1", "name": "Physics test: PhysX, ARSA or Open Delirium++", "you": "Choose by feel after the three-way comparison is ready.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA", "Open Delirium++"]}, "short": "Physics test", "done": "Compare PhysX, ARSA and Open Delirium++ on stairs, at a wall and in a car impact. You chose the comparison on 25 December and added Open Delirium++ on 26 December for personal use. The engine choice remains open.", "model": "Astra High", "needs": [], "state": "active"},
         {"id": "P2.2", "name": "Walking on the map", "done": "Enemies path around cars and walls and pick another route when blocked.", "model": "Astra High", "needs": ["P1.1"], "state": "done"},
-        {"id": "P2.3", "name": "Senses and decisions", "done": "One officer patrols, investigates sound, tracks by sight, searches the last known position, takes cover, flanks and retreats. Log each change. After losing sight, the officer needs new evidence to find you. Draft #400 tests simulated bodies.", "model": "Astra High", "needs": ["P2.2"], "state": "active"},
+        {"id": "P2.3", "name": "Senses and decisions", "done": "One officer patrols, investigates sound, tracks by sight, searches the last known position, takes cover, flanks and retreats. Log each change. After losing sight, the officer needs new evidence to find you. Draft #400 tests simulated bodies. In the courtyard trials branch, -kvTrial search puts a live officer on the last observed point. Verify silent relocation, a fresh clue and blocked routes before adopting it.", "model": "Astra High", "needs": ["P2.2"], "state": "active"},
         {"id": "P2.4", "name": "Shooting, player health, restart", "short": "Shooting and player health", "done": "The officer can already return fire. Show hit direction, block shots at walls and restart after player death in the full encounter.", "model": "Sol High", "needs": ["P2.3"], "state": "next"},
         {"id": "P2.5", "name": "Balance and reactions in the game", "short": "Balance and reactions", "done": "A light hit does not stop the fight; a heavy hit drops the enemy, who gets up on the floor, outside walls.", "model": "Astra High", "needs": ["P2.1", "P2.3"]},
         {"id": "P2.6", "name": "Squad of four and fleeing civilians", "short": "Squad and civilians", "done": "Four enemies hold different cover; civilians move away from shots.", "model": "Astra High", "needs": ["P2.4"]}
