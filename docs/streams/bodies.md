@@ -1,6 +1,6 @@
 # Bodies
 
-- I-13 B50. Profile 7 added visual hand correction during recovery to “D2 / Баланс”. Тайлер added pause, single stepping, two replay views and CSV checks. ЛЯгухан connected the mode to `Kvartal01.exe -kvOfficerLab` from #223. On the platform the maximum left-hand gap during recovery fell from 12.17 to 0.022 cm. [Manual checks and recording](../unity/officer-impact-lab.md#сравнение-b50)
+- I-13 B50. Profile 7 added visual hand correction during recovery to “D2 / Баланс”. Тайлер added pause, single stepping, two replay views and CSV checks. ЛЯгухан connected the mode to `Kvartal01.exe -kvOfficerLab` from #223. On the platform the maximum left-hand gap during recovery fell from 12.17 to 0.022 cm. [Manual checks and recording](../unity/officer-impact-lab.md#b50-comparison)
 
 - In [#227](https://github.com/rullina/kvartal01/pull/227), ЛЯгухан constrained the Balance recovery point in front of the block. In Win64 at `63c980f`, the left foot penetrated the block by 25.93 cm during recovery. Unity tests and CSV analysis now check both feet through the final frame with a tolerance below 1 mm. Standard D2 and the fall phase are unchanged.
 
@@ -12,7 +12,7 @@
 
 [Zvezda’s I-13 lab](../unity/i13-zvezda.md) compares ARSA and Open Delirium++ on D2 in a duel, with a PM and with the Niva. The local Win64 player completed 42 pairs under Wine. Human input and usability on Windows remain untested. [#230](https://github.com/rullina/kvartal01/pull/230)
 
-Profile 7 continued I-13 from e979f90. A separate moving-box experiment still showed penetration at the D2 hand in ARSA and the foot in Open++. Original physics remains the default. [Method and results for 24 drives](../unity/i13-zvezda.md#проверка-контактов--профиль-7)
+Profile 7 continued I-13 from e979f90. A separate moving-box experiment still showed penetration at the D2 hand in ARSA and the foot in Open++. Original physics remains the default. [Method and results for 24 drives](../unity/i13-zvezda.md#contact-checks)
 
 - I-13 Two Fighters connects both engines, the PM, melee and a shared driving replay in CourtyardNiva. [Checks and integration limits](../unity/duo-sol.md).
 

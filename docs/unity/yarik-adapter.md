@@ -19,7 +19,8 @@ In [rullina/kvartal01](https://github.com/rullina/kvartal01), this stage left `Y
 
 - `build-32` stayed untouched.
 - Never synthesize Yarik’s voice. `UnityYarikBody.Say` calls `SpeechService.Say` with the recording key and a required subtitle.
-- All lines («Держи!», «Сюда, быстрее!», «За мной!», «Не стой, давай!», «Бегом, бегом!») retained their exact wording and intensity.
+- The adapter preserves all five lines and their intensity.
+  “Here!” («Держи!»), “Over here, hurry!” («Сюда, быстрее!»), “Follow me!” («За мной!»), “Don’t just stand there, move!” («Не стой, давай!»), “Run, run!” («Бегом, бегом!»).
 
 ## Outstanding at this stage
 

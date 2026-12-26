@@ -8,7 +8,7 @@ In [rullina/kvartal01](https://github.com/rullina/kvartal01), this stage left `T
 
 | File | Behavior |
 |---|---|
-| `Logic/ChoicePanelState.cs` | Ports `scripts/story/choice_panel.gd`. Normal mode shows «ЯРИК» / «УБИТЬ ИХ ВСЕХ». Roll call (`rollcall`) shows «СТАДИОН   /   ВХОДЯЩИЙ» / «ПРИНЯТЬ ВЫЗОВ». Confirm by checking the box or pressing `Space`, `Enter` or `NumpadEnter`. After 0.28 s, `Confirmed` fires once. Pausing stops the timer. |
+| `Logic/ChoicePanelState.cs` | Ports `scripts/story/choice_panel.gd`. Normal mode shows “YARIK” («ЯРИК») / “KILL THEM ALL” («УБИТЬ ИХ ВСЕХ»). Roll call (`rollcall`) shows “STADIUM / INCOMING” («СТАДИОН   /   ВХОДЯЩИЙ») / “ACCEPT CALL” («ПРИНЯТЬ ВЫЗОВ»). Confirm by checking the box or pressing `Space`, `Enter` or `NumpadEnter`. After 0.28 s, `Confirmed` fires once. Pausing stops the timer. |
 | `Logic/OverlaySnapshot.cs` | `StoryOverlayPresenter` builds `OverlayRenderState` from `StoryOverlay` and `OverlayLayout` with 4.3% letterbox bars, a skip panel, an objective outside cutscenes, an `E` prompt and subtitles with the speaker’s name in uppercase. |
 | `Unity/StoryAxes.cs` | Flips Z from Godot (`−Z` forward) to Unity (`+Z` forward) and converts dB to linear `AudioSource.volume`. |
 | `Unity/UnityTimelineHost.cs` | Implements `ITimelineHost`. Switches `storyCamera` / `playerCamera`, synchronizes `nearClipPlane`/`farClipPlane`, applies `SetCamera` with a `Z` flip and `LookAt`, and saves and restores world state via `IStorySceneBridge`. |

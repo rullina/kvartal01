@@ -2,7 +2,7 @@
 
 - The owner prohibits child victims at school. All victims must be adults.
 
-- Unity cloth pilot #65 covers one window in room 203. The data, provider contract and [S3 and S5 measurement procedures](../unity/physics-cloth.md#данные-и-протокол-пилота) are ready.
+- Unity cloth pilot #65 covers one window in room 203. The data, provider contract and [S3 and S5 measurement procedures](../unity/physics-cloth.md#pilot-data-and-protocol) are ready.
 
 ## Fire
 

@@ -9,7 +9,8 @@ Start `Kvartal01.exe` without arguments. Walk to the driver’s door, press **E*
 
 Courtyard dimensions and the bench and flower bed positions match [#136](https://github.com/rullina/kvartal01/pull/136). The demo uses courtyard meshes and materials from [#129](https://github.com/rullina/kvartal01/pull/129) and the Niva, chassis, instruments and controls from [#127](https://github.com/rullina/kvartal01/pull/127).
 
-## Build and verify <a id="сборка-и-проверка"></a>
+<a id="сборка-и-проверка"></a>
+## Build and verify
 
 Run PowerShell from the root of a full clean rullina/kvartal01 clone. Install Unity 6000.3.30f1 with Windows Build Support (Mono).
 
@@ -33,7 +34,8 @@ For full acceptance, run this check on an active Windows desktop. It launches th
 
 The route checks approach, entry through the driver’s door, both cameras, refusal to exit while moving, stopping and walking away beside the car in the same scene.
 
-## Pause and settings (I-24) <a id="пауза-и-настройки-i24"></a>
+<a id="пауза-и-настройки-i24"></a>
+## Pause and settings (I-24)
 
 Launch the build in PowerShell. The variable isolates `settings.cfg` for processes started from this window. The usual directory is `%USERPROFILE%\AppData\LocalLow\Kvartal\Kvartal01`. Resume or close the player to save changes.
 
@@ -53,7 +55,8 @@ Set-Content (Join-Path $env:KVARTAL_SETTINGS_DIR 'settings.cfg') "[view]`nsensit
 Start-Process $player -Wait
 ```
 
-## M4 · two sandbox passes <a id="м4--два-прохода-песочницы"></a>
+<a id="м4--два-прохода-песочницы"></a>
+## M4 · two sandbox passes
 
 Baseline `f10b43420f7973f86d8d3de3e951271359f04bdc` includes [#166](https://github.com/rullina/kvartal01/pull/166). Unity 6000.3.30f1 built Win64 and passed 58 EditMode tests. Under Wine the embedded smoke test drove 15.42 m and verified deformation and reset through direct adapter calls. [Baseline CI](https://github.com/rullina/kvartal01/actions/runs/50433138935/job/155611369223)
 
@@ -93,7 +96,8 @@ To rebuild only the main project and run M4 immediately, dispatch Unity CI on th
 gh workflow run unity.yml --ref unity/m4-sandbox-win64 -f gameci=true -f m4=true
 ```
 
-### W-11 · frame time <a id="w-11--время-кадра"></a>
+<a id="w-11--время-кадра"></a>
+### W-11 · frame time
 
 Build Win64 from the current commit and run this PowerShell command. Repeat after replacing assets and rebuilding. Keep PC, resolution, quality and sync mode constant.
 
@@ -160,7 +164,8 @@ From the yard, follow the short corridor through the open door to room 203. The 
 
 Three adults use the I-21 prefab. One walks between two NavMesh points around the stationary player. Physics poses use the existing rig. B rebuilds navigation and spawns NPCs at their original markers. [I-21](https://github.com/rullina/kvartal01/pull/172) · [I-26](https://github.com/rullina/kvartal01/pull/177) · [Model and clips](../../credits/people.md)
 
-## Niva glazing during driving · W-03 <a id="остекление-нивы-в-заезде--w-03"></a>
+<a id="остекление-нивы-в-заезде--w-03"></a>
+## Niva glazing during driving · W-03
 
 A hard frontal impact transfers load from the front body to the windshield. It first shows cracks. A repeat hit leaves it in place with denser cracks. A minor bumper impact leaves the material unchanged. Side windows still crack and then disappear. [W-03 baseline](https://github.com/rullina/kvartal01/pull/174)
 

@@ -14,7 +14,7 @@ git clone https://github.com/rullina/kvartal01.git
 cd kvartal01
 ```
 
-The main project is `unity/Kvartal01`. Use Unity 6000.3.30f1. Follow the [first-run guide](../unity/first-run.md) to check the environment or the [courtyard and Niva guide](../unity/courtyard-niva-demo.md#сборка-и-проверка) to build and play through the route.
+The main project is `unity/Kvartal01`. Use Unity 6000.3.30f1. Follow the [first-run guide](../unity/first-run.md) to check the environment or the [courtyard and Niva guide](../unity/courtyard-niva-demo.md#build-and-verify) to build and play through the route.
 
 ## 3. Give an AI assistant a task
 

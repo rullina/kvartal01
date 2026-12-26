@@ -49,7 +49,7 @@ Specify recommended model and effort in every assignment and handoff, including 
 
 ## Atlas
 
-When a change alters what the game can do, or starts or finishes a roadmap task, update [atlas.json](../map/atlas.json) in the same PR following [UPDATE.md](../map/UPDATE.md#порядок-действий). For ideas, wishes, limits and references edit [ideas.json](../map/ideas.json), then build and check the same way.
+When a change alters what the game can do, or starts or finishes a roadmap task, update [atlas.json](../map/atlas.json) in the same PR following [UPDATE.md](../map/UPDATE.md#update-procedure). For ideas, wishes, limits and references edit [ideas.json](../map/ideas.json), then build and check the same way.
 
 ## Unity board
 

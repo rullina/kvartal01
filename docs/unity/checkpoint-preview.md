@@ -1,6 +1,6 @@
 # I-24 · Restore a checkpoint in Unity
 
-[Design I-24 for rullina/kvartal01](../map/ideas.md#i-24--меню-настройки-и-контрольные-точки) calls for resuming after a restart. The preview tests position and view direction in a separate test slot.
+[Design I-24 for rullina/kvartal01](../map/ideas.md#i-24--menus-settings-and-checkpoints) calls for resuming after a restart. The preview tests position and view direction in a separate test slot.
 
 ## Editor check
 

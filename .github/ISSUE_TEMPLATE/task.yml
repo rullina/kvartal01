@@ -18,7 +18,7 @@ body:
       label: Worker prompt
       value: |
         Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Before work, claim the task in the [Atlas journal](https://github.com/rullina/kvartal01/issues/203) under the name the owner gave you in this chat. If unnamed, open the [required input field](https://github.com/rullina/kvartal01/blob/main/AGENTS.md#chat-identity) and wait for an answer. Update your status at each stage change and before waiting for a reply.
-        Bundle all files, including raw measurements and BOARD-UPDATE.md, in one ZIP. Upload it to GitHub Releases in rullina/assets and verify the download. In the `ГОТОВО` event, put the link in `Пакет` and the SHA-256 as text in `Сейчас`. If upload fails, send the same ZIP in chat with its SHA-256 and the reason in text. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#сдача-результата-исполнителем).
+        Bundle all files, including raw measurements and BOARD-UPDATE.md, in one ZIP. Upload it to GitHub Releases in rullina/assets and verify the download. In the `ГОТОВО` event, put the link in `Пакет` and the SHA-256 as text in `Сейчас`. If upload fails, send the same ZIP in chat with its SHA-256 and the reason in text. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#worker-delivery).
 
       description: Give the goal, starting data version or SHA, accessible material links, verification command and scope. Omit the recipient’s name and any placeholder for it.
     validations:

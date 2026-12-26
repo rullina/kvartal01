@@ -34,7 +34,7 @@ $player = "$PWD\unity\Kvartal01\Build\OfficerImpactLab\Win64\OfficerImpactLab.ex
 
 Check the panel’s top line. D2 means the adapter is off. The standard `Kvartal01.exe -kvOfficerLab` command from #223 opens the D2 lab. This experiment requires both packages and the separate build above. The comparison excludes the Balance branch from #227.
 
-B50 plays on entry. “Контроль” selects standing and “Импульс без тумбы” selects a lateral push. Space starts a take, C switches cameras and R repeats. Clear “Метки замеров” to hide overlays.
+B50 plays on entry. **Control** (“Контроль”) selects standing and **Impulse without block** (“Импульс без тумбы”) selects a lateral push. Space starts a take, C switches cameras and R repeats. Clear **Measurement markers** (“Метки замеров”) to hide overlays.
 
 ## Record pairs
 

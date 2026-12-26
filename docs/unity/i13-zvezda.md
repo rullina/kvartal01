@@ -84,7 +84,7 @@ The moving mode remains experimental. Next compare post-IK arm motion with the D
 
 ### PM after reset
 
-The prompt “Достаю ПМ” stays visible until ready. Steps start at zero. In `-probe`, an early press at step 13 leaves 8 rounds. A new press while aiming at step 14 leaves 7. Reset clears the active bullet and restores 8/40. `I13 INPUT` logs the step, actual aim state, attempt result, magazine and reserve. On Windows, start each version from a clean reset in scene 2. Walk around the fighter and check both mouse axes, aim, fire, reload, reset and sound. Scripted Wine input confirmed movement, aiming, ammunition use and refilling. Human free aim and sound remain unverified.
+The prompt “Drawing PM” (“Достаю ПМ”) stays visible until ready. Steps start at zero. In `-probe`, an early press at step 13 leaves 8 rounds. A new press while aiming at step 14 leaves 7. Reset clears the active bullet and restores 8/40. `I13 INPUT` logs the step, actual aim state, attempt result, magazine and reserve. On Windows, start each version from a clean reset in scene 2. Walk around the fighter and check both mouse axes, aim, fire, reload, reset and sound. Scripted Wine input confirmed movement, aiming, ammunition use and refilling. Human free aim and sound remain unverified.
 
 ### GameCI comparison
 

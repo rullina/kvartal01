@@ -30,7 +30,8 @@ Unity considered removing built-in Cloth in May 2024 but [reversed course in May
 
 Test one room 203 curtain with built-in Cloth, Obi and Magica MeshCloth. Cover open and closed windows, frame contact, a bullet and the player brushing past. Compare CPU ms per curtain in Profiler, jitter, frame penetration and setup time. Use the winner for the flag and tarp. Start NPC clothing only after 74 people meet the frame budget without cloth.
 
-#### Pilot data and protocol <a name="данные-и-протокол-пилота"></a>
+<a name="данные-и-протокол-пилота"></a>
+#### Pilot data and protocol
 
 [#65](https://github.com/rullina/kvartal01/issues/65) uses one sheer curtain at the westernmost of room 203’s four south windows. The opening is 1.62 × 1.94 m, the panel 2.12 × 2.29 m and the grid 26 × 12 vertices. Dimensions, center, pleat settings, tint and starting phase were checked against the [room export](../../tools/unity203/reference/slice.json) and [curtain generator](https://github.com/rullina/kvartal01/blob/archive/godot/scripts/school/furnish.gd). Retain Godot’s double-sided material and disabled shadow casting. Pin the entire top row of vertices for this pilot. Use [curtain-203.json](../../unity/Kvartal01/Assets/Kvartal/Cloth/Data/curtain-203.json) and flip Godot Z before placement in the imported Unity world.
 
