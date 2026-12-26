@@ -214,6 +214,33 @@ namespace Kvartal.Vehicles.Pilot.Tests
             Assert.That(settled, Is.LessThan(1f), "settled 1.5 s later");
         }
 
+        // A slow machine reads a key for one long frame: 16 physics steps, then the hand brake again.
+        [Test]
+        public void AShortTapMovesTheStoppedCar()
+        {
+            car.SetDriver(true);
+            void Frames(int count, float throttle, bool handbrake)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    car.SetControls(new Vector2(0f, throttle), handbrake);
+                    for (int step = 0; step < 16; step++) Tick();
+                }
+            }
+
+            Frames(6, 0f, true);
+            foreach (int frames in new[] { 1, 1, 2, 1, 1, 1 })
+            {
+                Vector3 start = body.position;
+                bool asleep = body.IsSleeping();
+                Frames(frames, 1f, false);
+                Frames(6, 0f, true);
+                float moved = Vector3.Distance(start, body.position);
+                Note($"tap frames={frames} m={moved:F3} asleep_before={asleep} gear={car.Gear}");
+                Assert.That(moved, Is.GreaterThan(.08f), $"a {frames}-frame tap moves the car");
+            }
+        }
+
         [Test]
         public void AHitPushesTheParkedCar()
         {

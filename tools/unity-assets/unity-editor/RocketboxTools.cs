@@ -7,7 +7,7 @@
 //     (MaterialsFromTable builds them from rocketbox.json).
 //  2. Kvartal/Assets/Проверить аватары Rocketbox checks that Unity built a valid Humanoid and that the bones
 //     match the map in rocketbox.json from tools/unity-assets/rocketbox.py.
-//  3. Use Kvartal/Assets/Применить явную карту Humanoid if Unity maps bones incorrectly.
+//  3. If Unity maps bones incorrectly, apply the explicit Humanoid mapping with Kvartal/Assets/Применить явную карту Humanoid.
 using System;
 using System.Collections.Generic;
 using System.IO;

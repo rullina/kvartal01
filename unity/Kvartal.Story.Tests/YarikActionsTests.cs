@@ -176,7 +176,7 @@ namespace Kvartal.Story.Tests
             Assert.Equal(0f, r.Y.PoseLK);                        // wing lowered
             // player received the item in reasonable time (handover.gd waits up to 15 s)
             Assert.True(r.Frames < 60 * 12, "frames elapsed: " + r.Frames);
-            // exactly one «Держи!» line with the original Godot text and no voice recording
+            // Expect the original Godot line for “Here!” exactly once, without a recording.
             Assert.Single(r.Y.Says);
             Assert.Equal(("", "Держи!", 1.0f), (r.Y.Says[0].voice, r.Y.Says[0].text, r.Y.Says[0].sec));
             // stopped 1.1 m from the player

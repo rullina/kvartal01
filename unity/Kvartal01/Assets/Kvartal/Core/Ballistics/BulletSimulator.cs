@@ -66,7 +66,7 @@ namespace Kvartal.Core.Ballistics
                 if (!s.FromPlayer && !s.Whizzed && hasPlayer) CheckWhiz(s, next, playerPos);
                 if (hit)
                 {
-                    Impact(s, r);
+                    Impact(r, s.Vel, s.Damage, s.Source);
                     shots.RemoveAt(i);
                     continue;
                 }
@@ -89,12 +89,13 @@ namespace Kvartal.Core.Ballistics
             }
         }
 
-        void Impact(Bullet s, RayHit r)
+        // Contact weapons share target dispatch and feedback without firing a projectile.
+        public void Impact(RayHit r, Vec3 velocity, double damage, string source)
         {
             var info = new BulletHitInfo
             {
-                Position = r.Position, Normal = r.Normal, Velocity = s.Vel, Damage = s.Damage,
-                Source = s.Source, Collider = r.Collider, ShapeIndex = r.ShapeIndex,
+                Position = r.Position, Normal = r.Normal, Velocity = velocity, Damage = damage,
+                Source = source, Collider = r.Collider, ShapeIndex = r.ShapeIndex,
             };
             bool handled = r.Collider?.Target != null && r.Collider.Target.BulletHit(info);
             if (!handled) SurfaceImpact?.Invoke(info, SurfaceOf(r.Collider));

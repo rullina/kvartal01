@@ -39,7 +39,7 @@ namespace Kvartal.Story
             return new Rect((width - w) * 0.5f, y, w, h);
         }
 
-        /// <summary>Center the prompt panel (e.g. «E — открыть») at 65% of the screen height.</summary>
+        /// <summary>Center the prompt panel (for example, “E — Open”) at 65% of the screen height.</summary>
         public static Rect PromptBox(float width, float height, float unit, float textWidth, float textHeight)
         {
             float w = textWidth + 28f * unit;
@@ -47,7 +47,7 @@ namespace Kvartal.Story
             return new Rect(width * 0.5f - w * 0.5f, height * 0.65f - 7f * unit - h * 0.5f, w, h);
         }
 
-        /// <summary>Show the «ЦЕЛЬ / ...» panel at the top left.</summary>
+        /// <summary>Show the objective panel at the top left.</summary>
         public static Rect ObjectiveBox(float unit, float blockWidth, float blockHeight) =>
             new Rect(16f, Math.Max(60f, 58f * unit), blockWidth + 24f * unit, blockHeight + 12f * unit);
     }

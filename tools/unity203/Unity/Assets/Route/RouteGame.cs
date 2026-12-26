@@ -17,6 +17,7 @@ namespace Kvartal.Route
         internal RouteUI Menu { get; private set; }
         internal string FileName { get; private set; }
         internal bool Busy { get; private set; }
+        internal bool English { get; private set; }
         internal bool Verifying { get; private set; }
         internal float Progress { get; private set; }
         internal string Error { get; private set; }
@@ -24,9 +25,12 @@ namespace Kvartal.Route
         int lockedAt;
         float turn;
 
+        internal string Label(string english, string original) => English ? english : original;
+
         void Awake()
         {
             string[] args = Environment.GetCommandLineArgs();
+            English = Array.IndexOf(args,"--route-english")>=0;
             Verifying = Array.IndexOf(args,"--verify-route")>=0;
             string directory = Verifying ? Environment.GetEnvironmentVariable("KV_ROUTE_RUN") :
                 Application.persistentDataPath;
@@ -68,7 +72,7 @@ namespace Kvartal.Route
             if (Busy || Run.Stage!=Phase.Title) return false;
             if (!Run.Begin(resume))
             {
-                Error = "Не удалось прочитать сохранение";
+                Error = Label("Couldn’t read the save file", "Не удалось прочитать сохранение");
                 Menu.Reset();
                 return false;
             }
@@ -86,7 +90,7 @@ namespace Kvartal.Route
             yield return null;
             if (!Application.CanStreamedLevelBeLoaded(Level))
             {
-                Error = "Нет сцены RoutePlay. Выполните импорт маршрута.";
+                Error = Label("Missing RoutePlay scene. Import the route.", "Нет сцены RoutePlay. Выполните импорт маршрута.");
                 FinishTitle();
                 yield break;
             }
@@ -106,7 +110,7 @@ namespace Kvartal.Route
                 if (root.TryGetComponent<RouteScene>(out var scene)) World = scene;
             if (!World || !SceneManager.SetActiveScene(level))
             {
-                Error = "Не удалось запустить маршрут";
+                Error = Label("Couldn’t start the route", "Не удалось запустить маршрут");
                 yield return SceneManager.UnloadSceneAsync(level);
                 FinishTitle();
                 yield break;
