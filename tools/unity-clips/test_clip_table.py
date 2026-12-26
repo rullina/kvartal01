@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Run clip table tests without Godot using python3 tools/unity-clips/test_clip_table.py"""
 import copy
+import csv
+import io
 import json
 import os
 import sys
@@ -59,6 +61,25 @@ class ClipTableTests(unittest.TestCase):
     def test_unknown_consumer_labels_survive_display(self):
         for label in ("CustomModel", "CustomModel (new role)", "Model (v2) (unknown)"):
             self.assertEqual(ct._display_user(label), label)
+
+    def test_consumer_roles_round_trip(self):
+        rows, problems = ct.build(load())
+        self.assertEqual(problems, [])
+        english = ct.to_csv(rows)
+        parsed = list(csv.DictReader(io.StringIO(english)))
+        self.assertEqual(ct.to_csv(parsed), english)
+        self.assertEqual(ct.to_md(parsed, load()), ct.to_md(rows, load()))
+        self.assertNotRegex(english, r"[\u0400-\u04ff]")
+        # Emulate an old export and a mixed export from a partial migration.
+        legacy = english
+        for old, new in ct._ROLE_NAMES.items():
+            self.assertIn("(" + new + ")", english)
+            legacy = legacy.replace("(" + new + ")", "(" + old + ")")
+            before = list(csv.DictReader(io.StringIO(legacy)))
+            self.assertEqual(ct.to_csv(before), english)
+            self.assertEqual(ct.to_md(before, load()), ct.to_md(rows, load()))
+        self.assertEqual(ct.to_csv([{"used_by": "Model (other); A (v2) (unknown)"}]),
+                         "used_by\nModel (other); A (v2) (unknown)\n")
 
     def test_lost_dynamic_clip_is_reported(self):
         vec = load()

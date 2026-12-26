@@ -148,15 +148,15 @@ def observed(vec):
         for clip in ids.values():
             add(clip, variant)
     for deaths in vec["deaths"]:
-        add("cb/" + deaths[3], "actor (смерть)")
+        add("cb/" + deaths[3], "actor (death)")
     for _, _, clip in vec["react"]:
-        add("cb/" + clip, "actor (реакция на попадание)")
+        add("cb/" + clip, "actor (hit reaction)")
     for r in vec["body_pick"]["cells"]:
-        add("cb/" + r[0], "Police_Male_02 (тело игрока)")
+        add("cb/" + r[0], "Police_Male_02 (player body)")
     for tail in vec["crowd_clips"]:
         for variant in vec["models"]["civilian"]:
             pre = "f_" if variant.startswith("Female") else "m_"
-            add("crowd/" + pre + tail, variant + " (толпа)")
+            add("crowd/" + pre + tail, variant + " (crowd)")
     return users
 
 
@@ -256,7 +256,8 @@ def to_csv(rows):
     w = csv.DictWriter(buf, fieldnames=cols, lineterminator="\n")
     w.writeheader()
     for r in rows:
-        w.writerow(r)
+        users = "; ".join(_display_user(u) for u in r["used_by"].split("; "))
+        w.writerow({**r, "used_by": users})
     return buf.getvalue()
 
 
@@ -291,7 +292,7 @@ def _extra(bones):
     return ", ".join(parts) or "—"
 
 
-# Keep the CSV's used_by values stable. Translate roles only in Markdown and diagnostics.
+# Keep legacy rows readable. Only the parenthesized role is display text.
 _ROLE_NAMES = {
     "смерть": "death",
     "реакция на попадание": "hit reaction",
