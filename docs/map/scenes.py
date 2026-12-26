@@ -4,7 +4,8 @@
   python docs/map/scenes.py one|fight|cars|district|break|story [preview]
 
 Writes PNG and dot positions to $SCENES_OUT (default /tmp/atlas-scenes). Then save each PNG as
-media/scene-NAME.webp and merge the positions into media/anchors.json.
+media/scene-NAME.webp trimmed to its visible pixels, and put the positions (relative to the trimmed image, plus
+"aspect" = height/width) into media/anchors.json.
 Models: assets/vehicles/niva (CC BY 4.0), assets/characters (Microsoft Rocketbox, MIT). See credits/atlas-live.md.
 """
 import bpy,sys,math,json,random,os,mathutils

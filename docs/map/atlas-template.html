@@ -42,7 +42,7 @@ h1 em{font-style:normal;color:var(--lamp)}
 .view.moving{cursor:grabbing}
 .world{position:absolute;left:0;top:0;transform-origin:0 0}
 .world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2}
-.world .mnode,.world .head,.world .mroot{z-index:3}
+.world .mnode,.world .mroot{z-index:3}
 .world path{fill:none;stroke-width:2;transition:opacity .2s}
 .mnode{position:absolute;margin:0;font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:opacity .2s,border-color .2s}
 .mnode:hover{border-color:var(--lamp)!important}
@@ -74,25 +74,40 @@ h1 em{font-style:normal;color:var(--lamp)}
 .legend{position:absolute;left:16px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--dim);pointer-events:none}
 .legend b{color:var(--text);margin-right:5px;font-size:15px}
 .credit{font-size:12px;margin-top:6px}
-.scene{position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;transition:opacity .2s,filter .2s}
-.scene img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.scene:hover{filter:brightness(1.18)}
-.head{position:absolute;display:flex;align-items:center;gap:10px;margin:0;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;white-space:nowrap}
-.head b{font:800 17px var(--display)}
-.head small{font-size:12.5px;color:var(--dim)}
-.head.next small{color:var(--frost)}.head.active small{color:var(--lamp)}
-.head.next .plate{background:var(--lamp);color:#2b1b00}
-.mnode.call{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:0 11px;border-radius:11px;border:1px solid var(--edge);background:rgba(20,27,66,.94);box-shadow:0 10px 24px -12px #000}
-.call b{font-size:14px;font-weight:700;line-height:1.2;display:flex;align-items:center;gap:6px;white-space:nowrap}
-.call small{font-size:11.5px;color:var(--dim);white-space:nowrap;display:flex;gap:5px;align-items:center}
-.call small i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:5px;padding:0 5px}
-.call .you{font-size:10.5px;background:var(--lamp);color:#2b1b00;border-radius:4px;padding:0 5px}
-.mnode.call.next{background:rgba(31,46,92,.96);border-color:#5c7fd0}
-.mnode.call.active{background:rgba(64,48,76,.96);border-color:#b98a45}
-.world circle{transition:opacity .2s}
 .world circle.pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.8);opacity:0}}
-.world circle.dim,.scene.dim,.head.dim{opacity:.2}
+.column{position:absolute;font:700 13px var(--display);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.stage{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer}
+.stage img{display:block;width:100%;object-fit:contain;pointer-events:none;transition:transform .25s,filter .25s}
+.stage:hover img{transform:translateY(-6px) scale(1.03);filter:brightness(1.2)}
+.stage .title,.lead2 .title{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.stage b{font:700 16px var(--display)}
+.stage small{font-size:13px;color:var(--dim)}
+.stage.next small{color:var(--frost)}.stage.active small{color:var(--lamp)}
+.stage.next .plate{background:var(--lamp);color:#2b1b00}
+.stage.slim{justify-content:center;border-radius:16px;border:2px solid var(--lamp);background:var(--deep)}
+.choice{font-size:13px;color:var(--dim);white-space:nowrap}
+.choice i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:6px;padding:0 7px}
+.lead2{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.lead2 b{font:800 30px var(--display)}
+.lead2 small{font-size:14px;color:var(--dim)}.lead2 small.next{color:var(--frost)}.lead2 small.active{color:var(--lamp)}
+.lead2 p{color:#c3cbee;font-size:17px}
+.big{position:absolute}
+.big img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.until{position:absolute;margin:0;text-align:center;font-size:14.5px;color:var(--dim)}
+.until b{color:var(--text)}
+.part{position:absolute;display:flex;flex-direction:column;padding:12px 8px 8px;border-radius:14px;border:1px solid var(--edge);background:rgba(17,23,56,.95);box-shadow:0 14px 30px -16px #000;z-index:3}
+.part.next{border-color:#5c7fd0}.part.active{border-color:#b98a45}
+.part>b{font:700 15px/1.2 var(--display);padding:0 8px 8px;white-space:nowrap}
+.part button{display:flex;align-items:center;gap:9px;height:40px;padding:0 8px;border:0;border-top:1px solid rgba(143,186,255,.14);background:none;color:var(--text);font:500 14px var(--body);text-align:left;cursor:pointer;white-space:nowrap}
+.part button:hover{background:var(--slab)}
+.part .num{font:700 10.5px var(--display);color:var(--dim)}
+.part .you{margin-left:auto;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:1px 6px}
+.part .choice{padding:4px 8px 0}
+.tabs{display:flex;gap:5px}
+.tabs [data-back]{margin-right:10px}
+.board:not([data-mode=list]) .filters,.board:not([data-mode=list]) .zoom{display:none}
+.board:not([data-mode=phase]) .tabs{display:none}
 .drawer ul{margin:0 0 12px;padding-left:18px;font-size:13.5px;color:#c3cbee;max-height:240px;overflow:auto}
 .drawer li{margin:6px 0}
 .switch{display:flex;gap:0;border:1px solid var(--edge);border-radius:99px;overflow:hidden}
@@ -268,75 +283,94 @@ function listMap({world,svg,nodes,links,link,curve,place,tell,trace,untrace,at})
 }
 
 const MAP_TONES={done:"#4fe3a9",active:"#ffc457",next:"#8fbaff",later:"#5d69bd"};
-// Six dioramas in two rows, read left to right. P0 sits in the band between them.
-function sceneMap({world,svg,nodes,links,link,place,tell}){
- const CW=540,CH=400,BAND=78,W=CW*3,H=CH*2+BAND;
+// The plan as a path: what runs first, what can run side by side, what comes after.
+// Only phases here. A click opens one phase with its parts and tasks.
+const FLOW=[["P0","P1"],["P1","P2"],["P1","P3"],["P1","P4"],["P4","P5"],["P2","P6"],["P4","P6"]];
+const PLACES={P0:{x:40,y:92,w:400},P1:{x:20,y:240,w:440},P2:{x:610,y:40,w:310},P3:{x:610,y:294,w:310},P4:{x:610,y:548,w:310},P6:{x:1120,y:167,w:310},P5:{x:1120,y:548,w:310}};
+const toneOf=p=>p.id===D.current?"next":p.status;
+const phaseById=id=>D.phases.find(p=>p.id===id);
+const whenOf=p=>p.id===D.current?"next":PHASE_STATES[p.status].toLowerCase();
+function canvas2d(world,svg,W,H){
  world.style.width=W+"px";world.style.height=H+"px";svg.setAttribute("width",W);svg.setAttribute("height",H);
- const NS="http://www.w3.org/2000/svg";
- const circle=(x,y,r,fill,keys,cls)=>{
-  const c=document.createElementNS(NS,"circle");for(const [k,v] of Object.entries({cx:x,cy:y,r}))c.setAttribute(k,v);
-  c.style.fill=fill;if(cls)c.setAttribute("class",cls);svg.append(c);links.push({path:c,keys});
- };
- const phases=D.phases.filter(p=>p.callouts);
- phases.forEach((p,i)=>{
-  const ox=(i%3)*CW,oy=i<3?0:CH+BAND,tone=p.id===D.current?"next":p.status;
-  const IW=504,IH=378,ix=ox+(CW-IW)/2,iy=oy+22;
-  const done=p.tasks.filter(t=>t.state==="done").length;
-  const open=()=>tell(p.id+" · "+p.name,[p.goal,"Finished when: "+p.exit],p.tasks,p.id);
-  const scene=el("button",{type:"button",class:"scene","data-scene":p.id,"aria-label":p.id+" "+p.name},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
-  place(scene,ix,iy,IW,IH);nodes.set("scene-"+p.id,scene);
-  const head=el("button",{type:"button",class:"head "+tone,"data-phase":p.id},el("span",{class:"plate"},p.id),el("b",null,p.name),
-   el("small",null,(p.id===D.current?"next phase":PHASE_STATES[p.status].toLowerCase())+" · "+done+"/"+p.tasks.length));
-  world.append(head);head.style.cssText="left:"+(ox+16)+"px;top:"+(oy+8)+"px";nodes.set(p.id,head);
-  for(const n of [scene,head])n.addEventListener("click",open);
-  // Put each callout in the free corner or edge nearest to its part of the scene.
-  const LW=182,LH=48;
-  const slots=[[ox+8,oy+48],[ox+CW-LW-8,oy+48],[ox+8,oy+CH-LH-8],[ox+CW-LW-8,oy+CH-LH-8]];
-  const spots=p.callouts.map(c=>{const [x,y]=D.anchors[p.picture][c.anchor];return [ix+x*IW,iy+y*IH]});
-  let best=null,cost=Infinity;
-  const assign=(used,sum)=>{
-   if(used.length===spots.length){
-    // Leader lines that cross are hard to follow, so they cost far more than length.
-    const ends=used.map((k,n)=>[[slots[k][0]<ox+CW/2?slots[k][0]+LW+16:slots[k][0]-16,slots[k][1]+LH/2],spots[n]]);
-    const side=(a,b,c)=>Math.sign((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]));
-    ends.forEach(([a,b],n)=>ends.slice(n+1).forEach(([c,d])=>{if(side(a,b,c)!==side(a,b,d)&&side(c,d,a)!==side(c,d,b))sum+=2000}));
-    if(sum<cost){cost=sum;best=used}return;
-   }
-   const [x,y]=spots[used.length];
-   slots.forEach(([sx,sy],k)=>{if(!used.includes(k))assign([...used,k],sum+Math.hypot(sx+LW/2-x,sy+LH/2-y))});
-  };
-  assign([],0);
-  p.callouts.forEach((c,k)=>{
-   const list=c.tasks.map(id=>tasks.find(t=>t.id===id));
-   const states=list.map(t=>stateOf(t,p)),state=["active","next","later","done"].find(v=>states.includes(v));
-   const fork=list.find(t=>t.fork),you=list.some(t=>t.you);
-   const key=p.id+":"+c.anchor,[sx,sy]=slots[best[k]],[ax,ay]=spots[k];
-   const label=el("button",{type:"button",class:"mnode call "+state,"data-call":key},
-    el("b",null,c.label,you?el("span",{class:"you"},"You"):null),
-    el("small",null,fork?fork.fork.options.map((o,n)=>[n?"or":null,el("i",null,o)]):plural(list.length,"task")+" · "+PHASE_STATES[state].toLowerCase()));
-   place(label,sx,sy,LW,LH);nodes.set(key,label);
-   label.addEventListener("click",()=>tell(p.id+" · "+c.label,[],list,list[0].id));
-   const left=sx<ox+CW/2,fromX=left?sx+LW:sx,fromY=sy+LH/2;
-   link("M"+fromX+" "+fromY+"L"+(fromX+(left?16:-16))+" "+fromY+"L"+ax+" "+ay,state,[key],1.6);
-   circle(ax,ay,5,MAP_TONES[state],[key],"pulse");
-   circle(ax,ay,6,"#0b1030",[key]);circle(ax,ay,3.5,MAP_TONES[state],[key]);
-  });
+}
+function planMap({world,svg,nodes,link,place,enter}){
+ canvas2d(world,svg,1460,800);
+ [["First",40],["Then, side by side",620],["After that",1130]].forEach(([text,x])=>{
+  const n=el("div",{class:"column",style:"left:"+x+"px;top:4px"},text);world.append(n);
  });
- // The band between the rows: the district at the centre and the phase that runs now.
- const base=D.phases.find(p=>!p.callouts),cy=CH+BAND/2;
- const hub=el("div",{class:"mroot",style:"left:"+(W/2-90)+"px;top:"+(cy-20)+"px;width:180px"},el("span",{class:"plate"},"КВАРТАЛ 01"));
- world.append(hub);
- let x=16;
- const head=el("button",{type:"button",class:"head active","data-phase":base.id},el("span",{class:"plate"},base.id),el("b",null,base.name),el("small",null,"now"));
- head.style.cssText="left:"+x+"px;top:"+(cy-15)+"px";world.append(head);nodes.set(base.id,head);
- head.addEventListener("click",()=>tell(base.id+" · "+base.name,[base.goal],base.tasks,base.id));
- const short={"P0.1":"New Atlas","P0.2":"Open PRs","P0.3":"Arena camera","P0.4":"Model kit"};
- base.tasks.forEach((t,i)=>{
-  const state=stateOf(t,base),key=base.id+":"+t.id;
-  const chip=el("button",{type:"button",class:"mnode call "+state,"data-call":key},el("b",null,short[t.id]||t.short||t.name,t.you?el("span",{class:"you"},"You"):null));
-  const bx=i<2?318+i*150:W/2+122+(i-2)*170;
-  place(chip,bx,cy-17,i<2?138:158,34);nodes.set(key,chip);
-  chip.addEventListener("click",()=>tell(base.id+" · "+base.name,[],[t],t.id));
+ const boxes={};
+ for(const p of D.phases){
+  const {x,y,w}=PLACES[p.id],tone=toneOf(p),small=p.id==="P0",ih=small?0:Math.round(Math.min(w*D.anchors[p.picture].aspect,p.id==="P1"?300:170));
+  const fork=p.tasks.find(t=>t.fork),yours=p.tasks.filter(t=>t.you).length;
+  const h=small?96:ih+(fork?82:56);
+  const node=el("button",{type:"button",class:"stage "+tone+(small?" slim":""),"data-phase":p.id},
+   small?null:el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,style:"height:"+ih+"px",draggable:"false"}),
+   el("span",{class:"title"},el("span",{class:"plate"},p.id),el("b",null,p.name)),
+   el("small",null,[whenOf(p),plural(p.tasks.length,"task"),yours?yours+(yours===1?" needs you":" need you"):null].filter(Boolean).join(" · ")),
+   fork&&!small?el("span",{class:"choice"},"Choose ",fork.fork.options.map((o,n)=>[n?" or ":null,el("i",null,o)])):null);
+  place(node,x,y,w,h);nodes.set(p.id,node);node.addEventListener("click",()=>enter(p.id));
+  boxes[p.id]={x,y,w,h,mid:y+(small?h/2:ih*.62)};
+ }
+ for(const [from,to] of FLOW){
+  const a=boxes[from],b=boxes[to],tone=toneOf(phaseById(to));
+  const x1=a.x+a.w,y1=a.mid,x2=b.x-14,y2=b.mid;
+  const d=from==="P0"?"M"+(a.x+a.w/2)+" "+(a.y+a.h+6)+"L"+(a.x+a.w/2)+" "+(b.y+2):
+   "M"+x1+" "+y1+"C"+(x1+x2)/2+" "+y1+" "+(x1+x2)/2+" "+y2+" "+x2+" "+y2;
+  link(d,tone,[to],tone==="later"?3:5);
+  const tip=from==="P0"?"M"+(a.x+a.w/2-9)+" "+(b.y-10)+"l9 12l9 -12":"M"+(x2-10)+" "+(y2-9)+"l12 9l-12 9";
+  link(tip,tone,[to],tone==="later"?3:5);
+ }
+ return [1460,800];
+}
+// One phase: its scene large, a card per part with that part's tasks, lines from card to part.
+function phaseMap({world,svg,nodes,link,place,tell,id}){
+ const W=1460,H=800,p=phaseById(id),tone=toneOf(p);
+ canvas2d(world,svg,W,H);
+ const NS="http://www.w3.org/2000/svg";
+ const circle=(x,y,r,fill,cls)=>{
+  const c=document.createElementNS(NS,"circle");for(const [k,v] of Object.entries({cx:x,cy:y,r}))c.setAttribute(k,v);
+  c.style.fill=fill;if(cls)c.setAttribute("class",cls);svg.append(c);
+ };
+ const head=el("div",{class:"lead2"},el("span",{class:"title"},el("span",{class:"plate"},p.id),el("b",null,p.name),el("small",{class:tone},whenOf(p))),el("p",null,p.goal));
+ place(head,330,6,800,84);
+ const ratio=p.callouts?D.anchors[p.picture].aspect:.75,IW=p.callouts?Math.min(770,560/ratio):420,IH=IW*ratio,ix=(W-IW)/2,iy=p.callouts?118+(560-IH)/2:220;
+ const scene=el("div",{class:"big"},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
+ place(scene,ix,iy,IW,IH);
+ const foot=el("p",{class:"until"},el("b",null,"Finished when: "),p.exit);
+ place(foot,330,700,800,90);
+ const cards=(p.callouts||p.tasks.map(t=>({label:t.short||t.name,tasks:[t.id]}))).map((c,n)=>{
+  const list=c.tasks.map(i=>tasks.find(t=>t.id===i));
+  const spot=c.anchor?D.anchors[p.picture][c.anchor]:null;
+  return {c,list,at:spot?[ix+spot[0]*IW,iy+spot[1]*IH]:null,n};
+ });
+ // Leftmost parts go to the left column, and each column follows the parts from top to bottom,
+ // so lines never cross.
+ const order=[...cards].sort((a,b)=>a.at?a.at[0]-b.at[0]:a.n-b.n);
+ const half=Math.ceil(order.length/2);
+ [order.slice(0,half),order.slice(half)].forEach((column,side)=>{
+  column.sort((a,b)=>a.at?a.at[1]-b.at[1]:a.n-b.n);
+  const CWIDTH=300,heights=column.map(k=>k.c.anchor?58+k.list.length*40+(k.list.some(t=>t.fork)?26:0):108);
+  const GAP=column.length>1?Math.min(110,(560-heights.reduce((a,b)=>a+b,0))/(column.length-1)):0;
+  let y=110+(560-heights.reduce((a,b)=>a+b,0)-GAP*(column.length-1))/2;
+  column.forEach((k,i)=>{
+   const x=side?W-CWIDTH-16:16,h=heights[i];
+   const states=k.list.map(t=>stateOf(t,p)),state=["active","next","later","done"].find(v=>states.includes(v));
+   const fork=k.list.find(t=>t.fork);
+   const card=el("div",{class:"part "+state,"data-call":p.id+":"+(k.c.anchor||k.c.tasks[0])},el("b",null,k.c.label),
+    k.list.map(t=>{
+     const row=el("button",{type:"button","data-task":t.id},el("span",{class:"num"},t.id.slice(1)),el("span",null,t.short||t.name),t.you?el("span",{class:"you"},"You"):null);
+     row.addEventListener("click",()=>tell(t.id+" · "+t.name,[],[t],t.id));
+     return row;
+    }),
+    fork?el("span",{class:"choice"},"Choose ",fork.fork.options.map((o,n)=>[n?" or ":null,el("i",null,o)])):null);
+   place(card,x,y,CWIDTH,h);
+   if(k.at){
+    const fromX=side?x:x+CWIDTH,fromY=y+28,[ax,ay]=k.at;
+    link("M"+fromX+" "+fromY+"L"+(fromX+(side?-30:30))+" "+fromY+"L"+ax+" "+ay,state,[p.id],2);
+    circle(ax,ay,6,MAP_TONES[state],"pulse");circle(ax,ay,8,"#0b1030");circle(ax,ay,4.5,MAP_TONES[state]);
+   }
+   y+=h+GAP;
+  });
  });
  return [W,H];
 }
@@ -345,7 +379,7 @@ function hero(){
  const NS="http://www.w3.org/2000/svg";
  const world=el("div",{class:"world"});
  const nodes=new Map(),links=[];
- let svg,W=0,H=0,mode="scenes",filter="all",arcs=[],scale=1,x=0,y=0,fitted=true;
+ let svg,W=0,H=0,mode="plan",open_="",filter="all",arcs=[],scale=1,x=0,y=0,fitted=true;
  const curve=(x1,y1,x2,y2)=>"M"+x1+" "+y1+"C"+(x1+x2)/2+" "+y1+" "+(x1+x2)/2+" "+y2+" "+x2+" "+y2;
  const link=(d,tone,keys,width)=>{
   const path=document.createElementNS(NS,"path");path.setAttribute("d",d);path.style.stroke=MAP_TONES[tone];
@@ -414,23 +448,32 @@ function hero(){
  function show(next){
   mode=next;arcs=[];nodes.clear();links.length=0;drawer.style.display="none";
   svg=document.createElementNS(NS,"svg");world.replaceChildren(svg);
-  [W,H]=mode==="list"?listMap({world,svg,nodes,links,link,curve,place,tell:tellTask,trace,untrace,at}):sceneMap({world,svg,nodes,links,link,place,tell});
-  view.dataset.mode=mode;apply();fit();
+  if(mode==="list")[W,H]=listMap({world,svg,nodes,links,link,curve,place,tell:tellTask,trace,untrace,at});
+  else if(mode==="phase")[W,H]=phaseMap({world,svg,nodes,link,place,tell,id:open_});
+  else [W,H]=planMap({world,svg,nodes,link,place,enter:id=>{open_=id;show("phase")}});
+  view.dataset.mode=mode;board.dataset.mode=mode;
+  views.forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.view==="list")===(mode==="list"))));
+  tabs.forEach(b=>b.setAttribute("aria-pressed",String(mode==="phase"&&b.dataset.tab===open_)));
+  if(mode==="list")apply();
+  fit();
  }
  function zoom(by,px=view.clientWidth/2,py=view.clientHeight/2){
   const next=Math.max(.4,Math.min(2.6,scale*by));
   x=px-(px-x)*next/scale;y=py-(py-y)*next/scale;scale=next;fitted=false;paint();
  }
  let drag=null;
- view.addEventListener("pointerdown",e=>{if(!e.target.closest(".mnode,.drawer,.scene,.head"))drag={x:e.clientX-x,y:e.clientY-y}});
+ view.addEventListener("pointerdown",e=>{if(!e.target.closest(".mnode,.drawer,.stage,.part"))drag={x:e.clientX-x,y:e.clientY-y}});
  addEventListener("pointermove",e=>{if(!drag)return;x=e.clientX-drag.x;y=e.clientY-drag.y;fitted=false;view.classList.add("moving");paint()});
  addEventListener("pointerup",()=>{drag=null;view.classList.remove("moving")});
  view.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=view.getBoundingClientRect();zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top)},{passive:false});
- addEventListener("keydown",e=>{if(e.key==="Escape")drawer.style.display="none"});
+ addEventListener("keydown",e=>{
+  if(e.key!=="Escape")return;
+  if(drawer.style.display==="block")drawer.style.display="none";else if(mode==="phase")show("plan");
+ });
 
  const button=(label,attrs,action)=>{const b=el("button",{type:"button",...attrs},label);b.addEventListener("click",action);return b};
- const views=[["scenes","3D map"],["list","All "+tasks.length+" tasks"]].map(([key,label])=>
-  button(label,{"aria-pressed":String(key===mode),"data-view":key},e=>{views.forEach(b=>b.setAttribute("aria-pressed",String(b===e.currentTarget)));show(key)}));
+ const views=[["plan","Plan"],["list","All "+tasks.length+" tasks"]].map(([key,label])=>button(label,{"data-view":key},()=>show(key)));
+ const tabs=D.phases.map(p=>button(p.id,{"data-tab":p.id,title:p.name},()=>{open_=p.id;show("phase")}));
  const filters=Object.entries(FILTERS).map(([key,[label,test]])=>{
   const count=D.phases.reduce((n,p)=>n+p.tasks.filter(t=>test(t,p)).length,0);
   return button(label+" "+count,{"aria-pressed":String(key===filter),"data-filter":key},e=>{
@@ -440,10 +483,12 @@ function hero(){
  view.append(drawer);
  new ResizeObserver(()=>{if(fitted&&W)fit()}).observe(view);
  queueMicrotask(()=>show(mode));
- return el("div",{class:"board",id:"top"},
+ const board=el("div",{class:"board",id:"top"},
   el("div",{class:"toolbar"},el("h1",null,"From separate demos to ",el("em",null,"one game")),el("div",{class:"switch"},views),el("div",{class:"filters"},filters),
+   el("div",{class:"tabs"},button("← Whole plan",{"data-back":""},()=>show("plan")),tabs),
    el("div",{class:"zoom"},button("−",{"aria-label":"Zoom out"},()=>zoom(.85)),button("+",{"aria-label":"Zoom in"},()=>zoom(1.18)),button("Fit",{},fit))),
   view);
+ return board;
 }
 
 const shot=(name,alt,caption)=>el("figure",null,el("img",{src:D.media[name],alt}),el("figcaption",null,caption));
