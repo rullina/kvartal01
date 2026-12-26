@@ -17,27 +17,27 @@ namespace Kvartal.Story.Cutscenes.UnityAdapters
         public static readonly Color SkipLabelColor = new Color(0.9137255f, 0.9254902f, 0.9254902f, 1f); // #e9ecec
         public static readonly Color SkipBarFillColor = new Color(1f, 0.80784315f, 0.50980395f, 1f);     // #ffce82
 
-        [Header("Полосы катсцены (letterbox)")]
+        [Header("Cutscene letterbox bars")]
         public RectTransform topLetterbox;
         public RectTransform bottomLetterbox;
 
-        [Header("Пропуск (удержание Пробела)")]
+        [Header("Skip (hold Space)")]
         public GameObject skipRoot;
         public RectTransform skipPanelRect;
         public Text skipLabel;
         public Image skipFillBar;
 
-        [Header("Цель (скрыта во время катсцены)")]
+        [Header("Objective (hidden during cutscenes)")]
         public GameObject objectiveRoot;
         public RectTransform objectivePanelRect;
         public Text objectiveText;
 
-        [Header("Подсказка сцены (E)")]
+        [Header("Scene prompt (E)")]
         public GameObject promptRoot;
         public RectTransform promptPanelRect;
         public Text promptText;
 
-        [Header("Субтитры (обязательны всегда)")]
+        [Header("Subtitles (always required)")]
         public GameObject subtitleRoot;
         public RectTransform subtitlePanelRect;
         public Text speakerText;
