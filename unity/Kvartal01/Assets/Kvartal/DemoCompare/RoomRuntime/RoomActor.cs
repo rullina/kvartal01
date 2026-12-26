@@ -81,7 +81,18 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
         }
 
-        public void Step() => Require(simulation.Step(simulation.Tick + 1));
+        Reply stepped;
+
+        // The engine's step alone: safe on any thread, one thread per fighter.
+        public void Simulate() => stepped = simulation.Step(simulation.Tick + 1);
+
+        // The rest of the step, on the main thread.
+        public void Settle(bool car)
+        {
+            Require(stepped);
+            Require(sandbox.AfterStep());
+            if (car) Require(sandbox.CarHit());
+        }
 
         public void Present()
         {
@@ -98,9 +109,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public void Damage(int part, float amount, bool wound) => Require(sandbox.Damage(part, amount, wound));
 
-        public void Car(CarBox? box) => Require(sandbox.Car(box));
+        public void Car(CarBox[] boxes) => Require(sandbox.Car(boxes));
 
-        public void CarHit() => Require(sandbox.CarHit());
+        public void Knock(Vector3 velocity) => Require(sandbox.Knock(new Vec3(velocity.x, velocity.y, velocity.z)));
+
+        public void React(int part, Vector3 direction) =>
+            Require(sandbox.React(part, new Vec3(direction.x, direction.y, direction.z)));
 
         public Vector3 Offset => offset;
 

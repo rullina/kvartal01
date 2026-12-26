@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
 using Kvartal.DemoCompare.ActorView;
 using Kvartal.DemoCompare.Contracts;
 using Kvartal.DemoCompare.Host;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Debug = UnityEngine.Debug;
 
 namespace Kvartal.DemoCompare.RoomRuntime
 {
@@ -116,6 +119,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (keyboard.f1Key.wasPressedThisFrame) StandUp(true);
                 if (keyboard.f2Key.wasPressedThisFrame) StandUp(false);
                 if (keyboard.fKey.wasPressedThisFrame && !Menu) ToggleCar();
+                if (keyboard.bKey.wasPressedThisFrame)
+                {
+                    settings.ownBlood = !settings.ownBlood;
+                    settings.Save();
+                    Describe(settings.ownBlood ? "Blood: my own effect" : "Blood: the Volumetric Blood pack, edited");
+                }
             }
 
             public void ToggleCar()
@@ -149,6 +158,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 if (panel != null && panel.TakeRebuild()) Respawn();
                 car?.SetMass(settings.carMass);
+                BloodStyle.Use(settings);
             }
 
             public void ArenaLate(Keyboard keyboard, float seconds)
@@ -158,24 +168,47 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 car.Follow(room.Camera.transform, seconds);
             }
 
-            void StepActor(RoomActor actor)
+            static readonly ParallelOptions Workers =
+                new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) };
+            Action<int> simulate;
+
+            // Every fighter has its own world, so the engines' steps run side by side on the processor's cores.
+            // Everything that touches Unity or shares an SDK stays on this thread.
+            void StepActors()
             {
-                if (actor.Broken) return;
-                try
+                long began = Stopwatch.GetTimestamp();
+                if (car != null)
+                    foreach (var actor in actors)
+                    {
+                        if (actor.Broken) continue;
+                        try
+                        {
+                            car.Collide(actor, settings, (float)TickSeconds);
+                            actor.Car(car.BoxesFor(actor.PartPosition(0), actor.Offset));
+                        }
+                        catch (InvalidOperationException error) when (Arena) { Break(actor, error); }
+                    }
+                if (simulate == null) simulate = i => { if (!actors[i].Broken) actors[i].Simulate(); };
+                if (actors.Count > 2) Parallel.For(0, actors.Count, Workers, simulate);
+                else for (int i = 0; i < actors.Count; i++) simulate(i);
+                foreach (var actor in actors)
                 {
-                    // Damage first: Car() records the health that CarHit() keeps.
-                    car?.Collide(actor, settings, (float)TickSeconds);
-                    if (car != null) actor.Car(car.BoxFor(actor.PartPosition(0), actor.Offset));
-                    actor.Step();
-                    if (car != null) actor.CarHit();
-                    actor.Present();
+                    if (actor.Broken) continue;
+                    try
+                    {
+                        actor.Settle(car != null);
+                        actor.Present();
+                    }
+                    catch (InvalidOperationException error) when (Arena) { Break(actor, error); }
                 }
-                catch (InvalidOperationException error) when (Arena)
-                {
-                    actor.Broken = true;
-                    warning = "The physics of " + actor.Name + " broke with these settings. Stand everyone up to retry.";
-                    Debug.LogWarning($"DemoCompare: {actor.Name}: {error.Message}");
-                }
+                PhysicsTicks += Stopwatch.GetTimestamp() - began;
+            }
+
+            void Break(RoomActor actor, Exception error)
+            {
+                actor.Broken = true;
+                warning = "The physics of " + actor.Name + " broke with these settings. Stand everyone up to retry.";
+                Debug.LogWarning($"DemoCompare: {actor.Name}: {error.Message}");
             }
 
             bool RaycastSolid(Ray ray, float limit, out RaycastHit hit)
@@ -237,7 +270,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 float hurt = settings.Damage(kind);
                 if (hurt > 0f && !actor.Down) actor.Damage(skin.Part, hurt, !armored);
                 actor.ShowHit(skin.Point, skin.Normal, plate);
-                if (!armored) actor.Wound(skin, (to - from).normalized, !blade);
+                if (!armored)
+                {
+                    actor.React(skin.Part, (to - from).normalized);
+                    actor.Wound(skin, (to - from).normalized, !blade);
+                }
                 Describe($"{actor.Name} | {kind} | push {push:F0} | damage {hurt:F0} | health {actor.Health:F0}" +
                     (actor.Down ? " | down" : ""));
             }
@@ -274,7 +311,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     $"ARSA standing {arsaUp}/{arsaAll}   |   Open Delirium++ standing {openUp}/{openAll}");
                 var keys = Driving
                     ? $"WASD drive | Space handbrake | F leave the car | {car.SpeedKmh:F0} km/h | dents {car.Dents}"
-                    : "Tab settings | F drive the car | F1/F2 stand ARSA/Open up | R rebuild";
+                    : "Tab settings | F drive the car | B blood | F1/F2 stand ARSA/Open up | R rebuild";
                 GUI.Label(new Rect(Screen.width * .5f - 300f, 34f, 600f, 22f), keys, centred);
                 if (car != null && car.LastHit.Length > 0)
                     GUI.Label(new Rect(Screen.width * .5f - 300f, 54f, 600f, 22f), car.LastHit, centred);

@@ -32,6 +32,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             try
             {
                 sdk.CreatePair(out world, out agent);
+                Remember();
                 return Reply.Accept();
             }
             catch (InvalidOperationException e) { return Failed(e.Message); }
@@ -40,7 +41,12 @@ namespace Kvartal.DemoCompare.BackendOpen
         public Reply Step(long next)
         {
             if (!Live || tick == long.MaxValue || next != tick + 1) return Invalid("Expected the next simulation tick.");
-            try { sdk.Check(sdk.Step(agent, world, 1f / 60)); }
+            try
+            {
+                // Fighters step on several threads at once: only this world is touched here.
+                if (rising > 0) rising = Math.Min(rising + 1, RiseTicks);
+                else sdk.Check(sdk.Step(agent, world, 1f / 60));
+            }
             catch (InvalidOperationException e) { return Failed(e.Message); }
             tick = next;
             used = true;
@@ -53,7 +59,8 @@ namespace Kvartal.DemoCompare.BackendOpen
             if (!Live) return Invalid("The world is not running.");
             try
             {
-                if (sdk.Check(sdk.Snapshot(agent, raw, PartCount)) != PartCount)
+                if (rising > 0) RisingPose(raw);
+                else if (sdk.Check(sdk.Snapshot(agent, raw, PartCount)) != PartCount)
                     return Failed("Open Delirium++: Incomplete native snapshot.");
             }
             catch (InvalidOperationException e) { return Failed(e.Message); }
@@ -77,6 +84,10 @@ namespace Kvartal.DemoCompare.BackendOpen
             float length = Length(delta);
             if (!(length > 0) || float.IsInfinity(length)) return Invalid("Invalid segment length.");
             if (length > 100f) return Reply.Reject(Status.Unsupported, "Open Delirium++: The maximum segment length is 100 m.");
+            // A ray meets the fighter it can see: one half way up finishes getting up.
+            if (rising > 0)
+                try { FinishRise(); }
+                catch (InvalidOperationException e) { return Failed(e.Message); }
             int part = sdk.Probe(agent, Coordinates(from), Coordinates(to), point, normal);
             if (part == -1) return Reply.Reject(Status.Miss, "The ray missed the dummy.");
             var at = new Vec3(point[0], point[2], point[1]);
@@ -106,6 +117,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             var impulse = new Vec3(direction.X * command.Strength, direction.Y * command.Strength, direction.Z * command.Strength);
             try
             {
+                if (rising > 0) FinishRise();
                 if (visiblePlate.HasValue) return PlateContact(command.From, direction, length, expectedPart, visiblePlate.Value, impulse);
                 var reply = Probe(command.From, command.To);
                 if (!reply.Ok) return reply;
@@ -187,6 +199,7 @@ namespace Kvartal.DemoCompare.BackendOpen
                 world = nextWorld;
                 agent = nextAgent;
                 Revive();
+                Remember();
             }
             catch (InvalidOperationException e) { return Failed(e.Message); }
             grabbed = -1;

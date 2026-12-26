@@ -5,6 +5,23 @@ using UnityEngine;
 
 namespace Kvartal.DemoCompare.RoomRuntime
 {
+    // Which blood a hit shows and how big; the arena's settings set it, the small room keeps the defaults.
+    internal static class BloodStyle
+    {
+        // Of the pack's own size, which fills the screen; the room's effect scales by the same slider.
+        public const float DefaultSize = .35f;
+        public static bool Own;
+        public static float Size = DefaultSize, Speed = 1.6f;
+        public static Transform Viewer;
+
+        public static void Use(ArenaSettings settings)
+        {
+            Own = settings.ownBlood;
+            Size = settings.bloodSize;
+            Speed = settings.bloodSpeed;
+        }
+    }
+
     // Brief fictional test-contact effects, emitted only after a confirmed native strike.
     internal sealed class RoomHitFeedback : IDisposable
     {
@@ -30,19 +47,45 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 instance = UnityEngine.Object.Instantiate(volumePrefab, point, rotation, root);
                 instance.name = "DemoCompareVBF";
                 volumes[slot] = instance;
-            }
-            else
-            {
+                Restyle(instance);
+                // Its parts read the size and speed as they wake.
                 instance.SetActive(false);
-                instance.transform.SetPositionAndRotation(point, rotation);
-                instance.SetActive(true);
             }
+            instance.SetActive(false);
+            instance.transform.SetPositionAndRotation(point, rotation);
+            instance.transform.localScale = Vector3.one * BloodStyle.Size;
+            Pace(instance);
+            instance.SetActive(true);
             expiry[slot] = Time.time + 18f;
             return true;
         }
 
+        // The pack's bright, glossy red reads as paint: darker, with little glare.
+        static void Restyle(GameObject instance)
+        {
+            var block = new MaterialPropertyBlock();
+            foreach (var renderer in instance.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                renderer.GetPropertyBlock(block);
+                block.SetColor("_Color", new Color(.42f, .004f, .002f));
+                block.SetColor("_SpecColor", new Color(1f, 1f, 1f, .2f));
+                renderer.SetPropertyBlock(block);
+            }
+        }
+
+        // The pack's scripts live outside this assembly. Its 80 frames cannot be blended into one
+        // another, so a smoother splash is one that plays them faster.
+        static void Pace(GameObject instance)
+        {
+            var settings = instance.GetComponent("BFX_BloodSettings");
+            if (!settings) return;
+            var type = settings.GetType();
+            type.GetField("AnimationSpeed")?.SetValue(settings, BloodStyle.Speed);
+            type.GetField("LightIntensityMultiplier")?.SetValue(settings, .6f);
+        }
+
         const float Duration = .23f;
-        const float PuffTime = .3f;
+        const float PuffTime = .26f;
         readonly LineRenderer[] strokes = new LineRenderer[12];
         // Blood thrown by a hit: flying drops under gravity and a short-lived red mist.
         readonly LineRenderer[] drops = new LineRenderer[96];
@@ -95,9 +138,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 stroke.enabled = false;
                 strokes[i] = stroke;
             }
-            if (volumePrefab) return;
             bloodMaterial = new Material(shader);
-            bloodMaterial.SetColor("_BaseColor", new Color(.36f, .008f, .006f));
+            bloodMaterial.SetColor("_BaseColor", new Color(.23f, .004f, .003f));
             for (int i = 0; i < drops.Length; i++)
             {
                 var drop = new GameObject("Blood Spray").AddComponent<LineRenderer>();
@@ -107,20 +149,24 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 drop.useWorldSpace = true;
                 drop.generateLightingData = true;
                 drop.numCapVertices = 2;
+                // A heavy head and a thin tail.
+                drop.widthCurve = new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(1f, .2f));
                 drop.enabled = false;
                 drops[i] = drop;
             }
         }
 
-        // Round wounds that follow the skin, drops on the floor, and a spray of blood.
+        // Round wounds that follow the skin, and blood: the pack's splash, or fine drops and a haze.
         public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through)
         {
             Stick(model, hit, hit.Normal, .085f);
-            bool volumetric = SpawnVolume(hit.Point, hit.Normal);
+            bool volumetric = !BloodStyle.Own && SpawnVolume(hit.Point, hit.Normal);
+            float scale = BloodStyle.Size / BloodStyle.DefaultSize;
             if (!volumetric)
             {
-                Spray(hit.Point, hit.Normal, through ? 16 : 28, .5f, 2.2f);
-                Puff(hit.Point + hit.Normal * .03f, direction, .26f);
+                // Little comes back out of the way in.
+                Spray(hit.Point, hit.Normal, through ? 10 : 18, .6f, 2.2f, scale);
+                Puff(hit.Point + hit.Normal * .02f, .11f * scale);
             }
             // A bullet leaves a wider wound on the far side of a limb or the trunk.
             if (through && model.TrySkin(hit.Point + direction * .025f, direction, .34f, out var exit))
@@ -128,26 +174,26 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 Stick(model, exit, -exit.Normal, .11f);
                 if (!volumetric)
                 {
-                    Spray(exit.Point, direction, 30, 1.2f, 4.2f);
-                    Puff(exit.Point + direction * .05f, direction, .36f);
+                    Spray(exit.Point, direction, 30, 1.6f, 4.8f, scale);
+                    Puff(exit.Point + direction * .06f, .2f * scale);
                 }
             }
             if (!volumetric) Drop(hit.Point + direction * .12f);
         }
 
-        void Spray(Vector3 point, Vector3 outward, int count, float slowest, float fastest)
+        void Spray(Vector3 point, Vector3 outward, int count, float slowest, float fastest, float scale)
         {
             float Next(float from, float to) => from + (to - from) * (float)spread.NextDouble();
             for (int i = 0; i < count; i++)
             {
-                var jitter = new Vector3(Next(-.6f, .6f), Next(-.4f, .8f), Next(-.6f, .6f));
+                var jitter = new Vector3(Next(-.45f, .45f), Next(-.3f, .55f), Next(-.45f, .45f));
                 flights[nextDrop] = (point, (outward + jitter).normalized * Next(slowest, fastest),
-                    Time.time, Next(.3f, .75f), Next(.006f, .017f));
+                    Time.time, Next(.22f, .55f), Next(.0025f, .0065f) * scale);
                 nextDrop = (nextDrop + 1) % flights.Length;
             }
         }
 
-        void Puff(Vector3 at, Vector3 direction, float size)
+        void Puff(Vector3 at, float size)
         {
             var puff = puffs[nextPuff];
             if (!puff.node)
@@ -164,7 +210,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
             puff.born = Time.time;
             puff.size = size;
-            puff.node.SetPositionAndRotation(at, Quaternion.LookRotation(direction));
+            // The haze always faces the player: seen edge on it would be a line.
+            puff.node.position = at;
             puff.node.gameObject.SetActive(true);
             puffs[nextPuff] = puff;
             nextPuff = (nextPuff + 1) % puffs.Length;
@@ -183,9 +230,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var at = flight.from + flight.velocity * age + .5f * age * age * fall;
                 at.y = Mathf.Max(at.y, .006f);
                 var velocity = flight.velocity + fall * age;
-                drop.widthMultiplier = flight.width * (1f - .6f * age / flight.life);
+                drop.widthMultiplier = flight.width * (1f - .5f * age / flight.life);
                 drop.SetPosition(0, at);
-                drop.SetPosition(1, at - velocity * .014f);
+                drop.SetPosition(1, at - velocity * .012f);
             }
             foreach (var puff in puffs)
             {
@@ -197,7 +244,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     continue;
                 }
                 puff.node.localScale = Vector3.one * puff.size * (.35f + .65f * Mathf.Sqrt(progress));
-                puff.material.SetFloat("_Fade", 1f - progress * progress);
+                if (BloodStyle.Viewer)
+                    puff.node.rotation = Quaternion.LookRotation(puff.node.position - BloodStyle.Viewer.position);
+                puff.material.SetFloat("_Fade", (1f - progress) * (1f - progress));
             }
         }
 
@@ -225,7 +274,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             float turn = (marks.Count * 137.5f) % 360f;
             drop.transform.SetPositionAndRotation(new Vector3(above.x, .003f + .00002f * marks.Count, above.z),
                 Quaternion.Euler(90f, turn, 0f));
-            drop.transform.localScale = Vector3.one * (.14f + .02f * (marks.Count % 5));
+            drop.transform.localScale = Vector3.one * (.07f + .014f * (marks.Count % 5));
             drop.transform.SetParent(root, true);
             Keep(drop, material, null);
         }
@@ -254,7 +303,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             bitangent = Vector3.Cross(normal, tangent);
             plate = armored;
             started = Time.time;
-            material.SetColor("_BaseColor", plate ? new Color(1f, .66f, .20f) : new Color(.45f, .02f, .012f));
+            material.SetColor("_BaseColor", new Color(1f, .66f, .20f));
             source.transform.position = point;
             source.PlayOneShot(plate ? plateClip : exposedClip, .67f);
             Draw();
@@ -262,29 +311,24 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         public void Draw()
         {
-            if (volumePrefab)
-            {
-                for (int i = 0; i < volumes.Length; i++)
-                    if (volumes[i] && volumes[i].activeSelf && Time.time >= expiry[i])
-                        volumes[i].SetActive(false);
-            }
-            else DrawBlood();
+            for (int i = 0; i < volumes.Length; i++)
+                if (volumes[i] && volumes[i].activeSelf && Time.time >= expiry[i])
+                    volumes[i].SetActive(false);
+            DrawBlood();
             float progress = (Time.time - started) / Duration;
             for (int i = 0; i < strokes.Length; i++)
             {
                 var stroke = strokes[i];
-                // Blood sprays in more drops than plate dust and starts to fall.
-                stroke.enabled = progress < 1f && (plate ? i < 4 : !volumePrefab);
+                // Sparks off a plate. Blood is drawn by Bleed alone.
+                stroke.enabled = progress < 1f && plate && i < 4;
                 if (!stroke.enabled) continue;
                 float angle = i * 1.71f + .3f;
                 var outwards = tangent * Mathf.Cos(angle) + bitangent * Mathf.Sin(angle);
-                float reach = plate ? 1f : .45f + .11f * (i % 6);
-                var travel = (outwards * (plate ? .12f : .10f) + surfaceNormal * (plate ? .055f : .09f)) * reach;
-                var fall = Vector3.down * (plate ? 0f : .09f * progress * progress);
-                var start = point + surfaceNormal * .02f + travel * progress + fall;
-                stroke.widthMultiplier = (plate ? .014f : .019f) * (1f - progress);
+                var travel = outwards * .12f + surfaceNormal * .055f;
+                var start = point + surfaceNormal * .02f + travel * progress;
+                stroke.widthMultiplier = .014f * (1f - progress);
                 stroke.SetPosition(0, start);
-                stroke.SetPosition(1, start + travel * (plate ? .58f : .36f));
+                stroke.SetPosition(1, start + travel * .58f);
             }
         }
 
@@ -336,7 +380,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             foreach (var mark in marks) Release(mark);
             marks.Clear();
             // The actor root destroys all pooled instances on reset or backend switch.
-            if (bloodMaterial) UnityEngine.Object.Destroy(bloodMaterial);
+            UnityEngine.Object.Destroy(bloodMaterial);
             foreach (var puff in puffs)
             {
                 if (puff.node) UnityEngine.Object.Destroy(puff.node.gameObject);

@@ -7,8 +7,13 @@ namespace Kvartal.DemoCompare.BackendOpen
     public sealed partial class OpenBackend : ISandboxBody
     {
         const int Agility = 50;
+        const float KnockSpeed = 2f;
+        // Part, share of the car's speed, share of the body's mass the push stands for.
+        static readonly (int part, float share, float weight)[] KnockParts =
+            { (2, .9f, .1f), (5, .9f, .1f), (1, .7f, .15f), (4, .7f, .15f), (0, .45f, .3f), (10, .1f, .15f) };
         BodyTuning tuning;
-        readonly float[] carBox = new float[13];
+        const int CarBoxes = 2;
+        readonly float[] carBox = new float[13 * CarBoxes];
         float health = SandboxRules.FullHealth;
         bool down, carHere;
 
@@ -19,6 +24,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         {
             health = SandboxRules.FullHealth;
             down = carHere = false;
+            rising = 0;
         }
 
         // Build settings need a new fighter, so this replaces the current one.
@@ -36,6 +42,8 @@ namespace Kvartal.DemoCompare.BackendOpen
             tuning = next;
             grabbed = -1;
             Revive();
+            try { Remember(); }
+            catch (InvalidOperationException e) { return Failed(e.Message); }
             return Reply.Accept();
         }
 
@@ -50,6 +58,8 @@ namespace Kvartal.DemoCompare.BackendOpen
             down = true;
             try
             {
+                // Lying already, or half way up: it stays where it is.
+                if (rising > 0) FinishRise();
                 sdk.Check(sdk.Sandbox.Dead(agent, 1));
                 sdk.Check(sdk.Sandbox.Limp(agent, -1f, -1f));
             }
@@ -57,25 +67,83 @@ namespace Kvartal.DemoCompare.BackendOpen
             return Reply.Accept();
         }
 
-        public Reply Car(CarBox? box)
+        public Reply Car(CarBox[] boxes)
         {
             if (!Live) return Invalid("No active Open Delirium++ world.");
             try
             {
-                if (!box.HasValue)
+                if (boxes == null)
                 {
                     if (carHere) sdk.Check(sdk.Sandbox.Boxes(world, null, 0));
                     carHere = false;
                     return Reply.Accept();
                 }
+                if (boxes.Length < 1 || boxes.Length > CarBoxes) return Invalid("Invalid car boxes.");
                 // The SDK's axes swap Y and Z.
-                var b = box.Value;
-                carBox[0] = b.Center.X; carBox[1] = b.Center.Z; carBox[2] = b.Center.Y;
-                carBox[3] = -b.Rotation.X; carBox[4] = -b.Rotation.Z; carBox[5] = -b.Rotation.Y; carBox[6] = b.Rotation.W;
-                carBox[7] = b.Half.X; carBox[8] = b.Half.Z; carBox[9] = b.Half.Y;
-                carBox[10] = b.Velocity.X; carBox[11] = b.Velocity.Z; carBox[12] = b.Velocity.Y;
-                sdk.Check(sdk.Sandbox.Boxes(world, carBox, 1));
+                for (int i = 0; i < boxes.Length; i++)
+                {
+                    var b = boxes[i];
+                    int at = i * 13;
+                    carBox[at] = b.Center.X; carBox[at + 1] = b.Center.Z; carBox[at + 2] = b.Center.Y;
+                    carBox[at + 3] = -b.Rotation.X; carBox[at + 4] = -b.Rotation.Z;
+                    carBox[at + 5] = -b.Rotation.Y; carBox[at + 6] = b.Rotation.W;
+                    carBox[at + 7] = b.Half.X; carBox[at + 8] = b.Half.Z; carBox[at + 9] = b.Half.Y;
+                    carBox[at + 10] = b.Velocity.X; carBox[at + 11] = b.Velocity.Z; carBox[at + 12] = b.Velocity.Y;
+                }
+                sdk.Check(sdk.Sandbox.Boxes(world, carBox, boxes.Length));
                 carHere = true;
+                used = true;
+                return Reply.Accept();
+            }
+            catch (InvalidOperationException e) { return Failed(e.Message); }
+        }
+
+        // Its own balance rides out a car and only slides along. Take the legs from under it instead:
+        // it lets go, tries to catch the fall, and the car's low nose turns it over onto the hood.
+        public Reply Knock(Vec3 velocity)
+        {
+            if (!Live || !velocity.IsFinite) return Invalid("No active Open Delirium++ world.");
+            var flat = new Vec3(velocity.X, 0f, velocity.Z);
+            float speed = Length(flat);
+            if (speed < KnockSpeed) return Reply.Accept();
+            try
+            {
+                if (rising > 0) FinishRise();
+                used = true;
+                if (!down)
+                {
+                    sdk.Check(sdk.Sandbox.StopTask(agent));
+                    sdk.Check(sdk.Sandbox.Catch(agent, IntPtr.Zero));
+                }
+                if (sdk.Check(sdk.Snapshot(agent, raw, PartCount)) != PartCount)
+                    return Failed("Open Delirium++: Incomplete native snapshot.");
+                float lift = Math.Min(3.5f, speed * .3f), mass = tuning?.mass ?? 75f;
+                foreach (var (part, share, weight) in KnockParts)
+                {
+                    var at = new[] { raw[part * 7], raw[part * 7 + 1], raw[part * 7 + 2] };
+                    var push = new[] { flat.X * share * mass * weight, flat.Z * share * mass * weight,
+                        lift * mass * weight };
+                    sdk.Check(sdk.Impulse(agent, part, at, push));
+                }
+            }
+            catch (InvalidOperationException e) { return Failed(e.Message); }
+            return Reply.Accept();
+        }
+
+        // The SDK's shot reaction: it flinches, holds the wound and staggers, and stays up if it can.
+        public Reply React(int part, Vec3 direction)
+        {
+            if (!Live || part < 0 || part >= PartCount || !direction.IsFinite)
+                return Invalid("Invalid part or direction.");
+            if (down) return Reply.Accept();
+            try
+            {
+                if (rising > 0) FinishRise();
+                if (sdk.Check(sdk.Snapshot(agent, raw, PartCount)) != PartCount)
+                    return Failed("Open Delirium++: Incomplete native snapshot.");
+                var at = new[] { raw[part * 7], raw[part * 7 + 1], raw[part * 7 + 2] };
+                // The SDK drops a ped under 100; the room keeps its own health.
+                sdk.Check(sdk.Sandbox.Shot(agent, world, "*", part, at, Coordinates(direction), 100f + health));
                 used = true;
                 return Reply.Accept();
             }
@@ -86,7 +154,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         public Reply CarHit()
         {
             if (!Live) return Invalid("No active Open Delirium++ world.");
-            if (down) return Reply.Accept();
+            if (down || rising > 0) return Reply.Accept();
             try { sdk.Check(sdk.Sandbox.CarHit(agent, world, Math.Max(health, 1f), Agility, 1, out _, out _)); }
             catch (InvalidOperationException e) { return Failed(e.Message); }
             return Reply.Accept();

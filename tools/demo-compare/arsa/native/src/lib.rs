@@ -248,6 +248,7 @@ pub unsafe extern "C" fn kda_free(l: *mut Lab) {
 #[no_mangle]
 pub unsafe extern "C" fn kda_step(l: *mut Lab) -> i32 {
     if let Some(w) = l.as_mut() {
+        w.flinch();
         w.world.step(STEP);
         1
     } else {

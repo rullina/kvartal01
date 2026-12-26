@@ -13,6 +13,14 @@ namespace Kvartal.DemoCompare.RoomRuntime
     {
         const string PrefabPath = "DemoCompareArena/Niva";
         const float Near = 5.5f, Margin = .12f, Restitution = .1f;
+        // What the fighters' engines meet: a low nose that takes the legs, and the cabin behind the hood.
+        // One tall box would push a body down under the car instead of onto it.
+        static readonly (Vector3 centre, Vector3 half)[] Shape =
+        {
+            (new Vector3(0f, .625f, 0f), new Vector3(.79f, .355f, 1.765f)),
+            (new Vector3(0f, 1.215f, -.425f), new Vector3(.74f, .235f, 1.075f))
+        };
+        readonly CarBox[] boxes = new CarBox[2];
         // The collider of the prefab.
         static readonly Vector3 BoxCentre = new Vector3(0f, .86f, 0f), BoxHalf = new Vector3(.79f, .59f, 1.765f);
         public static readonly Vector3 ParkAt = new Vector3(0f, .02f, -13f);
@@ -123,16 +131,21 @@ namespace Kvartal.DemoCompare.RoomRuntime
             camera.LookAt(car.transform.position + Vector3.up);
         }
 
-        // Before the fighter's step: its engine gets the car as a moving box while it is close.
-        public CarBox? BoxFor(Vector3 fighter, Vector3 offset)
+        // Before the fighter's step: its engine gets the car as moving boxes while it is close.
+        public CarBox[] BoxesFor(Vector3 fighter, Vector3 offset)
         {
             var centre = body.position + body.rotation * BoxCentre;
             if (Vector3.ProjectOnPlane(fighter - centre, Vector3.up).sqrMagnitude > Near * Near) return null;
-            var local = centre - offset;
             var turn = body.rotation;
             var speed = body.linearVelocity;
-            return new CarBox(new Vec3(local.x, local.y, local.z), new Rotation(turn.x, turn.y, turn.z, turn.w),
-                new Vec3(BoxHalf.x, BoxHalf.y, BoxHalf.z), new Vec3(speed.x, speed.y, speed.z), body.mass);
+            for (int i = 0; i < boxes.Length; i++)
+            {
+                var local = body.position + turn * Shape[i].centre - offset;
+                var half = Shape[i].half;
+                boxes[i] = new CarBox(new Vec3(local.x, local.y, local.z), new Rotation(turn.x, turn.y, turn.z, turn.w),
+                    new Vec3(half.x, half.y, half.z), new Vec3(speed.x, speed.y, speed.z), body.mass);
+            }
+            return boxes;
         }
 
         // Before the step: one impact when the car runs into a fighter. The engine pushes the body out of
@@ -188,6 +201,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
             float hurt = SandboxRules.CarDamage(closing, body.mass, settings.carDamage);
             if (hurt > 0f && !actor.Down) actor.Damage(actor.PlatePart, hurt, true);
+            actor.Knock(body.linearVelocity);
             LastHit = $"{actor.Name}: {closing * 3.6f:F0} km/h, damage {hurt:F0}";
         }
     }

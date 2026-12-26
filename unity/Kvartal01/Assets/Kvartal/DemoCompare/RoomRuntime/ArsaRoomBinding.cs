@@ -22,6 +22,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
         const int TickRate = 60;
         const double TickSeconds = 1.0 / TickRate;
         const int MaxStepsPerFrame = 4;
+        // A crowded arena that cannot keep up runs slow rather than in ever longer jumps.
+        const int MaxArenaStepsPerFrame = 2;
         // Flat Lab Shove from the checked ARSA Playground profile.
         const float ShoveStrength = 190f;
         const float OpenShoveStrength = 42f;
@@ -74,10 +76,32 @@ namespace Kvartal.DemoCompare.RoomRuntime
             }
         }
 
+        // Frame rate and physics cost over the last half second, for the corner of the screen.
+        int frames;
+        float elapsed, slowest;
+        long physicsAt;
+        string performance = "";
+
+        void Measure(Session session)
+        {
+            float seconds = Time.unscaledDeltaTime;
+            frames++;
+            elapsed += seconds;
+            slowest = Mathf.Max(slowest, seconds);
+            if (elapsed < .5f) return;
+            double physics = (session.PhysicsTicks - physicsAt) * 1000.0 / System.Diagnostics.Stopwatch.Frequency / frames;
+            physicsAt = session.PhysicsTicks;
+            performance = $"FPS {frames / elapsed:F0} | worst {slowest * 1000f:F0} ms" +
+                (session.Arena ? $" | physics {physics:F1} ms" : "");
+            frames = 0;
+            elapsed = slowest = 0f;
+        }
+
         void Update()
         {
             var session = active;
             if (session == null || !room.Selection.Accepts(session.Generation)) return;
+            Measure(session);
             try
             {
                 var keyboard = Keyboard.current;
@@ -151,13 +175,14 @@ namespace Kvartal.DemoCompare.RoomRuntime
             if (active == null || !room.Selection.Accepts(active.Generation)) return;
             DemoCompareRoom.UseUiFont();
             if (active.Arena) active.ArenaGUI();
+            if (performance.Length > 0) GUI.Box(new Rect(8f, Screen.height - 30f, 290f, 24f), performance);
             if (active.Menu || active.Driving) return;
             var pointer = active.Grab.Active ? active.Grab.Pointer : room.Camera.pixelRect.center;
             GUI.DrawTexture(new Rect(pointer.x - 1, Screen.height - pointer.y - 1, 3, 3), Texture2D.whiteTexture);
             if (active.WeaponSelected)
                 GUI.Label(new Rect(Screen.width - 456, Screen.height - 49, 440, 32), active.WeaponStatus);
             if (Time.unscaledTime < active.FeedbackUntil)
-                GUI.Label(new Rect(16, Screen.height - 42, Screen.width - 32, 28), active.LastContact);
+                GUI.Label(new Rect(16, Screen.height - 58, Screen.width - 32, 28), active.LastContact);
         }
 
         sealed partial class Session : IDisposable, IBulletWorld
@@ -185,6 +210,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 : firstPerson.Status;
             public RoomGrabTool Grab { get; private set; }
             public bool Arena => choice == BackendChoice.Arena;
+            // Time spent stepping the fighters, in stopwatch ticks, since the session began.
+            public long PhysicsTicks { get; private set; }
             public string Revision => Arena
                 ? "ARSA " + ArsaBackend.SdkRevision.Substring(0, 7) + " + Open " + OpenSdk.Revision.Substring(0, 7)
                 : actors[0].Revision;
@@ -218,9 +245,13 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     open = new OpenSdk(sdkPath);
                     Debug.Log($"DemoCompare Open SDK {open.Version} · {open.LoadedPath} · SHA-256 {open.Sha256}");
                 }
+                // Uncapped, so the frame counter shows what the computer can do.
+                QualitySettings.vSyncCount = 0;
+                Application.targetFrameRate = -1;
                 room.UseArena(Arena);
                 if (Arena) camera.transform.SetPositionAndRotation(ArenaEye, ArenaLook);
                 SpawnActors();
+                BloodStyle.Viewer = camera.transform;
                 RoomHitFeedback.Prewarm(camera);
                 firstPerson = new RoomFirstPerson(camera, views);
                 firstPerson.Stab += Stab;
@@ -456,14 +487,15 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public void Advance(float seconds)
             {
                 if (frozen) { accumulatedTime = 0; return; }
-                accumulatedTime = Math.Min(accumulatedTime + seconds, MaxStepsPerFrame * TickSeconds);
+                accumulatedTime = Math.Min(accumulatedTime + seconds,
+                    (Arena ? MaxArenaStepsPerFrame : MaxStepsPerFrame) * TickSeconds);
                 int steps = (int)(accumulatedTime / TickSeconds);
                 accumulatedTime -= steps * TickSeconds;
                 for (int i = 0; i < steps; i++)
                 {
                     Ticks++;
                     car?.Tick((float)TickSeconds);
-                    foreach (var actor in actors) StepActor(actor);
+                    StepActors();
                     firstPerson.Step((float)TickSeconds, this);
                 }
                 foreach (var actor in actors) actor.UpdateFeedback();
