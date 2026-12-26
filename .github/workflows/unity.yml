@@ -205,13 +205,15 @@ jobs:
           sparse-checkout: tools/unity-ci
           persist-credentials: false
 
-      - name: Stage local FPS stand assets
-        if: steps.lic.outputs.run == 'true' && inputs.fps_viewmodel_lab && matrix.path == 'unity/Kvartal01'
+      - name: Stage licensed courtyard or FPS stand weapons
+        if: steps.lic.outputs.run == 'true' && !inputs.civilian_playmode && matrix.path == 'unity/Kvartal01'
         env:
           GH_TOKEN: ${{ secrets.FPS_LAB_ASSETS_READ_TOKEN }}
+          FPS_LAB: ${{ inputs.fps_viewmodel_lab }}
         run: |
+          if [ "$FPS_LAB" != true ] && [ ! -f unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardWeapons.cs ]; then exit 0; fi
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::This manual run needs FPS_LAB_ASSETS_READ_TOKEN with read access to the rullina/assets release."
+            echo "::error::M1911, AKX200 and knife require FPS_LAB_ASSETS_READ_TOKEN with read access to the rullina/assets release."
             exit 1
           fi
           packages="$RUNNER_TEMP/fps-viewmodel-packages"

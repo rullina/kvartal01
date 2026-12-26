@@ -3,6 +3,8 @@ using Kvartal.Actors.Civilian;
 using Kvartal.DemoPistol;
 using Kvartal.DemoReactions;
 using Kvartal.Vehicles.Pilot;
+using Kvartal.FpsViewmodelLab;
+using Rig = Kvartal.FpsViewmodelLab.FpsViewmodelLab;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
@@ -44,7 +46,20 @@ namespace Kvartal.DemoRange.Editor
                 throw new BuildFailedException($"DemoRange: missing {civilianPath}.");
             route.Configure(pilot, yard, player.transform, view, capsule, receiver, target, civilian);
             route.ConfigureYarik(LitMaterial(generatedDirectory + "/Yarik.mat", Color.white), handArt);
-            Debug.Log("KV-RANGE SCENE pistol, target, pane, SWAT, audio");
+            const string weaponPath = "Assets/FpsViewmodelLabLocal/Generated/CourtyardWeapons.prefab";
+            try
+            {
+                FpsViewmodelLabScene.SaveRoomRig(weaponPath);
+            }
+            catch (System.Exception error)
+            {
+                throw new BuildFailedException("Courtyard weapons require FPS Animation Pro and Knife FPS Animations. " +
+                    "Run tools/fps-viewmodel-lab/stage.py with both licensed packages. " + error.Message);
+            }
+            var rigPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(weaponPath);
+            if (!rigPrefab || !rigPrefab.TryGetComponent(out Rig weapons)) throw new BuildFailedException($"Missing courtyard weapon rig at {weaponPath}.");
+            route.ConfigureWeapons(weapons);
+            Debug.Log("KV-RANGE SCENE M1911, AKX200, knife, target, pane, SWAT, audio");
         }
 
         static Material PlateMaterial(string directory) =>
@@ -64,7 +79,7 @@ namespace Kvartal.DemoRange.Editor
         public static void CopyNotices(string directory)
         {
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, "../../.."));
-            foreach (string name in new[] { "demo-yard.md", "demo-reactions.md", "demo-audio-05.md", "people.md" })
+            foreach (string name in new[] { "fps-viewmodel-lab.md", "demo-yard.md", "demo-reactions.md", "demo-audio-05.md", "people.md" })
                 File.Copy(Path.Combine(root, "credits", name), Path.Combine(directory, name), true);
             File.Copy(Path.Combine(Application.dataPath, "Kvartal/DemoPistol/CREDITS.txt"),
                 Path.Combine(directory, "demo-pistol-credits.txt"), true);

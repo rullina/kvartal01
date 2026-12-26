@@ -17,15 +17,17 @@ namespace Kvartal.DemoPistol
         public event Action<BulletHitInfo> HitLanded;
         public int SegmentCount { get; private set; }
         public int HitLandedCount { get; private set; }
-        public int Magazine => loop?.Weapon.Ammo.Mag ?? 0;
-        public int Reserve => loop?.Weapon.Ammo.Reserve ?? 0;
+        public int Magazine => loop?.Gun?.Ammo.Mag ?? 0;
+        public int Reserve => loop?.Gun?.Ammo.Reserve ?? 0;
         public int ActiveBullets => loop?.Simulation.Shots.Count ?? 0;
         public int Shots => loop?.Shots ?? 0;
-        public bool IsReloading => loop != null && loop.Weapon.Ammo.Reloading;
+        public bool IsReloading => loop?.Gun?.Ammo.Reloading == true;
         public bool IsAiming => loop != null && loop.Aiming;
         readonly UnityBulletWorld world = new UnityBulletWorld();
         readonly Collider[] overlaps = new Collider[16];
         D1Loop loop;
+        IWeaponRig rig;
+        public WeaponSlot Selected => loop.Selected;
         PlayerHealth playerHealth;
         Camera view;
         D1View art;
@@ -50,8 +52,11 @@ namespace Kvartal.DemoPistol
 
         // Give the encounter this simulator and the same health as the player's receiver.
         // It listens to Discharged directly. A BallisticsService bridge would notify it twice.
-        public BulletSimulator BindGameplay(Camera camera, Transform playerRoot, LayerMask mask, PlayerHealth health)
+        public BulletSimulator BindGameplay(Camera camera, Transform playerRoot, LayerMask mask, PlayerHealth health,
+            IWeaponRig loadout = null)
         {
+            if (loop != null && rig != loadout) throw new InvalidOperationException("Cannot replace a bound weapon rig.");
+            rig = loadout;
             if (health == null) throw new ArgumentNullException(nameof(health));
             BindCore(camera, playerRoot, mask, health);
             return loop.Simulation;
@@ -70,13 +75,13 @@ namespace Kvartal.DemoPistol
             {
                 art = GetComponent<D1View>() ?? gameObject.AddComponent<D1View>();
                 surfaceEffects = GetComponent<D1Impact>() ?? gameObject.AddComponent<D1Impact>();
-                loop = new D1Loop(this, new SystemRandomSource(BenchSeed));
+                loop = new D1Loop(this, new SystemRandomSource(BenchSeed), rig);
                 loop.Shot += OnShot;
-                loop.Reload += () => Services.Sfx.Play("metal", -18f);
+                if (rig == null) loop.Reload += () => Services.Sfx.Play("metal", -18f);
                 loop.Simulation.SurfaceImpact += surfaceEffects.Show;
                 loop.Simulation.HitLanded += OnHit;
             }
-            art.Bind(camera);
+            if (rig == null) art.Bind(camera);
         }
 
         internal void QueueFixtureVisualToken()
@@ -99,8 +104,11 @@ namespace Kvartal.DemoPistol
 
         void OnShot(string kind)
         {
-            art.Flash();
-            Services.Sfx.Shot(UnityAxes.ToCore(view.transform.position), kind);
+            if (rig == null)
+            {
+                art.Flash();
+                Services.Sfx.Shot(UnityAxes.ToCore(view.transform.position), kind);
+            }
             CameraKick?.Invoke(new Vector2(-(float)pitch * Mathf.Rad2Deg, -(float)yaw * Mathf.Rad2Deg));
             pitch = yaw = 0;
         }
@@ -148,11 +156,13 @@ namespace Kvartal.DemoPistol
             }
 #endif
             if (canUseWeapon && (!loop.Enabled || !OwnsCurrentFov())) baseFov = view.fieldOfView;
+            var slot = rig != null && canUseWeapon ? ReadSlot() : null;
+            bool attacking = fire || (left && Selected == WeaponSlot.AKX200);
             loop.Frame(canUseWeapon, left, right, reloadHeld, fire, reload,
-                       !canUseWeapon || !fire || OriginClear(), Time.deltaTime);
+                       !canUseWeapon || !attacking || OriginClear(), Time.deltaTime, slot);
             if (!canUseWeapon) { RestoreView(); return; }
             zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, Time.deltaTime * 7f);
-            float reload01 = IsReloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1f;
+            float reload01 = IsReloading ? (float)(loop.Gun.Ammo.T / loop.Gun.Ammo.Length) : -1f;
             if (zoom == 0f) RestoreFov();
             else
             {
@@ -160,7 +170,22 @@ namespace Kvartal.DemoPistol
                 lastAppliedFov = view.fieldOfView;
                 ownsFov = true;
             }
-            art.Present(true, IsAiming, reload01, Time.deltaTime);
+            if (rig == null) art.Present(true, IsAiming, reload01, Time.deltaTime);
+        }
+
+        static WeaponSlot? ReadSlot()
+        {
+#if ENABLE_INPUT_SYSTEM
+            var keyboard = Keyboard.current;
+            if (keyboard?.digit1Key.wasPressedThisFrame == true) return WeaponSlot.M1911;
+            if (keyboard?.digit2Key.wasPressedThisFrame == true) return WeaponSlot.AKX200;
+            if (keyboard?.digit3Key.wasPressedThisFrame == true) return WeaponSlot.Knife;
+#else
+            if (Input.GetKeyDown(KeyCode.Alpha1)) return WeaponSlot.M1911;
+            if (Input.GetKeyDown(KeyCode.Alpha2)) return WeaponSlot.AKX200;
+            if (Input.GetKeyDown(KeyCode.Alpha3)) return WeaponSlot.Knife;
+#endif
+            return null;
         }
 
         bool OriginClear()
@@ -189,7 +214,7 @@ namespace Kvartal.DemoPistol
             loop.Step(dt, this);
             zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, dt * 7);
             view.fieldOfView = baseFov - zoom * 10;
-            art.Present(true, IsAiming, IsReloading ? (float)(loop.Weapon.Ammo.T / loop.Weapon.Ammo.Length) : -1, dt);
+            art.Present(true, IsAiming, IsReloading ? (float)(loop.Gun.Ammo.T / loop.Gun.Ammo.Length) : -1, dt);
             return Shots != previous ? "fired" : pressed && IsReloading ? "reloading" : reason;
         }
 
@@ -251,7 +276,7 @@ namespace Kvartal.DemoPistol
         }
         double IWeaponUser.Crouch => 0;
         double IWeaponUser.Zoom => zoom;
-        bool IWeaponUser.Held => false;
+        bool IWeaponUser.Held => loop?.Held == true;
         double IWeaponUser.Pitch { get => pitch; set => pitch = value; }
         double IWeaponUser.Yaw { get => yaw; set => yaw = value; }
         Vec3 IWeaponUser.CamPosition => UnityAxes.ToCore(view.transform.position);

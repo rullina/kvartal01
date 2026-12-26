@@ -185,7 +185,7 @@ namespace Kvartal.FpsViewmodelLab
 
         private void Start()
         {
-            if (Application.isEditor || Array.IndexOf(Environment.GetCommandLineArgs(), "-kvFpsLabSmoke") < 0)
+            if (roomRig || Application.isEditor || Array.IndexOf(Environment.GetCommandLineArgs(), "-kvFpsLabSmoke") < 0)
                 return;
 
             var passed = selected == 0 && Camera.allCamerasCount == 1 &&
@@ -232,19 +232,24 @@ namespace Kvartal.FpsViewmodelLab
             startedAt = now;
         }
 
+        public void CancelMotion()
+        {
+            playback.Stop();
+            motion = null;
+            pendingShot = false;
+            startedAt = Clock;
+            ApplyPose(0f);
+        }
+
         public bool SelectItem(int index)
         {
             if (bindings == null || index < 0 || index >= items.Length || index == selected)
                 return false;
 
-            playback.Stop();
             selected = index;
-            motion = null;
-            pendingShot = false;
-            startedAt = Clock;
             for (var i = 0; i < items.Length; i++)
                 items[i].weapon.SetActive(i == selected);
-            ApplyPose(0f);
+            CancelMotion();
             return true;
         }
 
