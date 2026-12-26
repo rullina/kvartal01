@@ -102,7 +102,7 @@ def roadmap(data):
     lines += ['', '"You" means the owner.', '', '## Needed from the owner', '']
     lines += [f'- {a["text"]} {a["why"]}' for a in data['asks']]
     for phase in data['phases']:
-        label = 'Next phase' if phase['id'] == data['current'] else phase['status']
+        label = 'Current phase' if phase['id'] == data['current'] else phase['status']
         lines += ['', f'## {phase["id"]} · {phase["name"]} ({label})', '', phase['goal'], '',
                   f'**Exit:** {phase["exit"]}', '', '| Task | Done when | After | Model |', '|---|---|---|---|']
         for task in phase['tasks']:
