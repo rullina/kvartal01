@@ -7,5 +7,6 @@
     <Compile Include="../../Weapons/*.cs"/>
     <Compile Include="../../DemoPistol/D1Loop.cs"/>
     <Compile Include="../SwatTactics.cs"/>
+    <Compile Include="../CoverRoute.cs"/>
   </ItemGroup>
 </Project>

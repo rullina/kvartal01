@@ -47,6 +47,7 @@ namespace Kvartal.DemoReactions
         public int Replies { get; private set; }
 
         SwatTactics tactics = new SwatTactics();
+        CoverRoute route;
         Transform observer, cover, start;
         Pose initial;
         BulletSimulator shared;
@@ -62,6 +63,7 @@ namespace Kvartal.DemoReactions
         {
             if (Body != null) return;
             if (jointMap == null) throw new InvalidOperationException("D2Officer needs a joint map.");
+            route = new CoverRoute(ClearRoute);
             initial = new Pose(transform.position, transform.rotation);
             Rig = profile != null ? SwatRig.Create(transform, profile) : SwatRig.Create(transform);
             Body = new SwatBody(transform, Rig, jointMap, Contact, scenery);
@@ -106,6 +108,7 @@ namespace Kvartal.DemoReactions
             Initialize();
             Unlisten();
             tactics = new SwatTactics();
+            route.Reset();
             transform.SetPositionAndRotation(start ? start.position : initial.position, start ? start.rotation : initial.rotation);
             lastKnown = transform.position + transform.forward * 3;
             Aim = Speed = Crouch = pitch = stepDistance = kick = 0;
@@ -184,25 +187,34 @@ namespace Kvartal.DemoReactions
             return Mathf.DeltaAngle(old, transform.eulerAngles.y) / dt;
         }
 
-        // A single, authored flat path in #156. Slow before the cover point and stop at new obstacles.
+        bool ClearRoute(Vec3 from, Vec3 to)
+        {
+            var at = UnityAxes.ToUnity(from);
+            var low = at + Vector3.up * .32f;
+            var high = at + Vector3.up * 1.52f;
+            var delta = UnityAxes.ToUnity(to - from);
+            if (from == to)
+                return !Physics.CheckCapsule(low, high, .24f, scenery, QueryTriggerInteraction.Ignore);
+            return !Physics.CapsuleCast(low, high, .24f, delta.normalized, delta.magnitude + .025f,
+                scenery, QueryTriggerInteraction.Ignore);
+        }
+
         float MoveToCover(float dt)
         {
-            var delta = Vector3.ProjectOnPlane(UnityAxes.ToUnity(tactics.Goal) - transform.position, Vector3.up);
+            if (!route.TryWaypoint(Position, tactics.Goal, dt, out var waypoint))
+            {
+                Speed = 0;
+                return 0;
+            }
+            var delta = UnityAxes.ToUnity(waypoint) - transform.position;
             float distance = delta.magnitude;
-            if (distance <= .015f) { tactics.Arrive(); Speed = 0; return 0; }
+            if (distance <= CoverRoute.Arrival) { tactics.Arrive(); Speed = 0; return 0; }
             float turn = Turn(dt, delta);
             float desired = Mathf.Min(runSpeed, Mathf.Sqrt(2 * 6 * distance));
             if (Vector3.Dot(transform.forward, delta.normalized) < .92f) desired = 0;
             Speed = Mathf.MoveTowards(Speed, desired, dt * 8);
             float travel = Mathf.Min(distance, Speed * dt);
             if (travel <= 0) return turn;
-            var at = transform.position;
-            if (Physics.CapsuleCast(at + Vector3.up * .32f, at + Vector3.up * 1.52f,
-                    .24f, delta.normalized, travel + .025f, scenery, QueryTriggerInteraction.Ignore))
-            {
-                Speed = 0;
-                return turn;
-            }
             transform.position += delta.normalized * travel;
             stepDistance += travel;
             float stride = Speed > 2.2f ? .99f : .68f;
