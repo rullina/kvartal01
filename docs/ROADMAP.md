@@ -47,7 +47,7 @@ Walk, run, drive and shoot in one build, from one download.
 
 | Task | Done when | After | Model |
 |---|---|---|---|
-| P1.1 Game assembly and one build | CI builds Kvartal01.exe from a new Game module with the courtyard content; it starts in the game with no flags. |  | Sol High |
+| P1.1 Game assembly and one build (done) | CI builds Kvartal01.exe from a new Game module with the courtyard content; it starts in the game with no flags. |  | Sol High |
 | P1.2 Move test labs out of the game build | The player contains no lab scene or lab module; lab checks run in a separate manual job. | P1.1 | Sol High |
 | P1.3 Split the Niva pilot into walking, driving and camera parts | No behaviour change; current tests and route check pass. | P1.1 | Sol High |
 | P1.4 Real player controller | The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each. | P1.3 | Sol High |
