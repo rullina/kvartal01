@@ -1,0 +1,5 @@
+{
+    "name": "Kvartal.EnemyBrain",
+    "references": ["Kvartal.Contracts", "Kvartal.Actors.AI"],
+    "noEngineReferences": true
+}

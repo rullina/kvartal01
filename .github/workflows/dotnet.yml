@@ -51,6 +51,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
       - name: Compare police and crowd AI with Godot (U-32)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/AI"
+      - name: Check enemy decisions, replay and allocations (P2.3)
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/EnemyBrain"
       - name: Check chassis targets from drive_physics (U-51)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
       - name: Standing duel contacts, perception and replay (I-13)
