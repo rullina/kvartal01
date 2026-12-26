@@ -49,6 +49,7 @@ sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
 
     void Run()
     {
+        CoverRouteChecks.Run(Check);
         var d1 = new D1Loop(this, new SystemRandomSource(42));
         int events = 0, surface = 0;
         d1.Simulation.SurfaceImpact += (_, __) => surface++;
