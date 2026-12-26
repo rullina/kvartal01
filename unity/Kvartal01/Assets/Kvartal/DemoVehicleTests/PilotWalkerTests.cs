@@ -1,12 +1,14 @@
+using System.Collections;
 using System.Collections.Generic;
 using Kvartal.Contracts;
 using Kvartal.Vehicles.Pilot;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Kvartal.DemoVehicle.Tests
 {
-    /// <summary>P1.4: the Core/Player controller on real Unity colliders, stepped with a fixed delta.</summary>
+    /// <summary>P1.4: the Core/Player controller on real colliders in Play Mode, stepped with a fixed delta.</summary>
     public sealed class PilotWalkerTests
     {
         const float Delta = 1f / 60f;
@@ -15,9 +17,24 @@ namespace Kvartal.DemoVehicle.Tests
         CharacterController body;
         PilotWalker walker;
 
-        [SetUp]
-        public void SetUp()
+        [UnitySetUp]
+        public IEnumerator EnterRuntime()
         {
+            yield return new EnterPlayMode();
+        }
+
+        [UnityTearDown]
+        public IEnumerator LeaveRuntime()
+        {
+            foreach (GameObject item in objects) if (item != null) Object.DestroyImmediate(item);
+            objects.Clear();
+            if (Application.isPlaying) yield return new ExitPlayMode();
+        }
+
+        // Called inside each test: entering Play Mode reloads the domain and drops fields.
+        void Build()
+        {
+            Assert.That(Application.isPlaying, Is.True);
             Block("Ground", new Vector3(0f, -.5f, 0f), new Vector3(40f, 1f, 80f));
             var player = Create("Player", new Vector3(0f, .035f, 0f));
             player.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Player);
@@ -28,34 +45,34 @@ namespace Kvartal.DemoVehicle.Tests
             Run(.5f);
         }
 
-        [TearDown]
-        public void TearDown()
+        [UnityTest]
+        public IEnumerator StandingBodyAndEyesAreTrueSize()
         {
-            foreach (GameObject item in objects) Object.DestroyImmediate(item);
-            objects.Clear();
-        }
-
-        [Test]
-        public void StandingBodyAndEyesAreTrueSize()
-        {
+            Build();
             Assert.That(walker.OnGround, Is.True);
             Assert.That(body.height, Is.EqualTo(1.74f).Within(.001f));
             Assert.That(walker.EyeHeight, Is.EqualTo(1.59f).Within(.01f));
+            yield break;
         }
 
-        [TestCase(false, 3.48f)]
-        [TestCase(true, 6f)]
-        public void WalkAndRunSpeeds(bool run, float speed)
+        [UnityTest]
+        public IEnumerator WalkAndRunSpeeds()
         {
-            Run(1f, forward: true, run: run);
-            float from = body.transform.position.z;
-            Run(1f, forward: true, run: run);
-            Assert.That(body.transform.position.z - from, Is.EqualTo(speed).Within(.2f));
+            Build();
+            foreach ((bool run, float speed) in new[] { (false, 3.48f), (true, 6f) })
+            {
+                Run(1f, forward: true, run: run);
+                float from = body.transform.position.z;
+                Run(1f, forward: true, run: run);
+                Assert.That(body.transform.position.z - from, Is.EqualTo(speed).Within(.2f), run ? "run" : "walk");
+            }
+            yield break;
         }
 
-        [Test]
-        public void CrouchLowersTheBodyAndStaysUnderACeiling()
+        [UnityTest]
+        public IEnumerator CrouchLowersTheBodyAndStaysUnderACeiling()
         {
+            Build();
             Run(1f, crouch: true);
             Assert.That(body.height, Is.EqualTo(1.16f).Within(.01f));
             Assert.That(walker.EyeHeight, Is.EqualTo(1.01f).Within(.02f));
@@ -67,11 +84,13 @@ namespace Kvartal.DemoVehicle.Tests
             Physics.SyncTransforms();
             Run(1f);
             Assert.That(body.height, Is.EqualTo(1.74f).Within(.01f));
+            yield break;
         }
 
-        [Test]
-        public void JumpRisesAndLands()
+        [UnityTest]
+        public IEnumerator JumpRisesAndLands()
         {
+            Build();
             float floor = body.transform.position.y, top = floor;
             for (int i = 0; i < 90; ++i)
             {
@@ -81,11 +100,13 @@ namespace Kvartal.DemoVehicle.Tests
             Assert.That(top - floor, Is.InRange(.7f, 1f));
             Assert.That(walker.OnGround, Is.True);
             Assert.That(body.transform.position.y, Is.EqualTo(floor).Within(.05f));
+            yield break;
         }
 
-        [Test]
-        public void WalksUpStairs()
+        [UnityTest]
+        public IEnumerator WalksUpStairs()
         {
+            Build();
             for (int i = 1; i <= 3; ++i) // Three 0.25 m risers, then a landing.
                 Block("Step", new Vector3(0f, .125f * i, 1f + .5f * i + (i == 3 ? 2f : 0f)),
                     new Vector3(2f, .25f * i, i == 3 ? 4.5f : .5f));
@@ -93,6 +114,7 @@ namespace Kvartal.DemoVehicle.Tests
             Run(1.5f, forward: true);
             Assert.That(body.transform.position.z - Origin.z, Is.GreaterThan(2.3f));
             Assert.That(body.transform.position.y - Origin.y, Is.EqualTo(.75f).Within(.08f));
+            yield break;
         }
 
         void Run(float seconds, bool forward = false, bool run = false, bool crouch = false)
