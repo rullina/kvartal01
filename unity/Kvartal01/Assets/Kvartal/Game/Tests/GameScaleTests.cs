@@ -64,9 +64,10 @@ namespace Kvartal.Game.Tests
                 Assert.That(report, Does.Contain("Player standing eye above feet"));
                 Assert.That(report, Does.Contain("Officer standing mesh"));
                 Assert.That(report.Split('\n').Count(line => line.Contains("Civilian standing mesh")), Is.EqualTo(3));
-                Assert.That(report, Does.Contain("Yarik standing mesh"));
+                Assert.That(report, Does.Contain("REFERENCE ONLY | Yarik standing mesh including cap"));
                 Assert.That(report, Does.Contain("Room 203 frame and partition"));
-                Assert.That(report, Does.Contain("School entrance"));
+                Assert.That(report, Does.Contain("WITHIN | School entrance | collider opening 1.800 x 2.300 m"));
+                AssertEntranceVisualMatchesCollider(scene);
                 Assert.That(report, Does.Contain("Niva wheelbase"));
             }
             finally
@@ -74,6 +75,35 @@ namespace Kvartal.Game.Tests
                 if (previous.Length != 0 && previous.All(scene => !string.IsNullOrEmpty(scene.path)))
                     EditorSceneManager.RestoreSceneManagerSetup(previous);
                 else EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            }
+        }
+
+        static void AssertEntranceVisualMatchesCollider(Scene scene)
+        {
+            var school = scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<Transform>())
+                .Single(part => part.name == "Школа");
+            var floor = school.Find("Пол и вход").GetComponent<BoxCollider>();
+            var lintel = school.Find("Перемычка входа").GetComponent<BoxCollider>();
+            var walls = school.Find("Стены и пол").GetComponent<MeshFilter>();
+
+            var visualCollider = walls.gameObject.AddComponent<MeshCollider>();
+            try
+            {
+                visualCollider.sharedMesh = walls.sharedMesh;
+                Physics.SyncTransforms();
+
+                Vector3 origin = lintel.bounds.center;
+                origin.y = floor.bounds.max.y + .05f;
+                var ray = new Ray(origin, Vector3.up);
+                Assert.That(lintel.Raycast(ray, out var physicalHit, 4f), Is.True, "Entrance collider");
+                Assert.That(visualCollider.Raycast(ray, out var visualHit, 4f), Is.True, "Entrance mesh");
+                Assert.That(physicalHit.point.y - floor.bounds.max.y, Is.EqualTo(2.30f).Within(.0001f));
+                Assert.That(visualHit.point.y, Is.EqualTo(physicalHit.point.y).Within(.0001f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(visualCollider);
             }
         }
     }

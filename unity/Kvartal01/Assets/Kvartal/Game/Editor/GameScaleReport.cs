@@ -126,12 +126,14 @@ namespace Kvartal.Game.Editor
                 }
             }
 
-            // YarikBird's port documentation specifies a 1.10 m bird. Use its default pose and include the cap.
+            // The original Godot model describes an approximate height without a cap convention:
+            // https://github.com/rullina/kvartal01/blob/85414f0968d64612cda87f8b70aae4a21064368a/scripts/story/yarik.gd#L2-L3
             var bird = YarikBird.Create(sampleYard, Reference<Material>(range, "yarikMaterial"));
             try
             {
-                report.AppendLine(CompareTarget("Yarik standing mesh including cap", Height(
-                    bird.GetComponentsInChildren<MeshFilter>(), Array.Empty<SkinnedMeshRenderer>()), 1.10));
+                float measured = Height(bird.GetComponentsInChildren<MeshFilter>(), Array.Empty<SkinnedMeshRenderer>());
+                report.AppendLine(FormattableString.Invariant(
+                    $"REFERENCE ONLY | Yarik standing mesh including cap | measured {measured:F3} m | approximate reference 1.10 m, cap inclusion unspecified"));
             }
             finally
             {
