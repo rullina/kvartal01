@@ -3,9 +3,15 @@
     "rootNamespace": "Kvartal.Game.Editor",
     "includePlatforms": ["Editor"],
     "references": [
+        "Kvartal.Actors.Civilian",
         "Kvartal.Bench.Editor",
+        "Kvartal.Core.Player",
+        "Kvartal.DemoRange",
         "Kvartal.DemoRange.Editor",
+        "Kvartal.DemoReactions",
         "Kvartal.Game",
+        "Kvartal.Story.Yarik.Bird",
+        "Kvartal.Vehicles.NivaPilot",
         "Kvartal.Vehicles.NivaPilot.Editor"
     ]
 }
