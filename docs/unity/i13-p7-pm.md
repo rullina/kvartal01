@@ -64,7 +64,7 @@ dotnet run --project unity/Kvartal01/Assets/Kvartal/DemoPistol/Tests~/D1LoopChec
 | Check | ARSA Standalone | Open Delirium++ LEAD |
 |---|---|---|
 | WASD and both mouse axes in free mode and with the right button held | Untested | Untested |
-| Visibility of “Достаю ПМ”, aim and reload | Untested | Untested |
+| Visibility of **Drawing PM** (“Достаю ПМ”), aim and reload | Untested | Untested |
 | Listen for shots, reloads and any delayed sound after B | Untested | Untested |
 
 In scene 2, start with a clean B reset, walk around the fighter and move the mouse along each axis separately. Repeat with the right button held. Hold it through B, take a step, move the mouse, release and press again. Once ready, fire and immediately reset with B. Wait until ready, fire again and reload with R. Switch engines with Tab. Record shot and reload sounds separately and note whether any late sound followed B.
