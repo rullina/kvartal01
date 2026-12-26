@@ -465,18 +465,30 @@ function rules(){
 }
 
 // Journal protocol: docs/map/UPDATE.md. This is a summary; the old Atlas keeps the full team view.
-const EVENT=/^АТЛАС ([\w-]+) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ)$/;
+const EVENT=/^АТЛАС ([\w-]+) (ВЗЯЛ|ДЕЛАЮ|ЖДУ|БЛОКЕР|PR|ГОТОВО|ПРИНЯТО|СНЯЛ|ПЕРЕДАЮ|ПОЛУЧИЛ ЧАСТЬ|ПОЛУЧИЛ|НЕ ПОЛУЧИЛ)$/;
 function replay(entries){
- const jobs=new Map();
+ // A lead's incomplete receipts keep their own request until a full one replaces it.
+ const jobs=new Map(),receipts=new Map();
  for(const entry of entries){
   const [head,...lines]=String(entry.body||"").trim().split(/\r?\n/);
   const match=EVENT.exec(head.trim());
   if(!match||!["OWNER","MEMBER","COLLABORATOR"].includes(entry.author_association))continue;
   const [,code,event]=match,fields={};
-  for(const line of lines){const pair=/^(Имя исполнителя|Задача|Сейчас|От вас|PR):\s*(.*)$/.exec(line.trim());if(pair)fields[pair[1]]=pair[2]}
+  for(const line of lines){const pair=/^(Имя исполнителя|Задача|Сейчас|От вас|PR|Результат):\s*(.*)$/.exec(line.trim());if(pair)fields[pair[1]]=pair[2]}
   const name=fields["Имя исполнителя"],job=jobs.get(code);
   if(!name)continue;
-  if(event==="ПРИНЯТО"){if(job&&entry.author_association==="OWNER"){job.ask="";job.event=event}continue}
+  if(event==="ПРИНЯТО"){
+   // Only the owner accepts, and only that worker's delivered result.
+   if(job&&job.name===name&&job.event==="ГОТОВО"&&entry.author_association==="OWNER"){job.ask="";job.event=event}
+   continue;
+  }
+  if(event.includes("ПОЛУЧИЛ")){
+   const target=fields["Результат"],key=code+" "+target;
+   if(!job||job.name!==name||!target)continue;
+   if(event==="ПОЛУЧИЛ")receipts.delete(key);
+   else receipts.set(key,{code,name,target,title:job.title+" · delivery "+target,event,note:fields["Сейчас"]||"",ask:fields["От вас"]||"",at:entry.created_at,id:entry.id});
+   continue;
+  }
   if(event==="ВЗЯЛ"){
    // The first valid claim stands until it is finished, withdrawn or handed over.
    if(job&&!["ГОТОВО","ПРИНЯТО","СНЯЛ","ПЕРЕДАЮ"].includes(job.event)&&job.name!==name)continue;
@@ -486,10 +498,12 @@ function replay(entries){
   if(!job||job.name!==name)continue;
   job.at=entry.created_at;job.id=entry.id;
   if(fields["Сейчас"])job.note=fields["Сейчас"];
+  // A new delivery needs a new receipt.
+  if(event==="ГОТОВО")for(const [key,r] of receipts)if("issue-"+r.target.slice(1)===code)receipts.delete(key);
   if(event!=="PR"){job.event=event;job.ask=fields["От вас"]||(event==="ЖДУ"?fields["Сейчас"]||"":"")}
   if(fields.PR)job.pr=fields.PR.replace("#","");
  }
- return [...jobs.values()].sort((a,b)=>b.id-a.id);
+ return [...jobs.values(),...receipts.values()].sort((a,b)=>b.id-a.id);
 }
 const day=iso=>String(iso||"").slice(0,10);
 const jobCard=(job,text)=>el("div",{class:"job card"},el("h3",null,job.title),
@@ -535,6 +549,8 @@ document.getElementById("main").append(hero(),nextUp(),needed(),roadmap(),system
   el("p",{class:"credit"},"3D scenes use ",el("a",{href:"https://sketchfab.com/3d-models/lada-niva-26ebf5872bce4ff4ad2baee41882d6b2"},"Lada Niva by Greg McKechnie"),", ",el("a",{href:"https://creativecommons.org/licenses/by/4.0/"},"CC BY 4.0"),", repainted, and people from ",el("a",{href:"https://github.com/microsoft/Microsoft-Rocketbox"},"Microsoft Rocketbox")," (MIT). The scenes show planned work, not game footage.")));
 // Two pages in one file: the full-screen map, and the text pages that any other link opens.
 function route(){
+ // Links made for the previous Atlas keep working: they open its archived team view.
+ if(location.hash.startsWith("#development"))return location.replace(sibling("archive/atlas-2026-12-22.html")+location.hash);
  const id=location.hash.slice(1).split("/").pop();
  const map=!id||id==="top"||!document.getElementById(id);
  document.body.classList.toggle("map",map);

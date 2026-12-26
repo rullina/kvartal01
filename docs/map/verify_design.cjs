@@ -21,7 +21,14 @@ async function checkAtlas(browser,errors){
    record(4,"work-b ВЗЯЛ",["Имя исполнителя: C","Задача: Done task"]),
    record(5,"work-b ГОТОВО",["Имя исполнителя: C","Сейчас: Delivered."]),
    record(6,"work-c ВЗЯЛ",["Имя исполнителя: D","Задача: Outsider"],"NONE"),
-   record(7,"work-d ВЗЯЛ",["Имя исполнителя: E","Задача: Stale"],"OWNER","2026-01-01T00:00:00Z")],
+   record(7,"work-d ВЗЯЛ",["Имя исполнителя: E","Задача: Stale"],"OWNER","2026-01-01T00:00:00Z"),
+   // Acceptance under a wrong name, or before delivery, changes nothing.
+   record(8,"work-a ПРИНЯТО",["Имя исполнителя: B"]),
+   record(9,"work-a ПРИНЯТО",["Имя исполнителя: A"]),
+   record(10,"work-e ВЗЯЛ",["Имя исполнителя: L","Задача: Team"]),
+   record(11,"work-e ПОЛУЧИЛ ЧАСТЬ",["Имя исполнителя: L","Результат: #350","Сейчас: CSV missing.","От вас: Send the CSV."]),
+   record(12,"work-e НЕ ПОЛУЧИЛ",["Имя исполнителя: L","Результат: #351","Сейчас: Nothing yet.","От вас: Send the report."]),
+   record(13,"work-e ПОЛУЧИЛ",["Имя исполнителя: L","Результат: #351","Сейчас: Verified."])],
   pulls:[{number:5,state:"open",title:"Open change",draft:true}],runs:[]};
  for(const [width,height] of [[1024,768],[1440,900],[1920,1080]]){
   const page=await browser.newPage({viewport:{width,height}});
@@ -40,7 +47,8 @@ async function checkAtlas(browser,errors){
    await page.screenshot({path:path.join(out,"atlas-"+id+"-"+width+".png")});
   }
   const work=await page.locator("#work").innerText();
-  assert(work.includes("Asked of you (1)")&&work.includes("In progress (1)"),"claims, requests and stale records");
+  assert(work.includes("Asked of you (2)")&&work.includes("In progress (2)"),"claims, requests and stale records");
+  assert(work.includes("Send the CSV.")&&!work.includes("Send the report."),"partial receipts stay until a full one");
   assert(work.includes("Done task")&&work.includes("Open change")&&!work.includes("stolen")&&!work.includes("Outsider"));
   assert.equal(await page.locator("#work img").count(),0,"journal text stays text");
   const tasks=atlas.phases.flatMap(p=>p.tasks);
@@ -83,6 +91,8 @@ async function checkAtlas(browser,errors){
   await page.screenshot({path:path.join(out,"atlas-focus-"+width+".png")});
   await page.locator(".drawer").getByRole("link",{name:"Open in roadmap"}).click();
   await page.locator("#P1[open] #task-P1\\.4").waitFor();
+  await page.goto(local("kvartal01-map.html")+"#development?team=issue-1");
+  await page.waitForURL(/archive\/atlas-2026-12-22\.html#development\?team=issue-1$/);
   await page.goto(local("kvartal01-map.html")+"#P5");
   await page.locator("#P5[open]").waitFor();
   await page.close();

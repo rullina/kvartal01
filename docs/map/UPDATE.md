@@ -31,9 +31,8 @@ Post a separate plain-text comment in [journal #203](https://github.com/rullina/
 ```text
 АТЛАС issue-350 ВЗЯЛ
 Имя исполнителя: Гуслик 2
-Задача: Check NPC physics
+Задача: P1.4 · Check NPC physics
 Модель: Sol
-Узел: P1.4
 Сейчас: Checking how NPCs react to hits
 ```
 
@@ -71,7 +70,7 @@ Post a separate plain-text comment in [journal #203](https://github.com/rullina/
 | ПРИНЯТО | Owner only, after reviewing the report. Use the same code and name. |
 
 - Every event requires `Имя исполнителя`. Preserve spaces, digits and case. Limit names to 64 characters. Use only a name the owner gave directly in this chat. If missing, open the [required input field](../../AGENTS.md#chat-identity) before starting. `Модель` records the task recommendation, regardless of the actual worker.
-- Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. To link it to a plan node, include `Узел: P1.4` (roadmap task ID) or another stable ID on the claim. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. Work without a node still appears on the panel and in «Журнал работ». Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
+- Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. Name a roadmap task in the title (`Задача: P1.4 · …`). `Узел` is only for a node of the archived diagram: its team view drops a claim with a node it does not know. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. Work without a node still appears on the panel and in «Журнал работ». Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
 - Repeat the code and name in each comment. The title, node and recommendation persist from the claim. `Сейчас` is required for ДЕЛАЮ and БЛОКЕР. Use one line of up to 1024 characters, or 240 for receipts. Limit `От вас` to one line of 240 characters. Repeat outstanding requests on each new ЖДУ or ГОТОВО. A PR record retains the open request. Never publish chat contents, personal links or keys.
 - Read the entire journal before starting and after posting. Only OWNER, MEMBER and COLLABORATOR count. If the task or area is taken, pause and notify the owner. The first valid claim stands. The journal cannot lock files. If posting fails, tell the owner the status did not update.
 - Report receipt, CI success and merge do not grant acceptance. A roadmap phase closes only after the owner accepts its exit check. For an investigation of unknown dependencies, use СНЯЛ after agreement. GitHub cannot distinguish the owner from an agent sharing the account. Never post ПРИНЯТО for the owner.
