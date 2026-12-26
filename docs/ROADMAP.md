@@ -67,7 +67,7 @@ Enemies see, hear, decide, move, shoot back, keep balance and fall believably. A
 
 | Task | Done when | After | Model |
 |---|---|---|---|
-| P2.1 Physics test: PhysX, ARSA or Open Delirium++ | One build shows stairs, a wall and a car hit with all three; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. You added Open Delirium++ on 2026-12-26: the game is personal and will not be released. It is GPL-3.0 and its extra permission excludes Unity, so never publish a build that contains it. |  | Astra High |
+| P2.1 Physics test: PhysX, ARSA or Open Delirium++ | One build shows stairs, a wall and a car hit with all three; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. You added Open Delirium++ on 2026-12-26: the game is personal and will not be released. |  | Astra High |
 | P2.2 Walking on the map | Enemies path around cars and walls and pick another route when blocked. | P1.1 | Sol High |
 | P2.3 Senses and decisions | Patrol, hear, see, search, take cover, flank, retreat. A test log shows each change; an enemy never knows where you are without seeing or hearing you. | P2.2 | Astra High |
 | P2.4 Shooting, player health, restart | Hits show their direction, walls block shots, death restarts. | P2.3 | Sol High |
@@ -147,7 +147,7 @@ A first mission with cutscenes and saves.
 | Weapons | Partly playable | Courtyard: PM pistol. Combat room: M1911, AKX200, knife. | Two separate weapon setups. Gun sounds are generated, not recorded. Combat room bullets are slow tracers, not real ballistics. | P1 |
 | Health and hits | Partly playable | Both demos track health and hit reactions. | Two different rule sets (officer 300, combat room 100). Shared damage rules exist but only the officer uses them. Short freeze on body hits (fix in PR #382). | P1 |
 | Enemy AI | Partly playable | One courtyard officer: appears after your first drive, hears shots, runs to one fixed cover point, peeks and fires. | Combat room dummies do not see, decide, walk or shoot. The officer walks in a straight line and can get stuck for good behind the parked car. No patrol, search, flank or retreat. Police and crowd logic is unused. | P2 |
-| Body physics and balance | Partly playable | Combat room: ARSA and Open Delirium++ react to hits and pushes. Officer: PhysX ragdoll that gets up. | Each dummy lives in its own world with a flat floor: no walls, stairs or each other. Dummies cannot walk. The officer can get up floating, sunk or inside a wall. Open Delirium++ is GPL-3.0: private use only, never publish a Unity build that contains it. | P2 |
+| Body physics and balance | Partly playable | Combat room: ARSA and Open Delirium++ react to hits and pushes. Officer: PhysX ragdoll that gets up. | Each dummy lives in its own world with a flat floor: no walls, stairs or each other. Dummies cannot walk. The officer can get up floating, sunk or inside a wall. | P2 |
 | Civilians | Partly playable | Three adults in the courtyard school; one walks back and forth. | They never react to sounds or sight. They use the officer's health and armour. | P2 |
 | World and map | Code only | Playable space is a small courtyard and a simple school. | District builder, world importer and day-to-evening light are in no build. No streaming, distance detail or terrain pipeline. | P4 |
 | Destruction and fire | Partly playable | A courtyard window breaks and a crate moves. Fire runs in its own test room. | Wall destruction and fire are not in the game. | P5 |

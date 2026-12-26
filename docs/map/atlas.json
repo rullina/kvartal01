@@ -50,7 +50,7 @@
       "goal": "Enemies see, hear, decide, move, shoot back, keep balance and fall believably. All adults.",
       "exit": "A fight against four enemies who move, use cover, shoot back, stagger, fall, get up and react to walls and stairs, at 60 FPS on your PC.",
       "tasks": [
-        {"id": "P2.1", "name": "Physics test: PhysX, ARSA or Open Delirium++", "you": "Try both and pick by feel.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA", "Open Delirium++"]}, "short": "Physics test", "done": "One build shows stairs, a wall and a car hit with all three; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. You added Open Delirium++ on 2026-12-26: the game is personal and will not be released. It is GPL-3.0 and its extra permission excludes Unity, so never publish a build that contains it.", "model": "Astra High", "needs": []},
+        {"id": "P2.1", "name": "Physics test: PhysX, ARSA or Open Delirium++", "you": "Try both and pick by feel.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA", "Open Delirium++"]}, "short": "Physics test", "done": "One build shows stairs, a wall and a car hit with all three; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. You added Open Delirium++ on 2026-12-26: the game is personal and will not be released.", "model": "Astra High", "needs": []},
         {"id": "P2.2", "name": "Walking on the map", "done": "Enemies path around cars and walls and pick another route when blocked.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P2.3", "name": "Senses and decisions", "done": "Patrol, hear, see, search, take cover, flank, retreat. A test log shows each change; an enemy never knows where you are without seeing or hearing you.", "model": "Astra High", "needs": ["P2.2"]},
         {"id": "P2.4", "name": "Shooting, player health, restart", "short": "Shooting and player health", "done": "Hits show their direction, walls block shots, death restarts.", "model": "Sol High", "needs": ["P2.3"]},
@@ -134,7 +134,7 @@
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoReactions", "unity/Kvartal01/Assets/Kvartal/Actors"]},
     {"id": "physics", "name": "Body physics and balance", "state": "demo", "phase": "P2",
       "today": "Combat room: ARSA and Open Delirium++ react to hits and pushes. Officer: PhysX ragdoll that gets up.",
-      "problems": ["Each dummy lives in its own world with a flat floor: no walls, stairs or each other.", "Dummies cannot walk.", "The officer can get up floating, sunk or inside a wall.", "Open Delirium++ is GPL-3.0: private use only, never publish a Unity build that contains it."],
+      "problems": ["Each dummy lives in its own world with a flat floor: no walls, stairs or each other.", "Dummies cannot walk.", "The officer can get up floating, sunk or inside a wall."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoCompare", "tools/demo-compare", "unity/Kvartal01/Assets/Kvartal/DemoReactions/Body"]},
     {"id": "civilians", "name": "Civilians", "state": "demo", "phase": "P2",
       "today": "Three adults in the courtyard school; one walks back and forth.",
