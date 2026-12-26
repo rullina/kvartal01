@@ -17,7 +17,7 @@ namespace Kvartal.Story
         /// <summary>The subscriber (StoryOverlay) receives the speaker's name, text and duration.</summary>
         public event Action<string, string, float> Spoken;
 
-        /// <summary>Text goes here if Spoken has no subscribers (Godot uses hud.subtitle("Ярик: ...")).</summary>
+        /// <summary>If Spoken has no subscribers, use this subtitle fallback (Godot hud.subtitle with speaker and text).</summary>
         public Action<string, float> Fallback;
 
         /// <summary>Seconds of speech remaining for beak movement.</summary>

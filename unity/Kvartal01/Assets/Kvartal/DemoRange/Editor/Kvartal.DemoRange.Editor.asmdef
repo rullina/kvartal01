@@ -5,6 +5,8 @@
         "Kvartal.Actors.Civilian",
         "Kvartal.DemoPistol",
         "Kvartal.DemoPistol.Editor",
+        "Kvartal.FpsViewmodelLab",
+        "Kvartal.FpsViewmodelLab.Editor",
         "Kvartal.DemoRange",
         "Kvartal.DemoReactions",
         "Kvartal.Vehicles.NivaPilot"

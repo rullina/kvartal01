@@ -1,7 +1,7 @@
 {
     "name": "Kvartal.Bench.Tests",
     "includePlatforms": ["Editor"],
-    "references": ["Kvartal.Bench"],
+    "references": ["Kvartal.Bench", "Kvartal.Game"],
     "optionalUnityReferences": ["TestAssemblies"],
     "defineConstraints": ["UNITY_INCLUDE_TESTS"],
     "autoReferenced": false
