@@ -113,7 +113,7 @@ jobs:
           tag="p21-${SOURCE_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           zipfile="$RUNNER_TEMP/$tag.zip"
           sudo chown -R "$(id -u):$(id -g)" "$PROJECT/Build/BodyLab"
-          cp credits/demo-compare-models.md credits/niva-pilot.txt "$RUNNER_TEMP/notices/"
+          cp credits/demo-compare-models.md credits/niva-pilot.txt credits/i13-font.txt "$RUNNER_TEMP/notices/"
           cp tools/body-lab/README.md "$PROJECT/Build/BodyLab/"
           cp -r "$RUNNER_TEMP/notices" "$PROJECT/Build/BodyLab/"
           (cd "$PROJECT/Build/BodyLab" && zip -q -r "$zipfile" . -x '*DoNotShip*' '*DontShip*')

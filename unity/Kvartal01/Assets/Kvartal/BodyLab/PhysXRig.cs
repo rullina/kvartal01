@@ -55,8 +55,8 @@ namespace Kvartal.BodyLab
                 j.angularXMotion=j.angularYMotion=j.angularZMotion=ConfigurableJointMotion.Limited;
                 bool knee=i==12 || i==15;
                 float angle=i<=4 ? 32 : 85;
-                j.lowAngularXLimit=new SoftJointLimit{limit=knee?-5:-angle};
-                j.highAngularXLimit=new SoftJointLimit{limit=knee?125:angle};
+                j.lowAngularXLimit=new SoftJointLimit{limit=knee?-125:-angle};
+                j.highAngularXLimit=new SoftJointLimit{limit=knee?5:angle};
                 j.angularYLimit=j.angularZLimit=new SoftJointLimit{limit=knee?8:angle*.65f};
                 j.rotationDriveMode=RotationDriveMode.Slerp;
             }

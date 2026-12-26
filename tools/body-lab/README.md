@@ -21,3 +21,9 @@ momentum during contact. Ground and controller forces can affect that estimate.
 The automated benchmark warms 15 frames and samples 60 rendered frames with
 two fixed steps per frame, VSync off. Report Wine software rendering separately
 from a physical Windows machine. A pass checks pose thresholds. Review motion by eye.
+
+Interactive play caps catch-up at six fixed steps per rendered frame, or two
+with 40 or 80 fighters. The entire scene slows under overload. The solver and
+the car never take a longer step to catch up. Slider changes apply on restart.
+The automated check runs each scenario at both weights and measures frame times
+with the 75 kg fighter. Yellow marks the selected engine, weight, count and trial.

@@ -68,7 +68,7 @@ namespace Kvartal.BodyLab
                     Push(11,new Vector3(1,-3,-12)); Push(12,Vector3.forward*3);
                     break;
                 case Trial.Arm: Push(5,new Vector3(-4,0,-8)); break;
-                case Trial.Torso: Push(2,new Vector3(4,0,-32)); break;
+                case Trial.Torso: Push(2,new Vector3(4,0,-48)); break;
             }
         }
         public void Drive(float z,float speed)
@@ -116,14 +116,19 @@ namespace Kvartal.BodyLab
                     if(i==Body.Id[13]) goal+=new Vector3(0,.27f,-.35f)*bend;
                     if(i==Body.Id[5]) goal+=new Vector3(.02f,-.27f,.15f)*bend;
                     if(i==Body.Id[6]) goal=Vector3.Lerp(goal,At(11)+new Vector3(-.12f,.09f,.04f),bend);
-                    if(i==Body.Id[7]) goal=Vector3.Lerp(goal,At(11)+new Vector3(-.02f,-.04f,.01f),bend);
+                    if(i==Body.Id[7])
+                    {
+                        // PhysX hand and thigh boxes stop at contact. Keep native targets on the skin.
+                        var offset=Body is PhysXRig?new Vector3(.035f,0,-.015f):new Vector3(-.02f,-.04f,.01f);
+                        goal=Vector3.Lerp(goal,At(11)+offset,bend);
+                    }
                     if(i==Body.Id[2] || i==Body.Id[4]) goal+=new Vector3(-.07f,-.4f,.42f)*bend;
                     if(i==0) goal+=new Vector3(.06f,-.32f,-.17f)*bend;
                 }
                 if(trial==Trial.Arm && i==Body.Id[6]) goal+=new Vector3(-.17f,.24f,.2f)*bend;
                 if(trial==Trial.Torso && i==Body.Id[10]) goal=Vector3.Lerp(goal,At(2)+Vector3.forward*.14f,bend);
                 float drive=leg?1+2*bend:1;
-                if(leg && (i==Body.Id[7] || i==Body.Id[6])) drive+=7*bend;
+                if(leg && (i==Body.Id[7] || i==Body.Id[6])) drive+=(Body is PhysXRig?11:7)*bend;
                 var a=(goal-Body.Pose[i].Position)*(175*drive)-velocity[i]*(23*Mathf.Sqrt(drive));
                 if(Body is PhysXRig || Height<.76f) a.y+=9.81f;
                 Body.Impulse(i,Vector3.ClampMagnitude(a,leg?230:58)*(Body.Mass[i]*Course.Dt));

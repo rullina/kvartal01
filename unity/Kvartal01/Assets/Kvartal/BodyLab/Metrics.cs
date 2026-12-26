@@ -93,7 +93,7 @@ namespace Kvartal.BodyLab
                     _=>false
                 };
                 if(!pass) failed++;
-                Debug.Log($"P21 CHECK {engine} {Lead.Kg:F0}kg {trial} {(pass?"PASS":"FAIL")} low={low:F2} high={high:F2} up={up} step={stepSupport} wall={wallHit} inside={inside} knee={knee:F0} lean={lean:F0} reach={initialReach:F2}->{reach:F2} arm={arm:F2} torso={chest:F2} hoodTicks={hood} under={under} transfer={Lead.Transfer:F1}Ns");
+                Debug.Log($"P21 CHECK {engine} {Lead.Kg:F0}kg {trial} {(pass?"PASS":"FAIL")} low={low:F2} high={high:F2} up={up} step={stepSupport} wall={wallHit} inside={inside} knee={knee:F0} lean={lean:F0} reach={initialReach:F4}->{reach:F4} arm={arm:F2} torso={chest:F4} hoodTicks={hood} under={under} transfer={Lead.Transfer:F1}Ns");
             }
             NextCheck();
         }

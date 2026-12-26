@@ -17,6 +17,7 @@ namespace Kvartal.BodyLab
         Engine engine;
         Trial trial;
         Camera eye;
+        Font uiFont;
         Rigidbody car;
         GameObject cast;
         Vector3 focus;
@@ -182,8 +183,8 @@ namespace Kvartal.BodyLab
                 float dt=Time.unscaledDeltaTime;
                 fps=Mathf.Lerp(fps,1/Mathf.Max(.0001f,dt),.1f);
                 // Limit work, never enlarge a step or advance the vehicle outside the solver.
-                if(!automatic) elapsed+=dt;
-                int steps=automatic ? (benchmark?2:12) : Mathf.Min(12,(int)(elapsed/Course.Dt));
+                if(!automatic) elapsed=Mathf.Min(elapsed+dt,.1f);
+                int steps=automatic ? (benchmark?2:12) : Mathf.Min(amount>=40?2:6,(int)(elapsed/Course.Dt));
                 if(!automatic) elapsed-=steps*Course.Dt;
                 for(int i=0;i<steps;i++) Simulate();
                 foreach(var f in fighters) f.Present();
@@ -207,46 +208,75 @@ namespace Kvartal.BodyLab
         }
         void Select(Engine chosen) { engine=chosen; ResetTrial(trial); }
 
+        GUIStyle caption, button, active;
+        static readonly Color Ink = new(.055f,.085f,.115f,.96f);
+        static readonly Color Amber = new(1f,.77f,.31f);
+        static void Fill(Rect area,Color color)
+        {
+            var old=GUI.color;
+            GUI.color=color;
+            GUI.DrawTexture(area,Texture2D.whiteTexture);
+            GUI.color=old;
+        }
+        void PrepareUi()
+        {
+            if(caption!=null) return;
+            uiFont=Resources.Load<Font>("KvartalPauseFont");
+            caption=new GUIStyle(GUI.skin.label) {font=uiFont,fontSize=13,alignment=TextAnchor.MiddleLeft};
+            caption.normal.textColor=new Color(.91f,.94f,.98f);
+            button=new GUIStyle(caption) {alignment=TextAnchor.MiddleCenter};
+            button.hover.textColor=Color.white;
+            button.active.textColor=Amber;
+            active=new GUIStyle(button);
+            active.normal.textColor=active.hover.textColor=active.active.textColor=Ink;
+        }
+
+        bool Key(Rect r,string text,bool selected=false)
+        {
+            bool over=r.Contains(Event.current.mousePosition);
+            Fill(r,selected?Amber:over?new Color(.25f,.37f,.47f):new Color(.13f,.19f,.25f));
+            return GUI.Button(r,text,selected?active:button);
+        }
+
         void OnGUI()
         {
-            if(error!=null) { GUI.Box(new Rect(15,15,640,80),error); return; }
-            if(fighters.Count==0) return;
-            GUI.Box(new Rect(Screen.width-245,16,226,48),$"{Names[(int)engine]}    /    {amount}    /    {fps:F0} FPS\n{Lead.Kg:F1} kg     {speed*3.6f:F1} km/h     {tick/120f:F1} s");
-            if(hidden) return;
-            GUILayout.BeginArea(new Rect(16,16,312,406),GUI.skin.box);
-            GUILayout.Label("  K V A R T A L   /   01      +      BODY LAB    2.1");
-            int choice=GUILayout.Toolbar((int)engine,Names,GUILayout.Height(30));
-            if(choice!=(int)engine) Select((Engine)choice);
-            GUILayout.Space(6);
-            bool next=GUILayout.Toolbar(armor?1:0,new[]{"Civilian","Armored"})==1;
-            if(next!=armor) {armor=next; ResetTrial(trial);}
-            GUILayout.Label($"  Civilian    {civilian:F0} kg                  Armored    {armored:F0} kg");
-            GUILayout.BeginHorizontal();
-            civilian=Mathf.Round(GUILayout.HorizontalSlider(civilian,50,120));
-            armored=Mathf.Round(GUILayout.HorizontalSlider(armored,75,150));
-            GUILayout.EndHorizontal();
-            GUILayout.Label($"  Niva    {selectedSpeed*3.6f:F0} km/h    ·    Apply with restart");
-            selectedSpeed=GUILayout.HorizontalSlider(selectedSpeed,4,14);
-            GUILayout.Space(8);
-            int n=GUILayout.Toolbar(Array.IndexOf(Counts,amount),new[]{"1","10","40","80"});
-            if(Counts[n]!=amount) {amount=Counts[n]; ResetTrial(trial);}
-            GUILayout.Space(8);
-            for(int r=0;r<3;r++)
+            PrepareUi();
+            if(error!=null)
             {
-                GUILayout.BeginHorizontal();
-                for(int c=0;c<3;c++)
-                {
-                    int i=r*3+c;
-                    GUI.backgroundColor=(int)trial==i?Color.yellow:Color.white;
-                    if(GUILayout.Button($"{i+1}  {Tests[i]}",GUILayout.Width(93),GUILayout.Height(32))) ResetTrial((Trial)i);
-                }
-                GUILayout.EndHorizontal();
+                Fill(new Rect(15,15,700,60),Ink);
+                GUI.Label(new Rect(24,18,680,54),error,caption);
+                return;
             }
-            GUI.backgroundColor=Color.white;
-            if(GUILayout.Button("R    /    Restart",GUILayout.Height(30))) ResetTrial(trial);
-            GUILayout.Label("  F1–F3   engine       Tab   panel       Esc   quit\n  Right drag   orbit       Wheel   zoom");
-            GUILayout.EndArea();
+            if(fighters.Count==0) return;
+            var hud=new Rect(Screen.width-262,16,246,60);
+            Fill(hud,Ink);
+            GUI.Label(hud,$"{Names[(int)engine]}    /    {amount}    /    {fps:F0} FPS\n{Lead.Kg:F1} kg     {speed*3.6f:F1} km/h     {tick/120f:F1} s",button);
+            if(hidden) return;
+            GUI.BeginGroup(new Rect(16,16,338,432));
+            Fill(new Rect(0,0,338,432),Ink);
+            Fill(new Rect(0,0,4,36),Amber);
+            GUI.Label(new Rect(16,4,310,28),"K V A R T A L   /   01        BODY LAB    2.1",caption);
+            if(Key(new Rect(14,40,70,30),Names[0],engine==Engine.ARSA)) Select(Engine.ARSA);
+            if(Key(new Rect(88,40,130,30),Names[1],engine==Engine.Open)) Select(Engine.Open);
+            if(Key(new Rect(222,40,102,30),Names[2],engine==Engine.PhysX)) Select(Engine.PhysX);
+            if(Key(new Rect(14,82,153,28),$"Civilian   {civilian:F0} kg",!armor)) {armor=false;ResetTrial(trial);}
+            if(Key(new Rect(171,82,153,28),$"Armored   {armored:F0} kg",armor)) {armor=true;ResetTrial(trial);}
+            civilian=Mathf.Round(GUI.HorizontalSlider(new Rect(14,118,153,18),civilian,50,120));
+            armored=Mathf.Round(GUI.HorizontalSlider(new Rect(171,118,153,18),armored,75,150));
+            GUI.Label(new Rect(14,136,310,22),$"Niva   {selectedSpeed*3.6f:F0} km/h       Apply sliders with R",caption);
+            selectedSpeed=GUI.HorizontalSlider(new Rect(14,164,310,18),selectedSpeed,4,14);
+            GUI.Label(new Rect(14,188,78,28),"Fighters",caption);
+            for(int i=0;i<4;i++)
+                if(Key(new Rect(92+i*59,188,55,28),Counts[i].ToString(),Counts[i]==amount))
+                { amount=Counts[i]; ResetTrial(trial); }
+            for(int i=0;i<9;i++)
+                if(Key(new Rect(14+i%3*105,230+i/3*34,100,30),$"{i+1}   {Tests[i]}",(int)trial==i))
+                    ResetTrial((Trial)i);
+            if(Key(new Rect(14,342,310,30),"R    /    Restart")) ResetTrial(trial);
+            GUI.Label(new Rect(14,378,310,46),"F1-F3   engine     Tab   panel     Esc   quit\nRight drag   orbit      Wheel   zoom",caption);
+            GUI.EndGroup();
         }
+
         void OnDestroy()
         {
             Clear(); log?.Dispose();
