@@ -197,8 +197,13 @@ namespace Kvartal.Vehicles.Pilot
             Quaternion overturned = wheel.localRotation;
             yield return new WaitForSeconds(.25f);
             yield return new WaitForEndOfFrame();
-            overturnedWheelsPassed = Check(car.Contacts == 0 && Quaternion.Angle(overturned, wheel.localRotation) < .5f,
-                "wheel stops spinning when the car is overturned");
+            if (!Check(car.Contacts == 0 && Quaternion.Angle(overturned, wheel.localRotation) < .5f,
+                    "wheel stops spinning when the car is overturned")) yield break;
+
+            car.Recover();
+            yield return new WaitForSeconds(1.5f);
+            overturnedWheelsPassed = Check(car.transform.up.y > .98f && car.Contacts == 4 && car.Speed < .5f,
+                "reset puts the car back on four wheels");
         }
 
         bool CheckCourtyardDamage()

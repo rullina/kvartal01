@@ -3,6 +3,7 @@
     "rootNamespace": "Kvartal.Vehicles.Pilot",
     "references": [
         "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
         "Kvartal.Core.Controls",
         "Kvartal.Core.Controls.Unity",
         "Kvartal.Core.Player",

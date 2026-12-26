@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Kvartal.Contracts;
+using Kvartal.Core.Ballistics;
 using Kvartal.Vehicles.Drive;
 using Kvartal.Vehicles.Niva;
 using Kvartal.Vehicles.Niva.UnityAdapters;
@@ -17,6 +18,10 @@ namespace Kvartal.Vehicles.Pilot
     public sealed class NivaPilotCar : MonoBehaviour
     {
         public static readonly int RoadMask = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
+
+        /// <summary>The body box of the car. It clears the road; the wheels are rays.</summary>
+        public static readonly Vector3 ColliderCenter = new Vector3(0f, .86f, 0f);
+        public static readonly Vector3 ColliderSize = new Vector3(1.58f, 1.18f, 3.53f);
 
         // Chassis hub order is front left, rear left, front right, rear right.
         static readonly string[] WheelNames = { "WheelFL", "WheelRL", "WheelFR", "WheelRR" };
@@ -264,6 +269,27 @@ namespace Kvartal.Vehicles.Pilot
             chassis.ChangeMode(seated ? DriveMode.Driver : DriveMode.Park);
         }
 
+        /// <summary>Puts the car back on its wheels where it is, repaired and stopped.</summary>
+        public void Recover()
+        {
+            Vector3 forward = Vector3.ProjectOnPlane(body.rotation * Vector3.forward, Vector3.up);
+            // Standing on its nose or tail, the roof or floor gives the heading.
+            if (forward.sqrMagnitude < .04f) forward = Vector3.ProjectOnPlane(body.rotation * Vector3.up, Vector3.up);
+            Quaternion rotation = Quaternion.LookRotation(forward.normalized, Vector3.up);
+            Vector3 position = body.position;
+            if (gameObject.scene.GetPhysicsScene().Raycast(position + Vector3.up, Vector3.down, out RaycastHit ground,
+                10f, RoadMask, QueryTriggerInteraction.Ignore)) position.y = ground.point.y + .05f;
+            body.position = position;
+            body.rotation = rotation;
+            transform.SetPositionAndRotation(position, rotation);
+            body.linearVelocity = body.angularVelocity = Vector3.zero;
+            damagedContacts.Clear();
+            if (DamageReady) damage.ResetAll();
+            pedals = Vector2.zero;
+            brake = false;
+            chassis.Reset();
+        }
+
         public void SetControls(Vector2 movement, bool handbrake)
         {
             pedals = movement;
@@ -386,21 +412,6 @@ namespace Kvartal.Vehicles.Pilot
                 }
             }
 
-            public bool Frozen
-            {
-                get => body.isKinematic;
-                set
-                {
-                    if (value == body.isKinematic) return;
-                    if (value)
-                    {
-                        body.linearVelocity = Vector3.zero;
-                        body.angularVelocity = Vector3.zero;
-                    }
-                    body.isKinematic = value;
-                }
-            }
-
             public void ApplyForce(NumVector force, NumVector offset) =>
                 body.AddForceAtPosition(NivaAxes.ToUnity(force), body.position + NivaAxes.ToUnity(offset));
 
@@ -427,7 +438,15 @@ namespace Kvartal.Vehicles.Pilot
                 return false;
             }
 
-            public int Surface(NumVector point) => 0; // Dry test track.
+            // Tagged ground sets the grip (BulletSurface in our scenes, ISurface in imported worlds).
+            public int Surface(NumVector point)
+            {
+                Vector3 above = NivaAxes.ToUnity(point) + Vector3.up * .05f;
+                if (!scene.Raycast(above, Vector3.down, out RaycastHit result, .15f, RoadMask,
+                    QueryTriggerInteraction.Ignore)) return (int)DriveSurface.Dry;
+                BulletSurface tag = result.collider.GetComponentInParent<BulletSurface>();
+                return (int)DriveSurfaces.From(tag ? tag.surface : result.collider.GetComponentInParent<ISurface>()?.SurfaceMeta);
+            }
         }
     }
 }

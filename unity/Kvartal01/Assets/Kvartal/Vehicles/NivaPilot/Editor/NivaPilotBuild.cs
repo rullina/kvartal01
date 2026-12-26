@@ -104,8 +104,8 @@ namespace Kvartal.Vehicles.Pilot.Editor
             body.collisionDetectionMode = courtyard
                 ? CollisionDetectionMode.ContinuousDynamic : CollisionDetectionMode.ContinuousSpeculative;
             var collider = carObject.AddComponent<BoxCollider>();
-            collider.center = new Vector3(0f, .86f, 0f);
-            collider.size = new Vector3(1.58f, 1.18f, 3.53f);
+            collider.center = NivaPilotCar.ColliderCenter;
+            collider.size = NivaPilotCar.ColliderSize;
             var car = carObject.AddComponent<NivaPilotCar>();
 
             var imported = (GameObject)PrefabUtility.InstantiatePrefab(model, carObject.transform);
