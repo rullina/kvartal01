@@ -1,7 +1,9 @@
 using System;
 using Kvartal.Actors.Civilian;
 using Kvartal.Contracts;
+#if !KVARTAL_GAME
 using Kvartal.I13;
+#endif
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoAudio;
 using Kvartal.DemoPistol;
@@ -38,7 +40,9 @@ namespace Kvartal.DemoRange
 
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
+#if !KVARTAL_GAME
         DuoSession duo;
+#endif
         GUIStyle ammo;
         D1View weaponView;
         D2Encounter encounter;
@@ -84,7 +88,11 @@ namespace Kvartal.DemoRange
             weaponView = GetComponent<D1View>();
             receiver.Health = health;
             FixedUpdate();
+#if !KVARTAL_GAME
             bool useDuo = DuoSession.Requested;
+#else
+            const bool useDuo = false;
+#endif
             if (!useDuo) weapons = new CourtyardWeapons(weaponPrefab, view);
             var simulation = session.BindGameplay(view, feet, D2Encounter.BulletMask, health, weapons);
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
@@ -99,6 +107,7 @@ namespace Kvartal.DemoRange
                 boxPush = feet.gameObject.AddComponent<CourtyardBoxPush>();
                 boxPush.Box = roomBox;
             }
+#if !KVARTAL_GAME
             if (useDuo)
             {
                 encounter.Officer.gameObject.SetActive(false);
@@ -106,6 +115,7 @@ namespace Kvartal.DemoRange
                 duo.Install(yard.parent, view, session, pilot);
             }
             else
+#endif
             {
                 pilot.Exited += encounter.AfterExit;
                 if (yarikMaterial)
@@ -130,8 +140,11 @@ namespace Kvartal.DemoRange
                 ResetRun();
                 return;
             }
+#if !KVARTAL_GAME
             if (duo) duo.AfterView(ready && !health.IsDowned);
-            else session.TickAfterView(ready, pilot.BaseFieldOfView);
+            else
+#endif
+                session.TickAfterView(ready, pilot.BaseFieldOfView);
             if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 
@@ -149,7 +162,9 @@ namespace Kvartal.DemoRange
         void ResetRun()
         {
             resetting = true;
+#if !KVARTAL_GAME
             if (duo) duo.enabled = false;
+#endif
             session.ResetSession();
             target.ClearMarks();
             health.Revive();
@@ -162,7 +177,9 @@ namespace Kvartal.DemoRange
 
         void OnDisable()
         {
+#if !KVARTAL_GAME
             if (duo) duo.enabled = false;
+#endif
             if (pilot)
             {
                 pilot.ViewReady -= AfterView;
@@ -182,7 +199,9 @@ namespace Kvartal.DemoRange
             if (ammo == null)
             {
                 ammo = new GUIStyle(GUI.skin.label);
+#if !KVARTAL_GAME
                 if (duo) ammo.font = Resources.Load<Font>("KvartalPauseFont");
+#endif
             }
             if (weapons == null)
             {

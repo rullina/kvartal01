@@ -40,6 +40,11 @@ on:
         description: "Run only I-21 PlayMode in the main project"
         type: boolean
         default: false
+      labs:
+        description: "Run Win64 labs under Wine without publishing a game"
+        type: choice
+        options: [none, all, reaction, officer, duel, zvezda]
+        default: none
       fps_viewmodel_lab:
         description: "Check the isolated FPS stand, including switching and reloads"
         type: boolean
@@ -50,7 +55,7 @@ on:
         default: ""
 
 concurrency:
-  group: ${{ inputs.civilian_playmode && 'unity-civilian-playmode:' || inputs.gameci && inputs.m4 && 'unity-m4-' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
+  group: ${{ inputs.labs && inputs.labs != 'none' && 'unity-labs-' || inputs.civilian_playmode && 'unity-civilian-playmode:' || inputs.gameci && inputs.m4 && 'unity-m4-' || 'unity-' }}${{ inputs.branch || github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -67,13 +72,9 @@ jobs:
     timeout-minutes: 10
     outputs:
       sha: ${{ steps.source.outputs.commit }}
-      reaction: ${{ steps.changed.outputs.reaction }}
       yarik: ${{ steps.changed.outputs.yarik }}
-      officer: ${{ steps.changed.outputs.officer }}
-      zvezda: ${{ steps.changed.outputs.zvezda }}
       artifact: ${{ steps.package.outputs.name }}
       slug: ${{ steps.package.outputs.slug }}
-      duel: ${{ steps.changed.outputs.duel }}
       matrix: ${{ steps.plan.outputs.matrix }}
       count: ${{ steps.plan.outputs.count }}
     steps:
@@ -100,24 +101,13 @@ jobs:
         run: |
           gh api "repos/${GITHUB_REPOSITORY}/pulls/${{ github.event.pull_request.number }}/files?per_page=100" --paginate --jq '.[].filename' > changed.txt
           wc -l changed.txt
-          if grep -q '^unity/Kvartal01/Assets/Kvartal/StandingDuel/' changed.txt; then
-            echo 'duel=true' >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '^unity/Kvartal01/Assets/Kvartal/Zvezda/|^tools/unity-i13/' changed.txt; then
-            echo 'zvezda=true' >> "$GITHUB_OUTPUT"
-          fi
-          if grep -q '^unity/Kvartal01/Assets/Kvartal/CharacterReactionDemo/' changed.txt; then
-            echo 'reaction=true' >> "$GITHUB_OUTPUT"
-          fi
           if grep -Eq '^unity/Kvartal01/Assets/Kvartal/(Story/Yarik|DemoRange)/|^unity/Kvartal[.]Story/' changed.txt; then
             echo 'yarik=true' >> "$GITHUB_OUTPUT"
-          fi
-          if grep -Eq '^unity/Kvartal01/Assets/Kvartal/OfficerImpactLab/|^tools/unity-demo/(officer_lab_report|check_officer_entry)\.py$' changed.txt; then
-            echo 'officer=true' >> "$GITHUB_OUTPUT"
           fi
       - name: Plan Unity jobs
         id: plan
         env:
+          LABS: ${{ inputs.labs }}
           MAIN_ONLY: ${{ inputs.gameci }}
           CIVILIAN: ${{ inputs.civilian_playmode }}
           FPS_LAB: ${{ inputs.fps_viewmodel_lab }}
@@ -135,7 +125,16 @@ jobs:
             echo "::error::fps_viewmodel_lab cannot be combined with gameci or civilian_playmode."
             exit 1
           fi
-          if [ "$MAIN_ONLY" = true ]; then
+          if [ -n "$LABS" ] && [ "$LABS" != none ]; then
+            if [ "${{ github.event_name }}" != workflow_dispatch ] || [ "$BUILD" != true ] || [ "$RELEASE" = true ] ||
+               [ "$MAIN_ONLY" = true ] || [ "$CIVILIAN" = true ] || [ "$FPS_LAB" = true ] ||
+               [ "${{ inputs.save_zip || inputs.m4 || inputs.f1_zip }}" = true ]; then
+              echo "::error::For labs select build only, without game, ZIP or other test options."
+              exit 1
+            fi
+            case "$LABS" in all|reaction|officer|duel|zvezda) ;; *) exit 1 ;; esac
+            args+=(--main-only)
+          elif [ "$MAIN_ONLY" = true ]; then
             if [ "${{ inputs.build }}" != true ]; then echo "::error::gameci=true requires build=true"; exit 1; fi
             args+=(--main-only)
           elif [ "$CIVILIAN" = true ] || [ "$FPS_LAB" = true ]; then
@@ -161,7 +160,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   unity:
-    name: Unity ${{ matrix.path }}
+    name: ${{ inputs.labs && inputs.labs != 'none' && format('Manual Win64 labs ({0})', inputs.labs) || format('Unity {0}', matrix.path) }}
     needs: plan
     if: >-
       needs.plan.outputs.count != '0' &&
@@ -174,6 +173,7 @@ jobs:
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       PROJECT: ${{ matrix.path }}
+      LABS: ${{ github.event_name == 'workflow_dispatch' && inputs.labs != 'none' && inputs.labs || '' }}
       IMAGE: ${{ vars.UNITY_DOCKER_IMAGE || format('unityci/editor:ubuntu-{0}-windows-mono-4.0.0', matrix.version) }}
     steps:
       - name: Check for a Unity license
@@ -238,7 +238,7 @@ jobs:
           python3 .ci/tools/demo-compare/stage_kit.py --download --root "$GITHUB_WORKSPACE"
 
       - name: Import and run EditMode tests with GameCI
-        if: steps.lic.outputs.run == 'true' && matrix.tests && !inputs.gameci && !inputs.civilian_playmode && inputs.fps_lab_delivery_certificate == ''
+        if: steps.lic.outputs.run == 'true' && matrix.tests && env.LABS == '' && !inputs.gameci && !inputs.civilian_playmode && inputs.fps_lab_delivery_certificate == ''
         id: tests
         uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env: *unity-credentials
@@ -291,12 +291,15 @@ jobs:
         env:
           BUILD: ${{ matrix.build && !inputs.fps_viewmodel_lab && (github.event_name != 'workflow_dispatch' || inputs.build) }}
           TESTS: ${{ matrix.tests }}
-          REACTION: ${{ needs.plan.outputs.reaction }}
           YARIK: ${{ needs.plan.outputs.yarik }}
-          OFFICER: ${{ needs.plan.outputs.officer }}
           FPS_LAB_WIN64: ${{ inputs.fps_lab_delivery_certificate != '' }}
         run: |
-          if [ "$FPS_LAB_WIN64" = true ]; then
+          if [ -n "$LABS" ]; then
+            test "$PROJECT" = unity/Kvartal01
+            test -f "$PROJECT/Assets/Kvartal/Game/Editor/LabBuild.cs"
+            echo 'method=Kvartal.Game.Editor.LabBuild.BuildWin64' >> "$GITHUB_OUTPUT"
+            echo 'labs=true' >> "$GITHUB_OUTPUT"
+          elif [ "$FPS_LAB_WIN64" = true ]; then
             echo 'method=Kvartal.FpsViewmodelLab.FpsViewmodelLabScene.BuildWin64' >> "$GITHUB_OUTPUT"
             echo 'fps_lab_win64=true' >> "$GITHUB_OUTPUT"
           elif [ "$BUILD" = true ]; then
@@ -315,12 +318,6 @@ jobs:
                 echo 'route=true' >> "$GITHUB_OUTPUT"
                 if grep -q -- '-kvRouteSource' "$route"; then
                   echo 'route_smoke=true' >> "$GITHUB_OUTPUT"
-                  if [ "$REACTION" = true ]; then
-                    echo 'reaction=true' >> "$GITHUB_OUTPUT"
-                  fi
-                  if [ "$OFFICER" = true ]; then
-                    echo 'officer=true' >> "$GITHUB_OUTPUT"
-                  fi
                   if [ "$YARIK" = true ]; then
                     echo 'yarik=true' >> "$GITHUB_OUTPUT"
                   fi
@@ -350,7 +347,7 @@ jobs:
             cp "$CI_DIR/Editor/KvartalCiBuild.cs" "$editor/"
           fi
 
-      - name: ${{ (steps.prepare.outputs.build == 'true' || steps.prepare.outputs.fps_lab_win64 == 'true') && 'GameCI Win64' || 'GameCI import' }}
+      - name: ${{ (steps.prepare.outputs.labs == 'true' || steps.prepare.outputs.build == 'true' || steps.prepare.outputs.fps_lab_win64 == 'true') && 'GameCI Win64' || 'GameCI import' }}
         if: steps.prepare.outputs.method != ''
         uses: game-ci/unity-builder@0f5bb589bc44895b88a5ce023182e4271420cf54 # v6.0.1
         env: *unity-credentials
@@ -360,10 +357,20 @@ jobs:
           targetPlatform: StandaloneWindows64
           customImage: ${{ env.IMAGE }}
           buildMethod: ${{ steps.prepare.outputs.method }}
-          customParameters: ${{ steps.prepare.outputs.fps_lab_win64 == 'true' && format('-kvFpsLabSource {0}', needs.plan.outputs.sha) || steps.prepare.outputs.route_smoke == 'true' && format('-kvRouteSource {0}{1}', needs.plan.outputs.sha, steps.prepare.outputs.reaction == 'true' && ' -kvReactionBuild' || '') || '' }}
+          customParameters: ${{ steps.prepare.outputs.fps_lab_win64 == 'true' && format('-kvFpsLabSource {0}', needs.plan.outputs.sha) || (steps.prepare.outputs.route_smoke == 'true' || steps.prepare.outputs.labs == 'true') && format('-kvRouteSource {0}', needs.plan.outputs.sha) || '' }}
           buildName: Kvartal01
           allowDirtyBuild: true
           versioning: None
+
+      - name: Check manual lab player
+        if: steps.prepare.outputs.labs == 'true'
+        run: |
+          cd "$PROJECT/Build/Labs/Win64"
+          test -s Kvartal01.exe
+          for module in CharacterReactionDemo OfficerImpactLab Duel Zvezda; do
+            test -s "Kvartal01_Data/Managed/Kvartal.$module.dll"
+          done
+          grep -F "sha=${{ needs.plan.outputs.sha }}" build.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Check player files
         if: steps.prepare.outputs.build == 'true'
@@ -391,23 +398,20 @@ jobs:
           grep 'Win64 Succeeded' build.txt >> "$GITHUB_STEP_SUMMARY"
 
       - name: Install Wine and Xvfb for the player check
-        if: steps.prepare.outputs.fps_lab_win64 == 'true' || (steps.prepare.outputs.route_smoke == 'true' && (!inputs.gameci || inputs.m4))
+        if: steps.prepare.outputs.labs == 'true' || steps.prepare.outputs.fps_lab_win64 == 'true' || (steps.prepare.outputs.route_smoke == 'true' && (!inputs.gameci || inputs.m4))
         env:
           ROUTE_M4: ${{ steps.prepare.outputs.route_m4 }}
-          OFFICER: ${{ steps.prepare.outputs.officer }}
         run: |
           packages=(wine wine64 xvfb xauth libgl1-mesa-dri)
-          if [ "${{ needs.plan.outputs.duel }}" = true ]; then packages+=(ffmpeg xdotool imagemagick mesa-utils x11-xserver-utils); fi
+          if [ -n "$LABS" ]; then packages+=(ffmpeg xdotool imagemagick python3-pil mesa-utils x11-xserver-utils); fi
           if [ "$ROUTE_M4" = true ]; then
             packages+=(xdotool imagemagick python3-pil mesa-utils x11-xserver-utils)
-          elif [ "$OFFICER" = true ]; then
-            packages+=(mesa-utils xdotool imagemagick)
           fi
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
 
       - name: I-13 · D2 officer in Win64 under Wine
-        if: steps.prepare.outputs.officer == 'true'
+        if: steps.prepare.outputs.labs == 'true' && (env.LABS == 'all' || env.LABS == 'officer')
         id: officer
         timeout-minutes: 9
         env:
@@ -424,7 +428,7 @@ jobs:
           result=0
           timeout 420s xvfb-run -a -s '-screen 0 960x540x24' \
             sh -c 'glxinfo -B > "$1/renderer.txt" && shift && exec "$@"' sh "$report" \
-            wine "$PROJECT/Build/Win64/Kvartal01.exe" -force-d3d11 -screen-fullscreen 0 \
+            wine "$PROJECT/Build/Labs/Win64/Kvartal01.exe" -force-d3d11 -screen-fullscreen 0 \
             -screen-width 640 -screen-height 360 -kvOfficerCheck "$win_report" -kvOfficerSource "$SOURCE_SHA" \
             -logFile "$win_report\\player.log" || result=$?
           if [ -f "$report/player.log" ]; then grep '^KV-I13' "$report/player.log" || true; fi
@@ -439,7 +443,7 @@ jobs:
           WINEPREFIX="$RUNNER_TEMP/kvartal-i13-entry-wine" WINEDEBUG="-all,err+all" \
             timeout 140s xvfb-run -a -s '-screen 0 1024x768x24' \
               sh -c 'wineboot -u && exec "$@"' sh python3 -B tools/unity-demo/check_officer_entry.py \
-              "$PROJECT/Build/Win64/Kvartal01.exe" "$report/entry"
+              "$PROJECT/Build/Labs/Win64/Kvartal01.exe" "$report/entry"
 
       - name: I-13 · Lab measurements and frames
         if: always() && (steps.officer.outcome == 'success' || steps.officer.outcome == 'failure')
@@ -452,7 +456,7 @@ jobs:
 
       - name: I-13 · Win64 duel, synchronized capture and timing
         id: duel
-        if: needs.plan.outputs.duel == 'true' && steps.prepare.outputs.route_smoke == 'true'
+        if: steps.prepare.outputs.labs == 'true' && (env.LABS == 'all' || env.LABS == 'duel')
         timeout-minutes: 24
         env:
           WINEPREFIX: ${{ runner.temp }}/kvartal-route-wine
@@ -467,7 +471,7 @@ jobs:
           xvfb-run -a glxinfo -B | tee "$report/renderer.txt"
           result=0
           timeout 1320s xvfb-run -a -s '-screen 0 960x540x24' \
-            wine "$PROJECT/Build/Win64/Kvartal01.exe" -force-d3d11 -screen-fullscreen 0 \
+            wine "$PROJECT/Build/Labs/Win64/Kvartal01.exe" -force-d3d11 -screen-fullscreen 0 \
             -screen-width 640 -screen-height 360 -kvDuelProof "$win_report" \
             -logFile "$win_report\player.log" || result=$?
           if [ -f "$report/player.log" ]; then tail -n 65 "$report/player.log"; fi
@@ -476,7 +480,7 @@ jobs:
           python3 tools/unity-demo/encode_duel.py "$report"
           python3 tools/unity-demo/standing_duel.py "$report" "$report/duel.html" "${{ needs.plan.outputs.sha }}"
           xvfb-run -a -s '-screen 0 960x540x24' timeout --foreground 160s bash tools/unity-demo/check_duel.sh \
-            "$report" "$PROJECT/Build/Win64/Kvartal01.exe"
+            "$report" "$PROJECT/Build/Labs/Win64/Kvartal01.exe"
           cat "$report/result.txt" >> "$GITHUB_STEP_SUMMARY"
 
       - name: I-13 · Duel frames and log
@@ -571,14 +575,14 @@ jobs:
           fi
 
       - name: I-13 · Two libraries and 84 trials under Wine
-        if: needs.plan.outputs.zvezda == 'true' && steps.prepare.outputs.route_smoke == 'true'
+        if: steps.prepare.outputs.labs == 'true' && (env.LABS == 'all' || env.LABS == 'zvezda')
         timeout-minutes: 16
         run: |
           sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
-          bash tools/unity-i13/smoke.sh "$PROJECT"
+          bash tools/unity-i13/smoke.sh "$PROJECT" "$PROJECT/Build/Labs/Win64"
 
       - name: Check Win64 mannequin physics under Wine
-        if: steps.prepare.outputs.reaction == 'true'
+        if: steps.prepare.outputs.labs == 'true' && (env.LABS == 'all' || env.LABS == 'reaction')
         timeout-minutes: 10
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
@@ -590,7 +594,7 @@ jobs:
           report="$RUNNER_TEMP/kvartal-reaction"
           mkdir -p "$report"
           win_report="Z:${report//\//\\}"
-          cd "$PROJECT/Build/Win64"
+          cd "$PROJECT/Build/Labs/Win64"
           result=0
           timeout 420s xvfb-run -a -s '-screen 0 1280x800x24' \
             wine ./Kvartal01.exe -force-d3d11 -screen-fullscreen 0 -screen-width 1024 -screen-height 720 \
@@ -772,7 +776,7 @@ jobs:
   release:
     name: Pre-release Win64
     needs: [plan, unity]
-    if: github.event_name == 'workflow_dispatch' && inputs.build && inputs.release && !inputs.civilian_playmode && !inputs.fps_viewmodel_lab
+    if: github.event_name == 'workflow_dispatch' && inputs.build && inputs.release && (!inputs.labs || inputs.labs == 'none') && !inputs.civilian_playmode && !inputs.fps_viewmodel_lab
     runs-on: ubuntu-24.04
     permissions:
       actions: read

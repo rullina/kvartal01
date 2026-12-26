@@ -46,6 +46,39 @@ namespace Kvartal.Game.Tests
         }
 
         [Test]
+        public void LabBuildKeepsCourtyardAtZeroAndAllManualScenes()
+        {
+            string[] scenes = LabBuild.Scenes("courtyard");
+            Assert.AreEqual("courtyard", scenes[0]);
+            CollectionAssert.AreEquivalent(new[] { "CharacterReactionDemo", "OfficerImpactLab", "StandingDuel" },
+                scenes.Skip(1).Select(path => AssetDatabase.LoadAssetAtPath<SceneAsset>(path).name));
+        }
+
+        [Test]
+        public void GameFilterDistinguishesLabModulesFromGameplayAndLeavesOtherBuildsAlone()
+        {
+            string[] labs = { "Kvartal.CharacterReactionDemo.dll", "Kvartal.OfficerImpactLab.dll",
+                "Kvartal.Duel.dll", "Kvartal.Zvezda.dll", "Managed/Kvartal.DemoCompare.RoomRuntime.dll",
+                "Plugins/x86_64/kv_dc_arsa.dll", "Kvartal.Bench.dll" };
+            string[] game = { "Kvartal.Game.dll", "Kvartal.DemoRange.dll", "Kvartal.DemoReactions.dll",
+                "Kvartal.DemoPistol.dll", "Kvartal.Vehicles.NivaPilot.dll", "Kvartal.Bootstrap.dll" };
+            Assert.IsTrue(labs.All(GameBuildFilter.IsLabModule));
+            Assert.IsFalse(game.Any(GameBuildFilter.IsLabModule));
+            Assert.AreSame(labs, new GameBuildFilter().OnFilterAssemblies(BuildOptions.StrictMode, labs));
+        }
+
+        [Test]
+        public void LabAssetCheckAllowsOnlyScriptMetadataUnderLabRoots()
+        {
+            const string script = "Assets/Kvartal/DemoCompare/Contracts/DemoSession.cs";
+            Assert.IsFalse(GameBuildFilter.IsLabAsset(script, typeof(MonoScript)));
+            Assert.IsTrue(GameBuildFilter.IsLabAsset(script, typeof(TextAsset)));
+            Assert.IsTrue(GameBuildFilter.IsLabAsset("Assets/Kvartal/Zvezda/Resources/ZvezdaHUD.bytes", typeof(TextAsset)));
+            Assert.IsTrue(GameBuildFilter.IsLabAsset("Assets/Kvartal/DemoCompare/ActorView/Resources/model.fbx", typeof(Mesh)));
+            Assert.IsFalse(GameBuildFilter.IsLabAsset("Assets/Kvartal/DemoReactions/Resources/D2Officer.prefab", typeof(GameObject)));
+        }
+
+        [Test]
         public void GameSceneHasOneGameRootAndThePlayableCourtyard()
         {
             if (!Application.isBatchMode) Assert.Ignore("Run in a disposable batch editor: the builder saves its generated scene.");
