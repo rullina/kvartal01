@@ -1,11 +1,11 @@
 ---
 name: research
-description: Find precedents, limits, and reusable work on request or for Foundation. Interviews and trials are separate.
+description: Find precedents, limits, and reusable work for Foundation or on request, e.g. «Включи Ресерч», «Исследуй аналоги» or «Что уже есть?». Interviews and trials are separate.
 ---
 
 # Research
 
-Answer the user directly or return findings to the calling skill for its current decision. Use English throughout.
+On direct request, answer in the user’s language unless asked otherwise. For a calling skill, return findings in concise English for its current decision.
 
 Identify the desired outcome, pending choice, and evidence that could reverse it. Check prior work and uncertainties. Treat suggested technology as optional unless required. Clarify only an unclear subject. Start with available work.
 

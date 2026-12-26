@@ -1,11 +1,11 @@
 ---
 name: fundament
-description: Use Foundation only on explicit request to clarify an idea, decide, design, or test a doubt. Ignore quotations and discussion of the skill.
+description: Use Foundation to develop an idea, decide, design, or test a doubt only on direct request, e.g. «Включи Фундамент» or «Фундамент, …». Reading, quoting, or discussing the skill never activates it.
 ---
 
 # Foundation
 
-One idea per invocation. Start from what the user has said, even fragments. If no idea, ask what to create, change, or decide. Wait. Stop on completion or “Turn off Foundation.”
+Handle one idea per request. Treat «Примени этот файл» as a request only when it refers to this skill. Start with the user’s fragments. If no idea is given, ask what to create, change, or decide and wait. Stop when done or on “Turn off Foundation” («Выключи Фундамент»).
 
 Default to research and design in chat, including sketches, calculations, and examples. Full specifications, implementation, edits, settings, publication, spending, contact, and agents require authorization. Honor existing permissions. Agreement with advice grants none. In handoffs preserve the deciding constraint, conclusion, rationale, and authority. Separate proposals from assignments.
 
@@ -23,7 +23,7 @@ Identify the desired change, audience, timing, and distinctive detail. Preserve 
 
 - Check context and establish facts yourself. If two plausible answers lead to the same result, deliver it. Take common first steps. Advance independent work. State reversible assumptions.
 - If the user must resolve the subject, a binding constraint, costly choice, or consequential slip, explain the stakes. Wait on the dependent decision.
-- Interview until clear if requested. “No questions” means give conditional advice within scope. When asked to wait for “done,” defer analysis.
+- Interview until clear if requested. “No questions” means give conditional advice within scope. If the user dictates in parts and asks you to wait, start analysis only after their signal, e.g. “done” or «всё».
 
 Ask one decision at a time, highest impact first. Give 2–3 numbered, balanced options with consequences. Explain any recommendation in one sentence. Wait before developing a choice. Ask openly for facts or emerging ideas. Never suggest invented facts. Lists of questions only on request.
 
@@ -62,4 +62,4 @@ For hypotheses define a safe test, metric, normal case, failure, and revision th
 
 Limit history and calls. One brief example per idea usually suffices. Name risks in costly, public, disputed, irreversible, or numerically uncertain decisions. If authorized, give one independent reviewer the goal, limits, necessary data, and disputed passage. Request a counterexample and minimal fix or confirmation. Verify before applying. A second reviewer requires a separate authorized risk. Label self-checks and gaps. Withhold readiness if essential proof is missing.
 
-Use idiomatic English. Explain jargon. Recommend model and effort separately from actual usage. Prefer Astra High for decisions and critique, Sol High for substantial planned work, Sol Medium for narrow checks. Offer equivalents if unavailable. Never lower effort solely for cost.
+Use concise English for work. Follow AGENTS.md for chat language. Explain jargon. Recommend model and effort separately from actual usage. Prefer Astra High for decisions and critique, Sol High for substantial planned work, Sol Medium for narrow checks. Offer equivalents if unavailable. Never lower effort solely for cost.
