@@ -10,17 +10,10 @@ namespace Kvartal.Vehicles.Pilot
 {
     public sealed class NivaPilot : MonoBehaviour
     {
-        const float StandingEye = 1.62f;
-        const float DoorReach = 2.1f;
         const float ExitSpeed = .15f;
         const float ViewFov = 62f; // Horizontal FOV is 94° at 16:9.
-        const float CabinPitch = 12f;
         const float CabinYawLimit = 135f;
-        const float ExitViewSeconds = .22f;
-        const float ExitViewRadius = .08f; // Clearance around the camera's near plane.
         static readonly Vector3 DriverEye = new Vector3(-.411f, 1.28f, -.065f);
-        static readonly Vector3 ChaseOffset = new Vector3(2.8f, 2.2f, -4.8f);
-        static readonly int ExitMask = CollisionLayers.ToUnityMask(LayerMasks.PlayerMove);
 
         [SerializeField] NivaPilotCar car;
         [SerializeField] CharacterController walker;
@@ -28,17 +21,15 @@ namespace Kvartal.Vehicles.Pilot
         [SerializeField] bool courtyard;
         [SerializeField] string sourceRevision = "local";
 
-        readonly Collider[] occupied = new Collider[1];
-        PhysicsScene physicsScene;
-        float yaw, pitch, fallSpeed, noteUntil;
+        PilotWalker onFoot;
+        PilotCamera cameraRig;
+        PilotDoor door;
+        float yaw, pitch, noteUntil;
         float nextTrace;
         bool routeTrace;
         string traceRun;
         bool controlsFocused, controlsLocked, appPaused;
         int blockedFrame = -1, inputFrame = -1;
-        Vector3 exitEye;
-        Quaternion exitRotation;
-        float exitBlendRemaining;
         string note;
         GUIStyle label;
         CourtyardPauseMenu pauseMenu;
@@ -69,7 +60,7 @@ namespace Kvartal.Vehicles.Pilot
         bool AllowsFootAction(bool focused, bool locked, float timeScale, int frame) =>
             !Seated && isActiveAndEnabled && walker != null && walker.enabled && walker.gameObject.activeInHierarchy &&
             view != null && view.isActiveAndEnabled && !appPaused && focused && locked && timeScale > 0f &&
-            frame != blockedFrame && exitBlendRemaining <= 0f;
+            frame != blockedFrame && !Rig.Leaving;
 
         // Degrees, +X right and +Y up. Corrections from ViewReady apply to the next pose.
         // Never rotate the camera Transform independently after the event.
@@ -83,6 +74,7 @@ namespace Kvartal.Vehicles.Pilot
         internal bool Seated { get; private set; }
         internal bool CabinView { get; private set; }
         internal bool Walking => walker.enabled;
+        internal bool OnGround => !Seated && walker.enabled && OnFoot.OnGround;
         internal bool Courtyard => courtyard;
         internal string SourceRevision => sourceRevision;
         internal Vector3 WalkerFeet => walker.transform.position;
@@ -103,6 +95,11 @@ namespace Kvartal.Vehicles.Pilot
         (int Frame, bool Focused, bool Locked) ControlContext() => CheckControlContext?.Invoke() ??
             (Time.frameCount, Application.isFocused, Cursor.lockState == CursorLockMode.Locked);
 
+        // Built on first use: tests call single methods without Start.
+        PilotWalker OnFoot => onFoot ??= new PilotWalker(walker, gameObject.scene.GetPhysicsScene());
+        PilotCamera Rig => cameraRig ??= new PilotCamera(view, gameObject.scene.GetPhysicsScene());
+        PilotDoor Door => door ??= new PilotDoor(car, walker, gameObject.scene.GetPhysicsScene());
+
         public void Configure(NivaPilotCar vehicle, CharacterController player, Camera camera,
             bool sharedCourtyard = false, string revision = "local")
         {
@@ -111,11 +108,14 @@ namespace Kvartal.Vehicles.Pilot
             view = camera;
             courtyard = sharedCourtyard;
             sourceRevision = revision;
+            onFoot = null;
+            cameraRig = null;
+            door = null;
         }
 
         void Start()
         {
-            physicsScene = gameObject.scene.GetPhysicsScene();
+            OnFoot.Stand(false);
             yaw = ComparisonMode ? 43f : walker.transform.eulerAngles.y;
             pitch = 9f;
             view.nearClipPlane = .035f;
@@ -144,7 +144,7 @@ namespace Kvartal.Vehicles.Pilot
             pauseMenu?.Close();
             GroundDisplacement = Vector3.zero;
             inputFrame = -1;
-            exitBlendRemaining = 0f;
+            cameraRig?.CancelExit();
             if (view != null) view.fieldOfView = BaseFieldOfView;
             Cursor.lockState = CursorLockMode.None;
             if (pauseMenu != null) Cursor.visible = true;
@@ -203,7 +203,8 @@ namespace Kvartal.Vehicles.Pilot
             // On capture or focus regain, the mouse may report a delta from the previous state.
             Vector2 look = !DrivingCheck && frame == blockedFrame ? Vector2.zero : input.Look;
             // Update consumes one-shot commands. Held commands persist until the next input.
-            if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false);
+            if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false,
+                input.Run, input.Crouch, input.Jump, false);
             if (!Seated && (!walker.enabled || !walker.gameObject.activeInHierarchy)) return;
             if (input.Interact) Interact();
 
@@ -226,35 +227,14 @@ namespace Kvartal.Vehicles.Pilot
             if (controlsAccepted && !paused && focused && locked) inputFrame = frame;
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
-            fallSpeed = walker.isGrounded ? -2f : Mathf.Max(fallSpeed + Physics.gravity.y * Time.deltaTime, -30f);
-            Vector2 step = Vector2.ClampMagnitude(input.Move, 1f);
-            Vector3 walk = Quaternion.Euler(0f, yaw, 0f) * new Vector3(step.x, 0f, step.y) * 3.5f;
-            Vector3 from = WalkerFeet;
-            walker.Move((walk + Vector3.up * fallSpeed) * Time.deltaTime);
-            if (walker.isGrounded) GroundDisplacement = Vector3.ProjectOnPlane(WalkerFeet - from, Vector3.up);
+            GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime);
         }
 
         internal bool AtDriverDoor() => AtDriverDoor(WalkerFeet);
 
-        internal bool AtDriverDoor(Vector3 feet)
-        {
-            Vector3 door = car.DriverDoor;
-            Vector3 offset = feet - door;
-            return Mathf.Abs(offset.y) < walker.height &&
-                Vector3.Dot(offset, car.transform.right) <= .15f &&
-                Vector3.ProjectOnPlane(offset, Vector3.up).sqrMagnitude <= DoorReach * DoorReach &&
-                HasDoorAccess(feet, door);
-        }
+        internal bool AtDriverDoor(Vector3 feet) => Door.Reaches(feet);
 
         internal CharacterController AudioWalker => walker;
-
-        bool HasDoorAccess(Vector3 feet, Vector3 door)
-        {
-            Vector3 origin = feet + Vector3.up * (walker.height * .5f);
-            Vector3 path = door - origin;
-            return !physicsScene.Raycast(origin, path.normalized, path.magnitude, NivaPilotCar.RoadMask,
-                QueryTriggerInteraction.Ignore);
-        }
 
         void Interact()
         {
@@ -262,7 +242,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 if (!AtDriverDoor()) return;
                 blockedFrame = ControlContext().Frame;
-                exitBlendRemaining = 0f;
+                Rig.CancelExit();
                 car.SetDriver(true);
                 walker.enabled = false;
                 Seated = true;
@@ -280,43 +260,25 @@ namespace Kvartal.Vehicles.Pilot
                 return;
             }
 
-            if (!TryExit(-1f, out Vector3 feet) && !TryExit(1f, out feet))
+            OnFoot.Stand(JumpKeyHeld());
+            if (!Door.TryExit(Rig, out Vector3 feet))
             {
                 ShowNote("Рядом с машиной мало места");
                 return;
             }
 
             blockedFrame = ControlContext().Frame;
-            exitEye = view.transform.position;
-            exitRotation = view.transform.rotation;
-            exitBlendRemaining = ExitViewSeconds;
+            Rig.BeginExit();
             car.SetDriver(false);
             Seated = CabinView = false;
             walker.transform.position = feet;
             walker.enabled = true;
-            fallSpeed = 0f;
             Vector3 towardCar = car.DriverDoor - feet;
             yaw = Mathf.Atan2(towardCar.x, towardCar.z) * Mathf.Rad2Deg;
             pitch = 12f;
             note = null;
             if (courtyard) Debug.Log("KV-PLAYABLE EXIT");
             Exited?.Invoke();
-        }
-
-        bool TryExit(float side, out Vector3 feet)
-        {
-            Vector3 probe = car.transform.TransformPoint(new Vector3(1.48f * side, 1.6f, 0f));
-            feet = default;
-            if (!physicsScene.Raycast(probe, Vector3.down, out RaycastHit floor, 2.5f,
-                    NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore) || floor.normal.y < .7f) return false;
-
-            feet = floor.point + Vector3.up * .035f;
-            float radius = walker.radius;
-            Vector3 bottom = feet + Vector3.up * radius;
-            Vector3 top = feet + Vector3.up * (walker.height - radius);
-            return ExitEyeClear(feet + Vector3.up * StandingEye) && HasDoorAccess(feet, car.DoorPosition(side)) &&
-                physicsScene.OverlapCapsule(bottom, top, radius, occupied, ExitMask,
-                QueryTriggerInteraction.Ignore) == 0;
         }
 
         void LateUpdate()
@@ -338,68 +300,10 @@ namespace Kvartal.Vehicles.Pilot
         void UpdateViewPose(float deltaSeconds, int frame)
         {
             if (!Seated)
-            {
-                Vector3 footEye = WalkerFeet + Vector3.up * StandingEye;
-                Quaternion footRotation = Quaternion.Euler(pitch, yaw, 0f);
-                if (exitBlendRemaining > 0f)
-                {
-                    // Check the current eye position instead of the one at the start of the exit.
-                    // If an obstacle later covers the target, keep the pose and leave the action disabled.
-                    if (!ExitEyeClear(footEye)) return;
-
-                    float remaining = blockedFrame == frame ? exitBlendRemaining :
-                        Mathf.Max(0f, exitBlendRemaining - Mathf.Max(0f, deltaSeconds));
-                    float t = Mathf.SmoothStep(0f, 1f, 1f - remaining / ExitViewSeconds);
-                    Vector3 candidate = Vector3.Lerp(exitEye, footEye, t);
-                    // If an obstacle separates the poses, cut directly to the clear on-foot view.
-                    // Skip the Niva's own collider. Its solid body proxy includes the driver's seat.
-                    if (ExitViewPathClear(view.transform.position, candidate))
-                    {
-                        footEye = candidate;
-                        footRotation = Quaternion.Slerp(exitRotation, footRotation, t);
-                    }
-                    else
-                    {
-                        remaining = 0f;
-                    }
-                    exitBlendRemaining = remaining;
-                }
-                view.transform.SetPositionAndRotation(footEye, footRotation);
-                return;
-            }
-
-            Transform vehicle = car.transform;
-            if (CabinView)
-            {
-                view.transform.SetPositionAndRotation(vehicle.TransformPoint(DriverEye),
-                    vehicle.rotation * Quaternion.Euler(CabinPitch + pitch, yaw, 0f));
-                return;
-            }
-
-            Vector3 forward = Vector3.ProjectOnPlane(vehicle.forward, Vector3.up).normalized;
-            if (forward.sqrMagnitude < .01f) forward = Vector3.forward;
-            Quaternion heading = Quaternion.LookRotation(forward) * Quaternion.Euler(0f, yaw, 0f);
-            Vector3 focus = vehicle.position + Vector3.up * .85f;
-            Vector3 offset = heading * (Quaternion.Euler(pitch, 0f, 0f) * ChaseOffset);
-            Vector3 direction = offset.normalized;
-            float distance = offset.magnitude;
-            if (physicsScene.SphereCast(focus, .2f, direction, out RaycastHit hit, distance,
-                    NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore)) distance = Mathf.Max(.25f, hit.distance - .08f);
-            Vector3 eye = focus + direction * distance;
-            view.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(focus + forward * .8f - eye));
-        }
-
-        bool ExitEyeClear(Vector3 eye) => physicsScene.OverlapSphere(eye, ExitViewRadius, occupied,
-            NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore) == 0;
-
-        bool ExitViewPathClear(Vector3 from, Vector3 to)
-        {
-            // SphereCast misses obstacles that already contain the sphere.
-            if (!ExitEyeClear(from) || !ExitEyeClear(to)) return false;
-            Vector3 segment = to - from;
-            float distance = segment.magnitude;
-            return distance <= .0001f || !physicsScene.SphereCast(from, ExitViewRadius, segment / distance,
-                out _, distance, NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore);
+                Rig.Foot(WalkerFeet + Vector3.up * OnFoot.EyeHeight, Quaternion.Euler(pitch, yaw, 0f),
+                    deltaSeconds, blockedFrame == frame);
+            else if (CabinView) Rig.Cabin(car.transform, DriverEye, yaw, pitch);
+            else Rig.Chase(car.transform, yaw, pitch);
         }
 
         void TraceRoute()
@@ -439,7 +343,10 @@ namespace Kvartal.Vehicles.Pilot
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(keys.dKey.isPressed, keys.aKey.isPressed), Axis(keys.wKey.isPressed, keys.sKey.isPressed));
             return new PilotInput(direction, ScaleLook((mouse?.delta.ReadValue() ?? Vector2.zero) * .18f), keys.spaceKey.isPressed,
-                keys.eKey.wasPressedThisFrame, keys.cKey.wasPressedThisFrame);
+                keys.eKey.wasPressedThisFrame, keys.cKey.wasPressedThisFrame,
+                keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed,
+                keys.leftCtrlKey.isPressed || keys.rightCtrlKey.isPressed || keys.cKey.isPressed,
+                keys.spaceKey.isPressed, keys.zKey.wasPressedThisFrame);
 #else
             UpdateCursor(Input.GetMouseButtonDown(0));
             var (_, focused, locked) = ControlContext();
@@ -447,7 +354,19 @@ namespace Kvartal.Vehicles.Pilot
             if (!accepted) return PilotInput.Paused;
             Vector2 direction = new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)), Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S)));
             Vector2 look = new Vector2(ReadLegacyMouseAxis("Mouse X"), ReadLegacyMouseAxis("Mouse Y")) * 3.3f;
-            return new PilotInput(direction, ScaleLook(look), Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.E), Input.GetKeyDown(KeyCode.C));
+            return new PilotInput(direction, ScaleLook(look), Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.E), Input.GetKeyDown(KeyCode.C),
+                Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
+                Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.C),
+                Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.Z));
+#endif
+        }
+
+        static bool JumpKeyHeld()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current?.spaceKey.isPressed == true;
+#else
+            return Input.GetKey(KeyCode.Space);
 #endif
         }
 
@@ -490,7 +409,7 @@ namespace Kvartal.Vehicles.Pilot
             string help = "Щелчок · вернуть управление";
             if (captured)
             {
-                help = "WASD · идти    Мышь · смотреть";
+                help = "WASD · идти    Shift · бег    Пробел · прыжок    Ctrl · присесть    Мышь · смотреть";
                 if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    E · выйти";
                 else if (AtDriverDoor()) help = "E · сесть за руль";
             }
@@ -520,6 +439,7 @@ namespace Kvartal.Vehicles.Pilot
 
             public readonly Vector2 Move, Look;
             public readonly bool Brake, Interact, ChangeView;
+            public readonly bool Run, Crouch, Jump, Prone; // On foot only.
 
             public PilotInput(Vector2 move, Vector2 look, bool brake, bool interact, bool changeView)
             {
@@ -528,6 +448,16 @@ namespace Kvartal.Vehicles.Pilot
                 Brake = brake;
                 Interact = interact;
                 ChangeView = changeView;
+                Run = Crouch = Jump = Prone = false;
+            }
+
+            public PilotInput(Vector2 move, Vector2 look, bool brake, bool interact, bool changeView,
+                bool run, bool crouch, bool jump, bool prone) : this(move, look, brake, interact, changeView)
+            {
+                Run = run;
+                Crouch = crouch;
+                Jump = jump;
+                Prone = prone;
             }
         }
     }

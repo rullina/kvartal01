@@ -124,10 +124,9 @@ namespace Kvartal.Vehicles.Pilot.Editor
                 courtyard ? new Vector3(-5.6f, .035f, -8.95f) : new Vector3(-2.12f, .035f, -10.88f),
                 Quaternion.Euler(0f, courtyard ? 90f : 111f, 0f));
             var walker = player.AddComponent<CharacterController>();
-            walker.radius = .3f;
-            walker.height = 1.8f;
-            walker.center = new Vector3(0f, .9f, 0f);
-            walker.stepOffset = .3f;
+            walker.radius = .29f; // Kvartal.Core.Player capsule; PilotWalker sets the same at run time.
+            walker.height = 1.74f;
+            walker.center = new Vector3(0f, .87f, 0f);
             walker.minMoveDistance = 0f;
 
             var camera = new GameObject("Камера игрока");

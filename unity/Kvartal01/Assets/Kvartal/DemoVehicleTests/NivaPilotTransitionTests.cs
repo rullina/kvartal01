@@ -109,7 +109,7 @@ namespace Kvartal.DemoVehicle.Tests
 
             Call(pilot, "LateUpdate");
             Assert.That(positions, Has.Count.EqualTo(1));
-            Assert.That(Vector3.Distance(positions[0], pilot.PlayerPosition + Vector3.up * 1.62f), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(positions[0], pilot.PlayerPosition + Vector3.up * 1.59f), Is.LessThan(.001f));
             Enter();
             Call(pilot, "LateUpdate");
             Assert.That(states, Has.Count.EqualTo(2));
@@ -127,7 +127,7 @@ namespace Kvartal.DemoVehicle.Tests
             Assert.That(states, Has.Count.EqualTo(4));
             Assert.That(states[3], Is.False, "same-frame transition blocks the listener");
             Assert.That(Vector3.Distance(positions[2], positions[3]), Is.LessThan(.001f), "no first-frame exit snap");
-            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.62f;
+            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.59f;
             Call(pilot, "UpdateViewPose", .11f, Time.frameCount + 1);
             Assert.That(Vector3.Distance(view.transform.position, Vector3.Lerp(positions[3], foot, .5f)), Is.LessThan(.002f));
             Assert.That(Allows(true, true, 1f, Time.frameCount + 1), Is.False, "eye still in transit");
@@ -135,7 +135,7 @@ namespace Kvartal.DemoVehicle.Tests
             Assert.That(Allows(true, true, 1f, Time.frameCount + 2), Is.True, "settled eye");
             Call(pilot, "LateUpdate");
             Assert.That(states, Has.Count.EqualTo(5));
-            Assert.That(Vector3.Distance(positions[4], pilot.PlayerPosition + Vector3.up * 1.62f), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(positions[4], pilot.PlayerPosition + Vector3.up * 1.59f), Is.LessThan(.001f));
         }
 
         [TestCase(0f)]      // Overlap at the start; a cast alone misses it.
@@ -149,7 +149,7 @@ namespace Kvartal.DemoVehicle.Tests
             int frame = Time.frameCount;
             Call(pilot, "Interact");
             Assert.That(pilot.IsDriving, Is.False);
-            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.62f;
+            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.59f;
             Vector3 obstacle = Vector3.Lerp(from, foot, obstacleAt);
             Block("Eye path obstacle", obstacle - Origin, Vector3.one * .25f);
             Physics.SyncTransforms();
@@ -172,7 +172,7 @@ namespace Kvartal.DemoVehicle.Tests
             int frame = Time.frameCount;
             Call(pilot, "Interact");
             Assert.That(pilot.IsDriving, Is.False);
-            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.62f;
+            Vector3 foot = pilot.PlayerPosition + Vector3.up * 1.59f;
             Block("Moved into the destination", foot - Origin, Vector3.one * .25f);
             Physics.SyncTransforms();
 
@@ -182,7 +182,7 @@ namespace Kvartal.DemoVehicle.Tests
 
             walker.transform.position += Vector3.forward * 1.25f;
             Physics.SyncTransforms();
-            Vector3 newFoot = pilot.PlayerPosition + Vector3.up * 1.62f;
+            Vector3 newFoot = pilot.PlayerPosition + Vector3.up * 1.59f;
             Call(pilot, "UpdateViewPose", .11f, frame + 2);
             Assert.That(Vector3.Distance(view.transform.position, Vector3.Lerp(from, newFoot, .5f)), Is.LessThan(.002f));
             Assert.That(Allows(true, true, 1f, frame + 2), Is.False);

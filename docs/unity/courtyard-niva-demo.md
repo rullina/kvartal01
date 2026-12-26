@@ -2,7 +2,7 @@
 
 Start `Kvartal01.exe` without arguments. Walk to the driver’s door, press **E**, drive in both exterior and cabin views (**C**), stop with **Space**, press **E** and continue on foot. The player exits where the Niva stopped. The scene stays loaded.
 
-- Walk with **WASD** and look with the mouse. Drive with **W/S** for acceleration and braking, **A/D** for steering and **Space** for the parking brake.
+- Walk with **WASD** and look with the mouse. **Shift** runs, **Space** jumps, **Ctrl** or **C** crouches, **Z** goes prone. Drive with **W/S** for acceleration and braking, **A/D** for steering and **Space** for the parking brake.
 - **Esc** pauses and releases the cursor. **Продолжить** (Resume) or **Esc** restores control and captures the mouse. Enter only near the driver’s door. Exit only when stopped with space to get out. The camera faces the car when nearby. **S** moves away.
 
 [#144](https://github.com/rullina/kvartal01/pull/144) tracks the combined route. The window in [#132](https://github.com/rullina/kvartal01/pull/132) and F9 scene switching in [#135](https://github.com/rullina/kvartal01/pull/135) were checked on their own revisions. Test the combined route separately.

@@ -5,6 +5,8 @@
         "Kvartal.Contracts",
         "Kvartal.Core.Controls",
         "Kvartal.Core.Controls.Unity",
+        "Kvartal.Core.Player",
+        "Kvartal.Core.Player.Adapter",
         "Kvartal.Core.State",
         "Kvartal.Core.State.Unity",
         "Kvartal.DemoAudio",
