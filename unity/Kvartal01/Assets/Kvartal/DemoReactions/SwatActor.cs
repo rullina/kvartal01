@@ -35,7 +35,7 @@ namespace Kvartal.DemoReactions
         public SwatBody Body { get; private set; }
         public bool Alert => tactics.Alert;
         public bool AlertOnSight { get; set; } = true;
-        public bool Peeking => tactics.Peeking;
+        public bool Peeking => search == Search.None && tactics.Peeking;
         public bool GoingToCover => tactics.HasGoal;
         public float Crouch { get; private set; }
         public float Aim { get; private set; }
@@ -56,6 +56,19 @@ namespace Kvartal.DemoReactions
         Vector3 lastKnown;
         float stepDistance, pitch, kick;
         bool fallen, inCover, peeking;
+
+        enum Search { None, Approach, Scan, Return }
+        Search search;
+        bool searchTrial, freshClue, hadSight;
+        float searchTime;
+        Vector3 scanForward;
+
+        static bool SearchRequested(string[] args)
+        {
+            for (int i = 1; i + 1 < args.Length; i++)
+                if (args[i] == "-kvTrial") return args[i + 1] == "search";
+            return false;
+        }
 
         void Awake() => Initialize();
 
@@ -81,6 +94,7 @@ namespace Kvartal.DemoReactions
             observer = playerEye;
             shared = sharedSimulation;
             player = playerHealth;
+            searchTrial = playerHealth != null && SearchRequested(Environment.GetCommandLineArgs());
             ResetActor();
         }
 
@@ -112,6 +126,10 @@ namespace Kvartal.DemoReactions
             lastKnown = transform.position + transform.forward * 3;
             Aim = Speed = Crouch = pitch = stepDistance = kick = 0;
             fallen = inCover = peeking = false;
+            search = Search.None;
+            freshClue = hadSight = false;
+            searchTime = 0;
+            scanForward = default;
             Replies = 0;
             Rig.ResetPose();
             Body.Reset();
@@ -145,6 +163,7 @@ namespace Kvartal.DemoReactions
         {
             if (!IsAlive) return;
             lastKnown = point;
+            if (searchTrial) freshClue = true;
             if (Alert || !cover) return;
             tactics.AlertAt(UnityAxes.ToCore(cover.position));
             Signal(SwatCue.Alert);
@@ -235,6 +254,52 @@ namespace Kvartal.DemoReactions
             return turn;
         }
 
+        // Pause the cover cycle while following one observed point. Only MoveToCover confirms arrival.
+        void UpdateSearch(float dt, bool visible)
+        {
+            if (visible)
+            {
+                if (search != Search.None)
+                {
+                    search = Search.None;
+                    tactics.TakeCover(Position); // Hold here and face the new sighting.
+                }
+                // PoliceAI normally requests a burst only on entry to Peek.
+                if (!hadSight && Peeking) tactics.ShootAt(tactics);
+                hadSight = true;
+                return;
+            }
+
+            hadSight = false;
+            if (freshClue)
+            {
+                freshClue = false;
+                tactics.Interrupt();
+                tactics.TakeCover(UnityAxes.ToCore(lastKnown).WithY(Position.Y));
+                search = Search.Approach;
+                searchTime = 10;
+            }
+            if (search == Search.None) return;
+            searchTime -= dt;
+            if (search == Search.Approach && !GoingToCover)
+            {
+                scanForward = transform.forward;
+                search = Search.Scan;
+                searchTime = 2;
+            }
+            if ((search == Search.Approach || search == Search.Scan) && searchTime <= 0)
+            {
+                search = Search.Return;
+                searchTime = 10;
+                tactics.TakeCover(UnityAxes.ToCore(cover.position));
+            }
+            if (search == Search.Return && (!GoingToCover || searchTime <= 0))
+            {
+                if (GoingToCover) tactics.TakeCover(Position); // Return route blocked. Hold here.
+                search = Search.None;
+            }
+        }
+
         // Production uses FixedUpdate. The Unity fixture can also advance this same logic alongside Physics.Simulate.
         public void Tick(float dt)
         {
@@ -251,8 +316,18 @@ namespace Kvartal.DemoReactions
             tactics.Position = Position;
             // PoliceAI schedules a burst while still crouched. Only track a seen position.
             // A scheduled burst must pass the real eye and muzzle checks once upright.
-            bool canPeek = visible || (inView && Crouch > 0 && Clear(standingEye, target));
-            if (!Body.Staggered) tactics.Advance(dt, UnityAxes.ToCore(lastKnown), canPeek, Body.Down, Body.Rising);
+            bool canPeek = visible || (!searchTrial && inView && Crouch > 0 && Clear(standingEye, target));
+            if (searchTrial && Alert)
+            {
+                if (Body.Down || Body.Rising || Body.Staggered || !IsAlive)
+                {
+                    tactics.Interrupt();
+                    hadSight = false;
+                }
+                else UpdateSearch(dt, visible);
+            }
+            if (search == Search.None && !Body.Staggered)
+                tactics.Advance(dt, UnityAxes.ToCore(lastKnown), canPeek, Body.Down, Body.Rising);
 
             bool suspended = !IsAlive || Body.Down || Body.Rising || Body.Staggered;
             float turn = 0;
@@ -262,7 +337,10 @@ namespace Kvartal.DemoReactions
                 Speed = 0;
                 // Hold the cover heading until a peek calls for aim. Ignore a target inside the body.
                 var aimDirection = Vector3.ProjectOnPlane(lastKnown - transform.position, Vector3.up);
-                if (!suspended && tactics.Aiming && aimDirection.sqrMagnitude > .24f * .24f)
+                if (!suspended && search == Search.Scan)
+                    turn = Turn(dt, Quaternion.AngleAxis(searchTime > 1 ? -55 : 55, Vector3.up) * scanForward);
+                else if (!suspended && (tactics.Aiming || (searchTrial && Alert && visible)) &&
+                    aimDirection.sqrMagnitude > .24f * .24f)
                     turn = Turn(dt, aimDirection);
             }
             if (Body.Down && !fallen)
@@ -291,7 +369,13 @@ namespace Kvartal.DemoReactions
             Body.Tick(dt);
 
             if (suspended || shared == null || !Peeking || Aim < .95f || Crouch > .1f) return;
+            if (searchTrial && !visible) return;
             Vector3 muzzle = Rig.Muzzle.position;
+            if (searchTrial)
+            {
+                eye = transform.position + Vector3.up * (1.62f - .51f * Crouch);
+                if (!Clear(eye, target)) { tactics.Interrupt(); return; }
+            }
             Vector3 goal = target - Vector3.up * .22f;
             bool aligned = Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(goal - muzzle, Vector3.up)) < 12;
             // Keep the receiver side of cover solid even when a long model protrudes through it.
