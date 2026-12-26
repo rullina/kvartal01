@@ -8,6 +8,9 @@ namespace Kvartal.Game
     {
         FrameTimeCapture capture;
         GUIStyle style;
+        readonly GUIContent label = new GUIContent();
+        Rect bounds;
+        int screenWidth, screenHeight;
         bool suspended;
         bool Playing => !suspended && Application.isFocused && Time.timeScale > 0f;
 
@@ -43,14 +46,29 @@ namespace Kvartal.Game
             capture = null;
         }
 
+        // Leave the top row for the Niva speed and the companion commands.
+        internal static Rect Bounds(int width, int height, int fontSize)
+        {
+            float scale = Mathf.Clamp(height / 720f, .7f, 3f);
+            float left = 20f * scale;
+            return new Rect(left, Mathf.Max(104f, 60f * scale),
+                Mathf.Min(width - 2f * left, fontSize * 48f), fontSize * 4f);
+        }
+
         void OnGUI()
         {
             if (capture == null || Event.current.type != EventType.Repaint || !Playing) return;
-            style ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleRight };
-            style.fontSize = Mathf.Clamp(Screen.height / 60, 13, 24);
-            float width = Mathf.Min(Screen.width - 24, style.fontSize * 48);
-            GUI.Box(new Rect(Screen.width - width - 12, 12, width, style.fontSize * 4),
-                capture.Display, style);
+            style ??= new GUIStyle(GUI.skin.box) { wordWrap = true, alignment = TextAnchor.MiddleLeft };
+            if (label.text != capture.Display || screenWidth != Screen.width || screenHeight != Screen.height)
+            {
+                screenWidth = Screen.width;
+                screenHeight = Screen.height;
+                style.fontSize = Mathf.Clamp(screenHeight / 60, 13, 24);
+                label.text = capture.Display;
+                bounds = Bounds(screenWidth, screenHeight, style.fontSize);
+                bounds.height = Mathf.Max(bounds.height, style.CalcHeight(label, bounds.width));
+            }
+            GUI.Box(bounds, label, style);
         }
     }
 }

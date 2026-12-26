@@ -8,6 +8,22 @@ namespace Kvartal.Game.Tests
 {
     public class FrameTimeToggleTests
     {
+        [TestCase(800, 600)]
+        [TestCase(1280, 720)]
+        [TestCase(1920, 1080)]
+        [TestCase(2560, 1440)]
+        [TestCase(3840, 2160)]
+        public void PanelClearsCompanionCommandsSpeedAndCrosshair(int width, int height)
+        {
+            int fontSize = Mathf.Clamp(height / 60, 13, 24);
+            Rect panel = FrameTimeOverlay.Bounds(width, height, fontSize);
+            Assert.Greater(panel.yMin, 96f, "Three command rows and padding");
+            Assert.Greater(panel.yMin, 50f * Mathf.Clamp(height / 720f, .7f, 3f), "Niva speed");
+            Assert.Less(panel.yMax, height / 2f - 2f, "Crosshair");
+            Assert.Greater(panel.xMin, 0f);
+            Assert.Less(panel.xMax, width);
+        }
+
         [Test]
         public void InstallsOnceOnlyInGameScenesAndStartsWithoutAnOverlay()
         {
