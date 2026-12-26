@@ -485,7 +485,7 @@ namespace Kvartal.OfficerImpactLab
             {
                 manualFiles?.Dispose();
                 manualFiles = null;
-                manualOutput = "Ошибка записи CSV";
+                manualOutput = "CSV write failed";
                 Debug.LogWarning("I-13: " + error.Message);
             }
         }
@@ -504,19 +504,19 @@ namespace Kvartal.OfficerImpactLab
 
         string ManualState()
         {
-            if (demonstrationWait >= 0) return "Автопоказ";
-            if (paused && running) return "Пауза";
-            if (!running && stage.Complete) return "Дубль завершён";
-            if (!running) return "Готов. Нажмите пробел";
+            if (demonstrationWait >= 0) return "Auto demo";
+            if (paused && running) return "Paused";
+            if (!running && stage.Complete) return "Take complete";
+            if (!running) return "Ready. Press Space";
             if (stage.Last.Tick >= 0 && stage.Trial.Impulse > 0 && stage.Last.Dynamic == 0)
-                return "D2 кинематический";
+                return "D2 kinematic";
             return stage.Last.Mode switch
             {
-                "down" => "Сбит с ног",
-                "rising" => "Поднимается",
-                "stagger" => "Пошатнулся",
-                "dead" => "Выведен из строя",
-                _ => stage.Last.Hits > 0 ? "Управление восстановлено" : "Прицеливается"
+                "down" => "Knocked down",
+                "rising" => "Getting up",
+                "stagger" => "Staggered",
+                "dead" => "Incapacitated",
+                _ => stage.Last.Hits > 0 ? "Control restored" : "Aiming"
             };
         }
 

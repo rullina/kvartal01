@@ -83,8 +83,8 @@ namespace Kvartal.World.District
                 Solid(tx + u, tz, 0.24, 0.24, 0, 6.0, "post");
             }
             Box(tx, 5.6, tz, 6.6, 2.4, 0.3, C("#1d2328"), 0, MatKind.Metal);
-            SignText("ШКОЛА  0 : 0  ГОСТИ", tx, 5.9, tz + 0.2, 6.2, 0.7, C("#14181b"), C("#ffb640"));
-            SignText("СТАДИОН", tx, 5.0, tz + 0.2, 3.0, 0.5, C("#14181b"), C("#e8f0f2"));
+            SignText("SCHOOL  0 : 0  GUESTS", tx, 5.9, tz + 0.2, 6.2, 0.7, C("#14181b"), C("#ffb640"));
+            SignText("STADIUM", tx, 5.0, tz + 0.2, 3.0, 0.5, C("#14181b"), C("#e8f0f2"));
             // dumpsters by the back door and stadium
             foreach (double[] p in new[] { new[] { -30.0, -12.6, 0.0 }, new[] { -33.0, -12.6, 0.0 } })
             {

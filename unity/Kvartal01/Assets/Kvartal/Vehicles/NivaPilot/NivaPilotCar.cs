@@ -203,7 +203,7 @@ namespace Kvartal.Vehicles.Pilot
         {
             if (!DamageReady || collision.contactCount == 0 || damagedContacts.Contains(collision.collider)) return;
             Vector3 impulse = collision.impulse;
-            string target = collision.gameObject.name == "Борт площадки" ? "turnaround" : "other";
+            string target = collision.gameObject.name == "Turning area curb" ? "turnaround" : "other";
             if (traceRun != null && entering)
                 Debug.Log(FormattableString.Invariant(
                     $"KV-ROUTE TOUCH run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} target={target} impulse={impulse.magnitude:F3} relative={collision.relativeVelocity.magnitude:F3}"));

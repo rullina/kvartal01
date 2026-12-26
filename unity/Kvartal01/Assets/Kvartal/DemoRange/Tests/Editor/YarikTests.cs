@@ -26,7 +26,7 @@ namespace Kvartal.DemoRange.Tests
             if (!Application.isBatchMode) Assert.Ignore("Use an isolated batch EditMode editor.");
             previous = EditorSceneManager.GetSceneManagerSetup();
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = new GameObject("Дневной двор").transform;
+            var root = new GameObject("Daytime courtyard").transform;
             void Invoke(string name, params object[] args)
             {
                 var method = typeof(NivaPilotBuild).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic);

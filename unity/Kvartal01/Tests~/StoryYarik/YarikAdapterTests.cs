@@ -101,11 +101,11 @@ namespace Kvartal.Story.Yarik.Tests
 
             var root = new Transform();
             var body = new UnityYarikBody(root, speech);
-            body.Say("", "Держи!", 1.0f);
+            body.Say("", "Here!", 1.0f);
 
             Assert.Equal(0, voice.Calls);
-            Assert.Equal("Ярик", spokenWho);
-            Assert.Equal("Держи!", spokenText);
+            Assert.Equal("Yarik", spokenWho);
+            Assert.Equal("Here!", spokenText);
             Assert.Equal(1.0f, body.Talking);
         }
 
@@ -119,7 +119,7 @@ namespace Kvartal.Story.Yarik.Tests
             var director = new YarikDirectorBehaviour();
             director.Bind(body, null);
 
-            body.Say("hand_over", "Держи!", 1f);
+            body.Say("hand_over", "Here!", 1f);
 
             director.StepFixed(0.25f);
             director.StepVisual(0f);
@@ -128,7 +128,7 @@ namespace Kvartal.Story.Yarik.Tests
             Assert.Equal(0.75f, body.Talking);
             director.StepVisual(1f);
             Assert.Equal(0f, body.Talking);
-            Assert.Equal("Держи!", subtitle);
+            Assert.Equal("Here!", subtitle);
         }
 
         [Fact]
@@ -172,7 +172,7 @@ namespace Kvartal.Story.Yarik.Tests
             Assert.Equal("hand_over", doneName);
             Assert.True(granted);
             Assert.False(prop.Visible);
-            Assert.Equal("Держи!", subtitle);
+            Assert.Equal("Here!", subtitle);
         }
 
         [Fact]

@@ -157,7 +157,7 @@ namespace Kvartal.Core.State.Tests
         public void Key_names_and_custom_name_predicate()
         {
             var s = new Settings();
-            Assert.Equal("Пробел", s.KeyName(K.Space));
+            Assert.Equal("Space", s.KeyName(K.Space));
             Assert.Equal("W", s.KeyName(K.W));
             var strict = new Settings(null, k => k == 'X');
             Assert.True(strict.BindKey(K.R, K.X));

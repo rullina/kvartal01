@@ -6,7 +6,7 @@ For setup, find [Unity editor commands](editor-menus.md) by action or exact path
 
 ## Read game text in English
 
-Look up a label by both file and original text. The same word can mean a fighter’s stance in `ReactionDemo.cs` and a ring post in `DuelStage.cs`. Use `RouteUI.cs` for the room 203 pilot, `Route.cs` for objectives, `NivaPilot.cs` for driving and `OfficerPanel.cs` for I-13.
+The main Unity project displays English prompts. Look up older labels by file and original text in the source column. The English column includes current labels and translations of historical examples. The same word can mean a fighter’s stance in `ReactionDemo.cs` and a ring post in `DuelStage.cs`. Use `RouteUI.cs` for the room 203 pilot, `Route.cs` for objectives, `NivaPilot.cs` for driving and `OfficerPanel.cs` for I-13.
 
 List driving controls from the repository root in PowerShell. The current seated prompt includes **R** to put the car back on its wheels. The [older prompt](https://github.com/rullina/kvartal01/blob/74e1267b4f1ecb55369464dbc4f42e3721ad19a7/unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilot.cs) omits **R**.
 

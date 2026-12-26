@@ -82,10 +82,10 @@ namespace Kvartal.Game.Tests
         {
             var school = scene.GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<Transform>())
-                .Single(part => part.name == "Школа");
-            var floor = school.Find("Пол и вход").GetComponent<BoxCollider>();
-            var lintel = school.Find("Перемычка входа").GetComponent<BoxCollider>();
-            var walls = school.Find("Стены и пол").GetComponent<MeshFilter>();
+                .Single(part => part.name == "School");
+            var floor = school.Find("Floor and entrance").GetComponent<BoxCollider>();
+            var lintel = school.Find("Entrance lintel").GetComponent<BoxCollider>();
+            var walls = school.Find("Walls and floor").GetComponent<MeshFilter>();
 
             var visualCollider = walls.gameObject.AddComponent<MeshCollider>();
             try

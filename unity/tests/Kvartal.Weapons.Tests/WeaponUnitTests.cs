@@ -70,7 +70,7 @@ namespace Kvartal.Weapons.Tests
             a.Start(1.0);
             Assert.True(a.Reloading);
             Assert.False(a.Take());                  // cannot fire during reload
-            Assert.Equal("ПЕРЕЗАРЯДКА", a.Text);
+            Assert.Equal("RELOADING", a.Text);
             Assert.False(a.Step(0.5));
             Assert.True(a.Step(0.6));
             Assert.Equal("8 / 37", a.Text);

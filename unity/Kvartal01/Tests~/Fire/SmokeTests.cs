@@ -14,8 +14,8 @@ namespace Kvartal.School.Fire.Tests
         public static void Run(TestContext t)
         {
             // Only burning cells produce smoke. Cap it at the room limit.
-            var rooms = new[] { Room("203", 0, 0, 4, 3), Room("Коридор", 4, 0, 20, 3) };
-            var sim = new FireSim(rooms, new[] { Door("203", "Коридор", 1.0) });
+            var rooms = new[] { Room("203", 0, 0, 4, 3), Room("Corridor", 4, 0, 20, 3) };
+            var sim = new FireSim(rooms, new[] { Door("203", "Corridor", 1.0) });
             t.Check(sim.Smoke.Depth.Count == 0, "smoke: none without fire");
             for (int i = 0; i < 6; i++)
                 sim.Grid.Heat(sim.AddCell(new Vector3(1 + i * 0.4f, 4.6f, 1.5f), FireKind.Fuel, "203"), 1000);
@@ -28,8 +28,8 @@ namespace Kvartal.School.Fire.Tests
             // Smoke reaches the corridor only through an open doorway.
             var open = Flow(1.0);
             var shut = Flow(0.0);
-            t.Check(open.TryGetValue("Коридор", out double cor) && cor > 0.0, "smoke: open door lets smoke through");
-            t.Check(!shut.ContainsKey("Коридор") || shut["Коридор"] == 0.0, "smoke: shut door keeps smoke in");
+            t.Check(open.TryGetValue("Corridor", out double cor) && cor > 0.0, "smoke: open door lets smoke through");
+            t.Check(!shut.ContainsKey("Corridor") || shut["Corridor"] == 0.0, "smoke: shut door keeps smoke in");
             t.Near(SmokeOpening.LeafAperture(0.0, false), 0.0, 1e-12, "smoke: leaf aperture closed");
             t.Near(SmokeOpening.LeafAperture(-3.0, false), 1.0, 1e-12, "smoke: leaf aperture clamps to 90 deg");
             t.Near(SmokeOpening.LeafAperture(0.1, true), 1.0, 1e-12, "smoke: knocked leaf is fully open");
@@ -66,8 +66,8 @@ namespace Kvartal.School.Fire.Tests
 
         private static Dictionary<string, double> Flow(double aperture)
         {
-            var rooms = new[] { Room("203", 0, 0, 8, 7), Room("Коридор", 8, 0, 20, 3) };
-            var model = new SmokeModel(rooms, new[] { Door("203", "Коридор", aperture) });
+            var rooms = new[] { Room("203", 0, 0, 8, 7), Room("Corridor", 8, 0, 20, 3) };
+            var model = new SmokeModel(rooms, new[] { Door("203", "Corridor", aperture) });
             model.Depth["203"] = 2.0;
             var grid = new FireGrid();
             for (int i = 0; i < 25; i++) model.Update(grid, null);

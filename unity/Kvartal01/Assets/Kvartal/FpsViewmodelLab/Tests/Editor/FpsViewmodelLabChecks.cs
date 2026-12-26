@@ -65,7 +65,7 @@ namespace Kvartal.FpsViewmodelLab
             Assert.That(lab.TryPlay(FpsViewmodelLab.Action.Primary), Is.True);
 
             Assert.That(lab.SelectItem(2), Is.True);
-            var knife = GameObject.Find("Нож Дубинина");
+            var knife = GameObject.Find("Dubinin knife");
             Assert.That(knife, Is.Not.Null);
             Assert.That(carbine.activeSelf, Is.False);
             Assert.That(lab.IsPlaying, Is.False);

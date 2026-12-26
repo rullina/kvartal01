@@ -392,14 +392,14 @@ namespace Kvartal.FpsViewmodelLab
 
             var item = items[selected];
             GUILayout.BeginArea(new Rect(18, 18, 370, item.usesKnifeRig ? 58 : 105), GUI.skin.box);
-            GUILayout.Label($"1  M1911     2  AKX200     3  Нож  •  {item.label}");
+            GUILayout.Label($"1  M1911     2  AKX200     3  Knife  •  {item.label}");
             if (item.usesKnifeRig)
-                GUILayout.Label("ЛКМ — достать нож");
+                GUILayout.Label("LMB — draw knife");
             else
             {
-                GUILayout.Label(item.automatic ? "ЛКМ — выстрел  •  Удерживать — очередь" : "ЛКМ — одиночный выстрел");
-                GUILayout.Label("R — обычная: патрон уже в патроннике");
-                GUILayout.Label("T — пустая: патронник пуст, нужен досыл");
+                GUILayout.Label(item.automatic ? "LMB — fire  •  Hold for burst" : "LMB — single shot");
+                GUILayout.Label("R — tactical reload, round chambered");
+                GUILayout.Label("T — empty reload, chamber a round");
             }
             GUILayout.EndArea();
         }

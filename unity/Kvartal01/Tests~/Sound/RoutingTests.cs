@@ -68,7 +68,7 @@ namespace Kvartal.Sound.Tests
             t.Check(SfxRouting.HitConfirmClip("head") == "hit_head", "head");
             t.Check(SfxRouting.HitConfirmClip("kill") == "hit_kill", "kill");
             t.Check(SfxRouting.HitConfirmClip("hit") == "hit_tick", "hit");
-            t.Check(SfxRouting.HitConfirmClip("что угодно") == "hit_tick", "other → tick");
+            t.Check(SfxRouting.HitConfirmClip("anything") == "hit_tick", "other → tick");
             double last = -1000.0;
             t.Check(r.HitConfirmGate(100.0, ref last), "first sound plays");
             t.Check(!r.HitConfirmGate(139.0, ref last), "blocked after 39 ms");
@@ -100,7 +100,7 @@ namespace Kvartal.Sound.Tests
             t.Near(far.VolumeDb, -6.0 + 4.0, 1e-9, "far volume");
             t.Near(far.Pitch, 1.35 * 0.8, 1e-6, "far pitch");
             t.Check(!r.Shot(new Vec3(0f, 0f, 180f), ear, "rifle", 0).Far, "exactly 180 m still counts as near");
-            t.Check(r.Shot(new Vec3(0f, 0f, 10f), ear, "нет_такого", 0).Pitch == 1.0, "unknown kind defaults to rifle");
+            t.Check(r.Shot(new Vec3(0f, 0f, 10f), ear, "no_such_kind", 0).Pitch == 1.0, "unknown kind defaults to rifle");
 
             // Explosion (parity with sound.gd:explosion, lines 213-227)
             var exNear = r.Explosion(new Vec3(14f, 0f, 0f), ear, 1.0);

@@ -91,7 +91,7 @@ namespace Kvartal.OfficerImpactLab
 
         public OfficerLabStage(Transform host, GameObject prefab = null)
         {
-            room = new GameObject("I-13 · площадка");
+            room = new GameObject("I-13 · stage");
             room.transform.SetParent(host, false);
             surface = new PhysicsMaterial("I-13 0.65")
             {
@@ -99,13 +99,13 @@ namespace Kvartal.OfficerImpactLab
                 frictionCombine = PhysicsMaterialCombine.Average
             };
 
-            floor = Box("Пол", new Vector3(0, -.10f, 0), new Vector3(12, .2f, 12));
-            block = Box("Низкая тумба", default, OfficerTrial.BlockSize);
+            floor = Box("Floor", new Vector3(0, -.10f, 0), new Vector3(12, .2f, 12));
+            block = Box("Low block", default, OfficerTrial.BlockSize);
             block.gameObject.SetActive(false);
 
-            start = Marker("Старт", Vector3.zero);
-            cover = Marker("Позиция прицеливания", Vector3.zero);
-            observer = Marker("Цель ИИ", new Vector3(0, GoalHeight, 5));
+            start = Marker("Start", Vector3.zero);
+            cover = Marker("Aiming position", Vector3.zero);
+            observer = Marker("AI target", new Vector3(0, GoalHeight, 5));
             world.mask = 1 | (1 << 9);
             prefab = prefab != null ? prefab : Resources.Load<GameObject>("D2Officer");
             if (prefab == null) throw new InvalidOperationException("Failed to import D2Officer.");

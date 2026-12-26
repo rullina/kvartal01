@@ -9,7 +9,7 @@ namespace Kvartal.Story
     /// </summary>
     public sealed class SpeechService
     {
-        public const string Speaker = "Ярик";
+        public const string Speaker = "Yarik";
         public const string VoicePrefix = "yarik_";
 
         readonly IVoiceOutput _voice;

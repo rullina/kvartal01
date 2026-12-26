@@ -25,16 +25,16 @@ namespace Kvartal.Duel
                 End = rig.Bone(prefix + (arm ? "Hand" : "Foot"));
                 if (!arm) return;
                 End.localScale = Vector3.one * .38f;
-                glove = Child("Перчатка", rig.transform);
+                glove = Child("Glove", rig.transform);
                 void Pad(string label, Material m, float x, float z, float w, float h, float d)
                 {
                     stage.Shape(label, glove, m, new Vector3(x, 0, z), new Vector3(w, h, d), PrimitiveType.Sphere);
                 }
-                Pad("Кисть", stage.Black, 0, -.032f, .151f, .136f, .166f);
-                Pad("Накладка", colour, 0, .007f, .17f, .155f, .156f);
-                Pad("Большой палец", colour, side == "L" ? .065f : -.065f, -.036f, .068f, .094f, .115f);
-                Pad("Манжета", colour, 0, -.118f, .138f, .13f, .109f);
-                Pad("Лента", stage.White, 0, -.125f, .141f, .132f, .046f);
+                Pad("Hand", stage.Black, 0, -.032f, .151f, .136f, .166f);
+                Pad("Pad", colour, 0, .007f, .17f, .155f, .156f);
+                Pad("Thumb", colour, side == "L" ? .065f : -.065f, -.036f, .068f, .094f, .115f);
+                Pad("Cuff", colour, 0, -.118f, .138f, .13f, .109f);
+                Pad("Tape", stage.White, 0, -.125f, .141f, .132f, .046f);
             }
 
             public void Apply(Limb limb)
@@ -53,7 +53,7 @@ namespace Kvartal.Duel
 
         public FighterSkin(DuelStage stage, bool player)
         {
-            rig = SwatRig.Create(Child(player ? "Синий" : "Красный", stage.Root));
+            rig = SwatRig.Create(Child(player ? "Blue" : "Red", stage.Root));
             rig.enabled = false;
             rig.GetComponent<Animator>().enabled = false;
             rig.Rifle.gameObject.SetActive(false);
@@ -65,7 +65,7 @@ namespace Kvartal.Duel
             if (player)
             {
                 skin.gameObject.layer = 30;
-                var local = Child("Первое лицо", rig.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
+                var local = Child("First person", rig.transform).gameObject.AddComponent<SkinnedMeshRenderer>();
                 local.gameObject.layer = 31;
                 var body = stage.Own(Object.Instantiate(mesh));
                 // The full head and equipment remain visible in the side view and shadows.

@@ -83,7 +83,7 @@ namespace Kvartal.Vehicles.Pilot
             if (!SaveSettings() && !saveFailed)
             {
                 saveFailed = true;
-                status.text = "Ошибка записи. Повторите нажатие, чтобы продолжить.";
+                status.text = "Save failed. Press again to continue.";
                 return;
             }
             Unpause();
@@ -163,7 +163,7 @@ namespace Kvartal.Vehicles.Pilot
 
         UnityMenuUiBehaviour CreateUi(Scene scene, out Text feedback)
         {
-            var root = new GameObject("Пауза двора", typeof(RectTransform), typeof(Canvas),
+            var root = new GameObject("Courtyard pause", typeof(RectTransform), typeof(Canvas),
                 typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(Image), typeof(UnityMenuUiBehaviour));
             root.SetActive(false);
             // Keep the Screen Space Overlay at the gameplay scene root.
@@ -178,7 +178,7 @@ namespace Kvartal.Vehicles.Pilot
             root.GetComponent<Image>().color = new Color(0f, 0f, 0f, .66f);
             if (EventSystem.current == null)
             {
-                var events = new GameObject("Ввод меню");
+                var events = new GameObject("Menu input");
                 events.transform.SetParent(root.transform, false);
                 events.AddComponent<EventSystem>();
 #if ENABLE_INPUT_SYSTEM
@@ -188,7 +188,7 @@ namespace Kvartal.Vehicles.Pilot
 #endif
             }
 
-            var panel = new GameObject("Панель", typeof(RectTransform), typeof(Image));
+            var panel = new GameObject("Panel", typeof(RectTransform), typeof(Image));
             panel.transform.SetParent(root.transform, false);
             var panelRect = panel.GetComponent<RectTransform>();
             panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, .5f);
@@ -196,17 +196,17 @@ namespace Kvartal.Vehicles.Pilot
             panelRect.sizeDelta = new Vector2(460f, 390f);
             panel.GetComponent<Image>().color = PanelColor;
             var font = Resources.Load<Font>(FontResource) ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            Label(panel.transform, font, "Пауза", 32f, 26, TextAnchor.MiddleCenter);
+            Label(panel.transform, font, "Paused", 32f, 26, TextAnchor.MiddleCenter);
 
-            AddSlider(panel.transform, font, "Чувствительность мыши", 78f, .1f, 4f, settings.Sensitivity,
+            AddSlider(panel.transform, font, "Mouse sensitivity", 78f, .1f, 4f, settings.Sensitivity,
                 "0.00", "×", value => settings.Sensitivity = Math.Round(value, 2));
-            AddSlider(panel.transform, font, "Общая громкость", 142f, 0f, 100f, settings.Volume(Master),
+            AddSlider(panel.transform, font, "Master volume", 142f, 0f, 100f, settings.Volume(Master),
                 "0.#", "%", value => settings.SetVolume(Master, Math.Round(value, 1)));
 
             AddSlider(panel.transform, font, "Field of view", 206f, 70f, 110f, settings.Fov,
                 "0", "°", value => settings.Fov = (int)value, true);
 
-            AddButton("Продолжить", 280f, Resume);
+            AddButton("Resume", 280f, Resume);
             AddButton("Restart courtyard", 328f, Restart);
             feedback = Label(panel.transform, font, "", 366f, 14, TextAnchor.MiddleCenter);
             feedback.color = new Color(1f, .74f, .49f);

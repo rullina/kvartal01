@@ -47,15 +47,15 @@ namespace Kvartal.DemoReactions.Tests
                 var floor = Marker(room, "Floor", Vector3.down * .1f);
                 floor.gameObject.layer = 8;
                 floor.gameObject.AddComponent<BoxCollider>().size = new Vector3(8, .2f, 6);
-                var markers = Marker(room, "Тестовые персонажи", Vector3.zero);
-                Marker(markers, "На проходе", Vector3.left * 2);
-                Marker(markers, "У парты", Vector3.right);
-                Marker(room, "Конец прохода", Vector3.forward * 2);
+                var markers = Marker(room, "Test characters", Vector3.zero);
+                Marker(markers, "In passage", Vector3.left * 2);
+                Marker(markers, "By the desk", Vector3.right);
+                Marker(room, "End of passage", Vector3.forward * 2);
 
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<CivilianVisual>();
                 var adapter = typeof(CourtyardRange).Assembly.GetType("Kvartal.DemoRange.SchoolParticipants", true);
                 adapter.GetMethod("Install").Invoke(null, new object[] { room, visitor, prefab });
-                var actor = room.Find("У парты").GetComponent<SwatActor>();
+                var actor = room.Find("By the desk").GetComponent<SwatActor>();
                 var civilian = actor.GetComponentInChildren<CivilianVisual>();
                 var renderer = civilian.GetComponentInChildren<SkinnedMeshRenderer>();
                 var mesh = prefab.GetComponentInChildren<SkinnedMeshRenderer>().sharedMesh;

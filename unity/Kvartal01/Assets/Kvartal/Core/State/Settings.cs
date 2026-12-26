@@ -21,11 +21,11 @@ namespace Kvartal.Core.State
         /// <summary>Keep original key codes as action IDs for script and test compatibility.</summary>
         public static readonly IReadOnlyList<KeyValuePair<int, string>> Actions = new[]
         {
-            P(K.W, "Вперёд"), P(K.S, "Назад"), P(K.A, "Влево"), P(K.D, "Вправо"),
-            P(K.Shift, "Бег"), P(K.Space, "Прыжок"), P(K.Ctrl, "Присесть"), P(K.C, "Присесть / камера машины"),
-            P(K.Z, "Лечь"), P(K.E, "Действие"), P(K.R, "Перезарядка"),
-            P(K.N1, "Слот 1"), P(K.N2, "Слот 2"), P(K.N3, "Слот 3"), P(K.N4, "Слот 4"), P(K.N5, "Слот 5"),
-            P(K.B, "С контрольной точки"), P(K.Q, "Замедление"),
+            P(K.W, "Forward"), P(K.S, "Back"), P(K.A, "Left"), P(K.D, "Right"),
+            P(K.Shift, "Run"), P(K.Space, "Jump"), P(K.Ctrl, "Crouch"), P(K.C, "Crouch / car camera"),
+            P(K.Z, "Go prone"), P(K.E, "Interact"), P(K.R, "Reload"),
+            P(K.N1, "Slot 1"), P(K.N2, "Slot 2"), P(K.N3, "Slot 3"), P(K.N4, "Slot 4"), P(K.N5, "Slot 5"),
+            P(K.B, "Restart from checkpoint"), P(K.Q, "Slow motion"),
         };
 
         public static readonly int[] Reserved =
@@ -36,10 +36,10 @@ namespace Kvartal.Core.State
 
         public static readonly IReadOnlyList<KeyValuePair<string, string>> Channels = new[]
         {
-            new KeyValuePair<string, string>("Master", "Общая громкость"), new KeyValuePair<string, string>("Voice", "Голоса"),
-            new KeyValuePair<string, string>("Music", "Музыка"), new KeyValuePair<string, string>("Effects", "Эффекты"),
-            new KeyValuePair<string, string>("Guns", "Выстрелы"), new KeyValuePair<string, string>("Ambience", "Окружение"),
-            new KeyValuePair<string, string>("UI", "Интерфейс"),
+            new KeyValuePair<string, string>("Master", "Master volume"), new KeyValuePair<string, string>("Voice", "Voices"),
+            new KeyValuePair<string, string>("Music", "Music"), new KeyValuePair<string, string>("Effects", "Effects"),
+            new KeyValuePair<string, string>("Guns", "Gunfire"), new KeyValuePair<string, string>("Ambience", "Ambience"),
+            new KeyValuePair<string, string>("UI", "Interface"),
         };
 
         static KeyValuePair<int, string> P(int k, string name) => new KeyValuePair<int, string>(k, name);
@@ -240,7 +240,7 @@ namespace Kvartal.Core.State
         public string KeyName(int action)
         {
             int key = Keys.TryGetValue(action, out int k) ? k : action;
-            return key == K.Space ? "Пробел" : K.Name(key);
+            return key == K.Space ? "Space" : K.Name(key);
         }
 
         // ---------- View and mouse ----------

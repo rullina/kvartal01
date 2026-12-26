@@ -11,35 +11,35 @@ namespace Kvartal.DemoYard.Editor
 
         public static void Build(Transform yard, Transform frontage, YardArt art)
         {
-            var block = Node(yard, "Квартал", Vector3.zero);
-            Elevation(art, block, "Кирпичный дом", new Vector3(16.20f, 5.98f, -1.50f), -90, 6, 2, 0);
-            Elevation(art, block, "Северный корпус", new Vector3(-1.8f, -.06f, 22.8f), 180, 8, 3, 1);
-            Elevation(art, block, "Западный корпус", new Vector3(-18.8f, -.06f, -2), 90, 7, 2, 1, entranceBay: 4);
-            Elevation(art, block, "Дальний дом", new Vector3(1.1f, -.06f, -36f), 0, 7, 2, 0);
+            var block = Node(yard, "District", Vector3.zero);
+            Elevation(art, block, "Brick building", new Vector3(16.20f, 5.98f, -1.50f), -90, 6, 2, 0);
+            Elevation(art, block, "North wing", new Vector3(-1.8f, -.06f, 22.8f), 180, 8, 3, 1);
+            Elevation(art, block, "West wing", new Vector3(-18.8f, -.06f, -2), 90, 7, 2, 1, entranceBay: 4);
+            Elevation(art, block, "Distant building", new Vector3(1.1f, -.06f, -36f), 0, 7, 2, 0);
 
             // Stagger the skyline in the four sightlines between blocks. No collision beyond the wall.
-            Elevation(art, block, "За подстанцией", new Vector3(21, -.06f, 20), -135, 6, 2, 1, distant: true);
-            Elevation(art, block, "За стоянкой", new Vector3(21, -.06f, -21), -45, 5, 1, 0, distant: true);
-            Elevation(art, block, "За гаражом", new Vector3(-21, -.06f, 21), 135, 5, 1, 0, distant: true);
-            Elevation(art, block, "За навесом", new Vector3(-21, -.06f, -21), 45, 5, 2, 1, distant: true);
+            Elevation(art, block, "Behind substation", new Vector3(21, -.06f, 20), -135, 6, 2, 1, distant: true);
+            Elevation(art, block, "Behind parking lot", new Vector3(21, -.06f, -21), -45, 5, 1, 0, distant: true);
+            Elevation(art, block, "Behind garage", new Vector3(-21, -.06f, 21), 135, 5, 1, 0, distant: true);
+            Elevation(art, block, "Behind canopy", new Vector3(-21, -.06f, -21), 45, 5, 2, 1, distant: true);
 
             void Prop(string id, string name, float x, float z, float yaw, float y = -.06f)
             {
                 var mesh = new YardMesh(art);
                 mesh.Model(id, Vector3.zero);
-                mesh.Finish(Node(block, name, new Vector3(x, y, z), yaw), "Модель");
+                mesh.Finish(Node(block, name, new Vector3(x, y, z), yaw), "Model");
             }
-            Prop(Entry, "Подъезд", 15.97f, -11.65f, -90, -.015f);
-            Prop(Entry, "Западный подъезд", -18.61f, -6.2f, 90);
-            Prop("district_transformer_substation_tp_v2", "Подстанция", 5.8f, 14.65f, 180);
-            Prop("yard_metal_garage_box_v2", "Гараж", -5.92f, 15.24f, 180);
-            Prop("yard_carpet_beater_drying_rack_v2", "Выбивалка", -10.1f, -1.35f, 87);
-            Prop("district_heating_pipes_supports", "Теплотрасса", 1.21f, 15.8f, 180);
-            Prop("yard_dumpster_enclosure_canopy_v2", "Хозяйственный навес", -5.22f, -15.1f, 0);
+            Prop(Entry, "Building entrance", 15.97f, -11.65f, -90, -.015f);
+            Prop(Entry, "West entrance", -18.61f, -6.2f, 90);
+            Prop("district_transformer_substation_tp_v2", "Substation", 5.8f, 14.65f, 180);
+            Prop("yard_metal_garage_box_v2", "Garage", -5.92f, 15.24f, 180);
+            Prop("yard_carpet_beater_drying_rack_v2", "Carpet beating rack", -10.1f, -1.35f, 87);
+            Prop("district_heating_pipes_supports", "Heating pipes", 1.21f, 15.8f, 180);
+            Prop("yard_dumpster_enclosure_canopy_v2", "Utility canopy", -5.22f, -15.1f, 0);
             var fence = new YardMesh(art);
             for (int i = 0; i < 2; i++)
                 fence.Model("district_po2_concrete_fence_bay", new Vector3(4 * i, 0, 0));
-            fence.Finish(Node(block, "Ограда подстанции", new Vector3(10.6f, -.06f, 10.35f), -90), "Плиты ПО-2");
+            fence.Finish(Node(block, "Substation fence", new Vector3(10.6f, -.06f, 10.35f), -90), "PO-2 slabs");
             Planting(art, block, frontage);
         }
 
@@ -81,7 +81,7 @@ namespace Kvartal.DemoYard.Editor
                 face.Box(art.Brick, new Vector3(x, height + 1.1f, -1.75f), new Vector3(1.7f, 1.4f, .92f), 1.6f);
                 face.Box(art.Plinth, new Vector3(x, height + 1.86f, -1.75f), new Vector3(1.9f, .12f, 1.1f));
             }
-            var building = face.Finish(Node(root, name, pos, yaw), "Панели, балконы и кровля");
+            var building = face.Finish(Node(root, name, pos, yaw), "Panels, balconies and roof");
             if (distant) building.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
@@ -130,7 +130,7 @@ namespace Kvartal.DemoYard.Editor
                     * Matrix4x4.Translate(new Vector3(-side * 5.65f, 0, .23f));
                 shrubs.Add(leaves, 0, trs, leafMat, include: v => v.x * side > 4.7f && v.y > .26f && v.y < 1.6f);
             }
-            shrubs.Finish(root, "Кусты в вазонах");
+            shrubs.Finish(root, "Potted shrubs");
 
             // Reuse a single mesh for all rows, with different silhouettes and spacing.
             var trees = new YardMesh(art);
@@ -146,11 +146,11 @@ namespace Kvartal.DemoYard.Editor
                     Quaternion.Euler(0, yaw, 0));
                 row.transform.localScale = new Vector3(width, height, width);
             }
-            Trees("У западного дома", -11.05f, 5.92f, 84, 1.25f, 1.43f);
-            Trees("Между домами", -3.41f, 18.85f, 175, 1.10f, 1.22f);
-            Trees("У стоянки", 5.85f, -15.5f, 6, 1.29f, 1.5f);
-            Trees("У подъезда", 10.55f, -6.14f, 93, 1.06f, 1.13f);
-            Trees("У ограды", 13.46f, 15.15f, 22, 1.14f, 1.49f);
+            Trees("By west building", -11.05f, 5.92f, 84, 1.25f, 1.43f);
+            Trees("Between buildings", -3.41f, 18.85f, 175, 1.10f, 1.22f);
+            Trees("By parking lot", 5.85f, -15.5f, 6, 1.29f, 1.5f);
+            Trees("By entrance", 10.55f, -6.14f, 93, 1.06f, 1.13f);
+            Trees("By fence", 13.46f, 15.15f, 22, 1.14f, 1.49f);
         }
     }
 }

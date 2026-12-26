@@ -85,8 +85,8 @@ namespace Kvartal.DemoRange
 
         public static SchoolParticipants Install(Transform room, Transform player, CivilianVisual visual)
         {
-            var markers = room.Find("Тестовые персонажи");
-            var destination = room.Find("Конец прохода");
+            var markers = room.Find("Test characters");
+            var destination = room.Find("End of passage");
             var rig = Resources.Load<GameObject>("D2Officer");
             if (!markers || !destination || !visual || !rig)
                 throw new InvalidOperationException("CourtyardNiva needs the school markers, civilian prefab and physics rig.");
@@ -112,7 +112,7 @@ namespace Kvartal.DemoRange
                 actor.AlertOnSight = false;
                 var civilian = new Participant(actor, Instantiate(visual, actor.transform, false));
                 setup.adults.Add(civilian);
-                if (marker.name == "На проходе") setup.SetRoute(civilian, destination.position);
+                if (marker.name == "In passage") setup.SetRoute(civilian, destination.position);
             }
             if (!setup.agent) throw new InvalidOperationException("CourtyardNiva is missing its walking adult.");
             setup.enabled = true;

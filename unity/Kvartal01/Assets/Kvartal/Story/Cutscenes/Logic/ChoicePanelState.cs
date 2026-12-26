@@ -12,10 +12,10 @@ namespace Kvartal.Story.Cutscenes
     public sealed class ChoicePanelState
     {
         public const float ConfirmDelaySeconds = 0.28f;
-        public const string DefaultTitle = "ЯРИК";
-        public const string DefaultOption = "УБИТЬ ИХ ВСЕХ";
-        public const string RollcallTitle = "СТАДИОН   /   ВХОДЯЩИЙ";
-        public const string RollcallOption = "ПРИНЯТЬ ВЫЗОВ";
+        public const string DefaultTitle = "YARIK";
+        public const string DefaultOption = "KILL THEM ALL";
+        public const string RollcallTitle = "STADIUM   /   INCOMING";
+        public const string RollcallOption = "TAKE THE CALL";
 
         public event Action Confirmed;
 

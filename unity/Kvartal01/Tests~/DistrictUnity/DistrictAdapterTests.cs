@@ -188,7 +188,7 @@ namespace Kvartal.World.District.Tests
 
             sink.Cover("Bench_2", 5.0, -3.0, 2.0, 1.0, 0.5, Math.PI * 0.5);
             sink.CoverModel("Bench_2", ModelKind.Container, new V3(0.0, 0.0, -0.5), 0.0);
-            sink.Sign("ШКОЛА №1", new V3(1.0, 4.0, -2.0), Rgba.Hex("#ffffff"), 0.01);
+            sink.Sign("SCHOOL No. 1", new V3(1.0, 4.0, -2.0), Rgba.Hex("#ffffff"), 0.01);
 
             Assert.Single(sink.SpawnedCoverModels);
             Assert.Equal("Model_Container", sink.SpawnedCoverModels[0].name);

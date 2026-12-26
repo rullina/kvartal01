@@ -18,12 +18,12 @@ namespace Kvartal.School.Fire.Tests
             // Miniature school with a second-floor classroom, door and adjacent corridor.
             double f2 = 4.43, c1 = 4.0;
             var classroom = new FireRoom { Name = "203", Rect = new Rect2(0, 0, 12, 14), Y0 = f2, Y1 = 7.9, Floor = 1 };
-            var corridor = new FireRoom { Name = "Коридор 2 этажа", Rect = new Rect2(12, 0, 20, 3), Y0 = f2, Y1 = 7.9, Floor = 2 };
+            var corridor = new FireRoom { Name = "Corridor on floor 2", Rect = new Rect2(12, 0, 20, 3), Y0 = f2, Y1 = 7.9, Floor = 2 };
             var info = new FireSchoolInfo
             {
                 F2 = f2,
                 C1 = c1,
-                FindRoom = name => name.StartsWith("203") ? classroom : (name.StartsWith("Коридор") ? corridor : null),
+                FindRoom = name => name.StartsWith("203") ? classroom : (name.StartsWith("Corridor") ? corridor : null),
                 Doors = new List<Vector3> { new Vector3(12, (float)f2, 2f) },
             };
             var floor = new FireFloor();
@@ -44,7 +44,7 @@ namespace Kvartal.School.Fire.Tests
             lane.Room = "203";
             t.Check(damage.Protected(lane, new Rect2(5.875f, 6.375f, 1.25f, 1.25f)), "damage: mid-room lane is protected");
             var corridorTile = grid.Add(new Vector3(20, (float)f2 + 0.07f, 1.5f), FireKind.Parquet);
-            corridorTile.Room = "Коридор 2 этажа";
+            corridorTile.Room = "Corridor on floor 2";
             t.Check(damage.Protected(corridorTile, new Rect2(19, 0.9f, 1.25f, 1.25f)), "damage: corridor is protected");
 
             bool innerProtected = damage.Protected(inner, innerTile);

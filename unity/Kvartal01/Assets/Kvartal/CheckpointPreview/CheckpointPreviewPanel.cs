@@ -11,11 +11,11 @@ namespace Kvartal.CheckpointPreview
     [RequireComponent(typeof(Camera))]
     public sealed class CheckpointPreviewPanel : MonoBehaviour
     {
-        string feedback = "Контрольная точка не восстановлена. Сначала выберите станцию.";
+        string feedback = "Checkpoint not restored. Select a station first.";
 
-        void Start() => MoveTo(CheckpointPreviewSlot.Start, "Старт: станция А");
+        void Start() => MoveTo(CheckpointPreviewSlot.Start, "Start at Station A");
 
-        internal void GoToStationB() => MoveTo(CheckpointPreviewSlot.Second, "Станция Б");
+        internal void GoToStationB() => MoveTo(CheckpointPreviewSlot.Second, "Station B");
 
         void MoveTo(PreviewView view, string label)
         {
@@ -36,8 +36,8 @@ namespace Kvartal.CheckpointPreview
         {
             var result = CheckpointPreviewSlot.Save(root, CurrentView());
             feedback = result == StoreResult.Ok
-                ? "Пробная точка записана: положение и направление взгляда."
-                : "Пробная точка не сохранена: " + result;
+                ? "Saved test checkpoint with position and view direction."
+                : "Could not save test checkpoint. " + result;
             return result;
         }
 
@@ -45,11 +45,11 @@ namespace Kvartal.CheckpointPreview
         {
             var result = CheckpointPreviewSlot.Read(root, out var view);
             if (result == PreviewReadResult.Ok)
-                MoveTo(view, "Пробная точка восстановлена из файла.");
+                MoveTo(view, "Loaded test checkpoint from file.");
             else if (result == PreviewReadResult.Missing)
-                feedback = "Пробной точки ещё нет. Положение камеры не изменилось.";
+                feedback = "No test checkpoint yet. Camera unchanged.";
             else
-                feedback = "Пробная точка повреждена или недоступна. Камера не перемещена.";
+                feedback = "Test checkpoint corrupt or unavailable. Camera unchanged.";
             return result;
         }
 
@@ -58,18 +58,18 @@ namespace Kvartal.CheckpointPreview
             float width = Mathf.Min(Screen.width - 20, 460);
             if (width <= 0) return;
             GUILayout.BeginArea(new Rect(10, 10, width, 180), GUI.skin.box);
-            GUILayout.Label("Контрольная точка · пробная сцена");
+            GUILayout.Label("Checkpoint · test scene");
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Станция А")) MoveTo(CheckpointPreviewSlot.Start, "Станция А");
-            if (GUILayout.Button("Станция Б")) GoToStationB();
+            if (GUILayout.Button("Station A")) MoveTo(CheckpointPreviewSlot.Start, "Station A");
+            if (GUILayout.Button("Station B")) GoToStationB();
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
-            if (GUILayout.Button("Сохранить")) Save(Application.persistentDataPath);
-            if (GUILayout.Button("Восстановить")) Restore(Application.persistentDataPath);
+            if (GUILayout.Button("Save")) Save(Application.persistentDataPath);
+            if (GUILayout.Button("Restore")) Restore(Application.persistentDataPath);
             GUILayout.EndHorizontal();
             GUILayout.Label(feedback);
             var e = transform.eulerAngles;
-            GUILayout.Label($"Позиция {transform.position:F2}: поворот {Mathf.DeltaAngle(0, e.y):F1}°, наклон {Mathf.DeltaAngle(0, e.x):F1}°");
+            GUILayout.Label($"Position {transform.position:F2}   Yaw {Mathf.DeltaAngle(0, e.y):F1}°   Pitch {Mathf.DeltaAngle(0, e.x):F1}°");
             GUILayout.EndArea();
         }
     }

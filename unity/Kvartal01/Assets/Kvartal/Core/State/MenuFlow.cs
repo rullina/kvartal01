@@ -124,7 +124,7 @@ namespace Kvartal.Core.State
         {
             OptionsOpen = true;
             Capture = 0;
-            Status = "Изменения сохраняются при выходе из настроек";
+            Status = "Changes save when you leave settings";
         }
 
         bool _saveFailed;
@@ -135,7 +135,7 @@ namespace Kvartal.Core.State
             if (!_settings.Save() && !_saveFailed)
             {
                 _saveFailed = true;
-                Status = "Ошибка записи. Ещё раз Esc — выйти без сохранения.";
+                Status = "Save failed. Press Esc again to leave without saving.";
                 return;
             }
             _saveFailed = false;
@@ -147,13 +147,13 @@ namespace Kvartal.Core.State
         {
             CancelBind();
             Capture = action;
-            Status = "Занятые клавиши поменяются местами     ·     Esc   Отмена";
+            Status = "Assigned keys will swap     ·     Esc   Cancel";
         }
 
         public void CancelBind()
         {
             Capture = 0;
-            Status = "Изменения сохраняются при выходе из настроек";
+            Status = "Changes save when you leave settings";
         }
 
         public void ResetKeys()
@@ -171,7 +171,7 @@ namespace Kvartal.Core.State
                 CancelBind();
                 _settings.RaiseChanged();
             }
-            else Status = "Эта клавиша зарезервирована. Выберите другую.";
+            else Status = "That key is reserved. Choose another.";
             return true;
         }
 

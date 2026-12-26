@@ -207,8 +207,8 @@ namespace Kvartal.Doors.Tests
         [Fact]
         public void PromptAndWalkingFilter()
         {
-            Assert.Equal("E — открыть дверь", DoorUse.Prompt("E", false));
-            Assert.Equal("E — закрыть дверь", DoorUse.Prompt("E", true));
+            Assert.Equal("E — open door", DoorUse.Prompt("E", false));
+            Assert.Equal("E — close door", DoorUse.Prompt("E", true));
             Assert.False(DoorUse.IsWalking(true, "down", false));
             Assert.False(DoorUse.IsWalking(true, "rising", false));
             Assert.False(DoorUse.IsWalking(false, "move", false));

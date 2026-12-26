@@ -39,7 +39,7 @@ namespace Kvartal.Story.Yarik.UnityAdapters
 
         public static YarikBird Create(Transform parent, Material source)
         {
-            var bird = new GameObject("Ярик").AddComponent<YarikBird>();
+            var bird = new GameObject("Yarik").AddComponent<YarikBird>();
             bird.transform.SetParent(parent, false);
             bird.template = source;
             bird.Build();

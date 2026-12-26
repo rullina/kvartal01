@@ -88,7 +88,7 @@ namespace Kvartal.School.FirePreview.Editor
             Directory.CreateDirectory(Assets);
             AssetDatabase.Refresh();
             SceneManager.SetActiveScene(scene);
-            var root = new GameObject("Проба огня и дыма").transform;
+            var root = new GameObject("Fire and smoke test").transform;
             var preview = root.gameObject.AddComponent<FireRoomPreview>();
 
             Material plaster = Opaque("Plaster", new Color(.71f, .69f, .61f));
@@ -97,15 +97,15 @@ namespace Kvartal.School.FirePreview.Editor
             Material floor = Opaque("Floor", new Color(.48f, .35f, .25f));
             Material frame = Opaque("Frame", new Color(.56f, .57f, .52f));
             Material wood = Opaque("Desk", new Color(.42f, .28f, .17f));
-            Box(root, "Двор", new Vector3(0, -.16f, -3.4f), new Vector3(13, .32f, 6.9f), concrete);
-            Box(root, "Пол", new Vector3(0, -.14f, 2.8f), new Vector3(6.2f, .28f, 5.7f), floor);
-            Box(root, "Потолок", new Vector3(0, 3.03f, 2.8f), new Vector3(6.2f, .25f, 5.75f), plaster);
-            Box(root, "Задняя стена", new Vector3(0, 1.5f, 5.62f), new Vector3(6.2f, 3, .23f), plaster);
-            Box(root, "Левая стена", new Vector3(-3, 1.5f, 2.8f), new Vector3(.2f, 3, 5.65f), plaster);
-            Box(root, "Правая стена", new Vector3(3, 1.5f, 2.8f), new Vector3(.2f, 3, 5.65f), plaster);
-            Box(root, "Низ задней стены", new Vector3(0, .55f, 5.49f), new Vector3(6, 1.1f, .026f), enamel, false);
-            Box(root, "Низ правой стены", new Vector3(2.89f, .55f, 2.8f), new Vector3(.026f, 1.1f, 5.52f), enamel, false);
-            Box(root, "Низ левой стены", new Vector3(-2.89f, .55f, 2.8f), new Vector3(.026f, 1.1f, 5.52f), enamel, false);
+            Box(root, "Courtyard", new Vector3(0, -.16f, -3.4f), new Vector3(13, .32f, 6.9f), concrete);
+            Box(root, "Floor", new Vector3(0, -.14f, 2.8f), new Vector3(6.2f, .28f, 5.7f), floor);
+            Box(root, "Ceiling", new Vector3(0, 3.03f, 2.8f), new Vector3(6.2f, .25f, 5.75f), plaster);
+            Box(root, "Back wall", new Vector3(0, 1.5f, 5.62f), new Vector3(6.2f, 3, .23f), plaster);
+            Box(root, "Left wall", new Vector3(-3, 1.5f, 2.8f), new Vector3(.2f, 3, 5.65f), plaster);
+            Box(root, "Right wall", new Vector3(3, 1.5f, 2.8f), new Vector3(.2f, 3, 5.65f), plaster);
+            Box(root, "Lower back wall", new Vector3(0, .55f, 5.49f), new Vector3(6, 1.1f, .026f), enamel, false);
+            Box(root, "Lower right wall", new Vector3(2.89f, .55f, 2.8f), new Vector3(.026f, 1.1f, 5.52f), enamel, false);
+            Box(root, "Lower left wall", new Vector3(-2.89f, .55f, 2.8f), new Vector3(.026f, 1.1f, 5.52f), enamel, false);
 
             // The doorway is open from x=.70 to 2.20. The adjacent window has its own pane.
             Panel(root, plaster, -3.1f, -2.5f, 0, 3);
@@ -114,12 +114,12 @@ namespace Kvartal.School.FirePreview.Editor
             Panel(root, enamel, -2.5f, -.55f, 0, 1);
             Panel(root, plaster, -2.5f, -.55f, 2.45f, 3);
             Panel(root, plaster, .70f, 2.20f, 2.23f, 3);
-            Box(root, "Подоконник", new Vector3(-1.525f, 1.02f, -.02f), new Vector3(2.03f, .085f, .46f), frame);
-            Box(root, "Импост", new Vector3(-1.525f, 1.76f, .02f), new Vector3(.063f, 1.48f, .095f), frame, false);
+            Box(root, "Window sill", new Vector3(-1.525f, 1.02f, -.02f), new Vector3(2.03f, .085f, .46f), frame);
+            Box(root, "Mullion", new Vector3(-1.525f, 1.76f, .02f), new Vector3(.063f, 1.48f, .095f), frame, false);
 
             Material glass = SpriteMaterial("Pane", Sprite("Glass", PanePixel), BlendMode.OneMinusSrcAlpha, 1f);
             preview.pane = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            preview.pane.name = "Стекло";
+            preview.pane.name = "Glass";
             preview.pane.layer = WorldLayer;
             preview.pane.transform.SetParent(root, false);
             preview.pane.transform.localPosition = new Vector3(-1.525f, 1.74f, .04f);
@@ -128,8 +128,8 @@ namespace Kvartal.School.FirePreview.Editor
 
             Desk(root, new Vector3(-1.78f, 0, 1.7f), wood, enamel);
             Desk(root, new Vector3(-1.78f, 0, 3.38f), wood, enamel);
-            var lintel = Box(root, "Отделка над окном", new Vector3(-1.525f, 2.57f, .137f), new Vector3(2.1f, .22f, .039f), frame, false);
-            var soffit = Box(root, "Потолочная отделка", new Vector3(-1.60f, 2.89f, 1.30f), new Vector3(2.3f, .035f, 2.55f), plaster, false);
+            var lintel = Box(root, "Trim above window", new Vector3(-1.525f, 2.57f, .137f), new Vector3(2.1f, .22f, .039f), frame, false);
+            var soffit = Box(root, "Ceiling trim", new Vector3(-1.60f, 2.89f, 1.30f), new Vector3(2.3f, .035f, 2.55f), plaster, false);
             preview.scorchSurfaces = new[] { lintel, soffit };
 
             Material flames = SpriteMaterial("Flames", Sprite("Flame", FlamePixel), BlendMode.One, 2.3f);
@@ -139,23 +139,23 @@ namespace Kvartal.School.FirePreview.Editor
             var yellow = new Color(1f, .82f, .38f, .78f);
             var flameColor = new ParticleSystem.MinMaxGradient(ember, yellow);
             var smokeColor = new ParticleSystem.MinMaxGradient(new Color(.24f, .23f, .22f, .45f), new Color(.44f, .41f, .38f, .54f));
-            preview.floor = Emitter(root, "Низ стены", new Vector3(-2.43f, .25f, .65f), Vector3.up,
+            preview.floor = Emitter(root, "Lower wall", new Vector3(-2.43f, .25f, .65f), Vector3.up,
                 new Vector2(.68f, .50f), flames, flameColor, .43f, .43f, .6f, 51);
-            preview.wall = Emitter(root, "Стена", new Vector3(-2.33f, 1.16f, .46f), new Vector3(.14f, .91f, .20f),
+            preview.wall = Emitter(root, "Wall", new Vector3(-2.33f, 1.16f, .46f), new Vector3(.14f, .91f, .20f),
                 new Vector2(.73f, .86f), flames, flameColor, .54f, .66f, .85f, 73);
-            preview.ceiling = Emitter(root, "Потолок и верх проёма", new Vector3(-1.63f, 2.46f, .53f), new Vector3(.16f, .08f, .73f),
+            preview.ceiling = Emitter(root, "Ceiling and top of opening", new Vector3(-1.63f, 2.46f, .53f), new Vector3(.16f, .08f, .73f),
                 new Vector2(1.65f, .45f), flames, flameColor, .62f, .83f, 1.25f, 97);
-            preview.window = Emitter(root, "Пламя из окна", new Vector3(-1.55f, 2.16f, -.14f), new Vector3(.16f, .67f, -.49f),
+            preview.window = Emitter(root, "Window flames", new Vector3(-1.55f, 2.16f, -.14f), new Vector3(.16f, .67f, -.49f),
                 new Vector2(1.36f, .31f), flames, flameColor, .66f, .60f, 1.05f, 113);
-            preview.smoke = Emitter(root, "Дым", new Vector3(-1.51f, 2.11f, .38f), new Vector3(-.20f, .48f, -.77f),
+            preview.smoke = Emitter(root, "Smoke", new Vector3(-1.51f, 2.11f, .38f), new Vector3(-.20f, .48f, -.77f),
                 new Vector2(1.38f, .38f), haze, smokeColor, 1.68f, 2.15f, .83f, 139);
-            preview.fragments = Emitter(root, "Осколки в окне", new Vector3(-1.525f, 1.68f, -.13f), -Vector3.forward,
+            preview.fragments = Emitter(root, "Window shards", new Vector3(-1.525f, 1.68f, -.13f), -Vector3.forward,
                 new Vector2(1.68f, 1.16f), shards, new Color(.68f, .84f, .92f, .84f), .115f, 1f, 1.5f, 167);
             var fragmentSettings = preview.fragments.main;
             fragmentSettings.loop = false;
             fragmentSettings.gravityModifier = .7f;
 
-            var sun = new GameObject("Свет двора").AddComponent<Light>();
+            var sun = new GameObject("Courtyard light").AddComponent<Light>();
             sun.transform.SetParent(root, false);
             sun.type = LightType.Directional;
             sun.color = new Color(.89f, .93f, 1f);
@@ -165,7 +165,7 @@ namespace Kvartal.School.FirePreview.Editor
             RenderSettings.sun = sun;
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.36f, .39f, .44f);
-            preview.fireLight = new GameObject("Свет огня").AddComponent<Light>();
+            preview.fireLight = new GameObject("Fire light").AddComponent<Light>();
             preview.fireLight.transform.SetParent(root, false);
             preview.fireLight.transform.localPosition = new Vector3(-1.60f, 1.95f, .67f);
             preview.fireLight.type = LightType.Point;
@@ -178,7 +178,7 @@ namespace Kvartal.School.FirePreview.Editor
 
         static PlayerAdapter MakePlayer(Transform root)
         {
-            var player = new GameObject("Игрок").AddComponent<PlayerAdapter>();
+            var player = new GameObject("Player").AddComponent<PlayerAdapter>();
             player.gameObject.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Player);
             player.transform.SetParent(root, false);
             player.transform.localPosition = new Vector3(1.45f, .035f, -4.25f);
@@ -188,10 +188,10 @@ namespace Kvartal.School.FirePreview.Editor
             player.controller.center = new Vector3(0f, .86f, 0f);
             player.controller.stepOffset = .25f;
             player.bob = false;
-            player.head = new GameObject("Глаза").transform;
+            player.head = new GameObject("Eyes").transform;
             player.head.SetParent(player.transform, false);
             player.head.localPosition = new Vector3(0f, 1.62f, 0f);
-            player.cam = new GameObject("Камера").AddComponent<Camera>();
+            player.cam = new GameObject("Camera").AddComponent<Camera>();
             player.cam.transform.SetParent(player.head, false);
             player.cam.tag = "MainCamera";
             player.cam.clearFlags = CameraClearFlags.SolidColor;
@@ -204,15 +204,15 @@ namespace Kvartal.School.FirePreview.Editor
 
         static void Desk(Transform root, Vector3 origin, Material wood, Material legs)
         {
-            Box(root, "Столешница", origin + new Vector3(0, .72f, 0), new Vector3(1.29f, .082f, .67f), wood);
+            Box(root, "Tabletop", origin + new Vector3(0, .72f, 0), new Vector3(1.29f, .082f, .67f), wood);
             foreach (float x in new[] { -.54f, .54f })
             foreach (float z in new[] { -.24f, .24f })
-                Box(root, "Ножка стола", origin + new Vector3(x, .33f, z), new Vector3(.065f, .66f, .065f), legs, false);
+                Box(root, "Table leg", origin + new Vector3(x, .33f, z), new Vector3(.065f, .66f, .065f), legs, false);
         }
 
         static void Panel(Transform root, Material material, float left, float right, float bottom, float top)
         {
-            Box(root, "Фасад", new Vector3((left + right) * .5f, (bottom + top) * .5f, 0),
+            Box(root, "Facade", new Vector3((left + right) * .5f, (bottom + top) * .5f, 0),
                 new Vector3(right - left, top - bottom, .23f), material);
         }
 

@@ -114,7 +114,7 @@ namespace Kvartal.Core.Controls.Tests
             IObjectivesService objectives = new Objectives();
             Assert.False(PauseHost.ShouldShowObjectives(objectives));
 
-            objectives.Set(new ObjectiveGoal("Добраться до школы"));
+            objectives.Set(new ObjectiveGoal("Reach the school"));
             Assert.True(PauseHost.ShouldShowObjectives(objectives));
 
             try

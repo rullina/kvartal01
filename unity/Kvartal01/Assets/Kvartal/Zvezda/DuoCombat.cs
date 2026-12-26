@@ -101,7 +101,7 @@ namespace Kvartal.I13
             black = Bench.Paint(Color.black);
             blue = Bench.Paint(new Color(.065f, .18f, .32f));
             white = Bench.Paint(Color.white);
-            gloves = new GameObject("Два бойца · перчатки").transform;
+            gloves = new GameObject("Two fighters · gloves").transform;
             gloves.SetParent(view.transform, false);
             leftGlove = CreateGlove(1f, LeftRest);
             CreateGlove(-1f, RightRest);
@@ -110,7 +110,7 @@ namespace Kvartal.I13
         // Same pads as Bench.Hand, sourced from StandingDuel #221.
         Transform CreateGlove(float sign, Vector3 rest)
         {
-            var hand = new GameObject("Перчатка").transform;
+            var hand = new GameObject("Glove").transform;
             hand.SetParent(gloves, false);
             hand.localPosition = rest;
 

@@ -22,14 +22,14 @@ namespace Kvartal.Story.Tests
             film.At(2.0f, () => calls.Add("late"));
             film.At(0.0f, () => calls.Add("first"));
             film.At(0.0f, () => calls.Add("second"));
-            film.Line(0.0f, "test_no_voice", "Проверка субтитров", 3.0f);
+            film.Line(0.0f, "test_no_voice", "Subtitle test", 3.0f);
             film.Sound(0.0f, "metal", -14.0f);
             film.Shot(0.0f, 3.0f, Cam, Cam + new Vec3(1, 0, 0), Cam + new Vec3(0, 0, -1), Cam + new Vec3(0, 0, -1), 55f);
             film.Play("test", 3.0f, finish);
 
             Assert.Equal(new[] { "first", "second" }, calls);                       // event order at t=0
-            Assert.Equal("Проверка субтитров", film.Overlay.Text);                  // subtitle without a voice recording
-            Assert.Equal("Ярик", film.Overlay.Speaker);
+            Assert.Equal("Subtitle test", film.Overlay.Text);                  // subtitle without a voice recording
+            Assert.Equal("Yarik", film.Overlay.Speaker);
             Assert.True(film.Overlay.Skip.Visible);                                  // skip button
             Assert.False(r.Host.HudVisible);                                         // HUD and controls locked
             Assert.False(r.Host.ControlsEnabled);
@@ -164,8 +164,8 @@ namespace Kvartal.Story.Tests
         public void Cancel_without_scene_clears_objective_and_subtitle()
         {
             var r = new Rig();
-            r.Film.Overlay.Objective = "Дойти до 203";
-            r.Film.Overlay.Subtitle("Ярик", "x", 3f);
+            r.Film.Overlay.Objective = "Reach Room 203";
+            r.Film.Overlay.Subtitle("Yarik", "x", 3f);
             r.Film.Cancel();
             Assert.Equal("", r.Film.Overlay.Objective);
             Assert.False(r.Film.Overlay.HasSubtitle);
@@ -218,8 +218,8 @@ namespace Kvartal.Story.Tests
             var r = new Rig();
             int used = 0;
             r.Film.Play("p", 3f, null);
-            r.Film.Prompt("E — открыть", () => used++);
-            Assert.Equal("E — открыть", r.Film.Overlay.Prompt);
+            r.Film.Prompt("E — open", () => used++);
+            Assert.Equal("E — open", r.Film.Overlay.Prompt);
             Assert.True(r.Film.HandleKey(StoryKey.Interact, true, false));
             r.Film.HandleKey(StoryKey.Interact, true, true);      // ignore auto-repeat
             r.Film.HandleKey(StoryKey.Interact, false, false);
@@ -258,12 +258,12 @@ namespace Kvartal.Story.Tests
         public void Line_via_timeline_stops_previous_speech_and_shows_text()
         {
             var r = new Rig();
-            r.Film.Line(0f, "", "Первая", 2f);
-            r.Film.Line(1f, "", "Вторая", 2f);
+            r.Film.Line(0f, "", "First", 2f);
+            r.Film.Line(1f, "", "Second", 2f);
             r.Film.Play("l", 5f, null);
-            Assert.Equal("Первая", r.Film.Overlay.Text);
+            Assert.Equal("First", r.Film.Overlay.Text);
             r.Frames(61);
-            Assert.Equal("Вторая", r.Film.Overlay.Text);
+            Assert.Equal("Second", r.Film.Overlay.Text);
         }
 
         [Fact]

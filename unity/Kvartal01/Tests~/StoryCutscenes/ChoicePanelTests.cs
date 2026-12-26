@@ -11,8 +11,8 @@ namespace Kvartal.Story.Cutscenes.Tests
             panel.Show(rollcall: false);
 
             Assert.True(panel.Visible);
-            Assert.Equal("ЯРИК", panel.Title);
-            Assert.Equal("УБИТЬ ИХ ВСЕХ", panel.OptionText);
+            Assert.Equal("YARIK", panel.Title);
+            Assert.Equal("KILL THEM ALL", panel.OptionText);
             Assert.False(panel.Checked);
         }
 
@@ -23,8 +23,8 @@ namespace Kvartal.Story.Cutscenes.Tests
             panel.Show(rollcall: true);
 
             Assert.True(panel.Visible);
-            Assert.Equal("СТАДИОН   /   ВХОДЯЩИЙ", panel.Title);
-            Assert.Equal("ПРИНЯТЬ ВЫЗОВ", panel.OptionText);
+            Assert.Equal("STADIUM   /   INCOMING", panel.Title);
+            Assert.Equal("TAKE THE CALL", panel.OptionText);
         }
 
         [Fact]

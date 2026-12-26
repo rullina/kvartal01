@@ -29,11 +29,11 @@ namespace Kvartal.DemoRange
             Directory.CreateDirectory(folder);
             yield return new WaitForSecondsRealtime(3f);
             var main = Camera.main;
-            shotCamera = new GameObject("Камера проверки Ярика").AddComponent<Camera>();
+            shotCamera = new GameObject("Yarik test camera").AddComponent<Camera>();
             if (main) shotCamera.CopyFrom(main);
             shotCamera.depth = 20f;
             shotCamera.fieldOfView = 55f;
-            var stand = new GameObject("Условный игрок").transform;
+            var stand = new GameObject("Mock player").transform;
             stand.position = feet.position;
             player = stand;
             NewLeader();

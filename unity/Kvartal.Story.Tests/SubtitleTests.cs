@@ -13,9 +13,9 @@ namespace Kvartal.Story.Tests
             var s = new SpeechService(v);
             string who = null, text = null; float secs = 0;
             s.Spoken += (a, b, c) => { who = a; text = b; secs = c; };
-            float len = s.Say("roll_1", "Двигаемся.", 2.5f);
+            float len = s.Say("roll_1", "Let's move.", 2.5f);
             Assert.Equal(2.5f, len);
-            Assert.Equal("Ярик", who); Assert.Equal("Двигаемся.", text); Assert.Equal(2.5f, secs);
+            Assert.Equal("Yarik", who); Assert.Equal("Let's move.", text); Assert.Equal(2.5f, secs);
             Assert.Empty(v.Played);                       // no recording, so nothing plays
             Assert.Equal(2.5f, s.Talking);
         }
@@ -28,11 +28,11 @@ namespace Kvartal.Story.Tests
             var s = new SpeechService(v);
             float secs = 0;
             s.Spoken += (a, b, c) => secs = c;
-            float len = s.Say("roll_1", "Текст", 2f);
+            float len = s.Say("roll_1", "Text", 2f);
             Assert.Equal(4f, len); Assert.Equal(4f, secs);
             Assert.Equal(new[] { "yarik_roll_1" }, v.Played);
 
-            float shortRec = s.Say("roll_1", "Текст", 9f);
+            float shortRec = s.Say("roll_1", "Text", 9f);
             Assert.Equal(9f, shortRec);                   // requested duration exceeds recording length
         }
 
@@ -62,21 +62,21 @@ namespace Kvartal.Story.Tests
             var s = new SpeechService(new FakeVoice());
             string got = null; float secs = 0;
             s.Fallback = (t, d) => { got = t; secs = d; };
-            s.Say("", "Привет", 3f);
-            Assert.Equal("Ярик: Привет", got); Assert.Equal(3f, secs);
+            s.Say("", "Hi", 3f);
+            Assert.Equal("Yarik: Hi", got); Assert.Equal(3f, secs);
         }
 
         [Fact]
         public void Overlay_subtitle_expires_and_zero_seconds_stays()
         {
             var o = new StoryOverlay();
-            o.Subtitle("Ярик", "Привет", 1f);
+            o.Subtitle("Yarik", "Hi", 1f);
             o.Tick(0.5f);
             Assert.True(o.HasSubtitle);
             o.Tick(0.5f);
             Assert.False(o.HasSubtitle); Assert.Equal("", o.Speaker);
 
-            o.Subtitle("Ярик", "Постоянно", 0f);          // as in Godot, zero seconds starts no timer
+            o.Subtitle("Yarik", "Always", 0f);          // as in Godot, zero seconds starts no timer
             o.Tick(10f);
             Assert.True(o.HasSubtitle);
         }
@@ -85,10 +85,10 @@ namespace Kvartal.Story.Tests
         public void Subtitle_stays_visible_when_hud_is_hidden_in_cut()
         {
             var r = new Rig();
-            r.Film.Line(0f, "no_rec", "Слушай сюда.", 2f);
+            r.Film.Line(0f, "no_rec", "Listen up.", 2f);
             r.Film.Play("sub", 3f, null);
             Assert.False(r.Host.HudVisible);
-            Assert.Equal("Слушай сюда.", r.Film.Overlay.Text);
+            Assert.Equal("Listen up.", r.Film.Overlay.Text);
         }
     }
 

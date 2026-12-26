@@ -206,11 +206,11 @@ namespace Kvartal.Story.Tests
         {
             var flow = Started(out _);
             Run(flow, 1.0f);                                // ya01: 0.55–1.73
-            Assert.Equal("Ярик    Раз, два…", flow.Subtitle);
+            Assert.Equal("Yarik    One, two…", flow.Subtitle);
             Run(flow, 0.8f);                                // pause from 1.73 to 1.92
             Assert.Equal("", flow.Subtitle);
             Run(flow, 0.3f);                                // me01
-            Assert.Equal("Ты    Три.", flow.Subtitle);
+            Assert.Equal("You    Three.", flow.Subtitle);
             flow.SubtitlesEnabled = false;
             Run(flow, 1.0f);                                // ya02 is playing without a subtitle
             Assert.Equal("", flow.Subtitle);
@@ -280,22 +280,37 @@ namespace Kvartal.Story.Tests
         }
 
         [Fact]
+        public void Swapped_interact_and_jump_labels_do_not_replace_each_other()
+        {
+            var flow = new PrologueFlow { KeyE = "Space", KeySpace = "E" };
+            flow.Start();
+            Run(flow, 0.1f);
+            Assert.Equal("E   Skip drive", flow.Action);
+            flow.HandleKey(PrologueKey.Space);
+            Run(flow, 0.1f);
+            Assert.Equal("Space   Open trunk", flow.Action);
+            flow.HandleKey(PrologueKey.E);
+            Run(flow, 1.2f);
+            Assert.Equal("Mouse   Look around      Space   Take cases", flow.Action);
+        }
+
+        [Fact]
         public void Captions_and_prompts_follow_the_script_text()
         {
             var flow = new PrologueFlow();
             flow.StartInRoom();
             Run(flow, 1f);
-            Assert.Equal("КАБИНЕТ  203", flow.Caption);
+            Assert.Equal("ROOM  203", flow.Caption);
             Assert.Equal("", flow.Action);
             Run(flow, 2.8f);
-            Assert.Equal("ПО ОТЧЁТУ ВЫВЕЗЕНЫ    74 / 74", flow.Caption);
-            Assert.Equal("Мышь   Осмотреться      E   Прислушаться", flow.Action);
+            Assert.Equal("REPORTED EVACUATED    74 / 74", flow.Caption);
+            Assert.Equal("Mouse   Look around      E   Listen", flow.Action);
             flow.KeyE = "F";
             Run(flow, 0.1f);
-            Assert.Equal("Мышь   Осмотреться      F   Прислушаться", flow.Action);
+            Assert.Equal("Mouse   Look around      F   Listen", flow.Action);
             flow.Advance();
             Run(flow, 2.0f);                                // Cough cue at 1.86–2.59 s.
-            Assert.Equal("ГРОМКАЯ СВЯЗЬ     /     [кашель]", flow.Caption);
+            Assert.Equal("PA     /     [cough]", flow.Caption);
             Run(flow, 1.0f);
             Assert.Equal("", flow.Caption);
         }
@@ -314,12 +329,12 @@ namespace Kvartal.Story.Tests
             flow.Advance();
             Until(flow, Beat.Radio);
             Assert.True(flow.ReceiverVisible && flow.RainVisible);
-            Assert.Equal("ОЖИД.", flow.StationText);
+            Assert.Equal("STANDBY", flow.StationText);
             Assert.Equal(0.85f, flow.Rain);
             flow.Advance();
-            Assert.Equal("ЭФИР", flow.StationText);
+            Assert.Equal("ON AIR", flow.StationText);
             Run(flow, 3.6f);
-            Assert.Equal("ПРИЁМ", flow.StationText);
+            Assert.Equal("RECEIVING", flow.StationText);
         }
 
         [Fact]
@@ -329,7 +344,7 @@ namespace Kvartal.Story.Tests
             flow.Start();
             flow.HandleKey(PrologueKey.F2);
             Run(flow, 0.5f);
-            Assert.Equal("КВАРТАЛ 01     /     ОТВЕТ СО СТАДИОНА", flow.Subtitle);
+            Assert.Equal("KVARTAL 01     /     REPLY FROM THE STADIUM", flow.Subtitle);
             Assert.True(flow.ShadeAlpha > 0.99f);
             Assert.False(flow.RoofResumed);
             Run(flow, 1.3f);
@@ -363,9 +378,17 @@ namespace Kvartal.Story.Tests
         }
 
         [Fact]
-        public void Lines_match_lines_gd_word_for_word()
+        public void Source_lines_match_Godot_and_English_matches_the_recording_sheet()
         {
             var golden = Golden().GetProperty("cues");
+            var root = new DirectoryInfo(AppContext.BaseDirectory);
+            while (root != null && !File.Exists(Path.Combine(root.FullName, "Yarik-32.md"))) root = root.Parent;
+            Assert.NotNull(root);
+            // Keep both PA rows. The replay uses the same file with a different delivery note.
+            var sheet = File.ReadLines(Path.Combine(root.FullName, "Yarik-32.md"))
+                .Where(line => line.StartsWith("| roll_", StringComparison.Ordinal))
+                .Select(line => line.Split('|').Select(cell => cell.Trim()).ToArray()).ToArray();
+            Assert.Equal(21, sheet.Length);
             int total = 0;
             foreach (var beat in Enum.GetValues(typeof(Beat)).Cast<Beat>())
             {
@@ -380,10 +403,15 @@ namespace Kvartal.Story.Tests
                     Assert.Equal((float)row[0].GetDouble(), c.Start);
                     Assert.Equal((float)row[1].GetDouble(), c.End);
                     Assert.Equal(row[2].GetString(), c.Id);
-                    Assert.Equal(row[3].GetString(), c.Speaker);
-                    Assert.Equal(row[4].GetString(), c.Text);
-                    Assert.Equal(row[5].GetString(), c.Delivery);
-                    total++;
+                    Assert.Equal(row[3].GetString(), c.SourceSpeaker);
+                    Assert.Equal(row[4].GetString(), c.SourceText);
+                    Assert.Equal(row[5].GetString(), c.SourceDelivery);
+                    var line = sheet[total++];
+                    Assert.Equal(c.VoiceKey + ".ogg", line[1].Split(' ')[0]);
+                    Assert.Equal(line[3], c.Speaker);
+                    Assert.Equal(line[4], c.SourceText);
+                    Assert.Equal(line[5], c.Text);
+                    Assert.Equal(line[6], c.Delivery);
                 }
             }
             Assert.Equal(21, total);

@@ -116,7 +116,7 @@ namespace Kvartal.Parity
                 var r = new ParityResult { id = p.id, src = p.src, title = p.title };
                 if (!ParityMath.TryCameraPose(p, file, out var pos, out var rot, out var fov))
                 {
-                    r.status = "пропущено: points.json has no resolved position. Run export_points.sh.";
+                    r.status = "Skipped: points.json has no resolved position. Run export_points.sh.";
                     failures++;
                     results.Add(r);
                     Debug.LogWarning("[parity] " + p.id + ": " + r.status);

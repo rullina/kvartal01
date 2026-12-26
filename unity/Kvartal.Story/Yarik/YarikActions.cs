@@ -11,7 +11,7 @@ namespace Kvartal.Story.Yarik
     /// Starting an action cancels the previous one. <see cref="Cancel"/> interrupts the current action.
     /// The method starts the action and runs its first step immediately, like a Godot call without await.
     /// On completion <see cref="Busy"/> becomes "" and <see cref="ActionDone"/> fires.
-    /// Pass the original line for “Here!” ("Держи!") through IYarikBody.Say. Preserve the exact line.
+    /// Pass “Here!” through IYarikBody.Say exactly as written.
     /// </summary>
     public sealed class YarikActions
     {
@@ -228,7 +228,7 @@ namespace Kvartal.Story.Yarik
             var tw = new Coroutine(TweenPoseL(1.0f, 0.35f));
             _background.Add(tw);
             yield return Until(tw);
-            if (_y.Talking <= 0f) _y.Say("", "Держи!", 1.0f);
+            if (_y.Talking <= 0f) _y.Say("", "Here!", 1.0f);
             yield return Frames(0.55f);
             if (prop != null)
             {

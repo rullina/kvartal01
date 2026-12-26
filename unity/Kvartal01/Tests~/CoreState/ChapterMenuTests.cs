@@ -46,7 +46,7 @@ namespace Kvartal.Core.State.Tests
             var c = Make();
             c.Checkpoint("yard", 0, false);
             Assert.True(c.HasPoint); Assert.Single(_written);
-            Assert.Contains("notify:Блок А", _w.Log);
+            Assert.Contains("notify:Block A", _w.Log);
         }
 
         [Fact]
@@ -55,7 +55,7 @@ namespace Kvartal.Core.State.Tests
             var c = Make(persistent: false);
             c.Checkpoint("yard", 0, false);
             Assert.True(c.HasPoint); Assert.Empty(_written);
-            Assert.Contains("notify:Блок А", _w.Log);
+            Assert.Contains("notify:Block A", _w.Log);
         }
 
         [Fact]
@@ -65,8 +65,8 @@ namespace Kvartal.Core.State.Tests
             var c = Make();
             c.Checkpoint("stairs", 0, false);
             Assert.True(c.HasPoint);
-            Assert.Contains(_w.Log, l => l.StartsWith("error:Ошибка записи"));
-            Assert.DoesNotContain("notify:Главная лестница", _w.Log);
+            Assert.Contains(_w.Log, l => l.StartsWith("error:Save failed"));
+            Assert.DoesNotContain("notify:Main stairs", _w.Log);
         }
 
         [Fact]
@@ -144,11 +144,11 @@ namespace Kvartal.Core.State.Tests
             c.Stats.Seconds = 3725; c.Stats.Distance = 1234.6; c.Stats.Damage = 99.5; c.Stats.Deaths = 2;
             Assert.Equal(new[]
             {
-                "Контрольная точка   /   Главная лестница", "Время в игре   ·   01:02:05",
-                "Пешком   ·   1235 м", "Получено урона   ·   100", "Смертей   ·   2",
+                "Checkpoint   /   Main stairs", "Time played   ·   01:02:05",
+                "On foot   ·   1235 m", "Damage taken   ·   100", "Deaths   ·   2",
             }, c.Summary());
             c.Finish(false);
-            Assert.DoesNotContain(c.Summary(), l => l.StartsWith("Контрольная"));
+            Assert.DoesNotContain(c.Summary(), l => l.StartsWith("Checkpoint"));
         }
 
         [Fact]
@@ -164,7 +164,7 @@ namespace Kvartal.Core.State.Tests
             Assert.True(c.Restoring); Assert.False(c.CanRetry());
             Assert.Empty(_w.Log);                                                     // still deferred
             _w.RunDeferred();
-            Assert.Equal(new[] { "restore:heli:warm", "notify:Над кварталом" }, _w.Log);
+            Assert.Equal(new[] { "restore:heli:warm", "notify:Above the district" }, _w.Log);
             Assert.False(c.Restoring);
             c.Tick(1.0, 1.0, false, true, false, Vec3.Zero);
             Assert.Equal(1.0, c.Stats.Seconds);
@@ -316,7 +316,7 @@ namespace Kvartal.Core.State.Tests
             _m.BeginBind(K.E);
             Assert.True(Tap(K.Enter));                                                // reserved
             Assert.Equal(K.E, _m.Capture);
-            Assert.Contains("зарезервирована", _m.Status);
+            Assert.Contains("reserved", _m.Status);
             Assert.True(Tap(K.F));
             Assert.Equal(0, _m.Capture); Assert.Equal(K.F, _s.Keys[K.E]);
             _m.BeginBind(K.R); _m.MouseClick();
@@ -331,7 +331,7 @@ namespace Kvartal.Core.State.Tests
             _s.ConfigPath = "/nonexistent-dir-kv/settings.cfg";
             Tap(K.Escape); _m.OpenOptions();
             Tap(K.Escape);
-            Assert.True(_m.OptionsOpen); Assert.Contains("Ошибка записи", _m.Status);
+            Assert.True(_m.OptionsOpen); Assert.Contains("Save failed", _m.Status);
             Tap(K.Escape);
             Assert.False(_m.OptionsOpen);
         }

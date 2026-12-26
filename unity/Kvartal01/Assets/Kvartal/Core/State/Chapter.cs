@@ -70,7 +70,7 @@ namespace Kvartal.Core.State
             if (!Persistent || Point == null) return true;
             Point.Stats = Stats.Clone();
             if (_write(Point) == StoreResult.Ok) return true;
-            _world.NotifyCheckpoint("Ошибка записи. Точка доступна до выхода.", true);
+            _world.NotifyCheckpoint("Save failed. Checkpoint available until you quit.", true);
             return false;
         }
 
@@ -119,11 +119,11 @@ namespace Kvartal.Core.State
         {
             int t = (int)Stats.Seconds;
             var lines = new List<string>();
-            if (Point != null && !Finished) lines.Add("Контрольная точка   /   " + CheckpointStore.Names[Point.Id]);
-            lines.Add("Время в игре   ·   " + (t / 3600).ToString("00") + ":" + ((t / 60) % 60).ToString("00") + ":" + (t % 60).ToString("00"));
-            lines.Add("Пешком   ·   " + (long)Math.Round(Stats.Distance, MidpointRounding.AwayFromZero) + " м");
-            lines.Add("Получено урона   ·   " + (long)Math.Round(Stats.Damage, MidpointRounding.AwayFromZero));
-            lines.Add("Смертей   ·   " + Stats.Deaths);
+            if (Point != null && !Finished) lines.Add("Checkpoint   /   " + CheckpointStore.Names[Point.Id]);
+            lines.Add("Time played   ·   " + (t / 3600).ToString("00") + ":" + ((t / 60) % 60).ToString("00") + ":" + (t % 60).ToString("00"));
+            lines.Add("On foot   ·   " + (long)Math.Round(Stats.Distance, MidpointRounding.AwayFromZero) + " m");
+            lines.Add("Damage taken   ·   " + (long)Math.Round(Stats.Damage, MidpointRounding.AwayFromZero));
+            lines.Add("Deaths   ·   " + Stats.Deaths);
             return lines;
         }
 

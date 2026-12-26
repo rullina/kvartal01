@@ -71,12 +71,12 @@ namespace Kvartal.I13.Tests
         public void SliderUpdatesAreSilentAndOnlyChangedValuesAreEmitted()
         {
             Bind();
-            panel.SetSlider("arsa.a", "Масса", -1f, 1f, 4f);
+            panel.SetSlider("arsa.a", "Mass", -1f, 1f, 4f);
             Keys(f2: true);
             Slide("arsa.a", 1f);
             Slide("arsa.a", .5f);
             Slide("arsa.a", .5f);
-            panel.SetSlider("arsa.a", "Масса", -1f, 1f, .25f);
+            panel.SetSlider("arsa.a", "Mass", -1f, 1f, .25f);
             Slide("arsa.a", .25f);
             Slide("speed", 0f);
             Slide("speed", float.NaN);
@@ -92,14 +92,14 @@ namespace Kvartal.I13.Tests
             Bind();
             Assert.That(Bounds().height, Is.EqualTo(204f));
             foreach (string prefix in new[] { "arsa.", "open." })
-                for (int i = 0; i < 4; i++) panel.SetSlider(prefix + i, "Параметр", 0f, 1f, 0f);
-            panel.SetSlider("unknown", "Параметр", 0f, 1f, 0f);
-            panel.SetSlider("open.", "Параметр", 0f, 1f, 0f);
+                for (int i = 0; i < 4; i++) panel.SetSlider(prefix + i, "Parameter", 0f, 1f, 0f);
+            panel.SetSlider("unknown", "Parameter", 0f, 1f, 0f);
+            panel.SetSlider("open.", "Parameter", 0f, 1f, 0f);
             Assert.That(Bounds().height, Is.EqualTo(512f));
-            panel.SetSlider("arsa.1", "Параметр", 0f, 2f, 1f);
+            panel.SetSlider("arsa.1", "Parameter", 0f, 2f, 1f);
             panel.SetSlider("arsa.2", "", 0f, 1f, 0f);
-            panel.SetSlider("arsa.3", "Параметр", 0f, 1f, 0f);
-            panel.SetSlider("open.2", "Параметр", 1f, 1f, 1f);
+            panel.SetSlider("arsa.3", "Parameter", 0f, 1f, 0f);
+            panel.SetSlider("open.2", "Parameter", 1f, 1f, 1f);
             Keys(f2: true);
             foreach (string id in new[] { "arsa.2", "open.2", "open.3", "unknown", "open." }) Slide(id, .5f);
             Slide("arsa.1", 1.5f);
@@ -115,14 +115,14 @@ namespace Kvartal.I13.Tests
             var left = Point(new Vector3(-1f, 0f, 5f));
             var right = Point(new Vector3(1f, 0f, 5f));
             Bind(camera, left, right);
-            panel.SetSlider("open.a", "Параметр", 0f, 1f, .5f);
+            panel.SetSlider("open.a", "Parameter", 0f, 1f, .5f);
             Keys(f2: true);
             Assert.That(HeadX("arsaHead"), Is.LessThan(HeadX("openHead")));
             var replacement = new List<(string, float)>();
             panel.Bind(camera, right, left, (id, value) => replacement.Add((id, value)));
             panel.Bind(camera, right, left, (id, value) => replacement.Add((id, value)));
             Assert.That(HeadX("arsaHead"), Is.GreaterThan(HeadX("openHead")));
-            panel.SetSlider("open.a", "Параметр", 0f, 1f, .5f);
+            panel.SetSlider("open.a", "Parameter", 0f, 1f, .5f);
             panel.SetPaused(true);
             panel.SetPaused(false);
             Keys(f2: true);
@@ -151,7 +151,7 @@ namespace Kvartal.I13.Tests
         public void TagsAvoidTheReticleEachOtherAndThePanel(int screenWidth, int screenHeight)
         {
             foreach (string prefix in new[] { "arsa.", "open." })
-                for (int i = 0; i < 3; i++) panel.SetSlider(prefix + i, "Параметр", 0f, 1f, 0f);
+                for (int i = 0; i < 3; i++) panel.SetSlider(prefix + i, "Parameter", 0f, 1f, 0f);
             float scale = Mathf.Min(screenWidth / 1280f, screenHeight / 720f);
             float width = screenWidth / scale, height = screenHeight / scale;
             var panelRect = Bounds(width);
@@ -238,9 +238,9 @@ namespace Kvartal.I13.Tests
             var root = new GameObject(PreviewName);
             var camera = Camera.main;
             if (!camera) camera = new GameObject("DuoPanel Camera").AddComponent<Camera>();
-            var left = Marker("Левая точка", .38f, .46f, .18f);
-            var right = Marker("Правая точка", .62f, .46f, .18f);
-            Marker("Прицел", .5f, .5f, .033f);
+            var left = Marker("Left point", .38f, .46f, .18f);
+            var right = Marker("Right point", .62f, .46f, .18f);
+            Marker("Reticle", .5f, .5f, .033f);
             var panel = root.AddComponent<DuoPanel>();
             preview = panel;
             paused = false;
@@ -289,9 +289,9 @@ namespace Kvartal.I13.Tests
         {
             foreach (string prefix in new[] { "arsa.", "open." })
             {
-                panel.SetSlider(prefix + "first", settingsVisible ? "Первый параметр" : null, 0f, 1f, .5f);
-                panel.SetSlider(prefix + "second", settingsVisible ? "Второй параметр" : null, 0f, 1f, .25f);
-                panel.SetSlider(prefix + "third", settingsVisible ? "Третий параметр" : null, 0f, 1f, .75f);
+                panel.SetSlider(prefix + "first", settingsVisible ? "First parameter" : null, 0f, 1f, .5f);
+                panel.SetSlider(prefix + "second", settingsVisible ? "Second parameter" : null, 0f, 1f, .25f);
+                panel.SetSlider(prefix + "third", settingsVisible ? "Third parameter" : null, 0f, 1f, .75f);
             }
         }
 

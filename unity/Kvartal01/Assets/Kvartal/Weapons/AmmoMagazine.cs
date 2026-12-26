@@ -52,6 +52,6 @@ namespace Kvartal.Weapons
         public bool Low => Mag <= Math.Max(1, MagSize / 4);
 
         /// <summary>HUD shows ammo counts such as "30 / 240" or the reload indicator.</summary>
-        public string Text => Reloading ? "ПЕРЕЗАРЯДКА" : $"{Mag} / {Reserve}";
+        public string Text => Reloading ? "RELOADING" : $"{Mag} / {Reserve}";
     }
 }

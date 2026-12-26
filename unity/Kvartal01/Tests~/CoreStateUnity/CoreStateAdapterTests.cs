@@ -173,7 +173,7 @@ namespace Kvartal.Core.State.Tests
             CheckpointData fromDisk = CheckpointStore.Read();
             Assert.NotNull(fromDisk);
             Assert.Equal("yard", fromDisk.Id);
-            Assert.Equal("Блок А", world.LastNotification);
+            Assert.Equal("Block A", world.LastNotification);
             Assert.False(world.LastNotificationError);
         }
 
@@ -246,7 +246,7 @@ namespace Kvartal.Core.State.Tests
             Assert.False(markerCam.IsBehind(goalTarget.Position));
 
             var objectives = new Objectives();
-            objectives.Set(new Goal("Войдите в кабинет 203", goalTarget, cinematic: false));
+            objectives.Set(new Goal("Enter Room 203", goalTarget, cinematic: false));
 
             var view = new ObjectivesOverlayBehaviour
             {
@@ -260,10 +260,10 @@ namespace Kvartal.Core.State.Tests
 
             view.Refresh(objectives, markerCam, 1600f, 900f, markerEnabled: true);
             Assert.True(view.panelRoot.activeSelf);
-            Assert.Equal("Войдите в кабинет 203", view.captionText.text);
+            Assert.Equal("Enter Room 203", view.captionText.text);
             Assert.Equal(-30f, view.panelRect.anchoredPosition.y);
             Assert.True(view.markerRoot.activeSelf);
-            Assert.Equal("15 м", view.markerDistanceText.text);
+            Assert.Equal("15 m", view.markerDistanceText.text);
             Assert.Equal(800f, view.markerRect.anchoredPosition.x);
             Assert.Equal(-300f, view.markerRect.anchoredPosition.y);
         }

@@ -111,7 +111,7 @@ namespace Kvartal.Vehicles.Police.Tests
             Assert.Equal(2.0, PoliceHeli.ZoneWeight("tail"));
             Assert.Equal(1.5, PoliceHeli.ZoneWeight("engine"));
             Assert.Equal(1.0, PoliceHeli.ZoneWeight("wing"));
-            Assert.Equal(1.0, PoliceHeli.ZoneWeight("что-то новое"));
+            Assert.Equal(1.0, PoliceHeli.ZoneWeight("something new"));
             Assert.Equal(0.2, PoliceHeli.HitWeight("mg"));
             Assert.Equal(0.0, PoliceHeli.HitWeight("police"));
         }

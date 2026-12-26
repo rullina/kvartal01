@@ -21,7 +21,7 @@ namespace Kvartal.DemoRange.Editor
 
             var handArt = D1ModelSetup.Prepare(pilot.gameObject.scene);
             var plate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            plate.name = "Мишень";
+            plate.name = "Target";
             plate.transform.SetParent(yard.Find("Target"), false);
             plate.transform.localPosition = new Vector3(0f, 1.25f, 0f);
             plate.transform.localScale = new Vector3(1.7f, 2.4f, .2f);
@@ -29,7 +29,7 @@ namespace Kvartal.DemoRange.Editor
             plate.AddComponent<D1Surface>().kind = "metal";
             var target = plate.AddComponent<D1Target>();
 
-            var hitbox = new GameObject("Приёмник попаданий игрока") { layer = 11 };
+            var hitbox = new GameObject("Player hit receiver") { layer = 11 };
             hitbox.transform.SetParent(player.transform, false);
             var capsule = hitbox.AddComponent<CapsuleCollider>();
             capsule.center = player.center;

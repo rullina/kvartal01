@@ -199,7 +199,7 @@ namespace Kvartal.Core.State
                 for (int i = 0; i < diamond.Length; i++) outline[i] = point + diamond[i] * 12f;
             }
             int meters = Math.Max(1, (int)Math.Round(distance, MidpointRounding.AwayFromZero));
-            return new MarkerShape { OnEdge = edge, Point = point, Direction = direction, Outline = outline, Distance = distance, Label = meters + " м" };
+            return new MarkerShape { OnEdge = edge, Point = point, Direction = direction, Outline = outline, Distance = distance, Label = meters + " m" };
         }
     }
 }

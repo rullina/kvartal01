@@ -22,9 +22,9 @@ namespace Kvartal.I13
         static readonly Color OpenColor = new Color(.48f, .85f, 1f);
         static readonly (string id, string label)[] Buttons =
         {
-            ("shot", "Выстрел по обоим"), ("punch", "Удар по обоим"),
-            ("drive", "Повтор проезда"), ("swap", "Сменить стороны"),
-            ("reset", "Сброс"), ("defaults", "Авторские значения")
+            ("shot", "Shoot both"), ("punch", "Hit both"),
+            ("drive", "Replay drive"), ("swap", "Swap sides"),
+            ("reset", "Reset"), ("defaults", "Author defaults")
         };
 
         GUIStyle title, label, valueLabel, button, arsaLabel, openLabel;
@@ -85,7 +85,7 @@ namespace Kvartal.I13
         {
             Fill(panel, Backdrop);
             float x = panel.x + 14f, y = panel.y + 10f, width = panel.width - 28f;
-            GUI.Label(new Rect(x, y, width, 24f), "Сравнение", title);
+            GUI.Label(new Rect(x, y, width, 24f), "Compare", title);
             GUI.Label(new Rect(x, y, width, 24f), "F2 / Esc", valueLabel);
 
             (string id, float value, bool slider) command = default;
@@ -103,7 +103,7 @@ namespace Kvartal.I13
                 if (GUI.Button(rect, caption, button)) command = (id, 1f, false);
             }
 
-            float nextSpeed = DrawSlider(x, y + 132f, width, "Общая скорость",
+            float nextSpeed = DrawSlider(x, y + 132f, width, "Global speed",
                 MinSpeed, MaxSpeed, speed, speed.ToString("0.00", Russian) + "×");
             if (nextSpeed != speed) command = ("speed", nextSpeed, true);
             y += 182f;

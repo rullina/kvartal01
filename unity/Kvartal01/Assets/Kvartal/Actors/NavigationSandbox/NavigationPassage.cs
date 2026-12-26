@@ -80,7 +80,7 @@ namespace Kvartal.Actors.Navigation.Sandbox
         void OnGUI()
         {
             if (!checking && !string.IsNullOrEmpty(status))
-                GUI.Label(new Rect(20, 14, 470, 24), ready && !running ? $"{status}  ·  R — повторить" : status);
+                GUI.Label(new Rect(20, 14, 470, 24), ready && !running ? $"{status}  ·  R — retry" : status);
         }
 
         void OnDestroy()
@@ -114,7 +114,7 @@ namespace Kvartal.Actors.Navigation.Sandbox
             {
                 bool reroute = pass == 1;
                 trolley.gameObject.SetActive(false);
-                status = "Проход открыт";
+                status = "Passage clear";
                 for (int i = 0; i < agents.Length; ++i)
                 {
                     actors[i].Place(UnityAxes.ToCore(starts[i].position), 0f);
@@ -143,7 +143,7 @@ namespace Kvartal.Actors.Navigation.Sandbox
                         agents[i].isStopped = true;
                     }
                     trolley.gameObject.SetActive(true);
-                    status = "Проход перекрыт тумбой · поиск обхода";
+                    status = "Barrier in the way · finding a detour";
                     yield return Until(() => RoutesCross(1), 6f);
                     if (!RoutesCross(1) || !KeptPosition(positionsBeforeReroute))
                     {
@@ -151,7 +151,7 @@ namespace Kvartal.Actors.Navigation.Sandbox
                         yield break;
                     }
                     SendToGoals();
-                    status = "Обход справа";
+                    status = "Detour to the right";
                 }
 
                 for (int i = 0; i < agents.Length; ++i)
@@ -189,7 +189,7 @@ namespace Kvartal.Actors.Navigation.Sandbox
             }
 
             running = false;
-            status = "Оба маршрута пройдены";
+            status = "Both routes complete";
             if (checking)
             {
                 Debug.Log($"{Marker} PASS sha={buildRevision} scene=NavigationPassage agents={agents.Length} routes=2");
@@ -267,7 +267,7 @@ namespace Kvartal.Actors.Navigation.Sandbox
             foreach (var agent in agents)
                 if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
             running = false;
-            status = "Маршрут не завершён";
+            status = "Route incomplete";
             Debug.LogError($"{Marker} FAIL {reason}");
             if (checking) Application.Quit(1);
         }
