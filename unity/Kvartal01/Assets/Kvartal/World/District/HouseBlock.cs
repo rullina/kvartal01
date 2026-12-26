@@ -9,14 +9,16 @@ namespace Kvartal.World.District
 
         public Rgb8(byte r, byte g, byte b) { R = r; G = g; B = b; }
 
-        /// <summary>Parses "#rrggbb", "rrggbb" and "#rgb" case-insensitively. Otherwise throws <see cref="FormatException"/>.</summary>
+        /// <summary>Parses three or six hexadecimal digits in either case, with an optional leading #.</summary>
+        /// <exception cref="ArgumentNullException">The input is null.</exception>
+        /// <exception cref="FormatException">The length or a hexadecimal digit is invalid.</exception>
         public static Rgb8 Parse(string hex)
         {
             if (hex == null) throw new ArgumentNullException(nameof(hex));
             string s = hex.StartsWith("#", StringComparison.Ordinal) ? hex.Substring(1) : hex;
             if (s.Length == 3)
                 return new Rgb8(Nibble(s[0], 17), Nibble(s[1], 17), Nibble(s[2], 17));
-            if (s.Length != 6) throw new FormatException("Color «" + hex + "»: expected #rrggbb");
+            if (s.Length != 6) throw new FormatException("Invalid color «" + hex + "». Expected 3 or 6 hex digits with an optional leading #.");
             return new Rgb8(Pair(s, 0), Pair(s, 2), Pair(s, 4));
         }
 

@@ -1,6 +1,6 @@
 // Kvartal world importer (U-01b). Builds a world prefab from a Godot v2 export (docs/unity/export-format.md).
 // Kvartal.World handles parsing and conversion in pure C# with .NET tests. This file handles only Unity calls.
-// UNVERIFIED in Unity. The cloud editor cannot run here and Unity has never compiled this code.
+// The original cloud checks used Unity API references and editor stubs. They did not run the Unity Editor.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,7 +18,7 @@ namespace Kvartal.World.Editor
         public string exportDir = "";                    // folder containing world.json from export_world.gd
         public string repoRoot = "";                     // repository root for res:// textures
         public string outDir = "Assets/Generated/World"; // output folder for meshes, materials and prefab
-        public float lightEnergyScale = 1f;              // Godot energy → URP intensity, calibrated in U-03
+        public float lightEnergyScale = 1f;              // Godot energy → URP intensity. Calibrate in U-03.
         public string scope = "";                        // "" imports everything, district or school imports only that area
         public bool createColliders = true;
         public bool createLights = true;
@@ -220,7 +220,7 @@ namespace Kvartal.World.Editor
             {
                 var p = c.Plans[i];
                 Shader custom = p.Kind == MatKind.Custom ? Shader.Find(p.UnityShader) : null;
-                if (p.Kind == MatKind.Custom && custom == null) c.R.Notes.Add("material " + p.Name + ": shader " + p.UnityShader + " missing (Assets/Kvartal/Shaders/Env), using placeholder");
+                if (p.Kind == MatKind.Custom && custom == null) c.R.Notes.Add("material " + p.Name + ": shader " + p.UnityShader + " missing. Check Assets/Kvartal/Shaders. Using a placeholder.");
                 var m = new Material(custom != null ? custom : p.Kind == MatKind.Unlit ? unlit : lit) { name = p.Name, enableInstancing = true };
                 if (custom != null)
                 {
@@ -607,7 +607,7 @@ namespace Kvartal.World.Editor
 
         void OnGUI()
         {
-            EditorGUILayout.HelpBox("Run this in the archived Godot project to export the world. godot --headless --path . -s tools/unity-export/world/export_world.gd -- --out=FOLDER. See docs/unity/export-format.md. Unity was not run in the cloud for this check.", MessageType.Info);
+            EditorGUILayout.HelpBox("Run this command in the archived Godot project to export the world.\ngodot --headless --path . -s tools/unity-export/world/export_world.gd -- --out=FOLDER\nSee docs/unity/export-format.md. The original cloud checks did not run Unity.", MessageType.Info);
             o.exportDir = PathField("Export folder (world.json)", o.exportDir);
             o.repoRoot = PathField("Repository root (res://)", o.repoRoot);
             o.outDir = EditorGUILayout.TextField("Output folder (Assets/…)", o.outDir);

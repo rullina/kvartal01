@@ -82,7 +82,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
         static void CreateScene(string source, bool courtyard = false, string revision = "local")
         {
-            if (!File.Exists(source)) throw new FileNotFoundException("The GLB from the rullina/kvartal01 root is required.", source);
+            if (!File.Exists(source)) throw new FileNotFoundException("Missing Niva model. Check that rullina/kvartal01 contains assets/vehicles/niva/niva_v2.glb.", source);
             Directory.CreateDirectory(DirectoryPath);
             File.Copy(source, GlbPath, true);
             AssetDatabase.ImportAsset(GlbPath, ImportAssetOptions.ForceSynchronousImport | ImportAssetOptions.ForceUpdate);

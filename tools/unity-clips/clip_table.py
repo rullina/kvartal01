@@ -5,10 +5,10 @@
   python3 tools/unity-clips/clip_table.py check   # Read only. Exit 1 for mismatches.
 
 Sources
-  tests/vectors/clips.json  Godot export (tools/unity-clips/export_clips.sh) of both libraries
-                            and the clips selected by actor.gd, body.gd and the crowd.
-  scripts/**/*.gd           Scan all rb/, cb/ and crowd/ strings plus bare clip names in
-                            actor.gd, weapons/body.gd and arrival/audience.gd.
+  tests/vectors/clips.json  Both clip libraries and runtime selections exported by
+                            tools/unity-clips/export_clips.sh in the archived Godot project.
+  tests/reference/**/*.gd.txt  Check for new consumers and scan the actor, player body
+                               and crowd snapshots for rb/, cb/ and crowd/ references.
   tools/unity-assets/rocketbox.py  Humanoid mapping of bones Unity can and cannot retarget.
 
 Fail for missing clips, new scripts attaching clip libraries, new dynamic names,
@@ -209,7 +209,8 @@ def build(vec):
     for clip, who in sorted(users.items()):
         hit = resolve(clip, clips)
         if hit is None:
-            problems.append("code selects missing clip %s (%s)" % (clip, sorted(who)))
+            consumers = [_display_user(user) for user in sorted(who)]
+            problems.append("code selects missing clip %s (%s)" % (clip, consumers))
             continue
         slot(hit)["users"] |= who
     # 4. Build table rows.
@@ -290,7 +291,7 @@ def _extra(bones):
     return ", ".join(parts) or "—"
 
 
-# Keep the CSV's used_by values stable. Translate only the Markdown display.
+# Keep the CSV's used_by values stable. Translate roles only in Markdown and diagnostics.
 _ROLE_NAMES = {
     "смерть": "death",
     "реакция на попадание": "hit reaction",
@@ -299,15 +300,18 @@ _ROLE_NAMES = {
 }
 
 
+def _display_user(user):
+    name, sep, role = user.rpartition(" (")
+    if not sep or not role.endswith(")"):
+        return user
+    label = _ROLE_NAMES.get(role[:-1])
+    return f"{name} ({label})" if label else user
+
+
 def _short(users):
     items = [u for u in users.split("; ") if u]
     models = [u for u in items if "(" not in u]
-    rest = []
-    for user in items:
-        if "(" in user:
-            name, role = user.rsplit("(", 1)
-            role = role.rstrip(")")
-            rest.append("%s(%s)" % (name, _ROLE_NAMES.get(role, role)))
+    rest = [_display_user(u) for u in items if "(" in u]
     s = ""
     if models:
         s = "%d models (%s)" % (len(models), ", ".join(models)) if len(models) <= 4 else "%d models" % len(models)
