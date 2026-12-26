@@ -116,7 +116,7 @@ namespace Kvartal.Parity
                 var r = new ParityResult { id = p.id, src = p.src, title = p.title };
                 if (!ParityMath.TryCameraPose(p, file, out var pos, out var rot, out var fov))
                 {
-                    r.status = "пропущено: нет позиции (points.json без resolve; запустить export_points.sh)";
+                    r.status = "пропущено: points.json has no resolved position. Run export_points.sh.";
                     failures++;
                     results.Add(r);
                     Debug.LogWarning("[parity] " + p.id + ": " + r.status);
@@ -155,7 +155,7 @@ namespace Kvartal.Parity
             }
             else
             {
-                notes.Add("время суток k=" + p.k.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " не применено");
+                notes.Add("time of day k=" + p.k.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " was not applied");
             }
             if (p.HasPrep)
             {
@@ -163,7 +163,7 @@ namespace Kvartal.Parity
                 if (hooks != null)
                     yield return hooks.Prep(p, v => ok = v);
                 if (!ok)
-                    notes.Add("prep «" + p.PrepId + "» не выполнен" + (p.prep != null && !string.IsNullOrEmpty(p.prep.note) ? ": " + p.prep.note : ""));
+                    notes.Add("prep «" + p.PrepId + "» did not complete" + (p.prep != null && !string.IsNullOrEmpty(p.prep.note) ? ": " + p.prep.note : ""));
             }
 
             cam.transform.SetPositionAndRotation(pos, rot);
@@ -188,11 +188,11 @@ namespace Kvartal.Parity
                 Texture2D tex = ScreenCapture.CaptureScreenshotAsTexture();
                 if (tex == null)
                 {
-                    r.status = "ScreenCapture вернул null";
+                    r.status = "ScreenCapture returned null";
                     yield break;
                 }
                 if (tex.width != file.Width || tex.height != file.Height)
-                    notes.Add("кадр " + tex.width + "×" + tex.height + ", ожидалось " + file.Width + "×" + file.Height);
+                    notes.Add("frame " + tex.width + "×" + tex.height + ", expected " + file.Width + "×" + file.Height);
                 File.WriteAllBytes(Path.Combine(_outDir, p.id + ".png"), ImageConversion.EncodeToPNG(tex));
                 Destroy(tex);
                 r.draws = draws.Valid ? draws.LastValue : -1;

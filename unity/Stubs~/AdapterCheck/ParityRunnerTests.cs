@@ -80,6 +80,7 @@ namespace Kvartal.AdapterCheck
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "out", "metrics.json")));
             string status = doc.RootElement.GetProperty("points")[0].GetProperty("status").GetString();
             StringAssert.StartsWith("пропущено", status);
+            StringAssert.Contains("Run export_points.sh", status);
         }
 
         [Test]
@@ -95,11 +96,24 @@ namespace Kvartal.AdapterCheck
         }
 
         [Test]
+        public void MissingHooksAndFrameSizeMismatchAddNotesWithoutFailing()
+        {
+            ScreenCapture.Provider = () => new Texture2D(800, 600);
+            const string points = "{\"size\":[1024,576],\"points\":[{\"id\":\"p1\",\"mode\":\"player\",\"pos\":[1,2,3]," +
+                "\"k\":0.25,\"prep\":{\"id\":\"lights\",\"note\":\"switch on\"}}]}";
+            Assert.AreEqual(0, RunWith(points));
+            var row = JsonUtility.FromJson<ParityMetrics>(File.ReadAllText(Path.Combine(dir, "out", "metrics.json"))).points[0];
+            Assert.AreEqual("ok", row.status);
+            Assert.AreEqual("time of day k=0.25 was not applied; prep «lights» did not complete: switch on; " +
+                "frame 800×600, expected 1024×576", row.note);
+        }
+
+        [Test]
         public void NullScreenshotIsReportedNotThrown()
         {
             int code = RunWith(OnePoint);
             Assert.AreEqual(1, code);
-            StringAssert.Contains("ScreenCapture", File.ReadAllText(Path.Combine(dir, "out", "metrics.json")));
+            StringAssert.Contains("ScreenCapture returned null", File.ReadAllText(Path.Combine(dir, "out", "metrics.json")));
         }
 
         [Test]
