@@ -24,6 +24,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             s.Automate();
             s.HideWeapon(true);
             var cfg = s.Settings;
+            cfg.fpsMode = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kvFpsMode") >= 0;
+            Debug.Log($"KV-PERF FPS mode {cfg.fpsMode}");
             cfg.arsaArmored = cfg.openArmored = 0;
             cfg.arsaCivilians = cfg.openCivilians = 1;
             var options = new[] { "pack", "own", "hive" };
@@ -64,7 +66,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         }
                         Verdict("single " + tag, s.Wounds(target) == 1 && result != null && !result.StartsWith("error")
                             && s.HiveHits - before == (cfg.hivemind ? 1 : 0), result);
-                        if (cfg.hivemind) Debug.Log($"KV-HIT {tag} replay {take}: {HitProfile.Take()}");
+                        Debug.Log($"KV-HIT {tag} replay {take}: {HitProfile.Take()}");
                         if (take == 0) Report(tag, frames, strike, 1);
                     }
                 }
@@ -78,6 +80,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 cfg.BloodOption = option;
                 s.Respawn();
                 yield return Ticks(s, 60);
+                var lamp = room.GetComponentInChildren<Light>();
+                Verdict("arena shadow setting", lamp && (lamp.shadows == LightShadows.None) == cfg.fpsMode,
+                    $"FPS mode {cfg.fpsMode}");
                 int before = s.HiveHits;
                 HitProfile.Take();
                 s.Fire();
@@ -102,8 +107,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
                 Verdict("automatic " + options[option], s.Actors.Count == 40 && left > 0 && right > 0 &&
                     s.HiveHits - before == (cfg.hivemind ? left + right : 0), $"ARSA {left}, Open {right}");
-                if (cfg.hivemind) Debug.Log("KV-HIT automatic: " + HitProfile.Take());
+                Debug.Log("KV-HIT automatic " + options[option] + ": " + HitProfile.Take());
                 Report(options[option] + "-40", samples.Length, 0, left + right);
+                // All rentals must return before a fighter is rebuilt or the next spray starts.
+                yield return Ticks(s, 48);
+                Verdict("drop pool drained", s.OutstandingDrops == 0, $"{s.OutstandingDrops} in use");
                 if (option < 2)
                 {
                     yield return Ticks(s, 6);
@@ -126,6 +134,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         sealed partial class Session
         {
+            public int OutstandingDrops => effects.Outstanding;
             public int HiveHits => hive?.Hits ?? 0;
         }
     }

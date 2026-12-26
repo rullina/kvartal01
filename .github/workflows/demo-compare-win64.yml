@@ -126,6 +126,7 @@ jobs:
           WASD: move. 1: grab. 2: push. 3: M1911. 4: AKX200. 5: knife.
           LMB: use. RMB: steadier rifle fire, no zoom yet. E: new magazine. R: rebuild the room.
           F: drive the car (WASD, Space handbrake) and F again to leave it. F1/F2: stand the ARSA/Open side up.
+          Optional FPS mode in Tab > Squads turns off dynamic shadows in the arena.
           B cycles edited Volumetric Blood Fluids, own effect and Hivemind Realistic Blood VFX.
           Tab > Hits > 3 Realistic Blood VFX: Size, Amount, Speed, Lifetime.
           The ARSA and Open buttons in the top-left menu open the earlier two-fighter room.
@@ -140,6 +141,22 @@ jobs:
           gh release create "demo-compare-$short-$GITHUB_RUN_ID" --draft --prerelease \
             --title "Combat demo $short" --notes "Player source $SOURCE_SHA. Run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Licensed content. Keep this draft private." \
             "$archive" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Compare both builds on the same machine while reviewing the optimization.
+      # The draft can expire. Keep the normal player checks independent of it.
+      - name: Fetch the pinned comparison player
+        if: github.event.pull_request.number == 397
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          file=Kvartal01-CombatDemo-Win64-e487916.zip
+          gh release download demo-compare-e487916-51916719518 --repo "$GITHUB_REPOSITORY" --pattern "$file"
+          echo "62a8fc85d80939ce61e0ef856b4101e3cc0baba1e725313c61cf92d560a5b97f  $file" | sha256sum -c -
+          unzip -q "$file" -d reference
+          touch reference/verified
 
       - name: Install Wine and Xvfb
         run: |
@@ -165,14 +182,29 @@ jobs:
           cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
           # Reduce software rendering cost while preserving 16:9 and full gameplay checks.
           result=0
-          for engine in blood arsa open arena; do
-            flag=""
-            if [ "$engine" = blood ]; then flag=-kvBlood; fi
-            if [ "$engine" = open ]; then flag=-kvRoomOpen; fi
-            if [ "$engine" = arena ]; then flag=-kvRoomArena; fi
+          engines=(blood blood-fast arsa open arena)
+          if [ -f "$RUNNER_TEMP/reference/verified" ]; then engines=(baseline "${engines[@]}"); fi
+          for engine in "${engines[@]}"; do
+            exe="$player"
+            flag=()
+            if [ "$engine" = blood ]; then flag=(-kvBlood); fi
+            output="$win"
+            if [ "$engine" = baseline ]; then
+              exe="$RUNNER_TEMP/reference/DemoCompare.exe"
+              flag=(-kvBlood)
+              mkdir -p "$shots/baseline"
+              output="$win\\baseline"
+            fi
+            if [ "$engine" = blood-fast ]; then
+              flag=(-kvBlood -kvFpsMode)
+              mkdir -p "$shots/fast"
+              output="$win\\fast"
+            fi
+            if [ "$engine" = open ]; then flag=(-kvRoomOpen); fi
+            if [ "$engine" = arena ]; then flag=(-kvRoomArena); fi
             timeout 1500s xvfb-run -a -s '-screen 0 960x540x24' \
-              wine "$player" -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 \
-              -kvRoomShots "$win" -kvRequireVbf $flag -logFile "$win\\$engine.log" || result=1
+              wine "$exe" -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 \
+              -kvRoomShots "$output" -kvRequireVbf "${flag[@]}" -logFile "$win\\$engine.log" || result=1
             {
               echo "### $engine"
               echo '```'
@@ -190,7 +222,7 @@ jobs:
           set -euo pipefail
           short=${SOURCE_SHA:0:7}
           archive="$RUNNER_TEMP/frames-$short.zip"
-          zip -j -q "$archive" "$RUNNER_TEMP"/shots/*
+          (cd "$RUNNER_TEMP/shots" && zip -r -q "$archive" .)
           gh release upload "demo-compare-$short-$GITHUB_RUN_ID" "$archive"
 
       - name: Fail when the unattended check failed
