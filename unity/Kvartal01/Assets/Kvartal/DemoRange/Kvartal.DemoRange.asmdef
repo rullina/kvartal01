@@ -8,6 +8,8 @@
         "Kvartal.Core.Ballistics",
         "Kvartal.DemoAudio",
         "Kvartal.DemoPistol",
+        "Kvartal.FpsViewmodelLab",
+        "Kvartal.Weapons",
         "Kvartal.Zvezda",
         "Kvartal.DemoReactions",
         "Kvartal.Story",
