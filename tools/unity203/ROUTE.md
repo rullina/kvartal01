@@ -12,14 +12,14 @@ Check both modes with the same checkpoint. Confirm the title, settings, door pro
 
 ## Walk the route
 
-1. Choose **Новая игра** (New Game). After loading, ride 17 m in 6.4 s and wait for the trunk to open. Control passes to the player in the courtyard after 1.65 s.
+1. In English mode, choose **New game**. After loading, ride 17 m in 6.4 s and wait for the trunk to open. Control passes to the player in the courtyard after 1.65 s.
 2. To skip, press **Space**, **E** or **Enter**. The first press parks the car. After 0.9 s, press again to exit. The game discards early presses. Holding a key never counts as another press. Without a second press, the normal exit sequence runs.
 3. Follow the ramp into Block A, go straight to the corridor and turn left. Turn toward the stairs immediately for the direct route. For the detour, continue to 103, enter, return to the corridor and walk back to the stairs.
-4. Climb both flights, turning on the landing. Turn left on the second floor and enter 203. Look for “Маршрут пройден” (Route complete) past the threshold. You can keep walking around the room.
+4. Climb both flights, turning on the landing. Turn left on the second floor and enter 203. Look for **ROUTE COMPLETE** past the threshold. You can keep walking around the room.
 
 **Controls.** Use WASD and the mouse, Shift to run and E for the door under the crosshair. Esc opens pause and settings. Press B while walking or paused to retry from the last checkpoint. Menus support the mouse, arrows and Enter. Default FOV is 94° horizontal, about 62° vertical at 16:9. Adjust sensitivity, Y inversion, volume and pointer visibility in settings.
 
-**Saving.** The route uses one local file, `kvartal-01-route.slot`, under `Application.persistentDataPath`, independent of Godot saves. The first checkpoint records the exit from the car. The second triggers on approach to the stairs after 103 or on the first flight on the direct route. Save position, view, entry into 103 and door states. Retry restores chairs to their original positions. From the menu, **Продолжить** (Continue) reads the file and gives immediate control on foot. A corrupt slot disables Continue. If writing fails, retry still works until the current game ends.
+**Saving.** The route uses one local file, `kvartal-01-route.slot`, under `Application.persistentDataPath`, independent of Godot saves. The first checkpoint records the exit from the car. The second triggers on approach to the stairs after 103 or on the first flight on the direct route. Save position, view, entry into 103 and door states. Retry restores chairs to their original positions. From the menu, **Continue** reads the file and gives immediate control on foot. A corrupt slot disables Continue. If writing fails, retry still works until the current game ends.
 
 ## Cloud checks
 
@@ -89,4 +89,4 @@ Check the three lines before the RT-05 result in `route.txt`. Expect `eye` at 1.
 
 In RT-10 the automated player approaches door 103 from the corridor and stops at `outside103` (X=1.50 m, Z=3.35 m in route coordinates). From there it aims at the door leaf, closes and reopens it, then walks into the room at normal speed. Check Unity coordinates, direction, movement and door layer on the `Door 103 after close/open` lines. Expect `direction=0 moving=False layer=0` when closed and a nonzero direction with `moving=False layer=9` when open.
 
-For manual verification, run `KvartalRoute.exe` without flags. Check mouse and keyboard input, holding skip, Alt+Tab, pause, both flights and the landing turn, openings and chairs, B retry and **Продолжить** after closing and restarting the game. Assess Cyrillic and sign legibility, lighting, seams, engine and footstep sounds through headphones and FPS on a real GPU. The standalone Win64 results from #6 apply only to the classroom.
+For manual verification, run `KvartalRoute.exe` without flags. Check mouse and keyboard input, holding skip, Alt+Tab, pause, both flights and the landing turn, openings and chairs, B retry and the option to continue after closing and restarting the game. Assess Cyrillic and sign legibility, lighting, seams, engine and footstep sounds through headphones and FPS on a real GPU. The standalone Win64 results from #6 apply only to the classroom.

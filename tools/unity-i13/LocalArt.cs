@@ -124,7 +124,7 @@ namespace Kvartal.I13
             Model("fp_pistol",holder,obj.AddComponent<D1View>());obj.SetActive(false);return obj;
         }
         public static NivaPilotCar Car(){
-            var obj=new GameObject("Нива");obj.SetActive(false);obj.layer=10;
+            var obj=new GameObject("Niva");obj.SetActive(false);obj.layer=10;
             var model=Model("niva_v2",obj.transform);model.localRotation=Quaternion.Euler(0,180,0);
             var col=obj.AddComponent<BoxCollider>();col.center=new Vector3(0,.86f,0);col.size=new Vector3(1.58f,1.18f,3.53f);
             var car=obj.AddComponent<NivaPilotCar>();car.SetModel(model);

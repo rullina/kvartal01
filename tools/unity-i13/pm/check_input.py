@@ -55,7 +55,10 @@ class Player:
 
     def reset(self, key, engine):
         prefix = f"I13 START {engine} "
-        self.key_until(key, lambda line: line.startswith(prefix) and "ПМ на ходу" in line, prefix)
+        # Baseline players log the original scene title.
+        titles = ("PM on the move", "ПМ на ходу")
+        starts = tuple(prefix + title + " " for title in titles)
+        self.key_until(key, lambda line: line.startswith(starts), prefix)
         self.wait_tick(lambda tick: tick["drawn"] == "True", "draw completion")
 
     def walk_to(self, key, axis, target, sign):

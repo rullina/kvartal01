@@ -11,7 +11,7 @@ namespace Kvartal.Assets.Editor
     {
         const string OutDir = "Assets/Kvartal/Assets/Characters/Materials";
 
-        [MenuItem("Kvartal/Assets/Создать материалы Rocketbox")]
+        [MenuItem("Kvartal/Assets/Create Rocketbox Materials")]
         public static void Build()
         {
             var table = RocketboxTools.LoadTable();

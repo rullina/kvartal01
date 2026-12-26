@@ -40,8 +40,8 @@ Find the action in the left column. In `unity/Kvartal01`, follow the exact menu 
 
 | Action | Unity menu path |
 |---|---|
-| Check Rocketbox avatars | `Kvartal/Assets/Проверить аватары Rocketbox` |
-| Create Rocketbox materials | `Kvartal/Assets/Создать материалы Rocketbox` |
-| Apply the explicit Humanoid bone mapping | `Kvartal/Assets/Применить явную карту Humanoid` |
-| Import animation clips from JSON | `Kvartal/Assets/Импортировать клипы из JSON` |
-| Compare the Godot and Unity skeleton rest poses | `Kvartal/Assets/Проверить покой скелета (Godot против Unity)` |
+| Check Rocketbox avatars | `Kvartal/Assets/Check Rocketbox Avatars` |
+| Create Rocketbox materials | `Kvartal/Assets/Create Rocketbox Materials` |
+| Apply the explicit Humanoid bone mapping | `Kvartal/Assets/Apply Explicit Humanoid Mapping` |
+| Import animation clips from JSON | `Kvartal/Assets/Import Clips from JSON` |
+| Compare the Godot and Unity skeleton rest poses | `Kvartal/Assets/Compare Rest Poses (Godot vs Unity)` |

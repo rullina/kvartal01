@@ -28,7 +28,7 @@ For clip re-export, use the [archived exporter](https://github.com/rullina/kvart
 
 1. Copy `unity-editor/*.cs` into `Assets/Kvartal/**/Editor/` in a separate Editor assembly.
 2. Place `rocketbox.json`, `textures/*`, `clips_*.json` and `skeleton.json` alongside. Paths in the table start at the repository root (`assets/characters/...`). `RocketboxMaterials.AssetRoot` maps them to a Unity folder.
-3. Under `Kvartal/Assets/…`, use **Проверить аватары Rocketbox** to check avatars, **Создать материалы Rocketbox** to create materials, **Импортировать клипы из JSON** to import clips and **Проверить покой скелета (Godot против Unity)** to compare rest poses.
+3. Under **Kvartal/Assets**, choose **Check Rocketbox Avatars**, **Create Rocketbox Materials**, **Import Clips from JSON** and **Compare Rest Poses (Godot vs Unity)**. If Unity maps bones incorrectly, use **Apply Explicit Humanoid Mapping** and recheck the avatars.
 4. For batchmode use `-executeMethod Kvartal.Assets.Editor.ClipImporter.BatchImport -clipsDir <directory> -outDir <directory under Assets>`.
 
 ## Decisions and open checks

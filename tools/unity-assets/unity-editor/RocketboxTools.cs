@@ -5,9 +5,9 @@
 //  1. AssetPostprocessor sets every .fbx under .../characters/... to Humanoid with an Avatar from that model.
 //     It skips animation import (ClipImporter reads clips from JSON) and automatic materials
 //     (MaterialsFromTable builds them from rocketbox.json).
-//  2. Kvartal/Assets/Проверить аватары Rocketbox checks that Unity built a valid Humanoid and that the bones
+//  2. Kvartal/Assets/Check Rocketbox Avatars validates the Humanoid and checks that the bones
 //     match the map in rocketbox.json from tools/unity-assets/rocketbox.py.
-//  3. If Unity maps bones incorrectly, apply the explicit Humanoid mapping with Kvartal/Assets/Применить явную карту Humanoid.
+//  3. If Unity maps bones incorrectly, choose Kvartal/Assets/Apply Explicit Humanoid Mapping.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -79,7 +79,7 @@ namespace Kvartal.Assets.Editor
             }
         }
 
-        [MenuItem("Kvartal/Assets/Проверить аватары Rocketbox")]
+        [MenuItem("Kvartal/Assets/Check Rocketbox Avatars")]
         public static void CheckAvatars()
         {
             var table = LoadTable();
@@ -114,7 +114,7 @@ namespace Kvartal.Assets.Editor
             if (Application.isBatchMode) EditorApplication.Exit(bad == 0 && total > 0 ? 0 : 1);
         }
 
-        [MenuItem("Kvartal/Assets/Применить явную карту Humanoid")]
+        [MenuItem("Kvartal/Assets/Apply Explicit Humanoid Mapping")]
         public static void ApplyExplicitMap()
         {
             var table = LoadTable();
