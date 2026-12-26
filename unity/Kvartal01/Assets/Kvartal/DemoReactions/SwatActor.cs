@@ -63,7 +63,6 @@ namespace Kvartal.DemoReactions
         {
             if (Body != null) return;
             if (jointMap == null) throw new InvalidOperationException("D2Officer needs a joint map.");
-            route = new CoverRoute(ClearRoute);
             initial = new Pose(transform.position, transform.rotation);
             Rig = profile != null ? SwatRig.Create(transform, profile) : SwatRig.Create(transform);
             Body = new SwatBody(transform, Rig, jointMap, Contact, scenery);
@@ -108,7 +107,7 @@ namespace Kvartal.DemoReactions
             Initialize();
             Unlisten();
             tactics = new SwatTactics();
-            route.Reset();
+            route?.Reset();
             transform.SetPositionAndRotation(start ? start.position : initial.position, start ? start.rotation : initial.rotation);
             lastKnown = transform.position + transform.forward * 3;
             Aim = Speed = Crouch = pitch = stepDistance = kick = 0;
@@ -201,14 +200,22 @@ namespace Kvartal.DemoReactions
 
         float MoveToCover(float dt)
         {
-            if (!route.TryWaypoint(Position, tactics.Goal, dt, out var waypoint))
+            // Only the actual goal completes a move. Stationary actors need no route or physics probes.
+            var at = Position;
+            if (at.DistanceTo(tactics.Goal.WithY(at.Y)) <= CoverRoute.Arrival)
+            {
+                tactics.Arrive();
+                Speed = 0;
+                return 0;
+            }
+            route ??= new CoverRoute(ClearRoute);
+            if (!route.TryWaypoint(at, tactics.Goal, dt, out var waypoint))
             {
                 Speed = 0;
                 return 0;
             }
             var delta = UnityAxes.ToUnity(waypoint) - transform.position;
             float distance = delta.magnitude;
-            if (distance <= CoverRoute.Arrival) { tactics.Arrive(); Speed = 0; return 0; }
             float turn = Turn(dt, delta);
             float desired = Mathf.Min(runSpeed, Mathf.Sqrt(2 * 6 * distance));
             if (Vector3.Dot(transform.forward, delta.normalized) < .92f) desired = 0;
