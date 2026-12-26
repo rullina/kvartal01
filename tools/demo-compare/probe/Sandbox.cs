@@ -277,6 +277,45 @@ static class Sandbox
                 Console.WriteLine($"   knocked over: lowest top {lowest:F2} m, up again after {upAt / 60f:F1} s, top now {f.Top():F2} m");
                 Check(lowest < .8f && upAt > 0 && f.Top() > 1.3f, "a knocked-over fighter gets up again");
             }
+
+            // The room probes every fighter for a grab: a miss must leave two recoveries alone, a hit must land.
+            {
+                using var a = new Fighter(engine, sdk, new BodyTuning());
+                using var b = new Fighter(engine, sdk, new BodyTuning());
+                var both = new[] { a, b };
+                foreach (var f in both)
+                {
+                    f.Run(60);
+                    Fighter.Must(f.Body.Car(Car(-1.95f, 6f)));
+                    Fighter.Must(f.Body.Knock(new Vec3(0, 0, 6f)));
+                    f.Run(1);
+                    Fighter.Must(f.Body.Car(null));
+                }
+                bool lay = false, rising = false;
+                for (int i = 0; i < 1200 && !rising; i++)
+                {
+                    foreach (var f in both) f.Step();
+                    lay |= both.All(f => f.Top() < .6f);
+                    rising = lay && both.All(f => f.Top() > .75f && f.Top() < 1.25f);
+                }
+                var before = both.Select(f => f.Top()).ToArray();
+                Vec3 far = new(50, 1, 50), beyond = new(50, 1, 56);
+                bool missed = both.All(f => f.Backend.Probe(far, beyond).Status == Status.Miss &&
+                    f.Backend.BeginGrab(far, beyond).Status == Status.Miss);
+                Check(rising && missed && both.Select((f, i) => Math.Abs(f.Top() - before[i]) < .02f).All(x => x),
+                    $"a missed grab leaves two rising fighters alone (tops {before[0]:F2}, {before[1]:F2} -> " +
+                    $"{a.Top():F2}, {b.Top():F2} m)");
+                var hips = a.Read()[0];
+                var grab = a.Backend.BeginGrab(new Vec3(hips.X, hips.Y, hips.Z + 3), new Vec3(hips.X, hips.Y, hips.Z - 3));
+                Check(grab.Ok, "a rising fighter can be grabbed " + grab.Reason);
+                if (grab.Ok) Fighter.Must(a.Backend.EndGrab());
+                hips = b.Read()[0];
+                var shove = b.Backend.Contact(new ContactCommand(b.Session.Epoch, b.Session.Tick, 1,
+                    new Vec3(hips.X, hips.Y, hips.Z + 3), new Vec3(hips.X, hips.Y, hips.Z - 3), 40f));
+                Check(shove.Ok, "a rising fighter can be pushed " + shove.Reason);
+                a.Run(5);
+                b.Run(5);
+            }
         }
     }
 }

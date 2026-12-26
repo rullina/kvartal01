@@ -50,6 +50,57 @@ namespace Kvartal.DemoCompare.BackendOpen
             rising = 0;
         }
 
+        // While rising the native agent still lies, so a ray meets the shown pose: a ball per part.
+        Reply ProbeRising(Vec3 from, Vec3 delta, float length)
+        {
+            const float Radius = .13f;
+            var shown = new float[PartCount * 7];
+            RisingPose(shown);
+            float dx = delta.X / length, dy = delta.Y / length, dz = delta.Z / length, nearest = length;
+            int part = -1;
+            for (int i = 0; i < PartCount; i++)
+            {
+                var centre = At(shown, i);
+                float x = centre.X - from.X, y = centre.Y - from.Y, z = centre.Z - from.Z;
+                float along = x * dx + y * dy + z * dz;
+                float inside = Radius * Radius - (x * x + y * y + z * z - along * along);
+                if (inside < 0f) continue;
+                float half = (float)Math.Sqrt(inside), entry = Math.Max(0f, along - half);
+                if (along + half < 0f || entry > nearest) continue;
+                nearest = entry;
+                part = i;
+            }
+            if (part < 0) return Reply.Reject(Status.Miss, "The ray missed the dummy.");
+            return Reply.Hit(new ContactEvent(part,
+                new Vec3(from.X + dx * nearest, from.Y + dy * nearest, from.Z + dz * nearest)));
+        }
+
+        // A hit ends the rise; it lands on the same part of the standing fighter, at its middle.
+        Vec3 EndRise(int part)
+        {
+            FinishRise();
+            if (sdk.Check(sdk.Snapshot(agent, raw, PartCount)) != PartCount)
+                throw new InvalidOperationException("Open Delirium++: Incomplete native snapshot.");
+            return At(raw, part);
+        }
+
+        Reply StrikeRising(ContactCommand command, int? expectedPart, Vec3 impulse)
+        {
+            int part;
+            if (expectedPart.HasValue) part = expectedPart.Value;
+            else
+            {
+                var seen = Probe(command.From, command.To);
+                if (!seen.Ok) return seen;
+                part = seen.Event.Value.PartId;
+            }
+            var at = EndRise(part);
+            sdk.Check(sdk.Impulse(agent, part, Coordinates(at), Coordinates(impulse)));
+            return Reply.Hit(new ContactEvent(part, at));
+        }
+
+        static Vec3 At(float[] pose, int part) => new Vec3(pose[part * 7], pose[part * 7 + 2], pose[part * 7 + 1]);
+
         // Every part swings about the pelvis, so limbs keep their length on the way up.
         void RisingPose(float[] into)
         {
