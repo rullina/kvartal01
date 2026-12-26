@@ -34,4 +34,4 @@ The owner preapproved squash merges of current and future PRs in `rullina/kvarta
 
 ## Large files
 
-Git accepts files up to 50 MB here. Agree on Git LFS or external storage first for larger assets. You may store and publish builds, assets and recordings wherever appropriate. Follow license terms and preserve attribution in `credits/`.
+Git accepts files up to 50 MB here. Agree on Git LFS or external storage first for larger assets. The owner authorizes [publication of all project material](docs/agents/assets.md#standing-rules). Keep attribution in `credits/`.
