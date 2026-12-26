@@ -200,14 +200,19 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 foreach (var actor in actors)
                 {
                     if (actor.Broken) continue;
-                    try
-                    {
-                        actor.Settle(car != null);
-                        actor.Present();
-                    }
+                    try { actor.Settle(car != null); }
                     catch (InvalidOperationException error) when (Arena) { Break(actor, error); }
                 }
-                PhysicsTicks += Stopwatch.GetTimestamp() - began;
+                long stepped = Stopwatch.GetTimestamp();
+                PhysicsTicks += stepped - began;
+                // Drawing the poses is Unity's work, counted apart from the engines'.
+                foreach (var actor in actors)
+                {
+                    if (actor.Broken) continue;
+                    try { actor.Present(); }
+                    catch (InvalidOperationException error) when (Arena) { Break(actor, error); }
+                }
+                PoseTicks += Stopwatch.GetTimestamp() - stepped;
             }
 
             void Break(RoomActor actor, Exception error)

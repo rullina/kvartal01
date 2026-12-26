@@ -10,6 +10,9 @@ namespace Kvartal.DemoCompare.BackendOpen
         // Seconds still before it is due to get up, and the hip height (m) under which it lies.
         const float LieSeconds = 1.5f, LyingPelvis = .55f;
         const int RiseTicks = 100;
+        // The car's boxes last passed to the world; only one right over the body keeps it down.
+        readonly CarBox[] over = new CarBox[CarBoxes];
+        int overCount;
         readonly float[] rest = new float[PartCount * 7], lying = new float[PartCount * 7];
         int rising;
 
@@ -26,13 +29,33 @@ namespace Kvartal.DemoCompare.BackendOpen
             try
             {
                 if (rising >= RiseTicks) FinishRise();
-                else if (rising == 0 && !down && grabbed < 0 && !carHere &&
+                else if (rising == 0 && !down && grabbed < 0 &&
                     sdk.Sandbox.ShouldGetUp(agent, LieSeconds) == 1 &&
                     sdk.Check(sdk.Snapshot(agent, lying, PartCount)) == PartCount &&
-                    lying[2] < LyingPelvis) rising = 1;
+                    lying[2] < LyingPelvis && !Covered(At(lying, 0))) rising = 1;
                 return Reply.Accept();
             }
             catch (InvalidOperationException e) { return Failed(e.Message); }
+        }
+
+        // Whether a car box stands over the spot, with room to rise beside it.
+        bool Covered(Vec3 spot)
+        {
+            const float Room = .6f;
+            if (!carHere) return false;
+            for (int i = 0; i < overCount; i++)
+            {
+                var box = over[i];
+                var q = box.Rotation;
+                // The offset turned back into the box's own axes.
+                float x = spot.X - box.Center.X, z = spot.Z - box.Center.Z;
+                float ux = -q.X, uy = -q.Y, uz = -q.Z;
+                float tx = 2f * (uy * z), ty = 2f * (uz * x - ux * z), tz = 2f * (-uy * x);
+                float localX = x + q.W * tx + uy * tz - uz * ty;
+                float localZ = z + q.W * tz + ux * ty - uy * tx;
+                if (Math.Abs(localX) < box.Half.X + Room && Math.Abs(localZ) < box.Half.Z + Room) return true;
+            }
+            return false;
         }
 
         // How far the standing pose is from the one the world started with, along the floor.
