@@ -17,7 +17,7 @@ The [rullina/kvartal01](https://github.com/rullina/kvartal01) importer reads a [
 
 1. Export from the archived Godot project as described in `export-format.md`. Run `godot --headless --path . -s tools/unity-export/world/export_world.gd -- --out=/tmp/world`.
 2. From the Unity repository root, run `dotnet test unity/Kvartal01/Tests~/World`. To use the full export instead of the fixture, run `KVARTAL_WORLD_EXPORT=/tmp/world dotnet test unity/Kvartal01/Tests~/World`. The original full run parsed 168 meshes, 114,998 triangles and 39,974 instances without errors.
-3. With U-00 setup and URP in place, open `Kvartal → Мир → Импортировать выгрузку мира…` in Unity or run the batch command below. Brackets mark optional arguments.
+3. With U-00 setup and URP in place, import the exported world using `Kvartal → Мир → Импортировать выгрузку мира…` in Unity or the batch command below. Brackets mark optional arguments.
 
 ```sh
 Unity -batchmode -quit -projectPath unity/Kvartal01 -executeMethod Kvartal.World.Editor.WorldImporter.ImportFromCommandLine -world-export /tmp/world [-repo-root ROOT] [-world-scope district|school]

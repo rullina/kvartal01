@@ -4,7 +4,7 @@ W‑05 / I‑18 in [rullina/kvartal01 ideas](../map/ideas.md). The `FireRoom` sc
 
 ## Run the preview
 
-In Unity 6000.3.30f1 with URP, select **Kvartal → Школа → Открыть пробу огня и дыма**, then Play. For a standalone build select **Kvartal → Школа → Собрать пробу огня и дыма Win64**. The generator saves the scene and materials in `Assets/Kvartal/Bench/Generated/FireRoom` and the player in `Build/FireRoom/FireRoom.exe`.
+In Unity 6000.3.30f1 with URP, open the fire and smoke preview with **Kvartal → Школа → Открыть пробу огня и дыма** and press Play. For a standalone Win64 build, select **Kvartal → Школа → Собрать пробу огня и дыма Win64**. The generator saves the scene and materials in `Assets/Kvartal/Bench/Generated/FireRoom` and the player in `Build/FireRoom/FireRoom.exe`.
 
 - Use **WASD** to move and the **mouse** to look around. **Esc** releases the cursor. Click to capture it again.
 - Watch from the courtyard and inside. Fire starts low near the floor and grows along the wall and ceiling. Shards, flames and smoke appear at the window. Walk through the doorway before and after the glass falls out.

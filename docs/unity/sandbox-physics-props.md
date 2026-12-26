@@ -27,7 +27,7 @@ Prop geometry comes from separate groups in the existing catalog.
 
 ## Standalone scene and acceptance
 
-1. Prepare the project once via **Kvartal → Подготовить проект (URP, настройки игрока)** or FirstRun-Unity.cmd. Open `Assets/Kvartal/SandboxPhysics/Scenes/SandboxPhysicsTest.unity` in Editor and press Play. Camera, floor, light, window and three props appear automatically.
+1. Configure URP and Player settings once with **Kvartal → Подготовить проект (URP, настройки игрока)** or FirstRun-Unity.cmd. Open `Assets/Kvartal/SandboxPhysics/Scenes/SandboxPhysicsTest.unity` in the Editor and press Play. The camera, floor, light, window and three props appear automatically.
 2. **Test glass hit** uses Physics.Raycast, existing UnityBulletCollider and IBulletTarget in isolation. Expect glass to disappear, frame to remain and shards to scatter then vanish.
 3. **Nudge props** applies a short physics impulse to three props. Watch them move, fall and settle on the floor. **Reset all** uses the shared reset path.
 4. **Run 3 reset cycles** takes about 18 seconds. Checks prop response, settling, fracture, collider disable, cap, no extra debris after repeat notification and restored position/rotation/velocities after each of three resets. Verifies no stale Rigidbody under window after frame end. PASS/FAIL appears on screen and in Console. Scope is the scene only. Full FPS controller requires separate verification.
