@@ -4,7 +4,7 @@ This standalone [I-20 preview](https://github.com/rullina/kvartal01/blob/map/uni
 
 ## Run in the Editor
 
-1. Open `unity/Kvartal01` from a full clone in Unity 6000.3.30f1. Select **Kvartal → Звук → Открыть полигон шагов**. Unity prompts you to save modified scenes. Cancel to leave the project and open scene unchanged.
+1. Open `unity/Kvartal01` from a full clone in Unity 6000.3.30f1. Choose [Open the footstep preview](editor-menus.md#previews-and-checks) in the Kvartal menu. Unity prompts you to save modified scenes. Cancel to leave the project and open scene unchanged.
 2. Press Play. In the Game window, use W/↑ to cross green grass, gray metal and ochre gravel. S/↓ moves back, Shift runs and left Ctrl or C quiets footsteps while crouching. The camera looks down the path to isolate surface and level changes.
 3. Listen through headphones at a comfortable volume. Expect distinct steps on each surface, a change at each boundary and silence while stationary. Compare walking, running and crouching on the same surface. The overlay shows the last clip and level sent to AudioSource. It cannot confirm audibility or mix approval.
 4. Record the SHA and results for all three surfaces. Note sharp peaks, silence or sounds you cannot distinguish. Leave I-20 open. The scene excludes engine and brake sounds, room acoustics and separate voice volume control.

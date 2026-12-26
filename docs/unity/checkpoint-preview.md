@@ -4,9 +4,9 @@
 
 ## Editor check
 
-1. Open `unity/Kvartal01` in Unity 6000.3.30f1. Choose **Kvartal → Проверки → Открыть полигон контрольной точки**. Cancel in the save dialog leaves the open scene unchanged.
-2. Press Play. Station A shows a blue block. Switch to station B (**Станция Б**). Expect an ochre block and a change in coordinates and angles. Select Save (**Сохранить**) and check the write confirmation.
-3. Exit Play. For a cold test, close and restart the Editor. Reopen the preview and press Play. It always starts at A. Select Restore (**Восстановить**). Expect the view from B with the saved coordinates, yaw and pitch. Repeat after saving A if desired.
+1. Open `unity/Kvartal01` in Unity 6000.3.30f1. Choose [Open the checkpoint preview](editor-menus.md#previews-and-checks) in the Kvartal menu. Canceling the save dialog leaves the open scene unchanged.
+2. Press Play. Station A shows a blue block. Switch to **Station B**. Expect an ochre block and different coordinates and angles. Select **Save** and check the write confirmation. See [CheckpointPreviewPanel.cs labels](game-text.csv) for the original wording.
+3. Exit Play. For a cold test, close and restart the Editor. Reopen the preview and press Play. It always starts at A. Select **Restore**. Expect the view from B with the saved coordinates, yaw and pitch. Repeat after saving A if desired.
 4. On first launch without a preview file, Restore reports no checkpoint and leaves the camera in place. A corrupt or inaccessible file must also leave the camera in place. The local test checks corruption only in its own temporary directory. No manual corruption test is needed.
 
 The preview generates the scene and materials in the ignored `Assets/Generated/CheckpointPreview/` directory. The startup scene and Build Settings stay unchanged. In Play mode, only an explicit save writes `Application.persistentDataPath/Kvartal.CheckpointPreview/view-v1.save`. Reading never creates it. The real `checkpoint.save` and global slot path stay untouched.

@@ -1,4 +1,5 @@
-# М2 / I-21 · Civilian NPC
+<a id="м2--i-21--civilian-npc"></a>
+# M2 / I-21 · Civilian NPC
 
 In rullina/kvartal01, find `Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab` in `unity/Kvartal01`. It uses the adult Rocketbox `Male_Adult_01`, a Humanoid Avatar and URP materials. The Animator blends `rb_m_idle_neutral_01` and `rb_m_walk_neutral` from the U-30 table. The standard walking speed is 1.402 m/s. [U-30](crowd-port.md#rocketbox-clips-for-humanoid) · [Sources and MIT license](../../credits/people.md)
 
