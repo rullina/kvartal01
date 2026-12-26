@@ -492,7 +492,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Use** — Tie expressive reactions to the character's current movement. Keep damage and marks on the model across pose changes.
 - **Exclude** — Avoid reproducing the game's exact scenes, characters and effects. Assess owner-authorized materials separately under the general asset search rules.
 - **Drawbacks or unknowns** — The owner has yet to identify drawbacks.
-- **Sources** — Discussion, 18 Dec 2026, https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#ориентиры-владельца, Owner interview, 19 Dec 2026
+- **Sources** — Discussion, 18 Dec 2026, https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#owner-references, Owner interview, 19 Dec 2026
 
 ### R-02 · Euphoria (technology reference)
 **Characters and physics · Reference · Keep**
@@ -510,7 +510,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Use** — Convey body weight and the transition from animation to physics. For the Niva, show body mass, visible deformation and cumulative damage across collisions.
 - **Exclude** — Keep controls responsive and convenient. Capture the feel without copying the entire game.
 - **Drawbacks or unknowns** — The owner has yet to identify a drawback. Control responsiveness is a project recommendation.
-- **Sources** — [AGENTS.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/AGENTS.md), [docs/fps-rules.md:3](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/fps-rules.md#L3), [docs/fps-rules.md:81](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/fps-rules.md#L81), https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#ориентиры-владельца, Owner interview, 19 Dec 2026
+- **Sources** — [AGENTS.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/AGENTS.md), [docs/fps-rules.md:3](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/fps-rules.md#L3), [docs/fps-rules.md:81](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/fps-rules.md#L81), https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#owner-references, Owner interview, 19 Dec 2026
 
 ### R-04 · Call of Duty
 **Sound and staging · Reference · Keep**
@@ -546,7 +546,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Use** — Build a cohesive world where animation, physics, lighting and materials work together. For I-16, use detachable parts on fictional adult characters as a visual reference.
 - **Exclude** — Exclude scenes, characters and the map.
 - **Drawbacks or unknowns** — The owner has yet to name any drawbacks.
-- **Sources** — https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#ориентиры-владельца, https://github.com/rullina/assets/commit/0f683c2, Owner interview, 19 Dec 2026
+- **Sources** — https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#owner-references, https://github.com/rullina/assets/commit/0f683c2, Owner interview, 19 Dec 2026
 
 ### R-08 · Ready or Not and Bodycam
 **Interaction · Reference · Keep**

@@ -977,7 +977,7 @@
       "negative": "The owner has yet to identify drawbacks.",
       "sources": [
         "Discussion, 18 Dec 2026",
-        "https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#ориентиры-владельца",
+        "https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#owner-references",
         "Owner interview, 19 Dec 2026"
       ],
       "decision": "keep"
@@ -1009,7 +1009,7 @@
         "AGENTS.md",
         "docs/fps-rules.md:3",
         "docs/fps-rules.md:81",
-        "https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#ориентиры-владельца",
+        "https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#owner-references",
         "Owner interview, 19 Dec 2026"
       ],
       "decision": "keep"
@@ -1068,7 +1068,7 @@
       "avoid": "Exclude scenes, characters and the map.",
       "negative": "The owner has yet to name any drawbacks.",
       "sources": [
-        "https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#ориентиры-владельца",
+        "https://github.com/rullina/assets/blob/main/credits/asset-wishlist.md#owner-references",
         "https://github.com/rullina/assets/commit/0f683c2",
         "Owner interview, 19 Dec 2026"
       ],
