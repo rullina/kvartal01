@@ -25,7 +25,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             Application.runInBackground = true;
             // Game time advances by a fixed step, however slowly the frames render.
             Time.captureFramerate = 30;
-            StartCoroutine(Array.IndexOf(args, "-kvRoomArena") >= 0
+            StartCoroutine(Array.IndexOf(args, "-kvBlood") >= 0 ? BloodSmoke()
+                : Array.IndexOf(args, "-kvRoomArena") >= 0
                 ? ArenaSmoke() : Smoke(Array.IndexOf(args, "-kvRoomOpen") >= 0));
             return true;
         }

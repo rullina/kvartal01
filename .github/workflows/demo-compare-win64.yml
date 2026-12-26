@@ -165,8 +165,9 @@ jobs:
           cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
           # Reduce software rendering cost while preserving 16:9 and full gameplay checks.
           result=0
-          for engine in arsa open arena; do
+          for engine in blood arsa open arena; do
             flag=""
+            if [ "$engine" = blood ]; then flag=-kvBlood; fi
             if [ "$engine" = open ]; then flag=-kvRoomOpen; fi
             if [ "$engine" = arena ]; then flag=-kvRoomArena; fi
             timeout 1500s xvfb-run -a -s '-screen 0 960x540x24' \
