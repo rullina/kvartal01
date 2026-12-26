@@ -13,6 +13,8 @@ namespace Kvartal.Vehicles.Pilot
         const float ExitSpeed = .15f;
         const float ViewFov = 62f; // Horizontal FOV is 94° at 16:9.
         const float CabinYawLimit = 135f;
+        const float LookReturnDelay = 1.5f;   // Seconds without mouse movement while driving.
+        const float LookReturnSpeed = 1f;     // m/s: a parked car keeps the free look.
         static readonly Vector3 DriverEye = new Vector3(-.411f, 1.28f, -.065f);
 
         [SerializeField] NivaPilotCar car;
@@ -24,7 +26,7 @@ namespace Kvartal.Vehicles.Pilot
         PilotWalker onFoot;
         PilotCamera cameraRig;
         PilotDoor door;
-        float yaw, pitch, noteUntil;
+        float yaw, pitch, noteUntil, lookIdle;
         float nextTrace;
         bool routeTrace;
         string traceRun;
@@ -219,6 +221,7 @@ namespace Kvartal.Vehicles.Pilot
                 yaw += look.x;
                 yaw = CabinView ? Mathf.Clamp(yaw, -CabinYawLimit, CabinYawLimit) : Mathf.Repeat(yaw, 360f);
                 pitch = Mathf.Clamp(pitch - look.y, -23f, 28f);
+                ReturnFreeLook(look, Time.deltaTime);
                 car.SetControls(input.Move, input.Brake);
                 return;
             }
@@ -228,6 +231,14 @@ namespace Kvartal.Vehicles.Pilot
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
             GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime);
+        }
+
+        void ReturnFreeLook(Vector2 look, float deltaSeconds)
+        {
+            lookIdle = look.sqrMagnitude > 0f ? 0f : lookIdle + deltaSeconds;
+            if (CabinView || lookIdle < LookReturnDelay || car.Speed < LookReturnSpeed) return;
+            yaw = Mathf.Repeat(Mathf.MoveTowardsAngle(yaw, 0f, 120f * deltaSeconds), 360f);
+            pitch = Mathf.MoveTowards(pitch, 0f, 40f * deltaSeconds);
         }
 
         internal bool AtDriverDoor() => AtDriverDoor(WalkerFeet);
@@ -299,11 +310,12 @@ namespace Kvartal.Vehicles.Pilot
 
         void UpdateViewPose(float deltaSeconds, int frame)
         {
+            if (!Seated || CabinView) Rig.ResetChase();
             if (!Seated)
                 Rig.Foot(WalkerFeet + Vector3.up * OnFoot.EyeHeight, Quaternion.Euler(pitch, yaw, 0f),
                     deltaSeconds, blockedFrame == frame);
             else if (CabinView) Rig.Cabin(car.transform, DriverEye, yaw, pitch);
-            else Rig.Chase(car.transform, yaw, pitch);
+            else Rig.Chase(car.transform, yaw, pitch, deltaSeconds);
         }
 
         void TraceRoute()
