@@ -13,7 +13,8 @@ from mathutils import Vector,Matrix
 from bpy_extras.object_utils import world_to_camera_view
 ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),"..","..","assets")+os.sep
 OUT=os.environ.get("SCENES_OUT","/tmp/atlas-scenes"); os.makedirs(OUT,exist_ok=True)
-NAME=sys.argv[1]; PREVIEW=len(sys.argv)>2
+MAIN=__name__=="__main__"
+NAME=sys.argv[1] if MAIN else ""; PREVIEW=MAIN and len(sys.argv)>2
 random.seed(7)
 for o in list(bpy.data.objects): bpy.data.objects.remove(o)
 sc=bpy.context.scene
@@ -321,56 +322,58 @@ def build():
         cyl(.05,.42,mat("floppy",(240,190,60),.4,.6),(2.6,.9,.22)); ball(.24,mat("check",(70,215,160),.3,emit=(50,200,140),strength=2.5),(2.6,.9,.65))
         ANCHORS.update({"missions":(2.6,.9,.65),"cutscenes":(-2.45,-.3,1.8),"voice":(.95,.55,1.62)})
 
-build()
-bpy.context.view_layer.update()
-
 # Camera: a long lens from a three-quarter view, framed on everything that was built.
-pts=[]
-for o in sc.collection.all_objects:
-    if o.type in ("MESH","CURVE") and o.name!="cone" and not o.hide_render:
-        pts+=[o.matrix_world@Vector(c) for c in o.bound_box]
-az={"fight":-64,"cars":-58,"story":-78}.get(NAME,-60); el={"fight":17,"cars":24,"district":36,"story":20,"break":22}.get(NAME,29)
-direction=Vector((math.cos(math.radians(el))*math.cos(math.radians(az)),math.cos(math.radians(el))*math.sin(math.radians(az)),math.sin(math.radians(el))))
-cam=bpy.data.cameras.new("c"); cam.lens=85; co=bpy.data.objects.new("c",cam); sc.collection.objects.link(co); sc.camera=co
-co.rotation_euler=direction.to_track_quat("Z","Y").to_euler(); co.location=direction*60
-W,H=(520,390) if PREVIEW else (1000,750)
-sc.render.resolution_x,sc.render.resolution_y=W,H
-bpy.context.view_layer.update()
-inv=co.matrix_world.inverted()
-flat=[inv@p for p in pts]
-half_x=18/85; half_y=half_x*H/W
-# Fit the projected bounds into the frame by moving the camera along its own axes.
-dist=1.0
-def extents(d):
-    xs=[p.x/(-(p.z-d)) for p in flat]; ys=[p.y/(-(p.z-d)) for p in flat]
-    return min(xs),max(xs),min(ys),max(ys)
-d=0.0
-for _ in range(40):
-    x0,x1,y0,y1=extents(d)
-    grow=max((x1-x0)/2/half_x,(y1-y0)/2/half_y)/.96
-    z=sum(p.z for p in flat)/len(flat)
-    depth=d-z
-    shift=Vector(((x0+x1)/2*depth,(y0+y1)/2*depth,0))
-    flat=[p-shift for p in flat]
-    co.location+=co.matrix_world.to_3x3()@shift
-    d+=depth*(grow-1)
-co.location+=co.matrix_world.to_3x3()@Vector((0,0,d))
-bpy.context.view_layer.update()
+def shoot(path,W,H,az,el,samples):
+    pts=[]
+    for o in sc.collection.all_objects:
+        if o.type in ("MESH","CURVE") and o.name!="cone" and not o.hide_render:
+            pts+=[o.matrix_world@Vector(c) for c in o.bound_box]
+    direction=Vector((math.cos(math.radians(el))*math.cos(math.radians(az)),math.cos(math.radians(el))*math.sin(math.radians(az)),math.sin(math.radians(el))))
+    cam=bpy.data.cameras.new("c"); cam.lens=85; co=bpy.data.objects.new("c",cam); sc.collection.objects.link(co); sc.camera=co
+    co.rotation_euler=direction.to_track_quat("Z","Y").to_euler(); co.location=direction*60
+    sc.render.resolution_x,sc.render.resolution_y=W,H
+    bpy.context.view_layer.update()
+    inv=co.matrix_world.inverted()
+    flat=[inv@p for p in pts]
+    half_x=18/85; half_y=half_x*H/W
+    # Fit the projected bounds into the frame by moving the camera along its own axes.
+    dist=1.0
+    def extents(d):
+        xs=[p.x/(-(p.z-d)) for p in flat]; ys=[p.y/(-(p.z-d)) for p in flat]
+        return min(xs),max(xs),min(ys),max(ys)
+    d=0.0
+    for _ in range(40):
+        x0,x1,y0,y1=extents(d)
+        grow=max((x1-x0)/2/half_x,(y1-y0)/2/half_y)/.96
+        z=sum(p.z for p in flat)/len(flat)
+        depth=d-z
+        shift=Vector(((x0+x1)/2*depth,(y0+y1)/2*depth,0))
+        flat=[p-shift for p in flat]
+        co.location+=co.matrix_world.to_3x3()@shift
+        d+=depth*(grow-1)
+    co.location+=co.matrix_world.to_3x3()@Vector((0,0,d))
+    bpy.context.view_layer.update()
+    world=bpy.data.worlds.new("w"); sc.world=world; world.use_nodes=True
+    bg=world.node_tree.nodes["Background"]; bg.inputs[0].default_value=(.16,.22,.48,1); bg.inputs[1].default_value=.85
+    def sun(color,energy,rx,rz,angle):
+        l=bpy.data.lights.new("s","SUN"); l.color=color; l.energy=energy; l.angle=math.radians(angle)
+        o=bpy.data.objects.new("s",l); sc.collection.objects.link(o); o.rotation_euler=(math.radians(rx),0,math.radians(rz))
+    sun((1,.86,.68),3.6,48,-28,12); sun((.35,.55,1),2.4,62,130,6); sun((1,.45,.25),1.0,75,-120,4)
+    sc.render.engine="CYCLES"; sc.cycles.device="CPU"; sc.cycles.samples=samples
+    sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.cycles.transparent_max_bounces=12
+    sc.render.film_transparent=True; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"
+    sc.render.image_settings.file_format="PNG"; sc.render.image_settings.color_mode="RGBA"
+    sc.render.filepath=path
+    bpy.ops.render.render(write_still=True)
+    return co
 
-world=bpy.data.worlds.new("w"); sc.world=world; world.use_nodes=True
-bg=world.node_tree.nodes["Background"]; bg.inputs[0].default_value=(.16,.22,.48,1); bg.inputs[1].default_value=.85
-def sun(color,energy,rx,rz,angle):
-    l=bpy.data.lights.new("s","SUN"); l.color=color; l.energy=energy; l.angle=math.radians(angle)
-    o=bpy.data.objects.new("s",l); sc.collection.objects.link(o); o.rotation_euler=(math.radians(rx),0,math.radians(rz))
-sun((1,.86,.68),3.6,48,-28,12); sun((.35,.55,1),2.4,62,130,6); sun((1,.45,.25),1.0,75,-120,4)
-sc.render.engine="CYCLES"; sc.cycles.device="CPU"; sc.cycles.samples=16 if PREVIEW else 56
-sc.cycles.use_denoising=True; sc.cycles.max_bounces=5; sc.cycles.transparent_max_bounces=12
-sc.render.film_transparent=True; sc.view_settings.view_transform="AgX"; sc.view_settings.look="AgX - Medium High Contrast"
-sc.render.image_settings.file_format="PNG"; sc.render.image_settings.color_mode="RGBA"
-sc.render.filepath=os.path.join(OUT,NAME+".png")
-bpy.ops.render.render(write_still=True)
-out={}
-for k,v in ANCHORS.items():
-    q=world_to_camera_view(sc,co,Vector(v)); out[k]=[round(q.x,4),round(1-q.y,4)]
-json.dump(out,open(os.path.join(OUT,NAME+".json"),"w"))
-print("ANCHORS",out)
+if MAIN:
+    build()
+    bpy.context.view_layer.update()
+    az={"fight":-64,"cars":-58,"story":-78}.get(NAME,-60); el={"fight":17,"cars":24,"district":36,"story":20,"break":22}.get(NAME,29)
+    co=shoot(os.path.join(OUT,NAME+".png"),*((520,390) if PREVIEW else (1000,750)),az,el,16 if PREVIEW else 56)
+    out={}
+    for k,v in ANCHORS.items():
+        q=world_to_camera_view(sc,co,Vector(v)); out[k]=[round(q.x,4),round(1-q.y,4)]
+    json.dump(out,open(os.path.join(OUT,NAME+".json"),"w"))
+    print("ANCHORS",out)

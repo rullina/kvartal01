@@ -81,7 +81,12 @@ def page(data):
     media = {name: f'data:{MIME[Path(file).suffix]};base64,' + base64.b64encode((HERE / 'media' / file).read_bytes()).decode()
              for name, file in MEDIA.items()}
     anchors = json.loads((HERE / 'media' / 'anchors.json').read_text(encoding='utf8'))
-    payload = json.dumps({**data, 'media': media, 'anchors': anchors}, ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
+    icons = {}
+    for task in (t for p in data['phases'] for t in p['tasks']):
+        file = HERE / 'media' / 'icons' / f'{task["id"]}.webp'
+        require(file.is_file(), f'{task["id"]}: no small model, run icons.py {task["id"]}')
+        icons[task['id']] = f'data:{MIME[".webp"]};base64,' + base64.b64encode(file.read_bytes()).decode()
+    payload = json.dumps({**data, 'media': media, 'anchors': anchors, 'icons': icons}, ensure_ascii=False, allow_nan=False).replace('<', '\\u003c')
     return template.replace('{{DATA}}', payload)
 
 

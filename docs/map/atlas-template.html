@@ -45,21 +45,23 @@ h1 em{font-style:normal;color:var(--lamp)}
 .world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2}
 .world path{fill:none;stroke-width:2;transition:opacity .2s}
 .world circle{transition:opacity .2s}
+.world circle.spot{opacity:0}.world circle.spot.on{opacity:1}
 .world circle.pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
 @keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}
-.mnode{position:absolute;margin:0;font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:opacity .2s,border-color .2s;z-index:3}
+.mnode{position:absolute;margin:0;font:inherit;color:var(--text);cursor:pointer;transition:opacity .2s,border-color .2s,transform .2s;z-index:3}
 .mnode.dim,.world path.dim,.world circle.dim,.scene.dim,.head.dim{opacity:.16}
-.mnode.task{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 9px;border-radius:9px;border:1px solid var(--edge);background:var(--slab)}
-.mnode.task:hover{border-color:var(--lamp)}
-.task .row{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}
-.task .mark{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #5a66a8;font:800 9px/10px var(--body);text-align:center}
+.mnode.task{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px 4px;border-radius:14px;border:1px solid var(--edge);background:var(--slab);text-align:center}
+.mnode.task:hover{border-color:var(--lamp);transform:translateY(-4px) scale(1.06);z-index:4}
+.task .art{flex:none;width:100%;height:70px;object-fit:contain;pointer-events:none}
+.task .name{font-size:13.5px;font-weight:600;line-height:1.18}
+.task .num{font:700 9.5px var(--display);color:var(--dim);margin-right:4px}
+.task .mark{position:absolute;left:7px;top:7px;width:14px;height:14px;border-radius:50%;border:2px solid #5a66a8;font:800 9px/10px var(--body)}
+.task .you{position:absolute;right:5px;top:5px;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:0 5px}
+.task .fork{display:flex;align-items:center;gap:4px;font-size:11.5px;color:var(--dim);white-space:nowrap}
 .mnode.active{background:#3a3050;border-color:#b98a45}.mnode.active .mark{border-color:var(--lamp);background:linear-gradient(90deg,var(--lamp) 50%,transparent 50%)}
 .mnode.next{background:#1f2e5c;border-color:#4c6cb8}.mnode.next .mark{border-color:var(--frost);background:var(--frost)}
 .mnode.done .mark{border-color:var(--go);background:var(--go);color:#06301f}
-.task .num{font:700 10px var(--display);color:var(--dim)}
-.task .you{margin-left:auto;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:0 5px}
-.task .fork{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);padding-left:21px;white-space:nowrap}
-.fork i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:6px;padding:0 7px}
+.fork i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:5px;padding:0 4px}
 .scene{position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;transition:opacity .2s,filter .2s}
 .scene img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
 .scene:hover{filter:brightness(1.2)}
@@ -195,85 +197,99 @@ function goTo(id){
 }
 
 // One mind map, nothing nested: every phase with its 3D scene, every task, choice and owner action.
-// Tasks hang off the part of the scene they change. Right side reads first, then the left side.
+// Each scene splits into one small 3D model per task. Right side reads first, then the left side.
 const PICTURE_ALT="Illustration for this phase";
 const MAP_TONES={done:"#4fe3a9",active:"#ffc457",next:"#8fbaff",later:"#5d69bd"};
 function hero(){
  const NS="http://www.w3.org/2000/svg";
- const ROW=36,FORK=58,GROUP=12,GAP=22,TITLE=28,CORE=130,REACH=54,TW=272;
- const HALF=CORE+360+REACH+TW+8,W=HALF*2;
- const rowH=t=>t.fork?FORK:ROW;
+ const TW=144,TH=112,FORK=20,TGAP=10,COLS=3,GAP=20,TITLE=28,CORE=112,SW=300,REACH=34;
+ const HALF=CORE+SW+REACH+COLS*(TW+6)+6,W=HALF*2;
  const sizeOf=p=>{
-  const w=!p.callouts?170:p.id===D.current?360:300;
+  const w=!p.callouts?170:p.id===D.current?SW:260;
   return [w,Math.round(w*(p.callouts?D.anchors[p.picture].aspect:.72))];
  };
- // Tasks grouped by the part of the scene they belong to, top part first.
- const groupsOf=p=>p.callouts?[...p.callouts].sort((a,b)=>D.anchors[p.picture][a.anchor][1]-D.anchors[p.picture][b.anchor][1])
-  .map(c=>({anchor:c.anchor,list:c.tasks.map(id=>p.tasks.find(t=>t.id===id))})):[{anchor:null,list:p.tasks}];
- const listH=p=>groupsOf(p).reduce((n,g)=>n+g.list.reduce((m,t)=>m+rowH(t),0),0)+GROUP*(groupsOf(p).length-1);
- const blockH=p=>Math.max(listH(p),TITLE+sizeOf(p)[1]);
+ // Each phase scene splits into one small model per task, in rows of up to three.
+ const rowsOf=p=>{
+  const n=p.tasks.length===4?2:COLS,rows=[];
+  for(let i=0;i<p.tasks.length;i+=n)rows.push(p.tasks.slice(i,i+n));
+  return rows;
+ };
+ const rowH=row=>TH+(row.some(t=>t.fork)?FORK:0);
+ const gridH=p=>rowsOf(p).reduce((n,r)=>n+rowH(r)+TGAP,0);
+ const blockH=p=>Math.max(gridH(p),TITLE+sizeOf(p)[1]);
  const columnH=list=>list.reduce((n,p)=>n+blockH(p),0)+GAP*(list.length-1);
  let split=1;
  for(let k=2;k<D.phases.length;k++)if(Math.max(columnH(D.phases.slice(0,k)),columnH(D.phases.slice(k)))<Math.max(columnH(D.phases.slice(0,split)),columnH(D.phases.slice(split))))split=k;
  const sides=[[D.phases.slice(split),-1],[D.phases.slice(0,split),1]];
- const H=Math.max(...sides.map(([list])=>columnH(list)))+20;
+ const H=Math.max(...sides.map(([list])=>columnH(list)))+16;
 
  const svg=document.createElementNS(NS,"svg");svg.setAttribute("width",W);svg.setAttribute("height",H);
  const world=el("div",{class:"world",style:"width:"+W+"px;height:"+H+"px"});world.append(svg);
- const nodes=new Map(),links=[],at={},blocks={};
+ const nodes=new Map(),links=[],at={},blocks={},spots={};
  const shape=(tag,attrs,keys)=>{
   const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
   svg.append(n);links.push({path:n,keys});return n;
  };
  const link=(d,tone,keys,width)=>{const n=shape("path",{d},keys);n.style.stroke=MAP_TONES[tone];if(width)n.style.strokeWidth=width};
- const dot=(x,y,r,fill,keys,cls)=>{const n=shape("circle",{cx:x,cy:y,r},keys);n.style.fill=fill;if(cls)n.setAttribute("class",cls)};
  const place=(node,px,py,w,h)=>{node.style.cssText="left:"+px+"px;top:"+py+"px;width:"+w+"px;height:"+h+"px";world.append(node)};
+ const strongest=list=>["active","next","later","done"].find(v=>list.includes(v));
  const cx=HALF,cy=H/2;
 
  for(const [list,side] of sides){
   let y=(H-columnH(list))/2;
   for(const p of list){
-   const h=blockH(p),mid=y+h/2,tone=p.id===D.current?"next":p.status,[IW,IH]=sizeOf(p);
-   const inner=cx+side*CORE,outer=inner+side*IW;
-   const sx=Math.min(inner,outer),sy=y+(h-TITLE-IH)/2+TITLE;
+   const h=blockH(p),tone=p.id===D.current?"next":p.status,[IW,IH]=sizeOf(p);
+   const column=cx+side*(CORE+SW/2),sx=column-IW/2,sy=y+(h-TITLE-IH)/2+TITLE,middle=sy+IH/2;
    const scene=el("button",{type:"button",class:"scene","data-scene":p.id,"aria-label":"Zoom to "+p.id+" "+p.name},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
    place(scene,sx,sy,IW,IH);nodes.set("scene-"+p.id,scene);
    const head=el("button",{type:"button",class:"head "+tone,"data-phase":p.id},el("span",{class:"plate"},p.id),el("b",null,p.name),
     el("small",null,p.id===D.current?"next":PHASE_STATES[p.status].toLowerCase()));
-   place(head,Math.min(inner,inner+side*330),sy-TITLE,330,TITLE);nodes.set(p.id,head);
-   blocks[p.id]={x:Math.min(inner,inner+side*(360+REACH+TW)),y,w:360+REACH+TW,h};
+   place(head,column-SW/2,sy-TITLE,SW,TITLE);nodes.set(p.id,head);
+   const gridW=COLS*(TW+6),gridIn=cx+side*(CORE+SW+REACH),gridX=side>0?gridIn:gridIn-gridW;
+   blocks[p.id]={x:Math.min(column-side*SW/2,gridIn+side*gridW)-26,y,w:SW+REACH+gridW+52,h};
    head.addEventListener("click",()=>open(p.id+" · "+p.name,[p.goal,"Finished when: "+p.exit],p.id));
    scene.addEventListener("click",()=>focusOn(p.id));
-   link("M"+(cx+side*78)+" "+cy+"C"+(cx+side*120)+" "+cy+" "+(inner-side*44)+" "+(sy+IH/2)+" "+(inner+side*8)+" "+(sy+IH/2),tone,[p.id],tone==="later"?3:6);
+   const inner=column-side*IW/2;
+   link("M"+(cx+side*78)+" "+cy+"C"+(cx+side*106)+" "+cy+" "+(inner-side*40)+" "+middle+" "+(inner+side*8)+" "+middle,tone,[p.id],tone==="later"?3:6);
 
-   // All task columns line up, whatever the size of the scene beside them.
-   const near=cx+side*(CORE+360+REACH),far=near+side*TW,bracket=near-side*14;
-   let ty=y+(h-listH(p))/2;
-   for(const g of groupsOf(p)){
-    const keys=g.list.map(t=>t.id),states=g.list.map(t=>stateOf(t,p)),state=["active","next","later","done"].find(v=>states.includes(v));
-    const top=ty+(rowH(g.list[0])-6)/2;let bottom=top;
-    for(const t of g.list){
-     const th=rowH(t)-6,my=ty+th/2,ownState=stateOf(t,p);
+   // A spine beside the grid, a rail above each row and a short drop into every small model.
+   const spine=gridIn-side*13,rails=[];
+   let ty=y+(h-gridH(p))/2+TGAP;
+   for(const row of rowsOf(p)){
+    const rail=ty-TGAP/2,keys=row.map(t=>t.id),state=strongest(row.map(t=>stateOf(t,p)));
+    // Rows read left to right on both sides and hug the scene.
+    const first=side>0?gridX:gridX+gridW-row.length*(TW+6)+6;
+    rails.push({y:rail,state,keys});
+    const ends=[first+TW/2,first+(row.length-1)*(TW+6)+TW/2];
+    link("M"+spine+" "+rail+"H"+(side>0?ends[1]:ends[0]),state,keys);
+    row.forEach((t,i)=>{
+     const tx=first+i*(TW+6),th=rowH(row),ownState=stateOf(t,p);
      const leaf=el("button",{type:"button",class:"mnode task "+ownState,"data-task":t.id,title:t.id+" "+t.name},
-      el("span",{class:"row"},el("span",{class:"mark"},ownState==="done"?"✓":""),el("span",{class:"num"},t.id.slice(1)),el("span",null,t.short||t.name),t.you?el("span",{class:"you"},"You"):null),
-      t.fork?el("span",{class:"fork"},"Choose",t.fork.options.map((o,i)=>[i?"or":null,el("i",null,o)])):null);
-     place(leaf,Math.min(near,far),ty,TW,th);nodes.set(t.id,leaf);
-     at[t.id]={x:near,far,y:my,side};
-     link("M"+bracket+" "+my+"H"+near,ownState,[t.id]);
+      el("span",{class:"mark"},ownState==="done"?"✓":""),t.you?el("span",{class:"you"},"You"):null,
+      el("img",{class:"art",src:D.icons[t.id],alt:"",draggable:"false"}),
+      el("span",{class:"name"},el("span",{class:"num"},t.id.slice(1)),t.short||t.name),
+      t.fork?el("span",{class:"fork"},t.fork.options.map((o,n)=>[n?"or":null,el("i",null,o)])):null);
+     place(leaf,tx,ty,TW,th);nodes.set(t.id,leaf);
+     at[t.id]={x:tx+TW/2,y:ty+th/2,top:ty};
+     link("M"+(tx+TW/2)+" "+rail+"V"+ty,ownState,[t.id]);
      leaf.addEventListener("click",()=>open(t.id+" · "+t.name,
       [t.done,t.fork?"Choice: "+t.fork.options.join(" or ")+".":null,t.you?"From you: "+t.you:null,(t.needs||[]).length?"After "+t.needs.map(n=>n+" "+names[n]).join(", ")+".":null],"task-"+t.id));
      for(const event of ["mouseenter","focus"])leaf.addEventListener(event,()=>trace(t));
      for(const event of ["mouseleave","blur"])leaf.addEventListener(event,untrace);
-     bottom=my;ty+=rowH(t);
-    }
-    ty+=GROUP;
-    const centre=(top+bottom)/2;
-    if(bottom>top)link("M"+bracket+" "+top+"V"+bottom,state,keys);
-    if(g.anchor){
-     const [fx,fy]=D.anchors[p.picture][g.anchor],ax=sx+fx*IW,ay=sy+fy*IH;
-     link("M"+ax+" "+ay+"C"+(ax+side*70)+" "+ay+" "+(bracket-side*60)+" "+centre+" "+bracket+" "+centre,state,keys,1.6);
-     dot(ax,ay,5,MAP_TONES[state],keys,"pulse");dot(ax,ay,7,"#0b1030",keys);dot(ax,ay,4,MAP_TONES[state],keys);
-    }else link("M"+(outer+side*6)+" "+(sy+IH/2)+"C"+(outer+side*60)+" "+(sy+IH/2)+" "+(bracket-side*60)+" "+centre+" "+bracket+" "+centre,state,keys,1.6);
+    });
+    ty+=rowH(row)+TGAP;
+   }
+   const outer=column+side*IW/2,top=rails[0].y,bottom=rails[rails.length-1].y,join=Math.max(top,Math.min(bottom,middle));
+   const all=p.tasks.map(t=>t.id),state=strongest(rails.map(r=>r.state));
+   link("M"+(outer-side*4)+" "+middle+"C"+(outer+side*26)+" "+middle+" "+(spine-side*26)+" "+join+" "+spine+" "+join,state,all);
+   if(bottom>top)link("M"+spine+" "+top+"V"+bottom,state,all);
+   // Hovering a small model lights the part of the big scene it comes from.
+   for(const c of p.callouts||[]){
+    const [fx,fy]=D.anchors[p.picture][c.anchor],ax=sx+fx*IW,ay=sy+fy*IH;
+    const marks=[["7","#0b1030"],["4.5","#fff"]].map(([r,fill])=>{
+     const n=document.createElementNS(NS,"circle");n.setAttribute("cx",ax);n.setAttribute("cy",ay);n.setAttribute("r",r);n.setAttribute("class","spot");n.style.fill=fill;svg.append(n);return n;
+    });
+    for(const id of c.tasks)spots[id]=marks;
    }
    y+=h+GAP;
   }
@@ -296,10 +312,11 @@ function hero(){
   for(const p of D.phases)for(const t of p.tasks)if(FILTERS[filter][1](t,p)){match.add(t.id);match.add(p.id);match.add("scene-"+p.id)}
   light(key=>match.has(key));
  }
- function untrace(){arcs.forEach(a=>a.remove());arcs=[];apply()}
- // Shows what a task waits for and what waits for it.
+ function untrace(){arcs.forEach(a=>a.remove());arcs=[];svg.querySelectorAll(".spot.on").forEach(n=>n.classList.remove("on"));apply()}
+ // Shows the part of the scene a task comes from, what it waits for and what waits for it.
  function trace(task){
   untrace();
+  (spots[task.id]||[]).forEach(n=>{n.classList.add("on");svg.append(n)});
   const chain=new Set([task.id]),edges=[];
   const up=id=>(byId[id].needs||[]).forEach(n=>{edges.push([n,id]);if(!chain.has(n)){chain.add(n);up(n)}});
   up(task.id);
@@ -307,10 +324,9 @@ function hero(){
   if(!edges.length)return;
   light(key=>chain.has(key)||[...chain].some(id=>id.startsWith(key.replace("scene-","")+".")));
   for(const [from,to] of edges){
-   const a=at[from],b=at[to],same=a.side===b.side;
-   const d=same?"M"+a.far+" "+a.y+"C"+(a.far+a.side*46)+" "+a.y+" "+(b.far+b.side*46)+" "+b.y+" "+b.far+" "+b.y:
-    "M"+a.x+" "+a.y+"C"+(a.x+b.x)/2+" "+a.y+" "+(a.x+b.x)/2+" "+b.y+" "+b.x+" "+b.y;
-   const path=document.createElementNS(NS,"path");path.setAttribute("d",d);path.style.stroke="#fff";path.style.strokeDasharray="5 5";svg.append(path);arcs.push(path);
+   const a=at[from],b=at[to],lift=Math.min(a.y,b.y)-90;
+   const path=document.createElementNS(NS,"path");path.setAttribute("d","M"+a.x+" "+a.y+"C"+a.x+" "+lift+" "+b.x+" "+lift+" "+b.x+" "+b.y);
+   path.style.stroke="#fff";path.style.strokeDasharray="5 5";svg.append(path);arcs.push(path);
   }
  }
 
