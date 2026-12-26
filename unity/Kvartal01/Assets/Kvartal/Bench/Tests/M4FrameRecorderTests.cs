@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.IO;
+using Kvartal.Game;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -14,6 +15,8 @@ namespace Kvartal.Bench.Tests
         [UnityTest]
         public IEnumerator RecordsConsecutiveFramesAcrossEmptyScenesWithoutChangingSettings()
         {
+            Assert.AreSame(typeof(KvartalGame).Assembly, typeof(M4FrameRecorder).Assembly,
+                "The game route needs frame capture without the benchmark assembly.");
             bool reload = !EditorSettings.enterPlayModeOptionsEnabled ||
                 (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0;
             yield return new EnterPlayMode(reload);

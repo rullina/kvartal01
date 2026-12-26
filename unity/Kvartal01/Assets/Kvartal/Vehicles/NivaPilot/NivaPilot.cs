@@ -35,6 +35,7 @@ namespace Kvartal.Vehicles.Pilot
         string note;
         GUIStyle label;
         CourtyardPauseMenu pauseMenu;
+        float lastBaseFov;
 
         // Public interface for one player and one camera. Listeners do not set the camera pose.
         public event Action<bool> ViewReady;
@@ -57,7 +58,8 @@ namespace Kvartal.Vehicles.Pilot
         public Vector3 GroundDisplacement { get; private set; }
         public float VehicleSpeed => car != null ? car.Speed : 0f; // m/s
         public int VehicleGear => car != null ? car.Gear : 0;
-        public float BaseFieldOfView => ViewFov; // vertical degrees
+        public float BaseFieldOfView => pauseMenu != null && view != null
+            ? pauseMenu.VerticalFov(view.aspect) : ViewFov;
 
         bool AllowsFootAction(bool focused, bool locked, float timeScale, int frame) =>
             !Seated && isActiveAndEnabled && walker != null && walker.enabled && walker.gameObject.activeInHierarchy &&
@@ -121,7 +123,6 @@ namespace Kvartal.Vehicles.Pilot
             yaw = ComparisonMode ? 43f : walker.transform.eulerAngles.y;
             pitch = 9f;
             view.nearClipPlane = .035f;
-            view.fieldOfView = ViewFov;
             if (!DrivingCheck) Cursor.lockState = CursorLockMode.Locked;
             if (courtyard)
             {
@@ -137,6 +138,7 @@ namespace Kvartal.Vehicles.Pilot
                 }
                 Debug.Log($"KV-PLAYABLE START mode={(DrivingCheck ? "smoke" : "normal")} scene={gameObject.scene.name} sha={sourceRevision}");
             }
+            view.fieldOfView = lastBaseFov = BaseFieldOfView;
         }
 
         void OnEnable() => blockedFrame = ControlContext().Frame;
@@ -212,6 +214,7 @@ namespace Kvartal.Vehicles.Pilot
 
             if (Seated)
             {
+                if (!DrivingCheck && !paused && focused && locked && RecoverPressed()) car.Recover();
                 if (input.ChangeView)
                 {
                     CabinView = !CabinView;
@@ -304,7 +307,10 @@ namespace Kvartal.Vehicles.Pilot
             }
             UpdateViewPose(Time.deltaTime, frame);
             bool ready = CanUseWeapon;
-            if (!ready) view.fieldOfView = BaseFieldOfView;
+            // Leave an active weapon zoom intact unless the player changes the base view.
+            float baseFov = BaseFieldOfView;
+            if (!ready || baseFov != lastBaseFov) view.fieldOfView = baseFov;
+            lastBaseFov = baseFov;
             ViewReady?.Invoke(ready);
         }
 
@@ -326,7 +332,21 @@ namespace Kvartal.Vehicles.Pilot
             string mode = !Seated ? "walk" : (CabinView ? "cabin" : "exterior");
             int near = !Seated && AtDriverDoor() ? 1 : 0;
             Debug.Log(FormattableString.Invariant(
-                $"KV-ROUTE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} mode={mode} near={near} px={player.x:F3} py={player.y:F3} pz={player.z:F3} cx={vehicle.x:F3} cy={vehicle.y:F3} cz={vehicle.z:F3} cyaw={car.transform.eulerAngles.y:F3} speed={car.Speed:F3} gear={car.Gear} pedal={car.PedalInput:F2} handbrake={(car.HandbrakeInput ? 1 : 0)} damage_ready={(car.DamageReady ? 1 : 0)} impacts={car.DamageImpacts} damage={car.DamageScore:F6} mesh={car.MeshDent:F6}{car.TraceWindshield()}"));
+                $"KV-ROUTE STATE run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} mode={mode} near={near} px={player.x:F3} py={player.y:F3} pz={player.z:F3} cx={vehicle.x:F3} cy={vehicle.y:F3} cz={vehicle.z:F3} cyaw={car.transform.eulerAngles.y:F3} speed={car.Speed:F3} gear={car.Gear} pedal={car.PedalInput:F2} handbrake={(car.HandbrakeInput ? 1 : 0)} damage_ready={(car.DamageReady ? 1 : 0)} impacts={car.DamageImpacts} damage={car.DamageScore:F6} mesh={car.MeshDent:F6}{car.TraceWindshield()}{TraceInput()}"));
+        }
+
+        // Tells a key that Unity never saw from a key the pilot ignored: bits w=1, s=2, space=4.
+        string TraceInput()
+        {
+#if ENABLE_INPUT_SYSTEM
+            Keyboard keys = Keyboard.current;
+            int held = keys == null ? 0 : (keys.wKey.isPressed ? 1 : 0) | (keys.sKey.isPressed ? 2 : 0) | (keys.spaceKey.isPressed ? 4 : 0);
+#else
+            int held = (Input.GetKey(KeyCode.W) ? 1 : 0) | (Input.GetKey(KeyCode.S) ? 2 : 0) | (Input.GetKey(KeyCode.Space) ? 4 : 0);
+#endif
+            var (_, focused, locked) = ControlContext();
+            return FormattableString.Invariant(
+                $" dt={Time.unscaledDeltaTime:F3} keys={held} focus={(focused ? 1 : 0)} lock={(locked ? 1 : 0)} menu={(pauseMenu != null && pauseMenu.Paused ? 1 : 0)}");
         }
 
         void ShowNote(string value)
@@ -341,6 +361,15 @@ namespace Kvartal.Vehicles.Pilot
             return Keyboard.current?.escapeKey.wasPressedThisFrame == true;
 #else
             return Input.GetKeyDown(KeyCode.Escape);
+#endif
+        }
+
+        static bool RecoverPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current?.rKey.wasPressedThisFrame == true;
+#else
+            return Input.GetKeyDown(KeyCode.R);
 #endif
         }
 
@@ -422,7 +451,7 @@ namespace Kvartal.Vehicles.Pilot
             if (captured)
             {
                 help = "WASD · идти    Shift · бег    Пробел · прыжок    Ctrl · присесть    Мышь · смотреть";
-                if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    E · выйти";
+                if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    R · на колёса    E · выйти";
                 else if (AtDriverDoor()) help = "E · сесть за руль";
             }
             if (ComparisonMode && !Seated && captured)

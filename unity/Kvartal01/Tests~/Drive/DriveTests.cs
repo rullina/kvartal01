@@ -13,6 +13,112 @@ namespace Kvartal.Vehicles.Drive.Tests
             Handling(t);
             Toe(t);
             Parking(t);
+            SharpTurns(t);
+            Braking(t);
+            Surfaces(t);
+            Reset(t);
+        }
+
+        private static double Degrees(double radians) => radians * 180.0 / Math.PI;
+
+        // A car at speed on flat ground, stepped at Unity's 50 Hz with its default angular damping.
+        private static Rig Rolling(double kmh, int surface = 0)
+        {
+            var a = new Rig(DriveSpec.Niva(), new PlaneGround { SurfaceKind = surface }, Vector3.Zero, 0.02);
+            a.Body.AngularDamp = 0.05;
+            a.Run(50);
+            double v = kmh / 3.6;
+            for (int i = 0; i < 30; i++)
+            {
+                a.Body.LinearVelocity = new Vector3(0, a.Body.LinearVelocity.Y, (float)-v);
+                a.Car.Command(Mathf.Clamp((v - a.Car.Speed) * 0.6, 0, 1), 0, 0, false);
+                a.Tick();
+            }
+            a.Body.LinearVelocity = new Vector3(0, a.Body.LinearVelocity.Y, (float)-v);
+            return a;
+        }
+
+        // Full steering key: held, thrown the other way, and as a slalom. No rollover, no spin.
+        private static void SharpTurns(TestContext t)
+        {
+            string[] names = { "held", "fishhook", "slalom" };
+            for (int mode = 0; mode < 3; mode++)
+                foreach (double kmh in new[] { 30.0, 40, 60, 80, 100 })
+                {
+                    var a = Rolling(kmh);
+                    double roll = 0, slide = 0;
+                    for (int i = 0; i < 300; i++)
+                    {
+                        double key = mode == 0 ? 1 : mode == 1 ? (i < 50 ? 1 : -1) : (i / 50 % 2 == 0 ? 1 : -1);
+                        a.Car.Command(Mathf.Clamp((kmh / 3.6 - a.Car.Speed) * 0.6, 0, 1), 0, key, false);
+                        a.Tick();
+                        Vector3 side = Vector3.Transform(Vector3.UnitX, a.Body.Rotation);
+                        Vector3 up = Vector3.Transform(Vector3.UnitY, a.Body.Rotation);
+                        roll = Math.Max(roll, Degrees(Math.Abs(Math.Atan2(side.Y, up.Y))));
+                        Vector3 v = Vector3.Transform(a.Body.LinearVelocity, Quaternion.Inverse(a.Body.Rotation));
+                        if (v.X * v.X + v.Z * v.Z > 9) slide = Math.Max(slide, Degrees(Math.Abs(Math.Atan2(v.X, -v.Z))));
+                    }
+                    string label = names[mode] + " " + kmh + " km/h";
+                    Console.WriteLine("[drive] " + label + " roll=" + roll.ToString("0.0") + " sideslip=" + slide.ToString("0.0"));
+                    t.Check(roll < 12, label + " stays on its wheels (" + roll.ToString("0.0") + ")");
+                    t.Check(slide < 12, label + " does not spin (" + slide.ToString("0.0") + ")");
+                }
+        }
+
+        private static double StopFrom(Rig a, out double seconds)
+        {
+            var start = a.Body.Position;
+            seconds = 0;
+            while (a.Car.Speed > 0.15 && seconds < 20)
+            {
+                a.Car.Command(0, 1, 0, false);
+                a.Tick();
+                seconds += a.Dt;
+            }
+            return Mathf.DistanceTo(a.Body.Position, start);
+        }
+
+        private static void Braking(TestContext t)
+        {
+            var a = Rolling(80);
+            a.Car.Command(0, 1, 0, false);
+            a.Tick();
+            t.Check(a.Car.Brake > 0.05 && a.Car.Brake < 0.2, "brake: pressure starts low (" + a.Car.Brake.ToString("0.00") + ")");
+            a.Run(5);
+            t.Check(a.Car.Brake < 0.8, "brake: not full after 0.12 s");
+            a.Run(6);
+            t.Check(a.Car.Brake == 1, "brake: full after 0.24 s");
+            a.Car.Command(0, 0, 0, false);
+            a.Run(6);
+            t.Check(a.Car.Brake == 0, "brake: released after 0.12 s");
+
+            double stop = StopFrom(Rolling(80), out double seconds);
+            Console.WriteLine("[drive] 80-0 m=" + stop.ToString("0.0") + " s=" + seconds.ToString("0.00"));
+            t.Check(stop > 28 && stop < 36, "brake: 80-0 in 28-36 m (" + stop.ToString("0.0") + ")");
+        }
+
+        private static void Surfaces(TestContext t)
+        {
+            var stop = new double[4];
+            for (int i = 0; i < 4; i++) stop[i] = StopFrom(Rolling(50, i), out _);
+            Console.WriteLine("[drive] 50-0 dry/wet/grass/dirt m=" + string.Join("/", Array.ConvertAll(stop, m => m.ToString("0.0"))));
+            t.Check(stop[0] < stop[1] && stop[1] < stop[3] && stop[3] < stop[2], "surfaces: dry < wet < dirt < grass");
+            t.Check(DriveSurfaces.From(null) == DriveSurface.Dry && DriveSurfaces.From("asphalt") == DriveSurface.Dry, "surfaces: road is dry");
+            t.Check(DriveSurfaces.From("water") == DriveSurface.Wet && DriveSurfaces.From("grass") == DriveSurface.Grass &&
+                DriveSurfaces.From("gravel") == DriveSurface.Dirt, "surfaces: tags map to grip");
+        }
+
+        private static void Reset(TestContext t)
+        {
+            var a = Rolling(60);
+            a.Car.Command(1, 0, 1, false);
+            a.Run(100);
+            a.Car.Wheels[0].Toe = 0.1;
+            a.Body.LinearVelocity = a.Body.AngularVelocity = Vector3.Zero;
+            a.Car.Reset();
+            t.Check(a.Car.Steer == 0 && a.Car.Gas == 0 && a.Car.Brake == 0 && a.Car.Gear == 1 && a.Car.Wheels[0].Toe == 0,
+                "reset: controls, gear and wheels");
+            t.Check(!a.Body.Sleeping && a.Car.Mode == DriveMode.Script, "reset: awake in the same mode");
         }
 
         private static void Hill(TestContext t)
@@ -110,20 +216,28 @@ namespace Kvartal.Vehicles.Drive.Tests
 
         private static void Parking(TestContext t)
         {
-            // Parking freezes the chassis. Driving again wakes it with toe preserved.
+            // A parked car sleeps. Driving wakes it, and so does being pushed.
             var a = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero, 1.0 / 60.0, true);
-            t.Check(a.Car.Mode == DriveMode.Park && a.Body.Frozen && !a.Car.Active, "park: new parked car is frozen");
+            t.Check(a.Car.Mode == DriveMode.Park && a.Body.Sleeping, "park: new parked car sleeps");
             a.Car.ChangeMode(DriveMode.Driver);
             a.Car.Command(0.5, 0, 0, false);
             a.Run(60);
-            t.Check(!a.Body.Frozen && a.Car.Speed > 0.1, "park: driver wakes and moves");
+            t.Check(!a.Body.Sleeping && a.Car.Speed > 0.1, "park: driver wakes and moves");
             a.Car.Command(0, 1, 0, false);
             a.Run(150);
             a.Car.Command(0, 0, 0, false);
             a.Run(300);
             a.Car.ChangeMode(DriveMode.Park);
             a.Run(120);
-            t.Check(a.Body.Frozen && !a.Car.Active, "park: stopped car freezes");
+            t.Check(a.Body.Sleeping, "park: stopped car sleeps");
+            // A side hit: the parked car moves, stays braked and goes back to sleep.
+            var hit = a.Body.Position;
+            a.Body.LinearVelocity = new Vector3(3, 0, 0);
+            a.Run(300);
+            double pushed = a.Body.Position.X - hit.X;
+            Console.WriteLine("[drive] parked push at 3 m/s m=" + pushed.ToString("0.00"));
+            t.Check(pushed > 0.2 && pushed < 3, "park: a hit pushes the car (" + pushed.ToString("0.00") + ")");
+            t.Check(a.Body.Sleeping && a.Car.Contacts == 4, "park: sleeps again after the hit");
         }
 
         private static void Scenario(TestContext t, int fps)
@@ -164,7 +278,7 @@ namespace Kvartal.Vehicles.Drive.Tests
             double stop = Mathf.DistanceTo(a.Body.Position, start);
             Console.WriteLine("[drive] " + fps + " Hz 50-0 m=" + stop.ToString("0.00"));
             t.Check(Math.Abs(a.Car.Speed) < 0.15 && stop < 24, fps + " Hz stops");
-            t.Check(Math.Abs(stop - 11.36) < 1.5, fps + " Hz braking near 11.36 m (" + stop.ToString("0.00") + ")");
+            t.Check(Math.Abs(stop - 12.9) < 1.5, fps + " Hz braking near 12.9 m (" + stop.ToString("0.00") + ")");
             a.Run((int)(1.6 * fps));
             t.Check(a.Car.Speed < -1 && a.Car.Gear == -1, fps + " Hz reverse engages");
 

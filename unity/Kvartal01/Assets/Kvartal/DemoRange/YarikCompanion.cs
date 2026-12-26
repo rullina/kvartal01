@@ -237,16 +237,30 @@ namespace Kvartal.DemoRange
             if (subtitle == null)
             {
                 Font font = Resources.Load<Font>("KvartalPauseFont");
-                hint = new GUIStyle(GUI.skin.label) { fontSize = 16, alignment = TextAnchor.UpperRight };
+                hint = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = 16, alignment = TextAnchor.UpperRight, wordWrap = true,
+                    padding = new RectOffset(10, 10, 5, 5)
+                };
+                hint.normal.textColor = Color.white;
                 subtitle = new GUIStyle(GUI.skin.box)
                     { fontSize = 22, alignment = TextAnchor.MiddleCenter, wordWrap = true };
                 if (font) hint.font = subtitle.font = font;
                 subtitle.normal.textColor = Color.white;
             }
-            string lead = Driving ? "" : Leading ? "G · Ярик, стой" : "G · Ярик, веди";
-            string walk = Driving ? "" : following ? "T · Ярик, жди здесь" : "T · Ярик, за мной";
-            GUI.Label(new Rect(Screen.width - 330f, 12f, 318f, 72f),
-                lead + "\n" + walk + "\nH · " + (covering ? "Ярик, не стреляй" : "Ярик, прикрой"), hint);
+            string lead = Leading ? "G · Ярик, стой" : "G · Ярик, веди";
+            string walk = following ? "T · Ярик, жди здесь" : "T · Ярик, за мной";
+            string cover = "H · " + (covering ? "Ярик, не стреляй" : "Ярик, прикрой");
+            var commands = new GUIContent(Driving ? cover : lead + "\n" + walk + "\n" + cover);
+            hint.CalcMinMaxWidth(commands, out _, out float preferredWidth);
+            float hintWidth = Mathf.Min(Mathf.Ceil(preferredWidth), Screen.width - 24f);
+            var bounds = new Rect(Screen.width - hintWidth - 12f, 12f, hintWidth,
+                Mathf.Ceil(hint.CalcHeight(commands, hintWidth)));
+            Color previous = GUI.color;
+            GUI.color = new Color(.055f, .073f, .078f, .88f);
+            GUI.DrawTexture(bounds, Texture2D.whiteTexture);
+            GUI.color = previous;
+            GUI.Label(bounds, commands, hint);
             if (lineLeft <= 0f || line == null) return;
             float width = Mathf.Min(760f, Screen.width - 40f);
             GUI.Box(new Rect((Screen.width - width) / 2f, Screen.height - 130f, width, 44f), line, subtitle);

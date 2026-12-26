@@ -11,7 +11,7 @@ namespace Kvartal.Story.Yarik
     /// Starting an action cancels the previous one. <see cref="Cancel"/> interrupts the current action.
     /// The method starts the action and runs its first step immediately, like a Godot call without await.
     /// On completion <see cref="Busy"/> becomes "" and <see cref="ActionDone"/> fires.
-    /// Pass "Держи!" through IYarikBody.Say. Preserve the exact line.
+    /// Pass the original line for “Here!” ("Держи!") through IYarikBody.Say. Preserve the exact line.
     /// </summary>
     public sealed class YarikActions
     {

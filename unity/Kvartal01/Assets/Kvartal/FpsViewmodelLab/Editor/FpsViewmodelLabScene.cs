@@ -70,25 +70,20 @@ namespace Kvartal.FpsViewmodelLab
             var assets = new LabAssets();
             assets.Items[2].attacks = Enumerable.Range(0, 4).Select(assets.KnifeSwing).ToArray();
             MakePlayable(assets.Items);
-            var previous = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-            var scratch = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+            // Unity cannot open an additive scene while the courtyard is still untitled.
+            // Build only the model tree, without the stand camera, lights or ambient settings.
+            var root = new GameObject("FPS Viewmodel Lab");
             try
             {
-                UnityEngine.SceneManagement.SceneManager.SetActiveScene(scratch);
-                var root = Build(assets);
-                var camera = root.GetComponentInChildren<Camera>();
-                root.GetComponent<FpsViewmodelLab>().ConfigureForRoom(camera.transform.localPosition);
-                foreach (var light in root.GetComponentsInChildren<Light>()) Object.DestroyImmediate(light.gameObject);
-                Object.DestroyImmediate(camera.gameObject);
+                ConfigureRig(root, assets, null);
+                root.GetComponent<FpsViewmodelLab>().ConfigureForRoom(PreviewEye);
                 Directory.CreateDirectory(Path.GetDirectoryName(prefabPath));
                 PrefabUtility.SaveAsPrefabAsset(root, prefabPath, out var saved);
                 if (!saved) throw new IOException($"Could not save {prefabPath}.");
             }
             finally
             {
-                if (previous.IsValid() && previous.isLoaded)
-                    UnityEngine.SceneManagement.SceneManager.SetActiveScene(previous);
-                EditorSceneManager.CloseScene(scratch, true);
+                Object.DestroyImmediate(root);
             }
         }
 
@@ -135,6 +130,8 @@ namespace Kvartal.FpsViewmodelLab
             Debug.Log("FPS lab imported the source models, rigs, clips, materials and sounds.");
         }
 
+        private static readonly Vector3 PreviewEye = new Vector3(0.012f, 1.654f, 0.06f);
+
         private static GameObject Build(LabAssets assets)
         {
             if (!AssetDatabase.IsValidFolder(Generated))
@@ -142,7 +139,7 @@ namespace Kvartal.FpsViewmodelLab
 
             var root = new GameObject("FPS Viewmodel Lab");
             var camera = NewChild(root.transform, "Preview Camera").AddComponent<Camera>();
-            camera.transform.localPosition = new Vector3(0.012f, 1.654f, 0.06f);
+            camera.transform.localPosition = PreviewEye;
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.145f, 0.165f, 0.19f);
             camera.nearClipPlane = 0.015f;
@@ -156,6 +153,12 @@ namespace Kvartal.FpsViewmodelLab
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(0.43f, 0.46f, 0.51f);
 
+            ConfigureRig(root, assets, camera);
+            return root;
+        }
+
+        private static void ConfigureRig(GameObject root, LabAssets assets, Camera camera)
+        {
             var hands = Model(assets.Hands, root.transform, "KINEMATION Arms");
             var gunMount = NewChild(Find(hands, "ik_hand_gun"), "Gun Mount").transform;
             var pistol = Model(assets.Pistol, gunMount, "M1911");
@@ -182,7 +185,6 @@ namespace Kvartal.FpsViewmodelLab
             knife.SetActive(false);
             root.AddComponent<FpsViewmodelLab>().Configure(hands, source, socket, knifeMount,
                 camera, audio, assets.Items);
-            return root;
         }
 
         private static void ApplyCarbineMaterial(GameObject carbine)

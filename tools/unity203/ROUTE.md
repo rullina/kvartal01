@@ -4,6 +4,12 @@
 
 The owner accepted the classroom and corridor on Win64. [PR #6](https://github.com/rullina/kvartal01/pull/6) merged into `main` at [`05f2f8a`](https://github.com/rullina/kvartal01/commit/05f2f8a9ff18ba42bdc2fac5c7ef134b60234c4f). The route reuses the [room data](reference/slice.json) and [furniture layout](Unity/Assets/Layout203.json). **Windows acceptance for the route remains open.** The project lives in `tools/unity203/Unity`. The [standalone classroom test](README.md) remains available. Work under `unity/` on main proceeds separately.
 
+## Choose the interface language
+
+Launch the built player with `KvartalRoute.exe --route-english` for English menus, objectives, checkpoint notices and errors. Omit the flag for Russian. Both modes use the same save, controls and settings. Signs and recordings keep their original language.
+
+Check both modes with the same checkpoint. Confirm the title, settings, door prompt and waypoint distance fit. Resume at Block A and the main stairs. Check the room 203 completion message. For save failure tests, use a disposable verification directory. Leave personal saves alone.
+
 ## Walk the route
 
 1. Choose **Новая игра** (New Game). After loading, ride 17 m in 6.4 s and wait for the trunk to open. Control passes to the player in the courtyard after 1.65 s.
