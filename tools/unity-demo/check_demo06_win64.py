@@ -9,7 +9,7 @@ passive frame timings in this player process (KVARTAL_M4_FRAMES=1).
 """
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import math
@@ -27,7 +27,7 @@ from m4_frame_times import build_report
 
 
 SCAN = {"w": 0x11, "a": 0x1E, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
-        "space": 0x39, "b": 0x30, "Escape": 0x01}
+        "space": 0x39, "b": 0x30, "Escape": 0x01, "ctrl": 0x1D}
 ROUTE = "KV-ROUTE STATE "
 RANGE = "KV-RANGE STATE "
 START = re.compile(r"^KV-PLAYABLE START mode=normal scene=CourtyardNiva sha=([0-9a-f]{40})\s*$", re.M)
@@ -658,6 +658,7 @@ class SandboxRoute(Route):
         return ("d" if right > 0 else "a"), abs(right)
 
     def walk_to(self, point, tolerance=.60, *, stop_when=None):
+        previous, crouched = None, False
         for _ in range(24):
             r, g = self.fresh(range_state=False)
             if stop_when is not None and stop_when(g):
@@ -668,7 +669,10 @@ class SandboxRoute(Route):
             key, remaining = self.walking_key(point, r, g)
             start = (r["px"], r["pz"])
             step = min(1.45, max(.12, remaining - tolerance * .80))
-            with self.held(key):
+            # A slow frame moves up to 1.2 m, wider than a tight window: after an overshoot, crouch-walk.
+            crouched = crouched or {previous, key} in ({"w", "s"}, {"a", "d"})
+            previous = key
+            with self.held("ctrl") if crouched else nullcontext(), self.held(key):
                 _, g = self.wait(f"walking toward {point} with {key}",
                                  lambda row, state: (stop_when is not None and stop_when(state))
                                  or distance(start, row) >= step, 10, record=False)
