@@ -40,4 +40,4 @@ gameObject.AddComponent<ControlsBehaviour>().Bind(router);
 
 ## Outstanding at this stage
 
-Gamepad support, on-screen key hints (`Settings.KeyName` already exists), checks on a real «ЙЦУКЕН» keyboard layout and Input System, a uGUI implementation of `IMenuUi` and player mouse input for look and `Settings.MouseFactor` sensitivity.
+Gamepad support, on-screen key hints (`Settings.KeyName` already exists), checks on a physical Russian-layout («ЙЦУКЕН») keyboard and Input System, a uGUI implementation of `IMenuUi` and player mouse input for look and `Settings.MouseFactor` sensitivity.

@@ -1,6 +1,6 @@
 ---
 name: research
-description: Find precedents, limits, and reusable work for Foundation or on request, e.g. «Включи Ресерч», «Исследуй аналоги» or «Что уже есть?». Interviews and trials are separate.
+description: Find precedents, limits, and reusable work for Foundation or on request, e.g. “Turn on Research” («Включи Ресерч»), “Research similar work” («Исследуй аналоги») or “What already exists?” («Что уже есть?»). Interviews and trials are separate.
 ---
 
 # Research

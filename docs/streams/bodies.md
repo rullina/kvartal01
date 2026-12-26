@@ -1,6 +1,6 @@
 # Bodies
 
-- I-13 B50. Profile 7 added visual hand correction during recovery to “D2 / Баланс”. Тайлер added pause, single stepping, two replay views and CSV checks. ЛЯгухан connected the mode to `Kvartal01.exe -kvOfficerLab` from #223. On the platform the maximum left-hand gap during recovery fell from 12.17 to 0.022 cm. [Manual checks and recording](../unity/officer-impact-lab.md#b50-comparison)
+- I-13 B50. Profile 7 added visual hand correction during recovery to D2 / Balance (“D2 / Баланс”). Тайлер added pause, single stepping, two replay views and CSV checks. ЛЯгухан connected the mode to `Kvartal01.exe -kvOfficerLab` from #223. On the platform the maximum left-hand gap during recovery fell from 12.17 to 0.022 cm. [Manual checks and recording](../unity/officer-impact-lab.md#b50-comparison)
 
 - In [#227](https://github.com/rullina/kvartal01/pull/227), ЛЯгухан constrained the Balance recovery point in front of the block. In Win64 at `63c980f`, the left foot penetrated the block by 25.93 cm during recovery. Unity tests and CSV analysis now check both feet through the final frame with a tolerance below 1 mm. Standard D2 and the fall phase are unchanged.
 

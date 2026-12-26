@@ -36,7 +36,9 @@ An older claim can disappear from this view while the worker still owns the task
 <a id="отметки-агента"></a>
 ### Worker records
 
-Post a separate plain-text comment in [journal #203](https://github.com/rullina/kvartal01/issues/203) for each state change. Omit quotes and Markdown. Put the code and event on line one, then one field per line. Use the exact protocol identifiers below, the owner-assigned name and real task data. Write task titles, updates and owner requests in English. These examples use a hypothetical #350.
+Post a separate plain-text comment in [journal #203](https://github.com/rullina/kvartal01/issues/203) for each state change. Omit quotes and Markdown. Put the code and event on line one, then one field per line. Use the owner-assigned name and real task data. Write task titles, updates and owner requests in English. Use the exact tokens below. The examples use a hypothetical #350.
+
+The first line starts with `АТЛАС` (Atlas), then the work code and event. Field names are worker (`Имя исполнителя`), task (`Задача`), model (`Модель`), current step (`Сейчас`) and owner request (`От вас`).
 
 ```text
 АТЛАС issue-350 ВЗЯЛ
@@ -65,19 +67,19 @@ Post a separate plain-text comment in [journal #203](https://github.com/rullina/
 От вас: Repeat the route on your PC. In the issue, say where the delay occurred.
 ```
 
-| Event | When to post |
-|---|---|
-| ВЗЯЛ | Before work. Include the task title, first step and model recommended in the issue. |
-| ДЕЛАЮ | On a stage change or after receiving a reply. Describe the current action. |
-| ЖДУ | Before pausing for an owner reply. In `От вас`, state what to do and where to reply. Atlas also displays older questions from `Сейчас`. |
-| БЛОКЕР | For an external obstacle. Give the cause and what would unblock work. |
-| PR | After opening a PR. Add `PR: #351`. Linking preserves the phase and outstanding question. |
-| ГОТОВО | After delivery. Describe the result in `Сейчас`. For a release ZIP add its URL in `Пакет`. For a ZIP sent in chat put the filename and reason in `Сейчас`. Add `От вас` if the owner must check, decide or confirm anything. |
-| ПАКЕТ | The owner [adds a link](#worker-delivery) to an existing delivery. |
-| ПОЛУЧИЛ / ПОЛУЧИЛ ЧАСТЬ / НЕ ПОЛУЧИЛ | The lead [records completeness](#receive-results) separately for each delivery. |
-| ПЕРЕДАЮ | Use `Передача: Команда` to continue a diagram or `Передача: Задача` to transfer remaining work to a single chat. |
-| СНЯЛ | Cancel work and free the task. |
-| ПРИНЯТО | Owner only, after reviewing the report. Use the same code and name. |
+| English meaning | Journal token | When to post |
+|---|---|---|
+| Claim | ВЗЯЛ | Before work. Include the task title, first step and model recommended in the issue. |
+| In progress | ДЕЛАЮ | On a stage change or after receiving a reply. Describe the current action. |
+| Waiting for owner | ЖДУ | Before pausing for an owner reply. In `От вас`, state what to do and where to reply. Atlas also displays older questions from `Сейчас`. |
+| Blocked | БЛОКЕР | For an external obstacle. Give the cause and what would unblock work. |
+| Link PR | PR | After opening a PR. Add `PR: #351`. Linking preserves the phase and outstanding question. |
+| Delivered | ГОТОВО | After delivery. Describe the result in `Сейчас`. For a release ZIP add its URL in `Пакет`. For a ZIP sent in chat put the filename and reason in `Сейчас`. Add `От вас` if the owner must check, decide or confirm anything. |
+| Package link | ПАКЕТ | The owner [adds a link](#worker-delivery) to an existing delivery. |
+| Received / Partly received / Not received | ПОЛУЧИЛ / ПОЛУЧИЛ ЧАСТЬ / НЕ ПОЛУЧИЛ | The lead [records completeness](#receive-results) separately for each delivery. |
+| Handoff | ПЕРЕДАЮ | Use `Передача: Команда` to continue a diagram or `Передача: Задача` to transfer remaining work to a single chat. |
+| Withdraw | СНЯЛ | Cancel work and free the task. |
+| Accepted | ПРИНЯТО | Owner only, after reviewing the report. Use the same code and name. |
 
 - Every event requires `Имя исполнителя`. Preserve spaces, digits and case. Limit names to 64 characters. Use only a name the owner gave directly in this chat. If missing, open the [required input field](../../AGENTS.md#chat-identity) before starting. `Модель` records the task recommendation, regardless of the actual worker.
 - Keep the same code through all phases. Use `issue-NUMBER` for an issue, even after opening a PR. Name a roadmap task in the title (`Задача: P1.4 · …`). `Узел` is only for a node of the archived diagram: its team view drops a claim with a node it does not know. Keep idea IDs such as I-13 in the title. For legacy `Узел: I-13`, Atlas keeps a separate card keyed by work code or issue number. The archived panel and work log («Журнал работ») also show tasks without a node. Without an issue use a node ID, `pr-NUMBER` for an existing PR or a short Latin code such as `work-map-update` for a standalone assignment.
@@ -116,9 +118,9 @@ Send the short Atlas block. Keep full instructions, materials, versions and chec
 
 | Code | Recipient action |
 |---|---|
-| `АТЛАС/ЗАДАЧА` | Open the issue and diagram. Verify access and the base SHA. If free, claim with `ВЗЯЛ` under the name the owner gave you directly in this chat. [Deliver the package](#worker-delivery) and post `ГОТОВО`. |
-| `АТЛАС/ПЕРЕДАЧА` | Read the handoff and latest journal. Verify access to the materials and get your name directly from the owner. If the handoff remains open, post a normal `ВЗЯЛ` under the same code. |
-| `АТЛАС/СВОДКА` | Open the diagram and relevant records. Check deliveries, archives and the base SHA. [Record completeness](#receive-results) for your team. |
+| Task (`АТЛАС/ЗАДАЧА`) | Open the issue and diagram. Verify access and the base SHA. If free, claim with `ВЗЯЛ` under the name the owner gave you directly in this chat. [Deliver the package](#worker-delivery) and post `ГОТОВО`. |
+| Handoff (`АТЛАС/ПЕРЕДАЧА`) | Read the handoff and latest journal. Verify access to the materials and get your name directly from the owner. If the handoff remains open, post a normal `ВЗЯЛ` under the same code. |
+| Summary (`АТЛАС/СВОДКА`) | Open the diagram and relevant records. Check deliveries, archives and the base SHA. [Record completeness](#receive-results) for your team. |
 
 The block supplies links and instructions. Only a separate entry in journal #203 changes task state. If the owner has yet to name this chat, open the [required input field](../../AGENTS.md#chat-identity) and wait for an answer.
 
