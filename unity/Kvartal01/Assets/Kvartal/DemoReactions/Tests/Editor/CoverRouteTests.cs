@@ -55,13 +55,16 @@ namespace Kvartal.DemoReactions.Tests
             if (Application.isPlaying) yield return new ExitPlayMode();
         }
 
-        Vector3 Step()
+        Vector3 Step(float dt = Dt)
         {
             Physics.SyncTransforms();
             Vector3 before = officer.transform.position;
-            officer.Tick(Dt);
+            officer.Tick(dt);
             Vector3 after = officer.transform.position;
-            Assert.That(Vector3.Distance(before, after), Is.LessThanOrEqualTo(.056f));
+            float travel = Vector3.Distance(before, after);
+            Assert.That(travel, Is.LessThanOrEqualTo(3.3f * dt + .00003f));
+            Assert.That(officer.Speed * dt, Is.EqualTo(travel).Within(.00003f),
+                "The animation speed must account for travel clipped at a waypoint.");
             Assert.IsFalse(Physics.CheckCapsule(after + Vector3.up * .32f, after + Vector3.up * 1.52f,
                 .24f, CollisionLayers.ToUnityMask(LayerMasks.WorldAndVehicle), QueryTriggerInteraction.Ignore),
                 "The movement capsule must stay outside cars and walls.");
@@ -108,6 +111,29 @@ namespace Kvartal.DemoReactions.Tests
                 if (Mathf.Abs(position.z - 3) < .1f && position.x * side < -1.7f) crossedOpposite = true;
             }
             Assert.IsTrue(crossedOpposite);
+            AssertArrived();
+        }
+
+        [UnityTest]
+        public IEnumerator SharpTurnAtRunSpeedClipsTheLastStepToTheCorner()
+        {
+            yield return new EnterPlayMode();
+            StartEncounter();
+            const float dt = .02f;
+            for (int i = 0; i < 30; ++i) Step(dt);
+            Assert.That(officer.Speed, Is.EqualTo(3.3f).Within(.001f));
+
+            // Block the forward route at speed. The new route starts with 0.4 m to the right.
+            var start = officer.transform.position - yard.position;
+            Box(CollisionLayers.World, start + new Vector3(-1.95f, 1, .42f), new Vector3(4, 2, .1f));
+            for (int i = 0; i < 7; ++i) Step(dt);
+            var before = officer.transform.position;
+            var corner = Step(dt) - start;
+            float travel = Vector3.Distance(before, officer.transform.position);
+            Assert.That(corner.x, Is.EqualTo(.4f).Within(.001f));
+            Assert.That(corner.z, Is.EqualTo(0).Within(.001f));
+            Debug.Log($"D2 corner travel={travel:F5} m animation={officer.Speed * dt:F5} m");
+            for (int i = 0; i < 240 && officer.GoingToCover; ++i) Step(dt);
             AssertArrived();
         }
 

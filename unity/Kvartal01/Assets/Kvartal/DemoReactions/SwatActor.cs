@@ -219,8 +219,10 @@ namespace Kvartal.DemoReactions
             float turn = Turn(dt, delta);
             float desired = Mathf.Min(runSpeed, Mathf.Sqrt(2 * 6 * distance));
             if (Vector3.Dot(transform.forward, delta.normalized) < .92f) desired = 0;
-            Speed = Mathf.MoveTowards(Speed, desired, dt * 8);
-            float travel = Mathf.Min(distance, Speed * dt);
+            float requestedSpeed = Mathf.MoveTowards(Speed, desired, dt * 8);
+            float travel = Mathf.Min(distance, requestedSpeed * dt);
+            // A sudden detour can leave less than one tick of travel before a corner.
+            Speed = travel / dt;
             if (travel <= 0) return turn;
             transform.position += delta.normalized * travel;
             stepDistance += travel;
