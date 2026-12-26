@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using Kvartal.Vehicles.Pilot;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Kvartal.DemoRange
 {
@@ -16,11 +15,11 @@ namespace Kvartal.DemoRange
         GUIStyle header, body;
         readonly GUIContent content = new GUIContent();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        static void Install()
+        // Bind directly to the initialized courtyard, including the first loaded scene.
+        internal static void Attach(NivaPilot pilot)
         {
-            SceneManager.sceneLoaded -= Configure;
-            if (Mode() != "") SceneManager.sceneLoaded += Configure;
+            if (!pilot || Mode() == "" || pilot.TryGetComponent<CourtyardTrial>(out _)) return;
+            pilot.gameObject.AddComponent<CourtyardTrial>().driver = pilot;
         }
 
         static string Mode()
@@ -30,20 +29,11 @@ namespace Kvartal.DemoRange
             return i >= 0 && i + 1 < args.Length ? args[i + 1] : "";
         }
 
-        static void Configure(Scene scene, LoadSceneMode loadMode)
-        {
-            if (loadMode != LoadSceneMode.Single) return;
-            var range = FindFirstObjectByType<CourtyardRange>();
-            if (!range || range.gameObject.scene != scene) return;
-            var host = new GameObject("Courtyard comparison");
-            host.AddComponent<CourtyardTrial>().driver = FindFirstObjectByType<NivaPilot>();
-        }
-
         IEnumerator Start()
         {
             // Range.Start installs Yarik and the officer before the first full frame.
             yield return null;
-            if (!driver) { Destroy(gameObject); yield break; }
+            if (!driver) { Destroy(this); yield break; }
             string mode = Mode();
             switch (mode)
             {
@@ -83,7 +73,7 @@ namespace Kvartal.DemoRange
                     hint = SearchHint;
                     break;
                 default:
-                    Destroy(gameObject);
+                    Destroy(this);
                     yield break;
             }
             Debug.Log($"KV-TRIAL READY {mode} | {hint()}");
