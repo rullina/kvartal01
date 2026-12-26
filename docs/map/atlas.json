@@ -1,6 +1,6 @@
 {
-  "updated": "2026-12-25",
-  "base": "c6a9727",
+  "updated": "2026-12-26",
+  "base": "c3d02a4",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "Kvartal 01 is a set of separate test demos, not one game yet. Two are worth playing: the courtyard (walk, drive the Niva, shoot a pistol, one police officer) and the combat room (physics dummies, three weapons, a car). Both are rough.",
   "current": "P1",
@@ -21,9 +21,9 @@
       "goal": "One plan, no half-finished work, the big choices made.",
       "exit": "Atlas and roadmap are on main, open pull requests are merged or closed, and the enemy physics test is agreed.",
       "tasks": [
-        {"id": "P0.1", "name": "New Atlas and roadmap", "done": "This page and ROADMAP.md come from one data file.", "model": "Sol High", "state": "active"},
+        {"id": "P0.1", "name": "New Atlas and roadmap", "done": "This page and ROADMAP.md come from one data file. You approved it on 2026-12-26.", "model": "Sol High", "state": "done"},
         {"id": "P0.2", "name": "Finish the open pull requests", "short": "Finish open pull requests", "done": "Hit freeze fix (#382), blood effect (#373) and translation PRs are merged or closed.", "model": "Sol Medium", "state": "active"},
-        {"id": "P0.3", "name": "Fix the combat room camera and eye height", "short": "Arena camera and eye height", "done": "Driving keeps the camera behind the Niva; eye height is 1.59 m. In progress in the combat demo work.", "model": "Sol Medium", "state": "active"},
+        {"id": "P0.3", "name": "Fix the combat room camera and eye height", "short": "Arena camera and eye height", "done": "Merged in #382: driving keeps the camera behind the Niva; arena eye height is 1.66 m.", "model": "Sol Medium", "state": "done"},
         {"id": "P0.4", "name": "Keep the model kit safe", "short": "Keep the model kit safe", "done": "The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them.", "model": "Sol Medium", "state": "next"}
       ]
     },
@@ -48,7 +48,7 @@
       "goal": "Enemies see, hear, decide, move, shoot back, keep balance and fall believably. All adults.",
       "exit": "A fight against four enemies who move, use cover, shoot back, stagger, fall, get up and react to walls and stairs, at 60 FPS on your PC.",
       "tasks": [
-        {"id": "P2.1", "name": "Physics test: PhysX, ARSA or Open Delirium++", "you": "Try both and pick by feel.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA", "Open Delirium++"]}, "short": "Physics test", "done": "One build shows stairs, a wall and a car hit with all three; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. You added Open Delirium++ on 2026-12-26: the game is personal and will not be released.", "model": "Astra High", "needs": []},
+        {"id": "P2.1", "name": "Physics test: PhysX, ARSA or Open Delirium++", "you": "Try both and pick by feel.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA", "Open Delirium++"]}, "short": "Physics test", "done": "One build shows stairs, a wall and a car hit with all three; you pick by feel. Owner chose this test on 2026-12-25; the engine is still open. You added Open Delirium++ on 2026-12-26: the game is personal and will not be released.", "model": "Astra High", "needs": [], "state": "active"},
         {"id": "P2.2", "name": "Walking on the map", "done": "Enemies path around cars and walls and pick another route when blocked.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P2.3", "name": "Senses and decisions", "done": "Patrol, hear, see, search, take cover, flank, retreat. A test log shows each change; an enemy never knows where you are without seeing or hearing you.", "model": "Astra High", "needs": ["P2.2"]},
         {"id": "P2.4", "name": "Shooting, player health, restart", "short": "Shooting and player health", "done": "Hits show their direction, walls block shots, death restarts.", "model": "Sol High", "needs": ["P2.3"]},
@@ -104,11 +104,11 @@
   "systems": [
     {"id": "player", "name": "Player movement", "state": "game", "phase": "P1",
       "today": "Walk, look, get in and out of the Niva.",
-      "problems": ["No running, jumping or crouching.", "A full controller is written (Core/Player) but no playable build uses it.", "Eye height differs: 1.62 m courtyard, 1.38 m two-dummy room, 2.3 m combat arena."],
+      "problems": ["No running, jumping or crouching.", "A full controller is written (Core/Player) but no playable build uses it.", "Eye height differs: 1.62 m courtyard, 1.38 m two-dummy room, 1.66 m combat arena."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot", "unity/Kvartal01/Assets/Kvartal/Core/Player"]},
     {"id": "camera", "name": "Cameras", "state": "game", "phase": "P1",
       "today": "First-person on foot; cabin and chase views in the car.",
-      "problems": ["Combat room: the drive camera stays where you stood and only turns toward the car (cause found, fix in progress).", "Courtyard chase view sits off to one side, has no smoothing and does not swing back after you look around."],
+      "problems": ["Courtyard chase view sits off to one side, has no smoothing and does not swing back after you look around."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilot.cs", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/ArenaCar.cs"]},
     {"id": "vehicles", "name": "Vehicle handling", "state": "game", "phase": "P3",
       "today": "One Niva with gears, springs, anti-roll bars and tyre grip (our own model).",
@@ -124,7 +124,7 @@
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
     {"id": "damagemodel", "name": "Health and hits", "state": "demo", "phase": "P1",
       "today": "Both demos track health and hit reactions.",
-      "problems": ["Two different rule sets (officer 300, combat room 100).", "Shared damage rules exist but only the officer uses them.", "Short freeze on body hits (fix in PR #382)."],
+      "problems": ["Two different rule sets (officer 300, combat room 100).", "Shared damage rules exist but only the officer uses them."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Contracts", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime"]},
     {"id": "ai", "name": "Enemy AI", "state": "demo", "phase": "P2",
       "today": "One courtyard officer: appears after your first drive, hears shots, runs to one fixed cover point, peeks and fires.",
