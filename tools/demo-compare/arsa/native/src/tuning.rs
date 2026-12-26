@@ -11,7 +11,8 @@ const CAR_BOXES: usize = 2;
 /// Slower than this (m/s) a car only pushes.
 const KNOCK_SPEED: f32 = 2.0;
 /// How long (ticks) a wounded body doubles over and holds the wound.
-const FLINCH_TICKS: u32 = 100;
+const FLINCH_TICKS: u32 = 54;
+const COLLAPSE_TICKS: u8 = 12;
 /// The car's boxes overlap and must not push each other.
 const CAR_GROUP: u32 = 1 << 1;
 /// ARSA itself knocks a ragdoll out at this health.
@@ -25,6 +26,7 @@ pub struct Base {
     car: [Option<usize>; CAR_BOXES],
     /// The wounded part and the ticks since it was hit.
     flinch: Option<(usize, u32)>,
+    collapse: u8,
 }
 
 impl Base {
@@ -40,6 +42,7 @@ impl Base {
             profile: (1.78, 75.0, 1.0),
             car: [None; CAR_BOXES],
             flinch: None,
+            collapse: 0,
         }
     }
 }
@@ -132,16 +135,32 @@ impl Lab {
         if !(amount >= 0.0) || !amount.is_finite() {
             return false;
         }
-        if wound {
-            // Severity weakens the struck limb; a heavy head wound knocks out at once.
-            // A light wound still shows: ARSA reaches for it and favours the limb. A head wound
-            // keeps its own scale, since a severe one knocks out.
-            let floor = if matches!(bone, BoneId::Head | BoneId::Neck) { 0.0 } else { 0.6 };
-            let severity = (amount / 50.0).clamp(floor, 1.0);
-            self.world.ragdolls[self.actor].register_hit(bone, Vec3::ZERO, severity, amount);
+        if self.tuning.collapse > 0 || self.world.ragdolls[self.actor].reflex.unconscious {
+            return true;
+        }
+        let health = self.world.ragdolls[self.actor].reflex.health - amount;
+        if wound && bone == BoneId::Head && (amount >= 36.0 || health <= DOWN_HEALTH) {
+            let ragdoll = &mut self.world.ragdolls[self.actor];
+            ragdoll.reflex.health = health.max(0.0);
+            ragdoll.reflex.active_wound = None;
+            ragdoll.balance.concussion_timer = 3.5;
+            self.tuning.flinch = None;
+            self.tuning.collapse = COLLAPSE_TICKS;
+        } else if wound {
+            let ragdoll = &mut self.world.ragdolls[self.actor];
+            let previous = ragdoll.reflex.active_wound;
+            let severity = (amount / 65.0).clamp(0.0, 1.0);
+            ragdoll.register_hit(bone, Vec3::ZERO, severity, amount);
+            // A light leg wound gets a short reach. The stock wound reflex buckles the leg
+            // for much longer and makes even a glancing hit lose its support.
+            if amount < 23.0 && matches!(bone,
+                BoneId::LeftThigh | BoneId::LeftShin | BoneId::LeftFoot |
+                BoneId::RightThigh | BoneId::RightShin | BoneId::RightFoot)
+            {
+                ragdoll.reflex.active_wound = previous;
+            }
             self.tuning.flinch = Some((part as usize, 0));
         } else {
-            let health = self.world.ragdolls[self.actor].reflex.health - amount;
             self.set_health(health);
         }
         self.world.wake_ragdoll(self.actor, 2.5);
@@ -183,6 +202,21 @@ impl Lab {
     /// ARSA's own reach for a wound barely shows on a body that keeps its balance, so before each
     /// step the free hand goes to the wound and the body dips over it, as a struck person does.
     pub(crate) fn flinch(&mut self) {
+        if self.tuning.collapse > 0 {
+            let ragdoll = &mut self.world.ragdolls[self.actor];
+            self.tuning.collapse -= 1;
+            let (height, mass, muscle) = self.tuning.profile;
+            let strength = self.tuning.collapse as f32 / COLLAPSE_TICKS as f32;
+            ragdoll.profile = BodyProfile {
+                height_m: height,
+                mass_kg: mass,
+                muscle_ratio: muscle * (0.15 + 0.65 * strength),
+            };
+            if self.tuning.collapse == 0 {
+                ragdoll.reflex.unconscious = true;
+            }
+            return;
+        }
         let Some((wound, tick)) = self.tuning.flinch else {
             return;
         };
@@ -218,7 +252,8 @@ impl Lab {
             index(BoneId::Head),
             index(BoneId::Pelvis),
         );
-        let ease = 1.0 - (tick as f32 / FLINCH_TICKS as f32).powi(3);
+        let ease = ((tick + 1) as f32 / 7.0).min(1.0)
+            * (1.0 - (tick as f32 / FLINCH_TICKS as f32).powi(3));
         // The hand stops short of the wound, on the front of the body.
         let goal = target + forward * 0.12;
         for (body, pull) in [(hand, 0.45), (forearm, 0.2)] {
@@ -226,9 +261,9 @@ impl Lab {
             let wanted = ((goal - body.position) * 9.0).clamp_length_max(3.0);
             body.linear_velocity += (wanted - body.linear_velocity) * pull * ease;
         }
-        if tick < 60 {
-            for (body, ahead, down) in [(head, 0.12, 0.06), (chest, 0.09, 0.05), (pelvis, -0.035, 0.06)] {
-                self.world.bodies[body].linear_velocity += forward * ahead - Vec3::Y * down;
+        if tick < 27 {
+            for (body, ahead, down) in [(head, 0.085, 0.04), (chest, 0.06, 0.03), (pelvis, -0.025, 0.025)] {
+                self.world.bodies[body].linear_velocity += (forward * ahead - Vec3::Y * down) * ease;
             }
         }
         self.world.wake_ragdoll(self.actor, 0.5);
@@ -282,6 +317,20 @@ impl Lab {
             body.update_world_inertia();
         }
     }
+}
+
+/// Bounded arena assistance for a hand contact or a balance correction. Never applies damage.
+#[no_mangle]
+pub unsafe extern "C" fn kda_assist(l: *mut Lab, part: i32, x: f32, y: f32, z: f32) -> i32 {
+    let Some(w) = l.as_mut() else { return 0 };
+    let Some(index) = w.part(part) else { return 0 };
+    let impulse = Vec3::new(-x, y, z);
+    if !impulse.is_finite() || impulse.length_squared() > 32.0 * 32.0 {
+        return 0;
+    }
+    let center = w.world.bodies[index].position;
+    w.world.apply_impulse_at_point(index, impulse, center);
+    1
 }
 
 #[no_mangle]
@@ -372,7 +421,7 @@ pub unsafe extern "C" fn kda_health(l: *const Lab, health: *mut f32) -> i32 {
     }
     let reflex = &w.world.ragdolls[w.actor].reflex;
     *health = reflex.health;
-    reflex.unconscious as i32
+    (reflex.unconscious || w.tuning.collapse > 0) as i32
 }
 
 #[no_mangle]
@@ -440,6 +489,7 @@ mod tests {
 
     fn run(w: &mut Lab, steps: usize) {
         for _ in 0..steps {
+            w.flinch();
             w.world.step(crate::STEP);
         }
     }
@@ -475,6 +525,13 @@ mod tests {
         assert!(w.damage(2, 20.0, false));
         assert_eq!(w.world.ragdolls[w.actor].reflex.health, 80.0);
         assert!(w.damage(4, 100.0, true));
+        let mut health = -1.0;
+        unsafe { assert_eq!(kda_health(&w, &mut health), 1) };
+        assert_eq!(health, 0.0);
+        assert!(!w.world.ragdolls[w.actor].reflex.unconscious);
+        run(&mut w, usize::from(COLLAPSE_TICKS) - 1);
+        assert!(!w.world.ragdolls[w.actor].reflex.unconscious);
+        run(&mut w, 1);
         assert!(w.world.ragdolls[w.actor].reflex.unconscious);
 
         let mut hit = Lab::new(0, true).unwrap();

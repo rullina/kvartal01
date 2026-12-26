@@ -27,8 +27,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 public readonly string Label;
                 public readonly Vector3 At;
                 public readonly bool Armored, Arsa;
-                public Place(string label, Vector3 at, bool armored, bool arsa)
-                { Label = label; At = at; Armored = armored; Arsa = arsa; }
+                public readonly int Number;
+                public Place(string label, Vector3 at, bool armored, bool arsa, int number)
+                { Label = label; At = at; Armored = armored; Arsa = arsa; Number = number; }
             }
 
             List<Place> places;
@@ -58,7 +59,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                         // +X is on the left for the camera, which looks towards -Z.
                         var at = new Vector3((arsa ? 1f : -1f) * (2f + i % columns * 1.7f), 0f, 1.5f - i / columns * 1.9f);
                         var label = name + (heavy ? " armored " + (i + 1) : " civilian " + (i - armored + 1));
-                        list.Add(new Place(label, at, heavy, arsa));
+                        list.Add(new Place(label, at, heavy, arsa, i));
                     }
                 }
             }
@@ -67,7 +68,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 RoomActor Make(BodyTuning body) => new RoomActor(views, place.Label,
                     place.Armored ? tacticalModel : civilianModel, place.At, place.Armored, TickRate,
-                    place.Arsa ? null : open, body);
+                    place.Arsa ? null : open, body, 4703 + place.Number * 1051 + (place.Arsa ? 0 : 71),
+                    place.Number % 7 * 4f - 12f, place.Armored ? place.Number % 3 : 0);
                 try { return Make(settings.Body(place.Armored)); }
                 catch (InvalidOperationException error)
                 {
@@ -111,7 +113,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public void StandUp(bool arsa)
             {
                 for (int i = 0; i < actors.Count; i++)
-                    if (actors[i].Arsa == arsa) ResetActor(i);
+                {
+                    var actor = actors[i];
+                    if (actor.Arsa == arsa && (actor.Down || actor.Broken || actor.PartPosition(0).y < .55f))
+                        ResetActor(i);
+                }
             }
 
             public void ArenaKeys(Keyboard keyboard)
@@ -177,17 +183,20 @@ namespace Kvartal.DemoCompare.RoomRuntime
             void StepActors()
             {
                 long began = Stopwatch.GetTimestamp();
-                if (car != null)
-                    foreach (var actor in actors)
+                foreach (var actor in actors)
+                {
+                    if (actor.Broken) continue;
+                    try
                     {
-                        if (actor.Broken) continue;
-                        try
+                        if (car != null)
                         {
                             car.Collide(actor, settings, (float)TickSeconds);
-                            actor.Car(car.BoxesFor(actor.PartPosition(0), actor.Offset));
+                            actor.Car(car.BoxesFor(actor));
                         }
-                        catch (InvalidOperationException error) when (Arena) { Break(actor, error); }
+                        actor.BraceStep((float)TickSeconds);
                     }
+                    catch (InvalidOperationException error) when (Arena) { Break(actor, error); }
+                }
                 if (simulate == null) simulate = i => { if (!actors[i].Broken) actors[i].Simulate(); };
                 if (actors.Count > 2) Parallel.For(0, actors.Count, Workers, simulate);
                 else for (int i = 0; i < actors.Count; i++) simulate(i);
@@ -263,6 +272,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     : armored ? (part == HitKind.Head ? HitKind.Helmet : HitKind.Vest)
                     : part;
                 float push = settings.Push(kind);
+                // ARSA's localized punch and broad armor shove are much stronger at the same
+                // setting. Keep the configured damage and cap the moment delivered by gunfire.
+                if (!blade && (actor.Arsa || kind == HitKind.Leg)) push *= .48f;
                 bool torso = !blade && armored && actor.TorsoReachable(from, skin.Point);
                 bool plate = torso && skin.Zone == HitZone.Plate;
                 if (push > 0f)
@@ -274,10 +286,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 }
                 float hurt = settings.Damage(kind);
                 if (hurt > 0f && !actor.Down) actor.Damage(skin.Part, hurt, !armored);
+                if (!blade) actor.Brace(from - to);
                 actor.ShowHit(skin.Point, skin.Normal, plate);
                 if (!armored)
                 {
-                    actor.React(skin.Part, (to - from).normalized);
+                    actor.React(skin.Part, hurt, (to - from).normalized);
                     actor.Wound(skin, (to - from).normalized, !blade);
                 }
                 Describe($"{actor.Name} | {kind} | push {push:F0} | damage {hurt:F0} | health {actor.Health:F0}" +
@@ -308,8 +321,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     if (screen.z <= 0f || screen.z > 30f) continue;
                     GUI.color = actor.Down ? Color.red
                         : actor.Arsa ? new Color(.55f, .85f, 1f) : new Color(1f, .8f, .45f);
-                    var text = (actor.Arsa ? "ARSA " : "Open ") + (actor.Down ? "down" : actor.Health.ToString("F0"));
-                    GUI.Label(new Rect(screen.x - 50f, Screen.height - screen.y - 10f, 100f, 20f), text, centred);
+                    var text = actor.HudName + " " + (actor.Down ? "down" : actor.Health.ToString("F0"));
+                    GUI.Label(new Rect(screen.x - 56f, Screen.height - screen.y - 10f, 112f, 20f), text, centred);
                 }
                 GUI.color = colour;
                 GUI.Box(new Rect(Screen.width * .5f - 230f, 8f, 460f, 24f),

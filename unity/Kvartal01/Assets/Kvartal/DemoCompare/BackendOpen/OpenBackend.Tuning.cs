@@ -16,6 +16,8 @@ namespace Kvartal.DemoCompare.BackendOpen
         readonly float[] carBox = new float[13 * CarBoxes];
         float health = SandboxRules.FullHealth;
         bool down, carHere;
+        readonly float[] assistCenter = new float[3], assistImpulse = new float[3];
+        long legReactionUntil;
 
         public float Health => health;
         public bool Down => down;
@@ -25,6 +27,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             health = SandboxRules.FullHealth;
             down = carHere = false;
             rising = 0;
+            legReactionUntil = 0;
         }
 
         // Build settings need a new fighter, so this replaces the current one.
@@ -56,6 +59,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             health = Math.Max(0f, health - amount);
             if (down || health > SandboxRules.DownHealth) return Reply.Accept();
             down = true;
+            legReactionUntil = 0;
             try
             {
                 // Lying already, or half way up: it stays where it is.
@@ -108,6 +112,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             var flat = new Vec3(velocity.X, 0f, velocity.Z);
             float speed = Length(flat);
             if (speed < KnockSpeed) return Reply.Accept();
+            legReactionUntil = 0;
             try
             {
                 if (rising > 0) FinishRise();
@@ -133,7 +138,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         }
 
         // The SDK's shot reaction: it flinches, holds the wound and staggers, and stays up if it can.
-        public Reply React(int part, Vec3 direction)
+        public Reply React(int part, float damage, Vec3 direction)
         {
             if (!Live || part < 0 || part >= PartCount || !direction.IsFinite)
                 return Invalid("Invalid part or direction.");
@@ -144,8 +149,12 @@ namespace Kvartal.DemoCompare.BackendOpen
                 if (sdk.Check(sdk.Snapshot(agent, raw, PartCount)) != PartCount)
                     return Failed("Open Delirium++: Incomplete native snapshot.");
                 var at = new[] { raw[part * 7], raw[part * 7 + 1], raw[part * 7 + 2] };
-                // The SDK drops a ped under 100; the room keeps its own health.
-                sdk.Check(sdk.Sandbox.Shot(agent, world, "*", part, at, Coordinates(direction), 100f + health));
+                // Let a light thigh/shin hit reach for the wound briefly, then return to balance.
+                // A car, a hard hit or a fall takes over from the short wound reaction.
+                bool lightLeg = part >= 1 && part <= 6 && damage < 23f && health > 45f;
+                float force = lightLeg ? 155f : 400f;
+                legReactionUntil = lightLeg ? tick + 40 : 0;
+                sdk.Check(sdk.Sandbox.Shot(agent, world, "*", part, at, Coordinates(direction), 100f + health, force));
                 used = true;
                 return Reply.Accept();
             }
@@ -158,6 +167,18 @@ namespace Kvartal.DemoCompare.BackendOpen
             if (!Live) return Invalid("No active Open Delirium++ world.");
             if (down || rising > 0) return Reply.Accept();
             try { sdk.Check(sdk.Sandbox.CarHit(agent, world, Math.Max(health, 1f), Agility, 1, out _, out _)); }
+            catch (InvalidOperationException e) { return Failed(e.Message); }
+            return Reply.Accept();
+        }
+
+        public Reply Assist(int part, Vec3 center, Vec3 impulse)
+        {
+            if (!Live || part < 0 || part >= PartCount || !center.IsFinite || !impulse.IsFinite ||
+                Length(impulse) > 32f) return Invalid("Invalid Open Delirium++ assistance.");
+            if (rising > 0) return Reply.Accept();
+            assistCenter[0] = center.X; assistCenter[1] = center.Z; assistCenter[2] = center.Y;
+            assistImpulse[0] = impulse.X; assistImpulse[1] = impulse.Z; assistImpulse[2] = impulse.Y;
+            try { sdk.Check(sdk.Impulse(agent, part, assistCenter, assistImpulse)); }
             catch (InvalidOperationException e) { return Failed(e.Message); }
             return Reply.Accept();
         }

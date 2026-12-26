@@ -132,18 +132,16 @@ namespace Kvartal.DemoCompare.RoomRuntime
         }
 
         // Before the fighter's step: its engine gets the car as moving boxes while it is close.
-        public CarBox[] BoxesFor(Vector3 fighter, Vector3 offset)
+        public CarBox[] BoxesFor(RoomActor actor)
         {
             var centre = body.position + body.rotation * BoxCentre;
-            if (Vector3.ProjectOnPlane(fighter - centre, Vector3.up).sqrMagnitude > Near * Near) return null;
+            if (Vector3.ProjectOnPlane(actor.PartPosition(0) - centre, Vector3.up).sqrMagnitude > Near * Near) return null;
             var turn = body.rotation;
             var speed = body.linearVelocity;
             for (int i = 0; i < boxes.Length; i++)
             {
-                var local = body.position + turn * Shape[i].centre - offset;
-                var half = Shape[i].half;
-                boxes[i] = new CarBox(new Vec3(local.x, local.y, local.z), new Rotation(turn.x, turn.y, turn.z, turn.w),
-                    new Vec3(half.x, half.y, half.z), new Vec3(speed.x, speed.y, speed.z), body.mass);
+                var center = body.position + turn * Shape[i].centre;
+                boxes[i] = actor.LocalBox(center, turn, Shape[i].half, speed, body.mass);
             }
             return boxes;
         }
@@ -159,20 +157,33 @@ namespace Kvartal.DemoCompare.RoomRuntime
             actor.CarCooldown = Mathf.Max(0f, actor.CarCooldown - seconds);
 
             var centre = body.position + body.rotation * BoxCentre;
-            if ((pelvis - centre).sqrMagnitude > Near * Near) return;
+            if ((pelvis - centre).sqrMagnitude > Near * Near)
+            {
+                actor.CarHand = -1;
+                return;
+            }
             var inverse = Quaternion.Inverse(body.rotation);
+            UpdateGrip(actor, centre, seconds);
+            BraceHands(actor, centre, inverse, seconds);
             var reach = inverse * (body.linearVelocity - moved) * (2f * seconds);
             float reachX = BoxHalf.x + Margin + Mathf.Abs(reach.x), reachZ = BoxHalf.z + Margin + Mathf.Abs(reach.z);
-            var touch = Vector3.zero;
-            bool touching = false;
-            for (int i = 0; i < actor.PartCount && !touching; i++)
+            bool Touch(int part, out Vector3 at)
             {
-                touch = inverse * (actor.PartPosition(i) - centre);
+                at = inverse * (actor.PartPosition(part) - centre);
                 // Feet and shins hang below the box.
-                touching = Mathf.Abs(touch.x) < reachX && Mathf.Abs(touch.z) < reachZ
-                    && touch.y < BoxHalf.y + Margin && touch.y > -BoxCentre.y;
+                return Mathf.Abs(at.x) < reachX && Mathf.Abs(at.z) < reachZ
+                    && at.y < BoxHalf.y + Margin && at.y > -BoxCentre.y;
             }
-            if (!touching) return;
+            int contactPart = -1;
+            Vector3 touch = default;
+            if (actor.OnFeet && !actor.Down)
+            {
+                if (Touch(actor.LeftHand, out touch)) contactPart = actor.LeftHand;
+                else if (Touch(actor.RightHand, out touch)) contactPart = actor.RightHand;
+            }
+            for (int i = 0; i < actor.PartCount && contactPart < 0; i++)
+                if (Touch(i, out touch)) contactPart = i;
+            if (contactPart < 0) return;
             // While contact lasts the fighter counts as already hit.
             if (actor.CarCooldown > 0f)
             {
@@ -200,9 +211,107 @@ namespace Kvartal.DemoCompare.RoomRuntime
             if (damage) damage.ApplyImpactUnity(point, -outward, impulse * settings.carDent, 0, chassisContact: true);
 
             float hurt = SandboxRules.CarDamage(closing, body.mass, settings.carDamage);
-            if (hurt > 0f && !actor.Down) actor.Damage(actor.PlatePart, hurt, true);
+            bool palm = contactPart == actor.LeftHand || contactPart == actor.RightHand;
+            if (hurt > 0f && !actor.Down)
+                actor.Damage(palm ? contactPart : actor.PlatePart, hurt, false);
             actor.Knock(body.linearVelocity);
+            actor.CarAirTime = .58f;
+            if (!actor.Down && closing >= 3.5f && closing < 16f && actor.Reactions.NextDouble() < .34)
+                StartGrip(actor, centre, inverse, at, face);
+            else if (actor.Arsa && closing >= 6.5f && actor.Reactions.NextDouble() < .32)
+            {
+                // Transfer part of the collision into rotation. Off-axis contact rolls to that side.
+                var spin = Vector3.ClampMagnitude(outward * (closing * 1.9f), 24f);
+                actor.Assist(0, spin + Vector3.up * 10f);
+                actor.Assist(actor.PlatePart, -spin + Vector3.up * 12f);
+            }
             LastHit = $"{actor.Name}: {closing * 3.6f:F0} km/h, damage {hurt:F0}";
         }
+
+        void BraceHands(RoomActor actor, Vector3 centre, Quaternion inverse, float seconds)
+        {
+            if (!actor.OnFeet || actor.Down || actor.CarCooldown > 0f || actor.CarHand >= 0) return;
+            var chest = inverse * (actor.PartPosition(actor.PlatePart) - centre);
+            var face = Face(chest);
+            var outward = body.rotation * face;
+            float closing = Vector3.Dot(body.linearVelocity - actor.PartVelocity(0), outward);
+            if (closing < .5f || closing > 12f || Vector3.Dot(actor.Forward, -outward) < .25f) return;
+            var edge = Edge(chest, face);
+            float distance = Vector3.Dot(chest - edge, face);
+            if (distance < 0f || distance > .78f) return;
+            var side = inverse * Vector3.Cross(Vector3.up, outward);
+            for (int i = 0; i < 2; i++)
+            {
+                int hand = i == 0 ? actor.LeftHand : actor.RightHand;
+                var pad = Edge(edge + side * (i == 0 ? .20f : -.20f), face) + face * .105f;
+                var target = centre + body.rotation * pad;
+                GuideHand(actor, hand, target, seconds, .7f, outward);
+                if (Vector3.Distance(actor.PartPosition(hand), target) < .14f)
+                    actor.Assist(actor.PlatePart, outward * Mathf.Min(4f, closing * 1.1f));
+            }
+        }
+
+        void StartGrip(RoomActor actor, Vector3 centre, Quaternion inverse, Vector3 contact, Vector3 face)
+        {
+            var edge = Edge(contact, face);
+            edge.y = .13f;
+            var left = inverse * (actor.PartPosition(actor.LeftHand) - centre);
+            var right = inverse * (actor.PartPosition(actor.RightHand) - centre);
+            actor.CarHand = (left - edge).sqrMagnitude < (right - edge).sqrMagnitude ? actor.LeftHand : actor.RightHand;
+            actor.CarGrip = edge + face * .10f;
+            actor.CarGripTime = .20f + .47f * (float)actor.Reactions.NextDouble();
+            actor.CarGripStrength = .65f + .65f * (float)actor.Reactions.NextDouble();
+        }
+
+        void UpdateGrip(RoomActor actor, Vector3 centre, float seconds)
+        {
+            if (actor.CarAirTime > 0f)
+            {
+                actor.CarAirTime -= seconds;
+                if (actor.Arsa && !actor.OnFeet && actor.CarHand < 0)
+                {
+                    var chest = actor.PartVelocity(actor.PlatePart);
+                    actor.Assist(actor.LeftHand, Vector3.ClampMagnitude(chest - actor.PartVelocity(actor.LeftHand), 5f) * .32f);
+                    actor.Assist(actor.RightHand, Vector3.ClampMagnitude(chest - actor.PartVelocity(actor.RightHand), 5f) * .32f);
+                }
+            }
+            if (actor.CarHand < 0) return;
+            actor.CarGripTime -= seconds;
+            var target = centre + body.rotation * actor.CarGrip;
+            var hand = actor.PartPosition(actor.CarHand);
+            var speed = body.GetPointVelocity(target) - actor.PartVelocity(actor.CarHand);
+            if (actor.CarGripTime <= 0f || actor.Down || Vector3.Distance(target, hand) > .58f * actor.CarGripStrength ||
+                speed.sqrMagnitude > 105f * actor.CarGripStrength)
+            {
+                actor.CarHand = -1;
+                return;
+            }
+            GuideHand(actor, actor.CarHand, target, seconds, actor.CarGripStrength, Vector3.zero);
+        }
+
+        void GuideHand(RoomActor actor, int hand, Vector3 goal, float seconds, float strength, Vector3 normal)
+        {
+            var error = goal - actor.PartPosition(hand);
+            if (error.sqrMagnitude > .85f * .85f) return;
+            var relative = body.GetPointVelocity(goal) - actor.PartVelocity(hand);
+            // Chase the contact point with a bounded spring. Once the palm is at the
+            // surface, only an attached grip can pull it inward.
+            var force = 66f * error + 9f * relative;
+            if (normal != Vector3.zero && Vector3.Dot(error, normal) > 0f)
+                force += normal * Mathf.Max(0f, -Vector3.Dot(force, normal));
+            var impulse = Vector3.ClampMagnitude(force * (strength * seconds), 5.5f);
+            actor.Assist(hand, impulse);
+            if (error.sqrMagnitude < .13f * .13f)
+                body.AddForceAtPosition(-impulse, goal, ForceMode.Impulse);
+        }
+
+        static Vector3 Face(Vector3 local) =>
+            Mathf.Abs(local.x) / BoxHalf.x > Mathf.Abs(local.z) / BoxHalf.z
+                ? new Vector3(Mathf.Sign(local.x), 0f, 0f) : new Vector3(0f, 0f, Mathf.Sign(local.z));
+
+        static Vector3 Edge(Vector3 local, Vector3 face) =>
+            new Vector3(face.x == 0f ? Mathf.Clamp(local.x, -.73f, .73f) : face.x * BoxHalf.x,
+                .105f,
+                face.z == 0f ? Mathf.Clamp(local.z, -1.70f, 1.70f) : face.z * BoxHalf.z);
     }
 }

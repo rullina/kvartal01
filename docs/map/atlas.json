@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "c3d02a4",
+  "base": "5fa58ab",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "Kvartal 01 is a set of separate test demos, not one game yet. Two are worth playing: the courtyard (walk, drive the Niva, shoot a pistol, one police officer) and the combat room (physics dummies, three weapons, a car). Both are rough.",
   "current": "P1",
@@ -131,8 +131,8 @@
       "problems": ["Combat room dummies do not see, decide, walk or shoot.", "The officer walks in a straight line and can get stuck for good behind the parked car.", "No patrol, search, flank or retreat.", "Police and crowd logic is unused."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoReactions", "unity/Kvartal01/Assets/Kvartal/Actors"]},
     {"id": "physics", "name": "Body physics and balance", "state": "demo", "phase": "P2",
-      "today": "Combat room: ARSA and Open Delirium++ react to hits and pushes. Officer: PhysX ragdoll that gets up.",
-      "problems": ["Each dummy lives in its own world with a flat floor: no walls, stairs or each other.", "Dummies cannot walk.", "The officer can get up floating, sunk or inside a wall."],
+      "today": "Combat room: ARSA and Open Delirium++ react to hits and pushes. Arena armor units brace after hits, and each engine can make brief hand contact with the Niva. Officer: PhysX ragdoll that gets up.",
+      "problems": ["Each dummy lives in its own world with a flat floor and the arena car: no walls, stairs or other dummies.", "Dummies cannot walk.", "The officer can get up floating, sunk or inside a wall."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoCompare", "tools/demo-compare", "unity/Kvartal01/Assets/Kvartal/DemoReactions/Body"]},
     {"id": "civilians", "name": "Civilians", "state": "demo", "phase": "P2",
       "today": "Three adults in the courtyard school; one walks back and forth.",

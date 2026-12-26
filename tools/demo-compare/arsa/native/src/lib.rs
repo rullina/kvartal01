@@ -221,7 +221,7 @@ impl Lab {
 
 #[no_mangle]
 pub extern "C" fn kda_abi() -> u32 {
-    0x3160002
+    0x3160003
 }
 #[no_mangle]
 pub extern "C" fn kda_revision() -> *const std::ffi::c_char {

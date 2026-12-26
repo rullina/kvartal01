@@ -46,16 +46,32 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     s.Look(chest + new Vector3(0f, .1f, 1.6f), chest);
                     yield return Ticks(s, 40);
                     var idle = HitProfile.Take();
+                    var health = new float[fighters];
+                    var wounds = new int[fighters];
+                    for (int i = 0; i < fighters; i++)
+                    {
+                        health[i] = s.Actors[i].Health;
+                        wounds[i] = s.Actors[i].WoundCount;
+                    }
                     int collections = System.GC.CollectionCount(0);
                     s.Fire();
                     yield return Ticks(s, 20);
                     Debug.Log($"KV-HIT fighter {target} before shot {shot}: {idle}");
                     Debug.Log($"KV-HIT fighter {target} shot {shot}: {HitProfile.Take()}" +
                         $"collections {System.GC.CollectionCount(0) - collections}; {s.LastContact}");
+                    bool isolated = true;
+                    for (int i = 0; i < fighters; i++)
+                        if (i != target && (s.Actors[i].Health != health[i] || s.Actors[i].WoundCount != wounds[i]))
+                            isolated = false;
+                    Verdict("gunfire leaves every other fighter's health and wounds unchanged", isolated, s.LastContact);
                 }
             }
             s.Respawn();
             yield return Ticks(s, 60);
+            var standingActor = s.Actors[0];
+            s.StandUp(true);
+            Verdict("standing a squad back up leaves a standing fighter in its world",
+                ReferenceEquals(standingActor, s.Actors[0]), standingActor.Name);
 
             // Fighter order: each side lists its two armored first.
             foreach (bool arsa in new[] { true, false })

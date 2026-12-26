@@ -26,7 +26,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int Ask(IntPtr agent);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int CatchFall(IntPtr agent, IntPtr set);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate int ShotTask(IntPtr agent, IntPtr world,
-            [MarshalAs(UnmanagedType.LPStr)] string set, int part, float[] at, float[] direction, float health);
+            [MarshalAs(UnmanagedType.LPStr)] string set, int part, float[] at, float[] direction, float health, float force);
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)] internal delegate void Switch(int on);
 
         internal sealed class SandboxCalls
@@ -51,12 +51,18 @@ namespace Kvartal.DemoCompare.BackendOpen
             {
             StopTask = Export<Ask>("nm_agent_task_stop"),
             Catch = Export<CatchFall>("nm_agent_task_catch_fall"),
-            Shot = Export<ShotTask>("nm_agent_task_shot"),
+            Shot = Export<ShotTask>("nm_agent_task_shot_force"),
             Dead = Export<SetDead>("nm_agent_set_dead"),
             Limp = Export<Relax>("nm_agent_task_relax"),
             Boxes = Export<SetBoxes>("nm_world_set_boxes"),
             CarHit = Export<HitByCar>("nm_agent_car_hit")
             };
+        }
+
+        internal void ResumeBalance(IntPtr agent, IntPtr world)
+        {
+            Check(Sandbox.StopTask(agent));
+            Check(balance(agent, world, IntPtr.Zero, IntPtr.Zero));
         }
 
         static float Within(float value, float min, float max) =>

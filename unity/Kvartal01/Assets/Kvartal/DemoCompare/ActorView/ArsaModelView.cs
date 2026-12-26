@@ -35,6 +35,8 @@ namespace Kvartal.DemoCompare.ActorView
         readonly Transform chest, figure;
         readonly Surface[] surfaces;
         readonly Vector3 plateForward;
+        readonly bool openPose;
+        readonly int[] boneOrder;
 
         sealed class Surface
         {
@@ -66,6 +68,7 @@ namespace Kvartal.DemoCompare.ActorView
         static Mesh bakeBuffer;
         int pose;
         public int PlatePart { get; }
+        public Vector3 Forward => chest.TransformDirection(plateForward);
 
         public ArsaModelView(GameObject model, Transform parent, PartPose[] rest, bool hasPlate)
             : this(model, parent, PoseSource.Arsa, rest, default, hasPlate) { }
@@ -81,6 +84,8 @@ namespace Kvartal.DemoCompare.ActorView
             var transforms = root.GetComponentsInChildren<Transform>(true);
             bones = new Transform[count];
             anchors = new Transform[count];
+            boneOrder = new int[count];
+            openPose = source == PoseSource.Open;
             bindCenter = new Vector3[count];
             bindRotation = new Quaternion[count];
             var pelvis = FindBone(VisualSlot.Pelvis);
@@ -103,6 +108,7 @@ namespace Kvartal.DemoCompare.ActorView
                 if (!NativePoseMap.TrySlot(source, id, out var slot) || seen[id] || !NativePoseMap.Valid(part))
                     throw new InvalidOperationException("DemoCompare: Invalid reference frame for a body part.");
                 seen[id] = true;
+                boneOrder[id] = id;
                 if (slot != VisualSlot.AnchorOnly) bones[id] = FindBone(slot);
                 if (slot == VisualSlot.Chest)
                 {
@@ -127,6 +133,8 @@ namespace Kvartal.DemoCompare.ActorView
                     bindCenter[id] = inverse * (bones[id].position - part.Position);
                 bindRotation[id] = inverse * bones[id].rotation;
             }
+            Array.Sort(boneOrder, (a, b) => Depth(bones[a]).CompareTo(Depth(bones[b])));
+            plateForward = chest.InverseTransformDirection(Vector3.forward);
             Present(rest);
 
             Transform FindBone(VisualSlot slot)
@@ -165,7 +173,6 @@ namespace Kvartal.DemoCompare.ActorView
                 return surface;
             });
             foreach (var surface in surfaces) Measure(surface);
-            plateForward = chest.InverseTransformDirection(Vector3.forward);
             if (hasPlate && !Array.Exists(surfaces, s => Array.IndexOf(s.Zones, HitZone.Plate) >= 0))
                 throw new InvalidOperationException("DemoCompare: The actor model has no armor plate surface.");
 
@@ -177,6 +184,34 @@ namespace Kvartal.DemoCompare.ActorView
                     if (id >= 0) return id;
                 }
                 return PlatePart;
+            }
+        }
+
+        static int Depth(Transform bone)
+        {
+            int depth = 0;
+            for (; bone; bone = bone.parent) depth++;
+            return depth;
+        }
+
+        public void TintUniform(int variant)
+        {
+            var shade = variant == 1 ? new Color(.59f, .68f, .75f) : new Color(.77f, .79f, .58f);
+            var properties = new MaterialPropertyBlock();
+            foreach (var surface in surfaces)
+            {
+                var materials = surface.Renderer.sharedMaterials;
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    var material = materials[i];
+                    if (!material || !material.HasProperty("_BaseColor")) continue;
+                    string name = material.name;
+                    if (!name.Contains("_Jacket") && !name.Contains("_Pants") &&
+                        !name.Contains("_Shirt") && !name.Contains("_Vest")) continue;
+                    surface.Renderer.GetPropertyBlock(properties, i);
+                    properties.SetColor("_BaseColor", material.GetColor("_BaseColor") * shade);
+                    surface.Renderer.SetPropertyBlock(properties, i);
+                }
             }
         }
 
@@ -270,14 +305,38 @@ namespace Kvartal.DemoCompare.ActorView
         public void Present(PartPose[] frame)
         {
             pose++;
-            foreach (var part in frame)
+            foreach (int id in boneOrder)
             {
-                int id = part.NativeId;
+                var part = frame[id];
+                if (part.NativeId != id)
+                    part = Array.Find(frame, candidate => candidate.NativeId == id);
                 var bone = bones[id];
                 if (anchors[id] != bone) anchors[id].SetPositionAndRotation(part.Position, part.Rotation);
                 if (bone)
-                    bone.SetPositionAndRotation(part.Position + part.Rotation * bindCenter[id], part.Rotation * bindRotation[id]);
+                {
+                    var position = part.Position + part.Rotation * bindCenter[id];
+                    if (openPose && (id == 15 || id == 16 || id == 19 || id == 20))
+                        position = ClearTorso(position, id == 16 || id == 20);
+                    bone.SetPositionAndRotation(position, part.Rotation * bindRotation[id]);
+                }
             }
+        }
+
+        Vector3 ClearTorso(Vector3 point, bool hand)
+        {
+            var forward = Forward.normalized;
+            // The mesh bind can place a wrist inside the torso even when its native capsule
+            // is outside. Limit the correction to deep overlaps around the rib cage.
+            var up = Vector3.ProjectOnPlane(chest.position - bones[0].position, forward).normalized;
+            if (up.sqrMagnitude < .5f) return point;
+            var right = Vector3.Cross(up, forward).normalized;
+            var delta = point - chest.position;
+            float height = Vector3.Dot(delta, up);
+            if (height < -.31f || height > .10f || Mathf.Abs(Vector3.Dot(delta, right)) > .18f) return point;
+            float depth = Vector3.Dot(delta, forward);
+            float clearance = hand ? .15f : .12f;
+            float correction = Mathf.Clamp(clearance - Mathf.Abs(depth), 0f, hand ? .085f : .045f);
+            return point + forward * (depth < -.025f ? -correction : correction);
         }
 
         // Ray test the posed skin itself, so a shot registers up to the visible edge of the body.
