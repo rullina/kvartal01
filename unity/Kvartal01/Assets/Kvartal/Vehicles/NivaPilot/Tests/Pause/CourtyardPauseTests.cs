@@ -203,23 +203,38 @@ namespace Kvartal.Vehicles.Pilot.Tests
             // with a saved pilot fixture, without changing the project's scene list.
             if (!EditorApplication.isPlaying)
             {
+                // Unity forbids additive creation beside an untitled scene. Replace only the
+                // disposable batch scene or an empty, unchanged desktop scene.
+                var current = SceneManager.GetActiveScene();
+                bool untitled = string.IsNullOrEmpty(current.path);
+                if (untitled && !Application.isBatchMode &&
+                    (current.isDirty || current.rootCount != 0 || SceneManager.sceneCount != 1))
+                    Assert.Ignore("Save the untitled scene before running the restart test.");
                 var path = AssetDatabase.GenerateUniqueAssetPath("Assets/PauseRestartFixture.unity");
                 SessionState.SetString(SceneKey, path);
-                fixture = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+                fixture = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,
+                    untitled ? NewSceneMode.Single : NewSceneMode.Additive);
                 try
                 {
                     CreatePilot();
                     Assert.IsTrue(EditorSceneManager.SaveScene(fixture, path));
                 }
-                finally { EditorSceneManager.CloseScene(fixture, true); }
+                finally
+                {
+                    if (untitled) EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                    else EditorSceneManager.CloseScene(fixture, true);
+                    fixture = default;
+                }
             }
             bool reload = !EditorSettings.enterPlayModeOptionsEnabled ||
                 (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0;
             yield return new EnterPlayMode(reload);
             SetUpProfile();
             var scenePath = SessionState.GetString(SceneKey, "");
-            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(scenePath,
+            var load = EditorSceneManager.LoadSceneAsyncInPlayMode(scenePath,
                 new LoadSceneParameters(LoadSceneMode.Single));
+            while (!load.isDone) yield return null;
+            yield return null;
             yield return null;
             var pilot = GameObject.Find("session").GetComponent<NivaPilot>();
             var spawn = pilot.PlayerPosition;
