@@ -12,7 +12,7 @@ namespace Kvartal.BenchTools
 {
     public static class KvartalBuild
     {
-        [MenuItem("Kvartal/Собрать Win64 в Build/Win64")]
+        [MenuItem("Kvartal/Build Win64 in Build/Win64")]
         public static void BuildFromMenu()
         {
             Build("Build/Win64", "Kvartal01", false);

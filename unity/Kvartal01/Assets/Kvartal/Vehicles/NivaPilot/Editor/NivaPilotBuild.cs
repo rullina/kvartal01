@@ -27,14 +27,14 @@ namespace Kvartal.Vehicles.Pilot.Editor
         const string CourtyardMaterials = "Assets/Kvartal/VisualDemo/Materials/";
         static readonly int WorldLayer = CollisionLayers.ToUnityLayer(CollisionLayers.World);
 
-        [MenuItem("Kvartal/Нива/Открыть полигон")]
+        [MenuItem("Kvartal/Niva/Open test track")]
         public static void Open()
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
             {
                 EditorUtility.DisplayDialog("The Niva test track requires URP",
                     "Select a quality level with URP or run " +
-                    "Kvartal → Подготовить проект (URP, настройки игрока). Then reopen the test track.", "OK");
+                    "Kvartal → Set up project (URP, Player settings). Then reopen the test track.", "OK");
                 return;
             }
             string source = SourceGlbPath();

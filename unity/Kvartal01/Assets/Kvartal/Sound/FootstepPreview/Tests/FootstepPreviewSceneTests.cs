@@ -16,7 +16,7 @@ namespace Kvartal.Sound.FootstepPreview.Tests
     {
         const string StartSceneKey = "Kvartal.Sound.FootstepPreview.Tests.StartScene";
         const string ScenePath = "Assets/Kvartal/Sound/FootstepPreview/Generated/FootstepPreview.unity";
-        const string Menu = "Kvartal/Звук/Открыть полигон шагов";
+        const string Menu = "Kvartal/Audio/Open footstep test scene";
 
         [UnityTest]
         public IEnumerator MenuTrackRoutesFootstepsToItsAudioSource()

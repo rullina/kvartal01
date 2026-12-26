@@ -14,7 +14,7 @@ namespace Kvartal.DemoPistol
         const string Legacy = Local + "/Resources/D1ViewArt.prefab";
         const string Result = Local + "/D1ViewArt.prefab";
 
-        [MenuItem("Kvartal/Проверки/D1: подготовить модели")]
+        [MenuItem("Kvartal/Checks/D1 - Prepare models")]
         static void PrepareFromMenu()
         {
             Editor.D1BenchMenu.PrepareArt();

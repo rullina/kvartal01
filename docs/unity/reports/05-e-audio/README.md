@@ -26,7 +26,7 @@
 
 ## Local recordings
 
-Outside Play Mode, select **Kvartal → Звук 05-E → Подключить локальные WAV** to validate and assign six existing local WAVs for Editor Play Mode only. The default profile, builds, ambience and asphalt footsteps stay unchanged. Git ignores the clips, local profile and their .meta files. Standard Player builds exclude the folder, which is outside Resources.
+Outside Play Mode, select **Kvartal → Audio 05-E → Link local WAV files** to validate and assign six existing local WAVs for Editor Play Mode only. The default profile, builds, ambience and asphalt footsteps stay unchanged. Git ignores the clips, local profile and their .meta files. Standard Player builds exclude the folder, which is outside Resources.
 
 [34 C# checks](host-checks-local-wav.txt) cover all six formats and reject incomplete WAVs, malformed layouts and bad channels. [Hashes and source parameters](local-wav-sources.tsv) apply to this exact base. Menu invocation, native Unity import and listening to the short brake clip transition remain unchecked.
 

@@ -15,7 +15,7 @@ namespace Kvartal.VisualDemo.Editor
     {
         public const string ScenePath = "Assets/Kvartal/VisualDemo/Courtyard.unity";
 
-        [MenuItem("Kvartal/Visual Demo/Открыть двор (URP)")]
+        [MenuItem("Kvartal/Visual Demo/Open courtyard (URP)")]
         public static void Open()
         {
             if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset))
@@ -23,7 +23,7 @@ namespace Kvartal.VisualDemo.Editor
                 EditorUtility.DisplayDialog(
                     "The courtyard requires URP",
                     "The current quality level does not use URP. Select a level with URP or run " +
-                    "Kvartal → Подготовить проект (URP, настройки игрока). Then reopen the courtyard.",
+                    "Kvartal → Set up project (URP, Player settings). Then reopen the courtyard.",
                     "OK");
                 return;
             }
@@ -31,7 +31,7 @@ namespace Kvartal.VisualDemo.Editor
             EditorSceneManager.OpenScene(ScenePath);
         }
 
-        [MenuItem("Kvartal/Visual Demo/Собрать отдельный Win64")]
+        [MenuItem("Kvartal/Visual Demo/Build standalone Win64")]
         public static void Win64()
         {
             ProjectBootstrap.Apply("urp", false);

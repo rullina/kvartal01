@@ -12,7 +12,7 @@ namespace Kvartal.CheckpointPreview
     {
         const string Generated = "Assets/Generated/CheckpointPreview";
 
-        [MenuItem("Kvartal/Проверки/Открыть полигон контрольной точки")]
+        [MenuItem("Kvartal/Checks/Open checkpoint test scene")]
         public static void Open()
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode ||

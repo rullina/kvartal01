@@ -232,7 +232,7 @@ namespace Kvartal.I13.Tests
         static DuoPanel preview;
         static bool paused, settingsVisible;
 
-        [MenuItem("Kvartal/I-13/Проверка DuoPanel")]
+        [MenuItem("Kvartal/I-13/Test DuoPanel")]
         static void Create()
         {
             var root = new GameObject(PreviewName);
@@ -295,21 +295,21 @@ namespace Kvartal.I13.Tests
             }
         }
 
-        [MenuItem("Kvartal/I-13/Проверка DuoPanel", true)]
+        [MenuItem("Kvartal/I-13/Test DuoPanel", true)]
         static bool CanCreate() => EditorApplication.isPlaying && !GameObject.Find(PreviewName);
 
-        [MenuItem("Kvartal/I-13/Пауза DuoPanel")]
+        [MenuItem("Kvartal/I-13/Pause DuoPanel")]
         static void TogglePause() => preview.SetPaused(paused = !paused);
 
-        [MenuItem("Kvartal/I-13/Настройки DuoPanel")]
+        [MenuItem("Kvartal/I-13/DuoPanel settings")]
         static void ToggleSettings()
         {
             settingsVisible = !settingsVisible;
             PublishSettings(preview);
         }
 
-        [MenuItem("Kvartal/I-13/Пауза DuoPanel", true)]
-        [MenuItem("Kvartal/I-13/Настройки DuoPanel", true)]
+        [MenuItem("Kvartal/I-13/Pause DuoPanel", true)]
+        [MenuItem("Kvartal/I-13/DuoPanel settings", true)]
         static bool HavePreview() => EditorApplication.isPlaying && preview;
     }
 }

@@ -8,7 +8,7 @@ namespace Kvartal.DemoAudio.Editor
 {
     static class ImportLocalCourtyardClips
     {
-        const string Menu = "Kvartal/Звук 05-E/Подключить локальные WAV";
+        const string Menu = "Kvartal/Audio 05-E/Link local WAV files";
         const string Local = "Assets/Kvartal05ELocal";
         const string ClipsDir = Local + "/Clips";
         const string ProfilePath = DemoAudioProfile.LocalEditorPath;
