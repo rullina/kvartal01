@@ -21,6 +21,7 @@ namespace Kvartal.Core.Ballistics
         /// <summary>Bullet mask excludes movement capsules (Godot layer 21).</summary>
         public LayerMask mask = ~0;
         public Transform playerRoot;
+        public Collider ignoredCollider;
 
         readonly RaycastHit[] buffer = new RaycastHit[16];
 
@@ -43,7 +44,9 @@ namespace Kvartal.Core.Ballistics
             float bestDistance = float.MaxValue;
             for (int i = 0; i < n; i++)
             {
-                if (excludePlayer && playerRoot != null && buffer[i].collider.transform.IsChildOf(playerRoot)) continue;
+                Collider collider = buffer[i].collider;
+                if (collider == ignoredCollider) continue;
+                if (excludePlayer && playerRoot != null && collider.transform.IsChildOf(playerRoot)) continue;
                 if (buffer[i].distance < bestDistance) { bestDistance = buffer[i].distance; best = i; }
             }
             if (best < 0) return false;

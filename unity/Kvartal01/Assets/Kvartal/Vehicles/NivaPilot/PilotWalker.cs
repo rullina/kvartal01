@@ -25,6 +25,7 @@ namespace Kvartal.Vehicles.Pilot
         /// <summary>Camera height above the feet, including stance, step easing and head bob.</summary>
         public float EyeHeight => (float)locomotion.EyeHeight(true);
         public bool OnGround => world.IsGrounded;
+        public (double Crouch, double Prone) Stance => (locomotion.Crouch, locomotion.Prone);
 
         /// <summary>Standing capsule with no momentum. A held jump key must be released before it jumps.</summary>
         public void Stand(bool jumpHeld)

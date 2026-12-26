@@ -161,10 +161,9 @@ namespace Kvartal.DemoVehicle.Tests
             range = fixture.AddComponent<CourtyardRange>();
             range.enabled = false;
             range.Configure(pilot, fixture.transform, feet.transform, view, hitbox, receiver, null, null);
-            health = (PlayerHealth)typeof(CourtyardRange).GetField("health", Lifecycle).GetValue(range);
-            receiver.Health = health;
+            simulation = (BulletSimulator)Call(range, "BindBallistics");
+            health = receiver.Health;
             session = fixture.GetComponent<D1Session>();
-            simulation = session.BindGameplay(view, feet.transform, D2Encounter.BulletMask, health);
             Physics.SyncTransforms();
             Step(40);
         }

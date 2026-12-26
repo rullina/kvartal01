@@ -18,7 +18,7 @@ using UnityEngine.InputSystem;
 
 namespace Kvartal.DemoRange
 {
-    // Update the standing player's bullet receiver before the session advances the shared simulation.
+    // Synchronize the player receiver before the session advances the shared simulation.
     [DefaultExecutionOrder(-100)]
     [RequireComponent(typeof(D1Session), typeof(D1View))]
     public sealed class CourtyardRange : MonoBehaviour
@@ -84,17 +84,14 @@ namespace Kvartal.DemoRange
             audio = CombatAudio.Install(rig);
             audio.BindSwat<SwatSound>(sound => sound.Cue.ToString(), sound => sound.Position);
 
-            session = GetComponent<D1Session>();
             weaponView = GetComponent<D1View>();
-            receiver.Health = health;
-            FixedUpdate();
 #if !KVARTAL_GAME
             bool useDuo = DuoSession.Requested;
 #else
             const bool useDuo = false;
 #endif
             if (!useDuo) weapons = new CourtyardWeapons(weaponPrefab, view);
-            var simulation = session.BindGameplay(view, feet, D2Encounter.BulletMask, health, weapons);
+            var simulation = BindBallistics();
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
@@ -125,11 +122,42 @@ namespace Kvartal.DemoRange
             session.CameraKick += ApplyRecoil;
         }
 
+        BulletSimulator BindBallistics()
+        {
+            session = GetComponent<D1Session>();
+            receiver.Health = health;
+            FixedUpdate();
+            return session.BindGameplay(view, feet, D2Encounter.BulletMask, health, weapons,
+                ignoredCollider: pilot.WalkingController);
+        }
+
         void FixedUpdate()
         {
-            health.Position = UnityAxes.ToCore(feet.position);
-            // The pilot walks upright and the receiver is inactive while seated.
-            playerHitbox.enabled = !pilot.IsDriving;
+            var position = UnityAxes.ToCore(feet.position);
+            bool moved = position != health.Position;
+            health.Position = position;
+            (health.Crouch, health.Prone) = pilot.WalkingStance;
+
+            if (pilot.IsDriving)
+            {
+                playerHitbox.enabled = false;
+                return;
+            }
+
+            var controller = pilot.WalkingController;
+            bool resized = playerHitbox.center != controller.center || playerHitbox.height != controller.height ||
+                playerHitbox.radius != controller.radius;
+            if (resized)
+            {
+                playerHitbox.center = controller.center;
+                playerHitbox.height = controller.height;
+                playerHitbox.radius = controller.radius;
+            }
+
+            bool reenabled = !playerHitbox.enabled;
+            if (reenabled) playerHitbox.enabled = true;
+            // The next physics query is the session raycast, before Unity simulates the step.
+            if (moved || resized || reenabled) Physics.SyncTransforms();
         }
 
         void AfterView(bool ready)
