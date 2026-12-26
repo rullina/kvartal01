@@ -22,7 +22,11 @@ namespace Kvartal.BodyLab
         public static readonly Bounds[] Car = {
             new(new(0,.45f,-1.66f),new(1.64f,.38f,.28f)),
             new(new(0,.65f,-1.04f),new(1.58f,.64f,1.22f)),
-            new(new(0,.94f,.66f),new(1.57f,1.35f,2.2f))
+            new(new(0,.94f,.66f),new(1.57f,1.35f,2.2f)),
+            new(new(-.70f,.33f,-1.15f),new(.245f,.66f,.66f)),
+            new(new(.70f,.33f,-1.15f),new(.245f,.66f,.66f)),
+            new(new(-.70f,.33f,1.05f),new(.245f,.66f,.66f)),
+            new(new(.70f,.33f,1.05f),new(.245f,.66f,.66f))
         };
         public static float Ground(Vector3 p)
         {

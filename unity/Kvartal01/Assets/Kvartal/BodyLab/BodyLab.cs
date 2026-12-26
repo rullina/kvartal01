@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using UnityEngine;
 
@@ -24,7 +23,7 @@ namespace Kvartal.BodyLab
         SimulationMode oldMode;
         StreamWriter log;
         int amount=1,tick;
-        float civilian=75,armored=110,launch=9,speed,z,elapsed,fps,yaw=54,distance=4.3f;
+        float civilian=75,armored=110,selectedSpeed=9,launch,speed,z,elapsed,fps,yaw=54,distance=4.3f;
         bool armor,automatic,hidden;
         string error;
         float Kg=>armor?armored:civilian;
@@ -118,7 +117,7 @@ namespace Kvartal.BodyLab
         {
             Clear();
             cast=new GameObject("Fighters");
-            trial=action; tick=0; speed=elapsed=0;
+            trial=action; tick=0; speed=elapsed=0; launch=selectedSpeed;
             z=action==Trial.Car?6.5f:12;
             car.position=new Vector3(0,0,z);
             var start=trial switch {
@@ -183,21 +182,26 @@ namespace Kvartal.BodyLab
                 float dt=Time.unscaledDeltaTime;
                 fps=Mathf.Lerp(fps,1/Mathf.Max(.0001f,dt),.1f);
                 // Limit work, never enlarge a step or advance the vehicle outside the solver.
-                elapsed+=dt;
+                if(!automatic) elapsed+=dt;
                 int steps=automatic ? (benchmark?2:12) : Mathf.Min(12,(int)(elapsed/Course.Dt));
                 if(!automatic) elapsed-=steps*Course.Dt;
                 for(int i=0;i<steps;i++) Simulate();
                 foreach(var f in fighters) f.Present();
                 var target=Lead.At(0)*.62f+Lead.At(2)*.38f;
                 target.y=Mathf.Max(.7f,target.y);
-                focus=Vector3.Lerp(focus,target,.27f);
+                focus=Vector3.Lerp(focus,target,1-Mathf.Exp(-23*steps*Course.Dt));
                 float zoom=amount>1?Mathf.Max(distance,17):distance;
                 var aim=amount>1?new Vector3(0,1,-7):focus;
                 eye.transform.position=aim+Quaternion.Euler(0,amount>1?10:yaw,0)*new Vector3(0,zoom*(amount>1?.72f:.3f),zoom);
                 eye.transform.LookAt(aim+eye.transform.right*(hidden?0:-.12f*zoom));
-                log.WriteLine(FormattableString.Invariant($"{engine},{amount},{Kg:F0},{trial},{tick},{dt*1000:F4},{steps}"));
+                log.WriteLine(FormattableString.Invariant($"{engine},{amount},{Lead.Kg:F0},{trial},{tick},{dt*1000:F4},{steps}"));
                 if(Time.frameCount%60==0) log.Flush();
-                if(automatic) Evaluate(dt);
+                if(automatic)
+                {
+                    if(!benchmark && !armor && tick==(trial==Trial.Car?192:156))
+                        ScreenCapture.CaptureScreenshot(Path.Combine(Application.dataPath,"..",$"{engine}-{trial}.png"));
+                    Evaluate(dt);
+                }
             }
             catch(Exception e) { Fail(e); }
         }
@@ -209,7 +213,7 @@ namespace Kvartal.BodyLab
             if(fighters.Count==0) return;
             GUI.Box(new Rect(Screen.width-245,16,226,48),$"{Names[(int)engine]}    /    {amount}    /    {fps:F0} FPS\n{Lead.Kg:F1} kg     {speed*3.6f:F1} km/h     {tick/120f:F1} s");
             if(hidden) return;
-            GUILayout.BeginArea(new Rect(16,16,304,406),GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16,16,312,406),GUI.skin.box);
             GUILayout.Label("  K V A R T A L   /   01      +      BODY LAB    2.1");
             int choice=GUILayout.Toolbar((int)engine,Names,GUILayout.Height(30));
             if(choice!=(int)engine) Select((Engine)choice);
@@ -221,8 +225,8 @@ namespace Kvartal.BodyLab
             civilian=Mathf.Round(GUILayout.HorizontalSlider(civilian,50,120));
             armored=Mathf.Round(GUILayout.HorizontalSlider(armored,75,150));
             GUILayout.EndHorizontal();
-            GUILayout.Label($"  Niva    {launch*3.6f:F0} km/h    ·    Apply with restart");
-            launch=GUILayout.HorizontalSlider(launch,4,14);
+            GUILayout.Label($"  Niva    {selectedSpeed*3.6f:F0} km/h    ·    Apply with restart");
+            selectedSpeed=GUILayout.HorizontalSlider(selectedSpeed,4,14);
             GUILayout.Space(8);
             int n=GUILayout.Toolbar(Array.IndexOf(Counts,amount),new[]{"1","10","40","80"});
             if(Counts[n]!=amount) {amount=Counts[n]; ResetTrial(trial);}

@@ -48,7 +48,7 @@ namespace Kvartal.BodyLab
         public override void Impulse(int part,Vector3 j) => p21_impulse(world,(UIntPtr)(uint)part,j.x,j.y,j.z);
         public override void Step(float z,float speed)
         {
-            for(int i=0;i<3;i++) Box(i,Course.Car[i],z,-speed);
+            for(int i=0;i<Course.Car.Length;i++) Box(i,Course.Car[i],z,-speed);
             Read(1);
         }
         public override void Dispose() { p21_free(world); world=IntPtr.Zero; }
@@ -76,13 +76,14 @@ namespace Kvartal.BodyLab
         [DllImport(D)] static extern int nm_agent_set_mode(IntPtr a,int mode);
         [DllImport(D)] static extern int nm_agent_task_balance(IntPtr a,IntPtr w,IntPtr set,IntPtr look);
         [DllImport(D)] static extern int nm_agent_task_relax(IntPtr a,float stiffness,float damping);
+        [DllImport(D)] static extern int nm_agent_set_strength(IntPtr a,float strength);
         [DllImport(D)] static extern int nm_agent_step(IntPtr a,IntPtr w,float dt);
         [DllImport(D)] static extern int nm_agent_get_part_body(IntPtr a,int i,out float mass,out Vector3 inertia,out Vector3 box);
         [DllImport(D)] static extern int nm_agent_get_part_transforms(IntPtr a,[Out] float[] pose,int count);
         [DllImport(D)] static extern int nm_agent_apply_impulse(IntPtr a,int part,ref Vector3 at,ref Vector3 j);
         static byte[] character;
-        static readonly int[] Vehicle = {0,0,0};
-        readonly float[] boxes=new float[39], raw=new float[147];
+        static readonly int[] Vehicle = new int[Course.Car.Length];
+        readonly float[] boxes=new float[13*Course.Car.Length], raw=new float[147];
         IntPtr agent, world;
 
         static void Check(int n)
@@ -135,6 +136,7 @@ namespace Kvartal.BodyLab
         }
         public override void Balance(bool on)
         {
+            Check(nm_agent_set_strength(agent,on?1f:.12f));
             Check(on ? nm_agent_task_balance(agent,world,IntPtr.Zero,IntPtr.Zero) : nm_agent_task_relax(agent,2,.8f));
         }
         public override void Impulse(int part,Vector3 j)
@@ -145,13 +147,13 @@ namespace Kvartal.BodyLab
         }
         public override void Step(float z,float speed)
         {
-            for(int i=0;i<3;i++)
+            for(int i=0;i<Course.Car.Length;i++)
             {
                 Box(boxes,13*i,Course.Car[i],z);
                 boxes[13*i+11]=-speed;
             }
-            Check(nm_world_set_boxes(world,boxes,3));
-            Check(nm_world_set_box_kinds(world,Vehicle,3));
+            Check(nm_world_set_boxes(world,boxes,Course.Car.Length));
+            Check(nm_world_set_box_kinds(world,Vehicle,Course.Car.Length));
             Check(nm_agent_step(agent,world,Course.Dt));
             Read();
         }

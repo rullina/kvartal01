@@ -15,7 +15,7 @@ namespace Kvartal.BodyLab
         Trial trial;
         int age, hitAge=-1;
         bool relaxed;
-        float incident;
+        bool Wounded => trial==Trial.Leg || trial==Trial.Arm || trial==Trial.Torso;
         public bool Hit => hitAge>=0;
         public float Transfer {get; private set;}
         public float SpeedZ {get; private set;}
@@ -56,6 +56,7 @@ namespace Kvartal.BodyLab
         public void Fire(Trial action)
         {
             trial=action; age=0;
+            if(Wounded) Body.Balance(false);
             switch(action)
             {
                 case Trial.Light: Push(2,Vector3.back*9); break;
@@ -73,12 +74,13 @@ namespace Kvartal.BodyLab
         public void Drive(float z,float speed)
         {
             float nose=z-Course.Nose;
+            if(age==100 && Wounded) Body.Balance(true);
             var hip=At(0);
             if(!Hit && speed>0 && Mathf.Abs(hip.x)<.94f && nose>=hip.z-.45f &&
                 nose-speed*Course.Dt<=Mathf.Max(hip.z,At(12).z)+.19f)
             {
                 Passive();
-                incident=Mathf.Max(0,speed+SpeedZ);
+                float incident=Mathf.Max(0,speed+SpeedZ);
                 hitAge=0;
                 // Low bumper takes the shins first. Support the pelvis above the lip.
                 float j=incident*Kg;
@@ -101,7 +103,7 @@ namespace Kvartal.BodyLab
                 age=0; trial=Trial.Floor;
             }
 
-            // Bounded virtual muscle impulses. Bring the feet under the pelvis before extending.
+            // Bounded virtual muscle impulses. Drive the whole arm so the hand can reach a bent leg.
             float bend=Mathf.Sin(Mathf.PI*Mathf.Min(1,age/120f));
             bool leg=trial==Trial.Leg;
             for(int i=0;i<rest.Length;i++)
@@ -109,17 +111,22 @@ namespace Kvartal.BodyLab
                 var goal=home+rest[i];
                 if(leg)
                 {
-                    if(i==Body.Id[11]) goal+=new Vector3(0,-.12f,.18f)*bend;
-                    if(i==Body.Id[12]) goal+=new Vector3(0,.04f,.16f)*bend;
-                    if(i==Body.Id[7]) goal=Vector3.Lerp(goal,At(11)+new Vector3(-.06f,.01f,.065f),bend);
-                    if(i==Body.Id[2] || i==Body.Id[4]) goal+=new Vector3(-.07f,-.26f,.26f)*bend;
-                    if(i==0) goal.y-=.2f*bend;
+                    if(i==Body.Id[11]) goal+=new Vector3(0,-.15f,.29f)*bend;
+                    if(i==Body.Id[12]) goal+=new Vector3(0,.14f,.08f)*bend;
+                    if(i==Body.Id[13]) goal+=new Vector3(0,.27f,-.35f)*bend;
+                    if(i==Body.Id[5]) goal+=new Vector3(.02f,-.27f,.15f)*bend;
+                    if(i==Body.Id[6]) goal=Vector3.Lerp(goal,At(11)+new Vector3(-.12f,.09f,.04f),bend);
+                    if(i==Body.Id[7]) goal=Vector3.Lerp(goal,At(11)+new Vector3(-.02f,-.04f,.01f),bend);
+                    if(i==Body.Id[2] || i==Body.Id[4]) goal+=new Vector3(-.07f,-.4f,.42f)*bend;
+                    if(i==0) goal+=new Vector3(.06f,-.32f,-.17f)*bend;
                 }
                 if(trial==Trial.Arm && i==Body.Id[6]) goal+=new Vector3(-.17f,.24f,.2f)*bend;
                 if(trial==Trial.Torso && i==Body.Id[10]) goal=Vector3.Lerp(goal,At(2)+Vector3.forward*.14f,bend);
-                var a=(goal-Body.Pose[i].Position)*175-velocity[i]*23;
+                float drive=leg?1+2*bend:1;
+                if(leg && (i==Body.Id[7] || i==Body.Id[6])) drive+=7*bend;
+                var a=(goal-Body.Pose[i].Position)*(175*drive)-velocity[i]*(23*Mathf.Sqrt(drive));
                 if(Body is PhysXRig || Height<.76f) a.y+=9.81f;
-                Body.Impulse(i,Vector3.ClampMagnitude(a,58)*(Body.Mass[i]*Course.Dt));
+                Body.Impulse(i,Vector3.ClampMagnitude(a,leg?230:58)*(Body.Mass[i]*Course.Dt));
             }
         }
 

@@ -4,7 +4,7 @@ use arsa_core::{glam::Vec3, ArsaWorld, BodyProfile};
 const PARTS: usize = 17;
 pub struct Lab {
     world: ArsaWorld,
-    car: [usize; 3],
+    car: [usize; 7],
 }
 
 fn point(x: f32, y: f32, z: f32) -> Vec3 {
@@ -40,7 +40,7 @@ pub extern "C" fn p21_create(x: f32, y: f32, z: f32, kg: f32) -> *mut Lab {
     world.set_all_ragdolls_auto_get_up(true);
     Box::into_raw(Box::new(Lab {
         world,
-        car: [usize::MAX; 3],
+        car: [usize::MAX; 7],
     }))
 }
 
@@ -51,7 +51,7 @@ pub unsafe extern "C" fn p21_free(p: *mut Lab) {
     }
 }
 
-// id -1 adds a fixed obstacle. 0..2 update kinematic bumper, hood and cabin.
+// id -1 adds a fixed obstacle. 0..6 update bumper, hood, cabin and four wheels.
 #[no_mangle]
 pub unsafe extern "C" fn p21_box(
     p: *mut Lab,

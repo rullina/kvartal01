@@ -89,13 +89,18 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE: "1"
         run: |
           sudo apt-get install -y --no-install-recommends wine wine64 xvfb xauth libgl1-mesa-dri fonts-liberation
+          sudo chown -R "$(id -u):$(id -g)" "$PROJECT/Build/BodyLab"
           cd "$PROJECT/Build/BodyLab"
+          test -s BodyLab.exe
+          test -s BodyLab_Data/Plugins/x86_64/kv_p21_arsa.dll
+          test -s BodyLab_Data/Plugins/x86_64/delirium_physics.dll
+          win="Z:${PWD//\//\\}"
           xvfb-run -a wine reg add 'HKCU\Software\Wine\Fonts\Replacements' /v Arial /d 'Liberation Sans' /f || true
           cp /usr/share/fonts/truetype/liberation*/LiberationSans-*.ttf "$HOME/.wine/drive_c/windows/Fonts/" || true
           result=0
           for engine in ARSA Open PhysX; do
-            timeout 480 xvfb-run -a wine BodyLab.exe -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -logFile "$engine.log" -p21 "$engine" || result=1
-            grep -E '^P21|Exception|error' "$engine.log" | tail -40 || true
+            timeout 540 xvfb-run -a wine BodyLab.exe -force-d3d11 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -logFile "$win\$engine.log" -p21 "$engine" || result=1
+            grep -E '^P21 (CHECK|COMPLETE|FRAME)|Exception|error' "$engine.log" | tail -40 || true
             grep -q '^P21 COMPLETE' "$engine.log" || result=1
           done
           exit "$result"
@@ -107,6 +112,7 @@ jobs:
         run: |
           tag="p21-${SOURCE_SHA:0:8}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           zipfile="$RUNNER_TEMP/$tag.zip"
+          sudo chown -R "$(id -u):$(id -g)" "$PROJECT/Build/BodyLab"
           cp credits/demo-compare-models.md credits/niva-pilot.txt "$RUNNER_TEMP/notices/"
           cp tools/body-lab/README.md "$PROJECT/Build/BodyLab/"
           cp -r "$RUNNER_TEMP/notices" "$PROJECT/Build/BodyLab/"

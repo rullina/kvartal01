@@ -21,16 +21,18 @@ namespace Kvartal.BodyLab
         void NextCheck()
         {
             current++;
-            if(current==Cases.Length+Counts.Length)
+            int trials=2*Cases.Length;
+            if(current==trials+Counts.Length)
             {
                 log.Flush();
                 Debug.Log($"P21 COMPLETE {engine} failures={failed}");
                 Application.Quit(failed==0?0:1);
                 return;
             }
-            benchmark=current>=Cases.Length;
-            if(benchmark) amount=Counts[current-Cases.Length];
-            ResetTrial(benchmark?Trial.Light:Cases[current]);
+            benchmark=current>=trials;
+            armor=!benchmark && current>=Cases.Length;
+            if(benchmark) amount=Counts[current-trials];
+            ResetTrial(benchmark?Trial.Light:Cases[current%Cases.Length]);
         }
         void Observe()
         {
@@ -91,7 +93,7 @@ namespace Kvartal.BodyLab
                     _=>false
                 };
                 if(!pass) failed++;
-                Debug.Log($"P21 CHECK {engine} {trial} {(pass?"PASS":"FAIL")} low={low:F2} high={high:F2} up={up} step={stepSupport} wall={wallHit} inside={inside} knee={knee:F0} lean={lean:F0} reach={initialReach:F2}->{reach:F2} arm={arm:F2} torso={chest:F2} hoodTicks={hood} under={under} transfer={Lead.Transfer:F1}Ns");
+                Debug.Log($"P21 CHECK {engine} {Lead.Kg:F0}kg {trial} {(pass?"PASS":"FAIL")} low={low:F2} high={high:F2} up={up} step={stepSupport} wall={wallHit} inside={inside} knee={knee:F0} lean={lean:F0} reach={initialReach:F2}->{reach:F2} arm={arm:F2} torso={chest:F2} hoodTicks={hood} under={under} transfer={Lead.Transfer:F1}Ns");
             }
             NextCheck();
         }
