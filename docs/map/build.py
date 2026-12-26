@@ -46,7 +46,7 @@ def validate(data, root=ROOT):
         calls = phase.get('callouts')
         if calls:
             spots = anchors.get(phase['picture'], {})
-            require(all(c.get('label') and c.get('anchor') in spots for c in calls), f'{phase["id"]}: callout without label or anchor')
+            require(all(c.get('anchor') in spots for c in calls), f'{phase["id"]}: callout without a known anchor')
             grouped = sorted(key for c in calls for key in c['tasks'])
             require(grouped == sorted(t['id'] for t in phase['tasks']), f'{phase["id"]}: callouts must list each task once')
         for task in phase['tasks']:

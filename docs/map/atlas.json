@@ -30,7 +30,7 @@
       ]
     },
     {
-      "id": "P1", "name": "One game", "status": "next", "picture": "one", "callouts": [{"anchor": "build", "label": "One game build", "tasks": ["P1.1", "P1.2", "P1.8", "P1.9"]}, {"anchor": "walk", "label": "Walk, run, jump", "tasks": ["P1.3", "P1.4", "P1.5"]}, {"anchor": "camera", "label": "Car camera", "tasks": ["P1.6"]}, {"anchor": "weapons", "label": "Three weapons", "tasks": ["P1.7"]}],
+      "id": "P1", "name": "One game", "status": "next", "picture": "one", "callouts": [{"anchor": "build", "tasks": ["P1.1", "P1.2", "P1.8", "P1.9"]}, {"anchor": "walk", "tasks": ["P1.3", "P1.4", "P1.5"]}, {"anchor": "camera", "tasks": ["P1.6"]}, {"anchor": "weapons", "tasks": ["P1.7"]}],
       "goal": "Walk, run, drive and shoot in one build, from one download.",
       "exit": "On your PC from one ZIP: walk, run, crouch, jump, climb steps; enter and leave the Niva; the camera follows; fire and reload three weapons; restart; no crash; a frame-time log is saved.",
       "tasks": [
@@ -46,7 +46,7 @@
       ]
     },
     {
-      "id": "P2", "name": "Enemies that fight", "status": "later", "picture": "fight", "callouts": [{"anchor": "senses", "label": "See and decide", "tasks": ["P2.2", "P2.3"]}, {"anchor": "shoot", "label": "Shoot back", "tasks": ["P2.4", "P2.6"]}, {"anchor": "fall", "label": "Balance and falls", "tasks": ["P2.5"]}, {"anchor": "bodies", "label": "Physics test", "tasks": ["P2.1"]}],
+      "id": "P2", "name": "Enemies that fight", "status": "later", "picture": "fight", "callouts": [{"anchor": "senses", "tasks": ["P2.2", "P2.3"]}, {"anchor": "shoot", "tasks": ["P2.4", "P2.6"]}, {"anchor": "fall", "tasks": ["P2.5"]}, {"anchor": "bodies", "tasks": ["P2.1"]}],
       "goal": "Enemies see, hear, decide, move, shoot back, keep balance and fall believably. All adults.",
       "exit": "A fight against four enemies who move, use cover, shoot back, stagger, fall, get up and react to walls and stairs, at 60 FPS on your PC.",
       "tasks": [
@@ -59,7 +59,7 @@
       ]
     },
     {
-      "id": "P3", "name": "Cars that drive and break", "status": "later", "picture": "cars", "callouts": [{"anchor": "suspension", "label": "Suspension and handling", "tasks": ["P3.2"]}, {"anchor": "damage", "label": "Damage", "tasks": ["P3.3", "P3.4"]}, {"anchor": "physics", "label": "Vehicle physics", "tasks": ["P3.1"]}, {"anchor": "second", "label": "Second car", "tasks": ["P3.5"]}],
+      "id": "P3", "name": "Cars that drive and break", "status": "later", "picture": "cars", "callouts": [{"anchor": "suspension", "tasks": ["P3.2"]}, {"anchor": "damage", "tasks": ["P3.3", "P3.4"]}, {"anchor": "physics", "tasks": ["P3.1"]}, {"anchor": "second", "tasks": ["P3.5"]}],
       "goal": "Believable weight and suspension, and damage that changes how the car drives.",
       "exit": "Drive a test loop with bumps, hard braking and turns; a crash visibly and mechanically changes the car; restart repairs it.",
       "tasks": [
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "id": "P4", "name": "The district", "status": "later", "picture": "district", "callouts": [{"anchor": "blocks", "label": "Stand-in district", "tasks": ["P4.1"]}, {"anchor": "yourmap", "label": "Your map", "tasks": ["P4.3"]}, {"anchor": "streaming", "label": "Big world loading", "tasks": ["P4.2"]}, {"anchor": "weather", "label": "Day, weather, people", "tasks": ["P4.4", "P4.5"]}],
+      "id": "P4", "name": "The district", "status": "later", "picture": "district", "callouts": [{"anchor": "blocks", "tasks": ["P4.1"]}, {"anchor": "yourmap", "tasks": ["P4.3"]}, {"anchor": "streaming", "tasks": ["P4.2"]}, {"anchor": "weather", "tasks": ["P4.4", "P4.5"]}],
       "goal": "An open district you can cross without loading screens.",
       "exit": "Drive from one end of the district to the other at 60 FPS, by day and in the evening.",
       "tasks": [
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "id": "P5", "name": "Destruction and fire", "status": "later", "picture": "break", "callouts": [{"anchor": "glass", "label": "Glass and props", "tasks": ["P5.1"]}, {"anchor": "walls", "label": "Breakable walls", "tasks": ["P5.2"]}, {"anchor": "fire", "label": "Fire and smoke", "tasks": ["P5.3"]}],
+      "id": "P5", "name": "Destruction and fire", "status": "later", "picture": "break", "callouts": [{"anchor": "glass", "tasks": ["P5.1"]}, {"anchor": "walls", "tasks": ["P5.2"]}, {"anchor": "fire", "tasks": ["P5.3"]}],
       "goal": "Windows, props and some walls break; fire spreads.",
       "exit": "Break windows and a wall and watch fire spread in the district without dropping below 60 FPS.",
       "tasks": [
@@ -93,7 +93,7 @@
       ]
     },
     {
-      "id": "P6", "name": "Story, missions, cutscenes", "status": "later", "picture": "story", "callouts": [{"anchor": "missions", "label": "Missions and saves", "tasks": ["P6.1"]}, {"anchor": "cutscenes", "label": "Cutscenes", "tasks": ["P6.2"]}, {"anchor": "voice", "label": "First mission, Yarik", "tasks": ["P6.3"]}],
+      "id": "P6", "name": "Story, missions, cutscenes", "status": "later", "picture": "story", "callouts": [{"anchor": "missions", "tasks": ["P6.1"]}, {"anchor": "cutscenes", "tasks": ["P6.2"]}, {"anchor": "voice", "tasks": ["P6.3"]}],
       "goal": "A first mission with cutscenes and saves.",
       "exit": "Play one mission from start to end, save, quit and continue.",
       "tasks": [

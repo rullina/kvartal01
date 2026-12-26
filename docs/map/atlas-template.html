@@ -41,77 +41,42 @@ h1 em{font-style:normal;color:var(--lamp)}
 .view{position:relative;flex:1;overflow:hidden;cursor:grab;touch-action:none;user-select:none;background-image:radial-gradient(rgba(143,186,255,.13) 1px,transparent 1.5px);background-size:26px 26px}
 .view.moving{cursor:grabbing}
 .world{position:absolute;left:0;top:0;transform-origin:0 0}
+.world.glide{transition:transform .45s ease}
 .world svg{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2}
-.world .mnode,.world .mroot{z-index:3}
 .world path{fill:none;stroke-width:2;transition:opacity .2s}
-.mnode{position:absolute;margin:0;font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:opacity .2s,border-color .2s}
-.mnode:hover{border-color:var(--lamp)!important}
-.mnode.dim,.world path.dim{opacity:.16}
-.mnode.task{display:flex;flex-direction:column;justify-content:center;gap:5px;padding:0 10px;border-radius:9px;border:1px solid var(--edge);background:var(--slab)}
-.task .row{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;white-space:nowrap}
-.task .mark{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid #5a66a8;font:800 10px/12px var(--body);text-align:center}
+.world circle{transition:opacity .2s}
+.world circle.pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.6);opacity:0}}
+.mnode{position:absolute;margin:0;font:inherit;color:var(--text);text-align:left;cursor:pointer;transition:opacity .2s,border-color .2s;z-index:3}
+.mnode.dim,.world path.dim,.world circle.dim,.scene.dim,.head.dim{opacity:.16}
+.mnode.task{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 9px;border-radius:9px;border:1px solid var(--edge);background:var(--slab)}
+.mnode.task:hover{border-color:var(--lamp)}
+.task .row{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;white-space:nowrap}
+.task .mark{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #5a66a8;font:800 9px/10px var(--body);text-align:center}
 .mnode.active{background:#3a3050;border-color:#b98a45}.mnode.active .mark{border-color:var(--lamp);background:linear-gradient(90deg,var(--lamp) 50%,transparent 50%)}
 .mnode.next{background:#1f2e5c;border-color:#4c6cb8}.mnode.next .mark{border-color:var(--frost);background:var(--frost)}
 .mnode.done .mark{border-color:var(--go);background:var(--go);color:#06301f}
-.task .num{font:700 10.5px var(--display);color:var(--dim)}
-.task .you{margin-left:auto;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:1px 6px}
-.task .fork{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);padding-left:24px;white-space:nowrap}
+.task .num{font:700 10px var(--display);color:var(--dim)}
+.task .you{margin-left:auto;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:0 5px}
+.task .fork{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);padding-left:21px;white-space:nowrap}
 .fork i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:6px;padding:0 7px}
-.mnode.phase{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 10px;border-radius:16px;border:2px solid var(--edge);background:var(--deep);text-align:center}
-.mnode.phase.next{border-color:var(--frost);box-shadow:0 0 34px -8px rgba(143,186,255,.8)}
-.mnode.phase.active{border-color:var(--lamp)}
-.phase img{width:100%;height:100px;object-fit:contain;pointer-events:none}
-.phase b{font:700 13.5px/1.25 var(--display)}
-.phase small{font-size:12px;color:var(--dim)}
-.phase.active small{color:var(--lamp)}.phase.next small{color:var(--frost)}
-.mroot{position:absolute;display:flex;flex-direction:column;align-items:center;gap:10px}
-.mroot img{width:200px;pointer-events:none}
+.scene{position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;transition:opacity .2s,filter .2s}
+.scene img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.scene:hover{filter:brightness(1.2)}
+.head{position:absolute;display:flex;align-items:center;justify-content:center;gap:8px;margin:0;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;white-space:nowrap;z-index:3}
+.head b{font:800 15px var(--display)}
+.head small{font-size:12px;color:var(--dim)}
+.head.next small{color:var(--frost)}.head.active small{color:var(--lamp)}
+.head.next .plate{background:var(--lamp);color:#2b1b00}
+.mroot{position:absolute;display:flex;flex-direction:column;align-items:center;gap:8px;z-index:3}
+.mroot img{width:100%;pointer-events:none}
 .drawer{position:absolute;right:16px;bottom:16px;width:min(380px,calc(100% - 32px));display:none;padding:18px;border-radius:14px;border:1px solid var(--frost);background:rgba(12,17,40,.97);box-shadow:0 24px 50px -20px #000;cursor:auto;user-select:text}
 .drawer h3{margin:0 34px 8px 0;font-size:16px}
 .drawer p{font-size:14px;color:#c3cbee;margin-bottom:10px}
 .drawer .button{padding:8px 14px;font-size:14px}
 .drawer .close{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:8px;border:1px solid var(--edge);background:var(--deep);color:var(--text);cursor:pointer}
-.legend{position:absolute;left:16px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--dim);pointer-events:none}
-.legend b{color:var(--text);margin-right:5px;font-size:15px}
-.credit{font-size:12px;margin-top:6px}
-.world circle.pulse{animation:pulse 2.4s ease-out infinite;transform-box:fill-box;transform-origin:center}
-@keyframes pulse{from{transform:scale(1);opacity:.8}to{transform:scale(2.8);opacity:0}}
-.column{position:absolute;font:700 13px var(--display);color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
-.stage{position:absolute;display:flex;flex-direction:column;align-items:center;gap:2px;margin:0;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer}
-.stage img{display:block;width:100%;object-fit:contain;pointer-events:none;transition:transform .25s,filter .25s}
-.stage:hover img{transform:translateY(-6px) scale(1.03);filter:brightness(1.2)}
-.stage .title,.lead2 .title{display:flex;align-items:center;gap:10px;white-space:nowrap}
-.stage b{font:700 16px var(--display)}
-.stage small{font-size:13px;color:var(--dim)}
-.stage.next small{color:var(--frost)}.stage.active small{color:var(--lamp)}
-.stage.next .plate{background:var(--lamp);color:#2b1b00}
-.stage.slim{justify-content:center;border-radius:16px;border:2px solid var(--lamp);background:var(--deep)}
-.choice{font-size:13px;color:var(--dim);white-space:nowrap}
-.choice i{font-style:normal;color:var(--text);border:1px dashed var(--lamp);border-radius:6px;padding:0 7px}
-.lead2{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.lead2 b{font:800 30px var(--display)}
-.lead2 small{font-size:14px;color:var(--dim)}.lead2 small.next{color:var(--frost)}.lead2 small.active{color:var(--lamp)}
-.lead2 p{color:#c3cbee;font-size:17px}
-.big{position:absolute}
-.big img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
-.until{position:absolute;margin:0;text-align:center;font-size:14.5px;color:var(--dim)}
-.until b{color:var(--text)}
-.part{position:absolute;display:flex;flex-direction:column;padding:12px 8px 8px;border-radius:14px;border:1px solid var(--edge);background:rgba(17,23,56,.95);box-shadow:0 14px 30px -16px #000;z-index:3}
-.part.next{border-color:#5c7fd0}.part.active{border-color:#b98a45}
-.part>b{font:700 15px/1.2 var(--display);padding:0 8px 8px;white-space:nowrap}
-.part button{display:flex;align-items:center;gap:9px;height:40px;padding:0 8px;border:0;border-top:1px solid rgba(143,186,255,.14);background:none;color:var(--text);font:500 14px var(--body);text-align:left;cursor:pointer;white-space:nowrap}
-.part button:hover{background:var(--slab)}
-.part .num{font:700 10.5px var(--display);color:var(--dim)}
-.part .you{margin-left:auto;font-size:11px;font-weight:700;background:var(--lamp);color:#2b1b00;border-radius:5px;padding:1px 6px}
-.part .choice{padding:4px 8px 0}
-.tabs{display:flex;gap:5px}
-.tabs [data-back]{margin-right:10px}
-.board:not([data-mode=list]) .filters,.board:not([data-mode=list]) .zoom{display:none}
-.board:not([data-mode=phase]) .tabs{display:none}
 .drawer ul{margin:0 0 12px;padding-left:18px;font-size:13.5px;color:#c3cbee;max-height:240px;overflow:auto}
-.drawer li{margin:6px 0}
-.switch{display:flex;gap:0;border:1px solid var(--edge);border-radius:99px;overflow:hidden}
-.toolbar .switch button{border:0;border-radius:0}
+.credit{font-size:12px;margin-top:6px}
 
 section{padding:84px 0 0}
 .sub{color:var(--dim);max-width:64ch;margin:12px 0 0;font-size:17px}
@@ -229,182 +194,106 @@ function goTo(id){
  if(node.matches(".task")){node.classList.remove("flash");void node.offsetWidth;node.classList.add("flash")}
 }
 
-// Two views of one plan. Scenes: a 3D diorama per phase with callouts. All tasks: a flat mind map of every phase, task, dependency, choice and owner action at once.
+// One mind map, nothing nested: every phase with its 3D scene, every task, choice and owner action.
+// Tasks hang off the part of the scene they change. Right side reads first, then the left side.
 const PICTURE_ALT="Illustration for this phase";
-function listMap({world,svg,nodes,links,link,curve,place,tell,trace,untrace,at}){
- const ROW=38,FORK=58,PHASE_H=176,GAP=20,HALF=700;
+const MAP_TONES={done:"#4fe3a9",active:"#ffc457",next:"#8fbaff",later:"#5d69bd"};
+function hero(){
+ const NS="http://www.w3.org/2000/svg";
+ const ROW=36,FORK=58,GROUP=12,GAP=22,TITLE=28,CORE=130,REACH=54,TW=272;
+ const HALF=CORE+360+REACH+TW+8,W=HALF*2;
  const rowH=t=>t.fork?FORK:ROW;
- const blockH=p=>Math.max(PHASE_H,p.tasks.reduce((n,t)=>n+rowH(t),0));
+ const sizeOf=p=>{
+  const w=!p.callouts?170:p.id===D.current?360:300;
+  return [w,Math.round(w*(p.callouts?D.anchors[p.picture].aspect:.72))];
+ };
+ // Tasks grouped by the part of the scene they belong to, top part first.
+ const groupsOf=p=>p.callouts?[...p.callouts].sort((a,b)=>D.anchors[p.picture][a.anchor][1]-D.anchors[p.picture][b.anchor][1])
+  .map(c=>({anchor:c.anchor,list:c.tasks.map(id=>p.tasks.find(t=>t.id===id))})):[{anchor:null,list:p.tasks}];
+ const listH=p=>groupsOf(p).reduce((n,g)=>n+g.list.reduce((m,t)=>m+rowH(t),0),0)+GROUP*(groupsOf(p).length-1);
+ const blockH=p=>Math.max(listH(p),TITLE+sizeOf(p)[1]);
  const columnH=list=>list.reduce((n,p)=>n+blockH(p),0)+GAP*(list.length-1);
- // The first phases read down the right side, the later ones down the left.
  let split=1;
  for(let k=2;k<D.phases.length;k++)if(Math.max(columnH(D.phases.slice(0,k)),columnH(D.phases.slice(k)))<Math.max(columnH(D.phases.slice(0,split)),columnH(D.phases.slice(split))))split=k;
  const sides=[[D.phases.slice(split),-1],[D.phases.slice(0,split),1]];
- const W=HALF*2,H=Math.max(...sides.map(([list])=>columnH(list)))+56;
- world.style.width=W+"px";world.style.height=H+"px";svg.setAttribute("width",W);svg.setAttribute("height",H);
- const TONES=MAP_TONES;
+ const H=Math.max(...sides.map(([list])=>columnH(list)))+20;
+
+ const svg=document.createElementNS(NS,"svg");svg.setAttribute("width",W);svg.setAttribute("height",H);
+ const world=el("div",{class:"world",style:"width:"+W+"px;height:"+H+"px"});world.append(svg);
+ const nodes=new Map(),links=[],at={},blocks={};
+ const shape=(tag,attrs,keys)=>{
+  const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+  svg.append(n);links.push({path:n,keys});return n;
+ };
+ const link=(d,tone,keys,width)=>{const n=shape("path",{d},keys);n.style.stroke=MAP_TONES[tone];if(width)n.style.strokeWidth=width};
+ const dot=(x,y,r,fill,keys,cls)=>{const n=shape("circle",{cx:x,cy:y,r},keys);n.style.fill=fill;if(cls)n.setAttribute("class",cls)};
+ const place=(node,px,py,w,h)=>{node.style.cssText="left:"+px+"px;top:"+py+"px;width:"+w+"px;height:"+h+"px";world.append(node)};
  const cx=HALF,cy=H/2;
+
  for(const [list,side] of sides){
   let y=(H-columnH(list))/2;
   for(const p of list){
-   const tone=p.id===D.current?"next":p.status,h=blockH(p),mid=y+h/2;
-   const px=side>0?cx+160:cx-360;
-   const node=el("button",{type:"button",class:"mnode phase "+tone,"data-phase":p.id},
-    el("img",{src:D.media[p.picture],alt:PICTURE_ALT,draggable:"false"}),el("b",null,p.id+" · "+p.name),
-    el("small",null,(p.id===D.current?"Next phase":PHASE_STATES[p.status])+" · "+p.tasks.filter(t=>t.state==="done").length+" of "+p.tasks.length+" done"));
-   place(node,px,mid-PHASE_H/2,200,PHASE_H);nodes.set(p.id,node);
-   node.addEventListener("click",()=>tell(p.id,p.id+" · "+p.name,[p.goal,"Finished when: "+p.exit],p.id));
-   link(curve(cx+side*105,cy,cx+side*160,mid),tone,[p.id],tone==="later"?3:5);
-   let ty=y+(h-p.tasks.reduce((n,t)=>n+rowH(t),0))/2;
-   for(const t of p.tasks){
-    const state=stateOf(t,p),tx=side>0?cx+420:cx-690,th=rowH(t)-6;
-    const leaf=el("button",{type:"button",class:"mnode task "+state,"data-task":t.id,title:t.id+" "+t.name},
-     el("span",{class:"row"},el("span",{class:"mark"},state==="done"?"✓":""),el("span",{class:"num"},t.id.slice(1)),el("span",null,t.short||t.name),t.you?el("span",{class:"you"},"You"):null),
-     t.fork?el("span",{class:"fork"},t.fork.question,t.fork.options.map((o,i)=>[i?"or":null,el("i",null,o)])):null);
-    place(leaf,tx,ty,270,th);nodes.set(t.id,leaf);
-    const inner=side>0?tx:tx+270,outer=side>0?px+200:px;
-    at[t.id]={x:inner,far:side>0?tx+270:tx,y:ty+th/2,side};
-    link(curve(outer,mid,inner,ty+th/2),state,[p.id,t.id]);
-    leaf.addEventListener("click",()=>tell(t.id,t.id+" · "+t.name,
-     [t.done,t.fork?"Choice: "+t.fork.options.join(" or ")+".":null,t.you?"From you: "+t.you:null,(t.needs||[]).length?"After "+t.needs.map(n=>n+" "+names[n]).join(", ")+".":null],"task-"+t.id));
-    leaf.addEventListener("mouseenter",()=>trace(t));
-    leaf.addEventListener("focus",()=>trace(t));
-    leaf.addEventListener("mouseleave",untrace);
-    leaf.addEventListener("blur",untrace);
-    ty+=rowH(t);
+   const h=blockH(p),mid=y+h/2,tone=p.id===D.current?"next":p.status,[IW,IH]=sizeOf(p);
+   const inner=cx+side*CORE,outer=inner+side*IW;
+   const sx=Math.min(inner,outer),sy=y+(h-TITLE-IH)/2+TITLE;
+   const scene=el("button",{type:"button",class:"scene","data-scene":p.id,"aria-label":"Zoom to "+p.id+" "+p.name},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
+   place(scene,sx,sy,IW,IH);nodes.set("scene-"+p.id,scene);
+   const head=el("button",{type:"button",class:"head "+tone,"data-phase":p.id},el("span",{class:"plate"},p.id),el("b",null,p.name),
+    el("small",null,p.id===D.current?"next":PHASE_STATES[p.status].toLowerCase()));
+   place(head,Math.min(inner,inner+side*330),sy-TITLE,330,TITLE);nodes.set(p.id,head);
+   blocks[p.id]={x:Math.min(inner,inner+side*(360+REACH+TW)),y,w:360+REACH+TW,h};
+   head.addEventListener("click",()=>open(p.id+" · "+p.name,[p.goal,"Finished when: "+p.exit],p.id));
+   scene.addEventListener("click",()=>focusOn(p.id));
+   link("M"+(cx+side*78)+" "+cy+"C"+(cx+side*120)+" "+cy+" "+(inner-side*44)+" "+(sy+IH/2)+" "+(inner+side*8)+" "+(sy+IH/2),tone,[p.id],tone==="later"?3:6);
+
+   // All task columns line up, whatever the size of the scene beside them.
+   const near=cx+side*(CORE+360+REACH),far=near+side*TW,bracket=near-side*14;
+   let ty=y+(h-listH(p))/2;
+   for(const g of groupsOf(p)){
+    const keys=g.list.map(t=>t.id),states=g.list.map(t=>stateOf(t,p)),state=["active","next","later","done"].find(v=>states.includes(v));
+    const top=ty+(rowH(g.list[0])-6)/2;let bottom=top;
+    for(const t of g.list){
+     const th=rowH(t)-6,my=ty+th/2,ownState=stateOf(t,p);
+     const leaf=el("button",{type:"button",class:"mnode task "+ownState,"data-task":t.id,title:t.id+" "+t.name},
+      el("span",{class:"row"},el("span",{class:"mark"},ownState==="done"?"✓":""),el("span",{class:"num"},t.id.slice(1)),el("span",null,t.short||t.name),t.you?el("span",{class:"you"},"You"):null),
+      t.fork?el("span",{class:"fork"},"Choose",t.fork.options.map((o,i)=>[i?"or":null,el("i",null,o)])):null);
+     place(leaf,Math.min(near,far),ty,TW,th);nodes.set(t.id,leaf);
+     at[t.id]={x:near,far,y:my,side};
+     link("M"+bracket+" "+my+"H"+near,ownState,[t.id]);
+     leaf.addEventListener("click",()=>open(t.id+" · "+t.name,
+      [t.done,t.fork?"Choice: "+t.fork.options.join(" or ")+".":null,t.you?"From you: "+t.you:null,(t.needs||[]).length?"After "+t.needs.map(n=>n+" "+names[n]).join(", ")+".":null],"task-"+t.id));
+     for(const event of ["mouseenter","focus"])leaf.addEventListener(event,()=>trace(t));
+     for(const event of ["mouseleave","blur"])leaf.addEventListener(event,untrace);
+     bottom=my;ty+=rowH(t);
+    }
+    ty+=GROUP;
+    const centre=(top+bottom)/2;
+    if(bottom>top)link("M"+bracket+" "+top+"V"+bottom,state,keys);
+    if(g.anchor){
+     const [fx,fy]=D.anchors[p.picture][g.anchor],ax=sx+fx*IW,ay=sy+fy*IH;
+     link("M"+ax+" "+ay+"C"+(ax+side*70)+" "+ay+" "+(bracket-side*60)+" "+centre+" "+bracket+" "+centre,state,keys,1.6);
+     dot(ax,ay,5,MAP_TONES[state],keys,"pulse");dot(ax,ay,7,"#0b1030",keys);dot(ax,ay,4,MAP_TONES[state],keys);
+    }else link("M"+(outer+side*6)+" "+(sy+IH/2)+"C"+(outer+side*60)+" "+(sy+IH/2)+" "+(bracket-side*60)+" "+centre+" "+bracket+" "+centre,state,keys,1.6);
    }
    y+=h+GAP;
   }
  }
- const root=el("div",{class:"mroot",style:"left:"+(cx-105)+"px;top:"+(cy-105)+"px;width:210px"},el("img",{src:D.media.root,alt:"",draggable:"false"}),el("span",{class:"plate"},"КВАРТАЛ 01"));
+ const root=el("div",{class:"mroot",style:"left:"+(cx-80)+"px;top:"+(cy-84)+"px;width:160px"},el("img",{src:D.media.root,alt:"",draggable:"false"}),el("span",{class:"plate"},"КВАРТАЛ 01"));
  world.append(root);
 
- return [W,H];
-}
-
-const MAP_TONES={done:"#4fe3a9",active:"#ffc457",next:"#8fbaff",later:"#5d69bd"};
-// The plan as a path: what runs first, what can run side by side, what comes after.
-// Only phases here. A click opens one phase with its parts and tasks.
-const FLOW=[["P0","P1"],["P1","P2"],["P1","P3"],["P1","P4"],["P4","P5"],["P2","P6"],["P4","P6"]];
-const PLACES={P0:{x:40,y:92,w:400},P1:{x:20,y:240,w:440},P2:{x:610,y:40,w:310},P3:{x:610,y:294,w:310},P4:{x:610,y:548,w:310},P6:{x:1120,y:167,w:310},P5:{x:1120,y:548,w:310}};
-const toneOf=p=>p.id===D.current?"next":p.status;
-const phaseById=id=>D.phases.find(p=>p.id===id);
-const whenOf=p=>p.id===D.current?"next":PHASE_STATES[p.status].toLowerCase();
-function canvas2d(world,svg,W,H){
- world.style.width=W+"px";world.style.height=H+"px";svg.setAttribute("width",W);svg.setAttribute("height",H);
-}
-function planMap({world,svg,nodes,link,place,enter}){
- canvas2d(world,svg,1460,800);
- [["First",40],["Then, side by side",620],["After that",1130]].forEach(([text,x])=>{
-  const n=el("div",{class:"column",style:"left:"+x+"px;top:4px"},text);world.append(n);
- });
- const boxes={};
- for(const p of D.phases){
-  const {x,y,w}=PLACES[p.id],tone=toneOf(p),small=p.id==="P0",ih=small?0:Math.round(Math.min(w*D.anchors[p.picture].aspect,p.id==="P1"?300:170));
-  const fork=p.tasks.find(t=>t.fork),yours=p.tasks.filter(t=>t.you).length;
-  const h=small?96:ih+(fork?82:56);
-  const node=el("button",{type:"button",class:"stage "+tone+(small?" slim":""),"data-phase":p.id},
-   small?null:el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,style:"height:"+ih+"px",draggable:"false"}),
-   el("span",{class:"title"},el("span",{class:"plate"},p.id),el("b",null,p.name)),
-   el("small",null,[whenOf(p),plural(p.tasks.length,"task"),yours?yours+(yours===1?" needs you":" need you"):null].filter(Boolean).join(" · ")),
-   fork&&!small?el("span",{class:"choice"},"Choose ",fork.fork.options.map((o,n)=>[n?" or ":null,el("i",null,o)])):null);
-  place(node,x,y,w,h);nodes.set(p.id,node);node.addEventListener("click",()=>enter(p.id));
-  boxes[p.id]={x,y,w,h,mid:y+(small?h/2:ih*.62)};
- }
- for(const [from,to] of FLOW){
-  const a=boxes[from],b=boxes[to],tone=toneOf(phaseById(to));
-  const x1=a.x+a.w,y1=a.mid,x2=b.x-14,y2=b.mid;
-  const d=from==="P0"?"M"+(a.x+a.w/2)+" "+(a.y+a.h+6)+"L"+(a.x+a.w/2)+" "+(b.y+2):
-   "M"+x1+" "+y1+"C"+(x1+x2)/2+" "+y1+" "+(x1+x2)/2+" "+y2+" "+x2+" "+y2;
-  link(d,tone,[to],tone==="later"?3:5);
-  const tip=from==="P0"?"M"+(a.x+a.w/2-9)+" "+(b.y-10)+"l9 12l9 -12":"M"+(x2-10)+" "+(y2-9)+"l12 9l-12 9";
-  link(tip,tone,[to],tone==="later"?3:5);
- }
- return [1460,800];
-}
-// One phase: its scene large, a card per part with that part's tasks, lines from card to part.
-function phaseMap({world,svg,nodes,link,place,tell,id}){
- const W=1460,H=800,p=phaseById(id),tone=toneOf(p);
- canvas2d(world,svg,W,H);
- const NS="http://www.w3.org/2000/svg";
- const circle=(x,y,r,fill,cls)=>{
-  const c=document.createElementNS(NS,"circle");for(const [k,v] of Object.entries({cx:x,cy:y,r}))c.setAttribute(k,v);
-  c.style.fill=fill;if(cls)c.setAttribute("class",cls);svg.append(c);
- };
- const head=el("div",{class:"lead2"},el("span",{class:"title"},el("span",{class:"plate"},p.id),el("b",null,p.name),el("small",{class:tone},whenOf(p))),el("p",null,p.goal));
- place(head,330,6,800,84);
- const ratio=p.callouts?D.anchors[p.picture].aspect:.75,IW=p.callouts?Math.min(770,560/ratio):420,IH=IW*ratio,ix=(W-IW)/2,iy=p.callouts?118+(560-IH)/2:220;
- const scene=el("div",{class:"big"},el("img",{src:D.media[p.picture],alt:"3D scene: "+p.name,draggable:"false"}));
- place(scene,ix,iy,IW,IH);
- const foot=el("p",{class:"until"},el("b",null,"Finished when: "),p.exit);
- place(foot,330,700,800,90);
- const cards=(p.callouts||p.tasks.map(t=>({label:t.short||t.name,tasks:[t.id]}))).map((c,n)=>{
-  const list=c.tasks.map(i=>tasks.find(t=>t.id===i));
-  const spot=c.anchor?D.anchors[p.picture][c.anchor]:null;
-  return {c,list,at:spot?[ix+spot[0]*IW,iy+spot[1]*IH]:null,n};
- });
- // Leftmost parts go to the left column, and each column follows the parts from top to bottom,
- // so lines never cross.
- const order=[...cards].sort((a,b)=>a.at?a.at[0]-b.at[0]:a.n-b.n);
- const half=Math.ceil(order.length/2);
- [order.slice(0,half),order.slice(half)].forEach((column,side)=>{
-  column.sort((a,b)=>a.at?a.at[1]-b.at[1]:a.n-b.n);
-  const CWIDTH=300,heights=column.map(k=>k.c.anchor?58+k.list.length*40+(k.list.some(t=>t.fork)?26:0):108);
-  const GAP=column.length>1?Math.min(110,(560-heights.reduce((a,b)=>a+b,0))/(column.length-1)):0;
-  let y=110+(560-heights.reduce((a,b)=>a+b,0)-GAP*(column.length-1))/2;
-  column.forEach((k,i)=>{
-   const x=side?W-CWIDTH-16:16,h=heights[i];
-   const states=k.list.map(t=>stateOf(t,p)),state=["active","next","later","done"].find(v=>states.includes(v));
-   const fork=k.list.find(t=>t.fork);
-   const card=el("div",{class:"part "+state,"data-call":p.id+":"+(k.c.anchor||k.c.tasks[0])},el("b",null,k.c.label),
-    k.list.map(t=>{
-     const row=el("button",{type:"button","data-task":t.id},el("span",{class:"num"},t.id.slice(1)),el("span",null,t.short||t.name),t.you?el("span",{class:"you"},"You"):null);
-     row.addEventListener("click",()=>tell(t.id+" · "+t.name,[],[t],t.id));
-     return row;
-    }),
-    fork?el("span",{class:"choice"},"Choose ",fork.fork.options.map((o,n)=>[n?" or ":null,el("i",null,o)])):null);
-   place(card,x,y,CWIDTH,h);
-   if(k.at){
-    const fromX=side?x:x+CWIDTH,fromY=y+28,[ax,ay]=k.at;
-    link("M"+fromX+" "+fromY+"L"+(fromX+(side?-30:30))+" "+fromY+"L"+ax+" "+ay,state,[p.id],2);
-    circle(ax,ay,6,MAP_TONES[state],"pulse");circle(ax,ay,8,"#0b1030");circle(ax,ay,4.5,MAP_TONES[state]);
-   }
-   y+=h+GAP;
-  });
- });
- return [W,H];
-}
-
-function hero(){
- const NS="http://www.w3.org/2000/svg";
- const world=el("div",{class:"world"});
- const nodes=new Map(),links=[];
- let svg,W=0,H=0,mode="plan",open_="",filter="all",arcs=[],scale=1,x=0,y=0,fitted=true;
- const curve=(x1,y1,x2,y2)=>"M"+x1+" "+y1+"C"+(x1+x2)/2+" "+y1+" "+(x1+x2)/2+" "+y2+" "+x2+" "+y2;
- const link=(d,tone,keys,width)=>{
-  const path=document.createElementNS(NS,"path");path.setAttribute("d",d);path.style.stroke=MAP_TONES[tone];
-  if(width)path.style.strokeWidth=width;
-  svg.append(path);links.push({path,keys});
- };
- const place=(node,px,py,w,h)=>{node.style.cssText="left:"+px+"px;top:"+py+"px;width:"+w+"px;height:"+h+"px";world.append(node)};
- const at={};
+ // Filters and hover tracing only dim what does not match; nothing moves or hides.
+ let filter="all",arcs=[];
  const byId=Object.fromEntries(tasks.map(t=>[t.id,t]));
  const FILTERS={all:["All",()=>true],active:["In progress",(t,p)=>stateOf(t,p)==="active"],next:["Next up",(t,p)=>stateOf(t,p)==="next"],
   you:["Needs you",t=>!!t.you],fork:["Choices",t=>!!t.fork]};
-
- // Filters and hover tracing only dim what does not match; nothing moves or hides.
  function light(keep){
   nodes.forEach((n,key)=>n.classList.toggle("dim",!keep(key)));
-  links.forEach(l=>l.path.classList.toggle("dim",!keep(l.keys.at(-1))));
+  links.forEach(l=>l.path.classList.toggle("dim",!l.keys.some(keep)));
  }
  function apply(){
   if(filter==="all")return light(()=>true);
   const match=new Set();
-  for(const p of D.phases)for(const t of p.tasks)if(FILTERS[filter][1](t,p)){
-   match.add(t.id);match.add(p.id);match.add("scene-"+p.id);
-   const call=(p.callouts||[]).find(c=>c.tasks.includes(t.id));
-   match.add(p.id+":"+(call?call.anchor:t.id));
-  }
+  for(const p of D.phases)for(const t of p.tasks)if(FILTERS[filter][1](t,p)){match.add(t.id);match.add(p.id);match.add("scene-"+p.id)}
   light(key=>match.has(key));
  }
  function untrace(){arcs.forEach(a=>a.remove());arcs=[];apply()}
@@ -416,79 +305,63 @@ function hero(){
   up(task.id);
   for(const t of tasks)if((t.needs||[]).includes(task.id)){chain.add(t.id);edges.push([task.id,t.id])}
   if(!edges.length)return;
-  light(key=>chain.has(key)||[...chain].some(id=>id.startsWith(key+".")));
+  light(key=>chain.has(key)||[...chain].some(id=>id.startsWith(key.replace("scene-","")+".")));
   for(const [from,to] of edges){
    const a=at[from],b=at[to],same=a.side===b.side;
-   const d=same?"M"+a.far+" "+a.y+"C"+(a.far+a.side*46)+" "+a.y+" "+(b.far+b.side*46)+" "+b.y+" "+b.far+" "+b.y:curve(a.x,a.y,b.x,b.y);
+   const d=same?"M"+a.far+" "+a.y+"C"+(a.far+a.side*46)+" "+a.y+" "+(b.far+b.side*46)+" "+b.y+" "+b.far+" "+b.y:
+    "M"+a.x+" "+a.y+"C"+(a.x+b.x)/2+" "+a.y+" "+(a.x+b.x)/2+" "+b.y+" "+b.x+" "+b.y;
    const path=document.createElementNS(NS,"path");path.setAttribute("d",d);path.style.stroke="#fff";path.style.strokeDasharray="5 5";svg.append(path);arcs.push(path);
   }
  }
 
  const drawer=el("div",{class:"drawer","aria-live":"polite"});
- function open(title,lines,list,target){
+ function open(title,lines,target){
   const close=el("button",{type:"button",class:"close","aria-label":"Close"},"×");
   close.addEventListener("click",()=>drawer.style.display="none");
-  const link=el("a",{class:"button",href:"#"+(target.includes(".")?"task-"+target:target)},"Open in roadmap");
-  link.addEventListener("click",e=>{e.preventDefault();goTo(target.includes(".")?"task-"+target:target)});
-  drawer.replaceChildren(close,el("h3",null,title),...lines.filter(Boolean).map(t=>el("p",null,t)),
-   list.length?el("ul",null,list.map(t=>el("li",null,el("b",null,t.id+" "+t.name+". "),t.done,
-    t.fork?" Choice: "+t.fork.options.join(" or ")+".":"",t.you?" From you: "+t.you:""))):"",link);
+  const more=el("a",{class:"button",href:"#"+target},"Open in roadmap");
+  more.addEventListener("click",e=>{e.preventDefault();goTo(target)});
+  drawer.replaceChildren(close,el("h3",null,title),...lines.filter(Boolean).map(t=>el("p",null,t)),more);
   drawer.style.display="block";
  }
- const tell=(title,lines,list,target)=>open(title,lines,list,target);
- // The flat view opens one task at a time.
- const tellTask=(id,title,lines,target)=>open(title,lines,[],target.replace("task-",""));
-
- const view=el("div",{class:"view"},world);
- const paint=()=>world.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";
- function fit(){
-  const w=view.clientWidth,h=view.clientHeight,foot=mode==="list"?30:8;
-  scale=Math.min((w-16)/W,(h-foot)/H,1.25);x=(w-W*scale)/2;y=Math.max(0,(h-foot-H*scale)/2)+2;fitted=true;paint();
+ const view=el("div",{class:"view"},world,drawer);
+ let scale=1,x=0,y=0,fitted=true,zoomed=null;
+ const paint=glide=>{world.classList.toggle("glide",!!glide);world.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")"};
+ function frame(box,limit,glide){
+  const w=view.clientWidth,h=view.clientHeight;
+  scale=Math.min((w-16)/box.w,(h-12)/box.h,limit);x=(w-box.w*scale)/2-box.x*scale;y=(h-box.h*scale)/2-box.y*scale;paint(glide);
  }
- function show(next){
-  mode=next;arcs=[];nodes.clear();links.length=0;drawer.style.display="none";
-  svg=document.createElementNS(NS,"svg");world.replaceChildren(svg);
-  if(mode==="list")[W,H]=listMap({world,svg,nodes,links,link,curve,place,tell:tellTask,trace,untrace,at});
-  else if(mode==="phase")[W,H]=phaseMap({world,svg,nodes,link,place,tell,id:open_});
-  else [W,H]=planMap({world,svg,nodes,link,place,enter:id=>{open_=id;show("phase")}});
-  view.dataset.mode=mode;board.dataset.mode=mode;
-  views.forEach(b=>b.setAttribute("aria-pressed",String((b.dataset.view==="list")===(mode==="list"))));
-  tabs.forEach(b=>b.setAttribute("aria-pressed",String(mode==="phase"&&b.dataset.tab===open_)));
-  if(mode==="list")apply();
-  fit();
+ function fit(glide){zoomed=null;fitted=true;frame({x:0,y:0,w:W,h:H},1.25,glide)}
+ // A click on a scene moves the camera closer on the same map; a second click or Escape moves back.
+ function focusOn(id){
+  if(zoomed===id)return fit(true);
+  zoomed=id;fitted=false;frame(blocks[id],1.8,true);
  }
  function zoom(by,px=view.clientWidth/2,py=view.clientHeight/2){
   const next=Math.max(.4,Math.min(2.6,scale*by));
-  x=px-(px-x)*next/scale;y=py-(py-y)*next/scale;scale=next;fitted=false;paint();
+  x=px-(px-x)*next/scale;y=py-(py-y)*next/scale;scale=next;fitted=false;zoomed=null;paint();
  }
  let drag=null;
- view.addEventListener("pointerdown",e=>{if(!e.target.closest(".mnode,.drawer,.stage,.part"))drag={x:e.clientX-x,y:e.clientY-y}});
+ view.addEventListener("pointerdown",e=>{if(!e.target.closest(".mnode,.drawer,.scene,.head"))drag={x:e.clientX-x,y:e.clientY-y}});
  addEventListener("pointermove",e=>{if(!drag)return;x=e.clientX-drag.x;y=e.clientY-drag.y;fitted=false;view.classList.add("moving");paint()});
  addEventListener("pointerup",()=>{drag=null;view.classList.remove("moving")});
  view.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=view.getBoundingClientRect();zoom(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top)},{passive:false});
  addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
-  if(drawer.style.display==="block")drawer.style.display="none";else if(mode==="phase")show("plan");
+  if(drawer.style.display==="block")drawer.style.display="none";else fit(true);
  });
+ new ResizeObserver(()=>{if(fitted)fit()}).observe(view);
 
  const button=(label,attrs,action)=>{const b=el("button",{type:"button",...attrs},label);b.addEventListener("click",action);return b};
- const views=[["plan","Plan"],["list","All "+tasks.length+" tasks"]].map(([key,label])=>button(label,{"data-view":key},()=>show(key)));
- const tabs=D.phases.map(p=>button(p.id,{"data-tab":p.id,title:p.name},()=>{open_=p.id;show("phase")}));
  const filters=Object.entries(FILTERS).map(([key,[label,test]])=>{
   const count=D.phases.reduce((n,p)=>n+p.tasks.filter(t=>test(t,p)).length,0);
   return button(label+" "+count,{"aria-pressed":String(key===filter),"data-filter":key},e=>{
    filter=key;filters.forEach(o=>o.setAttribute("aria-pressed",String(o===e.currentTarget)));apply();
   });
  });
- view.append(drawer);
- new ResizeObserver(()=>{if(fitted&&W)fit()}).observe(view);
- queueMicrotask(()=>show(mode));
- const board=el("div",{class:"board",id:"top"},
-  el("div",{class:"toolbar"},el("h1",null,"From separate demos to ",el("em",null,"one game")),el("div",{class:"switch"},views),el("div",{class:"filters"},filters),
-   el("div",{class:"tabs"},button("← Whole plan",{"data-back":""},()=>show("plan")),tabs),
-   el("div",{class:"zoom"},button("−",{"aria-label":"Zoom out"},()=>zoom(.85)),button("+",{"aria-label":"Zoom in"},()=>zoom(1.18)),button("Fit",{},fit))),
+ return el("div",{class:"board",id:"top"},
+  el("div",{class:"toolbar"},el("h1",null,"From separate demos to ",el("em",null,"one game")),el("div",{class:"filters"},filters),
+   el("div",{class:"zoom"},button("−",{"aria-label":"Zoom out"},()=>zoom(.85)),button("+",{"aria-label":"Zoom in"},()=>zoom(1.18)),button("Fit",{},()=>fit(true)))),
   view);
- return board;
 }
 
 const shot=(name,alt,caption)=>el("figure",null,el("img",{src:D.media[name],alt}),el("figcaption",null,caption));

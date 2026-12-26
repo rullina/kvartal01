@@ -43,38 +43,12 @@ async function checkAtlas(browser,errors){
   assert.equal(await page.locator("#work img").count(),0,"journal text stays text");
   const tasks=atlas.phases.flatMap(p=>p.tasks);
   await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
-  // Plan and phase views stay uncluttered: nothing overlaps or leaves the map.
-  const covered=selector=>page.evaluate(selector=>{
-   const view=document.querySelector(".view").getBoundingClientRect();
-   const boxes=[...document.querySelectorAll(selector)].map(n=>[n.dataset.call||n.dataset.task||n.dataset.phase||n.className,n.getBoundingClientRect()]);
-   const out=boxes.filter(([,r])=>r.left<view.left||r.right>view.right||r.top<view.top||r.bottom>view.bottom).map(([k])=>"outside "+k);
-   boxes.forEach(([a,r],i)=>boxes.slice(i+1).forEach(([b,q])=>{if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push(a+"/"+b)}));
-   return out;
-  },selector);
-  assert.equal(await page.locator(".stage").count(),atlas.phases.length,"one stop per phase");
-  assert.deepEqual(await covered(".stage,.column"),[],"plan layout at "+width);
-  for(const phase of atlas.phases){
-   await page.locator(`.stage[data-phase="${phase.id}"]`).click();
-   assert.equal(await page.locator(".part button").count(),phase.tasks.length,"every task of "+phase.id);
-   assert.deepEqual(await covered(".part,.lead2,.until"),[],phase.id+" layout at "+width);
-   await page.screenshot({path:path.join(out,`atlas-phase-${phase.id}-${width}.png`)});
-   await page.keyboard.press("Escape");
-  }
-  await page.locator('.stage[data-phase="P3"]').click();
-  await page.locator('.part button[data-task="P3.2"]').click();
-  await page.locator(".drawer li").first().waitFor();
-  await page.locator(".drawer .close").click();
-  await page.locator('[data-tab="P2"]').click();
-  await page.locator('.part button[data-task="P2.1"]').waitFor();
-  await page.locator("[data-back]").click();
-  await page.locator('[data-view="list"]').click();
-  assert.equal(await page.locator(".mnode.phase").count(),atlas.phases.length,"one map node per phase");
-  assert.equal(await page.locator(".mnode.task").count(),tasks.length,"every task on the map");
-  await page.evaluate(()=>scrollTo({top:0,behavior:"instant"}));
-  // Readable at a glance: nothing on the map overlaps or falls outside it.
+  assert.equal(await page.locator(".mnode.task").count(),tasks.length,"every task on the one map");
+  assert.equal(await page.locator(".scene").count(),atlas.phases.length,"a picture per phase");
+  // Readable at a glance: no label covers another and nothing falls outside the map.
   const clashes=await page.evaluate(()=>{
    const view=document.querySelector(".view").getBoundingClientRect();
-   const boxes=[...document.querySelectorAll(".mnode,.mroot")].map(n=>[n.dataset.task||n.dataset.phase||"root",n.getBoundingClientRect()]);
+   const boxes=[...document.querySelectorAll(".mnode,.head,.mroot")].map(n=>[n.dataset.task||n.dataset.phase||"root",n.getBoundingClientRect()]);
    const out=boxes.filter(([,r])=>r.left<view.left||r.right>view.right||r.top<view.top||r.bottom>view.bottom).map(([k])=>"outside "+k);
    boxes.forEach(([a,r],i)=>boxes.slice(i+1).forEach(([b,q])=>{if(r.left<q.right&&q.left<r.right&&r.top<q.bottom&&q.top<r.bottom)out.push(a+"/"+b)}));
    return out;
@@ -85,6 +59,11 @@ async function checkAtlas(browser,errors){
   await page.locator('[data-filter="all"]').click();
   await page.locator('.mnode[data-task="P2.5"]').hover();
   await page.screenshot({path:path.join(out,"atlas-trace-"+width+".png")});
+  await page.locator('.scene[data-scene="P3"]').click();
+  await page.waitForTimeout(700);
+  await page.screenshot({path:path.join(out,"atlas-zoom-"+width+".png")});
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(700);
   await page.locator('.mnode[data-task="P1.4"]').click();
   await page.screenshot({path:path.join(out,"atlas-focus-"+width+".png")});
   await page.locator(".drawer").getByRole("link",{name:"Open in roadmap"}).click();
