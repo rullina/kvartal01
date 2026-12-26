@@ -17,6 +17,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
         NivaPilotCar car;
         Rigidbody body;
         BulletSurface road;
+        SimulationMode simulationMode;
 
         // Far from anything an open scene may hold.
         static readonly Vector3 Origin = new Vector3(2000f, 0f, 2000f);
@@ -25,6 +26,10 @@ namespace Kvartal.Vehicles.Pilot.Tests
         [SetUp]
         public void SetUp()
         {
+            // Physics.Simulate does nothing in the other modes.
+            simulationMode = Physics.simulationMode;
+            Physics.simulationMode = SimulationMode.Script;
+
             road = Box("Road", new Vector3(0f, -.5f, 0f), new Vector3(600f, 1f, 600f)).AddComponent<BulletSurface>();
             road.surface = SurfaceKinds.Asphalt;
 
@@ -51,6 +56,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
             for (int i = objects.Count - 1; i >= 0; --i)
                 if (objects[i] != null) Object.DestroyImmediate(objects[i]);
             objects.Clear();
+            Physics.simulationMode = simulationMode;
         }
 
         GameObject Create(string name, Vector3 at)

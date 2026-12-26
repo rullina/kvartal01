@@ -266,6 +266,7 @@ namespace Kvartal.Vehicles.Pilot
         public void SetDriver(bool seated)
         {
             SetControls(Vector2.zero, false);
+            if (seated) body.isKinematic = false; // A host may have pinned the parked car.
             chassis.ChangeMode(seated ? DriveMode.Driver : DriveMode.Park);
         }
 
