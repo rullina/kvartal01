@@ -17,8 +17,10 @@ namespace Kvartal.Vehicles.Drive
         public Vector2 Tracks = new Vector2(1.43f, 1.40f);
         public double Radius = 0.346;
         public double HalfWidth = 0.095;
-        public Vector3 Com = new Vector3(0f, 0.68f, -0.10f);
+        public Vector3 Com = new Vector3(0f, 0.60f, -0.10f);
         public double MaxSteerDeg = 28.0;
+        /// <summary>Steering allowed past the angle that uses all the dry grip at the current speed.</summary>
+        public double SteerSlipDeg = 1.0;
 
         // Drivetrain
         public double FrontShare = 0.5;
@@ -48,8 +50,11 @@ namespace Kvartal.Vehicles.Drive
         public double Brakes = 12600.0;
         public double Bias = 0.67;
         public double Handbrake = 8400.0;
-        /// <summary>Grip by surface in order of dry, wet, grass and dirt.</summary>
-        public double[] Grip = { 1.0, 0.76, 0.52, 0.66 };
+        /// <summary>Brake pressure rise and release per second; 1 is the full pedal.</summary>
+        public double BrakeApply = 5.0;
+        public double BrakeRelease = 10.0;
+        /// <summary>Tyre grip by <see cref="DriveSurface"/>. Above about 0.95 dry the car rolls over in sharp turns.</summary>
+        public double[] Grip = { 0.85, 0.65, 0.44, 0.56 };
         public double[] Rolling = { 0.017, 0.021, 0.068, 0.046 };
         public double CornerStiffness = 9.5;
         public double Slide = 0.83;

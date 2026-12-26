@@ -19,7 +19,7 @@ namespace Kvartal.Vehicles.Drive
         /// <summary>Casts a ray between the endpoints on ground and vehicle layers, excluding the vehicle's own colliders.</summary>
         bool Raycast(Vector3 from, Vector3 to, out GroundRayHit hit);
 
-        /// <summary>Surface below the point (0 dry, 1 wet, 2 grass, 3 dirt).</summary>
+        /// <summary>Surface below the point, a <see cref="DriveSurface"/> value.</summary>
         int Surface(Vector3 point);
     }
 
@@ -37,7 +37,6 @@ namespace Kvartal.Vehicles.Drive
         Vector3 LinearVelocity { get; set; }
         Vector3 AngularVelocity { get; set; }
         bool Sleeping { get; set; }
-        bool Frozen { get; set; }
 
         /// <summary>Force at a point. offset runs from body origin to point in world axes, as in Godot's apply_force.</summary>
         void ApplyForce(Vector3 force, Vector3 offset);

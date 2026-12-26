@@ -58,8 +58,6 @@ namespace Kvartal.Vehicles.Drive
         public double Speed;
         public double Shift;
         public int Contacts;
-        /// <summary>False while parked and frozen. Simulation stops.</summary>
-        public bool Active { get; private set; } = true;
 
         /// <summary>Body impact point, normal, impulse and slip for sound and camera.</summary>
         public event Action<Vector3, Vector3, double, double> Impact;
@@ -100,16 +98,21 @@ namespace Kvartal.Vehicles.Drive
             _rest = 0;
             _pedals = Vector3.Zero;
             Hand = Mode == DriveMode.Park;
-            if (Hand && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02)
-            {
-                Body.Frozen = true;
-            }
-            else
-            {
-                Body.Frozen = false;
-                Body.Sleeping = false;
-            }
-            Active = !Body.Frozen;
+            Brake = 0;
+            // A parked car sleeps instead of freezing: a collision wakes it and can push it.
+            Body.Sleeping = Hand && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02;
+        }
+
+        /// <summary>Clears controls, gear and bent wheels after the host puts the car back on its wheels.</summary>
+        public void Reset()
+        {
+            Steer = Gas = Shift = Speed = 0;
+            Gear = 1;
+            Rpm = 850;
+            _reverseDelay = _hitDelay = _spinInput = 0;
+            foreach (var w in Wheels) w.Toe = w.Travel = w.Speed = w.Spin = w.Slip = w.LoadN = 0;
+            ChangeMode(Mode);
+            Body.Sleeping = false;
         }
 
         public void Command(double accelerator, double stop, double turn, bool locked)
@@ -126,6 +129,9 @@ namespace Kvartal.Vehicles.Drive
             var spec = Spec;
             double v = Math.Abs(Speed);
             double limit = spec.MaxSteerDeg * Math.PI / 180.0 / (1.0 + 0.009 * v * v);
+            // A held key asks for full lock. Past the angle the tyres can follow, the car only slides.
+            double reach = Math.Atan(spec.Wheelbase * spec.Grip[0] * 9.8 / Math.Max(1.0, v * v));
+            limit = Math.Min(limit, reach + spec.SteerSlipDeg * Math.PI / 180.0);
             double target = -_pedals.Z * limit;
             double rate = Math.Abs(target) < Math.Abs(Steer) || target * Steer < 0 ? 2.1 : 1.33;
             Steer = Mathf.MoveToward(Steer, target, rate * dt / (1.0 + 0.055 * v));
@@ -138,9 +144,12 @@ namespace Kvartal.Vehicles.Drive
                 Gear = Gear > 0 ? -1 : 1;
                 _reverseDelay = 0;
                 Shift = 0.24;
+                Brake = 0; // The other pedal is the brake now.
             }
-            Brake = Gear > 0 ? _pedals.Y : _pedals.X;
-            if (Mode == DriveMode.Park) Brake = 1;
+            double pedal = Gear > 0 ? _pedals.Y : _pedals.X;
+            // Keys are on or off; the brake pressure builds up and releases over a short time.
+            Brake = Mode == DriveMode.Park ? 1 :
+                Mathf.MoveToward(Brake, pedal, (pedal > Brake ? spec.BrakeApply : spec.BrakeRelease) * dt);
             Gas = Mathf.MoveToward(Gas, Brake < 0.01 ? (Gear > 0 ? _pedals.X : _pedals.Y) : 0.0, dt * 4.4);
             double factor = spec.FinalDrive * spec.Transfer;
             double ratio = (Gear < 0 ? spec.Reverse : spec.Gears[Gear - 1]) * factor;
@@ -280,8 +289,8 @@ namespace Kvartal.Vehicles.Drive
         /// <summary>One physics step (port of _physics_process). Call before the engine step.</summary>
         public void Step(double dt)
         {
-            if (!Active) return;
-            if (Body.Sleeping && Mode != DriveMode.Park) return;
+            // Forces would wake a sleeping body, so a resting car gets none until input or a collision.
+            if (Body.Sleeping) return;
             Vector3 up = Axis(Vector3.UnitY);
             Vector3 back = Axis(Vector3.UnitZ);
             Speed = -Mathf.Dot(Body.LinearVelocity, back);
@@ -308,15 +317,7 @@ namespace Kvartal.Vehicles.Drive
                 _rest += dt;
                 if (_rest > 0.5)
                 {
-                    if (Mode == DriveMode.Park)
-                    {
-                        Body.Frozen = true;
-                        Active = false;
-                    }
-                    else if (Contacts == 4)
-                    {
-                        Body.Sleeping = true;
-                    }
+                    if (Mode == DriveMode.Park || Contacts == 4) Body.Sleeping = true;
                 }
             }
             else

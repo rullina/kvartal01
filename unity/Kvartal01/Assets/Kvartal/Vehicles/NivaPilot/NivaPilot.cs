@@ -212,6 +212,7 @@ namespace Kvartal.Vehicles.Pilot
 
             if (Seated)
             {
+                if (!DrivingCheck && !paused && focused && locked && RecoverPressed()) car.Recover();
                 if (input.ChangeView)
                 {
                     CabinView = !CabinView;
@@ -344,6 +345,15 @@ namespace Kvartal.Vehicles.Pilot
 #endif
         }
 
+        static bool RecoverPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current?.rKey.wasPressedThisFrame == true;
+#else
+            return Input.GetKeyDown(KeyCode.R);
+#endif
+        }
+
         PilotInput ReadControls(out bool accepted)
         {
 #if ENABLE_INPUT_SYSTEM
@@ -422,7 +432,7 @@ namespace Kvartal.Vehicles.Pilot
             if (captured)
             {
                 help = "WASD · идти    Shift · бег    Пробел · прыжок    Ctrl · присесть    Мышь · смотреть";
-                if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    E · выйти";
+                if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    R · на колёса    E · выйти";
                 else if (AtDriverDoor()) help = "E · сесть за руль";
             }
             if (ComparisonMode && !Seated && captured)
