@@ -5,6 +5,7 @@
     "references": [
         "Kvartal.Actors.Civilian",
         "Kvartal.Bench.Editor",
+        "Kvartal.Contracts",
         "Kvartal.Core.Player",
         "Kvartal.DemoRange",
         "Kvartal.DemoRange.Editor",
