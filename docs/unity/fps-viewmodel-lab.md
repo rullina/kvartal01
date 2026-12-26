@@ -14,7 +14,7 @@ The script checks source SHA-256 values and extracts the required models, clips,
 
 In the Unity Test Runner’s EditMode tab, run `ImportedClipsMatchTheirModels` in `Kvartal.FpsViewmodelLab.EditMode`. This [test](../../unity/Kvartal01/Assets/Kvartal/FpsViewmodelLab/Tests/Editor/FpsViewmodelLabChecks.cs) calls `ValidateImport()`. If `Assets/FpsViewmodelLabLocal` is missing, Unity skips the test. Stage the assets and rerun it before relying on the result.
 
-The **Квартал 01 → FPS-стенд → Проверить импорт** label means “Verify imports”, but the [menu attribute](../../unity/Kvartal01/Assets/Kvartal/FpsViewmodelLab/Editor/FpsViewmodelLabScene.cs) is on `MakePlayable(Item[])`, a clip conversion helper. After the test passes, choose **Квартал 01 → FPS-стенд → Собрать и открыть сцену** to build and open the scene. Press Play.
+The **Verify imports** [menu attribute](../../unity/Kvartal01/Assets/Kvartal/FpsViewmodelLab/Editor/FpsViewmodelLabScene.cs) is on `MakePlayable(Item[])`, a clip conversion helper. After the test passes, choose [Create and open the FPS lab scene](editor-menus.md#previews-and-checks), then press Play.
 
 Manual Unity CI with `fps_viewmodel_lab=true` runs the EditMode assembly in GameCI. It downloads sources using the repository secret `FPS_LAB_ASSETS_READ_TOKEN` with `Contents: read` on `rullina/assets`.
 

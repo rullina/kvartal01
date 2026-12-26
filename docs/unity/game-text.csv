@@ -352,6 +352,7 @@
 "NivaPilot.cs","{car.Speed * 3.6f:0} км/ч    {gear}    {camera}","{car.Speed * 3.6f:0} km/h    {gear}    {camera}"
 "NivaPilot.cs","Щелчок · вернуть управление","Click · Regain control"
 "NivaPilot.cs","WASD · идти    Shift · бег    Пробел · прыжок    Ctrl · присесть    Мышь · смотреть","WASD · Walk    Shift · Run    Space · Jump    Ctrl · Crouch    Mouse · Look"
+"NivaPilot.cs","WASD · вести    Пробел · тормоз    C · камера    R · на колёса    E · выйти","WASD · Drive    Space · Brake    C · Camera    R · Right the car    E · Get out"
 "NivaPilot.cs","WASD · вести    Пробел · тормоз    C · камера    E · выйти","WASD · Drive    Space · Brake    C · Camera    E · Get out"
 "NivaPilot.cs","E · сесть за руль","E · Take the wheel"
 "NivaPilot.cs","    ЛКМ  огонь    F  удар    F2  сравнение","    LMB  Fire    F  Strike    F2  Compare"

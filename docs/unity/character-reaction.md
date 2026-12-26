@@ -22,7 +22,7 @@ The [Win64 run](https://github.com/rullina/kvartal01/actions/runs/50215743008/jo
 
 ## Run the demo
 
-Open `unity/Kvartal01` in Unity 6000.3.30f1. Select **Kvartal → Подготовить проект (URP, настройки игрока)** to prepare URP and player settings. Open `Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity` and press Play. The scene creates the mannequin and lights at startup. To use the Player, choose **Kvartal → Build labs (Win64)** and run this command in `Build/Labs/Win64`.
+Open `unity/Kvartal01` in Unity 6000.3.30f1. Use the [Kvartal menu](editor-menus.md#project-and-builds) to configure URP and Player settings. Open `Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity` and press Play. The scene creates the mannequin and lights at startup. To use the Player, choose **Kvartal → Build labs (Win64)** and run this command in `Build/Labs/Win64`.
 
 ```powershell
 .\Kvartal01.exe -kvReactionDemo
