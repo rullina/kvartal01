@@ -63,6 +63,81 @@ loop.Frame(true,true,true,false,true,false,true,1.0/60);
 Is(loop.Shots==1 && loop.Aiming && loop.Weapon.Ammo.Mag==7,"fresh press on tick 14 fires with aim");
 loop.Reset();
 Is(!loop.Weapon.Drawn && loop.Simulation.Shots.Count==0 && loop.Weapon.Ammo.Mag==8,"reset during shot restores draw and ammo");
+var rig = new Rig();
+var game = new D1Loop(new User(), new SystemRandomSource(9), rig);
+var lane = new World();
+int hits = 0, discharges = 0, knifeHits = 0;
+game.Simulation.HitLanded += hit => { hits++; if (hit.Source == "knife") knifeHits++; };
+game.Simulation.Discharged += (_, _) => discharges++;
+void Play(WeaponSlot? slot = null, bool fire = false, bool hold = false, bool reload = false,
+          bool ready = true, bool clear = true, double dt = .4) =>
+    game.Frame(ready, fire || hold, false, reload, fire, reload, clear, dt, slot);
+void Step(int count)
+{
+    for (int i = 0; i < count; i++) game.Step(.02, lane);
+}
+
+Play(); Play(fire:true); Step(15); Play(hold:true);
+Is(rig.Visible && rig.Slot == WeaponSlot.M1911 && rig.Shots == 1 && game.Gun.Ammo.Mag == 7 &&
+    hits == 1 && lane.Target.TotalDamage == 25, "one M1911 hit per press through shared target");
+Play(reload:true);
+Is(rig.Reloads == 1 && !rig.Empty && game.Gun.Ammo.Reloading, "M1911 starts tactical clip");
+Play(WeaponSlot.AKX200, hold:true); Play(hold:true);
+Is(!game.Weapon.Ammo.Reloading && rig.Slot == WeaponSlot.AKX200 && game.Gun.Ammo.Mag == 30 &&
+    rig.Shots == 1, "switch cancels reload and blocks held trigger");
+Play(); Play(fire:true); Step(6); Play(hold:true, clear:false);
+Is(game.Gun.Ammo.Mag == 29, "held AKX200 checks obstruction on every shot");
+Play(hold:true); Step(6);
+Is(game.Gun.Ammo.Mag == 28 && rig.Shots == 3 && hits == 3 && lane.Target.TotalDamage == 75,
+    "automatic AKX200 shares hit delivery");
+Play(reload:true); Play(); Play();
+Is(game.Gun.Ammo.Mag == 30 && game.Gun.Ammo.Reserve == 238 && rig.Reloads == 2 && !rig.Empty,
+    "AKX200 tactical clip seats only missing rounds");
+game.Gun.Ammo.Mag = 0;
+Play(reload:true); Play(); Play();
+Is(rig.Empty && game.Gun.Ammo.Reloading, "empty reload uses longer rig timing");
+Play(); Play();
+Is(game.Gun.Ammo.Mag == 30 && game.Gun.Ammo.Reserve == 208, "empty reload completes once");
+Play(WeaponSlot.Knife); Play(reload:true, fire:true); Step(51);
+Is(game.Gun == null && rig.Swings == 1 && rig.Reloads == 3 && hits == 3 && lane.Observer.Hits == 0,
+    "knife cannot reload, hit the player or reach a distant target");
+lane.TargetZ = -1;
+Play(fire:true); Step(15); Play(fire:true);
+Is(knifeHits == 0 && rig.Swings == 2, "knife waits for contact and rejects overlapping swings");
+Step(36);
+Is(knifeHits == 1 && lane.Target.TotalDamage == 100 && game.Simulation.Shots.Count == 0 &&
+    discharges == 3, "one nearby knife hit without a gunshot or projectile");
+lane.HasWall = true;
+Play(fire:true); Step(51);
+Is(lane.Wall.Hits == 1 && lane.Target.Hits == 4, "cover intercepts knife contact");
+Play(fire:true); Play(ready:false); Step(51);
+Is(!rig.Visible && knifeHits == 2, "losing control cancels a pending strike");
+Play(fire:true); Step(51);
+Is(rig.Swings == 4 && knifeHits == 2, "held click cannot strike on vehicle exit");
+Play(); Play(fire:true); Play(WeaponSlot.M1911); Step(51);
+Is(knifeHits == 2 && game.Gun.Ammo.Mag == 7 && game.Gun.Ammo.Reserve == 40,
+    "switch cancels a pending strike and restores pistol ammo");
+Play(reload:true); Play(); Play();
+Is(game.Gun.Ammo.Mag == 8 && game.Gun.Ammo.Reserve == 39, "M1911 reload completes");
+Play(WeaponSlot.AKX200); game.Reset();
+Is(rig.Slot == WeaponSlot.M1911 && !rig.Visible && game.Gun.Ammo.Reserve == 40, "restart resets selection");
+Play(WeaponSlot.AKX200);
+Is(game.Gun.Ammo.Reserve == 240, "restart resets rifle ammo");
+
+sealed class Rig : IWeaponRig
+{
+    public WeaponSlot Slot;
+    public int Shots, Reloads, Swings;
+    public bool Visible, Empty;
+    public WeaponOptions Timings(WeaponSlot slot) => new WeaponOptions { ReloadClipSeconds = 1, ReloadFullClipSeconds = 2 };
+    public void Select(WeaponSlot slot) => Slot = slot;
+    public void Fire() => Shots++;
+    public void Reload(bool empty) { Reloads++; Empty = empty; }
+    public float Swing() { Swings++; return 1; }
+    public void Show(bool visible) => Visible = visible;
+    public void SetBaseFieldOfView(float verticalDegrees) { }
+}
+
 sealed class User : IWeaponUser {
  public double Crouch=>0; public double Zoom=>0; public bool Held=>false; public double Pitch{get;set;} public double Yaw{get;set;}
  public Vec3 CamPosition=>Vec3.Zero; public Vec3 CamForward=>new Vec3(0,0,-1);
@@ -74,6 +149,7 @@ sealed class World : IBulletWorld
     public readonly Counter Wall = new();
     public readonly Counter Observer = new();
     public int Segments;
+    public float TargetZ = -3;
     public bool Block = true;
     public bool HasWall;
     public bool TryGetPlayerPosition(out Vec3 position)
@@ -88,7 +164,7 @@ sealed class World : IBulletWorld
         // Ordered planes simulate a neutral range; the player plane is explicitly filtered.
         if (!excludePlayer && Crosses(-0.2f, Observer, out hit)) return true;
         if (HasWall && Crosses(-0.45f, Wall, out hit)) return true;
-        if (Block && Crosses(-3f, Target, out hit)) return true;
+        if (Block && Crosses(TargetZ, Target, out hit)) return true;
         hit = default;
         return false;
 

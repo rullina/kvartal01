@@ -32,9 +32,7 @@ jobs:
           GH_TOKEN: ${{ secrets.FPS_LAB_ASSETS_READ_TOKEN }}
         run: |
           set -euo pipefail
-          gh release download temp-democompare-safe-to-delete --repo rullina/assets \
-            --pattern DemoCompare-Win64-Kit.zip --dir "$RUNNER_TEMP/kit"
-          python tools/demo-compare/stage_kit.py "$RUNNER_TEMP/kit/DemoCompare-Win64-Kit.zip"
+          python tools/demo-compare/stage_kit.py --download
           out=tools/demo-compare/probe/bin/Release/net8.0
           dotnet build tools/demo-compare/probe/Probe.csproj -c Release
           # The kit's ARSA bridge predates the arena settings: build it from the pinned source.

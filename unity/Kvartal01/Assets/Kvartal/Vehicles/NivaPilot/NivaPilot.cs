@@ -35,6 +35,7 @@ namespace Kvartal.Vehicles.Pilot
         string note;
         GUIStyle label;
         CourtyardPauseMenu pauseMenu;
+        float lastBaseFov;
 
         // Public interface for one player and one camera. Listeners do not set the camera pose.
         public event Action<bool> ViewReady;
@@ -57,7 +58,8 @@ namespace Kvartal.Vehicles.Pilot
         public Vector3 GroundDisplacement { get; private set; }
         public float VehicleSpeed => car != null ? car.Speed : 0f; // m/s
         public int VehicleGear => car != null ? car.Gear : 0;
-        public float BaseFieldOfView => ViewFov; // vertical degrees
+        public float BaseFieldOfView => pauseMenu != null && view != null
+            ? pauseMenu.VerticalFov(view.aspect) : ViewFov;
 
         bool AllowsFootAction(bool focused, bool locked, float timeScale, int frame) =>
             !Seated && isActiveAndEnabled && walker != null && walker.enabled && walker.gameObject.activeInHierarchy &&
@@ -121,7 +123,6 @@ namespace Kvartal.Vehicles.Pilot
             yaw = ComparisonMode ? 43f : walker.transform.eulerAngles.y;
             pitch = 9f;
             view.nearClipPlane = .035f;
-            view.fieldOfView = ViewFov;
             if (!DrivingCheck) Cursor.lockState = CursorLockMode.Locked;
             if (courtyard)
             {
@@ -137,6 +138,7 @@ namespace Kvartal.Vehicles.Pilot
                 }
                 Debug.Log($"KV-PLAYABLE START mode={(DrivingCheck ? "smoke" : "normal")} scene={gameObject.scene.name} sha={sourceRevision}");
             }
+            view.fieldOfView = lastBaseFov = BaseFieldOfView;
         }
 
         void OnEnable() => blockedFrame = ControlContext().Frame;
@@ -304,7 +306,10 @@ namespace Kvartal.Vehicles.Pilot
             }
             UpdateViewPose(Time.deltaTime, frame);
             bool ready = CanUseWeapon;
-            if (!ready) view.fieldOfView = BaseFieldOfView;
+            // Leave an active weapon zoom intact unless the player changes the base view.
+            float baseFov = BaseFieldOfView;
+            if (!ready || baseFov != lastBaseFov) view.fieldOfView = baseFov;
+            lastBaseFov = baseFov;
             ViewReady?.Invoke(ready);
         }
 

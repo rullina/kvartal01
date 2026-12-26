@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 [assembly: InternalsVisibleTo("Kvartal.Bench.Tests")]
 
-namespace Kvartal.Bench
+namespace Kvartal.Game
 {
     // W-11. One passive observer for both passes. No camera, input or per-frame logging.
     [DefaultExecutionOrder(10000)]
@@ -50,7 +50,7 @@ namespace Kvartal.Bench
 
         internal static M4FrameRecorder StartRecording(string run, string[] args)
         {
-            if (!Guid.TryParseExact(run, "N", out _) || Array.IndexOf(args, BenchRunner.Flag) >= 0)
+            if (!Guid.TryParseExact(run, "N", out _) || Array.IndexOf(args, "-kvBench") >= 0)
                 return null;
 
             var host = new GameObject("M4FrameRecorder");

@@ -3,6 +3,9 @@
     "references": [
         "Kvartal.Game",
         "Kvartal.Game.Editor",
+        "Kvartal.DemoRange",
+        "Kvartal.DemoPistol",
+        "Kvartal.FpsViewmodelLab",
         "Kvartal.Vehicles.NivaPilot",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
