@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "5fa58ab",
+  "base": "ae398f4",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "Kvartal 01 is a set of separate test demos, not one game yet. Two are worth playing: the courtyard (walk, drive the Niva, shoot a pistol, one police officer) and the combat room (physics dummies, three weapons, a car). Both are rough.",
   "current": "P1",
@@ -37,7 +37,7 @@
         {"id": "P1.3", "name": "Split the Niva pilot into walking, driving and camera parts", "short": "Split walk, drive, camera", "done": "No behaviour change; current tests and route check pass.", "model": "Sol High", "needs": ["P1.1"], "state": "done"},
         {"id": "P1.4", "name": "Real player controller", "done": "The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
         {"id": "P1.5", "name": "One scale standard", "done": "Player, people, doors and cars are true size; a CI check reports every character height within 3 cm.", "model": "Sol Medium", "needs": ["P1.1"]},
-        {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"]},
+        {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
         {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"]},
         {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Sol Medium", "needs": ["P1.1"]},
         {"id": "P1.9", "name": "Pause, restart, settings", "done": "Restart restores the start state; mouse, volume and field of view are saved.", "model": "Sol Medium", "needs": ["P1.1"]}

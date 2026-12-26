@@ -260,6 +260,19 @@ namespace Kvartal.DemoVehicle.Tests
         }
 
         [Test]
+        public void FreeLookReturnsOnlyWhileMoving()
+        {
+            Enter();
+            var yaw = typeof(NivaPilot).GetField("yaw", BindingFlags.Instance | BindingFlags.NonPublic);
+            yaw.SetValue(pilot, 90f);
+            Call(pilot, "ReturnFreeLook", Vector2.zero, 2f);
+            Assert.That((float)yaw.GetValue(pilot), Is.EqualTo(90f), "a parked car keeps the look");
+            car.GetComponent<Rigidbody>().linearVelocity = 3f * Vector3.forward;
+            Call(pilot, "ReturnFreeLook", Vector2.zero, .5f);
+            Assert.That((float)yaw.GetValue(pilot), Is.EqualTo(30f).Within(.01f));
+        }
+
+        [Test]
         public void GateRequiresActiveWalkingFocusLockAndNoPause()
         {
             int frame = Time.frameCount;
