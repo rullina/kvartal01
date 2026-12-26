@@ -200,9 +200,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public void ShowHit(Vector3 point, Vector3 normal, bool plate) => feedback.Play(point, normal, plate);
 
         // Returns the number of wounds this part now carries.
-        public int Wound(SkinHit hit, Vector3 direction, bool through)
+        public int Wound(SkinHit hit, Vector3 direction, bool through, HivemindPool hive = null)
         {
-            feedback.Bleed(model, hit, direction, through);
+            feedback.Bleed(model, hit, direction, through, hive);
             return ++wounds[hit.Part];
         }
 

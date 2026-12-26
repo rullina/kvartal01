@@ -157,10 +157,11 @@ namespace Kvartal.DemoCompare.RoomRuntime
         }
 
         // Round wounds that follow the skin, and blood: the pack's splash, or fine drops and a haze.
-        public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through)
+        public void Bleed(ArsaModelView model, SkinHit hit, Vector3 direction, bool through, HivemindPool hive)
         {
             Stick(model, hit, hit.Normal, .085f);
-            bool volumetric = !BloodStyle.Own && SpawnVolume(hit.Point, hit.Normal);
+            if (hive != null) hive.Play(hit.Point, direction);
+            bool volumetric = hive != null || (!BloodStyle.Own && SpawnVolume(hit.Point, hit.Normal));
             float scale = BloodStyle.Size / BloodStyle.DefaultSize;
             if (!volumetric)
             {

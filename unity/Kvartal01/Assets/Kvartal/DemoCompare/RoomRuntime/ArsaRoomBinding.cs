@@ -508,6 +508,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 disposed = true;
                 try
                 {
+                    hive?.Dispose();
                     if (input) input.End();
                     try { Grab?.Dispose(); }
                     finally { firstPerson?.Dispose(); }
