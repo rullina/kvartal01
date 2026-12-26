@@ -1,11 +1,11 @@
 ---
 name: poligon
-description: Compare prompts, skills, models, or effort on quality, failures, and total cost. Skip app tests and simple edits.
+description: Benchmark («Полигон») compares prompts, skills, models, or effort on request. Measure quality, failures, and total cost. Skip app tests and simple edits.
 ---
 
 # Benchmark
 
-Use English. State the user decision. Preserve permissions. This skill alone authorizes no spending, agents, chats, publication, or project edits. Label self-checks.
+Use English for work. Follow AGENTS.md for chat language. State the decision the user faces. Preserve permissions. This skill alone authorizes no spending, agents, chats, publication, or project edits. Label self-checks.
 
 ## Freeze
 
@@ -15,9 +15,9 @@ Include typical, difficult, near-miss, reversed, and fresh holdout cases. Vary o
 
 ## Run
 
-When authorized, isolate copies and contexts. Hide keys, other answers, and future turns. Disclose facts when asked. Say “I don’t know” for unknowns. Verify actual model and effort from metadata. Report unavailable settings. Keep every turn, error, interruption, and retry. Never substitute a better repeat.
+When authorized, isolate copies and contexts. Hide keys, other answers, and future turns. Disclose facts when asked. Say “I don’t know” for unknowns. Verify actual model and effort from metadata. If a configuration is unavailable, report it without substituting another. Keep every turn, error, interruption, and retry. Never substitute a better repeat.
 
-Verify actions, files, calculations, and tests. For judgment calls shuffle and anonymize replies with task conditions intact. Grade acceptability before preference. Allow ties and joint failure. Check disputed reviewers against known good and bad answers. Disclose unblinding.
+Verify actions, files, calculations, and tests. For judgment calls shuffle and anonymize replies with task conditions intact. Grade acceptability before preference. Allow ties and joint failure. Check disputed reviewers against known good and bad answers. Disclose when reviewers know the versions and never call that review independent.
 
 ## Account
 
