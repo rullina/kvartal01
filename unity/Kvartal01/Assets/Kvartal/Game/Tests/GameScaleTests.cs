@@ -36,8 +36,8 @@ namespace Kvartal.Game.Tests
                     return collider;
                 }
 
-                Assert.That(GameScaleReport.Gap(Jamb(.5f), Jamb(-.5f), frame.transform.right),
-                    Is.EqualTo(1.6f).Within(.0001f));
+                Vector2 opening = GameScaleReport.Opening(Jamb(.5f), Jamb(-.5f), frame.transform.right);
+                Assert.That(opening.y - opening.x, Is.EqualTo(1.6f).Within(.0001f));
             }
             finally
             {

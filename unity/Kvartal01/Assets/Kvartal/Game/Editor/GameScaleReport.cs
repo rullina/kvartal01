@@ -187,7 +187,9 @@ namespace Kvartal.Game.Editor
             var jambs = Boxes(door, "Косяк");
             var partition = Boxes(school, "Стена между коридором и кабинетом");
             Vector3 across = door.right;
-            float roomWidth = Mathf.Min(Gap(jambs[0], jambs[1], across), Gap(partition[0], partition[1], across));
+            Vector2 frameOpening = Opening(jambs[0], jambs[1], across);
+            Vector2 wallOpening = Opening(partition[0], partition[1], across);
+            float roomWidth = Mathf.Min(frameOpening.y, wallOpening.y) - Mathf.Max(frameOpening.x, wallOpening.x);
             var header = Child(door, "Верх коробки").GetComponent<BoxCollider>();
             var wall = Child(school, "Стена над дверью кабинета").GetComponent<BoxCollider>();
             float roomHeight = Mathf.Min(Span(header, Vector3.up).x, Span(wall, Vector3.up).x) - Span(floor, Vector3.up).y;
@@ -195,7 +197,8 @@ namespace Kvartal.Game.Editor
 
             var sides = Boxes(school, "Простенок у входа");
             var lintel = Child(school, "Перемычка входа").GetComponent<BoxCollider>();
-            AppendOpening(report, "School entrance", Gap(sides[0], sides[1], school.forward),
+            Vector2 entrance = Opening(sides[0], sides[1], school.forward);
+            AppendOpening(report, "School entrance", entrance.y - entrance.x,
                 Span(lintel, Vector3.up).x - Span(floor, Vector3.up).y);
         }
 
@@ -216,11 +219,11 @@ namespace Kvartal.Game.Editor
             return boxes;
         }
 
-        internal static float Gap(BoxCollider first, BoxCollider second, Vector3 axis)
+        internal static Vector2 Opening(BoxCollider first, BoxCollider second, Vector3 axis)
         {
             var a = Span(first, axis);
             var b = Span(second, axis);
-            return Mathf.Max(a.x, b.x) - Mathf.Min(a.y, b.y);
+            return new Vector2(Mathf.Min(a.y, b.y), Mathf.Max(a.x, b.x));
         }
 
         static Vector2 Span(BoxCollider box, Vector3 axis)
