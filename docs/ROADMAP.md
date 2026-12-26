@@ -52,7 +52,7 @@ Walk, run, drive and shoot in one build, from one download.
 | P1.3 Split the Niva pilot into walking, driving and camera parts (done) | No behaviour change; current tests and route check pass. | P1.1 | Sol High |
 | P1.4 Real player controller (done) | The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each. | P1.3 | Sol High |
 | P1.5 One scale standard | Player, people, doors and cars are true size; a CI check reports every character height within 3 cm. | P1.1 | Sol Medium |
-| P1.6 New car camera | Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap. | P1.3 | Sol High |
+| P1.6 New car camera (done) | Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap. | P1.3 | Sol High |
 | P1.7 Weapons in the game | M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing. | P1.1, P0.2 | Astra High |
 | P1.8 Physics settings and frame-time log | Fixed step and collision layers are saved in the project; a key shows frame time and writes a log. | P1.1 | Sol Medium |
 | P1.9 Pause, restart, settings | Restart restores the start state; mouse, volume and field of view are saved. | P1.1 | Sol Medium |
