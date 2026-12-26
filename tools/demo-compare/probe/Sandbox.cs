@@ -278,6 +278,24 @@ static class Sandbox
                 Check(lowest < .8f && upAt > 0 && f.Top() > 1.3f, "a knocked-over fighter gets up again");
             }
 
+            // A car parked a couple of metres away passes its boxes on; that must not keep a fighter down.
+            {
+                using var f = new Fighter(engine, sdk, new BodyTuning());
+                f.Run(60);
+                Fighter.Must(f.Body.Car(Car(-1.95f, 6f)));
+                Fighter.Must(f.Body.Knock(new Vec3(0, 0, 6f)));
+                f.Run(1);
+                Fighter.Must(f.Body.Car(null));
+                f.Run(30);
+                float parked = f.Read()[0].Z + 4f;
+                for (int i = 0; i < 1200; i++)
+                {
+                    Fighter.Must(f.Body.Car(Car(parked, 0f)));
+                    f.Step();
+                }
+                Check(f.Top() > 1.3f, $"it gets up with the car parked nearby (top {f.Top():F2} m)");
+            }
+
             // The room probes every fighter for a grab: a miss must leave two recoveries alone, a hit must land.
             {
                 using var a = new Fighter(engine, sdk, new BodyTuning());

@@ -90,6 +90,8 @@ namespace Kvartal.DemoCompare.BackendOpen
                     carBox[at + 7] = b.Half.X; carBox[at + 8] = b.Half.Z; carBox[at + 9] = b.Half.Y;
                     carBox[at + 10] = b.Velocity.X; carBox[at + 11] = b.Velocity.Z; carBox[at + 12] = b.Velocity.Y;
                 }
+                Array.Copy(boxes, over, boxes.Length);
+                overCount = boxes.Length;
                 sdk.Check(sdk.Sandbox.Boxes(world, carBox, boxes.Length));
                 carHere = true;
                 used = true;

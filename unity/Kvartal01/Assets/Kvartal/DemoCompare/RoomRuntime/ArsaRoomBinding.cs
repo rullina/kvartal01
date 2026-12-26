@@ -212,6 +212,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public bool Arena => choice == BackendChoice.Arena;
             // Time spent stepping the fighters, in stopwatch ticks, since the session began.
             public long PhysicsTicks { get; private set; }
+            public long PoseTicks { get; private set; }
             public string Revision => Arena
                 ? "ARSA " + ArsaBackend.SdkRevision.Substring(0, 7) + " + Open " + OpenSdk.Revision.Substring(0, 7)
                 : actors[0].Revision;

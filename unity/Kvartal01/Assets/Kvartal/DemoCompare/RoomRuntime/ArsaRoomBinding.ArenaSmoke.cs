@@ -81,8 +81,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 var side = arsa ? "ARSA" : "Open";
                 int target = arsa ? 3 : 11, head = arsa ? 4 : 12, leg = arsa ? 11 : 1;
                 float before = s.Part(target, head).y;
-                var shin = s.Part(target, leg);
-                s.Shoot(target, shin + new Vector3(0f, .1f, 1.6f), shin);
+                // Aim at the drawn thigh: a part's anchor may sit at its joint, off the skin.
+                var from = s.Part(target, leg) + new Vector3(0f, .1f, 1.6f);
+                string shot = s.Facing(target, leg, from, out var thigh) ? s.Shoot(target, from, thigh) : "no skin";
                 float lowest = before;
                 for (int i = 0; i < 8; i++)
                 {
@@ -90,7 +91,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     lowest = Mathf.Min(lowest, s.Part(target, head).y);
                 }
                 Verdict($"a leg wound bends the {side} civilian", before - lowest > .05f && !s.Actors[target].Down,
-                    $"head {before:F2} -> {lowest:F2} m, health {s.Actors[target].Health:F0}");
+                    $"{shot}, head {before:F2} -> {lowest:F2} m, health {s.Actors[target].Health:F0}");
             }
 
             // Both blood effects, one frame each.
@@ -165,13 +166,14 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 s.Settings.arsaCivilians = s.Settings.openCivilians = perSide - perSide / 5;
                 s.Respawn();
                 yield return Ticks(s, 60);
-                long ticks = s.Ticks, physics = s.PhysicsTicks;
+                long ticks = s.Ticks, physics = s.PhysicsTicks, poses = s.PoseTicks;
                 float began = Time.realtimeSinceStartup;
                 int frames = Time.frameCount;
                 yield return Ticks(s, 60);
                 long ran = s.Ticks - ticks;
-                Debug.Log($"KV-PERF {s.Actors.Count} fighters: physics " +
-                    $"{(s.PhysicsTicks - physics) * 1000.0 / System.Diagnostics.Stopwatch.Frequency / ran:F1} ms/tick, " +
+                double toMs = 1000.0 / System.Diagnostics.Stopwatch.Frequency / ran;
+                Debug.Log($"KV-PERF {s.Actors.Count} fighters: physics {(s.PhysicsTicks - physics) * toMs:F1} ms/tick, " +
+                    $"poses {(s.PoseTicks - poses) * toMs:F1} ms/tick, " +
                     $"frame {(Time.realtimeSinceStartup - began) * 1000f / (Time.frameCount - frames):F0} ms, " +
                     $"cores {System.Environment.ProcessorCount}");
                 yield return Save("arena-perf-" + s.Actors.Count);
@@ -222,6 +224,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     if (actor.Arsa == arsa && !actor.Down && actor.PartPosition(arsa ? 4 : 12).y > 1.2f) count++;
                 return count;
             }
+
+            public bool Facing(int actor, int part, Vector3 eye, out Vector3 point) =>
+                actors[actor].TryFacingPoint(part, eye, out point);
 
             public int Alive(bool arsa)
             {
