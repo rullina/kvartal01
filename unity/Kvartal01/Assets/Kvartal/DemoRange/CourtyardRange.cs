@@ -1,7 +1,9 @@
 using System;
 using Kvartal.Actors.Civilian;
 using Kvartal.Contracts;
+#if !KVARTAL_GAME
 using Kvartal.I13;
+#endif
 using Kvartal.Core.Ballistics;
 using Kvartal.DemoAudio;
 using Kvartal.DemoPistol;
@@ -33,7 +35,9 @@ namespace Kvartal.DemoRange
 
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
+#if !KVARTAL_GAME
         DuoSession duo;
+#endif
         GUIStyle ammo;
         D1View weaponView;
         D2Encounter encounter;
@@ -92,6 +96,7 @@ namespace Kvartal.DemoRange
                 boxPush = feet.gameObject.AddComponent<CourtyardBoxPush>();
                 boxPush.Box = roomBox;
             }
+#if !KVARTAL_GAME
             if (DuoSession.Requested)
             {
                 encounter.Officer.gameObject.SetActive(false);
@@ -99,6 +104,7 @@ namespace Kvartal.DemoRange
                 duo.Install(yard.parent, view, session, pilot);
             }
             else
+#endif
             {
                 pilot.Exited += encounter.AfterExit;
                 if (yarikMaterial)
@@ -123,8 +129,11 @@ namespace Kvartal.DemoRange
                 ResetRun();
                 return;
             }
+#if !KVARTAL_GAME
             if (duo) duo.AfterView(ready && !health.IsDowned);
-            else session.TickAfterView(ready);
+            else
+#endif
+                session.TickAfterView(ready);
             if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 
@@ -142,7 +151,9 @@ namespace Kvartal.DemoRange
         void ResetRun()
         {
             resetting = true;
+#if !KVARTAL_GAME
             if (duo) duo.enabled = false;
+#endif
             session.ResetSession();
             target.ClearMarks();
             health.Revive();
@@ -155,7 +166,9 @@ namespace Kvartal.DemoRange
 
         void OnDisable()
         {
+#if !KVARTAL_GAME
             if (duo) duo.enabled = false;
+#endif
             if (pilot)
             {
                 pilot.ViewReady -= AfterView;
@@ -175,7 +188,9 @@ namespace Kvartal.DemoRange
             if (ammo == null)
             {
                 ammo = new GUIStyle(GUI.skin.label);
+#if !KVARTAL_GAME
                 if (duo) ammo.font = Resources.Load<Font>("KvartalPauseFont");
+#endif
             }
             GUI.Label(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
                 $"{session.Magazine} / {session.Reserve}", ammo);

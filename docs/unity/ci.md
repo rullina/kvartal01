@@ -42,4 +42,14 @@ The [first run](https://github.com/rullina/kvartal01/actions/runs/50192838848) a
 
 For local Docker diagnostics with a compatible .ulf or serial activation, run `sh tools/unity-ci/run.sh import unity/Kvartal01`. Check controls on native Windows and assess sound and FPS on the PC.
 
-For PRs changing `Assets/Kvartal/CharacterReactionDemo/`, GameCI adds the [mannequin test](character-reaction.md) as the second player scene and runs `-kvReactionCheck` under Wine after the route. The runner uses the player, frames and log. The Unity job summary lists the result and build SHA.
+## Manual labs
+
+The game build contains only CourtyardNiva. For the lab player, run **Unity** with `build=true`, choose `labs` and leave other switches off. Select `reaction` (mannequin), `officer` (impact and keyboard entry), `duel` (capture and controls), `zvezda` (84 trials and Duo) or `all`.
+
+```sh
+gh workflow run unity.yml -R rullina/kvartal01 --ref main -f labs=all
+```
+
+The manual job builds `Build/Labs/Win64/Kvartal01.exe` and runs the selected checks under Wine. It cannot publish or save a game ZIP. The FPS stand and DemoCompare keep their own workflows.
+
+For local checks use **Kvartal → Build labs (Win64)**. Launch the lab player with `-kvReactionDemo`, `-kvOfficerLab` or `-kvDuel`. With no flags the lab player opens the courtyard, also the duel exit destination. The Zvezda checks stage native libraries in a disposable copy on CI.

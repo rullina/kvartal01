@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-26",
-  "base": "060dd6c",
+  "base": "2e9e1b4",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
   "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and use the PM pistol. The M1911, AKX200 and knife are still in the combat room. Enemy navigation and physics trials are progressing in parallel.",
   "current": "P1",
@@ -159,8 +159,8 @@
       "problems": ["Chapters, checkpoints and save slots are written but not hosted."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Core/State", "unity/Kvartal01/Assets/Kvartal/Core/StateUnity"]},
     {"id": "build", "name": "Builds and speed", "state": "demo", "phase": "P1",
-      "today": "GameBuild creates Kvartal01.exe. The Win64 build from run 51935443272 starts in the courtyard by default.",
-      "problems": ["The build still includes lab scenes. Verify frame times on the target PC after P1.8."],
+      "today": "GameBuild builds the courtyard alone. The manual Unity labs job builds a separate player for the mannequin, officer, duel and Zvezda checks.",
+      "problems": ["Verify frame times on the target PC after P1.8."],
       "code": [".github/workflows", "unity/Kvartal01/Assets/Kvartal/Game/Editor/GameBuild.cs", "unity/Kvartal01/Assets/Kvartal/Game/KvartalGame.cs"]}
   ],
   "foundation": [

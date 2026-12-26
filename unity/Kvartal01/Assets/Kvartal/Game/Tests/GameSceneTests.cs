@@ -2,6 +2,7 @@ using System.Linq;
 using Kvartal.Game.Editor;
 using Kvartal.Vehicles.Pilot;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,6 +11,28 @@ namespace Kvartal.Game.Tests
 {
     public class GameSceneTests
     {
+        [Test]
+        public void LabBuildKeepsCourtyardAtZeroAndAllManualScenes()
+        {
+            string[] scenes = LabBuild.Scenes("courtyard");
+            Assert.AreEqual("courtyard", scenes[0]);
+            CollectionAssert.AreEquivalent(new[] { "CharacterReactionDemo", "OfficerImpactLab", "StandingDuel" },
+                scenes.Skip(1).Select(path => AssetDatabase.LoadAssetAtPath<SceneAsset>(path).name));
+        }
+
+        [Test]
+        public void GameFilterDistinguishesLabModulesFromGameplayAndLeavesOtherBuildsAlone()
+        {
+            string[] labs = { "Kvartal.CharacterReactionDemo.dll", "Kvartal.OfficerImpactLab.dll",
+                "Kvartal.Duel.dll", "Kvartal.Zvezda.dll", "Managed/Kvartal.DemoCompare.RoomRuntime.dll",
+                "Plugins/x86_64/kv_dc_arsa.dll", "Kvartal.Bench.dll" };
+            string[] game = { "Kvartal.Game.dll", "Kvartal.DemoRange.dll", "Kvartal.DemoReactions.dll",
+                "Kvartal.DemoPistol.dll", "Kvartal.Vehicles.NivaPilot.dll", "Kvartal.Bootstrap.dll" };
+            Assert.IsTrue(labs.All(GameBuildFilter.IsLabModule));
+            Assert.IsFalse(game.Any(GameBuildFilter.IsLabModule));
+            Assert.AreSame(labs, new GameBuildFilter().OnFilterAssemblies(BuildOptions.StrictMode, labs));
+        }
+
         [Test]
         public void GameSceneHasOneGameRootAndThePlayableCourtyard()
         {
