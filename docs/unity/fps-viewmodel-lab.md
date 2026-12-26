@@ -12,7 +12,11 @@ python tools/fps-viewmodel-lab/stage.py <package-directory>
 
 The script checks source SHA-256 values and extracts the required models, clips, textures, materials and KINEMATION sounds with original GUIDs. Unity creates the scene and knife material under the Git-ignored `Assets/FpsViewmodelLabLocal/`. Use a clean checkout if full packages with those GUIDs already exist.
 
-In Unity select **Квартал 01 → FPS-стенд → Проверить импорт** to verify imports, then **Собрать и открыть сцену** to build and open the scene. Press Play. For automated checks, select `Kvartal.FpsViewmodelLab.EditMode` in the Test Runner's EditMode tab. Manual Unity CI with `fps_viewmodel_lab=true` runs the same check in GameCI. It downloads sources using the repository secret `FPS_LAB_ASSETS_READ_TOKEN` with `Contents: read` on `rullina/assets`.
+In the Unity Test Runner’s EditMode tab, run `ImportedClipsMatchTheirModels` in `Kvartal.FpsViewmodelLab.EditMode`. This [test](../../unity/Kvartal01/Assets/Kvartal/FpsViewmodelLab/Tests/Editor/FpsViewmodelLabChecks.cs) calls `ValidateImport()`. If `Assets/FpsViewmodelLabLocal` is missing, Unity skips the test. Stage the assets and rerun it before relying on the result.
+
+The **Квартал 01 → FPS-стенд → Проверить импорт** label means “Verify imports”, but the [menu attribute](../../unity/Kvartal01/Assets/Kvartal/FpsViewmodelLab/Editor/FpsViewmodelLabScene.cs) is on `MakePlayable(Item[])`, a clip conversion helper. After the test passes, choose **Квартал 01 → FPS-стенд → Собрать и открыть сцену** to build and open the scene. Press Play.
+
+Manual Unity CI with `fps_viewmodel_lab=true` runs the EditMode assembly in GameCI. It downloads sources using the repository secret `FPS_LAB_ASSETS_READ_TOKEN` with `Contents: read` on `rullina/assets`.
 
 | Control | Firearm | Knife |
 |---|---|---|
