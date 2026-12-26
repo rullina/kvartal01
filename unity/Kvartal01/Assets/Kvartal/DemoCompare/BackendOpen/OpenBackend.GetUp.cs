@@ -7,9 +7,12 @@ namespace Kvartal.DemoCompare.BackendOpen
     // pose into the standing one and then puts a fresh fighter on the spot.
     public sealed partial class OpenBackend
     {
-        // Seconds still before it is due to get up, and the hip height (m) under which it lies.
-        const float LieSeconds = 1.5f, LyingPelvis = .55f;
-        const int RiseTicks = 100;
+        // It gets up after lying this long with its hips this low and slower than this (m per tick).
+        // The SDK's own rule is not used: a car hit can leave it curled up or bracing for good.
+        const int LieTicks = 90, RiseTicks = 100;
+        const float LyingPelvis = .55f, StillStep = .005f;
+        Vec3 lastPelvis;
+        int still;
         // The car's boxes last passed to the world; only one right over the body keeps it down.
         readonly CarBox[] over = new CarBox[CarBoxes];
         int overCount;
@@ -18,6 +21,7 @@ namespace Kvartal.DemoCompare.BackendOpen
 
         void Remember()
         {
+            still = 0;
             if (sdk.Check(sdk.Snapshot(agent, rest, PartCount)) != PartCount)
                 throw new InvalidOperationException("Open Delirium++: Incomplete native snapshot.");
         }
@@ -29,10 +33,16 @@ namespace Kvartal.DemoCompare.BackendOpen
             try
             {
                 if (rising >= RiseTicks) FinishRise();
-                else if (rising == 0 && !down && grabbed < 0 &&
-                    sdk.Sandbox.ShouldGetUp(agent, LieSeconds) == 1 &&
-                    sdk.Check(sdk.Snapshot(agent, lying, PartCount)) == PartCount &&
-                    lying[2] < LyingPelvis && !Covered(At(lying, 0))) rising = 1;
+                else if (rising == 0 && !down && grabbed < 0)
+                {
+                    if (sdk.Check(sdk.Snapshot(agent, lying, PartCount)) != PartCount)
+                        return Failed("Open Delirium++: Incomplete native snapshot.");
+                    var pelvis = At(lying, 0);
+                    float x = pelvis.X - lastPelvis.X, y = pelvis.Y - lastPelvis.Y, z = pelvis.Z - lastPelvis.Z;
+                    lastPelvis = pelvis;
+                    still = pelvis.Y < LyingPelvis && x * x + y * y + z * z < StillStep * StillStep ? still + 1 : 0;
+                    if (still >= LieTicks && !Covered(pelvis)) rising = 1;
+                }
                 return Reply.Accept();
             }
             catch (InvalidOperationException e) { return Failed(e.Message); }
@@ -71,6 +81,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             agent = nextAgent;
             carHere = false;
             rising = 0;
+            still = 0;
         }
 
         // While rising the native agent still lies, so a ray meets the shown pose: a ball per part.

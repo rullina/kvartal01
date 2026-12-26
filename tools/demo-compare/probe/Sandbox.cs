@@ -278,6 +278,33 @@ static class Sandbox
                 Check(lowest < .8f && upAt > 0 && f.Top() > 1.3f, "a knocked-over fighter gets up again");
             }
 
+            // As in the arena: the car runs a fighter down, brakes and stops beside it, its boxes still passed.
+            // Open only: ARSA gets up by itself.
+            if (engine == "open")
+                foreach (var stop in new[] { 6f, 9f, 11f, 14f })
+                {
+                    using var f = new Fighter(engine, sdk, new BodyTuning());
+                    f.Run(60);
+                    float z = -6f, v = Speed;
+                    bool touched = false;
+                    for (int i = 0; i < 1100; i++)
+                    {
+                        if (z >= stop - v * v / 16f) v = Math.Max(0f, v - 8f / 60f);
+                        z += v / 60f;
+                        var parts = f.Read();
+                        if (!touched && parts.Any(p => Math.Abs(p.X) < .91f && Math.Abs(p.Z - z) < 1.89f + v / 30f))
+                        {
+                            touched = true;
+                            Fighter.Must(f.Body.Damage(chest, 52f, true));
+                            Fighter.Must(f.Body.Knock(new Vec3(0, 0, v)));
+                        }
+                        Fighter.Must(f.Body.Car(Math.Abs(parts[0].Z - z) < 5.5f ? Car(z, v) : null));
+                        f.Step();
+                        Fighter.Must(f.Body.CarHit());
+                    }
+                    Check(touched && f.Top() > 1.3f, $"run down, it gets up with the car stopped at {stop} m (top {f.Top():F2} m)");
+                }
+
             // A car parked a couple of metres away passes its boxes on; that must not keep a fighter down.
             {
                 using var f = new Fighter(engine, sdk, new BodyTuning());
