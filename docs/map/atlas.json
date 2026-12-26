@@ -1,8 +1,8 @@
 {
   "updated": "2026-12-26",
-  "base": "2e9e1b4",
+  "base": "2301f2f",
   "goal": "An open-world first-person game set in one Russian district: walk and drive anywhere, shoot, fight enemies that think, damage cars and buildings, and play story scenes.",
-  "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and use the PM pistol. The M1911, AKX200 and knife are still in the combat room. Enemy navigation and physics trials are progressing in parallel.",
+  "today": "P1 is underway. Kvartal01.exe starts in the courtyard. Run, crouch, jump, go prone, drive the Niva and switch between the M1911, AKX200 and knife. Enemy navigation and physics trials are progressing in parallel.",
   "current": "P1",
   "answered": [
     {"code": "work-english-rule-claude", "why": "The owner declined access to the map repository on 2026-12-25."}
@@ -12,7 +12,7 @@
     {"id": "map", "text": "When your map is ready, send it as files in the format under P4.", "why": "We do not access your map repository."}
   ],
   "play": [
-    {"name": "Courtyard", "what": "Move on foot, drive the Niva and use the PM pistol. The courtyard includes one officer, three adults in the school and Yarik.", "controls": "WASD move, mouse look, Shift run, Ctrl or C crouch, Z prone, Space jump. E enter or leave the Niva, C switch camera, Space brake. G lead, T follow, H cover, Esc pause.", "how": "Start Kvartal01.exe without arguments. For a new ZIP, run the Unity workflow with build and save_zip enabled.", "link": "https://github.com/rullina/kvartal01/actions/workflows/unity.yml"},
+    {"name": "Courtyard", "what": "Move on foot, drive the Niva and use the M1911, AKX200 and knife. The courtyard includes one officer, three adults in the school and Yarik.", "controls": "WASD move, mouse look, Shift run, Ctrl or C crouch, Z prone, Space jump. 1 M1911, 2 AKX200, 3 knife. Left click to attack, hold for automatic rifle fire. Right click to aim, R to reload. E enter or leave the Niva, C switch camera, Space brake. G lead, T follow, H cover, Esc pause.", "how": "Start Kvartal01.exe without arguments. For a new ZIP, run the Unity workflow with build and save_zip enabled.", "link": "https://github.com/rullina/kvartal01/actions/workflows/unity.yml"},
     {"name": "Combat room", "what": "Two physics engines side by side, M1911, AKX200 and knife, a Niva, many dummies with settings sliders. Dummies do not fight back.", "controls": "WASD move, mouse look, 3 4 5 weapons, E reload, F drive, Tab settings, R rebuild.", "how": "DemoCompare Win64 workflow. The player is a private draft release.", "link": "https://github.com/rullina/kvartal01/actions/workflows/demo-compare-win64.yml"}
   ],
   "phases": [
@@ -24,7 +24,7 @@
         {"id": "P0.1", "name": "New Atlas and roadmap", "done": "This page and ROADMAP.md come from one data file. You approved it on 2026-12-26.", "model": "Sol High", "state": "done"},
         {"id": "P0.2", "name": "Finish the open pull requests", "short": "Finish open pull requests", "done": "Hit freeze fix (#382), blood effect (#373) and translation PRs are merged or closed.", "model": "Sol Medium", "state": "active"},
         {"id": "P0.3", "name": "Fix the combat room camera and eye height", "short": "Arena camera and eye height", "done": "Merged in #382: driving keeps the camera behind the Niva; arena eye height is 1.66 m.", "model": "Sol Medium", "state": "done"},
-        {"id": "P0.4", "name": "Keep the model kit safe", "short": "Keep the model kit safe", "done": "The release named temp-democompare-safe-to-delete is renamed or copied and builds still pass. Deleting it today breaks them.", "model": "Sol Medium", "state": "active"}
+        {"id": "P0.4", "name": "Keep the model kit safe", "short": "Keep the model kit safe", "done": "Unity and DemoCompare stage the kit from democompare-model-kit-v1. If that copy is unavailable or fails SHA-256 verification, staging verifies and uses the original release.", "model": "Sol Medium", "state": "done"}
       ]
     },
     {
@@ -33,12 +33,12 @@
       "exit": "On your PC from one ZIP: walk, run, crouch, jump, climb steps; enter and leave the Niva; the camera follows; fire and reload the M1911 and AKX200, then use the knife; restart; no crash; a frame-time log is saved.",
       "tasks": [
         {"id": "P1.1", "name": "Game assembly and one build", "short": "One game build", "done": "CI builds Kvartal01.exe from a new Game module with the courtyard content; it starts in the game with no flags.", "model": "Sol High", "needs": [], "state": "done"},
-        {"id": "P1.2", "name": "Move test labs out of the game build", "short": "Move test labs out", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Astra High", "needs": ["P1.1"], "state": "active"},
+        {"id": "P1.2", "name": "Move test labs out of the game build", "short": "Move test labs out", "done": "The player contains no lab scene or lab module; lab checks run in a separate manual job.", "model": "Astra High", "needs": ["P1.1"], "state": "done"},
         {"id": "P1.3", "name": "Split the Niva pilot into walking, driving and camera parts", "short": "Split walk, drive, camera", "done": "No behaviour change; current tests and route check pass.", "model": "Sol High", "needs": ["P1.1"], "state": "done"},
         {"id": "P1.4", "name": "Real player controller", "done": "The already written controller (Core/Player) drives the player: run, crouch, jump, stairs, 1.74 m body, 1.59 m eyes. A PlayMode test covers each.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
         {"id": "P1.5", "name": "One scale standard", "done": "Player, people, doors and cars are true size; a CI check reports every character height within 3 cm.", "model": "Sol Medium", "needs": ["P1.1"], "state": "active"},
         {"id": "P1.6", "name": "New car camera", "done": "Centred chase view, smooth, avoids walls, free look that returns; no jumps on a scripted lap.", "model": "Sol High", "needs": ["P1.3"], "state": "done"},
-        {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"], "state": "active"},
+        {"id": "P1.7", "name": "Weapons in the game", "done": "M1911, AKX200 and knife work in the game with their arms; hits use the shared damage rules; the build fails if the weapon pack is missing.", "model": "Astra High", "needs": ["P1.1", "P0.2"], "state": "done"},
         {"id": "P1.8", "name": "Physics settings and frame-time log", "short": "Physics settings, frame log", "done": "Fixed step and collision layers are saved in the project; a key shows frame time and writes a log.", "model": "Astra High", "needs": ["P1.1"], "state": "active"},
         {"id": "P1.9", "name": "Pause, restart, settings", "done": "Restart restores the start state; mouse, volume and field of view are saved.", "model": "Astra High", "needs": ["P1.1"], "state": "active"}
       ]
@@ -118,10 +118,10 @@
       "today": "Dents, cracked glass, lamps follow the body.",
       "problems": ["Crashes do not change driving: the bent-wheel code is never called.", "No engine or tyre damage."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/Niva", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaUnity"]},
-    {"id": "weapons", "name": "Weapons", "state": "demo", "phase": "P1",
-      "today": "Courtyard: PM pistol. Combat room: M1911, AKX200, knife.",
-      "problems": ["Two separate weapon setups.", "Gun sounds are generated, not recorded.", "Combat room bullets are slow tracers, not real ballistics."],
-      "code": ["unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
+    {"id": "weapons", "name": "Weapons", "state": "game", "phase": "P1",
+      "today": "Courtyard and combat room share animated arms, M1911, AKX200 and knife. Courtyard attacks use one hit system. Game builds require both licensed packs.",
+      "problems": ["Both scenes use slow projectiles. Courtyard firing, reloads and knife reach still need a PC playtest."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardWeapons.cs", "unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
     {"id": "damagemodel", "name": "Health and hits", "state": "demo", "phase": "P1",
       "today": "Both demos track health and hit reactions.",
       "problems": ["Two different rule sets (officer 300, combat room 100).", "Shared damage rules exist but only the officer uses them."],
@@ -152,7 +152,7 @@
       "code": ["unity/Kvartal01/Assets/Kvartal/Story"]},
     {"id": "audio", "name": "Sound", "state": "game", "phase": "P1",
       "today": "Courtyard footsteps, car and impact sounds.",
-      "problems": ["Placeholder and generated sounds; real weapon recordings are missing."],
+      "problems": ["Courtyard weapons use package clips. Other effects still include generated sounds."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoAudio", "unity/Kvartal01/Assets/Kvartal/Sound"]},
     {"id": "ui", "name": "Menus and saves", "state": "game", "phase": "P1",
       "today": "Courtyard pause menu with mouse and volume settings.",
