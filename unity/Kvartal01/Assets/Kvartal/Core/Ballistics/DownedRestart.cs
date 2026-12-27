@@ -11,19 +11,24 @@ namespace Kvartal.Core.Ballistics
         public const double AutoDelay = 4.0;
 
         public double Elapsed { get; private set; }
-        public double Remaining => Math.Max(0.0, AutoDelay - Elapsed);
-        bool fired, suspended;
+        public double Remaining => Math.Max(0.0, nextAuto - Elapsed);
+        public bool Failed { get; private set; }
+        public bool ManualOnly { get; private set; }
+        public bool Pending { get; private set; }
+        double nextAuto = AutoDelay;
+        bool suspended;
 
-        /// <summary>Return true once per death, when the restart is due. Scaled dt keeps a paused game waiting.</summary>
-        public bool Tick(double dt, bool downed, bool pressed, bool active = true)
+        /// <summary>Use scaled game time. A rejected load gets one delayed retry, then fresh presses only.</summary>
+        public bool Tick(double dt, bool downed, bool pressed, bool active = true, Func<bool> request = null)
         {
             if (!downed)
             {
                 Elapsed = 0.0;
-                fired = suspended = false;
+                nextAuto = AutoDelay;
+                Pending = Failed = ManualOnly = suspended = false;
                 return false;
             }
-            if (fired) return false;
+            if (Pending) return false;
             // Discard the resume edge too. Focus changes can synthesize a key press.
             if (!active || !(dt > 0.0) || double.IsInfinity(dt))
             {
@@ -33,9 +38,25 @@ namespace Kvartal.Core.Ballistics
             if (suspended) pressed = false;
             suspended = false;
             Elapsed += dt;
-            if (Elapsed < AutoDelay && !(pressed && Elapsed >= ManualDelay)) return false;
-            fired = true;
-            return true;
+            if ((ManualOnly || Elapsed < nextAuto) && !(pressed && Elapsed >= ManualDelay)) return false;
+            Pending = true;
+            bool accepted = false;
+            try
+            {
+                // With no callback, the caller consumes the one-shot signal directly.
+                return accepted = request?.Invoke() ?? true;
+            }
+            finally
+            {
+                Pending = accepted;
+                if (accepted) Failed = ManualOnly = false;
+                else
+                {
+                    ManualOnly = Failed;
+                    Failed = true;
+                    nextAuto = Elapsed + AutoDelay;
+                }
+            }
         }
     }
 
@@ -44,12 +65,24 @@ namespace Kvartal.Core.Ballistics
     {
         public bool Pending { get; private set; }
 
-        public void Request(Func<bool> checkpoint, Action reload)
+        // Callers with synchronous, non-rejecting reloads signal failure by throwing.
+        public void Request(Func<bool> checkpoint, Action reload) =>
+            Request(checkpoint, () => { reload(); return true; });
+
+        public bool Request(Func<bool> checkpoint, Func<bool> reload)
         {
-            if (Pending) return;
-            // The callback may synchronously request another restart.
+            if (Pending) return false;
+            // A callback can reenter before its outcome is known.
             Pending = true;
-            if (checkpoint?.Invoke() != true) reload();
+            bool accepted = false;
+            try
+            {
+                return accepted = checkpoint?.Invoke() == true || reload();
+            }
+            finally
+            {
+                Pending = accepted;
+            }
         }
     }
 }

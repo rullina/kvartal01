@@ -11,7 +11,7 @@ namespace Kvartal.DemoRange
     /// <summary>Player combat feedback: health, red edge, hit direction arrows and the death screen.</summary>
     public sealed class CombatHud : MonoBehaviour
     {
-        System.Action requestRestart;
+        System.Func<bool> requestRestart;
         System.Func<bool> inCutscene;
         System.Func<int, int, float> hudScale;
         bool appPaused;
@@ -31,7 +31,7 @@ namespace Kvartal.DemoRange
 
         internal DamageOverlay Overlay => overlay;
 
-        internal void Bind(PlayerHealth player, NivaPilot driver, Camera camera, System.Action onRestart,
+        internal void Bind(PlayerHealth player, NivaPilot driver, Camera camera, System.Func<bool> onRestart,
             System.Func<bool> cinematic, System.Func<int, int, float> scale)
         {
             Unbind();
@@ -87,8 +87,8 @@ namespace Kvartal.DemoRange
                 hurt.Tick(Time.deltaTime);
                 overlay.Update(Time.deltaTime, hurt.Value, health.Hp, health.IsDowned);
             }
-            if (restart.Tick(Time.deltaTime, health.IsDowned, active && health.IsDowned && RestartPressed(), active))
-                requestRestart();
+            restart.Tick(Time.deltaTime, health.IsDowned, active && health.IsDowned && RestartPressed(),
+                active, requestRestart);
         }
 
         static bool RestartPressed()
@@ -202,8 +202,12 @@ namespace Kvartal.DemoRange
             Fill(new Rect(0f, 0f, width, height), new Color(.16f, 0f, 0f, Mathf.Lerp(.35f, .82f, fade)));
             GUI.color = Color.white;
             GUI.Label(new Rect(0f, height * .5f - 70f, width, 60f), "You are down", title);
-            string hint = $"Restarting in {System.Math.Ceiling(restart.Remaining):0}";
-            if (restart.Elapsed >= DownedRestart.ManualDelay) hint += "    ·    R  restart now";
+            string hint = restart.Pending ? "Restarting..." :
+                restart.ManualOnly ? "Restart failed. Press R to retry." :
+                restart.Failed ? $"Restart failed. Retrying in {System.Math.Ceiling(restart.Remaining):0}" :
+                $"Restarting in {System.Math.Ceiling(restart.Remaining):0}";
+            if (!restart.Pending && !restart.ManualOnly && restart.Elapsed >= DownedRestart.ManualDelay)
+                hint += "    ·    R  restart now";
             GUI.Label(new Rect(0f, height * .5f + 4f, width, 30f), hint, caption);
         }
 

@@ -83,6 +83,96 @@ namespace Kvartal.Core.Tests
         }
 
         [Fact]
+        public void ThrowingFallbackReleasesGuardAndAllowsRetry()
+        {
+            var run = new RunRestart();
+            int reloads = 0;
+            Assert.Throws<System.InvalidOperationException>(() =>
+                run.Request(null, () => throw new System.InvalidOperationException()));
+            Assert.False(run.Pending);
+            run.Request(null, () => reloads++);
+            Assert.Equal(1, reloads);
+        }
+
+        [Fact]
+        public void RejectedFallbackExcludesNestedRequestsAndReleasesBothGuards()
+        {
+            var run = new RunRestart();
+            var timer = new DownedRestart();
+            int calls = 0;
+            bool Load()
+            {
+                calls++;
+                Assert.True(timer.Pending);
+                Assert.True(run.Pending);
+                Assert.False(run.Request(null, () => true));
+                Assert.False(timer.Tick(10, true, true, request: () => true));
+                return false;
+            }
+
+            Assert.False(timer.Tick(4, true, false, request: () => run.Request(() => false, Load)));
+            Assert.False(run.Pending);
+            Assert.False(timer.Pending);
+            Assert.True(timer.Failed);
+            Assert.Equal(1, calls);
+            Assert.True(timer.Tick(.01, true, true, request: () => run.Request(null, () => true)));
+            Assert.True(run.Pending);
+            Assert.True(timer.Pending);
+            Assert.False(timer.Tick(10, true, true, request: Load));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void ExceptionReleasesBothGuardsAndDoesNotAttemptAnotherLoadInTheSameFrame(bool checkpointThrows)
+        {
+            var timer = new DownedRestart();
+            var run = new RunRestart();
+            int fallbacks = 0;
+            bool Checkpoint() => checkpointThrows ? throw new System.IO.IOException() : false;
+            bool Fallback()
+            {
+                fallbacks++;
+                throw new System.IO.IOException();
+            }
+
+            Assert.Throws<System.IO.IOException>(() =>
+                timer.Tick(1, true, true, request: () => run.Request(Checkpoint, Fallback)));
+            Assert.Equal(checkpointThrows ? 0 : 1, fallbacks);
+            Assert.False(run.Pending);
+            Assert.False(timer.Pending);
+            Assert.True(timer.Failed);
+            Assert.True(timer.Tick(.02, true, true, request: () => run.Request(() => true, Fallback)));
+            Assert.Equal(checkpointThrows ? 0 : 1, fallbacks);
+        }
+
+        [Fact]
+        public void OnlyOneDelayedRetryThenManualUntilAnotherDeath()
+        {
+            var timer = new DownedRestart();
+            int attempts = 0;
+            bool Reject() { attempts++; return false; }
+            Assert.False(timer.Tick(10, true, false, request: Reject));
+            Assert.Equal(4, timer.Remaining);
+            Assert.False(timer.Tick(500, true, true, false, Reject));
+            Assert.False(timer.Tick(3, true, true, request: Reject));
+            Assert.Equal(1, attempts);
+            Assert.False(timer.Tick(1, true, false, request: Reject));
+            Assert.True(timer.ManualOnly);
+            for (int i = 0; i < 100; i++) Assert.False(timer.Tick(60, true, false, request: Reject));
+            Assert.Equal(2, attempts);
+            Assert.False(timer.Tick(.01, true, true, request: Reject));
+            Assert.Equal(3, attempts);
+            Assert.True(timer.Tick(.01, true, true, request: () => true));
+            Assert.False(timer.Failed);
+            Assert.False(timer.ManualOnly);
+            Assert.False(timer.Tick(0, false, false));
+            Assert.False(timer.Failed);
+            Assert.False(timer.ManualOnly);
+            Assert.True(timer.Tick(4, true, false, request: () => true));
+        }
+
+        [Fact]
         public void MissingCheckpointFallsBackOnce()
         {
             var run = new RunRestart();
