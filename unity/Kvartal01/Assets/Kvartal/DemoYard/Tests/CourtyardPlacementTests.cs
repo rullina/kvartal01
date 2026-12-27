@@ -111,16 +111,44 @@ namespace Kvartal.DemoYard.Tests
         public void BulletsStopOnTheWallsAroundTheYard()
         {
             var district = yard.Find("District");
-            // Eye height toward each side; each ray must end on the named wall, not fly past it.
+            // Elevated sightlines clear the school and retaining wall.
+            int world = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
             void Stops(Vector3 from, Vector3 toward, string wall)
             {
-                Assert.IsTrue(Physics.Raycast(from, toward, out var hit, 60f, Mask), wall);
+                Assert.IsTrue(Physics.Raycast(from, toward, out var hit, 60f, world, QueryTriggerInteraction.Ignore), wall);
                 Assert.IsTrue(hit.collider.transform.IsChildOf(district.Find(wall)), $"{wall}: {hit.collider.name}");
             }
             Stops(new Vector3(9f, 4f, -1.5f), Vector3.right, "Brick building");
             Stops(new Vector3(-9f, 4f, -2f), Vector3.left, "West wing");
             Stops(new Vector3(-1.8f, 8f, 13f), Vector3.forward, "North wing");
             Stops(new Vector3(1.1f, 4f, -20f), Vector3.back, "Distant building");
+        }
+
+        [Test]
+        public void DistrictCoverStopsEyeHeightRaysAndLeavesOpenPropsClear()
+        {
+            var district = yard.Find("District");
+            void Check(string name, string kind)
+            {
+                var block = district.Find(name);
+                Assert.NotNull(block, name);
+                var box = block.GetComponentsInChildren<BoxCollider>().Single(c => c.name == "Wall");
+                Assert.AreEqual(CollisionLayers.ToUnityLayer(CollisionLayers.World), box.gameObject.layer, name);
+                Assert.False(box.isTrigger, name);
+                Assert.AreEqual(kind, box.GetComponent<YardSurface>().kind, name);
+                Vector3 face = box.transform.TransformPoint(box.center + Vector3.forward * (.5f * box.size.z));
+                face.y = 1.59f;
+                var normal = box.transform.forward;
+                Assert.True(box.Raycast(new Ray(face + normal * .5f, -normal), out var hit, 1f), name);
+                Assert.That(hit.distance, Is.EqualTo(.5f).Within(.002f), name);
+            }
+            foreach (string name in new[] { "Brick building", "West wing", "North wing", "Distant building",
+                "Behind garage", "Behind substation", "Behind parking lot", "Behind canopy",
+                "Substation", "Substation fence" })
+                Check(name, SurfaceKinds.Concrete);
+            Check("Garage", SurfaceKinds.Metal);
+            foreach (string name in new[] { "Utility canopy", "Carpet beating rack", "Heating pipes" })
+                Assert.IsEmpty(district.Find(name).GetComponentsInChildren<BoxCollider>(), name);
         }
 
         [Test]

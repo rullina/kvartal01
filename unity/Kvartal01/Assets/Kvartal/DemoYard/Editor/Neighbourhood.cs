@@ -18,7 +18,7 @@ namespace Kvartal.DemoYard.Editor
             Elevation(art, block, "West wing", new Vector3(-18.8f, -.06f, -2), 90, 7, 2, 1, entranceBay: 4);
             Elevation(art, block, "Distant building", new Vector3(1.1f, -.06f, -36f), 0, 7, 2, 0);
 
-            // Stagger the skyline in the four sightlines between blocks. No collision beyond the wall.
+            // Stagger the skyline in the four sightlines between blocks. Distant walls also stop shots.
             Elevation(art, block, "Behind substation", new Vector3(21, -.06f, 20), -135, 6, 2, 1, distant: true);
             Elevation(art, block, "Behind parking lot", new Vector3(21, -.06f, -21), -45, 5, 1, 0, distant: true);
             Elevation(art, block, "Behind garage", new Vector3(-21, -.06f, 21), 135, 5, 1, 0, distant: true);
