@@ -59,6 +59,18 @@ namespace Kvartal.Vehicles.Drive
         public double CornerStiffness = 9.5;
         public double Slide = 0.83;
 
+        // Punctured tyre: lost radius (m), share of grip left, extra rolling resistance
+        public double FlatDrop = 0.07;
+        public double FlatGrip = 0.55;
+        public double FlatRolling = 0.16;
+        /// <summary>Velocity change loaded onto one front corner that bursts its tyre, m/s.</summary>
+        public double TyreBurstDv = 7.0;
+
+        // Engine damage: derating starts, power left just before failure, failure
+        public double EngineHurt = 0.28;
+        public double EngineLimp = 0.35;
+        public double EngineFail = 0.85;
+
         // Toe angle after impact
         public double ToeThreshold = 2.2;
         public double ToeSevere = 8.0;

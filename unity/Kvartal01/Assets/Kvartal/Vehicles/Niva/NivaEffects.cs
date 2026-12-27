@@ -81,6 +81,14 @@ namespace Kvartal.Vehicles.Niva
             return info;
         }
 
+        /// <summary>Damage that is not a crash, such as a bullet in the engine bay.</summary>
+        public void DamageEngine(double amount)
+        {
+            if (!Enabled || amount <= 0.0) return;
+            EngineDamage = G.Clamp(EngineDamage + amount, 0.0, 1.0);
+            RefreshHoodSmoke();
+        }
+
         /// <summary>The chassis bottomed signal triggers sparks at 1.2 m/s or higher.</summary>
         /// <summary>OnBottomed overload for Kvartal.Contracts.Vec3.</summary>
         public void OnBottomed(Vec3 point, double speed) => OnBottomed(G.FromContract(point), speed);

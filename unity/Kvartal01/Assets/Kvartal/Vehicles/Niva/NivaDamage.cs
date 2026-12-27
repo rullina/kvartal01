@@ -255,38 +255,76 @@ namespace Kvartal.Vehicles.Niva
             {
                 string name = kv.Key;
                 GlassSt st = kv.Value;
-                GlassState old = st.State;
-                if (old >= GlassState.HeavilyCracked) continue;
+                if (st.State >= GlassState.HeavilyCracked) continue;
                 Vector3 center = st.Node.GlobalCenter;
                 double dist = G.Distance(center, worldPoint);
                 double reach = radius + 0.65;
                 double dmg = dist < reach ? severity * (1.0 - dist / reach) * 1.35 : 0.0;
                 if (name == "WindowFront") dmg = Math.Max(dmg, windshieldLoad);
                 if (dmg <= 0.08) continue;
-                st.Hp = Math.Max(0.0, st.Hp - dmg);
-                if (name == "WindowFront" && old == GlassState.Cracked && st.Hp <= 0.22)
-                {
-                    st.State = GlassState.HeavilyCracked;
-                    st.Node.SetLook(GlassLook.Laminated);
-                }
-                else if (name != "WindowFront" && st.Hp <= 0.22)
-                {
-                    st.State = GlassState.Broken;
-                    st.Node.Visible = false;
-                    _host.SpawnGlassShards(center);
-                }
-                else if (st.Hp <= 0.65 && old == GlassState.Good)
-                {
-                    st.State = GlassState.Cracked;
-                    st.Node.SetLook(GlassLook.Cracked);
-                }
-                if (st.State != old)
-                {
-                    changes++;
-                    GlassStateChanged?.Invoke(name, old, st.State, G.ToContract(_host.ShellGlobal.AffineInverse().Xform(center)));
-                }
+                if (WearGlass(name, st, dmg)) changes++;
             }
             return changes;
+        }
+
+        bool WearGlass(string name, GlassSt st, double dmg)
+        {
+            GlassState old = st.State;
+            Vector3 center = st.Node.GlobalCenter;
+            st.Hp = Math.Max(0.0, st.Hp - dmg);
+            if (name == "WindowFront" && old == GlassState.Cracked && st.Hp <= 0.22)
+            {
+                st.State = GlassState.HeavilyCracked;
+                st.Node.SetLook(GlassLook.Laminated);
+            }
+            else if (name != "WindowFront" && st.Hp <= 0.22)
+            {
+                st.State = GlassState.Broken;
+                st.Node.Visible = false;
+                _host.SpawnGlassShards(center);
+            }
+            else if (st.Hp <= 0.65 && old == GlassState.Good)
+            {
+                st.State = GlassState.Cracked;
+                st.Node.SetLook(GlassLook.Cracked);
+            }
+            if (st.State == old) return false;
+            GlassStateChanged?.Invoke(name, old, st.State, G.ToContract(_host.ShellGlobal.AffineInverse().Xform(center)));
+            return true;
+        }
+
+        /// <summary>
+        /// A bullet through the nearest pane within reach: the first cracks it, the second breaks a side
+        /// window or turns the windshield into laminated cracks. Returns false when no glass is there.
+        /// </summary>
+        public bool ShootGlass(Vector3 worldPoint, double reach = 0.75)
+        {
+            string name = null;
+            GlassSt nearest = null;
+            double best = reach;
+            foreach (var kv in _glass)
+            {
+                if (kv.Value.State >= GlassState.HeavilyCracked) continue;
+                double dist = G.Distance(kv.Value.Node.GlobalCenter, worldPoint);
+                if (dist >= best) continue;
+                best = dist;
+                name = kv.Key;
+                nearest = kv.Value;
+            }
+            if (nearest == null) return false;
+            WearGlass(name, nearest, 0.4);
+            return true;
+        }
+
+        /// <summary>Breaks one headlamp lens. False if it is missing or already broken.</summary>
+        public bool BreakLens(string name)
+        {
+            LensSt st = _lens.Find(kv => kv.Key == name).Value;
+            if (st == null || st.Broken) return false;
+            st.Hp = 0.0;
+            st.Broken = true;
+            st.Node.Visible = false;
+            return true;
         }
 
         void DamageLamps(Vector3 worldPoint, double severity)
@@ -472,6 +510,6 @@ namespace Kvartal.Vehicles.Niva
         public bool IsDetached(string name) => _detach.Find(kv => kv.Key == name).Value.Detached;
         public double HingeDamage(string name) => _rattle.Find(kv => kv.Key == name).Value.Damage;
         public double LensHp(string name) => _lens.Find(kv => kv.Key == name).Value.Hp;
-        public bool LensBroken(string name) => _lens.Find(kv => kv.Key == name).Value.Broken;
+        public bool LensBroken(string name) => _lens.Find(kv => kv.Key == name).Value?.Broken ?? false;
     }
 }

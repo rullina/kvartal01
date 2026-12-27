@@ -92,13 +92,14 @@ namespace Kvartal.DemoPistol
             loop.QueueFixtureVisualToken();
         }
 
-        // Reuse the shared world query/metadata. Only the neutral D1 plate receives
-        // an IBulletTarget callback; other collided objects get surface effects.
+        // Reuse the shared world query/metadata. Only the neutral D1 plate and durable
+        // targets such as the car receive a callback; other objects get surface effects.
         internal sealed class RangeCollider : IBulletCollider
         {
             public UnityBulletCollider Contact { get; }
             public RangeCollider(UnityBulletCollider contact) { Contact = contact; }
-            public IBulletTarget Target => Contact.Collider.GetComponentInParent<D1Target>();
+            public IBulletTarget Target => (IBulletTarget)Contact.Collider.GetComponentInParent<D1Target>()
+                ?? Contact.Collider.GetComponentInParent<IDurableTarget>();
             public string SurfaceMeta => Contact.SurfaceMeta;
             public bool IsVehicle => Contact.IsVehicle;
         }

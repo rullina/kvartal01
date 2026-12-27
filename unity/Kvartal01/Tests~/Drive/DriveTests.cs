@@ -17,6 +17,7 @@ namespace Kvartal.Vehicles.Drive.Tests
             Braking(t);
             Surfaces(t);
             Reset(t);
+            Damage(t);
         }
 
         private static double Degrees(double radians) => radians * 180.0 / Math.PI;
@@ -175,6 +176,61 @@ namespace Kvartal.Vehicles.Drive.Tests
             double ex = Math.Asin(Mathf.Clamp(-m12, -1, 1));
             double ez = Math.Atan2(m10, m11);
             return new Vector3((float)ex, 0f, (float)ez);
+        }
+
+        // Metres off the line after 3 s of throttle with the wheel released.
+        private static double Drift(Action<Chassis> damage, out Rig a)
+        {
+            a = Rolling(30);
+            damage(a.Car);
+            var from = a.Body.Position;
+            for (int i = 0; i < 150; i++)
+            {
+                a.Car.Command(0.4, 0, 0, false);
+                a.Tick();
+            }
+            return a.Body.Position.X - from.X;
+        }
+
+        private static void Damage(TestContext t)
+        {
+            double sound = Drift(c => { }, out _);
+            double leftFlat = Drift(c => c.Puncture(0), out var flat);
+            double rightFlat = Drift(c => c.Puncture(2), out _);
+            Console.WriteLine("[drive] drift m sound/FL flat/FR flat=" + sound.ToString("0.00") + "/" + leftFlat.ToString("0.00") + "/" + rightFlat.ToString("0.00"));
+            t.Check(Math.Abs(sound) < 0.1 && leftFlat < -0.6 && rightFlat > 0.6, "flat: pulls towards the flat tyre");
+            t.Check(flat.Body.Position.Y < -0.005 && flat.Car.Wheels[0].Flat, "flat: that corner sags");
+
+            // A crash into the front left corner bends the tie rod and, at speed, bursts the tyre.
+            Vector3 corner = default;
+            double corned = Drift(c =>
+            {
+                var hub = c.Wheels[0].Hub;
+                corner = new Vector3(hub.X, hub.Y + 0.1f, hub.Z - 0.5f);
+                c.OnBodyContacts(new[] { new BodyContact
+                {
+                    Point = c.Body.Position + Vector3.Transform(corner, c.Body.Rotation), Normal = Vector3.UnitZ,
+                    Impulse = Vector3.UnitZ * (float)(c.Body.Mass * 9), RelativeVelocity = Vector3.Zero,
+                } });
+            }, out var hit);
+            Console.WriteLine("[drive] drift m after FL corner hit=" + corned.ToString("0.00"));
+            t.Check(corned < -1.0 && hit.Car.Wheels[0].Flat && hit.Car.Wheels[0].Toe != 0 && !hit.Car.Wheels[2].Flat, "crash: left corner pulls left");
+            hit.Car.Reset();
+            t.Check(!hit.Car.Wheels[0].Flat && hit.Car.Wheels[0].Toe == 0, "crash: reset repairs the corner");
+
+            double Speed(double damage)
+            {
+                var a = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero, 0.02);
+                a.Run(50);
+                a.Car.EngineDamage = damage;
+                a.Car.Command(1, 0, 0, false);
+                a.Run(250);
+                return a.Car.Speed;
+            }
+            double whole = Speed(0), steam = Speed(0.2), limp = Speed(0.7), dead = Speed(0.9);
+            Console.WriteLine("[drive] 5 s speed m/s engine 0/0.2/0.7/0.9=" + whole.ToString("0.0") + "/" + steam.ToString("0.0") + "/" + limp.ToString("0.0") + "/" + dead.ToString("0.0"));
+            t.Check(Math.Abs(whole - steam) < 0.01 && limp < whole * 0.8 && limp > 2, "engine: damage takes power");
+            t.Check(Math.Abs(dead) < 0.3, "engine: a failed engine does not drive");
         }
 
         private static void Toe(TestContext t)

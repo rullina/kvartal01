@@ -217,6 +217,7 @@ namespace Kvartal.Vehicles.Pilot
             if (Seated)
             {
                 if (!DrivingCheck && !paused && focused && locked && RecoverPressed()) car.Recover();
+                if (!DrivingCheck && !paused && focused && locked && LightsPressed()) car.ToggleLights();
                 if (input.ChangeView)
                 {
                     CabinView = !CabinView;
@@ -375,6 +376,15 @@ namespace Kvartal.Vehicles.Pilot
 #endif
         }
 
+        static bool LightsPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current?.lKey.wasPressedThisFrame == true;
+#else
+            return Input.GetKeyDown(KeyCode.L);
+#endif
+        }
+
         PilotInput ReadControls(out bool accepted)
         {
 #if ENABLE_INPUT_SYSTEM
@@ -447,13 +457,15 @@ namespace Kvartal.Vehicles.Pilot
                 string gear = car.Gear < 0 ? "R" : car.Gear.ToString();
                 string camera = CabinView ? "Interior" : "Exterior";
                 DrawLabel(22f, $"{car.Speed * 3.6f:0} km/h    {gear}    {camera}");
+                string faults = car.Faults;
+                if (faults.Length > 0) DrawLabel(56f, faults);
             }
 
             string help = "Click · regain control";
             if (captured)
             {
                 help = "WASD · walk    Shift · run    Space · jump    Ctrl · crouch    Mouse · look";
-                if (Seated) help = "WASD · drive    Space · brake    C · camera    R · right car    E · exit";
+                if (Seated) help = "WASD · drive    Space · brake    C · camera    R · repair    L · lights    E · exit";
                 else if (AtDriverDoor()) help = "E · drive";
             }
             if (ComparisonMode && !Seated && captured)
