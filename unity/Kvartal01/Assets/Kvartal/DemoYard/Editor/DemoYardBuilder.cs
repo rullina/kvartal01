@@ -77,7 +77,7 @@ namespace Kvartal.DemoYard.Editor
             tag.kind = kind;
         }
 
-        static void Solid(Transform parent, string name, Vector3 center, Vector3 size, string kind)
+        internal static void Solid(Transform parent, string name, Vector3 center, Vector3 size, string kind)
         {
             var part = Node(parent, name, center);
             part.gameObject.layer = World;
