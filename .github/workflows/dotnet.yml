@@ -51,6 +51,8 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Fire"
       - name: Compare police and crowd AI with Godot (U-32)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/AI"
+      - name: Civilian reaction to gunfire (P2.6)
+        run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Civilian"
       - name: Check chassis targets from drive_physics (U-51)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
       - name: Standing duel contacts, perception and replay (I-13)

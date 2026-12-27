@@ -108,6 +108,7 @@ namespace Kvartal.DemoRange
             traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
             Transform school = yard.Find("School");
             if (school) participants = SchoolParticipants.Install(school, feet, civilianPrefab);
+            if (participants) participants.Listen(simulation);
             roomBox = school ? school.Find("Movable crate")?.GetComponent<Rigidbody>() : null;
             if (roomBox)
             {
