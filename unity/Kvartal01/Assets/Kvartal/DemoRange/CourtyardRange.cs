@@ -39,6 +39,7 @@ namespace Kvartal.DemoRange
         public void ConfigureWeapons(Rig prefab) => weaponPrefab = prefab;
 
         public NivaPilot Pilot => pilot;
+        public bool InTavda => pilot && pilot.InTavda;
         public Transform Yard => yard;
         public Transform Feet => feet;
         public Camera View => view;
@@ -108,6 +109,14 @@ namespace Kvartal.DemoRange
 #endif
             if (!useDuo) weapons = new CourtyardWeapons(weaponPrefab, view);
             var simulation = Simulation = BindBallistics();
+            if (pilot.InTavda)
+            {
+                // Keep the player's inventory and sight. Courtyard actors use yard-local anchors.
+                rejoinFight = false;
+                pilot.ViewReady += AfterView;
+                session.CameraKick += ApplyRecoil;
+                return;
+            }
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
@@ -261,6 +270,7 @@ namespace Kvartal.DemoRange
         bool ReloadRun()
         {
             var scene = gameObject.scene;
+            if (pilot.InTavda) return TavdaWorld.Restart(scene);
             if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path)) return false;
             bool rejoin = health.IsDowned && encounter.Officer.gameObject.activeSelf;
 #if UNITY_EDITOR

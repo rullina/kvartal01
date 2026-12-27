@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-27",
-  "base": "b7e2191",
+  "base": "c7122ef",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
   "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open. Systems describe the source changes in this branch. Check them in the combined Windows build.",
   "current": "P1",
@@ -85,7 +85,7 @@
       "tasks": [
         {"id": "P4.1", "name": "Stand-in district", "done": "The existing district builder (132 blocks of data) runs in the game until your map arrives.", "model": "Sol High", "needs": ["P1.1"]},
         {"id": "P4.2", "name": "Streaming and distance detail", "short": "Streaming and far detail", "done": "The world loads in cells with simpler far models and hidden-object culling.", "model": "Astra High", "needs": ["P4.1"]},
-        {"id": "P4.3", "name": "Your map", "you": "Send your map files.", "done": "Your files are imported with collision and you can walk and drive on them.", "model": "Sol High", "needs": ["P4.2"]},
+        {"id": "P4.3", "name": "Walk and drive in Tavda", "state": "done", "done": "Your files are imported with collision and you can walk and drive on them.", "model": "Sol High", "needs": ["P4.2"]},
         {"id": "P4.4", "name": "Day, evening and weather", "done": "Lighting changes across the whole district.", "model": "Sol High", "needs": ["P4.1"]},
         {"id": "P4.5", "name": "People and parked cars across the district", "short": "People and parked cars", "done": "Enemies and civilians appear near the player within a frame-time budget.", "model": "Sol High", "needs": ["P2.6", "P4.2"]}
       ]
@@ -148,10 +148,10 @@
       "today": "Three adults are in the school. One walks back and forth after you enter the room.",
       "problems": ["They share the officer’s damage rules and do not flee from gunfire or respond to what they see."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/SchoolParticipants.cs", "unity/Kvartal01/Assets/Kvartal/Actors/Crowd"]},
-    {"id": "world", "name": "World and map", "state": "code", "phase": "P4",
-      "today": "The game currently covers the courtyard and school. The district builder, importer and day-to-evening lighting remain separate.",
-      "problems": ["Building previews are visual references. The game still needs district integration, streaming, distance detail, terrain and collision checks.", "Send map files at P4.3 using the handoff guide."],
-      "code": ["unity/Kvartal01/Assets/Kvartal/World", "unity/Kvartal01/Assets/Kvartal/Environment"]},
+    {"id": "world", "name": "World and map", "state": "demo", "phase": "P4",
+      "today": "The Windows game opens Tavda with -kvTavda. Walk between School No. 1 and Kirova, drive the Niva and restart. The courtyard remains the default.",
+      "problems": ["The school and Kirova route covers part of the district. Loading all 24 cells does not verify traversal across them.", "More detail, district performance, interiors, NPCs, weather and your playtest remain open."],
+      "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/Tavda", "tools/tavda", "docs/unity/tavda.md", "unity/Kvartal01/Assets/Kvartal/World", "unity/Kvartal01/Assets/Kvartal/Environment"]},
     {"id": "destruction", "name": "Destruction and fire", "state": "demo", "phase": "P5",
       "today": "One courtyard window bay has a shatter target and a crate can move. Fire runs in a separate test room. Two more window bays, marked crates and staged wall openings change what shots and people can pass through.",
       "problems": ["Check collision, debris limits and reset. Navigation still uses the original routes."],

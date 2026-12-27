@@ -25,7 +25,8 @@ namespace Kvartal.Game
         {
             if (!range || range.gameObject.scene != gameObject.scene || !range.Ready)
                 throw new System.InvalidOperationException("Game startup requires a bound session in the same scene.");
-            Destruction = CourtyardDestruction.Install(range.Yard, range.Feet);
+            if (range.InTavda) Debug.Log("KV-GAME DISTRICT courtyard_destruction=false");
+            else Destruction = CourtyardDestruction.Install(range.Yard, range.Feet);
             Debug.Log($"KV-GAME START sha={revision} scene={gameObject.scene.name}");
         }
     }
