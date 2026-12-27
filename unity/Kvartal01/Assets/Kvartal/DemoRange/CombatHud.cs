@@ -11,7 +11,11 @@ namespace Kvartal.DemoRange
     /// <summary>Player combat feedback: health, red edge, hit direction arrows and the death screen.</summary>
     public sealed class CombatHud : MonoBehaviour
     {
-        const float ReferenceHeight = 720f;
+        System.Action requestRestart;
+        System.Func<bool> inCutscene;
+        System.Func<int, int, float> hudScale;
+        bool appPaused;
+        int focusFrame = -1;
         static readonly Color Blood = new Color(.78f, .05f, .03f);
         static readonly Color ArrowInner = new Color(1f, .25f, .18f);
         static readonly Color ArrowOuter = new Color(.10f, 0f, 0f);
@@ -22,26 +26,34 @@ namespace Kvartal.DemoRange
         PlayerHealth health;
         NivaPilot pilot;
         Camera view;
-        CourtyardRange range;
         Texture2D edge;
         GUIStyle title, caption, hp;
 
         internal DamageOverlay Overlay => overlay;
 
-        internal void Bind(CourtyardRange owner, PlayerHealth player, NivaPilot driver, Camera camera)
+        internal void Bind(PlayerHealth player, NivaPilot driver, Camera camera, System.Action onRestart,
+            System.Func<bool> cinematic, System.Func<int, int, float> scale)
         {
             Unbind();
-            range = owner;
+            requestRestart = onRestart;
+            inCutscene = cinematic;
+            hudScale = scale;
             health = player;
             pilot = driver;
             view = camera;
             health.Damaged += OnDamaged;
         }
 
-        void Unbind()
+        internal void Unbind()
         {
             if (health != null) health.Damaged -= OnDamaged;
             health = null;
+            requestRestart = null;
+            inCutscene = null;
+            hudScale = null;
+            hurt.Reset();
+            overlay.Reset();
+            restart.Tick(0, false, false);
         }
 
         void OnDestroy()
@@ -57,31 +69,45 @@ namespace Kvartal.DemoRange
             Services.Sfx.Hurt((float)amount);
         }
 
-        void Update()
+        void OnApplicationFocus(bool focused) => focusFrame = Time.frameCount;
+
+        void OnApplicationPause(bool paused)
+        {
+            appPaused = paused;
+            focusFrame = Time.frameCount;
+        }
+
+        // LateUpdate sees the menu decision for this frame, including simultaneous Esc and R.
+        void LateUpdate()
         {
             if (health == null) return;
-            hurt.Tick(Time.deltaTime);
-            overlay.Update(Time.deltaTime, hurt.Value, health.Hp, health.IsDowned);
-            if (restart.Tick(Time.deltaTime, health.IsDowned, RestartPressed()))
-                range.RestartAfterDeath();
+            bool active = !appPaused && Application.isFocused && focusFrame != Time.frameCount &&
+                !pilot.MenuPaused && !pilot.ComparisonOpen && Time.timeScale > 0f;
+            if (active)
+            {
+                hurt.Tick(Time.deltaTime);
+                overlay.Update(Time.deltaTime, hurt.Value, health.Hp, health.IsDowned);
+            }
+            if (restart.Tick(Time.deltaTime, health.IsDowned, active && health.IsDowned && RestartPressed(), active))
+                requestRestart();
         }
 
         static bool RestartPressed()
         {
 #if ENABLE_INPUT_SYSTEM
-            return Application.isFocused && Keyboard.current?.rKey.wasPressedThisFrame == true;
+            return Keyboard.current?.rKey.wasPressedThisFrame == true;
 #else
-            return Application.isFocused && Input.GetKeyDown(KeyCode.R);
+            return Input.GetKeyDown(KeyCode.R);
 #endif
         }
 
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || health == null || !view ||
-                (pilot && (pilot.MenuPaused || pilot.ComparisonOpen))) return;
+                pilot.MenuPaused || pilot.ComparisonOpen || (!health.IsDowned && inCutscene())) return;
             Matrix4x4 matrix = GUI.matrix;
             Color color = GUI.color;
-            float scale = Mathf.Clamp(Screen.height / ReferenceHeight, .7f, 3f);
+            float scale = hudScale(Screen.width, Screen.height);
             Matrix4x4 scaled = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float width = Screen.width / scale, height = Screen.height / scale;
             GUI.matrix = scaled;
@@ -92,7 +118,7 @@ namespace Kvartal.DemoRange
                 DrawEdge(width, height);
                 DrawArrows(scaled, width, height);
                 GUI.matrix = scaled;
-                if (!pilot || !pilot.IsDriving) DrawHealth();
+                if (!pilot.IsDriving) DrawHealth();
             }
             GUI.matrix = matrix;
             GUI.color = color;
@@ -177,7 +203,7 @@ namespace Kvartal.DemoRange
             Fill(new Rect(0f, 0f, width, height), new Color(.16f, 0f, 0f, Mathf.Lerp(.35f, .82f, fade)));
             GUI.color = Color.white;
             GUI.Label(new Rect(0f, height * .5f - 70f, width, 60f), "You are down", title);
-            string hint = $"Restarting the fight in {System.Math.Ceiling(restart.Remaining):0}";
+            string hint = $"Restarting in {System.Math.Ceiling(restart.Remaining):0}";
             if (restart.Elapsed >= DownedRestart.ManualDelay) hint += "    ·    R  restart now";
             GUI.Label(new Rect(0f, height * .5f + 4f, width, 30f), hint, caption);
         }

@@ -33,6 +33,65 @@ namespace Kvartal.Core.Tests
             Assert.False(restart.Tick(3.9, true, false));
         }
 
+        [Fact]
+        public void PauseBlocksManualRestartEvenAfterDelay()
+        {
+            var restart = new DownedRestart();
+            Assert.False(restart.Tick(1.2, true, false));
+            Assert.False(restart.Tick(0, true, true));
+            Assert.False(restart.Tick(-1, true, true));
+            Assert.False(restart.Tick(double.NaN, true, false));
+            Assert.Equal(1.2, restart.Elapsed);
+        }
+
+        [Fact]
+        public void FocusAndMenuBlockBothPathsAndDiscardResumeEdge()
+        {
+            var restart = new DownedRestart();
+            Assert.False(restart.Tick(1, true, false));
+            Assert.False(restart.Tick(30, true, true, active: false));
+            Assert.Equal(3, restart.Remaining);
+            Assert.False(restart.Tick(.01, true, true));
+            Assert.True(restart.Tick(.01, true, true));
+            Assert.False(restart.Tick(30, true, false));
+            Assert.False(restart.Tick(0, false, false, active: false));
+            Assert.False(restart.Tick(3, true, false));
+            Assert.False(restart.Tick(0, true, true));
+            Assert.True(restart.Tick(1, true, true));
+            Assert.False(restart.Tick(10, true, true));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void CheckpointDecisionExcludesReentryAndDuplicateReload(bool accepted)
+        {
+            var run = new RunRestart();
+            int attempts = 0, reloads = 0;
+            void Reload() => reloads++;
+            bool Checkpoint()
+            {
+                attempts++;
+                Assert.True(run.Pending);
+                run.Request(null, Reload);
+                return accepted;
+            }
+            run.Request(Checkpoint, Reload);
+            run.Request(Checkpoint, Reload);
+            Assert.Equal(1, attempts);
+            Assert.Equal(accepted ? 0 : 1, reloads);
+        }
+
+        [Fact]
+        public void MissingCheckpointFallsBackOnce()
+        {
+            var run = new RunRestart();
+            int reloads = 0;
+            run.Request(null, () => reloads++);
+            run.Request(null, () => reloads++);
+            Assert.Equal(1, reloads);
+        }
+
         // The HUD feeds the camera yaw as -eulerY in radians (UnityAxes) and core Z = -Unity Z.
         [Theory]
         [InlineData(0, 0, 5, 0, -1)]   // facing +Z, shooter ahead: top
