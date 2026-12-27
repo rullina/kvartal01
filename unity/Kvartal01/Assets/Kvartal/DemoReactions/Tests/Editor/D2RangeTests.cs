@@ -88,7 +88,9 @@ namespace Kvartal.DemoReactions.Tests
                     Assert.AreEqual(i, body.HitCount);
                     yield return null;
                     yield return null;
-                    Assert.IsTrue(i < 3 ? body.Staggered : body.Down);
+                    // A light hit flinches, the next one stumbles, the third drops an unarmored adult.
+                    Assert.IsTrue(i < 3 ? body.Reacting && !body.Down : body.Down);
+                    if (i < 3) Assert.AreEqual(i == 2, body.Staggered);
                     AssertCivilianSkin();
                     Assert.IsFalse(animator.enabled);
                     Assert.That(Vector3.Distance(hips.position, actor.Rig.Bone("Bip01 Pelvis").position),
@@ -346,7 +348,9 @@ namespace Kvartal.DemoReactions.Tests
                     yield return WaitFrames(14);
                     Assert.IsTrue(actor.Alert && actor.GoingToCover);
                     Assert.Greater(actor.Speed, 0);
-                    for (int i = 0; i < 3; ++i)
+                    // Plate: only a long quick series takes him off his feet.
+                    int priorImpacts = impacts;
+                    for (int i = 0; i < 7 && !body.Down; ++i)
                     {
                         var chest = actor.Rig.Bone("Bip01 Spine1");
                         camera.transform.LookAt(chest.position);
@@ -372,16 +376,17 @@ namespace Kvartal.DemoReactions.Tests
                         Assert.AreEqual(System.Math.Max(0.0, previousHp - last.Damage * zoneScale), actor.Hp, 1e-6);
                         Assert.IsTrue(actor.IsAlive);
                         Assert.AreEqual(i + 1, body.HitCount);
-                        Assert.AreEqual((pass - 1) * 3 + i + 1, impacts);
+                        Assert.AreEqual(priorImpacts + i + 1, impacts);
                         Assert.AreEqual(body.HitCount, body.MarkCount);
                         Assert.Less(body.LastProjectionError, .16f);
                         Assert.Less(body.MarkDrift(i), .002f);
                         Frame($"{pass}-hit-{i + 1}");
-                        if (i < 2) yield return WaitFrames(12);
+                        if (!body.Down) yield return WaitFrames(3);
                     }
                     Assert.IsTrue(body.Down);
+                    Assert.GreaterOrEqual(body.HitCount, 4, "three plate rounds must not drop him");
                     Assert.AreEqual(14, body.DynamicCount);
-                    Assert.AreEqual(3, body.GroundCount);
+                    Assert.AreEqual(body.HitCount, body.GroundCount);
                     yield return WaitFrames(12);
                     Assert.AreEqual(pass, falls);
                     camera.transform.LookAt(actor.Rig.Bone("Bip01 Pelvis").position);

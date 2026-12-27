@@ -8,7 +8,7 @@ namespace Kvartal.DemoReactions
     public sealed class SwatBody : IDisposable
     {
         const int Pelvis = 0, Spine = 1, Chest = 2, Head = 3, Hip = 8, Foot = 12;
-        const float LieTime = 2.4f, RiseTime = 1.15f;
+        const float LieTime = 2.4f, SettleLimit = 5, RiseTime = 1.15f;
         readonly SwatSegment[] targets = new SwatSegment[14];
         readonly Rigidbody[] parts = new Rigidbody[14];
         readonly Transform[] bones = new Transform[14];
@@ -22,8 +22,9 @@ namespace Kvartal.DemoReactions
         Vector3 feetAtRest;
         readonly Func<BulletHitInfo, bool> onContact;
         readonly SkinContacts marks;
-        float elapsed, burstTime, staggerTime;
-        int burst;
+        readonly Footing footing = new Footing();
+        readonly int world;
+        float elapsed, flinchTime;
         bool dead, disposed;
 
         public bool Down { get; private set; }
@@ -32,7 +33,29 @@ namespace Kvartal.DemoReactions
         // decides damage, collapse, rising and fire through the usual game path.
         public bool ExternalMotion { get; set; }
         public bool NeedsPose => !Down;
-        public bool Staggered => staggerTime > 0;
+        /// <summary>1 is steady on both feet, 0 has lost them.</summary>
+        public float Balance => 1 - (float)footing.Load;
+        /// <summary>A plated torso shrugs off single rounds. Civilians wear none.</summary>
+        public bool Armored { get; set; } = true;
+        /// <summary>Fighting to stay up: no aimed fire, steps with the push.</summary>
+        public bool Staggered => !Down && !Rising && footing.Stumbling;
+        /// <summary>Any visible hit reaction, including a light flinch.</summary>
+        public bool Reacting => Staggered || flinchTime > 0;
+        /// <summary>Recovery step speed along the facing, negative when pushed backwards.</summary>
+        public float StepSpeed
+        {
+            get
+            {
+                if (!Staggered) return 0;
+                var drift = UnityAxes.ToUnity(footing.Drift);
+                return Vector3.Dot(drift, root.forward) < 0 ? -drift.magnitude : drift.magnitude;
+            }
+        }
+        public float SwayPitch => (float)footing.SwayPitch;
+        /// <summary>Bend a shot direction by the current unsteadiness.</summary>
+        public Vector3 Sway(Vector3 direction) =>
+            Quaternion.AngleAxis((float)footing.SwayYaw, Vector3.up) *
+            Quaternion.AngleAxis(-SwayPitch, Vector3.Cross(Vector3.up, direction).normalized) * direction;
         public float RiseCrouch => Rising ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / RiseTime)) : 0;
         public int HitCount { get; private set; }
         public int SegmentCount => parts.Length;
@@ -70,6 +93,7 @@ namespace Kvartal.DemoReactions
         {
             this.root = root;
             this.onContact = onContact;
+            world = worldMask & ~(1 << root.gameObject.layer);
             var map = JsonUtility.FromJson<Map>(jointMap.text);
             if (map.bones.Length != parts.Length) throw new ArgumentException("Expected 14 body segments");
             rig.BindPose();
@@ -182,9 +206,9 @@ namespace Kvartal.DemoReactions
             info.IsTarget = !dead;
             info.Killed = onContact != null && onContact(info);
             dead |= info.Killed;
-            if (burstTime <= 0) { burstTime = 2; burst = 0; }
-            ++burst;
-            if (dead || Down || Rising || burst >= 3 || info.Damage >= 50)
+            var reaction = dead || Down || Rising ? HitReaction.Fall
+                : footing.Hit(info.Zone, info.Damage, Armored, UnityAxes.ToCore(dir));
+            if (reaction == HitReaction.Fall)
             {
                 if (!Down) Fall(dir);
                 elapsed = 0;
@@ -200,7 +224,7 @@ namespace Kvartal.DemoReactions
             kick[Spine] += axis * 1.25f;
             kick[Chest] += axis * 2.6f + Vector3.up * (side * 2.5f);
             kick[index] += axis * (index >= Hip ? 1.6f : 3.5f);
-            staggerTime = .35f;
+            flinchTime = .35f;
         }
 
         public void Collapse()
@@ -214,6 +238,7 @@ namespace Kvartal.DemoReactions
         {
             Down = true;
             Rising = false;
+            footing.Lose();
             ClearSprings();
             Physics.SyncTransforms();
             if (!ExternalMotion)
@@ -233,18 +258,84 @@ namespace Kvartal.DemoReactions
         public void Tick(float dt)
         {
             elapsed += dt;
-            burstTime -= dt;
-            staggerTime -= dt;
+            flinchTime -= dt;
             if (Down)
             {
                 for (int i = 0; i < parts.Length; ++i)
                     bones[i].SetPositionAndRotation(parts[i].position, parts[i].rotation * Quaternion.Inverse(alignment[i]));
-                if (!dead && elapsed >= LieTime) BeginRise();
+                // Wait out a body that is still sliding, down stairs for example.
+                if (!dead && elapsed >= LieTime &&
+                    (elapsed >= SettleLimit || parts[Pelvis].linearVelocity.sqrMagnitude < .12f)) BeginRise();
                 return;
             }
+            footing.Step(dt);
             if (Rising) BlendFromFloor();
-            else Spring(dt);
+            else
+            {
+                if (Staggered && !ExternalMotion) Stumble(dt);
+                if (Down) return;
+                Spring(dt);
+                if (Staggered) Lean();
+            }
             if (!ExternalMotion) Follow(dt);
+        }
+
+        // Recovery steps along the push. A wall takes the weight, a drop takes the feet away.
+        void Stumble(float dt)
+        {
+            Vector3 step = UnityAxes.ToUnity(footing.Drift) * dt;
+            float length = step.magnitude;
+            if (length < 1e-5f) return;
+            Vector3 at = root.position, direction = step / length;
+            if (Physics.CapsuleCast(at + Vector3.up * .32f, at + Vector3.up * 1.52f, .24f, direction,
+                    length + .025f, world, QueryTriggerInteraction.Ignore))
+            {
+                footing.Brace();
+                return;
+            }
+            Vector3 next = at + step;
+            if (Floor(next, at.y + .35f, .7f, out float height)) next.y = height;
+            else if (Floor(at, at.y + .35f, .7f, out _))
+            {
+                Fall(direction);
+                elapsed = 0;
+                return;
+            }
+            root.position = next;
+        }
+
+        // Trunk thrown with the push while the legs catch up.
+        void Lean()
+        {
+            Vector3 push = UnityAxes.ToUnity(footing.Drift);
+            var axis = Vector3.Cross(Vector3.up, push.sqrMagnitude > .01f ? push : -root.forward).normalized;
+            bones[Spine].rotation = Quaternion.AngleAxis((float)footing.Load * 14, axis) * bones[Spine].rotation;
+        }
+
+        bool Floor(Vector3 point, float from, float depth, out float height)
+        {
+            point.y = from;
+            bool found = Physics.Raycast(point, Vector3.down, out var hit, depth, world,
+                QueryTriggerInteraction.Ignore) && hit.normal.y > .7f;
+            height = found ? hit.point.y : 0;
+            return found;
+        }
+
+        // Where he lies, unless that is inside a wall, beyond one, or on top of furniture.
+        Vector3 StandAt(Vector3 pelvis, Vector3 before)
+        {
+            bool Ground(Vec3 above, out float height) =>
+                Floor(UnityAxes.ToUnity(above), pelvis.y + .3f, 2, out height) && height <= before.y + .35f;
+            bool Free(Vec3 feet)
+            {
+                var at = UnityAxes.ToUnity(feet);
+                return !Physics.CheckCapsule(at + Vector3.up * .32f, at + Vector3.up * 1.52f, .24f,
+                    world, QueryTriggerInteraction.Ignore);
+            }
+            bool Reach(Vec3 from, Vec3 to) => !Physics.Linecast(UnityAxes.ToUnity(from),
+                UnityAxes.ToUnity(to), world, QueryTriggerInteraction.Ignore);
+            return StandSpot.TryFind(UnityAxes.ToCore(pelvis), Ground, Free, Reach, out var spot)
+                ? UnityAxes.ToUnity(spot) : before;
         }
 
         void Spring(float dt)
@@ -267,7 +358,6 @@ namespace Kvartal.DemoReactions
         void BeginRise()
         {
             elapsed = 0;
-            burst = 0;
             Down = false;
             Rising = true;
             feetAtRest = (bones[Foot].position + bones[Foot + 1].position) * .5f;
@@ -283,10 +373,7 @@ namespace Kvartal.DemoReactions
             // while moving its parent, so the first frame of the blend cannot jump.
             Transform pelvis = bones[Pelvis];
             var floorPose = new Pose(pelvis.position, pelvis.rotation);
-            Vector3 standing = root.position;
-            standing.x = floorPose.position.x;
-            standing.z = floorPose.position.z;
-            root.position = standing;
+            root.position = StandAt(floorPose.position, root.position);
             pelvis.SetPositionAndRotation(floorPose.position, floorPose.rotation);
             if (!ExternalMotion) Follow(0);
         }
@@ -324,7 +411,11 @@ namespace Kvartal.DemoReactions
             correction.y = Mathf.Max(0, root.position.y - bottom) *
                 (1 - Mathf.SmoothStep(0, 1, (t - .85f) / .15f));
             bones[Pelvis].position += correction;
-            if (t >= 1) Rising = false;
+            if (t >= 1)
+            {
+                Rising = false;
+                footing.Stand();
+            }
         }
 
         static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));
@@ -366,14 +457,15 @@ namespace Kvartal.DemoReactions
         {
             Array.Clear(kick, 0, parts.Length);
             Array.Clear(recoil, 0, parts.Length);
-            staggerTime = 0;
+            flinchTime = 0;
         }
 
         public void Reset()
         {
             Down = Rising = dead = false;
-            HitCount = burst = 0;
-            elapsed = burstTime = 0;
+            HitCount = 0;
+            elapsed = 0;
+            footing.Reset();
             ClearSprings();
             marks.Reset();
             Kinematic();
