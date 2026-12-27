@@ -51,7 +51,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
 
         // tuning null: the engine's own fighter, as in the two-fighter room.
         public RoomActor(Transform parent, string label, GameObject skin, Vector3 place, bool armored, int tickRate,
-            OpenSdk open, BodyTuning tuning = null, int reactionSeed = 0, float yaw = 0f, int uniform = 0)
+            OpenSdk open, RoomHitFeedback.Shared effects, BodyTuning tuning = null, int reactionSeed = 0,
+            float yaw = 0f, int uniform = 0)
         {
             if (open == null) backend = arsa = new ArsaBackend();
             else backend = delirium = new OpenBackend(open);
@@ -76,7 +77,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 ReadPose();
                 model = new ArsaModelView(skin, root, source, parts, offset, armored, protectPose: true);
                 if (uniform != 0) model.TintUniform(uniform);
-                feedback = new RoomHitFeedback(root);
+                feedback = new RoomHitFeedback(root, effects);
                 if (arsa != null)
                 {
                     // Verify the ARSA bridge has the read-only query required for two actors.
@@ -306,9 +307,9 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public void ShowHit(Vector3 point, Vector3 normal, bool plate) => feedback.Play(point, normal, plate);
 
         // Returns the number of wounds this part now carries.
-        public int Wound(SkinHit hit, Vector3 direction, bool through)
+        public int Wound(SkinHit hit, Vector3 direction, bool through, HivemindPool hive = null)
         {
-            feedback.Bleed(model, hit, direction, through);
+            feedback.Bleed(model, hit, direction, through, hive);
             return ++wounds[hit.Part];
         }
 

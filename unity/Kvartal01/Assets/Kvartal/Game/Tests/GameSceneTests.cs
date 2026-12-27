@@ -50,7 +50,7 @@ namespace Kvartal.Game.Tests
         {
             string[] scenes = LabBuild.Scenes("courtyard");
             Assert.AreEqual("courtyard", scenes[0]);
-            CollectionAssert.AreEquivalent(new[] { "CharacterReactionDemo", "OfficerImpactLab", "StandingDuel" },
+            CollectionAssert.AreEquivalent(new[] { "CharacterReactionDemo", "OfficerImpactLab", "StandingDuel", "EnemyBrain" },
                 scenes.Skip(1).Select(path => AssetDatabase.LoadAssetAtPath<SceneAsset>(path).name));
         }
 

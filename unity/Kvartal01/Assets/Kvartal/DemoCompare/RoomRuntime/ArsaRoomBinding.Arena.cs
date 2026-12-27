@@ -35,6 +35,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             List<Place> places;
             ArenaCar car;
             ArenaPanel panel;
+            HivemindPool hive;
+            public bool HasHivemind => hive != null;
             GUIStyle centred;
             string warning = "";
             public bool Driving => car != null && car.Driving;
@@ -71,7 +73,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     body.recoveryDelay = ((place.Number * 5 + (place.Arsa ? 0 : 2)) % 7) * .065f;
                     return new RoomActor(views, place.Label,
                         place.Armored ? tacticalModel : civilianModel, place.At, place.Armored, TickRate,
-                        place.Arsa ? null : open, body, 4703 + place.Number * 1051 + (place.Arsa ? 0 : 71),
+                        place.Arsa ? null : open, effects, body, 4703 + place.Number * 1051 + (place.Arsa ? 0 : 71),
                         place.Number % 7 * 4f - 12f, place.Armored ? place.Number % 3 : 0);
                 }
                 try { return Make(settings.Body(place.Armored)); }
@@ -88,6 +90,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 car = ArenaCar.Create(views);
                 if (car == null) Debug.LogWarning("DemoCompare: the arena car is not prepared, see RoomTools.PrepareCar.");
+                room.SetDynamicShadows(!settings.fpsMode);
+                hive = HivemindPool.Create(views, room.Camera.transform, settings);
                 panel = new ArenaPanel(this);
             }
 
@@ -109,6 +113,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
             public void Respawn()
             {
                 warning = "";
+                hive?.Clear();
                 DisposeActors();
                 SpawnActors();
                 FeedbackUntil = 0f;
@@ -131,9 +136,10 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (keyboard.fKey.wasPressedThisFrame && !Menu) ToggleCar();
                 if (keyboard.bKey.wasPressedThisFrame)
                 {
-                    settings.ownBlood = !settings.ownBlood;
+                    settings.BloodOption = (settings.BloodOption + 1) % ArenaSettings.BloodNames.Length;
                     settings.Save();
-                    Describe(settings.ownBlood ? "Blood: my own effect" : "Blood: the Volumetric Blood pack, edited");
+                    Describe(settings.hivemind && !HasHivemind ? "Realistic Blood VFX package missing"
+                        : "Blood: " + ArenaSettings.BloodNames[settings.BloodOption]);
                 }
             }
 
@@ -169,6 +175,8 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (panel != null && panel.TakeRebuild()) Respawn();
                 car?.SetMass(settings.carMass);
                 BloodStyle.Use(settings);
+                if (Arena) room.SetDynamicShadows(!settings.fpsMode);
+                hive?.Draw();
             }
 
             public void ArenaLate(Keyboard keyboard, float seconds)
@@ -297,7 +305,7 @@ namespace Kvartal.DemoCompare.RoomRuntime
                 if (!armored)
                 {
                     if (wound) actor.React(skin.Part, hurt, (to - from).normalized);
-                    actor.Wound(skin, (to - from).normalized, !blade);
+                    actor.Wound(skin, (to - from).normalized, !blade, settings.hivemind ? hive : null);
                 }
                 Describe($"{actor.Name} | {kind} | push {push:F0} | damage {hurt:F0} | health {actor.Health:F0}" +
                     (actor.Down ? " | down" : ""));

@@ -128,8 +128,8 @@ jobs:
           if [ -n "$LABS" ] && [ "$LABS" != none ]; then
             if [ "${{ github.event_name }}" != workflow_dispatch ] || [ "$BUILD" != true ] || [ "$RELEASE" = true ] ||
                [ "$MAIN_ONLY" = true ] || [ "$CIVILIAN" = true ] || [ "$FPS_LAB" = true ] ||
-               [ "${{ inputs.save_zip || inputs.m4 || inputs.f1_zip }}" = true ]; then
-              echo "::error::For labs select build only, without game, ZIP or other test options."
+               [ "${{ inputs.m4 || inputs.f1_zip }}" = true ]; then
+              echo "::error::For labs select build and optionally save_zip, without game, release or other test options."
               exit 1
             fi
             case "$LABS" in all|reaction|officer|duel|zvezda) ;; *) exit 1 ;; esac
@@ -721,6 +721,43 @@ jobs:
                 retentionDays: 1, compressionLevel: 0,
               });
             }
+
+      - name: Check test-menu launchers under Wine
+        id: launchers
+        if: ${{ !cancelled() && steps.prepare.outputs.labs == 'true' && inputs.save_zip }}
+        timeout-minutes: 20
+        env:
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: bash tools/test-builds/check_launchers.sh "$PWD/$PROJECT/Build/Labs/Win64/Kvartal01.exe" "$RUNNER_TEMP/launchers"
+
+      - name: Add launchers and native engines to the lab player
+        id: test_menu
+        if: ${{ !cancelled() && steps.launchers.outcome != 'skipped' }}
+        run: |
+          # The GameCI container owns the build output; stage a writable copy.
+          folder="$RUNNER_TEMP/test-build"
+          cp -R "$PROJECT/Build/Labs/Win64/." "$folder/"
+          chmod -R u+w "$folder"
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          rustup target add x86_64-pc-windows-gnu
+          python3 tools/unity-i13/native.py "$folder" "$RUNNER_TEMP/test-menu-native"
+          python3 tools/test-builds/write_launchers.py "$folder"
+
+      - name: Save the test build
+        id: test_zip
+        if: ${{ !cancelled() && steps.test_menu.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kvartal01-test-build-${{ needs.plan.outputs.sha }}
+          path: |
+            ${{ runner.temp }}/test-build/
+            !${{ runner.temp }}/test-build/*_BurstDebugInformation_DoNotShip*/
+            !${{ runner.temp }}/test-build/*_BackUpThisFolder_ButDontShipItWithYourGame*/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
 
       - name: Save Win64
         id: player

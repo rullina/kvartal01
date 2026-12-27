@@ -14,7 +14,8 @@ namespace Kvartal.Game.Editor
             courtyard,
             "Assets/Kvartal/CharacterReactionDemo/CharacterReactionDemo.unity",
             "Assets/Kvartal/OfficerImpactLab/OfficerImpactLab.unity",
-            "Assets/Kvartal/StandingDuel/StandingDuel.unity"
+            "Assets/Kvartal/StandingDuel/StandingDuel.unity",
+            "Assets/Kvartal/EnemyBrain/Lab/EnemyBrain.unity"
         };
 
         [MenuItem("Kvartal/Build labs (Win64)")]

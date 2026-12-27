@@ -122,6 +122,12 @@ namespace Kvartal.DemoCompare.RoomRuntime
             void Squads()
             {
                 var s = Settings;
+                bool fast = GUILayout.Toggle(s.fpsMode, " FPS mode (disable dynamic shadows)");
+                if (fast != s.fpsMode)
+                {
+                    s.fpsMode = fast;
+                    unsaved = true;
+                }
                 Title("ARSA side (left)");
                 Count("Armored", ref s.arsaArmored);
                 Count("Civilians", ref s.arsaCivilians);
@@ -150,14 +156,25 @@ namespace Kvartal.DemoCompare.RoomRuntime
                     Slider(name + " | damage", ref s.damage[i], 0f, 100f, "F0");
                 }
                 Title("Blood (B switches in the game)");
-                bool own = GUILayout.Toggle(s.ownBlood, " My own effect (off: your blood pack, edited)");
-                if (own != s.ownBlood)
+                int option = GUILayout.SelectionGrid(s.BloodOption, ArenaSettings.BloodNames, 1);
+                if (option != s.BloodOption)
                 {
-                    s.ownBlood = own;
+                    s.BloodOption = option;
                     unsaved = true;
                 }
-                Slider("Blood size", ref s.bloodSize, .1f, 1.2f);
-                Slider("Pack playback speed", ref s.bloodSpeed, .5f, 3f);
+                if (s.hivemind)
+                {
+                    if (!session.HasHivemind) GUILayout.Label("Realistic Blood VFX package missing.");
+                    Slider("Size", ref s.hiveSize, .15f, 1.5f);
+                    Slider("Amount", ref s.hiveAmount, .25f, 3f);
+                    Slider("Speed", ref s.hiveSpeed, .25f, 2f);
+                    Slider("Lifetime", ref s.hiveLifetime, .25f, 2f);
+                }
+                else
+                {
+                    Slider("Blood size", ref s.bloodSize, .1f, 1.2f);
+                    Slider("Pack playback speed", ref s.bloodSpeed, .5f, 3f);
+                }
                 Title("Hand push (key 2)");
                 Slider("ARSA", ref s.handPushArsa, 0f, ArenaSettings.MaxPush, "F0");
                 Slider("Open Delirium++", ref s.handPushOpen, 0f, ArenaSettings.MaxPush, "F0");

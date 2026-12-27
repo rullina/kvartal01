@@ -19,7 +19,17 @@ namespace Kvartal.DemoCompare.RoomRuntime
         public float[] damage = { 4f, 8f, 15f, 100f, 20f, 10f, 12f, 35f, 0f };
         public float handPushArsa = 190f, handPushOpen = 42f;
         public float carMass = 1210f, carDent = 2f, carRamSpeed = 40f, carDamage = 1f;
-        // Blood: the Volumetric Blood Fluids pack, smaller and faster than it ships, or the room's own effect.
+        // Keep the original toggle for existing saves.
+        public bool fpsMode;
+        public bool hivemind;
+        public float hiveSize = .5f, hiveAmount = 1f, hiveSpeed = 1f, hiveLifetime = 1f;
+        public int BloodOption
+        {
+            get => hivemind ? 2 : ownBlood ? 1 : 0;
+            set { hivemind = value == 2; ownBlood = value == 1; }
+        }
+        public static readonly string[] BloodNames =
+            { "1  Volumetric Blood Fluids (edited)", "2  My own effect", "3  Realistic Blood VFX (Hivemind)" };
         public bool ownBlood;
         public float bloodSize = BloodStyle.DefaultSize, bloodSpeed = 1.6f;
         public ArsaTuning arsa = new ArsaTuning();
@@ -39,7 +49,14 @@ namespace Kvartal.DemoCompare.RoomRuntime
             {
                 if (!File.Exists(FilePath)) return new ArenaSettings();
                 var loaded = JsonUtility.FromJson<ArenaSettings>(File.ReadAllText(FilePath));
-                if (loaded != null && loaded.Sound()) return loaded;
+                if (loaded != null && loaded.Sound())
+                {
+                    if (loaded.hiveSize <= 0f) loaded.hiveSize = .5f;
+                    if (loaded.hiveAmount <= 0f) loaded.hiveAmount = 1f;
+                    if (loaded.hiveSpeed <= 0f) loaded.hiveSpeed = 1f;
+                    if (loaded.hiveLifetime <= 0f) loaded.hiveLifetime = 1f;
+                    return loaded;
+                }
                 Debug.LogWarning("DemoCompare: saved arena settings are unusable, using the defaults.");
             }
             catch (Exception error) { Debug.LogWarning("DemoCompare: arena settings not read: " + error.Message); }
