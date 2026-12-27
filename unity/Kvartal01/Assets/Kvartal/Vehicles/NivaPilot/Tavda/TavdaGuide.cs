@@ -49,6 +49,7 @@ namespace Kvartal.Vehicles.Pilot
         float angle;
         string heading, instruction, caption;
         float nextLabel;
+        int labelTurn;
         internal void Bind(TavdaWorld district, NivaPilot player)
         {
             world = district;
@@ -99,7 +100,9 @@ namespace Kvartal.Vehicles.Pilot
             Vector2 delta = target - p;
             angle = Mathf.DeltaAngle(pilot.View.transform.eulerAngles.y,
                 Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg);
-            if (hidden || Time.unscaledTime < nextLabel) return;
+            int turn = Mathf.Abs(angle) < 10 ? 0 : angle > 0 ? 1 : -1;
+            if (hidden || (turn == labelTurn && Time.unscaledTime < nextLabel)) return;
+            labelTurn = turn;
             nextLabel = Time.unscaledTime + .1f;
             string cell = world.At(position);
             heading = $"TAVDA  /  {cell}   ·   F6 Guide   F5 Credits";
@@ -110,7 +113,7 @@ namespace Kvartal.Vehicles.Pilot
             caption = driving && toured ? "C camera   ·   Space brake" :
                 driving && crossed ? "Space to brake   ·   E to exit" :
                 !driving && pilot.AtDriverDoor() && !frontage && !back ? "Press E to drive" :
-                $"{delta.magnitude:0} m   ·   {(Mathf.Abs(angle) < 10 ? "Straight ahead" : angle > 0 ? "Turn right" : "Turn left")}";
+                $"{delta.magnitude:0} m   ·   {(turn == 0 ? "Straight ahead" : turn > 0 ? "Turn right" : "Turn left")}";
             if (driving) return;
             var camera = pilot.View.transform;
             if (!Physics.Raycast(camera.position, camera.forward, out var hit, 35f,

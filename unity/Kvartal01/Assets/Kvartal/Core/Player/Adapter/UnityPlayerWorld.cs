@@ -70,23 +70,12 @@ namespace Kvartal.Core.Player.Adapter
             controller.center = new Vector3(0, capsule.CenterY, 0);
             float dt = (float)gameDelta;
             Vector3 before = body.position;
-            Vector3 requested = ToUnity(velocity);
-            Vector3 motion = requested * dt;
-            CollisionFlags flags = controller.Move(motion);
+            controller.Move(ToUnity(velocity) * dt);
             bool onGround = controller.isGrounded;
             if (!onGround && grounded && velocity.Y <= 0f)
                 onGround = SnapToFloor();
             grounded = onGround;
-            Vector3 delta = body.position - before;
-            Vector3 applied = dt > 0f ? delta / dt : Vector3.zero;
-            // At 1.1 km a single float increment is 0.122 mm. Feeding that error into
-            // the next millisecond tick can keep a stopped walker sliding indefinitely.
-            if (FollowWalkableSlopes && dt > 0f && (flags & CollisionFlags.Sides) == 0)
-            {
-                const float rounding = .00015f;
-                if (Mathf.Abs(delta.x - motion.x) < rounding) applied.x = requested.x;
-                if (Mathf.Abs(delta.z - motion.z) < rounding) applied.z = requested.z;
-            }
+            Vector3 applied = dt > 0f ? (body.position - before) / dt : Vector3.zero;
             // A rise along the floor must not seed an upward impulse on the next tick.
             if (onGround && (applied.y < 0f || (FollowWalkableSlopes && velocity.Y <= 0f)))
                 applied.y = 0f;
@@ -105,7 +94,7 @@ namespace Kvartal.Core.Player.Adapter
                 return false;
             if (Vector3.Angle(hit.normal, Vector3.up) > FloorMaxAngle)
                 return false;
-            if (hit.distance > lift)
+            if (lift == 0f || hit.distance > lift)
                 controller.Move(Vector3.down * (hit.distance - lift));
             return true;
         }

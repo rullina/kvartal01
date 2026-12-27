@@ -109,8 +109,9 @@ namespace Kvartal.Vehicles.Pilot.Tests
                     Assert.IsTrue(walker.OnGround, "Contact lost at rest");
                 }
                 Assert.Less(Vector3.Distance(stop, actor.transform.position), .02f);
-                walker.Step(jump, 0, 1f / 60, followWalkableSlopes: true);
-                Assert.IsFalse(walker.OnGround, "Jump was snapped down");
+                walker.Step(jump, 0, .0007f, followWalkableSlopes: true);
+                walker.Step(default, 0, 1f / 60, followWalkableSlopes: true);
+                Assert.IsFalse(walker.OnGround, "Short jump press lost or snapped down");
                 for (int i = 0; i < 18; ++i)
                     walker.Step(default, 0, 1f / 60, followWalkableSlopes: true);
                 Assert.Greater(actor.transform.position.y, stop.y + .5f);
@@ -127,6 +128,58 @@ namespace Kvartal.Vehicles.Pilot.Tests
             {
                 Object.Destroy(actor);
                 Object.Destroy(ramp);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PrivateSchoolStepsSupportShortFramesAndRejectStaleJump()
+        {
+            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tavda"));
+            if (!Directory.Exists(folder))
+                Assert.Ignore("Install the private Tavda release next to Assets for the school stairs test.");
+            using (var data = new TavdaPayload(folder))
+            using (var terrain = data.Load(null, "Terrain", data.Read(data.Index.terrain)))
+            using (var school = LoadCell(data, "Q01"))
+            {
+                data.InstallFloor(terrain);
+                var actor = new GameObject("Tavda stairs walker");
+                try
+                {
+                    actor.transform.position = new Vector3(-1226.634f, 36.05f, -326.220f);
+                    var body = actor.AddComponent<CharacterController>();
+                    body.minMoveDistance = 0f;
+                    var walker = new PilotWalker(body, Physics.defaultPhysicsScene);
+                    Physics.SyncTransforms();
+                    for (int i = 0; i < 30; ++i)
+                        walker.Step(default, 0, 1f / 60, followWalkableSlopes: true);
+                    Assert.IsTrue(walker.OnGround);
+                    var jump = new NivaPilot.PilotInput(default, default, false, false, false, false, false, true, false);
+                    walker.Step(jump, 0, .0006f, followWalkableSlopes: true);
+                    walker.Step(default, 0, .017f, controlsAccepted: false, followWalkableSlopes: true);
+                    Assert.IsTrue(walker.OnGround, "A pending jump survived lost focus");
+                    var start = actor.transform.position;
+                    var target = TavdaGuide.Path[1];
+                    var forward = new NivaPilot.PilotInput(Vector2.up, default, false, false, false);
+                    for (int i = 0; i < 3000; ++i)
+                    {
+                        var p = actor.transform.position;
+                        var delta = target - new Vector2(p.x, p.z);
+                        if (delta.magnitude <= .16f) break;
+                        walker.Step(forward, Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg,
+                            i % 2 == 0 ? .0006f : .0009f, followWalkableSlopes: true);
+                    }
+                    for (int i = 0; i < 16; ++i)
+                        walker.Step(default, 0, 1f / 60, followWalkableSlopes: true);
+                    var end = actor.transform.position;
+                    Assert.Less(Vector2.Distance(target, new Vector2(end.x, end.z)), .5f, "Stuck on school steps");
+                    Assert.Greater(end.y, start.y + .46f, "Failed to climb to the landing");
+                    Assert.IsTrue(walker.OnGround);
+                }
+                finally
+                {
+                    Object.Destroy(actor);
+                }
             }
             yield return null;
         }
