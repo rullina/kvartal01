@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-27",
-  "base": "b7e2191",
+  "base": "252bfe0",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
   "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open. Systems describe the source changes in this branch. Check them in the combined Windows build.",
   "current": "P1",
@@ -145,8 +145,8 @@
       "problems": ["Each arena dummy has a flat floor and a car, without stairs, walls or other bodies. Dummies cannot walk.", "Check that the officer gets up on the ground and clear of walls.", "The three-engine comparison in #393 is separate. An extended Open Delirium++ replay showed a raised foot. Compare all three before choosing."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoCompare", "tools/demo-compare", "unity/Kvartal01/Assets/Kvartal/DemoReactions/Body"]},
     {"id": "civilians", "name": "Civilians", "state": "demo", "phase": "P2",
-      "today": "Three adults are in the school. One walks back and forth after you enter the room.",
-      "problems": ["They share the officer’s damage rules and do not flee from gunfire or respond to what they see."],
+      "today": "Three adults are in the school. One walks back and forth after you enter the room. The three school adults seek cover from gunfire.",
+      "problems": ["They share the officer’s damage rules. Check exits, blocked routes and crowding under fire."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/SchoolParticipants.cs", "unity/Kvartal01/Assets/Kvartal/Actors/Crowd"]},
     {"id": "world", "name": "World and map", "state": "code", "phase": "P4",
       "today": "The game currently covers the courtyard and school. The district builder, importer and day-to-evening lighting remain separate.",
