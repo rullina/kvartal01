@@ -1,0 +1,2621 @@
+{
+  "anchors": {
+    "entrance": 1754460608,
+    "footway": 163764145,
+    "gate": 2047562343,
+    "kirova": 245779802,
+    "school": 291268462,
+    "street": 93323493
+  },
+  "attribution": "Map data © OpenStreetMap contributors, ODbL 1.0. https://www.openstreetmap.org/copyright\nProduced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA, all rights reserved.",
+  "cells": [
+    {
+      "bounds": [
+        -1369.0,
+        -506.0,
+        -1069.0,
+        -206.0
+      ],
+      "data": {
+        "file": "Q01.kvt",
+        "sha": "b4f3bad5402bfd8b0dd93737b63fd88d99200ab72af798f3fb7c4ec8e74a74fa",
+        "size": 7200508
+      },
+      "id": "Q01",
+      "modules": [
+        {
+          "cache": "q01_g1_school1.bytes",
+          "origin_world": [
+            -1218.94,
+            35.585,
+            -356.83
+          ],
+          "triangles": 16787,
+          "vertices": 32689
+        },
+        {
+          "cache": "q01_g2_nw_row.bytes",
+          "origin_world": [
+            -1289.299,
+            34.999,
+            -255.637
+          ],
+          "triangles": 2601,
+          "vertices": 5151
+        },
+        {
+          "cache": "q01_g3_ne_row.bytes",
+          "origin_world": [
+            -1140.698,
+            35.999,
+            -264.558
+          ],
+          "triangles": 1836,
+          "vertices": 3630
+        },
+        {
+          "cache": "q01_g4_east_row.bytes",
+          "origin_world": [
+            -1120.661,
+            34.0,
+            -393.973
+          ],
+          "triangles": 1664,
+          "vertices": 3288
+        },
+        {
+          "cache": "q01_g5_sw_row.bytes",
+          "origin_world": [
+            -1237.024,
+            31.243,
+            -465.138
+          ],
+          "triangles": 1838,
+          "vertices": 3634
+        },
+        {
+          "cache": "q01_roads_seams_nw.bytes",
+          "origin_world": [
+            -1219.0,
+            35.626,
+            -356.0
+          ],
+          "triangles": 1768,
+          "vertices": 3438
+        },
+        {
+          "cache": "q01_static_details.bytes",
+          "origin_world": [
+            -1219.0,
+            35.626,
+            -356.0
+          ],
+          "triangles": 11958,
+          "vertices": 23236
+        },
+        {
+          "cache": "q01_vegetation.bytes",
+          "origin_world": [
+            -1219.0,
+            35.0,
+            -356.0
+          ],
+          "triangles": 37362,
+          "vertices": 107202
+        },
+        {
+          "cache": "q01_ground.bytes",
+          "origin_world": [
+            -1219.0,
+            35.0,
+            -356.0
+          ],
+          "triangles": 2310,
+          "vertices": 2951
+        },
+        {
+          "cache": "q01_optional.bytes",
+          "origin_world": [
+            -1219.0,
+            35.0,
+            -356.0
+          ],
+          "triangles": 5534,
+          "vertices": 12126
+        }
+      ],
+      "preview": false,
+      "properties": [
+        274846124,
+        274846129,
+        274846130,
+        274846131,
+        274846134,
+        274846135,
+        274846151,
+        274846157,
+        274846161,
+        274846165,
+        274846169,
+        274846171,
+        274846173,
+        274846174,
+        274846178,
+        274846180,
+        274846184,
+        274846203,
+        274846211,
+        274846213,
+        274846236,
+        274846279,
+        274846283,
+        274846285,
+        291268462,
+        334456645,
+        873129262,
+        873129309,
+        873129310,
+        873129311,
+        873129312,
+        873129313,
+        873129314,
+        873129315,
+        873129316,
+        873129317,
+        873129318,
+        873129319,
+        873129320,
+        1451553070
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1369.0,
+        -206.0,
+        -1069.0,
+        94.0
+      ],
+      "data": {
+        "file": "Q02.kvt",
+        "sha": "73a85969a8e650ea6b40f29af87077894159db8ef2e0d43ef2fb964065b2b547",
+        "size": 1971186
+      },
+      "id": "Q02",
+      "modules": [
+        {
+          "cache": "q02_ground.bytes",
+          "origin_world": [
+            -1219.0,
+            35.0,
+            -156.0
+          ],
+          "triangles": 2286,
+          "vertices": 6858
+        },
+        {
+          "cache": "q02_optional.bytes",
+          "origin_world": [
+            -1219.0,
+            35.0,
+            -156.0
+          ],
+          "triangles": 1920,
+          "vertices": 5760
+        },
+        {
+          "cache": "q02_green.bytes",
+          "origin_world": [
+            -1219.0,
+            35.0,
+            -156.0
+          ],
+          "triangles": 15696,
+          "vertices": 47088
+        },
+        {
+          "cache": "q02_furniture.bytes",
+          "origin_world": [
+            -1219.0,
+            35.0,
+            -156.0
+          ],
+          "triangles": 632,
+          "vertices": 1896
+        }
+      ],
+      "preview": false,
+      "properties": [
+        274469299,
+        274469301,
+        274469304,
+        274469306,
+        274469307,
+        274469310,
+        274469313,
+        274469316,
+        274469330,
+        274469331,
+        274469332,
+        274846179,
+        274846187,
+        274846200,
+        274846201,
+        274846205,
+        274846208,
+        274846215
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1069,
+        -206,
+        -769,
+        94
+      ],
+      "data": {
+        "file": "Q03.kvt",
+        "sha": "55976272b63cf7b0aa6f02866e2b5dabc92699b17ee659fcc16aa286e4482873",
+        "size": 2057906
+      },
+      "id": "Q03",
+      "modules": [
+        {
+          "cache": "q03_houses.bytes",
+          "origin_world": [
+            -919.0,
+            37.0,
+            -56.0
+          ],
+          "triangles": 833,
+          "vertices": 2499
+        },
+        {
+          "cache": "q03_estimates.bytes",
+          "origin_world": [
+            -919.0,
+            37.0,
+            -56.0
+          ],
+          "triangles": 17880,
+          "vertices": 53640
+        },
+        {
+          "cache": "q03_ground.bytes",
+          "origin_world": [
+            -919.0,
+            37.0,
+            -56.0
+          ],
+          "triangles": 4760,
+          "vertices": 14280
+        },
+        {
+          "cache": "q03_details.bytes",
+          "origin_world": [
+            -919.0,
+            37.0,
+            -56.0
+          ],
+          "triangles": 335,
+          "vertices": 1005
+        }
+      ],
+      "preview": true,
+      "properties": [
+        274469295,
+        274469318,
+        274469319,
+        274469320,
+        274469321,
+        274469322,
+        274469324,
+        274469325,
+        274469326,
+        274469327,
+        274469994,
+        274469996,
+        274469997,
+        274469998,
+        274469999,
+        274470000,
+        274470001,
+        274470002,
+        274470003,
+        274470006,
+        274470007,
+        274483410,
+        274483426,
+        274483444,
+        274497690,
+        274497692,
+        274497694,
+        274846094,
+        274846105,
+        274846108,
+        274846109,
+        274846110,
+        274846158,
+        274846162,
+        274846214,
+        274846218,
+        274846219,
+        274846223,
+        274846224,
+        274846228,
+        274846232,
+        274846233,
+        274846235,
+        274846242,
+        274846248,
+        274846250,
+        274846253,
+        274846296,
+        334456662,
+        873129263,
+        873129280,
+        1233246651,
+        1233246652
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1069,
+        -506,
+        -769,
+        -206
+      ],
+      "data": {
+        "file": "Q04.kvt",
+        "sha": "2d14b4e8d94907c6ac25535ae94193881472b5c1f4aaf59d7d19d34db737ebef",
+        "size": 2780344
+      },
+      "id": "Q04",
+      "modules": [
+        {
+          "cache": "q04_ground.bytes",
+          "origin_world": [
+            -919,
+            34,
+            -356
+          ],
+          "triangles": 2870,
+          "vertices": 8610
+        },
+        {
+          "cache": "q04_homes.bytes",
+          "origin_world": [
+            -919,
+            34,
+            -356
+          ],
+          "triangles": 1411,
+          "vertices": 4233
+        },
+        {
+          "cache": "q04_details.bytes",
+          "origin_world": [
+            -919,
+            34,
+            -356
+          ],
+          "triangles": 4860,
+          "vertices": 14580
+        },
+        {
+          "cache": "q04_estimates.bytes",
+          "origin_world": [
+            -919,
+            34,
+            -356
+          ],
+          "triangles": 19466,
+          "vertices": 58398
+        }
+      ],
+      "preview": true,
+      "properties": [
+        128848219,
+        272552389,
+        272552390,
+        272552392,
+        272552393,
+        272552394,
+        272552395,
+        273447645,
+        273447646,
+        274846087,
+        274846092,
+        274846101,
+        274846102,
+        274846104,
+        274846107,
+        274846112,
+        274846117,
+        274846119,
+        274846138,
+        274846139,
+        274846144,
+        274846145,
+        274846146,
+        274846148,
+        274846150,
+        274846152,
+        274846154,
+        274846156,
+        274846159,
+        274846163,
+        274846167,
+        274846170,
+        274846192,
+        274846196,
+        274846198,
+        274846202,
+        274846204,
+        274846206,
+        274846209,
+        274846216,
+        274846220,
+        274846222,
+        274846225,
+        274846227,
+        274846229,
+        274846231,
+        274846237,
+        274846240,
+        274846244,
+        274846249,
+        274846251,
+        274846254,
+        274846257,
+        274846265,
+        274846272,
+        274846275,
+        274846276,
+        274846277,
+        274846284,
+        274846286,
+        283605764,
+        283605765
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1369,
+        -806,
+        -1069,
+        -506
+      ],
+      "data": {
+        "file": "Q06.kvt",
+        "sha": "716908431628ed7d1470a8cd86e2ce5f78a8bdebbaacc6a3c08283fb95101901",
+        "size": 2804456
+      },
+      "id": "Q06",
+      "modules": [
+        {
+          "cache": "q06_ground.bytes",
+          "origin_world": [
+            -1219,
+            28,
+            -656
+          ],
+          "triangles": 2783,
+          "vertices": 6216
+        },
+        {
+          "cache": "q06_buildings.bytes",
+          "origin_world": [
+            -1219,
+            28,
+            -656
+          ],
+          "triangles": 730,
+          "vertices": 1336
+        },
+        {
+          "cache": "q06_details.bytes",
+          "origin_world": [
+            -1219,
+            28,
+            -656
+          ],
+          "triangles": 25679,
+          "vertices": 51301
+        },
+        {
+          "cache": "q06_optional.bytes",
+          "origin_world": [
+            -1219,
+            28,
+            -656
+          ],
+          "triangles": 9358,
+          "vertices": 21568
+        }
+      ],
+      "preview": false,
+      "properties": [
+        129126615,
+        129126619,
+        129126930,
+        129127032,
+        129286225,
+        129704235,
+        129704236,
+        129704237,
+        134742254,
+        135152560,
+        135152561,
+        243743668,
+        273447673,
+        274846123,
+        274846125,
+        274846137,
+        274846292,
+        274846293,
+        274900707,
+        274900708,
+        274900710,
+        274900712,
+        274900714,
+        274900716,
+        291269847
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1069,
+        -806,
+        -769,
+        -506
+      ],
+      "data": {
+        "file": "Q05.kvt",
+        "sha": "4804bafb2d02f3dd04f3bbdfb1efbbad7d9272755fb4e951e26649a002138b83",
+        "size": 878045
+      },
+      "id": "Q05",
+      "modules": [
+        {
+          "cache": "q05_ground.bytes",
+          "origin_world": [
+            -919,
+            28,
+            -656
+          ],
+          "triangles": 2948,
+          "vertices": 8844
+        },
+        {
+          "cache": "q05_context.bytes",
+          "origin_world": [
+            -919,
+            28,
+            -656
+          ],
+          "triangles": 1610,
+          "vertices": 4830
+        },
+        {
+          "cache": "q05_corner.bytes",
+          "origin_world": [
+            -1063.8935383015973,
+            31.0,
+            -511.1262249635687
+          ],
+          "triangles": 652,
+          "vertices": 1956
+        },
+        {
+          "cache": "q05_details.bytes",
+          "origin_world": [
+            -1063.8935383015973,
+            31.0,
+            -511.1262249635687
+          ],
+          "triangles": 2184,
+          "vertices": 6552
+        },
+        {
+          "cache": "q05_garden.bytes",
+          "origin_world": [
+            -1063.8935383015973,
+            31.0,
+            -511.1262249635687
+          ],
+          "triangles": 1614,
+          "vertices": 4842
+        },
+        {
+          "cache": "q05_sites.bytes",
+          "origin_world": [
+            -919,
+            28,
+            -656
+          ],
+          "triangles": 2057,
+          "vertices": 6171
+        }
+      ],
+      "preview": true,
+      "properties": [
+        128848220,
+        128848221,
+        128969768,
+        129127641,
+        129127758,
+        129127851,
+        134742251,
+        134742252,
+        134742253,
+        134742255,
+        134742256,
+        134742257,
+        134742261,
+        134742443,
+        273447657,
+        274846084,
+        274846142,
+        274846221,
+        274846226,
+        274846230,
+        274846239
+      ],
+      "studyOnly": true
+    },
+    {
+      "bounds": [
+        -1669,
+        -806,
+        -1369,
+        -506
+      ],
+      "data": {
+        "file": "Q07.kvt",
+        "sha": "2f26eaa8a43ddbb6eb46c4d3d7c904f8bb2a759aa5fae3133462b4829e7d5002",
+        "size": 1162943
+      },
+      "id": "Q07",
+      "modules": [
+        {
+          "cache": "q07_ground.bytes",
+          "origin_world": [
+            -1519,
+            28,
+            -656
+          ],
+          "triangles": 2398,
+          "vertices": 5149
+        },
+        {
+          "cache": "q07_house.bytes",
+          "origin_world": [
+            -1519,
+            28,
+            -656
+          ],
+          "triangles": 1056,
+          "vertices": 2635
+        },
+        {
+          "cache": "q07_yard.bytes",
+          "origin_world": [
+            -1519,
+            28,
+            -656
+          ],
+          "triangles": 10820,
+          "vertices": 25752
+        },
+        {
+          "cache": "q07_details.bytes",
+          "origin_world": [
+            -1519,
+            28,
+            -656
+          ],
+          "triangles": 1464,
+          "vertices": 2934
+        }
+      ],
+      "preview": false,
+      "properties": [
+        873129326
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1669,
+        -506,
+        -1369,
+        -206
+      ],
+      "data": {
+        "file": "Q08.kvt",
+        "sha": "38fe8bf3ec286257d65755ade2133eeae1112790ee0894d8f793286da374d90c",
+        "size": 2044022
+      },
+      "id": "Q08",
+      "modules": [
+        {
+          "cache": "q08_ground.bytes",
+          "origin_world": [
+            -1519,
+            34,
+            -356
+          ],
+          "triangles": 2358,
+          "vertices": 5172
+        },
+        {
+          "cache": "q08_house.bytes",
+          "origin_world": [
+            -1371.83,
+            34,
+            -322.755
+          ],
+          "triangles": 4612,
+          "vertices": 10213
+        },
+        {
+          "cache": "q08_yard.bytes",
+          "origin_world": [
+            -1371.83,
+            34,
+            -322.755
+          ],
+          "triangles": 17520,
+          "vertices": 44456
+        },
+        {
+          "cache": "q08_patches.bytes",
+          "origin_world": [
+            -1371.83,
+            34,
+            -322.755
+          ],
+          "triangles": 75,
+          "vertices": 106
+        },
+        {
+          "cache": "q08_garden.bytes",
+          "origin_world": [
+            -1371.83,
+            34,
+            -322.755
+          ],
+          "triangles": 601,
+          "vertices": 521
+        }
+      ],
+      "preview": false,
+      "properties": [
+        274846141
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -769,
+        -206,
+        -469,
+        94
+      ],
+      "data": {
+        "file": "Q14.kvt",
+        "sha": "5e5f5154f31c934aa6f4d22e852f47478d85c96da4794716cf4b566f67375fd3",
+        "size": 2271325
+      },
+      "id": "Q14",
+      "modules": [
+        {
+          "cache": "q14_ground.bytes",
+          "origin_world": [
+            -619.0,
+            37.0,
+            -56.0
+          ],
+          "triangles": 2638,
+          "vertices": 7914
+        },
+        {
+          "cache": "q14_property.bytes",
+          "origin_world": [
+            -747.5792081180135,
+            36.99900816357671,
+            -49.99358331562844
+          ],
+          "triangles": 21024,
+          "vertices": 63072
+        }
+      ],
+      "preview": true,
+      "properties": [
+        274846255
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1669,
+        -206,
+        -1369,
+        94
+      ],
+      "data": {
+        "file": "Q09.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q09",
+      "modules": [
+        {
+          "cache": "q09_ground.bytes",
+          "origin_world": [
+            -1519,
+            35,
+            -56
+          ],
+          "triangles": 1994,
+          "vertices": 5982
+        }
+      ],
+      "preview": false,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -769,
+        -506,
+        -469,
+        -206
+      ],
+      "data": {
+        "file": "Q15.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q15",
+      "modules": [
+        {
+          "cache": "q15_ground.bytes",
+          "origin_world": [
+            -619,
+            24,
+            -356
+          ],
+          "triangles": 2740,
+          "vertices": 8220
+        }
+      ],
+      "preview": true,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -769,
+        -806,
+        -469,
+        -506
+      ],
+      "data": {
+        "file": "Q16.kvt",
+        "sha": "9010e1f4c4775fe9c11a4e33dcc432a730ab5f735f3c458499f21640f73f2ad3",
+        "size": 16758
+      },
+      "id": "Q16",
+      "modules": [
+        {
+          "cache": "q16_ground.bytes",
+          "origin_world": [
+            -619,
+            24,
+            -656
+          ],
+          "triangles": 2820,
+          "vertices": 8460
+        },
+        {
+          "cache": "q16_46.bytes",
+          "origin_world": [
+            -619,
+            24,
+            -656
+          ],
+          "triangles": 154,
+          "vertices": 462
+        }
+      ],
+      "preview": false,
+      "properties": [
+        128848226,
+        175953974,
+        175953973,
+        132434601
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -769,
+        -1106,
+        -469,
+        -806
+      ],
+      "data": {
+        "file": "Q17.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q17",
+      "modules": [
+        {
+          "cache": "q17_ground.bytes",
+          "origin_world": [
+            -619,
+            16,
+            -956
+          ],
+          "triangles": 1162,
+          "vertices": 3486
+        }
+      ],
+      "preview": false,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1069,
+        -1106,
+        -769,
+        -806
+      ],
+      "data": {
+        "file": "Q18.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q18",
+      "modules": [
+        {
+          "cache": "q18_ground.bytes",
+          "origin_world": [
+            -919,
+            20,
+            -956
+          ],
+          "triangles": 1988,
+          "vertices": 5964
+        }
+      ],
+      "preview": false,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1669,
+        -1106,
+        -1369,
+        -806
+      ],
+      "data": {
+        "file": "Q20.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q20",
+      "modules": [
+        {
+          "cache": "q20_ground.bytes",
+          "origin_world": [
+            -1519,
+            20,
+            -956
+          ],
+          "triangles": 2894,
+          "vertices": 5501
+        }
+      ],
+      "preview": false,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1969,
+        -806,
+        -1669,
+        -506
+      ],
+      "data": {
+        "file": "Q22.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q22",
+      "modules": [
+        {
+          "cache": "q22_ground.bytes",
+          "origin_world": [
+            -1819,
+            22,
+            -656
+          ],
+          "triangles": 1900,
+          "vertices": 5700
+        }
+      ],
+      "preview": false,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1969,
+        -506,
+        -1669,
+        -206
+      ],
+      "data": {
+        "file": "Q23.kvt",
+        "sha": "c537bd48b286028dcdeb89e95742a43a5ab06b0032b82cc5f08bc5b83f893f34",
+        "size": 1892738
+      },
+      "id": "Q23",
+      "modules": [
+        {
+          "cache": "q23_ground.bytes",
+          "origin_world": [
+            -1819,
+            34,
+            -356
+          ],
+          "triangles": 2296,
+          "vertices": 6888
+        },
+        {
+          "cache": "q23_soil.bytes",
+          "origin_world": [
+            -1682.708689739135,
+            36,
+            -251.85478194461348
+          ],
+          "triangles": 15,
+          "vertices": 45
+        },
+        {
+          "cache": "q23_house.bytes",
+          "origin_world": [
+            -1682.708689739135,
+            36,
+            -251.85478194461348
+          ],
+          "triangles": 5980,
+          "vertices": 17940
+        },
+        {
+          "cache": "q23_yard.bytes",
+          "origin_world": [
+            -1682.708689739135,
+            36,
+            -251.85478194461348
+          ],
+          "triangles": 7696,
+          "vertices": 23088
+        },
+        {
+          "cache": "q23_trees.bytes",
+          "origin_world": [
+            -1682.708689739135,
+            36,
+            -251.85478194461348
+          ],
+          "triangles": 3828,
+          "vertices": 11484
+        }
+      ],
+      "preview": false,
+      "properties": [
+        274254811
+      ],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1369,
+        -1106,
+        -1069,
+        -806
+      ],
+      "data": {
+        "file": "Q19.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q19",
+      "modules": [
+        {
+          "cache": "q19_ground.bytes",
+          "origin_world": [
+            -1219,
+            20,
+            -956
+          ],
+          "triangles": 3718,
+          "vertices": 11154
+        }
+      ],
+      "preview": false,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1969,
+        -1106,
+        -1669,
+        -806
+      ],
+      "data": {
+        "file": "Q21.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q21",
+      "modules": [
+        {
+          "cache": "q21_ground.bytes",
+          "origin_world": [
+            -1819,
+            18,
+            -956
+          ],
+          "triangles": 2040,
+          "vertices": 6120
+        }
+      ],
+      "preview": false,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -1969,
+        -206,
+        -1669,
+        94
+      ],
+      "data": {
+        "file": "Q24.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q24",
+      "modules": [
+        {
+          "cache": "q24_ground.bytes",
+          "origin_world": [
+            -1819,
+            34,
+            -56
+          ],
+          "triangles": 2030,
+          "vertices": 6090
+        }
+      ],
+      "preview": true,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -469,
+        -206,
+        -169,
+        94
+      ],
+      "data": {
+        "file": "Q33.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q33",
+      "modules": [
+        {
+          "cache": "q33_ground.bytes",
+          "origin_world": [
+            -319,
+            24,
+            -56
+          ],
+          "triangles": 2948,
+          "vertices": 8844
+        }
+      ],
+      "preview": true,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -469,
+        -506,
+        -169,
+        -206
+      ],
+      "data": {
+        "file": "Q34.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q34",
+      "modules": [
+        {
+          "cache": "q34_ground.bytes",
+          "origin_world": [
+            -319,
+            24,
+            -356
+          ],
+          "triangles": 2420,
+          "vertices": 7260
+        }
+      ],
+      "preview": true,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -469,
+        -806,
+        -169,
+        -506
+      ],
+      "data": {
+        "file": "Q35.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q35",
+      "modules": [
+        {
+          "cache": "q35_ground.bytes",
+          "origin_world": [
+            -319,
+            24,
+            -656
+          ],
+          "triangles": 3154,
+          "vertices": 9462
+        }
+      ],
+      "preview": true,
+      "properties": [],
+      "studyOnly": false
+    },
+    {
+      "bounds": [
+        -469,
+        -1106,
+        -169,
+        -806
+      ],
+      "data": {
+        "file": "Q36.kvt",
+        "sha": "cb56f1fc3218fac17926070f14b50c60ca0945a4fa497b3aca1d7fb61aab29aa",
+        "size": 8
+      },
+      "id": "Q36",
+      "modules": [
+        {
+          "cache": "q36_ground.bytes",
+          "origin_world": [
+            -319,
+            16,
+            -956
+          ],
+          "triangles": 1304,
+          "vertices": 3912
+        }
+      ],
+      "preview": true,
+      "properties": [],
+      "studyOnly": false
+    }
+  ],
+  "coordinates": "Local Unity metres. X east, Y up, Z south. H=44+Y. Apply each origin once. Native winding.",
+  "dates": {
+    "historicalSwaps": "Excluded",
+    "interiors": "Excluded",
+    "kirova": "Mixed references. No single capture date.",
+    "schoolReference": "2024-09-20"
+  },
+  "floor": {
+    "file": "floor.kvt",
+    "sha": "8a4f354dac7030fe11c98edf4d0acdc0431cd7588124c895a0f93ea0c8f09feb",
+    "size": 203340
+  },
+  "format": 2,
+  "gameBase": "1b298e6a95f1ab893800a23f08ecf8329a29c399",
+  "lots": [
+    {
+      "data": {
+        "file": "K274469299.kvt",
+        "sha": "e92ffac3626706f1146a12320d7b9e76f23689ea874b01159bf40fed1f809c2b",
+        "size": 10929725
+      },
+      "feature": 274469299,
+      "label": "50",
+      "origin_world": [
+        -1334.830078125,
+        35.99923704890517,
+        -152.73033142089844
+      ],
+      "triangles": 131088,
+      "yaw_y_deg": 164.23841698818902
+    },
+    {
+      "data": {
+        "file": "K274469301.kvt",
+        "sha": "0d441a095c07b296f81cc848055acc96ba54aae1d966a0d9e926a668a735f7d5",
+        "size": 11919865
+      },
+      "feature": 274469301,
+      "label": "52",
+      "origin_world": [
+        -1304.626953125,
+        35.99923704890517,
+        -143.65780639648438
+      ],
+      "triangles": 144970,
+      "yaw_y_deg": 163.95066664847946
+    },
+    {
+      "data": {
+        "file": "K274469304.kvt",
+        "sha": "30d5f814c56099db0c910a6ccc6d9248308dfeaa13b7ced69fc947a7b54df1c4",
+        "size": 9897682
+      },
+      "feature": 274469304,
+      "label": "54",
+      "origin_world": [
+        -1261.943115234375,
+        35.99923704890517,
+        -130.03787231445312
+      ],
+      "triangles": 127210,
+      "yaw_y_deg": 163.83890562198545
+    },
+    {
+      "data": {
+        "file": "K274469306.kvt",
+        "sha": "aef315225e8368f08dd69882926c6bbb566046c583fa4cab090a9253fa2a3a64",
+        "size": 7401667
+      },
+      "feature": 274469306,
+      "label": "56",
+      "origin_world": [
+        -1199.987060546875,
+        36.18196133818226,
+        -113.27314758300781
+      ],
+      "triangles": 94982,
+      "yaw_y_deg": 164.26064068928852
+    },
+    {
+      "data": {
+        "file": "K274469307.kvt",
+        "sha": "ca0cd590e05cfcd13417aff9ff4aa11ae62be610b1f050334ddeab1298c5cd7c",
+        "size": 6908480
+      },
+      "feature": 274469307,
+      "label": "56A",
+      "origin_world": [
+        -1223.357177734375,
+        35.99923704890517,
+        -119.9189224243164
+      ],
+      "triangles": 85612,
+      "yaw_y_deg": 161.19419509407254
+    },
+    {
+      "data": {
+        "file": "K274469310.kvt",
+        "sha": "203cac886cd9e8bcde82774f35f39063f0b22ee8a17b8cbabaa01be1383f6e70",
+        "size": 9360149
+      },
+      "feature": 274469310,
+      "label": "58",
+      "origin_world": [
+        -1184.933349609375,
+        36.779712874000474,
+        -109.57455444335938
+      ],
+      "triangles": 100152,
+      "yaw_y_deg": 161.9507541988644
+    },
+    {
+      "data": {
+        "file": "K274469313.kvt",
+        "sha": "24905e7a04b48447b833e7d6d53ce94c780d35c33d524cd41d10c4cc40ee849b",
+        "size": 9752808
+      },
+      "feature": 274469313,
+      "label": "60",
+      "origin_world": [
+        -1170.4732666015625,
+        36.99900816357672,
+        -97.34889221191406
+      ],
+      "triangles": 115524,
+      "yaw_y_deg": 163.63302871991158
+    },
+    {
+      "data": {
+        "file": "K274469316.kvt",
+        "sha": "a8c99a45f2a214bc482a44c0d5a9a3f385547931bbfba87c2124aa30a1babb4e",
+        "size": 6781385
+      },
+      "feature": 274469316,
+      "label": "64",
+      "origin_world": [
+        -1107.0279541015625,
+        37.99984740978104,
+        -85.86072540283203
+      ],
+      "triangles": 80002,
+      "yaw_y_deg": 163.00896777274832
+    },
+    {
+      "data": {
+        "file": "K274469330.kvt",
+        "sha": "97c6993923d16c0d2529e93685ae93f9a4b1561bda67b4da1217ba5ff6218189",
+        "size": 8265429
+      },
+      "feature": 274469330,
+      "label": "48A",
+      "origin_world": [
+        -1350.1475830078125,
+        35.99923704890517,
+        -155.96974182128906
+      ],
+      "triangles": 97842,
+      "yaw_y_deg": 165.9645351171788
+    },
+    {
+      "data": {
+        "file": "K274469331.kvt",
+        "sha": "53ad22840d779dd988a49000dd2123bb08bcebe1c19e08309821870e78d02387",
+        "size": 7201769
+      },
+      "feature": 274469331,
+      "label": "Site 274469331",
+      "origin_world": [
+        -1122.7711181640625,
+        37.39366946954662,
+        -90.06303405761719
+      ],
+      "triangles": 83072,
+      "yaw_y_deg": 162.4260789374608
+    },
+    {
+      "data": {
+        "file": "K274469332.kvt",
+        "sha": "977be1272285032e742ad25dec82c602eb0786fe662b38c6c55f0f422ae975ce",
+        "size": 19229668
+      },
+      "feature": 274469332,
+      "label": "Open plot",
+      "origin_world": [
+        -1141.928466796875,
+        36.99900816357672,
+        -96.2356948852539
+      ],
+      "triangles": 197294,
+      "yaw_y_deg": 164.8034163090454
+    },
+    {
+      "data": {
+        "file": "K274846179.kvt",
+        "sha": "d473b92e4cb3f9b19f7176668326a360b10a92c3299cb20d896b62860c699c74",
+        "size": 6143680
+      },
+      "feature": 274846179,
+      "label": "51",
+      "origin_world": [
+        -1241.134521484375,
+        34.999465934233626,
+        -200.798095703125
+      ],
+      "triangles": 78576,
+      "yaw_y_deg": -20.282266331482635
+    },
+    {
+      "data": {
+        "file": "K274846187.kvt",
+        "sha": "c1623e698f270f3a7e6c429a24af5c77945bd4c82979abeb50a115397bfd768c",
+        "size": 5964444
+      },
+      "feature": 274846187,
+      "label": "53",
+      "origin_world": [
+        -1202.7945556640625,
+        35.44538029432746,
+        -191.12164306640625
+      ],
+      "triangles": 76312,
+      "yaw_y_deg": -17.872310735562856
+    },
+    {
+      "data": {
+        "file": "K274846200.kvt",
+        "sha": "dba9ad60436883d47d93e7425ee07970750b0350ffce6d2ed065d4acaa7d62c9",
+        "size": 7945105
+      },
+      "feature": 274846200,
+      "label": "57 west?",
+      "origin_world": [
+        -1159.1357421875,
+        35.99923704890517,
+        -175.33375549316406
+      ],
+      "triangles": 96188,
+      "yaw_y_deg": -18.547903871832112
+    },
+    {
+      "data": {
+        "file": "K274846201.kvt",
+        "sha": "791eae57bd0af11375d70a8275954cace41add78b660f38801bd7de0b5f707a0",
+        "size": 11581458
+      },
+      "feature": 274846201,
+      "label": "57 east?",
+      "origin_world": [
+        -1141.265625,
+        36.480947984903715,
+        -170.42457580566406
+      ],
+      "triangles": 137362,
+      "yaw_y_deg": -19.254288293642045
+    },
+    {
+      "data": {
+        "file": "K274846205.kvt",
+        "sha": "718d3932294513815ceb21d9a49f1e355f7b6735de5b12fd6fc4898de2b52f66",
+        "size": 16819338
+      },
+      "feature": 274846205,
+      "label": "59",
+      "origin_world": [
+        -1125.861328125,
+        36.99900816357672,
+        -166.65919494628906
+      ],
+      "triangles": 186162,
+      "yaw_y_deg": -18.853686624078644
+    },
+    {
+      "data": {
+        "file": "K274846208.kvt",
+        "sha": "dd761f7698b400ba37afde3275caa8d30dcfd49d60ddd7be9e2f34862f192001",
+        "size": 7127285
+      },
+      "feature": 274846208,
+      "label": "59A",
+      "origin_world": [
+        -1104.042236328125,
+        36.99900816357672,
+        -160.78152465820312
+      ],
+      "triangles": 84994,
+      "yaw_y_deg": -18.167543071588725
+    },
+    {
+      "data": {
+        "file": "K274846215.kvt",
+        "sha": "721a74bc153a5eea192a5cac288f2b63f1dfdeb777d07f49fc5b36870275735d",
+        "size": 8130028
+      },
+      "feature": 274846215,
+      "label": "61",
+      "origin_world": [
+        -1085.76708984375,
+        37.57003972503309,
+        -154.38343811035156
+      ],
+      "triangles": 99244,
+      "yaw_y_deg": -18.41857411500952
+    }
+  ],
+  "map": "308c627be6149702612258d82ec5e3fb83acad2b",
+  "notice": {
+    "file": "TERRAIN_ATTRIBUTION.md",
+    "sha": "0e5a29d26a2fdaef57ec7f6b5507b362977ca580409b7373b5f8b833af28f775",
+    "size": 12350
+  },
+  "rights": "Personal local game only. Original Q02 procedural textures, five Poly Haven CC0 diffuse textures and credited terrain. No external publication.",
+  "sources": [
+    {
+      "blob": "e764a2b07b130ef4bfa68f73030cafca77d60ae8",
+      "bytes": 962421,
+      "path": "Assets/StreamingAssets/Kirova/Ash_base.png",
+      "sha256": "73e4cfbb389b4f000d34bca23f8c036c79dd386f2abd5e2d0b5758bd16936eca"
+    },
+    {
+      "blob": "c673367d7d0ad71044ad403f15d3d6b5811a78b0",
+      "bytes": 886282,
+      "path": "Assets/StreamingAssets/Kirova/Chalk_base.png",
+      "sha256": "ae11a67883e13d6812150d04954931094aac6baffa26856e8e13dab923a6d6e3"
+    },
+    {
+      "blob": "255b886ea69008466885b5c5592f6f0b8683ca01",
+      "bytes": 822366,
+      "path": "Assets/StreamingAssets/Kirova/Coal_base.png",
+      "sha256": "0a27727a1e976a35d960b1622597bbdc66066f561db5bb9f56ca6b1c8d894ff4"
+    },
+    {
+      "blob": "362f39cf60f754f8f81019e3c3f8fc7f5733537c",
+      "bytes": 840183,
+      "path": "Assets/StreamingAssets/Kirova/Cobalt_base.png",
+      "sha256": "baec853ab5755bfc4b3e34d2b74c616d289190714f84b21b5bd0f19c84b52e63"
+    },
+    {
+      "blob": "70952feb821be633cc2f231d319730352acd5d7e",
+      "bytes": 980203,
+      "path": "Assets/StreamingAssets/Kirova/DarkLeaf_base.png",
+      "sha256": "ea0c0aa97e28bbe510cdcceeed874d036e47957bb5d9dfaa16d41f1613c601e3"
+    },
+    {
+      "blob": "ba5ad3d1a5d931664b671bfbf3353c2912826afd",
+      "bytes": 938957,
+      "path": "Assets/StreamingAssets/Kirova/Fallow_base.png",
+      "sha256": "50c9f28b25258fa2a7ea6f16a7124143efd5211fe1e4774a756d7ea9d1c6a825"
+    },
+    {
+      "blob": "f61b4d37ef97244936ced020142737dd140c9121",
+      "bytes": 962081,
+      "path": "Assets/StreamingAssets/Kirova/Fibre_base.png",
+      "sha256": "2f282cf777bcfdc6e90a53b2855ca8e765d0c06d733581dbfc4675addbda6a01"
+    },
+    {
+      "blob": "67203cf1653d216795958770fcf30dfbcbddf7f7",
+      "bytes": 875215,
+      "path": "Assets/StreamingAssets/Kirova/Gable_base.png",
+      "sha256": "73d8f3744ff0fdd99946de88d9c9fa169c2ac2f324c2e5ddb480970dd04bd154"
+    },
+    {
+      "blob": "38b5897fd7df9d443d8d1259c61c8936ecac082b",
+      "bytes": 486864,
+      "path": "Assets/StreamingAssets/Kirova/Glass_base.png",
+      "sha256": "6a922f444e79132b51fb700c06a890f85f5631d51ead63c498c82b5ed761577f"
+    },
+    {
+      "blob": "323e0befb3c566e83f987f1d1b8e943c099759d1",
+      "bytes": 962368,
+      "path": "Assets/StreamingAssets/Kirova/Grass_base.png",
+      "sha256": "bfcdb3e72adc6a31df2266820ddc5726db31e2d9bd29cd11d7b3fc37fdbcf728"
+    },
+    {
+      "blob": "938261292e73c7941299b9955e79b99ee1bf99d7",
+      "bytes": 1010502,
+      "path": "Assets/StreamingAssets/Kirova/Gravel_base.png",
+      "sha256": "d8f6b55c50fa7c2d85a6a0c661c099cb30f95100becdbb7811267b7b423568bb"
+    },
+    {
+      "blob": "a0863d237cdd65d75f2c2d0beeffca05ab2b6b8d",
+      "bytes": 846216,
+      "path": "Assets/StreamingAssets/Kirova/Iron_base.png",
+      "sha256": "d1719879a20f7f7ff87193cf976d594a14ac0458f4be9b46e65cdc2357df1270"
+    },
+    {
+      "blob": "1ca005621322b0badfa7743518de0803b596e802",
+      "bytes": 881264,
+      "path": "Assets/StreamingAssets/Kirova/Jade_base.png",
+      "sha256": "2797de2ad5b173d2f1f13f1cf155c2a84e447dff4043c8ddf221a7892c7a4e3f"
+    },
+    {
+      "blob": "85579b8dc55b2ac873dd3a19cdd6fd23b65f0583",
+      "bytes": 920084,
+      "path": "Assets/StreamingAssets/Kirova/Lawn_base.png",
+      "sha256": "66b716759779adb6efc36d8d3f5d30108bb99da7be9455d9d816c06f0135c386"
+    },
+    {
+      "blob": "b757415d095c09b4b41cee843d91dcc8158b1ef4",
+      "bytes": 949496,
+      "path": "Assets/StreamingAssets/Kirova/Loam_base.png",
+      "sha256": "77f4bd7456fd1ad33fbee3084b5eab5b4cbcc06751d427526298c8de28c92e8c"
+    },
+    {
+      "blob": "570ff5514e531a7beaf0084d34fc9cac4f74f1a2",
+      "bytes": 815146,
+      "path": "Assets/StreamingAssets/Kirova/Log_base.png",
+      "sha256": "9fb6a271942d82c78f059b96dce097ddf39cb8813aeefd93f474cd533e1e8c37"
+    },
+    {
+      "blob": "8545ae99fd0125015218b0234376cdda5933e5c2",
+      "bytes": 840115,
+      "path": "Assets/StreamingAssets/Kirova/Maroon_base.png",
+      "sha256": "fb1f29b7400546f311af91b5a2e6a193f66a60760da7c0f1fb1e99de0cb6d151"
+    },
+    {
+      "blob": "0609ba6bdea6be15980e12247c380b3c133d68f0",
+      "bytes": 962583,
+      "path": "Assets/StreamingAssets/Kirova/Mint_base.png",
+      "sha256": "785c58938530d6e2b35f4bc12475339f5b83610d3217ed8eb3ed0f99ce8dca45"
+    },
+    {
+      "blob": "42deec4e72421311d12c290211b54670144ea5fe",
+      "bytes": 962560,
+      "path": "Assets/StreamingAssets/Kirova/Ochre_base.png",
+      "sha256": "f71757c9f055472ece3724e197a964defce2d7fc7e47c808bf575a1648b37ca2"
+    },
+    {
+      "blob": "eb13c507787ea2539421fc6b048326865013cfea",
+      "bytes": 881251,
+      "path": "Assets/StreamingAssets/Kirova/Olive_base.png",
+      "sha256": "b699d7b4aeef6727b016b2ae55c83de75bad74e414827e280d88bd898ae6013d"
+    },
+    {
+      "blob": "971399b4dedf2f92a841c68d24da5a6c3c1b6709",
+      "bytes": 848514,
+      "path": "Assets/StreamingAssets/Kirova/Pine_base.png",
+      "sha256": "0a0c16c64889fbc47f34086d1f73f1a7c9fea2f05d1d09aa52974e4eb9b8f55b"
+    },
+    {
+      "blob": "4559f01db03ece236b23bbaa3e99f726d97fcf23",
+      "bytes": 962580,
+      "path": "Assets/StreamingAssets/Kirova/Plinth_base.png",
+      "sha256": "74efc73bd7b6eb3a6327132ce2f398e497254827d88946e43b4534f92a7c80fd"
+    },
+    {
+      "blob": "40916c4a91fe90471160c7d197d6e1627f0cadc4",
+      "bytes": 654746,
+      "path": "Assets/StreamingAssets/Kirova/Poly_base.png",
+      "sha256": "c918f39a8a34064ee870873cacc0afb9ceddb86aaea7290a57f88f6fb0276d6f"
+    },
+    {
+      "blob": "14645a89361e05470835b0e742eebe6afee0e005",
+      "bytes": 840137,
+      "path": "Assets/StreamingAssets/Kirova/Ruby_base.png",
+      "sha256": "4801394081bc74a9d21ee79e579f7c665c74b0aecf8979a3b14a2a52b7494741"
+    },
+    {
+      "blob": "5e10ddea3dc36615015f2f5e723cf15d29835d06",
+      "bytes": 1265629,
+      "path": "Assets/StreamingAssets/Kirova/Russet_base.png",
+      "sha256": "14ba8a0d5c6a6dc1796de6068dfd60647c86993a25a8d325b17b988ee51a4c4e"
+    },
+    {
+      "blob": "d1f50a5afbfe5c1f282cfd5b9632acc2542af26a",
+      "bytes": 881701,
+      "path": "Assets/StreamingAssets/Kirova/Sky_base.png",
+      "sha256": "2687d8263ad3b8ee1ee5a5113247bbeb3316fb210ad58430f76798748ff1104d"
+    },
+    {
+      "blob": "a6c52131f25a1ebc1cc97837d52c08f65861abe1",
+      "bytes": 962608,
+      "path": "Assets/StreamingAssets/Kirova/Soil_base.png",
+      "sha256": "60cf93afe077e6e1f58c7b34dcf5d4854a575ecabb86d5a652e4378d17c8ad28"
+    },
+    {
+      "blob": "f13997c95ee0382db7613af41b463e59c92a3e0c",
+      "bytes": 849367,
+      "path": "Assets/StreamingAssets/Kirova/Tin_base.png",
+      "sha256": "d9f2e4493c97b22f8a3cfeb174ce561d0ec90d0dd838eed43361058716b107b9"
+    },
+    {
+      "blob": "aed39e7fd6c5b4a7e446ce6ec39a8bfb12a80656",
+      "bytes": 482894,
+      "path": "Assets/StreamingAssets/Kirova/Void_base.png",
+      "sha256": "62a5db97e6a7d46ce92982a2541363d251d8b30637c8f06bb814937ff78e137a"
+    },
+    {
+      "blob": "a8c5e4f9697f8b642b59e67f1acaa1e0c3a91245",
+      "bytes": 1264768,
+      "path": "Assets/StreamingAssets/Kirova/WhiteBrick_base.png",
+      "sha256": "23bc979b5da86afdec86b842accfca6a4fc2bdb23215f05c9dd282abe7b9a83a"
+    },
+    {
+      "blob": "3b30b286df87578cf23cc8e21c83f8a9932d48bf",
+      "bytes": 53166,
+      "path": "Assets/StreamingAssets/Kirova/q02_furniture.bytes",
+      "sha256": "f92ea07c811177bfe4a1087b507c26f5b7280dcc5c0e03867b796d90c950643c"
+    },
+    {
+      "blob": "b9249e3c05ef301b77a714caee7e1f93571ed12a",
+      "bytes": 1318595,
+      "path": "Assets/StreamingAssets/Kirova/q02_green.bytes",
+      "sha256": "f0bb713cb15accd6394cad3918bde123bc196b1c8db481934eaf8e4a149796f6"
+    },
+    {
+      "blob": "c182bb84450fada5a91c3f09587e97ecc6d063b8",
+      "bytes": 161351,
+      "path": "Assets/StreamingAssets/Kirova/q02_optional.bytes",
+      "sha256": "14ce73362271e41943d94ee83b924c30100a1e8d0d6dc29867e928abb17dce63"
+    },
+    {
+      "blob": "3c4553396d0739c1921b91b96c35c7feeb6c375a",
+      "bytes": 66516952,
+      "path": "Assets/StreamingAssets/Kirova/row.bytes",
+      "sha256": "9ec958aebe09e8aaa90703329217f746f5068e55d24f612717c897107c0efa0d"
+    },
+    {
+      "blob": "7ed390e84eb016a1bf8bb32dbc63affd9cdb2fd4",
+      "bytes": 7358,
+      "path": "Assets/StreamingAssets/Kirova/sites.json",
+      "sha256": "ca126384fd8b30841738c40a9f4165339bc575a3847d77430a9e096d67d62cc5"
+    },
+    {
+      "blob": "4eaa960fe620fc67f4258d64b2a83dd082bbf153",
+      "bytes": 369773,
+      "path": "Assets/StreamingAssets/quarters/district.json",
+      "sha256": "c168d987059ead2cc535713d340ab5ae0eec3892b2b63180f1745b42a09eaca5"
+    },
+    {
+      "blob": "5165145c749e776d2bbd48c8a1d19fc49a6e73b4",
+      "bytes": 986503,
+      "path": "Assets/StreamingAssets/quarters/q01_g1_school1.bytes",
+      "sha256": "a356af2eba094cf1a60f97904d9d71dc6ea3c87c843e61457aa6f9551ba003a8"
+    },
+    {
+      "blob": "b6a7e477ad147e9163d4d9f0cc6e061ed2d907a2",
+      "bytes": 155307,
+      "path": "Assets/StreamingAssets/quarters/q01_g2_nw_row.bytes",
+      "sha256": "6de0a2bbe632d75008b48fedec8410218ec55fa8b3cf69d44206d1c7bbb4ccff"
+    },
+    {
+      "blob": "031035ad9da35217991271607d6de91974b351bc",
+      "bytes": 109557,
+      "path": "Assets/StreamingAssets/quarters/q01_g3_ne_row.bytes",
+      "sha256": "858c566f60a209442d7d4a05871b8ac93dfaafe6a4fb93e768ef3d93bf8987c0"
+    },
+    {
+      "blob": "8aa1b9990b22e92cab3fe91df9b61fef87c53ef2",
+      "bytes": 99292,
+      "path": "Assets/StreamingAssets/quarters/q01_g4_east_row.bytes",
+      "sha256": "9000bb22d765be4fa6b453a2012730ee70b7a4799567dd8a571106a2ae88cc35"
+    },
+    {
+      "blob": "a191ae79f6060fc950884780cbd287b3ff1e43fa",
+      "bytes": 109674,
+      "path": "Assets/StreamingAssets/quarters/q01_g5_sw_row.bytes",
+      "sha256": "6ed5bdbde415a3ca8fafe593dc8b86d3bcc7902ae0bc42ce3a4370633db8e9c9"
+    },
+    {
+      "blob": "29fdd8db75cf7eeae72a03bb70ae9fe1244bae88",
+      "bytes": 98704,
+      "path": "Assets/StreamingAssets/quarters/q01_ground.bytes",
+      "sha256": "1f8cf889e23145a611b9f854ef207fd1d3a3878f99156c03fa82f334e53fa26a"
+    },
+    {
+      "blob": "81f9ba0d24ab9f40595ae84862af0d43b84d020a",
+      "bytes": 357749,
+      "path": "Assets/StreamingAssets/quarters/q01_optional.bytes",
+      "sha256": "33ed737bb6f4ef269d7d4180be6e3179e9a4c0ed443843031d74d5c707a9066c"
+    },
+    {
+      "blob": "9a531f20a9b8bfa96c40d2ea536c93261a165bf1",
+      "bytes": 40905,
+      "path": "Assets/StreamingAssets/quarters/q01_override.json",
+      "sha256": "a14722b5acf443df0b8a00ebd534e3036b33cce5905e39e8a20c6bb858257043"
+    },
+    {
+      "blob": "da701a1e17edaed473747cb1823dd163c695f14a",
+      "bytes": 103927,
+      "path": "Assets/StreamingAssets/quarters/q01_roads_seams_nw.bytes",
+      "sha256": "f26f8e2dda3f4dd33570c814e5e2a0cdc6f71e9d07d0b35fca6087838dd8c08c"
+    },
+    {
+      "blob": "d924c06e680eff834bbe805b896ee6c7cb2abc5f",
+      "bytes": 701423,
+      "path": "Assets/StreamingAssets/quarters/q01_static_details.bytes",
+      "sha256": "a3234c146b875af37c3f23a5a8abd1145673b4a7227a9499f2a55392341b3c98"
+    },
+    {
+      "blob": "812d2e327edcf968755ba368ba60730ee881614c",
+      "bytes": 3021326,
+      "path": "Assets/StreamingAssets/quarters/q01_vegetation.bytes",
+      "sha256": "b5ea636f6536c291261f0884c2c3dec88a9ba99c4e9ee2247c5e976233ade508"
+    },
+    {
+      "blob": "a0048450c259e19d1e2316e7ac6bbd5ed6dac76e",
+      "bytes": 192168,
+      "path": "Assets/StreamingAssets/quarters/q02_ground.bytes",
+      "sha256": "8b2aaa5047f667cf9b7df48cd11fda382db0e8f3dccee87732e68ba5fb3d35d5"
+    },
+    {
+      "blob": "ba29d6836a08282ccdd36d703401717d4bdb1286",
+      "bytes": 29445,
+      "path": "Assets/StreamingAssets/quarters/q02_override.json",
+      "sha256": "4a16d41768bffdd6df89085f241796473a169c732c6f887acf0e13799ddbbbf2"
+    },
+    {
+      "blob": "50176d5f06c8afbbe06f8c403905561c6a69a280",
+      "bytes": 28199,
+      "path": "Assets/StreamingAssets/quarters/q03_details.bytes",
+      "sha256": "eddfe0c508d57b82356eb415a725442b87998373502a3bf53b59889429deba6c"
+    },
+    {
+      "blob": "c8269a29b6b2d4cd8711044e7657a46ea552405e",
+      "bytes": 1502183,
+      "path": "Assets/StreamingAssets/quarters/q03_estimates.bytes",
+      "sha256": "bab5409babe7a1d1b80771da67c0e13543f5384ab971618a4102dd0795b65bc7"
+    },
+    {
+      "blob": "8d0ce9d8f002f9cb425e729330e2e018aa3d2d0d",
+      "bytes": 400050,
+      "path": "Assets/StreamingAssets/quarters/q03_ground.bytes",
+      "sha256": "132d5c4498ab2c7a27b3d4b3d640d2db295025729985c3d9438c4cb17d715da9"
+    },
+    {
+      "blob": "7addf76c3d89cebcc7c9e3e19581f7bbc068075b",
+      "bytes": 70220,
+      "path": "Assets/StreamingAssets/quarters/q03_houses.bytes",
+      "sha256": "17ca13b7f3ad4bf57e7db0c5b330be38e757385d9fe41ee6b506d1a6dd5ad6ec"
+    },
+    {
+      "blob": "74c7dde33e6a84faf4e5a6d404f81db2e3db38fa",
+      "bytes": 299403,
+      "path": "Assets/StreamingAssets/quarters/q03_override.json",
+      "sha256": "0569c185ed4040520b8d2e6625f6206e427a29a12b9f4cd60bcae080f3c1220b"
+    },
+    {
+      "blob": "ebfe640ef6dfaf449055b85d0f8430a26a4d2839",
+      "bytes": 408289,
+      "path": "Assets/StreamingAssets/quarters/q04_details.bytes",
+      "sha256": "9bb78322e1ddeea3d945ddf3e9ea22a2e7d4a15eaf25676e7b006cab6535f0e7"
+    },
+    {
+      "blob": "718624fde441acf4af81ab095a6b963b2be084d2",
+      "bytes": 1635321,
+      "path": "Assets/StreamingAssets/quarters/q04_estimates.bytes",
+      "sha256": "53a7f98e91672dde4ebf12cb99ad88f60baaa34fc92810ddce05900db0ff4d4f"
+    },
+    {
+      "blob": "18a0c0fdf652b1520e39275f7509ef27dfdc6119",
+      "bytes": 241240,
+      "path": "Assets/StreamingAssets/quarters/q04_ground.bytes",
+      "sha256": "992d396886f12619ac464f4effc6ab08822f7c778e847143b71e3185a1640715"
+    },
+    {
+      "blob": "62ee811aa819ff15931a137f00144a3b5bbb29ae",
+      "bytes": 118895,
+      "path": "Assets/StreamingAssets/quarters/q04_homes.bytes",
+      "sha256": "31b6d14883d3359d07fd0bbac9a87a40ca14013e9a6e065d2576634b8e789851"
+    },
+    {
+      "blob": "d0e2326e0ad5278b7eff0ab99dd8a9684c999fe0",
+      "bytes": 3305,
+      "path": "Assets/StreamingAssets/quarters/q04_override.json",
+      "sha256": "9ba0f4dbe5dc6b9b470c6a68be44b1229b425186af30583346c3580f380d31b4"
+    },
+    {
+      "blob": "68274bc3468818616433547ff7cf735a964ef751",
+      "bytes": 135784,
+      "path": "Assets/StreamingAssets/quarters/q05_context.bytes",
+      "sha256": "d5a26726c3b64c32b6385b6805d203f7b3d421e832cb6fcbc9c0ac16e220c27b"
+    },
+    {
+      "blob": "f982fba10c905bfaa4bec5bbfd869a223dae845b",
+      "bytes": 54899,
+      "path": "Assets/StreamingAssets/quarters/q05_corner.bytes",
+      "sha256": "d5b1b629d1b9b9d1f0107e3916aa04923ce9685c9510c89a965ad523c51362e6"
+    },
+    {
+      "blob": "265052819c51c1cb19b11b20fbfd05a423c20e5b",
+      "bytes": 183625,
+      "path": "Assets/StreamingAssets/quarters/q05_details.bytes",
+      "sha256": "338e157b0564cab404a4ba242ed9c2ec2ef27fa4438790dbffc70ffa6d9dc129"
+    },
+    {
+      "blob": "57805e868b841bb0d43f110f97f8ec3ccac7aaa7",
+      "bytes": 135744,
+      "path": "Assets/StreamingAssets/quarters/q05_garden.bytes",
+      "sha256": "72b1cf4575f4a3cb4ef86c15edf54ac5e62ce2c00a292f251d697a685c761b10"
+    },
+    {
+      "blob": "4fe4b40ecae760cd80e6f53658011ac045cf4e95",
+      "bytes": 247797,
+      "path": "Assets/StreamingAssets/quarters/q05_ground.bytes",
+      "sha256": "fee19c7de0a59253e0bb44930cc6e655b4e2ff2cec7afca0cf5a7c64117f9569"
+    },
+    {
+      "blob": "c2c0d86aafeb49c18110c9b9eb44e758ad30f96f",
+      "bytes": 4025,
+      "path": "Assets/StreamingAssets/quarters/q05_override.json",
+      "sha256": "996b7fc46cc8cc11bf444fbdd57c51399f7dcbd1e6ddb68eac7afed0f0c36fef"
+    },
+    {
+      "blob": "3a08afa07a82b06cdc72fd6e636c4d9f0d32ff1e",
+      "bytes": 172922,
+      "path": "Assets/StreamingAssets/quarters/q05_sites.bytes",
+      "sha256": "8c4a8b50568e31b53e8c6e83d4d12efa14517af2ab08041dd5568780f6d0cc82"
+    },
+    {
+      "blob": "7fa03896ecad569059a16f72601e6ed74d5e02f3",
+      "bytes": 41064,
+      "path": "Assets/StreamingAssets/quarters/q06_buildings.bytes",
+      "sha256": "038da648acd0408b5891ac074a6a3aba4e6e9fc13bba7b605f2cb29db480eb61"
+    },
+    {
+      "blob": "2a77ed5aeb245732e6aa153cdc64de7058fc8d81",
+      "bytes": 1539573,
+      "path": "Assets/StreamingAssets/quarters/q06_details.bytes",
+      "sha256": "fd6c522241c5925d2d29f343f0178f7a5e7c7aa2ade26ae6ed5692ab29bb1d60"
+    },
+    {
+      "blob": "297d5f41bd2884e1363334d1e756a8f7b3605d4f",
+      "bytes": 182739,
+      "path": "Assets/StreamingAssets/quarters/q06_ground.bytes",
+      "sha256": "feb9a716ed8433bbb7069fa0714b391c2554cfe827a34c72854e362a24576800"
+    },
+    {
+      "blob": "d1fe8f574ac889eb762c9fa969a33dda67f4e7b3",
+      "bytes": 630023,
+      "path": "Assets/StreamingAssets/quarters/q06_optional.bytes",
+      "sha256": "30c619719629a2079aa750f9c8906dc63697ce2cf6ec1bc6425c2769a4c2d7bc"
+    },
+    {
+      "blob": "bf67d4df96b1a3d7b90eaa1f00f2940ca4a17977",
+      "bytes": 126129,
+      "path": "Assets/StreamingAssets/quarters/q06_override.json",
+      "sha256": "559871d09d584d58e55c643a5ea88aed668dd853a22607bbdaa7aa84196e7d62"
+    },
+    {
+      "blob": "a94779941c56b766a1ddcd659135291710dcb1be",
+      "bytes": 88119,
+      "path": "Assets/StreamingAssets/quarters/q07_details.bytes",
+      "sha256": "7ca7570cb735e5c9694e1d0da4b94985d3c86459028edc9b55a50b01ca134bb3"
+    },
+    {
+      "blob": "e565f9c58b17ca3b0561b292caef27df7fd48d49",
+      "bytes": 152578,
+      "path": "Assets/StreamingAssets/quarters/q07_ground.bytes",
+      "sha256": "5f4b4661372d4fff3c8383f4b63115bda18792a05cc486f56b95e9caa30aecea"
+    },
+    {
+      "blob": "2e40740d86e5a7cfdafe0a9b229abb5d292c9c07",
+      "bytes": 76065,
+      "path": "Assets/StreamingAssets/quarters/q07_house.bytes",
+      "sha256": "625b90bd250bcc96368ac0ddbd4046a2b140489ea2dc2b3018cc41c7b5c39e25"
+    },
+    {
+      "blob": "bd339457bed16483c1e87815498b810603c65905",
+      "bytes": 104625,
+      "path": "Assets/StreamingAssets/quarters/q07_override.json",
+      "sha256": "19f2d328d0be6a46bdf2e4cca4dec9d15b9f97e7feb9f3753ea0e708ec4b45d3"
+    },
+    {
+      "blob": "93338be02280dd03205c0ab79ed31dab02e35aa4",
+      "bytes": 748053,
+      "path": "Assets/StreamingAssets/quarters/q07_yard.bytes",
+      "sha256": "ca7956e8758a69527da650020f68b65c95d329f32a3aee7b49ed799ed967d44d"
+    },
+    {
+      "blob": "ecadb6b6834885ea7520c872a9e03c5d1b264ffb",
+      "bytes": 19831,
+      "path": "Assets/StreamingAssets/quarters/q08_garden.bytes",
+      "sha256": "cac6095bb71cb693c850e16a5b901e78e089c9b1e90f7c7638324374e1751d3e"
+    },
+    {
+      "blob": "f3b48ae1a330880a3ed7e979ecc099607a27b704",
+      "bytes": 152585,
+      "path": "Assets/StreamingAssets/quarters/q08_ground.bytes",
+      "sha256": "dbeb4d66ca11f251cc419da795e626bb280835e68168de5e6fdca8616fbc121e"
+    },
+    {
+      "blob": "e7776982efe1d80085b916aec6a893962a3a09dc",
+      "bytes": 300786,
+      "path": "Assets/StreamingAssets/quarters/q08_house.bytes",
+      "sha256": "932a60c966b4ab602d2e4a7a414662af58582ab9208869847298c0e516b6803a"
+    },
+    {
+      "blob": "f4b60ca4417ba04924edfa6b30cddf10e974ee69",
+      "bytes": 1328,
+      "path": "Assets/StreamingAssets/quarters/q08_override.json",
+      "sha256": "631ba64ca5bc66fc292d7fff00905bafcb09e155c9563619031cacc42e563d59"
+    },
+    {
+      "blob": "08a75e55cf16ed9db7d39273223c5c558b1d623a",
+      "bytes": 3531,
+      "path": "Assets/StreamingAssets/quarters/q08_patches.bytes",
+      "sha256": "b6e9821da55631a7e4340fd79158ad0b5d039095b62be138707aeabbfa48b95f"
+    },
+    {
+      "blob": "7ee72fa682d4e83d3e96ec138fc8eb9741bb59db",
+      "bytes": 1277316,
+      "path": "Assets/StreamingAssets/quarters/q08_yard.bytes",
+      "sha256": "cf9dfab5d393d81b3abe47c1de199402a8dd004dfcb6fb1dad28adb1978749da"
+    },
+    {
+      "blob": "03812945c5849692eae6c231297789fc15ee43da",
+      "bytes": 167658,
+      "path": "Assets/StreamingAssets/quarters/q09_ground.bytes",
+      "sha256": "93c38cc9e6c2c5356a2c4934fc6529120057aa33a0a3729f5f35cc21cd560642"
+    },
+    {
+      "blob": "e5baeb30f4a1db48e983a45e38796fc571100fc7",
+      "bytes": 124944,
+      "path": "Assets/StreamingAssets/quarters/q09_override.json",
+      "sha256": "8a88c52d71f793e4286a11aa6cc96dee078fff614f4dfd8e9bb7967897687e7f"
+    },
+    {
+      "blob": "31fcd5def8b7fb6e4e7299d1202291042767733c",
+      "bytes": 221938,
+      "path": "Assets/StreamingAssets/quarters/q14_ground.bytes",
+      "sha256": "d12edd97e41bf581109853965f2001a385eef0e4ed241c2c989c085b458b06c1"
+    },
+    {
+      "blob": "a8f954b5cc99339fba98dfb1f57d309194b31d68",
+      "bytes": 166950,
+      "path": "Assets/StreamingAssets/quarters/q14_override.json",
+      "sha256": "0224647924576b8dd9e34d593c72afe1042481a14d9f87abb12445443a0c9e95"
+    },
+    {
+      "blob": "c804cbe565161c3a936fc44fb7a752478c11ce61",
+      "bytes": 1766657,
+      "path": "Assets/StreamingAssets/quarters/q14_property.bytes",
+      "sha256": "e3a811b9c20ba3d2017ebf8f2de6bbcf2bf7dce5622fc207be8dc60fb4bc9e6e"
+    },
+    {
+      "blob": "7a058a36e2bf666ad5851bec89c333db5b541a0e",
+      "bytes": 230321,
+      "path": "Assets/StreamingAssets/quarters/q15_ground.bytes",
+      "sha256": "76c7780b2719ef3f0de6a4b25b8dc8247e55debe57d637176de899b67170eb18"
+    },
+    {
+      "blob": "c0bf640628d31b9787dd1ae4b70924276f868778",
+      "bytes": 169596,
+      "path": "Assets/StreamingAssets/quarters/q15_override.json",
+      "sha256": "c7caaddabd58a95b43fedf33b2a8b039f7f6885883d9dcc60907667494451404"
+    },
+    {
+      "blob": "371d5cdbade708d561e37592838b2741c660f915",
+      "bytes": 13020,
+      "path": "Assets/StreamingAssets/quarters/q16_46.bytes",
+      "sha256": "fc9ad8a31e1f2a7c51ccb4bee2bf5b40c611c0b2c263baea2af56be186e9548c"
+    },
+    {
+      "blob": "a6fe42a8147d989b38d8877173604cca34b521f9",
+      "bytes": 237024,
+      "path": "Assets/StreamingAssets/quarters/q16_ground.bytes",
+      "sha256": "a21ededeed595f9ee43cecde992a74f658b3fb630784f01a1e81878c9326acf6"
+    },
+    {
+      "blob": "22a42539745f09a5d8022ee21b2304d99d9db1a1",
+      "bytes": 3804,
+      "path": "Assets/StreamingAssets/quarters/q16_override.json",
+      "sha256": "b3062fc6385d1a48a2e90fb32d0fec1d09a0ed1c1a5cd5c0e36084bbd260fa4a"
+    },
+    {
+      "blob": "a474d378695781292d2b10f6272d0bfaba9094d6",
+      "bytes": 97759,
+      "path": "Assets/StreamingAssets/quarters/q17_ground.bytes",
+      "sha256": "5043a91473f23959e18a6462fcde3395c0d222b1789bb09f8b4bf6a243aac284"
+    },
+    {
+      "blob": "d8c443ec86a503ca03135accb4bd842dd743cd82",
+      "bytes": 71167,
+      "path": "Assets/StreamingAssets/quarters/q17_override.json",
+      "sha256": "f5ed5b9312b950602d73d189a45fbd0d7e661c4f1dd4b73e018e3d7e782d6f76"
+    },
+    {
+      "blob": "93f55a1706efc07bf86dc61a1916d3c3bea75d8b",
+      "bytes": 167161,
+      "path": "Assets/StreamingAssets/quarters/q18_ground.bytes",
+      "sha256": "3a4b7547799e758abf12a2ad9432ae3d0e2ed0c2f1b83bd69da079f92fa20cab"
+    },
+    {
+      "blob": "0bd4bf37d4b3f35f149111d755e021ebfe3a460f",
+      "bytes": 123858,
+      "path": "Assets/StreamingAssets/quarters/q18_override.json",
+      "sha256": "e7463fce7fd77a4fa98125b6f6af8c1e93b96794f13e893cdbfbc97d14f75e9c"
+    },
+    {
+      "blob": "9e18d35bf46a0c1f472cbefb22ee475988b79271",
+      "bytes": 312487,
+      "path": "Assets/StreamingAssets/quarters/q19_ground.bytes",
+      "sha256": "16fce0f14e4659d11632de839c64665f2a57f4cccb726d6fd4aed52277459cbb"
+    },
+    {
+      "blob": "f04e6028d617e3dd2a1abe1341affea094fd8e33",
+      "bytes": 236525,
+      "path": "Assets/StreamingAssets/quarters/q19_override.json",
+      "sha256": "9530e505c194c08d4aa70034f0575faafdfdfe79df429e852ae514d91772c547"
+    },
+    {
+      "blob": "ae211fcb4e331842098a085870a43bed9d35d0b3",
+      "bytes": 166896,
+      "path": "Assets/StreamingAssets/quarters/q20_ground.bytes",
+      "sha256": "3dbfeaa00668209a6832a4194336b378a498b1c0101c91160af092c571b6d11d"
+    },
+    {
+      "blob": "745953acabafade9f39d73855413740a33798cfe",
+      "bytes": 181757,
+      "path": "Assets/StreamingAssets/quarters/q20_override.json",
+      "sha256": "5d6cce6637f55188be252a311545d430f24e437ed764993828dad3014cc7df0f"
+    },
+    {
+      "blob": "8efece1fe3154b97c768661399758b1c8480bfe3",
+      "bytes": 171551,
+      "path": "Assets/StreamingAssets/quarters/q21_ground.bytes",
+      "sha256": "14f109804896b5dc07070eefe9674aa331c6801b08318072209b43a6978eee6c"
+    },
+    {
+      "blob": "e0a7533cdda08b077a02263bf4518e71d2f4f751",
+      "bytes": 126430,
+      "path": "Assets/StreamingAssets/quarters/q21_override.json",
+      "sha256": "4c24fa755764f0b884cb0b43e6d5dc95be67bb0a4a10e5c1c65a5413cc687d20"
+    },
+    {
+      "blob": "0c0429557f0e4bb1a20d0c5a78dd06a0070d245b",
+      "bytes": 159764,
+      "path": "Assets/StreamingAssets/quarters/q22_ground.bytes",
+      "sha256": "e78a54f44e6f8fb99604860963b37f51fc1ab35ab51b6c351f042e3cb54c1a66"
+    },
+    {
+      "blob": "293f1303b003f414cd606a1aa953d044c9429e0d",
+      "bytes": 117403,
+      "path": "Assets/StreamingAssets/quarters/q22_override.json",
+      "sha256": "2ac1f0a5ca25456de7ed30dc77e017556d6d7086dfc0f0f842fa2c9609840ae6"
+    },
+    {
+      "blob": "dc4fa5e68b5c56eba2a44c2a1a004b193c7c2ab0",
+      "bytes": 192984,
+      "path": "Assets/StreamingAssets/quarters/q23_ground.bytes",
+      "sha256": "bc94926b749bcb06a151ada63c7da3b3a61ddfe84da53a89e1be42db03884f5a"
+    },
+    {
+      "blob": "e8454feb74be140404e64fad370387423bfa0b3d",
+      "bytes": 502536,
+      "path": "Assets/StreamingAssets/quarters/q23_house.bytes",
+      "sha256": "d9148733b07c930f92a69311350c6d27df952ead699cc756bb836266d214eb84"
+    },
+    {
+      "blob": "b2456ddd3b96b5e059b64c632e04e4d615360e07",
+      "bytes": 1395,
+      "path": "Assets/StreamingAssets/quarters/q23_override.json",
+      "sha256": "81ffec75ca1ad2373ec74e8117ba3853aa995fadfeb5699bac056b86eb7723e0"
+    },
+    {
+      "blob": "508180ec157876129b6433a2b29e00f16e8cf7c7",
+      "bytes": 1292,
+      "path": "Assets/StreamingAssets/quarters/q23_soil.bytes",
+      "sha256": "841f9b3f854c3530b398d69dee4900f7c5653bbba8427d8444fb8499b9311666"
+    },
+    {
+      "blob": "f83a466a8978905c411b6980a9f7dccc244c1108",
+      "bytes": 321658,
+      "path": "Assets/StreamingAssets/quarters/q23_trees.bytes",
+      "sha256": "56c31eec1c89bf86847f6194117a12604507216a932fc65217cb0a551a74217b"
+    },
+    {
+      "blob": "e5339fea3ab89afc7c883f20238c7e296d2bed7c",
+      "bytes": 646628,
+      "path": "Assets/StreamingAssets/quarters/q23_yard.bytes",
+      "sha256": "1dfacacd1ee111838045e480cf1205670a90a11337b32f026643aa079117e8a1"
+    },
+    {
+      "blob": "21dc116d9d72c51c7df17948c7767800ce199ad7",
+      "bytes": 170640,
+      "path": "Assets/StreamingAssets/quarters/q24_ground.bytes",
+      "sha256": "b1af342eef94c1d08bd2a32997e840f8d574d44df38515eccc0679d63e9371cf"
+    },
+    {
+      "blob": "5d55ecc3e32506042bfac994210500246cbf3e0d",
+      "bytes": 126076,
+      "path": "Assets/StreamingAssets/quarters/q24_override.json",
+      "sha256": "5137dfba5c79d196ef577d34e2aafc9a71ae6e890bf30b6bab87ab65a2bf1e77"
+    },
+    {
+      "blob": "344c48164b45535669b8e84c3d5fb244d6514e41",
+      "bytes": 247776,
+      "path": "Assets/StreamingAssets/quarters/q33_ground.bytes",
+      "sha256": "08216f41c94abe66bc3b74048e0bbb33dee404612aba6a1f9dfbc9ed872d3425"
+    },
+    {
+      "blob": "c0bc30fec131f6ea2c406153957bb26719b1d5f5",
+      "bytes": 184201,
+      "path": "Assets/StreamingAssets/quarters/q33_override.json",
+      "sha256": "1e2ca7e37bd30e3006ff67be6918ba985e94987baf07389c8571af9f8bd9ef02"
+    },
+    {
+      "blob": "7f6f4af0aed815698c1274a8cf5b9113e7d8569e",
+      "bytes": 203424,
+      "path": "Assets/StreamingAssets/quarters/q34_ground.bytes",
+      "sha256": "c16fb167f692b07f54db3351f70b7e59fb9baf0463c6d5e788f51ca19579eb07"
+    },
+    {
+      "blob": "afbb48b04e1b0dac8a02985560e07e0d7a5bff5a",
+      "bytes": 151001,
+      "path": "Assets/StreamingAssets/quarters/q34_override.json",
+      "sha256": "7027c015467fed4f9b747785da00a62f9ab42e0a2f8eff2a49a6822ef8624189"
+    },
+    {
+      "blob": "30f47bf1347a6b9004c9297184ec646db82dac0e",
+      "bytes": 265080,
+      "path": "Assets/StreamingAssets/quarters/q35_ground.bytes",
+      "sha256": "6a5bc707ef0fae2666de107012799b28474287fb550e9b203d2e1036e9cdeb9b"
+    },
+    {
+      "blob": "800c8423ba2a03bf702d8889e36ffb49028bd8d1",
+      "bytes": 198686,
+      "path": "Assets/StreamingAssets/quarters/q35_override.json",
+      "sha256": "935b2be0ab1d62a180e2a9cbc579e0fc3714630f0ae9261d68d64961407122cd"
+    },
+    {
+      "blob": "d255a8bd0de69d678be73ba0df595c966c32c4e4",
+      "bytes": 109703,
+      "path": "Assets/StreamingAssets/quarters/q36_ground.bytes",
+      "sha256": "e4a6d74b6ef534701a0e2fd17cf73a9caf09bec901f046862c2397c0ea6be835"
+    },
+    {
+      "blob": "047ec15bfd8b4acfdb8372fc80b2059ee412d11c",
+      "bytes": 81614,
+      "path": "Assets/StreamingAssets/quarters/q36_override.json",
+      "sha256": "6ceb0ea987361768fc4a6e2b12abb7bdfbdfe94ded28c2669f36cd1afd78a9f2"
+    },
+    {
+      "blob": "1c999e8944617c8b197afa920202cd29eaa590d7",
+      "bytes": 3075676,
+      "path": "Assets/StreamingAssets/textures/asphalt_02_diff_2k.jpg",
+      "sha256": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c"
+    },
+    {
+      "blob": "70446a286dcf98a219bd734b0c41f3b0002de3ad",
+      "bytes": 876584,
+      "path": "Assets/StreamingAssets/textures/grass_ground_diff_1k.jpg",
+      "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b"
+    },
+    {
+      "blob": "7e7665c8d1adfb2423d2bc943684bb2d0877b9b4",
+      "bytes": 1042065,
+      "path": "Assets/StreamingAssets/textures/rough_concrete_diff_1k.jpg",
+      "sha256": "dd7fc03e152eb8c2fd511248aa2e9bf7428a645bd0e0b74ac1d887ad136cb0bc"
+    },
+    {
+      "blob": "43819319bd1d2a459de7c1906ee57f12a3e7c05c",
+      "bytes": 795227,
+      "path": "Assets/StreamingAssets/textures/sandy_gravel_diff_1k.jpg",
+      "sha256": "38829e669dc246e86b7ce94c4141485709988450b13f82cfc4bc6067dd69ed48"
+    },
+    {
+      "blob": "9343f0500ea48771a1c3f99b7c98f1d63be0e06a",
+      "bytes": 1234067,
+      "path": "Assets/StreamingAssets/textures/stony_dirt_path_diff_1k.jpg",
+      "sha256": "a662000ff3f7f64e23c25d2b8cd5947b9c8fd893510c5ed49c0daa2847004758"
+    },
+    {
+      "blob": "2152be2947282e16ffcbbc3bf68086eecfd1f0a3",
+      "bytes": 680,
+      "path": "Packages/manifest.json",
+      "sha256": "a1e08bd42e8ce1043b7db31574c417dc60f796e78bec8850880d30ac2d90cc29"
+    },
+    {
+      "blob": "eb6b226c650572083fd16a47cfdcb2220dc7c586",
+      "bytes": 85,
+      "path": "ProjectSettings/ProjectVersion.txt",
+      "sha256": "c2ed8de90049f56ceb5dc0ebb279e22760d5bd7af37f408f83db3c861e61c799"
+    },
+    {
+      "blob": "73b0acc0bcb6883e1668a8d3ee0a6b944d69fb1e",
+      "bytes": 5929,
+      "path": "docs/District16/materials.json",
+      "sha256": "2fc64a03f3d24eafd364c9fd07cda05782d389068fcc8f1c9793b80ef32d19ac"
+    },
+    {
+      "blob": "f70ee25d3b9bf46d5b5d059a46fe25778e2b92bb",
+      "bytes": 12350,
+      "path": "docs/District18/TERRAIN_ATTRIBUTION.md",
+      "sha256": "0e5a29d26a2fdaef57ec7f6b5507b362977ca580409b7373b5f8b833af28f775"
+    },
+    {
+      "blob": "a4d294e996f1e18930cc23f1457f4a0ac553e3d2",
+      "bytes": 2845,
+      "path": "docs/Q02/T06_SOURCE_CHECK.md",
+      "sha256": "02e1e26cca492b8095722937e96ed80c27be73bd2ec889999f141b5c015925da"
+    },
+    {
+      "blob": "b29e29650b7b2feb062a7994fc391f3ce5b11574",
+      "bytes": 24712,
+      "path": "docs/Q02/row-inputs.json",
+      "sha256": "11ce1ed52f61e22150406e8887fe8598ce3af73ce7b5517c84923c2a45a95f9b"
+    }
+  ],
+  "terrain": {
+    "file": "district.kvt",
+    "sha": "7dc35a70ad84677c5699a61fe11d893bcb81e82086ce03d4b1d6ede2b571397e",
+    "size": 6143349
+  },
+  "textures": [
+    {
+      "file": "Ash_base.png",
+      "sha": "73e4cfbb389b4f000d34bca23f8c036c79dd386f2abd5e2d0b5758bd16936eca",
+      "size": 962421
+    },
+    {
+      "file": "Chalk_base.png",
+      "sha": "ae11a67883e13d6812150d04954931094aac6baffa26856e8e13dab923a6d6e3",
+      "size": 886282
+    },
+    {
+      "file": "Coal_base.png",
+      "sha": "0a27727a1e976a35d960b1622597bbdc66066f561db5bb9f56ca6b1c8d894ff4",
+      "size": 822366
+    },
+    {
+      "file": "Cobalt_base.png",
+      "sha": "baec853ab5755bfc4b3e34d2b74c616d289190714f84b21b5bd0f19c84b52e63",
+      "size": 840183
+    },
+    {
+      "file": "DarkLeaf_base.png",
+      "sha": "ea0c0aa97e28bbe510cdcceeed874d036e47957bb5d9dfaa16d41f1613c601e3",
+      "size": 980203
+    },
+    {
+      "file": "Fallow_base.png",
+      "sha": "50c9f28b25258fa2a7ea6f16a7124143efd5211fe1e4774a756d7ea9d1c6a825",
+      "size": 938957
+    },
+    {
+      "file": "Fibre_base.png",
+      "sha": "2f282cf777bcfdc6e90a53b2855ca8e765d0c06d733581dbfc4675addbda6a01",
+      "size": 962081
+    },
+    {
+      "file": "Gable_base.png",
+      "sha": "73d8f3744ff0fdd99946de88d9c9fa169c2ac2f324c2e5ddb480970dd04bd154",
+      "size": 875215
+    },
+    {
+      "file": "Glass_base.png",
+      "sha": "6a922f444e79132b51fb700c06a890f85f5631d51ead63c498c82b5ed761577f",
+      "size": 486864
+    },
+    {
+      "file": "Grass_base.png",
+      "sha": "bfcdb3e72adc6a31df2266820ddc5726db31e2d9bd29cd11d7b3fc37fdbcf728",
+      "size": 962368
+    },
+    {
+      "file": "Gravel_base.png",
+      "sha": "d8f6b55c50fa7c2d85a6a0c661c099cb30f95100becdbb7811267b7b423568bb",
+      "size": 1010502
+    },
+    {
+      "file": "Iron_base.png",
+      "sha": "d1719879a20f7f7ff87193cf976d594a14ac0458f4be9b46e65cdc2357df1270",
+      "size": 846216
+    },
+    {
+      "file": "Jade_base.png",
+      "sha": "2797de2ad5b173d2f1f13f1cf155c2a84e447dff4043c8ddf221a7892c7a4e3f",
+      "size": 881264
+    },
+    {
+      "file": "Lawn_base.png",
+      "sha": "66b716759779adb6efc36d8d3f5d30108bb99da7be9455d9d816c06f0135c386",
+      "size": 920084
+    },
+    {
+      "file": "Loam_base.png",
+      "sha": "77f4bd7456fd1ad33fbee3084b5eab5b4cbcc06751d427526298c8de28c92e8c",
+      "size": 949496
+    },
+    {
+      "file": "Log_base.png",
+      "sha": "9fb6a271942d82c78f059b96dce097ddf39cb8813aeefd93f474cd533e1e8c37",
+      "size": 815146
+    },
+    {
+      "file": "Maroon_base.png",
+      "sha": "fb1f29b7400546f311af91b5a2e6a193f66a60760da7c0f1fb1e99de0cb6d151",
+      "size": 840115
+    },
+    {
+      "file": "Mint_base.png",
+      "sha": "785c58938530d6e2b35f4bc12475339f5b83610d3217ed8eb3ed0f99ce8dca45",
+      "size": 962583
+    },
+    {
+      "file": "Ochre_base.png",
+      "sha": "f71757c9f055472ece3724e197a964defce2d7fc7e47c808bf575a1648b37ca2",
+      "size": 962560
+    },
+    {
+      "file": "Olive_base.png",
+      "sha": "b699d7b4aeef6727b016b2ae55c83de75bad74e414827e280d88bd898ae6013d",
+      "size": 881251
+    },
+    {
+      "file": "Pine_base.png",
+      "sha": "0a0c16c64889fbc47f34086d1f73f1a7c9fea2f05d1d09aa52974e4eb9b8f55b",
+      "size": 848514
+    },
+    {
+      "file": "Plinth_base.png",
+      "sha": "74efc73bd7b6eb3a6327132ce2f398e497254827d88946e43b4534f92a7c80fd",
+      "size": 962580
+    },
+    {
+      "file": "Poly_base.png",
+      "sha": "c918f39a8a34064ee870873cacc0afb9ceddb86aaea7290a57f88f6fb0276d6f",
+      "size": 654746
+    },
+    {
+      "file": "Ruby_base.png",
+      "sha": "4801394081bc74a9d21ee79e579f7c665c74b0aecf8979a3b14a2a52b7494741",
+      "size": 840137
+    },
+    {
+      "file": "Russet_base.png",
+      "sha": "14ba8a0d5c6a6dc1796de6068dfd60647c86993a25a8d325b17b988ee51a4c4e",
+      "size": 1265629
+    },
+    {
+      "file": "Sky_base.png",
+      "sha": "2687d8263ad3b8ee1ee5a5113247bbeb3316fb210ad58430f76798748ff1104d",
+      "size": 881701
+    },
+    {
+      "file": "Soil_base.png",
+      "sha": "60cf93afe077e6e1f58c7b34dcf5d4854a575ecabb86d5a652e4378d17c8ad28",
+      "size": 962608
+    },
+    {
+      "file": "Tin_base.png",
+      "sha": "d9f2e4493c97b22f8a3cfeb174ce561d0ec90d0dd838eed43361058716b107b9",
+      "size": 849367
+    },
+    {
+      "file": "Void_base.png",
+      "sha": "62a5db97e6a7d46ce92982a2541363d251d8b30637c8f06bb814937ff78e137a",
+      "size": 482894
+    },
+    {
+      "file": "WhiteBrick_base.png",
+      "sha": "23bc979b5da86afdec86b842accfca6a4fc2bdb23215f05c9dd282abe7b9a83a",
+      "size": 1264768
+    },
+    {
+      "file": "grass_ground_diff_1k.jpg",
+      "sha": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b",
+      "size": 876584
+    },
+    {
+      "file": "asphalt_02_diff_2k.jpg",
+      "sha": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c",
+      "size": 3075676
+    },
+    {
+      "file": "stony_dirt_path_diff_1k.jpg",
+      "sha": "a662000ff3f7f64e23c25d2b8cd5947b9c8fd893510c5ed49c0daa2847004758",
+      "size": 1234067
+    },
+    {
+      "file": "sandy_gravel_diff_1k.jpg",
+      "sha": "38829e669dc246e86b7ce94c4141485709988450b13f82cfc4bc6067dd69ed48",
+      "size": 795227
+    },
+    {
+      "file": "rough_concrete_diff_1k.jpg",
+      "sha": "dd7fc03e152eb8c2fd511248aa2e9bf7428a645bd0e0b74ac1d887ad136cb0bc",
+      "size": 1042065
+    }
+  ],
+  "unity": "6000.3.30f1",
+  "urp": "17.3.0",
+  "variant": "Q01 exterior, mixed-date Kirova Q2P1 row, base quarters elsewhere. No detached interiors or historical swaps."
+}
