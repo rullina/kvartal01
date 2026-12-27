@@ -16,6 +16,7 @@
         "Kvartal.Story.Yarik.Unity",
         "Kvartal.Story.Yarik.Bird",
         "Kvartal.Vehicles.NivaPilot",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Kvartal.School.Destruction"
     ]
 }

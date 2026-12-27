@@ -39,6 +39,7 @@ namespace Kvartal.DemoRange
         public void ConfigureWeapons(Rig prefab) => weaponPrefab = prefab;
 
         public NivaPilot Pilot => pilot;
+        public bool InTavda => pilot && pilot.InTavda;
         public Transform Yard => yard;
         public Transform Feet => feet;
         public Camera View => view;

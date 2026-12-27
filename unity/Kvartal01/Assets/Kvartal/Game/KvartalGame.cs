@@ -12,6 +12,7 @@ namespace Kvartal.Game
 
         public string Revision => revision;
         public CourtyardRange Range => range;
+        public CourtyardDestruction Destruction { get; private set; }
 
         public void Configure(string sourceRevision, CourtyardRange sceneRange)
         {
@@ -24,6 +25,8 @@ namespace Kvartal.Game
         {
             if (!range || range.gameObject.scene != gameObject.scene || !range.Ready)
                 throw new System.InvalidOperationException("Game startup requires a bound session in the same scene.");
+            if (range.InTavda) Debug.Log("KV-GAME DISTRICT courtyard_destruction=false");
+            else Destruction = CourtyardDestruction.Install(range.Yard, range.Feet);
             Debug.Log($"KV-GAME START sha={revision} scene={gameObject.scene.name}");
         }
     }
