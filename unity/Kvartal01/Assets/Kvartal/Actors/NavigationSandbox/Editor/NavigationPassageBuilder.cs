@@ -64,8 +64,8 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
             Directory.CreateDirectory(Generated);
             AssetDatabase.Refresh();
             SceneManager.SetActiveScene(scene);
-            var passage = new GameObject("Навигация в выставочном зале").AddComponent<NavigationPassage>();
-            var geometry = new GameObject("Пол, стены и стенд").transform;
+            var passage = new GameObject("Exhibition hall navigation").AddComponent<NavigationPassage>();
+            var geometry = new GameObject("Floor, walls and stand").transform;
             geometry.SetParent(passage.transform, false);
             passage.geometry = geometry;
 
@@ -76,19 +76,19 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
             var green = MaterialAsset("Teal", new Color(.12f, .57f, .49f));
             var blue = MaterialAsset("Blue", new Color(.24f, .41f, .79f));
 
-            Box(geometry, "Пол", new Vector3(0, -.13f, 0), new Vector3(10.2f, .26f, 14.2f), floor);
-            Box(geometry, "Левая стена", new Vector3(-5.02f, .69f, 0), new Vector3(.22f, 1.38f, 14f), panel);
-            Box(geometry, "Правая стена", new Vector3(5.02f, .69f, 0), new Vector3(.22f, 1.38f, 14f), panel);
-            Box(geometry, "Задняя стена", new Vector3(0, .69f, 7.02f), new Vector3(10f, 1.38f, .22f), panel);
-            Box(geometry, "Передняя стена", new Vector3(0, .27f, -7.02f), new Vector3(10f, .54f, .22f), panel);
-            Box(geometry, "Выставочный стенд", new Vector3(0, .73f, 0), new Vector3(3.2f, 1.46f, 3.1f), panel);
-            Box(geometry, "Верх стенда", new Vector3(0, 1.48f, 0), new Vector3(3.15f, .04f, 3.05f), trim, false);
+            Box(geometry, "Floor", new Vector3(0, -.13f, 0), new Vector3(10.2f, .26f, 14.2f), floor);
+            Box(geometry, "Left wall", new Vector3(-5.02f, .69f, 0), new Vector3(.22f, 1.38f, 14f), panel);
+            Box(geometry, "Right wall", new Vector3(5.02f, .69f, 0), new Vector3(.22f, 1.38f, 14f), panel);
+            Box(geometry, "Back wall", new Vector3(0, .69f, 7.02f), new Vector3(10f, 1.38f, .22f), panel);
+            Box(geometry, "Front wall", new Vector3(0, .27f, -7.02f), new Vector3(10f, .54f, .22f), panel);
+            Box(geometry, "Exhibition stand", new Vector3(0, .73f, 0), new Vector3(3.2f, 1.46f, 3.1f), panel);
+            Box(geometry, "Stand top", new Vector3(0, 1.48f, 0), new Vector3(3.15f, .04f, 3.05f), trim, false);
 
-            var prop = new GameObject("Передвижная стойка").transform;
+            var prop = new GameObject("Mobile barrier").transform;
             prop.SetParent(passage.transform, false);
             prop.localPosition = new Vector3(-3.28f, 0, 0);
-            Box(prop, "Корпус стойки", new Vector3(0, .58f, 0), new Vector3(3.44f, 1.16f, 1.86f), trolley);
-            Box(prop, "Ручка стойки", new Vector3(0, 1.24f, 0), new Vector3(3.34f, .12f, .18f), trim, false);
+            Box(prop, "Barrier body", new Vector3(0, .58f, 0), new Vector3(3.44f, 1.16f, 1.86f), trolley);
+            Box(prop, "Barrier handle", new Vector3(0, 1.24f, 0), new Vector3(3.34f, .12f, .18f), trim, false);
             passage.trolley = prop.gameObject.AddComponent<NavMeshObstacle>();
             passage.trolley.shape = NavMeshObstacleShape.Box;
             passage.trolley.center = new Vector3(0, .58f, 0);
@@ -103,7 +103,7 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
             AddAgent(passage, 0, -1.22f, green);
             AddAgent(passage, 1, -2.60f, blue);
 
-            var camera = new GameObject("Вид на оба прохода").AddComponent<Camera>();
+            var camera = new GameObject("View of both passages").AddComponent<Camera>();
             camera.transform.SetParent(passage.transform, false);
             camera.transform.position = new Vector3(1.5f, 13.5f, -9.5f);
             camera.transform.LookAt(new Vector3(0f, .20f, 0f));
@@ -112,7 +112,7 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(.13f, .18f, .21f);
 
-            var sun = new GameObject("Свет зала").AddComponent<Light>();
+            var sun = new GameObject("Hall light").AddComponent<Light>();
             sun.transform.SetParent(passage.transform, false);
             sun.transform.rotation = Quaternion.Euler(52f, -22f, 0f);
             sun.type = LightType.Directional;
@@ -127,23 +127,23 @@ namespace Kvartal.Actors.Navigation.Sandbox.Editor
         static void AddAgent(NavigationPassage passage, int index, float x, Material material)
         {
             Transform root = passage.transform;
-            passage.starts[index] = Box(root, $"Старт {index + 1}", new Vector3(x, .014f, -5.4f),
+            passage.starts[index] = Box(root, $"Start {index + 1}", new Vector3(x, .014f, -5.4f),
                 new Vector3(.86f, .022f, .86f), material, false).transform;
-            passage.goals[index] = Box(root, $"Цель {index + 1}", new Vector3(x, .014f, 5.3f),
+            passage.goals[index] = Box(root, $"Goal {index + 1}", new Vector3(x, .014f, 5.3f),
                 new Vector3(1.08f, .024f, 1.08f), material, false).transform;
 
-            var actor = new GameObject($"Агент {index + 1}").transform;
+            var actor = new GameObject($"Agent {index + 1}").transform;
             actor.SetParent(root, false);
             actor.position = passage.starts[index].position;
             actor.gameObject.SetActive(false);
             var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = "Представление агента";
+            body.name = "Agent model";
             body.transform.SetParent(actor, false);
             body.transform.localPosition = new Vector3(0f, .86f, 0f);
             body.transform.localScale = new Vector3(.63f, .86f, .63f);
             body.GetComponent<Renderer>().sharedMaterial = material;
             UnityEngine.Object.DestroyImmediate(body.GetComponent<Collider>());
-            Box(actor, "Указатель направления", new Vector3(0f, .99f, .28f),
+            Box(actor, "Direction marker", new Vector3(0f, .99f, .28f),
                 new Vector3(.15f, .16f, .17f), material, false);
 
             var agent = actor.gameObject.AddComponent<NavMeshAgent>();

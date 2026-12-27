@@ -278,7 +278,14 @@ namespace Kvartal.World.District.Tests
             Assert.Equal(2, mine.Count);
             foreach (var s in mine)
             {
-                var g = gsg.First(x => x.GetProperty("text").GetString() == s.Text);
+                // Match the translated stadium signs to the original Godot geometry.
+                string source = s.Text switch
+                {
+                    "SCHOOL  0 : 0  GUESTS" => "ШКОЛА  0 : 0  ГОСТИ",
+                    "STADIUM" => "СТАДИОН",
+                    _ => throw new InvalidOperationException("Unexpected stadium sign: " + s.Text)
+                };
+                var g = gsg.First(x => x.GetProperty("text").GetString() == source);
                 Near(g.GetProperty("pos")[0].GetDouble(), s.Pos.X, s.Text + " x");
                 Near(g.GetProperty("pos")[1].GetDouble(), s.Pos.Y, s.Text + " y");
                 Near(g.GetProperty("pos")[2].GetDouble(), s.Pos.Z, s.Text + " z");

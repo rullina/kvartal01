@@ -269,7 +269,7 @@ namespace Kvartal.Vehicles.Pilot
 
             if (car.Speed > ExitSpeed)
             {
-                ShowNote("Остановите машину, чтобы выйти");
+                ShowNote("Stop the car to get out");
                 if (routeTrace) Debug.Log("KV-ROUTE EXIT_BLOCKED speed");
                 return;
             }
@@ -277,7 +277,7 @@ namespace Kvartal.Vehicles.Pilot
             OnFoot.Stand(JumpKeyHeld());
             if (!Door.TryExit(Rig, out Vector3 feet))
             {
-                ShowNote("Рядом с машиной мало места");
+                ShowNote("Not enough room beside the car");
                 return;
             }
 
@@ -443,20 +443,20 @@ namespace Kvartal.Vehicles.Pilot
             if (Seated)
             {
                 string gear = car.Gear < 0 ? "R" : car.Gear.ToString();
-                string camera = CabinView ? "Салон" : "Снаружи";
-                DrawLabel(22f, $"{car.Speed * 3.6f:0} км/ч    {gear}    {camera}");
+                string camera = CabinView ? "Interior" : "Exterior";
+                DrawLabel(22f, $"{car.Speed * 3.6f:0} km/h    {gear}    {camera}");
             }
 
-            string help = "Щелчок · вернуть управление";
+            string help = "Click · regain control";
             if (captured)
             {
-                help = "WASD · идти    Shift · бег    Пробел · прыжок    Ctrl · присесть    Мышь · смотреть";
-                if (Seated) help = "WASD · вести    Пробел · тормоз    C · камера    R · на колёса    E · выйти";
-                else if (AtDriverDoor()) help = "E · сесть за руль";
+                help = "WASD · walk    Shift · run    Space · jump    Ctrl · crouch    Mouse · look";
+                if (Seated) help = "WASD · drive    Space · brake    C · camera    R · right car    E · exit";
+                else if (AtDriverDoor()) help = "E · drive";
             }
             if (ComparisonMode && !Seated && captured)
-                help += "    ЛКМ  огонь    F  удар    F2  сравнение";
-            if (pauseMenu != null) help += "    Esc · пауза";
+                help += "    LMB  fire    F  strike    F2  compare";
+            if (pauseMenu != null) help += "    Esc · pause";
             if (ComparisonMode) help = help.Replace("·", "–");
             if (note != null && Time.unscaledTime < noteUntil) DrawLabel(Screen.height / scale - 80f, note);
             DrawLabel(Screen.height / scale - 48f, help);

@@ -57,7 +57,7 @@ namespace Kvartal.I13
         float yaw,pitch;
         Vector3 origin;
         const float dt=NativeBody.Dt;
-        static readonly string[] Titles={"Поединок","ПМ на ходу","Нива"};
+        static readonly string[] Titles={"Duel","PM on the move","Niva"};
         static readonly string[] Cases={"clean","step","guard","counter","torso","arm","leg","series","miss","wall","direct80","edge80","direct30","pass"};
         static readonly Color blue=new Color(.065f,.18f,.32f),amber=new Color(.99f,.54f,.12f);
         struct Cmd {
@@ -72,15 +72,15 @@ namespace Kvartal.I13
             Physics.simulationMode=SimulationMode.Script;
             Physics.gravity=new Vector3(0,-9.81f,0);Time.fixedDeltaTime=dt;
             Application.runInBackground=true;
-            view=new GameObject("Глаза").AddComponent<Camera>();
+            view=new GameObject("Eyes").AddComponent<Camera>();
             view.gameObject.AddComponent<AudioListener>();view.tag="MainCamera";
             view.nearClipPlane=.035f;view.farClipPlane=320;view.clearFlags=CameraClearFlags.SolidColor;
             view.backgroundColor=new Color(.55f,.7f,.81f);
-            var sun=new GameObject("День").AddComponent<Light>();sun.type=LightType.Directional;sun.intensity=2.2f;
+            var sun=new GameObject("Daylight").AddComponent<Light>();sun.type=LightType.Directional;sun.intensity=2.2f;
             sun.transform.rotation=Quaternion.Euler(48,32,0);sun.shadows=LightShadows.Soft;
             RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;RenderSettings.ambientLight=new Color(.64f,.65f,.66f);
             RenderSettings.fog=false;
-            player=new GameObject("Игрок").transform;player.gameObject.layer=11;
+            player=new GameObject("Player").transform;player.gameObject.layer=11;
             walker=player.gameObject.AddComponent<CharacterController>();walker.radius=.3f;walker.height=1.8f;walker.center=Vector3.up*.9f;walker.minMoveDistance=0;
             glove=Hand(1);guardHand=Hand(-1);
 #if I13_PORTABLE
@@ -119,7 +119,7 @@ namespace Kvartal.I13
             StartCoroutine(open ? OpenMatrix() : ArsaMatrix());
         }
         Transform Hand(float sign){
-            var hand=new GameObject("Перчатка").transform;hand.SetParent(view.transform,false);
+            var hand=new GameObject("Glove").transform;hand.SetParent(view.transform,false);
             // Pad dimensions from FighterSkin, StandingDuel #221.
             void Pad(float x,float z,float w,float h,float d,Color c){
                 var obj=GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -304,35 +304,35 @@ namespace Kvartal.I13
             float h=Screen.height/scale;
             if(!atlas)LoadFont();
             if(error!=null){
-                Fill(new Rect(20,20,1060,185),ink);TextAt(43,35,"Ошибка запуска    /    Esc",24,amber);
+                Fill(new Rect(20,20,1060,185),ink);TextAt(43,35,"Startup failed    /    Esc",24,amber);
                 for(int i=0;i<error.Length&&i<400;i+=100)TextAt(43,78+i/100*24,error.Substring(i,Math.Min(100,error.Length-i)),15,paper);
                 return;
             }
             if(menu){
                 float y=h/2-238;
                 Fill(new Rect(36,y,464,476),ink);Fill(new Rect(36,y,5,476),amber);
-                TextAt(66,y+24,"КВАРТАЛ  01     /     I–13",17,amber);
-                TextAt(65,y+57,"Сравнение реакций D2",30,paper);
+                TextAt(66,y+24,"KVARTAL  01     /     I–13",17,amber);
+                TextAt(65,y+57,"Compare D2 reactions",30,paper);
                 if(Choice(y+119,"Tab",sdk?"Open Delirium++   ·   LEAD":"ARSA   ·   Standalone")){sdk=!sdk;ResetRun(false);}
                 for(int i=0;i<3;i++)if(Choice(y+196+62*i,(i+1).ToString(),Titles[i])){
                     scene=i;menu=false;side=false;ResetRun(false);
                 }
-                TextAt(66,y+409,"F8    Парный прогон       Esc    Выход",18,paper);
+                TextAt(66,y+409,"F8    Paired run       Esc    Exit",18,paper);
                 return;
             }
             Fill(new Rect(18,16,780,72),ink);Fill(new Rect(18,16,4,72),amber);
-            TextAt(35,24,body.Name+"    /    "+Titles[scene]+(scene==2 && !auto && movingCar?" · Кинематика":"")+"    •    "+(auto?Cases[trial]+"  "+pair+"/3":replay?"Повтор ввода":"Свободная игра")+(paused?"   Пауза":slow?"   ×0,25":""),19,amber);
-            TextAt(35,54,scene==0?"WASD  Шаг     ЛКМ  Прямой     F / ПКМ  Блок":scene==1?"WASD  Шаг     ЛКМ  Огонь     ПКМ  Прицел     R  Перезарядка":"WASD  Руль и газ     Пробел  Тормоз     V  Сбоку",17,paper);
+            TextAt(35,24,body.Name+"    /    "+Titles[scene]+(scene==2 && !auto && movingCar?" · Kinematic":"")+"    •    "+(auto?Cases[trial]+"  "+pair+"/3":replay?"Input replay":"Free play")+(paused?"   Paused":slow?"   ×0.25":""),19,amber);
+            TextAt(35,54,scene==0?"WASD  Step     LMB  Straight     F / RMB  Block":scene==1?"WASD  Step     LMB  Fire     RMB  Aim     R  Reload":"WASD  Steer and drive     Space  Brake     V  Side view",17,paper);
             Fill(new Rect(18,h-56,1064,40),ink);
-            TextAt(35,h-47,"1–3   Сцена     Tab   Движок     B   Сброс     T   Повтор     P   Пауза     G   ×0,25     Esc   Меню",17,paper);
+            TextAt(35,h-47,"1–3   Scene     Tab   Engine     B   Reset     T   Replay     P   Pause     G   ×0.25     Esc   Menu",17,paper);
             if(scene==1){
                 Fill(new Rect(Screen.width/scale/2-2,h/2-2,4,4),Color.white);
                 if(!gun.BenchDrawn || gun.IsReloading){
                     Fill(new Rect(855,h-98,227,36),ink);
-                    TextAt(872,h-90,gun.IsReloading?"Перезарядка":"Достаю ПМ",17,amber);
+                    TextAt(872,h-90,gun.IsReloading?"Reload":"Drawing PM",17,amber);
                 }
             }
-            TextAt(885,h-48,scene==1?gun.Magazine+" / "+gun.Reserve:scene==2?(car.Speed*3.6f).ToString("F0")+" км/ч":"Контакты  "+hits+" / "+received,19,amber);
+            TextAt(885,h-48,scene==1?gun.Magazine+" / "+gun.Reserve:scene==2?(car.Speed*3.6f).ToString("F0")+" km/h":"Contacts  "+hits+" / "+received,19,amber);
         }
     }
 }

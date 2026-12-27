@@ -24,7 +24,7 @@ namespace Kvartal.DemoYard.Tests
             if (!Application.isBatchMode) Assert.Ignore("Use an isolated batch EditMode editor.");
             previous = EditorSceneManager.GetSceneManagerSetup();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var root = new GameObject("Дневной двор").transform;
+            var root = new GameObject("Daytime courtyard").transform;
             // Exercise the private #144 generator without taking a dependency on DemoYard there.
             void Invoke(string name, params object[] args)
             {
@@ -43,7 +43,7 @@ namespace Kvartal.DemoYard.Tests
             saved = AssetDatabase.GenerateUniqueAssetPath(DemoYardBuilder.Path + "/Generated/Placement.unity");
             Assert.True(EditorSceneManager.SaveScene(scene, saved));
             EditorSceneManager.OpenScene(saved, OpenSceneMode.Single);
-            course = GameObject.Find("Дневной двор").transform;
+            course = GameObject.Find("Daytime courtyard").transform;
             yard = course.Find("DemoYard");
             Assert.NotNull(yard);
             Physics.SyncTransforms();
@@ -82,7 +82,7 @@ namespace Kvartal.DemoYard.Tests
                 foreach (var m in r.sharedMaterials)
                     Assert.AreEqual(shader, m.shader.name, r.name);
             }
-            var mat = course.Find("Двор").GetComponent<MeshRenderer>().sharedMaterial;
+            var mat = course.Find("Courtyard").GetComponent<MeshRenderer>().sharedMaterial;
             foreach (string slot in new[] { "_BaseMap", "_BumpMap", "_DetailAlbedoMap" })
                 Assert.NotNull(mat.GetTexture(slot), slot);
         }
@@ -90,21 +90,21 @@ namespace Kvartal.DemoYard.Tests
         [Test]
         public void PhysicsRoomAndRoadAreAccessibleFromTheYard()
         {
-            var room = yard.Find("Школа");
+            var room = yard.Find("School");
             Assert.NotNull(room);
-            Assert.AreEqual(3, room.Find("Тестовые персонажи").childCount);
-            Assert.NotNull(room.Find("Подвижный ящик").GetComponent<Rigidbody>());
+            Assert.AreEqual(3, room.Find("Test characters").childCount);
+            Assert.NotNull(room.Find("Movable crate").GetComponent<Rigidbody>());
             // The western sidewalk is one step high; use a cast at its deck height.
             Walk(new Vector3(-6.0f, .14f, -5), new Vector3(-13.85f, .14f, -5));
-            Transform door = room.Find("Дверь 203");
-            Assert.NotNull(door.Find("Коробка и табличка").GetComponent<MeshFilter>().sharedMesh);
-            Assert.NotNull(door.Find("Открытое полотно").GetComponent<MeshFilter>().sharedMesh);
+            Transform door = room.Find("Door 203");
+            Assert.NotNull(door.Find("Frame and sign").GetComponent<MeshFilter>().sharedMesh);
+            Assert.NotNull(door.Find("Open door leaf").GetComponent<MeshFilter>().sharedMesh);
             Assert.IsTrue(Physics.Linecast(new Vector3(-12, 1.2f, -3.5f),
                 new Vector3(-13, 1.2f, -3.5f), Mask), "The sides of the passage must stay solid.");
             Assert.IsFalse(Physics.BoxCast(new Vector3(0, .86f, -9), new Vector3(.79f, .58f, 1.77f),
                 Vector3.back, Quaternion.identity, 13, Mask));
             Assert.IsTrue(Physics.Raycast(new Vector3(0, .1f, -23), Vector3.down, out var road, .25f, Mask));
-            Assert.AreEqual("Выезд", road.collider.name);
+            Assert.AreEqual("Driveway", road.collider.name);
         }
 
         [Test]
@@ -120,13 +120,13 @@ namespace Kvartal.DemoYard.Tests
         [Test]
         public void FrontageHasNoDetachedShadowCardsAndRowsShareOneMesh()
         {
-            var leaves = course.Find("Фасад и деревья из демодвора/Foliage").GetComponent<MeshFilter>().sharedMesh;
+            var leaves = course.Find("Demo courtyard facade and trees/Foliage").GetComponent<MeshFilter>().sharedMesh;
             Assert.Greater(leaves.bounds.min.z, -2.8f, "Detached leaves in front of the east wall");
             Assert.Greater(leaves.bounds.max.y, 5f, "Canopy lost");
             Assert.Less(leaves.bounds.min.y, .25f, "Ground cover lost");
-            var block = yard.Find("Квартал");
-            var row = block.Find("У западного дома").GetComponent<MeshFilter>().sharedMesh;
-            foreach (var label in new[] { "У стоянки", "У подъезда", "У ограды", "Между домами" })
+            var block = yard.Find("District");
+            var row = block.Find("By west building").GetComponent<MeshFilter>().sharedMesh;
+            foreach (var label in new[] { "By parking lot", "By entrance", "By fence", "Between buildings" })
                 Assert.AreSame(row, block.Find(label).GetComponent<MeshFilter>().sharedMesh, label);
         }
 
@@ -143,7 +143,7 @@ namespace Kvartal.DemoYard.Tests
             Assert.IsEmpty(Physics.OverlapBox(t.position + Vector3.up * (half.y + .01f), half, t.rotation, Mask), name);
             var floors = Physics.RaycastAll(t.position + Vector3.up * .2f, Vector3.down, .45f, Mask);
             Assert.AreEqual(1, floors.Length, name);
-            Assert.AreEqual("Двор", floors[0].collider.name);
+            Assert.AreEqual("Courtyard", floors[0].collider.name);
         }
 
         static void Walk(Vector3 a, Vector3 b, float radius = .30f)
@@ -215,7 +215,7 @@ namespace Kvartal.DemoYard.Tests
                 Assert.True(Physics.Raycast(pane.TransformPoint(p.x,p.y,1), -pane.forward, 1.2f, Mask), p.ToString());
             Vector3 from = yard.Find("FiringLine").position, to = yard.Find("Cover").position;
             Assert.True(Physics.Linecast(from + Vector3.up * .75f, to + Vector3.up * .75f, out var contact, Mask));
-            Assert.IsTrue(contact.collider.transform.IsChildOf(yard.Find("Улица/Контейнерная площадка")));
+            Assert.IsTrue(contact.collider.transform.IsChildOf(yard.Find("Street/Bin area")));
             Debug.Log("KV-YARD PHYSX aperture=1.64x1.94 cover=" + contact.collider.name);
         }
     }

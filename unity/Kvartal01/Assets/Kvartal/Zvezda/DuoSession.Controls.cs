@@ -94,8 +94,8 @@ namespace Kvartal.I13
 
         void Sliders()
         {
-            panel.SetSlider("arsa.strength", "Сила мышц", .5f, 1.5f, arsaStrength);
-            panel.SetSlider("open.strength", "Сила мышц", .5f, 1.5f, openStrength);
+            panel.SetSlider("arsa.strength", "Muscle strength", .5f, 1.5f, arsaStrength);
+            panel.SetSlider("open.strength", "Muscle strength", .5f, 1.5f, openStrength);
         }
 
         void Rebind()
@@ -160,7 +160,7 @@ namespace Kvartal.I13
                 ? shot ? body.DuoOpenShot(slot,from,at,dir,out status) : body.DuoOpenPunch(slot,from,at,dir,out status)
                 : shot ? body.DuoArsaShot(slot,from,at,dir,out status) : body.DuoArsaPunch(slot,from,at,dir,out status);
             Debug.Log($"DUO CONTACT tick={tick} engine={body.Name} shot={shot} slot={slot} ok={ok} {status}");
-            if (!ok) Notify(body.Name + "   /   контакт не подтверждён");
+            if (!ok) Notify(body.Name + "   /   contact unconfirmed");
             return ok;
         }
 
@@ -189,7 +189,7 @@ namespace Kvartal.I13
                     case "swap": swap = !swap; ResetPair(); break;
                     case "reset": ResetPair(); break;
                     case "drive":
-                        if (!drive.Ready) { Notify("Сначала проедьте рядом с одним из бойцов"); break; }
+                        if (!drive.Ready) { Notify("Drive past a fighter first"); break; }
                         ResetPair();
                         drive.Replay();
                         break;

@@ -40,7 +40,7 @@ namespace Kvartal.Doors
         /// <summary>Show the open or close door prompt at the crosshair. Use the bound key name (keyName).</summary>
         public static string Prompt(string keyName, bool isOpen)
         {
-            return keyName + " — " + (isOpen ? "закрыть" : "открыть") + " дверь";
+            return keyName + " — " + (isOpen ? "close" : "open") + " door";
         }
 
         /// <summary>Accumulate time in _process and run Scan once per ScanStep.</summary>

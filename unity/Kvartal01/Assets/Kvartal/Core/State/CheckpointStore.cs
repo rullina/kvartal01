@@ -20,9 +20,9 @@ namespace Kvartal.Core.State
 
         public static readonly IReadOnlyDictionary<string, string> Names = new Dictionary<string, string>
         {
-            { "yard", "Блок А" }, { "stairs", "Главная лестница" }, { "roof", "Крыша" },
-            { "call", "Ответ со стадиона" }, { "heli", "Над кварталом" }, { "hatch", "Люк" },
-            { "run", "Коридор" }, { "defense", "Кабинет 203" },
+            { "yard", "Block A" }, { "stairs", "Main stairs" }, { "roof", "Roof" },
+            { "call", "Reply from the stadium" }, { "heli", "Above the district" }, { "hatch", "Hatch" },
+            { "run", "Corridor" }, { "defense", "Room 203" },
         };
 
         static readonly Dictionary<string, string> Phase = new Dictionary<string, string>

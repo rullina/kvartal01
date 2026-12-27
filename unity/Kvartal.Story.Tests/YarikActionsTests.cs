@@ -176,9 +176,9 @@ namespace Kvartal.Story.Tests
             Assert.Equal(0f, r.Y.PoseLK);                        // wing lowered
             // player received the item in reasonable time (handover.gd waits up to 15 s)
             Assert.True(r.Frames < 60 * 12, "frames elapsed: " + r.Frames);
-            // Expect the original Godot line for “Here!” exactly once, without a recording.
+            // Expect “Here!” exactly once, without a recording.
             Assert.Single(r.Y.Says);
-            Assert.Equal(("", "Держи!", 1.0f), (r.Y.Says[0].voice, r.Y.Says[0].text, r.Y.Says[0].sec));
+            Assert.Equal(("", "Here!", 1.0f), (r.Y.Says[0].voice, r.Y.Says[0].text, r.Y.Says[0].sec));
             // stopped 1.1 m from the player
             Assert.InRange(r.Y.Position.WithY(0).DistanceTo(r.Player.Position.WithY(0)), 1.0f, 1.2f);
             // item reached the player's camera

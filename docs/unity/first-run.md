@@ -6,7 +6,7 @@ For setup, find [Unity editor commands](editor-menus.md) by action or exact path
 
 ## Read game text in English
 
-Look up a label by both file and original text. The same word can mean a fighter’s stance in `ReactionDemo.cs` and a ring post in `DuelStage.cs`. Use `RouteUI.cs` for the room 203 pilot, `Route.cs` for objectives, `NivaPilot.cs` for driving and `OfficerPanel.cs` for I-13.
+The main Unity project displays English prompts. Look up older labels by file and original text in the source column. The English column includes current labels and translations of historical examples. The same word can mean a fighter’s stance in `ReactionDemo.cs` and a ring post in `DuelStage.cs`. Use `RouteUI.cs` for the room 203 pilot, `Route.cs` for objectives, `NivaPilot.cs` for driving and `OfficerPanel.cs` for I-13.
 
 List driving controls from the repository root in PowerShell. The current seated prompt includes **R** to put the car back on its wheels. The [older prompt](https://github.com/rullina/kvartal01/blob/74e1267b4f1ecb55369464dbc4f42e3721ad19a7/unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilot.cs) omits **R**.
 
@@ -14,7 +14,7 @@ List driving controls from the repository root in PowerShell. The current seated
 Import-Csv docs/unity/game-text.csv | Where-Object file -eq 'NivaPilot.cs' | Select-Object en
 ```
 
-The CSV is a reading aid. It leaves the game language, recordings and timing unchanged. Keep original values in scene paths, saves, fixtures and tests. For example, `DuoYard.cs` looks up objects by name and `Route.cs` matches room text. An English substitution can break those checks.
+The CSV documents labels. It does not control game language, recordings or timing. Preserve save keys and historical fixtures. Change scene paths together with their producers, lookups and tests. For example, `DuoYard.cs` finds objects by name and `Route.cs` recognizes both English and legacy stair labels.
 
 When a label changes, add the new file and source pair. Retain the old row for earlier builds. Copy the exact source literal without enclosing quotes. For JSON, decode strings and write line breaks as `\n`. Preserve spaces at fragment boundaries, format expressions in braces, units and key bindings. Keep one row per file and source string.
 

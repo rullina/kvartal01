@@ -60,7 +60,7 @@ namespace Kvartal.DemoRange
         public static YarikCompanion Install(Transform yard, Material material, GameObject viewArt,
             Transform feet, NivaPilot pilot, SwatActor officer, BulletSimulator simulation)
         {
-            var companion = new GameObject("Ярик (спутник)").AddComponent<YarikCompanion>();
+            var companion = new GameObject("Yarik (companion)").AddComponent<YarikCompanion>();
             companion.transform.SetParent(yard, false);
             companion.yard = yard;
             companion.pilot = pilot;
@@ -248,9 +248,9 @@ namespace Kvartal.DemoRange
                 if (font) hint.font = subtitle.font = font;
                 subtitle.normal.textColor = Color.white;
             }
-            string lead = Leading ? "G · Ярик, стой" : "G · Ярик, веди";
-            string walk = following ? "T · Ярик, жди здесь" : "T · Ярик, за мной";
-            string cover = "H · " + (covering ? "Ярик, не стреляй" : "Ярик, прикрой");
+            string lead = Leading ? "G · Yarik, stop" : "G · Yarik, lead";
+            string walk = following ? "T · Yarik, wait here" : "T · Yarik, follow me";
+            string cover = "H · " + (covering ? "Yarik, hold fire" : "Yarik, cover me");
             var commands = new GUIContent(Driving ? cover : lead + "\n" + walk + "\n" + cover);
             hint.CalcMinMaxWidth(commands, out _, out float preferredWidth);
             float hintWidth = Mathf.Min(Mathf.Ceil(preferredWidth), Screen.width - 24f);

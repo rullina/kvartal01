@@ -7,15 +7,15 @@ namespace Kvartal.Story.Cutscenes
     /// Default mode shows DefaultTitle and the DefaultOption checkbox.
     /// Roll call mode (rollcall) shows RollcallTitle and the RollcallOption checkbox.
     /// Check the box or press Space, Enter or NumpadEnter. Wait 0.28 s excluding pauses, raise Confirmed and close.
-    /// Keep all text verbatim from choice_panel.gd without softening or embellishment.
+    /// Keep both English choices faithful to choice_panel.gd without softening or embellishment.
     /// </summary>
     public sealed class ChoicePanelState
     {
         public const float ConfirmDelaySeconds = 0.28f;
-        public const string DefaultTitle = "ЯРИК";
-        public const string DefaultOption = "УБИТЬ ИХ ВСЕХ";
-        public const string RollcallTitle = "СТАДИОН   /   ВХОДЯЩИЙ";
-        public const string RollcallOption = "ПРИНЯТЬ ВЫЗОВ";
+        public const string DefaultTitle = "YARIK";
+        public const string DefaultOption = "KILL THEM ALL";
+        public const string RollcallTitle = "STADIUM   /   INCOMING";
+        public const string RollcallOption = "TAKE THE CALL";
 
         public event Action Confirmed;
 

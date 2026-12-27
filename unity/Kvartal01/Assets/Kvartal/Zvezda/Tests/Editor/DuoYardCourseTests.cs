@@ -40,19 +40,19 @@ namespace Kvartal.I13.Tests
 
         static void CheckCourse()
         {
-            var courtyard = GameObject.Find("Дневной двор").transform;
+            var courtyard = GameObject.Find("Daytime courtyard").transform;
             var yard = courtyard.Find("DemoYard");
-            var school = yard.Find("Школа");
-            var paving = yard.Find("Дорожка").GetComponent<BoxCollider>();
-            var road = yard.Find("Выезд").GetComponent<BoxCollider>();
-            var pad = yard.Find("Площадка для разворота").GetComponent<BoxCollider>();
-            var pavement = yard.Find("Входная дорожка и выезд").GetComponent<MeshFilter>();
+            var school = yard.Find("School");
+            var paving = yard.Find("Path").GetComponent<BoxCollider>();
+            var road = yard.Find("Driveway").GetComponent<BoxCollider>();
+            var pad = yard.Find("Turning area").GetComponent<BoxCollider>();
+            var pavement = yard.Find("Entrance path and driveway").GetComponent<MeshFilter>();
             var pavingTriangles = pavement.sharedMesh.GetTriangles(0);
             var originalMesh = pavement.sharedMesh;
-            var carObject = GameObject.Find("Нива");
+            var carObject = GameObject.Find("Niva");
             var body = carObject.GetComponent<Rigidbody>();
             var shell = carObject.GetComponent<BoxCollider>();
-            var walker = GameObject.Find("Игрок").GetComponent<CharacterController>();
+            var walker = GameObject.Find("Player").GetComponent<CharacterController>();
             var originalPlayer = walker.transform.position;
             var originalCar = body.position;
             var originalSchool = school.position;
@@ -83,14 +83,14 @@ namespace Kvartal.I13.Tests
             CollectionAssert.AreEqual(pavingTriangles, pavement.sharedMesh.GetTriangles(0));
             Assert.AreEqual(new Vector3(-2.25f, 0, -3), left);
             Assert.AreEqual(new Vector3(2.25f, 0, -3), right);
-            foreach (string marker in new[] { "D2 слева", "D2 справа" })
+            foreach (string marker in new[] { "D2 left", "D2 right" })
                 Assert.That(Vector3.Angle(extension.Find(marker).forward, Vector3.back), Is.LessThan(.01f));
 
             CheckSize(road, 7, 26.002f);
             CheckSize(pad, 32, 22);
             foreach (var box in extension.GetComponentsInChildren<BoxCollider>().Concat(new[] { road, pad,
-                yard.Find("Борт площадки").GetComponent<BoxCollider>() }).Concat(
-                courtyard.Cast<Transform>().Where(p => p.name == "Торец двора" && p.localPosition.z < 0)
+                yard.Find("Turning area curb").GetComponent<BoxCollider>() }).Concat(
+                courtyard.Cast<Transform>().Where(p => p.name == "End of courtyard" && p.localPosition.z < 0)
                     .Select(p => p.GetComponent<BoxCollider>())))
             {
                 var visible = box.GetComponent<MeshRenderer>().bounds;
@@ -98,15 +98,15 @@ namespace Kvartal.I13.Tests
                 Assert.That(Vector3.Distance(box.bounds.max, visible.max), Is.LessThan(.001f), box.name);
             }
 
-            float grassTop = courtyard.Find("Газон вокруг двора").GetComponent<MeshRenderer>().bounds.max.y;
-            foreach (string name in new[] { "Борт выезда слева", "Борт выезда справа" })
+            float grassTop = courtyard.Find("Lawn around courtyard").GetComponent<MeshRenderer>().bounds.max.y;
+            foreach (string name in new[] { "Driveway curb left", "Driveway curb right" })
                 Assert.That(extension.Find(name).GetComponent<BoxCollider>().bounds.min.y, Is.EqualTo(grassTop).Within(.001f));
             var roadVolume = new Bounds(road.bounds.center + Vector3.up, new Vector3(7, 2, 26));
-            foreach (string name in new[] { "Квартал/Хозяйственный навес", "Квартал/У стоянки" })
+            foreach (string name in new[] { "District/Utility canopy", "District/By parking lot" })
                 foreach (var renderer in yard.Find(name).GetComponentsInChildren<MeshRenderer>())
                     Assert.IsFalse(roadVolume.Intersects(renderer.bounds), name);
             var padVolume = new Bounds(pad.bounds.center + Vector3.up, new Vector3(32, 2, 22));
-            foreach (var renderer in yard.Find("Квартал/Дальний дом").GetComponentsInChildren<MeshRenderer>())
+            foreach (var renderer in yard.Find("District/Distant building").GetComponentsInChildren<MeshRenderer>())
                 Assert.IsFalse(padVolume.Intersects(renderer.bounds), renderer.name);
 
             int world = 1 << road.gameObject.layer;
@@ -130,7 +130,7 @@ namespace Kvartal.I13.Tests
             CharacterController walker, Vector3 left, Vector3 right, int world)
         {
             var car = carObject.GetComponent("NivaPilotCar");
-            var pilot = GameObject.Find("Заезд Нивы").GetComponent("NivaPilot");
+            var pilot = GameObject.Find("Niva run").GetComponent("NivaPilot");
             // Start the actual chassis and the pilot. In EditMode the damage renderer lifecycle
             // and window input are outside this test; the builder's model, body and wheel hubs are used.
             var model = (Transform)car.GetType().GetField("model", Instance).GetValue(car);

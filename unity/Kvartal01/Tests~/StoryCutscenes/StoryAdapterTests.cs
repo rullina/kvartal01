@@ -118,13 +118,13 @@ namespace Kvartal.Story.Cutscenes.Tests
         public void Voice_missing_clip_returns_null_without_synthesis_and_subtitles_still_show()
         {
             // Owner rule — without a voice recording, never synthesize speech. Subtitles remain mandatory.
-            float len = _speech.Say("roll_1", "Погнали, не тормози.", 0f);
+            float len = _speech.Say("roll_1", "Let's go, keep moving.", 0f);
 
             Assert.Equal(0, _voiceSource.PlayCount);
             Assert.True(len > 1f);
             Assert.True(_timeline.Overlay.HasSubtitle);
-            Assert.Equal("Ярик", _timeline.Overlay.Speaker);
-            Assert.Equal("Погнали, не тормози.", _timeline.Overlay.Text);
+            Assert.Equal("Yarik", _timeline.Overlay.Speaker);
+            Assert.Equal("Let's go, keep moving.", _timeline.Overlay.Text);
         }
 
         [Fact]
@@ -132,13 +132,13 @@ namespace Kvartal.Story.Cutscenes.Tests
         {
             _voiceClips["yarik_roll_1"] = new AudioClip { name = "yarik_roll_1", length = 4.5f };
 
-            float len = _speech.Say("roll_1", "Открывай дверь.", 2.0f);
+            float len = _speech.Say("roll_1", "Open the door.", 2.0f);
 
             Assert.Equal(1, _voiceSource.PlayCount);
             Assert.Equal(4.5f, len);
             Assert.Equal("yarik_roll_1", _voiceSource.clip.name);
             Assert.Equal(0f, _voiceSource.spatialBlend);
-            Assert.Equal("Открывай дверь.", _timeline.Overlay.Text);
+            Assert.Equal("Open the door.", _timeline.Overlay.Text);
         }
 
         [Fact]
@@ -206,7 +206,7 @@ namespace Kvartal.Story.Cutscenes.Tests
             int interacted = 0;
             bool skipped = false;
             _timeline.Finished += (_, s) => skipped = s;
-            _timeline.At(0f, () => _timeline.Prompt("E — открыть", () => interacted++));
+            _timeline.At(0f, () => _timeline.Prompt("E — open", () => interacted++));
             _timeline.Play("door", 10f, () => { });
 
             var poller = new StoryInputPoller(_timeline);
@@ -259,20 +259,20 @@ namespace Kvartal.Story.Cutscenes.Tests
             };
 
             // Outside cutscenes, show objectives and subtitles. Hide bars and skip.
-            _timeline.Overlay.Objective = "Войти в школу";
-            _speech.Say("missing_clip", "Держи темп.", 3f);
+            _timeline.Overlay.Objective = "Enter the school";
+            _speech.Say("missing_clip", "Keep up.", 3f);
 
             OverlayRenderState outside = view.Refresh(_timeline.Overlay, 1280f, 900f);
             Assert.False(outside.ShowLetterbox);
             Assert.False(view.skipRoot.activeSelf);
             Assert.True(view.objectiveRoot.activeSelf);
-            Assert.Equal("ЦЕЛЬ   /   Войти в школу", view.objectiveText.text);
+            Assert.Equal("OBJECTIVE   /   Enter the school", view.objectiveText.text);
             Assert.True(view.subtitleRoot.activeSelf);
-            Assert.Equal("ЯРИК", view.speakerText.text);
-            Assert.Equal("Держи темп.", view.subtitleText.text);
+            Assert.Equal("YARIK", view.speakerText.text);
+            Assert.Equal("Keep up.", view.subtitleText.text);
 
             // During cutscenes, show bars, skip and prompt. Hide objectives.
-            _timeline.At(0f, () => _timeline.Prompt("E — люк", () => { }));
+            _timeline.At(0f, () => _timeline.Prompt("E — hatch", () => { }));
             _timeline.Play("cutscene", 5f, () => { });
             _timeline.HandleKey(StoryKey.Space, true, false);
             _timeline.Tick(0.425f, 1f);
@@ -284,7 +284,7 @@ namespace Kvartal.Story.Cutscenes.Tests
             Assert.InRange(view.skipFillBar.fillAmount, 0.49f, 0.51f);
             Assert.False(view.objectiveRoot.activeSelf);
             Assert.True(view.promptRoot.activeSelf);
-            Assert.Equal("E — люк", view.promptText.text);
+            Assert.Equal("E — hatch", view.promptText.text);
         }
 
         [Fact]
@@ -308,8 +308,8 @@ namespace Kvartal.Story.Cutscenes.Tests
 
             choice.Show(rollcall: false);
             choiceView.SyncView();
-            Assert.Equal("ЯРИК", choiceView.titleText.text);
-            Assert.Equal("УБИТЬ ИХ ВСЕХ", choiceView.optionLabel.text);
+            Assert.Equal("YARIK", choiceView.titleText.text);
+            Assert.Equal("KILL THEM ALL", choiceView.optionLabel.text);
             Assert.True(choiceView.panelRoot.activeSelf);
 
             // User clicked a uGUI Toggle.

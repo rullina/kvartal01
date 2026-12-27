@@ -43,7 +43,7 @@ namespace Kvartal.Story.Arrival
 
         // Key labels for prompts (Settings.key_name in Godot).
         public string KeyE = "E";
-        public string KeySpace = "Пробел";
+        public string KeySpace = "Space";
 
         // World state set in one operation by a beat.
         public bool BirdVisible, AudienceVisible, CasesVisible, ReceiverVisible, RainVisible = true;
@@ -195,13 +195,13 @@ namespace Kvartal.Story.Arrival
                     HatchOpen = false;
                     HatchAngle = 0f;
                     ReceiverVisible = true;
-                    StationText = "ОЖИД.";
+                    StationText = "STANDBY";
                     RainVisible = true;
                     Rain = 0.85f;
                     Wind = 0.53f;
                     break;
                 case Beat.Live:
-                    StationText = "ЭФИР";
+                    StationText = "ON AIR";
                     break;
             }
             BeatEntered?.Invoke(State);
@@ -236,7 +236,7 @@ namespace Kvartal.Story.Arrival
             Caption = "";
             Action = "";
             Subtitle = "";
-            Skip = "F2   К крыше";
+            Skip = "F2   To the roof";
             ShadeAlpha = 0f;
             Dialogue();
             if (State == Beat.Drive || State == Beat.Live)
@@ -253,19 +253,19 @@ namespace Kvartal.Story.Arrival
                     Brake = Ease.Smoothstep(0.62f, 0.87f, u) * (1f - Ease.Smoothstep(0.89f, 1.0f, u));
                     Throttle = 1f - u * u;
                     ShadeAlpha = 1f - Ease.Smoothstep(0f, 0.54f, T);
-                    Caption = "КВАРТАЛ  01     /     ПЕРЕКЛИЧКА";
-                    Action = "Пробел   Пропустить поездку";
+                    Caption = "KVARTAL  01     /     ROLL CALL";
+                    Action = KeySpace + "   Skip drive";
                     if (u >= 1f) EnterBeat(Beat.Park);
                     break;
                 }
                 case Beat.Park:
-                    Action = "E   Открыть багажник";
+                    Action = KeyE + "   Open trunk";
                     break;
                 case Beat.Boot:
                 {
                     float k = Ease.Smoothstep(0f, 1.05f, T);
                     BootOpen = k;
-                    if (k >= 1f) Action = "Мышь   Осмотреться      E   Забрать кофры";
+                    if (k >= 1f) Action = "Mouse   Look around      " + KeyE + "   Take cases";
                     break;
                 }
                 case Beat.Lift:
@@ -278,13 +278,13 @@ namespace Kvartal.Story.Arrival
                     }
                     break;
                 case Beat.Room:
-                    Caption = T < RoomReady ? "КАБИНЕТ  203" : "ПО ОТЧЁТУ ВЫВЕЗЕНЫ    74 / 74";
+                    Caption = T < RoomReady ? "ROOM  203" : "REPORTED EVACUATED    74 / 74";
                     ShadeAlpha = 1f - Ease.Smoothstep(0f, 0.58f, T);
-                    if (T >= RoomReady) Action = "Мышь   Осмотреться      E   Прислушаться";
+                    if (T >= RoomReady) Action = "Mouse   Look around      " + KeyE + "   Listen";
                     break;
                 case Beat.Reply:
                     if ((T >= 1.86f && T < 2.59f) || (T >= 10.67f && T < 11.40f))
-                        Caption = "ГРОМКАЯ СВЯЗЬ     /     [кашель]";
+                        Caption = "PA     /     [cough]";
                     if (Once("ask", 3.85f)) StageEvent?.Invoke("ask");
                     if (Once("speaker", 8.93f)) StageEvent?.Invoke("speaker");
                     if (Once("turn", 12.46f)) StageEvent?.Invoke("turn");
@@ -297,7 +297,7 @@ namespace Kvartal.Story.Arrival
                     break;
                 case Beat.Hatch:
                     ShadeAlpha = 1f - Ease.Smoothstep(0f, 0.42f, T);
-                    Action = "E   Подняться за Яриком";
+                    Action = KeyE + "   Follow Yarik up";
                     break;
                 case Beat.Climb:
                     HatchAngle = 1.83f * Ease.Smoothstep(0.1f, 0.89f, T);
@@ -308,12 +308,12 @@ namespace Kvartal.Story.Arrival
                     break;
                 case Beat.Radio:
                     ShadeAlpha = 1f - Ease.Smoothstep(0f, 0.5f, T);
-                    Action = "E   Выйти в эфир";
+                    Action = KeyE + "   Go live";
                     break;
                 case Beat.Live:
                     if (Once("rx", 3.47f))
                     {
-                        StationText = "ПРИЁМ";
+                        StationText = "RECEIVING";
                         StageEvent?.Invoke("rx");
                     }
                     if (T >= LiveEnds) EnterBeat(Beat.Later);
@@ -321,7 +321,7 @@ namespace Kvartal.Story.Arrival
                 case Beat.Later:
                     Skip = "";
                     ShadeAlpha = Ease.Smoothstep(0f, 0.38f, T);
-                    if (T >= 0.39f) Subtitle = "КВАРТАЛ 01     /     ОТВЕТ СО СТАДИОНА";
+                    if (T >= 0.39f) Subtitle = "KVARTAL 01     /     REPLY FROM THE STADIUM";
                     if (T >= RoofAt && Running)
                     {
                         Running = false;
@@ -330,7 +330,6 @@ namespace Kvartal.Story.Arrival
                     }
                     break;
             }
-            Action = Action.Replace("E   ", KeyE + "   ").Replace("Пробел   ", KeySpace + "   ");
         }
     }
 }

@@ -52,9 +52,9 @@ namespace Kvartal.Core.State.Tests
             IObjectivesService o = objectives;
             string last = null;
             o.Changed += t => last = t;
-            o.Set(new ObjectiveGoal("Найдите вход", new Kvartal.Contracts.Vec3(1, 2, 3)));
-            Assert.Equal("Найдите вход", last);
-            Assert.Equal("Найдите вход", objectives.Caption);
+            o.Set(new ObjectiveGoal("Find the entrance", new Kvartal.Contracts.Vec3(1, 2, 3)));
+            Assert.Equal("Find the entrance", last);
+            Assert.Equal("Find the entrance", objectives.Caption);
             Assert.Equal(new CoreVec3(1, 2, 3), objectives.Current.Target);
             Assert.Equal(new Kvartal.Contracts.Vec3(1, 2, 3), o.Current.Point);
         }
@@ -67,8 +67,8 @@ namespace Kvartal.Core.State.Tests
             int n = 0;
             o.Changed += _ => n++;
             var mover = new Mover { Position = new Kvartal.Contracts.Vec3(5, 0, 5) };
-            o.Set(new ObjectiveGoal("Идите за Яриком", mover));
-            o.Set(new ObjectiveGoal("Идите за Яриком", mover));
+            o.Set(new ObjectiveGoal("Follow Yarik", mover));
+            o.Set(new ObjectiveGoal("Follow Yarik", mover));
             Assert.Equal(1, n);
             mover.IsValid = false;
             Assert.False(((IGoalTarget)objectives.Current.Target).IsValid);
@@ -78,7 +78,7 @@ namespace Kvartal.Core.State.Tests
         [Fact]
         public void CoreGoalRoundTripsAndClearWorks()
         {
-            var goal = new Goal("Вернитесь", new CoreVec3(0, 1, 0), cinematic: true);
+            var goal = new Goal("Go back", new CoreVec3(0, 1, 0), cinematic: true);
             var contract = Objectives.ToContract(goal);
             Assert.True(contract.Cinematic);
             Assert.True(goal.SameAs(Objectives.FromContract(contract)));

@@ -8,8 +8,8 @@ namespace Kvartal.I13
     public static partial class DuoYard
     {
         const string Expansion = "DuoYard";
-        const string Left = "D2 слева";
-        const string Right = "D2 справа";
+        const string Left = "D2 left";
+        const string Right = "D2 right";
         const float YardEnd = -12.4f;
         const float PadEntry = -38.4f;
         const float PadEnd = -60.4f;
@@ -31,16 +31,16 @@ namespace Kvartal.I13
 
         static Transform Expand(Transform courtyard)
         {
-            var floor = Require(courtyard, "Двор");
-            var grass = Require(courtyard, "Газон вокруг двора");
+            var floor = Require(courtyard, "Courtyard");
+            var grass = Require(courtyard, "Lawn around courtyard");
             var yard = Require(courtyard, "DemoYard");
-            var access = Require(yard, "Входная дорожка и выезд");
-            var road = Require(yard, "Выезд");
-            var pad = Require(yard, "Площадка для разворота");
-            var backWall = Require(yard, "Борт площадки");
-            var farHouse = Require(yard, "Квартал/Дальний дом");
-            var canopy = Require(yard, "Квартал/Хозяйственный навес");
-            var trees = Require(yard, "Квартал/У стоянки");
+            var access = Require(yard, "Entrance path and driveway");
+            var road = Require(yard, "Driveway");
+            var pad = Require(yard, "Turning area");
+            var backWall = Require(yard, "Turning area curb");
+            var farHouse = Require(yard, "District/Distant building");
+            var canopy = Require(yard, "District/Utility canopy");
+            var trees = Require(yard, "District/By parking lot");
             var westGate = FindGateWall(courtyard, -1);
             var eastGate = FindGateWall(courtyard, 1);
 
@@ -63,7 +63,7 @@ namespace Kvartal.I13
             geometry.Box(pad, sourceCube, materials[1], -PadHalfWidth, PadHalfWidth, PadEnd, PadEntry, -.2f, 0, true);
             geometry.Box(backWall, sourceCube, materials[2], -PadHalfWidth, PadHalfWidth, PadEnd, PadEnd + WallThickness,
                 0, .56f, true);
-            geometry.Box(Node(layout, "Продолжение газона"), sourceCube, grassMaterial,
+            geometry.Box(Node(layout, "Lawn extension"), sourceCube, grassMaterial,
                 -39, 39, -76, -39, -.30f, -.06f, false, 2.6f);
 
             for (int side = -1; side <= 1; side += 2)
@@ -72,13 +72,13 @@ namespace Kvartal.I13
                 var gate = west ? westGate : eastGate;
                 var border = gate.GetComponent<BoxCollider>();
                 float outerX = Mathf.Abs(gate.localPosition.x) + gate.localScale.x * border.size.x / 2f;
-                string label = west ? " слева" : " справа";
+                string label = west ? " left" : " right";
                 Wall(gate, gateMaterial, side, RoadHalfWidth, outerX, YardEnd, YardEnd + WallThickness, .64f);
-                Wall(Node(layout, "Борт выезда" + label), materials[2],
+                Wall(Node(layout, "Driveway curb" + label), materials[2],
                     side, RoadHalfWidth, RoadHalfWidth + WallThickness, PadEntry, YardEnd, .56f, bottom: -.06f);
-                Wall(Node(layout, "Плечо площадки" + label), materials[2],
+                Wall(Node(layout, "Turning area shoulder" + label), materials[2],
                     side, RoadHalfWidth, PadHalfWidth, PadEntry - WallThickness, PadEntry, .56f);
-                Wall(Node(layout, "Боковой борт площадки" + label), materials[2],
+                Wall(Node(layout, "Turning area side curb" + label), materials[2],
                     side, PadHalfWidth - WallThickness, PadHalfWidth, PadEnd + WallThickness, PadEntry - WallThickness, .56f);
             }
 
@@ -108,7 +108,7 @@ namespace Kvartal.I13
         static Transform FindGateWall(Transform courtyard, int side)
         {
             foreach (Transform child in courtyard)
-                if (child.name == "Торец двора" && child.localPosition.z < 0 && child.localPosition.x * side > 0)
+                if (child.name == "End of courtyard" && child.localPosition.z < 0 && child.localPosition.x * side > 0)
                     return child;
             throw new InvalidOperationException("DuoYard: missing southern courtyard border.");
         }

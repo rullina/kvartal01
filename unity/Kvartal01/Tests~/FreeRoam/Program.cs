@@ -182,7 +182,7 @@ static class Program
         public void Restore(CheckpointData point, bool cold)
         {
             Input.PlayerPos = point.Position;
-            Input.Room = point.Id == "stairs" ? "лестница" : "";
+            Input.Room = point.Id == "stairs" ? "stairs" : "";
             Arrival.Restore(point.Id);
             Events.Add(cold ? "continue" : "retry");
         }
@@ -211,7 +211,7 @@ static class Program
         s.Room = null;
         a.Tick(0.01);
         Check(!a.Entered, "empty sensor");
-        s.Room = "вестибюль";
+        s.Room = "lobby";
         s.Paused = true;
         a.Tick(10);
         s.Paused = false;
@@ -231,7 +231,7 @@ static class Program
             a.Tick(0.01);
         }
         Check(w.Route.Passed103 == via103, "optional 103");
-        s.Room = "лестница";
+        s.Room = "stairs";
         s.PlayerPos = new Vec3(10, 0.6f, 5.68f);
         a.Tick(0.01);
         Check(w.Writes == (via103 ? 2 : 1), "direct path needs height");

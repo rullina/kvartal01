@@ -247,13 +247,13 @@ namespace Kvartal.Duel
         static AudioClip Sound(int type)
         {
             var samples = DuelFeedback.Samples(type);
-            var clip = AudioClip.Create("Контакт " + type, samples.Length, 1, DuelFeedback.Rate, false);
+            var clip = AudioClip.Create("Contact " + type, samples.Length, 1, DuelFeedback.Rate, false);
             clip.SetData(samples, 0);
             return clip;
         }
 
         static string Outcome(Result result) => result switch {
-            Result.Partial => "ЧАСТИЧНО", Result.Block => "БЛОК", Result.Glance => "ВСКОЛЬЗЬ", _ => "ПОПАДАНИЕ"
+            Result.Partial => "PARTIAL", Result.Block => "BLOCK", Result.Glance => "GLANCING", _ => "HIT"
         };
 
         void OnGUI()
@@ -272,15 +272,15 @@ namespace Kvartal.Duel
                 GUI.color = Color.white;
                 GUI.Label(new Rect(x, y, width, 36), line, label);
             }
-            Panel(22, 18, 358, $"Вы   {bout.Player.Health:F0}     Силы  {100 - bout.Player.Fatigue * 100:F0}%     Опора  {bout.Player.Support * 100:F0}%");
-            Panel(w - 235, 18, 213, $"Соперник   {bout.Rival.Health:F0}");
+            Panel(22, 18, 358, $"You   {bout.Player.Health:F0}     Stamina  {100 - bout.Player.Fatigue * 100:F0}%     Support  {bout.Player.Support * 100:F0}%");
+            Panel(w - 235, 18, 213, $"Opponent   {bout.Rival.Health:F0}");
             if (debugBot) Panel(22, 62, 425, "NPC   " + bout.Decision);
-            if (playback) Panel(w / 2 - 92, 18, 184, "ПОВТОР  ·  Shift ¼");
+            if (playback) Panel(w / 2 - 92, 18, 184, "REPLAY  ·  Shift ¼");
             if (flash > 0)
             {
                 bool hit = last.Actor == 1;
                 var dir = (hit ? -1 : 1) * Vector3.Dot(World(last.Impact.Direction), World(Motion.Right(bout.Player.Yaw)));
-                Panel(w / 2 - 145, 68, 290, (hit ? "По вам  " : "Вы  ") + Outcome(last.Impact.Result) +
+                Panel(w / 2 - 145, 68, 290, (hit ? "Hit taken  " : "You  ") + Outcome(last.Impact.Result) +
                     (dir < -.2f ? "  ←" : dir > .2f ? "  →" : "  ↑"));
                 if (debugHit)
                 {
@@ -288,22 +288,22 @@ namespace Kvartal.Duel
                     GUI.color = last.Impact.Result == Result.Block ? Color.cyan : Color.yellow;
                     if (p.z > 0) GUI.DrawTexture(new Rect(p.x / scale - 6, h - p.y / scale - 6, 12, 12), Texture2D.whiteTexture);
                     GUI.color = Color.white;
-                    Panel(22, 104, 425, $"{last.Impact.Zone}   {last.Impact.Speed:F1} м/с    {last.Distance:F2} м");
+                    Panel(22, 104, 425, $"{last.Impact.Zone}   {last.Impact.Speed:F1} m/s    {last.Distance:F2} m");
                 }
             }
             if (paused || bout.Tick < 600)
-                Panel(w / 2 - 526, h - 54, 1052, "WASD  ход     ЛКМ / ПКМ  прямые     E  нога     F / C  верх / корпус     Пробел  шаг     Q  отмена     Esc  пауза");
+                Panel(w / 2 - 526, h - 54, 1052, "WASD  move     LMB / RMB  straights     E  kick     F / C  high / body     Space  step     Q  cancel     Esc  pause");
             if (bout.Stopped) Panel(w / 2 - 246, h * .36f, 492,
-                (bout.Player.Down ? "Вы потеряли опору" : "Соперник на полу") + "    ·    R  заново    T  повтор");
+                (bout.Player.Down ? "You lost your footing" : "Opponent down") + "    ·    R  restart    T  replay");
             if (paused)
             {
                 float x = w / 2 - 340, y = h / 2 - 92;
-                Panel(x, y, 680, "Enter  продолжить     R  сброс     T  повтор     V  ракурс     Backspace  выход");
-                Panel(x, y + 38, 680, "F3  контакты      F4  решения NPC      F9  сохранить CSV");
-                Panel(x, y + 76, 680, $"Обзор   {horizontalFov:F0}°                       Чувствительность   {sensitivity:F1}");
+                Panel(x, y, 680, "Enter  resume     R  reset     T  replay     V  view     Backspace  exit");
+                Panel(x, y + 38, 680, "F3  contacts      F4  NPC decisions      F9  save CSV");
+                Panel(x, y + 76, 680, $"FOV   {horizontalFov:F0}°                       Sensitivity   {sensitivity:F1}");
                 horizontalFov = GUI.HorizontalSlider(new Rect(x + 62, y + 116, 230, 20), horizontalFov, 70, 110);
                 sensitivity = GUI.HorizontalSlider(new Rect(x + 375, y + 116, 230, 20), sensitivity, .2f, 3);
-                feedback = GUI.Toggle(new Rect(x + 240, y + 144, 280, 30), feedback, "Отклик камеры", toggle);
+                feedback = GUI.Toggle(new Rect(x + 240, y + 144, 280, 30), feedback, "Camera response", toggle);
                 if (saved != null) Panel(x, y + 182, 680, saved);
             }
             GUI.matrix = old;

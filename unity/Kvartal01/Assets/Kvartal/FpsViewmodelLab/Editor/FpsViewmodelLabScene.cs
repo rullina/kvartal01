@@ -169,7 +169,7 @@ namespace Kvartal.FpsViewmodelLab
             foreach (var renderer in source.GetComponentsInChildren<Renderer>(true)) renderer.enabled = false;
             var socket = Find(source, "weapon_r");
             var knifeMount = NewChild(root.transform, "Knife Mount").transform;
-            var knife = Model(assets.KnifeModel, knifeMount, "Нож Дубинина");
+            var knife = Model(assets.KnifeModel, knifeMount, "Dubinin knife");
             var material = KnifeMaterial();
             foreach (var renderer in knife.GetComponentsInChildren<Renderer>(true))
                 renderer.sharedMaterials = Enumerable.Repeat(material, renderer.sharedMaterials.Length).ToArray();
@@ -367,7 +367,7 @@ namespace Kvartal.FpsViewmodelLab
                         600f, 3f, automatic: true),
                     new FpsViewmodelLab.Item
                     {
-                        label = "Нож Дубинина",
+                        label = "Dubinin knife",
                         usesKnifeRig = true,
                         idle = KnifeMotion("idle"),
                         primary = KnifeMotion("draw")

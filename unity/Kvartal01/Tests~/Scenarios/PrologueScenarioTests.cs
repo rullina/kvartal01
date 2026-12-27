@@ -136,7 +136,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(enteredCount == 1, "EnteredBuilding does not double-fire");
 
                 // Check objectives via IObjectivesService and PauseHost.ShouldShowObjectives.
-                ((IObjectivesService)objectives).Set(new ObjectiveGoal("Пройти в кабинет 203", new ContractVec3(-1.4f, 5.59f, 9.79f)));
+                ((IObjectivesService)objectives).Set(new ObjectiveGoal("Go to Room 203", new ContractVec3(-1.4f, 5.59f, 9.79f)));
                 Program.Check(PauseHost.ShouldShowObjectives(), "PauseHost.ShouldShowObjectives true when goal is set");
                 ((IObjectivesService)objectives).Clear();
                 Program.Check(!PauseHost.ShouldShowObjectives(), "PauseHost.ShouldShowObjectives false after Clear");
@@ -215,7 +215,7 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(beats[0] == Beat.Drive && beats[11] == Beat.Later, "Beat sequence starts at Drive and ends at Later");
                 Program.Check(stageEvents.Contains("ask") && stageEvents.Contains("speaker") && stageEvents.Contains("turn") && stageEvents.Contains("rx"),
                     "All 4 stage events (ask, speaker, turn, rx) fired");
-                Program.Check(flow.StationText == "ПРИЁМ", "Final station text is ПРИЁМ");
+                Program.Check(flow.StationText == "RECEIVING", "Final station text is RECEIVING");
                 Program.Near(flow.SchoolLights, 0.3, 1e-5, "School lights dimmed to 0.3 on Evac");
                 Program.Check(voicesRequested.Count == 21, $"All 21 voice cues requested (got {voicesRequested.Count})");
                 Program.Check(yarikCues.Count == 14, $"All 14 Yarik cues played in full run (got {yarikCues.Count})");
@@ -223,10 +223,10 @@ namespace Kvartal.Scenarios.Tests
                 Program.Check(sfx.VoiceQueries.Count == 21 + yarikCues.Count, "All voice lookups went through ISfxService.Voice");
 
                 // Check that published events preserve Yarik's uncensored lines.
-                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Бля… А маленький-то тяжелее.")), "Unsoftened Yarik lift cue preserved");
-                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Сука. Это ж мой новогодний эфир.")), "Unsoftened Yarik evac cue preserved");
-                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Эй! Не дави, блядь! Дай ей встать!")), "Unsoftened Yarik crowd cue preserved");
-                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Ой, бля… У тебя ж крыльев нет.")), "Unsoftened Yarik climb cue preserved");
+                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Fuck… The little one’s heavier.")), "Unsoftened Yarik lift cue preserved");
+                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Fuck. That’s my New Year’s show.")), "Unsoftened Yarik evac cue preserved");
+                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Hey! Quit fucking pushing! Let her up!")), "Unsoftened Yarik crowd cue preserved");
+                Program.Check(spokenEvents.Exists(s => s.Text.Contains("Oh, shit… You don’t have wings.")), "Unsoftened Yarik climb cue preserved");
             }
             finally
             {
@@ -266,8 +266,8 @@ namespace Kvartal.Scenarios.Tests
                     var gd = gdCues[i];
                     var cs = csCues[i];
                     Program.Check(cs.Id == gd.Id, $"{kv.Key}[{i}] Id matches ({cs.Id} == {gd.Id})");
-                    Program.Check(cs.Speaker == gd.Speaker, $"{kv.Key}[{i}] Speaker matches ({cs.Speaker} == {gd.Speaker})");
-                    Program.Check(cs.Text == gd.Text, $"{kv.Key}[{i}] Text matches verbatim");
+                    Program.Check(cs.SourceSpeaker == gd.Speaker, $"{kv.Key}[{i}] Speaker matches ({cs.SourceSpeaker} == {gd.Speaker})");
+                    Program.Check(cs.SourceText == gd.Text, $"{kv.Key}[{i}] Text matches verbatim");
                     Program.Near(cs.Start, gd.Start, 1e-4, $"{kv.Key}[{i}] Start matches");
                     Program.Near(cs.End, gd.End, 1e-4, $"{kv.Key}[{i}] End matches");
                     Program.Check(cs.VoiceKey == "roll_" + gd.Id, $"{kv.Key}[{i}] VoiceKey == roll_<id>");

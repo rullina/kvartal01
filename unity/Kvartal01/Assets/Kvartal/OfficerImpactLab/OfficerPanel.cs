@@ -45,23 +45,23 @@ namespace Kvartal.OfficerImpactLab
             bg.anchorMax = Vector2.right;
             bg.gameObject.AddComponent<Image>().color = new Color(.064f,.09f,.125f);
             buttons[0] = Button("1   " + OfficerLab.Variant, .012f, .14f, 142);
-            buttons[1] = Button("2   D2 / Баланс", .16f, .21f, 142);
+            buttons[1] = Button("2   D2 / Balance", .16f, .21f, 142);
             buttons[2] = Button("B", .38f, .28f, 142);
             buttons[3] = Button("C", .67f, .17f, 142);
-            buttons[4] = Button("Метки", .85f, .137f, 142);
+            buttons[4] = Button("Markers", .85f, .137f, 142);
             buttons[5] = Button("<", .012f, .045f, 64);
             buttons[6] = Button(">", .575f, .045f, 64);
-            buttons[7] = Button("Пуск / R", .63f, .19f, 64);
-            buttons[8] = Button("Сброс", .83f, .157f, 64);
-            buttons[9] = Button("Импульс", .012f, .14f, 103);
-            buttons[10] = Button("Импульс с тумбой", .16f, .21f, 103);
-            buttons[11] = Button("Контроль", .38f, .16f, 103);
+            buttons[7] = Button("Start / R", .63f, .19f, 64);
+            buttons[8] = Button("Reset", .83f, .157f, 64);
+            buttons[9] = Button("Impulse", .012f, .14f, 103);
+            buttons[10] = Button("Impulse with block", .16f, .21f, 103);
+            buttons[11] = Button("Control", .38f, .16f, 103);
             buttons[12] = Button("T   1x", .55f, .11f, 103);
-            buttons[13] = Button("P   Пауза", .67f, .17f, 103);
-            buttons[14] = Button(".   Шаг", .85f, .137f, 103);
-            title = Label("Дубль", .07f, .49f, 64);
-            values = Label("Кадр", .012f, .97f, 32);
-            help = Label("Клавиши", .012f, .97f, 3);
+            buttons[13] = Button("P   Pause", .67f, .17f, 103);
+            buttons[14] = Button(".   Step", .85f, .137f, 103);
+            title = Label("Take", .07f, .49f, 64);
+            values = Label("Frame", .012f, .97f, 32);
+            help = Label("Keys", .012f, .97f, 3);
             help.color = new Color(.6f, .77f, .84f);
         }
 
@@ -116,17 +116,17 @@ namespace Kvartal.OfficerImpactLab
                 bool active = i == variant && trial.Id.StartsWith("B50", StringComparison.Ordinal) || i == 2 && blocked || i == 3 && player || i == 4 && guides;
                 backgrounds[i].color = active ? selected : normal;
             }
-            buttons[2].text = blocked ? $"B   Тумба {offset:+0.00;-0.00;0.00} м" : "B   Свободно";
-            buttons[3].text = player ? "C   От игрока" : "C   Сбоку";
+            buttons[2].text = blocked ? $"B   Block {offset:+0.00;-0.00;0.00} m" : "B   Clear";
+            buttons[3].text = player ? "C   Player view" : "C   Side view";
             buttons[12].text = slow ? "T   0,25x" : "T   1x";
-            buttons[13].text = paused ? "P   Продолжить" : "P   Пауза";
+            buttons[13].text = paused ? "P   Resume" : "P   Pause";
             backgrounds[12].color = slow ? selected : normal;
             backgrounds[13].color = paused ? selected : normal;
             title.text = trial.Id + "   " + trial.Label.Replace("·", "/");
             float pitch = Mathf.Asin(Mathf.Clamp(f.Axis.y, -1, 1)) * Mathf.Rad2Deg;
-            values.text = $"{state}     Тик {f.Tick}     HP {f.Hp:0.#}     Хват Л {Vector3.Distance(f.Wrist, f.Grip)*100:0.0} см" +
-                $"   П {Vector3.Distance(f.RightWrist, f.RightGrip)*100:0.0} см     Ствол {pitch:0.0} град.     Таз {f.Pelvis.y:0.00} м";
-            help.text = path.Length == 0 ? "Пробел   Пуск      1 / 2   B50      B   Тумба      Q / E   Сдвиг      Стрелки   Дубли D2      Backspace   Сброс" : path;
+            values.text = $"{state}     Tick {f.Tick}     HP {f.Hp:0.#}     L grip {Vector3.Distance(f.Wrist, f.Grip)*100:0.0} cm" +
+                $"   R {Vector3.Distance(f.RightWrist, f.RightGrip)*100:0.0} cm     Barrel {pitch:0.0} deg     Pelvis {f.Pelvis.y:0.00} m";
+            help.text = path.Length == 0 ? "Space   Start      1 / 2   B50      B   Block      Q / E   Shift      Arrows   D2 takes      Backspace   Reset" : path;
         }
     }
 }

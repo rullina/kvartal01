@@ -43,7 +43,7 @@ namespace Kvartal.Game.Editor
             var car = Reference<NivaPilotCar>(pilot, "car");
             var range = pilot.GetComponent<CourtyardRange>();
             var yard = Reference<Transform>(range, "yard");
-            var school = Child(yard, "Школа");
+            var school = Child(yard, "School");
             var report = new StringBuilder("KV-SCALE | 1 Unity unit = 1 m\n");
 
             Physics.SyncTransforms();
@@ -106,7 +106,7 @@ namespace Kvartal.Game.Editor
             }
 
             var prefab = Reference<CivilianVisual>(range, "civilianPrefab");
-            var markers = Child(school, "Тестовые персонажи");
+            var markers = Child(school, "Test characters");
             if (markers.childCount == 0) throw new InvalidOperationException("Missing school civilian markers.");
             // Sample the visible civilian under the same actor prefab the school uses.
             Transform sampleSchool = CopyTransform(school, sampleYard.gameObject.scene);
@@ -184,21 +184,21 @@ namespace Kvartal.Game.Editor
 
         static void AppendDoors(StringBuilder report, Transform school)
         {
-            var floor = Child(school, "Пол и вход").GetComponent<BoxCollider>();
-            var door = Child(school, "Дверь 203");
-            var jambs = Boxes(door, "Косяк");
-            var partition = Boxes(school, "Стена между коридором и кабинетом");
+            var floor = Child(school, "Floor and entrance").GetComponent<BoxCollider>();
+            var door = Child(school, "Door 203");
+            var jambs = Boxes(door, "Jamb");
+            var partition = Boxes(school, "Wall between corridor and classroom");
             Vector3 across = door.right;
             Vector2 frameOpening = Opening(jambs[0], jambs[1], across);
             Vector2 wallOpening = Opening(partition[0], partition[1], across);
             float roomWidth = Mathf.Min(frameOpening.y, wallOpening.y) - Mathf.Max(frameOpening.x, wallOpening.x);
-            var header = Child(door, "Верх коробки").GetComponent<BoxCollider>();
-            var wall = Child(school, "Стена над дверью кабинета").GetComponent<BoxCollider>();
+            var header = Child(door, "Frame head").GetComponent<BoxCollider>();
+            var wall = Child(school, "Wall above classroom door").GetComponent<BoxCollider>();
             float roomHeight = Mathf.Min(Span(header, Vector3.up).x, Span(wall, Vector3.up).x) - Span(floor, Vector3.up).y;
             AppendOpening(report, "Room 203 frame and partition", roomWidth, roomHeight);
 
-            var sides = Boxes(school, "Простенок у входа");
-            var lintel = Child(school, "Перемычка входа").GetComponent<BoxCollider>();
+            var sides = Boxes(school, "Entrance pier");
+            var lintel = Child(school, "Entrance lintel").GetComponent<BoxCollider>();
             Vector2 entrance = Opening(sides[0], sides[1], school.forward);
             AppendOpening(report, "School entrance", entrance.y - entrance.x,
                 Span(lintel, Vector3.up).x - Span(floor, Vector3.up).y);

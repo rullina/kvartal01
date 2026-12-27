@@ -539,7 +539,7 @@ namespace Kvartal.Vehicles.Police
                 if (SimTime - ArmorMsgT > 6.0)
                 {
                     ArmorMsgT = SimTime;
-                    Message?.Invoke("Броня! Этот вертолёт так не взять", 2.0);
+                    Message?.Invoke("Armor! That won't take down the chopper", 2.0);
                 }
                 Damaged?.Invoke(this, info);
                 return false;
@@ -552,8 +552,8 @@ namespace Kvartal.Vehicles.Police
             Stage = Health <= MaxHealth * 0.3 ? 2 : (Health <= MaxHealth * 0.6 ? 1 : 0);
             if (Stage > was)
             {
-                if (Stage == 1) Message?.Invoke("Попал! Вертолёт дымит", 2.0);
-                if (Stage == 2) Message?.Invoke("Двигатель горит!", 2.0);
+                if (Stage == 1) Message?.Invoke("Hit! The chopper's smoking", 2.0);
+                if (Stage == 2) Message?.Invoke("Engine's on fire!", 2.0);
                 Effect?.Invoke(HeliFx.DamageStage, Position);
             }
             Damaged?.Invoke(this, info);
@@ -569,7 +569,7 @@ namespace Kvartal.Vehicles.Police
             Alive = false; Burst = null;
             CrashVy = Vel.Y; SpinRate = YawRate;
             SetMode(HeliMode.Crash);
-            Message?.Invoke("Хвостовой винт отказал! Он падает!", 2.0);
+            Message?.Invoke("Tail rotor's gone! It's going down!", 2.0);
             Effect?.Invoke(HeliFx.CrashStart, Position);
             Destroyed?.Invoke(this);
         }

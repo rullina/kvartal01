@@ -89,8 +89,8 @@ namespace Kvartal.CharacterReactionDemo
 
         void LateUpdate() => stage.Aim(view, rig.Body[0].transform.position);
 
-        static readonly string[] Keys = { "1 – 3", "Пробел", "F", "R", "Enter" };
-        static readonly string[] Commands = { "Ракурс", "Толчок", "Падение", "Сброс", "Повтор" };
+        static readonly string[] Keys = { "1 – 3", "Space", "F", "R", "Enter" };
+        static readonly string[] Commands = { "View", "Push", "Fall", "Reset", "Replay" };
         GUIStyle heading, legend;
         void OnGUI()
         {
@@ -101,10 +101,10 @@ namespace Kvartal.CharacterReactionDemo
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1));
             string phase = rig.State switch {
-                ReactionRig.Phase.Recoil => "Отклик",
-                ReactionRig.Phase.Fall => "Падение",
-                ReactionRig.Phase.Rise => "Восстановление",
-                _ => "Стойка"
+                ReactionRig.Phase.Recoil => "Response",
+                ReactionRig.Phase.Fall => "Fall",
+                ReactionRig.Phase.Rise => "Recovery",
+                _ => "Stance"
             };
             GUI.color = new Color(.04f, .09f, .14f, .87f);
             GUI.DrawTexture(new Rect(24, 23, 254, 79), Texture2D.whiteTexture);
@@ -112,7 +112,7 @@ namespace Kvartal.CharacterReactionDemo
             GUI.DrawTexture(new Rect(right, 23, 178, 146), Texture2D.whiteTexture);
             GUI.color = new Color(1, .72f, .30f);
             GUI.DrawTexture(new Rect(24, 23, 4, 79), Texture2D.whiteTexture);
-            GUI.Label(new Rect(44, 33, 228, 24), $"КВАРТАЛ  01    /    КАМЕРА  {view + 1}", legend);
+            GUI.Label(new Rect(44, 33, 228, 24), $"KVARTAL  01    /    CAMERA  {view + 1}", legend);
             GUI.color = Color.white;
             GUI.Label(new Rect(42, 56, 230, 34), phase, heading);
             for (int i = 0; i < Keys.Length; ++i)

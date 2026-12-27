@@ -60,7 +60,7 @@ namespace Kvartal.Sound.Tests
             bad.Find("Cars").send = "Heli"; // AudioServer forbids this because Heli is right of Cars.
             t.Check(bad.Validate().Any(e => e.Contains("to the left of")), "validator detects a send target to the right");
             bad = Data.Load<BusTable>("data/audio_buses.json");
-            bad.Find("Guns").send = "Нет";
+            bad.Find("Guns").send = "None";
             t.Check(bad.Validate().Any(e => e.Contains("missing send target")), "validator detects missing destination bus");
             bad = Data.Load<BusTable>("data/audio_buses.json");
             bad.buses[5].name = "Mix";

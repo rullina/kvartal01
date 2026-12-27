@@ -91,12 +91,12 @@ namespace Kvartal.Vehicles.Pilot.Editor
             if (model == null) throw new BuildFailedException("niva_v2.glb: glTFast failed to create the model.");
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var course = new GameObject(courtyard ? "Дневной двор" : "Полигон");
+            var course = new GameObject(courtyard ? "Daytime courtyard" : "Test track");
             if (courtyard) BuildCourtyard(course.transform);
             else BuildCourse(course.transform);
             LightCourse(course.transform, courtyard);
 
-            var carObject = new GameObject("Нива");
+            var carObject = new GameObject("Niva");
             carObject.transform.position = new Vector3(0f, .01f, courtyard ? -9f : -12f);
             carObject.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Vehicle);
             var body = carObject.AddComponent<Rigidbody>();
@@ -115,10 +115,10 @@ namespace Kvartal.Vehicles.Pilot.Editor
             Material glass = SetVehicleMaterials(imported.transform);
             PrepareCabin(imported.transform);
             if (courtyard) car.EnableDamage(glass, MakeDamagedGlass(glass, false), MakeDamagedGlass(glass, true));
-            AddLight("Свет приборов", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .38f,
+            AddLight("Instrument light", carObject.transform, LightType.Point, new Color(.94f, .96f, 1f), .38f,
                 new Vector3(-.32f, 1.22f, -.17f), Vector3.zero).range = .95f;
 
-            var player = new GameObject("Игрок");
+            var player = new GameObject("Player");
             player.layer = CollisionLayers.ToUnityLayer(CollisionLayers.Player);
             player.transform.SetPositionAndRotation(
                 courtyard ? new Vector3(-5.6f, .035f, -8.95f) : new Vector3(-2.12f, .035f, -10.88f),
@@ -129,13 +129,13 @@ namespace Kvartal.Vehicles.Pilot.Editor
             walker.center = new Vector3(0f, .87f, 0f);
             walker.minMoveDistance = 0f;
 
-            var camera = new GameObject("Камера игрока");
+            var camera = new GameObject("Player camera");
             camera.tag = "MainCamera";
             var view = camera.AddComponent<Camera>();
             view.farClipPlane = 180f;
             camera.AddComponent<AudioListener>();
 
-            var session = new GameObject("Заезд Нивы");
+            var session = new GameObject("Niva run");
             var pilot = session.AddComponent<NivaPilot>();
             pilot.Configure(car, walker, view, courtyard, revision);
             session.AddComponent<NivaPilotSmoke>();
@@ -280,7 +280,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
 
             Shader dialShader = AssetDatabase.LoadAssetAtPath<Shader>(PilotPath + "/NivaInstruments.shader");
             if (dialShader == null) throw new BuildFailedException("Niva instrument shader unavailable.");
-            Material pointer = MaterialAsset("Стрелка", dialShader, new Color(1f, .25f, .10f));
+            Material pointer = MaterialAsset("Arrow", dialShader, new Color(1f, .25f, .10f));
             Vector3 normal = imported.parent.TransformDirection(new Vector3(0f, .342f, -.94f).normalized);
             AddDial("DialRpm", "GaugeNeedle1", nodes, pointer, normal);
             AddDial("DialSpeed", "GaugeNeedle2", nodes, pointer, normal);
@@ -303,7 +303,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             InstrumentQuad(name, pivot.parent, plate, center + faceNormal * .0055f, rotation, new Vector2(.074f, .074f));
             // The original alpha texture has only the pivot circle. Extend it with a pointer.
             Vector3 needleCenter = pivot.position + rotation * Vector3.up * .014f;
-            InstrumentQuad(name + " · стрелка", pivot, pointer, needleCenter, rotation, new Vector2(.0026f, .029f));
+            InstrumentQuad(name + " · arrow", pivot, pointer, needleCenter, rotation, new Vector2(.0026f, .029f));
         }
 
         static Texture2D DialMask(string name)
@@ -354,58 +354,58 @@ namespace Kvartal.Vehicles.Pilot.Editor
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit");
             if (lit == null) throw new BuildFailedException("Test track: URP Lit unavailable.");
-            Material asphalt = MaterialAsset("Асфальт", lit, new Color(.23f, .24f, .25f));
-            Material grass = MaterialAsset("Трава", lit, new Color(.34f, .43f, .29f));
-            Material markings = MaterialAsset("Разметка", lit, new Color(.89f, .87f, .73f));
-            Material curb = MaterialAsset("Бетон", lit, new Color(.52f, .51f, .47f));
-            Material cones = MaterialAsset("Оранжевый", lit, new Color(.94f, .39f, .14f));
+            Material asphalt = MaterialAsset("Asphalt", lit, new Color(.23f, .24f, .25f));
+            Material grass = MaterialAsset("Grass", lit, new Color(.34f, .43f, .29f));
+            Material markings = MaterialAsset("Markings", lit, new Color(.89f, .87f, .73f));
+            Material curb = MaterialAsset("Concrete", lit, new Color(.52f, .51f, .47f));
+            Material cones = MaterialAsset("Orange", lit, new Color(.94f, .39f, .14f));
 
-            Box("Газон", root, grass, new Vector3(0f, -.33f, 15f), new Vector3(148f, .5f, 180f), true);
-            Box("Асфальт", root, asphalt, new Vector3(0f, -.1f, 15f), new Vector3(22f, .2f, 68f), true);
-            Box("Левый бордюр", root, curb, new Vector3(-10.95f, .06f, 15f), new Vector3(.28f, .12f, 68f), true);
-            Box("Правый бордюр", root, curb, new Vector3(10.95f, .06f, 15f), new Vector3(.28f, .12f, 68f), true);
+            Box("Lawn", root, grass, new Vector3(0f, -.33f, 15f), new Vector3(148f, .5f, 180f), true);
+            Box("Asphalt", root, asphalt, new Vector3(0f, -.1f, 15f), new Vector3(22f, .2f, 68f), true);
+            Box("Left curb", root, curb, new Vector3(-10.95f, .06f, 15f), new Vector3(.28f, .12f, 68f), true);
+            Box("Right curb", root, curb, new Vector3(10.95f, .06f, 15f), new Vector3(.28f, .12f, 68f), true);
             for (int i = 0; i < 10; i++)
             {
                 float z = -13f + i * 6f;
-                Box("Пунктир", root, markings, new Vector3(2.1f, .009f, z), new Vector3(.13f, .012f, 2.9f), false);
-                Box("Ориентир слева", root, cones, new Vector3(-4.25f, .23f, z + 2.5f), new Vector3(.23f, .46f, .23f), false);
+                Box("Dashed line", root, markings, new Vector3(2.1f, .009f, z), new Vector3(.13f, .012f, 2.9f), false);
+                Box("Left landmark", root, cones, new Vector3(-4.25f, .23f, z + 2.5f), new Vector3(.23f, .46f, .23f), false);
             }
             for (int side = -1; side <= 1; side += 2)
             {
-                Box("Край полосы", root, markings, new Vector3(side * 9.4f, .009f, 15f), new Vector3(.12f, .012f, 64f), false);
-                Box("Парковочное место", root, markings, new Vector3(side * 1.34f, .009f, -12f), new Vector3(.08f, .012f, 4.55f), false);
+                Box("Lane edge", root, markings, new Vector3(side * 9.4f, .009f, 15f), new Vector3(.12f, .012f, 64f), false);
+                Box("Parking space", root, markings, new Vector3(side * 1.34f, .009f, -12f), new Vector3(.08f, .012f, 4.55f), false);
             }
             for (int i = 0; i < 6; i++)
             {
                 float z = -10f + i * 11f;
-                Box("Стойка ограждения", root, curb, new Vector3(11.7f, .48f, z), new Vector3(.16f, .96f, .16f), true);
+                Box("Barrier post", root, curb, new Vector3(11.7f, .48f, z), new Vector3(.16f, .96f, .16f), true);
             }
-            Box("Ограждение", root, curb, new Vector3(11.7f, .66f, 17.5f), new Vector3(.12f, .18f, 55f), true);
+            Box("Barrier", root, curb, new Vector3(11.7f, .66f, 17.5f), new Vector3(.12f, .18f, 55f), true);
         }
 
         static void BuildCourtyard(Transform root)
         {
             Shader lit = Shader.Find("Universal Render Pipeline/Lit");
             if (lit == null) throw new BuildFailedException("Courtyard: URP/Lit unavailable.");
-            Material asphalt = MaterialAsset("Двор — асфальт", lit, new Color(.26f, .27f, .26f));
-            Material lawn = MaterialAsset("Двор — газон", lit, new Color(.30f, .40f, .23f));
+            Material asphalt = MaterialAsset("Courtyard — asphalt", lit, new Color(.26f, .27f, .26f));
+            Material lawn = MaterialAsset("Courtyard — lawn", lit, new Color(.30f, .40f, .23f));
             Material border = AssetDatabase.LoadAssetAtPath<Material>(CourtyardMaterials + "Cement.mat");
-            Material markings = MaterialAsset("Двор — парковка", lit, new Color(.82f, .80f, .65f));
+            Material markings = MaterialAsset("Courtyard — parking", lit, new Color(.82f, .80f, .65f));
             if (border == null) throw new BuildFailedException("Courtyard: curb material not found.");
 
             // Yard dimensions from #136. Barriers and flower beds leave a clear lane and room to exit.
-            Box("Двор", root, asphalt, new Vector3(0f, -.1f, 0f), new Vector3(16.8f, .20f, 24.8f), true);
-            Box("Газон вокруг двора", root, lawn, new Vector3(0f, -.18f, 0f), new Vector3(50f, .24f, 46f), false);
-            Box("Борт двора", root, border, new Vector3(8.3f, .32f, 0f), new Vector3(.2f, .64f, 24.8f), true);
-            Box("Борт двора", root, border, new Vector3(-8.3f, .32f, -9.3f), new Vector3(.2f, .64f, 6.2f), true);
-            Box("Борт двора", root, border, new Vector3(-8.3f, .32f, 4.3f), new Vector3(.2f, .64f, 16.2f), true);
-            Box("Торец двора", root, border, new Vector3(0f, .32f, 12.3f), new Vector3(16.8f, .64f, .2f), true);
+            Box("Courtyard", root, asphalt, new Vector3(0f, -.1f, 0f), new Vector3(16.8f, .20f, 24.8f), true);
+            Box("Lawn around courtyard", root, lawn, new Vector3(0f, -.18f, 0f), new Vector3(50f, .24f, 46f), false);
+            Box("Courtyard curb", root, border, new Vector3(8.3f, .32f, 0f), new Vector3(.2f, .64f, 24.8f), true);
+            Box("Courtyard curb", root, border, new Vector3(-8.3f, .32f, -9.3f), new Vector3(.2f, .64f, 6.2f), true);
+            Box("Courtyard curb", root, border, new Vector3(-8.3f, .32f, 4.3f), new Vector3(.2f, .64f, 16.2f), true);
+            Box("End of courtyard", root, border, new Vector3(0f, .32f, 12.3f), new Vector3(16.8f, .64f, .2f), true);
             for (int side = -1; side <= 1; side += 2)
             {
-                Box("Торец двора", root, border, new Vector3(side * 5.4f, .32f, -12.3f), new Vector3(6f, .64f, .2f), true);
-                Box("Клумба", root, border, new Vector3(side * 3.5f, .20f, 4f), new Vector3(1.32f, .40f, 2.15f), true);
-                Box("Зелень клумбы", root, lawn, new Vector3(side * 3.5f, .44f, 4f), new Vector3(1.14f, .18f, 1.97f), false);
-                Box("Линия парковки", root, markings, new Vector3(side * 1.33f, .003f, -9f), new Vector3(.07f, .006f, 4.48f), false);
+                Box("End of courtyard", root, border, new Vector3(side * 5.4f, .32f, -12.3f), new Vector3(6f, .64f, .2f), true);
+                Box("Flower bed", root, border, new Vector3(side * 3.5f, .20f, 4f), new Vector3(1.32f, .40f, 2.15f), true);
+                Box("Plants in flower bed", root, lawn, new Vector3(side * 3.5f, .44f, 4f), new Vector3(1.14f, .18f, 1.97f), false);
+                Box("Parking line", root, markings, new Vector3(side * 1.33f, .003f, -9f), new Vector3(.07f, .006f, 4.48f), false);
             }
             CopyCourtyardVisuals(root);
         }
@@ -415,7 +415,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             var reference = EditorSceneManager.OpenPreviewScene(CourtyardReference);
             try
             {
-                var frontage = new GameObject("Фасад и деревья из демодвора");
+                var frontage = new GameObject("Demo courtyard facade and trees");
                 frontage.transform.SetParent(root, false);
                 frontage.transform.SetLocalPositionAndRotation(new Vector3(15.35f, -.015f, -1.5f), Quaternion.Euler(0f, 90f, 0f));
                 int count = 0;
@@ -428,9 +428,9 @@ namespace Kvartal.Vehicles.Pilot.Editor
                         source.transform.localScale, mesh.sharedMesh, renderer.sharedMaterials);
                     if (source.name == "Bench L")
                     {
-                        CopyMesh("Скамейка двора", root, new Vector3(-5.7f, 0f, -1f), Quaternion.Euler(0f, 90f, 0f),
+                        CopyMesh("Courtyard bench", root, new Vector3(-5.7f, 0f, -1f), Quaternion.Euler(0f, 90f, 0f),
                             source.transform.localScale, mesh.sharedMesh, renderer.sharedMaterials);
-                        Box("Коллизия скамейки", root, renderer.sharedMaterial, new Vector3(-5.7f, .41f, -1f),
+                        Box("Bench collision", root, renderer.sharedMaterial, new Vector3(-5.7f, .41f, -1f),
                             new Vector3(.46f, .82f, 1.12f), true, visible: false);
                     }
                     count++;
@@ -456,7 +456,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
         {
             Shader skyShader = Shader.Find("Skybox/Procedural");
             if (skyShader == null) throw new BuildFailedException("Test track: Skybox/Procedural unavailable.");
-            Material sky = MaterialAsset("Небо", skyShader, Color.white);
+            Material sky = MaterialAsset("Sky", skyShader, Color.white);
             sky.SetColor("_SkyTint", new Color(.53f, .66f, .78f));
             sky.SetColor("_GroundColor", new Color(.49f, .51f, .43f));
             EditorUtility.SetDirty(sky);
@@ -466,7 +466,7 @@ namespace Kvartal.Vehicles.Pilot.Editor
             RenderSettings.ambientEquatorColor = new Color(.47f, .53f, .60f);
             RenderSettings.ambientGroundColor = new Color(.35f, .37f, .32f);
 
-            Light sun = AddLight("Солнце", root, LightType.Directional, new Color(1f, .92f, .80f), courtyard ? 1.75f : 1.35f,
+            Light sun = AddLight("Sun", root, LightType.Directional, new Color(1f, .92f, .80f), courtyard ? 1.75f : 1.35f,
                 Vector3.zero, courtyard ? new Vector3(35f, -46f, 0f) : new Vector3(46f, -43f, 0f));
             sun.shadows = LightShadows.Soft;
             RenderSettings.sun = sun;

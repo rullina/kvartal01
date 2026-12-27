@@ -79,7 +79,7 @@ namespace Kvartal.AdapterCheck
             // parse the JSON because the stub's ToJson escapes non-ASCII characters, defeating substring searches
             using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, "out", "metrics.json")));
             string status = doc.RootElement.GetProperty("points")[0].GetProperty("status").GetString();
-            StringAssert.StartsWith("пропущено", status);
+            StringAssert.StartsWith("Skipped", status);
             StringAssert.Contains("Run export_points.sh", status);
         }
 

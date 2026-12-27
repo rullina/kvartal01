@@ -68,12 +68,12 @@ namespace Kvartal.Story.Tests
 
             var voice = new FakeVoice(); // empty means no recordings
             var speech = new SpeechService(voice);
-            float len = speech.Say("missing_clip", "Держись за мной!", 0f);
+            float len = speech.Say("missing_clip", "Stay behind me!", 0f);
 
             Assert.Empty(voice.Played);
             Assert.Single(received);
-            Assert.Equal("Ярик", received[0].Speaker);
-            Assert.Equal("Держись за мной!", received[0].Text);
+            Assert.Equal("Yarik", received[0].Speaker);
+            Assert.Equal("Stay behind me!", received[0].Text);
             Assert.Equal(len, received[0].Seconds, 4);
 
             GameEvents.Reset();

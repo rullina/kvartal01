@@ -46,9 +46,9 @@ namespace Kvartal.OfficerImpactLab
         public OfficerLabView(Transform host, OfficerLabStage stage)
         {
             this.stage = stage;
-            content = new GameObject("I-13 · съёмка");
+            content = new GameObject("I-13 · camera rig");
             content.transform.SetParent(host, false);
-            Camera = new GameObject("Камера стенда").AddComponent<Camera>();
+            Camera = new GameObject("Lab camera").AddComponent<Camera>();
             Camera.transform.SetParent(content.transform, false);
             Camera.clearFlags = CameraClearFlags.SolidColor;
             Camera.backgroundColor = new Color(.115f, .145f, .18f);
@@ -63,13 +63,13 @@ namespace Kvartal.OfficerImpactLab
             }
             SetView(false);
 
-            sun = new GameObject("Свет стенда").AddComponent<Light>();
+            sun = new GameObject("Lab light").AddComponent<Light>();
             sun.transform.SetParent(content.transform, false);
             sun.transform.rotation = Quaternion.Euler(49, -42, 0);
             sun.type = LightType.Directional;
             sun.intensity = 1.65f;
             sun.shadows = LightShadows.Soft;
-            var fill = new GameObject("Фронтальный свет").AddComponent<Light>();
+            var fill = new GameObject("Front light").AddComponent<Light>();
             fill.transform.SetParent(content.transform, false);
             fill.transform.rotation = Quaternion.Euler(32, 165, 0);
             fill.type = LightType.Directional;
@@ -136,7 +136,7 @@ namespace Kvartal.OfficerImpactLab
 
         LineRenderer Line(Material material, float width)
         {
-            var line = new GameObject("Траектория").AddComponent<LineRenderer>();
+            var line = new GameObject("Trajectory").AddComponent<LineRenderer>();
             line.transform.SetParent(content.transform, false);
             line.positionCount = 2;
             line.sharedMaterial = material;

@@ -59,9 +59,9 @@ namespace Kvartal.Core.State
 
         public static readonly string[] Beats =
         {
-            "Доберитесь до блока А", "Откройте багажник", "Заберите кофры", "Отнесите кофры в кабинет 203",
-            "Прислушайтесь к объявлению", "Дослушайте запись", "Дождитесь эвакуации",
-            "Поднимитесь за Яриком", "Следуйте за Яриком", "Выйдите в эфир", "Дождитесь ответа", "Свяжитесь со стадионом",
+            "Reach Block A", "Open the trunk", "Take the cases", "Carry the cases to Room 203",
+            "Listen to the announcement", "Finish listening to the recording", "Wait for the evacuation",
+            "Follow Yarik up", "Follow Yarik", "Go live", "Wait for a reply", "Contact the stadium",
         };
 
         readonly Objectives _goals;
@@ -144,18 +144,18 @@ namespace Kvartal.Core.State
             if (s.Stage != "none") { SchoolRoute(s); return; }
             switch (s.StoryPhase)
             {
-                case "intro": SetGoal("Подойдите к Ярику за винтовкой", s.RifleItem); break;
-                case "choice": SetGoal("Примите вызов со стадиона"); break;
-                case "play": SetGoal("Дождитесь ответа стадиона"); break;
-                case "wave1": SetGoal("Удержите крышу   ·   1 / 2", s.RoofSpawn); break;
-                case "wave2": SetGoal("Удержите крышу   ·   2 / 2", s.RoofSpawn); break;
+                case "intro": SetGoal("Go to Yarik for the rifle", s.RifleItem); break;
+                case "choice": SetGoal("Take the call from the stadium"); break;
+                case "play": SetGoal("Wait for the stadium to reply"); break;
+                case "wave1": SetGoal("Hold the roof   ·   1 / 2", s.RoofSpawn); break;
+                case "wave2": SetGoal("Hold the roof   ·   2 / 2", s.RoofSpawn); break;
                 case "heli1":
-                    if (s.CrateState == "landed") SetGoal("Заберите снаряжение Ярика", s.Crate);
-                    else if (s.CrateState == "taken") SetGoal("Остановите вертолёт", s.Heli1);
-                    else SetGoal("Дождитесь Ярика на крыше", s.YarikDrop);
+                    if (s.CrateState == "landed") SetGoal("Collect Yarik's gear", s.Crate);
+                    else if (s.CrateState == "taken") SetGoal("Stop the helicopter", s.Heli1);
+                    else SetGoal("Wait for Yarik on the roof", s.YarikDrop);
                     break;
-                case "gap": SetGoal("Доберитесь до люка", s.HatchTop); break;
-                case "heli2": SetGoal("Спуститесь через люк", s.HatchTop); break;
+                case "gap": SetGoal("Reach the hatch", s.HatchTop); break;
+                case "heli2": SetGoal("Go down through the hatch", s.HatchTop); break;
                 default: _goals.Clear(); break;
             }
         }
@@ -164,36 +164,36 @@ namespace Kvartal.Core.State
         {
             if (!s.Walking || s.Driving)
             {
-                SetGoal("Доберитесь до блока А", s.Walking ? (object)Entrance : null);
+                SetGoal("Reach Block A", s.Walking ? (object)Entrance : null);
                 return;
             }
             Vec3 p = s.PlayerPos;
             string room = s.Room ?? "";
             if (CanStartRollcall(s))
             {
-                SetGoal("Enter   Начать «Перекличку» с Яриком");
+                SetGoal("Enter   Start Roll Call with Yarik");
                 return;
             }
             if (room.Length == 0)
             {
-                SetGoal("Войдите в блок А", Entrance);
+                SetGoal("Enter Block A", Entrance);
                 return;
             }
             if (!Passed103 && (p.DistanceTo(Room103) < 2.6f || room.StartsWith("103", StringComparison.Ordinal) || p.Y > 1.3f))
                 Passed103 = true;
             if (Passed103 && !_nearStairs && s.OnFloor && !s.InHatch)
             {
-                if (room.Contains("лестница") || p.Y >= 4.3f || p.DistanceTo(Stairs) < 2.4f)
+                if (room.Contains("stairs") || room.Contains("лестница") || p.Y >= 4.3f || p.DistanceTo(Stairs) < 2.4f)
                 {
                     _nearStairs = true;
                     Reached?.Invoke("stairs", 0);
                 }
             }
-            if (!Passed103) SetGoal("Найдите кабинет 103 на первом этаже", Room103);
-            else if (p.Y >= 4.15f) SetGoal("Войдите в кабинет 203", Room203);
-            else if (p.Y >= 2.3f) SetGoal("Поднимитесь на второй этаж", Upstairs);
-            else if (p.Y > 0.95f) SetGoal("Поднимитесь на площадку", Landing);
-            else SetGoal("Вернитесь к главной лестнице", Stairs);
+            if (!Passed103) SetGoal("Find Room 103 on the first floor", Room103);
+            else if (p.Y >= 4.15f) SetGoal("Enter Room 203", Room203);
+            else if (p.Y >= 2.3f) SetGoal("Go up to the second floor", Upstairs);
+            else if (p.Y > 0.95f) SetGoal("Go up to the landing", Landing);
+            else SetGoal("Return to the main stairs", Stairs);
         }
 
         void SchoolRoute(RouteInput s)
@@ -202,15 +202,15 @@ namespace Kvartal.Core.State
             {
                 case "descent":
                 case "corridor":
-                    SetGoal("Следуйте за Яриком вниз");
+                    SetGoal("Follow Yarik down");
                     break;
                 case "run":
-                    if (s.PlayerPos.Z < 1.65f) SetGoal("Выйдите из библиотеки в коридор", LibraryExit);
-                    else SetGoal("Доберитесь до лестницы по коридору", CorridorEnd);
+                    if (s.PlayerPos.Z < 1.65f) SetGoal("Leave the library for the corridor", LibraryExit);
+                    else SetGoal("Follow the corridor to the stairs", CorridorEnd);
                     break;
                 case "defense":
-                    if (!s.HasDefense || s.DefenseWave == 0) SetGoal("Зайдите в кабинет 203", Room203);
-                    else SetGoal("Удержите кабинет 203   ·   " + s.DefenseWave + " / " + s.DefenseWaves, Room203);
+                    if (!s.HasDefense || s.DefenseWave == 0) SetGoal("Go into Room 203", Room203);
+                    else SetGoal("Hold Room 203   ·   " + s.DefenseWave + " / " + s.DefenseWaves, Room203);
                     break;
                 default:
                     _goals.Clear();

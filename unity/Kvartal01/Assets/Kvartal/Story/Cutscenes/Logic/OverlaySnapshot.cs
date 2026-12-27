@@ -114,8 +114,8 @@ namespace Kvartal.Story.Cutscenes
     /// </summary>
     public static class StoryOverlayPresenter
     {
-        public const string SkipPromptText = "ПРОБЕЛ   Удерживать для пропуска";
-        public const string ObjectivePrefix = "ЦЕЛЬ   /   ";
+        public const string SkipPromptText = "SPACE   Hold to skip";
+        public const string ObjectivePrefix = "OBJECTIVE   /   ";
 
         public static OverlayRenderState Build(StoryOverlay overlay, float width, float height, ITextMeasurer measurer = null)
         {

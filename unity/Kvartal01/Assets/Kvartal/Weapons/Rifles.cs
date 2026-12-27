@@ -34,7 +34,7 @@ namespace Kvartal.Weapons
         protected override double ReadyThreshold => 0.75;
         protected override double FallbackReloadSeconds => 2.3;
         public override double ViewAngle(double z) => 62.0 - 14.0 * z;
-        public string AmmoName => "АК-74М";
+        public string AmmoName => "AK-74M";
 
         public override void Trigger() => TryFire();
         public override void Hold() => TryFire();
@@ -117,7 +117,7 @@ namespace Kvartal.Weapons
         public bool Drawn => DrawT >= ReadyThreshold;
         protected override double FallbackReloadSeconds => 1.6;
         public override double ViewAngle(double z) => 62.0 - 10.0 * z;
-        public string AmmoName => "ПМ";
+        public string AmmoName => "PM";
 
         public override void Trigger() => TryFire();
 

@@ -84,8 +84,8 @@ namespace Kvartal.Doors.Tests
             foreach (string dead in new[] { "down", "dying", "knocked", "rising" })
                 Assert.False(DoorUse.IsWalking(true, dead, false));
 
-            Assert.Equal("E — открыть дверь", DoorUse.Prompt("E", false));
-            Assert.Equal("E — закрыть дверь", DoorUse.Prompt("E", true));
+            Assert.Equal("E — open door", DoorUse.Prompt("E", false));
+            Assert.Equal("E — close door", DoorUse.Prompt("E", true));
         }
 
         [Fact]

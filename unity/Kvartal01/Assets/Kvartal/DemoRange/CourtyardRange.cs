@@ -99,9 +99,9 @@ namespace Kvartal.DemoRange
             encounter.Officer.AlertOnSight = false;
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
             traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
-            Transform school = yard.Find("Школа");
+            Transform school = yard.Find("School");
             if (school) participants = SchoolParticipants.Install(school, feet, civilianPrefab);
-            roomBox = school ? school.Find("Подвижный ящик")?.GetComponent<Rigidbody>() : null;
+            roomBox = school ? school.Find("Movable crate")?.GetComponent<Rigidbody>() : null;
             if (roomBox)
             {
                 boxPush = feet.gameObject.AddComponent<CourtyardBoxPush>();

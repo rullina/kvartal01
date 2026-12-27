@@ -42,7 +42,7 @@ namespace Kvartal.Duel
         bool extended;
         public Cue Cue { get; private set; }
         public bool Decided { get; private set; }
-        public string Reason { get; private set; } = "наблюдает";
+        public string Reason { get; private set; } = "watching";
 
         public Opponent(uint seed) => this.seed = seed;
         float Roll()
@@ -86,7 +86,7 @@ namespace Kvartal.Duel
                     cmd.Step = true;
                     pace = -1;
                     next = tick + 19;
-                    Choose(Cue.Reaction, "замах · разрыв дистанции");
+                    Choose(Cue.Reaction, "windup · create distance");
                 }
                 else
                 {
@@ -96,7 +96,7 @@ namespace Kvartal.Duel
                     defendUntil = tick + 26;
                     pace = 0;
                     next = defendUntil;
-                    Choose(Cue.Reaction, low ? "движение · локти вниз" : "движение · руки вверх");
+                    Choose(Cue.Reaction, low ? "movement · elbows down" : "movement · hands up");
                 }
             }
             else if (self.Free && tick >= next)
@@ -107,13 +107,13 @@ namespace Kvartal.Duel
                 {
                     pace = -.72f;
                     next = tick + 32;
-                    Choose(Cue.Prediction, "восстановление · отойти");
+                    Choose(Cue.Prediction, "recovery · back off");
                 }
                 else if (seen.Range > 1.13f || Abs(seen.Bearing) > .31f)
                 {
                     pace = seen.Range > 1.31f ? .82f : .51f;
                     next = tick + 12;
-                    Choose(Cue.Prediction, "дальняя дистанция · сближение");
+                    Choose(Cue.Prediction, "long range · close in");
                 }
                 else if (!counter && self.High + self.Low == 0 && roll < .26f)
                 {
@@ -121,7 +121,7 @@ namespace Kvartal.Duel
                     defendUntil = tick + 34;
                     pace = 0;
                     next = defendUntil;
-                    Choose(Cue.Prediction, "близко · заранее закрыться");
+                    Choose(Cue.Prediction, "close · guard early");
                 }
                 else
                 {
@@ -134,7 +134,7 @@ namespace Kvartal.Duel
                         alertUntil = tick + 25;
                         next = tick + 58 + (int)(Roll() * 34);
                         Choose(counter ? Cue.Counter : Cue.Initiative,
-                            counter ? "возврат конечности · ответ" : "в пределах удара · атака");
+                            counter ? "limb retracting · counter" : "in range · attack");
                     }
                 }
             }

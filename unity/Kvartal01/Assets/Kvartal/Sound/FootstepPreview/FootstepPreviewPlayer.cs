@@ -20,7 +20,7 @@ namespace Kvartal.Sound.FootstepPreview
 
         readonly Dictionary<string, AudioClip> byName = new Dictionary<string, AudioClip>(StringComparer.Ordinal);
         IPlayerInputSource previousInput;
-        string last = "Пока шагов нет";
+        string last = "No steps yet";
 
         public void Configure(PlayerAdapter adapter, PlayerFootsteps footsteps, AudioSource audio, AudioClip[] bank)
         {
@@ -52,12 +52,12 @@ namespace Kvartal.Sound.FootstepPreview
         {
             if (!byName.TryGetValue(key, out var clip))
             {
-                last = "Нет записи: " + key;
+                last = "Missing recording: " + key;
                 return;
             }
             // Local first-person sound. Leave space for the short overlap of running steps.
             source.PlayOneShot(clip, FootstepPreviewSamples.Gain(db));
-            last = $"{clip.name} ({db:F1} дБ)";
+            last = $"{clip.name} ({db:F1} dB)";
         }
 
         void OnGUI()
@@ -65,7 +65,7 @@ namespace Kvartal.Sound.FootstepPreview
             var width = Mathf.Min(Screen.width - 20f, 480f);
             if (width <= 0f) return;
             GUI.Box(new Rect(10f, 10f, width, 76f),
-                "Проверка шагов: трава → металл → гравий\nW/S или ↑/↓: пройти  ·  Shift: бег  ·  Ctrl/C: присед\nПоследний клип: " + last);
+                "Footsteps: grass → metal → gravel\nW/S or ↑/↓: walk  ·  Shift: run  ·  Ctrl/C: crouch\nLast clip: " + last);
         }
 
         private static bool KeyHeld(KeyCode legacy
