@@ -78,7 +78,7 @@ namespace Kvartal.Core.Ballistics
             dt /= Math.Max(0.001, timeScale);
             if (!visible || isDowned)
             {
-                if (EdgeVisible || ArrowsVisible || Critical > 0.0) Reset();
+                Reset();
                 return;
             }
             if (hp <= LowHp)
