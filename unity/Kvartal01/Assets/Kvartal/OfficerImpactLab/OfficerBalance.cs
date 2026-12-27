@@ -105,6 +105,8 @@ namespace Kvartal.OfficerImpactLab
                 if (rb != pelvis) muscles.Add(new Muscle(rb));
 
             gun = new GameObject("I-13 Rifle") { layer = chest.gameObject.layer };
+            // Recovery must ignore this officer's held gear but keep checking the obstacle and other actors.
+            gun.transform.SetParent(stage.Actor.transform, true);
             gun.transform.SetPositionAndRotation(weapon.position, weapon.rotation);
             var shape = gun.AddComponent<BoxCollider>();
             shape.center = new Vector3(0, -.025f, .17f);

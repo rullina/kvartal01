@@ -134,6 +134,8 @@ namespace Kvartal.OfficerImpactLab.Tests
             while (stage.Tick <= 0) stage.Advance();
             var first = stage.Last;
             Assert.That(first.Dynamic, Is.EqualTo(14));
+            var held = stage.Actor.transform.Find("I-13 Rifle");
+            Assert.That(held && held.GetComponent<BoxCollider>() && held.GetComponent<Rigidbody>(), Is.True);
             Assert.That(first.Hp, Is.EqualTo(passive.Hp));
             Assert.That(Vector3.Distance(stage.Events.Single(e => e.Kind == "hit").Point, hit.Point), Is.LessThan(.001f));
             Assert.That(Vector3.Distance(first.Pelvis, passive.Pelvis), Is.LessThan(.001f));
@@ -188,7 +190,8 @@ namespace Kvartal.OfficerImpactLab.Tests
             }
             Assert.That(rising, Is.True);
             if (!blocked) Assert.That(stage.Events.Any(e => e.Detail == "block_clearance"), Is.False);
-            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"),
+                $"tick={stage.Last.Tick} pelvis={stage.Last.PhysicalPelvis:F3} root={stage.Actor.transform.position:F3}");
             Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
         }
@@ -222,7 +225,8 @@ namespace Kvartal.OfficerImpactLab.Tests
             Assert.That(reached, Is.True);
             Assert.That(separation, Is.GreaterThan(.1f));
             while (!stage.Complete) stage.Advance();
-            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"),
+                $"tick={stage.Last.Tick} pelvis={stage.Last.PhysicalPelvis:F3} root={stage.Actor.transform.position:F3}");
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
         }
 
