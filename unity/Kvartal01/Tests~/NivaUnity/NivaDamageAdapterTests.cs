@@ -259,6 +259,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             bumperGo.transform.position = new Vector3(0f, 0.45f, 1.85f);
             var bumperRen = bumperGo.AddComponent<Renderer>();
             bumperRen.bounds = new Bounds(bumperGo.transform.position, new Vector3(1.52f, 0.22f, 0.28f));
+            bumperRen.localBounds = new Bounds(Vector3.zero, bumperRen.bounds.size);
 
             var lensGo = new GameObject("HeadlampLensL");
             lensGo.transform.position = new Vector3(-0.55f, 0.78f, 1.82f);
@@ -308,7 +309,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             Assert.NotEqual(Quaternion.identity, doorLGo.transform.localRotation);
             Assert.Equal(tailRotBefore, tailGo.transform.localRotation);
 
-            // Detach the bumper and check OnDebrisSpawned and collider size against Renderer.bounds.size.
+            // Detach the bumper and check OnDebrisSpawned and collider size against Renderer.localBounds.size.
             host.ApplyImpactUnity(new Vector3(0f, 0.45f, 1.85f), new Vector3(0f, 0f, -1f), impulse: 16000.0);
             host.ApplyImpactUnity(new Vector3(0f, 0.45f, 1.85f), new Vector3(0f, 0f, -1f), impulse: 16000.0);
             Assert.Equal("FrontBumper", hookedPart);
