@@ -17,7 +17,7 @@ The Win64 archive from [run #135](https://github.com/rullina/kvartal01/actions/r
 ## Triggers and outputs
 
 - Every PR, push to main and manual run checks file sizes, excluded directories and metadata with [tools/unity-ci](../../tools/unity-ci/).
-- GameCI runs on pushes to main and same-repository PRs affecting `unity/`, `tools/unity*` or the workflow itself. Projects run sequentially. The main project runs EditMode tests and builds Win64 Mono with URP. Test XML is retained for seven days. The pilot at `tools/unity203/Unity` has no scenes in Build Settings, so it checks import only.
+- GameCI runs on pushes to main and same-repository PRs affecting `unity/`, `tools/unity*` or the workflow itself. PR and main runs split the main project into three parallel jobs: `tests` (EditMode), `player` (Win64 Mono URP build, Wine route, Yarik) and `m4` (same build, two M4 runs). All three must pass. Manual runs keep one job. Test XML is retained for seven days. The pilot at `tools/unity203/Unity` has no scenes in Build Settings, so it checks import only.
 - Planning pins the source SHA. CI scripts come from the workflow revision. Before upload, CI checks Unity success, the EXE, libraries and data. GitHub packages the directory once, excluding Unity debug folders.
 - Automatic Unity checks create no release. On manual builds, `save_zip=true` saves the player as an artifact. `release=true` also saves the ZIP and updates the prerelease `unity-dev-<branch>` or `unity-main-latest` for main. In the separate [Courtyard workflow](../../.github/workflows/visual-demo.yml), `capture=true` saves the player and Windows captures.
 
