@@ -12,6 +12,7 @@ Start at the named file if known. Otherwise choose one row. Paths are relative t
 |---|---|---|
 | Game build (one Win64 player) and game-wide behaviour | `Game/` | [Build and verify](docs/unity/courtyard-niva-demo.md#build-and-verify) |
 | Courtyard, entry, camera, exit | `VisualDemo/Courtyard.unity`, `Vehicles/NivaPilot/NivaPilot.cs`, `DemoVehicleTests/` | [Walk, drive, walk](docs/unity/courtyard-niva-demo.md). Free roam — `dotnet run -c Release --project unity/Kvartal01/Tests~/FreeRoam` |
+| Tavda district, private Map pin, rollback | `Vehicles/NivaPilot/Tavda/` | [Play and verify](docs/unity/tavda.md) · [Export the pin](tools/tavda/README.md) |
 | Niva damage | `Vehicles/Niva/NivaDamage.cs`, [logic](docs/unity/niva-damage-port.md), [Unity adapter](docs/unity/niva-damage-adapter.md) | `dotnet run -c Release --project unity/Kvartal01/Tests~/Niva` |
 | Player and state | `Core/Player/`, `Core/State/`, `Core/StateUnity/` | `dotnet test unity/Kvartal01/Tests~/Player` or `dotnet test unity/Kvartal01/Tests~/CoreState` |
 | NPCs and reactions | `Actors/`, `DemoReactions/`, [AI](docs/unity/ai-port.md) | AI — `dotnet run -c Release --project unity/Kvartal01/Tests~/AI`. I-13 — [rig requirements](docs/unity/i13-team.md) |
