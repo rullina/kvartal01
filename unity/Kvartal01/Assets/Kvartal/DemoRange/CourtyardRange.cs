@@ -120,6 +120,7 @@ namespace Kvartal.DemoRange
             }
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
+            CourtyardTrial.Attach(pilot);
         }
 
         BulletSimulator BindBallistics()
