@@ -58,6 +58,12 @@ namespace Kvartal.Vehicles.Pilot.Tests
                 Assert.IsTrue(surface.TryTerrain(contact, out id, out _, out _, out sound));
                 Assert.AreEqual("paving_asphalt", id);
                 Assert.AreEqual(Kvartal.DemoAudio.Footing.Hard, sound);
+                surface.AddGround(default, vertices, indices, "road_shoulder");
+                Assert.IsFalse(surface.TryTerrain(contact, out _, out _, out _, out _));
+                surface.BeginWalkFloor(floor);
+                surface.AddGround(default, vertices, indices, "road_shoulder");
+                surface.AddGround(default, vertices, indices, "paving_asphalt");
+                Assert.IsFalse(surface.TryTerrain(contact, out _, out _, out _, out _));
                 floor.sharedMesh = null;
                 Assert.IsFalse(surface.TryTerrain(contact, out _, out _, out _, out _));
                 surface.BeginWalkFloor(null);

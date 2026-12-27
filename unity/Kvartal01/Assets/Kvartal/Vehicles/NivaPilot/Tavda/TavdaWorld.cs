@@ -43,6 +43,7 @@ namespace Kvartal.Vehicles.Pilot
         internal int Loads { get; private set; }
         internal int Unloads { get; private set; }
         internal int Count => loaded.Count;
+        internal bool PairOnly => pairOnly;
         internal bool Loaded(string id) => loaded.ContainsKey(id);
         internal bool Stable => !focusDirty && preparing.Count == 0 &&
             loaded.Count == wanted.Count && wanted.IsSubsetOf(loaded.Keys);
@@ -64,6 +65,7 @@ namespace Kvartal.Vehicles.Pilot
         static void Register()
         {
             failed = false;
+            reloading = null;
             SceneManager.sceneLoaded -= OnLoad;
             if (Requested) SceneManager.sceneLoaded += OnLoad;
         }
@@ -75,11 +77,13 @@ namespace Kvartal.Vehicles.Pilot
             ;
 
         static bool failed;
+        static int? reloading;
+        float noticeUntil;
 
         static void OnLoad(Scene scene, LoadSceneMode mode)
         {
             if (scene.name != "CourtyardNiva" || !scene.isLoaded) return;
-            if (failed) { failed = false; return; }
+            reloading = null;
             NivaPilot pilot = null;
             GameObject yard = null;
             foreach (var root in scene.GetRootGameObjects())
@@ -88,6 +92,11 @@ namespace Kvartal.Vehicles.Pilot
                 if (root.name == "Daytime courtyard") yard = root;
             }
             if (pilot && pilot.GetComponent<TavdaWorld>()) return;
+            if (failed)
+            {
+                if (pilot) pilot.gameObject.AddComponent<TavdaWorld>().ShowFallback();
+                return;
+            }
             if (!pilot || !pilot.Courtyard || !yard || !pilot.Car || !pilot.Car.GetComponent<Rigidbody>() ||
                 !pilot.View || !pilot.WalkingController)
             {
@@ -102,8 +111,10 @@ namespace Kvartal.Vehicles.Pilot
                 bool swapped = !yard.activeSelf;
                 world.Drop();
                 Debug.LogError("KV-TAVDA FAIL " + e);
+                failed = true;
                 if (TavdaReplay.Requested) Application.Quit(2);
                 else if (swapped) FallBack(scene);
+                else { world.ShowFallback(); return; }
                 Destroy(world);
             }
         }
@@ -137,9 +148,10 @@ namespace Kvartal.Vehicles.Pilot
             foreach (var cell in data.Index.cells)
                 if (cell.id == "Q01" || cell.id == "Q02") Install(cell.id, data.Read(cell.data));
             if (!Loaded("Q01") || !Loaded("Q02")) throw new InvalidDataException("Missing route cell");
+            // This route approaches every dense parcel. Cook them before handing
+            // control to the walker, then release them when leaving Kirova.
             foreach (var lot in data.Index.lots)
-                if (FlatDistance(lot.Point, lastFoot) < 184 || FlatDistance(lot.Point, lastCar) < 118)
-                    Install("K" + lot.feature, data.Read(lot.data));
+                Install("K" + lot.feature, data.Read(lot.data));
             Physics.SyncTransforms();
             var walker = pilot.WalkingController;
             int mask = NivaPilotCar.RoadMask;
@@ -249,7 +261,7 @@ namespace Kvartal.Vehicles.Pilot
                 foreach (var lot in data.Index.lots)
                 {
                     string id = "K" + lot.feature;
-                    if (FlatDistance(actor, lot.Point) < (loaded.ContainsKey(id) ? 230f : 202f) ||
+                    if (FlatDistance(actor, lot.Point) < (loaded.ContainsKey(id) ? 315f : 218f) ||
                         FlatDistance(vehicle, lot.Point) < 46f) Want(id, lot.data);
                 }
             }
@@ -269,7 +281,7 @@ namespace Kvartal.Vehicles.Pilot
 
         void Update()
         {
-            if (!ready || Time.timeScale <= 0) return;
+            if (!ready || Time.timeScale <= 0 || reloading == gameObject.scene.handle) return;
             try
             {
                 if (Time.time >= lastQuery)
@@ -344,21 +356,44 @@ namespace Kvartal.Vehicles.Pilot
                 lastFoot = feet + Vector3.up * .035f;
         }
 
-        static void FallBack(Scene scene)
+        // All three paths (B, menu, automatic rollback) use one pending replacement.
+        public static bool Restart(Scene scene)
         {
-            failed = true;
+            if (scene.name != "CourtyardNiva" || !scene.isLoaded) return false;
+            if (reloading == scene.handle) return true;
+            reloading = scene.handle;
             try
             {
 #if UNITY_EDITOR
                 if (!string.IsNullOrEmpty(scene.path) &&
                     UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scene.path,
-                        new LoadSceneParameters(LoadSceneMode.Single)) != null) return;
+                        new LoadSceneParameters(LoadSceneMode.Single)) != null) return true;
 #else
-                if (scene.buildIndex >= 0 && SceneManager.LoadSceneAsync(scene.buildIndex, LoadSceneMode.Single) != null) return;
+                if (scene.buildIndex >= 0 && SceneManager.LoadSceneAsync(scene.buildIndex, LoadSceneMode.Single) != null) return true;
 #endif
             }
-            catch (Exception e) { Debug.LogError("KV-TAVDA ROLLBACK FAIL " + e); }
-            failed = false;
+            catch (Exception e) { Debug.LogWarning("KV-TAVDA RELOAD " + e.Message); }
+            reloading = null;
+            return false;
+        }
+
+        void ShowFallback()
+        {
+            noticeUntil = Time.unscaledTime + 12f;
+            Debug.LogWarning("KV-TAVDA FALLBACK courtyard until relaunch");
+        }
+
+        void OnGUI()
+        {
+            if (noticeUntil > Time.unscaledTime && Event.current.type == EventType.Repaint)
+                GUI.Box(new Rect((Screen.width - 430) * .5f, 24, 430, 45),
+                    "Tavda data unavailable. Playing the courtyard.\nRestore the district files and relaunch.");
+        }
+
+        static void FallBack(Scene scene)
+        {
+            failed = true;
+            if (Restart(scene)) return;
             Debug.LogError("KV-TAVDA Cannot restore the scene. Relaunch without -kvTavda.");
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;

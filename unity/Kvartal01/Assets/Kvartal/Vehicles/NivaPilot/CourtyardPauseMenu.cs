@@ -104,6 +104,13 @@ namespace Kvartal.Vehicles.Pilot
             // Freeze the old player and block duplicate clicks until OnDisable releases the gate.
             var scene = Root.scene;
             restarting = true;
+            if (tavda)
+            {
+                if (TavdaWorld.Restart(scene)) return;
+                restarting = false;
+                status.text = "Cannot reload Tavda. Resume to continue.";
+                return;
+            }
             try
             {
                 if (!string.IsNullOrEmpty(scene.path))

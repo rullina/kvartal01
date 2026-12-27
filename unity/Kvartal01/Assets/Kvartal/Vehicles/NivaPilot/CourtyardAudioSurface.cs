@@ -88,7 +88,8 @@ namespace Kvartal.Vehicles.Pilot
                 if (Math.Abs(area) < 1e-8) continue;
                 double height = (u * f.a.y + v * f.b.y + w * f.c.y) / area;
                 if (Math.Abs(height - p.y) > .15) return false;
-                if (chosen.key != null && chosen.kind != f.kind) conflict = true;
+                if (chosen.key != null && (chosen.kind != f.kind ||
+                    (chosen.key != f.key && Math.Abs(best - height) <= .001))) conflict = true;
                 if (height > best) { best = height; chosen = f; }
             }
             if (chosen.key == null || conflict) return false;

@@ -12,6 +12,15 @@ namespace Kvartal.Vehicles.Pilot.Tests
         static readonly Cell East = new Cell("Q02", -10, -20, 0, -10);
 
         [Test]
+        public void ExitRequiresTheKirovaApproachAndRejectsReversingAcrossTheBoundary()
+        {
+            Assert.IsTrue(TavdaGuide.ExitZone(new UnityEngine.Vector2(-1223.84f, -200.45f)));
+            Assert.IsFalse(TavdaGuide.ExitZone(TavdaWorld.Parking));
+            Assert.IsFalse(TavdaGuide.ExitZone(TavdaWorld.Crossing));
+            Assert.IsFalse(TavdaGuide.ExitZone(TavdaGuide.East));
+        }
+
+        [Test]
         public void SharedEdgeKeepsBothCellsButOnlyOneOwnsThePoint()
         {
             var window = new TavdaWindow(new[] { East, West }, 0, 0, 0);

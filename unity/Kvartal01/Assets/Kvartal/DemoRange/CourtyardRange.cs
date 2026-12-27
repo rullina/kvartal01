@@ -206,14 +206,19 @@ namespace Kvartal.DemoRange
 
         void ResetRun()
         {
+            if (pilot.InTavda)
+            {
+                resetting = TavdaWorld.Restart(gameObject.scene);
+                return;
+            }
             resetting = true;
 #if !KVARTAL_GAME
             if (duo) duo.enabled = false;
 #endif
             session.ResetSession();
-            if (!pilot.InTavda) target.ClearMarks();
+            target.ClearMarks();
             health.Revive();
-            if (encounter) encounter.ResetEncounter();
+            encounter.ResetEncounter();
             if (audio && ReferenceEquals(Services.Sfx, audio)) audio.ResetScene();
             generation++;
             Debug.Log($"KV-RANGE RESET run={traceRun} scene={gameObject.scene.handle} gen={generation}");

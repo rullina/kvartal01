@@ -29,6 +29,8 @@ namespace Kvartal.Vehicles.Pilot
             new Vector2(-1143f, -153f), new Vector2(-1131f, -151f),
             new Vector2(-1119f, -149f), new Vector2(-1110f, -144f)
         };
+        internal static readonly Vector2 East = new Vector2(-1060f, -144f);
+        static readonly Vector2 Stop = new Vector2(-1223.9f, -198.5f);
         static readonly string[] Addresses = {
             "Kirova Street", "East along Kirova", "Around the birch",
             "Kirova 59", "Kirova 59 gate", "Kirova 59A"
@@ -36,9 +38,14 @@ namespace Kvartal.Vehicles.Pilot
 
         TavdaWorld world;
         NivaPilot pilot;
-        GUIStyle small, title;
+        GUIStyle small, title, body;
         int next, street;
-        bool hidden, crossed, wasDriving, toured, credits;
+        bool hidden, crossed, wasDriving, toured, credits, returning;
+        int returnStep;
+        internal bool CompletedDrive => toured;
+        internal void ToggleCredits() => credits = !credits;
+        internal static bool ExitZone(Vector2 position) =>
+            position.y > TavdaWorld.Seam + 2 && Vector2.Distance(position, Stop) < 14f;
         float angle;
         string heading, instruction, caption;
         float nextLabel;
@@ -63,12 +70,8 @@ namespace Kvartal.Vehicles.Pilot
             Vector3 position = pilot.PlayerPosition;
             Vector2 p = Flat(position);
             bool driving = pilot.IsDriving;
-            if (driving)
-            {
-                if (!wasDriving) crossed = false;
-                if (pilot.Car.transform.position.z > TavdaWorld.Seam + 2f) crossed = true;
-            }
-            else if (wasDriving && crossed) toured = true;
+            crossed = ExitZone(Flat(pilot.Car.transform.position));
+            if (!driving && wasDriving && crossed && world.At(position) == "Q02") toured = true;
             wasDriving = driving;
 
             // Allow a player who has skipped the entrance to join the route at the gate.
@@ -77,24 +80,36 @@ namespace Kvartal.Vehicles.Pilot
                 if (next < 3 && Vector2.Distance(p, Path[3]) < 2) next = 3;
                 if (Vector2.Distance(p, Path[next]) < (next == 1 ? .92f : 1.55f)) ++next;
             }
-            if (toured && !driving && street < Frontage.Length && Vector2.Distance(p, Frontage[street]) < 1.75f)
-                ++street;
-            bool explore = toured && !driving && street < Frontage.Length;
-            Vector2 target = driving ? new Vector2(-1223.9f, -198.5f) : explore ? Frontage[street] :
-                next < Path.Length && !toured ? Path[next] : Flat(pilot.Car.DriverDoor);
+            if (toured && !driving && !returning)
+            {
+                if (street < Frontage.Length && Vector2.Distance(p, Frontage[street]) < 1.75f) ++street;
+                if (street == Frontage.Length && (world.PairOnly || Vector2.Distance(p, East) < 1.75f))
+                {
+                    returning = true;
+                    returnStep = Frontage.Length - (world.PairOnly ? 2 : 1);
+                }
+            }
+            if (returning && !driving && returnStep >= 0 && Vector2.Distance(p, Frontage[returnStep]) < 1.75f)
+                --returnStep;
+            bool frontage = toured && !returning;
+            bool east = frontage && street == Frontage.Length;
+            bool back = returning && returnStep >= 0;
+            Vector2 target = driving ? Stop : east ? East : frontage ? Frontage[street] :
+                back ? Frontage[returnStep] : next < Path.Length && !toured ? Path[next] : Flat(pilot.Car.DriverDoor);
             Vector2 delta = target - p;
             angle = Mathf.DeltaAngle(pilot.View.transform.eulerAngles.y,
                 Mathf.Atan2(delta.x, delta.y) * Mathf.Rad2Deg);
             if (hidden || Time.unscaledTime < nextLabel) return;
             nextLabel = Time.unscaledTime + .1f;
             string cell = world.At(position);
-            heading = $"TAVDA   /   {cell}    ·    F6 Guide   F5 Credits";
-            instruction = driving ? crossed ? "Brake and exit" : "Drive toward Kirova" :
-                explore ? Addresses[street] : toured ? "Return to the Niva" : pilot.AtDriverDoor() ? "Enter the Niva" :
+            heading = $"TAVDA  /  {cell}   ·   F6 Guide   F5 Credits";
+            instruction = driving ? toured ? "Free drive" : crossed ? "Brake and exit" : "Drive toward Kirova" :
+                east ? "East into Q03" : frontage ? Addresses[street] : back ? "West on Kirova" :
+                pilot.AtDriverDoor() ? "Enter the Niva" : toured ? "Return to the Niva" :
                 next < Path.Length ? Steps[next] : "Driver’s door";
-            caption = driving && crossed ? "Space to brake   ·   E to exit" :
-                !driving && pilot.AtDriverDoor() && !toured ? "Press E to drive" :
-                toured && !driving && !explore ? $"Niva   ·   {delta.magnitude:0} m" :
+            caption = driving && toured ? "C camera   ·   Space brake" :
+                driving && crossed ? "Space to brake   ·   E to exit" :
+                !driving && pilot.AtDriverDoor() && !frontage && !back ? "Press E to drive" :
                 $"{delta.magnitude:0} m   ·   {(Mathf.Abs(angle) < 10 ? "Straight ahead" : angle > 0 ? "Turn right" : "Turn left")}";
             if (driving) return;
             var camera = pilot.View.transform;
@@ -121,9 +136,11 @@ namespace Kvartal.Vehicles.Pilot
                 pilot.MenuPaused || pilot.ComparisonOpen || heading == null) return;
             if (small == null)
             {
-                small = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleLeft };
+                small = new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.MiddleLeft,
+                    wordWrap = false, clipping = TextClipping.Clip, padding = new RectOffset(0, 0, 0, 0) };
                 title = new GUIStyle(small) { fontSize = 19, fontStyle = FontStyle.Bold };
                 small.normal.textColor = title.normal.textColor = Color.white;
+                body = new GUIStyle(small) { wordWrap = true };
             }
             Matrix4x4 old = GUI.matrix;
             Color color = GUI.color;
@@ -136,33 +153,33 @@ namespace Kvartal.Vehicles.Pilot
                 Block(left, 132, 3, 202, Accent);
                 GUI.color = Color.white;
                 GUI.Label(new Rect(left + 18, 144, 538, 28), "Tavda    /    Map credits", title);
-                small.wordWrap = true;
                 GUI.Label(new Rect(left + 18, 174, 540, 118),
-                    world.Release.attribution + "\nGround textures by Poly Haven (CC0).", small);
-                small.wordWrap = false;
+                    world.Release.attribution + "\nGround textures by Poly Haven (CC0).", body);
                 GUI.Label(new Rect(left + 18, 298, 538, 23), "F5   Close", small);
                 GUI.color = color;
                 GUI.matrix = old;
                 return;
             }
-            float x = Screen.width / scale - 302f;
-            Block(x, 20, 282, 90, Ink);
+            float x = Screen.width / scale - 326f;
+            Block(x, 20, 306, 90, Ink);
             Block(x, 20, 3, 90, Accent);
-            GUI.Label(new Rect(x + 16, 27, 247, 19), heading, small);
+            GUI.Label(new Rect(x + 16, 27, 281, 19), heading, small);
             GUI.color = Color.white;
-            GUI.Label(new Rect(x + 16, 46, 220, 28), instruction, title);
+            GUI.Label(new Rect(x + 16, 46, 233, 28), instruction, title);
             GUI.color = new Color(.80f,.87f,.89f);
-            GUI.Label(new Rect(x + 16, 75, 250, 22), caption, small);
-            if (!pilot.IsDriving || !crossed)
+            GUI.Label(new Rect(x + 16, 75, 278, 22), caption, small);
+            if (!pilot.IsDriving || (!crossed && !toured))
             {
-                var center = new Vector2(x + 249, 58);
-                GUIUtility.RotateAroundPivot(angle, center);
-                Block(center.x - 1.5f, center.y - 11, 3, 23, Accent);
-                var point = center - Vector2.up * 11;
-                GUIUtility.RotateAroundPivot(40, point);
-                Block(point.x - 1.5f, point.y, 3, 12, Accent);
-                GUIUtility.RotateAroundPivot(-80, point);
-                Block(point.x - 1.5f, point.y, 3, 12, Accent);
+                var arrow = GUI.matrix * Matrix4x4.TRS(new Vector3(x + 275, 60, 0),
+                    Quaternion.Euler(0, 0, angle), Vector3.one);
+                GUI.matrix = arrow;
+                Block(-1.5f, -10f, 3, 22, Accent);
+                for (int sign = -1; sign <= 1; sign += 2)
+                {
+                    GUI.matrix = arrow * Matrix4x4.TRS(new Vector3(0, -11, 0),
+                        Quaternion.Euler(0, 0, sign * 40), Vector3.one);
+                    Block(-1.5f, -1f, 3, 13, Accent);
+                }
             }
             GUI.color = color;
             GUI.matrix = old;

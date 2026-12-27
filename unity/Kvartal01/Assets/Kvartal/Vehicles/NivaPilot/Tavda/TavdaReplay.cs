@@ -16,9 +16,9 @@ namespace Kvartal.Vehicles.Pilot
         static int lap;
         static bool Flag(string flag) => Array.IndexOf(Environment.GetCommandLineArgs(), flag) >= 0;
         internal static bool Requested => Flag("-kvTavdaReplay");
-        static bool Sweep => Flag("-kvTavdaSweep");
-        static bool Realtime => Flag("-kvTavdaRealtime");
-        static bool Pair => Flag("-kvTavdaPair");
+        static readonly bool Sweep = Flag("-kvTavdaSweep");
+        static readonly bool Realtime = Flag("-kvTavdaRealtime");
+        static readonly bool Pair = Flag("-kvTavdaPair");
         static bool Extended => !Pair && !Flag("-kvTavdaShort");
         static bool Single => Flag("-kvTavdaOnce");
 
@@ -35,6 +35,7 @@ namespace Kvartal.Vehicles.Pilot
         Vector3 last;
         bool wasSeated;
         int errors;
+        int cameraProbes;
 
         internal void Bind(TavdaWorld district, NivaPilot player)
         {
@@ -109,6 +110,13 @@ namespace Kvartal.Vehicles.Pilot
         {
             Vector3 point = pilot.Seated ? pilot.Car.transform.position : pilot.WalkerFeet;
             double now = Time.realtimeSinceStartupAsDouble;
+            if (!Realtime || Time.frameCount % 6 == 0)
+            {
+                var eye = pilot.View.transform.position;
+                Require(!Physics.CheckSphere(eye, .08f, NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore),
+                    "camera contact at " + eye);
+                ++cameraProbes;
+            }
             if (clock > 0 && !ignore)
             {
                 double ms = (now - clock) * 1000;
@@ -145,6 +153,7 @@ namespace Kvartal.Vehicles.Pilot
             if (intervals.Count == 0) return;
             samples.Insert(0, "frame,sim_s,wall_ms,stage,cell,x,y,z,seated,grounded,wheels,speed_mps,resident,loads,unloads,recoveries");
             File.WriteAllLines(Path.Combine(output, "frames.csv"), samples);
+            Debug.Log($"KV-TAVDA CAMERA probes={cameraProbes} radius_m=0.08");
             intervals.Sort();
             double Quantile(float p) => intervals[Mathf.FloorToInt((intervals.Count - 1) * p)];
             Debug.Log(FormattableString.Invariant($"KV-TAVDA SUMMARY lap={lap} timing={(Realtime ? "live" : "fixed30")} frames={intervals.Count} wall_p50={Quantile(.5f):F2} wall_p95={Quantile(.95f):F2} wall_p99={Quantile(.99f):F2} wall_max={Quantile(1):F2} peak_unity_bytes={peakBytes} walk_m={walkDistance:F1} drive_m={driveDistance:F1} grounded={grounded} air={airborne} wheels_low={lowWheels}/{wheelSamples} loads={world.Loads} unloads={world.Unloads} recoveries={world.Recoveries}"));
@@ -152,6 +161,7 @@ namespace Kvartal.Vehicles.Pilot
 
         void Capture(string label)
         {
+            if (Realtime) return;
             if (lap > 1 && label != "school" && label != "cabin" && label != "exit") return;
             var frame = ScreenCapture.CaptureScreenshotAsTexture();
             Require(frame && frame.width >= 640 && frame.height >= 360, "capture unavailable");
@@ -184,6 +194,12 @@ namespace Kvartal.Vehicles.Pilot
         IEnumerator Rest(int frames, bool brake = false)
         {
             Controls(brake: brake);
+            if (Realtime)
+            {
+                double until = Time.realtimeSinceStartupAsDouble + frames / 30.0;
+                do { yield return End; } while (Time.realtimeSinceStartupAsDouble < until);
+                yield break;
+            }
             while (frames-- > 0) yield return End;
         }
 
@@ -230,6 +246,16 @@ namespace Kvartal.Vehicles.Pilot
         {
             var path = TavdaGuide.Path;
             Capture("school");
+            if (!Realtime && lap == 1)
+            {
+                var guide = world.GetComponent<TavdaGuide>();
+                guide.ToggleCredits();
+                yield return Rest(2);
+                Capture("credits");
+                guide.ToggleCredits();
+                yield return Rest(2);
+            }
+            measuring = true;
             Controls(use:true);
             yield return End;
             Require(!pilot.Seated && !pilot.AtDriverDoor(), "remote driver access");
@@ -322,6 +348,7 @@ namespace Kvartal.Vehicles.Pilot
             yield return Rest(32);
             Require(!pilot.Seated && pilot.Walking && pilot.OnGround && pilot.AtDriverDoor(), "safe driver exit");
             Require(world.At(pilot.WalkerFeet) == "Q02", "safe exit in Q02");
+            Require(world.GetComponent<TavdaGuide>().CompletedDrive, "exit guide did not advance");
             Capture("exit");
             var feet = pilot.WalkerFeet;
             yield return Walk(Flat(feet + car.transform.forward * 3f), "after-exit");
@@ -343,7 +370,7 @@ namespace Kvartal.Vehicles.Pilot
                 NivaPilotCar.RoadMask, QueryTriggerInteraction.Ignore) &&
                 hit.collider.TryGetComponent<TavdaAddress>(out var address)) first = address.Feature;
             Debug.Log(FormattableString.Invariant($"KV-TAVDA LOT expected={feature} contact={first} at={camera.position:F3} view={camera.eulerAngles:F1}"));
-            if (feature == 274846205) Require(first == feature, "Kirova 59 fence or gate missing");
+            Require(first == feature, "Kirova frontage contact " + feature);
             Capture(label);
         }
 
@@ -360,6 +387,12 @@ namespace Kvartal.Vehicles.Pilot
             yield return LookAtLot(274846205, 200f, 4f, "kirova-59-gate");
             yield return Walk(street[5], "kirova-59a", .16f);
             yield return LookAtLot(274846208, 162f, -3f, "kirova-59a");
+            yield return Walk(TavdaGuide.East, "east-q03", .28f, true);
+            yield return Settle();
+            Require(world.At(pilot.WalkerFeet) == "Q03" && pilot.OnGround, "Q03 arrival");
+            Capture("east-q03");
+            yield return Walk(street[5], "west-q02", .26f, true);
+            Require(world.At(pilot.WalkerFeet) == "Q02" && pilot.OnGround, "return from Q03");
             Require(!world.Loaded("Q06") && world.Unloads > 0, "north neighbor never left the live window");
             int writes = world.Loads;
             for (int i = street.Length - 2; i >= 0; --i) yield return Walk(street[i], "west-" + i, .26f, true);
@@ -448,9 +481,12 @@ namespace Kvartal.Vehicles.Pilot
             Require(!pilot.Seated && pilot.OnGround && pilot.Car.Contacts == 4, "spawn");
             Require(world.At(pilot.WalkerFeet) == "Q01" && world.Loaded("Q01") && world.Loaded("Q02"), "pair missing");
             if (Extended) Require(world.Loaded("Q06"), "missing initial neighbor");
+            float height = pilot.View.transform.position.y - pilot.WalkerFeet.y;
+            Require(Mathf.Abs(height - 1.59f) < .035f && Mathf.Abs(pilot.WalkingController.height - 1.74f) < .02f,
+                "standing scale changed");
+            Debug.Log(FormattableString.Invariant($"KV-TAVDA SCALE standing={pilot.WalkingController.height:F3} eye={height:F3}"));
             Audit();
             TavdaLandmarks.Check(world);
-            measuring = true;
             yield return Stroll();
             yield return Drive();
             if (Extended) yield return Kirova();
