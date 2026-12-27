@@ -51,6 +51,8 @@ namespace Kvartal.School.Destruction.UnityAdapters
         public FractureResult LastFractureResult { get; private set; }
 
         public event Action<UnitySchoolWallBehaviour> Rebuilt;
+        /// <summary>Raised after a bullet damaged the wall, also when no cell broke.</summary>
+        public event Action<BulletHitInfo> Struck;
 
         public void Bind(SchoolWall wall, IFractureProvider fractureProvider = null, IDestructionEffectsSink effects = null, UnityDebrisManager debrisManager = null)
         {
@@ -63,7 +65,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
 
             gameObject.layer = DestructionAxes.WorldLayer;
             transform.position = DestructionAxes.ToUnity(Wall.Origin);
-            transform.rotation = DestructionAxes.BasisToUnity(Wall.Basis);
+            transform.rotation = DestructionAxes.WallRotation(Wall.Basis);
 
             Wall.CellsChanged += OnCellsChanged;
             RebuildVisualsAndColliders();
@@ -108,6 +110,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             }
 
             Wall.Bullet(info);
+            Struck?.Invoke(info);
             return true;
         }
 

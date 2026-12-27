@@ -1,0 +1,13 @@
+{
+    "name": "Kvartal.School.Site",
+    "rootNamespace": "Kvartal.School.Site",
+    "references": [
+        "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.DemoReactions",
+        "Kvartal.School.Destruction",
+        "Kvartal.School.Destruction.Unity",
+        "Kvartal.School.Fire",
+        "Kvartal.School.Fracture"
+    ]
+}

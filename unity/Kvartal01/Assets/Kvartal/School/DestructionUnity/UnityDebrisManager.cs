@@ -33,6 +33,10 @@ namespace Kvartal.School.Destruction.UnityAdapters
         public IDestructionEffectsSink Effects { get; set; }
         public DebrisBudget Budget => _budget;
         public int ActiveBodyCount => _bodies.Count;
+        /// <summary>Most debris bodies kept at once. The oldest is removed first.</summary>
+        public int Limit { get => _budget.Limit; set => _budget.Limit = value; }
+        /// <summary>Raised for each new debris body so the game can give it a mesh.</summary>
+        public event Action<GameObject> Spawned;
         public int EvictedCount => _evictedOrder.Count;
         public int ExpiredCount { get; private set; }
         public int FrozenCount { get; private set; }
@@ -69,7 +73,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             // Large chunks (Area >= 0.45 m²) remain obstacles on the World layer. Smaller ones use Debris.
             go.layer = spec.Big ? DestructionAxes.WorldLayer : DestructionAxes.DebrisLayer;
             go.transform.position = DestructionAxes.ToUnity(spec.Center);
-            go.transform.rotation = DestructionAxes.BasisToUnity(spec.Basis);
+            go.transform.rotation = DestructionAxes.WallRotation(spec.Basis);
 
             for (int i = 0; i < spec.Boxes.Count; i++)
             {
@@ -202,6 +206,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             int id = _budget.Track();
             _bodies[id] = rb;
             if (lifetime > 0f) _remainingLifetime[id] = lifetime;
+            Spawned?.Invoke(rb.gameObject);
             return id;
         }
 

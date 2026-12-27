@@ -82,6 +82,7 @@ namespace Kvartal.School.Destruction
         int _next = 1;
 
         public int Count => _list.Count;
+        public int Limit = Max;
         public event Action<int> Evicted;
         public event Action<int> Frozen;
 
@@ -90,7 +91,7 @@ namespace Kvartal.School.Destruction
         {
             var e = new Entry { Id = _next++ };
             _list.Add(e);
-            while (_list.Count > Max)
+            while (_list.Count > Math.Max(1, Limit))
             {
                 int old = _list[0].Id;
                 _list.RemoveAt(0);
