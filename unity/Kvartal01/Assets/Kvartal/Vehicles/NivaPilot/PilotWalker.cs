@@ -16,6 +16,13 @@ namespace Kvartal.Vehicles.Pilot
         PlayerLocomotion locomotion;
         bool crouchHeld;
 
+        // The school steps need a consistent physics interval. A sub-millisecond
+        // contact correction fed back as speed can otherwise push the walker away.
+        const double WalkStep = 1.0 / 60.0;
+        double walkTime;
+        bool jumpPending, pronePending, runPending;
+        Vector2 movePending;
+
         public PilotWalker(CharacterController body, PhysicsScene physics)
         {
             this.body = body;
@@ -28,11 +35,23 @@ namespace Kvartal.Vehicles.Pilot
         public bool OnGround => world.IsGrounded;
         public (double Crouch, double Prone) Stance => (locomotion.Crouch, locomotion.Prone);
 
-        public void BlockHeldJump(bool held) => locomotion.BlockHeldJump(held);
+        public void BlockHeldJump(bool held)
+        {
+            ClearPending();
+            locomotion.BlockHeldJump(held);
+        }
+
+        void ClearPending()
+        {
+            jumpPending = pronePending = runPending = false;
+            movePending = Vector2.zero;
+        }
 
         /// <summary>Standing capsule with no momentum. A held jump key must be released before it jumps.</summary>
         public void Stand(bool jumpHeld)
         {
+            walkTime = 0;
+            ClearPending();
             crouchHeld = false;
             locomotion = new PlayerLocomotion { StepProbe = world, Ladders = world };
             locomotion.BlockHeldJump(jumpHeld);
@@ -43,19 +62,55 @@ namespace Kvartal.Vehicles.Pilot
         }
 
         /// <summary>Returns the horizontal displacement on the ground, in meters.</summary>
-        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds, bool controlsAccepted = true)
+        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds,
+            bool controlsAccepted = true, bool followWalkableSlopes = false)
         {
+            if (!controlsAccepted || deltaSeconds <= 0f) ClearPending();
             if (deltaSeconds <= 0f) return Vector3.zero;
             // Neutral movement still simulates gravity. Missing controls are not a crouch release.
             if (controlsAccepted) crouchHeld = input.Crouch;
-            locomotion.Process(deltaSeconds);
-            // Core uses Godot axes: forward is -Z and yaw turns the other way.
-            var move = new CoreVector2(input.Move.x, -input.Move.y);
-            var command = new PlayerInput(move, -yawDegrees * Mathf.Deg2Rad, crouch: crouchHeld, run: input.Run,
-                jumpHeld: input.Jump, toggleProne: input.Prone);
+            world.FollowWalkableSlopes = followWalkableSlopes;
             Vector3 from = body.transform.position;
-            locomotion.Tick(command, deltaSeconds, deltaSeconds, world);
+            if (!followWalkableSlopes)
+            {
+                Tick(input.Move, yawDegrees, input.Run, input.Jump, input.Prone, deltaSeconds);
+            }
+            else
+            {
+                // Only the Tavda walker uses fixed ticks. The camera, vehicle, input
+                // sampling and frame clock stay live. Retain taps until one tick runs.
+                if (controlsAccepted)
+                {
+                    if (input.Move != Vector2.zero) movePending = input.Move;
+                    runPending |= input.Run;
+                    jumpPending |= input.Jump;
+                    pronePending ^= input.Prone;
+                }
+                walkTime += deltaSeconds;
+                while (walkTime >= WalkStep)
+                {
+                    walkTime -= WalkStep;
+                    Tick(movePending, yawDegrees, runPending, jumpPending, pronePending, WalkStep);
+                    ClearPending();
+                    if (walkTime >= WalkStep && controlsAccepted)
+                    {
+                        movePending = input.Move;
+                        runPending = input.Run;
+                        jumpPending = input.Jump;
+                    }
+                }
+            }
             return world.IsGrounded ? Vector3.ProjectOnPlane(body.transform.position - from, Vector3.up) : Vector3.zero;
+        }
+
+        void Tick(Vector2 input, float yawDegrees, bool run, bool jump, bool prone, double seconds)
+        {
+            locomotion.Process(seconds);
+            // Core uses Godot axes. Forward is -Z and yaw turns the other way.
+            var move = new CoreVector2(input.x, -input.y);
+            var command = new PlayerInput(move, -yawDegrees * Mathf.Deg2Rad, crouch: crouchHeld, run: run,
+                jumpHeld: jump, toggleProne: prone);
+            locomotion.Tick(command, seconds, seconds, world);
         }
 
         // The step probes must see what the capsule collides with.

@@ -75,7 +75,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 bool grounded = !seated && walker.enabled && (walker.isGrounded || pilot && pilot.OnGround);
                 var feet = walker.transform.position;
-                var footing = grounded ? Below(feet + .12f * Vector3.up, .46f) : Footing.Hard;
+                var footing = grounded ? Below(feet + .12f * Vector3.up, .46f, footstep: true) : Footing.Hard;
                 rig.SampleWalker(feet, grounded, seated, footing);
             }
             else rig.SampleWalker(default, false, seated, Footing.Hard);
@@ -94,13 +94,14 @@ namespace Kvartal.Vehicles.Pilot
                 contact, cabin, loose ? RoadBed.Loose : RoadBed.Paved);
         }
 
-        Footing Below(Vector3 origin, float reach)
+        Footing Below(Vector3 origin, float reach, bool footstep = false)
         {
             if (!physics.Raycast(origin, Vector3.down, out var hit, reach, NivaPilotCar.RoadMask,
                     QueryTriggerInteraction.Ignore)) return Footing.Hard;
             // Optional material hint for neutral replacement ground; stock CourtyardNiva's walkable ground is asphalt.
             var surface = hit.collider.GetComponent<CourtyardAudioSurface>();
-            return surface ? surface.footing : Footing.Hard;
+            if (!surface) return Footing.Hard;
+            return footstep ? surface.ResolveFootstep(hit.collider, hit.point) : surface.footing;
         }
     }
 }
