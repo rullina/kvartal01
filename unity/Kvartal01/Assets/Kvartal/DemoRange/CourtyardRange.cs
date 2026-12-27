@@ -319,14 +319,31 @@ namespace Kvartal.DemoRange
             }
             if (weapons == null)
             {
-                GUI.Label(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
-                    $"{session.Magazine} / {session.Reserve}", ammo);
+                DrawAmmo(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
+                    $"{session.Magazine} / {session.Reserve}");
                 return;
             }
             string rounds = session.Selected == WeaponSlot.Knife ? "" :
                 session.IsReloading ? "   Reloading" : $"   {session.Magazine} / {session.Reserve}   R reload";
-            GUI.Label(new Rect(Screen.width - 270f, Screen.height - 60f, 260f, 50f),
-                $"{session.Selected}{rounds}\n1 M1911    2 AKX200    3 Knife", ammo);
+            DrawAmmo(new Rect(Screen.width - 270f, Screen.height - 60f, 260f, 50f),
+                $"{session.Selected}{rounds}\n1 M1911    2 AKX200    3 Knife");
+        }
+
+        void DrawAmmo(Rect rect, string text)
+        {
+            if (!InTavda)
+            {
+                GUI.Label(rect, text, ammo);
+                return;
+            }
+
+            var content = new GUIContent(text);
+            Vector2 size = ammo.CalcSize(content);
+            rect.size = new Vector2(Mathf.Ceil(size.x), Mathf.Ceil(size.y));
+            var backing = new Rect(rect.x - 4f, rect.y - 3f, rect.width + 8f, rect.height + 6f);
+            GUI.DrawTexture(backing, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                new Color(0f, 0f, 0f, 0.94f), 0f, 3f);
+            GUI.Label(rect, content, ammo);
         }
 
         void WriteTrace()

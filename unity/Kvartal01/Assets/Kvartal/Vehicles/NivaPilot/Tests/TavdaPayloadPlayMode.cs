@@ -72,6 +72,55 @@ namespace Kvartal.Vehicles.Pilot.Tests
         }
 
         [UnityTest]
+        public IEnumerator TerrainOverlapUsesFinalHeightInEitherOrder()
+        {
+            using (var batch = new TavdaPayload.Batch(null, "Terrain overlap"))
+            {
+                var floor = batch.Root.AddComponent<MeshCollider>();
+                var mesh = batch.New("Overlap floor");
+                var vertices = new[] { Vector3.zero, Vector3.forward * 3, Vector3.right * 3 };
+                var indices = new[] { 0, 1, 2 };
+                mesh.vertices = vertices;
+                mesh.triangles = indices;
+                floor.sharedMesh = mesh;
+                var surface = batch.Root.AddComponent<CourtyardAudioSurface>();
+                var contact = floor.transform.TransformPoint(new Vector3(.5f, 0, .5f));
+                const string road = "paving_asphalt", edge = "road_shoulder", grass = "terrain_grass";
+
+                void Check(string expected, float y, params (string key, float height)[] layers)
+                {
+                    for (int order = 0; order < 2; ++order)
+                    {
+                        surface.BeginWalkFloor(floor);
+                        foreach (var layer in layers)
+                            surface.AddGround(Vector3.up * layer.height, vertices, indices, layer.key);
+                        bool hit = surface.TryTerrain(contact, out string key, out var p, out var up, out var kind);
+                        Assert.AreEqual(expected != null, hit);
+                        Assert.AreEqual(expected, key);
+                        Assert.AreEqual(hit ? contact + Vector3.up * y : Vector3.zero, p);
+                        Assert.AreEqual(hit ? Vector3.up : Vector3.zero, up);
+                        var sound = expected == grass ? Kvartal.DemoAudio.Footing.Grass : Kvartal.DemoAudio.Footing.Hard;
+                        Assert.AreEqual(sound, kind);
+                        Assert.AreEqual(sound, surface.ResolveFootstep(floor, contact));
+                        System.Array.Reverse(layers);
+                    }
+                }
+
+                Check(road, .04f, (road, 0f), (edge, 0f), (road, .04f));
+                Check(null, 0f, (road, 0f), (edge, 0f));
+                Check(null, 0f, (road, 0f), (edge, .0009f), (road, .0011f));
+                Check(road, .0011f, (edge, 0f), (road, .0011f));
+                Check(road, 0f, (road, 0f), (road, 0f));
+                Check(null, 0f, (road, 0f), (grass, .04f));
+                Check(grass, 0f, (road, .151f), (grass, 0f));
+                Check(grass, .149f, (grass, .149f), (road, -.151f));
+                Check(null, 0f, (road, .151f), (grass, -.151f));
+                Check(null, 0f, (null, 0f), (road, 0f));
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator ShortStepsOnKirovaGradeStopJumpLandAndLeaveTheEdge()
         {
             var ramp = new GameObject("Test grade");
@@ -146,7 +195,7 @@ namespace Kvartal.Vehicles.Pilot.Tests
                 var actor = new GameObject("Tavda stairs walker");
                 try
                 {
-                    actor.transform.position = new Vector3(-1226.634f, 36.05f, -326.220f);
+                    actor.transform.position = TavdaSpace.ToGame(new Vector3(-1226.634f, 36.05f, -326.220f));
                     var body = actor.AddComponent<CharacterController>();
                     body.minMoveDistance = 0f;
                     var walker = new PilotWalker(body, Physics.defaultPhysicsScene);
@@ -224,7 +273,16 @@ namespace Kvartal.Vehicles.Pilot.Tests
                 Debug.Log($"KV-TAVDA SURFACES total={faces.Length/3} counts={string.Join(",", counts)} unmatched={misses}");
                 Assert.AreEqual(11096, faces.Length / 3);
                 Assert.IsTrue(System.Array.TrueForAll(counts, n => n > 0));
-                Assert.Less(misses, faces.Length / 30);
+                Assert.AreEqual(0, misses, "All pinned floor face centres should resolve below the decorations");
+                void CheckSurface(Vector3 point, string expected, Kvartal.DemoAudio.Footing expectedFoot)
+                {
+                    Assert.IsTrue(surface.TryTerrain(point, out var key, out _, out _, out var sound));
+                    Assert.AreEqual(expected, key);
+                    Assert.AreEqual(expectedFoot, sound);
+                }
+                CheckSurface(new Vector3(1360.4645f, 34.33295f, -334.90598f), "gravel_road", Kvartal.DemoAudio.Footing.Gravel);
+                CheckSurface(new Vector3(1259.1257f, 34.66621f, -395.72974f), "stadium_grass", Kvartal.DemoAudio.Footing.Grass);
+                CheckSurface(new Vector3(1286.1494f, 34.33295f, -402.4879f), "stadium_track_clay", Kvartal.DemoAudio.Footing.Hard);
                 visualMesh = firstRoot.GetComponentInChildren<MeshFilter>().sharedMesh;
                 material = secondRoot.GetComponentInChildren<MeshRenderer>().sharedMaterial;
                 Assert.IsTrue(floorMesh);

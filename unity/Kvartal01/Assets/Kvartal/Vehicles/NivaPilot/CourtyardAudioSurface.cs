@@ -27,12 +27,12 @@ namespace Kvartal.Vehicles.Pilot
         static int Bin(float x) => Mathf.FloorToInt(x / 16f);
         static bool Valid(Vector3 p) => Math.Abs(p.x) < 100000 && Math.Abs(p.z) < 100000 && Mix.Finite(p.y);
 
-        // Add every *_ground and q01_roads_seams_nw submesh, including hard overlays, in floor-local metres.
+        // Ground, road seams and playing surfaces use floor-local metres.
         public void AddGround(Vector3 localOrigin, Vector3[] vertices, int[] indices, string key)
         {
             if (!mesh || bins == null) return;
             if (vertices == null || indices == null || indices.Length == 0 || indices.Length % 3 != 0) { mesh = null; return; }
-            var kind = key == "terrain_grass" ? Footing.Grass :
+            var kind = (key == "terrain_grass" || key == "stadium_grass") ? Footing.Grass :
                        key == "gravel_road" ? Footing.Gravel : Footing.Hard;
             for (int i = 0; i < indices.Length; i += 3)
             {
@@ -79,7 +79,7 @@ namespace Kvartal.Vehicles.Pilot
             if (!Valid(p) || !bins.TryGetValue((Bin(p.x), Bin(p.z)), out var list)) return false;
             Face chosen = default;
             double best = double.NegativeInfinity;
-            bool conflict = false;
+            double other = double.NegativeInfinity;
             foreach (var f in list)
             {
                 double u = Side(f.b, f.c, p), v = Side(f.c, f.a, p), w = Side(f.a, f.b, p);
@@ -87,12 +87,19 @@ namespace Kvartal.Vehicles.Pilot
                 double area = u + v + w;
                 if (Math.Abs(area) < 1e-8) continue;
                 double height = (u * f.a.y + v * f.b.y + w * f.c.y) / area;
-                if (Math.Abs(height - p.y) > .15) return false;
-                if (chosen.key != null && (chosen.kind != f.kind ||
-                    (chosen.key != f.key && Math.Abs(best - height) <= .001))) conflict = true;
-                if (height > best) { best = height; chosen = f; }
+                if (Math.Abs(height - p.y) > .15) continue;
+                if (string.IsNullOrEmpty(f.key) || (chosen.key != null && chosen.kind != f.kind)) return false;
+
+                // Compare the highest two distinct keys only after seeing every eligible face.
+                if (height > best)
+                {
+                    if (f.key != chosen.key) other = best;
+                    best = height;
+                    chosen = f;
+                }
+                else if (f.key != chosen.key) other = Math.Max(other, height);
             }
-            if (chosen.key == null || conflict) return false;
+            if (chosen.key == null || best - other <= .001) return false;
             Vector3 up = Vector3.Cross(chosen.b - chosen.a, chosen.c - chosen.a).normalized;
             if (Mathf.Abs(up.y) < .001f) return false;
             key = chosen.key;
