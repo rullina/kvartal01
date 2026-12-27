@@ -1,16 +1,30 @@
+using Kvartal.DemoRange;
 using UnityEngine;
 
 namespace Kvartal.Game
 {
-    /// <summary>Root of the one game build. Game-wide behaviour goes here; modules supply content.</summary>
+    /// <summary>The scene owns one player, combat simulation and set of game services.</summary>
+    [DefaultExecutionOrder(100)]
     public sealed class KvartalGame : MonoBehaviour
     {
         [SerializeField] string revision = "local";
+        [SerializeField] CourtyardRange range;
 
         public string Revision => revision;
+        public CourtyardRange Range => range;
 
-        public void Configure(string sourceRevision) => revision = sourceRevision;
+        public void Configure(string sourceRevision, CourtyardRange sceneRange)
+        {
+            revision = sourceRevision;
+            range = sceneRange;
+        }
 
-        void Start() => Debug.Log($"KV-GAME START sha={revision} scene={gameObject.scene.name}");
+        // CourtyardRange runs at -100 and binds the shared simulation in Start.
+        void Start()
+        {
+            if (!range || range.gameObject.scene != gameObject.scene || !range.Ready)
+                throw new System.InvalidOperationException("Game startup requires a bound session in the same scene.");
+            Debug.Log($"KV-GAME START sha={revision} scene={gameObject.scene.name}");
+        }
     }
 }

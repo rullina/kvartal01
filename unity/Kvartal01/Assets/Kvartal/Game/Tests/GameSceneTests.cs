@@ -94,6 +94,11 @@ namespace Kvartal.Game.Tests
                 Assert.AreEqual(1, roots.SelectMany(root => root.GetComponentsInChildren<NivaPilot>(true)).Count());
 
                 var range = roots.SelectMany(root => root.GetComponentsInChildren<CourtyardRange>(true)).Single();
+                Assert.AreSame(range, games[0].Range, "The game must own this scene's live combat session.");
+                Assert.AreSame(roots.SelectMany(root => root.GetComponentsInChildren<NivaPilot>(true)).Single(),
+                    range.Pilot);
+                Assert.IsTrue(range.View && range.Feet && range.Yard);
+                Assert.AreEqual(games[0].gameObject.scene, range.View.gameObject.scene);
                 Assert.IsNotNull(range.GetComponent<D1Session>());
                 var prefab = new SerializedObject(range).FindProperty("weaponPrefab").objectReferenceValue as Rig;
                 Assert.IsTrue(prefab && EditorUtility.IsPersistent(prefab), "Missing serialized courtyard weapon prefab");

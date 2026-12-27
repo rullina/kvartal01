@@ -38,6 +38,16 @@ namespace Kvartal.DemoRange
 
         public void ConfigureWeapons(Rig prefab) => weaponPrefab = prefab;
 
+        public NivaPilot Pilot => pilot;
+        public Transform Yard => yard;
+        public Transform Feet => feet;
+        public Camera View => view;
+        public PlayerHealth Health => health;
+        public D1Session Session => session;
+        public D2Encounter Encounter => encounter;
+        public BulletSimulator Simulation { get; private set; }
+        public bool Ready => isActiveAndEnabled && session && Simulation != null;
+
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
 #if !KVARTAL_GAME
@@ -91,7 +101,7 @@ namespace Kvartal.DemoRange
             const bool useDuo = false;
 #endif
             if (!useDuo) weapons = new CourtyardWeapons(weaponPrefab, view);
-            var simulation = BindBallistics();
+            var simulation = Simulation = BindBallistics();
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
