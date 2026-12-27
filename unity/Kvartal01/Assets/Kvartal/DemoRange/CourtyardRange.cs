@@ -42,7 +42,6 @@ namespace Kvartal.DemoRange
         public Transform Yard => yard;
         public Transform Feet => feet;
         public Camera View => view;
-        public PlayerHealth Health => health;
         public D1Session Session => session;
         public D2Encounter Encounter => encounter;
         public BulletSimulator Simulation { get; private set; }
@@ -61,7 +60,14 @@ namespace Kvartal.DemoRange
         Rigidbody roomBox;
         CourtyardBoxPush boxPush;
         string traceRun;
-        bool resetting, trace;
+        readonly RunRestart restart = new RunRestart();
+        bool resetting => restart.Pending;
+        bool trace;
+        CombatHud combatHud;
+        static bool rejoinFight;
+
+        public PlayerHealth Health => health;
+        public Func<bool> ContinueFromCheckpoint { get; set; }
         float nextTrace;
         static int generation;
 
@@ -130,6 +136,28 @@ namespace Kvartal.DemoRange
             }
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
+            if (!useDuo)
+            {
+                combatHud = gameObject.AddComponent<CombatHud>();
+                combatHud.Bind(health, pilot, view, RestartAfterDeath,
+                    () => pilot.InCutscene, CourtyardHudLayout.Scale);
+                health.Downed += OnDowned;
+                if (rejoinFight) encounter.AfterExit();
+            }
+            rejoinFight = false;
+        }
+
+        void OnDowned()
+        {
+            pilot.SetDowned(true);
+            // Cancel a pending strike before another physics step in this frame.
+            session.TickAfterView(false, pilot.BaseFieldOfView);
+            playerHitbox.enabled = false;
+        }
+
+        internal void RestartAfterDeath()
+        {
+            if (health.IsDowned) ResetRun();
         }
 
         BulletSimulator BindBallistics()
@@ -148,7 +176,7 @@ namespace Kvartal.DemoRange
             health.Position = position;
             (health.Crouch, health.Prone) = pilot.WalkingStance;
 
-            if (pilot.IsDriving)
+            if (pilot.IsDriving || health.IsDowned || resetting)
             {
                 playerHitbox.enabled = false;
                 return;
@@ -173,7 +201,8 @@ namespace Kvartal.DemoRange
         void AfterView(bool ready)
         {
             if (resetting) return;
-            if (Application.isFocused && ResetPressed())
+            if (!health.IsDowned && Application.isFocused && Time.timeScale > 0f &&
+                !pilot.MenuPaused && !pilot.ComparisonOpen && !pilot.InCutscene && ResetPressed())
             {
                 ResetRun();
                 return;
@@ -182,7 +211,7 @@ namespace Kvartal.DemoRange
             if (duo) duo.AfterView(ready && !health.IsDowned);
             else
 #endif
-                session.TickAfterView(ready, pilot.BaseFieldOfView);
+                session.TickAfterView(ready && !health.IsDowned, pilot.BaseFieldOfView);
             if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 
@@ -197,15 +226,18 @@ namespace Kvartal.DemoRange
 #endif
         }
 
-        void ResetRun()
+        void ResetRun() => restart.Request(ContinueFromCheckpoint, ReloadRun);
+
+        void ReloadRun()
         {
-            resetting = true;
+            rejoinFight = health.IsDowned && encounter.Officer.gameObject.activeSelf;
 #if !KVARTAL_GAME
             if (duo) duo.enabled = false;
 #endif
             session.ResetSession();
             target.ClearMarks();
-            health.Revive();
+            // Keep death and controls latched until the replacement scene starts.
+            if (!health.IsDowned) health.Revive();
             encounter.ResetEncounter();
             if (audio && ReferenceEquals(Services.Sfx, audio)) audio.ResetScene();
             generation++;
@@ -215,6 +247,9 @@ namespace Kvartal.DemoRange
 
         void OnDisable()
         {
+            ContinueFromCheckpoint = null;
+            health.Downed -= OnDowned;
+            if (combatHud) combatHud.Unbind();
 #if !KVARTAL_GAME
             if (duo) duo.enabled = false;
 #endif

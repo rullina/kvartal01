@@ -111,6 +111,25 @@ namespace Kvartal.DemoVehicle.Tests
         }
 
         [UnityTest]
+        public IEnumerator DenseRayKeepsTheNearestWall()
+        {
+            yield return new EnterPlayMode();
+            Build();
+            var world = new UnityBulletWorld { mask = D2Encounter.BulletMask };
+            var nearest = Block("Front wall", new Vector3(0, 1, -2), new Vector3(1, 2, .05f));
+            for (int i = 0; i < 40; ++i)
+                Block("Back wall", new Vector3(0, 1, -1.8f + .1f * i), new Vector3(1, 2, .05f));
+            Physics.SyncTransforms();
+            var from = UnityAxes.ToCore(Origin + new Vector3(0, 1, -3));
+            var to = UnityAxes.ToCore(Origin + new Vector3(0, 1, 4));
+            for (int i = 0; i < 2; ++i)
+            {
+                Assert.That(world.Raycast(from, to, false, out var hit), Is.True);
+                Assert.That(((UnityBulletCollider)hit.Collider).Collider, Is.SameAs(nearest));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator ReceiverIsInactiveWhileSeatedAndStandingAgainAfterExit()
         {
             yield return new EnterPlayMode();
