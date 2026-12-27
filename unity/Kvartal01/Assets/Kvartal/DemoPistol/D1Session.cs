@@ -53,12 +53,13 @@ namespace Kvartal.DemoPistol
         // Give the encounter this simulator and the same health as the player's receiver.
         // It listens to Discharged directly. A BallisticsService bridge would notify it twice.
         public BulletSimulator BindGameplay(Camera camera, Transform playerRoot, LayerMask mask, PlayerHealth health,
-            IWeaponRig loadout = null)
+            IWeaponRig loadout = null, Collider ignoredCollider = null)
         {
             if (loop != null && rig != loadout) throw new InvalidOperationException("Cannot replace a bound weapon rig.");
             rig = loadout;
             if (health == null) throw new ArgumentNullException(nameof(health));
             BindCore(camera, playerRoot, mask, health);
+            world.ignoredCollider = ignoredCollider;
             return loop.Simulation;
         }
 

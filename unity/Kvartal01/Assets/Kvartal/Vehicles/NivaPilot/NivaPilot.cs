@@ -49,6 +49,8 @@ namespace Kvartal.Vehicles.Pilot
             }
         }
         public bool IsDriving => Seated;
+        public CharacterController WalkingController => walker;
+        public (double Crouch, double Prone) WalkingStance => onFoot?.Stance ?? (0d, 0d);
         public bool ComparisonMode { get; set; }
         public bool ComparisonOpen { get; set; }
         public bool MenuPaused => pauseMenu != null && pauseMenu.Paused;

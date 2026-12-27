@@ -2,7 +2,13 @@
     "name": "Kvartal.DemoVehicle.EditorTests",
     "references": [
         "Kvartal.Vehicles.NivaPilot",
+        "Kvartal.Actors.Civilian",
         "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.DemoPistol",
+        "Kvartal.DemoRange",
+        "Kvartal.DemoReactions",
+        "Kvartal.Weapons",
         "Unity.InputSystem",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
