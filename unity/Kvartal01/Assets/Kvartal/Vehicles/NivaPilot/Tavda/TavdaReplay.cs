@@ -58,7 +58,8 @@ namespace Kvartal.Vehicles.Pilot
 
         void Observe(string message, string stack, LogType type)
         {
-            if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert) ++errors;
+            if (type == LogType.Exception || type == LogType.Error || type == LogType.Assert ||
+                message.StartsWith("Non-Legacy animations cannot be sampled", StringComparison.Ordinal)) ++errors;
         }
 
         // Run nested enumerators here so every failed assertion exits the process with a code.
@@ -261,12 +262,19 @@ namespace Kvartal.Vehicles.Pilot
             Require(!pilot.Seated && !pilot.AtDriverDoor(), "remote driver access");
             float ground = pilot.WalkerFeet.y;
             yield return Walk(path[0], "stairs");
+            // The street-facing plaque is on the left of the door. Its text
+            // advances to the right. Keep this independent of path progression.
+            var camera = pilot.View;
+            var sign = camera.WorldToViewportPoint(new Vector3(1227.304f, 37.971f, -331.015f));
+            var door = camera.WorldToViewportPoint(new Vector3(1225.434f, 37.971f, -330.50f));
+            Require(sign.z > 0 && sign.x > 0 && sign.x < door.x && door.x < 1, "school orientation");
+            Debug.Log($"KV-TAVDA ORIENTATION plaque={sign.x:F3} door={door.x:F3} east=-X north=-Z");
             Capture("steps");
             yield return Walk(path[1], "landing", .16f);
             Require(pilot.OnGround && pilot.WalkerFeet.y > ground + .46f, "stair rise");
             Capture("entrance");
             Mark("door-stop");
-            yield return Face(new Vector2(-1225.38f,-330.69f));
+            yield return Face(TavdaSpace.XZ(-1225.38f,-330.69f));
             Controls(1);
             float until = Time.time + .65f;
             while (Time.time < until) yield return End;
@@ -288,14 +296,14 @@ namespace Kvartal.Vehicles.Pilot
             yield return Walk(path[9], "seam-east", .22f);
             yield return Walk(path[10], "walk-south");
             Require(world.At(pilot.WalkerFeet) == "Q02" && pilot.OnGround, "Q02 arrival");
-            yield return Face(new Vector2(-1224.9f, -169.2f), 2);
+            yield return Face(TavdaSpace.XZ(-1224.9f, -169.2f), 2);
             Capture("kirova");
             yield return Walk(path[11], "crosswalk");
             yield return Walk(path[12], "walk-north");
             Require(world.At(pilot.WalkerFeet) == "Q01" && pilot.OnGround, "return to Q01");
             var car = pilot.Car.transform;
-            yield return Walk(Flat(car.TransformPoint(new Vector3(-1.94f,0,3.1f))), "driver-approach", .28f, true);
-            yield return Walk(Flat(car.TransformPoint(new Vector3(-1.72f,0,.02f))), "driver-door");
+            yield return Walk(Flat(car.TransformPoint(TavdaGuide.DoorApproach)), "driver-approach", .28f, true);
+            yield return Walk(Flat(car.TransformPoint(TavdaGuide.DriverStand)), "driver-door");
             yield return Face(Flat(pilot.Car.DriverDoor), 13);
             Require(pilot.AtDriverDoor() && pilot.OnGround, "driver side unreachable");
             Capture("driver");
@@ -332,7 +340,7 @@ namespace Kvartal.Vehicles.Pilot
                 }
             }
             Require(motionCheck && car.Contacts == 4 && world.At(car.transform.position) == "Q02", "four-wheel crossing");
-            Require(Mathf.Abs(car.transform.position.x + 1222.9f) < 2.2f, "off road after seam");
+            Require(Mathf.Abs(car.transform.position.x - 1222.9f) < 2.2f, "off road after seam");
             Mark("brake");
             Controls(brake:true);
             while (car.Speed > .10f && Time.time < until) yield return End;
@@ -353,14 +361,14 @@ namespace Kvartal.Vehicles.Pilot
             var feet = pilot.WalkerFeet;
             yield return Walk(Flat(feet + car.transform.forward * 3f), "after-exit");
             Require(pilot.OnGround && Vector3.Distance(feet,pilot.WalkerFeet) > 2f, "exit movement");
-            yield return Face(new Vector2(-1227.9f,-172.5f), 1);
+            yield return Face(TavdaSpace.XZ(-1227.9f,-172.5f), 1);
             Capture("frontage");
         }
 
         IEnumerator LookAtLot(long feature, float yaw, float pitch, string label)
         {
             yield return Settle();
-            float radians = yaw * Mathf.Deg2Rad;
+            float radians = -yaw * Mathf.Deg2Rad;
             yield return Face(Flat(pilot.WalkerFeet) + 12 * new Vector2(Mathf.Sin(radians), Mathf.Cos(radians)), pitch);
             yield return Rest(6);
             Require(world.Loaded("K" + feature), "missing lot " + feature);
@@ -372,6 +380,10 @@ namespace Kvartal.Vehicles.Pilot
                 hit.collider.TryGetComponent<TavdaAddress>(out var address)) first = address.Feature;
             Debug.Log(FormattableString.Invariant($"KV-TAVDA LOT expected={feature} contact={first} at={camera.position:F3} view={camera.eulerAngles:F1}"));
             Require(first == feature, "Kirova frontage contact " + feature);
+            var expected = Array.Find(world.Release.lots, entry => entry.feature == feature);
+            var shown = world.GetComponent<TavdaGuide>().ViewedAddress;
+            Require(expected != null && shown == "Kirova " + expected.label, "Stale address " + shown + " for " + feature);
+            Debug.Log($"KV-TAVDA ADDRESS hit={feature} displayed={shown}");
             Capture(label);
         }
 
@@ -405,6 +417,7 @@ namespace Kvartal.Vehicles.Pilot
             Require(world.Loaded("Q06") && world.Loads > writes && world.At(pilot.WalkerFeet) == "Q01",
                 "live north neighbor failed to return");
             TavdaLandmarks.Check(world);
+            Require(world.GetComponent<TavdaGuide>().BackAtSchool, "return guide incomplete");
             Capture("return");
             Debug.Log($"KV-TAVDA RETURN live=true neighbor=Q06 loaded={world.Loads} unloaded={world.Unloads}");
         }
@@ -456,7 +469,7 @@ namespace Kvartal.Vehicles.Pilot
             foreach (var c in world.Release.cells)
             {
                 float[] b = c.bounds;
-                var flat = new Vector2(.5f*(b[0]+b[2]), .5f*(b[1]+b[3]));
+                var flat = TavdaSpace.XZ(.5f*(b[0]+b[2]), .5f*(b[1]+b[3]));
                 Require(world.Ground(flat, out var center), "floor at " + c.id);
                 world.TestWindow(center);
                 yield return Settle();

@@ -15,11 +15,11 @@ namespace Kvartal.Vehicles.Pilot
     [DisallowMultipleComponent]
     public sealed class TavdaWorld : MonoBehaviour
     {
-        internal static readonly Vector2 Gate = new Vector2(-1229.36f, -317.85f);
-        internal static readonly Vector2 Crossing = new Vector2(-1220.9826f, -206f);
-        internal static readonly Vector2 Parking = new Vector2(-1217.52f, -226f);
-        internal const float CarYaw = -13.00264f;
-        internal const float GateYaw = 162.8f;
+        internal static readonly Vector2 Gate = TavdaSpace.XZ(-1229.36f, -317.85f);
+        internal static readonly Vector2 Crossing = TavdaSpace.XZ(-1220.9826f, -206f);
+        internal static readonly Vector2 Parking = TavdaSpace.XZ(-1217.52f, -226f);
+        internal const float CarYaw = 13.00264f;
+        internal const float GateYaw = -162.8f;
         internal const float Seam = -206f;
 
         readonly Dictionary<string, Batch> loaded = new Dictionary<string, Batch>(StringComparer.Ordinal);
@@ -244,6 +244,9 @@ namespace Kvartal.Vehicles.Pilot
 
         void Evaluate(Vector3 actor, Vector3 vehicle)
         {
+            // All spatial queries against the release use its original half-open bounds.
+            actor = TavdaSpace.ToMap(actor);
+            vehicle = TavdaSpace.ToMap(vehicle);
             occupied.Clear();
             foreach (var c in data.Index.cells)
                 if ((!pairOnly || c.id == "Q01" || c.id == "Q02") && c.Distance(vehicle) <= 36f * 36f)
@@ -315,6 +318,7 @@ namespace Kvartal.Vehicles.Pilot
 
         internal string At(Vector3 p)
         {
+            p = TavdaSpace.ToMap(p);
             foreach (var c in data.Index.cells)
                 if ((!pairOnly || c.id == "Q01" || c.id == "Q02") && c.Contains(p)) return c.id;
             return null;
