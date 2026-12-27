@@ -2,6 +2,7 @@
     "name": "Kvartal.Game",
     "rootNamespace": "Kvartal.Game",
     "references": [
-        "Kvartal.DemoRange"
+        "Kvartal.DemoRange",
+        "Kvartal.Vehicles.NivaPilot"
     ]
 }

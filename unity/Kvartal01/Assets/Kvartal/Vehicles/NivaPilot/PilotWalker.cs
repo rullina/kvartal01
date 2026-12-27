@@ -14,6 +14,7 @@ namespace Kvartal.Vehicles.Pilot
         readonly CharacterController body;
         readonly UnityPlayerWorld world;
         PlayerLocomotion locomotion;
+        bool crouchHeld;
 
         public PilotWalker(CharacterController body, PhysicsScene physics)
         {
@@ -27,9 +28,12 @@ namespace Kvartal.Vehicles.Pilot
         public bool OnGround => world.IsGrounded;
         public (double Crouch, double Prone) Stance => (locomotion.Crouch, locomotion.Prone);
 
+        public void BlockHeldJump(bool held) => locomotion.BlockHeldJump(held);
+
         /// <summary>Standing capsule with no momentum. A held jump key must be released before it jumps.</summary>
         public void Stand(bool jumpHeld)
         {
+            crouchHeld = false;
             locomotion = new PlayerLocomotion { StepProbe = world, Ladders = world };
             locomotion.BlockHeldJump(jumpHeld);
             world.SetGrounded(false);
@@ -39,13 +43,15 @@ namespace Kvartal.Vehicles.Pilot
         }
 
         /// <summary>Returns the horizontal displacement on the ground, in meters.</summary>
-        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds)
+        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds, bool controlsAccepted = true)
         {
             if (deltaSeconds <= 0f) return Vector3.zero;
+            // Neutral movement still simulates gravity. Missing controls are not a crouch release.
+            if (controlsAccepted) crouchHeld = input.Crouch;
             locomotion.Process(deltaSeconds);
             // Core uses Godot axes: forward is -Z and yaw turns the other way.
             var move = new CoreVector2(input.Move.x, -input.Move.y);
-            var command = new PlayerInput(move, -yawDegrees * Mathf.Deg2Rad, crouch: input.Crouch, run: input.Run,
+            var command = new PlayerInput(move, -yawDegrees * Mathf.Deg2Rad, crouch: crouchHeld, run: input.Run,
                 jumpHeld: input.Jump, toggleProne: input.Prone);
             Vector3 from = body.transform.position;
             locomotion.Tick(command, deltaSeconds, deltaSeconds, world);

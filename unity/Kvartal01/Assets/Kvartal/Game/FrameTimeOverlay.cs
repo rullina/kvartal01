@@ -1,4 +1,5 @@
 using System.IO;
+using Kvartal.Vehicles.Pilot;
 using UnityEngine;
 
 namespace Kvartal.Game
@@ -7,6 +8,7 @@ namespace Kvartal.Game
     internal sealed class FrameTimeOverlay : MonoBehaviour
     {
         FrameTimeCapture capture;
+        DriveTraceCapture drive;
         GUIStyle style;
         readonly GUIContent label = new GUIContent();
         Rect bounds;
@@ -27,7 +29,28 @@ namespace Kvartal.Game
             capture = new FrameTimeCapture(Path.Combine(Application.persistentDataPath, "FrameTimes"),
                 revision, Debug.LogWarning);
             Debug.Log("KV-FRAMES " + capture.PathLabel);
+            drive = new DriveTraceCapture(capture.PathLabel, revision, Debug.LogWarning);
+            if (drive.PathLabel != null)
+            {
+                Debug.Log("KV-DRIVE " + drive.PathLabel);
+                NivaPilot.DriveTraced += RecordDrive;
+            }
             enabled = true;
+        }
+
+        void RecordDrive(NivaPilot pilot, string kind, int sampleFrame, Vector2 move, bool brake, bool accepted)
+        {
+            if (pilot.gameObject.scene != gameObject.scene) return;
+            double now = Time.realtimeSinceStartupAsDouble;
+            NivaPilotCar car = pilot.ActiveCar;
+            if (car == null) return;
+            Vector3 position = car.transform.position;
+            drive.Record(kind, Time.frameCount, sampleFrame, now * 1000d,
+                Time.fixedTimeAsDouble * 1000d, Time.unscaledDeltaTime * 1000d,
+                Application.isFocused, Cursor.lockState == CursorLockMode.Locked, pilot.MenuPaused,
+                suspended || Time.timeScale <= 0f, pilot.IsDriving, accepted,
+                move.x, move.y, brake, pilot.VehicleSpeed, position.x, position.y, position.z, car.GetInstanceID());
+            if (drive.PathLabel == null) NivaPilot.DriveTraced -= RecordDrive;
         }
 
         void OnApplicationPause(bool paused)
@@ -42,6 +65,9 @@ namespace Kvartal.Game
 
         void OnDisable()
         {
+            NivaPilot.DriveTraced -= RecordDrive;
+            drive?.Dispose();
+            drive = null;
             capture?.Dispose();
             capture = null;
         }
@@ -51,7 +77,7 @@ namespace Kvartal.Game
         {
             float scale = Mathf.Clamp(height / 720f, .7f, 3f);
             float left = 20f * scale;
-            return new Rect(left, Mathf.Max(104f, 60f * scale),
+            return new Rect(left, Mathf.Max(104f, 96f * scale),
                 Mathf.Min(width - 2f * left, fontSize * 48f), fontSize * 4f);
         }
 
