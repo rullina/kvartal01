@@ -35,7 +35,7 @@ namespace Kvartal.Vehicles.Pilot
         float nextTrace;
         bool routeTrace;
         string traceRun;
-        bool controlsFocused, controlsLocked, appPaused;
+        bool controlsFocused, controlsLocked, appPaused, focusPausePending;
         int blockedFrame = -1, inputFrame = -1;
         string note;
         GUIStyle label;
@@ -51,8 +51,9 @@ namespace Kvartal.Vehicles.Pilot
             set
             {
                 if (inCutscene && !value && !Seated && walker != null && JumpKeyHeld())
-                    OnFoot.BlockHeldJump();
+                    OnFoot.BlockHeldJump(true);
                 SetGate(ref inCutscene, value);
+                if (!value) PauseAfterFocusLoss();
             }
         }
 
@@ -173,6 +174,7 @@ namespace Kvartal.Vehicles.Pilot
                     pauseMenu = new CourtyardPauseMenu(gameObject.scene,
                         Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable));
                 routeTrace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
+                PauseAfterFocusLoss();
                 traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
                 if (routeTrace && traceRun != "-")
                 {
@@ -188,6 +190,7 @@ namespace Kvartal.Vehicles.Pilot
 
         void OnDisable()
         {
+            focusPausePending = false;
             StopDrivingInput();
             pauseMenu?.Close();
             GroundDisplacement = Vector3.zero;
@@ -209,9 +212,22 @@ namespace Kvartal.Vehicles.Pilot
 
         void OnApplicationFocus(bool focused)
         {
-            if (!focused && !DrivingCheck) StopDrivingInput();
+            if (!focused && !DrivingCheck && isActiveAndEnabled)
+            {
+                StopDrivingInput();
+                focusPausePending = true;
+                PauseAfterFocusLoss();
+            }
             blockedFrame = ControlContext().Frame;
             ObserveControlState(focused, Cursor.lockState == CursorLockMode.Locked);
+        }
+
+        void PauseAfterFocusLoss()
+        {
+            // Focus can arrive before Start or before the cinematic restores time and audio.
+            if (!focusPausePending || pauseMenu == null || InCutscene) return;
+            focusPausePending = false;
+            if (!routeTrace && !DrivingCheck && !MenuPaused) pauseMenu.Escape();
         }
 
         void OnApplicationPause(bool paused)
@@ -233,6 +249,7 @@ namespace Kvartal.Vehicles.Pilot
                 if (!ComparisonOpen && !appPaused && before.Focused && EscapePressed()) pauseMenu.Escape();
                 if (pauseMenu.BlocksInput(before.Frame))
                 {
+                    if (!Seated && walker != null) OnFoot.BlockHeldJump(JumpKeyHeld());
                     // Resume blocks movement for this frame, but coasting and a held brake differ.
                     bool brake = GameplayBlocked || appPaused || (DrivingCheck ? CheckInput.Brake :
                         !before.Focused || JumpKeyHeld());
@@ -259,8 +276,10 @@ namespace Kvartal.Vehicles.Pilot
             if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false,
                 input.Run, input.Crouch, input.Jump, false);
             if (!Seated && (!walker.enabled || !walker.gameObject.activeInHierarchy)) return;
+            bool startedSeated = Seated;
             if (input.Interact) Interact();
             if (GameplayBlocked) return; // Exited can start a cinematic.
+            if (!DrivingCheck && startedSeated != Seated) look = Vector2.zero;
 
             if (Seated)
             {
@@ -269,12 +288,13 @@ namespace Kvartal.Vehicles.Pilot
                     RejectDrive(frame);
                     return;
                 }
-                if (!DrivingCheck && RecoverPressed())
+                if (startedSeated && !DrivingCheck && RecoverPressed())
                 {
                     StopDrivingInput();
                     car.Recover();
                 }
-                if (input.ChangeView)
+                // Scripted checks can request a cabin start. Physical C on entry was crouch.
+                if ((startedSeated || DrivingCheck) && input.ChangeView)
                 {
                     CabinView = !CabinView;
                     yaw = pitch = 0f;
@@ -292,7 +312,7 @@ namespace Kvartal.Vehicles.Pilot
             if (controlsAccepted && !paused && focused && locked) inputFrame = frame;
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
-            GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime);
+            GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime, controlsAccepted && !paused);
         }
 
         void SampleDrive(int frame, in PilotInput input)
