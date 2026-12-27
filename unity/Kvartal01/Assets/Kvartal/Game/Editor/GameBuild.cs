@@ -1,7 +1,9 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Kvartal.BenchTools;
+using Kvartal.DemoRange;
 using Kvartal.DemoRange.Editor;
 using Kvartal.Vehicles.Pilot.Editor;
 using UnityEditor;
@@ -63,7 +65,12 @@ namespace Kvartal.Game.Editor
         {
             string path = NivaPilotBuild.CreateCourtyard(revision);
             Scene scene = SceneManager.GetActiveScene();
-            new GameObject("Game").AddComponent<KvartalGame>().Configure(revision);
+            var ranges = scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<CourtyardRange>(true)).ToArray();
+            if (ranges.Length != 1 || !ranges[0].enabled || !ranges[0].gameObject.activeInHierarchy ||
+                !ranges[0].Pilot || !ranges[0].View || !ranges[0].Feet || !ranges[0].Yard)
+                throw new BuildFailedException("The game requires one active range, pilot, camera, player and yard.");
+            new GameObject("Game").AddComponent<KvartalGame>().Configure(revision, ranges[0]);
             if (!EditorSceneManager.SaveScene(scene, path)) throw new BuildFailedException($"Failed to save {path}.");
             return path;
         }

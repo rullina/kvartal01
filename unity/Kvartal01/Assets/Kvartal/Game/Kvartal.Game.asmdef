@@ -1,5 +1,7 @@
 {
     "name": "Kvartal.Game",
     "rootNamespace": "Kvartal.Game",
-    "references": []
+    "references": [
+        "Kvartal.DemoRange"
+    ]
 }
