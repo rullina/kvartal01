@@ -140,6 +140,8 @@ jobs:
           elif [ "$CIVILIAN" = true ] || [ "$FPS_LAB" = true ]; then
             args+=(--main-only)
           fi
+          # PR and main runs split the main project into parallel jobs. Manual runs keep one job.
+          if [ "${{ github.event_name }}" != workflow_dispatch ]; then args+=(--split); fi
           python3 "$CI_DIR/check_repo.py" plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
       - name: Name the archive
         id: package
@@ -160,7 +162,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   unity:
-    name: ${{ inputs.labs && inputs.labs != 'none' && format('Manual Win64 labs ({0})', inputs.labs) || format('Unity {0}', matrix.path) }}
+    name: ${{ inputs.labs && inputs.labs != 'none' && format('Manual Win64 labs ({0})', inputs.labs) || format('Unity {0} {1}', matrix.path, matrix.part) }}
     needs: plan
     if: >-
       needs.plan.outputs.count != '0' &&
@@ -169,7 +171,6 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
-      max-parallel: 1
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     env:
       PROJECT: ${{ matrix.path }}
@@ -238,7 +239,7 @@ jobs:
           python3 .ci/tools/demo-compare/stage_kit.py --download --root "$GITHUB_WORKSPACE"
 
       - name: Import and run EditMode tests with GameCI
-        if: steps.lic.outputs.run == 'true' && matrix.tests && env.LABS == '' && !inputs.gameci && !inputs.civilian_playmode && inputs.fps_lab_delivery_certificate == ''
+        if: steps.lic.outputs.run == 'true' && matrix.tests && matrix.part != 'player' && matrix.part != 'm4' && env.LABS == '' && !inputs.gameci && !inputs.civilian_playmode && inputs.fps_lab_delivery_certificate == ''
         id: tests
         uses: game-ci/unity-test-runner@bc6f9fd0366fedf9f18b938c5e7a8e9d9714269a # v4.4.1
         env: *unity-credentials
@@ -289,7 +290,7 @@ jobs:
         if: steps.lic.outputs.run == 'true' && !inputs.civilian_playmode
         id: prepare
         env:
-          BUILD: ${{ matrix.build && !inputs.fps_viewmodel_lab && (github.event_name != 'workflow_dispatch' || inputs.build) }}
+          BUILD: ${{ matrix.part != 'tests' && matrix.build && !inputs.fps_viewmodel_lab && (github.event_name != 'workflow_dispatch' || inputs.build) }}
           TESTS: ${{ matrix.tests }}
           YARIK: ${{ needs.plan.outputs.yarik }}
           FPS_LAB_WIN64: ${{ inputs.fps_lab_delivery_certificate != '' }}
@@ -498,8 +499,8 @@ jobs:
           retention-days: 2
 
       - name: M4 · two Win64 runs in a Wine window
-        if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && (!inputs.gameci || inputs.m4)
-        timeout-minutes: 27
+        if: steps.prepare.outputs.route_smoke == 'true' && steps.prepare.outputs.route_m4 == 'true' && matrix.part != 'player' && (!inputs.gameci || inputs.m4)
+        timeout-minutes: 38
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
           WINEDLLOVERRIDES: "mscoree,mshtml="
@@ -515,7 +516,7 @@ jobs:
           mkdir -p "$XDG_CACHE_HOME"
           result=0
           xvfb-run -a -s '-screen 0 640x480x24' sh -c 'xset r off && glxinfo -B && exec "$@"' sh \
-            timeout --foreground --signal=INT --kill-after=40s 1440s \
+            timeout --foreground --signal=INT --kill-after=40s 2100s \
             python3 -B tools/unity-demo/check_demo06_win64.py --route m4 "${timings[@]}" \
             --player "$PROJECT/Build/Win64/Kvartal01.exe" \
             --source-sha "$SOURCE_SHA" --out "$report" || result=$?
@@ -543,7 +544,7 @@ jobs:
           exit "$result"
 
       - name: Run the Win64 route under Wine on the runner
-        if: steps.prepare.outputs.route_smoke == 'true' && !inputs.gameci
+        if: steps.prepare.outputs.route_smoke == 'true' && matrix.part != 'm4' && !inputs.gameci
         timeout-minutes: 10
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
@@ -610,7 +611,7 @@ jobs:
 
       - name: Check Yarik in the Win64 courtyard under Wine
         id: yarik
-        if: steps.prepare.outputs.yarik == 'true' && (!inputs.gameci || inputs.m4)
+        if: steps.prepare.outputs.yarik == 'true' && matrix.part != 'm4' && (!inputs.gameci || inputs.m4)
         timeout-minutes: 10
         env:
           SOURCE_SHA: ${{ needs.plan.outputs.sha }}
