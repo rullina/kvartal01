@@ -154,7 +154,6 @@ namespace Kvartal.DemoReactions
         {
             info.IsTarget = IsAlive;
             info.Killed = tactics.Damage(info.Damage, info.Zone);
-            tactics.Interrupt();
             if (IsAlive) Notice(UnityAxes.ToUnity(info.Position - info.Velocity.Normalized() * 3));
             GameEvents.Publish(new ActorHit(this, info));
             GameEvents.Publish(new SwatSound(SwatCue.Hit, info.Position, Body.LastSurface));
@@ -287,12 +286,16 @@ namespace Kvartal.DemoReactions
             float elevation = Mathf.Atan2(offset.y, new Vector2(offset.x, offset.z).magnitude) * Mathf.Rad2Deg;
             pitch = Mathf.MoveTowards(pitch, Mathf.Clamp(elevation, -32, 32) * Aim, dt * 95);
             kick = Mathf.MoveTowards(kick, 0, dt * 22);
-            if (Body.NeedsPose) Rig.Pose(dt, Speed, turn, Crouch, Aim, pitch + kick);
+            if (Body.NeedsPose) Rig.Pose(dt, Body.Staggered ? Body.StepSpeed : Speed, turn, Crouch, Aim, pitch + kick + Body.SwayPitch);
             Body.Tick(dt);
 
             if (suspended || shared == null || !Peeking || Aim < .95f || Crouch > .1f) return;
             Vector3 muzzle = Rig.Muzzle.position;
             Vector3 goal = target - Vector3.up * .22f;
+            // D04's light-hit reaction perturbs the actual shot. Keep this deterministic across resets.
+            float error = 1 - Mathf.Clamp01(Body.AimFactor);
+            float sign = (Replies & 1) == 0 ? 1 : -1;
+            goal += (transform.right * sign + Vector3.up * .35f) * (error * .12f * (goal - muzzle).magnitude);
             bool aligned = Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(goal - muzzle, Vector3.up)) < 12;
             // Keep the receiver side of cover solid even when a long model protrudes through it.
             bool clear = visible && Clear(eye, muzzle) && Clear(muzzle, goal) &&

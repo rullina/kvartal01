@@ -79,7 +79,7 @@ namespace Kvartal.OfficerImpactLab.Tests
         [TestCase("B-control", 0, 0, true)]
         [TestCase("B49", 1, 0, true)]
         [TestCase("B50", 1, 1, true)]
-        [TestCase("B-series", 3, 1, true)]
+        [TestCase("B-series", 3, 0, true)]
         [TestCase("B-rise", 2, 2, true)]
         [TestCase("B-dead", 1, 1, false)]
         public void RealBulletPathSeparatesDamageFallAndFire(string id, int hits, int falls, bool alive)
@@ -93,6 +93,14 @@ namespace Kvartal.OfficerImpactLab.Tests
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
             Assert.That(stage.Events.Count(e => e.Kind == "hit" && e.Detail == "torso"), Is.EqualTo(hits));
             Assert.That(stage.Actor.Body.Down, Is.EqualTo(!alive));
+            if (id == "B49")
+                Assert.That(stage.Events.Single(e => e.Kind == "decision").Detail, Is.EqualTo("flinch"));
+            if (id == "B-series")
+            {
+                var impacts = stage.Events.Where(e => e.Kind == "hit").ToArray();
+                Assert.That(impacts.Select(e => e.Tick), Is.EqualTo(new[] { 0, 30, 60 }));
+                Assert.That(impacts.All(e => e.Damage == 28), Is.True);
+            }
             if (id == "B-rise") Assert.That(stage.Events.Any(e => e.Detail == "rifle_during_rise"), Is.True);
         }
 
@@ -126,6 +134,8 @@ namespace Kvartal.OfficerImpactLab.Tests
             while (stage.Tick <= 0) stage.Advance();
             var first = stage.Last;
             Assert.That(first.Dynamic, Is.EqualTo(14));
+            var held = stage.Actor.transform.Find("I-13 Rifle");
+            Assert.That(held && held.GetComponent<BoxCollider>() && held.GetComponent<Rigidbody>(), Is.True);
             Assert.That(first.Hp, Is.EqualTo(passive.Hp));
             Assert.That(Vector3.Distance(stage.Events.Single(e => e.Kind == "hit").Point, hit.Point), Is.LessThan(.001f));
             Assert.That(Vector3.Distance(first.Pelvis, passive.Pelvis), Is.LessThan(.001f));
@@ -153,10 +163,13 @@ namespace Kvartal.OfficerImpactLab.Tests
         {
             stage.Reset(blocked ? OfficerTrial.Obstacle : Trial("B50"), true, offset);
             bool rising = false;
+            string transitions = "";
             while (!stage.Complete)
             {
                 var previous = stage.Last;
                 var frame = stage.Advance();
+                if (previous.Mode != frame.Mode)
+                    transitions += $" {frame.Tick}={frame.Mode}@{frame.Pelvis:F2}";
                 Assert.That(frame.RiseIK, Is.EqualTo(frame.Mode == "rising"));
                 if (frame.RiseIK)
                 {
@@ -180,7 +193,8 @@ namespace Kvartal.OfficerImpactLab.Tests
             }
             Assert.That(rising, Is.True);
             if (!blocked) Assert.That(stage.Events.Any(e => e.Detail == "block_clearance"), Is.False);
-            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"),
+                $"tick={stage.Last.Tick} pelvis={stage.Last.PhysicalPelvis:F3} root={stage.Actor.transform.position:F3} history={transitions}");
             Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
         }
@@ -214,7 +228,8 @@ namespace Kvartal.OfficerImpactLab.Tests
             Assert.That(reached, Is.True);
             Assert.That(separation, Is.GreaterThan(.1f));
             while (!stage.Complete) stage.Advance();
-            Assert.That(stage.Last.Mode, Is.EqualTo("animated"));
+            Assert.That(stage.Last.Mode, Is.EqualTo("animated"),
+                $"tick={stage.Last.Tick} pelvis={stage.Last.PhysicalPelvis:F3} root={stage.Actor.transform.position:F3}");
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
         }
 

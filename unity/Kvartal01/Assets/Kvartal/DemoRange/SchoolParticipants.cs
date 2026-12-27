@@ -66,7 +66,7 @@ namespace Kvartal.DemoRange
             public void UpdatePose()
             {
                 var body = Actor.Body;
-                bool physical = body.Staggered || body.Down || body.Rising;
+                bool physical = body.Reacting || body.Down || body.Rising;
                 if (physical != PhysicsPose)
                 {
                     PhysicsPose = physical;
@@ -143,6 +143,8 @@ namespace Kvartal.DemoRange
                 actor.name = marker.name;
                 actor.Initialize();
                 actor.AlertOnSight = false;
+                actor.Body.Armored = false;
+                actor.Body.CanStandAt = feet => setup.CanRejoin(actor, feet, out _);
                 var civilian = new Participant(actor, Instantiate(visual, actor.transform, false),
                     setup.adults.Count);
                 setup.adults.Add(civilian);

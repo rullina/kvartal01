@@ -313,7 +313,8 @@ namespace Kvartal.OfficerImpactLab
             bullets.Step(OfficerTrial.Step, world);
             if (hitsBefore != Actor.Body.HitCount)
             {
-                Add("decision", downBefore ? "already_down" : Actor.Body.Down ? "fall" : "stagger");
+                Add("decision", downBefore ? "already_down" : Actor.Body.Down ? "fall" :
+                    Actor.Body.Staggered ? "stagger" : "flinch");
                 // PhysX exposes force converted to this step's acceleration input. Multiplying
                 // by dt recovers the accumulated net impulse, including the stock fall forces.
                 foreach (var rb in parts)

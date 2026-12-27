@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-27",
-  "base": "c8f9139",
+  "base": "690ae3a",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
   "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open. Systems describe the source changes in this branch. Check them in the combined Windows build.",
   "current": "P1",
@@ -141,7 +141,7 @@
       "problems": ["Routing assumes flat ground. With no path, the officer waits and retries every 0.5 seconds.", "Draft #400 tests decisions on simulated bodies. The live officer still needs patrol, search after losing sight, flanking and retreat.", "Arena dummies do not see, decide, walk or shoot."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoReactions", "unity/Kvartal01/Assets/Kvartal/DemoRange", "unity/Kvartal01/Assets/Kvartal/Actors"]},
     {"id": "physics", "name": "Body physics and balance", "state": "demo", "phase": "P2",
-      "today": "The officer uses a PhysX ragdoll that can get up. In the combat room ARSA and Open Delirium++ bodies can brace and briefly touch the car.",
+      "today": "The officer uses a PhysX ragdoll that can get up. In the combat room ARSA and Open Delirium++ bodies can brace and briefly touch the car. Light hits disturb aim. After a fall the officer checks ground support and clearance before rising.",
       "problems": ["Each arena dummy has a flat floor and a car, without stairs, walls or other bodies. Dummies cannot walk.", "Check that the officer gets up on the ground and clear of walls.", "The three-engine comparison in #393 is separate. An extended Open Delirium++ replay showed a raised foot. Compare all three before choosing."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoCompare", "tools/demo-compare", "unity/Kvartal01/Assets/Kvartal/DemoReactions/Body"]},
     {"id": "civilians", "name": "Civilians", "state": "demo", "phase": "P2",
