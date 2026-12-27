@@ -43,11 +43,13 @@ namespace Kvartal.Vehicles.Pilot
         }
 
         /// <summary>Returns the horizontal displacement on the ground, in meters.</summary>
-        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds, bool controlsAccepted = true)
+        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds,
+            bool controlsAccepted = true, bool followWalkableSlopes = false)
         {
             if (deltaSeconds <= 0f) return Vector3.zero;
             // Neutral movement still simulates gravity. Missing controls are not a crouch release.
             if (controlsAccepted) crouchHeld = input.Crouch;
+            world.FollowWalkableSlopes = followWalkableSlopes;
             locomotion.Process(deltaSeconds);
             // Core uses Godot axes: forward is -Z and yaw turns the other way.
             var move = new CoreVector2(input.Move.x, -input.Move.y);

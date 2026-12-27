@@ -313,7 +313,8 @@ namespace Kvartal.Vehicles.Pilot
             if (controlsAccepted && !paused && focused && locked) inputFrame = frame;
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
-            GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime, controlsAccepted && !paused);
+            GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime, controlsAccepted && !paused,
+                followWalkableSlopes: InTavda);
         }
 
         void SampleDrive(int frame, in PilotInput input)

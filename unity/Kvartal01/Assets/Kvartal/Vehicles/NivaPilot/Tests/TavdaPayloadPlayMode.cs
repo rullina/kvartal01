@@ -72,6 +72,66 @@ namespace Kvartal.Vehicles.Pilot.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShortStepsOnKirovaGradeStopJumpLandAndLeaveTheEdge()
+        {
+            var ramp = new GameObject("Test grade");
+            var actor = new GameObject("Test walker");
+            try
+            {
+                var start = new Vector3(-1110, 37, -144);
+                ramp.transform.SetPositionAndRotation(start, Quaternion.Euler(0, 0, 2.8f));
+                var box = ramp.AddComponent<BoxCollider>();
+                box.center = Vector3.down * .5f;
+                box.size = new Vector3(14, 1, 4);
+                actor.transform.position = start + .08f * Vector3.up;
+                var body = actor.AddComponent<CharacterController>();
+                body.minMoveDistance = 0f;
+                var walker = new PilotWalker(body, Physics.defaultPhysicsScene);
+                Physics.SyncTransforms();
+                var right = new NivaPilot.PilotInput(Vector2.right, default, false, false, false);
+                var jump = new NivaPilot.PilotInput(default, default, false, false, false, false, false, true, false);
+                for (int i = 0; i < 30; ++i)
+                    walker.Step(default, 0, 1f / 60, followWalkableSlopes: true);
+                Assert.IsTrue(walker.OnGround);
+                for (int i = 0; i < 1200; ++i)
+                {
+                    walker.Step(right, 0, i % 2 == 0 ? .00065f : .0012f, followWalkableSlopes: true);
+                    Assert.IsTrue(walker.OnGround, "Contact lost on the grade at step " + i);
+                }
+                Assert.Greater(actor.transform.position.x, start.x + 2.5f);
+                Assert.Greater(actor.transform.position.y, start.y + .1f);
+                for (int i = 0; i < 1000; ++i)
+                    walker.Step(default, 0, .001f, followWalkableSlopes: true);
+                var stop = actor.transform.position;
+                for (int i = 0; i < 500; ++i)
+                {
+                    walker.Step(default, 0, .001f, followWalkableSlopes: true);
+                    Assert.IsTrue(walker.OnGround, "Contact lost at rest");
+                }
+                Assert.Less(Vector3.Distance(stop, actor.transform.position), .02f);
+                walker.Step(jump, 0, 1f / 60, followWalkableSlopes: true);
+                Assert.IsFalse(walker.OnGround, "Jump was snapped down");
+                for (int i = 0; i < 18; ++i)
+                    walker.Step(default, 0, 1f / 60, followWalkableSlopes: true);
+                Assert.Greater(actor.transform.position.y, stop.y + .5f);
+                for (int i = 0; i < 60; ++i)
+                    walker.Step(default, 0, 1f / 60, followWalkableSlopes: true);
+                Assert.IsTrue(walker.OnGround, "Landing failed");
+                for (int i = 0; i < 110; ++i)
+                    walker.Step(right, 0, 1f / 60, followWalkableSlopes: true);
+                Assert.Greater(actor.transform.position.x, start.x + 7.5f);
+                Assert.IsFalse(walker.OnGround, "Edge reported a floor");
+                Assert.Less(actor.transform.position.y, start.y - .5f);
+            }
+            finally
+            {
+                Object.Destroy(actor);
+                Object.Destroy(ramp);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator PrivatePayloadLoadsRouteAndReleasesTerrainAndCells()
         {
             string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tavda"));

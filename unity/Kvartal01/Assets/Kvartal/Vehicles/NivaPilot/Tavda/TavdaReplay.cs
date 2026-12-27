@@ -363,7 +363,8 @@ namespace Kvartal.Vehicles.Pilot
             float radians = yaw * Mathf.Deg2Rad;
             yield return Face(Flat(pilot.WalkerFeet) + 12 * new Vector2(Mathf.Sin(radians), Mathf.Cos(radians)), pitch);
             yield return Rest(6);
-            Require(pilot.OnGround && world.Loaded("K" + feature), "missing lot " + feature);
+            Require(world.Loaded("K" + feature), "missing lot " + feature);
+            Require(pilot.OnGround, "walker lost ground at lot " + feature + " feet=" + pilot.WalkerFeet);
             var camera = pilot.View.transform;
             long first = 0;
             if (Physics.Raycast(camera.position, camera.forward, out var hit, 28f,

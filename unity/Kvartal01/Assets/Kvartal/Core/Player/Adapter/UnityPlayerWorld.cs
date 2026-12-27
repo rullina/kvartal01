@@ -42,6 +42,9 @@ namespace Kvartal.Core.Player.Adapter
 
         public bool IsGrounded => grounded;
 
+        /// <summary>Keep floor contact on shallow grades during very short moves far from the origin.</summary>
+        public bool FollowWalkableSlopes { get; set; }
+
         public void SetGrounded(bool value) => grounded = value;
 
         /// <summary>Current capsule extends up from the feet with the CharacterController radius.</summary>
@@ -67,14 +70,25 @@ namespace Kvartal.Core.Player.Adapter
             controller.center = new Vector3(0, capsule.CenterY, 0);
             float dt = (float)gameDelta;
             Vector3 before = body.position;
-            controller.Move(ToUnity(velocity) * dt);
+            Vector3 requested = ToUnity(velocity);
+            Vector3 motion = requested * dt;
+            CollisionFlags flags = controller.Move(motion);
             bool onGround = controller.isGrounded;
             if (!onGround && grounded && velocity.Y <= 0f)
                 onGround = SnapToFloor();
             grounded = onGround;
-            Vector3 applied = dt > 0f ? (body.position - before) / dt : Vector3.zero;
-            // On ground contact, zero velocity into the floor as in move_and_slide.
-            if (onGround && applied.y < 0f)
+            Vector3 delta = body.position - before;
+            Vector3 applied = dt > 0f ? delta / dt : Vector3.zero;
+            // At 1.1 km a single float increment is 0.122 mm. Feeding that error into
+            // the next millisecond tick can keep a stopped walker sliding indefinitely.
+            if (FollowWalkableSlopes && dt > 0f && (flags & CollisionFlags.Sides) == 0)
+            {
+                const float rounding = .00015f;
+                if (Mathf.Abs(delta.x - motion.x) < rounding) applied.x = requested.x;
+                if (Mathf.Abs(delta.z - motion.z) < rounding) applied.z = requested.z;
+            }
+            // A rise along the floor must not seed an upward impulse on the next tick.
+            if (onGround && (applied.y < 0f || (FollowWalkableSlopes && velocity.Y <= 0f)))
                 applied.y = 0f;
             return new PlayerMotion(ToCore(applied), onGround);
         }
@@ -82,13 +96,17 @@ namespace Kvartal.Core.Player.Adapter
         /// <summary>floor_snap_length snaps to floors closer than 0.3 m and no steeper than 50°.</summary>
         private bool SnapToFloor()
         {
-            CapsulePoints(body.position, controller.height, out var p1, out var p2);
-            if (!physics.CapsuleCast(p1, p2, Radius * 0.99f, Vector3.down, out RaycastHit hit, FloorSnapLength, mask,
+            // A cast starting inside the floor can miss it. Lift only the query by two
+            // skin widths and subtract that distance again to keep the same step limit.
+            float lift = FollowWalkableSlopes ? 2f * controller.skinWidth : 0f;
+            CapsulePoints(body.position + Vector3.up * lift, controller.height, out var p1, out var p2);
+            if (!physics.CapsuleCast(p1, p2, Radius * 0.99f, Vector3.down, out RaycastHit hit, FloorSnapLength + lift, mask,
                     QueryTriggerInteraction.Ignore))
                 return false;
             if (Vector3.Angle(hit.normal, Vector3.up) > FloorMaxAngle)
                 return false;
-            controller.Move(Vector3.down * hit.distance);
+            if (hit.distance > lift)
+                controller.Move(Vector3.down * (hit.distance - lift));
             return true;
         }
 
