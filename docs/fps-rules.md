@@ -117,7 +117,7 @@ Godot's `Camera3D.fov` defaults to vertical (`keep_aspect = KEEP_HEIGHT`). Playe
 
 ## 8. Navigation and objectives
 
-1. Show a short objective line (`Цель: …`) and optionally an arrow or marker. Players needn't remember Yarik's words [Practice].
+1. Show a short objective line such as `Objective: …` (`Цель: …` in Russian) and optionally an arrow or marker. Players needn't remember Yarik's words [Practice].
 2. Draw the eye with a bright patch, movement, sound or color before relying on an arrow [Practice].
 3. Make landmarks distinct at a distance. Use stairs, a burning window, a red door or a helicopter to distinguish similar corridors.
 4. Number school rooms (101, 203…) and make signs legible from 10 m [Practice].
