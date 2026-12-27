@@ -93,6 +93,8 @@ namespace Kvartal.OfficerImpactLab.Tests
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
             Assert.That(stage.Events.Count(e => e.Kind == "hit" && e.Detail == "torso"), Is.EqualTo(hits));
             Assert.That(stage.Actor.Body.Down, Is.EqualTo(!alive));
+            if (id == "B49")
+                Assert.That(stage.Events.Single(e => e.Kind == "decision").Detail, Is.EqualTo("flinch"));
             if (id == "B-series")
             {
                 var impacts = stage.Events.Where(e => e.Kind == "hit").ToArray();

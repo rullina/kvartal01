@@ -6,6 +6,14 @@ import officer_lab_report as report
 
 
 class OfficerLabReportTests(unittest.TestCase):
+    def test_light_contact_preserves_control(self):
+        events = {"B49": [dict(kind="decision", detail="flinch", tick="0", hp="263.25")]}
+        self.assertIn("Flinch", next(report.gameplay_rows(events)))
+        self.assertEqual(report.control_summary(dict(outcome="held_mode", control_return_ms=0)),
+                         "Control stayed active.")
+        self.assertIn("did not return", report.control_summary(dict(outcome="disabled", control_return_ms="")))
+        self.assertIn("130 ms", report.control_summary(dict(outcome="stagger_recovered", control_return_ms=130)))
+
     def setUp(self):
         self.inputs, self.frames, self.events = [], {}, {}
         for i in range(1, 6):

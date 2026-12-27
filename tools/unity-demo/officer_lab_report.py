@@ -351,7 +351,7 @@ def extra_player(trial, recordings):
 
 
 def gameplay_rows(events):
-    decisions = {"fall": "Fall command", "stagger": "Stagger", "already_down": "Already down"}
+    decisions = {"fall": "Fall command", "stagger": "Stagger", "flinch": "Flinch", "already_down": "Already down"}
     for trial in EXPECTED_B:
         for event in events.get(trial, ()):
             amount = ""
@@ -367,6 +367,14 @@ def gameplay_rows(events):
                 continue
             fields = (trial, event["tick"], ms(event["tick"]), label, amount, event["hp"])
             yield "<tr>" + "".join(f"<td>{display(field)}</td>" for field in fields) + "</tr>"
+
+
+def control_summary(row):
+    if row["outcome"] == "held_mode":
+        return "Control stayed active."
+    if row["control_return_ms"] == "":
+        return "Control did not return during the trial."
+    return f"Control returned after {display(row['control_return_ms'])} ms."
 
 
 def fall_summary(heavy, series):
@@ -401,8 +409,8 @@ def report(folder, output, ci_url, settings, totals, checks, perf, frames, event
                 "The impulse prompted no independent step. A separate series tested in-game hits.",
         "CAPTURE_STATUS": note,
         "BEST": f"Armor took 49 damage. HP {best['hp_before']} → {best['hp_after']}. Fall commands: {best['fall_commands']}. "
-                f"Control returned after {display(best['control_return_ms'])} ms. "
-                f"Barrel deviation reached {display(best['max_aim_deviation_first_reaction_deg'])}° before then. "
+                f"{control_summary(best)} "
+                f"Barrel deviation reached {display(best['max_aim_deviation_first_reaction_deg'])}° during the first reaction. "
                 f"The required grip gap peaked at {display(best['max_grip_cm_required'])} cm.",
         "PROBLEM": f"Repeat input while rising triggered {problem['fall_commands']} fall commands in one take. "
                    f"The left hand moved {display(problem['max_grip_cm_all'])} cm from its support, including time on the floor. "

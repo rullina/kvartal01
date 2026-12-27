@@ -154,7 +154,6 @@ namespace Kvartal.DemoReactions
         {
             info.IsTarget = IsAlive;
             info.Killed = tactics.Damage(info.Damage, info.Zone);
-            tactics.Interrupt();
             if (IsAlive) Notice(UnityAxes.ToUnity(info.Position - info.Velocity.Normalized() * 3));
             GameEvents.Publish(new ActorHit(this, info));
             GameEvents.Publish(new SwatSound(SwatCue.Hit, info.Position, Body.LastSurface));
