@@ -43,7 +43,7 @@ namespace Kvartal.Vehicles.Pilot
         }
 
         /// <summary>Returns the horizontal displacement on the ground, in meters.</summary>
-        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds, bool controlsAccepted)
+        public Vector3 Step(in NivaPilot.PilotInput input, float yawDegrees, float deltaSeconds, bool controlsAccepted = true)
         {
             if (deltaSeconds <= 0f) return Vector3.zero;
             // Neutral movement still simulates gravity. Missing controls are not a crouch release.
