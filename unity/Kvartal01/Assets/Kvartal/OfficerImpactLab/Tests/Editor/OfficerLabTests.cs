@@ -79,7 +79,7 @@ namespace Kvartal.OfficerImpactLab.Tests
         [TestCase("B-control", 0, 0, true)]
         [TestCase("B49", 1, 0, true)]
         [TestCase("B50", 1, 1, true)]
-        [TestCase("B-series", 3, 1, true)]
+        [TestCase("B-series", 3, 0, true)]
         [TestCase("B-rise", 2, 2, true)]
         [TestCase("B-dead", 1, 1, false)]
         public void RealBulletPathSeparatesDamageFallAndFire(string id, int hits, int falls, bool alive)
@@ -93,6 +93,12 @@ namespace Kvartal.OfficerImpactLab.Tests
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
             Assert.That(stage.Events.Count(e => e.Kind == "hit" && e.Detail == "torso"), Is.EqualTo(hits));
             Assert.That(stage.Actor.Body.Down, Is.EqualTo(!alive));
+            if (id == "B-series")
+            {
+                var impacts = stage.Events.Where(e => e.Kind == "hit").ToArray();
+                Assert.That(impacts.Select(e => e.Tick), Is.EqualTo(new[] { 0, 30, 60 }));
+                Assert.That(impacts.All(e => e.Damage == 28), Is.True);
+            }
             if (id == "B-rise") Assert.That(stage.Events.Any(e => e.Detail == "rifle_during_rise"), Is.True);
         }
 

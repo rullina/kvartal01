@@ -1,58 +1,81 @@
 using System;
+using Kvartal.Contracts;
 
 namespace Kvartal.DemoReactions
 {
-    // One instance per standing actor. SwatBody owns falling, recovery and death.
+    // Adapted from Claude's #456 Footing. Raw impacts affect balance separately from HP.
     internal sealed class SwatBalance
     {
-        const float StaggerSeconds = .35f, BurstSeconds = 2f;
-        const float HeavyDamage = 50f, HeavyImpulseNs = 80f;
-        float staggerLeft, penalty, burstLeft;
-        int hits;
+        const double Hold = .4, Recovery = .6, StumbleAt = .55, SteadyAt = .30;
+        double load, hold, clock, flinch;
+        public float Balance => (float)(1 - load);
+        public bool Staggered { get; private set; }
+        public bool Reacting => Staggered || flinch > 0;
+        public Vec3 Drift { get; private set; }
+        public float SwayPitch => (float)(9 * load * Math.Sin(clock * 5.1 + 1.7));
 
-        public bool Staggered => staggerLeft > 0;
-        public float AimFactor => 1f - penalty * (staggerLeft / StaggerSeconds);
-
-        // Use the stronger signal from one impact. Armor modifies HP separately.
-        public bool Hit(double damage, float impulseNs = 0f)
+        // True transfers control to the ragdoll. One event contributes one load.
+        public bool Hit(string zone, double damage, bool armored, Vec3 push)
         {
-            double strength = Math.Max(
-                damage > 0 && !double.IsInfinity(damage) ? damage / HeavyDamage : 0,
-                impulseNs > 0 && !float.IsInfinity(impulseNs) ? impulseNs / HeavyImpulseNs : 0);
-            if (strength <= 0) return false;
-
-            // Preserve the D2 three-hit window measured from the first hit.
-            if (burstLeft <= 0)
+            if (!(damage > 0) || !double.IsFinite(damage)) return false;
+            if (zone == "head" || damage >= 50) return true;
+            double share = zone switch
             {
-                burstLeft = BurstSeconds;
-                hits = 0;
-            }
-            if (++hits >= 3 || strength >= 1)
-            {
-                Reset();
-                return true;
-            }
+                "leg" => .42, "torso" => armored ? .24 : .40, "arm" => .16, _ => .30
+            };
+            double rounds = damage / 25;
+            return Disturb(share * rounds, push, (float)((armored && zone == "torso" ? 1.1 : .7) * rounds));
+        }
 
-            // Successive light hits add to the unrecovered error. Never gate fire.
-            penalty = Math.Min(.8f, 1f - AimFactor + .8f * (float)strength);
-            staggerLeft = StaggerSeconds;
+        public bool Vehicle(float impulseNs, Vec3 push)
+        {
+            if (!(impulseNs > 0) || !float.IsFinite(impulseNs)) return false;
+            return impulseNs >= 80 || Disturb(impulseNs / 80d, push, impulseNs / 75f);
+        }
+
+        bool Disturb(double amount, Vec3 push, float speed)
+        {
+            load = Math.Min(1, load + amount);
+            if (load >= 1) return true;
+            hold = Hold;
+            flinch = .35;
+            Staggered |= load >= StumbleAt;
+            if (Staggered && push.IsFinite)
+            {
+                Drift += push.WithY(0).Normalized() * speed;
+                if (Drift.Length > 1.6f) Drift = Drift.Normalized() * 1.6f;
+            }
             return false;
         }
 
         public void Tick(float dt)
         {
-            if (!(dt > 0) || float.IsInfinity(dt)) return;
-            burstLeft = Remaining(burstLeft, dt);
-            staggerLeft = Remaining(staggerLeft, dt);
+            if (!(dt > 0) || !float.IsFinite(dt)) return;
+            clock += dt;
+            flinch = Math.Max(0, flinch - dt);
+            load = Math.Max(0, load - Recovery * Math.Max(0, dt - hold));
+            hold = Math.Max(0, hold - dt);
+            Drift *= (float)Math.Exp(-2.5 * dt);
+            if (load <= SteadyAt)
+            {
+                Staggered = false;
+                Brace();
+            }
         }
 
-        // A hundred 20 ms ticks must expire a two-second window.
-        static float Remaining(float left, float dt) => left - dt > .00001f ? left - dt : 0f;
+        public void Brace() => Drift = Vec3.Zero;
+
+        public void Stand()
+        {
+            Reset();
+            load = .45;
+        }
 
         public void Reset()
         {
-            staggerLeft = penalty = burstLeft = 0;
-            hits = 0;
+            load = hold = clock = flinch = 0;
+            Staggered = false;
+            Brace();
         }
     }
 }

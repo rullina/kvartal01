@@ -1,4 +1,5 @@
 using Kvartal.Contracts;
+using Kvartal.Core.Ballistics;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -37,15 +38,49 @@ namespace Kvartal.DemoReactions.Tests
                 Normal = Vec3.Back, Velocity = Vec3.Forward * 32, Source = "rifle"
             };
             Assert.IsTrue(torso.BulletHit(hit));
-            Assert.IsTrue(Body.Staggered && Body.NeedsPose && !Body.Down);
-            Assert.That(Body.AimFactor, Is.EqualTo(.6f).Within(.001f));
-            Body.Tick(.36f);
+            Assert.IsTrue(Body.Reacting && !Body.Staggered && Body.NeedsPose && !Body.Down);
+            Assert.That(Body.AimFactor, Is.EqualTo(.76f).Within(.001f));
+            Body.Tick(.81f);
             Assert.AreEqual(1f, Body.AimFactor);
             hit.Damage = 50;
             Assert.IsTrue(torso.BulletHit(hit));
             Assert.IsTrue(actor.IsAlive && Body.Down);
             Assert.AreEqual(0f, Body.AimFactor);
             Assert.AreEqual(14, Body.DynamicCount);
+        }
+
+        // Integration check with D03. A light hit must perturb the actual second round,
+        // not stop decisions, cancel the burst or just move the rendered rifle.
+        [Test]
+        public void LightHitDuringBurstStillFiresWithDispersion()
+        {
+            var eye = new GameObject("Target eye").transform;
+            eye.position = actor.transform.position + new Vector3(0, 1.59f, 7);
+            var sim = new BulletSimulator();
+            try
+            {
+                actor.Bind(actor.transform, actor.transform, eye, sim);
+                for (int i = 0; i < 150 && actor.Replies == 0; ++i) actor.Tick(.02f);
+                Assert.AreEqual(1, actor.Replies);
+                var torso = System.Array.Find(actor.GetComponentsInChildren<SwatSegment>(), s => s.Zone == "torso");
+                Assert.IsTrue(torso.BulletHit(new BulletHitInfo
+                {
+                    Damage = 25, Position = UnityAxes.ToCore(Chest),
+                    Normal = Vec3.Forward, Velocity = Vec3.Back * 32, Source = "rifle"
+                }));
+                for (int i = 0; i < 12 && actor.Replies == 1; ++i) actor.Tick(.02f);
+                Assert.AreEqual(2, actor.Replies);
+                Assert.IsTrue(Body.Reacting && !Body.Staggered && !Body.Down);
+                var round = sim.Shots[1];
+                var direct = eye.position - Vector3.up * .22f - UnityAxes.ToUnity(round.Pos);
+                Assert.Greater(Vector3.Angle(direct, UnityAxes.ToUnity(round.Vel)), .3f);
+            }
+            finally
+            {
+                actor.enabled = false;
+                actor.ResetActor(); // Release the EditMode listener before destroying the target.
+                Object.DestroyImmediate(eye.gameObject);
+            }
         }
 
         [Test]
@@ -71,6 +106,43 @@ namespace Kvartal.DemoReactions.Tests
             Assert.IsFalse(Body.Down || Body.Rising || Body.Staggered);
             Assert.AreEqual(1f, Body.AimFactor);
             Assert.Zero(Body.DynamicCount);
+        }
+
+        [TestCase(8, false)]
+        [TestCase(9, true)]
+        [TestCase(10, false)]
+        [TestCase(11, true)]
+        public void StumbleBracesInsteadOfCrossingObstacle(int layer, bool trigger)
+        {
+            var origin = actor.transform.position;
+            var floor = new GameObject("Floor") { layer = 8 };
+            var wall = new GameObject("Blocker") { layer = layer };
+            try
+            {
+                floor.transform.position = origin - Vector3.up * .05f;
+                floor.AddComponent<BoxCollider>().size = new Vector3(4, .10f, 4);
+                wall.transform.position = origin + Vector3.up + Vector3.right * .41f;
+                var shape = wall.AddComponent<BoxCollider>();
+                shape.size = new Vector3(.01f, 2, 2);
+                shape.isTrigger = trigger;
+                Body.ApplyVehicleImpulse(Chest, Vector3.right * 60);
+                Assert.IsTrue(Body.Staggered);
+                Body.Tick(.02f);
+                Assert.AreEqual(origin, actor.transform.position);
+                Assert.Zero(Body.StepSpeed);
+                Assert.IsTrue(Body.Staggered && !Body.Down);
+
+                wall.SetActive(false);
+                actor.ResetActor();
+                Body.ApplyVehicleImpulse(Chest, Vector3.right * 60);
+                Body.Tick(.02f);
+                Assert.That(actor.transform.position.x - origin.x, Is.InRange(.005f, .05f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(floor);
+                Object.DestroyImmediate(wall);
+            }
         }
 
         [Test]

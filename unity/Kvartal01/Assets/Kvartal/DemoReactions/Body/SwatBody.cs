@@ -34,8 +34,18 @@ namespace Kvartal.DemoReactions
         // decides damage, collapse, rising and fire through the usual game path.
         public bool ExternalMotion { get; set; }
         public bool NeedsPose => !Down;
+        public bool Armored { get; set; } = true;
+        public Func<Vector3, bool> CanStandAt
+        {
+            get => recovery.CanStandAt;
+            set => recovery.CanStandAt = value;
+        }
         public bool Staggered => balance.Staggered;
-        public float AimFactor => Down || Rising || dead ? 0 : balance.AimFactor;
+        public bool Reacting => balance.Reacting;
+        public float Balance => Down || Rising || dead ? 0 : balance.Balance;
+        public float AimFactor => Balance;
+        public float StepSpeed => ExternalMotion ? 0 : balance.Drift.Length;
+        public float SwayPitch => balance.SwayPitch;
         public float RiseCrouch => Rising ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / RiseTime)) : 0;
         public int HitCount { get; private set; }
         public int SegmentCount => parts.Length;
@@ -187,7 +197,7 @@ namespace Kvartal.DemoReactions
             info.IsTarget = !dead;
             info.Killed = onContact != null && onContact(info);
             dead |= info.Killed;
-            if (dead || Down || Rising || balance.Hit(info.Damage))
+            if (dead || Down || Rising || balance.Hit(info.Zone, info.Damage, Armored, UnityAxes.ToCore(dir)))
             {
                 if (!Down) Fall(dir);
                 elapsed = 0;
@@ -206,7 +216,7 @@ namespace Kvartal.DemoReactions
                 !float.IsFinite(point.sqrMagnitude) || !float.IsFinite(impulse.sqrMagnitude) ||
                 impulse.sqrMagnitude < .0001f) return;
 
-            if (!Down && !Rising && !balance.Hit(0, impulse.magnitude))
+            if (!Down && !Rising && !balance.Vehicle(impulse.magnitude, UnityAxes.ToCore(impulse)))
             {
                 Flinch(Chest, point, impulse.normalized);
                 return;
@@ -265,7 +275,6 @@ namespace Kvartal.DemoReactions
         public void Tick(float dt)
         {
             elapsed += dt;
-            balance.Tick(dt);
             if (Down)
             {
                 ReadRagdoll();
@@ -290,8 +299,40 @@ namespace Kvartal.DemoReactions
                     }
                 }
             }
-            else Spring(dt);
+            else
+            {
+                balance.Tick(dt);
+                if (Staggered && !ExternalMotion && dt > 0)
+                {
+                    Stumble(dt);
+                    if (Down) return;
+                }
+                Spring(dt);
+            }
             if (!ExternalMotion) Follow(dt);
+        }
+
+        void Stumble(float dt)
+        {
+            var push = UnityAxes.ToUnity(balance.Drift);
+            if (push.sqrMagnitude < .0001f) return;
+            Physics.SyncTransforms();
+            var step = Vector3.ClampMagnitude(push * dt, .05f);
+            if (!recovery.TryStep(root.position, step, out var next, out bool ledge))
+            {
+                balance.Brace();
+                if (ledge) Fall(push.normalized);
+                return;
+            }
+            var before = root.position;
+            var spine = bones[Spine].rotation;
+            root.position = next;
+            var axis = Vector3.Cross(Vector3.up, push).normalized;
+            bones[Spine].rotation = Quaternion.AngleAxis((1 - Balance) * 14, axis) * spine;
+            if (recovery.PoseClear(shapes, bones, alignment)) return;
+            root.position = before;
+            bones[Spine].rotation = spine;
+            balance.Brace();
         }
 
         void Spring(float dt)
@@ -384,7 +425,11 @@ namespace Kvartal.DemoReactions
             correction.y = Mathf.Max(0, root.position.y - bottom) *
                 (1 - Mathf.SmoothStep(0, 1, (t - .85f) / .15f));
             bones[Pelvis].position += correction;
-            if (t >= 1) Rising = false;
+            if (t >= 1)
+            {
+                Rising = false;
+                balance.Stand();
+            }
         }
 
         static Vector3 Abs(Vector3 v) => new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z));

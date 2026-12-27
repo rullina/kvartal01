@@ -82,6 +82,8 @@ namespace Kvartal.DemoReactions.Tests
             actor.Rig.ResetPose();
             Body.Tick(1.2f);
             Assert.IsFalse(Body.Rising || Body.Down);
+            Assert.That(Body.AimFactor, Is.EqualTo(.55f).Within(.001f));
+            Body.Tick(.8f);
             Assert.AreEqual(1, Body.AimFactor);
         }
 
@@ -106,6 +108,42 @@ namespace Kvartal.DemoReactions.Tests
             ceiling.isTrigger = true;
             Body.Tick(.21f);
             Assert.IsTrue(Body.Rising);
+        }
+
+        [Test]
+        public void CivilianRequiresNavigableLandingAndRechecksDuringRise()
+        {
+            Body.Armored = false;
+            Body.CanStandAt = _ => false;
+            AssertBlocked();
+            Body.CanStandAt = feet => feet.x < Origin.x - .25f;
+            Body.Tick(.21f);
+            Assert.IsTrue(Body.Rising);
+            Assert.Less(actor.transform.position.x, Origin.x - .25f);
+            Body.CanStandAt = _ => false;
+            actor.Rig.ResetPose();
+            Body.Tick(1.2f);
+            Assert.IsTrue(Body.Down && !Body.Rising);
+            actor.ResetActor();
+            Assert.IsFalse(Body.Armored);
+            Assert.IsFalse(Body.CanStandAt(Origin));
+        }
+
+        [Test]
+        public void AValidNavigationPointAcrossAWallIsUnreachable()
+        {
+            Box(Vector3.left * .18f + Vector3.up, new Vector3(.02f, 2, 3));
+            Body.CanStandAt = feet => feet.x < Origin.x - .25f;
+            AssertBlocked();
+        }
+
+        [Test]
+        public void CannotRecoverOnTopOfTallCover()
+        {
+            floor.transform.position += Vector3.up * 1.5f;
+            foreach (var part in actor.GetComponentsInChildren<Rigidbody>())
+                part.position += Vector3.up * 1.5f;
+            AssertBlocked();
         }
 
         [TestCase(true)]

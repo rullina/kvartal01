@@ -7,6 +7,7 @@ namespace Kvartal.DemoReactions
     // collision matrix, so excluding the actor layer would also hide every teammate.
     internal sealed class SwatRecovery
     {
+        public System.Func<Vector3, bool> CanStandAt { get; set; }
         readonly Transform root;
         readonly int groundMask;
         readonly Collider[] nearby = new Collider[64];
@@ -29,7 +30,7 @@ namespace Kvartal.DemoReactions
                 Vector3 at = pelvis;
                 if (i > 0) at += Quaternion.Euler(0, (i - 1) * 45, 0) * Vector3.forward * .34f;
                 if (!Support(at, .72f, out standing) || standing.y > pelvis.y - .025f) continue;
-                if (IsSafe(standing)) return true;
+                if (standing.y <= root.position.y + .35f && IsSafe(standing)) return true;
             }
             standing = default;
             return false;
@@ -44,6 +45,21 @@ namespace Kvartal.DemoReactions
             return true;
         }
 
+        // A step is at most 5 cm. The destination box contains the entire
+        // root segment, including the start, even on a very long frame.
+        public bool TryStep(Vector3 at, Vector3 step, out Vector3 next, out bool ledge)
+        {
+            ledge = false;
+            next = at;
+            if (step.sqrMagnitude > .051f * .051f || !Clear(at + step)) return false;
+            if (!Support(at + step + Vector3.up * .10f, .20f, out next))
+            {
+                ledge = Support(at + Vector3.up * .10f, .20f, out _);
+                return false;
+            }
+            return Mathf.Abs(next.y - at.y) <= .035f && IsSafe(next);
+        }
+
         public bool IsSafe(Vector3 standing)
         {
             // Sample the centre and both ends of each boot. Reject ledges and split treads.
@@ -54,6 +70,11 @@ namespace Kvartal.DemoReactions
                 if (!Support(standing + offset + Vector3.up * .10f, .16f, out var foot) ||
                     Mathf.Abs(foot.y - standing.y) > .035f) return false;
             }
+            return Clear(standing) && (CanStandAt == null || CanStandAt(standing));
+        }
+
+        bool Clear(Vector3 standing)
+        {
             int count = Physics.OverlapBoxNonAlloc(standing + Vector3.up, new Vector3(.40f, .96f, .46f),
                 nearby, root.rotation, Physics.AllLayers, QueryTriggerInteraction.Collide);
             if (count == nearby.Length) return false;

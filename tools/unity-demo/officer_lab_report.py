@@ -18,7 +18,7 @@ FPS = 60
 GRIP_LIMIT_CM = 3
 CAPTURED = ("A01-open", "A01-block", "B49", "B-rise")
 EXPECTED_B = {"B-control": (0, 0), "B49": (1, 0), "B50": (1, 1),
-              "B-series": (3, 1), "B-rise": (2, 2), "B-dead": (1, 1)}
+              "B-series": (3, 0), "B-rise": (2, 2), "B-dead": (1, 1)}
 AXES = "xyz"
 
 
@@ -137,6 +137,8 @@ def verify(inputs, frames, events, checks, folder, capture_fps):
             hits = [e for e in series if e["kind"] == "hit"]
             if len(hits) != expected_hits or any(e["detail"] != "torso" for e in hits):
                 raise ValueError(f"{name}: wanted {expected_hits} torso hits, got {[(e['tick'], e['detail']) for e in hits]}")
+            if name == "B-series" and [(int(e["tick"]), float(e["damage"])) for e in hits] != [(0, 28), (30, 28), (60, 28)]:
+                raise ValueError("B-series: expected 28 damage at ticks 0, 30 and 60")
             if sum(e["kind"] == "decision" and e["detail"] == "fall" for e in series) != falls:
                 raise ValueError(f"{name}: stock gameplay issued an unexpected fall count")
             if frames[name][-1]["mode"] != ("dead" if name == "B-dead" else "animated"):
@@ -367,6 +369,14 @@ def gameplay_rows(events):
             yield "<tr>" + "".join(f"<td>{display(field)}</td>" for field in fields) + "</tr>"
 
 
+def fall_summary(heavy, series):
+    def describe(row):
+        falls = row["fall_commands"]
+        return f"{row['hits']} × {row['damage']} damage produced {falls} fall command{'s' if falls != 1 else ''}."
+
+    return f"{describe(heavy)} {describe(series)}"
+
+
 def report(folder, output, ci_url, settings, totals, checks, perf, frames, events):
     output.parent.mkdir(parents=True, exist_ok=True)
     playback = media(settings, folder, output, frames)
@@ -380,8 +390,6 @@ def report(folder, output, ci_url, settings, totals, checks, perf, frames, event
     max_angle = max((row["max_shot_axis_error_deg"] for row in totals if row["max_shot_axis_error_deg"] != ""), default=0)
     pairs = sum(yes(row, "block") for row in totals)
     captures = all(view in recordings.get(name, {}) for name in ("A01-open", "A01-block") for view in ("side", "player"))
-    series_falls = [e for e in events["B-series"] if e["kind"] == "decision" and e["detail"] == "fall"]
-    series_time = f" at {display(ms(series_falls[0]['tick']))} ms" if series_falls else ""
     note = (f"Five starts, one delayed. Dynamic bodies in the main pair before impact: "
             f"{free['dynamic_before']}. The solver detected foot contact with the block over "
             f"{block['foot_block_solver_ticks']} ticks. Ticks with geometric overlap: "
@@ -399,7 +407,7 @@ def report(folder, output, ci_url, settings, totals, checks, perf, frames, event
         "PROBLEM": f"Repeat input while rising triggered {problem['fall_commands']} fall commands in one take. "
                    f"The left hand moved {display(problem['max_grip_cm_all'])} cm from its support, including time on the floor. "
                    f"Control last returned {display(problem['control_return_ms'])} ms after the first hit.",
-        "GAMEPLAY": f"A single 50-damage hit and the third shot in the 3 × 28 series both caused falls. The series triggered a fall{series_time}. "
+        "GAMEPLAY": f"{fall_summary(by_id['B50'], by_id['B-series'])} "
                     f"In the fatal take the pelvis moved {display(dead['dead_last_second_pelvis_cm'])} cm in the final second. "
                     f"NPC shots: {shots}, including {prohibited} in prohibited states. "
                     f"Peak barrel-to-projectile angle was {display(max_angle)}°.",

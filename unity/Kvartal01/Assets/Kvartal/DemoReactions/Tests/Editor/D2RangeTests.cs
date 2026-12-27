@@ -62,6 +62,8 @@ namespace Kvartal.DemoReactions.Tests
                 var animator = civilian.GetComponentInChildren<Animator>();
                 var hips = animator.GetBoneTransform(HumanBodyBones.Hips);
                 var body = actor.Body;
+                Assert.IsFalse(body.Armored);
+                Assert.IsNotNull(body.CanStandAt);
                 var simulation = new BulletSimulator();
                 var world = new UnityBulletWorld { mask = 1 << actor.gameObject.layer };
                 BulletHitInfo last = null;
@@ -88,7 +90,7 @@ namespace Kvartal.DemoReactions.Tests
                     Assert.AreEqual(i, body.HitCount);
                     yield return null;
                     yield return null;
-                    Assert.IsTrue(i < 3 ? body.Staggered : body.Down);
+                    Assert.IsTrue(i < 3 ? body.Reacting : body.Down);
                     AssertCivilianSkin();
                     Assert.IsFalse(animator.enabled);
                     Assert.That(Vector3.Distance(hips.position, actor.Rig.Bone("Bip01 Pelvis").position),
@@ -225,6 +227,7 @@ namespace Kvartal.DemoReactions.Tests
             var folder = Path.Combine(Application.isBatchMode ? Application.temporaryCachePath :
                 Path.GetFullPath(Path.Combine(Application.dataPath, "../BenchOut")), "D2-" + System.Guid.NewGuid().ToString("N"));
             Mouse mouse = null;
+            Keyboard keyboard = null;
             MethodInfo selectDevices = null;
             try
             {
@@ -233,12 +236,14 @@ namespace Kvartal.DemoReactions.Tests
                 Time.captureDeltaTime = 1f / 30;
                 InputSystem.settings = settings;
                 mouse = InputSystem.AddDevice<Mouse>();
+                keyboard = InputSystem.AddDevice<Keyboard>();
                 selectDevices = typeof(D1Session).GetMethod("SelectFixtureDevices", BindingFlags.NonPublic | BindingFlags.Instance);
                 Assert.IsNotNull(selectDevices, "D1Session.SelectFixtureDevices missing.");
-                selectDevices.Invoke(session, new object[] { mouse, null });
+                selectDevices.Invoke(session, new object[] { mouse, keyboard });
 
-                void Tick(bool press = false)
+                void Tick(bool press = false, bool reload = false)
                 {
+                    InputSystem.QueueStateEvent(keyboard, reload ? new KeyboardState(Key.R) : new KeyboardState());
                     var state = new MouseState();
                     InputSystem.QueueStateEvent(mouse, press ? state.WithButton(MouseButton.Left) : state);
                     InputSystem.Update();
@@ -322,6 +327,12 @@ namespace Kvartal.DemoReactions.Tests
                     Assert.AreEqual(pass, breaks);
                     Assert.Zero(pane.ActiveShards);
 
+                    // The miss, target and pane consume four of the eight rounds on pass one.
+                    Tick(reload: true);
+                    Assert.IsTrue(session.IsReloading);
+                    yield return null;
+                    yield return WaitFrames(60);
+                    Assert.AreEqual(Kvartal.Weapons.PmWeapon.MagSize, session.Magazine);
                     bench.observer.position = new Vector3(6.78f, 1.50f, 6.45f);
                     health.Position = UnityAxes.ToCore(bench.observer.position);
                     encounter.AfterExit();
@@ -346,7 +357,8 @@ namespace Kvartal.DemoReactions.Tests
                     yield return WaitFrames(14);
                     Assert.IsTrue(actor.Alert && actor.GoingToCover);
                     Assert.Greater(actor.Speed, 0);
-                    for (int i = 0; i < 3; ++i)
+                    int priorImpacts = impacts;
+                    for (int i = 0; i < 7 && !body.Down; ++i)
                     {
                         var chest = actor.Rig.Bone("Bip01 Spine1");
                         camera.transform.LookAt(chest.position);
@@ -372,16 +384,18 @@ namespace Kvartal.DemoReactions.Tests
                         Assert.AreEqual(System.Math.Max(0.0, previousHp - last.Damage * zoneScale), actor.Hp, 1e-6);
                         Assert.IsTrue(actor.IsAlive);
                         Assert.AreEqual(i + 1, body.HitCount);
-                        Assert.AreEqual((pass - 1) * 3 + i + 1, impacts);
+                        Assert.AreEqual(priorImpacts + i + 1, impacts);
                         Assert.AreEqual(body.HitCount, body.MarkCount);
                         Assert.Less(body.LastProjectionError, .16f);
                         Assert.Less(body.MarkDrift(i), .002f);
                         Frame($"{pass}-hit-{i + 1}");
-                        if (i < 2) yield return WaitFrames(12);
+                        // Fire yields at least two frames. Seven total at 30 Hz clear the 170 ms cooldown.
+                        if (!body.Down) yield return WaitFrames(5);
                     }
                     Assert.IsTrue(body.Down);
                     Assert.AreEqual(14, body.DynamicCount);
-                    Assert.AreEqual(3, body.GroundCount);
+                    Assert.GreaterOrEqual(body.HitCount, 4, "Three plate rounds must not drop the officer.");
+                    Assert.AreEqual(body.HitCount, body.GroundCount);
                     yield return WaitFrames(12);
                     Assert.AreEqual(pass, falls);
                     camera.transform.LookAt(actor.Rig.Bone("Bip01 Pelvis").position);
@@ -438,6 +452,7 @@ namespace Kvartal.DemoReactions.Tests
                 session.HitLanded -= Landed;
                 selectDevices?.Invoke(session, new object[] { null, null });
                 if (mouse != null && mouse.added) InputSystem.RemoveDevice(mouse);
+                if (keyboard != null && keyboard.added) InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings = previous;
                 Object.Destroy(settings);
                 Time.captureDeltaTime = capture;
