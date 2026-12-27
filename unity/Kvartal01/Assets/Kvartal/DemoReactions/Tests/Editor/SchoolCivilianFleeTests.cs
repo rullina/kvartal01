@@ -95,6 +95,67 @@ namespace Kvartal.DemoReactions.Tests
         }
 
         [UnityTest]
+        public IEnumerator DisplacedWalkerWaitsForClearFloorThenResumesPatrol()
+        {
+            var room = new GameObject("Civilian recovery test").transform;
+            var visitor = new GameObject("Visitor").transform;
+            int previousRate = Time.captureFramerate;
+            try
+            {
+                Time.captureFramerate = FramesPerSecond;
+                room.position = new Vector3(-200, 5, 150);
+                Solid(room, "Floor", Vector3.down * .1f, new Vector3(8, .2f, 6));
+                var markers = Marker(room, "Test characters", Vector3.zero);
+                Marker(markers, "In passage", new Vector3(-2, 0, 0));
+                Marker(room, "End of passage", new Vector3(1, 0, 0));
+                visitor.position = room.position + new Vector3(0, 0, 2);
+                var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                    "Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab");
+                var participants = SchoolParticipants.Install(room, visitor, prefab.GetComponent<CivilianVisual>());
+                var adult = room.Find("In passage");
+                var agent = adult.GetComponent<NavMeshAgent>();
+                yield return null;
+
+                // Add supported floor beyond the baked edge. Reproduce the disabled agent
+                // and displaced root handed back by the body at the end of a rise.
+                Solid(room, "Apron", new Vector3(5, -.1f, 0), new Vector3(2, .2f, 6));
+                agent.enabled = false;
+                Vector3 landing = room.position + Vector3.right * 4.55f;
+                adult.position = landing;
+                Assert.IsTrue(NavMesh.SamplePosition(landing, out var surface, 1.25f, NavMesh.AllAreas));
+                Assert.That(Gap(landing, surface.position), Is.GreaterThan(.3f));
+                var barrier = Solid(room, "Barrier", new Vector3(4.1f, 1, 0), new Vector3(.06f, 2, 2));
+                Physics.SyncTransforms();
+                for (int i = 0; i < FramesPerSecond; ++i) yield return null;
+                Assert.IsFalse(agent.enabled, "Never attach across a wall.");
+                Assert.That(Gap(landing, adult.position), Is.LessThan(.01f));
+
+                barrier.SetActive(false);
+                Physics.SyncTransforms();
+                for (int i = 0; i < 3 * FramesPerSecond && !agent.enabled; ++i)
+                {
+                    Vector3 before = adult.position;
+                    yield return null;
+                    Assert.That(Gap(before, adult.position), Is.LessThan(.09f), "Walk back without teleporting.");
+                }
+                Assert.IsTrue(agent.enabled && agent.isOnNavMesh, "The adult should rejoin the school surface.");
+                for (int i = 0; i < 3 * FramesPerSecond; ++i) yield return null;
+                Assert.That(adult.localPosition.x, Is.LessThan(2f), "Patrol should resume after reattachment.");
+                visitor.position = room.position + Vector3.right * 10;
+                participants.ResetParticipants();
+                yield return null;
+                Assert.That(adult.localPosition.x, Is.EqualTo(-2).Within(.1f));
+                AssertStopped(adult);
+            }
+            finally
+            {
+                Time.captureFramerate = previousRate;
+                Object.Destroy(room.gameObject);
+                Object.Destroy(visitor.gameObject);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AdultsRunFromAShotAndEndOutOfSight()
         {
             const string path = "Assets/Kvartal/Actors/Civilian/CivilianHumanoid.prefab";
@@ -163,6 +224,10 @@ namespace Kvartal.DemoReactions.Tests
                     Assert.That(Gap(starts[i], adults[i].position), Is.LessThan(.1f), adults[i].name);
                     AssertStopped(adults[i]);
                 }
+                simulation.Fire(UnityAxes.ToCore(muzzle), UnityAxes.ToCore(Vector3.left), 0, 0, 0, "police");
+                for (int frame = 0; frame < 3 * FramesPerSecond; ++frame) yield return null;
+                Assert.That(Gap(starts[2], corridor.position), Is.GreaterThan(.6f),
+                    "Reset must preserve listening and allow a second escape.");
             }
             finally
             {

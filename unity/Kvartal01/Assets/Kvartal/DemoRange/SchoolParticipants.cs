@@ -25,6 +25,8 @@ namespace Kvartal.DemoRange
             public Vector3 Refuge;
             public readonly int Priority;
             public Vector3? BlockedGoal;
+            public bool Rejoining;
+            public float RetryAt;
 
             readonly Animator animator;
             readonly Transform hips, physicsHips;
@@ -90,6 +92,10 @@ namespace Kvartal.DemoRange
         IDisposable hitListener;
         NavMeshObstacle visitorObstacle, crateObstacle;
         NavMeshPath probe;
+        readonly Collider[] obstacles = new Collider[64];
+        static readonly int occupants = CollisionLayers.ToUnityMask(
+            CollisionLayers.Bit(CollisionLayers.Hitbox) | CollisionLayers.Bit(CollisionLayers.Player) |
+            CollisionLayers.Bit(CollisionLayers.Vehicle) | CollisionLayers.Bit(CollisionLayers.MovementCapsule));
         readonly Vector3[] corners = new Vector3[32];
         readonly List<Refuge> refuges = new();
         readonly List<Vec3> taken = new();
@@ -177,11 +183,99 @@ namespace Kvartal.DemoRange
             agent.stoppingDistance = .16f;
         }
 
+        // The room has one level. SamplePosition alone can return the other side of a wall.
+        // Check the whole approach, including triggers used for actors and vehicles.
+        bool CanRejoin(SwatActor actor, Vector3 feet, out Vector3 target)
+        {
+            target = feet;
+            if (!navigableRoom.valid || !NavMesh.SamplePosition(feet, out var hit, 1.25f, NavMesh.AllAreas))
+                return false;
+            Vector3 local = transform.InverseTransformPoint(hit.position);
+            if (Mathf.Abs(local.x) > 4.2f || Mathf.Abs(local.z) > 3.1f || Mathf.Abs(local.y) > .15f ||
+                Mathf.Abs(feet.y - transform.position.y) > .15f) return false;
+
+            Vector3 from = feet;
+            from.y = transform.position.y;
+            Vector3 to = hit.position;
+            to.y = from.y;
+            Vector3 delta = to - from;
+            float distance = delta.magnitude;
+            Quaternion facing = distance > .001f ? Quaternion.LookRotation(delta) : actor.transform.rotation;
+            int count = Physics.OverlapBoxNonAlloc((from + to) * .5f + Vector3.up * .9f,
+                new Vector3(AgentRadius, .85f, distance * .5f + AgentRadius), obstacles,
+                facing, Physics.AllLayers, QueryTriggerInteraction.Collide);
+            if (count == obstacles.Length) return false;
+            for (int i = 0; i < count; i++)
+            {
+                Collider other = obstacles[i];
+                if (!other.transform.IsChildOf(actor.transform) &&
+                    (!other.isTrigger || (occupants & (1 << other.gameObject.layer)) != 0)) return false;
+            }
+
+            // Require stable support under both feet, including the last step onto the baked surface.
+            int steps = Mathf.Max(1, Mathf.CeilToInt(distance / .15f));
+            Vector3 side = facing * Vector3.right * .15f;
+            for (int i = 0; i <= steps; i++)
+            {
+                Vector3 at = Vector3.Lerp(from, to, (float)i / steps);
+                if (!Supported(at) || !Supported(at - side) || !Supported(at + side)) return false;
+            }
+            target = to;
+            return true;
+        }
+
+        static bool Supported(Vector3 at) =>
+            Physics.Raycast(at + Vector3.up * .10f, Vector3.down, out var floor, .16f,
+                World | 1, QueryTriggerInteraction.Ignore) && !floor.rigidbody && floor.normal.y >= .98f &&
+            Mathf.Abs(floor.point.y - at.y) <= .035f;
+
+        // Walk back under our own control only while the body and agent are both idle.
+        // A blocked approach waits for clearance without consuming escape attempts.
+        bool Rejoin(Participant adult)
+        {
+            if (Time.time < adult.RetryAt) return false;
+            Transform root = adult.Actor.transform;
+            if (!CanRejoin(adult.Actor, root.position, out var target))
+            {
+                adult.RetryAt = Time.time + .2f;
+                adult.Visual.SetPlanarSpeed(0);
+                return false;
+            }
+            Vector3 direction = Vector3.ProjectOnPlane(target - root.position, Vector3.up);
+            if (direction.sqrMagnitude > .02f * .02f)
+            {
+                float step = Mathf.Min(direction.magnitude, CivilianVisual.WalkSpeed * Time.deltaTime);
+                root.rotation = Quaternion.RotateTowards(root.rotation, Quaternion.LookRotation(direction),
+                    450f * Time.deltaTime);
+                root.position += direction.normalized * step;
+                adult.Visual.SetPlanarSpeed(step / Time.deltaTime);
+                return false;
+            }
+            adult.Visual.SetPlanarSpeed(0);
+            if (adult.Agent) adult.Agent.enabled = true;
+            var moving = EnsureAgent(adult);
+            if (!moving || !moving.isOnNavMesh)
+            {
+                if (moving) moving.enabled = false;
+                adult.RetryAt = Time.time + .2f;
+                return false;
+            }
+            Stop(adult);
+            adult.Rejoining = false;
+            adult.BlockedGoal = null;
+            adult.Mind.Stumble();
+            return true;
+        }
+
+        static bool OnSurface(Vector3 feet) =>
+            NavMesh.SamplePosition(feet, out var hit, .15f, NavMesh.AllAreas) &&
+            Vector3.ProjectOnPlane(hit.position - feet, Vector3.up).sqrMagnitude <= .02f * .02f;
+
         // Standing adults get an agent only once they have to move.
         static NavMeshAgent EnsureAgent(Participant adult)
         {
             if (adult.Agent) return adult.Agent;
-            if (!NavMesh.SamplePosition(adult.Actor.transform.position, out _, .3f, NavMesh.AllAreas)) return null;
+            if (!OnSurface(adult.Actor.transform.position)) return null;
             var added = adult.Actor.gameObject.AddComponent<NavMeshAgent>();
             added.radius = AgentRadius;
             added.avoidancePriority = adult.Priority;
@@ -269,13 +363,14 @@ namespace Kvartal.DemoRange
                 Stop(adult);
                 if (adult.Agent) adult.Agent.enabled = false;
                 adult.Mind.Reset();
+                adult.Rejoining = false;
+                adult.RetryAt = 0;
                 adult.BlockedGoal = null;
                 adult.Actor.ResetActor();
                 adult.UpdatePose();
                 adult.Visual.ResetPose();
                 adult.Refuge = adult.Actor.transform.position;
-                if (adult == walkingAdult &&
-                    NavMesh.SamplePosition(adult.Refuge, out _, .3f, NavMesh.AllAreas))
+                if (adult == walkingAdult && OnSurface(adult.Refuge))
                     agent.enabled = true;
             }
         }
@@ -292,20 +387,29 @@ namespace Kvartal.DemoRange
                     moving.enabled = false;
                 }
                 if (adult == walkingAdult) requested = false;
+                adult.Rejoining = adult.Actor.IsAlive && (adult == walkingAdult || adult.Mind.Alarmed);
+                adult.RetryAt = 0;
                 adult.Mind.Stumble();
                 return;
             }
 
             if (Time.deltaTime <= 0) return;
-            if (moving && (!moving.enabled || !moving.isOnNavMesh) &&
-                (adult == walkingAdult || adult.Mind.Alarmed) &&
-                NavMesh.SamplePosition(moving.transform.position, out _, .3f, NavMesh.AllAreas))
-            {
-                moving.enabled = false;
-                moving.enabled = true;
-            }
-
             var mind = adult.Mind;
+            if (moving && (!moving.enabled || !moving.isOnNavMesh) && (adult == walkingAdult || mind.Alarmed))
+            {
+                if (moving.enabled) moving.enabled = false;
+                adult.Rejoining = true;
+                if (adult == walkingAdult) requested = false;
+            }
+            if (adult.Rejoining)
+            {
+                if (!Rejoin(adult))
+                {
+                    mind.Tick(Time.deltaTime, false);
+                    return;
+                }
+                moving = adult.Agent;
+            }
             bool alarmed = mind.Alarmed;
             if (alarmed && adult == walkingAdult) requested = false;
             if (mind.State == CivilianState.Startled && moving && moving.enabled && moving.isOnNavMesh &&
@@ -380,6 +484,12 @@ namespace Kvartal.DemoRange
 
         void Flee(Participant adult)
         {
+            // A stationary adult can be displaced before ever receiving an agent.
+            if (!adult.Agent && !OnSurface(adult.Actor.transform.position))
+            {
+                adult.Rejoining = true;
+                return;
+            }
             var moving = EnsureAgent(adult);
             if (!moving || !moving.enabled || !moving.isOnNavMesh)
             {
