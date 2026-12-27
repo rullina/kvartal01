@@ -77,6 +77,15 @@ namespace Kvartal.Vehicles.Pilot
             status.text = "";
         }
 
+        /// <summary>Pause if needed, then reload the courtyard. False when the scene cannot reload.</summary>
+        internal bool Reload()
+        {
+            if (!Paused) Escape();
+            if (!Paused) return false;
+            Restart();
+            return restarting;
+        }
+
         void Resume()
         {
             if (restarting || !Paused) return;

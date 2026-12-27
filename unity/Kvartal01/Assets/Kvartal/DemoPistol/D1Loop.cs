@@ -19,7 +19,7 @@ namespace Kvartal.DemoPistol
     }
 
     // One session per observer. This layer has no scene, model, input-device or sound dependencies.
-    public sealed class D1Loop : IBulletSink
+    public sealed partial class D1Loop : IBulletSink
     {
         public const int TargetDamage = 25; // game points before any target-specific scaling
         public readonly BulletSimulator Simulation = new BulletSimulator();
