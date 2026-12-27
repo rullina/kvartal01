@@ -736,7 +736,10 @@ jobs:
         id: test_menu
         if: ${{ !cancelled() && steps.launchers.outcome != 'skipped' }}
         run: |
-          folder="$PROJECT/Build/Labs/Win64"
+          # The GameCI container owns the build output; stage a writable copy.
+          folder="$RUNNER_TEMP/test-build"
+          cp -R "$PROJECT/Build/Labs/Win64/." "$folder/"
+          chmod -R u+w "$folder"
           sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
           rustup target add x86_64-pc-windows-gnu
           python3 tools/unity-i13/native.py "$folder" "$RUNNER_TEMP/test-menu-native"
@@ -749,9 +752,9 @@ jobs:
         with:
           name: Kvartal01-test-build-${{ needs.plan.outputs.sha }}
           path: |
-            ${{ matrix.path }}/Build/Labs/Win64/
-            !${{ matrix.path }}/Build/Labs/Win64/*_BurstDebugInformation_DoNotShip*/
-            !${{ matrix.path }}/Build/Labs/Win64/*_BackUpThisFolder_ButDontShipItWithYourGame*/
+            ${{ runner.temp }}/test-build/
+            !${{ runner.temp }}/test-build/*_BurstDebugInformation_DoNotShip*/
+            !${{ runner.temp }}/test-build/*_BackUpThisFolder_ButDontShipItWithYourGame*/
           if-no-files-found: error
           retention-days: 14
           overwrite: true
