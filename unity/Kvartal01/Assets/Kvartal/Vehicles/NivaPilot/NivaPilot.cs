@@ -8,6 +8,8 @@ using UnityEngine.InputSystem;
 
 namespace Kvartal.Vehicles.Pilot
 {
+    // Deliver each command before NivaPilotCar.FixedUpdate (order 0).
+    [DefaultExecutionOrder(-10)]
     public sealed class NivaPilot : MonoBehaviour
     {
         const float ExitSpeed = .15f;
@@ -15,7 +17,10 @@ namespace Kvartal.Vehicles.Pilot
         const float CabinYawLimit = 135f;
         const float LookReturnDelay = 1.5f;   // Seconds without mouse movement while driving.
         const float LookReturnSpeed = 1f;     // m/s: a parked car keeps the free look.
-        static readonly Vector3 DriverEye = new Vector3(-.411f, 1.28f, -.065f);
+        Vector3 DriverEye => SeatEye?.Invoke(car) ?? new Vector3(-.411f, 1.28f, -.065f);
+        internal Func<Vector3, NivaPilotCar> SeatAt { get; set; }
+        internal Func<NivaPilotCar, Vector3> SeatEye { get; set; }
+        public NivaPilotCar ActiveCar => Seated ? car : null;
 
         [SerializeField] NivaPilotCar car;
         [SerializeField] CharacterController walker;
@@ -30,16 +35,44 @@ namespace Kvartal.Vehicles.Pilot
         float nextTrace;
         bool routeTrace;
         string traceRun;
-        bool controlsFocused, controlsLocked, appPaused;
+        bool controlsFocused, controlsLocked, appPaused, focusPausePending;
         int blockedFrame = -1, inputFrame = -1;
         string note;
         GUIStyle label;
         CourtyardPauseMenu pauseMenu;
         float lastBaseFov;
+        PilotDriveInput drive;
+        bool downed, inCutscene;
+        bool GameplayBlocked => downed || inCutscene || ComparisonOpen;
+
+        public bool InCutscene
+        {
+            get => inCutscene;
+            set
+            {
+                if (inCutscene && !value && !Seated && walker != null && JumpKeyHeld())
+                    OnFoot.BlockHeldJump(true);
+                SetGate(ref inCutscene, value);
+                if (!value) PauseAfterFocusLoss();
+            }
+        }
+
+        public void SetDowned(bool value) => SetGate(ref downed, value);
+
+        void SetGate(ref bool gate, bool value)
+        {
+            if (gate == value) return;
+            gate = value;
+            blockedFrame = ControlContext().Frame;
+            inputFrame = -1;
+            GroundDisplacement = Vector3.zero;
+            StopDrivingInput();
+        }
 
         // Public interface for one player and one camera. Listeners do not set the camera pose.
         public event Action<bool> ViewReady;
         public event Action Exited;
+        public static event Action<NivaPilot, string, int, Vector2, bool, bool> DriveTraced;
         public bool CanUseWeapon
         {
             get
@@ -64,7 +97,7 @@ namespace Kvartal.Vehicles.Pilot
             ? pauseMenu.VerticalFov(view.aspect) : ViewFov;
 
         bool AllowsFootAction(bool focused, bool locked, float timeScale, int frame) =>
-            !Seated && isActiveAndEnabled && walker != null && walker.enabled && walker.gameObject.activeInHierarchy &&
+            !GameplayBlocked && !MenuPaused && !Seated && isActiveAndEnabled && walker != null && walker.enabled && walker.gameObject.activeInHierarchy &&
             view != null && view.isActiveAndEnabled && !appPaused && focused && locked && timeScale > 0f &&
             frame != blockedFrame && !Rig.Leaving;
 
@@ -109,6 +142,15 @@ namespace Kvartal.Vehicles.Pilot
         public void Configure(NivaPilotCar vehicle, CharacterController player, Camera camera,
             bool sharedCourtyard = false, string revision = "local")
         {
+            if (Seated && car != null)
+            {
+                StopDrivingInput();
+                car.SetDriver(false);
+                walker.enabled = true;
+            }
+            Seated = CabinView = false;
+            SeatAt = null;
+            SeatEye = null;
             car = vehicle;
             walker = player;
             view = camera;
@@ -132,6 +174,7 @@ namespace Kvartal.Vehicles.Pilot
                     pauseMenu = new CourtyardPauseMenu(gameObject.scene,
                         Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable));
                 routeTrace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
+                PauseAfterFocusLoss();
                 traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
                 if (routeTrace && traceRun != "-")
                 {
@@ -147,6 +190,8 @@ namespace Kvartal.Vehicles.Pilot
 
         void OnDisable()
         {
+            focusPausePending = false;
+            StopDrivingInput();
             pauseMenu?.Close();
             GroundDisplacement = Vector3.zero;
             inputFrame = -1;
@@ -167,14 +212,29 @@ namespace Kvartal.Vehicles.Pilot
 
         void OnApplicationFocus(bool focused)
         {
+            if (!focused && !DrivingCheck && isActiveAndEnabled)
+            {
+                StopDrivingInput();
+                focusPausePending = true;
+                PauseAfterFocusLoss();
+            }
             blockedFrame = ControlContext().Frame;
             ObserveControlState(focused, Cursor.lockState == CursorLockMode.Locked);
         }
 
+        void PauseAfterFocusLoss()
+        {
+            // Focus can arrive before Start or before the cinematic restores time and audio.
+            if (!focusPausePending || pauseMenu == null || InCutscene) return;
+            focusPausePending = false;
+            if (!routeTrace && !DrivingCheck && !MenuPaused) pauseMenu.Escape();
+        }
+
         void OnApplicationPause(bool paused)
         {
-            if (paused) blockedFrame = ControlContext().Frame;
+            blockedFrame = ControlContext().Frame;
             appPaused = paused;
+            if (paused) StopDrivingInput();
         }
 
         void Update()
@@ -189,14 +249,18 @@ namespace Kvartal.Vehicles.Pilot
                 if (!ComparisonOpen && !appPaused && before.Focused && EscapePressed()) pauseMenu.Escape();
                 if (pauseMenu.BlocksInput(before.Frame))
                 {
-                    if (Seated) car.SetControls(Vector2.zero, false);
+                    if (!Seated && walker != null) OnFoot.BlockHeldJump(JumpKeyHeld());
+                    // Resume blocks movement for this frame, but coasting and a held brake differ.
+                    bool brake = GameplayBlocked || appPaused || (DrivingCheck ? CheckInput.Brake :
+                        !before.Focused || JumpKeyHeld());
+                    RejectDrive(before.Frame, brake);
                     return;
                 }
             }
 
-            if (ComparisonOpen)
+            if (GameplayBlocked)
             {
-                if (Seated) car.SetControls(Vector2.zero, true);
+                RejectDrive(before.Frame);
                 return;
             }
 
@@ -212,12 +276,25 @@ namespace Kvartal.Vehicles.Pilot
             if (DrivingCheck) CheckInput = new PilotInput(input.Move, Vector2.zero, input.Brake, false, false,
                 input.Run, input.Crouch, input.Jump, false);
             if (!Seated && (!walker.enabled || !walker.gameObject.activeInHierarchy)) return;
+            bool startedSeated = Seated;
             if (input.Interact) Interact();
+            if (GameplayBlocked) return; // Exited can start a cinematic.
+            if (!DrivingCheck && startedSeated != Seated) look = Vector2.zero;
 
             if (Seated)
             {
-                if (!DrivingCheck && !paused && focused && locked && RecoverPressed()) car.Recover();
-                if (input.ChangeView)
+                if (paused || !controlsAccepted || !DrivingCheck && (!focused || !locked))
+                {
+                    RejectDrive(frame);
+                    return;
+                }
+                if (startedSeated && !DrivingCheck && RecoverPressed())
+                {
+                    StopDrivingInput();
+                    car.Recover();
+                }
+                // Scripted checks can request a cabin start. Physical C on entry was crouch.
+                if ((startedSeated || DrivingCheck) && input.ChangeView)
                 {
                     CabinView = !CabinView;
                     yaw = pitch = 0f;
@@ -227,7 +304,7 @@ namespace Kvartal.Vehicles.Pilot
                 yaw = CabinView ? Mathf.Clamp(yaw, -CabinYawLimit, CabinYawLimit) : Mathf.Repeat(yaw, 360f);
                 pitch = Mathf.Clamp(pitch - look.y, -23f, 28f);
                 ReturnFreeLook(look, Time.deltaTime);
-                car.SetControls(input.Move, input.Brake);
+                SampleDrive(frame, input);
                 return;
             }
 
@@ -235,7 +312,49 @@ namespace Kvartal.Vehicles.Pilot
             if (controlsAccepted && !paused && focused && locked) inputFrame = frame;
             yaw = Mathf.Repeat(yaw + look.x, 360f);
             pitch = Mathf.Clamp(pitch - look.y, -80f, 80f);
-            GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime);
+            GroundDisplacement = OnFoot.Step(input, yaw, Time.deltaTime, controlsAccepted && !paused);
+        }
+
+        void SampleDrive(int frame, in PilotInput input)
+        {
+            var sample = new Vector2(input.Steer.Sample, input.Pedal.Sample);
+            bool brake = input.Brake || input.BrakePressed;
+            drive.Sample(frame, input.Steer, input.Pedal, input.Brake, input.BrakePressed);
+            // Keep route telemetry and externally stepped cars current between ticks.
+            car.SetControls(input.Move, input.Brake);
+            DriveTraced?.Invoke(this, "sample", frame, sample, brake, true);
+        }
+
+        void StopDrivingInput(bool brake = true)
+        {
+            bool reset = drive.Ready;
+            drive = default;
+            if (!Seated || car == null) return;
+            car.SetControls(Vector2.zero, brake);
+            if (reset) DriveTraced?.Invoke(this, "reset", -1, Vector2.zero, brake, false);
+        }
+
+        void RejectDrive(int frame, bool brake = true)
+        {
+            StopDrivingInput(brake);
+            if (Seated) DriveTraced?.Invoke(this, "sample", frame, Vector2.zero, brake, false);
+        }
+
+        void FixedUpdate()
+        {
+            if (!Seated || !drive.Ready || car == null || car.ExternalClock) return;
+            var (frame, focused, locked) = ControlContext();
+            if (GameplayBlocked || appPaused || Time.timeScale <= 0f ||
+                pauseMenu?.BlocksInput(frame) == true || !DrivingCheck && (!focused || !locked) ||
+                !car.isActiveAndEnabled)
+            {
+                StopDrivingInput();
+                return;
+            }
+            var move = new Vector2(drive.Steering, drive.Pedal);
+            car.SetControls(move, drive.Brake);
+            DriveTraced?.Invoke(this, "apply", drive.SourceFrame, move, drive.Brake, true);
+            drive.Consume();
         }
 
         void ReturnFreeLook(Vector2 look, float deltaSeconds)
@@ -248,7 +367,10 @@ namespace Kvartal.Vehicles.Pilot
 
         internal bool AtDriverDoor() => AtDriverDoor(WalkerFeet);
 
-        internal bool AtDriverDoor(Vector3 feet) => Door.Reaches(feet);
+        NivaPilotCar ReachableCar(Vector3 feet) =>
+            SeatAt != null ? SeatAt(feet) : (Door.Reaches(feet) ? car : null);
+
+        internal bool AtDriverDoor(Vector3 feet) => ReachableCar(feet) != null;
 
         internal CharacterController AudioWalker => walker;
 
@@ -256,12 +378,21 @@ namespace Kvartal.Vehicles.Pilot
         {
             if (!Seated)
             {
-                if (!AtDriverDoor()) return;
+                var selected = ReachableCar(WalkerFeet);
+                if (selected == null) return;
+                if (selected != car)
+                {
+                    car = selected;
+                    door = null;
+                    Rig.ResetChase();
+                }
                 blockedFrame = ControlContext().Frame;
                 Rig.CancelExit();
                 car.SetDriver(true);
                 walker.enabled = false;
                 Seated = true;
+                drive = default;
+                DriveTraced?.Invoke(this, "reset", -1, Vector2.zero, false, false);
                 CabinView = false;
                 note = null;
                 yaw = pitch = 0f;
@@ -285,6 +416,7 @@ namespace Kvartal.Vehicles.Pilot
 
             blockedFrame = ControlContext().Frame;
             Rig.BeginExit();
+            StopDrivingInput();
             car.SetDriver(false);
             Seated = CabinView = false;
             walker.transform.position = feet;
@@ -384,8 +516,12 @@ namespace Kvartal.Vehicles.Pilot
             var (_, focused, locked) = ControlContext();
             accepted = focused && locked && keys != null;
             if (!accepted) return PilotInput.Paused;
-            Vector2 direction = new Vector2(Axis(keys.dKey.isPressed, keys.aKey.isPressed), Axis(keys.wKey.isPressed, keys.sKey.isPressed));
-            return new PilotInput(direction, ScaleLook((mouse?.delta.ReadValue() ?? Vector2.zero) * .18f), keys.spaceKey.isPressed,
+            var steer = new PilotDriveInput.Axis(keys.dKey.isPressed, keys.aKey.isPressed,
+                keys.dKey.wasPressedThisFrame, keys.aKey.wasPressedThisFrame);
+            var pedal = new PilotDriveInput.Axis(keys.wKey.isPressed, keys.sKey.isPressed,
+                keys.wKey.wasPressedThisFrame, keys.sKey.wasPressedThisFrame);
+            return new PilotInput(steer, pedal, keys.spaceKey.wasPressedThisFrame,
+                ScaleLook((mouse?.delta.ReadValue() ?? Vector2.zero) * .18f), keys.spaceKey.isPressed,
                 keys.eKey.wasPressedThisFrame, keys.cKey.wasPressedThisFrame,
                 keys.leftShiftKey.isPressed || keys.rightShiftKey.isPressed,
                 keys.leftCtrlKey.isPressed || keys.rightCtrlKey.isPressed || keys.cKey.isPressed,
@@ -395,9 +531,13 @@ namespace Kvartal.Vehicles.Pilot
             var (_, focused, locked) = ControlContext();
             accepted = focused && locked;
             if (!accepted) return PilotInput.Paused;
-            Vector2 direction = new Vector2(Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A)), Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S)));
+            var steer = new PilotDriveInput.Axis(Input.GetKey(KeyCode.D), Input.GetKey(KeyCode.A),
+                Input.GetKeyDown(KeyCode.D), Input.GetKeyDown(KeyCode.A));
+            var pedal = new PilotDriveInput.Axis(Input.GetKey(KeyCode.W), Input.GetKey(KeyCode.S),
+                Input.GetKeyDown(KeyCode.W), Input.GetKeyDown(KeyCode.S));
             Vector2 look = new Vector2(ReadLegacyMouseAxis("Mouse X"), ReadLegacyMouseAxis("Mouse Y")) * 3.3f;
-            return new PilotInput(direction, ScaleLook(look), Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.E), Input.GetKeyDown(KeyCode.C),
+            return new PilotInput(steer, pedal, Input.GetKeyDown(KeyCode.Space),
+                ScaleLook(look), Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.E), Input.GetKeyDown(KeyCode.C),
                 Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift),
                 Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl) || Input.GetKey(KeyCode.C),
                 Input.GetKey(KeyCode.Space), Input.GetKeyDown(KeyCode.Z));
@@ -426,11 +566,9 @@ namespace Kvartal.Vehicles.Pilot
             return new Vector2(look.x * (float)x, look.y * (float)y);
         }
 
-        static int Axis(bool positive, bool negative) => (positive ? 1 : 0) - (negative ? 1 : 0);
-
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || MenuPaused || ComparisonOpen) return;
+            if (Event.current.type != EventType.Repaint || MenuPaused || GameplayBlocked) return;
             if (label == null)
             {
                 label = new GUIStyle(GUI.skin.label) { fontSize = 16, clipping = TextClipping.Clip };
@@ -438,7 +576,8 @@ namespace Kvartal.Vehicles.Pilot
                 if (ComparisonMode) label.font = Resources.Load<Font>(CourtyardPauseMenu.FontResource);
             }
 
-            float scale = Mathf.Clamp(Screen.height / 720f, .7f, 3f);
+            var layout = CourtyardHudLayout.Current;
+            float scale = layout.Factor;
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             bool captured = DrivingCheck || Cursor.lockState == CursorLockMode.Locked;
@@ -446,7 +585,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 string gear = car.Gear < 0 ? "R" : car.Gear.ToString();
                 string camera = CabinView ? "Interior" : "Exterior";
-                DrawLabel(22f, $"{car.Speed * 3.6f:0} km/h    {gear}    {camera}");
+                DrawLabel(layout.HealthOrSpeed, $"{car.Speed * 3.6f:0} km/h    {gear}    {camera}");
             }
 
             string help = "Click · regain control";
@@ -460,20 +599,20 @@ namespace Kvartal.Vehicles.Pilot
                 help += "    LMB  fire    F  strike    F2  compare";
             if (pauseMenu != null) help += "    Esc · pause";
             if (ComparisonMode) help = help.Replace("·", "–");
-            if (note != null && Time.unscaledTime < noteUntil) DrawLabel(Screen.height / scale - 80f, note);
-            DrawLabel(Screen.height / scale - 48f, help);
+            if (note != null && Time.unscaledTime < noteUntil) DrawLabel(layout.Note, note);
+            DrawLabel(layout.Help, help);
             GUI.matrix = previous;
         }
 
-        void DrawLabel(float y, string value)
+        void DrawLabel(Rect bounds, string value)
         {
             var text = new GUIContent(value);
-            float width = label.CalcSize(text).x + 22f;
+            bounds.width = Mathf.Min(bounds.width, label.CalcSize(text).x + 22f);
             Color previous = GUI.color;
             GUI.color = new Color(.055f, .073f, .078f, .88f);
-            GUI.DrawTexture(new Rect(20f, y, width, 28f), Texture2D.whiteTexture);
+            GUI.DrawTexture(bounds, Texture2D.whiteTexture);
             GUI.color = previous;
-            GUI.Label(new Rect(30f, y + 2f, width - 18f, 24f), text, label);
+            GUI.Label(new Rect(bounds.x + 10f, bounds.y + 2f, bounds.width - 18f, 24f), text, label);
         }
 
         internal readonly struct PilotInput
@@ -481,12 +620,17 @@ namespace Kvartal.Vehicles.Pilot
             public static readonly PilotInput Paused = new PilotInput(Vector2.zero, Vector2.zero, true, false, false);
 
             public readonly Vector2 Move, Look;
+            public readonly PilotDriveInput.Axis Steer, Pedal;
+            public readonly bool BrakePressed;
             public readonly bool Brake, Interact, ChangeView;
             public readonly bool Run, Crouch, Jump, Prone; // On foot only.
 
             public PilotInput(Vector2 move, Vector2 look, bool brake, bool interact, bool changeView)
             {
                 Move = move;
+                Steer = new PilotDriveInput.Axis(move.x);
+                Pedal = new PilotDriveInput.Axis(move.y);
+                BrakePressed = false;
                 Look = look;
                 Brake = brake;
                 Interact = interact;
@@ -501,6 +645,15 @@ namespace Kvartal.Vehicles.Pilot
                 Crouch = crouch;
                 Jump = jump;
                 Prone = prone;
+            }
+
+            public PilotInput(PilotDriveInput.Axis steer, PilotDriveInput.Axis pedal, bool brakePressed,
+                Vector2 look, bool brake, bool interact, bool changeView, bool run, bool crouch, bool jump, bool prone)
+                : this(new Vector2(steer.Held, pedal.Held), look, brake, interact, changeView, run, crouch, jump, prone)
+            {
+                Steer = steer;
+                Pedal = pedal;
+                BrakePressed = brakePressed;
             }
         }
     }

@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-27",
-  "base": "b8060a1",
+  "base": "1374413",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
   "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open. Systems describe the source changes in this branch. Check them in the combined Windows build.",
   "current": "P1",
@@ -121,7 +121,7 @@
       "problems": ["Both camera views appeared in two Windows drives. Try a tight corner and judge the return from free look."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/PilotCamera.cs", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilot.cs", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/ArenaCar.cs"]},
     {"id": "vehicles", "name": "Vehicle handling", "state": "game", "phase": "P3",
-      "today": "The Niva uses our suspension, gears, tyre grip and anti-roll bars. #423 tuned steering and braking. R in the car stops, rights and repairs it.",
+      "today": "The Niva uses our suspension, gears, tyre grip and anti-roll bars. #423 tuned steering and braking. R in the car stops, rights and repairs it. Short driving inputs persist until a physics step. F7 pairs frame times with a driving input trace.",
       "problems": ["Try braking and steering by hand. The paved courtyard cannot demonstrate wet ground, grass or gravel grip.", "Police car and helicopter code remains separate."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/Drive", "unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/NivaPilotCar.cs"]},
     {"id": "damage", "name": "Vehicle damage", "state": "game", "phase": "P3",
