@@ -27,6 +27,8 @@ namespace Kvartal.Vehicles.Pilot
         public bool OnGround => world.IsGrounded;
         public (double Crouch, double Prone) Stance => (locomotion.Crouch, locomotion.Prone);
 
+        public void BlockHeldJump() => locomotion.BlockHeldJump(true);
+
         /// <summary>Standing capsule with no momentum. A held jump key must be released before it jumps.</summary>
         public void Stand(bool jumpHeld)
         {

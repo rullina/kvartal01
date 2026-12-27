@@ -48,7 +48,12 @@ namespace Kvartal.Vehicles.Pilot
         public bool InCutscene
         {
             get => inCutscene;
-            set => SetGate(ref inCutscene, value);
+            set
+            {
+                if (inCutscene && !value && !Seated && walker != null && JumpKeyHeld())
+                    OnFoot.BlockHeldJump();
+                SetGate(ref inCutscene, value);
+            }
         }
 
         public void SetDowned(bool value) => SetGate(ref downed, value);
@@ -228,7 +233,10 @@ namespace Kvartal.Vehicles.Pilot
                 if (!ComparisonOpen && !appPaused && before.Focused && EscapePressed()) pauseMenu.Escape();
                 if (pauseMenu.BlocksInput(before.Frame))
                 {
-                    RejectDrive(before.Frame);
+                    // Resume blocks movement for this frame, but coasting and a held brake differ.
+                    bool brake = GameplayBlocked || appPaused || (DrivingCheck ? CheckInput.Brake :
+                        !before.Focused || JumpKeyHeld());
+                    RejectDrive(before.Frame, brake);
                     return;
                 }
             }
@@ -297,24 +305,24 @@ namespace Kvartal.Vehicles.Pilot
             DriveTraced?.Invoke(this, "sample", frame, sample, brake, true);
         }
 
-        void StopDrivingInput()
+        void StopDrivingInput(bool brake = true)
         {
             bool reset = drive.Ready;
             drive = default;
             if (!Seated || car == null) return;
-            car.SetControls(Vector2.zero, true);
-            if (reset) DriveTraced?.Invoke(this, "reset", -1, Vector2.zero, true, false);
+            car.SetControls(Vector2.zero, brake);
+            if (reset) DriveTraced?.Invoke(this, "reset", -1, Vector2.zero, brake, false);
         }
 
-        void RejectDrive(int frame)
+        void RejectDrive(int frame, bool brake = true)
         {
-            StopDrivingInput();
-            if (Seated) DriveTraced?.Invoke(this, "sample", frame, Vector2.zero, true, false);
+            StopDrivingInput(brake);
+            if (Seated) DriveTraced?.Invoke(this, "sample", frame, Vector2.zero, brake, false);
         }
 
         void FixedUpdate()
         {
-            if (!Seated || car == null || car.ExternalClock) return;
+            if (!Seated || !drive.Ready || car == null || car.ExternalClock) return;
             var (frame, focused, locked) = ControlContext();
             if (GameplayBlocked || appPaused || Time.timeScale <= 0f ||
                 pauseMenu?.BlocksInput(frame) == true || !DrivingCheck && (!focused || !locked) ||
@@ -323,7 +331,6 @@ namespace Kvartal.Vehicles.Pilot
                 StopDrivingInput();
                 return;
             }
-            if (!drive.Ready) return;
             var move = new Vector2(drive.Steering, drive.Pedal);
             car.SetControls(move, drive.Brake);
             DriveTraced?.Invoke(this, "apply", drive.SourceFrame, move, drive.Brake, true);
