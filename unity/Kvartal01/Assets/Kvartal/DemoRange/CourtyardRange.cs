@@ -102,6 +102,13 @@ namespace Kvartal.DemoRange
 #endif
             if (!useDuo) weapons = new CourtyardWeapons(weaponPrefab, view);
             var simulation = Simulation = BindBallistics();
+            if (pilot.InTavda)
+            {
+                // Keep the player's inventory and sight. Courtyard actors use yard-local anchors.
+                pilot.ViewReady += AfterView;
+                session.CameraKick += ApplyRecoil;
+                return;
+            }
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
@@ -204,9 +211,9 @@ namespace Kvartal.DemoRange
             if (duo) duo.enabled = false;
 #endif
             session.ResetSession();
-            target.ClearMarks();
+            if (!pilot.InTavda) target.ClearMarks();
             health.Revive();
-            encounter.ResetEncounter();
+            if (encounter) encounter.ResetEncounter();
             if (audio && ReferenceEquals(Services.Sfx, audio)) audio.ResetScene();
             generation++;
             Debug.Log($"KV-RANGE RESET run={traceRun} scene={gameObject.scene.handle} gen={generation}");

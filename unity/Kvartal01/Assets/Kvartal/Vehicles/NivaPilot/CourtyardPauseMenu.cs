@@ -32,8 +32,11 @@ namespace Kvartal.Vehicles.Pilot
         bool dirty, saveFailed, audioWasPaused;
         int resumedFrame = -1;
 
-        internal CourtyardPauseMenu(Scene scene, string profileDir)
+        readonly bool tavda;
+
+        internal CourtyardPauseMenu(Scene scene, string profileDir, bool inTavda = false)
         {
+            tavda = inTavda;
             UnityCorePaths.LoadSettings(settings, profileDir);
             var ui = CreateUi(scene, out status);
             Root = ui.gameObject;
@@ -89,7 +92,7 @@ namespace Kvartal.Vehicles.Pilot
             Unpause();
         }
 
-        void Restart()
+        internal void Restart()
         {
             if (restarting || !Paused) return;
             if (!SaveSettings())
@@ -207,7 +210,7 @@ namespace Kvartal.Vehicles.Pilot
                 "0", "°", value => settings.Fov = (int)value, true);
 
             AddButton("Resume", 280f, Resume);
-            AddButton("Restart courtyard", 328f, Restart);
+            AddButton(tavda ? "Restart Tavda" : "Restart courtyard", 328f, Restart);
             feedback = Label(panel.transform, font, "", 366f, 14, TextAnchor.MiddleCenter);
             feedback.color = new Color(1f, .74f, .49f);
 

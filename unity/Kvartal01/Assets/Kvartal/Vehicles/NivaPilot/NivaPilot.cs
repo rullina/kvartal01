@@ -49,6 +49,7 @@ namespace Kvartal.Vehicles.Pilot
             }
         }
         public bool IsDriving => Seated;
+        public bool InTavda { get; internal set; }
         public CharacterController WalkingController => walker;
         public (double Crouch, double Prone) WalkingStance => onFoot?.Stance ?? (0d, 0d);
         public bool ComparisonMode { get; set; }
@@ -130,7 +131,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 if (!DrivingCheck)
                     pauseMenu = new CourtyardPauseMenu(gameObject.scene,
-                        Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable));
+                        Environment.GetEnvironmentVariable(CourtyardPauseMenu.ProfileVariable), InTavda);
                 routeTrace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
                 traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
                 if (routeTrace && traceRun != "-")
@@ -245,6 +246,8 @@ namespace Kvartal.Vehicles.Pilot
             yaw = Mathf.Repeat(Mathf.MoveTowardsAngle(yaw, 0f, 120f * deltaSeconds), 360f);
             pitch = Mathf.MoveTowards(pitch, 0f, 40f * deltaSeconds);
         }
+
+        internal void ResetWalkingMotion() => OnFoot.Stand(true);
 
         internal bool AtDriverDoor() => AtDriverDoor(WalkerFeet);
 

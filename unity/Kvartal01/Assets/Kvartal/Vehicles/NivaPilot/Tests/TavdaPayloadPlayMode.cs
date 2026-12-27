@@ -1,0 +1,147 @@
+using System.Collections;
+using System.IO;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Kvartal.Vehicles.Pilot.Tests
+{
+    public sealed class TavdaPayloadPlayMode
+    {
+        [UnityTest]
+        public IEnumerator BatchUsesRoadLayerAndReleasesOwnedMeshesWithoutPayload()
+        {
+            var batch = new TavdaPayload.Batch(null, "Tavda test");
+            Mesh mesh;
+            using (batch)
+            {
+                Assert.AreEqual(NivaPilotCar.RoadMask, 1 << batch.Root.layer);
+                mesh = batch.New("Tavda test mesh");
+                Assert.IsTrue(mesh);
+            }
+            Assert.IsFalse(batch.Root.activeSelf);
+            yield return null;
+            Assert.IsFalse(batch.Root);
+            Assert.IsFalse(mesh);
+        }
+
+        [UnityTest]
+        public IEnumerator TerrainQueryPreservesGroupAndRejectsUnmatchedOrStaleContact()
+        {
+            using (var batch = new TavdaPayload.Batch(null, "Tavda contact"))
+            {
+                batch.Root.transform.position = new Vector3(-1227, 35, -219);
+                var floor = batch.Root.AddComponent<MeshCollider>();
+                var mesh = batch.New("Contact test");
+                var vertices = new[] { Vector3.zero, Vector3.forward * 3, Vector3.right * 3 };
+                var indices = new[] { 0, 1, 2 };
+                mesh.vertices = vertices;
+                mesh.triangles = indices;
+                floor.sharedMesh = mesh;
+                var surface = batch.Root.AddComponent<CourtyardAudioSurface>();
+                var contact = batch.Root.transform.position + new Vector3(.5f, 0, .5f);
+                surface.BeginWalkFloor(floor);
+                Assert.IsFalse(surface.TryTerrain(contact, out _, out _, out _, out _));
+                surface.AddGround(default, vertices, indices, "gravel_road");
+                Assert.IsTrue(surface.TryTerrain(contact, out string id, out var p, out var up, out var sound));
+                Assert.AreEqual("gravel_road", id);
+                Assert.AreEqual(contact, p);
+                Assert.AreEqual(Vector3.up, up);
+                Assert.AreEqual(Kvartal.DemoAudio.Footing.Gravel, sound);
+                Assert.AreEqual(Kvartal.DemoAudio.Footing.Hard, surface.footing);
+                Assert.IsFalse(surface.TryTerrain(contact + Vector3.up, out _, out _, out _, out _));
+                surface.AddGround(default, vertices, indices, "terrain_grass");
+                Assert.IsFalse(surface.TryTerrain(contact, out _, out _, out _, out _));
+                Assert.AreEqual(Kvartal.DemoAudio.Footing.Hard, surface.ResolveFootstep(floor, contact));
+                surface.BeginWalkFloor(floor);
+                surface.AddGround(default, vertices, indices, "paving_asphalt");
+                Assert.IsTrue(surface.TryTerrain(contact, out id, out _, out _, out sound));
+                Assert.AreEqual("paving_asphalt", id);
+                Assert.AreEqual(Kvartal.DemoAudio.Footing.Hard, sound);
+                floor.sharedMesh = null;
+                Assert.IsFalse(surface.TryTerrain(contact, out _, out _, out _, out _));
+                surface.BeginWalkFloor(null);
+            }
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator PrivatePayloadLoadsRouteAndReleasesTerrainAndCells()
+        {
+            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tavda"));
+            if (!Directory.Exists(folder))
+                Assert.Ignore("Private Tavda payload absent. Install Tavda next to Assets to run this test.");
+
+            GameObject terrainRoot, firstRoot, secondRoot;
+            Mesh floorMesh, visualMesh;
+            Material material;
+            using (var data = new TavdaPayload(folder))
+            using (var terrain = data.Load(null, "Terrain", data.Read(data.Index.terrain)))
+            using (var first = LoadCell(data, "Q01"))
+            using (var second = LoadCell(data, "Q02"))
+            {
+                terrainRoot = terrain.Root;
+                firstRoot = first.Root;
+                secondRoot = second.Root;
+                var floor = data.InstallFloor(terrain);
+                floorMesh = floor.sharedMesh;
+                var surface = floor.gameObject.AddComponent<CourtyardAudioSurface>();
+                surface.BeginWalkFloor(floor);
+                foreach (var group in new[] { terrain, first })
+                    foreach (var part in group.Ground)
+                        surface.AddGround(part.origin - floor.transform.localPosition, part.points, part.indices, part.key);
+                var vertices = floorMesh.vertices;
+                var faces = floorMesh.triangles;
+                var counts = new int[3];
+                int misses = 0;
+                for (int i = 0; i < faces.Length; i += 3)
+                {
+                    var center = floor.transform.TransformPoint(
+                        (vertices[faces[i]] + vertices[faces[i+1]] + vertices[faces[i+2]]) / 3);
+                    var kind = surface.ResolveFootstep(floor, center);
+                    ++counts[(int)kind];
+                    if (!surface.TryTerrain(center, out _, out _, out _, out _)) ++misses;
+                }
+                Debug.Log($"KV-TAVDA SURFACES total={faces.Length/3} counts={string.Join(",", counts)} unmatched={misses}");
+                Assert.AreEqual(11096, faces.Length / 3);
+                Assert.IsTrue(System.Array.TrueForAll(counts, n => n > 0));
+                Assert.Less(misses, faces.Length / 30);
+                visualMesh = firstRoot.GetComponentInChildren<MeshFilter>().sharedMesh;
+                material = secondRoot.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+                Assert.IsTrue(floorMesh);
+                Assert.IsTrue(visualMesh);
+                Assert.IsTrue(material);
+                Assert.Greater(first.Triangles, 0);
+                Assert.Greater(second.Triangles, 0);
+                Assert.Greater(first.Solids + second.Solids, 0);
+                foreach (var root in new[] { terrainRoot, firstRoot, secondRoot })
+                    foreach (var collider in root.GetComponentsInChildren<MeshCollider>(true))
+                    {
+                        Assert.IsTrue(collider.sharedMesh);
+                        Assert.AreEqual(NivaPilotCar.RoadMask, 1 << collider.gameObject.layer, collider.name);
+                    }
+                Physics.SyncTransforms();
+                foreach (var p in new[] { TavdaWorld.Gate, TavdaWorld.Parking, TavdaWorld.Crossing })
+                {
+                    var ray = new Ray(new Vector3(p.x, 120, p.y), Vector3.down);
+                    Assert.IsTrue(floor.Raycast(ray, out var hit, 180), "Missing welded floor at " + p);
+                    Assert.GreaterOrEqual(hit.normal.y, .65f);
+                }
+            }
+            yield return null;
+            Assert.IsFalse(terrainRoot);
+            Assert.IsFalse(firstRoot);
+            Assert.IsFalse(secondRoot);
+            Assert.IsFalse(floorMesh);
+            Assert.IsFalse(visualMesh);
+            Assert.IsFalse(material);
+        }
+
+        static TavdaPayload.Batch LoadCell(TavdaPayload data, string id)
+        {
+            var cell = System.Array.Find(data.Index.cells, entry => entry.id == id);
+            Assert.IsNotNull(cell, "Missing route cell " + id);
+            return data.Load(null, id, data.Read(cell.data));
+        }
+    }
+}
