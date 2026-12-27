@@ -79,7 +79,7 @@ namespace Kvartal.OfficerImpactLab.Tests
         [TestCase("B-control", 0, 0, true)]
         [TestCase("B49", 1, 0, true)]
         [TestCase("B50", 1, 1, true)]
-        [TestCase("B-series", 3, 1, true)]
+        [TestCase("B-series", 3, 0, true)] // three spaced plate rounds stagger, not drop
         [TestCase("B-rise", 2, 2, true)]
         [TestCase("B-dead", 1, 1, false)]
         public void RealBulletPathSeparatesDamageFallAndFire(string id, int hits, int falls, bool alive)

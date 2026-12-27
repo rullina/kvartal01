@@ -131,7 +131,7 @@ namespace Kvartal.DemoReactions
             mixer.SetInputWeight(slot, weight);
         }
 
-        // Metres per second, yaw speed in degrees/sec, crouch and aim in [0,1], pitch positive up.
+        // Metres per second (negative walks the cycle backwards), yaw speed in degrees/sec, crouch and aim in [0,1], pitch positive up.
         public void Pose(float dt, float speed, float turn, float crouch, float aim, float pitch)
         {
             if (!graph.IsValid()) Connect();
@@ -139,9 +139,10 @@ namespace Kvartal.DemoReactions
             crouch = Mathf.Clamp01(crouch);
             aim = Mathf.Clamp01(aim);
             swivel = Mathf.MoveTowards(swivel, Mathf.Clamp(turn / 230f, -1, 1), dt * 8);
-            float pivot = Mathf.Abs(swivel) * Mathf.Clamp01(1 - speed);
-            moving = Mathf.MoveTowards(moving, Mathf.Clamp01(speed + .24f * pivot), dt * 6);
-            running = Mathf.MoveTowards(running, Mathf.InverseLerp(1.75f, 3.2f, speed), dt * 5);
+            float pace = Mathf.Abs(speed);
+            float pivot = Mathf.Abs(swivel) * Mathf.Clamp01(1 - pace);
+            moving = Mathf.MoveTowards(moving, Mathf.Clamp01(pace + .24f * pivot), dt * 6);
+            running = Mathf.MoveTowards(running, Mathf.InverseLerp(1.75f, 3.2f, pace), dt * 5);
             // Walk and run both start on the left heel. A single distance clock preserves
             // that support foot through acceleration and the return to idle.
             float stride = Mathf.Lerp(Profile.walkStride, Profile.runStride, running);

@@ -154,7 +154,6 @@ namespace Kvartal.DemoReactions
         {
             info.IsTarget = IsAlive;
             info.Killed = tactics.Damage(info.Damage, info.Zone);
-            tactics.Interrupt();
             if (IsAlive) Notice(UnityAxes.ToUnity(info.Position - info.Velocity.Normalized() * 3));
             GameEvents.Publish(new ActorHit(this, info));
             GameEvents.Publish(new SwatSound(SwatCue.Hit, info.Position, Body.LastSurface));
@@ -252,7 +251,9 @@ namespace Kvartal.DemoReactions
             // PoliceAI schedules a burst while still crouched. Only track a seen position.
             // A scheduled burst must pass the real eye and muzzle checks once upright.
             bool canPeek = visible || (inView && Crouch > 0 && Clear(standingEye, target));
-            if (!Body.Staggered) tactics.Advance(dt, UnityAxes.ToCore(lastKnown), canPeek, Body.Down, Body.Rising);
+            // A light hit leaves the fight running. Fighting for balance stops it.
+            if (Body.Staggered) tactics.Interrupt();
+            else tactics.Advance(dt, UnityAxes.ToCore(lastKnown), canPeek, Body.Down, Body.Rising);
 
             bool suspended = !IsAlive || Body.Down || Body.Rising || Body.Staggered;
             float turn = 0;
@@ -287,7 +288,8 @@ namespace Kvartal.DemoReactions
             float elevation = Mathf.Atan2(offset.y, new Vector2(offset.x, offset.z).magnitude) * Mathf.Rad2Deg;
             pitch = Mathf.MoveTowards(pitch, Mathf.Clamp(elevation, -32, 32) * Aim, dt * 95);
             kick = Mathf.MoveTowards(kick, 0, dt * 22);
-            if (Body.NeedsPose) Rig.Pose(dt, Speed, turn, Crouch, Aim, pitch + kick);
+            if (Body.NeedsPose)
+                Rig.Pose(dt, Body.Staggered ? Body.StepSpeed : Speed, turn, Crouch, Aim, pitch + kick + Body.SwayPitch);
             Body.Tick(dt);
 
             if (suspended || shared == null || !Peeking || Aim < .95f || Crouch > .1f) return;
@@ -298,7 +300,7 @@ namespace Kvartal.DemoReactions
             bool clear = visible && Clear(eye, muzzle) && Clear(muzzle, goal) &&
                 !Physics.CheckSphere(muzzle, .02f, scenery, QueryTriggerInteraction.Ignore);
             if (!tactics.TryRound(aligned, clear)) return;
-            shared.Fire(UnityAxes.ToCore(muzzle), UnityAxes.ToCore((goal - muzzle).normalized * 84), 1, 0, 12, "police", true);
+            shared.Fire(UnityAxes.ToCore(muzzle), UnityAxes.ToCore(Body.Sway((goal - muzzle).normalized) * 84), 1, 0, 12, "police", true);
             Replies++;
             kick = 2.2f;
             GameEvents.Publish(new SwatSound(SwatCue.Reply, UnityAxes.ToCore(muzzle)));

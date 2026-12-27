@@ -55,7 +55,7 @@ namespace Kvartal.DemoRange
             public void UpdatePose()
             {
                 var body = Actor.Body;
-                bool physical = body.Staggered || body.Down || body.Rising;
+                bool physical = body.Reacting || body.Down || body.Rising;
                 if (physical != PhysicsPose)
                 {
                     PhysicsPose = physical;
@@ -110,6 +110,7 @@ namespace Kvartal.DemoRange
                 actor.name = marker.name;
                 actor.Initialize();
                 actor.AlertOnSight = false;
+                actor.Body.Armored = false;
                 var civilian = new Participant(actor, Instantiate(visual, actor.transform, false));
                 setup.adults.Add(civilian);
                 if (marker.name == "In passage") setup.SetRoute(civilian, destination.position);
