@@ -1,6 +1,7 @@
 using System;
 using Kvartal.Tavda;
 using NUnit.Framework;
+using UnityEngine;
 using Cell = Kvartal.Tavda.TavdaWindow.Cell;
 using Focus = Kvartal.Tavda.TavdaWindow.Focus;
 
@@ -11,10 +12,59 @@ namespace Kvartal.Vehicles.Pilot.Tests
         static readonly Cell West = new Cell("Q01", -20, -20, -10, -10);
         static readonly Cell East = new Cell("Q02", -10, -20, 0, -10);
 
+        [TestCase(0, -1, 1, 0)]
+        [TestCase(1, 0, 0, 1)]
+        [TestCase(0, 1, -1, 0)]
+        [TestCase(-1, 0, 0, -1)]
+        public void RightMatchesGeographicBearings(int forwardEast, int forwardSouth, int rightEast, int rightSouth)
+        {
+            var forward = TavdaSpace.ToGame(new Vector3(forwardEast, 0, forwardSouth));
+            var right = TavdaSpace.ToGame(new Vector3(rightEast, 0, rightSouth));
+            Assert.AreEqual(right, Vector3.Cross(Vector3.up, forward));
+        }
+
+        [Test]
+        public void DistrictPreservesSourceOwnershipAndScaleAtAnEastEdge()
+        {
+            var q02 = new TavdaPayload.Cell { bounds = new[] { -1369f, -206f, -1069f, 94f } };
+            var q03 = new TavdaPayload.Cell { bounds = new[] { -1069f, -206f, -769f, 94f } };
+            var edge = new Vector3(1069f, 36f, -144f);
+            var east = TavdaSpace.ToGame(new Vector3(-1060f, 36f, -144f));
+            Assert.AreEqual(edge + Vector3.left * 9, east);
+            Assert.AreEqual(TavdaGuide.East, new Vector2(east.x, east.z));
+            Assert.IsFalse(q02.Contains(TavdaSpace.ToMap(edge)));
+            Assert.IsTrue(q03.Contains(TavdaSpace.ToMap(edge)));
+            Assert.IsTrue(q02.Contains(TavdaSpace.ToMap(edge + Vector3.right * .01f)));
+            Assert.AreEqual(81, q02.Distance(TavdaSpace.ToMap(east)));
+        }
+
+        [Test]
+        public void PackedReflectionKeepsNormalsUVsAndSourceBytesIntact()
+        {
+            var values = new[] { 1.5f, 2f, 3f, -.6f, .8f, 0f, .25f, .75f,
+                                 -4f, 0f, 7f, 1f, 0f, 0f, .5f, .9f };
+            var source = new byte[67];
+            Buffer.BlockCopy(values, 0, source, 3, 64);
+            var original = (byte[])source.Clone();
+            var target = new byte[64];
+            TavdaSpace.CopyVertices(source, 3, target, 64);
+            var actual = new float[16];
+            Buffer.BlockCopy(target, 0, actual, 0, 64);
+            CollectionAssert.AreEqual(original, source);
+            CollectionAssert.AreEqual(new[] { -1.5f, 2f, 3f, .6f, .8f, 0f, .25f, .75f,
+                                               4f, 0f, 7f, -1f, 0f, 0f, .5f, .9f }, actual);
+            var indices = new[] { 0, 1, 2, 3, 4, 5 };
+            TavdaSpace.ReverseWinding(indices);
+            CollectionAssert.AreEqual(new[] { 0, 2, 1, 3, 5, 4 }, indices);
+            var edge1 = TavdaSpace.ToGame(Vector3.forward);
+            var edge2 = TavdaSpace.ToGame(Vector3.right);
+            Assert.AreEqual(Vector3.up, Vector3.Cross(edge2, edge1));
+        }
+
         [Test]
         public void ExitRequiresTheKirovaApproachAndRejectsReversingAcrossTheBoundary()
         {
-            Assert.IsTrue(TavdaGuide.ExitZone(new UnityEngine.Vector2(-1223.84f, -200.45f)));
+            Assert.IsTrue(TavdaGuide.ExitZone(TavdaSpace.XZ(-1223.84f, -200.45f)));
             Assert.IsFalse(TavdaGuide.ExitZone(TavdaWorld.Parking));
             Assert.IsFalse(TavdaGuide.ExitZone(TavdaWorld.Crossing));
             Assert.IsFalse(TavdaGuide.ExitZone(TavdaGuide.East));

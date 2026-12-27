@@ -64,7 +64,7 @@ namespace Kvartal.Vehicles.Pilot
         static void Exit(TavdaWorld world, string id, float x, float y, float z, Vector3 normal)
         {
             RaycastHit hit;
-            Ray ray = new Ray(new Vector3(x, 40f, z), Vector3.down);
+            Ray ray = new Ray(TavdaSpace.ToGame(new Vector3(x, 40f, z)), Vector3.down);
             if (!world.Floor.Raycast(ray, out hit, 20f))
                 throw new InvalidOperationException("Tavda floor missing at " + id);
             Compare(id, hit, new Vector3(x, y, z), 40f - y, normal);
@@ -73,7 +73,7 @@ namespace Kvartal.Vehicles.Pilot
         static void Solid(string id, Vector3 start, Vector3 direction, float limit, float distance, Vector3 normal)
         {
             RaycastHit hit;
-            if (!Physics.Raycast(start, direction, out hit, limit, 1 << TavdaPayload.Layer, QueryTriggerInteraction.Ignore))
+            if (!Physics.Raycast(TavdaSpace.ToGame(start), TavdaSpace.ToGame(direction), out hit, limit, 1 << TavdaPayload.Layer, QueryTriggerInteraction.Ignore))
                 throw new InvalidOperationException("Tavda missing " + id);
             Compare(id, hit, start + direction * distance, distance, normal);
         }
@@ -81,12 +81,14 @@ namespace Kvartal.Vehicles.Pilot
         static void Clear(string id, Vector3 start, Vector3 direction, float limit)
         {
             RaycastHit hit;
-            if (Physics.Raycast(start, direction, out hit, limit, 1 << TavdaPayload.Layer, QueryTriggerInteraction.Ignore))
+            if (Physics.Raycast(TavdaSpace.ToGame(start), TavdaSpace.ToGame(direction), out hit, limit, 1 << TavdaPayload.Layer, QueryTriggerInteraction.Ignore))
                 throw new InvalidOperationException("Tavda blocked " + id + " at " + hit.point.ToString("F5"));
         }
 
         static void Compare(string id, RaycastHit hit, Vector3 point, float distance, Vector3 normal)
         {
+            point = TavdaSpace.ToGame(point);
+            normal = TavdaSpace.ToGame(normal);
             // Require positive evidence so NaN also fails.
             if (Vector3.Distance(hit.point, point) <= PositionTolerance &&
                 Mathf.Abs(hit.distance - distance) <= PositionTolerance &&

@@ -10,6 +10,34 @@ using Object = UnityEngine.Object;
 
 namespace Kvartal.Vehicles.Pilot
 {
+    // The source viewer mirrors its final image. Reflect the district instead so a
+    // north-facing player sees east on the right, with normal driving and controls.
+    // Keep the pin, ownership bounds and source IDs in native Map coordinates.
+    internal static class TavdaSpace
+    {
+        internal static Vector3 ToGame(Vector3 map) => new Vector3(-map.x, map.y, map.z);
+        internal static Vector3 ToMap(Vector3 game) => new Vector3(-game.x, game.y, game.z);
+        internal static Vector2 XZ(float east, float south) => new Vector2(-east, south);
+
+        internal static void ReverseWinding(int[] indices)
+        {
+            for (int i = 0; i < indices.Length; i += 3)
+                (indices[i + 1], indices[i + 2]) = (indices[i + 2], indices[i + 1]);
+        }
+
+        // KVT2 stores little-endian float32 position, normal, UV. Toggle the X
+        // signs of both vectors. Preserve UVs and do not mutate the signed packet.
+        internal static void CopyVertices(byte[] data, int offset, byte[] target, int length)
+        {
+            Buffer.BlockCopy(data, offset, target, 0, length);
+            for (int i = 0; i < length; i += 32)
+            {
+                target[i + 3] ^= 0x80;
+                target[i + 15] ^= 0x80;
+            }
+        }
+    }
+
     // This private sidecar is independent of StreamingAssets and the original game build.
     internal sealed class TavdaPayload : IDisposable
     {
@@ -117,7 +145,7 @@ namespace Kvartal.Vehicles.Pilot
             string file = null;
             if (key.StartsWith("lot_", StringComparison.Ordinal))
                 file = key.Substring(4) + "_base.png";
-            else if (key == "paving_asphalt" || key == "road_worn")
+            else if (key == "paving_asphalt")
             {
                 file = "asphalt_02_diff_2k.jpg"; metres = 3f; tint = new Color(.93f,.94f,1);
             }
@@ -125,7 +153,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 file = "grass_ground_diff_1k.jpg"; metres = 2.51f; tint = new Color(.85f,1.05f,.87f);
             }
-            else if (key == "road_shoulder" || key == "unpaved_estimate" || key == "yard_track")
+            else if (key == "road_worn" || key == "road_shoulder" || key == "unpaved_estimate" || key == "yard_track")
             {
                 file = "stony_dirt_path_diff_1k.jpg"; metres = 2.17f; tint = Color.white;
             }
@@ -198,14 +226,15 @@ namespace Kvartal.Vehicles.Pilot
             if (f.ReadUInt32() != 0x3146564B) throw new InvalidDataException("Unknown floor packet");
             int n = f.ReadInt32(), count = f.ReadInt32();
             GameObject go = Child(batch.Root.transform, "Welded terrain");
-            go.transform.localPosition = Point(f);
+            go.transform.localPosition = TavdaSpace.ToGame(Point(f));
             var vertices = new Vector3[n];
-            for (int i = 0; i < n; i++) vertices[i] = Point(f);
+            for (int i = 0; i < n; i++) vertices[i] = TavdaSpace.ToGame(Point(f));
             var ids = new int[count];
             for (int i = 0; i < count; i++) ids[i] = f.ReadInt32();
             End(f);
             var mesh = batch.New("Tavda walk surface");
             mesh.vertices = vertices;
+            TavdaSpace.ReverseWinding(ids);
             mesh.triangles = ids;
             mesh.RecalculateBounds();
             var collider = go.AddComponent<MeshCollider>();
@@ -239,8 +268,8 @@ namespace Kvartal.Vehicles.Pilot
             string name = Text(f);
             long feature = f.ReadInt64();
             var go = Child(batch.Root.transform, name);
-            go.transform.localPosition = Point(f);
-            go.transform.localRotation = Quaternion.Euler(0f, f.ReadSingle(), 0f);
+            go.transform.localPosition = TavdaSpace.ToGame(Point(f));
+            go.transform.localRotation = Quaternion.Euler(0f, -f.ReadSingle(), 0f);
             int n = f.ReadInt32(), groups = f.ReadInt32();
             Mesh mesh = batch.New(name);
             int length = checked(n * 32);
@@ -249,20 +278,27 @@ namespace Kvartal.Vehicles.Pilot
             byte[] raw = source.GetBuffer();
             source.Position += length;
             mesh.SetVertexBufferParams(n, Layout);
-            mesh.SetVertexBufferData(raw, offset, 0, length);
+            var vertices = System.Buffers.ArrayPool<byte>.Shared.Rent(length);
+            try
+            {
+                TavdaSpace.CopyVertices(raw, offset, vertices, length);
+                mesh.SetVertexBufferData(vertices, 0, 0, length);
+            }
+            finally { System.Buffers.ArrayPool<byte>.Shared.Return(vertices); }
             var mats = new Material[groups];
             var sections = new SubMeshDescriptor[groups];
             var triangles = new int[groups][];
             int indexCount = 0;
             Vector3[] ground = null;
-            if (name.EndsWith("_ground", StringComparison.Ordinal) || name == "q01_roads_seams_nw")
+            bool school = name == "q01_g1_school1";
+            if (school || name.EndsWith("_ground", StringComparison.Ordinal) || name == "q01_roads_seams_nw")
             {
                 if (go.transform.localRotation != Quaternion.identity) throw new InvalidDataException("Rotated terrain " + name);
                 ground = new Vector3[n];
                 for (int k = 0; k < n; ++k)
                 {
                     int pos = offset + k * 32;
-                    ground[k] = new Vector3(BitConverter.ToSingle(raw, pos),
+                    ground[k] = new Vector3(-BitConverter.ToSingle(raw, pos),
                         BitConverter.ToSingle(raw, pos + 4), BitConverter.ToSingle(raw, pos + 8));
                 }
             }
@@ -276,10 +312,15 @@ namespace Kvartal.Vehicles.Pilot
                 var ids = new int[count];
                 Buffer.BlockCopy(raw, checked((int)source.Position), ids, 0, count * 4);
                 source.Position += count * 4;
+                TavdaSpace.ReverseWinding(ids);
                 triangles[j] = ids;
                 sections[j] = new SubMeshDescriptor(indexCount, count);
                 indexCount = checked(indexCount + count);
-                if (ground != null) batch.Ground.Add((go.transform.localPosition, ground, ids, key));
+                // The field and track fill holes in the district floor. Exclude
+                // the rest of the school mesh and Q01 paint and wear decals.
+                if (ground != null && (school ? key == "stadium_grass" || key == "stadium_track_clay" :
+                    name != "q01_roads_seams_nw" || (key != "road_worn" && !key.StartsWith("paint_", StringComparison.Ordinal))))
+                    batch.Ground.Add((go.transform.localPosition, ground, ids, key));
                 if (solid) contact.AddRange(ids);
                 batch.Triangles += count / 3;
             }
@@ -298,17 +339,24 @@ namespace Kvartal.Vehicles.Pilot
                 var physics = batch.New(name + " collision");
                 // Lots contain much denser decoration than physical surfaces. Keep only
                 // referenced positions and preserve triangle order and vertex identity.
-                var remap = new Dictionary<int, int>();
+                // One-based indices make zero mean unseen. Keep sparse decoration
+                // on the dictionary path instead of allocating by visual size.
+                var dense = n <= 2L * contact.Count ? new int[n] : null;
+                var remap = dense == null ? new Dictionary<int, int>() : null;
                 var points = new List<Vector3>();
                 for (int k = 0; k < contact.Count; ++k)
                 {
                     int sourceId = contact[k];
-                    if (!remap.TryGetValue(sourceId, out int index))
+                    int index;
+                    if (dense != null) index = dense[sourceId] - 1;
+                    else if (!remap.TryGetValue(sourceId, out index)) index = -1;
+                    if (index < 0)
                     {
                         int start = checked(offset + sourceId * 32);
                         index = points.Count;
-                        remap.Add(sourceId, index);
-                        points.Add(new Vector3(BitConverter.ToSingle(raw, start),
+                        if (dense != null) dense[sourceId] = index + 1;
+                        else remap.Add(sourceId, index);
+                        points.Add(new Vector3(-BitConverter.ToSingle(raw, start),
                             BitConverter.ToSingle(raw, start + 4), BitConverter.ToSingle(raw, start + 8)));
                     }
                     contact[k] = index;

@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-27",
-  "base": "c8f9139",
+  "base": "690ae3a",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
   "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open. Systems describe the source changes in this branch. Check them in the combined Windows build.",
   "current": "P1",
@@ -149,8 +149,8 @@
       "problems": ["They share the officer’s damage rules. Check exits, blocked routes and crowding under fire."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/SchoolParticipants.cs", "unity/Kvartal01/Assets/Kvartal/Actors/Crowd"]},
     {"id": "world", "name": "World and map", "state": "demo", "phase": "P4",
-      "today": "The Windows game opens Tavda with -kvTavda. Walk between School No. 1 and Kirova, drive the Niva and restart. The courtyard remains the default.",
-      "problems": ["The school and Kirova route covers part of the district. Loading all 24 cells does not verify traversal across them.", "More detail, district performance, interiors, NPCs, weather and your playtest remain open."],
+      "today": "Open Tavda with -kvTavda. The district uses a north-facing view with east on the right. Walk between School No. 1 and Kirova, read addresses, drive the Niva and restart. The courtyard remains the default.",
+      "problems": ["The school and Kirova route covers part of the district. Loading all 24 cells does not verify traversal across them.", "The first game transfer was mirrored. Recheck the corrected view and individual sites. Detail coverage, district performance, interiors, NPCs and weather remain open."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Vehicles/NivaPilot/Tavda", "tools/tavda", "docs/unity/tavda.md", "unity/Kvartal01/Assets/Kvartal/World", "unity/Kvartal01/Assets/Kvartal/Environment"]},
     {"id": "destruction", "name": "Destruction and fire", "state": "demo", "phase": "P5",
       "today": "One courtyard window bay has a shatter target and a crate can move. Fire runs in a separate test room. Two more window bays, marked crates and staged wall openings change what shots and people can pass through.",
