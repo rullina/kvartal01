@@ -1,8 +1,8 @@
 {
   "updated": "2026-12-27",
-  "base": "1b298e6",
+  "base": "b8060a1",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
-  "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open.",
+  "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open. Systems describe the source changes in this branch. Check them in the combined Windows build.",
   "current": "P1",
   "release": {
     "revision": "6f4ed5739545aaa0dfb2994b3e2a60ec3973ba68",
@@ -153,8 +153,8 @@
       "problems": ["Building previews are visual references. The game still needs district integration, streaming, distance detail, terrain and collision checks.", "Send map files at P4.3 using the handoff guide."],
       "code": ["unity/Kvartal01/Assets/Kvartal/World", "unity/Kvartal01/Assets/Kvartal/Environment"]},
     {"id": "destruction", "name": "Destruction and fire", "state": "demo", "phase": "P5",
-      "today": "One courtyard window bay has a shatter target and a crate can move. Fire runs in a separate test room.",
-      "problems": ["More windows, staged wall damage and spreading fire still need integration."],
+      "today": "One courtyard window bay has a shatter target and a crate can move. Fire runs in a separate test room. Two more window bays, marked crates and staged wall openings change what shots and people can pass through.",
+      "problems": ["Check collision, debris limits and reset. Navigation still uses the original routes."],
       "code": ["unity/Kvartal01/Assets/Kvartal/School"]},
     {"id": "story", "name": "Story, cutscenes, Yarik", "state": "demo", "phase": "P6",
       "today": "On foot, G starts or stops Yarik’s trip to Room 203 and back. T switches between follow and wait. H toggles covering fire even from the car. The Windows replay recorded three shots.",
