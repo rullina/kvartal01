@@ -138,8 +138,14 @@ check(rows[1]["status"] == ["own row"] and [p["number"] for p in rows[1]["prs"]]
       "explicit subtask row takes precedence")
 check(unknown == [("U-99b", unlisted)], "unknown family is reported")
 
+# Only the legacy asset card needs its menu labels updated.
+for card in ("u02-assets", "other"):
+    check(b.next_step({"id": card, "next": "Keep this step."}) == "Keep this step.", "preserve other instructions")
+
 # --- Real repository files
 real = b.build()
+check("Kvartal/Assets/Check Rocketbox Avatars" in real, "current avatar command")
+check("Kvartal/Assets/Compare Rest Poses (Godot vs Unity)" in real, "current rest pose command")
 tasks_real = b.parse_tasks(b.PARITY.read_text(encoding="utf-8"))
 check(len(tasks_real) >= 30, f"{len(tasks_real)} tasks in parity-table.md")
 check(all(t in real for t in tasks_real), "all parity-table.md tasks included")
