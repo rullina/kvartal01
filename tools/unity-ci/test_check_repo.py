@@ -185,6 +185,23 @@ class PlanTests(unittest.TestCase):
         self.assertEqual((outputs["found"], outputs["count"]), ("2", "1"))
         self.assertEqual(json.loads(outputs["matrix"])["include"][0]["path"], "unity/Kvartal01")
 
+    def test_split_runs_main_project_in_three_parts(self):
+        r = Repo()
+        unity_project(r, base="tools/unity203/Unity")
+        unity_project(r, tests=True)
+        r.add()
+        out = os.path.join(r.root, "plan.txt")
+        with contextlib.redirect_stdout(io.StringIO()):
+            rc = check_repo.main(["plan", "--split", "--root", r.root, "--github-output", out])
+        self.assertEqual(rc, 0)
+        with open(out, encoding="utf-8") as f:
+            outputs = dict(line.rstrip().split("=", 1) for line in f)
+        include = json.loads(outputs["matrix"])["include"]
+        self.assertEqual([(p["path"], p.get("part")) for p in include], [
+            ("unity/Kvartal01", "tests"), ("unity/Kvartal01", "player"), ("unity/Kvartal01", "m4"),
+            ("tools/unity203/Unity", None)])
+        self.assertEqual((outputs["count"], outputs["found"]), ("4", "2"))
+
     def test_fast_build_requires_enabled_scene(self):
         r = Repo()
         unity_project(r)
