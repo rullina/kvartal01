@@ -42,7 +42,6 @@ namespace Kvartal.DemoRange
         public Transform Yard => yard;
         public Transform Feet => feet;
         public Camera View => view;
-        public PlayerHealth Health => health;
         public D1Session Session => session;
         public D2Encounter Encounter => encounter;
         public BulletSimulator Simulation { get; private set; }
@@ -61,7 +60,14 @@ namespace Kvartal.DemoRange
         Rigidbody roomBox;
         CourtyardBoxPush boxPush;
         string traceRun;
-        bool resetting, trace;
+        readonly RunRestart restart = new RunRestart();
+        bool resetting => restart.Pending;
+        bool trace;
+        CombatHud combatHud;
+        static bool rejoinFight;
+
+        public PlayerHealth Health => health;
+        public Func<bool> ContinueFromCheckpoint { get; set; }
         float nextTrace;
         static int generation;
 
@@ -130,7 +136,26 @@ namespace Kvartal.DemoRange
             }
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
+            if (!useDuo)
+            {
+                combatHud = gameObject.AddComponent<CombatHud>();
+                combatHud.Bind(health, pilot, view, RestartAfterDeath,
+                    () => pilot.InCutscene, CourtyardHudLayout.Scale);
+                health.Downed += OnDowned;
+                if (rejoinFight) encounter.AfterExit();
+            }
+            rejoinFight = false;
         }
+
+        void OnDowned()
+        {
+            pilot.SetDowned(true);
+            // Cancel a pending strike before another physics step in this frame.
+            session.TickAfterView(false, pilot.BaseFieldOfView);
+            playerHitbox.enabled = false;
+        }
+
+        internal bool RestartAfterDeath() => health.IsDowned && ResetRun();
 
         BulletSimulator BindBallistics()
         {
@@ -148,7 +173,7 @@ namespace Kvartal.DemoRange
             health.Position = position;
             (health.Crouch, health.Prone) = pilot.WalkingStance;
 
-            if (pilot.IsDriving)
+            if (pilot.IsDriving || health.IsDowned || resetting)
             {
                 playerHitbox.enabled = false;
                 return;
@@ -173,7 +198,8 @@ namespace Kvartal.DemoRange
         void AfterView(bool ready)
         {
             if (resetting) return;
-            if (Application.isFocused && ResetPressed())
+            if (!health.IsDowned && Application.isFocused && Time.timeScale > 0f &&
+                !pilot.MenuPaused && !pilot.ComparisonOpen && !pilot.InCutscene && ResetPressed())
             {
                 ResetRun();
                 return;
@@ -182,7 +208,7 @@ namespace Kvartal.DemoRange
             if (duo) duo.AfterView(ready && !health.IsDowned);
             else
 #endif
-                session.TickAfterView(ready, pilot.BaseFieldOfView);
+                session.TickAfterView(ready && !health.IsDowned, pilot.BaseFieldOfView);
             if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 
@@ -197,24 +223,63 @@ namespace Kvartal.DemoRange
 #endif
         }
 
-        void ResetRun()
+        bool ResetRun() => TryReload(ContinueFromCheckpoint, ReloadRun);
+
+        // Menu Load must never turn a rejected save into a fresh run.
+        public bool RequestMenuReload(Func<bool> load) => TryReload(null, load);
+
+        bool TryReload(Func<bool> checkpoint, Func<bool> load)
         {
-            resetting = true;
+            if (resetting) return false;
+            try
+            {
+                if (!restart.Request(checkpoint, load))
+                {
+                    Debug.LogWarning("KV-RANGE reload rejected. Retry or resume.");
+                    return false;
+                }
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("KV-RANGE reload failed. " + error.Message);
+                return false;
+            }
+
+            // The new scene owns fresh state. Freeze the old one only after acceptance.
+            pilot.SetDowned(true);
+            playerHitbox.enabled = false;
+            session.enabled = false;
 #if !KVARTAL_GAME
             if (duo) duo.enabled = false;
 #endif
-            session.ResetSession();
-            target.ClearMarks();
-            health.Revive();
-            encounter.ResetEncounter();
             if (audio && ReferenceEquals(Services.Sfx, audio)) audio.ResetScene();
             generation++;
             Debug.Log($"KV-RANGE RESET run={traceRun} scene={gameObject.scene.handle} gen={generation}");
-            SceneManager.LoadSceneAsync(gameObject.scene.buildIndex, LoadSceneMode.Single);
+            return true;
+        }
+
+        bool ReloadRun()
+        {
+            var scene = gameObject.scene;
+            if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path)) return false;
+            bool rejoin = health.IsDowned && encounter.Officer.gameObject.activeSelf;
+#if UNITY_EDITOR
+            var operation = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            if (scene.buildIndex < 0 || !Application.CanStreamedLevelBeLoaded(scene.buildIndex)) return false;
+            var operation = SceneManager.LoadSceneAsync(scene.buildIndex, LoadSceneMode.Single);
+#endif
+            if (operation == null) return false;
+            rejoinFight = rejoin;
+            return true;
         }
 
         void OnDisable()
         {
+            ContinueFromCheckpoint = null;
+            health.Downed -= OnDowned;
+            if (combatHud) combatHud.Unbind();
 #if !KVARTAL_GAME
             if (duo) duo.enabled = false;
 #endif

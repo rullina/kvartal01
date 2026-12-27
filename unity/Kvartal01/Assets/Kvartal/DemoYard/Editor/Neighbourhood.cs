@@ -1,3 +1,4 @@
+using Kvartal.Contracts;
 using UnityEngine;
 using static Kvartal.DemoYard.Editor.DemoYardBuilder;
 
@@ -17,29 +18,36 @@ namespace Kvartal.DemoYard.Editor
             Elevation(art, block, "West wing", new Vector3(-18.8f, -.06f, -2), 90, 7, 2, 1, entranceBay: 4);
             Elevation(art, block, "Distant building", new Vector3(1.1f, -.06f, -36f), 0, 7, 2, 0);
 
-            // Stagger the skyline in the four sightlines between blocks. No collision beyond the wall.
+            // Stagger the skyline in the four sightlines between blocks. Distant walls also stop shots.
             Elevation(art, block, "Behind substation", new Vector3(21, -.06f, 20), -135, 6, 2, 1, distant: true);
             Elevation(art, block, "Behind parking lot", new Vector3(21, -.06f, -21), -45, 5, 1, 0, distant: true);
             Elevation(art, block, "Behind garage", new Vector3(-21, -.06f, 21), 135, 5, 1, 0, distant: true);
             Elevation(art, block, "Behind canopy", new Vector3(-21, -.06f, -21), 45, 5, 2, 1, distant: true);
 
-            void Prop(string id, string name, float x, float z, float yaw, float y = -.06f)
+            GameObject Prop(string id, string name, float x, float z, float yaw, float y = -.06f)
             {
                 var mesh = new YardMesh(art);
                 mesh.Model(id, Vector3.zero);
-                mesh.Finish(Node(block, name, new Vector3(x, y, z), yaw), "Model");
+                return mesh.Finish(Node(block, name, new Vector3(x, y, z), yaw), "Model");
+            }
+            // Box the closed props over their mesh bounds. Open frames and canopies stay shoot-through.
+            void Harden(GameObject model, string kind)
+            {
+                var bounds = model.GetComponent<MeshFilter>().sharedMesh.bounds;
+                Solid(model.transform, "Wall", bounds.center, bounds.size, kind);
             }
             Prop(Entry, "Building entrance", 15.97f, -11.65f, -90, -.015f);
             Prop(Entry, "West entrance", -18.61f, -6.2f, 90);
-            Prop("district_transformer_substation_tp_v2", "Substation", 5.8f, 14.65f, 180);
-            Prop("yard_metal_garage_box_v2", "Garage", -5.92f, 15.24f, 180);
+            Harden(Prop("district_transformer_substation_tp_v2", "Substation", 5.8f, 14.65f, 180), SurfaceKinds.Concrete);
+            Harden(Prop("yard_metal_garage_box_v2", "Garage", -5.92f, 15.24f, 180), SurfaceKinds.Metal);
             Prop("yard_carpet_beater_drying_rack_v2", "Carpet beating rack", -10.1f, -1.35f, 87);
             Prop("district_heating_pipes_supports", "Heating pipes", 1.21f, 15.8f, 180);
             Prop("yard_dumpster_enclosure_canopy_v2", "Utility canopy", -5.22f, -15.1f, 0);
             var fence = new YardMesh(art);
             for (int i = 0; i < 2; i++)
                 fence.Model("district_po2_concrete_fence_bay", new Vector3(4 * i, 0, 0));
-            fence.Finish(Node(block, "Substation fence", new Vector3(10.6f, -.06f, 10.35f), -90), "PO-2 slabs");
+            Harden(fence.Finish(Node(block, "Substation fence", new Vector3(10.6f, -.06f, 10.35f), -90), "PO-2 slabs"),
+                SurfaceKinds.Concrete);
             Planting(art, block, frontage);
         }
 
@@ -81,7 +89,11 @@ namespace Kvartal.DemoYard.Editor
                 face.Box(art.Brick, new Vector3(x, height + 1.1f, -1.75f), new Vector3(1.7f, 1.4f, .92f), 1.6f);
                 face.Box(art.Plinth, new Vector3(x, height + 1.86f, -1.75f), new Vector3(1.9f, .12f, 1.1f));
             }
-            var building = face.Finish(Node(root, name, pos, yaw), "Panels, balconies and roof");
+            var frontageNode = Node(root, name, pos, yaw);
+            var building = face.Finish(frontageNode, "Panels, balconies and roof");
+            // Bullets stop on every visible wall. One box from the ground up, flush with the panel face.
+            Solid(frontageNode, "Wall", new Vector3(0, (height - lowerStoreys) / 2, -4.21f),
+                new Vector3(width, height + lowerStoreys, 8.5f), SurfaceKinds.Concrete);
             if (distant) building.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
