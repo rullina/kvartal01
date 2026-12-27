@@ -128,8 +128,8 @@ jobs:
           if [ -n "$LABS" ] && [ "$LABS" != none ]; then
             if [ "${{ github.event_name }}" != workflow_dispatch ] || [ "$BUILD" != true ] || [ "$RELEASE" = true ] ||
                [ "$MAIN_ONLY" = true ] || [ "$CIVILIAN" = true ] || [ "$FPS_LAB" = true ] ||
-               [ "${{ inputs.save_zip || inputs.m4 || inputs.f1_zip }}" = true ]; then
-              echo "::error::For labs select build only, without game, ZIP or other test options."
+               [ "${{ inputs.m4 || inputs.f1_zip }}" = true ]; then
+              echo "::error::For labs select build and optionally save_zip, without game, release or other test options."
               exit 1
             fi
             case "$LABS" in all|reaction|officer|duel|zvezda) ;; *) exit 1 ;; esac
