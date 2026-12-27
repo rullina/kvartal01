@@ -556,7 +556,8 @@ namespace Kvartal.Vehicles.Pilot
                 if (ComparisonMode) label.font = Resources.Load<Font>(CourtyardPauseMenu.FontResource);
             }
 
-            float scale = Mathf.Clamp(Screen.height / 720f, .7f, 3f);
+            var layout = CourtyardHudLayout.Current;
+            float scale = layout.Factor;
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             bool captured = DrivingCheck || Cursor.lockState == CursorLockMode.Locked;
@@ -564,7 +565,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 string gear = car.Gear < 0 ? "R" : car.Gear.ToString();
                 string camera = CabinView ? "Interior" : "Exterior";
-                DrawLabel(22f, $"{car.Speed * 3.6f:0} km/h    {gear}    {camera}");
+                DrawLabel(layout.HealthOrSpeed, $"{car.Speed * 3.6f:0} km/h    {gear}    {camera}");
             }
 
             string help = "Click · regain control";
@@ -578,20 +579,20 @@ namespace Kvartal.Vehicles.Pilot
                 help += "    LMB  fire    F  strike    F2  compare";
             if (pauseMenu != null) help += "    Esc · pause";
             if (ComparisonMode) help = help.Replace("·", "–");
-            if (note != null && Time.unscaledTime < noteUntil) DrawLabel(Screen.height / scale - 80f, note);
-            DrawLabel(Screen.height / scale - 48f, help);
+            if (note != null && Time.unscaledTime < noteUntil) DrawLabel(layout.Note, note);
+            DrawLabel(layout.Help, help);
             GUI.matrix = previous;
         }
 
-        void DrawLabel(float y, string value)
+        void DrawLabel(Rect bounds, string value)
         {
             var text = new GUIContent(value);
-            float width = label.CalcSize(text).x + 22f;
+            bounds.width = Mathf.Min(bounds.width, label.CalcSize(text).x + 22f);
             Color previous = GUI.color;
             GUI.color = new Color(.055f, .073f, .078f, .88f);
-            GUI.DrawTexture(new Rect(20f, y, width, 28f), Texture2D.whiteTexture);
+            GUI.DrawTexture(bounds, Texture2D.whiteTexture);
             GUI.color = previous;
-            GUI.Label(new Rect(30f, y + 2f, width - 18f, 24f), text, label);
+            GUI.Label(new Rect(bounds.x + 10f, bounds.y + 2f, bounds.width - 18f, 24f), text, label);
         }
 
         internal readonly struct PilotInput
