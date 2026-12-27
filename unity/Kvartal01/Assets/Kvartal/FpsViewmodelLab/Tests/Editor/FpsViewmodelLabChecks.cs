@@ -13,6 +13,34 @@ namespace Kvartal.FpsViewmodelLab
     public sealed class FpsViewmodelLabChecks
     {
         [Test]
+        public void GenericFireMotionCanDriveAnUnboundWeaponWithoutChangingTheSource()
+        {
+            var root = new GameObject("Weapon");
+            var slide = new GameObject("Slide").transform;
+            slide.SetParent(root.transform, false);
+            var source = new AnimationClip { name = "Fire", frameRate = 60 };
+            AnimationClip copy = null;
+            try
+            {
+                var channel = UnityEditor.EditorCurveBinding.FloatCurve("Slide", typeof(Transform), "m_LocalPosition.z");
+                UnityEditor.AnimationUtility.SetEditorCurve(source, channel, AnimationCurve.Linear(0, 0, .2f, -.04f));
+                copy = FpsViewmodelLabScene.BakeTransformClip(source);
+                Assert.IsFalse(source.legacy);
+                Assert.IsTrue(copy.legacy);
+                Assert.AreEqual(source.length, copy.length, .0001f);
+                Assert.IsNull(root.GetComponent<Animator>());
+                copy.SampleAnimation(root, .1f);
+                Assert.AreEqual(-.02f, slide.localPosition.z, .0001f);
+            }
+            finally
+            {
+                if (copy) Object.DestroyImmediate(copy);
+                Object.DestroyImmediate(source);
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void ImportedClipsMatchTheirModels()
         {
             RequireLocalAssets();

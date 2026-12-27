@@ -87,9 +87,31 @@ namespace Kvartal.FpsViewmodelLab
             }
         }
 
-        [MenuItem("Kvartal 01/FPS Lab/Verify imports")]
-        // Sampling an imported FBX clip did nothing in the built player: the knife hands never moved.
-        // Copy those curves into legacy clips, which a player can sample without an avatar.
+        // SampleAnimation needs an Animator for generic clips in a Player, even for .anim fire clips.
+        // Copy only transform channels. Never modify the original clip or invoke its events.
+        public static AnimationClip BakeTransformClip(AnimationClip source)
+        {
+            if (!source || source.humanMotion || source.length <= 0f)
+                throw new InvalidDataException("Expected a nonempty, non-humanoid first-person clip.");
+            var copy = new AnimationClip { name = source.name, legacy = true, frameRate = source.frameRate };
+            try
+            {
+                foreach (var binding in AnimationUtility.GetCurveBindings(source))
+                    if (binding.type == typeof(Transform))
+                        copy.SetCurve(binding.path, typeof(Transform), binding.propertyName,
+                            AnimationUtility.GetEditorCurve(source, binding));
+                copy.EnsureQuaternionContinuity();
+                if (copy.empty || copy.length <= 0f)
+                    throw new InvalidDataException($"Missing transform motion in {source.name}.");
+                return copy;
+            }
+            catch
+            {
+                Object.DestroyImmediate(copy);
+                throw;
+            }
+        }
+
         private static void MakePlayable(FpsViewmodelLab.Item[] items)
         {
             if (!AssetDatabase.IsValidFolder(Generated))
@@ -97,15 +119,9 @@ namespace Kvartal.FpsViewmodelLab
             var copies = new System.Collections.Generic.Dictionary<AnimationClip, AnimationClip>();
             AnimationClip Copy(AnimationClip clip)
             {
-                if (!clip || !AssetDatabase.GetAssetPath(clip).EndsWith(".fbx", StringComparison.OrdinalIgnoreCase))
-                    return clip;
+                if (!clip || clip.legacy) return clip;
                 if (copies.TryGetValue(clip, out var copy)) return copy;
-                copy = new AnimationClip { name = clip.name, legacy = true, frameRate = clip.frameRate };
-                foreach (var binding in AnimationUtility.GetCurveBindings(clip))
-                    if (binding.type == typeof(Transform))
-                        copy.SetCurve(binding.path, typeof(Transform), binding.propertyName,
-                            AnimationUtility.GetEditorCurve(clip, binding));
-                copy.EnsureQuaternionContinuity();
+                copy = BakeTransformClip(clip);
                 AssetDatabase.CreateAsset(copy, AssetDatabase.GenerateUniqueAssetPath(
                     Generated + "/Room_" + copies.Count + ".anim"));
                 copies.Add(clip, copy);
@@ -124,6 +140,7 @@ namespace Kvartal.FpsViewmodelLab
             AssetDatabase.SaveAssets();
         }
 
+        [MenuItem("Kvartal 01/FPS Lab/Verify imports")]
         public static void ValidateImport()
         {
             _ = new LabAssets();
