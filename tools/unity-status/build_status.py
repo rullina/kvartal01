@@ -175,6 +175,15 @@ def esc(s):
     return (s or "").replace("|", "\\|").replace("\n", " ").strip()
 
 
+def next_step(entry):
+    """Show current editor commands in the report without editing the original board."""
+    text = entry["next"]
+    if entry.get("id") == "u02-assets":
+        text = text.replace("“Проверить аватары Rocketbox”", "“Kvartal/Assets/Check Rocketbox Avatars”")
+        text = text.replace("“Проверить покой скелета”", "“Kvartal/Assets/Compare Rest Poses (Godot vs Unity)”")
+    return text
+
+
 def collect(board, tasks, prs, repo_root=ROOT):
     """Return task rows and a list of notes."""
     by_task = {t: [] for t in tasks}
@@ -218,7 +227,7 @@ def collect(board, tasks, prs, repo_root=ROOT):
                 if p not in paths:
                     paths.append(p)
             if e.get("next"):
-                nexts.append(e["next"])
+                nexts.append(next_step(e))
             updated = max(updated, e.get("updated", "") or "")
         in_main = [p for p in paths if (repo_root / p).exists()]
         state = derive_state(entries, plist)
