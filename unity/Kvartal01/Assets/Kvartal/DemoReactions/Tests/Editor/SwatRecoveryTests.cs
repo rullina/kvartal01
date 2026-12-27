@@ -146,6 +146,25 @@ namespace Kvartal.DemoReactions.Tests
             AssertBlocked();
         }
 
+        [Test]
+        public void InterruptedRiseRechecksTheLandingWithoutASecondKnockdownDelay()
+        {
+            Body.Tick(2.5f);
+            Assert.IsTrue(Body.Rising);
+            var car = Box(Vector3.up, Vector3.one, 10);
+            actor.Rig.ResetPose();
+            Body.Tick(.2f);
+            Assert.IsTrue(Body.Down && !Body.Rising);
+            Body.Tick(.21f);
+            Assert.IsTrue(Body.Down && !Body.Rising);
+            car.enabled = false;
+            Body.Tick(.10f);
+            Assert.IsTrue(Body.Down && !Body.Rising);
+            Body.Tick(.11f);
+            Assert.IsTrue(Body.Rising && !Body.Down);
+            Assert.Zero(Body.DynamicCount);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void ChangedWorldInterruptsBlendBeforePoseCommit(bool carArrives)

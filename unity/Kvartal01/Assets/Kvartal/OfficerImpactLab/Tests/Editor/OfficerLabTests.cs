@@ -163,10 +163,13 @@ namespace Kvartal.OfficerImpactLab.Tests
         {
             stage.Reset(blocked ? OfficerTrial.Obstacle : Trial("B50"), true, offset);
             bool rising = false;
+            string transitions = "";
             while (!stage.Complete)
             {
                 var previous = stage.Last;
                 var frame = stage.Advance();
+                if (previous.Mode != frame.Mode)
+                    transitions += $" {frame.Tick}={frame.Mode}@{frame.Pelvis:F2}";
                 Assert.That(frame.RiseIK, Is.EqualTo(frame.Mode == "rising"));
                 if (frame.RiseIK)
                 {
@@ -191,7 +194,7 @@ namespace Kvartal.OfficerImpactLab.Tests
             Assert.That(rising, Is.True);
             if (!blocked) Assert.That(stage.Events.Any(e => e.Detail == "block_clearance"), Is.False);
             Assert.That(stage.Last.Mode, Is.EqualTo("animated"),
-                $"tick={stage.Last.Tick} pelvis={stage.Last.PhysicalPelvis:F3} root={stage.Actor.transform.position:F3}");
+                $"tick={stage.Last.Tick} pelvis={stage.Last.PhysicalPelvis:F3} root={stage.Actor.transform.position:F3} history={transitions}");
             Assert.That(stage.Actor.GetComponentsInChildren<ConfigurableJoint>(), Has.Length.EqualTo(13));
             Assert.That(stage.Events.Any(e => e.Kind == "shot" && !e.Flag), Is.False);
         }

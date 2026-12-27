@@ -8,7 +8,7 @@ namespace Kvartal.DemoReactions
     public sealed class SwatBody : IDisposable
     {
         const int Pelvis = 0, Spine = 1, Chest = 2, Head = 3, Hip = 8, Foot = 12;
-        const float LieTime = 2.4f, RiseTime = 1.15f;
+        const float LieTime = 2.4f, RiseTime = 1.15f, RetryTime = .2f;
         readonly SwatSegment[] targets = new SwatSegment[14];
         readonly SwatRecovery recovery;
         readonly Collider[] shapes = new Collider[14];
@@ -294,6 +294,8 @@ namespace Kvartal.DemoReactions
                         Array.Clear(spin, 0, parts.Length);
                         Array.Clear(velocity, 0, parts.Length);
                         Fall(Vector3.zero);
+                        // A rejected pose is another blocked attempt, not a new hit.
+                        elapsed = LieTime - RetryTime;
                         ReadRagdoll();
                         return;
                     }
@@ -365,7 +367,7 @@ namespace Kvartal.DemoReactions
             else
             {
                 // Unsettled and blocked bodies stay dynamic. Probe again after 0.2 s.
-                elapsed = LieTime - .2f;
+                elapsed = LieTime - RetryTime;
                 if (parts[Pelvis].linearVelocity.sqrMagnitude > .36f ||
                     parts[Chest].linearVelocity.sqrMagnitude > .64f) return;
                 Physics.SyncTransforms();
