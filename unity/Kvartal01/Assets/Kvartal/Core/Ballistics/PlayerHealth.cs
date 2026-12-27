@@ -39,24 +39,23 @@ namespace Kvartal.Core.Ballistics
 
         public void Revive()
         {
-            Hp = MaxHp; IsDowned = false; HitDirection = Vec3.Zero;
+            Hp = MaxHp; IsDowned = false; HitDirection = Vec3.Zero; HurtKick = 0.0;
         }
 
         /// <summary>Damage the player. origin is the hit source (Vec3.PositiveInfinity if unknown).</summary>
         public void Damage(double amount, Vec3 origin)
         {
-            if (Invulnerable || IsDowned || amount <= 0.0) return;
+            if (Invulnerable || IsDowned || !(amount > 0.0) || double.IsInfinity(amount)) return;
             amount = Math.Min(Hp, amount);
             Hp -= amount;
+            // A listener may apply another hit. Only this transition owns the death event.
+            bool lethal = Hp <= 0.0;
+            if (lethal) IsDowned = true;
             HitDirection = origin.IsFinite ? (origin - Position).Normalized() : Vec3.Zero;
             if (Shake) HurtKick = Math.Min(MaxHurtKick, HurtKick + 0.009 + Math.Min(amount, 40.0) * 0.0009);
             Hurt?.Invoke(amount);
             Damaged?.Invoke(amount);
-            if (Hp <= 0.0)
-            {
-                IsDowned = true;
-                Downed?.Invoke();
-            }
+            if (lethal) Downed?.Invoke();
         }
 
         /// <summary>Head height is 1.75 m standing, 0.58 m lower crouching and lower still when prone.</summary>

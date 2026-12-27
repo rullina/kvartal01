@@ -1,6 +1,6 @@
 {
   "updated": "2026-12-27",
-  "base": "8848efd",
+  "base": "c7122ef",
   "goal": "An open-world first-person game in one Russian district. Walk, drive, fight opponents who react to you, damage vehicles and buildings, and play story missions.",
   "today": "The linked Windows build includes #413–420, #422 and #423. Drive the Niva, switch weapons, take Yarik to Room 203 and restart in the courtyard. Main also includes later fixes and tests. Character scale and your playtest remain open. Systems describe the source changes in this branch. Check them in the combined Windows build.",
   "current": "P1",
@@ -133,7 +133,7 @@
       "problems": ["Try aiming, switching, firing, reloading and knife timing. The game build requires both licensed packs."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardWeapons.cs", "unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
     {"id": "damagemodel", "name": "Health and hits", "state": "demo", "phase": "P2",
-      "today": "The player has 100 health. The officer and all three adults use 300 with the same hit-zone multipliers. Separate arena dummies have 100 and go down at 10. On main, the player hitbox follows stance and switches off in the car (#431).",
+      "today": "The player has 100 health. The officer and all three adults use 300 with the same hit-zone multipliers. Separate arena dummies have 100 and go down at 10. On main, the player hitbox follows stance and switches off in the car (#431). The courtyard adds solid outer walls, directional hit feedback and a restart after death.",
       "problems": ["Windows build 6f4ed57 keeps a standing hitbox while crouched or prone. Unity ray tests at 0.30, 0.90 and 1.40 m passed on #431. Repeat on Windows after the fix, including seat changes.", "The overlay model drops queued hits when hidden or downed (#441). At 1b298e6 the game has no caller for this model. Verify directional feedback, wall blocking and death restart in the game."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Contracts", "unity/Kvartal01/Assets/Kvartal/DemoRange", "unity/Kvartal01/Assets/Kvartal/DemoReactions", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime"]},
     {"id": "ai", "name": "Enemy AI", "state": "demo", "phase": "P2",

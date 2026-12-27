@@ -23,7 +23,7 @@ namespace Kvartal.Core.Ballistics
         public Transform playerRoot;
         public Collider ignoredCollider;
 
-        readonly RaycastHit[] buffer = new RaycastHit[16];
+        RaycastHit[] buffer = new RaycastHit[16];
 
         public bool TryGetPlayerPosition(out Vec3 position)
         {
@@ -39,7 +39,11 @@ namespace Kvartal.Core.Ballistics
             Vector3 d = b - a;
             float length = d.magnitude;
             if (length < 1e-6f) return false;
-            int n = Physics.RaycastNonAlloc(a, d / length, buffer, length, mask, QueryTriggerInteraction.Collide);
+            int n;
+            // A full NonAlloc result can omit the nearest wall. Retry and reuse the larger buffer.
+            while ((n = Physics.RaycastNonAlloc(a, d / length, buffer, length, mask,
+                QueryTriggerInteraction.Collide)) == buffer.Length)
+                System.Array.Resize(ref buffer, buffer.Length * 2);
             int best = -1;
             float bestDistance = float.MaxValue;
             for (int i = 0; i < n; i++)

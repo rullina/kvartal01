@@ -37,7 +37,9 @@ namespace Kvartal.DemoVehicle.Tests
 
             Assert.That(walker.height, Is.EqualTo(1.74f).Within(.001f));
             var standing = Shoot(1.40f);
+            Assert.That(health.HitDirection.Z, Is.GreaterThan(.99f), "source behind in core axes");
             var ownShot = Shoot(1.40f, "yarik");
+            Assert.That(health.HitDirection, Is.EqualTo(Vec3.Zero), "own shot has no damage arrow");
 
             // Measure both sides of a partial transition. The ray stays at 1.40 m.
             Step(1, crouch: true);
@@ -83,6 +85,48 @@ namespace Kvartal.DemoVehicle.Tests
             Assert.That(proneLow, Is.EqualTo((88d, 100d)), "prone at 0.30 m");
             Assert.That(crouchFraction, Is.EqualTo(1d));
             Assert.That(proneFraction, Is.EqualTo(1d));
+        }
+
+        [UnityTest]
+        public IEnumerator WallBetweenShooterAndPlayerStopsTheShot()
+        {
+            yield return new EnterPlayMode();
+            Build();
+
+            Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "open line");
+            var wall = Block("Wall", new Vector3(0f, 1.5f, -1.5f), new Vector3(3f, 3f, .2f));
+            Assert.That(D2Encounter.BulletMask & (1 << wall.gameObject.layer), Is.Not.Zero);
+            Assert.That(D2Encounter.BulletMask & (1 << hitbox.gameObject.layer), Is.Not.Zero);
+            Assert.That(wall.isTrigger, Is.False);
+            Physics.SyncTransforms();
+            Assert.That(Shoot(1.40f), Is.EqualTo((100d, 100d)), "wall before the player");
+            Assert.That(health.HitDirection, Is.EqualTo(Vec3.Zero), "wall blocks hit feedback too");
+            wall.gameObject.layer = CollisionLayers.ToUnityLayer(CollisionLayers.MovementCapsule);
+            Assert.That(D2Encounter.BulletMask & (1 << wall.gameObject.layer), Is.Zero);
+            Physics.SyncTransforms();
+            Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "movement-only capsule cannot shield player");
+            wall.enabled = false;
+            Physics.SyncTransforms();
+            Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "wall removed");
+        }
+
+        [UnityTest]
+        public IEnumerator DenseRayKeepsTheNearestWall()
+        {
+            yield return new EnterPlayMode();
+            Build();
+            var world = new UnityBulletWorld { mask = D2Encounter.BulletMask };
+            var nearest = Block("Front wall", new Vector3(0, 1, -2), new Vector3(1, 2, .05f));
+            for (int i = 0; i < 40; ++i)
+                Block("Back wall", new Vector3(0, 1, -1.8f + .1f * i), new Vector3(1, 2, .05f));
+            Physics.SyncTransforms();
+            var from = UnityAxes.ToCore(Origin + new Vector3(0, 1, -3));
+            var to = UnityAxes.ToCore(Origin + new Vector3(0, 1, 4));
+            for (int i = 0; i < 2; ++i)
+            {
+                Assert.That(world.Raycast(from, to, false, out var hit), Is.True);
+                Assert.That(((UnityBulletCollider)hit.Collider).Collider, Is.SameAs(nearest));
+            }
         }
 
         [UnityTest]
