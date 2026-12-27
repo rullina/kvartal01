@@ -60,9 +60,38 @@ static class Program
         Check(!mind.Tick(1, false) && mind.Alarmed, "a shot refreshes quiet time even behind cover");
     }
 
+    static void CheckProgress()
+    {
+        var mind = new CivilianMind(0);
+        mind.Hear(At(1, 2), Vec3.Zero);
+        mind.Go(true);
+        mind.TrackRoute(.1f, 2, false, 0);
+        Check(mind.State == CivilianState.Startled, "losing the path far away triggers a retry");
+        mind.Go(true);
+        mind.TrackRoute(.1f, .08f, false, float.PositiveInfinity);
+        Check(mind.State == CivilianState.Hiding, "path cleared inside arrival tolerance");
+        mind.Go(true);
+        mind.TrackRoute(.1f, 2, true, 3);
+        mind.TrackRoute(1, 2, true, 2.98f);
+        mind.TrackRoute(0, 2, false, 0);
+        Check(mind.State == CivilianState.Fleeing, "brief queues and pauses preserve a route");
+        mind.TrackRoute(.25f, 2, true, 2.96f);
+        Check(mind.State == CivilianState.Startled, "jitter at a bottleneck does not mask a stall");
+        mind.Go(true);
+        for (int step = 0; step < 10; step++)
+            mind.TrackRoute(.5f, 2, true, 4 - step * .1f);
+        Check(mind.State == CivilianState.Fleeing, "a progressing detour can initially lead away");
+        mind.TrackRoute(1.25f, 2, true, float.PositiveInfinity);
+        Check(mind.State == CivilianState.Startled, "unknown remaining distance cannot stall forever");
+        mind.Reset();
+        mind.TrackRoute(1, 0, true, 0);
+        Check(mind.State == CivilianState.Calm, "a canceled route cannot finish after reset");
+    }
+
     static int Main()
     {
         CheckInterruptions();
+        CheckProgress();
         var mind = new CivilianMind(.4f);
         Check(!mind.Tick(1, true) && mind.State == CivilianState.Calm, "calm adults do not plan");
         mind.Hear(At(40, 0), At(0, 0));

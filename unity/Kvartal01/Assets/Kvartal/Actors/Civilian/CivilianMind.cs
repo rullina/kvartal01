@@ -34,16 +34,19 @@ namespace Kvartal.Actors.Civilian
         public const float FleeSpeed = 2.1f;
         public const float CalmAfter = 30f;
         const float ReplanSeconds = 1f, FreshSeconds = 1.5f, ThreatShift = 1.5f;
+        public const float StopDistance = .07f;
         const int MaxRetries = 3;
 
         readonly float reaction;
         float delay, quiet, cooldown;
         int retries;
+        float bestRemaining, stalled;
         Vec3 planned;
 
         public CivilianState State { get; private set; }
         public Vec3 Threat { get; private set; }
         public bool Alarmed => State != CivilianState.Calm;
+        public bool CheckExposure => State == CivilianState.Hiding && quiet <= FreshSeconds && cooldown <= 0;
 
         public CivilianMind(float reaction) => this.reaction = reaction;
 
@@ -51,7 +54,7 @@ namespace Kvartal.Actors.Civilian
         {
             State = CivilianState.Calm;
             Threat = planned = Vec3.Zero;
-            delay = quiet = cooldown = 0;
+            bestRemaining = stalled = delay = quiet = cooldown = 0;
             retries = 0;
         }
 
@@ -109,9 +112,25 @@ namespace Kvartal.Actors.Civilian
 
         public void Go(bool moving)
         {
+            bestRemaining = float.PositiveInfinity;
+            stalled = 0;
             planned = Threat;
             cooldown = ReplanSeconds;
             State = moving ? CivilianState.Fleeing : CivilianState.Hiding;
+        }
+
+        // A vanished path can mean either arrival or invalidation by a moving blocker.
+        public void TrackRoute(float dt, float gap, bool complete, float remaining)
+        {
+            if (State != CivilianState.Fleeing || !(dt > 0) || !float.IsFinite(dt)) return;
+            if (gap >= 0 && gap <= StopDistance + .025f) Arrived();
+            else if (!complete || !float.IsFinite(gap)) Blocked();
+            else if (remaining >= 0 && remaining < bestRemaining - .08f)
+            {
+                bestRemaining = remaining;
+                stalled = 0;
+            }
+            else if ((stalled += dt) >= 1.25f) Blocked();
         }
 
         public void Arrived()
