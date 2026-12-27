@@ -86,6 +86,21 @@ namespace Kvartal.DemoVehicle.Tests
         }
 
         [UnityTest]
+        public IEnumerator WallBetweenShooterAndPlayerStopsTheShot()
+        {
+            yield return new EnterPlayMode();
+            Build();
+
+            Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "open line");
+            var wall = Block("Wall", new Vector3(0f, 1.5f, -1.5f), new Vector3(3f, 3f, .2f));
+            Physics.SyncTransforms();
+            Assert.That(Shoot(1.40f), Is.EqualTo((100d, 100d)), "wall before the player");
+            wall.enabled = false;
+            Physics.SyncTransforms();
+            Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "wall removed");
+        }
+
+        [UnityTest]
         public IEnumerator ReceiverIsInactiveWhileSeatedAndStandingAgainAfterExit()
         {
             yield return new EnterPlayMode();
