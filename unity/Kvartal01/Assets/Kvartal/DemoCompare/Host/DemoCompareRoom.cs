@@ -25,6 +25,7 @@ namespace Kvartal.DemoCompare.Host
         HostSelection selection;
         Func<BackendChoice, ulong, Transform, RoomLease> provider;
         Material surface;
+        Light lamp;
         Camera roomCamera;
         public Camera Camera => roomCamera;
         public bool MenuVisible { get; set; } = true;
@@ -61,7 +62,7 @@ namespace Kvartal.DemoCompare.Host
             Surface("Right", new Vector3(4, 1.5f, 0), new Vector3(.1f, 3, 8));
             Surface("Front", new Vector3(0, 1.5f, 4), new Vector3(8, 3, .1f));
             Surface("Ceiling", new Vector3(0, 3.05f, 0), new Vector3(8, .1f, 8));
-            var lamp = Child("Room light").gameObject.AddComponent<Light>();
+            lamp = Child("Room light").gameObject.AddComponent<Light>();
             lamp.type = LightType.Directional;
             lamp.intensity = 1.55f;
             lamp.shadows = LightShadows.Soft;
@@ -90,9 +91,16 @@ namespace Kvartal.DemoCompare.Host
             return node;
         }
 
+        public void SetDynamicShadows(bool enabled)
+        {
+            var mode = enabled ? LightShadows.Soft : LightShadows.None;
+            if (lamp.shadows != mode) lamp.shadows = mode;
+        }
+
         // The closed two-fighter room, or the open arena with low walls.
         public void UseArena(bool arena)
         {
+            if (!arena) SetDynamicShadows(true);
             if (arena && arenaTiles.Count == 0)
             {
                 float side = ArenaHalf * 2f;
