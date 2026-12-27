@@ -163,7 +163,7 @@ On a copy of `930a1a2`, the old script accepted a reduced `impulse` in `strong_c
 
 From the yard, follow the short corridor through the open door to room 203. The frame, open leaf and furniture come from the existing catalog. Room and corridor have separate lighting. On each M4 pass the player stops in one NPC’s path. The script checks the detour and two arrivals by coordinates, then verifies crate movement and reset after B. [Models and materials](../../credits/demo-yard.md)
 
-Three adults use the I-21 prefab. One walks between two NavMesh points around the stationary player. Physics poses use the existing rig. B rebuilds navigation and spawns NPCs at their original markers. [I-21](https://github.com/rullina/kvartal01/pull/172) · [I-26](https://github.com/rullina/kvartal01/pull/177) · [Model and clips](../../credits/people.md)
+Three adults use the I-21 prefab. One walks between two NavMesh points around the stationary player. A shot within 28 m sends each adult to a spot hidden from the muzzle (`Actors/Civilian/CivilianMind.cs`); 30 quiet seconds calm them. Physics poses use the existing rig. B rebuilds navigation and spawns NPCs at their original markers. [I-21](https://github.com/rullina/kvartal01/pull/172) · [I-26](https://github.com/rullina/kvartal01/pull/177) · [Model and clips](../../credits/people.md)
 
 <a id="остекление-нивы-в-заезде--w-03"></a>
 ## Niva glazing during driving · W-03

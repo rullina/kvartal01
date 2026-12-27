@@ -1,4 +1,5 @@
 {
     "name": "Kvartal.Actors.Civilian",
-    "rootNamespace": "Kvartal.Actors.Civilian"
+    "rootNamespace": "Kvartal.Actors.Civilian",
+    "references": ["Kvartal.Contracts"]
 }
