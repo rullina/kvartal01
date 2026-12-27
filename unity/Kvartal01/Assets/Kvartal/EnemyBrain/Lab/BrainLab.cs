@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Kvartal.EnemyBrain.Lab
 {
@@ -16,8 +17,20 @@ namespace Kvartal.EnemyBrain.Lab
         float accumulator;
         bool paused;
 
+        // Test builds open the standalone scene from the courtyard player.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Launch()
+        {
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-kvBrainLab") >= 0
+                && SceneManager.GetActiveScene().name != "EnemyBrain" && Application.CanStreamedLevelBeLoaded("EnemyBrain"))
+                SceneManager.LoadScene("EnemyBrain");
+        }
+
         void Awake()
         {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            Debug.Log("KV-BRAIN READY");
             var camera = gameObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = ink;

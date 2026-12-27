@@ -722,6 +722,40 @@ jobs:
               });
             }
 
+      - name: Check test-menu launchers under Wine
+        id: launchers
+        if: ${{ !cancelled() && steps.prepare.outputs.labs == 'true' && inputs.save_zip }}
+        timeout-minutes: 20
+        env:
+          WINEDLLOVERRIDES: "mscoree,mshtml="
+          WINEDEBUG: "-all"
+          LIBGL_ALWAYS_SOFTWARE: "1"
+        run: bash tools/test-builds/check_launchers.sh "$PWD/$PROJECT/Build/Labs/Win64/Kvartal01.exe" "$RUNNER_TEMP/launchers"
+
+      - name: Add launchers and native engines to the lab player
+        id: test_menu
+        if: ${{ !cancelled() && steps.launchers.outcome != 'skipped' }}
+        run: |
+          folder="$PROJECT/Build/Labs/Win64"
+          sudo apt-get install -y --no-install-recommends gcc-mingw-w64-x86-64
+          rustup target add x86_64-pc-windows-gnu
+          python3 tools/unity-i13/native.py "$folder" "$RUNNER_TEMP/test-menu-native"
+          python3 tools/test-builds/write_launchers.py "$folder"
+
+      - name: Save the test build
+        id: test_zip
+        if: ${{ !cancelled() && steps.test_menu.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kvartal01-test-build-${{ needs.plan.outputs.sha }}
+          path: |
+            ${{ matrix.path }}/Build/Labs/Win64/
+            !${{ matrix.path }}/Build/Labs/Win64/*_BurstDebugInformation_DoNotShip*/
+            !${{ matrix.path }}/Build/Labs/Win64/*_BackUpThisFolder_ButDontShipItWithYourGame*/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+
       - name: Save Win64
         id: player
         if: github.event_name == 'workflow_dispatch' && (inputs.save_zip || inputs.release) && steps.prepare.outputs.build == 'true'
