@@ -155,10 +155,7 @@ namespace Kvartal.DemoRange
             playerHitbox.enabled = false;
         }
 
-        internal void RestartAfterDeath()
-        {
-            if (health.IsDowned) ResetRun();
-        }
+        internal bool RestartAfterDeath() => health.IsDowned && ResetRun();
 
         BulletSimulator BindBallistics()
         {
@@ -226,23 +223,56 @@ namespace Kvartal.DemoRange
 #endif
         }
 
-        void ResetRun() => restart.Request(ContinueFromCheckpoint, ReloadRun);
+        bool ResetRun() => TryReload(ContinueFromCheckpoint, ReloadRun);
 
-        void ReloadRun()
+        // Menu Load must never turn a rejected save into a fresh run.
+        public bool RequestMenuReload(Func<bool> load) => TryReload(null, load);
+
+        bool TryReload(Func<bool> checkpoint, Func<bool> load)
         {
-            rejoinFight = health.IsDowned && encounter.Officer.gameObject.activeSelf;
+            if (resetting) return false;
+            try
+            {
+                if (!restart.Request(checkpoint, load))
+                {
+                    Debug.LogWarning("KV-RANGE reload rejected. Retry or resume.");
+                    return false;
+                }
+            }
+            catch (Exception error)
+            {
+                Debug.LogWarning("KV-RANGE reload failed. " + error.Message);
+                return false;
+            }
+
+            // The new scene owns fresh state. Freeze the old one only after acceptance.
+            pilot.SetDowned(true);
+            playerHitbox.enabled = false;
+            session.enabled = false;
 #if !KVARTAL_GAME
             if (duo) duo.enabled = false;
 #endif
-            session.ResetSession();
-            target.ClearMarks();
-            // Keep death and controls latched until the replacement scene starts.
-            if (!health.IsDowned) health.Revive();
-            encounter.ResetEncounter();
             if (audio && ReferenceEquals(Services.Sfx, audio)) audio.ResetScene();
             generation++;
             Debug.Log($"KV-RANGE RESET run={traceRun} scene={gameObject.scene.handle} gen={generation}");
-            SceneManager.LoadSceneAsync(gameObject.scene.buildIndex, LoadSceneMode.Single);
+            return true;
+        }
+
+        bool ReloadRun()
+        {
+            var scene = gameObject.scene;
+            if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path)) return false;
+            bool rejoin = health.IsDowned && encounter.Officer.gameObject.activeSelf;
+#if UNITY_EDITOR
+            var operation = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+#else
+            if (scene.buildIndex < 0 || !Application.CanStreamedLevelBeLoaded(scene.buildIndex)) return false;
+            var operation = SceneManager.LoadSceneAsync(scene.buildIndex, LoadSceneMode.Single);
+#endif
+            if (operation == null) return false;
+            rejoinFight = rejoin;
+            return true;
         }
 
         void OnDisable()
