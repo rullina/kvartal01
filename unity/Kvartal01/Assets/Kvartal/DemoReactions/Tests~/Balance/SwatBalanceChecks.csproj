@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>9</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Body/SwatBalance.cs" />
+    <!-- D2Logic in the parent folder includes every .cs file recursively. -->
+    <Compile Include="BalanceChecks.csx" />
+  </ItemGroup>
+</Project>

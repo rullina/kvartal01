@@ -22,8 +22,8 @@ namespace Kvartal.DemoReactions
         Vector3 feetAtRest;
         readonly Func<BulletHitInfo, bool> onContact;
         readonly SkinContacts marks;
-        float elapsed, burstTime, staggerTime;
-        int burst;
+        readonly SwatBalance balance = new SwatBalance();
+        float elapsed, totalMass;
         bool dead, disposed;
 
         public bool Down { get; private set; }
@@ -32,7 +32,8 @@ namespace Kvartal.DemoReactions
         // decides damage, collapse, rising and fire through the usual game path.
         public bool ExternalMotion { get; set; }
         public bool NeedsPose => !Down;
-        public bool Staggered => staggerTime > 0;
+        public bool Staggered => balance.Staggered;
+        public float AimFactor => Down || Rising || dead ? 0 : balance.AimFactor;
         public float RiseCrouch => Rising ? Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / RiseTime)) : 0;
         public int HitCount { get; private set; }
         public int SegmentCount => parts.Length;
@@ -94,6 +95,7 @@ namespace Kvartal.DemoReactions
                 var shape = Shape(go, i, delta.magnitude);
                 var rb = parts[i] = go.AddComponent<Rigidbody>();
                 rb.mass = spec.massKg;
+                totalMass += rb.mass;
                 rb.isKinematic = true;
                 // Include world contacts even on a ray-only hitbox layer. An explicit exclusion
                 // survives disable/enable, which can discard per-collider IgnoreCollision pairs.
@@ -182,9 +184,7 @@ namespace Kvartal.DemoReactions
             info.IsTarget = !dead;
             info.Killed = onContact != null && onContact(info);
             dead |= info.Killed;
-            if (burstTime <= 0) { burstTime = 2; burst = 0; }
-            ++burst;
-            if (dead || Down || Rising || burst >= 3 || info.Damage >= 50)
+            if (dead || Down || Rising || balance.Hit(info.Damage))
             {
                 if (!Down) Fall(dir);
                 elapsed = 0;
@@ -193,6 +193,35 @@ namespace Kvartal.DemoReactions
                 rb.AddForceAtPosition(dir * Mathf.Min(12, rb.mass * 1.9f), at, ForceMode.Impulse);
                 return;
             }
+            Flinch(index, at, dir);
+        }
+
+        // S16 dispatches damage separately through IActor. Never count a push as a bullet hit.
+        public void ApplyVehicleImpulse(Vector3 point, Vector3 impulse)
+        {
+            if (disposed || ExternalMotion || !root.gameObject.activeInHierarchy ||
+                !float.IsFinite(point.sqrMagnitude) || !float.IsFinite(impulse.sqrMagnitude) ||
+                impulse.sqrMagnitude < .0001f) return;
+
+            if (!Down && !Rising && !balance.Hit(0, impulse.magnitude))
+            {
+                Flinch(Chest, point, impulse.normalized);
+                return;
+            }
+            // Apply the car's momentum instead of adding the bullet knockdown kick.
+            if (!Down) Fall(Vector3.zero);
+            elapsed = 0;
+            var push = Vector3.ClampMagnitude(impulse, 220f);
+            foreach (var part in parts)
+                part.AddForce(push * (.9f * part.mass / totalMass), ForceMode.Impulse);
+            var chest = parts[Chest];
+            var center = chest.worldCenterOfMass;
+            var contact = center + Vector3.ClampMagnitude(point - center, .28f);
+            chest.AddForceAtPosition(push * .1f, contact, ForceMode.Impulse);
+        }
+
+        void Flinch(int index, Vector3 at, Vector3 dir)
+        {
             // pose_fx.gd spring, plus signed yaw for off-centre hits.
             var axis = Vector3.Cross(Vector3.up, dir);
             if (axis.sqrMagnitude < .01f) axis = root.right;
@@ -200,7 +229,6 @@ namespace Kvartal.DemoReactions
             kick[Spine] += axis * 1.25f;
             kick[Chest] += axis * 2.6f + Vector3.up * (side * 2.5f);
             kick[index] += axis * (index >= Hip ? 1.6f : 3.5f);
-            staggerTime = .35f;
         }
 
         public void Collapse()
@@ -233,8 +261,7 @@ namespace Kvartal.DemoReactions
         public void Tick(float dt)
         {
             elapsed += dt;
-            burstTime -= dt;
-            staggerTime -= dt;
+            balance.Tick(dt);
             if (Down)
             {
                 for (int i = 0; i < parts.Length; ++i)
@@ -267,7 +294,6 @@ namespace Kvartal.DemoReactions
         void BeginRise()
         {
             elapsed = 0;
-            burst = 0;
             Down = false;
             Rising = true;
             feetAtRest = (bones[Foot].position + bones[Foot + 1].position) * .5f;
@@ -366,14 +392,14 @@ namespace Kvartal.DemoReactions
         {
             Array.Clear(kick, 0, parts.Length);
             Array.Clear(recoil, 0, parts.Length);
-            staggerTime = 0;
+            balance.Reset();
         }
 
         public void Reset()
         {
             Down = Rising = dead = false;
-            HitCount = burst = 0;
-            elapsed = burstTime = 0;
+            HitCount = 0;
+            elapsed = 0;
             ClearSprings();
             marks.Reset();
             Kinematic();
