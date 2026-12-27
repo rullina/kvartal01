@@ -52,6 +52,31 @@ namespace Kvartal.Vehicles.Niva.Tests
             FrontFrameLoadsWindshield(t);
             DebrisPool(t);
             DisabledWithoutPanels(t);
+            BulletsAndWear(t);
+        }
+
+        static void BulletsAndWear(TestContext t)
+        {
+            var rig = new NivaRig();
+            var windshield = new Glass();
+            rig.Glass["WindowFront"] = windshield;
+            var damage = new NivaDamage(new Host());
+            damage.Setup(rig);
+            var at = windshield.GlobalCenter;
+            t.Check(!damage.ShootGlass(at + new Vector3(0, 0, 2)) && windshield.Look == GlassLook.Original, "bullet: no glass out of reach");
+            t.Check(damage.ShootGlass(at) && windshield.Look == GlassLook.Cracked, "bullet: first hit cracks the windshield");
+            damage.ShootGlass(at);
+            t.Check(windshield.Look == GlassLook.Laminated && windshield.Visible, "bullet: second hit leaves laminated cracks");
+            t.Check(!damage.BreakLens("HeadlampLensL") && !damage.LensBroken("HeadlampLensL"), "lens: a missing lens is not broken");
+
+            var effects = new NivaEffects(new Host());
+            effects.Setup();
+            effects.DamageEngine(0.2);
+            t.Check(!effects.SmokeEmitting, "engine: light wear stays clear");
+            effects.DamageEngine(0.2);
+            t.Check(effects.SmokeEmitting && Math.Abs(effects.EngineDamage - 0.4) < 1e-9, "engine: wear adds up and steams");
+            effects.Reset();
+            t.Check(!effects.SmokeEmitting && effects.EngineDamage == 0, "engine: reset");
         }
 
         static void FrontFrameLoadsWindshield(TestContext t)

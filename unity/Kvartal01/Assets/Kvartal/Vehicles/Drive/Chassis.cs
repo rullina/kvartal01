@@ -16,6 +16,8 @@ namespace Kvartal.Vehicles.Drive
         public double Angle;
         /// <summary>Permanent wheel deflection after impact, rad.</summary>
         public double Toe;
+        /// <summary>Punctured tyre: rides on a smaller radius, grips less and drags.</summary>
+        public bool Flat;
         public double Spin;
         public double Travel;
         public double LoadN;
@@ -58,6 +60,12 @@ namespace Kvartal.Vehicles.Drive
         public double Speed;
         public double Shift;
         public int Contacts;
+        /// <summary>0 = sound, 1 = wrecked. Set by the host from impacts and bullet hits.</summary>
+        public double EngineDamage;
+        public bool EngineFailed => EngineDamage >= Spec.EngineFail;
+        /// <summary>Share of engine torque left: full until the radiator goes, none once the engine fails.</summary>
+        public double EnginePower => EngineFailed ? 0.0 : Mathf.Lerp(1.0, Spec.EngineLimp,
+            Mathf.Clamp((EngineDamage - Spec.EngineHurt) / (Spec.EngineFail - Spec.EngineHurt), 0, 1));
 
         /// <summary>Body impact point, normal, impulse and slip for sound and camera.</summary>
         public event Action<Vector3, Vector3, double, double> Impact;
@@ -103,14 +111,27 @@ namespace Kvartal.Vehicles.Drive
             Body.Sleeping = Hand && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02;
         }
 
-        /// <summary>Clears controls, gear and bent wheels after the host puts the car back on its wheels.</summary>
+        /// <summary>Lets the air out of one tyre (hub order FL, RL, FR, RR) until <see cref="Reset"/>.</summary>
+        public void Puncture(int wheel)
+        {
+            if (Wheels[wheel].Flat) return;
+            Wheels[wheel].Flat = true;
+            Body.Sleeping = false; // A parked car must settle onto the rim.
+        }
+
+        /// <summary>Clears controls, gear and damage after the host puts the car back on its wheels.</summary>
         public void Reset()
         {
             Steer = Gas = Shift = Speed = 0;
             Gear = 1;
             Rpm = 850;
             _reverseDelay = _hitDelay = _spinInput = 0;
-            foreach (var w in Wheels) w.Toe = w.Travel = w.Speed = w.Spin = w.Slip = w.LoadN = 0;
+            EngineDamage = 0;
+            foreach (var w in Wheels)
+            {
+                w.Toe = w.Travel = w.Speed = w.Spin = w.Slip = w.LoadN = 0;
+                w.Flat = false;
+            }
             ChangeMode(Mode);
             Body.Sleeping = false;
         }
@@ -168,10 +189,11 @@ namespace Kvartal.Vehicles.Drive
                 }
             }
             double clutch = 1.0 - Mathf.Smoothstep(0, 0.28, Shift);
-            double desired = Math.Max(850 + Gas * 800, shaft * ratio + _spinInput);
+            // A dead engine only turns with the wheels in gear, so the needle falls to zero at rest.
+            double desired = EngineFailed ? 0.0 : Math.Max(850 + Gas * 800, shaft * ratio + _spinInput);
             Rpm = Mathf.MoveToward(Rpm, Math.Min(6100, desired), dt * 7200);
             double drag = spec.EngineBrake * (1.0 - Gas) * Mathf.Smoothstep(1, 3, v) * Mathf.Sign(Speed);
-            return (spec.Nm(Rpm) * Gas * Math.Sign(Gear) - drag) * ratio * spec.Efficiency * clutch / spec.Radius;
+            return (spec.Nm(Rpm) * EnginePower * Gas * Math.Sign(Gear) - drag) * ratio * spec.Efficiency * clutch / spec.Radius;
         }
 
         private static readonly double[] ProbeT = { 0.0, 0.39, -0.39, 0.74, -0.74, 0.0, 0.0 };
@@ -185,7 +207,7 @@ namespace Kvartal.Vehicles.Drive
             Vector3 center = ToWorld(w.Hub);
             Vector3 side = Vector3.Cross(w.Heading, up);
             double best = -spec.Droop;
-            double r = spec.Radius;
+            double r = spec.Radius - (w.Flat ? spec.FlatDrop : 0.0);
             w.Touching = false;
             // Tire profile envelope. Subtract arc height at the front and rear.
             // Account for rounded sidewalls at the shoulders.
@@ -262,8 +284,8 @@ namespace Kvartal.Vehicles.Drive
             if (Hand && !front) stopping += spec.Handbrake * 0.5;
             bool hold = Hand || Brake > 0.01 || (Gas < 0.01 && Math.Abs(Speed) < 0.28);
             if (hold && Math.Abs(Speed) < 0.28) stopping = Math.Max(stopping, mass * 1.6);
-            double limit = Math.Max(1, w.LoadN * spec.Grip[w.Surface]);
-            double rolling = spec.Rolling[w.Surface] * w.LoadN;
+            double limit = Math.Max(1, w.LoadN * spec.Grip[w.Surface] * (w.Flat ? spec.FlatGrip : 1.0));
+            double rolling = (spec.Rolling[w.Surface] + (w.Flat ? spec.FlatRolling : 0.0)) * w.LoadN;
             // Near zero speed, cap force by the stopping impulse and compensate for slope.
             double normalMass = mass / Math.Max(Contacts, 1);
             double gravityF = -9.8 * normalMass * f.Y;       // gravity.dot(f), gravity = DOWN * 9.8 * m
@@ -359,6 +381,7 @@ namespace Kvartal.Vehicles.Drive
                 double amount = Mathf.Smoothstep(Spec.ToeThreshold, Spec.ToeSevere, side == 0 ? d0 : d1);
                 if (amount <= 0) continue;
                 var w = Wheels[side * 2];
+                if ((side == 0 ? d0 : d1) >= Spec.TyreBurstDv) Puncture(side * 2);
                 double limit = Spec.ToeLimitDeg * Math.PI / 180.0;
                 w.Toe = -Mathf.Sign(w.Hub.X) * Math.Min(limit, Math.Abs(w.Toe) + amount * limit);
             }

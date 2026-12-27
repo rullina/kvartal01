@@ -15,7 +15,7 @@ using NumVector = System.Numerics.Vector3;
 namespace Kvartal.Vehicles.Pilot
 {
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class NivaPilotCar : MonoBehaviour
+    public sealed partial class NivaPilotCar : MonoBehaviour
     {
         public static readonly int RoadMask = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
 
@@ -60,6 +60,7 @@ namespace Kvartal.Vehicles.Pilot
         public void SetModel(Transform importedModel) => model = importedModel;
         public void EnableDamage(Material original = null, Material cracked = null, Material laminated = null)
         {
+            MechanicalDamage = true;
             damage = gameObject.AddComponent<UnityNivaDamageBehaviour>();
             glassOriginal = original;
             glassCracked = cracked;
@@ -93,6 +94,7 @@ namespace Kvartal.Vehicles.Pilot
             tachometer = new Pivot(Part("GaugeNeedle1"), transform, new Vector3(0f, -.342f, .940f));
             speedometer = new Pivot(Part("GaugeNeedle2"), transform, new Vector3(0f, -.342f, .940f));
             if (damage) BindDamage(nodes);
+            SetUpDamage(nodes);
         }
 
         void BindDamage(Transform[] nodes)
@@ -143,7 +145,7 @@ namespace Kvartal.Vehicles.Pilot
             if (rig.Panels.Count != NivaDamage.DeformableNames.Length)
                 throw new InvalidOperationException("Niva GLB: no deformable panels available.");
 
-            damage.Bind(rig, mounts);
+            damage.Bind(rig, mounts, gameObject.AddComponent<NivaCarEffects>());
             damage.OnDebrisSpawned += (partName, debris) =>
             {
                 if (!parts.TryGetValue(partName, out Transform part) ||
@@ -201,7 +203,7 @@ namespace Kvartal.Vehicles.Pilot
 
         void ObserveCollision(Collision collision, bool entering)
         {
-            if (!DamageReady || collision.contactCount == 0 || damagedContacts.Contains(collision.collider)) return;
+            if (!MechanicalDamage || collision.contactCount == 0 || damagedContacts.Contains(collision.collider)) return;
             Vector3 impulse = collision.impulse;
             string target = collision.gameObject.name == "Turning area curb" ? "turnaround" : "other";
             if (traceRun != null && entering)
@@ -209,6 +211,8 @@ namespace Kvartal.Vehicles.Pilot
                     $"KV-ROUTE TOUCH run={traceRun} scene={gameObject.scene.handle} frame={Time.frameCount} target={target} impulse={impulse.magnitude:F3} relative={collision.relativeVelocity.magnitude:F3}"));
             if (impulse.magnitude < body.mass * NivaDamage.DentStart) return;
             damagedContacts.Add(collision.collider);
+            Crash(collision);
+            if (!DamageReady) return;
             Vector3 direction = impulse.normalized;
             ContactPoint impact = collision.GetContact(0);
             for (int i = 1; i < collision.contactCount; ++i)
@@ -288,6 +292,8 @@ namespace Kvartal.Vehicles.Pilot
             if (DamageReady) damage.ResetAll();
             pedals = Vector2.zero;
             brake = false;
+            LightsOn = false;
+            lamps?.Repair();
             chassis.Reset();
         }
 
@@ -310,6 +316,7 @@ namespace Kvartal.Vehicles.Pilot
             // The airborne tyre model carries its last rolling speed until the next contact.
             if (Vector3.Dot(body.rotation * Vector3.up, Vector3.up) < .25f)
                 foreach (Wheel wheel in chassis.Wheels) wheel.Speed = 0;
+            if (damage && damage.Effects != null) chassis.EngineDamage = damage.Effects.EngineDamage;
 
             chassis.Step(Time.fixedDeltaTime);
         }
@@ -338,6 +345,7 @@ namespace Kvartal.Vehicles.Pilot
             steering.Turn((float)chassis.Steer * 9.2f);
             tachometer.Turn(GaugeAngle((float)chassis.Rpm / 6000f));
             speedometer.Turn(GaugeAngle(Speed * 3.6f / 180f));
+            lamps?.Show(LightsOn, AudioBrake > .05f);
         }
 
         // Audiovisual telemetry after the physics step; never reads controls a second time.

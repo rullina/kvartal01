@@ -76,6 +76,13 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
             return (dmg, fx);
         }
 
+        /// <summary>Engine wear that is not a crash; smoke follows at once.</summary>
+        public void DamageEngine(double amount)
+        {
+            Effects?.DamageEngine(amount);
+            PushSmokeState();
+        }
+
         /// <summary>Suspension bottoming at a Unity point, equivalent to the chassis bottomed signal.</summary>
         public void OnBottomedUnity(Vector3 unityWorldPoint, double speed)
         {
