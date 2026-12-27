@@ -37,7 +37,9 @@ namespace Kvartal.DemoVehicle.Tests
 
             Assert.That(walker.height, Is.EqualTo(1.74f).Within(.001f));
             var standing = Shoot(1.40f);
+            Assert.That(health.HitDirection.Z, Is.GreaterThan(.99f), "source behind in core axes");
             var ownShot = Shoot(1.40f, "yarik");
+            Assert.That(health.HitDirection, Is.EqualTo(Vec3.Zero), "own shot has no damage arrow");
 
             // Measure both sides of a partial transition. The ray stays at 1.40 m.
             Step(1, crouch: true);
@@ -93,8 +95,16 @@ namespace Kvartal.DemoVehicle.Tests
 
             Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "open line");
             var wall = Block("Wall", new Vector3(0f, 1.5f, -1.5f), new Vector3(3f, 3f, .2f));
+            Assert.That(D2Encounter.BulletMask & (1 << wall.gameObject.layer), Is.Not.Zero);
+            Assert.That(D2Encounter.BulletMask & (1 << hitbox.gameObject.layer), Is.Not.Zero);
+            Assert.That(wall.isTrigger, Is.False);
             Physics.SyncTransforms();
             Assert.That(Shoot(1.40f), Is.EqualTo((100d, 100d)), "wall before the player");
+            Assert.That(health.HitDirection, Is.EqualTo(Vec3.Zero), "wall blocks hit feedback too");
+            wall.gameObject.layer = CollisionLayers.ToUnityLayer(CollisionLayers.MovementCapsule);
+            Assert.That(D2Encounter.BulletMask & (1 << wall.gameObject.layer), Is.Zero);
+            Physics.SyncTransforms();
+            Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "movement-only capsule cannot shield player");
             wall.enabled = false;
             Physics.SyncTransforms();
             Assert.That(Shoot(1.40f), Is.EqualTo((88d, 100d)), "wall removed");

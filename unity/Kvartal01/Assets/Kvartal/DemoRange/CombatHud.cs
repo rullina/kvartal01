@@ -66,7 +66,6 @@ namespace Kvartal.DemoRange
         {
             hurt.Add(amount);
             overlay.OnHit(amount, health.HitDirection);
-            Services.Sfx.Hurt((float)amount);
         }
 
         void OnApplicationFocus(bool focused) => focusFrame = Time.frameCount;
