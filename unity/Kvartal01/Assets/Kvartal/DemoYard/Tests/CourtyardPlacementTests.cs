@@ -108,6 +108,22 @@ namespace Kvartal.DemoYard.Tests
         }
 
         [Test]
+        public void BulletsStopOnTheWallsAroundTheYard()
+        {
+            var district = yard.Find("District");
+            // Eye height toward each side; each ray must end on the named wall, not fly past it.
+            void Stops(Vector3 from, Vector3 toward, string wall)
+            {
+                Assert.IsTrue(Physics.Raycast(from, toward, out var hit, 60f, Mask), wall);
+                Assert.IsTrue(hit.collider.transform.IsChildOf(district.Find(wall)), $"{wall}: {hit.collider.name}");
+            }
+            Stops(new Vector3(9f, 4f, -1.5f), Vector3.right, "Brick building");
+            Stops(new Vector3(-9f, 4f, -2f), Vector3.left, "West wing");
+            Stops(new Vector3(-1.8f, 8f, 13f), Vector3.forward, "North wing");
+            Stops(new Vector3(1.1f, 4f, -20f), Vector3.back, "Distant building");
+        }
+
+        [Test]
         public void ContactIsVisualOnlyAndReferencesTheVehicleAfterReload()
         {
             var shade = yard.GetComponentsInChildren<YardContact>().Single();

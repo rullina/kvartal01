@@ -10,8 +10,7 @@
     "proof": "Two hosted runs passed. On Windows the game started normally, both scripted drives passed, and Yarik led the way to Room 203, returned to the car and fired three covering shots. Local runs were muted and did not measure sustained FPS.",
     "steps": [
       {"task": "P1.5", "title": "Set character heights", "text": "The school entrance now measures 1.80 × 2.30 m. Once you confirm the heights below, we can rerun the scale check."},
-      {"task": "P2.3", "title": "Give one officer a search routine", "text": "After a shot, hide behind the Niva and move away. The officer should check your last known position and need a new clue to find you."},
-      {"task": "P2.4", "title": "Finish the encounter", "text": "Make walls stop shots, show where hits came from and restart on death. Then test four opponents and fleeing civilians in P2.6."}
+      {"task": "P2.3", "title": "Give one officer a search routine", "text": "After a shot, hide behind the Niva and move away. The officer should check your last known position and need a new clue to find you."}
     ]
   },
   "answered": [
@@ -61,7 +60,7 @@
         {"id": "P2.1", "name": "Physics test: PhysX, ARSA or Open Delirium++", "you": "Choose by feel after the three-way comparison is ready.", "fork": {"question": "Which bodies?", "options": ["PhysX", "ARSA", "Open Delirium++"]}, "short": "Physics test", "done": "Compare PhysX, ARSA and Open Delirium++ on stairs, at a wall and in a car impact. You chose the comparison on 25 December and added Open Delirium++ on 26 December for personal use. The engine choice remains open.", "model": "Astra High", "needs": [], "state": "active"},
         {"id": "P2.2", "name": "Walking on the map", "done": "Enemies path around cars and walls and pick another route when blocked.", "model": "Astra High", "needs": ["P1.1"], "state": "done"},
         {"id": "P2.3", "name": "Senses and decisions", "done": "One officer patrols, investigates sound, tracks by sight, searches the last known position, takes cover, flanks and retreats. Log each change. After losing sight, the officer needs new evidence to find you. Draft #400 tests simulated bodies.", "model": "Astra High", "needs": ["P2.2"], "state": "active"},
-        {"id": "P2.4", "name": "Shooting, player health, restart", "short": "Shooting and player health", "done": "The officer can already return fire. Show hit direction, block shots at walls and restart after player death in the full encounter.", "model": "Sol High", "needs": ["P2.3"], "state": "next"},
+        {"id": "P2.4", "name": "Shooting, player health, restart", "short": "Shooting and player health", "done": "The officer can already return fire. Show hit direction, block shots at walls and restart after player death in the full encounter.", "model": "Sol High", "needs": ["P2.3"], "state": "done"},
         {"id": "P2.5", "name": "Balance and reactions in the game", "short": "Balance and reactions", "done": "A light hit does not stop the fight; a heavy hit drops the enemy, who gets up on the floor, outside walls.", "model": "Astra High", "needs": ["P2.1", "P2.3"]},
         {"id": "P2.6", "name": "Squad of four and fleeing civilians", "short": "Squad and civilians", "done": "Four enemies hold different cover; civilians move away from shots.", "model": "Astra High", "needs": ["P2.4"]}
       ]
@@ -133,8 +132,8 @@
       "problems": ["Try aiming, switching, firing, reloading and knife timing. The game build requires both licensed packs."],
       "code": ["unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardWeapons.cs", "unity/Kvartal01/Assets/Kvartal/DemoPistol", "unity/Kvartal01/Assets/Kvartal/Weapons", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime/RoomFirstPerson.cs"]},
     {"id": "damagemodel", "name": "Health and hits", "state": "demo", "phase": "P2",
-      "today": "The player has 100 health. The officer and all three adults use 300 with the same hit-zone multipliers. Separate arena dummies have 100 and go down at 10.",
-      "problems": ["The pinned Windows build (6f4ed57) keeps a standing-height hit area when crouched or prone. Draft #431 syncs the receiver with stance and keeps it inactive while seated. Unity ray tests at 0.30, 0.90 and 1.40 m passed on the draft. Windows playtesting of the fix remains open.", "Directional hit feedback and a full death and restart loop need a game check."],
+      "today": "The player has 100 health. In the courtyard, hits show health, a red edge and an arrow toward the shooter. At 0 health the fight restarts after 4 seconds, or with R after 1 second, and the officer returns without a new first drive. World walls, the car and the outer buildings stop bullets. Windows playtesting remains open. The officer and all three adults use 300 with the same hit-zone multipliers. Separate arena dummies have 100 and go down at 10.",
+      "problems": ["The pinned Windows build (6f4ed57) keeps a standing-height hit area when crouched or prone. Draft #431 syncs the receiver with stance and keeps it inactive while seated. Unity ray tests at 0.30, 0.90 and 1.40 m passed on the draft. Windows playtesting of the fix remains open."],
       "code": ["unity/Kvartal01/Assets/Kvartal/Contracts", "unity/Kvartal01/Assets/Kvartal/DemoRange", "unity/Kvartal01/Assets/Kvartal/DemoReactions", "unity/Kvartal01/Assets/Kvartal/DemoCompare/RoomRuntime"]},
     {"id": "ai", "name": "Enemy AI", "state": "demo", "phase": "P2",
       "today": "After the first successful Niva exit, a gunshot can alert the officer. He navigates around cars and walls to fixed cover, crouches, peeks and returns fire. Sight alone does not alert him.",

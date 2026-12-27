@@ -38,6 +38,13 @@ namespace Kvartal.DemoRange
 
         public void ConfigureWeapons(Rig prefab) => weaponPrefab = prefab;
 
+        /// <summary>Player health for other damage sources (fire, blasts) and for checkpoints.</summary>
+        public PlayerHealth Health => health;
+        /// <summary>A checkpoint system may take over the restart after death. Return true when it loads.</summary>
+        public static Func<bool> ContinueFromCheckpoint;
+        /// <summary>The next load brings the officer back without another first drive.</summary>
+        static bool rejoinFight;
+
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
 #if !KVARTAL_GAME
@@ -120,6 +127,26 @@ namespace Kvartal.DemoRange
             }
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;
+            gameObject.AddComponent<CombatHud>().Bind(this, health, pilot, view);
+            health.Downed += OnDowned;
+            if (rejoinFight)
+            {
+                rejoinFight = false;
+                encounter.AfterExit();
+            }
+        }
+
+        // A disabled controller stops walking, looking, entering the car and weapons until the restart.
+        void OnDowned()
+        {
+            if (!pilot.IsDriving) pilot.WalkingController.enabled = false;
+        }
+
+        internal void RestartAfterDeath()
+        {
+            if (ContinueFromCheckpoint?.Invoke() == true) return;
+            rejoinFight = encounter.Officer.gameObject.activeSelf;
+            ResetRun();
         }
 
         BulletSimulator BindBallistics()
@@ -215,6 +242,7 @@ namespace Kvartal.DemoRange
             }
             if (session) session.CameraKick -= ApplyRecoil;
             if (audio) audio.Uninstall();
+            health.Downed -= OnDowned;
         }
 
         void OnGUI()
