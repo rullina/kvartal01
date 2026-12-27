@@ -271,7 +271,11 @@ namespace Kvartal.Vehicles.Pilot
         }
 
         /// <summary>Puts the car back on its wheels where it is, repaired and stopped.</summary>
-        public void Recover()
+        public void Recover() => ResetOnRoad(true);
+
+        internal void ReturnToRoad() => ResetOnRoad(false);
+
+        void ResetOnRoad(bool repair)
         {
             Vector3 forward = Vector3.ProjectOnPlane(body.rotation * Vector3.forward, Vector3.up);
             // Standing on its nose or tail, the roof or floor gives the heading.
@@ -285,7 +289,7 @@ namespace Kvartal.Vehicles.Pilot
             transform.SetPositionAndRotation(position, rotation);
             body.linearVelocity = body.angularVelocity = Vector3.zero;
             damagedContacts.Clear();
-            if (DamageReady) damage.ResetAll();
+            if (repair && DamageReady) damage.ResetAll();
             pedals = Vector2.zero;
             brake = false;
             chassis.Reset();
