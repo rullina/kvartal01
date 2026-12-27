@@ -10,6 +10,8 @@ namespace Kvartal.DemoReactions
         const int Pelvis = 0, Spine = 1, Chest = 2, Head = 3, Hip = 8, Foot = 12;
         const float LieTime = 2.4f, RiseTime = 1.15f;
         readonly SwatSegment[] targets = new SwatSegment[14];
+        readonly SwatRecovery recovery;
+        readonly Collider[] shapes = new Collider[14];
         readonly Rigidbody[] parts = new Rigidbody[14];
         readonly Transform[] bones = new Transform[14];
         readonly Quaternion[] alignment = new Quaternion[14];
@@ -70,6 +72,7 @@ namespace Kvartal.DemoReactions
             Func<BulletHitInfo, bool> onContact, int worldMask)
         {
             this.root = root;
+            recovery = new SwatRecovery(root, worldMask);
             this.onContact = onContact;
             var map = JsonUtility.FromJson<Map>(jointMap.text);
             if (map.bones.Length != parts.Length) throw new ArgumentException("Expected 14 body segments");
@@ -92,7 +95,7 @@ namespace Kvartal.DemoReactions
                 target.Owner = this;
                 target.Index = i;
                 target.Zone = i < Head ? "torso" : i == Head ? "head" : i < Hip ? "arm" : "leg";
-                var shape = Shape(go, i, delta.magnitude);
+                var shape = shapes[i] = Shape(go, i, delta.magnitude);
                 var rb = parts[i] = go.AddComponent<Rigidbody>();
                 rb.mass = spec.massKg;
                 totalMass += rb.mass;
@@ -108,7 +111,7 @@ namespace Kvartal.DemoReactions
                 rb.maxDepenetrationVelocity = 2;
                 rb.linearDamping = .18f;
                 rb.angularDamping = 2;
-                for (int j = 0; j < i; ++j) Physics.IgnoreCollision(shape, targets[j].GetComponent<Collider>());
+                for (int j = 0; j < i; ++j) Physics.IgnoreCollision(shape, shapes[j]);
                 if (i == Pelvis) continue;
                 int parent = Array.FindIndex(map.bones, b => b.bone == spec.connectedBone);
                 if (parent < 0 || parent >= i) throw new ArgumentException("Joint order: " + spec.bone);
@@ -240,6 +243,7 @@ namespace Kvartal.DemoReactions
 
         void Fall(Vector3 direction)
         {
+            elapsed = 0;
             Down = true;
             Rising = false;
             ClearSprings();
@@ -264,12 +268,28 @@ namespace Kvartal.DemoReactions
             balance.Tick(dt);
             if (Down)
             {
-                for (int i = 0; i < parts.Length; ++i)
-                    bones[i].SetPositionAndRotation(parts[i].position, parts[i].rotation * Quaternion.Inverse(alignment[i]));
-                if (!dead && elapsed >= LieTime) BeginRise();
+                ReadRagdoll();
+                if (!dead && elapsed >= LieTime && dt > 0) TryRise();
                 return;
             }
-            if (Rising) BlendFromFloor();
+            if (Rising)
+            {
+                BlendFromFloor();
+                if (!ExternalMotion)
+                {
+                    Physics.SyncTransforms();
+                    if (!recovery.IsSafe(root.position) || !recovery.PoseClear(shapes, bones, alignment))
+                    {
+                        // The blockers moved or support disappeared. The rigidbodies still
+                        // hold the last safe pose. Never write the rejected pose to PhysX.
+                        Array.Clear(spin, 0, parts.Length);
+                        Array.Clear(velocity, 0, parts.Length);
+                        Fall(Vector3.zero);
+                        ReadRagdoll();
+                        return;
+                    }
+                }
+            }
             else Spring(dt);
             if (!ExternalMotion) Follow(dt);
         }
@@ -291,8 +311,25 @@ namespace Kvartal.DemoReactions
             }
         }
 
-        void BeginRise()
+        void ReadRagdoll()
         {
+            for (int i = 0; i < parts.Length; ++i)
+                bones[i].SetPositionAndRotation(parts[i].position, parts[i].rotation * Quaternion.Inverse(alignment[i]));
+        }
+
+        void TryRise()
+        {
+            var standing = bones[Pelvis].position;
+            if (ExternalMotion) standing.y = root.position.y; // The separate lab owns its floor.
+            else
+            {
+                // Unsettled and blocked bodies stay dynamic. Probe again after 0.2 s.
+                elapsed = LieTime - .2f;
+                if (parts[Pelvis].linearVelocity.sqrMagnitude > .36f ||
+                    parts[Chest].linearVelocity.sqrMagnitude > .64f) return;
+                Physics.SyncTransforms();
+                if (!recovery.TryFind(parts[Pelvis].position, out standing)) return;
+            }
             elapsed = 0;
             Down = false;
             Rising = true;
@@ -309,9 +346,6 @@ namespace Kvartal.DemoReactions
             // while moving its parent, so the first frame of the blend cannot jump.
             Transform pelvis = bones[Pelvis];
             var floorPose = new Pose(pelvis.position, pelvis.rotation);
-            Vector3 standing = root.position;
-            standing.x = floorPose.position.x;
-            standing.z = floorPose.position.z;
             root.position = standing;
             pelvis.SetPositionAndRotation(floorPose.position, floorPose.rotation);
             if (!ExternalMotion) Follow(0);
@@ -336,7 +370,7 @@ namespace Kvartal.DemoReactions
             float bottom = float.PositiveInfinity;
             for (int i = Foot; i < parts.Length; ++i)
             {
-                var box = (BoxCollider)targets[i].GetComponent<Collider>();
+                var box = (BoxCollider)shapes[i];
                 Quaternion rot = bones[i].rotation * alignment[i];
                 var center = bones[i].position + rot * box.center;
                 bottom = Mathf.Min(bottom, center.y - .5f * Vector3.Dot(box.size,
