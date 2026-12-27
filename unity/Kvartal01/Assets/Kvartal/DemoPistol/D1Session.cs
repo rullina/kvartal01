@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 namespace Kvartal.DemoPistol
 {
     [DisallowMultipleComponent]
-    public sealed class D1Session : MonoBehaviour, IWeaponUser, IBulletWorld
+    public sealed partial class D1Session : MonoBehaviour, IWeaponUser, IBulletWorld
     {
         public bool DiagnosticTrace;
         // Opt in only for hosts using both Unity input backends.

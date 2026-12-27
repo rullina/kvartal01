@@ -15,7 +15,7 @@ using NumVector = System.Numerics.Vector3;
 namespace Kvartal.Vehicles.Pilot
 {
     [RequireComponent(typeof(Rigidbody))]
-    public sealed class NivaPilotCar : MonoBehaviour
+    public sealed partial class NivaPilotCar : MonoBehaviour
     {
         public static readonly int RoadMask = CollisionLayers.ToUnityMask(LayerMasks.WorldOnly);
 

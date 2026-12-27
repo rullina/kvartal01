@@ -23,12 +23,16 @@ namespace Kvartal.Core.State
             { "yard", "Block A" }, { "stairs", "Main stairs" }, { "roof", "Roof" },
             { "call", "Reply from the stadium" }, { "heli", "Above the district" }, { "hatch", "Hatch" },
             { "run", "Corridor" }, { "defense", "Room 203" },
+            // The courtyard errand of the game build, one id per resumable step.
+            { "court-start", "Courtyard" }, { "court-out", "Out of the Niva" },
+            { "court-203", "Yarik in Room 203" }, { "court-done", "Errand complete" },
         };
 
         static readonly Dictionary<string, string> Phase = new Dictionary<string, string>
         {
             { "yard", "sandbox" }, { "stairs", "sandbox" }, { "roof", "intro" }, { "call", "wave1" },
             { "heli", "heli1" }, { "hatch", "heli2" }, { "run", "school" }, { "defense", "school" },
+            { "court-start", "sandbox" }, { "court-out", "sandbox" }, { "court-203", "sandbox" }, { "court-done", "sandbox" },
         };
 
         static readonly string[] Crates = { "none", "falling", "landed", "taken" };
@@ -59,6 +63,9 @@ namespace Kvartal.Core.State
             if (d.Stats.Deaths < 0) return false;
             foreach (var door in d.Doors)
                 if (!door.Key.IsFinite || !door.Value.IsFinite) return false;
+            if (d.Extra == null || d.Extra.Count > 64) return false;
+            foreach (var item in d.Extra)
+                if (!double.IsFinite(item.Value)) return false;
             foreach (var item in d.Inventory)
             {
                 if (Array.IndexOf(Weapons, item.Key) < 0) return false;
@@ -94,6 +101,11 @@ namespace Kvartal.Core.State
                 w.Write(d.Hatch); w.Write(d.Lid);
                 Put(w, d.Yarik); Put(w, d.Car);
                 w.Write(d.Crate);
+                if (d.Extra.Count > 0)
+                {
+                    w.Write(d.Extra.Count);
+                    foreach (var kv in d.Extra) { w.Write(kv.Key); w.Write(kv.Value); }
+                }
                 w.Flush();
                 payload = ms.ToArray();
             }
@@ -132,6 +144,12 @@ namespace Kvartal.Core.State
                     d.Hatch = r.ReadBoolean(); d.Lid = r.ReadBoolean();
                     d.Yarik = GetXform(r); d.Car = GetXform(r);
                     d.Crate = r.ReadString();
+                    if (ms.Position < ms.Length)
+                    {
+                        n = r.ReadInt32();
+                        if (n < 0 || n > 64) return null;
+                        for (int i = 0; i < n; i++) d.Extra[r.ReadString()] = r.ReadDouble();
+                    }
                     if (ms.Position != ms.Length) return null;
                     return Valid(d) ? d : null;
                 }

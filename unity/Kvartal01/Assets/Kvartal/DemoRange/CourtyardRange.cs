@@ -21,7 +21,7 @@ namespace Kvartal.DemoRange
     // Synchronize the player receiver before the session advances the shared simulation.
     [DefaultExecutionOrder(-100)]
     [RequireComponent(typeof(D1Session), typeof(D1View))]
-    public sealed class CourtyardRange : MonoBehaviour
+    public sealed partial class CourtyardRange : MonoBehaviour
     {
         [SerializeField] NivaPilot pilot;
         [SerializeField] Transform yard;
@@ -116,7 +116,8 @@ namespace Kvartal.DemoRange
             {
                 pilot.Exited += encounter.AfterExit;
                 if (yarikMaterial)
-                    YarikCompanion.Install(yard, yarikMaterial, yarikPistolArt, feet, pilot, encounter.Officer, simulation);
+                    Yarik = YarikCompanion.Install(yard, yarikMaterial, yarikPistolArt, feet, pilot, encounter.Officer, simulation);
+                CourtyardMission.Install(this);
             }
             pilot.ViewReady += AfterView;
             session.CameraKick += ApplyRecoil;

@@ -6,6 +6,8 @@
         "Kvartal.Actors.Navigation",
         "Kvartal.Contracts",
         "Kvartal.Core.Ballistics",
+        "Kvartal.Core.State",
+        "Kvartal.Core.State.Unity",
         "Kvartal.DemoAudio",
         "Kvartal.DemoPistol",
         "Kvartal.FpsViewmodelLab",
@@ -16,6 +18,7 @@
         "Kvartal.Story.Yarik.Unity",
         "Kvartal.Story.Yarik.Bird",
         "Kvartal.Vehicles.NivaPilot",
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ]
 }

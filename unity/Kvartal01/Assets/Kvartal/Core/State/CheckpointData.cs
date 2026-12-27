@@ -38,6 +38,8 @@ namespace Kvartal.Core.State
         public bool Hatch, Lid;
         public Xform Yarik = Xform.Identity, Car = Xform.Identity;
         public string Crate = "none";
+        /// <summary>Scene-specific numbers (officer state, followers). Written only when not empty.</summary>
+        public Dictionary<string, double> Extra = new Dictionary<string, double>();
 
         public CheckpointData Clone()
         {
@@ -45,6 +47,7 @@ namespace Kvartal.Core.State
             c.Stats = Stats.Clone();
             c.Inventory = new Dictionary<string, Vec2i>(Inventory);
             c.Doors = new Dictionary<Vec3, Vec2>(Doors);
+            c.Extra = new Dictionary<string, double>(Extra);
             return c;
         }
 
@@ -62,7 +65,7 @@ namespace Kvartal.Core.State
             Position == o.Position && Yaw == o.Yaw && Pitch == o.Pitch && Hp == o.Hp && Crouch == o.Crouch &&
             Prone == o.Prone && ProneWanted == o.ProneWanted && SameMap(Inventory, o.Inventory) && Selected == o.Selected &&
             SameMap(Doors, o.Doors) && Hatch == o.Hatch && Lid == o.Lid && Yarik.Equals(o.Yarik) && Car.Equals(o.Car) &&
-            Crate == o.Crate;
+            Crate == o.Crate && SameMap(Extra, o.Extra);
 
         public override int GetHashCode() => (Id, Wave, Hp).GetHashCode();
     }

@@ -8,7 +8,7 @@ using UnityEngine.InputSystem;
 
 namespace Kvartal.Vehicles.Pilot
 {
-    public sealed class NivaPilot : MonoBehaviour
+    public sealed partial class NivaPilot : MonoBehaviour
     {
         const float ExitSpeed = .15f;
         const float ViewFov = 62f; // Horizontal FOV is 94° at 16:9.
