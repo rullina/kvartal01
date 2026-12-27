@@ -228,14 +228,14 @@ namespace Kvartal.Vehicles.Pilot
                 if (!ComparisonOpen && !appPaused && before.Focused && EscapePressed()) pauseMenu.Escape();
                 if (pauseMenu.BlocksInput(before.Frame))
                 {
-                    StopDrivingInput();
+                    RejectDrive(before.Frame);
                     return;
                 }
             }
 
             if (GameplayBlocked)
             {
-                StopDrivingInput();
+                RejectDrive(before.Frame);
                 return;
             }
 
@@ -258,7 +258,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 if (paused || !controlsAccepted || !DrivingCheck && (!focused || !locked))
                 {
-                    StopDrivingInput();
+                    RejectDrive(frame);
                     return;
                 }
                 if (!DrivingCheck && RecoverPressed())
@@ -304,6 +304,12 @@ namespace Kvartal.Vehicles.Pilot
             if (!Seated || car == null) return;
             car.SetControls(Vector2.zero, true);
             if (reset) DriveTraced?.Invoke(this, "reset", -1, Vector2.zero, true, false);
+        }
+
+        void RejectDrive(int frame)
+        {
+            StopDrivingInput();
+            if (Seated) DriveTraced?.Invoke(this, "sample", frame, Vector2.zero, true, false);
         }
 
         void FixedUpdate()
