@@ -2,7 +2,7 @@
 """Repository checks and Unity CI plan (U-91). Requires only Python 3 and Git.
 
   check_repo.py guard [--root .] [--strict-meta]   Check files over 50 MB, forbidden Git paths and Unity metadata.
-  check_repo.py plan  [--root .] [--changed-file F] [--github-output F] [--main-only]
+  check_repo.py plan  [--root .] [--changed-file F] [--github-output F] [--main-only] [--split]
                                                    List Unity projects and plan CI actions.
 
 Unity projects have a tracked ProjectSettings/ProjectVersion.txt. Exclude hidden directories and those with `~`.
@@ -138,7 +138,7 @@ def guard(root, strict_meta=False):
     return 1 if errors else 0
 
 
-def plan(root, changed_file=None, github_output=None, main_only=False):
+def plan(root, changed_file=None, github_output=None, main_only=False, split=False):
     files = tracked_files(root)
     infos = [project_info(root, files, pr) for pr in find_projects(files)]
     relevant = True
@@ -154,6 +154,12 @@ def plan(root, changed_file=None, github_output=None, main_only=False):
             return 1
     # The main project gets the license first.
     include = sorted(include, key=lambda p: p["path"] != "unity/Kvartal01")
+    if split:
+        # Parallel jobs for the main project: EditMode tests, the player with its checks, the M4 runs.
+        include = [dict(p, part=part) if part else p
+                   for p in include
+                   for part in (("tests", "player", "m4")
+                                if p["path"] == "unity/Kvartal01" and p["build"] and p["tests"] else (None,))]
     data = {"include": include}
     print(json.dumps({"relevant": relevant, "projects": infos}, ensure_ascii=False, indent=2))
     if github_output:
@@ -176,10 +182,11 @@ def main(argv=None):
     p.add_argument("--changed-file", help="PR changed paths, one per line. Check all paths if omitted")
     p.add_argument("--github-output")
     p.add_argument("--main-only", action="store_true", help="build only the main project for Win64")
+    p.add_argument("--split", action="store_true", help="split the main project into parallel tests/player/m4 jobs")
     a = ap.parse_args(argv)
     if a.cmd == "guard":
         return guard(a.root, a.strict_meta)
-    return plan(a.root, a.changed_file, a.github_output, a.main_only)
+    return plan(a.root, a.changed_file, a.github_output, a.main_only, a.split)
 
 
 if __name__ == "__main__":
