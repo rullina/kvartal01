@@ -114,12 +114,12 @@ def frame(name, feature, origin, yaw, vertices, parts):
     require(3 <= count <= 2_000_000 and 0 < len(parts) <= 1024 and vertices.shape == (count, 8)
             and np.isfinite(vertices).all(), "Invalid geometry in " + name)
     result = [label(name), struct.pack("<q4fii", feature, *origin, yaw, count, len(parts)),
-              vertices.astype("<f4", copy=False).tobytes()]
+              np.ascontiguousarray(vertices, dtype="<f4")]
     for key, rgb, collision, indices in parts:
         require(3 <= len(indices) <= 6_000_000 and len(indices) % 3 == 0
                 and indices.min() >= 0 and indices.max() < count, "Bad index in " + name)
         result.extend((label(key), struct.pack("<3B?i", *rgb, collision, len(indices)),
-                       indices.astype("<i4", copy=False).tobytes()))
+                       np.ascontiguousarray(indices, dtype="<i4")))
     return b"".join(result)
 
 
@@ -195,7 +195,7 @@ def property_mesh(data, site, materials):
 
 
 def packet(items):
-    return struct.pack("<4si", b"KVT2", len(items)) + b"".join(items)
+    return b"".join([struct.pack("<4si", b"KVT2", len(items)), *items])
 
 
 def build(src, dest):
@@ -274,9 +274,9 @@ def build(src, dest):
         for s in sites:
             entry = z.getinfo(str(s["feature"]))
             require(0 < entry.file_size <= 64_000_000, "Invalid lot size")
-            blob = property_mesh(z.read(entry), s, materials)
+            data = save("K" + str(s["feature"]) + ".kvt", packet([property_mesh(z.read(entry), s, materials)]))
             lots.append({k:s[k] for k in ("feature", "yaw_y_deg", "label", "origin_world", "triangles")} |
-                        {"data": save("K" + str(s["feature"]) + ".kvt", packet([blob]))})
+                        {"data": data})
     row_inputs = json.loads(src.read("docs/Q02/row-inputs.json"))
     for key in sorted(materials):
         name = key + "_base.png"
