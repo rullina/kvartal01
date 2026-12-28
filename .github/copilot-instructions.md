@@ -1,1 +1,1 @@
-Use concise English for work. Answer in the user's language in chat unless instructed otherwise. Keep UI and player-facing text unchanged. Preserve decisions and checks. Follow [AGENTS.md](../AGENTS.md).
+Always use Russian for the owner and visible reports. Use English for engineering and Russian for human content as defined in AGENTS.md. Preserve local names, addresses and terms verbatim in all languages. Keep UI and player-facing text unchanged. Preserve decisions and checks. Follow [AGENTS.md](../AGENTS.md).
