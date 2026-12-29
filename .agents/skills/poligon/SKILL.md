@@ -5,7 +5,7 @@ description: Benchmark («Полигон») compares prompts, skills, models, or
 
 # Benchmark
 
-Use English for work. Follow AGENTS.md for chat language. State the decision the user faces. Preserve permissions. This skill alone authorizes no spending, agents, chats, publication, or project edits. Label self-checks.
+Follow the language split in `AGENTS.md`. State the decision the user faces. Preserve permissions. This skill alone authorizes no spending, agents, chats, publication, or project edits. Label self-checks.
 
 ## Freeze
 

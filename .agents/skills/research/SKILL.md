@@ -5,7 +5,7 @@ description: Find precedents, limits, and reusable work for Foundation or on req
 
 # Research
 
-On direct request, answer in the user’s language unless asked otherwise. For a calling skill, return findings in concise English for its current decision.
+Follow `AGENTS.md` for language by audience and subject. Return only findings relevant to the current decision.
 
 Identify the desired outcome, pending choice, and evidence that could reverse it. Check prior work and uncertainties. Treat suggested technology as optional unless required. Clarify only an unclear subject. Start with available work.
 
@@ -13,7 +13,7 @@ Search real sources when permitted. Honor network and source limits. Generalize 
 
 ## Search
 
-1. Use short English queries for the effect, practitioner’s task, and mechanism. Search the whole solution and hardest step separately. Include relevant foreign sources. For costly mistakes check another approach and a neighboring field.
+1. Use short queries for the effect, practitioner’s task and mechanism. Preserve original names and addresses. Search the whole solution and hardest step separately. Include relevant foreign sources. For costly mistakes check another approach and a neighboring field.
 2. Open original work. For prompts and skills check relevant OpenAI, Anthropic, and other developer guidance, evaluations, skill files, and tests. Elsewhere use specialist bodies, standards, code, research, products, and demos.
 3. Challenge the leading claim. Look for failures in issue trackers, specialist forums, Reddit, or postmortems. Check conditions and subsequent fixes. Discount promotion, popularity, and isolated complaints.
 4. Trace decisive links to the original release, fork, or experiment. Deduplicate retellings. Resolve conflicts by version, conditions, and method. For inaccessible evidence seek independent support and mark remaining gaps.
