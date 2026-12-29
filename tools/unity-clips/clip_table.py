@@ -278,7 +278,7 @@ def to_md(rows, vec):
         lines.append("| `%s` | %s | %s | %s | %s |" % (r["unity_name"], r["length_s"], _short(r["used_by"]), r["refs"] or "—", _extra(r["non_humanoid_bones"])))
     lines += ["", "## Clips no script selects", "",
               "These clips stay in the libraries and pipeline. U-02 exports them all. "
-              "The Unity game may omit them pending the workstream owner's decision.", ""]
+              "The game may omit these tracks until the animation choice is settled.", ""]
     lines += ["- `%s`" % r["unity_name"] for r in unused]
     lines.append("")
     return "\n".join(lines)
