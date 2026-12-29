@@ -5,7 +5,7 @@ description: "Analyze Unity Profiler captures for frame spikes, CPU or GPU time 
 
 # Profiler captures
 
-Use an existing matching capture when possible. For supplied results, interpret the data directly. For live operations follow the relevant [backend section](references/pipeline-backend.md) and installed `Documentation~/commands/profiling-and-memory.md`. Confirm the target, project version, `unity status`, `unity command diagnostics` support for `profiler_session` and baseline `unity command console status`. Report missing support. Do not upgrade on your own.
+Use an existing matching capture when possible. For supplied results skip live setup. Compare tails and medians under matched builds, hardware, workloads and profiling flags. Child time is included in the parent. Trace waits to the producing thread. For live operations follow the relevant [backend section](references/pipeline-backend.md) and installed `Documentation~/commands/profiling-and-memory.md`. Confirm the target, project version, `unity status`, `unity command diagnostics` support for `profiler_session` and baseline `unity command console status`. Report missing support. Do not upgrade on your own.
 
 ## Before loading
 
@@ -23,4 +23,4 @@ Use [marker interpretation](references/interpretation.md) for attribution, waits
 
 Even on failure close only sessions created for this task with `unity command diagnostics profiler_close --session <id>`. Verify `closed`. Leave reused sessions alone. Restore recording state and check for new console errors. Closing a session does not restore replaced frames.
 
-Give capture, version, frame, thread, marker path, self time, description, related objects, bottleneck evidence and next code or setting. For GPU results give source, GPU vs frame time, trust (`measured`, `estimated` or `unavailable`) and reason. Report changed state, remaining files and limitations.
+Report the conclusion, limits, changed state, leftover files and next check. Include capture and marker evidence needed to reproduce the finding. For GPU results give source, GPU vs frame time, trust (`measured`, `estimated` or `unavailable`) and reason.

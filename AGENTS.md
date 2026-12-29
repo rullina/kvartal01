@@ -6,19 +6,17 @@ Work in [rullina/kvartal01](https://github.com/rullina/kvartal01), Unity project
 
 **Mode MIXED**
 
-Accept any input language. Use natural Russian for the owner, including questions, approvals, updates, reports, HTML and infographic labels or captions, even in Git. Avoid duplicate translations.
+Any input language. Use natural Russian without duplicate translations for all owner communication, including approvals, reports, HTML and infographic captions, even in Git.
 
-Write story, dialogue, subtitles, lore, in-world names and narrative direction in Russian. Keep Unity, physics, architecture and implementation in English. Preserve approved lines and voice decisions. Apply this split by subject to research, searches, tools, agents, prompts, handoffs, docs, reviews and GitHub writing. Use concise English for shared technical rules and Git metadata.
+Write story, dialogue, subtitles, lore, in-world names and narrative direction in Russian. Keep Unity, physics, architecture and implementation in English. Preserve approved lines and voice decisions. Match prompts, research, tools, agents, handoffs, docs and GitHub writing to their subject. Use concise English for shared rules and Git metadata.
 
-Keep local names, addresses and terms verbatim, including in searches and GitHub. Never translate or transliterate them. Preserve quotes, commands, paths, identifiers, machine values and localization. Keep permissions, conditions, exceptions, exact values, evidence, uncertainty, checks and stop rules intact. Preserve dialogue, subtitles, UI, player-facing and third-party material unless explicitly targeted.
+Keep local names, addresses and terms verbatim even in searches, maps and GitHub. Preserve quotes, commands, paths, identifiers, data and localization. Retain authority, conditions, exceptions, values, evidence, uncertainty, checks and stop rules. Protect dialogue, subtitles, UI, player-facing and third-party material unless targeted.
 
-Use [the writing skill](.agents/skills/ai-optimized-english/SKILL.md) for rules, skills, prompts and long documents. Reuse current guidance.
+For writing standards or consequential rewrites use the [writing skill](.agents/skills/ai-optimized-english/SKILL.md).
 
 ## Website access
 
-On a failed source, verify URL, content and error or HTTP status. Distinguish DNS, TLS, timeout, outage, rate limits, sign-in, registration and network restrictions. Compare authorized sessions and, if permitted, routes with and without VPN or proxy. Respect retry delays. Retry safely after meaningful changes. Never bypass controls or blindly resubmit. Network changes and new accounts require permission.
-
-If blocked, promptly report the page, symptoms, attempts, known cause or uncertainty and impact. Request only the needed action (sign-in, registration, CAPTCHA or network switch). Continue independent work with other reliable sources. Recheck the original after the fix. Claim access only on verified content.
+Verify actual content. On failure follow the [access checks](.agents/access.md) before dropping a source. Never bypass controls. Network changes and new accounts require permission.
 
 ## Work
 
@@ -48,15 +46,14 @@ Use [asset-search](.agents/skills/asset-search/SKILL.md) and [selection rules](d
 
 ## Skills
 
-Open only matching repository skills and their required references. Prefer these paths over installed duplicates. Reuse evidence for the same revision and conditions. Use permitted alternatives if unavailable. A skill grants no authority.
+Prefer the local skill. Reuse matching evidence. Use permitted alternatives and report gaps. Skills grant no authority.
 
-- Unexplained bug, regression or unexpected failure after the relevant check — [systematic-debugging](.agents/skills/systematic-debugging/SKILL.md).
-- Failing PR checks on the current head — [gh-fix-ci](.agents/skills/gh-fix-ci/SKILL.md).
-- Repeatable browser workflow without suitable tests — [playwright](.agents/skills/playwright/SKILL.md).
-- Live editor, Unity tests or Play Mode — [unity-pipeline](.agents/skills/unity-pipeline/SKILL.md).
-- Stutter with profiler capture — [analyze-profiler-captures](.agents/skills/analyze-profiler-captures/SKILL.md). PhysX collision, trigger or raycast defect — [fix-3d-physics-collisions](.agents/skills/fix-3d-physics-collisions/SKILL.md). Start with the specialist. Skip duplicate diagnosis.
-- Only on request — [project-audit](.agents/skills/project-audit/SKILL.md), [Foundation](.agents/skills/fundament/SKILL.md), [Research](.agents/skills/research/SKILL.md) (also from Foundation when evidence could change the choice), [Benchmark](.agents/skills/poligon/SKILL.md).
-- [Unity connection and skill sources](docs/agents/skills.md), [README](README.md).
+- Live editor or Player checks — [Unity](.agents/skills/unity-pipeline/SKILL.md). [CLI](.agents/skills/unity-cli/SKILL.md) for setup or connection only.
+- [PhysX](.agents/skills/fix-3d-physics-collisions/SKILL.md) or [profiler captures](.agents/skills/analyze-profiler-captures/SKILL.md) first where relevant. [Debugging](.agents/skills/systematic-debugging/SKILL.md) optional for unresolved causes.
+- Failing PR checks — [Actions](.agents/skills/gh-fix-ci/SKILL.md). Repeatable gaps in existing tests — [browser](.agents/skills/playwright/SKILL.md).
+- On request — [Foundation](.agents/skills/fundament/SKILL.md), [audit](.agents/skills/project-audit/SKILL.md), [benchmark](.agents/skills/poligon/SKILL.md). [Research](.agents/skills/research/SKILL.md) on request or when evidence could change a Foundation decision.
+
+[Unity connection and skill sources](docs/agents/skills.md) · [README](README.md)
 
 ## Code navigation and chat handoff
 
