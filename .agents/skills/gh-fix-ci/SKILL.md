@@ -1,6 +1,6 @@
 ---
 name: gh-fix-ci
-description: "Diagnose failing GitHub Actions checks on a PR. Plan fixes and implement only with explicit approval."
+description: "Diagnose failing GitHub Actions checks on a PR. Use existing explicit repair authority."
 ---
 
 <!-- Locally adapted from OpenAI for the project workflow. -->
@@ -13,4 +13,4 @@ Use the failing check and job log for that head. With `gh`, run `python "<skill-
 
 If needed use `gh pr checks <pr> --json name,state,bucket,link,workflow` and `gh run view --job <job_id> --log-failed`. For a completed job in an unfinished run try `gh api repos/<owner>/<repo>/actions/jobs/<job_id>/logs`. If the CLI rejects terminal escapes, keep its safeguards and use the job view. Do not substitute a sibling job. For external providers report only the details URL. Never publish raw logs or secrets.
 
-Give the failing check, run URL, minimal sanitized evidence or missing logs, and a focused plan. Apply only explicitly approved fixes. Respect existing PR authority. Run the relevant tests, then recheck the actual new head when available. Distinguish local success from CI.
+Give the failing check, run URL, minimal sanitized evidence or missing logs, and a focused plan. Apply fixes within explicit repair and PR authorization already granted. Ask only for missing permission. Run the relevant tests, then recheck the actual new head when available. Distinguish local success from CI.
