@@ -12,7 +12,7 @@ Write story, dialogue, subtitles, lore, in-world names and narrative direction i
 
 Keep local names, addresses and terms verbatim, including in searches and GitHub. Never translate or transliterate them. Preserve quotes, commands, paths, identifiers, machine values and localization. Keep permissions, conditions, exceptions, exact values, evidence, uncertainty, checks and stop rules intact. Preserve dialogue, subtitles, UI, player-facing and third-party material unless explicitly targeted.
 
-Open [the writing skill](.agents/skills/ai-optimized-english/SKILL.md) only for writing or revising rules, skills, prompts or long docs, at most once per task.
+Use [the writing skill](.agents/skills/ai-optimized-english/SKILL.md) for rules, skills, prompts and long documents. Reuse current guidance.
 
 ## Website access
 
