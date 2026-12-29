@@ -39,6 +39,13 @@ namespace Kvartal.School.Destruction.UnityAdapters
         public static Vector3 AngularVelToUnity(Vec3 w) => new Vector3(-w.X, -w.Y, w.Z);
         public static Vector3 AngularVelToUnity(NumVec3 w) => new Vector3(-w.X, -w.Y, w.Z);
 
+        /// <summary>
+        /// Rotation for a <see cref="SchoolWall"/> frame or chunk: local +X stays along the wall after the Z flip.
+        /// <see cref="BasisToUnity"/> would mirror a wall built from right-handed Godot axes.
+        /// </summary>
+        public static Quaternion WallRotation(Basis3 basis) =>
+            Quaternion.LookRotation(-ToUnity(basis.Z).normalized, ToUnity(basis.Y).normalized);
+
         /// <summary>Wall or chunk orientation in the Godot basis (X along wall, Y up, Z normal).</summary>
         public static Quaternion BasisToUnity(Basis3 basis)
         {
