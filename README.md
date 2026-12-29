@@ -1,12 +1,12 @@
 # Kvartal 01
 
-Personal, non-commercial game development project based in Kazakhstan. Russian is my preferred working language. Real-world locations are used as references for fictional game environments. Agents must [work in English](AGENTS.md#ai-optimized-english).
+Personal, non-commercial desktop game based in Kazakhstan. Real locations inform fictional environments. Use [Russian for the owner and narrative, English for engineering](AGENTS.md#ai-optimized-english).
 
-Goal: an open-world first-person game in one district. Today it is separate demos; the [roadmap](docs/ROADMAP.md) moves them into one game, starting with phase P1.
+An open-world first-person game set in one district.
 
 This desktop game uses [Unity 6000.3.30f1](unity/Kvartal01/ProjectSettings/ProjectVersion.txt) with URP. In the demo, walk across the courtyard, get into the Niva, drive and get out again. The goal is to move freely between the courtyard, building and street.
 
-**[Play or open the project](START-HERE.md)** · [Roadmap](docs/ROADMAP.md) · [Game design](docs/DESIGN.md)
+**[Play or open the project](START-HERE.md)** · [Game design](docs/DESIGN.md)
 
 ## Development
 
@@ -14,12 +14,12 @@ Start with the [project rules](AGENTS.md). Work in [unity/Kvartal01](unity/Kvart
 
 | Task | Start here |
 |---|---|
-| See state, plan and next task | [Roadmap](docs/ROADMAP.md) |
+| Check game constraints and known limits | [Gameplay and physics](docs/DESIGN.md#foundation) |
 | Find the code and checks for a change | [Project map](PROJECT.md) |
 | Build the demo or test the drive | [Courtyard and Niva](docs/unity/courtyard-niva-demo.md) |
-| Check migration history | [Milestones](docs/unity-board.md) · [Unity handoff](docs/HANDOFF.md) |
+| Check migration history | [Unity evidence](docs/unity/status.md) · [Unity handoff](docs/HANDOFF.md) |
 | Select assets or check terrain | [Selection rules](docs/agents/assets.md) · [Asset bank](https://github.com/rullina/assets) · [Tavda map](https://github.com/rullina/map) |
-| Prepare changes for the team | [Pull requests](CONTRIBUTING.md) |
+| Propose a change | [Pull requests](CONTRIBUTING.md) |
 
 ## Skills
 

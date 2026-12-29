@@ -57,7 +57,6 @@ python3 tools/unity-i13/check.py "$RUNS/pairs.csv"
 python3 tools/unity-i13/check_cars.py "$RUNS"
 python3 tools/unity-i13/arsa/check_matrix.py "$RUNS"
 python3 tools/unity-ci/check_repo.py guard
-python3 tools/unity-status/build_status.py --check
 ```
 
 Before and after the patch, pairs.csv, cars.csv and segments.csv matched byte for byte. The extended check reads arsa.csv, arsa-hip.csv and arsa-joints.csv. GameCI, EditMode, native Windows, physical GPU, free controls and the owner’s visual mesh review remain unverified.

@@ -1,12 +1,12 @@
 # URP or HDRP for Unity 6000.3 · 17 December 2026 study
 
-[rullina/kvartal01](https://github.com/rullina/kvartal01), [ROADMAP.md](../ROADMAP.md) stage 1 step 2. **Proposal only. The owner decides.** [Docs] means checked against Unity documentation, [Forum] a Unity forum post (weak evidence), [Assessment] an inference or uncited claim requiring verification. No Unity, Windows or RTX 3060 runs here. No FPS figures from our hardware.
+[rullina/kvartal01](https://github.com/rullina/kvartal01). **Proposal only. The owner decides.** [Docs] means checked against Unity documentation, [Forum] a Unity forum post (weak evidence), [Assessment] an inference or uncited claim requiring verification. No Unity, Windows or RTX 3060 runs here. No FPS figures from our hardware.
 
 ## Findings
 
 1. **Room 203 currently uses Built-in.** [Assessment based on `tools/unity203` in `origin/unity/room203`.] `Room.shader` and `Glass.shader` use CGPROGRAM and `surface surf Standard`. `Packages/manifest.json` includes no SRP package. Built-in is deprecated in 6.5 and slated for removal in Unity 7. Migration is necessary. Built-in room 203 measurements cannot settle URP vs HDRP.
 2. **HDRP is in maintenance.** [Docs] Unity plans stability and critical fixes only. It plans to deprecate HDRP in Unity 7, retain it through the first Unity 7 LTS (estimated late 2027), then remove it. Support through late 2029 (2030 with Enterprise). New development focuses on URP.
-3. **Recommend URP, Forward+, Unity 6.7 LTS** (released 9 December 2026) unless the experiment below shows a clear visual win for HDRP within budget. The earlier ROADMAP recommendation for HDRP predates review of Unity's 2026 strategy. Consider upgrading Editor from 6000.3.30f1 to 6.7 LTS. URP 6.3 lacks SSR, GTAO and dynamic GI, added in 6.7. The project is still small enough for a low-cost upgrade.
+3. **Recommend URP, Forward+, Unity 6.7 LTS** (released 9 December 2026) unless the experiment below shows a clear visual win for HDRP within budget. The earlier recommendation for HDRP predates review of Unity's 2026 strategy. Consider upgrading Editor from 6000.3.30f1 to 6.7 LTS. URP 6.3 lacks SSR, GTAO and dynamic GI, added in 6.7. The project is still small enough for a low-cost upgrade.
 4. HDRP remains competitive for built-in visuals including volumetric fog, SSR, SSGI, contact shadows, skin SSS, cloth, hair and water. Its retirement is planned. Unity promises easier HDRP→URP migration only by late 2027.
 
 ## Comparison
@@ -70,7 +70,7 @@ Start from `tools/unity203` on `origin/unity/room203` (import `slice.json`/`mesh
    - Choose HDRP only if blind scores win by at least 1 point on most criteria, it meets budget and adds at most 3–4 ms over the best URP.
    - Choose URP if 6.7 meets budget and trails by at most 0.5 visual points.
    - If URP 6.7 is unstable (SSR/GTAO/GI artifacts on wall, glass or door), fall back to URP 6.3 with baked light and probes, plus `beam` and Fullscreen Pass for fog.
-6. **Record** results in `tools/unity203/RESULTS.md` and status in `docs/unity-board.html` (`kvartal-board-state`) per AGENTS.md. Steps 3–5 remain unverified without the owner's PC.
+6. **Record** results in `tools/unity203/RESULTS.md`. Steps 3–5 remain unverified without the owner's PC.
 
 ## Sources
 

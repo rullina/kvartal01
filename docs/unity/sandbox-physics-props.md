@@ -1,9 +1,9 @@
 # FPS Sandbox — glass and movable props
 
 Repository [rullina/kvartal01](https://github.com/rullina/kvartal01).
-Branch `unity/sandbox-physics-props`. Isolated lab without characters, weapons or dependencies on other teams' scenes.
+Branch `unity/sandbox-physics-props`. Isolated lab without characters, weapons or dependencies on other scenes.
 
-## Chat 1 integration
+## Scene integration
 
 In `unity/Kvartal01` (Unity 6000.3.30f1, URP) use
 `Assets/Kvartal/SandboxPhysics/` for these prefabs.

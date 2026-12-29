@@ -1,6 +1,6 @@
 # Kvartal 01 Unity handoff
 
-> Migration history. For current state and next tasks use the [roadmap](ROADMAP.md).
+> Historical migration notes. Use [game decisions](DESIGN.md) and verify current behavior on the relevant revision.
 
 > Godot commands and source paths refer to the [archive branch](https://github.com/rullina/kvartal01/tree/archive/godot). See [reference checks in Unity](../tests/reference/README.md).
 
@@ -8,22 +8,15 @@ For an isolated fix, choose the affected area in the [project map](../PROJECT.md
 
 Bring the gameplay experience and suitable assets to Unity. The first playable slice combines the daylight courtyard, walking and driving the Niva. See the [repository](https://github.com/rullina/kvartal01), [courtyard and Niva build and acceptance guide](unity/courtyard-niva-demo.md), [project rules](../AGENTS.md) and [original game reference](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/HANDOFF-32.md).
 
-When handing over a team, preserve [all assignments](../AGENTS.md#assigned-work). If blocked, tell the owner and wait for a reassignment decision. Continue independent work.
-
 ## Scope on 19 December
 
-The Unity sandbox combines the courtyard, driveway, placeholder school with adult test NPCs, Niva damage physics and free departure. The story after entering the classroom, evacuation, Yarik’s loudspeaker announcement and scripted police arrival belong to the old scenario. [Roadmap](ROADMAP.md) · [Design](DESIGN.md) · [19 December roadmap](https://github.com/rullina/kvartal01/blob/c6a9727/docs/ROADMAP.md)
+The Unity sandbox combines the courtyard, driveway, placeholder school with adult test NPCs, Niva damage physics and free departure. The story after entering the classroom, evacuation, Yarik’s loudspeaker announcement and scripted police arrival belong to the old scenario. [Design](DESIGN.md)
 
 The owner ran F1 and saw the officer jump to another position after falling. [#161](https://github.com/rullina/kvartal01/pull/161) and [#162](https://github.com/rullina/kvartal01/pull/162) brought grip, D2 and U-30 fixes into [#160](https://github.com/rullina/kvartal01/pull/160).
 
 ## Where to start
 
-1. Follow [AGENTS.md](../AGENTS.md). Check the [roadmap](ROADMAP.md) when choosing the next stage.
-2. Check the [Unity board](unity-board.md) for the stage.
-3. Use the [migration table](unity/status.md) and [legacy task descriptions](unity/parity-table.md) only to compare with the original. Verify each feature against the branch code and tests. Run `python3 tools/unity-status/build_status.py` to generate the table. Add `--refresh-prs` to update the PR snapshot.
-4. For earlier assignments, check relevant discussions in [Claude coordination #14](https://github.com/rullina/kvartal01/issues/14), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59) and [Gemini streams #79](https://github.com/rullina/kvartal01/issues/79).
-5. Start from the assigned base or, if unspecified, fresh `main`. Follow the [branch and PR rules](../AGENTS.md#git) and [update your board entry](agents/work.md#unity-board). If another worker manages the board, give them `BOARD-UPDATE.md`.
-6. Recommend a [model and effort](../AGENTS.md#github-tasks) based on the remaining work.
+Choose the relevant code and tests in [PROJECT.md](../PROJECT.md). For migration evidence see [recorded checks](unity/status.md) and [source comparisons](unity/parity-table.md). Verify the feature against the current branch before relying on historical results. Follow the [Git rules](../AGENTS.md#git).
 
 <a id="ассеты-тестовые-стенды-и-сборки"></a>
 ## Assets, test rigs and builds
@@ -36,14 +29,14 @@ Start with the desired effect. Prepare an [HTML showcase](unity/MASTER-PROMPT.md
 
 Test logic in `unity/…/Tests~` with .NET 8. [GameCI](unity/ci.md) checks Unity import, EditMode and Win64 builds. It runs the shared demo Player under Wine. Report Windows desktop launch, physical input, FPS and sound only from separate acceptance tests. Use the old Godot vectors to compare mechanics.
 
-## Workstream snapshot
+## Migration snapshot
 
 Logic means pure C# tested against Godot vectors. Adapter means the Unity MonoBehaviour layer. At this stage adapters were pending or compiled only against UnityEngine stubs (`unity/Stubs~`).
 
 | Area | State | Verified | Unverified | Next |
 |---|---|---|---|---|
 | Framework and rendering (U-00, U-00c) | `unity/Kvartal01` (Unity 6000.3.30f1, default URP), `Kvartal.Contracts`, stubs, `FirstRun-Unity.cmd` | Roslyn compilation with Unity API, .NET tests | Actual Unity import and build, URP vs HDRP on RTX 3060 | Run `FirstRun-Unity.cmd` on PC ([first-run.md](unity/first-run.md), [render-bench.md](unity/render-bench.md)). Choose URP or HDRP from measurements |
-| Room 203 and route (Codex) | Merged #6 and #9. Board records owner’s manual Win64 acceptance | TS-01…05 in PhysX on RTX 3060 | Full route on other hardware | Integrate the route ([ROUTE.md](../tools/unity203/ROUTE.md)) |
+| Room 203 and route (Codex) | Merged #6 and #9. Owner reported manual Win64 acceptance | TS-01…05 in PhysX on RTX 3060 | Full route on other hardware | Integrate the route ([ROUTE.md](../tools/unity203/ROUTE.md)) |
 | World export and import (U-01, U-20, U-21) | Byte-reproducible Godot export, importer, district data, sky math | Headless Godot, .NET | Full Unity import, sky, rays and frames | Import the full export. Add district and Volume adapters ([world-importer.md](unity/world-importer.md), [sky-cycle-port.md](unity/sky-cycle-port.md)) |
 | Shaders (U-20…U-22) | 9 `.gdshader` files ported to URP HLSL, parameter table documented | .NET, glslang | Appearance, Forward+, FPS | Compare U-03 frames on PC, SSAO ([env-shaders.md](unity/env-shaders.md)). Gemini stream 2, issue #79 |
 | School (U-23, U-24, U-25) | Destruction, fire, door and hatch logic, PhysX fracture data | .NET, Godot vectors | PhysX, frame time with 260 bodies, RayFire | SchoolWall, fire and door adapters, S1 measurement ([fire-port.md](unity/fire-port.md), [fracture-data.md](unity/fracture-data.md), [doors-port.md](unity/doors-port.md)) |
@@ -56,7 +49,7 @@ Logic means pure C# tested against Godot vectors. Adapter means the Unity MonoBe
 | Infrastructure (U-02, U-03, U-90, U-91) | Asset pipeline, parity harness, `status.md`, Unity CI | Python, actionlint, Unity stub | Real CI run (license secret required), parity captures, Rocketbox in Unity | Run U-03 captures and Unity job once secret is available |
 | Phase 3 cloth | Room 203 curtain data and `IClothProvider` with stubs | Data matched Godot export | Actual cloth | Pilot the curtain after package selection. Owner decides on purchase |
 
-## Decisions and checks for the owner (Boo)
+## Decisions and checks for the owner
 
 - See [#66](https://github.com/rullina/kvartal01/issues/66) for outstanding decisions and confirmations.
 - Run `FirstRun-Unity.cmd` and its `-Bench` mode on PC. Optional `-Publish` puts the report on `unity/first-run-<timestamp>`.

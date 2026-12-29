@@ -2,7 +2,7 @@
 
 Base `18677ba2370f1c256646716164fa2c7f77b18440` verified against `origin/bodies/i13-camera-check`. Unity 6000.3.30f1, URP.
 
-The coordinator calls `Kvartal.I13.DuoYard.Install(courtyard, out left, out right)` after loading the standard `CourtyardNiva` scene and before placing D2. Pass the `Daytime courtyard` root with its direct child `Courtyard`. The method returns world-space foot positions. Both D2 fighters face −Z in standard courtyard coordinates. The markers `DuoYard/D2 left` and `DuoYard/D2 right` coincide with the returned points and already have 180° Y rotation. Calling again on the same root returns the same points and reuses installed geometry. The coordinator connects this module in the `-kvDuo` launch path.
+The scene loader calls `Kvartal.I13.DuoYard.Install(courtyard, out left, out right)` after loading the standard `CourtyardNiva` scene and before placing D2. Pass the `Daytime courtyard` root with its direct child `Courtyard`. The method returns world-space foot positions. Both D2 fighters face −Z in standard courtyard coordinates. The markers `DuoYard/D2 left` and `DuoYard/D2 right` coincide with the returned points and already have 180° Y rotation. Calling again on the same root returns the same points and reuses installed geometry. The coordinator connects this module in the `-kvDuo` launch path.
 
 ## Geometry
 
@@ -56,4 +56,4 @@ At the fixed PhysX step the reverse turn reached 178.4°. Peak speed while steer
 5. From the door, walk around the north side of the car. Reach X ≈ 0 in the turning area, return via the driveway to (0, 0, −8) and approach each position in turn.
 6. In standard `Kvartal01.exe` repeat entry and driving to the old turning area. For `-kvI13` follow the standard procedure for that build.
 
-EditMode checks geometry, standard Niva physics and unobstructed walking. Visual review and Win64 window input require the coordinator’s `-kvDuo` build.
+EditMode checks geometry, standard Niva physics and unobstructed walking. Visual review and Win64 window input require the integrated `-kvDuo` build.

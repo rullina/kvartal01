@@ -4,7 +4,7 @@
 
 In [rullina/kvartal01](https://github.com/rullina/kvartal01), U-01 in the [parity table](parity-table.md) tracks issue #14 and PR #15. Format 1, the static room 203 slice (`tools/unity203/FORMAT.md` on `unity/room203`, PR #6), remains unchanged. Version 2 covers the whole world with the same 48-byte vertices and 12-number poses, so the room 203 importer can be reused.
 
-**Scope of the original checks.** The Godot exporter was implemented and tested. The [Unity importer](world-importer.md) in PR #39 passed .NET parsing tests. The cloud had no Unity editor to run the Unity code. The owner's approval covers only `docs/ROADMAP.md`. The choice of URP and the format details were the author's proposals.
+**Scope of the original checks.** The Godot exporter was implemented and tested. The [Unity importer](world-importer.md) in PR #39 passed .NET parsing tests. The cloud had no Unity editor to run the Unity code. The owner approved the migration. The choice of URP and the format details were the author's proposals.
 
 ## Export
 

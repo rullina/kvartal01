@@ -4,10 +4,10 @@ The PM uses one standard `D1Session`/`D1View` pair. Left-click to fire, right-cl
 
 ## Integration
 
-1. The coordinator creates one `DuoCombat` only for `-kvDuo`. Bind the standard `D1Session` to the camera through `BindGameplay(view, feet, D2Encounter.BulletMask, health)` with the usual `D1View.artPrefab`. Connect `CameraKick` to the camera owner’s recoil mechanism following `CourtyardRange.Start` and `ApplyRecoil`.
-2. Pass the same `view` and `session` to `combat.Bind(view, session, OnPunch)`. The callback `OnPunch(Segment segment, Vector3 origin, Vector3 point, Vector3 direction)` receives the specific segment, glove center at swing start, point on the segment surface and unit direction of glove movement in world space. The coordinator maps `Segment` to the fighter and handles the impact.
+1. The game creates one `DuoCombat` only for `-kvDuo`. Bind the standard `D1Session` to the camera through `BindGameplay(view, feet, D2Encounter.BulletMask, health)` with the usual `D1View.artPrefab`. Connect `CameraKick` to the camera owner’s recoil mechanism following `CourtyardRange.Start` and `ApplyRecoil`.
+2. Pass the same `view` and `session` to `combat.Bind(view, session, OnPunch)`. The callback `OnPunch(Segment segment, Vector3 origin, Vector3 point, Vector3 direction)` receives the specific segment, glove center at swing start, point on the segment surface and unit direction of glove movement in world space. The caller maps `Segment` to the fighter and handles the impact.
 3. Call `combat.Tick(ready)` once per frame after positioning the camera and updating both fighters’ segments. For this session it replaces `session.TickAfterView(ready)`, for example when following [`CourtyardRange.AfterView`](../../unity/Kvartal01/Assets/Kvartal/DemoRange/CourtyardRange.cs). `DuoCombat` makes the sole `TickAfterView` call. `D1Session.FixedUpdate` still owns the bullet step.
-4. Set `ready` only on foot with input active. Call `Tick(false)` on the frame that enters pause and on vehicle entry. The original `NivaPilot.LateUpdate` returns early at `pauseMenu.BlocksInput(frame)` before `ViewReady`. Coordinators relying on this event must call `Tick(false)` in that branch or obtain an equivalent call from the pause owner. Include `health.IsDowned` in the readiness check if available. The reset owner handles B. In that branch call `combat.ResetDuo()` beside `session.ResetSession()` and disable input for that frame. E still enters and exits the Niva, C switches views and F guards only in the separate `-kvI13` duel scene.
+4. Set `ready` only on foot with input active. Call `Tick(false)` on the frame that enters pause and on vehicle entry. The original `NivaPilot.LateUpdate` returns early at `pauseMenu.BlocksInput(frame)` before `ViewReady`. Callers relying on this event must call `Tick(false)` in that branch or obtain an equivalent call from the pause owner. Include `health.IsDowned` in the readiness check if available. The reset owner handles B. In that branch call `combat.ResetDuo()` beside `session.ResetSession()` and disable input for that frame. E still enters and exits the Niva, C switches views and F guards only in the separate `-kvI13` duel scene.
 
 ### Layers and events
 
@@ -21,7 +21,7 @@ For F, consider only active spherical `Segment` targets on layer 9. Solid obstac
 
 `assets/weapons/pistol/fp_pistol.glb` contains five `FPS_Pistol` clips, `Idle`, `Walk`, `Fire`, `Reload_easy` and `Reload_full`. `D1ModelSetup` uses `Idle`, `Fire` and `Reload_easy`. The `Male_Adult_01` FBX metadata configures `rb_m_idle_neutral_01` and `rb_m_walk_neutral`. None of the checked clips contains a punch. Use five parts per glove from `Bench.Hand` (FighterSkin geometry, StandingDuel #221) and `Bench.Duel` motion. The left glove moves from `(-0.18, -0.16, 0.34)` to `(0, -0.02, 0.86)` over 10 ticks of 1/60 s and retracts over 16 ticks. The right glove stays in its starting pose. This moves the gloves without a skeletal arm clip. The first F press creates them. They hide on completion, B, pause or vehicle entry.
 
-## Checks without the coordinator’s build
+## Checks without the integrated build
 
 Run from the repository root with .NET SDK 8.
 

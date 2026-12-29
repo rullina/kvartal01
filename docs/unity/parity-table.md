@@ -1,28 +1,28 @@
 <a id="паритет-godot--unity-инвентаризация-и-план-задач"></a>
-# Godot to Unity parity inventory and task plan
+# Godot to Unity parity reference
 
 > Godot commands and paths refer to the [archive branch](https://github.com/rullina/kvartal01/tree/archive/godot). [Check Unity references](../../tests/reference/README.md).
 
 [rullina/kvartal01](https://github.com/rullina/kvartal01) reference — Godot 4.6.2, `main` at `bbea9fd`, build 32 (`build-32`).
 
-**Inventory proposal.** At this revision, owner approval covered only the decisions in [docs/ROADMAP.md](../ROADMAP.md) — migrate to Unity (6000.3.30f1, tested on RTX 3060), then PhysX and cloth. URP versus HDRP, major work order and this task breakdown still needed owner decisions. Port the story and dialogue in `SCENARIO.md` and `Yarik-32.md` unchanged. They remain drafts.
+**Inventory proposal.** At this revision, owner approval covered only the move to Unity (6000.3.30f1, tested on RTX 3060), then PhysX and cloth. URP versus HDRP, major work order and this task breakdown still needed owner decisions. Port the story and dialogue in `SCENARIO.md` and `Yarik-32.md` unchanged. They remain drafts.
 
-**Evidence and limits.** This inventory used source and workstream documents, repository `grep`, and file sizes and line counts from that checkout. Neither engine nor any tests ran. S/M/L/XL are estimates. That checkout lacked `tools/unity203/` and `FORMAT.md` because PRs [#6](https://github.com/rullina/kvartal01/pull/6) and [#9](https://github.com/rullina/kvartal01/pull/9) had yet to merge into `main`. Static export details come from `docs/ROADMAP.md`. Assume Windows, physical GPU, FPS and headphone audio unverified in both engines.
+**Evidence and limits.** This inventory used source and feature notes, repository `grep`, and file sizes and line counts from that checkout. Neither engine nor any tests ran. S/M/L/XL are estimates. That checkout lacked `tools/unity203/` and `FORMAT.md` because PRs [#6](https://github.com/rullina/kvartal01/pull/6) and [#9](https://github.com/rullina/kvartal01/pull/9) had yet to merge into `main`. See the [export format](export-format.md) for current details. Assume Windows, physical GPU, FPS and headphone audio unverified in both engines.
 
 <a id="1-главные-выводы"></a>
 ## 1. Key findings
 
-1. **Code builds the world.** All `.tscn` files in `scenes/` total 377 lines, including 289 in `district.tscn`. GDScript builds the school, district, vehicles and people using `ArrayMesh`, `SurfaceTool`, `MultiMesh` and data-driven boxes. Porting `.tscn` files alone provides no world. The only viable route identified was to export finished geometry, materials, lights, colliders and markers from Godot as the `ROADMAP.md` slice (`slice.json` + `mesh.bin`) and import it into Unity. Compare both engines from identical camera points.
+1. **Code builds the world.** All `.tscn` files in `scenes/` total 377 lines, including 289 in `district.tscn`. GDScript builds the school, district, vehicles and people using `ArrayMesh`, `SurfaceTool`, `MultiMesh` and data-driven boxes. Porting `.tscn` files alone provides no world. The only viable route identified was to export finished geometry, materials, lights, colliders and markers from Godot as a slice (`slice.json` + `mesh.bin`) and import it into Unity. Compare both engines from identical camera points.
 2. **Two thirds of the logic is engine-independent.** Grid fire simulation (`school/fire/`), defense and assault AI, timelines, checkpoints, settings, ballistics and routes use numerical calculations with headless tests. Port line by line and compare values with Godot.
 3. **Engine-specific systems** include Jolt `PhysicalBone3D` ragdolls, `SkeletonModifier`/`TwoBoneIK3D`, `AudioServer` effects buses and `AudioStreamGenerator` synthesis. The 17 `.gdshader`/`.gdshaderinc` files total 683 lines. `beam.gdshader` reads `hint_depth_texture`. The school uses a separate `NavigationServer3D` map. Scene chains contain about 190 `await` occurrences. `MultiMesh` passes wall and glass cell state via `INSTANCE_CUSTOM`.
-4. **Shared contracts come first.** Four global autoloads need Unity interfaces and static facades to avoid conflicts between workers — `Sfx` (45 files, 163 calls), `Ballistics` (25 files), `Settings` (20) and `Objectives` (3). Replace duck typing via node groups (`actor`, `vehicle`, `cover`, `hud`, `player`, `school`, etc.) and `has_method`/`get` with C# interfaces such as `IBulletTarget`, `IDamageable` and `ISurface`.
+4. **Shared contracts come first.** Four global autoloads need Unity interfaces and static facades — `Sfx` (45 files, 163 calls), `Ballistics` (25 files), `Settings` (20) and `Objectives` (3). Replace duck typing via node groups (`actor`, `vehicle`, `cover`, `hud`, `player`, `school`, etc.) and `has_method`/`get` with C# interfaces such as `IBulletTarget`, `IDamageable` and `ISurface`.
 5. **Assets.** `assets/` totals 397 MB and `audio/` 9.7 MB. The largest file, `niva_v2.glb`, is 21.6 MB. The 50 MB limit mainly affects generated district `mesh.bin`, baked lighting and `Library/`. See section 5.
 6. **Reference coverage.** The 69 test `.gd` files (6229 lines), 58 `.tscn` files, 5 files with 17 points in `tests/shots/` and 1024×576 CI captures form the baseline. Rewrite tests that rely on Godot APIs (`PhysicsServer3D`, `Engine.time_scale`, nodes) for Unity with identical values and thresholds.
 
 <a id="2-сводная-таблица-подсистем"></a>
 ## 2. Subsystems
 
-Line counts cover `.gd` in `scripts/` (about 28.8k total, 26.7k in subdirectories and 2.1k at the root). Proposed estimates for one worker range from S (days) through M (1–2 weeks), L (3–5 weeks) and XL (longer).
+Line counts cover `.gd` in `scripts/` (about 28.8k total, 26.7k in subdirectories and 2.1k at the root). Historical estimates range from S (days) through M (1–2 weeks), L (3–5 weeks) and XL (longer).
 
 | Subsystem | Purpose | Size | Key files | Project dependencies | Godot → Unity | Effort | Risks | Parity checks |
 |---|---|---|---|---|---|---|---|---|
@@ -98,47 +98,32 @@ Take physics layers and groups directly from code (1 world, 2 living hitboxes, 3
 - Measure the full district `mesh.bin` in U-01. Size is unknown. Split by floor, wing or courtyard into parts under 50 MB each, or generate in CI and keep out of Git.
 - Exclude raw paid packs, original Kevin Iglesias FBX (no-resale license), video and recordings.
 - Git stores identical files copied into `unity/…/Assets` once by hash. Converted files, Unity scenes and prefabs drive actual growth. Keep scenes small and store the world as data.
-- Retain `export_presets.cfg` and `project.godot` as Godot references until roadmap step 10 closes.
+- Retain `export_presets.cfg` and `project.godot` as Godot references.
 
-<a id="6-рекомендуемый-порядок-переноса-предложено-мной"></a>
-## 6. Proposed migration order
+## Unity equivalents by feature
 
-Follow steps 1–10 in `ROADMAP.md` with these dependencies to allow parallel work.
-
-0. **Decisions and foundation** (U-00, U-01, U-02, U-03). Choose URP/HDRP, define Unity structure and contracts, export the world, convert assets and set up parity checks. All later work depends on this.
-1. **Core** (U-10…U-14) and **world** (U-20…U-25) can run in parallel in separate files and directories.
-2. **People and weapons** (U-30…U-33, U-40, U-41) follow core (player and ballistics) and school (a place to stand).
-3. **Vehicles, FX and sound** (U-50…U-53, U-60, U-70…U-72) can partly overlap step 2. Sound can start immediately after U-00.
-4. **Story, Yarik, prologue and combat** (U-80…U-83) integrate steps 1–3 and follow them.
-5. **Completion** (U-90, U-91). Summarize verified and unverified parity, profile on RTX 3060 and build for Windows. The owner then decides whether to disable the Godot path.
-
-Critical path — U-00 → U-01 → U-22 → U-30 → U-32 → U-83 → U-90. Other tasks feed into it without extending it.
-
-<a id="7-независимые-задачи"></a>
-## 7. Independent tasks
-
-Follow [AGENTS.md](../../AGENTS.md) for current rules. Use the applicable file boundaries, dependencies and verification criteria below.
+These historical IDs connect source inputs to Unity equivalents and checks. Use [AGENTS.md](../../AGENTS.md) for current project rules.
 
 **Proposed layout, subject to owner approval through U-00**
 - Unity project in `unity/Kvartal01/`. Place modules in `unity/Kvartal01/Assets/Kvartal/<Module>/` with one `.asmdef` each (`Kvartal.Contracts`, `Kvartal.Core`, `Kvartal.World`, `Kvartal.Actors`, `Kvartal.Weapons`, `Kvartal.Vehicles`, `Kvartal.Fx`, `Kvartal.Sound`, `Kvartal.Story`, `Kvartal.School`).
 - Headless Godot scripts in `tools/unity-export/<module>/*.gd` export JSON and binary chunks under 50 MB to `unity/Kvartal01/Assets/Kvartal/Data/<module>/`.
 - Put EditMode/PlayMode tests in `unity/Kvartal01/Assets/Kvartal/<Module>/Tests/` and shared parity tooling in `unity/Kvartal01/Assets/Kvartal/Parity/`.
-- Only the U-10 lead edits `Game.unity` and `Bootstrap` (equivalent to `scenes/game.tscn`). Connect modules via prefabs and `ScriptableObject` installers. Add each to `Game.unity` in a separate small commit. Enable `UnityYAMLMerge`, text serialization and Visible Meta Files.
-- Only the U-00 lead edits shared contracts in `Kvartal.Contracts` (interfaces `IBulletTarget`, `IDamageable`, `ISurface`, `ICover`, `GameEvents` bus and `Sfx` facade). Others submit small PRs.
+- U-10 covered `Game.unity` and `Bootstrap` (equivalent to `scenes/game.tscn`). Connect modules via prefabs and `ScriptableObject` installers. Add each to `Game.unity` in a separate small commit. Enable `UnityYAMLMerge`, text serialization and Visible Meta Files.
+- U-00 covered shared contracts in `Kvartal.Contracts` (interfaces `IBulletTarget`, `IDamageable`, `ISurface`, `ICover`, `GameEvents` bus and `Sfx` facade).
 
 <a id="волна-0-фундамент-блокирует-остальных"></a>
-### Wave 0. Foundation (blocks all others)
+### Foundation
 
 | id | Name | Inputs | Output | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
-| U-00 | Unity decisions and foundation | `ROADMAP.md`, collision layers and groups from code, PR #6 (room 203, TS-01…05 on PhysX) | Unity 6000.3.30f1 project, folders and `.asmdef` as above, `Kvartal.Contracts` (interfaces and contracts for `Sfx`/`Ballistics`/`Settings`), Godot-to-Unity layers, physical Input Actions, `.gitignore`, `.gitattributes` (YAML merge), 50 MB CI guard and URP/HDRP comparison record for room 203 in both pipelines | Error-free batchmode opening. `Kvartal.Contracts` builds. PR lists owner decisions (URP/HDRP). Update `unity-board.html`. | — (owner chooses URP/HDRP) |
-| U-01 | Shared world exporter v2 | `tools/unity203/*` from #6 once in `main`, `ROADMAP.md` step 3, `scripts/district/district.gd`, `scripts/school/school.gd`, `furnish.gd` | `tools/unity-export/world/*.gd` and `Kvartal.World/Editor/WorldImporter` for geometry, shared materials, lighting, collision boxes and markers (`PlayerSpawn`, `RoofSpawn`, `cover`, etc.). Split into chunks < 50 MB. Specify format in `docs/unity/export-format.md`. | Two consecutive headless Godot exports of the full building and yard match byte for byte. Unity import builds the scene. Room 203 matches #6. Record chunk sizes. | U-00, merged #6 |
+| U-00 | Unity decisions and foundation | collision layers and groups from code, PR #6 (room 203, TS-01…05 on PhysX) | Unity 6000.3.30f1 project, folders and `.asmdef` as above, `Kvartal.Contracts` (interfaces and contracts for `Sfx`/`Ballistics`/`Settings`), Godot-to-Unity layers, physical Input Actions, `.gitignore`, `.gitattributes` (YAML merge), 50 MB CI guard and URP/HDRP comparison record for room 203 in both pipelines | Error-free batchmode opening. `Kvartal.Contracts` builds. PR lists owner decisions (URP/HDRP). | — (owner chooses URP/HDRP) |
+| U-01 | Shared world exporter v2 | `tools/unity203/*` from #6 once in `main`, `scripts/district/district.gd`, `scripts/school/school.gd`, `furnish.gd` | `tools/unity-export/world/*.gd` and `Kvartal.World/Editor/WorldImporter` for geometry, shared materials, lighting, collision boxes and markers (`PlayerSpawn`, `RoofSpawn`, `cover`, etc.). Split into chunks < 50 MB. Specify format in `docs/unity/export-format.md`. | Two consecutive headless Godot exports of the full building and yard match byte for byte. Unity import builds the scene. Room 203 matches #6. Record chunk sizes. | U-00, merged #6 |
 | U-01b | Unity world importer | `tools/unity-export/world/export_world.gd`, `docs/unity/export-format.md` | `unity/Kvartal01/Assets/Kvartal/World/` reads the v2 export and creates a world prefab with meshes, instances, materials, colliders, lights and markers. [Importer](world-importer.md) | `dotnet test unity/Kvartal01/Tests~/World` passes with a real export sample. Importing the complete export in Unity creates `KvartalWorld.prefab` and `import-report.txt`. | U-01, U-00 (to run in Unity) |
 | U-02 | Asset conversion pipeline | Section 5, `assets/**`, `credits/*.md` | Python/Unity Editor scripts in `tools/unity-assets/` for glTFast settings, Rocketbox Humanoid FBX presets, texture channel packing (`albedo_rough` → Unity), normals, HDRI, `.res` clips via Godot export, Rocketbox materials and file size report (> 50 MB) | Import all `.glb/.fbx/.png/.wav/.ogg` in `assets/` and `audio/` without errors. Explain every conversion failure or confirm none. Update `credits/`. | U-00 |
 | U-03 | Screenshot and test parity | `tests/shots/*.gd`, `tools/shots.sh`, `tools/shots_report.py`, `tools/regression.sh`, `tools/ci-smoke.sh` | `tools/unity-parity/` and `Kvartal.Parity` export capture points to `points.json` (pose, k, FOV, settle). Unity runner outputs 1024×576 PNGs and `metrics.json` (draw calls, triangles, ms). Post paired comparisons in PR comments. Map regression.sh rows to Unity tests in `docs/unity/test-map.md` (initial 12 smoke and about 45 full-suite rows). | One command generates Godot/Unity pairs for `room_203`, `corridor_night`, `yard_morning`. Draft test map ready. CI runs Unity smoke tests in batchmode. | U-00, U-01 (world captures) |
 
 <a id="волна-1-ядро-границы-kvartalcore-kvartalcontracts-читает"></a>
-### Wave 1. Core (edit `Kvartal.Core`, read `Kvartal.Contracts`)
+### Core (edit `Kvartal.Core`, read `Kvartal.Contracts`)
 
 | id | Name | Inputs | Output | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
@@ -148,7 +133,7 @@ Follow [AGENTS.md](../../AGENTS.md) for current rules. Use the applicable file b
 | U-13 | HUD and subtitles | `scripts/hud.gd`, `core/ui.gd`, `story/cutscenes/overlay.gd`, `skip_hold.gd` | `Kvartal.Core/Hud` reticle, optics, hit marker, ammo, hints, subtitles and reticle hints | Match HUD placement in paired frames. Show subtitles without a voice recording. Run `feedback`/`layout` equivalents across resolution changes. | U-00, U-10 (Bootstrap) |
 
 <a id="волна-2-мир-границы-kvartalworld-kvartalschool"></a>
-### Wave 2. World (`Kvartal.World`, `Kvartal.School`)
+### World (`Kvartal.World`, `Kvartal.School`)
 
 | id | Name | Inputs | Output | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
@@ -160,7 +145,7 @@ Follow [AGENTS.md](../../AGENTS.md) for current rules. Use the applicable file b
 | U-25 | Doors, hatch and interaction | `school/door_leaf.gd`, `door_use.gd`, `hatch.gd`, `hatch_scene.gd` | `Kvartal.School/Doors` hinged leaves (0.8 s / 0.65 s), E interaction, bullet holes and roof hatch | Check `door_open` equivalent, 1.2×2.3 m opening and no collision between leaf and player capsule (ghost layer). | U-22, U-11 |
 
 <a id="волна-3-люди-и-оружие-границы-kvartalactors-kvartalweapons"></a>
-### Wave 3. People and weapons (`Kvartal.Actors`, `Kvartal.Weapons`)
+### People and weapons (`Kvartal.Actors`, `Kvartal.Weapons`)
 
 | id | Name | Inputs | Output | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
@@ -172,7 +157,7 @@ Follow [AGENTS.md](../../AGENTS.md) for current rules. Use the applicable file b
 | U-41 | Player body | `scripts/weapons/body.gd`, Police_Male_02 | `Kvartal.Weapons/Body` first-person legs, pelvis and shadow. Hide in hatch, on stairs and during inspection. | Run the `body` equivalent. Shadow stays out of view when prone. | U-30, U-11 |
 
 <a id="волна-4-техника-эффекты-звук"></a>
-### Wave 4. Vehicles, effects and sound
+### Vehicles, effects and sound
 
 | id | Name | Inputs | Output | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
@@ -186,7 +171,7 @@ Follow [AGENTS.md](../../AGENTS.md) for current rules. Use the applicable file b
 | U-72 | Weather and footsteps | `sound/weather.gd`, `footsteps.gd`, `tools/sound/*.py` | Surface-specific rain, wind, steps on grass, metal, water and other surfaces, `surface` tag and `ISurface` | Check `footsteps` for surface types and levels (running +3 dB, crouch −5, prone −6). | U-70, U-22 |
 
 <a id="волна-5-сюжет-ярик-пролог-бой"></a>
-### Wave 5. Story, Yarik, prologue and combat
+### Story, Yarik, prologue and combat
 
 | id | Name | Inputs | Output | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
@@ -196,42 +181,24 @@ Follow [AGENTS.md](../../AGENTS.md) for current rules. Use the applicable file b
 | U-83 | School episode and combat | `school/episode.gd`, `defense.gd`, `strafe.gd`, `demo.gd`, `swat_shield.gd`, `assault/*`; `docs/streams/school-assault-progress.md` | `Kvartal.School/Combat` room 203 defense (waves, checkpoint at wave start), assault (squads, 10 decisions/s, radio) and corridor run under helicopter fire | Pass `defense` (`failures=0`), `strafe_events`, `assault_tactics`, `assault_space`, `assault_entry`, `assault_soak` equivalents. Respect owner limits — no crowd massacre scene and no child victims. | U-23, U-24, U-32, U-33, U-53, U-81 |
 
 <a id="волна-6-закрытие"></a>
-### Wave 6. Completion
+### Completion
 
 | id | Name | Inputs | Output | Acceptance criteria | Depends on |
 |---|---|---|---|---|---|
 | U-90 | Parity summary and profiling | This document and U-03 results | Complete the system → Godot → Unity → verified/unverified table in `docs/unity/parity-table.md`. Profile on RTX 3060 (crowded corridor, fire, incoming fire). List differences for the owner to accept or require fixes. | Each row has status and test/capture link. CI exports a Windows build. Keep FPS and sound unverified until the owner checks them. | All U-1x…U-8x |
 | U-91 | Unity CI and Windows build | `.github/workflows/*`, `tools/build.sh` | Workflow for batchmode import, EditMode/PlayMode smoke tests, Win64 build, parity captures, artifact and prerelease modeled on `main-latest` | Unity smoke tests pass in CI. Win64 build downloads. Owner supplies Unity license secrets. | U-00, U-03 |
 
-<a id="8-матрица-конфликтов-кто-какие-файлы-не-трогает"></a>
-## 8. File ownership and conflicts
-
-| Area | Responsible task | Other workers |
-|---|---|---|
-| `unity/Kvartal01/Assets/Kvartal/Contracts/`, `ProjectSettings/`, `Packages/manifest.json`, `.gitignore`, `.gitattributes` | U-00 | Only small PRs marked “shared file” |
-| `Game.unity`, `Bootstrap`, `Kvartal.Core/Settings…` | U-10 | Connect modules in a separate commit and list them in the PR description |
-| `tools/unity-export/world/**`, `Assets/Kvartal/Data/World/**` | U-01 | U-20…U-25 may read the format but may not change it |
-| `Kvartal.World/District`, `Kvartal.World/Light` | U-20 / U-21 | — |
-| `Kvartal.School/Interior`, `Destruction`, `Fire`, `Doors`, `Combat` | U-22 / U-23 / U-24 / U-25 / U-83 | U-23 and U-24 share wall cell `HP` and state via a contract in `Kvartal.Contracts` |
-| `Kvartal.Actors/Visual`, `Bodies`, `AI`, `Crowd` | U-30 / U-31 / U-32 / U-33 | — |
-| `Kvartal.Weapons/**` | U-40 / U-41 | U-82 depends on `Weapon` |
-| `Kvartal.Vehicles/**` | U-50…U-53 | Vehicle audio belongs in `Kvartal.Sound/Cars` (U-71) |
-| `Kvartal.Sound/**` | U-70…U-72 | Other modules call only the `Sfx` facade |
-| `Kvartal.Story/**` | U-80…U-82 | — |
-| `docs/unity/**`, `docs/unity-board.html` | Each worker owns their entry/section | Edit another entry only to synchronize verified facts per `AGENTS.md` |
-| Godot reference (`scripts/`, `scenes/`, `tests/`, `project.godot`) | Requires owner decision to change. Keep export scripts separate in `tools/unity-export/`. | Preserve build 32 (`build-32`) unchanged |
-
 <a id="9-риски-проекта-в-целом"></a>
 ## 9. Project risks
 
-1. **URP or HDRP** affects lighting, cloth, materials and FPS (open question 1 in `ROADMAP.md`). Until decided, defer U-21 and limit work to U-00…U-03, U-10…U-13 and U-30…U-32.
+1. **URP or HDRP** affects lighting, cloth, materials and FPS. The current project uses URP.
 2. **District export size** and `mesh.bin` size are unknown. Individual files may exceed 50 MB.
 3. **Jolt to PhysX parity** for ragdolls, debris and chassis cannot be bitwise. Target the same numbers and feel. Record discrepancies.
 4. **FPS with 172 actors, fire and destruction** was never measured on a physical GPU in Godot. Plan measurements in U-33, U-24 and U-90.
 5. **Audio** effects and synthesis can be ported. Only the owner can verify the match by listening on headphones.
 6. **Yarik’s voice** has no recordings yet. Subtitles are mandatory. Never insert synthetic voice in any task.
 7. **Restricted assets** include Kevin Iglesias (no resale) and Sketchfab CC BY. Preserve authorship and license information from `credits/` when publishing.
-8. **Shared contracts** (`Sfx`, `Ballistics`, node groups) depend on U-00 to prevent conflicting interface names across workers.
+8. **Shared contracts** (`Sfx`, `Ballistics`, node groups) depend on U-00 to prevent conflicting interface names.
 9. **Large files** (`district.gd` 1260 lines, `actor.gd` 831, `furnish.gd` 753, `school.gd` 695) need function-by-function ports with tests.
 10. **Conflicting documents.** `README.md` names `loading.tscn` as the main scene. `project.godot` sets `main_menu.tscn` (menu → loading). U-10 must use `project.godot` and `tests/chapter_flow.gd` as references.
 
@@ -240,6 +207,6 @@ Follow [AGENTS.md](../../AGENTS.md) for current rules. Use the applicable file b
 
 1. URP or HDRP after comparing room 203 in both.
 2. Built-in Unity Audio or FMOD.
-3. Major work order — school → people → weapons per `ROADMAP.md`, or another sequence.
+3. Relative priority of the school, characters and weapons.
 4. Reproduce known reference bugs or fix them during migration. Police and helicopter bullets miss the player because `Ballistics` excludes the player. The proposal is to port 1:1 and fix separately after parity.
 5. Port complete test rigs (`range`, `sandbox`, `test_*` scenes) or only what parity checks require.

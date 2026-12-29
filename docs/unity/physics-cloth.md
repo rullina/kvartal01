@@ -16,13 +16,13 @@
 | Custom PBD/XPBD on Burst or compute shaders | Solver built from scratch | Full control. The Magica author demonstrated [GPU-XPBD with self-collision](https://80.lv/articles/impressive-cloth-simulations-with-collisions-on-gpu-in-unity), reportedly tens of times faster than Burst+Jobs («в десятки раз быстрее Burst+Jobs», no measurements). | Weeks of work, collision handling and debugging. Defer until existing solutions reach their limits. |
 | Spring bone chains without cloth | Secondary motion on Burst | Negligible cost for dozens of NPCs | Only coat tails, laces and tails. No cloth simulation. |
 
-Unity considered removing built-in Cloth in May 2024 but [reversed course in May 2025](https://discussions.unity.com/t/physics-development-status-and-next-milestones-may-2025/1637988), promising next steps in the roadmap. Development may be frozen [Recall].
+Unity considered removing built-in Cloth in May 2024 but [reversed course in May 2025](https://discussions.unity.com/t/physics-development-status-and-next-milestones-may-2025/1637988), promising further information. Development may be frozen [Recall].
 
 ### Proposed uses
 
 - **Room 203 curtain and courtyard tarp.** Use Obi Cloth for interactions with the world, including frame and sill collisions, bullet and player contact and possibly tearing. Built-in Cloth cannot handle arbitrary colliders.
 - **Flag.** Choose the cheaper of Magica MeshCloth and Obi based on pilot measurements. Wind uses parameters. No environmental physics needed.
-- **NPC clothing.** Use Magica Cloth 2 for the 18+29+27 crowd ([ROADMAP](../ROADMAP.md)). Most school clothing fits closely. Only some models need simulation for jackets, skirts, ties or hair. Start with BoneCloth chains on hems and hoods. Reserve MeshCloth for close-ups.
+- **NPC clothing.** Use Magica Cloth 2 for the 18+29+27 crowd. Most school clothing fits closely. Only some models need simulation for jackets, skirts, ties or hair. Start with BoneCloth chains on hems and hoods. Reserve MeshCloth for close-ups.
 - **Crowd budget.** Simulate cloth only for the nearest N characters. Start at N = 8–12 and tune by measurement. Disable cloth for the rest or run chains less often. Once a ragdoll settles, bake its pose and stop simulating cloth.
 - **HDRP.** The simulation writes to meshes and bones without changing shader templates. Use a double-sided material. HDRP has a Fabric material [Recall]. Include this in the pilot.
 

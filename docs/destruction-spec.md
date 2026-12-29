@@ -1,6 +1,6 @@
 # School destruction v2 specification
 
-**Draft for the `school` team.** The owner decides the approach and approved only stage 1 (section 7). This Godot proposal can serve as a complete agent task. See section 8 for the prompt scope.
+**School prototype.** The owner decides the approach and approved only stage 1 (section 7). This Godot proposal can serve as a complete agent task. See section 8 for the prompt scope.
 
 ## 1. Godot baseline verified in code
 
@@ -60,7 +60,7 @@ Use a separate small PR per stage on `school/destruction-<stage>`.
 
 ### Stage 4. Presentation
 
-- Provide hooks for concrete, brick, slab fragments and corridor echoes. The `sound` team handles audio. Record sources in `credits/sound.md`/`credits/school.md`.
+- Provide hooks for concrete, brick, slab fragments and corridor echoes. The `sound` module handles audio. Record sources in `credits/sound.md`/`credits/school.md`.
 - Add slight camera shake and a burst of dust when a section collapses. Check allowed intensity in `fps-rules`.
 - Keep calling `request_rebake()` after collapse. AI must avoid collapsed areas. Debris up to 0.3 m remains traversable (core #77).
 - Show mesh rods of exposed rebar in broken concrete slabs.
@@ -78,7 +78,7 @@ Use a separate small PR per stage on `school/destruction-<stage>`.
 
 - At every stage import without `SCRIPT ERROR` or `Parse Error`. Run `tests/destruction.tscn`, `stress`, `school_nav`, `defense`, `school_fire`, `furniture_gaps` and `sh tools/ci-smoke.sh`. For major changes also run `sh tools/regression.sh`.
 - Add tests for connected holes, no floating cells or pieces, collapse on support loss, intact protected areas (perimeter and route to the opening) and seed reproducibility.
-- Capture a wall before and after a blast, crack stages, a collapsed section and dust. Place school shots (`tests/shots/school.gd`) last alphabetically to keep destruction out of other shots. Use 8–12 distinct viewpoints across the team.
+- Capture a wall before and after a blast, crack stages, a collapsed section and dust. Place school shots (`tests/shots/school.gd`) last alphabetically to keep destruction out of other shots. Use 8–12 distinct viewpoints across builds.
 - State in the PR which Windows, GPU, FPS and sound checks were skipped. Use lavapipe frame times only for before/after comparisons.
 
 ## 7. Owner decisions (Boo, 2026-12-16)

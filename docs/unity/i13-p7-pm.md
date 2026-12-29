@@ -55,7 +55,6 @@ RUNS="$WIN64/Runs"
 python3 tools/unity-i13/check.py "$RUNS/pairs.csv"
 python3 tools/unity-i13/check_cars.py "$RUNS"
 python3 tools/unity-ci/check_repo.py guard
-python3 tools/unity-status/build_status.py --check
 dotnet run --project unity/Kvartal01/Assets/Kvartal/DemoPistol/Tests~/D1LoopCheck.csproj
 ```
 

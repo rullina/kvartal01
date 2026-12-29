@@ -15,6 +15,6 @@
 
 ## Selection
 
-Follow [asset-search](../../.agents/skills/asset-search/SKILL.md). Include prior finalists, creator demos, Battlefield, and Call of Duty. Wait for the owner’s rig decision after page review. Follow [delivery rules](../../AGENTS.md#delivery).
+Follow [asset-search](../../.agents/skills/asset-search/SKILL.md). Include prior finalists, creator demos, Battlefield, and Call of Duty. Wait for the owner’s rig decision after page review. Follow [delivery rules](work.md#delivery).
 
 [Method](../unity/MASTER-PROMPT.md#3-asset-search) · [NPC reactions](../unity/euphoria-research-prompt.md) · [Asset bank](https://github.com/rullina/assets)

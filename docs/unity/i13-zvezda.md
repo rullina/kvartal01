@@ -36,13 +36,14 @@ Select `Kvartal.I13.Tests` in EditMode. Linux CI runs `tools/unity-i13/smoke.sh`
 
 ## Test conditions
 
+Use separate Win64 copies, Runs outputs and DLL directories. Start the baseline with `-kvI13`. Without that flag CourtyardNiva must still open. Match inputs, chassis speed, seed and step. Enable experimental extensions with separate flags. Keep owner checks distinct from automated checks.
+
 * Use one arena and D2, a 1/60 s step, 45 settling steps and seeds 1301–1303. `Runs.Script` controls the pairs. Identical inputs can hit different bones. Record the step, `slot` and `native`. Frame N shows the result of step N−1. For a miss, measure from `action`.
 * A uses the native C ABI and its own simulation. MapA reuses spine segments and interpolates clavicles. NativeBody retains the original 1.78 m, 75 kg, muscle 1 profile via `baseline`. Working mass is 77.69 kg. B uses the hybrid SDK without GTA files, 21 segments, LEAD, default balance and Z up. Profile values are preliminary. Both preserve D2 bone lengths and map two spine positions to Spine1. IK directs the forearms during guards and counters. A shared offset controls the approach.
 * PhysX checks the glove path. Bullets use `D1Session.BindGameplay` and `IBulletTarget`. Each action ID transfers one impact. Straight punches, blocks and PM shots apply impulses of 11, 3 and 7.5. Scores of 12, 0 and 25 are tracked separately. There is no forced fall or recovery clip.
 * NivaPilotCar accelerates automatically from 174 m or 40 m. The first BoxCast activates two bodywork surfaces. ARSA updates static boxes. Open++ also receives velocity. Gameplay applies no repeated pushes. `depth_m` samples segment centers after the step. The `penetration` flag starts at 8 cm. Intersections between samples are possible. The fighter exerts no reaction on the car.
 * `reaction_s` measures when pelvis displacement or a point’s displacement relative to the pelvis exceeds 2.5 cm, including IK. `hip_max_m` includes the approach from the start. `ground_frame` uses pelvis, chest or head heights of 21, 22 or 14 cm respectively. `fall` requires the pelvis below 50 cm. Recovery requires 30 stable supported steps with the pelvis above 80 cm and the head 53 cm above the pelvis. `not_observed` means recovery fell outside the window. `slide` marks a support foot moving more than 4.5 cm in one step near the floor. `jitter` marks four abrupt reversals of pelvis displacement. Review these flags visually.
 
-<a id="проверка-контактов--профиль-7"></a>
 ## Contact checks
 
 Start from [e979f90](https://github.com/rullina/kvartal01/commit/e979f90aab652494957972a5cf873d2214d2ed2b). Rebuild ARSA with `native.py` because older DLLs lack `kv_car_moving`. Car behavior stays unchanged in the main scene and normal test mode. With `-kvI13`, add `-movingCar` to enable the experiment only in free driving and its replay. F8 saves the control set.

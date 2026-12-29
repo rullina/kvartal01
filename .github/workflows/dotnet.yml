@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-shaders/**", "docs/unity/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-shaders/**", "docs/unity/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -80,13 +80,6 @@ jobs:
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sky"
       - name: Compare audio buses and rules with Godot (U-70)
         run: dotnet run -c Release --project "unity/Kvartal01/Tests~/Sound"
-      - name: Test the migration table generator (U-90)
-        run: python3 tools/unity-status/test_status.py
-      - name: Check migration table freshness and summarize (U-90)
-        run: |
-          python3 tools/unity-status/build_status.py --out "$RUNNER_TEMP/status.md"
-          cat "$RUNNER_TEMP/status.md" >> "$GITHUB_STEP_SUMMARY"
-          python3 tools/unity-status/build_status.py --check || echo "::warning::docs/unity/status.md is stale. Run python3 tools/unity-status/build_status.py"
       - name: "School destruction (U-23), walls, debris, glass and explosions"
         run: dotnet test unity/Kvartal01/Tests~/Destruction
       - name: Compare Niva damage with Godot (U-52)

@@ -1,12 +1,12 @@
 # First-person shooter design rules
 
-Use this guide across all workstreams. Judge shooting by the feedback from the camera, sound and animation. The [owner's references](DESIGN.md#references-13) are Ready or Not and Bodycam for that feel, Max Payne 3 and GTA IV for character behavior and physics, Battlefield for destruction, Call of Duty for direction and Hatred for a bold authorial voice.
+Use this guide across the game. Judge shooting by the feedback from the camera, sound and animation. The [owner's references](DESIGN.md#references-13) are Ready or Not and Bodycam for that feel, Max Payne 3 and GTA IV for character behavior and physics, Battlefield for destruction, Call of Duty for direction and Hatred for a bold authorial voice.
 
 Review the metrics in section 2 before adding a scene, model, weapon or enemy. Use the final checklist before opening a PR. See [the audit](fps-audit.md) for recorded violations. Implementation notes, scripts and audio buses describe the original Godot baseline. Check the current Unity port separately.
 
 - **[Source]** has a reference at the end.
 - **[Practice]** recalls common industry practice without a citation. Treat it as a starting point.
-- **[Project]** records a team or owner decision.
+- **[Project]** records a project or owner decision.
 
 **Design for how the world feels to the player.** Real dimensions can make doors and corridors feel cramped and small. Realistic sound levels can make important cues too quiet. Widen openings, make cover obvious, shape the mix and separate enemies from the background. Keep models, materials, light and animation believable.
 
@@ -28,7 +28,7 @@ The owner specifically prioritizes high FPS. For physics and effects acceptance,
 <a id="2-таблица-метрик-единая-для-проекта"></a>
 ## 2. Project metrics
 
-Dimensions are in meters. The baseline comes from code on 2026-12-16. The first-person scale workstream proposed the targets. Resolve discrepancies in this table.
+Dimensions are in meters. The baseline comes from code on 2026-12-16. The first-person scale study proposed the targets. Resolve discrepancies in this table.
 
 | Metric | Baseline | Target | Basis |
 |---|---|---|---|
