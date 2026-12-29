@@ -1,29 +1,17 @@
 # Other physics symptoms
 
-Read the section that matches the user's symptom. Replace `<VERSION>` in links with the project's Unity major.minor version, for example `6000.3`, and read the linked page before acting.
+## Simulation and timing
 
-- Callbacks fire in the Editor but not in a build
-- Collider moved by script isn't seen until the next physics step
-- Visible gap before surfaces touch
-- Rigidbody stops responding after it settles
+When queries hit but motion stops, check `Time.timeScale`, intentional pause, the active physics scene, constraints and whether a step actually ran. In [SimulationMode.Script](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/simulationmode/script), check manual stepping. Do not reset the game clock or simulate the user’s scene to test a hunch.
 
-## Callbacks fire in the Editor but not in a build
+## Settled body
 
-Check these in order, because each one only shows up in a Player build:
+Trace the actual call and vector. A nonzero [AddForce](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/rigidbody/addforce) normally wakes an active dynamic body. Check active state, `isKinematic`, constraints, elapsed steps, competing velocity writes and the body receiving the force. Inspect sleep before and after the call. Use `WakeUp` only for a demonstrated need. Do not disable sleeping globally.
 
-1. **Code stripping.** If the build strips the callback script, add `[Preserve]` to the class, or preserve its assembly in a `link.xml` file.
-2. **Layer names.** If the code looks up layers by name, check that the names match the project's Tags and Layers settings exactly.
-3. **Fixed Timestep.** If physics timing differs between platforms, set **Edit > Project Settings > Time > Fixed Timestep** explicitly.
-4. **MeshCollider Read/Write.** Read the [Mesh collider component reference](https://docs.unity.com/en-us/engine/<VERSION>/manual/physics-section/physics-overview/collision-section/collider-shapes/mesh-colliders/class-mesh-collider.md), because when a mesh needs **Read/Write** for its collider differs between versions.
+## Stale pose or visible gap
 
-## Collider moved by script isn't seen until the next physics step
+Compare physics poses, collider geometry and interpolated visuals at the same step. For a query immediately after a Transform edit test [SyncTransforms](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/physics/synctransforms) after the batch of writes. For kinematic motion examine `MovePosition` and timing. If the contact offset explains the gap, keep it positive and check resting stability.
 
-Read [Physics.SyncTransforms](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/physics/synctransforms.md). Recommend `Rigidbody.MovePosition` instead of writing `transform.position`. Only if a same-frame query must see a position written by a script, call `Physics.SyncTransforms()` once after the write, not every frame, because it's expensive.
+## Player only
 
-## Visible gap before surfaces touch
-
-The gap is the collider's contact offset. Read [Collider.contactOffset](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/collider/contactoffset.md). Lower the offset on the affected colliders. Otherwise, if the gap must stay for stable contacts, move the visual mesh slightly inside the collider. Keep the offset above `0`, because Unity rejects `0` or less with an error listed in the skill's Console errors table and keeps the old value.
-
-## Rigidbody stops responding after it settles
-
-Read [Rigidbody sleeping](https://docs.unity.com/en-us/engine/<VERSION>/manual/physics-section/physics-overview/physics-optimization/cpu/rigidbody-sleeping.md). Call [`Rigidbody.WakeUp()`](https://docs.unity.com/en-us/engine/<VERSION>/script-reference/unityengine/rigidbody/wakeup.md) before applying the force. Only if the object must never sleep, set its `sleepThreshold` to `0`.
+Match scene, revision, input, layers, timestep and build settings. Compare Player logs with the Editor. Test stripping, build-only code, missing assets, mesh cooking or Read/Write requirements only where the difference points. Confirm the fix in the affected build.

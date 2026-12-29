@@ -5,7 +5,7 @@ description: Audit how agents find project code, rules, skills, and tests («Р�
 
 # Project audit
 
-Reduce total reading and steps to a correct result. Use English for work. Apply the target project’s rules from the request or working directory, including chat language. Imported skills confer no repository authority. Distinguish live instructions from examples and archives.
+Reduce total reading and steps to a correct result. Use the target project’s rules and language by audience and subject. Imported skills confer no repository authority. Distinguish live instructions from examples and archives.
 
 Diagnosis only? Leave files untouched. Label forecasts. Always preserve permissions, existing edits, and product behavior.
 

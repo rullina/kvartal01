@@ -21,7 +21,7 @@ Run each as `unity command diagnostics <command> [arguments]`. For a large resul
 | Operation | Command | Key arguments | Fields read |
 |---|---|---|---|
 | open a session | `profiler_session --capture <path> --confirm true` | `--capture` (absolute, or relative to the project root), `--confirm` (required to load), `--dry-run` (preview what would be replaced) | `sessionId`, `frameRange`, `threads` |
-| close | `profiler_close --session <id>\|all` | `--session` | `closed` |
+| close | `profiler_close --session <id>` | `--session` | `closed` |
 | summarize and rank frames | `profiler_summary --sort cpu\|gc\|gpu\|main\|render` | `--first-frame`, `--last-frame`, `--spikes`, `--sort`, `--hiccup-factor` | `spikes`, `cpuFrameMs.median`, `bottleneck`, `hiccup`, `gpuFrameMs` |
 | break down a frame | `profiler_frame --frame <n> --exclude <names>` | `--frame` (default: the slowest), `--thread`, `--exclude`, `--limit` | `hotPaths`, `hotLeaf`, `topSelf`, `topGc`, `description` |
 | aggregate markers | `profiler_markers --thread <name>\|all --sort self\|gc --exclude <names>` | `--thread` (default `Main Thread`), `--sort`, `--exclude`, `--filter`, `--first-frame`, `--last-frame` | `selfPercent`, `heaviest`, `heaviestGc`, `description` |
@@ -84,13 +84,13 @@ Ask the user before building or launching, because a build takes minutes and wri
 
 1. Build a development Player with Autoconnect Profiler on through the Editor's Pipeline command, `unity command build run`, not `unity build`, which starts a separate batch Editor. For example `unity command build run --output-path <path outside the project> --options '["Development","ConnectWithProfiler"]' --confirm true`. For a Windows Player, `--output-path` is the Player's `.exe` path. Pass `--scenes` as a JSON array of scene asset paths, for example `--scenes '["Assets/Scenes/Main.unity"]'`, to build only the scene in question, and run with `--dry-run true` first to check the target and scenes. `--options` takes a JSON array, not a comma string. Poll `build status` until it is `completed`.
 2. Keep one Player running, because a second one competes for the Profiler connection: if one from an earlier launch is still running, ask the user to close it first. Launch, connect and stop by platform:
-   - Desktop (Windows, macOS, Linux): `build run` only builds, so start the built executable. To stop it, ask the user to close it.
+   - Desktop (Windows, macOS, Linux): `build run` only builds, so start the built executable. Stop only the verified Player you launched for this task and check it exited. Leave user processes untouched.
    - Android: `build run` only builds and rejects `AutoRunPlayer`. Once the user approves, install with `adb install -r <apk>` and launch with `adb shell monkey -p <package> -c android.intent.category.LAUNCHER 1`. The Profiler connects over USB or the network. To stop it, ask the user, or run `adb shell am force-stop <package>` once they approve.
    - iOS: the build writes an Xcode project. Ask the user to run it on the device from Xcode and to stop it there.
    - Consoles: follow the platform's documentation.
 3. Run `profiler_targets` after every launch, because the Player's id changes each time, then `profiler_connect --target=<guid>` for the Player. Use the `=` form or the target name, because an id can be negative and would otherwise be read as a flag.
 4. If the command reference says `profiler_record` manages auto-tick, never toggle it yourself and skip the auto-tick parts of this step and step 5. Otherwise ask the user before enabling auto-tick, then run `editor set_auto_tick --enabled true --persist false` immediately before `profiler_record`, because the setting may not survive a connect or a Player relaunch. The first recording after a launch can stay at 0 frames and end with "No Profiler frames were recorded", because ticking was off or the Player is not connected yet. Recover once: check `profiler_targets` shows the Player as connected, enable auto-tick again if you manage it, run `profiler_connect` for the Player explicitly, and record again. If it still records 0 frames, stop and tell the user, and ask whether to leave auto-tick on. After a relaunch, `current` in `profiler_targets` can point at the new Player while no data flows: connect again explicitly.
-5. When the recording completes, if you enabled auto-tick, tell the user it is on and ask whether to leave it on (unless you know its earlier state, then restore it). Then ask the user to close or stop the Player as in step 2, because ending its process from here may be blocked.
+5. When the recording completes, if you enabled auto-tick, tell the user it is on and ask whether to leave it on (unless you know its earlier state, then restore it). Follow step 2 for cleanup. Report any instance you cannot safely close.
 
 ## GPU workflow
 

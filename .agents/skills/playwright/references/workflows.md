@@ -1,7 +1,6 @@
 # Playwright CLI Workflows
 
-Use the wrapper script and snapshot often.
-Assume `PWCLI` is set and `pwcli` is an alias for `"$PWCLI"`.
+Use the command selected in [the skill](../SKILL.md) wherever examples show `pwcli`. Use synthetic inputs only. Refresh stale refs before actions.
 In this repo, run commands from `output/playwright/<label>/` to keep artifacts contained.
 
 ## Standard interaction loop
