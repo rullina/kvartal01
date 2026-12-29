@@ -4,6 +4,8 @@ import os
 import asyncio
 import json
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 from mcp import ClientSession, StdioServerParameters
@@ -64,11 +66,24 @@ async def main(a):
         if Path(path).is_absolute() or '..' in Path(path).parts or not name:
             raise ValueError("Use project-relative paths and nonempty names")
         source(root,path)
+    settings=(root/'.serena/project.yml').read_text(encoding='utf-8')
+    if any(Path(f).suffix in {'.py','.pyi'} for f,_ in queries) and re.search(
+        r'(?m)^\s*-\s*["\x27]?python["\x27]?\s*(?:#.*)?$',settings
+    ) and 'ls_path:' not in settings and 'pyright_version:' not in settings:
+        uvx=shutil.which('uvx')
+        if uvx:
+            # Match Serena 2.1's provider before the language server handshake.
+            subprocess.run([uvx,'-p','3.13','--from','pyright==1.1.403','pyright','--version'],
+                           cwd=Path(os.environ['SERENA_HOME']).parent, stdout=subprocess.DEVNULL,
+                           check=True,timeout=150)
     p=StdioServerParameters(command=str(server),cwd=str(root),args=[
         "start-mcp-server","--context","codex","--mode","no-memories","--agent-interface","tools",
         "--enable-web-dashboard","false","--open-web-dashboard","false","--enable-gui-log-window","false",
         "--tool-timeout","120","--log-level","ERROR"],
-        env={k:os.environ[k] for k in ("PATH","SERENA_HOME","PYTHONUTF8","UV_CACHE_DIR","XDG_CACHE_HOME","UV_NATIVE_TLS","HTTPS_PROXY","HTTP_PROXY","NO_PROXY") if k in os.environ} | {"DOTNET_CLI_TELEMETRY_OPTOUT":"1"})
+        env={k:os.environ[k] for k in ("PATH","HOME","SERENA_HOME","PYTHONUTF8","UV_CACHE_DIR",
+            "XDG_CACHE_HOME","UV_NATIVE_TLS","UV_SYSTEM_CERTS","SSL_CERT_FILE","SSL_CERT_DIR",
+            "HTTPS_PROXY","HTTP_PROXY","NO_PROXY","http_proxy","https_proxy","no_proxy")
+            if k in os.environ} | {"DOTNET_CLI_TELEMETRY_OPTOUT":"1"})
     failed=False
     async with stdio_client(p) as (rx,tx), ClientSession(rx,tx) as session:
         await session.initialize()
