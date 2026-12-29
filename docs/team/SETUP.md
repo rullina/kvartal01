@@ -20,11 +20,11 @@ The main project is `unity/Kvartal01`. Use Unity 6000.3.30f1. Follow the [first-
 
 Paste this prompt into the assistant's chat.
 
-> In rullina/kvartal01, read `AGENTS.md`. Use `PROJECT.md` to locate code or tests. If resuming the migration, check `docs/HANDOFF.md`. Then register the task in journal #203 under the name I give you. Task — <desired result in the game>. Work on `<workstream>/<task>`, run the workstream tests and open a PR into `main`.
+> In rullina/kvartal01, read `AGENTS.md`. Use `PROJECT.md` to locate code or tests. If resuming the migration, check `docs/HANDOFF.md`. Task — <desired result in the game>. Work on `<workstream>/<task>`, run the workstream tests and open a PR into `main`.
 
 Original prompt for reference
 
-> Work in rullina/kvartal01. Read `AGENTS.md`. Find code or test paths in `PROJECT.md`. For migration work check `docs/HANDOFF.md`. Claim the task in journal #203 under the name I give you. Deliver <expected game outcome>. Work on `<area>/<task>`, run the relevant tests and open a PR to main.
+> Work in rullina/kvartal01. Read `AGENTS.md`. Find code or test paths in `PROJECT.md`. For migration work check `docs/HANDOFF.md`. Deliver <expected game outcome>. Work on `<area>/<task>`, run the relevant tests and open a PR to main.
 
 ## 4. Label every issue and PR
 

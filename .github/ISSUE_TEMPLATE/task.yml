@@ -2,9 +2,6 @@ name: Task
 description: Assign work on the game or project tools
 labels: ["enhancement"]
 body:
-  - type: markdown
-    attributes:
-      value: "The worker follows [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) and records their own progress in [Atlas Live](https://rullina.github.io/kvartal01/)."
   - type: dropdown
     id: stream
     attributes:
@@ -17,10 +14,9 @@ body:
     attributes:
       label: Worker prompt
       value: |
-        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Before work, claim the task in the [Atlas journal](https://github.com/rullina/kvartal01/issues/203) under the name the owner gave you in this chat. If unnamed, open the [required input field](https://github.com/rullina/kvartal01/blob/main/AGENTS.md#chat-identity) and wait for an answer. Update your status at each stage change and before waiting for a reply.
-        Bundle all files, including raw measurements and BOARD-UPDATE.md, in one ZIP. Upload it to GitHub Releases in rullina/assets and verify the download. In the completion (`ГОТОВО`) event, put the link in Package (`Пакет`) and the SHA-256 as text in Current step (`Сейчас`). If upload fails, send the same ZIP in chat with its SHA-256 and the reason in text. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#worker-delivery).
+        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). For file transfers use the [delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/agents/work.md#delivery).
 
-      description: Give the goal, starting data version or SHA, accessible material links, verification command and scope. Omit the recipient’s name and any placeholder for it.
+      description: Give the goal, starting data version or SHA, accessible material links, verification command and scope.
     validations:
       required: true
   - type: textarea
@@ -30,11 +26,6 @@ body:
       description: List acceptance criteria and checks.
     validations:
       required: true
-  - type: input
-    id: atlas_node
-    attributes:
-      label: Atlas node
-      description: Give the roadmap task ID, e.g. P1.4. Keep idea IDs such as I-13 in the title. For multiple streams of one idea, leave this blank so each appears under its issue number.
   - type: input
     id: chatgpt_model
     attributes:

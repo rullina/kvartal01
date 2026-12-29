@@ -1,6 +1,6 @@
 # Courtyard bench · I-02 and I-04
 
-[rullina/kvartal01 · #121](https://github.com/rullina/kvartal01/issues/121) · [Asset selection #124](https://github.com/rullina/kvartal01/issues/124) · [Concept](https://github.com/rullina/kvartal01/blob/f955f47/docs/map/ideas.md)
+[rullina/kvartal01 · #121](https://github.com/rullina/kvartal01/issues/121) · [Asset selection #124](https://github.com/rullina/kvartal01/issues/124) · [Design](../DESIGN.md)
 
 [Download Win64](https://github.com/rullina/kvartal01/actions/runs/50214891248/artifacts/17190269036) · [Frames and full log](https://github.com/rullina/kvartal01/actions/runs/50214891248/artifacts/17190684066) · [Build and run](https://github.com/rullina/kvartal01/actions/runs/50214891248)
 

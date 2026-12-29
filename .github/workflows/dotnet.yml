@@ -2,10 +2,10 @@ name: dotnet (unity/)
 
 on:
   pull_request:
-    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
   push:
     branches: [main]
-    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", "docs/map/**", ".github/workflows/dotnet.yml"]
+    paths: ["unity/**", "tests/vectors/**", "tests/golden/**", "tests/reference/**", "tools/unity-clips/**", "tools/unity-parity/**", "tools/unity-status/**", "tools/unity-shaders/**", "docs/unity-board.html", "docs/unity/**", ".github/workflows/dotnet.yml"]
 
 permissions:
   contents: read
@@ -102,5 +102,3 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y glslang-tools
           python3 tools/unity-shaders/check_hlsl.py
-      - name: Check project map data and generated HTML (docs/map)
-        run: python3 docs/map/build.py --check || echo "::warning::Stale map or invalid data in docs/map. See docs/map/UPDATE.md"

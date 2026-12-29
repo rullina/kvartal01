@@ -1,6 +1,6 @@
 # I-13 · Shared base for five chats
 
-[Atlas Live diagram](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [Journal #203](https://github.com/rullina/kvartal01/issues/203) · [Original PR #230](https://github.com/rullina/kvartal01/pull/230) · [Build and baseline measurements](i13-zvezda.md).
+[Original PR #230](https://github.com/rullina/kvartal01/pull/230) · [Build and baseline measurements](i13-zvezda.md).
 
 The coordinator uses Astra · High. Each worker branches from **bodies/i13-p7-base**, built on 4fd8104. Splitting the five workstreams into partial classes preserved baseline results. The owner gives each chat one task. Only the coordinator liaises with PR #230.
 
@@ -12,7 +12,7 @@ The coordinator uses Astra · High. Each worker branches from **bodies/i13-p7-ba
 | Duel | Sol · High | bodies/i13-p7-duel | Bench.Duel.cs |
 | Capture and report | Sol · High | bodies/i13-p7-film | Bench.Capture.cs |
 
-Each chat maintains its own issue-NUMBER record in #203. Omit node I-13 from the assignment command. All five tasks can start immediately and produce results without the other branches. Generate the report on the baseline first, then repeat on the coordinator’s build.
+All five tasks can start immediately and produce results without the other branches. Generate the report on the baseline first, then repeat on the coordinator’s build.
 
 Work in your own files. Place new partial class files in the Zvezda root with a unique task prefix and .meta files. Put editor tests in Zvezda/Tests/Editor and utilities in tools/unity-i13/SUFFIX, where SUFFIX matches your branch ending. Keep new materials and reports in a separate working directory. Commit only source, tests and a short docs/unity/i13-p7-SUFFIX.md note. For new sources use credits/i13-p7-SUFFIX.md.
 

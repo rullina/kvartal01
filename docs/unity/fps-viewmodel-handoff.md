@@ -1,6 +1,6 @@
 # Kvartal 01 FPS lab handoff
 
-**Task `work-fps-viewmodels`. Previous worker Босс. Recommended model Sol · High.** Read the [project rules](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) and [Atlas claim](https://github.com/rullina/kvartal01/issues/203#issuecomment-8020916483). The owner names the new chat. After receiving the name and checking the journal, continue under the same task code.
+**Recommended model Sol · High.** Follow the [project rules](../../AGENTS.md) and verify the starting revision.
 
 ## Goal
 

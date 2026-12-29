@@ -2,9 +2,6 @@ name: Bug
 description: Report broken or incorrect behavior or visuals
 labels: ["bug"]
 body:
-  - type: markdown
-    attributes:
-      value: "The worker follows [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md) and records their own progress in [Atlas Live](https://rullina.github.io/kvartal01/)."
   - type: dropdown
     id: stream
     attributes:
@@ -33,17 +30,11 @@ body:
     attributes:
       label: Worker prompt
       value: |
-        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). Before work, claim the task in the [Atlas journal](https://github.com/rullina/kvartal01/issues/203) under the name the owner gave you in this chat. Update your status at each stage change and before waiting for a reply.
-        Deliver files to the owner through GitHub Releases. If upload fails, send the ZIP in chat. [Delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/map/UPDATE.md#worker-delivery).
+        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). For file transfers use the [delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/agents/work.md#delivery).
 
       description: Define the scope of the fix, acceptance criteria and checks.
     validations:
       required: true
-  - type: input
-    id: atlas_node
-    attributes:
-      label: Atlas node
-      description: If known, enter a roadmap task ID, e.g. P1.4. Otherwise Atlas uses the issue number.
   - type: input
     id: chatgpt_model
     attributes:

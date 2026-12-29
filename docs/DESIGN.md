@@ -1,12 +1,12 @@
 # Design · Kvartal 01
 
-Ideas draw on [Godot source 306f887](https://github.com/rullina/kvartal01/tree/306f8876292e67c30eadc08cc65a255c08264e1c). The constraint and reference audit uses [75329ad](https://github.com/rullina/kvartal01/tree/75329ad3aea627d50a84d4cbb30804b4a6bc52b9). Updated 2026-12-19.
+Ideas draw on [Godot source 306f887](https://github.com/rullina/kvartal01/tree/306f8876292e67c30eadc08cc65a255c08264e1c). The constraint and reference audit uses [75329ad](https://github.com/rullina/kvartal01/tree/75329ad3aea627d50a84d4cbb30804b4a6bc52b9). Game content as of 2026-12-19.
 
 This catalog combines the original ideas, references confirmed by the owner and the sandbox milestone plan.
 
-[Master prompt](../unity/MASTER-PROMPT.md) · [Interactive Design](ideas.html) · [Atlas](kvartal01-map.html) · [Announcement #118](https://github.com/rullina/kvartal01/issues/118)
+[Master prompt](unity/MASTER-PROMPT.md) · [Announcement #118](https://github.com/rullina/kvartal01/issues/118)
 
-The owner can keep, defer or remove entries. **Priority and owner decisions are independent.** Keep requests to reconsider constraints on their cards. Remove a card only after the owner confirms revocation. Send the ID and decision to #118. Local wishes do not update the repository automatically.
+The owner can keep, defer or remove entries. **Priority and owner decisions are independent.** Keep requests to reconsider constraints on their cards. Remove a card only after the owner confirms revocation.
 
 ## Ideas (29)
 
@@ -288,7 +288,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Acceptance** — In a separate test scene, characters navigate around obstacles without getting stuck.
 - **Sources** — [scripts/actors/police_ai.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/police_ai.gd), [scripts/actors/crowd.gd](https://github.com/rullina/kvartal01/blob/306f8876292e67c30eadc08cc65a255c08264e1c/scripts/actors/crowd.gd), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-## Wishes (11)
+## Wishes (10)
 
 ### W-01 · A polished, playable demo
 **World and setting · P0 · Keep**
@@ -303,13 +303,6 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Intent** — Run a thorough separate search across all options, including paid and owner-authorized materials. Use the best fit.
 - **Related ideas** — I-25
 - **Sources** — Discussion, 18 Dec 2026, [AGENTS.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/AGENTS.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
-
-### W-09 · Two living visual documents
-**Quality and production · P0 · Keep**
-
-- **Intent** — Atlas shows progress. Design tracks ideas, wishes, constraints and references. The owner adds entries, reviews them and revises decisions.
-- **Related ideas** — None
-- **Sources** — Discussion, 18 Dec 2026, [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
 ### W-10 · Free-roaming physics sandbox
 **Quality and production · P0 · Keep**
@@ -367,7 +360,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Related ideas** — I-10
 - **Sources** — RayFire handoff and discussion, 18 Dec 2026, [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-## Constraints (16)
+## Constraints (15)
 
 ### L-01 · The owner controls the story
 **Story and staging · Owner rule · Keep**
@@ -462,13 +455,6 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Proposal** — Confirm or revise this workflow before M1. Current AGENTS.md governs until then.
 - **Sources** — [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md), Discussion, 18 Dec 2026
 
-### L-24 · Report at milestone completion
-**Production · Developer decision or advice · Undecided**
-
-- **Intent** — Model proposal, 18 Dec 2026. Update Atlas, Design and ROADMAP once per completed milestone instead of after every small step and PR to reserve more time for game development.
-- **Proposal** — Confirm or adjust the documentation schedule. Current AGENTS.md governs until then.
-- **Sources** — [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md), Discussion, 18 Dec 2026
-
 ### L-25 · Free access to the “School” without scripted events
 **Story and staging · Owner rule · Keep**
 
@@ -479,7 +465,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 ### L-26 · Desktop only
 **Quality and production · Owner rule · Keep**
 
-- **Intent** — The game, tools, Atlas and Design target desktop computers. Exclude phones and tablets.
+- **Intent** — The game and tools target desktop computers. Exclude phones and tablets.
 - **Proposal** — Test in a desktop environment. Exclude phone checks, mobile emulation and mobile builds from manual acceptance and CI.
 - **Sources** — Owner decision, 19 Dec 2026, [https://github.com/rullina/kvartal01/blob/main/AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md)
 
@@ -601,4 +587,3 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Exclude** — The game's voxel style, levels and story.
 - **Drawbacks or unknowns** — The extent of destruction in our scene remains open.
 - **Sources** — Owner confirmation, 19 Dec 2026, https://store.steampowered.com/app/1167630/
-

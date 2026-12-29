@@ -1,6 +1,6 @@
 # I-13 · PM controls
 
-[Task #233](https://github.com/rullina/kvartal01/issues/233) · [Atlas Live](https://rullina.github.io/kvartal01/#development?team=work-i13-zvezda) · [base 2f5afcf](https://github.com/rullina/kvartal01/commit/2f5afcf122c81cd8ba0ade37b064d163acdf466e)
+[Task #233](https://github.com/rullina/kvartal01/issues/233) · [base 2f5afcf](https://github.com/rullina/kvartal01/commit/2f5afcf122c81cd8ba0ade37b064d163acdf466e)
 
 In scene 2, holding the right mouse button through a B reset slowed walking and camera rotation while D1 waited for a fresh press and showed aim off. After reset or scene entry the PM now waits for release. While the button stays held, movement and view use free-mode settings. A fresh press enables aiming and its settings. Filtering precedes recording free-play commands for replay.
 

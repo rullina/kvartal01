@@ -8,22 +8,22 @@ For an isolated fix, choose the affected area in the [project map](../PROJECT.md
 
 Bring the gameplay experience and suitable assets to Unity. The first playable slice combines the daylight courtyard, walking and driving the Niva. See the [repository](https://github.com/rullina/kvartal01), [courtyard and Niva build and acceptance guide](unity/courtyard-niva-demo.md), [project rules](../AGENTS.md) and [original game reference](https://github.com/rullina/kvartal01/blob/archive/godot/docs/archive/HANDOFF-32.md).
 
-When handing over a team, preserve [all assignments](../AGENTS.md#assigned-work), even before a worker claims them. If blocked, tell the owner and wait for a reassignment decision. Continue independent work.
+When handing over a team, preserve [all assignments](../AGENTS.md#assigned-work). If blocked, tell the owner and wait for a reassignment decision. Continue independent work.
 
 ## Scope on 19 December
 
-The Unity sandbox combines the courtyard, driveway, placeholder school with adult test NPCs, Niva damage physics and free departure. The story after entering the classroom, evacuation, Yarik’s loudspeaker announcement and scripted police arrival belong to the old scenario. [Roadmap](ROADMAP.md) · [Atlas](map/kvartal01-map.html) · [Ideas](map/ideas.md) · [19 December roadmap](https://github.com/rullina/kvartal01/blob/c6a9727/docs/ROADMAP.md)
+The Unity sandbox combines the courtyard, driveway, placeholder school with adult test NPCs, Niva damage physics and free departure. The story after entering the classroom, evacuation, Yarik’s loudspeaker announcement and scripted police arrival belong to the old scenario. [Roadmap](ROADMAP.md) · [Design](DESIGN.md) · [19 December roadmap](https://github.com/rullina/kvartal01/blob/c6a9727/docs/ROADMAP.md)
 
 The owner ran F1 and saw the officer jump to another position after falling. [#161](https://github.com/rullina/kvartal01/pull/161) and [#162](https://github.com/rullina/kvartal01/pull/162) brought grip, D2 and U-30 fixes into [#160](https://github.com/rullina/kvartal01/pull/160).
 
 ## Where to start
 
 1. Follow [AGENTS.md](../AGENTS.md). Check the [roadmap](ROADMAP.md) when choosing the next stage.
-2. Check the [Unity board](unity-board.md) for the stage. For the Atlas, follow the [update procedure](map/UPDATE.md).
+2. Check the [Unity board](unity-board.md) for the stage.
 3. Use the [migration table](unity/status.md) and [legacy task descriptions](unity/parity-table.md) only to compare with the original. Verify each feature against the branch code and tests. Run `python3 tools/unity-status/build_status.py` to generate the table. Add `--refresh-prs` to update the PR snapshot.
-4. Check availability and claim the work in [Atlas Live #203](https://github.com/rullina/kvartal01/issues/203). For earlier assignments, check relevant discussions in [Claude coordination #14](https://github.com/rullina/kvartal01/issues/14), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59) and [Gemini streams #79](https://github.com/rullina/kvartal01/issues/79).
+4. For earlier assignments, check relevant discussions in [Claude coordination #14](https://github.com/rullina/kvartal01/issues/14), [#58](https://github.com/rullina/kvartal01/issues/58), [#59](https://github.com/rullina/kvartal01/issues/59) and [Gemini streams #79](https://github.com/rullina/kvartal01/issues/79).
 5. Start from the assigned base or, if unspecified, fresh `main`. Follow the [branch and PR rules](../AGENTS.md#git) and [update your board entry](agents/work.md#unity-board). If another worker manages the board, give them `BOARD-UPDATE.md`.
-6. Recommend a [model and effort](../AGENTS.md#github-tasks) based on the remaining work. The handoff and ZIP may name the previous worker. The owner [names the recipient in the new chat](../AGENTS.md#chat-identity).
+6. Recommend a [model and effort](../AGENTS.md#github-tasks) based on the remaining work.
 
 <a id="ассеты-тестовые-стенды-и-сборки"></a>
 ## Assets, test rigs and builds
