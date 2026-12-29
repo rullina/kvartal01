@@ -1,4 +1,4 @@
-"""Adapted from the Boss I-13 handoff. Run from a fresh directory with Python 3.10+, Git and curl. No game or CI launches."""
+"""Reproduce the I-13 test inputs. Run from a fresh directory with Python 3.10+, Git and curl. No game or CI launches."""
 from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
