@@ -1,6 +1,6 @@
 ---
 name: ai-optimized-english
-description: "Write or audit agent rules, skills, prompts and long docs. Use AGENTS.md for routine prose. Open at most once per task."
+description: "Write or audit agent rules, skills, prompts and long docs. Skip routine prose."
 ---
 
 # Writing for agents
@@ -11,6 +11,6 @@ Lead with the decision or action. Identify who may act. Keep conditions and exce
 
 Remove repeated rationale, forced templates and advice that changes no decision. Link optional detail where needed. Keep essential limits visible before action. For a transfer keep the goal, actual state, constraints, open issue, next action and check.
 
-Test consequential edits against an ordinary case, an exclusion and a boundary. For example, approval to test the Editor leaves the Player unapproved. Verify decisions, actions, permissions, outputs and checks. Revert unintended changes.
+For consequential edits compare decisions, permissions, outputs and checks before and after. Test the relevant boundaries and exceptions. Approval to test the Editor leaves the Player unapproved. Revert unintended changes.
 
 Only for [evaluation](references/evidence.md), hold model, effort, context, tools and rubric constant. Count with the target tokenizer. Separate total usage, cached input, output, retries and acceptance. File size alone cannot show savings.
