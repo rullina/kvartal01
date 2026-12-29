@@ -1,6 +1,6 @@
 # First-person shooter design rules
 
-Use this guide across all workstreams. Judge shooting by the feedback from the camera, sound and animation. The [owner's references](map/ideas.md) are Ready or Not and Bodycam for that feel, Max Payne 3 and GTA IV for character behavior and physics, Battlefield for destruction, Call of Duty for direction and Hatred for a bold authorial voice.
+Use this guide across all workstreams. Judge shooting by the feedback from the camera, sound and animation. The [owner's references](DESIGN.md#references-13) are Ready or Not and Bodycam for that feel, Max Payne 3 and GTA IV for character behavior and physics, Battlefield for destruction, Call of Duty for direction and Hatred for a bold authorial voice.
 
 Review the metrics in section 2 before adding a scene, model, weapon or enemy. Use the final checklist before opening a PR. See [the audit](fps-audit.md) for recorded violations. Implementation notes, scripts and audio buses describe the original Godot baseline. Check the current Unity port separately.
 

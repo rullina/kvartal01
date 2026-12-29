@@ -4,11 +4,11 @@ Master prompt for any model · 18 December 2026
 
 [rullina/kvartal01](https://github.com/rullina/kvartal01) · [Owner decision #118](https://github.com/rullina/kvartal01/issues/118) · [Rules](../../AGENTS.md)
 
-Use sections 1–2 for inventory. For independent selection use [asset-search](../../.agents/skills/asset-search/SKILL.md) and relevant parts of section 3. For approved implementation start with section 4 and the [project map](../../PROJECT.md). Check [migration stage](../HANDOFF.md), [idea card](../map/ideas.md), and section 5 for delivery. Keep narrow tasks focused. Old parity tables are reference material.
+Use sections 1–2 for inventory. For independent selection use [asset-search](../../.agents/skills/asset-search/SKILL.md) and relevant parts of section 3. For approved implementation start with section 4 and the [project map](../../PROJECT.md). Check [migration stage](../HANDOFF.md), [idea card](../DESIGN.md), and section 5 for delivery. Keep narrow tasks focused. Old parity tables are reference material.
 
 Build an attractive, responsive, playable Unity game. Inspect existing `unity/Kvartal01`, accepted scenes, data, and PRs before changing anything. Reuse valuable ideas and finished content. Implement the rest natively. Avoid starting over or translating Godot line by line. Preserve Godot and `build-32` for comparison. Never close or merge earlier PRs automatically.
 
-Owner priorities include a recognizable neighborhood, the Niva, realistic visuals, physical weight, readable consequences, and high FPS. Use [references](../map/ideas.md) to assess original scenes. Max Payne 3 informs NPC behavior and injury response, GTA IV and Euphoria physical reactions and vehicle damage, Battlefield destruction, Call of Duty staging, and Hatred boldness. The owner approves story and artistic limits. Characters are adults.
+Owner priorities include a recognizable neighborhood, the Niva, realistic visuals, physical weight, readable consequences, and high FPS. Use [references](../DESIGN.md) to assess original scenes. Max Payne 3 informs NPC behavior and injury response, GTA IV and Euphoria physical reactions and vehicle damage, Battlefield destruction, Call of Duty staging, and Hatred boldness. The owner approves story and artistic limits. Characters are adults.
 
 ## 1. Recover ideas
 
@@ -16,21 +16,21 @@ Identify each feature’s purpose and what the player should see or feel.
 
 - Review related code, scenes, assets, tests, history, and docs. Read whole behaviors including conditions, exceptions, physical limits, workarounds, data, and effects. A single line can encode an idea.
 - Record source commit SHA and exact paths, functions, and lines. Separate implemented facts, owner intent, and agent hypotheses. Never infer that a proposed mechanic exists.
-- Give each idea an ID, icon, clear title, player goal, original source, migration decision, priority, observable acceptance criterion, and approval state. Merge duplicates and name alternatives.
-- Add findings to `docs/map/ideas.json`. Run `python3 docs/map/build_ideas.py`. Only the owner approves, reprioritizes, defers, or rejects ideas. The initial catalog is incomplete. Continue reviewing gaps across areas. Propose a small implementation set after each review.
+- Give each idea an ID, clear title, player goal, original source, migration decision, priority, observable acceptance criterion, and approval state. Merge duplicates and name alternatives.
+- Only the owner approves, reprioritizes, defers or rejects ideas. The initial list is incomplete. Propose a small implementation set after each review.
 
-### Owner tools
+### Design decisions
 
-[Atlas](../map/kvartal01-map.html) records actual implementation and tests. The [offline catalog](../map/ideas.html) and [Markdown](../map/ideas.md) derive from `docs/map/ideas.json`.
+Use the relevant entry in [Game design](../DESIGN.md) when a decision affects the task. Check implementation against the actual branch and tests.
 
 - I — recovered ideas and new proposals with priority, migration method, and acceptance.
 - W — owner wishes, including informal remarks. Clarify meaning and link source and related ideas.
 - L — owner rules, pending decisions, legacy budgets, developer or model choices, recommendations, blockers, and conflicts. For every rejection, cut, delay, simplification, or tradeoff record who decided, source, scope, reason, loss, and reversibility. Flag contradictions. Reassess Godot limits in Unity. Attribute model decisions correctly. An undecided item remains open.
 - R — reference, proposer, qualities to adopt or exclude, and actual owner dislikes. Never invent criticism. Apply principles in original work.
 
-On request add or refine cards while preserving IDs. Apply local HTML edits to priority, keep/defer/remove, notes, or new entries only after receiving the owner’s text. Record reconsideration requests on the limit card. On cancellation remove the card and references to that limit in project docs. Mark model-added limits as proposals or technical choices pending confirmation. Rebuild both HTML pages and Markdown. Wishes alone never change Atlas status.
+When asked to update a decision, preserve existing IDs and the owner’s wording. Keep proposals distinct from approvals. Remove revoked constraints and references when the owner cancels them.
 
-Follow [assignment boundaries](../../AGENTS.md#assigned-work) immediately, even before a claim. Report dependencies and await owner reassignment while continuing independent work.
+Follow [assignment boundaries](../../AGENTS.md#assigned-work) from assignment. Report dependencies and await owner reassignment while continuing independent work.
 
 ## 2. Decide per item
 
@@ -91,7 +91,7 @@ For each approved idea
 2. Branch from fresh main. Open a separate PR with idea ID, approach, assets, acceptance criteria, and result. Never auto-merge new direction PRs or other workers’ PRs.
 3. Verify launch and visuals on Windows at the chosen build and run SHA. Stub compilation cannot establish this. Prefer GitHub Actions and a trusted Windows runner with activated Unity and authorized local packages where available. If blocked by licensing or runner access state the exact action needed.
 4. Retain logs, metrics, and frames. Inspect visuals and measure FPS when relevant.
-5. Update map, catalog, and U-task board from evidence. Distinguish proposed, owner-approved, in progress, and verified. Identify simulations and file checks accurately.
+5. For migration tasks update the U-task board from evidence. Distinguish proposed, owner-approved, in progress, and verified. Identify simulations and file checks accurately.
 
 ## 5. Report
 

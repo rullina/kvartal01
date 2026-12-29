@@ -4,23 +4,11 @@
 
 ## Project messages
 
-[Owner authorization](https://github.com/rullina/kvartal01/issues/203#issuecomment-7922142306) covers messages on the owner’s behalf for assigned work in rullina/kvartal01 only. This includes Atlas entries, task creation and clarification, issue and PR comments, delivery notices, and board updates. Respect service rules, granted access, privacy, and delivery limits.
-
-## Atlas Live
-
-Every worker independently maintains [journal #203](https://github.com/rullina/kvartal01/issues/203). Take the task URL from the prompt and the [exact worker name](../../AGENTS.md#chat-identity) from this chat.
-
-1. Read the task. For claims and status records read only [Atlas Live](../map/UPDATE.md#atlas-live) in UPDATE.md, including its subsections. Use exact markers, fields and message IDs with English prose. Report conflicts or missing write access. Never claim an unposted update.
-2. Process the full journal programmatically; show only relevant events and active overlaps. Check task and area availability. Before work post a claim using the issue number or protocol code for work without an issue. Put worker name, task, model, current step, and assigned node if any on following lines. Confirm first active claim. Stop on conflict.
-3. Add a comment for each change. Keep code and worker name in every record. Log the specific action at each stage. Before waiting for the owner, state what to do and where to reply. Record external blockers with reasons. On reply or resolution immediately resume with the new step.
-4. Link the open PR by number. Before ending log completion with result or withdrawal if canceled. Include an owner action on completion only if one remains. Never record owner acceptance.
-5. Verify the Atlas entry. After handoff check worker, status, active streams, PR, and handoff. If the previous worker remains, review work log warnings and correct the claim. Put idea IDs like I-13 in the task title. Name a roadmap task in the task title (`P1.4 · …`), not in the node field: the archived team view drops claims with a node it does not know. Exclude personal links, keys, and correspondence.
-
-Use the protocol’s short task, handoff, and summary messages between chats. Open linked material by code and follow intake instructions. State owner actions plainly. Log only actual work, including authorized subagent work. Omit model selection methods. A draft alone changes no status.
+The owner authorizes project messages on their behalf for assigned work in `rullina/kvartal01` only. This covers task creation and clarification, issue and PR comments, delivery notices and board updates. Respect service rules, granted access, privacy and delivery limits.
 
 ## Delivery
 
-Bundle each delivery in one ZIP, even a single file. Include reports, measurements, and patches. Upload to GitHub Releases in `rullina/assets`, verify download, and share one link with its SHA-256. For teams record both in the agreed journal, issue, or release notes accessible to the lead. If upload is unavailable, attach the ZIP in chat with hash and reason for manual transfer.
+Bundle each delivery in one ZIP, even a single file. Include reports, measurements, and patches. Upload to GitHub Releases in `rullina/assets`, verify download, and share one link with its SHA-256. For team deliveries, give the lead the link and hash. If upload is unavailable, attach the ZIP in chat with hash and reason for manual transfer.
 
 ## Tools
 
@@ -36,9 +24,7 @@ Use appropriate integrations. If a new MCP server would help, name it, explain t
 
 ## Assignments
 
-When asked to create a GitHub issue include goal, edit boundaries, inputs, acceptance criteria, checks, [rules](../../AGENTS.md), and node ID if known. Return the issue link. The owner names the recipient in their chat. Use [package delivery](../map/UPDATE.md) for actual files. A continuation prompt alone requires no ZIP.
-
-Prompts, issues, handoffs, archives and copyable blocks may name only the previous worker; in a transfer the agent field identifies the sender. Omit the next name, placeholders and name request: the recipient asks in their own chat.
+For a requested GitHub task include goal, boundaries, inputs, acceptance criteria, checks and [rules](../../AGENTS.md). Return the issue link. Use [delivery](#delivery) for files. A continuation prompt alone requires no ZIP.
 
 Specify recommended model and effort in every assignment and handoff, including the continuation prompt. Reassess by remaining work, including older handoffs without recommendations.
 
@@ -46,10 +32,6 @@ Specify recommended model and effort in every assignment and handoff, including 
 - Sol High — substantial execution, clear plan, several checks.
 - Astra High — hard design choices or coordinated changes across repositories.
 - Other families — comparable capability and supported effort or review depth.
-
-## Atlas
-
-When a change alters what the game can do, or starts or finishes a roadmap task, update [atlas.json](../map/atlas.json) in the same PR following [UPDATE.md](../map/UPDATE.md#update-procedure). For ideas, wishes, limits and references edit [ideas.json](../map/ideas.json), then build and check the same way.
 
 ## Unity board
 

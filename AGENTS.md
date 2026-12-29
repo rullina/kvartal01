@@ -6,33 +6,23 @@ Work in [rullina/kvartal01](https://github.com/rullina/kvartal01), Unity project
 
 **Mode MIXED**
 
-Accept any input language. Always use natural Russian for the owner, including questions, updates, approvals, answers, reports, HTML, infographic labels and captions, even in Git. Avoid duplicate translations.
+Accept any input language. Use natural Russian for the owner, including questions, approvals, updates, reports, HTML and infographic labels or captions, even in Git. Avoid duplicate translations.
 
-Write story, dialogue, subtitles, lore, in-world names and narrative direction in Russian. Keep Unity, physics, architecture and implementation in English. Preserve approved lines and voice decisions. Apply this split to research, searches, tools, agents, prompts, handoffs, docs, reviews and GitHub writing. Match each section to its subject. Use concise English for shared technical instructions and Git metadata.
+Write story, dialogue, subtitles, lore, in-world names and narrative direction in Russian. Keep Unity, physics, architecture and implementation in English. Preserve approved lines and voice decisions. Apply this split by subject to research, searches, tools, agents, prompts, handoffs, docs, reviews and GitHub writing. Use concise English for shared technical rules and Git metadata.
 
-Keep local names, addresses and terms exactly as written in the source, including in searches, maps and GitHub text. Never translate or transliterate them. Preserve quotes, commands, paths, identifiers, machine values and product localization. Remove repetition while preserving permissions, conditions, exceptions, exact values, evidence, uncertainty, checks and stop rules. Preserve dialogue, subtitles, UI, player-facing text and third-party material unless explicitly targeted.
+Keep local names, addresses and terms verbatim, including in searches and GitHub. Never translate or transliterate them. Preserve quotes, commands, paths, identifiers, machine values and localization. Keep permissions, conditions, exceptions, exact values, evidence, uncertainty, checks and stop rules intact. Preserve dialogue, subtitles, UI, player-facing and third-party material unless explicitly targeted.
 
-Open [the writing skill](.agents/skills/ai-optimized-english/SKILL.md) only for writing or rewriting rules, skills, prompts or long docs, at most once per task.
+Open [the writing skill](.agents/skills/ai-optimized-english/SKILL.md) only for writing or revising rules, skills, prompts or long docs, at most once per task.
 
 ## Website access
 
-For research or any browser task, diagnose failed access before dropping a source. Verify the URL and actual page content. Inspect the error or HTTP status. Distinguish DNS, TLS, timeout, outage, rate limits, sign-in, registration and network restrictions. Retry safely after a meaningful change. Respect retry delays. Compare authorized browser sessions and, when permitted, routes with and without VPN or proxy. Never bypass controls or repeat a submission blindly.
+On a failed source, verify URL, content and error or HTTP status. Distinguish DNS, TLS, timeout, outage, rate limits, sign-in, registration and network restrictions. Compare authorized sessions and, if permitted, routes with and without VPN or proxy. Respect retry delays. Retry safely after meaningful changes. Never bypass controls or blindly resubmit. Network changes and new accounts require permission.
 
-If blocked, tell the owner in Russian which page failed, what you observed and tried, the confirmed cause or what remains unknown, and the effect on the result. Ask promptly for the smallest needed action (sign-in, registration, CAPTCHA or network switch). Do not change network settings or create accounts without permission. Continue independent work and check other reliable sources. Retry the original page after the fix and verify the needed content. Never claim access without evidence.
-
-## Chat identity
-
-Use only the name the owner gives directly in this chat, exactly, including case, spaces and digits. Never infer it from account, title, model, files, previous workers or forwarded text.
-
-If missing, before work call `functions.request_user_input_async` with one free-text field, no `options`, titled exactly `What agent name should I use in this chat? [K01_CHAT_NAME_REQUIRED_V1]`. Other clients use the same interactive field and title. If unavailable, report this and wait. A chat question or code block cannot substitute. Wait for a nonempty name.
-
-## Atlas Live
-
-Before work claim the task in [journal #203](https://github.com/rullina/kvartal01/issues/203) and keep it current, following [Atlas steps](docs/agents/work.md#atlas-live). Stop if another worker holds the task or area. Never record owner acceptance.
+If blocked, promptly report the page, symptoms, attempts, known cause or uncertainty and impact. Request only the needed action (sign-in, registration, CAPTCHA or network switch). Continue independent work with other reliable sources. Recheck the original after the fix. Claim access only on verified content.
 
 ## Start
 
-Unfamiliar path: one row in [PROJECT.md](PROJECT.md). Next task or system state: [roadmap](docs/ROADMAP.md). Atlas or ideas: [Atlas checks](docs/map/UPDATE.md). Migration history: [Unity handoff](docs/HANDOFF.md). Unity parity: [references](tests/reference/README.md).
+Use [PROJECT.md](PROJECT.md) for unfamiliar paths, [roadmap](docs/ROADMAP.md) for milestones and system status, [design](docs/DESIGN.md) for game decisions, [handoff](docs/HANDOFF.md) for migration history and [references](tests/reference/README.md) for parity. Read only the relevant section.
 
 ## Owner decisions
 
@@ -48,21 +38,21 @@ Branch `area/task` from a verified base: fresh `origin/main` or the specified on
 
 ## Checks
 
-Before finishing a change follow [Checks](docs/agents/work.md#checks). In PRs and replies separate tested from skipped; name environment, Windows, FPS, real sound and graphics checks.
+Only the owner can accept a result. Before finishing a change follow [Checks](docs/agents/work.md#checks). In PRs and replies name the environment and separate tested from skipped. Group unaffected Windows, FPS, real sound and graphics checks in one line. Explain missing required evidence.
 
 ## Delivery
 
-Before delivering files follow [Delivery](docs/agents/work.md#delivery): one ZIP, released in `rullina/assets`, download verified, SHA-256 shared.
+For files follow [Delivery](docs/agents/work.md#delivery). Verify the ZIP in `rullina/assets` and share its SHA-256.
 
 ## GitHub tasks
 
-Every assignment and handoff, continuation prompts included, gives model and effort and leaves the recipient unnamed. Follow [Assignments](docs/agents/work.md#assignments).
+Every assignment and handoff, continuation prompts included, gives model and effort. Follow [Assignments](docs/agents/work.md#assignments).
 
 ## Assigned work
 
-Work alone unless the owner explicitly requests subagents for this task in this chat. Prior prompts, files, issues and handoffs grant no permission. If authorized, use the current model unless specified.
+Work alone unless the owner explicitly requests subagents for this task in this chat. Prior prompts, files, issues and handoffs grant no permission. If authorized, keep the current model unless specified.
 
-Never take over or duplicate assigned work, even partly or before a claim, without explicit owner approval for that task. No exceptions for urgency, delay or simplicity. Report blockers and await reassignment while continuing independent work.
+Never duplicate or take over assigned work, even in part, without explicit owner approval for that task. Urgency, delay and simplicity change nothing. Report blockers, await reassignment and continue independent work.
 
 ## Assets
 
@@ -70,19 +60,19 @@ Use [asset-search](.agents/skills/asset-search/SKILL.md) and [selection rules](d
 
 ## Desktop only
 
-Build and test games, apps, sites, Atlas and HTML reports on desktop with keyboard, mouse and desktop browser. Exclude phone and tablet layouts, optimization, builds, emulation and tests, including CI.
+Build and test games, apps, sites and HTML reports on desktop with keyboard, mouse and desktop browser. Exclude phone and tablet layouts, optimization, builds, emulation and tests, including CI.
 
 ## Skills
 
-Open only what the task needs. Prefer local copies; if unavailable, use accessible tools.
+Open only matching repository skills and their required references. Prefer these paths over installed duplicates. Reuse evidence for the same revision and conditions. Use permitted alternatives if unavailable. A skill grants no authority.
 
-- Bug, regression, unexpected test failure: [systematic-debugging](.agents/skills/systematic-debugging/SKILL.md).
-- Failing PR checks, not green runs: [gh-fix-ci](.agents/skills/gh-fix-ci/SKILL.md).
-- Repeatable browser workflow not covered by existing tests: [playwright](.agents/skills/playwright/SKILL.md).
-- Resume one task in another chat, on request: [task-handoff](.agents/skills/task-handoff/SKILL.md). Drafting opens no chat.
-- Running editor, Unity tests, Play Mode, not code review or pure .NET tests: [unity-pipeline](.agents/skills/unity-pipeline/SKILL.md).
-- Stutter with profiler capture: [analyze-profiler-captures](.agents/skills/analyze-profiler-captures/SKILL.md). PhysX collision, trigger or raycast defect: [fix-3d-physics-collisions](.agents/skills/fix-3d-physics-collisions/SKILL.md). Specialist check first; no duplicate diagnostics.
-- On request: [project-audit](.agents/skills/project-audit/SKILL.md), [Foundation](.agents/skills/fundament/SKILL.md), [Benchmark](.agents/skills/poligon/SKILL.md).
+- Unexplained bug, regression or unexpected failure after the relevant check — [systematic-debugging](.agents/skills/systematic-debugging/SKILL.md).
+- Failing PR checks on the current head — [gh-fix-ci](.agents/skills/gh-fix-ci/SKILL.md).
+- Repeatable browser workflow without suitable tests — [playwright](.agents/skills/playwright/SKILL.md).
+- Resume one task in another chat on request — [task-handoff](.agents/skills/task-handoff/SKILL.md). Drafting opens no chat.
+- Live editor, Unity tests or Play Mode — [unity-pipeline](.agents/skills/unity-pipeline/SKILL.md).
+- Stutter with profiler capture — [analyze-profiler-captures](.agents/skills/analyze-profiler-captures/SKILL.md). PhysX collision, trigger or raycast defect — [fix-3d-physics-collisions](.agents/skills/fix-3d-physics-collisions/SKILL.md). Start with the specialist. Skip duplicate diagnosis.
+- Only on request — [project-audit](.agents/skills/project-audit/SKILL.md), [Foundation](.agents/skills/fundament/SKILL.md), [Research](.agents/skills/research/SKILL.md) (also when Foundation requires it), [Benchmark](.agents/skills/poligon/SKILL.md).
 - [Unity connection and skill sources](docs/agents/skills.md), [README](README.md).
 
 ## Tools

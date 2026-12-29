@@ -4,7 +4,7 @@ Use one branch per workstream and submit changes through a PR. See [agent rules]
 
 ## Avoid duplicate work
 
-- Before claiming a task, check its ID in [Atlas Live](https://rullina.github.io/kvartal01/), the board, recent PRs including drafts, and branches. Compare files and intended outcomes even if titles differ.
+- Check related assignments and active branches or PRs, including drafts, for overlap. Compare files and intended outcomes even if titles differ.
 - If an active PR covers the work, continue it only after an explicit handoff from the person responsible. Until then, take independent work. Mark old entries “current status unconfirmed.” Someone may be working locally even without a PR.
 - Include the task link, branch or PR, exact SHA, checks run, environment, outstanding checks and next step in each handoff. Passing CI alone never establishes acceptance.
 - Recommend both a model and an effort level for the remaining work in the prompt and handoff. See [assignment rules](AGENTS.md#github-tasks).

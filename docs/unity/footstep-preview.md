@@ -1,6 +1,6 @@
 # I-20 · Unity footstep preview
 
-This standalone [I-20 preview](https://github.com/rullina/kvartal01/blob/map/unity-ideas-first/docs/map/ideas.md#i-20--звук-машин-шагов-и-пространства) in [rullina/kvartal01](https://github.com/rullina/kvartal01) adds AudioSource playback of real footstep samples for the selected player in a neutral scene. [Atlas](https://github.com/rullina/kvartal01/blob/map/reaction-122/docs/map/kvartal01-map.html) already tracks the sound logic. The courtyard, main scene, builds and global Sfx stay unchanged.
+This standalone [I-20 preview](../DESIGN.md#i-20--vehicle-sounds-footsteps-and-acoustics) in [rullina/kvartal01](https://github.com/rullina/kvartal01) adds AudioSource playback of real footstep samples for the selected player in a neutral scene. The courtyard, main scene, builds and global Sfx stay unchanged.
 
 ## Run in the Editor
 

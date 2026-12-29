@@ -2,7 +2,7 @@
 
 [rullina/kvartal01](https://github.com/rullina/kvartal01) · **Do not edit this generated file by hand.** Run `python3 tools/unity-status/build_status.py` to update it.
 
-The [board](../unity-board.html) (`kvartal-board-state`, last update 2026-12-26) supplies progress. [Section 7 of the parity table](parity-table.md) supplies tasks and Godot inputs. Path checks use the local repository tree. PR states come from `tools/unity-status/prs.json` (2026-12-19T18:43Z). The snapshot may lag behind main. Use `--refresh-prs` to refresh it.
+The [board](../unity-board.html) (`kvartal-board-state`, last update 2026-12-27) supplies progress. [Section 7 of the parity table](parity-table.md) supplies tasks and Godot inputs. Path checks use the local repository tree. PR states come from `tools/unity-status/prs.json` (2026-12-19T18:43Z). The snapshot may lag behind main. Use `--refresh-prs` to refresh it.
 
 **Reading the evidence.** The script separates explicit gaps such as “not tested” or “not run” from other statements in each contributor’s `verified` field. It runs no checks itself. Treat Windows, GPU, FPS and headphone audio as unverified unless the owner confirms them.
 
@@ -86,6 +86,7 @@ Some reported checks mention Unity. Read those rows to see what actually ran.
 
 | Entry | Status | Reported checks | Unverified |
 |---|---|---|---|
+| P4.3 · work-k01-map-pin (`work-k01-map-pin`) | Implemented | Owner found the first transfer mirrored. The corrected transform passes six offline orientation checks and preserves all 38 shared edges. Check the current PR for Windows replay evidence. | — |
 | P1.7 · work-wave-weapons (`p17-weapons`) | Implemented | 37 session, 24 weapon and 32 ballistics checks passed on Windows .NET. GameCI 51947172294 passed import, animated switching, saved rig and Win64 build. | PC play, FPS, audio and graphics unverified. |
 | #195 · Unity (`i195-urp-clean-clone`) | PR in review | Checked references and metadata in a clean worktree. Player, CoreInput, CoreState and AdapterCheck passed. | — |
 | After M4 · Codex (`m4-asset-selection`) | Shortlist ready | Checked source at f8b7b09, logs and package docs. | Native comparison of finalists still pending. |
@@ -121,7 +122,6 @@ Some reported checks mention Unity. Read those rows to see what actually ran.
 | Gemini Chat 3 (`gemini-stream-3`) | Steps 1–13 in main (#97) · Unity checks | Checked 160 SHA-256 hashes from the source ZIP, 29,634 triangles, 65 MTL references and 118 colliders after fixes. Rendered 41 models in Blender. Roslyn checked C# against references and stubs. | Unverified Unity 6 URP, native OBJ import, PhysX, lighting, Windows and FPS. |
 | Gemini Chat 4 (`gemini-stream-4`) | Step 9 code in main · manual acceptance pending | Import, quick Godot tests, .NET and CI captures passed. Combined audit ran 258 static checks with 0 errors. Full Godot 4.6.2 regression passed 51 scenarios. | — |
 | Gemini Chat 5 (`gemini-stream-5`) | Step 23 · Linux checks passed · PR #108 | Linux passed 28/28 CHECKS.log suites, 6/6 extra adapter suites and 657 scenario checks. FPS audit 258/258. Checked 47 .asmdef and 16 new .meta files. | Unverified Unity Editor, Win64, Play Mode, PhysX, FPS and audio. |
-| Horizon · Dec 18 (`horizon-2026-12-18`) | Docs updated · waiting for owner F2 | build_ideas.py --check and build.py --check passed. | Game, Windows, audio and FPS untested. |
 | FPS Sandbox · Physics (`sandbox-physics-props`) | PR #115 · scene check | Linux static checks covered references, geometry, dimensions, configuration and limit. Unity CI publishes the result of three PhysX cycles. | — |
 | FPS test scene · Арт (`work-fps-viewmodels`) | Fixes after Win64 checks | Clean selective import of 54 assets and repository file checks. | — |
 

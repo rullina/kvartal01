@@ -1,6 +1,6 @@
 # Fire and smoke preview in Unity
 
-W‑05 / I‑18 in [rullina/kvartal01 ideas](../map/ideas.md). The `FireRoom` scene shows fire, smoke and partial destruction in a fictional room with a courtyard approach and an open doorway.
+W‑05 / I‑18 in [rullina/kvartal01 ideas](../DESIGN.md). The `FireRoom` scene shows fire, smoke and partial destruction in a fictional room with a courtyard approach and an open doorway.
 
 ## Run the preview
 

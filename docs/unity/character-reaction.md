@@ -1,6 +1,6 @@
 # Mannequin reactions and marks on skin and floor
 
-[rullina/kvartal01 #122](https://github.com/rullina/kvartal01/issues/122) · [Selection #125](https://github.com/rullina/kvartal01/issues/125) · [I-12, I-13, I-14](https://github.com/rullina/kvartal01/blob/f955f47/docs/map/ideas.md#i-12--декали-на-персонажах)
+[rullina/kvartal01 #122](https://github.com/rullina/kvartal01/issues/122) · [Selection #125](https://github.com/rullina/kvartal01/issues/125) · [I-12, I-13, I-14](../DESIGN.md#i-12--character-decals)
 
 ## Nine moments in Unity Player
 

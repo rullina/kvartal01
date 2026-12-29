@@ -1,6 +1,6 @@
 # I‑13 · Two Fighters · Integration checks
 
-Sol is recommended for single-chat continuation. [Journal #203](https://github.com/rullina/kvartal01/issues/203) · [Rules](../../AGENTS.md) · [Handoff format](../map/UPDATE.md). Work code `work-i13-duo`. Before starting, check the handoff status and latest PR. If the work is already on main, use the merge result. Do not reapply base `a1f2574` or the five workstream patches.
+Sol is recommended for single-chat continuation. [Rules](../../AGENTS.md) · [Handoffs](../agents/work.md#assignments). Before starting, check the handoff status and latest PR. If the work is already on main, use the merge result. Do not reapply base `a1f2574` or the five workstream patches.
 
 ## Integrated components
 

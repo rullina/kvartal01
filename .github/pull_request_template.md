@@ -4,8 +4,8 @@
 
 ## Checks
 
-<!-- List commands, results and the tested SHA. For Unity, report import, build and launch separately when applicable. Specify Windows or Wine for Win64 runs. Include relevant documentation and Atlas checks. -->
+<!-- List commands, results and the tested SHA. For Unity, report import, build and launch separately when applicable. Specify Windows or Wine for Win64 runs. -->
 
 ## Remaining checks
 
-<!-- List only checks still needed. If you delivered files to the owner, include the package link from journal #203 when available. -->
+<!-- List only checks still needed. If you delivered files to the owner, include the verified link and SHA-256. -->
