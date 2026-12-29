@@ -2,8 +2,6 @@
 
 ## Research prompt
 
-Recommended model and effort — Astra High for discovery, source verification, media, and offline page testing. Reassess [remaining work](../agents/work.md#assignments) at handoff.
-
 How can Kvartal 01 achieve the sense of physical presence associated with Euphoria in GTA IV and Max Payne 3? Recommend the strongest approach and explain why.
 
 Imagine a sideways push. The character shifts weight, steps, and stays upright. Beside a wall, the character braces with a hand. Explore how force, direction, and surroundings affect movement. These examples guide discovery. A partial solution can be the strongest finding.

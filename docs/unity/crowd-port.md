@@ -34,7 +34,7 @@ GDScript's global `randf()` divides one 32-bit PCG value by 2^32−1. It differs
 
 `python3 tools/unity-clips/clip_table.py check` and `test_clip_table.py` fail on missing clips, new scripts using the libraries, new sites that construct clip names, changes to the expected selections at those sites or stale committed tables. Every reference comes from a literal (`"rb/m_walk_neutral"`) or a clip selection exercised in Godot.
 
-Every clip has extra `Bip01` root tracks. Most also have facial bones (eyebrows, eyelids, lips). Humanoid retargeting drops these tracks. The workstream owner decides whether facial clips are needed.
+Every clip has extra `Bip01` root tracks. Most also have facial bones (eyebrows, eyelids, lips). Humanoid retargeting drops these tracks. The owner decides whether facial clips are needed.
 
 ## Unity integration
 

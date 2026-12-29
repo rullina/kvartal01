@@ -12,4 +12,4 @@ The step 5 adapter reads plans and RNG markers and prepares six groups of distri
 
 ## Plan
 
-District, streaming and map import are phase P4 of the [roadmap](../ROADMAP.md).
+For district import requirements see [map inputs](../DESIGN.md#map-inputs).

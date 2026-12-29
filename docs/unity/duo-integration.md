@@ -1,6 +1,6 @@
 # I‑13 · Two Fighters · Integration checks
 
-Sol is recommended for single-chat continuation. [Rules](../../AGENTS.md) · [Handoffs](../agents/work.md#assignments). Before starting, check the handoff status and latest PR. If the work is already on main, use the merge result. Do not reapply base `a1f2574` or the five workstream patches.
+[Rules](../../AGENTS.md). Check the merged result before applying patches to this revision. Avoid reapplying base `a1f2574` or already integrated changes.
 
 ## Integrated components
 
@@ -28,7 +28,7 @@ Windowed Wine checks with `-kvDuo -duoTrace` confirmed aiming, separate hits on 
 
 The checked assets catalog contained no standalone application by the author with this Niva and PM. physics-lab-v0-3 has a separate WheelCollider example. The project’s control Niva traveled 16.07 m, reached 7.19 m/s before braking and demonstrated deformation and reset. The test triggered rollover. The PM loaded fp_pistol, pm and the Idle, Fire and Reload_easy clips. Loaded clips alone cannot establish audibility.
 
-## Remaining checks for Sol
+## Remaining checks
 
 1. Verify PR HEAD and CI. Use a clean Unity build for standard checks. On Windows with a physical mouse and sound, check one shot per press, wall impact, miss, aim, R, F nearby and out of reach, B and pause. Confirm the weapon stays silent with F2 open and in the car.
 2. Follow the [courtyard route](duo-yard.md), then drive into each fighter separately. Swap sides and compare free contact with recorded replay. Note wheel travel, bodywork impact effects and rollover behavior. Keep automated driving separate from manual results.

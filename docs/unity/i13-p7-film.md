@@ -1,6 +1,6 @@
 # I-13 · Paired recordings and offline report
 
-[Task #235](https://github.com/rullina/kvartal01/issues/235) · [Team workflow](i13-team.md) · [Lab method](i13-zvezda.md) · [Sources](../../credits/i13-zvezda.md).
+[Task #235](https://github.com/rullina/kvartal01/issues/235) · [Lab method](i13-zvezda.md) · [Sources](../../credits/i13-zvezda.md).
 
 ## Capture and interpretation
 
@@ -37,7 +37,6 @@ python3 tools/unity-i13/film/report.py "$RUNS" "$DELIVERY/I13.html" \
   --revision "$REVISION" --require-complete
 CHROMIUM=/usr/bin/chromium node tools/unity-i13/film/verify.cjs --recorded "$DELIVERY/I13.html" "$RUNS"
 python3 tools/unity-ci/check_repo.py guard
-python3 tools/unity-status/build_status.py --check
 ```
 
 The script runs `-probe`, `-pairs`, `-pairs -film`, `-exchange` and `-carStudy` separately. It compares `pairs.csv` byte for byte before and after enabling capture and runs the standard 84 + 24 checks. `report.py` matches each CSV’s rows to `I13` lines in the corresponding log under `Runs`. Strict mode requires both tracks and both views for every selected take, a matching SHA and the final frame. Omit `--require-complete` to generate a report with explicit gaps. Browser checks require Playwright. Check launch without arguments and entry into CourtyardNiva separately.
@@ -54,6 +53,6 @@ The control report uses the [GameCI #230 log](https://github.com/rullina/kvartal
 | Niva · straight 80 | 79.97 km/h, step 722, D2 depth 31.69 cm | 79.97 km/h, step 722, D2 depth 17.71 cm |
 | Niva · near pass | action 0, no contact | action 0, no contact |
 
-These data come from the earlier player. The verification environment lacked Unity, Wine, a separate Win64 copy and the coordinator’s backup kit. The new code still needs a build, actual JPGs from both views, free exchange, 24 `carStudy` trials, `check_cars.py`, comparison with recording enabled and a repeat after integration.
+These data come from the earlier player. The verification environment lacked Unity, Wine, a separate Win64 copy and the backup kit. The new code still needs a build, actual JPGs from both views, free exchange, 24 `carStudy` trials, `check_cars.py`, comparison with recording enabled and a repeat after integration.
 
 The offline HTML was checked in desktop Chromium without network access using control rows. Test JPEGs and samples also covered both images, a gap and LEAD peak calculation. Materials, build, DLLs, frames and report remain with the owner outside Git.

@@ -22,7 +22,7 @@
 
 ## Unity status table
 
-U-90 links subtasks to tasks in the parity table. Cards and PRs follow the same row selection rule. The U-01b importer has its own row. If a subtask lacks a row, use the parent task’s row. [Verification commands](../../tools/unity-status/README.md).
+For the original inputs and Unity equivalents, see the [parity table](../unity/parity-table.md) and [recorded checks](../unity/status.md).
 
 ## U-03 · Exporting parity points
 

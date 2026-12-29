@@ -1,6 +1,6 @@
 # Kvartal 01 FPS lab handoff
 
-**Recommended model Sol · High.** Follow the [project rules](../../AGENTS.md) and verify the starting revision.
+Follow the [project rules](../../AGENTS.md) and verify the starting revision.
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # Kvartal 01 Unity direction
 
-Master prompt for any model · 18 December 2026
+Game design and verification decisions · 18 December 2026
 
 [rullina/kvartal01](https://github.com/rullina/kvartal01) · [Owner decision #118](https://github.com/rullina/kvartal01/issues/118) · [Rules](../../AGENTS.md)
 
@@ -30,8 +30,6 @@ Use the relevant entry in [Game design](../DESIGN.md) when a decision affects th
 
 When asked to update a decision, preserve existing IDs and the owner’s wording. Keep proposals distinct from approvals. Remove revoked constraints and references when the owner cancels them.
 
-Follow [assignment boundaries](../../AGENTS.md#assigned-work) from assignment. Report dependencies and await owner reassignment while continuing independent work.
-
 ## 2. Decide per item
 
 | Item | Decision |
@@ -51,7 +49,7 @@ Proposed priorities, subject to owner decision
 
 ## 3. Asset search
 
-Recommend [model and effort](../agents/work.md#assignments) for assignments and handoffs, including presentation work. Start with the most convincing player experience. For example, a Niva must retain the first dent after a second collision. Look for a whole vehicle system, mesh deformation, or blended authored shapes.
+Start with the most convincing player experience. For example, a Niva must retain the first dent after a second collision. Look for a whole vehicle system, mesh deformation, or blended authored shapes.
 
 ### Discover
 
@@ -83,15 +81,15 @@ Let the owner review the page first. For unresolved choices propose one test and
 
 ## 4. Build playable slices
 
-Current [sandbox](../ROADMAP.md) includes courtyard, road, and school with adult NPCs. Allow free entry and exit, physics tests, and driving away in the Niva with cumulative physical damage. Exclude post-classroom story, evacuation, Yarik’s announcement, and scripted police arrival.
+The sandbox includes courtyard, road, and school with adult NPCs. Allow free entry and exit, physics tests, and driving away in the Niva with cumulative physical damage. Exclude post-classroom story, evacuation, Yarik’s announcement, and scripted police arrival.
 
 For each approved idea
 
 1. Inspect scenes, packages, and PRs. Choose the simplest native approach. Make one interaction work in a neutral Unity scene before visual polish and integration. Add no story.
-2. Branch from fresh main. Open a separate PR with idea ID, approach, assets, acceptance criteria, and result. Never auto-merge new direction PRs or other workers’ PRs.
+2. Branch from fresh main. Open a separate PR with idea ID, approach, assets, acceptance criteria, and result. Never auto-merge new direction PRs or others’ PRs.
 3. Verify launch and visuals on Windows at the chosen build and run SHA. Stub compilation cannot establish this. Prefer GitHub Actions and a trusted Windows runner with activated Unity and authorized local packages where available. If blocked by licensing or runner access state the exact action needed.
 4. Retain logs, metrics, and frames. Inspect visuals and measure FPS when relevant.
-5. For migration tasks update the U-task board from evidence. Distinguish proposed, owner-approved, in progress, and verified. Identify simulations and file checks accurately.
+5. Distinguish proposals, owner decisions and verified behavior. Label simulations and static checks.
 
 ## 5. Report
 

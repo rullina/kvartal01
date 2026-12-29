@@ -2,11 +2,11 @@
 
 Ideas draw on [Godot source 306f887](https://github.com/rullina/kvartal01/tree/306f8876292e67c30eadc08cc65a255c08264e1c). The constraint and reference audit uses [75329ad](https://github.com/rullina/kvartal01/tree/75329ad3aea627d50a84d4cbb30804b4a6bc52b9). Game content as of 2026-12-19.
 
-This catalog combines the original ideas, references confirmed by the owner and the sandbox milestone plan.
+This catalog records game ideas, references and decisions. Entries describe intent, independent of implementation status.
 
 [Master prompt](unity/MASTER-PROMPT.md) · [Announcement #118](https://github.com/rullina/kvartal01/issues/118)
 
-The owner can keep, defer or remove entries. **Priority and owner decisions are independent.** Keep requests to reconsider constraints on their cards. Remove a card only after the owner confirms revocation.
+The owner can keep, defer or remove entries. **Priority and owner decisions are independent.** Keep owner decisions until the owner changes them.
 
 ## Ideas (29)
 
@@ -181,7 +181,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 
 - **Intent** — Skip mediocre packages. Choose the best fit for style and budget without excluding paid options.
 - **Approach** — Get separate approval · Owner rule
-- **Unity** — Assign a separate task per set. Compare previews, quality, compatibility and usage rights across several options. Test one locally.
+- **Unity** — Compare previews, quality, compatibility and usage rights across several options. Test one locally.
 - **Acceptance** — Provide a short comparison and recommendation. Obtain owner confirmation before costly integration.
 - **Owner note (English)** — Copyright too. Even whether any assets are online. We can find anything because the project is private and we don’t post it anywhere. Creative freedom and creativity… If I need to, I’ll go outside and record it, lol, in my own studio. I’ve got an unlimited budget and actors.
 - **Owner note (original)** — Авторское право тоже. И даже наличие в интернете каких то ассетов. Мы можем найти что угодно, потому что проект не публичный и никуда не выкладывается. Свобода творчества и креативность.. Если надо выйду на улицу и запишу лол в своей студии так как я обладаю неограниченным бюджетом и актерами.
@@ -194,7 +194,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Approach** — Get separate approval · Owner rule
 - **Unity** — Use shared physical reactions for every NPC role. Test first with a civilian and a SWAT officer.
 - **Acceptance** — Both NPCs visibly react to contact, retain their appearance and repeat the response after a scene reset.
-- **Owner note (English)** — The owner requested the ability to kick any NPC. No implementation milestone assigned yet.
+- **Owner note (English)** — The owner requested the ability to kick any NPC.
 - **Owner note (original)** — Владелец запросил возможность пнуть любого NPC. Веха реализации пока не назначена.
 - **Sources** — Owner interview, 19 Dec 2026
 
@@ -264,7 +264,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Approach** — Get separate approval · Owner rule
 - **Unity** — Test how soil affects motion and how clearly wheelspin reads on a short test road. Then assess how lost traction affects route pacing.
 - **Acceptance** — Firm ground and deep mud feel different on the same route. Traction changes affect handling and the chase.
-- **Owner note (English)** — The owner confirmed MudRunner as a reference for mud and getting stuck. No implementation milestone assigned yet.
+- **Owner note (English)** — The owner confirmed MudRunner as a reference for mud and getting stuck.
 - **Owner note (original)** — Владелец подтвердил MudRunner как ориентир по грязи и застреванию. Веха реализации пока не назначена.
 - **Sources** — Owner interview, 19 Dec 2026
 
@@ -275,7 +275,6 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Approach** — Get separate approval · Owner rule
 - **Unity** — Compare game cable and winch solutions with the drivable Niva.
 - **Acceptance** — In a test scene, cable tension visibly changes the vehicle's position. Recover a stuck car and repeat after reset.
-- **Owner note (English)** — No implementation milestone assigned yet.
 - **Owner note (original)** — Веха реализации пока не назначена.
 - **Sources** — Owner interview, 19 Dec 2026
 
@@ -309,7 +308,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 
 - **Intent** — One Unity scene contains the courtyard, fictional “School” with adult NPCs and a Niva with cumulative damage. Enter, leave, test mechanics or get into the car and drive away at any time.
 - **Related ideas** — I-05, I-06, I-13, I-17, I-19, I-21
-- **Sources** — Owner decision, 19 Dec 2026, [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md)
+- **Sources** — Owner decision, 19 Dec 2026, [source revision 75329ad](https://github.com/rullina/kvartal01/tree/75329ad3aea627d50a84d4cbb30804b4a6bc52b9)
 
 ### W-11 · High, stable FPS
 **Quality and production · P0 · Keep**
@@ -360,7 +359,7 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Related ideas** — I-10
 - **Sources** — RayFire handoff and discussion, 18 Dec 2026, [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-## Constraints (15)
+## Constraints (14)
 
 ### L-01 · The owner controls the story
 **Story and staging · Owner rule · Keep**
@@ -448,19 +447,12 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Proposal** — Compare alternatives and test in the engine. Never decide on price or the first promotional image alone.
 - **Sources** — [AGENTS.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/AGENTS.md), [docs/unity/MASTER-PROMPT.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/unity/MASTER-PROMPT.md), [https://github.com/rullina/kvartal01/issues/118](https://github.com/rullina/kvartal01/issues/118)
 
-### L-23 · One mainline and one playable build per milestone
-**Production · Developer decision or advice · Undecided**
-
-- **Intent** — Model proposal, 18 Dec 2026. Treat main as the game. Use one unity/mN-&lt;topic&gt; branch and one integration PR with one lead per milestone. Add no new labs outside the shared scene except for pre-purchase asset checks. List bugs in the same PR.
-- **Proposal** — Confirm or revise this workflow before M1. Current AGENTS.md governs until then.
-- **Sources** — [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md), Discussion, 18 Dec 2026
-
 ### L-25 · Free access to the “School” without scripted events
 **Story and staging · Owner rule · Keep**
 
 - **Intent** — The building and adult NPCs support physics tests. Evacuation, Yarik's loudspeaker announcement, roll call and scripted police arrival are excluded.
 - **Proposal** — Allow entry and exit in any order. Entering the car and driving away require no story actions.
-- **Sources** — Owner decision, 19 Dec 2026, [docs/ROADMAP.md](https://github.com/rullina/kvartal01/blob/75329ad3aea627d50a84d4cbb30804b4a6bc52b9/docs/ROADMAP.md)
+- **Sources** — Owner decision, 19 Dec 2026, [source revision 75329ad](https://github.com/rullina/kvartal01/tree/75329ad3aea627d50a84d4cbb30804b4a6bc52b9)
 
 ### L-26 · Desktop only
 **Quality and production · Owner rule · Keep**
@@ -587,3 +579,46 @@ The owner can keep, defer or remove entries. **Priority and owner decisions are 
 - **Exclude** — The game's voxel style, levels and story.
 - **Drawbacks or unknowns** — The extent of destruction in our scene remains open.
 - **Sources** — Owner confirmation, 19 Dec 2026, https://store.steampowered.com/app/1167630/
+
+## Foundation
+
+- Keep one playable game. Use the same walls, terrain and cars for every solver that interacts with Unity PhysX. Use the Contracts damage rules and events for bullets, knives, vehicles and explosions.
+- Use metres (one Unity unit per metre). Standing height 1.74 m, eye height 1.59 m. Door openings at least 1.20 × 2.30 m. The school entrance measured 1.80 × 2.30 m. The measured officer (1.838 m), civilians (1.818 m) and Yarik (1.340 m including cap) still needed owner confirmation. Check against approved targets within 3 cm. Confirm whether to count the cap (#414).
+- Target 60 FPS on the owner's PC. Retain a frame-time log for each playable milestone. F7 toggles courtyard CSV logging. The saved physics step is 20 ms.
+- Verify features in the game build with automated checks. Only the owner can accept them after playing. The owner decides purchases, story and voices. `SCENARIO.md` remains a draft.
+- For the Niva tune the existing model (#421). No vehicle package purchase is needed. The owner chose the PhysX and ARSA comparison on 25 December 2026 and added Open Delirium++ for personal use on 26 December. Compare stairs, a wall and vehicle impact. The engine choice was open.
+- In Unity and DemoCompare, verify `democompare-model-kit-v1` by SHA-256. If missing or invalid, verify the original release before using it.
+
+## Map inputs
+
+- ZIP files through the chat or the assets repository.
+- A Unity package, or FBX or GLB with textures.
+- Metres, Y up, and where the origin is.
+- Terrain as a 16-bit heightmap with width, length and height range.
+- One object per building, named BLD_, ROAD_, PROP_ or COL_ (simple collision).
+- Which buildings can be entered, and spawn and parking points.
+- Source for anything made by others.
+
+## Recorded gameplay checks
+
+Source snapshot of 27 December 2026 against `690ae3a`. For current behavior check the relevant code and build.
+
+[Windows build 6f4ed57](https://github.com/rullina/kvartal01/actions/runs/51990485469) included #413–420, #422 and #423. Two hosted runs and both scripted drives passed. Yarik led the way to Room 203, returned to the car and fired three covering shots. Local playback was muted and sustained FPS was not measured. The owner’s two-run Win64 acceptance for M4 remained open. Check one lap, braking, camera switch, exit, firing and reloading, then restart.
+
+| System | At this revision | Limits and open checks |
+|---|---|---|
+| Player movement | Walk, run, crouch, jump, go prone and climb stairs. Standing height is 1.74 m and eye height is 1.59 m. The school entrance now measures 1.80 × 2.30 m. | Check movement on Windows and set character height targets. Yarik’s measured 1.340 m includes his cap. |
+| Cameras | Walk in first person. In the Niva, switch between cabin and chase views. The chase camera smooths turns, moves closer near walls and recentres after free look. | Both camera views appeared in two Windows drives. Try a tight corner and judge the return from free look. |
+| Vehicle handling | The Niva uses our suspension, gears, tyre grip and anti-roll bars. #423 tuned steering and braking. R in the car stops, rights and repairs it. Short driving inputs persist until a physics step. F7 pairs frame times with a driving input trace. | Try braking and steering by hand. The paved courtyard cannot demonstrate wet ground, grass or gravel grip. Police car and helicopter code remains separate. |
+| Vehicle damage | Dents and lamps follow the body. The windshield cracks and stays in place. Strong nearby impacts can break the side and rear glass. On main, detached bumpers and mirrors use local bounds so their collision boxes follow the mesh at the same scale (#430). | A bent wheel does not change the steering. Tyres and the engine cannot fail yet. Check detached parts after a side impact with the car turned 90° on Windows. |
+| Weapons | M1911, AKX200 and knife use the same hit rules in the courtyard. Each starts at 25 damage before hit-zone scaling. Both firearms use 32 m/s projectiles and the knife has 1.5 m reach. | Try aiming, switching, firing, reloading and knife timing. The game build requires both licensed packs. |
+| Health and hits | The player has 100 health. The officer and all three adults use 300 with the same hit-zone multipliers. Separate arena dummies have 100 and go down at 10. On main, the player hitbox follows stance and switches off in the car (#431). The courtyard adds solid outer walls, directional hit feedback and a restart after death. | Windows build 6f4ed57 keeps a standing hitbox while crouched or prone. Unity ray tests at 0.30, 0.90 and 1.40 m passed on #431. Repeat on Windows after the fix, including seat changes. The overlay model drops queued hits when hidden or downed (#441). At 1b298e6 the game has no caller for this model. Verify directional feedback, wall blocking and death restart in the game. |
+| Enemy AI | After the first successful Niva exit, a gunshot can alert the officer. He navigates around cars and walls to fixed cover, crouches, peeks and returns fire. Sight alone does not alert him. | Routing assumes flat ground. With no path, the officer waits and retries every 0.5 seconds. Draft #400 tests decisions on simulated bodies. The live officer still needs patrol, search after losing sight, flanking and retreat. Arena dummies do not see, decide, walk or shoot. |
+| Body physics and balance | The officer uses a PhysX ragdoll that can get up. In the combat room ARSA and Open Delirium++ bodies can brace and briefly touch the car. Light hits disturb aim. After a fall the officer checks ground support and clearance before rising. | Each arena dummy has a flat floor and a car, without stairs, walls or other bodies. Dummies cannot walk. Check that the officer gets up on the ground and clear of walls. The three-engine comparison in #393 is separate. An extended Open Delirium++ replay showed a raised foot. Compare all three before choosing. |
+| Civilians | Three adults are in the school. One walks back and forth after you enter the room. The three school adults seek cover from gunfire. | They share the officer’s damage rules. Check exits, blocked routes and crowding under fire. |
+| World and map | Open Tavda with -kvTavda. The district uses a north-facing view with east on the right. Walk between School No. 1 and Kirova, read addresses, drive the Niva and restart. The courtyard remains the default. | The school and Kirova route covers part of the district. Loading all 24 cells does not verify traversal across them. The first game transfer was mirrored. Recheck the corrected view and individual sites. Detail coverage, district performance, interiors, NPCs and weather remain open. |
+| Destruction and fire | One courtyard window bay has a shatter target and a crate can move. Fire runs in a separate test room. Two more window bays, marked crates and staged wall openings change what shots and people can pass through. | Check collision, debris limits and reset. Navigation still uses the original routes. |
+| Story, cutscenes, Yarik | On foot, G starts or stops Yarik’s trip to Room 203 and back. T switches between follow and wait. H toggles covering fire even from the car. The Windows replay recorded three shots. | The game has no mission objectives or cutscenes yet. The story, arrival and dialogue code still need integration and your approval. |
+| Sound | The courtyard has footsteps, vehicle sounds, impacts and weapon clips. | Some effects are generated. The Windows checks ran muted. Listen for missed sounds and abrupt volume changes. |
+| Menus and saves | Esc opens resume, restart and settings. Sensitivity, master volume and horizontal field of view (70–110°) persist. | Check settings after relaunch. Chapters, checkpoints and save slots still need game integration. |
+| Builds and speed | The Windows player starts in the courtyard. Labs use a separate build. F7 shows FPS and mean, p95 and peak frame times. It logs active play in %USERPROFILE%/AppData/LocalLow/Kvartal/Kvartal01/FrameTimes. On main, #444 adds tests from #424–429 for reloads, hit indicators, doors, frame statistics, crowd alerts and footsteps. | The 60 FPS target needs a measured play session on the target PC. Automated drives establish route completion only. The comparison drafts #433 and #445 are separate from the game. |

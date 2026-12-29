@@ -1,42 +1,18 @@
 name: Task
-description: Assign work on the game or project tools
+description: Describe a change to the game or project tools
 labels: ["enhancement"]
 body:
-  - type: dropdown
-    id: stream
-    attributes:
-      label: Workstream
-      options: [people, anim, bodies, vehicles, school, light, map, yarik, story, sound, weapons, core]
-    validations:
-      required: true
   - type: textarea
     id: what
     attributes:
-      label: Worker prompt
-      value: |
-        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). For file transfers use the [delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/agents/work.md#delivery).
-
-      description: Give the goal, starting data version or SHA, accessible material links, verification command and scope.
+      label: Goal
+      description: What should change? Include relevant materials or a specific revision if needed.
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
       label: Acceptance criteria
-      description: List acceptance criteria and checks.
-    validations:
-      required: true
-  - type: input
-    id: chatgpt_model
-    attributes:
-      label: Recommended model
-      description: Specify an available model or class. Use an economical model for clear tasks and a strong one for difficult decisions or high risk.
-    validations:
-      required: true
-  - type: input
-    id: reasoning_effort
-    attributes:
-      label: Recommended effort
-      description: Specify supported effort or review depth. Codex examples include Sol Medium, Sol High and Astra High.
+      description: What observable result would confirm the change?
     validations:
       required: true

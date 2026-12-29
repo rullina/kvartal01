@@ -60,7 +60,7 @@ Unity asset names cannot contain slashes. Use `<library>_<Godot name>`. `rb` map
 
 ## Clips no script selects
 
-These clips stay in the libraries and pipeline. U-02 exports them all. The Unity game may omit them pending the workstream owner's decision.
+These clips stay in the libraries and pipeline. U-02 exports them all. The Unity game may omit them pending the animation decision.
 
 - `rb_m_idle_angry_01`
 - `cb_ar_reload`

@@ -1,6 +1,6 @@
 # I-13 · Comparing ARSA and Open Delirium++ on D2
 
-[Experiment handoff](https://github.com/rullina/kvartal01/blob/b905cff239c5bb7069be26e3437e28088f50b695/docs/unity/i13-jarvis-handoff.md) · [Terms of use](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/credits/i13-zvezda.md)
+[Experiment revision b905cff](https://github.com/rullina/kvartal01/tree/b905cff239c5bb7069be26e3437e28088f50b695) · [Terms of use](https://github.com/rullina/kvartal01/blob/3a8bb8e9dce68eeb359bff014d2db4951c333571/credits/i13-zvezda.md)
 
 **Across 12 vehicle scenarios, ARSA with arm correction kept all sampled D2 points outside the bodywork at step ends. Open++ sweep showed penetration in six scenarios.** Both engines still flagged sliding in 10 of 12 scenarios. Point measurements cannot rule out mesh intersections with the car.
 

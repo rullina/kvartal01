@@ -14,7 +14,7 @@
 
 ## Prerequisites
 
-1. The coordinator integrates [D3](https://github.com/rullina/kvartal01/issues/324), [E1](https://github.com/rullina/kvartal01/issues/323), [E2](https://github.com/rullina/kvartal01/issues/325) and their dependencies. Record the **full** integrated test commit SHA separately from this patch SHA. Check E2 `docs/unity/demo-compare/acceptance/README.md` at that revision. Its observations of the originals cannot replace player runs.
+1. Integrate [D3](https://github.com/rullina/kvartal01/issues/324), [E1](https://github.com/rullina/kvartal01/issues/323), [E2](https://github.com/rullina/kvartal01/issues/325) and their dependencies. Record the **full** integrated test commit SHA separately from this patch SHA. Check E2 `docs/unity/demo-compare/acceptance/README.md` at that revision. Its observations of the originals cannot replace player runs.
 2. Use a separate clean checkout at that SHA and a trusted local Unity Win64 build with authorized real ARSA/Open SDKs. At build time write one ASCII line with the full SHA **from that build's HEAD** to a stamp in the output directory. Retain the original build log, exact command, Unity version and revision, SDK versions or commits and file lists. Never stamp retroactively or assign a SHA to another player. Verify the actual `-kvDemoCompare` entry at this revision. If it uses another entry or scene, adapt the matrix first. An ignored flag cannot count as a run. The old Courtyard release workflow is unsuitable for the standalone demo.
 3. Use a dedicated Windows test profile on desktop with physical devices. Exclude Wine, WARP, `-batchmode`, `-noaudio` and previous players. Check for external SDK copies and search variables. Remove them from the test environment only, leaving the system unchanged. Temporary copies retain Unity PlayerPrefs. Restore identical game settings before each case via the built-in reset or a test profile snapshot. Never delete user data. Check for running game or diagnostic processes between cases.
 4. Use **one** real E1 tape with an adjacent `.sha256` and separate authorized file lists for each SDK. If static linking prevents removal of just one SDK in a copy, mark that negative test blocked. Never substitute a dummy file. Without DLLs, `seal` cannot record a positive test. Exclude unverified DLLs, licenses and assets.
@@ -32,7 +32,7 @@ $build = 'D:\private-e3\trusted-player'                   # build files only
 $tape  = 'D:\private-e3\input\tape.xml'                   # plus tape.xml.sha256
 $lock  = 'D:\private-e3\locked-build.json'                # new file outside the build
 $out   = 'D:\private-e3\run-set-01'                       # new directory outside the build
-# The coordinator supplies these values from the actual build manifest.
+# Use the values from the actual build manifest.
 $exe = Read-Host 'Relative player path (use /)'
 $stamp = Read-Host 'Relative path to existing build-time SHA stamp'
 $arsa = Read-Host 'Relative path to ARSA SDK file'
@@ -81,4 +81,12 @@ py -3 tools/demo-compare/compare/pair_evidence.py $tape "$out/arsa-1/run.xml" "$
 
 ## Delivery
 
-Copy the [table](RESULTS.tsv) outside the checkout. For each row enter “passed”, “failed” or “unverified”, the reason, SHA-256 values for the corresponding case.json, log and/or RUN, and **separate** native and visual findings. In the header record merged SHA, Unity and SDK versions, build lock ID, shared tape SHA and exact commands. Hash local materials with `Get-FileHash -Algorithm SHA256 <path>`. Send only anonymized text, checksums, [BOARD-UPDATE](BOARD-UPDATE.md) and patch SHA. Never publish raw logs, PlayerPrefs, player, dumps, DLLs, media or assets. The lead merges commits. The owner decides acceptance.
+Copy the [table](RESULTS.tsv) outside the checkout. For each row enter “passed”, “failed” or “unverified”, the reason, SHA-256 values for the corresponding case.json, log and/or RUN, and **separate** native and visual findings. In the header record merged SHA, Unity and SDK versions, build lock ID, shared tape SHA and exact commands. Hash local materials with `Get-FileHash -Algorithm SHA256 <path>`. Send only anonymized text, checksums and patch SHA. Never publish raw logs, PlayerPrefs, player, dumps, DLLs, media or assets. The owner decides acceptance.
+
+## Verification at #326
+
+Rechecked main at `3dba573f66248702ad6878c142d40527a71366a7` with project Unity `6000.3.30f1 (2fdaaa454674)`.
+Linux passed 19 preparation, isolation and tracking tests and rejected a Win64 launch. One Windows test was skipped.
+**Native acceptance blocked. Confirmed processes 0/12.** Missing final integration SHA, Win64 player with both verified SDKs, physical input, sound and FPS measurements.
+After integration run two rounds of ARSA, Open, no ARSA, no Open, standard courtyard and legacy Duo on a dedicated Windows PC and fill in RESULTS.tsv.
+Fixtures established neither acceptance nor rejection for any mode. The owner makes the final decision.

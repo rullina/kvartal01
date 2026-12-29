@@ -1,6 +1,6 @@
 # I-13 · Two Fighters · Open Delirium++ · #287
 
-Module for [rullina/kvartal01 #287](https://github.com/rullina/kvartal01/issues/287), base `18677ba2370f1c256646716164fa2c7f77b18440`. Call only from the coordinator’s mode. Startup, scene, shared files and build are unchanged.
+Module for [rullina/kvartal01 #287](https://github.com/rullina/kvartal01/issues/287), base `18677ba2370f1c256646716164fa2c7f77b18440`. Call only from the `-kvDuo` mode. Startup, scene, shared files and build are unchanged.
 
 ## Integration
 
@@ -11,10 +11,10 @@ public bool DuoOpenShot(int slot, Vector3 from, Vector3 at, Vector3 dir, out str
 public bool DuoOpenPunch(int slot, Vector3 from, Vector3 at, Vector3 dir, out string status)
 ```
 
-* Use Officer indices 0…20. Points use Unity meters relative to the initial foot position. For a punch `from` is the attacker’s head position. `at` is the actual contact point and `dir` points into the target, |dir² − 1| < 0.001. The module swaps Y and Z. The lead handles range, target selection and deduplication. ClickToFight limits punches to 3 m. Skip the call on a miss.
+* Use Officer indices 0…20. Points use Unity meters relative to the initial foot position. For a punch `from` is the attacker’s head position. `at` is the actual contact point and `dir` points into the target, |dir² − 1| < 0.001. The module swaps Y and Z. The caller handles range, target selection and deduplication. ClickToFight limits punches to 3 m. Skip the call on a miss.
 * `true` means the native command succeeded. Log `status` for the actual part, code and, for a shot, input health. Both SDK pushes select the nearest capsule. A mismatch with `slot` returns `false` before impact. After warmup with seed 1301, clavicle centers 13 and 17 mapped to 10. The other 19 centers matched. This depends on the specific pose. Never substitute another bone’s center.
 * On rejection, never repeat the contact or call Hit. In the SDK sequence the push precedes the task. If the task fails after a successful push, status contains `push=0` or `pushed=True`. Recreate the body for a clean repeat. Wrong mode, disposed body, invalid inputs, ABI error or missing export cause explicit rejection.
-* Use the existing `a` and `w`. The constructor enables own, checks provisional, creates the floor and 21 parts, selects LEAD, starts balance and runs 45 steps. Restarting balance would disrupt the reaction. Both methods leave stepping to the coordinator.
+* Use the existing `a` and `w`. The constructor enables own, checks provisional, creates the floor and 21 parts, selects LEAD, starts balance and runs 45 steps. Restarting balance would disrupt the reaction. Both methods leave stepping to the caller.
 
 ## Sample parameters
 
@@ -63,4 +63,4 @@ The table gives maximum distance in meters between positions of the same part in
 
 * Codes for push, shot, melee and direct control apply_impulse calls were 0. Legacy Hit returns void and its trajectory matched the direct ABI call. Omitting the command simulated a miss. Both the miss and a rejected 15→10 contact matched rest with peak difference 0.
 * The hybrid shot task remained active with `task_running=1` through the observation window. Across four punches, the attacker’s position appeared once in `bodyBalance.headLookPos` and three times in `upperBodyFlinch.pos`. For melee, `task_running=0` matches the SDK implementation. These counts cannot estimate probabilities. The reaction generator is process-wide. Immediately after firing at step 0 the balancing flag was 0. At steps 1…120 it was 1. It stayed 1 for punches. No falls occurred.
-* NUnitLite 3.13.3 separately ran 4/4 tests outside the editor. Native Windows, Unity Editor, D2 visuals, paired -kvDuo, CourtyardNiva and -kvI13 were untested. The coordinator owns combined verification.
+* NUnitLite 3.13.3 separately ran 4/4 tests outside the editor. Native Windows, Unity Editor, D2 visuals, paired -kvDuo, CourtyardNiva and -kvI13 were untested. The combined build still needs verification.

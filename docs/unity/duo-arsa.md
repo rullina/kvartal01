@@ -2,10 +2,10 @@
 
 Base [rullina/kvartal01](https://github.com/rullina/kvartal01/tree/18677ba2370f1c256646716164fa2c7f77b18440), branch `duo/arsa`. [ARSA f93b0d8](https://github.com/thecapibara/ARSA/tree/f93b0d864304123d0ca2f792dc8d5a20e5de368a), [attribution and terms](../../credits/i13-zvezda.md). Keep LICENSE and NOTICE alongside the library.
 
-## Coordinator integration
+## Runtime integration
 
 1. Apply the patch. For the Duo build, in `tools/unity-i13/native.py` inside `lib.write_bytes(...)` append **`+ (here/'duo-arsa/contact.rs').read_bytes()`** immediately after `(here/'impulse.rs').read_bytes()`. Apply once to clean C ABI source. To leave the shared script unchanged, run `build.py --win64` below after normal preparation and use its ARSA build with the notices. Verify the player received this DLL. With an old DLL both methods return false and report a missing export.
-2. On `new NativeBody(false, seed)` call **one** of `DuoArsaShot(slot, from, at, dir, out status)` and `DuoArsaPunch(slot, from, at, dir, out status)` on the simulation thread before the normal Step. The coordinator handles single contact, fist reach and courtyard obstacles. On rejection record status without repeating the impact. The patch leaves scenes, entry points, shared scripts and solver unchanged.
+2. On `new NativeBody(false, seed)` call **one** of `DuoArsaShot(slot, from, at, dir, out status)` and `DuoArsaPunch(slot, from, at, dir, out status)` on the simulation thread before the normal Step. The caller handles single contact, fist reach and courtyard obstacles. On rejection record status without repeating the impact. The patch leaves scenes, entry points, shared scripts and solver unchanged.
 3. `from` is the ray origin and `at` the confirmed D2 proxy point, both in meters relative to the initial foot location. `dir` is a unit direction in Unity axes. The origin stays fixed when the fighter moves. The contact projection must be finite and on or ahead of the ray origin. Native geometry finds the surface point without retargeting the bone center.
 
 ### Why an extra function is necessary
@@ -35,7 +35,7 @@ The world contains one fighter with body indices 0…16 in BoneId order. Officer
 
 `arsa_world_update_all_profiles(w, height_m, mass_kg, muscle_ratio)` updates the profile without reset. A separate test verified boundary updates. `arsa_world_set_active` and `arsa_world_set_auto_get_up` take bool, default to enabled and apply without reset. Create a new NativeBody for a clean repeat. Constructor parameter baseline=true gives 75 kg. Main measurements used the standard project profile without baseline.
 
-Pistol impulse and damage are fixed. Each call specifies weapon type (0 pistol, 1 shotgun, 2 rifle), always 0 here. A punch takes a finite float in N·s per call with no standard slider range. The patch exposes no additional settings. Keep the ARSA panel empty until the coordinator connects and verifies individual setters, especially when changing height relative to D2.
+Pistol impulse and damage are fixed. Each call specifies weapon type (0 pistol, 1 shotgun, 2 rifle), always 0 here. A punch takes a finite float in N·s per call with no standard slider range. The patch exposes no additional settings. Keep the ARSA panel empty until the game connects and verifies individual setters, especially when changing height relative to D2.
 
 ## Reproduce from the rullina/kvartal01 root
 

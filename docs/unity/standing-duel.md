@@ -75,7 +75,7 @@ dotnet run -c Release --project unity/Kvartal01/Assets/Kvartal/StandingDuel/Test
 
 In duel.csv, Reset stores initial distance, seed and parameters. Stances are symmetric along Z and the player faces +Z. Actor 0 is blue, 1 red. Input changes commands until the next row for that side. Its timestamp marks step start. Start marks the first windup step. Raise and Ready mark the start and end of guard raising. Contact and Effect mark the collision and target response. Control marks the return of control. Speed is relative in m/s, alignment is the cosine of the angle to the normal, and force and damage use game units. Contact records point and direction. Sort entries within a step by time_s.
 
-Blue starts in A and red in B. Mirrored AI trials swap controller assignments too. Guard-level and distance trials script both fighters. An autonomous opponent responds in Continue, Feint, Counter and Escape. Round-A records continuous manual input through the model console in slow motion, then replays it in Win64 with an autonomous NPC. Native gaming PC behavior, mouse feel, headphone sound and GPU cost require separate checks. Recommended for PC acceptance testing — Sol · High.
+Blue starts in A and red in B. Mirrored AI trials swap controller assignments too. Guard-level and distance trials script both fighters. An autonomous opponent responds in Continue, Feint, Counter and Escape. Round-A records continuous manual input through the model console in slow motion, then replays it in Win64 with an autonomous NPC. Native gaming PC behavior, mouse feel, headphone sound and GPU cost require separate checks.
 
 ## Review page
 

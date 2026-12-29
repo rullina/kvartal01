@@ -2,13 +2,6 @@ name: Bug
 description: Report broken or incorrect behavior or visuals
 labels: ["bug"]
 body:
-  - type: dropdown
-    id: stream
-    attributes:
-      label: Workstream
-      options: [people, anim, bodies, vehicles, school, light, map, yarik, story, sound, weapons, core]
-    validations:
-      required: true
   - type: textarea
     id: steps
     attributes:
@@ -25,27 +18,3 @@ body:
     attributes:
       label: Environment
       placeholder: Win64 on PC, Unity Editor, Wine or CI rig
-  - type: textarea
-    id: prompt
-    attributes:
-      label: Worker prompt
-      value: |
-        Follow [AGENTS.md](https://github.com/rullina/kvartal01/blob/main/AGENTS.md). For file transfers use the [delivery procedure](https://github.com/rullina/kvartal01/blob/main/docs/agents/work.md#delivery).
-
-      description: Define the scope of the fix, acceptance criteria and checks.
-    validations:
-      required: true
-  - type: input
-    id: chatgpt_model
-    attributes:
-      label: Recommended model
-      description: Specify an available model or class. Use an economical model for clear tasks and a strong one for difficult decisions or high risk.
-    validations:
-      required: true
-  - type: input
-    id: reasoning_effort
-    attributes:
-      label: Recommended effort
-      description: Specify supported effort or review depth. Codex examples include Sol Medium, Sol High and Astra High.
-    validations:
-      required: true

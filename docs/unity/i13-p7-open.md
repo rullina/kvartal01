@@ -1,6 +1,6 @@
 # I-13 · Open++ · Vehicle impact on D2
 
-[Task #232](https://github.com/rullina/kvartal01/issues/232) · Astra · High · rullina/kvartal01, base `2f5afcf` · [method](i13-zvezda.md) · [versions and terms](../../credits/i13-zvezda.md).
+[Task #232](https://github.com/rullina/kvartal01/issues/232) · rullina/kvartal01, base `2f5afcf` · [method](i13-zvezda.md) · [versions and terms](../../credits/i13-zvezda.md).
 
 ## Result
 
@@ -45,7 +45,6 @@ python3 tools/unity-i13/check.py "$RUNS/pairs.csv"
 python3 tools/unity-i13/check_cars.py "$RUNS"
 python3 tools/unity-i13/open/check_open.py "$RUNS"
 python3 tools/unity-ci/check_repo.py guard
-python3 tools/unity-status/build_status.py --check
 ```
 
 In open.csv each row represents a variant and seed. In open-path.csv each row represents a solved step. Pelvis X and Z are relative to the start and Y to the floor. foot_m and front_m are signed. back_s is the time offset. Scenarios left/right set X = −0.88/+0.88 m. right80 repeats edge80 geometry. In yaw−/yaw+ the road and car rotate −10°/+10° around the fighter’s start without lateral offset. Impact speeds are 30.04 and 79.97 km/h. In pass the run ends at Z > 15 m on step 769.
@@ -71,4 +70,4 @@ Cells give D2 / native center peaks in centimeters. For each setup seeds 1301, 1
 
 Each of 132 collisions logged one event. The 12 pass runs logged none. No recovery occurred within four seconds of impact. At −10° and 80 km/h the left foot still penetrates (frame 730) and the jump flag persists. At +10° and the same speed the remaining peak exceeds 8 cm. An earlier version selected poses while support remained and drove the pelvis underground on oblique approaches. That version was rejected. The current check verifies support before shifting and rejects any increase in the three peaks relative to moving.
 
-Win64 under Wine passed probe, 84 pairs runs, 24 carStudy trials and 144 openStudy drives. Standard pairs.csv, cars.csv and segments.csv matched the base byte for byte. All 11 geometry checks passed via NUnitLite on .NET 8 with the lab assembly. The coordinator’s combined build, Unity EditMode and manual Windows checks of D2 appearance, sound and performance remain open. Deliver CSV and graphs to the owner separately from Git.
+Win64 under Wine passed probe, 84 pairs runs, 24 carStudy trials and 144 openStudy drives. Standard pairs.csv, cars.csv and segments.csv matched the base byte for byte. All 11 geometry checks passed via NUnitLite on .NET 8 with the lab assembly. The combined build, Unity EditMode and manual Windows checks of D2 appearance, sound and performance remain open. Deliver CSV and graphs to the owner separately from Git.

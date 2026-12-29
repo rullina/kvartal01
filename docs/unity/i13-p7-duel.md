@@ -1,6 +1,6 @@
 # I-13 · D2 duel · #234
 
-Sol · High · base `2f5afcf122c81cd8ba0ade37b064d163acdf466e`. [rullina/kvartal01 task](https://github.com/rullina/kvartal01/issues/234) · [Win64 method](i13-zvezda.md) · [sources](../../credits/i13-zvezda.md).
+Base `2f5afcf122c81cd8ba0ade37b064d163acdf466e`. [rullina/kvartal01 task](https://github.com/rullina/kvartal01/issues/234) · [Win64 method](i13-zvezda.md) · [sources](../../credits/i13-zvezda.md).
 
 ## Contact in scene 1
 
@@ -65,7 +65,6 @@ python3 tools/unity-i13/duel/check.py "$BEFORE_RUNS" "$AFTER_RUNS"
 cmp "$BEFORE_RUNS/cars.csv" "$AFTER_RUNS/cars.csv"
 cmp "$BEFORE_RUNS/segments.csv" "$AFTER_RUNS/segments.csv"
 python3 tools/unity-ci/check_repo.py guard
-python3 tools/unity-status/build_status.py --check
 ```
 
 Both versions passed `-probe`, 84 `-pairs` runs, 24 `-carStudy` trials and 2 `-exchange` runs. All 60 non-duel rows in `pairs.csv` matched. `cars.csv` and `segments.csv` matched byte for byte. Five geometry tests passed on .NET 8 with NUnit and the player’s UnityEngine module. The repository guard and status check passed.

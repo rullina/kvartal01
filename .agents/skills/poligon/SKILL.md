@@ -11,7 +11,7 @@ Follow the language split in `AGENTS.md`. State the decision the user faces. Pre
 
 Save baseline, challenger, hypothesis, acceptance criteria, and nonnegotiable failures. Separate factual quality, style, and cost. Fix context, inputs, tools, constraints, model, effort, retries, and stop rule. Change one factor or attribute effects to the whole bundle.
 
-Include typical, difficult, near-miss, reversed, and fresh holdout cases. Vary one decisive fact in one pair and wording alone in another. For skill value add an unassisted control. Separate automatic selection from explicit invocation.
+Choose cases that could distinguish the versions. Include an unassisted control for skill value. Test activation separately from explicit use. For adoption claims include a near miss, a reversed condition and an unseen case. A single example supports only that example.
 
 ## Run
 
@@ -27,6 +27,6 @@ Report acceptance rate and total tokens across attempts per accepted result at e
 
 ## Challenge
 
-Trace major losses to conditions and consequences. Find false passes. Tighten checks, fix the smallest cause, and retest both versions on original, reversed, and held-out cases. Repeat unstable comparisons fairly or keep findings provisional.
+Trace false passes and material losses to their causes. If authorized to revise, retest both versions on the affected cases and an unseen case before claiming improvement. Report unstable comparisons as provisional.
 
 Choose scoped adoption, further trial, baseline, or rejection. Give a reproducible example, limits, and reversal condition. Quantify only measured gains.

@@ -1,14 +1,12 @@
 ---
 name: task-handoff
-description: On request, prepare one new chat to resume unfinished work. Exclude summaries and parallel assignments.
+description: Prepare one continuation on request, context risk or a major transition. Skip routine summaries and completed tasks.
 ---
 
-Reuse a current transfer or write one self-contained continuation prompt. Follow `AGENTS.md` for language and authority. If finished, report the result. For summaries assign nothing.
+# One continuation
 
-Include in one block
-- Goal, deciding constraint, approved decisions, proposals, prohibitions, preferences, and existing authority. Grant no new permissions.
-- Verified revision, branch or document version, unsaved changes, accessible location, paths, and essential links. Explain how to obtain local changes. Confirm access to actual edits. Never assume shared storage or substitute main for a patch.
-- Verified result, command, environment, gaps, first remaining action, and acceptance check. Recheck affected work after base changes. Justify repeats.
-- Model and effort suited to remaining work, or capability and review depth if unknown. Follow project delivery rules.
+Use a current brief if it still works. For unfinished work give one self-contained continuation at the owner's request, when context loss risks mistakes or at a major transition. A summary or completed task needs no transfer.
 
-Identify mutually exclusive choices awaiting the user. Remove empty fields, obsolete history, secrets, and stray links. Confirm the recipient can start without mistaking advice for approval. Drafting alone never sends messages or opens chats.
+State the goal and deciding constraint. Include the verified revision or document, local changes, accessible inputs, relevant tests and gaps, and the first permitted action with its success check. Preserve decisions, existing authority and stop conditions. Flag proposals and unavailable inputs. A cloud session needs a reachable revision or authorized artifact to use local edits.
+
+Follow `AGENTS.md`. Drop empty fields, history, secrets and personal records. Show the draft, explain the benefit once and continue here. Never open another chat, send context or transfer work without explicit owner approval. Revisit a declined switch only on material change.
