@@ -153,7 +153,9 @@ namespace Kvartal.DemoReactions.Tests
             EditorSceneManager.playModeStartScene = d2Scene;
 
             yield return new EnterPlayMode();
-            yield return Exercise();
+            // Propagate failures through the test iterator before teardown reloads the domain.
+            // A suspended parent can otherwise leave its resume point for the next UnityTest.
+            foreach (var step in Exercise()) yield return step;
             yield return new ExitPlayMode();
         }
 
@@ -173,7 +175,7 @@ namespace Kvartal.DemoReactions.Tests
             }
         }
 
-        static IEnumerator Exercise()
+        static IEnumerable Exercise()
         {
             var bench = Object.FindFirstObjectByType<D1Bench>();
             Assert.IsFalse(bench.enabled);
