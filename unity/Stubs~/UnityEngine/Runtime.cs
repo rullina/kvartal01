@@ -25,6 +25,7 @@ namespace UnityEngine
     public static class Application
     {
         public static string unityVersion => "stub";
+        public static bool isFocused { get; set; } = true;
         public static int ExitCode { get; private set; } = -1;
         public static void Quit(int exitCode) { ExitCode = exitCode; }
     }
