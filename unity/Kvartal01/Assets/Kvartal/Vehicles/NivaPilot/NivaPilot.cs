@@ -333,14 +333,10 @@ namespace Kvartal.Vehicles.Pilot
                 {
                     StopDrivingInput();
                     car.Recover();
+                    note = null;
                 }
-                else if (startedSeated && !DrivingCheck && frame != blockedFrame &&
-                    !ComparisonOpen && car.HasLowRange && RangePressed())
-                {
-                    if (!car.TryToggleRange()) ShowNote(District ? "Остановитесь и повторите переключение" : "Stop and retry the shift");
-                    else if (District) ShowNote(car.LowRange ? "Пониженная передача" : "Обычная передача");
-                    else ShowNote(car.LowRange ? "Low range" : "High range");
-                }
+                else if (startedSeated && !DrivingCheck && frame != blockedFrame && !ComparisonOpen)
+                    HandleTransfer(input.Pedal.Sample != 0);
                 // Scripted checks can request a cabin start. Physical C on entry was crouch.
                 if ((startedSeated || DrivingCheck) && input.ChangeView)
                 {
@@ -534,6 +530,30 @@ namespace Kvartal.Vehicles.Pilot
                 $" dt={Time.unscaledDeltaTime:F3} keys={held} focus={(focused ? 1 : 0)} lock={(locked ? 1 : 0)} menu={(pauseMenu != null && pauseMenu.Paused ? 1 : 0)}");
         }
 
+        void HandleTransfer(bool pedalPressed)
+        {
+            bool range = car.HasLowRange && RangePressed();
+            bool center = car.HasCenterLock && CenterLockPressed();
+            if (!range && !center) return;
+            if (range && center)
+                ShowNote(District ? "Нажимайте N и U по очереди" : "Press N and U separately");
+            else if (car.Speed >= ExitSpeed)
+                ShowNote(District ? "Остановитесь перед переключением" : "Stop before shifting");
+            else if (car.ShiftInProgress)
+                ShowNote(District ? "Идёт переключение. Повторите через мгновение" : "Shift in progress. Try again shortly");
+            else if (range)
+            {
+                if (!car.TryToggleRange()) ShowNote(District ? "Повторите переключение" : "Retry the shift");
+                else if (District) ShowNote(car.LowRange ? "Пониженная передача" : "Обычная передача");
+                else ShowNote(car.LowRange ? "Low range" : "High range");
+            }
+            else if (pedalPressed || !car.TryToggleCenterLock())
+                ShowNote(District ? "Отпустите газ и снова нажмите U" : "Release the accelerator and press U again");
+            else if (District)
+                ShowNote(car.CenterLocked ? "Межосевая блокировка включена" : "Межосевая блокировка выключена");
+            else ShowNote(car.CenterLocked ? "Center locked" : "Center unlocked");
+        }
+
         void ShowNote(string value)
         {
             note = value;
@@ -546,6 +566,15 @@ namespace Kvartal.Vehicles.Pilot
             return Keyboard.current?.escapeKey.wasPressedThisFrame == true;
 #else
             return Input.GetKeyDown(KeyCode.Escape);
+#endif
+        }
+
+        static bool CenterLockPressed()
+        {
+#if ENABLE_INPUT_SYSTEM
+            return Keyboard.current?.uKey.wasPressedThisFrame == true;
+#else
+            return Input.GetKeyDown(KeyCode.U);
 #endif
         }
 
@@ -649,6 +678,25 @@ namespace Kvartal.Vehicles.Pilot
             return new Vector2(look.x * (float)x, look.y * (float)y);
         }
 
+        readonly GUIContent drivingLabel = new GUIContent();
+        (int speed, int gear, bool low, bool locked, bool cabin, bool district) displayed;
+        string speedText;
+
+        string DrivingStatus()
+        {
+            var next = (Mathf.RoundToInt(car.Speed * 3.6f), car.Gear, car.LowRange,
+                car.CenterLocked, CabinView, District);
+            if (speedText != null && displayed == next) return speedText;
+            displayed = next;
+            string gear = displayed.gear < 0 ? "R" : displayed.gear.ToString();
+            if (displayed.low) gear += District ? "П" : "L";
+            string state = District ? (CabinView ? "Салон" : "Снаружи") : (CabinView ? "Interior" : "Exterior");
+            if (displayed.locked) state = District ? "Блокировка" : "Locked";
+            string units = District ? "км/ч" : "km/h";
+            speedText = $"{displayed.speed} {units}  {gear}  {state}";
+            return speedText;
+        }
+
         void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || MenuPaused || GameplayBlocked) return;
@@ -664,29 +712,21 @@ namespace Kvartal.Vehicles.Pilot
             Matrix4x4 previous = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             bool captured = DrivingCheck || ReplayWindow.Virtual || Cursor.lockState == CursorLockMode.Locked;
-            if (Seated)
-            {
-                string gear = car.Gear < 0 ? "R" : car.Gear.ToString();
-                if (car.LowRange) gear += District ? "П" : "L";
-                string camera = CabinView ? "Interior" : "Exterior";
-                if (District)
-                    DrawLabel(layout.HealthOrSpeed, $"{car.Speed * 3.6f:0} км/ч   {gear}   {(CabinView ? "Салон" : "Снаружи")}");
-                else DrawLabel(layout.HealthOrSpeed, $"{car.Speed * 3.6f:0} km/h    {gear}    {camera}");
-            }
+            if (Seated) DrawLabel(layout.HealthOrSpeed, DrivingStatus());
 
             bool enter = captured && !Seated && AtDriverDoor();
             string help = "Click · regain control";
-            if (captured)
+            if (captured && !District)
             {
                 help = "WASD · walk   Shift · run   Space · jump   Ctrl · crouch";
                 if (Seated) help = "WASD · drive   Space · brake   C · camera   R · repair   E · exit" +
-                    (car.HasLowRange ? "   N · range" : "");
+                    (car.HasLowRange ? "   N · range" : "") + (car.HasCenterLock ? "   U · lock" : "");
                 else if (enter) help = "E · drive";
                 if (courtyard && !ComparisonMode && !DrivingCheck && ShowControlHints) help += "   F1 · hints";
             }
             if (ComparisonMode && !Seated && captured)
                 help += "    LMB  fire    F  strike    F2  compare";
-            if (pauseMenu != null) help += "    Esc · pause";
+            if (!District && pauseMenu != null) help += "    Esc · pause";
             if (ComparisonMode) help = help.Replace("·", "–");
             if (District)
             {
@@ -696,9 +736,14 @@ namespace Kvartal.Vehicles.Pilot
                     "WASD   Шаг   Shift   Бег   Пробел   Прыжок   Ctrl   Присесть";
                 if (captured && Seated && car.HasLowRange)
                     help = "WASD Ход  Пробел Тормоз  N Пониженная  C Вид  E Выход  R Ремонт";
+                if (captured && Seated && car.HasCenterLock)
+                    help = "WASD  Пробел Ручник  N Пониж.  U Блокировка  C Вид  E Выход  R Ремонт";
                 if (captured && ShowControlHints) help += "    Esc   Меню";
                 if (captured && !ShowControlHints && Seated)
+                {
                     help = car.HasLowRange && car.Speed < ExitSpeed ? "E   Выход     N   Пониженная" : "E   Выход";
+                    if (car.HasCenterLock && car.Speed < ExitSpeed) help += "     U   Блокировка";
+                }
             }
             if (note != null && Time.unscaledTime < noteUntil) DrawLabel(layout.Note, OneMapText.Ui(note));
             if (ShowControlHints || !captured || enter || Seated)
@@ -708,7 +753,8 @@ namespace Kvartal.Vehicles.Pilot
 
         void DrawLabel(Rect bounds, string value)
         {
-            var text = new GUIContent(value);
+            var text = drivingLabel;
+            text.text = value;
             bounds.width = Mathf.Min(bounds.width, label.CalcSize(text).x + 22f);
             Color previous = GUI.color;
             GUI.color = new Color(.055f, .073f, .078f, .88f);

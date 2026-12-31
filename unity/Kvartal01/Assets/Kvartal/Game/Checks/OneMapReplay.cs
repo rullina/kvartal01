@@ -75,7 +75,8 @@ namespace Kvartal.Game.Checks
                 float distance = Horizontal(d);
                 if (distance <= tolerance) break;
                 if (distance < best-.04f) { best = distance; last = testFrame; }
-                Expect(testFrame-last < (timing==null?175:350), $"walk blocked to={point:F2} remaining={distance:F2}");
+                if (testFrame-last >= (timing==null?175:350))
+                    Expect(false, $"walk blocked to={point:F2} remaining={distance:F2}");
                 float turn = Mathf.DeltaAngle(view.transform.eulerAngles.y, Bearing(d));
                 bool onward = Mathf.Abs(turn) <= 24;
                 Type(onward ? Key.W : Key.None, onward && distance > 3 ? Key.LeftShift : Key.None,
@@ -86,11 +87,11 @@ namespace Kvartal.Game.Checks
             Expect(!pilot.IsDriving && pilot.WalkingController.enabled, "lost walker");
         }
 
-        IEnumerable WheelTo(Vector3[] route, int start, int end, bool reverse)
+        IEnumerable WheelTo(Vector3[] route, int start, int end, bool reverse, bool parkOnReturn = false)
         {
             var car = pilot.ActiveCar;
             var tr = car.transform;
-            var steeringBody = !reverse && car==guide.Patrol ? car.GetComponent<Rigidbody>() : null;
+            var steeringBody = (parkOnReturn || (!reverse && car==guide.Patrol)) ? car.GetComponent<Rigidbody>() : null;
             int sign = end>start ? 1 : -1;
             float high = 0;
             int at = start, last = testFrame;
@@ -107,7 +108,8 @@ namespace Kvartal.Game.Checks
                     continue;
                 }
                 if (remaining < lastBest-.1f) { lastBest=remaining; last=testFrame; }
-                Expect(testFrame-last < (timing==null?230:460),$"car stuck at={at} target={route[at]:F2} car={tr.position:F2} heading={tr.eulerAngles.y:F1}");
+                if (testFrame-last >= (timing==null?230:460))
+                    Expect(false, $"car stuck at={at} target={route[at]:F2} car={tr.position:F2} heading={tr.eulerAngles.y:F1}");
                 var before = at-sign<0 || at-sign>=route.Length ? new Vector3(0,0,-9) : route[at-sign];
                 var along = Vector3.ProjectOnPlane(route[at]-before, Vector3.up).normalized;
                 float ahead = Mathf.Clamp(3.4f+car.Speed*.65f,4.1f,7f);
@@ -119,14 +121,18 @@ namespace Kvartal.Game.Checks
                     lookAt = route[at]+Vector3.ClampMagnitude(next,ahead-left);
                 }
                 float turn = Mathf.DeltaAngle(tr.eulerAngles.y+(reverse?180:0),Bearing(lookAt-tr.position))*(reverse?-1:1);
-                // Allow for steering lag on the taller patrol car. A wheel can rise on
-                // impact and the chassis keeps turning while the driver releases A or D.
+                // Anticipate yaw while the driver releases A or D. The same
+                // correction requires opposite steering when reversing.
                 if (steeringBody)
-                    turn-=Mathf.Clamp(steeringBody.angularVelocity.y*Mathf.Rad2Deg*.16f,-9f,9f);
-                // Keep the parking approach at the street speed in reverse. A wheel
-                // crossing a fallen actor can yaw the car during the steering delay.
+                {
+                    float lead = Mathf.Clamp(steeringBody.angularVelocity.y*Mathf.Rad2Deg*.16f,-9f,9f);
+                    turn += reverse ? lead : -lead;
+                }
                 float target = at==end ? Mathf.Clamp(remaining*.55f,2.6f,5) :
                     reverse || at<8 ? 4.3f : 6.1f;
+                // Approach the last turn over uneven wheel supports without
+                // accelerating back to 5 m/s on the final waypoint.
+                if (parkOnReturn && (at == end || at + sign == end)) target = Mathf.Min(target,3.4f);
                 high = Mathf.Max(high,car.Speed);
                 Key pedal = car.Speed < target ? (reverse? Key.S:Key.W) : Key.None;
                 Key steer = Mathf.Abs(turn) < 1.8f ? Key.None : turn>0 ? Key.D : Key.A;
@@ -523,6 +529,8 @@ namespace Kvartal.Game.Checks
                 for(int i=0;i<85;i++) {Type(fire:true); yield return null;}
                 foreach(var step in KeyTap(Key.None,35)) yield return step;
                 Expect(session.Shots==1,"no dirty ammo");
+                foreach (var step in CheckParkedTransfer()) yield return step;
+                Expect(session.Shots == 1, "ammo retained during vehicle change");
                 foreach(var step in KeyTap(Key.F7)) yield return step;
                 foreach(var step in KeyTap(Key.Digit2)) yield return step;
                 Expect(!owner.Lanes[1].Visible,"module still present");
@@ -538,6 +546,10 @@ namespace Kvartal.Game.Checks
                     health.Hp==100 && !pilot.IsDriving && guide.Niva.isActiveAndEnabled,"dirty state");
                 foreach(var unit in owner.Lanes)
                     Expect(unit.Visible && unit.Alive && !unit.Pinned && unit.Life>99 && unit.Panel.activeSelf,"dirty rig");
+                Expect(guide.Niva.HasCenterLock && !guide.Niva.CenterLocked && !guide.Niva.LowRange &&
+                    guide.Niva.Gear == 1 && !guide.Patrol.HasCenterLock && !guide.Patrol.CenterLocked &&
+                    !guide.Patrol.LowRange, "dirty transfer after restart");
+                Debug.Log("KV-TRANSFER fresh=True high=True unlocked=True");
                 Debug.Log("KV-SUITE CLEAN camera=1 player=1 hp=100 shots=0 holds=0 rigs=3");
             }
             else if (test=="foot")

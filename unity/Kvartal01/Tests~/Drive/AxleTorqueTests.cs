@@ -7,7 +7,7 @@ namespace Kvartal.Vehicles.Drive.Tests
     {
         // Fixed body over four independent pads. At rest on level ground, -Fz
         // isolates tractive force without rolling resistance or chassis drag.
-        private sealed class Stand : IChassisBody, IGroundProbe
+        internal sealed class Stand : IChassisBody, IGroundProbe
         {
             private readonly PlaneGround pad = new PlaneGround();
             public readonly Chassis Car;
@@ -16,7 +16,7 @@ namespace Kvartal.Vehicles.Drive.Tests
             public float RightFrontHeight;
             public double Mass { get; }
             public Vector3 Position => Vector3.Zero;
-            public Quaternion Rotation => Quaternion.Identity;
+            public Quaternion Rotation { get; set; } = Quaternion.Identity;
             public Vector3 LinearVelocity { get; set; }
             public Vector3 AngularVelocity { get; set; }
             public bool Sleeping { get; set; }

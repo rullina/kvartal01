@@ -61,6 +61,13 @@ namespace Kvartal.Vehicles.Pilot
         public double SteeringRadians => chassis?.Steer ?? 0;
         public bool OpenAxles => chassis?.Spec.OpenAxleDifferentials == true;
         public int ContactSurface(int wheel) => chassis.Wheels[wheel].Surface;
+        public double WheelLoadN(int wheel) => chassis.Wheels[wheel].LoadN;
+        public double WheelSlipRatio(int wheel) => chassis.Wheels[wheel].SlipRatio;
+        public float YawRateDeg => body.angularVelocity.y * Mathf.Rad2Deg;
+        public bool HasCenterLock => chassis?.HasCenterLock == true;
+        public bool CenterLocked => chassis?.CenterLocked == true;
+        internal bool ShiftInProgress => chassis != null && chassis.Shift > 0;
+        internal bool TryToggleCenterLock() => chassis != null && chassis.TryToggleCenterLock();
         public bool HasLowRange => chassis?.HasLowRange == true;
         public bool LowRange => chassis?.LowRange == true;
         internal bool TryToggleRange() => chassis != null && chassis.TryToggleRange();
@@ -105,7 +112,11 @@ namespace Kvartal.Vehicles.Pilot
             body = GetComponent<Rigidbody>();
             var spec = DriveSettings ?? DriveSpec.Niva();
             // Leave procedural vehicles and the shared factory defaults unchanged.
-            if (DriveSettings == null) spec.OpenAxleDifferentials = true;
+            if (DriveSettings == null)
+            {
+                spec.OpenAxleDifferentials = true;
+                spec.SelectableCenterLock = true;
+            }
             body.mass = (float)spec.Kg;
             body.centerOfMass = NivaAxes.ToUnity(spec.Com);
             chassis = new Chassis(spec, new PhysXBody(body), new RoadProbe(gameObject.scene.GetPhysicsScene(), this));
@@ -558,9 +569,6 @@ namespace Kvartal.Vehicles.Pilot
             // The signed axis alone cannot distinguish W+S (brake) from coasting.
             chassis.Command(bothPedals ? 1 : Mathf.Max(input.y, 0f),
                 bothPedals ? 1 : Mathf.Max(-input.y, 0f), input.x, brake);
-            // The airborne tyre model carries its last rolling speed until the next contact.
-            if (Vector3.Dot(body.rotation * Vector3.up, Vector3.up) < .25f)
-                foreach (Wheel wheel in chassis.Wheels) wheel.Speed = 0;
 
             chassis.Supports = WheelSupports;
             chassis.MudAt = MudAt;

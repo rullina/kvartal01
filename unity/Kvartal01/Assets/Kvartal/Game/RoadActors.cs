@@ -216,6 +216,106 @@ namespace Kvartal.Game.Checks
 {
     public sealed partial class GameReplay
     {
+        // The Niva's lower native box and chassis have the same footprint and floor.
+        // Check the solver pose, independent of the interpolated camera and the 5.75 m search.
+        static float RoadHullGap(Rigidbody car,SchoolFixtures actor,bool wholeBody,out bool under)
+        {
+            var inverse=Quaternion.Inverse(car.rotation);
+            var half=NivaPilotCar.ColliderSize*.5f;
+            float gap=float.PositiveInfinity;
+            under=false;
+            int count=wholeBody ? actor.PartCount : 2;
+            for(int i=0;i<count;i++)
+            {
+                int part=wholeBody || i==0 ? i : actor.AimPart(false,true);
+                var p=inverse*(actor.Part(part).position-car.position)-NivaPilotCar.ColliderCenter;
+                float edge=Mathf.Max(Mathf.Abs(p.x)-half.x,Mathf.Abs(p.z)-half.z);
+                gap=Mathf.Min(gap,edge);
+                // A low pelvis or chest actually under the chassis. Match the hull depth tolerance.
+                if(edge<=0 && p.y<=-half.y+.05f) under=true;
+            }
+            return gap;
+        }
+
+        IEnumerable ClearRoadObstruction(KvartalGame game,Rigidbody car,long[] since)
+        {
+            int mask=0;
+            var life=new float[game.Road.Length];
+            for(int i=0;i<game.Road.Length;i++)
+            {
+                var a=game.Road[i];
+                life[i]=a.Life;
+                float gap=RoadHullGap(car,a,false,out bool under);
+                if(since[i]==0 || !under || a.UnableToStand) continue;
+                Expect(a.Pose.Tick-since[i]>=120 && a.Fell && a.Alive && a.Pose.Grounded &&
+                    !a.Recovered && game.NearbyCar(a.Part(0).position)==car,"sustained road obstruction");
+                mask|=1<<i;
+                Debug.Log(FormattableString.Invariant($"KV-ROAD BLOCKED id={i} tick={a.Pose.Tick} held={a.Pose.Tick-since[i]} gap={gap:F3} tyres={a.TyreSteps}"));
+            }
+            if(mask==0)
+            {
+                Debug.Log("KV-ROAD OBSTRUCTION observed=False");
+                yield break;
+            }
+            // Preserve the original deadline for every unobstructed actor.
+            for(int i=0;i<game.Road.Length;i++)
+                if((mask&(1<<i))==0)
+                {
+                    var a=game.Road[i];
+                    Expect(a.UnableToStand ? a.Pose.Grounded : a.Pose.Standing && a.Recovered,"unobstructed recovery");
+                }
+
+            var start=car.position;
+            var forward=car.rotation*Vector3.forward;
+            var released=new long[game.Road.Length];
+            int brake=0,wait=0,stood=0;
+            bool braking=false;
+            for(int frame=0;;frame++)
+            {
+                Expect(pilot.IsDriving && pilot.ActiveCar==guide.Niva && game.RoadHits==4,"road clearance driver or impact");
+                bool clear=true, recovered=true;
+                for(int i=0;i<game.Road.Length;i++)
+                {
+                    var a=game.Road[i];
+                    Expect(a.CarHits==1 && a.Alive && a.Fired==0 && a.Life>=life[i]-.01f,"additional road injury");
+                    if((mask&(1<<i))==0) continue;
+                    float gap=RoadHullGap(car,a,false,out _);
+                    if(gap<=0) released[i]=0;
+                    else if(released[i]==0)
+                    {
+                        released[i]=a.Pose.Tick;
+                        Debug.Log(FormattableString.Invariant($"KV-ROAD CLEAR id={i} tick={a.Pose.Tick} gap={gap:F3} travel={Vector3.Dot(car.position-start,forward):F3}"));
+                    }
+                    if(a.Pose.Standing || a.Recovered)
+                        Expect(gap>0 && released[i]>0 && a.Pose.Tick>released[i],"stood before chassis cleared");
+                    float margin=RoadHullGap(car,a,true,out _);
+                    if(a.Pose.Standing && a.Recovered && (stood&(1<<i))==0)
+                    {
+                        stood|=1<<i;
+                        Debug.Log(FormattableString.Invariant($"KV-ROAD STAND id={i} tick={a.Pose.Tick} after={a.Pose.Tick-released[i]} anchors={margin:F3} tyres={a.TyreSteps}"));
+                    }
+                    clear &= margin>.12f && !game.NearbyCar(a.Part(0).position);
+                    recovered &= a.Pose.Standing && a.Recovered && !a.UnableToStand;
+                }
+                if(!braking && clear && Vector3.Dot(car.position-start,forward)>1f) braking=true;
+                if(!braking) Expect(frame<360,"Niva did not drive clear");
+                else if(car.linearVelocity.magnitude>.09f || brake<20)
+                    Expect(++brake<300,"Niva failed to stop after clearance");
+                else
+                {
+                    Expect(clear && guide.Niva.Contacts==4,"obstruction returned after braking");
+                    if(recovered)
+                    {
+                        Debug.Log(FormattableString.Invariant($"KV-ROAD RECOVERED mask={mask} hits={game.RoadHits} travel={Vector3.Dot(car.position-start,forward):F3} wait={wait}"));
+                        break;
+                    }
+                    Expect(++wait<960,"road recovery after clearance");
+                }
+                Type(braking ? Key.Space : Key.W);
+                yield return null;
+            }
+        }
+
         IEnumerable DriveContacts(KvartalGame game,Vector3[] route,int park,bool patrol)
         {
             foreach(var key in new[]{Key.F7,Key.T}) foreach(var step in KeyTap(key,10)) yield return step;
@@ -243,15 +343,28 @@ namespace Kvartal.Game.Checks
             Expect(moved==4 && game.RoadHits==4,"native road impacts "+moved);
             foreach(var unit in game.Road)
                 Debug.Log(FormattableString.Invariant($"KV-HULL engine={unit.Engine} native={unit.VehicleSteps} surface={unit.SurfaceTicks} deep={unit.Deepest:F3} high={unit.PeakHeight:F3}"));
+            var niva=!patrol && game.RoadEngine==1 ? guide.Niva.GetComponent<Rigidbody>() : null;
+            var since=niva ? new long[game.Road.Length] : null;
             for(int wait=0;wait<960;wait++)
             {
                 bool settled=true;
                 foreach(var unit in game.Road)
                     settled &= unit.UnableToStand ? unit.Pose.Grounded : unit.Pose.Standing && unit.Recovered;
+                if(niva)
+                    for(int i=0;i<game.Road.Length;i++)
+                    {
+                        var a=game.Road[i];
+                        RoadHullGap(niva,a,false,out bool under);
+                        if(since[i]!=0) Expect(!a.Pose.Standing && !a.Recovered,"stood under parked Niva");
+                        if(!under || !a.Pose.Grounded || niva.linearVelocity.magnitude>.15f) since[i]=0;
+                        else if(since[i]==0) since[i]=a.Pose.Tick;
+                        Expect(game.RoadHits==4 && a.CarHits==1 && a.Fired==0,"repeat contact while parked");
+                    }
                 if(wait>120 && settled) break;
                 Type();
                 yield return null;
             }
+            if(niva) foreach(var step in ClearRoadObstruction(game,niva,since)) yield return step;
             foreach(var actor in game.Road)
             {
                 Debug.Log($"KV-ROAD AFTER engine={actor.Engine} alive={actor.Alive} fell={actor.Fell} standing={actor.Pose.Standing} prone={actor.Pose.Grounded} severe={actor.UnableToStand} hip={actor.Pose.Pelvis.Y:F2} chest={actor.Pose.Chest.Y:F2} up={actor.Pose.TorsoUp:F2} feet={actor.Pose.FootY:F2} offset={actor.Pose.SupportOffset:F2} tick={actor.Pose.Tick} hipPos={actor.Part(0).position:F2} vehicle={game.NearbyCar(actor.Part(0).position)!=null} tyreSteps={actor.TyreSteps} balance={actor.RoadBalanceSteps}");

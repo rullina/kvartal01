@@ -13,6 +13,9 @@ namespace Kvartal.Game.Checks
         readonly int previousTarget;
         readonly DriveTraceCapture drive;
         readonly List<(int frame, ReplayRoute.Stage stage, float ms, bool focus, bool active)> frames = new(4096);
+        // Fixed-step state before applying the new command. Order: FL, RL, FR, RR.
+        readonly List<(int frame, double time, float z, int gear, double rpm, double steer,
+            float yaw, Vector4 load, Vector4 slip)> wheels = new(8192);
         ReplayRoute.Stage previousStage;
         bool previousFocus, previousActive;
 
@@ -51,6 +54,19 @@ namespace Kvartal.Game.Checks
             var car = pilot.ActiveCar;
             if (!car) return;
             var p = car.transform.position;
+            if (kind == "apply" && accepted && pilot.IsDriving)
+            {
+                if (wheels.Count >= 32768) throw new InvalidOperationException("wheel trace overflow");
+                var n = new Vector4();
+                var slip = new Vector4();
+                for (int i = 0; i < 4; ++i)
+                {
+                    n[i] = (float)car.WheelLoadN(i);
+                    slip[i] = (float)car.WheelSlipRatio(i);
+                }
+                wheels.Add((Time.frameCount, Time.fixedTimeAsDouble, p.z, car.Gear, car.EngineRpm,
+                    car.SteeringRadians, car.YawRateDeg, n, slip));
+            }
             drive.Record(kind, Time.frameCount, source, Time.realtimeSinceStartupAsDouble * 1000d,
                 Time.fixedTimeAsDouble * 1000d, Time.unscaledDeltaTime * 1000d, Application.isFocused,
                 Cursor.lockState == CursorLockMode.Locked, pilot.MenuPaused, Time.timeScale <= 0f,
@@ -63,6 +79,12 @@ namespace Kvartal.Game.Checks
             output.WriteLine("frame,stage,ms,focus,active");
             foreach (var f in frames)
                 output.WriteLine(FormattableString.Invariant($"{f.frame},{f.stage},{f.ms:F4},{f.focus},{f.active}"));
+            string wheelPath = Path.Combine(Path.GetDirectoryName(path), "wheels.csv");
+            using var data = new StreamWriter(new FileStream(wheelPath, FileMode.CreateNew, FileAccess.Write));
+            data.WriteLine("frame,time_s,z,gear,rpm,steer_rad,yaw_deg_s,fl_N,rl_N,fr_N,rr_N,fl_slip,rl_slip,fr_slip,rr_slip");
+            foreach (var w in wheels)
+                data.WriteLine(FormattableString.Invariant(
+                    $"{w.frame},{w.time:F5},{w.z:F3},{w.gear},{w.rpm:F1},{w.steer:F5},{w.yaw:F3},{w.load.x:F1},{w.load.y:F1},{w.load.z:F1},{w.load.w:F1},{w.slip.x:F5},{w.slip.y:F5},{w.slip.z:F5},{w.slip.w:F5}"));
             Debug.Log($"KV-TIMING END intervals={frames.Count} capture={Time.captureDeltaTime}");
         }
 

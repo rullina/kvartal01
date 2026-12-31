@@ -116,6 +116,7 @@ namespace Kvartal.Game.Checks
             var car=pilot.ActiveCar;
             Expect(car && (car==guide.Niva)!=patrol && car.Contacts==4,"driver and four wheels");
             Expect(car.HasLowRange!=patrol && car.OpenAxles!=patrol,"vehicle drivetrain");
+            Expect(car.HasCenterLock!=patrol && !car.CenterLocked,"transfer availability");
             string surfaces=$"{car.ContactSurface(0)},{car.ContactSurface(1)},{car.ContactSurface(2)},{car.ContactSurface(3)}";
             float outside=Vector3.Distance(view.transform.position,car.transform.position);
             foreach (var step in KeyTap(Key.C,20)) yield return step;
@@ -168,18 +169,75 @@ namespace Kvartal.Game.Checks
             foreach(var step in KeyTap(Key.E,35)) yield return step;
             var car = guide.Niva;
             Expect(pilot.IsDriving && pilot.ActiveCar==car && car.HasLowRange && !car.LowRange,"Niva high");
+            Expect(car.HasCenterLock && !car.CenterLocked,"free center on entry");
+            Type(Key.N, Key.U);
+            yield return null;
+            foreach (var step in KeyTap(Key.None, 30)) yield return step;
+            Expect(!car.CenterLocked && !car.LowRange, "simultaneous transfer commands rejected");
+            foreach (var step in KeyTap(Key.U, 2)) yield return step;
+            foreach (var step in KeyTap(Key.N, 3)) yield return step;
+            Photo("niva-retry");
+            foreach (var step in KeyTap(Key.None, 32)) yield return step;
+            Expect(car.CenterLocked && !car.LowRange, "no queued range shift");
+            foreach (var step in KeyTap(Key.Escape, 10)) yield return step;
+            Expect(pilot.MenuPaused && Time.timeScale == 0, "pause in driver seat");
+            foreach (var step in KeyTap(Key.U, 4)) yield return step;
+            foreach (var step in KeyTap(Key.N, 4)) yield return step;
+            foreach (var step in KeyTap(Key.Escape, 25)) yield return step;
+            Expect(!pilot.MenuPaused && Time.timeScale == 1 && car.CenterLocked && !car.LowRange, "paused transfer input ignored");
+            Debug.Log("KV-TRANSFER simultaneousRejected=True lateShift=False pausedIgnored=True");
             foreach(var step in KeyTap(Key.N,40)) yield return step;
-            Expect(car.LowRange,"Niva low selected");
+            Expect(car.LowRange && car.CenterLocked,"Niva low selected without unlocking");
+            Photo("niva-locked-low");
             for(int i=0;i<60;i++) { Type(Key.W); yield return null; }
             float speed = car.Speed;
             Expect(speed>1,"Niva drives in low");
             foreach(var step in KeyTap(Key.N,5)) yield return step;
             Expect(car.LowRange,"range locked in motion");
+            foreach(var step in KeyTap(Key.U,5)) yield return step;
+            Expect(car.CenterLocked && car.Speed>.15f,"moving center lock rejected");
             for(int i=0;i<240 && car.Speed>.09f;i++) { Type(Key.Space); yield return null; }
             Expect(car.Speed<.15f,"Niva stopped");
             foreach(var step in KeyTap(Key.N,40)) yield return step;
-            Expect(!car.LowRange,"Niva high restored");
+            Expect(!car.LowRange && car.CenterLocked,"Niva high restored");
+            foreach(var step in KeyTap(Key.U,40)) yield return step;
+            Expect(!car.CenterLocked && !car.LowRange,"unlock at rest");
+            Photo("niva-unlocked");
+            foreach (var key in new[] { Key.U, Key.N })
+                foreach (var step in KeyTap(key, 40)) yield return step;
+            Expect(car.CenterLocked && car.LowRange, "engaged before recovery");
+            foreach (var step in KeyTap(Key.R, 45)) yield return step;
+            Expect(pilot.IsDriving && car.Gear == 1 && !car.LowRange && !car.CenterLocked &&
+                car.Speed < .15f && car.Contacts == 4, "recovery clears the transfer");
+            Debug.Log("KV-CENTER lock=True low=True movingRejected=True unlocked=True recovered=True");
             Debug.Log($"KV-RANGE lowSpeed={speed:F2} movingLock=ok stopped={car.Speed:F2} restored=high");
+        }
+
+        // Leave the Niva parked in low with the centre locked across a change
+        // of driver and a trip to school. Restart must discard both selections.
+        IEnumerable CheckParkedTransfer()
+        {
+            var niva = guide.Niva;
+            var patrol = guide.Patrol;
+            foreach (var step in VisitStop(7)) yield return step;
+            foreach (var key in new[] { Key.E, Key.N, Key.U })
+                foreach (var step in KeyTap(key, 40)) yield return step;
+            Expect(pilot.IsDriving && pilot.ActiveCar == niva && niva.LowRange && niva.CenterLocked, "dirty transfer");
+            foreach (var step in KeyTap(Key.E, 35)) yield return step;
+            Expect(!pilot.IsDriving && niva.LowRange && niva.CenterLocked, "park retains transfer");
+            foreach (var step in VisitStop(8)) yield return step;
+            foreach (var key in new[] { Key.E, Key.N, Key.U })
+                foreach (var step in KeyTap(key, 32)) yield return step;
+            Expect(pilot.IsDriving && pilot.ActiveCar == patrol && !patrol.LowRange && !patrol.CenterLocked &&
+                niva.LowRange && niva.CenterLocked, "independent transfers");
+            foreach (var step in KeyTap(Key.E, 35)) yield return step;
+            foreach (var step in VisitStop(7)) yield return step;
+            foreach (var step in KeyTap(Key.E, 35)) yield return step;
+            Expect(pilot.IsDriving && pilot.ActiveCar == niva && niva.LowRange && niva.CenterLocked, "return to Niva");
+            foreach (var step in KeyTap(Key.E, 35)) yield return step;
+            foreach (var step in KeyTap(Key.F11, 35)) yield return step;
+            Expect(guide.AtGate && !pilot.IsDriving && niva.LowRange && niva.CenterLocked, "school with parked Niva");
+            Debug.Log("KV-TRANSFER parked=True patrolIndependent=True reentry=True gate=True");
         }
 
         IEnumerable CheckForward(Vector3[] route, int park)
@@ -202,10 +260,15 @@ namespace Kvartal.Game.Checks
             Photo("cabin");
             foreach(var step in KeyTap(Key.C,25)) yield return step;
             Debug.Log($"KV-ONE DRIVE frame={testFrame} cabin=checked");
+            long stationStart = stand.Pose.Tick;
             float departure=metres;
             foreach(var step in WheelTo(route,park-1,1,false)) yield return step;
             Expect(city.CellAt(tr.position)=="Q02" && metres-departure>245 && noWheels<16,"Q02 support");
             Photo("park");
+            long stationPark = stand.Pose.Tick;
+            Expect(stationStart >= 120 && stationStart == stationPark && stand.Pose.Standing,
+                "undisturbed distant school fixture should rest during the drive");
+            Debug.Log($"KV-DRIVE STATION start={stationStart} parked={stationPark} health={stand.Life} standing={stand.Pose.Standing}");
             Debug.Log($"KV-ONE FORWARD frame={testFrame} distance={metres-departure:F2} p={tr.position:F2} wheels={car.Contacts}");
             foreach(var step in KeyTap(Key.E,35)) yield return step;
             Expect(!pilot.IsDriving && pilot.CanUseWeapon && Horizontal(pilot.PlayerPosition-tr.position)<4,"Niva exit");
@@ -214,13 +277,15 @@ namespace Kvartal.Game.Checks
             Debug.Log($"KV-ONE EXIT frame={testFrame} metres={metres:F2} officers={squad.Count}");
             foreach(var step in KeyTap(Key.F2,30)) yield return step;
             Expect(stand.NearStand && Horizontal(parked-tr.position)<.2f,"parked car moved");
+            Expect(stand.Pose.Tick > stationPark, "school fixture awake on return");
+            Debug.Log($"KV-DRIVE WAKE tick={stand.Pose.Tick}");
             foreach(var step in KeyTap(Key.F11,30)) yield return step;
             Expect(guide.AtGate && stand.Visible && Horizontal(parked-tr.position)<.2f,"back to gate");
             foreach(var key in new[]{Key.M,Key.Digit7,Key.Enter,Key.E})
                 foreach (var step in KeyTap(key,20)) yield return step;
             Expect(pilot.ActiveCar==car && pilot.IsDriving && city.CellAt(tr.position)=="Q02","find parked car");
             float progress=metres;
-            foreach(var step in WheelTo(route,2,park,true)) yield return step;
+            foreach(var step in WheelTo(route,2,park,true,parkOnReturn:true)) yield return step;
             Expect(city.CellAt(tr.position)=="Q01" && metres-progress>238 && car.Contacts==4,"return to Q01");
             Debug.Log($"KV-ONE RETURN frame={testFrame} reverse={metres-progress:F2} p={tr.position:F2} wheels={car.Contacts}");
         }

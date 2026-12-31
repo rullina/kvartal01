@@ -12,6 +12,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             if (!enabled)
             {
                 // The native body is still lying. FinishRise would replace it with a standing one.
+                DiscardPreparation();
                 rising = 0;
                 still = 0;
             }

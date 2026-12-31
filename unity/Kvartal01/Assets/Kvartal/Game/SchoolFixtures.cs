@@ -286,7 +286,11 @@ namespace Kvartal.Game
                 }
                 sdk = loaded;
             }
-            backend = arsa ? (IRoomBackend)new ArsaBackend() : new OpenBackend(sdk);
+            bool prepareDuringRise = false;
+#if KVARTAL_ONE_MAP
+            prepareDuringRise = RoadUnit;
+#endif
+            backend = arsa ? (IRoomBackend)new ArsaBackend() : new OpenBackend(sdk, prepareDuringRise);
             native = new DemoSession(backend);
             status = arsa ? "ARSA" : "Open Delirium++";
             Require(native.Init(new SessionConfig(60,0,ArsaBackend.Flat,
@@ -535,6 +539,22 @@ namespace Kvartal.Game
             BeginActorTick();
         }
 
+#if KVARTAL_ONE_MAP
+        // Only pristine standing fixtures can rest. Recheck inputs and both
+        // vehicle contacts each fixed step. Never queue missed simulation time.
+        bool RestWhileDriving()
+        {
+            if (GroupMember || !world || !range.Pilot.IsDriving || RoadDiagnostics ||
+                native.Tick < 120 || !Pose.Standing || Held || dragging || grabRequested ||
+                vehicle != null || shotPanel != null || Hits != 0 || CarHits != 0 ||
+                TyreSteps != 0 || Fell || UnableToStand || Provoked || reacting ||
+                response.Active || LooseCount != 0 || weapon || plate || !Alive || Life < 100)
+                return false;
+            Vector3 point = PartPosition(0);
+            return (point - range.Pilot.PlayerPosition).sqrMagnitude > 48 * 48 && !owner.NearbyCar(point);
+        }
+#endif
+
         internal void BeginActorTick()
         {
             if (native==null) return;
@@ -544,6 +564,7 @@ namespace Kvartal.Game
                 if (RestingGroup()) return;
                 if (!GroupMember) arenaFx?.Draw();
                 if (world && !RoadUnit && (!GroupMember || dragging)) GrabControl();
+                if (RestWhileDriving()) return;
 #endif
                 carry+=Time.fixedDeltaTime;
                 AdvanceActor();

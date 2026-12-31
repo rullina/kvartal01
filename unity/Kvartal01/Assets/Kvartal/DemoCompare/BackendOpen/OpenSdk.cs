@@ -132,30 +132,35 @@ namespace Kvartal.DemoCompare.BackendOpen
 
         // A native floor is limited to 100 m each way. Keep the original mesh
         // around spawn, then append disjoint 40 m tiles ahead of a moving body.
-        internal static float FloorCentre(float at) => Math.Abs(at) < 90f ? 0f : (float)Math.Round(at);
+        internal const int TileHalf = 20;
+        const int FloorMargin = 6;
+        internal static float FloorCentre(float at, bool tiled = false) =>
+            Math.Abs(at) < (tiled ? TileHalf - FloorMargin : 90f) ? 0f : (float)Math.Round(at);
 
         internal void ExtendFloor(IntPtr world, float centreX, float centreY,
-            System.Collections.Generic.HashSet<(int, int)> tiles, float x, float y)
+            System.Collections.Generic.HashSet<(int, int)> tiles, float x, float y, bool tiled = false)
         {
-            const int half = 20, size = 2 * half, margin = 6;
+            const int half = TileHalf, size = 2 * half, margin = FloorMargin;
+            float initialHalf = tiled ? TileHalf : FloorHalf;
             x -= centreX;
             y -= centreY;
-            if (Math.Abs(x) < FloorHalf - margin && Math.Abs(y) < FloorHalf - margin) return;
+            if (Math.Abs(x) < initialHalf - margin && Math.Abs(y) < initialHalf - margin) return;
             int Column(float coordinate) => (int)Math.Floor((coordinate + half) / size);
             int x1 = Column(x + margin), y1 = Column(y + margin);
             for (int i = Column(x - margin); i <= x1; ++i)
             for (int j = Column(y - margin); j <= y1; ++j)
             {
                 int dx = i * size, dy = j * size;
-                if (Math.Abs(dx) < FloorHalf && Math.Abs(dy) < FloorHalf || tiles.Contains((i,j))) continue;
+                if (Math.Abs(dx) < initialHalf && Math.Abs(dy) < initialHalf || tiles.Contains((i,j))) continue;
                 Check(addFloor(world, centreX + dx, centreY + dy, 0f, half));
                 tiles.Add((i,j));
             }
         }
 
         // tuning null: the SDK's own fighter. x, y: where it stands, in the SDK's axes.
+        internal const int WarmupSteps = 45;
         internal void CreatePair(out IntPtr world, out IntPtr agent, BodyTuning tuning = null,
-            float x = 0f, float y = 0f)
+            float x = 0f, float y = 0f, bool warmUp = true, bool tiled = false)
         {
             if (library == IntPtr.Zero || build == IntPtr.Zero)
                 throw new InvalidOperationException("Open Delirium++: The SDK is closed.");
@@ -171,7 +176,7 @@ namespace Kvartal.DemoCompare.BackendOpen
                 }
                 world = newWorld();
                 if (world == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: Failed to create the world.");
-                Check(addFloor(world, FloorCentre(x), FloorCentre(y), 0f, FloorHalf));
+                Check(addFloor(world, FloorCentre(x, tiled), FloorCentre(y, tiled), 0f, tiled ? TileHalf : FloorHalf));
                 // Rotate the default build to face Unity +Z and use the same fixed seed after reset.
                 if (x != 0f || y != 0f)
                 {
@@ -184,7 +189,8 @@ namespace Kvartal.DemoCompare.BackendOpen
                 if (tuning != null) Override(agent, tuning.open);
                 Check(balance(agent, world, IntPtr.Zero, IntPtr.Zero));
                 if (tuning != null) Hold(agent, tuning.open);
-                for (int i = 0; i < 45; i++) Check(Step(agent, world, 1f / 60));
+                if (warmUp)
+                    for (int i = 0; i < WarmupSteps; i++) Check(Step(agent, world, 1f / 60));
                 liveActors++;
             }
             catch

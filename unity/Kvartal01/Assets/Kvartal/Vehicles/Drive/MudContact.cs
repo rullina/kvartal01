@@ -32,11 +32,13 @@ namespace Kvartal.Vehicles.Drive
             return best - w.MudSink;
         }
 
+        internal static double Resistance(Wheel w) => w.LoadN * w.Mud * (.082 + .014 * w.Rut);
+
         // The soil wedge resists translation even when drive saturates the contact.
         // Its impulse cannot reverse the velocity at a standstill.
         internal static double Drag(Wheel w, double vx, double normalMass, double dt) =>
             Math.Sign(vx) * Math.Min(Math.Abs(vx) * normalMass * .24 / dt,
-                w.LoadN * w.Mud * (.082 + .014 * w.Rut));
+                Resistance(w));
 
         // Wheel speed is signed tread speed in m/s. Only untransmitted drive force
         // spins a tyre up. Braking continues to use the original friction solver.

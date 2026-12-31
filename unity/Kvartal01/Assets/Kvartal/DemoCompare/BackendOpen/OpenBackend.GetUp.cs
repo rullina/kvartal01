@@ -21,6 +21,9 @@ namespace Kvartal.DemoCompare.BackendOpen
         bool recoveryEnabled = true;
 
         float floorX, floorY;
+        // Road actors call FollowGround every snapshot. After a rise they
+        // start with one tile and grow on the same 40 m grid as they move.
+        bool tiledFloor;
         readonly System.Collections.Generic.HashSet<(int, int)> floorTiles =
             new System.Collections.Generic.HashSet<(int, int)>();
 
@@ -28,13 +31,14 @@ namespace Kvartal.DemoCompare.BackendOpen
         public void FollowGround(Vec3 pelvis)
         {
             if (!Live || !pelvis.IsFinite) throw new InvalidOperationException("No valid Open ground position.");
-            sdk.ExtendFloor(world, floorX, floorY, floorTiles, pelvis.X, pelvis.Z);
+            sdk.ExtendFloor(world, floorX, floorY, floorTiles, pelvis.X, pelvis.Z, tiledFloor);
         }
 
         void Remember()
         {
             floorTiles.Clear();
             floorX = floorY = 0f;
+            tiledFloor = false;
             still = 0;
             if (sdk.Check(sdk.Snapshot(agent, rest, PartCount)) != PartCount)
                 throw new InvalidOperationException("Open Delirium++: Incomplete native snapshot.");
@@ -47,6 +51,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             try
             {
                 if (rising >= RiseTicks) FinishRise();
+                else if (rising > 0 && prepareDuringRise) PrepareStandingBody(false);
                 else if (rising == 0 && !down && grabbed < 0)
                 {
                     if (sdk.Check(sdk.Snapshot(agent, lying, PartCount)) != PartCount)
@@ -93,14 +98,57 @@ namespace Kvartal.DemoCompare.BackendOpen
         float ShiftX => lying[0] - rest[0];
         float ShiftY => lying[1] - rest[1];
 
+        IntPtr preparedWorld, preparedAgent;
+        int preparedSteps;
+
+        void DiscardPreparation()
+        {
+            if (preparedAgent != IntPtr.Zero) sdk.DestroyPair(preparedWorld, preparedAgent);
+            preparedWorld = preparedAgent = IntPtr.Zero;
+            preparedSteps = 0;
+        }
+
+        // While rising we only show the interpolated pose. Warm its replacement
+        // on the main thread, one native step per tick, without touching the
+        // live lying body. An interrupt still needs the full standing pose now.
+        void PrepareStandingBody(bool finish)
+        {
+            if (preparedSteps == OpenSdk.WarmupSteps) return;
+            try
+            {
+                if (preparedAgent == IntPtr.Zero)
+                    sdk.CreatePair(out preparedWorld, out preparedAgent, tuning, ShiftX, ShiftY, warmUp: false, tiled: true);
+                do
+                {
+                    sdk.Check(sdk.Step(preparedAgent, preparedWorld, 1f / 60));
+                    preparedSteps++;
+                } while (finish && preparedSteps < OpenSdk.WarmupSteps);
+            }
+            catch
+            {
+                DiscardPreparation();
+                throw;
+            }
+        }
+
         void FinishRise()
         {
             float x = ShiftX, y = ShiftY;
-            sdk.CreatePair(out var nextWorld, out var nextAgent, tuning, x, y);
+            IntPtr nextWorld, nextAgent;
+            if (prepareDuringRise)
+            {
+                PrepareStandingBody(true);
+                nextWorld = preparedWorld;
+                nextAgent = preparedAgent;
+                preparedWorld = preparedAgent = IntPtr.Zero;
+                preparedSteps = 0;
+            }
+            else sdk.CreatePair(out nextWorld, out nextAgent, tuning, x, y);
             sdk.DestroyPair(world, agent);
             floorTiles.Clear();
-            floorX = OpenSdk.FloorCentre(x);
-            floorY = OpenSdk.FloorCentre(y);
+            tiledFloor = prepareDuringRise;
+            floorX = OpenSdk.FloorCentre(x, tiledFloor);
+            floorY = OpenSdk.FloorCentre(y, tiledFloor);
             world = nextWorld;
             agent = nextAgent;
             carHere = false;

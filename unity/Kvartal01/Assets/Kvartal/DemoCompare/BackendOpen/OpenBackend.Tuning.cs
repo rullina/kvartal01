@@ -26,6 +26,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         {
             health = SandboxRules.FullHealth;
             down = carHere = false;
+            DiscardPreparation();
             rising = 0;
             legReactionUntil = 0;
         }

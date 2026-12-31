@@ -21,15 +21,21 @@ namespace Kvartal.Vehicles.Drive
             return wheel.LoadN * grip * Radius(spec, flat);
         }
 
-        /// <summary>
-        /// Signed torque on each half-shaft, limited by the weaker contact.
-        /// Braking, rolling resistance and combined slip remain in the tyre solver.
-        /// </summary>
-        internal static double OpenHalfShaftNm(DriveSpec spec, double axleNm,
-            Wheel left, bool leftFlat, Wheel right, bool rightFlat)
+        // Axle limit at the nominal rolling radius. Equal half-shaft torque means
+        // the weaker tyre limits BOTH wheels, including when one tyre is flat.
+        internal static double LimitN(DriveSpec spec, Wheel left, bool leftFlat, Wheel right, bool rightFlat) =>
+            2 * Math.Min(CapacityNm(spec, left, leftFlat), CapacityNm(spec, right, rightFlat)) / spec.Radius;
+
+        // Quasi-static symmetric centre. Shift only the untransmitted demand to
+        // the other axle. If neither axle has reserve the excess remains slip.
+        internal static double TransferN(double halfDemand, double frontLimit, double rearLimit)
         {
-            double limit = Math.Min(CapacityNm(spec, left, leftFlat), CapacityNm(spec, right, rightFlat));
-            return Mathf.Clamp(axleNm * 0.5, -limit, limit);
+            double n = Math.Abs(halfDemand);
+            if (frontLimit < n && rearLimit > n)
+                return Math.Sign(halfDemand) * Math.Min(n - frontLimit, rearLimit - n);
+            if (rearLimit < n && frontLimit > n)
+                return -Math.Sign(halfDemand) * Math.Min(n - rearLimit, frontLimit - n);
+            return 0;
         }
     }
 }

@@ -37,7 +37,21 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
     /// </summary>
     public sealed class UnityNivaPanelPart : UnityNivaPart, IPanelPart, IMovablePart, IHingePart
     {
-        readonly Dictionary<int, Mesh> _surfaceMeshes = new Dictionary<int, Mesh>();
+        // Each mesh owns one upload buffer. Do not allocate a fresh copy of
+        // the entire shell for each contact or repair. Unity copies setters.
+        sealed class UploadBuffer
+        {
+            internal Mesh Mesh;
+            internal Vector3[] Positions;
+            internal Color32[] Colors;
+
+            internal void Fit(int count)
+            {
+                if (Positions == null || Positions.Length != count) Positions = new Vector3[count];
+                if (Colors == null || Colors.Length != count) Colors = new Color32[count];
+            }
+        }
+        readonly Dictionary<int, UploadBuffer> _surfaceMeshes = new Dictionary<int, UploadBuffer>();
         public int UploadCount { get; private set; }
 
         public UnityNivaPanelPart(Transform transform, Renderer renderer = null)
@@ -47,7 +61,15 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
 
         public void RegisterSurfaceMesh(int surfaceIndex, Mesh mesh)
         {
-            if (mesh != null) _surfaceMeshes[surfaceIndex] = mesh;
+            if (mesh != null) _surfaceMeshes[surfaceIndex] = new UploadBuffer { Mesh = mesh };
+        }
+
+        internal void RegisterSurfaceMesh(int surfaceIndex, Mesh mesh, Vector3[] positions, Color32[] colors)
+        {
+            // These arrays are the CPU copies already read during setup.
+            var buffer = new UploadBuffer { Mesh = mesh, Positions = positions, Colors = colors };
+            buffer.Fit(positions.Length);
+            _surfaceMeshes[surfaceIndex] = buffer;
         }
 
         public Xf LocalTransform
@@ -68,11 +90,13 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
         {
             if (surface == null) return;
             UploadCount++;
-            if (!_surfaceMeshes.TryGetValue(surface.Index, out Mesh mesh) || mesh == null) return;
+            if (!_surfaceMeshes.TryGetValue(surface.Index, out var buffer) || buffer.Mesh == null) return;
+            Mesh mesh = buffer.Mesh;
 
             int count = surface.Vertices.Length;
-            var verts = new Vector3[count];
-            var colors = new Color32[count];
+            buffer.Fit(count);
+            var verts = buffer.Positions;
+            var colors = buffer.Colors;
             int stride = surface.Stride;
             int offset = surface.ColorOffset;
             byte[] attrs = surface.Attributes;
@@ -208,7 +232,7 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
                 if (built != null)
                 {
                     setup.Surfaces.Add(built);
-                    part.RegisterSurfaceMesh(index, mesh);
+                    part.RegisterSurfaceMesh(index, mesh, uVerts, uColors);
                 }
             }
 

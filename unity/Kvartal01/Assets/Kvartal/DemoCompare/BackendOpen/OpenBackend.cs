@@ -22,7 +22,16 @@ namespace Kvartal.DemoCompare.BackendOpen
         int epoch, grabbed = -1;
         bool used, disposed;
 
-        public OpenBackend(OpenSdk sdk) => this.sdk = sdk ?? throw new ArgumentNullException(nameof(sdk));
+        readonly bool prepareDuringRise;
+
+        public OpenBackend(OpenSdk sdk) : this(sdk, false) { }
+
+        // Opt in only for actors whose host calls FollowGround every snapshot.
+        public OpenBackend(OpenSdk sdk, bool prepareDuringRise)
+        {
+            this.sdk = sdk ?? throw new ArgumentNullException(nameof(sdk));
+            this.prepareDuringRise = prepareDuringRise;
+        }
 
         public string BackendId => "open";
         bool Live => !disposed && agent != IntPtr.Zero;
@@ -339,6 +348,7 @@ namespace Kvartal.DemoCompare.BackendOpen
         {
             if (disposed) return Invalid("The world has already been disposed.");
             disposed = true;
+            DiscardPreparation();
             sdk.DestroyPair(world, agent);
             world = agent = IntPtr.Zero;
             pinPart = grabbed = -1;

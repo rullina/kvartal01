@@ -24,8 +24,10 @@ namespace Kvartal.Vehicles.Drive
 
         // Drivetrain
         public double FrontShare = 0.5;
-        /// <summary>Limit both half-shafts to the weaker contact. Keep the fixed front/rear split.</summary>
+        /// <summary>Limit both half-shafts to the weaker contact on their axle.</summary>
         public bool OpenAxleDifferentials;
+        /// <summary>Symmetric centre differential and selectable lock on the pilot Niva.</summary>
+        public bool SelectableCenterLock;
         public double[] Gears = { 3.67, 2.10, 1.36, 1.0, 0.82 };
         public double Reverse = 3.53;
         public double Transfer = 1.2;

@@ -104,21 +104,41 @@ namespace Kvartal.Vehicles.Drive
         public int Gear = 1;
         public bool HasLowRange => Spec.LowTransfer > Spec.Transfer;
         public bool LowRange { get; private set; }
+        public bool HasCenterLock => Spec.SelectableCenterLock && Spec.OpenAxleDifferentials && Spec.FrontShare == .5;
+        public bool CenterLocked { get; private set; }
+
+        public bool TryToggleCenterLock()
+        {
+            if (!HasCenterLock || !CanShiftTransfer || Gas > .01 || _pedals.X != _pedals.Y) return false;
+            CenterLocked = !CenterLocked;
+            BeginTransferShift();
+            return true;
+        }
 
         // Never queue a rejected shift. Speed is longitudinal and sampled on the last
         // step, so use the current body velocity even when sliding sideways.
+        private bool CanShiftTransfer => Mode != DriveMode.Park && Shift <= 0 &&
+            Body.LinearVelocity.LengthSquared() < 0.15f * 0.15f;
+
         public bool TryToggleRange()
         {
-            if (!HasLowRange || Mode == DriveMode.Park || Shift > 0 ||
-                !(Body.LinearVelocity.LengthSquared() < 0.15f * 0.15f)) return false;
+            if (!HasLowRange || !CanShiftTransfer) return false;
             LowRange = !LowRange;
             if (Gear > 0) Gear = 1;
+            BeginTransferShift();
+            return true;
+        }
+
+        private void BeginTransferShift()
+        {
             _direction.Cancel();
             _spinInput = 0;
             Gas = 0;
             Shift = 0.32;
-            return true;
+            Body.Sleeping = false;
+            _rest = 0;
         }
+
         public double Rpm = 850.0;
         /// <summary>Forward speed in m/s (negative in reverse).</summary>
         public double Speed;
@@ -195,11 +215,23 @@ namespace Kvartal.Vehicles.Drive
             SetDamage(0, 0, 0);
             Steer = Gas = Shift = Speed = 0;
             Gear = 1;
-            LowRange = false;
+            LowRange = CenterLocked = false;
             Rpm = 850;
             _direction = default;
             _hitDelay = _spinInput = 0;
-            foreach (var w in Wheels) w.Toe = w.Travel = w.Speed = w.Spin = w.Slip = w.LoadN = 0;
+            // Park can sleep before the next probe. Discard samples from the old pose now.
+            Contacts = 0;
+            Vector3 forward = -Axis(Vector3.UnitZ);
+            foreach (var w in Wheels)
+            {
+                w.Touching = false;
+                w.Point = w.MudPoint = Vector3.Zero;
+                w.Normal = Vector3.UnitY;
+                w.Surface = default;
+                w.Heading = forward;
+                w.Angle = w.Toe = w.Travel = w.LoadN = 0;
+                w.Speed = w.Spin = w.Slip = w.SlipRatio = w.SlipAngle = 0;
+            }
             ChangeMode(Mode);
             Body.Sleeping = false;
         }
@@ -213,7 +245,43 @@ namespace Kvartal.Vehicles.Drive
             if (Body.Sleeping && _pedals != Vector3.Zero) Body.Sleeping = false;
         }
 
-        private double Power(double dt)
+        private const double UpshiftTime = .42;
+        private const double ClutchRamp = .28;
+        private const float AirResistance = .63f;
+
+        private bool CanPullNextLowGear(double nextRatio, double front, double rear)
+        {
+            if (Speed <= 0) return false;
+            // With the centre open, an unloaded axle limits both ends even on level ground.
+            double capacity = CenterLocked ? front + rear : 2 * Math.Min(front, rear);
+            if (HasCenterLock && capacity <= 0) return false;
+            // Use this step's loaded road plane. Body pitch alone includes acceleration squat.
+            Vector3 normal = Vector3.Zero;
+            double rolling = 0;
+            foreach (var wheel in Wheels)
+            {
+                if (!wheel.Touching || wheel.LoadN <= 0) continue;
+                normal += wheel.Normal * (float)wheel.LoadN;
+                rolling += wheel.LoadN * Spec.Rolling[wheel.Surface] + MudContact.Resistance(wheel);
+            }
+            if (normal == Vector3.Zero) return false;
+            double slope = Mathf.Normalized(Mathf.Slide(-Axis(Vector3.UnitZ), Mathf.Normalized(normal))).Y;
+            if (slope <= 0) return true;
+
+            // The smooth clutch ramp transmits half torque on average. Estimate road
+            // speed when drive returns, then check the next gear at that lower rpm.
+            double resistance = Body.Mass * 9.8 * slope + rolling + AirResistance * Speed * Speed;
+            if (HasCenterLock && capacity <= resistance) return false;
+            double coast = UpshiftTime - ClutchRamp * .5;
+            double speed = Speed - resistance / Body.Mass * coast;
+            double rpm = speed * 60 / (2 * Math.PI * Spec.Radius) * nextRatio;
+            if (rpm < 1350 + 420 * Gas) return false;
+            double torque = Spec.Nm(rpm) * Gas * (1 - _engineLoss) -
+                Spec.EngineBrake * (1 - Gas) * Mathf.Smoothstep(1, 3, speed);
+            return torque * nextRatio * Spec.Efficiency / Spec.Radius > resistance;
+        }
+
+        private void UpdateSteering(double dt)
         {
             var spec = Spec;
             double v = Math.Abs(Speed);
@@ -227,6 +295,12 @@ namespace Kvartal.Vehicles.Drive
                 target = Mathf.Clamp(target - _pull * 0.18 * limit * Mathf.Smoothstep(0.25, 3, v), -limit, limit);
             Steer = SteeringResponse.Step(spec, Steer, target, limit, v, dt,
                 Mode == DriveMode.Driver && _pedals.Z != 0);
+        }
+
+        private double Power(double dt, double frontLimit, double rearLimit)
+        {
+            var spec = Spec;
+            double v = Math.Abs(Speed);
             Shift = Math.Max(Shift - dt, 0);
             double drivePedal = Gear > 0 ? _pedals.X : _pedals.Y;
             double pedal = Gear > 0 ? _pedals.Y : _pedals.X;
@@ -246,25 +320,42 @@ namespace Kvartal.Vehicles.Drive
                 Rpm = Gas = 0;
                 return 0;
             }
-            Gas = Mathf.MoveToward(Gas, Brake < 0.01 ? (Gear > 0 ? _pedals.X : _pedals.Y) : 0.0, dt * 4.4);
+            // Release the drivetrain as soon as the driver brakes. Otherwise the throttle
+            // decay can overpower the first brake steps, especially in low range.
+            bool braking = Hand || Brake >= 0.01;
+            Gas = braking ? 0 :
+                Mathf.MoveToward(Gas, Gear > 0 ? _pedals.X : _pedals.Y, dt * 4.4);
             double factor = spec.FinalDrive * (LowRange ? spec.LowTransfer : spec.Transfer);
             double ratio = (Gear < 0 ? spec.Reverse : spec.Gears[Gear - 1]) * factor;
             double shaft = v * 60.0 / (2.0 * Math.PI * spec.Radius);
             if (Gear > 0 && Shift <= 0)
             {
-                if (Gear < spec.Gears.Length && shaft * ratio > 3050 + 1700 * Gas)
+                if (!braking && Gear < spec.Gears.Length && shaft * ratio > 3050 + 1700 * Gas &&
+                    (!LowRange || CanPullNextLowGear(spec.Gears[Gear] * factor, frontLimit, rearLimit)))
                 {
                     Gear += 1;
-                    Shift = 0.42;
+                    Shift = UpshiftTime;
                 }
                 else if (Gear > 1 && shaft * ratio < 1350 + 420 * Gas && shaft * factor * spec.Gears[Gear - 2] < 3550)
                 {
                     Gear -= 1;
                     Shift = 0.36;
                 }
+                // Start matching the selected low gear as soon as the clutch opens.
+                if (LowRange && Shift > 0) ratio = spec.Gears[Gear - 1] * factor;
             }
-            double clutch = 1.0 - Mathf.Smoothstep(0, 0.28, Shift);
+            double clutch = 1.0 - Mathf.Smoothstep(0, ClutchRamp, Shift);
+            // In low range a rollback against the selected drive direction
+            // slips the clutch. Reverse road speed must not rev the engine to
+            // its torque cut while the driver is trying to climb.
             double desired = Math.Max(850 + Gas * 800, shaft * ratio + _spinInput);
+            if (LowRange && Gas > 0 && Gear * Speed < 0)
+            {
+                var peak = spec.Torque[0];
+                foreach (var sample in spec.Torque)
+                    if (sample.Y > peak.Y) peak = sample;
+                desired = Math.Min(desired, peak.X);
+            }
             Rpm = Mathf.MoveToward(Rpm, Math.Min(6100, desired), dt * 7200);
             double drag = spec.EngineBrake * (1.0 - Gas) * Mathf.Smoothstep(1, 3, v) * Mathf.Sign(Speed);
             double torque = spec.Nm(Rpm) * Gas * Math.Sign(Gear) * (1 - _engineLoss);
@@ -366,17 +457,48 @@ namespace Kvartal.Vehicles.Drive
 
         private bool IsFlat(int index) => (_flatMask & (1 << index)) != 0;
 
-        private (double Left, double Right) AxleForces(int left, double axleN)
+        private double AxleLimit(int left)
         {
-            if (!Spec.OpenAxleDifferentials) return (axleN * 0.5, axleN * 0.5);
             int right = left ^ 2;
-            bool leftFlat = IsFlat(left), rightFlat = IsFlat(right);
-            double nm = AxleTorque.OpenHalfShaftNm(Spec, axleN * Spec.Radius,
-                Wheels[left], leftFlat, Wheels[right], rightFlat);
-            return (nm / AxleTorque.Radius(Spec, leftFlat), nm / AxleTorque.Radius(Spec, rightFlat));
+            return AxleTorque.LimitN(Spec, Wheels[left], IsFlat(left), Wheels[right], IsFlat(right));
         }
 
-        private void Tyre(int index, double drive, double dt, double totalDrive)
+        private (double Left, double Right) AxleForces(int left, double demand, double limit)
+        {
+            if (!Spec.OpenAxleDifferentials) return (demand * .5, demand * .5);
+            double nm = Mathf.Clamp(demand, -limit, limit) * Spec.Radius * .5;
+            return (nm / AxleTorque.Radius(Spec, IsFlat(left)), nm / AxleTorque.Radius(Spec, IsFlat(left ^ 2)));
+        }
+
+        // Estimate unloaded tread for rendering only. No contact means no
+        // traction, engine feedback, skid effects or mud displacement.
+        private double UnloadedTread(int index, double radius, double demand, double dt)
+        {
+            if (Brake >= .01 || (Hand && (index & 1) != 0)) return 0;
+            double target = Speed;
+            if (Gas >= .01 && demand * Gear > 0)
+            {
+                // A locked centre can turn freely only if both axles have a
+                // free wheel. Otherwise use the road speed of the driven pair.
+                int first = CenterLocked ? index & 1 : 0;
+                int step = CenterLocked ? 2 : 1;
+                int free = 0;
+                for (int i = first; i < Wheels.Length; i += step)
+                    if (Wheels[i].LoadN <= 0) ++free;
+                if (!CenterLocked || Wheels[index ^ 1].LoadN <= 0 || Wheels[index ^ 3].LoadN <= 0)
+                {
+                    // Carrier speed is the mean shaft speed. Approximate loaded
+                    // tyre speed with chassis speed and share the excess evenly.
+                    int sign = Math.Sign(Gear);
+                    double carrier = TreadLimit(Spec.Radius) * Rpm / 6100;
+                    double excess = Math.Max(0, carrier - sign * Speed);
+                    target += sign * excess * (Wheels.Length / step) / free * Gas;
+                }
+            }
+            return Mathf.Lerp(Wheels[index].Speed, target * radius / Spec.Radius, 1 - Math.Exp(-dt / .10));
+        }
+
+        private void Tyre(int index, double drive, double dt, double axleDemand, double loadSum, double delivered)
         {
             var spec = Spec;
             Wheel w = Wheels[index];
@@ -390,7 +512,10 @@ namespace Kvartal.Vehicles.Drive
                 w.Slip = 0;
                 w.SlipRatio = 0;
                 w.SlipAngle = 0;
-                w.Spin -= w.Speed * dt / radius;
+                // Do not restart the unloaded tread while the car is overturned.
+                if (Axis(Vector3.UnitY).Y < .25f) w.Speed = 0;
+                else if (HasCenterLock) w.Speed = UnloadedTread(index, radius, axleDemand, dt);
+                w.Spin = Mathf.Wrap(w.Spin - w.Speed * dt / radius, -Math.PI, Math.PI);
                 return;
             }
             Vector3 f = Mathf.Normalized(Mathf.Slide(w.Heading, w.Normal));
@@ -402,7 +527,23 @@ namespace Kvartal.Vehicles.Drive
             double stopping = Brake * spec.Brakes * (front ? spec.Bias : 1.0 - spec.Bias) * 0.5;
             if (Hand && !front) stopping += spec.Handbrake * 0.5;
             bool hold = Hand || Brake > 0.01 || (Gas < 0.01 && Math.Abs(Speed) < 0.28);
-            if (hold && Math.Abs(Speed) < 0.28) stopping = Math.Max(stopping, mass * 1.6);
+            // At rest the downhill tyres carry more weight. Equal force on the
+            // light tyres could exhaust their grip while the other pair stayed idle.
+            double normalMass = mass / Math.Max(Contacts, 1);
+            double gravityMass = normalMass;
+            double brakeRate = .38 / dt;
+            if (hold && Math.Abs(Speed) < 0.28 && loadSum > 0)
+            {
+                gravityMass = mass * w.LoadN / loadSum;
+                // Brake demand sets the sliding grip near the static limit.
+                // Preserve the 50 Hz response per second in low range, capped
+                // at one velocity correction for a long simulation step.
+                if (LowRange) brakeRate = Math.Min(.38 * 50, 1 / dt);
+                // Balance the service brake by load at walking speed. Light
+                // pedal pressure in low range cannot supply a full hill hold.
+                stopping = LowRange && !Hand ? Brake * spec.Brakes * w.LoadN / loadSum :
+                    Math.Max(stopping, gravityMass * 6.4);
+            }
             double limit = Math.Max(1, w.LoadN * spec.Grip[w.Surface]);
             double rolling = spec.Rolling[w.Surface] * w.LoadN;
             w.GroundSpeed = vx;
@@ -413,10 +554,14 @@ namespace Kvartal.Vehicles.Drive
                 rolling += 0.105 * w.LoadN;
             }
             // Near zero speed, cap force by the stopping impulse and compensate for slope.
-            double normalMass = mass / Math.Max(Contacts, 1);
-            double gravityF = -9.8 * normalMass * f.Y;       // gravity.dot(f), gravity = DOWN * 9.8 * m
-            double gravityS = -9.8 * normalMass * side.Y;    // gravity.dot(side)
-            double stopForce = vx * normalMass * 0.38 / dt + gravityF;
+            double gravityF = -9.8 * gravityMass * f.Y;
+            double gravityS = -9.8 * gravityMass * side.Y;
+            // Near a standstill, rolling resistance opposes impending motion.
+            // Gravity alone would make it push a driven car uphill on every step.
+            double pending = gravityF;
+            if (LowRange && !hold && delivered * f.Y > 0 && loadSum > 0)
+                pending = (delivered - 9.8 * mass * f.Y) * w.LoadN / loadSum;
+            double stopForce = vx * normalMass * brakeRate + pending;
             double longitudinal = drive - Mathf.Clamp(stopForce, -stopping - rolling, stopping + rolling);
             double corner = spec.CornerStiffness * limit / Math.Max(2.0, Math.Abs(vx));
             double lateral = -vy * Math.Min(normalMass * 0.30 / dt, corner) - gravityS * Mathf.Clamp(1.0 - Math.Abs(vx), 0, 1);
@@ -425,7 +570,8 @@ namespace Kvartal.Vehicles.Drive
             var force = Mathf.LimitLength(new Vector2((float)longitudinal, (float)lateral), cap);
             w.Slip = Math.Max(0, usage - 0.85);
             double spin = Mathf.Clamp((longitudinal - force.X) / limit, -1, 1);
-            w.Speed = vx + spin * Math.Min(9, Math.Abs(vx) + Gas * 4);
+            double slipRange = Math.Min(9, Math.Abs(vx) + Gas * 4);
+            w.Speed = vx + spin * slipRange;
             if (w.Mud > 0 || w.ShearSpeed != 0)
             {
                 // An open axle already clipped both shafts. Only an actually saturated
@@ -433,16 +579,23 @@ namespace Kvartal.Vehicles.Drive
                 double missed = 0;
                 if (spec.OpenAxleDifferentials && Math.Abs(drive) >= limit * .995)
                 {
-                    double wanted = totalDrive * share * .5 * spec.Radius / radius;
+                    double wanted = axleDemand * .5 * spec.Radius / radius;
                     missed = Math.Sign(drive) * Math.Max(0, Math.Abs(wanted) - Math.Abs(drive));
                 }
                 w.Speed = MudContact.Tread(w, vx, drive, longitudinal - force.X + missed, w.Speed,
                     Hand || Brake > .01 || Gas < .01 || drive * Gear <= 0, dt, TreadLimit(radius));
             }
             if (Hand && !front) w.Speed = 0;
+            // Only the solver speed feeds the engine and next step's drive force.
+            _spinInput += Math.Abs(w.Speed - vx) * share * 60.0 * Gas;
+            if (spec.OpenAxleDifferentials && !Hand && Brake == 0 && Gas >= .01 && drive * Gear > 0 &&
+                DryAxleSpin.IsLimiting(w, drive, limit))
+            {
+                double wanted = axleDemand * .5 * spec.Radius / radius;
+                w.Speed = DryAxleSpin.Tread(w, drive, wanted, limit, slipRange, TreadLimit(radius));
+            }
             w.SlipRatio = (w.Speed - vx) / Math.Max(0.8, Math.Max(Math.Abs(vx), Math.Abs(w.Speed)));
             w.SlipAngle = Math.Atan2(vy, Math.Max(0.8, Math.Abs(vx)));
-            _spinInput += Math.Abs(w.Speed - vx) * share * 60.0 * Gas;
             if (w.Mud > 0) force.X -= (float)MudContact.Drag(w, vx, normalMass, dt);
             Body.ApplyForce(w.Normal * (float)w.LoadN + f * force.X + side * force.Y, w.Point - Body.Position);
             w.Spin = Mathf.Wrap(w.Spin - w.Speed * dt / radius, -Math.PI, Math.PI);
@@ -467,8 +620,7 @@ namespace Kvartal.Vehicles.Drive
             Vector3 up = Axis(Vector3.UnitY);
             Vector3 back = Axis(Vector3.UnitZ);
             Speed = -Mathf.Dot(Body.LinearVelocity, back);
-            double drive = Power(dt);
-            _spinInput = 0;
+            UpdateSteering(dt);
             Contacts = 0;
             for (int i = 0; i < Wheels.Length; i++)
             {
@@ -482,24 +634,49 @@ namespace Kvartal.Vehicles.Drive
                 Contacts += w.Touching ? 1 : 0;
             }
             // Finalize both contact loads before limiting either half-shaft.
+            double loadSum = 0;
             for (int i = 0; i < Wheels.Length; i++)
             {
                 Wheel w = Wheels[i];
                 if (!w.Touching) continue;
                 double bar = (w.Hub.Z < 0 ? Spec.Antiroll.X : Spec.Antiroll.Y) * (w.Travel - Wheels[i ^ 2].Travel);
                 w.LoadN = Mathf.Clamp(w.LoadN + bar, 0, Body.Mass * 12.0);
+                loadSum += w.LoadN;
                 if (w.LoadN < MudContact.MinLoad) MudContact.Release(w);
             }
-            var front = AxleForces(0, drive * Spec.FrontShare);
-            var rear = AxleForces(1, drive * (1.0 - Spec.FrontShare));
-            Tyre(0, front.Left, dt, drive);
-            Tyre(1, rear.Left, dt, drive);
-            Tyre(2, front.Right, dt, drive);
-            Tyre(3, rear.Right, dt, drive);
+            // Decide the gear only after the current support and anti-roll loads are known.
+            double frontLimit = Spec.OpenAxleDifferentials ? AxleLimit(0) : 0;
+            double rearLimit = Spec.OpenAxleDifferentials ? AxleLimit(1) : 0;
+            double drive = Power(dt, frontLimit, rearLimit);
+            _spinInput = 0;
+            double frontDemand = drive * Spec.FrontShare;
+            double rearDemand = drive * (1.0 - Spec.FrontShare);
+            if (HasCenterLock)
+            {
+                if (CenterLocked)
+                {
+                    double transfer = AxleTorque.TransferN(frontDemand, frontLimit, rearLimit);
+                    frontDemand -= transfer;
+                    rearDemand += transfer;
+                }
+                else
+                {
+                    // Equal torque with a free centre. Keep the actual demand for
+                    // tread speed, but cap both outputs at the weaker axle.
+                    frontLimit = rearLimit = Math.Min(frontLimit, rearLimit);
+                }
+            }
+            var front = AxleForces(0, frontDemand, frontLimit);
+            var rear = AxleForces(1, rearDemand, rearLimit);
+            double delivered = front.Left + front.Right + rear.Left + rear.Right;
+            Tyre(0, front.Left, dt, frontDemand, loadSum, delivered);
+            Tyre(1, rear.Left, dt, rearDemand, loadSum, delivered);
+            Tyre(2, front.Right, dt, frontDemand, loadSum, delivered);
+            Tyre(3, rear.Right, dt, rearDemand, loadSum, delivered);
             if (Supports != null)
                 for (int i = 0; i < Wheels.Length; i++) Supports.Load(i, Wheels[i].LoadN, dt, Wheels[i].Travel);
             Vector3 v = Body.LinearVelocity;
-            Body.ApplyCentralForce(-v * (Mathf.Length(v) * 0.63f));
+            Body.ApplyCentralForce(-v * (Mathf.Length(v) * AirResistance));
             _hitDelay = Math.Max(0, _hitDelay - dt);
             bool idle = _pedals == Vector3.Zero && Gas == 0 && Math.Abs(Steer) < 0.001;
             if (idle && !Settling() && Contacts >= 3 && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02)
