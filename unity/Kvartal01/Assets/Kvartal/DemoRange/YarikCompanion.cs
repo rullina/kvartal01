@@ -254,12 +254,14 @@ namespace Kvartal.DemoRange
                 if (font) hint.font = subtitle.font = font;
                 subtitle.normal.textColor = Color.white;
             }
+            bool district = pilot && pilot.District;
+            var caption = CourtyardHudLayout.CompanionSubtitlePixels(Screen.width, Screen.height, district);
             if ((!pilot || pilot.ShowControlHints) && (streetPath==null || !Driving))
             {
                 string lead = Leading ? "G · Yarik, stop" : "G · Yarik, lead";
                 string walk = following ? "T · Yarik, wait here" : "T · Yarik, follow me";
                 string cover = "H · " + (covering ? "Yarik, hold fire" : "Yarik, cover me");
-                if (pilot && pilot.District)
+                if (district)
                 {
                     lead=Leading ? "G   Ярик, стой" : "G   Ярик, веди";
                     walk=following ? "T   Жди здесь" : "T   Иди за мной";
@@ -269,9 +271,10 @@ namespace Kvartal.DemoRange
                 var commands = new GUIContent(Driving ? cover : lead + "\n" + walk + (canCover ? "\n" + cover : ""));
                 hint.CalcMinMaxWidth(commands, out _, out float preferredWidth);
                 float hintWidth = Mathf.Min(Mathf.Ceil(preferredWidth), Screen.width - 24f);
-                var bounds = new Rect(Screen.width - hintWidth - 12f,
-                    pilot && pilot.District ? Screen.height*.70f : 12f, hintWidth,
-                    Mathf.Ceil(hint.CalcHeight(commands, hintWidth)));
+                float hintHeight = Mathf.Ceil(hint.CalcHeight(commands, hintWidth));
+                float top = district
+                    ? CourtyardHudLayout.DistrictHintTop(Screen.height, hintHeight, caption.yMin) : 12f;
+                var bounds = new Rect(Screen.width - hintWidth - 12f, top, hintWidth, hintHeight);
                 Color previous = GUI.color;
                 GUI.color = new Color(.055f, .073f, .078f, .88f);
                 GUI.DrawTexture(bounds, Texture2D.whiteTexture);
@@ -279,8 +282,7 @@ namespace Kvartal.DemoRange
                 GUI.Label(bounds, commands, hint);
             }
             if (lineLeft <= 0f || line == null) return;
-            float width = Mathf.Min(760f, Screen.width - 40f);
-            GUI.Box(new Rect((Screen.width - width) / 2f, Screen.height - 130f, width, 44f), line, subtitle);
+            GUI.Box(caption, line, subtitle);
         }
 
         void OnDestroy()
