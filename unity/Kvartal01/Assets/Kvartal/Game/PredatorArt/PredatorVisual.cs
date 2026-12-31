@@ -3,6 +3,10 @@ using UnityEngine;
 namespace Kvartal.Game.PredatorArt
 {
     // D27 owns the clock, world-space root and encounter lifetime.
+#if UNITY_EDITOR
+    // EditMode previews also own a generated skin and a reference to the shared coat.
+    [ExecuteAlways]
+#endif
     [DisallowMultipleComponent]
     public sealed class PredatorVisual : MonoBehaviour
     {

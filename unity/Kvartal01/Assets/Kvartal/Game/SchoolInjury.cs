@@ -1,3 +1,4 @@
+#if KVARTAL_SCHOOL || UNITY_EDITOR || !UNITY_5_3_OR_NEWER
 using System;
 using Kvartal.DemoCompare.ActorView;
 
@@ -148,3 +149,4 @@ namespace Kvartal.Game
         }
     }
 }
+#endif

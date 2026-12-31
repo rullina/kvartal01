@@ -46,8 +46,8 @@ namespace Kvartal.Game.PredatorDamage.Tests
         [TearDown]
         public void TearDown()
         {
-            Object.DestroyImmediate(scene);
-            wounds.Dispose();
+            try { wounds?.Dispose(); }
+            finally { Object.DestroyImmediate(scene); }
         }
 
         [Test]
@@ -64,7 +64,7 @@ namespace Kvartal.Game.PredatorDamage.Tests
             animal.Hit += value => { impact = value; hits++; };
             wounds.Changed += (target, change) =>
             {
-                if (target.Root == animal.transform && change == WoundChange.Hit) ++stains;
+                if (change == WoundChange.Hit && target.Root == animal.transform) ++stains;
             };
             simulation.Impact(ray, new Vec3(0, 0, -20), 20, "arrow");
             Assert.AreEqual(50, animal.Hp);
