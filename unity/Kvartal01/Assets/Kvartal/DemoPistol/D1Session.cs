@@ -17,21 +17,54 @@ namespace Kvartal.DemoPistol
         public event Action<BulletHitInfo> HitLanded;
         public int SegmentCount { get; private set; }
         public int HitLandedCount { get; private set; }
-        public int Magazine => loop?.Gun?.Ammo.Mag ?? 0;
-        public int Reserve => loop?.Gun?.Ammo.Reserve ?? 0;
+        public int Magazine => loop?.Magazine ?? 0;
+        public int Reserve => loop?.Reserve ?? 0;
+        public float Draw01 => loop?.Draw01 ?? 0f;
+        public float Reload01 => loop?.Reload01 ?? -1f;
+        public int ActiveShafts => arrows?.ActiveCount ?? 0;
         public int ActiveBullets => loop?.Simulation.Shots.Count ?? 0;
         public int Shots => loop?.Shots ?? 0;
-        public bool IsReloading => loop?.Gun?.Ammo.Reloading == true;
+        public bool IsReloading => loop?.IsReloading == true;
         public bool IsAiming => loop != null && loop.Aiming;
         readonly UnityBulletWorld world = new UnityBulletWorld();
         readonly Collider[] overlaps = new Collider[16];
         D1Loop loop;
+        ArrowFlight arrows;
+#if KVARTAL_SCHOOL
+        public IBulletWorld Scenery => this;
+        IBulletWorld schoolShots;
+        public void ReleaseLane(Transform root)
+        {
+            if (root) arrows?.ClearNativeContacts(root);
+        }
+        public void SetSchoolShots(IBulletWorld lane)
+        {
+            arrows?.ClearNativeContacts();
+            schoolShots = lane;
+        }
+#endif
+        public void BindArrowWounds(Func<Collider, Vector3, ArrowWound> bind)
+        {
+            if (arrows != null) arrows.BindWound = bind;
+        }
+
+        public event Action<Rigidbody, Vector3> ShaftResistance
+        {
+            add { if (arrows != null) arrows.Resistance += value; }
+            remove { if (arrows != null) arrows.Resistance -= value; }
+        }
+
+        public void PoseArrows() => arrows?.PoseBodies(Time.deltaTime);
         IWeaponRig rig;
         public WeaponSlot Selected => loop.Selected;
         PlayerHealth playerHealth;
         Camera view;
         D1View art;
         D1Impact surfaceEffects;
+        D1GunFlash flashes;
+        internal bool FlashViewReady => isActiveAndEnabled && lastTick == Time.frameCount &&
+            loop.Enabled && !playerHealth.IsDowned && view != null && view.isActiveAndEnabled;
+        internal Camera FlashCamera => view;
         float baseFov, lastAppliedFov;
         int lastTick = -1;
         double pitch, yaw;
@@ -45,6 +78,15 @@ namespace Kvartal.DemoPistol
             fixtureMouse = mouse;
             fixtureKeyboard = keyboard;
         }
+
+        D1Loop MissionLoop => loop ?? throw new InvalidOperationException("Bind gameplay before mission weapons.");
+
+        public (int selected, int pistol, int pistolReserve, int rifle, int rifleReserve,
+            int arrows, int bolts, bool loaded) CaptureMissionWeapons() => MissionLoop.CaptureMissionWeapons();
+
+        public void RestoreMissionWeapons(int selected, int pistol, int pistolReserve, int rifle, int rifleReserve,
+            int arrows, int bolts, bool loaded) =>
+            MissionLoop.RestoreMissionWeapons(selected, pistol, pistolReserve, rifle, rifleReserve, arrows, bolts, loaded);
 
         // Standalone range. Never dispatch to arbitrary components in the loaded scenes.
         public void Bind(Camera camera, Transform playerRoot, LayerMask mask) =>
@@ -60,8 +102,24 @@ namespace Kvartal.DemoPistol
             if (health == null) throw new ArgumentNullException(nameof(health));
             BindCore(camera, playerRoot, mask, health);
             world.ignoredCollider = ignoredCollider;
+            if (rig is IGunFlashRig guns && flashes == null)
+            {
+                flashes = gameObject.AddComponent<D1GunFlash>();
+                flashes.Bind(this, world, guns.GunRigRoot);
+            }
+            if (rig is IArcheryRig)
+            {
+                arrows?.Clear();
+                arrows = new ArrowFlight(loop.Simulation, Recover);
+                loop.LaunchArrow = LaunchArrow;
+            }
             return loop.Simulation;
         }
+
+        bool Recover(bool bolt) => loop.Enabled && !playerHealth.IsDowned && loop.Recover(bolt);
+
+        bool LaunchArrow(bool bolt, float draw01) =>
+            arrows.Launch(bolt, draw01, view.transform.position, view.transform.forward);
 
         void BindCore(Camera camera, Transform playerRoot, LayerMask mask, PlayerHealth health)
         {
@@ -110,6 +168,7 @@ namespace Kvartal.DemoPistol
                 art.Flash();
                 Services.Sfx.Shot(UnityAxes.ToCore(view.transform.position), kind);
             }
+            else flashes?.Fire(Selected);
             CameraKick?.Invoke(new Vector2(-(float)pitch * Mathf.Rad2Deg, -(float)yaw * Mathf.Rad2Deg));
             pitch = yaw = 0;
         }
@@ -126,6 +185,8 @@ namespace Kvartal.DemoPistol
         public void TickAfterView(bool canUseWeapon, float? verticalBaseFov)
         {
             if (!isActiveAndEnabled || loop == null || view == null || lastTick == Time.frameCount) return;
+            // The menu suppresses ViewReady through the resume frame.
+            if (lastTick != Time.frameCount - 1) InterruptInput();
             lastTick = Time.frameCount;
             if (playerHealth?.IsDowned == true) canUseWeapon = false;
             var m = fixtureMouse ?? Mouse.current;
@@ -133,6 +194,7 @@ namespace Kvartal.DemoPistol
             bool left = m != null && m.leftButton.isPressed;
             bool right = m != null && m.rightButton.isPressed;
             bool fire = m != null && m.leftButton.wasPressedThisFrame;
+            bool released = m != null && m.leftButton.wasReleasedThisFrame;
             bool reload = key != null && key.wasPressedThisFrame;
             bool reloadHeld = key != null && key.isPressed;
 #if ENABLE_INPUT_SYSTEM && ENABLE_LEGACY_INPUT_MANAGER
@@ -143,6 +205,7 @@ namespace Kvartal.DemoPistol
                 left |= Input.GetMouseButton(0);
                 right |= Input.GetMouseButton(1);
                 fire |= Input.GetMouseButtonDown(0);
+                released |= Input.GetMouseButtonUp(0);
             }
 #elif !ENABLE_INPUT_SYSTEM
             // The clean GameCI project can use Legacy input. Fixture devices still take precedence.
@@ -151,6 +214,7 @@ namespace Kvartal.DemoPistol
                 left = Input.GetMouseButton(0);
                 right = Input.GetMouseButton(1);
                 fire = Input.GetMouseButtonDown(0);
+                released = Input.GetMouseButtonUp(0);
             }
             if (fixtureKeyboard == null)
             {
@@ -161,13 +225,15 @@ namespace Kvartal.DemoPistol
             if (verticalBaseFov.HasValue) baseFov = verticalBaseFov.Value;
             else if (canUseWeapon && (!loop.Enabled || !OwnsCurrentFov())) baseFov = view.fieldOfView;
             var slot = rig != null && canUseWeapon ? ReadSlot() : null;
-            bool attacking = fire || (left && Selected == WeaponSlot.AKX200);
+            // A disconnected mouse is not a release. Check cover at launch, not at the start of a draw.
+            bool clear = !canUseWeapon || (Selected == WeaponSlot.Bow
+                ? left || (released && OriginClear())
+                : !(fire || (left && Selected == WeaponSlot.AKX200)) || OriginClear());
             loop.Frame(canUseWeapon, left, right, reloadHeld, fire, reload,
-                       !canUseWeapon || !attacking || OriginClear(), Time.deltaTime, slot);
+                       clear, Time.deltaTime, slot);
             if (!canUseWeapon) { RestoreView(); return; }
             rig?.SetBaseFieldOfView(baseFov);
             zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, Time.deltaTime * 7f);
-            float reload01 = IsReloading ? (float)(loop.Gun.Ammo.T / loop.Gun.Ammo.Length) : -1f;
             if (zoom == 0f) RestoreFov();
             else
             {
@@ -175,20 +241,24 @@ namespace Kvartal.DemoPistol
                 lastAppliedFov = view.fieldOfView;
                 ownsFov = true;
             }
-            if (rig == null) art.Present(true, IsAiming, reload01, Time.deltaTime);
+            if (rig == null) art.Present(true, IsAiming, Reload01, Time.deltaTime);
         }
 
-        static WeaponSlot? ReadSlot()
+        WeaponSlot? ReadSlot()
         {
 #if ENABLE_INPUT_SYSTEM
-            var keyboard = Keyboard.current;
+            var keyboard = fixtureKeyboard ?? Keyboard.current;
             if (keyboard?.digit1Key.wasPressedThisFrame == true) return WeaponSlot.M1911;
             if (keyboard?.digit2Key.wasPressedThisFrame == true) return WeaponSlot.AKX200;
             if (keyboard?.digit3Key.wasPressedThisFrame == true) return WeaponSlot.Knife;
+            if (keyboard?.digit4Key.wasPressedThisFrame == true) return WeaponSlot.Bow;
+            if (keyboard?.digit5Key.wasPressedThisFrame == true) return WeaponSlot.Crossbow;
 #else
             if (Input.GetKeyDown(KeyCode.Alpha1)) return WeaponSlot.M1911;
             if (Input.GetKeyDown(KeyCode.Alpha2)) return WeaponSlot.AKX200;
             if (Input.GetKeyDown(KeyCode.Alpha3)) return WeaponSlot.Knife;
+            if (Input.GetKeyDown(KeyCode.Alpha4)) return WeaponSlot.Bow;
+            if (Input.GetKeyDown(KeyCode.Alpha5)) return WeaponSlot.Crossbow;
 #endif
             return null;
         }
@@ -219,18 +289,31 @@ namespace Kvartal.DemoPistol
             loop.Step(dt, this);
             zoom = Mathf.MoveTowards(zoom, IsAiming && !IsReloading ? 1f : 0f, dt * 7);
             view.fieldOfView = baseFov - zoom * 10;
-            art.Present(true, IsAiming, IsReloading ? (float)(loop.Gun.Ammo.T / loop.Gun.Ammo.Length) : -1, dt);
+            art.Present(true, IsAiming, Reload01, dt);
             return Shots != previous ? "fired" : pressed && IsReloading ? "reloading" : reason;
         }
 
         void FixedUpdate()
         {
-            if (!BenchSeed.HasValue && loop != null) loop.Step(Time.fixedDeltaTime, this);
+            if (BenchSeed.HasValue || loop == null) return;
+            // Cancel a pending knife strike before the first physics step after a menu gap.
+            if (loop.Selected == WeaponSlot.Knife && Time.frameCount - lastTick > 1) InterruptInput();
+#if KVARTAL_ONE_MAP
+            loop.Step(Time.fixedDeltaTime, schoolShots ?? this);
+#else
+            loop.Step(Time.fixedDeltaTime, this);
+#endif
+#if KVARTAL_SCHOOL
+            arrows?.Step(Time.fixedDeltaTime, schoolShots ?? this);
+#else
+            arrows?.Step(Time.fixedDeltaTime, this);
+#endif
         }
 
         public void ResetSession()
         {
             RestoreView();
+            arrows?.Clear();
             loop?.Reset();
             pitch = yaw = 0;
             SegmentCount = HitLandedCount = 0;
@@ -247,12 +330,32 @@ namespace Kvartal.DemoPistol
 
         void RestoreView()
         {
+            flashes?.Hide();
             RestoreFov();
             zoom = 0;
             if (art != null) art.Present(false, false, -1, 0);
         }
 
-        void OnDisable()
+        void OnApplicationFocus(bool focused)
+        {
+            if (!focused && !ReplayWindow.Virtual) InterruptInput();
+        }
+
+        void OnApplicationPause(bool paused)
+        {
+            if (paused) InterruptInput();
+        }
+
+        void InterruptInput()
+        {
+            if (rig == null || loop?.Enabled != true) return;
+            loop.InterruptInput();
+            RestoreView();
+        }
+
+        void OnDisable() => SuspendWeapons();
+
+        void SuspendWeapons()
         {
             loop?.Frame(false, false, false, false, false, false, true, 0);
             RestoreView();
@@ -261,6 +364,9 @@ namespace Kvartal.DemoPistol
         void OnDestroy()
         {
             if (loop == null) return;
+            arrows?.Clear();
+            if (flashes) Destroy(flashes);
+            (rig as IArcheryRig)?.Dispose();
             loop.Simulation.HitLanded -= OnHit;
             loop.Simulation.SurfaceImpact -= surfaceEffects.Show;
             loop.Simulation.Clear();

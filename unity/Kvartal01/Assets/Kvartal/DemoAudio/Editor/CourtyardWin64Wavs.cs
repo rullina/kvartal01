@@ -14,6 +14,7 @@ namespace Kvartal.DemoAudio.Editor
     /// <summary>Adds only the verified 05-E recordings to a Windows CourtyardNiva build.</summary>
     public sealed class CourtyardWin64Wavs : BuildPlayerProcessor
     {
+        const string TavdaPath = "Assets/Kvartal/Vehicles/NivaPilot/Generated/Tavda.unity";
         const string CourtyardScenePath = "Assets/Kvartal/Vehicles/NivaPilot/Generated/CourtyardNiva.unity";
         const string PackageFolder = "Kvartal05E";
         const string Tag = "05E_WIN64";
@@ -158,9 +159,9 @@ namespace Kvartal.DemoAudio.Editor
         internal static bool IncludesCourtyard(string[] scenes, string activeScenePath)
         {
             if (scenes == null || scenes.Length == 0)
-                return string.Equals(activeScenePath, CourtyardScenePath, StringComparison.Ordinal);
+                return activeScenePath == TavdaPath || string.Equals(activeScenePath, CourtyardScenePath, StringComparison.Ordinal);
             foreach (var path in scenes)
-                if (string.Equals(path, CourtyardScenePath, StringComparison.Ordinal)) return true;
+                if (path == TavdaPath || string.Equals(path, CourtyardScenePath, StringComparison.Ordinal)) return true;
             return false;
         }
 

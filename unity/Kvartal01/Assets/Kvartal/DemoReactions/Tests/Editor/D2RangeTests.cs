@@ -53,8 +53,7 @@ namespace Kvartal.DemoReactions.Tests
                 Marker(room, "End of passage", Vector3.forward * 2);
 
                 var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path).GetComponent<CivilianVisual>();
-                var adapter = typeof(CourtyardRange).Assembly.GetType("Kvartal.DemoRange.SchoolParticipants", true);
-                adapter.GetMethod("Install").Invoke(null, new object[] { room, visitor, prefab });
+                SchoolParticipants.Install(room, visitor, prefab);
                 var actor = room.Find("By the desk").GetComponent<SwatActor>();
                 var civilian = actor.GetComponentInChildren<CivilianVisual>();
                 var renderer = civilian.GetComponentInChildren<SkinnedMeshRenderer>();

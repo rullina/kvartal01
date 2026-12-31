@@ -26,6 +26,31 @@ public sealed class MarkedSectionTests
     }
 
     [Fact]
+    public void VehicleContactsShareOneGateAcrossCoursesAndReset()
+    {
+        var wall = new MarkedSection(false);
+        var origin = new Vec3(3, 1, -4);
+        Assert.False(new MarkedSection(true).TryRam(1200, 16, 0, origin, out _));
+        Assert.False(wall.TryRam(300, 16, 0, origin, out _));
+        foreach (double speed in new[] { 0, -10, 4, double.NaN, double.PositiveInfinity })
+            Assert.False(wall.TryRam(1200, speed, 0, origin, out _));
+        Assert.True(wall.TryRam(1200, 4.01, 0, origin, out var hit));
+        Assert.Equal(DamageKind.Collision, hit.Kind);
+        Assert.Equal(origin, hit.Origin);
+        Assert.True(wall.Apply(hit));
+        Assert.Equal(SectionStage.Cracked, wall.Stage);
+        Assert.False(wall.TryRam(1200, 12, .249, origin, out _));
+        Assert.True(wall.TryRam(1200, 8, .25, origin, out hit));
+        Assert.True(wall.Apply(hit));
+        Assert.Equal(SectionStage.UpperGone, wall.Stage);
+        wall.Reset();
+        Assert.True(wall.TryRam(1200, 12, 0, origin, out hit));
+        Assert.True(wall.Apply(hit));
+        Assert.False(wall.IsAlive);
+        Assert.False(wall.TryRam(1200, 12, 1, origin, out _));
+    }
+
+    [Fact]
     public void PropsAccumulateFireAndImpactsIndependently()
     {
         var crate = new MarkedSection(true);

@@ -172,7 +172,9 @@ namespace Kvartal.Core.Player
         public double EyeHeight(bool bobEnabled)
         {
             double offset = bobEnabled ? Math.Sin(steps * 2.0) * bob * 0.026 : 0.0;
-            return StandingEyeHeight - CrouchDrop * Crouch - ProneDrop * Prone + offset + StepEase;
+            // A low ceiling can keep prone active while crouch increases.
+            double drop = Math.Min(ProneDrop, CrouchDrop * Crouch + ProneDrop * Prone);
+            return StandingEyeHeight - drop + offset + StepEase;
         }
 
         private void UpdateCrouch(bool wanted, double realDelta, IPlayerEnvironment environment)

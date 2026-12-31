@@ -31,19 +31,24 @@ namespace Kvartal.DemoCompare.ActorView
     {
         readonly Transform[] bones, anchors;
         readonly Vector3[] bindCenter;
+        readonly Vector3[] armAxis = new Vector3[6];
         readonly Quaternion[] bindRotation;
         readonly Transform chest, figure;
         readonly Surface[] surfaces;
         readonly Vector3 plateForward;
         readonly bool protectOpenPose;
         readonly int[] boneOrder;
+        readonly int neckId = -1, headId = -1;
         readonly Quaternion neckBind, headBind;
+        readonly Vector3 neckSocket, headSocket, leftSocket, rightSocket;
         readonly Quaternion leftWristBind, rightWristBind;
 
         sealed class Surface
         {
             public SkinnedMeshRenderer Renderer;
             public int[][] Triangles;
+            public Mesh ActiveMesh;
+            public int[] ActiveTriangles;
             public HitZone[] Zones;
             public bool[] Cover; // thin patches and goggles: the armour under them decides the zone
             public int[] VertexPart;
@@ -121,11 +126,15 @@ namespace Kvartal.DemoCompare.ActorView
                 {
                     if ((part.Position - bones[id].position).sqrMagnitude > .0001f)
                         throw new InvalidOperationException("DemoCompare: The FBX does not match the ARSA reference pose.");
-                    anchors[id] = bones[id];
                 }
+                if (protectPose && slot == VisualSlot.Neck) neckId = id;
+                if (protectPose && slot == VisualSlot.Head) headId = id;
+                if (source == PoseSource.Arsa && id != neckId && id != headId)
+                    anchors[id] = bones[id];
                 else
                 {
-                    anchors[id] = new GameObject("Open anchor " + id).transform;
+                    // Keep the native frames independent of the two fitted bones on both rigs.
+                    anchors[id] = new GameObject(source + " anchor " + id).transform;
                     anchors[id].SetParent(parent, false);
                 }
 
@@ -137,10 +146,19 @@ namespace Kvartal.DemoCompare.ActorView
             }
             Array.Sort(boneOrder, (a, b) => Depth(bones[a]).CompareTo(Depth(bones[b])));
             plateForward = chest.InverseTransformDirection(Vector3.forward);
+            if (protectPose)
+            {
+                neckSocket = chest.InverseTransformPoint(bones[neckId].position);
+                headSocket = bones[neckId].InverseTransformPoint(bones[headId].position);
+            }
             if (protectOpenPose)
             {
-                neckBind = Quaternion.Inverse(chest.rotation) * bones[11].rotation;
-                headBind = Quaternion.Inverse(chest.rotation) * bones[12].rotation;
+                foreach(int id in new[] {14,15,18,19})
+                    armAxis[id-14]=Quaternion.Inverse(bones[id].rotation)*(bones[id+1].position-bones[id].position);
+                leftSocket=chest.InverseTransformPoint(bones[14].position);
+                rightSocket=chest.InverseTransformPoint(bones[18].position);
+                neckBind = Quaternion.Inverse(chest.rotation) * bones[neckId].rotation;
+                headBind = Quaternion.Inverse(chest.rotation) * bones[headId].rotation;
                 leftWristBind = Quaternion.Inverse(bones[15].rotation) * bones[16].rotation;
                 rightWristBind = Quaternion.Inverse(bones[19].rotation) * bones[20].rotation;
             }
@@ -166,6 +184,7 @@ namespace Kvartal.DemoCompare.ActorView
                 var surface = new Surface
                 {
                     Renderer = renderer,
+                    ActiveMesh = mesh,
                     Triangles = new int[mesh.subMeshCount][],
                     Zones = new HitZone[mesh.subMeshCount],
                     Cover = new bool[mesh.subMeshCount],
@@ -181,6 +200,8 @@ namespace Kvartal.DemoCompare.ActorView
                 }
                 return surface;
             });
+            if (surfaces.Length == 1 && root.GetComponentsInChildren<Renderer>().Length == 1)
+                SingleSkin = surfaces[0].Renderer;
             foreach (var surface in surfaces) Measure(surface);
             if (hasPlate && !Array.Exists(surfaces, s => Array.IndexOf(s.Zones, HitZone.Plate) >= 0))
                 throw new InvalidOperationException("DemoCompare: The actor model has no armor plate surface.");
@@ -233,9 +254,41 @@ namespace Kvartal.DemoCompare.ActorView
         }
 
         public Transform Anchor(int id) => anchors[id];
+        // The physical wrist pivot can sit outside the palm, especially on the Open rig.
+        // Sample the skinned hand once, then follow the socket without baking each frame.
+        Vector3? grip;
+        public Vector3 RightGrip
+        {
+            get
+            {
+                int id = bones.Length == 17 ? 10 : 20;
+                var hand = bones[id];
+                if (!grip.HasValue)
+                {
+                    Vector3 sum = Vector3.zero;
+                    int count = 0;
+                    foreach (var surface in surfaces)
+                    {
+                        if (Array.IndexOf(surface.VertexPart,id)<0) continue;
+                        var vertices = Posed(surface);
+                        for (int i=0;i<vertices.Length;i++)
+                        {
+                            if (surface.VertexPart[i]!=id || (vertices[i]-hand.position).sqrMagnitude>.045f) continue;
+                            sum+=vertices[i];
+                            count++;
+                        }
+                    }
+                    grip = count>0 ? hand.InverseTransformPoint(sum/count) : Vector3.zero;
+                }
+                return hand.TransformPoint(grip.Value);
+            }
+        }
 
         // Everything drawn for this fighter, wounds included.
         public Renderer[] Renderers => figure.GetComponentsInChildren<Renderer>();
+
+        // The imported skin only. A hit can attach additional wound renderers later.
+        internal SkinnedMeshRenderer SingleSkin { get; }
 
         // The middle of the triangle of this part's skin that comes nearest to the eye.
         // Used by the unattended player check to aim at every part from every side.
@@ -298,6 +351,16 @@ namespace Kvartal.DemoCompare.ActorView
         // World positions of the posed skin, baked once per pose and shared by the ray tests and wounds.
         Vector3[] Posed(Surface surface)
         {
+            // A severed limb changes this instance's triangle set, never the shared rest mesh.
+            var mesh = surface.Renderer.sharedMesh;
+            if (mesh != surface.ActiveMesh)
+            {
+                for (int i = 0; i < surface.Triangles.Length; ++i)
+                    surface.Triangles[i] = mesh.GetTriangles(i);
+                surface.ActiveTriangles = mesh.triangles;
+                surface.ActiveMesh = mesh;
+                surface.Posed = -1;
+            }
             if (surface.Posed == pose) return surface.World;
             if (!bakeBuffer) bakeBuffer = new Mesh { name = "Skin bake", hideFlags = HideFlags.HideAndDontSave };
             surface.Renderer.BakeMesh(bakeBuffer, true);
@@ -311,7 +374,7 @@ namespace Kvartal.DemoCompare.ActorView
             return surface.World;
         }
 
-        public void Present(PartPose[] frame)
+        public void Present(PartPose[] frame, float? panelFront = null)
         {
             pose++;
             foreach (int id in boneOrder)
@@ -321,30 +384,109 @@ namespace Kvartal.DemoCompare.ActorView
                     part = Array.Find(frame, candidate => candidate.NativeId == id);
                 var bone = bones[id];
                 if (anchors[id] != bone) anchors[id].SetPositionAndRotation(part.Position, part.Rotation);
+                if (id == neckId || id == headId) continue;
                 if (bone)
                 {
                     var position = part.Position + part.Rotation * bindCenter[id];
                     var rotation = part.Rotation * bindRotation[id];
                     if (protectOpenPose)
                     {
+                        // Shoulder corrections affect only the mesh.
+                        if (id==14) position=chest.TransformPoint(leftSocket);
+                        if (id==18) position=chest.TransformPoint(rightSocket);
                         if (id == 15 || id == 16 || id == 19 || id == 20)
-                            position = ClearTorso(position, id == 16 || id == 20);
+                            position = ClearTorso(position, id, panelFront);
                         if (id == 16)
                             rotation = Quaternion.RotateTowards(bones[15].rotation * leftWristBind, rotation, 55f);
                         else if (id == 20)
                             rotation = Quaternion.RotateTowards(bones[19].rotation * rightWristBind, rotation, 55f);
-                        else if (id == 11)
-                            rotation = Quaternion.RotateTowards(chest.rotation * neckBind, rotation, 40f);
-                        else if (id == 12)
-                            rotation = Quaternion.RotateTowards(chest.rotation * headBind, rotation, 63f);
                     }
                     bone.SetPositionAndRotation(position, rotation);
                 }
             }
+            // The two school skins store chest, neck and head as siblings. A depth sort
+            // can visit the head first, so resolve both sockets only after this frame's chest.
+            if (neckId >= 0)
+            {
+                FitJoint(PlatePart, neckId, neckSocket, neckBind, 40f);
+                FitJoint(neckId, headId, headSocket, headBind, 63f);
+            }
+            if (protectOpenPose && panelFront.HasValue)
+                foreach (int start in ArmStarts)
+                {
+                    // Rotate the sleeve along each corrected segment; preserve the wrist pose.
+                    var hand=bones[start+2];
+                    var wrist=hand.position;
+                    var rotation=hand.rotation;
+                    var shoulder=bones[start].position;
+                    var elbow=bones[start+1];
+                    var reach=wrist-shoulder;
+                    float distance=reach.magnitude;
+                    float upper=armAxis[start-14].magnitude, lower=armAxis[start-13].magnitude;
+                    if (distance>.08f && distance<upper+lower &&
+                        Mathf.Abs(chest.position.z-panelFront.Value)<.42f && Forward.z>.5f &&
+                        Mathf.Abs(wrist.x-chest.position.x)<.22f && wrist.y<shoulder.y+.1f)
+                    {
+                        // When a bent elbow would go behind the panel, solve the two link
+                        // chain on the outside of the torso without displacing the wrist.
+                        var axis=reach/distance;
+                        float along=(upper*upper-lower*lower+distance*distance)/(2*distance);
+                        float radius=Mathf.Sqrt(Mathf.Max(0,upper*upper-along*along));
+                        var pole=new Vector3(start==14 ? -1 : 1,-1.5f,.18f);
+                        var bend=shoulder+axis*along+Vector3.ProjectOnPlane(pole,axis).normalized*radius;
+                        bend.z=Mathf.Max(panelFront.Value+.105f,bend.z);
+                        elbow.position=Vector3.Lerp(elbow.position,bend,
+                            Mathf.InverseLerp(.22f,.135f,Mathf.Abs(wrist.x-chest.position.x)));
+                        hand.SetPositionAndRotation(wrist,rotation);
+                    }
+                    for (int id=start; id<=start+1; id++)
+                    {
+                        var bone=bones[id];
+                        var next=bones[id+1];
+                        var end=next.position;
+                        var poseNext=next.rotation;
+                        var delta=Quaternion.FromToRotation(bone.rotation*armAxis[id-14],end-bone.position);
+                        bone.rotation=Quaternion.RotateTowards(Quaternion.identity,delta,68f)*bone.rotation;
+                        next.SetPositionAndRotation(end,poseNext);
+                        hand.SetPositionAndRotation(wrist,rotation);
+                    }
+                }
         }
 
-        Vector3 ClearTorso(Vector3 point, bool hand)
+        void FitJoint(int parentId, int id, Vector3 socket, Quaternion bind, float limit)
         {
+            var parent = bones[parentId];
+            var offset = parent.TransformVector(socket);
+            var rotation = anchors[id].rotation * bindRotation[id];
+            if (protectOpenPose)
+                rotation = Quaternion.RotateTowards(chest.rotation * bind, rotation, limit);
+            else
+            {
+                // ARSA gives segment centres. Preserve the current bend and both rotations,
+                // using the scaled bind length. A coincident pair falls back to its socket.
+                var axis = anchors[id].position - anchors[parentId].position;
+                if (axis.sqrMagnitude > 1e-10f) offset = axis.normalized * offset.magnitude;
+            }
+            bones[id].SetPositionAndRotation(parent.position + offset, rotation);
+        }
+
+        static readonly int[] ArmStarts={14,18};
+
+        Vector3 ClearTorso(Vector3 point, int id, float? panelFront)
+        {
+            bool hand = id == 16 || id == 20;
+            // The school backstop is perpendicular to +Z. Apply clearance only within
+            // its bounds. The segment origins still track native physics exactly.
+            if (panelFront.HasValue && Mathf.Abs(point.x - chest.position.x)<.95f &&
+                Mathf.Abs(chest.position.z-panelFront.Value)<.42f && point.z>panelFront.Value-.26f)
+            {
+                point.z = Mathf.Max(point.z, panelFront.Value + (hand ? .115f : .132f));
+                if (!hand)
+                {
+                    float side = id == 15 ? -1 : 1;
+                    point.x += side * Mathf.Clamp(.256f - side * (point.x - chest.position.x), 0, .105f);
+                }
+            }
             var forward = Forward.normalized;
             // The mesh bind can place a wrist inside the torso even when its native capsule
             // is outside. Limit the correction to deep overlaps around the rib cage.
@@ -355,6 +497,8 @@ namespace Kvartal.DemoCompare.ActorView
             float height = Vector3.Dot(delta, up);
             if (height < -.31f || height > .10f || Mathf.Abs(Vector3.Dot(delta, right)) > .18f) return point;
             float depth = Vector3.Dot(delta, forward);
+            if (panelFront.HasValue && hand && depth > -.075f && forward.z > .5f)
+                return point + forward * Mathf.Clamp(.195f - depth, 0f, .14f);
             float clearance = hand ? .15f : .12f;
             float correction = Mathf.Clamp(clearance - Mathf.Abs(depth), 0f, hand ? .085f : .045f);
             return point + forward * (depth < -.025f ? -correction : correction);
@@ -449,7 +593,7 @@ namespace Kvartal.DemoCompare.ActorView
             var uv = new System.Collections.Generic.List<Vector2>();
             var bound = new System.Collections.Generic.List<BoneWeight>();
             var indices = new System.Collections.Generic.List<int>();
-            var triangles = surface.Rest.Triangles;
+            var triangles = surface.ActiveTriangles ?? surface.Rest.Triangles;
             float lift = surface.Rest.Lift;
             // Skinning stretches edges, hence the margin.
             float far = radius + surface.Rest.Longest * 1.5f;

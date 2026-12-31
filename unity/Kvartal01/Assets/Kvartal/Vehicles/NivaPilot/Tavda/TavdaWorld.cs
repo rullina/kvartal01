@@ -13,7 +13,7 @@ namespace Kvartal.Vehicles.Pilot
     // Keep the game scene, suspension, input, camera, audio, weapons and pause lifecycle.
     // Only the outdoor layer is replaced. The opt-in is evaluated again on scene restart.
     [DisallowMultipleComponent]
-    public sealed class TavdaWorld : MonoBehaviour
+    public sealed partial class TavdaWorld : MonoBehaviour
     {
         internal static readonly Vector2 Gate = TavdaSpace.XZ(-1229.36f, -317.85f);
         internal static readonly Vector2 Crossing = TavdaSpace.XZ(-1220.9826f, -206f);
@@ -67,7 +67,9 @@ namespace Kvartal.Vehicles.Pilot
             failed = false;
             reloading = null;
             SceneManager.sceneLoaded -= OnLoad;
+#if !KVARTAL_ONE_MAP
             if (Requested) SceneManager.sceneLoaded += OnLoad;
+#endif
         }
 
         internal static bool Requested => Array.IndexOf(Environment.GetCommandLineArgs(), "-kvTavda") >= 0
@@ -91,7 +93,7 @@ namespace Kvartal.Vehicles.Pilot
                 if (root.TryGetComponent<NivaPilot>(out var player)) pilot = player;
                 if (root.name == "Daytime courtyard") yard = root;
             }
-            if (pilot && pilot.GetComponent<TavdaWorld>()) return;
+            if (pilot && (pilot.GetComponent<SchoolSite>() || pilot.GetComponent<TavdaWorld>())) return;
             if (failed)
             {
                 if (pilot) pilot.gameObject.AddComponent<TavdaWorld>().ShowFallback();
@@ -119,13 +121,10 @@ namespace Kvartal.Vehicles.Pilot
             }
         }
 
-        void Open(NivaPilot player, GameObject yard)
+        void LoadTerrain()
         {
-            var timer = Stopwatch.StartNew();
-            pilot = player;
-            pairOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-kvTavdaPair") >= 0;
             string path = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "Tavda"));
-            data = new TavdaPayload(path);
+            data = new TavdaPayload(path, campus: Joined);
             foreach (var cell in data.Index.cells)
             {
                 if (pairOnly && cell.id != "Q01" && cell.id != "Q02") continue;
@@ -136,9 +135,17 @@ namespace Kvartal.Vehicles.Pilot
             var ids = new HashSet<long>();
             foreach (var lot in data.Index.lots)
                 if (!ids.Add(lot.feature)) throw new InvalidDataException("Duplicate Tavda lot");
-            terrain = data.Load(transform, "District terrain", data.Read(data.Index.terrain));
+            terrain = data.Load(Joined ? district : transform, "District terrain", data.Read(data.Index.terrain));
             floor = data.InstallFloor(terrain);
             surfaces = floor.gameObject.AddComponent<CourtyardAudioSurface>();
+        }
+
+        void Open(NivaPilot player, GameObject yard)
+        {
+            var timer = Stopwatch.StartNew();
+            pilot = player;
+            pairOnly = Array.IndexOf(Environment.GetCommandLineArgs(), "-kvTavdaPair") >= 0;
+            LoadTerrain();
             if (!Ground(Gate, out Vector3 foot) || !Ground(Parking, out Vector3 car))
                 throw new InvalidDataException("Spawn is outside the welded floor");
             lastFoot = foot + Vector3.up * .035f;
@@ -182,13 +189,14 @@ namespace Kvartal.Vehicles.Pilot
             RenderSettings.fogEndDistance = 168;
             Physics.SyncTransforms();
             ready = true;
+            pilot.Car.TerrainWorld = this;
             pilot.InTavda = true;
             gameObject.AddComponent<TavdaGuide>().Bind(this, pilot);
             Debug.Log(FormattableString.Invariant($"KV-TAVDA OPEN map={TavdaPayload.MapPin} game={pilot.SourceRevision} cells={catalog.Count} lots={data.Index.lots.Length} load_ms={timer.Elapsed.TotalMilliseconds:F1} floor={floor.sharedMesh.triangles.Length / 3} player={lastFoot:F3} car={lastCar:F3}"));
             if (TavdaReplay.Requested) gameObject.AddComponent<TavdaReplay>().Bind(this, pilot);
         }
 
-        internal bool Ground(Vector2 position, out Vector3 ground)
+        public bool Ground(Vector2 position, out Vector3 ground)
         {
             var ray = new Ray(new Vector3(position.x, 120, position.y), Vector3.down);
             bool hit = floor.Raycast(ray, out RaycastHit result, 180);
@@ -202,7 +210,7 @@ namespace Kvartal.Vehicles.Pilot
         {
             if (loaded.ContainsKey(id)) throw new InvalidDataException("Duplicate activation " + id);
             var watch = Stopwatch.StartNew();
-            Batch group = data.Load(transform, id, blob);
+            Batch group = data.Load(Joined ? district : transform, id, blob);
             loaded.Add(id, group);
             if (id == "Q01") RefreshSurfaces();
             Loads++;
@@ -251,6 +259,18 @@ namespace Kvartal.Vehicles.Pilot
             foreach (var c in data.Index.cells)
                 if ((!pairOnly || c.id == "Q01" || c.id == "Q02") && c.Distance(vehicle) <= 36f * 36f)
                     occupied.Add(c.id);
+            if (Joined)
+            {
+                // The training rig is persistent. Preserve building contacts for both parked cars.
+                occupied.Add("Q01");
+                occupied.Add("Q02");
+                foreach (var car in cars)
+                {
+                    var p = TavdaSpace.ToMap(car.vehicle.transform.position);
+                    foreach (var c in data.Index.cells)
+                        if (c.Distance(p) < 36f * 36f) occupied.Add(c.id);
+                }
+            }
             var focus = new[] { new TavdaWindow.Focus(actor.x, actor.z, pilot.IsDriving) };
             var previous = new List<string>();
             foreach (var id in loaded.Keys) if (id[0] == 'Q') previous.Add(id);
@@ -264,7 +284,7 @@ namespace Kvartal.Vehicles.Pilot
                 foreach (var lot in data.Index.lots)
                 {
                     string id = "K" + lot.feature;
-                    if (FlatDistance(actor, lot.Point) < (loaded.ContainsKey(id) ? 315f : 218f) ||
+                    if (Joined || FlatDistance(actor, lot.Point) < (loaded.ContainsKey(id) ? 315f : 218f) ||
                         FlatDistance(vehicle, lot.Point) < 46f) Want(id, lot.data);
                 }
             }
@@ -290,7 +310,8 @@ namespace Kvartal.Vehicles.Pilot
                 if (Time.time >= lastQuery)
                 {
                     lastQuery = Time.time + .20f;
-                    RecoverIfNeeded();
+                    if (Joined) GuardJoinedWorld();
+                    else RecoverIfNeeded();
                     Evaluate(testFocus ?? pilot.PlayerPosition, testFocus ?? pilot.Car.transform.position);
                     focusDirty = false;
                 }
@@ -311,6 +332,7 @@ namespace Kvartal.Vehicles.Pilot
             {
                 ready = false;
                 Debug.LogError("KV-TAVDA STREAM FAIL " + e);
+                if (Joined) { StreamingFailure(); return; }
                 if (TavdaReplay.Requested) Application.Quit(3);
                 else FallBack(gameObject.scene);
             }
@@ -363,7 +385,7 @@ namespace Kvartal.Vehicles.Pilot
         // All three paths (B, menu, automatic rollback) use one pending replacement.
         public static bool Restart(Scene scene)
         {
-            if (scene.name != "CourtyardNiva" || !scene.isLoaded) return false;
+            if ((scene.name != "CourtyardNiva" && scene.name != "Tavda") || !scene.isLoaded) return false;
             if (reloading == scene.handle) return true;
             reloading = scene.handle;
             try
@@ -389,7 +411,7 @@ namespace Kvartal.Vehicles.Pilot
 
         void OnGUI()
         {
-            if (noticeUntil > Time.unscaledTime && Event.current.type == EventType.Repaint)
+            if (!Joined && noticeUntil > Time.unscaledTime && Event.current.type == EventType.Repaint)
                 GUI.Box(new Rect((Screen.width - 430) * .5f, 24, 430, 45),
                     "Tavda data unavailable. Playing the courtyard.\nRestore the district files and relaunch.");
         }
@@ -409,6 +431,12 @@ namespace Kvartal.Vehicles.Pilot
         void Drop()
         {
             ready = false;
+            if (cars != null)
+            {
+                foreach (var car in cars)
+                    if (car.vehicle && car.vehicle.TerrainWorld == this) car.vehicle.TerrainWorld = null;
+            }
+            else if (pilot && pilot.Car && pilot.Car.TerrainWorld == this) pilot.Car.TerrainWorld = null;
             if (surfaces) surfaces.BeginWalkFloor(null);
             foreach (var group in loaded.Values) group.Dispose();
             loaded.Clear();

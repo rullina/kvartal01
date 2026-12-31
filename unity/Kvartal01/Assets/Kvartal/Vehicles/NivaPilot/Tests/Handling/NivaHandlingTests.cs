@@ -242,6 +242,64 @@ namespace Kvartal.Vehicles.Pilot.Tests
         }
 
         [Test]
+        public void ADisabledCarStillBlocksRoundsAndRecoverRestoresDrive()
+        {
+            var rotation = Quaternion.Euler(0, 90, 0);
+            body.rotation = rotation;
+            car.transform.rotation = rotation;
+            var witness = Box("Behind car", new Vector3(-3, 1, 0), new Vector3(.2f, 2, 1));
+            Physics.SyncTransforms();
+            var world = new UnityBulletWorld { mask = CollisionLayers.ToUnityMask(LayerMasks.WorldAndVehicle) };
+            var simulation = new BulletSimulator();
+            BulletHitInfo hit = null;
+            string material = null;
+            simulation.HitLanded += info => hit = info;
+            simulation.SurfaceImpact += (_, surface) => material = surface;
+            void Shoot(Vector3 local, Vector3 direction, string source)
+            {
+                hit = null;
+                material = null;
+                simulation.Fire(UnityAxes.ToCore(car.transform.TransformPoint(local)),
+                    UnityAxes.ToCore(rotation * direction * 32), 0, 0, 25, source);
+                simulation.Step(.25, world);
+                Assert.That(simulation.Shots.Count, Is.Zero);
+                Assert.That(hit, Is.Not.Null);
+            }
+
+            Shoot(new Vector3(0, 1.7f, 3), Vector3.back, "police");
+            Assert.That(((UnityBulletCollider)hit.Collider).Collider, Is.SameAs(witness.GetComponent<BoxCollider>()));
+            Assert.That(car.ShotCount, Is.Zero);
+            var rest = car.WheelPivot(0).localScale;
+            Shoot(new Vector3(-3, .35f, 1.1f), Vector3.right, "rifle");
+            Assert.That(car.FlatMask, Is.EqualTo(1));
+            Assert.That(car.WheelPivot(0).localScale.y, Is.LessThan(rest.y));
+            Assert.That(car.Pull, Is.LessThan(0));
+            Shoot(new Vector3(.57f, .7f, 3), Vector3.back, "rifle");
+            Assert.That(car.BrokenLampMask, Is.EqualTo(4));
+            for (int i = 0; i < 5; i++)
+            {
+                Shoot(new Vector3(0, .7f, 3), Vector3.back, "police");
+                Assert.That(hit.Collider.Target, Is.SameAs(car));
+                Assert.That(hit.IsTarget || hit.Killed, Is.False);
+                Assert.That(material, Is.EqualTo(SurfaceKinds.Metal));
+            }
+            Assert.That(car.EngineLoss, Is.EqualTo(1));
+            Assert.That(car.ShotCount, Is.EqualTo(7));
+            car.SetDriver(true);
+            car.SetControls(Vector2.up, false);
+            Run(1.5f);
+            Assert.That(car.Speed, Is.LessThan(.2f));
+            car.Recover();
+            Assert.That(car.EngineLoss, Is.Zero);
+            Assert.That(car.WheelPivot(0).localScale, Is.EqualTo(rest));
+            Assert.That(car.Pull, Is.Zero);
+            Assert.That(car.FlatMask | car.BrokenLampMask | car.ShotCount, Is.Zero);
+            car.SetControls(Vector2.up, false);
+            Run(1.5f);
+            Assert.That(car.Speed, Is.GreaterThan(1f));
+        }
+
+        [Test]
         public void AHitPushesTheParkedCar()
         {
             car.SetDriver(false);

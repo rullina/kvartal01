@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Root>../../Assets/Kvartal</Root>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Root)/Contracts/*.cs;$(Root)/Core/Ballistics/*.cs;$(Root)/Weapons/*.cs"/>
+    <Compile Include="$(Root)/DemoPistol/D1Loop.cs;$(Root)/DemoPistol/GunFlashPulse.cs"/>
+  </ItemGroup>
+</Project>

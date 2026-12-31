@@ -5,7 +5,7 @@ using Kvartal.DemoPistol;
 using Kvartal.DemoReactions;
 using Kvartal.Weapons;
 
-// Pure C# only. This exercises the real D1Loop and PoliceAI, with a scripted world in place of PhysX.
+// Pure C# only. This exercises the real D1Loop and SwatTactics, with a scripted world in place of PhysX.
 sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
 {
     static int checks;
@@ -50,6 +50,7 @@ sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
     void Run()
     {
         CoverRouteChecks.Run(Check);
+        DecisionChecks.Run(Check);
         var d1 = new D1Loop(this, new SystemRandomSource(42));
         int events = 0, surface = 0;
         d1.Simulation.SurfaceImpact += (_, __) => surface++;
@@ -68,7 +69,7 @@ sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
         }
         for (int pass = 1; pass <= 2; pass++)
         {
-            unit = new SwatTactics();
+            unit = new SwatTactics(Vec3.Zero, Vec3.Forward, Vec3.Right, (_, __) => true);
             d1.Reset();
             hits = events = surface = 0;
             collide = false;
@@ -79,11 +80,11 @@ sealed class Program : IWeaponUser, IBulletWorld, IBulletCollider, IBulletTarget
             Frames(30, true);
             Check(d1.Shots == 2 && hits == 1 && events == 1 && surface == 0 && Math.Abs(unit.Hp - 281.25) < 1e-6, "one hit with torso damage and no duplicate effect");
             Check(!unit.Alert && !unit.Aiming, "idle");
-            unit.AlertAt(Vec3.Right);
-            unit.AlertAt(Vec3.Up);
+            unit.Hear(Vec3.Zero, Vec3.Back, "rifle", 28);
+            unit.Hear(Vec3.Zero, Vec3.Up, "rifle", 28);
             Check(unit.HasGoal && unit.Goal == Vec3.Right, "single goal");
             unit.Arrive();
-            void Step(bool visible, bool down = false, bool rising = false) => unit.Advance(Dt, Vec3.Back, visible, down, rising);
+            void Step(bool visible, bool down = false, bool rising = false) => unit.Advance(Dt, Vec3.Right, visible ? Vec3.Back : null, down, rising);
             Step(false);
             Check(unit.CrouchWanted, "cover");
             int shots = 0;

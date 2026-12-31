@@ -16,10 +16,12 @@ namespace Kvartal.DemoAudio
         GameObject emitters;
         DemoAudioRig rig;
         CombatAudioProfile profile;
+        AudioClip crossbowPull, crossbowLaunch, bowPull, bowLaunch, arrowWood, boltWood;
         ISfxService previous = NullSfx.Instance;
         IDisposable swat;
         ulong order;
         int variation;
+        bool downed;
 
         public static CombatAudio Install(DemoAudioRig rig, CombatAudioProfile profile = null)
         {
@@ -129,6 +131,14 @@ namespace Kvartal.DemoAudio
                 else Debug.LogWarning("KV-AUDIO 05E2 unavailable=" + cue);
                 clips[i] = c;
             }
+            // Resources owns these optional recordings. Never put them in the generated clip list.
+            crossbowPull = Resources.Load<AudioClip>("Archery/Crossbow_StringPull 01");
+            crossbowLaunch = Resources.Load<AudioClip>("Archery/Crossbow_LaunchArrow 01");
+            bowPull = Resources.Load<AudioClip>("Archery/STP_WoodenBow_StringPull");
+            bowLaunch = Resources.Load<AudioClip>("Archery/STP_WoodenBow_Shoot1");
+            arrowWood = Resources.Load<AudioClip>("Archery/ArrowPenetration_Wood 01");
+            boltWood = Resources.Load<AudioClip>("Archery/ArrowPenetration_Wood 02");
+            Debug.Log($"KV-AUDIO crossbow pull={Ready(crossbowPull)} launch={Ready(crossbowLaunch)}");
             profile = settings;
             Debug.Log("KV-AUDIO 05E2 bank=[" + string.Join(",", bank) +
                       "] procedural=[" + string.Join(",", procedural) + "]");
@@ -153,6 +163,7 @@ namespace Kvartal.DemoAudio
             foreach (var clip in owned) if (clip) Destroy(clip);
             owned.Clear();
             Array.Clear(clips, 0, clips.Length);
+            crossbowPull = crossbowLaunch = bowPull = bowLaunch = arrowWood = boltWood = null;
             profile = null;
         }
 
@@ -190,7 +201,9 @@ namespace Kvartal.DemoAudio
             public AudioSource Source;
             public Handle Control;
             public ulong Order;
-            public double End;
+            public double End, RetryAt;
+            public CombatCue Cue;
+            public bool Protected => Cue == CombatCue.PlayerHit || Cue == CombatCue.VehicleDamage;
             public Vector3 Position;
             public float Gain;
             public float Level => Control == null ? Gain : Gain * CombatMix.Level(Control.VolumeDb);
@@ -210,6 +223,7 @@ namespace Kvartal.DemoAudio
         {
             foreach (var slot in pool) slot?.Stop();
             variation = 0;
+            downed = false;
         }
 
         void LateUpdate()
@@ -236,24 +250,54 @@ namespace Kvartal.DemoAudio
                 if (slot.Source.clip) slot.Source.volume = slot.Level * trim;
         }
 
-        bool Emit(CombatCue cue, Vec3 point, float db, Handle handle = null, bool sprint = false)
+        // Keep at most one of each damage cue. A burst of footsteps or impacts cannot steal either.
+        Slot SelectSlot(CombatCue cue, double now)
         {
-            var clip = clips[(int)cue];
-            if (!rig || !rig.isActiveAndEnabled || !clip || !point.IsFinite || !Mix.Finite(db)) return false;
-            var mix = CombatMix.For(cue, sprint);
-            Slot next = pool[0];
+            Slot idle = null, oldest = null;
             foreach (var slot in pool)
             {
-                if (!slot.Source.clip) { next = slot; break; }
-                if (slot.Order < next.Order) next = slot;
+                if (!slot.Source.clip) idle ??= slot;
+                else if (slot.Protected)
+                {
+                    if (slot.Cue == cue) return now < slot.RetryAt ? null : slot;
+                }
+                else if (oldest == null || slot.Order < oldest.Order) oldest = slot;
             }
+            return idle ?? oldest;
+        }
+
+        static bool Ready(AudioClip clip) => clip && clip.loadState != AudioDataLoadState.Failed;
+
+        // Reuse the immediate 2D Guns route without dispatching a firearm shot or a reload event.
+        public ISoundHandle PlayArchery(bool bolt, bool fired)
+        {
+            var clip = bolt ? (fired ? crossbowLaunch : crossbowPull) : (fired ? bowLaunch : bowPull);
+            if (!Ready(clip) || !ReferenceEquals(Services.Sfx, this)) return null;
+            // The bow shot is 19 dB louder than the draw. Leave the crossbow louder on release.
+            var handle = new Handle(this, bolt ? (fired ? -12f : -1f) : (fired ? -13.5f : 0f));
+            return Emit(CombatCue.Reload, Vec3.Zero, handle.VolumeDb, handle, sample: clip) ? handle : null;
+        }
+
+        bool Emit(CombatCue cue, Vec3 point, float db, Handle handle = null, bool sprint = false,
+                  float pan = 0, AudioClip sample = null)
+        {
+            var clip = sample ? sample : clips[(int)cue];
+            if (downed || AudioListener.pause || Time.timeScale <= 0 || !rig || !rig.isActiveAndEnabled ||
+                !clip || !point.IsFinite || !Mix.Finite(db)) return false;
+            var mix = CombatMix.For(cue, sprint);
+            double now = AudioSettings.dspTime;
+            var next = SelectSlot(cue, now);
+            if (next == null) return false;
             next.Stop();
+            next.Cue = cue;
+            next.RetryAt = now + (cue == CombatCue.PlayerHit ? .08 : .12);
             next.Control = handle;
             next.Gain = mix.Gain * (handle == null ? CombatMix.Level(db) : 1f);
             next.Order = ++order;
             next.Position = UnityAxes.ToUnity(point);
             var source = next.Source;
             source.transform.position = next.Position;
+            source.panStereo = pan;
             source.spatialBlend = mix.Range > 0 ? 1 : 0;
             source.maxDistance = Mathf.Max(2f, mix.Range);
             source.outputAudioMixerGroup = profile.Group(mix.Bus);
@@ -262,11 +306,23 @@ namespace Kvartal.DemoAudio
                         cue == CombatCue.Pistol || cue == CombatCue.Reply;
             source.pitch = vary ? (sprint ? 1.09f : 1f) + (++variation % 3 - 1) * .024f : 1f;
             source.clip = clip;
-            next.End = AudioSettings.dspTime + mix.Delay + clip.length / source.pitch;
+            next.End = now + mix.Delay + clip.length / source.pitch;
             Balance();
             if (mix.Delay > 0) source.PlayDelayed(mix.Delay);
             else source.Play();
             return true;
+        }
+
+        // PlayerHealth.Hurt runs after HP and core direction change, before Downed.
+        public void PlayerHit(double lostHp, Vec3 direction, Vector3 viewRight, bool fatal)
+        {
+            bool directional = direction.IsFinite && direction.LengthSquared > 0;
+            if (!ReferenceEquals(Services.Sfx, this) || downed ||
+                !CombatMix.HitLevel(lostHp, directional, fatal, out float db)) return;
+            float side = directional ? Vector3.Dot(UnityAxes.ToUnity(direction), viewRight) : 0;
+            if (fatal) Quiet();
+            Emit(CombatCue.PlayerHit, Vec3.Zero, db, pan: CombatMix.HitPan(side));
+            downed = fatal;
         }
 
         public void Shot(Vec3 position, string kind = "rifle", float volumeDb = 0f)
@@ -300,6 +356,13 @@ namespace Kvartal.DemoAudio
 
         public ISoundHandle PlayAt(string clip, Vec3 position, float volumeDb = 0f)
         {
+            if (clip == "arrow_wood" || clip == "bolt_wood")
+            {
+                var sample = clip == "arrow_wood" ? arrowWood : boltWood;
+                if (!Ready(sample)) return null;
+                var impact = new Handle(this, volumeDb);
+                return Emit(CombatCue.Wood, position, volumeDb, impact, sample: sample) ? impact : null;
+            }
             var cue = CombatMix.Spatial(clip);
             if (!cue.HasValue) return previous.PlayAt(clip, position, volumeDb);
             var handle = new Handle(this, volumeDb);
@@ -311,6 +374,8 @@ namespace Kvartal.DemoAudio
 
         public bool HasClip(string clip)
         {
+            if (clip == "arrow_wood") return Ready(arrowWood);
+            if (clip == "bolt_wood") return Ready(boltWood);
             var cue = CombatMix.Local(clip) ?? CombatMix.Spatial(clip);
             return cue.HasValue ? clips[(int)cue.Value] != null : previous.HasClip(clip);
         }

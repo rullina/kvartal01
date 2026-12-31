@@ -5,6 +5,7 @@ namespace Kvartal.Core.Ballistics
     /// <summary>Bullet in flight (class Bullet in ballistics.gd). Settings use doubles like GDScript floats.</summary>
     public sealed class Bullet
     {
+        internal long Sequence;
         public Vec3 Pos;
         public Vec3 Vel;
         public double Gravity;
@@ -14,6 +15,8 @@ namespace Kvartal.Core.Ballistics
         public bool Tracer;
         public double Age;
         public bool FromPlayer;
+        // Optional identity for a world with multiple independent native actors.
+        public object Shooter;
         public bool Whizzed;
     }
 

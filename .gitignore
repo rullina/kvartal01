@@ -24,6 +24,9 @@ override.cfg
 # Licensed DemoCompare character models and native bridge, staged by tools/demo-compare/stage_kit.py.
 /unity/Kvartal01/Assets/Kvartal/DemoCompare/ActorView/Resources/DemoCompareModels/
 /unity/Kvartal01/Assets/Kvartal/DemoCompare/ActorView/Resources/DemoCompareModels.meta
+# Local Blood1 runtime from tools/demo-compare/stage_vbf.py.
+/unity/Kvartal01/Assets/KriptoFX/
+/unity/Kvartal01/Assets/KriptoFX.meta
 # Arena car prefab, built by RoomTools.PrepareCar.
 /unity/Kvartal01/Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareArena/
 /unity/Kvartal01/Assets/Kvartal/DemoCompare/Host/Resources/DemoCompareArena.meta

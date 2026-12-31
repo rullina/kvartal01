@@ -16,6 +16,7 @@ namespace Kvartal.Vehicles.Drive.Tests
             SharpTurns(t);
             Braking(t);
             Surfaces(t);
+            MechanicalDamage(t);
             Reset(t);
         }
 
@@ -106,6 +107,98 @@ namespace Kvartal.Vehicles.Drive.Tests
             t.Check(DriveSurfaces.From(null) == DriveSurface.Dry && DriveSurfaces.From("asphalt") == DriveSurface.Dry, "surfaces: road is dry");
             t.Check(DriveSurfaces.From("water") == DriveSurface.Wet && DriveSurfaces.From("grass") == DriveSurface.Grass &&
                 DriveSurfaces.From("gravel") == DriveSurface.Dirt, "surfaces: tags map to grip");
+        }
+
+        private static void MechanicalDamage(TestContext t)
+        {
+            Rig Launch(double loss, bool reverse = false, bool repair = false)
+            {
+                var a = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero, 0.02);
+                a.Car.SetDamage(loss, repair ? -1 : 0, repair ? 15 : 0);
+                a.Car.ChangeMode(DriveMode.Driver);
+                if (repair) a.Car.Reset();
+                a.Car.Command(reverse ? 0 : 1, reverse ? 1 : 0, 0, false);
+                a.Run(125);
+                return a;
+            }
+
+            foreach (bool reverse in new[] { false, true })
+            {
+                double sign = reverse ? -1 : 1;
+                double healthy = sign * Launch(0, reverse).Car.Speed;
+                double worn = sign * Launch(0.5, reverse).Car.Speed;
+                var stalled = Launch(1, reverse);
+                t.Check(worn > 1 && worn < 0.65 * healthy, "reduced power in gear " + sign);
+                t.Check(stalled.Car.Gear * sign > 0 && stalled.Car.Rpm == 0 && Math.Abs(stalled.Car.Speed) < 0.01,
+                    "no drive after engine failure in gear " + sign);
+            }
+
+            var repaired = Launch(1, repair: true);
+            t.Check(repaired.Body.Position == Launch(0).Body.Position, "reset restores the undamaged drive");
+            var failed = Rolling(50);
+            failed.Car.SetDamage(1, 0, 0);
+            failed.Tick();
+            t.Check(-failed.Body.LinearVelocity.Z > 13 && failed.Car.Rpm == 0, "engine failure retains momentum");
+            t.Check(StopFrom(failed, out _) < 16, "service brake works without power");
+
+            var idle = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero, 0.02);
+            idle.Car.SetDamage(0, 1, 1);
+            idle.Run(75);
+            t.Check(idle.Body.Sleeping && idle.Car.Steer == 0, "damage does not steer or wake a stationary car");
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                var a = Rolling(40);
+                a.Car.SetDamage(0, side, 0);
+                a.Run(50);
+                t.Check(a.Body.Position.X * side > 0.5, "car pulls toward damaged side " + side);
+                a.Car.Command(0, 0, -side, false);
+                a.Run(20);
+                t.Check(a.Car.Steer * side > 0, "driver can countersteer " + side);
+            }
+
+            var parked = new Rig(DriveSpec.Niva(), new PlaneGround(), Vector3.Zero, .02, parked: true);
+            parked.Run(100);
+            parked.Car.SetDamage(0, 0, 1);
+            t.Check(!parked.Body.Sleeping, "puncture wakes a parked chassis");
+            for (int i = 0; i < 180; i++)
+            {
+                parked.Car.SetDamage(0, 0, 1);
+                parked.Tick();
+            }
+            var wheel = parked.Car.Wheels[0];
+            double hubHeight = parked.Body.Position.Y + Vector3.Transform(
+                wheel.Hub + Vector3.UnitY * (float)wheel.Travel, parked.Body.Rotation).Y;
+            t.Check(Math.Abs(hubHeight - parked.Spec.Radius * Chassis.FlatRadiusRatio) < .005,
+                "punctured wheel rests at the reduced radius");
+            t.Check(parked.Body.Sleeping, "repeated puncture allows sleep");
+            foreach (int side in new[] { -1, 1 })
+            {
+                var a = Rolling(30);
+                a.Car.SetDamage(0, side * .35, side < 0 ? 1 : 4);
+                a.Run(150);
+                Console.WriteLine($"[drive] front flat side={side} drift after 3 s={a.Body.Position.X:F2} m");
+                t.Check(a.Body.Position.X * side > .35 && Math.Abs(a.Body.Position.X) < 6, "flat drift " + side);
+            }
+
+            var intact = Rolling(50);
+            intact.Run(50);
+            for (int i = 0; i < 4; i++)
+            {
+                var flat = Rolling(50);
+                flat.Car.SetDamage(0, 0, 1 << i);
+                flat.Run(50);
+                t.Check(flat.Car.Speed < intact.Car.Speed - 0.12, "rolling drag on flat " + i);
+                flat.Car.Command(0, 1, 0, false);
+                flat.Run(4);
+                t.Check(flat.Car.Wheels[i].Slip > flat.Car.Wheels[i ^ 2].Slip + 0.3, "reduced grip on flat " + i);
+            }
+
+            var restored = Rolling(50);
+            restored.Car.SetDamage(1, 1, 15);
+            restored.Car.SetDamage(0, 0, 0);
+            restored.Run(50);
+            t.Check(restored.Body.Position == intact.Body.Position, "damage assignment replaces prior values");
         }
 
         private static void Reset(TestContext t)

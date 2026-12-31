@@ -13,7 +13,7 @@ namespace Kvartal.Vehicles.Drive
         public double Kg = 1210.0;
         public Vector3 Size = new Vector3(1.68f, 1.64f, 3.74f);
         public double Wheelbase = 2.20;
-        /// <summary>Track width. [0] is left (front left, rear left), [1] right, as indexed by i%2 in the original.</summary>
+        /// <summary>Track width. [0] front, [1] rear, as indexed by wheel index % 2.</summary>
         public Vector2 Tracks = new Vector2(1.43f, 1.40f);
         public double Radius = 0.346;
         public double HalfWidth = 0.095;
@@ -24,9 +24,15 @@ namespace Kvartal.Vehicles.Drive
 
         // Drivetrain
         public double FrontShare = 0.5;
+        /// <summary>Limit both half-shafts to the weaker contact on their axle.</summary>
+        public bool OpenAxleDifferentials;
+        /// <summary>Symmetric centre differential and selectable lock on the pilot Niva.</summary>
+        public bool SelectableCenterLock;
         public double[] Gears = { 3.67, 2.10, 1.36, 1.0, 0.82 };
         public double Reverse = 3.53;
         public double Transfer = 1.2;
+        // Gameplay calibration. Zero means the vehicle has no selectable transfer range.
+        public double LowTransfer = 2.135;
         public double FinalDrive = 3.9;
         public double Efficiency = 0.83;
         /// <summary>Torque curve (rpm, N·m).</summary>
@@ -77,6 +83,7 @@ namespace Kvartal.Vehicles.Drive
             FrontShare = 0.0,
             Gears = new[] { 4.155, 2.265, 1.428, 1.0, 0.88 },
             Transfer = 1.0,
+            LowTransfer = 0,
             FinalDrive = 4.625,
             Torque = new[] { new Vector2(850, 120), new Vector2(1800, 185), new Vector2(3000, 210), new Vector2(4400, 183), new Vector2(5600, 0) },
             Spring = new Vector2(37800f, 35200f),

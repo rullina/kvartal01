@@ -1,5 +1,7 @@
 # P4.3 · Play Tavda in CourtyardNiva
 
+For the integrated school, Niva and off-road build, follow [the single-map procedure](../../tools/tavda/ONE_MAP.md). This page covers the earlier optional district.
+
 Launch the existing Windows game with `-kvTavda` and a verified private `Tavda/` beside `Kvartal01.exe`. Leave the switch off for the original courtyard. Keep previous games and their data paired. A missing or corrupt release leaves or restores the courtyard until relaunch. Scripted QA exits nonzero instead.
 
 ## Source and build

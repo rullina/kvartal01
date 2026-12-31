@@ -13,9 +13,65 @@ namespace Kvartal.DemoRange
         int next;
         Mesh chip;
 
+        internal void Fragment(Vector3 point, Vector3 direction, Material material, FractureKind kind, bool opened)
+        {
+            if (!isActiveAndEnabled || !material) return;
+            var burst = Rent(point, direction, material);
+            bool grain = kind == FractureKind.Wood || kind == FractureKind.Crate;
+            bool thin = kind == FractureKind.Glass || grain;
+            var main = burst.main;
+            main.startSizeX = grain ? new ParticleSystem.MinMaxCurve(.012f, .026f)
+                                     : new ParticleSystem.MinMaxCurve(.035f, .08f);
+            main.startSizeY = grain ? new ParticleSystem.MinMaxCurve(.11f, .21f)
+                                     : new ParticleSystem.MinMaxCurve(.05f, .105f);
+            main.startSizeZ = thin ? new ParticleSystem.MinMaxCurve(.005f, .013f)
+                                   : new ParticleSystem.MinMaxCurve(.032f, .07f);
+            burst.Play(false);
+            burst.Emit(opened ? Pieces : 4);
+        }
+
         public void Burst(Vector3 point, Vector3 direction, Material material, bool glass)
         {
             if (!isActiveAndEnabled || !material) return;
+            var burst = Rent(point, direction, material);
+            var main = burst.main;
+            main.startSizeX = new ParticleSystem.MinMaxCurve(.04f, .12f);
+            main.startSizeY = new ParticleSystem.MinMaxCurve(.07f, .18f);
+            main.startSizeZ = glass ? new ParticleSystem.MinMaxCurve(.006f, .012f)
+                                    : new ParticleSystem.MinMaxCurve(.04f, .09f);
+            burst.Play(false);
+            burst.Emit(glass ? Pieces : 8);
+        }
+
+        // Preserve the orientation and motion of a crate pushed away from its spawn.
+        // Explicit world-space particles reuse the chip pool and never block a ray.
+        public void Splinter(BoxCollider crate, Vector3 velocity, Vector3 push, Material material)
+        {
+            if (!isActiveAndEnabled || !material || !crate) return;
+            var frame = crate.transform;
+            var center = frame.TransformPoint(crate.center);
+            var burst = Rent(center, push, material);
+            var size = Vector3.Scale(crate.size, frame.lossyScale);
+            var carry = Vector3.ClampMagnitude(velocity, 4) + push.normalized * 1.5f + Vector3.up;
+            burst.Play(false);
+            for (int i = 0; i < 6; i++)
+            {
+                var offset = new Vector3(i % 2 == 0 ? -.23f : .23f, (i / 2 - 1) * .28f, (i % 3 - 1) * .25f);
+                var point = frame.TransformPoint(crate.center + Vector3.Scale(crate.size, offset));
+                var piece = new ParticleSystem.EmitParams
+                {
+                    position = point,
+                    velocity = carry + (point - center) * 4,
+                    rotation3D = frame.eulerAngles,
+                    startSize3D = new Vector3(size.x * .46f, size.y * .10f, size.z * .075f),
+                    applyShapeToPosition = false
+                };
+                burst.Emit(piece, 1);
+            }
+        }
+
+        ParticleSystem Rent(Vector3 point, Vector3 direction, Material material)
+        {
             if (!chip) chip = MakeChip();
             if (!pool[next]) pool[next] = CreateBurst();
             var burst = pool[next];
@@ -25,11 +81,7 @@ namespace Kvartal.DemoRange
             var up = Mathf.Abs(axis.normalized.y) > .99f ? Vector3.forward : Vector3.up;
             burst.transform.SetPositionAndRotation(point, Quaternion.LookRotation(axis, up));
             burst.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
-            var main = burst.main;
-            main.startSizeZ = glass ? new ParticleSystem.MinMaxCurve(.006f, .012f)
-                                    : new ParticleSystem.MinMaxCurve(.04f, .09f);
-            burst.Play(false);
-            burst.Emit(glass ? Pieces : 8);
+            return burst;
         }
 
         ParticleSystem CreateBurst()

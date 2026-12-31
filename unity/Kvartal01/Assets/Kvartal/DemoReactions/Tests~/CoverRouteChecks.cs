@@ -83,5 +83,109 @@ static class CoverRouteChecks
         check(route.TryWaypoint(at, goal, dt, out direct) && direct == goal, "reset clears retry delay");
         boxes.Add((-1, 1, -1, 1));
         check(!route.TryWaypoint(at, goal, dt, out _), "no sweep out of an initial overlap");
+
+        boxes.Clear();
+        at = new Vec3(0, 2, 6);
+        var clue = new Vec3(0, 3.6f, 3);
+        probes = 0;
+        check(route.TryApproach(at, clue, out goal) && goal == clue.WithY(at.Y) && probes == 1,
+            "a free clue needs one occupancy probe at walking height");
+
+        boxes.Add((-1.765f, 1.765f, 2.21f, 3.79f));
+        check(!route.TryWaypoint(at, clue, dt, out _), "a parked Niva still blocks exact cover");
+        check(route.TryApproach(at, clue, out goal) && goal == new Vec3(0, 2, 4.5f) && Walk(),
+            "search reaches the nearest free ring on the officer's side of the Niva");
+        at = new Vec3(0, 2, 0);
+        check(route.TryApproach(at, clue, out goal) && goal == new Vec3(0, 2, 1.5f) && Walk(),
+            "approaching the same clue from the opposite side changes the stopping point");
+
+        boxes.Clear();
+        boxes.Add((-.08f, .08f, 2, 4));
+        at = Vec3.Zero;
+        check(route.TryApproach(at, clue, out goal) && Math.Abs(goal.X) > .32f
+            && Math.Abs(goal.DistanceTo(clue.WithY(at.Y)) - .5f) < .0001f
+            && route.TryApproach(at, clue, out var repeated) && repeated == goal && Walk(),
+            "a wall across the first sample gives a repeatable sideways approach and a safe detour");
+
+        boxes.Clear();
+        boxes.Add((-4, 4, -1, 5.5f));
+        at = new Vec3(0, 2, -2);
+        check(route.TryApproach(at, clue, out goal) && goal.DistanceTo(new Vec3(0, 2, 6)) < .0001f,
+            "the only free sample on the far side of the outer ring remains eligible");
+        boxes.Add((-4, 4, 5.5f, 7));
+        probes = 0;
+        check(!route.TryApproach(at, clue, out goal) && goal == at && probes <= 1 + 6 * 8,
+            "a fully occupied search area stops at six rings without issuing a move");
+        probes = 0;
+        check(!route.TryApproach(at, Vec3.PositiveInfinity, out _)
+            && !route.TryApproach(new Vec3(float.NaN, 0, 0), clue, out _) && probes == 0,
+            "invalid search coordinates never reach the physics probe");
+
+        // Issue 6. Exercise the live controller and route as one loop. Never simulate
+        // arrival at a blocked point or clear an occupied marker for the controller.
+        bool FindPost(int parkedAt, int clearAt)
+        {
+            boxes.Clear();
+            var post = new Vec3(0, 0, 8);
+            at = Vec3.Zero;
+            bool See(Vec3 from, Vec3 to)
+            {
+                foreach (var car in boxes)
+                {
+                    float enter = 0, exit = 1;
+                    if (Intersects(from.X, to.X, car.left, car.right, ref enter, ref exit)
+                        && Intersects(from.Z, to.Z, car.near, car.far, ref enter, ref exit)
+                        && Intersects(from.Y, to.Y, .27f, 1.45f, ref enter, ref exit)) return false;
+                }
+                return true;
+            }
+            var unit = new SwatTactics(at, Vec3.Back, post, Clear, See);
+            unit.Hear(at, new Vec3(0, 1.59f, 12), "rifle", 28);
+            for (int i = 0; i < 420; i++)
+            {
+                if (i == parkedAt) boxes.Add((-1.765f, 1.765f, 7.21f, 8.79f));
+                if (i == clearAt) boxes.Clear();
+                unit.Advance(dt, at, null, false, false);
+                if (unit.Decision != SwatDecision.Cover || !unit.HasGoal) return false;
+                if (at.DistanceTo(unit.Goal) <= CoverRoute.Arrival)
+                {
+                    unit.Arrive();
+                    var eye = unit.LastKnown.Value;
+                    return unit.CrouchWanted && Clear(at, at) &&
+                        (clearAt >= 0 ? at.DistanceTo(post) <= .02f :
+                            at.DistanceTo(post) is >= 1 and <= 4.02f &&
+                            !See(at + Vec3.Up * 1.15f, eye) && See(at + Vec3.Up * 1.62f, eye));
+                }
+                if (!unit.TryWaypoint(at, dt, out var next)) continue;
+                if (!Clear(at, next)) return false;
+                var delta = next - at;
+                at += delta.Normalized() * Math.Min(.055f, delta.Length);
+            }
+            return false;
+        }
+        var parked = FindPost(0, -1);
+        var moving = FindPost(40, -1);
+        var brief = FindPost(0, 18);
+        check(FindPost(0, 95), "departing vehicle exposes fallback and restores assigned cover");
+        Console.WriteLine($"Issue 6 parked={parked} moving={moving} brief={brief}");
+        check(parked, "occupied marker selects an accessible alternative");
+        check(moving, "vehicle parking during travel invalidates the cached goal");
+        check(brief, "short obstruction preserves exact authored post");
+
+        boxes.Clear();
+        boxes.Add((-30, 30, 3, 3.1f));
+        var sealedPost = new SwatTactics(Vec3.Zero, Vec3.Back, new Vec3(0, 0, 8), Clear, (_, __) => true);
+        var eyePoint = new Vec3(0, 1.6f, 12);
+        sealedPost.Hear(Vec3.Zero, eyePoint, "rifle", 28);
+        for (int i = 0; i < 120 && sealedPost.Decision == SwatDecision.Cover; i++)
+        {
+            sealedPost.Advance(dt, Vec3.Zero, null, false, false);
+            if (sealedPost.TryWaypoint(Vec3.Zero, dt, out _)) throw new Exception("walked through wall");
+            if (i == 89) check(sealedPost.Decision == SwatDecision.Cover && !sealedPost.CrouchWanted,
+                "sealed route preserves the existing 1.5 s reopening window");
+        }
+        check(sealedPost.Decision == SwatDecision.Flank && Clear(Vec3.Zero, sealedPost.Goal) &&
+            sealedPost.LastKnown == eyePoint && !sealedPost.CrouchWanted,
+            "a permanently sealed post permits local repositioning without pretending to arrive");
     }
 }

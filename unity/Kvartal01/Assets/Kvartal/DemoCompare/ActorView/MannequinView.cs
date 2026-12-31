@@ -18,7 +18,7 @@ namespace Kvartal.DemoCompare.ActorView
 
         // The caller supplies the entire presently tracked set for ONE actor, not a delta.
         // An invalid snapshot clears the view including stale contact anchors.
-        public bool ApplySnapshot(PoseSource source, IReadOnlyList<PartPose> frame)
+        public bool ApplySnapshot(PoseSource source, IReadOnlyList<PartPose> frame, bool drawShells = true)
         {
             int count = NativePoseMap.Count(source);
             if (!isActiveAndEnabled || count == 0 || frame == null || frame.Count > count || !RigidHierarchy())
@@ -31,7 +31,7 @@ namespace Kvartal.DemoCompare.ActorView
                     return Reject();
                 seen[p.NativeId] = true;
             }
-            if (frame.Count != 0)
+            if (drawShells && frame.Count != 0)
             {
                 if (!surface) surface = MannequinSkin.Surface();
                 if (!surface) return Reject();
@@ -54,7 +54,7 @@ namespace Kvartal.DemoCompare.ActorView
                     anchor.SetParent(transform, false);
                     anchors[p.NativeId] = anchor;
                     NativePoseMap.TrySlot(source, p.NativeId, out VisualSlot slot);
-                    shells[p.NativeId] = MannequinSkin.Build(anchor, slot, mesh, surface);
+                    if (drawShells) shells[p.NativeId] = MannequinSkin.Build(anchor, slot, mesh, surface);
                 }
                 anchor.SetPositionAndRotation(p.Position, p.Rotation.normalized);
                 var shell = shells[p.NativeId];

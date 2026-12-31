@@ -71,7 +71,8 @@ namespace Kvartal.DemoCompare.Contracts
         public static Reply Hit(ContactEvent e) => new Reply(Status.Accepted, null, e);
         public static Reply Reject(Status status, string reason)
         {
-            if (status == Status.Accepted || !Enum.IsDefined(typeof(Status),status) || string.IsNullOrWhiteSpace(reason))
+            if (status == Status.Accepted || (status != Status.Miss && !Enum.IsDefined(typeof(Status),status)) ||
+                string.IsNullOrWhiteSpace(reason))
                 throw new ArgumentException("Rejection requires a non-success status and a reason.");
             return new Reply(status,reason,null);
         }
@@ -101,10 +102,26 @@ namespace Kvartal.DemoCompare.Contracts
         internal bool ValidFor(string backendId,long tick)
         {
             if (BackendId!=backendId || string.IsNullOrWhiteSpace(Revision) || Tick!=tick || Parts.Count==0) return false;
-            var seen = new HashSet<int>();
-            foreach(var p in Parts)
-                if (p.PartId<0 || !seen.Add(p.PartId) || !p.Position.IsFinite ||
+            // The 17/21-part rigs fit in a mask. Preserve support for arbitrary nonnegative IDs.
+            uint seen = 0;
+            HashSet<int> extra = null;
+            for (int i = 0; i < Parts.Count; i++)
+            {
+                var p = Parts[i];
+                if (p.PartId<0 || !p.Position.IsFinite ||
                     (p.Orientation.HasValue && !p.Orientation.Value.IsUnit)) return false;
+                if (p.PartId < 32)
+                {
+                    uint bit = 1u << p.PartId;
+                    if ((seen & bit) != 0) return false;
+                    seen |= bit;
+                }
+                else
+                {
+                    if (extra == null) extra = new HashSet<int>();
+                    if (!extra.Add(p.PartId)) return false;
+                }
+            }
             return true;
         }
     }

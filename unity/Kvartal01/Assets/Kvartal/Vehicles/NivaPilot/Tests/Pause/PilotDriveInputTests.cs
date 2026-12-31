@@ -52,6 +52,20 @@ namespace Kvartal.Vehicles.Pilot.Tests
         }
 
         [Test]
+        public void OpposingPedalsBrakeUntilReleasedWithoutQueuingTheEarlierTap()
+        {
+            drive.Sample(1, default, new Axis(-1), false, false);
+            drive.Sample(2, default, new Axis(true, true, true, false), false, false);
+            drive.Consume();
+            Assert.IsTrue(drive.BothPedals);
+            Assert.IsFalse(drive.Brake);
+            Assert.AreEqual(0, drive.Pedal);
+            drive.Sample(3, default, default, false, false);
+            Assert.IsFalse(drive.BothPedals);
+            Assert.AreEqual(0, drive.Pedal);
+        }
+
+        [Test]
         public void BrakeTapWinsForOneStepThenRestoresOnlyHeldThrottle()
         {
             drive.Sample(1, default, new Axis(1), false, true);

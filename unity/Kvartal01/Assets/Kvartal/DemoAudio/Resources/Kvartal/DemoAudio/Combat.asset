@@ -32,3 +32,5 @@ MonoBehaviour:
   step: {fileID: 0}
   gear: {fileID: 0}
   reply: {fileID: 0}
+  playerHit: {fileID: 0}
+  vehicleDamage: {fileID: 0}

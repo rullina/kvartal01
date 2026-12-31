@@ -51,6 +51,35 @@ namespace Kvartal.DemoRange.Tests
         }
 
         [Test]
+        public void SplintersUseTheCurrentCratePoseAndTheSameBoundedPool()
+        {
+            var crate = new GameObject("Moved crate").AddComponent<BoxCollider>();
+            crate.transform.SetParent(root.transform, false);
+            crate.transform.SetPositionAndRotation(new Vector3(8, 3, -5), Quaternion.Euler(10, 90, 15));
+            crate.center = new Vector3(.1f, 0, .03f);
+            crate.size = new Vector3(.54f, .52f, .42f);
+            for (int i = 0; i < 9; i++)
+                debris.Splinter(crate, Vector3.right, Vector3.forward, surface);
+            var pool = root.GetComponentsInChildren<ParticleSystem>();
+            Assert.AreEqual(4, pool.Length);
+            Assert.AreEqual(24, pool.Sum(b => b.particleCount));
+            Assert.AreEqual(1, root.GetComponentsInChildren<Collider>().Length);
+            var pieces = new ParticleSystem.Particle[6];
+            Assert.AreEqual(6, pool[0].GetParticles(pieces));
+            var mean = Vector3.zero;
+            foreach (var piece in pieces)
+            {
+                var local = crate.transform.InverseTransformPoint(piece.position) - crate.center;
+                Assert.That(Mathf.Abs(local.x), Is.EqualTo(crate.size.x * .23f).Within(.001f));
+                Assert.That(piece.startSize3D.x, Is.GreaterThan(piece.startSize3D.y * 3));
+                mean += piece.velocity;
+            }
+            Assert.Less(Vector3.Distance(mean / 6, new Vector3(1, 1, 1.5f)), .001f);
+            debris.Clear();
+            Assert.AreEqual(0, pool.Sum(b => b.particleCount));
+        }
+
+        [Test]
         public void ClearReusesTheFirstBurstAndChipsExpireInScaledTime()
         {
             debris.Burst(Vector3.zero, Vector3.zero, surface, true);

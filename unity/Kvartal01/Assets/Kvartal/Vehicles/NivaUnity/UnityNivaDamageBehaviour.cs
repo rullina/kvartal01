@@ -63,14 +63,22 @@ namespace Kvartal.Vehicles.Niva.UnityAdapters
             PushSmokeState();
         }
 
-        /// <summary>Receives impact contact data in Unity coordinates, e.g. from Collision or IChassisBody.</summary>
+        /// <summary>Test the normal load before marking a collider as damaged. A scrape can precede a hit.</summary>
+        public static bool TryGetDamageImpulse(Vector3 impulse, Vector3 normal, double mass, out float normalImpulse)
+        {
+            // Either body can report the impulse. Tangential motion only contributes to scuffing and sparks.
+            normalImpulse = Math.Abs(Vector3.Dot(impulse, normal.normalized));
+            return NivaDamage.DamageDeltaV(normalImpulse, mass) > 0.0;
+        }
+
+        /// <summary>Unity world point and normal, normal impulse in N·s and slip in m/s.</summary>
         public (ImpactResult DamageResult, NivaEffects.ImpactInfo EffectsInfo) ApplyImpactUnity(
             Vector3 unityWorldPoint, Vector3 unityWorldNormal, double impulse,
-            double sliding = 0.0, bool chassisContact = false)
+            double sliding = 0.0, bool chassisContact = false, bool spansBumper = false)
         {
             NumVec3 pt = NivaAxes.ToGodot(unityWorldPoint);
             NumVec3 n = NivaAxes.ToGodot(unityWorldNormal);
-            ImpactResult dmg = Damage != null ? Damage.ApplyImpact(pt, n, impulse, sliding, chassisContact) : new ImpactResult();
+            ImpactResult dmg = Damage != null ? Damage.ApplyImpact(pt, n, impulse, sliding, chassisContact, spansBumper) : new ImpactResult();
             NivaEffects.ImpactInfo fx = Effects != null ? Effects.OnImpact(pt, n, impulse, sliding) : new NivaEffects.ImpactInfo();
             PushSmokeState();
             return (dmg, fx);

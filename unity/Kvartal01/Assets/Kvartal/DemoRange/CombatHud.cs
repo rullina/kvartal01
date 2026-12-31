@@ -30,6 +30,9 @@ namespace Kvartal.DemoRange
         GUIStyle title, caption, hp;
 
         internal DamageOverlay Overlay => overlay;
+        public DamageOverlay.Impact? LatestVisibleHit =>
+            overlay.ArrowsVisible && overlay.Impacts.Count > 0
+                ? overlay.Impacts[overlay.Impacts.Count - 1] : (DamageOverlay.Impact?)null;
 
         internal void Bind(PlayerHealth player, NivaPilot driver, Camera camera, System.Func<bool> onRestart,
             System.Func<bool> cinematic, System.Func<int, int, float> scale)
@@ -68,7 +71,10 @@ namespace Kvartal.DemoRange
             overlay.OnHit(amount, health.HitDirection);
         }
 
-        void OnApplicationFocus(bool focused) => focusFrame = Time.frameCount;
+        void OnApplicationFocus(bool focused)
+        {
+            if (!ReplayWindow.Virtual) focusFrame = Time.frameCount;
+        }
 
         void OnApplicationPause(bool paused)
         {
@@ -80,7 +86,7 @@ namespace Kvartal.DemoRange
         void LateUpdate()
         {
             if (health == null) return;
-            bool active = !appPaused && Application.isFocused && focusFrame != Time.frameCount &&
+            bool active = !appPaused && ReplayWindow.Focused && focusFrame != Time.frameCount &&
                 !pilot.MenuPaused && !pilot.ComparisonOpen && Time.timeScale > 0f;
             if (active)
             {
@@ -193,7 +199,7 @@ namespace Kvartal.DemoRange
             Fill(new Rect(left + 10f, top + 19f, 204f * fraction, 4f),
                 health.Hp <= DamageOverlay.LowHp ? ArrowInner : Color.white);
             GUI.color = Color.white;
-            GUI.Label(new Rect(left + 10f, top - 1f, 204f, 22f), $"Health {System.Math.Ceiling(health.Hp):0}", hp);
+            GUI.Label(new Rect(left + 10f, top - 1f, 204f, 22f), (pilot.District ? "Здоровье " : "Health ") + System.Math.Ceiling(health.Hp).ToString("0"), hp);
         }
 
         void DrawDowned(float width, float height)
@@ -201,13 +207,20 @@ namespace Kvartal.DemoRange
             float fade = Mathf.Clamp01((float)restart.Elapsed);
             Fill(new Rect(0f, 0f, width, height), new Color(.16f, 0f, 0f, Mathf.Lerp(.35f, .82f, fade)));
             GUI.color = Color.white;
-            GUI.Label(new Rect(0f, height * .5f - 70f, width, 60f), "You are down", title);
+            GUI.Label(new Rect(0f, height * .5f - 70f, width, 60f), OneMapText.Ui("You are down"), title);
             string hint = restart.Pending ? "Restarting..." :
                 restart.ManualOnly ? "Restart failed. Press R to retry." :
                 restart.Failed ? $"Restart failed. Retrying in {System.Math.Ceiling(restart.Remaining):0}" :
                 $"Restarting in {System.Math.Ceiling(restart.Remaining):0}";
             if (!restart.Pending && !restart.ManualOnly && restart.Elapsed >= DownedRestart.ManualDelay)
                 hint += "    ·    R  restart now";
+            if (pilot.District)
+            {
+                hint = restart.Pending ? "Возвращение…" : restart.ManualOnly ? "Нажмите R, чтобы вернуться" :
+                    $"Возвращение через {System.Math.Ceiling(restart.Remaining):0} с";
+                if (!restart.Pending && !restart.ManualOnly && restart.Elapsed >= DownedRestart.ManualDelay)
+                    hint += "     R   Вернуться сейчас";
+            }
             GUI.Label(new Rect(0f, height * .5f + 4f, width, 30f), hint, caption);
         }
 
@@ -225,6 +238,7 @@ namespace Kvartal.DemoRange
             caption = new GUIStyle(title) { fontSize = 18 };
             hp = new GUIStyle(GUI.skin.label) { fontSize = 14 };
             hp.normal.textColor = Color.white;
+            if (pilot.District) hp.font = title.font = caption.font = Resources.Load<Font>("KvartalPauseFont");
         }
     }
 }

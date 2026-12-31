@@ -39,21 +39,42 @@ namespace Kvartal.DemoRange
         public void ConfigureWeapons(Rig prefab) => weaponPrefab = prefab;
 
         public NivaPilot Pilot => pilot;
-        public bool InTavda => pilot && pilot.InTavda;
         public Transform Yard => yard;
         public Transform Feet => feet;
         public Camera View => view;
         public D1Session Session => session;
         public D2Encounter Encounter => encounter;
         public BulletSimulator Simulation { get; private set; }
-        public bool Ready => isActiveAndEnabled && session && Simulation != null;
+        bool startupComplete;
+        public bool Ready => startupComplete && isActiveAndEnabled && session && Simulation != null;
 
         readonly PlayerHealth health = new PlayerHealth();
         D1Session session;
+        NivaPilotCar niva, patrol;
+
+        public void BindDriverCars(NivaPilotCar original, NivaPilotCar second)
+        {
+            if (!Ready || !original || !second || original == second)
+                throw new InvalidOperationException("Driver damage needs the live range and two distinct cars.");
+            niva = original;
+            patrol = second;
+            Simulation.HitLanded -= OnDriverHit;
+            Simulation.HitLanded += OnDriverHit;
+        }
+
+        void OnDriverHit(BulletHitInfo hit)
+        {
+            if (resetting || health.IsDowned || pilot.MenuPaused || pilot.InCutscene ||
+                pilot.ComparisonOpen || Time.timeScale <= 0f) return;
+            var car = pilot.ActiveCar;
+            if (!car || !car.isActiveAndEnabled || (car != niva && car != patrol)) return;
+            DriverReceiver.Receive(health, car.transform, pilot.PlayerPosition, car == patrol, hit);
+        }
 #if !KVARTAL_GAME
         DuoSession duo;
 #endif
         GUIStyle ammo;
+        readonly CourtyardHudLabel weaponLabel = new CourtyardHudLabel();
         D1View weaponView;
         D2Encounter encounter;
         CombatAudio audio;
@@ -63,6 +84,15 @@ namespace Kvartal.DemoRange
         string traceRun;
         readonly RunRestart restart = new RunRestart();
         bool resetting => restart.Pending;
+        public bool RestartPending => resetting;
+        public Material CompanionMaterial => yarikMaterial;
+        public GameObject CompanionGear => yarikPistolArt;
+        public SchoolParticipants InstallStreetAdults(Transform street, MeshCollider floor)
+        {
+            var pedestrians = SchoolParticipants.Install(street,feet,civilianPrefab,floor);
+            pedestrians.Listen(Simulation);
+            return pedestrians;
+        }
         bool trace;
         CombatHud combatHud;
         static bool rejoinFight;
@@ -95,6 +125,7 @@ namespace Kvartal.DemoRange
 
         void Start()
         {
+            if (pilot.TryGetComponent<TavdaEntry>(out _) && !pilot.District) { enabled=false; return; }
             // CourtyardNivaAudio attaches the existing five-source rig on sceneLoaded, before Start.
             var rig = pilot.GetComponent<DemoAudioRig>();
             if (!rig) throw new InvalidOperationException("CourtyardNiva is missing its DemoAudioRig.");
@@ -111,14 +142,27 @@ namespace Kvartal.DemoRange
             var simulation = Simulation = BindBallistics();
             if (pilot.InTavda)
             {
-                // Keep the player's inventory and sight. Courtyard actors use yard-local anchors.
-                rejoinFight = false;
+                if (pilot.District)
+                {
+                    combatHud = gameObject.AddComponent<CombatHud>();
+                    combatHud.Bind(health, pilot, view, RestartAfterDeath, () => pilot.InCutscene, CourtyardHudLayout.Scale);
+                    health.Downed += OnDowned;
+                    health.Hurt += PlayPlayerHit;
+                }
                 pilot.ViewReady += AfterView;
                 session.CameraKick += ApplyRecoil;
+                rejoinFight = false;
+                startupComplete = true;
                 return;
             }
+#if KVARTAL_GAME
+            encounter = D2Encounter.InstallCourtyard(yard, view.transform, simulation, health,
+                () => !pilot.IsDriving && !pilot.MenuPaused && !pilot.InCutscene && !resetting && !health.IsDowned,
+                (actor, canFire, canMove) => { actor.CanFire = canFire; actor.CanMove = canMove; });
+#else
             encounter = D2Encounter.Install(yard, view.transform, simulation, health);
             encounter.Officer.AlertOnSight = false;
+#endif
             trace = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_TRACE") == "1";
             traceRun = Environment.GetEnvironmentVariable("KVARTAL_ROUTE_RUN") ?? "-";
             Transform school = yard.Find("School");
@@ -140,7 +184,7 @@ namespace Kvartal.DemoRange
             else
 #endif
             {
-                pilot.Exited += encounter.AfterExit;
+                pilot.Exited += OnCourtyardExit;
                 if (yarikMaterial)
                     YarikCompanion.Install(yard, yarikMaterial, yarikPistolArt, feet, pilot, encounter.Officer, simulation);
             }
@@ -152,14 +196,27 @@ namespace Kvartal.DemoRange
                 combatHud.Bind(health, pilot, view, RestartAfterDeath,
                     () => pilot.InCutscene, CourtyardHudLayout.Scale);
                 health.Downed += OnDowned;
-                if (rejoinFight) encounter.AfterExit();
+                health.Hurt += PlayPlayerHit;
+                if (!pilot.InTavda && rejoinFight && encounter) encounter.AfterExit();
             }
             rejoinFight = false;
+            startupComplete = true;
+        }
+
+        void OnCourtyardExit()
+        {
+            encounter.AfterExit();
+        }
+
+        void PlayPlayerHit(double lostHp)
+        {
+            if (audio && view) audio.PlayerHit(lostHp, health.HitDirection, view.transform.right, health.Hp <= 0);
         }
 
         void OnDowned()
         {
             pilot.SetDowned(true);
+            receiver.enabled = false;
             // Cancel a pending strike before another physics step in this frame.
             session.TickAfterView(false, pilot.BaseFieldOfView);
             playerHitbox.enabled = false;
@@ -171,23 +228,34 @@ namespace Kvartal.DemoRange
         {
             session = GetComponent<D1Session>();
             receiver.Health = health;
-            FixedUpdate();
+            pilot.Exited += SyncReceiver;
+            SyncReceiver();
             return session.BindGameplay(view, feet, D2Encounter.BulletMask, health, weapons,
                 ignoredCollider: pilot.WalkingController);
         }
 
-        void FixedUpdate()
+        void FixedUpdate() => SyncReceiver();
+
+        void SyncReceiver()
         {
+            var car = pilot.ActiveCar;
+            if (car)
+            {
+                health.Position = DriverReceiver.Feet(car.transform, pilot.PlayerPosition);
+                health.Crouch = health.Prone = 0;
+            }
+            if (pilot.IsDriving || health.IsDowned || resetting)
+            {
+                receiver.enabled = false;
+                playerHitbox.enabled = false;
+                return;
+            }
+
+            receiver.enabled = true;
             var position = UnityAxes.ToCore(feet.position);
             bool moved = position != health.Position;
             health.Position = position;
             (health.Crouch, health.Prone) = pilot.WalkingStance;
-
-            if (pilot.IsDriving || health.IsDowned || resetting)
-            {
-                playerHitbox.enabled = false;
-                return;
-            }
 
             var controller = pilot.WalkingController;
             bool resized = playerHitbox.center != controller.center || playerHitbox.height != controller.height ||
@@ -208,18 +276,28 @@ namespace Kvartal.DemoRange
         void AfterView(bool ready)
         {
             if (resetting) return;
-            if (!health.IsDowned && Application.isFocused && Time.timeScale > 0f &&
+            if (pilot.IsDriving) SyncReceiver();
+            if (!health.IsDowned && ReplayWindow.Focused && Time.timeScale > 0f &&
                 !pilot.MenuPaused && !pilot.ComparisonOpen && !pilot.InCutscene && ResetPressed())
             {
-                ResetRun();
-                return;
+                if (CourtyardMenuActions.ScriptedRestart(trace, Application.isEditor, Environment.GetCommandLineArgs()))
+                {
+                    if (trace && Environment.GetEnvironmentVariable("KVARTAL_ROUTE_FRESH_B") == "1" &&
+                        Array.IndexOf(Environment.GetCommandLineArgs(), "-kvGameReplay") < 0)
+                        TryReload(null, ReloadRun);
+                    else
+                        ResetRun();
+                    return;
+                }
+                // A restart prompt pauses input like Escape. Holstering here would cancel a running reload.
+                if (CourtyardMenuActions.RequestRestart(pilot)) return;
             }
 #if !KVARTAL_GAME
             if (duo) duo.AfterView(ready && !health.IsDowned);
             else
 #endif
                 session.TickAfterView(ready && !health.IsDowned, pilot.BaseFieldOfView);
-            if (trace && Time.unscaledTime >= nextTrace) WriteTrace();
+            if (!pilot.InTavda && trace && Time.unscaledTime >= nextTrace) WriteTrace();
         }
 
         void ApplyRecoil(Vector2 kick) => pilot.AddLookOffset(new Vector2(kick.y, -kick.x));
@@ -257,6 +335,7 @@ namespace Kvartal.DemoRange
 
             // The new scene owns fresh state. Freeze the old one only after acceptance.
             pilot.SetDowned(true);
+            receiver.enabled = false;
             playerHitbox.enabled = false;
             session.enabled = false;
 #if !KVARTAL_GAME
@@ -273,7 +352,7 @@ namespace Kvartal.DemoRange
             var scene = gameObject.scene;
             if (pilot.InTavda) return TavdaWorld.Restart(scene);
             if (!scene.IsValid() || !scene.isLoaded || string.IsNullOrEmpty(scene.path)) return false;
-            bool rejoin = health.IsDowned && encounter.Officer.gameObject.activeSelf;
+            bool rejoin = health.IsDowned && encounter && encounter.Officer.gameObject.activeSelf;
 #if UNITY_EDITOR
             var operation = UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
                 scene.path, new LoadSceneParameters(LoadSceneMode.Single));
@@ -289,6 +368,8 @@ namespace Kvartal.DemoRange
         void OnDisable()
         {
             ContinueFromCheckpoint = null;
+            if (Simulation != null) Simulation.HitLanded -= OnDriverHit;
+            health.Hurt -= PlayPlayerHit;
             health.Downed -= OnDowned;
             if (combatHud) combatHud.Unbind();
 #if !KVARTAL_GAME
@@ -297,7 +378,8 @@ namespace Kvartal.DemoRange
             if (pilot)
             {
                 pilot.ViewReady -= AfterView;
-                if (encounter) pilot.Exited -= encounter.AfterExit;
+                pilot.Exited -= SyncReceiver;
+                if (encounter) pilot.Exited -= OnCourtyardExit;
             }
             if (session) session.CameraKick -= ApplyRecoil;
             if (audio) audio.Uninstall();
@@ -319,31 +401,52 @@ namespace Kvartal.DemoRange
             }
             if (weapons == null)
             {
-                DrawAmmo(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
-                    $"{session.Magazine} / {session.Reserve}");
+                GUI.Label(new Rect(Screen.width - 94f, Screen.height - 42f, 86f, 30f),
+                    $"{session.Magazine} / {session.Reserve}", ammo);
                 return;
             }
-            string rounds = session.Selected == WeaponSlot.Knife ? "" :
-                session.IsReloading ? "   Reloading" : $"   {session.Magazine} / {session.Reserve}   R reload";
-            DrawAmmo(new Rect(Screen.width - 270f, Screen.height - 60f, 260f, 50f),
-                $"{session.Selected}{rounds}\n1 M1911    2 AKX200    3 Knife");
-        }
-
-        void DrawAmmo(Rect rect, string text)
-        {
-            if (!InTavda)
+            string rounds = session.Selected switch
             {
-                GUI.Label(rect, text, ammo);
-                return;
+                WeaponSlot.Knife => "",
+                WeaponSlot.Bow when session.Magazine == 0 => "Out of arrows",
+                WeaponSlot.Bow when session.Draw01 > 0 =>
+                    $"{session.Magazine} arrows   Draw {Mathf.RoundToInt(session.Draw01 * 100f)}%   Release",
+                WeaponSlot.Bow => $"{session.Magazine} arrows   Hold to draw",
+                WeaponSlot.Crossbow when session.IsReloading =>
+                    $"Loading {Mathf.RoundToInt(session.Reload01 * 100f)}%   {session.Reserve} bolts",
+                WeaponSlot.Crossbow when session.Magazine > 0 => $"1 / {session.Reserve}   Fire",
+                WeaponSlot.Crossbow => session.Reserve == 0 ? "Out of bolts" : $"0 / {session.Reserve}   R load",
+                _ => session.IsReloading ? "Reloading" : $"{session.Magazine} / {session.Reserve}   R reload"
+            };
+            var layout = CourtyardHudLayout.Current;
+            string status = $"{session.Selected}   {rounds}";
+            if (pilot.District)
+            {
+                status = session.Selected switch
+                {
+                    WeaponSlot.Knife => "Нож",
+                    WeaponSlot.Bow when session.Magazine==0 => "Лук   ·   Стрелы кончились",
+                    WeaponSlot.Bow when session.Draw01>0 => $"Лук    {session.Magazine}   ·   Натяжение {Mathf.RoundToInt(session.Draw01 * 100f)}%",
+                    WeaponSlot.Bow => $"Лук    {session.Magazine}   ·   Удерживайте ЛКМ",
+                    WeaponSlot.Crossbow when session.IsReloading => $"Арбалет   ·   Зарядка {Mathf.RoundToInt(session.Reload01 * 100f)}%",
+                    WeaponSlot.Crossbow when session.Magazine>0 => $"Арбалет   1 / {session.Reserve}   ·   ЛКМ   Выстрел",
+                    WeaponSlot.Crossbow => session.Reserve==0 ? "Болты кончились" : $"Арбалет   0 / {session.Reserve}   ·   R   Зарядить",
+                    _ => session.IsReloading ? "Перезарядка" : $"{session.Selected}    {session.Magazine} / {session.Reserve}    R   Перезарядка"
+                };
+                if (pilot.ShowControlHints)
+                {
+                    weaponLabel.Draw(layout.Weapon,status+"\n1 M1911  2 АК  3 Нож  4 Лук  5 Арбалет",13);
+                    return;
+                }
             }
-
-            var content = new GUIContent(text);
-            Vector2 size = ammo.CalcSize(content);
-            rect.size = new Vector2(Mathf.Ceil(size.x), Mathf.Ceil(size.y));
-            var backing = new Rect(rect.x - 4f, rect.y - 3f, rect.width + 8f, rect.height + 6f);
-            GUI.DrawTexture(backing, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
-                new Color(0f, 0f, 0f, 0.94f), 0f, 3f);
-            GUI.Label(rect, content, ammo);
+            if (pilot.ShowControlHints)
+                weaponLabel.Draw(layout.Weapon, status + "\n1 Pistol   2 AK   3 Knife   4 Bow   5 Crossbow", 13);
+            else
+            {
+                var box = layout.Weapon;
+                box.yMin += 22;
+                weaponLabel.Draw(box, status, 15, TextAnchor.MiddleCenter, true);
+            }
         }
 
         void WriteTrace()

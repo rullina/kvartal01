@@ -34,7 +34,7 @@ namespace Kvartal.Vehicles.Pilot
 
         internal static CourtyardNivaAudio Bind(Scene scene)
         {
-            if (!scene.IsValid() || !scene.isLoaded || scene.name != SceneName) return null;
+            if (!scene.IsValid() || !scene.isLoaded || (scene.name != SceneName && scene.name != "Tavda")) return null;
             foreach (var root in scene.GetRootGameObjects())
             foreach (var p in root.GetComponentsInChildren<NivaPilot>(false))
             {
@@ -90,8 +90,10 @@ namespace Kvartal.Vehicles.Pilot
             Vector3 axle = car.transform.position;
             bool contact = car.Contacts > 0;
             bool loose = contact && Below(axle + .7f * Vector3.up, 1.8f) != Footing.Hard;
+            // The procedural patrol shares this pilot but keeps its own speed/gear mix.
+            float? engineRpm = car.DriveSettings == null ? car.AudioRpm : (float?)null;
             rig.SampleVehicle(axle, true, car.Speed, car.Gear, car.AudioBrake,
-                contact, cabin, loose ? RoadBed.Loose : RoadBed.Paved);
+                contact, cabin, loose ? RoadBed.Loose : RoadBed.Paved, engineRpm);
         }
 
         Footing Below(Vector3 origin, float reach, bool footstep = false)

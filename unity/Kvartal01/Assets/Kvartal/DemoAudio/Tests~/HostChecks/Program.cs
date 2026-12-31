@@ -51,6 +51,7 @@ class Program
         Check(Mix.Vehicle(true, -5, -1, 0, true, false).Road > 0, "reversing rolls");
         Check(Mix.Vehicle(true, 10, 2, 0, true, false).Brake == 0, "speed alone never implies braking");
         Check(Mix.Vehicle(true, float.NaN, 1, 1, true, true).Motor == 0, "invalid speed fails silent");
+        CheckEngineRpm();
         float max = 0; int states = 0;
         foreach (bool drive in new[] {false, true}) foreach (bool contact in new[] {false, true})
         foreach (bool cabin in new[] {false, true}) for (int g = -1; g <= 6; ++g)
@@ -73,6 +74,39 @@ class Program
         }
         CombatChecks.Run(Check);
         Console.WriteLine($"{count} host checks passed (pure production C#, not Unity).");
+    }
+
+    static void CheckEngineRpm()
+    {
+        VehicleMix Sample(float? rpm, int gear = 2, float speed = 6f) =>
+            Mix.Vehicle(true, speed, gear, .5f, true, false, rpm);
+        bool SameRoadAndBrake(VehicleMix a, VehicleMix b) =>
+            a.Road == b.Road && a.RoadPitch == b.RoadPitch && a.Brake == b.Brake && a.Blend == b.Blend;
+
+        // Rounded Niva shaft speeds at 6 m/s with no slip.
+        var first = Sample(2844, 1);
+        var second = Sample(1627);
+        var reduced = Sample(2896);
+        Check(first.MotorPitch > second.MotorPitch, "upshift lowers pitch at fixed speed");
+        Check(reduced.MotorPitch > second.MotorPitch, "low range raises pitch in the same gear at fixed speed");
+        Check(first.MotorPitch == Sample(2844).MotorPitch && first.MotorPitch == Sample(2844, -1, -3).MotorPitch,
+              "gear change and reverse cannot override measured RPM");
+        var legacy = Mix.Vehicle(true, 6, 2, .5f, true, false);
+        Check(legacy.MotorPitch == Sample(null).MotorPitch, "missing RPM retains speed and gear fallback");
+        Check(SameRoadAndBrake(legacy, first) && SameRoadAndBrake(legacy, reduced), "RPM affects only the engine");
+        Check(Math.Abs(Sample(3475).MotorPitch - 1.17f) < .00001f, "midrange RPM maps to midpoint pitch");
+        Check(Sample(1).MotorPitch == Sample(850).MotorPitch && Math.Abs(Sample(850).MotorPitch - .80f) < .00001f &&
+              Sample(9000).MotorPitch == Sample(6100).MotorPitch && Math.Abs(Sample(6100).MotorPitch - 1.54f) < .00001f,
+              "positive RPM clamps at idle and redline");
+        Check(second.Motor > 0 && reduced.Motor > 0 && Sample(9000).Motor <= Mix.MotorMax, "engine gain stays bounded");
+        foreach (float rpm in new[] { 0f, -1f, float.NaN, float.PositiveInfinity, float.NegativeInfinity })
+        {
+            var stopped = Sample(rpm);
+            Check(stopped.Motor == 0 && Mix.Finite(stopped.MotorPitch) && SameRoadAndBrake(legacy, stopped),
+                  $"invalid or stopped engine ({rpm} RPM) mutes only the motor");
+        }
+        var off = Mix.Vehicle(false, 6, 2, .5f, true, false, 2844f);
+        Check(off.Motor == 0 && off.Road == 0 && off.Brake == 0, "RPM cannot reactivate an unoccupied car");
     }
 
     static bool ValidWave(byte[] data)

@@ -83,6 +83,19 @@ namespace Kvartal.Core.Tests
         }
 
         [Fact]
+        public void BlockedRiseIntoCrouchKeepsProneBulletCutoff()
+        {
+            var player = new PlayerHealth { Position = new Vec3(0, 3, 0), Crouch = 1, Prone = 1 };
+            Assert.Equal(3.5, player.HeadY, 5);
+            var hit = new BulletHitInfo { Source = "police", Damage = 12, Position = new Vec3(0, 3.55f, 0) };
+            player.BulletHit(hit);
+            Assert.Equal(100.0, player.Hp);
+            hit.Position = new Vec3(0, 3.45f, 0);
+            player.BulletHit(hit);
+            Assert.Equal(88.0, player.Hp);
+        }
+
+        [Fact]
         public void Player_blast_formula()
         {
             var p = new PlayerHealth { Position = Vec3.Zero };

@@ -42,6 +42,25 @@ static class CombatChecks
         check(Math.Abs(CombatMix.Level(-18) - .1258925) < .00001 && CombatMix.Level(6) == 1 &&
               CombatMix.Level(float.NaN) == 0, "dB conversion and safe ceiling");
 
+        check(CombatMix.For(CombatCue.PlayerHit).Range == 0 &&
+              CombatMix.Spatial("vehicle_damage") == CombatCue.VehicleDamage &&
+              CombatMix.For(CombatCue.VehicleDamage).Range == 38 &&
+              CombatMix.Local("vehicle_damage") == null, "local player and spatial chassis stay separate");
+        check(CombatMix.HitPan(-1) == -.65f && CombatMix.HitPan(.5f) == .325f &&
+              CombatMix.HitPan(7) == .65f && CombatMix.HitPan(float.NaN) == 0,
+              "stereo pan is signed, bounded and finite");
+        check(!CombatMix.HitLevel(0, true, false, out _) &&
+              !CombatMix.HitLevel(-1, true, true, out _) &&
+              !CombatMix.HitLevel(double.NaN, true, true, out _) &&
+              !CombatMix.HitLevel(double.PositiveInfinity, true, true, out _) &&
+              !CombatMix.HitLevel(12, false, false, out _) &&
+              CombatMix.HitLevel(.1, false, true, out var final) && final == 0,
+              "invalid losses and directionless drain stay silent until a valid lethal loss");
+        check(CombatMix.HitLevel(1, true, false, out var light) &&
+              CombatMix.HitLevel(15, true, false, out var mid) &&
+              CombatMix.HitLevel(100, true, false, out var heavy) &&
+              light < mid && mid == -5 && heavy == 0, "damage gain rises to a 30 HP ceiling");
+
         float ceiling = CombatMix.CourtyardTrim *
             (Mix.BedMax + Mix.StepMax + Mix.MotorMax + Mix.RoadMax + Mix.BrakeMax) + CombatMix.EventBudget;
         check(ceiling < 1f && Enumerable.Range(1, 12).Select(n => n * .45f)
@@ -88,6 +107,10 @@ static class CombatChecks
         var pistol = new[] { CombatCue.Pistol, CombatCue.Mechanism, CombatCue.Reflection };
         var full = pistol.Concat(pistol).Concat(new[] { CombatCue.Stone, CombatCue.Glass,
             CombatCue.Step, CombatCue.Gear, CombatCue.Reply, CombatCue.Casing }).ToArray();
+        var damage = full.Take(10).Concat(new[] { CombatCue.PlayerHit, CombatCue.VehicleDamage }).ToArray();
+        float damagePeak = Peak(damage, true);
+        check(damagePeak > .01 && damagePeak < ceiling,
+              $"offline mono damage mix with 12+5 coincident voices peak={damagePeak:F5}");
         float one = Peak(pistol, false), together = Peak(full, true);
         check(one > .1 && one < 1 && together > .01 && together < ceiling,
               $"offline mono PCM peaks, one PM={one:F5}, 12+5 coincident onsets={together:F5} (no Unity output)");

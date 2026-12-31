@@ -29,6 +29,65 @@ namespace Kvartal.DemoReactions
             retry = 0;
         }
 
+        // A car may have parked on the clue. Keep the remembered point unchanged and
+        // approach the nearest free ring from this side. Exact cover never uses this fallback.
+        public bool TryApproach(Vec3 at, Vec3 clue, out Vec3 goal)
+        {
+            goal = at;
+            if (!at.IsFinite || !clue.IsFinite) return false;
+            var center = clue.WithY(at.Y);
+            if (clear(center, center))
+            {
+                goal = center;
+                return true;
+            }
+
+            var toward = (at - center).Normalized();
+            if (toward == Vec3.Zero) toward = Vec3.Forward;
+            for (int ring = 1; ring <= 6; ++ring)
+            {
+                for (int i = 0; i < 8; ++i)
+                {
+                    int side = i % 2 == 0 ? -i / 2 : (i + 1) / 2;
+                    var sample = center + toward.RotatedAroundY(side * Math.PI / 4) * (.5f * ring);
+                    if (!clear(sample, sample)) continue;
+                    goal = sample;
+                    return true; // TryWaypoint checks the route before any step.
+                }
+            }
+            return false;
+        }
+
+        // Adapted from #458 SwatGround. Use only the remembered eye. For an occupied
+        // post, bound the work to 24 straight sweeps instead of running A* per candidate.
+        public bool TryAlternate(Vec3 at, Vec3 post, Vec3 eye, Func<Vec3, Vec3, bool> see,
+            out Vec3 point, out bool sheltered)
+        {
+            point = at;
+            sheltered = false;
+            if (!clear(at, at)) return false;
+            float best = float.PositiveInfinity;
+            var center = post.WithY(at.Y);
+            var near = (at - center).Normalized();
+            if (near == Vec3.Zero) near = Vec3.Forward;
+            for (int ring = 1; ring <= 3; ring++)
+            for (int angle = 0; angle < 8; angle++)
+            {
+                var candidate = center + near.RotatedAroundY(angle * Math.PI / 4) * (ring * 1.25f);
+                float travel = at.DistanceTo(candidate);
+                if (travel < .5f || !clear(candidate, candidate) || !clear(at, candidate)) continue;
+                bool hidden = see == null || (!see(candidate + Vec3.Up * .75f, eye) &&
+                    !see(candidate + Vec3.Up * 1.15f, eye));
+                bool lane = see == null || see(candidate + Vec3.Up * 1.62f, eye);
+                float score = travel + ring * 2 + (hidden ? 0 : 12) + (lane ? 0 : 6);
+                if (score >= best) continue;
+                best = score;
+                point = candidate;
+                sheltered = hidden;
+            }
+            return best < float.PositiveInfinity;
+        }
+
         public bool TryWaypoint(Vec3 at, Vec3 goal, float dt, out Vec3 next)
         {
             next = at;
@@ -41,7 +100,7 @@ namespace Kvartal.DemoReactions
             retry -= dt;
             if (retry > 0) return false;
 
-            if (clear(at, at))
+            if (clear(at, at) && clear(goal, goal))
             {
                 while (path.Count > 1 && at.DistanceTo(path[path.Count - 1]) <= Arrival)
                     path.RemoveAt(path.Count - 1);
@@ -52,14 +111,14 @@ namespace Kvartal.DemoReactions
                 }
 
                 path.Clear();
-                if (clear(goal, goal) && Plan(at, goal))
+                if (Plan(at, goal))
                 {
                     next = path[path.Count - 1];
                     return true;
                 }
             }
 
-            // Keep the goal pending. PoliceAI treats a cleared goal as actual arrival.
+            // Only the mover can confirm arrival. Keep the goal pending during retries.
             path.Clear();
             retry = RetrySeconds;
             return false;

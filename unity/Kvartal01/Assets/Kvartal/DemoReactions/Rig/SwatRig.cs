@@ -159,13 +159,25 @@ namespace Kvartal.DemoReactions
             // Retain the short aerial phase of the running clip.
             float floor = Mathf.Min(Sole(leftFoot), Sole(rightFoot));
             bones[0].localPosition += Vector3.up * (.003f - Mathf.Min(floor, .003f + running * .046f));
+            // School adults use a hidden officer rig for hit reactions only.
+            var carry = travel > 0 && aim < .9f && Rifle.gameObject.activeSelf
+                ? new RifleCarry(cycle, travel, running, swivel, aim) : default;
             var yaw = Quaternion.AngleAxis(swivel * 7, transform.up);
             var breathe = Mathf.Sin(clock * 2.45f);
             chest.rotation = yaw * Quaternion.AngleAxis(-pitch * .45f + breathe * .6f, transform.right) * chest.rotation;
+            if (carry.Bank != 0)
+            {
+                var bank = Quaternion.AngleAxis(carry.Bank, transform.forward);
+                chest.rotation = bank * chest.rotation;
+                head.rotation = Quaternion.AngleAxis(-.7f * carry.Bank, transform.forward) * head.rotation;
+            }
             head.rotation = Quaternion.AngleAxis(-pitch * .35f - breathe * .3f, transform.right) * head.rotation;
             float down = Mathf.Lerp(33f - crouch * 17f + breathe * .85f, -pitch, aim);
-            var direction = transform.rotation * Quaternion.Euler(down, -7f * (1 - aim) + swivel * 5, 0);
+            var direction = transform.rotation * Quaternion.Euler(
+                down + carry.Pitch, -7f * (1 - aim) + swivel * 5 + carry.Yaw, carry.Roll);
             var anchor = Vector3.Lerp(Profile.lowReady, Profile.shouldered, aim);
+            anchor.y += carry.Lift;
+            anchor.z -= carry.Tuck;
             var mount = chest.position + transform.rotation * anchor;
             // Move the whole weapon inwards when the support hand would leave the fore-end.
             // This happens at full stride and at the end of an upward aim.

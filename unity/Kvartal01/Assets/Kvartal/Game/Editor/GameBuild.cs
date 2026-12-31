@@ -19,19 +19,89 @@ namespace Kvartal.Game.Editor
     /// <summary>The one Win64 game build. The first scene opens in the game without flags.</summary>
     public static class GameBuild
     {
+        // Standalone local build. The regular game and optional full district keep their entry points.
+        public static void BuildSchoolWithLocalArt() => BuildLocal(true);
+
+        public static void BuildSchoolSample()
+        {
+            const string path="Assets/SchoolSample.asset";
+            var arrow=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/PolymindGames/STP/Resources/Kvartal/LocalArrow.prefab");
+            if (!arrow || File.Exists(path)) throw new BuildFailedException("Check school sample source");
+            var mesh=UnityEngine.Object.Instantiate(arrow.GetComponentInChildren<MeshFilter>().sharedMesh);
+            AssetDatabase.CreateAsset(mesh,path);
+            try
+            {
+                Directory.CreateDirectory("Build/Fixtures");
+                var pack=new AssetBundleBuild {assetBundleName="sample",assetNames=new[]{path},addressableNames=new[]{"sample"}};
+                if (!BuildPipeline.BuildAssetBundles("Build/Fixtures",new[]{pack},BuildAssetBundleOptions.ChunkBasedCompression,BuildTarget.StandaloneWindows64))
+                    throw new BuildFailedException("School sample");
+            }
+            finally { AssetDatabase.DeleteAsset(path); }
+        }
+
         const string Output = "Build/Win64/Kvartal01.exe";
 
+        // Local content is staged outside Git. Fail before packaging if any required import is missing.
+        public static void BuildWin64WithLocalArt() => BuildLocal(false);
+
+        public static void BuildOneMapWithLocalArt() => BuildLocal(false, true);
+
+        static void BuildLocal(bool school, bool joined = false)
+        {
+            LocalCrossbowBuilder.Build();
+            LocalArrowBuilder.Build();
+            LocalBowBuilder.Build();
+            LocalShepherdBuilder.Build();
+            foreach (string key in LocalRecordings.Keys)
+            {
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Resources/" + key + ".wav");
+                if (!LocalRecordings.Valid(key, clip))
+                    throw new BuildFailedException("Missing or invalid recorded sound: " + key);
+            }
+            BuildGame(school, joined);
+            File.Copy(RepositoryFile("credits/local-game-art.md"),
+                Path.Combine(Path.GetDirectoryName(Output), "local-game-art.md"), true);
+        }
+
         [MenuItem("Kvartal/Build game (Win64)")]
-        public static void BuildWin64()
+        public static void BuildWin64() => BuildGame(false);
+
+        static void BuildGame(bool school, bool joined = false)
         {
             string revision = ReadSourceRevision();
             string scene = PrepareCourtyard(revision);
+            if (school || joined)
+            {
+                var range = UnityEngine.Object.FindFirstObjectByType<CourtyardRange>();
+                var course = GameObject.Find("Daytime courtyard");
+                if (!course || !RenderSettings.sun || !range.Yard.IsChildOf(course.transform))
+                    throw new BuildFailedException("Unexpected course hierarchy");
+                RenderSettings.sun.transform.SetParent(null, true);
+                range.Yard.SetParent(null, true);
+                while (range.Yard.childCount > 0)
+                    UnityEngine.Object.DestroyImmediate(range.Yard.GetChild(0).gameObject);
+                range.Yard.name = joined ? "Tavda services" : "School fixtures";
+                UnityEngine.Object.DestroyImmediate(course);
+                if (joined)
+                {
+                    // Persist a separate scene. No generated course, target, route or terrain survives.
+                    scene = Path.GetDirectoryName(scene).Replace('\\','/') + "/Tavda.unity";
+                    range.Pilot.gameObject.AddComponent<Kvartal.Vehicles.Pilot.TavdaEntry>();
+                    if (GameObject.Find("Daytime courtyard") || range.Yard.childCount != 0 ||
+                        UnityEngine.Object.FindFirstObjectByType<CourtyardMission>())
+                        throw new BuildFailedException("Unexpected legacy environment");
+                }
+                else range.Pilot.gameObject.AddComponent<Kvartal.Vehicles.Pilot.SchoolSite>();
+                if (!EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), scene))
+                    throw new BuildFailedException("Local scene save failed");
+            }
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { scene },
                 locationPathName = Output,
                 target = BuildTarget.StandaloneWindows64,
-                extraScriptingDefines = new[] { "KVARTAL_GAME" },
+                extraScriptingDefines = joined ? new[] { "KVARTAL_GAME", "KVARTAL_SCHOOL", "KVARTAL_ONE_MAP" } :
+                    school ? new[] { "KVARTAL_GAME", "KVARTAL_SCHOOL" } : new[] { "KVARTAL_GAME" },
                 options = BuildOptions.StrictMode | BuildOptions.DetailedBuildReport
             };
             Directory.CreateDirectory(Path.GetDirectoryName(Output));

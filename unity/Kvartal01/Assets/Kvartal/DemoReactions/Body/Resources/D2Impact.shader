@@ -32,7 +32,7 @@ Shader "Kvartal/DemoReactions/Impact"
             {
                 float2 p = input.uv.xy;
                 if (_Mode > 1.5)
-                    return half4(_Tint.rgb, 1 - smoothstep(.1, .5, length(p - .5)));
+                    return half4(_Tint.rgb, _Tint.a * (1 - smoothstep(.1, .5, length(p - .5))));
                 float angle = atan2(p.y, p.x + 1e-6);
                 float r = length(p);
                 float depth = 1 - smoothstep(.28, .58, abs(input.uv.z));
@@ -48,7 +48,7 @@ Shader "Kvartal/DemoReactions/Impact"
                 float dot1 = 1 - smoothstep(.055,.105,length(p - float2(.76,.53)));
                 float dot2 = 1 - smoothstep(.04,.065,length(p + float2(.77,.37)));
                 float alpha = max(max(dot1,dot2), 1 - smoothstep(.64*edge, edge, r));
-                return half4(_Tint.rgb * lerp(.31, 1, smoothstep(.05,.46,r)), alpha * depth * .95);
+                return half4(_Tint.rgb * lerp(.31, 1, smoothstep(.05,.46,r)), alpha * depth * .95 * _Tint.a);
             }
             ENDHLSL
         }

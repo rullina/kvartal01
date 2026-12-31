@@ -1,0 +1,7 @@
+{
+    "name": "Kvartal.Game.PredatorDamage.Tests",
+    "references": ["Kvartal.Game", "Kvartal.Contracts", "Kvartal.Core.Ballistics"],
+    "includePlatforms": ["Editor"],
+    "optionalUnityReferences": ["TestAssemblies"],
+    "autoReferenced": false
+}

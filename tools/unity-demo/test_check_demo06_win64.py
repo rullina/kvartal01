@@ -8,8 +8,8 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from check_demo06_win64 import (CheckError, M4_CHECKPOINTS, SandboxRoute, SandboxTrace,
-                                player_environment, verify_m4_checkpoints)
+from check_demo06_win64 import (CheckError, M4_CHECKPOINTS, Route, SandboxRoute, SandboxTrace,
+                                player_environment, verify_game_starts, verify_m4_checkpoints)
 from m4_frame_times import build_report, stats
 
 
@@ -25,6 +25,102 @@ def start(run=RUN, sha=SHA, scene=SCENE):
 
 def route_state(run=RUN, scene=SCENE, frame=1):
     return f"KV-ROUTE STATE run={run} scene={scene} frame={frame}\n"
+
+
+class GameStartupTests(unittest.TestCase):
+    def test_expect_one_game_start_for_each_scene_and_revision(self):
+        game = f"KV-GAME START sha={SHA} scene=CourtyardNiva\n"
+        for expected in (3, 4):
+            log = (start() + game + route_state()) * expected
+            verify_game_starts(log, SHA, expected)
+            for broken in (log.replace(game, "", 1), log.replace(game, game * 2, 1),
+                           log.replace(game, game.replace(SHA, "b" * 40), 1),
+                           log.replace(game, game.replace("CourtyardNiva", "Boot"), 1),
+                           log.replace(game, "NullReferenceException: missing mission\n" + game, 1),
+                           log.replace(game, "", 1) + game):
+                with self.subTest(expected=expected, broken=broken), self.assertRaises(CheckError):
+                    verify_game_starts(broken, SHA, expected)
+
+
+class FocusTests(unittest.TestCase):
+    def setUp(self):
+        self.events = []
+        self.frame = 0
+        self.menu, self.lock = 0, 1
+        self.shots = 0
+        desktop = SimpleNamespace(focused=lambda: True, key=self.key, button=self.button)
+        process = SimpleNamespace(poll=lambda: None, returncode=None)
+        self.host = Route(None, desktop, process, None, {})
+        self.host.read_log = self.log
+        self.host.note = lambda *a, **kw: None
+        self.host.read()
+        self.clock = 0
+
+    def key(self, name, down):
+        self.events.append((name, down))
+        if down and name == "Escape":
+            self.menu = 1 - self.menu
+            self.lock = 1 - self.menu
+        if down and name == "F8":
+            self.lock = 0
+
+    def button(self, down):
+        self.events.append(("mouse", down))
+        if down:
+            self.assertEqual((self.menu, self.lock), (0, 0))
+            self.lock = 1
+
+    def log(self):
+        self.frame += 1
+        self.host.raw += (f"KV-ROUTE STATE run=- scene=5 frame={self.frame} mode=walk "
+                          f"menu={self.menu} focus=1 lock={self.lock}\n")
+        if not self.menu:
+            self.host.raw += (f"KV-RANGE STATE run=- scene=5 frame={self.frame} gen=0 "
+                              f"ready={self.lock} fx={self.lock} shots={self.shots} mag={8-self.shots}\n")
+        return True
+
+    def run_focus(self):
+        def tick():
+            self.clock += .1
+            return self.clock
+        with patch("check_demo06_win64.time.monotonic", side_effect=tick), patch("check_demo06_win64.time.sleep"):
+            self.host.check_focus()
+
+    def test_menu_freezes_range_then_unlock_and_click_restore_controls(self):
+        self.run_focus()
+        self.assertEqual(self.events, [(name, down) for name in ("Escape", "Escape", "F8", "mouse")
+                                       for down in (True, False)])
+        self.assertGreater(self.host.route_rows, self.host.range_rows)
+
+    def test_unlock_must_hide_weapon_and_release_key_on_failure(self):
+        def visible():
+            self.log()
+            self.host.raw = self.host.raw.replace("fx=0", "fx=1")
+            return True
+        self.host.read_log = visible
+        with self.assertRaisesRegex(CheckError, "Unlocked"):
+            self.run_focus()
+        self.assertEqual(self.events[-1], ("F8", False))
+
+    def test_resume_rejects_stale_weapon_state(self):
+        def stale():
+            self.log()
+            if len(self.events) >= 3:
+                self.host.raw = self.host.raw.replace(f"STATE run=- scene=5 frame={self.frame} gen",
+                                                      "STATE run=- scene=5 frame=1 gen")
+            return True
+        self.host.read_log = stale
+        with self.assertRaisesRegex(CheckError, "resum"):
+            self.run_focus()
+
+    def test_recapture_cannot_fire(self):
+        def fire(down):
+            self.button(down)
+            self.shots = 1
+        self.host.desktop.button = fire
+        with self.assertRaisesRegex(CheckError, "fired"):
+            self.run_focus()
+        self.assertEqual(self.events[-1], ("mouse", False))
 
 
 class SandboxTraceTests(unittest.TestCase):
@@ -135,6 +231,35 @@ class SandboxTraceTests(unittest.TestCase):
         route.brake = lambda: state.copy()
         self.assertLessEqual(route.position_car(-15.3, "s", 0)["cz"], -15.3)
         self.assertEqual(len(durations), 2)
+
+    def test_windshield_staging_at_one_second_frames(self):
+        # #450: after the first front impact the car must cover another 36.8 m.
+        # Approximate distances from observed reverse stops, not a physics model.
+        route = SandboxRoute.__new__(SandboxRoute)
+        state = dict(cz=10.438, cx=0, impacts=1, mode="cabin", dt=.97, frame=1520)
+        route.fresh = lambda **_: (state.copy(), {})
+        route.note = lambda *_, **__: None
+        stops = []
+
+        def drive(key, seconds):
+            self.assertEqual(key, "s")
+            self.assertLessEqual(seconds, 2.4)
+            state["cz"] -= .856 if seconds >= 1.94 else .18
+            stops.append(state["cz"])
+
+        route.pulse = drive
+        route.brake = lambda: state.copy()
+        parked = route.position_car(-26.4, "s", 1)
+        self.assertTrue(-30 < parked["cz"] <= -26.4)
+        self.assertLessEqual(len(stops), 44)
+
+    def test_windshield_positioning_still_rejects_collision_and_overshoot(self):
+        for cz, impacts in ((-30, 1), (-26.41, 2)):
+            route = SandboxRoute.__new__(SandboxRoute)
+            row = dict(cz=cz, impacts=impacts, mode="cabin", dt=.97)
+            route.fresh = lambda **_: (row, {})
+            with self.subTest(row=row), self.assertRaisesRegex(CheckError, "collision or overshoot"):
+                route.position_car(-26.4, "s", 1)
 
     def test_brake_reapplies_input_when_telemetry_still_reports_reverse(self):
         route = SandboxRoute.__new__(SandboxRoute)
@@ -388,6 +513,20 @@ def synthetic_m4():
 
 
 class FrameTimeTests(unittest.TestCase):
+    def test_fresh_b_and_unlock_are_scoped_to_the_host_child(self):
+        inherited = {"KVARTAL_ROUTE_RUN": "stale", "KVARTAL_ROUTE_UNLOCK": "1",
+                     "KVARTAL_ROUTE_FRESH_B": "0", "KVARTAL_SETTINGS_DIR": "user"}
+        with patch.dict(os.environ, inherited):
+            for route in ("f1", "m4"):
+                env, run = player_environment(route, False)
+                self.assertEqual(env["KVARTAL_ROUTE_TRACE"], "1")
+                self.assertEqual(env["KVARTAL_ROUTE_FRESH_B"], "1")
+                self.assertEqual(env.get("KVARTAL_ROUTE_RUN"), run)
+                self.assertEqual(env.get("KVARTAL_ROUTE_UNLOCK"), "1" if route == "f1" else None)
+                self.assertNotIn("KVARTAL_SETTINGS_DIR", env)
+            for key, value in inherited.items():
+                self.assertEqual(os.environ[key], value)
+
     def test_collection_requires_explicit_m4_option_and_is_scoped_to_child_process(self):
         with patch.dict(os.environ, {"KVARTAL_M4_FRAMES": "1"}):
             for route in ("f1", "m4"):

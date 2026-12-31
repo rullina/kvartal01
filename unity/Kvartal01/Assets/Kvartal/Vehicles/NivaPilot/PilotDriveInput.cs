@@ -52,6 +52,7 @@ namespace Kvartal.Vehicles.Pilot
         public bool Ready { get; private set; }
         public float Steering => steer.Value;
         public bool Brake => brake.Value != 0;
+        public bool BothPedals { get; private set; }
         public float Pedal => Brake ? 0 : pedal.Value;
         public int SteerFrame => steer.Source(latest);
         public int PedalFrame => Brake ? BrakeFrame : pedal.Source(latest);
@@ -64,6 +65,7 @@ namespace Kvartal.Vehicles.Pilot
             Ready = true;
             steer.Read(horizontal, frame);
             pedal.Read(vertical, frame);
+            BothPedals = vertical.Cancel;
             brake.Read(new Axis(braking, false, brakePressed, false), frame);
             if (Brake) pedal.Consume();
         }
