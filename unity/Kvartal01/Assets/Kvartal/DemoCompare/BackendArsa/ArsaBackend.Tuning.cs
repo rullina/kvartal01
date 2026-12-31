@@ -33,6 +33,8 @@ namespace Kvartal.DemoCompare.BackendArsa
         }
 
         BodyTuning tuning;
+        // Tune retains a mutable preset. Keep the accepted body arguments separate for live recovery.
+        (float height, float mass, float muscle, bool autoGetUp)? appliedBody;
         const int CarBoxes = 2;
         readonly float[] carBox = new float[13 * CarBoxes];
         float healthBeforeStep;
@@ -63,18 +65,26 @@ namespace Kvartal.DemoCompare.BackendArsa
 
         Reply Apply(IntPtr target)
         {
-            if (tuning == null) return Reply.Accept();
+            if (tuning == null)
+            {
+                appliedBody = null;
+                return Reply.Accept();
+            }
             var a = tuning.arsa;
+            var body = (a.height, tuning.mass, a.muscle, a.autoGetUp);
+            // A failed live Apply may leave partial native changes. A failed Reset keeps the old world.
+            if (target == world) appliedBody = null;
             try
             {
                 bool ok = Sandbox.kda_tune_world(target, a.gravity, a.floorFriction,
                     (int)Math.Round(a.substeps), (int)Math.Round(a.iterations)) == 1;
-                ok &= Sandbox.kda_tune_body(target, a.height, tuning.mass, a.muscle, (byte)(a.autoGetUp ? 1 : 0)) == 1;
+                ok &= Sandbox.kda_tune_body(target, body.height, body.mass, body.muscle, (byte)(body.autoGetUp ? 1 : 0)) == 1;
                 ok &= Sandbox.kda_recovery_delay(target, tuning.recoveryDelay) == 1;
                 for (int i = 0; i < ArsaTuning.Parts; i++)
                     ok &= Sandbox.kda_tune_part(target, i, a.partMass[i], a.partFriction[i], a.partBounce[i]) == 1;
                 for (int i = 0; i < ArsaTuning.Joints; i++)
                     ok &= Sandbox.kda_tune_joint(target, i, a.jointDamping[i], a.jointSwing[i], a.jointTwist[i]) == 1;
+                if (ok) appliedBody = body;
                 return ok ? Reply.Accept() : Reject(Status.Failed, "ARSA rejected a setting.");
             }
             catch (Exception e) when (LoadError(e)) { return Unavailable(e); }

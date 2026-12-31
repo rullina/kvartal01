@@ -21,6 +21,17 @@ namespace Kvartal.Vehicles.Niva
 
         public bool Enabled { get; private set; }
         public double EngineDamage { get; private set; }
+        bool drivenByChassis;
+
+        // The playable car has one power-loss model. Standalone rigs still derive heat from impacts.
+        public void SetEngineLoss(double loss)
+        {
+            drivenByChassis = true;
+            if (double.IsNaN(loss) || EngineDamage == loss) return;
+            EngineDamage = G.Clamp(loss, 0, 1);
+            RefreshHoodSmoke();
+        }
+
         public int SparkBursts { get; private set; }
 
         /// <summary>Underhood smoke settings include activation, particle count, RGBA color and plume direction.</summary>
@@ -62,7 +73,7 @@ namespace Kvartal.Vehicles.Niva
             Vector3 localPt = _host.ShellGlobal.AffineInverse().Xform(worldPoint);
 
             // 1. Frontal hits (engine bay Z < -0.85) increase overheating and smoke under the hood.
-            if (localPt.Z < -0.85 && dv >= 1.8)
+            if (!drivenByChassis && localPt.Z < -0.85 && dv >= 1.8)
             {
                 double frontK = G.Clamp((-(double)localPt.Z - 0.85) / 0.95, 0.25, 1.0);
                 EngineDamage = G.Clamp(EngineDamage + severity * 0.42 * frontK, 0.0, 1.0);

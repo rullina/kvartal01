@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../WildlifeEvidence.cs" />
+    <Compile Include="../../../Injuries/Bleeding.cs" />
+    <Compile Include="../../../FirstAid/TreatmentHold.cs" />
+    <Compile Include="../../../Predators/PredatorBrain.cs" />
+    <Compile Include="../../../PredatorDamage/PredatorLife.cs" />
+    <Compile Include="../../../../Core/Ballistics/PlayerHealth.cs" />
+    <Compile Include="../../../../Contracts/*.cs" />
+    <Compile Include="../../../../Core/Ballistics/Bullet.cs" />
+    <Compile Include="../../../../Core/Ballistics/BulletSimulator.cs" />
+    <Compile Include="../../../../Core/Ballistics/IBulletWorld.cs" />
+    <Compile Include="../../../../DemoPistol/ArrowPath.cs" />
+  </ItemGroup>
+</Project>

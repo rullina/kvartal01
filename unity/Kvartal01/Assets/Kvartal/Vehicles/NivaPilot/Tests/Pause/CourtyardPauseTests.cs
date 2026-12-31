@@ -21,6 +21,9 @@ namespace Kvartal.Vehicles.Pilot.Tests
         bool originalVisible;
         string profile, originalProfile;
         float originalTimeScale, originalVolume;
+#if ENABLE_INPUT_SYSTEM
+        UnityEngine.InputSystem.Keyboard testKeyboard;
+#endif
         bool originalAudioPause;
 #if !ENABLE_INPUT_SYSTEM
         float mouseX;
@@ -50,7 +53,11 @@ namespace Kvartal.Vehicles.Pilot.Tests
             var body = vehicle.GetComponent<Rigidbody>();
             // GameCI runs without a focused desktop. The pilot still samples its normal input path.
             pilot.CheckControlContext = () => (Time.frameCount, true, true);
-#if !ENABLE_INPUT_SYSTEM
+#if ENABLE_INPUT_SYSTEM
+            // A batch editor without a desktop keyboard otherwise rejects walking input and cancels zoom.
+            if (UnityEngine.InputSystem.Keyboard.current == null)
+                testKeyboard = UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Keyboard>();
+#else
             pilot.CheckLegacyMouseAxis = ReadMouseAxis;
 #endif
             yield return null;
@@ -366,6 +373,11 @@ namespace Kvartal.Vehicles.Pilot.Tests
         [UnityTearDown]
         public IEnumerator CleanUp()
         {
+#if ENABLE_INPUT_SYSTEM
+            if (testKeyboard != null && testKeyboard.added)
+                UnityEngine.InputSystem.InputSystem.RemoveDevice(testKeyboard);
+            testKeyboard = null;
+#endif
             if (fixture.IsValid() && fixture.isLoaded) yield return SceneManager.UnloadSceneAsync(fixture);
             if (profile != null)
             {

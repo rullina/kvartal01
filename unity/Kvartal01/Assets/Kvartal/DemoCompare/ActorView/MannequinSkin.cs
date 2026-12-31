@@ -10,7 +10,11 @@ namespace Kvartal.DemoCompare.ActorView
 
         internal static Material Surface()
         {
+#if KVARTAL_SCHOOL
+            var shader = Shader.Find("Universal Render Pipeline/Lit");
+#else
             var shader = Resources.Load<Shader>("DemoCompareActor319/C2Surface");
+#endif
             return shader && (shader.isSupported || SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) ? new Material(shader) {name = "C2 neutral shell"} : null;
         }
 

@@ -4,6 +4,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <LangVersion>9.0</LangVersion>
+    <DefineConstants>$(DefineConstants);KVARTAL_REPLAY_TESTS</DefineConstants>
     <Nullable>disable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <IsPackable>false</IsPackable>
@@ -16,6 +17,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../../Assets/Kvartal/Story/Cutscenes/**/*.cs" />
+    <Compile Include="../../Assets/Kvartal/Contracts/ReplayWindow.cs" />
     <Compile Include="Stubs/*.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>

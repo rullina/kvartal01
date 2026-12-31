@@ -25,6 +25,9 @@ namespace Kvartal.DemoReactions
         readonly Func<BulletHitInfo, bool> onContact;
         readonly SkinContacts marks;
         readonly SwatBalance balance = new SwatBalance();
+        readonly bool[] wallPins = new bool[14];
+        int pinGeneration;
+        public int ActiveWallPins { get; private set; }
         float elapsed, totalMass;
         bool dead, disposed;
 
@@ -56,6 +59,25 @@ namespace Kvartal.DemoReactions
                 int count = 0;
                 foreach (var rb in parts) if (!rb.isKinematic) ++count;
                 return count;
+            }
+        }
+        public float BloodIntensity
+        {
+            get => marks.BloodIntensity;
+            set
+            {
+                BloodVisible = value > 0f;
+                marks.BloodIntensity = value;
+            }
+        }
+        public bool BloodVisible
+        {
+            get => marks.BloodVisible;
+            set
+            {
+                if (marks.BloodVisible == value) return;
+                marks.BloodVisible = value;
+                if (!value) marks.Reset();
             }
         }
         public int MarkCount => marks.Count;
@@ -244,6 +266,23 @@ namespace Kvartal.DemoReactions
             kick[index] += axis * (index >= Hip ? 1.6f : 3.5f);
         }
 
+        internal Action HoldWallPin(int index)
+        {
+            if (disposed || ExternalMotion || !root.gameObject.activeInHierarchy || wallPins[index]) return null;
+            if (!Down) Fall(Vector3.zero);
+            elapsed = 0f;
+            wallPins[index] = true;
+            ActiveWallPins++;
+            int life = pinGeneration;
+            return () =>
+            {
+                if (life != pinGeneration || !wallPins[index]) return;
+                wallPins[index] = false;
+                ActiveWallPins--;
+                if (ActiveWallPins == 0) elapsed = 0f;
+            };
+        }
+
         public void Collapse()
         {
             dead = true;
@@ -251,12 +290,14 @@ namespace Kvartal.DemoReactions
             if (!Down) Fall(-root.forward);
         }
 
-        void Fall(Vector3 direction)
+        void Fall(Vector3 direction, bool keepLastSafeBodyPose = false)
         {
             elapsed = 0;
             Down = true;
             Rising = false;
             ClearSprings();
+            if (!ExternalMotion && !keepLastSafeBodyPose)
+                Follow(0); // Start physics from the actual hit pose without resampling motion.
             Physics.SyncTransforms();
             if (!ExternalMotion)
             {
@@ -278,7 +319,7 @@ namespace Kvartal.DemoReactions
             if (Down)
             {
                 ReadRagdoll();
-                if (!dead && elapsed >= LieTime && dt > 0) TryRise();
+                if (!dead && ActiveWallPins == 0 && elapsed >= LieTime && dt > 0) TryRise();
                 return;
             }
             if (Rising)
@@ -293,7 +334,7 @@ namespace Kvartal.DemoReactions
                         // hold the last safe pose. Never write the rejected pose to PhysX.
                         Array.Clear(spin, 0, parts.Length);
                         Array.Clear(velocity, 0, parts.Length);
-                        Fall(Vector3.zero);
+                        Fall(Vector3.zero, keepLastSafeBodyPose: true);
                         // A rejected pose is another blocked attempt, not a new hit.
                         elapsed = LieTime - RetryTime;
                         ReadRagdoll();
@@ -478,6 +519,9 @@ namespace Kvartal.DemoReactions
 
         public void Reset()
         {
+            ++pinGeneration;
+            Array.Clear(wallPins, 0, wallPins.Length);
+            ActiveWallPins = 0;
             Down = Rising = dead = false;
             HitCount = 0;
             elapsed = 0;

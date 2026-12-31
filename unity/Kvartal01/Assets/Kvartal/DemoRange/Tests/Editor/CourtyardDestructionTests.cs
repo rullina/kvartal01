@@ -26,6 +26,7 @@ namespace Kvartal.DemoRange.Tests
             yard = new GameObject("D08 fixture").transform;
             yard.position = new Vector3(220, 20, 260);
             school = Child(yard, "School");
+            school.localPosition = new Vector3(-13, 0, -5);
             feet = Child(yard, "Feet");
             var crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
             crate.name = "Movable crate";
@@ -75,7 +76,10 @@ namespace Kvartal.DemoRange.Tests
             if (scene) scene.ResetDamage();
             var opened = shell.sharedMesh;
             var chip = yard.GetComponentInChildren<ParticleSystemRenderer>()?.mesh;
+            var glass = yard.GetComponentsInChildren<MeshFilter>(true)
+                .FirstOrDefault(f => f.name == "Broken glass edge")?.sharedMesh;
             Object.DestroyImmediate(yard.gameObject);
+            if (glass) Object.DestroyImmediate(glass);
             if (chip) Object.DestroyImmediate(chip);
             if (opened && opened != original) Object.DestroyImmediate(opened);
             Object.DestroyImmediate(original);
@@ -118,7 +122,12 @@ namespace Kvartal.DemoRange.Tests
             {
                 var center = pane.Center;
                 Assert.False(pane.Broken);
+                var rim = pane.GetComponentsInChildren<MeshFilter>(true).Single(f => f.name == "Broken glass edge");
+                Assert.False(rim.gameObject.activeSelf);
+                Assert.IsNull(rim.GetComponent<Collider>());
                 Shoot(center, Vector3.forward, SurfaceKinds.Glass);
+                Assert.True(rim.gameObject.activeSelf);
+                Assert.AreEqual(64 * 3, rim.sharedMesh.triangles.Length);
                 Assert.True(pane.Broken);
                 Assert.False(Through(center, Vector3.forward, out _));
                 Assert.True(Through(center + Vector3.right * .25f, Vector3.forward, out var guard));
@@ -133,6 +142,7 @@ namespace Kvartal.DemoRange.Tests
             {
                 Assert.False(pane.Broken);
                 Assert.AreEqual(0, pane.ActiveShards);
+                Assert.False(pane.GetComponentsInChildren<MeshFilter>().Any(f => f.name == "Broken glass edge"));
                 Assert.True(Through(pane.Center, Vector3.forward, out _));
             }
         }
@@ -173,6 +183,34 @@ namespace Kvartal.DemoRange.Tests
                 Assert.AreEqual(SectionStage.Intact, wall.Stage);
                 Assert.True(Blocked(wall.transform.position));
             }
+        }
+
+        [Test]
+        public void ParkingDividerFollowsYardAndSharesTheTwoCourseHitPath()
+        {
+            yard.rotation = Quaternion.Euler(0, 31, 0);
+            scene = CourtyardDestruction.Install(yard, feet);
+            var panel = scene.Divider;
+            Assert.AreEqual(3, scene.Props.Count);
+            Assert.AreEqual(2, scene.Walls.Count);
+            Assert.AreEqual(2, panel.GetComponentsInChildren<CourtyardWallImpact>().Length);
+            var center = yard.TransformPoint(new Vector3(3.45f, 0, -3.5f));
+            Assert.Less(Vector3.Distance(center, panel.transform.position), .001f);
+            var eye = center + Vector3.up * 1.59f;
+            var low = center + Vector3.up * .55f;
+            var direction = yard.right;
+            Assert.True(Through(eye, direction, out var hit));
+            Assert.AreSame(panel, hit.Collider.Target);
+            Assert.False(Through(eye + yard.forward * 1.50f, direction, out _));
+            for (int i = 0; i < 3; i++) Shoot(eye, direction, SurfaceKinds.Brick);
+            Assert.False(Through(eye, direction, out _));
+            Assert.True(Through(low, direction, out _));
+            Shoot(low, -direction, SurfaceKinds.Brick);
+            Shoot(low, -direction, SurfaceKinds.Brick);
+            Assert.False(Through(low, direction, out _));
+            scene.ResetDamage();
+            Assert.True(Through(eye, direction, out _));
+            Assert.True(Through(low, direction, out _));
         }
 
         [Test]

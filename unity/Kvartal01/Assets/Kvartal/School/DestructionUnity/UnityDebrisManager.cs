@@ -69,7 +69,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
             // Large chunks (Area >= 0.45 m²) remain obstacles on the World layer. Smaller ones use Debris.
             go.layer = spec.Big ? DestructionAxes.WorldLayer : DestructionAxes.DebrisLayer;
             go.transform.position = DestructionAxes.ToUnity(spec.Center);
-            go.transform.rotation = DestructionAxes.BasisToUnity(spec.Basis);
+            go.transform.rotation = DestructionAxes.WallRotation(spec.Basis);
 
             for (int i = 0; i < spec.Boxes.Count; i++)
             {

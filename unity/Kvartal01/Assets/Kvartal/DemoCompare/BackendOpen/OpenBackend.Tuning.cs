@@ -43,7 +43,7 @@ namespace Kvartal.DemoCompare.BackendOpen
             }
             catch (InvalidOperationException e) { return Failed(e.Message); }
             tuning = next;
-            grabbed = -1;
+            pinPart = grabbed = -1;
             Revive();
             try { Remember(); }
             catch (InvalidOperationException e) { return Failed(e.Message); }

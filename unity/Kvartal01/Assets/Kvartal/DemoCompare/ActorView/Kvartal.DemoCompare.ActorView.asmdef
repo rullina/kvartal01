@@ -1,6 +1,6 @@
 {
     "name": "Kvartal.DemoCompare.ActorView",
     "rootNamespace": "Kvartal.DemoCompare.ActorView",
-    "references": [],
+    "references": ["Kvartal.DemoCompare.Contracts"],
     "autoReferenced": true
 }

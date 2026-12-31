@@ -92,13 +92,14 @@ namespace Kvartal.Vehicles.Pilot
         readonly Dictionary<string, Texture2D> textures = new Dictionary<string, Texture2D>();
         readonly Dictionary<string, Material> materials = new Dictionary<string, Material>();
 
-        internal TavdaPayload(string directory)
+        const string CampusSha="c3801f03c97a5999217eb10fe3badbd69a6f0a9d24062691e637b47702fd90a6";
+        internal TavdaPayload(string directory, bool school = false, bool campus = false)
         {
             folder = directory;
-            byte[] bytes = ReadFile("index.json", IndexSha, -1);
+            byte[] bytes = ReadFile("index.json", campus ? CampusSha : school ? SchoolSite.IndexSha : IndexSha, -1);
             Index = JsonUtility.FromJson<Manifest>(Encoding.UTF8.GetString(bytes));
-            if (Index == null || Index.format != 2 || Index.map != MapPin || Index.unity != Application.unityVersion ||
-                Index.urp != "17.3.0" || Index.cells.Length != 24 || Index.lots.Length != 18)
+            if (Index == null || Index.format != (school ? 3 : 2) || Index.map != MapPin || Index.unity != Application.unityVersion ||
+                Index.urp != "17.3.0" || Index.cells.Length != (campus ? 2 : school ? 0 : 24) || Index.lots.Length != (campus ? 4 : school ? 0 : 18))
                 throw new InvalidDataException("Tavda release is incompatible");
             shader = Shader.Find("Universal Render Pipeline/Lit");
             if (!shader || !shader.isSupported) throw new InvalidOperationException("Tavda requires URP/Lit");
@@ -135,6 +136,8 @@ namespace Kvartal.Vehicles.Pilot
             catch { Object.Destroy(texture); throw; }
             return texture;
         }
+
+        internal Material Concrete => Surface("sidewalk_grey",174,174,174);
 
         Material Surface(string key, byte red, byte green, byte blue)
         {

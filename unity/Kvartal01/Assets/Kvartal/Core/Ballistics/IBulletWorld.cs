@@ -2,6 +2,12 @@ using Kvartal.Contracts;
 
 namespace Kvartal.Core.Ballistics
 {
+    /// <summary>Omit only the firing actor while retaining other actors and the scenery.</summary>
+    public interface IActorBulletWorld : IBulletWorld
+    {
+        bool RaycastExcept(object shooter, Vec3 from, Vec3 to, bool excludePlayer, out RayHit hit);
+    }
+
     /// <summary>Bullet world physics provides raycasts and player position.</summary>
     public interface IBulletWorld
     {

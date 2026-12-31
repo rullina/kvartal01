@@ -4,7 +4,9 @@
 Run with Python 3.10+, Pillow and an interactive Windows desktop. On Linux,
 run inside an isolated X11 desktop with Wine, xdotool and ImageMagick.
 The executable receives no command-line arguments. KVARTAL_ROUTE_TRACE=1
-enables position and gameplay diagnostics. --route m4 --frame-times also requests
+enables position and gameplay diagnostics. The host requests a fresh scene
+on physical B with KVARTAL_ROUTE_FRESH_B=1. F1 uses KVARTAL_ROUTE_UNLOCK=1
+for a real F8 cursor release followed by mouse recapture. --route m4 --frame-times also requests
 passive frame timings in this player process (KVARTAL_M4_FRAMES=1).
 """
 
@@ -27,7 +29,7 @@ from m4_frame_times import build_report
 
 
 SCAN = {"w": 0x11, "a": 0x1E, "s": 0x1F, "d": 0x20, "e": 0x12, "c": 0x2E,
-        "space": 0x39, "b": 0x30, "Escape": 0x01, "ctrl": 0x1D}
+        "space": 0x39, "b": 0x30, "Escape": 0x01, "F8": 0x42, "ctrl": 0x1D}
 ROUTE = "KV-ROUTE STATE "
 RANGE = "KV-RANGE STATE "
 START = re.compile(r"^KV-PLAYABLE START mode=normal scene=CourtyardNiva sha=([0-9a-f]{40})\s*$", re.M)
@@ -301,7 +303,7 @@ class Route:
 
     def pulse(self, name, duration=.18):
         with self.held(name):
-            if name in {"e", "c", "Escape"}:
+            if name in {"e", "c"}:
                 self.fresh()
             time.sleep(duration)
 
@@ -381,6 +383,43 @@ class Route:
         self.click()
         return self.wait(label, lambda r, g: g["shots"] == prior + 1
                          and g["mag"] == state["mag"] - 1 and result(g), seconds=5)
+
+    def check_focus(self):
+        # Paused frames still report the cursor but do not tick the weapon.
+        initial, baseline = self.fresh(range_state=False)
+        scene, generation = initial["scene"], baseline["gen"]
+
+        def cursor(label, after, menu, locked):
+            return self.wait(label, lambda r, g:
+                             r["frame"] > after and r["scene"] == scene and r["mode"] == "walk"
+                             and r["focus"] == 1 and r["menu"] == menu and r["lock"] == locked)[0]
+
+        def weapon(label, edge, ready):
+            _, state = self.wait(label, lambda r, g:
+                                 r["scene"] == g["scene"] == scene and g["gen"] == generation
+                                 and r["focus"] == 1 and r["menu"] == 0 and r["lock"] == ready
+                                 and g["frame"] >= edge["frame"] and g["ready"] == g["fx"] == ready)
+            require(state["shots"] == 0 and state["mag"] == 8, f"{label}: weapon fired.")
+
+        weapon("PM ready before pause", initial, 1)
+        with self.held("Escape"):
+            paused = cursor("Menu paused and cursor unlocked", initial["frame"], 1, 0)
+        released = cursor("Escape released while paused", paused["frame"], 1, 0)
+        with self.held("Escape"):
+            resumed = cursor("Menu resumed and cursor locked", released["frame"], 0, 1)
+        weapon("PM ready after resume", resumed, 1)
+
+        # Test click recapture separately, outside the menu, so both the
+        # disabled weapon and the suppressed first click remain observable.
+        with self.held("F8"):
+            unlocked = cursor("Unlocked cursor on foot", resumed["frame"], 0, 0)
+        weapon("Unlocked cursor disables PM", unlocked, 0)
+        self.click()
+        captured = cursor("Click recaptured cursor", unlocked["frame"], 0, 1)
+        weapon("First click only restores controls", captured, 1)
+        _, resume = self.fresh(3)
+        require(resume["shots"] == 0 and resume["mag"] == 8,
+                "The click used to recapture the cursor also fired.")
 
     @staticmethod
     def restored(g):
@@ -464,14 +503,7 @@ class Route:
         self.walk_to(FIRING_LINE)
         self.capture("06-firing-line")
 
-        self.pulse("Escape")
-        self.wait("Unlocked cursor disables PM", lambda r, g: g["ready"] == 0 and g["fx"] == 0)
-        self.click()
-        self.wait("First click only restores controls",
-                  lambda r, g: g["ready"] == 1 and g["fx"] == 1)
-        _, resume = self.fresh(3)
-        require(resume["shots"] == 0 and resume["mag"] == 8,
-                "The click used to recapture the cursor also fired.")
+        self.check_focus()
 
         self.shoot(TARGET, "PM hit the target exactly once",
                    lambda g: g["target"] == 1 and g["targethp"] == 75 and g["alert"] == 1)
@@ -495,6 +527,25 @@ class Route:
                              and distance(start_car, r, ("cx", "cz")) < .2)
         self.capture("10-reset")
         return final["gen"], (start_player, start_car)
+
+
+def verify_game_starts(raw, sha, expected):
+    """A pilot marker alone cannot establish successful game-root installation."""
+    count = 0
+    pending = False
+    for line in raw.splitlines():
+        if line.startswith("KV-PLAYABLE START "):
+            match = START.fullmatch(line)
+            require(not pending and match and match[1] == sha, f"Missing or invalid game start before {line}")
+            pending = True
+        elif line.startswith("KV-GAME START "):
+            require(pending and line == f"KV-GAME START sha={sha} scene=CourtyardNiva",
+                    f"Duplicate, out-of-order or invalid game start: {line}")
+            count += 1
+            pending = False
+        elif re.match(r"^[\w.]*Exception:", line):
+            raise CheckError(f"Player exception during game route: {line}")
+    require(not pending and count == expected, f"Expected {expected} game starts, saw {count}.")
 
 
 def log_files(paths):
@@ -782,7 +833,13 @@ class SandboxRoute(Route):
                 break
             # Telemetry can arrive in bursts under software rendering. Release the
             # accelerator on a timer, then use telemetry to confirm the car stopped.
-            self.pulse(key, min(2.4, .75 + remaining * .16 + stretch))
+            duration = .75 + remaining * .16 + stretch
+            if key == "s" and row.get("mode") == "cabin":
+                # W-03 can render at ~1 Hz under Wine. One sampled reverse frame
+                # moves only ~0.18 m. Allow two samples plus input jitter even
+                # near the staging point, retaining the hard throttle cutoff.
+                duration = max(duration, 2.25 * row["dt"])
+            self.pulse(key, min(2.4, duration))
             parked = self.brake()
             # A press and release inside one slow frame is never read: hold longer next time.
             if abs(parked["cz"] - row["cz"]) < .01:
@@ -956,7 +1013,11 @@ def player_environment(route, frame_times):
     require(not frame_times or route == "m4", "--frame-times requires --route m4.")
     env = os.environ.copy()
     env["KVARTAL_ROUTE_TRACE"] = "1"
-    env.pop("KVARTAL_M4_FRAMES", None)
+    env["KVARTAL_ROUTE_FRESH_B"] = "1"
+    for key in ("KVARTAL_ROUTE_RUN", "KVARTAL_ROUTE_UNLOCK", "KVARTAL_M4_FRAMES", "KVARTAL_SETTINGS_DIR"):
+        env.pop(key, None)
+    if route == "f1":
+        env["KVARTAL_ROUTE_UNLOCK"] = "1"
     run_id = uuid.uuid4().hex if route == "m4" else None
     if run_id:
         env["KVARTAL_ROUTE_RUN"] = run_id
@@ -997,6 +1058,9 @@ def run(args):
 
     import PIL.Image  # Ensure screenshot support before starting the game.
 
+    profile = args.out / "profile"
+    profile.mkdir()  # Never inherit settings, saves or a previous run's profile.
+    env["KVARTAL_SETTINGS_DIR"] = str(profile) if sys.platform == "win32" else "Z:" + str(profile).replace("/", "\\")
     prior_logs = log_files(logs())
     with (args.out / "console.log").open("wb") as console:
         process = subprocess.Popen(command, cwd=args.player.parent, env=env,
@@ -1050,6 +1114,11 @@ def run(args):
                 route.read()
                 require(START.findall(route.raw) == [args.source_sha] * 3,
                         "Expected one initial courtyard load and two B reloads at the same SHA.")
+            # Older pilot-only builds have no game root. Game builds must bind
+            # once per scene, including the final B reset after W-03.
+            if (args.player.parent / "Kvartal01_Data/Managed/Kvartal.Game.dll").is_file():
+                route.read()
+                verify_game_starts(route.raw, args.source_sha, 4 if run_id else 3)
             route.note("PASS Two gameplay passes in one Win64 process", source_sha=args.source_sha,
                        executable_sha256=exe_sha256, pid=process.pid, route_name=args.route,
                        environment=environment)

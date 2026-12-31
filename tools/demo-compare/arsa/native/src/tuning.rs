@@ -200,6 +200,10 @@ impl Lab {
             }
         };
         let body = &mut self.world.bodies[index];
+        // A different vehicle can occupy the same slot after a pass.
+        if half.is_finite() && half.min_element() > 0.0 {
+            body.collider = arsa_core::ColliderShape::Box { half_extents: half };
+        }
         let inertia = body.collider.compute_inertia(mass).max(Vec3::splat(1e-6));
         body.mass = mass;
         body.inv_mass = 1.0 / mass;
@@ -523,6 +527,23 @@ mod tests {
         for _ in 0..steps {
             w.flinch();
             w.world.step(crate::STEP);
+        }
+    }
+
+    #[test]
+    fn replacing_a_vehicle_resizes_existing_car_boxes() {
+        let mut w = Lab::new(0, true).unwrap();
+        for slot in 0..2 {
+            w.car_box(slot, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE, Vec3::ZERO, 1210.);
+        }
+        let slots = w.tuning.car;
+        w.car_clear();
+        for (slot, half) in [Vec3::new(0.89, 0.43, 2.05), Vec3::new(0.825, 0.4, 1.26)].into_iter().enumerate() {
+            w.car_box(slot, Vec3::ZERO, Quat::IDENTITY, half, Vec3::ZERO, 1845.);
+            assert_eq!(w.tuning.car[slot], slots[slot]);
+            let body = &w.world.bodies[slots[slot].unwrap()];
+            assert!(matches!(body.collider, arsa_core::ColliderShape::Box { half_extents } if half_extents == half));
+            assert_eq!(body.local_inertia, body.collider.compute_inertia(1845.));
         }
     }
 

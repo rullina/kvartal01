@@ -43,6 +43,8 @@ namespace Kvartal.DemoRange
         YarikGunLogic gun;
         SystemYarikRandom random;
         Transform yard;
+        Vector3[] streetPath;
+        public System.Func<bool> StandOpen;
         bool toSchool = true, following, covering;
         string line;
         float lineLeft;
@@ -50,6 +52,7 @@ namespace Kvartal.DemoRange
 
         public YarikLeader Leader => leader;
         public YarikBird Bird => bird;
+        public Vector3 StreetPosition => bird.transform.position;
         public bool Covering => covering;
         public bool Following => following;
         public int Shots { get; private set; }
@@ -58,7 +61,7 @@ namespace Kvartal.DemoRange
         public bool Leading => leader.State == LeaderState.Run || leader.State == LeaderState.Wait;
 
         public static YarikCompanion Install(Transform yard, Material material, GameObject viewArt,
-            Transform feet, NivaPilot pilot, SwatActor officer, BulletSimulator simulation)
+            Transform feet, NivaPilot pilot, SwatActor officer, BulletSimulator simulation, Vector3[] path = null)
         {
             var companion = new GameObject("Yarik (companion)").AddComponent<YarikCompanion>();
             companion.transform.SetParent(yard, false);
@@ -67,6 +70,7 @@ namespace Kvartal.DemoRange
             companion.feet = companion.player = feet;
             companion.officer = officer;
             companion.simulation = simulation;
+            companion.streetPath = path;
             companion.Build(material, viewArt);
             return companion;
         }
@@ -76,7 +80,7 @@ namespace Kvartal.DemoRange
             bird = YarikBird.Create(transform, material);
             if (viewArt && viewArt.TryGetComponent(out D1View art) && art.pistol)
                 bird.Arm(art.pistol, viewArt.transform);
-            bird.transform.position = yard.TransformPoint(Route[0]);
+            bird.transform.position = streetPath != null ? streetPath[0] : yard.TransformPoint(Route[0]);
             speech = new SpeechService(null);
             speech.Spoken += Show;
             body = new UnityYarikBody(bird.transform, speech, bird);
@@ -86,7 +90,7 @@ namespace Kvartal.DemoRange
             FacePlayer();
             bird.transform.rotation = Quaternion.Euler(0f, YarikAxes.YawToUnityDegrees(body.TargetYaw), 0f);
             Debug.Log($"KV-YARIK INSTALL pistol={(bird.HasPistol ? 1 : 0)}");
-            StartCheck();
+            if (streetPath == null) StartCheck();
         }
 
         void NewLeader()
@@ -114,7 +118,7 @@ namespace Kvartal.DemoRange
                 return;
             }
             Vector3 here = bird.transform.position;
-            List<Vector3> points = Route.Select(point => yard.TransformPoint(point)).ToList();
+            List<Vector3> points = streetPath != null ? new List<Vector3>(streetPath) : Route.Select(point => yard.TransformPoint(point)).ToList();
             Vector3 end = points[toSchool ? points.Count - 1 : 0];
             if (leader.State == LeaderState.Done || Vector3.ProjectOnPlane(here - end, Vector3.up).magnitude < 1f)
                 toSchool = !toSchool;
@@ -142,13 +146,15 @@ namespace Kvartal.DemoRange
         }
 
         bool Driving => pilot && pilot.IsDriving;
+        bool InDistrict => streetPath != null && ((pilot.PlayerPosition-bird.transform.position).sqrMagnitude > 50*50 ||
+            (StandOpen?.Invoke() ?? false));
 
         void FixedUpdate()
         {
             float dt = Time.fixedDeltaTime;
             // He waits by the car while the player drives.
-            if (Leading && !Driving) leader.Tick(dt);
-            else if (following && !Driving) follow.Tick(dt);
+            if (Leading && !Driving && !InDistrict) leader.Tick(dt);
+            else if (following && !Driving && !InDistrict) follow.Tick(dt);
             else
             {
                 if (following) follow.Reset();
@@ -166,7 +172,7 @@ namespace Kvartal.DemoRange
             bird.ArmElevation = gun.ArmElevation;
             bird.ArmYaw = gun.ArmYaw;
             body.ApplyYawRotation(Time.deltaTime);
-            if (!Application.isFocused || (pilot && pilot.MenuPaused)) return;
+            if (InDistrict || !ReplayWindow.Focused || (pilot && CourtyardMenuActions.HideHud(pilot))) return;
 #if ENABLE_INPUT_SYSTEM
             var keys = Keyboard.current;
             if (keys == null) return;
@@ -233,7 +239,7 @@ namespace Kvartal.DemoRange
 
         void OnGUI()
         {
-            if (Event.current.type != EventType.Repaint || (pilot && pilot.MenuPaused)) return;
+            if (InDistrict || Event.current.type != EventType.Repaint || (pilot && CourtyardMenuActions.HideHud(pilot))) return;
             if (subtitle == null)
             {
                 Font font = Resources.Load<Font>("KvartalPauseFont");
@@ -248,19 +254,30 @@ namespace Kvartal.DemoRange
                 if (font) hint.font = subtitle.font = font;
                 subtitle.normal.textColor = Color.white;
             }
-            string lead = Leading ? "G · Yarik, stop" : "G · Yarik, lead";
-            string walk = following ? "T · Yarik, wait here" : "T · Yarik, follow me";
-            string cover = "H · " + (covering ? "Yarik, hold fire" : "Yarik, cover me");
-            var commands = new GUIContent(Driving ? cover : lead + "\n" + walk + "\n" + cover);
-            hint.CalcMinMaxWidth(commands, out _, out float preferredWidth);
-            float hintWidth = Mathf.Min(Mathf.Ceil(preferredWidth), Screen.width - 24f);
-            var bounds = new Rect(Screen.width - hintWidth - 12f, 12f, hintWidth,
-                Mathf.Ceil(hint.CalcHeight(commands, hintWidth)));
-            Color previous = GUI.color;
-            GUI.color = new Color(.055f, .073f, .078f, .88f);
-            GUI.DrawTexture(bounds, Texture2D.whiteTexture);
-            GUI.color = previous;
-            GUI.Label(bounds, commands, hint);
+            if ((!pilot || pilot.ShowControlHints) && (streetPath==null || !Driving))
+            {
+                string lead = Leading ? "G · Yarik, stop" : "G · Yarik, lead";
+                string walk = following ? "T · Yarik, wait here" : "T · Yarik, follow me";
+                string cover = "H · " + (covering ? "Yarik, hold fire" : "Yarik, cover me");
+                if (pilot && pilot.District)
+                {
+                    lead=Leading ? "G   Ярик, стой" : "G   Ярик, веди";
+                    walk=following ? "T   Жди здесь" : "T   Иди за мной";
+                    cover=covering ? "H   Отбой" : "H   Прикрой меня";
+                }
+                bool canCover = streetPath == null || (officer && officer.isActiveAndEnabled);
+                var commands = new GUIContent(Driving ? cover : lead + "\n" + walk + (canCover ? "\n" + cover : ""));
+                hint.CalcMinMaxWidth(commands, out _, out float preferredWidth);
+                float hintWidth = Mathf.Min(Mathf.Ceil(preferredWidth), Screen.width - 24f);
+                var bounds = new Rect(Screen.width - hintWidth - 12f,
+                    pilot && pilot.District ? Screen.height*.70f : 12f, hintWidth,
+                    Mathf.Ceil(hint.CalcHeight(commands, hintWidth)));
+                Color previous = GUI.color;
+                GUI.color = new Color(.055f, .073f, .078f, .88f);
+                GUI.DrawTexture(bounds, Texture2D.whiteTexture);
+                GUI.color = previous;
+                GUI.Label(bounds, commands, hint);
+            }
             if (lineLeft <= 0f || line == null) return;
             float width = Mathf.Min(760f, Screen.width - 40f);
             GUI.Box(new Rect((Screen.width - width) / 2f, Screen.height - 130f, width, 44f), line, subtitle);

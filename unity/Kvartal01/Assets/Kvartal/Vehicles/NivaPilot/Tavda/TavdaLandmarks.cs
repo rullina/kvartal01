@@ -34,6 +34,12 @@ namespace Kvartal.Vehicles.Pilot
             Exit(world, "Q08/245779802", -1369f, 34.999466f, -216.6742238f, Vector3.up);
             Exit(world, "Q08/1562536892", -1369f, 34.259862f, -353.6983572f, new Vector3(0, .9987864f, .0492517f));
 
+            CheckSchool();
+            Debug.Log("KV-TAVDA LANDMARKS exits=16 solids=12 clear=4");
+        }
+
+        internal static void CheckSchool()
+        {
             // School No. 1 exterior. Each post pair straddles the opening by 1 cm.
             Vector3 inward = new Vector3(.270644834f, 0, -.962679268f);
             Clear("gate.lateral_0", new Vector3(-1229.770645f, 37f, -315.497321f), inward, 2f);
@@ -58,7 +64,6 @@ namespace Kvartal.Vehicles.Pilot
             Clear("door.short", door, inward, .75f);
             Solid("door.main.bounded", door, inward, .85f, .800001f, -inward);
             Solid("door.adjacent_wall", new Vector3(-1227.094664f, 37.64924f, -330.133288f), inward, 2f, 1f, -inward);
-            Debug.Log("KV-TAVDA LANDMARKS exits=16 solids=12 clear=4");
         }
 
         static void Exit(TavdaWorld world, string id, float x, float y, float z, Vector3 normal)

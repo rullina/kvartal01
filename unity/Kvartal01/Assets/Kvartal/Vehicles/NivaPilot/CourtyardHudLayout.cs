@@ -23,7 +23,11 @@ namespace Kvartal.Vehicles.Pilot
         public Rect HealthOrSpeed => new Rect(20, 20, 224, 30);
         public Rect Treatment => new Rect(20, 54, 224, 34);
         public Rect Objective => Centered(12, 620, 62, 260);
+#if KVARTAL_ONE_MAP
+        public Rect Companion => new Rect(Width - 244, Height*.70f, 224, 76);
+#else
         public Rect Companion => new Rect(Width - 244, 12, 224, 76);
+#endif
         public Rect Subtitle => Centered(Height - 166, 820, 74, 20);
         public Rect Note => new Rect(20, Height - 80, Width - 340, 28);
         public Rect Help => new Rect(20, Height - 48, Width - 340, 28);
@@ -65,6 +69,13 @@ namespace Kvartal.Vehicles.Pilot
             while (style.fontSize > 13 && style.CalcHeight(content, bounds.width) > bounds.height)
                 style.fontSize--;
 
+            // Keep two-line objectives centred without shading the unused width.
+            if (accent && anchor == TextAnchor.MiddleLeft)
+            {
+                float width = Mathf.Min(bounds.width, Mathf.Ceil(style.CalcSize(content).x) + 28f);
+                bounds.x += (bounds.width - width) * .5f;
+                bounds.width = width;
+            }
             var matrix = GUI.matrix;
             var color = GUI.color;
             float scale = CourtyardHudLayout.Scale(Screen.width, Screen.height);

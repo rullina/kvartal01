@@ -100,6 +100,9 @@ namespace Kvartal.Vehicles.Niva.Tests
             rig.Movables["FrontBumper"] = bumperPart;
             rig.Glass["WindowFront"] = frontGlass;
             rig.Glass["WindowDoorL"] = sideGlass;
+            var lens = new GameObject("HeadlampLensR");
+            lens.transform.position = new Vector3(.57f, .69f, 1.64f);
+            rig.Lenses[lens.name] = new UnityNivaPart(lens.transform, lens.AddComponent<Renderer>());
 
             // License plate mounted on the ShellFrame nose
             var plateGo = new GameObject("PlateFront");
@@ -116,6 +119,176 @@ namespace Kvartal.Vehicles.Niva.Tests
 
             host.Bind(rig, mounts, fx);
             return (host, shellPart, shellMesh, bumperPart, frontGlass, sideGlass, platePart, fx);
+        }
+
+        [Fact]
+        public void Smoke_tracks_mechanical_loss_without_counting_a_crash_twice()
+        {
+            var rig = CreateFixture();
+            var host = rig.Host;
+            host.Damage.MechanicsChanged += () => host.Effects.SetEngineLoss(host.Damage.Mechanics.EngineLoss);
+            void Shoot() => host.Damage.ApplyShot(new Kvartal.Contracts.Vec3(0, .7f, -1.765f), 25);
+            Shoot();
+            host.StepPhysics(.02, 0);
+            Assert.False(rig.Fx.SmokeEmitting);
+            Shoot();
+            host.StepPhysics(.02, 0);
+            Assert.True(rig.Fx.SmokeEmitting);
+            Assert.Equal(18, rig.Fx.SmokeAmount);
+            Shoot();
+            host.StepPhysics(.02, 16);
+            Assert.Equal(28, rig.Fx.SmokeAmount);
+            Assert.True(rig.Fx.SmokeDir.z < 0);
+            host.ApplyImpactUnity(new Vector3(0, .7f, 1.7f), new Vector3(0, 0, -1), host.Mass * 6);
+            Assert.Equal(host.Damage.Mechanics.EngineLoss, host.Effects.EngineDamage);
+            Assert.Single(rig.Fx.Sparks);
+            host.ResetAll();
+            Assert.False(rig.Fx.SmokeEmitting);
+            Assert.Equal(0, host.Effects.EngineDamage);
+        }
+
+        [Fact]
+        public void Shots_damage_one_zone_and_reset_with_the_mesh()
+        {
+            var fixture = CreateFixture();
+            var damage = fixture.Host.Damage;
+            int updates = 0;
+            damage.MechanicsChanged += () => updates++;
+            void Shoot(float x, float y, float z, double amount = 25) =>
+                damage.ApplyShot(new Kvartal.Contracts.Vec3(x, y, z), amount);
+
+            Shoot(0, .69f, -1.765f, double.NaN);
+            Shoot(0, .69f, -1.765f, 0);
+            Shoot(float.NaN, .69f, -1.765f);
+            Assert.Equal(0, updates);
+            Shoot(0, 1.2f, -1.765f);
+            Assert.Equal(GlassLook.Cracked, fixture.FrontGlass.CurrentLook);
+            Assert.Equal(GlassLook.Original, fixture.SideGlass.CurrentLook);
+            Shoot(0, 1.2f, -1.765f);
+            Assert.Equal(GlassLook.Laminated, fixture.FrontGlass.CurrentLook);
+            Assert.True(fixture.FrontGlass.Visible);
+            Shoot(-.79f, 1.2f, 0);
+            Shoot(-.79f, 1.2f, 0);
+            Assert.False(fixture.SideGlass.Visible);
+            Shoot(-.79f, .35f, -1.10f);
+            Shoot(.57f, .69f, -1.765f);
+            Assert.Equal(1, damage.Mechanics.FlatMask);
+            Assert.True(damage.Mechanics.Pull < 0);
+            Assert.Equal(4, damage.Mechanics.BrokenLampMask);
+            Assert.True(damage.LensBroken("HeadlampLensR"));
+            Assert.Equal(0, damage.Mechanics.EngineLoss);
+            for (int i = 0; i < 4; i++) Shoot(0, .69f, -1.765f);
+            Assert.Equal(1, damage.Mechanics.EngineLoss);
+            Assert.Equal(10, damage.ShotCount);
+            Assert.Equal(10, updates);
+            Assert.Equal(0, damage.ImpactCount);
+            Assert.Equal(0, fixture.Host.ActiveDebrisCount);
+            fixture.Host.ResetAll();
+            Assert.Equal(11, updates);
+            Assert.Equal(0, damage.ShotCount);
+            Assert.Equal(0, damage.Mechanics.EngineLoss);
+            Assert.Equal(0, damage.Mechanics.FlatMask);
+            Assert.Equal(0, damage.Mechanics.BrokenLampMask);
+            Assert.False(damage.LensBroken("HeadlampLensR"));
+            Assert.Equal(0, damage.Mechanics.Pull);
+            Assert.True(fixture.SideGlass.Visible);
+            Assert.Equal(GlassLook.Original, fixture.FrontGlass.CurrentLook);
+        }
+
+        [Fact]
+        public void Fast_scrape_below_the_normal_threshold_leaves_the_body_intact()
+        {
+            var rig = CreateFixture();
+            var host = rig.Host;
+            var normal = new Vector3(0, 0, -1);
+            var scrape = new Vector3(726, 0, -968); // 1 m/s total, 0.8 m/s normal at 1210 kg.
+            Assert.True(scrape.magnitude > host.Mass * NivaDamage.DentStart);
+            Assert.False(UnityNivaDamageBehaviour.TryGetDamageImpulse(scrape, normal, host.Mass, out float load));
+            Assert.Equal(968f, load);
+
+            // Separate scrapes can throw sparks without damaging the car.
+            for (int i = 0; i < 3; i++)
+                host.ApplyImpactUnity(new Vector3(0, .7f, 1.7f), normal, load, sliding: 17, chassisContact: true);
+
+            Assert.Equal(3, host.Effects.SparkBursts);
+            Assert.Equal(0, host.Damage.ImpactCount);
+            Assert.Equal(0, host.Damage.TotalDamage);
+            Assert.Equal(0, rig.ShellPart.UploadCount);
+            Assert.Equal(0, host.Damage.Mechanics.EngineLoss);
+            Assert.Equal(0, host.Effects.EngineDamage);
+        }
+
+        [Fact]
+        public void Separate_oblique_hits_accumulate_only_normal_load_and_repair_restores_the_next_hit()
+        {
+            var rig = CreateFixture();
+            var host = rig.Host;
+            var point = new Vector3(0, .7f, 1.7f);
+            var normal = new Vector3(0, 0, -1);
+            var impulse = new Vector3(7260, 0, -9680); // 10 m/s total, 8 m/s normal.
+            Assert.True(UnityNivaDamageBehaviour.TryGetDamageImpulse(impulse, normal, host.Mass, out float load));
+            Assert.Equal(9680f, load);
+            ImpactResult Hit() => host.ApplyImpactUnity(point, normal, load, sliding: 17, chassisContact: true).DamageResult;
+
+            var first = Hit();
+            double loss = host.Damage.Mechanics.EngineLoss;
+            Assert.True(first.MaxDent > 0);
+            Assert.True(loss > 0);
+            Assert.True(rig.BumperPart.Visible);
+
+            var second = Hit();
+            Assert.Equal(2, host.Damage.ImpactCount);
+            Assert.True(second.TotalDamage > first.TotalDamage);
+            Assert.True(host.Damage.Mechanics.EngineLoss > loss);
+            Assert.False(rig.BumperPart.Visible);
+            Assert.Equal(1, host.ActiveDebrisCount);
+
+            host.ResetAll();
+            Assert.Equal(0, host.Damage.ImpactCount);
+            Assert.Equal(0, host.Damage.TotalDamage);
+            Assert.Equal(0, host.Damage.Mechanics.EngineLoss);
+            Assert.True(rig.BumperPart.Visible);
+            Assert.Equal(0, host.ActiveDebrisCount);
+
+            var direct = host.ApplyImpactUnity(point, normal, host.Mass * 8, chassisContact: true).DamageResult;
+            Assert.Equal(1, host.Damage.ImpactCount);
+            Assert.Equal(first.TotalDamage, direct.TotalDamage);
+            Assert.Equal(first.MaxDent, direct.MaxDent);
+            Assert.Equal(loss, host.Damage.Mechanics.EngineLoss);
+        }
+
+        [Fact]
+        public void Normal_load_requires_more_than_the_dent_threshold()
+        {
+            var normal = new Vector3(0, 0, -1);
+            Assert.False(UnityNivaDamageBehaviour.TryGetDamageImpulse(
+                new Vector3(0, 0, -1028.5f), normal, 1210, out float load));
+            Assert.Equal(1028.5f, load);
+            Assert.True(UnityNivaDamageBehaviour.TryGetDamageImpulse(
+                new Vector3(0, 0, 1029), normal * 2f, 1210, out load));
+            Assert.Equal(1029f, load);
+            Assert.False(UnityNivaDamageBehaviour.TryGetDamageImpulse(
+                new Vector3(0, 0, -255), normal, 100, out _)); // 300 kg minimum effective mass.
+        }
+
+        [Fact]
+        public void Lateral_corner_load_reaches_the_chassis_but_a_vertical_landing_does_not()
+        {
+            var host = CreateFixture().Host;
+            var corner = new Vector3(.7f, .6f, 1.7f);
+            host.ApplyImpactUnity(corner, new Vector3(0, 1, 0), host.Mass * 9, chassisContact: true);
+            Assert.Equal(0, host.Damage.Mechanics.Pull);
+            host.ApplyImpactUnity(corner, new Vector3(0, 0, -1), host.Mass * 9, chassisContact: true);
+            Assert.True(host.Damage.Mechanics.Pull > 0);
+            Assert.Equal(4, host.Damage.Mechanics.FlatMask);
+            host.ResetAll();
+            host.ApplyImpactUnity(corner, new Vector3(0, 0, -1), host.Mass * 15,
+                chassisContact: true, spansBumper: true);
+            Assert.InRange(host.Damage.Mechanics.EngineLoss, .01, .2);
+            Assert.True(host.Damage.LensBroken("HeadlampLensR"));
+            Assert.Equal(4, host.Damage.Mechanics.BrokenLampMask);
+            Assert.Equal(0, host.Damage.Mechanics.FlatMask);
+            Assert.Equal(0, host.Damage.Mechanics.Pull);
         }
 
         [Fact]

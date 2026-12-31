@@ -9,7 +9,13 @@ namespace Kvartal.Vehicles.Drive.Tests
         {
             var t = new TestContext();
             DriveTests.Run(t);
+            SteeringTests.Run(t);
+            TransferTests.Run(t);
+            AxleTorqueTests.Run(t);
             ContractTests.Run(t);
+            DirectionTests.Run(t);
+            SuspensionChecks.Run(t);
+            TerrainSurfaceTests.Run(t);
             Console.WriteLine("[drive_cs] failures=" + t.Failures);
             return t.Failures == 0 ? 0 : 1;
         }

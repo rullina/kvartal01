@@ -6,7 +6,7 @@ namespace Kvartal.DemoAudio
     public enum CombatCue
     {
         Pistol, Mechanism, Reflection, Reload, MagOut, MagIn, Slide, Casing,
-        Wood, Metal, Stone, Glass, Step, Gear, Reply
+        Wood, Metal, Stone, Glass, Step, Gear, Reply, PlayerHit, VehicleDamage
     }
 
     internal enum CombatBus { Guns, YardShots, Impacts, Foley }
@@ -45,9 +45,25 @@ namespace Kvartal.DemoAudio
                 case CombatCue.Step:       return new CombatMix(CombatBus.Foley, sprint ? .13f : .10f, 28);
                 case CombatCue.Gear:       return new CombatMix(CombatBus.Foley, sprint ? .036f : .028f, 28, .036f);
                 case CombatCue.Reply:      return new CombatMix(CombatBus.Guns, .20f, 70);
+                case CombatCue.PlayerHit: return new CombatMix(CombatBus.Impacts, .28f);
+                case CombatCue.VehicleDamage: return new CombatMix(CombatBus.Impacts, .24f, 38);
                 default: throw new ArgumentOutOfRangeException(nameof(cue));
             }
         }
+
+        // Ignore continuous, directionless health drain. A lethal loss always gets a final onset.
+        internal static bool HitLevel(double lostHp, bool directional, bool fatal, out float db)
+        {
+            db = 0;
+            if (!(lostHp > 0) || double.IsInfinity(lostHp)) return false;
+            if (fatal) return true;
+            if (!directional) return false;
+            db = -10f * (1f - (float)Math.Min(1, lostHp / 30));
+            return true;
+        }
+
+        internal static float HitPan(float side) =>
+            Mix.Finite(side) ? .65f * Math.Max(-1, Math.Min(1, side)) : 0;
 
         // Positive input cannot exceed the category ceiling.
         internal static float Level(float db) =>
@@ -91,6 +107,7 @@ namespace Kvartal.DemoAudio
             switch (key)
             {
                 case "glass_break": return CombatCue.Glass;
+                case "vehicle_damage": return CombatCue.VehicleDamage;
                 case "casing": return CombatCue.Casing;
                 case "swat_step":
                 case "swat_sprint": return CombatCue.Step;

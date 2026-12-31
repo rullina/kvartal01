@@ -179,6 +179,26 @@ namespace Kvartal.DemoAudio
                             gap *= .72;
                         }
                         break;
+                    case CombatCue.PlayerHit:
+                        // Blunt body impact with a short fabric snap, no vocal layer.
+                        pcm = new float[215 * Ms];
+                        Burst(0, .52, 640, 5200, 6);
+                        Ring(0, .89, 152, 12);
+                        Burst(1, .96, 80, 510, 22, 2);
+                        Ring(4, .77, 84, 32);
+                        Burst(18, .26, 390, 2150, 33, 11);
+                        break;
+                    case CombatCue.VehicleDamage:
+                        // Chassis knock followed by sheet metal flex and loose trim.
+                        pcm = new float[390 * Ms];
+                        Burst(0, .91, 100, 1340, 15);
+                        Ring(0, .86, 111, 42);
+                        Ring(2, .54, 319, 43);
+                        Burst(7, .62, 280, 4600, 44, 8);
+                        Ring(24, .34, 645, 55);
+                        for (int i = 0; i < 6; i++)
+                            Click(50 + i * 26 + Random01() * 18, .31 - .04 * i, 860 + 430 * Random01());
+                        break;
                     case CombatCue.Wood:
                         pcm = new float[208 * Ms];
                         Burst(0, .8, 180, 1450, 17);

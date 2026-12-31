@@ -33,6 +33,8 @@ namespace Kvartal.DemoAudio.Tests
                     waveform[i] = .25f * Mathf.Sin(2f * Mathf.PI * 440f * i / probe.frequency);
                 Assert.IsTrue(probe.SetData(waveform, 0));
                 profile.reply = probe;
+                profile.playerHit = probe;
+                profile.vehicleDamage = probe;
                 Services.Install(NullSfx.Instance);
                 var rig = DemoAudioRig.Install(owner, quiet);
                 var audio = CombatAudio.Install(rig, profile);
@@ -60,6 +62,19 @@ namespace Kvartal.DemoAudio.Tests
                     Services.Sfx.ResetScene();
                 }
 
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    audio.PlayerHit(30, UnityAxes.ToCore(ear.right * side), ear.right, false);
+                    yield return new WaitForSecondsRealtime(.25f);
+                    Assert.Greater(Peak(side < 0 ? 0 : 1), Peak(side < 0 ? 1 : 0), "Local hit pan");
+                    audio.ResetScene();
+
+                    audio.PlayAt("vehicle_damage", UnityAxes.ToCore(ear.position + ear.right * side * 3));
+                    yield return new WaitForSecondsRealtime(.25f);
+                    Assert.Greater(Peak(side < 0 ? 0 : 1), Peak(side < 0 ? 1 : 0), "Spatial chassis impact");
+                    audio.ResetScene();
+                }
+
                 audio.Uninstall();
                 rig.Configure(Resources.Load<DemoAudioProfile>(DemoAudioProfile.PreviewResourceKey));
                 CombatAudio.Install(rig);
@@ -68,6 +83,8 @@ namespace Kvartal.DemoAudio.Tests
                 Services.Sfx.Shot(point, "pistol");
                 Services.Sfx.Impact(point, "metal");
                 Services.Sfx.PlayAt("glass_break", point, -6);
+                audio.PlayerHit(30, Vec3.Right, ear.right, false);
+                audio.PlayAt("vehicle_damage", point);
                 float sampledPeak = 0;
                 var until = Time.realtimeSinceStartupAsDouble + .6;
                 do

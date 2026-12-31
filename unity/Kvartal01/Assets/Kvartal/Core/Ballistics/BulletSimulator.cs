@@ -25,6 +25,9 @@ namespace Kvartal.Core.Ballistics
         readonly List<Bullet> shots = new List<Bullet>();
 
         public IReadOnlyList<Bullet> Shots => shots;
+        // Stable across Clear. Direct contact impacts have no projectile.
+        public long FiredCount { get; private set; }
+        public event Action<long, BulletHitInfo> ProjectileHit;
 
         /// <summary>Shot origin and source (discharged signal).</summary>
         public event Action<Vec3, string> Discharged;
@@ -41,7 +44,7 @@ namespace Kvartal.Core.Ballistics
         {
             var b = new Bullet
             {
-                Pos = origin, Vel = velocity, Gravity = gravity, Drag = drag, Damage = damage, Source = source,
+                Sequence = ++FiredCount, Pos = origin, Vel = velocity, Gravity = gravity, Drag = drag, Damage = damage, Source = source,
                 Tracer = tracer, FromPlayer = Array.IndexOf(PlayerSources, source) >= 0,
             };
             shots.Add(b);
@@ -62,11 +65,15 @@ namespace Kvartal.Core.Ballistics
                 s.Vel = new Vec3(s.Vel.X, (float)(s.Vel.Y - s.Gravity * dt), s.Vel.Z);
                 s.Vel = s.Vel * (float)(1.0 - s.Drag * dt);
                 Vec3 next = s.Pos + s.Vel * fdt;
-                bool hit = world.Raycast(s.Pos, next, s.FromPlayer, out RayHit r);
+                RayHit r;
+                bool hit = s.Shooter != null && world is IActorBulletWorld actors
+                    ? actors.RaycastExcept(s.Shooter, s.Pos, next, s.FromPlayer, out r)
+                    : world.Raycast(s.Pos, next, s.FromPlayer, out r);
                 if (!s.FromPlayer && !s.Whizzed && hasPlayer) CheckWhiz(s, next, playerPos);
                 if (hit)
                 {
-                    Impact(r, s.Vel, s.Damage, s.Source);
+                    var info = ResolveImpact(r, s.Vel, s.Damage, s.Source);
+                    ProjectileHit?.Invoke(s.Sequence, info);
                     shots.RemoveAt(i);
                     continue;
                 }
@@ -90,7 +97,10 @@ namespace Kvartal.Core.Ballistics
         }
 
         // Contact weapons share target dispatch and feedback without firing a projectile.
-        public void Impact(RayHit r, Vec3 velocity, double damage, string source)
+        public void Impact(RayHit r, Vec3 velocity, double damage, string source) =>
+            ResolveImpact(r, velocity, damage, source);
+
+        BulletHitInfo ResolveImpact(RayHit r, Vec3 velocity, double damage, string source)
         {
             var info = new BulletHitInfo
             {
@@ -100,6 +110,7 @@ namespace Kvartal.Core.Ballistics
             bool handled = r.Collider?.Target != null && r.Collider.Target.BulletHit(info);
             if (!handled) SurfaceImpact?.Invoke(info, SurfaceOf(r.Collider));
             HitLanded?.Invoke(info);
+            return info;
         }
 
         /// <summary>Choose audio by surface metadata, falling back to metal for vehicles or stone otherwise.</summary>

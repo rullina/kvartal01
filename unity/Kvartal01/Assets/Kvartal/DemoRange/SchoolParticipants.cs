@@ -83,6 +83,23 @@ namespace Kvartal.DemoRange
         }
 
         readonly List<Participant> adults = new(3);
+#if KVARTAL_ONE_MAP
+        public int WalkerCount => adults.Count;
+
+        // Expose only the moving actor root and its separate presentation child.
+        public bool TryWalkingVisual(int index, out Transform actor, out Transform visual)
+        {
+            var adult = adults[index];
+            var agent = adult.Agent;
+            actor = adult.Actor ? adult.Actor.transform : null;
+            visual = adult.Visual ? adult.Visual.transform : null;
+            if (!actor || !visual || !isActiveAndEnabled || !adult.Actor.isActiveAndEnabled ||
+                !adult.Actor.IsAlive || adult.PhysicsPose || !agent || !agent.isActiveAndEnabled ||
+                !agent.isOnNavMesh || agent.isOnOffMeshLink) return false;
+            var body = adult.Actor.Body;
+            return !body.Reacting && !body.Down && !body.Rising;
+        }
+#endif
         NavMeshData data;
         NavMeshDataInstance navigableRoom;
         NavMeshAgent agent;
@@ -105,7 +122,7 @@ namespace Kvartal.DemoRange
         float resumeAt;
         int arrivals;
 
-        public static SchoolParticipants Install(Transform room, Transform player, CivilianVisual visual)
+        public static SchoolParticipants Install(Transform room, Transform player, CivilianVisual visual, MeshCollider outdoorFloor=null)
         {
             var markers = room.Find("Test characters");
             var destination = room.Find("End of passage");
@@ -116,7 +133,8 @@ namespace Kvartal.DemoRange
             var setup = room.gameObject.AddComponent<SchoolParticipants>();
             setup.enabled = false;
             setup.visitor = player;
-            setup.BakeRoom();
+            setup.BakeRoom(outdoorFloor);
+            setup.started = outdoorFloor != null;
             var obstacle = setup.visitorObstacle = player.gameObject.AddComponent<NavMeshObstacle>();
             obstacle.shape = NavMeshObstacleShape.Capsule;
             obstacle.radius = .31f;
@@ -156,13 +174,24 @@ namespace Kvartal.DemoRange
         }
 
         // Same collider-based bake as the I-26 passage, limited to the playable room.
-        void BakeRoom()
+        void BakeRoom(MeshCollider outdoorFloor)
         {
             var sources = new List<NavMeshBuildSource>();
             Physics.SyncTransforms();
-            NavMeshBuilder.CollectSources(transform, ~0, NavMeshCollectGeometry.PhysicsColliders, 0,
-                new List<NavMeshBuildMarkup>(), sources);
-            sources.RemoveAll(source => source.component is Collider collider && collider.attachedRigidbody);
+            if (outdoorFloor)
+            {
+                // Use the actual welded district surface. No proxy slab or invisible building.
+                sources.Add(new NavMeshBuildSource {
+                    shape = NavMeshBuildSourceShape.Mesh, sourceObject = outdoorFloor.sharedMesh,
+                    transform = outdoorFloor.transform.localToWorldMatrix, area = 0
+                });
+            }
+            else
+            {
+                NavMeshBuilder.CollectSources(transform, ~0, NavMeshCollectGeometry.PhysicsColliders, 0,
+                    new List<NavMeshBuildMarkup>(), sources);
+                sources.RemoveAll(source => source.component is Collider collider && collider.attachedRigidbody);
+            }
             var settings = NavMesh.GetSettingsByIndex(0);
             settings.agentRadius = AgentRadius;
             settings.agentHeight = 1.75f;

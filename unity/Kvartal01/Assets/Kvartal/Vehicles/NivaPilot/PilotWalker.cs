@@ -15,6 +15,12 @@ namespace Kvartal.Vehicles.Pilot
         readonly UnityPlayerWorld world;
         PlayerLocomotion locomotion;
         bool crouchHeld;
+#if KVARTAL_ONE_MAP
+        internal NivaPilot.FootingSample Footing;
+        internal float Sink;
+#else
+        const float Sink = 0f;
+#endif
 
         // The school steps need a consistent physics interval. A sub-millisecond
         // contact correction fed back as speed can otherwise push the walker away.
@@ -29,6 +35,10 @@ namespace Kvartal.Vehicles.Pilot
             world = new UnityPlayerWorld(body, BlockingMask(body.gameObject.layer), physics);
             Stand(false);
         }
+
+        // The presented sole can settle into soft soil. Keep the capsule bottom
+        // on its surveyed collision plane for step probes and door reach.
+        public Vector3 SolePosition => body.transform.position - Vector3.up * Sink;
 
         /// <summary>Camera height above the feet, including stance, step easing and head bob.</summary>
         public float EyeHeight => (float)locomotion.EyeHeight(true);
@@ -50,6 +60,9 @@ namespace Kvartal.Vehicles.Pilot
         /// <summary>Standing capsule with no momentum. A held jump key must be released before it jumps.</summary>
         public void Stand(bool jumpHeld)
         {
+#if KVARTAL_ONE_MAP
+            Sink = 0;
+#endif
             walkTime = 0;
             ClearPending();
             crouchHeld = false;
@@ -110,7 +123,16 @@ namespace Kvartal.Vehicles.Pilot
             var move = new CoreVector2(input.x, -input.y);
             var command = new PlayerInput(move, -yawDegrees * Mathf.Deg2Rad, crouch: crouchHeld, run: run,
                 jumpHeld: jump, toggleProne: prone);
+#if KVARTAL_ONE_MAP
+            var start = Footing == null ? default : body.transform.position;
+            bool supported = world.IsGrounded;
+#endif
             locomotion.Tick(command, seconds, seconds, world);
+#if KVARTAL_ONE_MAP
+            Footing?.Invoke(start, body.transform.position, yawDegrees, (float)seconds,
+                supported && world.IsGrounded && !locomotion.Climbing && locomotion.Prone < .2,
+                input.sqrMagnitude > .0001f);
+#endif
         }
 
         // The step probes must see what the capsule collides with.

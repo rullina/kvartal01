@@ -18,6 +18,24 @@ namespace Kvartal.DemoReactions
         readonly Material cloth, gear, skin, chips, blood;
         readonly int world;
         int next, nextGround;
+        public bool BloodVisible { get; set; } = true;
+        public float BloodIntensity
+        {
+            get => blood.GetColor("_Tint").a;
+            set
+            {
+                // Actor-local materials are shared by existing marks and future contacts.
+                void Scale(Material material)
+                {
+                    var tint = material.GetColor("_Tint");
+                    tint.a = value;
+                    material.SetColor("_Tint", tint);
+                }
+                Scale(cloth);
+                Scale(skin);
+                Scale(blood);
+            }
+        }
         public int Count { get; private set; }
         public int GroundCount { get; private set; }
         public Vector3 LastMark => Count == 0 || Surface == "none" ? Vector3.zero : Point(Count - 1);
@@ -54,6 +72,7 @@ namespace Kvartal.DemoReactions
             Error = hit.Source == null ? float.PositiveInfinity : Vector3.Distance(at, hit.Point);
             if (hit.Source == null) return;
             bool plate = Surface == "gear";
+            if (!plate && !BloodVisible) return;
             var material = plate ? gear : Surface == "skin" ? skin : cloth;
             var patch = decals[next] ??= new SkinPatch();
             patch.Set(hit, material, (float)Gore.WoundSize * (plate ? .31f : .52f));

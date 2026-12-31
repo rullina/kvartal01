@@ -130,6 +130,29 @@ namespace Kvartal.DemoCompare.BackendOpen
             }
         }
 
+        // A native floor is limited to 100 m each way. Keep the original mesh
+        // around spawn, then append disjoint 40 m tiles ahead of a moving body.
+        internal static float FloorCentre(float at) => Math.Abs(at) < 90f ? 0f : (float)Math.Round(at);
+
+        internal void ExtendFloor(IntPtr world, float centreX, float centreY,
+            System.Collections.Generic.HashSet<(int, int)> tiles, float x, float y)
+        {
+            const int half = 20, size = 2 * half, margin = 6;
+            x -= centreX;
+            y -= centreY;
+            if (Math.Abs(x) < FloorHalf - margin && Math.Abs(y) < FloorHalf - margin) return;
+            int Column(float coordinate) => (int)Math.Floor((coordinate + half) / size);
+            int x1 = Column(x + margin), y1 = Column(y + margin);
+            for (int i = Column(x - margin); i <= x1; ++i)
+            for (int j = Column(y - margin); j <= y1; ++j)
+            {
+                int dx = i * size, dy = j * size;
+                if (Math.Abs(dx) < FloorHalf && Math.Abs(dy) < FloorHalf || tiles.Contains((i,j))) continue;
+                Check(addFloor(world, centreX + dx, centreY + dy, 0f, half));
+                tiles.Add((i,j));
+            }
+        }
+
         // tuning null: the SDK's own fighter. x, y: where it stands, in the SDK's axes.
         internal void CreatePair(out IntPtr world, out IntPtr agent, BodyTuning tuning = null,
             float x = 0f, float y = 0f)
@@ -148,7 +171,7 @@ namespace Kvartal.DemoCompare.BackendOpen
                 }
                 world = newWorld();
                 if (world == IntPtr.Zero) throw new InvalidOperationException("Open Delirium++: Failed to create the world.");
-                Check(addFloor(world, 0f, 0f, 0f, FloorHalf));
+                Check(addFloor(world, FloorCentre(x), FloorCentre(y), 0f, FloorHalf));
                 // Rotate the default build to face Unity +Z and use the same fixed seed after reset.
                 if (x != 0f || y != 0f)
                 {

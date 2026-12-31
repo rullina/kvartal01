@@ -11,9 +11,12 @@ namespace Kvartal.DemoReactions
         internal int Index;
         public string Zone { get; internal set; }
 
+        public System.Action HoldWallPin() => Owner?.HoldWallPin(Index);
+
         public bool BulletHit(BulletHitInfo info)
         {
             if (info == null || !enabled || !gameObject.activeInHierarchy || Owner == null) return false;
+            if (D2Encounter.BlocksPoliceHit(this, info)) return true;
             info.Zone = Zone;
             Owner.Contact(Index, info);
             return true;

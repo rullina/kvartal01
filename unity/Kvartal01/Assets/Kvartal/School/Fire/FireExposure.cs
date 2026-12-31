@@ -34,8 +34,11 @@ namespace Kvartal.School.Fire
         public bool IsBurned(TActor actor) => _burned.Contains(actor);
 
         /// <summary>Fire intensity at a point (0..1.35), accounting for obstructions.</summary>
-        public double Strength(Vector3 p)
+        public double Strength(Vector3 p) => Strength(p, out _);
+
+        public double Strength(Vector3 p, out Vector3 source)
         {
+            source = default;
             double peak = 0.0;
             foreach (var cell in _grid.Burning)
             {
@@ -43,7 +46,11 @@ namespace Kvartal.School.Fire
                 if (d2 > ContactRadius * ContactRadius) continue;
                 double heat = (1.0 - Geo.Smoothstep(0.25, 1.55, Math.Sqrt(d2))) * cell.Intensity;
                 if (cell.IsCovering) heat *= 0.35;
-                if (heat > peak && _visible(cell.Pos, p)) peak = heat;
+                if (heat > peak && _visible(cell.Pos, p))
+                {
+                    peak = heat;
+                    source = cell.Pos;
+                }
             }
             return Math.Min(peak, 1.35);
         }

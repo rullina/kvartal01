@@ -152,14 +152,19 @@ namespace Kvartal.DemoAudio
         }
 
         public void SampleVehicle(Vector3 axle, bool driver, float metresPerSecond, int gear,
-                                  float brake01, bool wheelContact, bool listenerInCabin, RoadBed road)
+                                  float brake01, bool wheelContact, bool listenerInCabin, RoadBed road) =>
+            SampleVehicle(axle, driver, metresPerSecond, gear, brake01, wheelContact, listenerInCabin, road, null);
+
+        public void SampleVehicle(Vector3 axle, bool driver, float metresPerSecond, int gear,
+                                  float brake01, bool wheelContact, bool listenerInCabin, RoadBed road,
+                                  float? engineRpm)
         {
             if (!Active) return;
             bool validAxle = Valid(axle);
             driver &= validAxle;
             cabin = driver && listenerInCabin;
             PlayLoop(bed, Clip(Voice.Ambience), BedGain(), 1f);
-            var m = Mix.Vehicle(driver, metresPerSecond, gear, brake01, wheelContact, cabin);
+            var m = Mix.Vehicle(driver, metresPerSecond, gear, brake01, wheelContact, cabin, engineRpm);
             if (validAxle) motor.transform.position = tyres.transform.position = axle;
             motor.spatialBlend = tyres.spatialBlend = m.Blend;
             // A release tail stays at the last car position when the driver leaves.

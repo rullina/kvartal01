@@ -34,12 +34,14 @@ namespace Kvartal.Core.Ballistics
         public event Action<double> Damaged;
         /// <summary>Player went down (downed signal).</summary>
         public event Action Downed;
+        public event Action Revived;
         /// <summary>Pain audio via Sfx.hurt(amount).</summary>
         public event Action<double> Hurt;
 
         public void Revive()
         {
             Hp = MaxHp; IsDowned = false; HitDirection = Vec3.Zero; HurtKick = 0.0;
+            Revived?.Invoke();
         }
 
         /// <summary>Damage the player. origin is the hit source (Vec3.PositiveInfinity if unknown).</summary>
@@ -59,7 +61,8 @@ namespace Kvartal.Core.Ballistics
         }
 
         /// <summary>Head height is 1.75 m standing, 0.58 m lower crouching and lower still when prone.</summary>
-        public double HeadY => Position.Y + StandingHeadHeight - CrouchDrop * Crouch - ProneHeadDrop * Prone;
+        public double HeadY => Position.Y + StandingHeadHeight -
+            Math.Min(ProneHeadDrop, CrouchDrop * Crouch + ProneHeadDrop * Prone);
 
         /// <summary>
         /// Enemy bullet. Own shots cause no damage. Shots above a crouched or prone player's head miss as in the original.

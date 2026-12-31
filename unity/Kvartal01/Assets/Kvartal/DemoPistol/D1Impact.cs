@@ -12,12 +12,23 @@ namespace Kvartal.DemoPistol
         readonly Queue<GameObject> marks = new Queue<GameObject>();
         readonly Material[] materials = new Material[3];
 
+        // A marked crate handles its own hit. The same contact must never also play a generic impact.
+        public static void PlayContact(BulletHitInfo info, string surface)
+        {
+            if (surface == SurfaceKinds.Wood && (info.Source == "arrow" || info.Source == "bolt"))
+            {
+                string key = info.Source == "arrow" ? "arrow_wood" : "bolt_wood";
+                if (Services.Sfx.HasClip(key) && Services.Sfx.PlayAt(key, info.Position, -4f) != null) return;
+            }
+            Services.Sfx.Impact(info.Position, surface);
+        }
+
         public void Show(BulletHitInfo info, string surface) => Show(info, surface, true);
 
         public void Show(BulletHitInfo info, string surface, bool withSound)
         {
-            if (info == null) return;
-            if (withSound) Services.Sfx.Impact(info.Position, surface);
+            if (info == null || info.Source == "knife") return;
+            if (withSound) PlayContact(info, surface);
             var position = UnityAxes.ToUnity(info.Position);
             var normal = UnityAxes.ToUnity(info.Normal).normalized;
             if (normal.sqrMagnitude < 0.1f) normal = Vector3.up;

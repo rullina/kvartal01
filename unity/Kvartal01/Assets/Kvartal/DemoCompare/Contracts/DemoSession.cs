@@ -33,6 +33,11 @@ namespace Kvartal.DemoCompare.Contracts
             Reply r;
             try { r=operation(); }
             catch (Exception e) { return Fault("Backend exception: "+e.GetType().Name); }
+            return Validate(r,contact);
+        }
+
+        private Reply Validate(Reply r, bool contact=false)
+        {
             if (!r.Ok && string.IsNullOrWhiteSpace(r.Reason)) return Fault("Unspecified rejection.");
             if (r.Event.HasValue)
             {
@@ -59,7 +64,10 @@ namespace Kvartal.DemoCompare.Contracts
         public Reply Step(long tick)
         {
             if (State!=Phase.Running || Tick==long.MaxValue || tick!=Tick+1) return Invalid("Expected next tick.");
-            Reply r=Checked(()=>backend.Step(tick));
+            Reply r;
+            try { r=backend.Step(tick); }
+            catch (Exception e) { return Fault("Backend exception: "+e.GetType().Name); }
+            r=Validate(r);
             if (r.Ok) { Tick=tick; hasInput=true; }
             return r;
         }
@@ -79,8 +87,11 @@ namespace Kvartal.DemoCompare.Contracts
         {
             snapshot=null;
             if (State!=Phase.Running) return Invalid("Snapshot requires a live session.");
-            NativeSnapshot native=null;
-            Reply r=Checked(()=>backend.Snapshot(out native));
+            NativeSnapshot native;
+            Reply r;
+            try { r=backend.Snapshot(out native); }
+            catch (Exception e) { return Fault("Backend exception: "+e.GetType().Name); }
+            r=Validate(r);
             if (!r.Ok) return r; // Drop any spurious output; never return an old frame.
             if (native==null || !native.ValidFor(id,Tick)) return Fault("Invalid or stale native snapshot.");
             snapshot=native;

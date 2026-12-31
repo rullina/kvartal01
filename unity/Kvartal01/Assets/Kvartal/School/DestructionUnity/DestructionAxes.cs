@@ -39,7 +39,12 @@ namespace Kvartal.School.Destruction.UnityAdapters
         public static Vector3 AngularVelToUnity(Vec3 w) => new Vector3(-w.X, -w.Y, w.Z);
         public static Vector3 AngularVelToUnity(NumVec3 w) => new Vector3(-w.X, -w.Y, w.Z);
 
-        /// <summary>Wall or chunk orientation in the Godot basis (X along wall, Y up, Z normal).</summary>
+        // SchoolWall constructs Z from X cross Y. Reflect both world and local Z
+        // so positive collider X still points from the first endpoint to the second.
+        public static Quaternion WallRotation(Basis3 basis) =>
+            Quaternion.LookRotation(ToUnity(-basis.Z).normalized, ToUnity(basis.Y).normalized);
+
+        /// <summary>Convert a pane basis whose axes were captured from Unity.</summary>
         public static Quaternion BasisToUnity(Basis3 basis)
         {
             Vector3 forward = ToUnity(basis.Z);

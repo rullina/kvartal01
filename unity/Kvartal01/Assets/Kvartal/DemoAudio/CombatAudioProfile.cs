@@ -13,7 +13,7 @@ namespace Kvartal.DemoAudio
 
         [Header("Optional overrides. Empty slots use the verified bank or procedural audio.")]
         public AudioClip pistol, mechanism, reflection, reload, magOut, magIn, slide, casing;
-        public AudioClip wood, metal, stone, glass, step, gear, reply;
+        public AudioClip wood, metal, stone, glass, step, gear, reply, playerHit, vehicleDamage;
 
         internal AudioMixerGroup Group(CombatBus bus)
         {
@@ -45,6 +45,8 @@ namespace Kvartal.DemoAudio
                 case CombatCue.Step: return step;
                 case CombatCue.Gear: return gear;
                 case CombatCue.Reply: return reply;
+                case CombatCue.PlayerHit: return playerHit;
+                case CombatCue.VehicleDamage: return vehicleDamage;
                 default: throw new System.ArgumentOutOfRangeException(nameof(cue));
             }
         }

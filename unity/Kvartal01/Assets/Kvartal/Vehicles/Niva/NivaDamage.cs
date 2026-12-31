@@ -94,6 +94,9 @@ namespace Kvartal.Vehicles.Niva
         public bool Enabled { get; private set; }
         public double TotalDamage { get; private set; }
         public int ImpactCount { get; private set; }
+        public int ShotCount { get; private set; }
+        public NivaMechanics Mechanics { get; } = new NivaMechanics();
+        public event Action MechanicsChanged;
 
         public NivaDamage(INivaHost host, IMountSink mounts = null)
         {
@@ -107,6 +110,8 @@ namespace Kvartal.Vehicles.Niva
         /// </summary>
         public void Setup(NivaRig rig)
         {
+            Mechanics.Reset();
+            ShotCount = 0;
             _panels.Clear(); _glass.Clear(); _detach.Clear(); _rattle.Clear(); _lens.Clear();
             foreach (string name in DeformableNames)
             {
@@ -137,20 +142,25 @@ namespace Kvartal.Vehicles.Niva
 
         // ------------------------------------------------------------------------------------------ Impact
 
-        /// <summary>apply_impact takes a world-space point and normal, impulse in N·s and slip in m/s.</summary>
-        /// <summary>ApplyImpact overload for Kvartal.Contracts.Vec3.</summary>
+        /// <summary>Normal delta-V in m/s. At the onset both dent depth and cumulative damage are zero.</summary>
+        public static double DamageDeltaV(double normalImpulse, double mass)
+        {
+            double dv = normalImpulse / Math.Max(300.0, mass);
+            return dv > DentStart && !double.IsInfinity(dv) ? dv : 0.0;
+        }
+
+        /// <summary>World point and normal, normal impulse in N·s and slip in m/s.</summary>
         public ImpactResult ApplyImpact(Vec3 worldPoint, Vec3 worldNormal, double impulse, double sliding = 0.0) =>
             ApplyImpact(G.FromContract(worldPoint), G.FromContract(worldNormal), impulse, sliding);
 
         public ImpactResult ApplyImpact(Vector3 worldPoint, Vector3 worldNormal, double impulse,
-            double sliding = 0.0, bool chassisContact = false)
+            double sliding = 0.0, bool chassisContact = false, bool spansBumper = false)
         {
             var result = new ImpactResult { TotalDamage = TotalDamage };
             if (!Enabled) return result;
 
-            double mass = Math.Max(300.0, _host.Mass);
-            double dv = impulse / mass;
-            if (dv < DentStart) return result;
+            double dv = DamageDeltaV(impulse, _host.Mass);
+            if (dv == 0.0) return result;
 
             ImpactCount++;
             double severity = G.Clamp((dv - 1.15) / 13.5, 0.0, 1.0);
@@ -200,8 +210,47 @@ namespace Kvartal.Vehicles.Niva
             DamageLamps(worldPoint, severity);
             DamageDetachables(worldPoint, worldNormal, severity, radius, result.Detached);
             DamageHinges(worldPoint, severity, radius);
+            // A vertical landing must not bend the steering like a frontal crash.
+            Vector3 normal = shellInverse.Basis.Xform(G.Normalized(worldNormal));
+            double horizontal = Math.Sqrt(normal.X * normal.X + normal.Z * normal.Z);
+            Mechanics.Impact(shellInverse.Xform(worldPoint), dv * horizontal, spansBumper);
+            MechanicsChanged?.Invoke();
             result.TotalDamage = TotalDamage;
             return result;
+        }
+
+        // Shots use the same solid body as driving. Resolve the first face locally,
+        // without turning weapon damage into a chassis impulse or detaching a bumper.
+        public void ApplyShot(Vec3 worldPoint, double amount)
+        {
+            if (!Enabled || !worldPoint.IsFinite || !(amount > 0) || double.IsInfinity(amount)) return;
+            Vector3 point = G.FromContract(worldPoint);
+            Vector3 local = _host.ShellGlobal.AffineInverse().Xform(point);
+            ShotCount++;
+            string pane = WindowAt(local);
+            if (pane != null) DamageGlass(point, Math.Min(1, amount / 50), 0, 0, pane);
+            else Mechanics.Shot(local, amount);
+            foreach (var lens in _lens)
+            {
+                int bit = lens.Key == "HeadlampLensL" ? 1 : 4;
+                if ((Mechanics.BrokenLampMask & bit) == 0 || lens.Value.Broken) continue;
+                lens.Value.Hp = 0;
+                lens.Value.Broken = true;
+                lens.Value.Node.Visible = false;
+            }
+            MechanicsChanged?.Invoke();
+        }
+
+        // Project the six GLB panes onto the chassis box, leaving pillars and roof solid.
+        static string WindowAt(Vector3 p)
+        {
+            if (p.Y < 1.06f || p.Y > 1.41f) return null;
+            if (p.Z < -1.7f && Math.Abs(p.X) <= .66f && p.Y <= 1.31f) return "WindowFront";
+            if (p.Z > 1.7f && Math.Abs(p.X) <= .54f) return "WindowRear";
+            if (Math.Abs(p.X) < .75f) return null;
+            if (p.Z >= -.36f && p.Z <= .46f) return p.X < 0 ? "WindowDoorL" : "WindowDoorR";
+            if (p.Z >= .53f && p.Z <= 1.36f) return p.X < 0 ? "WindowQuarterL" : "WindowQuarterR";
+            return null;
         }
 
         static bool InCabinSafeZone(Vector3 p) =>
@@ -248,12 +297,13 @@ namespace Kvartal.Vehicles.Niva
             return Math.Sqrt(maxDentSq);
         }
 
-        int DamageGlass(Vector3 worldPoint, double severity, double radius, double windshieldLoad)
+        int DamageGlass(Vector3 worldPoint, double severity, double radius, double windshieldLoad, string struckPane = null)
         {
             int changes = 0;
             foreach (var kv in _glass)
             {
                 string name = kv.Key;
+                if (struckPane != null && name != struckPane) continue;
                 GlassSt st = kv.Value;
                 GlassState old = st.State;
                 if (old >= GlassState.HeavilyCracked) continue;
@@ -262,6 +312,7 @@ namespace Kvartal.Vehicles.Niva
                 double reach = radius + 0.65;
                 double dmg = dist < reach ? severity * (1.0 - dist / reach) * 1.35 : 0.0;
                 if (name == "WindowFront") dmg = Math.Max(dmg, windshieldLoad);
+                if (struckPane != null) dmg = severity;
                 if (dmg <= 0.08) continue;
                 st.Hp = Math.Max(0.0, st.Hp - dmg);
                 if (name == "WindowFront" && old == GlassState.Cracked && st.Hp <= 0.22)
@@ -301,6 +352,7 @@ namespace Kvartal.Vehicles.Niva
                     if (st.Hp <= 0.25)
                     {
                         st.Broken = true;
+                        Mechanics.BreakHeadlamp(kv.Key == "HeadlampLensL");
                         st.Node.Visible = false;
                     }
                 }
@@ -437,6 +489,9 @@ namespace Kvartal.Vehicles.Niva
             }
             foreach (Debris d in _debris) _host.FreeDebris(d.Handle);
             _debris.Clear();
+            ShotCount = 0;
+            Mechanics.Reset();
+            MechanicsChanged?.Invoke();
         }
 
         // ------------------------------------------------------------------------------------------ State queries

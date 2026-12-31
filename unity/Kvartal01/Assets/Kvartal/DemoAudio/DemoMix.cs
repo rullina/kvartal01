@@ -42,15 +42,26 @@ namespace Kvartal.DemoAudio
         public static bool Finite(float x) { return !float.IsInfinity(x) && !float.IsNaN(x); }
         public static float Unit(float x) { return Finite(x) ? Math.Max(0f, Math.Min(1f, x)) : 0f; }
         // Input: signed metres/second, gear (-1/0/1..5), actual normalized brake command.
-        public static VehicleMix Vehicle(bool driver, float speed, int gear, float brake, bool contact, bool cabin)
+        public static VehicleMix Vehicle(bool driver, float speed, int gear, float brake, bool contact, bool cabin) =>
+            Vehicle(driver, speed, gear, brake, contact, cabin, null);
+
+        public static VehicleMix Vehicle(bool driver, float speed, int gear, float brake, bool contact, bool cabin,
+                                         float? engineRpm)
         {
             var m = new VehicleMix { MotorPitch = 1f, RoadPitch = 1f, Blend = cabin ? .18f : 1f };
             if (!driver || !Finite(speed)) return m;
             speed = Math.Abs(speed);
             int ratio = Math.Max(1, Math.Min(5, gear));
-            float rev = Unit(speed / (4f * ratio + 2f));
+            float level = Unit(speed / (4f * ratio + 2f));
             float roll = Unit((speed - .35f) / 11f);
-            m.Motor = (.10f + (MotorMax - .10f) * rev) * (cabin ? .78f : 1f);
+            m.Motor = (.10f + (MotorMax - .10f) * level) * (cabin ? .78f : 1f);
+            // Chassis RPM already includes the transfer range and the transient through a shift.
+            float rev = level;
+            if (engineRpm is float rpm)
+            {
+                if (!Finite(rpm) || rpm <= 0f) m.Motor = 0f;
+                rev = Unit((rpm - 850f) / (6100f - 850f));
+            }
             m.MotorPitch = .80f + .74f * rev;
             m.Road = contact ? RoadMax * roll * (cabin ? .48f : 1f) : 0f;
             m.RoadPitch = .78f + .53f * roll;

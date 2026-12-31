@@ -63,7 +63,7 @@ namespace Kvartal.School.Destruction.UnityAdapters
 
             gameObject.layer = DestructionAxes.WorldLayer;
             transform.position = DestructionAxes.ToUnity(Wall.Origin);
-            transform.rotation = DestructionAxes.BasisToUnity(Wall.Basis);
+            transform.rotation = DestructionAxes.WallRotation(Wall.Basis);
 
             Wall.CellsChanged += OnCellsChanged;
             RebuildVisualsAndColliders();

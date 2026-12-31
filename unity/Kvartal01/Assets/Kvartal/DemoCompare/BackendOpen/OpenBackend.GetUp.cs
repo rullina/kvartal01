@@ -18,9 +18,23 @@ namespace Kvartal.DemoCompare.BackendOpen
         int overCount;
         readonly float[] rest = new float[PartCount * 7], lying = new float[PartCount * 7];
         int rising;
+        bool recoveryEnabled = true;
+
+        float floorX, floorY;
+        readonly System.Collections.Generic.HashSet<(int, int)> floorTiles =
+            new System.Collections.Generic.HashSet<(int, int)>();
+
+        // The host supplies the most recent native pelvis, in Unity axes.
+        public void FollowGround(Vec3 pelvis)
+        {
+            if (!Live || !pelvis.IsFinite) throw new InvalidOperationException("No valid Open ground position.");
+            sdk.ExtendFloor(world, floorX, floorY, floorTiles, pelvis.X, pelvis.Z);
+        }
 
         void Remember()
         {
+            floorTiles.Clear();
+            floorX = floorY = 0f;
             still = 0;
             if (sdk.Check(sdk.Snapshot(agent, rest, PartCount)) != PartCount)
                 throw new InvalidOperationException("Open Delirium++: Incomplete native snapshot.");
@@ -45,6 +59,7 @@ namespace Kvartal.DemoCompare.BackendOpen
                     }
                     float x = pelvis.X - lastPelvis.X, y = pelvis.Y - lastPelvis.Y, z = pelvis.Z - lastPelvis.Z;
                     lastPelvis = pelvis;
+                    if (!recoveryEnabled) return Reply.Accept();
                     still = pelvis.Y < LyingPelvis && x * x + y * y + z * z < StillStep * StillStep ? still + 1 : 0;
                     var delay = (int)(Math.Min(1f, Math.Max(0f, tuning?.recoveryDelay ?? 0f)) * 60f);
                     if (still >= LieTicks + delay && !Covered(pelvis)) rising = 1;
@@ -83,6 +98,9 @@ namespace Kvartal.DemoCompare.BackendOpen
             float x = ShiftX, y = ShiftY;
             sdk.CreatePair(out var nextWorld, out var nextAgent, tuning, x, y);
             sdk.DestroyPair(world, agent);
+            floorTiles.Clear();
+            floorX = OpenSdk.FloorCentre(x);
+            floorY = OpenSdk.FloorCentre(y);
             world = nextWorld;
             agent = nextAgent;
             carHere = false;

@@ -14,6 +14,32 @@ namespace UnityEngine
         public HeaderAttribute(string header) { this.header = header; }
     }
 
+    public sealed class DefaultExecutionOrder : Attribute
+    {
+        public readonly int order;
+        public DefaultExecutionOrder(int order) => this.order = order;
+    }
+
+    public static class Application
+    {
+        public static bool isFocused = true;
+        public static string persistentDataPath = "";
+    }
+
+    public static class AudioListener { public static bool pause; }
+    public static class Debug
+    {
+        public static readonly List<string> Messages = new List<string>();
+        public static void Log(string message) => Messages.Add(message);
+        public static void LogWarning(string message) { }
+    }
+    public enum EventType { Repaint, Layout }
+    public class Event
+    {
+        public static Event current = new Event();
+        public EventType type;
+    }
+
     public struct Vector2
     {
         public float x, y;
@@ -24,6 +50,7 @@ namespace UnityEngine
     {
         public float x, y, z;
         public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
+        public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x+b.x, a.y+b.y, a.z+b.z);
         public override string ToString() => $"({x}, {y}, {z})";
     }
 
@@ -49,6 +76,9 @@ namespace UnityEngine
 
     public static class Time
     {
+        public static int frameCount;
+        public static float captureDeltaTime;
+        public static float unscaledDeltaTime = 1f / 60f;
         public static float deltaTime = 1f / 60f;
         public static float fixedDeltaTime = 1f / 60f;
         public static float timeScale = 1f;
@@ -64,6 +94,7 @@ namespace UnityEngine
 
     public class GameObject : Object
     {
+        public T AddComponent<T>() where T : Component, new() => new T();
         public bool activeSelf { get; private set; } = true;
         public void SetActive(bool value) => activeSelf = value;
     }
@@ -77,6 +108,7 @@ namespace UnityEngine
     public class Behaviour : Component
     {
         public bool enabled = true;
+        public bool isActiveAndEnabled => enabled && gameObject.activeSelf;
     }
 
     public class MonoBehaviour : Behaviour { }
@@ -105,6 +137,7 @@ namespace UnityEngine
     public class Camera : Behaviour
     {
         public static Camera main;
+        public Vector3 WorldToScreenPoint(Vector3 point) => point;
         public float nearClipPlane = 0.05f;
         public float farClipPlane = 500f;
         public float fieldOfView = 60f;
@@ -200,6 +233,7 @@ namespace UnityEngine.InputSystem
 
     public class ButtonControl
     {
+        public bool isPressed;
         public bool wasPressedThisFrame;
         public bool wasReleasedThisFrame;
     }
@@ -212,6 +246,9 @@ namespace UnityEngine.InputSystem
     public class Keyboard
     {
         public static Keyboard current;
+        public KeyControl escapeKey = new KeyControl();
+        public KeyControl spaceKey = new KeyControl();
+        public KeyControl bKey = new KeyControl();
         public readonly List<KeyControl> allKeys = new List<KeyControl>();
     }
 }

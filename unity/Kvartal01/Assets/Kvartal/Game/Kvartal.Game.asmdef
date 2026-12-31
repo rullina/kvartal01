@@ -3,6 +3,20 @@
     "rootNamespace": "Kvartal.Game",
     "references": [
         "Kvartal.DemoRange",
-        "Kvartal.Vehicles.NivaPilot"
+        "Kvartal.DemoCompare.Contracts",
+        "Kvartal.DemoCompare.ActorView",
+        "Kvartal.DemoCompare.BackendArsa",
+        "Kvartal.DemoCompare.BackendOpen",
+        "Kvartal.Vehicles.NivaPilot",
+        "Kvartal.Vehicles.Drive",
+        "Kvartal.Core.State",
+        "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.DemoPistol",
+        "Kvartal.DemoReactions",
+        "Kvartal.DemoYard",
+        "Kvartal.Story.Cutscenes.Unity",
+        "Unity.InputSystem",
+        "UnityEngine.UI"
     ]
 }

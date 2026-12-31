@@ -206,6 +206,26 @@ namespace Kvartal.School.Fire
             }
         }
 
+        // Keep links and remaining fuel. Reset partial step time as well as accumulated heat.
+        internal void Extinguish()
+        {
+            _elapsed = 0;
+            Cool(Burning);
+            Cool(Warm);
+        }
+
+        static void Cool(OrderedSet<FireCell> active)
+        {
+            while (!active.IsEmpty)
+            {
+                var cell = active.First;
+                active.Remove(cell);
+                cell.Temperature = Ambient;
+                cell.Heat = 0;
+                cell.Draft = Vector3.Zero;
+            }
+        }
+
         /// <summary>A long frame must not trigger dozens of consecutive steps.</summary>
         public void Advance(double delta, Action step)
         {

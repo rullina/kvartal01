@@ -8,7 +8,11 @@
         "Kvartal.FpsViewmodelLab",
         "Kvartal.Vehicles.NivaPilot",
         "UnityEngine.TestRunner",
-        "UnityEditor.TestRunner"
+        "UnityEditor.TestRunner",
+        "Kvartal.Contracts",
+        "Kvartal.Core.Ballistics",
+        "Kvartal.DemoReactions",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor"

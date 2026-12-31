@@ -36,7 +36,7 @@ namespace Kvartal.DemoAudio.Tests
             (EditorSettings.enterPlayModeOptions & EnterPlayModeOptions.DisableDomainReload) == 0);
 
         [UnityTest]
-        public IEnumerator DefaultInstallLoadsAllFifteenSlotsAndRigResetCancelsDelayedCues()
+        public IEnumerator DefaultInstallLoadsAllCombatSlotsAndRigResetCancelsDelayedCues()
         {
             yield return EnterGame();
             var previous = Services.Sfx;
@@ -47,7 +47,7 @@ namespace Kvartal.DemoAudio.Tests
                 var rig = DemoAudioRig.Install(owner,
                     Resources.Load<DemoAudioProfile>(DemoAudioProfile.PreviewResourceKey));
                 var original = owner.GetComponentsInChildren<AudioSource>(true);
-                CombatAudio.Install(rig);
+                var audio = CombatAudio.Install(rig);
                 var sfx = Services.Sfx;
                 var pool = owner.GetComponentsInChildren<AudioSource>(true).Except(original).ToArray();
                 void Expect(params string[] names)
@@ -75,6 +75,11 @@ namespace Kvartal.DemoAudio.Tests
                 }
                 sfx.PlayAt("casing", Left);
                 Expect("Synth Casing");
+                audio.PlayerHit(20, Vec3.Right, Vector3.right, false);
+                Expect("Synth PlayerHit");
+                Assert.IsTrue(sfx.HasClip("vehicle_damage"));
+                sfx.PlayAt("vehicle_damage", Right);
+                Expect("Synth VehicleDamage");
                 sfx.Impact(Left, "wood");
                 Expect("Synth Wood");
                 sfx.Impact(Left, "metal");
@@ -148,6 +153,7 @@ namespace Kvartal.DemoAudio.Tests
                 p.reload = Cue("reload"); p.magOut = Cue("out"); p.magIn = Cue("in"); p.slide = Cue("slide");
                 p.casing = Cue("brass"); p.wood = Cue("wood"); p.metal = Cue("metal");
                 p.stone = Cue("stone"); p.glass = Cue("glass");
+                p.playerHit = Cue("player"); p.vehicleDamage = Cue("chassis");
                 p.step = Cue("step"); p.gear = Cue("gear"); p.reply = Cue("reply");
 
                 using var observer = bus.Subscribe<Officer>(_ => other.Heard++);
@@ -162,6 +168,7 @@ namespace Kvartal.DemoAudio.Tests
                 while (Time.realtimeSinceStartupAsDouble < until) yield return null;
                 AssertEmpty(pool);
                 CheckRouting(p, pool);
+                CheckDamage(audio, p, pool);
                 CheckOverlapAndReset(rig, original, pool);
                 Assert.Greater(other.Resets, 0);
                 Assert.AreEqual(hits, bus.SubscriberCount<HitLanded>());
@@ -334,6 +341,69 @@ namespace Kvartal.DemoAudio.Tests
             GameEvents.Publish(new Officer("Reply", Right));
             Check(p.reply, p.gunsGroup, .20f, Right, 70f);
             End();
+        }
+
+        static void CheckDamage(CombatAudio audio, CombatAudioProfile p, AudioSource[] pool)
+        {
+            // The listener turned left. Its right side now points along Unity +Z (core -Z).
+            audio.PlayerHit(2.5, Vec3.Zero, Vector3.forward, false);
+            AssertEmpty(pool);
+            audio.PlayerHit(15, Vec3.Forward, Vector3.forward, false);
+            var hit = pool.Single(a => a.clip == p.playerHit);
+            Assert.AreEqual(.65f, hit.panStereo, .0001f);
+            Assert.AreEqual(0f, hit.spatialBlend);
+            Assert.AreEqual(.28f * Mathf.Pow(10, -.25f), hit.volume, .0001f);
+            Assert.AreSame(p.impactsGroup, hit.outputAudioMixerGroup);
+            var stale = audio.PlayAt("vehicle_damage", Left, -6);
+            Assert.IsNotNull(stale);
+            var car = pool.Single(a => a.clip == p.vehicleDamage);
+            Assert.AreEqual(UnityAxes.ToUnity(Left), car.transform.position);
+            Assert.AreEqual(1f, car.spatialBlend);
+            Assert.AreEqual(38f, car.maxDistance);
+            Assert.AreEqual(.24f * Mathf.Pow(10, -.3f), car.volume, .0001f);
+            Assert.AreSame(p.impactsGroup, car.outputAudioMixerGroup);
+
+            for (int i = 0; i < 3 * pool.Length; i++) audio.Impact(Right, "metal");
+            Assert.AreSame(hit, pool.Single(a => a.clip == p.playerHit));
+            Assert.AreSame(car, pool.Single(a => a.clip == p.vehicleDamage));
+            Assert.AreEqual(.52f, pool.Sum(a => a.volume), .0001f);
+            audio.Shot(Right, "pistol");
+            audio.PlayerHit(.1, Vec3.Back, Vector3.forward, true);
+            Assert.AreEqual(1, pool.Count(a => a.clip));
+            Assert.AreEqual(-.65f, pool.Single(a => a.clip == p.playerHit).panStereo, .0001f);
+            audio.Shot(Left, "swat");
+            Assert.IsNull(audio.PlayAt("vehicle_damage", Left));
+            Assert.AreEqual(1, pool.Count(a => a.clip));
+
+            bool paused = AudioListener.pause;
+            float scale = Time.timeScale;
+            try
+            {
+                AudioListener.pause = true;
+                audio.ResetScene();
+                audio.PlayerHit(20, Vec3.Right, Vector3.right, false);
+                Assert.IsNull(audio.PlayAt("vehicle_damage", Left));
+                AssertEmpty(pool);
+                AudioListener.pause = false;
+                Time.timeScale = 0;
+                audio.Shot(Left, "swat");
+                AssertEmpty(pool);
+            }
+            finally
+            {
+                Time.timeScale = scale;
+                AudioListener.pause = paused;
+            }
+
+            audio.PlayerHit(20, Vec3.Right, Vector3.right, false);
+            Assert.IsNotNull(audio.PlayAt("vehicle_damage", Right));
+            stale.Stop();
+            Assert.AreEqual(2, pool.Count(a => a.clip));
+            audio.ResetScene();
+            audio.Shot(Left, "pistol");
+            Assert.AreEqual(0f, pool.Single(a => a.clip == p.pistol).panStereo, .0001f);
+            audio.ResetScene();
+            AssertEmpty(pool);
         }
 
         static void CheckOverlapAndReset(DemoAudioRig rig, AudioSource[] original, AudioSource[] pool)

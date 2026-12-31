@@ -23,6 +23,12 @@ namespace Kvartal.Vehicles.Drive
         public double SlipRatio;
         public double SlipAngle;
         public int Surface;
+        // Fraction of soft ground under this loaded contact. Zero on a body support.
+        public double Mud;
+        public double MudSink, Rut, GroundSpeed;
+        internal double ShearSpeed;
+        internal bool Settling;
+        public Vector3 MudPoint;
         public bool Touching;
         public double Speed;
     }
@@ -46,6 +52,49 @@ namespace Kvartal.Vehicles.Drive
         public readonly IChassisBody Body;
         public readonly IGroundProbe Ground;
         public readonly Wheel[] Wheels = new Wheel[4];
+        public WheelSupportSet Supports { get; set; }
+        public Func<Vector3, double> MudAt { get; set; }
+        public Func<Vector3, double> RutAt { get; set; }
+        public double MudDepthScale { get; set; } = 1;
+
+        public void ClearMud()
+        {
+            foreach (var w in Wheels)
+            {
+                if (w.MudSink > 0)
+                {
+                    // Rebase the damper at J off. Let springs lift the resting car.
+                    w.Travel = Math.Min(Spec.Bump, w.Travel + w.MudSink);
+                    _rest = 0;
+                    Body.Sleeping = false;
+                }
+                if (w.Mud > 0 || w.ShearSpeed != 0) w.Speed = w.GroundSpeed;
+                MudContact.Release(w);
+            }
+        }
+
+        public void RecheckMud()
+        {
+            foreach (var w in Wheels)
+                if (w.MudSink > 0 || w.Mud > 0)
+                {
+                    _rest = 0;
+                    Body.Sleeping = false;
+                    return;
+                }
+        }
+
+        private double TreadLimit(double radius)
+        {
+            double ratio = (Gear < 0 ? Spec.Reverse : Spec.Gears[Gear - 1]) * Spec.FinalDrive * (LowRange ? Spec.LowTransfer : Spec.Transfer);
+            return 6100 * (2 * Math.PI / 60) * radius / Math.Max(1, ratio);
+        }
+
+        private bool Settling()
+        {
+            foreach (var w in Wheels) if (w.Settling) return true;
+            return false;
+        }
 
         public DriveMode Mode { get; private set; } = DriveMode.Park;
         public double Steer;
@@ -53,6 +102,23 @@ namespace Kvartal.Vehicles.Drive
         public double Brake;
         public bool Hand;
         public int Gear = 1;
+        public bool HasLowRange => Spec.LowTransfer > Spec.Transfer;
+        public bool LowRange { get; private set; }
+
+        // Never queue a rejected shift. Speed is longitudinal and sampled on the last
+        // step, so use the current body velocity even when sliding sideways.
+        public bool TryToggleRange()
+        {
+            if (!HasLowRange || Mode == DriveMode.Park || Shift > 0 ||
+                !(Body.LinearVelocity.LengthSquared() < 0.15f * 0.15f)) return false;
+            LowRange = !LowRange;
+            if (Gear > 0) Gear = 1;
+            _direction.Cancel();
+            _spinInput = 0;
+            Gas = 0;
+            Shift = 0.32;
+            return true;
+        }
         public double Rpm = 850.0;
         /// <summary>Forward speed in m/s (negative in reverse).</summary>
         public double Speed;
@@ -66,10 +132,14 @@ namespace Kvartal.Vehicles.Drive
 
         private double _rest;
         private double _hitDelay;
-        private double _reverseDelay;
+        private DirectionSelector _direction;
         // x = throttle, y = brake, z = steering
         private Vector3 _pedals = Vector3.Zero;
         private double _spinInput;
+        private double _engineLoss;
+        private double _pull;
+        private int _flatMask;
+        public const float FlatRadiusRatio = .82f;
 
         public Chassis(DriveSpec spec, IChassisBody body, IGroundProbe ground)
         {
@@ -95,21 +165,40 @@ namespace Kvartal.Vehicles.Drive
         public void ChangeMode(DriveMode next)
         {
             Mode = next;
+            _direction.Cancel();
             _rest = 0;
             _pedals = Vector3.Zero;
             Hand = Mode == DriveMode.Park;
             Brake = 0;
             // A parked car sleeps instead of freezing: a collision wakes it and can push it.
-            Body.Sleeping = Hand && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02;
+            Body.Sleeping = Hand && !Settling() && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02;
         }
 
-        /// <summary>Clears controls, gear and bent wheels after the host puts the car back on its wheels.</summary>
+        /// <summary>
+        /// Replace the current damage. Engine loss ranges from 0 to 1 (failed), pull from -1 to 1
+        /// (positive steers right). Flat tyre bits 0..3 correspond to FL, RL, FR, RR.
+        /// </summary>
+        public void SetDamage(double engineLoss, double pull, int flatMask)
+        {
+            _engineLoss = double.IsNaN(engineLoss) ? 0 : Mathf.Clamp(engineLoss, 0, 1);
+            _pull = double.IsNaN(pull) ? 0 : Mathf.Clamp(pull, -1, 1);
+            // Settle onto the rim once. Repeated hits must not keep waking a parked car.
+            int next = flatMask & 15;
+            if (_flatMask != next) Body.Sleeping = false;
+            _flatMask = next;
+        }
+
+        /// <summary>Restore controls, gear and mechanics after the host puts the car back on its wheels.</summary>
         public void Reset()
         {
+            ClearMud();
+            SetDamage(0, 0, 0);
             Steer = Gas = Shift = Speed = 0;
             Gear = 1;
+            LowRange = false;
             Rpm = 850;
-            _reverseDelay = _hitDelay = _spinInput = 0;
+            _direction = default;
+            _hitDelay = _spinInput = 0;
             foreach (var w in Wheels) w.Toe = w.Travel = w.Speed = w.Spin = w.Slip = w.LoadN = 0;
             ChangeMode(Mode);
             Body.Sleeping = false;
@@ -133,25 +222,32 @@ namespace Kvartal.Vehicles.Drive
             double reach = Math.Atan(spec.Wheelbase * spec.Grip[0] * 9.8 / Math.Max(1.0, v * v));
             limit = Math.Min(limit, reach + spec.SteerSlipDeg * Math.PI / 180.0);
             double target = -_pedals.Z * limit;
-            double rate = Math.Abs(target) < Math.Abs(Steer) || target * Steer < 0 ? 2.1 : 1.33;
-            Steer = Mathf.MoveToward(Steer, target, rate * dt / (1.0 + 0.055 * v));
+            // Fade in as the car rolls. Retain countersteering and the normal high-speed limit.
+            if (_pull != 0)
+                target = Mathf.Clamp(target - _pull * 0.18 * limit * Mathf.Smoothstep(0.25, 3, v), -limit, limit);
+            Steer = SteeringResponse.Step(spec, Steer, target, limit, v, dt,
+                Mode == DriveMode.Driver && _pedals.Z != 0);
             Shift = Math.Max(Shift - dt, 0);
-            // Stop before reversing direction.
-            double opposite = Gear > 0 ? _pedals.Y : _pedals.X;
-            _reverseDelay = opposite > 0.12 && v < 0.16 && !Hand ? _reverseDelay + dt : 0.0;
-            if (_reverseDelay > 0.36)
+            double drivePedal = Gear > 0 ? _pedals.X : _pedals.Y;
+            double pedal = Gear > 0 ? _pedals.Y : _pedals.X;
+            if (_direction.TryChange(dt, Body.LinearVelocity.Length(), drivePedal, pedal, Hand, _engineLoss == 1))
             {
                 Gear = Gear > 0 ? -1 : 1;
-                _reverseDelay = 0;
                 Shift = 0.24;
-                Brake = 0; // The other pedal is the brake now.
+                Brake = 0;
+                pedal = drivePedal;
             }
-            double pedal = Gear > 0 ? _pedals.Y : _pedals.X;
             // Keys are on or off; the brake pressure builds up and releases over a short time.
             Brake = Mode == DriveMode.Park ? 1 :
                 Mathf.MoveToward(Brake, pedal, (pedal > Brake ? spec.BrakeApply : spec.BrakeRelease) * dt);
+            // A failed engine coasts on tyre and air resistance. Keep both brakes available.
+            if (_engineLoss == 1)
+            {
+                Rpm = Gas = 0;
+                return 0;
+            }
             Gas = Mathf.MoveToward(Gas, Brake < 0.01 ? (Gear > 0 ? _pedals.X : _pedals.Y) : 0.0, dt * 4.4);
-            double factor = spec.FinalDrive * spec.Transfer;
+            double factor = spec.FinalDrive * (LowRange ? spec.LowTransfer : spec.Transfer);
             double ratio = (Gear < 0 ? spec.Reverse : spec.Gears[Gear - 1]) * factor;
             double shaft = v * 60.0 / (2.0 * Math.PI * spec.Radius);
             if (Gear > 0 && Shift <= 0)
@@ -171,7 +267,8 @@ namespace Kvartal.Vehicles.Drive
             double desired = Math.Max(850 + Gas * 800, shaft * ratio + _spinInput);
             Rpm = Mathf.MoveToward(Rpm, Math.Min(6100, desired), dt * 7200);
             double drag = spec.EngineBrake * (1.0 - Gas) * Mathf.Smoothstep(1, 3, v) * Mathf.Sign(Speed);
-            return (spec.Nm(Rpm) * Gas * Math.Sign(Gear) - drag) * ratio * spec.Efficiency * clutch / spec.Radius;
+            double torque = spec.Nm(Rpm) * Gas * Math.Sign(Gear) * (1 - _engineLoss);
+            return (torque - drag) * ratio * spec.Efficiency * clutch / spec.Radius;
         }
 
         private static readonly double[] ProbeT = { 0.0, 0.39, -0.39, 0.74, -0.74, 0.0, 0.0 };
@@ -179,14 +276,16 @@ namespace Kvartal.Vehicles.Drive
         private Vector3 PointVelocity(Vector3 point) =>
             Body.LinearVelocity + Vector3.Cross(Body.AngularVelocity, point - ToWorld(Spec.Com));
 
-        private void Contact(Wheel w, Vector3 up, double dt)
+        private void Contact(Wheel w, Vector3 up, double dt, bool flat, int index)
         {
             var spec = Spec;
             Vector3 center = ToWorld(w.Hub);
             Vector3 side = Vector3.Cross(w.Heading, up);
             double best = -spec.Droop;
-            double r = spec.Radius;
+            double r = AxleTorque.Radius(spec, flat);
             w.Touching = false;
+            w.Mud = 0;
+            bool onBody = false;
             // Tire profile envelope. Subtract arc height at the front and rear.
             // Account for rounded sidewalls at the shoulders.
             for (int i = 0; i < 7; i++)
@@ -209,6 +308,16 @@ namespace Kvartal.Vehicles.Drive
                 w.Normal = hit.Normal;
                 w.Point = hit.Position;
             }
+            // Choose one support before spring, damping, bump stop and anti-roll.
+            if (Supports != null &&
+                Supports.TrySupport(index, center, w.Heading, up, r, spec.HalfWidth, best, out var hitBody))
+            {
+                best = hitBody.Travel;
+                onBody = true;
+                w.Touching = true;
+                w.Normal = hitBody.Normal;
+                w.Point = hitBody.Point;
+            }
             // Vertical obstacle beside the sidewall, including low curbs.
             Vector3 shoulder = center + up * (float)(w.Travel - r * 0.72);
             Vector3 outward = side * (float)Mathf.Sign(w.Hub.X);
@@ -220,14 +329,33 @@ namespace Kvartal.Vehicles.Drive
                 Body.ApplyForce(edge.Normal * (float)push, edge.Position - Body.Position);
             }
             double old = w.Travel;
-            w.Travel = Mathf.Clamp(best, -spec.Droop, spec.Bump);
+            double previousLoad = w.LoadN;
             w.LoadN = 0;
-            if (!w.Touching) return;
+            if (!w.Touching)
+            {
+                w.Travel = -spec.Droop;
+                MudContact.Release(w);
+                return;
+            }
             w.Surface = Ground.Surface(w.Point);
             int axle = w.Hub.Z > 0 ? 1 : 0;
-            double rate = Mathf.Clamp((w.Travel - old) / dt, -1.8, 2.5);
             double mass = Body.Mass;
             double preload = mass * 9.8 * 0.5 * (0.5 + Mathf.Sign(w.Hub.Z) * spec.Com.Z / spec.Wheelbase);
+            w.Rut = 0;
+            if (onBody) MudContact.Release(w);
+            else
+            {
+                // Keep the track on the actual hub path even when the winning ray
+                // changes shoulder. Never lower an obstacle or a body support.
+                w.MudPoint = center - up * (float)(r - best);
+                if (MudAt != null && w.Normal.Y > .72f && up.Y > .45f)
+                    w.Mud = Mathf.Clamp(MudAt(w.MudPoint), 0, 1);
+                if (w.Mud > 0 && RutAt != null) w.Rut = Mathf.Clamp(RutAt(w.MudPoint), 0, 1);
+                if (w.Mud > 0 || w.MudSink > 0)
+                    best = MudContact.Support(w, previousLoad, preload, best, spec.Droop, MudDepthScale, dt);
+            }
+            w.Travel = Mathf.Clamp(best, -spec.Droop, spec.Bump);
+            double rate = Mathf.Clamp((w.Travel - old) / dt, -1.8, 2.5);
             double stop = Math.Max(0, best - spec.Bump * 0.82);
             double spring = axle == 0 ? spec.Spring.X : spec.Spring.Y;
             w.LoadN = preload + spring * w.Travel + stop * spec.BumpStop;
@@ -236,34 +364,54 @@ namespace Kvartal.Vehicles.Drive
                 Bottomed?.Invoke(w.Point, rate);
         }
 
-        private void Tyre(Wheel w, Wheel opposite, double power, double dt)
+        private bool IsFlat(int index) => (_flatMask & (1 << index)) != 0;
+
+        private (double Left, double Right) AxleForces(int left, double axleN)
+        {
+            if (!Spec.OpenAxleDifferentials) return (axleN * 0.5, axleN * 0.5);
+            int right = left ^ 2;
+            bool leftFlat = IsFlat(left), rightFlat = IsFlat(right);
+            double nm = AxleTorque.OpenHalfShaftNm(Spec, axleN * Spec.Radius,
+                Wheels[left], leftFlat, Wheels[right], rightFlat);
+            return (nm / AxleTorque.Radius(Spec, leftFlat), nm / AxleTorque.Radius(Spec, rightFlat));
+        }
+
+        private void Tyre(int index, double drive, double dt, double totalDrive)
         {
             var spec = Spec;
+            Wheel w = Wheels[index];
+            bool flat = IsFlat(index);
             double mass = Body.Mass;
-            if (!w.Touching)
+            double radius = AxleTorque.Radius(spec, flat);
+            bool front = w.Hub.Z < 0;
+            if (!w.Touching || w.LoadN <= 0)
             {
+                w.Mud = 0;
                 w.Slip = 0;
                 w.SlipRatio = 0;
                 w.SlipAngle = 0;
-                w.Spin -= w.Speed * dt / spec.Radius;
+                w.Spin -= w.Speed * dt / radius;
                 return;
             }
-            bool front = w.Hub.Z < 0;
-            double bar = (front ? spec.Antiroll.X : spec.Antiroll.Y) * (w.Travel - opposite.Travel);
-            w.LoadN = Mathf.Clamp(w.LoadN + bar, 0, mass * 12.0);
             Vector3 f = Mathf.Normalized(Mathf.Slide(w.Heading, w.Normal));
             Vector3 side = Vector3.Cross(f, w.Normal);
             Vector3 vel = PointVelocity(w.Point);
             double vx = Mathf.Dot(vel, f);
             double vy = Mathf.Dot(vel, side);
             double share = front ? spec.FrontShare : 1.0 - spec.FrontShare;
-            double drive = power * share * 0.5;
             double stopping = Brake * spec.Brakes * (front ? spec.Bias : 1.0 - spec.Bias) * 0.5;
             if (Hand && !front) stopping += spec.Handbrake * 0.5;
             bool hold = Hand || Brake > 0.01 || (Gas < 0.01 && Math.Abs(Speed) < 0.28);
             if (hold && Math.Abs(Speed) < 0.28) stopping = Math.Max(stopping, mass * 1.6);
             double limit = Math.Max(1, w.LoadN * spec.Grip[w.Surface]);
             double rolling = spec.Rolling[w.Surface] * w.LoadN;
+            w.GroundSpeed = vx;
+            if (w.Mud > 0) limit = w.LoadN * MudContact.Grip(spec.Grip[w.Surface], w.Mud);
+            if (flat)
+            {
+                limit *= AxleTorque.FlatGripRatio;
+                rolling += 0.105 * w.LoadN;
+            }
             // Near zero speed, cap force by the stopping impulse and compensate for slope.
             double normalMass = mass / Math.Max(Contacts, 1);
             double gravityF = -9.8 * normalMass * f.Y;       // gravity.dot(f), gravity = DOWN * 9.8 * m
@@ -278,41 +426,83 @@ namespace Kvartal.Vehicles.Drive
             w.Slip = Math.Max(0, usage - 0.85);
             double spin = Mathf.Clamp((longitudinal - force.X) / limit, -1, 1);
             w.Speed = vx + spin * Math.Min(9, Math.Abs(vx) + Gas * 4);
+            if (w.Mud > 0 || w.ShearSpeed != 0)
+            {
+                // An open axle already clipped both shafts. Only an actually saturated
+                // contact may turn its own unmet demand into wheel acceleration.
+                double missed = 0;
+                if (spec.OpenAxleDifferentials && Math.Abs(drive) >= limit * .995)
+                {
+                    double wanted = totalDrive * share * .5 * spec.Radius / radius;
+                    missed = Math.Sign(drive) * Math.Max(0, Math.Abs(wanted) - Math.Abs(drive));
+                }
+                w.Speed = MudContact.Tread(w, vx, drive, longitudinal - force.X + missed, w.Speed,
+                    Hand || Brake > .01 || Gas < .01 || drive * Gear <= 0, dt, TreadLimit(radius));
+            }
             if (Hand && !front) w.Speed = 0;
             w.SlipRatio = (w.Speed - vx) / Math.Max(0.8, Math.Max(Math.Abs(vx), Math.Abs(w.Speed)));
             w.SlipAngle = Math.Atan2(vy, Math.Max(0.8, Math.Abs(vx)));
             _spinInput += Math.Abs(w.Speed - vx) * share * 60.0 * Gas;
+            if (w.Mud > 0) force.X -= (float)MudContact.Drag(w, vx, normalMass, dt);
             Body.ApplyForce(w.Normal * (float)w.LoadN + f * force.X + side * force.Y, w.Point - Body.Position);
-            w.Spin = Mathf.Wrap(w.Spin - w.Speed * dt / spec.Radius, -Math.PI, Math.PI);
+            w.Spin = Mathf.Wrap(w.Spin - w.Speed * dt / radius, -Math.PI, Math.PI);
         }
 
         /// <summary>One physics step (port of _physics_process). Call before the engine step.</summary>
         public void Step(double dt)
         {
             // Forces would wake a sleeping body, so a resting car gets none until input or a collision.
-            if (Body.Sleeping) return;
+            Supports?.BeginStep();
+            if (Body.Sleeping)
+            {
+                // The suspension retains its parked pose, but no new surface was sampled.
+                foreach (var wheel in Wheels)
+                {
+                    wheel.Mud = wheel.Rut = wheel.GroundSpeed = wheel.ShearSpeed = 0;
+                    if (MudAt == null) MudContact.Release(wheel);
+                }
+                return;
+            }
+            Supports?.Prepare?.Invoke();
             Vector3 up = Axis(Vector3.UnitY);
             Vector3 back = Axis(Vector3.UnitZ);
             Speed = -Mathf.Dot(Body.LinearVelocity, back);
             double drive = Power(dt);
             _spinInput = 0;
             Contacts = 0;
-            foreach (var w in Wheels)
+            for (int i = 0; i < Wheels.Length; i++)
             {
+                Wheel w = Wheels[i];
                 w.Angle = 0;
                 if (w.Hub.Z < 0 && Math.Abs(Steer) > 0.0001)
                     w.Angle = Math.Atan(Spec.Wheelbase / (Spec.Wheelbase / Math.Tan(Steer) + w.Hub.X));
                 w.Angle += w.Toe;
                 w.Heading = -Mathf.Rotated(back, up, w.Angle);
-                Contact(w, up, dt);
+                Contact(w, up, dt, IsFlat(i), i);
                 Contacts += w.Touching ? 1 : 0;
             }
-            for (int i = 0; i < 4; i++) Tyre(Wheels[i], Wheels[i ^ 2], drive, dt);
+            // Finalize both contact loads before limiting either half-shaft.
+            for (int i = 0; i < Wheels.Length; i++)
+            {
+                Wheel w = Wheels[i];
+                if (!w.Touching) continue;
+                double bar = (w.Hub.Z < 0 ? Spec.Antiroll.X : Spec.Antiroll.Y) * (w.Travel - Wheels[i ^ 2].Travel);
+                w.LoadN = Mathf.Clamp(w.LoadN + bar, 0, Body.Mass * 12.0);
+                if (w.LoadN < MudContact.MinLoad) MudContact.Release(w);
+            }
+            var front = AxleForces(0, drive * Spec.FrontShare);
+            var rear = AxleForces(1, drive * (1.0 - Spec.FrontShare));
+            Tyre(0, front.Left, dt, drive);
+            Tyre(1, rear.Left, dt, drive);
+            Tyre(2, front.Right, dt, drive);
+            Tyre(3, rear.Right, dt, drive);
+            if (Supports != null)
+                for (int i = 0; i < Wheels.Length; i++) Supports.Load(i, Wheels[i].LoadN, dt, Wheels[i].Travel);
             Vector3 v = Body.LinearVelocity;
             Body.ApplyCentralForce(-v * (Mathf.Length(v) * 0.63f));
             _hitDelay = Math.Max(0, _hitDelay - dt);
             bool idle = _pedals == Vector3.Zero && Gas == 0 && Math.Abs(Steer) < 0.001;
-            if (idle && Contacts >= 3 && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02)
+            if (idle && !Settling() && Contacts >= 3 && Mathf.Length(Body.LinearVelocity) < 0.015 && Mathf.Length(Body.AngularVelocity) < 0.02)
             {
                 _rest += dt;
                 if (_rest > 0.5)

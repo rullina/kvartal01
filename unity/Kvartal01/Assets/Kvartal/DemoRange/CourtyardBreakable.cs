@@ -9,6 +9,7 @@ namespace Kvartal.DemoRange
     public sealed class CourtyardBreakable : MonoBehaviour, IBulletTarget, IDamageable, IFlammable
     {
         CourtyardDestruction owner;
+        StationFixture stand;
         MarkedSection section;
         GameObject lower, upper, cracks;
         Rigidbody body;
@@ -16,9 +17,23 @@ namespace Kvartal.DemoRange
         Vector3 start;
         Quaternion rotation;
 
-        public bool IsAlive => section != null && section.IsAlive;
-        public double Health => section.Health;
-        public SectionStage Stage => section.Stage;
+        public bool IsAlive => stand?.State.IsAlive ?? (section != null && section.IsAlive);
+        public double Health => stand?.State.Health ?? section.Health;
+        public SectionStage Stage => stand?.State.Stage ?? section.Stage;
+        public int RemainingCells => stand?.State.Grid.Remaining ?? 0;
+        bool Active => isActiveAndEnabled && owner && owner.isActiveAndEnabled;
+
+        internal void BindStand(CourtyardDestruction scene, FractureKind kind, Vector3 center,
+            Vector3 size, Material material, Material detail, BoxCollider paneBox = null)
+        {
+            owner = scene;
+            body = GetComponent<Rigidbody>();
+            start = transform.localPosition;
+            rotation = transform.localRotation;
+            stand = new StationFixture(this, scene, kind, center, size, material, detail, paneBox);
+        }
+
+        void OnDestroy() => stand?.Dispose();
 
         internal void Bind(CourtyardDestruction scene, GameObject basePart, GameObject top,
             GameObject damageMarks, Material material)
@@ -35,21 +50,40 @@ namespace Kvartal.DemoRange
             cracks.SetActive(false);
         }
 
+        internal void Ram(float mass, float normalSpeed, Vector3 origin, Vector3 point)
+        {
+            if (stand != null)
+            {
+                if (Active && IsAlive) stand.Ram(mass, normalSpeed, origin, point);
+                return;
+            }
+            if (!isActiveAndEnabled || !owner || !owner.isActiveAndEnabled ||
+                !section.TryRam(mass, normalSpeed, Time.fixedTimeAsDouble, UnityAxes.ToCore(origin), out var hit)) return;
+            if (Apply(hit, point, (point - origin).normalized))
+                Services.Sfx.Impact(UnityAxes.ToCore(point), SurfaceKinds.Brick);
+        }
+
         public bool BulletHit(BulletHitInfo info)
         {
             if (info == null) return false;
             if (!IsAlive) return true;
+            if (stand != null) return Active && stand.Projectile(info);
             var hit = new DamageInfo(info.Damage, DamageKind.Bullet, source: info.Source);
             Vector3 point = UnityAxes.ToUnity(info.Position);
             Vector3 travel = UnityAxes.ToUnity(info.Velocity).normalized;
             if (!Apply(hit, point, travel)) return false;
             // Keep the shared impact sound, without leaving a stationary decal in a breach.
-            Services.Sfx.Impact(info.Position, section.IsProp ? SurfaceKinds.Wood : SurfaceKinds.Brick);
+            Kvartal.DemoPistol.D1Impact.PlayContact(info, section.IsProp ? SurfaceKinds.Wood : SurfaceKinds.Brick);
             return true;
         }
 
         public void TakeDamage(in DamageInfo damage)
         {
+            if (stand != null)
+            {
+                if (Active && IsAlive) stand.Damage(damage);
+                return;
+            }
             Vector3 center = section.IsProp ? transform.position :
                 (upper.activeSelf ? upper : lower).transform.position;
             var direction = damage.HasOrigin ? (center - UnityAxes.ToUnity(damage.Origin)).normalized : Vector3.up;
@@ -58,7 +92,7 @@ namespace Kvartal.DemoRange
 
         public bool ApplyFire(double amount)
         {
-            if (!IsAlive || !section.IsProp) return false;
+            if (!IsAlive || (stand != null ? stand.State.Kind != FractureKind.Crate : !section.IsProp)) return false;
             TakeDamage(new DamageInfo(amount, DamageKind.Fire, source: "fire"));
             return !IsAlive;
         }
@@ -75,8 +109,11 @@ namespace Kvartal.DemoRange
             {
                 cracks.SetActive(Stage == SectionStage.Cracked || Stage == SectionStage.UpperGone);
                 if (upper) upper.SetActive(IsAlive && Stage != SectionStage.UpperGone);
+                if (body && !IsAlive)
+                    owner.Chips.Splinter(GetComponent<BoxCollider>(), body.linearVelocity, direction, finish);
+                else
+                    owner.Chips.Burst(point, direction, finish, false);
                 lower.SetActive(IsAlive);
-                owner.Chips.Burst(point, direction, finish, false);
             }
             if (section.IsProp) owner.NotifyProp(this, damage);
             return true;
@@ -84,10 +121,18 @@ namespace Kvartal.DemoRange
 
         internal void Restore()
         {
-            section.Reset();
-            lower.SetActive(true);
-            if (upper) upper.SetActive(true);
-            cracks.SetActive(false);
+            if (stand != null)
+            {
+                stand.Reset();
+                if (body) gameObject.SetActive(true);
+            }
+            else
+            {
+                section.Reset();
+                lower.SetActive(true);
+                if (upper) upper.SetActive(true);
+                cracks.SetActive(false);
+            }
             if (!body) return;
             transform.SetLocalPositionAndRotation(start, rotation);
             body.position = transform.position;

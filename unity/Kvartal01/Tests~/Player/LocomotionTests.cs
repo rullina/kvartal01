@@ -47,16 +47,38 @@ namespace Kvartal.Core.Player.Tests
             Assert.True(player.Capsule.Height > environment.Probes[1].Capsule.Height);
         }
 
+        [Fact]
+        public void BlockedRiseIntoCrouchKeepsEyesAtProneHeight()
+        {
+            var player = new PlayerLocomotion { ProneWanted = true };
+            var environment = new Environment();
+            for (int i = 0; i < 80; ++i)
+                player.Tick(new PlayerInput(Vector2.Zero), Dt, Dt, environment);
+
+            environment.Ceiling = 0.70f;
+            for (int i = 0; i < 40; ++i)
+                player.Tick(new PlayerInput(Vector2.Zero, crouch: true, toggleProne: i == 0), Dt, Dt, environment);
+            Assert.False(player.ProneWanted);
+            Assert.Equal(0.62f, player.Capsule.Height, 5);
+            Assert.Equal(0.41, player.EyeHeight(false), 5);
+
+            environment.Ceiling = float.PositiveInfinity;
+            for (int i = 0; i < 80; ++i)
+                player.Tick(new PlayerInput(Vector2.Zero, crouch: true), Dt, Dt, environment);
+            Assert.Equal(1.01, player.EyeHeight(false), 5);
+        }
+
         private sealed class Environment : IPlayerEnvironment
         {
             public readonly List<(PlayerCapsule Capsule, float Distance)> Probes = new();
             public Vector3 Command { get; private set; }
+            public float Ceiling = float.PositiveInfinity;
             public bool IsGrounded => true;
 
             public bool IsHeadBlocked(PlayerCapsule capsule, float upwardDistance)
             {
                 Probes.Add((capsule, upwardDistance));
-                return false;
+                return capsule.Height + upwardDistance > Ceiling;
             }
 
             public PlayerMotion Move(Vector3 velocity, PlayerCapsule capsule, double gameDelta)

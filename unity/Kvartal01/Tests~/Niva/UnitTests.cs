@@ -106,7 +106,7 @@ namespace Kvartal.Vehicles.Niva.Tests
             t.Check(G.Normalized(Vector3.Zero) == Vector3.Zero, "normalized zero remains zero");
         }
 
-        /// <summary>Ignore hits below 0.85 m/s impulse per unit mass. Skip computation and counting.</summary>
+        /// <summary>Only a normal delta-V above 0.85 m/s can dent the body.</summary>
         static void Gate(TestContext t)
         {
             var host = new Host();
@@ -125,7 +125,14 @@ namespace Kvartal.Vehicles.Niva.Tests
             t.Check(d.Enabled, "panel enables model");
             ImpactResult weak = d.ApplyImpact(new Vector3(0, 0, -0.3f), new Vector3(0, 0, 1), 1000.0, 0.0);
             t.Check(weak.DeformedMeshes == 0 && d.ImpactCount == 0 && d.TotalDamage == 0.0, "impulse 1000 at mass 1210 (0.83 m/s) below threshold");
+            int updates = 0;
+            d.MechanicsChanged += () => updates++;
+            for (int i = 0; i < 3; ++i)
+                d.ApplyImpact(Vector3.Zero, Vector3.UnitZ, host.Mass * NivaDamage.DentStart, sliding: 17, chassisContact: true);
+            t.Check(d.ImpactCount == 0 && updates == 0, "zero-depth scrapes do not count or publish a hit");
+            t.Check(d.TotalDamage == 0 && panel.Uploads == 0 && attrs[0] == 255, "scrapes leave body and paint intact");
             ImpactResult hit = d.ApplyImpact(new Vector3(0, 0, -0.1f), new Vector3(0, 0, 1), 8000.0, 0.0);
+            t.Check(updates == 1, "the next real hit updates mechanics once");
             t.Check(hit.DeformedMeshes == 1 && hit.MaxDent > 0.02 && d.ImpactCount == 1 && panel.Uploads == 1, "hard hit dents panel and uploads mesh");
             t.Check(attrs[0] < 255 && attrs[3] == 255, "paint scuffed, alpha unchanged");
             d.ResetDamage();

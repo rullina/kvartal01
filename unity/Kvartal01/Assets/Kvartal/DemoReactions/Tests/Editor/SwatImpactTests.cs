@@ -146,6 +146,26 @@ namespace Kvartal.DemoReactions.Tests
         }
 
         [Test]
+        public void FatalHandoffRetainsTheCurrentBonePose()
+        {
+            var root = actor.transform.position;
+            var pelvis = actor.Rig.Bone("Bip01 Pelvis");
+            var part = actor.transform.Find("D2 Bip01 Pelvis").GetComponent<Rigidbody>();
+            // Present a more recent pose than the kinematic sample. Death can arrive
+            // between animation and the next body update.
+            pelvis.position += Vector3.right * .18f + Vector3.up * .04f;
+            var before = pelvis.position;
+            Assert.That(Vector3.Distance(before,part.position), Is.GreaterThan(.15f));
+            actor.TakeDamage(new DamageInfo(350, DamageKind.Collision, source: "vehicle"));
+            Assert.IsFalse(actor.IsAlive);
+            Body.Tick(.016f); // No physics step. A displacement here is a handoff discontinuity.
+            Assert.That(Vector3.Distance(pelvis.position,before), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(part.position,before), Is.LessThan(.001f));
+            Assert.AreEqual(root, actor.transform.position);
+            Assert.AreEqual(14, Body.DynamicCount);
+        }
+
+        [Test]
         public void LethalCollisionNeverStartsRecovery()
         {
             actor.TakeDamage(new DamageInfo(350, DamageKind.Collision, source: "vehicle"));
