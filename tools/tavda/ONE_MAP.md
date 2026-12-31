@@ -10,6 +10,20 @@ Use the original Тавда district for gameplay and temporary fixtures. The Wi
 4. Check the package against the pinned Map source `308c627be6149702612258d82ec5e3fb83acad2b`. The index and 80 payloads include 24 terrain cells, 63 modules and 18 lots. Preserve the district scale, coordinates and terrain. The street plan uses that same data. A loaded cell has no guarantee of walkability at every position.
 5. Start Kvartal01.exe. Require `KV-ONE READY` with matching runtime and baked commits, `scene=Tavda` and `KV-TAVDA ONLY course=0 road=0 mission=0 saves=False encounters=-1 stand=False`. Reject recoveries, fallback logs and checkpoint activity. Test missing data in a separate copy without Tavda. Batch mode must log `KV-ONE OFFLINE` and exit 2.
 
+## Offline vehicle checks
+
+From the repository root, use .NET 8 or later. Each check builds the production source directly.
+
+```sh
+dotnet run -c Release --project "unity/Kvartal01/Tests~/Drive"
+dotnet run -c Release --project "unity/Kvartal01/Tests~/SchoolMud"
+dotnet run -c Release --project "unity/Kvartal01/Tests~/Niva"
+dotnet test "unity/Kvartal01/Tests~/NivaUnity"
+dotnet test "unity/Stubs~/AdapterCheck"
+```
+
+The soil test covers both axles, forward and reverse travel, low range, contact loss, rut depth and sleep. Check body roll, the actual terrain, pedestrian recovery and frame times in Win64.
+
 ## Desktop verification
 
 Give each process a fresh GUID-N folder through KVARTAL_SETTINGS_DIR and a separate `-logFile`. Keep one Unity editor or player active at a time. Verify cleanup and exit. Use a normal launch for keyboard, mouse, map, both vehicle cameras, pause, restart, stand and engine selection.
