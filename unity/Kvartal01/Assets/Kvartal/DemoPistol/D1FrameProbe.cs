@@ -31,10 +31,18 @@ namespace Kvartal.DemoPistol
             }
         }
 
+        internal static void RequireGraphicsDevice(GraphicsDeviceType device)
+        {
+            // URP can accept a render request on the null device and crash in native code.
+            if (device == GraphicsDeviceType.Null)
+                throw new InvalidOperationException("Frame capture requires a graphics device. Run Unity without -nographics.");
+        }
+
         public static Result Capture(Camera camera, D1View view, string pathStem, bool measureParts = true)
         {
             if (camera == null || view == null) throw new ArgumentNullException(camera == null ? nameof(camera) : nameof(view));
             if (string.IsNullOrWhiteSpace(pathStem)) throw new ArgumentException("Local output path required.", nameof(pathStem));
+            RequireGraphicsDevice(SystemInfo.graphicsDeviceType);
             var output = Path.GetFullPath(pathStem + ".png");
             var tiny = camera.pixelWidth < 64 || camera.pixelHeight < 64;
             var width = tiny ? 320 : Mathf.Min(camera.pixelWidth, 320);

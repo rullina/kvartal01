@@ -9,6 +9,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -148,6 +149,15 @@ namespace Kvartal.DemoPistol.Editor.Tests
                 if (Application.isBatchMode) Assert.Fail("Batch must start with clean scenes; refusing a false-green skip.");
                 Assert.Ignore("Save open scenes before exercising D1 Play Mode.");
             }
+        }
+
+        [Test]
+        public void FrameProbeRejectsNullDeviceBeforeRendering()
+        {
+            var error = Assert.Throws<System.InvalidOperationException>(
+                () => D1FrameProbe.RequireGraphicsDevice(GraphicsDeviceType.Null));
+            StringAssert.Contains("-nographics", error.Message);
+            Assert.DoesNotThrow(() => D1FrameProbe.RequireGraphicsDevice(GraphicsDeviceType.Direct3D11));
         }
 
         [Test]
