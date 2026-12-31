@@ -23,8 +23,26 @@ namespace Kvartal.Vehicles.Pilot
         public Rect HealthOrSpeed => new Rect(20, 20, 224, 30);
         public Rect Treatment => new Rect(20, 54, 224, 34);
         public Rect Objective => Centered(12, 620, 62, 260);
+        // Yarik uses unscaled IMGUI pixels. Leave the original 720p gap above the scaled bottom row.
+        public static Rect CompanionSubtitlePixels(int width, int height, bool district)
+        {
+            const float boxHeight = 44f;
+            float boxWidth = Math.Min(760f, width - 40f);
+            float top = height - 130f;
+            if (district)
+            {
+                var hud = new CourtyardHudLayout(width, height);
+                top = Math.Min(top, Mathf.Floor(hud.Weapon.yMin * hud.Factor) - boxHeight - 6f);
+            }
+            return new Rect((width - boxWidth) / 2f, top, boxWidth, boxHeight);
+        }
+
+        // Reserve the subtitle gap even between lines so the commands stay still.
+        public static float DistrictHintTop(float height, float hintHeight, float subtitleTop) =>
+            Math.Max(12f, Math.Min(height * .70f, subtitleTop - hintHeight - 8f));
+
 #if KVARTAL_ONE_MAP
-        public Rect Companion => new Rect(Width - 244, Height*.70f, 224, 76);
+        public Rect Companion => new Rect(Width - 244, DistrictHintTop(Height, 76, Subtitle.yMin), 224, 76);
 #else
         public Rect Companion => new Rect(Width - 244, 12, 224, 76);
 #endif
