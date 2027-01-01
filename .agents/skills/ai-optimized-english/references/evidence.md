@@ -16,6 +16,10 @@ AI-optimized English is a project convention. No universal dialect or compressio
 
 ## Acceptance test
 
+A faithful translation preserves every detail even when an omission would leave the next decision unchanged. Check both directions for omissions and additions in context, including examples, reasons, tone, repeated emphasis and the distinction between a suggestion and an instruction. Keep this check internal for routine work.
+
+For a rule, compare the cases just below, at and above a limit, with and without exceptions. “May run once if required” must not become “run once”. “Only after approval” must not become “after review”. For a description, check that possibilities remain possibilities and examples remain examples. Shortening is a separate request.
+
 First compare the intended outcome, forbidden actions, exceptions, required evidence, exact literals, uncertainty, and stopping condition. A critical regression rejects the rewrite regardless of size.
 
 For each variant, divide total tokens across all attempts and rework by accepted outcomes. Count cached input and reasoning once. With zero acceptances, report failure. Separate text counts from session usage and monetary cost. A shorter file can still increase uncached usage. For routine messages apply the rule directly without adding an audit report.
