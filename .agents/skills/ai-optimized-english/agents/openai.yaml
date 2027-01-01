@@ -1,4 +1,4 @@
 interface:
   display_name: "AI-Optimized English"
-  short_description: "Preserve decisions while reducing tokens"
-  default_prompt: "Use $ai-optimized-english to shorten this text without changing its meaning, permissions, or checks."
+  short_description: "Translate into English without losing detail or nuance"
+  default_prompt: "Use $ai-optimized-english to translate the supplied text into natural English. Change only the language and preserve every detail, qualification and nuance."
