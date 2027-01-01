@@ -1,0 +1,11 @@
+[package]
+name = "kv-p21-arsa"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+arsa-core = { git = "https://github.com/thecapibara/ARSA", rev = "f93b0d864304123d0ca2f792dc8d5a20e5de368a" }
