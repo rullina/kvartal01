@@ -12,11 +12,9 @@ Write story, dialogue, subtitles, lore, in-world names and narrative direction i
 
 Keep local names, addresses and terms verbatim even in searches, maps and GitHub. Preserve quotes, commands, paths, identifiers, data and localization. Retain authority, conditions, exceptions, values, evidence, uncertainty, checks and stop rules. Protect dialogue, subtitles, UI, player-facing and third-party material unless targeted.
 
-Apply these language choices even to one-off notes. Write new material for the reader's task. Update only what was requested and check affected dependencies. Preserve what the source says and what it leaves open.
+Apply these choices to one-off notes too. Write for the task. Edit only the requested scope and check dependencies. Preserve open questions. Translate every detail, example and nuance. Check for omissions and additions. Shorten or summarize only on explicit request.
 
-For English translations, change only the language by default. Preserve every detail, example, nuance and degree of certainty. Shorten or summarize only on explicit request. Check for omissions and additions against the source.
-
-Use the [writing skill](.agents/skills/ai-optimized-english/SKILL.md) for AI-optimized English, translations, writing standards, reusable instructions and consequential edits. If the profile has the same skill, use the project copy once.
+Use the project [writing skill](.agents/skills/ai-optimized-english/SKILL.md) once for AOE, translation, writing standards, reusable instructions and consequential edits.
 
 ## Website access
 
