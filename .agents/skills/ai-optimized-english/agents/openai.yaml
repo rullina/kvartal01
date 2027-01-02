@@ -1,4 +1,0 @@
-interface:
-  display_name: "AI-Optimized English (AOE)"
-  short_description: "Писать, обновлять и переводить без потери смысла"
-  default_prompt: "Use $ai-optimized-english for this task. Change only the language when translating. Shorten only on explicit request."

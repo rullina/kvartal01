@@ -1,6 +1,6 @@
 # Kvartal 01
 
-Personal, non-commercial desktop game based in Kazakhstan. Real locations inform fictional environments. Use [Russian for the owner and narrative, English for engineering](AGENTS.md#ai-optimized-english).
+Personal, non-commercial desktop game based in Kazakhstan. Real locations inform fictional environments. Use [Russian for the owner and narrative, English for engineering](AGENTS.md#project-text).
 
 An open-world first-person game set in one district.
 
